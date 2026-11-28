@@ -89,7 +89,21 @@
 		for (var i = 0; i < body.slots.Length; i++) {
 			if (body.slots[i] != null && body.slots[i].canPickUp && !body.HoldingItem(i)) { targetSlot = i; break; }
 		}
-		if (targetSlot < 0) { return "{\"ok\":false,\"error\":\"no-free-slot\",\"detail\":\"every body slot is occupied or unusable\"}"; }
+		if (targetSlot < 0) {
+			// The refusal carries the slot table it judged: "every slot is occupied or unusable" names the verdict,
+			// and the four rows that read it in a batch (give-container-sound, crafting-outcome, two-member-continue,
+			// remote-backpack-refresh) each need to say WHICH slot answered what (measured 2026-11-28 23:41:39: the
+			// bag create was refused with no table in the record).
+			var why = new System.Text.StringBuilder();
+			for (var i = 0; i < body.slots.Length; i++) {
+				if (i > 0) { why.Append(","); }
+				why.Append("{\"slot\":").Append(i.ToString(System.Globalization.CultureInfo.InvariantCulture));
+				why.Append(",\"null\":").Append(body.slots[i] == null ? "true" : "false");
+				why.Append(",\"canPickUp\":").Append(body.slots[i] != null && body.slots[i].canPickUp ? "true" : "false");
+				why.Append(",\"holding\":").Append(body.HoldingItem(i) ? "true" : "false").Append("}");
+			}
+			return "{\"ok\":false,\"error\":\"no-free-slot\",\"detail\":\"every body slot is occupied or unusable\",\"slots\":[" + why.ToString() + "]}";
+		}
 		var force = false;
 		if (mode == "create") {
 			var spawned = Utils.Create(type, body.transform.position, 0f);

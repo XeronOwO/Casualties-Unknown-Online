@@ -1589,6 +1589,15 @@ internal sealed class SessionDriver(Options options)
 			return false;
 		}
 
+		// The cell a player digs is the cell beside them, and the swing only reaches 4.5 units from the attacking
+		// hand (`Body.cs:2036`). A world can offer a hurtable cell twenty units away, which the row then aims at and
+		// the swing never meets (measured 2026-11-29, `full-71`: the body at (10.7,462.6), the cell at 8,483, and
+		// `count 0` on a swing whose own ray was correct). So the guarantee asks for a cell inside the hand's reach,
+		// and a world without one is repaired or rebuilt like a world without breakable ground.
+		var at = await RecipeAtAsync(_options.HostUrl, "body-motion", new Dictionary<string, string>(), cancellationToken).ConfigureAwait(false);
+		var hereX = at is { } motion ? Number(motion, "posX") : double.NaN;
+		var hereY = at is { } motionY ? Number(motionY, "posY") : double.NaN;
+
 		// A cell the world grid calls breakable is not yet a cell a swing can hurt: the block also has to carry the
 		// `BlockGround` collider the game's damage branch looks for (`Body.cs:2166`), and a pod's own floor does not
 		// (measured 2026-11-22: twenty-four grid cells, every probe `blockGround:false`, so the row had nothing to dig
@@ -1622,7 +1631,17 @@ internal sealed class SessionDriver(Options options)
 			}, cancellationToken).ConfigureAwait(false);
 			if (probe is { } hit && hit.TryGetProperty("blockGround", out var grounded) && grounded.ValueKind == JsonValueKind.True)
 			{
-				return true;
+				var cellX = x.GetInt32() + 0.5;
+				var cellY = y.GetInt32() + 0.5;
+				var reach = Math.Sqrt(((cellX - hereX) * (cellX - hereX)) + ((cellY - hereY) * (cellY - hereY)));
+				if (reach <= 3.5)
+				{
+					return true;
+				}
+
+				// A hurtable cell just out of the hand's reach is not ground the row can dig: keep asking the next
+				// cell, and let the caller repair or rebuild the world when none is close enough.
+				continue;
 			}
 		}
 

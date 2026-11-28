@@ -370,6 +370,12 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 		// Aim with the game's own camera, closed loop: the row cannot say which pixel space it writes into (measured
 		// 2026-11-22: a staged (662, 384) came back as input (1728, -159)), so the client projects the block, reads back
 		// the world point of the pointer it just staged, and corrects until the crosshair is on the block's centre.
+		// A console left open by an earlier row freezes the game's aim: `PlayerCamera.HandleInput` returns before it
+		// writes `targetLookPos` while `ConsoleScript.instance.active` is set (measured 2026-11-29, `full-70`: every
+		// aim of `world-fingerprint-after-mutation` read `consoleActive:true` and `lookX 0`). A person closes the
+		// console before aiming; the row does the same through the game's own field.
+		var closedConsole = await context.RecipeAsync("console-close", cancellationToken).ConfigureAwait(false);
+		context.Read("host-console-closed-before-the-aim", closedConsole);
 		var aimJson = await context.RecipeAsync(
 			"aim-at-cell",
 			cancellationToken,

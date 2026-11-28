@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using HarmonyLib;
 using UnityEngine;
 using UnityTime = UnityEngine.Time;
@@ -253,6 +254,15 @@ internal static class VirtualInput
 
 	/// <summary>Drops every staged key, so the real keyboard answers again.</summary>
 	internal static void ClearKeys() => Keys.Clear();
+
+	/// <summary>The staged state of one key, for a probe that must tell a consumed edge from a missing store.</summary>
+	internal static string DescribeKey(KeyCode key) =>
+		Keys.TryGetValue(key, out var state)
+			? "pending " + (state.DownPending ? "1" : "0") + " down " + state.DownFrame.ToString(CultureInfo.InvariantCulture)
+				+ " edge " + state.EdgeFrame.ToString(CultureInfo.InvariantCulture)
+				+ " held " + (state.Held ? "1" : "0")
+				+ " frame " + UnityTime.frameCount.ToString(CultureInfo.InvariantCulture)
+			: "not staged";
 
 	/// <summary>How many keys a batch currently stages (the install report and the acceptance reads quote it).</summary>
 	internal static int StagedKeyCount => Keys.Count;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using HarmonyLib;
 using UnityEngine;
+using VirtualInput = CasualtiesUnknownOnline.GameAdapter.Acceptance.VirtualInput;
 
 namespace CasualtiesUnknownOnline.Acceptance;
 
@@ -225,7 +226,8 @@ public static class BandageHandDrive
 			{
 				UpdateTrace.Enqueue(
 					Time.frameCount.ToString(CultureInfo.InvariantCulture)
-					+ "=" + (clicking ? "c1" : "c0") + (started ? "s1" : "s0") + (holding ? "h1" : "h0"));
+					+ "=" + (clicking ? "c1" : "c0") + (started ? "s1" : "s0") + (holding ? "h1" : "h0")
+					+ " k[" + VirtualInput.DescribeKey(KeyCode.Mouse0) + "]");
 				while (UpdateTrace.Count > 64)
 				{
 					UpdateTrace.Dequeue();

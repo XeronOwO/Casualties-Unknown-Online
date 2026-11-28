@@ -361,6 +361,15 @@ internal sealed partial class WorldEventSync(
 			}
 			else
 			{
+				if (playerBreak)
+				{
+					// The one instrument the "the member still hears no break" reading was missing: what the relay carried
+					// against what this side's cell held before the write. Measured 2026-11-29 (`.acceptance/bbs-2`, the
+					// member at Debug): the break report's own apply found the cell already air four times out of five, so
+					// the question is which write made it air first — this line answers it for the relay itself.
+					_log.LogDebug("[BlockBreak] the host's relay for a player break at ({X},{Y}) arrived carrying block {Block}; this side's cell held {Standing} before the write.", x, y, block, WorldGeneration.world.GetBlock(pos));
+				}
+
 				var changed = WorldGeneration.world.GetBlock(pos) != block;
 				RemoteBlockWrite.Apply(WorldGeneration.world, pos, block, playerBreak, _log);
 				_blockBreaks.ForgetBlockDamageAccounting(pos);

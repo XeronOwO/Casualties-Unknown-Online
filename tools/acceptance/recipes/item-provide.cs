@@ -123,7 +123,15 @@
 				why.Append(",\"child\":\"").Append(child == null ? "" : child.name.Replace("\"", "")).Append("\"");
 				why.Append(",\"childItem\":").Append(child != null && child.GetComponent<Item>() != null ? "true" : "false").Append("}");
 			}
+			// Which body this verdict is about, and where it hangs: `PlayerCamera.main.body` is not stable —
+			// three patches swap it for a view body (medical view, spectator, wearables focus) and each is
+			// restored on the way out, so a refusal from the *wrong* body is the first thing this names.
+			// Measured 2026-11-29: the host's refusal carried `bandage(Clone)` items under its own slots and
+			// the member's carried `conscious:false, bloodOxygen:5.99`, so the next batch must say whether the
+			// body read was the player's own before the slots are blamed.
 			return "{\"ok\":false,\"error\":\"no-free-slot\",\"detail\":\"every body slot is occupied or unusable\""
+				+ ",\"bodyName\":\"" + (body == null ? "" : body.gameObject.name.Replace("\"", "")) + "\""
+				+ ",\"bodyRoot\":\"" + (body == null || body.transform.root == null ? "" : body.transform.root.name.Replace("\"", "")) + "\""
 				+ ",\"conscious\":" + (body.conscious ? "true" : "false")
 				+ ",\"bloodOxygen\":" + body.bloodOxygen.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)
 				+ ",\"averagePain\":" + body.averagePain.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)

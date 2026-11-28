@@ -60,6 +60,12 @@ internal sealed class CharacterDataSync(
 	/// <summary>The game's own starting-supply table, granted to a member whose body outlived its world (2026-11-28 `full-49`: the member's bag stayed empty after every rebuild).</summary>
 	private readonly LocalStartingSupplies _startingSupplies = new(session, log);
 
+	/// <summary>The heal-writer probe's window: while this is ahead of the clock, the pump reads the abdomen once a second. Measured 2026-11-29: the map lands at 100 and a later writer still leaves 63.9.</summary>
+	private int _healProbeUntil;
+
+	/// <summary>The last second the heal-writer probe reported, so the pump prints once a second rather than every frame.</summary>
+	private int _healProbeSecond = -1;
+
 	/// <summary>A clone's snapshot cache updated (SteamId) — the renderer re-renders that clone's carried items. Without this, the clone only rendered once at creation ("after the starting supplies, the peer never sees carried-item updates").</summary>
 	public event Action<ulong>? CloneSnapshotUpdated
 	{
@@ -318,6 +324,21 @@ internal sealed class CharacterDataSync(
 
 		_startingSupplies.Tick(localBody);
 
+		// The heal-writer probe: a heal's value must stay on the body; read the abdomen once a
+		// second for five seconds so the log names the second a later writer changes it.
+		if (Environment.TickCount < _healProbeUntil && localBody.limbs != null && localBody.limbs.Length > 2)
+		{
+			var second = Environment.TickCount / 1000;
+			if (second != _healProbeSecond)
+			{
+				_healProbeSecond = second;
+				_log.LogInformation(
+					"[HealReset] abdomen after the heal +{Second}s: skin {Skin}.",
+					second,
+					localBody.limbs[2].skinHealth);
+			}
+		}
+
 		if (OwnerState.TrackInjury(localBody, _vitals.AppliedCount))
 		{
 			OwnerState.ReportOwnerStateEvent(localBody, "injury");
@@ -527,6 +548,10 @@ internal sealed class CharacterDataSync(
 					limbData.Index,
 					body.limbs[limbData.Index].skinHealth,
 					limbData.SkinHealth);
+				// The heal-writer probe: read the same limb once a second for five seconds, so the
+				// reading names the second the value changes rather than only its end state.
+				_healProbeUntil = Environment.TickCount + 5000;
+				_healProbeSecond = Environment.TickCount / 1000;
 			}
 
 			LimbComponentStateCodec.ApplyAuthoritative(body.limbs[limbData.Index], limbData.Components);

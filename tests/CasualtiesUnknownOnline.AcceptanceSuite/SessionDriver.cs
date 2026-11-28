@@ -457,25 +457,55 @@ internal sealed class SessionDriver(Options options)
 	public async Task ClearMemberSessionAsync(CancellationToken cancellationToken)
 	{
 		var state = await ActionAsync(_options.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
+		Timeline?.Invoke("member clear start: inWorld " + IsTrue(state, "inWorld") + ", active " + IsTrue(state, "active") + ", role " + StringValue(state, "role"));
+		if (!IsTrue(state, "active") && !string.Equals(StringValue(state, "role"), "Guest", StringComparison.Ordinal))
+		{
+			Timeline?.Invoke("member clear: nothing to clear");
+			return;
+		}
+
+		// Home > Leave is the session edge, and it must be the FIRST edge: a member that only leaves the
+		// world keeps its Guest session and the product follows the host's live run straight back in
+		// (measured 2026-11-29 04:34, latejoin-5: out of the world at 03.772 and back in it at 05.216 with
+		// `inWorld:true, sessionInWorld:false`). The menu window must be open for its controls to exist
+		// (latejoin-4: `controls":[]` while the window was closed, so no home.leave click could land).
+		await TryActionAsync(_options.MemberUrl, "open-window", cancellationToken).ConfigureAwait(false);
+		await Task.Delay(TimeSpan.FromMilliseconds(300), cancellationToken).ConfigureAwait(false);
+		state = await ActionAsync(_options.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
+		if (Controls(state).Contains("tab.home"))
+		{
+			await TryActionAsync(_options.MemberUrl, "click", cancellationToken, ("-Control", "tab.home")).ConfigureAwait(false);
+			await Task.Delay(TimeSpan.FromMilliseconds(300), cancellationToken).ConfigureAwait(false);
+			state = await ActionAsync(_options.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
+		}
+
+		Timeline?.Invoke("member clear menu state: " + state);
+		if (Controls(state).Contains("home.leave"))
+		{
+			await TryActionAsync(_options.MemberUrl, "click", cancellationToken, ("-Control", "home.leave")).ConfigureAwait(false);
+		}
+
+		state = await WaitUntilAsync(
+			_options.MemberUrl,
+			probe => !IsTrue(probe, "active") && !string.Equals(StringValue(probe, "role"), "Guest", StringComparison.Ordinal),
+			TimeSpan.FromSeconds(10),
+			cancellationToken).ConfigureAwait(false);
+		Timeline?.Invoke("member clear end: inWorld " + IsTrue(state, "inWorld") + ", active " + IsTrue(state, "active") + ", role " + StringValue(state, "role"));
 		if (!IsTrue(state, "active") && !string.Equals(StringValue(state, "role"), "Guest", StringComparison.Ordinal))
 		{
 			return;
 		}
 
-		// Inside a world the session-leave control is not the world-leave edge: ask the product's
-		// own leave intent first, then end the session from the menu. A bare home.leave click while
-		// inWorld leaves the presence behind (the ghost measured after remote-removal).
-		if (IsTrue(state, "inWorld"))
-		{
-			await TryActionAsync(_options.MemberUrl, "leave-world-intent", cancellationToken).ConfigureAwait(false);
-			await WaitUntilAsync(
-				_options.MemberUrl,
-				probe => !IsTrue(probe, "inWorld"),
-				TimeSpan.FromSeconds(5),
-				cancellationToken).ConfigureAwait(false);
-			state = await ActionAsync(_options.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
-		}
-
+		// Fallback for a client whose menu leaves are not reachable: the product's own leave intent, then
+		// the scene load directly, then the menu edge once the world is gone.
+		Timeline?.Invoke("member clear: home.leave did not end the session; asking the world edges");
+		await TryActionAsync(_options.MemberUrl, "leave-world-intent", cancellationToken).ConfigureAwait(false);
+		await WaitUntilAsync(_options.MemberUrl, probe => !IsTrue(probe, "inWorld"), TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
+		await TryActionAsync(_options.MemberUrl, "leave-world", cancellationToken).ConfigureAwait(false);
+		await WaitUntilAsync(_options.MemberUrl, probe => !IsTrue(probe, "inWorld"), TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
+		await TryActionAsync(_options.MemberUrl, "open-window", cancellationToken).ConfigureAwait(false);
+		await Task.Delay(TimeSpan.FromMilliseconds(300), cancellationToken).ConfigureAwait(false);
+		state = await ActionAsync(_options.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
 		if (Controls(state).Contains("home.leave"))
 		{
 			await TryActionAsync(_options.MemberUrl, "click", cancellationToken, ("-Control", "home.leave")).ConfigureAwait(false);
@@ -484,7 +514,7 @@ internal sealed class SessionDriver(Options options)
 		await WaitUntilAsync(
 			_options.MemberUrl,
 			probe => !IsTrue(probe, "active") && !string.Equals(StringValue(probe, "role"), "Guest", StringComparison.Ordinal),
-			TimeSpan.FromSeconds(5),
+			TimeSpan.FromSeconds(10),
 			cancellationToken).ConfigureAwait(false);
 	}
 	/// <summary>

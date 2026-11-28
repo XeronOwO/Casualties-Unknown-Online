@@ -78,7 +78,6 @@ public static class BandageHandDrive
 		Active = true;
 		lock (UpdateTrace)
 		{
-			UpdateTrace.Clear();
 			UpdateTrace.Enqueue("start");
 		}
 	}

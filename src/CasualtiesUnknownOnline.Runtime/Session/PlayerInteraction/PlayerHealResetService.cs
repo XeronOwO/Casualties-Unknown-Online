@@ -292,6 +292,13 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 				if (!_session.LocalInWorld)
 				{
 					applied = false;
+					// The remote branch below says which target it refused; this one wrote nothing at all, so a caller
+					// that only reads the console's `applied` (which answers "the line was run", not "the body moved")
+					// saw a silent success. Measured 2026-11-29 00:37:51: a world rebuild had the session's own scene
+					// report 1.5 s behind the game's presence, '/heal @a' answered applied, and no [HealReset] line
+					// existed to explain why the abdomen stayed at 63.905.
+					_log.LogWarning("[HealReset] {Actor} named this client, which has not reported a world yet ({Role}) — nothing was written.",
+						actor, _session.Role);
 					parts.Add(BodyVerbAnswers.RefusedFor(target, "this client is not in a world, so there is no body to reset."));
 					keyedParts.Add(_answers.AnswerPart("heal.answer.refused_for", BodyVerbAnswers.Argument(target)));
 					keyedParts.Add(_answers.AnswerPart("heal.answer.reason_host_not_in_world"));

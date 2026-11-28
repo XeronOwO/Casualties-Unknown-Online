@@ -187,6 +187,11 @@
 		putRaw(fields, escape, "runId", runId.ToString(System.Globalization.CultureInfo.InvariantCulture));
 		putRaw(fields, escape, "steamInit", steam != null && steam.IsInitialized ? "true" : "false");
 		putRaw(fields, escape, "inWorld", presence != null && presence.IsInWorldOrGenerating ? "true" : "false");
+		// The session's own scene report, which lands AFTER the game's presence (a rebuilt world answers
+		// inWorld while the session still says "not in a world"). Cheat verbs judge this one, so a row that
+		// drives them has to be able to wait for it: measured 2026-11-29 00:37:51, the report arrived at
+		// 00:37:52.260 and the '/heal @a' one second earlier wrote nothing.
+		putRaw(fields, escape, "sessionInWorld", session != null && session.LocalInWorld ? "true" : "false");
 		putRaw(fields, escape, "gateWaiting", gate != null && gate.IsWaitingForReady ? "true" : "false");
 		putText(fields, escape, "gateText", gate == null ? "" : gate.WaitingText);
 		putRaw(fields, escape, "controls", quoteList(escape, controlIds(actions)));

@@ -1825,10 +1825,34 @@ internal sealed class SessionDriver(Options options)
 			return $"both bodies were already whole after {previousCase} (no limb missing, every limb at full skin)";
 		}
 
+		// The verb's own gate is the SESSION's scene report (`ISessionControl.LocalInWorld`), and that report lands
+		// behind the game's presence: after a rebuild the driver's `inWorld` answers true while the session still says
+		// "not in a world", and the console's '/heal @a' then writes nothing while answering applied. Measured
+		// 2026-11-29 00:37:51: the host's InWorld report arrived at 00:37:52.260, the heal one second earlier wrote
+		// nothing, and the row read the abdomen back at 63.905 with no [HealReset] line in either log. Both ends are
+		// waited for, bounded: a client that never reports a world is a reading, not a wait to extend.
+		foreach (var (url, who) in Ends)
+		{
+			var reported = await WaitUntilAsync(url, candidate => IsTrue(candidate, "sessionInWorld"), TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
+			if (!IsTrue(reported, "sessionInWorld"))
+			{
+				throw new InvalidOperationException($"the {who} has not reported a world to the session after 15 s, so the host's '/heal @a' cannot write on it while undoing what {previousCase} left");
+			}
+		}
+
 		var answer = await ActionAsync(_options.HostUrl, "console", cancellationToken, ("-Text", "/heal @a")).ConfigureAwait(false);
 		if (!IsTrue(answer, "applied"))
 		{
 			throw new InvalidOperationException($"the console refused '/heal @a' while undoing what {previousCase} left: " + Raw(answer));
+		}
+
+		// `applied` is the console's "the line ran", not the verb's "the body moved" (the console answers true for a
+		// handler's own refusal too). The verb's verdict travels as the last line, so a refusal is read here instead
+		// of being spent as a ten-second poll of a body nothing wrote.
+		var refusal = StringValue(answer, "lastLine");
+		if (refusal.Contains("Refused", StringComparison.Ordinal))
+		{
+			throw new InvalidOperationException($"the host's '/heal @a' answered a refusal while undoing what {previousCase} left: " + refusal);
 		}
 
 		// The member's reset is a round trip — the instruction, the applied event, then the snapshot — so the probe waits
@@ -1844,7 +1868,7 @@ internal sealed class SessionDriver(Options options)
 
 			if (DateTime.UtcNow >= deadline)
 			{
-				throw new InvalidOperationException($"the body still reads what {previousCase} left after the host's '/heal @a': " + remaining);
+				throw new InvalidOperationException($"the body still reads what {previousCase} left after the host's '/heal @a' (the verb last answered '{refusal}'): " + remaining);
 			}
 
 			await Task.Delay(TimeSpan.FromMilliseconds(400), cancellationToken).ConfigureAwait(false);

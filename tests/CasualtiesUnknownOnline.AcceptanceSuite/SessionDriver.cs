@@ -1390,7 +1390,17 @@ internal sealed class SessionDriver(Options options)
 			}
 
 			var hostState = await TryStateAsync(_options.HostUrl, cancellationToken).ConfigureAwait(false);
-			Timeline?.Invoke("  " + Stage("host state"));
+			// The rebuild below costs a world load, and its trigger is two booleans; naming them makes the next
+			// batch's sixty-second setup a reading instead of a guess (measured 2026-11-29: remote-removal paid
+			// 60.9 s here right after host-after-continue, whose own last state read inWorld true, and the
+			// timeline could not say which of the two answers had flipped).
+			var hostNote = " (no answer)";
+			if (hostState is { } hostReading)
+			{
+				hostNote = " (inWorld " + IsTrue(hostReading, "inWorld") + ", sessionInWorld " + IsTrue(hostReading, "sessionInWorld") + ", run " + StringValue(hostReading, "runId") + ", gate " + IsTrue(hostReading, "gateWaiting") + ")";
+			}
+
+			Timeline?.Invoke("  " + Stage("host state") + hostNote);
 			var hostInWorld = hostState is { } host
 				&& IsTrue(host, "inWorld")
 				&& !IsTrue(host, "gateWaiting");

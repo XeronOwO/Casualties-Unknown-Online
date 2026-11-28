@@ -230,10 +230,18 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 			// Walk the hand INTO the roll's window before the press: `step` is the recipe's per-frame increment (not the angle to
 			// arrive at), so a delta of -75 stepped the hand past the window and round to 269 degrees (measured 2026-11-26,
 			// band-23). Six degrees a frame reaches the window from 75 in about a dozen frames.
-			for (var attempt = 0; attempt < 30; attempt++)
+			// 30 attempts (1.8 s) was too short: the minigame's own update only begins once `currentMinigame` is
+			// set, which on this build arrived about twenty seconds after `limb-use` (measured 2026-11-29, band-6:
+			// `down 1660` while the first `c1` frame was 1671, and the loop had already timed out).
+			for (var attempt = 0; attempt < 300; attempt++)
 			{
 				var now = await context.MemberRecipeAsync("minigame-live", cancellationToken).ConfigureAwait(false);
-				if (Math.Abs(Number(now, "handAngle") - Number(now, "angle")) <= 20)
+				// `c0`/`c1` is the postfix's own record of `UpdateHandVisuals` running: `pre;` alone does not prove it,
+				// because the drive records `pre;` in the physics pass and the minigame's update can still be absent
+				// (measured 2026-11-29, band-5: `pre;` was present while `down 1761` sat ten frames before the first
+				// `c1` at 1771, so the wrap still never saw the edge).
+				if (Math.Abs(Number(now, "handAngle") - Number(now, "angle")) <= 20
+					&& (Raw(now).Contains("c1", StringComparison.Ordinal) || Raw(now).Contains("c0", StringComparison.Ordinal)))
 				{
 					break;
 				}

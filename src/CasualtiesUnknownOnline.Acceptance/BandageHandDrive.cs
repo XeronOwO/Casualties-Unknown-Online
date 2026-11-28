@@ -201,11 +201,6 @@ public static class BandageHandDrive
 	/// </summary>
 	private static void AfterMinigameBaseUpdate()
 	{
-		if (!Active)
-		{
-			return;
-		}
-
 		try
 		{
 			var holder = AccessTools.TypeByName("MinigameBase");

@@ -306,6 +306,11 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 		for (var attempt = 0; attempt < 60; attempt++)
 		{
 			var clone = await context.RecipeAsync("container-read", cancellationToken, ("mode", "clone"), ("guest", memberId)).ConfigureAwait(false);
+			if (attempt == 0)
+			{
+				context.Read("host's clone of the first member", clone);
+			}
+
 			if (ShowsMarker(clone, memberId) && ShowsMarker(clone, secondId))
 			{
 				return clone;

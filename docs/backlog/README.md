@@ -67,6 +67,7 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [The run's preset never reaches the start](todo/1.0-the-runs-preset-never-reaches-the-start.md) — **High** — the world starts chipped.
 - [The bandage's holding never stamps on the press frame](todo/1.0-the-bandage-holding-never-stamps-on-the-press-frame.md) — **High** — the start edge is lost.
 - [The heal's value does not stay on the body](todo/1.0-the-heals-value-does-not-stay-on-the-body.md) — **High** — four rows find no free slot.
+- [The host's clone misses a member's marker](todo/1.0-the-hosts-clone-misses-a-marker.md) — **Medium** — one member's item is absent.
 - [Split the row rebuild ledger](todo/1.0-split-the-row-rebuild-ledger.md) — **Low** — 115 KB, over budget.
 - [Split the code audit ledger](todo/1.0-split-the-code-audit-ledger.md) — **Low** — 122 KB, over budget.
 - [The save cut that never commits in a long run](todo/1.0-the-save-cut-that-never-commits.md) — **High** — it answers

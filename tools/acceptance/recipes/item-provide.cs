@@ -111,7 +111,15 @@
 				why.Append(",\"broken\":").Append(slotLimb != null && slotLimb.broken ? "true" : "false");
 				why.Append(",\"dislocated\":").Append(slotLimb != null && slotLimb.dislocated ? "true" : "false");
 				why.Append(",\"dismembered\":").Append(slotLimb != null && slotLimb.dismembered ? "true" : "false");
-				why.Append(",\"isHead\":").Append(slotLimb != null && slotLimb.isHead ? "true" : "false").Append("}");
+				why.Append(",\"isHead\":").Append(slotLimb != null && slotLimb.isHead ? "true" : "false");
+				// `Body.HoldingItem(int)` is `slots[slot].transform.childCount > 0` (Body.cs:1406) and `GetItem(int)`
+				// returns that first child's Item or null — so a slot can read "held" while its child is not an
+				// Item at all. This walk names the child, which is the only reading that separates "an item sits
+				// here" from "something else was parented under every slot" (measured 2026-11-29 01:27: all six
+				// slots answered holding true, GetItem null, on the host during remote-backpack-refresh).
+				var child = body.slots[i] == null ? null : body.slots[i].transform.childCount > 0 ? body.slots[i].transform.GetChild(0) : null;
+				why.Append(",\"child\":\"").Append(child == null ? "" : child.name.Replace("\"", "")).Append("\"");
+				why.Append(",\"childItem\":").Append(child != null && child.GetComponent<Item>() != null ? "true" : "false").Append("}");
 			}
 			return "{\"ok\":false,\"error\":\"no-free-slot\",\"detail\":\"every body slot is occupied or unusable\""
 				+ ",\"conscious\":" + (body.conscious ? "true" : "false")

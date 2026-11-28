@@ -22,7 +22,8 @@
 	if (mode != "find" && mode != "create" && mode != "pickup" && mode != "drop" && mode != "slots") {
 		return "{\"ok\":false,\"error\":\"bad-mode\",\"detail\":\"mode must be find, create, pickup, drop or slots\"}";
 	}
-	var body = PlayerCamera.main != null ? PlayerCamera.main.body : null;
+	var camera = PlayerCamera.main;
+	var body = camera != null ? camera.body : null;
 	if (body == null) { return "{\"ok\":false,\"error\":\"no-local-body\"}"; }
 	if (mode == "slots") {
 		// The grant's own gate, slot by slot: `create` takes the first slot where the slot exists, `canPickUp` is true and the body
@@ -129,9 +130,22 @@
 			// Measured 2026-11-29: the host's refusal carried `bandage(Clone)` items under its own slots and
 			// the member's carried `conscious:false, bloodOxygen:5.99`, so the next batch must say whether the
 			// body read was the player's own before the slots are blamed.
+			// `bodyRoot` said `Experiment(Clone)` while the same row's own `body-items` read `filled 5`: the
+			// clone and the player's body disagreed, which leaves two owners for that verdict — the camera was
+			// pointed at a clone's body, or `PlayerCamera.main` itself became a clone's camera (a clone that
+			// carries a `PlayerCamera` re-runs `PlayerCamera.main = this` in `Awake`, PlayerCamera.cs:797/801).
+			// The camera's own name and root separate those two, so the next batch names the owner instead of
+			// guessing between them.
+			var cameraRoot = camera == null || camera.transform.root == null ? "" : camera.transform.root.name.Replace("\"", "");
+			var bodyRoot = body.transform.root == null ? "" : body.transform.root.name.Replace("\"", "");
 			return "{\"ok\":false,\"error\":\"no-free-slot\",\"detail\":\"every body slot is occupied or unusable\""
 				+ ",\"bodyName\":\"" + (body == null ? "" : body.gameObject.name.Replace("\"", "")) + "\""
-				+ ",\"bodyRoot\":\"" + (body == null || body.transform.root == null ? "" : body.transform.root.name.Replace("\"", "")) + "\""
+				+ ",\"bodyRoot\":\"" + bodyRoot + "\""
+				+ ",\"bodyParent\":\"" + (body.transform.parent == null ? "" : body.transform.parent.name.Replace("\"", "")) + "\""
+				+ ",\"cameraName\":\"" + (camera == null ? "" : camera.gameObject.name.Replace("\"", "")) + "\""
+				+ ",\"cameraRoot\":\"" + cameraRoot + "\""
+				+ ",\"cameraHoldsBody\":" + (camera != null && camera.body == body ? "true" : "false")
+				+ ",\"bodyUnderCameraRoot\":" + (cameraRoot.Length > 0 && bodyRoot == cameraRoot ? "true" : "false")
 				+ ",\"conscious\":" + (body.conscious ? "true" : "false")
 				+ ",\"bloodOxygen\":" + body.bloodOxygen.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)
 				+ ",\"averagePain\":" + body.averagePain.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)

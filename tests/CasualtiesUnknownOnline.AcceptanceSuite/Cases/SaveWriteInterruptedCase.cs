@@ -19,6 +19,10 @@ internal sealed class SaveWriteInterruptedCase : AcceptanceCase
 {
 	public override string Name => "save-write-interrupted";
 
+	// The row's own continue restores a world that carries the pair's bags, so the next row starts from the batch's
+	// empty staging bags rather than from the restored run's contents.
+	public override CaseLeftovers Leaves => CaseLeftovers.Bag | CaseLeftovers.Hands;
+
 	public override CaseCost Cost => CaseCost.InRun;
 
 

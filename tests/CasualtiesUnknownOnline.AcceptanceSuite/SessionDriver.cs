@@ -1827,7 +1827,8 @@ internal sealed class SessionDriver(Options options)
 	}
 
 	/// <summary>
-	/// Resets both bodies with CUO's own <c>/heal</c> verb on the host, then proves no limb is still wounded or missing.
+	/// Resets both bodies with CUO's own <c>/heal</c> verb on the host, then proves no limb is still wounded or missing
+	/// and that both bodies are standing.
 	/// </summary>
 	/// <remarks>
 	/// The game's local <c>heal</c> heals only the client that runs it, and on a member that copy is not the authority: the
@@ -1845,7 +1846,7 @@ internal sealed class SessionDriver(Options options)
 		// and the poll that follows it — the guarantee is the batch's largest cost.
 		if (await ReadLimbsStillWoundedAsync(cancellationToken).ConfigureAwait(false) is null)
 		{
-			return $"both bodies were already whole after {previousCase} (no limb missing, every limb at full skin)";
+			return $"both bodies were already whole after {previousCase} (no limb missing, every limb at full skin, both bodies standing)";
 		}
 
 		// The verb's own gate is the SESSION's scene report (`ISessionControl.LocalInWorld`), and that report lands
@@ -1884,7 +1885,7 @@ internal sealed class SessionDriver(Options options)
 			var remaining = await ReadLimbsStillWoundedAsync(cancellationToken).ConfigureAwait(false);
 			if (remaining is null)
 			{
-				return "both bodies healed by the host's '/heal @a' (no limb missing, every limb back at full skin)";
+				return "both bodies healed by the host's '/heal @a' (no limb missing, every limb back at full skin, both bodies standing)";
 			}
 
 			if (DateTime.UtcNow >= deadline)
@@ -1919,6 +1920,18 @@ internal sealed class SessionDriver(Options options)
 				{
 					return $"the {who}'s body still reads: " + Raw(limb);
 				}
+			}
+
+			// A body can be whole limb by limb and still be dying: measured 2026-11-29 03:06:37, the member read
+			// `conscious:false, bloodOxygen:4.52` with every limb at full skin, so this probe called the body whole,
+			// the heal was skipped, and the row's own grant was then refused with `no-free-slot` on every slot
+			// (`canPickUp` is gated by `body.conscious`, InventorySlot.cs:9-15). The same verb resets the standing
+			// body, so a body that is not standing counts as wounded. A client that answers the old shape (no
+			// `body` block) is not judged on it — the limbs' own verdict is what the earlier batches read.
+			if (reading.TryGetProperty("body", out var standing) && standing.ValueKind == JsonValueKind.Object
+				&& (!IsTrue(standing, "conscious") || !IsTrue(standing, "alive") || Number(standing, "bloodOxygen") < 50))
+			{
+				return $"the {who}'s body is not standing: " + Raw(standing);
 			}
 		}
 

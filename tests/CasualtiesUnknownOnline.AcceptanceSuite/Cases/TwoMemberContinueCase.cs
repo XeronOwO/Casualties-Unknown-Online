@@ -24,6 +24,10 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 {
 	public override string Name => "two-member-continue";
 
+	// Both members put a marker into their own bags before the cut and the continue restores them, so the row ends
+	// holding the restored bags; the next row starts from this batch's empty staging bags.
+	public override CaseLeftovers Leaves => CaseLeftovers.Bag | CaseLeftovers.Hands;
+
 	public override CaseCost Cost => CaseCost.NewWorld;
 
 

@@ -16,6 +16,11 @@ internal sealed class SaveContinueCase : AcceptanceCase
 {
 	public override string Name => "save-continue";
 
+	// The continue restores the bags the cut stored, so the row ends holding them; the batch's next row assumes the
+	// empty staging bags its own grants start from (measured 2026-11-29: a restored host bag of 5 items made the next
+	// row's two grants answer `no-free-slot` on a body that was standing).
+	public override CaseLeftovers Leaves => CaseLeftovers.Bag | CaseLeftovers.Hands;
+
 	public override CaseCost Cost => CaseCost.InRun;
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)

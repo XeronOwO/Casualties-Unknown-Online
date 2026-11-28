@@ -57,6 +57,16 @@
 		}
 	}
 	sb.Append("],\"limb\":").Append(requested.ToString(inv));
+	// The body's own standing: a batch row can leave a member suffocating (measured 2026-11-29 03:06:37: the
+	// member read `conscious:false, bloodOxygen:4.52` with every limb at full skin, so a probe that only looked at
+	// limbs called the body whole and the row's next grant was refused with `no-free-slot` on every slot).
+	sb.Append(",\"body\":{\"alive\":").Append(body.alive ? "true" : "false");
+	sb.Append(",\"conscious\":").Append(body.conscious ? "true" : "false");
+	sb.Append(",\"bloodOxygen\":").Append(body.bloodOxygen.ToString("0.####", inv));
+	sb.Append(",\"averagePain\":").Append(body.averagePain.ToString("0.####", inv));
+	sb.Append(",\"curAdrenaline\":").Append(body.curAdrenaline.ToString("0.####", inv));
+	sb.Append(",\"disfigured\":").Append(body.disfigured ? "true" : "false");
+	sb.Append('}');
 	sb.Append('}');
 	return sb.ToString();
 }))()

@@ -16,6 +16,11 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 {
 	public override string Name => "save-continue-reentry";
 
+	// The row ends holding the restored bags (measured 2026-11-29 03:11:55: the host read 5 items, the member 4),
+	// so the next row must start from the empty staging bags this batch's rows assume: without this declaration the
+	// pair carried those items into the next row, whose two grants then found every slot taken (`no-free-slot`).
+	public override CaseLeftovers Leaves => CaseLeftovers.Bag | CaseLeftovers.Hands;
+
 	public override CaseCost Cost => CaseCost.NewWorld;
 
 

@@ -20,6 +20,10 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 	/// <summary>This row breaks or places blocks, so it needs a cell the world can dig under the pair.</summary>
 	public override bool NeedsDiggableGround => true;
 
+	// The restart's continue restores a world that carries the pair's bags, so the next row starts from the batch's
+	// empty staging bags rather than from the restored run's contents.
+	public override CaseLeftovers Leaves => CaseLeftovers.Bag | CaseLeftovers.Hands;
+
 	public override CaseCost Cost => CaseCost.ClientRestart;
 
 

@@ -16,6 +16,10 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 {
 	public override string Name => "host-after-continue";
 
+	// The row continues a world that carries the pair's bags, so the next row starts from the batch's empty staging
+	// bags rather than from whatever the restored run held.
+	public override CaseLeftovers Leaves => CaseLeftovers.Bag | CaseLeftovers.Hands;
+
 	public override CaseCost Cost => CaseCost.NewWorld;
 
 	/// <summary>

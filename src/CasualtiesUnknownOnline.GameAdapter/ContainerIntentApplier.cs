@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using Microsoft.Extensions.Logging;
+using Vector2 = UnityEngine.Vector2;
 
 namespace CasualtiesUnknownOnline.GameAdapter;
 
@@ -44,8 +45,16 @@ internal sealed class ContainerIntentApplier(ILogger log)
 		container.LoadItem(item);
 		if (item.transform.parent != container.transform) // Unity objects — ==
 		{
-			log.LogWarning("[RemoteIntent] move refused by the native container guard: item {Item} did not enter container {Container} (weight, tag restriction or distance).",
-				item.id, containerInstanceId);
+			// The native guard refuses silently (Container.cs:152: CanHoldItem && distance < 10), so the line
+			// names all three factors it reads. A give into a container that the guard refuses otherwise
+			// looks like a lost item (measured 2026-11-29 03:43:21, full-68's give-container-sound: the
+			// member read this refusal and its bag stayed at one item, the row then failed on the missing
+			// clip rather than on the missing transfer).
+			var holdable = container.CanHoldItem(item);
+			var distance = Vector2.Distance(item.transform.position, container.transform.position);
+			log.LogWarning("[RemoteIntent] move refused by the native container guard: item {Item} did not enter container {Container} (holdable {Holdable}, distance {Distance:F2}, item weight {Weight:F2}, container holds {Holding:F2} of {MaxWeight:F2} max, per-item {MaxPerItem:F2}, tag restriction '{Tags}').",
+				item.id, containerInstanceId, holdable, distance, item.totalWeight, container.GetHoldingWeight(),
+				container.maxWeight, container.maxWeightPerItem, container.tagRestriction == null ? string.Empty : string.Join(",", container.tagRestriction));
 			return;
 		}
 

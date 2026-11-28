@@ -56,6 +56,12 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 		// row can say whose record each body came back from: the host's body from the game's save,
 		// each member from the member's own record (a member carrying another player's swatch means the
 		// wrong record was handed over).
+		//
+		// The host gets the same marker: rows before this one use up the host's starting supplies and the
+		// host's kit is the game's own grant, not this fixture's, so an empty host bag is the batch's
+		// leftover (measured 2026-11-29 04:12, full-68: the host read filled 0 here while both members
+		// still carried theirs).
+		await ProvideMarkerAsync(context, context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
 		await ColourOwnItemAsync(context, context.Session.HostUrl, 3, cancellationToken).ConfigureAwait(false);
 		await ColourOwnItemAsync(context, context.Session.MemberUrl, 5, cancellationToken).ConfigureAwait(false);
 		await ColourOwnItemAsync(context, context.Session.AltUrl, 7, cancellationToken).ConfigureAwait(false);

@@ -164,6 +164,38 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 			return;
 		}
 
+		// A body the save left unconscious cannot take a marker at all: every slot answers `canPickUp false`
+		// while the body itself is down (measured 2026-11-29, `.acceptance/clone-1`: the alt's body after
+		// `save-continue`'s mine blast read `conscious false`, `averagePain 98.97`, and all six slots unusable).
+		// The host's heal is the reset for that, and the guest's copy stands only after the host's reset comes
+		// back, so the fixture waits for the body to stand before the second grant.
+		await context.Session.ActionAsync(context.Session.HostUrl, "console", cancellationToken, ("-Text", "/heal @a")).ConfigureAwait(false);
+		for (var wait = 0; wait < 20; wait++)
+		{
+			var standing = await context.Session.RecipeAtAsync(url, "limb-bleeding",
+				new Dictionary<string, string>(StringComparer.Ordinal) { ["limb"] = "2" }, cancellationToken).ConfigureAwait(false);
+			if (standing is { } body
+				&& body.TryGetProperty("body", out var state)
+				&& state.ValueKind == System.Text.Json.JsonValueKind.Object
+				&& state.TryGetProperty("conscious", out var conscious)
+				&& conscious.ValueKind == System.Text.Json.JsonValueKind.True)
+			{
+				break;
+			}
+
+			await Task.Delay(500, cancellationToken).ConfigureAwait(false);
+		}
+
+		var healed = await context.Session.RecipeAtAsync(url, "item-provide", new Dictionary<string, string>(StringComparer.Ordinal)
+		{
+			["type"] = "bandage",
+			["mode"] = "create",
+		}, cancellationToken).ConfigureAwait(false);
+		if (Boolean(healed, "ok"))
+		{
+			return;
+		}
+
 		// A body has six slots and the starting-supply grant fills most of them; the fixture takes one
 		// unwanted item out through the game's own drop path (the tourniquet row's rule), then grants.
 		Require(Text(create, "error").Contains("no-free-slot", StringComparison.Ordinal),

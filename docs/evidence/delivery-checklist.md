@@ -2,16 +2,16 @@
 
 Fill every box, then run `tools/check-delivery.ps1`. Each box needs the literal ` — evidence: ` followed by the evidence.
 
-- [x] Design comprehension — evidence: the heal path read end to end (console verb in HealResetCommands → PlayerHealResetService.Execute → LocalBodyReset.Reset → CharacterDataSync.ApplyHealState) against docs/design/model/health-and-limbs.md, and the ticket's Design section restated from it.
-- [x] Native parity — evidence: `InventorySlot.canPickUp` and `Limb.totalForce` (reversing/release-1.0.2/Assembly-CSharp/InventorySlot.cs:9-15, Limb.cs:233-237) and `Body.HoldingItem/GetItem/DropItem` (Body.cs:1406-1431) read against both refusals.
-- [x] Native parity probe — evidence: full-64's remote-backpack-refresh refusal names all six slots (force 1, muscle 100, holding true), and the game's own `HoldingItem`/`GetItem` pair (childCount > 0, first child's Item) is what turns "every slot held" into a child question; which object that child is stays for the next batch, whose refusal carries `child`/`childItem` (tools/acceptance/recipes/item-provide.cs, `e5f06f495`).
-- [x] Entry mapping — evidence: `/heal` has one console entry (HealResetCommands), a local target goes ApplyLocally, a remote one goes InstructMember, and the row's own entry is the driver's `console` action; `item-provide` create is the slot-family entry.
-- [x] Mechanism inventory — evidence: every `skinHealth` writer in src was enumerated (HostVitalsQuarantine.cs:128, TrapStateActions.cs:550, ExplosionBodyEffect.cs:67, EnemyCombatReplay.cs:189, CharacterDataMapper.cs:68, CharacterDataSync.cs:198/338/549, CloneLimbRenderer.cs:147, ModStatusVanillaProjection.cs:169, ModEffectLimb.cs:117), and the slot verdict's factors were enumerated from the native formula.
-- [x] Whole-family audit — evidence: the four no-free-slot rows share one recipe verdict (item-provide.cs:92) and one shape, and the console `applied` field has 11 consumers in tools/ and tests/, each reading it as "the line ran".
-- [x] Self-check table — evidence: an independent reviewer's report (2026-11-29, baseline e5f06f495) ran the review-prompt's NARROWED pass: three Majors (two over-claims that were fixed here, and one dead refusal test now removed), eight Minors fixed in the ticket's wording; 838 gates + 6769 tests + format re-run green.
-- [x] Verification design — evidence: healwriter-5 reproduced the abdomen shape (its refusal reads 63.88) with the host's own scene-state lines, healwriter-6/7 pass after the fix, slot-1..5 slices bound the no-free-slot reproduction, and full-64 reads drop-mid-transfer PASS on the deployed artifact.
-- [x] Plan approved by the user — evidence: the night-run objective (m00001) authorises picking an item and finishing it without asking; this unit is the heal ticket's root cause, not a new goal.
-- [x] Structure review done — evidence: the product change is one warning inside an existing branch, the driver adds one state field, the fixture adds one wait and the recipe one table; no new type, no dependency-direction change.
-- [x] Build + dotnet format + dotnet test normative gates pass — evidence: build 0 errors, 838 normative gates + 6769 tests green, `dotnet format … whitespace --verify-no-changes` clean on 3f3cc9ac1.
-- [x] Release-cycle deployment/acceptance — evidence: deployed `0.1.0+3f3cc9ac1` with `-Acceptance`, `verify-deploy.ps1` matched the tree, and full-64 ran every registered case on that artifact.
+- [ ] Design comprehension
+- [ ] Native parity
+- [ ] Native parity probe
+- [ ] Entry mapping
+- [ ] Mechanism inventory
+- [ ] Whole-family audit
+- [ ] Self-check table
+- [ ] Verification design
+- [ ] Plan approved by the user
+- [ ] Structure review done
+- [ ] Build + dotnet format + dotnet test normative gates pass
+- [ ] Release-cycle deployment/acceptance
 - [ ] FORBIDDEN

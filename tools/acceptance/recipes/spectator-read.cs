@@ -51,6 +51,8 @@
 		+ ",\"cameraY\":" + ((double)camera.transform.position.y).ToString("0.###", inv)
 		+ ",\"bodyX\":" + ((double)camera.body.transform.position.x).ToString("0.###", inv)
 		+ ",\"bodyY\":" + ((double)camera.body.transform.position.y).ToString("0.###", inv)
+		+ ",\"woundX\":" + ((double)wound.transform.position.x).ToString("0.###", inv)
+		+ ",\"woundY\":" + ((double)wound.transform.position.y).ToString("0.###", inv)
 		+ ",\"cameraPain\":" + camera.body.averagePain.ToString("0.###", inv)
 		+ ",\"woundBody\":\"" + (wound.name ?? "").Replace("\"", "'") + "\""
 		+ ",\"woundPain\":" + wound.averagePain.ToString("0.###", inv)

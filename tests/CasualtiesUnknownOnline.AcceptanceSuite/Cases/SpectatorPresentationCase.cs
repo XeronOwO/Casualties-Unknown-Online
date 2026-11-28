@@ -62,10 +62,13 @@ internal sealed class SpectatorPresentationCase : AcceptanceCase
 			Require(Number(presentation, "woundPain") >= 10, "the watched body carries no pain to mirror: " + Raw(presentation));
 			Require(Number(presentation, "shaderPain") > 0.01, "the watched body's pain never reached the screen shader: " + Raw(presentation));
 
-			// Which body the camera holds is already discriminated by what the strip draws: every body in this game is
-			// called "Body", so a name comparison says nothing, while the prosthetic at limb 3 exists only on the member
-			// (the host's own control sits at limb 4) — that strip, the shaders and the ECG below all come from the
-			// watched body, so the camera is holding it.
+			// Which body the camera presents is already discriminated by what the strip draws: every body in this game
+			// is called "Body", so a name comparison says nothing, while the prosthetic at limb 3 exists only on the
+			// member (the host's own control sits at limb 4) — that strip, the shaders and the ECG below all come from
+			// the watched body, so the screen is presenting it. The camera's POSITION follows the watched body through
+			// `PlayerCameraHandleCameraPositionPatch` (the game's own `camera.body` field stays the local body, measured
+			// 2026-11-29 08:47: `cameraHoldsBody` true while `camera.transform` stood 28 units away from `camera.body`),
+			// so the walk below compares the camera with the wound view's body, not with `camera.body`.
 
 			// The spectator's own keys must not move the body being watched, and the screen must follow that body
 			// instead: the member walks a step, and the spectator's camera has to end up near the member's body
@@ -87,8 +90,8 @@ internal sealed class SpectatorPresentationCase : AcceptanceCase
 			context.Read("watched after its own walk", walked);
 			var followed = await WaitForCameraNearBodyAsync(context, cancellationToken).ConfigureAwait(false);
 			context.Read("camera after the walk", followed);
-			var toBodyX = Math.Abs(Number(followed, "cameraX") - Number(followed, "bodyX"));
-			var toBodyY = Math.Abs(Number(followed, "cameraY") - Number(followed, "bodyY"));
+			var toBodyX = Math.Abs(Number(followed, "cameraX") - Number(followed, "woundX"));
+			var toBodyY = Math.Abs(Number(followed, "cameraY") - Number(followed, "woundY"));
 			Require(toBodyX <= 6 && toBodyY <= 6, $"the spectator's camera sits {toBodyX:0.00},{toBodyY:0.00} from the body it holds");
 
 			// Sound: the watched member eats while the host is spectating; the remote replay must be counted by the
@@ -165,8 +168,8 @@ internal sealed class SpectatorPresentationCase : AcceptanceCase
 		for (var attempt = 0; attempt < 12; attempt++)
 		{
 			last = await context.RecipeAsync("spectator-read", cancellationToken).ConfigureAwait(false);
-			var x = Math.Abs(Number(last, "cameraX") - Number(last, "bodyX"));
-			var y = Math.Abs(Number(last, "cameraY") - Number(last, "bodyY"));
+			var x = Math.Abs(Number(last, "cameraX") - Number(last, "woundX"));
+			var y = Math.Abs(Number(last, "cameraY") - Number(last, "woundY"));
 			if (x <= 6 && y <= 6)
 			{
 				return last;

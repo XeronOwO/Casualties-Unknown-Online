@@ -1847,13 +1847,11 @@ internal sealed class SessionDriver(Options options)
 		}
 
 		// `applied` is the console's "the line ran", not the verb's "the body moved" (the console answers true for a
-		// handler's own refusal too). The verb's verdict travels as the last line, so a refusal is read here instead
-		// of being spent as a ten-second poll of a body nothing wrote.
+		// handler's own refusal too). The verb's last line is localised player text — the refusal reads
+		// "This client is not in a world, so there is no body to reset." in English and its Chinese counterpart in
+		// zh, neither of which carries a marker a driver may match on — so the poll below is the verdict and its
+		// failure names that line (reviewed 2026-11-29: an earlier "contains Refused" test could never fire).
 		var refusal = StringValue(answer, "lastLine");
-		if (refusal.Contains("Refused", StringComparison.Ordinal))
-		{
-			throw new InvalidOperationException($"the host's '/heal @a' answered a refusal while undoing what {previousCase} left: " + refusal);
-		}
 
 		// The member's reset is a round trip — the instruction, the applied event, then the snapshot — so the probe waits
 		// for the two clients to agree, up to a bounded deadline, instead of reading the frame the answer left on.

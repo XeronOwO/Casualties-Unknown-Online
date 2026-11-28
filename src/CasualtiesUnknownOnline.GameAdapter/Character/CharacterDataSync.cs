@@ -516,6 +516,19 @@ internal sealed class CharacterDataSync(
 			}
 
 			_mapper.Map(limbData, body.limbs[limbData.Index]);
+			if (limbData.Index == 2)
+			{
+				// A measured gap: `/heal @a` answers applied=true and the live abdomen still
+				// reads skin 60-65, with the explicit limb map in place. Report the value the
+				// map actually left so the next reading can separate "the write missed" from
+				// "a later writer put the old value back".
+				_log.LogInformation(
+					"[HealReset] limb {Index} skin after the map: {Skin} (the record carried {Record}).",
+					limbData.Index,
+					body.limbs[limbData.Index].skinHealth,
+					limbData.SkinHealth);
+			}
+
 			LimbComponentStateCodec.ApplyAuthoritative(body.limbs[limbData.Index], limbData.Components);
 		}
 	}

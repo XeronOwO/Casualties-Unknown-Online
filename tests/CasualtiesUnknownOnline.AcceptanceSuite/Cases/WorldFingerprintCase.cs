@@ -172,19 +172,42 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 			// walkbody-7 world offered 144 cells, the nearest 7.5 units away, and the projection called every one of
 			// them off screen.  A player turns or steps to the wall; the row steps the body beside the nearest cell
 			// through the same diagnostic placement the walk uses, then aims from there.
-			var rescue = candidates.OrderBy(candidate => Distance(hereXBeforeScan, hereYBeforeScan, candidate.X + 0.5, candidate.Y + 0.5)).First();
-			var rescued = await context.RecipeAsync(
-				"body-place",
-				cancellationToken,
-				("x", (rescue.X + 0.5 + 2.2).ToString(CultureInfo.InvariantCulture)),
-				("y", (rescue.Y + 0.5).ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
-			context.Read("host-body-placed-at-the-rescued-cell", rescued);
-			var rescueMotion = await context.RecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
-			context.Read("host-body-motion-at-the-rescued-cell", rescueMotion);
-			var rescuedDistance = Distance(Double(rescueMotion, "posX"), Double(rescueMotion, "posY"), rescue.X + 0.5, rescue.Y + 0.5);
+			//
+			// The placement is not the same as standing beside the cell: `body-place` moves the transform and physics
+			// answers (measured 2026-11-29 `wfa-2`: placed at `(23.7, 469.5)`, motion read `(23.913, 469.474)` with
+			// `velY -1.3`, and thirteen seconds later the body stood at `(15.916, 448.615)` — it fell off the cell the
+			// previous row had dug out). So each candidate gets a settle second and the body has to be beside it after
+			// that; the nearest candidates are tried in turn, the way a player tries the next wall after a fall.
+			var rescueMotion = default(JsonElement?);
+			var rescuedDistance = double.MaxValue;
+			(int X, int Y) rescue = default;
+			var order = candidates
+				.Where(candidate => Math.Abs(candidate.Y + 0.5 - hereYBeforeScan) <= 6)
+				.OrderBy(candidate => Distance(hereXBeforeScan, hereYBeforeScan, candidate.X + 0.5, candidate.Y + 0.5))
+				.Take(6)
+				.ToList();
+			foreach (var candidate in order)
+			{
+				var rescued = await context.RecipeAsync(
+					"body-place",
+					cancellationToken,
+					("x", (candidate.X + 0.5 + 2.2).ToString(CultureInfo.InvariantCulture)),
+					("y", (candidate.Y + 0.5).ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
+				context.Read("host-body-placed-at-the-rescued-cell", rescued);
+				await Task.Delay(700, cancellationToken).ConfigureAwait(false);
+				rescueMotion = await context.RecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
+				context.Read("host-body-motion-at-the-rescued-cell", rescueMotion);
+				rescuedDistance = Distance(Double(rescueMotion, "posX"), Double(rescueMotion, "posY"), candidate.X + 0.5, candidate.Y + 0.5);
+				if (rescuedDistance <= 3.2)
+				{
+					rescue = candidate;
+					break;
+				}
+			}
+
 			Require(
 				rescuedDistance <= 3.2,
-				$"the game put the body {rescuedDistance:0.00} units from the rescued cell {Describe(rescue)}: {Raw(rescueMotion)}");
+				$"the game put the body {rescuedDistance:0.00} units from the nearest rescued cell: {Raw(rescueMotion)}");
 			cell = rescue;
 		}
 

@@ -17,12 +17,17 @@
 	if (body == null) { return "{\"ok\":false,\"error\":\"no-body\"}"; }
 	var at = body.transform.position;
 	var look = body.targetLookPos;
-	var dx = look.x - at.x;
-	var dy = look.y - at.y;
+	var from = body.limbs[1].transform.position;
+	// The game's ray starts at the attacking limb and points at the aim: `Body.cs:2049` builds
+	// `(targetLookPos - limbs[1].position).normalized` and `Body.cs:2162` casts from the limb along it. This recipe
+	// used to build the direction from the BODY to the aim, which is a different line whenever the hand is not over
+	// the body's centre (measured 2026-11-29 `wfa-6`: body (40.916,463.615), hand (41.939,464.733), aim (41.5,466.5),
+	// and the body-based line missed the cell the hand-based one crosses).
+	var dx = look.x - from.x;
+	var dy = look.y - from.y;
 	var length = Math.Sqrt((dx * dx) + (dy * dy));
 	if (length < 0.0001) { return "{\"ok\":false,\"error\":\"aim-has-no-direction\"}"; }
 	var dir = new Vector2((float)(dx / length), (float)(dy / length));
-	var from = body.limbs[1].transform.position;
 	var reach = 4.5f;
 	var text = "";
 	var count = 0;

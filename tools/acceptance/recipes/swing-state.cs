@@ -24,6 +24,12 @@
 	var stagedY = "none";
 	var held = UnityEngine.Input.GetKey(KeyBinds.GetBind("attack"));
 	var ui = UIUtil.IsPointerOverUIElement();
+	// Why the game's look can sit at zero while the pointer projects onto the cell (measured 2026-11-29 04:09:
+	// `lookX` 0 while `pointerWorldX` 5.5): `PlayerCamera.HandleInput` returns early when the console is open
+	// (`PlayerCamera.cs:985` sits after that guard), and a disabled camera never runs its Update at all. Both are
+	// read beside the look so the row can tell "the game read another pointer" from "the game never ran".
+	var consoleOn = ConsoleScript.instance != null && ConsoleScript.instance.active;
+	var cameraOn = camera.enabled;
 	var dx = look.x - body.transform.position.x;
 	var dy = look.y - body.transform.position.y;
 	var aim = Math.Atan2(dy, dx) * 180.0 / Math.PI;
@@ -81,6 +87,8 @@
 		+ ",\"minigame\":" + (mini != null && mini.currentMinigame != null ? "true" : "false")
 		+ ",\"woundView\":" + (camera.woundView != null && camera.woundView.activeSelf ? "true" : "false")
 		+ ",\"uiOverPointer\":" + (ui ? "true" : "false")
+		+ ",\"consoleActive\":" + (consoleOn ? "true" : "false")
+		+ ",\"cameraEnabled\":" + (cameraOn ? "true" : "false")
 		+ ",\"swings\":" + swings.ToString(inv)
 		+ ",\"uses\":" + uses.ToString(inv)
 		+ ",\"stagedX\":\"" + stagedX + "\",\"stagedY\":\"" + stagedY + "\""

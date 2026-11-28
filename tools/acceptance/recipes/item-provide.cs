@@ -97,12 +97,30 @@
 			var why = new System.Text.StringBuilder();
 			for (var i = 0; i < body.slots.Length; i++) {
 				if (i > 0) { why.Append(","); }
+				var slotLimb = body.slots[i] == null ? null : body.slots[i].limb;
 				why.Append("{\"slot\":").Append(i.ToString(System.Globalization.CultureInfo.InvariantCulture));
 				why.Append(",\"null\":").Append(body.slots[i] == null ? "true" : "false");
 				why.Append(",\"canPickUp\":").Append(body.slots[i] != null && body.slots[i].canPickUp ? "true" : "false");
-				why.Append(",\"holding\":").Append(body.HoldingItem(i) ? "true" : "false").Append("}");
+				why.Append(",\"holding\":").Append(body.HoldingItem(i) ? "true" : "false");
+				// A slot answers false through `body.conscious` or through its limb's whole force product
+				// (muscle, breakage, splint, pain, oxygen, stroke, prosthetic, forceMult). The force is read
+				// as the game computes it, so the next reading names the factor instead of guessing it.
+				why.Append(",\"force\":").Append(slotLimb == null ? "null" : slotLimb.totalForce.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture));
+				why.Append(",\"muscle\":").Append(slotLimb == null ? "null" : slotLimb.muscleHealth.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture));
+				why.Append(",\"splinted\":").Append(slotLimb != null && slotLimb.splinted ? "true" : "false");
+				why.Append(",\"broken\":").Append(slotLimb != null && slotLimb.broken ? "true" : "false");
+				why.Append(",\"dislocated\":").Append(slotLimb != null && slotLimb.dislocated ? "true" : "false");
+				why.Append(",\"dismembered\":").Append(slotLimb != null && slotLimb.dismembered ? "true" : "false");
+				why.Append(",\"isHead\":").Append(slotLimb != null && slotLimb.isHead ? "true" : "false").Append("}");
 			}
-			return "{\"ok\":false,\"error\":\"no-free-slot\",\"detail\":\"every body slot is occupied or unusable\",\"slots\":[" + why.ToString() + "]}";
+			return "{\"ok\":false,\"error\":\"no-free-slot\",\"detail\":\"every body slot is occupied or unusable\""
+				+ ",\"conscious\":" + (body.conscious ? "true" : "false")
+				+ ",\"bloodOxygen\":" + body.bloodOxygen.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)
+				+ ",\"averagePain\":" + body.averagePain.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)
+				+ ",\"curAdrenaline\":" + body.curAdrenaline.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)
+				+ ",\"strokeAmount\":" + body.strokeAmount.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)
+				+ ",\"disfigured\":" + (body.disfigured ? "true" : "false")
+				+ ",\"slots\":[" + why.ToString() + "]}";
 		}
 		var force = false;
 		if (mode == "create") {

@@ -1401,6 +1401,19 @@ internal sealed class SessionDriver(Options options)
 			}
 
 			Timeline?.Invoke("  " + Stage("host state") + hostNote);
+
+			// A gate is the host waiting for its members to load, not a dead world: it clears by itself in seconds.
+			// Measured 2026-11-29 (`.acceptance/edge-1`, the `host-after-continue` → `remote-removal` edge): the
+			// host read inWorld True / sessionInWorld True / gate True the moment the next row began, the rebuild
+			// below ran for 17.4 s, and in the full batch the same edge paid 60.9 s (setup 60.9 against case 9.2).
+			// The row's own `host start gate clear` wait shows the gate is what clears, so wait it out first.
+			if (hostState is { } gated && IsTrue(gated, "inWorld") && IsTrue(gated, "gateWaiting"))
+			{
+				var cleared = await WaitUntilAsync(_options.HostUrl, candidate => IsTrue(candidate, "inWorld") && !IsTrue(candidate, "gateWaiting"), TimeSpan.FromSeconds(20), cancellationToken).ConfigureAwait(false);
+				Timeline?.Invoke("  " + Stage("host gate") + (IsTrue(cleared, "gateWaiting") ? " (still waiting)" : " (clear)"));
+				hostState = cleared;
+			}
+
 			var hostInWorld = hostState is { } host
 				&& IsTrue(host, "inWorld")
 				&& !IsTrue(host, "gateWaiting");

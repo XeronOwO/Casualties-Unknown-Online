@@ -180,7 +180,8 @@
 		putText(fields, escape, "lobbyIdInput", System.Convert.ToString(findField(windowState, "LobbyIdInput")));
 		putText(fields, escape, "transport", System.Convert.ToString(findField(windowState, "TransportMode")));
 		putText(fields, escape, "lobby", steam == null ? "0" : steam.CurrentLobbyId.ToString());
-		putText(fields, escape, "role", session == null ? "" : session.Role.ToString());
+		var role = session == null ? "" : session.Role.ToString();
+		putText(fields, escape, "role", role);
 		putRaw(fields, escape, "active", session != null && session.SessionActive ? "true" : "false");
 		putText(fields, escape, "steamId", session == null ? "" : session.LocalSteamId.ToString());
 		putText(fields, escape, "hostId", session == null ? "0" : session.HostSteamId.ToString());
@@ -198,6 +199,15 @@
 		var memberIds = new System.Text.StringBuilder();
 		if (session != null) { foreach (var memberId in ((CasualtiesUnknownOnline.Runtime.Session.ISessionControl)session).InWorldRemoteSteamIds()) { if (memberIds.Length > 0) { memberIds.Append(","); } memberIds.Append("" + memberId.ToString() + ""); } }
 		putRaw(fields, escape, "members", "[" + memberIds.ToString() + "]");
+		var handshakenMembers = new System.Collections.Generic.List<string>();
+		if (session != null && role == "Host") {
+			foreach (var member in session.Members) {
+				if (member.Handshaken && member.SteamId != session.LocalSteamId) {
+					handshakenMembers.Add(member.SteamId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+				}
+			}
+		}
+		putRaw(fields, escape, "handshakenMembers", quoteList(escape, handshakenMembers));
 		return finish(fields);
 	}
 

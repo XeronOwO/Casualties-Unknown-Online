@@ -1138,24 +1138,15 @@ internal sealed class SessionDriver(Options options)
 	public async Task<(string HostNote, string MemberNote)> EnsurePairAsync(CancellationToken cancellationToken)
 	{
 		await EnsurePairLanguageAsync(cancellationToken).ConfigureAwait(false);
-		// The member's client keeps the previous run (a Guest role and its own world) and a stale
-		// session answers "already in a world" while the host's new run knows nothing of it: every
-		// cross-player reading then comes back empty (measured 2026-11-12 — an empty bag, no clone,
-		// no dose line, all of them a member the host's world never adopted). The suite owns this
-		// client, so it recreates it once before the run rather than trusting a leftover session.
-		JsonElement? memberBefore;
-		try
+		var memberBefore = TryStateAsync(_options.MemberUrl, cancellationToken);
+		var hostBefore = await TryStateAsync(_options.HostUrl, cancellationToken).ConfigureAwait(false);
+		var memberState = await memberBefore.ConfigureAwait(false);
+		var reuseSession = hostBefore is { } host && memberState is { } guest && IsConnectedPairAtMenu(host, guest);
+		// A Guest role alone can outlive the host that accepted it. Only a menu-side
+		// pair whose handshake is visible on the current host can skip the pairing.
+		if (!reuseSession && memberState is { } previousMember)
 		{
-			memberBefore = await ActionAsync(_options.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
-		}
-		catch (Exception)
-		{
-			// A client that is down is not a stale session: the join path relaunches it when it must.
-			memberBefore = null;
-		}
-		if (memberBefore is { } memberState)
-		{
-			if (IsTrue(memberState, "inWorld"))
+			if (IsTrue(previousMember, "inWorld"))
 			{
 				// A member left in an older world is asked to leave it through its own game path. The
 				// client is NEVER restarted for this: a restart throws away the session being measured
@@ -1167,7 +1158,7 @@ internal sealed class SessionDriver(Options options)
 			// Leaving the world does not clear a Guest session: the role and `active` stay behind while
 			// the host's new run knows nothing of that member. The suite starts a fresh pair, so it
 			// clears the stale session through the game's own Home > Leave control before joining.
-			if (IsTrue(memberState, "active") || string.Equals(StringValue(memberState, "role"), "Guest", StringComparison.Ordinal))
+			if (IsTrue(previousMember, "active") || string.Equals(StringValue(previousMember, "role"), "Guest", StringComparison.Ordinal))
 			{
 				await ClearMemberSessionAsync(cancellationToken).ConfigureAwait(false);
 			}
@@ -1181,23 +1172,32 @@ internal sealed class SessionDriver(Options options)
 		var pairClock = Stopwatch.StartNew();
 		var hostClock = Stopwatch.StartNew();
 		string hostNote;
-		try
+		if (reuseSession)
 		{
-			hostNote = await EnsureHostSessionAsync(cancellationToken).ConfigureAwait(false);
+			hostNote = "the suite kept the confirmed IP session at the menu";
 		}
-		catch (Exception)
+		else
 		{
-			// No host is running at all (a previous run reclaimed it): the launcher starts one.
-			await RelaunchHostAsync(cancellationToken).ConfigureAwait(false);
-			hostNote = await EnsureHostSessionAsync(cancellationToken).ConfigureAwait(false);
+			try
+			{
+				hostNote = await EnsureHostSessionAsync(cancellationToken).ConfigureAwait(false);
+			}
+			catch (Exception)
+			{
+				// No host is running at all (a previous run reclaimed it): the launcher starts one.
+				await RelaunchHostAsync(cancellationToken).ConfigureAwait(false);
+				hostNote = await EnsureHostSessionAsync(cancellationToken).ConfigureAwait(false);
+			}
 		}
 		hostClock.Stop();
-		Timeline?.Invoke("host IP session ready");
+		Timeline?.Invoke(reuseSession ? hostNote : "host IP session ready");
 
 		var sessionNote = string.Empty;
 		try
 		{
-			sessionNote = await JoinMemberSessionAsync(cancellationToken).ConfigureAwait(false);
+			sessionNote = reuseSession
+				? "the host still names the same handshaken member at the menu"
+				: await JoinMemberSessionAsync(cancellationToken).ConfigureAwait(false);
 			Timeline?.Invoke(sessionNote);
 		}
 		catch (Exception exception) when (exception is DriverException or InvalidOperationException)
@@ -2789,7 +2789,7 @@ internal sealed class SessionDriver(Options options)
 	/// The ids one state reading names as its run's members, or null when the reading carries no roster at all: a
 	/// host outside a world answers without one, and a caller must not read that absence as an empty run.
 	/// </summary>
-	private static string[]? MembersOf(JsonElement state)
+	private static string[]? MembersOf(JsonElement state, string property = "members")
 	{
 		if (state.ValueKind != JsonValueKind.Object)
 		{
@@ -2798,8 +2798,8 @@ internal sealed class SessionDriver(Options options)
 
 		// The driver answers its state facts at the top level; an older wrapper kept them under
 		// result, so both shapes are accepted.
-		if (!state.TryGetProperty("members", out var members)
-			&& (!state.TryGetProperty("result", out var result) || !result.TryGetProperty("members", out members)))
+		if (!state.TryGetProperty(property, out var members)
+			&& (!state.TryGetProperty("result", out var result) || !result.TryGetProperty(property, out members)))
 		{
 			return null;
 		}
@@ -2810,6 +2810,21 @@ internal sealed class SessionDriver(Options options)
 		}
 
 		return [.. members.EnumerateArray().Select(member => member.ValueKind == JsonValueKind.String ? member.GetString() ?? string.Empty : member.ToString())];
+	}
+
+	private static bool IsConnectedPairAtMenu(JsonElement host, JsonElement guest)
+	{
+		var hostId = StringValue(host, "steamId");
+		var guestId = StringValue(guest, "steamId");
+		return IsActiveAtMenu(host, "Host") && IsActiveAtMenu(guest, "Guest")
+			&& hostId is not ("" or "0") && guestId is not ("" or "0") && hostId != guestId
+			&& StringValue(guest, "hostId") == hostId
+			&& MembersOf(host) is []
+			&& MembersOf(host, "handshakenMembers") is [var peer] && peer == guestId;
+
+		static bool IsActiveAtMenu(JsonElement state, string role) =>
+			IsTrue(state, "ok") && IsTrue(state, "active") && !IsTrue(state, "inWorld") && !IsTrue(state, "sessionInWorld")
+			&& StringValue(state, "role") == role && StringValue(state, "transport") == "IpDirect";
 	}
 
 	/// <summary>

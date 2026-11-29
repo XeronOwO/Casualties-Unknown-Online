@@ -106,7 +106,7 @@ public class DriverToolTests
 
 		var run = DriverToolHarness.Run("-Url", server.Url, "-Action", "state", "-TimeoutMs", "600");
 
-		Assert.Equal(3, run.ExitCode);
+		Assert.True(run.ExitCode == 3, run.Output);
 	}
 
 	[Fact]

@@ -44,7 +44,6 @@ internal sealed class SpectatorPresentationCase : AcceptanceCase
 			await context.RecipeAsync("limb-prosthetic4", cancellationToken, ("mode", "set"), ("limb", "4"), ("item", "peo")).ConfigureAwait(false);
 
 			await EnterSpectatorAsync(context, host, memberId, cancellationToken).ConfigureAwait(false);
-			await context.Session.WaitForLogAsync(host, "[Spectator] mirror", 10_000, cancellationToken).ConfigureAwait(false);
 
 			// Seed AFTER the watch starts: the host's simulated clone lets limb pain decay at the
 			// game's own rate, so a wound seeded before the setup would be flat before the first read.

@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
@@ -144,6 +143,7 @@ internal sealed class SaveContinueCase : AcceptanceCase
 		context.Read("geyser types before save", beforeGeysers);
 
 		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
+		var restoreMark = AcceptanceLog.Mark(context.HostLogPath);
 		var restored = await SaveContinueCycle.ContinueAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Read("restored line", JsonDocument.Parse("\"" + Escape(restored) + "\"").RootElement.Clone());
 
@@ -152,7 +152,9 @@ internal sealed class SaveContinueCase : AcceptanceCase
 		// below is for the audit's own line — an event the product emits — so its budget only bounds a
 		// restore that never reports, it does not decide when the write happens.
 		var auditStarted = DateTime.UtcNow;
-		var restoredAudit = await WaitForLogAsync(context, "restored the live world", TimeSpan.FromSeconds(70), cancellationToken).ConfigureAwait(false);
+		var restoredAudit = await AcceptanceLog.WaitAsync(context.HostLogPath, restoreMark, "restored the live world", TimeSpan.FromSeconds(70), cancellationToken).ConfigureAwait(false)
+			?? AcceptanceLog.Find(context.HostLogPath, restoreMark, "[SaveFacts]")
+			?? string.Empty;
 		context.Note("the restore's audit answered after " + (DateTime.UtcNow - auditStarted).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + "s");
 		Require(
 			restoredAudit.Contains(beforeTypes.Count + " geyser type(s) applied (the archive carried " + beforeTypes.Count + ")", StringComparison.Ordinal),
@@ -486,57 +488,6 @@ internal sealed class SaveContinueCase : AcceptanceCase
 		return false;
 	}
 
-	private static async Task<string> WaitForLogAsync(CaseContext context, string needle, TimeSpan budget, CancellationToken cancellationToken)
-	{
-		var deadline = DateTime.UtcNow + budget;
-		while (DateTime.UtcNow < deadline)
-		{
-			var text = ReadLog(context.HostLogPath);
-			var index = text.LastIndexOf(needle, StringComparison.Ordinal);
-			if (index >= 0)
-			{
-				var lineStart = text.LastIndexOf('\n', index) + 1;
-				var lineEnd = text.IndexOf('\n', index);
-				return text[lineStart..(lineEnd >= 0 ? lineEnd : text.Length)].Trim();
-			}
-
-			await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
-		}
-
-		return LastSaveFactsLine(context);
-	}
-
-	/// <summary>
-	/// The restore's own last account of what it is doing (its hold, its ceiling or its refusal), so a
-	/// timed-out wait reports why the audit had not arrived instead of an empty string.
-	/// </summary>
-	private static string LastSaveFactsLine(CaseContext context)
-	{
-		var text = ReadLog(context.HostLogPath);
-		var index = text.LastIndexOf("[SaveFacts]", StringComparison.Ordinal);
-		if (index < 0)
-		{
-			return string.Empty;
-		}
-
-		var lineStart = text.LastIndexOf('\n', index) + 1;
-		var lineEnd = text.IndexOf('\n', index);
-		return text[lineStart..(lineEnd >= 0 ? lineEnd : text.Length)].Trim();
-	}
-
-	private static string ReadLog(string path)
-	{
-		try
-		{
-			using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-			using var reader = new StreamReader(stream, Encoding.UTF8);
-			return reader.ReadToEnd();
-		}
-		catch (Exception)
-		{
-			return string.Empty;
-		}
-	}
 
 	private static void Require(bool condition, string message)
 	{

@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
@@ -76,10 +75,10 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 		Require(Text(beforeSecond, "ids").Contains("bandage", StringComparison.Ordinal),
 			"the second member's bag does not carry the marker before the save: " + Raw(beforeSecond));
 
-		var logStart = LogLength(context.HostLogPath);
+		var logStart = AcceptanceLog.Mark(context.HostLogPath);
 		var save = await context.Session.ActionAsync(context.Session.HostUrl, "console", cancellationToken, ("-Text", "/save")).ConfigureAwait(false);
 		context.Read("save", save);
-		var committed = await WaitForLogAsync(context, "Cut Command committed", TimeSpan.FromSeconds(25), cancellationToken).ConfigureAwait(false);
+		var committed = await AcceptanceLog.WaitAsync(context.HostLogPath, logStart, "Cut Command committed", TimeSpan.FromSeconds(25), cancellationToken).ConfigureAwait(false) ?? string.Empty;
 		Require(committed.Contains("Cut Command committed", StringComparison.Ordinal), "the save cut did not commit");
 
 		await context.Session.ActionAsync(context.Session.HostUrl, "leave-world", cancellationToken).ConfigureAwait(false);
@@ -93,9 +92,10 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 
 		Require(left, "the host did not leave the world before continuing");
 
+		var continueMark = AcceptanceLog.Mark(context.HostLogPath);
 		var continued = await context.Session.ActionAsync(context.Session.HostUrl, "continue-run", cancellationToken).ConfigureAwait(false);
 		context.Read("continue", continued);
-		var restored = await WaitForLogAsync(context, "Continue restored world", TimeSpan.FromSeconds(40), cancellationToken).ConfigureAwait(false);
+		var restored = await AcceptanceLog.WaitAsync(context.HostLogPath, continueMark, "Continue restored world", TimeSpan.FromSeconds(40), cancellationToken).ConfigureAwait(false) ?? string.Empty;
 		Require(restored.Contains("Continue restored world", StringComparison.Ordinal), "the continue never restored the world");
 
 		var inWorld = false;
@@ -369,51 +369,6 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 
 	private static bool IsTrue(JsonElement? reading, string property) =>
 		reading is { ValueKind: JsonValueKind.Object } value && value.TryGetProperty(property, out var propertyValue) && propertyValue.ValueKind == JsonValueKind.True;
-
-	private static long LogLength(string path)
-	{
-		try
-		{
-			return File.Exists(path) ? new FileInfo(path).Length : 0;
-		}
-		catch (IOException)
-		{
-			return 0;
-		}
-	}
-
-	private static string ReadLog(string path)
-	{
-		try
-		{
-			using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-			using var reader = new StreamReader(stream, Encoding.UTF8);
-			return reader.ReadToEnd();
-		}
-		catch (IOException)
-		{
-			return string.Empty;
-		}
-	}
-
-	private static async Task<string> WaitForLogAsync(CaseContext context, string needle, TimeSpan budget, CancellationToken cancellationToken)
-	{
-		var deadline = Stopwatch.StartNew();
-		while (deadline.Elapsed < budget)
-		{
-			var text = ReadLog(context.HostLogPath);
-			var index = text.LastIndexOf(needle, StringComparison.Ordinal);
-			if (index >= 0)
-			{
-				var end = Math.Min(text.Length, index + 260);
-				return text[index..end];
-			}
-
-			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-		}
-
-		return string.Empty;
-	}
 
 	private static void Require(bool condition, string message)
 	{

@@ -147,15 +147,10 @@ internal sealed class ConsoleHealCase : AcceptanceCase
 		context.Read("member-limb-wounded", wounded);
 		Require(woundLanded, "the wound seed did not land on the member's limb: " + Raw(wounded));
 
-		// The member's own trace goes beside the reading: the host's chain can be green while the
-		// member's body never ran the reset (the 2026-11-13 reading), so the case names which side
-		// the reset reached before it judges the limb. The wait is ARMED BEFORE the command: it only
-		// looks at lines the client writes from now on, so arming it after the command would read
-		// the reset it was meant to see as a line that never came (measured 2026-11-14: null while
-		// the member's log carried the reset). The trace is a diagnostic, never the verdict: the
-		// member's limb read below is the judge, and the current path does not always write the line
-		// (2026-11-16: null after 15 s while the limb already read 100/0/0), so the budget is 2 s.
-		var resetWait = context.Session.WaitForLogAsync(context.Session.MemberUrl, "local body reset", 2_000, cancellationToken);
+		// Keep the member's trace for diagnosis. Some successful resets emit no
+		// line, so start reading the limb as soon as the command returns.
+		var resetLog = await context.Session.ReadLogPathAsync(context.Session.MemberUrl, cancellationToken).ConfigureAwait(false);
+		var resetMark = resetLog.Length == 0 ? 0 : AcceptanceLog.Mark(resetLog);
 
 		// The host runs the console verb; its answer is the reading that the command was accepted.
 		var answer = await context.Session.ActionAsync(context.Session.HostUrl, "console", cancellationToken, ("-Text", "/heal @a")).ConfigureAwait(false);
@@ -163,35 +158,22 @@ internal sealed class ConsoleHealCase : AcceptanceCase
 		Require(Boolean(answer, "applied") == true,
 			"the host's own console did not accept /heal: " + answer.GetRawText());
 
-		var resetLine = await resetWait.ConfigureAwait(false);
-		var resetSeen = resetLine is not null;
-		context.Read("member-reset-line", JsonDocument.Parse(JsonSerializer.Serialize(resetLine)).RootElement.Clone());
-		context.Note("member saw the reset: " + resetSeen);
-
-		// The reset's own frame: read the limb the moment the member's client reports it, so a value
-		// that is healthy here and hurt later separates "the reset never wrote" from "the damage
-		// comes back" (the 2026-11-14 reading has both shapes in the ticket).
-		var immediate = await context.MemberRecipeAsync("limb-read", cancellationToken, ("source", "local"), ("limb", limb), ("target", context.MemberId)).ConfigureAwait(false);
-		context.Read("member-limb-at-reset", immediate);
-
-		JsonElement? healed = null;
-		var restored = false;
-		for (var wait = 0; wait < 60; wait++)
+		var healed = await context.MemberRecipeAsync("limb-read", cancellationToken, ("source", "local"), ("limb", limb), ("target", context.MemberId)).ConfigureAwait(false);
+		context.Read("member-limb-at-reset", healed);
+		for (var wait = 0; wait < 60 && !LimbRestored(healed); wait++)
 		{
 			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
 			healed = await context.MemberRecipeAsync("limb-read", cancellationToken, ("source", "local"), ("limb", limb), ("target", context.MemberId)).ConfigureAwait(false);
-			restored = Boolean(healed, "dismembered") == false
-				&& Number(healed, "skinHealth") >= 99
-				&& Number(healed, "bleedAmount") <= 1;
-			if (restored)
-			{
-				break;
-			}
 		}
 
+		var resetLine = resetLog.Length == 0 ? null : AcceptanceLog.Find(resetLog, resetMark, "local body reset");
+		context.Read("member-reset-line", JsonSerializer.SerializeToElement(resetLine));
 		context.Read("member-limb-healed", healed);
-		Require(restored, "the member's limb was not restored by the host's /heal: " + Raw(healed));
+		Require(LimbRestored(healed), "the member's limb was not restored by the host's /heal: " + Raw(healed));
 	}
+
+	private static bool LimbRestored(JsonElement? reading) =>
+		Boolean(reading, "dismembered") == false && Number(reading, "skinHealth") >= 99 && Number(reading, "bleedAmount") <= 1;
 
 	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";
 

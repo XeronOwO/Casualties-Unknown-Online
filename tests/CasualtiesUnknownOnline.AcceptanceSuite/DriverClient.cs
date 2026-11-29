@@ -40,6 +40,7 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 		}
 		catch (Exception exception) when (exception is WebSocketException or IOException)
 		{
+			cancellationToken.ThrowIfCancellationRequested();
 			// A client that is down is a case finding, not a suite crash: every caller records a
 			// DriverException as the row's problem (2026-11-20: the host-crash row killed the host driver and
 			// the raw WebSocketException escaped the suite's log read at Suite.cs:346).
@@ -114,6 +115,7 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 		}
 		catch (Exception exception) when (exception is WebSocketException or IOException)
 		{
+			cancellationToken.ThrowIfCancellationRequested();
 			_socket.Dispose();
 			_socket = new ClientWebSocket();
 			try
@@ -127,6 +129,7 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 			}
 			catch (Exception retry) when (retry is WebSocketException or IOException)
 			{
+				cancellationToken.ThrowIfCancellationRequested();
 				throw new DriverException($"the driver at {Url} dropped while answering '{label}': {retry.Message}", retry);
 			}
 		}
@@ -262,19 +265,22 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 
 	public async ValueTask DisposeAsync()
 	{
-		if (_socket.State == WebSocketState.Open)
+		try
 		{
-			try
+			if (_socket.State == WebSocketState.Open)
 			{
-				await _socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "done", CancellationToken.None).ConfigureAwait(false);
-			}
-			catch (WebSocketException)
-			{
-				// A client that already dropped is the case's own finding, not a cleanup failure.
+				using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+				await _socket.CloseOutputAsync(WebSocketCloseStatus.NormalClosure, "done", deadline.Token).ConfigureAwait(false);
 			}
 		}
-
-		_socket.Dispose();
+		catch (Exception exception) when (exception is WebSocketException or OperationCanceledException)
+		{
+			// The socket is released even when the peer cannot complete the close.
+		}
+		finally
+		{
+			_socket.Dispose();
+		}
 	}
 
 	[GeneratedRegex(@"\{\{(?<kind>[sn]):(?<key>[A-Za-z0-9-]+)\}\}")]

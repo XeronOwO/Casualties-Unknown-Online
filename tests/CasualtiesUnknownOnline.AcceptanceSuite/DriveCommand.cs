@@ -174,15 +174,15 @@ internal static class DriveCommand
 
 			return 0;
 		}
-		catch (Exception exception) when (IsTransport(exception))
-		{
-			Console.Error.WriteLine("transport failure (" + exception.GetType().Name + "): " + exception.Message);
-			return 2;
-		}
 		catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
 		{
 			Console.Error.WriteLine($"the action '{action}' exceeded its {timeoutMs} ms budget");
 			return 3;
+		}
+		catch (Exception exception) when (IsTransport(exception))
+		{
+			Console.Error.WriteLine("transport failure (" + exception.GetType().Name + "): " + exception.Message);
+			return 2;
 		}
 		catch (OperationCanceledException exception)
 		{

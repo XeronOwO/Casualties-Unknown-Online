@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
@@ -28,7 +27,7 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		var logOffset = LogLength(context.HostLogPath);
+		var logOffset = AcceptanceLog.Mark(context.HostLogPath);
 		var hostState = await context.Session.ActionAsync(context.Session.HostUrl, "state", cancellationToken).ConfigureAwait(false);
 		if (!IsTrue(hostState, "inWorld"))
 		{
@@ -39,12 +38,12 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		// already CUO's own.
 		var save = await context.Session.ActionAsync(context.Session.HostUrl, "console", cancellationToken, ("-Text", "/save")).ConfigureAwait(false);
 		context.Read("save", save);
-		var committed = await WaitForLogAsync(context.HostLogPath, logOffset, "Cut Command committed", TimeSpan.FromSeconds(25), cancellationToken).ConfigureAwait(false);
+		var committed = await AcceptanceLog.WaitAsync(context.HostLogPath, logOffset, "Cut Command committed", TimeSpan.FromSeconds(25), cancellationToken).ConfigureAwait(false);
 		Require(committed is not null, "the save cut did not commit, so the continue below would open no world");
 
 		// End the session while both players stand in the world: the host's leave ends the member's
 		// session with it (the member's own watchdog allows 15 s of host silence).
-		logOffset = LogLength(context.HostLogPath);
+		logOffset = AcceptanceLog.Mark(context.HostLogPath);
 		await EndSessionAsync(context, cancellationToken).ConfigureAwait(false);
 		var hostLeft = await WaitForStateAsync(
 			context.Session,
@@ -68,7 +67,7 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		Require(await context.Session.WaitWorldExitAsync(context.Session.HostUrl, cancellationToken).ConfigureAwait(false), "the host did not leave the world before continuing");
 		var continued = await context.Session.ActionAsync(context.Session.HostUrl, "continue-run", cancellationToken).ConfigureAwait(false);
 		context.Read("continue with no session", continued);
-		var restored = await WaitForLogAsync(context.HostLogPath, logOffset, "Continue restored world", TimeSpan.FromSeconds(40), cancellationToken).ConfigureAwait(false);
+		var restored = await AcceptanceLog.WaitAsync(context.HostLogPath, logOffset, "Continue restored world", TimeSpan.FromSeconds(40), cancellationToken).ConfigureAwait(false);
 		Require(restored is not null, "the host's session-less continue did not restore the world");
 		var inWorld = await WaitForStateAsync(
 			context.Session,
@@ -83,7 +82,7 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		Require(runBefore != 0, "the restored world reports no run id: " + Raw(inWorld));
 
 		// The one action the defect refused: open the session over the world that is already running.
-		logOffset = LogLength(context.HostLogPath);
+		logOffset = AcceptanceLog.Mark(context.HostLogPath);
 		await context.Session.ActionAsync(context.Session.HostUrl, "open-window", cancellationToken).ConfigureAwait(false);
 		await context.Session.ActionAsync(context.Session.HostUrl, "click", cancellationToken, ("-Control", "tab.home")).ConfigureAwait(false);
 		await context.Session.ActionAsync(context.Session.HostUrl, "click", cancellationToken, ("-Control", "ip.create_host")).ConfigureAwait(false);
@@ -97,7 +96,7 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		Require(Text(hostHosting, "role") == "Host", "ip.create_host did not open a session over the running world: " + Raw(hostHosting));
 		Require(IsTrue(hostHosting, "inWorld"), "opening the session moved the host out of its world: " + Raw(hostHosting));
 		Require(ReadInt(hostHosting, "runId") == runBefore, "opening the session replaced the running world: run " + ReadInt(hostHosting, "runId").ToString(CultureInfo.InvariantCulture) + " instead of " + runBefore.ToString(CultureInfo.InvariantCulture));
-		var createLine = await WaitForLogAsync(context.HostLogPath, logOffset, "IP-direct hosting opened over the solo world", TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
+		var createLine = await AcceptanceLog.WaitAsync(context.HostLogPath, logOffset, "IP-direct hosting opened over the solo world", TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
 		context.Notes.Add("the host logged the adoption: " + (createLine ?? "NO LINE"));
 
 		// The member joins the running world. The host's own log is the readable side here: the
@@ -143,8 +142,7 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		// handshake is a witness the product does not print, not a join that did not happen (measured 2026-11-25,
 		// `.acceptance/all-11`: the member stood in run 6 with `inWorld` true and no host line, while the host's own
 		// traffic line read `Send WorldJoin`).
-		var joinSent = await WaitForLogAsync(context.HostLogPath, logOffset, "World join sent to", TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
-		joinSent ??= await WaitForLogAsync(context.HostLogPath, logOffset, "targeted world join to", TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
+		var joinSent = AcceptanceLog.Find(context.HostLogPath, logOffset, "World join sent to", "targeted world join to");
 		context.Notes.Add(joinSent is null
 			? "host sent the entry instruction: no line (the handshake path answers without one); the member's run id and world entry carry the claim"
 			: "host sent the entry instruction: " + joinSent);
@@ -280,64 +278,6 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		}
 
 		return state;
-	}
-
-	private static async Task<string?> WaitForLogAsync(string path, long offset, string needle, TimeSpan budget, CancellationToken cancellationToken)
-	{
-		var deadline = DateTime.UtcNow + budget;
-		var lastLength = -1L;
-		while (DateTime.UtcNow < deadline)
-		{
-			// Only a log that grew can carry the line: poll its length first and read the file when it
-			// changed (measured 2026-11-26: the row sat a whole 300 ms tick after the line had landed).
-			var length = LogLength(path);
-			if (length == lastLength)
-			{
-				await Task.Delay(TimeSpan.FromMilliseconds(60), cancellationToken).ConfigureAwait(false);
-				continue;
-			}
-
-			lastLength = length;
-			var text = ReadLog(path);
-			var index = text.LastIndexOf(needle, StringComparison.Ordinal);
-			if (index >= 0 && index >= offset)
-			{
-				var lineStart = text.LastIndexOf('\n', index) + 1;
-				var lineEnd = text.IndexOf('\n', index);
-				return text[lineStart..(lineEnd >= 0 ? lineEnd : text.Length)].Trim();
-			}
-
-			await Task.Delay(TimeSpan.FromMilliseconds(60), cancellationToken).ConfigureAwait(false);
-		}
-
-		return null;
-	}
-
-	private static long LogLength(string path)
-	{
-		try
-		{
-			// Character count, not UTF-8 bytes; ReadLog shares the game's write handle (measured 2026-11-28).
-			return ReadLog(path).Length;
-		}
-		catch (IOException)
-		{
-			return 0;
-		}
-	}
-
-	private static string ReadLog(string path)
-	{
-		try
-		{
-			using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-			using var reader = new StreamReader(stream, Encoding.UTF8);
-			return reader.ReadToEnd();
-		}
-		catch (Exception)
-		{
-			return string.Empty;
-		}
 	}
 
 	private static string Text(JsonElement? reading, string property) =>

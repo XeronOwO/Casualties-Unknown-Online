@@ -441,26 +441,17 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options)
 		if (_clients.Any(c => c.Name == "host"))
 		{
 			var hostExe = Path.GetFullPath(Path.Combine(_options.GameDir, "CasualtiesUnknown.exe"));
-			var stopped = false;
 			foreach (var process in HostCandidates(hostExe))
 			{
 				StopQuietly(process.Id);
-				stopped = true;
 			}
 
-			if (!stopped)
+			if (!WaitUntil(() => !HostCandidates(hostExe).Any() && !Endpoints.IsOpen(_options.HostUrl), TimeSpan.FromSeconds(10)))
 			{
-				var owner = PortOwner(new Uri(_options.HostUrl).Port);
-				if (owner is not null)
-				{
-					StopQuietly(owner.Value);
-				}
+				throw new InvalidOperationException("The game process or host endpoint is still active after stopping the named host.");
 			}
-
-			WaitUntil(() => !Endpoints.IsOpen(_options.HostUrl), TimeSpan.FromSeconds(10));
 		}
 
-		Thread.Sleep(3000);
 		Log("restarted: " + string.Join(", ", _clients.Select(c => c.Name)));
 	}
 
@@ -596,7 +587,10 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options)
 			StopQuietly(process.Id);
 		}
 
-		WaitUntil(() => BoxGameProcesses(box).Count == 0, TimeSpan.FromSeconds(10));
+		if (!WaitUntil(() => BoxGameProcesses(box).Count == 0, TimeSpan.FromSeconds(10)))
+		{
+			throw new InvalidOperationException($"The game in box '{box}' is still active after stopping it.");
+		}
 	}
 
 	private List<Process> BoxGameProcesses(string box)
@@ -788,50 +782,6 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options)
 		{
 			return TimeSpan.Zero;
 		}
-	}
-
-	private static int? PortOwner(int port)
-	{
-		try
-		{
-			using var process = Process.Start(new ProcessStartInfo("netstat", "-ano -p tcp")
-			{
-				RedirectStandardOutput = true,
-				UseShellExecute = false,
-				CreateNoWindow = true
-			});
-			if (process is null)
-			{
-				return null;
-			}
-
-			var output = process.StandardOutput.ReadToEnd();
-			process.WaitForExit(10000);
-			foreach (var line in output.Split('\n'))
-			{
-				var trimmed = line.Trim();
-				if (!trimmed.Contains($"LISTENING", StringComparison.OrdinalIgnoreCase))
-				{
-					continue;
-				}
-
-				var parts = trimmed.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-				if (parts.Length < 5 || !parts[1].EndsWith($":{port}", StringComparison.Ordinal))
-				{
-					continue;
-				}
-
-				if (int.TryParse(parts[^1], out var pid))
-				{
-					return pid;
-				}
-			}
-		}
-		catch (Exception)
-		{
-		}
-
-		return null;
 	}
 
 	private static void StopQuietly(int pid)

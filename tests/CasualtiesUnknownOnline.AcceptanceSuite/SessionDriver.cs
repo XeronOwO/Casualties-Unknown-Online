@@ -2740,6 +2740,16 @@ internal sealed class SessionDriver(Options options)
 		return MembersOf(state) ?? [];
 	}
 
+	public async Task<string[]?> WaitForMemberRemovedAsync(string memberId, CancellationToken cancellationToken)
+	{
+		var state = await WaitUntilAsync(
+			_options.HostUrl,
+			probe => MembersOf(probe) is { } members && !members.Contains(memberId, StringComparer.Ordinal),
+			TimeSpan.FromSeconds(10),
+			cancellationToken).ConfigureAwait(false);
+		return MembersOf(state);
+	}
+
 	/// <summary>
 	/// The ids one state reading names as its run's members, or null when the reading carries no roster at all: a
 	/// host outside a world answers without one, and a caller must not read that absence as an empty run.
@@ -2967,108 +2977,11 @@ internal sealed class SessionDriver(Options options)
 	private static string ReadString(JsonElement value, string name) =>
 		value.TryGetProperty(name, out var property) && property.ValueKind == JsonValueKind.String ? property.GetString() ?? string.Empty : string.Empty;
 
-	/// <summary>
-	/// Wait on the target's log as a file event, not by sleeping on the game's main thread and not by
-	/// polling: the acceptance driver never blocks Unity waiting for a line. The OS watcher wakes the
-	/// suite when the target flushes; only the timeout is a timer. Returns the last matching line
-	/// written after the watch began, or null when the budget ran out.
-	/// </summary>
-	public async Task<string?> WaitForLogAsync(string url, string match, int budgetMs, CancellationToken cancellationToken)
+	/// <summary>Returns the log file named by the client.</summary>
+	public async Task<string> ReadLogPathAsync(string url, CancellationToken cancellationToken)
 	{
 		var answer = await ActionAsync(url, "log-path", cancellationToken).ConfigureAwait(false);
-		if (answer is not { ValueKind: JsonValueKind.Object } value)
-		{
-			return null;
-		}
-
-		var path = ReadString(value, "path");
-		if (string.IsNullOrEmpty(path) || !File.Exists(path))
-		{
-			return null;
-		}
-
-		var directory = Path.GetDirectoryName(path);
-		var fileName = Path.GetFileName(path);
-		if (string.IsNullOrEmpty(directory) || string.IsNullOrEmpty(fileName))
-		{
-			return null;
-		}
-
-		var completion = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
-		var start = new FileInfo(path).Length;
-		var gate = new object();
-		string? found = null;
-
-		void Inspect()
-		{
-			lock (gate)
-			{
-				if (found is not null || completion.Task.IsCompleted)
-				{
-					return;
-				}
-
-				using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-				if (start > stream.Length)
-				{
-					return;
-				}
-
-				stream.Seek(start, SeekOrigin.Begin);
-				using var reader = new StreamReader(stream);
-				var content = reader.ReadToEnd();
-				if (content.Length == 0)
-				{
-					return;
-				}
-
-				// The writer flushes a line in pieces; the unterminated tail is a prefix, and a match on
-				// it returns half a line. Only newline-terminated lines count.
-				var complete = content.EndsWith('\n') ? content.Length : content.LastIndexOf('\n') + 1;
-				var lines = content.Substring(0, complete).Split('\n');
-				foreach (var line in lines)
-				{
-					if (line.IndexOf(match, StringComparison.Ordinal) >= 0)
-					{
-						found = line.TrimEnd('\r');
-					}
-				}
-
-				if (found is not null)
-				{
-					completion.TrySetResult(found);
-				}
-			}
-		}
-
-		using var watcher = new FileSystemWatcher(directory, fileName)
-		{
-			NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName,
-			EnableRaisingEvents = true,
-		};
-		FileSystemEventHandler onChange = (_, _) =>
-		{
-			try
-			{
-				Inspect();
-			}
-			catch (IOException)
-			{
-				// The log writer may still hold the file; the next notification reads it.
-			}
-			catch (UnauthorizedAccessException)
-			{
-				completion.TrySetResult(null);
-			}
-		};
-		watcher.Changed += onChange;
-		watcher.Created += onChange;
-		Inspect();
-
-		var timeout = Task.Delay(budgetMs, cancellationToken);
-		await Task.WhenAny(completion.Task, timeout).ConfigureAwait(false);
-		watcher.EnableRaisingEvents = false;
-		return completion.Task.IsCompletedSuccessfully ? await completion.Task.ConfigureAwait(false) : null;
+		return answer.ValueKind == JsonValueKind.Object ? ReadString(answer, "path") : string.Empty;
 	}
 
 	/// <summary>
@@ -3197,7 +3110,7 @@ internal sealed class SessionDriver(Options options)
 		{
 			return await ActionCoreAsync(url, action, cancellationToken, extraArguments).ConfigureAwait(false);
 		}
-		catch (Exception exception)
+		catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
 		{
 			var ended = ClientExits?.Describe(url);
 			if (ended is null)
@@ -3236,12 +3149,12 @@ internal sealed class SessionDriver(Options options)
 		{
 			return await SendActionAsync(driver, url, action, argument, text, cancellationToken).ConfigureAwait(false);
 		}
-		catch (Exception)
+		catch (Exception) when (!cancellationToken.IsCancellationRequested)
 		{
 			// The client was restarted under the suite: its socket died with the old process, and the
 			// cached connection answers nothing. One fresh connection is the difference between "the
 			// driver never answered" and the action being judged.
-			if (!await ReconnectAsync(url, driver).ConfigureAwait(false))
+			if (!await ReconnectAsync(url, driver, cancellationToken).ConfigureAwait(false))
 			{
 				throw;
 			}
@@ -3296,7 +3209,7 @@ internal sealed class SessionDriver(Options options)
 		throw new InvalidOperationException($"the acceptance driver answered '{action}' with {answerValue.ValueKind}, not a JSON object or string");
 	}
 
-	private async Task<bool> ReconnectAsync(string url, DriverClient driver)
+	private async Task<bool> ReconnectAsync(string url, DriverClient driver, CancellationToken cancellationToken)
 	{
 		_drivers.TryRemove(url, out _);
 		try
@@ -3310,11 +3223,12 @@ internal sealed class SessionDriver(Options options)
 		var fresh = new DriverClient(url, _options.DriverEvalTimeoutMs);
 		try
 		{
-			await fresh.ConnectAsync(CancellationToken.None).ConfigureAwait(false);
+			await fresh.ConnectAsync(cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception)
 		{
 			await fresh.DisposeAsync().ConfigureAwait(false);
+			cancellationToken.ThrowIfCancellationRequested();
 			return false;
 		}
 

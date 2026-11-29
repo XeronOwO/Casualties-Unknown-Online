@@ -1,0 +1,71 @@
+using System;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using CasualtiesUnknownOnline.AcceptanceSuite;
+using Xunit;
+
+namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
+
+public sealed class AcceptanceLogTests
+{
+	[Fact]
+	public async Task WaitsForACompleteNewLineAfterTheByteMark()
+	{
+		var path = Path.GetTempFileName();
+		using var watchdog = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+		try
+		{
+			File.WriteAllText(path, "\u5f00\u59cb: saved previous world\r\n\u5f00\u59cb: ");
+			var mark = AcceptanceLog.Mark(path);
+			var waiting = AcceptanceLog.WaitAsync(path, mark, "saved", TimeSpan.FromSeconds(30), watchdog.Token);
+
+			File.AppendAllText(path, "saved previous operation\r\nsaved");
+			Assert.Null(AcceptanceLog.Find(path, mark, "saved"));
+			File.AppendAllText(path, " current world\r\n");
+
+			Assert.Equal("saved current world", await waiting);
+		}
+		finally
+		{
+			watchdog.Cancel();
+			File.Delete(path);
+		}
+	}
+
+	[Fact]
+	public async Task FindsAnAppendThatLandedBeforeTheWatcherAttached()
+	{
+		var path = Path.GetTempFileName();
+		try
+		{
+			var mark = AcceptanceLog.Mark(path);
+			File.AppendAllText(path, "restored this world\n");
+
+			Assert.Equal("restored this world", await AcceptanceLog.WaitAsync(
+				path, mark, "restored", TimeSpan.FromSeconds(5), CancellationToken.None));
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	[Fact]
+	public async Task PropagatesCancellationWithoutWaitingForTheLogBudget()
+	{
+		var path = Path.GetTempFileName();
+		try
+		{
+			using var deadline = new CancellationTokenSource();
+			var waiting = AcceptanceLog.WaitAsync(path, 0, "saved", TimeSpan.FromSeconds(30), deadline.Token);
+			deadline.Cancel();
+
+			await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting.WaitAsync(TimeSpan.FromSeconds(5)));
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+}

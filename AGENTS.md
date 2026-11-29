@@ -28,6 +28,8 @@ dotnet format CasualtiesUnknownOnline.slnx --verify-no-changes
 ```
 
 For docs-only changes, check links, paired language pages, and the diff.
+Wait for observable completion and bound failures with a timeout. A timer
+also belongs in behavior that explicitly measures or schedules time.
 Keep credentials, machine identifiers and paths in ignored local files.
 Use Chinese in communication with the project owner and quote their wording
 verbatim. Keep user-owned windows, client processes and saves undisturbed.

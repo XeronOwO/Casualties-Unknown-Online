@@ -539,19 +539,19 @@ internal static partial class Program
 
 			RowLogMarks[acceptanceCase.Name] = (hostMark, memberMark);
 
-			// A case gets a hard budget of its own. Every wait inside a row has one, but a row can still leave the run
-			// parked — an await that never comes back costs the whole batch its report (measured 2026-11-22, `every-17`:
-			// `medical-bandage` started at 07:00:23 and the batch was still sitting there at 07:15 with both clients
-			// answering and no case line written). The runner reports the timeout as the row's failure instead of
-			// stalling the queue.
+			// Cooperatively cancel the row at its deadline and wait for it to unwind
+			// before the next row uses the same clients.
 			var caseBudget = TimeSpan.FromSeconds(240);
-			var caseWork = acceptanceCase.RunAsync(context, CancellationToken.None);
-			if (!ReferenceEquals(await Task.WhenAny(caseWork, Task.Delay(caseBudget)).ConfigureAwait(false), caseWork))
+			using var caseDeadline = new CancellationTokenSource(caseBudget);
+			try
 			{
-				throw new TimeoutException($"the case did not finish within {caseBudget.TotalSeconds:F0} s and was abandoned");
+				await acceptanceCase.RunAsync(context, caseDeadline.Token).ConfigureAwait(false);
+				caseDeadline.Token.ThrowIfCancellationRequested();
 			}
-
-			await caseWork.ConfigureAwait(false);
+			catch (OperationCanceledException exception) when (caseDeadline.IsCancellationRequested)
+			{
+				throw new TimeoutException($"the case exceeded its {caseBudget.TotalSeconds:F0} s budget and stopped", exception);
+			}
 
 			// The same pin, read again: a row that did not declare a run change must have measured the run it was
 			// given. A run-changing row is exempt by contract (it continues a save, restarts the host or ends the run).

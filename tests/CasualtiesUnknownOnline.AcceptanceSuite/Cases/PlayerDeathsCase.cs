@@ -59,10 +59,10 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 		Require(ShowsDeaths(hostView, 1), "the host did not read the member's death from its report: " + hostView);
 
 		// Row 2: the count is a fact of the character, so a cut carries it.
-		var logOffset = LogLength(context.HostLogPath);
+		var logOffset = AcceptanceLog.Mark(context.HostLogPath);
 		var save = await context.Session.ActionAsync(context.Session.HostUrl, "console", cancellationToken, ("-Text", "/save")).ConfigureAwait(false);
 		context.Read("save", save);
-		var committed = await WaitForLogAsync(context.HostLogPath, logOffset, "Cut Command committed", TimeSpan.FromSeconds(25), cancellationToken).ConfigureAwait(false);
+		var committed = await AcceptanceLog.WaitAsync(context.HostLogPath, logOffset, "Cut Command committed", TimeSpan.FromSeconds(25), cancellationToken).ConfigureAwait(false);
 		Require(committed is not null, "the save cut did not commit");
 
 		await context.Session.ActionAsync(context.Session.HostUrl, "leave-world", cancellationToken).ConfigureAwait(false);
@@ -76,10 +76,10 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 
 		Require(left, "the host did not leave the world before continuing");
 
-		var continueOffset = LogLength(context.HostLogPath);
+		var continueOffset = AcceptanceLog.Mark(context.HostLogPath);
 		var continued = await context.Session.ActionAsync(context.Session.HostUrl, "continue-run", cancellationToken).ConfigureAwait(false);
 		context.Read("continue", continued);
-		var restored = await WaitForLogAsync(context.HostLogPath, continueOffset, "Continue restored world", TimeSpan.FromSeconds(40), cancellationToken).ConfigureAwait(false);
+		var restored = await AcceptanceLog.WaitAsync(context.HostLogPath, continueOffset, "Continue restored world", TimeSpan.FromSeconds(40), cancellationToken).ConfigureAwait(false);
 		Require(restored is not null, "the continue never restored the world");
 
 		var inWorld = false;
@@ -221,51 +221,6 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 		context.Read("console " + text, answer);
 		Require(Boolean(answer, "applied"), "the console refused '" + text + "': " + Raw(answer));
 		return Text(answer, "lastLine") ?? string.Empty;
-	}
-
-	private static async Task<string?> WaitForLogAsync(string path, long offset, string needle, TimeSpan budget, CancellationToken cancellationToken)
-	{
-		var deadline = DateTime.UtcNow + budget;
-		while (DateTime.UtcNow < deadline)
-		{
-			var log = ReadLog(path);
-			// Search from the mark: the earlier lines of the same world already carry this needle, and
-			// IndexOf would answer with that older line and never reach the fresh one (measured 2026-11-28:
-			// the cut wrote at 02:27:47.282 while the row timed out on a hit before its own mark).
-			var start = (int)Math.Min(Math.Max(offset, 0), log.Length);
-			var index = log.IndexOf(needle, start, StringComparison.Ordinal);
-			if (index >= 0)
-			{
-				var lineStart = log.LastIndexOf('\n', index) + 1;
-				var lineEnd = log.IndexOf('\n', index);
-				return log[lineStart..(lineEnd < 0 ? log.Length : lineEnd)];
-			}
-
-			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-		}
-
-		return null;
-	}
-
-	private static long LogLength(string path) =>
-		// The wait compares the needle's CHARACTER index against this mark, so the mark must be a
-		// character count too: FileInfo.Length counts UTF-8 bytes, and a log with any non-ASCII line
-		// puts every later needle before the byte mark (measured 2026-11-28: the cut committed at
-		// 02:17:03 and the row still timed out on it).
-		ReadLog(path).Length;
-
-	private static string ReadLog(string path)
-	{
-		try
-		{
-			using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-			using var reader = new StreamReader(stream);
-			return reader.ReadToEnd();
-		}
-		catch (IOException)
-		{
-			return string.Empty;
-		}
 	}
 
 	private static bool Boolean(JsonElement? reading, string property) =>

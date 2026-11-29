@@ -104,10 +104,10 @@ internal sealed class SaveWriteInterruptedCase : AcceptanceCase
 			}
 
 			context.Note("truncated the live archive to 0 bytes");
-			var mark = SaveContinueCycle.LogMark(context.HostLogPath);
+			var mark = AcceptanceLog.Mark(context.HostLogPath);
 			var restoredLine = await SaveContinueCycle.ContinueAsync(context, cancellationToken).ConfigureAwait(false);
 			context.Read("restored line", JsonDocument.Parse("\"" + Escape(restoredLine) + "\"").RootElement.Clone());
-			var recovered = await SaveContinueCycle.WaitForLogAsync(context.HostLogPath, mark, "from backup", TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
+			var recovered = await AcceptanceLog.WaitAsync(context.HostLogPath, mark, "from backup", TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false) ?? string.Empty;
 			context.Read("backup recovery line", JsonDocument.Parse("\"" + Escape(recovered) + "\"").RootElement.Clone());
 			Require(recovered.Length > 0, "the continue never logged a backup recovery after the live archive was truncated");
 

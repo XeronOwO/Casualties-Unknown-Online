@@ -32,18 +32,21 @@ internal sealed class LateJoinCase : AcceptanceCase
 		var runBefore = ReadUInt64(host, "runId");
 		Require(runBefore != 0, "the host is not in a run to join: " + Raw(host));
 
-		// The member goes back to the menu and the world keeps running for a beat, so the join is against a
-		// live run rather than the setup's generation window.
+		var memberBefore = await context.Session.ActionAsync(context.Session.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
+		var departingId = Text(memberBefore, "steamId");
+		Require(departingId.Length > 0, "the original member has no identity: " + Raw(memberBefore));
+
 		await context.Session.ClearMemberSessionAsync(cancellationToken).ConfigureAwait(false);
 		var left = await context.Session.WaitWorldExitAsync(context.Session.MemberUrl, cancellationToken).ConfigureAwait(false);
 		Require(left, "the member did not leave the world before the late join");
-		var rosterAfterLeave = await context.Session.ReadMembersAsync(cancellationToken).ConfigureAwait(false);
+		var rosterAfterLeave = await context.Session.WaitForMemberRemovedAsync(departingId, cancellationToken).ConfigureAwait(false);
 		context.Read("host-roster-after-leave", JsonSerializer.SerializeToElement(rosterAfterLeave));
-		await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
+		Require(rosterAfterLeave is not null && !rosterAfterLeave.Contains(departingId, StringComparer.Ordinal),
+			"the host did not remove the old member before the late join");
 
 		// The menu-side join against a world that is already running: the player's own join controls, the
 		// same path a late player uses, not the shared setup's session-first order.
-		var hostLogStart = LogLength(context.HostLogPath);
+		var hostLogStart = AcceptanceLog.Mark(context.HostLogPath);
 		var joinedAt = Stopwatch.StartNew();
 		var joined = await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
 		joinedAt.Stop();
@@ -74,8 +77,8 @@ internal sealed class LateJoinCase : AcceptanceCase
 		// targeted entry does not write that line) and not the roster the driver reads (it lags a late entry on
 		// this build: empty while the member's own state already read Guest/inWorld/runId 2, named a minute later).
 		var lateId = Text(member, "steamId");
-		var handshake = FindLine(context.HostLogPath, "Handshake confirmed end-to-end with " + lateId, hostLogStart);
-		var handover = FindLine(context.HostLogPath, "Sent saved character data to " + lateId, hostLogStart);
+		var handshake = AcceptanceLog.Find(context.HostLogPath, hostLogStart, "Handshake confirmed end-to-end with " + lateId) ?? string.Empty;
+		var handover = AcceptanceLog.Find(context.HostLogPath, hostLogStart, "Sent saved character data to " + lateId) ?? string.Empty;
 		context.Read("host-entry-lines", JsonSerializer.SerializeToElement(new { handshake, handover }));
 		// The join itself is the handshake: the host must confirm this exact member end to end. The character
 		// hand-over is written only when a saved character exists for that member, so it stays a reading — an
@@ -86,46 +89,6 @@ internal sealed class LateJoinCase : AcceptanceCase
 			": handshake '" + handshake + "', hand-over '" + handover + "'");
 
 		context.Note("the order (host in a running world, member joins after) is the late-join shape; the world never restarted");
-	}
-
-	/// <summary>The log's length, or 0 when the file is not there yet; the offset marks this case's lines.</summary>
-	private static long LogLength(string path)
-	{
-		// Character count, not UTF-8 bytes; the shared read handle keeps the game's writer out of the way
-		// (measured 2026-11-28).
-		try
-		{
-			using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-			using var reader = new StreamReader(stream);
-			return reader.ReadToEnd().Length;
-		}
-		catch (IOException)
-		{
-			return 0;
-		}
-	}
-
-	/// <summary>The first full line at or after <paramref name="start"/> that contains the needle, else "".</summary>
-	private static string FindLine(string path, string needle, long start)
-	{
-		if (!File.Exists(path))
-		{
-			return string.Empty;
-		}
-
-		using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-		stream.Seek(Math.Min(start, stream.Length), SeekOrigin.Begin);
-		using var reader = new StreamReader(stream);
-		string? line;
-		while ((line = reader.ReadLine()) is not null)
-		{
-			if (line.Contains(needle, StringComparison.Ordinal))
-			{
-				return line;
-			}
-		}
-
-		return string.Empty;
 	}
 
 	private static ulong ReadUInt64(JsonElement? reading, string property)

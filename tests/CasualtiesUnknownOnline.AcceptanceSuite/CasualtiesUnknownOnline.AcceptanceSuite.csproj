@@ -11,4 +11,8 @@
     <AssemblyName>CasualtiesUnknownOnline.AcceptanceSuite</AssemblyName>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="CasualtiesUnknownOnline.NormativeGates.Tests" />
+  </ItemGroup>
+
 </Project>

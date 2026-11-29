@@ -299,33 +299,6 @@ internal sealed class HostRuleTogglesCase : AcceptanceCase
 			&& written >= since.AddSeconds(-2);
 	}
 
-	private static async Task<string?> WaitForLogAsync(string path, long offset, string needle, TimeSpan budget, CancellationToken cancellationToken)
-	{
-		var deadline = DateTime.UtcNow + budget;
-		while (DateTime.UtcNow < deadline)
-		{
-			var log = ReadLog(path);
-			// Search from the mark, not the file's first hit: an earlier line of the same world already
-			// carries the needle, and it sits before this round's offset (measured 2026-11-28).
-			var start = (int)Math.Min(Math.Max(offset, 0), log.Length);
-			var index = log.IndexOf(needle, start, StringComparison.Ordinal);
-			if (index >= 0)
-			{
-				var lineStart = log.LastIndexOf('\n', index) + 1;
-				var lineEnd = log.IndexOf('\n', index);
-				return log[lineStart..(lineEnd < 0 ? log.Length : lineEnd)];
-			}
-
-			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-		}
-
-		return null;
-	}
-
-	private static long LogLength(string path) =>
-		// Character count, not UTF-8 bytes; ReadLog shares the game's write handle (measured 2026-11-28).
-		ReadLog(path).Length;
-
 	private static string ReadLog(string path)
 	{
 		try

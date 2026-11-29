@@ -1632,8 +1632,7 @@ internal static class CaseRegistry
 
 	public static IReadOnlyList<AcceptanceCase> All { get; } =
 	[
-		// Run before any case moves the world: the two entry tables are the generation's own output,
-		// and a later case's exploration tears the comparison down to a time-dependent reading.
+		// Verify the shared native terrain before another case changes it.
 		new WorldFingerprintCase(),
 		// Un-parked 2026-11-18: the case restarts the run itself, so the first world entry grants the kit
 		// (the 2026-11-12 park needed a first-entry character that the shared run could not give it).
@@ -1692,7 +1691,7 @@ internal static class CaseRegistry
 		// follows save-continue instead of reading an empty fresh save root.
 		new WorldsPageCase(),
 		new BlockSyncCase(), // a break the host applies reaches the member's own block table, and the reverse
-		new WorldFingerprintCase("world-fingerprint-after-mutation"), // both tables still agree after both breaks
+		new WorldFingerprintCase("world-fingerprint-after-mutation"), // probe another native cell after both directions of block sync
 		new BlockIdleDriftCase(), // the two tables agree and stay agreed while neither body moves (the divergence probe)
 		new BlockReconcileCase(), // a host write whose live message was lost reaches the member on the 60 s reconcile
 		new MineBlastCase(), // a mine the host fires destroys a building on the member's own copy

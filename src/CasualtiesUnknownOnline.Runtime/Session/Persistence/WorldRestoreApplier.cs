@@ -93,7 +93,7 @@ internal sealed class WorldRestoreApplier(
 		WorldContinueOutcome Outcome,
 		string WorldId,
 		string DisplayName,
-		IReadOnlyList<SavedCharacter> Characters,
+		IReadOnlyList<SavedCharacter> PendingCharacters,
 		IReadOnlyList<string> Damage)
 	{
 		internal bool Started => Outcome.Started;
@@ -444,7 +444,7 @@ internal sealed class WorldRestoreApplier(
 			new WorldContinueOutcome(true, worldId, summary, salvage, bound.LocalCharacter),
 			worldId,
 			content.Manifest.DisplayName,
-			decode.UsableCharacters,
+			characterPlan.Space == PlayerKeySpace.Unknown ? [] : characterPlan.Unclaimed,
 			details);
 	}
 

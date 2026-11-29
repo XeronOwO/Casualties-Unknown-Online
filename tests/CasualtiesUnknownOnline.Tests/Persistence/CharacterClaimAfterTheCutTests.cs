@@ -61,6 +61,15 @@ public class CharacterClaimAfterTheCutTests
 		Assert.Null(claimed);
 	}
 
+	[Fact]
+	public void ClaimFor_ANameMatchFromAnotherSteamAccount_DoesNotReplaceTheAccountKey()
+	{
+		var bob = new PlayerIdentity(76561198000000003UL, "Bob");
+		var stored = Stored("steam-76561198000000002", "Bob");
+
+		Assert.Null(WorldCharacterBinder.ClaimFor([stored], bob.PeerId, [Host, bob], PlayerKeySpace.Steam, []));
+	}
+
 	private static SavedCharacter Stored(string key, string name) =>
 		new(key, new CharacterDataMsg(), name);
 }

@@ -227,12 +227,13 @@ internal sealed class WorldCharacterBinder(
 		ulong peerId,
 		ICollection<ulong> peersWithCharacter)
 	{
-		if (unclaimed.Count == 0)
+		if (unclaimed.Count == 0 || session.Role != SessionRole.Host
+			|| !session.TryGetMember(peerId, out var member) || !Admitted(member))
 		{
 			return null;
 		}
 
-		var claimed = ClaimFor(unclaimed, peerId, PresentPeers(), LiveKeySpace(), peersWithCharacter);
+		var claimed = ClaimFor(unclaimed, peerId, PresentPeers(includeAdmitted: true), LiveKeySpace(), peersWithCharacter);
 		if (claimed is not null)
 		{
 			log.LogInformation(
@@ -263,7 +264,9 @@ internal sealed class WorldCharacterBinder(
 			}
 		}
 
-		var (adopted, _) = CharacterAdoption.Resolve(unclaimed, peers, peersWithCharacter);
+		var otherTransport = unclaimed.Where(character =>
+			PlayerKeyResolution.TrySpaceOf(character.PlayerKey, out var storedSpace) && storedSpace != space).ToList();
+		var (adopted, _) = CharacterAdoption.Resolve(otherTransport, peers, peersWithCharacter);
 		foreach (var (character, adoptedBy) in adopted)
 		{
 			if (adoptedBy == peerId)
@@ -318,13 +321,13 @@ internal sealed class WorldCharacterBinder(
 	/// handshaken member. Whoever has no character snapshot is skipped by
 	/// <see cref="Collect"/>, so a lobby-sitting member cannot add a file.
 	/// </summary>
-	private List<PlayerIdentity> PresentPeers()
+	private List<PlayerIdentity> PresentPeers(bool includeAdmitted = false)
 	{
 		var localPeerId = LocalPeerId;
 		var peers = new List<PlayerIdentity> { new(localPeerId, transport.LocalDisplayName, transport.LocalClientIdentity) };
 		foreach (var member in session.Members)
 		{
-			if (!member.Handshaken || member.SteamId == localPeerId)
+			if (member.SteamId == localPeerId || !(includeAdmitted ? Admitted(member) : member.Handshaken))
 			{
 				continue;
 			}
@@ -334,6 +337,10 @@ internal sealed class WorldCharacterBinder(
 
 		return peers;
 	}
+
+	// The first hand-over precedes the ack frame, once admission has built the ack.
+	private static bool Admitted(MemberPresenceTable.MemberPresence member) =>
+		member.Handshaken || member.SentHandshakeAck is not null;
 
 	/// <summary>The local peer's id — the session's when a session exists, the transport's otherwise (solo play has no session but still has an account).</summary>
 	private ulong LocalPeerId => session.LocalSteamId != 0 ? session.LocalSteamId : transport.LocalPeerId;

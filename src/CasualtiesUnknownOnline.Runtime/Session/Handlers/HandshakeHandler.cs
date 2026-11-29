@@ -105,14 +105,6 @@ public sealed class HandshakeHandler(PacketSender sender, ILogger<HandshakeHandl
 			member.DisplayName = displayName;
 			member.ClientIdentity = NormalizeClientIdentity(msg.ClientIdentity, sender);
 			member.SelectedColor = selectedColor;
-			// Reconnect restore: the world archive's stored character (decision
-			// 178 — this table is in-memory, the archive is what persists) is
-			// handed back once the host has a live world (SendSavedCharacter gates
-			// on LocalInWorld); a NEW run clears the table at the start click.
-			// Mid-generation (HostRunPending) counts as the entry: this member is
-			// about to be told to enter below, and its character must be in hand
-			// before that instruction or its fresh body replaces the restore.
-			ctx.CharacterData.SendSavedCharacter(sender, runEntry: ctx.World.HostRunPending);
 		}
 		else
 		{
@@ -138,8 +130,27 @@ public sealed class HandshakeHandler(PacketSender sender, ILogger<HandshakeHandl
 			member.InWorld = peerState == SceneStateType.InWorld;
 			member.DisplayName = displayName;
 			member.SelectedColor = selectedColor;
-			ctx.CharacterData.SendSavedCharacter(sender, runEntry: ctx.World.HostRunPending);
 		}
+
+		// Build the ack on every admitted handshake. The pump can resend it until AckAck.
+		var hostColor = _steam.LocalPlayerColor;
+		var ack = new HandshakeAckMsg
+		{
+			Protocol = ProtocolVersion.Current,
+			GameBuild = _identity.GameBuild,
+			CuoBuild = _identity.CuoBuild,
+			SaveSchema = _identity.SaveSchema,
+			Scene = new SceneStateMsg { State = (byte)session.LocalSceneState },
+			HasWorldParams = ctx.World.WorldParams is not null,
+			AssignedPeerId = sender,
+			DisplayName = _steam.GetPersonaName(_steam.LocalSteamId),
+			HasColor = hostColor.HasValue,
+			Color = hostColor.HasValue ? hostColor.Value.ToNetColorRgba().ToNetColorRgbaMsg() : new(),
+		};
+		member.SentHandshakeAck = ack;
+		// Admission is recorded, so the member can claim an archived character now.
+		// Hand back before the ack or WorldJoin can trigger a fresh body and its first report.
+		ctx.CharacterData.SendSavedCharacter(sender, runEntry: ctx.World.HostRunPending);
 
 		// A member (re)entering while already InWorld never fires the
 		// SceneStateHandler InWorld edge — its scene state was restored here
@@ -177,32 +188,6 @@ public sealed class HandshakeHandler(PacketSender sender, ILogger<HandshakeHandl
 
 		ctx.Entities.MaybeStartEntitySync();
 
-		// Ack on every handshake, even repeats: the guest retransmits its
-		// handshake until it receives one (Steam P2P sessions establish lazily,
-		// first messages can be swallowed — Phase-0 finding). Same for world
-		// params, which are only sent once the session exists.
-		var hostColor = _steam.LocalPlayerColor;
-		var ack = new HandshakeAckMsg
-		{
-			Protocol = ProtocolVersion.Current,
-			GameBuild = _identity.GameBuild,
-			CuoBuild = _identity.CuoBuild,
-			SaveSchema = _identity.SaveSchema,
-			Scene = new SceneStateMsg { State = (byte)session.LocalSceneState },
-			HasWorldParams = ctx.World.WorldParams is not null,
-			// Always carry the sender's logical peer id / SteamID. It is a
-			// no-op for Steam (the guest already knows its SteamID) and is the
-			// assigned identity for IP-direct guests.
-			AssignedPeerId = sender,
-			DisplayName = _steam.GetPersonaName(_steam.LocalSteamId),
-			HasColor = hostColor.HasValue,
-			Color = hostColor.HasValue ? hostColor.Value.ToNetColorRgba().ToNetColorRgbaMsg() : new(),
-		};
-		// The pump re-sends this ack (scene refreshed) while the member stays unconfirmed:
-		// a lost ack-ack otherwise leaves the pair diverged for the whole connection — the
-		// guest believes it is connected while the start gate and the entity sync both
-		// exclude it, and nothing else re-drives the third leg.
-		member.SentHandshakeAck = ack;
 		_sender.Send(sender, NetMsg.HandshakeAck, ack);
 		var worldParams = ctx.World.WorldParams;
 		if (worldParams is not null)

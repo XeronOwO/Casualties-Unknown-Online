@@ -119,7 +119,7 @@ public interface IWorldSaveControl
 	/// </summary>
 	bool TryContinue(out WorldContinueOutcome outcome);
 
-	/// <summary>The characters of the last continuation, by player key — the raw material of S4's guest claims.</summary>
+	/// <summary>Unclaimed characters from the last continuation, available for a guest's entry hand-over.</summary>
 	IReadOnlyList<SavedCharacter> PendingCharacters { get; }
 
 

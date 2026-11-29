@@ -332,6 +332,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 			}
 		}
 
+		data ??= FindSaved(steamId);
 		if (data is not null)
 		{
 			// The restore's writes are ordered inside the restore: the kernel's terminal

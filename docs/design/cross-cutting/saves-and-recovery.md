@@ -89,7 +89,9 @@ come back where they were when the cut was taken.
 - A restore is repair mode with minimal loss, per entry: an entry whose content no longer exists is skipped with a
   recorded reason, and one broken entry never fails the whole cut.
 - A member's stored character is applied by the client that can apply it; on a continue, the keys present peers claim are
-  bound to those peers, and an unclaimed key waits rather than being handed to someone else.
+  bound to those peers. Unclaimed characters from the restored archive remain available to admitted guests. This includes
+  guests joining a room opened after a solo Continue. The host resolves the guest's transport key when it prepares the
+  hand-over. When the transport changed, an unambiguous display name can link the two keys.
 - **A member pulled back into a restored world receives its character BEFORE the entry instruction.** The continue binds the
   archive's characters to the present peers (`WorldRestoreApplier.cs:342-343`), and the entry instruction is what starts a
   following member's regeneration; that member's fresh body reports the starting supplies within a second, and the report

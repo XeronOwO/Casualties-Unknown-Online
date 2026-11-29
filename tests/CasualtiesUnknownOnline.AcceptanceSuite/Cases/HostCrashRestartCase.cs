@@ -15,6 +15,8 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 /// </summary>
 internal sealed class HostCrashRestartCase : AcceptanceCase
 {
+	private const string CrashMarker = "CrashGuest";
+
 	public override string Name => "host-crash-restart";
 
 	// The restart's continue restores a world that carries the pair's bags, so the next row starts from the batch's
@@ -36,13 +38,14 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 		var memberItem = await FindItemAsync(context, cancellationToken).ConfigureAwait(false);
 		var memberSlot = Text(memberItem, "slot");
 		Require(memberSlot.Length > 0, "the member has no starting item to colour: " + Raw(memberItem));
-		var coloured = await context.MemberRecipeAsync("item-customize-native", cancellationToken, ("slot", memberSlot), ("label", "MemberColor"), ("swatch", "5")).ConfigureAwait(false);
+		var coloured = await context.MemberRecipeAsync("item-customize-native", cancellationToken, ("slot", memberSlot), ("label", CrashMarker), ("swatch", "5")).ConfigureAwait(false);
 		Require(Boolean(coloured, "ok"), "the member's colour did not apply: " + Raw(coloured));
 
 		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
 		var stored = await SaveContinueCycle.ReadStoredAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Read("stored before the crash", stored);
-		Require(HasItem(stored, "MemberColor", 5), "the save before the crash did not store the member's colour: " + Raw(stored));
+		var markerId = ReadMarkerId(stored);
+		Require(markerId.Length > 0 && markerId != "0", "the save did not store one identified member marker: " + Raw(stored));
 
 		// The native half: the world the save holds. Rock cells away from the spawn pod are read
 		// before the kill and must come back identical after the continue, or the restart landed
@@ -125,7 +128,27 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 
 		var storedAfter = await SaveContinueCycle.ReadStoredAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Read("stored after the restart", storedAfter);
-		Require(HasItem(storedAfter, "MemberColor", 5), "the host restart lost the stored character's colour: " + Raw(storedAfter));
+		Require(ReadMarkerId(storedAfter) == markerId, "the host restart changed the stored marker's identity: " + Raw(storedAfter));
+		await VerifyLiveMarkerAsync(context, markerId, cancellationToken).ConfigureAwait(false);
+	}
+
+	private static async Task VerifyLiveMarkerAsync(CaseContext context, string markerId, CancellationToken cancellationToken)
+	{
+		using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(200));
+		var deadline = Stopwatch.StartNew();
+		JsonElement? marker;
+		do
+		{
+			marker = await context.MemberRecipeAsync("body-marker", cancellationToken, ("label", CrashMarker), ("swatch", "5")).ConfigureAwait(false);
+			if (Boolean(marker, "ok") && Text(marker, "count") == "1" && Text(marker, "instanceId") == markerId)
+			{
+				context.Read("guest body marker after the restart", marker);
+				return;
+			}
+		}
+		while (deadline.Elapsed < TimeSpan.FromSeconds(15) && await tick.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+
+		throw new AssertionException("the restored marker did not reach the guest's live body: " + Raw(marker));
 	}
 
 	private static async Task KillHostAsync(int pid, CaseContext context, CancellationToken cancellationToken)
@@ -215,29 +238,15 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 		return await context.MemberRecipeAsync("item-provide", cancellationToken, ("type", "bandage"), ("mode", "create")).ConfigureAwait(false);
 	}
 
-	private static bool HasItem(JsonElement? reading, string label, int swatch)
+	private static string ReadMarkerId(JsonElement? reading)
 	{
 		if (reading is not { ValueKind: JsonValueKind.Object } element || !element.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
 		{
-			return false;
+			return string.Empty;
 		}
 
-		foreach (var item in items.EnumerateArray())
-		{
-			if (item.ValueKind != JsonValueKind.Object)
-			{
-				continue;
-			}
-
-			var itemLabel = item.TryGetProperty("label", out var labelValue) && labelValue.ValueKind == JsonValueKind.String ? labelValue.GetString() : null;
-			var itemSwatch = item.TryGetProperty("swatch", out var swatchValue) && swatchValue.ValueKind == JsonValueKind.Number ? swatchValue.GetInt32() : -1;
-			if (string.Equals(itemLabel, label, StringComparison.Ordinal) && itemSwatch == swatch)
-			{
-				return true;
-			}
-		}
-
-		return false;
+		var markers = items.EnumerateArray().Where(item => Text(item, "label") == CrashMarker && Text(item, "swatch") == "5").ToArray();
+		return markers.Length == 1 ? Text(markers[0], "instanceId") : string.Empty;
 	}
 
 	private static string Escape(string value) => value.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal).Replace("\n", " ", StringComparison.Ordinal);

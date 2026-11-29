@@ -7,12 +7,18 @@ using CasualtiesUnknownOnline.GameState.Domains.Entities;
 using CasualtiesUnknownOnline.GameState.Domains.Fluids;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session.World;
+using CasualtiesUnknownOnline.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Persistence;
@@ -329,7 +335,53 @@ public class WorldSaveContinueTests
 		var character = restarted.Characters.GetHostCharacterData();
 		Assert.NotNull(character);
 		Assert.Equal(100UL, Assert.Single(character!.Items).InstanceId);
-		Assert.Equal("steam-1001", Assert.Single(restarted.Service.PendingCharacters).PlayerKey);
+		Assert.Empty(restarted.Service.PendingCharacters);
+	}
+
+	[Fact]
+	public void GuestJoiningAfterSoloContinue_ReceivesTheArchivedCharacterBeforeWorldJoin()
+	{
+		const ulong guestId = 3002;
+		const ulong lobbyId = 9001;
+		var repository = SaveTestRepository.Create("continue-restarted-host");
+		using (var original = WorldSaveFixture.Create("continue-restarted-host", ipDirect: true, repository: repository))
+		{
+			original.Session.AddMember(2002, "Guest");
+			SaveLayerEnd(original, withCharacter: true, guestCharacter: true);
+		}
+
+		var network = new FakeNetwork();
+		var transportIdentity = new FakeTransportIdentity { LocalPeerId = HostId, LocalIpDirectDisplayName = "Host" };
+		var hostSteam = new FakeSteamService(HostId) { LobbyOwner = HostId, LobbyMembers = [HostId, guestId] };
+		using var host = TestNode.Create(HostId, network, hostSteam, pumpFirstFrame: true, savesRoot: repository.Workspace.Root,
+			extraRegistrations: services => services.Replace(ServiceDescriptor.Singleton<ITransportIdentity>(transportIdentity)));
+		var saves = host.Services.GetRequiredService<IWorldSaveControl>();
+		Assert.True(saves.TryContinue(out var outcome), outcome.Summary);
+		Assert.Equal("name-guest", Assert.Single(saves.PendingCharacters).PlayerKey);
+		host.Services.GetRequiredService<IWorldControl>().WorldParams = new WorldStartParams();
+		host.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
+		transportIdentity.IsIpDirect = true;
+		hostSteam.FireLobbyCreated(lobbyId);
+
+		var guestSteam = new FakeSteamService(guestId) { LobbyOwner = HostId, LobbyMembers = [HostId, guestId] };
+		guestSteam.Personas[guestId] = "Guest";
+		using var guest = TestNode.Create(guestId, network, guestSteam, pumpFirstFrame: true);
+		var handovers = new List<CharacterDataMsg>();
+		var entryMessages = new List<NetMsg>();
+		guest.Services.GetRequiredService<ICharacterDataControl>().CharacterDataReceived += (_, data) => handovers.Add(data);
+		guest.Transport.MessageReceived += (_, frame) =>
+		{
+			var message = (NetMsg)frame[0];
+			if (message is NetMsg.CharacterData or NetMsg.WorldJoin)
+			{
+				entryMessages.Add(message);
+			}
+		};
+		guestSteam.FireLobbyEntered(lobbyId);
+
+		Assert.Equal(new[] { NetMsg.CharacterData, NetMsg.WorldJoin }, entryMessages);
+		Assert.Equal(200UL, Assert.Single(Assert.Single(handovers).Items).InstanceId);
+		Assert.Empty(saves.PendingCharacters);
 	}
 
 	[Fact]

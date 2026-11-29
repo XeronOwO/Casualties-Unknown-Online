@@ -19,8 +19,7 @@ internal sealed class LateLayerSwitchesCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		// CharacterChoiceCase starts this world with the host's own unchipped preset and leaves it
-		// running for this row, the pod row, the last-layer row and the solo-lock row.
+		await EnsureUnchippedRunAsync(context, cancellationToken).ConfigureAwait(false);
 		await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);
 		await context.WaitForMemberBodyAsync(cancellationToken).ConfigureAwait(false);
 
@@ -35,6 +34,22 @@ internal sealed class LateLayerSwitchesCase : AcceptanceCase
 		Require(Boolean(host, "unchipped") == true, "the host's WorldGeneration.unchipped is not true: " + Raw(host));
 		Require(Boolean(member, "setting") == true, "the member's run settings do not carry unchipped=true: " + Raw(member));
 		Require(Boolean(member, "unchipped") == true, "the member's WorldGeneration.unchipped did not follow the host's baseline: " + Raw(member));
+	}
+
+	internal static async Task EnsureUnchippedRunAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		var switches = await context.RecipeAsync("run-switch-state", cancellationToken).ConfigureAwait(false);
+		context.Read("switch-before", switches);
+		Require(Boolean(switches, "ok") == true, "the host's run settings could not be read: " + Raw(switches));
+		if (Boolean(switches, "setting") == true)
+		{
+			return; // CharacterChoiceCase already started the unchipped world in a full batch.
+		}
+
+		var preset = await context.RecipeAsync("run-preset", cancellationToken, ("preset", "unchipped")).ConfigureAwait(false);
+		context.Read("preset", preset);
+		Require(Boolean(preset, "ok") == true, "the host's unchipped preset could not be selected: " + Raw(preset));
+		context.Note(await context.Session.RestartRunAsync(cancellationToken).ConfigureAwait(false));
 	}
 
 	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";

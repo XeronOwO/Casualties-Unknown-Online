@@ -28,7 +28,7 @@ Use this audit to pick the next development slice and qualify release claims. It
 
 1. **The host owns the surface choice.** The guest-first race came from native `WorldGeneration.Update` resolving the branch from each local body's scarf. CUO now commits the host's choice before native playback. The focused regression passed both endings, the drill pod and in-world follow into the lab on `4d63d04b8`. Consecutive solo runs verified independent choices. See the [surface ending evidence](../backlog/done/1.0-the-guest-can-start-the-wrong-ending.md).
 2. **Cargo pod travel and the endless Heart reset are shared.** The [cargo regression](../backlog/done/1.0-cargo-pod-advances-a-guest-alone.md) verified both carrier roles and guest cargo after Continue and an IP reconnect. Both clients followed the host's endless reset and recovered its loop counter on Continue. The [geyser restore refusal](../backlog/todo/1.0-the-restore-cancels-its-own-wait.md#depth-1-endless-reset-2026-11-30) remains intermittent. The critical patient's lab outcome has its own evidence below.
-3. **The native panel can close between the mod's phases.** In 1.0.2 `WorldGeneration.Update` closes `savePanel` when the local body is above the floor in ordinary layers. The CUO postfix only handles panels that should be closed, and `LayerPanelGate.Update` can reopen a panel if the living group meets the host rule. That admits a close/reopen in one frame when the host is above the floor and the group qualifies. Read transitions over multiple frames with the host alive above the floor and with the host dead, then fix at the single writer if the race is observed.
+3. **The living group controls ordinary layer progression.** `LayerPanelGate` drives host visibility and supplies the host's Continue decision. The [layer panel regression](#layer-panel-and-continue) covers the host above the floor. A live check with the host dead and the changed layer-end movement setting remains open.
 4. **The world entity matrix has a scope hole.** Its 67 rows have 48 `covered` and 19 `excluded` verdicts. It checks listed rows and their narrative alignment. The formal types named above are outside those rows. Native `GuardSpawner` creates guards, `LaserDroneScript` can damage buildings and blocks, and `FanTrap` can damage blocks and spawn scrap. First establish whether generic dispatch covers each write or the local simulation can repeat it. Record each owner and a short host/guest scenario before adding a new wire event.
 
 ## Version delta routing
@@ -142,6 +142,19 @@ The same artifact passed `cargo-pod` (34.7 s), `endless-heart` (39.1 s) and
 `host-crash-restart` (56.0 s) in 165.4 s through cleanup, with zero client errors.
 The guest kept its existing cargo on the same body during the reset and recovered it again
 on Continue alongside loop 1. The host's Continue applied all 213 saved geyser types.
+
+### Layer panel and Continue
+
+On game `26666273` and CUO `0.1.0+a4fdce957e8dea90750e6d2a6758d52ede685cd3`, the host saw
+one of two living bodies at the floor and reopened the panel 286 times in about 5.3 seconds.
+The host's body was above the floor. The game closed the panel in `WorldGeneration.Update`
+and CUO reopened it in the late-frame pass.
+
+On `0.1.0+a4d77a26b47693db9b49cfea47b6b22d7b73c62e`, the host remained at Y 491.615 and read
+the guest at Y -509.385. At a threshold of 1, the panel stayed closed. At 0.5 it opened once
+and held for the 45 observed frames. The guest was at the floor with its own panel hidden.
+The host's native Continue button took both clients to depth 1 with generation finished and
+both panels closed. The rule was restored to 1 and the owned clients exited.
 
 ## Milestone after frame-time work
 

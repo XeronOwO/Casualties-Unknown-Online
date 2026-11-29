@@ -18,20 +18,7 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		// The full order reaches this case on the unchipped world the switch/pod cases already
-		// established; restarting there would pay another 60-90 s scene load for the same run.
-		// A focused run has the default world, so only then start the preset's fresh run.
-		var switches = await context.RecipeAsync("run-switch-state", cancellationToken).ConfigureAwait(false);
-		context.Read("switch-before", switches);
-		if (Boolean(switches, "unchipped") != true)
-		{
-			var preset = await context.RecipeAsync("run-preset", cancellationToken, ("preset", "unchipped")).ConfigureAwait(false);
-			context.Read("preset", preset);
-			Require(Boolean(preset, "ok") == true, "the host's run preset could not be selected: " + Raw(preset));
-			var restart = await context.Session.RestartRunAsync(cancellationToken).ConfigureAwait(false);
-			context.Note(restart);
-		}
-
+		await LateLayerSwitchesCase.EnsureUnchippedRunAsync(context, cancellationToken).ConfigureAwait(false);
 		await UseCurrentMemberAsync(context, cancellationToken).ConfigureAwait(false);
 		await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);
 

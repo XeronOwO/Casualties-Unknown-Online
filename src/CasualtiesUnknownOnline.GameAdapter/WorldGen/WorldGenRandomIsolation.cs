@@ -66,6 +66,10 @@ internal static class WorldGenRandomIsolation
 	/// fingerprint-identical on every side.</summary>
 	internal static Random.State? LastSegmentStart { get; private set; }
 
+	/// <summary>True while a wrapped generation is driving — the window in which the placement probe
+	/// records what the generator placed (see <c>WorldGenPlacementProbePatch</c>).</summary>
+	internal static bool IsActive { get; private set; }
+
 	private static void Save()
 	{
 		_genStates.Push(Random.state);
@@ -220,7 +224,16 @@ internal static class WorldGenRandomIsolation
 		// consumption into the generation start (divergent details).
 		_segments = 0;
 		LastSegmentStart = null; // a new generation — the first Save records the new layer's segment start
-		yield return Drive(generateWorld, adapter, resetFirst: true);
+		IsActive = true;
+		try
+		{
+			yield return Drive(generateWorld, adapter, resetFirst: true);
+		}
+		finally
+		{
+			IsActive = false;
+		}
+
 		Log?.Invoke($"[GenStream] done — {_segments} segments.");
 	}
 }

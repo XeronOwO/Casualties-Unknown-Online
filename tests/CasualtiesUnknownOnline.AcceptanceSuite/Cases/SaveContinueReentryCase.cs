@@ -64,8 +64,13 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 
 		var savedEnemies = await SavedEnemyRoster.StageAsync(context, cancellationToken).ConfigureAwait(false);
 		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
+		var live = NewestLive(saveRoot!);
+		Require(live is not null, "no live archive was written under the batch's save root: " + saveRoot);
+		await SaveContinueCycle.LeaveWorldAsync(context, cancellationToken).ConfigureAwait(false);
+		savedEnemies.VerifyCut(context, "first entry", live!);
+		await context.Session.LeaveMemberSessionAndWorldAsync(cancellationToken).ConfigureAwait(false);
 		var firstMark = AcceptanceLog.Mark(context.HostLogPath);
-		var first = await SaveContinueCycle.ContinueWithMemberAtMenuAsync(context, cancellationToken).ConfigureAwait(false);
+		var first = await SaveContinueCycle.ContinueOnlyAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Read("first restored line", TextElement(first));
 		var firstStored = await SaveContinueCycle.ReadStoredAsync(context, cancellationToken).ConfigureAwait(false);
 		var firstGeysers = await ReadRestoredGeysersAsync(context, firstMark, cancellationToken).ConfigureAwait(false);
@@ -82,8 +87,6 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		Require(DetailsCopies(firstHostBag, "HostColor", 3) >= 1, "the continue did not restore the host's own body from the game's save: " + Raw(firstHostBag));
 		Require(DetailsCopies(firstBag, "HostColor", 3) == 0, "the member's bag carries the host's marker, so it was read from the host's save: " + Raw(firstBag));
 
-		var live = NewestLive(saveRoot!);
-		Require(live is not null, "no live archive was written under the batch's save root: " + saveRoot);
 		var liveSource = $"({context.ReportedHostSavePath(live!)});";
 		Require(first.Contains(liveSource, StringComparison.OrdinalIgnoreCase), "the first entry did not load the expected live archive: " + first);
 		var worldFolder = Path.GetDirectoryName(live!)!;
@@ -94,6 +97,7 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		try
 		{
 			await SaveContinueCycle.LeaveWorldAsync(context, cancellationToken).ConfigureAwait(false);
+			savedEnemies.VerifyCut(context, "second entry", live!);
 			if (red)
 			{
 				// The leave rewrites live.cuoz, so the archive is removed after that cut. The

@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
@@ -45,6 +46,26 @@ internal sealed record SavedEnemyRoster(string Survivor, string Killed, string S
 		await VerifyClientAsync(context, entry, member: true, cancellationToken).ConfigureAwait(false);
 	}
 
+	internal void VerifyCut(CaseContext context, string entry, string path)
+	{
+		using var snapshot = ZipFile.OpenRead(path);
+		using var stream = snapshot.GetEntry("enemies.json")!.Open();
+		using var table = JsonDocument.Parse(stream);
+		JsonElement[] candidates = [.. table.RootElement.EnumerateArray()];
+		var live = candidates.Where(row => row.GetProperty("kind").GetString() == "enemy")
+			.ToDictionary(row => IdOf(row.GetProperty("enemy").GetProperty("entityId")));
+		var removed = candidates.Where(row => row.GetProperty("kind").GetString() == "removed")
+			.Select(row => IdOf(row.GetProperty("removed"))).ToHashSet();
+		if (!live.TryGetValue(Survivor, out var survivor) || !HealthIs(survivor.GetProperty("enemy"), DamageMarker)
+			|| !live.TryGetValue(Spawned, out var spawned) || !HealthIs(spawned.GetProperty("enemy"), RuntimeMarker)
+			|| live.ContainsKey(Killed) || !removed.Contains(Killed))
+		{
+			throw new AssertionException(entry + " menu cut did not contain both marked enemies and the staged removal");
+		}
+
+		context.Note($"{entry} menu cut: {live.Count} live enemies and {removed.Count} removals, including the staged markers");
+	}
+
 	private async Task VerifyClientAsync(CaseContext context, string entry, bool member, CancellationToken cancellationToken)
 	{
 		var name = member ? "member" : "host";
@@ -87,6 +108,6 @@ internal sealed record SavedEnemyRoster(string Survivor, string Killed, string S
 
 	private static bool HealthIs(JsonElement row, double expected) => Math.Abs(row.GetProperty("health").GetDouble() - expected) < 0.005;
 
-	private static string IdOf(JsonElement row) =>
-		$"{row.GetProperty("epoch").GetUInt64():X}:{row.GetProperty("counter").GetUInt32()}:{row.GetProperty("generation").GetByte()}";
+	private static string IdOf(JsonElement id) =>
+		$"{id.GetProperty("epoch").GetUInt64():X}:{id.GetProperty("counter").GetUInt32()}:{id.GetProperty("generation").GetByte()}";
 }

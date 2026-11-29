@@ -94,7 +94,7 @@ internal sealed class EnemySyncCoordinator
 
 	internal void Update()
 	{
-		if (_session.Role == SessionRole.None && (_mappingEstablished || _enemies.Persistence?.IsEntering == true))
+		if (TracksSoloRoster)
 		{
 			UpdateHost();
 			return;
@@ -113,6 +113,8 @@ internal sealed class EnemySyncCoordinator
 
 		UpdateGuest();
 	}
+
+	private bool TracksSoloRoster => _session.Role == SessionRole.None && _enemies.Persistence is not null;
 
 	/// <summary>
 	/// Host frame pump: capture and publish the authoritative roster — but ONLY
@@ -305,7 +307,7 @@ internal sealed class EnemySyncCoordinator
 	internal bool OnAnimalInstantiated(BuildingEntity entity)
 	{
 		_localAnimals.Add(entity);
-		var tracking = _session.SessionActive || (_mappingEstablished && _session.Role == SessionRole.None);
+		var tracking = _session.SessionActive || TracksSoloRoster;
 		if (!EnemyRosterAdoption.IsRuntimeSpawn(tracking, _generationEdgeObserved, _generationAnimals.Contains(entity)))
 		{
 			// Generation output, or a Start that ran before the edge was recorded:

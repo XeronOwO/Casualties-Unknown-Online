@@ -25,7 +25,8 @@ come back where they were when the cut was taken.
 - Starting a new run or successfully continuing a saved world clears the previous run's pending cut and its deferral.
   A refused Continue preserves the pending cut. `WorldSaveCutSeamTests` exercises both outcomes through the archive writer.
 - An in-layer cut records the host's enemy roster with placement data. Continue reuses generated bodies where possible,
-  recreates saved runtime spawns, and writes their saved health before the first roster reaches guests. A complete roster
+  recreates saved runtime spawns, and writes their saved health before the first roster reaches guests. Native movement
+  and AI timers restart from the reconstructed bodies. A complete roster
   also suppresses regenerated copies of defeated enemies. Older archives without placement data regenerate native enemies
   and retain terminal IDs. See `EnemyRosterSaveTests` and the `save-continue-reentry` live case.
 - **A deliberate leave IS a cut, and the two are one operation.** `GameAdapter/Run/SaveCutSeam.cs`: "a deliberate 'leave the

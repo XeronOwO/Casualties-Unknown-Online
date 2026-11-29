@@ -29,14 +29,14 @@
 		if (survivor == null) {
 			survivor = animal;
 			survivorId = call[1].ToString();
-		} else {
+		} else if (UnityEngine.Vector2.Distance(animal.transform.position, survivor.transform.position) > 70f) {
 			killed = animal;
 			killedId = call[1].ToString();
 			break;
 		}
 	}
 	if (killed == null) { return "{\"ok\":false,\"error\":\"two-generated-animals-required\"}"; }
-	var spawned = Utils.Create("shadecrawler", killed.transform.position, 0f).GetComponent<BuildingEntity>();
+	var spawned = Utils.Create("shadecrawler", survivor.transform.position, 0f).GetComponent<BuildingEntity>();
 	if (spawned == null || !spawned.animal) { return "{\"ok\":false,\"error\":\"runtime-animal-required\"}"; }
 	survivor.health = 41.25f;
 	spawned.health = 37.125f;

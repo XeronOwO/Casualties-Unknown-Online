@@ -15,7 +15,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// depends on the structure's deterministic placement), the surplus/off-
 /// position entities destroy. The alignment judgment is pure
 /// (TrapLayoutAlign — the same 3-unit radius the position-key replay uses).
-/// A snapshot arriving during generation defers to the pump. RemoteApply: the
+/// A snapshot arriving before the local world is ready defers to the pump. RemoteApply: the
 /// materialization/destroy must never re-report.
 /// </summary>
 internal sealed class TrapLayoutApplication(IWorldControl world, ILogger<TrapLayoutApplication> log)
@@ -23,35 +23,39 @@ internal sealed class TrapLayoutApplication(IWorldControl world, ILogger<TrapLay
 	private readonly IWorldControl _world = world;
 	private readonly ILogger<TrapLayoutApplication> _log = log;
 
-	private List<TrapLayoutEntryMsg>? _pending;
-	private bool _generating;
+	private (WorldReportGeneration Generation, IReadOnlyList<TrapLayoutEntryMsg> Entries)? _pending;
 
 	internal void BindToSession() => _world.TrapLayoutReceived += OnTrapLayoutReceived;
 
-	internal void Unbind() => _world.TrapLayoutReceived -= OnTrapLayoutReceived;
+	internal void Unbind()
+	{
+		_world.TrapLayoutReceived -= OnTrapLayoutReceived;
+		Reset();
+	}
+
+	internal void Reset() => _pending = null;
 
 	/// <summary>Pump: apply a deferred snapshot once generation finished.</summary>
-	internal void Update()
+	internal void Update(bool enteringWorld)
 	{
-		var generating = HarmonyTraverse.IsGenerating();
-		if (_pending is { } pending && !generating && _generating)
+		if (_pending is not { } pending || enteringWorld || !HarmonyTraverse.HasLiveWorld)
 		{
-			_pending = null;
-			Apply(pending);
+			return;
 		}
 
-		_generating = generating;
+		Reset();
+		if (WorldReportGeneration.Relate(pending.Generation, _world.CurrentGeneration) == WorldGenerationRelation.Current)
+		{
+			Apply(pending.Entries);
+		}
 	}
 
 	private void OnTrapLayoutReceived(IReadOnlyList<TrapLayoutEntryMsg> entries)
 	{
-		if (HarmonyTraverse.IsGenerating())
+		if (_world.CurrentGeneration is { } stamp)
 		{
-			_pending = [.. entries]; // applied by the pump once generation ends
-			return;
+			_pending = (new(stamp.RunEpoch, stamp.LayerIndex), entries);
 		}
-
-		Apply(entries);
 	}
 
 	private void Apply(IReadOnlyList<TrapLayoutEntryMsg> hostLayout)

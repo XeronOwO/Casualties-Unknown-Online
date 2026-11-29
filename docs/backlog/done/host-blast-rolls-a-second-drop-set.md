@@ -375,3 +375,21 @@ moves to `review/`.
 **What made it possible, recorded so the next chain-shaped row does not start from zero**: `blast-at` reaches `WorldGeneration.CreateExplosion` by reflection (naming
 `ExplosionParams` fails the evaluator's compile check), the explosion's defaults carry the structural damage (`structuralDamage = 500f`, `range = 12f`), and two descents were
 needed before a layer with carriers appeared.
+
+## Formal release death callback
+
+In game `26666273` the health setter calls `BuildingEntity.CheckDamage`.
+The old `Update` hook missed destruction and its native drop roll. In
+`continue-marker-geyser-20261130-03` the host kept the accepted creation for a
+spent mine, and the late guest materialized the same creation twice. The
+release callback now retires that creation and establishes drop ownership
+before the native roll. The building's custom-item resolver uses the same
+callback.
+
+In `native-building-death-20261130-01` the host logged the staged mine's
+creation retirement, both guests read the mine as absent on re-entry, and
+all six case assertions passed. The suite still failed on an inter-case
+error. The guest's scrapmetal row was destroyed while the trap still held
+its creation. `TrapDropPendingState` removes a destroyed unsent item before
+the composite flush, and its regression test checks the explosion and the
+surviving drop remain in the message.

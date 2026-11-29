@@ -35,15 +35,13 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 	{
 		_world.EntityEventReceived += OnRemoteEntityEvent;
 		_kernelProjection.TrapSnapshotProjected += OnTrapSnapshotProjected;
-		_session.SessionEnded += ClearPendingTrapSnapshot;
 	}
 
 	internal void Unbind()
 	{
 		_world.EntityEventReceived -= OnRemoteEntityEvent;
 		_kernelProjection.TrapSnapshotProjected -= OnTrapSnapshotProjected;
-		_session.SessionEnded -= ClearPendingTrapSnapshot;
-		ClearPendingTrapSnapshot();
+		ResetPendingTrapSnapshot();
 	}
 
 	/// <summary>
@@ -54,7 +52,7 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 	{
 		if (CanApplyTrapSnapshot())
 		{
-			ClearPendingTrapSnapshot();
+			ResetPendingTrapSnapshot();
 			OnTrapStateProjected(consumed);
 			return;
 		}
@@ -65,7 +63,7 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 		}
 	}
 
-	private void ClearPendingTrapSnapshot() => _pendingTrapSnapshot = null;
+	internal void ResetPendingTrapSnapshot() => _pendingTrapSnapshot = null;
 
 	internal void ApplyPendingTrapSnapshot(bool enteringWorld)
 	{
@@ -79,7 +77,7 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 			return;
 		}
 
-		ClearPendingTrapSnapshot();
+		ResetPendingTrapSnapshot();
 		if (_session.SessionActive && _world.CurrentGeneration is { } current && current.RunEpoch == pending.Generation.RunEpoch
 			&& current.LayerIndex == pending.Generation.LayerIndex)
 		{

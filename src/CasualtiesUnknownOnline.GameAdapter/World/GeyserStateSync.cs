@@ -31,16 +31,36 @@ internal sealed class GeyserStateSync(IWorldControl world, ISessionControl sessi
 
 	/// <summary>Set once the current generation completed — the first host-frame broadcasts the full set.</summary>
 	private bool _sentOnce;
+	private (WorldReportGeneration Generation, IReadOnlyList<GeyserStateEntryMsg> Entries)? _pending;
 
 	internal void BindToSession() => _world.GeyserStateReceived += OnGeyserStateReceived;
 
-	internal void Unbind() => _world.GeyserStateReceived -= OnGeyserStateReceived;
+	internal void Unbind()
+	{
+		_world.GeyserStateReceived -= OnGeyserStateReceived;
+		Reset();
+	}
 
-	internal void Update()
+	internal void Reset()
+	{
+		_sentOnce = false;
+		_pending = null;
+	}
+
+	internal void Update(bool enteringWorld)
 	{
 		if (_session.Role == SessionRole.Guest)
 		{
-			return; // guests only apply
+			if (_pending is { } pending && !enteringWorld && HarmonyTraverse.HasLiveWorld)
+			{
+				_pending = null;
+				if (WorldReportGeneration.Relate(pending.Generation, _world.CurrentGeneration) == WorldGenerationRelation.Current)
+				{
+					var applied = GeyserStateTable.Apply(pending.Entries, _log);
+					_log.LogInformation("[GeyserSnapshot] applied {Applied} host liquid type(s).", applied);
+				}
+			}
+			return;
 		}
 
 		var world = WorldGeneration.world;
@@ -60,25 +80,14 @@ internal sealed class GeyserStateSync(IWorldControl world, ISessionControl sessi
 	/// <summary>Guest side: the host's authoritative liquid types arrived — write
 	/// each onto the local GeyserScript (position-keyed: deterministic world
 	/// entities sit at the same place on both sides; the &lt;3 m radius tolerates
-	/// the rumble jitter). Guarded: a snapshot landing while the local
-	/// generation still runs cannot match entities yet — the 60 s cycle
-	/// re-sends.</summary>
+	/// the rumble jitter). The frame pump applies it after the trap layout
+	/// has had a chance to create the matching world objects.</summary>
 	internal void OnGeyserStateReceived(IReadOnlyList<GeyserStateEntryMsg> geysers)
 	{
-		if (geysers.Count == 0)
+		if (_world.CurrentGeneration is { } stamp)
 		{
-			return;
+			_pending = (new(stamp.RunEpoch, stamp.LayerIndex), geysers);
 		}
-
-		var world = WorldGeneration.world;
-		if (world == null || HarmonyTraverse.IsGenerating()) // Unity object — ==
-		{
-			_log.LogInformation("[GeyserSnapshot] arrived during generation — deferred to the next cycle.");
-			return;
-		}
-
-		var applied = GeyserStateTable.Apply(geysers, _log);
-		_log.LogInformation("[GeyserSnapshot] applied {Applied} host liquid type(s).", applied);
 	}
 
 	/// <summary>

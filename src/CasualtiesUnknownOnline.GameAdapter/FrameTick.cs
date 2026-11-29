@@ -69,7 +69,8 @@ internal sealed class FrameTick(
 			domains.Respawn.Update(); // host: next-level respawn once a world generation finishes
 		}
 		domains.TrapLayoutScanner.Update(); // host: report the generated trap layout on the same falling edge
-		domains.TrapLayoutApplication.Update(); // guest: apply a deferred layout snapshot once the local generation finished
+		domains.TrapLayoutApplication.Update(domains.Run.IsEnteringWorld);
+		domains.EntitySpawnSync.Update(); // runtime creations must exist before applying their historical trap state
 		domains.EntityEventSync.ApplyPendingTrapSnapshot(domains.Run.IsEnteringWorld);
 		domains.LayerModifierSync.Update(); // guest: apply the host's layer modifier once the local generation finished
 		domains.CarriedInventoryReporter.Update(); // both sides: register/report the carried inventory with instance ids once the local generation finished
@@ -92,10 +93,9 @@ internal sealed class FrameTick(
 		{
 			domains.WorldEventSync.Update();
 		}
-		domains.GeyserStateSync.Update(); // host/solo: capture + broadcast the geysers' liquid types once the generation finished
+		domains.GeyserStateSync.Update(domains.Run.IsEnteringWorld); // apply after trap layout or broadcast on host generation completion
 		domains.RadiationLineSync.Update(); // host: publish the authoritative radiation-line state (active + timeGone)
 		domains.Spectator.Update(); // every client: a dead player's own camera, from this client's own facts
-		domains.EntitySpawnSync.Update(); // the creation channel's deferred reports (a geyser's type, after its child Start) and carried-data applications
 		using (latency.Measure("Fluid"))
 		{
 			domains.FluidSync.Update(); // host: stream the members' fluid viewports (10 Hz diff + 1 Hz full)

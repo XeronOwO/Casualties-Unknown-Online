@@ -148,6 +148,10 @@ internal sealed class GameAdapterSessionBinding(
 		// the cut was restored for and would receive the old world's keypad codes,
 		// geyser liquid types and partial block damage.
 		domains.NativeWorldFacts.CancelPendingRestore();
+		domains.TrapLayoutApplication.Reset();
+		domains.GeyserStateSync.Reset();
+		domains.EntityEventSync.ResetPendingTrapSnapshot();
+		domains.EntitySpawnSync.ResetPendingRemoteSpawns();
 		domains.TrapDrops.Reset();
 		domains.CraftingSync.ResetPending();
 		domains.TraderRecruit.Reset();

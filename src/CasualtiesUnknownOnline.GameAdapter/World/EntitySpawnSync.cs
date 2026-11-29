@@ -66,6 +66,8 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 	/// They stay live through the save cut and are cleaned up before the scene unloads.
 	/// </summary>
 	private readonly List<BuildingEntity> _created = [];
+	private readonly Dictionary<RuntimeEntityKey, (ulong Sender, EntitySpawnedMsg Message)> _pendingRemoteSpawns = [];
+	private WorldReportGeneration? _pendingRemoteGeneration;
 
 	internal void BindToSession()
 	{
@@ -77,6 +79,7 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 	{
 		_world.EntitySpawnedReceived -= OnRemoteEntitySpawned;
 		_world.RuntimeEntityRejectedReceived -= OnRuntimeEntityRejected;
+		ResetPendingRemoteSpawns();
 	}
 
 	/// <summary>
@@ -101,8 +104,15 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 
 	internal void Update()
 	{
+		ApplyPendingRemoteSpawns();
 		FlushReports();
 		FlushApplies();
+	}
+
+	internal void ResetPendingRemoteSpawns()
+	{
+		_pendingRemoteGeneration = null;
+		_pendingRemoteSpawns.Clear();
 	}
 
 	/// <summary>
@@ -164,11 +174,10 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 	/// <c>BuildingEntity.CheckDamage</c> removes it WITHOUT rolling a second drop set
 	/// (a rejected creation has no side that owns its drops). The creation record
 	/// is dropped in the same step, so no snapshot or re-report can resurrect it.
-	/// Idempotent: a rejection that arrives after the copy already died is a
-	/// logged no-op.
 	/// </summary>
 	internal void OnRuntimeEntityRejected(RuntimeEntityKey key, RuntimeEntityRejectReason reason)
 	{
+		_pendingRemoteSpawns.Remove(key);
 		var entity = FindByCreationKey(key);
 		if (entity == null) // Unity object — ==
 		{
@@ -182,7 +191,6 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 
 		RemoteEntityDeath.Mark(entity, replayAnimalDeath: false);
 		entity.health = 0f;
-		OnRuntimeEntityDestroyed(entity); // the record half, cleaned in the same step (the death funnel reports it again in Update — idempotent)
 	}
 
 	/// <summary>
@@ -283,6 +291,43 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 	}
 
 	private void OnRemoteEntitySpawned(ulong sender, EntitySpawnedMsg msg)
+	{
+		if (_session.Role != SessionRole.Guest || CanApplyGuestSpawns())
+		{
+			_pendingRemoteSpawns.Remove(RuntimeEntityKey.From(msg));
+			ApplyRemoteSpawn(sender, msg);
+		}
+		else if (_world.CurrentGeneration is { } stamp)
+		{
+			if (WorldReportGeneration.Relate(_pendingRemoteGeneration, stamp) != WorldGenerationRelation.Current)
+			{
+				_pendingRemoteSpawns.Clear();
+				_pendingRemoteGeneration = new(stamp.RunEpoch, stamp.LayerIndex);
+			}
+			_pendingRemoteSpawns[RuntimeEntityKey.From(msg)] = (sender, msg);
+		}
+	}
+
+	private void ApplyPendingRemoteSpawns()
+	{
+		if (_pendingRemoteSpawns.Count == 0 || !CanApplyGuestSpawns())
+		{
+			return;
+		}
+
+		if (WorldReportGeneration.Relate(_pendingRemoteGeneration, _world.CurrentGeneration) == WorldGenerationRelation.Current)
+		{
+			foreach (var (sender, message) in _pendingRemoteSpawns.Values)
+			{
+				ApplyRemoteSpawn(sender, message);
+			}
+		}
+		ResetPendingRemoteSpawns();
+	}
+
+	private bool CanApplyGuestSpawns() => _session.LocalInWorld && HarmonyTraverse.HasLiveWorld;
+
+	private void ApplyRemoteSpawn(ulong sender, EntitySpawnedMsg msg)
 	{
 		using (CallContext.Enter(CallContext.Origin.RemoteApply))
 		{

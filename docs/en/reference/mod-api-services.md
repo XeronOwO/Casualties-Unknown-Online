@@ -99,7 +99,7 @@ if (context.GameState.CanRead)
   `Thirst`, `Stamina`, `Energy`, `Temperature`, `Alive`, `Conscious`) and `Inventory` (a recursive
   `IModInventoryEntry` tree: instance id, item id, slot/wear index, condition, favourite flag,
   container contents). A missing half is null until its snapshot arrives.
-- **Run and layer**. Call `TryGetRun(out run)` to read the current committed run baseline on this client. It gives the run ID, zero-based layer index, biome depth and tutorial state. A drill pod can advance the depth by two and the layer index by one. The read returns false until a baseline is available. This API is `Experimental`.
+- **Run and layer**. `TryGetRun(out run)` returns the current committed baseline on this client. It gives the run ID, zero-based layer index, biome depth, tutorial state and the completed endless-reset count (`EndlessLoops`). A drill pod can advance the depth by two and the layer index by one. Older baselines without a loop count read zero. The call returns false until a baseline is available. This API is `Experimental`.
 - **An item by id**: `TryGetItem(instanceId, out item)` answers "what is this item, and where is it
   now" for an id the mod already holds, wherever that item has moved since — including somewhere no
   inventory projection reaches. `IModItemState` carries the instance id, the item id, `Location`, the

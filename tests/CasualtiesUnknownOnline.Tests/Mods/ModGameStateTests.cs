@@ -91,7 +91,7 @@ public class ModGameStateTests
 		Assert.Equal(0, before.BiomeDepth);
 
 		var authority = world.Host.Services.GetRequiredService<ItemKernelAuthority>();
-		var next = authority.QueryRun()! with { LayerIndex = 1, BiomeDepth = 2 };
+		var next = authority.QueryRun()! with { LayerIndex = 1, BiomeDepth = 2, EndlessLoops = 1 };
 		Assert.True(authority.TryAdvanceLayer(world.Host.SteamId, next, out _, out _));
 		world.Driver.Tick(33);
 		Assert.True(hostView.TryGetRun(out var host));
@@ -99,8 +99,11 @@ public class ModGameStateTests
 		Assert.Equal(host.RunId, guest.RunId);
 		Assert.Equal(1, guest.LayerIndex);
 		Assert.Equal(2, guest.BiomeDepth);
+		Assert.Equal(1, host.EndlessLoops);
+		Assert.Equal(host.EndlessLoops, guest.EndlessLoops);
 		Assert.False(guest.IsTutorial);
 		Assert.Equal(0, before.LayerIndex);
+		Assert.Equal(0, before.EndlessLoops);
 	}
 
 	[Fact]

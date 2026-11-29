@@ -36,7 +36,7 @@ internal sealed class ModGameStateAdapter(
 			return false;
 		}
 
-		run = new ModRunState(row.RunId, row.LayerIndex, row.BiomeDepth, row.IsTutorial);
+		run = new ModRunState(row.RunId, row.LayerIndex, row.BiomeDepth, row.IsTutorial, row.EndlessLoops);
 		return true;
 	}
 
@@ -129,7 +129,7 @@ internal sealed class ModGameStateAdapter(
 		IModPlayerVitals? Vitals,
 		IModPlayerInventory? Inventory) : IModPlayerState;
 
-	private sealed record ModRunState(ulong RunId, int LayerIndex, int BiomeDepth, bool IsTutorial) : IModRunState;
+	private sealed record ModRunState(ulong RunId, int LayerIndex, int BiomeDepth, bool IsTutorial, int EndlessLoops) : IModRunState;
 
 	private sealed record ModPlayerVitals(
 		float BrainHealth,

@@ -567,6 +567,7 @@ member|Experimental|CasualtiesUnknownOnline.Abstractions.IModResourceCompletion.
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModResourceCompletion.TryRegisterMatchStage(string id, IResourceLocationMatchStage stage)|method|-> bool
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModResourceCompletion.TryUnregisterMatchStage(string id)|method|-> bool
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModRunState.BiomeDepth|property|-> int { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModRunState.EndlessLoops|property|-> int { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModRunState.IsTutorial|property|-> bool { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModRunState.LayerIndex|property|-> int { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModRunState.RunId|property|-> ulong { get; }

@@ -13,6 +13,9 @@ public interface IModRunState
 	/// <summary>The game's biome depth. A single generation can skip a biome.</summary>
 	int BiomeDepth { get; }
 
+	/// <summary>The number of completed endless resets in the committed baseline.</summary>
+	int EndlessLoops { get; }
+
 	/// <summary>Whether the run uses the tutorial world.</summary>
 	bool IsTutorial { get; }
 }

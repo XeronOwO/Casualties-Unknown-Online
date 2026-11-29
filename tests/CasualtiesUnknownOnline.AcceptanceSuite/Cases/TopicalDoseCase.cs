@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -69,10 +70,6 @@ internal sealed class TopicalDoseCase : AcceptanceCase
 		context.Read("paincream", cream);
 		Require(Boolean(cream, "ok"), "the host could not take a paincream");
 
-		// A freshly created container is filled by its own Awake on the next frame; a use request in
-		// the same frame finds an empty bottle and is refused as "no usable consumable".
-		await Task.Delay(TimeSpan.FromMilliseconds(600), cancellationToken).ConfigureAwait(false);
-
 		// Where the two actually stand: the reading that names a blocked use later, if it happens.
 		var host = await context.WaitForHostBodyAsync(cancellationToken);
 		context.Read("host-body", host);
@@ -110,15 +107,8 @@ internal sealed class TopicalDoseCase : AcceptanceCase
 		context.Note($"member limb {limbIndex} is intact; the dose will land there");
 		var limb = limbIndex.ToString(CultureInfo.InvariantCulture);
 
-		// The member joined a running world and stands at its own pod; the medical view and the use
-		// request both need the member within the host's reach, so it is placed on the host's point.
-		var (hostX, hostY) = Position(host);
-		Require(hostX != 0 || hostY > 0, "the host's body has no position yet: " + Raw(host));
-		var placed = await context.MemberRecipeAsync("teleport", cancellationToken,
-			("x", hostX.ToString(CultureInfo.InvariantCulture)),
-			("y", hostY.ToString(CultureInfo.InvariantCulture)));
-		context.Note("member placed: " + Raw(placed));
-		await Task.Delay(TimeSpan.FromMilliseconds(600), cancellationToken).ConfigureAwait(false);
+		context.Note(await context.Session.BringTheMemberBesideTheHostAsync("topical treatment", cancellationToken,
+			allowCloseWithoutSight: false).ConfigureAwait(false));
 
 		var opened = await context.RecipeAsync("medical-open", cancellationToken, ("steamId", context.MemberId), ("name", ""));
 		if (!Boolean(opened, "opened"))
@@ -126,8 +116,8 @@ internal sealed class TopicalDoseCase : AcceptanceCase
 			// The chart case closes its own view; the game can still be in the close animation when
 			// this case asks for a fresh open. One clean close and a second ask is the game's path.
 			context.Note("the first open answered false: " + Raw(opened));
-			await context.RecipeAsync("wound-read", cancellationToken, ("toggle", "off"));
-			await Task.Delay(TimeSpan.FromMilliseconds(750), cancellationToken).ConfigureAwait(false);
+			var view = await context.RecipeAsync("wound-read", cancellationToken, ("toggle", "off"));
+			Require(Boolean(view, "ok") && !Boolean(view, "active"), "the wound view did not close: " + Raw(view));
 			opened = await context.RecipeAsync("medical-open", cancellationToken, ("steamId", context.MemberId), ("name", ""));
 		}
 
@@ -163,6 +153,12 @@ internal sealed class TopicalDoseCase : AcceptanceCase
 
 		context.Read("member-limb-before", before);
 		var beforeDisinfection = Number(before, "disinfectionTime");
+		var sight = await context.RecipeAsync("visibility-read", cancellationToken, ("target", context.MemberId));
+		if (!Boolean(sight, "clear"))
+		{
+			context.Note(await context.Session.BringTheMemberBesideTheHostAsync("injured patient", cancellationToken,
+				allowCloseWithoutSight: false).ConfigureAwait(false));
+		}
 
 		// The game's own wound view must point at the limb that receives the dose: the release recipe
 		// follows the displayed limb, and a view left on another limb sends the cream elsewhere.
@@ -178,111 +174,42 @@ internal sealed class TopicalDoseCase : AcceptanceCase
 
 		// The release on the displayed limb; the case reads the adapter's own answer and then the
 		// member's limb — the dose is the member's marker, not the host's rendering.
+		var measuredMark = AcceptanceLog.Mark(context.HostLogPath);
 		var released = await context.RecipeAsync("remote-medical-release", cancellationToken, ("item", "paincream"), ("limb", limb));
 		context.Read("release", released);
 		Require(Boolean(released, "ok"), "the release answered not-ok");
 
-		// The game SETS the limb's disinfection from the dose (10 ml -> `SetDisinfect(300 * clamp01(ml * 0.1))`).
-		// Two readings judge it: the adapter's own measurement line in the host log (the game measured the
-		// cream on the named limb) and the member's marker (the effect on the treated client). The marker
-		// ticks down and a display limb can be a different slot than the body's own index, so the log line
-		// is the primary evidence and the marker must at least be set (not the untouched near-zero).
-		JsonElement? after = null;
-		var afterDisinfection = beforeDisinfection;
-		var measured = string.Empty;
-		for (var settle = 0; settle < 12; settle++)
-		{
-			await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
-			after = await context.MemberRecipeAsync("limb-read", cancellationToken, ("source", "local"), ("limb", limb), ("target", context.MemberId));
-			afterDisinfection = Number(after, "disinfectionTime");
-			measured = LastMeasuredLine(context.HostLogPath);
-			if (measured.Length > 0 && afterDisinfection >= 250)
-			{
-				break;
-			}
-		}
-
-		context.Read("member-limb-after", after);
+		var measured = await AcceptanceLog.WaitAsync(context.HostLogPath, measuredMark, "[MedicalView] measured", TimeSpan.FromSeconds(5), cancellationToken)
+			.ConfigureAwait(false) ?? string.Empty;
 		context.Note("measured: " + measured);
+		Require(measured.Contains("paincream", StringComparison.Ordinal) && measured.Contains($"limb {limbIndex}", StringComparison.Ordinal),
+			"the adapter did not measure the cream on the member's selected limb: " + measured);
 
-		// The member's own client is the treated side: its log names the received stack when the dose
-		// reached it. Without that line the host measured a copy and the body never took the dose —
-		// the delivery half, which is a different reading from the marker. The line is written by the
-		// member's own client after the release, so the read polls the tail before it judges.
-		var recovered = string.Empty;
-		for (var attempt = 0; attempt < 8; attempt += 1)
-		{
-			var memberAnswer = await context.Session
-				.ActionAsync(context.Session.MemberUrl, "log-tail", cancellationToken, ("-Argument", "local body received"), ("-Text", "3"))
-				.ConfigureAwait(false);
-			recovered = memberAnswer.GetRawText();
-			if (recovered.Contains("local body received", StringComparison.Ordinal))
-			{
-				if (attempt == 0)
-				{
-					context.Read("member-received", memberAnswer);
-				}
-
-				break;
-			}
-
-			context.Read($"member-received-{attempt}", memberAnswer);
-			await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
-		}
-
-		// The host's own copy of the member's body is the other half of the comparison: the adapter
-		// ran the native action there, so its marker must be set even when the treated client's is not.
-		var hostCopy = await context.RecipeAsync("limb-read", cancellationToken, ("source", "display"), ("limb", limb), ("target", context.MemberId));
-		context.Read("host-copy-limb-after", hostCopy);
-		var hostCopyDisinfection = Number(hostCopy, "disinfectionTime");
-		context.Note($"host copy disinfection {hostCopyDisinfection}, member own {afterDisinfection}");
-
-		Require(measured.Contains("paincream", StringComparison.Ordinal) && measured.Contains("ml", StringComparison.Ordinal),
-			"the adapter did not measure the cream on the member's limb: " + measured);
-		Require(measured.Contains($"limb {limbIndex}", StringComparison.Ordinal),
-			"the adapter measured the cream on another limb: " + measured);
-
-		// The dose the game measured is the number the effect must follow: the native use path sets the limb's
-		// disinfection to 300 * clamp01(ml * 0.1), so a cream measured at 10 ml must leave ~300 on the member's
-		// limb. Without this the row is satisfied by any marker above the floor (2026-11-24).
 		var millilitres = Millilitres(measured);
 		Require(millilitres is > 0, "the adapter's measurement names no volume in millilitres: " + measured);
+		// The native action applies this amount of disinfection, which decays during the read.
 		var expected = 300.0 * Math.Min(1.0, millilitres!.Value * 0.1);
-		var apart = Math.Abs(afterDisinfection - expected);
-		Require(
-			apart <= 40,
-			"the member's limb does not carry the dose the game measured: " + millilitres.Value.ToString("0.##", CultureInfo.InvariantCulture) + " ml should set " + expected.ToString("0.#", CultureInfo.InvariantCulture) + ", the limb reads " + afterDisinfection.ToString("0.#", CultureInfo.InvariantCulture));
-		// The treated client is the judge of a DELIVERY: its own log names the stack and the limb the
-		// dose arrived on. The marker is the effect's own value and is recorded, but a marker read that
-		// disagrees with the delivery line is not evidence the dose failed to arrive — the row is
-		// "the dose reaches the member's own client", which the log states.
-		var delivered = recovered.Contains("local body received", StringComparison.Ordinal)
-			&& recovered.Contains($"(limb {limbIndex})", StringComparison.Ordinal);
-		Require(delivered,
-			$"the member's own client never logged the dose on its limb {limbIndex}: {recovered}");
+		using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(150));
+		var deadline = Stopwatch.StartNew();
+		JsonElement? after;
+		double afterDisinfection;
+		do
+		{
+			after = await context.MemberRecipeAsync("limb-read", cancellationToken, ("source", "local"), ("limb", limb), ("target", context.MemberId));
+			afterDisinfection = Number(after, "disinfectionTime");
+		}
+		while (Math.Abs(afterDisinfection - expected) > 40 && deadline.Elapsed < TimeSpan.FromSeconds(8)
+			&& await tick.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+
+		context.Read("member-limb-after", after);
+		var receipt = await context.Session.LogTailAsync(context.Session.MemberUrl, "local body received 1 topical stack", 3,
+			cancellationToken).ConfigureAwait(false);
+		context.Read("member-received", receipt);
+		Require(Math.Abs(afterDisinfection - expected) <= 40,
+			$"the member's limb reads {afterDisinfection:0.#} disinfection for {millilitres:0.##} ml, expected {expected:0.#}");
+		Require(Raw(receipt).Contains($"(limb {limbIndex})", StringComparison.Ordinal),
+			$"the member's own client never logged the dose on its limb {limbIndex}: {receipt}");
 		context.Note($"the member received the dose on limb {limbIndex}; its marker reads {beforeDisinfection} -> {afterDisinfection}");
-	}
-
-	/// <summary>The last `[MedicalView] measured` line the host wrote, or empty.</summary>
-	private static string LastMeasuredLine(string path)
-	{
-		if (!File.Exists(path))
-		{
-			return string.Empty;
-		}
-
-		using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-		using var reader = new StreamReader(stream);
-		var last = string.Empty;
-		while (reader.ReadLine() is { } line)
-		{
-			if (line.Contains("[MedicalView] measured", StringComparison.Ordinal))
-			{
-				last = line;
-			}
-		}
-
-		return last;
 	}
 
 	/// <summary>The volume the adapter measured on the line, in millilitres.</summary>
@@ -292,19 +219,6 @@ internal sealed class TopicalDoseCase : AcceptanceCase
 		return match.Success && double.TryParse(match.Groups["ml"].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null;
 	}
 
-	private static (double X, double Y) Position(JsonElement? reading)
-	{
-		if (reading is not { ValueKind: JsonValueKind.Object } element
-			|| !element.TryGetProperty("localBody", out var body)
-			|| body.ValueKind != JsonValueKind.Object)
-		{
-			return (0, 0);
-		}
-
-		var x = body.TryGetProperty("positionX", out var px) && px.TryGetDouble(out var dx) ? dx : 0;
-		var y = body.TryGetProperty("positionY", out var py) && py.TryGetDouble(out var dy) ? dy : 0;
-		return (x, y);
-	}
 	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";
 
 	private static bool Boolean(JsonElement? reading, string property) =>

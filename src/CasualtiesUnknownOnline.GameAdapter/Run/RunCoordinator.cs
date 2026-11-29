@@ -73,14 +73,9 @@ internal sealed class RunCoordinator(
 	/// <summary>One-shot world fingerprint logged at world entry (peer log comparison).</summary>
 	private bool _worldFingerprintLogged;
 
-	/// <summary>
-	/// Guest: how far the host descent follow got. Non-<see cref="DescentPhase.None"/> from the edge
-	/// until the gate releases; it is what keeps the world's not-live edge a descent instead of a menu
-	/// exit and what makes the host's InMenu report expected rather than a pull back to the menu.
-	/// </summary>
+	/// <summary>Keeps a host-led descent distinct from a menu exit until the new layer's gate releases.</summary>
 	private readonly HostDescentFollow _descentFollow = new();
 
-	/// <summary>The descent's scene plumbing (the edge decision, the accept/settle/abort drive and the menu-return rule). Built here: it reads this coordinator's phase and world state through the delegates below.</summary>
 	private WorldJoinFollow? _joinField;
 
 	/// <summary>The guest's world-join follow (the join state machine: wait for the pre-run script, start once, never twice). Built on first use: it needs this coordinator's phase and descent state.</summary>
@@ -96,16 +91,18 @@ internal sealed class RunCoordinator(
 		setStarting: () => _phase = RunPhase.Starting,
 		_log);
 
-	private readonly DescentFollowController _descentPlumbing = new(
-		new HostDescentFollow(),
-		session,
+	private DescentFollowController? _descentController;
+
+	private DescentFollowController Descent => _descentController ??= new(
+		_descentFollow,
+		_session,
 		layerAdvance,
-		descentBody,
-		menuReturn,
-		inWorld: () => false,
-		phase: () => RunPhase.Idle,
-		setPhase: _ => { },
-		log);
+		_descentBody,
+		_menuReturn,
+		inWorld: () => _inWorld,
+		phase: () => _phase,
+		setPhase: phase => _phase = phase,
+		_log);
 
 	/// <summary>
 	/// Pending return-to-menu after a session teardown. Session-ended events
@@ -204,8 +201,8 @@ internal sealed class RunCoordinator(
 	/// <summary>Pump: scene state, guest menu lock, the WorldJoin follow retry, body state publishing. The menu return and the cuts are taken by <see cref="SaveCutSeam"/> at the frame-end seam.</summary>
 	internal void Update()
 	{
-		_descentPlumbing.UpdateAbort();
-		_descentPlumbing.UpdateSettle();
+		Descent.UpdateAbort();
+		Descent.UpdateSettle();
 		UpdateSceneState();
 		_startGateJoin.Update(_session, _world, _characterData);
 		if (_phase == RunPhase.JoinPending)
@@ -225,10 +222,10 @@ internal sealed class RunCoordinator(
 
 
 	/// <summary>Guest: the descent's generation actually started — the runtime's generation-stream reset is the launch edge, after the wrapper's baseline hold has ended.</summary>
-	internal void OnLocalGenerationStarted() => _descentPlumbing.OnGenerationStarted();
+	internal void OnLocalGenerationStarted() => Descent.OnGenerationStarted();
 
 	/// <summary>Host: this host's own regeneration is starting (the presentation window opens in the controller).</summary>
-	internal void OnHostDescentStarted() => _descentPlumbing.OnHostStarted();
+	internal void OnHostDescentStarted() => Descent.OnHostStarted();
 
 	// ---- World join (host entry / guest follow) ----
 
@@ -437,7 +434,7 @@ internal sealed class RunCoordinator(
 	}
 
 	/// <summary>Guest side: the host released the start gate — start playing.</summary>
-	private void OnLayerDescent(bool twice) => _descentPlumbing.OnEdge(twice);
+	private void OnLayerDescent(bool twice) => Descent.OnEdge(twice);
 
 	/// <summary>
 	/// The host's world ended (measured 2026-11-14: the member kept standing in it with the departed host's

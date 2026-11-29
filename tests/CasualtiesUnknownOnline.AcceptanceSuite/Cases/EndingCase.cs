@@ -27,6 +27,7 @@ internal sealed class EndingCase : AcceptanceCase
 	private static async Task CheckBranchAsync(CaseContext context, bool hostScarf, bool guestFirst, CancellationToken cancellationToken)
 	{
 		var expected = hostScarf ? "Merc" : "SurfaceBreach";
+		await WaitForPlayablePairAsync(context, cancellationToken).ConfigureAwait(false);
 		var stage = await context.RecipeAsync("set-layer", cancellationToken, ("depth", "9")).ConfigureAwait(false);
 		Require(Flag(stage, "ok"), "could not stage the layer before the surface");
 		var descent = await context.RecipeAsync("layer-descend", cancellationToken, ("twice", "0")).ConfigureAwait(false);
@@ -34,10 +35,11 @@ internal sealed class EndingCase : AcceptanceCase
 		foreach (var member in new[] { false, true })
 		{
 			var ready = await WaitAsync(() => Recipe(context, member, "layer-state", cancellationToken),
-				state => Number(state, "biomeDepth") == 10 && Flag(state, "worldExists") && !Flag(state, "generating") && !Flag(state, "regenerating"),
+				state => Number(state, "biomeDepth") == 10 && LayerSettled(state),
 				TimeSpan.FromSeconds(60), cancellationToken).ConfigureAwait(false);
-			Require(Number(ready, "biomeDepth") == 10 && Flag(ready, "worldExists") && !Flag(ready, "generating"), "the surface never settled");
+			Require(Number(ready, "biomeDepth") == 10 && LayerSettled(ready), (member ? "guest" : "host") + " surface never settled: " + ready);
 		}
+		await WaitForPlayablePairAsync(context, cancellationToken).ConfigureAwait(false);
 
 		var scarf = await Recipe(context, member: !hostScarf, "item-provide", cancellationToken,
 			("type", "mercscarf"), ("mode", "create")).ConfigureAwait(false);
@@ -101,6 +103,8 @@ internal sealed class EndingCase : AcceptanceCase
 
 	private static async Task FollowBreachToLabAsync(CaseContext context, CancellationToken cancellationToken)
 	{
+		var guestBefore = await Read(context, true, cancellationToken).ConfigureAwait(false);
+		Require(Flag(guestBefore, "active") && Flag(guestBefore, "textVisible"), "the guest was not reading when the host advanced");
 		// Leave the guest reading the first text. The host closes its own text and presses
 		// the game's attack bind at the artwork, then the native coroutine owns the descent.
 		try
@@ -124,7 +128,12 @@ internal sealed class EndingCase : AcceptanceCase
 			context.Read((member ? "guest" : "host") + " lab cutscene state", scene);
 			Require(Flag(scene, "ok") && !Flag(scene, "active") && !Flag(scene, "textVisible") && !Flag(scene, "artworkVisible"),
 				"the surface cutscene stayed open in the lab: " + scene);
+			if (member)
+			{
+				Require(Number(scene, "bodyInstance") == Number(guestBefore, "bodyInstance"), "the guest came back through a new body instead of following the descent in-world");
+			}
 		}
+		await WaitForPlayablePairAsync(context, cancellationToken).ConfigureAwait(false);
 	}
 
 	private static async Task FinishMercAsync(CaseContext context, bool member, CancellationToken cancellationToken)
@@ -158,6 +167,23 @@ internal sealed class EndingCase : AcceptanceCase
 
 	private static Task<JsonElement?> Reach(CaseContext context, bool member, CancellationToken token) =>
 		Recipe(context, member, "surface-ending", token, ("mode", "reach"));
+
+	private static Task WaitForPlayablePairAsync(CaseContext context, CancellationToken cancellationToken) =>
+		Task.WhenAll(WaitForPlayableAsync(context, false, cancellationToken), WaitForPlayableAsync(context, true, cancellationToken));
+
+	private static async Task WaitForPlayableAsync(CaseContext context, bool member, CancellationToken cancellationToken)
+	{
+		var label = member ? "guest" : "host";
+		var state = await context.Session.WaitUntilAsync(member ? context.Session.MemberUrl : context.Session.HostUrl,
+			candidate => Flag(candidate, "sessionInWorld") && !Flag(candidate, "gateWaiting"),
+			TimeSpan.FromSeconds(30), cancellationToken).ConfigureAwait(false);
+		Require(Flag(state, "sessionInWorld") && !Flag(state, "gateWaiting"), label + " did not reach play: " + state);
+		var layer = await WaitAsync(() => Recipe(context, member, "layer-state", cancellationToken), LayerSettled,
+			TimeSpan.FromSeconds(30), cancellationToken).ConfigureAwait(false);
+		Require(LayerSettled(layer), label + " did not finish generating: " + layer);
+	}
+
+	private static bool LayerSettled(JsonElement? state) => Flag(state, "worldExists") && !Flag(state, "generating") && !Flag(state, "regenerating");
 
 	private static async Task<JsonElement?> WaitAsync(Func<Task<JsonElement?>> read, Func<JsonElement?, bool> ready,
 		TimeSpan budget, CancellationToken cancellationToken)

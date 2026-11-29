@@ -1,7 +1,7 @@
 // recipe: surface-ending
 // args: mode=s
 // serves: ending
-// returns: ok, depth, frame, aboveExit, scarf, coroutine, active, textVisible, artworkVisible, endScreenActive, ending
+// returns: ok, depth, frame, bodyInstance, aboveExit, scarf, coroutine, active, textVisible, artworkVisible, endScreenActive, ending
 //
 // Stages the body's arrival at the native surface threshold and reads the live cutscene.
 // WorldGeneration.Update still checks the body and selects the native branch.
@@ -37,6 +37,7 @@
 	var coroutine = world.GetType().GetField("cutsceneCoroutine", flags).GetValue(world) != null;
 	var active = (bool)world.GetType().GetField("cutsceneActive", flags).GetValue(world);
 	return "{\"ok\":true,\"depth\":" + world.biomeDepth + ",\"frame\":" + UnityEngine.Time.frameCount
+		+ ",\"bodyInstance\":" + body.GetInstanceID()
 		+ ",\"aboveExit\":" + (body.transform.position.y > world.halfHeight - 5f ? "true" : "false")
 		+ ",\"scarf\":" + (hasScarf ? "true" : "false")
 		+ ",\"coroutine\":" + (coroutine ? "true" : "false")

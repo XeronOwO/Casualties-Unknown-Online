@@ -53,9 +53,19 @@ elseif (-not $roundOpen) {
 # full chain; you started from a hunch, so the edit was bound to be wrong", translated).
 if (-not $Confirm -and $Step -gt 0) {
     if ([string]::IsNullOrWhiteSpace($Intent) -or $Intent.Trim().Length -lt 40) {
-        Write-Host 'act: REFUSED - state the intent first: -Intent "<what this step will do, and the rule that binds it>".'
+        Write-Host 'act: REFUSED - state the intent first: -Intent "class: <doc|code|commit|batch|answer> rule: <the constraint that binds it> ...".'
         Write-Host '  One line, at least 40 characters; the step will not print or arm without it.'
         exit 5
+    }
+
+    # THE CONSTRAINT LINE (2026-11-29). The plan alone let a round read the rules and never take them: the work item's
+    # plan was written, the constraint it is bound by was not. An intent now carries both, because the card in the root
+    # AGENTS.md asks for the constraint before the hand moves, and this is the one place the intent is recorded.
+    if ($Intent -notmatch '(?i)class:' -or $Intent -notmatch '(?i)rule:') {
+        Write-Host 'act: REFUSED - the intent carries the plan, not the constraint it is bound by.'
+        Write-Host '  Write both: -Intent "class: doc rule: a cited reading has its copy in the repository, and the page is sized for its reader ..."'
+        Write-Host '  class is one of: doc, code, commit, batch, answer. rule names the constraint this step obeys.'
+        exit 6
     }
 }
 
@@ -148,6 +158,9 @@ $entries = @($entries | Where-Object { $_ -notmatch ('^{0}\|' -f $Step) })
 $entries += ('{0}|{1}|{2}' -f $Step, $sha, [datetime]::UtcNow.ToString('o', [System.Globalization.CultureInfo]::InvariantCulture))
 Set-Content -LiteralPath $marker -Encoding utf8 -Value (@('# written by tools/act.ps1 - the marker require-active-step.ps1 demands') + $entries)
 Write-Host "act: step $Step is armed ($sha); build, deploy and the acceptance driver accept it for 45 minutes."
+# The rule that keeps getting broken at the moment this print is made: the print is run through a pipe to save room, the
+# read-token line is cut, and the step is an unread step. Say it where the hand is, every time.
+Write-Host 'act: print this whole - a piped print loses the token line and the step counts as unread.'
 
 # The record follows the LAST print of the step: an unconfirmed print removes any earlier entry, so a truncated read can
 # never ride on an honest one from earlier in the round.

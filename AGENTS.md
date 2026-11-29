@@ -29,6 +29,8 @@ every round together with step 0, and it travels inside every compression summar
 
 0. **Before any action**, name the class of thing being touched, write that class's line into the work item's first
    note, and only then write a file, change code, commit or start a run. An action taken without that line is redone.
+   `tools/act.ps1` refuses an intent that carries only a plan: `-Intent "class: <doc|code|commit|batch|answer> rule:
+   <the constraint that binds it> …"`. Its print is never piped — a cut print is an unread step.
 1. **Writing or editing a document**: who opens it, and when? At most 400 lines, at most 5,120 bytes for an instruction
    file; every reading it cites has a copy in the repository (a gitignored path is a void a reader cannot open); no
    machine path, host name, account or key anywhere in the tree.

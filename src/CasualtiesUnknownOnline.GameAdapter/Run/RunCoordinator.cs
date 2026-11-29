@@ -243,12 +243,11 @@ internal sealed class RunCoordinator(
 	/// </summary>
 	internal void OnWorldJoinRequested(bool isTutorial)
 	{
-		// A new run must start from no kernel run. Left over, the previous run's
-		// row makes the first baseline look like a layer advance, which arms a
-		// layer-end cut before the new world exists. This also ends any member still
-		// inside the previous run, which is the session's own leave path.
+		// Retire the old run and its invitations before committing a fresh baseline.
+		// A leftover run would turn the new baseline into a layer advance and arm a cut.
 		if (_session.Role == SessionRole.Host && _session.SessionActive)
 		{
+			_startGateJoin.EndContinueInvitations();
 			_world.ResetRunState();
 		}
 
@@ -472,6 +471,7 @@ internal sealed class RunCoordinator(
 			return;
 		}
 
+		_startGateJoin.EndContinueInvitations();
 		_world.PublishRunEnded(0);
 	}
 

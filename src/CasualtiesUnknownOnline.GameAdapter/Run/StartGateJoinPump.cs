@@ -23,6 +23,12 @@ internal sealed class StartGateJoinPump
 	private long _lastTick;
 	private long _continueDeadline;
 
+	internal void EndContinueInvitations()
+	{
+		_continueDeadline = 0;
+		_lastTick = 0;
+	}
+
 	/// <summary>
 	/// Host: a Continue restores a run whose epoch is newer than the one the member
 	/// last followed. The member can still look in-world while its scene returns to
@@ -49,8 +55,7 @@ internal sealed class StartGateJoinPump
 	{
 		if (session.Role != SessionRole.Host || !session.SessionActive)
 		{
-			_lastTick = 0;
-			_continueDeadline = 0;
+			EndContinueInvitations();
 			return;
 		}
 
@@ -60,7 +65,7 @@ internal sealed class StartGateJoinPump
 			_continueDeadline = 0;
 		}
 
-		if (!world.StartGateActive && _continueDeadline == 0)
+		if ((!world.StartGateActive && _continueDeadline == 0) || !world.HasCommittedRunBaseline)
 		{
 			_lastTick = 0;
 			return;

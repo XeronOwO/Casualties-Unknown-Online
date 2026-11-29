@@ -454,14 +454,14 @@ internal sealed class SessionDriver(Options options)
 	/// host's fresh run does not know the member. The suite starts a fresh pair, so this is its own
 	/// cleanup, not a restart.
 	/// </summary>
-	public async Task ClearMemberSessionAsync(CancellationToken cancellationToken)
+	public async Task<JsonElement> ClearMemberSessionAsync(CancellationToken cancellationToken)
 	{
 		var state = await ActionAsync(_options.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
 		Timeline?.Invoke("member clear start: inWorld " + IsTrue(state, "inWorld") + ", active " + IsTrue(state, "active") + ", role " + StringValue(state, "role"));
 		if (!IsTrue(state, "active") && !string.Equals(StringValue(state, "role"), "Guest", StringComparison.Ordinal))
 		{
 			Timeline?.Invoke("member clear: nothing to clear");
-			return;
+			return state;
 		}
 
 		// Home > Leave is the session edge, and it must be the FIRST edge: a member that only leaves the
@@ -502,7 +502,7 @@ internal sealed class SessionDriver(Options options)
 		Timeline?.Invoke("member clear end: inWorld " + IsTrue(state, "inWorld") + ", active " + IsTrue(state, "active") + ", role " + StringValue(state, "role"));
 		if (!IsTrue(state, "active") && !string.Equals(StringValue(state, "role"), "Guest", StringComparison.Ordinal))
 		{
-			return;
+			return state;
 		}
 
 		// Fallback for a client whose menu leaves are not reachable: the product's own leave intent, then
@@ -520,7 +520,7 @@ internal sealed class SessionDriver(Options options)
 			await TryActionAsync(_options.MemberUrl, "click", cancellationToken, ("-Control", "home.leave")).ConfigureAwait(false);
 		}
 
-		await WaitUntilAsync(
+		return await WaitUntilAsync(
 			_options.MemberUrl,
 			probe => !IsTrue(probe, "active") && !string.Equals(StringValue(probe, "role"), "Guest", StringComparison.Ordinal),
 			TimeSpan.FromSeconds(10),
@@ -530,8 +530,12 @@ internal sealed class SessionDriver(Options options)
 	/// <summary>Leaves the member at the menu before a case starts the next world or join.</summary>
 	public async Task LeaveMemberSessionAndWorldAsync(CancellationToken cancellationToken)
 	{
-		await ClearMemberSessionAsync(cancellationToken).ConfigureAwait(false);
-		var state = await WaitUntilAsync(_options.MemberUrl, IsAtMenu, TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
+		var state = await ClearMemberSessionAsync(cancellationToken).ConfigureAwait(false);
+		if (!IsAtMenu(state))
+		{
+			state = await WaitUntilAsync(_options.MemberUrl, IsAtMenu, TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
+		}
+
 		if (!IsAtMenu(state))
 		{
 			throw new InvalidOperationException("the member did not return to the menu after leaving: " + DescribeMemberState(state));
@@ -650,6 +654,7 @@ internal sealed class SessionDriver(Options options)
 		// can still list the previous session's member while the new guest sits in the world unlisted;
 		// that produced a pod refusal that named an old member id on 2026-11-15.
 		var localId = StringValue(state, "steamId");
+		var inheritedGuestId = IsTrue(state, "active") && StringValue(state, "role") == "Guest" ? localId : string.Empty;
 		var hostCarriesLocal = localId.Length > 0
 			? hostMembers.Contains(localId, StringComparer.Ordinal)
 			: hostMembers.Length > 0;
@@ -690,8 +695,6 @@ internal sealed class SessionDriver(Options options)
 		// client shows the notice INSTEAD of the join controls, so the loop acts on what the state
 		// offers instead of clicking a control that may not be built yet.
 		await ActionAsync(_options.MemberUrl, "open-window", cancellationToken).ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(200), cancellationToken).ConfigureAwait(false);
-		await TryActionAsync(_options.MemberUrl, "click", cancellationToken, ("-Control", "tab.home")).ConfigureAwait(false);
 
 		var deadline = Stopwatch.StartNew();
 		var activeSince = Stopwatch.StartNew();
@@ -775,13 +778,13 @@ internal sealed class SessionDriver(Options options)
 				}
 				else
 				{
-					// An ACTIVE Guest can also be a stale session from the previous run: the host's
-					// new world does not name it and no join is coming. Give the real join its measured
-					// 12 s, then clear the stale session through Home > Leave and rejoin. Clearing
-					// earlier destroys the session the join needs (measured 2026-11-15).
-					if (activeSince.Elapsed >= TimeSpan.FromSeconds(20))
+					// Only a session inherited at entry can be stale. A guest the case
+					// just connected may still be generating when this interval elapses.
+					if (inheritedGuestId.Length > 0 && localId == inheritedGuestId && activeSince.Elapsed >= TimeSpan.FromSeconds(20))
 					{
+						Timeline?.Invoke("the inherited guest session did not enter the world; leaving it before joining");
 						await ClearMemberSessionAsync(cancellationToken).ConfigureAwait(false);
+						inheritedGuestId = string.Empty;
 						activeSince.Restart();
 					}
 					else

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using static CasualtiesUnknownOnline.AcceptanceSuite.Cases.SaveContinueCycle;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
@@ -56,16 +57,17 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		context.Read("first entry geysers", firstGeysers);
 		context.Read("first entry member bag", firstBag);
 		Require(HasItem(firstStored, "MemberColor", 5), "the first entry lost the stored character: " + Raw(firstStored));
-		Require(GeyserSignature(firstGeysers).Length > 0, "the first entry's geyser table is empty: " + Raw(firstGeysers));
+		var firstGeyserRows = GeyserRows(firstGeysers);
+		Require(firstGeyserRows.Count > 0, "the first entry's geyser table is empty: " + Raw(firstGeysers));
 		var firstHostBag = await context.RecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
-		var firstCensus = await context.RecipeAsync("world-object-census", cancellationToken).ConfigureAwait(false);
 		context.Read("first entry host bag", firstHostBag);
-		context.Read("first entry census", firstCensus);
 		Require(DetailsCopies(firstHostBag, "HostColor", 3) >= 1, "the continue did not restore the host's own body from the game's save: " + Raw(firstHostBag));
 		Require(DetailsCopies(firstBag, "HostColor", 3) == 0, "the member's bag carries the host's marker, so it was read from the host's save: " + Raw(firstBag));
 
 		var live = NewestLive(saveRoot!);
 		Require(live is not null, "no live archive was written under the batch's save root: " + saveRoot);
+		var liveSource = $"({live});";
+		Require(first.Contains(liveSource, StringComparison.OrdinalIgnoreCase), "the first entry did not load the expected live archive: " + first);
 		var worldFolder = Path.GetDirectoryName(live!)!;
 		var backupFolder = Path.Combine(worldFolder, "backups");
 		var backupAside = Path.Combine(worldFolder, "backups.reentry-red");
@@ -90,6 +92,7 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 			await context.Session.LeaveMemberSessionAndWorldAsync(cancellationToken).ConfigureAwait(false);
 			var second = await SaveContinueCycle.ContinueOnlyAsync(context, cancellationToken).ConfigureAwait(false);
 			context.Read("second restored line", TextElement(second));
+			Require(second.Contains(liveSource, StringComparison.OrdinalIgnoreCase), "the second entry did not load the same live archive: " + second);
 			var secondStored = await SaveContinueCycle.ReadStoredAsync(context, cancellationToken).ConfigureAwait(false);
 			var secondGeysers = await ReadGeyserTableAsync(context, cancellationToken).ConfigureAwait(false);
 			var secondBag = await RejoinAndReadMarkerAsync(context, cancellationToken).ConfigureAwait(false);
@@ -98,18 +101,13 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 			context.Read("second entry member bag", secondBag);
 
 			Require(HasItem(secondStored, "MemberColor", 5), "the second entry lost the stored character: " + Raw(secondStored));
-			Require(GeyserSignature(secondGeysers).Length > 0, "the second entry's geyser table is empty: " + Raw(secondGeysers));
 			var secondHostBag = await context.RecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
-			var secondCensus = await context.RecipeAsync("world-object-census", cancellationToken).ConfigureAwait(false);
 			context.Read("second entry host bag", secondHostBag);
-			context.Read("second entry census", secondCensus);
 			Require(DetailsCopies(secondHostBag, "HostColor", 3) >= 1, "the second continue did not restore the host's own body from the game's save: " + Raw(secondHostBag));
-			Require(DetailsCopies(secondBag, "HostColor", 3) == 0, "the member's bag carries the host's marker after the second entry: " + Raw(secondBag)); Require(Integer(firstCensus, "total") > 0 && Integer(firstCensus, "total") == Integer(secondCensus, "total")
-				&& string.Equals(Text(firstCensus, "groups"), Text(secondCensus, "groups"), StringComparison.Ordinal),
-				"the second entry's world is not the run the first entry restored: " + Raw(firstCensus) + " then " + Raw(secondCensus));
+			Require(DetailsCopies(secondBag, "HostColor", 3) == 0, "the member's bag carries the host's marker after the second entry: " + Raw(secondBag));
 			Require(SameStoredItems(firstStored, secondStored), "the second entry's stored character differs from the first: " + Raw(firstStored) + " then " + Raw(secondStored));
 			Require(MarkerCopies(firstBag) == MarkerCopies(secondBag), "the second entry changed the member's stored marker copies: " + MarkerCopies(firstBag) + " then " + MarkerCopies(secondBag));
-			Require(GeyserSignature(firstGeysers) == GeyserSignature(secondGeysers), "the second entry's geyser type set differs from the first: " + Raw(firstGeysers) + " then " + Raw(secondGeysers));
+			Require(SameGeyserTypes(firstGeyserRows, GeyserRows(secondGeysers)), "the second entry's geysers differ from the first: " + Raw(firstGeysers) + " then " + Raw(secondGeysers));
 		}
 		finally
 		{
@@ -283,19 +281,6 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 					&& int.TryParse(parts[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out var swatch)
 					&& swatch == 5;
 			});
-
-	/// <summary>The geyser rows' types as a sorted multiset: positions are allowed to shift a hair.</summary>
-	private static string GeyserSignature(JsonElement? reading)
-	{
-		if (reading is not { ValueKind: JsonValueKind.Object } element || !element.TryGetProperty("rows", out var rows) || rows.ValueKind != JsonValueKind.Array)
-		{
-			return string.Empty;
-		}
-
-		return string.Join(",", rows.EnumerateArray()
-			.Select(row => row.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.Number ? type.GetInt32() : -1)
-			.OrderBy(type => type));
-	}
 
 	private static bool HasItem(JsonElement? reading, string label, int swatch)
 	{

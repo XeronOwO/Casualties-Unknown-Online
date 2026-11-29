@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using static CasualtiesUnknownOnline.AcceptanceSuite.Cases.SaveContinueCycle;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
@@ -364,81 +365,6 @@ internal sealed class SaveContinueCase : AcceptanceCase
 		&& value.ValueKind == JsonValueKind.Number
 			? value.GetDouble()
 			: null;
-
-	/// <summary>A geyser row as the probe reports it: position plus the type the restore had to keep.</summary>
-	private readonly record struct GeyserRow(double X, double Y, int Type);
-
-	/// <summary>
-	/// The probe's rows as positions and types. Positions are compared with a tolerance, never by exact key:
-	/// a regenerated layer can place the same geyser a hair off (measured 2026-11-18: 263.601 against 263.6),
-	/// and the row's claim is that each geyser kept its type, not that the float survived the round trip.
-	/// </summary>
-	private static List<GeyserRow> GeyserRows(JsonElement? reading)
-	{
-		var rows = new List<GeyserRow>();
-		if (reading is not { ValueKind: JsonValueKind.Object } element
-			|| !element.TryGetProperty("rows", out var array)
-			|| array.ValueKind != JsonValueKind.Array)
-		{
-			return rows;
-		}
-
-		foreach (var row in array.EnumerateArray())
-		{
-			if (row.ValueKind != JsonValueKind.Object)
-			{
-				continue;
-			}
-
-			rows.Add(new GeyserRow(row.GetProperty("x").GetDouble(), row.GetProperty("y").GetDouble(), row.GetProperty("type").GetInt32()));
-		}
-
-		return rows;
-	}
-
-	/// <summary>
-	/// One-to-one within the restore's own six metres: every row the cut carried is matched by an unused live
-	/// geyser of the same type nearby. A swap between two geysers, a lost row and a changed type all fail.
-	/// </summary>
-	private static bool SameGeyserTypes(List<GeyserRow> left, List<GeyserRow> right)
-	{
-		if (left.Count != right.Count)
-		{
-			return false;
-		}
-
-		var used = new bool[right.Count];
-		foreach (var row in left)
-		{
-			var best = 6.0 * 6.0;
-			var match = -1;
-			for (var index = 0; index < right.Count; index++)
-			{
-				if (used[index] || right[index].Type != row.Type)
-				{
-					continue;
-				}
-
-				var dx = right[index].X - row.X;
-				var dy = right[index].Y - row.Y;
-				var distance = (dx * dx) + (dy * dy);
-				if (distance < best)
-				{
-					best = distance;
-					match = index;
-				}
-			}
-
-			if (match < 0)
-			{
-				return false;
-			}
-
-			used[match] = true;
-		}
-
-		return true;
-	}
 
 	private static string StringValue(JsonElement? reading, string property)
 	{

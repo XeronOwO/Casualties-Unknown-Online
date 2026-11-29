@@ -56,6 +56,9 @@ rejoined party to find the same world, the same items and the same progress.
   `GameAdapter/Run/StartGateCoordinator.cs`: it is "the 'everyone loads together' wait — host forces the gate after 30 s",
   and "both sides freeze the local player while it holds (timeScale 0 + movingAllowed locked + the loading screen kept visible
   for a guest) and restore everything on release".
+- **Continue retries belong to the restored run.** `GameAdapter/Run/StartGateJoinPump.cs` sends the invitation only while
+  a committed baseline exists. The host cancels the Continue window when it ends the run or starts a fresh one. A guest
+  that returns to the menu after the host's exit therefore stays there until the host opens another world.
 - **A wait may only say what the client can SEE.** `Run/SessionWaitPolicy.cs`: "a wait may only say what the client holding the
   facts can SEE, and the roster it prints must be the set the gate is actually waiting for"; the host owns the gate and its
   countdown, while "a member's row arrives already in-world, so a member waiting on a third player usually has nothing to name,

@@ -60,8 +60,7 @@ internal static class SaveContinueCycle
 	}
 
 	/// <summary>
-	/// Clicks Continue and waits for the restore, without leaving first: a row that must change the
-	/// archive between the leave cut and the click (the second-entry red run) calls this half.
+	/// Clicks Continue from the menu and waits for the restored world to enter live gameplay.
 	/// </summary>
 	public static async Task<string> ContinueOnlyAsync(CaseContext context, CancellationToken cancellationToken)
 	{
@@ -70,8 +69,14 @@ internal static class SaveContinueCycle
 		context.Read("continue", continued);
 		var restored = await AcceptanceLog.WaitAsync(context.HostLogPath, mark, "Continue restored world", TimeSpan.FromSeconds(40), cancellationToken).ConfigureAwait(false) ?? string.Empty;
 		Require(restored.Length > 0, "the continue never restored the world");
-		var state = await context.Session.WaitUntilAsync(context.Session.HostUrl, reading => IsTrue(reading, "inWorld"), TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
-		Require(IsTrue(state, "inWorld"), "the host did not enter the restored world");
+		// Native presence also reports the generation scene as in-world. A new
+		// member joins only after the host reports live gameplay.
+		var state = await context.Session.WaitUntilAsync(
+			context.Session.HostUrl,
+			reading => IsTrue(reading, "sessionInWorld"),
+			TimeSpan.FromSeconds(40),
+			cancellationToken).ConfigureAwait(false);
+		Require(IsTrue(state, "sessionInWorld"), "the host did not enter the restored world: " + state.GetRawText());
 		return restored;
 	}
 
@@ -99,6 +104,81 @@ internal static class SaveContinueCycle
 		}
 
 		throw new InvalidOperationException("the stored character was not written within 20 s: " + (last?.GetRawText() ?? "no reading"));
+	}
+
+	/// <summary>A geyser row as the probe reports it: position plus the type the restore had to keep.</summary>
+	internal readonly record struct GeyserRow(double X, double Y, int Type);
+
+	/// <summary>
+	/// The probe's rows as positions and types. Positions are compared with a tolerance, never by exact key:
+	/// a regenerated layer can place the same geyser a hair off (measured 2026-11-18: 263.601 against 263.6),
+	/// and the row's claim is that each geyser kept its type, not that the float survived the round trip.
+	/// </summary>
+	internal static List<GeyserRow> GeyserRows(JsonElement? reading)
+	{
+		var rows = new List<GeyserRow>();
+		if (reading is not { ValueKind: JsonValueKind.Object } element
+			|| !element.TryGetProperty("rows", out var array)
+			|| array.ValueKind != JsonValueKind.Array)
+		{
+			return rows;
+		}
+
+		foreach (var row in array.EnumerateArray())
+		{
+			if (row.ValueKind != JsonValueKind.Object)
+			{
+				continue;
+			}
+
+			rows.Add(new GeyserRow(row.GetProperty("x").GetDouble(), row.GetProperty("y").GetDouble(), row.GetProperty("type").GetInt32()));
+		}
+
+		return rows;
+	}
+
+	/// <summary>
+	/// One-to-one within the restore's own six metres: every row the cut carried is matched by an unused live
+	/// geyser of the same type nearby. A swap between two geysers, a lost row and a changed type all fail.
+	/// </summary>
+	internal static bool SameGeyserTypes(List<GeyserRow> left, List<GeyserRow> right)
+	{
+		if (left.Count != right.Count)
+		{
+			return false;
+		}
+
+		var used = new bool[right.Count];
+		foreach (var row in left)
+		{
+			var best = 6.0 * 6.0;
+			var match = -1;
+			for (var index = 0; index < right.Count; index++)
+			{
+				if (used[index] || right[index].Type != row.Type)
+				{
+					continue;
+				}
+
+				var dx = right[index].X - row.X;
+				var dy = right[index].Y - row.Y;
+				var distance = (dx * dx) + (dy * dy);
+				if (distance < best)
+				{
+					best = distance;
+					match = index;
+				}
+			}
+
+			if (match < 0)
+			{
+				return false;
+			}
+
+			used[match] = true;
+		}
+
+		return true;
 	}
 
 	private static bool IsTrue(JsonElement state, string property) =>

@@ -30,7 +30,8 @@ internal static class WorldGenPlacementProbePatch
 		var body = camera != null ? camera.body : null;
 		var bodyY = body != null ? body.transform.position.y : float.NaN;
 		var prefab = basObj != null ? basObj.name : "missing";
-		_traceQueries = __instance.biomeDepth == 1 && prefab == "spikestabber";
+		var tracedPrefab = AppDomain.CurrentDomain.GetData("CUO.TraceWorldPlacementPrefab") as string ?? "spikestabber";
+		_traceQueries = __instance.biomeDepth == 1 && prefab == tracedPrefab;
 		__state = $"depth={__instance.biomeDepth} prefab={prefab} trap={isTrap} bodyY={bodyY:R} before={RandomFingerprint()}";
 	}
 

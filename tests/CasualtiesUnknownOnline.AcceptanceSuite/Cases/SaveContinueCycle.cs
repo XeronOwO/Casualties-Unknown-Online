@@ -96,7 +96,7 @@ internal static class SaveContinueCycle
 	/// Reads the host's ARCHIVE character for the member, retrying until the cut has written it. The
 	/// cut log line is committed before the character file lands; the in-memory
 	/// <c>CharacterDataStore</c> is the live 1 Hz report and is cleared by the cut, so the read comes
-	/// from <c>characters/steam-&lt;id&gt;.json</c> in the newest world of the save root.
+	/// from the archive's character record for the member.
 	/// </summary>
 	public static async Task<JsonElement> ReadStoredAsync(CaseContext context, CancellationToken cancellationToken)
 	{

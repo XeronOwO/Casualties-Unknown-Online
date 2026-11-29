@@ -27,7 +27,6 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	private readonly WorldRunProjection _runProjection;
 	private readonly ItemKernelAuthority _kernelAuthority;
 	private readonly ILogger<WorldService> _log;
-	private readonly IWorldItemLayerReset _itemLayerReset;
 	private readonly LayerScopedTableReset _layerTables;
 	private readonly FluidKernelProjection _fluidKernel;
 	private readonly FluidKernelReadProjection _fluidKernelRead;
@@ -100,8 +99,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		_reportFallbacks = new GuestReportFallbacks(session);
 		_startGate = new WorldStartGate(session, sender, time, log);
 		_kernelAuthority = kernelAuthority;
-		_itemLayerReset = itemLayerReset;
-		_layerTables = new LayerScopedTableReset(session, kernelAuthority, log);
+		_layerTables = new LayerScopedTableReset(session, kernelAuthority, _facts, _channels, itemLayerReset, _blockReports, log);
 		_fluidKernel = fluidKernel;
 		_fluidKernelRead = fluidKernelRead;
 		_projectionHealth = projectionHealth;
@@ -510,34 +508,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void RemoveBlockState(int x, int y) => _messages.RemoveBlockState(x, y);
 
-	public void ResetDamagedBlocks() => ResetWorldLayerTables();
-
-	/// <summary>
-	/// Host only: a new world layer is generating — every world-domain table
-	/// resets. The block/damage/radiation tables live behind the world-fact
-	/// lifecycle (which the save layer also reads and rewrites); the
-	/// runtime-created entity table is the sibling registration table of the same
-	/// generation boundary (its entities are gone with the old scene).
-	///
-	/// This is the SEAM of the layer-boundary reset family; the RULE that decides the
-	/// family's membership — and the reason the two kernel tables it owns are reset at
-	/// this seam and not at the layer-end cut's kernel commit — lives in
-	/// <see cref="LayerScopedTableReset"/>.
-	/// </summary>
-	private void ResetWorldLayerTables()
-	{
-		_facts.ResetWorldDomainTables();
-		_channels.ResetRuntimeEntities();
-		_itemLayerReset.ResetForNewLayer();
-		_layerTables.Reset();
-
-		// The partial-damage accounting belongs to the layer too: this side's
-		// outstanding contributions and the host's per-sender ledger describe cells
-		// of the world that is being replaced (a fresh block at the same cell must
-		// start from zero). The guest's own boundary in WorldParamsService calls
-		// this as well; the reset is idempotent.
-		_blockReports.ResetPendingBlockDamageReports();
-	}
+	public void ResetDamagedBlocks() => _layerTables.Reset();
 
 	public void SendBlockStateSnapshot(ulong targetSteamId) => _messages.SendBlockStateSnapshot(targetSteamId);
 

@@ -58,7 +58,7 @@ internal static class ItemComposition
 		// through this port, never through the handler surface behind it.
 		services.AddSingleton<IRestoredItemIdSeed>(p => p.GetRequiredService<ItemService>());
 		// The item domain's layer-boundary reset, driven by the world domain's
-		// per-layer reset bus (WorldService.ResetWorldLayerTables).
+		// per-layer reset bus (LayerScopedTableReset.Reset).
 		services.AddSingleton<IWorldItemLayerReset>(p => p.GetRequiredService<ItemService>());
 	}
 }

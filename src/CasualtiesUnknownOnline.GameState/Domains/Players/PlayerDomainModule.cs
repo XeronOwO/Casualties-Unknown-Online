@@ -15,7 +15,7 @@ namespace CasualtiesUnknownOnline.GameState.Domains.Players;
 /// either a cross-layer terminal fact (alive/conscious, the carry relation, the
 /// limb latches, body state, skills) or a result of one player acting on another,
 /// so a layer boundary must keep all of it — see
-/// <c>WorldService.ResetWorldLayerTables</c> for the family that DOES reset.
+/// <c>LayerScopedTableReset.Reset</c> for the family that DOES reset.
 /// </summary>
 internal sealed class PlayerDomainModule : IDomainModule
 {

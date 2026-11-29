@@ -13,15 +13,5 @@
 		"Lines": 628,
 		"BoolFlags": 0,
 		"Ticket": "docs/backlog/review/1.0-transport-handover-identity.md"
-	},
-	"CasualtiesUnknownOnline.GameAdapter.Run.RunCoordinator": {
-		"Lines": 626,
-		"BoolFlags": 0,
-		"Ticket": "docs/backlog/todo/1.0-run-lifecycle-and-world-projection.md"
-	},
-	"CasualtiesUnknownOnline.Runtime.Session.World.WorldService": {
-		"Lines": 607,
-		"BoolFlags": 0,
-		"Ticket": "docs/backlog/todo/1.0-run-lifecycle-and-world-projection.md"
 	}
 }

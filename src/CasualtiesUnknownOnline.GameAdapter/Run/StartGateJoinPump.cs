@@ -2,6 +2,7 @@ using System;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.World;
+using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Run;
 
@@ -14,7 +15,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Run;
 /// edge at which the member builds its body, and a body built first replaces the restored
 /// character with the starting supplies (see <see cref="CharacterDataSync.HandOverEnteringMembers"/>).
 /// </summary>
-internal sealed class StartGateJoinPump
+internal sealed class StartGateJoinPump(ISessionControl session, IWorldControl world, CharacterDataSync characterData, ILogger log)
 {
 	// The member's own world load measured 37-50 s in a sandbox client (2026-11-27: savetime-1 48.6 s); a
 	// ten-second window closed before the member could answer, so every continue row paid a manual rejoin.
@@ -35,7 +36,7 @@ internal sealed class StartGateJoinPump
 	/// the menu, so the one-shot in-world join is skipped; keep inviting for a short
 	/// window until the member reports out of the world and receives the new epoch.
 	/// </summary>
-	internal bool ArmAfterContinue(ISessionControl session, IWorldControl world, CharacterDataSync characterData)
+	internal bool ArmAfterContinue()
 	{
 		if (session.Role != SessionRole.Host || !session.SessionActive)
 		{
@@ -51,7 +52,23 @@ internal sealed class StartGateJoinPump
 		return true;
 	}
 
-	internal void Update(ISessionControl session, IWorldControl world, CharacterDataSync characterData)
+	internal void PublishHostEntry(Action playImmediately)
+	{
+		// The live scene now supplies the entry condition for later handshakes.
+		world.SetHostRunPending(false);
+		InviteWaitingMembers(retry: false);
+		if (world.StartStartGate())
+		{
+			log.LogInformation("Host entered the world — waiting for members before everyone starts.");
+			return;
+		}
+
+		// With no armed gate there will be no release callback to advance the local phase.
+		playImmediately();
+		log.LogInformation("Host entered the world — no one to wait for, starting immediately.");
+	}
+
+	internal void Update()
 	{
 		if (session.Role != SessionRole.Host || !session.SessionActive)
 		{
@@ -77,7 +94,12 @@ internal sealed class StartGateJoinPump
 		}
 
 		_lastTick = now;
+		InviteWaitingMembers(retry: true);
+	}
+
+	private void InviteWaitingMembers(bool retry)
+	{
 		characterData.HandOverEnteringMembers();
-		world.SendWorldJoin(world.WorldParams?.IsTutorial ?? false, retry: true);
+		world.SendWorldJoin(world.WorldParams?.IsTutorial ?? false, retry);
 	}
 }

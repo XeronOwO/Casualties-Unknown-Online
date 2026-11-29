@@ -4902,7 +4902,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/RunCoordinator.cs",
 
-      "quote": "_session.ReportSceneState(reportsInWorld ? SceneStateType.InWorld : SceneStateType.InMenu, sceneName, pos);"
+      "quote": "_session.ReportSceneState(inWorld ? SceneStateType.InWorld : SceneStateType.InMenu, SceneManager.GetActiveScene().name, pos);"
 
     },
 
@@ -9402,7 +9402,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/RunCoordinator.cs",
 
-      "quote": "_session.ReportSceneState(SceneStateType.InWorld, sceneName, pos);"
+      "quote": "ReportSceneState(inWorld: true);"
 
     },
 
@@ -9412,9 +9412,9 @@
 
       "row": "R3",
 
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/RunCoordinator.cs",
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/StartGateJoinPump.cs",
 
-      "quote": "_world.SendWorldJoin(_world.WorldParams?.IsTutorial ?? false);"
+      "quote": "world.SendWorldJoin(world.WorldParams?.IsTutorial ?? false, retry);"
 
     },
 
@@ -10600,9 +10600,9 @@
 
       "row": "R3",
 
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/RunCoordinator.cs",
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/StartGateJoinPump.cs",
 
-      "quote": "_log.LogInformation(\"Host entered the world — no one to wait for, starting immediately.\");"
+      "quote": "log.LogInformation(\"Host entered the world — no one to wait for, starting immediately.\");"
 
     },
 

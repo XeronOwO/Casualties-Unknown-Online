@@ -6,7 +6,7 @@ namespace CasualtiesUnknownOnline.Protocol.Wire;
 ///
 /// The LAYER-SCOPED kernel resets are deliberately absent: the world-item, the
 /// world-entity, the enemy and the fluid resets all run host-locally at the
-/// generation boundary (<c>WorldService.ResetWorldLayerTables</c>, the last two
+/// generation boundary (<c>LayerScopedTableReset.Reset</c>, the last two
 /// through <c>LayerScopedTableReset</c>), because a remotely triggerable "wipe the
 /// layer's table" is a destructive trigger no peer may have. The received-command
 /// path carries no role check — <c>KernelProtocolCommandHandler</c> executes what

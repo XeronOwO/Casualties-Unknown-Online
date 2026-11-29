@@ -5,7 +5,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Items;
 /// so the previous layer's WORLD-ROOTED items are gone with its scene: both the
 /// authoritative kernel records and the projected world table must go with it,
 /// while carried items (and their contents) cross the boundary. The world domain
-/// drives this from its reset bus (<c>WorldService.ResetWorldLayerTables</c>) so
+/// drives this from its reset bus (<c>LayerScopedTableReset.Reset</c>) so
 /// every layer-scoped table family resets together — the world-entity, player,
 /// enemy and fluid domains already do.
 /// </summary>

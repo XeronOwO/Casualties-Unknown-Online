@@ -521,7 +521,7 @@ internal sealed class WorldRestoreApplier(
 	/// A layer-end cut's LAYER-SCOPED kernel rows describe the layer being LEFT, so the
 	/// restore must not carry them into the layer it regenerates — the same rule the two
 	/// halves above apply to the item rows and the world-entity facts, and the same rule
-	/// the layer-boundary reset applies on the live path (<c>WorldService.ResetWorldLayerTables</c>,
+	/// the layer-boundary reset applies on the live path (<c>LayerScopedTableReset.Reset</c>,
 	/// which resets exactly this family when a new layer is generated).
 	///
 	/// The two tables are the enemy rows and the fluid chunks. They are kernel table

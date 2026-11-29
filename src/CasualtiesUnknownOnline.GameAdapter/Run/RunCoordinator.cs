@@ -62,7 +62,7 @@ internal sealed class RunCoordinator(
 	internal event Action? EntryTakesThisClientOutOfItsRun;
 	private bool _hostStartGateAlertPending; // host: generation boundary → gate release — DoAlert popups in this span are deferred
 
-	private readonly StartGateJoinPump _startGateJoin = new();
+	private readonly StartGateJoinPump _startGateJoin = new(session, world, characterData, log);
 
 	private bool _inWorld;
 	private Body? _localBody; // Unity object — == (scene-reload check)
@@ -204,7 +204,7 @@ internal sealed class RunCoordinator(
 		Descent.UpdateAbort();
 		Descent.UpdateSettle();
 		UpdateSceneState();
-		_startGateJoin.Update(_session, _world, _characterData);
+		_startGateJoin.Update();
 		if (_phase == RunPhase.JoinPending)
 		{
 			Join.TryStart();
@@ -266,7 +266,7 @@ internal sealed class RunCoordinator(
 	}
 
 	/// <summary>The native Continue entry: the save arm restores the selected CUO world (and blocks the original when it cannot).</summary>
-	internal bool OnHostContinueRequested() => _save.OnContinueRequested() && _startGateJoin.ArmAfterContinue(_session, _world, _characterData);
+	internal bool OnHostContinueRequested() => _save.OnContinueRequested() && _startGateJoin.ArmAfterContinue();
 
 	/// <summary>The local body's character snapshot right now — the cut payload's live half (the frame-end seam calls this at the instant of the cut).</summary>
 	internal CharacterDataMsg? CaptureLocalCharacter() => _save.CaptureLocal(_localBody);
@@ -372,33 +372,7 @@ internal sealed class RunCoordinator(
 
 		if (inWorld && _session.Role == SessionRole.Host)
 		{
-			// The run is now actually in the world — the world-entry condition
-			// (LocalSceneState == InWorld) takes over for later handshakes.
-			_world.SetHostRunPending(false);
-			// Members that joined mid-generation never received the entry WorldJoin
-			// (it fires at the click moment, before they handshook), so invite them
-			// now that the world is up (only members not yet in the world are
-			// targeted; a re-send to an already-starting member is ignored). Each
-			// one takes the character this world restored BEFORE the instruction,
-			// so a continue's fresh body cannot overwrite it with the supplies.
-			_characterData.HandOverEnteringMembers();
-			_world.SendWorldJoin(_world.WorldParams?.IsTutorial ?? false);
-			if (_world.StartStartGate())
-			{
-				_log.LogInformation("Host entered the world — waiting for members before everyone starts.");
-			}
-			else
-			{
-				// Nobody to wait for (no end-to-end handshaken member — the
-				// handshake may still be failing): the run starts at once. The
-				// gate-release path (MarkPlayingForHost, StartGateCoordinator)
-				// only runs when a gate was actually ARMED, so without this the
-				// host's phase would stay Generating forever and the
-				// loading-screen keeper (ShouldKeep = SessionActive && !IsPlaying)
-				// would pin the loading screen over a running game.
-				MarkPlayingForHost();
-				_log.LogInformation("Host entered the world — no one to wait for, starting immediately.");
-			}
+			_startGateJoin.PublishHostEntry(MarkPlayingForHost);
 		}
 
 		if (inWorld && _session.Role == SessionRole.Guest && _phase is RunPhase.Starting or RunPhase.Generating)
@@ -408,10 +382,6 @@ internal sealed class RunCoordinator(
 			_phase = RunPhase.WaitingReady;
 		}
 
-		// The report names the ACTUAL active scene, role and state included: "not in world" is not
-		// synonymous with the menu — during a layer descent this member is still in the world's scene
-		// with no live world, and the old hardcoded "PreGen" made that read as a menu exit in every log.
-		var sceneName = SceneManager.GetActiveScene().name;
 		// A member whose descent follow settled IS in its new world: the only thing outstanding is the
 		// host's release, and the host releases on this report. Reporting InMenu there deadlocked both
 		// sides (measured 2026-11-02: the member generated its layer, waited for a release the host had
@@ -419,11 +389,15 @@ internal sealed class RunCoordinator(
 		// report states InWorld for the settled-and-waiting descent too, and the host's existing
 		// release-or-re-answer path resolves it.
 		var settledAfterDescent = _descentFollow.Phase == DescentPhase.WaitingReady && HarmonyTraverse.HasLiveWorld;
-		var reportsInWorld = inWorld || settledAfterDescent;
-		var pos = reportsInWorld && _localBody != null // Unity object — ==
+		ReportSceneState(inWorld || settledAfterDescent);
+	}
+
+	private void ReportSceneState(bool inWorld)
+	{
+		var pos = inWorld && _localBody != null // Unity object — ==
 			? new NetVector2(_localBody.transform.position.x, _localBody.transform.position.y)
 			: (NetVector2?)null;
-		_session.ReportSceneState(reportsInWorld ? SceneStateType.InWorld : SceneStateType.InMenu, sceneName, pos);
+		_session.ReportSceneState(inWorld ? SceneStateType.InWorld : SceneStateType.InMenu, SceneManager.GetActiveScene().name, pos);
 	}
 
 	/// <summary>Re-publish the local body stream after a carried-follow placement; the stream must carry the rider's final visual position.</summary>
@@ -563,9 +537,7 @@ internal sealed class RunCoordinator(
 			return;
 		}
 
-		var sceneName = SceneManager.GetActiveScene().name;
-		var pos = new NetVector2(_localBody.transform.position.x, _localBody.transform.position.y);
-		_session.ReportSceneState(SceneStateType.InWorld, sceneName, pos);
+		ReportSceneState(inWorld: true);
 	}
 
 	/// <summary>

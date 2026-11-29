@@ -4,18 +4,14 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
 /// <summary>
-/// The LAYER BOUNDARY's kernel-table policy: which of the kernel's tables describe ONE
-/// layer and must therefore start empty for the layer being entered. It exists as its
-/// own type because the membership rule is the whole of the policy and it has to be
-/// readable in one place — <see cref="WorldService.ResetWorldLayerTables"/> is the SEAM,
-/// this is the RULE.
+/// Clears state owned by the departing layer before the next world becomes observable.
 ///
 /// The rule: a fact about the layer being LEFT must not survive into the layer being
-/// entered. Four tables answer to it, and two of them are reset here:
+/// entered. Four kernel tables answer to it:
 ///
 /// - the WORLD-ROOTED item rows and the WORLD-ENTITY facts (consumed traps, the durable
-///   trap states, opened lockables, building health) are reset by the seam itself —
-///   <see cref="IWorldItemLayerReset"/> and the world-fact lifecycle own them;
+///   trap states, opened lockables, building health) are reset through
+///   <see cref="IWorldItemLayerReset"/> and the world-fact lifecycle;
 /// - the ENEMY live rows (a row names both a position in that layer's layout and an id
 ///   the host allocated from a per-session counter) and the FLUID chunks (coarse totals
 ///   of a grid that is gone with the old scene) are reset here.
@@ -38,18 +34,31 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// truth.
 /// </para>
 ///
-/// Host/solo only: a guest's kernel is the host's replay, so it must not commit its own
-/// reset — it learns about the boundary from the host's committed batch and its
-/// checkpoints.
+/// Both roles clear their local layer tables. The host or solo client commits the
+/// enemy and fluid resets. A guest's kernel receives them through replay or checkpoints.
 /// </summary>
 internal sealed class LayerScopedTableReset(
 	ISessionControl session,
 	ItemKernelAuthority kernelAuthority,
+	WorldFactLifecycle facts,
+	WorldChannelRelay channels,
+	IWorldItemLayerReset itemLayerReset,
+	BlockReportChannel blockReports,
 	ILogger log)
 {
 	private readonly ISessionControl _session = session;
 	private readonly ItemKernelAuthority _kernelAuthority = kernelAuthority;
 	private readonly ILogger _log = log;
+
+	internal void Reset()
+	{
+		facts.ResetWorldDomainTables();
+		channels.ResetRuntimeEntities();
+		itemLayerReset.ResetForNewLayer();
+		ResetKernelRows();
+		// Outstanding contributions and the host's per-sender ledger refer to the departing cells.
+		blockReports.ResetPendingBlockDamageReports();
+	}
 
 	/// <summary>
 	/// Drop the two tables this type owns, for the layer being entered. EACH table
@@ -64,7 +73,7 @@ internal sealed class LayerScopedTableReset(
 	/// over one table reset is far worse than the reset itself, the next boundary
 	/// retries it, and the operator sees which table refused and why.
 	/// </summary>
-	internal void Reset()
+	private void ResetKernelRows()
 	{
 		if (_session.Role == SessionRole.Guest)
 		{

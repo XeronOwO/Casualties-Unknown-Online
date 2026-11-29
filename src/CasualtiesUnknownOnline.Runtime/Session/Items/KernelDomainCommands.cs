@@ -113,7 +113,7 @@ public static class KernelDomainCommands
 		// omission: PlayerState carries the durable CROSS-LAYER facts (alive/conscious,
 		// the carry relation, the limb latches, body state, skills — see PlayerState), so
 		// a layer boundary must keep them. The family that DOES reset at a boundary is
-		// enumerated in WorldService.ResetWorldLayerTables; players are not in it.
+		// enumerated in LayerScopedTableReset.Reset; players are not in it.
 
 		public bool TrySetPlayerCarry(ulong actor, ulong carrierSteamId, ulong carriedSteamId, out CommittedBatch? batch, out Rejection? rejection) =>
 			authority.TryExecuteHostCommand(new SetPlayerCarryCommand(authority.NextOperationId(), new ActorId(actor), authority.CurrentRunEpoch, AuthorityKind.HostOnly, carrierSteamId, carriedSteamId), actor, "set-player-carry", out batch, out rejection);

@@ -25,6 +25,9 @@ public interface IGameStateKernel
 	/// <summary>The authoritative run epoch. It follows the store, so a restored checkpoint re-identifies the run.</summary>
 	RunEpoch RunEpoch { get; }
 
+	/// <summary>The current committed revision, including after a restore.</summary>
+	ulong GlobalRevision { get; }
+
 	IReadOnlyDictionary<ulong, ItemState> QueryItems();
 
 	ItemState? FindItem(ulong instanceId);

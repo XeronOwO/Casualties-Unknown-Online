@@ -103,8 +103,8 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 		return result;
 	}
 
-	/// <summary>The current authoritative global revision (checkpoint-derived).</summary>
-	public ulong CurrentGlobalRevision => _kernel.CreateCheckpoint().GlobalRevision;
+	/// <summary>The current authoritative global revision.</summary>
+	public ulong CurrentGlobalRevision => _kernel.GlobalRevision;
 
 	/// <summary>
 	/// WHICH restore produced the kernel state this authority holds: bumped by every

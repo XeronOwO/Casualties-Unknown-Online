@@ -1,3 +1,4 @@
+using System;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -24,6 +25,42 @@ public class ReenterBaselineAdoptionTests
 	private const ulong HostId = 1001;
 	private const ulong GuestId = 2001;
 	private const ulong LobbyId = 9001;
+
+	[Fact]
+	public void WorldJoinRetry_ReusesAnAppliedBaselineUntilTheGuestAcceptsAnEntry()
+	{
+		var (_, host, guest) = HandshakeTests.CreateHostAndGuest();
+		host.Steam.FireLobbyCreated(LobbyId);
+		host.Steam.LobbyMembers = [HostId, GuestId];
+		guest.Steam.FireLobbyEntered(LobbyId);
+
+		var hostWorld = host.Services.GetRequiredService<IWorldControl>();
+		var guestWorld = guest.Services.GetRequiredService<IWorldControl>();
+		var guestAuthority = guest.Services.GetRequiredService<ItemKernelAuthority>();
+		hostWorld.PublishWorldParams(new WorldStartParams { RandomState = [1, 2, 3] });
+		var before = guestAuthority.RestoreSequence;
+
+		// The retry may be the first invitation the guest actually receives.
+		hostWorld.SendWorldJoin(isTutorial: false, retry: true);
+		Assert.Equal(before + 1, guestAuthority.RestoreSequence);
+		var baseline = guestWorld.WorldParams;
+		Assert.NotNull(baseline);
+
+		Action<bool> refuse = _ => guestWorld.CancelWorldJoinBaselineDrop();
+		guestWorld.WorldJoinReceived += refuse;
+		hostWorld.SendWorldJoin(isTutorial: false, retry: true);
+		Assert.Equal(before + 1, guestAuthority.RestoreSequence);
+		Assert.Same(baseline, guestWorld.WorldParams);
+
+		// An ordinary repair still rebuilds projections at the already applied revision.
+		host.Services.GetRequiredService<IKernelProtocolControl>().SendCheckpoint(GuestId);
+		Assert.Equal(before + 2, guestAuthority.RestoreSequence);
+
+		guestWorld.WorldJoinReceived -= refuse;
+		hostWorld.SendWorldJoin(isTutorial: false, retry: true);
+		Assert.Equal(before + 3, guestAuthority.RestoreSequence);
+		Assert.NotNull(guestWorld.WorldParams);
+	}
 
 	[Fact]
 	public void WorldJoinAtTheInviteEdge_DeliversTheRestoredRunBaselineToAStayedMember()

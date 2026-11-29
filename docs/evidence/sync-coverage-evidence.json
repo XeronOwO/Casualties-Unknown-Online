@@ -2934,7 +2934,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Application/Kernel/KernelProtocolService.cs",
 
-      "quote": "public void SendCheckpoint(ulong targetSteamId, bool rebaseline = false)"
+      "quote": "public void SendCheckpoint(ulong targetSteamId, bool rebaseline = false, bool entryRetry = false)"
 
     },
 
@@ -3054,7 +3054,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Application/Kernel/KernelProtocolService.cs",
 
-      "quote": "public void SendCheckpoint(ulong targetSteamId, bool rebaseline = false)"
+      "quote": "public void SendCheckpoint(ulong targetSteamId, bool rebaseline = false, bool entryRetry = false)"
 
     },
 
@@ -3174,7 +3174,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Application/Kernel/KernelProtocolService.cs",
 
-      "quote": "RunEpoch = batch?.RunEpoch.Value ?? _checkpointSource.CreateCheckpoint().RunEpoch.Value,"
+      "quote": "RunEpoch = runEpoch ?? batch?.RunEpoch.Value ?? _checkpointSource.CurrentRunEpoch.Value,"
 
     },
 
@@ -12450,7 +12450,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/WorldService.cs",
 
-      "quote": "public void SendWorldJoin(bool isTutorial) => _messages.SendWorldJoin(isTutorial, _kernelAuthority.CurrentRunEpoch.Value);"
+      "quote": "public void SendWorldJoin(bool isTutorial, bool retry = false) => _messages.SendWorldJoin(isTutorial, _kernelAuthority.CurrentRunEpoch.Value, retry);"
 
     },
 
@@ -12594,7 +12594,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/WorldStateMessageService.cs",
 
-      "quote": "_kernelProtocol.SendCheckpoint(member.SteamId);"
+      "quote": "_kernelProtocol.SendCheckpoint(member.SteamId, entryRetry: retry);"
 
     },
 
@@ -12606,7 +12606,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/WorldStateMessageService.cs",
 
-      "quote": "if (baselineFollows && _session.Role == SessionRole.Guest)"
+      "quote": "var promisesBaseline = baselineFollows && _session.Role == SessionRole.Guest;"
 
     },
 

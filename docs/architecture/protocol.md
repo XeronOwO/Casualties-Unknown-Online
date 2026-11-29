@@ -100,6 +100,13 @@ the host resends a checkpoint. See `KernelProtocolService.SendCheckpoint`,
 `KernelProtocolService.RequestRange`, and `KernelProtocolService.HandleRangeRequest`
 (`src/CasualtiesUnknownOnline.Application/Kernel/KernelProtocolService.cs`).
 
+Periodic world-entry invitations mark their checkpoint chunks with
+`EntryRetry`. A guest can skip that set after successfully restoring the
+same run and revision for the current entry. An accepted invitation that
+requires a baseline opens a new entry even when the revision is unchanged.
+Entry snapshot groups, range recovery, periodic repair and run rebaselines
+still restore through the normal checkpoint path.
+
 ### Host → Guests: state stream
 
 Continuous, high-frequency fields ride `StateStreamEnvelope` (player/enemy

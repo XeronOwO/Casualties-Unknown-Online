@@ -28,7 +28,7 @@ internal sealed class WorldRunProjection(
 	internal void CommitBaseline(WorldStartParams parameters)
 	{
 		var current = kernelAuthority.QueryRun();
-		var runId = current?.RunId ?? kernelAuthority.CreateCheckpoint().RunEpoch.Value;
+		var runId = current?.RunId ?? kernelAuthority.CurrentRunEpoch.Value;
 		var layerIndex = current is null ? 0 : current.LayerIndex + 1;
 
 		var run = WorldRunStateMapper.ToRunState(runId, parameters, layerIndex) with

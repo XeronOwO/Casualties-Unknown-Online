@@ -78,6 +78,6 @@ internal sealed class StartGateJoinPump
 
 		_lastTick = now;
 		characterData.HandOverEnteringMembers();
-		world.SendWorldJoin(world.WorldParams?.IsTutorial ?? false);
+		world.SendWorldJoin(world.WorldParams?.IsTutorial ?? false, retry: true);
 	}
 }

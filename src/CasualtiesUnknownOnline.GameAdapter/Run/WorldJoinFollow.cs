@@ -71,6 +71,7 @@ internal sealed class WorldJoinFollow(
 		if (phase() != RunPhase.Idle)
 		{
 			// Already following a run — duplicate instruction ignored.
+			world.CancelWorldJoinBaselineDrop();
 			if (descentActive())
 			{
 				// This is the host's own world-entry invite, sent to members it still reads as out of
@@ -79,7 +80,6 @@ internal sealed class WorldJoinFollow(
 				// put them back. The kernel checkpoint that follows is the host's current session state;
 				// its world projections are deferred by their own generation guards until this member's
 				// generation settles, so it cannot replay into the rebuilding world.
-				world.CancelWorldJoinBaselineDrop();
 				log.LogInformation("[LayerDescent] ignored the host's world-entry invite while following the descent — the baseline its promise dropped was restored.");
 			}
 

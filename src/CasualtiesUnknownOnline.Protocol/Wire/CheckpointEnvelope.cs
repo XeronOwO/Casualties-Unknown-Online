@@ -24,4 +24,8 @@ public sealed class CheckpointEnvelope
 	/// </summary>
 	[ProtoMember(3)]
 	public bool Rebaseline { get; set; }
+
+	/// <summary>Periodic world-entry invitation retry. A guest may skip a revision already restored for this entry.</summary>
+	[ProtoMember(4)]
+	public bool EntryRetry { get; set; }
 }

@@ -24,6 +24,8 @@ public sealed class GameStateKernel(RunEpoch runEpoch) : IGameStateKernel
 	/// <summary>The authoritative run epoch. It follows the store, so a restored checkpoint re-identifies the run.</summary>
 	public RunEpoch RunEpoch => _store.RunEpoch;
 
+	public ulong GlobalRevision => _store.GlobalRevision;
+
 	public Decision Execute(GameCommand command, CommandContext context)
 	{
 		if (_store.Operations.TryGet(command.OperationId, out var original))

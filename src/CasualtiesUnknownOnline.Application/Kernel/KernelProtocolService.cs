@@ -95,7 +95,7 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 		_pendingCommands = pendingCommands;
 		_log = log;
 		_stateStreams = new KernelStateStreamService(session, sender, checkpointSource, payloadType => CreateHeader(payloadType, 0));
-		_checkpointReceiver = new GuestCheckpointReceiver(batches, log);
+		_checkpointReceiver = new GuestCheckpointReceiver(checkpointSource, batches, log);
 		_batchReceiver = new GuestBatchReceiver(checkpointSource, batches, pendingCommands, SendCommand, log);
 		_commandHandler = new KernelProtocolCommandHandler(session, sender, items, execution, checkpointSource, refusedCreations, gateway, itemDataNormalizer, carriedRegistrations, log);
 		_batches.BatchCommitted += BroadcastCommittedBatch;
@@ -156,7 +156,7 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 		SendToGuests(frame);
 	}
 
-	public void SendCheckpoint(ulong targetSteamId, bool rebaseline = false)
+	public void SendCheckpoint(ulong targetSteamId, bool rebaseline = false, bool entryRetry = false)
 	{
 		if (!_session.IsHost || !_session.SessionActive)
 		{
@@ -173,9 +173,10 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 				Kind = EnvelopeKind.Checkpoint,
 				Checkpoint = new CheckpointEnvelope
 				{
-					Header = CreateHeader(WirePayloadType.CheckpointChunk, 0, null, checkpoint.GlobalRevision),
+					Header = CreateHeader(WirePayloadType.CheckpointChunk, 0, baseRevision: checkpoint.GlobalRevision, runEpoch: checkpoint.RunEpoch.Value),
 					Checkpoint = chunk,
 					Rebaseline = rebaseline,
+					EntryRetry = entryRetry,
 				},
 			};
 			_sender.Send(targetSteamId, frame);
@@ -207,6 +208,8 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 	public ulong CurrentRunEpoch => _checkpointSource.CurrentRunEpoch.Value;
 
 	public void AdoptHostRunEpoch(ulong runEpoch) => _checkpointReceiver.AdoptHostRunEpoch(runEpoch);
+
+	public void ExpectWorldEntryCheckpoint() => _checkpointReceiver.ExpectWorldEntryCheckpoint();
 
 	public event Action<ulong>? RunAdoptedWithoutInstruction
 	{
@@ -419,7 +422,7 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 
 	private void HandleCommand(ulong sender, CommandEnvelope envelope)
 	{
-		var currentEpoch = _checkpointSource.CreateCheckpoint().RunEpoch.Value;
+		var currentEpoch = _checkpointSource.CurrentRunEpoch.Value;
 		if (envelope.Header.RunEpoch != currentEpoch)
 		{
 			_log.LogWarning("Command from {Sender} has epoch {Epoch}; current is {Current} — dropped.",
@@ -531,11 +534,11 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 		return ((ulong)senderLow << 32) | (counter & 0xFFFFFFFF);
 	}
 
-	private EnvelopeHeader CreateHeader(WirePayloadType payloadType, ulong operationId, CommittedBatch? batch = null, ulong? baseRevision = null) =>
+	private EnvelopeHeader CreateHeader(WirePayloadType payloadType, ulong operationId, CommittedBatch? batch = null, ulong? baseRevision = null, ulong? runEpoch = null) =>
 		new()
 		{
 			ProtocolVersion = ProtocolConstants.EnvelopeVersion,
-			RunEpoch = batch?.RunEpoch.Value ?? _checkpointSource.CreateCheckpoint().RunEpoch.Value,
+			RunEpoch = runEpoch ?? batch?.RunEpoch.Value ?? _checkpointSource.CurrentRunEpoch.Value,
 			SenderId = _session.LocalSteamId,
 			MessageId = (ulong)Interlocked.Increment(ref _nextMessageId),
 			OperationId = operationId,

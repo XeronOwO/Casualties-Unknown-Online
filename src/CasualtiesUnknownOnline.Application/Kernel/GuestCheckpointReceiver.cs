@@ -19,13 +19,15 @@ namespace CasualtiesUnknownOnline.Application.Kernel;
 /// the count check for a slot the live set never fills and blocks every later
 /// set forever.
 /// </summary>
-internal sealed class GuestCheckpointReceiver(IKernelBatchApplication authority, ILogger log)
+internal sealed class GuestCheckpointReceiver(IKernelCheckpointSource checkpoints, IKernelBatchApplication authority, ILogger log)
 {
+	private readonly IKernelCheckpointSource _checkpoints = checkpoints;
 	private readonly IKernelBatchApplication _authority = authority;
 	private readonly ILogger _log = log;
 	private readonly Dictionary<int, WireCheckpoint> _chunks = [];
 	private readonly HashSet<ulong> _staleEpochWarned = [];
 	private (ulong Epoch, ulong Revision, int ChunkCount)? _pendingIdentity;
+	private (ulong Epoch, ulong Revision)? _lastRestored;
 	private ulong _expectedHostRunEpoch;
 	private bool _rebaselineSet;
 
@@ -115,6 +117,14 @@ internal sealed class GuestCheckpointReceiver(IKernelBatchApplication authority,
 		}
 
 		var identity = (chunk.RunEpoch, chunk.GlobalRevision, chunk.ChunkCount);
+		if (envelope.EntryRetry && !envelope.Rebaseline
+			&& _lastRestored == (chunk.RunEpoch, chunk.GlobalRevision)
+			&& _checkpoints.CurrentRunEpoch.Value == chunk.RunEpoch
+			&& _checkpoints.CurrentGlobalRevision >= chunk.GlobalRevision)
+		{
+			return;
+		}
+
 		if (_pendingIdentity is { } pending && pending != identity)
 		{
 			// The buffered set was superseded before it completed (a newer checkpoint of
@@ -147,10 +157,13 @@ internal sealed class GuestCheckpointReceiver(IKernelBatchApplication authority,
 	{
 		_chunks.Clear();
 		_pendingIdentity = null;
+		_lastRestored = null;
 		_expectedHostRunEpoch = 0;
 		_rebaselineSet = false;
 		_staleEpochWarned.Clear();
 	}
+
+	public void ExpectWorldEntryCheckpoint() => _lastRestored = null;
 
 	private void Restore()
 	{
@@ -160,6 +173,7 @@ internal sealed class GuestCheckpointReceiver(IKernelBatchApplication authority,
 			var result = _authority.Restore(checkpoint);
 			if (result.Success)
 			{
+				_lastRestored = (checkpoint.RunEpoch.Value, checkpoint.GlobalRevision);
 				_log.LogInformation("Restored kernel checkpoint at revision {Revision} ({Items} items, run {Epoch}).",
 					checkpoint.GlobalRevision, checkpoint.Items.Count, checkpoint.RunEpoch.Value);
 				if (_expectedHostRunEpoch == 0)

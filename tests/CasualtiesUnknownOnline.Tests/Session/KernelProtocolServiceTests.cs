@@ -92,6 +92,34 @@ public class KernelProtocolServiceTests
 	}
 
 	[Fact]
+	public void Guest_RetryCompletesASetAndKeepsARebaselineRestore()
+	{
+		var (_, host, guest) = HandshakeTests.CreateHostAndGuest();
+		host.Steam.FireLobbyCreated(LobbyId);
+		host.Steam.LobbyMembers = [HostId, GuestId];
+		guest.Steam.FireLobbyEntered(LobbyId);
+
+		var guestAuthority = guest.Services.GetRequiredService<ItemKernelAuthority>();
+		var guestKernel = guest.Services.GetRequiredService<IKernelProtocolControl>();
+		guestKernel.AdoptHostRunEpoch(1);
+		var before = guestAuthority.RestoreSequence;
+		var first = new WireCheckpoint { ChunkIndex = 0, ChunkCount = 2, RunEpoch = 1, GlobalRevision = 3 };
+		var second = TrailingChunkOfASupersededSet(runEpoch: 1, globalRevision: 3);
+
+		guestKernel.HandleFrame(HostId, CheckpointFrame(second, entryRetry: true));
+		Assert.Equal(before, guestAuthority.RestoreSequence);
+
+		guestKernel.HandleFrame(HostId, CheckpointFrame(first, entryRetry: true));
+		guestKernel.HandleFrame(HostId, CheckpointFrame(second, entryRetry: true));
+		Assert.Equal(3UL, guestAuthority.CurrentGlobalRevision);
+		Assert.Equal(before + 1, guestAuthority.RestoreSequence);
+
+		guestKernel.HandleFrame(HostId, CheckpointFrame(first, rebaseline: true));
+		guestKernel.HandleFrame(HostId, CheckpointFrame(second, rebaseline: true));
+		Assert.Equal(before + 2, guestAuthority.RestoreSequence);
+	}
+
+	[Fact]
 	public void Host_BroadcastUnderDuplicateDelivery_GuestAppliesOnlyOnce()
 	{
 		var (network, host, guest) = HandshakeTests.CreateHostAndGuest();
@@ -1086,7 +1114,7 @@ public class KernelProtocolServiceTests
 		Assert.Null(guest.Services.GetRequiredService<ItemKernelAuthority>().FindItem(42));
 	}
 
-	internal static ProtocolFrame CheckpointFrame(WireCheckpoint chunk, bool rebaseline = false) =>
+	internal static ProtocolFrame CheckpointFrame(WireCheckpoint chunk, bool rebaseline = false, bool entryRetry = false) =>
 		new()
 		{
 			Kind = EnvelopeKind.Checkpoint,
@@ -1102,6 +1130,7 @@ public class KernelProtocolServiceTests
 				},
 				Checkpoint = chunk,
 				Rebaseline = rebaseline,
+				EntryRetry = entryRetry,
 			},
 		};
 

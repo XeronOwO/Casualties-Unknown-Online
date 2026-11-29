@@ -32,7 +32,10 @@ public interface IKernelProtocolControl
 
 	void BroadcastCommittedBatch(CommittedBatch batch);
 
-	void SendCheckpoint(ulong targetSteamId, bool rebaseline = false);
+	void SendCheckpoint(ulong targetSteamId, bool rebaseline = false, bool entryRetry = false);
+
+	/// <summary>The guest needs a baseline for a world entry, even if it restored the same revision earlier.</summary>
+	void ExpectWorldEntryCheckpoint();
 
 	/// <summary>Host: the kernel run epoch this side is serving — the run identity a world-join instruction announces to the members.</summary>
 	ulong CurrentRunEpoch { get; }

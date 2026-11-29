@@ -25,7 +25,7 @@ public interface IWorldControl : IWorldSocialControl
 	void PublishRunFacts(RunClockFacts facts);
 
 	/// <summary>Host: tell every synced member to follow the run (the guest enters the world on this instruction).</summary>
-	void SendWorldJoin(bool isTutorial);
+	void SendWorldJoin(bool isTutorial, bool retry = false);
 
 	/// <summary>Host: send a targeted world-join instruction (a reconnecting member's re-entry).</summary>
 	void SendWorldJoinTo(ulong steamId);

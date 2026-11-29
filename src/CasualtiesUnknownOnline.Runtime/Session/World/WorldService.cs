@@ -562,7 +562,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	// The host's own kernel run epoch stamps the instruction: the member is told which
 	// run it is entering, and it refuses checkpoint sets that belong to another one.
-	public void SendWorldJoin(bool isTutorial) => _messages.SendWorldJoin(isTutorial, _kernelAuthority.CurrentRunEpoch.Value);
+	public void SendWorldJoin(bool isTutorial, bool retry = false) => _messages.SendWorldJoin(isTutorial, _kernelAuthority.CurrentRunEpoch.Value, retry);
 
 	public void SendWorldJoinTo(ulong steamId) => _messages.SendWorldJoinTo(steamId, _kernelAuthority.CurrentRunEpoch.Value);
 

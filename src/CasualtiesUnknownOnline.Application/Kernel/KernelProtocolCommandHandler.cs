@@ -478,7 +478,7 @@ internal sealed class KernelProtocolCommandHandler(
 				Header = new EnvelopeHeader
 				{
 					ProtocolVersion = ProtocolConstants.EnvelopeVersion,
-					RunEpoch = _checkpointSource.CreateCheckpoint().RunEpoch.Value,
+					RunEpoch = _checkpointSource.CurrentRunEpoch.Value,
 					SenderId = _session.LocalSteamId,
 					MessageId = 0,
 					PayloadType = WirePayloadType.CommandRejected,

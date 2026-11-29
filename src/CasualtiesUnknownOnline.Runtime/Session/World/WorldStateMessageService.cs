@@ -91,13 +91,20 @@ internal sealed class WorldStateMessageService(
 	public void FireWorldJoinReceived(bool isTutorial, bool baselineFollows)
 	{
 		_joinDroppedParams = null;
-		if (baselineFollows && _session.Role == SessionRole.Guest)
+		var promisesBaseline = baselineFollows && _session.Role == SessionRole.Guest;
+		if (promisesBaseline)
 		{
 			_joinDroppedParams = WorldParams;
 			WorldParams = null;
 		}
 
 		WorldJoinReceived?.Invoke(isTutorial);
+		if (promisesBaseline && WorldParams is null)
+		{
+			// A followed entry needs a fresh projection even if its revision matches the previous entry.
+			_kernelProtocol.ExpectWorldEntryCheckpoint();
+		}
+
 		_joinDroppedParams = null; // one instruction, one chance to cancel — no stale baseline outlives the event
 	}
 
@@ -114,7 +121,7 @@ internal sealed class WorldStateMessageService(
 
 		WorldParams = parameters;
 		_joinDroppedParams = null;
-		_log.LogInformation("World join not followed — the baseline its promise dropped was restored.");
+		_log.LogDebug("World join not followed — the baseline its promise dropped was restored.");
 	}
 
 	/// <summary>The baseline the current (synchronous) world-join event dropped — only while the event is running.</summary>
@@ -384,7 +391,7 @@ internal sealed class WorldStateMessageService(
 	/// randomness until the announced set restores, because its own params may be a
 	/// previous run's.
 	/// </summary>
-	public void SendWorldJoin(bool isTutorial, ulong runEpoch)
+	public void SendWorldJoin(bool isTutorial, ulong runEpoch, bool retry)
 	{
 		if (_session.Role != SessionRole.Host || !_session.SessionActive)
 		{
@@ -412,7 +419,7 @@ internal sealed class WorldStateMessageService(
 			_sender.Send(member.SteamId, NetMsg.WorldJoin, msg);
 			if (baselineFollows)
 			{
-				_kernelProtocol.SendCheckpoint(member.SteamId);
+				_kernelProtocol.SendCheckpoint(member.SteamId, entryRetry: retry);
 			}
 
 			invited++;

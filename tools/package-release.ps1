@@ -100,13 +100,16 @@ foreach ($mod in $mods) {
     }
 }
 
-$steamApi = Join-Path $repo 'references\steam_api64.dll'
-if (-not (Test-Path -LiteralPath $steamApi)) {
-    Write-Error "Missing the native Steam runtime: $steamApi"
-    exit 1
+$steamFiles = @('Steamworks.NET.dll', 'steam_api64.dll')
+foreach ($name in $steamFiles) {
+    $source = Join-Path $repo "references\$name"
+    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+        Write-Error "Missing the Steam runtime file: $source"
+        exit 1
+    }
+    Copy-Item -LiteralPath $source -Destination (Join-Path $stagePlugin $name) -Force
+    $copied++
 }
-Copy-Item -LiteralPath $steamApi -Destination (Join-Path $stagePlugin 'steam_api64.dll') -Force
-$copied++
 
 $note = @(
     'Casualties Unknown: Online'
@@ -117,7 +120,7 @@ $note = @(
     '  3. Create a text file named steam_appid.txt next to CasualtiesUnknown.exe containing 4576490 (the game needs it for Steam to initialise).'
     '  4. Start the game; the CUO button appears at the top right of the main menu.'
     ''
-    'The native steam_api64.dll ships beside the plugin assemblies on purpose: Steamworks loads it from disk.'
+    'Keep Steamworks.NET.dll and steam_api64.dll beside the CUO assembly. They supply the managed and native Steam runtime.'
     ''
     'The folder also carries the bundled mod plugins (RecursiveCrafting, PinyinSearch and Music). Each one is optional:'
     'delete its assembly (and its .Core assembly when present) to run without it.'
@@ -133,8 +136,15 @@ if (-not (Test-Path -LiteralPath $zip)) {
 }
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
-$entries = [System.IO.Compression.ZipFile]::OpenRead($zip).Entries | ForEach-Object { $_.FullName }
-$required = @('CasualtiesUnknownOnline/CasualtiesUnknownOnline.dll', 'CasualtiesUnknownOnline/steam_api64.dll', 'install.txt')
+$archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
+try {
+    $entries = @($archive.Entries | ForEach-Object { $_.FullName })
+} finally {
+    $archive.Dispose()
+}
+$required = @('CasualtiesUnknownOnline/CasualtiesUnknownOnline.dll', 'install.txt') + @(
+    $steamFiles | ForEach-Object { "CasualtiesUnknownOnline/$_" }
+)
 $missing = $required | Where-Object { $entries -notcontains $_ }
 if ($missing) {
     Write-Error "The archive is missing: $($missing -join ', ')"

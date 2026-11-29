@@ -6,33 +6,20 @@ using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Time;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 
 /// <summary>
-/// Character-data domain: the SteamID-keyed character save/restore. Guests
-/// report their snapshot (1 Hz, driven by the Game Adapter); the host keeps
-/// the latest per SteamID IN MEMORY ONLY, and hands it back when the same
-/// player reconnects. The world archive is the only persistent copy of a
-/// character (decision 178): this table starts empty, is filled by the live
-/// reports and by a restore's claim, and is cleared on session end / a new run.
-/// The reconnect restore merges the item arbitration's transfer table (the
-/// host's authoritative record of what the guest owns) over the guest's last
-/// report — the host's STATE wins where they disagree, while the report keeps
-/// stating PLACEMENT (see <see cref="TransferTableRestoreMerge"/>), and items the
-/// guest never reported yet (a pickup moments before the disconnect) still
-/// restore.
-/// Terminal player facts (alive/conscious, limb latches, body-terminal
-/// latches) come from the kernel players table, not from the snapshot's
-/// terminal fields: the snapshot remains the authority for continuous
-/// physiological values, skills, items, and position.
-/// Not an ICuoService: it has no pump, it only reacts to reports and
-/// handshakes. Reads role/session-active through <see cref="ISessionControl"/>
-/// (resolved after the session is built); the restore's kernel and item
-/// writes are ordered by <see cref="CharacterReconnectRestore"/> — acyclic
-/// constructor graph (ItemService never depends on this store), abstract
-/// extraction (user rule).
+/// Stores the host's latest character snapshot per member in memory. The world
+/// archive persists those snapshots. Reports and restore claims populate this
+/// table, and a new run or session end clears it.
+/// <see cref="CharacterReconnectRestore"/> orders the kernel and item writes.
+/// <see cref="TransferTableRestoreMerge"/> combines authoritative item custody
+/// with the character's last reported placement. The kernel players table owns
+/// terminal player facts. The snapshot carries continuous physiology, skills,
+/// items and position.
 /// </summary>
 public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISessionReset
 {
@@ -54,6 +41,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 	/// </summary>
 	private readonly Dictionary<ulong, ulong> _adoptedFrom = [];
 	private readonly MemberSnapshotFreshness _freshness;
+	private readonly ITimeSource _time;
 	private CharacterDataMsg? _hostData; // host: the host's own latest character snapshot (same shape, broadcast to guests)
 
 	/// <summary>Members whose latest report was refused for a non-finite physiological field; the warning is named once, not at 1 Hz.</summary>
@@ -83,7 +71,8 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		CharacterReconnectRestore restore,
 		AppliedItemConditionProjection appliedItems,
 		ItemKernelAuthority kernelAuthority,
-		MemberSnapshotFreshness freshness)
+		MemberSnapshotFreshness freshness,
+		ITimeSource time)
 	{
 		_session = session;
 		_sender = sender;
@@ -92,6 +81,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		_restore = restore;
 		_appliedItems = appliedItems;
 		_freshness = freshness;
+		_time = time;
 		_savedCharacters = [];
 
 		// A restore replaces the kernel with the cut's rows — including the player row under the id the
@@ -211,7 +201,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 			// model (ruling item 5); the host's value still stands. It is skipped while the model is
 			// stalled (the clone failed, the world is paused): the client is then free-running and a
 			// divergence line per report would be noise, not a model defect.
-			if (IsHostModelAdvancing(steamId, Environment.TickCount, HostModelFreshnessMs))
+			if (IsHostModelAdvancing(steamId, _time.NowMs, HostModelFreshnessMs))
 			{
 				var differences = VitalsReconciliation.Compare(previous, msg);
 				if (differences.Count > 0)

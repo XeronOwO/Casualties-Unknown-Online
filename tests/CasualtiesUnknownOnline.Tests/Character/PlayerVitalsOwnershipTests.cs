@@ -169,7 +169,7 @@ public class PlayerVitalsOwnershipTests
 			extraRegistrations: services => services.Replace(ServiceDescriptor.Singleton<ILogger<CharacterDataStore>>(log))).Host;
 		var store = host.Services.GetRequiredService<CharacterDataStore>();
 		store.SaveCharacterData(GuestId, Snapshot(bloodVolume: 80f, bleed: 5f, totalBleedSpeed: 0.5f));
-		store.MarkHostModelAdvancing(GuestId, Environment.TickCount);
+		store.MarkHostModelAdvancing(GuestId, host.Clock.NowMs);
 
 		Assert.True(store.SaveReportedCharacterData(GuestId, Snapshot(bloodVolume: 70f, bleed: 2f, totalBleedSpeed: 0.2f)));
 
@@ -178,6 +178,12 @@ public class PlayerVitalsOwnershipTests
 			&& entry.Message.Contains("blood volume", StringComparison.Ordinal)
 			&& entry.Message.Contains("model 80.00", StringComparison.Ordinal)
 			&& entry.Message.Contains("reported 70.00", StringComparison.Ordinal));
+		Assert.Equal(80f, store.GetSavedCharacter(GuestId)!.Health!.BloodVolume, 3);
+
+		host.Clock.Advance(251);
+		Assert.True(store.SaveReportedCharacterData(GuestId, Snapshot(bloodVolume: 60f, bleed: 1f, totalBleedSpeed: 0.1f)));
+		Assert.Single(log.Entries, entry => entry.Level == LogLevel.Warning
+			&& entry.Message.Contains("divergence", StringComparison.Ordinal));
 		Assert.Equal(80f, store.GetSavedCharacter(GuestId)!.Health!.BloodVolume, 3);
 	}
 

@@ -153,5 +153,6 @@ public class CharacterDataCloneTests
 		// Non-default so the JSON completeness check above fails if the copy drops the count
 		// (decision 2026-11-14: the stored copy is the character record a cut and a continue read).
 		Deaths = 3,
+		HasCargo = true,
 	};
 }

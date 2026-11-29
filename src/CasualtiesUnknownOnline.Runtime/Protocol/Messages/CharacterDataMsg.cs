@@ -128,6 +128,10 @@ public sealed class CharacterDataMsg
 	[ProtoMember(14)]
 	public int Deaths { get; set; }
 
+	/// <summary>The owner's implanted cargo state. Null leaves the native body unchanged when an older archive has no reading.</summary>
+	[ProtoMember(15)]
+	public bool? HasCargo { get; set; }
+
 	/// <summary>
 	/// LOCAL-ONLY mutation counter, never serialized (no <c>ProtoMember</c>): the host's stored
 	/// snapshot is mutated in place by the event appliers (a bite, a limb latch, an injury), and a

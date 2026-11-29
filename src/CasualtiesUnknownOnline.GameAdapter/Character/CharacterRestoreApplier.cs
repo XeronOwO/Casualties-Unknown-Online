@@ -84,6 +84,15 @@ internal sealed class CharacterRestoreApplier(
 		}
 
 		ApplyStats(body, data, applyComponents: true);
+		if (data.HasCargo is { } hasCargo)
+		{
+			// Implantation injures the player. The restored limbs already carry the saved injuries.
+			body.hasCargo = hasCargo;
+			if (body.cargo != null) // Unity object — ==
+			{
+				body.cargo.SetActive(hasCargo);
+			}
+		}
 	}
 
 	/// <summary>

@@ -145,6 +145,17 @@ public class NetPacketTests
 	}
 
 	[Fact]
+	public void CharacterData_CargoReadingPreservesPresence()
+	{
+		foreach (var hasCargo in new bool?[] { true, false, null })
+		{
+			var decoded = NetPacket.DecodePayload<CharacterDataMsg>(
+				NetPacket.Encode(NetMsg.CharacterData, new CharacterDataMsg { HasCargo = hasCargo }));
+			Assert.Equal(hasCargo, decoded.HasCargo);
+		}
+	}
+
+	[Fact]
 	public void CharacterData_NativeFields_RoundTripAndDegradeForAnOldSender()
 	{
 		// S3.4b: the character's native fields (ProtoMember 9) ride the same

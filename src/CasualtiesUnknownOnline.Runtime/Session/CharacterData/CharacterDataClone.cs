@@ -52,6 +52,7 @@ internal static class CharacterDataClone
 		// character record the next cut, reconnect and continue read, so a dropped count would silently
 		// reset a player's deaths (decision 2026-11-14).
 		Deaths = source.Deaths,
+		HasCargo = source.HasCargo,
 	};
 
 	internal static CharacterItemMsg Item(CharacterItemMsg item) => new()

@@ -44,6 +44,7 @@ internal static class CharacterDataCapture
 			// The cross-player interaction service needs the live slot layout to
 			// pick a concrete empty slot before a transfer.
 			SlotCount = body.slots.Length,
+			HasCargo = body.hasCargo,
 		};
 
 		// The native character fields the game's own save carried for this character

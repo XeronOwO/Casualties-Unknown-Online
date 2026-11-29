@@ -64,6 +64,25 @@ internal sealed class CargoPodCase : AcceptanceCase
 		var accepted = await context.Session.LogTailAsync(context.Session.HostUrl, "[CargoPod] accepted the carrier", 4, cancellationToken).ConfigureAwait(false);
 		Require(Value(accepted, "count").ToString() == "1", "expected exactly one accepted cargo descent: " + accepted);
 		await CheckLayerCutAsync(context, startMark, cancellationToken).ConfigureAwait(false);
+		await ContinueWithCargoAsync(context, cancellationToken).ConfigureAwait(false);
+	}
+
+	private static async Task ContinueWithCargoAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		var memberId = context.MemberId;
+		await SaveContinueCycle.LeaveWorldAsync(context, cancellationToken).ConfigureAwait(false);
+		await SaveContinueCycle.WaitForSubscribedMemberAtMenuAsync(context, memberId, cancellationToken).ConfigureAwait(false);
+		await SaveContinueCycle.ContinueOnlyAsync(context, cancellationToken).ConfigureAwait(false);
+		context.Note(await context.Session.WaitForMemberToFollowContinueAsync(memberId, cancellationToken).ConfigureAwait(false));
+		await WaitForPairAsync(context, depth: 10, cancellationToken).ConfigureAwait(false);
+
+		var guest = await WaitAsync(() => Probe(context, true, "read", cancellationToken),
+			state => Flag(state, "cargo") && Flag(state, "cargoVisible"), cancellationToken).ConfigureAwait(false);
+		var host = await Probe(context, false, "read", cancellationToken).ConfigureAwait(false);
+		context.Read("host after Continue", host);
+		context.Read("guest after Continue", guest);
+		Require(Flag(host, "ok") && !Flag(host, "cargo") && !Flag(host, "cargoVisible")
+			&& Flag(guest, "cargo") && Flag(guest, "cargoVisible"), "Continue did not restore cargo only to its owner");
 	}
 
 	private static void AssertStillAtPod(JsonElement? state, string label) =>

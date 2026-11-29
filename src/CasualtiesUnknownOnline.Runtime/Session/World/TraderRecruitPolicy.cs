@@ -226,6 +226,7 @@ internal static class TraderRecruitPolicy
 			// the count here would zero it on every death → revive cycle (2026-11-18 reading: the
 			// continue's next-level respawn turned a stored 2 into 0 and the hand-over sent zero).
 			Deaths = source.Deaths,
+			HasCargo = source.HasCargo,
 			// The local favourite marks ride along for the same reason: a death →
 			// revive cycle is not a new world, so the items this player starred in
 			// somebody else's backpack have to survive it.

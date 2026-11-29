@@ -21,6 +21,27 @@ public sealed class WorldCharacterNativeFieldTests
 	private const ulong HostId = 1001UL;
 	private const ulong GuestId = 2002UL;
 
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	[InlineData(null)]
+	public void LayerEndCutThenContinue_PreservesTheOwnersCargoReading(bool? hasCargo)
+	{
+		using var fixture = WorldSaveFixture.Create("cargo-roundtrip");
+		fixture.Session.AddMember(GuestId, "Guest");
+		var host = WorldSaveCaptureTests.Character(100, "bag");
+		var guest = WorldSaveCaptureTests.Character(200, "rope");
+		host.HasCargo = !hasCargo;
+		guest.HasCargo = hasCargo;
+		CutAtLayerEnd(fixture, host, guest);
+
+		using var restarted = fixture.Restart("cargo-roundtrip-restart");
+		restarted.Session.AddMember(GuestId, "Guest");
+		Assert.True(restarted.Service.TryContinue(out var outcome), outcome.Summary);
+		Assert.Equal(!hasCargo, Assert.IsType<CharacterDataMsg>(outcome.LocalCharacter).HasCargo);
+		Assert.Equal(hasCargo, Assert.IsType<CharacterDataMsg>(restarted.Characters.GetSavedCharacter(GuestId)).HasCargo);
+	}
+
 	[Fact]
 	public void LayerEndCutThenContinue_RoundTripsTheLocalCharactersNativeFields()
 	{

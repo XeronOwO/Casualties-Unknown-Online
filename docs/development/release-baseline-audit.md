@@ -7,7 +7,7 @@ Use this audit to pick the next development slice and qualify release claims. It
 - Audited CUO revision `d1ffb3e80` on 2026-11-29. The installed game reports Steam build `26666273`. Both its `Assembly-CSharp.dll` and the build reference have SHA-256 `48c7f2296fc4a659faae3b1822884ca5b7ff73d6767ef159e6a6c2bc0b2d38f1`. Assembly version `0.0.0.0` is shared by different builds.
 - A fresh dnSpy decompile from the installed Managed directory matched all 302 C# files in `reversing/release-1.0.2/Assembly-CSharp/` byte for byte. Removing decompiler location comments, blank lines and indentation leaves 37 added files and 148 changed common files from Demo to 1.0, and 18 changed files with no additions or removals from 1.0 to 1.0.2. The comparison excludes `AssemblyInfo.cs`. These are file-level deltas. Each gameplay finding below follows a native entry point.
 - The current adapter snapshot inventories 295 attributed targets. `SceneManager.LoadScene` is in a Unity assembly outside that snapshot. The 21 focused patch-contract and assembly-snapshot tests passed against the references. That validates registration and shape. Behaviour needs tests or live evidence at the relevant entry point.
-- The core run passed 9/9 in 193.8 s through cleanup. The latest milestone covered all 69 cases across a boxed session and a separate desktop crash run, with 67 passes and two failures in 1,142.7 s of combined wall time. The [milestone verdicts](#latest-full-milestone) explain both failures. The natural boxed-host stall still needs a capture.
+- The core run passed 9/9 in 193.8 s through cleanup. The [follow-up milestone](#november-30-follow-up-milestone) covered all 69 cases across a boxed session and a desktop crash run, with 68 passes in 1,264.5 s through cleanup. The natural boxed-host stall still needs a capture.
 
 ## System coverage
 
@@ -107,6 +107,35 @@ The follow-up on game build `26666273` and CUO `0.1.0+9cd70d9a842a0f7ed888b08085
 | Two clients on depth 1 | Native descent from depth 0, then menu save and Continue. The manifest carried layer and depth 1. Both sides read 42 roster rows and 42 bodies, the same two saved IDs and health values, and the genuine kill stayed absent. The 82.6 s run also staged the ending baseline. |
 
 Candidate qualification still depends on the full milestone, including preservation of the long-batch save and restore results.
+
+## November 30 follow-up milestone
+
+`release-milestone-20261130-04` used game `26666273` and CUO
+`0.1.0+3e220f20c0e11063122b63ac78c73081c393030e`. Three boxed clients
+passed 67 of 68 cases in 1,152.9 s, or 1,165.2 s through cleanup. The
+host and guests logged no kernel epoch-mismatch drops. The test processes
+exited and desktop display settings matched the pre-run snapshot.
+
+`host-crash-milestone-20261130-04` added a pass on the same artifact in
+99.3 s through cleanup. The restarted host's archive and the returning
+guest's native inventory both held the one `CrashGuest` lantern with
+instance ID `11710818222` and swatch 5. The combined result was 68/69.
+
+The complete terrain fingerprint passed before and after mining. Cargo
+descent passed in 46.1 s, the Merc ending in 57.9 s and the endless reset
+in 64.2 s. The reset retained both bodies and returned both clients to
+depth 1, loop 1 after Continue. The case window also contained hundreds
+of native sprite-tiling warnings on both clients, with zero reported errors.
+
+The three-player Continue failed after 63.0 s. The first guest's swatch 5
+was on a lantern before saving while the case expected a bandage.
+The host began restoring its saved bandage about 1.6 s after the case's
+empty-bag reading. Both guests received their own archive snapshots.
+Separately, the trap layout removed two geysers on each guest even
+though the host's archive and both local generations still held them.
+One guest then applied 97 of 99 host liquid types. The candidate now
+includes inactive geysers in layout scans and verifies actual dyed
+bandages on the bodies and host clones.
 
 ## Latest full milestone
 

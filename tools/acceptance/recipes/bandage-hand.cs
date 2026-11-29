@@ -3,12 +3,8 @@
 // serves: 1.0-rebuild-each-acceptance-row-from-the-game (row 7, medical-bandage)
 // returns: ok, mode, active, frames, angle
 //
-// Starts or stops the acceptance assembly's per-frame placement of the bandage wrap's hand. The game computes the
-// hand's angle from `Minigame.game.handPos` (`BandageMinigame.cs:107`), and that hand is a damped body pulled at the
-// platform pointer (`MinigameBase.UpdateHandPhysics`), so a staged pointer never carries it: on the real pair the
-// roll advanced one twenty-degree step in a whole gesture and the wrap never finished (2026-11-21/22). Placing the
-// hand on the ring one step a frame leaves every other condition of the wrap — the click-start window, the ratchet,
-// the finish under ninety degrees — to the game's own code.
+// Starts or stops the staged bandage gesture. The driver places the hand at the roll and stages the attack edge
+// when the game's own UpdateHandVisuals is about to read it. The game validates the grab and runs the wrap.
 ((System.Func<string>)(() => {
 	var inv = System.Globalization.CultureInfo.InvariantCulture;
 	var mode = {{s:mode}};

@@ -113,7 +113,7 @@ internal static partial class Program
 		var results = new List<CaseResult>();
 		var suiteClock = Stopwatch.StartNew();
 		var sharedSetup = Stopwatch.StartNew();
-		var timeline = new Timeline();
+		using var timeline = new Timeline(Path.Combine(outputDirectory, "timeline.txt"));
 		timeline.Begin("suite");
 		// Opened before the first case drives a client: an exit code cannot be read from a process that
 		// is already gone, and the 2026-11-20 A3 member died between two socket calls (see the ledger).
@@ -174,6 +174,7 @@ internal static partial class Program
 		var runChangedByTheLastRow = false;
 		var leftByTheLastRow = CaseLeftovers.None;
 		var previousCase = "the pair the batch started on";
+		string? interruption = null;
 		// The rules the batch starts with are the baseline a `Rules` rollback restores: read it before the first row can
 		// write a switch. A row's own restore is skipped when it throws, so a failed row used to leave `allow_push`
 		// changed for every later row and for the next batch (measured 2026-11-25, `HostRuleTogglesCase.cs:35-37`).
@@ -189,27 +190,35 @@ internal static partial class Program
 			leftByTheLastRow = acceptanceCase.Leaves;
 			previousCase = acceptanceCase.Name;
 			WriteProgress(outputDirectory, $"case\t{(results[^1].Passed ? "PASS" : "FAIL")}\t{acceptanceCase.Name}\t{results[^1].TotalMs / 1000:F1}s");
-			if (!results[^1].Passed)
+			interruption = results[^1].Interruption;
+			if (!results[^1].Passed && interruption is null)
 			{
 				await TrySaveHostTailAsync(session, options, outputDirectory, acceptanceCase.Name).ConfigureAwait(false);
 			}
 			Console.WriteLine($"{acceptanceCase.Name}\t{(results[^1].Passed ? "PASS" : "FAIL")}\t{results[^1].Cost}\tsetup {results[^1].SetupMs / 1000:F1}s\tcase {results[^1].CaseMs / 1000:F1}s\ttotal {results[^1].TotalMs / 1000:F1}s\t{results[^1].Note}");
+			if (interruption is not null)
+			{
+				WriteProgress(outputDirectory, "suite\tinterrupted\t" + interruption);
+				break;
+			}
 			if (string.Equals(Environment.GetEnvironmentVariable("CUO_SUITE_PROBE"), "1", StringComparison.Ordinal))
 			{
 				await ProbeFingerprintAsync(options, acceptanceCase.Name).ConfigureAwait(false);
 			}
 		}
 
-		var suiteLogs = await ReadSuiteLogsAsync(session, options, suiteLogStart, results).ConfigureAwait(false);
+		var suiteLogs = interruption is null
+			? await ReadSuiteLogsAsync(session, options, suiteLogStart, results).ConfigureAwait(false)
+			: new SuiteLogs(null, null, null, null, interruption);
 		suiteClock.Stop();
 		var suiteFinishedUtc = DateTimeOffset.UtcNow;
 		var passed = results.All(result => result.Passed) && suiteLogs.OutsideErrors == 0 && suiteLogs.Problem is null;
 		timeline.End("suite", passed ? "ok" : "fail");
 		var timelinePath = Path.Combine(outputDirectory, "timeline.txt");
-		await File.WriteAllLinesAsync(timelinePath, timeline.Lines).ConfigureAwait(false);
 		var reportPath = Path.Combine(outputDirectory, "report.md");
 		await File.WriteAllTextAsync(reportPath, SuiteReport.Render(options, results, sharedSetup.Elapsed.TotalMilliseconds, suiteClock.Elapsed.TotalMilliseconds, suiteLogs, suiteStartedUtc, suiteFinishedUtc, pairStartedUtc, pairReadyUtc, timeline)).ConfigureAwait(false);
-		await SuiteReport.WriteJsonAsync(Path.Combine(outputDirectory, "report.json"), options, results, sharedSetup.Elapsed.TotalMilliseconds, suiteClock.Elapsed.TotalMilliseconds, suiteLogs, suiteStartedUtc, suiteFinishedUtc, pairStartedUtc, pairReadyUtc, timeline).ConfigureAwait(false);
+		await SuiteReport.WriteJsonAsync(Path.Combine(outputDirectory, "report.json"), options, results, sharedSetup.Elapsed.TotalMilliseconds, suiteClock.Elapsed.TotalMilliseconds, suiteLogs, suiteStartedUtc, suiteFinishedUtc, pairStartedUtc, pairReadyUtc, timeline, interruption,
+			selected.Skip(results.Count).Select(candidate => candidate.Name)).ConfigureAwait(false);
 		Console.WriteLine($"report: {reportPath}");
 		Console.WriteLine($"timeline: {timelinePath}");
 		if (suiteLogs.OutsideErrors > 0)
@@ -422,9 +431,12 @@ internal static partial class Program
 		var hostMark = -1L;
 		var memberMark = -1L;
 		string? markProblem = null;
+		var caseBudget = TimeSpan.FromSeconds(240);
+		using var caseDeadline = new CancellationTokenSource(caseBudget);
+		var caseToken = caseDeadline.Token;
 		try
 		{
-			await host.ConnectAsync(CancellationToken.None).ConfigureAwait(false);
+			await host.ConnectAsync(caseToken).ConfigureAwait(false);
 			connect.Stop();
 			// The row's own clock starts here, not at the case body: the setup is the largest part of a row
 			// (measured 2026-11-25: a row that spans 10.1 s reported setup 3.7 s and case 0.0 s, because the
@@ -449,7 +461,7 @@ internal static partial class Program
 				var processLeftovers = leftovers & (CaseLeftovers.Rules | CaseLeftovers.Clock);
 				if (processLeftovers != CaseLeftovers.None)
 				{
-					context.Notes.Add(await caseSession.RollBackAsync(previousCase, processLeftovers, rulesBaseline, CancellationToken.None).ConfigureAwait(false));
+					context.Notes.Add(await caseSession.RollBackAsync(previousCase, processLeftovers, rulesBaseline, caseToken).ConfigureAwait(false));
 				}
 
 				timeline.Step("the case starts its own world");
@@ -457,12 +469,12 @@ internal static partial class Program
 			else
 			{
 				context.Notes.Add(await caseSession.EnsureLiveWorldAsync(
-					CancellationToken.None,
+					caseToken,
 					leftovers,
 					previousCase,
 					rulesBaseline,
 					acceptanceCase.NeedsDiggableGround).ConfigureAwait(false));
-				var (runId, liveMember) = await caseSession.ReadCaseWorldAsync(CancellationToken.None).ConfigureAwait(false);
+				var (runId, liveMember) = await caseSession.ReadCaseWorldAsync(caseToken).ConfigureAwait(false);
 				if (runId == 0)
 				{
 					throw new InvalidOperationException("the case was given no active run");
@@ -479,8 +491,8 @@ internal static partial class Program
 			// case. A mark that cannot be read is a failed acceptance, not a zero count. The host and
 			// the member are separate processes, so both marks are requested before either is awaited:
 			// the two file reads must not be paid one after the other.
-			var hostMarkTask = context.Session.LogOffsetAsync(options.HostUrl, CancellationToken.None);
-			var memberMarkTask = context.Session.LogOffsetAsync(options.MemberUrl, CancellationToken.None);
+			var hostMarkTask = context.Session.LogOffsetAsync(options.HostUrl, caseToken);
+			var memberMarkTask = context.Session.LogOffsetAsync(options.MemberUrl, caseToken);
 			try
 			{
 				hostMark = await hostMarkTask.ConfigureAwait(false);
@@ -504,23 +516,12 @@ internal static partial class Program
 
 			RowLogMarks[acceptanceCase.Name] = (hostMark, memberMark);
 
-			// Cooperatively cancel the row at its deadline and wait for it to unwind
-			// before the next row uses the same clients.
-			var caseBudget = TimeSpan.FromSeconds(240);
-			using var caseDeadline = new CancellationTokenSource(caseBudget);
-			try
-			{
-				await acceptanceCase.RunAsync(context, caseDeadline.Token).ConfigureAwait(false);
-				caseDeadline.Token.ThrowIfCancellationRequested();
-			}
-			catch (OperationCanceledException exception) when (caseDeadline.IsCancellationRequested)
-			{
-				throw new TimeoutException($"the case exceeded its {caseBudget.TotalSeconds:F0} s budget and stopped", exception);
-			}
+			await acceptanceCase.RunAsync(context, caseToken).ConfigureAwait(false);
+			caseToken.ThrowIfCancellationRequested();
 
 			if (runUnderTheRow != 0 && !acceptanceCase.LeavesTheRunChanged)
 			{
-				var (runAfterTheCase, _) = await caseSession.ReadCaseWorldAsync(CancellationToken.None).ConfigureAwait(false);
+				var (runAfterTheCase, _) = await caseSession.ReadCaseWorldAsync(caseToken).ConfigureAwait(false);
 				if (runAfterTheCase != runUnderTheRow)
 				{
 					throw new InvalidOperationException($"the row started on run {runUnderTheRow} and ended on run {runAfterTheCase}");
@@ -548,16 +549,24 @@ internal static partial class Program
 				startedUtc,
 				DateTimeOffset.UtcNow);
 		}
-		catch (Exception exception) when (exception is not OperationCanceledException)
+		catch (Exception exception) when (exception is not OperationCanceledException || caseDeadline.IsCancellationRequested)
 		{
 			connect.Stop();
 			run.Stop();
 			var setup = context?.Session.SetupMilliseconds ?? 0;
 			var caseMs = Math.Max(0, run.Elapsed.TotalMilliseconds - setup);
-			var (hostLogs, memberLogs, logProblem) = context is null
+			timeline.Step(exception.Message);
+			var interruption = options.NoRelaunch && (caseDeadline.IsCancellationRequested || exception is DriverTimeoutException or TimeoutException or ClientEndedException)
+				? await CheckManagedClientsAsync(context?.Session ?? new SessionDriver(options), options).ConfigureAwait(false)
+				: null;
+			var (hostLogs, memberLogs, logProblem) = interruption is not null
+				? (null, null, "case log counts unavailable after a client stopped responding")
+				: context is null
 				? (null, null, (string?)null)
 				: await ReadLogsAsync(context.Session, options, hostMark, memberMark, markProblem).ConfigureAwait(false);
-			var detail = exception is DriverException or AssertionException or TimeoutException
+			var detail = caseDeadline.IsCancellationRequested
+				? $"the case exceeded its {caseBudget.TotalSeconds:F0} s budget and stopped"
+				: exception is DriverException or AssertionException or TimeoutException
 				? exception.Message
 				: exception.GetType().Name + ": " + exception.Message;
 			var note = detail + (logProblem is null ? string.Empty : $" ({logProblem})");
@@ -575,13 +584,35 @@ internal static partial class Program
 				hostLogs,
 				memberLogs,
 				startedUtc,
-				DateTimeOffset.UtcNow);
+				DateTimeOffset.UtcNow)
+			{ Interruption = interruption };
 		}
 		finally
 		{
 			if (context is not null)
 			{
 				await context.DisposeAsync().ConfigureAwait(false);
+			}
+		}
+	}
+
+	private static async Task<string?> CheckManagedClientsAsync(SessionDriver session, Options options)
+	{
+		using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+		var unavailable = await Task.WhenAll(CheckAsync(options.HostUrl), CheckAsync(options.MemberUrl)).ConfigureAwait(false);
+		var missing = unavailable.OfType<string>().ToArray();
+		return missing.Length == 0 ? null : $"Managed group stopped after its case failed. No response to a state probe from {string.Join(", ", missing)}.";
+
+		async Task<string?> CheckAsync(string url)
+		{
+			try
+			{
+				var state = await session.ActionAsync(url, "state", deadline.Token).ConfigureAwait(false);
+				return SessionDriver.StateTrue(state, "ok") ? null : url;
+			}
+			catch (Exception exception) when (exception is DriverException or OperationCanceledException or IOException or InvalidOperationException)
+			{
+				return url;
 			}
 		}
 	}
@@ -1233,6 +1264,7 @@ internal sealed record CaseResult(
 	DateTimeOffset FinishedUtc)
 {
 	public double TotalMs => ConnectMs + SetupMs + CaseMs;
+	public string? Interruption { get; init; }
 }
 
 /// <summary>
@@ -1361,7 +1393,7 @@ internal static class SuiteReport
 		return builder.ToString();
 	}
 
-	public static async Task WriteJsonAsync(string path, Options options, IReadOnlyList<CaseResult> results, double sharedSetupMs, double totalMs, SuiteLogs suiteLogs, DateTimeOffset startedUtc, DateTimeOffset finishedUtc, DateTimeOffset pairStartedUtc, DateTimeOffset pairReadyUtc, Timeline timeline)
+	public static async Task WriteJsonAsync(string path, Options options, IReadOnlyList<CaseResult> results, double sharedSetupMs, double totalMs, SuiteLogs suiteLogs, DateTimeOffset startedUtc, DateTimeOffset finishedUtc, DateTimeOffset pairStartedUtc, DateTimeOffset pairReadyUtc, Timeline timeline, string? interruption, IEnumerable<string> notRun)
 	{
 		var metadata = BuildMetadata.Read(options.GameDir);
 		var payload = new
@@ -1379,6 +1411,8 @@ internal static class SuiteReport
 			pairReadyAtUtc = Timestamp(pairReadyUtc),
 			finishedAtUtc = Timestamp(finishedUtc),
 			totalMs,
+			interruption,
+			notRun,
 			timeline = timeline.Lines,
 			sharedSetupMs,
 			logsOutsideCases = new

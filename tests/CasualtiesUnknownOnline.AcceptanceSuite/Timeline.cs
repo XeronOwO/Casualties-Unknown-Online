@@ -10,33 +10,54 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite;
 /// absolute local start/end can. The text is intentionally verbose: the report is a diagnostic
 /// artifact, not a dashboard.
 /// </summary>
-internal sealed class Timeline
+internal sealed class Timeline(string path) : IDisposable
 {
 	private readonly List<string> _lines = [];
 	private readonly Stack<(string Label, Stopwatch Clock)> _scopes = new();
+	private readonly StreamWriter _output = new(path) { AutoFlush = true };
 
 	public IReadOnlyList<string> Lines => _lines;
 
 	public void Begin(string label)
 	{
-		_lines.Add($"{Indent()}{Now()} {label} start");
-		_scopes.Push((label, Stopwatch.StartNew()));
+		lock (_lines)
+		{
+			Write($"{Indent()}{Now()} {label} start");
+			_scopes.Push((label, Stopwatch.StartNew()));
+		}
 	}
 
 	public void End(string label, string? result = null)
 	{
-		if (_scopes.Count == 0)
+		lock (_lines)
 		{
-			Step($"{label} end (no open scope)");
-			return;
-		}
+			if (_scopes.Count == 0)
+			{
+				Write($"{Indent()}{Now()} {label} end (no open scope)");
+				return;
+			}
 
-		var scope = _scopes.Pop();
-		var suffix = string.IsNullOrEmpty(result) ? string.Empty : $" result {result}";
-		_lines.Add($"{Indent()}{Now()} {scope.Label} end duration {scope.Clock.Elapsed.TotalSeconds:F1}s{suffix}");
+			var scope = _scopes.Pop();
+			var suffix = string.IsNullOrEmpty(result) ? string.Empty : $" result {result}";
+			Write($"{Indent()}{Now()} {scope.Label} end duration {scope.Clock.Elapsed.TotalSeconds:F1}s{suffix}");
+		}
 	}
 
-	public void Step(string message) => _lines.Add($"{Indent()}{Now()} {message}");
+	public void Step(string message)
+	{
+		lock (_lines)
+		{
+			Write($"{Indent()}{Now()} {message}");
+		}
+	}
+
+	private void Write(string line)
+	{
+		_lines.Add(line);
+		_output.WriteLine(line);
+	}
+
+	public void Dispose() => _output.Dispose();
 
 	public string Render()
 	{

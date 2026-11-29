@@ -3173,11 +3173,12 @@ internal sealed class SessionDriver(Options options)
 		{
 			return await SendActionAsync(driver, url, action, argument, text, cancellationToken).ConfigureAwait(false);
 		}
-		catch (Exception) when (!cancellationToken.IsCancellationRequested)
+		catch (Exception exception) when (exception is not DriverTimeoutException && !cancellationToken.IsCancellationRequested)
 		{
 			// The client was restarted under the suite: its socket died with the old process, and the
 			// cached connection answers nothing. One fresh connection is the difference between "the
-			// driver never answered" and the action being judged.
+			// driver never answered" and the action being judged. A timed-out action can still be queued
+			// on the game thread, so its caller must observe the failure without sending it again.
 			if (!await ReconnectAsync(url, driver, cancellationToken).ConfigureAwait(false))
 			{
 				throw;

@@ -33,10 +33,16 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 		// A loopback endpoint must never go through a proxy (measured: the suite refused 18591 while
 		// a direct ClientWebSocket to the same URL answered).
 		_socket.Options.Proxy = null;
+		using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		deadline.CancelAfter(TimeSpan.FromSeconds(15));
 		try
 		{
-			await _socket.ConnectAsync(new Uri(Url), cancellationToken).ConfigureAwait(false);
-			await SelectEvaluatorAsync(cancellationToken).ConfigureAwait(false);
+			await _socket.ConnectAsync(new Uri(Url), deadline.Token).ConfigureAwait(false);
+			await SelectEvaluatorAsync(deadline.Token).ConfigureAwait(false);
+		}
+		catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
+		{
+			throw new DriverTimeoutException($"the driver at {Url} did not complete the connection and evaluator handshake within 15 s", exception);
 		}
 		catch (Exception exception) when (exception is WebSocketException or IOException)
 		{
@@ -136,14 +142,13 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 	}
 
 	/// <summary>The client was asked and never answered: its game thread is busy, or the socket stalled.</summary>
-	private DriverException NeverAnswered(string label, Exception inner) =>
+	private DriverTimeoutException NeverAnswered(string label, Exception inner) =>
 		new($"the driver at {Url} never answered '{label}' within {_evalTimeoutMs + 15_000} ms — its game thread is busy while the client keeps running", inner);
 
 	private async Task<JsonElement?> EvalOnceAsync(string code, string label, CancellationToken cancellationToken, bool allowNoValue)
 	{
 		var id = Guid.NewGuid().ToString("N");
 		var frame = JsonSerializer.Serialize(new { type = "eval", id, code, timeoutMs = _evalTimeoutMs });
-		await SendAsync(frame, cancellationToken).ConfigureAwait(false);
 
 		// The eval budget travels with the request, but a client whose game thread never gets to the
 		// eval cannot enforce it, and a suite that waits on the socket forever turns one spinning client
@@ -152,6 +157,7 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 		// deadline for both halves of the round trip.
 		using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 		deadline.CancelAfter(TimeSpan.FromMilliseconds(_evalTimeoutMs + 15_000));
+		await SendAsync(frame, deadline.Token).ConfigureAwait(false);
 
 		while (true)
 		{
@@ -304,6 +310,8 @@ internal class DriverException : Exception
 	{
 	}
 }
+
+internal sealed class DriverTimeoutException(string message, Exception innerException) : DriverException(message, innerException);
 
 /// <summary>The repository root: the nearest ancestor of the binary that names the solution.</summary>
 internal static class RepositoryPaths

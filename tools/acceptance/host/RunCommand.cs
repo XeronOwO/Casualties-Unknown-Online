@@ -190,6 +190,13 @@ internal static class RunCommand
 		var suiteWatch = Stopwatch.StartNew();
 		var suiteExit = RunProcess("dotnet", [suiteDll, .. suiteArgs], repoRoot, Path.Combine(outDir, "suite.log"), stopFile is null ? null : Stopping);
 		suiteWatch.Stop();
+		if (owned && suiteExit == 1 && launcher is not null && ReadInterruption(reportDir))
+		{
+			foreach (var client in launcher.Clients)
+			{
+				SaveLocalLogTail(client.Root, Path.Combine(reportDir, $"{client.Name}-interrupted.log"));
+			}
+		}
 		if (frames is not null)
 		{
 			Console.WriteLine($"frames: {frames.Captured} frame(s) under {Path.Combine(outDir, framesDir!)}");
@@ -207,6 +214,39 @@ internal static class RunCommand
 			{
 				suiteArgs.AddRange([name, value]);
 			}
+		}
+	}
+
+	private static bool ReadInterruption(string reportDir)
+	{
+		var path = Path.Combine(reportDir, "report.json");
+		if (!File.Exists(path))
+		{
+			return false;
+		}
+
+		using var report = JsonDocument.Parse(File.ReadAllText(path));
+		return report.RootElement.TryGetProperty("interruption", out var detail) && detail.ValueKind == JsonValueKind.String;
+	}
+
+	private static void SaveLocalLogTail(string install, string destination)
+	{
+		const int tailBytes = 256 * 1024;
+		try
+		{
+			var dated = new FileInfo(Path.Combine(install, "BepInEx", "logs", "latest.log"));
+			var path = dated.Exists && dated.Length != 0 ? dated.FullName : Path.Combine(install, "BepInEx", "LogOutput.log");
+			using var source = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+			var length = source.Length;
+			source.Position = Math.Max(0, length - tailBytes);
+			var bytes = new byte[length - source.Position];
+			var read = source.ReadAtLeast(bytes, bytes.Length, false);
+			using var target = File.Create(destination);
+			target.Write(bytes.AsSpan(0, read));
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			Console.Error.WriteLine($"[interruption] Could not save {Path.GetFileName(destination)}: {exception.Message}");
 		}
 	}
 

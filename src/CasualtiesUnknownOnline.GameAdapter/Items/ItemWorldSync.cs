@@ -427,6 +427,12 @@ internal sealed class ItemWorldSync(
 		var idComp = item.GetComponent<ItemInstanceId>();
 		if (idComp != null && idComp.Id != 0) // Unity object — ==; remote deletions zero the id (see KillRemoteItem)
 		{
+			if (_trapDropState.TryDiscardDrop(idComp.Id))
+			{
+				_trace.End(op, idComp.Id, "OnItemDestroyed", "Cancelled", "UnsentTrapDrop");
+				return;
+			}
+
 			_reports.CommitReport(idComp.Id, op, "OnItemDestroyed", CommitStatus.Committed,
 				() =>
 				{

@@ -15,7 +15,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// </summary>
 internal sealed class TrapDropPendingState
 {
-	/// <summary>Wait long enough for the death-branch Update and the next-frame Item.Start to run before flushing.</summary>
+	/// <summary>Give the native death and Item.Start time to run before flushing.</summary>
 	private const int HoldFrames = 2;
 
 	/// <summary>Building-death drops spawn at the trap entity's position; this radius matches them to the correct pending trap.</summary>
@@ -84,6 +84,22 @@ internal sealed class TrapDropPendingState
 
 		nearest.Drops.Add(drop);
 		return true;
+	}
+
+	/// <summary>Discard a drop destroyed locally before its creation was sent.</summary>
+	internal bool TryDiscardDrop(ulong itemId)
+	{
+		foreach (var pending in _pending)
+		{
+			var index = pending.Drops.FindIndex(drop => drop.ItemId == itemId);
+			if (index >= 0)
+			{
+				pending.Drops.RemoveAt(index);
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/// <summary>Pulls every pending trap that has passed the hold window into ready EntityEventMsg payloads (oldest first).</summary>

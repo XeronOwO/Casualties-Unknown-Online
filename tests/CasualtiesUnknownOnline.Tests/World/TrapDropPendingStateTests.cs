@@ -61,6 +61,23 @@ public class TrapDropPendingStateTests
 	}
 
 	[Fact]
+	public void DestroyingAnUnsentDrop_KeepsTheExplosionAndItsSurvivingDrop()
+	{
+		var state = new TrapDropPendingState();
+		state.Enter(EntityEventKind.MineExploded, 3f, 4f, 0, startFrame: 10);
+		Assert.True(state.TryAddDrop(NewDrop(8, 3f, 4f)));
+		Assert.True(state.TryAddDrop(NewDrop(9, 3f, 4f)));
+
+		Assert.True(state.TryDiscardDrop(8));
+		Assert.False(state.TryDiscardDrop(8));
+		Assert.True(state.TryFlush(12, out var events));
+		var explosion = Assert.Single(events);
+		Assert.Equal(EntityEventKind.MineExploded, explosion.Kind);
+		Assert.Equal(9ul, Assert.Single(explosion.Drops).ItemId);
+		Assert.False(state.TryDiscardDrop(9));
+	}
+
+	[Fact]
 	public void Reset_ClearsPending()
 	{
 		var state = new TrapDropPendingState();

@@ -1,5 +1,4 @@
 using HarmonyLib;
-using UnityEngine;
 using UnityTime = UnityEngine.Time;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Acceptance;

@@ -17,6 +17,7 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
+		await LayerStaging.LeaveEndingLabAsync(context, cancellationToken).ConfigureAwait(false);
 		await LateLayerSwitchesCase.EnsureUnchippedRunAsync(context, cancellationToken).ConfigureAwait(false);
 		await UseCurrentMemberAsync(context, cancellationToken).ConfigureAwait(false);
 		await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);

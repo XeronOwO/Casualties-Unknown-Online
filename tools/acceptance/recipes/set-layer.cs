@@ -8,6 +8,7 @@
 ((System.Func<string>)(() => {
 	var world = WorldGeneration.world;
 	if (world == null) { return "{\"ok\":false,\"error\":\"no-world\"}"; }
+	if (EndLabScript.instance != null) { return "{\"ok\":false,\"error\":\"ending-lab-still-loaded\"}"; }
 	var depth = (int)({{n:depth}});
 	var old = world.biomeDepth;
 	world.biomeDepth = depth;

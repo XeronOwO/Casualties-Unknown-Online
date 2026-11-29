@@ -30,6 +30,7 @@ internal sealed class EndingCase : AcceptanceCase
 	private static async Task CheckBranchAsync(CaseContext context, bool hostScarf, bool guestFirst, CancellationToken cancellationToken)
 	{
 		var expected = hostScarf ? "Merc" : "SurfaceBreach";
+		await LayerStaging.LeaveEndingLabAsync(context, cancellationToken).ConfigureAwait(false);
 		await WaitForPlayablePairAsync(context, cancellationToken).ConfigureAwait(false);
 		var stage = await context.RecipeAsync("set-layer", cancellationToken, ("depth", "9")).ConfigureAwait(false);
 		Require(Flag(stage, "ok"), "could not stage the layer before the surface");

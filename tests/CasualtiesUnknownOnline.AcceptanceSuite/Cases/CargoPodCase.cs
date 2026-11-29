@@ -13,6 +13,7 @@ internal sealed class CargoPodCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
+		await LayerStaging.LeaveEndingLabAsync(context, cancellationToken).ConfigureAwait(false);
 		await WaitForPairAsync(context, depth: null, cancellationToken).ConfigureAwait(false);
 		var stage = await context.RecipeAsync("set-layer", cancellationToken, ("depth", "8")).ConfigureAwait(false);
 		var descent = await context.RecipeAsync("layer-descend", cancellationToken, ("twice", "0")).ConfigureAwait(false);

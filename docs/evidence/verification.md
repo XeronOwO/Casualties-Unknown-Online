@@ -8,7 +8,7 @@ is the entry point for that evidence chain.
 
 | Item | Value |
 |---|---|
-| Test suite | **6,797 main tests and 837 normative gates passed** on 2026-11-30 for product change `7e42e390b` with the coverage records updated. Earlier timing is in [`test-parallelization.md`](test-parallelization.md). |
+| Test suite | **6,800 main tests and 837 normative gates passed** on 2026-11-30 after the same-cell geyser and guest re-entry regressions. Earlier timing is in [`test-parallelization.md`](test-parallelization.md). |
 | Test feedback tiers | The `Integration` trait marks full-stack, game-assembly and socket tests. `TestClassSizeGateTests` caps a class at 40 xUnit cases or data rows. |
 | Build | Debug and Release builds succeeded with two existing `MSB3270` warnings for the AMD64 Steamworks.NET reference. |
 | Format | Whole-solution `dotnet format --verify-no-changes --no-restore` passed at `7e42e390b`. |
@@ -67,6 +67,29 @@ The join-armed window now records that the guest is already out of the world whe
 the window opens. The regression delivers an invite before the first pump, then
 proves that successful entry closes recovery and the later manual leave sends no
 ask. The host-pull window still waits to observe the guest's earlier world unload.
+
+### Follow-up selected cases
+
+On game `26666273`, the `f1c520f10` run passed world census after the first
+periodic repair. Both clients reported 1,885 buildings. It also passed the
+death counter, three-player Continue and late join. In the lab each body
+walked from X 54 through the native left binding to X 16.878 (host) or
+X 16.137 (guest). The scientist's native cutscene then cleared the local
+attack restriction. Dialogue timing and attack staging remain in the fixture.
+
+The `ad4f2ebe7` run passed the lost-acknowledgement transfer in 19.6 s and the
+deliberate interrupted archive in 14.7 s. The fixture waits for a newly granted
+item to appear in the host's view of the member's backpack and clears its
+packet filter even after a failed assertion. Both surface endings and the
+guest's local Biopod outcome passed in 57.8 s. The surface fixture stages the
+exit pose on the frame that checks the native exit condition.
+
+The same run carried cargo through descent, Continue and IP reconnect. Its cargo
+case failed on 180 host and 235 guest `EndLabScript.Update` exceptions. That
+selection reused the lab from `last-layer-gate` and wrote depth 8 into the
+same scene for the cargo approach. The layer setup now takes a real menu
+transition when the lab remains loaded. The numbered layer write refuses to
+run against a loaded lab.
 
 ## Gates
 

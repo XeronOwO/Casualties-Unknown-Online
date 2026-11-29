@@ -10,7 +10,6 @@ internal sealed class BlockBreakSoundCase : AcceptanceCase
 	private const int Rock = 1;
 
 	public override string Name => "block-break-sound";
-	public override bool NeedsDiggableGround => true;
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
@@ -56,7 +55,8 @@ internal sealed class BlockBreakSoundCase : AcceptanceCase
 		{
 			var placed = await Breaker("block-set-at", ("x", Format(air.X)), ("y", Format(air.Y)), ("block", Format(Rock))).ConfigureAwait(false);
 			context.Read(direction + " staged rock", placed);
-			Require(Flag(placed, "ok") && Number(placed, "blockAfter") == Rock, "rock placement failed: " + placed);
+			Require(Flag(placed, "ok") && Number(placed, "blockBefore") == 0 && Number(placed, "blockAfter") == Rock,
+				"rock placement failed: " + placed);
 			target = air;
 		}
 

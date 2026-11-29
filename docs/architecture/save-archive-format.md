@@ -109,7 +109,7 @@ The manifest is the **only hard gate** in the whole format (see §6). It carries
 - Provenance of the cut: `cutPhase` names the host main-thread pump seam the cut was taken at —
   `layer-boundary` (the kernel committed a layer advance) or `frame-end` (the CUO pump's last step;
   see §4) — and `saveReason` records what triggered it (`layer-advance`, `menu-return`,
-  `command`, `auto-interval`, `pre-restore-backup`). The two are independent on purpose: the phase
+  `command`, `auto-interval`, `pre-restore-backup`, `ending`). The two are independent on purpose: the phase
   says WHICH seam, the reason says WHO asked.
 
 ### 3.3 `world.json`

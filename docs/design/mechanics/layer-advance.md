@@ -111,7 +111,7 @@ own client shows its body moving only when the host's new layer state arrives.
 
 On the surface layer, the host reaches the exit and the game's scarf check chooses Merc or Surface Breach. Every guest
 plays that choice once, including a guest who reached the exit early or is still below it. After Surface Breach, the
-host's native descent moves the party into the lab. See the [surface ending ticket](../../backlog/todo/1.0-the-guest-can-start-the-wrong-ending.md).
+host's native descent moves the party into the lab. See the [surface ending ticket](../../backlog/done/1.0-the-guest-can-start-the-wrong-ending.md).
 
 ## What travels
 

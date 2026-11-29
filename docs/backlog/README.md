@@ -56,7 +56,6 @@ What each open review ticket actually waits on (user decision, missing capabilit
 ## Ticket index
 
 ### Todo
-- [A guest can start the wrong ending](todo/1.0-the-guest-can-start-the-wrong-ending.md) — **High** — host choice and guest cutscene order.
 - [The batch compares the two clients' live world](todo/1.0-the-batch-compares-live-world-state.md) — **High** — two reds, two rows, cause unknown.
 - [The guest's body outlives its world](todo/1.0-the-guests-body-outlives-its-world.md) — **High** — the member's bag is empty after a rebuild.
 - [The bandage's holding never stamps on the press frame](todo/1.0-the-bandage-holding-never-stamps-on-the-press-frame.md) — **High** — the start edge is lost.
@@ -188,6 +187,7 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [1.0: layers beyond the fifth need no adapter change](done/1.0-layers-beyond-the-fifth.md) — **Medium** — the depth is data; nothing caps it.
 - [1.0: dune mode needs no sync](done/1.0-dune-mode.md) — **Low** — presentation-only, read from the release code.
 - [1.0: the final layer's ending is the host's state](done/1.0-endings-authority.md) — **High** — the ending is the host's, in the run row and the save.
+- [A guest can start the wrong ending](done/1.0-the-guest-can-start-the-wrong-ending.md) — **High** — shared surface choice, playback and descent.
 - [1.0: a prosthetic limb reaches the other clients](done/1.0-prosthetics.md) — **High** — the clone carries the peg limb.
 - [The wire carries a prosthetic](done/1.0-the-wire-carries-no-prosthetic.md) — **High** — the member's clone shows the owner's peg.
 - [The continued run's dropped rows](done/1.0-the-continued-run-meets-reports-for-items-it-never-carried.md) — **High** — a destroy is judged.

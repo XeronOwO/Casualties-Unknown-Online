@@ -113,7 +113,9 @@ internal static class RunCommand
 			launchOptions = LaunchCommand.Resolve([.. launchArgs]);
 		}
 
-		var hostSaveRoot = owned && launchOptions?.HostRoot is { } hostRoot
+		var hostRoot = launchOptions?.HostRoot ?? arguments.Optional("host-root");
+		var hostBox = launchOptions?.HostBox ?? arguments.Optional("host-box");
+		var hostSaveRoot = hostRoot is not null && (owned || !string.IsNullOrWhiteSpace(hostBox))
 			? BoxedSaveRoot(gameDir, hostRoot, saveRoot)
 			: null;
 		using var launcher = launchOptions is null ? null : new ClientLauncher(launchOptions);
@@ -154,7 +156,7 @@ internal static class RunCommand
 		AddSuiteOption("--host", launchOptions?.HostUrl ?? arguments.Optional("host-url"));
 		AddSuiteOption("--member-host", launchOptions?.GuestUrl ?? arguments.Optional("guest-url"));
 		AddSuiteOption("--alt", launchOptions?.AltUrl ?? arguments.Optional("alt-url"));
-		AddSuiteOption("--host-root", launchOptions?.HostRoot ?? arguments.Optional("host-root"));
+		AddSuiteOption("--host-root", hostRoot);
 		AddSuiteOption("--host-save-root", hostSaveRoot);
 		if (owned)
 		{
@@ -271,7 +273,7 @@ internal static class RunCommand
 		var saveDrive = Path.GetPathRoot(save)!;
 		if (gameDrive.Length != 3 || saveDrive.Length != 3)
 		{
-			throw new CommandFailure(64, "The managed boxed host requires local drives for the game and its scratch saves.");
+			throw new CommandFailure(64, "The boxed host requires local drives for the game and its scratch saves.");
 		}
 
 		var suffix = Path.DirectorySeparatorChar + Path.Combine("drive", gameDrive[..1], desktop[gameDrive.Length..]);

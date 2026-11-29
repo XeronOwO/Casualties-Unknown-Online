@@ -40,8 +40,8 @@ Use the ticket's acceptance criteria, reproduction matrix or final acceptance pr
 `What landed` section makes. When a ticket states its expectations only in prose, the run writes the
 row table first and records it, so the verdict cannot be reverse-engineered from the result.
 
-Keep cases that share a world or save in one group. Serial execution is the default.
-For a two-pair run, start from an idle game with a fresh output directory.
+Keep cases that share a world or save in one group by default. Start two-pair runs from an idle game with a fresh output directory.
+For a standalone boxed host, pass `--host-box` and its Sandboxie drive view as `--host-root` to locate host logs and scratch saves.
 
 ```powershell
 dotnet run --project tools/acceptance/host -- run-pairs --game-dir "<game-dir>" --out "<new-dir>" --suite-a starting-supplies,run-end --suite-b block-reconcile,late-join

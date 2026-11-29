@@ -7,7 +7,7 @@ Use this audit to pick the next development slice and qualify release claims. It
 - Audited CUO revision `d1ffb3e80` on 2026-11-29. The installed game reports Steam build `26666273`. Both its `Assembly-CSharp.dll` and the build reference have SHA-256 `48c7f2296fc4a659faae3b1822884ca5b7ff73d6767ef159e6a6c2bc0b2d38f1`. Assembly version `0.0.0.0` is shared by different builds.
 - A fresh dnSpy decompile from the installed Managed directory matched all 302 C# files in `reversing/release-1.0.2/Assembly-CSharp/` byte for byte. Removing decompiler location comments, blank lines and indentation leaves 37 added files and 148 changed common files from Demo to 1.0, and 18 changed files with no additions or removals from 1.0 to 1.0.2. The comparison excludes `AssemblyInfo.cs`. These are file-level deltas. Each gameplay finding below follows a native entry point.
 - The current adapter snapshot inventories 295 attributed targets. `SceneManager.LoadScene` is in a Unity assembly outside that snapshot. The 21 focused patch-contract and assembly-snapshot tests passed against the references. That validates registration and shape. Behaviour needs tests or live evidence at the relevant entry point.
-- The suite now registers 68 cases, including `ending` and `cargo-pod`. The latest core on this game passed 9/9, with 193.8 s through cleanup. The most recent full coverage read was 61/66 on an earlier CUO build, with a separate interrupted attempt. The five failed cases passed subsequent focused runs, including a three-client save/continue and a four-client medical slice. The full candidate verdict and the natural boxed-host stall remain open. See the [acceptance measurements](../backlog/in-progress/1.0-one-acceptance-run-covers-every-case.md).
+- The latest core run on this game passed 9/9 in 193.8 s through cleanup. The latest full milestone ran all 69 registered cases in 1,180.6 s through cleanup, with 64 passes and five failures. Candidate qualification and the natural boxed-host stall remain open. See the [milestone verdicts](#latest-full-milestone) and [acceptance measurements](../backlog/in-progress/1.0-one-acceptance-run-covers-every-case.md).
 
 ## System coverage
 
@@ -15,7 +15,7 @@ Use this audit to pick the next development slice and qualify release claims. It
 | --- | --- | --- |
 | Lobby, transport and roles | Steam and IP-direct share the session lifecycle. `SessionDriver` creates an IP-direct host and the live `net-conditions` and role cases use that path. IP reconnect and changed peer IDs have live inventory evidence. | Test Steam creation, invitation, reconnect and Steam-to-IP character retention with a second owning account on the shipping build. `WorldCharacterBinder.Plan` supports a unique display-name adoption. A guest whose Steam and IP names differ has no stable cross-transport link in that resolver. Confirm the identity rule before extending it. |
 | World generation and run settings | `WorldParamsService` captures and reapplies the native settings table. World fingerprints, late join, late-layer switches and radiation have live cases. Epoch re-baseline before a new run's batches is implemented and has focused evidence. | Check the epoch edge on both followers in the milestone batch. Test the 1.0.2 layer-end movement setting specifically. The current layer-panel row samples the initial inactive state, the floor formula and member choices. |
-| Layer transitions and endings | Ordinary descent, the drill pod and the cargo pod use the host's generation path. Cargo survives a depth-10 Continue on its owner's body. The host commits the surface ending before native playback and saves it on the same layer. `EndingCase` checks both branches and the in-world follow into the lab. The last-layer case checks the lab's local attack gate. | Check the Blue Heart's endless reset, cargo after transport reconnect, and the lab's own endings. |
+| Layer transitions and endings | Ordinary descent, the drill pod and the cargo pod use the host's generation path. Cargo stays with its owner across depth-10 Continue and IP reconnect. Both clients followed the host's endless reset and carried the loop count across Continue in focused runs. The last-layer case checks the lab's local attack gate, and the guest's isolated Biopod outcome has native frame evidence. | Reproduce the failed surface arrival after the cargo case and cover the normal scientist route and escape outcomes. |
 | Save, continue and inventory identity | `WorldCutTrigger`, `WorldRestoreApplier` and `LocalCharacterRestore` cover archive write, bind and native application. Crash restart, interrupted write, core continue and the focused three-player continue have live evidence. The apparent empty host bag in the earlier three-player run was sampled before its own restore started. | Validate long-run save deferrals and incomplete native world-fact application. Keep the first failing archive and the deferral, apply and cancellation sequence. Retain coverage for carried item identity across a rejoin and for the intermittent boxed-host stall. |
 | Items, containers and custody | Carried and world items, customisation, give, crafting and container ownership have kernel paths and live cases. `CraftingSync` handles 1.0.2's surviving magazine and direct liquid combine, and `SoundPlayPatch` maps `Craft` to inventory gesture audio. | Exercise the new `Body.WearWearable` thigh-container branch, native favourite auto-colour from both entry points, and `RecipeResult` ejecting an overweight container child. A plain customisation or craft pass does not exercise these paths. Verify the item ID and final location on both sides. |
 | Medical, death and respawn | Wound chart, injection, shrapnel, splint, bandage and dose have fresh targeted evidence. The suite also covers local prosthetics, CPR, death count and spectator presentation. | Check the exact 1.0.2 prosthetic-repair condition threshold, new liquid health effects, and blood-draw or cargo-specific actions when they affect a teammate. The four-client medical slice establishes those six exercised cases. |
@@ -95,6 +95,53 @@ The follow-up on game build `26666273` and CUO `0.1.0+9cd70d9a842a0f7ed888b08085
 | Two clients on depth 1 | Native descent from depth 0, then menu save and Continue. The manifest carried layer and depth 1. Both sides read 42 roster rows and 42 bodies, the same two saved IDs and health values, and the genuine kill stayed absent. The 82.6 s run also staged the ending baseline. |
 
 The long-batch save and native fact defects remain open. Candidate qualification still depends on a green milestone.
+
+## Latest full milestone
+
+`release-milestone-20261130-02` ran on game build `26666273` and CUO
+`0.1.0+588f1a8eb4805caba700afee5f91e8a170ff160a`. A desktop host and two boxed guests
+completed all 69 cases with 64 passes and five failures. The suite took 1,168.1 s
+and cleanup finished at 1,180.6 s. All managed games exited and desktop preferences
+matched the pre-run snapshot. The separate core measurement in the baseline used
+an earlier artifact.
+
+| Failed case | Direct reading |
+| --- | --- |
+| `world-census` | Host/member counts differed for `containercrate` 42/43, `lifepodbuttonshower` 38/37, and `lifepodpump` 30/29. |
+| `medical-dose` | The native pour measured 10 ml and the patient's limb read 0. The interaction visibility check hit ground at (0.0, 497.0). |
+| `ending` | After cargo and IP reconnect, both sides reached depth 10. The host had no scarf. After staging its exit arrival, a later read put the body below the threshold with no native cutscene or committed ending. |
+| `endless-heart` | Both original bodies reached depth 1, loop 1, with movement unlocked and the Heart gone. The guest carried the same cargo at both depths. The fixture had asserted an empty cargo slot. |
+| `host-crash-restart` | The host reported one refused geyser row and two errors while restoring. The guest reported zero errors. |
+
+Both terrain fingerprints, the cargo owner across both re-entries, the three-client
+Continue, the interrupted-write recovery and both ordinary re-entries passed. The
+longest rows were `save-continue-reentry` (94.6 s), `host-crash-restart` (79.1 s)
+and `host-after-continue` (70.3 s). In the latter, the guest waited about 15 s
+twice for the watchdog after the host TCP connection had closed.
+
+### Progression and IP recovery
+
+`release-progression-regression-20261130-03` ran game build `26666273` and CUO
+`0.1.0+99a9207ec459c2665ac0c705a942023967aa680e`. All nine focused cases passed in
+305.7 s, with zero errors in both clients' case windows. Cleanup finished at
+315.4 s and desktop preferences matched.
+
+| Verification | Direct reading |
+| --- | --- |
+| Census and topical dose | The building counts agreed in 2.7 s. With a clear view, the patient received the measured 10 ml and the limb marker moved from 0 to 299.453. The dose case took 8.2 s. |
+| IP exit and re-entry | `role-clearing` took 14.3 s and `host-after-continue` took 54.1 s. The latter exercised both host session closes and the guest re-entry. The crash case took 53.7 s. Its guest consumed the TCP close about 0.04 s after the host process was killed and the driver read the cleared role after 0.76 s. The silence watchdog still covers a link that never signals a close. |
+| Cargo and endings | The guest's cargo survived Continue and reconnect in 40.4 s. The following `ending` case passed in 45.5 s, including both native surface endings, following the host's breach without replacing the guest body, the guest's local Biopod outcome, and all four fresh opening items. |
+| Endless reset and restore | The reset kept both bodies, released movement, and advanced to depth 1, loop 1. Continue restored 191/191 geysers and both clients read loop 1. The case took 55.3 s. |
+
+The different run and client counts limit timing comparisons with the full milestone.
+The surface and census failures remain intermittent. Unity warned repeatedly about the
+native sprite's tiling mesh during deeper layers. The geyser and enemy diagnostics also
+reported mismatches on the guest, so zero errors does not establish that every native object agreed.
+
+The same artifact passed `cargo-pod` (34.7 s), `endless-heart` (39.1 s) and
+`host-crash-restart` (56.0 s) in 165.4 s through cleanup, with zero client errors.
+The guest kept its existing cargo on the same body during the reset and recovered it again
+on Continue alongside loop 1. The host's Continue applied all 213 saved geyser types.
 
 ## Milestone after frame-time work
 

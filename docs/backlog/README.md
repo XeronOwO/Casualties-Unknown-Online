@@ -56,10 +56,8 @@ What each open review ticket actually waits on (user decision, missing capabilit
 
 ### Todo
 - [The batch compares the two clients' live world](todo/1.0-the-batch-compares-live-world-state.md) — **High** — two reds, two rows, cause unknown.
-- [The guest's body outlives its world](todo/1.0-the-guests-body-outlives-its-world.md) — **High** — the member's bag is empty after a rebuild.
 - [A relayed break never presents](todo/1.0-a-relayed-break-never-presents.md) — **High** — the member hears no break.
-- [The restore cancels its own wait](todo/1.0-the-restore-cancels-its-own-wait.md) — **High** — a world generated under a pending restore discards it.
-- [Run lifecycle and world projection](todo/1.0-run-lifecycle-and-world-projection.md) — **Medium** — clarify their ownership and entry boundaries.
+- [Saved geysers can be unmatched](todo/1.0-the-restore-cancels-its-own-wait.md) — **High** — layout can differ on re-entry.
 
 ### In progress
 - [One acceptance run covers every case](in-progress/1.0-one-acceptance-run-covers-every-case.md) — **High** — the tiers are gone; the run is being measured.
@@ -69,24 +67,6 @@ What each open review ticket actually waits on (user decision, missing capabilit
 
 - [The same player must keep one identity across transports](review/1.0-transport-handover-identity.md) — **High** — a transport switch keeps one character.
 - [The run change reaches the guest first](review/1.0-the-run-change-arrives-after-its-batches.md) — **High** — the run is announced before its first batch.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 ### Future
 
@@ -117,6 +97,9 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+
+- [Guest opening kit](done/1.0-the-guests-body-outlives-its-world.md) — **High** — the fresh run grants all four supplies.
+- [Run lifecycle and world projection](done/1.0-run-lifecycle-and-world-projection.md) — **Medium** — separate owners for layer reset and entry.
 
 - [Rejoined member's item identity](done/1.0-the-rejoined-member-keeps-its-own-id-for-a-seated-item.md) — **High** — the saved ID survives two entries.
 

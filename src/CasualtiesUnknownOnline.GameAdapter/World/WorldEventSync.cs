@@ -3,6 +3,7 @@ using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameAdapter.Patches;
@@ -29,7 +30,8 @@ internal sealed partial class WorldEventSync(
 	OperationTrace trace,
 	WorldEntityKernelProjection kernelProjection,
 	WorldEntryFanout worldBackfill,
-	ILogger<WorldEventSync> log)
+	ILogger<WorldEventSync> log,
+	EnemyRosterPersistence? enemyRoster)
 {
 	private readonly ISessionControl _session = session;
 	private readonly IWorldControl _world = world;
@@ -480,7 +482,7 @@ internal sealed partial class WorldEventSync(
 		}
 
 		_baseline = (ushort[,])blocks.Clone();
-		if (_replay.HasPending)
+		if (_replay.HasPending || enemyRoster?.IsEntering == true)
 		{
 			// A restored layer is NOT a new layer for the WORLD-FACT tables: the
 			// facts about to be written into this world are the ones the cut named,

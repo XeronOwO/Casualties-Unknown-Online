@@ -6,6 +6,7 @@ using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.Runtime.Diagnostics;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -35,7 +36,8 @@ internal sealed class WorldCutWriter(
 	IModContentFingerprints contentFingerprints,
 	ILogger<WorldCutWriter> log,
 	string gameBuild,
-	Func<DateTime> utcNow)
+	Func<DateTime> utcNow,
+	EnemyRosterPersistence? enemyRoster = null)
 {
 	private static readonly bool TimingEnabled = Environment.GetEnvironmentVariable("CUO_SAVE_TIMING") == "1";
 
@@ -126,7 +128,8 @@ internal sealed class WorldCutWriter(
 				facts.Blocks,
 				facts.Transients,
 				request.Kind,
-				facts.RunFields);
+				facts.RunFields,
+				request.Kind == WorldCutKind.LayerEnd ? null : enemyRoster?.Capture(checkpoint.Enemies));
 			var encodeClock = Stopwatch.StartNew();
 			var encoded = _encoder.EncodeWithCounts(payload);
 			encodeClock.Stop();

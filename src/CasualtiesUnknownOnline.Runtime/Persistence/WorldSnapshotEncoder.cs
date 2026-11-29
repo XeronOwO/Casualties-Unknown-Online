@@ -65,7 +65,7 @@ public sealed class WorldSnapshotEncoder(ILogger<WorldSnapshotEncoder> log)
 		var playerRows = (checkpoint.Players?.Players ?? []).Select(KernelDomainWireMapper.ToWirePlayerState).ToList();
 		var itemRows = ItemRows(checkpoint, payload.Kind);
 		var entityRows = WorldEntityRows(checkpoint.WorldEntities ?? WorldEntityState.Empty, payload.Kind);
-		var enemyRows = EnemyRows(checkpoint.Enemies ?? EnemyStateTable.Empty, payload.Kind);
+		var enemyRows = EnemyRows(checkpoint.Enemies ?? EnemyStateTable.Empty, payload.Kind, payload.EnemyPlacements);
 
 		// A layer-end cut has no in-layer deviations: the blocks the player changed
 		// and the transient world facts are DROPPED here, because the layer it names
@@ -95,7 +95,7 @@ public sealed class WorldSnapshotEncoder(ILogger<WorldSnapshotEncoder> log)
 		var counts = new WorldSnapshotCounts(
 			itemRows.Count,
 			playerRows.Count,
-			enemyRows.Count,
+			enemyRows.Count(row => row.Kind != SaveEnemyRow.RosterKind),
 			fluidRows.Count,
 			entityRows.Count,
 			payload.Characters.Count,
@@ -277,11 +277,19 @@ public sealed class WorldSnapshotEncoder(ILogger<WorldSnapshotEncoder> log)
 	/// player earned, it stops a stale live row from resurrecting the id, and it names no
 	/// position of the replaced layer.
 	/// </summary>
-	private List<SaveEnemyRow> EnemyRows(EnemyStateTable table, WorldCutKind kind)
+	private List<SaveEnemyRow> EnemyRows(EnemyStateTable table, WorldCutKind kind, IReadOnlyDictionary<EntityId, SaveEnemyPlacement>? placements)
 	{
 		if (kind != WorldCutKind.LayerEnd)
 		{
-			return [.. table.Enemies.Select(SaveEnemyRow.OfEnemy), .. table.Removed.Select(SaveEnemyRow.OfRemoved)];
+			var rows = table.Enemies.Select(enemy => SaveEnemyRow.OfEnemy(enemy,
+				placements is not null && placements.TryGetValue(enemy.EntityId, out var placement) ? placement : null)).ToList();
+			if (placements is not null && rows.All(row => row.Placement is { IsUsable: true }))
+			{
+				rows.Add(new SaveEnemyRow { Kind = SaveEnemyRow.RosterKind, RosterCount = rows.Count });
+			}
+
+			rows.AddRange(table.Removed.Select(SaveEnemyRow.OfRemoved));
+			return rows;
 		}
 
 		if (table.Enemies.Count > 0)

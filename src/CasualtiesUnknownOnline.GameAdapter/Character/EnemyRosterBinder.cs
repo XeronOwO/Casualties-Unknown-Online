@@ -186,7 +186,7 @@ internal sealed class EnemyRosterBinder(
 	/// while the log counted the row as reused and the roster as aligned. Inactive
 	/// objects are outside that scan, so the rule needs no bookkeeping.
 	/// </summary>
-	internal void DestroyCopy(BuildingEntity entity)
+	internal static void DestroyCopy(BuildingEntity? entity)
 	{
 		if (entity == null) // Unity object — ==
 		{

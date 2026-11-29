@@ -12,7 +12,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 /// </summary>
 public sealed class EnemyKernelProjection(
 	ItemKernelAuthority kernelAuthority,
-	ISessionControl session)
+	ISessionControl session,
+	EnemyRosterPersistence? persistence = null)
 {
 	private readonly ItemKernelAuthority _kernelAuthority = kernelAuthority;
 	private readonly ISessionControl _session = session;
@@ -21,10 +22,11 @@ public sealed class EnemyKernelProjection(
 	{
 		var desired = enemies.Select(ToKernelState).ToList();
 		var table = _kernelAuthority.QueryEnemies();
+		var byId = table?.Enemies.ToDictionary(enemy => enemy.EntityId);
 
 		foreach (var state in desired)
 		{
-			var current = table?.Enemies.FirstOrDefault(e => e.EntityId == state.EntityId);
+			var current = byId is not null && byId.TryGetValue(state.EntityId, out var previous) ? previous : null;
 			if (current is not null
 				&& current.PrefabId == state.PrefabId
 				&& current.Health == state.Health
@@ -43,7 +45,7 @@ public sealed class EnemyKernelProjection(
 		}
 
 		var desiredIds = desired.Select(e => e.EntityId).ToHashSet();
-		foreach (var stale in table.Enemies.Where(e => !desiredIds.Contains(e.EntityId)))
+		foreach (var stale in table.Enemies.Where(e => !desiredIds.Contains(e.EntityId) && persistence?.IsUnplaced(e.EntityId) != true))
 		{
 			_kernelAuthority.TryRemoveEnemy(_session.LocalSteamId, stale.EntityId, out _, out _);
 		}

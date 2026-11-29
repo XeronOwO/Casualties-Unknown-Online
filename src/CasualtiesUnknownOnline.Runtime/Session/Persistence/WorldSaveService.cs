@@ -8,6 +8,7 @@ using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -106,7 +107,8 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 		IRestoredWorldItemSource? items = null,
 		IRestoredWorldEntitySource? worldEntities = null,
 		IOptionsMonitor<SaveOptions>? options = null,
-		IRestoredItemIdSeed? restoredIds = null)
+		IRestoredItemIdSeed? restoredIds = null,
+		EnemyRosterPersistence? enemyRoster = null)
 	{
 		_repository = repository;
 		_session = session;
@@ -130,15 +132,12 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 			binder,
 			items,
 			audit,
-			// The restore's host-local kernel resets (a layer-end cut's enemy/fluid rows)
-			// run as the LOCAL peer, resolved at call time — see
-			// WorldRestoreApplier.DropReplacedLayerKernelTables.
 			() => session.LocalSteamId,
 			loggerFactory,
 			loggerFactory.CreateLogger<WorldRestoreApplier>(),
 			worldEntities,
-			// The archive's ids, handed over at the click: every id-space counter resumes above them.
-			restoredIds);
+			restoredIds,
+			enemyRoster);
 
 		_claims = new PendingCharacterClaims(_restore, characters, log);
 		characters.CharacterDataMissing += _claims.OnMissing;
@@ -154,7 +153,8 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 				contentFingerprints,
 				loggerFactory.CreateLogger<WorldCutWriter>(),
 				gameBuild ?? string.Empty,
-				clock);
+				clock,
+				enemyRoster);
 		_trigger = new WorldCutTrigger(
 			session,
 			writer,
@@ -249,6 +249,7 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 		// this the console would say nothing about the button that just did nothing.
 		_restoreAccount.Abandoned(reason);
 
+		_restore.CancelEnemyRoster();
 		_audit?.AbandonRestore();
 		_worldFacts.ClearPendingLiveReplay();
 		_worldEntities?.CancelPendingRestore(reason);
@@ -326,6 +327,7 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 		// geyser liquid types, the game's own damage rows, the run clock base and the
 		// recipe unlock table).
 		_trigger.StandDown();
+		_restore.CancelEnemyRoster();
 		_restoreAccount.Superseded();
 		_audit?.AbandonRestore();
 		_worldFacts.ClearPendingLiveReplay();
@@ -561,6 +563,7 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 
 	public bool TryContinue(out WorldContinueOutcome outcome)
 	{
+		_restore.CancelEnemyRoster();
 		var restore = _restore.TryApply(ContinueWorldId);
 		if (restore.Started)
 		{

@@ -62,6 +62,7 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		var hostColoured = await context.RecipeAsync("item-customize-native", cancellationToken, ("slot", hostSlot), ("label", "HostColor"), ("swatch", "3")).ConfigureAwait(false);
 		Require(Boolean(hostColoured, "ok"), "the host's colour did not apply: " + Raw(hostColoured));
 
+		var savedEnemies = await SavedEnemyRoster.StageAsync(context, cancellationToken).ConfigureAwait(false);
 		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
 		var firstMark = AcceptanceLog.Mark(context.HostLogPath);
 		var first = await SaveContinueCycle.ContinueWithMemberAtMenuAsync(context, cancellationToken).ConfigureAwait(false);
@@ -69,6 +70,7 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		var firstStored = await SaveContinueCycle.ReadStoredAsync(context, cancellationToken).ConfigureAwait(false);
 		var firstGeysers = await ReadRestoredGeysersAsync(context, firstMark, cancellationToken).ConfigureAwait(false);
 		var firstBag = await RejoinAndReadMarkerAsync(context, cancellationToken).ConfigureAwait(false);
+		await savedEnemies.VerifyAsync(context, "first entry", cancellationToken).ConfigureAwait(false);
 		context.Read("first entry stored", firstStored);
 		context.Read("first entry geysers", firstGeysers);
 		context.Read("first entry member bag", firstBag);
@@ -113,6 +115,7 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 			var secondStored = await SaveContinueCycle.ReadStoredAsync(context, cancellationToken).ConfigureAwait(false);
 			var secondGeysers = await ReadRestoredGeysersAsync(context, secondMark, cancellationToken).ConfigureAwait(false);
 			var secondBag = await RejoinAndReadMarkerAsync(context, cancellationToken).ConfigureAwait(false);
+			await savedEnemies.VerifyAsync(context, "second entry", cancellationToken).ConfigureAwait(false);
 			context.Read("second entry stored", secondStored);
 			context.Read("second entry geysers", secondGeysers);
 			context.Read("second entry member bag", secondBag);

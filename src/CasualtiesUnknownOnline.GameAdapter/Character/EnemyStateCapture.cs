@@ -61,7 +61,7 @@ internal sealed class EnemyStateCapture(ILogger<EnemySyncCoordinator> log)
 	/// <c>trader2(Clone)</c> while its class id is <c>trader</c>), and the class id stays the
 	/// fallback so a mod-registered template keeps its own id.
 	/// </summary>
-	private string CreatablePrefabId(BuildingEntity entity)
+	internal string CreatablePrefabId(BuildingEntity entity)
 	{
 		if (_prefabIds.TryGetValue(entity, out var cached))
 		{

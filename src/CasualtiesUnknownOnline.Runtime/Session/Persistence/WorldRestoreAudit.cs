@@ -270,6 +270,7 @@ public sealed class WorldRestoreAudit(ILogger<WorldRestoreAudit>? log = null)
 	{
 		WorldRestoreHalf.WorldEntities => "world-entity",
 		WorldRestoreHalf.WorldItems => "item",
+		WorldRestoreHalf.Enemies => "enemy",
 		_ => "world-fact",
 	};
 

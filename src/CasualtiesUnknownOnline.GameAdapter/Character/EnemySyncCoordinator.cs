@@ -94,6 +94,12 @@ internal sealed class EnemySyncCoordinator
 
 	internal void Update()
 	{
+		if (_session.Role == SessionRole.None && (_mappingEstablished || _enemies.Persistence?.IsEntering == true))
+		{
+			UpdateHost();
+			return;
+		}
+
 		if (!_session.SessionActive)
 		{
 			return;
@@ -129,6 +135,7 @@ internal sealed class EnemySyncCoordinator
 		// The animals that exist NOW are this layer's generation output, whatever
 		// their Start timing; record the edge before the capture classifies them.
 		MarkAnimalsCreatedByGeneration();
+		RestoreSavedRoster();
 		CaptureHostEnemies();
 		_enemies.MarkRosterReady();
 	}
@@ -164,6 +171,7 @@ internal sealed class EnemySyncCoordinator
 	internal void OnWorldGenerationStarted()
 	{
 		ClearRosterState();
+		_enemies.Persistence?.BeginGeneration();
 		_enemies.MarkRosterUnstable();
 	}
 
@@ -178,6 +186,42 @@ internal sealed class EnemySyncCoordinator
 		_mappingEstablished = false;
 		_guestFrozen = false;
 		_adoptionPending = false;
+	}
+
+	private void RestoreSavedRoster()
+	{
+		var persistence = _enemies.Persistence;
+		if (persistence?.TakeEntering() is not { } roster)
+		{
+			return;
+		}
+
+		EnemyRosterRestore.Apply(persistence, roster, LocalAnimals(), _capture.CreatablePrefabId,
+			BindRestoredBody, DiscardRegeneratedBody, _log);
+	}
+
+	private void BindRestoredBody(BuildingEntity entity, EnemyRosterPersistence.RestoreEntry entry)
+	{
+		_localAnimals.Add(entity);
+		if (entry.State.RuntimeSpawned)
+		{
+			_runtimeAnimals.Add(entity);
+		}
+		else
+		{
+			_generationAnimals.Add(entity);
+		}
+
+		_bindings.Bind(entity, EnemyRosterRestore.IdOf(entry));
+		_capture.RecordMatchHint(entity, entry.Placement.Spawn.ToNetVector2());
+	}
+
+	private void DiscardRegeneratedBody(BuildingEntity entity)
+	{
+		_localAnimals.Remove(entity);
+		_generationAnimals.Remove(entity);
+		_capture.Forget(entity);
+		EnemyRosterBinder.DestroyCopy(entity);
 	}
 
 	/// <summary>Host side: the id of one captured enemy (the combat director resolves the EnemyAttack sender id).</summary>
@@ -200,7 +244,7 @@ internal sealed class EnemySyncCoordinator
 
 		_runtimeAnimals.Remove(entity);
 		_localAnimals.Remove(entity);
-		_binder.DestroyCopy(entity);
+		EnemyRosterBinder.DestroyCopy(entity);
 		_log.LogInformation("[Enemy] guest destroyed removed enemy {Enemy}.", id);
 	}
 
@@ -261,7 +305,8 @@ internal sealed class EnemySyncCoordinator
 	internal bool OnAnimalInstantiated(BuildingEntity entity)
 	{
 		_localAnimals.Add(entity);
-		if (!EnemyRosterAdoption.IsRuntimeSpawn(_session.SessionActive, _generationEdgeObserved, _generationAnimals.Contains(entity)))
+		var tracking = _session.SessionActive || (_mappingEstablished && _session.Role == SessionRole.None);
+		if (!EnemyRosterAdoption.IsRuntimeSpawn(tracking, _generationEdgeObserved, _generationAnimals.Contains(entity)))
 		{
 			// Generation output, or a Start that ran before the edge was recorded:
 			// either way the animal belongs to this layer's generation set, so the
@@ -356,7 +401,10 @@ internal sealed class EnemySyncCoordinator
 			.ToList();
 		foreach (var entity in sorted)
 		{
-			BindHost(entity, _enemies.AllocateEnemyId());
+			if (!_bindings.IsBound(entity))
+			{
+				BindHost(entity, _enemies.AllocateEnemyId());
+			}
 		}
 
 		_mappingEstablished = true;

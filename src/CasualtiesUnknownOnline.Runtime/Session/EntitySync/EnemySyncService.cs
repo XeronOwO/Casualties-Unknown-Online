@@ -18,15 +18,8 @@ using CasualtiesUnknownOnline.Application.Kernel;
 namespace CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 
 /// <summary>
-/// Enemy-sync domain (host-authoritative, reusing the player entity-stream
-/// pattern): the host simulates the enemies (AI + physics) and publishes their
-/// presentation state here; this service broadcasts it at the configured
-/// cadence (default 20 Hz; unreliable,
-/// seq-gated) and fans out a full snapshot on member world-entry. The guest
-/// receives into the same buffer and raises <see cref="EnemyStateReceived"/>
-/// for the Game Adapter to drive its frozen render copies. Only the
-/// presentation subset travels — position / velocity / rotation / health + a
-/// few animation flags — never the AI internal state.
+/// Publishes the host's enemy roster at world entry and streams presentation
+/// updates. Guests drive their frozen native copies from the received buffers.
 /// </summary>
 public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionReset
 {
@@ -58,16 +51,16 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 
 	private long _stateTick;
 	private uint _lastEnemyStateSeq; // guest: last applied seq (the unreliable-stream gate)
-	private ulong _epoch; // host: the enemy-id epoch (set on Initialize)
-	private uint _nextEnemyCounter; // host: enemy-id allocation counter
+	private readonly EnemyIdAllocator _ids = new();
 	private readonly EnemyRosterPublisher _rosterPublisher; // host: the ready gate, the held peers and the absolute snapshot payload
+	internal EnemyRosterPersistence? Persistence { get; }
 	private readonly Dictionary<NetworkEntityId, uint> _nextAttackSeq = []; // host: per-enemy attack announcement identity
 
 	public EnemySyncService(ISessionControl session, PacketSender sender, ITimeSource time,
 		AdaptiveStreamRateService adaptiveRates, ILogger<EnemySyncService> log,
 		EnemyKernelProjection enemyKernel, EnemyKernelRestoreProjection enemyKernelRestore,
 		ItemKernelAuthority kernelAuthority, IKernelProtocolControl kernelProtocol,
-		ICharacterDataControl characterData)
+		ICharacterDataControl characterData, EnemyRosterPersistence? persistence = null)
 	{
 		_session = session;
 		_sender = sender;
@@ -78,6 +71,7 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 		_enemyKernelRestore = enemyKernelRestore;
 		_kernelAuthority = kernelAuthority;
 		_kernelProtocol = kernelProtocol;
+		Persistence = persistence;
 		_generations = new KernelWorldGenerationSource(kernelAuthority);
 		_rosterPublisher = new EnemyRosterPublisher(
 			session, sender, enemyKernelRestore, _generations, () => [.. _enemies.Values], log);
@@ -153,13 +147,17 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 	}
 
 	/// <summary>Host side: allocate the next enemy id (the roster's identity for every enemy this host simulates).</summary>
-	public NetworkEntityId AllocateEnemyId() => new(_epoch, _nextEnemyCounter++, 0);
+	public NetworkEntityId AllocateEnemyId() => _ids.Allocate();
 
 	/// <summary>Host side: the world is settled — a complete roster may be published (the adapter calls this after its capture on the generation-finished edge and while a settled world stands).</summary>
 	public void MarkRosterReady() => _rosterPublisher.MarkReady();
 
 	/// <summary>Host side: a world/layer is generating, regenerating or absent — the rows in the buffer name the layer being left, so neither the snapshot nor the 20 Hz stream is published until the new layer's capture is complete.</summary>
-	public void MarkRosterUnstable() => _rosterPublisher.MarkUnstable();
+	public void MarkRosterUnstable()
+	{
+		Persistence?.InvalidateCapture();
+		_rosterPublisher.MarkUnstable();
+	}
 
 	/// <summary>
 	/// Report an enemy bite: the victim's local body already applied the bite.
@@ -241,8 +239,6 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 	public void PublishEnemyStates(IEnumerable<EnemyEntity> states)
 	{
 		var published = states.ToList();
-		var publishedIds = published.Select(e => e.EntityId).ToHashSet();
-		var removed = _enemies.Keys.Where(id => !publishedIds.Contains(id)).ToList();
 		_enemies.Clear();
 		foreach (var state in published)
 		{
@@ -256,9 +252,10 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 				.Select(e => e.ToEnemySpawnEntryMsg()),
 		];
 
-		if (_session.Role == SessionRole.Host)
+		if (_session.Role != SessionRole.Guest)
 		{
 			_enemyKernel.Sync(published);
+			Persistence?.Publish(published);
 		}
 	}
 
@@ -278,7 +275,7 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 
 	// ---- ICuoService ----
 
-	void ICuoService.Initialize() => _epoch = (ulong)_time.UtcNowTicks;
+	void ICuoService.Initialize() => _ids.Start((ulong)_time.UtcNowTicks);
 
 	void ICuoService.Start()
 	{
@@ -539,6 +536,7 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 	{
 		if (_session.Role != SessionRole.Guest)
 		{
+			_ids.Reserve(checkpoint.Enemies);
 			return;
 		}
 
@@ -581,6 +579,8 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 
 	public void ResetSessionState()
 	{
+		Persistence?.Cancel();
+		Persistence?.InvalidateCapture();
 		_enemies.Clear();
 		_removedEnemies.Clear();
 		_terminalHealthRevision.Clear();

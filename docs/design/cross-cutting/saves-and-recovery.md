@@ -24,6 +24,10 @@ come back where they were when the cut was taken.
 - A cut is armed by the event that asks for it and taken by the host's pump at one seam.
 - Starting a new run or successfully continuing a saved world clears the previous run's pending cut and its deferral.
   A refused Continue preserves the pending cut. `WorldSaveCutSeamTests` exercises both outcomes through the archive writer.
+- An in-layer cut records the host's enemy roster with placement data. Continue reuses generated bodies where possible,
+  recreates saved runtime spawns, and writes their saved health before the first roster reaches guests. A complete roster
+  also suppresses regenerated copies of defeated enemies. Older archives without placement data regenerate native enemies
+  and retain terminal IDs. See `EnemyRosterSaveTests` and the `save-continue-reentry` live case.
 - **A deliberate leave IS a cut, and the two are one operation.** `GameAdapter/Run/SaveCutSeam.cs`: "a deliberate 'leave the
   world' always runs outside the pump — a session teardown event inside a Steam/UI callback, or the game's own
   `PlayerCamera.ToMainMenu` — so the intent is recorded by `RunMenuReturnCoordinator` and both the leave and the scene load

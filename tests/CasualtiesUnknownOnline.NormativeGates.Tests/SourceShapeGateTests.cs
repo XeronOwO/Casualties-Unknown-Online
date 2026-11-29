@@ -1178,8 +1178,8 @@ public class SourceShapeGateTests
 		Assert.False(string.IsNullOrEmpty(started), "OnAnimalInstantiated's body was not found with its generation verdict");
 		Assert.False(started.Contains("IsGenerating()", StringComparison.Ordinal),
 			"the runtime-spawn classification must NOT read the generating flag at the animal's Start: a dense world's generator leaves hundreds of Start calls to run after the flag flips, and every one of them read as a runtime spawn (batch 20261021-f: 291 → 873 on a 956-animal layer)");
-		Assert.True(started.Contains("EnemyRosterAdoption.IsRuntimeSpawn(_session.SessionActive, _generationEdgeObserved, _generationAnimals.Contains(entity))", StringComparison.Ordinal),
-			"the classification must be the pure IsRuntimeSpawn over the edge facts (session active, edge observed, existed at the edge) — an animal that appears after the edge is a runtime spawn, one that existed at or before it is generation output");
+		Assert.True(started.Contains("EnemyRosterAdoption.IsRuntimeSpawn(tracking, _generationEdgeObserved, _generationAnimals.Contains(entity))", StringComparison.Ordinal),
+			"runtime spawn classification uses the shared verdict for a tracked run and the generation-edge facts");
 
 		var adopt = SourceScan.MethodBody(binder, "internal void AdoptRoster(");
 		Assert.False(string.IsNullOrEmpty(adopt), "AdoptRoster's body was not found");
@@ -1200,7 +1200,7 @@ public class SourceShapeGateTests
 		Assert.True(edgeCall >= 0 && edgeCall < capture,
 			"the edge pass must run BEFORE the capture in the same frame: the capture classifies the animals it binds from that set");
 
-		var destroy = SourceScan.MethodBody(binder, "internal void DestroyCopy(");
+		var destroy = SourceScan.MethodBody(binder, "internal static void DestroyCopy(");
 		Assert.False(string.IsNullOrEmpty(destroy), "the one copy-destruction path (DestroyCopy) was not found");
 		Assert.True(destroy.Contains("entity.gameObject.SetActive(false);", StringComparison.Ordinal),
 			"a copy being destroyed must be DEACTIVATED first: Unity destroys at the end of the frame, and the adoption's scene scan would otherwise adopt a copy this same pass unbound as a different row, logging aligned while the enemy vanishes at frame end");
@@ -1214,7 +1214,8 @@ public class SourceShapeGateTests
 				$"{path} must not call Object.Destroy itself: the deactivation is the part that hides the copy from the scan");
 		}
 
-		Assert.True(coordinator.Contains("_binder.DestroyCopy(entity);", StringComparison.Ordinal),
+		var removed = SourceScan.MethodBody(coordinator, "private void OnEnemyRemoved(");
+		Assert.True(removed.Contains("EnemyRosterBinder.DestroyCopy(entity);", StringComparison.Ordinal),
 			"the removed-enemy path must destroy through the same deactivating call");
 
 		var bridge = File.ReadAllText(RepositoryPaths.File("src/CasualtiesUnknownOnline.GameAdapter/GameAdapterBridge.cs"));

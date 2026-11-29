@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameState;
+using CasualtiesUnknownOnline.GameState.Domains.Entities;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 
 namespace CasualtiesUnknownOnline.Runtime.Persistence;
@@ -27,4 +28,5 @@ public sealed record WorldSnapshotPayload(
 	IReadOnlyList<SaveWorldBlockRow>? WorldBlocks = null,
 	IReadOnlyList<SaveWorldTransientRow>? WorldTransients = null,
 	WorldCutKind Kind = WorldCutKind.LayerEnd,
-	NativeRunFields? RunFields = null);
+	NativeRunFields? RunFields = null,
+	IReadOnlyDictionary<EntityId, SaveEnemyPlacement>? EnemyPlacements = null);

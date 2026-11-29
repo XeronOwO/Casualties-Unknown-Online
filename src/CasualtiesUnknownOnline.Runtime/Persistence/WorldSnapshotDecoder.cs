@@ -41,6 +41,8 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 	private readonly List<PlayerState> _players = [];
 	private readonly List<EnemyState> _enemies = [];
 	private readonly List<EntityId> _removedEnemies = [];
+	private readonly Dictionary<EntityId, SaveEnemyPlacement> _enemyPlacements = [];
+	private int? _enemyRosterCount;
 	private readonly List<FluidRegionState> _fluids = [];
 	private readonly List<SavedCharacter> _characters = [];
 	private readonly List<SaveWorldBlockRow> _worldBlocks = [];
@@ -155,7 +157,8 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 		_log.LogDebug("Decoded snapshot of world {WorldId}: epoch {Epoch}, revision {Revision}, {Items} item(s), {Players} player(s), {Enemies} enemy(ies), {Characters} character(s), {Blocks} world block(s), {Transients} transient(s), native run fields {RunFields}.",
 			_manifest.WorldId, epoch, (ulong)_manifest.GlobalRevision, _items.Count, _players.Count, _enemies.Count + _removedEnemies.Count, _characters.Count, _worldBlocks.Count, _worldTransients.Count,
 			_nativeRunFields is null ? "absent" : $"present ({_nativeRunFields.Recipes.Count} recipe row(s), clock {_nativeRunFields.SavedRunTime:F1}, layer time {(_nativeRunFields.LayerTimeSpent is { } spent ? spent.ToString("F1") : "absent")})");
-		return new WorldSnapshotDecode(checkpoint, _characters, null, _worldBlocks, _worldTransients, _nativeRunFields);
+		var placements = _enemyRosterCount == _enemies.Count && _enemyPlacements.Count == _enemies.Count ? _enemyPlacements : null;
+		return new WorldSnapshotDecode(checkpoint, _characters, null, _worldBlocks, _worldTransients, _nativeRunFields, placements);
 	}
 
 	/// <summary>
@@ -268,7 +271,18 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 				AddMapped(_removedEnemies, entry, session, id, KernelDomainWireMapper.FromWireEntityId, row, row.Removed);
 				return;
 			case SaveEnemyRow.EnemyKind when row.Enemy is not null:
-				AddMapped(_enemies, entry, session, id, KernelDomainWireMapper.FromWireEnemyState, row, row.Enemy);
+				if (TryMaterialize(session, row.Describe(), () => KernelDomainWireMapper.FromWireEnemyState(row.Enemy), out var enemy))
+				{
+					_enemies.Add(enemy);
+					if (row.Placement is { IsUsable: true } placement && !_enemyPlacements.ContainsKey(enemy.EntityId))
+					{
+						_enemyPlacements.Add(enemy.EntityId, placement);
+					}
+				}
+
+				return;
+			case SaveEnemyRow.RosterKind when row.RosterCount is >= 0 && _enemyRosterCount is null:
+				_enemyRosterCount = row.RosterCount;
 				return;
 			default:
 				session.Skip(row.Describe(), $"an enemy row declares an unusable kind '{row.Kind}'", _currentPath);

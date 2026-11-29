@@ -4,6 +4,7 @@ using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -12,28 +13,10 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.Runtime.Session.Persistence;
 
 /// <summary>
-/// The restore half of the save system: opening ONE archive and producing the run it
-/// describes — the kernel checkpoint, the world facts, and the characters each side
-/// claims. It is split out of <see cref="WorldSaveService"/>, which owns the CUT half
-/// (the trigger lifecycle and the world this session writes into); the two meet in
-/// exactly one place, the identity a restore produced, which the service adopts as its
-/// write target.
-///
-/// It also owns the two decisions only a restore can make:
-///
-/// - **A layer-end cut's character positions are not applied.** That snapshot names
-///   the layer being ENTERED and the restore regenerates it, so a position captured
-///   while the body still stood in the layer being left does not describe the world
-///   the restore builds (the native save carries no position at all, and the game
-///   places the body itself — <c>WorldGeneration.WorldPlacePlayer</c>). A mid-run cut
-///   names the layer its bodies stood in, so there the position IS restored.
-/// - **Which character the LOCAL player got.** It is the only one this process can put
-///   on a body, and it comes back with the outcome because the body does not exist yet
-///   (the scene loads after the click). The character-table slot it is also bound into
-///   cannot carry that meaning: the same slot holds the live 1 Hz snapshot.
-///
-/// It never decides WHETHER a continue may happen — the caller resolves the target
-/// world (<see cref="WorldSaveService.ContinueWorldId"/>) and owns that rule.
+/// Applies the world selected by <see cref="WorldSaveService"/> and hands its native
+/// state to the writers that run after generation. A mid-run cut carries character
+/// positions. A layer-end cut lets <c>WorldGeneration.WorldPlacePlayer</c> place bodies
+/// on the next layer. The returned local character belongs to that entry operation.
 /// </summary>
 internal sealed class WorldRestoreApplier(
 	WorldRepository? repository,
@@ -49,7 +32,8 @@ internal sealed class WorldRestoreApplier(
 	ILoggerFactory loggerFactory,
 	ILogger<WorldRestoreApplier> log,
 	IRestoredWorldEntitySource? worldEntities = null,
-	IRestoredItemIdSeed? restoredIds = null)
+	IRestoredItemIdSeed? restoredIds = null,
+	EnemyRosterPersistence? enemyRoster = null)
 {
 	/// <summary>The world-fact half: which restored row goes back to which table, and what could not be put back.</summary>
 	private readonly WorldFactRestore _factRestore = new(worldFacts, nativeWorldFacts, loggerFactory.CreateLogger<WorldFactRestore>());
@@ -79,6 +63,8 @@ internal sealed class WorldRestoreApplier(
 
 	/// <summary>The applied family's two-carrier comparison, run at the one seam where both are known in full (see <see cref="RestoredAppliedItemAudit"/>).</summary>
 	private readonly RestoredAppliedItemAudit _appliedItems = new(kernel, loggerFactory.CreateLogger<RestoredAppliedItemAudit>());
+
+	internal void CancelEnemyRoster() => enemyRoster?.Cancel();
 
 	/// <summary>
 	/// Reads the LOCAL peer a host-local kernel reset runs as (see
@@ -140,9 +126,9 @@ internal sealed class WorldRestoreApplier(
 	/// / <see cref="IRestoredWorldEntitySource"/> are optional by design) or whose arm a
 	/// layer-end cut just dropped is not owed, which is exactly what the two flags say.
 	/// </summary>
-	internal static IReadOnlyList<WorldRestoreHalf> LiveWorldHalves(bool worldEntityHalfArmed, bool itemReconcileArmed)
+	internal static IReadOnlyList<WorldRestoreHalf> LiveWorldHalves(bool worldEntityHalfArmed, bool itemReconcileArmed, bool enemiesArmed = false)
 	{
-		var halves = new List<WorldRestoreHalf>(3) { WorldRestoreHalf.WorldFacts };
+		var halves = new List<WorldRestoreHalf>(4) { WorldRestoreHalf.WorldFacts };
 		if (worldEntityHalfArmed)
 		{
 			halves.Add(WorldRestoreHalf.WorldEntities);
@@ -151,6 +137,11 @@ internal sealed class WorldRestoreApplier(
 		if (itemReconcileArmed)
 		{
 			halves.Add(WorldRestoreHalf.WorldItems);
+		}
+
+		if (enemiesArmed)
+		{
+			halves.Add(WorldRestoreHalf.Enemies);
 		}
 
 		return halves;
@@ -287,13 +278,22 @@ internal sealed class WorldRestoreApplier(
 		// checkpoint simply does not name those rows. The id seed below still reads the FULL
 		// checkpoint: a later claim must find those ids free.
 		var characterPlan = binder.Plan(decode.UsableCharacters);
-		var restored = kernel.Restore(WithoutUnclaimedCharacterRows(checkpoint, characterPlan));
+		var prepared = WithoutUnclaimedCharacterRows(checkpoint, characterPlan);
+		var kind = content.Manifest.Kind;
+		if (enemyRoster is not null)
+		{
+			prepared = EnemyRosterPersistence.Prepare(prepared, kind, decode.EnemyPlacements);
+		}
+
+		var restored = kernel.Restore(prepared);
 		if (!restored.Success)
 		{
 			var refusal = $"the kernel rejected the checkpoint: {restored.Error}";
 			log.LogError("Continue refused for world {WorldId}: {Refusal}", worldId, refusal);
 			return RefuseHolding(worldId, refusal, salvage);
 		}
+
+		enemyRoster?.Stage(prepared, kind, decode.EnemyPlacements, kernel.RestoreSequence);
 
 		// The ids this restore just re-issued, handed to their owner BEFORE anything can
 		// allocate: the archive's own rows state, per id space and per namespace, how far the
@@ -370,7 +370,8 @@ internal sealed class WorldRestoreApplier(
 			restoreSequence,
 			LiveWorldHalves(
 				worldEntityHalfArmed: _worldEntities?.HasPendingRestore ?? false,
-				itemReconcileArmed: _items?.RestoredWorldItemsPending ?? false));
+				itemReconcileArmed: _items?.RestoredWorldItemsPending ?? false,
+				enemiesArmed: enemyRoster?.IsPending ?? false));
 
 		// The summary is the account the caller logs (and S4's surface reads), so it
 		// is built from the WHOLE report — a backup fallback is repository-scope
@@ -384,6 +385,11 @@ internal sealed class WorldRestoreApplier(
 		// nothing, so naming its gaps would describe a degradation nobody gets.
 		var damages = new List<string>(recoveryAccount);
 		damages.AddRange(factDamage);
+		if (enemyRoster is not null && kind != WorldCutKind.LayerEnd && decode.EnemyPlacements is null
+			&& checkpoint.Enemies is { } enemies && enemies.Enemies.Count + enemies.Removed.Count > 0)
+		{
+			damages.Add("the archive has no complete enemy placement roster; the layer regenerates its enemies and retains saved removal IDs");
+		}
 		var boundKeys = new HashSet<string>(bound.BoundPlayerKeys, StringComparer.Ordinal);
 		foreach (var character in decode.UsableCharacters)
 		{

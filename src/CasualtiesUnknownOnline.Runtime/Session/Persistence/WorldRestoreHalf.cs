@@ -28,4 +28,7 @@ public enum WorldRestoreHalf
 
 	/// <summary>The restored world items, landed by the generation reconcile rather than by the world-entry seam.</summary>
 	WorldItems,
+
+	/// <summary>The saved enemy IDs and state bound to the regenerated layer's native bodies.</summary>
+	Enemies,
 }

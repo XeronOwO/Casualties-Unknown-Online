@@ -1,6 +1,7 @@
 using System;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Persistence;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Runtime.Session.Persistence;
@@ -115,7 +116,8 @@ internal sealed class WorldSaveFixture : IDisposable
 		IRestoredWorldItemSource? items = null,
 		ILoggerFactory? loggerFactory = null,
 		Func<DateTime>? utcNow = null,
-		SaveOptions? options = null)
+		SaveOptions? options = null,
+		EnemyRosterPersistence? enemyRoster = null)
 	{
 		repository ??= SaveTestRepository.Create(label);
 		loggerFactory ??= NullLoggerFactory.Instance;
@@ -144,7 +146,8 @@ internal sealed class WorldSaveFixture : IDisposable
 			worldEntities: worldEntities,
 			audit: audit,
 			items: items,
-			options: monitor);
+			options: monitor,
+			enemyRoster: enemyRoster);
 
 		return new WorldSaveFixture(service, repository, kernel, characters, session, worldFacts, content, audit, items, monitor, loggerFactory);
 	}

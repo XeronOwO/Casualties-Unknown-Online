@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameState;
+using CasualtiesUnknownOnline.GameState.Domains.Entities;
 
 namespace CasualtiesUnknownOnline.Runtime.Persistence;
 
@@ -21,7 +22,8 @@ public sealed record WorldSnapshotDecode(
 	string? Refusal,
 	IReadOnlyList<SaveWorldBlockRow>? WorldBlocks = null,
 	IReadOnlyList<SaveWorldTransientRow>? WorldTransients = null,
-	SaveNativeRunFields? NativeRunFields = null)
+	SaveNativeRunFields? NativeRunFields = null,
+	IReadOnlyDictionary<EntityId, SaveEnemyPlacement>? EnemyPlacements = null)
 {
 	public bool CanRestore => Checkpoint is not null;
 

@@ -3,6 +3,7 @@ using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Runtime.Session.Persistence;
@@ -31,6 +32,7 @@ internal static class SaveArchiveComposition
 		services.AddSingleton<SaveArchiveWriter>();
 		services.AddSingleton<SaveArchiveReader>();
 		services.AddSingleton<WorldSnapshotEncoder>();
+		services.AddSingleton<EnemyRosterPersistence>();
 		// The consistent cut's two observation halves: the Runtime probe reads the
 		// CUO-owned in-flight state, the restore audit carries a restore's
 		// live-world write back to the caller that started it.
@@ -95,7 +97,8 @@ internal static class SaveArchiveComposition
 			// The archive's policy knobs (S4.4): the interval autosave and the backup
 			// retention. The production plugin replaces this monitor with the BepInEx
 			// config-backed one; the default keeps the frozen values of §7.
-			options: p.GetRequiredService<IOptionsMonitor<SaveOptions>>()));
+			options: p.GetRequiredService<IOptionsMonitor<SaveOptions>>(),
+			enemyRoster: p.GetService<INativeWorldFacts>() is null ? null : p.GetRequiredService<EnemyRosterPersistence>()));
 		services.AddSingleton<IWorldSaveControl>(p => p.GetRequiredService<WorldSaveService>());
 	}
 }

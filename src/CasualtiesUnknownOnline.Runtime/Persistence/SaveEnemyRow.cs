@@ -14,15 +14,19 @@ namespace CasualtiesUnknownOnline.Runtime.Persistence;
 /// </summary>
 public sealed class SaveEnemyRow
 {
-	/// <summary>The row kind: <c>enemy</c> or <c>removed</c>.</summary>
+	/// <summary>The row kind: <c>enemy</c>, <c>removed</c>, or <c>roster</c>.</summary>
 	public string Kind { get; init; } = string.Empty;
 
 	public WireEnemyState? Enemy { get; init; }
 
 	public WireEntityId? Removed { get; init; }
 
-	public static SaveEnemyRow OfEnemy(EnemyState state) =>
-		new() { Kind = EnemyKind, Enemy = KernelDomainWireMapper.ToWireEnemyState(state) };
+	public SaveEnemyPlacement? Placement { get; init; }
+
+	public int? RosterCount { get; init; }
+
+	public static SaveEnemyRow OfEnemy(EnemyState state, SaveEnemyPlacement? placement = null) =>
+		new() { Kind = EnemyKind, Enemy = KernelDomainWireMapper.ToWireEnemyState(state), Placement = placement };
 
 	public static SaveEnemyRow OfRemoved(EntityId entityId) =>
 		new() { Kind = RemovedKind, Removed = KernelDomainWireMapper.ToWireEntityId(entityId) };
@@ -39,4 +43,5 @@ public sealed class SaveEnemyRow
 
 	public const string EnemyKind = "enemy";
 	public const string RemovedKind = "removed";
+	public const string RosterKind = "roster";
 }

@@ -133,11 +133,10 @@ definition or prefab a mod update removed, an unmappable id — is skipped by it
 root is not an array is a whole-file defect, never guessed at. A single-record table (a character
 file) is therefore an array of one entry; `run.json` writes one row per shape it carries (below).
 
-**A table whose facts have more than one shape writes typed rows.** `world-entities.json` rows
-carry `kind` (`trap-consumption` | `building-health` | `opened-entity` | `trap-state`) and the row's
-own payload; `enemies.json` rows carry `kind` (`enemy` | `removed`), where `removed` is the
-terminal tombstone that stops a killed enemy from being resurrected. A single-shape table writes
-its row type directly.
+**Tables with several shapes write typed rows.** `world-entities.json` uses `trap-consumption`, `building-health`,
+`opened-entity` and `trap-state`. In `enemies.json`, `enemy` carries the kernel fact and optional `placement`
+(spawn hint, position, rotation). `removed` keeps a terminal ID. An in-layer `roster` row records the complete
+live count, including zero. A single-shape table writes its row type directly.
 
 `run.json` carries two kinds: **`run`** (the kernel baseline) and **`native-run-fields`** (the run
 values no CUO domain owns — the run clock base and the recipe table's unlock state), and the native

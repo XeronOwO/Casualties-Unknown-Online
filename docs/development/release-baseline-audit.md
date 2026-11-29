@@ -22,7 +22,7 @@ Use this audit to pick the next development slice and qualify release claims. It
 | Enemies, traps and world objects | Body and entity reports, enemy pairing, mine blast and world blocks have dedicated paths and live cases. A same-frame pair of rock breaks each played its native sound on the receiver. | Guard, laser drone, fan, ceiling turret and piston need their own coverage. Check shared world writes and a victim's local damage against the game's mechanisms. |
 | Fluids, climate and trading | The host fluid projection, world drinking, radiation and trader paths exist with recorded live checks. Native trader menu and stock/offer handling are distinct. | Check closed or distant trade interactions after the 1.0.2 native dialogue changes, and verify liquid effect routing on the patient. One trader or drink case represents its own interaction. |
 | UI, input and player presentation | Settings, console completion, real drag, overlays, character selection, solo unlock isolation and body projections have registered cases. The formal Dune mode changes scene materials and remains local. | Cover changed trade overlay, auto-colour, and layer-end movement explicitly. Treat portrait, sound and UI-frame assertions as evidence separate from the underlying model. |
-| Plugin and distribution | The adapter is built against the formal DLL. The release package built successfully at the audit revision with 40 archive entries. It contains the core, native Steam runtime and three bundled plugins. Game DLLs and the acceptance channel were absent. | Test the release ZIP in a clean game install and run actual Steam play. Before the first CUO release, decide when the protocol baseline takes effect. `ProtocolVersion.Current` still names the unreleased baseline and the wire-surface drift comparison is inactive under that value. |
+| Plugin and distribution | The adapter targets the formal game DLL. A clean install loaded the release ZIP and verified 297 native patch targets on game build `26666273`. The archive includes both Steam libraries and three bundled plugins. | Exercise Steam play from the packaged install. Before the first CUO release, decide when the protocol baseline takes effect. `ProtocolVersion.Current` still names the unreleased baseline and the wire-surface drift comparison is inactive under that value. |
 
 ## Progression paths to investigate first
 
@@ -300,6 +300,21 @@ and opened `escapenote2`. The guest reached its own Escape screen on the
 same body while the host remained in the lab. The run finished in 89.1 s
 through cleanup. Both clients exited and the desktop display settings matched.
 
+## Clean release install
+
+`clean-package-smoke-20261130-01` exposed a loader failure when BepInEx tried
+to load CUO from the release ZIP in a fresh game copy. `Steamworks.NET.dll`
+was missing from the ZIP and the loader could not resolve `SteamService`.
+`5438f83b5` packages and checks both the managed and native Steam libraries.
+
+`clean-package-smoke-20261130-02` extracted the Release ZIP beside BepInEx
+5.4.23.4 in a second clean game copy and started it in the Steam3 sandbox.
+CUO reported build `0.1.0+5438f83b511e606a596c1be000b0993cffc757b6` and verified
+297 patch targets. BepInEx also loaded Music Share, Pinyin Search and Recursive
+Crafting. The ZIP held 41 entries and SHA-256
+`38F9A133BC178E011753504A671F5D12AFAC64B83930E89C0C070D47950D29A4`.
+The sandbox had no Steam client IPC, so this check covers offline startup.
+
 ## Runtime frame baseline
 
 Game build `26666273` and Unity `2022.3.62f3` ran as a single focused client in a fresh
@@ -335,11 +350,29 @@ stationary single-client scene. Tail delays still appeared and the p99 ranges ov
 The benchmark client exited and the game's display and audio settings matched the
 pre-launch snapshot. The benchmark did not compare a multiplayer host or trace GPU stalls.
 
+`perf-roster-tracked-20261130-04` used `0.1.0+8b3c2815f27ad95f49b9065f0ddc2628034d5631`
+to compare the per-frame scene union with the tracked set, in one 2560 × 1600
+session using the same sampling procedure. Both paths were measured through a
+temporary Harmony shim. All eight roster reads found 36 active animals and zero
+missing from tracking. The body held the same position in all four windows.
+
+| Window | Mean (ms) | p95 (ms) | p99 (ms) | Frames ≥ 33.3 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Scene union 1 | 6.381 | 7.680 | 10.754 | 2 |
+| Tracked set 1 | 5.060 | 5.937 | 8.774 | 1 |
+| Tracked set 2 | 5.013 | 6.015 | 9.205 | 2 |
+| Scene union 2 | 6.108 | 6.918 | 12.393 | 3 |
+
+The scene-union mean was 6.245 ms (about 160 FPS). The tracked-set mean was
+5.037 ms (about 199 FPS), a frame-time reduction of 19.3% in this scene.
+Generation, archive restore and guest adoption still scan the scene. The
+sampling client exited and restored desktop settings.
+
 ## Development order
 
 1. **Protect player progress.** The [save cut](../backlog/done/1.0-the-save-cut-that-never-commits.md), [rejoined item identity](../backlog/done/1.0-the-rejoined-member-keeps-its-own-id-for-a-seated-item.md) and [stock geyser placement recovery](../backlog/done/1.0-the-restore-cancels-its-own-wait.md) have real-client evidence. Retain those checks in the release regression.
 2. **Finish shared progression.** Close the alternative descent and layer-panel branches with explicit host/guest roles and native input where practical. A registered case should check the result on both clients.
 3. **Review formal-version content and changed native semantics.** Take the direct world writers first, followed by the item and medical branches with custody or patient effects. Carry the verified coverage back into the entity and item records. Keep cosmetic changes local when their reads and writes establish that scope.
-4. **Qualify a candidate release.** Verify a clean packaged install, real Steam and cross-transport handover, and the full milestone verdict on the recorded build. Routine development can use the recent core profile. Wait for a natural dump of the boxed-host stall while continuing independent work.
+4. **Qualify a candidate release.** Repeat the full milestone on the candidate and verify real Steam and cross-transport handover. Routine development can use the recent core profile. Capture a natural boxed-host stall when it recurs.
 
 The systematic scan covers the system boundaries, all native source filenames and the patch-level delta. Live verdicts come from the named scenarios. Individual prefab and asset variants, unregistered routes, and the Steam account-dependent work still need their own evidence.

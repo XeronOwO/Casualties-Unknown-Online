@@ -58,7 +58,7 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [The batch compares the two clients' live world](todo/1.0-the-batch-compares-live-world-state.md) — **High** — two reds, two rows, cause unknown.
 
 ### In progress
-- [One acceptance run covers every case](in-progress/1.0-one-acceptance-run-covers-every-case.md) — **High** — the tiers are gone; the run is being measured.
+- [One acceptance run covers every case](in-progress/1.0-one-acceptance-run-covers-every-case.md) — **High** — measure core and milestone coverage.
 - [Rebuild rows from the game](in-progress/1.0-rebuild-each-acceptance-row-from-the-game.md) — **High** — from the game, one row at a time.
 
 ### Review

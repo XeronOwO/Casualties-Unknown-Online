@@ -325,7 +325,7 @@ member, so an index entry cannot be parked on a row about something else.
 
 ## Gap list
 
-**Empty.** Every gap the 2026-09-09 audit opened has been closed; the record that closed each one is named in
+**No open row in this matrix.** The [release adaptation audit](../development/release-baseline-audit.md) tracks formal-game routes outside the original census. The record closing each 2026-09-09 gap is named in
 the last cell of the row it belonged to (E3, I5, I6, I8, N1, N8, R3/R4, W1, W2, W6). A new gap is opened as
 its own ticket and listed in `docs/backlog/README.md`; the row's verdict stays `Event-only gap` or
 `Fallback-only gap` until it lands, and `SyncCoverageGateTests` refuses such a row without an existing

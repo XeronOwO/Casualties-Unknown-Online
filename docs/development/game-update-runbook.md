@@ -106,17 +106,18 @@ that a fix preserved user-observable semantics without the game running.
 
 ## 6. Replay the acceptance run against the stored reading
 
-A contract can survive a game update while the game's own behaviour moves under it.
-After deploying the rebuilt mod, run the full suite — every case, one run — and compare its report with the
-stored one:
+A contract can survive a game update while the game's own behaviour moves under it. After deployment,
+run focused cases for changed native routes and the core suite. Use the full suite at the update or release
+milestone, as described in the [acceptance workflow](../acceptance/workflow.md). Compare like-for-like reports:
 
 ```powershell
 dotnet tools/acceptance/host/bin/Debug/net8.0-windows/CasualtiesUnknownOnline.AcceptanceHost.dll replay `
-    --baseline ".acceptance/full-41/report/report.json" `
+    --baseline "<previous-green-report.json>" `
     --candidate ".acceptance/<the new batch>/report/report.json"
 ```
 
-The baseline is the last recorded green run (`docs/acceptance/AGENTS.md`, rule 14).
+Choose the previous green run with the same case set and launch profile. Use the [current audit](release-baseline-audit.md)
+to see which native paths require evidence even if they already appear in a historical release note.
 The comparer prints the build stamp of both, the row set, the suite wall and every
 row's wall/log deltas. It exits 1 on a regression — a baseline row missing from the
 candidate, a verdict that stopped passing, a case past max(5 s, 20% of its baseline),

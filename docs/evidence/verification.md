@@ -8,12 +8,14 @@ is the entry point for that evidence chain.
 
 | Item | Value |
 |---|---|
-| Test suite | **2597 + 20 passed** (main suite + normative gates, Debug, 2026-09-09; final three-run median 40.1 s wall; fast `Category!=Integration` subset is 1 291 cases in ~14.5 s; parallel model, thread decision and the anti-rot gate are in [`test-parallelization.md`](test-parallelization.md)) |
-| Test feedback tiers | `Integration` trait on 219 full-stack/game-assembly/socket classes (1 306 cases); `TestClassSizeGateTests` caps any class at 40 real xUnit cases/data rows (current maximum 35) |
-| Build | `dotnet build` 0 warnings / 0 errors |
-| Format | Tracked-source `dotnet format` is clean; `--verify-no-changes` currently reports the generated `obj/Debug/net48/MyPluginInfo.cs`, so the documented baseline is “tracked sources clean” |
+| Test suite | **6,766 main tests + 836 normative gates passed** on 2026-11-29 at `d1ffb3e80`. The historical parallel test design and earlier timing are in [`test-parallelization.md`](test-parallelization.md). |
+| Test feedback tiers | The `Integration` trait marks full-stack, game-assembly and socket tests. `TestClassSizeGateTests` caps a class at 40 xUnit cases or data rows. |
+| Build | Debug and Release builds succeeded with two existing `MSB3270` warnings for the AMD64 Steamworks.NET reference. |
+| Format | Whole-solution `dotnet format --verify-no-changes --no-restore` passed at `d1ffb3e80`. |
 | Architecture | `SourceShapeGateTests.Architecture_OneTopLevelTypePerFileAndAggregateLimits` passes, including the former Phase E guard ports |
 | Event and entity checks | `RepositoryGateTests` covers event replay and entity event dispatch |
+
+See the [release adaptation audit](../development/release-baseline-audit.md) for the installation hash, live coverage and unverified formal-version routes.
 
 ## Gates
 

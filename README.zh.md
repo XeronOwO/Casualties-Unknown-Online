@@ -8,7 +8,7 @@
 
 ## 状态
 
-**积极开发中 —— 已适配 1.0 正式版。** 阶段 0–4（可行性、单人实体同步、实体生命周期、游戏主循环、公开 Mod API）已完成并通过运行时验证；类型化确定性游戏状态内核的迁移（阶段 A–E）也已完成。适配层现在按 1.0 程序集构建：队友的身体能渲染出来，物品名称与颜色、假肢、本局的设置和结局都能在客户端之间传递，两个客户端已经在正式版的同一个世界里会合过。完整文档地图见 [`docs/README.md`](docs/README.md)，当前架构见 [`docs/architecture/README.md`](docs/architecture/README.md)，已落地的决策见 [`docs/decisions/active.md`](docs/decisions/active.md)，具有约束力的 Mod API 契约见 [`docs/en/reference/mod-api.md`](docs/en/reference/mod-api.md)。
+**开发中，适配层基于游戏 1.0.2 程序集构建。** 本机 IP 直连已验证入局、物品与制作、医疗、世界变化和存档续玩。Steam 联机和双端结局仍有待验证的场景，详见[正式版适配审计](docs/development/release-baseline-audit.md)。项目资料见[文档地图](docs/README.md)、[当前架构](docs/architecture/README.md)和 [Mod API 契约](docs/zh/reference/mod-api.md)。
 
 ## 架构速览
 
@@ -28,7 +28,7 @@
 dotnet build CasualtiesUnknownOnline.slnx
 ```
 
-所有项目都面向 `net48`（BepInEx 5 加游戏的 Mono 运行时）。把插件部署进游戏的 `BepInEx/plugins/CasualtiesUnknownOnline/` 目录由 `deploy.ps1` 完成；面向玩家的发布包由 `tools/package-release.ps1` 生成。
+游戏插件面向 `net48`，用于 BepInEx 5 和游戏的 Mono 运行时。部分测试和验收工具面向 .NET 8。用 `tools/deploy.ps1` 部署插件，用 `tools/package-release.ps1` 生成面向玩家的 ZIP。
 
 ## 安装（玩家）
 

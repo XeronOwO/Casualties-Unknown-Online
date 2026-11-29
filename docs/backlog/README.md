@@ -56,6 +56,7 @@ What each open review ticket actually waits on (user decision, missing capabilit
 ## Ticket index
 
 ### Todo
+- [A guest can start the wrong ending](todo/1.0-the-guest-can-start-the-wrong-ending.md) — **High** — host choice and guest cutscene order.
 - [The batch compares the two clients' live world](todo/1.0-the-batch-compares-live-world-state.md) — **High** — two reds, two rows, cause unknown.
 - [The guest's body outlives its world](todo/1.0-the-guests-body-outlives-its-world.md) — **High** — the member's bag is empty after a rebuild.
 - [The bandage's holding never stamps on the press frame](todo/1.0-the-bandage-holding-never-stamps-on-the-press-frame.md) — **High** — the start edge is lost.

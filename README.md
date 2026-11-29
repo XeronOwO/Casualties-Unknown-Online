@@ -8,7 +8,7 @@ The base game ships without multiplayer. CUO adds Steam-based **Host + Guests** 
 
 ## Status
 
-**Active development — adapted to the 1.0 release.** Phases 0–4 (feasibility, single-player entity sync, entity lifecycle, game core loop, public Mod API) are complete and runtime-verified; the typed deterministic game-state kernel migration (Phases A–E) is also complete. The game adapter now builds against the 1.0 assemblies: a teammate's body renders, item names and colours, prosthetic limbs, the run's settings and the ending all travel between clients, and two clients met in one world on the release build. See [`docs/README.md`](docs/README.md) for the full documentation map, [`docs/architecture/README.md`](docs/architecture/README.md) for the active architecture, [`docs/decisions/active.md`](docs/decisions/active.md) for landed decisions, and [`docs/en/reference/mod-api.md`](docs/en/reference/mod-api.md) for the binding Mod API contract.
+**Active development — the adapter builds against the game's 1.0.2 assemblies.** Local IP-direct runs have exercised co-op entry, inventory and crafting, treatment, world changes and save/continue. The [release adaptation audit](docs/development/release-baseline-audit.md) records the measured coverage and remaining work on Steam play and shared endings. See the [documentation map](docs/README.md), [active architecture](docs/architecture/README.md) and [Mod API contract](docs/en/reference/mod-api.md).
 
 ## Architecture in Brief
 
@@ -28,7 +28,7 @@ Requires .NET SDK (see [`AGENTS.md`](AGENTS.md)).
 dotnet build CasualtiesUnknownOnline.slnx
 ```
 
-All projects target `net48` (BepInEx 5 + the game's Mono runtime). Deployment into the game's `BepInEx/plugins/CasualtiesUnknownOnline/` folder is handled by `deploy.ps1`; `tools/package-release.ps1` builds the player zip.
+The game plugin targets `net48` for BepInEx 5 and the game's Mono runtime. Some test and acceptance projects target .NET 8. Use `tools/deploy.ps1` to deploy the plugin and `tools/package-release.ps1` to build the player ZIP.
 
 ## Install (players)
 

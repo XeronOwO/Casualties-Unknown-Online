@@ -1,11 +1,12 @@
-# The game's own systems (1.0)
+# The formal game's own systems
 
 This folder maps the game as the mod must understand it. It is not the mod's design (that lives in
 `docs/design/mechanics/`, `surfaces/`, `items/`); it is the ground the mod stands on: what the game runs, what its
 rules are, and where the code says so.
 
-Source: the 1.0 release assemblies, decompiled once into `reversing/release-1.0/Assembly-CSharp/` (not in git — read it
-from disk). A page cites `File.cs:line` from that tree; a claim without a line is a note, not a rule.
+The original map cites the 1.0 release decompile under `reversing/release-1.0/Assembly-CSharp/`. The installed baseline
+is now 1.0.2, with a separate decompile under `reversing/release-1.0.2/Assembly-CSharp/`. Keep version-specific lines with
+their own tree and use the [release adaptation audit](../../development/release-baseline-audit.md) to identify changed routes.
 
 Method: read the system's own entry points and data in the decompiled source, write down the rule the player feels, and
 name the line that enforces it. A page is done when every player-visible rule in its area has a line, and the areas it
@@ -28,5 +29,3 @@ does not cover are named.
 
 Order of work: the pages the mod touches first (worldgen, items, medical, crafting), then combat/traps, then the rest.
 `principles.md` is written last, from the finished pages — never before them.
-
-Written so far: `worldgen-and-layers.md`, `items.md`, `medical.md`, `crafting.md`, `combat.md`, `traps-and-events.md`, `world-objects.md`, `fluids-and-climate.md`, `ui-and-settings.md`, `character-selection.md`, `console-and-save.md`, and `principles.md` (derived last).

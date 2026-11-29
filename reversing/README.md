@@ -16,9 +16,11 @@ so keep anything sensitive/derived inside and never stage it.
 
 With dnSpy.Console (path in `AGENTS.local.md` on the dev machine):
 
-```bash
-dnSpy.Console.exe -o reversing/Assembly-CSharp --project references/Assembly-CSharp.dll
+```powershell
+dnSpy.Console.exe --no-sln -o reversing/<build> "<game-dir>/CasualtiesUnknown_Data/Managed/Assembly-CSharp.dll"
 ```
+
+Use a fresh, build-specific output directory. Decompile from the installed Managed folder so dnSpy can resolve the game's Unity dependencies. Record the Steam build and assembly hash with any current native finding.
 
 ## What does NOT go here
 

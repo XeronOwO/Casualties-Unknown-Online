@@ -14,7 +14,7 @@ Every page of the corpus, one line each. `AGENTS.md` states the rules the pages 
 
 | Page | Holds |
 |---|---|
-| `game/README.md` | the 1.0 system map: what the game runs, the rules, the lines that say so |
+| `game/README.md` | the formal game system map and the version each native reading comes from |
 
 ## Mechanics
 
@@ -85,7 +85,7 @@ Every page of the corpus, one line each. `AGENTS.md` states the rules the pages 
 | `audit/README.md` | every ticket against the code and the corpus, one row each |
 | `audit/code.md` | every corpus page against the code, both directions |
 | `audit/sweep.md` | every production file, block by block, with its status |
-| `audit/native.md` | the game's own gameplay, area by area (parked until the CUO sweep ends) |
+| `audit/native.md` | the historical Demo native sweep, area by area. Use the release audit for current scope |
 
 ## Related reading
 

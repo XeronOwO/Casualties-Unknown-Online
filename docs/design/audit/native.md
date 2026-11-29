@@ -1,7 +1,7 @@
 # Native audit: the game's own gameplay design
 
-**Status: active (2026-10-25).** The CUO-side sweep is complete — `sweep.md` reads all 76 blocks and 2,289 files, `code.md`
-holds its 177 findings — so the walk of the game's own tree starts here, area by area, in the order the table below lists.
+**Historical Demo sweep, 2026-10-25.** The ledger below uses the Demo decompile. The [release adaptation audit](../../development/release-baseline-audit.md)
+compares the formal builds and records the development priorities for the installed game.
 
 The other two ledgers audit CUO against its tickets (`README.md`) and against its own code (`code.md`, `sweep.md`). This
 one audits the thing both are judged against: **the game's own gameplay**, read from the decompiled tree.
@@ -23,8 +23,7 @@ to call the right function.
 
 ## The areas
 
-`reversing/` is gitignored, so this table is a plan rather than a gate-checked census: it is walked by area, and the areas
-below are the whole of `Assembly-CSharp` (265 types). The CUO-side census (`sweep.md`) stays the mechanically enforced one.
+`reversing/` is gitignored. The areas below describe the 265 C# files in the Demo output. The CUO-side census (`sweep.md`) measures its own tree.
 
 | Area | Types it holds | Walks |
 |---|---|---|

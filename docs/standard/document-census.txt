@@ -457,6 +457,7 @@ docs/decisions/index.md | keep | spec | docs/evidence/selfchecks/mod-api/mod-con
 docs/development/agent-reference.md | keep | spec | docs/backlog/resolved/bilingual-human-docs.md
 docs/development/handoff.md | keep | index | docs/README.md
 docs/development/native-parity.md | keep | spec | docs/architecture/surfaces.md
+docs/development/release-baseline-audit.md | keep | claim | docs/README.md
 docs/architecture/surfaces.md | keep | spec | docs/architecture/README.md
 docs/design/AGENTS.md | keep | spec | docs/architecture/surfaces.md
 docs/contracts/design-comprehension-baseline.txt | keep | loaded | tests/CasualtiesUnknownOnline.NormativeGates.Tests/DesignComprehensionGateTests.cs
@@ -1422,6 +1423,7 @@ docs/backlog/todo/1.0-split-the-code-audit-ledger.md | keep | index | docs/backl
 docs/backlog/todo/1.0-the-save-cut-that-never-commits.md | keep | index | docs/backlog/README.md
 docs/backlog/done/1.0-the-game-window-never-takes-the-front.md | keep | index | docs/backlog/README.md
 docs/backlog/review/1.0-the-run-change-arrives-after-its-batches.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/1.0-the-guest-can-start-the-wrong-ending.md | keep | claim | docs/backlog/README.md
 docs/backlog/done/1.0-split-the-kernel-protocol-service.md | keep | index | docs/backlog/README.md
 docs/backlog/done/1.0-the-journal-repair-resends-forever.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/1.0-the-restore-cancels-its-own-wait.md | keep | index | docs/backlog/README.md

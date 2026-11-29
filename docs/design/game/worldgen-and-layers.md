@@ -20,8 +20,10 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
 
 - The trigger: a non-tutorial, non-regenerating world, no save panel open, alive, `biomeDepth != 9`,
   `biomeDepth != 10`, and `position.y < -halfHeight + 3.1f` (`:1138`).
-- It does not teleport. It sets `savePanel.SetActive(true)` and `body.forceWalk = true` (`:1158-1159`): the player walks
-  into the layer-end save panel, and the panel's Continue is what calls `RegenerateWorld(false)`.
+- In 1.0 the floor opens `savePanel` and sets `body.forceWalk` (`:1158-1159`). The panel's Continue calls `RegenerateWorld(false)`.
+- In 1.0.2 the native update sets `forceWalk` only when `allowlayerendmovement` is off. On ordinary layers below index 9 it
+  also closes the panel when the local body moves above the floor threshold in a live, settled world
+  (`reversing/release-1.0.2/Assembly-CSharp/WorldGeneration.cs:1157-1172`). The multiplayer panel still has to honour the living group rule.
 - The first frame of a new layer is protected by the game's own generation gate; the mod's `WorldStartGate` exists because
   a member's scene starts before the host's generation finishes.
 

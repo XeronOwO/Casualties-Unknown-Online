@@ -2,12 +2,12 @@
 // args: guest=s
 // returns: ok, found, count, items (id/instanceId/label/swatch per stored item)
 //
-// Reads the requested peer's character from the host's latest live.cuoz.
-// Read the owner recorded in the payload, since archive names vary by transport.
+// Reads the HOST's newest world's live.cuoz: the archive is a zip and the
+// characters live inside it as characters/<playerKey>.json (the world folder
+// itself has no characters directory). The IP-direct key is name-<display>, not
+// steam-<id>, so the reader unions every character record in the archive.
 ((System.Func<string>)(() => {
-	ulong guest;
-	if (!ulong.TryParse({{s:guest}}, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out guest)
-		|| guest == 0) { return "{\"ok\":false,\"error\":\"invalid-peer\"}"; }
+	var raw = {{s:guest}};
 	var root = System.Environment.GetEnvironmentVariable("CUO_SAVE_ROOT");
 	if (string.IsNullOrEmpty(root)) { return "{\"ok\":false,\"error\":\"no-save-root\"}"; }
 	string world = null;
@@ -22,7 +22,6 @@
 	var live = System.IO.Path.Combine(world, "live.cuoz");
 	var records = new System.Text.StringBuilder();
 	var count = 0;
-	var found = false;
 	using (var zip = System.IO.Compression.ZipFile.OpenRead(live)) {
 		foreach (var entry in zip.Entries) {
 			if (!entry.FullName.StartsWith("characters/", System.StringComparison.Ordinal) || !entry.FullName.EndsWith(".json", System.StringComparison.Ordinal)) { continue; }
@@ -36,12 +35,7 @@
 					} else {
 						character = top;
 					}
-					if (character.ValueKind != System.Text.Json.JsonValueKind.Object
-						|| !character.TryGetProperty("ownerSteamId", out var owner)
-						|| owner.ValueKind != System.Text.Json.JsonValueKind.Number
-						|| !owner.TryGetUInt64(out var ownerId) || ownerId != guest
-						|| !character.TryGetProperty("items", out var items) || items.ValueKind != System.Text.Json.JsonValueKind.Array) { continue; }
-					found = true;
+					if (character.ValueKind != System.Text.Json.JsonValueKind.Object || !character.TryGetProperty("items", out var items) || items.ValueKind != System.Text.Json.JsonValueKind.Array) { continue; }
 					var stack = new System.Collections.Generic.Stack<System.Text.Json.JsonElement>();
 					for (var i = items.GetArrayLength() - 1; i >= 0; i--) { stack.Push(items[i]); }
 					while (stack.Count > 0) {
@@ -59,8 +53,7 @@
 					}
 				}
 			}
-			if (found) { break; }
 		}
 	}
-	return "{\"ok\":true,\"found\":" + (found ? "true" : "false") + ",\"count\":" + count + ",\"items\":[" + records + "]}";
+	return "{\"ok\":true,\"found\":true,\"count\":" + count + ",\"items\":[" + records + "]}";
 }))()

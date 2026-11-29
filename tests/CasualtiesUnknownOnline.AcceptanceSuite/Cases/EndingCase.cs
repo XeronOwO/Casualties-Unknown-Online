@@ -15,6 +15,7 @@ internal sealed class EndingCase : AcceptanceCase
 	{
 		await CheckBranchAsync(context, hostScarf: false, guestFirst: false, cancellationToken).ConfigureAwait(false);
 		await FollowBreachToLabAsync(context, cancellationToken).ConfigureAwait(false);
+		await CheckLocalLabOutcomeAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Note(await context.Session.RestartRunAsync(cancellationToken).ConfigureAwait(false));
 		await CheckBranchAsync(context, hostScarf: true, guestFirst: true, cancellationToken).ConfigureAwait(false);
 		await Task.WhenAll(FinishMercAsync(context, false, cancellationToken), FinishMercAsync(context, true, cancellationToken)).ConfigureAwait(false);
@@ -149,6 +150,28 @@ internal sealed class EndingCase : AcceptanceCase
 		{
 			await Recipe(context, member, "surface-ending", cancellationToken, ("mode", "release")).ConfigureAwait(false);
 		}
+	}
+
+	private static async Task CheckLocalLabOutcomeAsync(CaseContext context, CancellationToken token)
+	{
+		Task<JsonElement?> Probe(bool member, string mode) => Recipe(context, member, "lab-biopod", token, ("mode", mode));
+		var hostBefore = await Probe(false, "read").ConfigureAwait(false);
+		var started = await Probe(true, "critical").ConfigureAwait(false);
+		context.Read("guest critical lab patient", started);
+		Require(Flag(started, "localPatient") && Flag(started, "cutscene") && Flag(started, "textVisible"),
+			"the native lab did not start its Biopod alternative for the guest: " + started);
+
+		var result = await WaitAsync(() => Probe(true, "dismiss"), state => Flag(state, "resultVisible"),
+			TimeSpan.FromSeconds(10), token).ConfigureAwait(false);
+		context.Read("guest Biopod end screen", result);
+		Require(Flag(result, "resultVisible") && Number(result, "body") == Number(started, "body"),
+			"the guest did not reach the native ending screen on its own body: " + result);
+
+		var hostAfter = await Probe(false, "read").ConfigureAwait(false);
+		context.Read("host while guest ends", hostAfter);
+		Require(Flag(hostAfter, "ok") && !Flag(hostAfter, "cutscene") && !Flag(hostAfter, "resultVisible")
+			&& Number(hostAfter, "body") == Number(hostBefore, "body"), "the guest's outcome affected the host's lab: " + hostAfter);
+		await WaitForPlayableAsync(context, member: false, token).ConfigureAwait(false);
 	}
 
 	private static async Task<JsonElement?> AdvanceEndingAsync(CaseContext context, bool member, Func<JsonElement?, bool> ready,

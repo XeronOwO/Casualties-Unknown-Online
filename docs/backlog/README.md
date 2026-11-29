@@ -68,7 +68,6 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [Rejoined member's item id](todo/1.0-the-rejoined-member-keeps-its-own-id-for-a-seated-item.md) — **High** — two ids for one item.
 
 ### In progress
-- [A cargo pod advances a guest's world alone](in-progress/1.0-cargo-pod-advances-a-guest-alone.md) — **High** — the host arbitrates cargo pod use.
 - [One acceptance run covers every case](in-progress/1.0-one-acceptance-run-covers-every-case.md) — **High** — the tiers are gone; the run is being measured.
 - [Rebuild rows from the game](in-progress/1.0-rebuild-each-acceptance-row-from-the-game.md) — **High** — from the game, one row at a time.
 
@@ -188,6 +187,7 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [1.0: dune mode needs no sync](done/1.0-dune-mode.md) — **Low** — presentation-only, read from the release code.
 - [1.0: the final layer's ending is the host's state](done/1.0-endings-authority.md) — **High** — the ending is the host's, in the run row and the save.
 - [A guest can start the wrong ending](done/1.0-the-guest-can-start-the-wrong-ending.md) — **High** — shared surface choice, playback and descent.
+- [A cargo pod advances a guest's world alone](done/1.0-cargo-pod-advances-a-guest-alone.md) — **High** — the host arbitrates cargo pod use.
 - [1.0: a prosthetic limb reaches the other clients](done/1.0-prosthetics.md) — **High** — the clone carries the peg limb.
 - [The wire carries a prosthetic](done/1.0-the-wire-carries-no-prosthetic.md) — **High** — the member's clone shows the owner's peg.
 - [The continued run's dropped rows](done/1.0-the-continued-run-meets-reports-for-items-it-never-carried.md) — **High** — a destroy is judged.

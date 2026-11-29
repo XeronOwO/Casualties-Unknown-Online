@@ -57,7 +57,6 @@ What each open review ticket actually waits on (user decision, missing capabilit
 ### Todo
 - [The batch compares the two clients' live world](todo/1.0-the-batch-compares-live-world-state.md) — **High** — two reds, two rows, cause unknown.
 - [The guest's body outlives its world](todo/1.0-the-guests-body-outlives-its-world.md) — **High** — the member's bag is empty after a rebuild.
-- [The heal's value does not stay on the body](todo/1.0-the-heals-value-does-not-stay-on-the-body.md) — **High** — four rows find no free slot.
 - [A relayed break never presents](todo/1.0-a-relayed-break-never-presents.md) — **High** — the member hears no break.
 - [The restore cancels its own wait](todo/1.0-the-restore-cancels-its-own-wait.md) — **High** — a world generated under a pending restore discards it.
 - [Rejoined member's item id](todo/1.0-the-rejoined-member-keeps-its-own-id-for-a-seated-item.md) — **High** — two ids for one item.
@@ -118,6 +117,8 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+
+- [Heal and item placement](done/1.0-the-heals-value-does-not-stay-on-the-body.md) — **High** — both bodies recovered in the full batch.
 
 - [Restored clone markers](done/1.0-the-hosts-clone-misses-a-marker.md) — **Medium** — the host renders both members' markers after Continue.
 

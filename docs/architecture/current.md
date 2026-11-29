@@ -121,8 +121,8 @@ The Application layer exists: the Runtime reaches the kernel through it
 (Runtime -> Application -> GameState) and declares no direct GameState reference. It owns the
 command admission seam (`Kernel/KernelCommandGateway.cs`, "who may submit") — a session-level
 decision rather than a domain one — and the kernel replication surface
-(`Kernel/KernelProtocolService.cs` with its command handler, state-stream, checkpoint and
-domain-mapper companions), together with the pure kernel <-> wire vocabulary
+(`Kernel/KernelProtocolService.cs` with its command handler, state-stream, guest batch,
+checkpoint and domain-mapper companions), together with the pure kernel <-> wire vocabulary
 (`Kernel/KernelWireMapper.cs`, `KernelPlayerInteractionWireMapper`, `KernelEnemyCombatWireMapper`,
 `KernelLimbWireMapper`, `KernelComponentWireMapper`, `ItemSpawnWireMapper`). The replication surface
 reads the Runtime through declared ports (`IKernelSessionFacts`, `IKernelFrameSender`,

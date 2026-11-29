@@ -73,7 +73,6 @@ What each open review ticket actually waits on (user decision, missing capabilit
   "queued" twice and never writes; two rows wait for it.
 - [The restore cancels its own wait](todo/1.0-the-restore-cancels-its-own-wait.md) — **High** — a world generated under a pending restore discards it.
 - [Rejoined member's item id](todo/1.0-the-rejoined-member-keeps-its-own-id-for-a-seated-item.md) — **High** — two ids for one item.
-- [The kernel protocol service is over its line ceiling](todo/1.0-split-the-kernel-protocol-service.md) — **Low** — 632 lines against a 600-line budget.
 
 ### In progress
 - [One acceptance run covers every case](in-progress/1.0-one-acceptance-run-covers-every-case.md) — **High** — the tiers are gone; the run is being measured.
@@ -131,6 +130,8 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+
+- [Give guest batch replay its own owner](done/1.0-split-the-kernel-protocol-service.md) — **Low** — guest revision ordering and range repair.
 
 - [The run's preset never reaches the start](done/1.0-the-runs-preset-never-reaches-the-start.md) — **High** — the world starts chipped.
 

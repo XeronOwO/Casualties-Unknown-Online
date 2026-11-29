@@ -10,8 +10,8 @@ using System.Threading;
 namespace CasualtiesUnknownOnline.Application.Kernel;
 
 /// <summary>
-/// Phase C kernel protocol service. It rides the existing transport as one
-/// one kernel-envelope frame whose payload is a
+/// Kernel protocol service. It rides the existing transport as a
+/// kernel-envelope frame whose payload is a
 /// <see cref="ProtocolFrame"/>. On the host it executes decoded commands and
 /// broadcasts committed batches; on the guest it restores checkpoints and
 /// applies committed batches to the replay kernel.
@@ -29,7 +29,7 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 	private readonly ILogger<KernelProtocolService> _log;
 	private readonly KernelProtocolCommandHandler _commandHandler;
 	private readonly List<CommittedBatch> _journal = [];
-	private readonly Dictionary<ulong, CommittedBatch> _pendingBatches = [];
+	private readonly GuestBatchReceiver _batchReceiver;
 	private readonly KernelStateStreamService _stateStreams;
 	private readonly GuestCheckpointReceiver _checkpointReceiver;
 	private readonly HashSet<ulong> _staleStreamEpochWarned = [];
@@ -96,6 +96,7 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 		_log = log;
 		_stateStreams = new KernelStateStreamService(session, sender, checkpointSource, payloadType => CreateHeader(payloadType, 0));
 		_checkpointReceiver = new GuestCheckpointReceiver(batches, log);
+		_batchReceiver = new GuestBatchReceiver(checkpointSource, batches, pendingCommands, SendCommand, log);
 		_commandHandler = new KernelProtocolCommandHandler(session, sender, items, execution, checkpointSource, refusedCreations, gateway, itemDataNormalizer, carriedRegistrations, log);
 		_batches.BatchCommitted += BroadcastCommittedBatch;
 		_session.SessionEnded += ResetSessionState;
@@ -308,7 +309,7 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 		_batches.ResetSessionState();
 		_journal.Clear();
 		_checkpointReceiver.ResetSessionState();
-		_pendingBatches.Clear();
+		_batchReceiver.Clear();
 		_nextMessageId = 0;
 		_announcedRunEpoch = 0;
 		_staleStreamEpochWarned.Clear();
@@ -344,7 +345,7 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 				_checkpointReceiver.HandleChunk(sender, frame.Checkpoint);
 				break;
 			case EnvelopeKind.CommittedBatch when frame.CommittedBatch is not null:
-				HandleCommittedBatch(sender, frame.CommittedBatch);
+				_batchReceiver.Receive(sender, frame.CommittedBatch);
 				break;
 			case EnvelopeKind.Command when frame.Command is not null && frame.Command.Header.PayloadType == WirePayloadType.CommandRejected:
 				HandleCommandRejected(frame.Command);
@@ -433,94 +434,6 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 		}
 
 		_commandHandler.Handle(sender, envelope);
-	}
-
-	private void HandleCommittedBatch(ulong sender, CommittedBatchEnvelope envelope)
-	{
-		var batch = KernelWireMapper.FromWireBatch(envelope.Batch, _checkpointSource.CreateCheckpoint().RunEpoch);
-		if (batch.RunEpoch.Value != _checkpointSource.CreateCheckpoint().RunEpoch.Value)
-		{
-			// A batch from a run the host has not announced yet is expected: the
-			// announcement and the batch travel on different paths (measured 14 ms
-			// apart on 2026-11-22), and the run's checkpoint carries the state that
-			// supersedes it. Only a batch from an OLDER run is a violation worth a
-			// warning; applying a newer one before the announcement is exactly what
-			// the epoch guard exists to prevent (2026-11-27: five such drops while a
-			// joining member was still entering the host's first run-2 world).
-			if (batch.RunEpoch.Value > _checkpointSource.CreateCheckpoint().RunEpoch.Value)
-			{
-				return;
-			}
-
-			_log.LogWarning("Batch from {Sender} has epoch {Epoch}; current is {Current} — dropped.",
-				sender, batch.RunEpoch.Value, _checkpointSource.CreateCheckpoint().RunEpoch.Value);
-			return;
-		}
-
-		// This guest's own command has been judged (audit row I5): the window closes at
-		// RECEIPT, before the revision guard below, because the host answers a re-report
-		// with the ORIGINAL batch — a revision this side may already hold.
-		_pendingCommands.ClearCommitted(batch.OperationId.Value);
-
-		var expected = _checkpointSource.CurrentGlobalRevision + 1;
-		if (batch.GlobalRevision > expected)
-		{
-			_log.LogWarning("Batch from {Sender} creates a revision gap: expected {Expected}, received {Received} — buffering and requesting range.",
-				sender, expected, batch.GlobalRevision);
-			_pendingBatches[batch.GlobalRevision] = batch;
-			RequestRange(expected, batch.GlobalRevision - 1);
-			return;
-		}
-
-		ApplyBatchAndDrain(batch, sender);
-	}
-
-	private void ApplyBatchAndDrain(CommittedBatch batch, ulong sender)
-	{
-		if (batch.GlobalRevision < _checkpointSource.CurrentGlobalRevision + 1)
-		{
-			return;
-		}
-
-		var result = _batches.Apply(batch);
-		if (!result.Success)
-		{
-			_log.LogWarning("Applying batch from {Sender} failed: {Message}", sender, result.Error);
-			return;
-		}
-
-		_log.LogDebug("Applied kernel batch {Operation} revision {Revision} from {Sender}.",
-			batch.OperationId.Value, batch.GlobalRevision, sender);
-
-		while (_pendingBatches.TryGetValue(_checkpointSource.CurrentGlobalRevision + 1, out var next))
-		{
-			_pendingBatches.Remove(_checkpointSource.CurrentGlobalRevision + 1);
-			var nextResult = _batches.Apply(next);
-			if (!nextResult.Success)
-			{
-				_log.LogWarning("Applying buffered kernel batch {Operation} revision {Revision} failed: {Message}",
-					next.OperationId.Value, next.GlobalRevision, nextResult.Error);
-				break;
-			}
-
-			_log.LogDebug("Applied buffered kernel batch {Operation} revision {Revision}.",
-				next.OperationId.Value, next.GlobalRevision);
-		}
-	}
-
-	private void RequestRange(ulong start, ulong end)
-	{
-		if (!_session.IsGuest || !_session.SessionActive || _session.HostSteamId == 0)
-		{
-			return;
-		}
-
-		SendCommand(new WireCommand
-		{
-			Kind = WireCommandKind.RangeRequest,
-			RangeStart = start,
-			RangeEnd = end,
-		}, WirePayloadType.RangeRequestCommand);
 	}
 
 	private void HandleRangeRequest(ulong sender, WireCommand command)

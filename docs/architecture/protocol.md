@@ -14,9 +14,9 @@ id 122) with a `ProtocolFrame` payload. The frame is designed to carry exactly o
 envelope; the kind is explicit so receivers can reject unknown envelopes before
 decoding the body. `ProtocolFrameValidator.TryValidate` rejects a frame that does
 not carry exactly one envelope, a header that disagrees with the envelope kind,
-and an unknown critical payload; `KernelProtocolService.HandleFrame` calls it on
-every received frame (`src/CasualtiesUnknownOnline.Protocol/Wire/ProtocolFrameValidator.cs:40-48`,
-`src/CasualtiesUnknownOnline.Application/Kernel/KernelProtocolService.cs:186`).
+and an unknown critical payload. `KernelProtocolService.HandleFrame` calls
+`ProtocolFrameValidator.TryValidate(frame, sender, out var validationError)`
+before dispatching to the host or guest path.
 
 | Envelope | Direction | Meaning | Source |
 |---|---|---|---|
@@ -36,12 +36,17 @@ The frame and enums:
 
 `KernelProtocolService` is the production protocol controller. It is bidirectional:
 on the host it executes decoded commands and broadcasts committed batches; on the
-guest it sends commands, restores checkpoints, and applies committed batches to the
-replay kernel. It also owns the journal, checkpoint chunks, pending batches, and
-session reset.
+guest it sends commands and dispatches incoming frames. It owns the host
+journal and coordinates session reset. `GuestCheckpointReceiver` assembles
+checkpoint chunks and restores the kernel. `GuestBatchReceiver` checks the
+run epoch, acknowledges the guest's pending commands, buffers revision gaps,
+and applies contiguous batches to the replay kernel. The receiver sends a
+range request through the same guest command path as other commands.
 
 - `src/CasualtiesUnknownOnline.Application/Kernel/KernelProtocolService.cs`
 - `src/CasualtiesUnknownOnline.Application/Kernel/KernelProtocolCommandHandler.cs`
+- `src/CasualtiesUnknownOnline.Application/Kernel/GuestCheckpointReceiver.cs`
+- `src/CasualtiesUnknownOnline.Application/Kernel/GuestBatchReceiver.cs`
 - `src/CasualtiesUnknownOnline.Runtime/Session/Handlers/KernelEnvelopeHandler.cs`
 
 ## Normal data flow

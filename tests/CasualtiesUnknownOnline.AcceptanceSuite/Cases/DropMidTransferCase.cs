@@ -40,6 +40,18 @@ internal sealed class DropMidTransferCase : AcceptanceCase
 		var memberBefore = await context.MemberRecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
 		context.Read("host bag before", hostBefore);
 		context.Read("member bag before", memberBefore);
+
+		// The row gives the member's OWN carried item, so it has to own one: the sample-mod row before it leaves two
+		// items and the leftover undo empties both bags, so the give answered no-item on the batch (2026-11-29 08:02,
+		// `.acceptance/full-73`). Staged here, not inherited from whatever the previous row left.
+		if (!Text(memberBefore, "ids").Contains(':', StringComparison.Ordinal))
+		{
+			var provided = await context.MemberRecipeAsync("item-provide", cancellationToken, ("type", "bandage"), ("mode", "create")).ConfigureAwait(false);
+			context.Read("member carry provided", provided);
+			Require(Boolean(provided, "ok"), "the member could not be given an item to carry: " + Raw(provided));
+			memberBefore = await context.MemberRecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
+			context.Read("member bag after providing", memberBefore);
+		}
 		var targetSlot = FreeSlot(hostBefore);
 		if (targetSlot < 0)
 		{

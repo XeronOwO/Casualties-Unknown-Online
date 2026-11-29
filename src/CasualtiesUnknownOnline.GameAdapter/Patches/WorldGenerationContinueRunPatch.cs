@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection.Emit;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
@@ -37,4 +41,28 @@ internal static class WorldGenerationContinueRunPatch
 	private static void Prefix() => InContinueRun = true;
 
 	private static void Postfix() => InContinueRun = false;
+
+	private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+	{
+		var code = instructions.ToList();
+		var floorGuards = code.Where(instruction => instruction.opcode == OpCodes.Bge_Un || instruction.opcode == OpCodes.Bge_Un_S).ToArray();
+		if (floorGuards.Length != 1)
+		{
+			throw new InvalidOperationException("The native Continue action's floor comparison changed.");
+		}
+
+		var guard = floorGuards[0];
+		var refused = guard.operand;
+		// The two operands are the native body height and floor line. Keep all scene and regeneration guards.
+		guard.opcode = OpCodes.Call;
+		guard.operand = AccessTools.Method(typeof(WorldGenerationContinueRunPatch), nameof(CanContinue));
+		code.Insert(code.IndexOf(guard) + 1, new CodeInstruction(OpCodes.Brfalse, refused));
+		return code;
+	}
+
+	private static bool CanContinue(float bodyY, float floorY)
+	{
+		var localBodyAtFloor = bodyY < floorY;
+		return PatchBridge.LayerPanel?.CanContinueFromLayerPanel(localBodyAtFloor) ?? localBodyAtFloor;
+	}
 }

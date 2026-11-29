@@ -28,11 +28,11 @@ co-op the choice must be one member's choice applied to a host-owned world.
   `!doingRegen && !generatingWorld && worldExists` are the clauses that ask "can this world take a regeneration right now?",
   "and the fourth — the local body standing at the layer's bottom — is the clause that ties the choice to the body that made
   it", which a member's admitted request must not be held to.
-- **The panel's native trigger is a height, and the host replaces it with the living share.**
-  `LayerPanelGate.cs`: "the native trigger asks one question — is the LOCAL body below `-halfHeight + 3.1`", which cannot
-  answer "whether the HOST's body is among the finished (a dead host has no bod[y]) and how much of the LIVING group is down
-  there", so the host "counts its own body (only while aliv[e]) … in-world member whose reported vitals say alive, and applies
-  `LayerPanelVisibility`".
+- **The host's panel and Continue action use the same living-share rule.** On ordinary layers, `LayerPanelGate`
+  counts every living body in the world and how many are below `-halfHeight + 3.1`. The required share can be met
+  while the host is elsewhere or dead. One late-frame pass shows the host panel or keeps the guest panel closed.
+  The host's Continue button rechecks the share and invokes native progression, which still checks that the world is ready.
+  Solo play uses the game's local-height rule. The Heart, surface and lab own their own transitions.
 - **The drill pod's trigger belongs to the living team, not to the nearest press.**
   `DrillPod.cs:18-33` fires after ONE body holds crouch under the pod for 5 s (inside `|x - pod.x| < 1.5` and
   `|y - pod.y| < 5`). In co-op that press starts a two-layer descent for the whole session, so the host applies
@@ -50,8 +50,7 @@ co-op the choice must be one member's choice applied to a host-owned world.
   use leaves the carrier's pod ready for a later attempt.
 - **A layer-relative request carries the generation it was made in.** `LayerAdvanceRequestMsg` "carries the requester's
   kernel generation stamp, the same (run epoch, layer index) identity every layer-relative world report carries, so the host
-  arbitrates it against the identity it stamps its own" — which is why a request from a layer the host has already left is
-  refused rather than applied to the new one, and why the panel appears only on the client whose own body is at the bottom.
+  arbitrates it against the identity it stamps its own". This refuses a request from a layer the host has already left.
 - **A layer's size is the game's own world-unit scale, and the corpus states it so labels cannot disagree.**
   `Runtime/World/WorldUnits.cs`: the game reports DEPTH "by multiplying world units by `0.3f`" (`WorldGeneration.cs`:
   `return -(this.body.transform.position.y - this.halfHeight) * 0.3f`) and converts back where it accumulates

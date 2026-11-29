@@ -235,11 +235,6 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 		_domains.Renderer.RefreshLocalCarrierAttach(localBody);
 	}
 
-	/// <summary>
-	/// The end-of-layer panel's late-frame write (<see cref="ILayerPanelVisibilityPump"/>): the host rule decides by the
-	/// LIVING group's share, and the game's own <c>WorldGeneration.Update</c> writes the same object every frame — so
-	/// this belongs to the last phase, where nothing overwrites it before the frame renders.
-	/// </summary>
 	void ILayerPanelVisibilityPump.PumpLayerPanelVisibility() => _domains.LayerPanel.Update();
 
 	void ICuoService.Stop() => Uninstall();

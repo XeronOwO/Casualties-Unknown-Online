@@ -1,18 +1,10 @@
 namespace CasualtiesUnknownOnline.Runtime.GameAdapter;
 
 /// <summary>
-/// The end-of-layer panel's late-frame pass. The host shell calls it from Unity's <c>LateUpdate</c> — the only phase
-/// that runs after every game and CUO <c>Update</c> and still before the frame renders — because the panel's
-/// visibility is decided by more than the native local-body test: the host rule needs the share of LIVING players at
-/// the floor, and the game's own <c>WorldGeneration.Update</c> writes the same object every frame. Writing from
-/// <c>Update</c> lost that race on the machine (the panel stayed hidden with both living bodies at the floor, read
-/// 2026-10-24), so the write belongs to the last phase.
+/// The co-op layer panel's late-frame pass reads the living group's state after the frame's updates.
 /// </summary>
 public interface ILayerPanelVisibilityPump
 {
-	/// <summary>
-	/// Shows or hides <c>WorldGeneration.savePanel</c> for the frame about to render: on the host in an active session
-	/// by the living group's share, and nowhere else.
-	/// </summary>
+	/// <summary>Shows the host panel when the living share reaches the threshold and keeps the guest panel hidden.</summary>
 	void PumpLayerPanelVisibility();
 }

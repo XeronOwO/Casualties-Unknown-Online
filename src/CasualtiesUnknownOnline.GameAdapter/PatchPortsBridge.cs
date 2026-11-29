@@ -74,11 +74,8 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains) : IFluidPatch
 
 	// ===== End-of-layer panel =====
 
-	/// <summary>
-	/// The end-of-layer panel's close, asked right after the game's own panel write
-	/// (<see cref="Patches.WorldGenerationPanelClosePatch"/>): the native latch re-opens whatever a later phase closed.
-	/// </summary>
-	public void CloseTheEndOfLayerPanelIfThisClientMustNotShowIt() => domains.LayerPanel.CloseThePanelThisClientMustNotShow();
+	public bool ControlsLayerPanelVisibility => domains.LayerPanel.ControlsVisibility;
+	public bool CanContinueFromLayerPanel(bool localBodyAtFloor) => domains.LayerPanel.CanContinue(localBodyAtFloor);
 
 	/// <summary>
 	/// The end-of-layer panel's "Save and exit" takes CUO's own cut instead of the game's native save (the user's

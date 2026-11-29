@@ -253,7 +253,8 @@ public class PatchBridgePortShapeGateTests
 		]),
 		("ILayerPanelPatchPort", AdapterDir + "ILayerPanelPatchPort.cs", false,
 		[
-			"CloseTheEndOfLayerPanelIfThisClientMustNotShowIt",
+			"ControlsLayerPanelVisibility",
+			"CanContinueFromLayerPanel",
 		]),
 		("IRunEndingPatchPort", AdapterDir + "IRunEndingPatchPort.cs", false,
 		[

@@ -100,6 +100,10 @@ internal static class RunCommand
 			if (owned)
 			{
 				launchArgs.AddRange(["--owned", "--ready-timeout", "60"]);
+				if (arguments.Optional("tile-start") is { } tileStart)
+				{
+					launchArgs.AddRange(["--tile-start", tileStart]);
+				}
 			}
 			else if (arguments.Optional("reuse") is null)
 			{

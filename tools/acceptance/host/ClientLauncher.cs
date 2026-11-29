@@ -20,10 +20,10 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 
 	private readonly LauncherOptions _options = options;
 	private readonly List<(string Name, string Url, bool Boxed, string Root, string? Box)> _clients = [];
-	private readonly List<Process> _started = [];
 	private readonly Dictionary<string, DateTime> _ownedStarts = [];
 	private readonly Dictionary<string, Process> _ownedProcesses = [];
 	private readonly StreamWriter? _logFile = OpenLog(options.OutDir);
+	private WindowTile[]? _tiles;
 
 	public IReadOnlyList<(string Name, string Url, bool Boxed, string Root, string? Box)> Clients => _clients;
 
@@ -46,6 +46,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		bool Restart,
 		bool Owned,
 		string? Only,
+		int TileStart,
 		string? SaveRoot,
 		string? PidsPath,
 		int SteamGraceSeconds,
@@ -58,11 +59,18 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			throw new InvalidOperationException("A managed group launches a fresh pair.");
 		}
 
-		// Arm the window hooks before any client process exists: a global hook is injected into the processes that start
-		// after it is installed, and only that gets the very first window (measured 2026-11-22: armed after
-		// `CreateProcess`, the white startup window was already created and raised).
-		WindowQuiet.InstallForImage("CasualtiesUnknown.exe");
 		BuildClientList();
+		if (_options.TileStart is 0 or 2 && _options.Owned)
+		{
+			_tiles = WindowTile.ReadPrimary();
+		}
+		else if (_options.TileStart != -1)
+		{
+			throw new InvalidOperationException("A tiled launch needs a managed group and a row starting at tile 0 or 2.");
+		}
+
+		// The two-pair coordinator installs one hook for both groups before launching either.
+		using var quiet = _options.Owned ? null : WindowQuiet.Install(_options.OutDir);
 		var needsSandbox = _clients.Any(candidate => candidate.Boxed);
 		if (needsSandbox && !EnsureSandboxService())
 		{
@@ -84,35 +92,45 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 				return false;
 			}
 
-			if (_options.Owned)
+			var alreadyRunning = Endpoints.IsOpen(client.Url) || (_options.Owned && Candidates(client).Count > 0);
+			if (_options.Owned && alreadyRunning)
 			{
-				if (Endpoints.IsOpen(client.Url) || Candidates(client).Count > 0)
-				{
-					throw new InvalidOperationException($"The managed {client.Name} already has a client or listener.");
-				}
+				throw new InvalidOperationException($"The managed {client.Name} already has a client or listener.");
+			}
+
+			if (client.Boxed && !alreadyRunning && (_options.Owned || BoxGameProcesses(client.Box!).Count == 0))
+			{
+				SyncPlugins(client);
+				EnsureBoxSteam(client.Box!);
+			}
+		}
+
+		foreach (var client in _clients)
+		{
+			if (stopping?.Invoke() == true)
+			{
+				return false;
 			}
 
 			StartClient(client);
-			if (_options.Owned)
-			{
-				if (!Endpoints.WaitAll([(client.Name, client.Url)], _options.ReadyTimeoutSeconds, Log, stopping))
-				{
-					Log($"FAIL: the managed {client.Name} endpoint did not become ready");
-					return false;
-				}
+		}
 
+		var ready = Endpoints.WaitAll([.. _clients.Select(c => (c.Name, c.Url))], _options.ReadyTimeoutSeconds, Log, stopping);
+		if (ready && _options.Owned)
+		{
+			foreach (var client in _clients)
+			{
 				var owner = Endpoints.ListeningProcessId(client.Url);
-				var process = OwnedCandidate(client);
+				var process = _ownedProcesses.GetValueOrDefault(client.Name) ?? OwnedCandidate(client);
 				if (process is null || process.Id != owner)
 				{
 					throw new InvalidOperationException($"The managed {client.Name} endpoint does not belong to its new game process.");
 				}
 
-				_ownedProcesses.Add(client.Name, process);
+				_ownedProcesses[client.Name] = process;
 			}
 		}
 
-		var ready = _options.Owned || Endpoints.WaitAll([.. _clients.Select(c => (c.Name, c.Url))], _options.ReadyTimeoutSeconds, Log, stopping);
 		Log($"endpoints ready={ready}");
 		if (stopping?.Invoke() == true)
 		{
@@ -145,7 +163,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		}
 
 		var missing = _clients.Where(c => !Endpoints.IsOpen(c.Url)).ToList();
-		if (missing.Count > 0)
+		if (!ready || missing.Count > 0)
 		{
 			foreach (var client in missing)
 			{
@@ -153,6 +171,15 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			}
 
 			return false;
+		}
+
+		foreach (var client in _clients)
+		{
+			var process = _ownedProcesses.GetValueOrDefault(client.Name) ?? Candidates(client).FirstOrDefault();
+			if (process is not null)
+			{
+				WindowQuiet.Release(process);
+			}
 		}
 
 		Log(string.Join(", ", _clients.Select(c => c.Name)) + " up (endpoints answered)");
@@ -217,23 +244,23 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 				throw new InvalidOperationException("A desktop game appeared before the managed host could start.");
 			}
 
-			// A process that has existed longer than a launch can take but still has no endpoint is
-			// a leftover, not a client coming up (measured 2026-11-20: the A3 relaunch left one and
-			// every later run sat on the 300 s endpoint budget). The endpoint is closed here, so the
-			// "never restart a client that answers" rule does not cover this process.
-			if (HostAge(existingHost) < TimeSpan.FromSeconds(30))
+			if (!WindowQuiet.IsAcceptanceClient(existingHost))
 			{
-				Log("host process exists; letting it come up");
-				return;
+				throw new CommandFailure(2, "The desktop game is already running. Close it before launching acceptance.");
 			}
 
-			Log($"host process {existingHost.Id} is stale ({HostAge(existingHost).TotalSeconds:F0} s old, no endpoint); stopping it");
-			StopQuietly(existingHost.Id);
-			WaitUntil(() => !Endpoints.IsOpen(client.Url), TimeSpan.FromSeconds(10));
+			Log("host process exists; letting it come up");
+			return;
 		}
 
 		RecordManagedStart(client.Name);
-		StartDetached(new ProcessStartInfo(hostExe) { WorkingDirectory = _options.GameDir }, "host");
+		var pid = StartDetached(new ProcessStartInfo(hostExe) { WorkingDirectory = _options.GameDir, Arguments = UnityArguments(client) }, "host");
+		if (_options.Owned)
+		{
+			var process = Process.GetProcessById(pid);
+			_ownedProcesses.Add(client.Name, process);
+			_ = process.SafeHandle;
+		}
 		Log("host started");
 	}
 
@@ -250,16 +277,27 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			return;
 		}
 
-		SyncPlugins(client);
-		EnsureBoxSteam(client.Box!);
 		RecordManagedStart(client.Name);
 		StartDetached(
 			new ProcessStartInfo(_options.SandboxieExe)
 			{
-				Arguments = $"/box:{client.Box} \"{Path.Combine(client.Root, "CasualtiesUnknown.exe")}\""
+				Arguments = $"/box:{client.Box} \"{Path.Combine(client.Root, "CasualtiesUnknown.exe")}\" {UnityArguments(client)}"
 			},
 			client.Name);
 		Log($"{client.Name} started");
+	}
+
+	private string UnityArguments((string Name, string Url, bool Boxed, string Root, string? Box) client)
+	{
+		const string arguments = "-cuo-acceptance -screen-fullscreen 0";
+		if (_tiles is null)
+		{
+			return arguments;
+		}
+
+		var tile = _tiles[_options.TileStart + (client.Name == "host" ? 0 : 1)];
+		Log($"{client.Name} tile {tile.Left},{tile.Top} {tile.Width}x{tile.Height}");
+		return $"{arguments} {tile.UnityArguments}";
 	}
 
 	private void RecordManagedStart(string name)
@@ -281,75 +319,39 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 	/// launcher was gone. Handing the child its own drained pipes removes the inherited handle, so the
 	/// read ends when the launcher's own process ends.
 	/// </summary>
-	private void StartDetached(ProcessStartInfo start, string name)
+	private int StartDetached(ProcessStartInfo start, string name)
 	{
 		DetachStandardHandles();
-		// The window must never rise over the person's work, and the flash before the game's own code runs is created
-		// by this call, not by anything the game does later. The documented lever is the startup information a parent
-		// hands to `CreateProcess`: `STARTF_USESHOWWINDOW` with `SW_SHOWNOACTIVATE` shows the window without activating
-		// it, from the first frame. Nothing a later process does can undo a window that was created activated.
 		var commandLine = "\"" + start.FileName + "\"" + (string.IsNullOrWhiteSpace(start.Arguments) ? string.Empty : " " + start.Arguments);
 		// An empty current directory is not "leave it alone": `CreateProcess` refuses the whole call with
 		// ERROR_INVALID_NAME (123). The boxed client passes no working directory, which is how its start failed.
 		var workingDirectory = string.IsNullOrWhiteSpace(start.WorkingDirectory) ? null : start.WorkingDirectory;
-		var pid = CreateWithoutActivation(start.FileName, commandLine, workingDirectory, out var thread, out var error);
+		var pid = CreateWithoutActivation(start.FileName, commandLine, workingDirectory, out var error);
 		if (pid == 0)
 		{
 			throw new InvalidOperationException($"could not start the {name}: {error}");
 		}
 
-		// The process is created suspended, so the hook is in place before it runs one instruction: created and then
-		// resumed, the first activation slipped through the gap between "the process exists" and "the hook is
-		// installed", and the white startup screen still came forward (measured 2026-11-22).
-		WindowQuiet.Install(pid);
-		ResumeThread(thread);
-		CloseHandle(thread);
-		var process = Process.GetProcessById(pid);
-		_started.Add(process);
-		// Sandboxie starts the boxed game itself, so the pid above can be the box's starter: the window the person sees
-		// belongs to a different process. Cover the game processes the boxes report as soon as they appear.
-		CoverBoxedGames();
+		Log($"{name} launch dispatched (PID {pid})");
+		return pid;
 	}
 
-	private static int CreateWithoutActivation(string exe, string commandLine, string? workingDirectory, out nint thread, out string error)
+	private static int CreateWithoutActivation(string exe, string commandLine, string? workingDirectory, out string error)
 	{
 		var info = new StartupInfo { cb = Marshal.SizeOf<StartupInfo>(), dwFlags = StartfUseShowWindow, wShowWindow = SwShowNoActivate };
-		// Created suspended: the hook has to be installed before the process can create and activate its window.
-		var ok = CreateProcess(exe, commandLine, nint.Zero, nint.Zero, false, CreateSuspended, nint.Zero, workingDirectory, ref info, out var created);
+		var ok = CreateProcess(exe, commandLine, nint.Zero, nint.Zero, false, 0, nint.Zero, workingDirectory, ref info, out var created);
 		if (!ok)
 		{
-			thread = nint.Zero;
 			error = "CreateProcess failed with " + Marshal.GetLastWin32Error();
 			return 0;
 		}
 
-		thread = created.hThread;
-		// The process handle is not needed: `GetProcessById` opens its own after the resume below.
+		CloseHandle(created.hThread);
 		CloseHandle(created.hProcess);
 		error = string.Empty;
 		return created.dwProcessId;
 	}
 
-	/// <summary>Covers the game processes a box started, not just the starter this class created.</summary>
-	private void CoverBoxedGames()
-	{
-		// The host's own box counts: a headless group runs its host inside a box, and its window takes the front just
-		// like a member's (2026-11-26 23:05).
-		foreach (var box in new[] { _options.GuestBox, _options.AltBox, _options.HostBox })
-		{
-			if (string.IsNullOrWhiteSpace(box))
-			{
-				continue;
-			}
-
-			foreach (var process in BoxGameProcesses(box))
-			{
-				WindowQuiet.Install(process.Id);
-			}
-		}
-	}
-
-	private const int CreateSuspended = 0x4;
 	private const int StartfUseShowWindow = 0x1;
 	private const short SwShowNoActivate = 4;
 
@@ -390,9 +392,6 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 
 	[DllImport("kernel32.dll", SetLastError = true)]
 	private static extern bool CloseHandle(nint handle);
-
-	[DllImport("kernel32.dll", SetLastError = true)]
-	private static extern uint ResumeThread(nint thread);
 
 	/// <summary>
 	/// Removes this process's own standard handles from what a child inherits. A redirected child still
@@ -501,22 +500,25 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 
 	private void RestartNamed()
 	{
-		foreach (var client in _clients.Where(c => c.Boxed))
+		var previous = _clients.Select(client => (Client: client, Processes: Candidates(client))).ToArray();
+		if (previous.SelectMany(slot => slot.Processes).Any(process => !WindowQuiet.IsAcceptanceClient(process)))
 		{
-			StopBoxGame(client.Box!);
+			throw new CommandFailure(2, "A game outside this acceptance launcher is running. Close it before restarting acceptance.");
 		}
 
-		if (_clients.Any(c => c.Name == "host" && !c.Boxed))
+		foreach (var (client, processes) in previous)
 		{
-			var hostExe = Path.GetFullPath(Path.Combine(_options.GameDir, "CasualtiesUnknown.exe"));
-			foreach (var process in HostCandidates(hostExe))
+			foreach (var process in processes)
 			{
-				StopQuietly(process.Id);
+				if (!process.HasExited)
+				{
+					process.Kill();
+				}
 			}
 
-			if (!WaitUntil(() => !HostCandidates(hostExe).Any() && !Endpoints.IsOpen(_options.HostUrl), TimeSpan.FromSeconds(10)))
+			if (!WaitUntil(() => processes.All(process => process.HasExited) && !Endpoints.IsOpen(client.Url), TimeSpan.FromSeconds(10)))
 			{
-				throw new InvalidOperationException("The game process or host endpoint is still active after stopping the named host.");
+				throw new InvalidOperationException($"The {client.Name} process or endpoint is still active after stopping the named client.");
 			}
 		}
 
@@ -713,28 +715,8 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 
 	private void RestartBoxGame((string Name, string Url, bool Boxed, string Root, string? Box) client)
 	{
-		StopBoxGame(client.Box!);
-		EnsureBoxSteam(client.Box!);
-		Process.Start(new ProcessStartInfo(_options.SandboxieExe)
-		{
-			Arguments = $"/box:{client.Box} \"{Path.Combine(client.Root, "CasualtiesUnknown.exe")}\"",
-			UseShellExecute = false,
-			CreateNoWindow = true
-		});
+		StartBoxGame(client);
 		Log($"{client.Name} restarted once (its earlier process exited before answering)");
-	}
-
-	private void StopBoxGame(string box)
-	{
-		foreach (var process in BoxGameProcesses(box))
-		{
-			StopQuietly(process.Id);
-		}
-
-		if (!WaitUntil(() => BoxGameProcesses(box).Count == 0, TimeSpan.FromSeconds(10)))
-		{
-			throw new InvalidOperationException($"The game in box '{box}' is still active after stopping it.");
-		}
 	}
 
 	private List<Process> BoxGameProcesses(string box)
@@ -912,30 +894,6 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		catch (Exception)
 		{
 			return false;
-		}
-	}
-
-	/// <summary>How long the process has existed; an unreadable start time is treated as fresh, so it is never killed blindly.</summary>
-	private static TimeSpan HostAge(Process process)
-	{
-		try
-		{
-			return DateTime.Now - process.StartTime;
-		}
-		catch (Exception)
-		{
-			return TimeSpan.Zero;
-		}
-	}
-
-	private static void StopQuietly(int pid)
-	{
-		try
-		{
-			Process.GetProcessById(pid).Kill(entireProcessTree: true);
-		}
-		catch (Exception)
-		{
 		}
 	}
 

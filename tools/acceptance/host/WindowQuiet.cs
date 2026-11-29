@@ -1,97 +1,103 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 
 namespace CasualtiesUnknownOnline.AcceptanceHost;
 
-/// <summary>
-/// Keeps a started client's windows from taking the foreground, including Unity's first white frame.
-/// </summary>
-/// <remarks>
-/// The game activates its own window a moment after `CreateProcess` returns, and it does so before any managed code
-/// inside it runs - so neither the startup information we hand to `CreateProcess` nor a plugin can stop that first
-/// activation. The system does ask a CBT hook before activating a window, and a nonzero answer cancels it; a global CBT
-/// hook needs a native library, which is `tools/native/window-quiet` (see the ticket
-/// `docs/backlog/todo/1.0-the-game-window-never-takes-the-front.md`). Everything here degrades to a single log line: a
-/// missing library must not stop a run.
-/// </remarks>
-internal static class WindowQuiet
+/// <summary>Installs the pre-Unity hook for explicitly marked acceptance launches.</summary>
+internal sealed class WindowQuiet : IDisposable
 {
 	[UnmanagedFunctionPointer(CallingConvention.StdCall)]
-	private delegate int QuietInstallDelegate(uint processId);
+	private delegate int QuietInstallDelegate();
 
 	[UnmanagedFunctionPointer(CallingConvention.StdCall)]
 	private delegate void QuietRemoveDelegate();
 
-	[UnmanagedFunctionPointer(CallingConvention.StdCall, CharSet = CharSet.Unicode)]
-	private delegate int QuietInstallImageDelegate(string image);
+	private const string Accepted = "CUO.AcceptanceWindow";
+	private const string LibraryName = "acceptance-window.dll";
+	private static readonly uint ReleaseMessage = RegisterWindowMessage("CUO.AcceptanceWindow.Release");
 
-	private static QuietInstallDelegate? _install;
-	private static QuietInstallImageDelegate? _installImage;
-	private static QuietRemoveDelegate? _remove;
-	private static bool _looked;
+	private readonly QuietRemoveDelegate _remove;
+	private readonly nint _library;
 
-	/// <summary>
-	/// Arms the hooks before any client exists, matching the game's image name.
-	/// </summary>
-	/// <remarks>
-	/// A global hook is injected into the processes that start after it is installed, so arming it first is what makes
-	/// the client's very first window visible to it. Installed after `CreateProcess`, the same hook arrived a moment too
-	/// late and the white startup window had already been created and raised (measured 2026-11-22).
-	/// </remarks>
-	internal static void InstallForImage(string image)
+	private WindowQuiet(nint library, QuietRemoveDelegate remove)
 	{
-		Load();
-		if (_installImage is null)
-		{
-			return;
-		}
+		_library = library;
+		_remove = remove;
+	}
 
-		if (_installImage(image) == 0)
+	internal static WindowQuiet? Install(string output, bool required = false)
+	{
+		try
 		{
-			Console.Error.WriteLine($"[window-quiet] the hooks could not be armed for '{image}'.");
+			var path = FindLibrary() ?? throw new DllNotFoundException("Build tools/build-native.ps1 first.");
+			// A global hook may stay loaded in another process until its message loop next wakes.
+			// Stage it outside the build tree so that process cannot lock the next build's output.
+			var payload = File.ReadAllBytes(path);
+			var hash = Convert.ToHexString(SHA256.HashData(payload));
+			Directory.CreateDirectory(output);
+			var staged = Path.Combine(Path.GetFullPath(output), $"acceptance-window-{hash[..16]}.dll");
+			if (!File.Exists(staged))
+			{
+				File.WriteAllBytes(staged, payload);
+			}
+			var library = NativeLibrary.Load(staged);
+			try
+			{
+				var install = Marshal.GetDelegateForFunctionPointer<QuietInstallDelegate>(NativeLibrary.GetExport(library, "QuietInstall"));
+				var remove = Marshal.GetDelegateForFunctionPointer<QuietRemoveDelegate>(NativeLibrary.GetExport(library, "QuietRemove"));
+				if (install() == 0)
+				{
+					throw new InvalidOperationException("The startup hooks could not be installed.");
+				}
+
+				return new WindowQuiet(library, remove);
+			}
+			catch
+			{
+				NativeLibrary.Free(library);
+				throw;
+			}
+		}
+		catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or InvalidOperationException)
+		{
+			if (required)
+			{
+				throw new CommandFailure(2, $"[window-quiet] {error.Message}");
+			}
+
+			Console.Error.WriteLine($"[window-quiet] {error.Message}");
+			return null;
 		}
 	}
 
-	private static void Load()
+	internal static bool IsAcceptanceClient(Process process)
 	{
-		if (_looked)
-		{
-			return;
-		}
+		process.Refresh();
+		return GetProp(process.MainWindowHandle, Accepted) != 0;
+	}
 
-		_looked = true;
-		var path = FindLibrary();
-		if (path is null)
+	internal static void Release(Process process)
+	{
+		process.Refresh();
+		var window = process.MainWindowHandle;
+		if (window != 0 && GetProp(window, Accepted) != 0)
 		{
-			Console.Error.WriteLine("[window-quiet] the native helper is not built; the clients may take the foreground.");
-			return;
-		}
-
-		try
-		{
-			var library = NativeLibrary.Load(path);
-			_install = Marshal.GetDelegateForFunctionPointer<QuietInstallDelegate>(NativeLibrary.GetExport(library, "QuietInstall"));
-			_installImage = Marshal.GetDelegateForFunctionPointer<QuietInstallImageDelegate>(NativeLibrary.GetExport(library, "QuietInstallImage"));
-			_remove = Marshal.GetDelegateForFunctionPointer<QuietRemoveDelegate>(NativeLibrary.GetExport(library, "QuietRemove"));
-		}
-		catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
-		{
-			Console.Error.WriteLine($"[window-quiet] {Path.GetFileName(path)} could not be loaded: {error.Message}");
+			PostMessage(window, ReleaseMessage, 0, 0);
 		}
 	}
 
 	private static string? FindLibrary()
 	{
-		var beside = Path.Combine(AppContext.BaseDirectory, "window-quiet.dll");
+		var beside = Path.Combine(AppContext.BaseDirectory, LibraryName);
 		if (File.Exists(beside))
 		{
 			return beside;
 		}
 
-		// `dotnet run` keeps the build output under `tools/acceptance/host/bin/...`; walk up to the repository root and
-		// take the script's output, so a run from the working tree still finds a freshly built helper.
 		for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
 		{
-			var candidate = Path.Combine(directory.FullName, "artifacts", "native", "window-quiet.dll");
+			var candidate = Path.Combine(directory.FullName, "artifacts", "native", LibraryName);
 			if (File.Exists(candidate))
 			{
 				return candidate;
@@ -101,21 +107,19 @@ internal static class WindowQuiet
 		return null;
 	}
 
-	/// <summary>Asks the helper to cancel activation of every window the given process creates.</summary>
-	internal static void Install(int processId)
+	public void Dispose()
 	{
-		Load();
-		if (_install is null)
-		{
-			return;
-		}
-
-		if (_install((uint)processId) == 0)
-		{
-			Console.Error.WriteLine($"[window-quiet] the hook could not be installed for process {processId}.");
-		}
+		_remove();
+		NativeLibrary.Free(_library);
 	}
 
-	/// <summary>Drops the hook; the launcher calls this on shutdown.</summary>
-	internal static void RemoveAll() => _remove?.Invoke();
+	[DllImport("user32.dll", EntryPoint = "RegisterWindowMessageW", CharSet = CharSet.Unicode)]
+	private static extern uint RegisterWindowMessage(string name);
+
+	[DllImport("user32.dll", EntryPoint = "GetPropW", CharSet = CharSet.Unicode)]
+	private static extern nint GetProp(nint window, string name);
+
+	[DllImport("user32.dll", EntryPoint = "PostMessageW")]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	private static extern bool PostMessage(nint window, uint message, nint wParam, nint lParam);
 }

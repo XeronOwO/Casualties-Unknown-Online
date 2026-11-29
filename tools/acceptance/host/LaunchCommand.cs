@@ -59,6 +59,7 @@ internal static class LaunchCommand
 			Restart: arguments.Optional("restart") is not null,
 			Owned: arguments.Optional("owned") is not null,
 			Only: arguments.Optional("only"),
+			TileStart: arguments.OptionalNumber("tile-start", -1),
 			SaveRoot: arguments.Optional("save-root"),
 			PidsPath: arguments.Optional("pids"),
 			SteamGraceSeconds: arguments.OptionalNumber("steam-grace", 60),

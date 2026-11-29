@@ -41,13 +41,13 @@ Use the ticket's acceptance criteria, reproduction matrix or final acceptance pr
 row table first and records it, so the verdict cannot be reverse-engineered from the result.
 
 Keep cases that share a world or save in one group. Serial execution is the default.
-For a two-pair run, start from an idle game and use a fresh output directory. Clients start one at a time.
+For a two-pair run, build the window hook once with `tools/build-native.ps1` and start from an idle game with a fresh output directory.
 
 ```powershell
 dotnet run --project tools/acceptance/host -- run-pairs --game-dir "<game-dir>" --out "<new-dir>" --suite-a starting-supplies,run-end --suite-b block-reconcile,late-join
 ```
 
-Use `--serial` for the same groups at lower load. Both modes isolate ports, processes, saves and reports.
+The parallel run dispatches all four clients before waiting for readiness. Windows start behind existing work and tile the primary monitor's work area. Use `--serial` for the same groups at lower load.
 Use two-client cases without process restarts. Press Ctrl+C or create an empty `stop` file in the output directory to stop both groups.
 
 Record the verdict and measured evidence for each case the run claims.

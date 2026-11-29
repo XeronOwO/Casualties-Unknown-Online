@@ -1,5 +1,5 @@
 # Builds the native helpers the acceptance host loads. Nothing here is shipped to players; the client-side
-# `window-quiet.dll` is only copied next to the launcher (see the ticket on the game window never taking the front).
+# `acceptance-window.dll` is only copied next to the launcher.
 #
 # The Visual Studio installation is found through vswhere first and through the two usual roots second, so the script
 # works on a machine where only Build Tools are installed.
@@ -14,7 +14,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $output = Join-Path $root 'artifacts\native'
 $source = Join-Path $root 'tools\native\window-quiet\window-quiet.c'
-$object = Join-Path $output 'window-quiet.obj'
+$object = Join-Path $output 'acceptance-window.obj'
 
 function Find-VcVars {
     $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
@@ -42,10 +42,10 @@ if (-not $vcvars) {
 
 New-Item -ItemType Directory -Force -Path $output | Out-Null
 
-$command = '"{0}" >nul && cl /nologo /LD /O2 /W4 /Fo:"{1}" /Fe:"{2}" "{3}" user32.lib' -f $vcvars, $object, (Join-Path $output 'window-quiet.dll'), $source
+$command = '"{0}" >nul && cl /nologo /LD /O2 /W4 /Fo:"{1}" /Fe:"{2}" "{3}" user32.lib shell32.lib comctl32.lib' -f $vcvars, $object, (Join-Path $output 'acceptance-window.dll'), $source
 & cmd.exe /c $command
 if ($LASTEXITCODE -ne 0) {
     throw "cl.exe failed with exit code $LASTEXITCODE"
 }
 
-Write-Host "built $output\window-quiet.dll"
+Write-Host "built $output\acceptance-window.dll"

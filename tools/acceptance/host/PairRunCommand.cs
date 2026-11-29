@@ -92,21 +92,18 @@ internal static class PairRunCommand
 			var bPath = Path.Combine(output, "b");
 			var serial = options.Optional("serial") is not null;
 			int? exitB = null;
-			using var a = StartGroup(aPath, suiteA, firstPort, []);
+			using var quiet = WindowQuiet.Install(output, required: true);
+			using var a = StartGroup(aPath, suiteA, firstPort, "0", []);
 			try
 			{
 				if (serial)
 				{
 					a.WaitForExit();
 				}
-				else
-				{
-					WaitForFirstGroup(a, Path.Combine(aPath, "pids.json"));
-				}
 
-				if (!File.Exists(stopFile) && (!a.HasExited || a.ExitCode == 0 || File.Exists(Path.Combine(aPath, "pids.json"))))
+				if (!File.Exists(stopFile) && (!serial || a.ExitCode == 0 || File.Exists(Path.Combine(aPath, "pids.json"))))
 				{
-					using var b = StartGroup(bPath, suiteB, secondPort,
+					using var b = StartGroup(bPath, suiteB, secondPort, "2",
 					[
 						"--host-box", first.AltBox, "--host-root", first.AltRoot, "--host-url", first.AltUrl,
 						"--guest-box", secondBox, "--guest-root", secondRoot, "--guest-url", secondUrl,
@@ -136,10 +133,10 @@ internal static class PairRunCommand
 			return summary.cancelled ? 130 : passA && passB ? 0 : 1;
 		}
 
-		Process StartGroup(string path, string[] names, int port, string[] overrides)
+		Process StartGroup(string path, string[] names, int port, string tileStart, string[] overrides)
 		{
 			return StartDotnet(repo, [Assembly.GetExecutingAssembly().Location, "run", "--owned", "--fresh", "--no-build",
-				"--game-dir", game, "--facts", factsPath, "--out", path, "--stop-file", stopFile, "--ip-port",
+				"--game-dir", game, "--facts", factsPath, "--out", path, "--tile-start", tileStart, "--stop-file", stopFile, "--ip-port",
 				port.ToString(System.Globalization.CultureInfo.InvariantCulture), "--suite", string.Join(',', names), .. overrides]);
 		}
 	}
@@ -229,13 +226,6 @@ internal static class PairRunCommand
 		}
 
 		return Process.Start(info) ?? throw new InvalidOperationException("The managed suite process did not start.");
-	}
-
-	private static void WaitForFirstGroup(Process process, string pids)
-	{
-		while (!File.Exists(pids) && !process.WaitForExit(250))
-		{
-		}
 	}
 
 	private static bool ReadVerdict(string group, int? exitCode, string[] expected)

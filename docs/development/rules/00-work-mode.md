@@ -41,6 +41,18 @@ The frame of every round; [why.md](why.md) holds what measured these checks.
 - The summary written when compressing carries the root `AGENTS.md` card and the walked steps' constraints; without
   them it is not a compression.
 
+## The item's own list
+
+- Reading the step's rules was not enough: on 2026-11-29 one item broke five rules it had just printed. A step's
+  constraint says what class of work this is; the ITEM's list says what it will be held to, and it is written before the
+  hand moves: `tools/act.ps1 -Step N -Intent "..." -Rules "<clause>; <clause>; <clause>"` (at least three, each at least
+  twelve characters), recorded in the gitignored `.acceptance/work-item-rules.json`.
+- The item ends with the same list answered in order: `-Verdicts "kept; broken (the break); ..."`. A broken clause is
+  named with what broke it, in the same answer the plan's own summary carries - never rounded up to kept.
+- The mechanical half is the commit hook (`tools/check-item-rules.ps1`): a commit that ends an item with fewer verdicts
+  than clauses is refused, and a commit carrying a broken clause prints it. The hook is the fallback, not the point; the
+  point is that the list exists in words before the first edit and is answered honestly at the end.
+
 ## The documents outrank the plan
 
 - Before touching a surface, read the page that owns it: the design corpus, the ticket, the recipe or tool contract.

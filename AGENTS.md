@@ -31,18 +31,30 @@ every round together with step 0, and it travels inside every compression summar
    note, and only then write a file, change code, commit or start a run. An action taken without that line is redone.
    `tools/act.ps1` refuses an intent that carries only a plan: `-Intent "class: <doc|code|commit|batch|answer> rule:
    <the constraint that binds it> …"`. Its print is never piped — a cut print is an unread step.
+   **The work item carries its own list of rules**: at the start of an item, write the rules that item will be held to
+   (the ones this card and the step files state for the classes it touches) into the item's first note; at the end,
+   walk that list and mark each one kept or broken, naming every break. The list is what makes "I will follow the rules"
+   checkable by the reader instead of a promise; it is not a gate, and the gate is never the reason a rule is kept.
+   The list is recorded by `-Rules "<clause>; <clause>; <clause>"` (at least three, each at least twelve characters) and
+   answered by `-Verdicts "kept; broken (the break); …"` in the same order; the record lives in the gitignored
+   `.acceptance/work-item-rules.json`, and the commit hook refuses a commit that ends an item with the list unanswered.
 1. **Writing or editing a document**: who opens it, and when? At most 400 lines, at most 5,120 bytes for an instruction
    file; every reading it cites has a copy in the repository (a gitignored path is a void a reader cannot open); no
    machine path, host name, account or key anywhere in the tree.
 2. **Changing code**: the four lines exist before the first edit — the reading, the line that produces it, the chain
    from the player's action to that line, and why removing it is the cause and not the symptom; the step's two rule
-   files were read in full this round; no check is deleted or weakened to make the change land; a tracked file is edited
+   files were read in full this round; **zero game clients are running** (a source change means a deploy, so a client
+   that is up only locks what the deploy overwrites — measured 2026-11-29: two clients from 11:27 sat through three
+   `src` edits); no check is deleted or weakened to make the change land; a tracked file is edited
    with the editing tool, never assembled or rewritten through the shell.
 3. **Committing**: build, test and format green; the staged diff re-read for machine facts and for references a reader
    cannot open; the delivery checklist filled with evidence; a user's wording changed only where the user pointed.
 4. **Running acceptance**: every row's own wait and round trip is already cut to the bone — what measures nothing is
    deleted, serial trips are one trip — before a single batch starts; a batch is the last reading, never a probe;
-   "change a line, run, look" is forbidden.
+   "change a line, run, look" is forbidden. **A wait hangs on a signal, never on a clock**: the game's own state
+   (scene, world, item, limb) or our product's write is what a row reacts to; `Task.Delay`/`Thread.Sleep`/`Start-Sleep`
+   is not a wait, and shortening one is not a fix (measured 2026-11-29: the user read 40.6 s → 12 s and said it is still
+   waiting; 281 such calls were in the tree).
 5. **Quoting the user**: read the Chinese as written and keep the words verbatim; never translate into English in order
    to understand it; a correction becomes a rule or a ticket diff in the same round, never "understood".
 6. **Before compressing context**: land the pits, the decisions and the constraints; the summary carries this card

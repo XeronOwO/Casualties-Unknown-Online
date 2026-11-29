@@ -18,13 +18,26 @@ param(
     # lay out the full chain; you started from a hunch, so the edit was bound to be wrong", translated).
     # Stating the intent before the rules print is not a promise; it is the plan the rules are read against.
     [string]$Intent,
+    # THE WORK ITEM'S OWN RULES (2026-11-29). The card in the root AGENTS.md asks the item to carry the list of rules it
+    # will be held to; this is where that list is recorded and checked. Entering a step now needs -Rules with at least
+    # three clauses, each a checkable constraint for THIS item (not a restatement of the step). -Verdicts answers the
+    # list at the item's end, one verdict per clause, and a missing or short answer refuses. The failure it answers: the
+    # rules were printed every round and the item was still worked wrong, because nothing in the round ever said which
+    # clauses it was actually keeping.
+    [string]$Rules,
+    [string]$Verdicts,
     [string]$MarkerPath = '.acceptance/active-step.txt'
 )
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
-$rules = Join-Path $repo 'docs/development/rules'
+$rulesDir = Join-Path $repo 'docs/development/rules'
 $recordPath = Join-Path $repo '.acceptance/step-reads.txt'
+# Parsed here, outside the intent gate, so a step 0 entry (where the gate does not run) still records the item's list.
+$ruleList = @()
+if (-not [string]::IsNullOrWhiteSpace($Rules)) {
+    $ruleList = @($Rules -split ';' | ForEach-Object { $_.Trim() } | Where-Object { $_.Length -ge 12 })
+}
 
 # THE ROUND BOUNDARY. A round starts when step 0 is printed: the record is truncated first, so a line left by an earlier
 # round can never open a gate (measured 2026-11-05: a commit moved backlog files on a record whose own header still said
@@ -51,7 +64,9 @@ elseif (-not $roundOpen) {
 # it; without that line the step neither prints nor arms. The failure it answers: the rules were printed, then the edit
 # was made from a hypothesis whose chain had never been read (user, 2026-11-07: "you never read the code to lay out the
 # full chain; you started from a hunch, so the edit was bound to be wrong", translated).
-if (-not $Confirm -and $Step -gt 0) {
+# Answering the item's list is not entering the step for work, so it skips the intent gate: on 2026-11-29 the gate
+# refused the verdict call itself (exit 5) and the list stayed unanswered.
+if (-not $Confirm -and $Step -gt 0 -and [string]::IsNullOrWhiteSpace($Verdicts)) {
     if ([string]::IsNullOrWhiteSpace($Intent) -or $Intent.Trim().Length -lt 40) {
         Write-Host 'act: REFUSED - state the intent first: -Intent "class: <doc|code|commit|batch|answer> rule: <the constraint that binds it> ...".'
         Write-Host '  One line, at least 40 characters; the step will not print or arm without it.'
@@ -67,15 +82,25 @@ if (-not $Confirm -and $Step -gt 0) {
         Write-Host '  class is one of: doc, code, commit, batch, answer. rule names the constraint this step obeys.'
         exit 6
     }
+
+    # THE ITEM'S RULES (2026-11-29). The constraint line binds the STEP; this binds the ITEM, one clause per rule the
+    # item will be held to, and it is written to a record the commit hook reads. The failure it answers: a step could be
+    # entered with a plausible constraint and the item still broke five rules, because the item never had a list to keep.
+    if ($ruleList.Count -lt 3 -and [string]::IsNullOrWhiteSpace($Verdicts)) {
+        Write-Host 'act: REFUSED - the step states the constraint it is bound by, not the rules this ITEM will be held to.'
+        Write-Host '  Write -Rules "<clause>; <clause>; <clause>" with at least three clauses, each at least 12 characters,'
+        Write-Host '  one per rule this item can break; at the end, answer them with -Verdicts "<kept|broken>; ...".'
+        exit 7
+    }
 }
 
-$committed = Get-ChildItem -LiteralPath $rules -Filter ('{0:D2}-*.md' -f $Step) | Where-Object { $_.Name -notlike '*.local.md' } | Select-Object -First 1
+$committed = Get-ChildItem -LiteralPath $rulesDir -Filter ('{0:D2}-*.md' -f $Step) | Where-Object { $_.Name -notlike '*.local.md' } | Select-Object -First 1
 if ($null -eq $committed) {
     Write-Host "act: no rule file for step $Step"
     exit 2
 }
 
-$local = Join-Path $rules ($committed.BaseName + '.local.md')
+$local = Join-Path $rulesDir ($committed.BaseName + '.local.md')
 $content = Get-Content -LiteralPath $committed.FullName -Encoding utf8
 $sha = (Get-FileHash -LiteralPath $committed.FullName -Algorithm SHA256).Hash.Substring(0, 12)
 $tokenPath = Join-Path $repo '.acceptance/step-token.json'
@@ -137,10 +162,62 @@ $intentLines += ('{0}|{1}|{2}|{3}' -f $Step, $sha, [datetime]::UtcNow.ToString('
 Set-Content -LiteralPath $intentPath -Encoding utf8 -Value (@('# written by tools/act.ps1 - the plan each step was entered with') + $intentLines)
 Write-Host "act: INTENT for step ${Step}: $($Intent.Trim())"
 
+# THE ITEM'S RULES, recorded and printed beside the intent. The step's constraint says what class of work this is; this
+# says which rules the ITEM will be held to, and it is the record the commit hook reads. The failure it answers: every
+# round printed the rules and the item still broke five of them, because no round ever wrote down what its own item was
+# bound by or answered the list at the end.
+$itemRulesPath = Join-Path $repo '.acceptance/work-item-rules.json'
+if (-not [string]::IsNullOrWhiteSpace($Verdicts)) {
+    if (-not (Test-Path -LiteralPath $itemRulesPath)) {
+        Write-Host 'act: REFUSED - no item rules were recorded this round, so there is nothing to answer.'
+        exit 8
+    }
+
+    $record = Get-Content -LiteralPath $itemRulesPath -Encoding utf8 -Raw | ConvertFrom-Json
+    $clauses = @($record.rules)
+    $answers = @($Verdicts -split ';' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    if ($answers.Count -ne $clauses.Count) {
+        Write-Host ("act: REFUSED - the item's list has {0} clause(s) and the verdicts answer {1}." -f $clauses.Count, $answers.Count)
+        exit 8
+    }
+
+    for ($i = 0; $i -lt $answers.Count; $i++) {
+        if ($answers[$i] -notmatch '(?i)^(kept|broken)\b') {
+            Write-Host ("act: REFUSED - verdict {0} is '{1}'; say kept, or broken and the break." -f ($i + 1), $answers[$i])
+            exit 8
+        }
+    }
+
+    # A PSCustomObject from ConvertFrom-Json has only the properties the file carried, so a new one is built here rather
+    # than assigned (assigning answeredAt threw "cannot find the property" on 2026-11-29 and the answer was never stored).
+    [pscustomobject]@{
+        step = $record.step
+        at = $record.at
+        rules = $clauses
+        verdicts = $answers
+        answeredAt = [datetime]::UtcNow.ToString('o', [System.Globalization.CultureInfo]::InvariantCulture)
+    } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $itemRulesPath -Encoding utf8
+    Write-Host 'act: the item rules are answered:'
+    for ($i = 0; $i -lt $answers.Count; $i++) {
+        Write-Host ("  {0}. {1} -> {2}" -f ($i + 1), $clauses[$i], $answers[$i])
+    }
+
+    exit 0
+}
+
+[pscustomobject]@{
+    step = $Step
+    at = [datetime]::UtcNow.ToString('o', [System.Globalization.CultureInfo]::InvariantCulture)
+    rules = $ruleList
+    verdicts = @()
+} | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $itemRulesPath -Encoding utf8
+Write-Host "act: this item is held to $($ruleList.Count) rule(s), and the commit hook will ask for the verdicts:"
+$ruleList | ForEach-Object { Write-Host "  - $_" }
+
 # THE BEHAVIOUR DIGEST. The rules above are long; what the work will be held to is short. Printed last, after the rules
 # and the intent, so the first thing in view when the work starts is the action-level form (2026-11-07: the user asked
 # for the rules to carry weight during the work, not to be a dead letter).
-$behaviourPath = Join-Path $rules 'behaviour.md'
+$behaviourPath = Join-Path $rulesDir 'behaviour.md'
 if (Test-Path -LiteralPath $behaviourPath) {
     Write-Host '===== the behaviours this step is judged by - behaviour.md ====='
     Get-Content -LiteralPath $behaviourPath -Encoding utf8 | ForEach-Object { Write-Host $_ }
@@ -179,3 +256,4 @@ if ($Then) {
 }
 
 exit 0
+

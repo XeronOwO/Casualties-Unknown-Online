@@ -63,7 +63,7 @@ The move is complete, in two commits:
    judges`, the intent rule and the classification rule in `What travels`, the feedback split in `What the player sees`, the four limits in
    `Gaps`, and the decision numbers in `Records`. The native REFERENCE material — the drag pipeline's R1-R14 / W1-W4 table, the callee guards,
    the capture bracket and the intent vocabulary — became a corpus page of its own,
-   [`mechanics/remote-inventory-entries.md`](../design/mechanics/remote-inventory-entries.md), because it is the table the intent names are keyed
+   [`mechanics/remote-inventory-entries.md`](../../design/mechanics/remote-inventory-entries.md), because it is the table the intent names are keyed
    to and it had no other home.
 2. **The architecture page is deleted**, not stubbed: `docs/architecture/remote-inventory-native-parity.md` is gone, and the two tracked
    documents that cited it as current (`architecture/README.md` twice, `architecture/surfaces.md`) now point at the corpus page. Its census row

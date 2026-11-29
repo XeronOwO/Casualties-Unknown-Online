@@ -53,6 +53,17 @@ The frame of every round; [why.md](why.md) holds what measured these checks.
   than clauses is refused, and a commit carrying a broken clause prints it. The hook is the fallback, not the point; the
   point is that the list exists in words before the first edit and is answered honestly at the end.
 
+## The precheck, when the item touches source
+
+- The list catches forgetting; it does not catch knowing and doing anyway. On 2026-11-29 two clients sat through three
+  `src` edits in one afternoon while the rule stood in this file, and nothing in any artefact could tell an edit made
+  after the check from an edit made without it.
+- So the check leaves a timestamp: `-Precheck "the chain: origin file:line -> caller -> scope -> player"` records the
+  moment and the client count beside the item's list. Edit after that, and the commit hook refuses while any changed
+  `src` file is newer than the timestamp, naming the files; a precheck that saw a client running refuses too.
+- A precheck is not a ritual either: the chain in it is the four lines, and the number it records is read with
+  `Get-Process -Name CasualtiesUnknown`.
+
 ## The documents outrank the plan
 
 - Before touching a surface, read the page that owns it: the design corpus, the ticket, the recipe or tool contract.

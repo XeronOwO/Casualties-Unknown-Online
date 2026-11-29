@@ -45,7 +45,8 @@ every round together with step 0, and it travels inside every compression summar
    from the player's action to that line, and why removing it is the cause and not the symptom; the step's two rule
    files were read in full this round; **zero game clients are running** (a source change means a deploy, so a client
    that is up only locks what the deploy overwrites — measured 2026-11-29: two clients from 11:27 sat through three
-   `src` edits); no check is deleted or weakened to make the change land; a tracked file is edited
+   `src` edits); the moment of that check is recorded with `-Precheck "<the chain>"` and the commit hook refuses while a
+   changed `src` file is newer than it; no check is deleted or weakened to make the change land; a tracked file is edited
    with the editing tool, never assembled or rewritten through the shell.
 3. **Committing**: build, test and format green; the staged diff re-read for machine facts and for references a reader
    cannot open; the delivery checklist filled with evidence; a user's wording changed only where the user pointed.

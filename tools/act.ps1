@@ -26,6 +26,11 @@ param(
     # clauses it was actually keeping.
     [string]$Rules,
     [string]$Verdicts,
+    # THE PRECHECK (2026-11-29). The rule "zero clients before a src edit" was known and broken twice in one afternoon:
+    # the item's list did not say WHEN the check happened, so nothing could tell an edit made after it from an edit made
+    # without it. -Precheck records the count at this moment and one line naming the chain's file:line; the commit hook
+    # then refuses while any src file is newer than this timestamp (tools/check-item-rules.ps1).
+    [string]$Precheck,
     [string]$MarkerPath = '.acceptance/active-step.txt'
 )
 
@@ -195,6 +200,8 @@ if (-not [string]::IsNullOrWhiteSpace($Verdicts)) {
         at = $record.at
         rules = $clauses
         verdicts = $answers
+        # The precheck is the record that makes "an edit after the check" answerable, so answering the list keeps it.
+        precheck = $record.precheck
         answeredAt = [datetime]::UtcNow.ToString('o', [System.Globalization.CultureInfo]::InvariantCulture)
     } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $itemRulesPath -Encoding utf8
     Write-Host 'act: the item rules are answered:'
@@ -205,11 +212,27 @@ if (-not [string]::IsNullOrWhiteSpace($Verdicts)) {
     exit 0
 }
 
+$precheckRecord = $null
+if (-not [string]::IsNullOrWhiteSpace($Precheck)) {
+    $running = @(Get-Process -Name CasualtiesUnknown -ErrorAction SilentlyContinue).Count
+    $precheckRecord = [pscustomobject]@{
+        at = [datetime]::UtcNow.ToString('o', [System.Globalization.CultureInfo]::InvariantCulture)
+        clients = $running
+        note = $Precheck.Trim()
+    }
+
+    Write-Host ("act: precheck recorded at {0}: {1} client(s) running; chain: {2}" -f $precheckRecord.at, $running, $precheckRecord.note)
+    if ($running -ne 0) {
+        Write-Host "act: WARNING - $running client(s) run while this item's source will be edited; the commit hook will refuse it."
+    }
+}
+
 [pscustomobject]@{
     step = $Step
     at = [datetime]::UtcNow.ToString('o', [System.Globalization.CultureInfo]::InvariantCulture)
     rules = $ruleList
     verdicts = @()
+    precheck = $precheckRecord
 } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $itemRulesPath -Encoding utf8
 Write-Host "act: this item is held to $($ruleList.Count) rule(s), and the commit hook will ask for the verdicts:"
 $ruleList | ForEach-Object { Write-Host "  - $_" }

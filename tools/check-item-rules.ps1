@@ -29,6 +29,45 @@ $data = Get-Content -LiteralPath $record -Encoding utf8 -Raw | ConvertFrom-Json
 $clauses = @($data.rules | Where-Object { $_ })
 $verdicts = @($data.verdicts | Where-Object { $_ })
 
+# THE PRECHECK (2026-11-29). "Zero clients before a src edit" was known and broken twice in one afternoon, and no
+# artefact could tell an edit made after the check from an edit made without it. The check now carries a timestamp and
+# the client count; an edited src file whose mtime is newer than that timestamp means the edit came after the check or
+# without one, and the commit is refused with the files named.
+if (-not (Test-Path -LiteralPath (Join-Path $repo 'src'))) { exit 0 }
+Push-Location -LiteralPath $repo
+try {
+    $srcPaths = @(git status --porcelain -- src 2>$null | ForEach-Object { $_.Substring(3).Trim().Trim('"') } | Where-Object { $_ })
+    if ($srcPaths.Count -gt 0) {
+        if ($null -eq $data.precheck) {
+            Write-Host 'item-rules: REFUSED - this commit carries src/ edits and no precheck was recorded for the item.'
+            Write-Host '  Record it before the first edit: tools/act.ps1 -Step 7 -Precheck "the chain: file:line -> caller -> player"'
+            exit 1
+        }
+
+        $clients = [int]$data.precheck.clients
+        if ($clients -ne 0) {
+            Write-Host ("item-rules: REFUSED - the precheck recorded {0} running client(s); a src edit needs zero." -f $clients)
+            $srcPaths | Select-Object -First 8 | ForEach-Object { Write-Host "    $_" }
+            exit 1
+        }
+
+        $preAt = [datetime]::Parse([string]$data.precheck.at, [System.Globalization.CultureInfo]::InvariantCulture, [System.Globalization.DateTimeStyles]::RoundtripKind)
+        $newer = @($srcPaths | Where-Object {
+            $item = Get-Item -LiteralPath $_ -ErrorAction SilentlyContinue
+            $item -and $item.LastWriteTimeUtc -gt $preAt
+        })
+        if ($newer.Count -gt 0) {
+            Write-Host ("item-rules: REFUSED - {0} src file(s) were written after the precheck at {1}; the edit came after the check or without one." -f $newer.Count, $preAt.ToString('o'))
+            $newer | Select-Object -First 8 | ForEach-Object { Write-Host "    $_" }
+            Write-Host '  Run the precheck again once the chain is written, then edit.'
+            exit 1
+        }
+    }
+}
+finally {
+    Pop-Location
+}
+
 if ($clauses.Count -eq 0) { exit 0 }
 if ($verdicts.Count -eq $clauses.Count) {
     $broken = @($verdicts | Where-Object { $_ -match '(?i)^broken' })

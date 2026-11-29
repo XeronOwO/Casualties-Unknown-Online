@@ -27,23 +27,12 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		var logOffset = AcceptanceLog.Mark(context.HostLogPath);
-		var hostState = await context.Session.ActionAsync(context.Session.HostUrl, "state", cancellationToken).ConfigureAwait(false);
-		if (!IsTrue(hostState, "inWorld"))
-		{
-			await context.Session.EnsureInWorldAsync(cancellationToken).ConfigureAwait(false);
-		}
-
 		// The save gives Continue a world to restore; the case does not assume the pair's world is
 		// already CUO's own.
-		var save = await context.Session.ActionAsync(context.Session.HostUrl, "console", cancellationToken, ("-Text", "/save")).ConfigureAwait(false);
-		context.Read("save", save);
-		var committed = await AcceptanceLog.WaitAsync(context.HostLogPath, logOffset, "Cut Command committed", TimeSpan.FromSeconds(25), cancellationToken).ConfigureAwait(false);
-		Require(committed is not null, "the save cut did not commit, so the continue below would open no world");
+		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
 
 		// End the session while both players stand in the world: the host's leave ends the member's
 		// session with it (the member's own watchdog allows 15 s of host silence).
-		logOffset = AcceptanceLog.Mark(context.HostLogPath);
 		await EndSessionAsync(context, cancellationToken).ConfigureAwait(false);
 		var hostLeft = await WaitForStateAsync(
 			context.Session,
@@ -52,29 +41,22 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 			TimeSpan.FromSeconds(15),
 			cancellationToken).ConfigureAwait(false);
 		context.Read("host after ending the session", hostLeft);
-		Require(Text(hostLeft, "role") == "None", "the host kept a role after ending its session: " + Raw(hostLeft));
-		var memberLeft = await WaitForStateAsync(
+		Require(Text(hostLeft, "role") == "None" && !IsTrue(hostLeft, "active"), "the host kept a session after leaving: " + Raw(hostLeft));
+		var memberLeave = WaitForStateAsync(
 			context.Session,
 			context.Session.MemberUrl,
 			state => Text(state, "role") == "None",
 			TimeSpan.FromSeconds(25),
-			cancellationToken).ConfigureAwait(false);
+			cancellationToken);
+		// The host already closed its session. Restore the solo world while the
+		// member independently observes the disconnect.
+		var soloRestore = ContinueWithoutSessionAsync();
+		await Task.WhenAll(memberLeave, soloRestore).ConfigureAwait(false);
+		var memberLeft = await memberLeave.ConfigureAwait(false);
 		context.Read("member after the session ended", memberLeft);
 		Require(Text(memberLeft, "role") == "None", "the member kept its role after the session ended: " + Raw(memberLeft));
 
-		// The natural order: the host leaves the world and continues from the menu with NO session.
-		await context.Session.ActionAsync(context.Session.HostUrl, "leave-world", cancellationToken).ConfigureAwait(false);
-		Require(await context.Session.WaitWorldExitAsync(context.Session.HostUrl, cancellationToken).ConfigureAwait(false), "the host did not leave the world before continuing");
-		var continued = await context.Session.ActionAsync(context.Session.HostUrl, "continue-run", cancellationToken).ConfigureAwait(false);
-		context.Read("continue with no session", continued);
-		var restored = await AcceptanceLog.WaitAsync(context.HostLogPath, logOffset, "Continue restored world", TimeSpan.FromSeconds(40), cancellationToken).ConfigureAwait(false);
-		Require(restored is not null, "the host's session-less continue did not restore the world");
-		var inWorld = await WaitForStateAsync(
-			context.Session,
-			context.Session.HostUrl,
-			state => IsTrue(state, "inWorld") && Text(state, "role") == "None",
-			TimeSpan.FromSeconds(20),
-			cancellationToken).ConfigureAwait(false);
+		var inWorld = await soloRestore.ConfigureAwait(false);
 		context.Read("host standing in the restored world", inWorld);
 		Require(IsTrue(inWorld, "inWorld"), "the host did not enter the restored world");
 		Require(Text(inWorld, "role") == "None", "the host's own session opened with the continue, so the row would not test the natural order");
@@ -82,7 +64,7 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		Require(runBefore != 0, "the restored world reports no run id: " + Raw(inWorld));
 
 		// The one action the defect refused: open the session over the world that is already running.
-		logOffset = AcceptanceLog.Mark(context.HostLogPath);
+		var logOffset = AcceptanceLog.Mark(context.HostLogPath);
 		await context.Session.ActionAsync(context.Session.HostUrl, "open-window", cancellationToken).ConfigureAwait(false);
 		await context.Session.ActionAsync(context.Session.HostUrl, "click", cancellationToken, ("-Control", "tab.home")).ConfigureAwait(false);
 		await context.Session.ActionAsync(context.Session.HostUrl, "click", cancellationToken, ("-Control", "ip.create_host")).ConfigureAwait(false);
@@ -96,8 +78,6 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		Require(Text(hostHosting, "role") == "Host", "ip.create_host did not open a session over the running world: " + Raw(hostHosting));
 		Require(IsTrue(hostHosting, "inWorld"), "opening the session moved the host out of its world: " + Raw(hostHosting));
 		Require(ReadInt(hostHosting, "runId") == runBefore, "opening the session replaced the running world: run " + ReadInt(hostHosting, "runId").ToString(CultureInfo.InvariantCulture) + " instead of " + runBefore.ToString(CultureInfo.InvariantCulture));
-		var createLine = await AcceptanceLog.WaitAsync(context.HostLogPath, logOffset, "IP-direct hosting opened over the solo world", TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
-		context.Notes.Add("the host logged the adoption: " + (createLine ?? "NO LINE"));
 
 		// The member joins the running world. The host's own log is the readable side here: the
 		// member's log path resolves inside its sandbox, so a suite-side read of that path opens a
@@ -143,6 +123,8 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		// `.acceptance/all-11`: the member stood in run 6 with `inWorld` true and no host line, while the host's own
 		// traffic line read `Send WorldJoin`).
 		var joinSent = AcceptanceLog.Find(context.HostLogPath, logOffset, "World join sent to", "targeted world join to");
+		var createLine = AcceptanceLog.Find(context.HostLogPath, logOffset, "IP-direct hosting opened over the solo world");
+		context.Notes.Add("the host logged the adoption: " + (createLine ?? "NO LINE"));
 		context.Notes.Add(joinSent is null
 			? "host sent the entry instruction: no line (the handshake path answers without one); the member's run id and world entry carry the claim"
 			: "host sent the entry instruction: " + joinSent);
@@ -229,6 +211,25 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 			"the member did not join the next run after the adopted session ended: " + Raw(memberNext));
 		Require(IsTrue(memberNext, "inWorld"),
 			"the member joined the next session but never entered its world: " + Raw(memberNext));
+
+		async Task<JsonElement> ContinueWithoutSessionAsync()
+		{
+			if (IsTrue(hostLeft, "inWorld")
+				&& !await context.Session.WaitWorldExitAsync(context.Session.HostUrl, cancellationToken).ConfigureAwait(false))
+			{
+				await context.Session.ActionAsync(context.Session.HostUrl, "leave-world", cancellationToken).ConfigureAwait(false);
+				Require(await context.Session.WaitWorldExitAsync(context.Session.HostUrl, cancellationToken).ConfigureAwait(false),
+					"the host did not leave the world before continuing");
+			}
+
+			await SaveContinueCycle.ContinueOnlyAsync(context, cancellationToken).ConfigureAwait(false);
+			return await WaitForStateAsync(
+				context.Session,
+				context.Session.HostUrl,
+				state => IsTrue(state, "inWorld") && Text(state, "role") == "None",
+				TimeSpan.FromSeconds(20),
+				cancellationToken).ConfigureAwait(false);
+		}
 	}
 
 	/// <summary>Home &gt; Leave: ends the lobby (and, for IP direct, the connection that is the room).</summary>

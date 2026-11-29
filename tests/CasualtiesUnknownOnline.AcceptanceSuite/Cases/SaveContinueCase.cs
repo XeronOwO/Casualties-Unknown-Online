@@ -144,7 +144,7 @@ internal sealed class SaveContinueCase : AcceptanceCase
 
 		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
 		var restoreMark = AcceptanceLog.Mark(context.HostLogPath);
-		var restored = await SaveContinueCycle.ContinueAsync(context, cancellationToken).ConfigureAwait(false);
+		var restored = await SaveContinueCycle.ContinueWithMemberAtMenuAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Read("restored line", JsonDocument.Parse("\"" + Escape(restored) + "\"").RootElement.Clone());
 
 		// The replay writes the restore at the world-entry seam and never holds for the live geyser count to
@@ -180,9 +180,7 @@ internal sealed class SaveContinueCase : AcceptanceCase
 		context.Read("geyser types after continue", afterGeysers);
 		Require(SameGeyserTypes(beforeTypes, GeyserRows(afterGeysers)), "the geyser types changed across the save/continue: " + Raw(afterGeysers));
 
-		// The member follows the host out of the world; continue leaves the menu session active but
-		// not in the world, and joining from that stale session keeps the old kernel revision.
-		await context.Session.ClearMemberSessionAsync(cancellationToken).ConfigureAwait(false);
+		// The member is already at the menu. This join claims the saved character.
 		var rejoined = await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
 		context.Note("member after continue: " + rejoined);
 		var members = await context.Session.ReadMembersAsync(cancellationToken).ConfigureAwait(false);

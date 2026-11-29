@@ -17,9 +17,6 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 {
 	public override string Name => "host-crash-restart";
 
-	/// <summary>This row breaks or places blocks, so it needs a cell the world can dig under the pair.</summary>
-	public override bool NeedsDiggableGround => true;
-
 	// The restart's continue restores a world that carries the pair's bags, so the next row starts from the batch's
 	// empty staging bags rather than from the restored run's contents.
 	public override CaseLeftovers Leaves => CaseLeftovers.Bag | CaseLeftovers.Hands;
@@ -51,7 +48,7 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 		// before the kill and must come back identical after the continue, or the restart landed
 		// in another world. (Cells right beside the pod are the pod's own dynamic hull, measured
 		// 2026-11-24: they read a block before the crash and air after the rebuild.)
-		var cells = await context.RecipeAsync("block-find-breakable", cancellationToken, ("count", "3"), ("minOffset", "6"), ("radius", "20")).ConfigureAwait(false);
+		var cells = await context.RecipeAsync("fingerprint-cells", cancellationToken, ("count", "3"), ("minOffset", "6"), ("radius", "48")).ConfigureAwait(false);
 		var goldenCells = await ReadCellsAsync(context, cells, cancellationToken).ConfigureAwait(false);
 		context.Note("cells before the crash: " + goldenCells);
 		Require(goldenCells.Length > 0, "no rock cell could be read before the crash: " + Raw(cells));
@@ -77,7 +74,7 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 
 		// With the product healthy the host continues the archived world; without the restart (the
 		// red run) there is no process to answer, and this call is where the row fails.
-		var restored = await SaveContinueCycle.ContinueAsync(context, cancellationToken).ConfigureAwait(false);
+		var restored = await SaveContinueCycle.ContinueOnlyAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Read("restored line", JsonDocument.Parse("\"" + Escape(restored) + "\"").RootElement.Clone());
 
 		// Same world, or the restart lost it: the saved rock cells and the object census must come back.
@@ -266,16 +263,21 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 		foreach (var cell in cells.EnumerateArray())
 		{
 			var at = await context.RecipeAsync(
-				"block-read-at",
+				"fingerprint-block",
 				cancellationToken,
 				("x", Text(cell, "x")),
-				("y", Text(cell, "y"))).ConfigureAwait(false);
+				("y", Text(cell, "y")),
+				("damage", "0")).ConfigureAwait(false);
+			if (!Boolean(at, "ok") || Text(at, "block") is "" or "0")
+			{
+				return string.Empty;
+			}
 			if (text.Length > 0)
 			{
 				text.Append(';');
 			}
 
-			text.Append(Text(cell, "x")).Append(',').Append(Text(cell, "y")).Append('=').Append(Text(at, "block"));
+			text.Append(Text(at, "cellX")).Append(',').Append(Text(at, "cellY")).Append('=').Append(Text(at, "block"));
 		}
 
 		return text.ToString();

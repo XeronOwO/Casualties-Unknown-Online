@@ -47,7 +47,7 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		Require(Boolean(hostColoured, "ok"), "the host's colour did not apply: " + Raw(hostColoured));
 
 		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
-		var first = await SaveContinueCycle.ContinueAsync(context, cancellationToken).ConfigureAwait(false);
+		var first = await SaveContinueCycle.ContinueWithMemberAtMenuAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Read("first restored line", TextElement(first));
 		var firstStored = await SaveContinueCycle.ReadStoredAsync(context, cancellationToken).ConfigureAwait(false);
 		var firstGeysers = await ReadGeyserTableAsync(context, cancellationToken).ConfigureAwait(false);
@@ -73,12 +73,11 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		var red = string.Equals(Environment.GetEnvironmentVariable("CUO_ACCEPTANCE_RED"), Name, StringComparison.Ordinal);
 		try
 		{
-			string second;
+			await SaveContinueCycle.LeaveWorldAsync(context, cancellationToken).ConfigureAwait(false);
 			if (red)
 			{
 				// The leave rewrites live.cuoz, so the archive is removed after that cut. The
 				// backups go too: the reader would otherwise promote one and the red would pass.
-				await SaveContinueCycle.LeaveWorldAsync(context, cancellationToken).ConfigureAwait(false);
 				File.Move(live!, aside, overwrite: true);
 				if (Directory.Exists(backupFolder))
 				{
@@ -86,13 +85,10 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 				}
 
 				context.Note("red run: removed the live archive and its backups after the leave cut");
-				second = await SaveContinueCycle.ContinueOnlyAsync(context, cancellationToken).ConfigureAwait(false);
-			}
-			else
-			{
-				second = await SaveContinueCycle.ContinueAsync(context, cancellationToken).ConfigureAwait(false);
 			}
 
+			await context.Session.LeaveMemberSessionAndWorldAsync(cancellationToken).ConfigureAwait(false);
+			var second = await SaveContinueCycle.ContinueOnlyAsync(context, cancellationToken).ConfigureAwait(false);
 			context.Read("second restored line", TextElement(second));
 			var secondStored = await SaveContinueCycle.ReadStoredAsync(context, cancellationToken).ConfigureAwait(false);
 			var secondGeysers = await ReadGeyserTableAsync(context, cancellationToken).ConfigureAwait(false);
@@ -197,7 +193,6 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 	/// </summary>
 	private static async Task<JsonElement> RejoinAndReadMarkerAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		await context.Session.ClearMemberSessionAsync(cancellationToken).ConfigureAwait(false);
 		var rejoined = await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
 		context.Note("member rejoined the restored run: " + rejoined);
 		var members = await context.Session.ReadMembersAsync(cancellationToken).ConfigureAwait(false);

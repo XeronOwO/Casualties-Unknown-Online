@@ -59,44 +59,13 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 		Require(ShowsDeaths(hostView, 1), "the host did not read the member's death from its report: " + hostView);
 
 		// Row 2: the count is a fact of the character, so a cut carries it.
-		var logOffset = AcceptanceLog.Mark(context.HostLogPath);
-		var save = await context.Session.ActionAsync(context.Session.HostUrl, "console", cancellationToken, ("-Text", "/save")).ConfigureAwait(false);
-		context.Read("save", save);
-		var committed = await AcceptanceLog.WaitAsync(context.HostLogPath, logOffset, "Cut Command committed", TimeSpan.FromSeconds(25), cancellationToken).ConfigureAwait(false);
-		Require(committed is not null, "the save cut did not commit");
-
-		await context.Session.ActionAsync(context.Session.HostUrl, "leave-world", cancellationToken).ConfigureAwait(false);
-		var left = false;
-		for (var wait = 0; wait < 20 && !left; wait++)
-		{
-			await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
-			var state = await context.Session.ActionAsync(context.Session.HostUrl, "state", cancellationToken).ConfigureAwait(false);
-			left = !Boolean(state, "inWorld");
-		}
-
-		Require(left, "the host did not leave the world before continuing");
-
-		var continueOffset = AcceptanceLog.Mark(context.HostLogPath);
-		var continued = await context.Session.ActionAsync(context.Session.HostUrl, "continue-run", cancellationToken).ConfigureAwait(false);
-		context.Read("continue", continued);
-		var restored = await AcceptanceLog.WaitAsync(context.HostLogPath, continueOffset, "Continue restored world", TimeSpan.FromSeconds(40), cancellationToken).ConfigureAwait(false);
-		Require(restored is not null, "the continue never restored the world");
-
-		var inWorld = false;
-		for (var wait = 0; wait < 30 && !inWorld; wait++)
-		{
-			await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
-			var state = await context.Session.ActionAsync(context.Session.HostUrl, "state", cancellationToken).ConfigureAwait(false);
-			inWorld = Boolean(state, "inWorld");
-		}
-
-		Require(inWorld, "the host did not enter the restored world");
+		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
+		var restored = await SaveContinueCycle.ContinueWithMemberAtMenuAsync(context, cancellationToken).ConfigureAwait(false);
+		context.Read("restored line", JsonSerializer.SerializeToElement(restored));
 
 		// The member leaves and rejoins through the host's own entry instruction: its restored character
 		// (and the death count in it) is what the join hands over.
-		await context.Session.ClearMemberSessionAsync(cancellationToken).ConfigureAwait(false);
 		await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
-		await context.Session.WaitForMemberInCurrentRunAsync(cancellationToken).ConfigureAwait(false);
 		var rejoinedMemberId = await SingleMemberAsync(context, cancellationToken).ConfigureAwait(false);
 		context.UseMember(rejoinedMemberId);
 

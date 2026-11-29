@@ -27,18 +27,20 @@ internal sealed class LateJoinCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
-		var host = await context.Session.ActionAsync(context.Session.HostUrl, "state", cancellationToken).ConfigureAwait(false);
+		var hostState = context.Session.ActionAsync(context.Session.HostUrl, "state", cancellationToken);
+		var memberState = context.Session.ActionAsync(context.Session.MemberUrl, "state", cancellationToken);
+		await Task.WhenAll(hostState, memberState).ConfigureAwait(false);
+		var host = await hostState.ConfigureAwait(false);
 		var runBefore = ReadUInt64(host, "runId");
 		Require(runBefore != 0, "the host is not in a run to join: " + Raw(host));
 
-		var memberBefore = await context.Session.ActionAsync(context.Session.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
+		var memberBefore = await memberState.ConfigureAwait(false);
+		Require(IsTrue(memberBefore, "active") && IsTrue(memberBefore, "inWorld") && ReadUInt64(memberBefore, "runId") == runBefore,
+			"the original member is not in the host's prepared run: " + Raw(memberBefore));
 		var departingId = Text(memberBefore, "steamId");
 		Require(departingId.Length > 0, "the original member has no identity: " + Raw(memberBefore));
 
-		await context.Session.ClearMemberSessionAsync(cancellationToken).ConfigureAwait(false);
-		var left = await context.Session.WaitWorldExitAsync(context.Session.MemberUrl, cancellationToken).ConfigureAwait(false);
-		Require(left, "the member did not leave the world before the late join");
+		await context.Session.LeaveMemberSessionAndWorldAsync(cancellationToken).ConfigureAwait(false);
 		var rosterAfterLeave = await context.Session.WaitForMemberRemovedAsync(departingId, cancellationToken).ConfigureAwait(false);
 		context.Read("host-roster-after-leave", JsonSerializer.SerializeToElement(rosterAfterLeave));
 		Require(rosterAfterLeave is not null && !rosterAfterLeave.Contains(departingId, StringComparer.Ordinal),

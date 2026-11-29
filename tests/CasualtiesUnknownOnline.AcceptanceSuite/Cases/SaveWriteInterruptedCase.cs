@@ -102,8 +102,9 @@ internal sealed class SaveWriteInterruptedCase : AcceptanceCase
 			}
 
 			context.Note("truncated the live archive to 0 bytes");
+			await context.Session.LeaveMemberSessionAndWorldAsync(cancellationToken).ConfigureAwait(false);
 			var mark = AcceptanceLog.Mark(context.HostLogPath);
-			var restoredLine = await SaveContinueCycle.ContinueAsync(context, cancellationToken).ConfigureAwait(false);
+			var restoredLine = await SaveContinueCycle.ContinueOnlyAsync(context, cancellationToken).ConfigureAwait(false);
 			context.Read("restored line", JsonDocument.Parse("\"" + Escape(restoredLine) + "\"").RootElement.Clone());
 			var recovered = await AcceptanceLog.WaitAsync(context.HostLogPath, mark, "from backup", TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false) ?? string.Empty;
 			context.Read("backup recovery line", JsonDocument.Parse("\"" + Escape(recovered) + "\"").RootElement.Clone());
@@ -113,7 +114,6 @@ internal sealed class SaveWriteInterruptedCase : AcceptanceCase
 			// cut, not an older backup that happens to carry a colour as well.
 			Require(recovered.Contains(Path.GetFileName(secondBackup), StringComparison.Ordinal), "the continue recovered from a different archive than the last completed save: expected " + Path.GetFileName(secondBackup) + ", the line says: " + recovered);
 
-			await context.Session.ClearMemberSessionAsync(cancellationToken).ConfigureAwait(false);
 			var rejoined = await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
 			context.Note("member after the fallback: " + rejoined);
 			var members = await context.Session.ReadMembersAsync(cancellationToken).ConfigureAwait(false);

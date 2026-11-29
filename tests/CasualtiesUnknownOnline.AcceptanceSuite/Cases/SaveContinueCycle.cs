@@ -6,8 +6,8 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 /// The save/continue act shared by the rows that cut the world and restore it. The cut is the host's
 /// own <c>/save</c> command and Continue is the host's own menu action; the log lines are the product's
 /// account of both. A row that changes the archive between the two steps (an interrupted write, a
-/// crashed host, a second entry) calls the halves itself; a row that needs the ordinary act calls
-/// <see cref="SaveAndContinueAsync"/>.
+/// crashed host, a second entry) calls the halves itself. Cases that verify a rejoin after
+/// Continue put the member at the menu before the restore begins.
 ///
 /// Every wait starts at the log mark taken before its action. The host log is appended across runs,
 /// so a bare last-match search can read the PREVIOUS save or continue and let the row pass on a line
@@ -50,14 +50,12 @@ internal static class SaveContinueCycle
 		return cut;
 	}
 
-	public static async Task<string> ContinueAsync(CaseContext context, CancellationToken cancellationToken)
+	public static async Task<string> ContinueWithMemberAtMenuAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		var state = await context.Session.ActionAsync(context.Session.HostUrl, "state", cancellationToken).ConfigureAwait(false);
-		if (IsTrue(state, "inWorld"))
-		{
-			await LeaveWorldAsync(context, cancellationToken).ConfigureAwait(false);
-		}
-
+		// The menu cut still owns the member's character. Detaching comes after
+		// that cut and before Continue can send a new world to the old session.
+		await LeaveWorldAsync(context, cancellationToken).ConfigureAwait(false);
+		await context.Session.LeaveMemberSessionAndWorldAsync(cancellationToken).ConfigureAwait(false);
 		return await ContinueOnlyAsync(context, cancellationToken).ConfigureAwait(false);
 	}
 
@@ -75,12 +73,6 @@ internal static class SaveContinueCycle
 		var state = await context.Session.WaitUntilAsync(context.Session.HostUrl, reading => IsTrue(reading, "inWorld"), TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
 		Require(IsTrue(state, "inWorld"), "the host did not enter the restored world");
 		return restored;
-	}
-
-	public static async Task<string> SaveAndContinueAsync(CaseContext context, CancellationToken cancellationToken)
-	{
-		await SaveAsync(context, cancellationToken).ConfigureAwait(false);
-		return await ContinueAsync(context, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>

@@ -526,6 +526,22 @@ internal sealed class SessionDriver(Options options)
 			TimeSpan.FromSeconds(10),
 			cancellationToken).ConfigureAwait(false);
 	}
+
+	/// <summary>Leaves the member at the menu before a case starts the next world or join.</summary>
+	public async Task LeaveMemberSessionAndWorldAsync(CancellationToken cancellationToken)
+	{
+		await ClearMemberSessionAsync(cancellationToken).ConfigureAwait(false);
+		var state = await WaitUntilAsync(_options.MemberUrl, IsAtMenu, TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
+		if (!IsAtMenu(state))
+		{
+			throw new InvalidOperationException("the member did not return to the menu after leaving: " + DescribeMemberState(state));
+		}
+
+		Timeline?.Invoke("the member is at the menu with no session");
+
+		static bool IsAtMenu(JsonElement reading) =>
+			IsTrue(reading, "ok") && !IsTrue(reading, "inWorld") && !IsTrue(reading, "active") && StringValue(reading, "role") == "None";
+	}
 	/// <summary>
 	/// Joins the IP-direct session before the host opens its world. The host's start message is sent
 	/// to session members, but a member that arrives after the start has already passed the gate has
@@ -622,15 +638,14 @@ internal sealed class SessionDriver(Options options)
 
 	private async Task<string> JoinMemberAsync(CancellationToken cancellationToken, bool allowRelaunch, TimeSpan? budget = null)
 	{
-		// The member's own state, the host's own state and the host's roster are three independent round trips; they go
-		// out together (measured 2026-11-29: 1.66 s + 0.65 s + 0.35 s on every continue row's rejoin).
+		// The host's state already carries its run id and roster. One sample per
+		// endpoint keeps the run comparison tied to the roster that named the member.
 		var stateTask = ActionAsync(_options.MemberUrl, "state", cancellationToken);
 		var hostStateTask = ActionAsync(_options.HostUrl, "state", cancellationToken);
-		var rosterTask = ReadMembersAsync(cancellationToken);
-		await Task.WhenAll(stateTask, hostStateTask, rosterTask).ConfigureAwait(false);
+		await Task.WhenAll(stateTask, hostStateTask).ConfigureAwait(false);
 		var state = await stateTask.ConfigureAwait(false);
 		var hostState = await hostStateTask.ConfigureAwait(false);
-		var hostMembers = await rosterTask.ConfigureAwait(false);
+		var hostMembers = MembersOf(hostState) ?? [];
 		// A non-empty host roster is not proof that THIS member is in it. After a run restart the host
 		// can still list the previous session's member while the new guest sits in the world unlisted;
 		// that produced a pod refusal that named an old member id on 2026-11-15.
@@ -683,16 +698,12 @@ internal sealed class SessionDriver(Options options)
 		var joinBudget = budget ?? JoinBudget;
 		while (deadline.Elapsed < joinBudget)
 		{
-			// The three reads are independent round trips: the member's own state, the host's roster and the host's own
-			// state. Asking them one after another cost about a second on every round of a continue row's rejoin
-			// (measured 2026-11-29: the late-join row waited 41.4 s inside this loop).
 			var roundState = ActionAsync(_options.MemberUrl, "state", cancellationToken);
-			var roundRoster = ReadMembersAsync(cancellationToken);
 			var roundHostState = ActionAsync(_options.HostUrl, "state", cancellationToken);
-			await Task.WhenAll(roundState, roundRoster, roundHostState).ConfigureAwait(false);
+			await Task.WhenAll(roundState, roundHostState).ConfigureAwait(false);
 			state = await roundState.ConfigureAwait(false);
-			hostMembers = await roundRoster.ConfigureAwait(false);
 			hostState = await roundHostState.ConfigureAwait(false);
+			hostMembers = MembersOf(hostState) ?? [];
 			// The IP-direct identity is assigned by the transport when the session connects; a fresh
 			// client reads 0 until then, so the roster check must use the id from THIS probe rather
 			// than the id captured before the join began.
@@ -707,8 +718,6 @@ internal sealed class SessionDriver(Options options)
 				// A member can be in the previous run's world while the host has already started a new
 				// one. Presence plus roster is not enough: both sides must name the same kernel run.
 				// A member still in the old world leaves and joins the host's current run.
-				hostMembers = await ReadMembersAsync(cancellationToken).ConfigureAwait(false);
-				hostState = await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
 				var listed = localId.Length > 0
 					? hostMembers.Contains(localId, StringComparer.Ordinal)
 					: hostMembers.Length > 0;
@@ -719,6 +728,14 @@ internal sealed class SessionDriver(Options options)
 					return runNote is null
 						? $"the suite joined the member to the host's run after {deadline.Elapsed.TotalSeconds:F1}s"
 						: $"{runNote}; the suite joined the member to the host's run after {deadline.Elapsed.TotalSeconds:F1}s";
+				}
+
+				// Native scene presence turns true during generation. Leave only after
+				// the guest's live state can identify which run actually loaded.
+				if (IsTrue(state, "active") && !IsTrue(state, "sessionInWorld"))
+				{
+					await Task.Delay(TimeSpan.FromMilliseconds(150), cancellationToken).ConfigureAwait(false);
+					continue;
 				}
 
 				if (memberRun != hostRun)

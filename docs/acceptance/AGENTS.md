@@ -15,8 +15,8 @@ Local installation and client configuration live in the ignored
    effects of the prior case through native commands or the driver and read
    back the preconditions. Wait for game state or a product event, with a
    bounded timeout. Keep game-thread probes nonblocking.
-4. Use code tests for routine iterations. Run focused cases for game-facing
-   changes when they settle a question, and the core cases before a release.
+4. Use code tests during development. Run focused cases for specific changes
+   and the core suite for routine live acceptance and release candidates.
    Use the [runbook](workflow.md) to select core or full coverage.
    Eight minutes is the target for running the full suite routinely.
    Run it at milestone boundaries while it exceeds that target. Record

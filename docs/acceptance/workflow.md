@@ -21,11 +21,11 @@ The listener instruments (`audio-watch3` and its siblings) record two different 
 
 ## 1. Entry and scope
 
-For a release candidate, use a fresh pair for the core scenarios. This
+Use a fresh pair for routine live acceptance and release candidates. The core suite
 covers supplies, crafting, transfer, medical treatment, block sync and repair,
 save/continue, death and late join. Add cases for the
 changed areas and record the unrun cases. A failed or blocked core case
-keeps release verification open. For iteration, select the relevant cases. Before launching clients, build the startup hook with `tools/build-native.ps1` and deploy the test channel with `deploy.ps1 -Acceptance`.
+keeps release verification open. Select focused cases to diagnose a particular change. Before launching clients, build the startup hook with `tools/build-native.ps1` and deploy the test channel with `deploy.ps1 -Acceptance`.
 
 ```powershell
 dotnet run --project tools/acceptance/host -- run --game-dir "<game-dir>" --out "<run-dir>" --fresh --suite core
@@ -48,10 +48,10 @@ dotnet run --project tools/acceptance/host -- run-pairs --game-dir "<game-dir>" 
 ```
 
 The parallel run dispatches all four clients before waiting for readiness. Borderless windows start behind existing work and tile the primary monitor's work area. Use `--serial` for the same groups at lower load.
-For a complete baseline, replace both suite options with `--balance-from <report.json>`. Supply `totalMs` for each eligible case. The runner writes `pair-plan.json` and keeps the unchipped-world cases together. Run the deferred cases after both pairs exit and check that every case has a verdict. A managed group with a confirmed unresponsive client writes its failed case, `notRun` list and client log tails while the other group keeps running. Ctrl+C or an empty `stop` file stops both pairs. Acceptance clients are muted and the desktop display preferences are restored on exit.
+For a complete baseline, replace both suite options with `--balance-from <report.json>`. Supply `totalMs` for each eligible case. The runner writes `pair-plan.json` and keeps the unchipped-world cases together. Run the deferred cases after both pairs exit and check that every case has a verdict.
+When a managed client stops responding, its group writes the failed case, `notRun`, unresponsive endpoints and both log tails. Before cleanup it gives a separate writer up to eight seconds to capture a thread minidump of each affected owned process. Keep `report/*-interrupted.dmp` and any unfinished `.partial` files local, since thread stacks can contain process data. The other group keeps running. Ctrl+C or an empty `stop` file stops both pairs. Acceptance clients are muted and the desktop display preferences are restored on exit.
 
-Record the verdict and measured evidence for each case the run claims.
-Use the evidence record in §7 and link it from the relevant ticket.
+Record each case's verdict and measurements in §7's format and link the record from the relevant ticket.
 
 ## 2. Dependency preflight — a gate, not a formality
 

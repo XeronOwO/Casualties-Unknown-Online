@@ -556,10 +556,10 @@ internal static partial class Program
 			var setup = context?.Session.SetupMilliseconds ?? 0;
 			var caseMs = Math.Max(0, run.Elapsed.TotalMilliseconds - setup);
 			timeline.Step(exception.Message);
-			var interruption = options.NoRelaunch && (caseDeadline.IsCancellationRequested || exception is DriverTimeoutException or TimeoutException or ClientEndedException)
+			var unresponsive = options.NoRelaunch && (caseDeadline.IsCancellationRequested || exception is DriverTimeoutException or TimeoutException or ClientEndedException)
 				? await CheckManagedClientsAsync(context?.Session ?? new SessionDriver(options), options).ConfigureAwait(false)
-				: null;
-			var (hostLogs, memberLogs, logProblem) = interruption is not null
+				: [];
+			var (hostLogs, memberLogs, logProblem) = unresponsive.Length > 0
 				? (null, null, "case log counts unavailable after a client stopped responding")
 				: context is null
 				? (null, null, (string?)null)
@@ -585,7 +585,7 @@ internal static partial class Program
 				memberLogs,
 				startedUtc,
 				DateTimeOffset.UtcNow)
-			{ Interruption = interruption };
+			{ UnresponsiveEndpoints = unresponsive };
 		}
 		finally
 		{
@@ -596,12 +596,11 @@ internal static partial class Program
 		}
 	}
 
-	private static async Task<string?> CheckManagedClientsAsync(SessionDriver session, Options options)
+	private static async Task<string[]> CheckManagedClientsAsync(SessionDriver session, Options options)
 	{
 		using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(8));
 		var unavailable = await Task.WhenAll(CheckAsync(options.HostUrl), CheckAsync(options.MemberUrl)).ConfigureAwait(false);
-		var missing = unavailable.OfType<string>().ToArray();
-		return missing.Length == 0 ? null : $"Managed group stopped after its case failed. No response to a state probe from {string.Join(", ", missing)}.";
+		return [.. unavailable.OfType<string>()];
 
 		async Task<string?> CheckAsync(string url)
 		{
@@ -1264,7 +1263,9 @@ internal sealed record CaseResult(
 	DateTimeOffset FinishedUtc)
 {
 	public double TotalMs => ConnectMs + SetupMs + CaseMs;
-	public string? Interruption { get; init; }
+	public string[] UnresponsiveEndpoints { get; init; } = [];
+	public string? Interruption => UnresponsiveEndpoints.Length == 0 ? null
+		: $"Managed group stopped after its case failed. No response to a state probe from {string.Join(", ", UnresponsiveEndpoints)}.";
 }
 
 /// <summary>
@@ -1412,6 +1413,7 @@ internal static class SuiteReport
 			finishedAtUtc = Timestamp(finishedUtc),
 			totalMs,
 			interruption,
+			unresponsiveEndpoints = results.LastOrDefault()?.UnresponsiveEndpoints ?? [],
 			notRun,
 			timeline = timeline.Lines,
 			sharedSetupMs,

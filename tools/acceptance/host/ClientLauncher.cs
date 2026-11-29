@@ -28,6 +28,8 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 
 	public IReadOnlyList<(string Name, string Url, bool Boxed, string Root, string? Box)> Clients => _clients;
 
+	internal Process? OwnedProcess(string name) => _ownedProcesses.GetValueOrDefault(name);
+
 	/// <summary>Everything the launcher needs, already resolved from parameters or the facts file.</summary>
 	internal sealed record LauncherOptions(
 		string GameDir,

@@ -32,6 +32,7 @@ internal static class Program
 				"run" => RunCommand.Run(rest),
 				"run-pairs" => PairRunCommand.Run(rest),
 				"watch-desktop-display" => DesktopDisplayPreferences.Watch(rest),
+				"capture-hang-dump" => HangDump.Write(rest),
 				"preflight" => PreflightCommand.Run(rest),
 				"replay" => ReplayCommand.Run(rest),
 				_ => Unknown(command),

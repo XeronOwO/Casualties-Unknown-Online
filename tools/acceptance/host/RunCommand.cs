@@ -190,12 +190,9 @@ internal static class RunCommand
 		var suiteWatch = Stopwatch.StartNew();
 		var suiteExit = RunProcess("dotnet", [suiteDll, .. suiteArgs], repoRoot, Path.Combine(outDir, "suite.log"), stopFile is null ? null : Stopping);
 		suiteWatch.Stop();
-		if (owned && suiteExit == 1 && launcher is not null && ReadInterruption(reportDir))
+		if (owned && suiteExit == 1 && launcher is not null)
 		{
-			foreach (var client in launcher.Clients)
-			{
-				SaveLocalLogTail(client.Root, Path.Combine(reportDir, $"{client.Name}-interrupted.log"));
-			}
+			SaveInterruptionEvidence(launcher, reportDir);
 		}
 		if (frames is not null)
 		{
@@ -217,16 +214,31 @@ internal static class RunCommand
 		}
 	}
 
-	private static bool ReadInterruption(string reportDir)
+	private static void SaveInterruptionEvidence(ClientLauncher launcher, string reportDir)
 	{
 		var path = Path.Combine(reportDir, "report.json");
 		if (!File.Exists(path))
 		{
-			return false;
+			return;
 		}
 
 		using var report = JsonDocument.Parse(File.ReadAllText(path));
-		return report.RootElement.TryGetProperty("interruption", out var detail) && detail.ValueKind == JsonValueKind.String;
+		if (!report.RootElement.TryGetProperty("interruption", out var detail) || detail.ValueKind != JsonValueKind.String)
+		{
+			return;
+		}
+
+		var endpoints = report.RootElement.TryGetProperty("unresponsiveEndpoints", out var unavailable) && unavailable.ValueKind == JsonValueKind.Array
+			? unavailable.EnumerateArray().Select(item => item.GetString()).ToHashSet(StringComparer.Ordinal)
+			: [];
+		Parallel.ForEach(launcher.Clients, client =>
+		{
+			SaveLocalLogTail(client.Root, Path.Combine(reportDir, $"{client.Name}-interrupted.log"));
+			if (endpoints.Contains(client.Url) && launcher.OwnedProcess(client.Name) is { } game)
+			{
+				HangDump.Capture(game, Path.Combine(reportDir, $"{client.Name}-interrupted.dmp"));
+			}
+		});
 	}
 
 	private static void SaveLocalLogTail(string install, string destination)

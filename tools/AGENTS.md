@@ -12,3 +12,5 @@
   to snapshot the game assemblies and review patch-contract changes.
 - Use `knowledge.ps1 -Query "<topic>"` to find related design, decisions and
   evidence. Keep machine values in ignored configuration.
+- Use `tools/clean.ps1` to list old acceptance sets. `-Run <names> -Apply`
+  moves the selected completed, uncited runs to a sibling archive directory.

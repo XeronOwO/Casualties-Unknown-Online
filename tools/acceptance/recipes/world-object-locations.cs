@@ -6,7 +6,8 @@
 	var ids = new System.Collections.Generic.HashSet<string>({{s:ids}}.Split('|'), System.StringComparer.Ordinal);
 	var groups = new System.Collections.Generic.SortedDictionary<string, System.Collections.Generic.List<object>>(System.StringComparer.Ordinal);
 	foreach (var entity in UnityEngine.Object.FindObjectsByType<BuildingEntity>(UnityEngine.FindObjectsInactive.Include, UnityEngine.FindObjectsSortMode.None)) {
-		var id = string.IsNullOrEmpty(entity.id) ? "(empty)" : entity.id;
+		var id = entity.id ?? "(null)";
+		if (id.Length == 0) { id = "(empty)"; }
 		if (!ids.Contains(id)) { continue; }
 		System.Collections.Generic.List<object> list;
 		if (!groups.TryGetValue(id, out list)) {

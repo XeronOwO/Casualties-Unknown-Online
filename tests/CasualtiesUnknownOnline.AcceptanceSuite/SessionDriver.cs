@@ -121,19 +121,27 @@ internal sealed class SessionDriver(Options options)
 			state = await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
 		}
 
-		if (IsHosting(state))
+		if (IsHostingIpSession(state))
 		{
 			return "the host already has an IP session at the menu";
 		}
 
+		await CreateHostIpSessionAsync(cancellationToken).ConfigureAwait(false);
+		return "the suite created the host's IP session; the run has not started yet";
+	}
+
+	private async Task CreateHostIpSessionAsync(CancellationToken cancellationToken)
+	{
 		await ActionAsync(_options.HostUrl, "open-window", cancellationToken).ConfigureAwait(false);
 		var deadline = Stopwatch.StartNew();
-		while (deadline.Elapsed < TimeSpan.FromSeconds(20))
+		using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(150));
+		JsonElement state;
+		do
 		{
 			state = await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
-			if (IsHosting(state))
+			if (IsHostingIpSession(state))
 			{
-				return "the suite created the host's IP session; the run has not started yet";
+				return;
 			}
 
 			var controls = Controls(state);
@@ -158,15 +166,14 @@ internal sealed class SessionDriver(Options options)
 			{
 				await TryActionAsync(_options.HostUrl, "click", cancellationToken, ("-Control", "home.transport.ip")).ConfigureAwait(false);
 			}
-
-			await Task.Delay(TimeSpan.FromMilliseconds(150), cancellationToken).ConfigureAwait(false);
 		}
+		while (deadline.Elapsed < TimeSpan.FromSeconds(20) && await tick.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
 
 		throw new InvalidOperationException("the suite could not create the host's IP session: " + state.GetRawText());
-
-		static bool IsHosting(JsonElement reading) => IsTrue(reading, "active")
-			&& StringValue(reading, "role") == "Host" && StringValue(reading, "transport") == "IpDirect";
 	}
+
+	private static bool IsHostingIpSession(JsonElement reading) => IsTrue(reading, "active")
+		&& StringValue(reading, "role") == "Host" && StringValue(reading, "transport") == "IpDirect";
 
 	/// <summary>
 	/// The host log offset immediately before the current run's world load. A custody line before this
@@ -900,28 +907,8 @@ internal sealed class SessionDriver(Options options)
 			return "the host already holds its session over the restored world";
 		}
 
-		await ActionAsync(_options.HostUrl, "open-window", cancellationToken).ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(200), cancellationToken).ConfigureAwait(false);
-		await TryActionAsync(_options.HostUrl, "click", cancellationToken, ("-Control", "tab.home")).ConfigureAwait(false);
-		await TryActionAsync(_options.HostUrl, "click", cancellationToken, ("-Control", "ip.notice_confirm")).ConfigureAwait(false);
-		await TryActionAsync(_options.HostUrl, "click", cancellationToken, ("-Control", "home.transport.ip")).ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(150), cancellationToken).ConfigureAwait(false);
-		// The member's join reads this port; pin it the same way the setup path does.
-		await TryActionAsync(_options.HostUrl, "set-text", cancellationToken, ("-Control", "ip.listen_port"), ("-Text", _options.IpPort)).ConfigureAwait(false);
-
-		var deadline = Stopwatch.StartNew();
-		while (deadline.Elapsed < TimeSpan.FromSeconds(20))
-		{
-			await TryActionAsync(_options.HostUrl, "click", cancellationToken, ("-Control", "ip.create_host")).ConfigureAwait(false);
-			await Task.Delay(TimeSpan.FromMilliseconds(300), cancellationToken).ConfigureAwait(false);
-			state = await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
-			if (string.Equals(StringValue(state, "role"), "Host", StringComparison.Ordinal) && IsTrue(state, "active"))
-			{
-				return "the host opened its IP session over the restored world";
-			}
-		}
-
-		throw new InvalidOperationException("the restarted host could not open a session over its restored world: " + DescribeMemberState(state));
+		await CreateHostIpSessionAsync(cancellationToken).ConfigureAwait(false);
+		return "the host opened its IP session over the restored world";
 	}
 
 	/// <summary>

@@ -25,7 +25,7 @@ For a release candidate, use a fresh pair for the core scenarios. This
 covers supplies, crafting, transfer, medical treatment, block sync and repair,
 save/continue, death and late join. Add cases for the
 changed areas and record the unrun cases. A failed or blocked core case
-keeps release verification open. For iteration, select the relevant cases.
+keeps release verification open. For iteration, select the relevant cases. Before launching clients, build the startup hook with `tools/build-native.ps1` and deploy the test channel with `deploy.ps1 -Acceptance`.
 
 ```powershell
 dotnet run --project tools/acceptance/host -- run --game-dir "<game-dir>" --out "<run-dir>" --fresh --suite core
@@ -41,14 +41,14 @@ Use the ticket's acceptance criteria, reproduction matrix or final acceptance pr
 row table first and records it, so the verdict cannot be reverse-engineered from the result.
 
 Keep cases that share a world or save in one group. Serial execution is the default.
-For a two-pair run, build the window hook once with `tools/build-native.ps1` and start from an idle game with a fresh output directory.
+For a two-pair run, start from an idle game with a fresh output directory.
 
 ```powershell
 dotnet run --project tools/acceptance/host -- run-pairs --game-dir "<game-dir>" --out "<new-dir>" --suite-a starting-supplies,run-end --suite-b block-reconcile,late-join
 ```
 
 The parallel run dispatches all four clients before waiting for readiness. Borderless windows start behind existing work and tile the primary monitor's work area. Use `--serial` for the same groups at lower load.
-Use two-client cases without process restarts. Ctrl+C or an empty `stop` file stops both groups. Launch acceptance clients with the deployed `-Acceptance` channel for in-process mute and a temporary windowed profile. The desktop launcher restores Unity's display preferences when its game exits.
+Use two-client cases without process restarts. Ctrl+C or an empty `stop` file stops both groups. The test channel mutes the clients and applies a temporary windowed profile in memory. The desktop launcher restores Unity's display preferences when its game exits.
 
 Record the verdict and measured evidence for each case the run claims.
 Use the evidence record in §7 and link it from the relevant ticket.

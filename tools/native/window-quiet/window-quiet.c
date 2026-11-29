@@ -8,7 +8,6 @@
 static const WCHAR accepted[] = L"CUO.AcceptanceWindow";
 static const WCHAR starting[] = L"CUO.AcceptanceWindow.Starting";
 static const WCHAR shown[] = L"CUO.AcceptanceWindow.ShownAtBottom";
-static const WCHAR releaseMessage[] = L"CUO.AcceptanceWindow.Release";
 static HHOOK createHook;
 static HHOOK subclassHook;
 static HMODULE self;
@@ -16,7 +15,6 @@ static HWND gameWindow;
 static BOOL tiled;
 static LONG left;
 static LONG top;
-static UINT release;
 
 static BOOL UnityWindowClass(LPCWSTR name)
 {
@@ -87,13 +85,15 @@ static LRESULT CALLBACK StartupWindowProc(HWND window, UINT message, WPARAM wPar
     UINT_PTR subclassId, DWORD_PTR data)
 {
     (void)data;
-    if (message == release || message == WM_NCDESTROY) {
-        RemovePropW(window, starting);
+    if (message == WM_NCDESTROY || GetPropW(window, starting) == NULL) {
+        if (message == WM_NCDESTROY) {
+            RemovePropW(window, starting);
+        }
         RemoveWindowSubclass(window, StartupWindowProc, subclassId);
-        return message == release ? 0 : DefSubclassProc(window, message, wParam, lParam);
+        return DefSubclassProc(window, message, wParam, lParam);
     }
 
-    if (message == WM_WINDOWPOSCHANGING && GetPropW(window, starting) != NULL) {
+    if (message == WM_WINDOWPOSCHANGING) {
         WINDOWPOS* position = (WINDOWPOS*)lParam;
         if (tiled) {
             position->x = left;
@@ -122,10 +122,11 @@ static LRESULT CALLBACK InstallWindowSubclass(int code, WPARAM wParam, LPARAM lP
             /* The launching host can exit before this window does. Keep its callback code mapped. */
             if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
                     (LPCWSTR)&StartupWindowProc, &pinned)
+                && SetPropW(gameWindow, starting, (HANDLE)1)
                 && SetWindowSubclass(gameWindow, StartupWindowProc, 1, 0)) {
-                release = RegisterWindowMessageW(releaseMessage);
                 SetPropW(gameWindow, accepted, (HANDLE)1);
-                SetPropW(gameWindow, starting, (HANDLE)1);
+            } else {
+                RemovePropW(gameWindow, starting);
             }
         }
     }
@@ -151,7 +152,7 @@ static LRESULT CALLBACK StartupCbt(int code, WPARAM wParam, LPARAM lParam)
             return 1;
         }
         /* A deliberate click can bring the player forward during startup. */
-        SendMessageW(gameWindow, release, 0, 0);
+        RemovePropW(gameWindow, starting);
     }
 
     return CallNextHookEx(createHook, code, wParam, lParam);

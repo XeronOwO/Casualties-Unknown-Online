@@ -15,8 +15,8 @@ internal sealed class WindowQuiet : IDisposable
 
 	private const string Accepted = "CUO.AcceptanceWindow";
 	private const string ShownAtBottom = "CUO.AcceptanceWindow.ShownAtBottom";
+	private const string Starting = "CUO.AcceptanceWindow.Starting";
 	private const string LibraryName = "acceptance-window.dll";
-	private static readonly uint ReleaseMessage = RegisterWindowMessage("CUO.AcceptanceWindow.Release");
 
 	private readonly QuietRemoveDelegate _remove;
 	private readonly nint _library;
@@ -92,7 +92,11 @@ internal sealed class WindowQuiet : IDisposable
 
 		if (window != 0 && GetProp(window, Accepted) != 0)
 		{
-			PostMessage(window, ReleaseMessage, 0, 0);
+			RemoveProp(window, Starting);
+			if (GetProp(window, Starting) != 0)
+			{
+				throw new InvalidOperationException($"Could not release the startup window of acceptance PID {process.Id}.");
+			}
 		}
 	}
 
@@ -122,15 +126,11 @@ internal sealed class WindowQuiet : IDisposable
 		NativeLibrary.Free(_library);
 	}
 
-	[DllImport("user32.dll", EntryPoint = "RegisterWindowMessageW", CharSet = CharSet.Unicode)]
-	private static extern uint RegisterWindowMessage(string name);
-
 	[DllImport("user32.dll", EntryPoint = "GetPropW", CharSet = CharSet.Unicode)]
 	private static extern nint GetProp(nint window, string name);
 
-	[DllImport("user32.dll", EntryPoint = "PostMessageW")]
-	[return: MarshalAs(UnmanagedType.Bool)]
-	private static extern bool PostMessage(nint window, uint message, nint wParam, nint lParam);
+	[DllImport("user32.dll", EntryPoint = "RemovePropW", CharSet = CharSet.Unicode)]
+	private static extern nint RemoveProp(nint window, string name);
 
 	[StructLayout(LayoutKind.Sequential)]
 	private readonly record struct Rectangle(int Left, int Top, int Right, int Bottom);

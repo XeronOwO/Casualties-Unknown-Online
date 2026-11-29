@@ -102,7 +102,7 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 			var bleed = Number(afterSeed, "bleedAmount");
 			// A destroyed limb (skin 0) cannot be bandaged back: the treatment row needs a wound that still
 			// has a limb. `ImpactDamage`'s bleed roll can also come back at zero, so the next limb is tried.
-			if (!(bleed > 0.001) || Number(afterSeed, "skinHealth") <= 0.5)
+			if (!(bleed > 0.001) || Number(afterSeed, "skinHealth") <= 0.5 || Number(afterSeed, "bandageSlowAmount") > 0)
 			{
 				continue;
 			}
@@ -179,7 +179,7 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 
 
 		var after = wounded;
-		JsonElement? minigameAtPress = null;
+		JsonElement? wrap = null;
 		try
 		{
 			// `holdingBandage` is stamped ONLY on the frame the game sees the attack key go down, and only
@@ -387,41 +387,27 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 				("radius", "250"),
 				("step", "15")).ConfigureAwait(false);
 
-			// The gesture is a path the game integrates itself, so the row records the path: a handful of samples while
-			// the client walks the lap say whether the pointer orbits, whether the hand follows it, and where the hand
-			// stops relative to the roll (2026-11-22: one 20-degree step in a 21 s gesture, `angle 0.832`, fill 0.002 —
-			// the numbers alone could not say which of the three stopped first).
-			for (var sample = 0; sample < 8; sample++)
-			{
-				await Task.Delay(250, cancellationToken).ConfigureAwait(false);
-				var stepped = await context.MemberRecipeAsync("minigame-live", cancellationToken).ConfigureAwait(false);
-				context.Read("gesture sample " + (sample + 1).ToString(CultureInfo.InvariantCulture), stepped);
-			}
-
-			// The gesture runs inside the client now — one lap per second, the attack key owned there — so the row waits
-			// for the treatment it produces and nothing else. The old shape sampled the hand's angle from outside every
-			// 40 ms to catch a pass, then polled for up to sixty seconds (measured 2026-11-22: 66.3 s of case time and the
-			// wrap never completed).
-
-			// bandfix-3 (2026-11-27 04:11) pressed on a pass with the hand zero degrees off the roll and read `didWrap:true`
-			// only after the old eight-second window had already taken its last sample; the wrap's own eighteen actions are
-			// what drives the bleed down, and the row was judging before the last of them. Wait for the limb to settle
-			// instead: the game's own action count is the treatment.
+			// Native wrap steps add bandageSlowAmount. Limb.Update spends that reserve over game time while
+			// reducing bleedAmount, so a larger wound can keep bleeding after a successful wrap.
 			var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(20);
-			var step = 0;
-			while (DateTime.UtcNow < deadline)
+			do
 			{
-				step++;
-				await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
+				if (!Boolean(wrap, "didWrap"))
+				{
+					wrap = await context.MemberRecipeAsync("minigame-live", cancellationToken).ConfigureAwait(false);
+				}
+
 				after = await ReadLimbAsync(context, limb, cancellationToken).ConfigureAwait(false);
-				if (Number(after, "bleedAmount") <= 0.001)
+				if (Boolean(wrap, "didWrap") && Treated(after, bleedBefore))
 				{
 					break;
 				}
-			}
 
-			minigameAtPress = await context.MemberRecipeAsync("minigame-live", cancellationToken).ConfigureAwait(false);
-			context.Read("minigame after the wrap", minigameAtPress);
+				await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
+			}
+			while (DateTime.UtcNow < deadline);
+
+			context.Read("minigame after the wrap", wrap);
 
 			// The hand's own history: the single reading above says the hand never started, and only the frame-by-frame record
 			// says whether the game's own start edge ever fired while the row held the attack (measured 2026-11-26).
@@ -458,11 +444,12 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 		}
 
 		context.Read("limb after the bandage", after);
-		var bleedAfter = Number(after, "bleedAmount");
-		Require(
-			bleedAfter <= 0.001,
-			"the bandage did not stop the limb's bleed: before " + bleedBefore.ToString("F3", CultureInfo.InvariantCulture) + ", after " + bleedAfter.ToString("F3", CultureInfo.InvariantCulture) + " — " + Raw(after) + "; minigame at the first press: " + Raw(minigameAtPress));
+		Require(Boolean(wrap, "didWrap"), "the minigame did not record a completed wrap: " + Raw(wrap));
+		Require(Treated(after, bleedBefore), "the wrapped limb did not gain a bandage effect and reduce bleeding: " + Raw(after));
 	}
+
+	private static bool Treated(JsonElement? limb, double bleedBefore) => Boolean(limb, "ok")
+		&& Number(limb, "bandageSlowAmount") > 0.5 && Number(limb, "bleedAmount") < bleedBefore;
 
 	private static Task<JsonElement?> ReadLimbAsync(CaseContext context, string limb, CancellationToken cancellationToken)
 	{

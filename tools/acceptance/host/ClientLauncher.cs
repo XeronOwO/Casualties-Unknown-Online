@@ -73,7 +73,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		}
 
 		// The two-pair coordinator installs one hook for both groups before launching either.
-		using var quiet = _options.Owned ? null : WindowQuiet.Install(_options.OutDir);
+		using var quiet = _options.Owned ? null : WindowQuiet.Install();
 		var needsSandbox = _clients.Any(candidate => candidate.Boxed);
 		if (needsSandbox && !EnsureSandboxService())
 		{

@@ -104,7 +104,7 @@ internal static class PairRunCommand
 			var bPath = Path.Combine(output, "b");
 			var serial = options.Optional("serial") is not null;
 			int? exitB = null;
-			using var quiet = WindowQuiet.Install(output);
+			using var quiet = WindowQuiet.Install();
 			using var a = StartGroup(aPath, suiteA, firstPort, "0", []);
 			try
 			{

@@ -7,7 +7,7 @@ namespace CasualtiesUnknownOnline.AcceptanceHost;
 /// <summary>Installs the pre-Unity hook for explicitly marked acceptance launches.</summary>
 internal sealed class WindowQuiet : IDisposable
 {
-	[UnmanagedFunctionPointer(CallingConvention.StdCall)]
+	[UnmanagedFunctionPointer(CallingConvention.StdCall, SetLastError = true)]
 	private delegate int QuietInstallDelegate();
 
 	[UnmanagedFunctionPointer(CallingConvention.StdCall)]
@@ -27,20 +27,41 @@ internal sealed class WindowQuiet : IDisposable
 		_remove = remove;
 	}
 
-	internal static WindowQuiet Install(string output)
+	internal static WindowQuiet Install()
 	{
 		try
 		{
 			var path = FindLibrary() ?? throw new DllNotFoundException("Build tools/build-native.ps1 first.");
-			// A global hook may stay loaded in another process until its message loop next wakes.
-			// Stage it outside the build tree so that process cannot lock the next build's output.
+			// Windows can keep global hook modules registered after a run. Reuse their paths
+			// across reports, and keep the loaded file outside the build tree.
 			var payload = File.ReadAllBytes(path);
 			var hash = Convert.ToHexString(SHA256.HashData(payload));
-			Directory.CreateDirectory(output);
-			var staged = Path.Combine(Path.GetFullPath(output), $"acceptance-window-{hash[..16]}.dll");
+			var cache = Environment.GetEnvironmentVariable("CUO_ACCEPTANCE_HOOK_CACHE")
+				?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+					"CasualtiesUnknownOnline", "Acceptance", "window-hook");
+			Directory.CreateDirectory(cache);
+			var staged = Path.Combine(Path.GetFullPath(cache), $"acceptance-window-{hash[..16]}.dll");
 			if (!File.Exists(staged))
 			{
-				File.WriteAllBytes(staged, payload);
+				var pending = staged + "." + Guid.NewGuid().ToString("N") + ".partial";
+				try
+				{
+					File.WriteAllBytes(pending, payload);
+					File.Move(pending, staged);
+				}
+				catch (IOException) when (File.Exists(staged))
+				{
+					// Another launcher staged the same build.
+				}
+				finally
+				{
+					File.Delete(pending);
+				}
+			}
+
+			if (!string.Equals(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(staged))), hash, StringComparison.Ordinal))
+			{
+				throw new InvalidOperationException("The cached startup hook differs from the built DLL: " + staged);
 			}
 			var library = NativeLibrary.Load(staged);
 			try
@@ -49,7 +70,7 @@ internal sealed class WindowQuiet : IDisposable
 				var remove = Marshal.GetDelegateForFunctionPointer<QuietRemoveDelegate>(NativeLibrary.GetExport(library, "QuietRemove"));
 				if (install() == 0)
 				{
-					throw new InvalidOperationException("The startup hooks could not be installed.");
+					throw new InvalidOperationException($"The startup hooks could not be installed (Win32 {Marshal.GetLastWin32Error()}).");
 				}
 
 				return new WindowQuiet(library, remove);

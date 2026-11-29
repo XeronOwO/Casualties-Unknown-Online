@@ -85,6 +85,23 @@ internal static class SoundPlayRecorder
 		}
 	}
 
+	internal static int CountAt(string clip, Vector2 position)
+	{
+		lock (Gate)
+		{
+			var count = 0;
+			foreach (var entry in Entries)
+			{
+				if (string.Equals(entry.Clip, clip, StringComparison.Ordinal) && (entry.Position - position).sqrMagnitude < 0.01f)
+				{
+					count++;
+				}
+			}
+
+			return count;
+		}
+	}
+
 	internal static void Clear()
 	{
 		lock (Gate)

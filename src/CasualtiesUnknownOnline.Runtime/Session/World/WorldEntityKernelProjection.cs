@@ -18,9 +18,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// application surfaces. When a checkpoint is restored, the SAME facts have to
 /// reach the live world, but the moment they can differs per role:
 ///
-/// - a GUEST restores a checkpoint onto a world the host already generated — the
-///   scene it stands in IS the restored layer — so the flat fact lists are raised
-///   now, and the Game Adapter applies them through its own appliers;
+/// - a GUEST publishes the flat fact lists on checkpoint restore. The Game Adapter
+///   holds trap facts while the peer's native layer is loading;
 /// - the HOST/SOLO side is mid-continue: the checkpoint was applied at the click,
 ///   before the scene load, so the only world alive is the layer being REPLACED.
 ///   The facts are held (<see cref="IRestoredWorldEntitySource"/>) and written by
@@ -196,7 +195,7 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 		&& !EntityEventProfiles.IsTransientTrapState((EntityEventKind)trapState.Kind)
 		&& trapState.Phase != TrapPhase.Warning;
 
-	/// <summary>The guest path: the world the checkpoint describes IS the live one, so the flat lists go out now.</summary>
+	/// <summary>Publish guest checkpoint facts to the adapter's world appliers.</summary>
 	private void ProjectNow(WorldEntityState state, ulong revision)
 	{
 		var facts = BuildFacts(state);

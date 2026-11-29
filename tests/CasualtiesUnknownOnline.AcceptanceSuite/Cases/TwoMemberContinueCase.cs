@@ -33,6 +33,7 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
+		var secondLogMark = await context.Session.LogOffsetAsync(context.Session.AltUrl, cancellationToken).ConfigureAwait(false);
 		var second = await context.Session.EnsureSecondMemberAsync(cancellationToken).ConfigureAwait(false);
 		context.Note(second);
 
@@ -132,6 +133,9 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 		var hostView = await WaitForHostMarkersAsync(context, memberId, secondId, cancellationToken).ConfigureAwait(false);
 		context.Read("host-view", hostView);
 		Require(hostView is not null, "the host's view does not show the crafted-run markers for both members");
+		var secondLog = await context.Session.LogSinceAsync(context.Session.AltUrl, secondLogMark, cancellationToken).ConfigureAwait(false);
+		context.Note($"Second member recorded {secondLog.Warnings} warning(s) and {secondLog.Errors} error(s).");
+		Require(secondLog.Errors == 0, "the second member logged an error: " + secondLog.FirstError);
 	}
 
 	private static async Task ProvideMarkerAsync(CaseContext context, string url, CancellationToken cancellationToken)

@@ -40,14 +40,14 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 	/// absence IS the consumed state (a runtime-staged or player-placed mine never
 	/// returns in the regenerated layer; 2026-11-17 reading, see the design page).
 	/// </summary>
-	internal bool Replay(EntityEventKind kind, Vector2 position, byte extra, float elapsedSeconds = 0f)
+	internal bool Replay(EntityEventKind kind, Vector2 position, byte extra, float elapsedSeconds = 0f, bool liveEvent = true)
 	{
 		switch (kind)
 		{
 			case EntityEventKind.MinePressed:
 				return ReplayState<MineScript>(position, kind, TrapStateActions.ApplyMinePressed);
 			case EntityEventKind.MineExploded:
-				return ReplayMineExplosion(position);
+				return ReplayMineExplosion(position, liveEvent);
 			case EntityEventKind.ShuttleDoorOpened:
 				return ReplayShuttleDoor(position, elapsedSeconds);
 			case EntityEventKind.LifepodHeatChanged:
@@ -79,7 +79,7 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 			case EntityEventKind.CrystalFragileBroken:
 				return ReplayState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalFragile);
 			case EntityEventKind.TurretSelfDestructed:
-				return ReplayTurretSelfDestructed(position);
+				return ReplayTurretSelfDestructed(position, liveEvent);
 			case EntityEventKind.BarbedFenceHit:
 				return ReplayState<BarbedFence>(position, kind, TrapStateActions.ApplyBarbedFence);
 			case EntityEventKind.CoilShocked:
@@ -103,7 +103,7 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 				// IS the duplicate guard.
 				return ReplayState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalUnstableTicked);
 			case EntityEventKind.CrystalUnstableExploded:
-				return ReplayCrystalUnstableExplosion(position);
+				return ReplayCrystalUnstableExplosion(position, liveEvent);
 			case EntityEventKind.CrystalMetamorphicTriggered:
 				return ReplayState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalMetamorphic);
 			case EntityEventKind.CrystalMimicTriggered:
@@ -280,14 +280,11 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 	/// duplicate (already exploded) IS applied — the world already carries the fact —
 	/// and an ABSENT mine is applied too, because a mine that is not there cannot be
 	/// armed, so its absence is the consumed state (a runtime-staged mine never
-	/// returns in the regenerated layer). The visual still plays either way: it is the
-	/// presentation of the fact.
+	/// returns in the regenerated layer). Live relays also play the explosion and
+	/// apply its effect to nearby bodies.
 	/// </summary>
-	private bool ReplayMineExplosion(Vector2 position)
+	private bool ReplayMineExplosion(Vector2 position, bool liveEvent)
 	{
-		var pos = position + Vector2.up; // the mine's explosion point (MineScript.cs:35-38)
-		var param = new ExplosionParams { position = pos };
-
 		// The consumption check comes FIRST: the local copy may have already
 		// exploded (the two-trigger race — both guests tripped the same mine;
 		// the local explosion already played AND already hurt the local body;
@@ -299,18 +296,18 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 			return true;
 		}
 
-		// The pure-visual five-piece + the real-body segment: the replaying
-		// player near the blast is hurt exactly like the game would hurt them.
-		ReplayExplosionVisual(param);
-		ExplosionBodyEffect.ApplyToLocalBodies(param);
+		if (liveEvent)
+		{
+			ReplayExplosion(new ExplosionParams { position = position + Vector2.up });
+		}
 
 		// Absent = consumed. A one-shot trap that the layer does not have cannot be
 		// armed, so the fact is already true in the world (the 2026-11-17 reading: a
 		// runtime-staged mine is not part of the regenerated layer, and refusing its
-		// row failed a world that was correct). The explosion stays presentation-only.
+		// row failed a world that was correct).
 		if (mine == null) // Unity object — ==
 		{
-			_log.LogInformation("[TrapEvent] mine at {Pos} is gone — the consumed state is satisfied; the explosion is replayed as presentation only.", position);
+			_log.LogInformation("[TrapEvent] mine at {Pos} is gone — the consumed state is satisfied.", position);
 			return true;
 		}
 
@@ -331,7 +328,7 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 	/// the consumption mark (already dead = a duplicate, dropped). Returns whether
 	/// the row reached the live world — see <see cref="ReplayMineExplosion"/> for the
 	/// counting rule.</summary>
-	private bool ReplayTurretSelfDestructed(Vector2 position)
+	private bool ReplayTurretSelfDestructed(Vector2 position, bool liveEvent)
 	{
 		var turret = TrapEffectApplier.FindTrap<TurretScript>(position);
 		var build = turret != null ? Traverse.Create(turret).Field("build").GetValue<BuildingEntity>() : null; // Unity object — ==
@@ -341,13 +338,14 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 			return true;
 		}
 
-		var param = TrapEffectApplier.TurretExplosionParams(position);
-		ReplayExplosionVisual(param);
-		ExplosionBodyEffect.ApplyToLocalBodies(param);
+		if (liveEvent)
+		{
+			ReplayExplosion(TrapEffectApplier.TurretExplosionParams(position));
+		}
 
 		if (turret == null) // Unity object — ==
 		{
-			_log.LogInformation("[TrapEvent] turret at {Pos} is gone — the self-destructed state is satisfied; the explosion is replayed as presentation only.", position);
+			_log.LogInformation("[TrapEvent] turret at {Pos} is gone — the self-destructed state is satisfied.", position);
 			return true;
 		}
 
@@ -371,7 +369,7 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 	/// experience — same as the mine's 0.8 s press visual). Returns whether the row
 	/// reached the live world — see <see cref="ReplayMineExplosion"/> for the counting
 	/// rule.</summary>
-	private bool ReplayCrystalUnstableExplosion(Vector2 position)
+	private bool ReplayCrystalUnstableExplosion(Vector2 position, bool liveEvent)
 	{
 		var crystal = TrapEffectApplier.FindTrap<CrystalBehaviour>(position);
 		if (crystal != null && crystal.build.health < 0.5f) // Unity object — ==
@@ -380,14 +378,15 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 			return true;
 		}
 
-		var size = crystal != null ? crystal.crystalSize : 1f; // Unity object — ==
-		var param = TrapEffectApplier.CrystalUnstableExplosionParams(position, size);
-		ReplayExplosionVisual(param);
-		ExplosionBodyEffect.ApplyToLocalBodies(param);
+		if (liveEvent)
+		{
+			var size = crystal != null ? crystal.crystalSize : 1f; // Unity object — ==
+			ReplayExplosion(TrapEffectApplier.CrystalUnstableExplosionParams(position, size));
+		}
 
 		if (crystal == null) // Unity object — ==
 		{
-			_log.LogInformation("[TrapEvent] unstable crystal at {Pos} is gone — the consumed state is satisfied; the explosion is replayed as presentation only.", position);
+			_log.LogInformation("[TrapEvent] unstable crystal at {Pos} is gone — the consumed state is satisfied.", position);
 			return true;
 		}
 

@@ -70,6 +70,7 @@ internal sealed class FrameTick(
 		}
 		domains.TrapLayoutScanner.Update(); // host: report the generated trap layout on the same falling edge
 		domains.TrapLayoutApplication.Update(); // guest: apply a deferred layout snapshot once the local generation finished
+		domains.EntityEventSync.ApplyPendingTrapSnapshot(domains.Run.IsEnteringWorld);
 		domains.LayerModifierSync.Update(); // guest: apply the host's layer modifier once the local generation finished
 		domains.CarriedInventoryReporter.Update(); // both sides: register/report the carried inventory with instance ids once the local generation finished
 		domains.ItemWorldSync.FlushPendingDrop(); // a drop that was not thrown reports at end of frame (one drop = one report)

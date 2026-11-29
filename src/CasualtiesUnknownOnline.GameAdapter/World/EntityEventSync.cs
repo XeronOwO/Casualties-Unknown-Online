@@ -29,26 +29,66 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 	private readonly ItemApplication _itemApplication = itemApplication;
 	private readonly TrapDropBoundJudge _dropBound = dropBound;
 	private readonly ILogger<EntityEventSync> _log = log;
+	private (WorldGenerationMsg Generation, IReadOnlyList<EntityEventMsg> Rows)? _pendingTrapSnapshot;
 
 	internal void BindToSession()
 	{
 		_world.EntityEventReceived += OnRemoteEntityEvent;
 		_kernelProjection.TrapSnapshotProjected += OnTrapSnapshotProjected;
+		_session.SessionEnded += ClearPendingTrapSnapshot;
 	}
 
 	internal void Unbind()
 	{
 		_world.EntityEventReceived -= OnRemoteEntityEvent;
 		_kernelProjection.TrapSnapshotProjected -= OnTrapSnapshotProjected;
+		_session.SessionEnded -= ClearPendingTrapSnapshot;
+		ClearPendingTrapSnapshot();
 	}
 
 	/// <summary>
-	/// The projection event is void while the applier returns what the live world
-	/// took (the HOST's restored cut counts those rows). This wrapper keeps the
-	/// guest's subscription identity stable across Bind/Unbind.
+	/// Guest checkpoints can arrive before the native world exists. Keep the
+	/// latest rows for the committed generation until its scene can apply them.
 	/// </summary>
-	private void OnTrapSnapshotProjected(IReadOnlyList<EntityEventMsg> consumed) =>
-		OnTrapStateProjected(consumed);
+	private void OnTrapSnapshotProjected(IReadOnlyList<EntityEventMsg> consumed)
+	{
+		if (CanApplyTrapSnapshot())
+		{
+			ClearPendingTrapSnapshot();
+			OnTrapStateProjected(consumed);
+			return;
+		}
+
+		if (_world.CurrentGeneration is { } generation)
+		{
+			_pendingTrapSnapshot = (generation, consumed);
+		}
+	}
+
+	private void ClearPendingTrapSnapshot() => _pendingTrapSnapshot = null;
+
+	internal void ApplyPendingTrapSnapshot(bool enteringWorld)
+	{
+		if (_pendingTrapSnapshot is not { } pending)
+		{
+			return;
+		}
+
+		if (enteringWorld || !CanApplyTrapSnapshot())
+		{
+			return;
+		}
+
+		ClearPendingTrapSnapshot();
+		if (_session.SessionActive && _world.CurrentGeneration is { } current && current.RunEpoch == pending.Generation.RunEpoch
+			&& current.LayerIndex == pending.Generation.LayerIndex)
+		{
+			OnTrapStateProjected(pending.Rows);
+		}
+	}
+
+	private bool CanApplyTrapSnapshot() =>
+		_session.LocalInWorld && WorldGeneration.world != null && !HarmonyTraverse.IsGenerating(); // Unity object — ==
 
 	/// <summary>
 	/// Patch-bridge entry: a trap fired locally (the patch verified the trigger
@@ -216,7 +256,7 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 				msg =>
 				{
 					var pos = msg.Position.ToNetVector2();
-					if (_replay.Replay(msg.Kind, new Vector2(pos.X, pos.Y), msg.Extra, msg.ElapsedSeconds))
+					if (_replay.Replay(msg.Kind, new Vector2(pos.X, pos.Y), msg.Extra, msg.ElapsedSeconds, liveEvent: false))
 					{
 						return true;
 					}

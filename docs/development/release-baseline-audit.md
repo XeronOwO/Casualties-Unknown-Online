@@ -143,6 +143,8 @@ client errors. The host restored all 108 geyser types. In the two-player
 rejoin the guest initially applied 107 of 108 types. Its missing spout was
 placed about one second later when the layout arrived. The next change
 puts the liquid-type send after the trap layout in the same entry group.
+The [retake](../backlog/done/1.0-the-restore-cancels-its-own-wait.md#guest-layout-and-liquid-types-on-re-entry)
+passed both cases, with every guest applying the full type table.
 
 ## Latest full milestone
 

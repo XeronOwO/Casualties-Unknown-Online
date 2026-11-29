@@ -20,6 +20,9 @@ crack sprite is destroyed and its accumulated damage restarts from zero on the n
 The list also holds damage CUO never observed: the direct `DamageBlock(Vector2Int)` callers — "footstep crushing, the spider
 burrow — are not hooked".
 
+A hit that deals zero damage can still create a native table entry at the first crack stage. Save restore and join
+snapshots retain that entry on a surviving block, including its position in the eviction order.
+
 ## Rules and states
 
 - **One table, not two.** An earlier CUO registry kept a second list of the same cells with a different capacity and the

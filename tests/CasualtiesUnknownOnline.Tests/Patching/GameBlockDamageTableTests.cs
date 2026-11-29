@@ -38,12 +38,14 @@ public class GameBlockDamageTableTests
 		var world = CreateWorld(16, 16, block: 1);
 		AddDamage(world, 3, 4, 12.5f);
 		AddDamage(world, 7, 8, 0.25f);
+		AddDamage(world, 10, 11, 0f);
 
 		var rows = Capture(world);
 
-		Assert.Equal(2, rows.Count);
+		Assert.Equal(3, rows.Count);
 		Assert.Contains(rows, row => row is { X: 3, Y: 4, Damage: 12.5f });
 		Assert.Contains(rows, row => row is { X: 7, Y: 8, Damage: 0.25f });
+		Assert.Contains(rows, row => row is { X: 10, Y: 11, Damage: 0f });
 	}
 
 	[Fact]
@@ -54,6 +56,7 @@ public class GameBlockDamageTableTests
 	{
 		// Block 1 is lightrock — 100 hp (WorldGeneration.cs:323-331).
 		Assert.Equal("Apply", Decide(damage: 50f, block: 1, health: 100f, tracked: false, count: 0));
+		Assert.Equal("Apply", Decide(damage: 0f, block: 1, health: 100f, tracked: false, count: 0));
 		Assert.Equal("Apply", Decide(damage: 50f, block: 1, health: 100f, tracked: true, count: 128));
 		Assert.Equal("RefuseCap", Decide(damage: 50f, block: 1, health: 100f, tracked: false, count: 128));
 		Assert.Equal("RefuseCap", Decide(damage: 50f, block: 1, health: 100f, tracked: false, count: 256));
@@ -65,7 +68,6 @@ public class GameBlockDamageTableTests
 		Assert.Equal("RefuseAir", Decide(damage: 50f, block: 0, health: 0f, tracked: false, count: 0));
 		Assert.Equal("RefuseAir", Decide(damage: 50f, block: 0, health: 0f, tracked: true, count: 0));
 		Assert.Equal("RefuseRange", Decide(damage: 100f, block: 1, health: 100f, tracked: false, count: 0)); // at health — that is a break, not partial damage
-		Assert.Equal("RefuseRange", Decide(damage: 0f, block: 1, health: 100f, tracked: false, count: 0));
 		Assert.Equal("RefuseRange", Decide(damage: -1f, block: 1, health: 100f, tracked: true, count: 0));
 	}
 

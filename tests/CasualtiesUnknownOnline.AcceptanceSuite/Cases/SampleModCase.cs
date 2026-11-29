@@ -22,9 +22,20 @@ internal sealed class SampleModCase : AcceptanceCase
 
 	public override CaseCost Cost => CaseCost.InRun;
 
-
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
+		// A reused world can leave the host injured. Stage the wound before putting the
+		// test items in hand, since the native impact can make the body drop them.
+		var healed = await context.Session.ActionAsync(
+			context.Session.HostUrl, "console", cancellationToken, ("-Text", "/heal @s")).ConfigureAwait(false);
+		Require(Boolean(healed, "applied"), "the host could not prepare a healthy body: " + Raw(healed));
+
+		var wound = await context.RecipeAsync("wound-seed", cancellationToken, ("limb", "2"), ("force", "140"), ("infection", "0")).ConfigureAwait(false);
+		context.Read("mod treatment wound", wound);
+		Require(Boolean(wound, "ok"), "the wound could not be seeded: " + Raw(wound));
+		var before = await context.RecipeAsync("limb-bleeding", cancellationToken, ("limb", "2")).ConfigureAwait(false);
+		var (skinBefore, bleedBefore) = LimbFacts(before, 2);
+
 		// A clean body so the bag's slots are known: drop the starting kit, then grant the mod's item.
 		foreach (var type in new[] { "trashbag", "dogfood", "waterbottle" })
 		{
@@ -40,11 +51,6 @@ internal sealed class SampleModCase : AcceptanceCase
 		context.Read("mod-second-item", trophy);
 		Require(Boolean(trophy, "ok"), "the mod's second item could not be created: " + Raw(trophy));
 
-		// The mod's action has to do something the player sees: the limb's own numbers move. Give the limb a
-		// wound first — the game's own damage entry does that — then read before the use and poll after it.
-		await context.RecipeAsync("wound-seed", cancellationToken, ("limb", "2"), ("force", "140"), ("infection", "0")).ConfigureAwait(false);
-		var before = await context.RecipeAsync("limb-bleeding", cancellationToken, ("limb", "2")).ConfigureAwait(false);
-		var (skinBefore, bleedBefore) = LimbFacts(before, 2);
 		await context.RecipeAsync("select-limb", cancellationToken, ("limb", "2")).ConfigureAwait(false);
 		var use = await context.RecipeAsync("limb-use", cancellationToken, ("type", "example.dressing"), ("mode", "use")).ConfigureAwait(false);
 		context.Read("mod-item-used", use);

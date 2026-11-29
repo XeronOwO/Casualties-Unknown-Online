@@ -7182,7 +7182,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/GameBlockDamageTable.cs",
 
-      "quote": "if (damage <= 0f || damage >= blockHealth)"
+      "quote": "if (damage < 0f || damage >= blockHealth)"
 
     },
 

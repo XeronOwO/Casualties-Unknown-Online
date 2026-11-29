@@ -52,7 +52,7 @@ internal static class GameBlockDamageTable
 		/// <summary>The cell is air — a broken block's partial damage is carried by the block-state rows, never by a damage row.</summary>
 		RefuseAir,
 
-		/// <summary>The damage is not inside a surviving block's range (non-positive, or at/over its health) — writing it would crack or break the block here.</summary>
+		/// <summary>The damage is negative or at/over the surviving block's health.</summary>
 		RefuseRange,
 
 		/// <summary>The list is at the game's own cap and this cell is not in it yet.</summary>
@@ -72,7 +72,8 @@ internal static class GameBlockDamageTable
 			return Verdict.RefuseAir;
 		}
 
-		if (damage <= 0f || damage >= blockHealth)
+		// DamageBlock can create a zero-damage entry, including its first crack sprite.
+		if (damage < 0f || damage >= blockHealth)
 		{
 			return Verdict.RefuseRange;
 		}

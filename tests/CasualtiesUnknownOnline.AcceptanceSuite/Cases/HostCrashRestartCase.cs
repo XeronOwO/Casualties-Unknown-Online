@@ -57,8 +57,7 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 
 		await KillHostAsync(pid, context, cancellationToken).ConfigureAwait(false);
 
-		// The member's own watchdog is the product's answer to a silent host (the session's 15 s
-		// budget). The row records how long the member kept its role; it must end, not hang.
+		// The guest leaves when TCP closes. The silence watchdog covers a link that provides no close event.
 		var ended = await WaitForMemberSessionEndAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Read("member after the host died", ended);
 		Require(Text(ended, "role") == "None" || !IsTrue(ended, "active"), "the member's session did not end after the host died: " + Raw(ended));

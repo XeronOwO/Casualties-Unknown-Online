@@ -133,6 +133,7 @@ public sealed class IpDirectSteamService(IpDirectTransport transport, ILogger<Ip
 		}
 
 		_isActive = true;
+		transport.PeerDisconnected += OnGuestConnectionClosed;
 		log.LogInformation("IP-direct lobby identity: joined host {Host} as peer {Peer}.", host, transport.LocalPeerId);
 		LobbyEntered?.Invoke(IpDirectTransport.HostPeerId);
 		return true;
@@ -150,9 +151,20 @@ public sealed class IpDirectSteamService(IpDirectTransport transport, ILogger<Ip
 
 		var lobbyId = IpDirectTransport.HostPeerId;
 		_isActive = false;
+		transport.PeerDisconnected -= OnGuestConnectionClosed;
 		_personas.Clear();
 		transport.Disconnect();
 		log.LogInformation("IP-direct lobby identity ended.");
 		LobbyLeft?.Invoke(lobbyId);
+	}
+
+	private void OnGuestConnectionClosed(ulong peerId)
+	{
+		if (_isActive && peerId == IpDirectTransport.HostPeerId && !transport.IsConnected(peerId))
+		{
+			// Poll delivers the closure on the game thread. A fresh connection may already own the peer ID.
+			log.LogInformation("IP-direct host connection closed; leaving its lobby.");
+			Disconnect();
+		}
 	}
 }

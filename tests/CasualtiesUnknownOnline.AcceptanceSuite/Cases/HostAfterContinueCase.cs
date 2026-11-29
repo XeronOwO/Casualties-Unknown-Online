@@ -31,8 +31,7 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		// already CUO's own.
 		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
 
-		// End the session while both players stand in the world: the host's leave ends the member's
-		// session with it (the member's own watchdog allows 15 s of host silence).
+		// End the session while both players stand in the world and observe both sides' exit.
 		await EndSessionAsync(context, cancellationToken).ConfigureAwait(false);
 		var hostLeft = await WaitForStateAsync(
 			context.Session,

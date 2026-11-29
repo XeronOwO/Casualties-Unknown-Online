@@ -71,6 +71,32 @@ public class IpDirectSteamServiceTests : IDisposable
 	}
 
 	[Fact]
+	public void HostDisconnect_ClearsGuestLobbyThroughTransportPoll()
+	{
+		_host.SetDisplayName("Alice");
+		_guest.SetDisplayName("Bob");
+		Assert.True(_host.StartHost(0, out var error), $"host start failed: {error}");
+		Assert.True(_guest.Connect("127.0.0.1", _hostTransport.BoundPort, out error), $"guest connect failed: {error}");
+		WaitFor(() => _hostTransport.ActiveRemotePeers.Single(), () => _hostTransport.ActiveRemotePeers.Count == 1);
+
+		var left = 0;
+		_guest.LobbyLeft += _ => left++;
+		_host.Disconnect();
+		WaitFor(() => left, () =>
+		{
+			_guestTransport.Poll();
+			return left > 0;
+		});
+		_guestTransport.Poll();
+
+		Assert.Equal(1, left);
+		Assert.False(_guest.IsActive);
+		Assert.False(_guestTransport.IsRunning);
+		Assert.Equal(0ul, _guest.LocalSteamId);
+		Assert.Empty(_guest.GetLobbyMembers());
+	}
+
+	[Fact]
 	public void StartHost_WithEmptyDisplayName_IsRefused()
 	{
 		Assert.False(_host.StartHost(0, out var error));

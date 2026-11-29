@@ -46,6 +46,36 @@ The 37 added Demo-to-1.0 files are accounted for in the following review groups.
 
 The 18 changed files from 1.0 to 1.0.2 route to four slices. Progression and generation cover `BlueHeart`, `CrystalTeleport`, `RunSettings` and `WorldGeneration`. Combat and population cover `GuardScript`, `GuardSpawner` and `TurretScript`. Item and medical edges cover `Body`, `GunScript`, `Item`, `LiquidAffect`, `Liquids`, `ProsthesisRepairMinigame` and `RecipeResult`. Presentation and interaction cover `NanoTechScanner`, `PlayerCamera`, `Settings` and `TraderScript`. The gun and direct-pour state fixes already exist. Read the remaining entry points against 1.0.2 when their slice is worked.
 
+## Persistence follow-up
+
+`1871bd4f2` fixes a deferred `/save` that was written into a different world after Continue.
+`WorldSaveCutSeamTests` reproduced the extra archive write and now checks the saved world stays intact,
+the next request gets a fresh deferral, and a refused Continue preserves the previous request.
+The build, format check, 6,768 main tests and 836 normative tests passed.
+
+The two-client run `persistence-continue-cut-20261129-01` used game build `26666273` and
+CUO `0.1.0+1871bd4f2efb22499d49b42959c974cd768879b8`. It took 189.5 s through cleanup.
+Both clients exited and the desktop settings matched the pre-run snapshot.
+
+| Case | Time | Host/member warnings and errors | Evidence |
+| --- | ---: | --- | --- |
+| `save-continue` | 49.9 s | 30/0, 14/0 | Restored 91/91 geyser types and all reported world facts after a mine blast. Each client saw the other's item marker. All geysers had already run `Start` when the probe checked. |
+| `save-write-interrupted` | 25.1 s | 14/2, 17/0 | The staged archive corruption triggered the expected reader errors. Continue selected the second command backup and recovered the member's swatch 7. |
+| `save-continue-reentry` | 75.9 s | 58/0, 29/0 | Both entries restored 91/91 geyser types with zero refused rows. Host and member kept their own item markers. |
+
+**Enemy identity across Continue.** Reading `enemies.json` directly across that run's cuts gives
+42 live rows throughout, with 0, 42, 84 and 126 removal rows after successive entries on layer 0.
+The live ID counters move from 0–41 to 42–83, 84–125 and 126–167 in the same ID epoch.
+`WorldRestoreApplier` restores the saved kernel roster. `EnemySyncCoordinator.EnsureMapping` allocates
+new IDs for the generated bodies. On the ensuing capture, `EnemyKernelProjection.Sync` issues a
+removal for each saved live ID missing from the capture. That explains the growth and invalidates the
+saved live identities at entry. Verify the restored health and on-screen counts separately. The next
+save slice should specify how the host binds a regenerated body to its saved ID and how older archives
+recover without a placement key. Exercise multiple continues, a survivor with damage, a genuine removal
+and runtime spawns, then check the member's roster against the host's.
+
+The long-batch save and native fact defects remain open, as does the 66-case verdict for this build.
+
 ## Development order
 
 1. **Protect player progress.** Re-establish the save/restore and rejoin evidence in the existing [save-cut](../backlog/todo/1.0-the-save-cut-that-never-commits.md), [restore](../backlog/todo/1.0-the-restore-cancels-its-own-wait.md) and [item-identity](../backlog/todo/1.0-the-rejoined-member-keeps-its-own-id-for-a-seated-item.md) tickets. Begin with a named reproduction for each symptom. Use subject-level tests and the smallest live slice.

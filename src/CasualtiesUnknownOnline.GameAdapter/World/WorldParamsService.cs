@@ -3,6 +3,7 @@ using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using Microsoft.Extensions.Logging;
+using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
 namespace CasualtiesUnknownOnline.GameAdapter.World;
@@ -319,9 +320,18 @@ internal sealed class WorldParamsService(
 		HarmonyTraverse.WriteBiomeOverride(parameters.BiomeOverride);
 		HarmonyTraverse.WriteBiomeDepth(parameters.BiomeDepth);
 		HarmonyTraverse.WriteTotalTraveled(parameters.TotalTraveled);
-		if (WorldGeneration.world != null) // Unity object — ==
+		var world = WorldGeneration.world;
+		if (world != null) // Unity object — ==
 		{
-			WorldGeneration.world.endlessLoops = parameters.EndlessLoops;
+			var heart = BlueHeart.main;
+			if (parameters.EndlessLoops > world.endlessLoops && heart != null) // Unity object — ==
+			{
+				// Native Cutscene destroys the host's Heart. Clear does not remove
+				// the guest's copy when it follows the reset without that cutscene.
+				Object.Destroy(heart.gameObject);
+			}
+
+			world.endlessLoops = parameters.EndlessLoops;
 		}
 
 		// DebugStartDepth is deliberately NOT written back: the game never writes that field

@@ -6,14 +6,14 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
 /// <summary>
 /// The per-player death count (the user's decision 2026-11-14). Three rows: a fresh character starts at
-/// zero; two deaths with a revive between them read two, from the member's own answer and from the host's
+/// zero; a death increments the count on the member and in the host's
 /// answer about that member; and the count survives a save/continue, because it rides the character
 /// snapshot the cut persists.
 ///
 /// <para>
 /// The deaths are driven through the game's own field (<c>Body.brainHealth</c>, the value <c>Body.alive</c>
 /// reads) with the <c>body-force</c> recipe on the member's own client — the same edge a real kill produces,
-/// without guessing at damage. It saves, continues and rejoins the member, and that restore of tens of
+/// without guessing at damage. It saves, continues and verifies the member follows, and that restore of tens of
 /// seconds is the cost it declares.
 /// </para>
 /// </summary>
@@ -60,20 +60,20 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 
 		// Row 2: the count is a fact of the character, so a cut carries it.
 		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
-		var restored = await SaveContinueCycle.ContinueWithMemberAtMenuAsync(context, cancellationToken).ConfigureAwait(false);
+		await SaveContinueCycle.LeaveWorldAsync(context, cancellationToken).ConfigureAwait(false);
+		await SaveContinueCycle.WaitForSubscribedMemberAtMenuAsync(context, memberId, cancellationToken).ConfigureAwait(false);
+		var restored = await SaveContinueCycle.ContinueOnlyAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Read("restored line", JsonSerializer.SerializeToElement(restored));
 
-		// The member leaves and rejoins through the host's own entry instruction: its restored character
-		// (and the death count in it) is what the join hands over.
-		await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
-		var rejoinedMemberId = await SingleMemberAsync(context, cancellationToken).ConfigureAwait(false);
-		context.UseMember(rejoinedMemberId);
+		// The existing guest follows the new world and receives the stored character. The explicit
+		// reconnect is covered separately by save-continue and save-continue-reentry.
+		context.Note(await context.Session.WaitForMemberToFollowContinueAsync(memberId, cancellationToken).ConfigureAwait(false));
 
-		// The restore lands on the restored body's first frames after the join instruction, so the member's
-		// own answer is polled to the count instead of read in the same instant the join returns.
+		// The restored body receives its character record after the entry instruction. Wait for the
+		// count on both sides after the member enters the world.
 		var afterContinue = await MemberDeathsAsync(context, 1, cancellationToken).ConfigureAwait(false);
 		Require(ShowsDeaths(afterContinue, 1), "the death count did not survive the save/continue: " + afterContinue);
-		var hostAfterContinue = await HostDeathsAsync(context, rejoinedMemberId, 1, cancellationToken).ConfigureAwait(false);
+		var hostAfterContinue = await HostDeathsAsync(context, memberId, 1, cancellationToken).ConfigureAwait(false);
 		Require(ShowsDeaths(hostAfterContinue, 1), "the host read a different count after the continue: " + hostAfterContinue);
 	}
 

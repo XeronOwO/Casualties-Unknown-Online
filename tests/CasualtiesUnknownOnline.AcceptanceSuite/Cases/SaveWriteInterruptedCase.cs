@@ -106,13 +106,8 @@ internal sealed class SaveWriteInterruptedCase : AcceptanceCase
 			context.Note("truncated the live archive to 0 bytes");
 			// Keep the guest subscribed while the corrupt archive is recovered. The fallback cut must
 			// still hand the stored character to this peer when it follows the continued world.
-			var atMenu = await context.Session.WaitUntilAsync(context.Session.MemberUrl,
-				state => !Boolean(state, "inWorld") && Boolean(state, "active") && Text(state, "role") == "Guest",
-				TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
-			Require(!Boolean(atMenu, "inWorld") && Boolean(atMenu, "active") && Text(atMenu, "role") == "Guest",
-				"the original guest did not reach the menu with its session: " + Raw(atMenu));
-			var memberId = Text(atMenu, "steamId");
-			Require(memberId == context.MemberId, "the original guest session changed before Continue: " + Raw(atMenu));
+			var memberId = context.MemberId;
+			await SaveContinueCycle.WaitForSubscribedMemberAtMenuAsync(context, memberId, cancellationToken).ConfigureAwait(false);
 			var restoredLine = await SaveContinueCycle.ContinueOnlyAsync(context, cancellationToken).ConfigureAwait(false);
 			context.Read("restored line", JsonDocument.Parse("\"" + Escape(restoredLine) + "\"").RootElement.Clone());
 			Require(restoredLine.Contains("from backup", StringComparison.Ordinal), "the continue did not recover from a backup: " + restoredLine);

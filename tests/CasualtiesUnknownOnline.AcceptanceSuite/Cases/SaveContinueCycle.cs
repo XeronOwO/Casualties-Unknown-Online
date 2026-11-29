@@ -59,6 +59,18 @@ internal static class SaveContinueCycle
 		return await ContinueOnlyAsync(context, cancellationToken).ConfigureAwait(false);
 	}
 
+	/// <summary>Waits for the host's leave to bring the original guest back to its menu with the session intact.</summary>
+	public static async Task WaitForSubscribedMemberAtMenuAsync(CaseContext context, string memberId, CancellationToken cancellationToken)
+	{
+		var atMenu = await context.Session.WaitUntilAsync(context.Session.MemberUrl,
+			AtMenuWithSession, TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
+		Require(AtMenuWithSession(atMenu), "the original guest did not reach the menu with its session: " + atMenu.GetRawText());
+
+		bool AtMenuWithSession(JsonElement state) => IsTrue(state, "ok") && !IsTrue(state, "inWorld") && IsTrue(state, "active")
+			&& state.TryGetProperty("role", out var role) && role.GetString() == "Guest"
+			&& state.TryGetProperty("steamId", out var id) && id.GetString() == memberId;
+	}
+
 	/// <summary>
 	/// Clicks Continue from the menu and waits for the restored world to enter live gameplay.
 	/// </summary>

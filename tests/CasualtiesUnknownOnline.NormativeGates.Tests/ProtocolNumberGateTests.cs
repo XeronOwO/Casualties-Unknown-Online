@@ -42,8 +42,8 @@ public class ProtocolNumberGateTests
 {
 	private const string VersionSource = "src/CasualtiesUnknownOnline.Runtime/Protocol/ProtocolVersion.cs";
 
-	/// <summary>Census floor: the live surface carries fifteen documents (measured 2026-09-25); the fixed paths are existence-checked, so a scan that finds fewer is a broken scan or a deleted live doc, not a clean tree.</summary>
-	private const int LiveDocumentFloor = 15;
+	/// <summary>Census floor for the protocol governance and its paired references.</summary>
+	private const int LiveDocumentFloor = 17;
 
 	private static readonly string[] LiveDocumentPaths =
 	[
@@ -57,9 +57,11 @@ public class ProtocolNumberGateTests
 		"docs/development/agent-reference.md",
 		"docs/evidence/normative-gates.md",
 		"docs/en/reference/mod-api.md",
+		"docs/en/reference/mod-api-network.md",
 		"docs/en/reference/modification-policy.md",
 		"docs/en/reference/protocol-messages.md",
 		"docs/zh/reference/mod-api.md",
+		"docs/zh/reference/mod-api-network.md",
 		"docs/zh/reference/modification-policy.md",
 		"docs/zh/reference/protocol-messages.md"
 	];

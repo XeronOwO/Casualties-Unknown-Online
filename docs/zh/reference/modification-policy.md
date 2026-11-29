@@ -5,6 +5,7 @@
 ---
 
 **读完这一页**，你能分清 CUO 的哪些接口面是[契约](glossary.md)、哪些只是实现，知道模组可以给什么打[补丁](glossary.md)、这份自由换来什么，也清楚一个需求要怎样才变成接口的一部分。契约本身在[模组接口契约](mod-api.md)；一个**新**系统该待在哪里，在[仓库地图与坑](../contributing/repository-map-and-pitfalls.md)；这一页点名的[稳定性分级](glossary.md)（stability level）逐条记在 [`../../contracts/abstractions-api-baseline.txt`](../../contracts/abstractions-api-baseline.txt) 里。
+- [模组通信与会话兼容性](mod-api-network.md#握手一致性) —— 声明如何影响握手与准入
 
 ## 什么是契约
 

@@ -44,7 +44,7 @@ outside CUO is invisible to every host. CUO does not detect an undeclared bindin
 [Patching CUO itself](#patching-cuo-itself)), so the declaration is opt-in honesty whose only force is
 a host's parity policy: the declaration rides the session [handshake](glossary.md) and the host judges it against its
 own with its `NativeBindingParity` rule — allow, warn (the default) or require
-([Handshake consistency](mod-api.md#handshake-consistency)).
+([Handshake consistency](mod-api-network.md#handshake-consistency)).
 
 Whenever the curated native registry can express the feature it is the better answer — the registry is
 part of the contract, a tier is not. Several mods binding the same thing is the promotion signal
@@ -193,7 +193,7 @@ is never held back for compatibility's sake.
   restates it.
 - A mod that touches only local or read-only surfaces and adds no wire change never touches it.
 - Mod versions are strict SemVer, compared by precedence for state-bearing modes; the handshake matrix
-  in [The mod API contract](mod-api.md#handshake-consistency) is the contract.
+  in [The mod networking contract](mod-api-network.md#handshake-consistency) is the contract.
 
 ## Related reading
 

@@ -1,0 +1,121 @@
+# 模组内容注册
+
+[文档总览](../README.md) > [参考](README.md) > 模组内容注册
+
+---
+
+查阅内容标识、定义类型、注册规则和绑定行为。
+
+## 内容注册
+
+```csharp
+// 写在自己模组旁边：这个类本身就是那份声明，类别由它实现的契约决定 ——
+// 没有任何注册调用，发现阶段会替你登记。
+[ModContent]
+public sealed class HealingRecipe : IModRecipeDefinition
+{
+    public string Id => "healing.recipe";
+    public string Kind => ModContentKind.Recipe;
+    public int SchemaVersion => 2;
+    public string ResultItemId => "bandage";
+    public bool ResultIsLiquid => false;
+    public int ResultAmount => 1;
+    public float ResultCondition => 1f;
+    public bool DontDrainResultLiquid => false;
+    public int Intelligence => 0;
+    public string Category => ModRecipeCategory.Medicine;
+    public bool IsRepair => false;
+    public List<IModRecipeIngredient> Ingredients => [new ModRecipeIngredient { ItemId = "cloth" }];
+}
+
+// 也可以用代码注册 —— 批量生成的内容走这条路。
+if (context.Content.CanRegister)
+{
+    context.Content.TryRegister(new ModItemDefinition
+    {
+        Id = "wooden.sword",
+        DisplayName = "Wooden Sword",
+        Description = "A simple wooden sword.",
+        Weight = 1f,
+        Value = 5,
+        Usable = true,
+        Tags = "weapon",
+        TemplateId = "stone",
+        SpawnComponents = ["Example.WoodenSwordBehaviour, ExampleMod"]
+    });
+
+    context.Content.TryRegister(new ModRecipeDefinition
+    {
+        Id = "healing.recipe",
+        SchemaVersion = 2,
+        ResultItemId = "bandage",
+        Ingredients = [new ModRecipeIngredient { ItemId = "cloth" }]
+    });
+}
+var itemDefs = context.Content.Definitions; // the registered instances, not copies
+context.Content.TryUnregister("wooden.sword");
+```
+
+- **用特性声明内容**：写在自己模组旁边的一个类挂上光秃秃的 `[ModContent]`（特性本身不带任何数据，连 id 都不带），框架就会替你登记它 —— 声明因此就写在拥有它的代码旁边，一行注册调用都不用写。发现阶段会读每一个引用了这套接口的程序集，从**类实现的类别契约**得出它的类别（`IModItemDefinition` 对应 `ModContentKind.Item` 这件事只有一处，在 `ModContentContract` 里），把这个类实例化，然后交给和代码路径同一个 `IModContent.TryRegister` —— 一个登记表、一道权限栏、一个绑定器，内容从哪条路来都一样。扫描跑在 `ICuoMod.Bind` **之前**，所以模组自己的 `Bind` 已经能看到它声明的内容。
+- **扫描要求什么，又会点名拒绝什么**：类必须是公开的具体类，并且有公开的无参构造函数；必须恰好实现**一个**类别契约 —— 实现两个、一个都不实现、或者它的 `Kind` 成员与自己实现的契约对不上，都会被拒绝，日志里点名这个类；类别从不靠猜。成员必须读得出来 —— 扫描会把契约的每个成员都读一遍，所以某个 getter **抛异常**时，被拒的只有这一条声明，它的同伴照样绑定。同时挂着 `[CuoMod]` 与 `[ModContent]` 的类也会被拒：模组不是它自己的内容。
+- **归属看嵌套**：嵌套在某个模组类里的声明就归那个模组；没有嵌套在任何模组里的声明归它所在程序集声明的那个模组 —— 所以那种程序集只能声明一个模组：一个程序集里有多个模组时，顶层声明没有归属，会被拒绝并点名，而模组本身照常加载。本仓库自带的示例程序集正是声明了两个模组、于是把声明嵌进模组类里的例子。只声明了 `[ModContent]` 类、却没有 `[CuoMod]` 模组的程序集什么都不会登记，并在加载时把这件事说出来。
+- **定义是代码，不是数据**：登记一份定义就是执行模组的代码，所以成员可以按模组自己的状态算出来，游戏拿到的就是建表那一刻读到的那个数 —— 世界重建会重新读它，同一个 id、同一个模组版本，换一个新世界就可以带不同的数字。定义永远不会被序列化（见「进程本地」一条），扫描也不新增任何 id 规则：同一个模组里 id 写了两遍，或者两个模组撞了同一个 id，被拒的方式与代码路径完全一样。
+- **作用域**：`IModContent` 是逐模组的有类型内容定义登记表。模组要么填好下面某一张自带的数据类，要么在某个成员需要计算时自己实现该类别的接口；给它 id 与正数的 `schemaVersion`（默认 1），然后把对象本身登记进来。定义自带类别 —— 数据类的类别由类型固定 —— 所以类别不可能和数据对不上；框架也从不解释模组的成员：读它们的是按类别注册进来的那个提供者。登记表留下的是模组交出来的那个实例，并且从不改写它，所以注册之后就不要再改它。
+- **类别表列出的，就是框架真正能绑的**：`ModContentKind` 只有九个类别 —— `item`、`recipe`、`liquid`、`liquidtile`、`tile`、`building`、`structure`、`status`、`moodle` —— 每一个都对应下面的一张有类型 DTO。类别本身仍是模组自定义的标签，策略只校验它的形状、不校验它是否在这张表里，所以模组完全可以自造类别；但没有任何提供者的类别不会被实体化。这样的登记照样被接受，也照样可被枚举（运行时目录、归属查询与控制台的资源 id 补全都会列出它），而运行时绑定器会在加载时以警告级别点名这个类别与这条定义 —— 信息级别的「registered content」不是它的最终结论。CUO 有意不提供 `entity`、`setting`、`locale` 三个类别：设置与本地化是模组自己的事，模组实体类型是搁置的能力；在能绑它们的提供者出现之前，类别表里就不列它们。
+- **带命名空间的内容 id（content id）**：每个 CUO 内容 id 都是规范的 `namespace:path`。在清单里声明命名空间（`[CuoMod(..., Namespace = "mymod")]`），内容就可以用 `mymod:wooden.sword` 寻址，而游戏自带内容是 `cu:<item id>`（例如 `cu:fentanyl`）。[命名空间](glossary.md)的语法是 `[a-z][a-z0-9_]{0,31}`，路径是 `[a-z0-9][a-z0-9_.-]{0,94}`；Abstractions 里的 `ContentId` 负责解析、格式化，并把输入统一成小写。没声明命名空间的模组保留裸 id（按模组划分；跨模组重复仍会被报成冲突）。裸 id 同时也是内容提供者落到游戏表里的键，所以两个不同命名空间的模组为同一类别注册同一个裸 id，仍然是冲突 —— 规范地址能解析开，但游戏里只能存在一个条目。控制台的 `ResourceLocation` 补全接受规范 id 前缀、裸 id 或本地化显示名，并且总是插入规范 id。
+- **权限**：注册需要 `ModPermission.RegisterContent`。`CanRegister` 反映这份模组拷贝有没有声明该标志；每次 `TryRegister` 还会再强制一次。权限策略本来就拒绝在 `ClientOnly`／`Cosmetic` 上出现这个标志，所以只有带状态的模组才能注册内容。
+- **进程本地**：内容定义不过网络。内容是模组自身的一部分，所以一致性边界就是握手（模组 id／SemVer／权限／网络模式）；需要按客户端动态生成内容的模组要改用 `IModNetwork`／`IModCommands` 协调。
+- **规则**：定义是 null、id 或类别为空、类别超过 64 字符、结构版本不是正数、同一个模组内 id 重复，都会被拒；`TryUnregister` 撤掉一条定义。内容 id 必须已经是规范的小写路径段（`ContentId.IsValidPath`）：大写、空白、`:` 分隔符，以及超过 95 字符的 id 都被拒。安全栏：类别 ≤64 字符、结构版本必须为正、每个模组 ≤1024 条定义。越界是拒绝加一行日志，绝不静默截断。
+- **框架读取视图**：`IModContentControl.Entries` 把每个模组登记的定义以只读快照的形式暴露给 CUO 的其他层（插件，以及将来的原生内容消费者）。运行时内容目录（`IModContentCatalog`）在此之上加了类别筛选、按类别加 id 的唯一解析，以及跨模组重复／结构版本冲突的诊断，而不去读定义里的成员；它是将来原生内容绑定器的既定基础。
+- **内容归属查询**：`context.ContentOwners.TryGetOwner(kind, id, out owner)` 能查出任一框架范围内注册内容的归属模组 id。它是 CUCoreLib 那套逐类别 `TryGetOwnerModGuid` 的迁移替代；查询只读、不需要权限，匹配与歧义策略与运行时目录一致 —— 类别加 id 重复就返回 false。
+- **共享内容的绑定边界**：运行时内容绑定器只接收那些网络模式能保证「每个可能收到这些内容实例的玩家都有同一份」的模组内容（`Synchronized`、`Authoritative`、`RequiresAllPlayers`）。`HostOnly`、`ClientOnly` 与 `Cosmetic` 的内容永远不绑进共享世界状态：没装同一个模组的客机无法安全地把主机专属物品实体化出来。这是「本地模组数据」与「公开／共享模组数据」之分在静态内容上的第一次具体实现。
+
+**有类型的内容定义。** Abstractions 为每个众所周知的类别提供一个**类别接口**（`IModItemDefinition` 及其八个同类），以及框架自带的实现（`ModItemDefinition` 等）。模组交哪一种都行，框架一视同仁：每个值都是常量就填数据类，有值要算就实现接口。提供者读的是**接口**，所以绑定不依赖框架的那个类；数据类把 `Kind` 固定在自己类别的常量上，所以绑它的正好就是读它的那个提供者；想自造类别的模组直接实现 `IModContentDefinition`。实现契约的类要把契约的**每一个**成员都写出来 —— 接口实现要求返回类型完全一致，所以集合成员用的就是数据类那套 `List<T>`／`Dictionary<K,V>` 类型 —— 只想改一部分则是**组合**：不去碰的成员交回一份填好的默认实现，而**不要**去继承数据类，那是 `sealed` 的。下面这张表用各自带的实现来描述每个类别；接口声明的是同一批成员。
+
+**往下嵌一层的成员也是契约。** 每个类别的行为切片所携带的值 —— `Tool`、`Gun`、`Container`、`Battery`、`Light`、`Visual` 以及它里面的逐帧动画、`Qualities` 与 `Ingredients` 的条目、建筑的 `DropOnDestroy`／`AlwaysDrop`、地块的 `Drops`、心情图标的 `IconAnimation`、逐肢体绑定 —— 同样都是接口，各自带一份自带数据类（`IModItemTool`／`ModItemTool`、`IModCraftingQuality`／`ModCraftingQuality`、`IModRecipeIngredient`／`ModRecipeIngredient`、`IModItemSpriteAnimation`／`ModItemSpriteAnimation`、`IModItemLimbWornSprite`／`ModItemLimbWornSprite`、`IModBuildingDrop`／`ModBuildingDrop`、`IModTileDrop`／`ModTileDrop`、`IModMoodleAnimation`／`ModMoodleAnimation`、`IModLimbMoodleBinding`／`ModLimbMoodleBinding`、`IModItemGun`／`ModItemGun`、`IModItemContainer`／`ModItemContainer`、`IModItemBattery`／`ModItemBattery`、`IModItemLight`／`ModItemLight`、`IModItemVisual`／`ModItemVisual`）。所以「要算出来的嵌套值」和「要算出来的声明」走同一条路 —— 实现那一层的接口，再从成员上把它交出去；集合成员的类型是这些接口的列表，于是一条材料、一枚品质标签、一条掉落条目也都可以是模组自己的实现。嵌套值上不再叠第二层行为，所以框架自己的答案留在原处：掉落条目的状况掷值在提供者里夹进作者给的范围，而不是走一个定义能覆写的成员。
+
+`Tags` 是逗号分隔的字符串，也可以留空，表示这件物品不带任何标签：游戏自己的派生标签数组照样存在，所以它自己的 `HasTag` 对调用方问的每个标签都答 `false`，不会因为数组缺失而抛异常 —— 一条声明永远不必为了保险而硬造一个标签出来。
+
+| DTO（类别） | 它携带什么，适配器怎么绑 |
+|---|---|
+| `ModItemDefinition`（`Item`，第一个） | 显示名、描述、分类、重量、价值、可用／可毁标志、识别门槛（`RecognitionMinimum`）、物品自身的行为标志（`OnlyHoldInHands`、`Combineable`、`IgnoreDepression`、`ScaleWeightWithCondition`、`AutoAttack`）、作者写的两个数值（`JumpHeightMultiplierChange`、`SlotRotation`）、标签、可选的 `Qualities`：物品自带的制作品质标签（crafting-quality label），按品质匹配的配方因此能命中它、生成频率、可选的游戏自带 `TemplateId`（运行时预制体基底）、可选的 `SpawnComponents`（构建模板时挂上的组件类型名）、可选的 `WorldSpawnPerChunk`（散落式世界生成分布）、可选的 `DropSources`（显式固定的尸体／箱子／商人掉落池）、可选的 `DecayMinutes` 连同游戏自带的 `DecayConditions` 标志集，以及可选的 `Container`／`Battery`／`Light`／`Tool`／`Gun`／`Wearable` 行为 DTO、可选的 `Visual`（穿戴精灵、液体遮罩资源路径，以及基础、穿戴与注液三种精灵的逐帧动画）和一个可扩展的 `CustomData` 字典。提供者把物品注册进 `Item.GlobalItems`，并在设置了 `TemplateId` 时用那个预制体构建一个未激活的运行时模板、改名为自定义 id、挂上请求的组件，然后通过 CUO 的物品预制体解析接缝供出去 —— 于是 CUO 自己的恢复／生成路径、一个窄的 `Utils.Create` 前缀，以及针对 `BuildingEntity.Update` 与 `SaveSystem.TryLoadGame` 资源加载的定点 transpiler，都能把自定义物品实体化出来。`DropSources` 让自定义物品进入显式的游戏自带掉落容器，而不是（或同时外加）通用分类池：它按稳定的合成 `ItemLootPool` 类别注册到尸体、内置的医疗／食物／容器箱、空投舱、舱体容器与商人 1-3 库存之下，再由窄补丁 `CorpseScript.Start`、`BuildingEntity.Start` 与主机侧 `TraderScript.GenerateSingleItemList` 把这些类别接进原版掉落流程；物品同时从通用池里移除，所以「固定来源」意味着作者指定的来源就是权威。`Container`／`Battery`／`Light`／`Tool`／`Gun`／`Visual` 负责作者能写的那一小片原版行为与表现：数值会被校验，工具／枪械的静态使用默认值与电池衰减标志写进 `ItemInfo`，组件配到运行时模板上，`Light` 通过 GameAdapter 既有的反射约定拿到 URP 的 `Light2D` 类型（URP 不在引用图里），`Visual` 把精灵解析成逐实例的表现状态组件 —— 穿戴精灵钩子在穿戴／丢下以及远端克隆／恢复路径上应用与还原精灵，液体遮罩钩子在 `WaterContainerItem.Start` 之后重新套用注液精灵。`Visual.MultiWornSprites` 通过游戏的 `Wearable.CreateSprites` 路径把叠加精灵写到具名的原版肢体上，穿戴时过滤掉缺失的肢体，创建后再按肢体设偏移与排序；`Visual.BaseSpriteAnimation`、`WornSpriteAnimation` 与 `LiquidMaskAnimation` 接受有序帧路径加每秒帧数与循环设置，落成本地的精灵动画器。`Wearable` 写明衣物挂在哪里：`Limb` 是游戏自己的 `Body.WearWearable` 用 `Body.LimbByName` 解析的原版肢体名，`SlotId` 是它占用判定比较的槽位；可穿标志只与这套落位数据一起装上。 |
+| `ModRecipeDefinition`（`Recipe`，第二个） | 产物物品／液体、产物数量与状况、智力要求、配方分类、修理标志，以及有序的 `IModRecipeIngredient` 列表（指定物品 id 或制作品质、是否液体、最低状况、是否销毁）。提供者等 `Recipes.recipes` 就绪，与已有配方表去重，把接受的配方连同它的游戏分类映射注入；按品质匹配的材料，若同方向上没有任何提供者能达到它要求的数量，就带警告拒收 —— 而不是注入成一张永远做不出来的配方。 |
+| `ModLiquidDefinition`（`Liquid`，第三个） | 显示与描述文本、RGBA 色调、每升价值、health／injection 标志、注射致病、按物品取本地化、制作品质。提供者等 `Liquids.Registry` 就绪，拒绝覆盖已知液体，写入静态字段与本地本地化条目。 |
+| `ModLiquidTileDefinition`（`LiquidTile`，液体族里静态世界液体那一半） | 逻辑 `LiquidId`、填充液体、浮力与阻力、每秒接触身体的速率、视觉基础字节与色调、生成量与层数、漫灌上限、饮用即消耗。提供者按稳定 id 顺序从 7 开始分配确定性的自定义世界流体字节，通过 `FluidManager.WorldFluidToLiquidID` 映射，并提供本地的投影面（水体信息、显示颜色与名称、身体接触、饮用、渲染），以及主机权威的运行时放置与漫灌（`IModLiquidPlacement`）。`LiquidTileWorldGenDistribution` 与地块矿石走同一个原版 `GenerateOres` 后置钩子，在 CUO 隔离的生成流里跑；网格变化沿用既有的 `FluidRegion`／`FluidInteraction` 同步。 |
+| `ModBuildingDefinition`（`Building`，第四个） | 显示与描述文本、游戏自带 `TemplateId` 基础预制体、可选的 `BuildingEntity` 字段覆盖、可选的 `SpawnComponents`、作者的 `DropOnDestroy`／`AlwaysDrop`／`ItemCategoriesToAdd` 掉落规则、可选的世界生成密度（`SpawnMinPerChunk`、`SpawnMaxPerChunk`、`SpawnLayers`、`GenerationStyle`、`Placement`、`SpawnInGround`、`SurfaceOffset`、`RandomFlip`）和一个可扩展的 `CustomData` 字典。提供者用基础预制体构建未激活的运行时模板，把掉落表写进 `BuildingEntity`，再通过既有的 `Utils.Create`／`EntitySpawned` 实体化路径供出去；开启世界生成的定义稍后由 `PlaceCrystals` 生成流确定性地分布，生成期的 `Start` 被抑制，所以不需要任何线上消息。 |
+| `ModTileDefinition`（`Tile`，第五个） | 显示与描述文本、可选的精灵资源路径、可选的游戏自带地块索引（作为视觉基础）、`BlockInfo` 风格的静态字段（生命、击中／脚步音效、睡眠质量、金属／毒性／湿滑标志、变化标志、RGBA 色调、碰撞体类型）和一个可扩展的 `CustomData` 字典。提供者从 36 开始分配确定性的自定义方块索引，把构建好的 Unity `Tile` 注入每一份新的 `WorldGeneration.tiles` 调色板，并通过窄的 `GetBlockInfo` 前缀回答自定义索引的查询。`SpawnAmount`、`SpawnLayers` 与 `GenerationStyle` 由 `TileWorldGenDistribution` 在隔离生成流里从原版 `GenerateOres` 后置钩子消费，于是两端生成出同样的自定义矿藏；本地自定义地块被挖开时的 `Drops` 由适配器生成，走既有的方块破坏／掉落上报。静态地块出现在哪里由模组决定 —— 不涉及随机世界生成，也没有线上消息。 |
+| `ModStructureDefinition`（`Structure`，第六个） | 显示与描述文本、一个按行给出的宽×高网格、从单字符标记到游戏自带方块索引或自定义地块内容 id 的映射、逐深度的生成数量和一个可扩展的 `CustomData` 字典。提供者校验并编译网格；逐深度生成数量非空时，由 `StructureWorldGenDistribution` 在世界生成期放置 —— 它跑在 `WorldGenRandomIsolation` 里，在 `generatingWorld` 为 true 时通过原版 `SetBlock` 路径写入（既有的方块转发因此把它当作基线），并拒绝教学世界。多格运行时放置由 `IModStructurePlacement` 负责。 |
+| `ModStatusDefinition`（`Status`，第七个） | 显示与描述文本、身体／肢体作用域、可存盘元数据、可选的心情图标 id、可选的逐肢体心情图标路由（`ShowPerLimbMoodles` 加 `LimbMoodles`）和一个可扩展的 `CustomData` 字典。提供者校验作用域／id／存盘字段，把静态描述符存下作为迁移基底；它不创建逐玩家或逐肢体的状态袋 —— 动态运行值属于状态运行时接缝。 |
+| `ModMoodleDefinition`（`Moodle`，第八个） | 显示与描述文本、游戏自带的心情图标强度、稳定的图标／资源 id 键、critical／chipped／important 表现标志、持续秒数、可选的 `ModMoodleAnimation` 逐帧路径图标动画、可选的逐肢体显示／描述模板（`LimbDisplayNameFormat`／`LimbDescriptionFormat`）和一个可扩展的 `CustomData` 字典。提供者存下静态描述符；`ModStatusMoodleProjection` 把活跃的状态关联心情图标喂给原版心情图标管理器，`Moodle.Start` 补丁按作者的帧驱动原版界面图像。心情图标内容依旧不是线上特性。 |
+
+**null 就是「没有」。** 上述每份定义里的集合成员 —— 列表或字典 —— 为 null 时都表示「没有」，而这条规则由读取的那一端负责：往数据类成员赋 null，读出来就是空集合；自己实现类别接口的类，若某个它并不携带的成员返回 null，读到的同样是「没有」（消费者统一问 `ModDeclarationCollections`，所以两种形状都不会在提供者里抛异常）。整条规则现在只剩这一半：登记表留的是那个有类型对象，没有任何东西会去序列化一份定义，所以既没有需要解码步骤去修补的载荷，也没有第二处能决定这条规则的地方。真正必需的成员并不是例外：空集合会流进那个提供者自己的校验，由它带原因拒收 —— 没有帧路径的物品精灵动画、没有材料的配方、网格里一行都没有的结构。同一条规则也覆盖模组在代码里构造的那些集合（`CuoModAttribute.Dependencies`、`ModConsoleCommand.ArgumentKinds`、`ModManifest.Dependencies`、`ModPacket.Handlers`）；`ModNullCollectionRuleTests` 这份普查会枚举程序集里公开类上的每一个集合成员 —— 模组要填的那些声明，加上只能通过带参构造函数构建的那四个 —— 对每个成员都验证一次 null 写入，新增一个都绕不过这条规则。声明里那种「值模型」成员不算集合：`ModValue` 的 items 与 fields 是只读视图，普查把它们点名列出，而不是计成行。
+
+**制作品质标签。** 品质 id 是一枚*标签*：要么是游戏自带的（一个全小写的裸词，例如 `rippable` —— 模组用它表示「这份内容提供游戏自带的这个标签」），要么是模组自己写的、按内容 id 文法加命名空间的（`mymod:material`），后者把两个模组的词汇表分开。游戏比对标签用的是序数字符串比较，并且要求数量不低于材料声明的数量，所以模组写下什么，比的就是什么：声明的标签既不是规范形式的带命名空间 id、也不是裸的原版风格词时，绑定期就带警告拒收，而不是把它存成一枚永远匹配不上的标签。`IModItemDefinition.Qualities` 与 `IModLiquidDefinition.Qualities` 分别写进各自类别的游戏自带品质列表，于是一张按品质匹配的配方命中模组物品或液体，和命中游戏自带内容完全一样。
+
+同一条规则也堵住引用的另一头，而且只在材料自己的方向上：游戏拿物品材料去比物品的品质、拿液体材料去比液体的品质，而两套原版词汇表并不重叠，所以只有另一个方向携带的标签不算数。材料的品质要求，若同方向上没有任何提供者能达到它要求的数量（无论游戏自带还是模组所写），加载期就带警告拒收，并写明是哪张配方、哪枚标签、哪个方向 —— 而不是把它注入成一张永远做不出来的配方。两处够不到的地方仍然保留：液体标签的数量不校验，因为它的数量随容器里的体积缩放；而 id 与游戏表里已有条目冲突的定义根本不会被注入，只由它声明的标签于是让它的配方做不出来 —— 该冲突在跳过这份定义时会上报。
+
+**声明了行为、却没有函数可用。** 有两处声明会走到游戏自己的委托，框架对两处都给出答案，而不是让游戏去调用一个空的函数。`IModItemDefinition.Usable`／`UsableWithLmb` 通向 `ItemInfo.useAction`，游戏自己的 `Body.UseItem` 与 `Body.UseItemInHand` 只凭物品自己的 `usable` 标志就调用它（手持使用还要 `usableWithLMB`）：一份声明了「可使用」、却没有 `Tool` 或 `Gun` 行为的定义，注册时会拿到一个「点名这份内容、什么也不改」的使用动作，而这条声明会在加载期上报。`IModLiquidDefinition.HealthUsable`／`Injectable` 通向液体的 `onHealthUse`（`WaterContainerItem.ApplyToLimb` 与 `Inject`），而每一种模组液体的 `onDrink` 都能被 `WaterContainerItem.Drink` 走到 —— 那处调用前面没有任何标志拦着：所以提供者构建的每一种液体都同时带着这两个委托。于是模组液体照常能喝、能抹、能注射，该消耗的照常消耗 —— 而这两个委托真正**跑**的，要么是液体归属者按内容 id 在代码里登记的那个函数（见[模组自写液体效果](mod-api-behavior.md#模组自写液体效果)），要么在没有登记时，是一个点名这份内容、什么也不改的空操作。声明了效果标志却没有登记函数的定义，会在液体注入游戏注册表时上报；而效果永远跑在拥有这份状态的那个客户端上。
+
+**自己写这个函数**是另一项能力，有自己的权限、自己的契约和自己的操作面 —— 就是下一节。
+
+**可穿的衣物必须带落位。** `IModItemDefinition.Wearable` 是整份声明，不是一个标志：`Limb` 是游戏自己的 `Body.WearWearable` 用 `Body.LimbByName` 解析的原版肢体**名字**，`SlotId` 是它占用判定比较的槽位（`Body.GetWearableBySlotID`）。这两个字段游戏读的时候都不判空，而且解析结果在紧接着的下一行就被解引用 —— 所以物品提供者把可穿标志与这两个字段**一起**装上：一份没写肢体名、或没写槽位的声明，注册时不会带上可穿标志，并在加载期上报，而不是把一次必然抛异常的原生调用递过去。这一片其余成员写进的是穿戴流程同样读取的那些 `ItemInfo` 字段 —— `wearableArmor`、`wearableIsolation`、`wearableHitDurabilityLossMultiplier`、`wearableCanBeHeld`（背包拖拽门）与 `wearableVisualOffset`（穿戴精灵的排序偏移，原版默认 5）—— 负数与物品其余的数值校验一样被拒收。提供者看不到的唯一状态，是**身体身上没有这个肢体名**：那需要一具活的身体，于是交给 CUO 自己的穿戴守卫在游戏开口问的那一刻回答，记一行日志并拒绝这次穿戴，而不是让原生调用抛出去；它问的规则与跨玩家穿戴链落位用的是同一条 —— 所以模组衣物和游戏自带的衣物一样能跨玩家携带，不需要任何 id 表。
+
+**游戏自带物品类型上的每个字段都能声明。** 游戏读的是 `ItemInfo` —— 背包悬停提示与手上物品在 HUD 里的名字（`PlayerCamera.ItemHoverDescription`）、槽位拾取与合并规则（`Body`）、医疗门槛、框架自己的负重计算、按住攻击键的连发、以及衰减节拍（`Item.HandleDecay`）—— 而它的每个公开字段背后都站着一个声明成员，所以模组物品与原版物品是同一种东西，而不是压缩版。`ItemDeclarationParityTests` 用一个把每个成员都写满的定义驱动构建点，只要还有任何一个公开字段无法声明就会失败：游戏更新加一个字段时，它会被回答，而不是被默默继承。其中三个是拒绝而不是写入：`RecognitionMinimum` 为负、`SlotRotation` 不是有限值、以及 `JumpHeightMultiplierChange` 小于等于 `-1` —— 游戏那边是 `height *= value + 1`，因子会变成零或负数。衰减词汇里故意没有电池那一位：它由声明 `Battery` 设上，因为游戏的衰减节拍会去排空那个组件；带词汇之外任何一位的值会被拒绝，而声明了条件却没有正的 `DecayMinutes` 时，物品照常注册，只在加载时报告这些条件管不到任何东西。
+
+`RecognitionMinimum` 默认为 **0**。游戏自己的数据类留下的是 2（`public Recognition rec = new Recognition(2)`）；它自己按局部变量构建的 218 个物品定义里有 201 个覆盖了它、24 个继承它（那几个背包和整套衣物就在其中），而模组作者两条路都没有，所以模组物品拿到的就是这个初始值。后果是玩家看得见的：悬停提示和 HUD 读到的是 `unknownobject`，提示里还打印着一个声明从未选过、也没有任何成员能改的 INT 要求 2 —— 只要玩家 INT 低于 2 就会这样，而一次洗脑就会把 INT 打到 0。声明一个正值就是主动启用游戏自己的这套机制，提示里打印的就是声明的那个数。
+
+**建筑运行时钩子。** `context.BuildingRuntime` 让模组为每个自定义建筑 id 注册一个预制体钩子和／或一个实例钩子。预制体钩子收到一个朴素的 `ModBuildingPrefabRequest`（建筑／模板 id），返回组件类型名；Game Adapter 在运行时模板被缓存之前把它们挂上去。实例钩子收到一个 `ModBuildingInstanceRequest`（建筑／模板 id 加世界 X／Y／旋转），返回组件类型名；Game Adapter 在每一个自定义建筑克隆体变成活跃之前把它们挂上去。只会咨询归属模组自己的钩子。没有活的 `GameObject`、游戏类型或 Unity 类型穿过 Abstractions，也不新增线上消息；模组自己写的组件负责自己的初始化。
+
+这些内容既不让内容字节过网络，也不新增 `NetMsg`：Game Adapter 在每个装了该模组的机器上本地绑定。
+
+## 相关阅读
+
+- [模组接口契约](mod-api.md)
+- [修改策略](modification-policy.md)
+- [术语表](glossary.md)
+- [为模组注册内容](../how-to/register-content.md)
+- [模组自定义游戏行为](mod-api-behavior.md)
+
+---
+
+[文档总览](../README.md) > [参考](README.md) > 模组内容注册

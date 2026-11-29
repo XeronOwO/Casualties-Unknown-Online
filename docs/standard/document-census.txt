@@ -552,6 +552,11 @@ docs/en/reference/configuration.md | keep | index | docs/en/reference/README.md
 docs/en/reference/feature-matrices.md | keep | index | docs/en/reference/README.md
 docs/en/reference/glossary.md | keep | index | docs/en/reference/README.md
 docs/en/reference/logs.md | keep | index | docs/en/reference/README.md
+docs/en/reference/mod-api-behavior.md | keep | index | docs/en/reference/README.md
+docs/en/reference/mod-api-content.md | keep | index | docs/en/reference/README.md
+docs/en/reference/mod-api-data.md | keep | index | docs/en/reference/README.md
+docs/en/reference/mod-api-network.md | keep | index | docs/en/reference/README.md
+docs/en/reference/mod-api-services.md | keep | index | docs/en/reference/README.md
 docs/en/reference/mod-api.md | keep | index | docs/en/reference/README.md
 docs/en/reference/modification-policy.md | keep | index | docs/en/reference/README.md
 docs/en/reference/protocol-messages.md | keep | index | docs/en/reference/README.md
@@ -1238,6 +1243,11 @@ docs/zh/reference/configuration.md | keep | index | docs/zh/reference/README.md
 docs/zh/reference/feature-matrices.md | keep | index | docs/zh/reference/README.md
 docs/zh/reference/glossary.md | keep | index | docs/zh/reference/README.md
 docs/zh/reference/logs.md | keep | index | docs/zh/reference/README.md
+docs/zh/reference/mod-api-behavior.md | keep | index | docs/zh/reference/README.md
+docs/zh/reference/mod-api-content.md | keep | index | docs/zh/reference/README.md
+docs/zh/reference/mod-api-data.md | keep | index | docs/zh/reference/README.md
+docs/zh/reference/mod-api-network.md | keep | index | docs/zh/reference/README.md
+docs/zh/reference/mod-api-services.md | keep | index | docs/zh/reference/README.md
 docs/zh/reference/mod-api.md | keep | index | docs/zh/reference/README.md
 docs/zh/reference/modification-policy.md | keep | index | docs/zh/reference/README.md
 docs/zh/reference/protocol-messages.md | keep | index | docs/zh/reference/README.md

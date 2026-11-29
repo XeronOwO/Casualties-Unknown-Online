@@ -1,0 +1,174 @@
+# 模组命令、界面与游戏状态
+
+[文档总览](../README.md) > [参考](README.md) > 模组命令、界面与游戏状态
+
+---
+
+查阅运行中的模组能调用哪些服务，以及它们的权限、结果和失败行为。
+
+## 主机命令
+
+```csharp
+context.Commands.Register(new ModCommand("heal", ctx =>
+    $"healed {string.Join(" ", ctx.Arguments)} for {ctx.RequesterSteamId}",
+    description: "Heal a member", isHostAction: true));
+context.Commands.TryExecute("heal", new[] { "alice" }, result => { /* ... */ });
+```
+
+- **主机权威执行**：处理函数只在主机那份模组上跑。主机自己调用是同步完成的（回调先于返回）；客机调用会发出 `ModCommandRequest`（`NetMsg` 86），主机校验并执行自己那份，再用定向的 `ModCommandResult`（`NetMsg` 87）回答，按请求 id 结算客机挂起的回调。
+- 执行前的框架检查：请求形状上限（名字 ≤64、参数 ≤16 个、每个 ≤256 字符、合计 ≤4 KiB）、发送方是已握手的成员、模组 id 与命令已注册、权限标志、逐客机请求速率上限（每秒 4 条、突发 8）。模组的处理函数仍是语义校验者，可以按 `ctx.RequesterSteamId` 做逐客机授权。
+- 处理函数抛出的异常变成 `Success=false` 的结果，带上异常消息；输出上限 32 KiB（错误 4 KiB）。会话结束或框架停机时，挂起的客机回调以失败结算；下面的截止时间会更早结算其余的。
+- **请求截止时间与有界的挂起表**：客机请求由结果帧、请求方自己的截止时间（`ModCommandPolicy.CommandRequestTimeoutMs`，10 秒，每帧扫一次），或上面的会话结束／停机失败来结算。截止时间是所有静默丢失的统一答案：主机丢掉的请求（限流、形状超限、不是已握手成员）与结果丢失的请求，都会让调用方拿到 `Success=false` 和 `timed out` 错误，而不是一直挂到会话结束。主机也从不回答超突发额度的帧 —— 回答会让一个灌流的同伴把主机的出站流量推过限制单个成员的令牌桶 —— 所以丢帧与结果丢失在调用方看到的是同一个可观测原因。每个模组最多同时有 `ModCommandPolicy.MaxPendingRequests`（32）个未结算请求；超过上限的调用在发送端被拒（`false`、无回调，与其他发送端拒绝同一个契约）。
+- 客机侧的结果回调只发给请求方。请求 id 不认识的结果（已经超时的请求，或这份拷贝从没发过的请求）会被丢弃并留日志；失败结果里带着它的请求 id 与命令名。
+
+## 模组界面
+
+```csharp
+context.Ui.Register("status", "My Mod Status", window =>
+{
+    window.Label($"session active: {context.Session.SessionActive}");
+    if (window.Button("ping"))
+    {
+        context.Network.Broadcast(ModValue.Text("ping"));
+    }
+    var text = window.TextField(_lastText);
+    _lastText = text; // the mod owns persistent UI state
+});
+context.Ui.Unregister("status");
+```
+
+- **作用域**：`IModUi` 是逐模组、只在本地生效的即时模式窗口登记表。模组在 `Bind` 里登记一个 id、一个标题和一个绘制回调；CUO 每帧调用回调，所有 IMGUI／Unity 细节由 Unity 插件负责。
+- **不需要权限**：一个界面窗口本身碰不到网络、会话或游戏权威状态，所以任何网络模式都能用。要共享的界面状态仍然走 `IModNetwork`／`IModCommands`；窗口只是在本地把那份状态显示出来。
+- **控件清单**：`Label`、`Button`（点击时返回 true）、`TextField`（返回编辑后的值，持久化归模组）与 `Separator`。这个集合刻意很小 —— 不让任何 Unity 类型渗进 `CUO.Abstractions`。
+- **规则**：id 或标题为空、绘制回调为 null 会被拒；同一个模组内 id 重复会被拒；`Unregister` 撤掉窗口。
+- **失败隔离**：绘制回调抛异常，会在窗口里显示一行错误并由插件记日志；它永远不会破坏界面帧。
+- **不改线上格式**：纯粹是本地表现。
+
+## 读取游戏状态
+
+```csharp
+if (context.GameState.CanRead)
+{
+    if (context.GameState.TryGetPlayer(steamId, out var player))
+    {
+        var hp = player.Vitals?.BrainHealth;
+        var items = player.Inventory?.Items;
+    }
+
+    if (context.GameState.TryGetItem(itemId, out var item))
+    {
+        var where = item.Location;   // World、Carried、Contained、Applied 或 Terminal
+        var limb = item.LimbIndex;   // 位置是 Applied 时，就是那条肢体
+    }
+}
+```
+
+- **作用域**：框架手里最新状态的只读投影，来源与内置联机界面完全相同 —— 玩家那一半走本来就在跑的 1 Hz 角色流，按编号读的物品那一半走框架自己的物品事实。局基线来自确定性内核。此视图只读取现有同步数据。
+- **权限**：`ModPermission.ReadGameState` 控制此视图的读取权限。`CanRead` 表示模组是否声明了该权限。每次读取仍会检查权限，拒绝时记录日志并返回 false。
+- **暴露的形状**：`IModPlayerState` 带 `SteamId`、`InWorld`、`Vitals`（`BrainHealth`、`Hunger`、`Thirst`、`Stamina`、`Energy`、`Temperature`、`Alive`、`Conscious`）与 `Inventory`（递归的 `IModInventoryEntry` 树：实例编号、物品 id、槽位／穿戴索引、状况、收藏标志、容器内容）。缺的那一半在对应快照到达之前是 null。
+- **读取局与地层**。使用 `TryGetRun(out run)` 获取客户端已提交的局状态。快照提供局 ID、从零开始的地层序号、生态深度和是否为教学。钻地舱可以让生态深度前进两层，而地层序号只增加一次。基线尚未到达时返回 false。此 API 为 `Experimental`。
+- **按编号读物品**：`TryGetItem(instanceId, out item)` 回答「这件东西是什么、现在在哪」，用的是模组自己已经记下的编号，无论它此后搬到了哪里 —— 包括任何背包投影都到不了的地方。`IModItemState` 带实例编号、物品 id、`Location`、状况，以及物品自己的收藏标志，再加上该位置用得上的那些事实：作为[已装物品](glossary.md)（applied item）装在身上时是 `OwnerSteamId` 与 `LimbIndex`，随身或装在容器里时是 `OwnerSteamId`，掉在世界里则是 `X`／`Y`；只要这件东西属于某个容器就有 `ParentItemId` —— 装在容器里的物品是在它**里面**，而一件掉在世界里的物品也可能挂在容器上（世界容器的内容物就是记成挂在容器上的世界物品），所以父编号非 0 与「装在容器里」并不是同一件事。其余成员一律取中性值（`0`，肢体那条是 `-1`），所以「哪些成员有意义」由 `Location` 决定。
+- **实时读取、不可变快照**：每次调用返回那一刻最新的缓存事实；返回的对象是副本，可以安全持有。远端离开世界或会话结束会清空玩家那一半的缓存。
+- **不在这一片里**：本机玩家自己的角色状态不从这里暴露，它在原生操作的只读本机玩家投影里。方块与实体表同样不从这里暴露，按编号读里唯一的世界事实是一件已知物品的位置。
+
+### 一件物品的编号跨过变换之后还算不算同一件
+
+**一个实例编号只指一件物品，从出生到结束，而且永不复用。** 这件东西可以搬很多次，编号跟着它走：
+
+| 这件东西经历了什么 | 编号会怎样 |
+|---|---|
+| 被捡起、被丢下、被穿戴、被放进容器、被交给别人 | 不变；`Location` 说明它去了哪 |
+| 作为夹板、尸骸夹板或止血带装到某条肢体上 | 不变；`Location` 是 `Applied`，带那名玩家与那条肢体，而且它**不是**背包条目 —— 玩家并没有随身带着它 |
+| 从那条肢体上取下来 | 不变；`Location` 变成取下它那个人的 `Carried` |
+| 被消耗、被毁、被烹饪或被制作掉 | `Location` 变成 `Terminal`，这个编号就此结束 |
+
+- **只有那三个定义能跨变换保住编号**，也就是 `splint`、`carcasssplint` 与 `tourniquet` 这三件东西，因为这由游戏决定：只有它们会被游戏重新变回一件物品。
+- **其余肢体工具根本不会把这件东西变成别的什么。** 没有任何组件持有它，也没有任何路径把它变回物品，所以它永远不会变成已装物品：它留在原处，只是被扣掉一些状况 —— 冰袋、绷带、止痛纱布与缝合线都是如此。「不能保持形态」说的是没有回去的路，不是这件东西死了。
+- **真正会结束原来那一行的是烹饪与制作**，出来的东西拿一个**新**编号：生肉的编号不是熟肉的编号，两者之间没有任何联系。
+- **`Terminal` 不等于「没见过」。** 那一行仍然可读，好让「这个编号结束了」与「这个编号从未存在」分得开：前者 `TryGetItem` 返回 `true`，后者返回 `false`。编号永不复用，所以一个已经结束的编号不可能被后来的物品冒认。
+- **`0` 不是物品，而 `false` 的意思是「这台客户端手里没有这份事实」。** `0` 是框架盖章之前 `IModInventoryEntry.InstanceId` 报的「还没分配」，所以 `TryGetItem(0, …)` 是 `false`；刚加入、还没收到加入检查点的客机手里一条物品事实都没有，于是那段时间里任何编号都返回 `false` —— 这也是 `false` 永远不等同于 `Terminal` 的第二个理由。
+- **已装物品的状况是框架自己那份记录**，由身体自己的采集与画面上那条肢体组件保持同步，所以最多落后一步。取下来时交出去的是组件本身，不受这一步影响。
+
+## 生成与放置
+
+| 接口面 | 权限 | 前提与复制方式 |
+|---|---|---|
+| `IModEntitySpawn`（`context.EntitySpawn`） | `SpawnEntity` | 按游戏预制体 id（`BuildingEntity.id`，也就是 `Utils.Create` 接受的那个 id）创建运行时世界实体 —— `CanSpawn` 与 `TrySpawn(prefabId, worldX, worldY, rotation)` 就是这一片公开接口的全部。需要活跃会话且本机玩家在世界内。适配器通过 `Utils.Create` 创建本地 `BuildingEntity`，随后正常的 `BuildingEntity.Start` 上报路径发出既有的 `EntitySpawned` 消息，于是每一侧都在同一位置、同一旋转创建同一个预制体，并按同样的创建期数据处理（间歇泉液体类型、键盘锁密码、水晶色调）。支持游戏自带预制体与注册成静态内容的自定义建筑定义；它是生成／复制接口面，不是通用的组件或状态注入机制。 |
+| `IModItemSpawn`（`context.ItemSpawn`） | `SpawnEntity` | 按游戏物品 id 或经 `ModContentKind.Item` 注册的自定义 id 创建一个世界物品预制体 —— `CanSpawn` 与 `TrySpawn(itemId, worldX, worldY, rotation)`。适配器通过 `Utils.Create` 创建本地 `Item`，随后正常的 `Item.Start` 上报路径发出既有的 `ItemSpawned` 通道。支持游戏自带与自定义物品预制体；模组自己的状态仍然属于 `IModState` 或显式的 `IModNetwork`／`IModCommands` 协调。 |
+| `IModTilePlacement`（`context.TilePlacement`） | `SpawnEntity` | 在整数方块坐标上放置一格自定义地形地块，用注册为 `ModContentKind.Tile` 的稳定内容 id 寻址 —— `CanPlace` 与 `TryPlaceBlock(tileId, blockX, blockY)` 就是它的接口；适配器把它解析成确定性的自定义方块索引，调用原版 `WorldGeneration.SetBlock` 路径 —— 该路径早已被 CUO 的 `BlockPlaced` 转发监视（客机上报加主机仲裁／广播）。需要活跃的世界内会话，且目标格当前是空气；它只写一格方块 —— 不写结构，也不做世界生成分布。游戏自带方块索引不从这里暴露。 |
+| `IModStructurePlacement`（`context.StructurePlacement`） | `SpawnEntity` | 在整数方块坐标上放置一座静态结构（`originX`、`originY` 是结构左下角方块），用 `ModContentKind.Structure` 的 id 寻址 —— `CanPlace` 与 `TryPlaceStructure(structureId, originX, originY)` 就是它的接口；每个非空气格解析成游戏自带方块索引或自定义地块内容 id，走同一条 `SetBlock` 路径。适配器在第一次写入之前预检整座结构 —— 每个非空气格都必须在当前世界内、且落在空气上 —— 所以失败的请求绝不会留下半座结构。这条运行时接口面不套用世界生成分布，也不消费生成数量：自动放置是另一条生成期接缝。 |
+| `IModLiquidPlacement`（`context.LiquidPlacement`） | `SpawnEntity` | 用 `ModContentKind.LiquidTile` 的 id 放置一格自定义世界液体（`TryPlaceLiquid`）或发起一次漫灌（`TryFloodFill`），走原版 `FluidManager.SetLiquid`／`StartFill` 路径。`CanPlace` 反映声明的标志，每次调用也会再强制一次。需要活跃的世界内会话：`TryPlaceLiquid` 要求世界内的空气格，`TryFloodFill` 要求世界内的种子格（`maxFill` 非正数时用定义里作者写的 `MaxFloodFill` 上限），而且未知或映射失败的液体地块会在任何写入之前被适配器拒掉。CUO 的流体网格是主机权威的，所以这个接口面只在主机／单人那份上写入 —— 客机调用会被拒绝并留日志，客机发起的放置应放进主机权威的 `IModCommands` 调用里。游戏自带的流体字节与资源支持的视觉模式不从这里暴露；自动的世界生成分布仍是另一条生成期接缝。 |
+
+这里的每个接口面都复用表里点名的那个标志：`CanSpawn` 与 `CanPlace` 反映这份模组拷贝有没有声明它，每次调用也会再强制一次（否则返回 false 并留日志）。策略本来就拒绝在 `ClientOnly`／`Cosmetic` 上出现这些标志，所以只有带状态的模组能生成或放置。
+
+预制体 id 非法、坐标不是有限值、会话不在世界内、缺权限，或适配器拒绝（预制体未知或不是 `BuildingEntity`），都会返回 false 并留日志；适配器创建出来的非实体预制体会被销毁，绝不留成只在本地存在的幽灵。这些接口面都不新增 `NetMsg`。
+
+## 原生操作
+
+```csharp
+if (context.NativeApi.CanAccess)
+{
+    // The registered operation set (Game Adapter-curated, not arbitrary reflection):
+    // the probe answers whether this adapter build provides an operation at all.
+    if (context.NativeApi.CanInvoke(ModNativeApiOperations.LocalPlayerState))
+    {
+        // ... and every operation is reached through its own typed projection.
+        if (context.NativeApi.TryGetLocalPlayerState(out var local))
+        {
+            var x = local.X;
+            var y = local.Y;
+            var hp = local.BrainHealth;
+        }
+    }
+}
+```
+
+- **作用域**：`IModNativeApi` 是按权限开放的原生操作登记表，每个操作各有一条类型化投影可以抵达。运行时从不暴露任意反射或对游戏程序集的直接访问；只有 Game Adapter 能注册操作，也只有那些操作 id 可被调用。这里没有无类型的入口：一个操作返回什么，由抵达它的那个方法的签名说了算，绝不交给调用方把 `object` 强转回来。
+- **权限**：调用需要 `ModPermission.AccessNativeApi`。`CanAccess` 反映是否声明了该标志；每条投影也会再强制一次（否则返回 false 并留日志）。
+- **取值**：一个操作的结果要么是框架 DTO（`IModNativeLocalPlayerState`），要么是 `ModValue`（见[值](mod-api-network.md#值) —— 真要传字节就用它的二进制叶子）；任何签名里都不出现裸 `byte[]`。Unity 对象、游戏程序集对象与任意对象图永远不会穿过 Game Adapter 接缝。
+- **这一片注册的操作**：`local.player.state`（`ModNativeApiOperations.LocalPlayerState`）以 `IModNativeLocalPlayerState` 返回本机玩家身体的位置、生命体征、意识，以及派生出的存活／清醒标志。它只读、只在本地：没有线上消息，也不改变权威归属。
+- **新增一个操作**：代价是在 `IModNativeApi` 上加一个类型化方法、在运行时到 Game Adapter 的接缝上补上对应的那一条、在 `ModNativeApiOperations` 里加一个常量，并让 Game Adapter 的 `IsRegistered` 认得这个 id —— 最后这一条是 `CanInvoke` 说实话的前提。这是刻意的 —— 让一个操作出现在模组作者面前的是那份被审阅过的契约形状，不是一个字符串；在新签名被审阅并记进 `docs/contracts/abstractions-api-baseline.txt` 之前，契约门禁会一直红着。
+- **策略边界**：第一片刻意只读。写入／原生变更类操作要等到有具体消费者、且它的同步与权威边界设计出来之后才注册 —— 这就是那道逃生口策略的明示决定：只开精选白名单，永不开放反射。
+
+## 资源补全
+
+`IModResourceCompletion`（`context.ResourceCompletion`）让模组为控制台的资源位置参数（`CommandArgumentKind.ResourceLocation`）注册自己的补全阶段。它是控制台补全扩展点在模组接口面上的化身：一个阶段收到 `ResourceLocationEntry`（规范 id、内容类别，以及归属来源的显示名），只回答一个问题 —— 这条条目匹配这个前缀吗？
+
+```csharp
+[CuoMod("cuo.pinyinsearch", "Pinyin Search", "0.1.0", NetworkMode = NetworkMode.ClientOnly,
+    NativeBinding = "PlayerCamera.RefreshRecipeList")]
+public sealed class PinyinSearchMod : ICuoMod
+{
+    public void Bind(IModContext context) =>
+        context.ResourceCompletion.TryRegisterMatchStage("pinyin", new PinyinSearchStage());
+
+    public void Initialize() { } public void Start() { } public void Update() { }
+    public void Stop() { } public void Dispose() { }
+}
+
+internal sealed class PinyinSearchStage : IResourceLocationMatchStage
+{
+    public bool Matches(ResourceLocationEntry entry, string prefix) =>
+        entry.DisplayName.Length > 0 && PinyinMatcher.Contains(entry.DisplayName, prefix);
+}
+```
+
+- **天然只做加法**：目录只在自己的四级内置排序（精确规范 id、id 前缀、裸路径前缀、显示名前缀）之后才咨询注册的阶段，阶段之间按注册顺序排在后面，所以阶段只能增加候选，绝不会挤掉框架本来就能补出来的东西。`ResourceLocationCatalog.MaxSuggestions`（20）仍是目录自己的上限，被接受的建议始终是规范 id。
+- **逐模组且本地**：阶段表属于注册它的模组（同一个 id 在两个模组里就是两条注册），只活在本地进程里，从不发送到任何地方 —— 控制台补全发生在玩家正在打字的那个客户端上，所以主机上从来不需要有阶段。
+- **不需要权限标志**：阶段能做的只是拓宽本机玩家自己控制台的候选，所以任何模组都能注册。`ModPermission` 管的是会改变共享状态或他人状态的那些接口面，不是这一个。
+- **生命周期与查询快照**：这张表与进程同寿（模组每个进程只发现一次，和它的内容注册一样），`TryUnregisterMatchStage` 是阶段离开它的唯一途径。一次补全查询按它开始时已注册的阶段排序，所以查询进行中又有阶段注册或注销，改变的是下一次查询，不是正在跑的那次。（阶段在 `Matches` 里回调目录自己的查询，那是模组自己的递归 —— 目录在那里不做任何承诺。）
+- **安全栏**：一个模组最多持有 8 个阶段。阶段为 null、id 为空白、id 超过 128 字符、id 重复以及超过上限，都会返回 `false` 并留日志（`[ContentId]`）；`TryUnregisterMatchStage` 只会移除调用方模组自己的阶段。
+- **失败隔离**：目录里有一个阶段抛异常时，这条条目按「不匹配」算，其余阶段照常运行，失败按 debug 级别记录 —— 因为这条路径是逐按键、逐条目在跑。模组的异常永远不会弄坏控制台。
+- **稳定性**：`IModResourceCompletion`、`IResourceLocationMatchStage` 与 `ResourceLocationEntry` 属于 `Experimental`（见[修改策略](modification-policy.md)）；已随仓库发布的拼音搜索模组是这条接缝的第一个消费者，也是注册方式的完整示例（`src/CasualtiesUnknownOnline.PinyinSearch.Core/PinyinSearchMod.cs`）。
+
+## 相关阅读
+
+- [模组接口契约](mod-api.md)
+- [修改策略](modification-policy.md)
+- [术语表](glossary.md)
+- [读取游戏状态](../how-to/read-game-state.md)
+- [编写控制台命令](../how-to/write-console-commands.md)
+
+---
+
+[文档总览](../README.md) > [参考](README.md) > 模组命令、界面与游戏状态

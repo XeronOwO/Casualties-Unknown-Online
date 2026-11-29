@@ -20,10 +20,8 @@ docs/backlog/done/mod-cross-player-solid-food-semantics.md 587
 docs/backlog/done/online-ui-art-and-controls-overhaul.md 675
 docs/backlog/done/online-ui-layout-and-input-detail-pass.md 668
 docs/backlog/done/remote-inventory-native-parity-rework.md 570
-docs/en/reference/mod-api.md 1328
 docs/evidence/selfchecks/mod-api/mod-api-typed-seams-review.md 455
 docs/evidence/selfchecks/mod-api/mod-value-model-review.md 467
 docs/evidence/selfchecks/mod-api/mod-value-model-stage-b-review.md 412
 docs/evidence/sync-coverage-matrix.md 414
 docs/evidence/test-parallelization.md 538
-docs/zh/reference/mod-api.md 699

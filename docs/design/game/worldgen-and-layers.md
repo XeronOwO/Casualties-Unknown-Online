@@ -43,7 +43,7 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
 - `canStartMercRun` requires a previous ending recorded in `PlayerPrefs` (`didbiopod`/`didescape`), depth 0, not
   unchipped, not endless, no override (`WorldGeneration.cs:331`) — the merc run is a second-run mode, not a setting.
 - Endless: `RunSettingBool("endless")` (`BlueHeart.cs:70`); the Blue Heart counts loops in `endlessLoops`
-  (`:83-108`) and speaks a loop line per pass (`endlessloop0..3`, `endlessloopdefault`). Endless disables the merc run
+  (`:83-108`) and speaks a loop line per pass (`endlessloop0..3`, `endlessloopdefault`). The host owns the endless reset in a session. Its next world baseline carries the completed loop count for members and Continue. Endless disables the merc run
   (`:331`) but not the endings themselves.
 - `biomeOverride` (tutorial, etc.) bypasses the depth triggers (`:1138`, `:986`, `:991`).
 

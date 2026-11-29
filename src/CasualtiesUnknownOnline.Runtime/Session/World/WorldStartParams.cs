@@ -30,6 +30,8 @@ public sealed class WorldStartParams
 
 	public int TotalTraveled { get; init; }
 
+	public int EndlessLoops { get; init; }
+
 	public bool LoadedRun { get; init; }
 
 	public Dictionary<string, object>? RunSettings { get; init; }

@@ -123,6 +123,23 @@ public class WorldRunStateProjectionTests
 		Assert.Equal(3.5f, projected.TrapRarityMultiplier);
 	}
 
+	[Fact]
+	public void RunBaseline_CarriesTheCompletedEndlessLoopAndDefaultsOldBaselinesToZero()
+	{
+		var run = WorldRunStateMapper.ToRunState(7, new WorldStartParams
+		{
+			RandomState = [1, 2, 3],
+			BiomeDepth = 1,
+			EndlessLoops = 2,
+		}, layerIndex: 10);
+
+		var wire = KernelDomainWireMapper.ToWireRun(run);
+		Assert.Equal(2, wire.EndlessLoops);
+		var projected = WorldRunStateMapper.ToWorldStartParams(KernelDomainWireMapper.FromWireRun(wire));
+		Assert.Equal(2, projected.EndlessLoops);
+		Assert.Equal(0, KernelDomainWireMapper.FromWireRun(new WireRunState()).EndlessLoops);
+	}
+
 	/// <summary>
 	/// A sender that predates the field carries none, which means the game's own
 	/// starting value — the value that sender generated with — and never a guessed

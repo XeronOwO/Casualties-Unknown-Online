@@ -1776,6 +1776,7 @@ internal static class CaseRegistry
 		new RemoteBackpackRefreshCase(),
 		new CargoPodCase(),
 		new EndingCase(),
+		new EndlessHeartCase(),
 		// The three rows that shape the pair are last, in this order: a lossy profile would change every
 		// later reading, the rule switches write host rules, and the crash row kills the host process.
 		new NetConditionsCase(),

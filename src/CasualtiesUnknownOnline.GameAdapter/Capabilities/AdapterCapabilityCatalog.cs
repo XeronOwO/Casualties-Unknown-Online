@@ -73,7 +73,7 @@ internal static class AdapterCapabilityCatalog
 				// descents keep the game's semantics), and the panel's "Save and exit",
 				// which takes a CUO cut instead of writing the game's native save.
 				typeof(WorldGenerationContinueRunPatch), typeof(WorldGenerationRegenerateWorldPatch), typeof(WorldGenerationSaveAndExitPatch), typeof(WorldGenerationPanelClosePatch),
-				typeof(CargoDrillPodUsePatch),
+				typeof(CargoDrillPodUsePatch), typeof(BlueHeartCutscenePatch),
 				typeof(ExplosionBuildingSyncPatch), typeof(FluidSimulationPatch), typeof(FluidDrinkPatch),
 				typeof(BuildingEntityUpdatePatch), typeof(BuildingEntityStartPatch), typeof(OilPipePatch), typeof(LifepodPumpPatch),
 				typeof(OpenablePatches), typeof(LockpingSoundPatches),

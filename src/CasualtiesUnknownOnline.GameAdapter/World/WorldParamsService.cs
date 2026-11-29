@@ -234,6 +234,7 @@ internal sealed class WorldParamsService(
 			BiomeOverride = biomeOverride,
 			BiomeDepth = biomeDepth,
 			TotalTraveled = totalTraveled,
+			EndlessLoops = world != null ? world.endlessLoops : 0, // Unity object — ==
 			DebugStartDepth = debugStartDepth,
 			LootRarityMultiplier = lootRarity,
 			TrapRarityMultiplier = trapRarity,
@@ -318,6 +319,10 @@ internal sealed class WorldParamsService(
 		HarmonyTraverse.WriteBiomeOverride(parameters.BiomeOverride);
 		HarmonyTraverse.WriteBiomeDepth(parameters.BiomeDepth);
 		HarmonyTraverse.WriteTotalTraveled(parameters.TotalTraveled);
+		if (WorldGeneration.world != null) // Unity object — ==
+		{
+			WorldGeneration.world.endlessLoops = parameters.EndlessLoops;
+		}
 
 		// DebugStartDepth is deliberately NOT written back: the game never writes that field
 		// (`WorldGeneration.cs:4258` is its declaration and `:247`/`:257`/`:1891` are its only

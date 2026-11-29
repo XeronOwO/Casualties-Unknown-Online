@@ -33,7 +33,8 @@ public static class WorldRunStateMapper
 			settings,
 			layerIndex,
 			parameters.LootRarityMultiplier ?? RunRarityMultipliers.Neutral,
-			parameters.TrapRarityMultiplier ?? RunRarityMultipliers.Neutral);
+			parameters.TrapRarityMultiplier ?? RunRarityMultipliers.Neutral,
+			EndlessLoops: parameters.EndlessLoops);
 	}
 
 	public static WorldStartParams ToWorldStartParams(RunState run)
@@ -66,6 +67,7 @@ public static class WorldRunStateMapper
 			RunSettings = settings,
 			LootRarityMultiplier = run.LootRarityMultiplier,
 			TrapRarityMultiplier = run.TrapRarityMultiplier,
+			EndlessLoops = run.EndlessLoops,
 		};
 	}
 

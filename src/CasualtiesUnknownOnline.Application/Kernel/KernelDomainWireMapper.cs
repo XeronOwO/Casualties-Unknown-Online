@@ -32,6 +32,7 @@ public static class KernelDomainWireMapper
 			LootRarityMultiplier = run.LootRarityMultiplier,
 			TrapRarityMultiplier = run.TrapRarityMultiplier,
 			Ending = (byte)run.Ending,
+			EndlessLoops = run.EndlessLoops,
 		};
 
 	public static RunState FromWireRun(WireRunState run) =>
@@ -50,7 +51,8 @@ public static class KernelDomainWireMapper
 			run.TrapRarityMultiplier ?? RunRarityMultipliers.Neutral,
 			// A sender that predates the ending sends 0, which is RunEnding.None —
 			// the same state the run row would carry before an ending resolved.
-			(RunEnding)run.Ending);
+			(RunEnding)run.Ending,
+			run.EndlessLoops);
 
 	private static WireRunSetting ToWireRunSetting(RunSetting setting) =>
 		new()

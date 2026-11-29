@@ -28,7 +28,8 @@ public sealed record RunState(
 	int LayerIndex = 0,
 	float LootRarityMultiplier = RunRarityMultipliers.Neutral,
 	float TrapRarityMultiplier = RunRarityMultipliers.Neutral,
-	RunEnding Ending = RunEnding.None)
+	RunEnding Ending = RunEnding.None,
+	int EndlessLoops = 0)
 {
 	public bool IsTutorial => BiomeOverride == 1;
 }

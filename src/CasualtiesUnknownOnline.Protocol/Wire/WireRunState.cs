@@ -55,4 +55,8 @@ public sealed class WireRunState
 	/// </summary>
 	[ProtoMember(11)]
 	public byte Ending { get; set; }
+
+	/// <summary>Completed native Blue Heart resets. An older run baseline starts at zero.</summary>
+	[ProtoMember(12)]
+	public int EndlessLoops { get; set; }
 }

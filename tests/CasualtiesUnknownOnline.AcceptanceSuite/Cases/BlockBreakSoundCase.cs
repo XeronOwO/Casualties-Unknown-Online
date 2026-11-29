@@ -5,16 +5,13 @@ using System.Text.Json;
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
 /// <summary>
-/// A host's own block break plays on the member's machine: the host writes a rock block into the cell the
+/// A host's own block break plays on the member's machine: the host finds or places a rock block in the cell the
 /// game's own damage roll addresses, the member arms its one-shot recorder for that block kind's own hit
 /// clip, and the host rolls the game's damage until the block is gone. The break path plays the broken
 /// block's `hitsound` on the side that computed it; this row requires the member's recorder to carry that
 /// same clip, which is the audible half the 2026-09-21 report left as a residual.
 ///
-/// The cell is written with `block-set-at` instead of found by `block-find-breakable` because a body that
-/// spawns in a shaft has no breakable cell beside it (measured 2026-11-19: the nearest returned cell stood
-/// 24 cells above the body). A zero-damage roll first proves which cell the roll addresses, so the row
-/// cannot pass by hitting air.
+/// Both clients must hold rock at the same fixed cell before damage is applied.
 /// </summary>
 internal sealed class BlockBreakSoundCase : AcceptanceCase
 {
@@ -34,64 +31,56 @@ internal sealed class BlockBreakSoundCase : AcceptanceCase
 		await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);
 		await context.WaitForCustodyAsync(cancellationToken).ConfigureAwait(false);
 
-		var body = await context.RecipeAsync("body-read", cancellationToken).ConfigureAwait(false);
-		var localBody = Object(body, "localBody");
-		var bodyX = Math.Floor(Number(localBody, "positionX") ?? double.NaN);
-		var bodyY = Math.Floor(Number(localBody, "positionY") ?? double.NaN);
-		Require(!double.IsNaN(bodyX) && !double.IsNaN(bodyY), "the host's own position was not readable: " + Raw(body));
-
-		// The roll addresses WorldToBlockPos(body) + (dx, dy) in BLOCK coordinates, which are not the body's
-		// world position (measured 2026-11-19: a body at world y 487.6 rolls at block cell y 999). So ask the
-		// roll for the cell first, stage the rock AT THAT CELL, and re-probe: a probe that then reads the rock
-		// in the cell it just named is the proof that the later damage lands on the staged block.
-		var offsets = new (int Dx, int Dy)[] { (0, -1), (1, 0), (-1, 0), (0, 1), (1, -1), (-1, -1) };
-		(int X, int Y, int Dx, int Dy)? target = null;
-		foreach (var offset in offsets)
+		var offsets = new (int X, int Y)[] { (0, -1), (1, 0), (-1, 0), (0, 1), (1, -1), (-1, -1), (2, 1), (-2, 1), (0, 2) };
+		(int X, int Y)? empty = null;
+		(int X, int Y)? target = null;
+		foreach (var (x, y) in offsets)
 		{
-			var probe = await context.RecipeAsync("block-hit", cancellationToken,
-				("dx", offset.Dx.ToString(CultureInfo.InvariantCulture)),
-				("dy", offset.Dy.ToString(CultureInfo.InvariantCulture)),
-				("dmg", "0")).ConfigureAwait(false);
-			context.Read("probe " + offset.Dx.ToString(CultureInfo.InvariantCulture) + "," + offset.Dy.ToString(CultureInfo.InvariantCulture), probe);
-			if (Boolean(probe, "ok") != true || Number(probe, "cellX") is not { } cellX || Number(probe, "cellY") is not { } cellY)
+			var cell = await context.RecipeAsync("block-read", cancellationToken, ("dx", Format(x)), ("dy", Format(y))).ConfigureAwait(false);
+			if (Boolean(cell, "ok") != true || Number(cell, "cellX") is not { } cellX || Number(cell, "cellY") is not { } cellY)
 			{
 				continue;
 			}
 
-			if (Number(probe, "blockBefore") != 0)
+			if (Number(cell, "block") == RockBlock)
 			{
-				// The cell already holds a block; damaging it would read someone else's block, not the row's.
-				continue;
-			}
-
-			var placed = await context.RecipeAsync("block-set-at", cancellationToken,
-				("x", ((int)cellX).ToString(CultureInfo.InvariantCulture)),
-				("y", ((int)cellY).ToString(CultureInfo.InvariantCulture)),
-				("block", RockBlock.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
-			context.Read("staged " + offset.Dx.ToString(CultureInfo.InvariantCulture) + "," + offset.Dy.ToString(CultureInfo.InvariantCulture), placed);
-			if (Boolean(placed, "ok") != true)
-			{
-				continue;
-			}
-
-			var confirm = await context.RecipeAsync("block-hit", cancellationToken,
-				("dx", offset.Dx.ToString(CultureInfo.InvariantCulture)),
-				("dy", offset.Dy.ToString(CultureInfo.InvariantCulture)),
-				("dmg", "0")).ConfigureAwait(false);
-			context.Read("confirm " + offset.Dx.ToString(CultureInfo.InvariantCulture) + "," + offset.Dy.ToString(CultureInfo.InvariantCulture), confirm);
-			if (Number(confirm, "cellX") == cellX && Number(confirm, "cellY") == cellY && Number(confirm, "blockBefore") == RockBlock)
-			{
-				target = ((int)cellX, (int)cellY, offset.Dx, offset.Dy);
+				target = ((int)cellX, (int)cellY);
 				break;
+			}
+
+			if (Number(cell, "block") == 0)
+			{
+				empty ??= ((int)cellX, (int)cellY);
 			}
 		}
 
-		Require(target is not null, "no staged rock sat in the cell the host's own damage roll addresses: " + Raw(body));
-		context.Notes.Add("the host's damage roll addresses the rock at ("
-			+ target!.Value.X.ToString(CultureInfo.InvariantCulture) + ","
-			+ target.Value.Y.ToString(CultureInfo.InvariantCulture) + ") through offset ("
-			+ target.Value.Dx.ToString(CultureInfo.InvariantCulture) + ","
-			+ target.Value.Dy.ToString(CultureInfo.InvariantCulture) + ")");
+		if (target is null && empty is { } air)
+		{
+			var placed = await context.RecipeAsync("block-set-at", cancellationToken, ("x", Format(air.X)), ("y", Format(air.Y)),
+				("block", Format(RockBlock))).ConfigureAwait(false);
+			context.Read("staged rock", placed);
+			Require(Number(placed, "blockAfter") == RockBlock, "the host did not place the rock: " + Raw(placed));
+			target = air;
+		}
+
+		Require(target is not null, "no rock or empty cell was found beside the host");
+		var cellXText = Format(target!.Value.X);
+		var cellYText = Format(target.Value.Y);
+		async Task<JsonElement?> ReadMemberBlockAsync() => await context.MemberRecipeAsync("block-read-at", cancellationToken,
+			("x", cellXText), ("y", cellYText)).ConfigureAwait(false);
+
+		var memberBefore = await ReadMemberBlockAsync().ConfigureAwait(false);
+		using (var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(125)))
+		{
+			var budget = Stopwatch.StartNew();
+			while (Number(memberBefore, "block") != RockBlock && budget.Elapsed < TimeSpan.FromSeconds(8)
+				&& await tick.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
+			{
+				memberBefore = await ReadMemberBlockAsync().ConfigureAwait(false);
+			}
+		}
+		context.Read("member rock before break", memberBefore);
+		Require(Number(memberBefore, "block") == RockBlock, "the member never held rock at the shared cell: " + Raw(memberBefore));
 
 		var memberArmed = await context.MemberRecipeAsync("sound-log", cancellationToken, ("mode", "start"), ("match", RockClip)).ConfigureAwait(false);
 		context.Read("member armed", memberArmed);
@@ -99,13 +88,13 @@ internal sealed class BlockBreakSoundCase : AcceptanceCase
 		var broke = false;
 		for (var attempt = 0; attempt < 4 && !broke; attempt++)
 		{
-			var hit = await context.RecipeAsync("block-hit", cancellationToken,
-				("dx", target.Value.Dx.ToString(CultureInfo.InvariantCulture)),
-				("dy", target.Value.Dy.ToString(CultureInfo.InvariantCulture)),
+			var hit = await context.RecipeAsync("block-break-at", cancellationToken,
+				("x", cellXText),
+				("y", cellYText),
 				("dmg", "5000")).ConfigureAwait(false);
 			context.Read("hit " + attempt.ToString(CultureInfo.InvariantCulture), hit);
 			Require(Boolean(hit, "ok") == true, "the host's own damage roll failed: " + Raw(hit));
-			broke = Number(hit, "blockAfter") == 0;
+			broke = Number(hit, "blockBefore") == RockBlock && Number(hit, "blockAfter") == 0;
 		}
 
 		Require(broke, "the host's own damage roll never removed the staged rock");
@@ -125,6 +114,9 @@ internal sealed class BlockBreakSoundCase : AcceptanceCase
 		context.Read("member heard", heard);
 		Require(line.Contains(RockClip + "@", StringComparison.Ordinal),
 			"the member's recorder did not carry the broken block's own clip: " + Raw(heard));
+		var memberAfter = await ReadMemberBlockAsync().ConfigureAwait(false);
+		context.Read("member cell after break", memberAfter);
+		Require(Number(memberAfter, "block") == 0, "the shared cell remained solid on the member: " + Raw(memberAfter));
 	}
 
 	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";
@@ -144,11 +136,7 @@ internal sealed class BlockBreakSoundCase : AcceptanceCase
 		};
 	}
 
-	private static JsonElement? Object(JsonElement? reading, string property) =>
-		reading is { ValueKind: JsonValueKind.Object } element
-		&& element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Object
-			? value
-			: null;
+	private static string Format(int value) => value.ToString(CultureInfo.InvariantCulture);
 
 	private static double? Number(JsonElement? reading, string property) =>
 		reading is { ValueKind: JsonValueKind.Object } element

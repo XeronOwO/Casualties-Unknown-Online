@@ -637,40 +637,15 @@ public class SourceShapeGateTests
 	}
 
 	/// <summary>
-	/// The entry repair's adapter half (sync-coverage rows R3/W7; the cadence review's finding 4):
-	/// the two owners that re-fan-out their entry tables on the InWorld edge — the keypad codes in
-	/// <c>WorldEventSync</c>, the geyser liquid types in <c>GeyserStateSync</c> — must also re-send
-	/// them on <c>ISessionControl.EntryRepairRequested</c>. That subscription is the only thing that
-	/// heals a swallowed entry send for those two tables, and neither owner is reachable from the
-	/// test suite (both sends sit behind the Unity world being alive). The gate reads the bind pair
-	/// INSIDE the two methods that own it (<c>BindToSession</c> / <c>Unbind</c>), so a rebind that
-	/// dropped the signal, or a pair whose halves were swapped, fails here — its matcher contract is
-	/// asserted by <see cref="TheEntryRepairBindMatcher_SeesThePairAndItsFailureShapes"/>.
-	/// <para>
-	/// Its reach, stated exactly: whole-file text of those two files, method bodies located by
-	/// signature. A bind moved into a helper CALLED from those methods still passes at the call
-	/// site, and one moved to another part-file of the same <c>partial</c> class is not seen at all.
-	/// Those are covered by the runtime event assertion in
-	/// <c>CasualtiesUnknownOnline.Tests/Session/EntryRepairConvergenceTests.cs</c> (the event fires
-	/// once for the re-asserting member) and by the Information line each handler logs; neither net
-	/// proves the adapter's Unity-guarded sends land in a real session.
-	/// </para>
+	/// Checks the keypad repair event binding in the adapter's Bind and Unbind methods.
+	/// Geyser types travel through the ordered entry group exercised by the runtime integration tests.
 	/// </summary>
 	[Fact]
-	public void EntryRepair_IsBoundByBothAdapterEntryTableOwners()
+	public void EntryRepair_IsBoundByTheKeypadOwner()
 	{
-		foreach (var relative in new[]
-		{
-			"src/CasualtiesUnknownOnline.GameAdapter/World/WorldEventSync.cs",
-			"src/CasualtiesUnknownOnline.GameAdapter/World/GeyserStateSync.cs"
-		})
-		{
-			var path = RepositoryPaths.File(relative);
-			Assert.True(File.Exists(path), $"the adapter entry-table owner moved: {relative}");
-
-			var failures = EntryRepairBindingFailures(File.ReadAllText(path));
-			Assert.True(failures.Count == 0, $"{relative}: " + string.Join("; ", failures));
-		}
+		const string relative = "src/CasualtiesUnknownOnline.GameAdapter/World/WorldEventSync.cs";
+		var failures = EntryRepairBindingFailures(File.ReadAllText(RepositoryPaths.File(relative)));
+		Assert.True(failures.Count == 0, $"{relative}: " + string.Join("; ", failures));
 	}
 
 	/// <summary>The gate's own contract: a proper pair passes, and every shape it exists to catch fails.</summary>

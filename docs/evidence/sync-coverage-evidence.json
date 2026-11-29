@@ -5814,7 +5814,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/GeyserStateSync.cs",
 
-      "quote": "SendFullSet();"
+      "quote": "_world.SendGeyserStateSnapshot(GeyserStateTable.Capture());"
 
     },
 
@@ -5824,9 +5824,9 @@
 
       "row": "W5",
 
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/World/GeyserStateSync.cs",
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/World/WorldEventSync.cs",
 
-      "quote": "if (Time.unscaledTime - _lastResend > 60f)"
+      "quote": "if (IsHostMode && _session.SessionActive && Time.unscaledTime - _lastSnapshotResend > 60f)"
 
     },
 
@@ -5836,9 +5836,9 @@
 
       "row": "W5",
 
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/World/GeyserStateSync.cs",
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/World/LiveTrapLayoutSource.cs",
 
-      "quote": "SendFullSet(); // re-enumerated every time — creations after the last send are included"
+      "quote": "? [] : GeyserStateTable.Capture();"
 
     },
 
@@ -5872,9 +5872,9 @@
 
       "row": "W5",
 
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/World/GeyserStateSync.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/WorldEntryFanout.cs",
 
-      "quote": "SendFullSet();"
+      "quote": "_world.SendGeyserStateSnapshot(_liveLayout.CaptureGeyserTypes(), steamId);"
 
     },
 
@@ -7254,7 +7254,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/GeyserStateSync.cs",
 
-      "quote": "if (!_sentOnce)"
+      "quote": "if (!_sentOnce && _session.Role == SessionRole.Host && _session.SessionActive)"
 
     },
 
@@ -11896,9 +11896,9 @@
 
       "row": "W5",
 
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/World/GeyserStateSync.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Handlers/SceneStateHandler.cs",
 
-      "quote": "_session.EntryRepairRequested += OnEntryRepairRequested;"
+      "quote": "_worldEntryFanout.Send(reporter);"
 
     },
 

@@ -15,6 +15,7 @@ internal sealed class FakeLiveLayoutSource(IWorldControl world) : ILiveTrapLayou
 {
 	/// <summary>The live scene's entries — what a refresh replaces the host's own table with. An empty list means "the scan saw nothing".</summary>
 	internal List<TrapLayoutEntryMsg> LiveScene { get; } = [];
+	internal List<GeyserStateEntryMsg> Geysers { get; } = [];
 
 	/// <summary>How many times the Runtime asked for a re-derive.</summary>
 	internal int Refreshes { get; private set; }
@@ -31,4 +32,6 @@ internal sealed class FakeLiveLayoutSource(IWorldControl world) : ILiveTrapLayou
 		Refreshes++;
 		world.ReplaceTrapLayout([.. LiveScene]); // host-guarded in the registry: a guest's fake is a no-op
 	}
+
+	public IReadOnlyList<GeyserStateEntryMsg> CaptureGeyserTypes() => Geysers;
 }

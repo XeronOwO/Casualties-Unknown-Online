@@ -143,6 +143,39 @@ public class TrapLayoutEntryFreshnessTests
 			$"a composition without the live-scene port still sends the table as last derived, got {received.Count}");
 	}
 
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void GeyserTypes_FollowTheLayoutForOnlyTheIntendedMember(bool repair)
+	{
+		using var w = ItemSimWorld.Create(FakeLiveLayoutSource.Register);
+		var hostLayout = w.Host.Services.GetRequiredService<FakeLiveLayoutSource>();
+		hostLayout.LiveScene.Add(new TrapLayoutEntryMsg { Kind = EntityEventKind.GeyserActivated, PrefabName = "geyser" });
+		hostLayout.Geysers.Add(new GeyserStateEntryMsg { LiquidType = 2 });
+
+		var received = new List<string>();
+		var guestWorld = w.G1.Services.GetRequiredService<IWorldControl>();
+		guestWorld.TrapLayoutReceived += _ => received.Add("layout");
+		guestWorld.GeyserStateReceived += entries => received.Add($"liquid {Assert.Single(entries).LiquidType}");
+		guestWorld.WorldSnapshotCompleteReceived += () => received.Add("complete");
+		var otherGuestReceived = new List<IReadOnlyList<GeyserStateEntryMsg>>();
+		w.G2.Services.GetRequiredService<IWorldControl>().GeyserStateReceived += otherGuestReceived.Add;
+
+		var fanout = w.Host.Services.GetRequiredService<WorldEntryFanout>();
+		if (repair)
+		{
+			fanout.SendInSessionRepair(w.G1.SteamId);
+		}
+		else
+		{
+			fanout.Send(w.G1.SteamId);
+		}
+		w.Driver.Tick(50);
+
+		Assert.Equal(repair ? ["layout", "liquid 2"] : new[] { "layout", "liquid 2", "complete" }, received);
+		Assert.Empty(otherGuestReceived);
+	}
+
 	private static TrapLayoutEntryMsg LiveEntry() => new()
 	{
 		Kind = EntityEventKind.SpikeStabbed,

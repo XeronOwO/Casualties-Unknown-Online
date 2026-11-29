@@ -232,7 +232,7 @@ internal sealed class WorldStateMessageService(
 
 	public void FireGeyserStateReceived(IReadOnlyList<GeyserStateEntryMsg> geysers) => GeyserStateReceived?.Invoke(geysers);
 
-	public void SendGeyserStateSnapshot(IReadOnlyList<GeyserStateEntryMsg> geysers)
+	public void SendGeyserStateSnapshot(IReadOnlyList<GeyserStateEntryMsg> geysers, ulong? targetSteamId)
 	{
 		if (_session.Role != SessionRole.Host || !_session.SessionActive || geysers.Count == 0)
 		{
@@ -242,7 +242,7 @@ internal sealed class WorldStateMessageService(
 		var msg = new GeyserStateSnapshotMsg { Geysers = [.. geysers] };
 		foreach (var member in _session.Members)
 		{
-			if (member.Handshaken)
+			if (member.Handshaken && (targetSteamId is null || member.SteamId == targetSteamId.Value))
 			{
 				_sender.Send(member.SteamId, NetMsg.GeyserStateSnapshot, msg);
 			}

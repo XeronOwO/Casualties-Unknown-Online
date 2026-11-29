@@ -137,6 +137,13 @@ One guest then applied 97 of 99 host liquid types. The candidate now
 includes inactive geysers in layout scans and verifies actual dyed
 bandages on the bodies and host clones.
 
+`continue-marker-geyser-20261130-01` on `0.1.0+2dcd3e3e4a89e3ac3e6027d9c5e126092c1ae72d`
+passed two- and three-player Continue in 49.7 s and 41.3 s, with zero
+client errors. The host restored all 108 geyser types. In the two-player
+rejoin the guest initially applied 107 of 108 types. Its missing spout was
+placed about one second later when the layout arrived. The next change
+puts the liquid-type send after the trap layout in the same entry group.
+
 ## Latest full milestone
 
 `release-milestone-20261130-03` used game `26666273` and CUO

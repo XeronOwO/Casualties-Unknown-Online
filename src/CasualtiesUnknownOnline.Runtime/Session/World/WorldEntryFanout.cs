@@ -104,7 +104,7 @@ public sealed class WorldEntryFanout(
 		_world.SendRunFacts(steamId); // the run clock base + the layer timer — no CUO domain owns them, so they ride their own absolute message and not the kernel baseline
 		_world.SendBlockStateSnapshot(steamId);
 		_world.SendBlockDamageSnapshot(steamId);
-		_world.SendTrapLayoutSnapshot(steamId);
+		SendTrapState(steamId);
 		_world.SendRadiationLineState(steamId);
 		_items.SendItemSnapshot(steamId);
 		_enemies.SendEnemySnapshot(steamId);
@@ -157,11 +157,21 @@ public sealed class WorldEntryFanout(
 		_world.SendRunFacts(steamId);
 		_world.SendBlockStateSnapshot(steamId);
 		_world.SendBlockDamageSnapshot(steamId);
-		_world.SendTrapLayoutSnapshot(steamId);
+		SendTrapState(steamId);
 		_enemies.SendEnemySnapshot(steamId);
 		_world.SendRuntimeEntitySnapshot(steamId);
 		_craft.SendRecipeUnlockSnapshot(steamId);
 		_entities.ResendRoster(steamId); // the roster is an absolute table too: a swallowed PlayerJoin (self-activation or a third party's row) converges here
+	}
+
+	private void SendTrapState(ulong steamId)
+	{
+		_world.SendTrapLayoutSnapshot(steamId);
+		if (_liveLayout is not null)
+		{
+			// A guest must materialize the host's geysers before assigning their types.
+			_world.SendGeyserStateSnapshot(_liveLayout.CaptureGeyserTypes(), steamId);
+		}
 	}
 
 	/// <summary>

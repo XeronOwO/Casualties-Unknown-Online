@@ -118,8 +118,7 @@ internal sealed partial class WorldEventSync(
 	/// <summary>
 	/// The host re-sent a member's entry state because that member is still re-asserting its
 	/// entry — its readiness window is open, so a send made on the entry edge may have been
-	/// swallowed by the lazy P2P session. The keypad codes are one of the two entry tables the
-	/// adapter owns (the geysers' liquid types are the other), so they ride the repair exactly
+	/// swallowed by the lazy P2P session. The keypad codes ride the repair exactly
 	/// as they ride the entry edge; the send is idempotent (the receiver leaves a set code
 	/// alone). It is a broadcast because the keypad channel has no per-member send today —
 	/// third parties receive a duplicate of a table they already hold.

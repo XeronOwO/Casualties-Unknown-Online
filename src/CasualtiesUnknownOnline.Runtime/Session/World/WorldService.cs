@@ -473,7 +473,8 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void FireGeyserStateReceived(IReadOnlyList<GeyserStateEntryMsg> geysers) => _messages.FireGeyserStateReceived(geysers);
 
-	public void SendGeyserStateSnapshot(IReadOnlyList<GeyserStateEntryMsg> geysers) => _messages.SendGeyserStateSnapshot(geysers);
+	public void SendGeyserStateSnapshot(IReadOnlyList<GeyserStateEntryMsg> geysers, ulong? targetSteamId = null) =>
+		_messages.SendGeyserStateSnapshot(geysers, targetSteamId);
 
 	public event Action<ulong, int, int, ushort, bool, WorldGenerationRelation>? BlockPlacedReceived { add => _blockReports.BlockPlacedReceived += value; remove => _blockReports.BlockPlacedReceived -= value; }
 

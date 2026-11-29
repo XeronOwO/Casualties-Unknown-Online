@@ -293,7 +293,7 @@ public interface IWorldControl : IWorldSocialControl
 	event Action<IReadOnlyList<KeypadEntryMsg>>? KeypadCodeReceived;
 
 	/// <summary>Host only: broadcast the geyser liquid types (position-keyed GeyserScripts — rolled per-side at generation from the public random stream, the host's roll is the authority).</summary>
-	void SendGeyserStateSnapshot(IReadOnlyList<GeyserStateEntryMsg> geysers);
+	void SendGeyserStateSnapshot(IReadOnlyList<GeyserStateEntryMsg> geysers, ulong? targetSteamId = null);
 
 	/// <summary>Guest: the host's geyser liquid types arrived — write them onto the local GeyserScripts.</summary>
 	void FireGeyserStateReceived(IReadOnlyList<GeyserStateEntryMsg> geysers);

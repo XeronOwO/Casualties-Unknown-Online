@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
 /// <summary>
@@ -48,4 +51,7 @@ public interface ILiveTrapLayoutSource
 	/// empty scan are observable in the adapter's log.
 	/// </summary>
 	void RefreshFromLiveScene();
+
+	/// <summary>Decided geyser liquid types for the layout just sent.</summary>
+	IReadOnlyList<GeyserStateEntryMsg> CaptureGeyserTypes();
 }

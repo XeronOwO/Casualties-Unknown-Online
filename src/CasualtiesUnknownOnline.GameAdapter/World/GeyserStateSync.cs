@@ -15,11 +15,9 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// the wrapped coroutine's yield gaps, WorldGenRandomIsolation seals the
 /// generator's OWN consumption only) — so every side's copy can roll a
 /// different type. The host's roll is the authority for GENERATION-time
-/// geysers: captured once the generation completed and broadcast on world
-/// entry (like the keypad codes); the 60 s cycle re-sends the FULL current
-/// set (re-enumerated every time — idempotent same-value SetValue on the
-/// guest side; covers the lazy P2P session's ~30 s swallow window and any
-/// missed application). RUNTIME-created geysers (the spawn command) carry
+/// geysers. The host broadcasts the decided types on generation completion.
+/// World entry and periodic repair send current types after the trap layout
+/// so guests can materialize missing spouts first. Runtime-created geysers carry
 /// their type IN the creation message instead (EntitySpawnedMsg.LiquidType,
 /// EntitySpawnSync — one message per operation); the periodic re-send here
 /// is the fallback for a lost report. The GeyserActivated event carries no
@@ -34,50 +32,10 @@ internal sealed class GeyserStateSync(IWorldControl world, ISessionControl sessi
 
 	/// <summary>Set once the current generation completed — the first host-frame broadcasts the full set.</summary>
 	private bool _sentOnce;
-	private float _lastResend;
 
-	internal void BindToSession()
-	{
-		_world.GeyserStateReceived += OnGeyserStateReceived;
-		_session.RemoteSceneChanged += OnRemoteSceneChanged;
-		_session.EntryRepairRequested += OnEntryRepairRequested;
-	}
+	internal void BindToSession() => _world.GeyserStateReceived += OnGeyserStateReceived;
 
-	internal void Unbind()
-	{
-		_world.GeyserStateReceived -= OnGeyserStateReceived;
-		_session.RemoteSceneChanged -= OnRemoteSceneChanged;
-		_session.EntryRepairRequested -= OnEntryRepairRequested;
-	}
-
-	/// <summary>A member (re)entered the world — re-broadcast the geyser liquid
-	/// types so a reconnect gets them immediately instead of waiting up to 60 s
-	/// for the periodic cycle (idempotent — same-value SetValue on the guest).</summary>
-	private void OnRemoteSceneChanged(ulong steamId, bool inWorld)
-	{
-		if (inWorld && _session.Role == SessionRole.Host && _session.SessionActive && WorldGeneration.world != null) // Unity object — ==
-		{
-			SendFullSet();
-		}
-	}
-
-	/// <summary>
-	/// The host re-sent a member's entry state because that member is still re-asserting its
-	/// entry — the same reason the entry edge re-sends, and the geyser liquid types are one of
-	/// the two entry tables the adapter owns (the keypad codes are the other). The send is
-	/// idempotent (same-value SetValue on the guest) and re-enumerates the live table, so a
-	/// geyser created after the entry send is covered too. It is a broadcast because the geyser
-	/// channel has no per-member send today — third parties receive a duplicate of a table
-	/// they already hold.
-	/// </summary>
-	private void OnEntryRepairRequested(ulong steamId)
-	{
-		if (_session.Role == SessionRole.Host && _session.SessionActive && WorldGeneration.world != null) // Unity object — ==
-		{
-			_log.LogInformation("[GeyserSnapshot] entry repair for {Peer} — re-broadcast the liquid-type set (its entry window is still open).", steamId);
-			SendFullSet();
-		}
-	}
+	internal void Unbind() => _world.GeyserStateReceived -= OnGeyserStateReceived;
 
 	internal void Update()
 	{
@@ -93,28 +51,10 @@ internal sealed class GeyserStateSync(IWorldControl world, ISessionControl sessi
 			return;
 		}
 
-		if (_session.Role == SessionRole.Host && _session.SessionActive)
+		if (!_sentOnce && _session.Role == SessionRole.Host && _session.SessionActive)
 		{
-			if (!_sentOnce)
-			{
-				_sentOnce = true;
-				SendFullSet();
-			}
-
-			if (Time.unscaledTime - _lastResend > 60f)
-			{
-				_lastResend = Time.unscaledTime;
-				SendFullSet(); // re-enumerated every time — creations after the last send are included
-			}
-		}
-	}
-
-	private void SendFullSet()
-	{
-		var geysers = GeyserStateTable.Capture();
-		if (geysers.Count > 0)
-		{
-			_world.SendGeyserStateSnapshot(geysers);
+			_sentOnce = true;
+			_world.SendGeyserStateSnapshot(GeyserStateTable.Capture());
 		}
 	}
 

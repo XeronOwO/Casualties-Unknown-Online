@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
@@ -71,4 +73,8 @@ public sealed class LiveTrapLayoutSource(ISessionControl session, IWorldControl 
 
 		_log.LogInformation("[TrapLayout] host layout re-derived from the live scene: {Count} entries.", scanned.Count);
 	}
+
+	public IReadOnlyList<GeyserStateEntryMsg> CaptureGeyserTypes() =>
+		WorldGeneration.world == null || HarmonyTraverse.IsGenerating() // Unity object — ==
+			? [] : GeyserStateTable.Capture();
 }

@@ -1189,7 +1189,9 @@ public class SourceShapeGateTests
 		var scanPath = RepositoryPaths.File("src/CasualtiesUnknownOnline.GameAdapter/Character/EnemyAnimalScan.cs");
 		Assert.True(File.Exists(scanPath),
 			"the one local-animal union (tracked set ∪ scene scan) must live in EnemyAnimalScan — a second copy of the scan is how the host's capture and the guest's adoption drift apart");
-		Assert.True(File.ReadAllText(scanPath).Contains("FindObjectsOfType<BuildingEntity>()", StringComparison.Ordinal),
+		var scan = File.ReadAllText(scanPath);
+		Assert.True(scan.Contains("FindObjectsOfType<BuildingEntity>(", StringComparison.Ordinal)
+			|| scan.Contains("FindObjectsByType<BuildingEntity>(", StringComparison.Ordinal),
 			"EnemyAnimalScan must actually scan the scene: without the scan a reset-empty tracked set stays empty");
 
 		var update = SourceScan.MethodBody(coordinator, "internal void Update(");

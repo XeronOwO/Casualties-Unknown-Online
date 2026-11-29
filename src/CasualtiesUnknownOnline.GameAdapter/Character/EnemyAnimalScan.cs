@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 using Object = UnityEngine.Object;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Character;
@@ -22,9 +23,13 @@ namespace CasualtiesUnknownOnline.GameAdapter.Character;
 /// </summary>
 internal static class EnemyAnimalScan
 {
-	/// <summary>Every animal in the scene right now. One frame's scan, never a long-lived list: the game destroys and creates these objects freely.</summary>
+	/// <summary>Every animal in the scene right now. One frame's scan, never a long-lived list: the game destroys and creates these objects freely. Sort the animals only to preserve the previous instance-id order.</summary>
 	internal static List<BuildingEntity> InScene() =>
-		[.. Object.FindObjectsOfType<BuildingEntity>().Where(static entity => entity.animal)];
+		[..
+			Object.FindObjectsByType<BuildingEntity>(FindObjectsSortMode.None)
+				.Where(static entity => entity.animal)
+				.OrderBy(static entity => entity.GetInstanceID()),
+		];
 
 	/// <summary>
 	/// The tracked set ∪ a live scene scan, with the destroyed entries pruned and

@@ -53,20 +53,10 @@ internal sealed class GuestMenuGuard(
 	{
 		var blocking = _session.Role == SessionRole.Guest && _session.HostSteamId != 0;
 
-		foreach (var ab in Object.FindObjectsOfType<AdaptiveButton>())
+		var pre = PreRunScript.instance;
+		if (pre != null || !HarmonyTraverse.HasWorld) // Unity object — ==
 		{
-			if (ab == null) // Unity object — ==
-			{
-				continue;
-			}
-
-			if (ab.action is AdaptiveButton.MenuAction.Play or AdaptiveButton.MenuAction.Tutorial)
-			{
-				if (ab.enabled == blocking)
-				{
-					ab.enabled = !blocking;
-				}
-			}
+			UpdateRunEntryButtons(blocking);
 		}
 
 		if (!blocking)
@@ -85,7 +75,6 @@ internal sealed class GuestMenuGuard(
 			return;
 		}
 
-		var pre = PreRunScript.instance;
 		if (pre == null) // Unity object — == (menu not loaded)
 		{
 			return;
@@ -103,6 +92,25 @@ internal sealed class GuestMenuGuard(
 		if (pre.runSettingsScreen != null && pre.runSettingsScreen.activeSelf) // Unity object — ==
 		{
 			pre.runSettingsScreen.SetActive(false); // backstop: any non-button open path
+		}
+	}
+
+	private static void UpdateRunEntryButtons(bool blocking)
+	{
+		foreach (var ab in Object.FindObjectsOfType<AdaptiveButton>())
+		{
+			if (ab == null) // Unity object — ==
+			{
+				continue;
+			}
+
+			if (ab.action is AdaptiveButton.MenuAction.Play or AdaptiveButton.MenuAction.Tutorial)
+			{
+				if (ab.enabled == blocking)
+				{
+					ab.enabled = !blocking;
+				}
+			}
 		}
 	}
 

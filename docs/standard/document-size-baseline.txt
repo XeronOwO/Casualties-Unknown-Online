@@ -1,0 +1,30 @@
+# Documents over the 400-line ceiling, with the size each had when the ceiling landed.
+# DocumentSizeGateTests reads this list: a page may not grow past its row, and a page that comes
+# under the ceiling must leave the list. Delete rows; never add one.
+docs/acceptance/lessons.md 540
+docs/acceptance/workflow.md 453
+docs/architecture/current.md 572
+docs/architecture/save-archive-format.md 731
+docs/backlog/todo/1.0-the-rejoined-member-keeps-its-own-id-for-a-seated-item.md 463
+docs/backlog/README.md 575
+docs/backlog/done/1.0-acceptance-failure-paths-and-update-replay.md 641
+docs/backlog/done/1.0-acceptance-suite.md 561
+docs/backlog/done/container-move-snapshot-only-sync.md 480
+docs/backlog/done/cross-player-eat-skips-native-steps.md 578
+docs/backlog/done/cross-player-item-use-random-determinism.md 467
+docs/backlog/done/dead-player-spectating.md 788
+docs/backlog/done/enemy-generation-pairing-late-join.md 548
+docs/backlog/done/give-item-to-a-player-command.md 512
+docs/backlog/done/heal-command-limb-and-hollow-restore.md 446
+docs/backlog/done/health-simulation-and-host-authority.md 832
+docs/backlog/done/mod-cross-player-solid-food-semantics.md 587
+docs/backlog/done/online-ui-art-and-controls-overhaul.md 675
+docs/backlog/done/online-ui-layout-and-input-detail-pass.md 668
+docs/backlog/done/remote-inventory-native-parity-rework.md 570
+docs/en/reference/mod-api.md 1328
+docs/evidence/selfchecks/mod-api/mod-api-typed-seams-review.md 455
+docs/evidence/selfchecks/mod-api/mod-value-model-review.md 467
+docs/evidence/selfchecks/mod-api/mod-value-model-stage-b-review.md 412
+docs/evidence/sync-coverage-matrix.md 414
+docs/evidence/test-parallelization.md 538
+docs/zh/reference/mod-api.md 699

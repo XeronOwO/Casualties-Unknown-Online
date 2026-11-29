@@ -68,14 +68,12 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [The heal's value does not stay on the body](todo/1.0-the-heals-value-does-not-stay-on-the-body.md) — **High** — four rows find no free slot.
 - [A relayed break never presents](todo/1.0-a-relayed-break-never-presents.md) — **High** — the member hears no break.
 - [The host's clone misses a member's marker](todo/1.0-the-hosts-clone-misses-a-marker.md) — **Medium** — one member's item is absent.
-- [Split the row rebuild ledger](todo/1.0-split-the-row-rebuild-ledger.md) — **Low** — 115 KB, over budget.
 - [Split the code audit ledger](todo/1.0-split-the-code-audit-ledger.md) — **Low** — 122 KB, over budget.
 - [The save cut that never commits in a long run](todo/1.0-the-save-cut-that-never-commits.md) — **High** — it answers
   "queued" twice and never writes; two rows wait for it.
 - [The restore cancels its own wait](todo/1.0-the-restore-cancels-its-own-wait.md) — **High** — a world generated under a pending restore discards it.
 - [Rejoined member's item id](todo/1.0-the-rejoined-member-keeps-its-own-id-for-a-seated-item.md) — **High** — two ids for one item.
 - [The kernel protocol service is over its line ceiling](todo/1.0-split-the-kernel-protocol-service.md) — **Low** — 632 lines against a 600-line budget.
-- [The one-run acceptance ticket is over its size line](todo/1.0-split-the-one-run-ticket.md) — **Low** — split the readings, keep every row.
 
 ### In progress
 - [One acceptance run covers every case](in-progress/1.0-one-acceptance-run-covers-every-case.md) — **High** — the tiers are gone; the run is being measured.

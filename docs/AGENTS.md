@@ -57,3 +57,9 @@ detail lives in `how-to/` or `internals/`, linked, never duplicated.
 - **Every tracked document carries a row** in [`standard/document-census.txt`](standard/document-census.txt) naming what reaches
   it: `DocumentCensusGateTests` fails on a document with no row, a row naming a missing document, and a kept document nothing
   names back.
+- **A document is sized for a reader, and a gate holds the size.** 400 lines is the ceiling for a page. Longer means it keeps
+  what happened instead of what a reader needs: reorganise it (a table, one line a row), keep the conclusion, drop the log, or
+  delete it and let git hold the history. The pages already over it are listed with their recorded size in
+  [`standard/document-size-baseline.txt`](standard/document-size-baseline.txt); `DocumentSizeGateTests` lets that list only
+  shrink — a page that comes under the ceiling leaves it, nothing joins it, and no page grows past its own row. (User,
+  2026-11-29: "any document written so long that even you would not read it is meaningless — clean it up or delete it.")

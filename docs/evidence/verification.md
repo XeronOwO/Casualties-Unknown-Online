@@ -37,6 +37,21 @@ preceding mine blast at 07:12:31.633. The matching trap layout applied before th
 two remote clones also recovered the color-5 and color-7 bandages after the
 three-player Continue. The three boxed games exited and desktop settings matched.
 
+### Two geysers in the same grid cell
+
+`release-milestone-20261130-05` began with 106 geysers on both clients at game
+`26666273`, CUO `0.1.0+7e42e390b35b99b72e4b7ac8584593511e20b165`. At 07:15:39 the
+host scanned 250 trap entries and sent its periodic repair. The guest destroyed
+two geysers at approximately `(−353.5,85.6)` and `(254.8,−46.4)`. `world-census`
+then reported 106 host geysers and 104 guest geysers. At both locations two
+stock spouts were less than one unit apart and shared the same integer grid cell.
+
+The trap-layout registry used to collapse those entries by kind and cell. It
+now keeps separate positions and still folds repeat reports of the same prefab
+at the same point. Both regression inputs reproduced an unwanted local destroy
+after a simulated in-session repair on the former code. Both now survive the
+same transfer and alignment. The snapshot format remains the same.
+
 ## Gates
 
 Run the canonical commands from [`AGENTS.md`](../../AGENTS.md) before committing code

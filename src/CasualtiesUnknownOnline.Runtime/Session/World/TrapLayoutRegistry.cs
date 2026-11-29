@@ -3,7 +3,6 @@ using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
-using System;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
@@ -12,9 +11,9 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// entity-distribution truth (the game distributes entities with physics
 /// queries the random-stream isolation does not cover, so the guest's
 /// regenerated layout diverges — observed: the host's spike at (-13,466.8),
-/// the guest's nearest 42 units away). Keyed by (kind, cell) — the position
-/// key plus the kind (two kinds can share a cell without being the same
-/// entity). Resets when a new world layer starts generating (the same
+/// the guest's nearest 42 units away). The layout keeps exact positions
+/// because native placement can put two traps of the same prefab in one
+/// grid cell. Resets when a new world layer starts generating (the same
 /// lifecycle as the trap-consumption and opened-entities tables); ships to
 /// members on their world entry (TrapLayoutSnapshot, sent alongside the
 /// other world-entry snapshots) and on the in-session repair. Every send
@@ -39,7 +38,7 @@ public sealed class TrapLayoutRegistry(ISessionControl session, PacketSender sen
 
 	private const int MaxEntries = 65536; // cap, mirroring the trap-consumption table
 
-	private readonly Dictionary<(EntityEventKind Kind, int X, int Y), TrapLayoutEntryMsg> _layout = [];
+	private readonly Dictionary<(EntityEventKind Kind, float X, float Y, string PrefabName), TrapLayoutEntryMsg> _layout = [];
 
 	/// <summary>Host only: record one generated entity (the adapter's scanner reports it on the generation-finished edge). <paramref name="creationKey"/> rides along when the host's copy carries a runtime-creation marker.</summary>
 	public void Report(EntityEventKind kind, float x, float y, string prefabName, RuntimeEntityKeyMsg? creationKey = null)
@@ -133,7 +132,7 @@ public sealed class TrapLayoutRegistry(ISessionControl session, PacketSender sen
 
 	private void Upsert(EntityEventKind kind, float x, float y, string prefabName, RuntimeEntityKeyMsg? creationKey)
 	{
-		var key = (kind, (int)Math.Floor(x), (int)Math.Floor(y));
+		var key = (kind, x, y, prefabName);
 		if (_layout.Count >= MaxEntries && !_layout.ContainsKey(key))
 		{
 			return;

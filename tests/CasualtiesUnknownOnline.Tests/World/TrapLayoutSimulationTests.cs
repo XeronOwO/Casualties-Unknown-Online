@@ -105,19 +105,41 @@ public class TrapLayoutSimulationTests
 	}
 
 	[Fact]
-	public void SameKindSameCell_LatestEntryWins()
+	public void RepeatedReportOfSameTrap_ProducesOneEntry()
 	{
 		using var w = ItemSimWorld.Create();
 		var received = new List<IReadOnlyList<TrapLayoutEntryMsg>>();
 		w.G1.Services.GetRequiredService<IWorldControl>().TrapLayoutReceived += received.Add;
 
 		w.Host.Services.GetRequiredService<IWorldControl>().ReportTrapLayout(EntityEventKind.SpikeStabbed, 10.4f, 20.4f, "spikestabber");
-		w.Host.Services.GetRequiredService<IWorldControl>().ReportTrapLayout(EntityEventKind.SpikeStabbed, 10.6f, 20.6f, "spikestabber"); // the same cell — the latest fact wins
+		w.Host.Services.GetRequiredService<IWorldControl>().ReportTrapLayout(EntityEventKind.SpikeStabbed, 10.4f, 20.4f, "spikestabber");
 		w.Host.Services.GetRequiredService<IWorldControl>().SendTrapLayoutSnapshot(w.G1.SteamId);
 		w.Driver.Tick(50);
 
-		Assert.True(received.Count == 1 && received[0].Count == 1, $"one cell holds one entry, got {received.Count} snapshot(s)");
-		Assert.True(received[0][0].X == 10.6f, $"the latest entry wins, got X={received[0][0].X}");
+		Assert.Single(Assert.Single(received));
+	}
+
+	[Theory]
+	[InlineData(-353.79f, -353.53f, 85.6f)]
+	[InlineData(254.07f, 254.80f, -46.4f)]
+	public void InSessionRepair_PreservesGeysersSharingACell(float firstX, float secondX, float y)
+	{
+		using var w = ItemSimWorld.Create();
+		var hostWorld = w.Host.Services.GetRequiredService<IWorldControl>();
+		var entries = new[]
+		{
+			new TrapLayoutEntryMsg { Kind = EntityEventKind.GeyserActivated, X = firstX, Y = y, PrefabName = "geyser" },
+			new TrapLayoutEntryMsg { Kind = EntityEventKind.GeyserActivated, X = secondX, Y = y, PrefabName = "geyser" },
+		};
+		Assert.True(hostWorld.ReplaceTrapLayout(entries));
+		var received = new List<IReadOnlyList<TrapLayoutEntryMsg>>();
+		w.G1.Services.GetRequiredService<IWorldControl>().TrapLayoutReceived += received.Add;
+		w.Host.Services.GetRequiredService<WorldEntryFanout>().SendInSessionRepair(w.G1.SteamId);
+		w.Driver.Tick(50);
+
+		var alignment = TrapLayoutAlign.Align(Assert.Single(received), entries);
+		Assert.Empty(alignment.ToDestroy);
+		Assert.Empty(alignment.ToSpawn);
 	}
 
 	[Fact]

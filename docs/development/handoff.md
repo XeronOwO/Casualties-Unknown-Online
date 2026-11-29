@@ -50,9 +50,9 @@ replaces the earlier numbered workflow.
 - The .NET Framework driver fixtures start an `HttpListener` on loopback.
   The restricted runner failed in its constructor. All 6,764 main tests
   passed in the unrestricted runner.
-- Whole-solution format verification reported `IDE0005` and `IDE0022`
-  in untouched game adapter, runtime and test files. Treat those diagnostics
-  as inherited formatting work when evaluating later changes.
+- The inherited `IDE0005` and `IDE0022` findings in the adapter, Runtime,
+  and test files were corrected in the style cleanup. Whole-solution
+  format verification then exited successfully.
 
 The original project memory and the local rule history are available in the
 ignored handoff archive on the maintainer's checkout. Use them to recover

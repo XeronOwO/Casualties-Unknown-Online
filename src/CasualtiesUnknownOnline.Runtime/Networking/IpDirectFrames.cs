@@ -2,7 +2,6 @@ using System;
 using System.IO;
 using System.Net.Sockets;
 using System.Security.Cryptography;
-using System.Threading;
 
 namespace CasualtiesUnknownOnline.Runtime.Networking;
 

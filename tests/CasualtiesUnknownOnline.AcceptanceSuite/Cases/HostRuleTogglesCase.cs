@@ -322,11 +322,9 @@ internal sealed class HostRuleTogglesCase : AcceptanceCase
 		return null;
 	}
 
-	private static long LogLength(string path)
-	{
+	private static long LogLength(string path) =>
 		// Character count, not UTF-8 bytes; ReadLog shares the game's write handle (measured 2026-11-28).
-		return ReadLog(path).Length;
-	}
+		ReadLog(path).Length;
 
 	private static string ReadLog(string path)
 	{

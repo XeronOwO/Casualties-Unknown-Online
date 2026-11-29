@@ -57,6 +57,7 @@ internal sealed class EndingCase : AcceptanceCase
 		if (guestFirst)
 		{
 			var arrival = await Reach(context, member: true, cancellationToken).ConfigureAwait(false);
+			context.Read("guest reached the exit", arrival);
 			Require(Flag(arrival, "aboveExit"), "the guest never reached the native exit threshold");
 			var early = await WaitAsync(() => Read(context, member: true, cancellationToken),
 				state => Number(state, "frame") > Number(arrival, "frame"), TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
@@ -67,6 +68,7 @@ internal sealed class EndingCase : AcceptanceCase
 
 		var mark = AcceptanceLog.Mark(context.HostLogPath);
 		var reached = await Reach(context, member: false, cancellationToken).ConfigureAwait(false);
+		context.Read("host reached the exit", reached);
 		Require(Flag(reached, "aboveExit"), "the host never reached the native exit threshold");
 		foreach (var member in new[] { false, true })
 		{

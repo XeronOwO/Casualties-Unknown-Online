@@ -42,8 +42,11 @@ internal sealed class EndlessHeartCase : AcceptanceCase
 		for (var index = 0; index < after.Length; index++)
 		{
 			Require(Number(after[index], "body") == Number(before[index], "body")
-				&& !Flag(after[index], "heart") && !Flag(after[index], "cargo") && !Flag(after[index], "movementLocked"),
+				&& !Flag(after[index], "heart") && !Flag(after[index], "movementLocked"),
 				"the shared reset did not bring the same playable body into the new layer: " + after[index]);
+			// The endless branch regenerates around the same body and never implants cargo.
+			Require(Flag(after[index], "cargo") == Flag(before[index], "cargo"),
+				"the endless reset changed the body's existing cargo: " + after[index]);
 		}
 
 		var memberId = context.MemberId;

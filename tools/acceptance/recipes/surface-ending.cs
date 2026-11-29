@@ -1,7 +1,7 @@
 // recipe: surface-ending
 // args: mode=s
 // serves: ending
-// returns: ok, depth, frame, bodyInstance, aboveExit, scarf, coroutine, active, textVisible, artworkVisible, endScreenActive, ending
+// returns: ok, depth, frame, bodyInstance, aboveExit, savePanel, alive, scarf, coroutine, active, textVisible, artworkVisible, endScreenActive, ending
 //
 // Stages the body's arrival at the native surface threshold and reads the live cutscene.
 // WorldGeneration.Update still checks the body and selects the native branch.
@@ -39,6 +39,8 @@
 	return "{\"ok\":true,\"depth\":" + world.biomeDepth + ",\"frame\":" + UnityEngine.Time.frameCount
 		+ ",\"bodyInstance\":" + body.GetInstanceID()
 		+ ",\"aboveExit\":" + (body.transform.position.y > world.halfHeight - 5f ? "true" : "false")
+		+ ",\"savePanel\":" + (world.savePanel.activeSelf ? "true" : "false")
+		+ ",\"alive\":" + (body.alive ? "true" : "false")
 		+ ",\"scarf\":" + (hasScarf ? "true" : "false")
 		+ ",\"coroutine\":" + (coroutine ? "true" : "false")
 		+ ",\"active\":" + (active ? "true" : "false")

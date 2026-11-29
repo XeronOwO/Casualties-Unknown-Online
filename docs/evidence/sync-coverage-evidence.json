@@ -12678,7 +12678,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/LayerDescentChannel.cs",
 
-      "quote": "var relation = WorldReportGeneration.Relate(_generations.Current, generation);"
+      "quote": "var relation = WorldReportGeneration.Relate(current, generation);"
 
     },
 

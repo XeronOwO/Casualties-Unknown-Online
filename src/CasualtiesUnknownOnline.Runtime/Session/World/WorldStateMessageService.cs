@@ -48,7 +48,13 @@ internal sealed class WorldStateMessageService(
 	/// <summary>Table cap — a fully-mined world would otherwise grow without bound. Internal so the pending-report table's own cap can be asserted against it.</summary>
 	internal const int MaxDamagedBlocks = BlockStateChannel.MaxDamagedBlocks;
 
-	public WorldStartParams? WorldParams { get; set; }
+	private WorldStartParams? _worldParams;
+
+	public WorldStartParams? WorldParams
+	{
+		get => _session.Role == SessionRole.Guest && _descent?.IsAwaitingBaseline == true ? null : _worldParams;
+		set => _worldParams = value;
+	}
 
 	/// <summary>
 	/// Host: the run/layer clocks the adapter last read off the live world. Null until a
@@ -479,6 +485,7 @@ internal sealed class WorldStateMessageService(
 
 	public void ResetSessionState()
 	{
+		_descent?.Reset();
 		WorldParams = null;
 		// The captured run clocks belong to the world that read them: a session that
 		// ended must never hand the next run's members a dead run's clock.

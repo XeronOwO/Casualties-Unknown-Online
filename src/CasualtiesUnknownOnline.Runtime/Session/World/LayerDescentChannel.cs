@@ -31,6 +31,18 @@ internal sealed class LayerDescentChannel(
 	private readonly KernelWorldGenerationSource _generations = generations;
 	private readonly Action _dropHeldBaseline = dropHeldBaseline;
 	private readonly ILogger _log = log;
+	private WorldReportGeneration? _departedGeneration;
+
+	// A checkpoint for the same run can arrive after the descent edge and project
+	// the departing layer again. Only a later layer or a newly adopted run may
+	// release generation.
+	internal bool IsAwaitingBaseline =>
+		_departedGeneration is { } departed
+		&& (_generations.Current is not { } current
+			|| (current.RunEpoch == departed.RunEpoch && current.LayerIndex <= departed.LayerIndex));
+
+	internal void Reset() => _departedGeneration = null;
+
 
 	/// <summary>Guest: the host's descent was accepted for this side's generation — the run surface starts the local generation.</summary>
 	public event Action<bool>? Descended;
@@ -84,7 +96,8 @@ internal sealed class LayerDescentChannel(
 			return;
 		}
 
-		var relation = WorldReportGeneration.Relate(_generations.Current, generation);
+		var current = _generations.Current;
+		var relation = WorldReportGeneration.Relate(current, generation);
 		if (relation != WorldGenerationRelation.Current)
 		{
 			_log.LogInformation(
@@ -93,6 +106,7 @@ internal sealed class LayerDescentChannel(
 			return;
 		}
 
+		_departedGeneration = current;
 		_dropHeldBaseline();
 		_log.LogInformation(
 			"[LayerDescent] the host is advancing a layer now (twice: {Twice}, {Generation}) — this member follows with its own generation; the held baseline for the layer being left was dropped.",

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
@@ -140,6 +141,36 @@ public class LayerDescentTests
 		// The layer being left is not the one to generate from: the boundary must hold until the host's
 		// layer-advance baseline arrives.
 		Assert.Null(guestWorld.WorldParams);
+	}
+
+	[Fact]
+	public void ACheckpointForTheDepartedLayer_CannotReleaseTheNextGeneration()
+	{
+		using var w = ItemSimWorld.Create();
+		WorldGenerationReports.CommitRun(w.Host, layerIndex: 3);
+		w.Driver.Tick(33);
+		BothMembersInWorld(w);
+
+		var authority = w.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		var guestAuthority = w.G1.Services.GetRequiredService<ItemKernelAuthority>();
+		var oldCheckpoint = authority.CreateCheckpoint();
+		var guestWorld = WorldOf(w.G1);
+
+		WorldOf(w.Host).SendLayerDescent(twice: false);
+		w.Driver.Tick(33);
+		Assert.Null(guestWorld.WorldParams);
+
+		// An entry retry can restore a valid checkpoint from the same run while the host
+		// is still on the departed layer. Its projection must stay unavailable to generation.
+		Assert.True(guestAuthority.Restore(oldCheckpoint).Success);
+		Assert.Null(guestWorld.WorldParams);
+
+		var lab = authority.QueryRun()! with { LayerIndex = 4, BiomeDepth = 11 };
+		Assert.True(authority.TryAdvanceLayer(w.Host.SteamId, lab, out _, out _));
+		w.Driver.Tick(33);
+
+		Assert.NotNull(guestWorld.WorldParams);
+		Assert.Equal(11, guestWorld.WorldParams.BiomeDepth);
 	}
 
 	[Fact]

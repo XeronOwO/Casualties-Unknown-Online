@@ -25,11 +25,15 @@
 		if (ScrollableText.textExists) { ScrollableText.ForceClose(); }
 		else if (artworkVisible) { mode = "press"; }
 	}
-	if (mode == "press" || mode == "release") {
-		var input = System.Type.GetType("CasualtiesUnknownOnline.GameAdapter.Acceptance.SurfaceEndingInput, CasualtiesUnknownOnline.Acceptance", true);
+	if (mode == "press" || mode == "escape-press" || mode == "release") {
+		var input = System.Type.GetType("CasualtiesUnknownOnline.GameAdapter.Acceptance.EndingArtworkInput, CasualtiesUnknownOnline.Acceptance", true);
 		const System.Reflection.BindingFlags staticFlags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
-		if (mode == "press") { input.GetMethod("Press", staticFlags).Invoke(null, new object[] { ending.ToString() == "Merc" }); }
-		else { input.GetMethod("Release", staticFlags).Invoke(null, null); }
+		if (mode == "release") { input.GetMethod("Release", staticFlags).Invoke(null, null); }
+		else {
+			var coroutineName = mode == "escape-press" ? nameof(WorldGeneration.EscapeEnding)
+				: ending.ToString() == "Merc" ? nameof(WorldGeneration.MercEnding) : nameof(WorldGeneration.SurfaceBreachCutscene);
+			input.GetMethod("Press", staticFlags).Invoke(null, new object[] { coroutineName });
+		}
 	}
 	Item scarf;
 	var hasScarf = body.FindByIdThorough("mercscarf", out scarf);

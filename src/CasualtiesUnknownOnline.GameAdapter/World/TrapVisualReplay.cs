@@ -315,8 +315,8 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 		// skips its chain explosion), killed as a REMOTE death (no drop roll —
 		// the trigger side rolled and reported them).
 		Traverse.Create(mine).Field("exploded").SetValue(true);
+		RemoteEntityDeath.Mark(mine.build, replayAnimalDeath: false);
 		mine.build.health = 0f;
-		mine.gameObject.AddComponent<RemoteEntityDeath>();
 
 		_log.LogInformation("[TrapEvent] replayed mine explosion at {Pos}.", position);
 		return true;
@@ -349,8 +349,8 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 			return true;
 		}
 
+		RemoteEntityDeath.Mark(build!, replayAnimalDeath: false);
 		build!.health = 0f;
-		turret.gameObject.AddComponent<RemoteEntityDeath>();
 		var collider = turret.GetComponent<Collider2D>();
 		if (collider != null) // Unity object — ==
 		{
@@ -390,8 +390,8 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 			return true;
 		}
 
+		RemoteEntityDeath.Mark(crystal.build, replayAnimalDeath: false);
 		crystal.build.health = 0f;
-		crystal.gameObject.AddComponent<RemoteEntityDeath>();
 
 		_log.LogInformation("[TrapEvent] replayed unstable-crystal explosion at {Pos}.", position);
 		return true;

@@ -63,7 +63,7 @@ internal sealed class WorldBuildingEntitySync(
 	/// death: the attacker's side rolls and reports the drops (local compute —
 	/// the entity's health is written on both sides, so both reach zero; only
 	/// the attacker rolls), so this side is marked with RemoteEntityDeath and
-	/// BuildingEntityUpdatePatch suppresses the roll — it only removes the
+	/// BuildingEntityCheckDamagePatch suppresses the roll — it only removes the
 	/// entity. Attack damage replays the entity's own hitSound; silent damage
 	/// sources (cactus collision self-damage) pass playHitSound = false because
 	/// the trigger side never played the entity hitSound.
@@ -76,7 +76,13 @@ internal sealed class WorldBuildingEntitySync(
 			var entity = hit != null ? hit.GetComponent<BuildingEntity>() : null; // Unity object — ==
 			if (entity != null)
 			{
-				entity.health -= damage;
+				var health = entity.health - damage;
+				if (health < 0.5f)
+				{
+					RemoteEntityDeath.Mark(entity, replayAnimalDeath: true);
+				}
+
+				entity.health = health;
 				// Attack damage: every side applying the relay plays the entity's own hitSound (the attacker heard it locally, Body.cs:1953). Silent damage sources skip it.
 				if (playHitSound)
 				{
@@ -90,11 +96,6 @@ internal sealed class WorldBuildingEntitySync(
 				{
 					ReplayHitFlash(entity);
 				}
-				if (entity.health < 0.5f)
-				{
-					RemoteEntityDeath.Mark(entity, replayAnimalDeath: true);
-				}
-
 				_world.ReportBuildingEntityHealth(pos.X, pos.Y, entity.health); // host-only — a guest-reported hit applied here is part of the authoritative history
 			}
 			else
@@ -162,7 +163,7 @@ internal sealed class WorldBuildingEntitySync(
 	/// A lockable entity was opened — apply the open (health = 0) to the entity
 	/// at the reported position. Like the damage path, a death applied here is
 	/// REMOTE: the opener's side rolls and reports the drops, this side is
-	/// marked and BuildingEntityUpdatePatch only removes the entity.
+	/// marked and BuildingEntityCheckDamagePatch only removes the entity.
 	///
 	/// Returns whether the live world had an entity there: a restored cut's rows
 	/// are counted (a missing entity is divergence the restore report names), and
@@ -185,8 +186,8 @@ internal sealed class WorldBuildingEntitySync(
 				return true;
 			}
 
-			entity.health = 0f;
 			RemoteEntityDeath.Mark(entity, replayAnimalDeath: true);
+			entity.health = 0f;
 			_world.ReportBuildingEntityHealth(pos.X, pos.Y, 0f); // host-only — the opened state is part of the late-joiner history
 			return true;
 		}
@@ -277,12 +278,12 @@ internal sealed class WorldBuildingEntitySync(
 				return false;
 			}
 
-			entity.health = health;
-			if (entity.health < 0.5f)
+			if (health < 0.5f)
 			{
 				RemoteEntityDeath.Mark(entity, replayAnimalDeath: false);
 			}
 
+			entity.health = health;
 			return true;
 		}
 	}

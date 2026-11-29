@@ -59,7 +59,10 @@ internal static class AcceptanceLog
 		}
 	}
 
-	public static async Task<string?> WaitAsync(string path, long mark, string needle, TimeSpan budget, CancellationToken cancellationToken)
+	public static Task<string?> WaitAsync(string path, long mark, string needle, TimeSpan budget, CancellationToken cancellationToken) =>
+		WaitAsync(path, mark, [needle], budget, cancellationToken);
+
+	public static async Task<string?> WaitAsync(string path, long mark, string[] needles, TimeSpan budget, CancellationToken cancellationToken)
 	{
 		cancellationToken.ThrowIfCancellationRequested();
 		var directory = Path.GetDirectoryName(path);
@@ -77,7 +80,7 @@ internal static class AcceptanceLog
 		{
 			do
 			{
-				if (Find(path, mark, needle) is { } line)
+				if (Find(path, mark, needles) is { } line)
 				{
 					return line;
 				}
@@ -88,6 +91,6 @@ internal static class AcceptanceLog
 		{
 		}
 
-		return Find(path, mark, needle);
+		return Find(path, mark, needles);
 	}
 }

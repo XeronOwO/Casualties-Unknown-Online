@@ -226,8 +226,8 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 		// would double the blast. RemoteEntityDeath: the guest rolled and
 		// reported the drops, this side only removes the entity.
 		Traverse.Create(mine).Field("exploded").SetValue(true);
+		RemoteEntityDeath.Mark(mine.build, replayAnimalDeath: false);
 		mine.build.health = 0f;
-		mine.gameObject.AddComponent<RemoteEntityDeath>();
 
 		WorldGeneration.CreateExplosion(new ExplosionParams { position = position + Vector2.up }); // natural consequences: host body damage, crater (rides the SetBlock relay), building damage (rides the CreateExplosion diff)
 		_log.LogInformation("[TrapEvent] host applied mine explosion at {Pos}.", position);
@@ -248,9 +248,9 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 		}
 
 		// Remote death: no drop roll — the guest's side rolled and reported them.
+		RemoteEntityDeath.Mark(build, replayAnimalDeath: false);
 		build.health = 0f;
-		turret!.gameObject.AddComponent<RemoteEntityDeath>();
-		var collider = turret.GetComponent<Collider2D>();
+		var collider = turret!.GetComponent<Collider2D>();
 		if (collider != null) // Unity object — ==
 		{
 			collider.enabled = false; // the game disables it before its own explosion (TurretScript.cs:99)
@@ -294,8 +294,8 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 		}
 
 		// Remote death: no drop roll — the guest's side rolled and reported them.
+		RemoteEntityDeath.Mark(crystal.build, replayAnimalDeath: false);
 		crystal.build.health = 0f;
-		crystal.gameObject.AddComponent<RemoteEntityDeath>();
 
 		WorldGeneration.CreateExplosion(CrystalUnstableExplosionParams(position, crystal.crystalSize));
 		_log.LogInformation("[TrapEvent] host applied unstable-crystal explosion at {Pos}.", position);

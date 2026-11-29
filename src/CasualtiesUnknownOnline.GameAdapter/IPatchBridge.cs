@@ -136,7 +136,7 @@ internal interface IPatchBridge
 
 	/// <summary>
 	/// A BuildingEntity's health reached the death threshold (the single death
-	/// funnel, BuildingEntity.Update's health &lt; 0.5 branch). Runtime-created
+	/// funnel, BuildingEntity.CheckDamage's health &lt; 0.5 branch). Runtime-created
 	/// entities are identified by prefab id + creation position: their accepted
 	/// creation record (host) or unacknowledged creation report (guest) is
 	/// dropped here so the runtime-entity backfill never resurrects them.

@@ -4,7 +4,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 
 /// <summary>
 /// The remote-side presentation-only half of an animal entity's death.
-/// BuildingEntity.Update sends <c>AnimalDeath</c> to the local creature when an
+/// BuildingEntity.CheckDamage sends <c>AnimalDeath</c> to the local creature when an
 /// attacker destroys it (BuildingEntity.cs:69-72). A remote death has its
 /// Update suppressed by <see cref="RemoteEntityDeath"/> so the remote side
 /// never rolls drops or awards the local experience; this class replays only

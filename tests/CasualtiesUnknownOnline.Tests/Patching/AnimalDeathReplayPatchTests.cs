@@ -19,7 +19,7 @@ public class AnimalDeathReplayPatchTests
 		throwOnError: true)!;
 
 	private static readonly Type PatchType = GameAssemblyHost.Adapter.GetType(
-		"CasualtiesUnknownOnline.GameAdapter.Patches.BuildingEntityUpdatePatch",
+		"CasualtiesUnknownOnline.GameAdapter.Patches.BuildingEntityCheckDamagePatch",
 		throwOnError: true)!;
 
 	private static readonly Type DeathMarkerType = GameAssemblyHost.Adapter.GetType(
@@ -51,11 +51,11 @@ public class AnimalDeathReplayPatchTests
 	}
 
 	[Fact]
-	public void BuildingEntityUpdatePatch_StillReplaysDestructionVisuals()
+	public void BuildingEntityCheckDamagePatch_StillReplaysDestructionVisuals()
 	{
 		var replay = PatchType.GetMethod("ReplayDestructionVisuals",
 			BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
-			?? throw new InvalidOperationException("BuildingEntityUpdatePatch.ReplayDestructionVisuals not found.");
+			?? throw new InvalidOperationException("BuildingEntityCheckDamagePatch.ReplayDestructionVisuals not found.");
 
 		var parameters = replay.GetParameters();
 		Assert.True(parameters.Length == 1

@@ -7,7 +7,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
 /// <summary>
 /// Defers a destructive trap trigger on the local triggering side until the
-/// BuildingEntity.Update death branch's items have run their Item.Start and
+/// BuildingEntity.CheckDamage death branch's items have run their Item.Start and
 /// can be folded into the same trap event. Unlike the block-break state, the
 /// trap event itself is held too, so the trigger side sends ONE EntityEventMsg
 /// whose Drops list lets the host commit the trap facts and the item spawns as

@@ -42,11 +42,11 @@ public class BuildingDropPairingGateTests
 	[Fact]
 	public void TheDeathScope_IsOpenedWithTheDyingBuildingsOwnCell()
 	{
-		var body = RequireMethodBody(BuildingEntityPatchesFile, "BuildingEntityUpdatePatch", "Prefix");
+		var body = RequireMethodBody(BuildingEntityPatchesFile, "BuildingEntityCheckDamagePatch", "Prefix");
 
 		Assert.True(
 			Calls(body, "EnterBuildingDeathDrop"),
-			$"{BuildingEntityPatchesFile}: `BuildingEntityUpdatePatch.Prefix` must open the death branch through `CallContext.EnterBuildingDeathDrop(…)` — the plain `Enter(Origin.BuildingDeathDrop)` publishes no cell, and a drop with no cell cannot be paired with the break that killed it");
+			$"{BuildingEntityPatchesFile}: `BuildingEntityCheckDamagePatch.Prefix` must open the death branch through `CallContext.EnterBuildingDeathDrop(…)` — the plain `Enter(Origin.BuildingDeathDrop)` publishes no cell, and a drop with no cell cannot be paired with the break that killed it");
 		Assert.True(
 			PublishesOnlyTheBuildingsOwnCell(body),
 			$"{BuildingEntityPatchesFile}: the scope's argument must be `requireGround ? blockPlacedOn : null` — the dying entity's OWN cell, published only when it requires ground. A building that does not depend on its ground has no break that could own its drops, publishing a cell for it would pair it with an unrelated one, and a constant would pair every drop with whatever cell it named");

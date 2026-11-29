@@ -75,7 +75,7 @@ internal static class AdapterCapabilityCatalog
 				typeof(WorldGenerationContinueRunPatch), typeof(WorldGenerationRegenerateWorldPatch), typeof(WorldGenerationSaveAndExitPatch), typeof(WorldGenerationPanelVisibilityPatch),
 				typeof(CargoDrillPodUsePatch), typeof(BlueHeartCutscenePatch),
 				typeof(ExplosionBuildingSyncPatch), typeof(FluidSimulationPatch), typeof(FluidDrinkPatch),
-				typeof(BuildingEntityUpdatePatch), typeof(BuildingEntityStartPatch), typeof(OilPipePatch), typeof(LifepodPumpPatch),
+				typeof(BuildingEntityCheckDamagePatch), typeof(BuildingEntityStartPatch), typeof(OilPipePatch), typeof(LifepodPumpPatch),
 				typeof(OpenablePatches), typeof(LockpingSoundPatches),
 				// The host rule that parks the radiation line above the layer floor: the line is world state,
 				// and its clamp touches neither a damage rule nor layer progression.

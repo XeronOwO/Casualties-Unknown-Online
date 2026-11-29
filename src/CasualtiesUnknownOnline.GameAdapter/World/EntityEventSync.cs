@@ -106,7 +106,7 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 
 		if (TrapDamageProfiles.IsDestructive(kind))
 		{
-			// Wait for the local BuildingEntity.Update death branch and the
+			// Wait for the local BuildingEntity.CheckDamage death branch and the
 			// next-frame Item.Start to fold the drops into the same event.
 			_pendingDrops.Enter(kind, position.x, position.y, extra, Time.frameCount);
 			_log.LogInformation("[TrapDropPending] kind={Kind} pos=({X:F1},{Y:F1}) held for drop collection.",

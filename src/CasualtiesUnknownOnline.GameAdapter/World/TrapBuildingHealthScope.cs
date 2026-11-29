@@ -94,19 +94,20 @@ internal sealed class TrapBuildingHealthScope : IDisposable
 		if (!ReferenceEquals(entity, _current._dropTableReadBeforeApply))
 		{
 			_current._dropRows.AddRange(GameBuildingDropTable.ForEntity(entity));
-
-			// The side that OBSERVED the death rolls (decision 184/265): this blast is the MEMBER's — the host is only
-			// APPLYING the event it reported — so the host's own copy must not roll a second set for the same death.
-			// Marking the entity as a remote death is what the game's death branch reads before it rolls
-			// (BuildingEntity.cs:56-123), and the support-loss path uses the same mark for the same reason.
-			if (entity.GetComponent<RemoteEntityDeath>() == null) // Unity object — ==
-			{
-				RemoteEntityDeath.Mark(entity, replayAnimalDeath: false);
-				_current._marked++;
-			}
 		}
 
 		return true;
+	}
+
+	internal static void MarkDyingCopy(BuildingEntity entity)
+	{
+		// During a relayed blast the triggering member owns the native drop roll.
+		if (_current is { } current && !ReferenceEquals(entity, current._dropTableReadBeforeApply)
+			&& entity.GetComponent<RemoteEntityDeath>() == null) // Unity object — ==
+		{
+			RemoteEntityDeath.Mark(entity, replayAnimalDeath: false);
+			current._marked++;
+		}
 	}
 
 	public void Dispose()

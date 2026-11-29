@@ -41,8 +41,8 @@ internal static class CrystalStateActions
 		}
 
 		Sound.Play("glass", crystal.transform.position, false, true, null, 1f, 1f, false, false);
+		RemoteEntityDeath.Mark(crystal.build, replayAnimalDeath: false);
 		crystal.build.health = 0f;
-		crystal.gameObject.AddComponent<RemoteEntityDeath>();
 		return TrapActionOutcome.Applied;
 	}
 
@@ -154,8 +154,8 @@ internal static class CrystalStateActions
 
 		PlayerCamera.main.StartCoroutine("FlashBrief");
 		Sound.Play("crystalenemylaugh", crystal.transform.position, true, false, null, 1f, 1f, false, false);
+		RemoteEntityDeath.Mark(crystal.build, replayAnimalDeath: false);
 		crystal.build.health = 0f;
-		crystal.gameObject.AddComponent<RemoteEntityDeath>();
 		return TrapActionOutcome.Applied;
 	}
 

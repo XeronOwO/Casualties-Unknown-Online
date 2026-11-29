@@ -7,9 +7,9 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// stream applied the last points here). The attacker's side already rolled
 /// and reported the drops (local compute — the entity's health is written
 /// locally on every side, so both sides reach zero; only the attacker rolls),
-/// so this side's BuildingEntity.Update must not roll again — it only removes
+/// so this side's BuildingEntity.CheckDamage must not roll again — it only removes
 /// the entity. Added by the remote-damage application in GameAdapter (the live
-/// relay, the open, the restored snapshot), read by BuildingEntityUpdatePatch.
+/// relay, the open, the restored snapshot), read by BuildingEntityCheckDamagePatch.
 /// <see cref="ReplayAnimalDeath"/> distinguishes a live remote death (set by
 /// the live damage/open relay) from a late-joiner snapshot application, so the
 /// creature-specific death effects are replayed only for deaths the peer
@@ -23,7 +23,7 @@ public sealed class RemoteEntityDeath : MonoBehaviour
 	public bool ReplayAnimalDeath { get; set; }
 
 	/// <summary>
-	/// Mark an entity as dying from a REMOTE event: its <c>BuildingEntity.Update</c>
+	/// Mark an entity as dying from a REMOTE event: its <c>BuildingEntity.CheckDamage</c>
 	/// must not roll its own drop set (the side that owns the death already rolled
 	/// and reported the drops) and only removes the entity after replaying the same
 	/// destruction visuals. <paramref name="replayAnimalDeath"/> distinguishes a

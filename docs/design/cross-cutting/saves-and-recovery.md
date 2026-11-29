@@ -73,6 +73,13 @@ come back where they were when the cut was taken.
   restoration uses the same world-entry event as the other layer facts. The
   shared trap layout includes geysers in inactive chunks, so its authoritative
   removal pass uses the same visible and inactive set as the liquid-type table.
+  A guest holds checkpoint trap facts until the matching layer is ready. A
+  spent explosive trap restores its terminal state. Blast effects and local
+  injury are applied when the live event is relayed.
+  Game 1.0.2 calls `BuildingEntity.CheckDamage` from the health setter.
+  That hook retires a runtime creation's key at death and lets the
+  designated client roll its drops. The host therefore omits the spent
+  mine from a late joiner's runtime-entity snapshot.
 - **Character identity is transport-scoped, and a member, not the "in world" flag, decides presence.**
   `WorldCharacterBinder.cs`: "Steam keys are `steam-<steamId64>`, IP-direct keys are `name-<sanitized display name>`, and the
   two spaces never silently collide"; "membership, not the 'in world' flag, decides who is present, and a stored key nobody

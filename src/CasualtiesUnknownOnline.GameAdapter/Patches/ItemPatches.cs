@@ -31,7 +31,7 @@ internal static class ItemPatches
 			PatchBridge.Impl?.TryAdoptLimbRemovalItem(__instance);
 
 			// Awake runs synchronously inside Object.Instantiate, so the
-			// BuildingEntity.Update death-branch scope is still active here and
+			// BuildingEntity.CheckDamage death-branch scope is still active here and
 			// carries the dying building's own support cell. The marker is
 			// consumed at Item.Start (next frame) by
 			// ItemWorldSync.OnItemInstantiated. No scope, no marker: a drop with

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace CasualtiesUnknownOnline.GameAdapter.Items;
 
 /// <summary>
-/// Marker on an item spawned by BuildingEntity.Update's local death branch
+/// Marker on an item spawned by BuildingEntity.CheckDamage's local death branch
 /// (BuildingEntity.cs:74-120). Unlike a block break, the death branch creates
 /// drops with Object.Instantiate(Resources.Load(...)) rather than Utils.Create,
 /// so a Utils.Create postfix can never see them. Item.Awake runs synchronously

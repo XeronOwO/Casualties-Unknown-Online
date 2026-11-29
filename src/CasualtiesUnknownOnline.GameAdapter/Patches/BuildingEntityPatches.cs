@@ -9,7 +9,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
 /// Entity drop suppression on the non-attacker side. BuildingEntity's
-/// destroy-drop branch (BuildingEntity.cs:56-121) rolls items from the LOCAL
+/// destroy-drop branch (BuildingEntity.CheckDamage) rolls items from the LOCAL
 /// Random stream and instantiates them — and the entity's health drops on
 /// EVERY side (each side's attack writes locally, the damage stream applies
 /// everywhere), so several sides could roll independent drops with different
@@ -18,8 +18,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// identical ones for the peers); every side whose death was applied remotely
 /// is marked with RemoteEntityDeath (GameAdapter.OnRemoteBuildingEntityDamaged/
 /// Opened) and just destroys the entity. The remote side still replays the
-/// pure-visual destruction pieces (BuildingBreakParticle + DustBig + the rock
-/// sound — BuildingEntity.cs:58-73) so the death reads identically to the
+/// destruction particles, dust and sound so the death reads identically to the
 /// attacker; the animal-specific death presentation is replayed too, while
 /// drops, the experience reward and any other attacker-side side effects stay
 /// on the attacker's side. On the attacker side the patch also opens a
@@ -27,50 +26,41 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// branch so <see cref="ItemPatches.ItemAwakePatch"/> can mark the spawned drops; the
 /// marker is the provenance seed for the trap-drop atomic collection.
 /// </summary>
-[HarmonyPatch(typeof(BuildingEntity), "Update")]
-internal static class BuildingEntityUpdatePatch
+[HarmonyPatch(typeof(BuildingEntity), nameof(BuildingEntity.CheckDamage))]
+internal static class BuildingEntityCheckDamagePatch
 {
+	private static readonly AccessTools.FieldRef<BuildingEntity, bool> DeathStarted =
+		AccessTools.FieldRefAccess<BuildingEntity, bool>("didDestroyRoutine");
+
 	private static bool Prefix(BuildingEntity __instance, out IDisposable? __state)
 	{
-		if (__instance.health < 0.5f)
+		__state = null;
+		if (!(__instance.health < 0.5f) || DeathStarted(__instance) || __instance.indestructible)
 		{
-			// The single death funnel for every BuildingEntity: tell the world
-			// domain so a runtime-created entity's accepted creation record (host)
-			// or unacknowledged creation report (guest) is dropped — a dead
-			// entity must never be resurrected by the runtime-entity backfill.
-			// A generated entity's id is simply not in either table (no-op).
-			PatchBridge.Impl?.OnBuildingEntityDestroyed(__instance);
+			return true;
 		}
 
-		if (__instance.health < 0.5f && __instance.GetComponent<RemoteEntityDeath>() != null) // Unity object — ==
+		// The release calls CheckDamage synchronously from the health setter.
+		PatchBridge.Impl?.OnBuildingEntityDestroyed(__instance);
+		TrapBuildingHealthScope.MarkDyingCopy(__instance);
+		if (__instance.GetComponent<RemoteEntityDeath>() != null) // Unity object — ==
 		{
-			// The attacker rolls the drops and reports them; this side only
-			// removes the entity (== null on Unity objects — the entity may be
-			// destroyed), after replaying the same destruction visuals/sound.
+			DeathStarted(__instance) = true;
 			ReplayDestructionVisuals(__instance);
 			Object.Destroy(__instance.gameObject);
-			__state = null;
 			return false;
 		}
 
-		// Local death branch: this side owns the drop roll (BuildingEntity.cs:
-		// 74-120). Open a call-identity scope so Item.Awake can mark every
-		// drop spawned inside the original Update as a building-death drop, and
-		// publish the cell this entity stood on while it still exists — the key
-		// that later pairs its drops with the break that killed it (null for a
-		// building that does not depend on its ground: no break can own those
-		// drops).
-		__state = __instance.health < 0.5f
-			? CallContext.EnterBuildingDeathDrop(__instance.requireGround ? (Vector2Int?)__instance.blockPlacedOn : null)
-			: null;
+		// Item.Awake reads the support cell while the original rolls the drops.
+		__state = CallContext.EnterBuildingDeathDrop(__instance.requireGround ? (Vector2Int?)__instance.blockPlacedOn : null);
 		return true;
 	}
 
-	private static void Postfix(IDisposable? __state) => __state?.Dispose();
+	private static void Finalizer(IDisposable? __state) => __state?.Dispose();
 
 	/// <summary>
 	/// The remote side's destruction replay — the non-drop part of
-	/// BuildingEntity.Update's death branch (BuildingEntity.cs:58-73), kept
+	/// BuildingEntity.CheckDamage's death branch, kept
 	/// identical so the peer sees the break particles, dust, animal death
 	/// presentation and rock sound that the attacker's side saw. Pure
 	/// presentation: none of these objects is an item or a building entity, so

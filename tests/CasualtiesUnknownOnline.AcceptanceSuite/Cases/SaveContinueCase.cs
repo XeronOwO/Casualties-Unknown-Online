@@ -120,10 +120,18 @@ internal sealed class SaveContinueCase : AcceptanceCase
 		context.Read("blast", fired);
 		Require(Boolean(fired, "ok"), "the mine did not fire: " + Raw(fired));
 
-		var blastFact = string.Create(CultureInfo.InvariantCulture, $"[TrapDropFlush] kind=MineExploded pos=({mineX.Value:F1},{mineY.Value:F1})");
-		var flushed = await AcceptanceLog.WaitAsync(context.HostLogPath, trapMark, blastFact, TimeSpan.FromSeconds(12), cancellationToken).ConfigureAwait(false);
-		Require(flushed is not null, "the staged mine did not flush its explosion and drops before the cut: " + blastFact);
+		// A local blast flushes its drops on the host. If the guest trips the
+		// same mine first, the host's handler records its accepted report.
+		var blastFact = string.Create(CultureInfo.InvariantCulture, $"kind=MineExploded pos=({mineX.Value:F1},{mineY.Value:F1})");
+		string[] completion = ["[TrapDropFlush] " + blastFact, "[TrapEvent] " + blastFact + " from "];
+		var flushed = await AcceptanceLog.WaitAsync(context.HostLogPath, trapMark, completion, TimeSpan.FromSeconds(12), cancellationToken).ConfigureAwait(false);
+		Require(flushed is not null, "the host did not record the staged mine explosion before the cut: " + blastFact);
 		context.Note(flushed!);
+		var retirement = string.Create(CultureInfo.InvariantCulture,
+			$"[EntitySpawn] landmine at ({Math.Floor(mineX.Value)},{Math.Floor(mineY.Value)}) died");
+		var retired = AcceptanceLog.Find(context.HostLogPath, trapMark, retirement);
+		Require(retired is not null, "the spent mine is still registered as a live runtime creation: " + retirement);
+		context.Note(retired!);
 
 		// The blast drops the host's hand item: `.acceptance/fp-batch-1` read `[ItemDropped] lantern
 		// (id 1705102016513) at (18.2,450.6)` between the mid-run cut and the second cut, so the second

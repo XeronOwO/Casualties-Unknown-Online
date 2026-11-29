@@ -6270,7 +6270,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/EntityEventSync.cs",
 
-      "quote": "if (_replay.Replay(msg.Kind, new Vector2(pos.X, pos.Y), msg.Extra, msg.ElapsedSeconds))"
+      "quote": "if (_replay.Replay(msg.Kind, new Vector2(pos.X, pos.Y), msg.Extra, msg.ElapsedSeconds, liveEvent: false))"
 
     },
 

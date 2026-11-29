@@ -12,7 +12,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// <summary>
 /// Transpiles the native game methods that load item prefabs directly
 /// through <c>Resources.Load</c> rather than <c>Utils.Create</c>: building-entity
-/// death drops (<c>BuildingEntity.Update</c>), corpse loot
+/// death drops (<c>BuildingEntity.CheckDamage</c>), corpse loot
 /// (<c>CorpseScript.Start</c>) and vanilla save restore
 /// (<c>SaveSystem.TryLoadGame</c>). The resource and instantiate calls are
 /// redirected through <see cref="ItemPrefabResolver"/> so CUO custom item
@@ -65,7 +65,7 @@ internal static class NativeItemResourcePatches
 		}
 	}
 
-	[HarmonyPatch(typeof(BuildingEntity), "Update")]
+	[HarmonyPatch(typeof(BuildingEntity), nameof(BuildingEntity.CheckDamage))]
 	internal static class BuildingEntityCustomItemResourcePatch
 	{
 		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>

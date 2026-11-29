@@ -9,7 +9,7 @@ namespace CasualtiesUnknownOnline.Tests.Patching;
 /// <summary>
 /// The building-death drop provenance contract: a new CallContext origin, a pure
 /// MonoBehaviour marker, and the two patch shapes that create it
-/// (BuildingEntity.Update opens the scope around the local death branch and publishes the cell the
+/// (BuildingEntity.CheckDamage opens the scope around the local death branch and publishes the cell the
 /// dying entity stood on; Item.Awake marks the item while the scope is still active and stamps that
 /// cell). The marker is what tells a trap drop from a block drop and what pairs a support-loss drop
 /// with the break that killed it — the scope's own publication is pinned by
@@ -31,7 +31,7 @@ public class BuildingDeathDropProvenanceTests
 		throwOnError: true)!;
 
 	private static readonly Type BuildingEntityPatch = GameAssemblyHost.Adapter.GetType(
-		"CasualtiesUnknownOnline.GameAdapter.Patches.BuildingEntityUpdatePatch",
+		"CasualtiesUnknownOnline.GameAdapter.Patches.BuildingEntityCheckDamagePatch",
 		throwOnError: true)!;
 
 	[Fact]
@@ -92,7 +92,7 @@ public class BuildingDeathDropProvenanceTests
 	public void BuildingEntityPatch_PreservesLocalDeathScopeShape()
 	{
 		var prefix = BuildingEntityPatch.GetMethod("Prefix", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
-			?? throw new InvalidOperationException("BuildingEntityUpdatePatch.Prefix not found.");
+			?? throw new InvalidOperationException("BuildingEntityCheckDamagePatch.Prefix not found.");
 		Assert.True(prefix.GetParameters().Any(p => p.Name == "__state" && p.ParameterType.IsByRef),
 			"Prefix must expose out __state so Postfix can dispose the BuildingDeathDrop scope.");
 	}

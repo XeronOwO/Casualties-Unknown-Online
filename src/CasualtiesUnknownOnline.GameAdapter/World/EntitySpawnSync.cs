@@ -132,7 +132,7 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 
 	/// <summary>
 	/// Patch-bridge entry: a BuildingEntity's health reached the death
-	/// threshold (the single death funnel in BuildingEntity.Update). The world
+	/// threshold (the single death funnel in BuildingEntity.CheckDamage). The world
 	/// domain drops the creation's accepted record (host) or unacknowledged
 	/// report (guest) so the runtime-entity backfill never re-materializes a
 	/// dead entity. Generated entities carry no marker — they never entered
@@ -161,7 +161,7 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 	/// copy may have moved, been pushed or been used), then handed to the same
 	/// death funnel every other remote death uses — the remote-death marker plus a
 	/// health below the death threshold, so the game's own
-	/// <c>BuildingEntity.Update</c> removes it WITHOUT rolling a second drop set
+	/// <c>BuildingEntity.CheckDamage</c> removes it WITHOUT rolling a second drop set
 	/// (a rejected creation has no side that owns its drops). The creation record
 	/// is dropped in the same step, so no snapshot or re-report can resurrect it.
 	/// Idempotent: a rejection that arrives after the copy already died is a

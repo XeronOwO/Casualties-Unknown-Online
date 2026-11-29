@@ -184,6 +184,18 @@ public class ReentryWindowTests
 		Assert.False(TryArmOnJoin(New(), nowMs: 0, memberInWorldOrEntering: true));
 
 	[Fact]
+	public void ImmediateInviteAfterSessionActivation_ClosesWindowWhenTheGuestEnters()
+	{
+		var window = New();
+		Assert.True(TryArmOnJoin(window, nowMs: 0, memberInWorldOrEntering: false));
+
+		// The invitation can arrive in the activation frame, before the pump sees an idle menu.
+		Assert.Equal("Waiting", Step(window, nowMs: 16, inWorld: false, generating: false, entering: true, hostInWorld: true));
+		Assert.Equal("Closed", Step(window, nowMs: 9_000, inWorld: true, generating: false, entering: false, hostInWorld: true));
+		Assert.Equal("Idle", Step(window, nowMs: 15_000, inWorld: false, generating: false, entering: false, hostInWorld: true));
+	}
+
+	[Fact]
 	public void AnAlreadyArmedWindow_IsNotRefilledByAJoin()
 	{
 		// The budget belongs to the window, not to the entrance: a join cannot hand a member a second round of asks.

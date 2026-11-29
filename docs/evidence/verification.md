@@ -52,6 +52,22 @@ at the same point. Both regression inputs reproduced an unwanted local destroy
 after a simulated in-session repair on the former code. Both now survive the
 same transfer and alignment. The snapshot format remains the same.
 
+### Immediate invite followed by a manual leave
+
+In the same milestone the guest activated its new IP session at 07:26:31.583.
+The host's entry arrived before a frame sampled that guest in the idle menu.
+The guest finished entry and played, but the join recovery window stayed armed.
+When `drop-mid-transfer` left for the menu at 07:27:12.386, the old window sent a
+re-entry request and the guest began loading again before disconnecting. The
+subsequent IP handshake recovered the three-item body record, but the guest's
+overlapping scene transition left it in the menu. The following interrupted-save
+case could not repair that session and never reached its own archive assertion.
+
+The join-armed window now records that the guest is already out of the world when
+the window opens. The regression delivers an invite before the first pump, then
+proves that successful entry closes recovery and the later manual leave sends no
+ask. The host-pull window still waits to observe the guest's earlier world unload.
+
 ## Gates
 
 Run the canonical commands from [`AGENTS.md`](../../AGENTS.md) before committing code

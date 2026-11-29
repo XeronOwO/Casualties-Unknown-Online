@@ -64,7 +64,8 @@ internal sealed class ReentryWindow
 			return false;
 		}
 
-		return Arm(nowMs);
+		Arm(nowMs);
+		return true;
 	}
 
 	/// <summary>
@@ -85,13 +86,14 @@ internal sealed class ReentryWindow
 			return false;
 		}
 
-		// AFTER Arm, which resets every per-window flag: the entrance decides what this window may ask without.
-		var armed = Arm(nowMs);
-		_askWithoutHostState = armed;
-		return armed;
+		Arm(nowMs);
+		// The guest is already out. An invite can start loading before the first pump sees the menu.
+		_wasOut = true;
+		_askWithoutHostState = true;
+		return true;
 	}
 
-	private bool Arm(long nowMs)
+	private void Arm(long nowMs)
 	{
 		_armed = true;
 		_wasOut = false;
@@ -100,7 +102,6 @@ internal sealed class ReentryWindow
 		_asks = 0;
 		_askWithoutHostState = false;
 		CloseReason = "";
-		return true;
 	}
 
 	/// <summary>

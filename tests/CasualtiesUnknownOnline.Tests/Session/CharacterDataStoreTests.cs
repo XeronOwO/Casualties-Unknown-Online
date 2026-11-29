@@ -107,7 +107,7 @@ public class CharacterDataStoreTests
 	[Fact]
 	public void SendSavedCharacter_RunEntry_HandsTheCharacterOncePerEntryWhileGenerating()
 	{
-		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		var (host, guest, network) = TestNode.CreatePairWithNetwork(HostId, GuestId, LobbyId);
 		using (host)
 		using (guest)
 		{
@@ -123,6 +123,10 @@ public class CharacterDataStoreTests
 
 			// The continue's invitation goes out before the host has entered its own world.
 			control.BeginRunEntry();
+			network.SetFaults(HostId, GuestId, new LinkFaults { Down = true });
+			control.SendSavedCharacter(GuestId, runEntry: true);
+			Assert.Empty(received);
+			network.ClearFaults(HostId, GuestId);
 			control.SendSavedCharacter(GuestId, runEntry: true);
 			control.SendSavedCharacter(GuestId, runEntry: true); // the invitation pump ticks again in the same entry
 

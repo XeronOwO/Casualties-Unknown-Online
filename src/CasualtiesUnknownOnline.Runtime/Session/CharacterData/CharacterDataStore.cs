@@ -341,7 +341,11 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 			// the journal applies batches in commit order, so an item batch that names
 			// a player it has not learned yet stalls the replay at that revision).
 			_restore.Prepare(steamId, data, adoptedFrom);
-			_sender.Send(steamId, NetMsg.CharacterData, data);
+			if (!_sender.TrySend(steamId, NetMsg.CharacterData, data))
+			{
+				return;
+			}
+
 			if (runEntry)
 			{
 				_entryHandovers.MarkHanded(steamId);

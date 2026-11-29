@@ -403,7 +403,7 @@ internal sealed class WorldRestoreApplier(
 		// ambiguous claim (two present players whose transport-scoped keys collide) and a
 		// key-space mismatch both drop a character a present player may have earned, so they
 		// are named beside the damage — never only logged. An absent player's file is NOT
-		// here: decision 162 makes that a new character, not a degradation.
+		// here: it can still be claimed when the player joins.
 		damages.AddRange(bound.ClaimRefusals);
 
 		// The itemized form of the same account, for the in-game surface (§6): the
@@ -512,7 +512,7 @@ internal sealed class WorldRestoreApplier(
 		}
 
 		log.LogInformation(
-			"The archive names {Rows} carried row(s) of {Characters} character(s) no present peer claims; they are not restored (decision 162: that player joins as a new character).",
+			"The restore withheld {Rows} carried row(s) of {Characters} character(s) without a present claimant.",
 			checkpoint.Items.Count - kept.Count, plan.Unclaimed.Count);
 		return checkpoint with { Items = kept };
 	}

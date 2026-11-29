@@ -6,8 +6,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Persistence;
 /// <summary>
 /// The claims a restore's stored characters resolve to against the PRESENT peers, decided
 /// before the kernel write: a character no present peer claims is carried by no body, so its
-/// item rows must not enter this session's world (decision 162 — that player joins as a NEW
-/// character, and the file waits in the archive for a later claim).
+/// item rows stay out of the checkpoint until a matching member claims the file.
 ///
 /// It is data so the caller can act on the rows and then bind the claimed characters without
 /// resolving the claim twice.

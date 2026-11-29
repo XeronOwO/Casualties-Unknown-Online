@@ -215,16 +215,14 @@ degrades in a named way rather than being refused, which is why the manifest `sc
 move.
 
 `characters/<playerKey>.json` holds one player character per file (an entry array of one), in the
-native `SaveInfo` shape plus CUO extensions. It is the ONLY persistent copy of a character: the
-pre-archive reconnect store (`CasualtiesUnknownOnline.character-data.bin`,
-`Session/CharacterData/CharacterDataFileStore`) is retired (decision 178), and the in-memory
-`CharacterDataStore` is filled by the live 1 Hz reports and by a restore's claim, never reloaded from
-disk. A save writes one file per member PRESENT at the cut; a stored key nobody claims at
-restore time means that player is absent from the session and joins as a new character with fresh
-starting supplies (decision 162) — the file stays in the archive for a later claim. A key TWO present
-peers claim is a different fact and is REFUSED, not handed to one of them (decision 177): IP-direct
-keys a character by display name and that mode deliberately allows duplicate names, so the claim
-verdict is three-valued and a refusal is named in the restore's account. The character's
+native `SaveInfo` shape plus CUO extensions. The optional `playerDisplayName` records the name at
+the cut for cross-transport adoption when exactly one player and one stored character match.
+Older records resolve by their transport keys. These files are the only persistent copy of each
+character (decision 178). Live reports and successful archive claims populate `CharacterDataStore`.
+A cut writes one file per present member with a character. Unclaimed files stay in the archive for
+later arrivals. An arriving player with no match receives a new character and starting supplies
+(decision 162). The restore reports and refuses a file claimed by two present peers (decision 177).
+The character's
 `position` is a claim about the layer the cut NAMES, and the cut kind decides whether that claim is
 real: a `layer-end` cut names the layer being entered, which the restore REGENERATES, so a position
 captured while the body still stood in the layer being left is DROPPED at that restore (the native

@@ -19,8 +19,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Persistence;
 /// It is separate from the save service because it is about identity, not about
 /// the archive: the save service asks for the list a cut carries and hands the
 /// list a restore produced back, and this type owns the resolution rules —
-/// membership, not the "in world" flag, decides who is present, and a stored key
-/// nobody claims is not an error (that player joins as a NEW character).
+/// membership, not the "in world" flag, decides who is present. An unclaimed
+/// character can be handed over when a matching member later joins.
 /// </summary>
 internal sealed class WorldCharacterBinder(
 	ISessionControl session,
@@ -148,6 +148,7 @@ internal sealed class WorldCharacterBinder(
 		}
 
 		var peers = PresentPeers();
+		var keyClaimants = space == live ? (IReadOnlyList<PlayerIdentity>)peers : [];
 		if (space == PlayerKeySpace.IpDirect && live != PlayerKeySpace.IpDirect)
 		{
 			// The snapshot was written over IP-direct, where the key IS the display name, but
@@ -157,7 +158,7 @@ internal sealed class WorldCharacterBinder(
 			var ipName = transport.LocalIpDirectDisplayName;
 			if (!string.IsNullOrWhiteSpace(ipName))
 			{
-				peers[0] = peers[0] with { DisplayName = ipName };
+				keyClaimants = [peers[0] with { DisplayName = ipName }];
 				log.LogInformation(
 					"The snapshot's IP-direct keys are claimed under the configured IP name {IpName}; the active transport advertises {LiveName}.",
 					ipName, transport.LocalDisplayName);
@@ -169,7 +170,7 @@ internal sealed class WorldCharacterBinder(
 		var refusals = new List<string>();
 		foreach (var character in stored)
 		{
-			var claim = PlayerKeyResolution.Claim(character.PlayerKey, space, peers, out var peerId);
+			var claim = PlayerKeyResolution.Claim(character.PlayerKey, space, keyClaimants, out var peerId);
 			if (claim == PlayerKeyClaim.Claimed)
 			{
 				claimed.Add((character, peerId));
@@ -188,13 +189,18 @@ internal sealed class WorldCharacterBinder(
 			}
 
 			unclaimed.Add(character);
-			log.LogInformation("Character {PlayerKey} has no claimant in this session; decision 162: that player joins as a new character. The file stays in the archive for a later claim.", character.PlayerKey);
+			log.LogInformation("Character {PlayerKey} has no claimant at Continue; it remains available for a later entry.", character.PlayerKey);
 		}
 
 		// Transport handover: a stored character whose key nobody claims is adopted by a
 		// present peer when EXACTLY one peer matches its display name and that peer has no
 		// character yet. Two matching characters, two matching peers or a nameless file
 		// adopt nothing — decision 162's new-character default stays.
+		if (space == live)
+		{
+			return new WorldCharacterClaimPlan(space, claimed, unclaimed, refusals);
+		}
+
 		var peersWithCharacter = new HashSet<ulong>(claimed.Select(row => row.PeerId));
 		var (adopted, ambiguous) = CharacterAdoption.Resolve(unclaimed, peers, peersWithCharacter);
 		foreach (var peerId in ambiguous)

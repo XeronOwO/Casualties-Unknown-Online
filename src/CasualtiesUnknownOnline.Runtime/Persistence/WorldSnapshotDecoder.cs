@@ -255,7 +255,9 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 			return;
 		}
 
-		_characters.Add(new SavedCharacter(playerKey, character));
+		var displayName = entry.TryGetProperty(SaveArchiveFormat.CharacterDisplayNameProperty, out var name)
+			&& name.ValueKind == JsonValueKind.String ? name.GetString() : null;
+		_characters.Add(new SavedCharacter(playerKey, character, displayName));
 	}
 
 	private void DecodeEnemyRow(JsonElement entry, SalvageSession session, string id)

@@ -338,13 +338,15 @@ public class WorldSaveContinueTests
 		Assert.Empty(restarted.Service.PendingCharacters);
 	}
 
-	[Fact]
-	public void GuestJoiningAfterSoloContinue_ReceivesTheArchivedCharacterBeforeWorldJoin()
+	[Theory]
+	[InlineData(true, "name-guest")]
+	[InlineData(false, "steam-2002")]
+	public void GuestJoiningAfterSoloContinue_ReceivesTheArchivedCharacterBeforeWorldJoin(bool savedOverIp, string savedGuestKey)
 	{
 		const ulong guestId = 3002;
 		const ulong lobbyId = 9001;
 		var repository = SaveTestRepository.Create("continue-restarted-host");
-		using (var original = WorldSaveFixture.Create("continue-restarted-host", ipDirect: true, repository: repository))
+		using (var original = WorldSaveFixture.Create("continue-restarted-host", ipDirect: savedOverIp, repository: repository))
 		{
 			original.Session.AddMember(2002, "Guest");
 			SaveLayerEnd(original, withCharacter: true, guestCharacter: true);
@@ -357,7 +359,7 @@ public class WorldSaveContinueTests
 			extraRegistrations: services => services.Replace(ServiceDescriptor.Singleton<ITransportIdentity>(transportIdentity)));
 		var saves = host.Services.GetRequiredService<IWorldSaveControl>();
 		Assert.True(saves.TryContinue(out var outcome), outcome.Summary);
-		Assert.Equal("name-guest", Assert.Single(saves.PendingCharacters).PlayerKey);
+		Assert.Equal(savedGuestKey, Assert.Single(saves.PendingCharacters).PlayerKey);
 		host.Services.GetRequiredService<IWorldControl>().WorldParams = new WorldStartParams();
 		host.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
 		transportIdentity.IsIpDirect = true;

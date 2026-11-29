@@ -47,6 +47,7 @@ public static class SaveArchiveFormat
 
 	/// <summary>Character files are JSON like every other payload file.</summary>
 	public const string CharacterFileExtension = ".json";
+	internal const string CharacterDisplayNameProperty = "playerDisplayName";
 
 	/// <summary>Snapshot-relative path of one player's character file (§3.4). The key is transport-scoped (decision 162).</summary>
 	public static string CharacterFilePath(string playerKey) =>

@@ -33,7 +33,7 @@ internal sealed class WorldRunProjection(
 
 		var run = WorldRunStateMapper.ToRunState(runId, parameters, layerIndex) with
 		{
-			Ending = current is null ? RunEnding.None : RunEndingTracker.Current,
+			Ending = current?.Ending ?? RunEnding.None,
 		};
 
 		if (current is null)
@@ -44,9 +44,6 @@ internal sealed class WorldRunProjection(
 				return;
 			}
 
-			// Bind the ending tracker to the run before any batch can project a None row:
-			// the ending patch records the branch before the kernel row carries it.
-			RunEndingTracker.BeginRun(runId);
 			log.LogInformation("Committed kernel run start (run {RunId}, {StateBytes} RNG bytes).",
 				runId, parameters.RandomState.Length);
 			return;
@@ -59,6 +56,27 @@ internal sealed class WorldRunProjection(
 		}
 
 		log.LogInformation("Committed kernel layer advance (run {RunId}, layer {Layer}).", runId, layerIndex);
+	}
+
+	internal RunEnding DecideEnding(RunEnding proposed)
+	{
+		if (session.Role == SessionRole.Guest || kernelAuthority.QueryRun() is not { } run)
+		{
+			return RunEnding.None;
+		}
+
+		if (run.Ending != RunEnding.None)
+		{
+			return run.Ending;
+		}
+
+		if (kernelAuthority.TryDecideRunEnding(session.LocalSteamId, proposed, out var rejection))
+		{
+			return proposed;
+		}
+
+		log.LogWarning("Run ending rejected: {Reason} ({Message}).", rejection!.Reason, rejection.Message);
+		return RunEnding.None;
 	}
 
 	/// <summary>A committed or applied batch carries the run facts — project them.</summary>
@@ -75,6 +93,10 @@ internal sealed class WorldRunProjection(
 						break;
 					case RunAdvancedEvent advanced:
 						Apply(advanced.Run);
+						break;
+					case RunEndingDecidedEvent ending:
+						log.LogInformation("Applied authoritative ending {Ending} for run {RunId} on layer {Layer}.",
+							ending.Run.Ending, ending.Run.RunId, ending.Run.LayerIndex);
 						break;
 				}
 			}
@@ -112,7 +134,6 @@ internal sealed class WorldRunProjection(
 
 	private void Apply(RunState run)
 	{
-		RunEndingTracker.Apply(run.RunId, run.Ending);
 		applyWorldParams(WorldRunStateMapper.ToWorldStartParams(run));
 		log.LogInformation("Projected kernel run baseline (run {RunId}, layer {Layer}, {StateBytes} RNG bytes, ending {Ending}).",
 			run.RunId, run.LayerIndex, run.RandomState.Length, run.Ending);

@@ -1785,17 +1785,12 @@ internal static class CaseRegistry
 		new SaveWriteInterruptedCase(),
 		new SaveContinueReentryCase(),
 		new RemoteBackpackRefreshCase(),
+		new EndingCase(),
 		// The three rows that shape the pair are last, in this order: a lossy profile would change every
 		// later reading, the rule switches write host rules, and the crash row kills the host process.
 		new NetConditionsCase(),
 		new HostRuleTogglesCase(),
 		new HostCrashRestartCase(),
-		// Ending (2026-11-18 reading): the host's own tracker records ending=Merc when the game's
-		// MercEnding runs, and the member's tracker stays ending=None|authority=False eight seconds
-		// later — the kind rides the run row, which advances at the layer end that a fresh by-name
-		// session does not reach. The old declaration path also no longer registers a type on the
-		// deployed evaluator, so the fixture has two halves to rebuild before the row can be read.
-		// new EndingCase(),
 	];
 }
 

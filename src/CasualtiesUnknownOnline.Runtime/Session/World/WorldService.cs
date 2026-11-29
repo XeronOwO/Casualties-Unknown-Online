@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState.Domains.Fluids;
+using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -12,12 +13,8 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
 /// <summary>
-/// The world domain coordinator. It owns the host start-gate lifecycle and the
-/// world-start parameters pointer, while the block/building/world-state message
-/// flow lives in <see cref="WorldStateMessageService"/> and the entity/trader/
-/// speech/chat channel forwarding lives in <see cref="WorldChannelRelay"/>.
-/// This facade keeps <see cref="IWorldControl"/> stable for packet handlers and
-/// the Game Adapter without turning one class into a mixed god-object.
+/// Owns the host start gate and world parameters. World messages and entity channels
+/// are delegated to <see cref="WorldStateMessageService"/> and <see cref="WorldChannelRelay"/>.
 /// </summary>
 public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable, ISessionReset
 {
@@ -589,6 +586,9 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	}
 
 	private void RebuildRunFromKernel() => _runProjection.Rebuild(() => WorldParams = null);
+
+	public RunEnding DecideRunEnding(RunEnding proposed) => _runProjection.DecideEnding(proposed);
+	public RunEnding CurrentRunEnding => _kernelAuthority.QueryRun()?.Ending ?? RunEnding.None;
 
 	public void SendBlockDamaged(int x, int y, float damage, bool metalBonus, float contribution, IReadOnlyList<BlockDropEntryMsg>? drops, IReadOnlyList<TrapDropEntryMsg>? buildingDrops) => _blockReports.SendBlockDamaged(x, y, damage, metalBonus, contribution, drops, buildingDrops);
 

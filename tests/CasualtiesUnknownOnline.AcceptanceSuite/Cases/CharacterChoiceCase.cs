@@ -252,7 +252,6 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 
 	private static async Task TriggerSessionWinAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		await context.RecipeAsync("run-ending-a", cancellationToken, ("mode", "reset"), ("kind", "merc")).ConfigureAwait(false);
 		var called = await context.RecipeAsync("run-ending-a", cancellationToken, ("mode", "call"), ("kind", "merc")).ConfigureAwait(false);
 		context.Read("ending", called);
 		var current = called;

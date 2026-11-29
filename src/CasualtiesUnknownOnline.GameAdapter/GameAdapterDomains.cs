@@ -38,6 +38,7 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 internal sealed class GameAdapterDomains
 {
 	internal readonly ISessionControl Session;
+	internal readonly RunEndingPlayback EndingPlayback;
 	internal readonly IItemControl Items;
 	internal readonly GameAdapterItemContentProvider ItemContent;
 	internal readonly GameAdapterBuildingContentProvider BuildingContent;
@@ -442,6 +443,7 @@ internal sealed class GameAdapterDomains
 		WorldParams = new WorldParamsService(world, NativeWorldFacts, RunClockFacts, loggerFactory.CreateLogger<WorldParamsService>());
 		MenuReturn = new RunMenuReturnCoordinator(loggerFactory.CreateLogger<RunMenuReturnCoordinator>());
 		Run = new RunCoordinator(session, world, entities, CharacterDataSync, GuestMenu, WorldParams, arbitration, playerInteraction, worldSaves, items, restoreAudit, StartingSupplies, MenuReturn, LayerAdvance, DescentBody, loggerFactory.CreateLogger<RunCoordinator>());
+		EndingPlayback = new RunEndingPlayback(session, world, loggerFactory.CreateLogger<RunEndingPlayback>());
 		// Built after the run: the spectator camera reads the run's own local body, this client's clone
 		// renderer and the rule surface, and the run is constructed here.
 		Spectator = new SpectatorCameraService(Run, Renderer, session, entities, Localization, world, remoteVitals, loggerFactory.CreateLogger<SpectatorCameraService>());
@@ -455,6 +457,7 @@ internal sealed class GameAdapterDomains
 		// frame's work.
 		SaveCutSeam = new SaveCutSeam(
 			session,
+			world,
 			worldSaves,
 			Run,
 			MenuReturn,

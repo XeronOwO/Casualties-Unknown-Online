@@ -41,6 +41,12 @@ internal static class WorldGenerationRegenerateWorldPatch
 		// neither). The two-layer step it carries rides into the request; the pod's arrival effects stay on
 		// the rider's own client through the same `doPod` flag its own regeneration reads.
 		var world = WorldGeneration.world;
+		if (world != null && PatchBridge.Ending?.HandleEndingDescent(world) == true)
+		{
+			__result = Delegated();
+			return false;
+		}
+
 		var fromPod = world != null && world.doPod; // Unity object — ==
 		var twice = __args is { Length: > 0 } && __args[0] is bool flag && flag;
 

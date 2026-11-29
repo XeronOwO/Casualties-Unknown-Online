@@ -52,6 +52,7 @@ internal static class WorldGenerationUpdatePatch
 	private static void Postfix(WorldGeneration __instance)
 	{
 		InUpdate = false;
+		PatchBridge.Ending?.UpdateGuestEnding(__instance);
 
 		// A quake just started on this side: earthquakeTime flipped from <= 0
 		// to > 0. The HOST broadcasts it (timing sync + duration + its next

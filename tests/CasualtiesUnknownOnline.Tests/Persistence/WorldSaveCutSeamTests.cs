@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.Persistence;
@@ -63,6 +64,22 @@ public class WorldSaveCutSeamTests
 
 		Assert.Null(fixture.Service.TryCaptureArmedCut(null, frame: 0));
 		Assert.Empty(CutFiles(fixture));
+	}
+
+	[Fact]
+	public void ADecidedEnding_ArmsAMidRunCutWithTheCommittedBranch()
+	{
+		using var fixture = Started("seam-ending");
+		Assert.True(fixture.Kernel.TryDecideRunEnding(HostId, RunEnding.Merc, out var rejection), rejection?.Message);
+		Assert.Empty(CutFiles(fixture));
+
+		var cut = Assert.IsType<WorldCutReport>(fixture.Service.TryCaptureArmedCut(null, frame: 1));
+		Assert.True(cut.Captured, cut.Describe());
+		Assert.Equal(WorldCutReason.Ending, cut.Reason);
+		Assert.Equal("ending", Manifest(fixture, "saveReason"));
+		using var restarted = fixture.Restart("seam-ending-restore");
+		Assert.True(restarted.Service.TryContinue(out var outcome), outcome.Summary);
+		Assert.Equal(RunEnding.Merc, restarted.Kernel.QueryRun()!.Ending);
 	}
 
 	[Fact]

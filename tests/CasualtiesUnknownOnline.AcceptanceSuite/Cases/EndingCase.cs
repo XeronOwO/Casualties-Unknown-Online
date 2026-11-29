@@ -1,41 +1,155 @@
+using System.Diagnostics;
+using System.IO.Compression;
 using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
-/// <summary>
-/// The run's ending is the host's, and the run row carries it: the host's own comic or breach
-/// cutscene records the kind, the layer advance stamps it into the run baseline, and a member
-/// replays the host's kind instead of its own. The case invokes the game's own ending method
-/// through the acceptance declaration and reads the recorded kind back.
-/// </summary>
+/// <summary>Exercises both native surface branches with opposite inventory and arrival orders.</summary>
 internal sealed class EndingCase : AcceptanceCase
 {
 	public override string Name => "ending";
-
 	public override CaseCost Cost => CaseCost.NewWorld;
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		var declaration = Path.Combine(RepositoryPaths.Root, "tools", "acceptance", "driver", "eval-declarations", "run-ending-a.cs");
-		var source = await File.ReadAllTextAsync(declaration, cancellationToken).ConfigureAwait(false);
-		var declared = await context.Session.ActionAsync(context.Session.HostUrl, "declare", cancellationToken, ("-Declare", "run-ending-a"), ("-Text", source)).ConfigureAwait(false);
-		context.Note("declaration: " + Raw(declared));
-
-		var called = await context.RecipeAsync("run-ending-a", cancellationToken, ("mode", "call"), ("kind", "merc")).ConfigureAwait(false);
-		context.Read("call", called);
-		var calledText = called is { ValueKind: JsonValueKind.String } callValue ? callValue.GetString() ?? string.Empty : Raw(called);
-		Require(calledText.Contains("ending=Merc", StringComparison.Ordinal), $"the ending call answered '{calledText}'");
-
-		var read = await context.RecipeAsync("run-ending-a", cancellationToken, ("mode", "read"), ("kind", "merc")).ConfigureAwait(false);
-		context.Read("read", read);
-		var recorded = read is { ValueKind: JsonValueKind.String } value ? value.GetString() ?? string.Empty : Raw(read);
-		Require(recorded.Contains("ending=Merc", StringComparison.Ordinal), $"the run recorded '{recorded}', not the host's Merc ending");
+		await CheckBranchAsync(context, hostScarf: true, guestFirst: true, cancellationToken).ConfigureAwait(false);
+		context.Note(await context.Session.StartFreshRunAsync(cancellationToken).ConfigureAwait(false));
+		await CheckBranchAsync(context, hostScarf: false, guestFirst: false, cancellationToken).ConfigureAwait(false);
+		await FollowBreachToLabAsync(context, cancellationToken).ConfigureAwait(false);
+		await SaveContinueCycle.LeaveWorldAsync(context, cancellationToken).ConfigureAwait(false);
 	}
 
-	private static bool Boolean(JsonElement? reading, string property) =>
-		reading is { ValueKind: JsonValueKind.Object } element
-			&& element.TryGetProperty(property, out var value)
-			&& value.ValueKind == JsonValueKind.True;
+	private static async Task CheckBranchAsync(CaseContext context, bool hostScarf, bool guestFirst, CancellationToken cancellationToken)
+	{
+		var expected = hostScarf ? "Merc" : "SurfaceBreach";
+		var stage = await context.RecipeAsync("set-layer", cancellationToken, ("depth", "9")).ConfigureAwait(false);
+		Require(Flag(stage, "ok"), "could not stage the layer before the surface");
+		var descent = await context.RecipeAsync("layer-descend", cancellationToken, ("twice", "0")).ConfigureAwait(false);
+		Require(Flag(descent, "ok"), "native descent to the surface did not start");
+		foreach (var member in new[] { false, true })
+		{
+			var ready = await WaitAsync(() => Recipe(context, member, "layer-state", cancellationToken),
+				state => Number(state, "biomeDepth") == 10 && Flag(state, "worldExists") && !Flag(state, "generating") && !Flag(state, "regenerating"),
+				TimeSpan.FromSeconds(60), cancellationToken).ConfigureAwait(false);
+			Require(Number(ready, "biomeDepth") == 10 && Flag(ready, "worldExists") && !Flag(ready, "generating"), "the surface never settled");
+		}
+
+		var scarf = await Recipe(context, member: !hostScarf, "item-provide", cancellationToken,
+			("type", "mercscarf"), ("mode", "create")).ConfigureAwait(false);
+		context.Read(expected + " scarf grant", scarf);
+		var hostBefore = await Read(context, member: false, cancellationToken).ConfigureAwait(false);
+		var guestBefore = await Read(context, member: true, cancellationToken).ConfigureAwait(false);
+		context.Read(expected + " host before", hostBefore);
+		context.Read(expected + " guest before", guestBefore);
+		Require(Flag(hostBefore, "scarf") == hostScarf && Flag(guestBefore, "scarf") != hostScarf
+			&& !Flag(hostBefore, "aboveExit") && !Flag(guestBefore, "aboveExit"), "the two bodies do not have opposite scarf choices below the exit");
+
+		if (guestFirst)
+		{
+			var arrival = await Reach(context, member: true, cancellationToken).ConfigureAwait(false);
+			Require(Flag(arrival, "aboveExit"), "the guest never reached the native exit threshold");
+			var early = await WaitAsync(() => Read(context, member: true, cancellationToken),
+				state => Number(state, "frame") > Number(arrival, "frame"), TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
+			context.Read("guest before host choice", early);
+			Require(Number(early, "frame") > Number(arrival, "frame") && Text(early, "ending") == "None" && !Flag(early, "active"),
+				"the guest started its own ending before the host choice: " + early);
+		}
+
+		var mark = AcceptanceLog.Mark(context.HostLogPath);
+		var reached = await Reach(context, member: false, cancellationToken).ConfigureAwait(false);
+		Require(Flag(reached, "aboveExit"), "the host never reached the native exit threshold");
+		foreach (var member in new[] { false, true })
+		{
+			var active = await WaitAsync(() => Read(context, member, cancellationToken),
+				state => Flag(state, "active") && Flag(state, "textVisible"), TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
+			context.Read(expected + (member ? " guest" : " host"), active);
+			Require(Flag(active, "active") && Flag(active, "textVisible") && Text(active, "ending") == expected,
+				"the native cutscene did not show the host's branch: " + active);
+		}
+
+		var cut = await AcceptanceLog.WaitAsync(context.HostLogPath, mark, "Cut Ending committed", TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
+		Require(cut is not null, "the ending cut never committed");
+		var match = "[RunEnding] starting native " + expected;
+		foreach (var url in new[] { context.Session.HostUrl, context.Session.MemberUrl })
+		{
+			var starts = await context.Session.LogTailAsync(url, match, 6, cancellationToken).ConfigureAwait(false);
+			context.Read(expected + (url == context.Session.HostUrl ? " host starts" : " guest starts"), starts);
+			Require(Number(starts, "count") == 1, "expected exactly one native cutscene start: " + starts);
+		}
+
+		var start = cut!.LastIndexOf("backup ", StringComparison.Ordinal);
+		Require(start >= 0, "ending cut did not name a backup");
+		var end = cut.IndexOf(';', start);
+		Require(end > start, "ending cut did not terminate the backup path");
+		var path = context.ResolveHostSavePath(cut[(start + "backup ".Length)..end]);
+		using var archive = ZipFile.OpenRead(path);
+		using var stream = archive.GetEntry("run.json")!.Open();
+		using var run = JsonDocument.Parse(stream);
+		var row = run.RootElement.EnumerateArray().Single(entry => Text(entry, "kind") == "run").GetProperty("run");
+		Require(Number(row, "biomeDepth") == 10 && Number(row, "ending") == (hostScarf ? 2 : 1), "saved ending did not match the host's choice");
+		context.Read(expected + " archived run", row);
+	}
+
+	private static async Task FollowBreachToLabAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		// Leave the guest reading the first text. The host closes its own text and presses
+		// the game's attack bind at the artwork, then the native coroutine owns the descent.
+		try
+		{
+			var host = await WaitAsync(() => Recipe(context, false, "surface-ending", cancellationToken, ("mode", "advance")),
+				state => Number(state, "depth") == 11, TimeSpan.FromSeconds(30), cancellationToken).ConfigureAwait(false);
+			Require(Number(host, "depth") == 11, "the host's breach cutscene did not proceed to the lab: " + host);
+		}
+		finally
+		{
+			await Recipe(context, false, "surface-ending", cancellationToken, ("mode", "release")).ConfigureAwait(false);
+		}
+
+		foreach (var member in new[] { false, true })
+		{
+			var lab = await WaitAsync(() => Recipe(context, member, "last-layer-read", cancellationToken),
+				state => Number(state, "layer") == 11 && Flag(state, "endLab") && !Flag(state, "generating"),
+				TimeSpan.FromSeconds(50), cancellationToken).ConfigureAwait(false);
+			context.Read((member ? "guest" : "host") + " after the breach", lab);
+			Require(Number(lab, "layer") == 11 && Flag(lab, "endLab") && !Flag(lab, "generating"), "the breach did not take both clients to the lab");
+		}
+	}
+
+	private static Task<JsonElement?> Recipe(CaseContext context, bool member, string name, CancellationToken token,
+		params (string Key, string Value)[] args) => member ? context.MemberRecipeAsync(name, token, args) : context.RecipeAsync(name, token, args);
+
+	private static Task<JsonElement?> Read(CaseContext context, bool member, CancellationToken token) =>
+		Recipe(context, member, "surface-ending", token, ("mode", "read"));
+
+	private static Task<JsonElement?> Reach(CaseContext context, bool member, CancellationToken token) =>
+		Recipe(context, member, "surface-ending", token, ("mode", "reach"));
+
+	private static async Task<JsonElement?> WaitAsync(Func<Task<JsonElement?>> read, Func<JsonElement?, bool> ready,
+		TimeSpan budget, CancellationToken cancellationToken)
+	{
+		var deadline = Stopwatch.StartNew();
+		using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(200));
+		JsonElement? current;
+		do
+		{
+			current = await read().ConfigureAwait(false);
+			if (ready(current))
+			{
+				return current;
+			}
+		} while (deadline.Elapsed < budget && await tick.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+
+		return current;
+	}
+
+	private static bool Flag(JsonElement? state, string field) => Value(state, field).ValueKind == JsonValueKind.True;
+
+	private static string Text(JsonElement? state, string field) => Value(state, field).ToString();
+
+	private static int Number(JsonElement? state, string field) => int.TryParse(Text(state, field), out var value) ? value : -1;
+
+	private static JsonElement Value(JsonElement? state, string field) =>
+		state is { ValueKind: JsonValueKind.Object } row && row.TryGetProperty(field, out var value) ? value : default;
 
 	private static void Require(bool condition, string message)
 	{
@@ -44,13 +158,4 @@ internal sealed class EndingCase : AcceptanceCase
 			throw new AssertionException(message);
 		}
 	}
-
-	private static string StringValue(JsonElement? reading, string property) =>
-		reading is { ValueKind: JsonValueKind.Object } element
-			&& element.TryGetProperty(property, out var value)
-			&& value.ValueKind == JsonValueKind.String
-			? value.GetString() ?? string.Empty
-			: string.Empty;
-
-	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";
 }

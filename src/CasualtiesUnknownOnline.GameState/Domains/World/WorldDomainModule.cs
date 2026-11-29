@@ -12,7 +12,7 @@ namespace CasualtiesUnknownOnline.GameState.Domains.World;
 /// </summary>
 internal sealed class WorldDomainModule : IDomainModule
 {
-	public bool CanHandle(GameCommand command) => command is StartRunCommand or AdvanceLayerCommand;
+	public bool CanHandle(GameCommand command) => command is StartRunCommand or AdvanceLayerCommand or DecideRunEndingCommand;
 
 	public bool CanReduce(GameEvent @event) => @event is RunEvent;
 
@@ -21,6 +21,7 @@ internal sealed class WorldDomainModule : IDomainModule
 		{
 			StartRunCommand start => DecideStartRun(start, state),
 			AdvanceLayerCommand advance => DecideAdvanceLayer(advance, state),
+			DecideRunEndingCommand ending => DecideEnding(ending, state, context),
 			_ => DomainDecision.Reject(RejectionReason.UnknownCommand, $"unknown world command {command.GetType().Name}"),
 		};
 
@@ -33,6 +34,9 @@ internal sealed class WorldDomainModule : IDomainModule
 				break;
 			case RunAdvancedEvent advanced:
 				state.SetRun(advanced.Run);
+				break;
+			case RunEndingDecidedEvent ending:
+				state.SetRun(ending.Run);
 				break;
 			default:
 				throw new InvalidOperationException($"unknown world event {@event.GetType().Name}");
@@ -103,6 +107,32 @@ internal sealed class WorldDomainModule : IDomainModule
 				"cannot advance a layer before a run has started");
 		}
 
-		return DomainDecision.Accept(new RunAdvancedEvent(command.Run));
+		var run = state.Run.Ending == RunEnding.None ? command.Run : command.Run with { Ending = state.Run.Ending };
+		return DomainDecision.Accept(new RunAdvancedEvent(run));
+	}
+
+	private static DomainDecision DecideEnding(DecideRunEndingCommand command, KernelReadModel state, CommandContext context)
+	{
+		if (command.Actor != context.Actor)
+		{
+			return DomainDecision.Reject(RejectionReason.NotAuthorized, "the ending choice must come from the host executing the command");
+		}
+
+		if (state.Run is not { } run)
+		{
+			return DomainDecision.Reject(RejectionReason.UnknownAggregate, "cannot choose an ending before the run starts");
+		}
+
+		if (command.Ending is not (RunEnding.SurfaceBreach or RunEnding.Merc))
+		{
+			return DomainDecision.Reject(RejectionReason.InvariantViolation, "the run ending must be a playable branch");
+		}
+
+		if (run.Ending != RunEnding.None)
+		{
+			return DomainDecision.Reject(RejectionReason.Conflict, $"run {run.RunId} already chose {run.Ending}");
+		}
+
+		return DomainDecision.Accept(new RunEndingDecidedEvent(run with { Ending = command.Ending }));
 	}
 }

@@ -147,6 +147,11 @@ public static class KernelWireMapper
 				Kind = WireEventKind.RunAdvanced,
 				RunState = KernelDomainWireMapper.ToWireRun(advanced.Run),
 			},
+			RunEndingDecidedEvent ending => new WireEvent
+			{
+				Kind = WireEventKind.RunEndingDecided,
+				RunState = KernelDomainWireMapper.ToWireRun(ending.Run),
+			},
 			TrapConsumedEvent trap => new WireEvent
 			{
 				Kind = WireEventKind.TrapConsumed,
@@ -333,6 +338,8 @@ public static class KernelWireMapper
 				KernelDomainWireMapper.FromWireRun(@event.RunState ?? throw new InvalidOperationException("RunStarted event lacks run state"))),
 			WireEventKind.RunAdvanced => new RunAdvancedEvent(
 				KernelDomainWireMapper.FromWireRun(@event.RunState ?? throw new InvalidOperationException("RunAdvanced event lacks run state"))),
+			WireEventKind.RunEndingDecided => new RunEndingDecidedEvent(
+				KernelDomainWireMapper.FromWireRun(@event.RunState ?? throw new InvalidOperationException("RunEndingDecided event lacks run state"))),
 			WireEventKind.TrapConsumed => new TrapConsumedEvent(
 				KernelDomainWireMapper.FromWireEntityPosition(@event.EntityPosition ?? throw new InvalidOperationException("TrapConsumed event lacks position")),
 				@event.EntityKind,

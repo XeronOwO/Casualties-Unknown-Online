@@ -30,6 +30,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Run;
 /// </summary>
 internal sealed class SaveCutSeam(
 	ISessionControl session,
+	IWorldControl world,
 	IWorldSaveControl saves,
 	RunCoordinator run,
 	RunMenuReturnCoordinator menuReturn,
@@ -130,7 +131,7 @@ internal sealed class SaveCutSeam(
 			// reaches this branch (the policy answers MenuOnly for it, and the save
 			// layer refuses a guest anyway), so solo play — which has no session role
 			// — takes the same cut a host does.
-			if (RunEndingTracker.Current != RunEnding.None)
+			if (world.CurrentRunEnding == RunEnding.Merc && !_saves.HasArmedCut)
 			{
 				// The ending has already left the run: there is no live world to read
 				// the native run fields from, and the last mid-run cut is the correct

@@ -87,7 +87,12 @@ the desktop settings matched the pre-run snapshot.
 | `save-continue-reentry` | 79.3 s | 57/0, 26/0 | Each menu cut had 52 live enemies and one removal. Both entries restored 52/52 bodies and both clients read the same saved IDs, health 41.25 for the wounded enemy and 37.125 for the runtime spawn. The killed ID was absent from each live roster. |
 
 The new code tests cover an empty roster, a partial roster, old archives, unplaced native bodies and repeated cuts.
-The live slice exercised multiplayer Continue. Solo Continue and other generated layers still need their own live readings.
+The follow-up on game build `26666273` and CUO `0.1.0+9cd70d9a842a0f7ed888b080852f5807e27bf46d` filled two coverage gaps.
+
+| Case | Reading |
+| --- | --- |
+| Solo menu save and Continue | Role `None` throughout, 43 live rows before and after, and 43 native bodies after entry. Both saved IDs returned at health 41.25 and 37.125. The saved kill stayed absent. 34.2 s through cleanup. |
+| Two clients on depth 1 | Native descent from depth 0, then menu save and Continue. The manifest carried layer and depth 1. Both sides read 42 roster rows and 42 bodies, the same two saved IDs and health values, and the genuine kill stayed absent. The 82.6 s run also staged the ending baseline. |
 
 The long-batch save and native fact defects remain open, as does the 66-case verdict for this build.
 

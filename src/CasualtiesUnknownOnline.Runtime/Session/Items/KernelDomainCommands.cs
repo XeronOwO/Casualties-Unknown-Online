@@ -49,6 +49,12 @@ public static class KernelDomainCommands
 			return authority.TryExecuteHostCommand(command, actor, "advance-layer", out batch, out rejection);
 		}
 
+		internal bool TryDecideRunEnding(ulong actor, RunEnding ending, out Rejection? rejection)
+		{
+			var command = new DecideRunEndingCommand(authority.NextOperationId(), new ActorId(actor), authority.CurrentRunEpoch, ending);
+			return authority.TryExecuteHostCommand(command, actor, "decide-run-ending", out _, out rejection);
+		}
+
 		// ===== World entities (traps/buildings) =====
 
 		public bool TryRecordTrapConsumed(ulong actor, EntityPosition position, int kind, byte extra, long triggeredAtMs, out CommittedBatch? batch, out Rejection? rejection)

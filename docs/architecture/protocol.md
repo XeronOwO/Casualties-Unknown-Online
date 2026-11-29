@@ -225,6 +225,11 @@ The save path is a projection of the authoritative checkpoint:
   whether the cut may be taken yet. The host's Continue entry restores the
   selected world, and CUO never reads or writes the native `save.sv`
   (`SaveSystemTryLoadGamePatch` blocks the native load).
+- The host commits `RunEndingDecided` on the surface layer before playback. The
+  reliable kernel batch carries the chosen branch in `WireRunState` with the
+  same epoch, layer and seed. Journal replay and kernel checkpoints carry it to
+  guests, and a frame-end `Ending` cut saves it in the archive. Surface Breach
+  leads to a separate layer advance into the lab.
 - The **run baseline carries the two rarity multipliers** (`WireRunState`,
   decision 169). They are world-generation inputs — the game accumulates them once
   per layer and scales every loot/trap distribution by them — so a guest that

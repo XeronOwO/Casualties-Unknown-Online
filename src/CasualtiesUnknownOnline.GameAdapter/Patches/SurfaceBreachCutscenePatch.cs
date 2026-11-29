@@ -9,5 +9,5 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 internal static class SurfaceBreachCutscenePatch
 {
 	private static bool Prefix(WorldGeneration __instance, ref IEnumerator __result) =>
-		EndingBranch.Redirect(__instance, RunEnding.SurfaceBreach, ref __result);
+		PatchBridge.Ending?.RedirectEnding(__instance, RunEnding.SurfaceBreach, ref __result) ?? true;
 }

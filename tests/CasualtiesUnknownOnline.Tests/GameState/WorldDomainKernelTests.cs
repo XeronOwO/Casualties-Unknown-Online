@@ -105,6 +105,47 @@ public class WorldDomainKernelTests
 		Assert.Equal([1, 2, 3], @event.Run.RandomState);
 	}
 
+	[Theory]
+	[InlineData(RunEnding.Merc)]
+	[InlineData(RunEnding.SurfaceBreach)]
+	public void Ending_CommitsBeforeAdvanceAndReplaysOnTheSameLayer(RunEnding ending)
+	{
+		var source = new GameStateKernel(Epoch);
+		var initial = Run(layerIndex: 8) with { BiomeDepth = 10 };
+		var guest = new GameStateKernel(Epoch);
+		Assert.True(guest.Apply(Start(source, 1, initial).Batch!).Success);
+
+		var choice = source.Execute(new DecideRunEndingCommand(new OperationId(2), Host, Epoch, ending), new CommandContext(Epoch, Host));
+		Assert.True(choice.IsAccepted);
+		var wire = KernelWireMapper.ToWireBatch(choice.Batch!);
+		var replay = KernelWireMapper.FromWireBatch(wire, Epoch);
+		Assert.IsType<RunEndingDecidedEvent>(Assert.Single(replay.Events));
+		Assert.True(guest.Apply(replay).Success);
+		var restored = guest.QueryRun()!;
+		Assert.Equal(8, restored.LayerIndex);
+		Assert.Equal(initial.RandomState, restored.RandomState);
+		Assert.Equal(ending, restored.Ending);
+
+		var alternate = ending == RunEnding.Merc ? RunEnding.SurfaceBreach : RunEnding.Merc;
+		var second = source.Execute(new DecideRunEndingCommand(new OperationId(3), Host, Epoch, alternate), new CommandContext(Epoch, Host));
+		Assert.Equal(RejectionReason.Conflict, second.Rejection!.Reason);
+		var advance = new AdvanceLayerCommand(new OperationId(4), Host, Epoch, AuthorityKind.HostOnly, initial with { LayerIndex = 9 });
+		Assert.True(source.Execute(advance, new CommandContext(Epoch, Host)).IsAccepted);
+		Assert.Equal(ending, source.QueryRun()!.Ending);
+	}
+
+	[Fact]
+	public void GuestCannotChooseTheRunEnding()
+	{
+		var source = new GameStateKernel(Epoch);
+		Assert.True(Start(source, 1, Run()).IsAccepted);
+		var guest = new ActorId(2002);
+		var rejected = source.Execute(new DecideRunEndingCommand(new OperationId(2), guest, Epoch, RunEnding.Merc), new CommandContext(Epoch, Host));
+		Assert.False(rejected.IsAccepted);
+		Assert.Equal(RejectionReason.NotAuthorized, rejected.Rejection!.Reason);
+		Assert.Equal(RunEnding.None, source.QueryRun()!.Ending);
+	}
+
 	[Fact]
 	public void CheckpointSplitAssemble_RoundTripsRunState()
 	{

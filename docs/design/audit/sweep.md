@@ -24,7 +24,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Application/Kernel` | 32 | read |
 | `CasualtiesUnknownOnline.BulkTransfer.Core` | 7 | read |
 | `CasualtiesUnknownOnline.BulkTransfer.Core/Audio` | 1 | read |
-| `CasualtiesUnknownOnline.GameAdapter` | 82 | read |
+| `CasualtiesUnknownOnline.GameAdapter` | 83 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Capabilities` | 8 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Character` | 102 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Content` | 36 | read |
@@ -32,8 +32,8 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.GameAdapter/ModEffects` | 7 | read |
 | `CasualtiesUnknownOnline.GameAdapter/ModStatus` | 3 | read |
 | `CasualtiesUnknownOnline.GameAdapter/OnlineUi` | 32 | read |
-| `CasualtiesUnknownOnline.GameAdapter/Patches` | 172 | read |
-| `CasualtiesUnknownOnline.GameAdapter/Run` | 37 | read |
+| `CasualtiesUnknownOnline.GameAdapter/Patches` | 171 | read |
+| `CasualtiesUnknownOnline.GameAdapter/Run` | 38 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Tutorial` | 3 | read |
 | `CasualtiesUnknownOnline.GameAdapter/World` | 73 | read |
 | `CasualtiesUnknownOnline.GameAdapter/WorldGen` | 18 | read |
@@ -42,11 +42,11 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.GameState/Domains/Fluids` | 8 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/Items` | 34 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/Players` | 24 | read |
-| `CasualtiesUnknownOnline.GameState/Domains/World` | 11 | read |
+| `CasualtiesUnknownOnline.GameState/Domains/World` | 13 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/WorldEntities` | 19 | read |
 | `CasualtiesUnknownOnline.GameState/Kernel` | 6 | read |
 | `CasualtiesUnknownOnline.GameState/Projections` | 2 | read |
-| `CasualtiesUnknownOnline.Acceptance` | 18 | read |
+| `CasualtiesUnknownOnline.Acceptance` | 19 | read |
 | `CasualtiesUnknownOnline.ModExample` | 5 | read |
 | `CasualtiesUnknownOnline.Music` | 7 | read |
 | `CasualtiesUnknownOnline.PinyinSearch` | 1 | read |
@@ -92,7 +92,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction` | 127 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/ProjectionHealth` | 4 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Tutorial` | 2 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/World` | 131 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/World` | 130 | read |
 | `CasualtiesUnknownOnline.Runtime/Steam` | 5 | read |
 | `CasualtiesUnknownOnline.Runtime/Time` | 2 | read |
 | `CasualtiesUnknownOnline.Runtime/World` | 1 | read |

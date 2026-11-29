@@ -196,6 +196,7 @@ public static class SaveArchiveFormat
 		WorldCutReason.Command => "command",
 		WorldCutReason.AutoInterval => "auto-interval",
 		WorldCutReason.PreRestoreBackup => "pre-restore-backup",
+		WorldCutReason.Ending => "ending",
 		_ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Unknown cut reason; the JSON spelling is part of the format."),
 	};
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameState.Domains.Fluids;
+using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
@@ -20,6 +21,12 @@ public interface IWorldControl : IWorldSocialControl
 
 	/// <summary>Host only: publish the world-start parameters as the generation baseline (captured at the host's click/boundary moment).</summary>
 	void PublishWorldParams(WorldStartParams parameters);
+
+	/// <summary>Host or solo: commit the native surface branch and return the committed choice.</summary>
+	RunEnding DecideRunEnding(RunEnding proposed);
+
+	/// <summary>The current kernel run's committed surface branch.</summary>
+	RunEnding CurrentRunEnding { get; }
 
 	/// <summary>Host only: publish the run/layer clocks read off the live world (the generation boundary, and the world-entry edge where a member's own clocks have just been applied). Sent with the world-entry and repair groups.</summary>
 	void PublishRunFacts(RunClockFacts facts);

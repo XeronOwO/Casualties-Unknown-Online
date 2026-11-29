@@ -539,14 +539,15 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 			return;
 		}
 
-		// The layer-end cut snapshots the layer being ENTERED. A run that has just
-		// taken its ending has no next layer, and by the time its final advance
-		// commits the live world is already gone; the native read then refuses the
-		// cut, which is the right refusal but an error the player never earned.
-		// The last mid-run cut is the continuation point. The ending patch records
-		// the branch before the kernel row carries it, so both sources must agree.
+		if (batch.Events.Any(e => e is RunEndingDecidedEvent))
+		{
+			_trigger.Arm(WorldCutReason.Ending, _worldId);
+			return;
+		}
+
+		// The breach leads to the lab and can be saved as a layer advance. Merc ends the run.
 		var advanced = batch.Events.OfType<RunAdvancedEvent>().LastOrDefault();
-		if (advanced is null || advanced.Run.Ending != RunEnding.None || RunEndingTracker.Current != RunEnding.None)
+		if (advanced is null || advanced.Run.Ending == RunEnding.Merc)
 		{
 			if (advanced is not null && !_worldHasSnapshot)
 			{

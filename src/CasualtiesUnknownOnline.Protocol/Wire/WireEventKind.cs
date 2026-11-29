@@ -39,4 +39,5 @@ public enum WireEventKind
 	EnemyEffectResult = 25,
 	TrapStateChanged = 26,
 	WorldItemsReset = 27,
+	RunEndingDecided = 28,
 }

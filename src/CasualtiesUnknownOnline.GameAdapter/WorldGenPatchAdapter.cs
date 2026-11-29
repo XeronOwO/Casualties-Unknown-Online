@@ -18,6 +18,7 @@ internal sealed class WorldGenPatchAdapter(GameAdapterDomains domains) : IWorldG
 	public void OnWorldGenerate()
 	{
 		domains.Run.OnWorldGenerate();
+		domains.EndingPlayback.ResetLayer();
 		// Every enemy id and match hint names the layer being left: the roster state starts empty on BOTH roles, and the host holds snapshots until its new capture is complete.
 		domains.EnemySync.OnWorldGenerationStarted();
 		domains.Gate.AttachKeepLoading(); // both roles: while the gate waits for the others, the loading animation keeps playing

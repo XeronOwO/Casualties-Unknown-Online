@@ -8,9 +8,8 @@ namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 /// Measured 2026-11-14: the host leaves the world through the game's own
 /// "return to the menu" action; its own scene unloads, but a member's world keeps
 /// running with nobody to play with — its page reads Home while its state still
-/// says in world, and the clone of the departed host keeps updating. The session
-/// mechanism has no run-end notion at all: <c>RunEndingTracker</c> judges only the
-/// game's own endings and <c>WorldEntryFanout</c> sends world facts on entry only.
+/// says in world, and the clone of the departed host keeps updating. The surface
+/// ending choice and <c>WorldEntryFanout</c> never unload a member's world.
 ///
 /// The host sends this once, after the leave has actually been performed; the
 /// member answers it through the same leave path it uses for its own exit, so no

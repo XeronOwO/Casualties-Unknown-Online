@@ -21,4 +21,7 @@ public enum WorldCutReason
 
 	/// <summary>The safety copy taken before a restore (S4's <c>pre-restore-backup</c>).</summary>
 	PreRestoreBackup,
+
+	/// <summary>The host has chosen the surface branch and is about to play it.</summary>
+	Ending,
 }

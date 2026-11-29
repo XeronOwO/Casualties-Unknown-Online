@@ -7,21 +7,8 @@ using Xunit;
 namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 
 /// <summary>
-/// The 1.0 endings gate (ticket <c>backlog/todo/1.0-endings-authority.md</c>, night batch `20261110`).
-///
-/// <para>
-/// The release ends a run at the bottom layer with one of two branches — <c>MercEnding</c> when the host
-/// carries the merchant's scarf, else <c>SurfaceBreachCutscene</c> — and every client resolves that branch
-/// from its OWN body and scarf today, so two clients can play different endings. The ending is a property
-/// of the run: the host records it, the run row carries it, and a member plays the recorded branch.
-/// </para>
-///
-/// <para>
-/// The rule this gate encodes: <c>RunState</c> carries a <c>RunEnding</c>; the host's projection stamps
-/// the tracker's kind into the run it advances with; the adapter patches both native ending methods so the
-/// host records the kind and the member plays the recorded one. A refactor that drops any of the three
-/// returns the game to per-client endings.
-/// </para>
+/// The host commits the surface ending as a run fact before the adapter starts playback.
+/// Both native entry points pass through the adapter so each member plays the committed branch.
 /// </summary>
 public class RunEndingGateTests
 {
@@ -38,10 +25,10 @@ public class RunEndingGateTests
 	}
 
 	[Fact]
-	public void TheHostProjection_StampsTheEndingIntoTheAdvancedRun()
+	public void TheHostProjection_CommitsTheEndingIndependentlyOfLayerAdvance()
 	{
-		var body = RequireMethodBody(ProjectionFile, "WorldRunProjection", "CommitBaseline");
-		Assert.Contains("RunEnding", body);
+		var body = RequireMethodBody(ProjectionFile, "WorldRunProjection", "DecideEnding");
+		Assert.Contains("TryDecideRunEnding", body);
 	}
 
 	[Fact]

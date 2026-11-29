@@ -1,0 +1,128 @@
+using System.Collections;
+using CasualtiesUnknownOnline.GameAdapter.World;
+using CasualtiesUnknownOnline.GameState.Domains.World;
+using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.World;
+using HarmonyLib;
+using Microsoft.Extensions.Logging;
+using UnityEngine;
+using ILogger = Microsoft.Extensions.Logging.ILogger;
+
+namespace CasualtiesUnknownOnline.GameAdapter.Run;
+
+/// <summary>Starts the native surface cutscene once for the current generated layer.</summary>
+internal sealed class RunEndingPlayback(ISessionControl session, IWorldControl world, ILogger log)
+{
+	private static readonly AccessTools.FieldRef<WorldGeneration, Coroutine> NativeCoroutine =
+		AccessTools.FieldRefAccess<WorldGeneration, Coroutine>("cutsceneCoroutine");
+
+	private bool _startingNative;
+	private WorldGeneration? _played;
+	private Coroutine? _guestCoroutine;
+
+	private bool IsGuest => session is { SessionActive: true, Role: SessionRole.Guest };
+
+	internal bool Redirect(WorldGeneration scene, RunEnding candidate, ref IEnumerator result)
+	{
+		if (_startingNative)
+		{
+			return true;
+		}
+
+		if (IsGuest || _played == scene) // Unity object — ==
+		{
+			result = Empty();
+			return false;
+		}
+
+		if (session.Role == SessionRole.None && !world.HasCommittedRunBaseline)
+		{
+			return true;
+		}
+
+		var choice = world.DecideRunEnding(candidate);
+		result = choice == RunEnding.None ? Empty() : CreateNative(scene, choice);
+		return false;
+	}
+
+	internal void UpdateGuest(WorldGeneration scene)
+	{
+		if (!IsGuest || _played == scene || scene.biomeDepth != 10 || !scene.worldExists
+			|| !HarmonyTraverse.HasLiveWorld || HarmonyTraverse.IsRegenerating())
+		{
+			return;
+		}
+
+		var choice = world.CurrentRunEnding;
+		if (choice == RunEnding.None)
+		{
+			return;
+		}
+
+		_guestCoroutine = scene.StartCoroutine(CreateNative(scene, choice));
+		NativeCoroutine(scene) = _guestCoroutine;
+	}
+
+	internal bool HandleDescent(WorldGeneration scene)
+	{
+		if (!IsGuest || _played != scene || world.CurrentRunEnding != RunEnding.SurfaceBreach)
+		{
+			return false;
+		}
+
+		if (!LayerAdvanceCoordinator.InHostEdgeDescent)
+		{
+			return true;
+		}
+
+		// The host may proceed while the member is still reading the cutscene.
+		if (_guestCoroutine != null) // Unity object — ==
+		{
+			scene.StopCoroutine(_guestCoroutine);
+			_guestCoroutine = null;
+			NativeCoroutine(scene) = null!;
+		}
+
+		if (scene.cutsceneActive)
+		{
+			ScrollableText.ForceClose();
+			scene.cutsceneUnder.gameObject.SetActive(false);
+			scene.cutsceneOver.gameObject.SetActive(false);
+			scene.cutsceneActive = false;
+			PlayerCamera.main.body.forceNoMovement = false;
+			MusicManager.main.StopSong();
+			MusicManager.main.specialLoop = false;
+		}
+
+		GlobalDark.main.SetSpeedMultiplier(1f);
+		return false;
+	}
+
+	internal void ResetLayer()
+	{
+		_played = null;
+		_guestCoroutine = null;
+	}
+
+	private IEnumerator CreateNative(WorldGeneration scene, RunEnding choice)
+	{
+		_played = scene;
+		_startingNative = true;
+		try
+		{
+			var native = choice == RunEnding.Merc ? scene.MercEnding() : scene.SurfaceBreachCutscene();
+			log.LogInformation("[RunEnding] starting native {Ending} as {Role} at depth {Depth}.",
+				choice, session.Role, scene.biomeDepth);
+			return native;
+		}
+		finally
+		{
+			_startingNative = false;
+		}
+	}
+
+	private static IEnumerator Empty()
+	{
+		yield break;
+	}
+}

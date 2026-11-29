@@ -254,6 +254,12 @@ public class PatchBridgePortShapeGateTests
 		[
 			"CloseTheEndOfLayerPanelIfThisClientMustNotShowIt",
 		]),
+		("IRunEndingPatchPort", AdapterDir + "IRunEndingPatchPort.cs", false,
+		[
+			"HandleEndingDescent",
+			"RedirectEnding",
+			"UpdateGuestEnding",
+		]),
 		("IWorldGenPatchBridge", AdapterDir + "IWorldGenPatchBridge.cs", false,
 		[
 			"OnBlockDamaged",
@@ -286,6 +292,7 @@ public class PatchBridgePortShapeGateTests
 		"Bind",
 		"CharacterUnlock",
 		"DragUseCue",
+		"Ending",
 		"Fluid",
 		"Impl",
 		"ItemCategory",
@@ -334,6 +341,7 @@ public class PatchBridgePortShapeGateTests
 		"ISpectatorPatchPort",
 		"ISaveCutPatchPort",
 		"ILayerPanelPatchPort",
+		"IRunEndingPatchPort",
 	];
 
 	public static IEnumerable<object[]> SeamCensus() =>

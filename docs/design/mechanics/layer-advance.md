@@ -109,10 +109,15 @@ co-op the choice must be one member's choice applied to a host-owned world.
 The host owns the layer transition; a member's request is an intent, never a prediction of the new world. The member's
 own client shows its body moving only when the host's new layer state arrives.
 
+On the surface layer, the host reaches the exit and the game's scarf check chooses Merc or Surface Breach. Every guest
+plays that choice once, including a guest who reached the exit early or is still below it. After Surface Breach, the
+host's native descent moves the party into the lab. See the [surface ending ticket](../../backlog/todo/1.0-the-guest-can-start-the-wrong-ending.md).
+
 ## What travels
 
 The intent to descend, the host's decision, and the new layer's state: the generated world, the bodies' placement, and
 the items that cross with their owners.
+`RunEndingDecided` carries the surface choice on the current layer. `LayerDescent` carries the later move into the lab.
 
 ## What the player sees and hears
 

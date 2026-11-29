@@ -972,6 +972,12 @@ internal sealed class SessionDriver(Options options)
 			start.ArgumentList.Add(_options.SaveRoot!);
 		}
 
+		if (!string.IsNullOrEmpty(_options.PidsPath))
+		{
+			start.ArgumentList.Add("--pids");
+			start.ArgumentList.Add(_options.PidsPath);
+		}
+
 		using var process = Process.Start(start) ?? throw new InvalidOperationException($"could not start the acceptance launcher for the {only}");
 		// A launcher's stdout is a pipe its own child can inherit: a game that outlives the launcher
 		// keeps the write end open, so awaiting the end of that stream hangs this case past every
@@ -1298,7 +1304,7 @@ internal sealed class SessionDriver(Options options)
 		return closed + "; " + note;
 	}
 
-	public async Task<string> CloseOurPanelAsync(CancellationToken cancellationToken)
+	private async Task<string> CloseOurPanelAsync(CancellationToken cancellationToken)
 	{
 		// Both clients are asked at once: each side costs two round trips (our panel, the game's
 		// own panels), and the two sides share nothing. Measured 2026-11-29: the serial pair cost
@@ -1521,7 +1527,7 @@ internal sealed class SessionDriver(Options options)
 			var hostNote = " (no answer)";
 			if (hostState is { } hostReading)
 			{
-				hostNote = " (inWorld " + IsTrue(hostReading, "inWorld") + ", sessionInWorld " + IsTrue(hostReading, "sessionInWorld") + ", run " + StringValue(hostReading, "runId") + ", gate " + IsTrue(hostReading, "gateWaiting") + ")";
+				hostNote = " (inWorld " + IsTrue(hostReading, "inWorld") + ", sessionInWorld " + IsTrue(hostReading, "sessionInWorld") + ", run " + StateUInt64(hostReading, "runId") + ", gate " + IsTrue(hostReading, "gateWaiting") + ")";
 			}
 
 			Timeline?.Invoke("  " + Stage("host state") + hostNote);
@@ -1574,6 +1580,10 @@ internal sealed class SessionDriver(Options options)
 				try
 				{
 					var memberNote = await EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
+					var panels = await CloseOurPanelAsync(cancellationToken).ConfigureAwait(false);
+					var memberReading = TryStateAsync(_options.MemberUrl, cancellationToken);
+					hostState = await TryStateAsync(_options.HostUrl, cancellationToken).ConfigureAwait(false);
+					memberState = await memberReading.ConfigureAwait(false);
 					var undoneTask = UndoAsync();
 					var liveTask = IsLiveAsync();
 					await Task.WhenAll(undoneTask, liveTask).ConfigureAwait(false);
@@ -1583,7 +1593,7 @@ internal sealed class SessionDriver(Options options)
 						var kitTask = RestoreMemberKitAsync(cancellationToken);
 						var prepareTask = PrepareAsync();
 						await Task.WhenAll(kitTask, prepareTask).ConfigureAwait(false);
-						return await kitTask.ConfigureAwait(false) + undone + await prepareTask.ConfigureAwait(false) + "the host kept its run; the member rejoined it: " + memberNote
+						return await kitTask.ConfigureAwait(false) + undone + await prepareTask.ConfigureAwait(false) + "the host kept its run; the member rejoined it: " + memberNote + "; " + panels
 							+ "; " + await EnsureSingleMemberCheaplyAsync().ConfigureAwait(false);
 					}
 				}
@@ -1595,11 +1605,12 @@ internal sealed class SessionDriver(Options options)
 
 			Timeline?.Invoke("the host's run holds no member; rebuilding the pair");
 			var pair = await EnsurePairAsync(cancellationToken).ConfigureAwait(false);
+			var rebuiltPanels = await CloseOurPanelAsync(cancellationToken).ConfigureAwait(false);
 			// A rebuilt world answers bodies, bags and positions fresh, but the rule switches and the clock live in
 			// the process (or in the host's config), so the declared leftovers are still undone here.
 			var rebuiltUndone = await UndoAsync().ConfigureAwait(false);
 			return await RestoreMemberKitAsync(cancellationToken).ConfigureAwait(false) + rebuiltUndone + "the pair was rebuilt before the case: " + pair.HostNote + "; " + pair.MemberNote
-				+ "; " + await EnsureSingleMemberCheaplyAsync().ConfigureAwait(false);
+				+ "; " + rebuiltPanels + "; " + await EnsureSingleMemberAsync(cancellationToken).ConfigureAwait(false);
 		}
 		finally
 		{
@@ -3000,13 +3011,10 @@ internal sealed class SessionDriver(Options options)
 		ActionAsync(url, "close-window", cancellationToken);
 
 	/// <summary>
-	/// The kernel run the host is simulating right now, as the host's own driver reports it; <c>"0"</c> means the host
-	/// holds no run. A row is a reading of ONE run: the game itself can leave the world mid-row (its own
-	/// <c>PlayerCamera.ToMainMenu</c> is intercepted into a mid-run cut and a menu return), and a row that then read the
-	/// replacement would report a number about a world it never measured (measured 2026-11-25: `drop-mid-transfer` read
-	/// the host's bag while the new run was still placing the character's starting supplies).
+	/// Reads a case's run and current member from the same host snapshot. A member can acquire
+	/// a new transport id after a rejoin.
 	/// </summary>
-	public async Task<string> ReadRunIdentityAsync(CancellationToken cancellationToken)
+	public async Task<(ulong RunId, string? MemberId)> ReadCaseWorldAsync(CancellationToken cancellationToken)
 	{
 		var state = await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
 		if (!IsTrue(state, "ok"))
@@ -3014,48 +3022,7 @@ internal sealed class SessionDriver(Options options)
 			throw new InvalidOperationException("the host's run identity could not be read: " + Raw(state));
 		}
 
-		return StringValue(state, "runId");
-	}
-
-	/// <summary>
-	/// Takes OUR window down on both clients before a row runs. The runner owns this the way it owns the
-	/// world: a row that leaves the window up changes what the next row's pointer and keys reach, and the
-	/// failures that produced were read as row defects for a night (measured 2026-11-22: `every-14` and
-	/// `every-15` failed different rows on one build, and the rows that pass alone but fail in the batch
-	/// are the ones that drive the game's own pointer or keys).
-	/// </summary>
-	public async Task<string> CloseOurPanelsAsync(CancellationToken cancellationToken)
-	{
-		var closed = 0;
-		var asked = 0;
-		var panels = new List<string>(2);
-		foreach (var (url, who) in new[] { (_options.HostUrl, "host"), (_options.MemberUrl, "member") })
-		{
-			asked++;
-			try
-			{
-				var answer = await CloseWindowAsync(url, cancellationToken).ConfigureAwait(false);
-				if (!IsTrue(answer, "visible"))
-				{
-					closed++;
-				}
-
-				var gamePanels = await CloseGamePanelsAsync(url, who, cancellationToken).ConfigureAwait(false);
-				if (gamePanels.Length > 0)
-				{
-					panels.Add(gamePanels);
-				}
-			}
-			catch (Exception exception) when (exception is DriverException or InvalidOperationException or IOException)
-			{
-				Timeline?.Invoke("our window could not be closed on one client: " + exception.Message);
-			}
-		}
-
-		var summary = asked == closed
-			? "our window was already down on both clients"
-			: $"our window was taken down on {closed} of {asked} client(s)";
-		return panels.Count == 0 ? summary : summary + "; " + string.Join("; ", panels);
+		return (StateUInt64(state, "runId"), MembersOf(state) is [var member] ? member : null);
 	}
 
 	/// <summary>

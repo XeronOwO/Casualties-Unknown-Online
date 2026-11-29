@@ -29,8 +29,6 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		var saveRoot = context.SaveRoot;
 		Require(!string.IsNullOrWhiteSpace(saveRoot), "the case needs --save-root: a real save library must never be the fixture");
 
-		await context.Session.EnsureInWorldAsync(cancellationToken).ConfigureAwait(false);
-		await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
 		await context.WaitForMemberBodyAsync(cancellationToken).ConfigureAwait(false);
 
 		var memberItem = await FindItemAsync(context, cancellationToken).ConfigureAwait(false);

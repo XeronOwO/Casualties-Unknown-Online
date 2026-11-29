@@ -38,8 +38,6 @@ internal sealed class SaveWriteInterruptedCase : AcceptanceCase
 		Require(!string.IsNullOrWhiteSpace(saveRoot), "the case needs --save-root: a real save library must never be the fixture");
 		Require(Directory.Exists(saveRoot), "the batch's save root does not exist: " + saveRoot);
 
-		await context.Session.EnsureInWorldAsync(cancellationToken).ConfigureAwait(false);
-		await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
 		await context.WaitForMemberBodyAsync(cancellationToken).ConfigureAwait(false);
 
 		var memberItem = await FindItemAsync(context, member: true, cancellationToken).ConfigureAwait(false);

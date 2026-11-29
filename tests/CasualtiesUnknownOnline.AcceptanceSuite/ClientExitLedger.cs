@@ -18,6 +18,7 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite;
 internal sealed class ClientExitLedger(string? pidsPath)
 {
 	private const uint QueryLimitedInformation = 0x1000;
+	private const uint Synchronize = 0x100000;
 	private const uint StillActive = 259;
 	private const uint InfiniteWait = 0xFFFFFFFF;
 	private const uint WaitObjectZero = 0x00000000;
@@ -91,7 +92,7 @@ internal sealed class ClientExitLedger(string? pidsPath)
 					continue;
 				}
 
-				var handle = OpenProcess(QueryLimitedInformation, false, pid);
+				var handle = OpenProcess(QueryLimitedInformation | Synchronize, false, pid);
 				if (handle != nint.Zero)
 				{
 					_handles[pid] = handle;

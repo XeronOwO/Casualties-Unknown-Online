@@ -25,8 +25,6 @@ internal sealed class SampleModCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		await context.Session.EnsureInWorldAsync(cancellationToken).ConfigureAwait(false);
-
 		// A clean body so the bag's slots are known: drop the starting kit, then grant the mod's item.
 		foreach (var type in new[] { "trashbag", "dogfood", "waterbottle" })
 		{

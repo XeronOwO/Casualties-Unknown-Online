@@ -34,8 +34,6 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 		var pid = HostPid(pidsPath!);
 		Require(pid > 0, "the launcher's pid file names no host process: " + pidsPath);
 
-		await context.Session.EnsureInWorldAsync(cancellationToken).ConfigureAwait(false);
-		await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
 		await context.WaitForMemberBodyAsync(cancellationToken).ConfigureAwait(false);
 
 		var memberItem = await FindItemAsync(context, cancellationToken).ConfigureAwait(false);

@@ -68,50 +68,26 @@ internal static class AcceptanceLog
 			return null;
 		}
 
-		var completion = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-		var readGate = new object();
-		void Inspect()
-		{
-			lock (readGate)
-			{
-				if (completion.Task.IsCompleted)
-				{
-					return;
-				}
-
-				try
-				{
-					if (Find(path, mark, needle) is { } line)
-					{
-						completion.TrySetResult(line);
-					}
-				}
-				catch (UnauthorizedAccessException error)
-				{
-					completion.TrySetException(error);
-				}
-			}
-		}
-
-		using var watcher = new FileSystemWatcher(directory, Path.GetFileName(path))
-		{
-			NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName,
-		};
-		watcher.Changed += (_, _) => Inspect();
-		watcher.Created += (_, _) => Inspect();
-		watcher.Renamed += (_, _) => Inspect();
-		watcher.Error += (_, _) => Inspect();
-		watcher.EnableRaisingEvents = true;
-		Inspect(); // Include writes between the caller's mark and attaching the watcher.
-
+		// The game keeps its writer open. On Windows, file change notifications can be
+		// deferred even when a flushed line is already readable from a new file handle.
+		using var timeout = new CancellationTokenSource(budget);
+		using var deadline = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token, cancellationToken);
+		using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(150));
 		try
 		{
-			return await completion.Task.WaitAsync(budget, cancellationToken).ConfigureAwait(false);
+			do
+			{
+				if (Find(path, mark, needle) is { } line)
+				{
+					return line;
+				}
+			}
+			while (await timer.WaitForNextTickAsync(deadline.Token).ConfigureAwait(false));
 		}
-		catch (TimeoutException)
+		catch (OperationCanceledException) when (timeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
 		{
-			// One last read covers a final write whose notification did not reach the watcher.
-			return Find(path, mark, needle);
 		}
+
+		return Find(path, mark, needle);
 	}
 }

@@ -34,7 +34,7 @@ public sealed class AcceptanceLogTests
 	}
 
 	[Fact]
-	public async Task FindsAnAppendThatLandedBeforeTheWatcherAttached()
+	public async Task FindsAnAppendThatLandedBeforeWaiting()
 	{
 		var path = Path.GetTempFileName();
 		try
@@ -44,6 +44,27 @@ public sealed class AcceptanceLogTests
 
 			Assert.Equal("restored this world", await AcceptanceLog.WaitAsync(
 				path, mark, "restored", TimeSpan.FromSeconds(5), CancellationToken.None));
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
+	[Fact]
+	public async Task ReadsAFlushedLineWhileTheWriterStaysOpen()
+	{
+		var path = Path.GetTempFileName();
+		try
+		{
+			using var stream = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
+			using var writer = new StreamWriter(stream);
+			var waiting = AcceptanceLog.WaitAsync(path, 0, "saved", TimeSpan.FromSeconds(30), CancellationToken.None);
+
+			await writer.WriteLineAsync("saved while the writer is open");
+			await writer.FlushAsync();
+
+			Assert.Equal("saved while the writer is open", await waiting.WaitAsync(TimeSpan.FromSeconds(3)));
 		}
 		finally
 		{

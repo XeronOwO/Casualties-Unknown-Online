@@ -26,8 +26,6 @@ internal sealed class DropMidTransferCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		await context.Session.EnsureInWorldAsync(cancellationToken).ConfigureAwait(false);
-		await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
 		await context.WaitForMemberBodyAsync(cancellationToken).ConfigureAwait(false);
 
 		var hostState = await context.Session.ActionAsync(context.Session.HostUrl, "state", cancellationToken).ConfigureAwait(false);

@@ -207,8 +207,7 @@ internal static partial class Program
 
 			WriteProgress(outputDirectory, $"case\tstart\t{acceptanceCase.Name}");
 			results.Add(await RunAsync(acceptanceCase, options, outputDirectory, timeline, runChangedByTheLastRow, leftByTheLastRow, previousCase, rulesBaseline).ConfigureAwait(false));
-			// A row that continued a save, restarted the host or changed the run leaves a world the next
-			// row did not start in: the runner starts a fresh run before that next row.
+			// The next row uses the recovered world and its own member id.
 			runChangedByTheLastRow = acceptanceCase.LeavesTheRunChanged;
 			// What the row changed without putting back travels with it into the next row's setup, which
 			// undoes exactly that and proves it before the row's own body runs.
@@ -474,41 +473,17 @@ internal static partial class Program
 				previousCase,
 				rulesBaseline,
 				acceptanceCase.NeedsDiggableGround).ConfigureAwait(false));
-			// A fresh run is paid only when the last row changed the run (it left the world or continued a save): the
-			// next row would otherwise start inside whatever that row left behind. A row does NOT get a fresh run just
-			// because it wants a clean world — one world build is 25–35 s, and giving sixty rows their own world turned a
-			// nine-minute batch into forty (measured 2026-11-25: ~2000 s of setup against ~500 s of case work). Rows that
-			// need a pristine detail get it from the freshness probes inside EnsureLiveWorldAsync (breakable ground, a free
-			// slot, a single member, the bodies' own walls), which rebuild only that detail.
-			//
-			// The fresh run after a run-changing row was that same price inside the batch: ten run-changing rows cost ten
-			// world builds (~280 s of the 480 s budget). The guarantee already waits for a live run and brings the member
-			// back into whatever the game left, and the row after a continue is given the run the game restored — which is
-			// the state the product's own player finds. Measured 2026-11-26 23:34 (`.acceptance/cheap-1`, six rows around
-			// two run changes): every setup 0.2 s, zero world builds, give-item/overlay-sound/world-clock/save-continue/
-			// run-end green, player-deaths red on its own product defect (the save cut did not commit).
+			// Pin the prepared run and refresh the member id after any recovery.
+			var (runUnderTheRow, liveMember) = await caseSession.ReadCaseWorldAsync(CancellationToken.None).ConfigureAwait(false);
+			if (runUnderTheRow == 0)
+			{
+				throw new InvalidOperationException("the case was given no active run");
+			}
 
-			// The row is pinned to the run it was given. The game itself can leave the world mid-row — its own
-			// PlayerCamera.ToMainMenu is intercepted into a mid-run cut and a menu return — and the row then reads the
-			// replacement: measured 2026-11-25, `drop-mid-transfer` read the host's bag while the new run was still
-			// placing the character's starting supplies, and reported the give's own slot missing. The pin is taken
-			// here, before the panels close, because that leave came 2.7 s after the world guarantee.
-			var runUnderTheRow = runChangedByTheLastRow
-				? string.Empty
-				: await caseSession.ReadRunIdentityAsync(CancellationToken.None).ConfigureAwait(false);
-
-			// The member's transport id is not stable across a rejoin, and every probe names the member by it: take the
-			// id the host's roster shows NOW, or the row opens a view for a player the host no longer has.
-			if (await caseSession.SingleMemberIdAsync(CancellationToken.None).ConfigureAwait(false) is { Length: > 0 } liveMember)
+			if (liveMember is { Length: > 0 })
 			{
 				context.UseMember(liveMember);
 			}
-
-			// Our window holds the game's own pointer and keys: a row that drives either one reads a
-			// failure that belongs to the row before it. The runner takes it down for every row, the same
-			// way it guarantees the world (measured 2026-11-22: the bandage roll never turned while the
-			// window was up, and the batch's failing set moved between two runs of one build).
-			context.Notes.Add(await caseSession.CloseOurPanelsAsync(CancellationToken.None).ConfigureAwait(false));
 
 			// The log mark is the case's own boundary: every warning/error after it is caused by this
 			// case. A mark that cannot be read is a failed acceptance, not a zero count. The host and
@@ -553,18 +528,12 @@ internal static partial class Program
 				throw new TimeoutException($"the case exceeded its {caseBudget.TotalSeconds:F0} s budget and stopped", exception);
 			}
 
-			// The same pin, read again: a row that did not declare a run change must have measured the run it was
-			// given. A run-changing row is exempt by contract (it continues a save, restarts the host or ends the run).
-			if (runUnderTheRow.Length > 0
-				&& ulong.TryParse(runUnderTheRow, NumberStyles.None, CultureInfo.InvariantCulture, out var pinnedRun)
-				&& pinnedRun != 0)
+			if (!acceptanceCase.LeavesTheRunChanged)
 			{
-				var runAfterTheCase = await caseSession.ReadRunIdentityAsync(CancellationToken.None).ConfigureAwait(false);
-				if (!string.Equals(runUnderTheRow, runAfterTheCase, StringComparison.Ordinal))
+				var (runAfterTheCase, _) = await caseSession.ReadCaseWorldAsync(CancellationToken.None).ConfigureAwait(false);
+				if (runAfterTheCase != runUnderTheRow)
 				{
-					throw new InvalidOperationException(
-						"the host started run " + runAfterTheCase + " under this row (it was given run " + runUnderTheRow
-						+ "), so what it measured is not the run it was given");
+					throw new InvalidOperationException($"the row started on run {runUnderTheRow} and ended on run {runAfterTheCase}");
 				}
 			}
 
@@ -1109,9 +1078,7 @@ internal abstract class AcceptanceCase
 
 	/// <summary>
 	/// True when the row leaves the run itself changed — it continued a save, restarted the host, ended
-	/// the run or descended a layer — so the world the next row finds is not the one it would start in.
-	/// The runner starts a fresh run before that next row (measured 2026-11-24: eleven rows that pass
-	/// alone failed in one batch, and the rows before them had continued or killed the run).
+	/// the run or descended a layer. The next row uses the world recovered by the fixture.
 	/// </summary>
 	public virtual bool LeavesTheRunChanged => RunChangingRows.Contains(Name);
 
@@ -1130,6 +1097,9 @@ internal abstract class AcceptanceCase
 		"host-crash-restart",
 		"two-member-continue",
 		"run-end",
+		"character-choice",
+		"character-solo-lock",
+		"role-clearing",
 		"last-layer-gate",
 		"layer-panel",
 	};
@@ -1204,7 +1174,7 @@ internal enum CaseCost
 /// <c>Body.DropItem</c>, <c>/gamerule</c>, <c>Time.timeScale</c>, <c>PauseHandler.isPaused</c>, the body's own
 /// transform) and then proves with a probe that the undo took, before the next row's own body runs.
 /// Panels are not declared: the runner closes our window for every row
-/// (<c>SessionDriver.CloseOurPanelsAsync</c>), because the window holds the game's own pointer and keys.
+/// (<c>SessionDriver.EnsureLiveWorldAsync</c>), because the window holds the game's own pointer and keys.
 /// </remarks>
 [Flags]
 internal enum CaseLeftovers

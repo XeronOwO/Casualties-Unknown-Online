@@ -16,7 +16,7 @@ Use this audit to pick the next development slice and qualify release claims. It
 | Lobby, transport and roles | Steam and IP-direct share the session lifecycle. `SessionDriver` creates an IP-direct host and the live `net-conditions` and role cases use that path. IP reconnect and changed peer IDs have live inventory evidence. | Test Steam creation, invitation, reconnect and Steam-to-IP character retention with a second owning account on the shipping build. `WorldCharacterBinder.Plan` supports a unique display-name adoption. A guest whose Steam and IP names differ has no stable cross-transport link in that resolver. Confirm the identity rule before extending it. |
 | World generation and run settings | `WorldParamsService` captures and reapplies the native settings table. World fingerprints, late join, late-layer switches and radiation have live cases. Both guests adopted the new epoch before its first batch in the milestone, with zero mismatch drops. | Test the 1.0.2 layer-end movement setting specifically. The layer-panel row samples the initial inactive state, floor formula and member choices. |
 | Layer transitions and endings | Ordinary descent, the drill pod and the cargo pod use the host's generation path. Cargo survives depth-10 Continue and IP reconnect. Both clients followed the endless reset and recovered its loop counter. Boxed clients exercised both Biopod variants, the normal scientist route and the completed escape. | Verify the surface arrival after cargo in a combined run. Drive the laboratory movement and surgery through ordinary player input in a repeatable fixture. |
-| Save, continue and inventory identity | `WorldCutTrigger`, `WorldRestoreApplier` and `LocalCharacterRestore` cover archive write, bind and native application. Crash restart, interrupted write, core continue and the focused three-player continue have live evidence. The apparent empty host bag in the earlier three-player run was sampled before its own restore started. | Validate long-run save deferrals and incomplete native world-fact application. Keep the first failing archive and the deferral, apply and cancellation sequence. Retain coverage for carried item identity across a rejoin and for the intermittent boxed-host stall. |
+| Save, continue and inventory identity | `WorldCutTrigger`, `WorldRestoreApplier` and `LocalCharacterRestore` cover archive write, binding and native application. Crash restart now checks the original item in the returning guest's live slot. Interrupted write, core Continue and focused three-player Continue have live evidence. | Keep evidence for incomplete native world-fact application and the intermittent boxed-host stall. |
 | Items, containers and custody | Carried and world items, customisation, give, crafting and container ownership have kernel paths and live cases. `CraftingSync` handles 1.0.2's surviving magazine and direct liquid combine, and `SoundPlayPatch` maps `Craft` to inventory gesture audio. | Exercise the new `Body.WearWearable` thigh-container branch, native favourite auto-colour from both entry points, and `RecipeResult` ejecting an overweight container child. A plain customisation or craft pass does not exercise these paths. Verify the item ID and final location on both sides. |
 | Medical, death and respawn | Wound chart, injection, shrapnel, splint, bandage and dose have fresh targeted evidence. The suite also covers local prosthetics, CPR, death count and spectator presentation. | Check the exact 1.0.2 prosthetic-repair condition threshold, new liquid health effects, and blood-draw or cargo-specific actions when they affect a teammate. The four-client medical slice establishes those six exercised cases. |
 | Enemies, traps and world objects | Body and entity reports, enemy pairing, mine blast and world blocks have dedicated paths and live cases. A same-frame pair of rock breaks each played its native sound on the receiver. | Guard, laser drone, fan, ceiling turret and piston need their own coverage. Check shared world writes and a victim's local damage against the game's mechanisms. |
@@ -141,6 +141,20 @@ guest's body reported zero matching items. The rejoining peer had a new transpor
 ID. The host logged an unclaimed `name-guest` file at Continue and sent no
 character hand-over during the new handshake. The earlier milestone pass covered
 archive durability only for this marker.
+
+`crash-live-marker-20261130-02` on CUO
+`0.1.0+8b3c2815f27ad95f49b9065f0ddc2628034d5631` and game `26666273` passed in
+91.8 s through cleanup, with 40.3 s in the case and zero client errors. The
+archive and the returning guest's native body both held one `CrashGuest` lantern
+with instance ID `10097688604`. The host claimed `name-guest` under the new
+transport ID before sending the world entry. The guest skipped starting supplies
+and the host registered 4/4 recovered carried items with no refusals. Both clients
+were closed and the desktop display settings matched the pre-run snapshot.
+
+The same artifact passed `host-after-continue`, `two-member-continue` and
+`save-continue-reentry` in `late-claim-regression-20261130-01`. The three-client
+run took 240.7 s through cleanup. The cases took 46.7, 56.9 and 95.0 s including
+their setup, with zero client errors. All three test clients exited.
 
 ### Earlier full milestone
 

@@ -581,11 +581,16 @@ internal sealed class SessionDriver(Options options)
 		var deadline = Stopwatch.StartNew();
 		while (deadline.Elapsed < JoinBudget)
 		{
-			var state = await ActionAsync(_options.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
+			// The member's own state and the host's roster are independent round trips; asking them one after another
+			// made every wait round cost their sum (measured 2026-11-29: 2.3 s a round on `full-75`'s rejoins).
+			var stateTask = ActionAsync(_options.MemberUrl, "state", cancellationToken);
+			var rosterTask = ReadMembersAsync(cancellationToken);
+			await Task.WhenAll(stateTask, rosterTask).ConfigureAwait(false);
+			var state = await stateTask.ConfigureAwait(false);
 			if (IsTrue(state, "inWorld"))
 			{
 				var localId = StringValue(state, "steamId");
-				var hostMembers = await ReadMembersAsync(cancellationToken).ConfigureAwait(false);
+				var hostMembers = await rosterTask.ConfigureAwait(false);
 				var listed = localId.Length > 0
 					? hostMembers.Contains(localId, StringComparer.Ordinal)
 					: hostMembers.Length > 0;
@@ -603,9 +608,15 @@ internal sealed class SessionDriver(Options options)
 
 	private async Task<string> JoinMemberAsync(CancellationToken cancellationToken, bool allowRelaunch, TimeSpan? budget = null)
 	{
-		var state = await ActionAsync(_options.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
-		var hostState = await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
-		var hostMembers = await ReadMembersAsync(cancellationToken).ConfigureAwait(false);
+		// The member's own state, the host's own state and the host's roster are three independent round trips; they go
+		// out together (measured 2026-11-29: 1.66 s + 0.65 s + 0.35 s on every continue row's rejoin).
+		var stateTask = ActionAsync(_options.MemberUrl, "state", cancellationToken);
+		var hostStateTask = ActionAsync(_options.HostUrl, "state", cancellationToken);
+		var rosterTask = ReadMembersAsync(cancellationToken);
+		await Task.WhenAll(stateTask, hostStateTask, rosterTask).ConfigureAwait(false);
+		var state = await stateTask.ConfigureAwait(false);
+		var hostState = await hostStateTask.ConfigureAwait(false);
+		var hostMembers = await rosterTask.ConfigureAwait(false);
 		// A non-empty host roster is not proof that THIS member is in it. After a run restart the host
 		// can still list the previous session's member while the new guest sits in the world unlisted;
 		// that produced a pod refusal that named an old member id on 2026-11-15.
@@ -658,7 +669,16 @@ internal sealed class SessionDriver(Options options)
 		var joinBudget = budget ?? JoinBudget;
 		while (deadline.Elapsed < joinBudget)
 		{
-			state = await ActionAsync(_options.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
+			// The three reads are independent round trips: the member's own state, the host's roster and the host's own
+			// state. Asking them one after another cost about a second on every round of a continue row's rejoin
+			// (measured 2026-11-29: `full-75`'s late-join waited 41.4 s inside this loop).
+			var roundState = ActionAsync(_options.MemberUrl, "state", cancellationToken);
+			var roundRoster = ReadMembersAsync(cancellationToken);
+			var roundHostState = ActionAsync(_options.HostUrl, "state", cancellationToken);
+			await Task.WhenAll(roundState, roundRoster, roundHostState).ConfigureAwait(false);
+			state = await roundState.ConfigureAwait(false);
+			hostMembers = await roundRoster.ConfigureAwait(false);
+			hostState = await roundHostState.ConfigureAwait(false);
 			// The IP-direct identity is assigned by the transport when the session connects; a fresh
 			// client reads 0 until then, so the roster check must use the id from THIS probe rather
 			// than the id captured before the join began.
@@ -1347,6 +1367,10 @@ internal sealed class SessionDriver(Options options)
 			// The previous row's leftovers are undone once per guarantee, whichever live path answers: a row that
 			// falls through the rejoin attempt to a rebuild must not pay the undo twice.
 			string? undoNote = null;
+			// The member's own state and the roster are read once per guarantee and reused by the row preconditions:
+			// re-asking the driver for them cost 1.66 s + 0.65 s on every row of `full-75` (105 s and 42 s over 63 rows).
+			JsonElement? memberState = null;
+			string[]? lastMembers = null;
 			async Task<string> UndoAsync()
 			{
 				if (leftovers == CaseLeftovers.None)
@@ -1372,6 +1396,7 @@ internal sealed class SessionDriver(Options options)
 			async Task<bool> IsLiveAsync()
 			{
 				var members = await ReadMembersAsync(cancellationToken).ConfigureAwait(false);
+				lastMembers = members;
 				if (members.Length > 0)
 				{
 					return true;
@@ -1379,6 +1404,21 @@ internal sealed class SessionDriver(Options options)
 
 				Timeline?.Invoke($"the pair is not live: the host's run holds {members.Length} member(s)");
 				return false;
+			}
+
+			// The roster and the member's own id were read by the guarantee a moment ago; asking the driver for them a
+			// second time cost 1.66 s + 0.65 s on every row of `full-75` (105 s and 42 s over 63 rows). The fresh read
+			// stays for the rebuild path and for a roster that names more than this guest, where the extra round trip is
+			// the point.
+			async Task<string> EnsureSingleMemberCheaplyAsync()
+			{
+				var memberId = memberState is { } member ? StringValue(member, "steamId") : string.Empty;
+				if (memberId.Length > 0 && lastMembers is { Length: 1 } && string.Equals(lastMembers[0], memberId, StringComparison.Ordinal))
+				{
+					return "the run names exactly this guest";
+				}
+
+				return await EnsureSingleMemberAsync(cancellationToken).ConfigureAwait(false);
 			}
 
 			// The two row preconditions, repaired on the world the pair already has: the host is carried to a cell the
@@ -1393,32 +1433,52 @@ internal sealed class SessionDriver(Options options)
 			async Task<string> PrepareAsync()
 			{
 				var notes = new List<string>(2);
-				if (!needsDiggableGround)
+				// The ground probe and the slot probe are independent questions asked of different clients, so they go
+				// out together: `full-75` paid `slot probe` 190.8 s and the ground probe ~2 s on every row that digs,
+				// always one after the other (2026-11-29).
+				var groundTask = GroundNoteAsync();
+				var slotsTask = SlotNoteAsync(cancellationToken);
+				await Task.WhenAll(groundTask, slotsTask).ConfigureAwait(false);
+				var groundNote = await groundTask.ConfigureAwait(false);
+				if (groundNote.Length > 0)
 				{
-					Timeline?.Invoke("  " + Stage("ground probe: skipped (the row does not dig)"));
-				}
-				else if (!await HasBreakableGroundAsync(cancellationToken).ConfigureAwait(false))
-				{
-					Timeline?.Invoke("  " + Stage("ground probe: none"));
-					var placed = await MoveThePairOntoBreakableGroundAsync(previousCase, cancellationToken).ConfigureAwait(false);
-					notes.Add(placed ?? "the world has no diggable ground within reach of the pair, so the row reads its own ground probe");
-					Timeline?.Invoke("  " + Stage("ground repair"));
-				}
-				else
-				{
-					Timeline?.Invoke("  " + Stage("ground probe: ok"));
+					notes.Add(groundNote);
 				}
 
-				var slots = await SlotNoteAsync(cancellationToken).ConfigureAwait(false);
 				Timeline?.Invoke("  " + Stage("slot probe"));
+				var slots = await slotsTask.ConfigureAwait(false);
 				if (slots.Length > 0)
 				{
 					notes.Add(slots);
 				}
 
 				return notes.Count == 0 ? string.Empty : string.Join("; ", notes) + "; ";
+
+				async Task<string> GroundNoteAsync()
+				{
+					if (!needsDiggableGround)
+					{
+						Timeline?.Invoke("  " + Stage("ground probe: skipped (the row does not dig)"));
+						return string.Empty;
+					}
+
+					if (await HasBreakableGroundAsync(cancellationToken).ConfigureAwait(false))
+					{
+						Timeline?.Invoke("  " + Stage("ground probe: ok"));
+						return string.Empty;
+					}
+
+					Timeline?.Invoke("  " + Stage("ground probe: none"));
+					var placed = await MoveThePairOntoBreakableGroundAsync(previousCase, cancellationToken).ConfigureAwait(false);
+					Timeline?.Invoke("  " + Stage("ground repair"));
+					return placed ?? "the world has no diggable ground within reach of the pair, so the row reads its own ground probe";
+				}
 			}
 
+			// The member's own state is an independent round trip, so it is asked while the host's answer arrives
+			// (measured 2026-11-29: `member state` 0.65 s on 64 rows of `full-75`). Both reads answer null instead of
+			// throwing, so the extra ask stays harmless on the rebuild path where the host is not in a world.
+			var memberStateTask = TryStateAsync(_options.MemberUrl, cancellationToken);
 			var hostState = await TryStateAsync(_options.HostUrl, cancellationToken).ConfigureAwait(false);
 			// The rebuild below costs a world load, and its trigger is two booleans; naming them makes the next
 			// batch's sixty-second setup a reading instead of a guess (measured 2026-11-29: remote-removal paid
@@ -1449,18 +1509,24 @@ internal sealed class SessionDriver(Options options)
 				&& !IsTrue(host, "gateWaiting");
 			if (hostInWorld)
 			{
-				var memberState = await TryStateAsync(_options.MemberUrl, cancellationToken).ConfigureAwait(false);
+				memberState = await memberStateTask.ConfigureAwait(false);
 				Timeline?.Invoke("  " + Stage("member state"));
 				if (memberState is { } member && IsTrue(member, "inWorld"))
 				{
 					// A member in its own world is not the host's member: the roster is the host's
 					// own account of who shares this run, and an empty one means the pair is not
 					// live however each client describes itself (measured 2026-11-12).
-					var undone = await UndoAsync().ConfigureAwait(false);
-					if (await IsLiveAsync().ConfigureAwait(false))
+					// The undo and the roster read are independent round trips; asking both at once takes the cheaper
+					// of the two instead of their sum (measured 2026-11-29: `leftovers undone` 1.9 s and `member list`
+					// 1.66 s on 63 rows of `full-75` — 169.8 s of its 1,564.1 s waiting for the two in a row).
+					var undoneTask = UndoAsync();
+					var liveTask = IsLiveAsync();
+					await Task.WhenAll(undoneTask, liveTask).ConfigureAwait(false);
+					var undone = await undoneTask.ConfigureAwait(false);
+					if (await liveTask.ConfigureAwait(false))
 					{
 						Timeline?.Invoke("  " + Stage("member list"));
-						return await RestoreMemberKitAsync(cancellationToken).ConfigureAwait(false) + undone + await PrepareAsync().ConfigureAwait(false) + "the host's run holds the member; " + await EnsureSingleMemberAsync(cancellationToken).ConfigureAwait(false);
+						return await RestoreMemberKitAsync(cancellationToken).ConfigureAwait(false) + undone + await PrepareAsync().ConfigureAwait(false) + "the host's run holds the member; " + await EnsureSingleMemberCheaplyAsync().ConfigureAwait(false);
 					}
 				}
 
@@ -1469,11 +1535,14 @@ internal sealed class SessionDriver(Options options)
 				try
 				{
 					var memberNote = await EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
-					var undone = await UndoAsync().ConfigureAwait(false);
-					if (await IsLiveAsync().ConfigureAwait(false))
+					var undoneTask = UndoAsync();
+					var liveTask = IsLiveAsync();
+					await Task.WhenAll(undoneTask, liveTask).ConfigureAwait(false);
+					var undone = await undoneTask.ConfigureAwait(false);
+					if (await liveTask.ConfigureAwait(false))
 					{
 						return await RestoreMemberKitAsync(cancellationToken).ConfigureAwait(false) + undone + await PrepareAsync().ConfigureAwait(false) + "the host kept its run; the member rejoined it: " + memberNote
-							+ "; " + await EnsureSingleMemberAsync(cancellationToken).ConfigureAwait(false);
+							+ "; " + await EnsureSingleMemberCheaplyAsync().ConfigureAwait(false);
 					}
 				}
 				catch (Exception exception) when (exception is DriverException or InvalidOperationException or IOException)
@@ -1488,7 +1557,7 @@ internal sealed class SessionDriver(Options options)
 			// the process (or in the host's config), so the declared leftovers are still undone here.
 			var rebuiltUndone = await UndoAsync().ConfigureAwait(false);
 			return await RestoreMemberKitAsync(cancellationToken).ConfigureAwait(false) + rebuiltUndone + "the pair was rebuilt before the case: " + pair.HostNote + "; " + pair.MemberNote
-				+ "; " + await EnsureSingleMemberAsync(cancellationToken).ConfigureAwait(false);
+				+ "; " + await EnsureSingleMemberCheaplyAsync().ConfigureAwait(false);
 		}
 		finally
 		{
@@ -1727,33 +1796,58 @@ internal sealed class SessionDriver(Options options)
 	/// </summary>
 	private async Task<string> SlotNoteAsync(CancellationToken cancellationToken)
 	{
-		var notes = new List<string>(2);
-		var healed = false;
-		foreach (var (url, who) in new[] { (_options.HostUrl, "host"), (_options.MemberUrl, "member") })
+		// Both ends are asked at once: the probe is two round trips and the guarantee runs it before every row, so
+		// serially it spent 190.8 s of `full-75`'s 1,564.1 s setup doing nothing but waiting for the other client.
+		var ends = Ends;
+		var hostRoom = HasCarrySlotAsync(ends[0].Url, ends[0].Who, cancellationToken);
+		var memberRoom = HasCarrySlotAsync(ends[1].Url, ends[1].Who, cancellationToken);
+		await Task.WhenAll(hostRoom, memberRoom).ConfigureAwait(false);
+		var missing = new List<(string Url, string Who)>(2);
+		if (!await hostRoom.ConfigureAwait(false))
 		{
-			if (await HasCarrySlotAsync(url, who, cancellationToken).ConfigureAwait(false))
-			{
-				continue;
-			}
+			missing.Add(ends[0]);
+		}
 
-			if (!healed)
-			{
-				Timeline?.Invoke("the " + who + " has no slot to take an item; healing both bodies so a severed limb's slot comes back");
-				try
-				{
-					notes.Add(await HealBothBodiesAsync("the world guarantee", cancellationToken).ConfigureAwait(false));
-					healed = true;
-				}
-				catch (Exception exception) when (exception is DriverException or InvalidOperationException or IOException)
-				{
-					notes.Add($"the pair could not be healed to bring the {who}'s slot back: {exception.Message}");
-					continue;
-				}
-			}
+		if (!await memberRoom.ConfigureAwait(false))
+		{
+			missing.Add(ends[1]);
+		}
 
-			if (!await HasCarrySlotAsync(url, who, cancellationToken).ConfigureAwait(false))
+		if (missing.Count == 0)
+		{
+			return string.Empty;
+		}
+
+		var notes = new List<string>(2);
+		Timeline?.Invoke("the " + missing[0].Who + " has no slot to take an item; healing both bodies so a severed limb's slot comes back");
+		var healed = false;
+		try
+		{
+			notes.Add(await HealBothBodiesAsync("the world guarantee", cancellationToken).ConfigureAwait(false));
+			healed = true;
+		}
+		catch (Exception exception) when (exception is DriverException or InvalidOperationException or IOException)
+		{
+			notes.Add($"the pair could not be healed to bring the {missing[0].Who}'s slot back: {exception.Message}");
+		}
+
+		if (!healed)
+		{
+			foreach (var (_, who) in missing)
 			{
 				notes.Add($"the {who}'s body has no slot that can take an item");
+			}
+
+			return string.Join("; ", notes);
+		}
+
+		var rechecks = missing.Select(entry => (Entry: entry, Room: HasCarrySlotAsync(entry.Url, entry.Who, cancellationToken))).ToList();
+		await Task.WhenAll(rechecks.Select(recheck => recheck.Room)).ConfigureAwait(false);
+		foreach (var (entry, room) in rechecks)
+		{
+			if (!await room.ConfigureAwait(false))
+			{
+				notes.Add($"the {entry.Who}'s body has no slot that can take an item");
 			}
 		}
 

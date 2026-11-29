@@ -332,6 +332,61 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 			Distance(stood.X, stood.Y, cell.X, cell.Y) <= 4.4,
 			lastReason);
 
+		// Standing beside the cell is not the same as staying there. The aim that follows takes seconds, and a floor
+		// an earlier row dug out sits under the step: the body falls off while the crosshair is being placed. `full-74`
+		// read the result — the aim locked on (19,474) while the body had fallen to (19.334,458.616), 15.4 units below
+		// it, so the hand's 4.5-unit ray met nothing and the row failed on `count 0`. A player steps back onto ground
+		// they can stand on and picks the wall from there; the row settles first and, when the body drifts, asks the
+		// world for a cell beside where the body now stands and walks to that one.
+		await Task.Delay(400, cancellationToken).ConfigureAwait(false);
+		var settled = await context.RecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
+		context.Read("host-body-settled-before-the-aim", settled);
+		var settledDistance = Distance(Double(settled, "posX"), Double(settled, "posY"), cell.X + 0.5, cell.Y + 0.5);
+		if (settledDistance > 4.4)
+		{
+			var settledX = Double(settled, "posX");
+			var settledY = Double(settled, "posY");
+			var fresh = await context.RecipeAsync(
+				"block-find-breakable",
+				cancellationToken,
+				("count", "12"),
+				("minOffset", "1"),
+				("radius", "10")).ConfigureAwait(false);
+			context.Read("host-breakable-after-the-drift", fresh);
+			var besideTheDrift = fresh is { } scan && scan.TryGetProperty("cells", out var driftCells) && driftCells.ValueKind == JsonValueKind.Array
+				? driftCells
+					.EnumerateArray()
+					.Select(entry => (X: Integer(entry, "x"), Y: Integer(entry, "y")))
+					.Where(other => (other.X != 0 || other.Y != 0) && other != cell)
+					.OrderBy(other => Distance(settledX, settledY, other.X + 0.5, other.Y + 0.5))
+					.ToList()
+				: [];
+			var stayed = false;
+			foreach (var candidate in besideTheDrift.Take(6))
+			{
+				var stepper = await context.RecipeAsync(
+					"body-place",
+					cancellationToken,
+					("x", (candidate.X + 0.5 + 2.2).ToString(CultureInfo.InvariantCulture)),
+					("y", (candidate.Y + 0.5).ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
+				context.Read($"host-body-placed-beside-the-drifted-cell-{candidate.X}-{candidate.Y}", stepper);
+				await Task.Delay(700, cancellationToken).ConfigureAwait(false);
+				var stay = await context.RecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
+				var stayDistance = Distance(Double(stay, "posX"), Double(stay, "posY"), candidate.X + 0.5, candidate.Y + 0.5);
+				context.Read($"host-body-motion-beside-the-drifted-cell-{candidate.X}-{candidate.Y}", stay);
+				if (stayDistance <= 4.4)
+				{
+					cell = candidate;
+					stood = ((int)Math.Floor(Double(stay, "posX")), (int)Math.Floor(Double(stay, "posY")), "the body stayed beside the cell the world named after the drift");
+					stayed = true;
+					break;
+				}
+			}
+			Require(
+				stayed,
+				$"the body drifted {settledDistance:0.00} units from {Describe(cell)} while the row settled, and no cell the world named kept it in the hand's reach (an empty hand reaches 4.5 from the attacking limb, `Body.cs:2036`): settled at ({settledX:0.00},{settledY:0.00}), {besideTheDrift.Count} cell(s) named, scanned {Raw(fresh)}");
+		}
+
 		var walked = await ProjectAsync(context, cell, cancellationToken).ConfigureAwait(false);
 		context.Read("host-cell-point-after-walking", walked);
 		point = walked;

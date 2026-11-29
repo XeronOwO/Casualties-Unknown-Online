@@ -67,6 +67,10 @@ internal sealed class EndingCase : AcceptanceCase
 		}
 
 		var mark = AcceptanceLog.Mark(context.HostLogPath);
+		var match = "[RunEnding] starting native " + expected;
+		var urls = new[] { context.Session.HostUrl, context.Session.MemberUrl };
+		var priorStarts = await Task.WhenAll(urls.Select(url => context.Session.LogTailAsync(url, match, 1, cancellationToken))).ConfigureAwait(false);
+		Require(priorStarts.All(reading => Number(reading, "count") is >= 0), "the native ending start counter was unavailable");
 		var reached = await Reach(context, member: false, cancellationToken).ConfigureAwait(false);
 		context.Read("host reached the exit", reached);
 		Require(Flag(reached, "aboveExit"), "the host never reached the native exit threshold");
@@ -85,12 +89,13 @@ internal sealed class EndingCase : AcceptanceCase
 
 		var cut = await AcceptanceLog.WaitAsync(context.HostLogPath, mark, "Cut Ending committed", TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
 		Require(cut is not null, "the ending cut never committed");
-		var match = "[RunEnding] starting native " + expected;
-		foreach (var url in new[] { context.Session.HostUrl, context.Session.MemberUrl })
+		var starts = await Task.WhenAll(urls.Select(url => context.Session.LogTailAsync(url, match, 1, cancellationToken))).ConfigureAwait(false);
+		for (var index = 0; index < urls.Length; index++)
 		{
-			var starts = await context.Session.LogTailAsync(url, match, 6, cancellationToken).ConfigureAwait(false);
-			context.Read(expected + (url == context.Session.HostUrl ? " host starts" : " guest starts"), starts);
-			Require(Number(starts, "count") == 1, "expected exactly one native cutscene start: " + starts);
+			context.Read(expected + (index == 0 ? " host starts" : " guest starts"), starts[index]);
+			Require(Number(starts[index], "count") == Number(priorStarts[index], "count") + 1
+				&& Text(starts[index], "line0").Contains(" at depth 10.", StringComparison.Ordinal),
+				"expected one new native cutscene start at the surface: " + starts[index]);
 		}
 
 		var start = cut!.LastIndexOf("backup ", StringComparison.Ordinal);

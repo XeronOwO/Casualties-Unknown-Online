@@ -64,7 +64,6 @@ What each open review ticket actually waits on (user decision, missing capabilit
 ### Review
 
 - [The same player must keep one identity across transports](review/1.0-transport-handover-identity.md) — **High** — a transport switch keeps one character.
-- [The run change reaches the guest first](review/1.0-the-run-change-arrives-after-its-batches.md) — **High** — the run is announced before its first batch.
 
 ### Future
 
@@ -95,6 +94,8 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+
+- [Run change ordering](done/1.0-the-run-change-arrives-after-its-batches.md) — **High** — guests adopt the epoch before its first batch.
 
 - [A relayed break retains native sound](done/1.0-a-relayed-break-never-presents.md) — **High** — adjacent breaks each present on the receiver.
 

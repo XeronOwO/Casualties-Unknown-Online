@@ -38,7 +38,7 @@ internal sealed class EndlessHeartCase : AcceptanceCase
 		context.Read("host reached Heart", hostArrival);
 		Require(Flag(hostArrival, "started") && Flag(hostArrival, "movementLocked"), "the host's native cutscene did not start");
 
-		var after = await ReadPairAsync(context, 1, 1, cancellationToken).ConfigureAwait(false);
+		var after = await ReadPairAsync(context, 1, 1, cancellationToken, requireMovement: true).ConfigureAwait(false);
 		for (var index = 0; index < after.Length; index++)
 		{
 			Require(Number(after[index], "body") == Number(before[index], "body")
@@ -54,13 +54,13 @@ internal sealed class EndlessHeartCase : AcceptanceCase
 		await SaveContinueCycle.WaitForSubscribedMemberAtMenuAsync(context, memberId, cancellationToken).ConfigureAwait(false);
 		await SaveContinueCycle.ContinueOnlyAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Note(await context.Session.WaitForMemberToFollowContinueAsync(memberId, cancellationToken).ConfigureAwait(false));
-		await ReadPairAsync(context, 1, 1, cancellationToken).ConfigureAwait(false);
+		await ReadPairAsync(context, 1, 1, cancellationToken, requireMovement: true).ConfigureAwait(false);
 	}
 
-	private static Task<JsonElement?[]> ReadPairAsync(CaseContext context, int depth, int loops, CancellationToken token) =>
-		Task.WhenAll(ReadSettledAsync(context, false, depth, loops, token), ReadSettledAsync(context, true, depth, loops, token));
+	private static Task<JsonElement?[]> ReadPairAsync(CaseContext context, int depth, int loops, CancellationToken token, bool requireMovement = false) =>
+		Task.WhenAll(ReadSettledAsync(context, false, depth, loops, requireMovement, token), ReadSettledAsync(context, true, depth, loops, requireMovement, token));
 
-	private static async Task<JsonElement?> ReadSettledAsync(CaseContext context, bool member, int depth, int loops, CancellationToken token)
+	private static async Task<JsonElement?> ReadSettledAsync(CaseContext context, bool member, int depth, int loops, bool requireMovement, CancellationToken token)
 	{
 		var label = member ? "guest" : "host";
 		var budget = Stopwatch.StartNew();
@@ -69,7 +69,8 @@ internal sealed class EndlessHeartCase : AcceptanceCase
 		do
 		{
 			row = await Probe(context, member, "read", token).ConfigureAwait(false);
-			if (Flag(row, "settled") && Flag(row, "endless") && Number(row, "depth") == depth && Number(row, "loops") == loops)
+			if (Flag(row, "settled") && Flag(row, "endless") && Number(row, "depth") == depth && Number(row, "loops") == loops
+				&& (!requireMovement || !Flag(row, "movementLocked")))
 			{
 				context.Read($"{label} at depth {depth}, loop {loops}", row);
 				return row;
@@ -77,7 +78,7 @@ internal sealed class EndlessHeartCase : AcceptanceCase
 		}
 		while (budget.Elapsed < TimeSpan.FromSeconds(40) && await tick.WaitForNextTickAsync(token).ConfigureAwait(false));
 
-		throw new AssertionException($"{label} did not settle at depth {depth}, loop {loops}: {row}");
+		throw new AssertionException($"{label} did not settle at depth {depth}, loop {loops}, movement required {requireMovement}: {row}");
 	}
 
 	private static Task<JsonElement?> Probe(CaseContext context, bool member, string mode, CancellationToken token) =>

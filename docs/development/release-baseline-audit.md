@@ -7,19 +7,19 @@ Use this audit to pick the next development slice and qualify release claims. It
 - Audited CUO revision `d1ffb3e80` on 2026-11-29. The installed game reports Steam build `26666273`. Both its `Assembly-CSharp.dll` and the build reference have SHA-256 `48c7f2296fc4a659faae3b1822884ca5b7ff73d6767ef159e6a6c2bc0b2d38f1`. Assembly version `0.0.0.0` is shared by different builds.
 - A fresh dnSpy decompile from the installed Managed directory matched all 302 C# files in `reversing/release-1.0.2/Assembly-CSharp/` byte for byte. Removing decompiler location comments, blank lines and indentation leaves 37 added files and 148 changed common files from Demo to 1.0, and 18 changed files with no additions or removals from 1.0 to 1.0.2. The comparison excludes `AssemblyInfo.cs`. These are file-level deltas. Each gameplay finding below follows a native entry point.
 - The current adapter snapshot inventories 295 attributed targets. `SceneManager.LoadScene` is in a Unity assembly outside that snapshot. The 21 focused patch-contract and assembly-snapshot tests passed against the references. That validates registration and shape. Behaviour needs tests or live evidence at the relevant entry point.
-- The latest core run on this game passed 9/9 in 193.8 s through cleanup. The latest full milestone ran all 69 registered cases in 1,180.6 s through cleanup, with 64 passes and five failures. Candidate qualification and the natural boxed-host stall remain open. See the [milestone verdicts](#latest-full-milestone) and [acceptance measurements](../backlog/in-progress/1.0-one-acceptance-run-covers-every-case.md).
+- The core run passed 9/9 in 193.8 s through cleanup. The latest milestone covered all 69 cases across a boxed session and a separate desktop crash run, with 67 passes and two failures in 1,142.7 s of combined wall time. The [milestone verdicts](#latest-full-milestone) explain both failures. The natural boxed-host stall still needs a capture.
 
 ## System coverage
 
 | Area | Current implementation and evidence | Open work |
 | --- | --- | --- |
 | Lobby, transport and roles | Steam and IP-direct share the session lifecycle. `SessionDriver` creates an IP-direct host and the live `net-conditions` and role cases use that path. IP reconnect and changed peer IDs have live inventory evidence. | Test Steam creation, invitation, reconnect and Steam-to-IP character retention with a second owning account on the shipping build. `WorldCharacterBinder.Plan` supports a unique display-name adoption. A guest whose Steam and IP names differ has no stable cross-transport link in that resolver. Confirm the identity rule before extending it. |
-| World generation and run settings | `WorldParamsService` captures and reapplies the native settings table. World fingerprints, late join, late-layer switches and radiation have live cases. Epoch re-baseline before a new run's batches is implemented and has focused evidence. | Check the epoch edge on both followers in the milestone batch. Test the 1.0.2 layer-end movement setting specifically. The current layer-panel row samples the initial inactive state, the floor formula and member choices. |
-| Layer transitions and endings | Ordinary descent, the drill pod and the cargo pod use the host's generation path. Cargo stays with its owner across depth-10 Continue and IP reconnect. Both clients followed the host's endless reset and carried the loop count across Continue in focused runs. The last-layer case checks the lab's local attack gate, and the guest's isolated Biopod outcome has native frame evidence. | Reproduce the failed surface arrival after the cargo case and cover the normal scientist route and escape outcomes. |
+| World generation and run settings | `WorldParamsService` captures and reapplies the native settings table. World fingerprints, late join, late-layer switches and radiation have live cases. Both guests adopted the new epoch before its first batch in the milestone, with zero mismatch drops. | Test the 1.0.2 layer-end movement setting specifically. The layer-panel row samples the initial inactive state, floor formula and member choices. |
+| Layer transitions and endings | Ordinary descent, the drill pod and the cargo pod use the host's generation path. Cargo survives depth-10 Continue and IP reconnect. Both clients followed the endless reset and recovered its loop counter. Boxed clients exercised both Biopod variants, the normal scientist route and the completed escape. | Verify the surface arrival after cargo in a combined run. Drive the laboratory movement and surgery through ordinary player input in a repeatable fixture. |
 | Save, continue and inventory identity | `WorldCutTrigger`, `WorldRestoreApplier` and `LocalCharacterRestore` cover archive write, bind and native application. Crash restart, interrupted write, core continue and the focused three-player continue have live evidence. The apparent empty host bag in the earlier three-player run was sampled before its own restore started. | Validate long-run save deferrals and incomplete native world-fact application. Keep the first failing archive and the deferral, apply and cancellation sequence. Retain coverage for carried item identity across a rejoin and for the intermittent boxed-host stall. |
 | Items, containers and custody | Carried and world items, customisation, give, crafting and container ownership have kernel paths and live cases. `CraftingSync` handles 1.0.2's surviving magazine and direct liquid combine, and `SoundPlayPatch` maps `Craft` to inventory gesture audio. | Exercise the new `Body.WearWearable` thigh-container branch, native favourite auto-colour from both entry points, and `RecipeResult` ejecting an overweight container child. A plain customisation or craft pass does not exercise these paths. Verify the item ID and final location on both sides. |
 | Medical, death and respawn | Wound chart, injection, shrapnel, splint, bandage and dose have fresh targeted evidence. The suite also covers local prosthetics, CPR, death count and spectator presentation. | Check the exact 1.0.2 prosthetic-repair condition threshold, new liquid health effects, and blood-draw or cargo-specific actions when they affect a teammate. The four-client medical slice establishes those six exercised cases. |
-| Enemies, traps and world objects | Body and entity reports, enemy pairing, mine blast and world blocks have dedicated paths and live cases. Native patches include defensive guards for unloaded scenes. | The formal game's scripted machinery needs a source-to-authority map. Guard, laser drone, fan, ceiling turret and piston have no named row in the current entity matrix. Check host-only shared writes separately from a victim's local damage. Keep relayed block-break presentation as its existing gap. |
+| Enemies, traps and world objects | Body and entity reports, enemy pairing, mine blast and world blocks have dedicated paths and live cases. A same-frame pair of rock breaks each played its native sound on the receiver. | Guard, laser drone, fan, ceiling turret and piston need their own coverage. Check shared world writes and a victim's local damage against the game's mechanisms. |
 | Fluids, climate and trading | The host fluid projection, world drinking, radiation and trader paths exist with recorded live checks. Native trader menu and stock/offer handling are distinct. | Check closed or distant trade interactions after the 1.0.2 native dialogue changes, and verify liquid effect routing on the patient. One trader or drink case represents its own interaction. |
 | UI, input and player presentation | Settings, console completion, real drag, overlays, character selection, solo unlock isolation and body projections have registered cases. The formal Dune mode changes scene materials and remains local. | Cover changed trade overlay, auto-colour, and layer-end movement explicitly. Treat portrait, sound and UI-frame assertions as evidence separate from the underlying model. |
 | Plugin and distribution | The adapter is built against the formal DLL. The release package built successfully at the audit revision with 40 archive entries. It contains the core, native Steam runtime and three bundled plugins. Game DLLs and the acceptance channel were absent. | Test the release ZIP in a clean game install and run actual Steam play. Before the first CUO release, decide when the protocol baseline takes effect. `ProtocolVersion.Current` still names the unreleased baseline and the wire-surface drift comparison is inactive under that value. |
@@ -30,6 +30,18 @@ Use this audit to pick the next development slice and qualify release claims. It
 2. **Cargo pod travel and the endless Heart reset are shared.** The [cargo regression](../backlog/done/1.0-cargo-pod-advances-a-guest-alone.md) verified both carrier roles and guest cargo after Continue and an IP reconnect. Both clients followed the host's endless reset and recovered its loop counter on Continue. New mid-run cuts [restore the stock geyser placements](../backlog/done/1.0-the-restore-cancels-its-own-wait.md#placement-recovery) before applying the saved liquid types. The critical patient's lab outcome has its own evidence below.
 3. **The living group controls ordinary layer progression.** `LayerPanelGate` drives host visibility and supplies the host's Continue decision. The [layer panel regression](#layer-panel-and-continue) covers the host above the floor. A live check with the host dead and the changed layer-end movement setting remains open.
 4. **The world entity matrix has a scope hole.** Its 67 rows have 48 `covered` and 19 `excluded` verdicts. It checks listed rows and their narrative alignment. The formal types named above are outside those rows. Native `GuardSpawner` creates guards, `LaserDroneScript` can damage buildings and blocks, and `FanTrap` can damage blocks and spawn scrap. First establish whether generic dispatch covers each write or the local simulation can repeat it. Record each owner and a short host/guest scenario before adding a new wire event.
+
+The native read distinguishes three paths that need separate multiplayer witnesses.
+The lab spawner uses each client's body distance and escape clock, while its guard
+has a `BuildingEntity` and can reach generic runtime-creation handling. Stage one
+guest's escape and count the guard on each side before and after the spawn.
+The fan performs building, item and terrain writes on a blade crossing from
+`OnWillRenderObject`. The laser drone aims at the local body and writes building
+health directly alongside terrain and target damage. Both terrain writers reach
+the generic `DamageBlock` hook, whose report does not identify the source as a
+fan or a drone; the building health relay has explicit melee, explosion and cactus
+callers. A useful fixture compares the same object or cell with one observer and
+with two observers, including its loot if a native break occurs.
 
 ## Version delta routing
 
@@ -94,9 +106,43 @@ The follow-up on game build `26666273` and CUO `0.1.0+9cd70d9a842a0f7ed888b08085
 | Solo menu save and Continue | Role `None` throughout, 43 live rows before and after, and 43 native bodies after entry. Both saved IDs returned at health 41.25 and 37.125. The saved kill stayed absent. 34.2 s through cleanup. |
 | Two clients on depth 1 | Native descent from depth 0, then menu save and Continue. The manifest carried layer and depth 1. Both sides read 42 roster rows and 42 bodies, the same two saved IDs and health values, and the genuine kill stayed absent. The 82.6 s run also staged the ending baseline. |
 
-The long-batch save and native fact defects remain open. Candidate qualification still depends on a green milestone.
+Candidate qualification still depends on the full milestone, including preservation of the long-batch save and restore results.
 
 ## Latest full milestone
+
+`release-milestone-20261130-03` used game `26666273` and CUO
+`0.1.0+df335d356db06741280baade05acf68e732c3425`. Three boxed clients covered
+68 cases in 1,055.6 s through cleanup. The desktop crash run on the same
+artifact added one pass in 87.1 s. The combined milestone recorded 67/69.
+All owned clients exited and the desktop display settings matched.
+
+| Case | Time | Milestone result |
+| --- | ---: | --- |
+| `world-census`, `medical-dose` | 3.5 s, 9.8 s | Passed, with matching building counts and the patient's dose measured. |
+| `save-continue-reentry`, `cargo-pod` | 89.1 s, 42.6 s | Passed, including repeated world-fact restore and cargo retention after IP reconnect. |
+| `two-member-continue` | 51.2 s | Passed, with zero epoch-mismatch drops on either guest. |
+| `ending` | 43.1 s | Both clients started the host's Merc branch at depth 10. The fixture counted an earlier scripted Merc start from the solo-lock case at depth 11. |
+| `endless-heart` | 20.5 s | The case inherited the open Merc cutscene. Both bodies reached depth 1, loop 1. The guest's movement lock was still set at the first settled read. |
+| `host-crash-restart` | 53.3 s | Passed independently on desktop with the archive-only marker check and zero errors in both clients' case windows. |
+
+The same deployed artifact passed the seven-case `milestone-ending-followup-20261130-01`
+after the fixture limited the ending-start count to the current action and waited
+for the playable state after the Heart reset. The prefix included character choice,
+the last-layer gate, the scripted Merc start from solo-lock and cargo travel.
+`ending` passed in 47.0 s. `endless-heart` passed in 56.1 s with both original
+bodies movable at depth 1 and both clients reading loop 1 again after Continue.
+This supplies passing evidence for the two milestone failures on the same
+product artifact. It was a focused fixture rerun in a separate session.
+
+`crash-live-marker-20261130-01` added a guest body read to the same build's
+desktop crash case. Both archives held the guest's `CrashGuest` item, swatch 5,
+with instance ID `10625495533`. After a solo Continue and IP-direct rejoin, the
+guest's body reported zero matching items. The rejoining peer had a new transport
+ID. The host logged an unclaimed `name-guest` file at Continue and sent no
+character hand-over during the new handshake. The earlier milestone pass covered
+archive durability only for this marker.
+
+### Earlier full milestone
 
 `release-milestone-20261130-02` ran on game build `26666273` and CUO
 `0.1.0+588f1a8eb4805caba700afee5f91e8a170ff160a`. A desktop host and two boxed guests

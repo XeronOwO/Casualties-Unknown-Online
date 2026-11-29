@@ -113,15 +113,17 @@ internal sealed class SaveContinueCase : AcceptanceCase
 		var mineX = Number(stagedMine, "mineX");
 		var mineY = Number(stagedMine, "mineY");
 		Require(mineX is not null && mineY is not null, "the staged mine names no position: " + Raw(stagedMine));
+		var trapMark = AcceptanceLog.Mark(context.HostLogPath);
 		var fired = await context.RecipeAsync("trap-trigger", cancellationToken,
 			("x", mineX!.Value.ToString("0.##", CultureInfo.InvariantCulture)),
 			("y", mineY!.Value.ToString("0.##", CultureInfo.InvariantCulture))).ConfigureAwait(false);
 		context.Read("blast", fired);
 		Require(Boolean(fired, "ok"), "the mine did not fire: " + Raw(fired));
 
-		// The mine's fuse is 0.8 s of game time; the kernel records the explosion's rows when it
-		// lands, and the cut must be taken after them. This is that duration, not a poll budget.
-		await Task.Delay(TimeSpan.FromMilliseconds(1200), cancellationToken).ConfigureAwait(false);
+		var blastFact = string.Create(CultureInfo.InvariantCulture, $"[TrapDropFlush] kind=MineExploded pos=({mineX.Value:F1},{mineY.Value:F1})");
+		var flushed = await AcceptanceLog.WaitAsync(context.HostLogPath, trapMark, blastFact, TimeSpan.FromSeconds(12), cancellationToken).ConfigureAwait(false);
+		Require(flushed is not null, "the staged mine did not flush its explosion and drops before the cut: " + blastFact);
+		context.Note(flushed!);
 
 		// The blast drops the host's hand item: `.acceptance/fp-batch-1` read `[ItemDropped] lantern
 		// (id 1705102016513) at (18.2,450.6)` between the mid-run cut and the second cut, so the second

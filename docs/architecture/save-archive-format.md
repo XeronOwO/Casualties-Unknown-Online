@@ -175,8 +175,8 @@ The cell is the identity of every fact, so no offset or instance id is stored.
 `world-transients.json` carries the transient set the cut captured, keyed by `kind`: `keypad`
 carries `{position, code}` and `geyser` carries `{position, liquidType}` — both DECIDED values that
 must be carried and never re-rolled — and `radiation-line` carries `{active, timeGone}`. The
-payloads are the same wire DTOs the late-joiner snapshot already sends, so a restore hands the
-existing appliers their own shape instead of introducing a second validation path. A layer-end cut
+payloads use the late-joiner DTOs. `generated-spikes` carries a `generatedSpikes` array of
+`{x, y, rotation, supportX, supportY, spent}` from stock roots in the live layer. A layer-end cut
 records no in-layer fact at all — the layer it names is regenerated from the run baseline — so both
 files are empty arrays for one, and the encoder writes that empty form regardless of what a caller
 gathered. The same rule covers `items.json` and `world-entities.json`: a WORLD-ROOTED item row (a

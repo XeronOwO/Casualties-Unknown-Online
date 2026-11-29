@@ -335,6 +335,10 @@ internal sealed class WorldCutWriter(
 			{
 				transients.Add(SaveWorldTransientRow.OfGeneratedGeysers(placements));
 			}
+			if (capture.GeneratedSpikes is { } spikes)
+			{
+				transients.Add(SaveWorldTransientRow.OfGeneratedSpikes(spikes));
+			}
 		}
 
 		// Debug, not Information: the commit line of this same cut reports these two

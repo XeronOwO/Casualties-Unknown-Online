@@ -56,7 +56,9 @@ internal sealed class WorldFactRestore(
 		var keypads = new List<KeypadEntryMsg>();
 		var geysers = new List<GeyserStateEntryMsg>();
 		IReadOnlyList<SaveGeneratedGeyserPlacement>? generatedGeysers = null;
+		IReadOnlyList<SaveGeneratedSpikePlacement>? generatedSpikes = null;
 		var layoutCount = 0;
+		var spikeLayoutCount = 0;
 
 		foreach (var row in blocks)
 		{
@@ -103,6 +105,10 @@ internal sealed class WorldFactRestore(
 					layoutCount++;
 					generatedGeysers = row.GeneratedGeysers;
 					break;
+				case SaveWorldTransientRow.GeneratedSpikesKind when row.GeneratedSpikes is not null:
+					spikeLayoutCount++;
+					generatedSpikes = row.GeneratedSpikes;
+					break;
 				default:
 					damage.Add($"an unreadable {row.Describe()} row was not applied");
 					log.LogWarning("Restored world-transient row {Row} carries no applicable payload; it is not applied.", row.Describe());
@@ -123,7 +129,13 @@ internal sealed class WorldFactRestore(
 			damage.Add("the archive carried more than one generated geyser layout");
 			generatedGeysers = null;
 		}
-		return ApplyNativeHalf(damage, keypads, geysers, nativeDamages, nativeRunFields, generatedGeysers);
+		if (spikeLayoutCount > 1)
+		{
+			damage.Add("the archive carried more than one generated spike layout");
+			generatedSpikes = null;
+		}
+
+		return ApplyNativeHalf(damage, keypads, geysers, nativeDamages, nativeRunFields, generatedGeysers, generatedSpikes);
 	}
 
 	/// <summary>
@@ -139,11 +151,12 @@ internal sealed class WorldFactRestore(
 		List<GeyserStateEntryMsg> geysers,
 		List<BlockDamageEntryMsg> nativeDamages,
 		SaveNativeRunFields? nativeRunFields,
-		IReadOnlyList<SaveGeneratedGeyserPlacement>? generatedGeysers)
+		IReadOnlyList<SaveGeneratedGeyserPlacement>? generatedGeysers,
+		IReadOnlyList<SaveGeneratedSpikePlacement>? generatedSpikes)
 	{
 		var runFields = TakeRunFields(nativeRunFields, damage);
 		var nativeCount = nativeDamages.Count;
-		if (keypads.Count + geysers.Count + nativeCount == 0 && runFields is null && generatedGeysers is null)
+		if (keypads.Count + geysers.Count + nativeCount == 0 && runFields is null && generatedGeysers is null && generatedSpikes is null)
 		{
 			return damage;
 		}
@@ -153,6 +166,10 @@ internal sealed class WorldFactRestore(
 			if (generatedGeysers is not null)
 			{
 				damage.Add("the generated geyser layout was not restored (no native applier in this build)");
+			}
+			if (generatedSpikes is not null)
+			{
+				damage.Add("the generated spike layout was not restored (no native applier in this build)");
 			}
 			// Names what was actually LOST, not a zero count: a snapshot whose only
 			// native content is the run fields must not be reported as "0 keypad
@@ -178,6 +195,7 @@ internal sealed class WorldFactRestore(
 			nativeWorldFacts.ApplyKeypadCodes(keypads);
 			nativeWorldFacts.ApplyGeysers(geysers);
 			nativeWorldFacts.ApplyGeneratedGeysers(generatedGeysers);
+			nativeWorldFacts.ApplyGeneratedSpikes(generatedSpikes);
 			nativeWorldFacts.ApplyBlockDamages(nativeDamages);
 			if (runFields is { } fieldsToApply)
 			{

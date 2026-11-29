@@ -104,6 +104,9 @@ internal sealed class GameRestoredWorldFactSink(
 	public bool ApplyGeneratedGeysers(IReadOnlyList<SaveGeneratedGeyserPlacement> placements) =>
 		GeneratedGeyserLayout.Apply(placements, _log);
 
+	public bool ApplyGeneratedSpikes(IReadOnlyList<SaveGeneratedSpikePlacement> placements) =>
+		GeneratedSpikeLayout.Apply(placements, _log);
+
 	/// <inheritdoc />
 	public LiveWorldWriteOutcome ApplyGeysers(IReadOnlyList<GeyserStateEntryMsg> geysers)
 	{

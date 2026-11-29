@@ -37,6 +37,8 @@ internal sealed class FakeNativeWorldFacts : INativeWorldFacts
 	internal IReadOnlyList<GeyserStateEntryMsg> Geysers => _geysers;
 	internal IReadOnlyList<SaveGeneratedGeyserPlacement>? GeneratedGeysers { get; set; }
 	private IReadOnlyList<SaveGeneratedGeyserPlacement>? _pendingGeneratedGeysers;
+	internal IReadOnlyList<SaveGeneratedSpikePlacement>? GeneratedSpikes { get; set; }
+	private IReadOnlyList<SaveGeneratedSpikePlacement>? _pendingGeneratedSpikes;
 
 	/// <summary>The game's own partial-damage table as this fake holds it.</summary>
 	internal IReadOnlyList<BlockDamageEntryMsg> Damages => _damages;
@@ -102,7 +104,7 @@ internal sealed class FakeNativeWorldFacts : INativeWorldFacts
 		Calls.Add("capture-native");
 		return CaptureFailure is { } failure
 			? NativeWorldFactCapture.Unreadable(failure)
-			: new NativeWorldFactCapture([.. _keypads], [.. _geysers], [.. _damages], Failure: null, GeneratedGeysers);
+			: new NativeWorldFactCapture([.. _keypads], [.. _geysers], [.. _damages], Failure: null, GeneratedGeysers, GeneratedSpikes);
 	}
 
 	public IReadOnlyList<BlockDamageEntryMsg>? CaptureBlockDamages()
@@ -361,13 +363,19 @@ internal sealed class FakeNativeWorldFacts : INativeWorldFacts
 		_pending |= placements is not null;
 	}
 
+	public void ApplyGeneratedSpikes(IReadOnlyList<SaveGeneratedSpikePlacement>? placements)
+	{
+		_pendingGeneratedSpikes = placements is null ? null : [.. placements];
+		_pending |= placements is not null;
+	}
+
 	public bool HasPendingRestore => _pending;
 
 	public NativeWorldFactRestore ReadPendingRestore()
 	{
 		Calls.Add("read-pending");
 		return _pending
-			? new NativeWorldFactRestore([.. _keypads], [.. _geysers], [.. _damages], [.. _recipes], _pendingGeneratedGeysers)
+			? new NativeWorldFactRestore([.. _keypads], [.. _geysers], [.. _damages], [.. _recipes], _pendingGeneratedGeysers, _pendingGeneratedSpikes)
 			: NativeWorldFactRestore.Empty;
 	}
 
@@ -383,6 +391,8 @@ internal sealed class FakeNativeWorldFacts : INativeWorldFacts
 		Calls.Add("commit-pending");
 		GeneratedGeysers = _pendingGeneratedGeysers ?? GeneratedGeysers;
 		_pendingGeneratedGeysers = null;
+		GeneratedSpikes = _pendingGeneratedSpikes ?? GeneratedSpikes;
+		_pendingGeneratedSpikes = null;
 		_pending = false;
 	}
 
@@ -397,6 +407,7 @@ internal sealed class FakeNativeWorldFacts : INativeWorldFacts
 
 		Calls.Add("cancel-pending");
 		_pendingGeneratedGeysers = null;
+		_pendingGeneratedSpikes = null;
 		_pending = false;
 		_runFieldsPending = false;
 		_pendingClock = null;

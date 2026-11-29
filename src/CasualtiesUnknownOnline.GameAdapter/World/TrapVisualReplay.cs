@@ -240,15 +240,12 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 			return false;
 		}
 
-		if (Traverse.Create(spike).Field("activated").GetValue<bool>())
+		if (TrapStateActions.RestoreSpentSpike(spike) == TrapActionOutcome.AlreadyInState)
 		{
 			_log.LogWarning("[TrapEvent] SpikeStabbed at {Pos} already consumed locally — duplicate dropped.", position);
 			return true;
 		}
 
-		Traverse.Create(spike).Field("activated").SetValue(true);
-		spike.GetComponent<Animator>().Play("SpikeStab", -1, 1f); // the animation's END frame — the spent state
-		spike.GetComponent<BuildingEntity>().description = Locale.GetBuilding("spikestabberdscused");
 		_log.LogInformation("[TrapEvent] replayed SpikeStabbed at {Pos} at elapsed {Elapsed:F1} s.", position, elapsedSeconds);
 		return true;
 	}

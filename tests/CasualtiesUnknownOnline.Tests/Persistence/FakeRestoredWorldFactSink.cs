@@ -181,6 +181,15 @@ internal sealed class FakeRestoredWorldFactSink : IRestoredWorldFactSink
 		return !RejectGeyserLayout;
 	}
 
+	internal IReadOnlyList<SaveGeneratedSpikePlacement>? RestoredSpikeLayout { get; private set; }
+
+	public bool ApplyGeneratedSpikes(IReadOnlyList<SaveGeneratedSpikePlacement> placements)
+	{
+		Calls.Add("apply-spike-layout");
+		RestoredSpikeLayout = [.. placements];
+		return true;
+	}
+
 	public LiveWorldWriteOutcome ApplyRecipeUnlocks(IReadOnlyList<SaveRecipeUnlockRow> recipes)
 	{
 		Calls.Add("apply-recipes");

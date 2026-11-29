@@ -246,6 +246,9 @@ public interface INativeWorldFacts
 	/// <summary>Holds an authoritative generated geyser layout for the restored layer. Null denotes a legacy cut.</summary>
 	void ApplyGeneratedGeysers(IReadOnlyList<SaveGeneratedGeyserPlacement>? placements);
 
+	/// <summary>Queues an archived spike layout for the live world-entry seam.</summary>
+	void ApplyGeneratedSpikes(IReadOnlyList<SaveGeneratedSpikePlacement>? placements);
+
 	/// <summary>
 	/// Host only: apply the restored entries of the game's partial-damage list
 	/// absolutely (replace, never merge). A row this list's own cap refuses is

@@ -129,12 +129,12 @@ come back where they were when the cut was taken.
   9.3 m away. [The ticket](../../backlog/done/1.0-cut-outlives-a-felled-building.md) owns the reading.
 - **A refused restore child falls to the ground, not into nothing.** The accepted record is that the refused child is dropped into the world and reported, read across all three rows — the identity is kept because the item exists in the world rather than being destroyed.
 - **An in-flight restore account releases its arms.** A restore that finishes its account must release the entity and native arms it held rather than leaking them: the family's record ran its four named classes 66/66 with every row re-read as passed.
-- **Continue restores generated geyser placements before their liquid types.**
-  Mid-run cuts carry a `generated-geysers` layout with the native root positions and
-  support cells. An empty layout records a layer with no remaining generated geysers.
-  A cut without this row keeps its regenerated placements and restores liquid types
-  by position. A cut with the row reconciles missing and surplus stock roots before
-  the type pass. Runtime-spawned entities keep their own replay path.
+- **Continue restores stock trap placements before their per-object state.**
+  Mid-run cuts carry `generated-geysers` and `generated-spikes` layouts with root
+  positions and support cells. The spike layout also keeps rotation and the native spent
+  flag. Continue reconciles the stock roots before applying world-entity facts.
+  An empty layout removes the regenerated stock roots of its kind. A cut without the
+  layout uses the regenerated positions. Runtime-spawned entities keep their own replay path.
 - **A saved geyser type survives the object's own start.** `GeyserStateTable.Capture`
   includes started geysers and already restored types awaiting activation. `Apply`
   pairs one saved row with one live geyser, shortest distance first within six metres.

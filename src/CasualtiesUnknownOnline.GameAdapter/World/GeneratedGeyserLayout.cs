@@ -109,7 +109,7 @@ internal static class GeneratedGeyserLayout
 				var root = Object.Instantiate(prefab, new Vector3(placement.X, placement.Y, 0f), prefab.transform.rotation);
 				created.Add(root);
 				root.AddComponent<SpawnReplayMarker>();
-				BindSeat(world, root.GetComponent<BuildingEntity>(), new Vector2Int(placement.SupportX, placement.SupportY));
+				NativeBuildingSeat.Bind(world, root.GetComponent<BuildingEntity>(), new Vector2Int(placement.SupportX, placement.SupportY));
 			}
 		}
 		catch
@@ -121,18 +121,6 @@ internal static class GeneratedGeyserLayout
 			throw;
 		}
 		return true;
-	}
-
-	internal static void BindSeat(WorldGeneration world, BuildingEntity building, Vector2Int seat)
-	{
-		building.blockPlacedOn = seat;
-		var x = seat.x / WorldGeneration.CHUNKSIZE;
-		var y = seat.y / WorldGeneration.CHUNKSIZE;
-		if (building.requireGround && world.ChunkUpdated is { } updates
-			&& (uint)x < (uint)updates.GetLength(0) && (uint)y < (uint)updates.GetLength(1))
-		{
-			updates[x, y]?.AddListener(building.CheckSeating);
-		}
 	}
 
 	private sealed record NativeGeyser(GeyserScript Spout, BuildingEntity Building, SaveGeneratedGeyserPlacement Placement);

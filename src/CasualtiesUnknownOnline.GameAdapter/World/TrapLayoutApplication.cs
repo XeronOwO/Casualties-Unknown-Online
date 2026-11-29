@@ -168,6 +168,6 @@ internal sealed class TrapLayoutApplication(IWorldControl world, ILogger<TrapLay
 
 		// DistributeEntities places the geyser 0.6 above the hit and chooses support 0.5 below it.
 		var seat = world.WorldToBlockPos((Vector2)building.transform.position + Vector2.down * 1.1f);
-		GeneratedGeyserLayout.BindSeat(world, building, seat);
+		NativeBuildingSeat.Bind(world, building, seat);
 	}
 }

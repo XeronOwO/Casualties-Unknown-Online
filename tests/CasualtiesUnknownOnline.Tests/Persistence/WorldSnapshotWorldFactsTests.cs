@@ -627,6 +627,7 @@ public class WorldSnapshotWorldFactsTests
 		native.SeedKeypad(1, 2, "1234");
 		native.SeedGeyser(3, 4, 2);
 		native.GeneratedGeysers = [new(3f, 2.75f, 19, 49)];
+		native.GeneratedSpikes = [new(5f, 4.25f, 30f, 21, 50, Spent: true)];
 		using var fixture = WorldSaveFixture.Create("facts-native-capture", nativeWorldFacts: native);
 
 		var facts = fixture.Writer.CaptureMidRunFacts(WorldCutReason.Command, WorldCutKind.MidRun);
@@ -635,6 +636,7 @@ public class WorldSnapshotWorldFactsTests
 		Assert.Equal(2, Assert.Single(facts.Transients, row => row.Kind == SaveWorldTransientRow.GeyserKind).Geyser!.LiquidType);
 		var placements = Assert.Single(facts.Transients, row => row.Kind == SaveWorldTransientRow.GeneratedGeysersKind).GeneratedGeysers;
 		Assert.Equal(native.GeneratedGeysers, placements);
+		Assert.Equal(native.GeneratedSpikes, Assert.Single(facts.Transients, row => row.Kind == SaveWorldTransientRow.GeneratedSpikesKind).GeneratedSpikes);
 	}
 
 	[Theory]
@@ -733,6 +735,7 @@ public class WorldSnapshotWorldFactsTests
 	{
 		using var fixture = WorldSaveFixture.Create("facts-native-restore");
 		var placement = new SaveGeneratedGeyserPlacement(3f, 2.75f, 19, 49);
+		var spike = new SaveGeneratedSpikePlacement(5f, 4.25f, 30f, 21, 50, Spent: true);
 		WriteMidRunSnapshot(
 			fixture,
 			transients:
@@ -740,6 +743,7 @@ public class WorldSnapshotWorldFactsTests
 				SaveWorldTransientRow.OfKeypad(Keypad(1, 2, "1234")),
 				SaveWorldTransientRow.OfGeyser(new GeyserStateEntryMsg { Position = new NetVector2Msg(3f, 4f), LiquidType = 2 }),
 				SaveWorldTransientRow.OfGeneratedGeysers([placement]),
+				SaveWorldTransientRow.OfGeneratedSpikes([spike]),
 			]);
 
 		var native = new FakeNativeWorldFacts();
@@ -755,6 +759,7 @@ public class WorldSnapshotWorldFactsTests
 		Assert.Equal("1234", Assert.Single(native.Keypads).Code);
 		Assert.Equal(2, Assert.Single(native.Geysers).LiquidType);
 		Assert.Equal(placement, Assert.Single(native.ReadPendingRestore().GeneratedGeysers!));
+		Assert.Equal(spike, Assert.Single(native.ReadPendingRestore().GeneratedSpikes!));
 	}
 
 	[Fact]

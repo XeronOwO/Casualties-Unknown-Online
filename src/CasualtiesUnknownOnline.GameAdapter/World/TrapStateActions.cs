@@ -23,6 +23,23 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// </summary>
 internal static class TrapStateActions
 {
+	private static readonly AccessTools.FieldRef<SpikeStabberScript, bool> SpikeActivated =
+		AccessTools.FieldRefAccess<SpikeStabberScript, bool>("activated");
+
+	internal static bool IsSpikeSpent(SpikeStabberScript spike) => SpikeActivated(spike);
+
+	internal static TrapActionOutcome RestoreSpentSpike(SpikeStabberScript spike)
+	{
+		if (IsSpikeSpent(spike))
+		{
+			return TrapActionOutcome.AlreadyInState;
+		}
+
+		SpikeActivated(spike) = true;
+		spike.GetComponent<Animator>().Play("SpikeStab", -1, 1f);
+		spike.GetComponent<BuildingEntity>().description = Locale.GetBuilding("spikestabberdscused");
+		return TrapActionOutcome.Applied;
+	}
 	/// <summary>Shuttle door: activate + replay the TRIGGER sound (shuttleNotice,
 	/// ShuttleStartOpen.cs:53 — the collision-only sound the peers never hear),
 	/// then the entity's own Update drives the door animation and the moving
@@ -234,7 +251,7 @@ internal static class TrapStateActions
 	/// above, exactly like the trigger side.</summary>
 	internal static TrapActionOutcome ApplySpike(SpikeStabberScript spike)
 	{
-		if (Traverse.Create(spike).Field("activated").GetValue<bool>())
+		if (IsSpikeSpent(spike))
 		{
 			return TrapActionOutcome.AlreadyInState; // already consumed — a duplicate event
 		}

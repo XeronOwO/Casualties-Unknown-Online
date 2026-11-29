@@ -400,15 +400,18 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 	{
 		SaveWorldTransientRow.KeypadKind => HasPosition(entry, "keypad") && HasAllProperties(entry, "keypad", "code"),
 		SaveWorldTransientRow.GeyserKind => HasPosition(entry, "geyser") && HasAllProperties(entry, "geyser", "liquidType"),
-		SaveWorldTransientRow.GeneratedGeysersKind => IsGeneratedGeyserLayout(entry),
+		SaveWorldTransientRow.GeneratedGeysersKind => IsGeneratedLayout(entry, "generatedGeysers", hasSpikeState: false),
+		SaveWorldTransientRow.GeneratedSpikesKind => IsGeneratedLayout(entry, "generatedSpikes", hasSpikeState: true),
 		SaveWorldTransientRow.RadiationLineKind => HasAllProperties(entry, "radiationLine", "active", "timeGone"),
 		_ => false,
 	};
 
-	private static bool IsGeneratedGeyserLayout(JsonElement entry) =>
-		entry.TryGetProperty("generatedGeysers", out var layout) && layout.ValueKind == JsonValueKind.Array
+	private static bool IsGeneratedLayout(JsonElement entry, string property, bool hasSpikeState) =>
+		entry.TryGetProperty(property, out var layout) && layout.ValueKind == JsonValueKind.Array
 		&& layout.EnumerateArray().All(position => position.ValueKind == JsonValueKind.Object
 			&& HasFiniteSingle(position, "x") && HasFiniteSingle(position, "y")
+			&& (!hasSpikeState || (HasFiniteSingle(position, "rotation")
+				&& position.TryGetProperty("spent", out var spent) && spent.ValueKind is JsonValueKind.True or JsonValueKind.False))
 			&& position.TryGetProperty("supportX", out var sx) && sx.ValueKind == JsonValueKind.Number && sx.TryGetInt32(out _)
 			&& position.TryGetProperty("supportY", out var sy) && sy.ValueKind == JsonValueKind.Number && sy.TryGetInt32(out _));
 

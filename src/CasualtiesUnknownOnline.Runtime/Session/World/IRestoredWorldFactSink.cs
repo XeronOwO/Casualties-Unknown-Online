@@ -53,6 +53,9 @@ internal interface IRestoredWorldFactSink
 	/// <summary>Reconciles the generated stock geysers before their saved liquid types are applied.</summary>
 	bool ApplyGeneratedGeysers(IReadOnlyList<SaveGeneratedGeyserPlacement> placements);
 
+	/// <summary>Restores the positions of generated spike traps before their spent state is applied.</summary>
+	bool ApplyGeneratedSpikes(IReadOnlyList<SaveGeneratedSpikePlacement> placements);
+
 	/// <summary>
 	/// Write the restored recipe unlock table. It lands HERE rather than at the
 	/// native save slot because the game rebuilds <c>Recipes.recipes</c> in

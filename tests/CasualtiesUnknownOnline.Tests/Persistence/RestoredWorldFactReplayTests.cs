@@ -492,6 +492,27 @@ public sealed class RestoredWorldFactReplayTests
 	}
 
 	[Fact]
+	public void ApplyIfPending_RestoresSpikePlacementBeforeItsConsumedState()
+	{
+		var facts = new FakeWorldFactSource();
+		var native = new FakeNativeWorldFacts();
+		var sink = new FakeRestoredWorldFactSink();
+		var spent = new EntityEventMsg { Kind = EntityEventKind.SpikeStabbed, Position = new NetVector2Msg(8f, 12f) };
+		var entities = new FakeRestoredWorldEntitySource { Armed = true, Sequence = Attempt, Facts = new([spent], [], []) };
+		var replay = new RestoredWorldFactReplay(
+			facts, native, sink, new RecordingLogger<RestoredWorldFactReplay>(), worldEntities: entities);
+		var placement = new SaveGeneratedSpikePlacement(8f, 12f, 45f, 20, 24, Spent: true);
+		native.ApplyGeneratedSpikes([placement]);
+
+		replay.ApplyIfPending();
+
+		Assert.Equal(placement, Assert.Single(sink.RestoredSpikeLayout!));
+		Assert.True(sink.Calls.IndexOf("apply-spike-layout") < sink.Calls.IndexOf("apply-world-entities"));
+		Assert.Single(sink.WrittenWorldEntities);
+		Assert.False(replay.HasPending);
+	}
+
+	[Fact]
 	public void ApplyIfPending_WithAnUnarmedWorldEntitySource_ReportsOnlyTheHalvesTheRestoreOwes()
 	{
 		// A layer-end cut drops the entity half BEFORE the audit begins, so this seam

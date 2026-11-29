@@ -23,6 +23,7 @@ public sealed class SaveWorldTransientRow
 
 	public GeyserStateEntryMsg? Geyser { get; init; }
 	public IReadOnlyList<SaveGeneratedGeyserPlacement>? GeneratedGeysers { get; init; }
+	public IReadOnlyList<SaveGeneratedSpikePlacement>? GeneratedSpikes { get; init; }
 
 	public RadiationLineStateMsg? RadiationLine { get; init; }
 
@@ -35,6 +36,9 @@ public sealed class SaveWorldTransientRow
 	public static SaveWorldTransientRow OfGeneratedGeysers(IReadOnlyList<SaveGeneratedGeyserPlacement> placements) =>
 		new() { Kind = GeneratedGeysersKind, GeneratedGeysers = placements };
 
+	public static SaveWorldTransientRow OfGeneratedSpikes(IReadOnlyList<SaveGeneratedSpikePlacement> placements) =>
+		new() { Kind = GeneratedSpikesKind, GeneratedSpikes = placements };
+
 	public static SaveWorldTransientRow OfRadiationLine(RadiationLineStateMsg state) =>
 		new() { Kind = RadiationLineKind, RadiationLine = state };
 
@@ -44,6 +48,7 @@ public sealed class SaveWorldTransientRow
 		KeypadKind => $"keypad at {Position(Keypad?.Position)}",
 		GeyserKind => $"geyser at {Position(Geyser?.Position)}",
 		GeneratedGeysersKind => "generated geyser layout",
+		GeneratedSpikesKind => "generated spike layout",
 		RadiationLineKind => $"radiation-line active={RadiationLine?.Active.ToString() ?? "?"}",
 		_ => $"<{Kind}>",
 	};
@@ -54,5 +59,6 @@ public sealed class SaveWorldTransientRow
 	public const string KeypadKind = "keypad";
 	public const string GeyserKind = "geyser";
 	public const string GeneratedGeysersKind = "generated-geysers";
+	public const string GeneratedSpikesKind = "generated-spikes";
 	public const string RadiationLineKind = "radiation-line";
 }

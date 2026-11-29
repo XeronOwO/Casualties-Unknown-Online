@@ -464,7 +464,13 @@ docs/design/AGENTS.md | keep | spec | docs/architecture/surfaces.md
 docs/contracts/design-comprehension-baseline.txt | keep | loaded | tests/CasualtiesUnknownOnline.NormativeGates.Tests/DesignComprehensionGateTests.cs
 docs/design/INDEX.md | keep | spec | docs/design/AGENTS.md
 docs/design/audit/README.md | keep | spec | docs/design/INDEX.md
-docs/design/audit/code.md | rework | none | docs/backlog/todo/1.0-split-the-code-audit-ledger.md
+docs/design/audit/code.md | keep | index | docs/design/INDEX.md
+docs/design/audit/code-mechanics.md | keep | claim | docs/design/audit/code.md
+docs/design/audit/code-items.md | keep | claim | docs/design/audit/code.md
+docs/design/audit/code-surfaces.md | keep | claim | docs/design/audit/code.md
+docs/design/audit/code-model.md | keep | claim | docs/design/audit/code.md
+docs/design/audit/code-cross-cutting.md | keep | claim | docs/design/audit/code.md
+docs/design/audit/code-implementation.md | keep | claim | docs/design/audit/code.md
 docs/design/audit/sweep.md | keep | spec | docs/design/INDEX.md
 docs/design/audit/native.md | keep | spec | docs/design/INDEX.md
 docs/design/surfaces/README.md | keep | spec | docs/design/INDEX.md
@@ -1420,7 +1426,7 @@ docs/backlog/done/1.0-player-death-stats-missing.md | keep | claim | docs/backlo
 docs/backlog/done/split-session-service.md | keep | claim | docs/backlog/README.md
 docs/backlog/done/1.0-guest-joins-with-a-role-and-no-world.md | keep | claim | docs/backlog/README.md
 docs/backlog/done/1.0-a-host-leaving-the-world-strands-the-members.md | keep | claim | docs/backlog/README.md
-docs/backlog/todo/1.0-split-the-code-audit-ledger.md | keep | index | docs/backlog/README.md
+docs/backlog/done/1.0-split-the-code-audit-ledger.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/1.0-the-save-cut-that-never-commits.md | keep | index | docs/backlog/README.md
 docs/backlog/done/1.0-the-game-window-never-takes-the-front.md | keep | index | docs/backlog/README.md
 docs/backlog/review/1.0-the-run-change-arrives-after-its-batches.md | keep | index | docs/backlog/README.md

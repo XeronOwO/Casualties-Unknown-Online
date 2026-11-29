@@ -83,7 +83,7 @@ Every page of the corpus, one line each. `AGENTS.md` states the rules the pages 
 | Page | Holds |
 |---|---|
 | `audit/README.md` | every ticket against the code and the corpus, one row each |
-| `audit/code.md` | every corpus page against the code, both directions |
+| [Code audit index](audit/code.md) | six area ledgers that compare the corpus with implementation |
 | `audit/sweep.md` | every production file, block by block, with its status |
 | `audit/native.md` | the historical Demo native sweep, area by area. Use the release audit for current scope |
 

@@ -83,7 +83,7 @@ roll is the shooter's own.
 
 ## Records
 
-- `docs/design/audit/code.md` row 119 (the `GameAdapter/Items` block) and row 110 (the one-shot sound rule on
+- `docs/design/audit/code-implementation.md` row 119 (the `GameAdapter/Items` block) and `docs/design/audit/code-surfaces.md` row 110 (the one-shot sound rule on
   `surfaces/remote-body-presentation.md`), where the gun's fire event is the worked example of "a one-shot sound is relayed
   with its clip identity".
 - `docs/design/surfaces/remote-body-presentation.md` — the presentation rules the fire event obeys.

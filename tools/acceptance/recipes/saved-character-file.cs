@@ -1,6 +1,6 @@
 // recipe: saved-character-file
 // args: guest=s
-// returns: ok, found, count, items (id/label/swatch per stored item)
+// returns: ok, found, count, items (id/instanceId/label/swatch per stored item)
 //
 // Reads the HOST's newest world's live.cuoz: the archive is a zip and the
 // characters live inside it as characters/<playerKey>.json (the world folder
@@ -44,7 +44,8 @@
 						var itemId = item.TryGetProperty("itemId", out var iid) && iid.ValueKind == System.Text.Json.JsonValueKind.String ? iid.GetString() : "";
 						var label = item.TryGetProperty("label", out var lbl) && lbl.ValueKind == System.Text.Json.JsonValueKind.String ? lbl.GetString() : "";
 						var swatch = item.TryGetProperty("colorSwatch", out var sw) && sw.ValueKind == System.Text.Json.JsonValueKind.Number ? sw.GetInt32() : 0;
-						records.Append("{\"id\":\"").Append((itemId ?? "").Replace("\"", "'")).Append("\",\"label\":\"").Append((label ?? "").Replace("\"", "'")).Append("\",\"swatch\":").Append(swatch).Append('}');
+						var identity = item.TryGetProperty("instanceId", out var iidValue) && iidValue.ValueKind == System.Text.Json.JsonValueKind.Number ? iidValue.GetUInt64() : 0UL;
+						records.Append("{\"id\":\"").Append((itemId ?? "").Replace("\"", "'")).Append("\",\"label\":\"").Append((label ?? "").Replace("\"", "'")).Append("\",\"swatch\":").Append(swatch).Append(",\"instanceId\":\"").Append(identity).Append("\"}");
 						count++;
 						if (item.TryGetProperty("contents", out var contents) && contents.ValueKind == System.Text.Json.JsonValueKind.Array) {
 							for (var c = contents.GetArrayLength() - 1; c >= 0; c--) { stack.Push(contents[c]); }

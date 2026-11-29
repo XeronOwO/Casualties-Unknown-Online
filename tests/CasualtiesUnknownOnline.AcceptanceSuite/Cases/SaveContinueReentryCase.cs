@@ -80,6 +80,8 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		context.Read("first entry geysers", firstGeysers);
 		context.Read("first entry member bag", firstBag);
 		Require(HasItem(firstStored, "MemberColor", 5), "the first entry lost the stored character: " + Raw(firstStored));
+		var storedId = MarkerInstanceId(firstStored);
+		await CheckMemberMarkerIdentityAsync(context, storedId, "first entry", cancellationToken).ConfigureAwait(false);
 		var firstGeyserRows = GeyserRows(firstGeysers);
 		Require(firstGeyserRows.Count > 0, "the first entry's geyser table is empty: " + Raw(firstGeysers));
 		var firstHostBag = await context.RecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
@@ -125,6 +127,8 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 			context.Read("second entry member bag", secondBag);
 
 			Require(HasItem(secondStored, "MemberColor", 5), "the second entry lost the stored character: " + Raw(secondStored));
+			Require(MarkerInstanceId(secondStored) == storedId, "the second cut reassigned the member's marker ID: " + Raw(secondStored));
+			await CheckMemberMarkerIdentityAsync(context, storedId, "second entry", cancellationToken).ConfigureAwait(false);
 			var secondHostBag = await context.RecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
 			context.Read("second entry host bag", secondHostBag);
 			Require(DetailsCopies(secondHostBag, "HostColor", 3) >= 1, "the second continue did not restore the host's own body from the game's save: " + Raw(secondHostBag));
@@ -215,6 +219,33 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		}
 
 		return await WaitForMarkerAsync(context, cancellationToken).ConfigureAwait(false);
+	}
+
+	private static string MarkerInstanceId(JsonElement? stored)
+	{
+		var markers = stored!.Value.GetProperty("items").EnumerateArray()
+			.Where(item => Text(item, "label") == "MemberColor" && Text(item, "swatch") == "5").ToArray();
+		Require(markers.Length == 1, "the archive must carry exactly one member marker: " + stored);
+		var id = Text(markers[0], "instanceId");
+		Require(id.Length > 0 && id != "0", "the archived member marker has no instance ID: " + markers[0]);
+		return id;
+	}
+
+	private static async Task CheckMemberMarkerIdentityAsync(CaseContext context, string id, string entry, CancellationToken cancellationToken)
+	{
+		var body = await context.MemberRecipeAsync("body-marker", cancellationToken,
+			("label", "MemberColor"), ("swatch", "5")).ConfigureAwait(false);
+		context.Read(entry + " member marker identity", body);
+		Require(Boolean(body, "ok") && Text(body, "count") == "1" && Text(body, "instanceId") == id,
+			"the member's marker did not adopt the archived instance ID " + id + ": " + body);
+
+		var member = context.MemberId.ToString(CultureInfo.InvariantCulture);
+		var kernel = await context.RecipeAsync("container-read", cancellationToken, ("mode", "host"), ("guest", member)).ConfigureAwait(false);
+		Require(Boolean(kernel, "ok") && kernel!.Value.TryGetProperty("carried", out _), "the host's carried table was unavailable");
+		var owner = kernel!.Value.GetProperty("carried").EnumerateArray()
+			.Where(row => Text(row, "id") == id).Select(row => Text(row, "owner")).SingleOrDefault();
+		context.Note($"{entry}: archived marker {id} is carried by member {owner} in the host kernel");
+		Require(owner == member, "the host kernel did not seat the archived marker under the rejoined member: " + id);
 	}
 
 	private static async Task<JsonElement?> FindItemAsync(CaseContext context, CancellationToken cancellationToken)

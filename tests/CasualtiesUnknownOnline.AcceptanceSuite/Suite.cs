@@ -1120,7 +1120,7 @@ internal abstract class AcceptanceCase
 	/// <summary>
 	/// What the case costs the suite. <see cref="CaseCost.InRun"/> cases verify inside one world and
 	/// restore their own mutation; <see cref="CaseCost.NewWorld"/> cases need a fresh run or end the
-	/// world; <see cref="CaseCost.ClientRestart"/> cases need a process (or a first-world character).
+	/// world; <see cref="CaseCost.ClientRestart"/> cases recreate a game process.
 	/// The report groups by this value so a fast regression run can select only the cheap group.
 	/// </summary>
 	public virtual CaseCost Cost => CaseCost.InRun;

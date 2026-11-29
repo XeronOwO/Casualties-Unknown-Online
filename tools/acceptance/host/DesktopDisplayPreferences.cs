@@ -46,14 +46,9 @@ internal static class DesktopDisplayPreferences
 			File.WriteAllText(pending, JsonSerializer.Serialize(receipt));
 			File.Move(pending, Journal);
 
-			var info = new ProcessStartInfo("dotnet") { UseShellExecute = false, CreateNoWindow = true };
-			foreach (var argument in new[] { Assembly.GetExecutingAssembly().Location, WatchCommand,
-				receipt.Pid.ToString(CultureInfo.InvariantCulture), receipt.Started.ToString(CultureInfo.InvariantCulture) })
-			{
-				info.ArgumentList.Add(argument);
-			}
-
-			return Process.Start(info) ?? throw new InvalidOperationException("The desktop display watcher did not start.");
+			var command = FormattableString.Invariant(
+				$"dotnet.exe \"{Assembly.GetExecutingAssembly().Location}\" {WatchCommand} {receipt.Pid} {receipt.Started}");
+			return ClientLauncher.StartDetachedDisplayWatcher(command);
 		}
 		finally
 		{

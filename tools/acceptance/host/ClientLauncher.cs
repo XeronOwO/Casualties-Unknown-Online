@@ -369,7 +369,30 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		Log($"{name} launch dispatched (PID {created.dwProcessId})");
 	}
 
+	internal static Process StartDetachedDisplayWatcher(string commandLine)
+	{
+		// A relaunch runs beneath the suite's redirected output. The watcher outlives that launcher, so inheriting
+		// even a nonstandard copy of a pipe handle would keep the completed suite from reaching EOF until the game exits.
+		var info = new StartupInfo { cb = Marshal.SizeOf<StartupInfo>() };
+		if (!CreateProcess(null, commandLine, nint.Zero, nint.Zero, false, CreateNoWindow,
+			nint.Zero, null, ref info, out var created))
+		{
+			throw new InvalidOperationException($"The desktop display watcher did not start: {Marshal.GetLastWin32Error()}");
+		}
+
+		try
+		{
+			return Process.GetProcessById(created.dwProcessId);
+		}
+		finally
+		{
+			CloseHandle(created.hThread);
+			CloseHandle(created.hProcess);
+		}
+	}
+
 	private const int CreateSuspended = 0x4;
+	private const int CreateNoWindow = 0x08000000;
 	private const int StartfUseShowWindow = 0x1;
 	private const short SwShowNoActivate = 4;
 

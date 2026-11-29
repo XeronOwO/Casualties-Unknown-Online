@@ -15,11 +15,6 @@ internal sealed class CraftingCase : AcceptanceCase
 
 	public override string Name => "crafting";
 
-	// Needs the character's unspent starting materials: it is registered before any case that spends
-	// them, so a single run still reaches it with a craftable recipe in hand.
-
-	public override CaseCost Cost => CaseCost.ClientRestart;
-
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);

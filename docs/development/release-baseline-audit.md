@@ -63,16 +63,31 @@ Both clients exited and the desktop settings matched the pre-run snapshot.
 | `save-write-interrupted` | 25.1 s | 14/2, 17/0 | The staged archive corruption triggered the expected reader errors. Continue selected the second command backup and recovered the member's swatch 7. |
 | `save-continue-reentry` | 75.9 s | 58/0, 29/0 | Both entries restored 91/91 geyser types with zero refused rows. Host and member kept their own item markers. |
 
-**Enemy identity across Continue.** Reading `enemies.json` directly across that run's cuts gives
-42 live rows throughout, with 0, 42, 84 and 126 removal rows after successive entries on layer 0.
-The live ID counters move from 0–41 to 42–83, 84–125 and 126–167 in the same ID epoch.
-`WorldRestoreApplier` restores the saved kernel roster. `EnemySyncCoordinator.EnsureMapping` allocates
-new IDs for the generated bodies. On the ensuing capture, `EnemyKernelProjection.Sync` issues a
-removal for each saved live ID missing from the capture. That explains the growth and invalidates the
-saved live identities at entry. Verify the restored health and on-screen counts separately. The next
-save slice should specify how the host binds a regenerated body to its saved ID and how older archives
-recover without a placement key. Exercise multiple continues, a survivor with damage, a genuine removal
-and runtime spawns, then check the member's roster against the host's.
+### Enemy identity across Continue
+
+On `1871bd4f2`, layer 0 held 42 live enemy rows while successive entries added 0, 42, 84 and 126 removals. The host
+assigned regenerated bodies fresh IDs and marked the saved live IDs removed on its next capture. A separate fault
+appeared on `30c777037`: the command cut carried both marked live enemies, then the menu entry destroyed the
+runtime-created one before the menu cut. Two consecutive focused runs read that disappearance directly in `enemies.json`.
+
+In-layer cuts now record placement beside the saved enemy facts. `EnemyRosterRestore` reuses generated bodies or
+recreates missing ones before publication, and the menu seam defers runtime-entity cleanup until the scene load proceeds.
+Archives without a complete placement roster regenerate native enemies and retain the old removal IDs. A missing prefab
+is reported by the live restore and its saved row is retained for a future Continue.
+
+The two-client run `enemy-roster-continue-20261129-03` used game build `26666273` and
+CUO `0.1.0+9cd70d9a842a0f7ed888b080852f5807e27bf46d`. It took 188.1 s including cleanup. Both clients exited and
+the desktop settings matched the pre-run snapshot.
+
+| Case | Time | Host/member warnings and errors | Evidence |
+| --- | ---: | --- | --- |
+| `save-continue` | 44.5 s | 34/0, 18/0 | Both item markers survived the restore and the host's live world accepted its recorded facts. |
+| `enemy-pairing` | 3.3 s | 0/0, 0/0 | The member's native enemy copies matched the restored host roster. |
+| `save-write-interrupted` | 23.9 s | 13/2, 15/0 | Expected reader errors after deliberately corrupting the test archive. The second command backup restored the member's marker. |
+| `save-continue-reentry` | 79.3 s | 57/0, 26/0 | Each menu cut had 52 live enemies and one removal. Both entries restored 52/52 bodies and both clients read the same saved IDs, health 41.25 for the wounded enemy and 37.125 for the runtime spawn. The killed ID was absent from each live roster. |
+
+The new code tests cover an empty roster, a partial roster, old archives, unplaced native bodies and repeated cuts.
+The live slice exercised multiplayer Continue. Solo Continue and other generated layers still need their own live readings.
 
 The long-batch save and native fact defects remain open, as does the 66-case verdict for this build.
 

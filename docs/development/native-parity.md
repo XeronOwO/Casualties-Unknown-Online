@@ -79,7 +79,6 @@ ticket names it, quotes the two lists, and the user decides — the substitute i
 
 ## Related reading
 
-- `AGENTS.md` — *Engineering Discipline* (gameplay first, entry mapping) and *Development Workflow*.
-- `docs/evidence/delivery-checklist.md` — the boxes that enforce this standard per cycle.
+- [Working agreement](../../AGENTS.md)
 - `docs/development/review-prompt.md` — the adversarial pass that asks these questions.
 - `docs/en/internals/` — why the runtime/adapter split exists.

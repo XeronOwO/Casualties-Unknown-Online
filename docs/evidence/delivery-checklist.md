@@ -1,17 +1,6 @@
-# Delivery checklist
+# Former delivery checklist
 
-Fill every box, then run `tools/check-delivery.ps1`. Each box needs the literal ` — evidence: ` followed by the evidence.
-
-- [ ] Design comprehension
-- [ ] Native parity
-- [ ] Native parity probe
-- [ ] Entry mapping
-- [ ] Mechanism inventory
-- [ ] Whole-family audit
-- [ ] Self-check table
-- [ ] Verification design
-- [ ] Plan approved by the user
-- [ ] Structure review done
-- [ ] Build + dotnet format + dotnet test normative gates pass
-- [ ] Release-cycle deployment/acceptance
-- [ ] FORBIDDEN
+This form documented the former per-cycle checklist. The active
+[workflow](../../AGENTS.md) describes how to review and verify a change.
+Past checklists are available in Git history. Acceptance evidence belongs
+with the ticket and the [verification record](verification.md).

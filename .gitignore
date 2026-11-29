@@ -67,7 +67,7 @@ nunit-*.xml
 .idea/
 .vscode/
 
-# DeepSeek Harness — local personal notes (never committed; gated by RepositoryGateTests.LocalContent_IsNeverCarriedByGit)
+# Local instructions and machine configuration
 AGENTS.local*.md
 *.local.md
 CLAUDE.local*.md

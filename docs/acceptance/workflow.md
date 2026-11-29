@@ -23,11 +23,10 @@ The listener instruments (`audio-watch3` and its siblings) record two different 
 
 ## 1. Entry and scope
 
-The unit of acceptance is a **batch**: the tickets waiting in `docs/backlog/review/` that the available
-dependencies can serve, accepted in one run. Acceptance costs a build, a deploy, two game clients and
-the setup of every scenario, so the run is planned across tickets — deploy once, launch once, work
-through every ticket's scenarios in that session — and is never started for a single ticket while
-another one waits on the same capability.
+Choose the cases that verify the changed behavior and group those that can
+share a deployed artifact, client pair and world. Use the [acceptance
+rules](AGENTS.md) to decide when the full suite fits the eight-minute budget.
+State which cases are in scope and which need another run or environment.
 
 A batch can also serve a ticket that is not in `review/` at all: a ticket kept in `todo/` by its
 remaining rows can still owe the machine reading of a row that landed and was tested in code. That row
@@ -43,12 +42,8 @@ A batch is bounded by the world it needs: tickets whose scenarios need different
 player counts are split into separate runs, and that split is part of the plan. Runs are serialised —
 only one two-client session exists on the machine at a time.
 
-An acceptance run is not a development cycle: it does not reset and does not fill
-`docs/evidence/delivery-checklist.md`, whose gate governs the development commit ("Deployment and
-multiplayer acceptance are the agent's actions, run after the commit per `docs/acceptance/` and outside
-this gate"), and it records that judgement in its own scope page (§7). What the run does owe the
-checklist is a verdict on every row it claims, which is the same evidence the checklist's own step 9
-names.
+Record the verdict and measured evidence for each case the run claims.
+Use the evidence record in §7 and link it from the relevant ticket.
 
 ## 2. Dependency preflight — a gate, not a formality
 
@@ -297,15 +292,11 @@ never a residual, and never a pass.
 
 ## The wall-time reading
 
-The run reports the wall time it measured, and the last green reading is the one to compare against: **39 rows in
-254.1 s** (`.acceptance/full-41/report/report.md`, 2026-11-21, 39 of 39 green; before it 282.2 s in
-`.acceptance/full-r32b`, then 262.1 s and 272.7 s). The record copies the report's `Wall time` line, the suite wall, the
-shared pair setup and the per-case table exactly as the run wrote them, and names the reading it is compared against.
-
-A case that adds a row — or more than about a second — finds the time back (a cheaper setup, a merged world, a cut dead
-wait) or records on its ticket why the row needs it. The number never decides which rows run: every registered case runs
-in the one run, and a case that cannot run on this machine is named in the report as not run. The reading moves only when
-a green full run replaces it, never because a target was written down.
+Record the report's `Wall time`, shared setup and per-case durations.
+Compare runs with the same case scope and capabilities. If the full suite
+exceeds eight minutes, measure the relevant cases and report the rest as
+unrun. The [acceptance duration ticket](../backlog/in-progress/1.0-one-acceptance-run-covers-every-case.md)
+tracks the latest recorded timings and unexplained costs.
 
 ## 7. The record
 

@@ -32,7 +32,8 @@ The fix uses the shape this repository already trusts, a stated rule plus a mach
 - **The budget is a gate.** A normative gate asserts every committed `NN-*.md` step file is under 3 KB and that the set
   is complete (a floor), pinned with a synthetic oversized sample, so the README's limit stops being advice.
 - **The files say the rules; the reasons move.** Each compressed file keeps every checkable rule as one sentence and
-  points at the page that already owns the detail. The measured history moves to `docs/development/rules/why.md`.
+  points at the page that already owns the detail. The measured history is at
+  `docs/development/rules/why.md` in revision `895f80871`.
   Nothing is deleted: a rule survives in its step file, the evidence for it survives in `why.md`.
 
 ## What must NOT change

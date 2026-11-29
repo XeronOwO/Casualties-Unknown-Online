@@ -16,8 +16,8 @@ through.
    what may reference what, and the traps this tree is known for.
 4. [Writing documentation](documentation-standard.md) — the two mirrored blocks, the page shape, and
    how a pair is kept in sync.
-5. [Review and delivery](review-and-delivery.md) — the hard order from "understood" to "committed",
-   the delivery checklist, and the commit convention.
+5. [Review and delivery](review-and-delivery.md) — how to choose verification, record findings
+   and prepare a commit.
 
 Two registries stay outside these pages: the [rule-to-gate map](../../evidence/normative-gates.md)
 answers "which gate enforces this", and the [test parallelization record](../../evidence/test-parallelization.md)

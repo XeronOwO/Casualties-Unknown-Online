@@ -299,7 +299,7 @@ bookkeeping, its completion/cancel/terminal
 branches, its input-suppression patch and its sound-patch guard are gone; only the operators' own clients construct a
 `ShrapnelMinigame`.
 
-The rule this produced is in `docs/development/rules/13-acceptance.md` §"A row never invents behaviour": a row is a
+The acceptance rule this produced is recorded at revision `895f80871`. A row is a
 question about behaviour that exists, and an addition a player would notice is a product question for the user, parked
 until they answer it.
 

@@ -13,7 +13,7 @@ is the entry point for that evidence chain.
 | Build | `dotnet build` 0 warnings / 0 errors |
 | Format | Tracked-source `dotnet format` is clean; `--verify-no-changes` currently reports the generated `obj/Debug/net48/MyPluginInfo.cs`, so the documented baseline is “tracked sources clean” |
 | Architecture | `SourceShapeGateTests.Architecture_OneTopLevelTypePerFileAndAggregateLimits` passes, including the former Phase E guard ports |
-| Event/entity/delivery gates | `RepositoryGateTests` event-replay, entity-event-dispatch, and delivery-checklist tests pass |
+| Event and entity checks | `RepositoryGateTests` covers event replay and entity event dispatch |
 
 ## Gates
 
@@ -21,7 +21,7 @@ Run the canonical commands from [`AGENTS.md`](../../AGENTS.md) before committing
 changes. The normative source-shape gate is now part of `dotnet test`:
 
 - `tests/CasualtiesUnknownOnline.NormativeGates.Tests` — Roslyn syntax-tree gate
-  for AGENTS.md #7 (prefer `using`/aliases over fully qualified names), plus
+  for preferring `using` directives or aliases over fully qualified names, plus
   C# unit-test ports of the former `tools/check-*.ps1` gates in
   `SourceShapeGateTests` and `RepositoryGateTests`. The inventory of every
   normative rule's automation status is in
@@ -168,14 +168,11 @@ legacy-vs-kernel comparison. `tools/compare-itemtrace.ps1` compares a real log
 against a replay `SimTrace`. These are the strongest evidence that a fix preserved
 user-observable semantics.
 
-## Delivery checklist
+## Evidence for a change
 
-`docs/evidence/delivery-checklist.md` is the project's delivery-quality gate;
-`tools/check-delivery.ps1` validates it before a commit (every required box checked and carrying evidence), archives the
-cycle's record under `docs/evidence/checklists/`, and resets the boxes for the next cycle, and its census — a checklist that
-no longer declares one of the required boxes — by
-`DeliveryChecklistGateTests.DeliveryChecklist_DeclaresEveryRequiredBox`.
-Follow it for each delivery cycle; check boxes one at a time.
+Report the checks that ran and the behavior they cover. For live scenarios,
+link the evidence from the ticket and include artifact identity and any
+unverified cases. See the [working agreement](../../AGENTS.md).
 
 ## Related pages
 

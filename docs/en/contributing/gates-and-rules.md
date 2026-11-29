@@ -34,7 +34,6 @@ A gate proves presence and shape. It cannot prove quality, and a green run is no
 | A fully qualified type name where a `using` or alias is the cleaner form | `FullyQualifiedNameGateTests` (Roslyn) |
 | An added, changed or quietly removed `Abstractions` public member while the reviewed baseline still says otherwise | `ApiSurfaceGateTests.AbstractionsPublicSurface_MatchesTheReviewedBaseline` (+ census floor and matcher contracts) |
 | An absolute machine path in any file git would carry | `RepositoryGateTests.NoAbsolutePaths_NoTrackedMachinePaths` |
-| An unchecked required box, a box without evidence, a checked FORBIDDEN box, or a checklist that no longer declares a box the process requires | `tools/check-delivery.ps1` (run before the commit: validate → archive → reset), `DeliveryChecklistGateTests.DeliveryChecklist_DeclaresEveryRequiredBox` (the census) |
 | A wire discriminator missing from the sync coverage matrix, a row without a verdict or evidence, an evidence quote that no longer matches its source | `SyncCoverageGateTests.SyncCoverageMatrix_…`, `…SyncCoverageEvidence_EveryQuoteMatchesItsSourceLine` |
 | A test class that mutates a process-global static outside the `GameAssembly` collection | `TestIsolationGateTests.StaticGameStateMutations_JoinTheGameAssemblyCollection` |
 | A test class over 40 real cases or data rows | `TestClassSizeGateTests.NoTestClass_ExceedsTheCaseLimit` |
@@ -180,8 +179,7 @@ table lacks shows the English sentence rather than a key name.
 - `dotnet test tests/CasualtiesUnknownOnline.NormativeGates.Tests` exits `0`.
 - A rule with a gate has a row in the [rule-to-gate map](../../evidence/normative-gates.md); a rule
   without one is listed there as review/process, which is a statement about the rule, not a gap.
-- The change passes the [delivery checklist](../../evidence/delivery-checklist.md) before its last
-  commit.
+- The review records the checks that cover the change and any remaining verification.
 
 ## Related reading
 

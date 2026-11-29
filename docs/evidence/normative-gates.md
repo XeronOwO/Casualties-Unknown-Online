@@ -1,9 +1,8 @@
 # Normative Rule Gate Inventory
 
-This page maps the repository's binding normative requirements to the gate that
-actually enforces them. The former `tools/check-*.ps1` scripts have been ported
-to C# xUnit tests and removed; every gate below now runs as part of the ordinary
-`dotnet test` loop.
+This inventory maps engineering checks to their implementation. Use the
+[working agreement](../../AGENTS.md) for the current workflow. Some entries
+describe checks as they were introduced in earlier revisions.
 
 Automation status legend:
 
@@ -11,13 +10,11 @@ Automation status legend:
   `tests/CasualtiesUnknownOnline.NormativeGates.Tests`.
 - **dotnet format / .editorconfig** — build-enforced formatting and code-style
   IDE rules.
-- **Review / process** — enforced by human review, delivery checklist, or an
-  explicit process step; not reliably expressible as a source gate without
-  false positives or a semantic judgment.
+- **Review / process** — evaluated by reading the change or its run evidence.
 
 ## Engineering conventions
 
-| Rule (AGENTS.md — numbering follows the current *Engineering Conventions* list in the root file; a row whose rule lives elsewhere names its source) | Automation status | Gate / evidence |
+| Engineering convention | Automation status | Gate / evidence |
 |---|---|---|
 | #1 English in code/comments/docs | Review / process | Not reliably automatable; no language-quality gate. The two guide levels are the deliberate, bounded exception, and the pairing gate below is what keeps such a pair consistent. |
 | #2 Modern idiomatic C# (`var`, nullable, `is null`, collection expressions) | dotnet format / .editorconfig | `.editorconfig` raises the style rules to error severity and `EnforceCodeStyleInBuild` in each project file enforces them; nullable is project-wide. |
@@ -65,11 +62,10 @@ Automation status legend:
 | Red→green hard gate | Review / process | Process rule; deliverable evidence is the failing-test commit. |
 | Core + edge/failure test coverage | dotnet test | Existing xUnit suite; coverage breadth is a review/size question. |
 | Every key path observable | Review / process | Logging discipline; not a single source-shape gate. |
-| Acceptance-readiness audit | Review / process | `docs/evidence/delivery-checklist.md`. |
+| Acceptance scope and evidence | Review / process | [Live acceptance](../acceptance/AGENTS.md). |
 | The interaction is designed from the player's real INPUT sequence (Engineering Discipline): a new or changed player-facing gesture records the exact inputs — which button is held, which window is open, what can still be clicked while it is held — and walks them through the game's own control flow before the design exists; a gesture the controls cannot perform is a design defect, and a probe-driven call seam is never evidence that a player can reach it | Review / process | The adversarial review's A0 asks for the sequence and walks it through `PlayerCamera`'s drag bracket (`docs/development/review-prompt.md`); no source gate can judge whether a player can perform an input. |
 | User-found issues are hard blockers | Review / process | Backlog/human process. |
 | Independent adversarial self-check | Review / process | Human/process. |
-| Delivery checklist | `tools/check-delivery.ps1` before the commit (validate → archive → reset) | The script validates every required box and its evidence, archives the cycle's record under `docs/evidence/checklists/`, and resets the boxes so the next cycle starts clean — a test cannot reset the file, which is why the checklist is a script now (2026-10-25). The census stays a test: `DeliveryChecklistGateTests.DeliveryChecklist_DeclaresEveryRequiredBox` (every step the process requires is still declared, reported by name). |
 | The protocol version number lives in ONE place and moves on its own schedule (decision 241): pre-release `ProtocolVersion.Current` IS `UnreleasedBaseline` and no wire change moves it, and from the first official release each behavioral wire change bumps it in the same change and adds its own per-number entry — so a live governance document points at the constant instead of restating it — the fixed list is root `AGENTS.md`, `docs/README.md`, `docs/decisions/active.md`, `docs/architecture/{README,current,protocol,domains}.md`, `docs/development/agent-reference.md`, `docs/evidence/normative-gates.md` and the six mod-facing pages `docs/en|zh/reference/{mod-api,modification-policy,protocol-messages}.md`, and the other pages under `docs/architecture/` are NOT scanned — while records of a past state (`docs/evidence/**`, backlog tickets, the evolution logs) keep their own historical number on purpose | dotnet test (C# port) | `ProtocolNumberGateTests.LiveGovernanceDocuments_DoNotRestateTheProtocolVersionNumber` (a census floor at the array's own length plus a check that the constant still exists, and every fixed path existence-checked) + `...TheMatcher_FlagsACurrentValueClaimAndIgnoresThePointerForm` + `...ThePreReleaseBaseline_IsFrozenAndThePolicyIsStated` (the baseline's own value is asserted there, `Current` IS the baseline, and the comment must state the freeze, the release rule and the retired sequence) + `...TheTwoDeclarations_AreReadFromTheirOwnShape` + `...ThePerNumberLogEntry_IsRequiredOnlyOnceTheValueMoves` and `...TheLiveFile_SatisfiesTheLogEntryRuleForItsOwnValue` (the retired consume-sound pin, carried across the freeze) |
 | The game-update contract toolchain stays out of the plugin: the tool is metadata-only, no `src/` project references it, and the patch-target rows it recovers from the adapter's metadata equal `PatchInventory.BuildContracts` (the rows it cannot see are exactly the hand-declared dynamic ones); the snapshot is byte-reproducible and its own census is verified on read | dotnet test (C# port) | `PatchContractRowParityTests.ToolRows_EqualTheAdaptersOwnContractRows` + `...CoverEveryAttributedPatchClass` + `RowsTheToolCannotSee_AreExactlyTheHandDeclaredDynamicOnes`, `GameAssemblySnapshotTests.Snapshot_OfTheRealGameAssembly_IsByteReproducible` + `...MeetsTheCensusFloor`, `SnapshotJsonTests.Reader_RefusesACensusThatDisagreesWithItsRows`; runbook at [`game-update-runbook.md`](../development/game-update-runbook.md) |
 | The backlog index is a table of POINTERS, not a second copy of its tickets: every ticket is listed exactly once under the section that matches its folder, each row fits a 160-character budget and carries the priority its ticket declares, each ticket's `- Status:` field agrees with its folder, every test anchor a live ticket cites still exists under `tests/`, and no document cites `AGENTS.md` by line number | dotnet test (C# port) | `BacklogIntegrityGateTests.EveryTicketIsIndexedExactlyOnceUnderItsOwnSectionAndEveryLinkResolves` + `BacklogIntegrityGateTests.EveryIndexRowIsAPointerWithinItsBudgetCarryingItsTicketsPriority` + `BacklogIntegrityGateTests.TheStatusFoldersAreTheOnlyOnesAndNoTicketFileSitsLoose` + `BacklogIntegrityGateTests.EveryTicketStatusFieldAgreesWithItsFolder` + `BacklogIntegrityGateTests.EveryDocumentedTestAnchorIsStillDeclared` + `BacklogIntegrityGateTests.NoDocumentCitesAgentsMdByLineNumber`, each with its negative-contract self-test |
@@ -118,7 +114,6 @@ into this test project. The mapping below records what replaced each one.
 | `check-event-replay.ps1` | Event-replay matrix completeness; also guarded by `ReplayMatrixDataTests`. | `RepositoryGateTests.EventReplayMatrix_Completeness` (+ one row per `EntityEventKind`, so a truncated table reports the kind it lost) |
 | `check-entity-event-dispatch.ps1` | Entity event dispatch matrix. | `RepositoryGateTests.EntityEventDispatch_AllKindsCoveredInEveryTable` |
 | `check-no-absolute-paths.ps1` | Tracked-file absolute machine paths. | `RepositoryGateTests.NoAbsolutePaths_NoTrackedMachinePaths` |
-| `check-delivery.ps1` | Delivery checklist validation, its archive, and the reset that keeps the next cycle honest (run before a commit, not a test). | `DeliveryChecklistGateTests.DeliveryChecklist_DeclaresEveryRequiredBox` (the census half that stays a test) |
 
 > `NoAbsolutePaths_NoTrackedMachinePaths` enumerates `git ls-files --cached --others --exclude-standard`:
 > tracked files plus untracked-and-not-gitignored ones, so a brand-new file IS checked before it is committed.
@@ -159,4 +154,3 @@ syntax tree rather than textual scanning. The gate:
 - `tests/CasualtiesUnknownOnline.NormativeGates.Tests/CallContextFrameBoundaryGateTests.cs` (the adapter's per-frame pump closes the `CallContext` frame exactly once)
 - `tests/CasualtiesUnknownOnline.Tests/World/EntityFeaturesDocConsistencyTests.cs`
 - [`test-parallelization.md`](test-parallelization.md)
-- `docs/evidence/delivery-checklist.md`

@@ -34,11 +34,12 @@ need, plus four fixed sections: **Who judges**, **What travels**, **Records**, *
 
 The mechanic page states the player's action and the rules; the item or surface page states the entry and what it must reproduce;
 the model pages state which side judges and which native call is mirrored; `../architecture/surfaces.md` gives the surface's
-authority. A change reads those pages **before** it starts and names them in its ticket (the delivery checklist's *Design
-comprehension* box). A missing page is a `GAP`: recording the design is then the first work item.
+authority. Read those pages before editing a mechanic. When the design is
+unclear, establish the expected behavior and record it for the next maintainer.
 
 ## Related reading
 
-`INDEX.md` — every page, one line each · `../architecture/surfaces.md` — the surface index this corpus expands ·
-`../development/native-parity.md` — the standard for mirrored behaviour · `../decisions/index.md` — the register ·
-`../evidence/delivery-checklist.md` — the boxes that enforce this corpus per cycle
+- [Design index](INDEX.md)
+- [Surface map](../architecture/surfaces.md)
+- [Native parity](../development/native-parity.md)
+- [Decision index](../decisions/index.md)

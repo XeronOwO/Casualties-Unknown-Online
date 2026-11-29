@@ -10,7 +10,7 @@
 2. [门禁与绑定规则](gates-and-rules.md) —— 门禁工程是什么、它盯着哪些约定、新门禁怎么写。
 3. [仓库地图与坑](repository-map-and-pitfalls.md) —— 一个文件该放哪个工程、谁能引用谁，以及这棵树里已知的陷阱。
 4. [文档编写规范](documentation-standard.md) —— 两棵镜像树、页面形状，以及一对页面怎么保持同步。
-5. [复核与交付](review-and-delivery.md) —— 从“想清楚”到“提交”的固定顺序、交付清单，以及提交信息约定。
+5. [复核与交付](review-and-delivery.md) —— 如何选择验证、记录发现和准备提交。
 
 两份登记表不放在这些页面里：[规则到门禁映射](../../evidence/normative-gates.md)回答“这条规则由哪个门禁盯着”，
 [测试并行记录](../../evidence/test-parallelization.md)存放那些测出来的数字，本节刻意不复述它们。

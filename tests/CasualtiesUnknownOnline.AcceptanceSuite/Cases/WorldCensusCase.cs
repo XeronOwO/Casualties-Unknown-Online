@@ -49,6 +49,12 @@ internal sealed class WorldCensusCase : AcceptanceCase
 			.Select(id => (Id: id, Host: host.GetValueOrDefault(id), Member: member.GetValueOrDefault(id)))
 			.Where(group => group.Host != group.Member)
 			.ToList();
+		var ids = string.Join('|', differences.Take(12).Select(group => group.Id));
+		var positions = await Task.WhenAll(
+			context.RecipeAsync("world-object-locations", cancellationToken, ("ids", ids)),
+			context.MemberRecipeAsync("world-object-locations", cancellationToken, ("ids", ids))).ConfigureAwait(false);
+		context.Read("host differing group locations", positions[0]);
+		context.Read("member differing group locations", positions[1]);
 		var summary = string.Join("; ", differences.Take(12).Select(group => $"{group.Id} {group.Host}/{group.Member}"));
 		throw new AssertionException(
 			$"native building counts differ in {differences.Count} group(s), host/member: {summary}");

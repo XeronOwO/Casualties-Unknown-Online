@@ -51,11 +51,12 @@
 	var settingsField = genType.GetField("runSettings", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
 	if (settingsField == null) { return "{\"ok\":false,\"error\":\"no-run-settings-field\"}"; }
 	var table = settingsField.GetValue(null) as System.Collections.IDictionary;
-	if (table == null) { return "{\"ok\":false,\"error\":\"no-run-settings-table\"}"; }
 	var count = 0;
-	foreach (System.Collections.DictionaryEntry entry in values) {
-		table[entry.Key] = entry.Value;
-		count++;
+	if (table != null) {
+		foreach (System.Collections.DictionaryEntry entry in values) {
+			table[entry.Key] = entry.Value;
+			count++;
+		}
 	}
 	// The table write alone never reaches the start: PreRunScript.StartRun hands the world its own table, and CUO's run-start
 	// Prefix applies the CONFIGURED preset on top (`RunPresetDecision.Preset`). So the choice has to be the decision, not the
@@ -71,5 +72,7 @@
 		presetProperty.SetValue(null, presetArg, null);
 		decisionSet = true;
 	}
+	// A cold menu has no live world table. The next native StartRun consumes Pending.
+	if (table == null && !decisionSet) { return "{\"ok\":false,\"error\":\"no-run-preset-decision\"}"; }
 	return "{\"ok\":true,\"preset\":\"" + presetArg + "\",\"count\":" + count + ",\"decision\":" + (decisionSet ? "true" : "false") + "}";
 }))()

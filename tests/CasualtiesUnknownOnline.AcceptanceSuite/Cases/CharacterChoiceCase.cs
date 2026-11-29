@@ -86,7 +86,8 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 
 			var preset = await context.RecipeAsync("run-preset", cancellationToken, ("preset", "unchipped")).ConfigureAwait(false);
 			context.Read("run preset", preset);
-			Require(Boolean(preset, "ok") == true, "the host's unchipped preset could not be selected: " + Raw(preset));
+			Require(Boolean(preset, "ok") == true && Boolean(preset, "decision") == true,
+				"the host did not queue the unchipped preset for the next world: " + Raw(preset));
 
 			context.Note(await context.Session.StartHostRunAsync(cancellationToken).ConfigureAwait(false));
 			await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);

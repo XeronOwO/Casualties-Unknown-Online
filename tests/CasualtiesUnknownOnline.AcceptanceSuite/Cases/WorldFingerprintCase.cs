@@ -11,9 +11,8 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 /// The row used to compare one product fingerprint hash against another. That proved neither half of the
 /// claim (the hash covers no drawn tile and no sound), and it passed while a client drew placeholders. So the
 /// row now does what the player does: it asks the game which cell beside the player can be broken, points the
-/// game's own pointer at that cell's screen point, holds the game's own attack there until the cell breaks,
-/// and then reads the same absolute cell on both clients — before the first hit, at the last crack stage, and
-/// after the block is gone.
+/// game's own pointer at that cell's screen point, breaks it through the native damage entry or the
+/// player's attack, and compares the corresponding native grid cell on both clients.
 /// </summary>
 internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : AcceptanceCase
 {
@@ -160,7 +159,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 		Require(
 			candidates.Count > 0,
 			$"the game's own scan found no breakable cell beside the host's player: {_lastScan}");
-		if (point is null && candidates.Count > 0)
+		if (point is null)
 		{
 			// The scan can name cells that are all behind the camera or out of its drawn area: the 2026-11-27
 			// walkbody-7 world offered 144 cells, the nearest 7.5 units away, and the projection called every one of
@@ -299,7 +298,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 				// x -8 with every candidate forty units away on the other side of the pod). So when nothing on the old
 				// list is in reach, the row asks the world again from where the body now stands.
 				var again = await context.RecipeAsync(
-					"block-find-breakable",
+					"fingerprint-cells",
 					cancellationToken,
 					("count", "12"),
 					("minOffset", "1"),
@@ -341,7 +340,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 			var settledX = Double(settled, "posX");
 			var settledY = Double(settled, "posY");
 			var fresh = await context.RecipeAsync(
-				"block-find-breakable",
+				"fingerprint-cells",
 				cancellationToken,
 				("count", "6"),
 				("minOffset", "1"),
@@ -392,7 +391,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 		context.Read("host-cell-before", hostBefore);
 		context.Read("member-cell-before", memberBefore);
 		Require(
-			Integer(hostBefore, "block") > 0,
+			Boolean(hostBefore, "ok") && Integer(hostBefore, "block") > 0,
 			$"the host does not see a block at the cell the game called breakable ({Describe(cell)}): {Raw(hostBefore)}");
 		// A block number in the world grid is not the same thing as a collider a swing can hit: the game damages only
 		// colliders tagged `BlockGround` (`Body.cs:2162-2168`), and a wall or a background tile reads as a block while
@@ -411,7 +410,10 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 			_lastScan += $" [the grid calls {Describe(cell)} breakable and no `BlockGround` collider sits at its centre; the swing decides: {Raw(probe)}]";
 		}
 		Require(
-			Integer(memberBefore, "block") == Integer(hostBefore, "block"),
+			Boolean(memberBefore, "ok")
+			&& Integer(memberBefore, "cellX") == Integer(hostBefore, "cellX")
+			&& Integer(memberBefore, "cellY") == Integer(hostBefore, "cellY")
+			&& Integer(memberBefore, "block") == Integer(hostBefore, "block"),
 			$"the member does not draw the same block at ({Describe(cell)}): host block {Integer(hostBefore, "block")}, member block {Integer(memberBefore, "block")}");
 
 		var height = Integer(point, "screenHeight");
@@ -871,7 +873,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 		for (var attempt = 0; attempt < 6; attempt++)
 		{
 			memberAfter = await ReadCellAsync(context, cell, true, cancellationToken).ConfigureAwait(false);
-			if (Integer(memberAfter, "block") <= 0)
+			if (Boolean(memberAfter, "ok") && Integer(memberAfter, "block") == 0)
 			{
 				break;
 			}
@@ -879,7 +881,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 		}
 		context.Read("member-cell-after", memberAfter);
 		Require(
-			Integer(memberAfter, "block") <= 0,
+			Boolean(memberAfter, "ok") && Integer(memberAfter, "block") == 0,
 			$"the block the host dug out at ({Describe(cell)}) is still drawn on the member's client: {Raw(memberAfter)}");
 	}
 
@@ -909,11 +911,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 				("x", candidate.X.ToString(CultureInfo.InvariantCulture)),
 				("y", candidate.Y.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
 			lastProbe = probe;
-			var held = await context.RecipeAsync(
-				"block-read-at",
-				cancellationToken,
-				("x", candidate.X.ToString(CultureInfo.InvariantCulture)),
-				("y", candidate.Y.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
+			var held = await ReadCellAsync(context, candidate, false, cancellationToken).ConfigureAwait(false);
 			// The scan can name a cell whose block is already gone: measured 2026-11-22, the row aimed at a cell that read
 			// `block 0`, the game's attack method never ran (`handleAttacksEntries 0`) and nothing could have been dug.
 			// A player cannot dig air, so a candidate must still hold its block.
@@ -969,11 +967,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 
 	private static async Task<List<(int X, int Y)>> FindBreakableCellsAsync(CaseContext context, CancellationToken cancellationToken, int radius = 16, int count = 24)
 	{
-		// Six blocks from the body, not one: the cells right beside the spawn are the pod's own dynamic hull, and a body
-		// placed on that hull slides off it (measured 2026-11-27, `.acceptance/ten-7`: the row placed the body at
-		// (5.7,500.5) beside the cell at (3,500), then the body read (25.6,489.7), (34.8,477.8), (44.1,457.6) one aim
-		// apart and every swing missed). `host-crash-restart` reads its cells with the same offset.
-		var found = await context.RecipeAsync("block-find-breakable", cancellationToken, ("count", count.ToString(CultureInfo.InvariantCulture)), ("minOffset", "6"), ("radius", radius.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
+		var found = await context.RecipeAsync("fingerprint-cells", cancellationToken, ("count", count.ToString(CultureInfo.InvariantCulture)), ("minOffset", "1"), ("radius", radius.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
 		context.Read("host-breakable", found);
 		// A body that has just left the capsule can stand in open ground with nothing breakable inside the first
 		// radius: the pod lands near the map's edge in some worlds (measured 2026-11-22: the scan answered `count 0`
@@ -981,10 +975,10 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 		if (found is { } empty && Integer(empty, "count") == 0)
 		{
 			found = await context.RecipeAsync(
-				"block-find-breakable",
+				"fingerprint-cells",
 				cancellationToken,
 				("count", (count * 2).ToString(CultureInfo.InvariantCulture)),
-				("minOffset", "6"),
+				("minOffset", "1"),
 				("radius", (radius * 2).ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
 			context.Read("host-breakable-wider", found);
 		}
@@ -1047,10 +1041,10 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 
 	private static Task<JsonElement?> ReadCellAsync(CaseContext context, (int X, int Y) cell, bool member, CancellationToken cancellationToken)
 	{
-		var args = new (string Key, string Value)[] { ("x", cell.X.ToString()), ("y", cell.Y.ToString()) };
+		var args = new (string Key, string Value)[] { ("x", cell.X.ToString(CultureInfo.InvariantCulture)), ("y", cell.Y.ToString(CultureInfo.InvariantCulture)), ("damage", "0") };
 		return member
-			? context.MemberRecipeAsync("block-read-at", cancellationToken, args)
-			: context.RecipeAsync("block-read-at", cancellationToken, args);
+			? context.MemberRecipeAsync("fingerprint-block", cancellationToken, args)
+			: context.RecipeAsync("fingerprint-block", cancellationToken, args);
 	}
 
 	// The game's own pointer: the acceptance channel stages the position the game reads through Input.mousePosition,
@@ -1700,26 +1694,40 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 		(int X, int Y) cell,
 		CancellationToken cancellationToken)
 	{
-		var before = await ReadCellAsync(context, cell, false, cancellationToken).ConfigureAwait(false);
-		if (Integer(before, "block") <= 0)
-		{
-			return true;
-		}
+		var hostRead = ReadCellAsync(context, cell, false, cancellationToken);
+		var memberRead = ReadCellAsync(context, cell, true, cancellationToken);
+		await Task.WhenAll(hostRead, memberRead).ConfigureAwait(false);
+		var before = await hostRead.ConfigureAwait(false);
+		var memberBefore = await memberRead.ConfigureAwait(false);
+		context.Read("host target before native damage", before);
+		context.Read("member target before native damage", memberBefore);
+		Require(Boolean(before, "ok") && Integer(before, "block") > 0,
+			$"the native damage target at {Describe(cell)} is absent ({Raw(before)})");
+		Require(Boolean(memberBefore, "ok")
+			&& Integer(memberBefore, "cellX") == Integer(before, "cellX")
+			&& Integer(memberBefore, "cellY") == Integer(before, "cellY")
+			&& Integer(memberBefore, "block") == Integer(before, "block"),
+			"the two clients disagree on the native block selected for damage");
 
 		// 2026-11-28: block 14's `BlockInfo.health` is 420,133,760 (`WorldGeneration.cs:492`), so the row's own
 		// 100,000 damage could not break it even through the game's entry (`blockAfter` stayed 14 with the damage
 		// recorded). The entry takes a damage float, so pass one above every block's health.
 		var broken = await context.RecipeAsync(
-			"block-break-at",
+			"fingerprint-block",
 			cancellationToken,
 			("x", cell.X.ToString(CultureInfo.InvariantCulture)),
 			("y", cell.Y.ToString(CultureInfo.InvariantCulture)),
-			("dmg", "1000000000000")).ConfigureAwait(false);
+			("damage", "1000000000000")).ConfigureAwait(false);
 		context.Read("the game's own block entry", broken);
+		if (!Boolean(broken, "ok"))
+		{
+			return false;
+		}
+
 		for (var attempt = 0; attempt < 6; attempt++)
 		{
 			var after = await ReadCellAsync(context, cell, false, cancellationToken).ConfigureAwait(false);
-			if (Integer(after, "block") <= 0)
+			if (Boolean(after, "ok") && Integer(after, "block") == 0)
 			{
 				context.Note($"the cell ({Describe(cell)}) broke through the game's own damage entry, so the row did not swing");
 				return true;

@@ -330,6 +330,11 @@ internal sealed class WorldCutWriter(
 			{
 				transients.Add(SaveWorldTransientRow.OfGeyser(geyser));
 			}
+
+			if (capture.GeneratedGeysers is { } placements)
+			{
+				transients.Add(SaveWorldTransientRow.OfGeneratedGeysers(placements));
+			}
 		}
 
 		// Debug, not Information: the commit line of this same cut reports these two

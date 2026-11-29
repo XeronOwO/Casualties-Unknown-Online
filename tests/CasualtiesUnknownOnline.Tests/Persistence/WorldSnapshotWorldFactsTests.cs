@@ -178,6 +178,7 @@ public class WorldSnapshotWorldFactsTests
 		{
 			SaveWorldTransientRow.OfKeypad(Keypad(1.5f, -2.25f, "4321")),
 			SaveWorldTransientRow.OfGeyser(new GeyserStateEntryMsg { Position = new NetVector2Msg(9f, 10f), LiquidType = 2 }),
+			SaveWorldTransientRow.OfGeneratedGeysers([new(9f, 8.75f, 24, 80)]),
 			SaveWorldTransientRow.OfRadiationLine(Radiation(active: false, timeGone: 0.75f)),
 		};
 
@@ -185,7 +186,7 @@ public class WorldSnapshotWorldFactsTests
 
 		Assert.True(salvage.IsClean, salvage.Report.Describe());
 		var rows = decode.UsableWorldTransients;
-		Assert.Equal(3, rows.Count);
+		Assert.Equal(4, rows.Count);
 
 		var keypad = Assert.Single(rows, row => row.Kind == SaveWorldTransientRow.KeypadKind).Keypad!;
 		Assert.Equal("4321", keypad.Code);
@@ -195,6 +196,9 @@ public class WorldSnapshotWorldFactsTests
 		var geyser = Assert.Single(rows, row => row.Kind == SaveWorldTransientRow.GeyserKind).Geyser!;
 		Assert.Equal(2, geyser.LiquidType);
 		Assert.Equal(10f, geyser.Position.Y);
+
+		var placement = Assert.Single(rows, row => row.Kind == SaveWorldTransientRow.GeneratedGeysersKind).GeneratedGeysers;
+		Assert.Equal(new SaveGeneratedGeyserPlacement(9f, 8.75f, 24, 80), Assert.Single(placement!));
 
 		var radiation = Assert.Single(rows, row => row.Kind == SaveWorldTransientRow.RadiationLineKind).RadiationLine!;
 		Assert.False(radiation.Active);
@@ -335,11 +339,12 @@ public class WorldSnapshotWorldFactsTests
 			[
 				"{\"kind\":\"keypad\",\"keypad\":{\"position\":{},\"code\":\"1234\"}}",
 				"{\"kind\":\"keypad\",\"keypad\":{\"position\":{\"y\":9},\"code\":\"5678\"}}",
+				"""{"kind":"generated-geysers","generatedGeysers":[{"x":4,"y":5,"supportX":10,"supportY":11},{"x":8,"supportX":14,"supportY":15}]}""",
 				GeyserRow(4f, 5f, 1),
 			]);
 
 		Assert.Equal(SaveWorldTransientRow.GeyserKind, Assert.Single(decode.UsableWorldTransients).Kind);
-		Assert.Equal(2, salvage.SkippedEntries.Count);
+		Assert.Equal(3, salvage.SkippedEntries.Count);
 	}
 
 	[Fact]
@@ -621,26 +626,34 @@ public class WorldSnapshotWorldFactsTests
 		var native = new FakeNativeWorldFacts();
 		native.SeedKeypad(1, 2, "1234");
 		native.SeedGeyser(3, 4, 2);
+		native.GeneratedGeysers = [new(3f, 2.75f, 19, 49)];
 		using var fixture = WorldSaveFixture.Create("facts-native-capture", nativeWorldFacts: native);
 
 		var facts = fixture.Writer.CaptureMidRunFacts(WorldCutReason.Command, WorldCutKind.MidRun);
 
 		Assert.Equal("1234", Assert.Single(facts.Transients, row => row.Kind == SaveWorldTransientRow.KeypadKind).Keypad!.Code);
 		Assert.Equal(2, Assert.Single(facts.Transients, row => row.Kind == SaveWorldTransientRow.GeyserKind).Geyser!.LiquidType);
+		var placements = Assert.Single(facts.Transients, row => row.Kind == SaveWorldTransientRow.GeneratedGeysersKind).GeneratedGeysers;
+		Assert.Equal(native.GeneratedGeysers, placements);
 	}
 
-	[Fact]
-	public void Restore_WithANativeApplier_HandsOverTheKeypadAndGeyserRows()
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void Restore_WithANativeApplier_HandsOverTheKeypadAndGeyserRows(bool carriesEmptyLayout)
 	{
 		using var fixture = WorldSaveFixture.Create("facts-native-round-trip");
 		var native = new FakeNativeWorldFacts();
-		WriteMidRunSnapshot(
-			fixture,
-			transients:
-			[
-				SaveWorldTransientRow.OfKeypad(Keypad(1, 2, "1234")),
-				SaveWorldTransientRow.OfGeyser(new GeyserStateEntryMsg { Position = new NetVector2Msg(3f, 4f), LiquidType = 2 }),
-			]);
+		var rows = new List<SaveWorldTransientRow>
+		{
+			SaveWorldTransientRow.OfKeypad(Keypad(1, 2, "1234")),
+			SaveWorldTransientRow.OfGeyser(new GeyserStateEntryMsg { Position = new NetVector2Msg(3f, 4f), LiquidType = 2 }),
+		};
+		if (carriesEmptyLayout)
+		{
+			rows.Add(SaveWorldTransientRow.OfGeneratedGeysers([]));
+		}
+		WriteMidRunSnapshot(fixture, transients: rows);
 
 		using var restarted = WorldSaveFixture.Create(
 			"facts-native-round-trip-restore",
@@ -651,6 +664,9 @@ public class WorldSnapshotWorldFactsTests
 
 		Assert.Equal("1234", Assert.Single(native.Keypads).Code);
 		Assert.Equal(2, Assert.Single(native.Geysers).LiquidType);
+		var layout = native.ReadPendingRestore().GeneratedGeysers;
+		Assert.Equal(carriesEmptyLayout, layout is not null);
+		Assert.Empty(layout ?? []);
 		Assert.DoesNotContain("not restored", outcome.Summary, StringComparison.Ordinal);
 	}
 
@@ -716,12 +732,14 @@ public class WorldSnapshotWorldFactsTests
 	public void TryContinue_HandsTheNativeTransientFactsToTheAdapter()
 	{
 		using var fixture = WorldSaveFixture.Create("facts-native-restore");
+		var placement = new SaveGeneratedGeyserPlacement(3f, 2.75f, 19, 49);
 		WriteMidRunSnapshot(
 			fixture,
 			transients:
 			[
 				SaveWorldTransientRow.OfKeypad(Keypad(1, 2, "1234")),
 				SaveWorldTransientRow.OfGeyser(new GeyserStateEntryMsg { Position = new NetVector2Msg(3f, 4f), LiquidType = 2 }),
+				SaveWorldTransientRow.OfGeneratedGeysers([placement]),
 			]);
 
 		var native = new FakeNativeWorldFacts();
@@ -736,6 +754,7 @@ public class WorldSnapshotWorldFactsTests
 		Assert.Contains("apply-geysers", native.Calls);
 		Assert.Equal("1234", Assert.Single(native.Keypads).Code);
 		Assert.Equal(2, Assert.Single(native.Geysers).LiquidType);
+		Assert.Equal(placement, Assert.Single(native.ReadPendingRestore().GeneratedGeysers!));
 	}
 
 	[Fact]

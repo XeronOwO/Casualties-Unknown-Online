@@ -101,6 +101,10 @@ internal sealed class GameRestoredWorldFactSink(
 		Object.FindObjectsOfType<GeyserScript>(true).Length;
 
 	/// <inheritdoc />
+	public bool ApplyGeneratedGeysers(IReadOnlyList<SaveGeneratedGeyserPlacement> placements) =>
+		GeneratedGeyserLayout.Apply(placements, _log);
+
+	/// <inheritdoc />
 	public LiveWorldWriteOutcome ApplyGeysers(IReadOnlyList<GeyserStateEntryMsg> geysers)
 	{
 		// Locate the 2026-11-27 refusal at 80.4 m: record where this side's live geysers and the cut's rows are. If both

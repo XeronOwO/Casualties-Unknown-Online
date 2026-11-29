@@ -26,11 +26,13 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// would refuse every custom recipe's row. By the world-entry edge the table is
 /// finished for this world.
 /// </param>
+/// <param name="GeneratedGeysers">The generated positions to reconcile before applying types, when the archive carries them.</param>
 public readonly record struct NativeWorldFactRestore(
 	IReadOnlyList<KeypadEntryMsg> Keypads,
 	IReadOnlyList<GeyserStateEntryMsg> Geysers,
 	IReadOnlyList<BlockDamageEntryMsg> BlockDamages,
-	IReadOnlyList<SaveRecipeUnlockRow> Recipes)
+	IReadOnlyList<SaveRecipeUnlockRow> Recipes,
+	IReadOnlyList<SaveGeneratedGeyserPlacement>? GeneratedGeysers = null)
 {
 	/// <summary>Nothing pending: what a cut that carried no native row decodes to.</summary>
 	public static NativeWorldFactRestore Empty { get; } = new([], [], [], []);

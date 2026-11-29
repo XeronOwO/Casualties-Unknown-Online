@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
@@ -24,11 +25,13 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// <param name="Geysers">Every geyser's decided liquid type.</param>
 /// <param name="BlockDamages">Every entry of the game's own partial block-damage list.</param>
 /// <param name="Failure">Why the tables could not be read; null when the read succeeded (an empty list is then a real empty table).</param>
+/// <param name="GeneratedGeysers">A complete placement list for the current layer when the adapter can read it.</param>
 public readonly record struct NativeWorldFactCapture(
 	IReadOnlyList<KeypadEntryMsg> Keypads,
 	IReadOnlyList<GeyserStateEntryMsg> Geysers,
 	IReadOnlyList<BlockDamageEntryMsg> BlockDamages,
-	string? Failure)
+	string? Failure,
+	IReadOnlyList<SaveGeneratedGeyserPlacement>? GeneratedGeysers = null)
 {
 	/// <summary>The live world is not there (or is still generating): no native table could be read, and the cut must be refused.</summary>
 	public static NativeWorldFactCapture Unreadable(string failure) => new([], [], [], failure);

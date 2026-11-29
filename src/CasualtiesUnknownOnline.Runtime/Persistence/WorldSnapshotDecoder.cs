@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Entities;
@@ -397,9 +398,21 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 	{
 		SaveWorldTransientRow.KeypadKind => HasPosition(entry, "keypad") && HasAllProperties(entry, "keypad", "code"),
 		SaveWorldTransientRow.GeyserKind => HasPosition(entry, "geyser") && HasAllProperties(entry, "geyser", "liquidType"),
+		SaveWorldTransientRow.GeneratedGeysersKind => IsGeneratedGeyserLayout(entry),
 		SaveWorldTransientRow.RadiationLineKind => HasAllProperties(entry, "radiationLine", "active", "timeGone"),
 		_ => false,
 	};
+
+	private static bool IsGeneratedGeyserLayout(JsonElement entry) =>
+		entry.TryGetProperty("generatedGeysers", out var layout) && layout.ValueKind == JsonValueKind.Array
+		&& layout.EnumerateArray().All(position => position.ValueKind == JsonValueKind.Object
+			&& HasFiniteSingle(position, "x") && HasFiniteSingle(position, "y")
+			&& position.TryGetProperty("supportX", out var sx) && sx.ValueKind == JsonValueKind.Number && sx.TryGetInt32(out _)
+			&& position.TryGetProperty("supportY", out var sy) && sy.ValueKind == JsonValueKind.Number && sy.TryGetInt32(out _));
+
+	private static bool HasFiniteSingle(JsonElement entry, string property) =>
+		entry.TryGetProperty(property, out var number) && number.ValueKind == JsonValueKind.Number
+		&& number.TryGetSingle(out var value) && !float.IsInfinity(value);
 
 	/// <summary>
 	/// Same rule for the two <c>run.json</c> rows. The native row's two required fields are

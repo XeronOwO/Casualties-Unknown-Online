@@ -50,6 +50,9 @@ internal interface IRestoredWorldFactSink
 	/// <summary>Write the restored geyser liquid types. Returns the entries applied and the entries the live world had no geyser for.</summary>
 	LiveWorldWriteOutcome ApplyGeysers(IReadOnlyList<GeyserStateEntryMsg> geysers);
 
+	/// <summary>Reconciles the generated stock geysers before their saved liquid types are applied.</summary>
+	bool ApplyGeneratedGeysers(IReadOnlyList<SaveGeneratedGeyserPlacement> placements);
+
 	/// <summary>
 	/// Write the restored recipe unlock table. It lands HERE rather than at the
 	/// native save slot because the game rebuilds <c>Recipes.recipes</c> in

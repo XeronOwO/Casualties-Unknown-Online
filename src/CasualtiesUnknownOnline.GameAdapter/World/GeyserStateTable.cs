@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -42,13 +43,13 @@ internal static class GeyserStateTable
 	/// </summary>
 	private static readonly ConditionalWeakTable<GeyserScript, RestoredType> RestoredTypes = new();
 
-	/// <summary>Every geyser whose own Start has run, active or not — a geyser that has not run its Start has no decided type, and the started mark is set by the Start postfix. Empty while the world is still generating (the entities do not exist yet).</summary>
+	/// <summary>Every decided type, including a restored type still waiting for its geyser to start.</summary>
 	internal static List<GeyserStateEntryMsg> Capture()
 	{
 		var geysers = new List<GeyserStateEntryMsg>();
 		foreach (var geyser in Object.FindObjectsOfType<GeyserScript>(true))
 		{
-			if (!RestoredTypes.TryGetValue(geyser, out var state) || !state.Started)
+			if (!RestoredTypes.TryGetValue(geyser, out var state) || state.Removed || !(state.Started || state.Restored))
 			{
 				continue;
 			}
@@ -57,7 +58,7 @@ internal static class GeyserStateTable
 			geysers.Add(new GeyserStateEntryMsg
 			{
 				Position = new NetVector2Msg(pos.x, pos.y),
-				LiquidType = Traverse.Create(geyser).Field("liquidType").GetValue<byte>(), // byte — exact type (a GetValue<int> cast throws InvalidCastException)
+				LiquidType = state.Started ? Traverse.Create(geyser).Field("liquidType").GetValue<byte>() : state.LiquidType,
 			});
 		}
 
@@ -66,6 +67,12 @@ internal static class GeyserStateTable
 
 	/// <summary>The geyser's own <c>Start</c> has run: capture it even after its chunk deactivates.</summary>
 	internal static void MarkStarted(GeyserScript geyser) => RestoredTypes.GetValue(geyser, _ => new RestoredType()).Started = true;
+
+	internal static bool HasStarted(GeyserScript geyser) => RestoredTypes.TryGetValue(geyser, out var state) && state.Started;
+
+	internal static bool WasRemoved(GeyserScript geyser) => RestoredTypes.TryGetValue(geyser, out var state) && state.Removed;
+
+	internal static void MarkRemoved(GeyserScript geyser) => RestoredTypes.GetValue(geyser, _ => new RestoredType()).Removed = true;
 
 	/// <summary>
 	/// Write a decided set onto the live geysers, one saved row to one live geyser.
@@ -88,7 +95,7 @@ internal static class GeyserStateTable
 	/// </summary>
 	internal static int Apply(IReadOnlyList<GeyserStateEntryMsg> geysers, ILogger log)
 	{
-		var live = Object.FindObjectsOfType<GeyserScript>(true);
+		var live = Object.FindObjectsOfType<GeyserScript>(true).Where(geyser => geyser != null && !WasRemoved(geyser)).ToArray();
 		var candidates = new List<(float Distance, int Row, int Live)>();
 		// The nearest live geyser per saved row, kept even when it is outside the tolerance: it is the
 		// evidence a refusal needs (see the report below), because "no live geyser within 6 m" does not
@@ -103,11 +110,6 @@ internal static class GeyserStateTable
 			for (var index = 0; index < live.Length; index++)
 			{
 				var geyser = live[index];
-				if (geyser == null)
-				{
-					continue;
-				}
-
 				var point = geyser.transform.position;
 				var distance = Vector2.Distance(position, new Vector2(point.x, point.y));
 				if (distance < nearestDistance[row])
@@ -236,6 +238,7 @@ internal static class GeyserStateTable
 	{
 		internal bool Started;
 		internal bool Restored;
+		internal bool Removed;
 		internal byte LiquidType;
 	}
 }

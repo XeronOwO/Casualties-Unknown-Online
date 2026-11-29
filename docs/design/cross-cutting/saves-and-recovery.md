@@ -69,11 +69,8 @@ come back where they were when the cut was taken.
   `world-transients.json`").
 - **Restore native facts at world entry.** When the live world is ready,
   `RestoredWorldFactReplay.ApplyIfPending` writes the pending archive to
-  that generation and reports which rows could not be applied. The write
-  has no fixed or count-based geyser delay. Continue can regenerate a
-  layout that differs from the save, so a refused position is a restore
-  finding. See the [save and continue investigation](../../backlog/done/1.0-the-save-cut-that-never-commits.md)
-  for the earlier wait and the outstanding live verification.
+  that generation and reports which rows could not be applied. Geyser
+  restoration uses the same world-entry event as the other layer facts.
 - **Character identity is transport-scoped, and a member, not the "in world" flag, decides presence.**
   `WorldCharacterBinder.cs`: "Steam keys are `steam-<steamId64>`, IP-direct keys are `name-<sanitized display name>`, and the
   two spaces never silently collide"; "membership, not the 'in world' flag, decides who is present, and a stored key nobody
@@ -130,13 +127,17 @@ come back where they were when the cut was taken.
   9.3 m away. [The ticket](../../backlog/done/1.0-cut-outlives-a-felled-building.md) owns the reading.
 - **A refused restore child falls to the ground, not into nothing.** The accepted record is that the refused child is dropped into the world and reported, read across all three rows — the identity is kept because the item exists in the world rather than being destroyed.
 - **An in-flight restore account releases its arms.** A restore that finishes its account must release the entity and native arms it held rather than leaking them: the family's record ran its four named classes 66/66 with every row re-read as passed.
+- **Continue restores generated geyser placements before their liquid types.**
+  Mid-run cuts carry a `generated-geysers` layout with the native root positions and
+  support cells. An empty layout records a layer with no remaining generated geysers.
+  A cut without this row keeps its regenerated placements and restores liquid types
+  by position. A cut with the row reconciles missing and surplus stock roots before
+  the type pass. Runtime-spawned entities keep their own replay path.
 - **A saved geyser type survives the object's own start.** `GeyserStateTable.Capture`
-  records types for geysers whose native `Start` has run, including inactive ones.
-  `Apply` reads the live set, including inactive objects, and pairs one saved
-  row with one live geyser, shortest distance first within six metres.
-  It reports unmatched rows and the distance to their nearest live objects.
-  The native start hook reapplies the remembered type if the object
-  initializes after the restore.
+  includes started geysers and already restored types awaiting activation. `Apply`
+  pairs one saved row with one live geyser, shortest distance first within six metres.
+  It reports unmatched rows with their nearest live objects. The native start
+  hook reapplies a remembered type after initialization.
 - A refused restore child keeps its identity where the design says it goes (the ground), rather than being dropped
   silently.
 - **A cut records a KIND and a REASON, and only the kind is policy.** `src/CasualtiesUnknownOnline.Runtime/Persistence/WorldCutKind.cs`

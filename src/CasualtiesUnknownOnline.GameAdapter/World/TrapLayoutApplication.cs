@@ -161,19 +161,13 @@ internal sealed class TrapLayoutApplication(IWorldControl world, ILogger<TrapLay
 	private static void BindGeneratedGeyserSeat(BuildingEntity building)
 	{
 		var world = WorldGeneration.world;
-		if (world == null || world.ChunkUpdated is not { } updates) // Unity object — ==
+		if (world == null) // Unity object — ==
 		{
 			return;
 		}
 
 		// DistributeEntities places the geyser 0.6 above the hit and chooses support 0.5 below it.
 		var seat = world.WorldToBlockPos((Vector2)building.transform.position + Vector2.down * 1.1f);
-		building.blockPlacedOn = seat;
-		var x = seat.x / WorldGeneration.CHUNKSIZE;
-		var y = seat.y / WorldGeneration.CHUNKSIZE;
-		if (building.requireGround && (uint)x < (uint)updates.GetLength(0) && (uint)y < (uint)updates.GetLength(1))
-		{
-			updates[x, y]?.AddListener(building.CheckSeating);
-		}
+		GeneratedGeyserLayout.BindSeat(world, building, seat);
 	}
 }

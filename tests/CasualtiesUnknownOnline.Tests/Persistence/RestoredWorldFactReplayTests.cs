@@ -145,6 +145,8 @@ public sealed class RestoredWorldFactReplayTests
 		native.SeedGeyser(7f, 8f, 3);
 		native.SeedBlockDamage(9, 10, 4f);
 		native.ApplyKeypadCodes(native.Keypads);
+		var geyser = new SaveGeneratedGeyserPlacement(7f, 6.75f, 20, 44);
+		native.ApplyGeneratedGeysers([geyser]);
 		native.ApplyGeysers(native.Geysers);
 		native.ApplyBlockDamages(native.Damages);
 		native.ApplyRecipeUnlocks([new SaveRecipeUnlockRow { Index = 2, MadeBefore = true, IntValue = 0 }]);
@@ -152,15 +154,40 @@ public sealed class RestoredWorldFactReplayTests
 		replay.ApplyIfPending();
 
 		Assert.Equal(
-			["write-block-states", "replace-game-damages", "apply-keypads", "apply-geysers", "apply-recipes", "apply-radiation"],
+			["write-block-states", "replace-game-damages", "apply-keypads", "apply-geyser-layout", "apply-geysers", "apply-recipes", "apply-radiation"],
 			sink.Calls);
 		Assert.Equal(1, sink.WrittenBlockStates.Count);
 		Assert.Equal(1, sink.AppliedKeypads);
 		Assert.Equal(1, sink.AppliedGeysers);
+		Assert.Equal(geyser, Assert.Single(sink.RestoredGeyserLayout!));
 		Assert.Single(sink.AppliedRecipes);
 		Assert.False(facts.HasPendingLiveReplay);
 		Assert.False(replay.HasPending);
 		Assert.Contains("commit-pending", native.Calls);
+	}
+
+	[Fact]
+	public void ApplyIfPending_WhenTheGeneratedGeyserLayoutIsRefused_ReportsTheMissingLayout()
+	{
+		var facts = new FakeWorldFactSource();
+		var native = new FakeNativeWorldFacts();
+		var sink = new FakeRestoredWorldFactSink { RejectGeyserLayout = true };
+		var audit = new WorldRestoreAudit();
+		var reports = new List<WorldRestoreLiveWriteReport>();
+		audit.Reported += reports.Add;
+		audit.BeginRestore("w-geyser-layout-refused", Attempt, [WorldRestoreHalf.WorldFacts]);
+		var replay = new RestoredWorldFactReplay(facts, native, sink, new RecordingLogger<RestoredWorldFactReplay>(), audit);
+		facts.ApplyFacts([], null, Attempt);
+		native.ApplyGeneratedGeysers([]);
+
+		replay.ApplyIfPending();
+
+		var report = Assert.Single(reports);
+		Assert.False(report.Complete);
+		Assert.Contains("the generated geyser layout", report.Refused);
+		Assert.Empty(sink.RestoredGeyserLayout!);
+		Assert.False(replay.HasPending);
+		Assert.Null(native.ReadPendingRestore().GeneratedGeysers);
 	}
 
 	/// <summary>

@@ -7,41 +7,21 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
 /// <summary>
-/// The Game Adapter's <see cref="INativeWorldFacts"/>: the world values only the
-/// game can read and write — keypad codes, geyser liquid types and the game's own
-/// partial block damage (<c>WorldGeneration.world.blockDamages</c>) — plus the
-/// values that shape the RUN rather than the layer: the run clock base and the
-/// recipe unlock table.
+/// Captures the game's own layer and run tables, and stages them for Continue.
 ///
-/// The capture half runs while a world is alive and reads the live tables. The
-/// apply half CANNOT write at the Continue click (the world does not exist yet),
-/// so it holds the restored values until a seam consumes them:
-/// <see cref="RestoredWorldFactReplay"/> takes the layer facts once the generation
-/// completed; the run clock and the layer limit go through
-/// <see cref="TryWritePendingRunFields"/>, which the native save slot calls before
-/// <c>WorldGeneration.Start</c> derives the layer's time limit and trap budget
-/// from them; the layer TIMER goes through
-/// <see cref="TryWritePendingLayerTimer"/>, which the world-entry edge and the apply of an
-/// in-world repair both call, because the game zeroes the timer while the generation
-/// finishes.
+/// <see cref="RestoredWorldFactReplay"/> applies layer facts after generation.
+/// <see cref="TryWritePendingRunFields"/> runs at the native save slot before the
+/// game derives the time limit and trap budget. <see cref="TryWritePendingLayerTimer"/>
+/// runs at world entry and after in-world repairs because generation resets the timer.
 ///
-/// A pending restore that is never consumed is NOT left behind: the run that owns
-/// it calls <see cref="CancelPendingRestore"/> (a new run through the save layer's
-/// <c>TryBeginRun</c>, or the end of the session), so the values can never land in
-/// a different world. Holding them instead of writing early is deliberate: a
-/// keypad code belongs to an <c>Openable</c> the generation has not created yet,
-/// and a partial-damage row belongs to a cell whose block does not exist yet.
-/// Writing earlier would be a silent no-op that the restore report would call a
-/// success.
-///
-/// Public because the plugin's composition root is the layer that registers the
-/// port for the Runtime's save service (the adapter is the only layer that can
-/// implement it, and the Runtime cannot reference the adapter).
+/// A new run or session exit calls <see cref="CancelPendingRestore"/> to release
+/// facts from the previous run.
 /// </summary>
 public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWorldFacts
 {
 	private List<KeypadEntryMsg>? _pendingKeypads;
 	private List<GeyserStateEntryMsg>? _pendingGeysers;
+	private IReadOnlyList<SaveGeneratedGeyserPlacement>? _pendingGeneratedGeysers;
 	private List<BlockDamageEntryMsg>? _pendingBlockDamages;
 
 	/// <summary>
@@ -85,7 +65,7 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 	/// <inheritdoc />
 	public bool HasPendingRestore =>
 		_pendingKeypads is not null || _pendingGeysers is not null || _pendingBlockDamages is not null
-		|| _pendingRecipes is not null;
+		|| _pendingRecipes is not null || _pendingGeneratedGeysers is not null;
 
 	/// <inheritdoc />
 	public NativeWorldFactCapture Capture()
@@ -104,7 +84,8 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 			KeypadCodeTable.Capture(),
 			GeyserStateTable.Capture(),
 			GameBlockDamageTable.Capture(world),
-			Failure: null);
+			Failure: null,
+			GeneratedGeysers: GeneratedGeyserLayout.Capture());
 	}
 
 	/// <inheritdoc />
@@ -262,6 +243,10 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 	public void ApplyGeysers(IReadOnlyList<GeyserStateEntryMsg> geysers) => _pendingGeysers = [.. geysers];
 
 	/// <inheritdoc />
+	public void ApplyGeneratedGeysers(IReadOnlyList<SaveGeneratedGeyserPlacement>? placements) =>
+		_pendingGeneratedGeysers = placements is null ? null : [.. placements];
+
+	/// <inheritdoc />
 	public void ApplyBlockDamages(IReadOnlyList<BlockDamageEntryMsg> damages) => _pendingBlockDamages = [.. damages];
 
 	/// <inheritdoc />
@@ -377,7 +362,8 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 			_pendingKeypads ?? [],
 			_pendingGeysers ?? [],
 			_pendingBlockDamages ?? [],
-			_pendingRecipes ?? []);
+			_pendingRecipes ?? [],
+			_pendingGeneratedGeysers);
 	}
 
 	/// <inheritdoc />
@@ -581,6 +567,7 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 	{
 		_pendingKeypads = null;
 		_pendingGeysers = null;
+		_pendingGeneratedGeysers = null;
 		_pendingBlockDamages = null;
 		_pendingRecipes = null;
 	}

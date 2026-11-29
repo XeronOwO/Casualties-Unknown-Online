@@ -243,6 +243,9 @@ public interface INativeWorldFacts
 	/// <summary>Host only: apply the restored geyser liquid types absolutely.</summary>
 	void ApplyGeysers(IReadOnlyList<GeyserStateEntryMsg> geysers);
 
+	/// <summary>Holds an authoritative generated geyser layout for the restored layer. Null denotes a legacy cut.</summary>
+	void ApplyGeneratedGeysers(IReadOnlyList<SaveGeneratedGeyserPlacement>? placements);
+
 	/// <summary>
 	/// Host only: apply the restored entries of the game's partial-damage list
 	/// absolutely (replace, never merge). A row this list's own cap refuses is

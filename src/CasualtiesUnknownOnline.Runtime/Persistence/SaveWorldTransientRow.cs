@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Persistence;
@@ -15,12 +16,13 @@ namespace CasualtiesUnknownOnline.Runtime.Persistence;
 /// </summary>
 public sealed class SaveWorldTransientRow
 {
-	/// <summary>The row kind: <c>keypad</c>, <c>geyser</c> or <c>radiation-line</c>.</summary>
+	/// <summary>Identifies the native table carried by this row.</summary>
 	public string Kind { get; init; } = string.Empty;
 
 	public KeypadEntryMsg? Keypad { get; init; }
 
 	public GeyserStateEntryMsg? Geyser { get; init; }
+	public IReadOnlyList<SaveGeneratedGeyserPlacement>? GeneratedGeysers { get; init; }
 
 	public RadiationLineStateMsg? RadiationLine { get; init; }
 
@@ -30,6 +32,9 @@ public sealed class SaveWorldTransientRow
 	public static SaveWorldTransientRow OfGeyser(GeyserStateEntryMsg geyser) =>
 		new() { Kind = GeyserKind, Geyser = geyser };
 
+	public static SaveWorldTransientRow OfGeneratedGeysers(IReadOnlyList<SaveGeneratedGeyserPlacement> placements) =>
+		new() { Kind = GeneratedGeysersKind, GeneratedGeysers = placements };
+
 	public static SaveWorldTransientRow OfRadiationLine(RadiationLineStateMsg state) =>
 		new() { Kind = RadiationLineKind, RadiationLine = state };
 
@@ -38,6 +43,7 @@ public sealed class SaveWorldTransientRow
 	{
 		KeypadKind => $"keypad at {Position(Keypad?.Position)}",
 		GeyserKind => $"geyser at {Position(Geyser?.Position)}",
+		GeneratedGeysersKind => "generated geyser layout",
 		RadiationLineKind => $"radiation-line active={RadiationLine?.Active.ToString() ?? "?"}",
 		_ => $"<{Kind}>",
 	};
@@ -47,5 +53,6 @@ public sealed class SaveWorldTransientRow
 
 	public const string KeypadKind = "keypad";
 	public const string GeyserKind = "geyser";
+	public const string GeneratedGeysersKind = "generated-geysers";
 	public const string RadiationLineKind = "radiation-line";
 }

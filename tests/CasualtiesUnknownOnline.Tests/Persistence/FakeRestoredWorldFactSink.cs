@@ -171,6 +171,16 @@ internal sealed class FakeRestoredWorldFactSink : IRestoredWorldFactSink
 		return new LiveWorldWriteOutcome(AppliedGeysers, geysers.Count - AppliedGeysers);
 	}
 
+	internal IReadOnlyList<SaveGeneratedGeyserPlacement>? RestoredGeyserLayout { get; private set; }
+	internal bool RejectGeyserLayout { get; set; }
+
+	public bool ApplyGeneratedGeysers(IReadOnlyList<SaveGeneratedGeyserPlacement> placements)
+	{
+		Calls.Add("apply-geyser-layout");
+		RestoredGeyserLayout = [.. placements];
+		return !RejectGeyserLayout;
+	}
+
 	public LiveWorldWriteOutcome ApplyRecipeUnlocks(IReadOnlyList<SaveRecipeUnlockRow> recipes)
 	{
 		Calls.Add("apply-recipes");

@@ -154,6 +154,7 @@ internal sealed class RestoredWorldFactReplay(
 		LiveWorldWriteOutcome damages;
 		LiveWorldWriteOutcome keypads;
 		LiveWorldWriteOutcome geysers;
+		var geyserLayoutApplied = true;
 		LiveWorldWriteOutcome recipes;
 		LiveWorldWriteOutcome? entities = null;
 
@@ -177,6 +178,10 @@ internal sealed class RestoredWorldFactReplay(
 
 			// 3. The decided native values the game would otherwise have re-rolled.
 			keypads = _sink.ApplyKeypadCodes(restore.Keypads);
+			if (restore.GeneratedGeysers is { } layout)
+			{
+				geyserLayoutApplied = _sink.ApplyGeneratedGeysers(layout);
+			}
 			geysers = _sink.ApplyGeysers(restore.Geysers);
 
 			// 4. The recipe unlock table. It belongs to this seam, not to the native
@@ -243,7 +248,7 @@ internal sealed class RestoredWorldFactReplay(
 			}
 		}
 
-		var refused = blocks.Refused + damages.Refused + keypads.Refused + geysers.Refused + recipes.Refused;
+		var refused = blocks.Refused + damages.Refused + keypads.Refused + geysers.Refused + recipes.Refused + (geyserLayoutApplied ? 0 : 1);
 		var liveWorldComplete = refused == 0 && (radiation is null || radiationApplied);
 
 		// The LIVE-WRITE account, in the words the restore report uses. The Continue
@@ -269,6 +274,10 @@ internal sealed class RestoredWorldFactReplay(
 		if (geysers.Refused > 0)
 		{
 			refusedDetail.Add($"{geysers.Refused} geyser type(s)");
+		}
+		if (!geyserLayoutApplied)
+		{
+			refusedDetail.Add("the generated geyser layout");
 		}
 
 		if (recipes.Refused > 0)
@@ -307,8 +316,9 @@ internal sealed class RestoredWorldFactReplay(
 			_nativeFacts?.CancelPendingRestore();
 			_facts.ClearPendingLiveReplay();
 			_log.LogError(
-				"[SaveFacts] the live world did NOT take every restored fact ({Blocks} block-state, {Damages} partial-damage, {Keypads} keypad, {Geysers} geyser and {Recipes} recipe unlock row(s) refused, radiation {Radiation}) — the restored state is INCOMPLETE and those rows are NOT in the live world.",
+				"[SaveFacts] the live world did NOT take every restored fact ({Blocks} block-state, {Damages} partial-damage, {Keypads} keypad, {Geysers} geyser and {Recipes} recipe unlock row(s) refused, generated geyser layout accepted: {GeyserLayout}, radiation {Radiation}) — the restored state is INCOMPLETE and those rows are NOT in the live world.",
 				blocks.Refused, damages.Refused, keypads.Refused, geysers.Refused, recipes.Refused,
+				geyserLayoutApplied,
 				radiation is null ? "absent" : radiationApplied ? "applied" : "no live line");
 		}
 

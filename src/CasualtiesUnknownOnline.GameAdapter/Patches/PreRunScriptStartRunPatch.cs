@@ -35,8 +35,15 @@ internal static class PreRunScriptStartRunPatch
 
 		// The HOST's world, or a standalone start with no session: a MEMBER follows the host's run and must generate the same settings it did, so its
 		// own config must not overwrite them (the member path is the one that calls this method to follow a WorldJoin).
-		if ((PatchBridge.Impl.IsHostMode || !PatchBridge.Impl.IsSessionActive) && RunPresetDecision.Preset is { Length: > 0 } preset)
+		//
+		// `Pending` is the one-start request a scripted caller made (the acceptance row that needs an unchipped world); it wins over the configured
+		// preset and is spent here, because the original StartRun is about to assign the pre-run screen's own table (`PreRunScript.cs:413`) and the
+		// run-settings write of a caller can never survive that.
+		var requested = RunPresetDecision.Pending ?? RunPresetDecision.Preset;
+		if ((PatchBridge.Impl.IsHostMode || !PatchBridge.Impl.IsSessionActive) && requested is { Length: > 0 } preset)
 		{
+			RunPresetDecision.Pending = null;
+
 			// The game's own loader; an unknown name throws from `RunSettings.GetPreset`, which is the loud failure a typo deserves.
 			__instance.ApplyPreset(preset);
 		}

@@ -23,6 +23,15 @@ public static class RunPresetDecision
 	/// <summary>The preset name to apply at the host's own run start, or empty/null to leave the game's menu choice alone.</summary>
 	public static string? Preset { get; set; }
 
+	/// <summary>
+	/// The preset a scripted caller asked for ONE start (set through its own entry), consumed by the same run-start hook that
+	/// applies <see cref="Preset"/>. It exists because the game's start hands the world its own table — the pre-run screen's
+	/// dictionary, seeded from `normal` (`PreRunScript.cs:54`) and assigned at `PreRunScript.cs:413` — so a choice written into
+	/// `WorldGeneration.runSettings` before the start is overwritten. Takes precedence over <see cref="Preset"/> and clears itself
+	/// on use, so the configured preset takes the next start again.
+	/// </summary>
+	public static string? Pending { get; set; }
+
 	/// <summary>The name the game's own pre-run preset list carries for the generous preset, quoted from `RunSettings.cs` (`presetName = "paradise"`).</summary>
 	public const string Paradise = "paradise";
 }

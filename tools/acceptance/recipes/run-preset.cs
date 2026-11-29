@@ -41,5 +41,19 @@
 		table[entry.Key] = entry.Value;
 		count++;
 	}
-	return "{\"ok\":true,\"preset\":\"" + presetArg + "\",\"count\":" + count + "}";
+	// The table write alone never reaches the start: PreRunScript.StartRun hands the world its own table, and CUO's run-start
+	// Prefix applies the CONFIGURED preset on top (`RunPresetDecision.Preset`). So the choice has to be the decision, not the
+	// table — this is the same field the config feeds, and the game's own ApplyPreset is still what runs (2026-11-29,
+	// `.acceptance/latefront-1..unchip-1` in the ticket: every table write was overwritten by the start).
+	var decisionSet = false;
+	for (var j = 0; j < assemblies.Length && !decisionSet; j++) {
+		System.Type decisionType = null;
+		try { decisionType = assemblies[j].GetType("CasualtiesUnknownOnline.GameAdapter.Run.RunPresetDecision", false); } catch { decisionType = null; }
+		if (decisionType == null) { continue; }
+		var presetProperty = decisionType.GetProperty("Pending", flags);
+		if (presetProperty == null || !presetProperty.CanWrite) { continue; }
+		presetProperty.SetValue(null, presetArg, null);
+		decisionSet = true;
+	}
+	return "{\"ok\":true,\"preset\":\"" + presetArg + "\",\"count\":" + count + ",\"decision\":" + (decisionSet ? "true" : "false") + "}";
 }))()

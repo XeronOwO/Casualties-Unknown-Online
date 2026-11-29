@@ -121,6 +121,7 @@ internal static class VirtualInput
 	{
 		_pointer = null;
 		Buttons.Clear();
+		Keys.Clear();
 		InputQueryPatches.ResetInstallCensus();
 		if (_harmony == null)
 		{

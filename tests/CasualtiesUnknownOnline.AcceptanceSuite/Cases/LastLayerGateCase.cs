@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
@@ -44,7 +43,13 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 			Require(Boolean(host, "endLab") == true, "the host has no EndLabScript instance: " + Raw(host));
 			Require(Boolean(member, "endLab") == true, "the member has no EndLabScript instance: " + Raw(member));
 
-			await NudgeIntoCutsceneAsync(context, cancellationToken).ConfigureAwait(false);
+			var walks = await Task.WhenAll(
+				WalkIntoCutsceneAsync(context, member: false, cancellationToken),
+				WalkIntoCutsceneAsync(context, member: true, cancellationToken)).ConfigureAwait(false);
+			context.Read("host lab entrance before walking", walks[0].Before);
+			context.Read("host lab entrance after walking", walks[0].After);
+			context.Read("member lab entrance before walking", walks[1].Before);
+			context.Read("member lab entrance after walking", walks[1].After);
 			host = await WaitForGateOpenAsync(context, cancellationToken).ConfigureAwait(false);
 			member = await WaitForGateOpenAsync(context, cancellationToken, member: true).ConfigureAwait(false);
 			context.Read("host", host);
@@ -83,8 +88,10 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 		{
 			try
 			{
-				await context.RecipeAsync("virtual-input", cancellationToken, ("mode", "uninstall"), ("x", "0"), ("y", "0"), ("button", "0")).ConfigureAwait(false);
-				await context.MemberRecipeAsync("virtual-input", cancellationToken, ("mode", "uninstall"), ("x", "0"), ("y", "0"), ("button", "0")).ConfigureAwait(false);
+				using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+				await Task.WhenAll(
+					context.RecipeAsync("virtual-input", cleanup.Token, ("mode", "uninstall"), ("x", "0"), ("y", "0"), ("button", "0")),
+					context.MemberRecipeAsync("virtual-input", cleanup.Token, ("mode", "uninstall"), ("x", "0"), ("y", "0"), ("button", "0"))).ConfigureAwait(false);
 			}
 			catch (Exception exception)
 			{
@@ -102,18 +109,45 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 		}
 	}
 
-	private static async Task NudgeIntoCutsceneAsync(CaseContext context, CancellationToken cancellationToken)
+	private static async Task<(JsonElement? Before, JsonElement? After)> WalkIntoCutsceneAsync(
+		CaseContext context, bool member, CancellationToken cancellationToken)
 	{
-		// The ending lab places the two local bodies at different x positions. The cutscene's
-		// own first wait is body.x < 17, so put each local body at the lab mouth after the
-		// layer has settled; this is the same place the player's walk reaches.
-		await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-		var host = await context.RecipeAsync("last-layer-read", cancellationToken).ConfigureAwait(false);
-		var member = await context.MemberRecipeAsync("last-layer-read", cancellationToken).ConfigureAwait(false);
-		var movedHost = await context.RecipeAsync("body-place", cancellationToken, ("x", "16"), ("y", Double(host, "bodyY").ToString("0.###", CultureInfo.InvariantCulture))).ConfigureAwait(false);
-		context.Read("host-body-place", movedHost);
-		var movedMember = await context.MemberRecipeAsync("body-place", cancellationToken, ("x", "16"), ("y", Double(member, "bodyY").ToString("0.###", CultureInfo.InvariantCulture))).ConfigureAwait(false);
-		context.Read("member-body-place", movedMember);
+		// EndLabScript.ScientistCutscene starts the conversation when the local body walks past x = 17.
+		const double entrance = 17;
+		var side = member ? "member" : "host";
+		Task<JsonElement?> ReadAsync(CancellationToken token) => member
+			? context.MemberRecipeAsync("last-layer-read", token)
+			: context.RecipeAsync("last-layer-read", token);
+		Task<JsonElement?> StageAsync(string action, CancellationToken token) => member
+			? context.MemberRecipeAsync("stage-bind", token, ("bind", "left"), ("action", action))
+			: context.RecipeAsync("stage-bind", token, ("bind", "left"), ("action", action));
+		var before = await ReadAsync(cancellationToken).ConfigureAwait(false);
+		Require(Boolean(before, "ok") == true && Double(before, "bodyX") >= entrance,
+			$"the {side} did not begin outside the scientist's entrance: {Raw(before)}");
+		var down = await StageAsync("down", cancellationToken).ConfigureAwait(false);
+		Require(Boolean(down, "ok") == true, $"the {side} could not press its walk key: {Raw(down)}");
+		using var walk = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		walk.CancelAfter(TimeSpan.FromSeconds(8));
+		using var sample = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+		var after = before;
+		try
+		{
+			while (await sample.WaitForNextTickAsync(walk.Token).ConfigureAwait(false))
+			{
+				after = await ReadAsync(walk.Token).ConfigureAwait(false);
+				if (Boolean(after, "ok") == true && Double(after, "bodyX") < entrance)
+				{
+					var up = await StageAsync("up", cancellationToken).ConfigureAwait(false);
+					Require(Boolean(up, "ok") == true, $"the {side} could not release its walk key: {Raw(up)}");
+					return (before, after);
+				}
+			}
+		}
+		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+		{
+			throw new AssertionException($"the {side} did not walk past the scientist's entrance: {Raw(after)}");
+		}
+		throw new AssertionException($"the {side} never crossed the scientist's entrance: {Raw(after)}");
 	}
 
 	private static async Task<JsonElement?> WaitForLayerAsync(CaseContext context, CancellationToken cancellationToken, bool member = false)

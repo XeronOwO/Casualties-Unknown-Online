@@ -86,7 +86,7 @@ internal static class TrapEntityScan
 							Kind = kind,
 							X = component.transform.position.x,
 							Y = component.transform.position.y,
-							PrefabName = PrefabNameOf(component),
+							PrefabName = PrefabNameOf(ReplayObjectOf(component)),
 							// A runtime-created trap/mechanism carries the
 							// creation marker (EntitySpawnSync stamps every
 							// runtime creation); carrying its key lets the
@@ -109,12 +109,23 @@ internal static class TrapEntityScan
 		return result;
 	}
 
+	// The spout is the event anchor. Its parent is the BuildingEntity that the game places and removes.
+	internal static GameObject ReplayObjectOf(Component component)
+	{
+		if (component is GeyserScript && component.transform.parent != null
+			&& component.transform.parent.TryGetComponent<BuildingEntity>(out var building))
+		{
+			return building.gameObject;
+		}
+		return component.gameObject;
+	}
+
 	/// <summary>The instance's prefab name: the scene name minus the instantiation
 	/// suffix. A structural member (no suffix) keeps its scene name — the guest's
 	/// Resources.Load fails on it and the materialization skips it.</summary>
-	internal static string PrefabNameOf(Component component)
+	private static string PrefabNameOf(GameObject instance)
 	{
-		var name = component.gameObject.name;
+		var name = instance.name;
 		const string cloneSuffix = "(Clone)";
 		return name.EndsWith(cloneSuffix, StringComparison.Ordinal)
 			? name.Substring(0, name.Length - cloneSuffix.Length)

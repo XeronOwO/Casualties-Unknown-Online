@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
@@ -85,7 +86,7 @@ internal sealed class TrapLayoutApplication(IWorldControl world, ILogger<TrapLay
 				var entity = local[index].Component;
 				_log.LogInformation("[TrapLayout] destroying surplus {Kind} at ({X:F1},{Y:F1}).",
 					localEntries[index].Kind, entity.transform.position.x, entity.transform.position.y);
-				Object.Destroy(entity.gameObject);
+				Object.Destroy(TrapEntityScan.ReplayObjectOf(entity));
 			}
 
 			foreach (var entry in materialization.Entries)
@@ -97,7 +98,10 @@ internal sealed class TrapLayoutApplication(IWorldControl world, ILogger<TrapLay
 
 	private void Materialize(TrapLayoutEntryMsg entry)
 	{
-		var prefab = Resources.Load(entry.PrefabName);
+		var isGeyser = entry.Kind == EntityEventKind.GeyserActivated;
+		// Older layout snapshots used the native stock geyser's child name.
+		var prefabName = isGeyser && entry.PrefabName == "imbouttablow" ? "geyser" : entry.PrefabName;
+		var prefab = Resources.Load<GameObject>(prefabName);
 		if (prefab == null) // Unity object — == (a structural member's name is not a loadable prefab)
 		{
 			_log.LogInformation("[TrapLayout] {Kind} at ({X:F1},{Y:F1}) has no loadable prefab '{Prefab}' — skipped (structural member, the structure's placement is deterministic).",
@@ -105,13 +109,32 @@ internal sealed class TrapLayoutApplication(IWorldControl world, ILogger<TrapLay
 			return;
 		}
 
-		var go = Object.Instantiate((GameObject)prefab, new Vector3(entry.X, entry.Y, 0f), Quaternion.identity);
+		var position = new Vector3(entry.X, entry.Y, 0f);
+		var rotation = Quaternion.identity;
+		if (isGeyser)
+		{
+			var spout = prefab.GetComponentInChildren<GeyserScript>(true);
+			if (spout == null) // Unity object — ==
+			{
+				_log.LogWarning("[TrapLayout] geyser prefab '{Prefab}' has no spout.", prefabName);
+				return;
+			}
+			position -= spout.transform.position - prefab.transform.position;
+			rotation = prefab.transform.rotation;
+		}
+
+		var go = Object.Instantiate(prefab, position, rotation);
 		// The copy's Start runs AFTER this method returned, so the enclosing
 		// RemoteApply scope is already gone by then — without this marker the
 		// materialization would report itself as a RUNTIME creation, and the host
 		// would materialize a second copy of a trap it already owns (the layout
 		// is host-authoritative: a replay must never re-report).
 		go.AddComponent<SpawnReplayMarker>();
+		if (isGeyser && entry.CreationKey is null && go.TryGetComponent<BuildingEntity>(out var geyserBuilding))
+		{
+			BindGeneratedGeyserSeat(geyserBuilding);
+		}
+
 		if (entry.CreationKey is { } creationKey)
 		{
 			// The host scanned this entry off its OWN copy, which carries the
@@ -133,5 +156,24 @@ internal sealed class TrapLayoutApplication(IWorldControl world, ILogger<TrapLay
 
 		_log.LogInformation("[TrapLayout] materialized {Kind} at ({X:F1},{Y:F1}) from '{Prefab}'.",
 			entry.Kind, entry.X, entry.Y, entry.PrefabName);
+	}
+
+	private static void BindGeneratedGeyserSeat(BuildingEntity building)
+	{
+		var world = WorldGeneration.world;
+		if (world == null || world.ChunkUpdated is not { } updates) // Unity object — ==
+		{
+			return;
+		}
+
+		// DistributeEntities places the geyser 0.6 above the hit and chooses support 0.5 below it.
+		var seat = world.WorldToBlockPos((Vector2)building.transform.position + Vector2.down * 1.1f);
+		building.blockPlacedOn = seat;
+		var x = seat.x / WorldGeneration.CHUNKSIZE;
+		var y = seat.y / WorldGeneration.CHUNKSIZE;
+		if (building.requireGround && (uint)x < (uint)updates.GetLength(0) && (uint)y < (uint)updates.GetLength(1))
+		{
+			updates[x, y]?.AddListener(building.CheckSeating);
+		}
 	}
 }

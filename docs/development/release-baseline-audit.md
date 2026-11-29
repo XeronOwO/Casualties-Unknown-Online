@@ -230,6 +230,37 @@ into that session. Its two host errors were the replacement process's two Steam
 initialization messages during offline startup. The fixture now follows the
 available IP controls and acknowledges the offline notice when the game offers it.
 
+### Spent spike traps across Continue
+
+`candidate-core-enemies-20261130-01` on CUO `0.1.0+ed56b2b7532fd1a5b6f19ad98f10f11f6d0f858b`
+restored all 111 geyser types and all four building-health rows, but twice refused
+the spent spikes at (84.5, 358.5) and (−399.5, 0.5). Both generations entered
+native placement with the same random state. The original pass scanned 264 trap
+entries. The later Continue passes scanned 240 before rewriting the archive's facts.
+
+`generated-spike-proof-20261130-01` on CUO `0.1.0+b727ac7dc6e803755ac19fde6f2a0bc96aa083ec`
+used game build `26666273` in a disposable single-client world. The fixture moved a
+stock spike to (−14.44025, −29.82938), set its support to (497, 481), and triggered
+the native stab. A normal menu save recorded its position, support, 30° rotation
+and spent flag. Each of two Continues restored 33 stock spikes, with two recreated
+and two surplus roots removed. Each read found exactly one spent root at the new
+seat, zero at the old seat and zero refused world facts. The run took 40.7 s through
+cleanup. Older cuts without the placement row still depend on their regenerated
+trap positions.
+
+`candidate-core-enemies-20261130-02` on the same artifact passed all nine core
+cases and `enemy-kill`. Two more Continues restored 97/97 geyser types and all
+entity rows. Host and guest recovered the generated and runtime enemy markers
+under their original IDs, and the killed enemy stayed absent. The guest's native
+slot and host custody agreed on the carried marker after both rejoins. The
+12-case run took 245.5 s through cleanup with 11 passes. Its failed `enemy-pairing`
+read compared moving objects sampled 302 ms apart. Both sides held 47 enemies.
+The near shadecrawler's two coordinates were 3.18 units apart. The revised
+fixture reads both native scenes concurrently and requires one matching prefab
+and body per host ID within the original three-unit tolerance.
+`enemy-pairing-identity-20261130-01` passed `world-census`, `enemy-pairing` and
+`enemy-kill` in 44.5 s through cleanup on the same product build.
+
 ### Layer panel and Continue
 
 On game `26666273` and CUO `0.1.0+a4fdce957e8dea90750e6d2a6758d52ede685cd3`, the host saw

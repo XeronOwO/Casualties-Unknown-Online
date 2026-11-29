@@ -438,23 +438,21 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 		Require(aim.Ok && Double(aimJson, "distance") < 0.5, $"the game's aim could not be put on {Describe(cell)} (a player's swing goes where the pointer "
 			+ "aims, `PlayerCamera.cs:985` sets `targetLookPos` from `Input.mousePosition`): " + aim.Reading);
 
-		// The row's own projection and the game's own look have disagreed in every measurement so far (2026-11-22:
-		// the staged point projected onto the cell while `body.targetLookPos` sat thirty world units away). One reading
-		// taken twice — right after the aim, and a second later — says whether the game is following the staged
-		// pointer at all or reading something else.
-		var truthAtAim = await context.RecipeAsync("aim-truth", cancellationToken).ConfigureAwait(false);
-		context.Read("host-aim-truth-at-aim", truthAtAim);
-		await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
-		var truthLater = await context.RecipeAsync("aim-truth", cancellationToken).ConfigureAwait(false);
-		context.Read("host-aim-truth-one-second-later", truthLater);
-
-		// The game refreshes its own aim once a frame, so the row asks it in a later call what it thinks the crosshair
-		// sits on, and re-aims when the two disagree (measured 2026-11-22: they were two blocks apart).
+		// The staged pixel can move to a different world point as the camera follows
+		// the body. Read the game's own look immediately and correct it when needed.
 		JsonElement? looked = null;
 		var onTheCell = false;
-		for (var tryAim = 0; tryAim < 3 && !onTheCell; tryAim++)
+		for (var tryAim = 0; tryAim < 5; tryAim++)
 		{
-			await Task.Delay(120, cancellationToken).ConfigureAwait(false);
+			if (tryAim > 0)
+			{
+				await context.RecipeAsync(
+					"aim-at-cell",
+					cancellationToken,
+					("x", cell.X.ToString()),
+					("y", cell.Y.ToString())).ConfigureAwait(false);
+			}
+
 			looked = await context.RecipeAsync("swing-state", cancellationToken).ConfigureAwait(false);
 			context.Read($"the game's aim, try {tryAim + 1}", looked);
 			var aimX = Double(looked, "lookX");
@@ -462,19 +460,15 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 			var gapX = aimX - (cell.X + 0.5);
 			var gapY = aimY - (cell.Y + 0.5);
 			onTheCell = (gapX * gapX) + (gapY * gapY) < 0.25;
-			if (!onTheCell && tryAim < 2)
+			if (onTheCell)
 			{
-				aimJson = await context.RecipeAsync(
-					"aim-at-cell",
-					cancellationToken,
-					("x", cell.X.ToString()),
-					("y", cell.Y.ToString())).ConfigureAwait(false);
+				break;
 			}
 		}
 
 		Require(
 			onTheCell,
-			$"the game kept its crosshair off {Describe(cell)} after three aims, so no swing could reach it: {Raw(looked)}");
+			$"the game kept its crosshair off {Describe(cell)} after five reads, so no swing could reach it: {Raw(looked)}");
 
 		// What the swing would actually meet: the game damages a block only when the limb's ray reaches it
 		// (`Body.cs:2160-2168`), so the row reads the ray before it holds the button. Measured 2026-11-22: the crosshair
@@ -857,7 +851,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 					("y", cell.Y.ToString())).ConfigureAwait(false);
 				Require(
 					damageRose,
-					$"holding the game's attack at the cell ({Describe(cell)}) never raised its damage: {Raw(hostAfter)}; the attack branch's own gates read {Raw(branchDuring)}; the input channel installed with {Raw(install)}; one swing through the game's own entry read {Raw(swingProbe)}; the game's own aim and hands while the attack was held were {Raw(gatesDuring)}; the pointer reached {Raw(aimRoundTrip)}; the input the game saw was {Raw(staged)}; the gates were {Raw(clock)}; while the attack was held the client drew {framesDrawn} frame(s) and entered its input path {entriesGained} more time(s), and its attack path read {Raw(entriesAfter)}; the pointer truth at aim was {Raw(truthAtAim)} and one second later {Raw(truthLater)}; what the swing meets is {Raw(swingHits)}; the row's own hold staged {Raw(holdStaged)}");
+					$"holding the game's attack at the cell ({Describe(cell)}) never raised its damage: {Raw(hostAfter)}; the attack branch's own gates read {Raw(branchDuring)}; the input channel installed with {Raw(install)}; one swing through the game's own entry read {Raw(swingProbe)}; the game's own aim and hands while the attack was held were {Raw(gatesDuring)}; the pointer reached {Raw(aimRoundTrip)}; the input the game saw was {Raw(staged)}; the gates were {Raw(clock)}; while the attack was held the client drew {framesDrawn} frame(s) and entered its input path {entriesGained} more time(s), and its attack path read {Raw(entriesAfter)}; the confirmed aim was {Raw(looked)}; what the swing meets is {Raw(swingHits)}; the row's own hold staged {Raw(holdStaged)}");
 				Require(
 					broke,
 					$"the cell ({Describe(cell)}) did not break while the attack was held: {Raw(hostAfter)}");

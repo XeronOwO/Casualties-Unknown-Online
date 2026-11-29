@@ -470,13 +470,22 @@ internal sealed class SessionDriver(Options options)
 		// `inWorld:true, sessionInWorld:false`). The menu window must be open for its controls to exist
 		// (latejoin-4: `controls":[]` while the window was closed, so no home.leave click could land).
 		await TryActionAsync(_options.MemberUrl, "open-window", cancellationToken).ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(300), cancellationToken).ConfigureAwait(false);
-		state = await ActionAsync(_options.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
+		// The window's controls exist as soon as the game has laid it out, which is the next rendered frame or two.
+		// A fixed 300 ms sleep paid for the slowest case on every call (measured 2026-11-29: `member clear`
+		// spent 4.4 s before its first click in the late-join row).
+		state = await WaitUntilAsync(
+			_options.MemberUrl,
+			probe => Controls(probe).Contains("tab.home") || Controls(probe).Contains("home.leave"),
+			TimeSpan.FromSeconds(3),
+			cancellationToken).ConfigureAwait(false);
 		if (Controls(state).Contains("tab.home"))
 		{
 			await TryActionAsync(_options.MemberUrl, "click", cancellationToken, ("-Control", "tab.home")).ConfigureAwait(false);
-			await Task.Delay(TimeSpan.FromMilliseconds(300), cancellationToken).ConfigureAwait(false);
-			state = await ActionAsync(_options.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
+			state = await WaitUntilAsync(
+				_options.MemberUrl,
+				probe => Controls(probe).Contains("home.leave"),
+				TimeSpan.FromSeconds(3),
+				cancellationToken).ConfigureAwait(false);
 		}
 
 		Timeline?.Invoke("member clear menu state: " + state);
@@ -533,7 +542,12 @@ internal sealed class SessionDriver(Options options)
 		}
 
 		await ActionAsync(_options.MemberUrl, "open-window", cancellationToken).ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(200), cancellationToken).ConfigureAwait(false);
+		// The tab exists once the window is laid out; a fixed sleep paid for the slowest window on every join.
+		await WaitUntilAsync(
+			_options.MemberUrl,
+			probe => Controls(probe).Contains("tab.home"),
+			TimeSpan.FromSeconds(3),
+			cancellationToken).ConfigureAwait(false);
 		await TryActionAsync(_options.MemberUrl, "click", cancellationToken, ("-Control", "tab.home")).ConfigureAwait(false);
 		var deadline = Stopwatch.StartNew();
 		var lastJoinClick = DateTimeOffset.MinValue;

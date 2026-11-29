@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 
@@ -47,6 +48,7 @@ internal sealed class DropMidTransferCase : AcceptanceCase
 			var provided = await context.MemberRecipeAsync("item-provide", cancellationToken, ("type", "bandage"), ("mode", "create")).ConfigureAwait(false);
 			context.Read("member carry provided", provided);
 			Require(Boolean(provided, "ok"), "the member could not be given an item to carry: " + Raw(provided));
+			await WaitForMemberCloneItemAsync(context, Text(memberState, "steamId"), Text(provided, "instanceId"), cancellationToken).ConfigureAwait(false);
 			memberBefore = await context.MemberRecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
 			context.Read("member bag after providing", memberBefore);
 		}
@@ -65,34 +67,7 @@ internal sealed class DropMidTransferCase : AcceptanceCase
 		// The host applies the intent and broadcasts the item change inside the kernel envelope; the
 		// member's copy of that envelope is the acknowledgement this row loses. The red run parks the
 		// request on the host instead, so no transfer reaches it at all.
-		var armMessage = red ? "RemoteInventoryIntentRequest" : "KernelEnvelope";
-		await ArmAsync(context, armMessage, cancellationToken, host: red).ConfigureAwait(false);
-
-		var give = await context.MemberRecipeAsync("give-probe", cancellationToken,
-			("mode", "give"),
-			("target", hostId),
-			("slot", targetSlot.ToString(CultureInfo.InvariantCulture)),
-			("container", "0"),
-			("type", "any")).ConfigureAwait(false);
-		context.Read("give", give);
-		Require(Boolean(give, "ok"), "the member's give was refused: " + Raw(give));
-		var givenType = Text(give, "item");
-		Require(givenType.Length > 0, "the give names no item type: " + Raw(give));
-
-		var hostAfter = await WaitForHostSlotAsync(context, targetSlot, givenType, cancellationToken).ConfigureAwait(false);
-		context.Read("host bag after apply", hostAfter);
-		Require(Text(hostAfter, "ids").Contains(targetSlot.ToString(CultureInfo.InvariantCulture) + ":" + givenType + "|", StringComparison.Ordinal)
-			|| Text(hostAfter, "ids").EndsWith(targetSlot.ToString(CultureInfo.InvariantCulture) + ":" + givenType, StringComparison.Ordinal),
-			"the host's applied give did not land in the free slot " + targetSlot + ": " + Raw(hostAfter));
-
-		var status = await DropAsync(context, red, "status", armMessage, cancellationToken).ConfigureAwait(false);
-		context.Read("dropped acknowledgement", status);
-		Require(DoubleValue(status, "dropped") >= 1, "the " + armMessage + " was never dropped, so the row did not stage a lost acknowledgement: " + Raw(status));
-
-		// The lost acknowledgement was the premise; the member's leave below needs a working
-		// session. While the member's KernelEnvelope drop stays armed, the host's leave reply is
-		// swallowed and the member's active session never clears (measured A1, 2026-11-20).
-		await ArmAsync(context, armMessage, cancellationToken, host: red, off: true).ConfigureAwait(false);
+		var givenType = await GiveWithDroppedReplyAsync(context, hostId, targetSlot, red, cancellationToken).ConfigureAwait(false);
 
 		// The member leaves with the acknowledgement lost. Its own copy of the item is still local
 		// until the rejoin; the host's world already carries the applied transfer.
@@ -126,8 +101,61 @@ internal sealed class DropMidTransferCase : AcceptanceCase
 		Require(afterHostCount + afterMemberCount == beforeHostCount + beforeMemberCount,
 			"the transfer changed the pair's total count of " + givenType + ": " + beforeHostCount + "+" + beforeMemberCount
 			+ " became " + afterHostCount + "+" + afterMemberCount);
+	}
 
-		await ArmAsync(context, "KernelEnvelope", cancellationToken, host: red, off: true).ConfigureAwait(false);
+	private static async Task<string> GiveWithDroppedReplyAsync(CaseContext context, string hostId, int targetSlot, bool red, CancellationToken cancellationToken)
+	{
+		var message = red ? "RemoteInventoryIntentRequest" : "KernelEnvelope";
+		try
+		{
+			await ArmAsync(context, message, cancellationToken, host: red).ConfigureAwait(false);
+			var slot = targetSlot.ToString(CultureInfo.InvariantCulture);
+			var give = await context.MemberRecipeAsync("give-probe", cancellationToken,
+				("mode", "give"), ("target", hostId), ("slot", slot), ("container", "0"), ("type", "any")).ConfigureAwait(false);
+			context.Read("give", give);
+			Require(Boolean(give, "ok"), "the member's give was refused: " + Raw(give));
+			var givenType = Text(give, "item");
+			Require(givenType.Length > 0, "the give names no item type: " + Raw(give));
+
+			var hostAfter = await WaitForHostSlotAsync(context, targetSlot, givenType, cancellationToken).ConfigureAwait(false);
+			context.Read("host bag after apply", hostAfter);
+			Require(Text(hostAfter, "ids").Contains(slot + ":" + givenType + "|", StringComparison.Ordinal)
+				|| Text(hostAfter, "ids").EndsWith(slot + ":" + givenType, StringComparison.Ordinal),
+				"the host's applied give did not land in the free slot " + targetSlot + ": " + Raw(hostAfter));
+
+			var status = await DropAsync(context, red, "status", message, cancellationToken).ConfigureAwait(false);
+			context.Read("dropped acknowledgement", status);
+			Require(DoubleValue(status, "dropped") >= 1, "the " + message + " was never dropped: " + Raw(status));
+			return givenType;
+		}
+		finally
+		{
+			// Leaving, reconnecting and the next case need an unfiltered session, including after a failed give.
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+			var cleared = await DropAsync(context, red, "off", message, cleanup.Token).ConfigureAwait(false);
+			context.Read("disarmed " + message, cleared);
+			Require(Boolean(cleared, "ok") || Text(cleared, "error") == "not-armed", "the packet drop could not be disarmed: " + Raw(cleared));
+		}
+	}
+
+	private static async Task WaitForMemberCloneItemAsync(CaseContext context, string memberId, string itemId, CancellationToken cancellationToken)
+	{
+		Require(memberId.Length > 0 && itemId.Length > 0 && itemId != "0", "the staged item must have an owner and instance ID");
+		using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+		var time = Stopwatch.StartNew();
+		do
+		{
+			var reading = await context.RecipeAsync("container-read", cancellationToken, ("mode", "clone"), ("guest", memberId)).ConfigureAwait(false);
+			if (reading is { ValueKind: JsonValueKind.Object } value && value.TryGetProperty("items", out var items)
+				&& items.ValueKind == JsonValueKind.Array && items.EnumerateArray().Any(item =>
+					Text(item, "owner") == memberId && Text(item, "id") == itemId && Boolean(item, "underClone")))
+			{
+				context.Note($"the host sees staged item {itemId} in the member's backpack");
+				return;
+			}
+		}
+		while (time.Elapsed < TimeSpan.FromSeconds(6) && await tick.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+		throw new AssertionException($"the host never saw staged item {itemId} in the member's backpack");
 	}
 
 	/// <summary>
@@ -191,17 +219,12 @@ internal sealed class DropMidTransferCase : AcceptanceCase
 		return -1;
 	}
 
-	private static async Task ArmAsync(CaseContext context, string message, CancellationToken cancellationToken, bool host, bool off = false)
+	private static async Task ArmAsync(CaseContext context, string message, CancellationToken cancellationToken, bool host)
 	{
 		// `off` answers not-armed as a normal JSON result; a driver failure is a finding, not a case
 		// to swallow. The call is made before every arm so a previous run's window cannot leak in.
 		var cleared = await DropAsync(context, host, "off", message, cancellationToken).ConfigureAwait(false);
 		context.Read("cleared " + message, cleared);
-		if (off)
-		{
-			return;
-		}
-
 		var armed = await DropAsync(context, host, "arm", message, cancellationToken).ConfigureAwait(false);
 		context.Read("armed " + message, armed);
 		Require(Boolean(armed, "armed"), "the " + message + " drop was not armed: " + Raw(armed));

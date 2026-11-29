@@ -1,7 +1,7 @@
 // recipe: surface-ending
 // args: mode=s
 // serves: ending
-// returns: ok, depth, frame, aboveExit, scarf, coroutine, active, textVisible, artworkVisible, ending
+// returns: ok, depth, frame, aboveExit, scarf, coroutine, active, textVisible, artworkVisible, endScreenActive, ending
 //
 // Stages the body's arrival at the native surface threshold and reads the live cutscene.
 // WorldGeneration.Update still checks the body and selects the native branch.
@@ -17,6 +17,9 @@
 		body.rb.position = target;
 		body.rb.velocity = UnityEngine.Vector2.zero;
 	}
+	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
+	var control = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.World.IWorldControl)) as CasualtiesUnknownOnline.Runtime.Session.World.IWorldControl;
+	var ending = control.CurrentRunEnding;
 	var artworkVisible = world.cutsceneUnder.gameObject.activeSelf;
 	if (mode == "advance" && world.cutsceneActive) {
 		if (ScrollableText.textExists) { ScrollableText.ForceClose(); }
@@ -25,16 +28,14 @@
 	if (mode == "press" || mode == "release") {
 		var input = System.Type.GetType("CasualtiesUnknownOnline.GameAdapter.Acceptance.SurfaceEndingInput, CasualtiesUnknownOnline.Acceptance", true);
 		const System.Reflection.BindingFlags staticFlags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
-		input.GetMethod(mode == "press" ? "Press" : "Release", staticFlags).Invoke(null, null);
+		if (mode == "press") { input.GetMethod("Press", staticFlags).Invoke(null, new object[] { ending.ToString() == "Merc" }); }
+		else { input.GetMethod("Release", staticFlags).Invoke(null, null); }
 	}
 	Item scarf;
 	var hasScarf = body.FindByIdThorough("mercscarf", out scarf);
 	const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
 	var coroutine = world.GetType().GetField("cutsceneCoroutine", flags).GetValue(world) != null;
 	var active = (bool)world.GetType().GetField("cutsceneActive", flags).GetValue(world);
-	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
-	var control = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.World.IWorldControl)) as CasualtiesUnknownOnline.Runtime.Session.World.IWorldControl;
-	var ending = control.CurrentRunEnding;
 	return "{\"ok\":true,\"depth\":" + world.biomeDepth + ",\"frame\":" + UnityEngine.Time.frameCount
 		+ ",\"aboveExit\":" + (body.transform.position.y > world.halfHeight - 5f ? "true" : "false")
 		+ ",\"scarf\":" + (hasScarf ? "true" : "false")
@@ -42,5 +43,6 @@
 		+ ",\"active\":" + (active ? "true" : "false")
 		+ ",\"textVisible\":" + (ScrollableText.textExists ? "true" : "false")
 		+ ",\"artworkVisible\":" + (artworkVisible ? "true" : "false")
+		+ ",\"endScreenActive\":" + (PlayerCamera.main.endScreen.gameObject.activeSelf ? "true" : "false")
 		+ ",\"ending\":\"" + ending + "\"}";
 }))()

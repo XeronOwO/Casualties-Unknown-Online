@@ -11,15 +11,15 @@ internal static class SurfaceEndingInput
 {
 	private static Harmony? _harmony;
 
-	internal static void Press()
+	internal static void Press(bool merc)
 	{
 		if (_harmony is null)
 		{
 			var keyDown = AccessTools.Method(typeof(Input), nameof(Input.GetKeyDown), [typeof(KeyCode)]);
-			var build = typeof(WorldGeneration);
-			var surfacePrompts = build.GetNestedTypes(BindingFlags.NonPublic)
+			var promptOwner = merc ? nameof(WorldGeneration.MercEnding) : nameof(WorldGeneration.SurfaceBreachCutscene);
+			var surfacePrompts = typeof(WorldGeneration).GetNestedTypes(BindingFlags.NonPublic)
 				.SelectMany(type => AccessTools.GetDeclaredMethods(type))
-				.Where(method => method.Name.StartsWith("<SurfaceBreachCutscene>b__", StringComparison.Ordinal)
+				.Where(method => method.Name.StartsWith($"<{promptOwner}>b__", StringComparison.Ordinal)
 					&& PatchProcessor.GetOriginalInstructions(method).Any(instruction => instruction.Calls(keyDown)))
 				.ToArray();
 			if (surfacePrompts.Length != 1)

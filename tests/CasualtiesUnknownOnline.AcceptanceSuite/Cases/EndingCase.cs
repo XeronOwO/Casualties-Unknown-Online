@@ -12,11 +12,16 @@ internal sealed class EndingCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		await CheckBranchAsync(context, hostScarf: true, guestFirst: true, cancellationToken).ConfigureAwait(false);
-		context.Note(await context.Session.StartFreshRunAsync(cancellationToken).ConfigureAwait(false));
 		await CheckBranchAsync(context, hostScarf: false, guestFirst: false, cancellationToken).ConfigureAwait(false);
 		await FollowBreachToLabAsync(context, cancellationToken).ConfigureAwait(false);
-		await SaveContinueCycle.LeaveWorldAsync(context, cancellationToken).ConfigureAwait(false);
+		context.Note(await context.Session.RestartRunAsync(cancellationToken).ConfigureAwait(false));
+		await CheckBranchAsync(context, hostScarf: true, guestFirst: true, cancellationToken).ConfigureAwait(false);
+		await Task.WhenAll(FinishMercAsync(context, false, cancellationToken), FinishMercAsync(context, true, cancellationToken)).ConfigureAwait(false);
+		await context.Session.ActionAsync(context.Session.HostUrl, "leave-world", cancellationToken).ConfigureAwait(false);
+		var exits = await Task.WhenAll(
+			context.Session.WaitWorldExitAsync(context.Session.HostUrl, cancellationToken),
+			context.Session.WaitWorldExitAsync(context.Session.MemberUrl, cancellationToken)).ConfigureAwait(false);
+		Require(exits.All(exited => exited), "the finished Merc run did not return both clients to the menu");
 	}
 
 	private static async Task CheckBranchAsync(CaseContext context, bool hostScarf, bool guestFirst, CancellationToken cancellationToken)
@@ -65,6 +70,10 @@ internal sealed class EndingCase : AcceptanceCase
 			context.Read(expected + (member ? " guest" : " host"), active);
 			Require(Flag(active, "active") && Flag(active, "textVisible") && Text(active, "ending") == expected,
 				"the native cutscene did not show the host's branch: " + active);
+			if (member && !guestFirst)
+			{
+				Require(!Flag(active, "aboveExit"), "the host-first guest had already reached the exit");
+			}
 		}
 
 		var cut = await AcceptanceLog.WaitAsync(context.HostLogPath, mark, "Cut Ending committed", TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
@@ -96,9 +105,8 @@ internal sealed class EndingCase : AcceptanceCase
 		// the game's attack bind at the artwork, then the native coroutine owns the descent.
 		try
 		{
-			var host = await WaitAsync(() => Recipe(context, false, "surface-ending", cancellationToken, ("mode", "advance")),
-				state => Number(state, "depth") == 11, TimeSpan.FromSeconds(30), cancellationToken).ConfigureAwait(false);
-			Require(Number(host, "depth") == 11, "the host's breach cutscene did not proceed to the lab: " + host);
+			await AdvanceEndingAsync(context, false, state => Number(state, "depth") == 11,
+				"the host's breach cutscene did not proceed to the lab", cancellationToken).ConfigureAwait(false);
 		}
 		finally
 		{
@@ -112,7 +120,34 @@ internal sealed class EndingCase : AcceptanceCase
 				TimeSpan.FromSeconds(50), cancellationToken).ConfigureAwait(false);
 			context.Read((member ? "guest" : "host") + " after the breach", lab);
 			Require(Number(lab, "layer") == 11 && Flag(lab, "endLab") && !Flag(lab, "generating"), "the breach did not take both clients to the lab");
+			var scene = await Read(context, member, cancellationToken).ConfigureAwait(false);
+			context.Read((member ? "guest" : "host") + " lab cutscene state", scene);
+			Require(Flag(scene, "ok") && !Flag(scene, "active") && !Flag(scene, "textVisible") && !Flag(scene, "artworkVisible"),
+				"the surface cutscene stayed open in the lab: " + scene);
 		}
+	}
+
+	private static async Task FinishMercAsync(CaseContext context, bool member, CancellationToken cancellationToken)
+	{
+		try
+		{
+			var final = await AdvanceEndingAsync(context, member, state => Flag(state, "endScreenActive"),
+				"the Merc ending did not show the native end screen", cancellationToken).ConfigureAwait(false);
+			context.Read(member ? "guest Merc end screen" : "host Merc end screen", final);
+		}
+		finally
+		{
+			await Recipe(context, member, "surface-ending", cancellationToken, ("mode", "release")).ConfigureAwait(false);
+		}
+	}
+
+	private static async Task<JsonElement?> AdvanceEndingAsync(CaseContext context, bool member, Func<JsonElement?, bool> ready,
+		string error, CancellationToken cancellationToken)
+	{
+		var state = await WaitAsync(() => Recipe(context, member, "surface-ending", cancellationToken, ("mode", "advance")),
+			ready, TimeSpan.FromSeconds(30), cancellationToken).ConfigureAwait(false);
+		Require(ready(state), error + ": " + state);
+		return state;
 	}
 
 	private static Task<JsonElement?> Recipe(CaseContext context, bool member, string name, CancellationToken token,

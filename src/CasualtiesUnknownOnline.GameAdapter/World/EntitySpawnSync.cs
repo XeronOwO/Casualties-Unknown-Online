@@ -62,12 +62,8 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 	private readonly List<(RuntimeEntityKey Key, Vector2 Pos, byte Type, int AtFrame)> _applyQueue = [];
 
 	/// <summary>
-	/// The copies this side materialized for runtime creations (its own and the
-	/// ones received from peers). A leave defers the scene load for the mid-run
-	/// cut, and the old world keeps ticking in that window (2026-11-28: 3 s of
-	/// <c>TechballScript.Update</c> NullReferenceException after the deferred
-	/// leave). Dropping them at the deferral is the leave's own cleanup; the
-	/// generation entities are never added here.
+	/// The runtime copies this side materialized, including ones received from peers.
+	/// They stay live through the save cut and are cleaned up before the scene unloads.
 	/// </summary>
 	private readonly List<BuildingEntity> _created = [];
 
@@ -84,12 +80,8 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 	}
 
 	/// <summary>
-	/// The world is about to be left (the deferred menu return) — the old world
-	/// keeps ticking in that window, and a runtime creation's own script can
-	/// throw once the scene is torn down (2026-11-28: 3 s of
-	/// <c>TechballScript.Update</c> NullReferenceException). Destroy the copies
-	/// this side made and drop the deferred queues; generation entities are
-	/// never in the list.
+	/// The scene load is proceeding. Deactivate before Unity's end-of-frame destroy
+	/// so a runtime script cannot tick during teardown.
 	/// </summary>
 	internal void DropTheLocalCreations()
 	{
@@ -97,6 +89,7 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 		{
 			if (entity != null) // Unity object — ==
 			{
+				entity.gameObject.SetActive(false);
 				Object.Destroy(entity.gameObject);
 			}
 		}

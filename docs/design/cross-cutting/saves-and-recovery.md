@@ -35,6 +35,8 @@ come back where they were when the cut was taken.
   happen here", and "the deliberate return is itself a mid-run cut now (the world is still fully alive at that moment), so the
   cut and the leave are one operation — if the transient policy defers the cut, the leave waits a frame instead of walking out
   of a world whose in-flight state was never captured".
+  `GameAdapterBridge.TryDeferMenuReturn` keeps runtime-created bodies live during that wait and only deactivates them
+  when the original scene load proceeds, so the menu cut observes the same world that the player left.
 - **The scene-load interception and the frame-end seam must agree.** `Runtime/Session/RunMenuReturnPolicy.cs` is "pure
   host/guest/solo decisions for the deliberate menu return", kept L0-testable "so neither the save-authority rule nor the
   'would the seam act' precondition can be re-derived differently in the adapter — the scene-load interception and the frame-end

@@ -161,12 +161,6 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains) : IPatchBrid
 	/// </summary>
 	public bool TryDeferMenuReturn(bool hasLiveWorld)
 	{
-		// The old world keeps ticking until the leave, and a runtime creation's own script throws after
-		// the teardown (2026-11-28: 125-3401 NullReferenceException from TechballScript.Update while the
-		// deferred scene load ran). Drop every runtime creation this client made, on the deferred and the
-		// replayed leave alike, before the policy decides whether the scene load runs.
-		domains.EntitySpawnSync.DropTheLocalCreations();
-
 		// This IS the recorded leave being honoured (SaveCutSeam.Leave →
 		// PlayerCamera.ToMainMenu): let it through, or the world can never be left.
 		var replaying = domains.MenuReturn.IsReplayingLeave;
@@ -178,6 +172,9 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains) : IPatchBrid
 
 		if (!MenuExitInterception.ShouldSuppressSceneLoad(hasLiveWorld, replaying, wouldLeave))
 		{
+			// A deferred leave still needs these bodies for its cut. Disable them at the
+			// actual scene load so their scripts cannot tick during teardown.
+			domains.EntitySpawnSync.DropTheLocalCreations();
 			return false;
 		}
 

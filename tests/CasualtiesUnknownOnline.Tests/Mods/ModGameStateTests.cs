@@ -3,6 +3,7 @@ using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -73,6 +74,33 @@ public class ModGameStateTests
 
 		Assert.False(gameState.CanRead, "ReadGameState is required: nothing is implicit.");
 		Assert.False(gameState.TryGetPlayer(GuestId, out _));
+	}
+
+	[Fact]
+	public void RunSnapshot_FollowsTheCommittedGenerationAndRequiresPermission()
+	{
+		using var world = ItemSimWorld.Create();
+		var hostView = GameStateMod(world.Host).Context!.GameState;
+		var guestView = GameStateMod(world.G1).Context!.GameState;
+		Assert.False(hostView.TryGetRun(out _));
+		Assert.False(guestView.TryGetRun(out _));
+		WorldGenerationReports.CommitRun(world.Host, layerIndex: 0);
+		world.Driver.Tick(33);
+		Assert.False(EchoMod(world.Host).Context!.GameState.TryGetRun(out _));
+		Assert.True(guestView.TryGetRun(out var before));
+		Assert.Equal(0, before.BiomeDepth);
+
+		var authority = world.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		var next = authority.QueryRun()! with { LayerIndex = 1, BiomeDepth = 2 };
+		Assert.True(authority.TryAdvanceLayer(world.Host.SteamId, next, out _, out _));
+		world.Driver.Tick(33);
+		Assert.True(hostView.TryGetRun(out var host));
+		Assert.True(guestView.TryGetRun(out var guest));
+		Assert.Equal(host.RunId, guest.RunId);
+		Assert.Equal(1, guest.LayerIndex);
+		Assert.Equal(2, guest.BiomeDepth);
+		Assert.False(guest.IsTutorial);
+		Assert.Equal(0, before.LayerIndex);
 	}
 
 	[Fact]

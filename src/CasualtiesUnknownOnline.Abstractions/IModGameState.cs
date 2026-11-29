@@ -27,6 +27,10 @@ public interface IModGameState
 	/// </summary>
 	bool TryGetPlayer(ulong steamId, out IModPlayerState player);
 
+	/// <summary>Read the committed run baseline. Returns false before a baseline is available or without ReadGameState.</summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	bool TryGetRun(out IModRunState run);
+
 	/// <summary>
 	/// Try to read the framework's own fact for one item instance id: what the
 	/// item is and where it is now, wherever it has moved since it was created.

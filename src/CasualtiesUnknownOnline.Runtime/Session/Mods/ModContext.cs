@@ -6,6 +6,7 @@ using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Mods;
@@ -37,6 +38,7 @@ internal sealed class ModContext(
 	RemoteVitalsService remoteVitals,
 	RemoteInventoryService remoteInventory,
 	IKernelItemFacts itemFacts,
+	ItemKernelAuthority runFacts,
 	ILocalizationService localisation,
 	IModEntitySpawner entitySpawner,
 	IModItemSpawner itemSpawner,
@@ -67,7 +69,7 @@ internal sealed class ModContext(
 	private readonly ModContentAdapter _content = new(manifest, contentStore, frameworkLog);
 	private readonly IModLiquidEffects _liquidEffects = new ModLiquidEffectsAdapter(manifest, contentStore, liquidEffectStore, frameworkLog);
 	private readonly IModItemActions _itemActions = new ModItemActionsAdapter(manifest, contentStore, itemEffectStore, frameworkLog);
-	private readonly ModGameStateAdapter _gameState = new(manifest, sessionService, remoteVitals, remoteInventory, itemFacts, frameworkLog);
+	private readonly ModGameStateAdapter _gameState = new(manifest, sessionService, remoteVitals, remoteInventory, itemFacts, runFacts, frameworkLog);
 	private readonly ModEntitySpawnAdapter _entitySpawn = new(manifest, sessionService, entitySpawner, frameworkLog);
 	private readonly ModItemSpawnAdapter _itemSpawn = new(manifest, sessionService, itemSpawner, frameworkLog);
 	private readonly ModTilePlacementAdapter _tilePlacement = new(manifest, sessionService, tilePlacer, frameworkLog);

@@ -287,6 +287,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModEntitySpawn.TrySpawn(stri
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModGameState.CanRead|property|-> bool { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModGameState.TryGetItem(ulong instanceId, out IModItemState item)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModGameState.TryGetPlayer(ulong steamId, out IModPlayerState player)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModGameState.TryGetRun(out IModRunState run)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModInventoryEntry.Condition|property|-> float { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModInventoryEntry.Contents|property|-> IReadOnlyList<IModInventoryEntry> { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModInventoryEntry.Favourited|property|-> bool { get; }
@@ -565,6 +566,10 @@ member|Experimental|CasualtiesUnknownOnline.Abstractions.IModResourceCompletion.
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModResourceCompletion.MatchStageIds|property|-> IReadOnlyCollection<string> { get; }
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModResourceCompletion.TryRegisterMatchStage(string id, IResourceLocationMatchStage stage)|method|-> bool
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IModResourceCompletion.TryUnregisterMatchStage(string id)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModRunState.BiomeDepth|property|-> int { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModRunState.IsTutorial|property|-> bool { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModRunState.LayerIndex|property|-> int { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModRunState.RunId|property|-> ulong { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModState.CanWrite|property|-> bool { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModState.Count|property|-> int { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModState.Keys|property|-> IReadOnlyCollection<string> { get; }
@@ -1310,6 +1315,7 @@ type|Stable|CasualtiesUnknownOnline.Abstractions.IModPlayerVitals|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModRecipeDefinition|interface|IModContentDefinition
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModRecipeIngredient|interface|-
 type|Experimental|CasualtiesUnknownOnline.Abstractions.IModResourceCompletion|interface|-
+type|Experimental|CasualtiesUnknownOnline.Abstractions.IModRunState|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModState|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModStatusDefinition|interface|IModContentDefinition
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModStatusRuntime|interface|-

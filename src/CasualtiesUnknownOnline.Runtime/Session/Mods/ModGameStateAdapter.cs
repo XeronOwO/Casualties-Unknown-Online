@@ -5,6 +5,7 @@ using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Mods;
@@ -22,9 +23,22 @@ internal sealed class ModGameStateAdapter(
 	RemoteVitalsService vitals,
 	RemoteInventoryService inventories,
 	IKernelItemFacts itemFacts,
+	ItemKernelAuthority runFacts,
 	ILogger log) : IModGameState
 {
 	public bool CanRead => ModPermissionGate.HasPermission(manifest, ModPermission.ReadGameState);
+
+	public bool TryGetRun(out IModRunState run)
+	{
+		if (!ModPermissionGate.Try(log, manifest, ModPermission.ReadGameState) || runFacts.QueryRun() is not { } row)
+		{
+			run = null!;
+			return false;
+		}
+
+		run = new ModRunState(row.RunId, row.LayerIndex, row.BiomeDepth, row.IsTutorial);
+		return true;
+	}
 
 	public bool TryGetPlayer(ulong steamId, out IModPlayerState player)
 	{
@@ -114,6 +128,8 @@ internal sealed class ModGameStateAdapter(
 		bool InWorld,
 		IModPlayerVitals? Vitals,
 		IModPlayerInventory? Inventory) : IModPlayerState;
+
+	private sealed record ModRunState(ulong RunId, int LayerIndex, int BiomeDepth, bool IsTutorial) : IModRunState;
 
 	private sealed record ModPlayerVitals(
 		float BrainHealth,

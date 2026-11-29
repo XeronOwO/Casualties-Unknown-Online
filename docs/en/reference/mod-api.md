@@ -896,14 +896,14 @@ if (context.GameState.CanRead)
 
 - **Scope**: a read-only projection of the latest framework-held state, from the sources the built-in
   Online UI already draws on — the 1 Hz character stream for a player, and the framework's own item
-  facts for an item read by id. A mod never sees Unity objects or game-assembly types.
+  facts for an item read by id. The deterministic kernel supplies the run baseline.
 - **Permission**: reading requires `ModPermission.ReadGameState`. `CanRead` reflects whether this mod
-  copy declared the flag, and every `TryGetPlayer` and `TryGetItem` call also enforces it (false with a
-  log otherwise).
+  copy declared the flag. Every read checks it and logs a denial before returning false.
 - **Exposed shape**: `IModPlayerState` carries `SteamId`, `InWorld`, `Vitals` (`BrainHealth`, `Hunger`,
   `Thirst`, `Stamina`, `Energy`, `Temperature`, `Alive`, `Conscious`) and `Inventory` (a recursive
   `IModInventoryEntry` tree: instance id, item id, slot/wear index, condition, favourite flag,
   container contents). A missing half is null until its snapshot arrives.
+- **Run and layer**. Call `TryGetRun(out run)` to read the current committed run baseline on this client. It gives the run ID, zero-based layer index, biome depth and tutorial state. A drill pod can advance the depth by two and the layer index by one. The read returns false until a baseline is available. This API is `Experimental`.
 - **An item by id**: `TryGetItem(instanceId, out item)` answers "what is this item, and where is it
   now" for an id the mod already holds, wherever that item has moved since — including somewhere no
   inventory projection reaches. `IModItemState` carries the instance id, the item id, `Location`, the

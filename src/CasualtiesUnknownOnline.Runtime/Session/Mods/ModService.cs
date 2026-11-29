@@ -5,6 +5,7 @@ using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Time;
 using Microsoft.Extensions.Logging;
 
@@ -46,6 +47,7 @@ public sealed class ModService : ICuoService, IModsControl, IModUiControl, IModC
 		RemoteVitalsService remoteVitals,
 		RemoteInventoryService remoteInventory,
 		IKernelItemFacts itemFacts,
+		ItemKernelAuthority runFacts,
 		IModEntitySpawner entitySpawner,
 		IModItemSpawner itemSpawner,
 		IModTilePlacer tilePlacer,
@@ -66,7 +68,7 @@ public sealed class ModService : ICuoService, IModsControl, IModUiControl, IModC
 		_commands = new ModCommandService(_catalog, session, sender, time, consoleRelay, log);
 		// The console's relayed commands travel on the frames this domain owns; the console never touches the wire itself.
 		consoleRelay.Send = _commands.SubmitConsoleCommand;
-		_lifecycle = new ModLifecycle(_catalog, _commands, consoleCommands, _stateStore, _dataStore, _statusStore, _buildingRuntime, session, channel, registry, time, loggerFactory, log, remoteVitals, remoteInventory, itemFacts, localisation, entitySpawner, itemSpawner, tilePlacer, structurePlacer, liquidPlacer, nativeApiProvider, this, contentStore, liquidEffectStore, itemEffectStore, resourceCompletionStages);
+		_lifecycle = new ModLifecycle(_catalog, _commands, consoleCommands, _stateStore, _dataStore, _statusStore, _buildingRuntime, session, channel, registry, time, loggerFactory, log, remoteVitals, remoteInventory, itemFacts, runFacts, localisation, entitySpawner, itemSpawner, tilePlacer, structurePlacer, liquidPlacer, nativeApiProvider, this, contentStore, liquidEffectStore, itemEffectStore, resourceCompletionStages);
 	}
 
 	public void Initialize()

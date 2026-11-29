@@ -7,6 +7,7 @@ using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Time;
 using Microsoft.Extensions.Logging;
 
@@ -37,6 +38,7 @@ internal sealed class ModLifecycle(
 	RemoteVitalsService remoteVitals,
 	RemoteInventoryService remoteInventory,
 	IKernelItemFacts itemFacts,
+	ItemKernelAuthority runFacts,
 	ILocalizationService localisation,
 	IModEntitySpawner entitySpawner,
 	IModItemSpawner itemSpawner,
@@ -191,8 +193,9 @@ internal sealed class ModLifecycle(
 					_consoleCommands,
 					_remoteVitals,
 					_remoteInventory,
-			_itemFacts,
-			_localisation,
+					_itemFacts,
+					runFacts,
+					_localisation,
 					_entitySpawner,
 					_itemSpawner,
 					_tilePlacer,

@@ -79,7 +79,7 @@ public static class BandageHandDrive
 		// Physics has finished for this frame. The next native calls read the press and check the dot
 		// between the hand and roll. Stage both here so no other frame can consume the edge first.
 		PlaceHand(__instance, bandage.bandageAngle);
-		VirtualInput.PressKey(_attack);
+		VirtualInput.PressKeyInCurrentFrame(_attack);
 		_pressPending = false;
 	}
 

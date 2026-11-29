@@ -207,6 +207,13 @@ internal static class VirtualInput
 		RecordKey(key, "down");
 	}
 
+	/// <summary>Stages a single press for a native input read that is about to run on the game thread.</summary>
+	internal static void PressKeyInCurrentFrame(KeyCode key)
+	{
+		PressKey(key);
+		Keys[key].DownFrame = UnityTime.frameCount;
+	}
+
 	/// <summary>Releases one staged key: UP on the frame the game reads next, then nothing.</summary>
 	internal static void ReleaseKey(KeyCode key)
 	{

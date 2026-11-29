@@ -12,6 +12,18 @@ internal sealed class EndlessHeartCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
+		try
+		{
+			await CheckResetAndContinueAsync(context, cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			await Probe(context, false, "stop-trace", cancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	private static async Task CheckResetAndContinueAsync(CaseContext context, CancellationToken cancellationToken)
+	{
 		var entered = await Probe(context, false, "enter", cancellationToken).ConfigureAwait(false);
 		Require(Flag(entered, "ok"), "the host did not start the native descent to the Heart");
 		var before = await ReadPairAsync(context, 9, 0, cancellationToken).ConfigureAwait(false);

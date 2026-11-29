@@ -5,6 +5,10 @@
 // Enters the generated Heart layer or invokes the native proximity update with a standing body in range.
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
+	if (mode == "stop-trace") {
+		System.AppContext.SetSwitch("CUO.TraceWorldPlacement", false);
+		return "{\"ok\":true}";
+	}
 	var world = WorldGeneration.world;
 	var camera = PlayerCamera.main;
 	var body = camera == null ? null : camera.body;
@@ -14,6 +18,7 @@
 	var heart = BlueHeart.main;
 
 	if (mode == "enter") {
+		System.AppContext.SetSwitch("CUO.TraceWorldPlacement", true);
 		WorldGeneration.runSettings["endless"] = true;
 		world.biomeDepth = 8;
 		world.StartCoroutine(world.RegenerateWorld(false));

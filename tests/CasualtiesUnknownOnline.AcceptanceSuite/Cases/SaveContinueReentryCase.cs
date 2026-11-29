@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using static CasualtiesUnknownOnline.AcceptanceSuite.Cases.SaveContinueCycle;
@@ -36,10 +37,11 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		if (GeyserRows(sourceTable).Count == 0)
 		{
 			context.Note("the inherited layer has no geysers; starting a fresh world for the restore comparison");
-			context.Note(await context.Session.StartFreshRunAsync(cancellationToken).ConfigureAwait(false));
+			context.Note(await context.Session.RestartRunAsync(cancellationToken).ConfigureAwait(false));
 			var memberId = await context.Session.SingleMemberIdAsync(cancellationToken).ConfigureAwait(false)
 				?? throw new AssertionException("the fresh world does not have exactly one member");
 			context.UseMember(memberId);
+			await WaitForGeneratedLayerAsync(context, cancellationToken).ConfigureAwait(false);
 			sourceTable = await ReadGeysersAsync(context, cancellationToken).ConfigureAwait(false);
 		}
 		Require(GeyserRows(sourceTable).Count > 0, "the world has no source geysers to save: " + Raw(sourceTable));
@@ -179,6 +181,23 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		var table = await context.RecipeAsync("geyser-types", cancellationToken).ConfigureAwait(false);
 		Require(Boolean(table, "ok"), "the host did not read its geyser table: " + Raw(table));
 		return table!.Value;
+	}
+
+	private static async Task WaitForGeneratedLayerAsync(CaseContext context, CancellationToken token)
+	{
+		var budget = Stopwatch.StartNew();
+		using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(200));
+		JsonElement? layer;
+		do
+		{
+			layer = await context.RecipeAsync("layer-state", token).ConfigureAwait(false);
+			if (Boolean(layer, "worldExists") && !Boolean(layer, "generating") && !Boolean(layer, "regenerating"))
+			{
+				return;
+			}
+		} while (budget.Elapsed < TimeSpan.FromSeconds(30) && await tick.WaitForNextTickAsync(token).ConfigureAwait(false));
+
+		throw new AssertionException("the fresh world's native generation did not finish: " + Raw(layer));
 	}
 
 	private static async Task<JsonElement> WaitForMarkerAsync(CaseContext context, CancellationToken cancellationToken)

@@ -15,7 +15,8 @@ internal sealed class LateLayerSwitchesCase : AcceptanceCase
 {
 	public override string Name => "late-layer-switches";
 
-	public override CaseCost Cost => CaseCost.InRun;
+	public override CaseCost Cost => CaseCost.NewWorld;
+	public override bool LeavesTheRunChanged => true;
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{

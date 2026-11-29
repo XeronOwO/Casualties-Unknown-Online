@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Run;
@@ -48,10 +47,8 @@ internal static class WorldFingerprintLog
 			}
 		}
 
-		var fingerprint = string.Format(CultureInfo.InvariantCulture,
-			"{0}x{1}: {2:X16} {3:X16} {4:X16} {5:X16} {6:X16} {7:X16} {8:X16} {9:X16} total {10:X16}",
-			width, height, blockHashes[0], blockHashes[1], blockHashes[2], blockHashes[3],
-			blockHashes[4], blockHashes[5], blockHashes[6], blockHashes[7], total);
+		var fingerprint = FormattableString.Invariant(
+			$"{width}x{height}: {blockHashes[0]:X16} {blockHashes[1]:X16} {blockHashes[2]:X16} {blockHashes[3]:X16} {blockHashes[4]:X16} {blockHashes[5]:X16} {blockHashes[6]:X16} {blockHashes[7]:X16} total {total:X16}");
 		log.LogInformation("[WorldFingerprint] {Fingerprint}", fingerprint);
 		return fingerprint;
 	}

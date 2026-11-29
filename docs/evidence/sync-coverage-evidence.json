@@ -5262,7 +5262,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/WorldFingerprintLog.cs",
 
-      "quote": "\"[WorldFingerprint] {W}x{H}: {B0:X16} {B1:X16} {B2:X16} {B3:X16} {B4:X16} {B5:X16} {B6:X16} {B7:X16} total {Total:X16}\","
+      "quote": "log.LogInformation(\"[WorldFingerprint] {Fingerprint}\", fingerprint);"
 
     },
 

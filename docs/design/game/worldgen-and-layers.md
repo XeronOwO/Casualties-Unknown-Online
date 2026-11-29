@@ -39,7 +39,7 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
 
 ## Endings and endless
 
-- `EndLabScript` runs the lab's terminal sequences for the local player. The scientist route reaches `BiopodEnding` at the exit point. The escape route follows the local player's cargo surgery and reaches `EscapeEnding`. A critically ill local patient takes `BiopodEndingAlt` or `BiopodEndingAlt2` according to whether escape has started. See `reversing/release-1.0.2/Assembly-CSharp/EndLabScript.cs`.
+- `EndLabScript` runs the lab's terminal sequences for the local player. The scientist route reaches `BiopodEnding` at the exit point, and the escape route follows the local player's cargo surgery to `EscapeEnding` (`reversing/release-1.0.2/Assembly-CSharp/EndLabScript.cs:134,212`). A critically ill local patient takes `BiopodEndingAlt` or `BiopodEndingAlt2` according to whether escape has started (`EndLabScript.cs:277-294`).
 - `canStartMercRun` requires a previous ending recorded in `PlayerPrefs` (`didbiopod`/`didescape`), depth 0, not
   unchipped, not endless, no override (`WorldGeneration.cs:331`) — the merc run is a second-run mode, not a setting.
 - Endless: `RunSettingBool("endless")` (`BlueHeart.cs:70`); the Blue Heart counts loops in `endlessLoops`

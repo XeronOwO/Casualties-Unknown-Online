@@ -1445,7 +1445,7 @@ docs/backlog/todo/1.0-the-guests-body-outlives-its-world.md | keep | index | doc
 docs/backlog/done/1.0-the-runs-preset-never-reaches-the-start.md | keep | index | docs/backlog/README.md
 docs/backlog/done/1.0-the-runtime-entities-outlive-the-world.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/1.0-the-heals-value-does-not-stay-on-the-body.md | keep | index | docs/backlog/README.md
-docs/backlog/todo/1.0-the-bandage-holding-never-stamps-on-the-press-frame.md | keep | index | docs/backlog/README.md
+docs/backlog/done/1.0-the-bandage-holding-never-stamps-on-the-press-frame.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/1.0-the-hosts-clone-misses-a-marker.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/1.0-a-relayed-break-never-presents.md | keep | index | docs/backlog/README.md
 docs/standard/document-size-baseline.txt | keep | spec | docs/AGENTS.md

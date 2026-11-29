@@ -57,7 +57,6 @@ What each open review ticket actually waits on (user decision, missing capabilit
 ### Todo
 - [The batch compares the two clients' live world](todo/1.0-the-batch-compares-live-world-state.md) — **High** — two reds, two rows, cause unknown.
 - [The guest's body outlives its world](todo/1.0-the-guests-body-outlives-its-world.md) — **High** — the member's bag is empty after a rebuild.
-- [The bandage's holding never stamps on the press frame](todo/1.0-the-bandage-holding-never-stamps-on-the-press-frame.md) — **High** — the start edge is lost.
 - [The heal's value does not stay on the body](todo/1.0-the-heals-value-does-not-stay-on-the-body.md) — **High** — four rows find no free slot.
 - [A relayed break never presents](todo/1.0-a-relayed-break-never-presents.md) — **High** — the member hears no break.
 - [The host's clone misses a member's marker](todo/1.0-the-hosts-clone-misses-a-marker.md) — **Medium** — one member's item is absent.
@@ -122,6 +121,8 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+
+- [Bandage wrap press](done/1.0-the-bandage-holding-never-stamps-on-the-press-frame.md) — **High** — waits for the native minigame before pressing.
 
 - [Split the code audit ledger](done/1.0-split-the-code-audit-ledger.md) — **Low** — six area ledgers reached from one index.
 

@@ -94,7 +94,35 @@ The follow-up on game build `26666273` and CUO `0.1.0+9cd70d9a842a0f7ed888b08085
 | Solo menu save and Continue | Role `None` throughout, 43 live rows before and after, and 43 native bodies after entry. Both saved IDs returned at health 41.25 and 37.125. The saved kill stayed absent. 34.2 s through cleanup. |
 | Two clients on depth 1 | Native descent from depth 0, then menu save and Continue. The manifest carried layer and depth 1. Both sides read 42 roster rows and 42 bodies, the same two saved IDs and health values, and the genuine kill stayed absent. The 82.6 s run also staged the ending baseline. |
 
-The long-batch save and native fact defects remain open. The release candidate still needs its full milestone verdict.
+The long-batch save and native fact defects remain open. Candidate qualification still depends on a green milestone.
+
+## Milestone after frame-time work
+
+`release-milestone-20261130-01` used game `26666273` and CUO
+`0.1.0+c073404bcae7ca5528f9c0459aa72be008fe6ca8`. A desktop host and two boxed members
+covered all 68 registered cases in 1,078.1 s (1,089.7 s through cleanup). There were 64 passes
+and four failures. All managed games exited and desktop preferences matched.
+
+| Case | Observed failure |
+| --- | --- |
+| `world-census` | Host 1,862 buildings and member 1,863. The visible difference was one additional `climbingropeextended` on the member. |
+| `sample-mod` | The sample dressing stopped a 0.423 bleed and reduced condition to 0.9. The case wrongly demanded a 0.5 change or rapid skin restoration. |
+| `ending` | The host started lab generation at depth 11. A retry checkpoint projected the departing generation into the guest while it waited, and the guest started generation at depth 10. |
+| `host-rule-toggles` | The local carry visibility gate refused the gesture before the host's rule could be tested. |
+
+The same batch passed the command and menu cuts after earlier cases had aged the session,
+the depth-10 cargo Continue, three-player Continue, late join, crash recovery and the six core
+medical interactions. `player-deaths` took 35.6 s, `save-continue-reentry` 94.3 s, and
+`two-member-continue` 42.9 s. Each recorded zero client errors in its case window.
+The interrupted-write case deliberately corrupts a test archive. The run is above the routine
+eight-minute target and leaves a candidate qualification open.
+
+The shared-descent regression on game `26666273` and CUO
+`0.1.0+1f1b0b260213a3888d66dd794c8e6ebde6df0584` passed all five selected cases in 180.8 s
+(189.9 s through cleanup). In `ending`, the guest waited for the next generation and both
+clients read `endLab=true` at depth 11. The guest kept its body and scarf. The host's cut
+and normal, drill-pod and cargo-pod travel also passed. The ending case took 45.3 s with
+14/12 warnings and zero errors on both sides.
 
 ## Runtime frame baseline
 

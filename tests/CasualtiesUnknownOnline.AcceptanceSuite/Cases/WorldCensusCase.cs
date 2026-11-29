@@ -1,14 +1,9 @@
-using System.Text;
+using System.Diagnostics;
 using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
-/// <summary>
-/// The two clients' worlds are the same world. Each client generates its own layer — that is the game's design — so the
-/// player's claim is not "one world object count exists" but "both players stand in the same world": the objects the game
-/// itself built, counted by the prefab id each one carries, must match on the host and on the member. The old row read the
-/// host's count and asked for `>= 1`, which a divergent member world passes (fault sheet, 2026-11-23).
-/// </summary>
+/// <summary>Compares native building populations by prefab ID on two clients in the same generated layer.</summary>
 internal sealed class WorldCensusCase : AcceptanceCase
 {
 	public override string Name => "world-census";
@@ -18,139 +13,74 @@ internal sealed class WorldCensusCase : AcceptanceCase
 		await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);
 		await context.WaitForMemberBodyAsync(cancellationToken).ConfigureAwait(false);
 
-		// Generation is not instant on either client, so the row gives each world the same brief settle and then reads
-		// both: a difference at that point is a real difference, not one client still carving its terrain.
-		JsonElement? host = null;
-		JsonElement? member = null;
-		for (var attempt = 0; attempt < 20; attempt += 1)
+		using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(500));
+		var timeout = Stopwatch.StartNew();
+		JsonElement?[] readings;
+		Dictionary<string, int>? host;
+		Dictionary<string, int>? member;
+		do
 		{
-			host = await context.RecipeAsync("world-object-census", cancellationToken).ConfigureAwait(false);
-			member = await context.MemberRecipeAsync("world-object-census", cancellationToken).ConfigureAwait(false);
-			var hostTotal = Counted(host);
-			var memberTotal = Counted(member);
-			if (hostTotal >= 1 && hostTotal == memberTotal && Groups(host) == Groups(member))
+			readings = await Task.WhenAll(
+				context.RecipeAsync("world-object-census", cancellationToken),
+				context.MemberRecipeAsync("world-object-census", cancellationToken)).ConfigureAwait(false);
+			host = ReadGroups(readings[0]);
+			member = ReadGroups(readings[1]);
+			if (host is { Count: > 0 } && member is not null && host.Count == member.Count
+				&& host.All(group => member.TryGetValue(group.Key, out var count) && count == group.Value))
 			{
-				context.Read("census", host);
-				context.Note($"both clients hold the same {hostTotal} building object(s)");
+				context.Read("census", readings[0]);
+				context.Note($"both clients hold the same {host.Values.Sum()} building object(s)");
 				return;
 			}
+		}
+		while (timeout.Elapsed < TimeSpan.FromSeconds(10)
+			&& await tick.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
 
-			await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
+		context.Read("host census", readings[0]);
+		context.Read("member census", readings[1]);
+		if (host is not { Count: > 0 } || member is not { Count: > 0 })
+		{
+			throw new AssertionException(
+				$"both clients must return non-empty building groups (host: {host?.Count ?? 0}, member: {member?.Count ?? 0})");
 		}
 
-		context.Read("host census", host);
-		context.Read("member census", member);
-		Require(Boolean(host, "ok") == true, "the host's world census could not be read: " + Raw(host));
-		Require(Integer(host, "total") >= 1, "the host's own world holds no building object: " + Raw(host));
+		var differences = host.Keys.Union(member.Keys, StringComparer.Ordinal)
+			.OrderBy(id => id, StringComparer.Ordinal)
+			.Select(id => (Id: id, Host: host.GetValueOrDefault(id), Member: member.GetValueOrDefault(id)))
+			.Where(group => group.Host != group.Member)
+			.ToList();
+		var summary = string.Join("; ", differences.Take(12).Select(group => $"{group.Id} {group.Host}/{group.Member}"));
 		throw new AssertionException(
-			"the two clients are not in the same world: host " + Counted(host) + " object(s), member " + Counted(member)
-			+ "; host groups " + Trim(Groups(host)) + ", member groups " + Trim(Groups(member)));
+			$"native building counts differ in {differences.Count} group(s), host/member: {summary}");
 	}
 
-	private static string Groups(JsonElement? reading)
+	private static Dictionary<string, int>? ReadGroups(JsonElement? reading)
 	{
 		if (reading is not { ValueKind: JsonValueKind.Object } element
-			|| !element.TryGetProperty("groups", out var value))
+			|| !element.TryGetProperty("ok", out var ok) || ok.ValueKind != JsonValueKind.True
+			|| !element.TryGetProperty("groups", out var groups) || groups.ValueKind != JsonValueKind.Array)
 		{
-			return string.Empty;
+			return null;
 		}
 
-		if (value.ValueKind == JsonValueKind.String)
+		var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+		foreach (var group in groups.EnumerateArray())
 		{
-			return value.GetString() ?? string.Empty;
-		}
-
-		if (value.ValueKind != JsonValueKind.Array)
-		{
-			return string.Empty;
-		}
-
-		// The census reports groups as an array of { id, count }: the earlier string-only reader returned an
-		// empty string for both clients, so this half of the comparison never ran (measured 2026-11-25).
-		var text = new StringBuilder();
-		foreach (var group in value.EnumerateArray())
-		{
-			var id = group.TryGetProperty("id", out var idValue) ? idValue.GetString() : "?";
-			if (IsLocalDebris(id))
+			if (group.ValueKind != JsonValueKind.Object || !group.TryGetProperty("id", out var id)
+				|| id.ValueKind != JsonValueKind.String || !group.TryGetProperty("count", out var count)
+				|| count.ValueKind != JsonValueKind.Number || !count.TryGetInt32(out var size) || size < 1)
 			{
-				continue;
+				return null;
 			}
 
-			if (text.Length > 0)
+			var prefab = id.GetString()!;
+			// The native glass-break effect can create a different number of shards on each client.
+			if (prefab != "glassshards" && !counts.TryAdd(prefab, size))
 			{
-				text.Append(';');
+				return null;
 			}
-
-			text.Append(id)
-				.Append(':')
-				.Append(group.TryGetProperty("count", out var count) && count.TryGetInt32(out var number) ? number : 0);
 		}
 
-		return text.ToString();
-	}
-
-	/// <summary>
-	/// Debris the game spawns per client when a block breaks is not world identity: `glassshards` is block 7's drop
-	/// (`src/CasualtiesUnknownOnline.GameAdapter/World/GameBlockDropTable.cs:48`) and CUO carries no path that recreates
-	/// it on the other side, so a world where one client broke glass reads one shard apart (measured 2026-11-27,
-	/// `.acceptance/freezeprefix-1`: host 2 against member 3, totals 1891 against 1892 while every other group agreed).
-	/// </summary>
-	private static bool IsLocalDebris(string? id) => id == "glassshards";
-
-	private static long Counted(JsonElement? reading)
-	{
-		if (reading is not { ValueKind: JsonValueKind.Object } element
-			|| !element.TryGetProperty("groups", out var value)
-			|| value.ValueKind != JsonValueKind.Array)
-		{
-			return Integer(reading, "total");
-		}
-
-		var total = 0L;
-		foreach (var group in value.EnumerateArray())
-		{
-			var id = group.TryGetProperty("id", out var idValue) ? idValue.GetString() : null;
-			if (IsLocalDebris(id))
-			{
-				continue;
-			}
-
-			total += group.TryGetProperty("count", out var count) && count.TryGetInt32(out var number) ? number : 0;
-		}
-
-		return total;
-	}
-
-	private static string Trim(string text) => text.Length <= 300 ? text : text[..300] + "…";
-
-	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";
-
-	private static bool? Boolean(JsonElement? reading, string property) =>
-		reading is { ValueKind: JsonValueKind.Object } element
-		&& element.TryGetProperty(property, out var value)
-			? value.ValueKind == JsonValueKind.True
-			: null;
-
-	private static long Integer(JsonElement? reading, string property)
-	{
-		if (reading is not { ValueKind: JsonValueKind.Object } element || !element.TryGetProperty(property, out var value))
-		{
-			return -1;
-		}
-
-		return value.ValueKind switch
-		{
-			JsonValueKind.Number => value.GetInt64(),
-			JsonValueKind.String when long.TryParse(value.GetString(), out var parsed) => parsed,
-			_ => -1,
-		};
-	}
-
-	private static void Require(bool condition, string message)
-	{
-		if (!condition)
-		{
-			throw new AssertionException(message);
-		}
+		return counts;
 	}
 }

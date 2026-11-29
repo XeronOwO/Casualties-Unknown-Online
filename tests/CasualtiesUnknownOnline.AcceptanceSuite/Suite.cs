@@ -193,7 +193,7 @@ internal static partial class Program
 			interruption = results[^1].Interruption;
 			if (!results[^1].Passed && interruption is null)
 			{
-				await TrySaveHostTailAsync(session, options, outputDirectory, acceptanceCase.Name).ConfigureAwait(false);
+				await TrySaveFailureLogsAsync(session, options, outputDirectory, acceptanceCase.Name).ConfigureAwait(false);
 			}
 			Console.WriteLine($"{acceptanceCase.Name}\t{(results[^1].Passed ? "PASS" : "FAIL")}\t{results[^1].Cost}\tsetup {results[^1].SetupMs / 1000:F1}s\tcase {results[^1].CaseMs / 1000:F1}s\ttotal {results[^1].TotalMs / 1000:F1}s\t{results[^1].Note}");
 			if (interruption is not null)
@@ -265,7 +265,7 @@ internal static partial class Program
 		string outputDirectory,
 		string caseName,
 		long mark,
-		string side)
+		string side, CancellationToken cancellationToken)
 	{
 		var path = Path.Combine(outputDirectory, $"{side}-window-{caseName}.json");
 		if (mark < 0)
@@ -277,7 +277,7 @@ internal static partial class Program
 		try
 		{
 			var url = string.Equals(side, "host", StringComparison.Ordinal) ? options.HostUrl : options.MemberUrl;
-			var window = await session.LogSinceAsync(url, mark, CancellationToken.None).ConfigureAwait(false);
+			var window = await session.LogSinceAsync(url, mark, cancellationToken).ConfigureAwait(false);
 			var text = new StringBuilder();
 			text.Append("errors: ").Append(window.Errors).Append('\n');
 			text.Append("warnings: ").Append(window.Warnings).Append('\n');
@@ -285,7 +285,7 @@ internal static partial class Program
 			text.Append("first error: ").Append(window.FirstError).Append('\n');
 			await File.WriteAllTextAsync(path, text.ToString()).ConfigureAwait(false);
 		}
-		catch (Exception exception) when (exception is DriverException or IOException or InvalidOperationException)
+		catch (Exception exception) when (exception is DriverException or IOException or InvalidOperationException or OperationCanceledException)
 		{
 			await File.WriteAllTextAsync(path, $"the {side} window could not be read: {exception.Message}").ConfigureAwait(false);
 		}
@@ -297,57 +297,47 @@ internal static partial class Program
 	/// </summary>
 	private static readonly Dictionary<string, (long Host, long Member)> RowLogMarks = new(StringComparer.Ordinal);
 
-	private static async Task TrySaveHostTailAsync(
+	private static Task TrySaveFailureLogsAsync(
 		SessionDriver session,
 		Options options,
 		string outputDirectory,
-		string caseName)
+		string caseName) =>
+		Task.WhenAll(
+			TrySaveClientFailureLogAsync(session, options, outputDirectory, caseName, "host"),
+			TrySaveClientFailureLogAsync(session, options, outputDirectory, caseName, "member"));
+
+	private static async Task TrySaveClientFailureLogAsync(
+		SessionDriver session,
+		Options options,
+		string outputDirectory,
+		string caseName,
+		string side)
 	{
+		var host = side == "host";
+		var url = host ? options.HostUrl : options.MemberUrl;
+		var path = Path.Combine(outputDirectory, $"{side}-log-{caseName}.json");
+		using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+		if (RowLogMarks.TryGetValue(caseName, out var marks))
+		{
+			await SaveRowWindowAsync(session, options, outputDirectory, caseName,
+				host ? marks.Host : marks.Member, side, timeout.Token).ConfigureAwait(false);
+		}
+
 		try
 		{
-			var tail = await session.LogTailAsync(options.HostUrl, string.Empty, 6000, CancellationToken.None).ConfigureAwait(false);
-			var path = Path.Combine(outputDirectory, $"host-log-{caseName}.json");
-			await File.WriteAllTextAsync(path, tail?.ToString() ?? "(the host answered no log lines)").ConfigureAwait(false);
-
-			// The row's own window, not only the tail: the counts and `firstError` the row was judged on
-			// come from `LogSinceAsync(mark)`, and the tail is a different set of lines (measured
-			// 2026-11-26, `.acceptance/budget-1` run-settings: the bare member NullReferenceException the
-			// count saw was not in the 200 saved tail lines). A window that cannot be read is written as
-			// the reason, never left as "no errors".
-			if (RowLogMarks.TryGetValue(caseName, out var marks))
-			{
-				await SaveRowWindowAsync(session, options, outputDirectory, caseName, marks.Host, "host").ConfigureAwait(false);
-				await SaveRowWindowAsync(session, options, outputDirectory, caseName, marks.Member, "member").ConfigureAwait(false);
-			}
-
-			// The member's own log too: a row can fail on an exception that only the member's client raised
-			// (measured 2026-11-25: run-settings failed on a member-side NullReferenceException and the report
-			// carried the host's log only).
-			try
-			{
-				var memberTail = await session.LogTailAsync(options.MemberUrl, string.Empty, 6000, CancellationToken.None).ConfigureAwait(false);
-				await File.WriteAllTextAsync(
-					Path.Combine(outputDirectory, $"member-log-{caseName}.json"),
-					memberTail?.ToString() ?? "(the member answered no log lines)").ConfigureAwait(false);
-			}
-			catch (Exception memberException) when (memberException is DriverException or IOException or InvalidOperationException)
-			{
-				await File.WriteAllTextAsync(
-					Path.Combine(outputDirectory, $"member-log-{caseName}.json"),
-					"the member log could not be copied: " + memberException.Message).ConfigureAwait(false);
-			}
+			// The evaluator truncates large values. Keep each client's tail within its reply budget.
+			var tail = await session.LogTailAsync(url, string.Empty, 12, timeout.Token).ConfigureAwait(false);
+			await File.WriteAllTextAsync(path, tail?.ToString() ?? $"(the {side} answered no log lines)").ConfigureAwait(false);
 		}
-		catch (Exception exception) when (exception is DriverException or IOException or InvalidOperationException)
+		catch (Exception exception) when (exception is DriverException or IOException or InvalidOperationException or OperationCanceledException)
 		{
 			try
 			{
-				await File.WriteAllTextAsync(
-					Path.Combine(outputDirectory, $"host-log-{caseName}.json"),
-					"the host log could not be copied: " + exception.Message).ConfigureAwait(false);
+				await File.WriteAllTextAsync(path, $"the {side} log could not be copied: {exception.Message}").ConfigureAwait(false);
 			}
 			catch (IOException)
 			{
-				// Nothing more to do: the row's own reading is still in the report.
+				// The case's verdict and the timeline are still available.
 			}
 		}
 	}

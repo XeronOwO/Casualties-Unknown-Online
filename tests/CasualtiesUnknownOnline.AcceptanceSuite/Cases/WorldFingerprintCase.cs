@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
-/// <summary>Both clients start with the same native terrain cell and see it clear after the host mines it.</summary>
+/// <summary>Both clients hold the same native terrain table before and after the host mines a cell.</summary>
 internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : AcceptanceCase
 {
 	public override string Name => name;
@@ -37,6 +37,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 		var cellY = Number(hostBefore, "cellY");
 		Require(block > 0 && cellX.HasValue && cellY.HasValue && Block(hostBefore) == block && MatchesCell(memberBefore, block),
 			$"the clients did not have the same terrain at ({x}, {y}): host {hostBefore}, member {memberBefore}");
+		var original = await CompareFingerprintsAsync(context, "before mining", cancellationToken).ConfigureAwait(false);
 
 		// The native damage entry drives the same world mutation and relay as mining.
 		var mined = await context.RecipeAsync("fingerprint-block", cancellationToken,
@@ -56,10 +57,31 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 
 		context.Read("member cell after mining", memberAfter);
 		Require(MatchesCell(memberAfter, 0), $"the member still holds terrain at ({x}, {y}): {memberAfter}");
+		var changed = await CompareFingerprintsAsync(context, "after mining", cancellationToken).ConfigureAwait(false);
+		Require(changed != original, $"the whole-world fingerprint did not reflect mining at ({x}, {y})");
 
 		bool MatchesCell(JsonElement? reading, int expectedBlock) =>
 			Block(reading) == expectedBlock && Number(reading, "cellX") == cellX && Number(reading, "cellY") == cellY;
 	}
+
+	private static async Task<string> CompareFingerprintsAsync(CaseContext context, string stage, CancellationToken token)
+	{
+		var pair = await Task.WhenAll(
+			context.RecipeAsync("world-fingerprint", token),
+			context.MemberRecipeAsync("world-fingerprint", token)).ConfigureAwait(false);
+		context.Read("host terrain " + stage, pair[0]);
+		context.Read("member terrain " + stage, pair[1]);
+		var host = Fingerprint(pair[0]);
+		var member = Fingerprint(pair[1]);
+		Require(host.Length > 0 && member.Length > 0, "a client did not return a whole-world fingerprint " + stage);
+		Require(host == member, $"the native terrain tables differ {stage}: host {host}; member {member}");
+		return host;
+	}
+
+	private static string Fingerprint(JsonElement? reading) =>
+		IsOk(reading) && reading!.Value.TryGetProperty("fingerprint", out var value) && value.ValueKind == JsonValueKind.String
+			? value.GetString() ?? string.Empty
+			: string.Empty;
 
 	private static string Format(int value) => value.ToString(CultureInfo.InvariantCulture);
 

@@ -1,7 +1,7 @@
 // recipe: world-fingerprint
 // args: none
 // serves: world-determinism-world-fingerprint row 3, the world-determinism family
-// returns: ok, world, error, detail
+// returns: ok, world, fingerprint, error, detail
 //
 // Re-captures the product's own world fingerprint on demand. The runtime logs its
 // [WorldFingerprint] line once per world entry (RunCoordinator, through WorldFingerprintLog),
@@ -40,6 +40,7 @@
 		if (candidate.Name == "Log" && parameters.Length == 1 && parameters[0].ParameterType == loggerType) { log = candidate; break; }
 	}
 	if (log == null) { return "{\"ok\":false,\"world\":true,\"error\":\"no-log-method\"}"; }
-	log.Invoke(null, new object[] { logger });
-	return "{\"ok\":true,\"world\":true}";
+	var fingerprint = log.Invoke(null, new object[] { logger }) as string;
+	if (string.IsNullOrEmpty(fingerprint)) { return "{\"ok\":false,\"world\":true,\"error\":\"no-block-table\"}"; }
+	return "{\"ok\":true,\"world\":true,\"fingerprint\":\"" + fingerprint + "\"}";
 }))()

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Run;
@@ -15,13 +16,13 @@ internal static class WorldFingerprintLog
 	private const ulong FnvBasis = 14695981039346656037UL;
 	private const ulong FnvPrime = 1099511628211UL;
 
-	/// <summary>Hashes the live block table and logs it; a missing world logs nothing.</summary>
-	internal static void Log(ILogger log)
+	/// <summary>Returns and logs the live block table fingerprint if a world exists.</summary>
+	internal static string? Log(ILogger log)
 	{
 		var blocks = HarmonyTraverse.ReadWorldBlocks(WorldGeneration.world);
 		if (blocks is null) // Unity object — ==
 		{
-			return;
+			return null;
 		}
 
 		var width = blocks.GetLength(0);
@@ -47,9 +48,11 @@ internal static class WorldFingerprintLog
 			}
 		}
 
-		log.LogInformation(
-			"[WorldFingerprint] {W}x{H}: {B0:X16} {B1:X16} {B2:X16} {B3:X16} {B4:X16} {B5:X16} {B6:X16} {B7:X16} total {Total:X16}",
+		var fingerprint = string.Format(CultureInfo.InvariantCulture,
+			"{0}x{1}: {2:X16} {3:X16} {4:X16} {5:X16} {6:X16} {7:X16} {8:X16} {9:X16} total {10:X16}",
 			width, height, blockHashes[0], blockHashes[1], blockHashes[2], blockHashes[3],
 			blockHashes[4], blockHashes[5], blockHashes[6], blockHashes[7], total);
+		log.LogInformation("[WorldFingerprint] {Fingerprint}", fingerprint);
+		return fingerprint;
 	}
 }

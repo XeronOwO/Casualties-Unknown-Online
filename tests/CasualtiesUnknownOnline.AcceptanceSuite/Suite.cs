@@ -367,22 +367,22 @@ internal static partial class Program
 	/// </summary>
 	private static async Task ProbeFingerprintAsync(Options options, string label)
 	{
-		await using var host = new DriverClient(options.HostUrl);
-		await host.ConnectAsync(CancellationToken.None).ConfigureAwait(false);
-		await host.RecipeAsync("world-fingerprint", new Dictionary<string, string>(StringComparer.Ordinal), CancellationToken.None).ConfigureAwait(false);
-		await using var member = new DriverClient(options.MemberUrl);
-		await member.ConnectAsync(CancellationToken.None).ConfigureAwait(false);
-		await member.RecipeAsync("world-fingerprint", new Dictionary<string, string>(StringComparer.Ordinal), CancellationToken.None).ConfigureAwait(false);
-		var session = new SessionDriver(options);
-		var hostTail = await session.ActionAsync(options.HostUrl, "log-tail", CancellationToken.None, ("-Argument", "[WorldFingerprint]"), ("-Text", "1")).ConfigureAwait(false);
-		var memberTail = await session.ActionAsync(options.MemberUrl, "log-tail", CancellationToken.None, ("-Argument", "[WorldFingerprint]"), ("-Text", "1")).ConfigureAwait(false);
-		Console.WriteLine($"probe\t{label}\thost={FingerprintTotal(hostTail)}\tmember={FingerprintTotal(memberTail)}");
+		var totals = await Task.WhenAll(ReadTotalAsync(options.HostUrl), ReadTotalAsync(options.MemberUrl)).ConfigureAwait(false);
+		Console.WriteLine($"probe\t{label}\thost={totals[0]}\tmember={totals[1]}");
+
+		static async Task<string> ReadTotalAsync(string url)
+		{
+			await using var client = new DriverClient(url);
+			await client.ConnectAsync(CancellationToken.None).ConfigureAwait(false);
+			var answer = await client.RecipeAsync("world-fingerprint", null, CancellationToken.None).ConfigureAwait(false);
+			return FingerprintTotal(answer);
+		}
 	}
 
-	private static string FingerprintTotal(JsonElement answer)
+	private static string FingerprintTotal(JsonElement? answer)
 	{
 		var line = answer is { ValueKind: JsonValueKind.Object } element
-			&& element.TryGetProperty("line0", out var value)
+			&& element.TryGetProperty("fingerprint", out var value)
 			&& value.ValueKind == JsonValueKind.String
 				? value.GetString() ?? string.Empty
 				: string.Empty;

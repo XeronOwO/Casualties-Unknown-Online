@@ -48,7 +48,9 @@ every round together with step 0, and it travels inside every compression summar
 6. **Before compressing context**: land the pits, the decisions and the constraints; the summary carries this card
    verbatim, or the compression does not count.
 7. **Ending a turn**: one message ends the turn — answer, then continue with a call; a wait is event-driven (a job
-   notice, a read-back), never a sleep and never a second `job_output(wait: true)` on the same job.
+   notice, a read-back), never a sleep and never a second `job_output(wait: true)` on the same job. Before that message,
+   re-read the round's own calls against this card and name every break in the message itself: a break the reader finds
+   first is one I failed to name.
 8. **Not touching the person's things**: windows, focus and foreground stay as they are; a process kill or a delete
    first proves its object and its count.
 9. **Saying "I do not know"**: a reading comes from a run; nothing unverified is called done; an inference is never

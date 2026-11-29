@@ -27,7 +27,7 @@ Use this audit to pick the next development slice and qualify release claims. It
 ## Progression paths to investigate first
 
 1. **The host owns the surface choice.** The guest-first race came from native `WorldGeneration.Update` resolving the branch from each local body's scarf. CUO now commits the host's choice before native playback. The focused regression passed both endings, the drill pod and in-world follow into the lab on `4d63d04b8`. Consecutive solo runs verified independent choices. See the [surface ending evidence](../backlog/done/1.0-the-guest-can-start-the-wrong-ending.md).
-2. **Cargo pod travel and the endless Heart reset are shared.** The [cargo regression](../backlog/done/1.0-cargo-pod-advances-a-guest-alone.md) verified both carrier roles and guest cargo after Continue and an IP reconnect. Both clients followed the host's endless reset and recovered its loop counter on Continue. A [geyser restore refusal](../backlog/todo/1.0-the-restore-cancels-its-own-wait.md#depth-1-endless-reset-2026-11-30) kept that case red. The lab's terminal branches need separate live evidence.
+2. **Cargo pod travel and the endless Heart reset are shared.** The [cargo regression](../backlog/done/1.0-cargo-pod-advances-a-guest-alone.md) verified both carrier roles and guest cargo after Continue and an IP reconnect. Both clients followed the host's endless reset and recovered its loop counter on Continue. The [geyser restore refusal](../backlog/todo/1.0-the-restore-cancels-its-own-wait.md#depth-1-endless-reset-2026-11-30) remains intermittent. The critical patient's lab outcome has its own evidence below.
 3. **The native panel can close between the mod's phases.** In 1.0.2 `WorldGeneration.Update` closes `savePanel` when the local body is above the floor in ordinary layers. The CUO postfix only handles panels that should be closed, and `LayerPanelGate.Update` can reopen a panel if the living group meets the host rule. That admits a close/reopen in one frame when the host is above the floor and the group qualifies. Read transitions over multiple frames with the host alive above the floor and with the host dead, then fix at the single writer if the race is observed.
 4. **The world entity matrix has a scope hole.** Its 67 rows have 48 `covered` and 19 `excluded` verdicts. It checks listed rows and their narrative alignment. The formal types named above are outside those rows. Native `GuardSpawner` creates guards, `LaserDroneScript` can damage buildings and blocks, and `FanTrap` can damage blocks and spawn scrap. First establish whether generic dispatch covers each write or the local simulation can repeat it. Record each owner and a short host/guest scenario before adding a new wire event.
 
@@ -123,6 +123,14 @@ The shared-descent regression on game `26666273` and CUO
 clients read `endLab=true` at depth 11. The guest kept its body and scarf. The host's cut
 and normal, drill-pod and cargo-pod travel also passed. The ending case took 45.3 s with
 14/12 warnings and zero errors on both sides.
+
+`lab-local-outcome-20261130-01` ran on game `26666273`, CUO
+`0.1.0+2e98966f87b27ea9f84bb16bbed7822c8604cf62` and fixture `9c4f47760`.
+After both clients entered the lab, the guest's native lab update saw a critically ill local
+patient. The guest displayed the Biopod artwork on the same body while the host's frame still
+showed the lab and gameplay HUD. The host remained in its session on the same body. The
+`ending` case passed in 48.1 s with 14/15 warnings and 0/0 errors. The normal scientist route,
+the critical patient during escape, and the completed escape still need their own live evidence.
 
 ## Runtime frame baseline
 

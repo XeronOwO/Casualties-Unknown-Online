@@ -34,12 +34,12 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
 - At `biomeDepth == 10` the trigger flips to `position.y > halfHeight - 5f` (`:1138`).
 - With `mercscarf` in the body (`FindByIdThorough("mercscarf")`) the run ends in `MercEnding()` (`:1147`); otherwise the
   `SurfaceBreachCutscene()` plays and then `RegenerateWorld(false)` (`:1205`) — the lab, not the credits.
-- `biomeDepth == 9` is excluded from the bottom trigger (`:1138`): layer 9 is the lab's floor, not a descent.
+- `biomeDepth == 9` is excluded from the bottom trigger (`:1138`). The Heart and the cargo pod govern progression out of that layer. The surface breach from depth 10 generates the lab at depth 11.
 - The `WRONGWAY` achievement fires on jumping at the top of any layer 0-9 (`:1165`).
 
 ## Endings and endless
 
-- `EndLabScript` owns the lab's two ends: `BiopodEnding()` (`EndLabScript.cs:134`) and `EscapeEnding()` (`:212`).
+- `EndLabScript` runs the lab's terminal sequences for the local player. The scientist route reaches `BiopodEnding` at the exit point. The escape route follows the local player's cargo surgery and reaches `EscapeEnding`. A critically ill local patient takes `BiopodEndingAlt` or `BiopodEndingAlt2` according to whether escape has started. See `reversing/release-1.0.2/Assembly-CSharp/EndLabScript.cs`.
 - `canStartMercRun` requires a previous ending recorded in `PlayerPrefs` (`didbiopod`/`didescape`), depth 0, not
   unchipped, not endless, no override (`WorldGeneration.cs:331`) — the merc run is a second-run mode, not a setting.
 - Endless: `RunSettingBool("endless")` (`BlueHeart.cs:70`); the Blue Heart counts loops in `endlessLoops`

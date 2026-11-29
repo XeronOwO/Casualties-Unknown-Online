@@ -18,6 +18,17 @@ static LONG left;
 static LONG top;
 static UINT release;
 
+static BOOL UnityWindowClass(LPCWSTR name)
+{
+    const WCHAR* separator;
+    if (name == NULL || IS_INTRESOURCE(name)) {
+        return FALSE;
+    }
+    /* Sandboxie registers the real window class as Sandbox:<box>:UnityWndClass. */
+    separator = wcsncmp(name, L"Sandbox:", 8) == 0 ? wcsrchr(name, L':') : NULL;
+    return wcscmp(separator != NULL ? separator + 1 : name, L"UnityWndClass") == 0;
+}
+
 static BOOL ReadCoordinate(LPCWSTR value, LONG* result)
 {
     WCHAR* end;
@@ -127,8 +138,7 @@ static LRESULT CALLBACK StartupCbt(int code, WPARAM wParam, LPARAM lParam)
     if (code == HCBT_CREATEWND && AcceptancePlayer()) {
         CBT_CREATEWNDW* create = (CBT_CREATEWNDW*)lParam;
         CREATESTRUCTW* info = create->lpcs;
-        if ((info->style & WS_CHILD) == 0 && !IS_INTRESOURCE(info->lpszClass)
-            && wcscmp(info->lpszClass, L"UnityWndClass") == 0) {
+        if ((info->style & WS_CHILD) == 0 && UnityWindowClass(info->lpszClass)) {
             gameWindow = (HWND)wParam;
             create->hwndInsertAfter = HWND_BOTTOM;
             if (tiled) {

@@ -12,7 +12,7 @@ internal static class LaunchSettings
 	private static int _width;
 	private static int _height;
 
-	internal static void Install(Harmony harmony)
+	internal static void Install(Harmony harmony, Action<string> log)
 	{
 		var args = Environment.GetCommandLineArgs();
 		if (Array.IndexOf(args, "-cuo-acceptance") < 0)
@@ -30,6 +30,7 @@ internal static class LaunchSettings
 			postfix: new HarmonyMethod(typeof(LaunchSettings), nameof(OverrideDefaults)));
 		harmony.Patch(AccessTools.Method(typeof(Settings), nameof(Settings.ApplyAll)),
 			prefix: new HarmonyMethod(typeof(LaunchSettings), nameof(OverrideLoadedSettings)));
+		log($"[Acceptance] windowed launch profile installed, output volume={AudioListener.volume.ToString(CultureInfo.InvariantCulture)}.");
 	}
 
 	private static int ReadDimension(string[] args, string name)
@@ -57,10 +58,18 @@ internal static class LaunchSettings
 		{
 			switch (setting.name)
 			{
-				case "fullscreen": setting.SetValue(false); break;
-				case "mastervolume": setting.SetValue(0f); break;
-				case "reswidth" when _width > 0: setting.SetValue(_width); break;
-				case "resheight" when _height > 0: setting.SetValue(_height); break;
+				case "fullscreen":
+					setting.SetValue(false);
+					break;
+				case "mastervolume":
+					setting.SetValue(0f);
+					break;
+				case "reswidth" when _width > 0:
+					setting.SetValue(_width);
+					break;
+				case "resheight" when _height > 0:
+					setting.SetValue(_height);
+					break;
 			}
 		}
 	}

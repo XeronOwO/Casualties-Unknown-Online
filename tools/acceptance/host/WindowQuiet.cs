@@ -14,6 +14,7 @@ internal sealed class WindowQuiet : IDisposable
 	private delegate void QuietRemoveDelegate();
 
 	private const string Accepted = "CUO.AcceptanceWindow";
+	private const string ShownAtBottom = "CUO.AcceptanceWindow.ShownAtBottom";
 	private const string LibraryName = "acceptance-window.dll";
 	private static readonly uint ReleaseMessage = RegisterWindowMessage("CUO.AcceptanceWindow.Release");
 
@@ -26,7 +27,7 @@ internal sealed class WindowQuiet : IDisposable
 		_remove = remove;
 	}
 
-	internal static WindowQuiet? Install(string output, bool required = false)
+	internal static WindowQuiet Install(string output)
 	{
 		try
 		{
@@ -61,13 +62,7 @@ internal sealed class WindowQuiet : IDisposable
 		}
 		catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or InvalidOperationException)
 		{
-			if (required)
-			{
-				throw new CommandFailure(2, $"[window-quiet] {error.Message}");
-			}
-
-			Console.Error.WriteLine($"[window-quiet] {error.Message}");
-			return null;
+			throw new CommandFailure(2, $"[window-quiet] {error.Message}");
 		}
 	}
 
@@ -77,10 +72,24 @@ internal sealed class WindowQuiet : IDisposable
 		return GetProp(process.MainWindowHandle, Accepted) != 0;
 	}
 
-	internal static void Release(Process process)
+	internal static void Release(Process process, WindowTile? tile)
 	{
 		process.Refresh();
 		var window = process.MainWindowHandle;
+		if (tile is { } expected)
+		{
+			if (window == 0 || GetProp(window, ShownAtBottom) == 0)
+			{
+				throw new InvalidOperationException($"Acceptance PID {process.Id} has no verified first bottom placement.");
+			}
+
+			if (DwmGetWindowAttribute(window, 9, out var frame, Marshal.SizeOf<Rectangle>()) != 0
+				|| new WindowTile(frame.Left, frame.Top, frame.Right - frame.Left, frame.Bottom - frame.Top) != expected)
+			{
+				throw new InvalidOperationException($"Acceptance PID {process.Id} has window bounds {frame}; expected {expected}.");
+			}
+		}
+
 		if (window != 0 && GetProp(window, Accepted) != 0)
 		{
 			PostMessage(window, ReleaseMessage, 0, 0);
@@ -122,4 +131,10 @@ internal sealed class WindowQuiet : IDisposable
 	[DllImport("user32.dll", EntryPoint = "PostMessageW")]
 	[return: MarshalAs(UnmanagedType.Bool)]
 	private static extern bool PostMessage(nint window, uint message, nint wParam, nint lParam);
+
+	[StructLayout(LayoutKind.Sequential)]
+	private readonly record struct Rectangle(int Left, int Top, int Right, int Bottom);
+
+	[DllImport("dwmapi.dll")]
+	private static extern int DwmGetWindowAttribute(nint window, int attribute, out Rectangle bounds, int size);
 }

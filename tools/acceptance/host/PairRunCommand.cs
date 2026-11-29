@@ -92,7 +92,7 @@ internal static class PairRunCommand
 			var bPath = Path.Combine(output, "b");
 			var serial = options.Optional("serial") is not null;
 			int? exitB = null;
-			using var quiet = WindowQuiet.Install(output, required: true);
+			using var quiet = WindowQuiet.Install(output);
 			using var a = StartGroup(aPath, suiteA, firstPort, "0", []);
 			try
 			{
@@ -111,6 +111,11 @@ internal static class PairRunCommand
 					b.WaitForExit();
 					exitB = b.ExitCode;
 				}
+			}
+			catch
+			{
+				using var signal = File.Open(stopFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite);
+				throw;
 			}
 			finally
 			{

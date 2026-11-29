@@ -24,6 +24,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 	private readonly Dictionary<string, Process> _ownedProcesses = [];
 	private readonly StreamWriter? _logFile = OpenLog(options.OutDir);
 	private WindowTile[]? _tiles;
+	private Process? _displayWatcher;
 
 	public IReadOnlyList<(string Name, string Url, bool Boxed, string Root, string? Box)> Clients => _clients;
 
@@ -178,7 +179,12 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			var process = _ownedProcesses.GetValueOrDefault(client.Name) ?? Candidates(client).FirstOrDefault();
 			if (process is not null)
 			{
-				WindowQuiet.Release(process);
+				var tile = TileFor(client.Name);
+				WindowQuiet.Release(process, tile);
+				if (tile is { } observed)
+				{
+					Log($"{client.Name} window verified {observed.Left},{observed.Top} {observed.Width}x{observed.Height}");
+				}
 			}
 		}
 
@@ -217,12 +223,17 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 
 	private void StartClient((string Name, string Url, bool Boxed, string Root, string? Box) client)
 	{
-		var noReuse = _options.Restart;
-		if (!noReuse && Endpoints.IsOpen(client.Url))
+		if (Endpoints.IsOpen(client.Url))
 		{
-			if (_options.Owned)
+			if (_options.Owned || _options.Restart)
 			{
-				throw new InvalidOperationException($"A listener appeared at the managed {client.Name} endpoint.");
+				throw new CommandFailure(2, $"A listener appeared at the {client.Name} endpoint before launch.");
+			}
+
+			var listener = Endpoints.ListeningProcessId(client.Url);
+			if (!Candidates(client).Any(process => process.Id == listener && WindowQuiet.IsAcceptanceClient(process)))
+			{
+				throw new CommandFailure(2, $"The {client.Name} endpoint belongs to a client outside this acceptance launcher.");
 			}
 
 			Log($"{client.Name} already running (reused)");
@@ -237,14 +248,9 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 
 		var hostExe = Path.Combine(_options.GameDir, "CasualtiesUnknown.exe");
 		var existingHost = HostCandidates(hostExe).FirstOrDefault();
-		if (!noReuse && existingHost is not null)
+		if (existingHost is not null)
 		{
-			if (_options.Owned)
-			{
-				throw new InvalidOperationException("A desktop game appeared before the managed host could start.");
-			}
-
-			if (!WindowQuiet.IsAcceptanceClient(existingHost))
+			if (_options.Owned || _options.Restart || !WindowQuiet.IsAcceptanceClient(existingHost))
 			{
 				throw new CommandFailure(2, "The desktop game is already running. Close it before launching acceptance.");
 			}
@@ -253,24 +259,18 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			return;
 		}
 
-		RecordManagedStart(client.Name);
-		var pid = StartDetached(new ProcessStartInfo(hostExe) { WorkingDirectory = _options.GameDir, Arguments = UnityArguments(client) }, "host");
-		if (_options.Owned)
-		{
-			var process = Process.GetProcessById(pid);
-			_ownedProcesses.Add(client.Name, process);
-			_ = process.SafeHandle;
-		}
+		StartDetached(new ProcessStartInfo(hostExe) { WorkingDirectory = _options.GameDir, Arguments = UnityArguments(client) }, "host", desktop: true);
 		Log("host started");
 	}
 
 	private void StartBoxGame((string Name, string Url, bool Boxed, string Root, string? Box) client)
 	{
-		if (BoxGameProcesses(client.Box!).Count > 0)
+		var existing = BoxGameProcesses(client.Box!);
+		if (existing.Count > 0)
 		{
-			if (_options.Owned)
+			if (_options.Owned || _options.Restart || existing.Any(process => !WindowQuiet.IsAcceptanceClient(process)))
 			{
-				throw new InvalidOperationException($"A game appeared in box '{client.Box}' before the managed launch.");
+				throw new CommandFailure(2, $"A game is already running in box '{client.Box}'.");
 			}
 
 			Log($"{client.Name} process exists; letting it come up");
@@ -290,15 +290,16 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 	private string UnityArguments((string Name, string Url, bool Boxed, string Root, string? Box) client)
 	{
 		const string arguments = "-cuo-acceptance -screen-fullscreen 0";
-		if (_tiles is null)
+		if (TileFor(client.Name) is not { } tile)
 		{
 			return arguments;
 		}
 
-		var tile = _tiles[_options.TileStart + (client.Name == "host" ? 0 : 1)];
 		Log($"{client.Name} tile {tile.Left},{tile.Top} {tile.Width}x{tile.Height}");
 		return $"{arguments} {tile.UnityArguments}";
 	}
+
+	private WindowTile? TileFor(string name) => _tiles?[_options.TileStart + (name == "host" ? 0 : 1)];
 
 	private void RecordManagedStart(string name)
 	{
@@ -319,41 +320,65 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 	/// launcher was gone. Handing the child its own drained pipes removes the inherited handle, so the
 	/// read ends when the launcher's own process ends.
 	/// </summary>
-	private int StartDetached(ProcessStartInfo start, string name)
+	private void StartDetached(ProcessStartInfo start, string name, bool desktop = false)
 	{
 		DetachStandardHandles();
 		var commandLine = "\"" + start.FileName + "\"" + (string.IsNullOrWhiteSpace(start.Arguments) ? string.Empty : " " + start.Arguments);
 		// An empty current directory is not "leave it alone": `CreateProcess` refuses the whole call with
 		// ERROR_INVALID_NAME (123). The boxed client passes no working directory, which is how its start failed.
 		var workingDirectory = string.IsNullOrWhiteSpace(start.WorkingDirectory) ? null : start.WorkingDirectory;
-		var pid = CreateWithoutActivation(start.FileName, commandLine, workingDirectory, out var error);
-		if (pid == 0)
-		{
-			throw new InvalidOperationException($"could not start the {name}: {error}");
-		}
-
-		Log($"{name} launch dispatched (PID {pid})");
-		return pid;
-	}
-
-	private static int CreateWithoutActivation(string exe, string commandLine, string? workingDirectory, out string error)
-	{
 		var info = new StartupInfo { cb = Marshal.SizeOf<StartupInfo>(), dwFlags = StartfUseShowWindow, wShowWindow = SwShowNoActivate };
-		var ok = CreateProcess(exe, commandLine, nint.Zero, nint.Zero, false, 0, nint.Zero, workingDirectory, ref info, out var created);
-		if (!ok)
+		if (!CreateProcess(start.FileName, commandLine, nint.Zero, nint.Zero, false, desktop ? CreateSuspended : 0,
+			nint.Zero, workingDirectory, ref info, out var created))
 		{
-			error = "CreateProcess failed with " + Marshal.GetLastWin32Error();
-			return 0;
+			throw new InvalidOperationException($"could not start the {name}: CreateProcess failed with {Marshal.GetLastWin32Error()}");
 		}
 
-		CloseHandle(created.hThread);
-		CloseHandle(created.hProcess);
-		error = string.Empty;
-		return created.dwProcessId;
+		Process? desktopProcess = null;
+		try
+		{
+			if (desktop)
+			{
+				desktopProcess = Process.GetProcessById(created.dwProcessId);
+				_ = desktopProcess.SafeHandle;
+				_displayWatcher = DesktopDisplayPreferences.StartWatcher(_options.GameDir, desktopProcess);
+				if (ResumeThread(created.hThread) == uint.MaxValue)
+				{
+					throw new InvalidOperationException($"Could not resume the desktop game: {Marshal.GetLastWin32Error()}");
+				}
+			}
+
+			if (_options.Owned && desktopProcess is not null)
+			{
+				_ownedProcesses.Add(name, desktopProcess);
+				desktopProcess = null;
+			}
+		}
+		catch
+		{
+			TerminateProcess(created.hProcess, 1);
+			throw;
+		}
+		finally
+		{
+			desktopProcess?.Dispose();
+			CloseHandle(created.hThread);
+			CloseHandle(created.hProcess);
+		}
+
+		Log($"{name} launch dispatched (PID {created.dwProcessId})");
 	}
 
+	private const int CreateSuspended = 0x4;
 	private const int StartfUseShowWindow = 0x1;
 	private const short SwShowNoActivate = 4;
+
+	[DllImport("kernel32.dll", SetLastError = true)]
+	private static extern uint ResumeThread(nint thread);
+
+	[DllImport("kernel32.dll", SetLastError = true)]
+	[return: MarshalAs(UnmanagedType.Bool)]
+	private static extern bool TerminateProcess(nint process, uint exitCode);
 
 	[StructLayout(LayoutKind.Sequential)]
 	private struct StartupInfo
@@ -588,10 +613,15 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			if (_options.Owned)
 			{
 				CloseOwnedClients();
+				if (_displayWatcher is not null && (!_displayWatcher.WaitForExit(5000) || _displayWatcher.ExitCode != 0))
+				{
+					throw new InvalidOperationException("The desktop display preferences were not confirmed restored.");
+				}
 			}
 		}
 		finally
 		{
+			_displayWatcher?.Dispose();
 			_logFile?.Dispose();
 		}
 	}
@@ -599,7 +629,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 	private void CloseOwnedClients()
 	{
 		var failures = new List<Exception>();
-		foreach (var client in _clients.Where(client => _ownedStarts.ContainsKey(client.Name)))
+		foreach (var client in _clients.Where(client => _ownedStarts.ContainsKey(client.Name) || _ownedProcesses.ContainsKey(client.Name)))
 		{
 			try
 			{

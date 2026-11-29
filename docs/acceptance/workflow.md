@@ -47,8 +47,8 @@ For a two-pair run, build the window hook once with `tools/build-native.ps1` and
 dotnet run --project tools/acceptance/host -- run-pairs --game-dir "<game-dir>" --out "<new-dir>" --suite-a starting-supplies,run-end --suite-b block-reconcile,late-join
 ```
 
-The parallel run dispatches all four clients before waiting for readiness. Windows start behind existing work and tile the primary monitor's work area. Use `--serial` for the same groups at lower load.
-Use two-client cases without process restarts. Press Ctrl+C or create an empty `stop` file in the output directory to stop both groups.
+The parallel run dispatches all four clients before waiting for readiness. Borderless windows start behind existing work and tile the primary monitor's work area. Use `--serial` for the same groups at lower load.
+Use two-client cases without process restarts. Ctrl+C or an empty `stop` file stops both groups. Launch acceptance clients with the deployed `-Acceptance` channel for in-process mute and a temporary windowed profile. The desktop launcher restores Unity's display preferences when its game exits.
 
 Record the verdict and measured evidence for each case the run claims.
 Use the evidence record in §7 and link it from the relevant ticket.

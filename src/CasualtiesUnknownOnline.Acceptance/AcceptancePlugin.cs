@@ -33,7 +33,7 @@ public sealed class AcceptancePlugin : BaseUnityPlugin
 		// the ring buffer stays empty and a batch reads zero for a sound the game really played (measured 2026-11-02: two
 		// clients answered count=0 for every Sound.Play of the batch).
 		_harmony = new Harmony("CasualtiesUnknownOnline.Acceptance");
-		Try("the launch settings", () => LaunchSettings.Install(_harmony!));
+		Try("the launch settings", () => LaunchSettings.Install(_harmony!, message => Logger.LogInfo(message)));
 		// One channel's patch failing must not blind the others: the evaluator's game-assembly reference is installed
 		// last here, so an exception in an earlier install once left every recipe unable to name a game type
 		// (measured 2026-11-22: an AmbiguousMatchException on a two-overload method produced CS0103 in every recipe).

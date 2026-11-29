@@ -16,6 +16,13 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 {
 	private ClientWebSocket _socket = new();
 	private readonly int _evalTimeoutMs = evalTimeoutMs;
+	// One socket carries one question at a time: a frame is matched to its answer by id and every other frame is
+	// dropped, so two callers that share an endpoint each discard the other's answer and both wait out the deadline.
+	// Measured 2026-11-29 on the member endpoint after the suite's reads were made concurrent: HotRepl logged
+	// "Client connected" then "Socket error ... 远程主机强迫关闭了一个现有的连接", while the suite read "the client closed
+	// the connection before answering" from the clear-then-rejoin step of the save-continue row. Different endpoints
+	// still go at once; this gate only serialises the frames of one.
+	private readonly SemaphoreSlim _oneAtATime = new(1, 1);
 
 	public string Url { get; } = url;
 
@@ -81,6 +88,19 @@ internal sealed partial class DriverClient(string url, int evalTimeoutMs = 60_00
 
 	/// <summary>One eval; <paramref name="allowNoValue"/> is for a snippet that DEFINES a type and answers nothing.</summary>
 	public async Task<JsonElement?> EvalAsync(string code, string label, CancellationToken cancellationToken, bool allowNoValue)
+	{
+		await _oneAtATime.WaitAsync(cancellationToken).ConfigureAwait(false);
+		try
+		{
+			return await EvalQueuedAsync(code, label, cancellationToken, allowNoValue).ConfigureAwait(false);
+		}
+		finally
+		{
+			_oneAtATime.Release();
+		}
+	}
+
+	private async Task<JsonElement?> EvalQueuedAsync(string code, string label, CancellationToken cancellationToken, bool allowNoValue)
 	{
 		try
 		{

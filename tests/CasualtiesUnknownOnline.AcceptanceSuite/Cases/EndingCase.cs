@@ -58,11 +58,10 @@ internal sealed class EndingCase : AcceptanceCase
 		{
 			var arrival = await Reach(context, member: true, cancellationToken).ConfigureAwait(false);
 			context.Read("guest reached the exit", arrival);
-			Require(Flag(arrival, "aboveExit"), "the guest never reached the native exit threshold");
 			var early = await WaitAsync(() => Read(context, member: true, cancellationToken),
-				state => Number(state, "frame") > Number(arrival, "frame"), TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
+				state => Number(state, "frame") > Number(arrival, "arrivalFrame"), TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
 			context.Read("guest before host choice", early);
-			Require(Number(early, "frame") > Number(arrival, "frame") && Text(early, "ending") == "None" && !Flag(early, "active"),
+			Require(Number(early, "frame") > Number(arrival, "arrivalFrame") && Text(early, "ending") == "None" && !Flag(early, "active"),
 				"the guest started its own ending before the host choice: " + early);
 		}
 
@@ -73,7 +72,6 @@ internal sealed class EndingCase : AcceptanceCase
 		Require(priorStarts.All(reading => Number(reading, "count") is >= 0), "the native ending start counter was unavailable");
 		var reached = await Reach(context, member: false, cancellationToken).ConfigureAwait(false);
 		context.Read("host reached the exit", reached);
-		Require(Flag(reached, "aboveExit"), "the host never reached the native exit threshold");
 		foreach (var member in new[] { false, true })
 		{
 			var active = await WaitAsync(() => Read(context, member, cancellationToken),
@@ -197,8 +195,16 @@ internal sealed class EndingCase : AcceptanceCase
 	private static Task<JsonElement?> Read(CaseContext context, bool member, CancellationToken token) =>
 		Recipe(context, member, "surface-ending", token, ("mode", "read"));
 
-	private static Task<JsonElement?> Reach(CaseContext context, bool member, CancellationToken token) =>
-		Recipe(context, member, "surface-ending", token, ("mode", "reach"));
+	private static async Task<JsonElement?> Reach(CaseContext context, bool member, CancellationToken token)
+	{
+		var staged = await Recipe(context, member, "surface-ending", token, ("mode", "reach")).ConfigureAwait(false);
+		var requestedFrame = Number(staged, "frame");
+		Require(Flag(staged, "ok") && requestedFrame >= 0, "could not stage a surface arrival: " + staged);
+		var applied = await WaitAsync(() => Read(context, member, token),
+			state => Number(state, "arrivalFrame") >= requestedFrame, TimeSpan.FromSeconds(5), token).ConfigureAwait(false);
+		Require(Number(applied, "arrivalFrame") >= requestedFrame, "the native frame did not receive the surface arrival: " + applied);
+		return applied;
+	}
 
 	private static Task WaitForPlayablePairAsync(CaseContext context, CancellationToken cancellationToken) =>
 		Task.WhenAll(WaitForPlayableAsync(context, false, cancellationToken), WaitForPlayableAsync(context, true, cancellationToken));

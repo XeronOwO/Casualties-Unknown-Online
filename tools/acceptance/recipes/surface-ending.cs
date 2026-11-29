@@ -1,7 +1,7 @@
 // recipe: surface-ending
 // args: mode=s
 // serves: ending
-// returns: ok, depth, frame, bodyInstance, aboveExit, savePanel, alive, scarf, coroutine, active, textVisible, artworkVisible, endScreenActive, ending
+// returns: ok, depth, frame, arrivalFrame, bodyInstance, aboveExit, savePanel, alive, scarf, coroutine, active, textVisible, artworkVisible, endScreenActive, ending
 //
 // Stages the body's arrival at the native surface threshold and reads the live cutscene.
 // WorldGeneration.Update still checks the body and selects the native branch.
@@ -10,13 +10,10 @@
 	var world = WorldGeneration.world;
 	var body = PlayerCamera.main != null ? PlayerCamera.main.body : null;
 	if (world == null || body == null) { return "{\"ok\":false,\"error\":\"no-world-body\"}"; }
-	if (mode == "reach") {
-		var target = body.transform.position;
-		target.y = world.halfHeight + 8f;
-		body.transform.position = target;
-		body.rb.position = target;
-		body.rb.velocity = UnityEngine.Vector2.zero;
-	}
+	const System.Reflection.BindingFlags staticFlags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
+	var arrival = System.Type.GetType("CasualtiesUnknownOnline.GameAdapter.Acceptance.SurfaceExitArrival, CasualtiesUnknownOnline.Acceptance", true);
+	if (mode == "reach") { arrival.GetMethod("Stage", staticFlags).Invoke(null, new object[] { world, body }); }
+	var arrivalFrame = (int)arrival.GetProperty("AppliedFrame", staticFlags).GetValue(null, null);
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
 	var control = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.World.IWorldControl)) as CasualtiesUnknownOnline.Runtime.Session.World.IWorldControl;
 	var ending = control.CurrentRunEnding;
@@ -27,7 +24,6 @@
 	}
 	if (mode == "press" || mode == "escape-press" || mode == "release") {
 		var input = System.Type.GetType("CasualtiesUnknownOnline.GameAdapter.Acceptance.EndingArtworkInput, CasualtiesUnknownOnline.Acceptance", true);
-		const System.Reflection.BindingFlags staticFlags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
 		if (mode == "release") { input.GetMethod("Release", staticFlags).Invoke(null, null); }
 		else {
 			var coroutineName = mode == "escape-press" ? nameof(WorldGeneration.EscapeEnding)
@@ -41,6 +37,7 @@
 	var coroutine = world.GetType().GetField("cutsceneCoroutine", flags).GetValue(world) != null;
 	var active = (bool)world.GetType().GetField("cutsceneActive", flags).GetValue(world);
 	return "{\"ok\":true,\"depth\":" + world.biomeDepth + ",\"frame\":" + UnityEngine.Time.frameCount
+		+ ",\"arrivalFrame\":" + arrivalFrame
 		+ ",\"bodyInstance\":" + body.GetInstanceID()
 		+ ",\"aboveExit\":" + (body.transform.position.y > world.halfHeight - 5f ? "true" : "false")
 		+ ",\"savePanel\":" + (world.savePanel.activeSelf ? "true" : "false")

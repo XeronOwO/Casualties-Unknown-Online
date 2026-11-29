@@ -58,6 +58,14 @@ come back where they were when the cut was taken.
   item velocity — the kernel owns positions only"), where capturing would be "a second source of truth", so a cut NAMES them
   and goes on; and `Capture` for the world facts a cut carries as data ("the decided native values and the radiation line ride
   `world-transients.json`").
+- **A wait for a set the world will never finish producing ends on stability, not on the clock.**
+  `Runtime/Session/World/GeyserFillWait.cs` held a restore while the live geyser set was short of the archive's rows, up to a
+  per-archive ceiling (40.6 s for a 106-row archive). Measured 2026-11-29 in `.acceptance/continue-1`: the world's own
+  generation made 98 geysers for the archive's 106 rows, the count flatlined within seconds, and the restore held the whole
+  ceiling to write the same 47 rows it would have written immediately — the refused rows name nearest live geysers 18 to 86 m
+  away, so no wait could have closed the gap. The wait now also ends after `StableSeconds` (12 s) without growth, three times
+  the largest burst pause measured (nine seconds to 126 of 126, 2026-11-17), and the ceiling stays as the bound for a set that
+  is still filling.
 - **Character identity is transport-scoped, and a member, not the "in world" flag, decides presence.**
   `WorldCharacterBinder.cs`: "Steam keys are `steam-<steamId64>`, IP-direct keys are `name-<sanitized display name>`, and the
   two spaces never silently collide"; "membership, not the 'in world' flag, decides who is present, and a stored key nobody

@@ -4,9 +4,10 @@ using Xunit;
 namespace CasualtiesUnknownOnline.Tests.Session.World;
 
 /// <summary>
-/// The wait's rule without a clock: a set that is still short of the archive is held until the
-/// ceiling, a set that reaches the archive's count is released at once, and a set that never
-/// arrives is released at the ceiling so its refused rows are reported.
+/// The wait's rule without a clock: a set that is still filling is held, a set that stands still
+/// short of the archive is released after the burst window (a different layout can never close the
+/// gap), a set that reaches the archive's count is released at once, and a set that never arrives is
+/// released at the ceiling so its refused rows are reported.
 /// </summary>
 public sealed class GeyserFillWaitTests
 {
@@ -36,6 +37,20 @@ public sealed class GeyserFillWaitTests
 	[Fact]
 	public void CeilingFor_GrowsWithTheArchive() =>
 		Assert.True(GeyserFillWait.CeilingFor(115) > 30);
+
+	// The 2026-11-29 reading (`.acceptance/continue-1`): the archive carried 106 geyser rows for a
+	// world whose own generation produced 98, and the count flatlined there. No wait could close that
+	// gap — the refusals name nearest live geysers 18 to 86 m away — so a still set stops costing the
+	// player the rest of the ceiling.
+	[Fact]
+	public void Releases_WhenTheSetStandsStillShortOfTheArchive() =>
+		Assert.False(GeyserFillWait.Holds(live: 98, saved: 106, stableSeconds: 12.5, elapsedSeconds: 20));
+
+	// ...but only once the pause is longer than any chunk burst measured here (nine seconds to
+	// 126 of 126 on 2026-11-17), so a set that is still filling keeps the restore open.
+	[Fact]
+	public void Holds_ThroughAPauseShorterThanTheBurstWindow() =>
+		Assert.True(GeyserFillWait.Holds(live: 98, saved: 106, stableSeconds: 11.5, elapsedSeconds: 20));
 
 	[Fact]
 	public void DoesNotHold_ACompleteSet() =>

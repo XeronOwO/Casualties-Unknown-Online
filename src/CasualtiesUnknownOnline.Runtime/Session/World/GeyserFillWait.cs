@@ -33,15 +33,27 @@ internal static class GeyserFillWait
 	internal const double HardCeilingSeconds = 60;
 
 	/// <summary>
+	/// The longest a set may stand still, short of the archive, before the restore gives up on it.
+	///
+	/// A pause between chunk bursts is not completion (measured 2026-11-25: three seconds with 96 of
+	/// 115 in place, and the restore that read the pause as completion refused 111 rows). Neither is
+	/// a world that generated a different layout: measured 2026-11-29 in `.acceptance/continue-1`,
+	/// the archive carried 106 geyser rows for a world whose own generation produced 98, the live
+	/// count flatlined within seconds, and the restore then held for the full 40.6 s ceiling before
+	/// writing the same 47 of 106 rows it would have written immediately — the refusals name nearest
+	/// live geysers 18 to 86 m away, so no amount of waiting could have closed the gap. Twelve
+	/// seconds is three times the largest burst pause measured here (nine seconds to 126 of 126 on
+	/// 2026-11-17), so a real fill still wins, and a short set stops costing the player half a minute.
+	/// </summary>
+	internal const double StableSeconds = 12;
+
+	/// <summary>
 	/// True while the restore should wait for more geysers to appear.
 	///
-	/// A set that stands still SHORT of the archive keeps the restore open until the ceiling:
-	/// measured 2026-11-25 in a long acceptance run, the live count paused for three seconds
-	/// between chunk bursts with 96 of 115 objects in place, the old rule read that pause as
-	/// completion, and the restore then refused 111 rows — the run's world was complete and the
-	/// restore was not. A short set is bounded by <see cref="CeilingFor"/> instead, and what
-	/// it could not take is named in the audit line either way.
+	/// The wait ends on whichever comes first: the set reaching the archive's count, standing still
+	/// for <see cref="StableSeconds"/>, or the per-archive ceiling. What the write could not take is
+	/// named in the audit line either way.
 	/// </summary>
 	internal static bool Holds(int live, int saved, double stableSeconds, double elapsedSeconds) =>
-		live < saved && elapsedSeconds < CeilingFor(saved);
+		live < saved && stableSeconds < StableSeconds && elapsedSeconds < CeilingFor(saved);
 }

@@ -72,7 +72,7 @@ come back where they were when the cut was taken.
   that generation and reports which rows could not be applied. The write
   has no fixed or count-based geyser delay. Continue can regenerate a
   layout that differs from the save, so a refused position is a restore
-  finding. See the [save and continue investigation](../../backlog/todo/1.0-the-save-cut-that-never-commits.md)
+  finding. See the [save and continue investigation](../../backlog/done/1.0-the-save-cut-that-never-commits.md)
   for the earlier wait and the outstanding live verification.
 - **Character identity is transport-scoped, and a member, not the "in world" flag, decides presence.**
   `WorldCharacterBinder.cs`: "Steam keys are `steam-<steamId64>`, IP-direct keys are `name-<sanitized display name>`, and the

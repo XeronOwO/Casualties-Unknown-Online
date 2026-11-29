@@ -2340,7 +2340,7 @@ internal sealed class SessionDriver(Options options)
 	/// </para>
 	/// </remarks>
 	public async Task<string> BringTheMemberBesideTheHostAsync(string because, CancellationToken cancellationToken, bool requireSight = true,
-		bool allowCloseWithoutSight = true)
+		bool allowCloseWithoutSight = true, bool requireMemberSight = false)
 	{
 		var memberId = await SingleMemberIdAsync(cancellationToken).ConfigureAwait(false)
 			?? throw new InvalidOperationException($"the pair is not one host and one member, so the place {because} left the member in cannot be undone");
@@ -2417,25 +2417,26 @@ internal sealed class SessionDriver(Options options)
 				continue;
 			}
 
-			if (!requireSight || (allowCloseWithoutSight && lastDistance <= 2.5))
+			if (!requireMemberSight && (!requireSight || (allowCloseWithoutSight && lastDistance <= 2.5)))
 			{
 				// A body placed right beside the host needs no line of sight: the give's own entry
 				// (the wound view / the inventory) is what the row drives next, and a 1.2-unit
 				// stand whose sight the host reads as blocked is a still-settling pile, not a
 				// member that cannot be reached (measured 2026-11-28, full-48 overlay-sound:
-				// "it still stands 1.2 units away, and the host's own line of sight reads blocked").
+				// "it still stands 1.2 units away, and the required line of sight reads blocked").
 				return $"the member was placed {(lastDistance).ToString("0.0", CultureInfo.InvariantCulture)} units from the host";
 			}
 
-			lastSight = await CanSeeTheMemberAsync(memberId, cancellationToken).ConfigureAwait(false);
+			lastSight = await HasSightAsync(_options.HostUrl, memberId, cancellationToken).ConfigureAwait(false)
+				&& (!requireMemberSight || await HasSightAsync(_options.MemberUrl, string.Empty, cancellationToken).ConfigureAwait(false));
 			if (lastSight)
 			{
-				return $"the member was placed {(lastDistance).ToString("0.0", CultureInfo.InvariantCulture)} units from the host, in the host's sight";
+				return $"the member was placed {(lastDistance).ToString("0.0", CultureInfo.InvariantCulture)} units from the host with clear sight";
 			}
 		}
 
 		throw new InvalidOperationException(
-			$"the member could not be put back with the host after {because}: it still stands {(lastDistance).ToString("0.0", CultureInfo.InvariantCulture)} units away, and the host's own line of sight reads {(lastSight ? "clear" : "blocked")} (host {lastHostX:0.0},{lastHostY:0.0}; member {lastMemberX:0.0},{lastMemberY:0.0})");
+			$"the member could not be put back with the host after {because}: it still stands {(lastDistance).ToString("0.0", CultureInfo.InvariantCulture)} units away, and the required line of sight reads {(lastSight ? "clear" : "blocked")} (host {lastHostX:0.0},{lastHostY:0.0}; member {lastMemberX:0.0},{lastMemberY:0.0})");
 	}
 
 	/// <summary>Whether a body reads as standing on the ground and not still falling.</summary>
@@ -2456,12 +2457,12 @@ internal sealed class SessionDriver(Options options)
 		return Math.Abs(Number(body, "velocityX")) + Math.Abs(Number(body, "velocityY")) < 0.5;
 	}
 
-	/// <summary>Asks the product's own visibility gate for this client's line to the member.</summary>
-	private async Task<bool> CanSeeTheMemberAsync(string memberId, CancellationToken cancellationToken)
+	/// <summary>Asks the acting client's own visibility gate for its line of sight to the target.</summary>
+	private async Task<bool> HasSightAsync(string url, string target, CancellationToken cancellationToken)
 	{
-		var reading = await RecipeAtAsync(_options.HostUrl, "visibility-read", new Dictionary<string, string>(StringComparer.Ordinal)
+		var reading = await RecipeAtAsync(url, "visibility-read", new Dictionary<string, string>(StringComparer.Ordinal)
 		{
-			["target"] = memberId,
+			["target"] = target,
 		}, cancellationToken).ConfigureAwait(false);
 		return reading is { } answer && IsTrue(answer, "ok") && IsTrue(answer, "clear");
 	}

@@ -63,7 +63,8 @@ internal sealed class HostRuleTogglesCase : AcceptanceCase
 		// The push is only offered to a pusher that can see the target: the game's own visibility gate
 		// ("no-line-of-sight") drops the request before the rule is read. Put the two bodies in sight of
 		// each other the way the other rows do, then read the member's own position as the before value.
-		context.Note("member placed: " + await context.Session.BringTheMemberBesideTheHostAsync("the push half", cancellationToken).ConfigureAwait(false));
+		context.Note("member placed: " + await context.Session.BringTheMemberBesideTheHostAsync("the push half", cancellationToken,
+			allowCloseWithoutSight: false).ConfigureAwait(false));
 
 		// A body dropped on a tile keeps falling for a moment: the "the target did not move" half needs the
 		// member to be standing still first, or the fall is read as a push (measured 2026-11-25: 2.6 units).
@@ -100,26 +101,15 @@ internal sealed class HostRuleTogglesCase : AcceptanceCase
 		context.Read("heal before the carry", healed);
 		Require(Boolean(healed, "applied") == true, "the host's console did not accept /heal before the carry: " + Raw(healed));
 
-		// The push moved the target, so the pair can be out of sight again: put the member back beside the host
-		// and let it stand still before the carry half, or the carry's own visibility gate drops it
-		// (measured 2026-11-25 in a batch: the push half passed and the carry half read "no-line-of-sight").
-		context.Note("member placed for the carry: " + await context.Session.BringTheMemberBesideTheHostAsync("the carry half", cancellationToken).ConfigureAwait(false));
-		var hostAgain = await context.RecipeAsync("body-read", cancellationToken).ConfigureAwait(false);
-		var (hostAgainX, hostAgainY) = Position(hostAgain);
-		context.Read("member settled for the carry", await SettleAsync(context, cancellationToken).ConfigureAwait(false));
-
-		// Standing beside the host is not the same as having it on screen: the game's visibility gate also needs the
-		// target on the camera's side of the screen, so the member looks at the host before the carry gesture
-		// (measured 2026-11-25: distance alone still read "no-line-of-sight").
-		context.Read("member aims at the host", await context.MemberRecipeAsync("aim-at-world", cancellationToken,
-			("x", hostAgainX.ToString(CultureInfo.InvariantCulture)),
-			("y", hostAgainY.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false));
-
 		// Row 2: a conscious body is not carryable by the game's own rule; the host's switch lifts exactly that,
 		// and the relation forms on the member's client.
 		await SetHostRuleAsync(context, "allow_always_carry", "true", cancellationToken).ConfigureAwait(false);
 		var carryRules = await WaitForMemberRuleAsync(context, "allowAlwaysCarry", expected: true, cancellationToken).ConfigureAwait(false);
 		Require(Boolean(carryRules, "allowAlwaysCarry"), "the member did not read the host's allow_always_carry=true: " + Raw(carryRules));
+
+		// The initiating member and the host both validate visibility for this gesture.
+		context.Note(await context.Session.BringTheMemberBesideTheHostAsync("the carry half", cancellationToken,
+			allowCloseWithoutSight: false, requireMemberSight: true).ConfigureAwait(false));
 
 		var carry = await context.MemberRecipeAsync("carry-start", cancellationToken, ("mode", "carry"), ("target", "auto")).ConfigureAwait(false);
 		context.Read("carry-start", carry);

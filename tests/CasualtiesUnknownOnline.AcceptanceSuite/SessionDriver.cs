@@ -2339,7 +2339,8 @@ internal sealed class SessionDriver(Options options)
 	/// read by that row's gate and not by this one's probe.
 	/// </para>
 	/// </remarks>
-	public async Task<string> BringTheMemberBesideTheHostAsync(string because, CancellationToken cancellationToken, bool requireSight = true)
+	public async Task<string> BringTheMemberBesideTheHostAsync(string because, CancellationToken cancellationToken, bool requireSight = true,
+		bool allowCloseWithoutSight = true)
 	{
 		var memberId = await SingleMemberIdAsync(cancellationToken).ConfigureAwait(false)
 			?? throw new InvalidOperationException($"the pair is not one host and one member, so the place {because} left the member in cannot be undone");
@@ -2416,7 +2417,7 @@ internal sealed class SessionDriver(Options options)
 				continue;
 			}
 
-			if (!requireSight || lastDistance <= 2.5)
+			if (!requireSight || (allowCloseWithoutSight && lastDistance <= 2.5))
 			{
 				// A body placed right beside the host needs no line of sight: the give's own entry
 				// (the wound view / the inventory) is what the row drives next, and a 1.2-unit

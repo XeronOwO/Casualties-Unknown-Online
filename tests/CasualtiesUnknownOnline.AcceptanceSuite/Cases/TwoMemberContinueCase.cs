@@ -70,6 +70,7 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 		context.Read("host's own items before the save", beforeHost);
 		context.Read("items-before-member", beforeMember);
 		context.Read("items-before-second", beforeSecond);
+		Require(SwatchCopies(beforeHost, 3) > 0, "the host's bag does not carry its own swatch before the save: " + Raw(beforeHost));
 		Require(Text(beforeMember, "ids").Contains("bandage", StringComparison.Ordinal),
 			"the first member's bag does not carry the marker before the save: " + Raw(beforeMember));
 		Require(Text(beforeSecond, "ids").Contains("bandage", StringComparison.Ordinal),
@@ -82,15 +83,9 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 		Require(committed.Contains("Cut Command committed", StringComparison.Ordinal), "the save cut did not commit");
 
 		await context.Session.ActionAsync(context.Session.HostUrl, "leave-world", cancellationToken).ConfigureAwait(false);
-		var left = false;
-		for (var wait = 0; wait < 20 && !left; wait++)
-		{
-			await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
-			var state = await context.Session.ActionAsync(context.Session.HostUrl, "state", cancellationToken).ConfigureAwait(false);
-			left = !IsTrue(state, "inWorld");
-		}
-
-		Require(left, "the host did not leave the world before continuing");
+		var left = await context.Session.WaitUntilAsync(context.Session.HostUrl,
+			state => IsTrue(state, "ok") && !IsTrue(state, "inWorld"), TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
+		Require(IsTrue(left, "ok") && !IsTrue(left, "inWorld"), "the host did not leave the world before continuing: " + Raw(left));
 
 		var continueMark = AcceptanceLog.Mark(context.HostLogPath);
 		var continued = await context.Session.ActionAsync(context.Session.HostUrl, "continue-run", cancellationToken).ConfigureAwait(false);
@@ -98,23 +93,25 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 		var restored = await AcceptanceLog.WaitAsync(context.HostLogPath, continueMark, "Continue restored world", TimeSpan.FromSeconds(40), cancellationToken).ConfigureAwait(false) ?? string.Empty;
 		Require(restored.Contains("Continue restored world", StringComparison.Ordinal), "the continue never restored the world");
 
-		var inWorld = false;
-		for (var wait = 0; wait < 30 && !inWorld; wait++)
-		{
-			await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
-			var state = await context.Session.ActionAsync(context.Session.HostUrl, "state", cancellationToken).ConfigureAwait(false);
-			inWorld = IsTrue(state, "inWorld");
-		}
-
-		Require(inWorld, "the host did not enter the restored world");
+		var inWorld = await context.Session.WaitUntilAsync(context.Session.HostUrl,
+			state => IsTrue(state, "inWorld"), TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
+		Require(IsTrue(inWorld, "inWorld"), "the host did not enter the restored world: " + Raw(inWorld));
 
 		// Both members follow the continue on their own; a rejoin is only the fallback when a client
 		// stayed behind (the row then names which one and why in the failure).
 		await WaitForFollowerAsync(context, context.Session.MemberUrl, "first", cancellationToken).ConfigureAwait(false);
 		await WaitForFollowerAsync(context, context.Session.AltUrl, "second", cancellationToken).ConfigureAwait(false);
 
-		var afterMember = await WaitForItemsAsync(context, context.Session.MemberUrl, cancellationToken).ConfigureAwait(false);
-		var afterSecond = await WaitForItemsAsync(context, context.Session.AltUrl, cancellationToken).ConfigureAwait(false);
+		// The session can enter the world before LocalCharacterRestore has applied the bag.
+		// Each client's own saved swatch is the completion signal for its inventory.
+		var hostBag = WaitForMarkerAsync(context, context.Session.HostUrl, 3, cancellationToken);
+		var memberBag = WaitForMarkerAsync(context, context.Session.MemberUrl, 5, cancellationToken);
+		var secondBag = WaitForMarkerAsync(context, context.Session.AltUrl, 7, cancellationToken);
+		await Task.WhenAll(hostBag, memberBag, secondBag).ConfigureAwait(false);
+		var afterHost = await hostBag.ConfigureAwait(false);
+		var afterMember = await memberBag.ConfigureAwait(false);
+		var afterSecond = await secondBag.ConfigureAwait(false);
+		context.Read("host's own items after the continue", afterHost);
 		context.Read("items-after-member", afterMember);
 		context.Read("items-after-second", afterSecond);
 		Require(Text(afterMember, "ids").Contains("bandage", StringComparison.Ordinal),
@@ -124,8 +121,6 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 
 		// Whose record came back: the host's own body must carry the host's swatch (the game's own save
 		// path restored it), and each member must carry its own swatch and neither of the other two.
-		var afterHost = await ItemAtAsync(context, context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
-		context.Read("host's own items after the continue", afterHost);
 		var hostOwn = SwatchCopies(afterHost, 3);
 		var hostForeign = SwatchCopies(afterHost, 5) + SwatchCopies(afterHost, 7);
 		Require(hostOwn >= 1, "the host's own body did not come back from the game's save: " + Raw(afterHost));
@@ -265,19 +260,21 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 					&& value == swatch;
 			});
 
-	private static async Task<JsonElement?> WaitForItemsAsync(CaseContext context, string url, CancellationToken cancellationToken)
+	private static async Task<JsonElement?> WaitForMarkerAsync(CaseContext context, string url, int swatch, CancellationToken cancellationToken)
 	{
+		var elapsed = Stopwatch.StartNew();
 		JsonElement? last = null;
-		for (var attempt = 0; attempt < 40; attempt++)
+		do
 		{
 			last = await ItemsAsync(context, url, cancellationToken).ConfigureAwait(false);
-			if (Text(last, "ids").Contains("bandage", StringComparison.Ordinal))
+			if (SwatchCopies(last, swatch) > 0)
 			{
 				return last;
 			}
 
 			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
 		}
+		while (elapsed.Elapsed < TimeSpan.FromSeconds(10));
 
 		return last;
 	}

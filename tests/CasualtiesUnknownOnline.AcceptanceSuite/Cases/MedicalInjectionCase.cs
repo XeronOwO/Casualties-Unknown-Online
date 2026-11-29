@@ -23,7 +23,7 @@ internal sealed class MedicalInjectionCase : AcceptanceCase
 	public override string Name => "medical-injection";
 
 	/// <summary>The syringe the row staged and the dose it put into a body.</summary>
-	public override CaseLeftovers Leaves => CaseLeftovers.Body | CaseLeftovers.Bag | CaseLeftovers.Hands;
+	public override CaseLeftovers Leaves => CaseLeftovers.Body | CaseLeftovers.Bag | CaseLeftovers.Hands | CaseLeftovers.Position;
 
 	public override CaseCost Cost => CaseCost.NewWorld;
 
@@ -51,6 +51,9 @@ internal sealed class MedicalInjectionCase : AcceptanceCase
 		context.Read("member-effects-before", before);
 		var beforeOpiate = Number(before, "opiate");
 
+		// Opening the chart can succeed without sight. The injection request checks the operator's linecast.
+		context.Note(await context.Session.BringTheMemberBesideTheHostAsync("the injection", cancellationToken,
+			allowCloseWithoutSight: false).ConfigureAwait(false));
 		var opened = await context.RecipeAsync("medical-open", cancellationToken, ("steamId", memberId), ("name", "")).ConfigureAwait(false);
 		context.Read("medical-open", opened);
 		Require(Boolean(opened, "opened"), "the member's medical view did not open: " + Raw(opened));

@@ -154,6 +154,8 @@ internal sealed class MedicalShrapnelCase : AcceptanceCase
 		Require(Boolean(driven, "ok"), "the operator's shrapnel hand did not start: " + Raw(driven));
 
 		// The patient's own client applies the break: a piece leaves the limb and its damage lands.
+		// Seeding shrapnel can already leave pain on the limb, so only a change from that reading counts.
+		var painBefore = NumberValue(seeded, "pain");
 		JsonElement? after = null;
 		var remaining = pieces;
 		var pain = 0f;
@@ -161,18 +163,21 @@ internal sealed class MedicalShrapnelCase : AcceptanceCase
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 			after = await context.MemberRecipeAsync("limb-read", cancellationToken, ("source", "local"), ("limb", Number(limb)), ("target", string.Empty)).ConfigureAwait(false);
-			remaining = (int)NumberValue(after, "shrapnel");
-			pain = NumberValue(after, "pain");
-			if (remaining < pieces || pain > 0f)
+			if (Boolean(after, "ok"))
 			{
-				break;
+				remaining = (int)NumberValue(after, "shrapnel");
+				pain = NumberValue(after, "pain");
+				if (remaining < pieces && pain > painBefore)
+				{
+					break;
+				}
 			}
 
 			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
 		}
 
 		context.Read("patient-limb-after", after);
-		Require(remaining < pieces,
+		Require(Boolean(after, "ok") && remaining < pieces,
 			"no shrapnel piece left the member's limb (seeded " + pieces.ToString(CultureInfo.InvariantCulture) +
 			", remaining " + remaining.ToString(CultureInfo.InvariantCulture) + "): " + Raw(after));
 
@@ -192,12 +197,12 @@ internal sealed class MedicalShrapnelCase : AcceptanceCase
 			await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken).ConfigureAwait(false);
 		}
 
-		context.Read("host-break-line", JsonSerializer.SerializeToElement(new { line = applied, pain }));
+		context.Read("host-break-line", JsonSerializer.SerializeToElement(new { line = applied, painBefore, pain }));
 		Require(applied.Length > 0,
 			"the host's log names no break-grasp application for this session (offset " + logStart.ToString(CultureInfo.InvariantCulture) +
 			", length now " + LogLength(context.HostLogPath).ToString(CultureInfo.InvariantCulture) + "); the host's own tail says: " +
 			Tail(context.HostLogPath, 1200));
-		Require(pain > 0f, "the removed shrapnel piece applied no pain on the member's limb: " + Raw(after));
+		Require(pain > painBefore, "the removed shrapnel piece did not increase pain above the seeded reading: " + Raw(after));
 	}
 
 	private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);

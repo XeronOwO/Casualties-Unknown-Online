@@ -138,6 +138,7 @@
 			sb.Append("{\"owner\":\"").Append(owner).Append("\"");
 			sb.Append(",\"type\":\"").Append(item.id).Append("\"");
 			sb.Append(",\"id\":\"").Append(markerField(marker, "Id")).Append("\"");
+			sb.Append(",\"swatch\":").Append(item.colorSwatch);
 			sb.Append(",\"parentType\":\"").Append(parentItem != null ? parentItem.id : "").Append("\"");
 			sb.Append(",\"underClone\":").Append(underClone ? "true" : "false");
 			sb.Append(",\"root\":\"").Append(rootName).Append("\"}");

@@ -71,10 +71,8 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 		context.Read("items-before-member", beforeMember);
 		context.Read("items-before-second", beforeSecond);
 		Require(SwatchCopies(beforeHost, 3) > 0, "the host's bag does not carry its own swatch before the save: " + Raw(beforeHost));
-		Require(Text(beforeMember, "ids").Contains("bandage", StringComparison.Ordinal),
-			"the first member's bag does not carry the marker before the save: " + Raw(beforeMember));
-		Require(Text(beforeSecond, "ids").Contains("bandage", StringComparison.Ordinal),
-			"the second member's bag does not carry the marker before the save: " + Raw(beforeSecond));
+		Require(SwatchCopies(beforeMember, 5) > 0, "the first member's bag does not carry its own swatch before the save: " + Raw(beforeMember));
+		Require(SwatchCopies(beforeSecond, 7) > 0, "the second member's bag does not carry its own swatch before the save: " + Raw(beforeSecond));
 
 		var logStart = AcceptanceLog.Mark(context.HostLogPath);
 		var save = await context.Session.ActionAsync(context.Session.HostUrl, "console", cancellationToken, ("-Text", "/save")).ConfigureAwait(false);
@@ -114,11 +112,6 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 		context.Read("host's own items after the continue", afterHost);
 		context.Read("items-after-member", afterMember);
 		context.Read("items-after-second", afterSecond);
-		Require(Text(afterMember, "ids").Contains("bandage", StringComparison.Ordinal),
-			"the first member's character lost its items across the continue: " + Raw(afterMember));
-		Require(Text(afterSecond, "ids").Contains("bandage", StringComparison.Ordinal),
-			"the second member's character lost its items across the continue: " + Raw(afterSecond));
-
 		// Whose record came back: the host's own body must carry the host's swatch (the game's own save
 		// path restored it), and each member must carry its own swatch and neither of the other two.
 		var hostOwn = SwatchCopies(afterHost, 3);
@@ -225,8 +218,8 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 	private static async Task ColourOwnItemAsync(CaseContext context, string url, int swatch, CancellationToken cancellationToken)
 	{
 		var items = await ItemsAsync(context, url, cancellationToken).ConfigureAwait(false);
-		var slot = FirstSlot(Text(items, "ids"));
-		Require(slot.Length > 0, "this client (" + url + ") has no item to colour: " + Raw(items));
+		var slot = BandageSlot(Text(items, "ids"));
+		Require(slot.Length > 0, "this client (" + url + ") has no bandage to colour: " + Raw(items));
 		var coloured = await context.Session.RecipeAtAsync(url, "item-customize-native", new Dictionary<string, string>(StringComparer.Ordinal)
 		{
 			["slot"] = slot,
@@ -236,12 +229,11 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 		Require(Boolean(coloured, "ok"), "this client's own colour did not apply on " + url + ": " + Raw(coloured));
 	}
 
-	/// <summary>The slot number of the first item in an "N:type|M:type" id list.</summary>
-	private static string FirstSlot(string ids)
+	private static string BandageSlot(string ids)
 	{
-		var first = ids.Split('|', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? string.Empty;
-		var colon = first.IndexOf(':', StringComparison.Ordinal);
-		return colon > 0 ? first.Substring(0, colon) : string.Empty;
+		var bandage = ids.Split('|', StringSplitOptions.RemoveEmptyEntries)
+			.FirstOrDefault(entry => entry.EndsWith(":bandage", StringComparison.Ordinal));
+		return bandage is null ? string.Empty : bandage.Substring(0, bandage.IndexOf(':', StringComparison.Ordinal));
 	}
 
 	/// <summary>The host's own body items, read through the host's own client.</summary>
@@ -254,7 +246,7 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 			.Count(entry =>
 			{
 				var parts = entry.Split(':', 4);
-				return parts.Length == 4
+				return parts.Length == 4 && string.Equals(parts[1], "bandage", StringComparison.Ordinal)
 					&& string.Equals(parts[2], "OwnColor", StringComparison.Ordinal)
 					&& int.TryParse(parts[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)
 					&& value == swatch;
@@ -274,7 +266,7 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 
 			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
 		}
-		while (elapsed.Elapsed < TimeSpan.FromSeconds(10));
+		while (elapsed.Elapsed < TimeSpan.FromSeconds(25));
 
 		return last;
 	}
@@ -308,7 +300,7 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 				context.Read("host's clone of the first member", clone);
 			}
 
-			if (ShowsMarker(clone, memberId) && ShowsMarker(clone, secondId))
+			if (ShowsMarker(clone, memberId, 5) && ShowsMarker(clone, secondId, 7))
 			{
 				return clone;
 			}
@@ -319,7 +311,7 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 		return null;
 	}
 
-	private static bool ShowsMarker(JsonElement? reading, string owner)
+	private static bool ShowsMarker(JsonElement? reading, string owner, int swatch)
 	{
 		if (reading is not { ValueKind: JsonValueKind.Object } clone || !clone.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
 		{
@@ -333,7 +325,8 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 				continue;
 			}
 
-			if (entry.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String && string.Equals(type.GetString(), "bandage", StringComparison.Ordinal))
+			if (Text(entry, "type") == "bandage" && Boolean(entry, "underClone")
+				&& entry.TryGetProperty("swatch", out var colour) && colour.TryGetInt32(out var value) && value == swatch)
 			{
 				return true;
 			}

@@ -400,6 +400,29 @@ public class WorldSaveContinueTests
 	}
 
 	[Fact]
+	public void TryContinue_SameNamedMembersSavedTogether_UsesTheReturningClientsDigest()
+	{
+		const ulong originalGuestId = 2002UL;
+		const ulong legacyGuestId = 2003UL;
+		const ulong returningGuestId = 3002UL;
+		const string clientIdentity = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+		using var fixture = WorldSaveFixture.Create("continue-same-name-cut", ipDirect: true);
+		fixture.Session.AddMember(originalGuestId, "Guest").ClientIdentity = clientIdentity;
+		fixture.Session.AddMember(legacyGuestId, "Guest");
+		fixture.Characters.SaveCharacterData(legacyGuestId, WorldSaveCaptureTests.Character(300, "rope"));
+		SaveLayerEnd(fixture, withCharacter: true, guestCharacter: true);
+
+		using var restarted = fixture.Restart("continue-same-name-restore", ipDirect: true);
+		restarted.Session.AddMember(returningGuestId, "Guest").ClientIdentity = clientIdentity;
+		Assert.True(restarted.Service.TryContinue(out var outcome), outcome.Summary);
+		var restored = Assert.IsType<CharacterDataMsg>(restarted.Characters.GetSavedCharacter(returningGuestId));
+		Assert.Equal(200UL, Assert.Single(restored.Items).InstanceId);
+		var unclaimed = Assert.Single(restarted.Service.PendingCharacters);
+		Assert.Equal("name-guest", unclaimed.PlayerKey);
+		Assert.Equal(300UL, Assert.Single(unclaimed.Character.Items).InstanceId);
+	}
+
+	[Fact]
 	public void TryContinue_OverSteamMode_AdoptsTheNameKeyWhoseNameMatches()
 	{
 		using var fixture = WorldSaveFixture.Create("continue-ip-to-steam", ipDirect: true, displayName: "Host Name");

@@ -118,7 +118,7 @@ internal sealed class WorldCharacterBinder(
 	/// no present peer claims is carried by no body, so its item rows must not enter this
 	/// session's world).
 	/// </summary>
-	internal WorldCharacterClaimPlan Plan(IReadOnlyList<SavedCharacter> stored)
+	internal WorldCharacterClaimPlan Plan(IReadOnlyList<SavedCharacter> stored, ArchivedIpCharacterKeys? archive = null)
 	{
 		if (stored.Count == 0)
 		{
@@ -168,9 +168,10 @@ internal sealed class WorldCharacterBinder(
 		var claimed = new List<(SavedCharacter Character, ulong PeerId)>(stored.Count);
 		var unclaimed = new List<SavedCharacter>();
 		var refusals = new List<string>();
+		archive ??= new ArchivedIpCharacterKeys(stored);
 		foreach (var character in stored)
 		{
-			var claim = PlayerKeyResolution.Claim(character.PlayerKey, space, keyClaimants, out var peerId);
+			var claim = PlayerKeyResolution.Claim(character.PlayerKey, space, keyClaimants, archive, out var peerId);
 			if (claim == PlayerKeyClaim.Claimed)
 			{
 				claimed.Add((character, peerId));
@@ -231,7 +232,8 @@ internal sealed class WorldCharacterBinder(
 	internal SavedCharacter? ClaimAfterTheCut(
 		IReadOnlyList<SavedCharacter> unclaimed,
 		ulong peerId,
-		ICollection<ulong> peersWithCharacter)
+		ICollection<ulong> peersWithCharacter,
+		ArchivedIpCharacterKeys? archive)
 	{
 		if (unclaimed.Count == 0 || session.Role != SessionRole.Host
 			|| !session.TryGetMember(peerId, out var member) || !Admitted(member))
@@ -239,7 +241,7 @@ internal sealed class WorldCharacterBinder(
 			return null;
 		}
 
-		var claimed = ClaimFor(unclaimed, peerId, PresentPeers(includeAdmitted: true), LiveKeySpace(), peersWithCharacter);
+		var claimed = ClaimFor(unclaimed, peerId, PresentPeers(includeAdmitted: true), LiveKeySpace(), peersWithCharacter, archive);
 		if (claimed is not null)
 		{
 			log.LogInformation(
@@ -260,11 +262,18 @@ internal sealed class WorldCharacterBinder(
 		ulong peerId,
 		IReadOnlyList<PlayerIdentity> peers,
 		PlayerKeySpace space,
-		ICollection<ulong> peersWithCharacter)
+		ICollection<ulong> peersWithCharacter,
+		ArchivedIpCharacterKeys? archive = null)
 	{
+		if (peersWithCharacter.Contains(peerId))
+		{
+			return null;
+		}
+
+		archive ??= new ArchivedIpCharacterKeys(unclaimed);
 		foreach (var character in unclaimed)
 		{
-			if (PlayerKeyResolution.Claim(character.PlayerKey, space, peers, out var owner) == PlayerKeyClaim.Claimed && owner == peerId)
+			if (PlayerKeyResolution.Claim(character.PlayerKey, space, peers, archive, out var owner) == PlayerKeyClaim.Claimed && owner == peerId)
 			{
 				return character;
 			}

@@ -572,7 +572,7 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 			_trigger.StandDown();
 			_worldId = restore.WorldId;
 			_displayName = restore.DisplayName;
-			_claims.Keep(restore.PendingCharacters);
+			_claims.Keep(restore.PendingCharacters, restore.ArchivedIpKeys);
 
 			// The restored world already has a snapshot and owns the Continue pointer.
 			_worldHasSnapshot = true;

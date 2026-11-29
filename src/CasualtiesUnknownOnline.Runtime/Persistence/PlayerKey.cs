@@ -61,6 +61,28 @@ public static class PlayerKey
 	public static string WithClientIdentity(string baseKey, string clientIdentity) =>
 		baseKey + ClientMarker + DigestOf(clientIdentity.Trim().ToLowerInvariant());
 
+	internal static bool TryGetClientBaseKey(string key, out string baseKey)
+	{
+		baseKey = string.Empty;
+		var markerIndex = key.Length - ClientMarker.Length - DigestLength;
+		if (markerIndex <= NamePrefix.Length || !key.StartsWith(NamePrefix, StringComparison.Ordinal)
+			|| string.CompareOrdinal(key, markerIndex, ClientMarker, 0, ClientMarker.Length) != 0)
+		{
+			return false;
+		}
+
+		for (var index = markerIndex + ClientMarker.Length; index < key.Length; index++)
+		{
+			if (key[index] is not (>= '0' and <= '9' or >= 'a' and <= 'f'))
+			{
+				return false;
+			}
+		}
+
+		baseKey = key.Substring(0, markerIndex);
+		return true;
+	}
+
 	/// <summary>The sanitized form used by <see cref="ForDisplayName"/> (without the prefix).</summary>
 	public static string Normalize(string? displayName)
 	{

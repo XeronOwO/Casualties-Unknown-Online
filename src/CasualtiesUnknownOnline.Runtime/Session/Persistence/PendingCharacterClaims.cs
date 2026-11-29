@@ -20,15 +20,20 @@ internal sealed class PendingCharacterClaims(
 	ILogger log)
 {
 	private IReadOnlyList<SavedCharacter> _pending = [];
+	private ArchivedIpCharacterKeys? _archive;
 
 	/// <summary>The characters the last continuation could not bind.</summary>
 	internal IReadOnlyList<SavedCharacter> Pending => _pending;
 
 	/// <summary>A new continuation (or the end of one) replaces the set.</summary>
-	internal void Keep(IReadOnlyList<SavedCharacter> pending) => _pending = pending;
+	internal void Keep(IReadOnlyList<SavedCharacter> pending, ArchivedIpCharacterKeys? archive)
+	{
+		_pending = pending;
+		_archive = archive;
+	}
 
 	/// <summary>The session ended: nothing is owed to anyone any more.</summary>
-	internal void Reset() => _pending = [];
+	internal void Reset() => Keep([], null);
 
 	/// <summary>
 	/// A stored character no cut-bound peer claimed, claimed by the peer that has just asked.
@@ -41,7 +46,7 @@ internal sealed class PendingCharacterClaims(
 			return null;
 		}
 
-		var claimed = restore.ClaimPendingFor(_pending, peerId, []);
+		var claimed = restore.ClaimPendingFor(_pending, peerId, [], _archive);
 		if (claimed is null)
 		{
 			return null;

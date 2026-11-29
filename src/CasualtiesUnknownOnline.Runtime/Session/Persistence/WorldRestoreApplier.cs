@@ -94,6 +94,7 @@ internal sealed class WorldRestoreApplier(
 		string WorldId,
 		string DisplayName,
 		IReadOnlyList<SavedCharacter> PendingCharacters,
+		ArchivedIpCharacterKeys? ArchivedIpKeys,
 		IReadOnlyList<string> Damage)
 	{
 		internal bool Started => Outcome.Started;
@@ -148,11 +149,6 @@ internal sealed class WorldRestoreApplier(
 	}
 
 	/// <summary>
-	/// Applies the archive the caller resolved. <paramref name="worldId"/> is null when
-	/// no CUO world is openable at all, which is a refusal like any other (decision 165:
-	/// the native regenerate path is never the fallback).
-	/// </summary>
-	/// <summary>
 	/// A stored character that the cut could not bind, claimed by the peer that has just
 	/// arrived. The save service owns the unclaimed list; the rule itself is the binder's,
 	/// so both the cut and a later claim read the same identity rule.
@@ -160,9 +156,11 @@ internal sealed class WorldRestoreApplier(
 	internal SavedCharacter? ClaimPendingFor(
 		IReadOnlyList<SavedCharacter> unclaimed,
 		ulong peerId,
-		ICollection<ulong> peersWithCharacter) =>
-		binder.ClaimAfterTheCut(unclaimed, peerId, peersWithCharacter);
+		ICollection<ulong> peersWithCharacter,
+		ArchivedIpCharacterKeys? archive) =>
+		binder.ClaimAfterTheCut(unclaimed, peerId, peersWithCharacter, archive);
 
+	/// <summary>Applies the resolved archive or refuses when no CUO world is openable.</summary>
 	internal Result TryApply(string? worldId)
 	{
 		// A new attempt SUPERSEDES the previous one, whose arms are all released below —
@@ -277,7 +275,8 @@ internal sealed class WorldRestoreApplier(
 		// is identity, not kernel state, so it is resolved BEFORE the kernel write and the
 		// checkpoint simply does not name those rows. The id seed below still reads the FULL
 		// checkpoint: a later claim must find those ids free.
-		var characterPlan = binder.Plan(decode.UsableCharacters);
+		var archiveIpKeys = new ArchivedIpCharacterKeys(decode.UsableCharacters);
+		var characterPlan = binder.Plan(decode.UsableCharacters, archiveIpKeys);
 		var prepared = WithoutUnclaimedCharacterRows(checkpoint, characterPlan);
 		var kind = content.Manifest.Kind;
 		if (enemyRoster is not null)
@@ -445,6 +444,7 @@ internal sealed class WorldRestoreApplier(
 			worldId,
 			content.Manifest.DisplayName,
 			characterPlan.Space == PlayerKeySpace.Unknown ? [] : characterPlan.Unclaimed,
+			archiveIpKeys,
 			details);
 	}
 
@@ -593,6 +593,7 @@ internal sealed class WorldRestoreApplier(
 			string.Empty,
 			string.Empty,
 			[],
+			null,
 			loaded.Report.DescribeLines());
 	}
 }

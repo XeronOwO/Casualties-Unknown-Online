@@ -33,7 +33,11 @@ public static class PlayerKeyResolution
 	/// empty keeps the bare key — an old client cannot be told apart from another old client,
 	/// and its duplicate stays the counted ambiguity decision 177 describes.
 	/// </summary>
-	public static IReadOnlyDictionary<ulong, string> EffectiveKeys(IReadOnlyList<PlayerIdentity> peers, PlayerKeySpace space)
+	public static IReadOnlyDictionary<ulong, string> EffectiveKeys(IReadOnlyList<PlayerIdentity> peers, PlayerKeySpace space) =>
+		EffectiveKeys(peers, space, archive: null);
+
+	private static IReadOnlyDictionary<ulong, string> EffectiveKeys(
+		IReadOnlyList<PlayerIdentity> peers, PlayerKeySpace space, ArchivedIpCharacterKeys? archive)
 	{
 		var baseKeys = new Dictionary<ulong, string>(peers.Count);
 		var counts = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -53,7 +57,8 @@ public static class PlayerKeyResolution
 		foreach (var peer in peers)
 		{
 			var key = baseKeys[peer.PeerId];
-			effective[peer.PeerId] = counts[key] > 1 && !string.IsNullOrWhiteSpace(peer.ClientIdentity)
+			var useClientKey = counts[key] > 1 || archive?.RequiresClientKey(key) == true;
+			effective[peer.PeerId] = useClientKey && !string.IsNullOrWhiteSpace(peer.ClientIdentity)
 				? PlayerKey.WithClientIdentity(key, peer.ClientIdentity!)
 				: key;
 		}
@@ -139,7 +144,11 @@ public static class PlayerKeyResolution
 	/// under one id; in IP-direct it is ordinary, because duplicate display names are allowed
 	/// (resolved ticket "IP-direct duplicate names") and the name is the whole key.
 	/// </summary>
-	public static PlayerKeyClaim Claim(string? playerKey, PlayerKeySpace space, IReadOnlyList<PlayerIdentity> peers, out ulong peerId)
+	public static PlayerKeyClaim Claim(string? playerKey, PlayerKeySpace space, IReadOnlyList<PlayerIdentity> peers, out ulong peerId) =>
+		Claim(playerKey, space, peers, archive: null, out peerId);
+
+	internal static PlayerKeyClaim Claim(
+		string? playerKey, PlayerKeySpace space, IReadOnlyList<PlayerIdentity> peers, ArchivedIpCharacterKeys? archive, out ulong peerId)
 	{
 		peerId = 0;
 		if (string.IsNullOrEmpty(playerKey))
@@ -155,12 +164,13 @@ public static class PlayerKeyResolution
 
 		var claimedBy = ulong.MaxValue;
 		var found = false;
-		var ipKeys = space == PlayerKeySpace.IpDirect ? EffectiveKeys(peers, PlayerKeySpace.IpDirect) : null;
+		var ipKeys = space == PlayerKeySpace.IpDirect ? EffectiveKeys(peers, PlayerKeySpace.IpDirect, archive) : null;
 		foreach (var peer in peers)
 		{
 			var matches = space == PlayerKeySpace.Steam
 				? peer.PeerId == steamId!.Value
-				: string.Equals(ipKeys![peer.PeerId], playerKey, StringComparison.Ordinal);
+				: string.Equals(ipKeys![peer.PeerId], playerKey, StringComparison.Ordinal)
+					&& archive?.MatchesBaseKey(playerKey!, peer.KeyIn(PlayerKeySpace.IpDirect)) != false;
 			if (!matches)
 			{
 				continue;

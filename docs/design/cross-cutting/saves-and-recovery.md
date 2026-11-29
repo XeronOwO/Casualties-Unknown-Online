@@ -79,8 +79,11 @@ come back where they were when the cut was taken.
   `name-<name>` key is not an error to police: each client carries a persistent `[IpDirect] ClientIdentity` (generated on its
   first IP-direct start, carried in the handshake), and `PlayerKeyResolution.EffectiveKeys` folds it into the key as
   `-c<digest8>` only while two present peers share the base name. A unique name keeps the bare key, so saves written before
-  the identity existed still load; the same effective keys answer a `Claim`, so the member that follows a continue gets its
-  own character back (decision 272; the 2026-11-19 reading is on
+  the identity existed still load. If an archive already contains disambiguated keys for a name, the restore and late-entry
+  claims use the client's digest even when that player returns alone. A bare key alongside those records remains available
+  to a legacy client. The full archive's key information stays available after an earlier claim removes its character
+  from the pending list. Recorded display names distinguish literal names ending in a digest-shaped suffix. Older files
+  without that field are read using the suffix grammar (decision 272; the 2026-11-19 reading is on
   [the ticket](../../backlog/done/1.0-ip-direct-duplicate-names-mix-characters.md)).
 - **A continue restores the run's OWN world, not a stale one.** The recorded defect was "A Continue after a run opens a stale
   world (the layer-mod baseline then diverges)"; the fix moves the pointer to the run's own world at the first committed cut,

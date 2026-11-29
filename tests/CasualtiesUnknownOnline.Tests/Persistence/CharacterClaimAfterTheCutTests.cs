@@ -70,6 +70,48 @@ public class CharacterClaimAfterTheCutTests
 		Assert.Null(WorldCharacterBinder.ClaimFor([stored], bob.PeerId, [Host, bob], PlayerKeySpace.Steam, []));
 	}
 
+	[Fact]
+	public void ClaimFor_OneOfTwoSameNamedPlayersReturnsAlone_GetsItsOwnCharacter()
+	{
+		var returning = Bob with { ClientIdentity = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" };
+		var other = new PlayerIdentity(11UL, "Bob", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+		var keys = PlayerKeyResolution.EffectiveKeys([returning, other], PlayerKeySpace.IpDirect);
+		var own = new SavedCharacter(keys[returning.PeerId], new CharacterDataMsg());
+		var sibling = Stored(keys[other.PeerId], "Bob");
+
+		Assert.Same(own, WorldCharacterBinder.ClaimFor([sibling, own], Bob.PeerId, [Host, returning], PlayerKeySpace.IpDirect, []));
+	}
+
+	[Fact]
+	public void ClaimFor_DigestAndLegacyBareKeyCoexist_EachReturnsOnlyToItsOwner()
+	{
+		var modern = new PlayerIdentity(11UL, "Bob", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+		var stranger = new PlayerIdentity(12UL, "Bob", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
+		var bare = Stored("name-bob", "Bob");
+		var exact = Stored(PlayerKey.WithClientIdentity(bare.PlayerKey, modern.ClientIdentity), "Bob");
+
+		Assert.Same(exact, WorldCharacterBinder.ClaimFor([bare, exact], modern.PeerId, [Host, modern], PlayerKeySpace.IpDirect, []));
+		Assert.Same(bare, WorldCharacterBinder.ClaimFor([bare, exact], Bob.PeerId, [Host, Bob], PlayerKeySpace.IpDirect, []));
+		Assert.Null(WorldCharacterBinder.ClaimFor([bare, exact], stranger.PeerId, [Host, stranger], PlayerKeySpace.IpDirect, []));
+		Assert.Null(WorldCharacterBinder.ClaimFor([bare, exact], modern.PeerId, [Host, modern], PlayerKeySpace.IpDirect, new HashSet<ulong> { modern.PeerId }));
+		var archive = new ArchivedIpCharacterKeys([bare, exact]);
+		Assert.Null(WorldCharacterBinder.ClaimFor([bare], stranger.PeerId, [Host, stranger], PlayerKeySpace.IpDirect, [], archive));
+	}
+
+	[Fact]
+	public void ClaimFor_DisplayNameEndingInADigest_IsDistinguishedFromAQualifiedKey()
+	{
+		var modern = new PlayerIdentity(11UL, "Bob", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
+		var key = PlayerKey.WithClientIdentity("name-bob", modern.ClientIdentity);
+		var literalName = key.Substring(PlayerKey.NamePrefix.Length);
+		var literal = new PlayerIdentity(12UL, literalName);
+		var literalRow = Stored(key, literalName);
+		var qualifiedRow = Stored(key, "Bob");
+
+		Assert.Same(literalRow, WorldCharacterBinder.ClaimFor([literalRow], literal.PeerId, [Host, literal], PlayerKeySpace.IpDirect, []));
+		Assert.Null(WorldCharacterBinder.ClaimFor([qualifiedRow], literal.PeerId, [Host, literal], PlayerKeySpace.IpDirect, []));
+	}
+
 	private static SavedCharacter Stored(string key, string name) =>
 		new(key, new CharacterDataMsg(), name);
 }

@@ -58,3 +58,9 @@ replaces the earlier numbered workflow.
 The original project memory and the local rule history are available in the
 ignored handoff archive on the maintainer's checkout. Use them to recover
 context or exact wording. The project sources above own current status.
+
+The pre-handoff sibling directory marked `.partial` retains revision
+`895f80871`. Its Git object connectivity check passed. Its worktree has
+an empty placeholder where that revision stores a `CLAUDE.md` symlink,
+and the completeness of ignored material is unverified. Use Git for an
+exact checkout of the tracked baseline.

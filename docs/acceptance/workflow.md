@@ -23,10 +23,17 @@ The listener instruments (`audio-watch3` and its siblings) record two different 
 
 ## 1. Entry and scope
 
-Choose the cases that verify the changed behavior and group those that can
-share a deployed artifact, client pair and world. Use the [acceptance
-rules](AGENTS.md) to decide when the full suite fits the eight-minute budget.
-State which cases are in scope and which need another run or environment.
+For a release candidate, use a fresh pair for the core scenarios. This
+covers initial supplies, crafting, transfer, medical treatment, block
+sync and repair, save/continue, death and late join. Add cases for the
+changed areas and record the unrun cases. A failed or blocked core case
+keeps release verification open. For iteration, select the relevant cases.
+
+```powershell
+dotnet run --project tools/acceptance/host -- run --game-dir "<game-dir>" --out "<run-dir>" --fresh --suite "starting-supplies,crafting,give-item,medical-bandage,block-sync,block-reconcile,save-continue,player-deaths,late-join"
+```
+
+Use `--suite all` for a broad sweep within the eight-minute budget.
 
 A batch can also serve a ticket that is not in `review/` at all: a ticket kept in `todo/` by its
 remaining rows can still owe the machine reading of a row that landed and was tested in code. That row

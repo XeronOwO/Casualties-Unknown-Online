@@ -58,14 +58,13 @@ come back where they were when the cut was taken.
   item velocity — the kernel owns positions only"), where capturing would be "a second source of truth", so a cut NAMES them
   and goes on; and `Capture` for the world facts a cut carries as data ("the decided native values and the radiation line ride
   `world-transients.json`").
-- **A wait for a set the world will never finish producing ends on stability, not on the clock.**
-  `Runtime/Session/World/GeyserFillWait.cs` held a restore while the live geyser set was short of the archive's rows, up to a
-  per-archive ceiling (40.6 s for a 106-row archive). Measured 2026-11-29 in `.acceptance/continue-1`: the world's own
-  generation made 98 geysers for the archive's 106 rows, the count flatlined within seconds, and the restore held the whole
-  ceiling to write the same 47 rows it would have written immediately — the refused rows name nearest live geysers 18 to 86 m
-  away, so no wait could have closed the gap. The wait now also ends after `StableSeconds` (12 s) without growth, three times
-  the largest burst pause measured (nine seconds to 126 of 126, 2026-11-17), and the ceiling stays as the bound for a set that
-  is still filling.
+- **Restore native facts at world entry.** When the live world is ready,
+  `RestoredWorldFactReplay.ApplyIfPending` writes the pending archive to
+  that generation and reports which rows could not be applied. The write
+  has no fixed or count-based geyser delay. Continue can regenerate a
+  layout that differs from the save, so a refused position is a restore
+  finding. See the [save and continue investigation](../../backlog/todo/1.0-the-save-cut-that-never-commits.md)
+  for the earlier wait and the outstanding live verification.
 - **Character identity is transport-scoped, and a member, not the "in world" flag, decides presence.**
   `WorldCharacterBinder.cs`: "Steam keys are `steam-<steamId64>`, IP-direct keys are `name-<sanitized display name>`, and the
   two spaces never silently collide"; "membership, not the 'in world' flag, decides who is present, and a stored key nobody
@@ -122,7 +121,13 @@ come back where they were when the cut was taken.
   9.3 m away. [The ticket](../../backlog/done/1.0-cut-outlives-a-felled-building.md) owns the reading.
 - **A refused restore child falls to the ground, not into nothing.** The accepted record is that the refused child is dropped into the world and reported, read across all three rows — the identity is kept because the item exists in the world rather than being destroyed.
 - **An in-flight restore account releases its arms.** A restore that finishes its account must release the entity and native arms it held rather than leaking them: the family's record ran its four named classes 66/66 with every row re-read as passed.
-- **A restored native set waits for every object it names, and the restored type survives the object's own start.** The saved set is the decided set: every geyser whose own `Start` has run, active or not; a geyser that has not started has no decided type to save. The generated geysers are instantiated during generation, after the world-entry seam can already see a non-generating world. The 2026-11-16 save-continue reading: the archive carried 110 rows, the live query saw 64 at the seam, and the 5 s wait expired with the remaining 46 reported refused. The live query includes inactive geysers; whether the 46 were inactive, not yet instantiated, or both is not settled by that reading, and the post-fix focused run is the evidence: it applied 104 of 104 rows with 0 refused, and the type table matched before the save, after Continue and after every not-started geyser's own `Start`. The replay holds the pending cut while the live geyser set is still GROWING (`GeyserFillWait`): it is released once the count has stood still for 3 s, and never held past 30 s — a count that flatlines is a real loss and is reported as one. The 2026-11-17 reading: one world stood at 94 of 114 objects five seconds past the seam and reached its full set seconds later, so a fixed 5 s window refused rows the world was about to have (113 of 114 reported refused). The adapter remembers each restored type and re-applies it when the geyser's own `Start` rolls the public random type (`reversing/release-1.0.2/Assembly-CSharp/GeyserScript.cs:8-20`: the roll `Random.value > 0.75f ? 2 : 1`, and the `isLava` override to 6), so a geyser that starts after the restore keeps the saved type. The type is matched ONE saved row to ONE live geyser, shortest pair first, inside a 6 m radius: the 2026-11-17 reading had a row at (97.8, 167.2) answer a geyser at (97.8, 163.6) — 3.62 m away, the next live geyser 12.34 m farther — and another two geysers 1.35 m apart, so a live-side nearest match in a 3 m radius refused a row the world actually held (125 of 126 applied).
+- **A saved geyser type survives the object's own start.** `GeyserStateTable.Capture`
+  records types for geysers whose native `Start` has run, including inactive ones.
+  `Apply` reads the live set, including inactive objects, and pairs one saved
+  row with one live geyser, shortest distance first within six metres.
+  It reports unmatched rows and the distance to their nearest live objects.
+  The native start hook reapplies the remembered type if the object
+  initializes after the restore.
 - A refused restore child keeps its identity where the design says it goes (the ground), rather than being dropped
   silently.
 - **A cut records a KIND and a REASON, and only the kind is policy.** `src/CasualtiesUnknownOnline.Runtime/Persistence/WorldCutKind.cs`

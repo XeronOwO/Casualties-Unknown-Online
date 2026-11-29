@@ -15,10 +15,11 @@ Local installation and client configuration live in the ignored
    effects of the prior case through native commands or the driver and read
    back the preconditions. Wait for game state or a product event, with a
    bounded timeout. Keep game-thread probes nonblocking.
-4. Run a targeted slice for a targeted change. Run the full suite only when
-   recent comparable measurements put it within eight minutes. Include
-   setup and per-case costs, investigate overruns, and keep omitted cases
-   visible in the report.
+4. Use code tests for routine iterations. Run focused cases for game-facing
+   changes when they settle a question, and the core cases before a release.
+   The [runbook](workflow.md) names the core cases. Reserve the full suite
+   for broad sweeps and use the eight-minute budget. Record setup and
+   per-case costs and keep omitted cases visible.
 5. Judge from the deployed build's evidence. Read the relevant client state
    and frames, record the control where it matters, and count warnings and
    errors in the case window. Observe visual outcomes from each relevant

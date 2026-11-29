@@ -34,8 +34,10 @@ internal sealed class BlockIdleDriftCase : AcceptanceCase
 		var solid = 0;
 		foreach (var sample in new[] { 950, 980, 1000 })
 		{
-			var hostCell = await context.RecipeAsync("block-read-at", cancellationToken, ("x", "0"), ("y", sample.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
-			var memberCell = await context.MemberRecipeAsync("block-read-at", cancellationToken, ("x", "0"), ("y", sample.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
+			var y = sample.ToString(CultureInfo.InvariantCulture);
+			var hostRead = context.RecipeAsync("block-read-at", cancellationToken, ("x", "0"), ("y", y));
+			var memberRead = context.MemberRecipeAsync("block-read-at", cancellationToken, ("x", "0"), ("y", y));
+			var (hostCell, memberCell) = await ReadPairAsync(hostRead, memberRead).ConfigureAwait(false);
 			var hostBlock = Block(hostCell);
 			var memberBlock = Block(memberCell);
 			Require(hostBlock == memberBlock,
@@ -65,37 +67,34 @@ internal sealed class BlockIdleDriftCase : AcceptanceCase
 			$"a block row changed while neither body moved: host {hostChanged}, member {memberChanged} (rows {FirstChanged(atEntryHost, second.Host, BandStart)}, "
 			+ $"{FirstChanged(atEntryMember, second.Member, BandStart)})");
 
-		var differences = Differences(atEntryHost, atEntryMember);
+		// block-reconcile exercises drift repair by running the actual production
+		// reconcile when due. Here a stable mismatch is the result of the idle probe.
+		var differences = Differences(second.Host, second.Member);
 		context.Note($"the two clients differ on {differences} row(s) of the band");
-
-		// The host reconciles a drifted table on its 60 s step (a difference, never a blind resend).
-		// A member that entered before that write heals on the first step; the case waits for it
-		// rather than asserting instant agreement, and records how long the heal took.
-		// The window is one step plus a margin, not the 150 s the row used to carry: a 2026-11-29 reading still had the
-		// band apart at the 150 s ceiling (166.9 s for the row, a FAIL), and no reconcile line appeared at all between
-		// 09:58:41 and 10:01:23 — so the extra two periods only bought wall, never a heal.
-		var waited = TimeSpan.Zero;
-		while (differences > 0 && waited < TimeSpan.FromSeconds(70))
-		{
-			await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
-			waited += TimeSpan.FromSeconds(5);
-			var polled = await ReadBandAsync(context, cancellationToken).ConfigureAwait(false);
-			differences = Differences(polled.Host, polled.Member);
-			context.Note($"after {waited.TotalSeconds:0}s the two clients differ on {differences} row(s)");
-		}
-
-		context.Note($"the reconcile healed the band in {waited.TotalSeconds:0}s");
-		Require(differences == 0, $"the two clients' tables differ on {differences} row(s) after {waited.TotalSeconds:0}s; first at row {FirstChanged(atEntryHost, atEntryMember, BandStart)}");
+		Require(differences == 0, $"the two clients' tables differ on {differences} row(s) while idle; first at row {FirstChanged(second.Host, second.Member, BandStart)}");
 	}
 
 	private static async Task<(string[] Host, string[] Member)> ReadBandAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		var host = await context.RecipeAsync("block-band-digest", cancellationToken, ("y0", BandStart.ToString()), ("y1", BandEnd.ToString()), ("width", BandWidth.ToString())).ConfigureAwait(false);
+		var arguments = new (string Name, string Value)[]
+		{
+			("y0", BandStart.ToString(CultureInfo.InvariantCulture)),
+			("y1", BandEnd.ToString(CultureInfo.InvariantCulture)),
+			("width", BandWidth.ToString(CultureInfo.InvariantCulture)),
+		};
+		var hostRead = context.RecipeAsync("block-band-digest", cancellationToken, arguments);
+		var memberRead = context.MemberRecipeAsync("block-band-digest", cancellationToken, arguments);
+		var (host, member) = await ReadPairAsync(hostRead, memberRead).ConfigureAwait(false);
 		context.Read("host-band", host);
-		var member = await context.MemberRecipeAsync("block-band-digest", cancellationToken, ("y0", BandStart.ToString()), ("y1", BandEnd.ToString()), ("width", BandWidth.ToString())).ConfigureAwait(false);
 		context.Read("member-band", member);
 
 		return (Rows(host, "host"), Rows(member, "member"));
+	}
+
+	private static async Task<(JsonElement? Host, JsonElement? Member)> ReadPairAsync(Task<JsonElement?> host, Task<JsonElement?> member)
+	{
+		var answers = await Task.WhenAll(host, member).ConfigureAwait(false);
+		return (answers[0], answers[1]);
 	}
 
 	private static string[] Rows(JsonElement? answer, string side)

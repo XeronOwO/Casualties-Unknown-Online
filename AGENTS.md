@@ -37,8 +37,10 @@ deletion scripts.
 
 ## Game verification
 
-Read [acceptance](docs/acceptance/AGENTS.md) for live verification. Run only
-the relevant scenarios, with a measured full-suite budget of eight minutes.
+Read [acceptance](docs/acceptance/AGENTS.md) for live verification. Use
+automated code tests during routine iterations. Run focused scenarios when
+the real game is needed, and the core scenarios before a release. Reserve
+the full suite for broad sweeps and track its eight-minute budget.
 Use game state or product events for waits. Record the actual build identity
 and per-client evidence. If a scenario was unverified, say what was missing.
 Use the deployment tools with an explicit game install and verify the installed

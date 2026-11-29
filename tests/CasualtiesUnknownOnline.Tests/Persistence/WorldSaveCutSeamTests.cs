@@ -276,6 +276,50 @@ public class WorldSaveCutSeamTests
 	}
 
 	[Fact]
+	public void Continue_DropsADeferredCutFromThePreviousRun()
+	{
+		using var fixture = Started("seam-continue");
+		var previousWorld = fixture.WorldId;
+		var savedWorld = WorldSaveCaptureTests.PlayAnEarlierWorld(fixture);
+		Assert.NotEqual(previousWorld, savedWorld);
+		Assert.True(fixture.Repository.Repository.SetLastOpenedWorld(savedWorld));
+		Assert.True(fixture.Service.TryRequestCut(WorldCutReason.Command, out _));
+		var opening = Live(WorldTransientPolicy.BlockBreakPendingKey, 1);
+		var deferred = Assert.IsType<WorldCutReport>(fixture.Service.TryCaptureArmedCut(null, frame: 10, opening));
+		Assert.Equal(WorldCutResult.Deferred, deferred.Result);
+		Assert.Equal(previousWorld, deferred.WorldId);
+
+		Assert.True(fixture.Service.TryContinue(out var outcome), outcome.Summary);
+		Assert.Equal(savedWorld, outcome.WorldId);
+		var manifest = Manifest(fixture, "saveReason");
+
+		Assert.Null(fixture.Service.TryCaptureArmedCut(null, frame: 18));
+		Assert.False(fixture.Service.HasArmedCut);
+		Assert.Equal(manifest, Manifest(fixture, "saveReason"));
+		Assert.Single(CutFiles(fixture));
+
+		Assert.True(fixture.Service.TryRequestCut(WorldCutReason.Command, out _));
+		var next = Assert.IsType<WorldCutReport>(fixture.Service.TryCaptureArmedCut(null, frame: 19, opening));
+		Assert.Equal(WorldCutResult.Deferred, next.Result);
+		Assert.Equal(savedWorld, next.WorldId);
+	}
+
+	[Fact]
+	public void RefusedContinue_KeepsTheCurrentRunsArmedCut()
+	{
+		using var fixture = Started("seam-continue-refused");
+		var world = fixture.WorldId;
+		Assert.True(fixture.Service.TryRequestCut(WorldCutReason.Command, out _));
+
+		Assert.False(fixture.Service.TryContinue(out _));
+
+		var report = Assert.IsType<WorldCutReport>(fixture.Service.TryCaptureArmedCut(null, frame: 0));
+		Assert.True(report.Captured, report.Describe());
+		Assert.Equal(world, report.WorldId);
+		Assert.Single(CutFiles(fixture));
+	}
+
+	[Fact]
 	public void RuntimeHalfOfTheObservation_IsMergedIntoTheCutReport()
 	{
 		// The adapter reports the game-side windows; the Runtime probe reports the

@@ -561,20 +561,16 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 
 	public bool TryContinue(out WorldContinueOutcome outcome)
 	{
-		// The restore half is its own object: it opens the archive and reports what it
-		// produced. This class owns the CUT half, so the identity a restore produced is
-		// adopted HERE and nowhere else — every later cut of this session writes back
-		// into that world.
 		var restore = _restore.TryApply(ContinueWorldId);
 		if (restore.Started)
 		{
+			// An armed cut and its deferral belong to the generation that requested them.
+			_trigger.StandDown();
 			_worldId = restore.WorldId;
 			_displayName = restore.DisplayName;
 			_claims.Keep(restore.Characters);
 
-			// The world comes back with the snapshot it was restored FROM, so it already
-			// carries one: the first-cut move never applies to it, and the restore itself
-			// has already pointed the Continue target at it.
+			// The restored world already has a snapshot and owns the Continue pointer.
 			_worldHasSnapshot = true;
 
 			// A restored world starts its own write history: the first interval autosave

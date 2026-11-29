@@ -22,6 +22,8 @@ come back where they were when the cut was taken.
   display name may change without touching the archive.
 - CUO's save is independent of the game's own save file: it never reads or writes it.
 - A cut is armed by the event that asks for it and taken by the host's pump at one seam.
+- Starting a new run or successfully continuing a saved world clears the previous run's pending cut and its deferral.
+  A refused Continue preserves the pending cut. `WorldSaveCutSeamTests` exercises both outcomes through the archive writer.
 - **A deliberate leave IS a cut, and the two are one operation.** `GameAdapter/Run/SaveCutSeam.cs`: "a deliberate 'leave the
   world' always runs outside the pump — a session teardown event inside a Steam/UI callback, or the game's own
   `PlayerCamera.ToMainMenu` — so the intent is recorded by `RunMenuReturnCoordinator` and both the leave and the scene load

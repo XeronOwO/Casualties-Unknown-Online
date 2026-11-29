@@ -64,9 +64,8 @@ internal sealed class WorldCutTrigger(
 	internal void RestartInterval() => _autosave.Restart(_utcNow());
 
 	/// <summary>
-	/// No world is owned any more (a tutorial entry, a run that could not be created):
-	/// the armed request, its wait and the interval all stand down — a request armed for
-	/// a previous world must never cut this one.
+	/// Reset the armed request, its deferral and the interval when leaving the current run.
+	/// A new or restored run starts its own interval after adopting its world.
 	/// </summary>
 	internal void StandDown()
 	{

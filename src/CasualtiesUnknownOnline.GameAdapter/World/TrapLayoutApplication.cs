@@ -84,6 +84,11 @@ internal sealed class TrapLayoutApplication(IWorldControl world, ILogger<TrapLay
 			foreach (var index in alignment.ToDestroy)
 			{
 				var entity = local[index].Component;
+				if (entity is GeyserScript geyser)
+				{
+					GeyserStateTable.MarkRemoved(geyser);
+				}
+
 				_log.LogInformation("[TrapLayout] destroying surplus {Kind} at ({X:F1},{Y:F1}).",
 					localEntries[index].Kind, entity.transform.position.x, entity.transform.position.y);
 				Object.Destroy(TrapEntityScan.ReplayObjectOf(entity));

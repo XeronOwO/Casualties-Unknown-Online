@@ -70,7 +70,9 @@ come back where they were when the cut was taken.
 - **Restore native facts at world entry.** When the live world is ready,
   `RestoredWorldFactReplay.ApplyIfPending` writes the pending archive to
   that generation and reports which rows could not be applied. Geyser
-  restoration uses the same world-entry event as the other layer facts.
+  restoration uses the same world-entry event as the other layer facts. The
+  shared trap layout includes geysers in inactive chunks, so its authoritative
+  removal pass uses the same visible and inactive set as the liquid-type table.
 - **Character identity is transport-scoped, and a member, not the "in world" flag, decides presence.**
   `WorldCharacterBinder.cs`: "Steam keys are `steam-<steamId64>`, IP-direct keys are `name-<sanitized display name>`, and the
   two spaces never silently collide"; "membership, not the 'in world' flag, decides who is present, and a stored key nobody

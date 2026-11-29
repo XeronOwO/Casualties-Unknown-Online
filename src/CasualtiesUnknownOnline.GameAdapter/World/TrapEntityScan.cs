@@ -69,10 +69,13 @@ internal static class TrapEntityScan
 		var result = new List<Scanned>();
 		foreach (var row in Rows)
 		{
-			foreach (var found in Object.FindObjectsOfType(row.Component))
+			// The geyser type table also includes inactive chunks. Layout authority
+			// must see the same set or it can remove a guest's valid saved geyser.
+			var includeInactive = row.Component == typeof(GeyserScript);
+			foreach (var found in Object.FindObjectsOfType(row.Component, includeInactive))
 			{
 				var component = (Component)found;
-				if (component == null) // Unity object — ==
+				if (component == null || component is GeyserScript geyser && GeyserStateTable.WasRemoved(geyser)) // Unity object — ==
 				{
 					continue;
 				}

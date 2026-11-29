@@ -64,7 +64,6 @@ What each open review ticket actually waits on (user decision, missing capabilit
 ### Todo
 - [The batch compares the two clients' live world](todo/1.0-the-batch-compares-live-world-state.md) — **High** — two reds, two rows, cause unknown.
 - [The guest's body outlives its world](todo/1.0-the-guests-body-outlives-its-world.md) — **High** — the member's bag is empty after a rebuild.
-- [The run's preset never reaches the start](todo/1.0-the-runs-preset-never-reaches-the-start.md) — **High** — the world starts chipped.
 - [The bandage's holding never stamps on the press frame](todo/1.0-the-bandage-holding-never-stamps-on-the-press-frame.md) — **High** — the start edge is lost.
 - [The heal's value does not stay on the body](todo/1.0-the-heals-value-does-not-stay-on-the-body.md) — **High** — four rows find no free slot.
 - [A relayed break never presents](todo/1.0-a-relayed-break-never-presents.md) — **High** — the member hears no break.
@@ -134,6 +133,8 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+
+- [The run's preset never reaches the start](done/1.0-the-runs-preset-never-reaches-the-start.md) — **High** — the world starts chipped.
 
 - [The runtime entities outlive the world](done/1.0-the-runtime-entities-outlive-the-world.md) — **High** — the leave drops the runtime creations.
 - [Give refused for a distance](done/1.0-a-give-refused-for-a-distance-the-member-never-had.md) — **High** — the world hand-over reaches the member's bag.

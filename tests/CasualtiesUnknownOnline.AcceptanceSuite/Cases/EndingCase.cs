@@ -9,6 +9,7 @@ internal sealed class EndingCase : AcceptanceCase
 {
 	public override string Name => "ending";
 	public override CaseCost Cost => CaseCost.NewWorld;
+	public override bool LeavesTheRunChanged => true;
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{

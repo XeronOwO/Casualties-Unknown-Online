@@ -240,11 +240,13 @@ internal sealed class RunCoordinator(
 	/// </summary>
 	internal void OnWorldJoinRequested(bool isTutorial)
 	{
-		// Retire the old run and its invitations before committing a fresh baseline.
-		// A leftover run would turn the new baseline into a layer advance and arm a cut.
+		// A fresh host or solo start retires the previous baseline, including its ending.
 		if (_session.Role == SessionRole.Host && _session.SessionActive)
 		{
 			_startGateJoin.EndContinueInvitations();
+		}
+		if (_session.Role != SessionRole.Guest)
+		{
 			_world.ResetRunState();
 		}
 

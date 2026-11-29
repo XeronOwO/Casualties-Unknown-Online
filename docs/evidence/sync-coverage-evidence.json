@@ -5898,7 +5898,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/GeyserStateSync.cs",
 
-      "quote": "_log.LogInformation(\"[GeyserSnapshot] arrived during generation — deferred to the next cycle.\");"
+      "quote": "if (_pending is { } pending && !enteringWorld && HarmonyTraverse.HasLiveWorld)"
 
     },
 
@@ -7278,7 +7278,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/TrapLayoutApplication.cs",
 
-      "quote": "if (_pending is { } pending && !generating && _generating)"
+      "quote": "if (_pending is not { } pending || enteringWorld || !HarmonyTraverse.HasLiveWorld)"
 
     },
 

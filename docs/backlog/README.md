@@ -54,9 +54,6 @@ What each open review ticket actually waits on (user decision, missing capabilit
 
 ## Ticket index
 
-### Todo
-- [The batch compares the two clients' live world](todo/1.0-the-batch-compares-live-world-state.md) — **High** — two reds, two rows, cause unknown.
-
 ### In progress
 - [One acceptance run covers every case](in-progress/1.0-one-acceptance-run-covers-every-case.md) — **High** — measure core and milestone coverage.
 - [Rebuild rows from the game](in-progress/1.0-rebuild-each-acceptance-row-from-the-game.md) — **High** — from the game, one row at a time.
@@ -94,6 +91,8 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+
+- [The batch compares the two clients' live world](done/1.0-the-batch-compares-live-world-state.md) — **High** — native terrain parity inside a batch.
 
 - [Run change ordering](done/1.0-the-run-change-arrives-after-its-batches.md) — **High** — guests adopt the epoch before its first batch.
 

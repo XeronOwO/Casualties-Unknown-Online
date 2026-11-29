@@ -8,14 +8,34 @@ is the entry point for that evidence chain.
 
 | Item | Value |
 |---|---|
-| Test suite | **6,766 main tests + 836 normative gates passed** on 2026-11-29 at `d1ffb3e80`. The historical parallel test design and earlier timing are in [`test-parallelization.md`](test-parallelization.md). |
+| Test suite | **6,797 main tests and 837 normative gates passed** on 2026-11-30 for product change `7e42e390b` with the coverage records updated. Earlier timing is in [`test-parallelization.md`](test-parallelization.md). |
 | Test feedback tiers | The `Integration` trait marks full-stack, game-assembly and socket tests. `TestClassSizeGateTests` caps a class at 40 xUnit cases or data rows. |
 | Build | Debug and Release builds succeeded with two existing `MSB3270` warnings for the AMD64 Steamworks.NET reference. |
-| Format | Whole-solution `dotnet format --verify-no-changes --no-restore` passed at `d1ffb3e80`. |
+| Format | Whole-solution `dotnet format --verify-no-changes --no-restore` passed at `7e42e390b`. |
 | Architecture | `SourceShapeGateTests.Architecture_OneTopLevelTypePerFileAndAggregateLimits` passes, including the former Phase E guard ports |
 | Event and entity checks | `RepositoryGateTests` covers event replay and entity event dispatch |
 
 See the [release adaptation audit](../development/release-baseline-audit.md) for the installation hash, live coverage and unverified formal-version routes.
+
+### Deferred world objects on Continue
+
+`native-building-death-core-20261130-01` used game `26666273` and CUO
+`0.1.0+cdfff0b0ad8594d5f0e388c5e64a8a714729299c`. Twelve of thirteen cases passed in
+294.8 s through cleanup. In `player-deaths`, both players saw the guest's death count
+rise from zero to one and stay at one after Continue. The guest received a world
+entry snapshot in the menu, materialized the incoming trap layout and a runtime
+`containercrate`, and reported 179 `NullReferenceException` errors in `BuildingEntity.Update`
+before the native world loaded. The acceptance case correctly failed.
+
+`native-runtime-entity-entry-20261130-01` used the same game and CUO
+`0.1.0+7e42e390b35b99b72e4b7ac8584593511e20b165`. It passed `save-continue`,
+`mine-blast`, `player-deaths`, `two-member-continue` and `late-join` in 229.9 s
+through cleanup. In `player-deaths`, the guest received `WorldJoin` at 07:12:22.164,
+logged its live terrain at 07:12:30.360, then materialized the crate from the
+preceding mine blast at 07:12:31.633. The matching trap layout applied before the
+115 geyser liquid types. All five cases reported zero client errors. The host's
+two remote clones also recovered the color-5 and color-7 bandages after the
+three-player Continue. The three boxed games exited and desktop settings matched.
 
 ## Gates
 

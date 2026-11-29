@@ -34,4 +34,8 @@ public sealed class LayerAdvanceRequestMsg
 	/// </summary>
 	[ProtoMember(2)]
 	public bool Twice { get; set; }
+
+	/// <summary>The cargo pod the local carrier used. The host resolves the position to its own pod.</summary>
+	[ProtoMember(3)]
+	public NetVector2Msg? CargoPod { get; set; }
 }

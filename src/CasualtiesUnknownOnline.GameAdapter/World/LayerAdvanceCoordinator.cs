@@ -78,6 +78,7 @@ internal sealed class LayerAdvanceCoordinator(
 
 	/// <summary>The panel whose choices this client already hid (Unity object); a new activation is a new panel object.</summary>
 	private GameObject? _choicesHiddenFor;
+	private CargoDrillPod? _requestedCargoPod;
 
 	internal void BindToSession()
 	{
@@ -233,6 +234,12 @@ internal sealed class LayerAdvanceCoordinator(
 
 		world.savePanel.SetActive(false);
 		PlayerPrefs.SetInt("deepestlayer", Math.Max(HarmonyTraverse.ReadBiomeDepth() + 1, PlayerPrefs.GetInt("deepestlayer")));
+		if (!twice && _requestedCargoPod != null) // Unity object — ==
+		{
+			PlayCargoPodSound();
+		}
+
+		_requestedCargoPod = null;
 		// This call IS the host's edge, not a local choice to report: the sink patch must not delegate it a
 		// second time (the pod's `doPod` flag is still set here on purpose — the rider's own regeneration reads
 		// it for the arrival effects). The mark is consumed by the sink patch.
@@ -289,8 +296,97 @@ internal sealed class LayerAdvanceCoordinator(
 		return false;
 	}
 
-	/// <summary>Whether every living, connected member is inside the pod (plus the host's own body when it exists).</summary>
+	internal bool AllowCargoPodUse(CargoDrillPod pod)
+	{
+		if (!_session.SessionActive || _session.Role == SessionRole.None)
+		{
+			return true;
+		}
+
+		var world = WorldGeneration.world;
+		var body = PlayerCamera.main != null ? PlayerCamera.main.body : null; // Unity object — ==
+		var position = ToNet(pod.transform.position);
+		var radius = CargoUseRadius(pod);
+		if (world == null || !world.worldExists || HarmonyTraverse.IsGenerating() || HarmonyTraverse.IsRegenerating()
+			|| body == null || !body.alive || !PodTeamGate.IsWithinCargoRange(ToNet(body.transform.position), position, radius))
+		{
+			return false;
+		}
+
+		if (_session.Role == SessionRole.Guest)
+		{
+			if (_layerAdvance.TrySendLayerAdvanceRequest(twice: false, cargoPod: position))
+			{
+				_requestedCargoPod = pod;
+			}
+
+			return false;
+		}
+
+		return CheckCargoTeam(position, radius, ReadPodMembers(), requester: null);
+	}
+
+	private static float CargoUseRadius(CargoDrillPod pod) =>
+		pod.TryGetComponent<UsableObject>(out var usable) ? 10f * usable.rangeMultiplier : 0f;
+
+	private bool CheckCargoTeam(NetVector2 position, float radius, IReadOnlyList<PodMember> members, ulong? requester)
+	{
+		var gate = PodTeamGate.EvaluateCargo(position, radius, members);
+		if (gate.CanFire)
+		{
+			return true;
+		}
+
+		var reason = "every living member must be at the cargo drill pod; still waiting for: " + string.Join(", ", gate.Missing) + ".";
+		_log.LogInformation("[CargoPod] {Reason}", reason);
+		if (requester is { } sender)
+		{
+			_layerAdvance.RefuseLayerAdvance(sender, reason);
+		}
+
+		return false;
+	}
+
+	private void DriveRequestedCargoPod(WorldGeneration world, ulong sender, NetVector2 reported)
+	{
+		// Resolve the member's pod against this layer's actual entities. A small tolerance covers placement rounding.
+		var pod = Array.Find(Object.FindObjectsOfType<CargoDrillPod>(true),
+			candidate => PodTeamGate.IsWithinCargoRange(ToNet(candidate.transform.position), reported, 0.5f));
+		if (pod == null) // Unity object — ==
+		{
+			_layerAdvance.RefuseLayerAdvance(sender, "the cargo drill pod is absent from this layer.");
+			return;
+		}
+
+		var position = ToNet(pod.transform.position);
+		var radius = CargoUseRadius(pod);
+		var members = ReadPodMembers();
+		var rider = members.Find(member => member.SteamId == sender);
+		if (!rider.InWorld || !rider.Alive)
+		{
+			_layerAdvance.RefuseLayerAdvance(sender, "the carrier must be alive and in the current world.");
+			return;
+		}
+
+		if (CheckCargoTeam(position, radius, members, sender))
+		{
+			// CargoDrillPod.OnUse's native travel step. Readiness belongs to the carrier who used it.
+			world.StartCoroutine(world.RegenerateWorld(false));
+			PlayCargoPodSound();
+			_log.LogInformation("[CargoPod] accepted the carrier's use and started one shared descent.");
+		}
+	}
+
+	private static void PlayCargoPodSound() => Sound.Play("drillpoduse", Vector2.zero, true, false, null, 1f, 1f, true, false);
+
+	/// <summary>Whether every living, connected member is inside the drill pod's area.</summary>
 	private bool TryPodTeam(NetVector2 pod, out PodGateResult gate)
+	{
+		gate = PodTeamGate.Evaluate(pod, ReadPodMembers());
+		return gate.CanFire;
+	}
+
+	private List<PodMember> ReadPodMembers()
 	{
 		var members = new List<PodMember>();
 		var hostBody = PlayerCamera.main != null ? PlayerCamera.main.body : null; // Unity object — ==
@@ -326,8 +422,7 @@ internal sealed class LayerAdvanceCoordinator(
 				Position: entity?.Position));
 		}
 
-		gate = PodTeamGate.Evaluate(pod, members);
-		return gate.CanFire;
+		return members;
 	}
 
 	/// <summary>The requester's synced body is the pod position the host evaluates the whole team against.</summary>
@@ -351,7 +446,12 @@ internal sealed class LayerAdvanceCoordinator(
 	/// <summary>Guest: the host refused this descent. The native pod has already set <c>didTeleport</c>; restore it so the next press can fire again.</summary>
 	private void OnLayerAdvanceRefused(string reason)
 	{
-		ResetNearestPod();
+		_requestedCargoPod = null;
+		if (WorldGeneration.world != null && WorldGeneration.world.doPod) // Unity object — ==
+		{
+			ResetNearestPod();
+		}
+
 		_log.LogInformation("[PodTrigger] the host refused the descent: {Reason}", reason);
 	}
 
@@ -407,7 +507,7 @@ internal sealed class LayerAdvanceCoordinator(
 	private static NetVector2 ToNet(Vector3 value) => new(value.x, value.y);
 
 	/// <summary>Host only: an admitted member choice (handshaken member, this host's generation) — drive the layer's advance unless the world cannot take it.</summary>
-	private void OnLayerAdvanceRequested(ulong sender, bool twice)
+	private void OnLayerAdvanceRequested(ulong sender, bool twice, NetVector2? cargoPod)
 	{
 		var world = WorldGeneration.world;
 		if (world == null) // Unity object — ==
@@ -433,6 +533,12 @@ internal sealed class LayerAdvanceCoordinator(
 		{
 			_log.LogInformation("[LayerChoice] {Sender}'s choice did not drive an advance ({Decision}) — the layer stays where it is.", sender, decision);
 			_layerAdvance.RefuseLayerAdvance(sender, LayerAdvancePolicy.DescribeRefusal(decision));
+			return;
+		}
+
+		if (cargoPod is { } reported)
+		{
+			DriveRequestedCargoPod(world, sender, reported);
 			return;
 		}
 

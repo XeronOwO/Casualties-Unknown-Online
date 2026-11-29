@@ -63,6 +63,8 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains) : IFluidPatch
 	/// <summary>Host only: whether the drill pod's own trigger may start the shared descent (every living member at the pod).</summary>
 	public bool TryBeginHostPodDescent() => domains.LayerAdvance.TryBeginHostPodDescent();
 
+	public bool AllowCargoPodUse(CargoDrillPod pod) => domains.LayerAdvance.AllowCargoPodUse(pod);
+
 	/// <summary>A local descent that is NOT suppressed: on the host of a live session it is the shared edge every member follows, and the presentation window opens with it.</summary>
 	public void OnHostDescent(bool twice)
 	{

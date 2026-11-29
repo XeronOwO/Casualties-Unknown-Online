@@ -41,7 +41,7 @@ public sealed class LayerAdvanceRequestChannel(
 	private readonly ILogger<LayerAdvanceRequestChannel> _log = log;
 
 	/// <summary>Host only: a member's choice was admitted (handshaken member, this host's own generation) — the world domain drives the layer's advance, at the step the request carries.</summary>
-	public event Action<ulong, bool>? LayerAdvanceRequested;
+	public event Action<ulong, bool, NetVector2?>? LayerAdvanceRequested;
 
 	/// <summary>Guest: the host's refusal of this side's request, with the host's own reason sentence.</summary>
 	public event Action<string>? LayerAdvanceRefused;
@@ -52,7 +52,7 @@ public sealed class LayerAdvanceRequestChannel(
 	/// committed run baseline: an unstamped request names no layer to arbitrate against, and the caller
 	/// must be told so it does not suppress a descent nobody was asked about.
 	/// </summary>
-	public bool TrySendLayerAdvanceRequest(bool twice)
+	public bool TrySendLayerAdvanceRequest(bool twice, NetVector2? cargoPod = null)
 	{
 		if (_session.Role != SessionRole.Guest || !_session.SessionActive)
 		{
@@ -65,7 +65,12 @@ public sealed class LayerAdvanceRequestChannel(
 			return false;
 		}
 
-		_sender.Send(_session.HostSteamId, NetMsg.LayerAdvanceRequest, new LayerAdvanceRequestMsg { Generation = stamp, Twice = twice });
+		_sender.Send(_session.HostSteamId, NetMsg.LayerAdvanceRequest, new LayerAdvanceRequestMsg
+		{
+			Generation = stamp,
+			Twice = twice,
+			CargoPod = cargoPod?.ToNetVector2Msg(),
+		});
 		_log.LogInformation("[LayerChoice] sent this side's end-of-layer choice to the host ({Generation}, twice: {Twice}).",
 			WorldReportGeneration.Describe(_generations.Current), twice);
 		return true;
@@ -85,6 +90,12 @@ public sealed class LayerAdvanceRequestChannel(
 			return;
 		}
 
+		if (msg is { Twice: true, CargoPod: not null })
+		{
+			RefuseLayerAdvance(sender, "the cargo drill pod only advances one layer.");
+			return;
+		}
+
 		var relation = WorldReportGeneration.Relate(_generations.Current, msg.Generation);
 		if (relation != WorldGenerationRelation.Current)
 		{
@@ -100,7 +111,7 @@ public sealed class LayerAdvanceRequestChannel(
 
 		_log.LogInformation("[LayerChoice] {Sender} chose to continue at {Current} — the advance is this host's to drive (twice: {Twice}).",
 			sender, WorldReportGeneration.Describe(_generations.Current), msg.Twice);
-		LayerAdvanceRequested?.Invoke(sender, msg.Twice);
+		LayerAdvanceRequested?.Invoke(sender, msg.Twice, msg.CargoPod?.ToNetVector2());
 	}
 
 	/// <summary>Host only: the admitted request could not be driven — answer that requester with the host's own reason.</summary>

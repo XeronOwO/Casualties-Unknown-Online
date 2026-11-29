@@ -112,6 +112,22 @@ public class PodTeamGateTests
 	}
 
 	[Fact]
+	public void CargoUsesTheNativeCircle_AndOnlyCountsLivingMembers()
+	{
+		var result = PodTeamGate.EvaluateCargo(Pod, 10f,
+		[
+			Alive(1, 17f, 27f),
+			Alive(2, 16f, 28f),
+			new PodMember(3, "p3", InWorld: true, Alive: false, Position: null),
+		]);
+
+		Assert.False(result.CanFire);
+		Assert.Equal(2, result.Living);
+		Assert.Equal(1, result.AtPod);
+		Assert.Equal(["p2"], result.Missing);
+	}
+
+	[Fact]
 	public void NobodyAlive_CannotFire()
 	{
 		var result = PodTeamGate.Evaluate(Pod,

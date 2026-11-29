@@ -26,7 +26,21 @@ public static class PodTeamGate
 	public const float HalfHeight = 5f;
 
 	/// <summary>Whether every living, connected member is inside the pod's own area.</summary>
-	public static PodGateResult Evaluate(NetVector2 pod, IReadOnlyList<PodMember> members)
+	public static PodGateResult Evaluate(NetVector2 pod, IReadOnlyList<PodMember> members) =>
+		Evaluate(members, position => Math.Abs(position.X - pod.X) < HalfWidth && Math.Abs(position.Y - pod.Y) < HalfHeight);
+
+	public static PodGateResult EvaluateCargo(NetVector2 pod, float radius, IReadOnlyList<PodMember> members) =>
+		Evaluate(members, position => IsWithinCargoRange(position, pod, radius));
+
+	/// <summary>The native use uses an exclusive radial reach, scaled by UsableObject.rangeMultiplier.</summary>
+	public static bool IsWithinCargoRange(NetVector2 position, NetVector2 pod, float radius)
+	{
+		var dx = position.X - pod.X;
+		var dy = position.Y - pod.Y;
+		return radius > 0f && (dx * dx) + (dy * dy) < radius * radius;
+	}
+
+	private static PodGateResult Evaluate(IReadOnlyList<PodMember> members, Func<NetVector2, bool> isAtPod)
 	{
 		var living = 0;
 		var atPod = 0;
@@ -41,9 +55,7 @@ public static class PodTeamGate
 			}
 
 			living++;
-			if (member.Position is { } position
-				&& Math.Abs(position.X - pod.X) < HalfWidth
-				&& Math.Abs(position.Y - pod.Y) < HalfHeight)
+			if (member.Position is { } position && isAtPod(position))
 			{
 				atPod++;
 				continue;

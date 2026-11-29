@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
@@ -42,9 +43,9 @@ public class LayerAdvanceCoordinatorTests
 		/// <summary>The two-layer flag of the last request sent, so the pod's own step is checkable.</summary>
 		public bool LastTwice { get; private set; }
 
-		public event Action<ulong, bool>? LayerAdvanceRequested;
+		public event Action<ulong, bool, NetVector2?>? LayerAdvanceRequested;
 
-		public bool TrySendLayerAdvanceRequest(bool twice)
+		public bool TrySendLayerAdvanceRequest(bool twice, NetVector2? cargoPod = null)
 		{
 			if (!sends)
 			{
@@ -56,7 +57,7 @@ public class LayerAdvanceCoordinatorTests
 			return true;
 		}
 
-		public void HandleLayerAdvanceRequest(ulong sender, LayerAdvanceRequestMsg msg) => LayerAdvanceRequested?.Invoke(sender, msg.Twice);
+		public void HandleLayerAdvanceRequest(ulong sender, LayerAdvanceRequestMsg msg) => LayerAdvanceRequested?.Invoke(sender, msg.Twice, msg.CargoPod?.ToNetVector2());
 
 		/// <summary>The refusals this side sent, so the host's answer path is checkable.</summary>
 		public List<(ulong Requester, string Reason)> Refusals { get; } = [];

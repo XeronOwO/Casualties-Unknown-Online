@@ -44,6 +44,10 @@ co-op the choice must be one member's choice applied to a host-owned world.
   all-living rule above; the console's debug descent is untouched. Acceptance (2026-11-15): `PodTeamWaitCase` read
   the host's refusal naming the away member with both layers unchanged, then both clients at the pod and both at
   `biomeDepth=2`; the full suite was 35/35 with zero errors.
+- **The cargo drill pod is a separate one-layer trigger.** `CargoDrillPod.cs:36-54` latches readiness from the local
+  body's cargo and starts `RegenerateWorld(false)` on use. The carrier makes that local choice. The host resolves the pod
+  in its own layer and applies the all-living rule within the native radial use range (`PlayerCamera.cs:1601`). A refused
+  use leaves the carrier's pod ready for a later attempt.
 - **A layer-relative request carries the generation it was made in.** `LayerAdvanceRequestMsg` "carries the requester's
   kernel generation stamp, the same (run epoch, layer index) identity every layer-relative world report carries, so the host
   arbitrates it against the identity it stamps its own" — which is why a request from a layer the host has already left is
@@ -118,6 +122,7 @@ host's native descent moves the party into the lab. See the [surface ending tick
 The intent to descend, the host's decision, and the new layer's state: the generated world, the bodies' placement, and
 the items that cross with their owners.
 `RunEndingDecided` carries the surface choice on the current layer. `LayerDescent` carries the later move into the lab.
+For a cargo pod, `LayerAdvanceRequest` carries the pod position and requests a single-layer advance.
 
 ## What the player sees and hears
 

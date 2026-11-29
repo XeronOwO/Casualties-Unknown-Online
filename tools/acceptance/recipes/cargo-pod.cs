@@ -1,0 +1,44 @@
+// recipe: cargo-pod
+// args: mode=s
+// serves: cargo-pod
+// returns: ok, depth, bodyInstance, cargo, cargoVisible, ready, started, inRange, podX, podY, radius, regenerating, error
+// Use the generated pod and its real OnUse entry. Implant and placement stage the local body only.
+((System.Func<string>)(() => {
+	var mode = {{s:mode}};
+	var world = WorldGeneration.world;
+	var body = PlayerCamera.main != null ? PlayerCamera.main.body : null;
+	if (world == null || body == null) { return "{\"ok\":false,\"error\":\"no-world-body\"}"; }
+	var pods = UnityEngine.Object.FindObjectsOfType<CargoDrillPod>(true);
+	var pod = pods.Length == 1 ? pods[0] : null;
+	if (mode == "arrive" || mode == "away") {
+		if (pod == null) { return "{\"ok\":false,\"error\":\"no-unique-generated-pod\"}"; }
+		var target = pod.transform.position + (mode == "arrive" ? UnityEngine.Vector3.up : new UnityEngine.Vector3(36f, 1f, 0f));
+		body.transform.position = target;
+		body.rb.position = target;
+		body.rb.velocity = UnityEngine.Vector2.zero;
+	}
+	if (mode == "implant") {
+		body.EmbedCargo();
+		body.Heal(false);
+	}
+	var radius = pod == null ? 0f : 10f * pod.GetComponent<UsableObject>().rangeMultiplier;
+	var inRange = pod != null && UnityEngine.Vector2.Distance(body.transform.position, pod.transform.position) < radius;
+	if (mode == "use" || mode == "use-twice") {
+		if (!inRange) { return "{\"ok\":false,\"error\":\"outside-native-use-range\"}"; }
+		pod.OnUse();
+		if (mode == "use-twice") { pod.OnUse(); }
+	}
+	const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+	var ready = pod != null && (bool)typeof(CargoDrillPod).GetField("didReady", flags).GetValue(pod);
+	var started = pod != null && (bool)typeof(CargoDrillPod).GetField("started", flags).GetValue(pod);
+	var regenerating = (bool)typeof(WorldGeneration).GetField("doingRegen", flags | System.Reflection.BindingFlags.Public).GetValue(world);
+	var position = pod == null ? UnityEngine.Vector3.zero : pod.transform.position;
+	var inv = System.Globalization.CultureInfo.InvariantCulture;
+	return "{\"ok\":true,\"depth\":" + world.biomeDepth + ",\"bodyInstance\":" + body.GetInstanceID()
+		+ ",\"cargo\":" + (body.hasCargo ? "true" : "false")
+		+ ",\"cargoVisible\":" + (body.cargo != null && body.cargo.activeSelf ? "true" : "false")
+		+ ",\"ready\":" + (ready ? "true" : "false") + ",\"started\":" + (started ? "true" : "false")
+		+ ",\"inRange\":" + (inRange ? "true" : "false") + ",\"regenerating\":" + (regenerating ? "true" : "false")
+		+ ",\"podX\":" + position.x.ToString("R", inv) + ",\"podY\":" + position.y.ToString("R", inv)
+		+ ",\"radius\":" + radius.ToString("R", inv) + "}";
+}))()

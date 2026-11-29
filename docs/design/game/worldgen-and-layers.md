@@ -26,6 +26,8 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
   (`reversing/release-1.0.2/Assembly-CSharp/WorldGeneration.cs:1157-1172`). The multiplayer panel still has to honour the living group rule.
 - The first frame of a new layer is protected by the game's own generation gate; the mod's `WorldStartGate` exists because
   a member's scene starts before the host's generation finishes.
+- In 1.0.2, `BlueHeart.Cutscene` implants cargo during the non-endless route (`BlueHeart.cs:70-75`). The cargo drill pod
+  latches readiness from the local body, and `OnUse` starts a one-layer regeneration (`CargoDrillPod.cs:36-54`).
 
 ## The exit (the top edge)
 

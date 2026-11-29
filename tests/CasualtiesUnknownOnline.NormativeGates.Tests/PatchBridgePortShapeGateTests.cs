@@ -225,6 +225,7 @@ public class PatchBridgePortShapeGateTests
 		]),
 		("ILayerAdvancePatchPort", AdapterDir + "ILayerAdvancePatchPort.cs", false,
 		[
+			"AllowCargoPodUse",
 			"OnHostDescent",
 			"TryBeginHostPodDescent",
 			"TryDelegateLocalAdvance",

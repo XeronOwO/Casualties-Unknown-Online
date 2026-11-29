@@ -1,6 +1,5 @@
 # CUO Backlog
 
-
 DevOps-style issue/requirement backlog. Every item has its own ticket file under one
 status folder; moving a ticket to another folder is the status transition.
 
@@ -69,6 +68,7 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [Rejoined member's item id](todo/1.0-the-rejoined-member-keeps-its-own-id-for-a-seated-item.md) — **High** — two ids for one item.
 
 ### In progress
+- [A cargo pod advances a guest's world alone](in-progress/1.0-cargo-pod-advances-a-guest-alone.md) — **High** — the host arbitrates cargo pod use.
 - [One acceptance run covers every case](in-progress/1.0-one-acceptance-run-covers-every-case.md) — **High** — the tiers are gone; the run is being measured.
 - [Rebuild rows from the game](in-progress/1.0-rebuild-each-acceptance-row-from-the-game.md) — **High** — from the game, one row at a time.
 

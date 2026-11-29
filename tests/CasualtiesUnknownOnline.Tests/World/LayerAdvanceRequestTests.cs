@@ -27,7 +27,7 @@ public class LayerAdvanceRequestTests
 	private static List<(ulong Sender, bool Twice)> ListenForChoices(TestNode host)
 	{
 		var choices = new List<(ulong Sender, bool Twice)>();
-		host.Services.GetRequiredService<ILayerAdvanceControl>().LayerAdvanceRequested += (sender, twice) => choices.Add((sender, twice));
+		host.Services.GetRequiredService<ILayerAdvanceControl>().LayerAdvanceRequested += (sender, twice, _) => choices.Add((sender, twice));
 		return choices;
 	}
 
@@ -77,6 +77,32 @@ public class LayerAdvanceRequestTests
 		w.Driver.Tick(33);
 
 		Assert.Equal([(w.G1.SteamId, true)], choices);
+	}
+
+	[Fact]
+	public void AGuestCargoPodUse_CarriesTheTargetAndOneLayerStep()
+	{
+		using var w = ItemSimWorld.Create();
+		var requests = new List<(ulong Sender, bool Twice, NetVector2? Pod)>();
+		w.Host.Services.GetRequiredService<ILayerAdvanceControl>().LayerAdvanceRequested +=
+			(sender, twice, pod) => requests.Add((sender, twice, pod));
+		WorldGenerationReports.CommitRun(w.Host, layerIndex: 9);
+		w.Driver.Tick(33);
+		var guest = w.G1.Services.GetRequiredService<ILayerAdvanceControl>();
+		var target = new NetVector2(12.5f, -27.2f);
+
+		Assert.True(guest.TrySendLayerAdvanceRequest(twice: false, cargoPod: target));
+		w.Driver.Tick(33);
+
+		Assert.Equal((w.G1.SteamId, false, (NetVector2?)target), Assert.Single(requests));
+		DeliverRequest(w, w.G1.SteamId, new LayerAdvanceRequestMsg
+		{
+			Generation = WorldGenerationReports.StampOf(w.Host),
+			Twice = true,
+			CargoPod = target.ToNetVector2Msg(),
+		});
+		w.Driver.Tick(33);
+		Assert.Single(requests);
 	}
 
 	/// <summary>

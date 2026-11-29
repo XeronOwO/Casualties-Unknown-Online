@@ -91,7 +91,21 @@ if (-not $Confirm -and $Step -gt 0 -and [string]::IsNullOrWhiteSpace($Verdicts))
     # THE ITEM'S RULES (2026-11-29). The constraint line binds the STEP; this binds the ITEM, one clause per rule the
     # item will be held to, and it is written to a record the commit hook reads. The failure it answers: a step could be
     # entered with a plausible constraint and the item still broke five rules, because the item never had a list to keep.
-    if ($ruleList.Count -lt 3 -and [string]::IsNullOrWhiteSpace($Verdicts)) {
+    # A step that continues an item whose list is already recorded is not opening a new item: the clauses come from the
+    # step that wrote them, so the gate below asks only when no list exists yet (2026-11-29: a precheck re-run on a
+    # recorded item was refused for a list it already had).
+    $recordedClauses = 0
+    $recordedRulesPath = Join-Path $repo '.acceptance/work-item-rules.json'
+    if (Test-Path -LiteralPath $recordedRulesPath) {
+        try {
+            $recordedClauses = @((Get-Content -LiteralPath $recordedRulesPath -Raw -Encoding utf8 | ConvertFrom-Json).rules | Where-Object { $_ }).Count
+        }
+        catch {
+            $recordedClauses = 0
+        }
+    }
+
+    if ($ruleList.Count -lt 3 -and $recordedClauses -lt 3 -and [string]::IsNullOrWhiteSpace($Verdicts)) {
         Write-Host 'act: REFUSED - the step states the constraint it is bound by, not the rules this ITEM will be held to.'
         Write-Host '  Write -Rules "<clause>; <clause>; <clause>" with at least three clauses, each at least 12 characters,'
         Write-Host '  one per rule this item can break; at the end, answer them with -Verdicts "<kept|broken>; ...".'
@@ -191,6 +205,14 @@ if (-not [string]::IsNullOrWhiteSpace($Verdicts)) {
             Write-Host ("act: REFUSED - verdict {0} is '{1}'; say kept, or broken and the break." -f ($i + 1), $answers[$i])
             exit 8
         }
+
+        # A verdict with no parenthesised reading is the same word the list was supposed to stop being: "kept" alone is
+        # what every broken clause also said before it was found out (2026-11-29). The bracket carries where it held or
+        # what broke, so the reader can open the place instead of trusting the word.
+        if ($answers[$i] -notmatch '\(([^)]{10,})\)') {
+            Write-Host ("act: REFUSED - verdict {0} has no reading in brackets: write kept (where it held), or broken (what broke)." -f ($i + 1))
+            exit 8
+        }
     }
 
     # A PSCustomObject from ConvertFrom-Json has only the properties the file carried, so a new one is built here rather
@@ -212,13 +234,43 @@ if (-not [string]::IsNullOrWhiteSpace($Verdicts)) {
     exit 0
 }
 
+# A step that continues an item keeps the list the item was opened with: writing an empty list here is how the 04:08
+# precheck erased four answered clauses and left the hook nothing to ask about (2026-11-29).
+$recordedRules = @()
+if (Test-Path -LiteralPath $itemRulesPath) {
+    try {
+        $recordedRules = @((Get-Content -LiteralPath $itemRulesPath -Raw -Encoding utf8 | ConvertFrom-Json).rules | Where-Object { $_ })
+    }
+    catch {
+        $recordedRules = @()
+    }
+}
+
 $precheckRecord = $null
 if (-not [string]::IsNullOrWhiteSpace($Precheck)) {
+    # A precheck that names no line is a sentence, not a chain: the four lines end where a file and a line number say so,
+    # and asking for two of them here is what tells a chain from a promise (2026-11-29: the earlier prechecks carried
+    # prose only, and nothing could check whether the chain had been read).
+    $anchors = [regex]::Matches($Precheck, '[A-Za-z0-9_./\\-]+\.(?:cs|md|ps1|json):\d+')
+    if ($anchors.Count -lt 2 -and $Precheck -notmatch '(?i)\btools only\b') {
+        Write-Host 'act: REFUSED - the precheck names no chain: give at least two file:line anchors (the origin, the line that produces it, a caller).'
+        Write-Host '  A chain with no line numbers is the same promise in longer words.'
+        exit 9
+    }
+
     $running = @(Get-Process -Name CasualtiesUnknown -ErrorAction SilentlyContinue).Count
+    $srcDirty = @(& git status --porcelain -- src 2>$null | Where-Object { $_ })
     $precheckRecord = [pscustomobject]@{
         at = [datetime]::UtcNow.ToString('o', [System.Globalization.CultureInfo]::InvariantCulture)
         clients = $running
         note = $Precheck.Trim()
+        srcDirty = $srcDirty.Count
+    }
+
+    if ($srcDirty.Count -gt 0) {
+        # A check recorded over an edit cannot tell which came first, so the record says so and the list must answer for
+        # it: the difference between "checked, then edited" and "edited, then checked" is the whole point (2026-11-29).
+        Write-Host ("act: {0} src file(s) were already dirty when the precheck was taken - say so in a verdict." -f $srcDirty.Count)
     }
 
     Write-Host ("act: precheck recorded at {0}: {1} client(s) running; chain: {2}" -f $precheckRecord.at, $running, $precheckRecord.note)
@@ -227,15 +279,17 @@ if (-not [string]::IsNullOrWhiteSpace($Precheck)) {
     }
 }
 
+$rulesToWrite = if ($ruleList.Count -gt 0) { $ruleList } else { $recordedRules }
+
 [pscustomobject]@{
     step = $Step
     at = [datetime]::UtcNow.ToString('o', [System.Globalization.CultureInfo]::InvariantCulture)
-    rules = $ruleList
+    rules = $rulesToWrite
     verdicts = @()
     precheck = $precheckRecord
 } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $itemRulesPath -Encoding utf8
-Write-Host "act: this item is held to $($ruleList.Count) rule(s), and the commit hook will ask for the verdicts:"
-$ruleList | ForEach-Object { Write-Host "  - $_" }
+Write-Host "act: this item is held to $($rulesToWrite.Count) rule(s), and the commit hook will ask for the verdicts:"
+$rulesToWrite | ForEach-Object { Write-Host "  - $_" }
 
 # THE BEHAVIOUR DIGEST. The rules above are long; what the work will be held to is short. Printed last, after the rules
 # and the intent, so the first thing in view when the work starts is the action-level form (2026-11-07: the user asked

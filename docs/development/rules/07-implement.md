@@ -48,10 +48,6 @@ Every project under `src/` counts — the shipped plugin, the adapter, and the b
 clients hold the built assemblies open, so an edit made while they run either fails the next deploy or gets silently
 verified against a stale file. The order is: stop the game, confirm zero processes, edit, build, gates, commit, deploy.
 
-Measured 2026-11-02: a recorder file was added to the acceptance project while two clients were mid-batch, and the deploy
-that followed refused because the file it had to overwrite was held open.
-
 The check leaves a timestamp: `-Precheck "<the chain: origin file:line -> caller -> scope -> player>"` records the
 client count and the moment beside the item's list, and the commit hook refuses while a changed `src` file is newer than
-it. Measured 2026-11-29: two clients stood through three `src` edits while this file said to stop them, and no artefact
-could tell those edits from a properly checked one; the timestamp is what makes that answerable after the fact.
+it.

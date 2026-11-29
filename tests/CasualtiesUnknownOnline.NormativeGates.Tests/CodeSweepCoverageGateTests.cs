@@ -88,7 +88,7 @@ public sealed class CodeSweepCoverageGateTests
 		var blocks = new List<(string Block, int Files, string Status)>();
 		foreach (Match match in Regex.Matches(
 			page,
-			@"^\|\s*`(?<block>[^`]+)`\s*\|\s*(?<files>\d+)\s*\|\s*(?<status>\w+)\s*\|$",
+			@"^\|\s*`(?<block>[^`]+)`\s*\|\s*(?<files>\d+)\s*\|\s*(?<status>\w+)\s*\|\r?$",
 			RegexOptions.Multiline))
 		{
 			blocks.Add(("src/" + match.Groups["block"].Value, int.Parse(match.Groups["files"].Value), match.Groups["status"].Value));

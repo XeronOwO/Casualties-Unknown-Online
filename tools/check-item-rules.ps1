@@ -68,6 +68,39 @@ finally {
     Pop-Location
 }
 
+# THE CHAIN'S ANCHORS MUST EXIST (2026-11-29). tools/act.ps1 refuses a precheck with fewer than two `file:line`
+# anchors; this side checks the thing those anchors name. A chain that points at a line the tree does not have is the
+# same prose in a different shape, and it is exactly what a hurried precheck writes. This runs before the clause count:
+# the 04:08 precheck erased the list by writing an empty one, and an empty list must not switch the check off.
+if ($null -ne $data.precheck -and $data.precheck.note) {
+    $anchors = [regex]::Matches([string]$data.precheck.note, '(?<path>[A-Za-z0-9_./\\-]+\.(?:cs|md|ps1|json)):(?<line>\d+)')
+    foreach ($anchor in $anchors) {
+        $rel = $anchor.Groups['path'].Value -replace '\\', '/'
+        $full = Join-Path $repo $rel
+        if (-not (Test-Path -LiteralPath $full)) {
+            Write-Host ("item-rules: REFUSED - the precheck names {0}, which the tree does not have; a chain is not a sentence." -f $rel)
+            exit 1
+        }
+
+        $lastLine = @(Get-Content -LiteralPath $full -ErrorAction SilentlyContinue).Count
+        if ([int]$anchor.Groups['line'].Value -gt $lastLine) {
+            Write-Host ("item-rules: REFUSED - the precheck names {0}:{1}, but that file has {2} line(s); the anchor was not read." -f $rel, $anchor.Groups['line'].Value, $lastLine)
+            exit 1
+        }
+    }
+}
+
+# A CHECK TAKEN OVER AN EDIT SAYS NOTHING ABOUT ORDER (2026-11-29). tools/act.ps1 records how many src files were
+# already dirty at that moment; when that count is not zero the list must say so, because "checked, then edited" and
+# "edited, then checked" are the two things the whole precheck exists to tell apart.
+if ($null -ne $data.precheck -and $null -ne $data.precheck.srcDirty -and [int]$data.precheck.srcDirty -gt 0) {
+    if (@($verdicts | Where-Object { $_ -match '(?i)\bdirty\b' }).Count -eq 0) {
+        Write-Host ("item-rules: REFUSED - the precheck was recorded over {0} dirty src file(s) and no verdict says so." -f [int]$data.precheck.srcDirty)
+        Write-Host '  Say it: broken (the precheck was taken over a dirty src: the order cannot be shown).'
+        exit 1
+    }
+}
+
 if ($clauses.Count -eq 0) { exit 0 }
 if ($verdicts.Count -eq $clauses.Count) {
     $broken = @($verdicts | Where-Object { $_ -match '(?i)^broken' })

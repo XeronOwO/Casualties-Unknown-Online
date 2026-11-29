@@ -1110,10 +1110,14 @@ internal sealed class SessionDriver(Options options)
 	static int LabelCount(JsonElement reading) =>
 		reading.TryGetProperty("labels", out var labelCount) && labelCount.TryGetInt32(out var count) ? count : 0;
 
+	public Task EnsurePairLanguageAsync(CancellationToken cancellationToken) =>
+		Task.WhenAll(
+			EnsureLanguageAsync(_options.HostUrl, "host", cancellationToken),
+			EnsureLanguageAsync(_options.MemberUrl, "member", cancellationToken));
+
 	public async Task<(string HostNote, string MemberNote)> EnsurePairAsync(CancellationToken cancellationToken)
 	{
-		await EnsureLanguageAsync(_options.HostUrl, "host", cancellationToken).ConfigureAwait(false);
-		await EnsureLanguageAsync(_options.MemberUrl, "member", cancellationToken).ConfigureAwait(false);
+		await EnsurePairLanguageAsync(cancellationToken).ConfigureAwait(false);
 		// The member's client keeps the previous run (a Guest role and its own world) and a stale
 		// session answers "already in a world" while the host's new run knows nothing of it: every
 		// cross-player reading then comes back empty (measured 2026-11-12 — an empty bag, no clone,

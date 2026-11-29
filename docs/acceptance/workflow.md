@@ -30,10 +30,11 @@ changed areas and record the unrun cases. A failed or blocked core case
 keeps release verification open. For iteration, select the relevant cases.
 
 ```powershell
-dotnet run --project tools/acceptance/host -- run --game-dir "<game-dir>" --out "<run-dir>" --fresh --suite "starting-supplies,crafting,give-item,medical-bandage,block-sync,block-reconcile,save-continue,player-deaths,late-join"
+dotnet run --project tools/acceptance/host -- run --game-dir "<game-dir>" --out "<run-dir>" --fresh --suite core
 ```
 
-Use `--suite all` for a broad sweep within the eight-minute budget.
+Use `--suite all` for milestone sweeps while the suite takes more than eight
+minutes. A full sweep runs every registered case and records its verdicts.
 
 A batch can also serve a ticket that is not in `review/` at all: a ticket kept in `todo/` by its
 remaining rows can still owe the machine reading of a row that landed and was tested in code. That row
@@ -300,9 +301,10 @@ never a residual, and never a pass.
 ## The wall-time reading
 
 Record the report's `Wall time`, shared setup and per-case durations.
-Compare runs with the same case scope and capabilities. If the full suite
-exceeds eight minutes, measure the relevant cases and report the rest as
-unrun. The [acceptance duration ticket](../backlog/in-progress/1.0-one-acceptance-run-covers-every-case.md)
+Compare runs with the same case scope and capabilities. Eight minutes is
+the target for running the full suite in a routine iteration. Report
+unrun cases in each focused or core run. The
+[acceptance duration ticket](../backlog/in-progress/1.0-one-acceptance-run-covers-every-case.md)
 tracks the latest recorded timings and unexplained costs.
 
 ## 7. The record

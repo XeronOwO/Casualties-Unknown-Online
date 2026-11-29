@@ -74,11 +74,11 @@ internal static partial class Program
 		// instead of paying the cold setup again. The full batch stays fresh by default so one
 		// case's leftovers cannot silently change the next judgement; --reuse opts the full batch
 		// into the same fast path, --fresh forces a focused run back to a clean pair.
-		var tryReuse = options.Reuse || (options.Suite != "all" && !options.Fresh);
+		var tryReuse = options.Reuse || (options.Suite is not ("all" or "core") && !options.Fresh);
 		if (options.Problem is { } problem)
 		{
 			Console.Error.WriteLine(problem);
-			Console.Error.WriteLine("usage: CasualtiesUnknownOnline.AcceptanceSuite [--list | --suite <name|all>] [--cost <InRun|NewWorld|ClientRestart>] [--reuse|--fresh] [--parallel-setup|--serial-setup] [--out <dir>] [--host <ws-url>] [--game-dir <dir>] [--member <id>] [--alt <ws-url>]");
+			Console.Error.WriteLine("usage: CasualtiesUnknownOnline.AcceptanceSuite [--list | --suite <names|core|all>] [--cost <InRun|NewWorld|ClientRestart>] [--reuse|--fresh] [--parallel-setup|--serial-setup] [--out <dir>] [--host <ws-url>] [--game-dir <dir>] [--member <id>] [--alt <ws-url>]");
 			return 64;
 		}
 
@@ -94,9 +94,7 @@ internal static partial class Program
 
 		// Acceptance is one run over every registered case, in the registry's order: a case that needs a
 		// world, a restart or a first-world character declares that in Cost and the runner pays it there.
-		IReadOnlyList<AcceptanceCase> selected = options.Suite == "all"
-			? [.. CaseRegistry.All]
-			: [.. CaseRegistry.All.Where(candidate => options.Suite.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(candidate.Name, StringComparer.Ordinal))];
+		var selected = CaseRegistry.Select(options.Suite);
 		if (options.Cost is { Length: > 0 } costFilter)
 		{
 			var costs = costFilter.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -138,9 +136,18 @@ internal static partial class Program
 		string memberNote;
 		try
 		{
-			(sessionNote, memberNote) = tryReuse
-				? await TryReusePairAsync(session).ConfigureAwait(false)
-				: await session.EnsurePairAsync(CancellationToken.None).ConfigureAwait(false);
+			if (selected[0].StartsOwnWorld)
+			{
+				await session.EnsurePairLanguageAsync(CancellationToken.None).ConfigureAwait(false);
+				sessionNote = "the first case starts its own world";
+				memberNote = "the first case connects the member";
+			}
+			else
+			{
+				(sessionNote, memberNote) = tryReuse
+					? await TryReusePairAsync(session).ConfigureAwait(false)
+					: await session.EnsurePairAsync(CancellationToken.None).ConfigureAwait(false);
+			}
 		}
 		catch (DriverException refusal) when (refusal.Message.Contains("draws placeholders", StringComparison.Ordinal))
 		{
@@ -152,32 +159,7 @@ internal static partial class Program
 		{
 			memberNote += $" (the member was recreated {session.MemberRelaunches} time(s) to join: a ghost world it could not leave is a finding)";
 		}
-		// EnsureMemberAsync returns only after the host's roster names the member, so the normal path
-		// reads that roster once. The handshake log tail is the fallback for an older host build or a
-		// roster that trails the join; it is not a second confirmation on every run (measured
-		// 2026-11-15: reading it after the pair was ready added 23.6 s).
-		var members = await session.ReadMembersAsync(CancellationToken.None).ConfigureAwait(false);
-		for (var wait = 0; wait < 30 && members.Length == 0; wait++)
-		{
-			await Task.Delay(TimeSpan.FromMilliseconds(500), CancellationToken.None).ConfigureAwait(false);
-			members = await session.ReadMembersAsync(CancellationToken.None).ConfigureAwait(false);
-		}
-
-		if (members.Length == 0)
-		{
-			var confirmedMember = await session.ConfirmedMemberIdAsync(CancellationToken.None).ConfigureAwait(false);
-			if (confirmedMember is not null)
-			{
-				members = [confirmedMember];
-			}
-		}
-
-		if (members.Length > 0)
-		{
-			options = options with { MemberId = members[0] };
-		}
-
-		timeline.Step($"member id {options.MemberId ?? "(none)"}; pair setup {sharedSetup.Elapsed.TotalSeconds:F1}s");
+		timeline.Step($"shared setup {sharedSetup.Elapsed.TotalSeconds:F1}s");
 		timeline.End("setup");
 		sharedSetup.Stop();
 		Console.WriteLine($"session\t{sessionNote}");
@@ -193,18 +175,6 @@ internal static partial class Program
 		var rulesBaseline = await session.ReadRuleSwitchesAsync(CancellationToken.None).ConfigureAwait(false);
 		foreach (var acceptanceCase in selected)
 		{
-			// The member's id is the HOST's view of it, and that view exists only once the handshake
-			// and the member's own scene report have landed. Read it when the case needs it, not
-			// once at startup: a read taken too early asked every medical case for --member.
-			if (options.MemberId is null)
-			{
-				var currentMembers = await session.ReadMembersAsync(CancellationToken.None).ConfigureAwait(false);
-				if (currentMembers.Length > 0)
-				{
-					options = options with { MemberId = currentMembers[0] };
-				}
-			}
-
 			WriteProgress(outputDirectory, $"case\tstart\t{acceptanceCase.Name}");
 			results.Add(await RunAsync(acceptanceCase, options, outputDirectory, timeline, runChangedByTheLastRow, leftByTheLastRow, previousCase, rulesBaseline).ConfigureAwait(false));
 			// The next row uses the recovered world and its own member id.
@@ -467,22 +437,37 @@ internal static partial class Program
 			// world live: a full bag fails the free-slot probe and used to pay a world rebuild
 			// (measured 2026-11-25: overlay-sound cost 28.2 s of load after give-item filled all six
 			// slots). A row that changes the run has its leftovers undone with the run, so it declares none.
-			context.Notes.Add(await caseSession.EnsureLiveWorldAsync(
-				CancellationToken.None,
-				runChangedByTheLastRow ? CaseLeftovers.None : leftByTheLastRow,
-				previousCase,
-				rulesBaseline,
-				acceptanceCase.NeedsDiggableGround).ConfigureAwait(false));
-			// Pin the prepared run and refresh the member id after any recovery.
-			var (runUnderTheRow, liveMember) = await caseSession.ReadCaseWorldAsync(CancellationToken.None).ConfigureAwait(false);
-			if (runUnderTheRow == 0)
+			var leftovers = runChangedByTheLastRow ? CaseLeftovers.None : leftByTheLastRow;
+			var runUnderTheRow = 0UL;
+			if (acceptanceCase.StartsOwnWorld)
 			{
-				throw new InvalidOperationException("the case was given no active run");
-			}
+				var processLeftovers = leftovers & (CaseLeftovers.Rules | CaseLeftovers.Clock);
+				if (processLeftovers != CaseLeftovers.None)
+				{
+					context.Notes.Add(await caseSession.RollBackAsync(previousCase, processLeftovers, rulesBaseline, CancellationToken.None).ConfigureAwait(false));
+				}
 
-			if (liveMember is { Length: > 0 })
+				timeline.Step("the case starts its own world");
+			}
+			else
 			{
-				context.UseMember(liveMember);
+				context.Notes.Add(await caseSession.EnsureLiveWorldAsync(
+					CancellationToken.None,
+					leftovers,
+					previousCase,
+					rulesBaseline,
+					acceptanceCase.NeedsDiggableGround).ConfigureAwait(false));
+				var (runId, liveMember) = await caseSession.ReadCaseWorldAsync(CancellationToken.None).ConfigureAwait(false);
+				if (runId == 0)
+				{
+					throw new InvalidOperationException("the case was given no active run");
+				}
+
+				runUnderTheRow = runId;
+				if (liveMember is { Length: > 0 })
+				{
+					context.UseMember(liveMember);
+				}
 			}
 
 			// The log mark is the case's own boundary: every warning/error after it is caused by this
@@ -528,7 +513,7 @@ internal static partial class Program
 				throw new TimeoutException($"the case exceeded its {caseBudget.TotalSeconds:F0} s budget and stopped", exception);
 			}
 
-			if (!acceptanceCase.LeavesTheRunChanged)
+			if (runUnderTheRow != 0 && !acceptanceCase.LeavesTheRunChanged)
 			{
 				var (runAfterTheCase, _) = await caseSession.ReadCaseWorldAsync(CancellationToken.None).ConfigureAwait(false);
 				if (runAfterTheCase != runUnderTheRow)
@@ -1076,6 +1061,9 @@ internal abstract class AcceptanceCase
 
 	public virtual LaunchKind Launch => LaunchKind.Warm;
 
+	/// <summary>The case arranges its own world and can start with both clients at the menu.</summary>
+	public virtual bool StartsOwnWorld => false;
+
 	/// <summary>
 	/// True when the row leaves the run itself changed — it continued a save, restarted the host, ended
 	/// the run or descended a layer. The next row uses the world recovered by the fixture.
@@ -1527,6 +1515,32 @@ internal sealed record Options
 
 internal static class CaseRegistry
 {
+	private static readonly string[] CoreNames =
+	[
+		"starting-supplies",
+		"crafting",
+		"give-item",
+		"medical-bandage",
+		"block-sync",
+		"block-reconcile",
+		"save-continue",
+		"player-deaths",
+		"late-join",
+	];
+
+	internal static IReadOnlyList<AcceptanceCase> Select(string suite)
+	{
+		if (suite == "all")
+		{
+			return All;
+		}
+
+		var names = suite == "core"
+			? CoreNames
+			: suite.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+		return [.. All.Where(candidate => names.Contains(candidate.Name, StringComparer.Ordinal))];
+	}
+
 	public static IReadOnlyList<AcceptanceCase> All { get; } =
 	[
 		// Run before any case moves the world: the two entry tables are the generation's own output,

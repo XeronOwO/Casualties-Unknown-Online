@@ -135,31 +135,22 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 				}
 			}
 
-			var nearest = double.MaxValue;
-			foreach (var candidate in candidates)
+			var nearby = candidates
+				.Select(candidate => (Cell: candidate, Distance: Distance(hereXBeforeScan, hereYBeforeScan, candidate.X + 0.5, candidate.Y + 0.5)))
+				.Where(candidate => candidate.Distance <= 8.0)
+				.OrderBy(candidate => candidate.Distance);
+			foreach (var candidate in nearby)
 			{
-				var projected = await ProjectAsync(context, candidate, cancellationToken).ConfigureAwait(false);
+				var projected = await ProjectAsync(context, candidate.Cell, cancellationToken).ConfigureAwait(false);
 				if (!IsOnScreen(projected))
 				{
 					lastReason = Raw(projected);
 					continue;
 				}
 
-				var distance = Distance(hereXBeforeScan, hereYBeforeScan, candidate.X + 0.5, candidate.Y + 0.5);
-				if (distance > 8.0)
-				{
-					// A person walks a few steps to a wall, not forty. A cell the screen shows but the body cannot reach
-					// in a few steps is the park this row records: walking to one cost 80 s in `.acceptance/wf-16` and
-					// ended 83.7 units short.
-					continue;
-				}
-
-				if (distance < nearest)
-				{
-					nearest = distance;
-					cell = candidate;
-					point = projected;
-				}
+				cell = candidate.Cell;
+				point = projected;
+				break;
 			}
 		}
 		context.Read("host-cell-point", point);
@@ -258,7 +249,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 		var hereY = Double(here, "posY");
 		var hereRay = await context.RecipeAsync("swing-hits", cancellationToken).ConfigureAwait(false);
 		context.Read("host-swing-ray-where-it-stands", hereRay);
-		var stood = default((int X, int Y, string Trace));
+		var stood = default((double X, double Y, string Trace));
 		var nearRayCarries = hereRay is { } nearRay && FirstBlockCell(nearRay) is not null;
 		var swingAlreadyInReach = nearRayCarries && FirstBlockCell(hereRay!.Value) is { } touching
 			&& Distance(hereX, hereY, touching.X + 0.5, touching.Y + 0.5) <= 4.4;
@@ -273,7 +264,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 			if (Integer(touchingHost, "block") > 0)
 			{
 				cell = touchingCell;
-				stood = ((int)Math.Floor(hereX), (int)Math.Floor(hereY), $"the body stayed where it spawned ({hereX:0.00},{hereY:0.00}) "
+				stood = (hereX, hereY, $"the body stayed where it spawned ({hereX:0.00},{hereY:0.00}) "
 					+ $"and the hand's ray already met {Describe(cell)}");
 				context.Read("host-stayed-in-place", here);
 			}
@@ -291,10 +282,10 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 		// walks to another block rather than reporting the wall as a defect (measured 2026-11-22: the body moved four
 		// units, its velocity fell to zero with the key still staged, and the row failed the whole run there). The next
 		// block is the nearest one the body can now reach, and the row only walks again when it is a different cell.
-		if (Distance(stood.X, stood.Y, cell.X, cell.Y) > 4.4)
+		if (Distance(stood.X, stood.Y, cell.X + 0.5, cell.Y + 0.5) > 4.4)
 		{
 			lastReason = $"the host could not walk within the game's own reach of {Describe(cell)}: it stood at "
-				+ $"({stood.X},{stood.Y}), {Distance(stood.X, stood.Y, cell.X, cell.Y):0.00} world units away, and an empty hand "
+				+ $"({stood.X},{stood.Y}), {Distance(stood.X, stood.Y, cell.X + 0.5, cell.Y + 0.5):0.00} world units away, and an empty hand "
 				+ "reaches 4.5 from the attacking limb (`Body.cs:2036`); the walk read: " + stood.Trace
 				+ "; the pod exit read: " + podExit.Trace;
 			var nearby = candidates
@@ -332,7 +323,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 			}
 		}
 		Require(
-			Distance(stood.X, stood.Y, cell.X, cell.Y) <= 4.4,
+			Distance(stood.X, stood.Y, cell.X + 0.5, cell.Y + 0.5) <= 4.4,
 			lastReason);
 
 		// Standing beside the cell is not the same as staying there. The aim that follows takes seconds, and a floor
@@ -382,7 +373,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 				if (stayDistance <= 4.4)
 				{
 					cell = candidate;
-					stood = ((int)Math.Floor(Double(stay, "posX")), (int)Math.Floor(Double(stay, "posY")), "the body stayed beside the cell the world named after the drift");
+					stood = (Double(stay, "posX"), Double(stay, "posY"), "the body stayed beside the cell the world named after the drift");
 					stayed = true;
 					break;
 				}
@@ -1246,33 +1237,31 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 		return (lastX, lastY, trace.ToString());
 	}
 
-	private static async Task<(int X, int Y, string Trace)> WalkBesideAsync(
+	private static async Task<(double X, double Y, string Trace)> WalkBesideAsync(
 		CaseContext context,
 		(int X, int Y) cell,
 		CancellationToken cancellationToken,
 		bool worldHasGround = true)
 	{
-		var scan = await FindBreakableAsync(context, cancellationToken).ConfigureAwait(false);
-		var bodyX = Integer(scan, "bodyX");
-		var bodyY = Integer(scan, "bodyY");
-		var last = scan;
+		// The case handles the pod once before picking a cell. Corrections beside the
+		// cell use current motion and never replay the hatch and direction sequence.
+		var firstMotion = await context.RecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
+		Require(Boolean(firstMotion, "ok"), "the host's position could not be read: " + Raw(firstMotion));
+		var posX = Double(firstMotion, "posX");
+		var posY = Double(firstMotion, "posY");
+		var speed = Distance(0, 0, Double(firstMotion, "velX"), Double(firstMotion, "velY"));
+		if (speed <= 0.25 && Distance(posX, posY, cell.X + 0.5, cell.Y + 0.5) <= 4.4)
+		{
+			context.Read("host-body-already-in-reach", firstMotion);
+			return (posX, posY, "the body was already stationary within reach");
+		}
+
 		var trace = new StringBuilder();
-		trace.Append($"start ({bodyX},{bodyY}) {Distance(bodyX, bodyY, cell.X, cell.Y):0.00}u");
+		trace.Append($"start ({posX:0.00},{posY:0.00}) {Distance(posX, posY, cell.X + 0.5, cell.Y + 0.5):0.00}u");
 		// The game refuses movement while it is paused, while its console is open, and while the body is under
 		// `forceNoMovement` (`PlayerCamera.cs:732,1039`); a row that stages `up` under those reads a body that never moves
 		// (measured 2026-11-22: twenty-four 400 ms steps moved the body one unit).
 		context.Read("host-movement-allowed", await WaitForMovementAsync(context, cancellationToken).ConfigureAwait(false));
-		// The body's own position, in the same units as the block grid the cell lives on (one block per world unit,
-		// the block's centre one half past its index). The breakable scan also reports a body position, but the scan
-		// answers for the *nearest* block, so its body numbers move under the walk; measured 2026-11-22, the walk
-		// chased a target that jumped from (5,468) to (12,487) and the body ended 43 units away.
-		var firstMotion = await context.RecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
-		var posX = Double(firstMotion, "posX");
-		var posY = Double(firstMotion, "posY");
-		var exit = await LeaveThePodAsync(context, cancellationToken).ConfigureAwait(false);
-		posX = exit.X;
-		posY = exit.Y;
-		trace.Append("; leave-pod " + exit.Trace);
 		// The row's next move is a walk, and a world with no ground under the body cannot answer it: the walk spent two
 		// hundred seconds on such a world in `.acceptance/ten-6` (the ground probe found 0 `BlockGround` colliders and
 		// the body held grounded false with velY -6.6). The guard asks the world's own probe first, so a body standing
@@ -1316,6 +1305,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 			{
 				posX = placedX;
 				posY = placedY;
+				speed = Distance(0, 0, Double(placedMotion, "velX"), Double(placedMotion, "velY"));
 				trace.Append($"; placed {posX:0.00},{posY:0.00}");
 			}
 		}
@@ -1348,7 +1338,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 			// a unit in front of the body, so standing 3.2 units from the block's centre leaves the block well inside
 			// the swing instead of on its edge (measured 2026-11-22: from 4.2 units the ray met the block at 4.6 and the
 			// cell never lost a point of damage).
-			if (away <= 3.2)
+			if (away <= 3.2 || (away <= 4.4 && speed <= 0.25))
 			{
 				break;
 			}
@@ -1362,7 +1352,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 			// covered with every key released and the position re-read after the slide. The brake starts at eight
 			// units, not six: measured 2026-11-27, a step that closed to 6.3 units still coasted eight units past the
 			// cell to x -11, and the next step walked away.
-			if (away <= 8.0)
+			if (away <= 8.0 && speed > 0.25)
 			{
 				foreach (var brake in new[] { "left", "right", "up", "down" })
 				{
@@ -1373,6 +1363,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 				var coasted = await context.RecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
 				posX = Double(coasted, "posX");
 				posY = Double(coasted, "posY");
+				speed = Distance(0, 0, Double(coasted, "velX"), Double(coasted, "velY"));
 				trace.Append($"; coast {posX:0.00},{posY:0.00} v{String(coasted, "velX")}");
 				continue;
 			}
@@ -1461,6 +1452,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 			// Where the body stands now, read from the body itself rather than from the nearest breakable block.
 			posX = Double(motion, "posX");
 			posY = Double(motion, "posY");
+			speed = Distance(0, 0, Double(motion, "velX"), Double(motion, "velY"));
 			var now = Distance(posX, posY, cell.X + 0.5, cell.Y + 0.5);
 			trace.Append($"; {step} {bind} ({posX:0.00},{posY:0.00}) {now:0.00}u move {Integer(motion, "moveX")}/{Integer(motion, "moveY")} modal {String(motion, "modal")} spectator {String(motion, "spectator")}");
 			// How many times the game entered its own input method during that step: the body moves once per entry, so
@@ -1476,8 +1468,6 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 				context.Read("host-movement-truth", truth);
 				trace.Append("; truth " + Raw(truth));
 			}
-			var movedX = (int)Math.Floor(posX + 0.5);
-			var movedY = (int)Math.Floor(posY + 0.5);
 			if (now >= away - 0.05)
 			{
 				// One step that does not close the distance can be the body's own momentum; three in a row mean this axis
@@ -1506,12 +1496,9 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 				missesX = 0;
 				missesY = 0;
 			}
-
-			bodyX = movedX;
-			bodyY = movedY;
 		}
 
-		if (Distance(bodyX, bodyY, cell.X + 0.5, cell.Y + 0.5) > 4.4)
+		if (Distance(posX, posY, cell.X + 0.5, cell.Y + 0.5) > 4.4)
 		{
 			// The walk can carry the body past the cell on the slippery floor, or refuse to move at all (measured
 			// 2026-11-27: the walk ended at x 30 while the cell stood at 3). The declared substitution puts the body
@@ -1523,16 +1510,12 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 				("x", (cell.X + 0.5 + 2.2).ToString("0.###", CultureInfo.InvariantCulture)),
 				("y", (cell.Y + 0.5).ToString("0.###", CultureInfo.InvariantCulture))).ConfigureAwait(false);
 			context.Read("host body placed after the walk", placedAfterWalk);
-			var settled = await context.RecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
-			bodyX = (int)Math.Floor(Double(settled, "posX") + 0.5);
-			bodyY = (int)Math.Floor(Double(settled, "posY") + 0.5);
 		}
 
 		var finalMotion = await context.RecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
-		bodyX = (int)Math.Floor(Double(finalMotion, "posX") + 0.5);
-		bodyY = (int)Math.Floor(Double(finalMotion, "posY") + 0.5);
+		Require(Boolean(finalMotion, "ok"), "the host's position could not be read after walking: " + Raw(finalMotion));
 		context.Read("host-body-after-walking", finalMotion);
-		return (bodyX, bodyY, trace.ToString());
+		return (Double(finalMotion, "posX"), Double(finalMotion, "posY"), trace.ToString());
 	}
 
 	private static async Task<JsonElement?> WaitForMovementAsync(CaseContext context, CancellationToken cancellationToken)
@@ -1554,14 +1537,6 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 
 		return clock;
 	}
-
-	private static Task<JsonElement?> FindBreakableAsync(CaseContext context, CancellationToken cancellationToken) =>
-		context.RecipeAsync(
-			"block-find-breakable",
-			cancellationToken,
-			("count", "1"),
-			("minOffset", "1"),
-			("radius", "8"));
 
 	private static async Task StageAsync(CaseContext context, string bind, string action, CancellationToken cancellationToken) =>
 		await StageReadingAsync(context, bind, action, cancellationToken).ConfigureAwait(false);

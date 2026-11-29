@@ -17,9 +17,10 @@ Local installation and client configuration live in the ignored
    bounded timeout. Keep game-thread probes nonblocking.
 4. Use code tests for routine iterations. Run focused cases for game-facing
    changes when they settle a question, and the core cases before a release.
-   The [runbook](workflow.md) names the core cases. Reserve the full suite
-   for broad sweeps and use the eight-minute budget. Record setup and
-   per-case costs and keep omitted cases visible.
+   Use the [runbook](workflow.md) to select core or full coverage.
+   Eight minutes is the target for running the full suite routinely.
+   Run it at milestone boundaries while it exceeds that target. Record
+   setup and per-case costs and keep omitted cases visible.
 5. Judge from the deployed build's evidence. Read the relevant client state
    and frames, record the control where it matters, and count warnings and
    errors in the case window. Observe visual outcomes from each relevant

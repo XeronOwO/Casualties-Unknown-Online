@@ -20,6 +20,8 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 
 	public override CaseCost Cost => CaseCost.NewWorld;
 
+	public override bool StartsOwnWorld => true;
+
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		var hostBefore = await context.RecipeAsync("character-read", cancellationToken).ConfigureAwait(false);

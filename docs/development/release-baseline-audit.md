@@ -208,8 +208,18 @@ and normal, drill-pod and cargo-pod travel also passed. The ending case took 45.
 After both clients entered the lab, the guest's native lab update saw a critically ill local
 patient. The guest displayed the Biopod artwork on the same body while the host's frame still
 showed the lab and gameplay HUD. The host remained in its session on the same body. The
-`ending` case passed in 48.1 s with 14/15 warnings and 0/0 errors. The normal scientist route,
-the critical patient during escape, and the completed escape still need their own live evidence.
+`ending` case passed in 48.1 s with 14/15 warnings and 0/0 errors.
+
+On game `26666273` and CUO `0.1.0+19bc9ebca6385a379dde1f4569084a71e2212741`,
+`local-lab-outcomes-20261130-02` used a boxed host and guest and passed
+`late-layer-switches` and `last-layer-gate`. A native ray hit the guest's scientist
+and started escape. A critical guest then showed the `biopodnotealt2` text and
+Biopod art on the same body. The host still had its original body and no escape
+or ending active. The healthy host then approached the native scientist exit at
+(37, -9.5), showed `biopodnote` and ended on the Biopod art on its original body.
+The fixture moved the body to the exit and advanced dialogue timing. The native
+coroutines chose each branch. Both boxed clients exited after 87.8 s with the
+desktop display settings intact.
 
 ## Runtime frame baseline
 

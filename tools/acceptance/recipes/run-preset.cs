@@ -14,6 +14,22 @@
 	var presetArg = {{s:preset}};
 	System.Type settingsType = null;
 	var assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
+	if (string.IsNullOrEmpty(presetArg)) {
+		// The clear call: a row that chose a preset hands the next start back to the configured one (2026-11-29, the slice's
+		// two "could not clear the run preset" lines). Nothing is written here — the start spends the request, so the clear
+		// only has to drop a request that was never spent.
+		var dropped = false;
+		for (var c = 0; c < assemblies.Length && !dropped; c++) {
+			System.Type decisionType = null;
+			try { decisionType = assemblies[c].GetType("CasualtiesUnknownOnline.GameAdapter.Run.RunPresetDecision", false); } catch { decisionType = null; }
+			if (decisionType == null) { continue; }
+			var pendingProperty = decisionType.GetProperty("Pending", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public);
+			if (pendingProperty == null || !pendingProperty.CanWrite) { continue; }
+			pendingProperty.SetValue(null, null, null);
+			dropped = true;
+		}
+		return "{\"ok\":true,\"preset\":\"\",\"cleared\":" + (dropped ? "true" : "false") + "}";
+	}
 	for (var i = 0; i < assemblies.Length && settingsType == null; i++) {
 		try { settingsType = assemblies[i].GetType("RunSettings", false); } catch { settingsType = null; }
 	}

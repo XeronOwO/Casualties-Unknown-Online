@@ -117,7 +117,7 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 			// The next run must not inherit unchipped; this world is reused by the late-layer rows.
 			try
 			{
-				await context.RecipeAsync("run-preset", cancellationToken, ("name", "")).ConfigureAwait(false);
+				await context.RecipeAsync("run-preset", cancellationToken, ("preset", "")).ConfigureAwait(false);
 			}
 			catch (Exception exception)
 			{

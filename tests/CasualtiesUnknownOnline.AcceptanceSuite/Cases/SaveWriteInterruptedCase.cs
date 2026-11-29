@@ -57,6 +57,7 @@ internal sealed class SaveWriteInterruptedCase : AcceptanceCase
 		Require(secondCut.Length > 0, "the second save cut did not commit");
 		var secondBackup = BackupPathOf(secondCut);
 		Require(secondBackup.Length > 0, "the second save cut did not name the archive it wrote: " + secondCut);
+		secondBackup = context.ResolveHostSavePath(secondBackup);
 		Require(File.Exists(secondBackup), "the second save named an archive that is not on disk: " + secondBackup);
 		var storedSecond = await SaveContinueCycle.ReadStoredAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Read("stored after second save", storedSecond);
@@ -77,6 +78,7 @@ internal sealed class SaveWriteInterruptedCase : AcceptanceCase
 		context.Read("leave cut", JsonDocument.Parse("\"" + Escape(leaveCut) + "\"").RootElement.Clone());
 		var leaveBackup = BackupPathOf(leaveCut);
 		Require(leaveBackup.Length > 0, "the leave cut did not name its backup: " + leaveCut);
+		leaveBackup = context.ResolveHostSavePath(leaveBackup);
 		Require(File.Exists(leaveBackup), "the leave cut named a backup that is not on disk: " + leaveBackup);
 		var aside = leaveBackup + ".menu-return";
 		try

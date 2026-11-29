@@ -88,7 +88,7 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		await Task.Delay(TimeSpan.FromMilliseconds(400), cancellationToken).ConfigureAwait(false);
 		await TryClickAsync(context.Session, context.Session.MemberUrl, "ip.notice_confirm", cancellationToken).ConfigureAwait(false);
 		await context.Session.ActionAsync(context.Session.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.address"), ("-Text", "127.0.0.1")).ConfigureAwait(false);
-		await context.Session.ActionAsync(context.Session.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.port"), ("-Text", "7777")).ConfigureAwait(false);
+		await context.Session.ActionAsync(context.Session.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.port"), ("-Text", context.Session.IpPort)).ConfigureAwait(false);
 		await context.Session.ActionAsync(context.Session.MemberUrl, "click", cancellationToken, ("-Control", "ip.join")).ConfigureAwait(false);
 
 		var member = await WaitForStateAsync(
@@ -191,7 +191,7 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		await Task.Delay(TimeSpan.FromMilliseconds(400), cancellationToken).ConfigureAwait(false);
 		await TryClickAsync(context.Session, context.Session.MemberUrl, "ip.notice_confirm", cancellationToken).ConfigureAwait(false);
 		await context.Session.ActionAsync(context.Session.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.address"), ("-Text", "127.0.0.1")).ConfigureAwait(false);
-		await context.Session.ActionAsync(context.Session.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.port"), ("-Text", "7777")).ConfigureAwait(false);
+		await context.Session.ActionAsync(context.Session.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.port"), ("-Text", context.Session.IpPort)).ConfigureAwait(false);
 		await context.Session.ActionAsync(context.Session.MemberUrl, "click", cancellationToken, ("-Control", "ip.join")).ConfigureAwait(false);
 		var memberNext = await WaitForStateAsync(
 			context.Session,

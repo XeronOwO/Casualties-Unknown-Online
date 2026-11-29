@@ -66,7 +66,7 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 
 		var live = NewestLive(saveRoot!);
 		Require(live is not null, "no live archive was written under the batch's save root: " + saveRoot);
-		var liveSource = $"({live});";
+		var liveSource = $"({context.ReportedHostSavePath(live!)});";
 		Require(first.Contains(liveSource, StringComparison.OrdinalIgnoreCase), "the first entry did not load the expected live archive: " + first);
 		var worldFolder = Path.GetDirectoryName(live!)!;
 		var backupFolder = Path.Combine(worldFolder, "backups");

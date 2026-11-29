@@ -72,6 +72,8 @@ internal sealed class SessionDriver(Options options)
 
 	public string HostUrl => _options.HostUrl;
 
+	public string IpPort => _options.IpPort;
+
 	public async Task<string> RestartRunAsync(CancellationToken cancellationToken)
 	{
 		BeginSetup();
@@ -119,59 +121,51 @@ internal sealed class SessionDriver(Options options)
 			state = await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
 		}
 
-		// A run needs the host's IP session first: at the menu, switch the transport and create
-		// the host, then start the run. The home page answers only while its window is up, and a
-		// client loading a scene can refuse the first click, so it retries with a fresh open.
+		if (IsHosting(state))
+		{
+			return "the host already has an IP session at the menu";
+		}
+
 		await ActionAsync(_options.HostUrl, "open-window", cancellationToken).ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(200), cancellationToken).ConfigureAwait(false);
-		// The window reopens on the tab it last showed; the transport controls live on Home.
-		await TryActionAsync(_options.HostUrl, "click", cancellationToken, ("-Control", "tab.home")).ConfigureAwait(false);
-		await TryActionAsync(_options.HostUrl, "click", cancellationToken, ("-Control", "ip.notice_confirm")).ConfigureAwait(false);
-		try
+		var deadline = Stopwatch.StartNew();
+		while (deadline.Elapsed < TimeSpan.FromSeconds(20))
 		{
-			// A host that still holds an IP session offers no transport switch; the run starts
-			// on the session it already has.
-			await ActionAsync(_options.HostUrl, "click", cancellationToken, ("-Control", "home.transport.ip")).ConfigureAwait(false);
-		}
-		catch (Exception)
-		{
-		}
-		await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken).ConfigureAwait(false);
-		try
-		{
-			// The guest's join sets its port from the host's own value below; pin the host to the
-			// suite's port so a config left at another port cannot
-			// make every join miss the listener and toggle the transport until the budget expires.
-			await TryActionAsync(_options.HostUrl, "set-text", cancellationToken, ("-Control", "ip.listen_port"), ("-Text", "7777")).ConfigureAwait(false);
-			// A host whose earlier IP session is still alive refuses a second create; the run
-			// then simply starts on the existing session.
-			await ActionAsync(_options.HostUrl, "click", cancellationToken, ("-Control", "ip.create_host")).ConfigureAwait(false);
-		}
-		catch (Exception)
-		{
-		}
-		// The member can only join a session that EXISTS: wait for the host's own role before the
-		// join is attempted. Without this read the member joined nothing, kept a world waiting for a
-		// host, and the run's start gate then waited for a member the host never had (the reading is
-		// on `docs/backlog/review/1.0-member-waits-for-a-host-that-waits-for-it.md`).
-		var hostReady = false;
-		for (var wait = 0; wait < 40 && !hostReady; wait++)
-		{
-			var hostState = await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
-			hostReady = string.Equals(StringValue(hostState, "role"), "Host", StringComparison.Ordinal);
-			if (!hostReady)
+			state = await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
+			if (IsHosting(state))
 			{
-				await TryActionAsync(_options.HostUrl, "click", cancellationToken, ("-Control", "ip.create_host")).ConfigureAwait(false);
-				await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
+				return "the suite created the host's IP session; the run has not started yet";
 			}
+
+			var controls = Controls(state);
+			if (StringValue(state, "page") != "Home" && controls.Contains("tab.home"))
+			{
+				await TryActionAsync(_options.HostUrl, "click", cancellationToken, ("-Control", "tab.home")).ConfigureAwait(false);
+			}
+			else if (controls.Contains("ip.notice_confirm"))
+			{
+				// A boxed host with no Steam session offers this only after selecting IP direct.
+				await TryActionAsync(_options.HostUrl, "click", cancellationToken, ("-Control", "ip.notice_confirm")).ConfigureAwait(false);
+			}
+			else if (controls.Contains("ip.create_host"))
+			{
+				var edit = await ActionAsync(_options.HostUrl, "set-text", cancellationToken, ("-Control", "ip.listen_port"), ("-Text", _options.IpPort)).ConfigureAwait(false);
+				if (IsTrue(edit, "offered"))
+				{
+					await TryActionAsync(_options.HostUrl, "click", cancellationToken, ("-Control", "ip.create_host")).ConfigureAwait(false);
+				}
+			}
+			else if (controls.Contains("home.transport.ip"))
+			{
+				await TryActionAsync(_options.HostUrl, "click", cancellationToken, ("-Control", "home.transport.ip")).ConfigureAwait(false);
+			}
+
+			await Task.Delay(TimeSpan.FromMilliseconds(150), cancellationToken).ConfigureAwait(false);
 		}
 
-		if (!hostReady)
-		{
-			throw new InvalidOperationException("the suite could not create the host's IP session");
-		}
+		throw new InvalidOperationException("the suite could not create the host's IP session: " + state.GetRawText());
 
-		return "the suite created the host's IP session; the run has not started yet";
+		static bool IsHosting(JsonElement reading) => IsTrue(reading, "active")
+			&& StringValue(reading, "role") == "Host" && StringValue(reading, "transport") == "IpDirect";
 	}
 
 	/// <summary>
@@ -354,7 +348,7 @@ internal sealed class SessionDriver(Options options)
 				if (lastJoinClick == DateTimeOffset.MinValue || (DateTimeOffset.UtcNow - lastJoinClick).TotalSeconds >= 2)
 				{
 					await TryActionAsync(url, "set-text", cancellationToken, ("-Control", "ip.address"), ("-Text", "127.0.0.1")).ConfigureAwait(false);
-					await TryActionAsync(url, "set-text", cancellationToken, ("-Control", "ip.port"), ("-Text", "7777")).ConfigureAwait(false);
+					await TryActionAsync(url, "set-text", cancellationToken, ("-Control", "ip.port"), ("-Text", _options.IpPort)).ConfigureAwait(false);
 					await TryActionAsync(url, "click", cancellationToken, ("-Control", "ip.join")).ConfigureAwait(false);
 					lastJoinClick = DateTimeOffset.UtcNow;
 				}
@@ -594,7 +588,7 @@ internal sealed class SessionDriver(Options options)
 				if (lastJoinClick == DateTimeOffset.MinValue || (DateTimeOffset.UtcNow - lastJoinClick).TotalSeconds >= 2)
 				{
 					await TryActionAsync(_options.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.address"), ("-Text", "127.0.0.1")).ConfigureAwait(false);
-					await TryActionAsync(_options.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.port"), ("-Text", "7777")).ConfigureAwait(false);
+					await TryActionAsync(_options.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.port"), ("-Text", _options.IpPort)).ConfigureAwait(false);
 					await TryActionAsync(_options.MemberUrl, "click", cancellationToken, ("-Control", "ip.join")).ConfigureAwait(false);
 					lastJoinClick = DateTimeOffset.UtcNow;
 				}
@@ -818,7 +812,7 @@ internal sealed class SessionDriver(Options options)
 			else if (controls.Contains("ip.join"))
 			{
 				await TryActionAsync(_options.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.address"), ("-Text", "127.0.0.1")).ConfigureAwait(false);
-				await TryActionAsync(_options.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.port"), ("-Text", "7777")).ConfigureAwait(false);
+				await TryActionAsync(_options.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.port"), ("-Text", _options.IpPort)).ConfigureAwait(false);
 				await TryActionAsync(_options.MemberUrl, "click", cancellationToken, ("-Control", "ip.join")).ConfigureAwait(false);
 			}
 			else if (controls.Contains("home.transport.ip"))
@@ -907,7 +901,7 @@ internal sealed class SessionDriver(Options options)
 		await TryActionAsync(_options.HostUrl, "click", cancellationToken, ("-Control", "home.transport.ip")).ConfigureAwait(false);
 		await Task.Delay(TimeSpan.FromMilliseconds(150), cancellationToken).ConfigureAwait(false);
 		// The member's join reads this port; pin it the same way the setup path does.
-		await TryActionAsync(_options.HostUrl, "set-text", cancellationToken, ("-Control", "ip.listen_port"), ("-Text", "7777")).ConfigureAwait(false);
+		await TryActionAsync(_options.HostUrl, "set-text", cancellationToken, ("-Control", "ip.listen_port"), ("-Text", _options.IpPort)).ConfigureAwait(false);
 
 		var deadline = Stopwatch.StartNew();
 		while (deadline.Elapsed < TimeSpan.FromSeconds(20))
@@ -933,6 +927,11 @@ internal sealed class SessionDriver(Options options)
 
 	private async Task RelaunchAsync(string url, string only, CancellationToken cancellationToken)
 	{
+		if (_options.NoRelaunch)
+		{
+			throw new InvalidOperationException($"the managed acceptance group lost its {only}; the supervisor owns this client");
+		}
+
 		// Only a client that is DOWN is started. A client that answers but cannot join is a finding,
 		// never a restart (the user's rule, 2026-11-14): a restart would throw away the session being
 		// measured and hide the cause.
@@ -980,6 +979,19 @@ internal sealed class SessionDriver(Options options)
 		start.ArgumentList.Add("--restart");
 		start.ArgumentList.Add("--ready-timeout");
 		start.ArgumentList.Add("120");
+		if (_options.LaunchProfile is { } profile)
+		{
+			var launchOptions = JsonSerializer.Deserialize<string[]>(await File.ReadAllTextAsync(profile, cancellationToken).ConfigureAwait(false))
+				?? throw new InvalidOperationException("the launch profile is empty");
+			foreach (var argument in launchOptions)
+			{
+				start.ArgumentList.Add(argument);
+			}
+
+			start.ArgumentList.Add("--out-dir");
+			start.ArgumentList.Add(Path.Combine(Path.GetDirectoryName(profile)!, "relaunch", only));
+		}
+
 		if (!string.IsNullOrEmpty(_options.GameDir))
 		{
 			start.ArgumentList.Add("--game-dir");
@@ -1182,7 +1194,7 @@ internal sealed class SessionDriver(Options options)
 			{
 				hostNote = await EnsureHostSessionAsync(cancellationToken).ConfigureAwait(false);
 			}
-			catch (Exception)
+			catch (Exception) when (!_options.NoRelaunch)
 			{
 				// No host is running at all (a previous run reclaimed it): the launcher starts one.
 				await RelaunchHostAsync(cancellationToken).ConfigureAwait(false);
@@ -1231,7 +1243,7 @@ internal sealed class SessionDriver(Options options)
 					? await EnsureMemberAsync(cancellationToken).ConfigureAwait(false)
 					: await WaitMemberWorldAsync(sessionNote, cancellationToken).ConfigureAwait(false);
 			}
-			catch (Exception)
+			catch (Exception) when (!_options.NoRelaunch)
 			{
 				await RelaunchMemberAsync(cancellationToken).ConfigureAwait(false);
 				try

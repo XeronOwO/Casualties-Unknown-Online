@@ -14,13 +14,15 @@ namespace CasualtiesUnknownOnline.AcceptanceHost;
 /// desktop build is synced into the box before its process starts; a box running an older build makes
 /// every reading false.
 /// </summary>
-internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options)
+internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : IDisposable
 {
 	private static readonly string[] GameProcessName = ["CasualtiesUnknown"];
 
 	private readonly LauncherOptions _options = options;
 	private readonly List<(string Name, string Url, bool Boxed, string Root, string? Box)> _clients = [];
 	private readonly List<Process> _started = [];
+	private readonly Dictionary<string, DateTime> _ownedStarts = [];
+	private readonly Dictionary<string, Process> _ownedProcesses = [];
 	private readonly StreamWriter? _logFile = OpenLog(options.OutDir);
 
 	public IReadOnlyList<(string Name, string Url, bool Boxed, string Root, string? Box)> Clients => _clients;
@@ -33,6 +35,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options)
 		string GuestBox,
 		string GuestRoot,
 		string? HostBox,
+		string? HostRoot,
 		string AltBox,
 		string AltRoot,
 		string HostUrl,
@@ -41,14 +44,20 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options)
 		string OutDir,
 		bool All,
 		bool Restart,
+		bool Owned,
 		string? Only,
 		string? SaveRoot,
 		string? PidsPath,
 		int SteamGraceSeconds,
 		int ReadyTimeoutSeconds);
 
-	public bool Launch()
+	public bool Launch(Func<bool>? stopping = null)
 	{
+		if (_options.Owned && (_options.Restart || _options.All || _options.Only is not null))
+		{
+			throw new InvalidOperationException("A managed group launches a fresh pair.");
+		}
+
 		// Arm the window hooks before any client process exists: a global hook is injected into the processes that start
 		// after it is installed, and only that gets the very first window (measured 2026-11-22: armed after
 		// `CreateProcess`, the white startup window was already created and raised).
@@ -70,13 +79,47 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options)
 
 		foreach (var client in _clients)
 		{
+			if (stopping?.Invoke() == true)
+			{
+				return false;
+			}
+
+			if (_options.Owned)
+			{
+				if (Endpoints.IsOpen(client.Url) || Candidates(client).Count > 0)
+				{
+					throw new InvalidOperationException($"The managed {client.Name} already has a client or listener.");
+				}
+			}
+
 			StartClient(client);
+			if (_options.Owned)
+			{
+				if (!Endpoints.WaitAll([(client.Name, client.Url)], _options.ReadyTimeoutSeconds, Log, stopping))
+				{
+					Log($"FAIL: the managed {client.Name} endpoint did not become ready");
+					return false;
+				}
+
+				var owner = Endpoints.ListeningProcessId(client.Url);
+				var process = OwnedCandidate(client);
+				if (process is null || process.Id != owner)
+				{
+					throw new InvalidOperationException($"The managed {client.Name} endpoint does not belong to its new game process.");
+				}
+
+				_ownedProcesses.Add(client.Name, process);
+			}
 		}
 
-		var ready = Endpoints.WaitAll([.. _clients.Select(c => (c.Name, c.Url))], _options.ReadyTimeoutSeconds, Log);
+		var ready = _options.Owned || Endpoints.WaitAll([.. _clients.Select(c => (c.Name, c.Url))], _options.ReadyTimeoutSeconds, Log, stopping);
 		Log($"endpoints ready={ready}");
+		if (stopping?.Invoke() == true)
+		{
+			return false;
+		}
 
-		if (!ready)
+		if (!ready && !_options.Owned)
 		{
 			var restarted = 0;
 			foreach (var client in _clients.Where(c => c.Boxed && !Endpoints.IsOpen(c.Url)))
@@ -121,7 +164,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options)
 		// The host's root is the game install even when it runs inside a box: Sandboxie is given the real path and
 		// redirects the writes into the box. Passing the box *name* here built `Steam2\CasualtiesUnknown.exe` and
 		// started the wrong instance (measured 2026-11-26 23:00).
-		var host = ("host", _options.HostUrl, !string.IsNullOrWhiteSpace(_options.HostBox), _options.GameDir, _options.HostBox);
+		var host = ("host", _options.HostUrl, !string.IsNullOrWhiteSpace(_options.HostBox), _options.HostRoot ?? _options.GameDir, _options.HostBox);
 		var guest = ("guest", _options.GuestUrl, true, _options.GuestRoot, _options.GuestBox);
 		var alt = ("alt", _options.AltUrl, true, _options.AltRoot, _options.AltBox);
 
@@ -150,6 +193,11 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options)
 		var noReuse = _options.Restart;
 		if (!noReuse && Endpoints.IsOpen(client.Url))
 		{
+			if (_options.Owned)
+			{
+				throw new InvalidOperationException($"A listener appeared at the managed {client.Name} endpoint.");
+			}
+
 			Log($"{client.Name} already running (reused)");
 			return;
 		}
@@ -164,6 +212,11 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options)
 		var existingHost = HostCandidates(hostExe).FirstOrDefault();
 		if (!noReuse && existingHost is not null)
 		{
+			if (_options.Owned)
+			{
+				throw new InvalidOperationException("A desktop game appeared before the managed host could start.");
+			}
+
 			// A process that has existed longer than a launch can take but still has no endpoint is
 			// a leftover, not a client coming up (measured 2026-11-20: the A3 relaunch left one and
 			// every later run sat on the 300 s endpoint budget). The endpoint is closed here, so the
@@ -179,6 +232,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options)
 			WaitUntil(() => !Endpoints.IsOpen(client.Url), TimeSpan.FromSeconds(10));
 		}
 
+		RecordManagedStart(client.Name);
 		StartDetached(new ProcessStartInfo(hostExe) { WorkingDirectory = _options.GameDir }, "host");
 		Log("host started");
 	}
@@ -187,12 +241,18 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options)
 	{
 		if (BoxGameProcesses(client.Box!).Count > 0)
 		{
+			if (_options.Owned)
+			{
+				throw new InvalidOperationException($"A game appeared in box '{client.Box}' before the managed launch.");
+			}
+
 			Log($"{client.Name} process exists; letting it come up");
 			return;
 		}
 
 		SyncPlugins(client);
 		EnsureBoxSteam(client.Box!);
+		RecordManagedStart(client.Name);
 		StartDetached(
 			new ProcessStartInfo(_options.SandboxieExe)
 			{
@@ -200,6 +260,14 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options)
 			},
 			client.Name);
 		Log($"{client.Name} started");
+	}
+
+	private void RecordManagedStart(string name)
+	{
+		if (_options.Owned)
+		{
+			_ownedStarts.Add(name, DateTime.UtcNow);
+		}
 	}
 
 	/// <summary>
@@ -438,7 +506,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options)
 			StopBoxGame(client.Box!);
 		}
 
-		if (_clients.Any(c => c.Name == "host"))
+		if (_clients.Any(c => c.Name == "host" && !c.Boxed))
 		{
 			var hostExe = Path.GetFullPath(Path.Combine(_options.GameDir, "CasualtiesUnknown.exe"));
 			foreach (var process in HostCandidates(hostExe))
@@ -466,23 +534,26 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options)
 			return;
 		}
 
+		var hostRoot = _options.HostRoot ?? _options.GameDir;
 		var hostExe = Path.GetFullPath(Path.Combine(_options.GameDir, "CasualtiesUnknown.exe"));
-		var hostPid = HostCandidates(hostExe)
+		var hostPid = (_options.Owned
+				? [_ownedProcesses["host"]]
+				: _options.HostBox is { Length: > 0 } box ? BoxGameProcesses(box) : HostCandidates(hostExe))
 			.Select(process => (int?)process.Id)
 			.FirstOrDefault();
 		var payload = new
 		{
-			host = new { pid = hostPid, url = _options.HostUrl, gameDir = _options.GameDir },
+			host = new { pid = hostPid, url = _options.HostUrl, gameDir = hostRoot, root = hostRoot, box = _options.HostBox },
 			guest = new
 			{
-				pids = BoxGameProcesses(_options.GuestBox).Select(process => process.Id).ToArray(),
+				pids = _options.Owned ? [_ownedProcesses["guest"].Id] : BoxGameProcesses(_options.GuestBox).Select(process => process.Id).ToArray(),
 				url = _options.GuestUrl,
 				root = _options.GuestRoot,
 				box = _options.GuestBox,
 			},
 			alt = new
 			{
-				pids = BoxGameProcesses(_options.AltBox).Select(process => process.Id).ToArray(),
+				pids = _options.Owned ? [] : BoxGameProcesses(_options.AltBox).Select(process => process.Id).ToArray(),
 				url = _options.AltUrl,
 				root = _options.AltRoot,
 				box = _options.AltBox,
@@ -491,6 +562,79 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options)
 		Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_options.PidsPath))!);
 		File.WriteAllText(_options.PidsPath, JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true }));
 		Log($"pids written (host pid {hostPid?.ToString() ?? "missing"})");
+	}
+
+	private List<Process> Candidates((string Name, string Url, bool Boxed, string Root, string? Box) client) =>
+		client.Boxed ? BoxGameProcesses(client.Box!) : HostCandidates(Path.GetFullPath(Path.Combine(_options.GameDir, "CasualtiesUnknown.exe")));
+
+	private Process? OwnedCandidate((string Name, string Url, bool Boxed, string Root, string? Box) client)
+	{
+		var process = Candidates(client).SingleOrDefault(candidate => candidate.StartTime.ToUniversalTime() >= _ownedStarts[client.Name]);
+		if (process is not null)
+		{
+			// Hold the process object behind this PID through final cleanup.
+			_ = process.SafeHandle;
+		}
+
+		return process;
+	}
+
+	public void Dispose()
+	{
+		try
+		{
+			if (_options.Owned)
+			{
+				CloseOwnedClients();
+			}
+		}
+		finally
+		{
+			_logFile?.Dispose();
+		}
+	}
+
+	private void CloseOwnedClients()
+	{
+		var failures = new List<Exception>();
+		foreach (var client in _clients.Where(client => _ownedStarts.ContainsKey(client.Name)))
+		{
+			try
+			{
+				CloseOwnedClient(client);
+			}
+			catch (Exception exception)
+			{
+				failures.Add(exception);
+				Log($"managed {client.Name} cleanup failed: {exception.Message}");
+			}
+		}
+
+		if (failures.Count > 0)
+		{
+			throw new AggregateException("Managed clients did not all close.", failures);
+		}
+	}
+
+	private void CloseOwnedClient((string Name, string Url, bool Boxed, string Root, string? Box) client)
+	{
+		var process = _ownedProcesses.GetValueOrDefault(client.Name) ?? OwnedCandidate(client);
+		if (process is null || process.HasExited)
+		{
+			return;
+		}
+
+		process.CloseMainWindow();
+		if (!process.WaitForExit(5_000))
+		{
+			process.Kill();
+			if (!process.WaitForExit(5_000))
+			{
+				throw new InvalidOperationException($"The managed {client.Name} PID {process.Id} did not exit.");
+			}
+		}
+
+		Log($"closed managed {client.Name} PID {process.Id}");
 	}
 
 	private void ApplySaveRoot()

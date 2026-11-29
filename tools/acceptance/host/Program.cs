@@ -30,6 +30,7 @@ internal static class Program
 				"input" => InputCommand.Run(rest),
 				"launch" => LaunchCommand.Run(rest),
 				"run" => RunCommand.Run(rest),
+				"run-pairs" => PairRunCommand.Run(rest),
 				"preflight" => PreflightCommand.Run(rest),
 				"replay" => ReplayCommand.Run(rest),
 				_ => Unknown(command),
@@ -68,6 +69,7 @@ internal static class Program
 		Console.WriteLine("  input    --action click|key|drag|rdrag|move|rpress|rrelease [--process <name>] [--pid <id>] ...");
 		Console.WriteLine("  launch   [--game-dir <install>] [--only host|guest|alt] [--all] [--restart] ...");
 		Console.WriteLine("  run      --game-dir <install> [--out <dir>] [--suite <name>] [--fresh] [--no-launch] ...");
+		Console.WriteLine("  run-pairs --game-dir <install> --out <new-dir> --suite-a <names> --suite-b <names> [--serial]");
 		Console.WriteLine("  preflight [--facts <md>] [--json <path>] [--timeout-ms <ms>]");
 		Console.WriteLine("  replay   --baseline <report.json> --candidate <report.json> [--case-wall-ms <n>] [--case-wall-percent <n>] ...");
 		Console.WriteLine();

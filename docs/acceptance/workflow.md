@@ -1,12 +1,9 @@
 # Agent acceptance workflow
 
-The procedure this repository uses to accept a ticket that sits in `review/`. It replaces the
-previous "wait for the user's unified acceptance pass": the agent runs the real game, judges every
-acceptance row, writes a record, and moves the ticket. The rules that bind this procedure are in
-[AGENTS.md](AGENTS.md); the dependency table is [dependencies.md](dependencies.md).
+Run the game, record each verdict, and update the ticket when its acceptance criteria pass.
+See [AGENTS.md](AGENTS.md) for the rules and [dependencies.md](dependencies.md) for the preflight.
 
-Read the two kinds of value from [AGENTS.local.md](AGENTS.local.md) (this directory, gitignored,
-auto-loaded only while working here) and never write one into a committed file:
+Read the machine settings from the gitignored [AGENTS.local.md](AGENTS.local.md).
 
 | Key | What it is |
 |---|---|
@@ -15,6 +12,7 @@ auto-loaded only while working here) and never write one into a committed file:
 | `sandboxie-exe`, `sandbox-guest-root` | the second client's environment |
 | `sandbox-alt-root`, `sandbox-alt-box`, `hotrepl-alt-url` | the third client's environment and its probe endpoint (third-party rows) |
 | `hotrepl-host-url`, `hotrepl-guest-url` | the two in-process probe endpoints |
+| `sandbox-extra-root`, `sandbox-extra-box`, `hotrepl-extra-url`, `ip-direct-second-port` | fourth client and second group's game port |
 | `acceptance-artifacts-dir` | where frames, recordings and probe dumps are written (never committed) |
 
 ## A repeat-count question is answered by `plays`, never by a `names` diff
@@ -24,8 +22,8 @@ The listener instruments (`audio-watch3` and its siblings) record two different 
 ## 1. Entry and scope
 
 For a release candidate, use a fresh pair for the core scenarios. This
-covers initial supplies, crafting, transfer, medical treatment, block
-sync and repair, save/continue, death and late join. Add cases for the
+covers supplies, crafting, transfer, medical treatment, block sync and repair,
+save/continue, death and late join. Add cases for the
 changed areas and record the unrun cases. A failed or blocked core case
 keeps release verification open. For iteration, select the relevant cases.
 
@@ -36,19 +34,21 @@ dotnet run --project tools/acceptance/host -- run --game-dir "<game-dir>" --out 
 Use `--suite all` for milestone sweeps while the suite takes more than eight
 minutes. A full sweep runs every registered case and records its verdicts.
 
-A batch can also serve a ticket that is not in `review/` at all: a ticket kept in `todo/` by its
-remaining rows can still owe the machine reading of a row that landed and was tested in code. That row
-is accepted by the same procedure and recorded on its own (`docs/evidence/acceptance/`), and the ticket
-does not move — the rows that keep it in `todo/` decide its folder, never this reading.
+A focused run can supply missing evidence for a ticket in any status. Its remaining rows determine the ticket's status.
 
-Each ticket keeps its own rows: the tables headed `Goal and acceptance criteria`,
-`Reproduction / acceptance matrix` or `Final-acceptance procedure`, plus every behavioural claim its
+Use the ticket's acceptance criteria, reproduction matrix or final acceptance procedure, plus every behavioural claim its
 `What landed` section makes. When a ticket states its expectations only in prose, the run writes the
 row table first and records it, so the verdict cannot be reverse-engineered from the result.
 
-A batch is bounded by the world it needs: tickets whose scenarios need different worlds, saves or
-player counts are split into separate runs, and that split is part of the plan. Runs are serialised —
-only one two-client session exists on the machine at a time.
+Keep cases that share a world or save in one group. Serial execution is the default.
+For a two-pair run, start from an idle game and use a fresh output directory. Clients start one at a time.
+
+```powershell
+dotnet run --project tools/acceptance/host -- run-pairs --game-dir "<game-dir>" --out "<new-dir>" --suite-a starting-supplies,run-end --suite-b block-reconcile,late-join
+```
+
+Use `--serial` for the same groups at lower load. Both modes isolate ports, processes, saves and reports.
+Use two-client cases without process restarts. Press Ctrl+C or create an empty `stop` file in the output directory to stop both groups.
 
 Record the verdict and measured evidence for each case the run claims.
 Use the evidence record in §7 and link it from the relevant ticket.

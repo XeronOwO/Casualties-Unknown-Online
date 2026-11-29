@@ -154,6 +154,11 @@ internal static partial class Program
 			Console.WriteLine($"FAIL the run cannot start: {refusal.Message}");
 			return 2;
 		}
+		catch (Exception refusal) when (options.NoRelaunch)
+		{
+			Console.Error.WriteLine($"FAIL the managed pair could not start: {refusal}");
+			return 2;
+		}
 		var pairReadyUtc = DateTimeOffset.UtcNow;
 		if (session.MemberRelaunches > 0)
 		{
@@ -750,7 +755,27 @@ internal sealed class CaseContext(Options options, string outputDirectory, Drive
 
 	public string OutputDirectory { get; } = outputDirectory;
 
-	public string? SaveRoot => _options.SaveRoot;
+	public string? SaveRoot => _options.HostSaveRoot ?? _options.SaveRoot;
+
+	public string ResolveHostSavePath(string path) => RebaseSavePath(path, _options.SaveRoot, SaveRoot);
+
+	public string ReportedHostSavePath(string path) => RebaseSavePath(path, SaveRoot, _options.SaveRoot);
+
+	private static string RebaseSavePath(string path, string? source, string? destination)
+	{
+		if (source is null || destination is null)
+		{
+			throw new InvalidOperationException("Save paths require a scratch save root.");
+		}
+
+		var relative = Path.GetRelativePath(source, path);
+		if (Path.IsPathRooted(relative) || relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+		{
+			throw new InvalidOperationException("The host named a save path outside the run's scratch saves: " + path);
+		}
+
+		return Path.Combine(Path.GetFullPath(destination), relative);
+	}
 
 	public string? PidsPath => _options.PidsPath;
 
@@ -785,7 +810,7 @@ internal sealed class CaseContext(Options options, string outputDirectory, Drive
 	}
 
 	public string HostLogPath =>
-		_options.GameDir is { } gameDir
+		(_options.HostRoot ?? _options.GameDir) is { } gameDir
 			? Path.Combine(gameDir, "BepInEx", "LogOutput.log")
 			: throw new InvalidOperationException("the case needs --game-dir (the release install) to read the host log");
 
@@ -796,7 +821,7 @@ internal sealed class CaseContext(Options options, string outputDirectory, Drive
 	/// previous run left behind (measured 2026-11-25: the refusal was on disk and the row could not date it).
 	/// </summary>
 	public string HostDatedLogPath =>
-		_options.GameDir is { } datedGameDir
+		(_options.HostRoot ?? _options.GameDir) is { } datedGameDir
 			? Path.Combine(datedGameDir, "BepInEx", "logs", "latest.log")
 			: throw new InvalidOperationException("the case needs --game-dir (the release install) to read the host log");
 
@@ -1429,8 +1454,18 @@ internal sealed record Options
 
 	public string? GameDir { get; init; }
 
+	public string? HostRoot { get; init; }
+
+	public string IpPort { get; init; } = "7777";
+
+	public string? LaunchProfile { get; init; }
+
+	public bool NoRelaunch { get; init; }
+
 	/// <summary>The scratch save root the launcher gave the clients; a case may corrupt only this archive.</summary>
 	public string? SaveRoot { get; init; }
+
+	public string? HostSaveRoot { get; init; }
 
 	/// <summary>The launcher's pids snapshot; a case that kills the host reads its pid from here.</summary>
 	public string? PidsPath { get; init; }
@@ -1492,8 +1527,23 @@ internal sealed record Options
 				case "--game-dir" when index + 1 < args.Length:
 					options = options with { GameDir = args[++index] };
 					break;
+				case "--host-root" when index + 1 < args.Length:
+					options = options with { HostRoot = args[++index] };
+					break;
+				case "--ip-port" when index + 1 < args.Length:
+					options = options with { IpPort = args[++index] };
+					break;
+				case "--launch-profile" when index + 1 < args.Length:
+					options = options with { LaunchProfile = args[++index] };
+					break;
+				case "--no-relaunch":
+					options = options with { NoRelaunch = true };
+					break;
 				case "--save-root" when index + 1 < args.Length:
 					options = options with { SaveRoot = args[++index] };
+					break;
+				case "--host-save-root" when index + 1 < args.Length:
+					options = options with { HostSaveRoot = args[++index] };
 					break;
 				case "--pids" when index + 1 < args.Length:
 					options = options with { PidsPath = args[++index] };

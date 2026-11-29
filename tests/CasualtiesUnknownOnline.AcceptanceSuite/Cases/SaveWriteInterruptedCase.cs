@@ -104,25 +104,24 @@ internal sealed class SaveWriteInterruptedCase : AcceptanceCase
 			}
 
 			context.Note("truncated the live archive to 0 bytes");
-			await context.Session.LeaveMemberSessionAndWorldAsync(cancellationToken).ConfigureAwait(false);
-			var mark = AcceptanceLog.Mark(context.HostLogPath);
+			// Keep the guest subscribed while the corrupt archive is recovered. The fallback cut must
+			// still hand the stored character to this peer when it follows the continued world.
+			var atMenu = await context.Session.WaitUntilAsync(context.Session.MemberUrl,
+				state => !Boolean(state, "inWorld") && Boolean(state, "active") && Text(state, "role") == "Guest",
+				TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
+			Require(!Boolean(atMenu, "inWorld") && Boolean(atMenu, "active") && Text(atMenu, "role") == "Guest",
+				"the original guest did not reach the menu with its session: " + Raw(atMenu));
+			var memberId = Text(atMenu, "steamId");
+			Require(memberId == context.MemberId, "the original guest session changed before Continue: " + Raw(atMenu));
 			var restoredLine = await SaveContinueCycle.ContinueOnlyAsync(context, cancellationToken).ConfigureAwait(false);
 			context.Read("restored line", JsonDocument.Parse("\"" + Escape(restoredLine) + "\"").RootElement.Clone());
-			var recovered = await AcceptanceLog.WaitAsync(context.HostLogPath, mark, "from backup", TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false) ?? string.Empty;
-			context.Read("backup recovery line", JsonDocument.Parse("\"" + Escape(recovered) + "\"").RootElement.Clone());
-			Require(recovered.Length > 0, "the continue never logged a backup recovery after the live archive was truncated");
+			Require(restoredLine.Contains("from backup", StringComparison.Ordinal), "the continue did not recover from a backup: " + restoredLine);
 
 			// Which archive came back is the whole point: the recovery must name the SECOND save's
 			// cut, not an older backup that happens to carry a colour as well.
-			Require(recovered.Contains(Path.GetFileName(secondBackup), StringComparison.Ordinal), "the continue recovered from a different archive than the last completed save: expected " + Path.GetFileName(secondBackup) + ", the line says: " + recovered);
+			Require(restoredLine.Contains(Path.GetFileName(secondBackup), StringComparison.Ordinal), "the continue recovered from a different archive than the last completed save: expected " + Path.GetFileName(secondBackup) + ", the line says: " + restoredLine);
 
-			var rejoined = await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
-			context.Note("member after the fallback: " + rejoined);
-			var members = await context.Session.ReadMembersAsync(cancellationToken).ConfigureAwait(false);
-			if (members.Length > 0)
-			{
-				context.UseMember(members[0]);
-			}
+			context.Note(await context.Session.WaitForMemberToFollowContinueAsync(memberId, cancellationToken).ConfigureAwait(false));
 
 			var memberBag = await WaitForMemberBodyAsync(context, cancellationToken).ConfigureAwait(false);
 			context.Read("member bag after the fallback", memberBag);

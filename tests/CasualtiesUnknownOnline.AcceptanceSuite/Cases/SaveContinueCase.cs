@@ -97,7 +97,11 @@ internal sealed class SaveContinueCase : AcceptanceCase
 		var blastX = NumberIn(blastBody, "localBody", "positionX");
 		var blastY = NumberIn(blastBody, "localBody", "positionY");
 		Require(blastX is not null && blastY is not null, "the host's own position is unknown: " + Raw(blastBody));
-		var breakable = await context.FindBreakableCellAsync((int)Math.Round(blastX!.Value), (int)Math.Round(blastY!.Value), cancellationToken).ConfigureAwait(false);
+		// The native blast affects consciousness out to 2.5 times its 12-unit radius. On the
+		// baseline's boxed host both final cuts held HostColor as loose terrain loot after the
+		// near blast. Damage the world away from the host so the marked item stays on its body.
+		var breakable = await context.FindBreakableCellAsync((int)Math.Round(blastX!.Value), (int)Math.Round(blastY!.Value),
+			cancellationToken, minOffset: 34, radius: 42).ConfigureAwait(false);
 		Require(breakable is not null, "no breakable terrain cell was found near the host, so a mine there could not be staged: (" + blastX + ", " + blastY + ")");
 		var stagedMine = await context.RecipeAsync("trap-stage", cancellationToken,
 			("x", breakable!.Value.X.ToString(CultureInfo.InvariantCulture)),
@@ -180,6 +184,10 @@ internal sealed class SaveContinueCase : AcceptanceCase
 		Require(Boolean(afterGeysers, "ok"), "the host could not read the geyser types after continuing: " + Raw(afterGeysers));
 		context.Read("geyser types after continue", afterGeysers);
 		Require(SameGeyserTypes(beforeTypes, GeyserRows(afterGeysers)), "the geyser types changed across the save/continue: " + Raw(afterGeysers));
+		var hostBag = await context.RecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
+		context.Read("host's own items after continue", hostBag);
+		Require(StringValue(hostBag, "details").Split('|', StringSplitOptions.RemoveEmptyEntries)
+			.Any(item => item.EndsWith(":HostColor:3", StringComparison.Ordinal)), "the restored host's body is missing its colour: " + Raw(hostBag));
 
 		// The member is already at the menu. This join claims the saved character.
 		var rejoined = await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);

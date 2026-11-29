@@ -14,6 +14,11 @@
 	var mines = UnityEngine.Object.FindObjectsOfType<MineScript>();
 	if (mines.Length == 0) { return "{\"ok\":false,\"error\":\"no-mine\"}"; }
 	var mine = mines[0];
+	var point = new UnityEngine.Vector2((float)x, (float)y);
+	for (var i = 1; i < mines.Length; i++) {
+		if (((UnityEngine.Vector2)mines[i].transform.position - point).sqrMagnitude <
+			((UnityEngine.Vector2)mine.transform.position - point).sqrMagnitude) { mine = mines[i]; }
+	}
 	var field = typeof(MineScript).GetField("pressed", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
 	if (field == null) { return "{\"ok\":false,\"error\":\"no-field\"}"; }
 	field.SetValue(mine, true);

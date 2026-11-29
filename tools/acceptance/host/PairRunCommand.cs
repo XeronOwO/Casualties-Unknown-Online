@@ -11,7 +11,7 @@ internal static class PairRunCommand
 	private const string MachineMutex = @"Local\CasualtiesUnknownOnline.AcceptancePairs";
 
 	private const string Usage =
-		"run-pairs --game-dir <install> --out <new-dir> --suite-a <names> --suite-b <names> " +
+		"run-pairs --game-dir <install> --out <new-dir> (--suite-a <names> --suite-b <names> | --balance-from <report.json>) " +
 		"[--facts <md>] [--ip-port-a <port>] [--ip-port-b <port>] [--serial] [--no-build]";
 
 	public static int Run(string[] args)
@@ -31,12 +31,13 @@ internal static class PairRunCommand
 		var configuredPort = facts.Optional("", "ip-direct-second-port");
 		var secondPort = options.OptionalNumber("ip-port-b", configuredPort is null
 			? 7778 : int.Parse(configuredPort, System.Globalization.CultureInfo.InvariantCulture));
-		var suiteA = Names(options.Required("suite-a"));
-		var suiteB = Names(options.Required("suite-b"));
-		if (suiteA.Concat(suiteB).Distinct(StringComparer.Ordinal).Count() != suiteA.Length + suiteB.Length)
+		var timingReport = options.Optional("balance-from");
+		if (timingReport is not null && (options.Optional("suite-a") is not null || options.Optional("suite-b") is not null))
 		{
-			throw new CommandFailure(64, "Each case must appear in exactly one managed group.");
+			throw new CommandFailure(64, "Choose explicit suites or a timing report.");
 		}
+		var explicitA = timingReport is null ? Names(options.Required("suite-a")) : [];
+		var explicitB = timingReport is null ? Names(options.Required("suite-b")) : [];
 
 		using var exclusiveRun = new Mutex(false, MachineMutex);
 		if (!TryAcquire(exclusiveRun))
@@ -80,8 +81,19 @@ internal static class PairRunCommand
 			}
 
 			var suiteDll = Path.Combine(project, "bin", "Debug", "net8.0", "CasualtiesUnknownOnline.AcceptanceSuite.dll");
-			CheckCases(repo, suiteDll, suiteA.Concat(suiteB));
+			var (eligible, deferred) = ReadCases(repo, suiteDll);
+			var plan = timingReport is null
+				? new PairCasePlan(explicitA, explicitB, [], null, null)
+				: PairCasePlan.Balance(timingReport, eligible, deferred);
+			var (suiteA, suiteB, _, _, _) = plan;
+			CheckCases(eligible, suiteA, suiteB);
 			Directory.CreateDirectory(output);
+			if (timingReport is not null)
+			{
+				File.WriteAllText(Path.Combine(output, "pair-plan.json"), JsonSerializer.Serialize(plan,
+					new JsonSerializerOptions { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase }));
+				Console.WriteLine($"Balanced {suiteA.Length} + {suiteB.Length} cases. Deferred: {string.Join(", ", plan.Deferred)}.");
+			}
 			Console.CancelKeyPress += (_, eventArgs) =>
 			{
 				eventArgs.Cancel = true;
@@ -129,6 +141,7 @@ internal static class PairRunCommand
 				mode = serial ? "serial" : "parallel",
 				cancelled = File.Exists(stopFile),
 				wallMs = timer.Elapsed.TotalMilliseconds,
+				deferred = plan.Deferred,
 				a = new { exitCode = a.ExitCode, passed = passA, cases = suiteA, report = Path.Combine("a", "report", "report.json") },
 				b = new { exitCode = exitB, passed = passB, cases = suiteB, report = Path.Combine("b", "report", "report.json") },
 			};
@@ -176,7 +189,7 @@ internal static class PairRunCommand
 		return names.Length > 0 ? names : throw new CommandFailure(64, "Each managed group needs an explicit case list.");
 	}
 
-	private static void CheckCases(string repo, string suite, IEnumerable<string> names)
+	private static (string[] Eligible, string[] Deferred) ReadCases(string repo, string suite)
 	{
 		using var list = StartDotnet(repo, [suite, "--list"], capture: true);
 		var output = list.StandardOutput.ReadToEnd();
@@ -186,11 +199,24 @@ internal static class PairRunCommand
 			throw new CommandFailure(64, "The suite could not list its cases.");
 		}
 
-		var supported = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+		var cases = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
 			.Select(line => line.Split('\t'))
-			.Where(fields => fields.Length == 3 && fields[0] != "two-member-continue" && fields[2] != "ClientRestart")
-			.Select(fields => fields[0]).ToHashSet(StringComparer.Ordinal);
-		var unsupported = names.Where(name => !supported.Contains(name)).ToArray();
+			.Where(fields => fields.Length == 3).ToArray();
+		return ([.. cases.Where(fields => !Deferred(fields)).Select(fields => fields[0])],
+			[.. cases.Where(Deferred).Select(fields => fields[0])]);
+
+		static bool Deferred(string[] fields) => fields[0] == "two-member-continue" || fields[2] == "ClientRestart";
+	}
+
+	private static void CheckCases(string[] eligible, string[] suiteA, string[] suiteB)
+	{
+		var names = suiteA.Concat(suiteB).ToArray();
+		if (suiteA.Length == 0 || suiteB.Length == 0 || names.Distinct(StringComparer.Ordinal).Count() != names.Length)
+		{
+			throw new CommandFailure(64, "Each case must appear in exactly one managed group, and both groups need cases.");
+		}
+
+		var unsupported = names.Except(eligible, StringComparer.Ordinal).ToArray();
 		if (unsupported.Length > 0)
 		{
 			throw new CommandFailure(64, $"The managed two-client run cannot run these cases: {string.Join(", ", unsupported)}.");

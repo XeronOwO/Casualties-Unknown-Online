@@ -382,7 +382,10 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 
 		try
 		{
-			return Process.GetProcessById(created.dwProcessId);
+			// The watcher may exit between client shutdown and the launcher's check of its exit code.
+			var watcher = Process.GetProcessById(created.dwProcessId);
+			_ = watcher.SafeHandle;
+			return watcher;
 		}
 		finally
 		{

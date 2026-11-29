@@ -992,9 +992,12 @@ internal sealed class CaseContext(Options options, string outputDirectory, Drive
 	/// The band reaches above the body as well — a host that spawned inside the pod's cave sees air below it
 	/// and the shell on every side (measured 2026-11-13).
 	/// </summary>
-	public async Task<(int X, int Y, int Block)?> FindBreakableCellAsync(int startX, int startY, CancellationToken cancellationToken)
+	public async Task<(int X, int Y, int Block)?> FindBreakableCellAsync(int startX, int startY, CancellationToken cancellationToken,
+		int minOffset = 1, int radius = 16)
 	{
-		var read = await RecipeAsync("block-find-breakable", cancellationToken, ("count", "1"), ("minOffset", "1"), ("radius", "16")).ConfigureAwait(false);
+		var read = await RecipeAsync("block-find-breakable", cancellationToken, ("count", "1"),
+			("minOffset", minOffset.ToString(CultureInfo.InvariantCulture)),
+			("radius", radius.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
 		if (read is not { ValueKind: JsonValueKind.Object } root
 			|| !root.TryGetProperty("cells", out var cells)
 			|| cells.ValueKind != JsonValueKind.Array

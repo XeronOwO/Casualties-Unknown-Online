@@ -604,7 +604,10 @@ internal sealed class SessionDriver(Options options)
 		throw new InvalidOperationException("the member's session did not connect before the host's run start");
 	}
 
-	private async Task<string> WaitMemberWorldAsync(string sessionNote, CancellationToken cancellationToken)
+	public Task<string> WaitForMemberToFollowContinueAsync(string memberId, CancellationToken cancellationToken) =>
+		WaitMemberWorldAsync("the member kept its session through Continue", cancellationToken, memberId);
+
+	private async Task<string> WaitMemberWorldAsync(string sessionNote, CancellationToken cancellationToken, string? followingMember = null)
 	{
 		var deadline = Stopwatch.StartNew();
 		while (deadline.Elapsed < JoinBudget)
@@ -612,17 +615,20 @@ internal sealed class SessionDriver(Options options)
 			// The member's own state and the host's roster are independent round trips; asking them one after another
 			// made every wait round cost their sum (measured 2026-11-29: 2.3 s a round while the member rejoined).
 			var stateTask = ActionAsync(_options.MemberUrl, "state", cancellationToken);
-			var rosterTask = ReadMembersAsync(cancellationToken);
-			await Task.WhenAll(stateTask, rosterTask).ConfigureAwait(false);
+			var hostTask = ActionAsync(_options.HostUrl, "state", cancellationToken);
+			await Task.WhenAll(stateTask, hostTask).ConfigureAwait(false);
 			var state = await stateTask.ConfigureAwait(false);
+			var host = await hostTask.ConfigureAwait(false);
 			if (IsTrue(state, "inWorld"))
 			{
 				var localId = StringValue(state, "steamId");
-				var hostMembers = await rosterTask.ConfigureAwait(false);
+				var hostMembers = MembersOf(host) ?? [];
 				var listed = localId.Length > 0
 					? hostMembers.Contains(localId, StringComparer.Ordinal)
 					: hostMembers.Length > 0;
-				if (listed)
+				var runId = StateUInt64(host, "runId");
+				if (listed && (followingMember is null || (localId == followingMember && IsTrue(state, "sessionInWorld")
+					&& runId != 0 && runId == StateUInt64(state, "runId"))))
 				{
 					return sessionNote + $"; the member entered the world after {deadline.Elapsed.TotalSeconds:F1}s";
 				}

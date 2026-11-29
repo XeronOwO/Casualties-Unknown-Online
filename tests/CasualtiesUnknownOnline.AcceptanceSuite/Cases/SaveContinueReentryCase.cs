@@ -30,6 +30,21 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		var saveRoot = context.SaveRoot;
 		Require(!string.IsNullOrWhiteSpace(saveRoot), "the case needs --save-root: a real save library must never be the fixture");
 
+		// Some valid layers contain no geysers. Establish the source data before saving so
+		// an empty archive cannot spend the restore budget waiting for nonexistent objects.
+		var sourceTable = await ReadGeysersAsync(context, cancellationToken).ConfigureAwait(false);
+		if (GeyserRows(sourceTable).Count == 0)
+		{
+			context.Note("the inherited layer has no geysers; starting a fresh world for the restore comparison");
+			context.Note(await context.Session.StartFreshRunAsync(cancellationToken).ConfigureAwait(false));
+			var memberId = await context.Session.SingleMemberIdAsync(cancellationToken).ConfigureAwait(false)
+				?? throw new AssertionException("the fresh world does not have exactly one member");
+			context.UseMember(memberId);
+			sourceTable = await ReadGeysersAsync(context, cancellationToken).ConfigureAwait(false);
+		}
+		Require(GeyserRows(sourceTable).Count > 0, "the world has no source geysers to save: " + Raw(sourceTable));
+		context.Read("source geyser table", sourceTable);
+
 		await context.WaitForMemberBodyAsync(cancellationToken).ConfigureAwait(false);
 
 		var memberItem = await FindItemAsync(context, cancellationToken).ConfigureAwait(false);
@@ -48,10 +63,11 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		Require(Boolean(hostColoured, "ok"), "the host's colour did not apply: " + Raw(hostColoured));
 
 		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
+		var firstMark = AcceptanceLog.Mark(context.HostLogPath);
 		var first = await SaveContinueCycle.ContinueWithMemberAtMenuAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Read("first restored line", TextElement(first));
 		var firstStored = await SaveContinueCycle.ReadStoredAsync(context, cancellationToken).ConfigureAwait(false);
-		var firstGeysers = await ReadGeyserTableAsync(context, cancellationToken).ConfigureAwait(false);
+		var firstGeysers = await ReadRestoredGeysersAsync(context, firstMark, cancellationToken).ConfigureAwait(false);
 		var firstBag = await RejoinAndReadMarkerAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Read("first entry stored", firstStored);
 		context.Read("first entry geysers", firstGeysers);
@@ -90,11 +106,12 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 			}
 
 			await context.Session.LeaveMemberSessionAndWorldAsync(cancellationToken).ConfigureAwait(false);
+			var secondMark = AcceptanceLog.Mark(context.HostLogPath);
 			var second = await SaveContinueCycle.ContinueOnlyAsync(context, cancellationToken).ConfigureAwait(false);
 			context.Read("second restored line", TextElement(second));
 			Require(second.Contains(liveSource, StringComparison.OrdinalIgnoreCase), "the second entry did not load the same live archive: " + second);
 			var secondStored = await SaveContinueCycle.ReadStoredAsync(context, cancellationToken).ConfigureAwait(false);
-			var secondGeysers = await ReadGeyserTableAsync(context, cancellationToken).ConfigureAwait(false);
+			var secondGeysers = await ReadRestoredGeysersAsync(context, secondMark, cancellationToken).ConfigureAwait(false);
 			var secondBag = await RejoinAndReadMarkerAsync(context, cancellationToken).ConfigureAwait(false);
 			context.Read("second entry stored", secondStored);
 			context.Read("second entry geysers", secondGeysers);
@@ -135,31 +152,22 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		}
 	}
 
-	/// <summary>
-	/// The host's geyser table, read only once the host is in the world and the table has rows: the
-	/// window after a Continue opens before the regenerated geysers exist, and an early read returns
-	/// <c>total 0</c> — which compares equal to the next entry's empty read and makes the row's
-	/// world-fact assertion vacuous (measured 2026-11-20: both entries read `total 0`).
-	/// </summary>
-	private static async Task<JsonElement> ReadGeyserTableAsync(CaseContext context, CancellationToken cancellationToken)
+	private static async Task<JsonElement> ReadRestoredGeysersAsync(CaseContext context, long mark, CancellationToken cancellationToken)
 	{
-		var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(45);
-		JsonElement? lastTable = null;
-		var lastState = default(JsonElement);
-		while (DateTime.UtcNow < deadline)
-		{
-			lastState = await context.Session.ActionAsync(context.Session.HostUrl, "state", cancellationToken).ConfigureAwait(false);
-			lastTable = await context.RecipeAsync("geyser-types", cancellationToken).ConfigureAwait(false);
-			if (Integer(lastTable, "total") > 0)
-			{
-				return lastTable!.Value;
-			}
+		var audit = await AcceptanceLog.WaitAsync(context.HostLogPath, mark, "restored the live world",
+			TimeSpan.FromSeconds(40), cancellationToken).ConfigureAwait(false);
+		Require(audit is not null, "the Continue did not report applying its world facts");
+		context.Note("restore audit: " + audit);
+		var table = await ReadGeysersAsync(context, cancellationToken).ConfigureAwait(false);
+		Require(GeyserRows(table).Count > 0, "the restored world has no geysers after its world-fact audit: " + Raw(table));
+		return table;
+	}
 
-			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-		}
-
-		throw new AssertionException(
-			"the host's geyser table never reached the live world; last state " + Raw(lastState) + ", last table " + Raw(lastTable));
+	private static async Task<JsonElement> ReadGeysersAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		var table = await context.RecipeAsync("geyser-types", cancellationToken).ConfigureAwait(false);
+		Require(Boolean(table, "ok"), "the host did not read its geyser table: " + Raw(table));
+		return table!.Value;
 	}
 
 	private static async Task<JsonElement> WaitForMarkerAsync(CaseContext context, CancellationToken cancellationToken)
@@ -320,13 +328,6 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		reading is { ValueKind: JsonValueKind.Object } element
 		&& element.TryGetProperty(property, out var value)
 		&& value.ValueKind == JsonValueKind.True;
-
-	private static int Integer(JsonElement? reading, string property) =>
-		reading is { ValueKind: JsonValueKind.Object } element
-		&& element.TryGetProperty(property, out var value)
-		&& value.ValueKind == JsonValueKind.Number
-			? value.GetInt32()
-			: -1;
 
 	private static string Raw(JsonElement? reading) => reading?.ToString() ?? "(null)";
 

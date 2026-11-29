@@ -48,7 +48,7 @@ dotnet run --project tools/acceptance/host -- run-pairs --game-dir "<game-dir>" 
 ```
 
 The parallel run dispatches all four clients before waiting for readiness. Borderless windows start behind existing work and tile the primary monitor's work area. Use `--serial` for the same groups at lower load.
-For a complete baseline, balance the two-client cases by prior `totalMs` and keep registry order in each group. After both groups exit, run `two-member-continue` and `host-crash-restart` with `run` and check that every registered name has one recorded verdict. Ctrl+C or an empty `stop` file stops both pairs. The test channel mutes the clients, and the desktop launcher restores Unity's display preferences after exit.
+For a complete baseline, replace both suite options with `--balance-from <report.json>`. Use a full timings report with `totalMs` for each eligible case. The runner writes `pair-plan.json` and keeps cases that share the unchipped world on one pair, in registry order. Run the reported deferred cases with `run` after both pairs exit. Check that every registered name has one verdict. Ctrl+C or an empty `stop` file stops both pairs. The test channel mutes the clients, and the desktop launcher restores Unity's display preferences after exit.
 
 Record the verdict and measured evidence for each case the run claims.
 Use the evidence record in §7 and link it from the relevant ticket.

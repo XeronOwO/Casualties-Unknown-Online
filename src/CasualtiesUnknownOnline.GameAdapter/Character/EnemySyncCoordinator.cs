@@ -331,7 +331,8 @@ internal sealed class EnemySyncCoordinator
 	private void CaptureHostEnemies()
 	{
 		PruneDeadBindings();
-		EnsureMapping(LocalAnimals());
+		// The settled edge seeded the tracking set. Later animals enter it through BuildingEntity.Start.
+		EnsureMapping(_localAnimals);
 
 		// The states come from the BOUND table, not from a one-frame scene scan: a
 		// live enemy that is inactive or out of the scan's reach must keep its id
@@ -378,7 +379,7 @@ internal sealed class EnemySyncCoordinator
 	/// cref="OnAnimalInstantiated"/> records it, both roles through the same guard
 	/// — this method only allocates identity.
 	/// </summary>
-	private void EnsureMapping(List<BuildingEntity> animals)
+	private void EnsureMapping(IEnumerable<BuildingEntity> animals)
 	{
 		if (_mappingEstablished)
 		{

@@ -6,14 +6,10 @@ using Object = UnityEngine.Object;
 namespace CasualtiesUnknownOnline.GameAdapter.Character;
 
 /// <summary>
-/// The ONE answer to "which animals exist on this side right now": the TRACKED
-/// set (every animal a Start reported, plus the ones an earlier union wrote back)
-/// united with a live scene scan (an animal the game instantiated whose Start has
-/// not run yet, and every copy that survives a roster reset while the tracked set
-/// does not). The host's capture, the generation-finished edge pass and the
-/// guest's freeze/adoption candidates all read this union — a second notion of
-/// "the local animals" is how a reset emptied the adoption candidates and made a
-/// 956-row world build 946 copies (batch `20261021-f`, row 1).
+/// Populates the tracked animals from the active scene at generation, restore
+/// and guest adoption. This includes animals with a deferred Start and copies
+/// that survived a roster reset. Between these boundaries the host captures from
+/// the tracked set, with new animals registered by BuildingEntity.Start.
 /// <para>
 /// The scan is the ACTIVE scene: an object deactivated for destruction is
 /// deliberately outside it (see <c>EnemyRosterBinder.DestroyCopy</c>), and an

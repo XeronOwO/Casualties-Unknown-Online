@@ -117,7 +117,7 @@ public sealed class RestoredWorldFactReplayTests
 	}
 
 	[Fact]
-	public void ApplyIfPending_WhenTheGeysersAreNotYetLive_KeepsTheCutPending()
+	public void ApplyIfPending_WhenTheGeysersAreNotYetLive_WritesTheCutAnyway()
 	{
 		var (replay, facts, native, sink) = Build();
 		facts.ApplyFacts([new BlockStateEntryMsg { X = 1, Y = 2, Block = 0 }], null, Attempt);
@@ -127,18 +127,10 @@ public sealed class RestoredWorldFactReplayTests
 
 		replay.ApplyIfPending();
 
-		// The world-entry seam can run a frame before the native geysers exist.
-		// Taking the cut then would position-match zero rows and release the
-		// handover, so the replay must leave every half pending.
-		Assert.True(facts.HasPendingLiveReplay);
-		Assert.True(replay.HasPending);
-		Assert.DoesNotContain("apply-geysers", sink.Calls);
-
-		sink.LiveGeysers = 1;
-		replay.ApplyIfPending();
-
+		// A wait for the live set to grow forked the result: it applied 47 of 106 rows after 40.6 s, and the
+		// same restore applied 107 of 107 the moment the wait stopped (2026-11-29). So the write goes out at
+		// the seam and the refused rows are reported, never held for a count on a clock.
 		Assert.False(replay.HasPending);
-		Assert.Equal(1, sink.AppliedGeysers);
 		Assert.Contains("apply-geysers", sink.Calls);
 	}
 

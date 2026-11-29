@@ -21,6 +21,10 @@ internal sealed class NetConditionsShim(IpDirectTransport transport)
 	private NetConditionsProfile _profile = NetConditionsProfile.Off;
 	private Thread? _thread;
 	private volatile bool _running;
+	// Wakes the writer: a new frame was scheduled, or the writer is being stopped. The writer waits on
+	// this signal for at most the schedule's own next due time, so nothing here polls on a fixed clock
+	// (measured 2026-11-29: the loop slept 2 ms a turn while its list was empty).
+	private readonly AutoResetEvent _wake = new(false);
 
 	internal NetConditionsProfile Profile
 	{
@@ -88,6 +92,7 @@ internal sealed class NetConditionsShim(IpDirectTransport transport)
 	internal void Stop()
 	{
 		_running = false;
+		_wake.Set();
 		_thread?.Join(500);
 		_thread = null;
 		lock (_sync)
@@ -138,6 +143,8 @@ internal sealed class NetConditionsShim(IpDirectTransport transport)
 			_lastDueTicks[peerId] = due;
 			_delayed.Add((due, peerId, frame));
 		}
+
+		_wake.Set();
 	}
 
 	private void EnsureThread()
@@ -179,7 +186,40 @@ internal sealed class NetConditionsShim(IpDirectTransport transport)
 				transport.WriteDelayedFrame(peerId, frame);
 			}
 
-			Thread.Sleep(due.Count == 0 ? 2 : 0);
+			// Nothing was due: wait for the schedule's own next due time, or for a new frame to be
+			// scheduled, whichever comes first. An empty list waits for the signal alone.
+			if (due.Count > 0)
+			{
+				continue;
+			}
+
+			var waitMs = Timeout.Infinite;
+			lock (_sync)
+			{
+				if (_delayed.Count > 0)
+				{
+					var next = _delayed[0].DueTicks;
+					foreach (var entry in _delayed)
+					{
+						if (entry.DueTicks < next)
+						{
+							next = entry.DueTicks;
+						}
+					}
+
+					var remainingTicks = next - Stopwatch.GetTimestamp();
+					waitMs = remainingTicks <= 0
+						? 0
+						: (int)Math.Min(int.MaxValue, remainingTicks * 1000 / Stopwatch.Frequency);
+				}
+			}
+
+			if (waitMs == 0)
+			{
+				continue;
+			}
+
+			_wake.WaitOne(waitMs);
 		}
 	}
 }

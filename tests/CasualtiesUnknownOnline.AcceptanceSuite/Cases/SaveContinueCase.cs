@@ -147,14 +147,10 @@ internal sealed class SaveContinueCase : AcceptanceCase
 		var restored = await SaveContinueCycle.ContinueAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Read("restored line", JsonDocument.Parse("\"" + Escape(restored) + "\"").RootElement.Clone());
 
-		// The live-world replay holds the native geyser set while the live count is still growing, so
-		// the audit lands after the set stops filling, not at the entry seam. The hold's own ceiling is
-		// GeyserFillWait.HardCeilingSeconds (60 s), and a restore that is still filling is not a restore
-		// that failed: the fixture's budget is that ceiling plus the audit's settle margin, never a
-		// number measured on a smaller world. Measured 2026-11-25 (.acceptance/all-9, all-10, all-11):
-		// archives of 107 to 121 rows were still holding at the old 20 s budget in every run, and the
-		// empty timeout read as "the restore did not apply" while the restore was still legitimately
-		// waiting.
+		// The replay writes the restore at the world-entry seam and never holds for the live geyser count to
+		// grow (2026-11-29: holding it applied 47 of 106 rows; writing at once applied 107 of 107). The wait
+		// below is for the audit's own line — an event the product emits — so its budget only bounds a
+		// restore that never reports, it does not decide when the write happens.
 		var auditStarted = DateTime.UtcNow;
 		var restoredAudit = await WaitForLogAsync(context, "restored the live world", TimeSpan.FromSeconds(70), cancellationToken).ConfigureAwait(false);
 		context.Note("the restore's audit answered after " + (DateTime.UtcNow - auditStarted).TotalSeconds.ToString("0.0", CultureInfo.InvariantCulture) + "s");

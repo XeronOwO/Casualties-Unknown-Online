@@ -72,10 +72,6 @@ internal sealed class RestoredWorldFactReplay(
 	private readonly WorldRestoreAudit? _audit = audit;
 	private readonly IRestoredWorldEntitySource? _worldEntities = worldEntities;
 	private readonly IRestoredWorldItemSource? _restoredWorldItems = restoredWorldItems;
-	private long? _deferredGeyserSince;
-	private long? _deferredGeyserLastGrowth;
-	private int _deferredGeyserLive = -1;
-	private bool _deferredGeyserLogged;
 
 	/// <summary>
 	/// Host: a restored cut is waiting for the world-entry seam — the Runtime's
@@ -135,71 +131,24 @@ internal sealed class RestoredWorldFactReplay(
 				_audit.LiveWriteFinished(WorldRestoreHalf.WorldFacts, factSequence, complete: true, refused: [], summary: "the restored cut carried no live-world fact to write");
 			}
 
-			_deferredGeyserSince = null;
-			_deferredGeyserLogged = false;
 			return;
 		}
 
 		// READ, do not take: only a replay whose every row landed commits.
 		var restore = _nativeFacts?.ReadPendingRestore() ?? NativeWorldFactRestore.Empty;
 
-		// The native geysers are instantiated while the layer fills in, so at the
-		// world-entry seam the live set can still be growing. Writing now would
-		// position-match the subset that happens to exist and release the handover as
-		// refused rows. Hold while the count GROWS (GeyserFillWait), release once it has
-		// stood still, and never hold past the ceiling: a set that flatlines is a real
-		// loss and is reported as one.
+		// The native geysers are instantiated while the layer fills in, but this seam runs once per
+		// generation and the rows are positioned against whatever that generation produced. Waiting for the
+		// live count to grow forked the result: 40.6 s of waiting applied 47 of 106 rows, and the moment the
+		// waiting stopped the same restore applied 107 of 107 (2026-11-29, .acceptance/continue-1 against
+		// fill-1/fill-2). So the write goes out now and reports exactly which rows the live set refused — no
+		// clock decides when a restore is applied.
 		if (restore.Geysers.Count > 0)
 		{
-			var live = _sink.LiveGeyserCount;
-			var grew = _deferredGeyserLive >= 0 && live > _deferredGeyserLive;
-			if (live != _deferredGeyserLive)
-			{
-				_deferredGeyserLive = live;
-				_log.LogInformation(
-					"[SaveFacts] the live geyser set is {Live} object(s) against the cut's {Saved} row(s).",
-					live,
-					restore.Geysers.Count);
-			}
-
-			if (live < restore.Geysers.Count)
-			{
-				var now = Stopwatch.GetTimestamp();
-				_deferredGeyserSince ??= now;
-				if (_deferredGeyserLastGrowth is null || grew)
-				{
-					_deferredGeyserLastGrowth = now;
-				}
-
-				if (!_deferredGeyserLogged)
-				{
-					_deferredGeyserLogged = true;
-					_log.LogInformation(
-						"[SaveFacts] the restored geysers are not all in the live world yet ({Live} of {Count} live); holding the restore while the set grows.",
-						live,
-						restore.Geysers.Count);
-				}
-
-				var stable = (now - _deferredGeyserLastGrowth!.Value) / (double)Stopwatch.Frequency;
-				var elapsed = (now - _deferredGeyserSince.Value) / (double)Stopwatch.Frequency;
-				if (GeyserFillWait.Holds(live, restore.Geysers.Count, stable, elapsed))
-				{
-					return;
-				}
-
-				_log.LogWarning(
-					"[SaveFacts] the live geyser set stopped at {Live} of {Count} row(s) after {Elapsed:F1} s; applying the restore so the refused rows are reported.",
-					live,
-					restore.Geysers.Count,
-					elapsed);
-			}
-			else
-			{
-				_deferredGeyserSince = null;
-				_deferredGeyserLastGrowth = null;
-				_deferredGeyserLive = -1;
-				_deferredGeyserLogged = false;
-			}
+			_log.LogInformation(
+				"[SaveFacts] the live geyser set is {Live} object(s) against the cut's {Saved} row(s); writing the restore now.",
+				_sink.LiveGeyserCount,
+				restore.Geysers.Count);
 		}
 
 		LiveWorldWriteOutcome blocks;

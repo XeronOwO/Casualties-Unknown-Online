@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Threading;
@@ -48,29 +49,40 @@ internal static class IpDirectFrames
 	{
 		var buffer = new byte[count];
 		var read = 0;
-		while (read < count)
-		{
-			if (timeoutMs > 0 && !stream.DataAvailable)
-			{
-				var deadline = Environment.TickCount + timeoutMs;
-				while (!stream.DataAvailable && Environment.TickCount < deadline)
-				{
-					Thread.Sleep(10);
-				}
 
-				if (!stream.DataAvailable)
+		// The socket's own read timeout is the wait: a read returns the moment bytes arrive and throws
+		// when the budget passes, so nothing here sleeps or polls DataAvailable (measured 2026-11-29: this
+		// method slept 10 ms a turn while the frame it wanted was already on the wire).
+		var previousTimeout = stream.ReadTimeout;
+		if (timeoutMs > 0)
+		{
+			stream.ReadTimeout = timeoutMs;
+		}
+
+		try
+		{
+			while (read < count)
+			{
+				var n = stream.Read(buffer, read, count - read);
+				if (n == 0)
 				{
 					return null;
 				}
-			}
 
-			var n = stream.Read(buffer, read, count - read);
-			if (n == 0)
+				read += n;
+			}
+		}
+		catch (IOException)
+		{
+			// Nothing readable inside the budget: the caller gets the same null as an EOF.
+			return null;
+		}
+		finally
+		{
+			if (timeoutMs > 0)
 			{
-				return null;
+				stream.ReadTimeout = previousTimeout;
 			}
-
-			read += n;
 		}
 
 		return buffer;

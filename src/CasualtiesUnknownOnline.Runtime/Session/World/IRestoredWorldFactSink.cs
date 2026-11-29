@@ -40,11 +40,10 @@ internal interface IRestoredWorldFactSink
 	LiveWorldWriteOutcome ApplyKeypadCodes(IReadOnlyList<KeypadEntryMsg> codes);
 
 	/// <summary>
-	/// How many native geysers the live world holds right now, active or not. The
-	/// world being generated is not enough: the geysers are instantiated while the
-	/// layer fills in, and the restore must not position-match a set that is still
-	/// growing. The replay reads this every frame and decides with
-	/// <see cref="GeyserFillWait"/> when the set has stopped growing.
+	/// How many native geysers the live world holds at the moment of the write. The
+	/// replay reports it beside the cut's row count, so a restore whose rows the live
+	/// set refused names both numbers; the write itself goes out at once and is never
+	/// held for this count to grow (2026-11-29: holding it applied 47 of 106 rows).
 	/// </summary>
 	int LiveGeyserCount { get; }
 

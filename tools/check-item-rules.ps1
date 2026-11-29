@@ -87,6 +87,23 @@ if ($null -ne $data.precheck -and $data.precheck.note) {
             Write-Host ("item-rules: REFUSED - the precheck names {0}:{1}, but that file has {2} line(s); the anchor was not read." -f $rel, $anchor.Groups['line'].Value, $lastLine)
             exit 1
         }
+
+        # THE ANCHOR MUST BE THE LINE IT NAMES (2026-11-29). A line number that exists can still point at a blank line, a
+        # comment or a brace - an anchor picked to satisfy the shape rather than to name the chain. So the line itself has
+        # to be code: after trimming it is not empty, does not start a comment, carries at least one identifier of four
+        # characters or more, and is not a line that only closes a scope.
+        if ($rel -match '\.cs$') {
+            $code = (Get-Content -LiteralPath $full -TotalCount ([int]$anchor.Groups['line'].Value))[-1]
+            $trimmed = ([string]$code).Trim()
+            $isComment = $trimmed.StartsWith('//', [System.StringComparison]::Ordinal) -or $trimmed.StartsWith('/*', [System.StringComparison]::Ordinal) -or $trimmed.StartsWith('*', [System.StringComparison]::Ordinal)
+            $bearsName = [regex]::IsMatch($trimmed, '[A-Za-z_][A-Za-z0-9_]{3,}')
+            $onlyBrace = $trimmed -match '^[{}();,]*$'
+            if ($trimmed.Length -eq 0 -or $isComment -or $onlyBrace -or -not $bearsName) {
+                Write-Host ("item-rules: REFUSED - the precheck names {0}:{1} - '{2}' - and that is not the line the chain runs through." -f $rel, $anchor.Groups['line'].Value, $trimmed)
+                Write-Host '  Name the line that produces the behaviour: a statement, a condition, a call.'
+                exit 1
+            }
+        }
     }
 }
 
@@ -97,6 +114,32 @@ if ($null -ne $data.precheck -and $null -ne $data.precheck.srcDirty -and [int]$d
     if (@($verdicts | Where-Object { $_ -match '(?i)\bdirty\b' }).Count -eq 0) {
         Write-Host ("item-rules: REFUSED - the precheck was recorded over {0} dirty src file(s) and no verdict says so." -f [int]$data.precheck.srcDirty)
         Write-Host '  Say it: broken (the precheck was taken over a dirty src: the order cannot be shown).'
+        exit 1
+    }
+}
+
+# A GATE LINE REMOVED IN SECRET (2026-11-29). "No gate weakened" was the clause nobody could check: a commit could drop
+# an assertion, pass every remaining test, and the list would still say kept. So the staged diff is read here - when a
+# marker or an assertion line leaves a gate test, one verdict must carry the word gate and say what went and why. The
+# check does not judge whether the removal was right; it refuses a silent one.
+$gateRemoved = @()
+Push-Location -LiteralPath $repo
+try {
+    $gateRemoved = @(& git diff --cached --numstat 2>$null | Where-Object {
+        $_ -match '^(?<added>\d+|-)\t(?<removed>\d+|-)\t(?<path>.+)$' -and
+        $Matches['path'] -match 'NormativeGates' -and
+        $Matches['removed'] -ne '-' -and [int]$Matches['removed'] -gt 0
+    } | ForEach-Object { $_ -replace '\t', '  ' })
+}
+finally {
+    Pop-Location
+}
+
+if ($gateRemoved.Count -gt 0) {
+    if (@($verdicts | Where-Object { $_ -match '(?i)\bgate' }).Count -eq 0) {
+        Write-Host ("item-rules: REFUSED - {0} gate file(s) lost line(s) in this commit and no verdict mentions a gate:" -f $gateRemoved.Count)
+        $gateRemoved | Select-Object -First 6 | ForEach-Object { Write-Host "    $_" }
+        Write-Host '  Say it: broken (a gate line went: which, why, and what it covered).'
         exit 1
     }
 }

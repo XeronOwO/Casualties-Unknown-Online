@@ -65,6 +65,7 @@ internal sealed class CargoPodCase : AcceptanceCase
 		Require(Value(accepted, "count").ToString() == "1", "expected exactly one accepted cargo descent: " + accepted);
 		await CheckLayerCutAsync(context, startMark, cancellationToken).ConfigureAwait(false);
 		await ContinueWithCargoAsync(context, cancellationToken).ConfigureAwait(false);
+		await ReconnectWithCargoAsync(context, cancellationToken).ConfigureAwait(false);
 	}
 
 	private static async Task ContinueWithCargoAsync(CaseContext context, CancellationToken cancellationToken)
@@ -76,13 +77,36 @@ internal sealed class CargoPodCase : AcceptanceCase
 		context.Note(await context.Session.WaitForMemberToFollowContinueAsync(memberId, cancellationToken).ConfigureAwait(false));
 		await WaitForPairAsync(context, depth: 10, cancellationToken).ConfigureAwait(false);
 
+		await CheckCargoOwnerAsync(context, "Continue", cancellationToken).ConfigureAwait(false);
+	}
+
+	private static async Task ReconnectWithCargoAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		Task<JsonElement> HostState() => context.Session.ActionAsync(context.Session.HostUrl, "state", cancellationToken);
+		var hostBefore = await HostState().ConfigureAwait(false);
+		var runId = Value(hostBefore, "runId").GetUInt64();
+		Require(runId != 0, "the host did not have an active run before the reconnect");
+
+		await context.Session.ActionAsync(context.Session.MemberUrl, "leave-world-intent", cancellationToken).ConfigureAwait(false);
+		await context.Session.ClearMemberSessionAsync(cancellationToken).ConfigureAwait(false);
+		var departed = await context.Session.ActionAsync(context.Session.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
+		Require(!Flag(departed, "active") && !Flag(departed, "inWorld"), "the guest never left its session: " + departed);
+		context.Note(await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false));
+		await WaitForPairAsync(context, depth: 10, cancellationToken).ConfigureAwait(false);
+		var hostAfter = await HostState().ConfigureAwait(false);
+		Require(Value(hostAfter, "runId").GetUInt64() == runId, "the host started a different run during the reconnect");
+		await CheckCargoOwnerAsync(context, "IP reconnect", cancellationToken).ConfigureAwait(false);
+	}
+
+	private static async Task CheckCargoOwnerAsync(CaseContext context, string transition, CancellationToken cancellationToken)
+	{
 		var guest = await WaitAsync(() => Probe(context, true, "read", cancellationToken),
 			state => Flag(state, "cargo") && Flag(state, "cargoVisible"), cancellationToken).ConfigureAwait(false);
 		var host = await Probe(context, false, "read", cancellationToken).ConfigureAwait(false);
-		context.Read("host after Continue", host);
-		context.Read("guest after Continue", guest);
+		context.Read("host after " + transition, host);
+		context.Read("guest after " + transition, guest);
 		Require(Flag(host, "ok") && !Flag(host, "cargo") && !Flag(host, "cargoVisible")
-			&& Flag(guest, "cargo") && Flag(guest, "cargoVisible"), "Continue did not restore cargo only to its owner");
+			&& Flag(guest, "cargo") && Flag(guest, "cargoVisible"), transition + " did not restore cargo only to its owner");
 	}
 
 	private static void AssertStillAtPod(JsonElement? state, string label) =>

@@ -162,6 +162,14 @@ The cases for deep layers still recorded native sprite and guest world diagnosti
 The [isolated placement test](../backlog/done/1.0-the-restore-cancels-its-own-wait.md#placement-recovery)
 also restored the previously absent stock geyser and its support cell across a restart.
 
+In the boxed-host repeat on CUO `0.1.0+edb0eb8b8f8f371095f31de9032e1087144bc3cf`,
+`save-continue-reentry` passed in 74.2 s with its archive in the sandbox drive view.
+The crash case restored the same three terrain cells, opened a new IP session
+over the restored world and brought the guest with its original saved marker back
+into that session. Its two host errors were the replacement process's two Steam
+initialization messages during offline startup. The fixture now follows the
+available IP controls and acknowledges the offline notice when the game offers it.
+
 ### Layer panel and Continue
 
 On game `26666273` and CUO `0.1.0+a4fdce957e8dea90750e6d2a6758d52ede685cd3`, the host saw
@@ -220,6 +228,17 @@ or ending active. The healthy host then approached the native scientist exit at
 The fixture moved the body to the exit and advanced dialogue timing. The native
 coroutines chose each branch. Both boxed clients exited after 87.8 s with the
 desktop display settings intact.
+
+`local-lab-complete-escape-20261130-03` used game `26666273` and CUO
+`0.1.0+edb0eb8b8f8f371095f31de9032e1087144bc3cf` in two separate boxes.
+The guest's native shot started escape. After the lab announcement, the door
+moved the guest to the surgery room. The fixture staged movement, local
+anesthetic and minigame hand targets. The native surgery opened all four
+clamps, removed cargo, accepted both hoses and unlocked the door. The final
+ascent opened `escapenote1`. The artwork prompt took the staged attack edge
+and opened `escapenote2`. The guest reached its own Escape screen on the
+same body while the host remained in the lab. The run finished in 89.1 s
+through cleanup. Both clients exited and the desktop display settings matched.
 
 ## Runtime frame baseline
 

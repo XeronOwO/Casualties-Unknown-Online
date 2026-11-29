@@ -459,6 +459,7 @@ docs/development/agent-reference.md | keep | spec | docs/backlog/resolved/biling
 docs/development/handoff.md | keep | index | docs/README.md
 docs/development/native-parity.md | keep | spec | docs/architecture/surfaces.md
 docs/development/release-baseline-audit.md | keep | claim | docs/README.md
+docs/development/runtime-frame-baseline.md | keep | claim | docs/development/release-baseline-audit.md
 docs/architecture/surfaces.md | keep | spec | docs/architecture/README.md
 docs/design/AGENTS.md | keep | spec | docs/architecture/surfaces.md
 docs/contracts/design-comprehension-baseline.txt | keep | loaded | tests/CasualtiesUnknownOnline.NormativeGates.Tests/DesignComprehensionGateTests.cs

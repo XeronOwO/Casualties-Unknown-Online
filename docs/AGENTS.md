@@ -63,3 +63,7 @@ detail lives in `how-to/` or `internals/`, linked, never duplicated.
   [`standard/document-size-baseline.txt`](standard/document-size-baseline.txt); `DocumentSizeGateTests` lets that list only
   shrink — a page that comes under the ceiling leaves it, nothing joins it, and no page grows past its own row. (User,
   2026-11-29: "any document written so long that even you would not read it is meaningless — clean it up or delete it.")
+- **A cited reading has its copy in the repository.** What the repository ignores — the acceptance directory,
+  `reversing/`, build output, a log — is not evidence a page can argue from. A reading that changes a decision goes into
+  the page or `evidence/` with its artifact identity; raw output stays local. (User, 2026-11-29: "does full-75 even go
+  into git? you are citing a void.")

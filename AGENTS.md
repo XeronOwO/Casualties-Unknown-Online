@@ -20,6 +20,38 @@ the work, not be a dead letter).
 Machine facts and personal working notes live in the gitignored `AGENTS.local.md` and in the `*.local.md` sibling of
 each step. Never let the instruction set outgrow the session's load budget.
 
+## The card — take the constraint before the action
+
+This card exists because I repeatedly did the work correctly and the rule wrongly: the gate caught it at the commit, not
+I at the hand. A gate judges the result; the card judges the moment before the hand moves. Each line is the operative
+half of a rule that already exists in this repository, placed where the action starts. The card is read at the top of
+every round together with step 0, and it travels inside every compression summary.
+
+0. **Before any action**, name the class of thing being touched, write that class's line into the work item's first
+   note, and only then write a file, change code, commit or start a run. An action taken without that line is redone.
+1. **Writing or editing a document**: who opens it, and when? At most 400 lines, at most 5,120 bytes for an instruction
+   file; every reading it cites has a copy in the repository (a gitignored path is a void a reader cannot open); no
+   machine path, host name, account or key anywhere in the tree.
+2. **Changing code**: the four lines exist before the first edit — the reading, the line that produces it, the chain
+   from the player's action to that line, and why removing it is the cause and not the symptom; the step's two rule
+   files were read in full this round; no check is deleted or weakened to make the change land; a tracked file is edited
+   with the editing tool, never assembled or rewritten through the shell.
+3. **Committing**: build, test and format green; the staged diff re-read for machine facts and for references a reader
+   cannot open; the delivery checklist filled with evidence; a user's wording changed only where the user pointed.
+4. **Running acceptance**: every row's own wait and round trip is already cut to the bone — what measures nothing is
+   deleted, serial trips are one trip — before a single batch starts; a batch is the last reading, never a probe;
+   "change a line, run, look" is forbidden.
+5. **Quoting the user**: read the Chinese as written and keep the words verbatim; never translate into English in order
+   to understand it; a correction becomes a rule or a ticket diff in the same round, never "understood".
+6. **Before compressing context**: land the pits, the decisions and the constraints; the summary carries this card
+   verbatim, or the compression does not count.
+7. **Ending a turn**: one message ends the turn — answer, then continue with a call; a wait is event-driven (a job
+   notice, a read-back), never a sleep and never a second `job_output(wait: true)` on the same job.
+8. **Not touching the person's things**: windows, focus and foreground stay as they are; a process kill or a delete
+   first proves its object and its count.
+9. **Saying "I do not know"**: a reading comes from a run; nothing unverified is called done; an inference is never
+   written as a measurement.
+
 [REF] Design corpus `docs/design/` (mechanics, surfaces, items — read it before building any acceptance fixture) · Docs standard `docs/AGENTS.md` · Architecture `docs/architecture/current.md` · Decisions `docs/decisions/active.md` ·
 Evidence `docs/evidence/verification.md` · Backlog `docs/backlog/README.md` · Acceptance `docs/acceptance/AGENTS.md` ·
 Agent detail `docs/development/agent-reference.md`

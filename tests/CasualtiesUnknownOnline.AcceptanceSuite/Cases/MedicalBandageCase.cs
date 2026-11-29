@@ -165,7 +165,7 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 		context.Read("minigame before the gesture", live);
 		// The roll's own window is about twenty-five degrees wide (`BandageMinigame.cs:77-84`), and the game stamps
 		// `holdingBandage` only when the hand sits inside it on the frame the attack key goes down. The hand has to be STEPPED
-		// onto the roll, not merely parked on the ring: `.acceptance/band-22` reported `angle:0, handAngle:75, handMagnitude:250`
+		// onto the roll, not merely parked on the ring: a 2026-11-25 reading reported `angle:0, handAngle:75, handMagnitude:250`
 		// for the whole gesture, so the hand was on the ring 75 degrees away from the window and the press could never arm it.
 		var stepToTheRoll = Number(live, "angle") - Number(live, "handAngle");
 		Require(Boolean(live, "hasMain") && Text(live, "kind").Length > 0, "the bandage minigame is not open: " + Raw(live));
@@ -228,17 +228,17 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 				("step", "5")).ConfigureAwait(false);
 			context.Read("hand parked on the roll", park);
 			// Walk the hand INTO the roll's window before the press: `step` is the recipe's per-frame increment (not the angle to
-			// arrive at), so a delta of -75 stepped the hand past the window and round to 269 degrees (measured 2026-11-26,
-			// band-23). Six degrees a frame reaches the window from 75 in about a dozen frames.
+			// arrive at), so a delta of -75 stepped the hand past the window and round to 269 degrees (measured
+			// 2026-11-26). Six degrees a frame reaches the window from 75 in about a dozen frames.
 			// 30 attempts (1.8 s) was too short: the minigame's own update only begins once `currentMinigame` is
-			// set, which on this build arrived about twenty seconds after `limb-use` (measured 2026-11-29, band-6:
+			// set, which on this build arrived about twenty seconds after `limb-use` (measured 2026-11-29:
 			// `down 1660` while the first `c1` frame was 1671, and the loop had already timed out).
 			for (var attempt = 0; attempt < 300; attempt++)
 			{
 				var now = await context.MemberRecipeAsync("minigame-live", cancellationToken).ConfigureAwait(false);
 				// `c0`/`c1` is the postfix's own record of `UpdateHandVisuals` running: `pre;` alone does not prove it,
 				// because the drive records `pre;` in the physics pass and the minigame's update can still be absent
-				// (measured 2026-11-29, band-5: `pre;` was present while `down 1761` sat ten frames before the first
+				// (measured 2026-11-29: `pre;` was present while `down 1761` sat ten frames before the first
 				// `c1` at 1771, so the wrap still never saw the edge).
 				if (Math.Abs(Number(now, "handAngle") - Number(now, "angle")) <= 20
 					&& (Raw(now).Contains("c1", StringComparison.Ordinal) || Raw(now).Contains("c0", StringComparison.Ordinal)))
@@ -275,7 +275,7 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 				("button", "0")).ConfigureAwait(false);
 			await Task.Delay(150, cancellationToken).ConfigureAwait(false);
 			// Which replaced call site took the staged edge, and in which frame: `keyDownAnswers` moves without the hand's own
-			// `UpdateHandVisuals` ever seeing it (measured 2026-11-26, band-21), so the trail names the frame of every DOWN probe.
+			// `UpdateHandVisuals` ever seeing it (measured 2026-11-26), so the trail names the frame of every DOWN probe.
 			context.Read(
 				"the down probes",
 				await context.MemberRecipeAsync("down-trail", cancellationToken).ConfigureAwait(false));
@@ -298,8 +298,8 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 			// The press has to land while the hand is already on the ring: the drive places the hand inside the physics
 			// stage, so its first placement can arrive a frame or more after `start`. A fixed wait pressed too early in a
 			// slice and the hand was still at its first position, 75 degrees off the roll, where the wrap's own dot
-			// product is 0.26 against its > 0.9 window and the start never takes (measured 2026-11-26 08:05: `band-36`
-			// alone walks `roll75hand90h1`, `park-3` in a slice stays `roll0hand345h0` for the whole gesture).
+			// product is 0.26 against its > 0.9 window and the start never takes (measured 2026-11-26 08:05: one row
+			// alone walked `roll75hand90h1`, while in a slice the hand stayed `roll0hand345h0` for the whole gesture).
 			var standby = DateTime.UtcNow + TimeSpan.FromSeconds(5);
 			while (DateTime.UtcNow < standby)
 			{

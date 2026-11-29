@@ -71,8 +71,11 @@ internal sealed class BlockIdleDriftCase : AcceptanceCase
 		// The host reconciles a drifted table on its 60 s step (a difference, never a blind resend).
 		// A member that entered before that write heals on the first step; the case waits for it
 		// rather than asserting instant agreement, and records how long the heal took.
+		// The window is one step plus a margin, not the 150 s the row used to carry: a 2026-11-29 reading still had the
+		// band apart at the 150 s ceiling (166.9 s for the row, a FAIL), and no reconcile line appeared at all between
+		// 09:58:41 and 10:01:23 — so the extra two periods only bought wall, never a heal.
 		var waited = TimeSpan.Zero;
-		while (differences > 0 && waited < TimeSpan.FromSeconds(150))
+		while (differences > 0 && waited < TimeSpan.FromSeconds(70))
 		{
 			await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
 			waited += TimeSpan.FromSeconds(5);

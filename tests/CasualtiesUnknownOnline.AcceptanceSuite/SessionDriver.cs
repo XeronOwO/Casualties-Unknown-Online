@@ -582,7 +582,7 @@ internal sealed class SessionDriver(Options options)
 		while (deadline.Elapsed < JoinBudget)
 		{
 			// The member's own state and the host's roster are independent round trips; asking them one after another
-			// made every wait round cost their sum (measured 2026-11-29: 2.3 s a round on `full-75`'s rejoins).
+			// made every wait round cost their sum (measured 2026-11-29: 2.3 s a round while the member rejoined).
 			var stateTask = ActionAsync(_options.MemberUrl, "state", cancellationToken);
 			var rosterTask = ReadMembersAsync(cancellationToken);
 			await Task.WhenAll(stateTask, rosterTask).ConfigureAwait(false);
@@ -671,7 +671,7 @@ internal sealed class SessionDriver(Options options)
 		{
 			// The three reads are independent round trips: the member's own state, the host's roster and the host's own
 			// state. Asking them one after another cost about a second on every round of a continue row's rejoin
-			// (measured 2026-11-29: `full-75`'s late-join waited 41.4 s inside this loop).
+			// (measured 2026-11-29: the late-join row waited 41.4 s inside this loop).
 			var roundState = ActionAsync(_options.MemberUrl, "state", cancellationToken);
 			var roundRoster = ReadMembersAsync(cancellationToken);
 			var roundHostState = ActionAsync(_options.HostUrl, "state", cancellationToken);
@@ -1286,19 +1286,16 @@ internal sealed class SessionDriver(Options options)
 
 	public async Task<string> CloseOurPanelAsync(CancellationToken cancellationToken)
 	{
-		var closed = new List<string>(3);
-		foreach (var (url, who) in new[] { (_options.HostUrl, "host"), (_options.MemberUrl, "member") })
+		// Both clients are asked at once: each side costs two round trips (our panel, the game's
+		// own panels), and the two sides share nothing. Measured 2026-11-29: the serial pair cost
+		// 0.6-0.8 s on every row of the batch.
+		var parties = await Task.WhenAll(
+			ClosePanelAtAsync(_options.HostUrl, "host", cancellationToken),
+			ClosePanelAtAsync(_options.MemberUrl, "member", cancellationToken)).ConfigureAwait(false);
+		var closed = new List<string>(5);
+		foreach (var party in parties)
 		{
-			var answer = await CloseWindowAsync(url, cancellationToken).ConfigureAwait(false);
-			closed.Add(who + (IsTrue(answer, "visible") ? " still shows its panel" : " panel closed"));
-
-			// The game's own panels go down with ours: the medical view holds the camera and the body a heal writes
-			// (the leftovers are undone after this call), and an open wound view takes the pause key first.
-			var gamePanels = await CloseGamePanelsAsync(url, who, cancellationToken).ConfigureAwait(false);
-			if (gamePanels.Length > 0)
-			{
-				closed.Add(gamePanels);
-			}
+			closed.AddRange(party);
 		}
 
 		// Closing the panel restores the game's background input on that very frame, and a key
@@ -1307,6 +1304,23 @@ internal sealed class SessionDriver(Options options)
 		// input restored` beside them, and passed alone). Two rendered frames put the row past it.
 		closed.Add(await WaitForRenderedFramesAsync(_options.HostUrl, 2, cancellationToken).ConfigureAwait(false));
 		return string.Join(", ", closed);
+	}
+
+	private async Task<List<string>> ClosePanelAtAsync(string url, string who, CancellationToken cancellationToken)
+	{
+		var closed = new List<string>(2);
+		var answer = await CloseWindowAsync(url, cancellationToken).ConfigureAwait(false);
+		closed.Add(who + (IsTrue(answer, "visible") ? " still shows its panel" : " panel closed"));
+
+		// The game's own panels go down with ours: the medical view holds the camera and the body a heal writes
+		// (the leftovers are undone after this call), and an open wound view takes the pause key first.
+		var gamePanels = await CloseGamePanelsAsync(url, who, cancellationToken).ConfigureAwait(false);
+		if (gamePanels.Length > 0)
+		{
+			closed.Add(gamePanels);
+		}
+
+		return closed;
 	}
 
 	/// <summary>
@@ -1368,7 +1382,7 @@ internal sealed class SessionDriver(Options options)
 			// falls through the rejoin attempt to a rebuild must not pay the undo twice.
 			string? undoNote = null;
 			// The member's own state and the roster are read once per guarantee and reused by the row preconditions:
-			// re-asking the driver for them cost 1.66 s + 0.65 s on every row of `full-75` (105 s and 42 s over 63 rows).
+			// re-asking the driver for them cost 1.66 s + 0.65 s on every row (measured 2026-11-29: 105 s and 42 s over 63 rows).
 			JsonElement? memberState = null;
 			string[]? lastMembers = null;
 			async Task<string> UndoAsync()
@@ -1407,7 +1421,7 @@ internal sealed class SessionDriver(Options options)
 			}
 
 			// The roster and the member's own id were read by the guarantee a moment ago; asking the driver for them a
-			// second time cost 1.66 s + 0.65 s on every row of `full-75` (105 s and 42 s over 63 rows). The fresh read
+			// second time cost 1.66 s + 0.65 s on every row (measured 2026-11-29: 105 s and 42 s over 63 rows). The fresh read
 			// stays for the rebuild path and for a roster that names more than this guest, where the extra round trip is
 			// the point.
 			async Task<string> EnsureSingleMemberCheaplyAsync()
@@ -1434,7 +1448,7 @@ internal sealed class SessionDriver(Options options)
 			{
 				var notes = new List<string>(2);
 				// The ground probe and the slot probe are independent questions asked of different clients, so they go
-				// out together: `full-75` paid `slot probe` 190.8 s and the ground probe ~2 s on every row that digs,
+				// out together: a 2026-11-29 run paid `slot probe` 190.8 s and the ground probe ~2 s on every row that digs,
 				// always one after the other (2026-11-29).
 				var groundTask = GroundNoteAsync();
 				var slotsTask = SlotNoteAsync(cancellationToken);
@@ -1476,7 +1490,7 @@ internal sealed class SessionDriver(Options options)
 			}
 
 			// The member's own state is an independent round trip, so it is asked while the host's answer arrives
-			// (measured 2026-11-29: `member state` 0.65 s on 64 rows of `full-75`). Both reads answer null instead of
+			// (measured 2026-11-29: `member state` 0.65 s on 64 rows). Both reads answer null instead of
 			// throwing, so the extra ask stays harmless on the rebuild path where the host is not in a world.
 			var memberStateTask = TryStateAsync(_options.MemberUrl, cancellationToken);
 			var hostState = await TryStateAsync(_options.HostUrl, cancellationToken).ConfigureAwait(false);
@@ -1518,7 +1532,7 @@ internal sealed class SessionDriver(Options options)
 					// live however each client describes itself (measured 2026-11-12).
 					// The undo and the roster read are independent round trips; asking both at once takes the cheaper
 					// of the two instead of their sum (measured 2026-11-29: `leftovers undone` 1.9 s and `member list`
-					// 1.66 s on 63 rows of `full-75` — 169.8 s of its 1,564.1 s waiting for the two in a row).
+					// 1.66 s on 63 rows (measured 2026-11-29: 169.8 s of a 1,564.1 s run waiting for the two in a row).
 					var undoneTask = UndoAsync();
 					var liveTask = IsLiveAsync();
 					await Task.WhenAll(undoneTask, liveTask).ConfigureAwait(false);
@@ -1660,7 +1674,7 @@ internal sealed class SessionDriver(Options options)
 
 		// The cell a player digs is the cell beside them, and the swing only reaches 4.5 units from the attacking
 		// hand (`Body.cs:2036`). A world can offer a hurtable cell twenty units away, which the row then aims at and
-		// the swing never meets (measured 2026-11-29, `full-71`: the body at (10.7,462.6), the cell at 8,483, and
+		// the swing never meets (measured 2026-11-29: the body at (10.7,462.6), the cell at 8,483, and
 		// `count 0` on a swing whose own ray was correct). So the guarantee asks for a cell inside the hand's reach,
 		// and a world without one is repaired or rebuilt like a world without breakable ground.
 		var at = await RecipeAtAsync(_options.HostUrl, "body-motion", new Dictionary<string, string>(), cancellationToken).ConfigureAwait(false);
@@ -1797,7 +1811,7 @@ internal sealed class SessionDriver(Options options)
 	private async Task<string> SlotNoteAsync(CancellationToken cancellationToken)
 	{
 		// Both ends are asked at once: the probe is two round trips and the guarantee runs it before every row, so
-		// serially it spent 190.8 s of `full-75`'s 1,564.1 s setup doing nothing but waiting for the other client.
+		// serially it spent 190.8 s of a 1,564.1 s setup doing nothing but waiting for the other client.
 		var ends = Ends;
 		var hostRoom = HasCarrySlotAsync(ends[0].Url, ends[0].Who, cancellationToken);
 		var memberRoom = HasCarrySlotAsync(ends[1].Url, ends[1].Who, cancellationToken);

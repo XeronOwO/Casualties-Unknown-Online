@@ -4,22 +4,21 @@ Procedure: [docs/acceptance/workflow.md](../../acceptance/workflow.md). Why: [wh
 
 ## One session, many rows
 
-- Start the clients once and judge every row the batch set out to; a batch that judged no row failed — build the
-  capability first.
-- **Suite wall budget: 480 s**, read from the suite's own report. A run whose measured cost would exceed it is replaced
-  by slices of six to ten rows; an overrun is a batch defect, fixed by removing the cost the measurement names — never
-  by skipping rows or calling a red row green.
+- Start the clients once and judge every row the batch set out to; a batch that judged no row failed.
+- **No run until every row's own time has been cut to the bone**: inventory each row's waits and round trips, remove
+  every one that does not measure the mechanic, build and pass the gates, and only then run one batch. A batch buys a
+  reading, not an attempt at getting faster.
+- **Suite wall budget: 480 s** from the report. Over it, run slices of six to ten rows; an overrun is a batch defect, fixed
+  by removing the cost the measurement names — never by skipping rows or calling a red row green.
 - At most two batches per row, then the next ticket; two without a reading means the code, not the fixture.
-- For a diagnosis, run one case at a time; the batch is for rows already ready.
-- A batch is the last reading, never a status check: a red row is fixed on its own single-case run, and the full batch
-  runs only when every row is green by itself.
+- For a diagnosis, run one case at a time; a batch is the last reading, never a status check, and no row is fixed inside
+  it.
 
 ## The clients stay up
 
 - A client restarts only for a source change or a deploy; a declaration or recipe change is re-declared in the same
   session.
-- A stuck fixture is not a third: use the game's state paths (reopen the view, re-enter the world) or record it as the
-  reading.
+- A stuck fixture is not a third: use the game's state paths, or record it as the reading.
 
 ## Every row on its own evidence
 
@@ -42,8 +41,8 @@ Procedure: [docs/acceptance/workflow.md](../../acceptance/workflow.md). Why: [wh
 
 ## Two ways to drive
 
-- In-process is the default, and extending that channel is ordinary tooling work; OS-level input (`AcceptanceHost
-  input …`) needs the user's authorisation, after in-process cannot reach the row.
+- In-process is the default; extending that channel is ordinary tooling work. OS-level input needs the user's
+  authorisation, after in-process cannot reach the row.
 
 ## Close the clients before touching `src/`
 

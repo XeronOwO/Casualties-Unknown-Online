@@ -116,11 +116,14 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 				// early finds cells the grid calls breakable with nothing to hit (measured 2026-11-22: twelve scans four
 				// seconds apart all came back empty, and the same pairing offered grounded cells once the world had
 				// settled). The row waits like a player watching the world load rather than calling it a defect.
-				await Task.Delay(1500, cancellationToken).ConfigureAwait(false);
+				// 800 ms, not 1500: a 2026-11-29 reading spent 27 s in this loop with no note inside it, and a scan that
+				// offers nothing repeats anyway (2026-11-29).
+				await Task.Delay(800, cancellationToken).ConfigureAwait(false);
 				// Each retry reaches further out, the way a player walks to the nearest wall instead of giving up on the
 				// patch of floor it happens to stand on (measured 2026-11-22: two runs in a row offered twenty-four cells
 				// inside radius 16 and not one of them carried a `BlockGround` collider).
-				candidates = await FindBreakableCellsAsync(context, cancellationToken, 16 + (scan * 8), 24 + (scan * 24)).ConfigureAwait(false);
+				candidates = await FindBreakableCellsAsync(context, cancellationToken, 16 + (scan * 8), 12 + (scan * 6)).ConfigureAwait(false);
+				context.Read($"host-scan-{scan}", JsonSerializer.SerializeToElement(new { offered = candidates.Count, radius = 16 + (scan * 8) }));
 				// A re-scan offers cells the world grid calls breakable; a collider tagged `BlockGround` is what a swing
 				// can hurt (`Body.cs:2162-2168`). Measured 2026-11-22: the re-scan offered (2,502) with nothing at the
 				// centre. The re-scan keeps a grounded order when it has one and keeps the rest behind it, the same way
@@ -333,9 +336,9 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 			lastReason);
 
 		// Standing beside the cell is not the same as staying there. The aim that follows takes seconds, and a floor
-		// an earlier row dug out sits under the step: the body falls off while the crosshair is being placed. `full-74`
-		// read the result — the aim locked on (19,474) while the body had fallen to (19.334,458.616), 15.4 units below
-		// it, so the hand's 4.5-unit ray met nothing and the row failed on `count 0`. A player steps back onto ground
+		// an earlier row dug out sits under the step: the body falls off while the crosshair is being placed. A
+		// 2026-11-29 reading caught it — the aim locked on (19,474) while the body had fallen to (19.334,458.616),
+		// 15.4 units below it, so the hand's 4.5-unit ray met nothing and the row failed on `count 0`. A player steps back onto ground
 		// they can stand on and picks the wall from there; the row settles first and, when the body drifts, asks the
 		// world for a cell beside where the body now stands and walks to that one.
 		await Task.Delay(400, cancellationToken).ConfigureAwait(false);
@@ -349,7 +352,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 			var fresh = await context.RecipeAsync(
 				"block-find-breakable",
 				cancellationToken,
-				("count", "12"),
+				("count", "6"),
 				("minOffset", "1"),
 				("radius", "10")).ConfigureAwait(false);
 			context.Read("host-breakable-after-the-drift", fresh);
@@ -362,7 +365,9 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 					.ToList()
 				: [];
 			var stayed = false;
-			foreach (var candidate in besideTheDrift.Take(6))
+			// Three candidates, 400 ms each: a body either stays where the row put it or is falling by the
+			// second read, and a 2026-11-29 reading paid 1.3 s a candidate on twelve of them.
+			foreach (var candidate in besideTheDrift.Take(3))
 			{
 				var stepper = await context.RecipeAsync(
 					"body-place",
@@ -370,7 +375,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 					("x", (candidate.X + 0.5 + 2.2).ToString(CultureInfo.InvariantCulture)),
 					("y", (candidate.Y + 0.5).ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
 				context.Read($"host-body-placed-beside-the-drifted-cell-{candidate.X}-{candidate.Y}", stepper);
-				await Task.Delay(700, cancellationToken).ConfigureAwait(false);
+				await Task.Delay(400, cancellationToken).ConfigureAwait(false);
 				var stay = await context.RecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
 				var stayDistance = Distance(Double(stay, "posX"), Double(stay, "posY"), candidate.X + 0.5, candidate.Y + 0.5);
 				context.Read($"host-body-motion-beside-the-drifted-cell-{candidate.X}-{candidate.Y}", stay);
@@ -426,7 +431,7 @@ internal sealed class WorldFingerprintCase(string name = "world-fingerprint") : 
 		// 2026-11-22: a staged (662, 384) came back as input (1728, -159)), so the client projects the block, reads back
 		// the world point of the pointer it just staged, and corrects until the crosshair is on the block's centre.
 		// A console left open by an earlier row freezes the game's aim: `PlayerCamera.HandleInput` returns before it
-		// writes `targetLookPos` while `ConsoleScript.instance.active` is set (measured 2026-11-29, `full-70`: every
+		// writes `targetLookPos` while `ConsoleScript.instance.active` is set (measured 2026-11-29: every
 		// aim of `world-fingerprint-after-mutation` read `consoleActive:true` and `lookX 0`). A person closes the
 		// console before aiming; the row does the same through the game's own field.
 		var closedConsole = await context.RecipeAsync("console-close", cancellationToken).ConfigureAwait(false);

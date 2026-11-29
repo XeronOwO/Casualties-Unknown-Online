@@ -38,6 +38,8 @@ The frame of every round; [why.md](why.md) holds what measured these checks.
   print is not a read. Enter it with `-Intent` (the plan and the rule that binds it) or the printer refuses.
 - A user correction is a rule change: land it where it is read, in checkable words, and sweep every file that states or
   contradicts it - in the same round.
+- The summary written when compressing carries the root `AGENTS.md` card and the walked steps' constraints; without
+  them it is not a compression.
 
 ## The documents outrank the plan
 

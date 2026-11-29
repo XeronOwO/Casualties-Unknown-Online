@@ -5,7 +5,6 @@ docs/acceptance/lessons.md 540
 docs/acceptance/workflow.md 453
 docs/architecture/current.md 572
 docs/architecture/save-archive-format.md 731
-docs/backlog/todo/1.0-the-rejoined-member-keeps-its-own-id-for-a-seated-item.md 463
 docs/backlog/README.md 575
 docs/backlog/done/1.0-acceptance-failure-paths-and-update-replay.md 641
 docs/backlog/done/1.0-acceptance-suite.md 561

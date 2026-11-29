@@ -1385,6 +1385,10 @@ internal sealed class SessionDriver(Options options)
 			// re-asking the driver for them cost 1.66 s + 0.65 s on every row (measured 2026-11-29: 105 s and 42 s over 63 rows).
 			JsonElement? memberState = null;
 			string[]? lastMembers = null;
+			// The host's own state is read once and answers both questions the guarantee asks of it: whether the
+			// host stands in a world, and which members its run names. Asking the driver twice for one reading cost
+			// 1.66 s on every row (measured 2026-11-29: 105 s of a 1,564.1 s run over 63 rows).
+			JsonElement? hostState = null;
 			async Task<string> UndoAsync()
 			{
 				if (leftovers == CaseLeftovers.None)
@@ -1409,7 +1413,9 @@ internal sealed class SessionDriver(Options options)
 			// of the eight answered "breakable ground=no" alone; the world that replaced it was only another lottery).
 			async Task<bool> IsLiveAsync()
 			{
-				var members = await ReadMembersAsync(cancellationToken).ConfigureAwait(false);
+				var members = hostState is { } stateReading && MembersOf(stateReading) is { } listed
+					? listed
+					: await ReadMembersAsync(cancellationToken).ConfigureAwait(false);
 				lastMembers = members;
 				if (members.Length > 0)
 				{
@@ -1493,7 +1499,7 @@ internal sealed class SessionDriver(Options options)
 			// (measured 2026-11-29: `member state` 0.65 s on 64 rows). Both reads answer null instead of
 			// throwing, so the extra ask stays harmless on the rebuild path where the host is not in a world.
 			var memberStateTask = TryStateAsync(_options.MemberUrl, cancellationToken);
-			var hostState = await TryStateAsync(_options.HostUrl, cancellationToken).ConfigureAwait(false);
+			hostState = await TryStateAsync(_options.HostUrl, cancellationToken).ConfigureAwait(false);
 			// The rebuild below costs a world load, and its trigger is two booleans; naming them makes the next
 			// batch's sixty-second setup a reading instead of a guess (measured 2026-11-29: remote-removal paid
 			// 60.9 s here right after host-after-continue, whose own last state read inWorld true, and the
@@ -1540,7 +1546,12 @@ internal sealed class SessionDriver(Options options)
 					if (await liveTask.ConfigureAwait(false))
 					{
 						Timeline?.Invoke("  " + Stage("member list"));
-						return await RestoreMemberKitAsync(cancellationToken).ConfigureAwait(false) + undone + await PrepareAsync().ConfigureAwait(false) + "the host's run holds the member; " + await EnsureSingleMemberCheaplyAsync().ConfigureAwait(false);
+						// The kit check reads the member's own bag and the slot probe reads its slots: two questions
+						// asked of one client, so they go out together instead of one after the other.
+						var kitTask = RestoreMemberKitAsync(cancellationToken);
+						var prepareTask = PrepareAsync();
+						await Task.WhenAll(kitTask, prepareTask).ConfigureAwait(false);
+						return await kitTask.ConfigureAwait(false) + undone + await prepareTask.ConfigureAwait(false) + "the host's run holds the member; " + await EnsureSingleMemberCheaplyAsync().ConfigureAwait(false);
 					}
 				}
 
@@ -1555,7 +1566,10 @@ internal sealed class SessionDriver(Options options)
 					var undone = await undoneTask.ConfigureAwait(false);
 					if (await liveTask.ConfigureAwait(false))
 					{
-						return await RestoreMemberKitAsync(cancellationToken).ConfigureAwait(false) + undone + await PrepareAsync().ConfigureAwait(false) + "the host kept its run; the member rejoined it: " + memberNote
+						var kitTask = RestoreMemberKitAsync(cancellationToken);
+						var prepareTask = PrepareAsync();
+						await Task.WhenAll(kitTask, prepareTask).ConfigureAwait(false);
+						return await kitTask.ConfigureAwait(false) + undone + await prepareTask.ConfigureAwait(false) + "the host kept its run; the member rejoined it: " + memberNote
 							+ "; " + await EnsureSingleMemberCheaplyAsync().ConfigureAwait(false);
 					}
 				}
@@ -1584,6 +1598,12 @@ internal sealed class SessionDriver(Options options)
 	}
 
 	/// <summary>
+	/// The host's <c>startingsupplies</c> setting, read once: it is host configuration and nothing inside a batch
+	/// rewrites it.
+	/// </summary>
+	private string? _startingsupplies;
+
+	/// <summary>
 	/// The game grants the member's opening kit once per process: the member's body outlives the world, so a rebuilt
 	/// world never re-grants it, and a row that empties the member's hands leaves the next row measuring that defect.
 	/// The row edge restores the game's own plan through the game's own creation call (`item-provide mode=create`, the
@@ -1592,11 +1612,18 @@ internal sealed class SessionDriver(Options options)
 	/// </summary>
 	private async Task<string> RestoreMemberKitAsync(CancellationToken cancellationToken)
 	{
-		var setting = await RecipeAtAsync(_options.HostUrl, "run-setting-read", new Dictionary<string, string> { ["key"] = "startingsupplies" }, cancellationToken).ConfigureAwait(false);
-		var value = setting is { ValueKind: JsonValueKind.Object } settingValue
-			? string.Equals(StringValue(settingValue, "error"), "unknown-key", StringComparison.Ordinal) ? "0" : StringValue(settingValue, "value")
-			: "0";
-		if (!string.Equals(value, "2", StringComparison.Ordinal))
+		// The setting is host configuration and nothing inside a batch rewrites it, so it is read once: asking it
+		// again before every row spent a round trip the rows never changed (measured 2026-11-29: one read per row
+		// of 63).
+		if (_startingsupplies is null)
+		{
+			var setting = await RecipeAtAsync(_options.HostUrl, "run-setting-read", new Dictionary<string, string> { ["key"] = "startingsupplies" }, cancellationToken).ConfigureAwait(false);
+			_startingsupplies = setting is { ValueKind: JsonValueKind.Object } settingValue
+				? string.Equals(StringValue(settingValue, "error"), "unknown-key", StringComparison.Ordinal) ? "0" : StringValue(settingValue, "value")
+				: "0";
+		}
+
+		if (!string.Equals(_startingsupplies, "2", StringComparison.Ordinal))
 		{
 			return string.Empty;
 		}
@@ -1662,8 +1689,13 @@ internal sealed class SessionDriver(Options options)
 	/// </remarks>
 	private async Task<bool> HasBreakableGroundAsync(CancellationToken cancellationToken)
 	{
-		var reading = await RecipeAtAsync(_options.HostUrl, "block-find-breakable",
-			new Dictionary<string, string> { ["count"] = "3", ["minOffset"] = "0", ["radius"] = "16" }, cancellationToken).ConfigureAwait(false);
+		// The finder names the cells and the motion says where the body stands; the reach test below needs both, and
+		// the two are independent questions asked of one client, so they go out together.
+		var findTask = RecipeAtAsync(_options.HostUrl, "block-find-breakable",
+			new Dictionary<string, string> { ["count"] = "3", ["minOffset"] = "0", ["radius"] = "16" }, cancellationToken);
+		var motionTask = RecipeAtAsync(_options.HostUrl, "body-motion", new Dictionary<string, string>(), cancellationToken);
+		await Task.WhenAll(findTask, motionTask).ConfigureAwait(false);
+		var reading = await findTask.ConfigureAwait(false);
 		if (reading is not { } answer
 			|| !answer.TryGetProperty("count", out var count)
 			|| count.ValueKind != JsonValueKind.Number
@@ -1677,7 +1709,7 @@ internal sealed class SessionDriver(Options options)
 		// the swing never meets (measured 2026-11-29: the body at (10.7,462.6), the cell at 8,483, and
 		// `count 0` on a swing whose own ray was correct). So the guarantee asks for a cell inside the hand's reach,
 		// and a world without one is repaired or rebuilt like a world without breakable ground.
-		var at = await RecipeAtAsync(_options.HostUrl, "body-motion", new Dictionary<string, string>(), cancellationToken).ConfigureAwait(false);
+		var at = await motionTask.ConfigureAwait(false);
 		var hereX = at is { } motion ? Number(motion, "posX") : double.NaN;
 		var hereY = at is { } motionY ? Number(motionY, "posY") : double.NaN;
 
@@ -2691,23 +2723,31 @@ internal sealed class SessionDriver(Options options)
 	public async Task<string[]> ReadMembersAsync(CancellationToken cancellationToken)
 	{
 		var state = await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
+		return MembersOf(state) ?? [];
+	}
+
+	/// <summary>
+	/// The ids one state reading names as its run's members, or null when the reading carries no roster at all: a
+	/// host outside a world answers without one, and a caller must not read that absence as an empty run.
+	/// </summary>
+	private static string[]? MembersOf(JsonElement state)
+	{
 		if (state.ValueKind != JsonValueKind.Object)
 		{
-			return [];
+			return null;
 		}
 
 		// The driver answers its state facts at the top level; an older wrapper kept them under
 		// result, so both shapes are accepted.
-		var hasMembers = state.TryGetProperty("members", out var members);
-		if (!hasMembers
+		if (!state.TryGetProperty("members", out var members)
 			&& (!state.TryGetProperty("result", out var result) || !result.TryGetProperty("members", out members)))
 		{
-			return [];
+			return null;
 		}
 
 		if (members.ValueKind != JsonValueKind.Array)
 		{
-			return [];
+			return null;
 		}
 
 		return [.. members.EnumerateArray().Select(member => member.ValueKind == JsonValueKind.String ? member.GetString() ?? string.Empty : member.ToString())];

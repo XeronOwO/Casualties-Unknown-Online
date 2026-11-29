@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
@@ -13,7 +14,10 @@ internal sealed class StartingSuppliesCase : AcceptanceCase
 {
 	public override string Name => "starting-supplies";
 
-	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
+	public override Task RunAsync(CaseContext context, CancellationToken cancellationToken) =>
+		CheckMemberKitAsync(context, cancellationToken);
+
+	internal static async Task CheckMemberKitAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		// The game's grant is decided by the run's own dropdown (`WorldGeneration.cs:2576-2589`, values
 		// `none`/`light`/`full` = 0/1/2 from `RunSettings.cs:78`), so the row reads that number first and
@@ -34,20 +38,23 @@ internal sealed class StartingSuppliesCase : AcceptanceCase
 			_ => ["lantern", "dogfood", "waterbottle", "trashbag"],
 		};
 
-		var actual = string.Empty;
-		for (var wait = 0; wait < 40; wait++)
+		var budget = Stopwatch.StartNew();
+		using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(150));
+		string actual;
+		JsonElement? items;
+		do
 		{
-			var items = await context.MemberRecipeAsync("container-read", cancellationToken, ("mode", "local"), ("guest", "")).ConfigureAwait(false);
-			context.Read("member-items", items);
+			items = await context.MemberRecipeAsync("container-read", cancellationToken, ("mode", "local"), ("guest", "")).ConfigureAwait(false);
 			actual = Ids(items);
-			if (SameKit(actual, expected))
+			if (Boolean(items, "ok") && SameKit(actual, expected))
 			{
+				context.Read("member opening kit", items);
 				return;
 			}
-
-			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
 		}
+		while (budget.Elapsed < TimeSpan.FromSeconds(10) && await tick.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
 
+		context.Read("member opening kit", items);
 		throw new AssertionException(
 			$"the member carries [{actual}] on a '{value}' run ({SettingName(level)}), not the game's own plan [{string.Join(",", expected)}]");
 	}

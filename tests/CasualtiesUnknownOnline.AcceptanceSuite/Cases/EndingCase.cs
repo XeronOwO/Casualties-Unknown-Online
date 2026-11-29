@@ -17,6 +17,7 @@ internal sealed class EndingCase : AcceptanceCase
 		await FollowBreachToLabAsync(context, cancellationToken).ConfigureAwait(false);
 		await CheckLocalLabOutcomeAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Note(await context.Session.RestartRunAsync(cancellationToken).ConfigureAwait(false));
+		await StartingSuppliesCase.CheckMemberKitAsync(context, cancellationToken).ConfigureAwait(false);
 		await CheckBranchAsync(context, hostScarf: true, guestFirst: true, cancellationToken).ConfigureAwait(false);
 		await Task.WhenAll(FinishMercAsync(context, false, cancellationToken), FinishMercAsync(context, true, cancellationToken)).ConfigureAwait(false);
 		await context.Session.ActionAsync(context.Session.HostUrl, "leave-world", cancellationToken).ConfigureAwait(false);

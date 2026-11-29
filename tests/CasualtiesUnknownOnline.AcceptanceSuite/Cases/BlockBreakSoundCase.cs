@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
-/// <summary>A native rock break reaches the other client's terrain and audio in both directions.</summary>
+/// <summary>Native rock breaks reach the other client's terrain and audio, including adjacent breaks in one frame.</summary>
 internal sealed class BlockBreakSoundCase : AcceptanceCase
 {
 	private const int Rock = 1;
@@ -61,55 +61,101 @@ internal sealed class BlockBreakSoundCase : AcceptanceCase
 		}
 
 		Require(target is not null, "no standing rock or empty cell was found for " + direction);
-		(string, string)[] cellArgs = [("x", Format(target!.Value.X)), ("y", Format(target.Value.Y))];
-		using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(125));
-		var budget = Stopwatch.StartNew();
-		JsonElement? before;
-		do
+		var first = target!.Value;
+		var cells = new List<(int X, int Y)> { first };
+		if (memberBreaks)
 		{
-			before = await Receiver("block-read-at", cellArgs).ConfigureAwait(false);
+			cells.Add(await FindAdjacentRockAsync(first).ConfigureAwait(false));
 		}
-		while (!Holds(before, Rock) && budget.Elapsed < TimeSpan.FromSeconds(8)
-			&& await tick.WaitForNextTickAsync(token).ConfigureAwait(false));
 
-		context.Read(direction + " receiver before", before);
-		Require(Holds(before, Rock), "the receiver never held rock at the shared cell: " + before);
+		foreach (var cell in cells)
+		{
+			var before = await WaitAsync(() => Receiver("block-read-at", CellArguments(cell)),
+				row => Holds(row, cell, Rock), token).ConfigureAwait(false);
+			context.Read(direction + " receiver before " + cell, before);
+			Require(Holds(before, cell, Rock), "the receiver never held rock at the shared cell: " + before);
+		}
 
 		var armed = await Receiver("sound-log", ("mode", "start"), ("match", "rock")).ConfigureAwait(false);
 		Require(Flag(armed, "ok"), "the receiver could not arm the sound recorder: " + armed);
 
 		try
 		{
-			var hit = await Breaker("block-break-at", [.. cellArgs, ("dmg", "5000")]).ConfigureAwait(false);
-			context.Read(direction + " native hit", hit);
-			Require(Flag(hit, "ok") && Number(hit, "blockBefore") == Rock && Number(hit, "blockAfter") == 0,
-				"the native damage roll did not remove the staged rock: " + hit);
-
-			budget.Restart();
-			JsonElement? after;
-			JsonElement? audio;
-			do
+			if (memberBreaks)
 			{
-				after = await Receiver("block-read-at", cellArgs).ConfigureAwait(false);
-				audio = await Receiver("block-break-audio-at", cellArgs).ConfigureAwait(false);
+				var (x, y) = cells[1];
+				var hits = await Breaker("block-break-pair", [.. CellArguments(first), ("otherX", Format(x)), ("otherY", Format(y))]).ConfigureAwait(false);
+				context.Read(direction + " adjacent native hits", hits);
+				Require(Flag(hits, "ok") && Number(hits, "firstBefore") == Rock && Number(hits, "secondBefore") == Rock
+					&& Number(hits, "firstAfter") == 0 && Number(hits, "secondAfter") == 0, "both native rocks must break: " + hits);
 			}
-			while ((!Holds(after, 0) || !Heard(audio)) && budget.Elapsed < TimeSpan.FromSeconds(8)
-				&& await tick.WaitForNextTickAsync(token).ConfigureAwait(false));
+			else
+			{
+				var hit = await Breaker("block-break-at", [.. CellArguments(first), ("dmg", "5000")]).ConfigureAwait(false);
+				context.Read(direction + " native hit", hit);
+				Require(Flag(hit, "ok") && Number(hit, "blockBefore") == Rock && Number(hit, "blockAfter") == 0,
+					"the native damage roll did not remove the staged rock: " + hit);
+			}
 
-			context.Read(direction + " receiver after", after);
-			context.Read(direction + " rock sounds at the cell", audio);
-			Require(Holds(after, 0), "the shared cell remained solid on the receiver: " + after);
-			Require(Heard(audio), "the receiver did not play a rock clip at the broken cell: " + audio);
+			foreach (var cell in cells)
+			{
+				var args = CellArguments(cell);
+				var after = await WaitAsync(() => Receiver("block-read-at", args), row => Holds(row, cell, 0), token).ConfigureAwait(false);
+				var audio = await WaitAsync(() => Receiver("block-break-audio-at", args), Heard, token).ConfigureAwait(false);
+				context.Read(direction + " receiver after " + cell, after);
+				context.Read(direction + " rock sounds at " + cell, audio);
+				Require(Holds(after, cell, 0), "the shared cell remained solid on the receiver: " + after);
+				Require(Heard(audio), "the receiver did not play a rock clip at " + cell + ": " + audio);
+			}
 		}
 		finally
 		{
 			await Receiver("sound-log", ("mode", "stop"), ("match", "rock")).ConfigureAwait(false);
 		}
 
-		bool Holds(JsonElement? row, int block) => Flag(row, "ok") && Number(row, "block") == block
-			&& Number(row, "cellX") == target.Value.X && Number(row, "cellY") == target.Value.Y;
+		async Task<(int X, int Y)> FindAdjacentRockAsync((int X, int Y) origin)
+		{
+			(int X, int Y)[] neighbors = [(origin.X + 1, origin.Y), (origin.X - 1, origin.Y), (origin.X, origin.Y + 1), (origin.X, origin.Y - 1)];
+			(int X, int Y)? free = null;
+			foreach (var cell in neighbors)
+			{
+				var reading = await Breaker("block-read-at", CellArguments(cell)).ConfigureAwait(false);
+				if (Holds(reading, cell, Rock))
+				{
+					return cell;
+				}
+				if (Holds(reading, cell, 0))
+				{
+					free ??= cell;
+				}
+			}
+
+			Require(free is not null, "no adjacent rock or empty cell was found at " + origin);
+			var position = free!.Value;
+			var staged = await Breaker("block-set-at", [.. CellArguments(position), ("block", Format(Rock))]).ConfigureAwait(false);
+			context.Read(direction + " staged adjacent rock", staged);
+			Require(Flag(staged, "ok") && Number(staged, "blockBefore") == 0 && Number(staged, "blockAfter") == Rock,
+				"adjacent rock placement failed: " + staged);
+			return position;
+		}
 	}
 
+	private static async Task<JsonElement?> WaitAsync(Func<Task<JsonElement?>> read, Func<JsonElement?, bool> ready, CancellationToken token)
+	{
+		using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(125));
+		var budget = Stopwatch.StartNew();
+		JsonElement? observed;
+		do
+		{
+			observed = await read().ConfigureAwait(false);
+		}
+		while (!ready(observed) && budget.Elapsed < TimeSpan.FromSeconds(8) && await tick.WaitForNextTickAsync(token).ConfigureAwait(false));
+		return observed;
+	}
+
+	private static (string, string)[] CellArguments((int X, int Y) cell) => [("x", Format(cell.X)), ("y", Format(cell.Y))];
+	private static bool Holds(JsonElement? row, (int X, int Y) cell, int block) => Flag(row, "ok") && Number(row, "block") == block
+		&& Number(row, "cellX") == cell.X && Number(row, "cellY") == cell.Y;
 	private static string Format(int value) => value.ToString(CultureInfo.InvariantCulture);
 
 	private static bool Heard(JsonElement? reading) => Flag(reading, "ok") && Number(reading, "plays") is > 0;

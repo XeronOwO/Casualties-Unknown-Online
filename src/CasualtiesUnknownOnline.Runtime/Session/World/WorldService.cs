@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState.Domains.Fluids;
 using CasualtiesUnknownOnline.GameState.Domains.World;
@@ -286,7 +287,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void ReportOpenedEntity(float x, float y) => _channels.ReportOpenedEntity(x, y);
 
-	public void ReportBuildingEntityHealth(float x, float y, float health) => _channels.ReportBuildingEntityHealth(x, y, health);
+	public void ReportBuildingEntityHealth(float x, float y, float health, EntityPosition? target = null) => _channels.ReportBuildingEntityHealth(x, y, health, target);
 
 	public void ReportTrapLayout(EntityEventKind kind, float x, float y, string prefabName, RuntimeEntityKeyMsg? creationKey = null) => _channels.ReportTrapLayout(kind, x, y, prefabName, creationKey);
 
@@ -503,11 +504,11 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	/// <summary>Host only: a guest's absolute partial-damage report arrived (with its world/layer stamp) — merge it through the native port and answer every reported cell authoritatively, unless it belongs to another generation.</summary>
 	public void HandleBlockDamageReport(ulong sender, IReadOnlyList<BlockDamageEntryMsg> entries, WorldGenerationMsg? generation) => _blockReports.HandleBlockDamageReport(sender, entries, generation);
 
-	public event Action<NetVector2, float, bool, bool>? BuildingEntityDamagedReceived { add => _messages.BuildingEntityDamagedReceived += value; remove => _messages.BuildingEntityDamagedReceived -= value; }
+	public event Action<BuildingEntityDamagedMsg>? BuildingEntityDamagedReceived { add => _messages.BuildingEntityDamagedReceived += value; remove => _messages.BuildingEntityDamagedReceived -= value; }
 
-	public void FireBuildingEntityDamagedReceived(NetVector2 pos, float damage, bool playHitSound, bool playHitFlash) => _messages.FireBuildingEntityDamagedReceived(pos, damage, playHitSound, playHitFlash);
+	public void FireBuildingEntityDamagedReceived(BuildingEntityDamagedMsg message) => _messages.FireBuildingEntityDamagedReceived(message);
 
-	public void SendBuildingEntityDamaged(NetVector2 pos, float damage, bool playHitSound = true, bool playHitFlash = false) => _messages.SendBuildingEntityDamaged(pos, damage, playHitSound, playHitFlash);
+	public void SendBuildingEntityDamaged(NetVector2 pos, float damage, bool playHitSound = true, bool playHitFlash = false, EntityPosition? target = null, float? health = null) => _messages.SendBuildingEntityDamaged(pos, damage, playHitSound, playHitFlash, target, health);
 
 	public event Action<NetVector2>? BuildingEntityOpenedReceived { add => _messages.BuildingEntityOpenedReceived += value; remove => _messages.BuildingEntityOpenedReceived -= value; }
 

@@ -1,5 +1,9 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.Application.Kernel;
+using CasualtiesUnknownOnline.GameState.Domains.World;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
@@ -62,9 +66,9 @@ public class WorldEventRelayTests
 		var hostDamages = new List<(float X, float Y, float Damage, bool PlayHitSound, bool PlayHitFlash)>();
 		var g1Damages = new List<(float X, float Y, float Damage, bool PlayHitSound, bool PlayHitFlash)>();
 		var g2Damages = new List<(float X, float Y, float Damage, bool PlayHitSound, bool PlayHitFlash)>();
-		w.Host.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += (p, d, s, f) => hostDamages.Add((p.X, p.Y, d, s, f));
-		w.G1.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += (p, d, s, f) => g1Damages.Add((p.X, p.Y, d, s, f));
-		w.G2.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += (p, d, s, f) => g2Damages.Add((p.X, p.Y, d, s, f));
+		w.Host.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += msg => hostDamages.Add((msg.Position.X, msg.Position.Y, msg.Damage, msg.PlayHitSound, msg.PlayHitFlash));
+		w.G1.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += msg => g1Damages.Add((msg.Position.X, msg.Position.Y, msg.Damage, msg.PlayHitSound, msg.PlayHitFlash));
+		w.G2.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += msg => g2Damages.Add((msg.Position.X, msg.Position.Y, msg.Damage, msg.PlayHitSound, msg.PlayHitFlash));
 
 		// g1's attack (local compute) — report → host applies to its own copy
 		// (which rolls the host-side drops) and relays, the source excluded.
@@ -81,13 +85,46 @@ public class WorldEventRelayTests
 	}
 
 	[Fact]
+	public void BuildingDamaged_KeyedRequest_RelaysHostHealthIncludingZero()
+	{
+		using var world = ItemSimWorld.Create();
+		var authority = world.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.True(authority.TryStartRun(
+			world.Host.SteamId, new RunState(1UL, [1, 2, 3, 4, 5, 6, 7, 8], 0, 0, 0, false, null, 4), out _, out _));
+		var protocol = world.Host.Services.GetRequiredService<IKernelProtocolControl>();
+		protocol.SendCheckpoint(world.G1.SteamId);
+		protocol.SendCheckpoint(world.G2.SteamId);
+		world.Driver.Tick(100);
+
+		var target = new EntityPosition(7, 8) { CreatorId = world.Host.SteamId, CreationSequence = 42, PrefabId = "fan" };
+		var host = world.Host.Services.GetRequiredService<IWorldControl>();
+		var attacker = world.G1.Services.GetRequiredService<IWorldControl>();
+		var observer = world.G2.Services.GetRequiredService<IWorldControl>();
+		var results = new List<BuildingEntityDamagedMsg>();
+		observer.BuildingEntityDamagedReceived += results.Add;
+		host.BuildingEntityDamagedReceived += report =>
+		{
+			Assert.Null(report.Health);
+			Assert.Equal(target, KernelDomainWireMapper.FromWireEntityPosition(report.Target!));
+			report.Health = 0f;
+		};
+
+		attacker.SendBuildingEntityDamaged(new NetVector2(13f, 14f), 38f, target: target, health: 47f);
+		world.Driver.Tick(100);
+
+		var result = Assert.Single(results);
+		Assert.Equal(target, KernelDomainWireMapper.FromWireEntityPosition(result.Target!));
+		Assert.Equal(0f, result.Health);
+	}
+
+	[Fact]
 	public void BuildingDamaged_HostBroadcast_ReachesEveryGuest()
 	{
 		using var w = ItemSimWorld.Create();
 		var g1Damages = new List<(float X, float Y, float Damage, bool PlayHitSound, bool PlayHitFlash)>();
 		var g2Damages = new List<(float X, float Y, float Damage, bool PlayHitSound, bool PlayHitFlash)>();
-		w.G1.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += (p, d, s, f) => g1Damages.Add((p.X, p.Y, d, s, f));
-		w.G2.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += (p, d, s, f) => g2Damages.Add((p.X, p.Y, d, s, f));
+		w.G1.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += msg => g1Damages.Add((msg.Position.X, msg.Position.Y, msg.Damage, msg.PlayHitSound, msg.PlayHitFlash));
+		w.G2.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += msg => g2Damages.Add((msg.Position.X, msg.Position.Y, msg.Damage, msg.PlayHitSound, msg.PlayHitFlash));
 
 		w.Host.Services.GetRequiredService<IWorldControl>().SendBuildingEntityDamaged(new NetVector2(1f, 2f), 9f);
 		w.Driver.Tick(50);
@@ -104,8 +141,8 @@ public class WorldEventRelayTests
 		using var w = ItemSimWorld.Create();
 		var hostDamages = new List<(float X, float Y, float Damage, bool PlayHitSound, bool PlayHitFlash)>();
 		var g2Damages = new List<(float X, float Y, float Damage, bool PlayHitSound, bool PlayHitFlash)>();
-		w.Host.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += (p, d, s, f) => hostDamages.Add((p.X, p.Y, d, s, f));
-		w.G2.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += (p, d, s, f) => g2Damages.Add((p.X, p.Y, d, s, f));
+		w.Host.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += msg => hostDamages.Add((msg.Position.X, msg.Position.Y, msg.Damage, msg.PlayHitSound, msg.PlayHitFlash));
+		w.G2.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += msg => g2Damages.Add((msg.Position.X, msg.Position.Y, msg.Damage, msg.PlayHitSound, msg.PlayHitFlash));
 
 		// A Body.Attack melee hit: the source side played the native red
 		// HitFlash, so the report must carry playHitFlash=true through the star.
@@ -125,8 +162,8 @@ public class WorldEventRelayTests
 		using var w = ItemSimWorld.Create();
 		var hostDamages = new List<(float X, float Y, float Damage, bool PlayHitSound, bool PlayHitFlash)>();
 		var g2Damages = new List<(float X, float Y, float Damage, bool PlayHitSound, bool PlayHitFlash)>();
-		w.Host.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += (p, d, s, f) => hostDamages.Add((p.X, p.Y, d, s, f));
-		w.G2.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += (p, d, s, f) => g2Damages.Add((p.X, p.Y, d, s, f));
+		w.Host.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += msg => hostDamages.Add((msg.Position.X, msg.Position.Y, msg.Damage, msg.PlayHitSound, msg.PlayHitFlash));
+		w.G2.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += msg => g2Damages.Add((msg.Position.X, msg.Position.Y, msg.Damage, msg.PlayHitSound, msg.PlayHitFlash));
 
 		// Cactus collision self-damage: the trigger side never plays the entity
 		// hitSound, so the report must carry playHitSound=false through the star.

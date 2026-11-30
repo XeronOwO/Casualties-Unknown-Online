@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.Application.Kernel;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -27,6 +29,8 @@ internal sealed class WorldBuildingEntitySync(
 	private readonly IWorldControl _world = world;
 	private readonly OperationTrace _trace = trace;
 	private readonly ILogger<WorldEventSync> _log = log;
+	private readonly Dictionary<EntityPosition, float> _pendingHealth = [];
+	private (ulong Run, int Layer)? _pendingGeneration;
 
 	/// <summary>True while a remote world mutation is being applied — the local-report hooks must stay silent (call identity lives in CallContext, not bools).</summary>
 	private bool IsRemoteApply => CallContext.IsWithin(CallContext.Origin.RemoteApply);
@@ -35,8 +39,8 @@ internal sealed class WorldBuildingEntitySync(
 	/// Called from the Body.Attack patch after the local attack damaged a
 	/// building entity (Body.cs:1946 — the only player-vs-entity damage write,
 	/// which otherwise stays local and the peer's copy of the entity never
-	/// loses health): report it, position-keyed (world entities are generated
-	/// deterministically, so both sides have the same object at the same place).
+	/// loses health). Runtime buildings and movable stock mounts carry their
+	/// original identity so a different live transform can receive the hit.
 	/// <paramref name="playHitFlash"/> is true only for a Body.Attack melee hit;
 	/// the receiver replays the native red HitFlash alongside the hitSound.
 	/// </summary>
@@ -48,18 +52,22 @@ internal sealed class WorldBuildingEntitySync(
 		}
 
 		var pos = entity.transform.position;
-		_world.SendBuildingEntityDamaged(new NetVector2(pos.x, pos.y), damage, playHitSound, playHitFlash);
-		if (!TrapBuildingHealthScope.TryAdd(entity, pos.x, pos.y, entity.health))
+		var target = BuildingEntityLookup.StableAddress(entity);
+		var health = target is null ? entity.health : ClosedHealth(entity);
+		var reportedDamage = target is null ? damage : damage * HealthScale(entity);
+		_world.SendBuildingEntityDamaged(new NetVector2(pos.x, pos.y), reportedDamage, playHitSound, playHitFlash, target, health);
+		if (!TrapBuildingHealthScope.TryAdd(entity, pos.x, pos.y, health, target))
 		{
-			_world.ReportBuildingEntityHealth(pos.x, pos.y, entity.health); // host-only — the late-joiner snapshot's fact source
+			_world.ReportBuildingEntityHealth(pos.x, pos.y, health, target);
 		}
 
 		_trace.End(_trace.NextOperationId(), 0, "OnBuildingEntityDamaged", "Committed(1)", "EntityDamage");
 	}
 
 	/// <summary>
-	/// A building entity was damaged — apply the damage to the entity at the
-	/// reported position. A death applied HERE (via this message) is a REMOTE
+	/// A building entity was damaged. Resolve its stable address when supplied,
+	/// or use the native point lookup for older and unkeyed reports. A death
+	/// applied here is a remote
 	/// death: the attacker's side rolls and reports the drops (local compute —
 	/// the entity's health is written on both sides, so both reach zero; only
 	/// the attacker rolls), so this side is marked with RemoteEntityDeath and
@@ -68,41 +76,111 @@ internal sealed class WorldBuildingEntitySync(
 	/// sources (cactus collision self-damage) pass playHitSound = false because
 	/// the trigger side never played the entity hitSound.
 	/// </summary>
-	internal void OnRemoteBuildingEntityDamaged(NetVector2 pos, float damage, bool playHitSound, bool playHitFlash)
+	internal void OnRemoteBuildingEntityDamaged(BuildingEntityDamagedMsg message)
 	{
-		using (CallContext.Enter(CallContext.Origin.RemoteApply))
+		var pos = message.Position.ToNetVector2();
+		var target = message.Target is { } wire ? KernelDomainWireMapper.FromWireEntityPosition(wire) : (EntityPosition?)null;
+		using var scope = CallContext.Enter(CallContext.Origin.RemoteApply);
+		var entity = target is { } identity ? BuildingEntityLookup.ByAddress(identity) : AtLivePosition(pos);
+		if (entity == null) // Unity object — ==
 		{
-			var hit = Physics2D.OverlapPoint(new Vector2(pos.X, pos.Y));
-			var entity = hit != null ? hit.GetComponent<BuildingEntity>() : null; // Unity object — ==
-			if (entity != null)
+			if (target is { } pending && message.Health is { } expected && QueueHealth(pending, expected))
 			{
-				var health = entity.health - damage;
-				if (health < 0.5f)
-				{
-					RemoteEntityDeath.Mark(entity, replayAnimalDeath: true);
-				}
+				return;
+			}
 
-				entity.health = health;
-				// Attack damage: every side applying the relay plays the entity's own hitSound (the attacker heard it locally, Body.cs:1953). Silent damage sources skip it.
-				if (playHitSound)
-				{
-					Sound.Play(entity.hitSound, entity.transform.position, false, true, null, 1f, 1f, false, false);
-				}
-				// Attack damage also spawned a red HitFlash on the attacker's side
-				// (Body.cs:1948-1951). Replay the same native one-shot here so the
-				// non-attacker view shows the same hit feedback; the flash is
-				// presentation-only and never mutates entity state.
-				if (playHitFlash)
-				{
-					ReplayHitFlash(entity);
-				}
-				_world.ReportBuildingEntityHealth(pos.X, pos.Y, entity.health); // host-only — a guest-reported hit applied here is part of the authoritative history
-			}
-			else
-			{
-				_log.LogWarning("Building entity damage at {Pos} — no entity there (moved or already gone).", pos);
-			}
+			_log.LogWarning("Building entity damage at {Pos} — target {Target} could not be resolved.", pos, target);
+			return;
 		}
+
+		if (target is { } resolved)
+		{
+			_pendingHealth.Remove(resolved);
+		}
+
+		var scale = target is null ? 1f : HealthScale(entity);
+		var health = message.Health is { } committed ? committed / scale : entity.health - message.Damage / scale;
+		SetRemoteHealth(entity, health, replayAnimalDeath: true);
+		if (message.PlayHitSound)
+		{
+			Sound.Play(entity.hitSound, entity.transform.position, false, true, null, 1f, 1f, false, false);
+		}
+		if (message.PlayHitFlash)
+		{
+			ReplayHitFlash(entity);
+		}
+
+		var reportedHealth = target is null ? entity.health : ClosedHealth(entity);
+		if (_session.Role == SessionRole.Host && target is not null)
+		{
+			message.Health = reportedHealth;
+		}
+		_world.ReportBuildingEntityHealth(pos.X, pos.Y, reportedHealth, target);
+	}
+
+	private static BuildingEntity? AtLivePosition(NetVector2 position)
+	{
+		var hit = Physics2D.OverlapPoint(new Vector2(position.X, position.Y));
+		return hit != null ? hit.GetComponent<BuildingEntity>() : null; // Unity object — ==
+	}
+
+	internal static float ClosedHealth(BuildingEntity entity) => entity.health < 0.5f ? 0f : entity.health * HealthScale(entity);
+
+	private static float HealthScale(BuildingEntity entity) =>
+		entity.TryGetComponent<LaserDroneScript>(out var drone) && drone.open ? 2f : 1f;
+
+	private static void SetRemoteHealth(BuildingEntity entity, float health, bool replayAnimalDeath)
+	{
+		if (health < 0.5f)
+		{
+			RemoteEntityDeath.Mark(entity, replayAnimalDeath);
+		}
+
+		entity.health = health;
+	}
+
+	internal void OnBuildingStarted(BuildingEntity entity)
+	{
+		if (_pendingHealth.Count == 0)
+		{
+			return;
+		}
+
+		RefreshPendingGeneration();
+		if (BuildingEntityLookup.StableAddress(entity) is { } target && _pendingHealth.TryGetValue(target, out var health))
+		{
+			_pendingHealth.Remove(target);
+			using var scope = CallContext.Enter(CallContext.Origin.RemoteApply);
+			SetRemoteHealth(entity, health / HealthScale(entity), replayAnimalDeath: false);
+		}
+	}
+
+	internal void ResetPendingHealth()
+	{
+		_pendingHealth.Clear();
+		_pendingGeneration = null;
+	}
+
+	private void RefreshPendingGeneration()
+	{
+		(ulong Run, int Layer)? generation = _world.CurrentGeneration is { } stamp ? (stamp.RunEpoch, stamp.LayerIndex) : null;
+		if (_pendingGeneration != generation)
+		{
+			_pendingHealth.Clear();
+			_pendingGeneration = generation;
+		}
+	}
+
+	private bool QueueHealth(EntityPosition target, float health)
+	{
+		RefreshPendingGeneration();
+		if (_session.Role != SessionRole.Guest || _pendingGeneration is null)
+		{
+			return false;
+		}
+
+		_pendingHealth[target] = health;
+		return true;
 	}
 
 	/// <summary>
@@ -231,7 +309,7 @@ internal sealed class WorldBuildingEntitySync(
 	{
 		var outcome = ContainedRowLoop.Run(
 			entries,
-			entry => ApplyRemoteBuildingEntityHealth(entry.X, entry.Y, entry.Health),
+			ApplyRemoteBuildingEntityHealth,
 			entry => $"({entry.X:F1},{entry.Y:F1})",
 			_log,
 			"restored building-entity health");
@@ -240,10 +318,25 @@ internal sealed class WorldBuildingEntitySync(
 		return outcome;
 	}
 
-	private bool ApplyRemoteBuildingEntityHealth(float x, float y, float health)
+	private bool ApplyRemoteBuildingEntityHealth(BuildingEntityHealthEntryMsg entry)
 	{
 		using (CallContext.Enter(CallContext.Origin.RemoteApply))
 		{
+			var (x, y, health) = (entry.X, entry.Y, entry.Health);
+			if (entry.Target is { } wire)
+			{
+				var target = KernelDomainWireMapper.FromWireEntityPosition(wire);
+				var mounted = BuildingEntityLookup.ByAddress(target);
+				if (mounted == null) // Unity object — ==
+				{
+					return QueueHealth(target, health) || health == 0f;
+				}
+
+				_pendingHealth.Remove(target);
+				SetRemoteHealth(mounted, health / HealthScale(mounted), replayAnimalDeath: false);
+				return true;
+			}
+
 			var entity = BuildingEntityLookup.At(x, y);
 			if (entity == null)
 			{
@@ -278,12 +371,7 @@ internal sealed class WorldBuildingEntitySync(
 				return false;
 			}
 
-			if (health < 0.5f)
-			{
-				RemoteEntityDeath.Mark(entity, replayAnimalDeath: false);
-			}
-
-			entity.health = health;
+			SetRemoteHealth(entity, health, replayAnimalDeath: false);
 			return true;
 		}
 	}

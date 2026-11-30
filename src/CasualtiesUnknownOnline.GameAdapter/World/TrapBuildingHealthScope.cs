@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.Application.Kernel;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
@@ -77,7 +79,7 @@ internal sealed class TrapBuildingHealthScope : IDisposable
 	/// normal direct kernel report. The entity is read HERE, while it still
 	/// exists: the death branch destroys it on its own next update.
 	/// </summary>
-	internal static bool TryAdd(BuildingEntity entity, float x, float y, float health)
+	internal static bool TryAdd(BuildingEntity entity, float x, float y, float health, EntityPosition? target)
 	{
 		if (_current is null)
 		{
@@ -89,6 +91,7 @@ internal sealed class TrapBuildingHealthScope : IDisposable
 			X = x,
 			Y = y,
 			Health = health,
+			Target = target is { } address ? KernelDomainWireMapper.ToWireEntityPosition(address) : null,
 		});
 		_current._damaged.Add(entity);
 		if (!ReferenceEquals(entity, _current._dropTableReadBeforeApply))

@@ -114,6 +114,7 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 		// generation copy's deferred Start must not be reported as a runtime creation.
 		var generationAnimal = entity.animal && domains.EnemySync.OnAnimalInstantiated(entity);
 		domains.EntitySpawnSync.OnEntityInstantiated(entity, generationAnimal); // the spawn-channel report (runtime creations; creation-time data rides the same message, #128)
+		domains.WorldEventSync.OnBuildingStarted(entity);
 	}
 
 	public void OnBuildingEntityDestroyed(BuildingEntity entity) =>

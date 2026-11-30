@@ -1,4 +1,6 @@
 using System.Globalization;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.World;
@@ -25,6 +27,67 @@ internal static class BuildingEntityLookup
 	/// </summary>
 	internal const float NeighbourhoodRadius = 25f;
 
+	internal static EntityPosition? StableAddress(BuildingEntity entity)
+	{
+		if (RuntimeEntityCreation.TryRead(entity, out var key) && key.CreationSequence != 0)
+		{
+			return new EntityPosition(key.X, key.Y)
+			{
+				PrefabId = key.Id,
+				CreatorId = key.CreatorSteamId,
+				CreationSequence = key.CreationSequence,
+			};
+		}
+
+		if (!GeneratedBuildingMount.IsMountedPrefab(entity.id))
+		{
+			return null;
+		}
+
+		var mount = GeneratedBuildingMount.PositionOf(entity);
+		return EntityPosition.FromPlacement(mount.x, mount.y) with { PrefabId = entity.id };
+	}
+
+	internal static BuildingEntity? ByAddress(EntityPosition address)
+	{
+		if (address.PrefabId is not { Length: > 0 } prefab)
+		{
+			return null;
+		}
+
+		if (address.CreationSequence != 0)
+		{
+			return RuntimeEntityCreation.Find(new RuntimeEntityKey(prefab, address.X, address.Y, address.CreatorId, address.CreationSequence));
+		}
+
+		if (address.Placement is not { } mount || !GeneratedBuildingMount.IsMountedPrefab(prefab))
+		{
+			return null;
+		}
+
+		BuildingEntity? match = null;
+		foreach (var entity in Object.FindObjectsOfType<BuildingEntity>(true))
+		{
+			if (entity.id != prefab || RuntimeEntityCreation.TryRead(entity, out _))
+			{
+				continue;
+			}
+
+			var position = GeneratedBuildingMount.PositionOf(entity);
+			if (position.x == mount.X && position.y == mount.Y)
+			{
+				if (match != null)
+				{
+					return null;
+				}
+
+				match = entity;
+			}
+		}
+
+		return match;
+	}
+
 	internal static BuildingEntity? At(float x, float y)
 	{
 		var point = new Vector2(x, y);
@@ -47,6 +110,18 @@ internal static class BuildingEntityLookup
 		}
 
 		return nearest;
+	}
+
+	internal static float? HealthAt(EntityPosition position)
+	{
+		if (position.PrefabId is not null)
+		{
+			var identified = ByAddress(position);
+			return identified != null ? WorldBuildingEntitySync.ClosedHealth(identified) : null;
+		}
+
+		var entity = At(position.CenterX, position.CenterY);
+		return entity != null ? entity.health : null;
 	}
 
 	internal static bool AnyWithin(float x, float y, float radius)

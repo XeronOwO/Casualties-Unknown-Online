@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
@@ -165,7 +166,9 @@ public sealed class TrapStateRegistry(
 					new ActorId(_session.LocalSteamId),
 					_kernelAuthority.CurrentRunEpoch,
 					AuthorityKind.HostOnly,
-					EntityPosition.FromWorld(entry.X, entry.Y),
+					entry.Target is { } target
+						? KernelDomainWireMapper.FromWireEntityPosition(target)
+						: EntityPosition.FromWorld(entry.X, entry.Y),
 					entry.Health));
 			}
 		}

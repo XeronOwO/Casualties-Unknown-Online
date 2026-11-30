@@ -13,6 +13,7 @@ public readonly record struct EntityPosition(int X, int Y)
 	public ulong CreatorId { get; init; }
 	public uint CreationSequence { get; init; }
 	public (float X, float Y)? Placement { get; init; }
+	public string? PrefabId { get; init; }
 
 	public static EntityPosition FromWorld(float x, float y) =>
 		new((int)Math.Floor(x), (int)Math.Floor(y));

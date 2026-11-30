@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -109,12 +110,7 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 	public bool CanReadLiveBuildings => WorldGeneration.world != null; // Unity object — ==
 
 	/// <inheritdoc />
-	public float? LiveBuildingHealthAt(float x, float y) =>
-		WorldGeneration.world == null // Unity object — ==
-			? null
-			: BuildingEntityLookup.At(x, y) is { } entity
-				? entity.health
-				: null;
+	public float? LiveBuildingHealthAt(EntityPosition position) => CanReadLiveBuildings ? BuildingEntityLookup.HealthAt(position) : null;
 
 	/// <inheritdoc />
 	public NativeRunFields CaptureRunFields()

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
@@ -83,7 +84,7 @@ public interface INativeWorldFacts
 	/// Reading the live world at the cut instant records that building as destroyed
 	/// instead, which is what the world shows.
 	/// </summary>
-	float? LiveBuildingHealthAt(float x, float y);
+	float? LiveBuildingHealthAt(EntityPosition position);
 
 
 

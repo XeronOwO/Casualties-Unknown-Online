@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameState.Domains.World;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -70,10 +71,10 @@ internal sealed class FakeNativeWorldFacts : INativeWorldFacts
 
 	public bool CanReadLiveBuildings => LiveBuildingsPresent;
 
-	public float? LiveBuildingHealthAt(float x, float y)
+	public float? LiveBuildingHealthAt(EntityPosition position)
 	{
 		Calls.Add("live-building-health");
-		return LiveBuildingsPresent && _buildings.TryGetValue((x, y), out var health) ? health : null;
+		return LiveBuildingsPresent && _buildings.TryGetValue((position.CenterX, position.CenterY), out var health) ? health : null;
 	}
 
 	/// <summary>

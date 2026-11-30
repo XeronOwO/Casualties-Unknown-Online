@@ -6138,7 +6138,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/WorldBuildingEntitySync.cs",
 
-      "quote": "_world.SendBuildingEntityDamaged(new NetVector2(pos.x, pos.y), damage, playHitSound, playHitFlash);"
+      "quote": "_world.SendBuildingEntityDamaged(new NetVector2(pos.x, pos.y), reportedDamage, playHitSound, playHitFlash, target, health);"
 
     },
 
@@ -6306,7 +6306,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Patches/BuildingEntityStartPatch.cs",
 
-      "quote": "private static void Postfix(BuildingEntity __instance) => PatchBridge.Impl?.OnEntityInstantiated(__instance);"
+      "quote": "PatchBridge.Impl?.OnEntityInstantiated(__instance);"
 
     },
 
@@ -7350,7 +7350,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/WorldBuildingEntitySync.cs",
 
-      "quote": "_world.ReportBuildingEntityHealth(pos.x, pos.y, entity.health); // host-only — the late-joiner snapshot's fact source"
+      "quote": "_world.ReportBuildingEntityHealth(pos.X, pos.Y, reportedHealth, target);"
 
     },
 
@@ -13350,7 +13350,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/TrapBuildingHealthScope.cs",
 
-      "quote": "internal static bool TryAdd(BuildingEntity entity, float x, float y, float health)"
+      "quote": "internal static bool TryAdd(BuildingEntity entity, float x, float y, float health, EntityPosition? target)"
 
     },
 

@@ -52,6 +52,7 @@ internal static class EntityEventArchives
 		(EntityEventKind.CrystalMimicTriggered, true), // activated latch — one-shot (the crystalenemy spawns ride EntitySpawned)
 		(EntityEventKind.CrystalTeleportTriggered, false), // repeatable teleport — no latch; the body teleport rides the 20 Hz player stream, this event only replays the shared laugh/flash
 		(EntityEventKind.FanBladesChanged, false), // monotonic two-blade state; its own batch ties one new blade to one scrap
+		(EntityEventKind.LaserDroneMounted, false), // layout only; live health has its own channel
 	];
 
 	/// <summary>

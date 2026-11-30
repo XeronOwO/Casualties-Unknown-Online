@@ -23,4 +23,7 @@ public sealed class WireEntityPosition
 
 	[ProtoMember(5)]
 	public WireVector2? Placement { get; set; }
+
+	[ProtoMember(6)]
+	public string? PrefabId { get; set; }
 }

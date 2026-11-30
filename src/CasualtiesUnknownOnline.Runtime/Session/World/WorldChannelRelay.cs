@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
@@ -86,7 +87,7 @@ internal sealed class WorldChannelRelay(
 
 	public void ReportOpenedEntity(float x, float y) => _eventChannel.ReportOpenedEntity(x, y);
 
-	public void ReportBuildingEntityHealth(float x, float y, float health) => _eventChannel.ReportBuildingEntityHealth(x, y, health);
+	public void ReportBuildingEntityHealth(float x, float y, float health, EntityPosition? target = null) => _eventChannel.ReportBuildingEntityHealth(x, y, health, target);
 
 	public void ReportTrapLayout(EntityEventKind kind, float x, float y, string prefabName, RuntimeEntityKeyMsg? creationKey = null) => _eventChannel.ReportTrapLayout(kind, x, y, prefabName, creationKey);
 

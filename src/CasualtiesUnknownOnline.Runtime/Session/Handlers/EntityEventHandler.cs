@@ -18,6 +18,11 @@ public sealed class EntityEventHandler(ILogger<EntityEventHandler> log)
 
 	protected override void Handle(ulong sender, EntityEventMsg msg, IWorldHandlerContext ctx)
 	{
+		if (msg.Kind == EntityEventKind.LaserDroneMounted)
+		{
+			return; // The mount is carried by the layout snapshot.
+		}
+
 		ctx.World.FireEntityEventReceived(sender, msg);
 
 		_log.LogInformation("[TrapEvent] kind={Kind} pos=({X:F1},{Y:F1}) from {Sender}.",

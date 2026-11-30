@@ -19,9 +19,23 @@ public sealed class BuildingEntityDamagedHandler(ILogger<BuildingEntityDamagedHa
 
 	protected override void Handle(ulong sender, BuildingEntityDamagedMsg msg, IWorldSessionHandlerContext ctx)
 	{
-		var pos = msg.Position.ToNetVector2();
-		ctx.World.FireBuildingEntityDamagedReceived(pos, msg.Damage, msg.PlayHitSound, msg.PlayHitFlash);
-		if (ctx.Session.Role == SessionRole.Host)
+		var host = ctx.Session.Role == SessionRole.Host;
+		if (msg.Target is not null &&
+			(ctx.World.CurrentGeneration is not { } current || msg.Generation is not { } reported
+			|| current.RunEpoch != reported.RunEpoch || current.LayerIndex != reported.LayerIndex
+			|| msg.Damage <= 0f || float.IsNaN(msg.Damage) || float.IsInfinity(msg.Damage)
+			|| (!host && (msg.Health is not { } health || health < 0f || float.IsNaN(health) || float.IsInfinity(health)))))
+		{
+			return;
+		}
+
+		if (host)
+		{
+			msg.Health = null;
+		}
+
+		ctx.World.FireBuildingEntityDamagedReceived(msg);
+		if (host && (msg.Target is null || msg.Health is not null))
 		{
 			ctx.Session.BroadcastExcept(sender, NetMsg.BuildingEntityDamaged, msg);
 		}

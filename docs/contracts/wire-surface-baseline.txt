@@ -296,9 +296,13 @@ member|BuildingEntityDamagedMsg|1|NetVector2Msg|single
 member|BuildingEntityDamagedMsg|2|float|single
 member|BuildingEntityDamagedMsg|3|bool|single
 member|BuildingEntityDamagedMsg|4|bool|single
+member|BuildingEntityDamagedMsg|5|WireEntityPosition|single
+member|BuildingEntityDamagedMsg|6|WorldGenerationMsg|single
+member|BuildingEntityDamagedMsg|7|float|single
 member|BuildingEntityHealthEntryMsg|1|float|single
 member|BuildingEntityHealthEntryMsg|2|float|single
 member|BuildingEntityHealthEntryMsg|3|float|single
+member|BuildingEntityHealthEntryMsg|4|WireEntityPosition|single
 member|BuildingEntityOpenedMsg|1|NetVector2Msg|single
 member|CarriedInventoryMsg|1|CharacterItemMsg|repeated
 member|CharacterAttackAnimMsg|1|uint64|single
@@ -1065,6 +1069,7 @@ enum|EntityEventKind|MinePressed=31
 enum|EntityEventKind|CrystalUnstableTicked=32
 enum|EntityEventKind|CrystalTeleportTriggered=33
 enum|EntityEventKind|FanBladesChanged=34
+enum|EntityEventKind|LaserDroneMounted=35
 enum|HandshakeDimension|Unknown=0
 enum|HandshakeDimension|Protocol=1
 enum|HandshakeDimension|GameBuild=2

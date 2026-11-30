@@ -42,7 +42,7 @@ internal static class CutBuildingHealthReconcile
 		var moved = 0;
 		foreach (var fact in entities.BuildingHealth)
 		{
-			var live = native.LiveBuildingHealthAt(fact.Position.CenterX, fact.Position.CenterY);
+			var live = native.LiveBuildingHealthAt(fact.Position);
 			if (live is null)
 			{
 				rows.Add(fact with { Health = 0 });

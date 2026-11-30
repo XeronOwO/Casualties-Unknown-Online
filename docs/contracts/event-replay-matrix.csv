@@ -33,3 +33,4 @@ ScrapEaterProgress,beep(3D) ok,ok,progress+unlock,ok,progress+unlocked,covered,
 MedStationHealed,medicalstation(3D),ok,laser-heal anim,HealAnimation copied ok,didHeal,covered,
 BatteryInserted,batteryinsert(3D),sound MISSING,battery-vanish (item domain use),item domain,firstTime,covered,insert sound batteryinsert 3D replay added (identical to BatteryRecharger.cs:67)
 FanBladesChanged,fansnap,fansnap,blade break particle and host scrap,blade break particle and shared item projection,host commits mask and scrap in one batch,covered,Snapshot applies the mask alone. FanBladeSync resolves the creation key or generated placement.
+LaserDroneMounted,none,none,none,none,layout key only,excluded,The host's stock mount identifies the target for the separate building-health channel.

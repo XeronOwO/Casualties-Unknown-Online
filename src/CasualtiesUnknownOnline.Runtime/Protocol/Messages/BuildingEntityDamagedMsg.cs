@@ -1,4 +1,5 @@
 using ProtoBuf;
+using CasualtiesUnknownOnline.Protocol.Wire;
 
 namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
@@ -15,9 +16,8 @@ namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 /// checks. <see cref="PlayHitFlash"/> marks the one-shot red HitFlash that
 /// Body.Attack spawns on the attacker's side (Body.cs:1948-1951); explosion
 /// and silent damage sources leave it false so a receiver never invents a
-/// presentation the trigger side did not play. The entity is identified by its
-/// world position: world entities are generated deterministically, so both
-/// sides have the same object at the same place.
+/// presentation the trigger side did not play. Moving targets carry a stable
+/// identity and the world generation in which the action occurred.
 /// </summary>
 [ProtoContract]
 public sealed class BuildingEntityDamagedMsg
@@ -33,4 +33,13 @@ public sealed class BuildingEntityDamagedMsg
 
 	[ProtoMember(4)]
 	public bool PlayHitFlash { get; set; } // false is the protobuf default — Body.Attack sends explicit true so the receiver replays the native red HitFlash
+
+	[ProtoMember(5)]
+	public WireEntityPosition? Target { get; set; }
+
+	[ProtoMember(6)]
+	public WorldGenerationMsg? Generation { get; set; }
+
+	[ProtoMember(7)]
+	public float? Health { get; set; }
 }

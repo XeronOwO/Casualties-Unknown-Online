@@ -32,6 +32,20 @@ public sealed class RuntimeEntityCreation : MonoBehaviour
 
 	public uint CreationSequence { get; set; }
 
+	internal static BuildingEntity? Find(RuntimeEntityKey key)
+	{
+		foreach (var marker in Object.FindObjectsOfType<RuntimeEntityCreation>(true))
+		{
+			if (marker.CreationSequence == key.CreationSequence && marker.CreatorSteamId == key.CreatorSteamId
+				&& marker.Id == key.Id && marker.CellX == key.X && marker.CellY == key.Y)
+			{
+				return marker.GetComponent<BuildingEntity>();
+			}
+		}
+
+		return null;
+	}
+
 	/// <summary>Add or refresh the marker on an entity (a repeat record refreshes the same creation's key).</summary>
 	internal static void Stamp(BuildingEntity entity, RuntimeEntityKey key)
 	{

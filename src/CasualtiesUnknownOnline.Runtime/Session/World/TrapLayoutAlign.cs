@@ -37,9 +37,9 @@ internal static class TrapLayoutAlign
 
 				var dx = localLayout[i].X - host.X;
 				var dy = localLayout[i].Y - host.Y;
-				if (host.Kind == EntityEventKind.FanBladesChanged)
+				if (host.Kind is EntityEventKind.FanBladesChanged or EntityEventKind.LaserDroneMounted)
 				{
-					// A fan's blade fact addresses its original placement, so a nearby mount cannot stand in for it.
+					// Mounted health and blade facts address the exact native placement.
 					if (dx == 0f && dy == 0f)
 					{
 						best = i;

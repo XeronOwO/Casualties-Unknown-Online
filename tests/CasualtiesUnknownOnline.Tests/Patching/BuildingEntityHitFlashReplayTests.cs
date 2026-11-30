@@ -39,12 +39,8 @@ public class BuildingEntityHitFlashReplayTests
 		var apply = Sync.GetMethod("OnRemoteBuildingEntityDamaged", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
 			?? throw new InvalidOperationException("WorldBuildingEntitySync.OnRemoteBuildingEntityDamaged not found.");
 
-		var parameters = apply.GetParameters();
-		Assert.True(parameters.Length == 4
-			&& parameters[0].ParameterType.FullName == "CasualtiesUnknownOnline.Runtime.Protocol.NetVector2"
-			&& parameters[1].ParameterType == typeof(float)
-			&& parameters[2].ParameterType == typeof(bool)
-			&& parameters[3].ParameterType == typeof(bool),
-			$"OnRemoteBuildingEntityDamaged must carry (NetVector2, float, bool playHitSound, bool playHitFlash), got {parameters.Length} parameter(s)");
+		var messageType = Assert.Single(apply.GetParameters()).ParameterType;
+		Assert.Equal("CasualtiesUnknownOnline.Runtime.Protocol.Messages.BuildingEntityDamagedMsg", messageType.FullName);
+		Assert.Equal(typeof(bool), messageType.GetProperty("PlayHitFlash")?.PropertyType);
 	}
 }

@@ -349,6 +349,7 @@ public class RepositoryGateTests
 	public void EntityEventDispatch_AllKindsCoveredInEveryTable()
 	{
 		const string dedicatedKind = "FanBladesChanged";
+		const string layoutOnlyKind = "LaserDroneMounted";
 		const string dedicatedDispatch = "src/CasualtiesUnknownOnline.GameAdapter/World/EntityEventSync.cs";
 		string[] dispatchFiles =
 		[
@@ -382,7 +383,8 @@ public class RepositoryGateTests
 
 			foreach (var member in enumMembers)
 			{
-				if (member != dedicatedKind && !referenced.Contains(member))
+				var usesLayoutOnlyTable = member == layoutOnlyKind && relative != dispatchFiles[0];
+				if (member != dedicatedKind && !usesLayoutOnlyTable && !referenced.Contains(member))
 				{
 					failures.Add($"{relative}: EntityEventKind.{member} is not dispatched (silent default drop / never scanned)");
 				}

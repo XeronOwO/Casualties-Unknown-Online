@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
@@ -283,6 +284,7 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 						X = h.Position.CenterX,
 						Y = h.Position.CenterY,
 						Health = h.Health,
+						Target = h.Position.PrefabId is null ? null : KernelDomainWireMapper.ToWireEntityPosition(h.Position),
 					}),
 				]);
 	}

@@ -120,8 +120,8 @@ internal sealed class TrapLayoutApplication(IWorldControl world, ILogger<TrapLay
 
 		var position = new Vector3(entry.X, entry.Y, 0f);
 		var rotation = Quaternion.identity;
-		var isFan = entry.Kind == EntityEventKind.FanBladesChanged;
-		if (isFan)
+		var isMountedBuilding = entry.Kind is EntityEventKind.FanBladesChanged or EntityEventKind.LaserDroneMounted;
+		if (isMountedBuilding)
 		{
 			rotation = prefab.transform.rotation;
 		}
@@ -148,9 +148,9 @@ internal sealed class TrapLayoutApplication(IWorldControl world, ILogger<TrapLay
 		{
 			BindGeneratedGeyserSeat(geyserBuilding);
 		}
-		if (isFan && go.TryGetComponent<BuildingEntity>(out var fanBuilding) && WorldGeneration.world != null)
+		if (isMountedBuilding && go.TryGetComponent<BuildingEntity>(out var building) && WorldGeneration.world != null)
 		{
-			GeneratedFanPlacement.BindSupport(WorldGeneration.world, fanBuilding);
+			GeneratedBuildingMount.BindSupport(WorldGeneration.world, building);
 		}
 
 		if (entry.CreationKey is { } creationKey)

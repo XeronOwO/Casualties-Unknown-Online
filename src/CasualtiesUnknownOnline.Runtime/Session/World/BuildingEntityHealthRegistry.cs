@@ -19,7 +19,7 @@ public sealed class BuildingEntityHealthRegistry(
 	private readonly ILogger<BuildingEntityHealthRegistry> _log = log;
 
 	/// <summary>Host only: record the entity's current health by committing a kernel command.</summary>
-	public void Report(float x, float y, float health)
+	public void Report(float x, float y, float health, EntityPosition? target = null)
 	{
 		if (_session.Role != SessionRole.Host)
 		{
@@ -33,7 +33,7 @@ public sealed class BuildingEntityHealthRegistry(
 
 		_kernelAuthority.TryRecordBuildingEntityHealth(
 			_session.LocalSteamId,
-			EntityPosition.FromWorld(x, y),
+			target ?? EntityPosition.FromWorld(x, y),
 			health,
 			out _,
 			out _);

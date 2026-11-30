@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
@@ -298,7 +299,7 @@ public sealed class EntityEventChannel(ISessionControl session, PacketSender sen
 	// ---- Damaged building entities (kernel facts) ----
 
 	/// <summary>Host only: record a damaged building entity's current health at a world position.</summary>
-	public void ReportBuildingEntityHealth(float x, float y, float health) => _buildingEntityHealth.Report(x, y, health);
+	public void ReportBuildingEntityHealth(float x, float y, float health, EntityPosition? target = null) => _buildingEntityHealth.Report(x, y, health, target);
 
 	/// <summary>Host only: a new world layer is generating — the health records start empty again.</summary>
 	public void ResetBuildingEntityHealth() => _buildingEntityHealth.Reset();

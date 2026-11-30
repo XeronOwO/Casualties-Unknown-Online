@@ -26,6 +26,7 @@ internal sealed partial class WorldEventSync(
 	ISessionControl session,
 	IWorldControl world,
 	BlockBreakSync blockBreaks,
+	WorldBuildingEntitySync buildingEntities,
 	RestoredWorldFactReplay replay,
 	OperationTrace trace,
 	WorldEntityKernelProjection kernelProjection,
@@ -40,7 +41,7 @@ internal sealed partial class WorldEventSync(
 	private readonly OperationTrace _trace = trace;
 	private readonly WorldEntityKernelProjection _kernelProjection = kernelProjection;
 	private readonly WorldEntryFanout _worldBackfill = worldBackfill;
-	private readonly WorldBuildingEntitySync _buildingEntities = new(session, world, trace, log);
+	private readonly WorldBuildingEntitySync _buildingEntities = buildingEntities;
 	private readonly ILogger<WorldEventSync> _log = log;
 
 	/// <summary>True while a remote world mutation is being applied — the local-report hooks must stay silent (call identity lives in CallContext, not bools).</summary>
@@ -79,6 +80,7 @@ internal sealed partial class WorldEventSync(
 		_kernelProjection.BuildingHealthProjected -= OnBuildingHealthProjected;
 		_session.RemoteSceneChanged -= OnRemoteSceneChanged;
 		_session.EntryRepairRequested -= OnEntryRepairRequested;
+		_buildingEntities.ResetPendingHealth();
 	}
 
 	// The building-entity appliers return what the live world took, because the
@@ -103,6 +105,8 @@ internal sealed partial class WorldEventSync(
 	/// <summary>Building-entity patch entry: report a local open write (delegated to the building-entity sync).</summary>
 	internal void OnBuildingEntityOpened(BuildingEntity entity) =>
 		_buildingEntities.OnBuildingEntityOpened(entity);
+
+	internal void OnBuildingStarted(BuildingEntity entity) => _buildingEntities.OnBuildingStarted(entity);
 
 	/// <summary>A member (re)entered the world — re-broadcast the keypad codes so
 	/// a reconnect gets them immediately instead of waiting up to 60 s for the

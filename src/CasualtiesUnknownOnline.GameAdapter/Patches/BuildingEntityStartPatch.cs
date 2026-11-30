@@ -1,4 +1,5 @@
 using HarmonyLib;
+using CasualtiesUnknownOnline.GameAdapter.World;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
@@ -12,5 +13,13 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 [HarmonyPatch(typeof(BuildingEntity), "Start")]
 internal static class BuildingEntityStartPatch
 {
-	private static void Postfix(BuildingEntity __instance) => PatchBridge.Impl?.OnEntityInstantiated(__instance);
+	private static void Postfix(BuildingEntity __instance)
+	{
+		if (GeneratedBuildingMount.IsMountedPrefab(__instance.id))
+		{
+			GeneratedBuildingMount.PositionOf(__instance);
+		}
+
+		PatchBridge.Impl?.OnEntityInstantiated(__instance);
+	}
 }

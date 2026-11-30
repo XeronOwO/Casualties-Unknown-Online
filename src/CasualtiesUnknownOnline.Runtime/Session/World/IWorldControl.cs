@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.GameState.Domains.Fluids;
 using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.Protocol;
@@ -138,7 +139,7 @@ public interface IWorldControl : IWorldSocialControl
 	/// (the receiver replays the native red HitFlash); explosion and silent
 	/// damage sources leave it false.
 	/// </summary>
-	void SendBuildingEntityDamaged(NetVector2 pos, float damage, bool playHitSound = true, bool playHitFlash = false);
+	void SendBuildingEntityDamaged(NetVector2 pos, float damage, bool playHitSound = true, bool playHitFlash = false, EntityPosition? target = null, float? health = null);
 
 	/// <summary>
 	/// Guest: a block was placed locally — record it as an unacknowledged pending
@@ -177,10 +178,10 @@ public interface IWorldControl : IWorldSocialControl
 	/// <summary>A block write arrived — the message's own presentation claim rides the event, so the apply path can present a relayed break through the game's own damage roll and leave every other write silent (see <see cref="RemoteBreakPresentation"/>).</summary>
 	event Action<ulong, int, int, ushort, bool, WorldGenerationRelation>? BlockPlacedReceived;
 
-	void FireBuildingEntityDamagedReceived(NetVector2 pos, float damage, bool playHitSound, bool playHitFlash);
+	void FireBuildingEntityDamagedReceived(BuildingEntityDamagedMsg message);
 
 	/// <summary>A building entity was damaged — apply the damage to the entity at Pos. If <c>playHitSound</c> is true the receiver also replays the entity's own hitSound (attack damage); silent damage sources pass false. If <c>playHitFlash</c> is true the receiver also replays the native red HitFlash (Body.Attack only).</summary>
-	event Action<NetVector2, float, bool, bool>? BuildingEntityDamagedReceived;
+	event Action<BuildingEntityDamagedMsg>? BuildingEntityDamagedReceived;
 
 	/// <summary>
 	/// Report a locally-opened lockable entity (instant-open/lockpick/keypad —
@@ -425,7 +426,7 @@ public interface IWorldControl : IWorldSocialControl
 	void ReportOpenedEntity(float x, float y);
 
 	/// <summary>Host only: record a damaged building entity's current health at a world position (a kernel WorldEntities fact).</summary>
-	void ReportBuildingEntityHealth(float x, float y, float health);
+	void ReportBuildingEntityHealth(float x, float y, float health, EntityPosition? target = null);
 
 	/// <summary>
 	/// Host only: record one generated trap entity (the adapter's scanner reports

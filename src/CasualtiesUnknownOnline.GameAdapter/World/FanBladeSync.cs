@@ -242,7 +242,7 @@ internal sealed class FanBladeSync(IWorldControl world, ISessionControl session,
 			return new EntityPosition(key.X, key.Y) { CreatorId = key.CreatorSteamId, CreationSequence = key.CreationSequence };
 		}
 
-		var placement = GeneratedFanPlacement.PositionOf(fan);
+		var placement = GeneratedBuildingMount.PositionOf(fan.GetComponent<BuildingEntity>());
 		return EntityPosition.FromPlacement(placement.x, placement.y);
 	}
 

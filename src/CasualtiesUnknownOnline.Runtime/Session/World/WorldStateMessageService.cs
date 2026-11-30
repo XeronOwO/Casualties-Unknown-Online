@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Application.Kernel;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using Microsoft.Extensions.Logging;
@@ -270,10 +271,10 @@ internal sealed class WorldStateMessageService(
 
 	public void FireBlockStateReceived(IReadOnlyList<DamagedBlock> blocks) => Blocks.FireBlockStateReceived(blocks);
 
-	public event Action<NetVector2, float, bool, bool>? BuildingEntityDamagedReceived;
+	public event Action<BuildingEntityDamagedMsg>? BuildingEntityDamagedReceived;
 
-	public void FireBuildingEntityDamagedReceived(NetVector2 pos, float damage, bool playHitSound, bool playHitFlash) =>
-		BuildingEntityDamagedReceived?.Invoke(pos, damage, playHitSound, playHitFlash);
+	public void FireBuildingEntityDamagedReceived(BuildingEntityDamagedMsg message) =>
+		BuildingEntityDamagedReceived?.Invoke(message);
 
 	public event Action<NetVector2>? BuildingEntityOpenedReceived;
 
@@ -306,7 +307,7 @@ internal sealed class WorldStateMessageService(
 		}
 	}
 
-	public void SendBuildingEntityDamaged(NetVector2 pos, float damage, bool playHitSound = true, bool playHitFlash = false)
+	public void SendBuildingEntityDamaged(NetVector2 pos, float damage, bool playHitSound = true, bool playHitFlash = false, EntityPosition? target = null, float? health = null)
 	{
 		if (!_session.SessionActive)
 		{
@@ -319,6 +320,9 @@ internal sealed class WorldStateMessageService(
 			Damage = damage,
 			PlayHitSound = playHitSound,
 			PlayHitFlash = playHitFlash,
+			Target = target is { } identity ? KernelDomainWireMapper.ToWireEntityPosition(identity) : null,
+			Generation = target is null ? null : _generations.Stamp(),
+			Health = target is not null && _session.Role == SessionRole.Host ? health : null,
 		};
 		if (_session.Role == SessionRole.Host)
 		{

@@ -15,9 +15,8 @@ internal sealed class CargoPodCase : AcceptanceCase
 	{
 		await LayerStaging.LeaveEndingLabAsync(context, cancellationToken).ConfigureAwait(false);
 		await WaitForPairAsync(context, depth: null, cancellationToken).ConfigureAwait(false);
-		var stage = await context.RecipeAsync("set-layer", cancellationToken, ("depth", "8")).ConfigureAwait(false);
-		var descent = await context.RecipeAsync("layer-descend", cancellationToken, ("twice", "0")).ConfigureAwait(false);
-		Require(Flag(stage, "ok") && Flag(descent, "ok"), "the native descent into depth 9 did not start");
+		var descent = await context.RecipeAsync("stage-layer-descent", cancellationToken, ("depth", "8")).ConfigureAwait(false);
+		Require(Flag(descent, "ok"), "the native descent into depth 9 did not start: " + descent);
 		await WaitForPairAsync(context, depth: 9, cancellationToken).ConfigureAwait(false);
 
 		var away = await Probe(context, member: false, "away", cancellationToken).ConfigureAwait(false);

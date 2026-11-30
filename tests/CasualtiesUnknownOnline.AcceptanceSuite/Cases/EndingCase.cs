@@ -32,10 +32,8 @@ internal sealed class EndingCase : AcceptanceCase
 		var expected = hostScarf ? "Merc" : "SurfaceBreach";
 		await LayerStaging.LeaveEndingLabAsync(context, cancellationToken).ConfigureAwait(false);
 		await WaitForPlayablePairAsync(context, cancellationToken).ConfigureAwait(false);
-		var stage = await context.RecipeAsync("set-layer", cancellationToken, ("depth", "9")).ConfigureAwait(false);
-		Require(Flag(stage, "ok"), "could not stage the layer before the surface");
-		var descent = await context.RecipeAsync("layer-descend", cancellationToken, ("twice", "0")).ConfigureAwait(false);
-		Require(Flag(descent, "ok"), "native descent to the surface did not start");
+		var descent = await context.RecipeAsync("stage-layer-descent", cancellationToken, ("depth", "9")).ConfigureAwait(false);
+		Require(Flag(descent, "ok"), "native descent to the surface did not start: " + descent);
 		foreach (var member in new[] { false, true })
 		{
 			var ready = await WaitAsync(() => Recipe(context, member, "layer-state", cancellationToken),

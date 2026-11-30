@@ -26,11 +26,7 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 		{
 			await context.WaitForMemberBodyAsync(cancellationToken).ConfigureAwait(false);
 
-			var setLayer = await context.RecipeAsync("set-layer", cancellationToken, ("depth", "10")).ConfigureAwait(false);
-			context.Read("set-layer", setLayer);
-			Require(Boolean(setLayer, "ok") == true, "the host's layer could not be moved to the last layer: " + Raw(setLayer));
-
-			var descent = await context.RecipeAsync("layer-descend", cancellationToken, ("twice", "0")).ConfigureAwait(false);
+			var descent = await context.RecipeAsync("stage-layer-descent", cancellationToken, ("depth", "10")).ConfigureAwait(false);
 			context.Read("descent", descent);
 			Require(Boolean(descent, "ok") == true, "the host's final-layer descent did not start: " + Raw(descent));
 
@@ -129,7 +125,8 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 				: context.RecipeAsync("console-close", cancellationToken)).ConfigureAwait(false);
 			before = await ReadAsync(cancellationToken).ConfigureAwait(false);
 		}
-		Require(Boolean(before, "ok") == true && Boolean(before, "consoleActive") == false && Double(before, "bodyX") >= entrance,
+		Require(Boolean(before, "ok") == true && Boolean(before, "consoleActive") == false
+			&& Boolean(before, "forceNoMovement") == false && Double(before, "bodyX") >= entrance,
 			$"the {side} did not begin outside the scientist's entrance: {Raw(before)}");
 		var down = await StageAsync("down", cancellationToken).ConfigureAwait(false);
 		Require(Boolean(down, "ok") == true, $"the {side} could not press its walk key: {Raw(down)}");

@@ -14,21 +14,21 @@ Use this audit to pick the next development slice and qualify release claims. It
 | Area | Current implementation and evidence | Open work |
 | --- | --- | --- |
 | Lobby, transport and roles | Steam and IP-direct share the session lifecycle. The boxed `net-conditions` and role cases use IP direct. Reconnect under a new peer ID has live inventory evidence. Archive integration covers changed display names in both transport directions. | Test Steam creation, invitation, reconnect and transport handover with a second owning account on the shipping build. |
-| World generation and run settings | `WorldParamsService` captures and reapplies the native settings table. World fingerprints, late join, late-layer switches and radiation have live cases. Both guests adopted the new epoch before its first batch in the milestone, with zero mismatch drops. | Test the 1.0.2 layer-end movement setting specifically. The layer-panel row samples the initial inactive state, floor formula and member choices. |
+| World generation and run settings | `WorldParamsService` captures and reapplies the native settings table. World fingerprints, late join, late-layer switches and radiation have live cases. The layer-panel row drives the 1.0.2 movement switch, native Continue and the guest's jump after descent. | Capture the intermittent boxed-host generation stall with per-client phase timing. |
 | Layer transitions and endings | Ordinary descent, drill-pod and cargo-pod travel use the host's generation path. Cargo survived depth-10 Continue and IP reconnect. Boxed clients exercised endless reset, both Biopod variants, the scientist route and the completed escape. The last-layer gate now drives the guest's movement, surgery and door unlock with game input. | The surgery fixture stages escape entry, cargo and anesthesia. [Input evidence](../evidence/verification.md#laboratory-operation-through-game-input). |
 | Save, continue and inventory identity | `WorldCutTrigger`, `WorldRestoreApplier` and `LocalCharacterRestore` cover archive write, binding and native application. Crash restart now checks the original item in the returning guest's live slot. Interrupted write, core Continue and focused three-player Continue have live evidence. | Keep evidence for incomplete native world-fact application and the intermittent boxed-host stall. |
 | Items, containers and custody | Carried and world items, customisation, give, crafting and container ownership have kernel paths and live cases. `CraftingSync` handles 1.0.2's surviving magazine and direct liquid combine, and `SoundPlayPatch` maps `Craft` to inventory gesture audio. | Exercise the new `Body.WearWearable` thigh-container branch, native favourite auto-colour from both entry points, and `RecipeResult` ejecting an overweight container child. A plain customisation or craft pass does not exercise these paths. Verify the item ID and final location on both sides. |
 | Medical, death and respawn | Wound chart, injection, shrapnel, splint, bandage and dose have fresh targeted evidence. The suite also covers local prosthetics, CPR, death count and spectator presentation. | Check the exact 1.0.2 prosthetic-repair condition threshold, new liquid health effects, and blood-draw or cargo-specific actions when they affect a teammate. The four-client medical slice establishes those six exercised cases. |
 | Enemies, traps and world objects | Body and entity reports, enemy pairing, mine blast and world blocks have dedicated paths and live cases. A same-frame pair of rock breaks each played its native sound on the receiver. | Guard, laser drone, fan, ceiling turret and piston need their own coverage. Check shared world writes and a victim's local damage against the game's mechanisms. |
 | Fluids, climate and trading | The host fluid projection, world drinking, radiation and trader paths exist with recorded live checks. Native trader menu and stock/offer handling are distinct. | Check closed or distant trade interactions after the 1.0.2 native dialogue changes, and verify liquid effect routing on the patient. One trader or drink case represents its own interaction. |
-| UI, input and player presentation | Settings, console completion, real drag, overlays, character selection, solo unlock isolation and body projections have registered cases. The formal Dune mode changes scene materials and remains local. | Cover changed trade overlay, auto-colour, and layer-end movement explicitly. Treat portrait, sound and UI-frame assertions as evidence separate from the underlying model. |
+| UI, input and player presentation | Settings, console completion, real drag, overlays, character selection, solo unlock isolation and body projections have registered cases. The formal Dune mode changes scene materials and remains local. | Cover the changed trade overlay and auto-colour explicitly. Treat portrait, sound and UI-frame assertions as evidence separate from the underlying model. |
 | Plugin and distribution | The adapter targets the formal game DLL. A clean install loaded the release ZIP and verified 297 native patch targets on game build `26666273`. The archive includes both Steam libraries and three bundled plugins. | Exercise Steam play from the packaged install. Before the first CUO release, decide when the protocol baseline takes effect. `ProtocolVersion.Current` still names the unreleased baseline and the wire-surface drift comparison is inactive under that value. |
 
 ## Progression paths to investigate first
 
 1. **The host owns the surface choice.** The guest-first race came from native `WorldGeneration.Update` resolving the branch from each local body's scarf. CUO now commits the host's choice before native playback. The focused regression passed both endings, the drill pod and in-world follow into the lab on `4d63d04b8`. Consecutive solo runs verified independent choices. See the [surface ending evidence](../backlog/done/1.0-the-guest-can-start-the-wrong-ending.md).
 2. **Cargo pod travel and the endless Heart reset are shared.** The [cargo regression](../backlog/done/1.0-cargo-pod-advances-a-guest-alone.md) verified both carrier roles and guest cargo after Continue and an IP reconnect. Both clients followed the host's endless reset and recovered its loop counter on Continue. New mid-run cuts [restore the stock geyser placements](../backlog/done/1.0-the-restore-cancels-its-own-wait.md#placement-recovery) before applying the saved liquid types. The critical patient's lab outcome has its own evidence below.
-3. **The living group controls ordinary layer progression.** `LayerPanelGate` drives host visibility and supplies the host's Continue decision. The [layer panel regression](#layer-panel-and-continue) covers the host above the floor. A live check with the host dead and the changed layer-end movement setting remains open.
+3. **The living group controls ordinary layer progression.** `LayerPanelGate` drives host visibility and supplies the host's Continue decision. The [layer panel regression](#layer-panel-and-continue) covers the host above the floor, a dead host pressing Continue, and the guest's movement across the layer boundary.
 4. **The world entity matrix has a scope hole.** Its 67 rows have 48 `covered` and 19 `excluded` verdicts. It checks listed rows and their narrative alignment. The formal types named above are outside those rows. Native `GuardSpawner` creates guards, `LaserDroneScript` can damage buildings and blocks, and `FanTrap` can damage blocks and spawn scrap. First establish whether generic dispatch covers each write or the local simulation can repeat it. Record each owner and a short host/guest scenario before adding a new wire event.
 
 The native read distinguishes three paths that need separate multiplayer witnesses.
@@ -301,16 +301,17 @@ and body per host ID within the original three-unit tolerance.
 
 ### Layer panel and Continue
 
-On game `26666273` and CUO `0.1.0+a4fdce957e8dea90750e6d2a6758d52ede685cd3`, the host saw
-one of two living bodies at the floor and reopened the panel 286 times in about 5.3 seconds.
-The host's body was above the floor. The game closed the panel in `WorldGeneration.Update`
-and CUO reopened it in the late-frame pass.
+Game `26666273` reopened the host panel 286 times in 5.3 s. With one visibility owner on `a4d77a26b`,
+it stayed closed at a living share of 1 and opened once at 0.5 for the 45 observed frames.
 
-On `0.1.0+a4d77a26b47693db9b49cfea47b6b22d7b73c62e`, the host remained at Y 491.615 and read
-the guest at Y -509.385. At a threshold of 1, the panel stayed closed. At 0.5 it opened once
-and held for the 45 observed frames. The guest was at the floor with its own panel hidden.
-The host's native Continue button took both clients to depth 1 with generation finished and
-both panels closed. The rule was restored to 1 and the owned clients exited.
+The `81fbe742f` guest cleared forced walking at descent. Native Update reapplied it at Y −509.385
+on frame 2453 while generation awaited the host. On `2ba25b53a` the generation flag guarded the
+wait and walking stayed unrestricted after arrival. A dead host used native Continue and both
+clients entered depth 1. With next-layer respawn enabled the host revived and the receipt closed.
+The fixture staged the floor position, guest setting and host injury.
+
+On `2ba25b53a`, seven cases passed in 180.8 s through cleanup with zero client errors.
+`layer-panel` took 16.9 s and checked both floor settings, native Continue and the guest's new-layer jump.
 
 ## Milestone after frame-time work
 

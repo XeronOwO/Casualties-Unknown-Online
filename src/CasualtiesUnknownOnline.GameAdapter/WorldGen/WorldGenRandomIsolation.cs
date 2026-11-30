@@ -21,8 +21,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.WorldGen;
 /// polluted by frame-rate-dependent consumers in between.
 ///
 /// The fix is isolation, not a seed: Wrap() runs the game's own GenerateWorld
-/// coroutine (body untouched — loading UI, generatingWorld flag and future
-/// game updates inside it stay intact) and snapshots Random.state around every
+/// coroutine and snapshots Random.state around every
 /// suspension, so the generation stream advances purely from generation code.
 /// Nested coroutines (e.g. WorldGenerateTerrain → WorldGenerateStructures,
 /// WorldGeneration.cs:2819) are driven recursively and need no wrapping of
@@ -211,27 +210,41 @@ internal static class WorldGenRandomIsolation
 	/// in between. Host/solo apply synchronously in the prefix, so the hold
 	/// never engages.
 	/// </summary>
-	public static IEnumerator Wrap(IEnumerator generateWorld, IPatchBridge adapter)
+	public static IEnumerator Wrap(WorldGeneration world, IEnumerator generateWorld, IPatchBridge adapter)
 	{
-		while (!adapter.EnsureGuestWorldParams())
-		{
-			yield return null;
-		}
-
-		// The reset happens inside Drive's first step, not here — the launch of
-		// a nested coroutine is not same-stack, and a frame boundary between the
-		// reset and the first Random call would leak one frame of public-stream
-		// consumption into the generation start (divergent details).
-		_segments = 0;
-		LastSegmentStart = null; // a new generation — the first Save records the new layer's segment start
-		IsActive = true;
+		var wasGenerating = world.generatingWorld;
+		var completed = false;
+		// Chunk instantiation lowers this flag. Keep it set from the start
+		// of the wrapper so the old body's floor position cannot trigger
+		// gameplay while generation waits for its new baseline.
+		world.generatingWorld = true;
 		try
 		{
-			yield return Drive(generateWorld, adapter, resetFirst: true);
+			while (!adapter.EnsureGuestWorldParams())
+			{
+				yield return null;
+			}
+
+			// Drive resets the stream in the same coroutine step as the first native read.
+			_segments = 0;
+			LastSegmentStart = null;
+			IsActive = true;
+			try
+			{
+				yield return Drive(generateWorld, adapter, resetFirst: true);
+				completed = true;
+			}
+			finally
+			{
+				IsActive = false;
+			}
 		}
 		finally
 		{
-			IsActive = false;
+			if (!completed && world != null)
+			{
+				world.generatingWorld = wasGenerating;
+			}
 		}
 
 		Log?.Invoke($"[GenStream] done — {_segments} segments.");

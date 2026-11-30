@@ -12,22 +12,21 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// captured state, so host and guest continue from identical RNG streams.
 ///
 /// In a live session the returned coroutine is wrapped (never replaced) by
-/// WorldGenRandomIsolation: the game's own coroutine body — loading UI,
-/// generatingWorld flag, step order — stays exactly as shipped, only its
-/// random stream is sealed across every yield. Single-player (no session)
-/// keeps the original coroutine untouched.
+/// WorldGenRandomIsolation, which holds the generation flag while waiting for
+/// the host baseline and seals the random stream across yields. The original
+/// coroutine still handles loading, generation and completion.
 /// </summary>
 [HarmonyPatch(typeof(WorldGeneration), "GenerateWorld")]
 internal static class WorldGenerationGenerateWorldPatch
 {
 	private static void Prefix() => PatchBridge.WorldGen?.OnWorldGenerate(); // host: capture + publish params; guest: apply the host's
 
-	private static void Postfix(ref IEnumerator __result)
+	private static void Postfix(WorldGeneration __instance, ref IEnumerator __result)
 	{
 		var adapter = PatchBridge.Impl;
 		if (adapter is { IsWorldGenIsolated: true } && __result is not null)
 		{
-			__result = WorldGenRandomIsolation.Wrap(__result, adapter);
+			__result = WorldGenRandomIsolation.Wrap(__instance, __result, adapter);
 		}
 	}
 }

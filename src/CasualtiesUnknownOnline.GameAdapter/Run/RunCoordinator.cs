@@ -309,10 +309,8 @@ internal sealed class RunCoordinator(
 		// == null on Unity singletons (is null misses scene-reload-destroyed objects).
 		// The expression is shared with the seams that act on the same edge (the
 		// menu-exit scene-load interception) so "in world" cannot drift.
-		// A descent that is still generating is NOT in a world even when the game's object exists: the
-		// generation wrapper can hold GenerateWorld with generatingWorld already down (the baseline hold),
-		// and reporting that frame as InWorld would let the host release the gate before this member's
-		// new layer exists.
+		// Keep the member out of world from descent acceptance through native
+		// completion, including the handoff before the generation wrapper starts.
 		var descentUnsettled = _descentFollow.IsGenerationInFlight;
 		var inWorld = HarmonyTraverse.HasLiveWorld && !descentUnsettled;
 		if (inWorld == _inWorld)

@@ -7,6 +7,7 @@ using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.GameAdapter.Tutorial;
 using Microsoft.Extensions.Logging;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Items;
@@ -159,7 +160,7 @@ internal sealed class ItemWorldSync(
 		return false;
 	}
 
-	private static bool IsInventoryOrBody(UnityEngine.Transform transform) =>
+	private static bool IsInventoryOrBody(Transform transform) =>
 		transform.GetComponent<InventorySlot>() != null // Unity object — ==
 		|| transform.GetComponent<Body>() != null
 		|| transform.GetComponent<Limb>() != null;

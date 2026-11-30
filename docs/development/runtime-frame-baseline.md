@@ -174,3 +174,38 @@ After the frame samples, both clients indexed the same newly spawned cave
 tick. The host announced bite sequence 1 and the guest judged a miss 10 ms
 later. The sample and this check reached a verdict in 59.2 s. Both processes
 exited and native save and settings hashes matched their pre-launch values.
+
+## Guest world-item lookup and classification
+
+`runtime-profile-20261130-01/ip-guest-follow-detail-01` sampled about 281
+followed items per guest frame. With nested method timers enabled on
+`7bf665e6a`, indexed item lookup took 0.233 ms per frame, display-proxy
+checks 0.194 ms and standalone classification 0.286 ms. These inclusive
+measurements overlap and include timer overhead. They locate the work
+inside the frame pump.
+
+`003f7958a` caches the indexed item's native component, walks the standalone
+hierarchy once and takes one position reading per item. `03a8bfe4e` keeps
+the cached hit to one Unity null check. The move thresholds, display-proxy
+filter and fallback lookup use the same rules.
+
+`ip-guest-follow-ab-02` ran Debug
+`0.1.0+03a8bfe4eb70ee36a5cdc0e0330f8e8003071665` on game `26666273`.
+In the same IP world, temporary Harmony prefixes restored the former
+component lookup and double hierarchy pass for the middle two windows.
+The updated position reads and physics decisions ran in all four windows.
+
+| Window | Samples | Mean frame (ms) | p95 frame (ms) | Guest follow CPU (ms/frame) |
+| --- | ---: | ---: | ---: | ---: |
+| Candidate 1 | 900 | 8.242 | 9.853 | 0.460 |
+| Former queries 1 | 900 | 8.208 | 9.713 | 0.481 |
+| Former queries 2 | 900 | 8.247 | 9.682 | 0.481 |
+| Candidate 2 | 900 | 8.181 | 9.528 | 0.455 |
+
+The restored queries added about 0.024 ms per frame to the follow pump, or
+5% of its measured cost. Whole-frame time stayed within the sample's spread.
+After removing the temporary prefixes, the same pair passed `give-item`
+in 9.8 s and `give-container-sound` in 6.6 s. The tests covered a native
+world drop, pickup into a player's slot, refusal when the inventory is full,
+and delivery of a dropped bandage into the recipient's bag. Both clients
+verified 315 patch contracts. The case windows recorded zero errors.

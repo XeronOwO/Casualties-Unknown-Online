@@ -107,6 +107,25 @@ The same Debug artifact passed 10/10 registered cases in 124.6 s through cleanup
 crafting, customisation, giving, the crafting panel, Continue, container handoff sound, crafting outcomes, real drag and
 remote backpack refresh. The case windows and the inter-case windows recorded zero errors on both clients.
 
+### Nested bags in 1.0.2
+
+`nested-item-native-01` used game build `26666273` and Debug CUO
+`0.1.0+03a8bfe4eb70ee36a5cdc0e0330f8e8003071665` over IP direct. The guest
+used native `Container.LoadItem` to put a bandage into a trashbag. An attempt
+to put the loaded trashbag into a duffelbag was refused. After native unload,
+the empty trashbag entered the duffelbag, and loading a bandage into the
+nested trashbag was refused.
+
+Both clients' item tables recorded the inner bag as `Contained` under the
+carried outer bag. The native hierarchy matched on the carrier. On the
+host, the carried remote previews shared a neutral scene holder, as defined
+by `StandingItemMaterializer`. After the guest's native `Body.DropItem`,
+both clients recorded the outer bag as `World` and the inner bag as
+`Contained` with the same parent ID. Both native scenes attached the inner
+bag to the outer bag and classified only the outer bag as standalone.
+Both game processes exited and the native save and settings hashes matched
+their pre-launch values.
+
 ## Gaps
 
-- A container nested inside another container has no dedicated record; its custody and its view are the open question.
+- Opening a nested bag in the remote inventory panel still needs UI-frame evidence.

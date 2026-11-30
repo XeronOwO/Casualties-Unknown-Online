@@ -25,6 +25,11 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 			RemoteMedicalOperationHandler.ApplyShrapnelState(msg);
 		}
 
+		if (msg.Kind == MedicalOperationKind.ProstheticRepair && msg.ItemDestroyed)
+		{
+			domains.CharacterDataSync.RetireCarriedItem(msg.OperatorSteamId, msg.ItemInstanceId);
+		}
+
 		ApplyProgress(
 			msg.OperationId,
 			msg.OperatorSteamId,
@@ -146,6 +151,14 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 					// say this — it also means "no change" — so the line stays on screen.
 					RemoteMedicalOperationHandler.MarkAuthoritativeItemApplied(itemInstanceId);
 					RemoteOtherMedicalItemRestore.MarkApplied(itemInstanceId);
+					if (kind == MedicalOperationKind.ProstheticRepair)
+					{
+						// The kernel already consumed the material. Detach it before
+						// the inventory report and suppress Unity's deferred destroy report.
+						ItemInstanceId.ZeroSubtree(item);
+						item.transform.SetParent(null);
+					}
+
 					Object.Destroy(item.gameObject);
 					domains.Log.LogInformation("[MedicalOps] local item {ItemId} consumed by the remote operation — destroyed.", itemInstanceId);
 					changed = true;

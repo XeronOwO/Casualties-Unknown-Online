@@ -1,0 +1,64 @@
+// recipe: lab-surgery
+// args: mode=s
+// Stages the cargo, escape start, entrance and anesthesia before the input check.
+// During surgery this recipe only observes the game. The runner supplies native binds and pointer motion.
+((System.Func<string>)(() => {
+	var mode = {{s:mode}};
+	var lab = EndLabScript.instance;
+	var camera = PlayerCamera.main;
+	var body = camera != null ? camera.body : null;
+	if (lab == null || body == null || WorldGeneration.world == null || WorldGeneration.world.biomeDepth != 11) {
+		return "{\"ok\":false,\"error\":\"no-live-lab\"}";
+	}
+	if (mode == "start" && !lab.doingEscape) {
+		body.EmbedCargo();
+		lab.BeginEscapeSequence();
+	}
+	if (mode == "entrance" && lab.doingEscape && !lab.doTimer && !lab.canStartSurgery) {
+		body.transform.position = new Vector3(250, 234, 0);
+		body.rb.velocity = Vector2.zero;
+		Physics2D.SyncTransforms();
+	}
+	if (mode == "anesthesia" && lab.doTimer && !lab.canStartSurgery) {
+		CoUtils.instance.DoTimedOp("localanestheticDownTorso", () => {}, 180);
+	}
+
+	var device = lab.surgicalDevice;
+	var view = Camera.main;
+	var target = view.WorldToScreenPoint(device != null ? device.transform.position : body.transform.position);
+	var hover = Physics2D.OverlapPoint(view.ScreenToWorldPoint(Input.mousePosition), LayerMask.GetMask("Item", "Ground", "Descriptor", "Limb"));
+	var main = MinigameBase.main;
+	var game = main != null ? main.currentMinigame as CargoMinigame : null;
+	var offset = Vector2.zero;
+	var heldIndex = -1;
+	var hoveredIndex = -1;
+	var targets = new System.Collections.Generic.List<object>();
+	if (game != null) {
+		const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+		var held = typeof(CargoMinigame).GetField("held", flags).GetValue(game) as RectTransform;
+		offset = (Vector2)typeof(CargoMinigame).GetField("heldOffset", flags).GetValue(game);
+		heldIndex = held != null ? held.GetSiblingIndex() : -1;
+		var rays = UIUtil.GetEventSystemRaycastResults(main.handTransform.position);
+		var top = rays.Count > 0 ? rays[0].gameObject.transform : null;
+		hoveredIndex = top != null && top.parent == main.spawnedMiniGame ? top.GetSiblingIndex() : -1;
+		foreach (var index in new[] { 0, 1, 2, 3, 4, 6, 7 }) {
+			var control = (RectTransform)main.spawnedMiniGame.GetChild(index);
+			targets.Add(new { index, x = control.localPosition.x, y = control.localPosition.y,
+				active = control.GetComponent<UnityEngine.UI.Image>().raycastTarget });
+		}
+	}
+	var center = main != null ? main.minigameScreen.position : Vector3.zero;
+	return System.Text.Json.JsonSerializer.Serialize(new {
+		ok = true, bodyId = body.GetInstanceID(), bodyX = body.transform.position.x, bodyY = body.transform.position.y,
+		escape = lab.doingEscape, cargo = body.hasCargo, timer = lab.doTimer, ready = lab.canStartSurgery,
+		doorUnlocked = !lab.surgeryDoor.forceDisable,
+		announced = lab.announcerUi != null && !string.IsNullOrEmpty(lab.announcerUi.text),
+		deviceX = device != null ? device.transform.position.x : 0f,
+		deviceY = device != null ? device.transform.position.y : 0f,
+		screenX = target.x, screenY = target.y,
+		deviceHovered = hover != null && device != null && hover.gameObject == device.gameObject,
+		stage = game != null ? game.stage : -1, heldIndex, hoveredIndex,
+		offsetX = offset.x, offsetY = offset.y, centerX = center.x, centerY = center.y,
+		scale = PlayerCamera.uiScale, targets
+	});
+}))()

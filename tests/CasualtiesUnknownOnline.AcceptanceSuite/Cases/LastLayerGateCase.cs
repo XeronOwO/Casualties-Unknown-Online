@@ -83,6 +83,7 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 			Require(Boolean(memberAfter, "blockItemUsage") == false, "the member's attack gate closed before the attack: " + Raw(memberAfter));
 			Require(Double(probeHost, "after") > Double(probeHost, "before") + 0.01 || Math.Abs(Double(probeHost, "rotAfter")) > 0.1, "the host's native attack did not move: " + Raw(probeHost));
 			Require(Double(probeMember, "after") > Double(probeMember, "before") + 0.01 || Math.Abs(Double(probeMember, "rotAfter")) > 0.1, "the member's native attack did not move: " + Raw(probeMember));
+			await new LabSurgeryChecks(context, cancellationToken).RunAsync().ConfigureAwait(false);
 		}
 		finally
 		{

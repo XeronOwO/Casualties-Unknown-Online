@@ -47,7 +47,7 @@ internal static class AdapterCapabilityCatalog
 				typeof(PlayerCameraSpectatorEffectsPatch), typeof(PlayerCameraSpectatorScreenShadersPatch),
 				typeof(PlayerCameraCloseItemCustomizerPatch), typeof(PlayerCameraHandleCameraPositionPatch),
 				typeof(MercEndingPatch), typeof(SurfaceBreachCutscenePatch),
-				typeof(EndLabScriptUpdatePatch), typeof(TurretScriptUpdatePatch),
+				typeof(EndLabScriptUpdatePatch), typeof(CargoMinigameRaycastPatch), typeof(TurretScriptUpdatePatch),
 				typeof(WorldGenerationRandomStepSoundPatch), typeof(CorpseScriptOnWillRenderObjectPatch),
 				typeof(LocaleGetCharacterPatch), typeof(TalkerOnDestroyPatch), typeof(MoodleManagerSpectatorBodyPatch),
 				typeof(GlobalDarkDarkenPatch), typeof(LifePodShakePatch),

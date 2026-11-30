@@ -29,7 +29,7 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 {
 	/// <summary>Item layer — pickup queries (PlayerCamera.cs:1423/1702/1997) are
 	/// queries and ignore the collision matrix, so isolating Item×X never breaks pickup.</summary>
-	private const int ItemLayer = 7;
+	internal const int ItemLayer = 7;
 
 	/// <summary>Ground layer — the tilemap collider (WorldGeneration.cs:3827-3839).</summary>
 	private const int GroundLayer = 6;
@@ -324,10 +324,8 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 	}
 
 	/// <summary>Isolate the guest's items to the ground layer: Item (7) collides
-	/// ONLY with Ground (6). Everything else (player, limbs, items, traps) is
-	/// non-authoritative interaction on the guest side — the host stream
-	/// soft-corrects it. Host side keeps the full matrix (item-triggered traps
-	/// are original game behaviour there). State-driven edge: applied while
+	/// ONLY with Ground (6). The moving piston also uses Ground and has its own
+	/// guest-side exclusion. Host side keeps the full matrix. Applied while
 	/// guest + session active, restored otherwise — idempotent.</summary>
 	private void UpdateLayerIsolation()
 	{

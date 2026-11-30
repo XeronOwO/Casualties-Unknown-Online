@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameAdapter.Patches;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
@@ -89,6 +90,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.BlockBreakSync.ResetPending(); // a pending break's drops are gone with the world
 		domains.TrapDrops.Reset(); // a pending destructive trap cannot resolve without the world
 		domains.ItemPositionFollow.Unbind();
+		PistonPatches.Reset();
 		domains.WorldEventSync.Unbind();
 		domains.EntityEventSync.Unbind();
 		domains.DynamiteExplosionSync.Unbind();
@@ -142,6 +144,7 @@ internal sealed class GameAdapterSessionBinding(
 
 	private void OnSessionEnded()
 	{
+		PistonPatches.Reset();
 		domains.CharacterDataSync.ResetSessionState();
 		domains.ItemWorldSync.ResetPending();
 		domains.BlockBreakSync.ResetPending();

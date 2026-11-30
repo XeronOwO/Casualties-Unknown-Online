@@ -19,7 +19,7 @@ Use this audit to pick the next development slice and qualify release claims. It
 | Save, continue and inventory identity | `WorldCutTrigger`, `WorldRestoreApplier` and `LocalCharacterRestore` cover archive write, binding and native application. Live cases cover interrupted writes, crash restart with inventory identity, three-player Continue, and [repairing a restored prosthesis](../design/game/medical.md#prosthesis-after-continue). | Keep evidence for incomplete native world-fact application and the intermittent boxed-host stall. |
 | Items, containers and custody | Carried and world items, customisation, give, crafting and container ownership have kernel paths and live cases. Two clients exercised native thigh-pouch auto-pickup, creation and loading in one frame, recipe ejection of an overweight bottle, and favourite auto-colour. [Live custody and metadata evidence](../design/items/container.md#release-102-verification). | The verification staged inputs and the bag's weight limit. A [container nested in another container](../design/items/container.md#gaps) still lacks a dedicated case. |
 | Medical, death and respawn | Wound chart, injection, shrapnel, splint, bandage and dose have live evidence. The [radwater injection](../design/game/medical.md#102-radwater-injection) verified patient-side timing. [Remote prosthetic repair](../backlog/done/1.0-remote-prosthetic-repair.md) verified both roles, the native material cutoff and either participant leaving. | Check blood draw and cargo-specific actions on a teammate. |
-| Enemies, traps and world objects | Body and entity reports, enemy pairing, mine blast and world blocks have dedicated paths and live cases. [Laboratory guard doors](../backlog/done/1.0-lab-guard-door-spawns-twice.md) share spawn charges and one reinforcement wave. | Check laser drone, ceiling turret, piston and dynamic building movement. |
+| Enemies, traps and world objects | [Guard doors](../backlog/done/1.0-lab-guard-door-spawns-twice.md) share spawn charges. [Laser drone damage](../backlog/done/1.0-laser-drone-damage-diverges.md) verified host writes, local wounds and offscreen activation. | Check ceiling turret, piston and [moved building damage](../backlog/todo/1.0-moving-building-damage.md). |
 | Fluids, climate and trading | World drinking, radiation and [lava item custody](../design/game/world-objects.md#ground-items-touching-lava-in-102) have live evidence. Three clients exercised distinct offers, stale stock and a full inventory. Boxed clients verified purchases [across reconnect](../design/game/world-objects.md#purchase-delivery-across-reconnect) and [after host Continue](../design/game/world-objects.md#trader-stock-across-continue). | The lava fixture measured host contact and item custody on both clients. |
 | UI, input and player presentation | Settings, console completion, real drag, overlays, character selection, solo unlock isolation and body projections have registered cases. The formal Dune mode changes scene materials and remains local. Native [favourite auto-colour](../design/model/item-custody.md#a-players-own-marks-on-an-item) and [trade panel close and reopen](../design/game/world-objects.md#release-102-trade-verification) have two-client evidence. | Treat portrait, sound and UI-frame assertions as evidence separate from the underlying model. |
 | Plugin and distribution | The adapter targets the formal game DLL. A clean install loaded the release ZIP and verified 297 native patch targets on game build `26666273`. The archive includes both Steam libraries and three bundled plugins. | Exercise Steam play from the packaged install. Before the first CUO release, decide when the protocol baseline takes effect. `ProtocolVersion.Current` still names the unreleased baseline and the wire-surface drift comparison is inactive under that value. |
@@ -37,10 +37,11 @@ The host spends the matching door revision and reports the native guard through
 runtime entity creation. The live test verified a guest-first spawn and duplicate readiness.
 The fan performs building, item and terrain writes on a blade crossing from
 `OnWillRenderObject`. The host owns those shared writes. The laser drone
-aims at the local body and writes building health directly alongside terrain
-and target damage. The [native shot fixture](../backlog/todo/1.0-laser-drone-damage-diverges.md)
-shows a different building health on each client and two contributions to
-the shared terrain damage when both copies fire along the same ray.
+uses the nearest player for host aim and activation. The native beam
+passes through buildings and stops at bodies or terrain. The host
+commits world damage while each client retains local body contact.
+The [moved building reproduction](../backlog/todo/1.0-moving-building-damage.md)
+shows where position-based damage relay still fails.
 
 ## Version delta routing
 

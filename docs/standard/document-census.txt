@@ -1425,7 +1425,8 @@ docs/backlog/done/1.0-lab-entrance-movement-stalls.md | keep | claim | docs/back
 docs/backlog/done/1.0-fan-repeats-world-item-damage.md | keep | claim | docs/backlog/README.md
 docs/backlog/done/1.0-fan-world-damage-is-decided-twice.md | keep | claim | docs/backlog/README.md
 docs/backlog/done/1.0-fan-blade-break-is-local.md | keep | claim | docs/backlog/README.md
-docs/backlog/todo/1.0-laser-drone-damage-diverges.md | keep | claim | docs/backlog/README.md
+docs/backlog/done/1.0-laser-drone-damage-diverges.md | keep | claim | docs/backlog/README.md
+docs/backlog/todo/1.0-moving-building-damage.md | keep | claim | docs/backlog/README.md
 docs/backlog/todo/1.0-split-character-data-and-item-authority.md | keep | claim | docs/backlog/README.md
 docs/backlog/done/1.0-item-colour-does-not-survive-continue.md | keep | claim | docs/backlog/README.md
 docs/evidence/acceptance/ip-direct-notice-20261111-a.md | keep | claim | docs/backlog/done/ip-direct-shows-the-purchase-notice.md

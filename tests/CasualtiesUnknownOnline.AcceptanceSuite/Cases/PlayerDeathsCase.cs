@@ -83,9 +83,10 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 	{
 		using var samples = new PeriodicTimer(TimeSpan.FromMilliseconds(150));
 		var deadline = Stopwatch.StartNew();
+		JsonElement? state;
 		do
 		{
-			var state = await context.MemberRecipeAsync("body-read", cancellationToken).ConfigureAwait(false);
+			state = await context.MemberRecipeAsync("body-read", cancellationToken).ConfigureAwait(false);
 			if (Boolean(state, "deathReceiptVisible"))
 			{
 				context.Read("member death receipt before the host ended the run", state);
@@ -93,7 +94,7 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 			}
 		}
 		while (deadline.Elapsed < TimeSpan.FromSeconds(12) && await samples.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
-		throw new AssertionException("the member's death receipt did not appear before the host ended the run");
+		throw new AssertionException("the member's death receipt did not appear before the host ended the run: " + Raw(state));
 	}
 
 	/// <summary>The member's own answer, polled to <paramref name="deaths"/> (the restore applies a few frames after the join).</summary>
@@ -180,7 +181,9 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 				"body-force",
 				cancellationToken,
 				("sleep", "-1"),
-				("consciousness", "-1"),
+				// A fatal injury also leaves the body unconscious. Stage both inputs to the
+				// camera's native fade so success does not depend on the previous time scale.
+				("consciousness", alive ? "-1" : "0"),
 				("energy", "-1"),
 				("brainHealth", alive ? "100" : "0"),
 				("badSleepAmount", "-1"),

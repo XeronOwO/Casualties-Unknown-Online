@@ -80,7 +80,7 @@ internal sealed class GameAdapterDomains
 	internal readonly CloneFactTable FactTable;
 	internal readonly CharacterDataSync CharacterDataSync;
 
-	/// <summary>The descent follow's one-shot saved-character handback fact — noted by the run, consumed by the character domain.</summary>
+	/// <summary>The body preserved by the descent follow, shared with character restore.</summary>
 	internal readonly DescentBodyPreservation DescentBody;
 	internal readonly LocalBodyReset LocalBodyReset;
 	internal readonly LocalBodyKill LocalBodyKill;
@@ -297,9 +297,7 @@ internal sealed class GameAdapterDomains
 		// The applied reset's authority event retries here because the transport can suppress a send
 		// locally; it is the only carrier of the three values the host owns.
 		var healResetReports = new HealResetReportRetry(characterData, time, loggerFactory.CreateLogger<HealResetReportRetry>());
-		// The descent follow's one-shot handback fact: the run notes the preserved body at the edge and
-		// the character domain consumes the single handback that answers its InWorld. One leaf, both
-		// readers — a delegate wired after construction would be the same fact with a cycle trap.
+		// The run notes the preserved body at the descent edge; character restore checks it on arrival.
 		DescentBody = new DescentBodyPreservation();
 		CharacterDataSync = new CharacterDataSync(session, world, characterData, mapper,
 			new CloneInventoryRenderer(loggerFactory.CreateLogger<CloneInventoryRenderer>(), items),

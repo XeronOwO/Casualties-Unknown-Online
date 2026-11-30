@@ -42,14 +42,13 @@ internal sealed class CharacterDataSync(
 	private readonly CloneFactTable _factTable = factTable;
 	private readonly ILogger<CharacterDataSync> _log = log;
 
-	/// <summary>The descent follow's one-shot handback fact, shared with the run coordinator that notes the body.</summary>
+	/// <summary>The surviving body recorded by the descent follow.</summary>
 	private readonly DescentBodyPreservation _descentBody = descentBody;
 
 	/// <summary>This client's own death count (the user's decision 2026-11-14): ticked per frame from the local body's own <c>alive</c> flag, stamped onto every snapshot this client captures, written back by a restore and reset by a new run.</summary>
 	private readonly PlayerDeathCounter _deaths = deaths;
 
 	/// <summary>The local body the 1 Hz pump last saw — the handback guard compares it to the descent's preserved body.</summary>
-	private int _localBodyId;
 
 	/// <summary>The reset result's retry (the transport can suppress the one event that carries the host-owned values).</summary>
 	private readonly HealResetReportRetry _healResetReports = healResetReports;
@@ -261,12 +260,11 @@ internal sealed class CharacterDataSync(
 		// character BEFORE the WorldJoin instruction that starts the follow, and
 		// that restore belongs to exactly the run the follow is starting — so a
 		// run-start cancel must never touch it.
-		if (_descentBody.TryConsume(_localBodyId, data))
+		// Scene reporting temporarily hides the body during generation. Read the native
+		// reference now because an invite can arrive before the next InWorld report.
+		var body = PlayerCamera.main != null ? PlayerCamera.main.body : null; // Unity objects — ==
+		if (_descentBody.ShouldIgnoreHandback(body != null ? body.GetInstanceID() : 0, data))
 		{
-			// This body never left the world: it came through the host's own layer descent, which kept
-			// it and its carried items. The handback is for a member that left — applying it would move
-			// the body to old coordinates and wipe/reapply the items it already holds. The consumption is
-			// one-shot, and a respawn handback (the host's next-level revive) is never consumed.
 			_log.LogInformation("[LayerDescent] dropped the saved-character handback: this body came through the descent and never left.");
 			return;
 		}
@@ -302,7 +300,6 @@ internal sealed class CharacterDataSync(
 		// Body.cs:207): a body that IS there and stops being alive is one death, and a body that was not
 		// there at all cannot have died, so its missing frame disarms the edge instead of counting.
 		_deaths.Tick(localBody != null ? localBody.alive : null); // Unity object — ==
-		_localBodyId = localBody != null ? localBody.GetInstanceID() : 0; // Unity object — ==
 
 		if (localBody == null) // Unity object — ==
 		{
@@ -483,7 +480,6 @@ internal sealed class CharacterDataSync(
 		// The result belongs to the body that left: re-offering it on a later body would write a
 		// stale health/limb set onto the new one.
 		_healResetReports.Clear();
-		_localBodyId = 0; // the descent's preserved-body compare must not survive the body itself
 
 		// A body that took the restore's first pass is leaving: the second pass can never complete
 		// on it, and a later body must not receive HALF a restore. When nothing was dropped and

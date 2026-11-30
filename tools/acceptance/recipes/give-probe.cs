@@ -2,7 +2,8 @@
 // args: mode=s target=s slot=n container=n type=s
 //        mode is `probe` (report what the reflection can reach), `give` (drive one give intent with a BODY-SLOT item)
 //        or `give-world` (the same release with a WORLD item — the ground-give gesture a real drag performs); type names
-//        the world item definition for `give-world` (`any` takes the first real world copy).
+//        the world item definition for `give-world` (`any` takes the first real world copy)
+//        or the exact instance id for `give-world-id`.
 //        slot is the destination ring slot, -1 when the destination is a container; container is that
 //        container's instance id, 0 when the destination is a slot. Each token on the args line must be
 //        <key>=s or <key>=n.
@@ -80,8 +81,13 @@
 			+ ",\"target\":" + target + ",\"trace\":\"" + string.Join(" | ", trace.ToArray()) + "\"}";
 	}
 
-	if (mode == "give-world") {
+	if (mode == "give-world" || mode == "give-world-id") {
 		var typeWanted = {{s:type}};
+		var requestedId = 0UL;
+		var byId = mode == "give-world-id";
+		if (byId && (!ulong.TryParse(typeWanted, out requestedId) || requestedId == 0UL)) {
+			return "{\"ok\":false,\"error\":\"invalid-world-item-id\"}";
+		}
 		Item found = null;
 		var allItems = UnityEngine.Object.FindObjectsOfType<Item>();
 		// The two display markers are internal to the adapter, so they are reached BY NAME — the same reason this recipe reflects the bridge. A
@@ -92,8 +98,9 @@
 		for (var w = 0; w < allItems.Length; w++) {
 			var candidate = allItems[w];
 			if (candidate == null) { continue; }
-			if (!string.IsNullOrEmpty(typeWanted) && typeWanted != "any" && candidate.id != typeWanted) { continue; }
-			if (itemIdOf(candidate) == 0UL) { continue; }
+			if (!byId && !string.IsNullOrEmpty(typeWanted) && typeWanted != "any" && candidate.id != typeWanted) { continue; }
+			var candidateId = itemIdOf(candidate);
+			if (candidateId == 0UL || (byId && candidateId != requestedId)) { continue; }
 			if (candidate.GetComponentInParent<Container>() != null) { continue; }
 			if (candidate.GetComponentInParent<Body>() != null) { continue; }
 			var cloneMarker = findType("RemoteCloneRender");
@@ -119,7 +126,7 @@
 		}
 	}
 
-	if (mode != "give") { return "{\"ok\":false,\"error\":\"bad-mode\",\"detail\":\"mode must be probe or give\"}"; }
+	if (mode != "give") { return "{\"ok\":false,\"error\":\"bad-mode\",\"detail\":\"mode must be probe, give, give-world or give-world-id\"}"; }
 
 	// The giver's own item, picked from the local body's children rather than from a slot list, and skipping
 	// anything inside a container so the pick is an item the body itself carries.

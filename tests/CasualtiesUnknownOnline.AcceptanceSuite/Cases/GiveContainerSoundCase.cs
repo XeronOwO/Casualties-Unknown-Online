@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
@@ -14,7 +15,7 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 ///
 /// <para>
 /// The row asks the two questions the ticket left open: does the transfer land inside the
-/// container, and does either client play the game's own clip for it. The recorders are read from
+/// container, and does the receiving client play the game's own clip for it. The recorders are read from
 /// both sides and the failure names both lines, so a silent result says which side is silent
 /// rather than only that something is wrong.
 /// </para>
@@ -35,41 +36,24 @@ internal sealed class GiveContainerSoundCase : AcceptanceCase
 		// the giver and have the container on its body before the intent is sent.
 		await context.WaitForCustodyAsync(cancellationToken).ConfigureAwait(false);
 		await context.ClearMemberBodyAsync(cancellationToken).ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(800), cancellationToken).ConfigureAwait(false);
-		var hostBody = await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);
-		context.Read("host-body", hostBody);
-		var (hostX, hostY) = Position(hostBody);
-		Require(hostX != 0 || hostY > 0, "the host's body has no position yet: " + Raw(hostBody));
-		await context.MemberRecipeAsync("teleport", cancellationToken,
-			("x", hostX.ToString(CultureInfo.InvariantCulture)),
-			("y", hostY.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(600), cancellationToken).ConfigureAwait(false);
 
-		// The container the give lands in: a trash bag on the member's own body. Its CUO instance id
-		// is what the give names as the destination; `body-items` lists only slot:prefab, so the id
-		// comes from the bag-instance recipe, which reads the item's own identity component.
 		var bagItem = await context.MemberRecipeAsync("item-provide", cancellationToken,
 			("type", "trashbag"),
 			("mode", "create")).ConfigureAwait(false);
 		context.Read("member bag provided", bagItem);
-		Require(Boolean(bagItem, "ok"), "the member's trash bag was not created: " + Raw(bagItem));
-		var bag = await context.MemberRecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
-		context.Read("member bag before", bag);
-		var bagInstance = await context.MemberRecipeAsync("bag-instance", cancellationToken, ("type", "trashbag")).ConfigureAwait(false);
-		context.Read("member bag instance", bagInstance);
-		Require(Boolean(bagInstance, "ok"), "the member's trash bag has no instance id yet: " + Raw(bagInstance));
-		var containerId = Number(bagInstance, "instanceId");
-		Require(containerId != 0, "the member's bag instance id reads 0: " + Raw(bagInstance));
+		var containerId = Text(bagItem, "instanceId");
+		Require(Boolean(bagItem, "ok") && containerId.Length > 0 && containerId != "0",
+			"the member's trash bag was not registered: " + Raw(bagItem));
 
-		// A real world copy of the given item, plus the pair re-placed after the drop's physics.
+		var spawnMark = AcceptanceLog.Mark(context.HostLogPath);
 		var dropped = await context.RecipeAsync("item-drop", cancellationToken, ("type", "bandage"), ("height", "1")).ConfigureAwait(false);
-		context.Read("dropped", dropped);
-		Require(Boolean(dropped, "ok"), "the ground item was not created");
-		await Task.Delay(TimeSpan.FromMilliseconds(600), cancellationToken).ConfigureAwait(false);
-		await context.MemberRecipeAsync("teleport", cancellationToken,
-			("x", hostX.ToString(CultureInfo.InvariantCulture)),
-			("y", hostY.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(600), cancellationToken).ConfigureAwait(false);
+		Require(Boolean(dropped, "created"), "the ground bandage was not created: " + Raw(dropped));
+		var spawned = await AcceptanceLog.WaitAsync(context.HostLogPath, spawnMark,
+			"[ItemSpawned] local bandage (id ", TimeSpan.FromSeconds(6), cancellationToken).ConfigureAwait(false);
+		var itemId = Regex.Match(spawned ?? string.Empty, @"\(id ([0-9]+)\)").Groups[1].Value;
+		Require(itemId.Length > 0, "the host did not log the new bandage's instance id: " + spawned);
+		context.Note(await context.Session.BringTheMemberBesideTheHostAsync("the container give", cancellationToken).ConfigureAwait(false));
+		await WaitForBandageInReachAsync(context, itemId, cancellationToken).ConfigureAwait(false);
 
 		// Both recorders are armed before the gesture: the clip belongs to the move itself, and the
 		// native rule plays it on the client whose container the item leaves or enters.
@@ -82,40 +66,69 @@ internal sealed class GiveContainerSoundCase : AcceptanceCase
 		context.Note("recorders armed: host " + Raw(hostArmed) + " member " + Raw(memberArmed));
 
 		var give = await context.RecipeAsync("give-probe", cancellationToken,
-			("mode", "give-world"),
+			("mode", "give-world-id"),
 			("target", context.MemberId),
 			("slot", "-1"),
-			("container", ((long)containerId).ToString(CultureInfo.InvariantCulture)),
-			("type", "bandage")).ConfigureAwait(false);
+			("container", containerId),
+			("type", itemId)).ConfigureAwait(false);
 		context.Read("give into the container", give);
 		Require(Boolean(give, "ok"), "the give into the container was refused: " + Raw(give));
 
-		// Read the member's bag again so the record shows where the item went, then poll both
-		// recorders for the clip: the load runs on the receiving client after the intent's round trip.
-		var memberBag = await context.MemberRecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
-		context.Read("member bag after", memberBag);
-		var hostLine = Text(await context.RecipeAsync("sound-log", cancellationToken, ("mode", "read"), ("match", "backpack")).ConfigureAwait(false), "line");
-		var memberLine = Text(await context.MemberRecipeAsync("sound-log", cancellationToken, ("mode", "read"), ("match", "backpack")).ConfigureAwait(false), "line");
+		JsonElement? memberBag;
+		string memberLine;
+		using var samples = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
 		var deadline = Stopwatch.StartNew();
-		while (!HeardBackpackClip(hostLine)
-			&& !HeardBackpackClip(memberLine)
-			&& deadline.Elapsed < TimeSpan.FromSeconds(8))
+		do
 		{
-			await Task.Delay(100, cancellationToken).ConfigureAwait(false);
-			hostLine = Text(await context.RecipeAsync("sound-log", cancellationToken, ("mode", "read"), ("match", "backpack")).ConfigureAwait(false), "line");
+			memberBag = await context.MemberRecipeAsync("container-read", cancellationToken, ("mode", "local"), ("guest", "")).ConfigureAwait(false);
 			memberLine = Text(await context.MemberRecipeAsync("sound-log", cancellationToken, ("mode", "read"), ("match", "backpack")).ConfigureAwait(false), "line");
+			if (ContainsItem(memberBag, containerId, itemId) && HeardBackpackClip(memberLine))
+			{
+				break;
+			}
 		}
+		while (deadline.Elapsed < TimeSpan.FromSeconds(8) && await samples.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
 
+		var hostLine = Text(await context.RecipeAsync("sound-log", cancellationToken, ("mode", "read"), ("match", "backpack")).ConfigureAwait(false), "line");
+		context.Read("member bag after", memberBag);
 		context.Note("host heard the container give: " + hostLine);
 		context.Note("member heard the container give: " + memberLine);
-		// The clip belongs to the client whose container the item enters: the receiver loads it into its own bag
-		// (`Body.PickUpItem`), so "either client heard it" would pass a giver-only play that never reached the
-		// receiver (2026-11-24). The giver's line stays a reading, not the judgement.
-		Require(
-			HeardBackpackClip(memberLine),
-			"the receiving client played no backpack clip for a give into its container: member '" + memberLine
-			+ "', host '" + hostLine + "'; the member's bag reads " + Raw(memberBag));
+		Require(ContainsItem(memberBag, containerId, itemId), "the bandage did not enter the member's trash bag: " + Raw(memberBag));
+		Require(HeardBackpackClip(memberLine), "the receiving client played no backpack clip: " + memberLine);
 	}
+
+	private static async Task WaitForBandageInReachAsync(CaseContext context, string itemId, CancellationToken cancellationToken)
+	{
+		using var samples = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+		var deadline = Stopwatch.StartNew();
+		JsonElement? world;
+		do
+		{
+			var body = await context.MemberRecipeAsync("body-read", cancellationToken).ConfigureAwait(false);
+			var (x, y) = Position(body);
+			world = await context.MemberRecipeAsync("item-world-read", cancellationToken,
+				("x", x.ToString(CultureInfo.InvariantCulture)), ("y", y.ToString(CultureInfo.InvariantCulture)),
+				("radius", "5")).ConfigureAwait(false);
+			if (Entries(world, "items").FirstOrDefault(item => Text(item, "id") == itemId) is { ValueKind: JsonValueKind.Object } bandage)
+			{
+				context.Read("member's bandage within reach", bandage);
+				return;
+			}
+		}
+		while (deadline.Elapsed < TimeSpan.FromSeconds(6) && await samples.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+		throw new AssertionException("the member did not see bandage " + itemId + " within five units: " + Raw(world));
+	}
+
+	private static bool ContainsItem(JsonElement? bag, string containerId, string itemId) =>
+		Entries(bag, "items").Any(item => Text(item, "id") == containerId
+			&& Entries(item, "children").Any(child => Text(child, "id") == itemId));
+
+	private static IEnumerable<JsonElement> Entries(JsonElement? reading, string property) =>
+		reading is { ValueKind: JsonValueKind.Object } element
+		&& element.TryGetProperty(property, out var value)
+		&& value.ValueKind == JsonValueKind.Array
+			? value.EnumerateArray()
+			: Enumerable.Empty<JsonElement>();
 
 	/// <summary>
 	/// The game picks one of two clips (<c>backpack1</c>/<c>backpack2</c>, <c>PlayerCamera.PlayBackpackSound</c>'s
@@ -123,13 +136,6 @@ internal sealed class GiveContainerSoundCase : AcceptanceCase
 	/// </summary>
 	private static bool HeardBackpackClip(string line) =>
 		line.Contains("backpack1@", StringComparison.Ordinal) || line.Contains("backpack2@", StringComparison.Ordinal);
-
-	private static double Number(JsonElement? reading, string property) =>
-		reading is { ValueKind: JsonValueKind.Object } element
-		&& element.TryGetProperty(property, out var value)
-		&& value.ValueKind == JsonValueKind.Number
-			? value.GetDouble()
-			: 0;
 
 	private static (double X, double Y) Position(JsonElement? reading)
 	{

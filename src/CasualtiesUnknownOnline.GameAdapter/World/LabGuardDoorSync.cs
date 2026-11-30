@@ -202,8 +202,9 @@ internal sealed class LabGuardDoorSync(IWorldControl world, ISessionControl sess
 		state.Revision++;
 		state.Reinforced |= activatesAlarm;
 		state.SpawnTime = Time.time;
-		log.LogInformation("[LabGuardDoor] {Position} committed spawn {Revision}, remaining {Remaining}, reinforced {Reinforced}.",
-			PositionOf(door), state.Revision, state.Remaining, state.Reinforced);
+		var position = door.transform.position;
+		log.LogInformation("[LabGuardDoor] ({X:F2},{Y:F2}) committed spawn {Revision}, remaining {Remaining}, reinforced {Reinforced}.",
+			position.x, position.y, state.Revision, state.Remaining, state.Reinforced);
 		Publish(door, state, 0);
 		return true;
 	}

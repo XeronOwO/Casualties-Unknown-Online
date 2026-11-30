@@ -162,6 +162,26 @@ chip as wet and kept it in the world. The trowel moved to `Terminal`. The guest 
 the trowel and retained the same chip. The guest's sampled fluid cell was dry, so this probe
 establishes item custody on both clients and contact on the host.
 
+## Horizontal pistons in 1.0.2
+
+`PistonScript.cs:11-57` chooses a delay on each client. On extension, a horizontal piston checks the Body layer
+and knocks down the locally controlled body inside its overlap. The moving rigidbody uses Ground layer 6.
+Guest world items collide with that layer for ordinary terrain contacts, so the moving piston excludes Item layer 7
+on guests. The host's item position stream carries the resulting shared movement.
+
+Two boxed IP clients reproduced the disagreement on Debug `59dd2da64` and game build `26666273`.
+When only the guest's piston extended, its scrap moved from y = 477.62 to y = 476.55 while the host's
+scrap stayed at y = 477.62. Both clients kept the same item ID in World custody.
+
+On Debug `482c64890`, `piston-contact-and-custody-fixed-05` placed a native `pistonright` in a clear part of the
+surface world. The fixture set the phase and placed each local body in and out of the overlap before invoking
+the native update. On each client the body fell on contact and stayed standing outside the overlap.
+The same scrap started at x = 13.55 on both clients. A guest-only extension left both readings at x = 13.55,
+y = 496. A host extension moved it about 25.05 units horizontally. Both copies settled at x = 38.60,
+with a 0.033-unit gap in the sampled positions and the original World custody. Both clients verified 316 patch
+targets. The only errors were from offline Steam startup, and the native save and settings hashes matched
+their pre-launch readings. The fixture exercised contact and item movement with a staged piston.
+
 ## Loot pools
 
 `ItemLootPool` builds a category → item-id table once from the whole item registry (`ItemLootPool.cs:10-27`); the

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
@@ -424,7 +425,7 @@ internal sealed class EnemySyncCoordinator
 	private void BindHost(BuildingEntity entity, NetworkEntityId id)
 	{
 		_bindings.Bind(entity, id);
-		_capture.RecordMatchHint(entity, new NetVector2(entity.transform.position.x, entity.transform.position.y));
+		_capture.RecordMatchHint(entity, TraderLocator.RosterMatchPosition(entity));
 	}
 
 	/// <summary>Every animal this side knows about: the tracked set ∪ a scene scan (a just-instantiated copy whose Start has not run yet, or a set a roster reset cleared while the copies are still in the scene). Prunes the destroyed entries.</summary>

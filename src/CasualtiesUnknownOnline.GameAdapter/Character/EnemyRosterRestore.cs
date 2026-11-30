@@ -30,7 +30,7 @@ internal static class EnemyRosterRestore
 		var rows = generated.Select(entry => new EnemyRosterAdoption.RosterRow(
 			IdOf(entry), entry.State.PrefabId, entry.Placement.Spawn.ToNetVector2(), entry.Placement.Position.ToNetVector2(), null)).ToArray();
 		var copies = animals.Select((entity, index) => new EnemyRosterAdoption.LocalCopy(
-			index, prefabOf(entity), new NetVector2(entity.transform.position.x, entity.transform.position.y), null)).ToArray();
+			index, prefabOf(entity), TraderLocator.RosterMatchPosition(entity), null)).ToArray();
 		var plan = EnemyRosterAdoption.Plan(rows, copies);
 		var refused = new List<string>();
 		foreach (var pair in plan.Pairs)

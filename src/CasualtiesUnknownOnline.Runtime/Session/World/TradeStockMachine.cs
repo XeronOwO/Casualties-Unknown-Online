@@ -26,6 +26,13 @@ internal static class TradeStockMachine
 	/// land here.</summary>
 	internal static TradeStockState MeetPlayer(TradeStockState s, float repRoll, float repOffset, float repScale, float repPostOffset, byte flags, int bandageValue)
 	{
+		// The native render only starts a conversation once. A guest can still
+		// report its first local greeting before it receives the host's state.
+		if (s.StartedConvo)
+		{
+			return s;
+		}
+
 		var state = s with
 		{
 			StartedConvo = true,

@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using UnityEngine;
 
@@ -18,6 +19,18 @@ internal static class TraderLocator
 	internal static NetVector2Msg ToPosition(Vector2 position) => new(position.x, position.y);
 
 	internal static (float X, float Y) Key(NetVector2Msg position) => (position.X, position.Y);
+
+	/// <summary>The roster must retain a generated trader when its transform has moved.</summary>
+	internal static NetVector2 RosterMatchPosition(BuildingEntity entity)
+	{
+		if (entity.TryGetComponent<TraderScript>(out var trader))
+		{
+			return OriginOf(trader).ToNetVector2();
+		}
+
+		var current = entity.transform.position;
+		return new NetVector2(current.x, current.y);
+	}
 
 	/// <summary>The matching tolerance of <see cref="FindAt"/> (a trader's transform is the position key).</summary>
 	internal const float PositionTolerance = 2f;

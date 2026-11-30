@@ -77,7 +77,6 @@ internal static class TraderSaveTable
 			});
 			var destination = new Vector2(row.MoveTarget.X, row.MoveTarget.Y);
 			Traverse.Create(trader).Field("desiredPos").SetValue(destination);
-			trader.transform.position = destination;
 			applied++;
 		}
 

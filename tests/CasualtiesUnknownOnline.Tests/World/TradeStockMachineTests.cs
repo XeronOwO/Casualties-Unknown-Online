@@ -62,6 +62,16 @@ public class TradeStockMachineTests
 	}
 
 	[Fact]
+	public void MeetPlayer_AlreadyGreetedKeepsTheRestoredState()
+	{
+		var state = NewStock() with { StartedConvo = true, ValueGiven = 30f, Reputation = 107f };
+		var result = TradeStockMachine.MeetPlayer(state, repRoll: 75f, repOffset: 0f, repScale: 1f, repPostOffset: 0f,
+			flags: TraderActionMsg.FlagBleeding | TraderActionMsg.FlagHasGun, bandageValue: 15);
+
+		Assert.Equal(state, result);
+	}
+
+	[Fact]
 	public void MeetPlayer_Bleeding_AddsBandageAndSorts()
 	{
 		var state = NewStock() with { Items = [new TraderItemMsg { Id = "knife", Value = 5, Preference = 2 }] }; // WantsKeep sorts last

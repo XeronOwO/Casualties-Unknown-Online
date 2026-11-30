@@ -84,12 +84,11 @@ internal sealed class EnemyRosterBinder(
 				continue;
 			}
 
-			var position = entity.transform.position;
 			var key = RuntimeEntityCreation.TryRead(entity, out var creationKey) ? creationKey : (RuntimeEntityKey?)null;
 			copies.Add(new EnemyRosterAdoption.LocalCopy(
 				candidates.Count,
 				entity.id,
-				new NetVector2(position.x, position.y),
+				TraderLocator.RosterMatchPosition(entity),
 				key));
 			candidates.Add(entity);
 		}

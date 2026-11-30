@@ -264,10 +264,11 @@ public class PatchBridgePortShapeGateTests
 			"RedirectEnding",
 			"UpdateGuestEnding",
 		]),
-		("IFanTrapPatchPort", AdapterDir + "IFanTrapPatchPort.cs", false,
+		("IWorldItemSimulationPatchPort", AdapterDir + "IWorldItemSimulationPatchPort.cs", false,
 		[
 			"HasRemoteViewer",
 			"ReportWorldItemHit",
+			"ShouldSimulate",
 		]),
 		("IWorldGenPatchBridge", AdapterDir + "IWorldGenPatchBridge.cs", false,
 		[
@@ -302,7 +303,6 @@ public class PatchBridgePortShapeGateTests
 		"CharacterUnlock",
 		"DragUseCue",
 		"Ending",
-		"Fan",
 		"Fluid",
 		"Impl",
 		"ItemCategory",
@@ -315,6 +315,7 @@ public class PatchBridgePortShapeGateTests
 		"Unbind",
 		"Wearable",
 		"WorldGen",
+		"WorldItemSimulation",
 		"_bound",
 		"_ports",
 	];
@@ -352,7 +353,7 @@ public class PatchBridgePortShapeGateTests
 		"ISaveCutPatchPort",
 		"ILayerPanelPatchPort",
 		"IRunEndingPatchPort",
-		"IFanTrapPatchPort",
+		"IWorldItemSimulationPatchPort",
 	];
 
 	public static IEnumerable<object[]> SeamCensus() =>

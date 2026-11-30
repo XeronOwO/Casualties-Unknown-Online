@@ -17,7 +17,7 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// aggregate keeps the frozen <see cref="IPatchBridge"/> surface, and <see cref="PatchBridge"/>
 /// resolves each port by casting this object. Every member is a one-line forward to its domain.
 /// </summary>
-internal sealed class PatchPortsBridge(GameAdapterDomains domains) : IFluidPatchPort, ILayerAdvancePatchPort, IItemCategoryPatchPort, IWearablePatchPort, IDragUseCuePatchPort, ISpectatorPatchPort, ISaveCutPatchPort, ILayerPanelPatchPort, ICharacterUnlockPatchPort, IRunEndingPatchPort, IFanTrapPatchPort
+internal sealed class PatchPortsBridge(GameAdapterDomains domains) : IFluidPatchPort, ILayerAdvancePatchPort, IItemCategoryPatchPort, IWearablePatchPort, IDragUseCuePatchPort, ISpectatorPatchPort, ISaveCutPatchPort, ILayerPanelPatchPort, ICharacterUnlockPatchPort, IRunEndingPatchPort, IWorldItemSimulationPatchPort
 {
 	public bool RedirectEnding(WorldGeneration scene, RunEnding candidate, ref IEnumerator result) => domains.EndingPlayback.Redirect(scene, candidate, ref result);
 
@@ -29,9 +29,11 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains) : IFluidPatch
 
 	public bool HandleEndingDescent(WorldGeneration scene) => domains.EndingPlayback.HandleDescent(scene);
 
-	public bool HasRemoteViewer(Vector2 position, Vector2 halfExtent) => domains.FanTrap.HasRemoteViewer(position, halfExtent);
+	public bool HasRemoteViewer(Vector2 position) => domains.WorldItemSimulation.HasRemoteViewer(position);
 
-	public void ReportWorldItemHit(Item item) => domains.FanTrap.ReportWorldItemHit(item);
+	public bool ShouldSimulate(Item item) => domains.WorldItemSimulation.ShouldSimulate(item);
+
+	public void ReportWorldItemHit(Item item) => domains.WorldItemSimulation.ReportWorldItemHit(item);
 
 	// ===== Character picker =====
 

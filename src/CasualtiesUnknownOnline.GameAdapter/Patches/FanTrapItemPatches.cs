@@ -16,7 +16,6 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// </summary>
 internal static class FanTrapItemPatches
 {
-	private const float SweepReach = 6.5f;
 	private static readonly Lazy<Action<FanTrap>> Render = new(() => AccessTools.MethodDelegate<Action<FanTrap>>(
 		AccessTools.Method(typeof(FanTrap), "OnWillRenderObject")));
 	private static FanTrap? _offscreenSweep;
@@ -32,7 +31,7 @@ internal static class FanTrapItemPatches
 		private static void Postfix(FanTrap __instance)
 		{
 			if (PatchBridge.Impl is not { IsHostMode: true, IsWaitingForReady: false }
-				|| PatchBridge.Fan is not { } fan || Time.deltaTime <= 0f || SpeedMultiplier(__instance) <= 0f
+				|| PatchBridge.WorldItemSimulation is not { } simulation || Time.deltaTime <= 0f || SpeedMultiplier(__instance) <= 0f
 				|| Sprite(__instance) == null || Sprite(__instance).isVisible || Front(__instance) is not { Length: 2 } front
 				|| WorldGeneration.world == null || WorldGeneration.world.generatingWorld)
 			{
@@ -46,14 +45,7 @@ internal static class FanTrapItemPatches
 				return;
 			}
 
-			var camera = Camera.main;
-			if (camera == null) // Unity object — ==
-			{
-				return;
-			}
-
-			var extent = new Vector2(camera.orthographicSize * camera.aspect, camera.orthographicSize) + Vector2.one * SweepReach;
-			if (!fan.HasRemoteViewer(__instance.transform.position, extent))
+			if (!simulation.HasRemoteViewer(__instance.transform.position))
 			{
 				return;
 			}
@@ -124,7 +116,7 @@ internal static class FanTrapItemPatches
 		item.rb.velocity = velocity;
 		if (PatchBridge.Impl is { IsHostMode: true })
 		{
-			PatchBridge.Fan?.ReportWorldItemHit(item);
+			PatchBridge.WorldItemSimulation?.ReportWorldItemHit(item);
 		}
 	}
 

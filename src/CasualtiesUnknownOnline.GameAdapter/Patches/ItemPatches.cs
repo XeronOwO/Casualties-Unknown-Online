@@ -1,5 +1,9 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using HarmonyLib;
+using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
@@ -12,6 +16,30 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// </summary>
 internal static class ItemPatches
 {
+	[HarmonyPatch(typeof(Item), "Update")]
+	internal static class ItemUpdateVisibilityPatch
+	{
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var code = instructions.ToList();
+			var enabled = AccessTools.PropertyGetter(typeof(Renderer), nameof(Renderer.enabled));
+			var visibility = code.Single(instruction => instruction.Calls(enabled));
+			var loadItem = new CodeInstruction(OpCodes.Ldarg_0);
+			loadItem.labels.AddRange(visibility.labels);
+			loadItem.blocks.AddRange(visibility.blocks);
+			visibility.labels.Clear();
+			visibility.blocks.Clear();
+			code.Insert(code.IndexOf(visibility), loadItem);
+			visibility.opcode = OpCodes.Call;
+			visibility.operand = AccessTools.Method(typeof(ItemUpdateVisibilityPatch), nameof(ChunkAllowsItemUpdate));
+			return code;
+		}
+
+		private static bool ChunkAllowsItemUpdate(Renderer chunk, Item item) => chunk.enabled
+			|| (PatchBridge.Impl is { IsHostMode: true, IsWaitingForReady: false }
+				&& PatchBridge.WorldItemSimulation?.ShouldSimulate(item) == true);
+	}
+
 	[HarmonyPatch(typeof(Item), "Start")]
 	internal static class ItemStartPatch
 	{

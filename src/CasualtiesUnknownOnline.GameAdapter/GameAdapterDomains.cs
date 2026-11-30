@@ -140,7 +140,7 @@ internal sealed class GameAdapterDomains
 	internal readonly DynamiteExplosionSync DynamiteExplosionSync;
 	internal readonly EntitySpawnSync EntitySpawnSync;
 	internal readonly LabGuardDoorSync LabGuardDoors;
-	internal readonly FanTrapSync FanTrap;
+	internal readonly WorldItemSimulation WorldItemSimulation;
 	internal readonly GeyserStateSync GeyserStateSync;
 	internal readonly RadiationLineSync RadiationLineSync;
 
@@ -408,7 +408,7 @@ internal sealed class GameAdapterDomains
 			loggerFactory.CreateLogger<DynamiteExplosionSync>());
 		EntitySpawnSync = new EntitySpawnSync(world, session, loggerFactory.CreateLogger<EntitySpawnSync>());
 		LabGuardDoors = new LabGuardDoorSync(world, session, loggerFactory.CreateLogger<LabGuardDoorSync>());
-		FanTrap = new FanTrapSync(session, entities, ItemUseSync);
+		WorldItemSimulation = new WorldItemSimulation(session, entities, ItemUseSync);
 		GeyserStateSync = new GeyserStateSync(world, session, loggerFactory.CreateLogger<GeyserStateSync>());
 		RadiationLineSync = new RadiationLineSync(world, session, entities, loggerFactory.CreateLogger<RadiationLineSync>());
 		// The run clock base and the layer timer are this process's own statics: the domain

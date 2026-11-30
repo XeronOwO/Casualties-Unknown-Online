@@ -36,12 +36,11 @@ The native lab spawner checks each client's body distance and escape clock.
 The host spends the matching door revision and reports the native guard through
 runtime entity creation. The live test verified a guest-first spawn and duplicate readiness.
 The fan performs building, item and terrain writes on a blade crossing from
-`OnWillRenderObject`. The laser drone aims at the local body and writes building
-health directly alongside terrain and target damage. Both terrain writers reach
-the generic `DamageBlock` hook, whose report does not identify the source as a
-fan or a drone; the building health relay has explicit melee, explosion and cactus
-callers. A useful fixture compares the same object or cell with one observer and
-with two observers, including its loot if a native break occurs.
+`OnWillRenderObject`. The host owns those shared writes. The laser drone
+aims at the local body and writes building health directly alongside terrain
+and target damage. The [native shot fixture](../backlog/todo/1.0-laser-drone-damage-diverges.md)
+shows a different building health on each client and two contributions to
+the shared terrain damage when both copies fire along the same ray.
 
 ## Version delta routing
 

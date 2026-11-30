@@ -54,6 +54,10 @@ What each open review ticket actually waits on (user decision, missing capabilit
 
 ## Ticket index
 
+### Todo
+
+- [Laser drone shots disagree on shared damage](todo/1.0-laser-drone-damage-diverges.md) — **High** — both clients write world damage.
+
 ### Review
 
 - [The same player must keep one identity across transports](review/1.0-transport-handover-identity.md) — **High** — a transport switch keeps one character.

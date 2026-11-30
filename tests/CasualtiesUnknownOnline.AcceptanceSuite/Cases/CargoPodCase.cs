@@ -64,6 +64,8 @@ internal sealed class CargoPodCase : AcceptanceCase
 		var accepted = await context.Session.LogTailAsync(context.Session.HostUrl, "[CargoPod] accepted the carrier", 4, cancellationToken).ConfigureAwait(false);
 		Require(Value(accepted, "count").ToString() == "1", "expected exactly one accepted cargo descent: " + accepted);
 		await CheckLayerCutAsync(context, startMark, cancellationToken).ConfigureAwait(false);
+		var cleared = await context.MemberRecipeAsync("clear-carried", cancellationToken, ("slots", "6")).ConfigureAwait(false);
+		Require(Flag(cleared, "ok"), "the cargo carrier's test inventory could not be cleared: " + cleared);
 		await ContinueWithCargoAsync(context, cancellationToken).ConfigureAwait(false);
 		await ReconnectWithCargoAsync(context, cancellationToken).ConfigureAwait(false);
 	}
@@ -78,6 +80,10 @@ internal sealed class CargoPodCase : AcceptanceCase
 		await WaitForPairAsync(context, depth: 10, cancellationToken).ConfigureAwait(false);
 
 		await CheckCargoOwnerAsync(context, "Continue", cancellationToken).ConfigureAwait(false);
+		var inventory = await context.MemberRecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
+		context.Read("cargo carrier's inventory before reconnect", inventory);
+		Require(Value(inventory, "ids").ValueKind == JsonValueKind.String && Value(inventory, "ids").GetString() == "",
+			"the cargo carrier must have an empty inventory before reconnecting: " + inventory);
 	}
 
 	private static async Task ReconnectWithCargoAsync(CaseContext context, CancellationToken cancellationToken)

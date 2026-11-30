@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using Microsoft.Extensions.Logging;
@@ -15,6 +16,7 @@ internal sealed class CharacterSnapshotArchive(
 	ISessionControl session,
 	PacketSender sender,
 	CharacterReconnectRestore restore,
+	ITransportIdentity transport,
 	ILogger log)
 {
 	private readonly Dictionary<ulong, CharacterDataMsg> _savedCharacters = [];
@@ -124,9 +126,10 @@ internal sealed class CharacterSnapshotArchive(
 			return null;
 		}
 
-		ReconnectCandidate[] candidates = [.. session.Members.Select(m => new ReconnectCandidate(m.SteamId, m.DisplayName, m.Handshaken, m.InWorld))];
+		ReconnectCandidate[] candidates = [.. session.Members.Select(m => new ReconnectCandidate(
+			m.SteamId, m.DisplayName, m.Handshaken, m.InWorld && !IsDisconnectedIpPresence(m, member)))];
 		var source = CharacterReconnectAdoption.FindSource(steamId, member.DisplayName, candidates, _savedCharacters.Keys, _savedNames);
-		if (source is not { } oldPeer || !_savedCharacters.TryGetValue(oldPeer, out var adopted) || adopted.Items.Count == 0)
+		if (source is not { } oldPeer || !_savedCharacters.TryGetValue(oldPeer, out var adopted))
 		{
 			return null;
 		}
@@ -140,6 +143,12 @@ internal sealed class CharacterSnapshotArchive(
 		CharacterReconnectAdoption.RemoveStalePresence(session, log, oldPeer, steamId);
 		return adopted;
 	}
+
+	private bool IsDisconnectedIpPresence(MemberPresenceTable.MemberPresence previous, MemberPresenceTable.MemberPresence current) =>
+		// The IP roster reads active sockets. It can remove the old connection before the session retires its presence.
+		transport.IsIpDirect && !string.IsNullOrEmpty(current.ClientIdentity)
+		&& string.Equals(previous.ClientIdentity, current.ClientIdentity, StringComparison.Ordinal)
+		&& !session.IsLobbyMember(previous.SteamId);
 
 	/// <summary>
 	/// A restored checkpoint can put rows back under the old transport ID.

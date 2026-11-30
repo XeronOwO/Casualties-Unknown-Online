@@ -3,6 +3,7 @@ using System.Linq;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.Players;
+using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -791,6 +792,52 @@ public class CharacterDataStoreTests
 			Assert.Equal(3001ul, items.FindJudgedItem(43)!.Value.Location.Owner.Value);
 			Assert.Equal(HostId, items.FindJudgedItem(44)!.Value.Location.Owner.Value);
 			Assert.Equal(2, items.GetTransferredItems(3001).Count);
+		}
+	}
+
+	[Theory]
+	[InlineData(false, false, true)]
+	[InlineData(true, false, true)]
+	[InlineData(true, true, false)]
+	public void SendSavedCharacter_EmptyCargoCarrierKeepsItsOwnCharacter(
+		bool oldPresenceInWorld, bool oldConnectionLive, bool shouldRestore)
+	{
+		const ulong newPeer = 3001;
+		const string clientIdentity = "same-client";
+		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		using (host)
+		using (guest)
+		{
+			((FakeTransportIdentity)host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = true;
+			host.Steam.LobbyMembers = oldConnectionLive ? [GuestId, newPeer] : [newPeer];
+			var session = (ISessionControl)host.Session;
+			var previous = session.GetOrCreateMember(GuestId);
+			previous.DisplayName = "Cargo carrier";
+			previous.ClientIdentity = clientIdentity;
+			previous.Handshaken = true;
+			previous.InWorld = oldPresenceInWorld;
+			var current = session.GetOrCreateMember(newPeer);
+			current.DisplayName = previous.DisplayName;
+			current.ClientIdentity = clientIdentity;
+			current.Handshaken = true;
+
+			var store = host.Services.GetRequiredService<CharacterDataStore>();
+			store.SaveCharacterData(GuestId, new CharacterDataMsg { OwnerSteamId = GuestId, HasCargo = true, Items = [] });
+			MarkHostInWorld(host);
+			store.SendSavedCharacter(newPeer);
+
+			if (shouldRestore)
+			{
+				var character = Assert.IsType<CharacterDataMsg>(store.GetSavedCharacter(newPeer));
+				Assert.True(character.HasCargo);
+				Assert.Empty(character.Items);
+				Assert.Null(store.GetSavedCharacter(GuestId));
+			}
+			else
+			{
+				Assert.Null(store.GetSavedCharacter(newPeer));
+				Assert.True(store.GetSavedCharacter(GuestId)?.HasCargo);
+			}
 		}
 	}
 

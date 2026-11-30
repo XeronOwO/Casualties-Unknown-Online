@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -55,7 +56,8 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		AppliedItemConditionProjection appliedItems,
 		ItemKernelAuthority kernelAuthority,
 		MemberSnapshotFreshness freshness,
-		ITimeSource time)
+		ITimeSource time,
+		ITransportIdentity transport)
 	{
 		_session = session;
 		_sender = sender;
@@ -65,7 +67,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		_freshness = freshness;
 		_time = time;
 		_kernelAuthority = kernelAuthority;
-		_archive = new CharacterSnapshotArchive(session, sender, restore, log);
+		_archive = new CharacterSnapshotArchive(session, sender, restore, transport, log);
 
 		// A restore replaces the kernel with the cut's rows — including the player row under the id the
 		// cut knew. The member keeps its current one, so the adopted row has to be put back after every

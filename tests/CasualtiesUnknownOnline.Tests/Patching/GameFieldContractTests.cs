@@ -45,6 +45,10 @@ public class GameFieldContractTests
 		("TurretScript", "didBeep", Kind.Field, typeof(bool), "the discovery-branch latch (TrapStateActions)"),
 		("TurretScript", "explodeCount", Kind.Field, typeof(float), "the self-destruct accumulation (TrapTurretPatch.SelfDestructPatch)"),
 		("TurretScript", "build", Kind.Field, "BuildingEntity", "the building ref — health kill + collider disable (TrapEffectApplier, TrapVisualReplay)"),
+		("FanTrap", "spr", Kind.Field, "UnityEngine.SpriteRenderer", "whether Unity will run the visible fan's render callback (FanTrapItemPatches)"),
+		("FanTrap", "speedMult", Kind.Field, typeof(float), "an offscreen fan with no blades cannot hit an item (FanTrapItemPatches)"),
+		("FanTrap", "front", Kind.Field, typeof(bool[]), "the native blade crossing state shared by visible and offscreen hits (FanTrapItemPatches)"),
+		("FanTrap", "fanProgress", Kind.Field, typeof(float), "the native cycle phase before checking an offscreen hit (FanTrapItemPatches)"),
 		// The one-shot trap latches (TrapStateActions + the trigger patches + the guest replays).
 		("ShuttleStartOpen", "activated", Kind.Field, typeof(bool), "the door's one-shot latch (TrapStateActions.ApplyShuttleDoor, TrapShuttleDoorPatch, TrapVisualReplay)"),
 		("ShuttleStartOpen", "progress", Kind.Field, typeof(float), "the door's animation time — the elapsed-jump replay sets it to land at the host's current state (TrapVisualReplay.ReplayShuttleDoor)"),

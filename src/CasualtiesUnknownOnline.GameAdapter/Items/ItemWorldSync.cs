@@ -195,6 +195,9 @@ internal sealed class ItemWorldSync(
 		return true;
 	}
 
+	// Item.Update breaks these through the native OnDestroy path. A host must publish that outcome rather than make a guest break its replica.
+	internal static bool HasPendingConditionDestroy(Item item) => item.condition <= 0f && item.Stats.destroyAtZeroCondition;
+
 	/// <summary>
 	/// Called from the Item.Start patch after a runtime-generated item appeared
 	/// (drops, creature loot, use-spawned items — every instantiation lands

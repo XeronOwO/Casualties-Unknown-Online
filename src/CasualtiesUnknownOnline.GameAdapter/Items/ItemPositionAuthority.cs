@@ -128,7 +128,8 @@ internal sealed class ItemPositionAuthority(
 		foreach (var item in Item.allItems)
 		{
 			var idComp = item.GetComponent<ItemInstanceId>();
-			if (idComp == null || idComp.Id == 0 || !ItemWorldSync.IsStandaloneWorldItem(item)) // Unity object — ==
+			if (idComp == null || idComp.Id == 0 || !ItemWorldSync.IsStandaloneWorldItem(item)
+				|| ItemWorldSync.HasPendingConditionDestroy(item)) // Unity object — ==
 			{
 				continue;
 			}

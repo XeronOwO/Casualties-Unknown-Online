@@ -33,7 +33,7 @@ internal static class PlayerCameraHandleWhileDraggingPatch
 {
 	private static bool Prefix(PlayerCamera __instance, List<RaycastResult> uiCasts, out FavouriteFrameState __state)
 	{
-		__state = SnapshotFavourites(uiCasts);
+		__state = default;
 
 		// The CLOSING ring keeps its anchor for its own shrink animation: the game animates `radialMenu` down over a few frames and re-anchors it to the
 		// LOCAL body as soon as nothing holds it, so a remote view that stopped anchoring on close teleported the ring from the teammate to the player and
@@ -47,8 +47,10 @@ internal static class PlayerCameraHandleWhileDraggingPatch
 				return false;
 			}
 
-			__state.BracketOpened = OpenWhileDraggingWindow(__instance);
 			AnchorRadialToTheFocusedClone(__instance, focused);
+			// The native Overlaps check uses the ring's anchored position.
+			__state = SnapshotFavourites(uiCasts);
+			__state.BracketOpened = OpenWhileDraggingWindow(__instance);
 			return true;
 		}
 
@@ -62,15 +64,13 @@ internal static class PlayerCameraHandleWhileDraggingPatch
 			{
 				RemoteBackpackView.EndCloseAnchor();
 			}
-
-			return true;
 		}
-
-		if (__instance.radialOpen)
+		else if (__instance.radialOpen)
 		{
 			__instance.radialCircle.enabled = true;
 		}
 
+		__state = SnapshotFavourites(uiCasts);
 		return true;
 	}
 
@@ -105,7 +105,7 @@ internal static class PlayerCameraHandleWhileDraggingPatch
 	/// </summary>
 	private static FavouriteFrameState SnapshotFavourites(List<RaycastResult> uiCasts)
 	{
-		var candidates = new List<FavouriteCandidate>();
+		List<FavouriteCandidate>? candidates = null;
 		foreach (var raycastResult in uiCasts)
 		{
 			var button = raycastResult.gameObject.GetComponent<InvButton>();
@@ -115,12 +115,12 @@ internal static class PlayerCameraHandleWhileDraggingPatch
 			}
 
 			var item = button.GetItem();
-			if (item == null || Contains(candidates, item)) // Unity object — ==
+			if (item == null || (candidates is not null && Contains(candidates, item))) // Unity object — ==
 			{
 				continue;
 			}
 
-			candidates.Add(new FavouriteCandidate(item, item.favourited, item.colorSwatch));
+			(candidates ??= []).Add(new FavouriteCandidate(item, item.favourited, item.colorSwatch));
 		}
 
 		return new FavouriteFrameState(candidates);
@@ -140,6 +140,11 @@ internal static class PlayerCameraHandleWhileDraggingPatch
 	/// </summary>
 	private static void ApplyFavouriteStores(FavouriteFrameState state)
 	{
+		if (state.Candidates is null)
+		{
+			return;
+		}
+
 		var localInventoryChanged = false;
 		foreach (var candidate in state.Candidates)
 		{
@@ -244,9 +249,9 @@ internal static class PlayerCameraHandleWhileDraggingPatch
 	private readonly record struct FavouriteCandidate(Item Item, bool Favourited, int ColorSwatch);
 
 	/// <summary>The frame's favourite candidates, plus whether this patch opened the frame's bracket.</summary>
-	private struct FavouriteFrameState(List<FavouriteCandidate> candidates)
+	private struct FavouriteFrameState(List<FavouriteCandidate>? candidates)
 	{
-		internal List<FavouriteCandidate> Candidates { get; } = candidates;
+		internal List<FavouriteCandidate>? Candidates { get; } = candidates;
 
 		internal bool BracketOpened { get; set; }
 	}

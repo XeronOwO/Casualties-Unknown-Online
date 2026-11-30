@@ -34,7 +34,7 @@ internal sealed class WorldChannelRelay(
 
 	public void FireEntityEventReceived(ulong sender, EntityEventMsg msg) => _eventChannel.FireEntityEventReceived(sender, msg);
 
-	public void SendEntityEvent(EntityEventMsg msg, float? buildingHealth = null) => _eventChannel.SendEntityEvent(msg, buildingHealth);
+	public bool SendEntityEvent(EntityEventMsg msg, float? buildingHealth = null) => _eventChannel.SendEntityEvent(msg, buildingHealth);
 
 	public void BroadcastEntityEvent(ulong excludeSteamId, EntityEventMsg msg) => _eventChannel.BroadcastEntityEvent(excludeSteamId, msg);
 

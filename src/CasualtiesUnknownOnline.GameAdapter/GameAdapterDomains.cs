@@ -137,6 +137,7 @@ internal sealed class GameAdapterDomains
 	internal readonly ItemIdAllocator ItemIds;
 	internal readonly CarriedInventoryReporter CarriedInventoryReporter;
 	internal readonly EntityEventSync EntityEventSync;
+	internal readonly FanBladeSync FanBlades;
 	internal readonly DynamiteExplosionSync DynamiteExplosionSync;
 	internal readonly EntitySpawnSync EntitySpawnSync;
 	internal readonly LabGuardDoorSync LabGuardDoors;
@@ -388,6 +389,7 @@ internal sealed class GameAdapterDomains
 		// same way, or a restore would present facts the live path never would.
 		var trapVisualReplay = new TrapVisualReplay(loggerFactory.CreateLogger<TrapVisualReplay>());
 		var trapDropBound = new TrapDropBoundJudge(items, loggerFactory.CreateLogger<TrapDropBoundJudge>());
+		FanBlades = new FanBladeSync(world, session, ItemIds, loggerFactory.CreateLogger<FanBladeSync>());
 		EntityEventSync = new EntityEventSync(world, session,
 			new TrapEffectApplier(loggerFactory.CreateLogger<TrapEffectApplier>()),
 			trapVisualReplay,
@@ -395,6 +397,7 @@ internal sealed class GameAdapterDomains
 			TrapDrops,
 			ItemApplication,
 			trapDropBound,
+			FanBlades,
 			loggerFactory.CreateLogger<EntityEventSync>());
 		var restoredWorldFactSink = new GameRestoredWorldFactSink(
 			BlockBreakSync,

@@ -18,7 +18,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// sides, so the trap's transform position IS its identity (same pattern as
 /// the building-entity damage/open events).
 /// </summary>
-internal sealed class EntityEventSync(IWorldControl world, ISessionControl session, TrapEffectApplier applier, TrapVisualReplay replay, WorldEntityKernelProjection kernelProjection, TrapDropPendingState pendingDrops, ItemApplication itemApplication, TrapDropBoundJudge dropBound, ILogger<EntityEventSync> log)
+internal sealed class EntityEventSync(IWorldControl world, ISessionControl session, TrapEffectApplier applier, TrapVisualReplay replay, WorldEntityKernelProjection kernelProjection, TrapDropPendingState pendingDrops, ItemApplication itemApplication, TrapDropBoundJudge dropBound, FanBladeSync fanBlades, ILogger<EntityEventSync> log)
 {
 	private readonly IWorldControl _world = world;
 	private readonly ISessionControl _session = session;
@@ -42,6 +42,7 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 		_world.EntityEventReceived -= OnRemoteEntityEvent;
 		_kernelProjection.TrapSnapshotProjected -= OnTrapSnapshotProjected;
 		ResetPendingTrapSnapshot();
+		fanBlades.Reset();
 	}
 
 	/// <summary>
@@ -146,6 +147,12 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 
 	private void OnRemoteEntityEvent(ulong sender, EntityEventMsg msg)
 	{
+		if (msg.Kind == EntityEventKind.FanBladesChanged)
+		{
+			fanBlades.Receive(sender, msg); // scrap is entirely projected from the atomic kernel batch
+			return;
+		}
+
 		var pos = msg.Position.ToNetVector2();
 		if (_session.Role == SessionRole.Host)
 		{
@@ -253,6 +260,11 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 				consumed,
 				msg =>
 				{
+					if (msg.Kind == EntityEventKind.FanBladesChanged)
+					{
+						return fanBlades.Replay(msg, liveEvent: false);
+					}
+
 					var pos = msg.Position.ToNetVector2();
 					if (_replay.Replay(msg.Kind, new Vector2(pos.X, pos.Y), msg.Extra, msg.ElapsedSeconds, liveEvent: false))
 					{

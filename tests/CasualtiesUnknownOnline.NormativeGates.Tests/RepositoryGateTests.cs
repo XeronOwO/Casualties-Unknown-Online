@@ -348,6 +348,8 @@ public class RepositoryGateTests
 	[Fact]
 	public void EntityEventDispatch_AllKindsCoveredInEveryTable()
 	{
+		const string dedicatedKind = "FanBladesChanged";
+		const string dedicatedDispatch = "src/CasualtiesUnknownOnline.GameAdapter/World/EntityEventSync.cs";
 		string[] dispatchFiles =
 		[
 			"src/CasualtiesUnknownOnline.GameAdapter/World/TrapEntityScan.cs",
@@ -359,6 +361,12 @@ public class RepositoryGateTests
 		Assert.True(enumMembers.Count > 0, "no enum members parsed from EntityEventKind.cs");
 
 		var failures = new List<string>();
+		var dedicatedReferences = EntityEventKindReference.Matches(File.ReadAllText(RepositoryPaths.File(dedicatedDispatch)))
+			.Count(match => match.Groups[1].Value == dedicatedKind);
+		if (!enumMembers.Contains(dedicatedKind) || dedicatedReferences < 2)
+		{
+			failures.Add($"EntityEventKind.{dedicatedKind} must dispatch live messages and checkpoint replay in {dedicatedDispatch}.");
+		}
 		foreach (var relative in dispatchFiles)
 		{
 			var fullPath = RepositoryPaths.File(relative);
@@ -374,7 +382,7 @@ public class RepositoryGateTests
 
 			foreach (var member in enumMembers)
 			{
-				if (!referenced.Contains(member))
+				if (member != dedicatedKind && !referenced.Contains(member))
 				{
 					failures.Add($"{relative}: EntityEventKind.{member} is not dispatched (silent default drop / never scanned)");
 				}

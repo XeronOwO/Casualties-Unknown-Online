@@ -56,7 +56,10 @@ public class EntityEventArchivesTests
 		Assert.True(duplicates.Count == 0,
 			$"a kind must belong to exactly one behavior shard; duplicated: [{string.Join(", ", duplicates)}]");
 
-		var missing = EntityEventArchives.AllKinds.Except(sharded).ToList();
+		// The fan uses the host's atomic state/item batch instead of the generic local-apply relay.
+		// WorldEntityProjectionTests exercises this dedicated route.
+		var missing = EntityEventArchives.AllKinds.Except(sharded).Where(kind => kind != EntityEventKind.FanBladesChanged).ToList();
+		Assert.DoesNotContain(EntityEventKind.FanBladesChanged, sharded);
 		Assert.True(missing.Count == 0,
 			$"every archived kind must belong to exactly one behavior shard; missing: [{string.Join(", ", missing)}]");
 

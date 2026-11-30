@@ -41,6 +41,7 @@ internal static class TrapStateProfiles
 		EntityEventKind.CrystalShySwapped => TrapPhase.Triggered,
 		EntityEventKind.CrystalEMPActivated => TrapPhase.Triggered,
 		EntityEventKind.CrystalMimicTriggered => TrapPhase.Triggered,
+		EntityEventKind.FanBladesChanged => TrapPhase.Triggered,
 
 		// Destroyed/terminal edges.
 		EntityEventKind.TurretSelfDestructed => TrapPhase.Disabled,

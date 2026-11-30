@@ -218,7 +218,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void FireEntityEventReceived(ulong sender, EntityEventMsg msg) => _channels.FireEntityEventReceived(sender, msg);
 
-	public void SendEntityEvent(EntityEventMsg msg, float? buildingHealth = null) => _channels.SendEntityEvent(msg, buildingHealth);
+	public bool SendEntityEvent(EntityEventMsg msg, float? buildingHealth = null) => _channels.SendEntityEvent(msg, buildingHealth);
 
 	public void BroadcastEntityEvent(ulong excludeSteamId, EntityEventMsg msg) => _channels.BroadcastEntityEvent(excludeSteamId, msg);
 

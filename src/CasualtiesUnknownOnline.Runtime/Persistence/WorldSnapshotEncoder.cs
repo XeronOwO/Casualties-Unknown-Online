@@ -251,7 +251,8 @@ public sealed class WorldSnapshotEncoder(ILogger<WorldSnapshotEncoder> log)
 				.. state.Consumptions.Select(SaveWorldEntityRow.OfConsumption),
 				.. state.BuildingHealth.Select(SaveWorldEntityRow.OfBuildingHealth),
 				.. state.OpenedEntities.Select(SaveWorldEntityRow.OfOpenedEntity),
-				.. state.TrapStates.Select(SaveWorldEntityRow.OfTrapState),
+				// Runtime entity creation records belong to the active session.
+				.. state.TrapStates.Where(fact => fact.Position.CreationSequence == 0).Select(SaveWorldEntityRow.OfTrapState),
 			];
 		}
 

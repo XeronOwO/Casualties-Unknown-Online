@@ -307,7 +307,7 @@ public interface IWorldControl : IWorldSocialControl
 	/// <paramref name="buildingHealth"/> may carry the trap entity's post-trigger
 	/// health so it lands in the same atomic kernel batch.
 	/// </summary>
-	void SendEntityEvent(EntityEventMsg msg, float? buildingHealth = null);
+	bool SendEntityEvent(EntityEventMsg msg, float? buildingHealth = null);
 
 	/// <summary>Host only: relay an accepted entity event to the other members (source excluded — it already applied locally).</summary>
 	void BroadcastEntityEvent(ulong excludeSteamId, EntityEventMsg msg);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
@@ -62,11 +63,11 @@ public sealed class TrapStateRegistry(
 	/// caller supplies a destroyed-health observation), and any additional
 	/// explosion-diff building-health entries captured in the same trap scope.
 	/// </summary>
-	public void ReportBatch(EntityEventKind kind, float x, float y, byte extra, float? buildingHealth = null, IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null, IReadOnlyList<TrapDropEntryMsg>? drops = null, ulong? dropActor = null)
+	public bool ReportBatch(EntityEventKind kind, float x, float y, byte extra, float? buildingHealth = null, IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null, IReadOnlyList<TrapDropEntryMsg>? drops = null, ulong? dropActor = null, RuntimeEntityKeyMsg? creationKey = null)
 	{
 		if (_session.Role != SessionRole.Host)
 		{
-			return;
+			return false;
 		}
 
 		// The game keeps subtracting from a destroyed entity, so an explosion's
@@ -110,12 +111,24 @@ public sealed class TrapStateRegistry(
 		var phase = TrapStateProfiles.Map(kind);
 		if (phase is not null)
 		{
+			var position = kind == EntityEventKind.FanBladesChanged && creationKey is not null
+				? new EntityPosition(creationKey.CellX, creationKey.CellY)
+				{
+					CreatorId = creationKey.CreatorSteamId,
+					CreationSequence = creationKey.CreationSequence,
+				}
+				: EntityPosition.FromWorld(x, y);
+			if (kind == EntityEventKind.FanBladesChanged && !IsNewBladeBreak(position, extra, drops))
+			{
+				return false;
+			}
+
 			commands.Add(new RecordTrapStateCommand(
 				_kernelAuthority.NextOperationId(),
 				new ActorId(_session.LocalSteamId),
 				_kernelAuthority.CurrentRunEpoch,
 				AuthorityKind.HostOnly,
-				EntityPosition.FromWorld(x, y),
+				position,
 				(int)kind,
 				phase.Value,
 				extra,
@@ -171,7 +184,7 @@ public sealed class TrapStateRegistry(
 
 		if (commands.Count == 0)
 		{
-			return;
+			return true;
 		}
 
 		var composite = new CompositeGameCommand(
@@ -183,6 +196,14 @@ public sealed class TrapStateRegistry(
 		// TryExecuteCommand (not TryExecuteHostCommand) so item spawns inside
 		// the composite reach the host's external/projection path and are both
 		// broadcast and materialized locally.
-		_kernelAuthority.TryExecuteCommand(composite, _session.LocalSteamId, out _, out _);
+		return _kernelAuthority.TryExecuteCommand(composite, _session.LocalSteamId, out _, out _);
+	}
+
+	private bool IsNewBladeBreak(EntityPosition position, byte mask, IReadOnlyList<TrapDropEntryMsg>? drops)
+	{
+		var current = _kernelAuthority.QueryWorldEntities()?.TrapStates.FirstOrDefault(state =>
+			state.Position == position && state.Kind == (int)EntityEventKind.FanBladesChanged)?.Extra ?? 0;
+		return (mask & current) == current && (mask ^ current) is 1 or 2
+			&& drops is { Count: 1 } && drops[0].Item.ItemId == "scrapmetal";
 	}
 }

@@ -52,4 +52,12 @@ public sealed class EntityEventMsg
 	/// </summary>
 	[ProtoMember(5)]
 	public List<TrapDropEntryMsg> Drops { get; set; } = [];
+
+	/// <summary>The stable creation key for a runtime fan.</summary>
+	[ProtoMember(6)]
+	public RuntimeEntityKeyMsg? CreationKey { get; set; }
+
+	/// <summary>The generation of a live fan blade change.</summary>
+	[ProtoMember(7)]
+	public WorldGenerationMsg? Generation { get; set; }
 }

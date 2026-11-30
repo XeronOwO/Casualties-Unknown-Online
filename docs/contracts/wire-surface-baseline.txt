@@ -534,6 +534,8 @@ member|EntityEventMsg|2|NetVector2Msg|single
 member|EntityEventMsg|3|uint32|single
 member|EntityEventMsg|4|float|single
 member|EntityEventMsg|5|TrapDropEntryMsg|repeated
+member|EntityEventMsg|6|RuntimeEntityKeyMsg|single
+member|EntityEventMsg|7|WorldGenerationMsg|single
 member|EntitySpawnedMsg|1|string|single
 member|EntitySpawnedMsg|2|NetVector2Msg|single
 member|EntitySpawnedMsg|3|float|single
@@ -1061,6 +1063,7 @@ enum|EntityEventKind|CrystalMimicTriggered=30
 enum|EntityEventKind|MinePressed=31
 enum|EntityEventKind|CrystalUnstableTicked=32
 enum|EntityEventKind|CrystalTeleportTriggered=33
+enum|EntityEventKind|FanBladesChanged=34
 enum|HandshakeDimension|Unknown=0
 enum|HandshakeDimension|Protocol=1
 enum|HandshakeDimension|GameBuild=2

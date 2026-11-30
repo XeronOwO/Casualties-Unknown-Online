@@ -77,6 +77,58 @@ public class WorldEntityProjectionTests
 	}
 
 	[Fact]
+	public void FanBladeBatch_IdentifiesSameCellCreationsAndRejectsRepeatScrap()
+	{
+		var (_, host, guest) = HandshakeTests.CreateHostAndGuest();
+		host.Steam.FireLobbyCreated(LobbyId);
+		host.Steam.LobbyMembers = [HostId, 2001];
+		guest.Steam.FireLobbyEntered(LobbyId);
+
+		var world = host.Services.GetRequiredService<IWorldControl>();
+		var hostAuthority = host.Services.GetRequiredService<ItemKernelAuthority>();
+		var batches = new List<CommittedBatch>();
+		hostAuthority.BatchCommitted += batches.Add;
+
+		Assert.True(world.SendEntityEvent(Break(10, 1, 1)));
+		Assert.False(world.SendEntityEvent(Break(10, 1, 2)));
+		Assert.True(world.SendEntityEvent(Break(11, 2, 3)));
+		Assert.True(world.SendEntityEvent(Break(10, 3, 4)));
+		Assert.False(world.SendEntityEvent(Break(10, 2, 5)));
+
+		Assert.Equal(3, batches.Count);
+		Assert.All(batches, batch =>
+		{
+			Assert.Single(batch.Events.OfType<TrapStateChangedEvent>());
+			Assert.Single(batch.Events.OfType<ItemSpawnedEvent>());
+		});
+
+		IReadOnlyList<EntityEventMsg>? projected = null;
+		var projection = guest.Services.GetRequiredService<WorldEntityKernelProjection>();
+		projection.TrapSnapshotProjected += facts => projected = facts;
+		var guestAuthority = guest.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.True(guestAuthority.Restore(hostAuthority.CreateCheckpoint()).Success);
+		Assert.NotNull(projected);
+		var masksByCreation = projected!.ToDictionary(fact => fact.CreationKey!.CreationSequence, fact => fact.Extra);
+		Assert.Equal(2, masksByCreation.Count);
+		Assert.Equal(3, masksByCreation[10]);
+		Assert.Equal(2, masksByCreation[11]);
+		Assert.All(projected!, fact => Assert.Empty(fact.Drops));
+
+		static EntityEventMsg Break(uint sequence, byte mask, ulong itemCounter)
+		{
+			var itemId = ItemInstanceIds.Compose(itemCounter, HostId);
+			return new EntityEventMsg
+			{
+				Kind = EntityEventKind.FanBladesChanged,
+				Position = new NetVector2Msg(7.5f, 8.5f),
+				CreationKey = new RuntimeEntityKeyMsg { Id = "fan", CellX = 7, CellY = 8, CreatorSteamId = HostId, CreationSequence = sequence },
+				Extra = mask,
+				Drops = [new TrapDropEntryMsg { ItemId = itemId, Item = new CharacterItemMsg { ItemId = "scrapmetal", InstanceId = itemId }, Position = new NetVector2Msg(7f, 8f) }],
+			};
+		}
+	}
+
+	[Fact]
 	public void GuestCheckpointRestore_SkipsTransientRepeatableTrapStates()
 	{
 		var (_, host, guest) = HandshakeTests.CreateHostAndGuest();

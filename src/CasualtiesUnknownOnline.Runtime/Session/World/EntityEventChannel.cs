@@ -42,11 +42,11 @@ public sealed class EntityEventChannel(ISessionControl session, PacketSender sen
 	/// broadcasting (the host is not in its own presence table, so its own
 	/// broadcast never returns through EntityEventHandler).
 	/// </summary>
-	public void SendEntityEvent(EntityEventMsg msg, float? buildingHealth = null)
+	public bool SendEntityEvent(EntityEventMsg msg, float? buildingHealth = null)
 	{
 		if (!_session.SessionActive)
 		{
-			return;
+			return false;
 		}
 
 		if (_session.Role == SessionRole.Host)
@@ -58,14 +58,24 @@ public sealed class EntityEventChannel(ISessionControl session, PacketSender sen
 			// guest-triggered events. Without this a late joiner never learns
 			// host-triggered consumptions (mine, spike, mimic, ...). The
 			// composite also advances the trap state machine in the same batch.
-			_trapState.ReportBatch(msg.Kind, msg.Position.X, msg.Position.Y, msg.Extra, buildingHealth, null, msg.Drops, _session.LocalSteamId);
+			var committed = _trapState.ReportBatch(msg.Kind, msg.Position.X, msg.Position.Y, msg.Extra, buildingHealth, null, msg.Drops, _session.LocalSteamId, msg.CreationKey);
+			if (msg.Kind == EntityEventKind.FanBladesChanged && !committed)
+			{
+				return false;
+			}
 
+			if (msg.Kind == EntityEventKind.FanBladesChanged)
+			{
+				msg.Drops.Clear(); // the batch already carries the scrap's initial conditions and identity
+			}
 			_session.Broadcast(NetMsg.EntityEvent, msg);
 		}
 		else
 		{
 			_sender.Send(_session.HostSteamId, NetMsg.EntityEvent, msg);
 		}
+
+		return true;
 	}
 
 	/// <summary>Host only: relay an accepted entity event to the other members (source excluded — it already applied locally).</summary>

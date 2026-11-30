@@ -17,7 +17,7 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// aggregate keeps the frozen <see cref="IPatchBridge"/> surface, and <see cref="PatchBridge"/>
 /// resolves each port by casting this object. Every member is a one-line forward to its domain.
 /// </summary>
-internal sealed class PatchPortsBridge(GameAdapterDomains domains) : IFluidPatchPort, ILayerAdvancePatchPort, IItemCategoryPatchPort, IWearablePatchPort, IDragUseCuePatchPort, ISpectatorPatchPort, ISaveCutPatchPort, ILayerPanelPatchPort, ICharacterUnlockPatchPort, IRunEndingPatchPort, IWorldItemSimulationPatchPort
+internal sealed class PatchPortsBridge(GameAdapterDomains domains) : IFluidPatchPort, ILayerAdvancePatchPort, IItemCategoryPatchPort, IWearablePatchPort, IDragUseCuePatchPort, ISpectatorPatchPort, ISaveCutPatchPort, ILayerPanelPatchPort, ICharacterUnlockPatchPort, IRunEndingPatchPort, IWorldItemSimulationPatchPort, IFanBladePatchPort
 {
 	public bool RedirectEnding(WorldGeneration scene, RunEnding candidate, ref IEnumerator result) => domains.EndingPlayback.Redirect(scene, candidate, ref result);
 
@@ -34,6 +34,10 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains) : IFluidPatch
 	public bool ShouldSimulate(Item item) => domains.WorldItemSimulation.ShouldSimulate(item);
 
 	public void ReportWorldItemHit(Item item) => domains.WorldItemSimulation.ReportWorldItemHit(item);
+
+	public void OnFanStarted(FanTrap fan) => domains.FanBlades.OnStarted(fan);
+
+	public bool HandleFanBladeBreak(FanTrap fan, int bladeIndex) => domains.FanBlades.HandleBreak(fan, bladeIndex);
 
 	// ===== Character picker =====
 

@@ -19,6 +19,18 @@ internal static class FanTrapPatches
 		AccessTools.Method(typeof(FanTrap), "OnWillRenderObject")));
 	private static FanTrap? _offscreenSweep;
 
+	[HarmonyPatch(typeof(FanTrap), "Start")]
+	internal static class StartPatch
+	{
+		private static void Postfix(FanTrap __instance) => PatchBridge.FanBlades?.OnFanStarted(__instance);
+	}
+
+	[HarmonyPatch(typeof(FanTrap), nameof(FanTrap.BreakFan))]
+	internal static class BreakPatch
+	{
+		private static bool Prefix(FanTrap __instance, int index) => PatchBridge.FanBlades?.HandleFanBladeBreak(__instance, index) != true;
+	}
+
 	[HarmonyPatch(typeof(FanTrap), "Update")]
 	internal static class UpdatePatch
 	{

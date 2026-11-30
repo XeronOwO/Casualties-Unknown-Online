@@ -256,6 +256,14 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 				Extra = trapState.Extra,
 				Position = new NetVector2Msg(trapState.Position.CenterX, trapState.Position.CenterY),
 				ElapsedSeconds = (now - trapState.TransitionedAtMs) / 1000f,
+				CreationKey = trapState.Position.CreationSequence == 0 ? null : new RuntimeEntityKeyMsg
+				{
+					Id = "fan",
+					CellX = trapState.Position.X,
+					CellY = trapState.Position.Y,
+					CreatorSteamId = trapState.Position.CreatorId,
+					CreationSequence = trapState.Position.CreationSequence,
+				},
 			});
 		}
 

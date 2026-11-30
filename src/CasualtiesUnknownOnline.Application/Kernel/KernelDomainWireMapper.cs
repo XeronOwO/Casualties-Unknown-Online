@@ -79,10 +79,16 @@ public static class KernelDomainWireMapper
 		{
 			X = position.X,
 			Y = position.Y,
+			CreatorId = position.CreatorId,
+			CreationSequence = position.CreationSequence,
 		};
 
 	public static EntityPosition FromWireEntityPosition(WireEntityPosition position) =>
-		new(position.X, position.Y);
+		new(position.X, position.Y)
+		{
+			CreatorId = position.CreatorId,
+			CreationSequence = position.CreationSequence,
+		};
 
 	public static WireWorldEntityState ToWireWorldEntityState(WorldEntityState? state) =>
 		new()

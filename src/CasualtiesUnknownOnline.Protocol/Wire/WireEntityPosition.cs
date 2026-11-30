@@ -14,4 +14,10 @@ public sealed class WireEntityPosition
 
 	[ProtoMember(2)]
 	public int Y { get; set; }
+
+	[ProtoMember(3)]
+	public ulong CreatorId { get; set; }
+
+	[ProtoMember(4)]
+	public uint CreationSequence { get; set; }
 }

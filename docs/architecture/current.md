@@ -136,10 +136,10 @@ stay in the Runtime, each with its blocker recorded in
 `done/legacy-wire-dto-slice.md`: `KernelBatchItemProjection` (a materialization projection whose
 contract and every output path carry the legacy item DTOs) and
 `KernelEnvelopeHandler` (transport dispatch: frame decode, traffic accounting, the packet-handler
-base). The declared direction is enforced by `ProjectDirectionGateTests`; the moved types' assembly
-and the Application assembly's reference set are pinned by `KernelReplicationLayerBoundaryTests`
-(in the Tests project, because the normative gates project targets net8.0 and cannot load the net48
-layer), and GameState keeps its own isolation gate.
+base). `ProjectDirectionGateTests` enforces that direction.
+`KernelReplicationLayerBoundaryTests` pins the Application references and type ownership.
+GameState keeps its isolation gate. The [character and item service split](../backlog/done/1.0-split-character-data-and-item-authority.md)
+records the Runtime owners of reconnect handovers, pending archive claims and container reports.
 
 The Game Adapter boundary is the same rule on the game-facing side: the Runtime declares the contract,
 `CasualtiesUnknownOnline.GameAdapter` is its only implementation, and

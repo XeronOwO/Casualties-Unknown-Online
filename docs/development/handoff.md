@@ -37,8 +37,9 @@ replaces the earlier numbered workflow.
   own revisions and runs.
 - The [transport handover ticket](../backlog/done/1.0-transport-handover-identity.md)
   records the two-account Steam and IP result and the opt-in conditions.
-- The [architecture debt ledger](../architecture-debt.json) and
-  [backlog](../backlog/README.md) list inherited product and test debt.
+- The [character and item service split](../backlog/done/1.0-split-character-data-and-item-authority.md)
+  retired the last two entries in the [architecture debt ledger](../architecture-debt.json).
+  The [backlog](../backlog/README.md) lists inherited product and test debt.
   Use the current code and a measured read before reopening resolved work.
   The [acceptance runbook](../acceptance/workflow.md) also mixes commands
   with dated investigations, so use the matching section when executing a run.

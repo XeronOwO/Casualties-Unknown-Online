@@ -48,14 +48,13 @@ todo/  →  in-progress/  →  review/  →  done/
 | `resolved/` | Decisions resolved without further code action |
 | `watchlist/` | Maintainability / architecture watch items |
 
-What each open review ticket actually waits on (user decision, missing capability, or an instrument that already exists):
-[review-block triage](../development/review-triage.md).
+See [review-block triage](../development/review-triage.md) for open verification dependencies.
 
 ## Ticket index
 
 ### Todo
 
-- [Split the character-data and item authority services](todo/1.0-split-character-data-and-item-authority.md) — **Medium** — split two services.
+- [Ceiling turret shots disagree on shared damage](todo/1.0-ceiling-turret-world-damage.md) — **High** — shared gun damage.
 
 ### Future
 
@@ -87,6 +86,7 @@ What each open review ticket actually waits on (user decision, missing capabilit
 
 ### Done
 
+- [Split the character-data and item authority services](done/1.0-split-character-data-and-item-authority.md) — **Medium** — split restore and reports.
 - [A moved building can miss shared damage](done/1.0-moving-building-damage.md) — **High** — damage follows the building's identity.
 - [Laser drone shots disagree on shared damage](done/1.0-laser-drone-damage-diverges.md) — **High** — shared beam damage follows the host.
 - [The same player must keep one identity across transports](done/1.0-transport-handover-identity.md) — **High** — a transport switch keeps one character.

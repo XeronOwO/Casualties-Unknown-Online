@@ -25,11 +25,7 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 			"the guest did not walk to the device").ConfigureAwait(false);
 		await KeyAsync("right", "up").ConfigureAwait(false);
 		context.Read("guest walked to the surgery device", approach);
-		await PointAsync(Number(approach, "screenX"), Number(approach, "screenY")).ConfigureAwait(false);
-		await WaitAsync(state => Flag(state, "deviceHovered"), "the pointer missed the surgery device").ConfigureAwait(false);
-		await KeyAsync("iteminteract", "down").ConfigureAwait(false);
-		var opened = await WaitAsync(state => Number(state, "stage") == 0, "the interact binding did not open surgery").ConfigureAwait(false);
-		await KeyAsync("iteminteract", "up").ConfigureAwait(false);
+		var opened = await OpenDeviceAsync().ConfigureAwait(false);
 		context.Read("guest opened the surgery device", opened);
 		// The native panel slides in after stage zero starts. Aim only once its
 		// panel-local coordinates have a settled screen origin.
@@ -78,6 +74,37 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 			"the guest's original body did not finish surgery", guest);
 		Require(Flag(host, "ok") && !Flag(host, "escape") && !Flag(host, "doorUnlocked") && Number(host, "bodyId") == Number(hostBefore, "bodyId"),
 			"the guest's surgery changed the host's lab branch or body", host);
+	}
+
+	private async Task<JsonElement?> OpenDeviceAsync()
+	{
+		JsonElement? opened = null;
+		for (var attempt = 0; attempt < 4; attempt++)
+		{
+			// Require the camera's screen target to settle and stay hovered across
+			// samples. A transient hover can vanish before the next game's input frame.
+			var x = double.NaN;
+			var y = double.NaN;
+			var aimed = await SampleAsync(state => Flag(state, "deviceHovered")
+					&& Math.Abs(Number(state, "screenX") - x) < 1
+					&& Math.Abs(Number(state, "screenY") - y) < 1, 6, async state =>
+				{
+					x = Number(state, "screenX");
+					y = Number(state, "screenY");
+					await PointAsync(x, y).ConfigureAwait(false);
+				}).ConfigureAwait(false);
+			Require(Flag(aimed, "deviceHovered") && Math.Abs(Number(aimed, "screenX") - x) < 1
+				&& Math.Abs(Number(aimed, "screenY") - y) < 1, "the pointer missed the settled surgery device", aimed);
+			await KeyAsync("iteminteract", "down").ConfigureAwait(false);
+			opened = await SampleAsync(state => Number(state, "stage") == 0, 1).ConfigureAwait(false);
+			await KeyAsync("iteminteract", "up").ConfigureAwait(false);
+			if (Number(opened, "stage") == 0)
+			{
+				return opened;
+			}
+		}
+
+		throw new AssertionException($"the interact binding did not open surgery: {opened}");
 	}
 
 	private async Task<JsonElement?> GrabAsync(JsonElement? view, int index, double x, double y)
@@ -130,7 +157,8 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 		return state;
 	}
 
-	private async Task<JsonElement?> SampleAsync(Func<JsonElement?, bool> ready, double seconds)
+	private async Task<JsonElement?> SampleAsync(Func<JsonElement?, bool> ready, double seconds,
+		Func<JsonElement?, Task>? onWaiting = null)
 	{
 		using var samples = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
 		var watch = Stopwatch.StartNew();
@@ -139,8 +167,17 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 		{
 			state = await ReadAsync().ConfigureAwait(false);
 			Require(Flag(state, "ok"), "could not read the guest's surgery state", state);
+			if (ready(state))
+			{
+				return state;
+			}
+
+			if (onWaiting is not null)
+			{
+				await onWaiting(state).ConfigureAwait(false);
+			}
 		}
-		while (!ready(state) && watch.Elapsed.TotalSeconds < seconds && await samples.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+		while (watch.Elapsed.TotalSeconds < seconds && await samples.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
 		return state;
 	}
 

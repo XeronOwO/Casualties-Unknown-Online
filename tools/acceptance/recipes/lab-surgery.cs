@@ -32,6 +32,7 @@
 	var offset = Vector2.zero;
 	var heldIndex = -1;
 	var hoveredIndex = -1;
+	var hitNames = new System.Collections.Generic.List<string>();
 	var targets = new System.Collections.Generic.List<object>();
 	if (game != null) {
 		const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
@@ -39,6 +40,9 @@
 		offset = (Vector2)typeof(CargoMinigame).GetField("heldOffset", flags).GetValue(game);
 		heldIndex = held != null ? held.GetSiblingIndex() : -1;
 		var rays = UIUtil.GetEventSystemRaycastResults(main.handTransform.position);
+		foreach (var ray in rays) {
+			hitNames.Add(ray.gameObject.name);
+		}
 		var top = rays.Count > 0 ? rays[0].gameObject.transform : null;
 		hoveredIndex = top != null && top.parent == main.spawnedMiniGame ? top.GetSiblingIndex() : -1;
 		foreach (var index in new[] { 0, 1, 2, 3, 4, 6, 7 }) {
@@ -60,6 +64,6 @@
 	stage = game != null ? game.stage : -1, heldIndex, hoveredIndex,
 	panelSettled = game != null && main.minigameScreen.anchoredPosition.sqrMagnitude <= 4f,
 		offsetX = offset.x, offsetY = offset.y, centerX = center.x, centerY = center.y,
-		scale = PlayerCamera.uiScale, targets
+		scale = PlayerCamera.uiScale, targets, hitNames
 	});
 }))()

@@ -119,8 +119,35 @@ refusal with no product ID, and the first buyer kept item `1739461754881` in its
 full-inventory purchase `1743756722177` stayed on the ground in all three scenes. The registered `trader` and
 `two-member-continue` cases passed.
 
-The cut contains the paid item. Its `world-transients.json` has no trader stock or credit row, so host Continue
-needs separate verification of the trader's inventory and remaining credit.
+### Trader stock across Continue
+
+On Debug `8773ce86d` and game build `26666273`, a guest paid 30 out of 60 credit for a trowel.
+Item `1533303324673` returned on the ground on both boxed clients after the host left to menu and
+clicked Continue. Both traders displayed new inventory and 0 credit. The archive carried the item
+and had no trader rows.
+
+Mid-run cuts now save stock and interaction state by the trader's generated position. Host restore
+and guest adoption use that position when matching the enemy roster. The guest matches the specific
+native trader prefab, and a recreated copy takes the host's spawn position as its trade identity.
+After the first greeting, the host keeps the current stock and reputation when another greeting
+report arrives.
+
+On Debug `7c426ea1e` and game build `26666273`, `trade-continue-fixed-20261130-04` passed the
+registered `trader` case and the moved-trader probe in 64.8 s through cleanup on two boxed IP clients.
+The fixture supplied two offers and staged the trader's destination 7.5 units from its spawn point.
+The guest used the native trade button, paid 30 credit and left item `1524713390081` on the ground
+with a full inventory. The menu cut recorded that item once and carried 14 trader rows. The host
+restored all 14, and each client reused all 41 enemy bodies with zero surplus.
+
+Both clients found the same trader at the destination with 30 credit, reputation 107, the single
+remaining offer, and the saved greeting, hug, dressing and haggle fields. The original bought item
+survived on the ground. Buying the remaining offer after Continue charged 7 credit and delivered
+distinct item `1529008357377` to the guest's bag. Both clients showed empty stock, 23 credit and
+the native purchase reputation of 114.
+
+The same build passed `give-item`, `trader`, `save-continue` and `two-member-continue` on three
+boxed clients. The registered slice took 131.2 s, with 56 host warnings and 44 member warnings
+in the case windows and zero logged errors.
 
 ## Loot pools
 

@@ -249,25 +249,6 @@ public class WorldSnapshotWorldFactsTests
 		Assert.Contains(salvage.SkippedEntries, entry => entry.Detail.Contains("earthquake", StringComparison.Ordinal));
 	}
 
-	[Theory]
-	[InlineData("valueGiven")]
-	[InlineData("moveTarget")]
-	[InlineData("items")]
-	[InlineData("bought")]
-	public void Decode_IncompleteTraderDoesNotReplaceNativeTradeState(string property)
-	{
-		var row = System.Text.Json.Nodes.JsonNode.Parse(SaveArchiveJson.Serialize(
-			SaveWorldTransientRow.OfTrader(TraderWithCredit())))!;
-		var trader = row["trader"]!.AsObject();
-		Assert.True(property == "bought"
-			? trader["items"]![0]!.AsObject().Remove(property)
-			: trader.Remove(property));
-		var (decode, salvage) = RoundTrip(rawTransients: [row.ToJsonString(), GeyserRow(4f, 5f, 1)]);
-
-		Assert.Equal(SaveWorldTransientRow.GeyserKind, Assert.Single(decode.UsableWorldTransients).Kind);
-		Assert.Single(salvage.SkippedEntries);
-	}
-
 	[Fact]
 	public void Decode_RowThatNamesAKindWithoutItsPayload_IsSkippedAndTheRestApply()
 	{

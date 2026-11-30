@@ -13,8 +13,8 @@
   </PropertyGroup>
 
   <!--
-    CUO Abstractions: the ONLY assembly mods may reference (architecture.md §5.5).
-    Holds the framework's public API surface (ICuoService today; Mod API later).
+    The public CUO contract assembly for third-party mods.
+    The stability and binding policy lives in docs/en/reference/modification-policy.md.
     Microsoft.Extensions.{DependencyInjection,Logging}.Abstractions + Options, plus the one
     engine module declared below — must NEVER reference BepInEx, Steamworks, or the game's
     own Assembly-CSharp.

@@ -52,6 +52,14 @@ described in [The promotion funnel](#the-promotion-funnel): that is an API addit
 
 ## Stability levels
 
+| Support for mod authors | What it covers |
+|---|---|
+| Supported | `Stable` public APIs. |
+| Limited support | `Experimental` public APIs can change as CUO develops them. `Advanced` public APIs can change with the game build. |
+| No stable compatibility guarantee | Direct patches to CUO implementation or the game, and unmanaged BepInEx integrations. A native binding declaration informs the session's parity check. |
+
+`Obsolete` marks an existing API that remains available during migration and may be removed.
+
 Every public `Abstractions` surface has a level, declared with
 `[ApiStability(ApiStabilityLevel.<level>)]` on the type — or on a single member when that member
 differs from its type. **A surface without the attribute is `Stable`**, so a level is a declaration

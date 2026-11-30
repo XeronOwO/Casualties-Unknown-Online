@@ -176,22 +176,20 @@ The 41-entry Release ZIP for `776013bd3` has SHA-256 `6C9570CEC3B3F4A5445AABE806
 
 ### December 1 milestone follow-up
 
-`release-milestone-20261201-02` passed 61/69 on game `26666273` and CUO
-`482c64890` in 1,175.7 s. The boxed host's restart restored the marker, but
-its offline Steam startup logged two errors. The alternate client exited
-during `two-member-continue`. The focused [cargo and sample-mod repeat](../backlog/done/1.0-cargo-pod-advances-a-guest-alone.md#empty-inventory-on-ip-reconnect)
-passed on `794fb72f3`. The full run wrapped a limb at 1 skin health without a lasting reduction in bleeding.
+`release-milestone-20261201-02` passed 61/69 on game `26666273` and CUO `482c64890` in 1,175.7 s. The boxed host restored the crash marker and logged two offline Steam startup errors.
+The alternate client exited during `two-member-continue`. Wrapping a limb at 1 skin health produced no lasting reduction in bleeding.
+On `794fb72f3`, three focused cases including the empty-inventory reconnect passed. [Cargo and sample mod evidence](../backlog/done/1.0-cargo-pod-advances-a-guest-alone.md#empty-inventory-on-ip-reconnect).
 `core-candidate-20261201-01` on `1dae6011f` passed all nine cases in 177.9 s through cleanup with zero errors.
 Its smaller native hit left 63.7 skin health, and the wrap reduced bleeding from 2.335 to 2.059.
 
-On `794fb72f3` with fixture `2d88099e2`, `milestone-fixtures-fixed-02` passed
-three cases in 103.2 s through cleanup with zero client errors. The English
-Worlds page showed one save point and a retention of ten. After their initial
-alignment, the host and guest radiation lines fell 2.48 and 2.77 units in the
-sample. The laboratory fixture waited for the native hand to reach x = −516.6
-before gripping cargo, then completed extraction, hoses and door unlock.
-On `1dae6011f`, `milestone-desktop-recovery-repeat-03` passed the three-client Continue and the
-host crash restart with a Steam-initialized desktop host on the same IP-direct acceptance path.
+On `794fb72f3` with fixture `2d88099e2`, `milestone-fixtures-fixed-02` passed three cases in 103.2 s through cleanup with zero client errors.
+The English Worlds page showed one save point and a retention of ten. After initial alignment the radiation lines fell 2.48 and 2.77 units.
+The guest gripped cargo at hand x = −516.6 and finished extraction, hoses and door unlock. On `1dae6011f`, `milestone-desktop-recovery-repeat-03` passed three-player Continue and host crash restart using IP direct.
+
+`release-milestone-20261201-03` covered all 69 cases on `1dae6011f` with a Steam-initialized desktop host and two boxed guests. It passed 67 in 1,235.0 s through cleanup.
+The managed clients exited and native saves, settings and desktop display preferences matched. Cargo reconnect, the sample mod, bandaging, Worlds, radiation and both recovery cases passed.
+After ordinary descent, the building census found six differing groups with the same initial generation stream. One lab drag reached cargo x = 976.3, below the native 980 threshold.
+`world-placement-witness-20261201-02` verified the revised drag after player death and layer re-entry. The staged input gripped at x = −508.2 and pulled the cargo to x = 993.1. The guest fitted both hoses and unlocked its door.
 
 ### Laboratory operation through game input
 

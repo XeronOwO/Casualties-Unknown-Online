@@ -1,7 +1,7 @@
 // recipe: world-object-locations
 // args: ids=s
-// returns: ok, groups (prefab ID, position and hierarchy for each requested object)
-// Read only the prefab groups that disagreed in the census.
+// returns: ok, groups (up to 20 native positions and hierarchies per requested prefab ID)
+// The census reports full counts. Bound the location sample to the driver's response limit.
 ((System.Func<string>)(() => {
 	var ids = new System.Collections.Generic.HashSet<string>({{s:ids}}.Split('|'), System.StringComparer.Ordinal);
 	var groups = new System.Collections.Generic.SortedDictionary<string, System.Collections.Generic.List<object>>(System.StringComparer.Ordinal);
@@ -14,6 +14,7 @@
 			list = new System.Collections.Generic.List<object>();
 			groups.Add(id, list);
 		}
+		if (list.Count >= 20) { continue; }
 		var transform = entity.transform;
 		list.Add(new {
 			x = System.Math.Round(transform.position.x, 2),

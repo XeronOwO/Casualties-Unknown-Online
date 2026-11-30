@@ -1,7 +1,5 @@
 # CUO Backlog
 
-Every ticket lives in the folder for its current status.
-
 ## Workflow
 
 ```text
@@ -52,7 +50,9 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ## Ticket index
 
-### Todo
+### In progress
+
+- [Stock buildings diverge after descent](in-progress/1.0-stock-buildings-diverge-after-descent.md) — **High** — peers get different layouts.
 
 ### Future
 

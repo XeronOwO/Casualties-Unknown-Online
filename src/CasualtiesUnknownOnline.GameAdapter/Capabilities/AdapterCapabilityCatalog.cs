@@ -64,7 +64,7 @@ internal static class AdapterCapabilityCatalog
 			[
 				typeof(WorldGenerationGenerateWorldPatch), typeof(WorldGenerationUpdatePatch), typeof(WorldGenerationGenerateOresPatch),
 				typeof(WorldGenerationPlaceCrystalsPatch), typeof(WorldGenerationGetBlockInfoPatch), typeof(WorldGenerationSetBlockPatch),
-				typeof(WorldGenerationDamageBlockPatch), typeof(WorldGenerationStructureDistributionPatch),
+				typeof(WorldGenerationDamageBlockPatch), typeof(WorldGenerationStructureDistributionPatch), typeof(GeneratedStructureBodiesPatch),
 				// Diagnostic only: names what the generator placed, so a restore whose stream matches but whose
 				// layout does not can be compared row by row (see the patch's own doc).
 				typeof(WorldGenPlacementProbePatch),

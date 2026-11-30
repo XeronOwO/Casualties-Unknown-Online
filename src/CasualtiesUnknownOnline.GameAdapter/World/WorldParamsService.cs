@@ -90,6 +90,7 @@ internal sealed class WorldParamsService(
 			BiomeOverride = isTutorial ? (byte)WorldGeneration.OverrideSceneType.Tutorial : (byte)WorldGeneration.OverrideSceneType.None,
 			BiomeDepth = 0,
 			TotalTraveled = 0,
+			HoldStructureBodies = true,
 			// The debug console's starting depth is READ, not assumed: it is the third clause
 			// of the game's own first-layer test (`WorldGeneration.cs:1891`), so a run the
 			// player started at a debug depth must not read as the run's first layer.
@@ -236,6 +237,7 @@ internal sealed class WorldParamsService(
 			BiomeDepth = biomeDepth,
 			TotalTraveled = totalTraveled,
 			EndlessLoops = world != null ? world.endlessLoops : 0, // Unity object — ==
+			HoldStructureBodies = true,
 			DebugStartDepth = debugStartDepth,
 			LootRarityMultiplier = lootRarity,
 			TrapRarityMultiplier = trapRarity,
@@ -312,6 +314,7 @@ internal sealed class WorldParamsService(
 		_world.ResetPendingEntityReports();
 
 		Random.state = RandomStateSerializer.Deserialize(parameters.RandomState);
+		GeneratedStructureBodies.Begin(parameters.HoldStructureBodies);
 		if (parameters.RunSettings is not null)
 		{
 			HarmonyTraverse.WriteRunSettings(parameters.RunSettings);

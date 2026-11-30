@@ -32,6 +32,9 @@ public sealed class WorldStartParams
 
 	public int EndlessLoops { get; init; }
 
+	/// <summary>Prevent generated structure bodies from moving during native placement queries.</summary>
+	public bool HoldStructureBodies { get; init; }
+
 	public bool LoadedRun { get; init; }
 
 	public Dictionary<string, object>? RunSettings { get; init; }

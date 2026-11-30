@@ -140,6 +140,17 @@ public class WorldRunStateProjectionTests
 		Assert.Equal(0, KernelDomainWireMapper.FromWireRun(new WireRunState()).EndlessLoops);
 	}
 
+	[Fact]
+	public void RunBaseline_PreservesTheStructurePlacementModeAndDefaultsOlderWorlds()
+	{
+		var run = WorldRunStateMapper.ToRunState(7, new WorldStartParams { HoldStructureBodies = true });
+		var wire = KernelDomainWireMapper.ToWireRun(run);
+		var projected = WorldRunStateMapper.ToWorldStartParams(KernelDomainWireMapper.FromWireRun(wire));
+
+		Assert.True(projected.HoldStructureBodies);
+		Assert.False(WorldRunStateMapper.ToWorldStartParams(KernelDomainWireMapper.FromWireRun(new WireRunState())).HoldStructureBodies);
+	}
+
 	/// <summary>
 	/// A sender that predates the field carries none, which means the game's own
 	/// starting value — the value that sender generated with — and never a guessed

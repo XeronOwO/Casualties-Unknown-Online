@@ -154,6 +154,11 @@ internal static class WorldGenRandomIsolation
 					Restore();
 				}
 
+				if (nestedName.Contains("WorldPlaceEntities"))
+				{
+					GeneratedStructureBodies.Release();
+				}
+
 				if (Log is not null)
 				{
 					Log($"[GenStream] nested {nestedName} before={nestedBefore} after={StateHex()} {WorldFacts()}");
@@ -236,6 +241,7 @@ internal static class WorldGenRandomIsolation
 			}
 			finally
 			{
+				GeneratedStructureBodies.Release();
 				IsActive = false;
 			}
 		}

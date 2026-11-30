@@ -231,6 +231,7 @@ The save path is a projection of the authoritative checkpoint:
   guests, and a frame-end `Ending` cut saves it in the archive. Surface Breach
   leads to a separate layer advance into the lab.
 - `WireRunState.EndlessLoops` (12) carries the native Blue Heart loop count at the generation boundary. An older baseline decodes to zero.
+- `WireRunState.HoldStructureBodies` (13) records that the adapter keeps generated dynamic Ground colliders at their initial structure poses through native entity placement. A baseline without the field retains its original generation mode.
 - The **run baseline carries the two rarity multipliers** (`WireRunState`,
   decision 169). They are world-generation inputs — the game accumulates them once
   per layer and scales every loot/trap distribution by them — so a guest that

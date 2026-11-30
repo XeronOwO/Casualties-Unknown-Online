@@ -48,9 +48,11 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 
 		var extraction = await WaitAsync(state => Number(state, "stage") == 1, "the four clamps did not unlock extraction").ConfigureAwait(false);
 		var cargoY = Number(Target(extraction, 0), "y");
-		var grip = await GrabAsync(extraction, 0, -520, cargoY - 170).ConfigureAwait(false);
+		var grip = await GrabAsync(extraction, 0, -516, cargoY - 170).ConfigureAwait(false);
 		context.Read("guest gripped cargo at extraction edge", grip);
-		await AimAsync(grip, 524, cargoY - Number(grip, "offsetY")).ConfigureAwait(false);
+		// The native hand clamps at 524 after adding pain-related pointer shake.
+		// Aim beyond the clamp to keep the hand pulling at the edge as pain increases.
+		await AimAsync(grip, 600, cargoY - Number(grip, "offsetY")).ConfigureAwait(false);
 		var removed = await WaitAsync(state => Number(state, "stage") == 2 && !Flag(state, "cargo"),
 			"the pointer drag did not extract the cargo").ConfigureAwait(false);
 		await KeyAsync("attack", "up").ConfigureAwait(false);
@@ -118,9 +120,9 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 		JsonElement? reading = null;
 		for (var attempt = 0; attempt < 4; attempt++)
 		{
-			// The cargo must travel past x = 980. The hand is clamped at 524, so
-			// grabbing as soon as it hovers can leave too little offset to extract it.
-			await WaitAsync(state => Number(state, "hoveredIndex") == index && (index != 0 || Number(state, "handX") <= -485),
+			// Cargo starts at x = 0 and must cross x = 980. A 500-unit grip
+			// offset leaves room for the native hand to accelerate across the panel.
+			await WaitAsync(state => Number(state, "hoveredIndex") == index && (index != 0 || Number(state, "handX") <= -500),
 				$"the pointer missed surgery target {index}").ConfigureAwait(false);
 			await KeyAsync("attack", "down").ConfigureAwait(false);
 			reading = await SampleAsync(state => Number(state, "heldIndex") == index, 1).ConfigureAwait(false);
@@ -136,7 +138,7 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 	}
 
 	private Task<JsonElement?> AimAsync(JsonElement? view, double x, double y) => PointAsync(
-		Number(view, "centerX") + Math.Clamp(x, -524, 524) * Number(view, "scale"),
+		Number(view, "centerX") + x * Number(view, "scale"),
 		Number(view, "centerY") + Math.Clamp(y, -524, 524) * Number(view, "scale"));
 
 	private async Task<JsonElement?> PointAsync(double x, double y)

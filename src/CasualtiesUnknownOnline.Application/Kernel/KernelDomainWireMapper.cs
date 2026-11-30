@@ -33,6 +33,7 @@ public static class KernelDomainWireMapper
 			TrapRarityMultiplier = run.TrapRarityMultiplier,
 			Ending = (byte)run.Ending,
 			EndlessLoops = run.EndlessLoops,
+			HoldStructureBodies = run.HoldStructureBodies,
 		};
 
 	public static RunState FromWireRun(WireRunState run) =>
@@ -52,7 +53,8 @@ public static class KernelDomainWireMapper
 			// A sender that predates the ending sends 0, which is RunEnding.None —
 			// the same state the run row would carry before an ending resolved.
 			(RunEnding)run.Ending,
-			run.EndlessLoops);
+			run.EndlessLoops,
+			run.HoldStructureBodies);
 
 	private static WireRunSetting ToWireRunSetting(RunSetting setting) =>
 		new()

@@ -293,7 +293,8 @@ public sealed class WorldRunFieldTests
 
 		using var fixture = WorldSaveFixture.Create("run-fields-continue", nativeWorldFacts: cutNative);
 		Assert.True(fixture.Service.TryBeginRun(isTutorial: false));
-		Assert.True(fixture.Kernel.TryStartRun(HostId, Run(layerIndex: 3, loot: 6f, trap: 7f), out _, out _));
+		var sourceRun = Run(layerIndex: 3, loot: 6f, trap: 7f) with { HoldStructureBodies = true };
+		Assert.True(fixture.Kernel.TryStartRun(HostId, sourceRun, out _, out _));
 		Assert.True(Cut(fixture).Captured);
 		Assert.True(fixture.Repository.Repository.SetLastOpenedWorld(fixture.WorldId));
 
@@ -316,6 +317,7 @@ public sealed class WorldRunFieldTests
 		Assert.NotNull(run);
 		Assert.Equal(6f, run!.LootRarityMultiplier);
 		Assert.Equal(7f, run.TrapRarityMultiplier);
+		Assert.True(run.HoldStructureBodies);
 		Assert.DoesNotContain("native run fields", outcome.Summary, StringComparison.Ordinal);
 	}
 

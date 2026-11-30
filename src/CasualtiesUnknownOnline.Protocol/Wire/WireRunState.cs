@@ -59,4 +59,8 @@ public sealed class WireRunState
 	/// <summary>Completed native Blue Heart resets. An older run baseline starts at zero.</summary>
 	[ProtoMember(12)]
 	public int EndlessLoops { get; set; }
+
+	/// <summary>Generated structure bodies stay at their placement pose until stock entity placement finishes.</summary>
+	[ProtoMember(13)]
+	public bool HoldStructureBodies { get; set; }
 }

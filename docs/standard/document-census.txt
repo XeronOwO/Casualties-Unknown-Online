@@ -18,6 +18,7 @@
 # Scope: every markdown file git tracks. Machine tables — alignment.txt, terminology.txt, the contracts — are
 # not documents and are out of scope; their own gates read them. The rule is docs/AGENTS.md §6; the audit that
 # produced this census is docs/backlog/done/document-corpus-audit.md.
+
 AGENTS.md | keep | loaded | -
 CLAUDE.md | keep | loaded | -
 docs/acceptance/AGENTS.md | keep | loaded | -
@@ -1470,4 +1471,5 @@ docs/backlog/done/1.0-the-heals-value-does-not-stay-on-the-body.md | keep | inde
 docs/backlog/done/1.0-the-bandage-holding-never-stamps-on-the-press-frame.md | keep | index | docs/backlog/README.md
 docs/backlog/done/1.0-the-hosts-clone-misses-a-marker.md | keep | index | docs/backlog/README.md
 docs/backlog/done/1.0-a-relayed-break-never-presents.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/1.0-stock-buildings-diverge-after-descent.md | keep | attribution | docs/backlog/README.md
 docs/standard/document-size-baseline.txt | keep | spec | docs/AGENTS.md

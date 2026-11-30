@@ -1,5 +1,6 @@
 using System.Collections;
 using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.GameAdapter.Patches;
 using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Steam;
@@ -18,7 +19,7 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// aggregate keeps the frozen <see cref="IPatchBridge"/> surface, and <see cref="PatchBridge"/>
 /// resolves each port by casting this object. Every member is a one-line forward to its domain.
 /// </summary>
-internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService steam) : IFluidPatchPort, ILayerAdvancePatchPort, IItemCategoryPatchPort, IWearablePatchPort, IDragUseCuePatchPort, ISpectatorPatchPort, ISaveCutPatchPort, ILayerPanelPatchPort, ICharacterUnlockPatchPort, IRunEndingPatchPort, IWorldItemSimulationPatchPort, IFanBladePatchPort, ILaserDronePatchPort, ISteamCallbackPatchPort
+internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService steam) : IFluidPatchPort, ILayerAdvancePatchPort, IItemCategoryPatchPort, IWearablePatchPort, IDragUseCuePatchPort, ISpectatorPatchPort, ISaveCutPatchPort, ILayerPanelPatchPort, ICharacterUnlockPatchPort, IRunEndingPatchPort, IWorldItemSimulationPatchPort, IFanBladePatchPort, ILaserDronePatchPort, ICeilingTurretPatchPort, ISteamCallbackPatchPort
 {
 	public bool RedirectEnding(WorldGeneration scene, RunEnding candidate, ref IEnumerator result) => domains.EndingPlayback.Redirect(scene, candidate, ref result);
 
@@ -41,6 +42,10 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 	public bool HandleFanBladeBreak(FanTrap fan, int bladeIndex) => domains.FanBlades.HandleBreak(fan, bladeIndex);
 	public Vector3 SelectLaserDroneTarget(Vector3 dronePosition, Vector3 localPosition, float range) =>
 		domains.EnemyCombat.SelectTargetPosition(dronePosition, localPosition, range);
+	public (Vector2 Position, Vector2 Velocity, bool CanFire)? ResolveCeilingTurretAim(CeilingTurret turret) =>
+		domains.EnemyCombat.ResolveCeilingTurretAim(turret);
+	public void BroadcastCeilingTurretShot(FireInfo shot) =>
+		domains.WorldEventSync.BroadcastCeilingTurretShot(CeilingTurretPatches.DescribeShot(shot));
 	public bool OwnsSteamCallbackPump => steam.IsInitialized;
 
 	// ===== Character picker =====

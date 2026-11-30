@@ -383,6 +383,12 @@ public interface IWorldControl : IWorldSocialControl
 
 	event Action<ulong, LabGuardDoorMsg>? LabGuardDoorReceived;
 
+	void SendCeilingTurretShot(CeilingTurretShotMsg msg);
+
+	void FireCeilingTurretShotReceived(CeilingTurretShotMsg msg);
+
+	event Action<CeilingTurretShotMsg>? CeilingTurretShotReceived;
+
 	/// <summary>An entity-creation report arrived — the receiver creates its own copy (host: then relays; guest: remote apply).</summary>
 	event Action<ulong, EntitySpawnedMsg>? EntitySpawnedReceived;
 

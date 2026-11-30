@@ -117,6 +117,7 @@ id|LayerAdvanceRefused=163
 id|SpectatorNotice=164
 id|PlayerItemUseRefused=165
 id|HandshakeRefused=166
+id|CeilingTurretShot=169
 msg|BannedMsg
 msg|BlockDamageEntryMsg
 msg|BlockDamageSnapshotMsg
@@ -129,6 +130,7 @@ msg|BuildingEntityDamagedMsg
 msg|BuildingEntityHealthEntryMsg
 msg|BuildingEntityOpenedMsg
 msg|CarriedInventoryMsg
+msg|CeilingTurretShotMsg
 msg|CharacterAttackAnimMsg
 msg|CharacterDataMsg
 msg|CharacterFavouriteMarkMsg
@@ -305,6 +307,11 @@ member|BuildingEntityHealthEntryMsg|3|float|single
 member|BuildingEntityHealthEntryMsg|4|WireEntityPosition|single
 member|BuildingEntityOpenedMsg|1|NetVector2Msg|single
 member|CarriedInventoryMsg|1|CharacterItemMsg|repeated
+member|CeilingTurretShotMsg|1|NetVector2Msg|single
+member|CeilingTurretShotMsg|2|NetVector2Msg|single
+member|CeilingTurretShotMsg|3|NetVector2Msg|single
+member|CeilingTurretShotMsg|4|WorldGenerationMsg|single
+member|CeilingTurretShotMsg|5|RuntimeEntityKeyMsg|single
 member|CharacterAttackAnimMsg|1|uint64|single
 member|CharacterAttackAnimMsg|2|string|single
 member|CharacterAttackAnimMsg|3|NetVector2Msg|single

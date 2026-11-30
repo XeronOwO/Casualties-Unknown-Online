@@ -97,6 +97,9 @@ internal sealed class EnemyCombatDirector(
 		return nearest is { } target ? new Vector3(target.Position.X, target.Position.Y, fallback.z) : fallback;
 	}
 
+	internal (Vector2 Position, Vector2 Velocity, bool CanFire)? ResolveCeilingTurretAim(CeilingTurret turret) =>
+		CeilingTurretTargeting.Resolve(turret, _targets.BuildCandidates());
+
 	/// <summary>
 	/// CrystalEnemy.body getter (the private property the whole AI reads) — return
 	/// the nearest in-world player body inside the game's own 64-unit close radius.

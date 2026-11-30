@@ -259,6 +259,16 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void SendLabGuardDoor(LabGuardDoorMsg msg, ulong requester = 0) => _messages.LabGuardDoors.Send(msg, requester);
 
+	public event Action<CeilingTurretShotMsg>? CeilingTurretShotReceived
+	{
+		add => _messages.CeilingTurretShotReceived += value;
+		remove => _messages.CeilingTurretShotReceived -= value;
+	}
+
+	public void SendCeilingTurretShot(CeilingTurretShotMsg msg) => _messages.SendCeilingTurretShot(msg);
+
+	public void FireCeilingTurretShotReceived(CeilingTurretShotMsg msg) => _messages.FireCeilingTurretShotReceived(msg);
+
 	public void ReportEntitySpawnUnmaterialized(ulong sender, EntitySpawnedMsg msg) => _channels.ReportEntitySpawnUnmaterialized(sender, msg);
 
 	/// <summary>Guest: the host rejected a creation this side reported — the channel drops the pending re-report, the adapter destroys the local copy.</summary>

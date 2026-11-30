@@ -3,6 +3,7 @@ using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Tests.Fakes;
@@ -38,6 +39,42 @@ public class WorldEventRelayTests
 			$"every guest must get the quake (g1: {g1Quakes.Count}, g2: {g2Quakes.Count})");
 		Assert.True(g1Quakes[0].Duration == 12f && g1Quakes[0].NextDelay == 240f,
 			$"the duration and the next-delay ride through, got {g1Quakes[0]}");
+	}
+
+	[Fact]
+	public void CeilingTurretShot_ReachesAnInWorldGuestInTheCurrentGeneration()
+	{
+		using var world = ItemSimWorld.Create();
+		var authority = world.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.True(authority.TryStartRun(
+			world.Host.SteamId, new RunState(1UL, [1, 2, 3, 4, 5, 6, 7, 8], 0, 0, 0, false, null, 4), out _, out _));
+		var protocol = world.Host.Services.GetRequiredService<IKernelProtocolControl>();
+		protocol.SendCheckpoint(world.G1.SteamId);
+		protocol.SendCheckpoint(world.G2.SteamId);
+		world.G1.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
+		world.Driver.Tick(100);
+
+		var host = world.Host.Services.GetRequiredService<IWorldControl>();
+		var member = world.G1.Services.GetRequiredService<IWorldControl>();
+		var menu = world.G2.Services.GetRequiredService<IWorldControl>();
+		var received = new List<CeilingTurretShotMsg>();
+		member.CeilingTurretShotReceived += received.Add;
+		menu.CeilingTurretShotReceived += _ => Assert.Fail("A menu client has no body to test.");
+		host.CeilingTurretShotReceived += _ => Assert.Fail("The host already runs the shot.");
+
+		var ray = new CeilingTurretShotMsg { Muzzle = new(20f, 30f), Direction = new(0f, -1f), TurretPosition = new(20f, 32f) };
+		host.SendCeilingTurretShot(ray);
+		member.SendCeilingTurretShot(ray);
+		member.FireCeilingTurretShotReceived(new CeilingTurretShotMsg
+		{
+			Generation = new WorldGenerationMsg { RunEpoch = host.CurrentGeneration!.RunEpoch, LayerIndex = 3 },
+		});
+		world.Driver.Tick(100);
+
+		var result = Assert.Single(received);
+		Assert.Equal(4, result.Generation!.LayerIndex);
+		Assert.Equal(-1f, result.Direction.Y);
+		Assert.Equal(30f, result.Muzzle.Y);
 	}
 
 	[Fact]

@@ -276,6 +276,8 @@ public class PatchBridgePortShapeGateTests
 			"OnFanStarted",
 		]),
 		("ILaserDronePatchPort", AdapterDir + "ILaserDronePatchPort.cs", false, ["SelectLaserDroneTarget"]),
+		("ICeilingTurretPatchPort", AdapterDir + "ICeilingTurretPatchPort.cs", false,
+			["BroadcastCeilingTurretShot", "ResolveCeilingTurretAim"]),
 		("ISteamCallbackPatchPort", AdapterDir + "ISteamCallbackPatchPort.cs", false, ["OwnsSteamCallbackPump"]),
 		("IWorldGenPatchBridge", AdapterDir + "IWorldGenPatchBridge.cs", false,
 		[
@@ -307,6 +309,7 @@ public class PatchBridgePortShapeGateTests
 	private static readonly string[] SeamMembers =
 	[
 		"Bind",
+		"CeilingTurret",
 		"CharacterUnlock",
 		"DragUseCue",
 		"Ending",
@@ -366,6 +369,7 @@ public class PatchBridgePortShapeGateTests
 		"IWorldItemSimulationPatchPort",
 		"IFanBladePatchPort",
 		"ILaserDronePatchPort",
+		"ICeilingTurretPatchPort",
 		"ISteamCallbackPatchPort",
 	];
 

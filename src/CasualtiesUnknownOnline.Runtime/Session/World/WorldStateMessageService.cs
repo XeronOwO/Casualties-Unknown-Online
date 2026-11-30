@@ -39,6 +39,26 @@ internal sealed class WorldStateMessageService(
 
 	internal LabGuardDoorChannel LabGuardDoors { get; } = new(session, sender, generations);
 
+	internal event Action<CeilingTurretShotMsg>? CeilingTurretShotReceived;
+
+	internal void SendCeilingTurretShot(CeilingTurretShotMsg msg)
+	{
+		if (_session is { Role: SessionRole.Host, SessionActive: true } && _generations.Stamp() is { } stamp)
+		{
+			msg.Generation = stamp;
+			_session.Broadcast(NetMsg.CeilingTurretShot, msg);
+		}
+	}
+
+	internal void FireCeilingTurretShotReceived(CeilingTurretShotMsg msg)
+	{
+		if (_session is { Role: SessionRole.Guest, LocalInWorld: true }
+			&& WorldReportGeneration.Relate(_generations.Current, msg.Generation) == WorldGenerationRelation.Current)
+		{
+			CeilingTurretShotReceived?.Invoke(msg);
+		}
+	}
+
 	/// <summary>
 	/// The host's block difference table and its message family (see
 	/// <see cref="BlockStateChannel"/>): the table, its cap and its three sends move

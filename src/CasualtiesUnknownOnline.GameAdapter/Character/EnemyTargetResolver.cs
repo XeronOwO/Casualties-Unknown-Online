@@ -64,7 +64,9 @@ internal sealed class EnemyTargetResolver(
 			_candidates.Add(new EnemyTarget(
 				_session.LocalSteamId,
 				new Vector2(localBody.transform.position.x, localBody.transform.position.y),
-				localBody));
+				localBody,
+				localBody.rb != null ? localBody.rb.velocity : Vector2.zero,
+				localBody.alive && localBody.conscious));
 		}
 
 		var remotePlayers = _entities.RemotePlayers;
@@ -82,7 +84,9 @@ internal sealed class EnemyTargetResolver(
 			_candidates.Add(new EnemyTarget(
 				remote.SteamId,
 				new Vector2(remote.Position.X, remote.Position.Y),
-				remoteBody));
+				remoteBody,
+				new Vector2(remote.Velocity.X, remote.Velocity.Y),
+				remote.Alive && remote.Conscious));
 		}
 
 		_candidateFrame = Time.frameCount;

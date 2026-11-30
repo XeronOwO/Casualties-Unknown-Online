@@ -10,6 +10,7 @@
 "GeyserScript","trap","trigger","rumbleTime/liquidType","no","no","yes","rumble/liquid eruption","covered","GeyserActivated"
 "SoundCannon","trap","detect","spent/charging","yes","yes","no","spent/cancel charge","covered","SoundCannonFired"
 "TurretScript","trap","detect","health/cooldown","no","yes","no","tracers/gunshot + explosion/body/destroy","covered","TurretFired/TurretSelfDestructed"
+"CeilingTurret","trap","detect","aim/charge","no","yes","yes","host ray + local body contact and tracer","covered","CeilingTurretShot and shared world deltas"
 "CrystalElectric","trap","collide","cooldown","no","yes","no","zap/shake","covered","CrystalElectricShocked"
 "CrystalFragile","trap","collide","health","yes","no","no","destroy/drop","covered","CrystalFragileBroken"
 "CaveTickSpawner","trap","trigger","started","yes","no","no","nest destroy/particles/sound","covered","CaveTicksSpawned"

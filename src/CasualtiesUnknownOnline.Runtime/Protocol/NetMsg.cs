@@ -508,5 +508,6 @@ public enum NetMsg : byte
 	RunEnded = 167,
 
 	LabGuardDoor = 168, // guest readiness → host, host committed door state → guests
+	CeilingTurretShot = 169, // host-fired ray → each member's local body and presentation
 
 }

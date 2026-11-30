@@ -56,7 +56,7 @@ What each open review ticket actually waits on (user decision, missing capabilit
 
 ### Todo
 
-- [A guest's fan blade damages the same world item again](todo/1.0-fan-repeats-world-item-damage.md) — **High** — ground-item condition diverges.
+- [A guest's fan blade can destroy a shared world item](todo/1.0-fan-repeats-world-item-damage.md) — **High** — the guest can remove ground loot.
 
 ### Review
 

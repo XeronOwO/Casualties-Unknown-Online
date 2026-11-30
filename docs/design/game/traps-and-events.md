@@ -49,9 +49,9 @@ The item call also reduces the contents of water containers when condition
 falls (`reversing/release-1.0.2/Assembly-CSharp/Item.cs:101–109`).
 
 The [fan reproduction](../../backlog/todo/1.0-fan-repeats-world-item-damage.md)
-isolated the shared item branch in two clients. The next proof needs the
-host away from the fan, because camera visibility selects when the native
-callback runs.
+isolated the shared item branch in two clients. A guest's visible blade
+could also destroy the item on both clients while the host's fan stayed
+outside the host's camera.
 
 ## What the mod must respect
 

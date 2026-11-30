@@ -626,7 +626,8 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			},
 			alt = new
 			{
-				pids = _options.Owned ? [] : BoxGameProcesses(_options.AltBox).Select(process => process.Id).ToArray(),
+				pids = _options.Owned || string.IsNullOrWhiteSpace(_options.AltBox)
+					? [] : BoxGameProcesses(_options.AltBox).Select(process => process.Id).ToArray(),
 				url = _options.AltUrl,
 				root = _options.AltRoot,
 				box = _options.AltBox,

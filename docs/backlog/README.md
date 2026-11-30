@@ -54,10 +54,6 @@ What each open review ticket actually waits on (user decision, missing capabilit
 
 ## Ticket index
 
-### Todo
-
-- [A guest's fan blade can destroy a shared world item](todo/1.0-fan-repeats-world-item-damage.md) — **High** — the guest can remove ground loot.
-
 ### Review
 
 - [The same player must keep one identity across transports](review/1.0-transport-handover-identity.md) — **High** — a transport switch keeps one character.
@@ -91,6 +87,8 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+
+- [A guest's fan blade can destroy a shared world item](done/1.0-fan-repeats-world-item-damage.md) — **High** — the host owns ground-loot hits.
 
 - [The host occasionally stalls at the lab entrance](done/1.0-lab-entrance-movement-stalls.md) — **High** — walking resumes after arrival.
 

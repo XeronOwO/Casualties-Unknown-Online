@@ -57,7 +57,7 @@ and [building and terrain tests](../../backlog/done/1.0-fan-world-damage-is-deci
 record their results. The host commits each new blade loss together
 with its scrap. The layout snapshot reconciles stock fan mounts by
 their original position. A runtime fan retains its creation key even
-when it moves. The [blade ticket](../../backlog/todo/1.0-fan-blade-break-is-local.md)
+when it moves. The [blade ticket](../../backlog/done/1.0-fan-blade-break-is-local.md)
 records the live cases.
 
 ## What the mod must respect

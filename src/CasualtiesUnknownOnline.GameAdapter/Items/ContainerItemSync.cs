@@ -3,6 +3,7 @@ using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
+using UnityEngine;
 using CommitStatus = CasualtiesUnknownOnline.GameAdapter.Items.ItemReportCommitter.CommitStatus;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Items;
@@ -49,7 +50,7 @@ internal sealed class ContainerItemSync(
 	private readonly ISessionControl _session = session;
 	private readonly ILogger<ContainerItemSync> _log = log;
 
-	internal void OnLoadedIntoContainer(Item item, bool wasWorldItem)
+	internal void OnLoadedIntoContainer(Item item, bool wasWorldItem, Vector2? unregisteredPosition)
 	{
 		if (CallContext.IsReplayedRemoteFact)
 		{
@@ -89,13 +90,13 @@ internal sealed class ContainerItemSync(
 		switch (ContainerLoadClassifier.Classify(ItemWorldSync.IsWorldItem(item), departure, wasWorldItem))
 		{
 			case ContainerLoadClassifier.Kind.Pickup:
-				ReportWorldItemIntoBodyContainer(item, itemId, op);
+				ReportWorldItemIntoBodyContainer(item, itemId, op, unregisteredPosition);
 				break;
 			case ContainerLoadClassifier.Kind.CarriedContent:
 				ReportCarriedContent(item, itemId, op);
 				break;
 			case ContainerLoadClassifier.Kind.WorldContainerDrop:
-				ReportIntoWorldContainer(item, itemId, op);
+				ReportIntoWorldContainer(item, itemId, op, unregisteredPosition);
 				break;
 		}
 	}
@@ -107,14 +108,17 @@ internal sealed class ContainerItemSync(
 	/// peer: "still on the ground"). World → inventory is pickup semantics — report
 	/// it.
 	/// </summary>
-	private void ReportWorldItemIntoBodyContainer(Item item, ulong itemId, long op)
+	private void ReportWorldItemIntoBodyContainer(Item item, ulong itemId, long op, Vector2? unregisteredPosition)
 	{
 		_log.LogInformation("[ContainerLoad] {Type} (id {ItemId}) left the world into a body container — pickup report.", item.id, itemId);
 		_reports.CommitReport(itemId, op, "OnItemLoadedIntoContainer", CommitStatus.Committed,
 			() =>
 			{
+				var messages = PublishLoadCreation(item, itemId, unregisteredPosition);
 				_items.SendItemPickedUp(itemId, ItemStateCodec.CaptureDigest(item));
-				return 1;
+				// Pickup retires the world placement. The containing root determines
+				// the item's final location, including a worn pouch.
+				return messages + 1 + PublishCarriedRoot(item);
 			},
 			"Pickup");
 	}
@@ -131,31 +135,28 @@ internal sealed class ContainerItemSync(
 	/// </summary>
 	private void ReportCarriedContent(Item item, ulong itemId, long op)
 	{
-		var parent = item.transform.parent != null ? item.transform.parent.GetComponent<Item>() : null;
-		if (parent == null) // Unity object — ==
-		{
-			_trace.End(op, itemId, "OnItemLoadedIntoContainer", "Skipped", "BodyInternalNoParent");
-			return;
-		}
+		var messages = PublishCarriedRoot(item);
+		_trace.End(op, itemId, "OnItemLoadedIntoContainer", messages > 0 ? "Committed" : "Skipped", "ContainerContent");
+	}
 
+	private int PublishCarriedRoot(Item item)
+	{
 		// A nested container (trash bag inside a backpack) must not be
 		// reported as a standalone carried root: kernel container sync
 		// spawns a missing parent as Carried, which lifts the nested node
 		// out of its real ancestor in the clone fact tree (visible →
 		// invisible on the next snapshot). Report the top-level carried
 		// root so the whole subtree keeps its contained ancestry.
-		var root = FindCarriedRootItem(parent);
-		if (root == null) // Unity object — ==
+		var root = FindCarriedRootItem(item);
+		if (root == null || root == item) // Unity objects — ==
 		{
-			_trace.End(op, itemId, "OnItemLoadedIntoContainer", "Skipped", "BodyInternalNoRoot");
-			return;
+			return 0;
 		}
 
 		var rootId = _ids.EnsureId(root);
 		if (rootId == 0)
 		{
-			_trace.End(op, itemId, "OnItemLoadedIntoContainer", "Skipped", "BodyInternalNoId");
-			return;
+			return 0;
 		}
 
 		var capture = ItemStateCodec.CaptureItem(root, ItemStateCodec.SlotOf(root));
@@ -168,9 +169,20 @@ internal sealed class ContainerItemSync(
 			_items.SendItemContainerContent(rootId, capture);
 		}
 
-		_trace.End(op, itemId, "OnItemLoadedIntoContainer", "Committed", "ContainerContent");
-		_log.LogInformation("[ContainerLoad] {Type} (id {ItemId}) moved inside body container {ContainerType} — root content event up to {RootType} (id {RootId}).",
-			item.id, itemId, parent.id, root.id, rootId);
+		_log.LogInformation("[ContainerLoad] {Type} moved inside carried root {RootType} (id {RootId}).", item.id, root.id, rootId);
+		return 1;
+	}
+
+	private int PublishLoadCreation(Item item, ulong itemId, Vector2? unregisteredPosition)
+	{
+		if (unregisteredPosition is not { } position)
+		{
+			return 0;
+		}
+
+		_items.SendItemSpawned(itemId, ItemStateCodec.CaptureItem(item, -1),
+			new NetVector2(position.x, position.y), new NetVector2(0f, 0f), item.transform.eulerAngles.z, false, 0f);
+		return 1;
 	}
 
 	/// <summary>
@@ -183,12 +195,12 @@ internal sealed class ContainerItemSync(
 	/// of materializing, and the table entry keeps the snapshot reconcile from
 	/// killing the bound local container.
 	/// </summary>
-	private void ReportIntoWorldContainer(Item item, ulong itemId, long op)
+	private void ReportIntoWorldContainer(Item item, ulong itemId, long op, Vector2? unregisteredPosition)
 	{
 		var containerItem = item.transform.parent != null ? item.transform.parent.GetComponent<Item>() : null;
 		ulong containerId = 0;
 		var parentPos = new NetVector2(0f, 0f);
-		var msgs = 0;
+		var msgs = PublishLoadCreation(item, itemId, unregisteredPosition);
 		if (containerItem != null) // Unity object — ==; the container position always travels (the receiver binds a local generation-time container by position)
 		{
 			parentPos = new NetVector2(containerItem.transform.position.x, containerItem.transform.position.y);

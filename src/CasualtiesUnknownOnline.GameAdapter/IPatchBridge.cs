@@ -377,7 +377,7 @@ internal interface IPatchBridge
 	void OnItemThrown(Item item);
 
 	/// <summary>An item was loaded into a container. WasWorldItem = it was part of the world before the load — a world item loaded into a body-side container (backpack) left the world (pickup semantics).</summary>
-	void OnItemLoadedIntoContainer(Item item, bool wasWorldItem);
+	void OnItemLoadedIntoContainer(Item item, bool wasWorldItem, Vector2? unregisteredPosition);
 
 	/// <summary>
 	/// An item left a container into the world (Container.UnloadItem).

@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameAdapter.Tutorial;
 using CasualtiesUnknownOnline.Runtime.Protocol;
@@ -266,6 +265,8 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 	{
 		target.condition = authoritative.Condition;
 		target.favourited = authoritative.Favourited;
+		target.label = authoritative.Label ?? "";
+		target.colorSwatch = authoritative.ColorSwatch;
 		ItemStateCodec.RestoreLiquids(target, authoritative.Liquids);
 		ItemStateCodec.RestoreComponentStates(target, authoritative.Components);
 		RemoteItemPresentation.ApplyDynamiteFuse(target, authoritative);
@@ -389,6 +390,8 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 		var item = obj.GetComponent<Item>(); // the definition prefab carries Item — Instantiate succeeded, so it exists
 		item.condition = w.Item.Condition; // direct write, like the save restore (SaveSystem.cs:306) — SetCondition would drain water by ratio
 		item.favourited = w.Item.Favourited;
+		item.label = w.Item.Label ?? "";
+		item.colorSwatch = w.Item.ColorSwatch;
 		item.gameObject.AddComponent<ItemInstanceId>().Id = w.ItemId;
 		ItemStateCodec.RestoreLiquids(item, w.Item.Liquids);
 		ItemStateCodec.RestoreComponentStates(item, w.Item.Components);
@@ -470,19 +473,9 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 				continue;
 			}
 
-			var data = new CharacterItemMsg
-			{
-				InstanceId = child.Identity.InstanceId,
-				ItemId = child.Identity.DefinitionId,
-				Condition = child.Data.Condition,
-				SlotIndex = child.Data.SlotIndex,
-				Favourited = child.Data.Favourited,
-				Liquids = [.. child.Data.Liquids.Select(liquid => new LiquidStackMsg { LiquidId = liquid.LiquidId, Amount = liquid.Amount })],
-			};
-
 			SpawnWorldItem(new WorldItem(
 				child.Identity.InstanceId,
-				data,
+				ItemKernelCodec.ToCharacterItem(child),
 				w.Pos,
 				default,
 				w.ItemId,

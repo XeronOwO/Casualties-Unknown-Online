@@ -395,8 +395,8 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains) : IPatchBrid
 
 	public void OnItemThrown(Item item) => domains.ItemWorldSync.OnItemThrown(item);
 
-	public void OnItemLoadedIntoContainer(Item item, bool wasWorldItem) =>
-		domains.ContainerSync.OnLoadedIntoContainer(item, wasWorldItem);
+	public void OnItemLoadedIntoContainer(Item item, bool wasWorldItem, Vector2? unregisteredPosition) =>
+		domains.ContainerSync.OnLoadedIntoContainer(item, wasWorldItem, unregisteredPosition);
 
 	public void OnItemUnloadedFromContainer(Item item, bool wasWorldItem) =>
 		domains.ContainerSync.OnUnloadedFromContainer(item, wasWorldItem);

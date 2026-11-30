@@ -310,7 +310,7 @@ public class LimbToolChainGateTests
 		foreach (var (hookFile, className, methodName, reportCall) in new[]
 		{
 			(BodyItemPatchesFile, "PickUpItemPatch", "Postfix", "PatchBridge.Impl?.OnItemPickedUp(item)"),
-			(ContainerItemPatchesFile, "ContainerLoadItemPatch", "Postfix", "PatchBridge.Impl?.OnItemLoadedIntoContainer(item, __state)"),
+			(ContainerItemPatchesFile, "ContainerLoadItemPatch", "Postfix", "PatchBridge.Impl?.OnItemLoadedIntoContainer(item, __state.WasWorldItem, __state.UnregisteredPosition)"),
 		})
 		{
 			var body = MembersInClass(Parse(hookFile), className, methodName).ToList();

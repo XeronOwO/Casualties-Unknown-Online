@@ -1,6 +1,7 @@
 using HarmonyLib;
 
 using CasualtiesUnknownOnline.GameAdapter.Items;
+using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
@@ -24,9 +25,14 @@ internal static class ContainerItemPatches
 		// container (a bag in your inventory) loads it without PickUpItem, so
 		// the world-item copy would stay on the peer unless the adapter knows it
 		// left the world.
-		private static void Prefix(Item item, out bool __state) => __state = ItemWorldSync.IsWorldItem(item);
+		private static void Prefix(Item item, out LoadState __state)
+		{
+			var wasWorldItem = ItemWorldSync.IsWorldItem(item);
+			var unregistered = wasWorldItem && item.GetComponent<ItemInstanceId>() == null;
+			__state = new LoadState(wasWorldItem, unregistered ? (Vector2)item.transform.position : null);
+		}
 
-		private static void Postfix(Container __instance, Item item, bool __state)
+		private static void Postfix(Container __instance, Item item, LoadState __state)
 		{
 			// A limb component's own TakeOff revives its item and hands it to the body's
 			// AutoPickUpItem; when every slot is taken that call loads the item into a
@@ -46,9 +52,11 @@ internal static class ContainerItemPatches
 				&& !RemoteCloneContainerGuard.IsDisplayProxy(__instance)
 				&& item.transform.parent == __instance.transform)
 			{
-				PatchBridge.Impl?.OnItemLoadedIntoContainer(item, __state);
+				PatchBridge.Impl?.OnItemLoadedIntoContainer(item, __state.WasWorldItem, __state.UnregisteredPosition);
 			}
 		}
+
+		private readonly record struct LoadState(bool WasWorldItem, Vector2? UnregisteredPosition);
 	}
 
 	[HarmonyPatch(typeof(Container), "UnloadItem")]

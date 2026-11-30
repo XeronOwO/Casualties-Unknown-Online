@@ -120,7 +120,7 @@ internal static class PlayerCameraHandleWhileDraggingPatch
 				continue;
 			}
 
-			candidates.Add(new FavouriteCandidate(item, item.favourited));
+			candidates.Add(new FavouriteCandidate(item, item.favourited, item.colorSwatch));
 		}
 
 		return new FavouriteFrameState(candidates);
@@ -140,6 +140,7 @@ internal static class PlayerCameraHandleWhileDraggingPatch
 	/// </summary>
 	private static void ApplyFavouriteStores(FavouriteFrameState state)
 	{
+		var localInventoryChanged = false;
 		foreach (var candidate in state.Candidates)
 		{
 			var item = candidate.Item;
@@ -150,10 +151,15 @@ internal static class PlayerCameraHandleWhileDraggingPatch
 
 			if (!RemoteDragProxyQuery.IsProxy(item))
 			{
+				var localBody = PlayerCamera.main != null ? PlayerCamera.main.body : null;
+				localInventoryChanged |= localBody != null && item.GetComponentInParent<Body>() == localBody;
 				continue;
 			}
 
 			item.favourited = candidate.Favourited;
+			// The 1.0.2 auto-colour option writes the swatch in the same
+			// gesture. Keep the owner's swatch while the viewer's star changes.
+			item.colorSwatch = candidate.ColorSwatch;
 			if (RemoteBackpackView.ReadOnlyDrag || RemoteBackpackView.IsReadOnly)
 			{
 				// A view-only pack takes no gesture, not even this local mark: the star must
@@ -177,6 +183,11 @@ internal static class PlayerCameraHandleWhileDraggingPatch
 			// nothing stale to drop.
 			FavouriteMarkOverlay.Apply(item, itemId, owner, out _);
 			PatchBridge.Impl?.ReportLocalFavouriteMark(item, owner, marked);
+		}
+
+		if (localInventoryChanged)
+		{
+			PatchBridge.Impl?.OnInventoryChanged();
 		}
 	}
 
@@ -229,8 +240,8 @@ internal static class PlayerCameraHandleWhileDraggingPatch
 	private static void AnchorRadialToTheFocusedClone(PlayerCamera camera, Body focused) =>
 		RemoteBackpackView.AnchorRadialToFocus(camera, focused);
 
-	/// <summary>One inventory button's item and the <c>favourited</c> value it carried before the frame ran.</summary>
-	private readonly record struct FavouriteCandidate(Item Item, bool Favourited);
+	/// <summary>The item and the two values the native favourite gesture may write.</summary>
+	private readonly record struct FavouriteCandidate(Item Item, bool Favourited, int ColorSwatch);
 
 	/// <summary>The frame's favourite candidates, plus whether this patch opened the frame's bracket.</summary>
 	private struct FavouriteFrameState(List<FavouriteCandidate> candidates)

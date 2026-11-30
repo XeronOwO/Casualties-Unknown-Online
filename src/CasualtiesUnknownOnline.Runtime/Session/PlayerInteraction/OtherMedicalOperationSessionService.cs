@@ -187,18 +187,20 @@ internal sealed class OtherMedicalOperationSessionService(
 			return;
 		}
 
-		if (!OtherMedicalOperationStartValidator.TryValidate(operatorData, msg, out var itemReason))
+		var isRepair = msg.Kind == MedicalOperationKind.ProstheticRepair;
+		if (!isRepair && !OtherMedicalOperationStartValidator.TryValidate(operatorData, msg, out var itemReason))
 		{
 			RejectStart(sender, target, msg, itemReason);
 			return;
 		}
 
-		var itemIndex = msg.ItemInstanceId == 0 ? -1 : PlayerItemIndex.Find(operatorData, msg.ItemInstanceId);
-		var originalItem = itemIndex >= 0 ? operatorData.Items[itemIndex] : null;
-		if (msg.Kind == MedicalOperationKind.ProstheticRepair
-			&& CarriedItemUseTree.TryFind(operatorData.Items, msg.ItemInstanceId, out var material))
+		var itemIndex = isRepair || msg.ItemInstanceId == 0 ? -1 : PlayerItemIndex.Find(operatorData, msg.ItemInstanceId);
+		var originalItem = isRepair ? _repair.CurrentMaterial(sender, msg.ItemInstanceId)
+			: itemIndex >= 0 ? operatorData.Items[itemIndex] : null;
+		if (isRepair && originalItem is null)
 		{
-			originalItem = material;
+			RejectStart(sender, target, msg, "Prosthetic repair material is unavailable.");
+			return;
 		}
 
 		if (msg.ItemInstanceId != 0)
@@ -233,7 +235,7 @@ internal sealed class OtherMedicalOperationSessionService(
 			}
 
 			CommitStart(sender, target, msg, originalItem);
-		}, msg.Kind == MedicalOperationKind.ProstheticRepair && originalItem is not null
+		}, isRepair && originalItem is not null
 			? ProstheticRepairMaterial.For(originalItem.ItemId).ProsthesisId : null);
 	}
 

@@ -422,7 +422,10 @@ internal sealed class OtherMedicalOperationApplier(
 	{
 		var targetData = _access.GetCharacterData(session.Target);
 		var operatorData = _access.GetCharacterData(session.Operator);
-		var itemAfter = operatorData is null ? null : FindItemAfter(operatorData, session.ItemInstanceId);
+		var itemAfter = session.Kind == MedicalOperationKind.ProstheticRepair
+			? (ProstheticRepairOperationApplier.FindHeldMaterial(_kernelAuthority, session.Operator, session.ItemInstanceId) is { } material
+				? ItemKernelAuthority.ToCharacterItem(material) : null)
+			: operatorData is null ? null : FindItemAfter(operatorData, session.ItemInstanceId);
 		var awarded = session.Kind is MedicalOperationKind.SplintRemoval or MedicalOperationKind.TourniquetRemoval
 			? FindAwardedItem(operatorData, session)
 			: null;

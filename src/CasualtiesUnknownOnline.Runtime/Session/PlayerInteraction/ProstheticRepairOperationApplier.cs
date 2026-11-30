@@ -7,9 +7,13 @@ namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 
 internal sealed class ProstheticRepairOperationApplier(PlayerCharacterAccess characters, ItemKernelAuthority kernel, ISessionControl session)
 {
+	internal CharacterItemMsg? CurrentMaterial(ulong owner, ulong itemId) =>
+		FindHeldMaterial(kernel, owner, itemId) is { } material ? ItemKernelAuthority.ToCharacterItem(material) : null;
+
 	internal int AvailablePatches(ulong owner, CharacterItemMsg? item)
 	{
-		if (item is null || FindMaterial(owner, item.InstanceId, item.ItemId) is not { } live)
+		if (item is null || FindHeldMaterial(kernel, owner, item.InstanceId) is not { } live
+			|| live.Identity.DefinitionId != item.ItemId)
 		{
 			return 0;
 		}
@@ -22,7 +26,8 @@ internal sealed class ProstheticRepairOperationApplier(PlayerCharacterAccess cha
 		state = null;
 		var material = ProstheticRepairMaterial.For(operation.ItemId);
 		if (operation.RepairPatchesRemaining <= 0
-			|| FindMaterial(operation.Operator, operation.ItemInstanceId, operation.ItemId) is not { Data.Condition: > 0f } stock
+			|| FindHeldMaterial(kernel, operation.Operator, operation.ItemInstanceId) is not { Data.Condition: > 0f } stock
+			|| stock.Identity.DefinitionId != operation.ItemId
 			|| characters.GetCharacterData(operation.Operator) is not { } operatorData
 			|| characters.GetCharacterData(operation.Target) is not { Health.Alive: true } targetData
 			|| operation.LimbIndex < 0 || operation.LimbIndex >= targetData.Limbs.Count
@@ -79,7 +84,7 @@ internal sealed class ProstheticRepairOperationApplier(PlayerCharacterAccess cha
 		return true;
 	}
 
-	private ItemState? FindMaterial(ulong owner, ulong itemId, string definition) =>
-		kernel.FindItem(itemId) is { } stock && stock.Identity.DefinitionId == definition
+	internal static ItemState? FindHeldMaterial(ItemKernelAuthority kernel, ulong owner, ulong itemId) =>
+		kernel.FindItem(itemId) is { } stock && ProstheticRepairMaterial.For(stock.Identity.DefinitionId).PatchCount > 0
 		&& ItemLocationChain.HolderOf(stock, kernel.FindItem) == owner ? stock : null;
 }

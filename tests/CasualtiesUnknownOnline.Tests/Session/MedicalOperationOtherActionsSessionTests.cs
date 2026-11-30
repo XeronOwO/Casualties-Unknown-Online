@@ -147,6 +147,8 @@ public sealed class MedicalOperationOtherActionsSessionTests
 	public void ProstheticRepair_CommitsOnePatchAndItsNativeCost(float condition, bool consumed, bool broken, float remaining)
 	{
 		var (host, guest, material) = PrepareRepair(condition, broken);
+		var characters = host.Services.GetRequiredService<Runtime.Session.CharacterData.ICharacterDataControl>();
+		characters.SaveCharacterData(Guest1Id, Snapshot(Guest1Id, true));
 		var ops = Ops(guest);
 		MedicalOperationStartAckMsg? ack = null;
 		var states = new List<MedicalOperationStateMsg>();

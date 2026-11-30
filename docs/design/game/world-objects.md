@@ -33,8 +33,25 @@ why the save and the clone renderer both treat children specially.
 
 `TraderScript` is the trader's own object: a reputation value (`:22`), a hostile flag (`:32`), per-item preferences
 (wants-trade / indifferent / wants-keep) that colour items in the trade UI (`:41-51`), a value multiplier (`:59`) and the
-open action (`:65`). The trade prices are derived from the item's value times the preference multiplier, so a trade is a
-pure function of the two sides' item values and the trader's reputation.
+open action (`:65`). An offer's price uses its value, its preference multiplier, the trader's reputation and any free-stock
+or dressing allowance.
+
+In 1.0.2, the native trader registers as the current trader on each render within 6 units when friendly and above 200
+building health (`reversing/release-1.0.2/Assembly-CSharp/TraderScript.cs:275-295`). The camera closes the panel
+when it loses the current trader or receives the close action (`PlayerCamera.cs:1495-1500` and `:2930-2975`).
+The current trader and menu belong to the local camera. The host shares the trader's reputation, credit and stock.
+
+Each native purchase button retains the offer it was built from (`PlayerCamera.cs:2858-2861`). During a CUO session,
+that exact offer must still be in the trader's stock when clicked. A native decline for insufficient credit leaves the
+stock and credit intact and lowers reputation by two (`TraderScript.cs:815-825`). CUO reports that outcome as
+`PurchaseDeclined`. The host can apply the reputation change even when its credit is already high enough to buy the
+item. A completed native sale produces a separate `Purchase` report.
+
+Two boxed IP clients on game build `26666273` and CUO Debug `ce5791ce4` reproduced both issues. With guest credit
+staged at 0 and host credit at 60, the guest clicked the native kneepads button and its item count stayed at 4. The
+host applied a purchase, reduced credit from 60 to 51 and removed one of 17 offers. In the same session, invoking
+a native climbing claws button after replacing its captured offer produced one extra item while the guest stock count
+stayed at 16. The probe staged the distance and credit, and replaced one offer to exercise refresh ordering.
 
 ## Loot pools
 
@@ -47,7 +64,7 @@ per-object list.
 - An opened lockable is destroyed (`health = 0`), so a restored world must not expect it to exist; a save's world-entity
   rows for consumed lockables are satisfied by their absence.
 - A container's contents are the item's own state; a replicated item must carry them.
-- A trader's stock is generated on each use against the registry; the mod syncs the trade's outcome, not the stock.
+- The host generates stock from the registry and sends its authoritative stock and trade state to guests.
 
 ## Not covered here
 

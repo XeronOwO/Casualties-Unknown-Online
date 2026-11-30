@@ -113,6 +113,7 @@ internal sealed class SimTraderHost
 				msg.ReputationOffset, msg.ReputationScale, msg.ReputationPostOffset,
 				msg.PlayerFlags, BandageValue),
 			TraderActionKind.Purchase => ExecutePurchase(msg.ItemId, out rejected),
+			TraderActionKind.PurchaseDeclined => TradeStockMachine.ApplyPurchaseDecline(State, msg.ItemId),
 			TraderActionKind.GiveItem => ExecuteGive(sender, msg, out rejected),
 			TraderActionKind.Haggle => TradeStockMachine.Haggle(State,
 				Range(-25f, 25f), Range(20f, 28f), Range(6, 11)), // the shell's three draws

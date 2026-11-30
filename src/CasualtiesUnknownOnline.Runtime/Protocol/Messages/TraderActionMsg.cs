@@ -23,7 +23,7 @@ public sealed class TraderActionMsg
 	[ProtoMember(2)]
 	public NetVector2Msg Position { get; set; } = new();
 
-	/// <summary>Purchase: the stock entry's id the acting side clicked (id-keyed — the bandage insertion shifts the list, an index would land on the wrong item).</summary>
+	/// <summary>Purchase and PurchaseDeclined identify the stock entry by item type. The native bandage insertion can shift its list index.</summary>
 	[ProtoMember(3)]
 	public string ItemId { get; set; } = "";
 

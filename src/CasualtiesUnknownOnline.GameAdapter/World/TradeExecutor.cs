@@ -60,6 +60,13 @@ internal sealed class TradeExecutor(IItemControl items, ILogger<TradeExecutor> l
 		return accepted;
 	}
 
+	internal void ApplyPurchaseDecline(TraderScript trader, string itemId)
+	{
+		var state = Read(trader);
+		var result = TradeStockMachine.ApplyPurchaseDecline(state, itemId);
+		trader.reputation = result.Reputation;
+	}
+
 	/// <summary>
 	/// GiveItem (TraderScript.cs:604-639): credit the value — the item itself was destroyed on the acting
 	/// side (the item domain reported it). The reported credit is a CLAIM about a live item, so it is

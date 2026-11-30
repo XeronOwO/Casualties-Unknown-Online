@@ -18,4 +18,5 @@ public enum TraderActionKind : byte
 	Threaten = 5, // Threaten (TraderScript.cs:517-545) — the host rolls the outcome
 	Hug = 6, // TryHug (TraderScript.cs:448-481) — the host decides success/failure
 	MoveTo = 7, // AskToMove (TraderScript.cs:89-104) — the host decides the acceptance (reputation gate) and the destination is deterministic
+	PurchaseDeclined = 8, // TryPurchase played the insufficient-credit response without creating an item
 }

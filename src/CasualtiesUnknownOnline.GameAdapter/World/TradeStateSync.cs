@@ -159,6 +159,7 @@ internal sealed class TradeStateSync(
 		{
 			TraderActionKind.MeetPlayer => Execute(() => _executor.ExecuteMeetPlayer(trader, msg), true),
 			TraderActionKind.Purchase => _executor.ExecutePurchase(trader, msg.ItemId),
+			TraderActionKind.PurchaseDeclined => Execute(() => _executor.ApplyPurchaseDecline(trader, msg.ItemId), true),
 			TraderActionKind.GiveItem => _executor.ExecuteGiveItem(trader, sender, msg.ItemInstanceId, msg.ItemValue),
 			TraderActionKind.Haggle => Execute(() => _executor.ExecuteHaggle(trader), true),
 			TraderActionKind.Threaten => Execute(() => _executor.ExecuteThreaten(trader, (msg.PlayerFlags & TraderActionMsg.FlagHasGun) != 0), true),

@@ -167,6 +167,23 @@ public class TradeSimulationTests
 	}
 
 	[Fact]
+	public void LocallyDeclinedPurchase_DoesNotSpendWhenHostHasCredit()
+	{
+		var s = CreateTradeSession();
+		var before = s.Trader.State;
+		var driver = new SimulationDriver(s.Guest.Clock, s.Guest.Transport.Network, s.Host, s.Guest);
+		Report(s.Guest, new TraderActionMsg { Action = TraderActionKind.PurchaseDeclined, Position = Pos(), ItemId = "bandage" });
+		driver.TickUntil(() => s.ReceivedCount() >= 1, maxMs: 1000);
+
+		var result = Assert.Single(s.Received);
+		Assert.Equal(0, result.RejectedAction);
+		Assert.Equal(before.ValueGiven, (float)result.ValueGiven);
+		Assert.Equal(before.Reputation - 2f, result.Reputation);
+		Assert.Equal(before.Items.Select(item => item.Id), result.Items.Select(item => item.Id));
+		AssertConverged(result, s.Trader.ToStateMsg());
+	}
+
+	[Fact]
 	public void Purchase_BeyondCredit_RejectedMarkerArrives()
 	{
 		var s = CreateTradeSession();
@@ -342,6 +359,7 @@ public class TradeSimulationTests
 		switch (kind)
 		{
 			case TraderActionKind.Purchase:
+			case TraderActionKind.PurchaseDeclined:
 				// Half the time a real stock entry (the price path), half an
 				// unknown id (the not-found path) — both must converge.
 				msg.ItemId = rng.NextDouble() < 0.5 && trader.State.Items.Count > 0

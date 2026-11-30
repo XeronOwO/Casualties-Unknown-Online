@@ -95,6 +95,13 @@ internal static class TradeStockMachine
 		return (true, state with { Items = remaining });
 	}
 
+	internal static TradeStockState ApplyPurchaseDecline(TradeStockState state, string itemId)
+	{
+		return state.BuildHealth >= 200f && state.Items.Any(item => item.Id == itemId)
+			? state with { Reputation = state.Reputation - 2f }
+			: state;
+	}
+
 	/// <summary>
 	/// The item's own worth — <c>ItemInfo.GetValue</c> transcribed (ItemInfo.cs:29-49) over the
 	/// instance state the HOST's kernel row carries:

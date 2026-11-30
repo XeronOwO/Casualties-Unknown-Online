@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using HarmonyLib;
@@ -47,64 +48,52 @@ internal static class TraderPatches
 		}
 	}
 
-	/// <summary>TryPurchase: report the locally-executed purchase with the newly created
-	/// item (the backpack hold for the rejected-purchase rollback — found by the
-	/// slot-count baseline: the item's Start runs a frame later, so Item.allItems
-	/// is not yet registered when the Postfix runs).</summary>
+	/// <summary>Report the result of the native purchase. Each button closes over a
+	/// stock entry, which can expire when an authoritative update replaces the list.</summary>
 	[HarmonyPatch(typeof(TraderScript), "TryPurchase")]
 	internal static class TryPurchasePatch
 	{
-		private static void Prefix(TraderScript __instance, TraderItem item, out int __state) =>
-			__state = __instance != null ? CountInBackpack(item.id) : 0; // Unity object — ==
-
-		private static void Postfix(TraderScript __instance, TraderItem item, int __state) =>
-			PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.Purchase, item.id, 0, 0, FindNewItem(item.id, __state));
-
-		private static int CountInBackpack(string id)
+		private static bool Prefix(TraderScript __instance, TraderItem item, out PurchaseState? __state)
 		{
+			__state = null;
+			if (PatchBridge.Impl is not { IsSessionActive: true })
+			{
+				return true;
+			}
+
+			if (!__instance.items.Contains(item))
+			{
+				return false;
+			}
+
 			var body = PlayerCamera.main.body;
-			if (body == null) // Unity object — ==
-			{
-				return 0;
-			}
-
-			var count = 0;
-			for (var i = 0; i < body.slots.Length; i++)
-			{
-				var item = body.GetItem(i);
-				if (item != null && item.id == id) // Unity object — ==
-				{
-					count++;
-				}
-			}
-
-			return count;
+			__state = new PurchaseState(body, body.GetAllItemsThorough(), __instance.reputation);
+			return true;
 		}
 
-		private static Item? FindNewItem(string id, int before)
+		private static void Postfix(TraderScript __instance, TraderItem item, PurchaseState? __state)
 		{
-			var body = PlayerCamera.main.body;
-			if (body == null) // Unity object — ==
+			if (__state is null || PatchBridge.Impl is not { } bridge)
 			{
-				return null;
+				return;
 			}
 
-			var seen = 0;
-			for (var i = 0; i < body.slots.Length; i++)
+			if (__instance.items.Contains(item))
 			{
-				var item = body.GetItem(i);
-				if (item != null && item.id == id) // Unity object — ==
+				// An unaffordable purchase changes reputation. The build-health refusal is silent.
+				if (__instance.reputation < __state.Reputation)
 				{
-					seen++;
-					if (seen == before + 1)
-					{
-						return item;
-					}
+					bridge.OnTraderActionReported(__instance, TraderActionKind.PurchaseDeclined, item.id, 0, 0, null);
 				}
+				return;
 			}
 
-			return null;
+			var purchase = __state.Body.GetAllItemsThorough().Find(candidate =>
+				candidate != null && candidate.id == item.id && !__state.Carried.Contains(candidate));
+			bridge.OnTraderActionReported(__instance, TraderActionKind.Purchase, item.id, 0, 0, purchase);
 		}
+
+		private sealed record PurchaseState(Body Body, List<Item> Carried, float Reputation);
 	}
 
 	/// <summary>

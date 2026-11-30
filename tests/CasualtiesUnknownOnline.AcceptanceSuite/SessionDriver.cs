@@ -1333,7 +1333,7 @@ internal sealed class SessionDriver(Options options)
 		return closed + "; " + note;
 	}
 
-	private async Task<string> CloseOurPanelAsync(CancellationToken cancellationToken)
+	internal async Task<string> CloseOurPanelAsync(CancellationToken cancellationToken)
 	{
 		// Both clients are asked at once: each side costs two round trips (our panel, the game's
 		// own panels), and the two sides share nothing. Measured 2026-11-29: the serial pair cost

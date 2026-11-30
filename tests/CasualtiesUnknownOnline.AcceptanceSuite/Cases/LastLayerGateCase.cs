@@ -39,6 +39,9 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 			Require(Boolean(member, "unchipped") == true, "the member's last layer is not unchipped: " + Raw(member));
 			Require(Boolean(host, "endLab") == true, "the host has no EndLabScript instance: " + Raw(host));
 			Require(Boolean(member, "endLab") == true, "the member has no EndLabScript instance: " + Raw(member));
+			// This case can restart the world after the runner's panel cleanup. Close
+			// any Online window that opened during entry before sending movement.
+			context.Note(await context.Session.CloseOurPanelAsync(cancellationToken).ConfigureAwait(false));
 
 			var walks = await Task.WhenAll(
 				WalkIntoCutsceneAsync(context, member: false, cancellationToken),
@@ -129,7 +132,8 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 			&& Boolean(before, "forceNoMovement") == false && Double(before, "bodyX") >= entrance,
 			$"the {side} did not begin outside the scientist's entrance: {Raw(before)}");
 		var down = await StageAsync("down", cancellationToken).ConfigureAwait(false);
-		Require(Boolean(down, "ok") == true, $"the {side} could not press its walk key: {Raw(down)}");
+		Require(Boolean(down, "ok") == true && Boolean(down, "answered") == true,
+			$"the {side} could not stage its walk key: {Raw(down)}");
 		using var walk = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 		walk.CancelAfter(TimeSpan.FromSeconds(8));
 		using var sample = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
@@ -149,7 +153,9 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 		}
 		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
 		{
-			throw new AssertionException($"the {side} did not walk past the scientist's entrance: {Raw(after)}");
+			var input = await (member ? context.MemberRecipeAsync("walk-truth", cancellationToken)
+				: context.RecipeAsync("walk-truth", cancellationToken)).ConfigureAwait(false);
+			throw new AssertionException($"the {side} did not walk past the scientist's entrance: {Raw(after)}, input {Raw(input)}");
 		}
 		throw new AssertionException($"the {side} never crossed the scientist's entrance: {Raw(after)}");
 	}

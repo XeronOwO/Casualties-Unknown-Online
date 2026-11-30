@@ -94,19 +94,20 @@ public sealed class ItemInstanceId : MonoBehaviour
 			return false;
 		}
 
-		var candidate = holder._item;
-		if (candidate == null) // Unity object — ==
+		if (holder._item != null) // Unity object — ==
 		{
-			candidate = holder.GetComponent<Item>();
-			holder._item = candidate;
+			item = holder._item!;
+			return true;
 		}
 
+		var candidate = holder.GetComponent<Item>();
 		if (candidate == null) // Unity object — ==
 		{
 			ById.Remove(id);
 			return false;
 		}
 
+		holder._item = candidate;
 		item = candidate!;
 		return true;
 	}

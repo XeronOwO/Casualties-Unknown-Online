@@ -375,6 +375,13 @@ public interface IWorldControl : IWorldSocialControl
 
 	void FireEntitySpawnedReceived(ulong sender, EntitySpawnedMsg msg);
 
+	/// <summary>Report door readiness as guest, or publish the door state as host.</summary>
+	void SendLabGuardDoor(LabGuardDoorMsg msg, ulong requester = 0);
+
+	void FireLabGuardDoorReceived(ulong sender, LabGuardDoorMsg msg);
+
+	event Action<ulong, LabGuardDoorMsg>? LabGuardDoorReceived;
+
 	/// <summary>An entity-creation report arrived — the receiver creates its own copy (host: then relays; guest: remote apply).</summary>
 	event Action<ulong, EntitySpawnedMsg>? EntitySpawnedReceived;
 

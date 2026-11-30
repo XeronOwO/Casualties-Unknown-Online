@@ -123,6 +123,9 @@ public sealed class EntitySpawnedMsg
 	[ProtoMember(12)]
 	public WorldGenerationMsg? Generation { get; set; }
 
+	[ProtoMember(13)]
+	public GuardSpawnSettingsMsg? GuardSettings { get; set; }
+
 	/// <summary>True when the message carries a creation-instance token (the creating side stamped it).</summary>
 	public bool HasCreationToken => CreationSequence != 0;
 }

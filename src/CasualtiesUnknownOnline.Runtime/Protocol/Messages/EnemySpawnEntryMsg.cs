@@ -62,4 +62,7 @@ public sealed class EnemySpawnEntryMsg
 	/// </summary>
 	[ProtoMember(8)]
 	public RuntimeEntityKeyMsg? CreationKey { get; set; }
+
+	[ProtoMember(9)]
+	public GuardSpawnSettingsMsg? GuardSettings { get; set; }
 }

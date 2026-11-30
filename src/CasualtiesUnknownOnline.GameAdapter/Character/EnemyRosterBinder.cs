@@ -259,6 +259,7 @@ internal sealed class EnemyRosterBinder(
 
 		_bindings.Bind(created, state.EntityId);
 		ApplySpawnTint(created, spawn);
+		GuardSpawnSettings.Apply(created, spawn?.GuardSettings);
 		Freeze(created);
 		_localAnimals.Add(created);
 		_log.LogInformation("[Enemy] materialized roster enemy {Enemy} (prefab {Prefab}) at ({X:F1},{Y:F1}).",

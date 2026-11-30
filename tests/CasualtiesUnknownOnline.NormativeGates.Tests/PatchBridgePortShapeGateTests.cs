@@ -258,7 +258,9 @@ public class PatchBridgePortShapeGateTests
 		]),
 		("IRunEndingPatchPort", AdapterDir + "IRunEndingPatchPort.cs", false,
 		[
+			"BeforeLabGuardSpawn",
 			"HandleEndingDescent",
+			"LabGuardDoorRenderProgress",
 			"RedirectEnding",
 			"UpdateGuestEnding",
 		]),

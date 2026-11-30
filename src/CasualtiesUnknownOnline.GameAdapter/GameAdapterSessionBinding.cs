@@ -30,6 +30,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.EntityEventSync.BindToSession();
 		domains.DynamiteExplosionSync.BindToSession();
 		domains.EntitySpawnSync.BindToSession();
+		domains.LabGuardDoors.BindToSession();
 		domains.GeyserStateSync.BindToSession();
 		domains.RadiationLineSync.BindToSession();
 		domains.Spectator.BindToSession();
@@ -92,6 +93,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.EntityEventSync.Unbind();
 		domains.DynamiteExplosionSync.Unbind();
 		domains.EntitySpawnSync.Unbind();
+		domains.LabGuardDoors.Unbind();
 		domains.GeyserStateSync.Unbind();
 		domains.RadiationLineSync.Unbind();
 		domains.Spectator.Unbind();
@@ -152,6 +154,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.GeyserStateSync.Reset();
 		domains.EntityEventSync.ResetPendingTrapSnapshot();
 		domains.EntitySpawnSync.ResetPendingRemoteSpawns();
+		domains.LabGuardDoors.Reset();
 		domains.TrapDrops.Reset();
 		domains.CraftingSync.ResetPending();
 		domains.TraderRecruit.Reset();

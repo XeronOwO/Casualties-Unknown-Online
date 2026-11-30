@@ -56,6 +56,8 @@ public sealed class EnemyEntity(NetworkEntityId entityId)
 	/// </summary>
 	public RuntimeEntityKey? CreationKey { get; set; }
 
+	public GuardSpawnSettingsMsg? GuardSettings { get; set; }
+
 	/// <summary>
 	/// True when this enemy carries a presentation tint (a runtime-created
 	/// crystalenemy — the mimic's trigger-side SetColor, CrystalMimic.cs:32/46).
@@ -119,5 +121,6 @@ public sealed class EnemyEntity(NetworkEntityId entityId)
 		TintColor = TintColor.ToNetColorRgbaMsg(),
 		LightIntensity = TintLightIntensity,
 		CreationKey = CreationKey?.ToKeyMsg(),
+		GuardSettings = GuardSettings,
 	};
 }

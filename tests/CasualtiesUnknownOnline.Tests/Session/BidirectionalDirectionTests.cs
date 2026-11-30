@@ -26,6 +26,7 @@ public class BidirectionalDirectionTests(DirectionProbe probe) : IClassFixture<D
 		NetMsg.ItemIdWatermark,
 		NetMsg.EntityEvent,
 		NetMsg.EntitySpawned,
+		NetMsg.LabGuardDoor,
 		NetMsg.FluidInteraction,
 		NetMsg.ModMessage,
 		NetMsg.CraftReport,

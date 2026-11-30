@@ -507,4 +507,6 @@ public enum NetMsg : byte
 	// in world, with nothing to play with and no message to tell it so.
 	RunEnded = 167,
 
+	LabGuardDoor = 168, // guest readiness → host, host committed door state → guests
+
 }

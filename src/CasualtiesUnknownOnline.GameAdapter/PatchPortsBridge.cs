@@ -21,6 +21,10 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains) : IFluidPatch
 {
 	public bool RedirectEnding(WorldGeneration scene, RunEnding candidate, ref IEnumerator result) => domains.EndingPlayback.Redirect(scene, candidate, ref result);
 
+	public bool BeforeLabGuardSpawn(GuardSpawner door) => domains.LabGuardDoors.BeforeNativeSpawn(door);
+
+	public float LabGuardDoorRenderProgress(GuardSpawner door) => domains.LabGuardDoors.OpenProgressForRendering(door);
+
 	public void UpdateGuestEnding(WorldGeneration scene) => domains.EndingPlayback.UpdateGuest(scene);
 
 	public bool HandleEndingDescent(WorldGeneration scene) => domains.EndingPlayback.HandleDescent(scene);

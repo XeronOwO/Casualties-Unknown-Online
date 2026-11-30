@@ -13,17 +13,10 @@ using Object = UnityEngine.Object;
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
 /// <summary>
-/// Runtime world-entity creation sync (the spawn command): a BuildingEntity
-/// starting OUTSIDE world generation is a runtime creation — the creating side
-/// keeps its local copy and reports (id + position + rotation + creation-time
-/// initial data + the creation-instance token); the host creates its own copy,
-/// generates the keypad code if the created entity is a keypad (its Random
-/// stream is the authority) and relays to every member (the source included —
-/// the relay is idempotent via the creation key, and the source's keypad code
-/// may need the carried value); every receiving side creates the same entity at
-/// the same place and applies the carried data. World-generation entities are
-/// skipped: they are deterministic on both sides. Items do NOT ride this
-/// channel.
+/// Replicates BuildingEntity creations outside world generation. The creator
+/// stamps the identity and initial data. The host materializes its copy, supplies
+/// any keypad code and relays the creation, including to the original creator.
+/// World generation and items have their own replication paths.
 ///
 /// Creation-time initial data (#128 — one message per operation, data is
 /// decided at creation): a created geyser's liquid type rolls at the entity's
@@ -264,7 +257,8 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 			? KeypadCodeTable.EnsureCode(openable) // the host creates it — its code is host authority from the start
 			: "";
 		TryCaptureEnemyTint(entity, out var hasTint, out var tint, out var lightIntensity);
-		ReportSpawn(key, pos, entity.transform.eulerAngles.z, 0, keypadCode, hasTint, tint, lightIntensity, entity.animal);
+		ReportSpawn(key, pos, entity.transform.eulerAngles.z, 0, keypadCode, hasTint, tint, lightIntensity, entity.animal,
+			GuardSpawnSettings.Capture(entity));
 	}
 
 	/// <summary>
@@ -356,6 +350,7 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 
 				created.transform.eulerAngles = new Vector3(0f, 0f, msg.Rotation);
 				created.gameObject.AddComponent<SpawnReplayMarker>(); // its Start must not re-report (scope check cannot see it — Start runs later)
+				GuardSpawnSettings.Apply(created, msg.GuardSettings);
 			}
 
 			RuntimeEntityCreation.Stamp(created, key);
@@ -384,6 +379,7 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 					IsAnimal = msg.IsAnimal,
 					CreatorSteamId = msg.CreatorSteamId,
 					CreationSequence = msg.CreationSequence,
+					GuardSettings = msg.GuardSettings,
 				};
 			}
 
@@ -525,7 +521,8 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 	}
 
 	private void ReportSpawn(RuntimeEntityKey key, Vector2 pos, float rotation, byte liquidType, string keypadCode,
-		bool hasEnemyTint = false, NetColorRgba enemyTint = default, float enemyLightIntensity = 0f, bool isAnimal = false)
+		bool hasEnemyTint = false, NetColorRgba enemyTint = default, float enemyLightIntensity = 0f, bool isAnimal = false,
+		GuardSpawnSettingsMsg? guardSettings = null)
 	{
 		_log.LogInformation("[EntitySpawn] reporting {Id} at ({X:F1},{Y:F1}) (creation {Creator}:{Sequence}){Liquid}{Code}{Tint}{Animal}.",
 			key.Id, pos.x, pos.y, key.CreatorSteamId, key.CreationSequence,
@@ -546,6 +543,7 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 			IsAnimal = isAnimal,
 			CreatorSteamId = key.CreatorSteamId,
 			CreationSequence = key.CreationSequence,
+			GuardSettings = guardSettings,
 		});
 	}
 

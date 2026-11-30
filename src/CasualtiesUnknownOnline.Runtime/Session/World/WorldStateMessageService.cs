@@ -36,6 +36,8 @@ internal sealed class WorldStateMessageService(
 	/// <summary>The run-baseline identity source this surface stamps its joins and reports with (the facade reads it for report relations).</summary>
 	internal KernelWorldGenerationSource Generations => _generations;
 
+	internal LabGuardDoorChannel LabGuardDoors { get; } = new(session, sender, generations);
+
 	/// <summary>
 	/// The host's block difference table and its message family (see
 	/// <see cref="BlockStateChannel"/>): the table, its cap and its three sends move

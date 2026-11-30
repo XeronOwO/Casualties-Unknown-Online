@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -53,7 +54,8 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		string? SaveRoot,
 		string? PidsPath,
 		int SteamGraceSeconds,
-		int ReadyTimeoutSeconds);
+		int ReadyTimeoutSeconds,
+		ulong? SteamLobbyId);
 
 	public bool Launch(Func<bool>? stopping = null)
 	{
@@ -63,6 +65,12 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		}
 
 		BuildClientList();
+		if (_options.SteamLobbyId is not null && (ServiceState("SbieSvc") != "RUNNING"
+			|| BoxProcesses(_options.GuestBox, "steam").Count == 0 || BoxGameProcesses(_options.GuestBox).Count != 0
+			|| Endpoints.IsOpen(_options.GuestUrl)))
+		{
+			throw new CommandFailure(2, "Steam cold launch needs a running sandbox and boxed Steam client, and an idle boxed game and driver endpoint.");
+		}
 		if (_options.TileStart is 0 or 2 && _options.Owned)
 		{
 			_tiles = WindowTile.ReadPrimary();
@@ -140,7 +148,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			return false;
 		}
 
-		if (!ready && !_options.Owned)
+		if (!ready && !_options.Owned && _options.SteamLobbyId is null)
 		{
 			var restarted = 0;
 			foreach (var client in _clients.Where(c => c.Boxed && !Endpoints.IsOpen(c.Url)))
@@ -179,10 +187,16 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		foreach (var client in _clients)
 		{
 			var process = _ownedProcesses.GetValueOrDefault(client.Name) ?? Candidates(client).FirstOrDefault();
+			var requireBottom = _options.SteamLobbyId is not null;
+			if (requireBottom && (process is null || process.Id != Endpoints.ListeningProcessId(client.Url)))
+			{
+				throw new CommandFailure(7, "The boxed Steam guest does not own its driver endpoint.");
+			}
+
 			if (process is not null)
 			{
 				var tile = TileFor(client.Name);
-				WindowQuiet.Release(process, tile);
+				WindowQuiet.Release(process, tile, requireBottom);
 				if (tile is { } observed)
 				{
 					Log($"{client.Name} window verified {observed.Left},{observed.Top} {observed.Width}x{observed.Height}");
@@ -227,7 +241,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 	{
 		if (Endpoints.IsOpen(client.Url))
 		{
-			if (_options.Owned || _options.Restart)
+			if (_options.Owned || _options.Restart || _options.SteamLobbyId is not null)
 			{
 				throw new CommandFailure(2, $"A listener appeared at the {client.Name} endpoint before launch.");
 			}
@@ -270,7 +284,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		var existing = BoxGameProcesses(client.Box!);
 		if (existing.Count > 0)
 		{
-			if (_options.Owned || _options.Restart || existing.Any(process => !WindowQuiet.IsAcceptanceClient(process)))
+			if (_options.Owned || _options.Restart || _options.SteamLobbyId is not null || existing.Any(process => !WindowQuiet.IsAcceptanceClient(process)))
 			{
 				throw new CommandFailure(2, $"A game is already running in box '{client.Box}'.");
 			}
@@ -291,7 +305,11 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 
 	private string UnityArguments((string Name, string Url, bool Boxed, string Root, string? Box) client)
 	{
-		const string arguments = "-cuo-acceptance -screen-fullscreen 0";
+		var arguments = "-cuo-acceptance -screen-fullscreen 0";
+		if (_options.SteamLobbyId is ulong lobby)
+		{
+			arguments += " +connect_lobby " + lobby.ToString(CultureInfo.InvariantCulture);
+		}
 		if (TileFor(client.Name) is not { } tile)
 		{
 			return arguments;
@@ -821,34 +839,39 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 
 	private List<int> BoxProcessIds(string box)
 	{
+		var ids = new List<int>();
 		try
 		{
-			return ReadBoxProcessIds(_options.SandboxieExe, box);
+			using var process = Process.Start(new ProcessStartInfo(_options.SandboxieExe, $"/box:{box} /listpids")
+			{
+				RedirectStandardOutput = true,
+				RedirectStandardError = true,
+				UseShellExecute = false,
+				CreateNoWindow = true
+			});
+			if (process is null)
+			{
+				return ids;
+			}
+
+			var output = process.StandardOutput.ReadToEnd();
+			process.StandardError.ReadToEnd();
+			process.WaitForExit(10000);
+			foreach (var line in output.Split('\n'))
+			{
+				var trimmed = line.Trim();
+				if (int.TryParse(trimmed, out var id) && id != 0)
+				{
+					ids.Add(id);
+				}
+			}
 		}
 		catch (Exception exception)
 		{
 			Log($"could not list pids in {box}: {exception.Message}");
-			return [];
-		}
-	}
-
-	internal static List<int> ReadBoxProcessIds(string sandboxieExe, string box)
-	{
-		using var process = Process.Start(new ProcessStartInfo(sandboxieExe)
-		{
-			ArgumentList = { $"/box:{box}", "/listpids" },
-			RedirectStandardOutput = true,
-			UseShellExecute = false,
-			CreateNoWindow = true,
-		}) ?? throw new InvalidOperationException("Sandboxie did not start.");
-		var output = process.StandardOutput.ReadToEndAsync();
-		if (!process.WaitForExit(10000) || process.ExitCode != 0)
-		{
-			throw new InvalidOperationException($"Sandboxie could not list the processes in '{box}'.");
 		}
 
-		return [.. output.GetAwaiter().GetResult().Split('\n')
-			.Select(line => int.TryParse(line.Trim(), out var id) ? id : 0).Where(id => id > 0)];
+		return ids;
 	}
 
 	private static IEnumerable<Process> GameProcesses()

@@ -8,7 +8,6 @@
 static const WCHAR accepted[] = L"CUO.AcceptanceWindow";
 static const WCHAR starting[] = L"CUO.AcceptanceWindow.Starting";
 static const WCHAR shown[] = L"CUO.AcceptanceWindow.ShownAtBottom";
-static const WCHAR steamLaunchMarker[] = L"cuo-acceptance-steam-lobby.txt";
 static HHOOK createHook;
 static HHOOK subclassHook;
 static HMODULE self;
@@ -40,44 +39,11 @@ static BOOL ReadCoordinate(LPCWSTR value, LONG* result)
     return TRUE;
 }
 
-/* Steam supplies +connect_lobby itself. Only the exact lobby armed beside this executable
-   by the opt-in acceptance command may reuse the startup hook. */
-static BOOL ArmedSteamLaunch(WCHAR* path, WCHAR* filename, LPCWSTR lobby)
-{
-    char content[21];
-    DWORD size;
-    size_t length = wcslen(lobby);
-    size_t index;
-    HANDLE marker;
-    if (length == 0 || length > 20 || wcscpy_s(filename, MAX_PATH - (filename - path), steamLaunchMarker) != 0) {
-        return FALSE;
-    }
-
-    marker = CreateFileW(path, GENERIC_READ,
-        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (marker == INVALID_HANDLE_VALUE) {
-        return FALSE;
-    }
-    if (!ReadFile(marker, content, sizeof(content), &size, NULL)) {
-        size = 0;
-    }
-    CloseHandle(marker);
-    if (size != length) {
-        return FALSE;
-    }
-    for (index = 0; index < length; index++) {
-        if (lobby[index] < L'0' || lobby[index] > L'9' || lobby[index] != content[index]) {
-            return FALSE;
-        }
-    }
-    return TRUE;
-}
-
 static BOOL AcceptancePlayer(void)
 {
     static int cached;
     WCHAR path[MAX_PATH];
-    WCHAR* filename;
+    const WCHAR* filename;
     LPWSTR* arguments;
     int count;
     int index;
@@ -104,10 +70,6 @@ static BOOL AcceptancePlayer(void)
     for (index = 1; index < count; index++) {
         if (wcscmp(arguments[index], L"-cuo-acceptance") == 0) {
             cached = 1;
-        } else if (index + 1 < count && _wcsicmp(arguments[index], L"+connect_lobby") == 0) {
-            if (ArmedSteamLaunch(path, filename + 1, arguments[++index])) {
-                cached = 1;
-            }
         } else if (index + 1 < count && wcscmp(arguments[index], L"-cuo-window-x") == 0) {
             haveLeft = ReadCoordinate(arguments[++index], &left);
         } else if (index + 1 < count && wcscmp(arguments[index], L"-cuo-window-y") == 0) {

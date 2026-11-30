@@ -1,7 +1,6 @@
 # The game's medical system (1.0)
 
-Every rule below is cited from the 1.0 decompile (`reversing/release-1.0/Assembly-CSharp/`, not in git). The area the
-page does not cover is named at the end.
+The body and treatment map uses the 1.0 decompile. The release update below names its own source revision.
 
 ## The body is eleven limbs
 
@@ -61,6 +60,21 @@ hunger, thirst, sickness, radiation sickness, septic shock and trauma (`Body.cs:
   conflicts (decision 184). A wound action's native call happens on the patient's own client; the host records it.
 - A limb's state crosses the wire as the limb's own fields; a report that the game's own rates cannot produce in one
   event is refused by the host (the limb plausibility bound, 2026-11-08).
+
+## 1.0.2 radwater injection
+
+In 1.0.2, `Liquids.cs:931-956` makes `radwater` injectable. The native health delegate starts a timed
+effect on the limb's body for 0.65 s per millilitre. The patient's client uses that delegate with the
+host's drained liquid stacks.
+
+On Debug `9054d9f8a` and game build `26666273`, two boxed IP clients passed the registered
+`medical-injection` case and a radwater probe in 51.6 s through cleanup. The fixture filled a native syringe,
+released it on the guest's wound view through the game's release path, and supplied two 10 ml increments
+after the remote minigame opened. The host committed both increments on operation 2. The native and
+authoritative readings for syringe `1675037245441` went from 20 to 0 ml.
+
+Both radiation readings started at zero. The patient first showed 0.350 with 13.0 s on the native effect,
+then 1.287 with 10.0 s left. The operator stayed at zero radiation with no timer.
 
 ## Not covered here
 

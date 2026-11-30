@@ -10,11 +10,10 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
 /// FanTrap's render callback advances the shared blade latch and performs hits.
-/// The host runs its item branch for nearby members outside its own view. A
-/// guest keeps the same hit ordering and local-body branch while shared item
-/// condition and motion come from the host.
+/// The host resolves shared hits for nearby members outside its own view.
+/// A guest retains native ray occlusion and its local-body judgement.
 /// </summary>
-internal static class FanTrapItemPatches
+internal static class FanTrapPatches
 {
 	private static readonly Lazy<Action<FanTrap>> Render = new(() => AccessTools.MethodDelegate<Action<FanTrap>>(
 		AccessTools.Method(typeof(FanTrap), "OnWillRenderObject")));
@@ -73,6 +72,7 @@ internal static class FanTrapItemPatches
 			var condition = AccessTools.Method(typeof(Item), nameof(Item.SetCondition));
 			var itemBody = AccessTools.Field(typeof(Item), nameof(Item.rb));
 			var velocity = AccessTools.PropertySetter(typeof(Rigidbody2D), nameof(Rigidbody2D.velocity));
+			var buildingHealth = AccessTools.PropertySetter(typeof(BuildingEntity), nameof(BuildingEntity.health));
 			var raycast = AccessTools.Method(typeof(Physics2D), nameof(Physics2D.RaycastAll),
 				[typeof(Vector2), typeof(Vector2), typeof(float), typeof(int)]);
 			var conditionCall = code.IndexOf(code.Single(instruction => instruction.Calls(condition)));
@@ -87,7 +87,16 @@ internal static class FanTrapItemPatches
 			itemBodyLoad.operand = null;
 			Redirect(code[conditionCall], nameof(SetItemCondition));
 			Redirect(code[velocityCall], nameof(SetItemVelocity));
-			Redirect(code.Single(instruction => instruction.Calls(raycast)), nameof(Raycast));
+			Redirect(code.Single(instruction => instruction.Calls(buildingHealth)), nameof(SetBuildingHealth));
+
+			var raycastCall = code.Single(instruction => instruction.Calls(raycast));
+			var loadFan = new CodeInstruction(OpCodes.Ldarg_0);
+			loadFan.labels.AddRange(raycastCall.labels);
+			loadFan.blocks.AddRange(raycastCall.blocks);
+			raycastCall.labels.Clear();
+			raycastCall.blocks.Clear();
+			code.Insert(code.IndexOf(raycastCall), loadFan);
+			Redirect(raycastCall, nameof(Raycast));
 			return code;
 		}
 	}
@@ -95,7 +104,17 @@ internal static class FanTrapItemPatches
 	private static void Redirect(CodeInstruction instruction, string method)
 	{
 		instruction.opcode = OpCodes.Call;
-		instruction.operand = AccessTools.Method(typeof(FanTrapItemPatches), method);
+		instruction.operand = AccessTools.Method(typeof(FanTrapPatches), method);
+	}
+
+	private static void SetBuildingHealth(BuildingEntity building, float health)
+	{
+		var before = building.health;
+		building.health = health;
+		if (PatchBridge.Impl is { IsHostMode: true } bridge && before > building.health)
+		{
+			bridge.OnBuildingEntityDamaged(building, before - building.health);
+		}
 	}
 
 	private static void SetItemCondition(Item item, float condition)
@@ -120,35 +139,38 @@ internal static class FanTrapItemPatches
 		}
 	}
 
-	private static RaycastHit2D[] Raycast(Vector2 origin, Vector2 direction, float distance, int layerMask)
+	private static RaycastHit2D[] Raycast(Vector2 origin, Vector2 direction, float distance, int layerMask, FanTrap fan)
 	{
 		var hits = Physics2D.RaycastAll(origin, direction, distance, layerMask);
-		if (_offscreenSweep == null) // Unity object — ==
+		var offscreen = ReferenceEquals(_offscreenSweep, fan);
+		var guest = PatchBridge.Impl is { IsSessionActive: true, IsHostMode: false };
+		if (!offscreen && !guest)
 		{
 			return hits;
 		}
 
+		// Follow the native first-hit ordering. A collider still occludes hits
+		// behind it when this client cannot apply its effect.
 		foreach (var hit in hits)
 		{
-			if (hit.collider.TryGetComponent<BuildingEntity>(out var building) && building.gameObject != _offscreenSweep.gameObject)
+			if (hit.collider.TryGetComponent<BuildingEntity>(out var building) && building.gameObject != fan.gameObject)
 			{
-				break;
+				return guest ? [] : hits;
 			}
 
 			if (hit.collider.TryGetComponent<Item>(out var item))
 			{
-				if (ItemWorldSync.IsStandaloneWorldItem(item))
-				{
-					return hits; // native processing first reaches this item, then stops
-				}
-
-				break;
+				return offscreen && !ItemWorldSync.IsStandaloneWorldItem(item) ? [] : hits;
 			}
 
-			if (WorldGeneration.world.GetBlock(hit.point - hit.normal * 0.5f) > 0
-				|| Utils.GetBody(hit.collider.gameObject, out _))
+			if (WorldGeneration.world.GetBlock(hit.point - hit.normal * 0.5f) > 0)
 			{
-				break;
+				return guest ? [] : hits;
+			}
+
+			if (Utils.GetBody(hit.collider.gameObject, out _))
+			{
+				return offscreen ? [] : hits;
 			}
 		}
 

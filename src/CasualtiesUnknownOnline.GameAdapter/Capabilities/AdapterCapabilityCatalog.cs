@@ -164,7 +164,7 @@ internal static class AdapterCapabilityCatalog
 				typeof(TrapScrapEaterPatch), typeof(TrapMinePressPatch), typeof(TrapSpikeStabberPatch),
 				typeof(TrapCactusPatch), typeof(TrapStalactitePatch), typeof(TrapMedStationPatch),
 				typeof(TrapBearTrapPatch), typeof(TrapMineExplosionPatch), typeof(TrapTurretPatch),
-				typeof(FanTrapItemPatches),
+				typeof(FanTrapPatches),
 				typeof(TrapCrystalPatch), typeof(MineScriptPatches),
 			],
 			// The internal crystal types are patched by reflection (no attribute), so their

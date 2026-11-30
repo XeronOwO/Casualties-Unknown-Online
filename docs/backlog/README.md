@@ -54,6 +54,11 @@ What each open review ticket actually waits on (user decision, missing capabilit
 
 ## Ticket index
 
+### Todo
+
+- [A fan's world damage depends on which client sees it](todo/1.0-fan-world-damage-is-decided-twice.md) — **High** — world damage diverges.
+- [A broken fan blade can generate scrap twice](todo/1.0-fan-blade-break-is-local.md) — **High** — one blade creates two scraps.
+
 ### Review
 
 - [The same player must keep one identity across transports](review/1.0-transport-handover-identity.md) — **High** — a transport switch keeps one character.

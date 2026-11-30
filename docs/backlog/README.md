@@ -55,7 +55,6 @@ What each open review ticket actually waits on (user decision, missing capabilit
 
 ### Todo
 
-- [A moved building can miss shared damage](todo/1.0-moving-building-damage.md) — **High** — damage can miss a moved target.
 - [Split the character-data and item authority services](todo/1.0-split-character-data-and-item-authority.md) — **Medium** — split two services.
 
 ### Future
@@ -88,6 +87,7 @@ What each open review ticket actually waits on (user decision, missing capabilit
 
 ### Done
 
+- [A moved building can miss shared damage](done/1.0-moving-building-damage.md) — **High** — damage follows the building's identity.
 - [Laser drone shots disagree on shared damage](done/1.0-laser-drone-damage-diverges.md) — **High** — shared beam damage follows the host.
 - [The same player must keep one identity across transports](done/1.0-transport-handover-identity.md) — **High** — a transport switch keeps one character.
 

@@ -341,6 +341,23 @@ public class WorldSnapshotCodecTests
 	}
 
 	[Fact]
+	public void MidRunCut_RetainsStockMountHealthAndOmitsRuntimeBuildingHealth()
+	{
+		var authority = StartedAuthority();
+		var mount = EntityPosition.FromPlacement(7.375f, 8.125f) with { PrefabId = "fan" };
+		var runtime = new EntityPosition(7, 8) { PrefabId = "fan", CreatorId = Host.Value, CreationSequence = 9 };
+		Assert.True(authority.TryRecordBuildingEntityHealth(Host.Value, mount, 37f, out _, out _));
+		Assert.True(authority.TryRecordBuildingEntityHealth(Host.Value, runtime, 89f, out _, out _));
+
+		var (decoded, salvage) = MidRunCodecRoundTrip(authority.CreateCheckpoint());
+
+		Assert.True(salvage.IsClean, salvage.Report.Describe());
+		var health = Assert.Single(decoded.WorldEntities!.BuildingHealth);
+		Assert.Equal(mount, health.Position);
+		Assert.Equal(37f, health.Health);
+	}
+
+	[Fact]
 	public void Encode_WithUnpersistedRandomStreams_RefusesTheCut()
 	{
 		var authority = StartedAuthority();

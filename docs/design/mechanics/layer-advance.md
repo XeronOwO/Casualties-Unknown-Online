@@ -98,7 +98,12 @@ co-op the choice must be one member's choice applied to a host-owned world.
   NOT world-rooted ("it travels with the player"), an applied item is not rooted either ("an installed splint survives the
   cut exactly as a carried item does"), and a terminal item is not rooted because "its chain has ended, and a terminal record
   is never resurrected".
-- A member who is not in the world when the host moves is placed when it arrives, not left behind.- **The group enters TOGETHER, in the world scene.** A layer change must not pull the members back to a menu: the accepted reading is that "the members stay in the world scene, run their own new-layer generation from the host's baseline and enter within 13 ms of the host", and the dropped-edge fallback "recovers through the ordinary `WorldJoin` with the group still released together".- **A member that lost its body comes back without a cold restart.** A dropped `WorldJoin` used to leave a member `inWorld: false` with `no-local-body` at +80 s and +112 s; the fix brings it back into the host's new layer with its carried items in one session.- **Everyone lands where the layer says.** A normal descent lands all members on one point, and the two abnormal entries — a dropped-edge re-entry and a mid-descent reconnect — "land at the new layer's own spawn with the old position refused", with a dead member revived into the new layer.- **A layer change never drops a member.** The accepted reading of the drop-out defect is that with both members' inbound parked inside one command "both members stay in the world with the item they carried across the change", and every client's growth "read as a size stays at 0.35–… MB/min against the ~8.2 MB/min storm"; the ticket's own control shows the unparked path is what dropped them.
+- A member who is out of the world when the host descends is placed when it arrives.
+- **The group enters together.** Members remain in the world scene and generate the new layer from the host's
+  baseline. If a member misses the descent edge, the ordinary `WorldJoin` can return it to the group.
+- **The new layer supplies the spawn.** A body that survives descent keeps its live character through repeated
+  saved-character handbacks. The receiver checks the native body even while generation hides it from scene reports.
+  A new body can receive its archived character, and an explicit respawn can apply to the body that followed.
 
 ## Refusals
 

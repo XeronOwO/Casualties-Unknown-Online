@@ -150,6 +150,17 @@ left consciousness initially at 99.96 and the guest missed the death-receipt
 deadline. The fixture stages unconsciousness together with fatal injury and
 still requires the native camera to produce the receipt.
 
+`preserved-descent-candidate-20261130-01` used game `26666273` and CUO
+`0.1.0+62cd3e81099c59d0145673acbecb910b8111064b`. All 14 selected cases
+passed in 344.0 s through cleanup, with no errors from either client. The
+guest displayed the death receipt at consciousness 0 and returned through
+Continue with the same session and one recorded death. The guest refused
+both saved-character handbacks during the laboratory descent. Host and guest
+spawned near `(54,-10)` and used the left binding to reach X 16.648 and
+16.979. The scientist's native gate cleared on both clients. Cargo descent,
+late join, both surface branches and the guest's local Biopod also passed.
+The two boxed games exited and the desktop display settings matched.
+
 ## Gates
 
 Run the canonical commands from [`AGENTS.md`](../../AGENTS.md) before committing code

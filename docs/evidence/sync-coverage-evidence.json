@@ -3546,7 +3546,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/DescentBodyPreservation.cs",
 
-      "quote": "if (handback.Respawn)"
+      "quote": "_bodyId != 0 && localBodyId == _bodyId && !handback.Respawn"
 
     },
 

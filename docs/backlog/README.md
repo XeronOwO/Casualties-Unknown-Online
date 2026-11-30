@@ -54,6 +54,10 @@ What each open review ticket actually waits on (user decision, missing capabilit
 
 ## Ticket index
 
+### Todo
+
+- [A lab guard door spends its spawn twice](todo/1.0-lab-guard-door-spawns-twice.md) — **High** — one shared charge should spawn one guard.
+
 ### Review
 
 - [The same player must keep one identity across transports](review/1.0-transport-handover-identity.md) — **High** — a transport switch keeps one character.

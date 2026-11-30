@@ -138,3 +138,39 @@ logs. The check reached its verdict in 42.7 s. Both clients verified all
 315 patch contracts and exited. The guest's match-hint warnings appeared
 after the host disconnected during cleanup. Both clients recorded the
 expected offline Steam initialization errors.
+
+## Concurrent IP host and guest
+
+`runtime-profile-20261130-01/ip-host-and-guest-baseline-01` sampled both
+clients on Debug `0.1.0+7bf665e6a2b8234a88702dc2033bf73abebe9c3c`, game
+`26666273`. They shared the same stationary surface run at 1280 × 720, with
+VSync on, audio muted and both players rendering. The probe took 600 frames
+per client in each of three windows and timed methods in the middle window.
+
+| Client | FPS before / timed / after | Timed p50 (ms) | Timed p95 (ms) | Timed p99 (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Host | 109.7 / 109.2 / 111.3 | 8.901 | 11.609 | 14.374 |
+| Guest | 115.2 / 116.0 / 116.5 | 8.423 | 10.113 | 13.301 |
+
+| Inclusive CPU method | Host mean (ms/frame) | Guest mean (ms/frame) |
+| --- | ---: | ---: |
+| CUO plugin `Update` | 0.950 | 0.922 |
+| CUO adapter `FrameTick.Run` | 0.743 | 0.700 |
+| Enemy synchronization | 0.411 | 0.005 |
+| Enemy combat director | 0.077 | 0.001 |
+| Host item position authority | 0.027 | — |
+| Guest item position follow | — | 0.577 |
+| Native item updates | 0.327 | 0.228 |
+| Remote player renderer | 0.013 | 0.014 |
+| Host remote vitals driver | 0.039 | — |
+| IP transport poll | 0.020 | 0.071 |
+
+Host enemy capture and guest world-item follow led the adapter methods in
+this scene. The guest transport had one 8.072 ms poll and its mean was
+0.071 ms. Those values describe one stationary IP pair. Multiplayer action
+bursts, Steam transport, joining and GPU contention need their own samples.
+
+After the frame samples, both clients indexed the same newly spawned cave
+tick. The host announced bite sequence 1 and the guest judged a miss 10 ms
+later. The sample and this check reached a verdict in 59.2 s. Both processes
+exited and native save and settings hashes matched their pre-launch values.

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Persistence;
@@ -14,13 +15,27 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Persistence;
 /// it has no snapshot for, the identity rule is applied again — now against the peers present
 /// — and the file is handed over, once.
 /// </summary>
-internal sealed class PendingCharacterClaims(
-	WorldRestoreApplier restore,
-	ICharacterDataControl characters,
-	ILogger log)
+internal sealed class PendingCharacterClaims : IDisposable
 {
+	private readonly WorldRestoreApplier _restore;
+	private readonly ICharacterDataControl _characters;
+	private readonly ILogger _log;
 	private IReadOnlyList<SavedCharacter> _pending = [];
 	private ArchivedIpCharacterKeys? _archive;
+
+	internal PendingCharacterClaims(WorldRestoreApplier restore, ICharacterDataControl characters, ILogger log)
+	{
+		_restore = restore;
+		_characters = characters;
+		_log = log;
+		_characters.CharacterDataMissing += OnMissing;
+	}
+
+	public void Dispose()
+	{
+		_characters.CharacterDataMissing -= OnMissing;
+		Reset();
+	}
 
 	/// <summary>The characters the last continuation could not bind.</summary>
 	internal IReadOnlyList<SavedCharacter> Pending => _pending;
@@ -46,7 +61,7 @@ internal sealed class PendingCharacterClaims(
 			return null;
 		}
 
-		var claimed = restore.ClaimPendingFor(_pending, peerId, [], _archive);
+		var claimed = _restore.ClaimPendingFor(_pending, peerId, [], _archive);
 		if (claimed is null)
 		{
 			return null;
@@ -57,7 +72,7 @@ internal sealed class PendingCharacterClaims(
 	}
 
 	/// <summary>The character table has no snapshot for this peer: hand it what the archive still carries.</summary>
-	internal void OnMissing(ulong peerId)
+	private void OnMissing(ulong peerId)
 	{
 		var claimed = ClaimFor(peerId);
 		if (claimed is null)
@@ -65,8 +80,8 @@ internal sealed class PendingCharacterClaims(
 			return;
 		}
 
-		characters.SeedSavedCharacter(peerId, claimed.Character, claimed.DisplayName);
-		log.LogInformation(
+		_characters.SeedSavedCharacter(peerId, claimed.Character, claimed.DisplayName);
+		_log.LogInformation(
 			"Claimed the stored character written under {PlayerKey} for {Peer} — the cut could not bind it because that peer was not in the session then.",
 			claimed.PlayerKey,
 			peerId);

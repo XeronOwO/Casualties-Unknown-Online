@@ -12,14 +12,8 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 
 /// <summary>
-/// Stores the host's latest character snapshot per member in memory. The world
-/// archive persists those snapshots. Reports and restore claims populate this
-/// table, and a new run or session end clears it.
-/// <see cref="CharacterReconnectRestore"/> orders the kernel and item writes.
-/// <see cref="TransferTableRestoreMerge"/> combines authoritative item custody
-/// with the character's last reported placement. The kernel players table owns
-/// terminal player facts. The snapshot carries continuous physiology, skills,
-/// items and position.
+/// Validates and publishes character data. The session archive owns member
+/// snapshots and handovers. The kernel players table owns terminal player facts.
 /// </summary>
 public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISessionReset
 {
@@ -30,16 +24,8 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 
 	/// <summary>The applied item row's durability writer (see <see cref="AppliedItemConditionProjection"/>).</summary>
 	private readonly AppliedItemConditionProjection _appliedItems;
-	private readonly CharacterReconnectRestore _restore;
-	private readonly Dictionary<ulong, CharacterDataMsg> _savedCharacters; // host: last report per SteamID
-	private readonly Dictionary<ulong, string> _savedNames = []; // host: the display name each saved report arrived under
-
-	/// <summary>
-	/// Host: the transport id each saved row was adopted from. A cut holds the player row under the id it
-	/// was saved with, while the member is connected under a newer one, so a restore has to map the row
-	/// forward again — this is the only place that remembers what "forward" means.
-	/// </summary>
-	private readonly Dictionary<ulong, ulong> _adoptedFrom = [];
+	private readonly CharacterSnapshotArchive _archive;
+	private readonly ItemKernelAuthority _kernelAuthority;
 	private readonly MemberSnapshotFreshness _freshness;
 	private readonly ITimeSource _time;
 	private CharacterDataMsg? _hostData; // host: the host's own latest character snapshot (same shape, broadcast to guests)
@@ -52,9 +38,6 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 
 	/// <summary>The host clone's last successful advance per member (host-local, never on the wire).</summary>
 	private readonly Dictionary<ulong, long> _modelAdvancingMs = [];
-
-	/// <summary>The entry hand-over ledger: one character hand-over per member per run entry (see <see cref="CharacterEntryHandover"/>).</summary>
-	private readonly CharacterEntryHandover _entryHandovers = new();
 
 	/// <summary>The same freshness window the row pump uses; the reconciliation is skipped while the model is stalled.</summary>
 	private const long HostModelFreshnessMs = 250;
@@ -78,30 +61,22 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		_sender = sender;
 		_log = log;
 		_playerLimbKernel = playerLimbKernel;
-		_restore = restore;
 		_appliedItems = appliedItems;
 		_freshness = freshness;
 		_time = time;
-		_savedCharacters = [];
+		_kernelAuthority = kernelAuthority;
+		_archive = new CharacterSnapshotArchive(session, sender, restore, log);
 
 		// A restore replaces the kernel with the cut's rows — including the player row under the id the
 		// cut knew. The member keeps its current one, so the adopted row has to be put back after every
 		// restore or its carried items end up owned by a player the peers never hear about.
 		kernelAuthority.CheckpointRestored += OnKernelCheckpointRestored;
 		kernelAuthority.BatchCommitted += OnCarriedBatchCommitted;
-		_eventMerges = new CharacterEventMerges(FindSaved, playerLimbKernel, log);
+		_eventMerges = new CharacterEventMerges(_archive.FindOrClaim, playerLimbKernel, log);
 		_visuals = new CharacterVisualPublisher(session, sender);
 
-		// The table is SESSION-scoped and starts EMPTY, deliberately: the world archive is
-		// the only persistent copy of a character (decisions 162/164), and it feeds this
-		// table at a restore through the claim (`WorldCharacterBinder`). The retired
-		// `CasualtiesUnknownOnline.character-data.bin` store was a SECOND source of truth
-		// for the same facts — the host's last report per SteamID, kept across process
-		// starts — which is what decisions 162/164 set out to remove (S4 scope 6).
-		//
-		// Memory is further scoped to the session: the host session survives a guest
-		// leaving (that reconnect restore still works), but a real session end (host exit /
-		// lobby switch) clears the table.
+		// The world save is the persistent source. The session table survives
+		// an individual guest leaving and clears when the whole session ends.
 		session.SessionEnded += ResetSessionState;
 	}
 
@@ -133,12 +108,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 			return false;
 		}
 
-		if (_session.TryGetMember(steamId, out var member))
-		{
-			_savedNames[steamId] = member.DisplayName;
-		}
-
-		_savedCharacters[steamId] = msg;
+		_archive.Store(steamId, msg);
 		_playerLimbKernel.SyncFromCharacterData(steamId, msg);
 		_appliedItems.SyncFromCharacterData(steamId, msg);
 		return true;
@@ -189,12 +159,13 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		}
 
 		// A report is the only path that can lower the death count; name the write that does it.
-		if (_savedCharacters.TryGetValue(steamId, out var storedDeaths) && storedDeaths.Deaths != msg.Deaths)
+		var previous = _archive.Find(steamId);
+		if (previous is not null && previous.Deaths != msg.Deaths)
 		{
-			_log.LogInformation("[Character] {Peer}'s report changes the stored death count {Stored} → {Reported} (items {StoredItems} → {ReportedItems}).", steamId, storedDeaths.Deaths, msg.Deaths, storedDeaths.Items.Count, msg.Items.Count);
+			_log.LogInformation("[Character] {Peer}'s report changes the stored death count {Stored} → {Reported} (items {StoredItems} → {ReportedItems}).", steamId, previous.Deaths, msg.Deaths, previous.Items.Count, msg.Items.Count);
 		}
 
-		if (_savedCharacters.TryGetValue(steamId, out var previous))
+		if (previous is not null)
 		{
 			// The comparison is BEFORE Preserve: the report's values are the client's claim, the
 			// stored ones are the host model's latest write. This is the only detector of a wrong
@@ -216,11 +187,6 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		// Preserve can copy a non-finite stored value into this report only if an earlier path
 		// bypassed both guards; the inner save refuses it and THIS return must tell the caller, or
 		// the handler would relay a snapshot the store never kept.
-		if (_session.TryGetMember(steamId, out var member))
-		{
-			_savedNames[steamId] = member.DisplayName;
-		}
-
 		var kept = SaveCharacterData(steamId, CharacterDataClone.Of(msg)); // the store owns its copy: the presentation mutates its own (see CharacterDataClone)
 		if (kept)
 		{
@@ -240,12 +206,8 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 	public void ApplyEnemyEffect(EnemyEffectMsg msg) => _eventMerges.ApplyEnemyEffect(msg);
 
 	/// <summary>
-	/// Host only: a NEW run started (the host clicked start) — the saved
-	/// character data belongs to the run that produced it: a fresh run starts
-	/// fresh characters, the previous run's saves are void (a stale restore
-	/// would wipe the new run's starting supplies — "started paradise, got the
-	/// previous run's emergency light"). Same-run re-entries (death → menu →
-	/// re-enter) find their save still in the table and restore normally.
+	/// A fresh run clears the previous run's characters. Re-entry into the
+	/// same run keeps the member's saved character.
 	/// </summary>
 	public void ClearSavedCharacters()
 	{
@@ -258,7 +220,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 	/// invitation pump hands each still-outside member its stored character once; this is
 	/// the edge that makes a previous hand-over a new one.
 	/// </summary>
-	internal void BeginRunEntry() => _entryHandovers.BeginEntry();
+	internal void BeginRunEntry() => _archive.BeginRunEntry();
 
 	/// <summary>Session ended: the in-memory saves die with the session; the world archive is what a later start restores from.</summary>
 	public void ResetSessionState() => ClearSavedTable();
@@ -266,98 +228,23 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 	/// <summary>The table every run-scoped fact in this store lives in; a new run and a new session both start empty.</summary>
 	private void ClearSavedTable()
 	{
-		_savedCharacters.Clear();
-		_savedNames.Clear();
+		_archive.Clear();
 		_hostData = null;
 		_refusedReports.Clear();
 		_refusalFields.Clear();
 		_modelAdvancingMs.Clear();
-		_entryHandovers.Clear();
 	}
 
-
-	public void Dispose() => _session.SessionEnded -= ResetSessionState;
-
-	/// <summary>
-	/// Host side: hand a reconnecting player its saved character, with the item
-	/// arbitration's transfer table merged over it. Outside a LIVE world only a
-	/// <paramref name="runEntry"/> send is allowed: a menu handshake must never stage
-	/// a previous run's restore for the next run (the fresh run clears the save only
-	/// when the host clicks start, which is after that handshake), so the entry
-	/// itself — the invitation pump, a mid-generation entry — is the one caller that
-	/// may hand over while the host still generates.
-	/// </summary>
-	/// <param name="runEntry">True when this send announces the current run's entry: the send is one shot per entry (see <see cref="BeginRunEntry"/>).</param>
-	internal void SendSavedCharacter(ulong steamId, bool runEntry = false)
+	public void Dispose()
 	{
-		if (runEntry ? !_entryHandovers.IsDue(steamId) : !_session.LocalInWorld)
-		{
-			if (!runEntry)
-			{
-				_log.LogDebug("Not sending saved character data to {Peer}: the host is not in a world.", steamId);
-			}
-
-			return;
-		}
-
-		ulong? adoptedFrom = null;
-		// An EMPTY saved row is not a character: it is the new body's first report,
-		// which arrives before this hand-back and would otherwise hide the old
-		// presence's row (the reconnect rule below must still run). A non-empty row
-		// is the latest report and is never replaced here — except once, for a peer
-		// that has not been adopted yet: a rejoining body can report its starting
-		// supplies before the hand-back, and that non-empty row would otherwise hide
-		// the old presence's row just like an empty one (measured 2026-11-27 04:19:
-		// the member's new transport reported 3 starting supplies, the saved row of
-		// its previous transport held 1, and the fallback name match found two rows).
-		if (!_savedCharacters.TryGetValue(steamId, out var data) || data.Items.Count == 0 || !_adoptedFrom.ContainsKey(steamId))
-		{
-			// IP-direct reconnects get a new transport id, while the saved table is
-			// keyed by the old one: the adoption rule finds the one old presence with
-			// the same name that is no longer in the world (or its saved row). Two
-			// same-name players, or an old owner still playing, refuse.
-			var member = _session.Members.FirstOrDefault(m => m.SteamId == steamId);
-			ReconnectCandidate[] candidates = [.. _session.Members.Select(m => new ReconnectCandidate(m.SteamId, m.DisplayName, m.Handshaken, m.InWorld))];
-			var source = member is null
-				? null
-				: CharacterReconnectAdoption.FindSource(steamId, member.DisplayName, candidates, _savedCharacters.Keys, _savedNames);
-			if (source is { } oldPeer && _savedCharacters.TryGetValue(oldPeer, out var adopted) && adopted.Items.Count > 0)
-			{
-				_savedCharacters.Remove(oldPeer);
-				_savedCharacters[steamId] = adopted;
-				data = adopted;
-				adoptedFrom = oldPeer;
-				_adoptedFrom[steamId] = oldPeer;
-				CharacterReconnectAdoption.RemoveStalePresence(_session, _log, oldPeer, steamId);
-			}
-		}
-
-		data ??= FindSaved(steamId);
-		if (data is not null)
-		{
-			// The restore's writes are ordered inside the restore: the kernel's terminal
-			// facts over the snapshot, then the adopted player's row, then the item
-			// re-key and arbitration (see CharacterReconnectRestore — a guest replaying
-			// the journal applies batches in commit order, so an item batch that names
-			// a player it has not learned yet stalls the replay at that revision).
-			_restore.Prepare(steamId, data, adoptedFrom);
-			if (!_sender.TrySend(steamId, NetMsg.CharacterData, data))
-			{
-				return;
-			}
-
-			if (runEntry)
-			{
-				_entryHandovers.MarkHanded(steamId);
-			}
-
-			_log.LogInformation("Sent saved character data to {Peer} ({Items} items, {Deaths} death(s)).", steamId, data.Items.Count, data.Deaths);
-		}
+		_session.SessionEnded -= ResetSessionState;
+		_kernelAuthority.CheckpointRestored -= OnKernelCheckpointRestored;
+		_kernelAuthority.BatchCommitted -= OnCarriedBatchCommitted;
 	}
 
-	/// <summary>Host: the latest report per SteamID (clone inventory rendering on body creation).</summary>
-	public CharacterDataMsg? GetSavedCharacter(ulong steamId) =>
-		_savedCharacters.TryGetValue(steamId, out var data) ? data : null;
+	internal void SendSavedCharacter(ulong steamId, bool runEntry = false) => _archive.SendSavedCharacter(steamId, runEntry);
+
+	public CharacterDataMsg? GetSavedCharacter(ulong steamId) => _archive.Find(steamId);
 
 	/// <summary>Host: present members whose stored snapshot is older than the next report would make it (see the interface).</summary>
 	public int StaleMemberSnapshots
@@ -382,7 +269,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		}
 	}
 
-	private void OnKernelCheckpointRestored(GameCheckpoint checkpoint) => ReestablishAdoptions();
+	private void OnKernelCheckpointRestored(GameCheckpoint checkpoint) => _archive.ReestablishAdoptions();
 
 	/// <summary>
 	/// Host: a batch the kernel committed moved a member's carried set, so the snapshot the cut would
@@ -419,69 +306,13 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 			? location.Owner.Value
 			: null;
 
-	/// <summary>
-	/// Host only: put the adopted rows back after the kernel has been replaced by a restore. The cut
-	/// brings back the player row under the transport id it was saved with, while the member is connected
-	/// under a newer one and keeps reporting its carried items under it; without this pass the kernel ends
-	/// up holding carried items whose owner row it does not have, every peer refuses that revision, and
-	/// the host re-sends it forever (measured 2026-11-21: `carried item 150959648765 references unknown
-	/// player 2518207895626860263`, journal loop from revision 8 — see the one-run ticket).
-	/// The pass is idempotent: the player sync re-commits the same row and the re-key only moves items
-	/// still owned by the id the row was adopted from.
-	/// </summary>
-	internal void ReestablishAdoptions()
+	public event Action<ulong>? CharacterDataMissing
 	{
-		if (_session.Role != SessionRole.Host)
-		{
-			return;
-		}
-
-		var reestablished = 0;
-		foreach (var member in _session.Members)
-		{
-			if (!member.InWorld || FindSaved(member.SteamId) is not { } data)
-			{
-				continue;
-			}
-
-			ulong? oldPeer = _adoptedFrom.TryGetValue(member.SteamId, out var from) ? from : null;
-			_restore.Prepare(member.SteamId, data, oldPeer);
-			reestablished++;
-		}
-
-		if (reestablished > 0)
-		{
-			_log.LogInformation("Re-established {Count} adopted character row(s) after the kernel restore.", reestablished);
-		}
+		add => _archive.CharacterDataMissing += value;
+		remove => _archive.CharacterDataMissing -= value;
 	}
 
-	/// <summary>The saved-snapshot lookup the event-merge seams read; the table itself never leaves this class.</summary>
-	private CharacterDataMsg? FindSaved(ulong steamId)
-	{
-		if (_savedCharacters.TryGetValue(steamId, out var data))
-		{
-			return data;
-		}
-
-		CharacterDataMissing?.Invoke(steamId);
-		return _savedCharacters.TryGetValue(steamId, out data) ? data : null;
-	}
-
-	public event Action<ulong>? CharacterDataMissing;
-
-	/// <summary>Host: hold a character an archive still carried for this peer, under the id it uses now.</summary>
-	public void SeedSavedCharacter(ulong steamId, CharacterDataMsg msg, string? displayName)
-	{
-		_savedCharacters[steamId] = msg;
-		if (!string.IsNullOrWhiteSpace(displayName))
-		{
-			_savedNames[steamId] = displayName!;
-		}
-
-		_log.LogInformation(
-			"Character data for {Peer} was seeded from the archive (display name {Name}) — the cut could not bind it because that peer was not in the session then.",
-			steamId, displayName ?? "(none)");
-	}
+	public void SeedSavedCharacter(ulong steamId, CharacterDataMsg msg, string? displayName) => _archive.Seed(steamId, msg, displayName);
 
 	/// <summary>Host only: the field the current report refusal names, or null when the store is not refusing this member.</summary>
 	public string? GetReportRefusal(ulong steamId) =>
@@ -500,9 +331,9 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 	/// <summary>Host: a member's death count from its own latest report (decision 2026-11-14); false = no report yet, which the verb names rather than answering zero.</summary>
 	public bool TryGetDeaths(ulong steamId, out int deaths)
 	{
-		var found = _savedCharacters.TryGetValue(steamId, out var data);
-		deaths = found ? data!.Deaths : 0;
-		return found;
+		var data = _archive.Find(steamId);
+		deaths = data?.Deaths ?? 0;
+		return data is not null;
 	}
 
 	/// <summary>Host: record the host's own latest character snapshot (cross-player transfer result).</summary>
@@ -568,7 +399,6 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 
 	/// <summary>Guest: the host-computed continuous-vitals row arrived — the Game Adapter applies it to its own body.</summary>
 	public event Action<PlayerVitalsMsg>? PlayerVitalsReceived;
-
 
 	/// <summary>Host side: merge a limb-latch event's full terminal state into the owner's saved snapshot immediately — a disconnect before the next 1 Hz report must still restore every changed limb + body field (the rules live in <see cref="CharacterEventMerges"/>).</summary>
 	public bool ApplyLimbStateEvent(LimbStateEventMsg msg) => _eventMerges.ApplyLimbStateEvent(msg);
@@ -671,7 +501,6 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 	public void SendCharacterRagdoll(CharacterRagdollMsg msg) =>
 		_visuals.Publish(NetMsg.CharacterRagdoll, msg);
 
-
 	// ---- ICharacterDataControl (the packet handlers' control surface) ----
 
 	void ICharacterDataControl.SaveCharacterData(ulong steamId, CharacterDataMsg msg) => SaveCharacterData(steamId, msg);
@@ -758,10 +587,3 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 	void ICharacterDataControl.SendCharacterRagdoll(CharacterRagdollMsg msg) => SendCharacterRagdoll(msg);
 
 }
-
-
-
-
-
-
-

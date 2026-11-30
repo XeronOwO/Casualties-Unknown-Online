@@ -140,7 +140,6 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 			enemyRoster);
 
 		_claims = new PendingCharacterClaims(_restore, characters, log);
-		characters.CharacterDataMissing += _claims.OnMissing;
 		var clock = utcNow ?? (() => DateTime.UtcNow);
 		var writer = repository is null
 			? null
@@ -297,6 +296,7 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 		_disposed = true;
 		_kernel.BatchCommitted -= OnBatchCommitted;
 		_session.SessionEnded -= ResetSessionState;
+		_claims.Dispose();
 		_restoreAccount.Dispose();
 
 		// A clean shutdown refreshes no lease: releasing it here is what keeps the next

@@ -439,20 +439,7 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 		return null;
 	}
 
-	/// <summary>
-	/// ONE container report — the parent's own fact plus where every child sits
-	/// inside it — committed as ONE atomic batch. This is the same command the
-	/// guest's <c>ItemContainerSync</c> report maps to on the wire, so the owner's
-	/// local scene and a remote report write the kernel the same way.
-	///
-	/// The child LOCATIONS are the load-bearing half. The carried fact a peer
-	/// rebuilds from this batch lists the parent's contents from the kernel's
-	/// contained children, so a batch that only carried the parent's data reaches
-	/// the peers as an EMPTY container while the moved child keeps its previous
-	/// kernel location: the clone fact table then warns "nested container contents
-	/// changed" AND "left the inventory" on the next snapshot, because the event
-	/// announced neither half of the move.
-	/// </summary>
+	/// <summary>Commit the container's own data and its child locations as one batch.</summary>
 	public bool TrySyncContainerFacts(ulong actor, CharacterItemMsg parent, out CommittedBatch? batch, out Rejection? rejection)
 	{
 		var command = new SyncContainerItemsCommand(
@@ -462,86 +449,15 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 			AuthorityKind.OwnerPredictedHostValidated,
 			new ItemIdentity(parent.InstanceId, parent.ItemId),
 			ToKernelData(parent),
-			FlattenChildren(parent));
-		var dropped = ChildrenTheReportDrops(parent);
+			ContainerSyncReport.ChildrenOf(parent));
+		var dropped = ContainerSyncReport.FindDropped(parent.InstanceId, command.Children, this);
 		var accepted = TryExecute(command, actor, "container-sync", out batch, out rejection);
-		if (accepted && dropped.Count > 0)
+		if (accepted)
 		{
-			// The report is the container's truth, so a child it does not name is no
-			// longer inside — and the decision takes it to Terminal (ReplacedBy),
-			// which no later command may revive ("terminal child … cannot re-enter
-			// container" rejects the WHOLE container sync). That is the right verdict
-			// for a container that really is empty, and the wrong one for a child
-			// that merely moved without its own relocation fact, so the branch is
-			// observable instead of silent: a session that never sees this line has
-			// no stale contained record, and one that does has the ids to chase.
-			_log.LogWarning("[ContainerSync] the report for {ParentId} no longer names {Count} item(s) the kernel records inside it ({Items}) — they go Terminal (ReplacedBy); a child that left the container without its own relocation fact dies here.",
-				parent.InstanceId, dropped.Count, string.Join(", ", dropped));
+			ContainerSyncReport.LogDropped(_log, parent.InstanceId, dropped);
 		}
 
 		return accepted;
-	}
-
-	/// <summary>
-	/// The report's own stale set, read before the command runs so the ids can be
-	/// logged: every kernel item that is a descendant of this parent and that the
-	/// report does not name anywhere in its subtree. Mirrors the walk
-	/// <c>ItemDomainModule.DecideSyncContainer</c> destroys, which is the point —
-	/// the log names exactly what that branch is about to make Terminal.</summary>
-	private List<ulong> ChildrenTheReportDrops(CharacterItemMsg parent)
-	{
-		var dropped = new List<ulong>();
-		var named = new HashSet<ulong>();
-		CollectReportedIds(parent, named, isRoot: true);
-		foreach (var item in _kernel.QueryItems().Values)
-		{
-			var id = item.Identity.InstanceId;
-			if (id == parent.InstanceId || named.Contains(id))
-			{
-				continue;
-			}
-
-			if (ItemLocationChain.IsDescendantOf(id, parent.InstanceId, _kernel.FindItem))
-			{
-				dropped.Add(id);
-			}
-		}
-
-		return dropped;
-	}
-
-	private static void CollectReportedIds(CharacterItemMsg item, HashSet<ulong> ids, bool isRoot)
-	{
-		if (!isRoot && item.InstanceId != 0)
-		{
-			ids.Add(item.InstanceId);
-		}
-
-		foreach (var child in item.Contents)
-		{
-			CollectReportedIds(child, ids, isRoot: false);
-		}
-	}
-
-	/// <summary>The report's recursive child walk, in report order: every child
-	/// keeps the parent linkage the report gave it, so the domain's decision sees
-	/// the whole subtree in one command. Depth is the report's, not the kernel's —
-	/// an unbound (id 0) child is carried like the wire path carries it and is
-	/// skipped by the decision.</summary>
-	private static IReadOnlyList<ContainerChildFact> FlattenChildren(CharacterItemMsg parent)
-	{
-		var children = new List<ContainerChildFact>();
-		AppendChildren(parent, children);
-		return children;
-	}
-
-	private static void AppendChildren(CharacterItemMsg parent, List<ContainerChildFact> children)
-	{
-		foreach (var child in parent.Contents)
-		{
-			children.Add(new ContainerChildFact(child.InstanceId, child.ItemId, parent.InstanceId, ToKernelData(child)));
-			AppendChildren(child, children);
-		}
 	}
 
 	// ===== Kernel convenience entry points (used by craft/tests) =====

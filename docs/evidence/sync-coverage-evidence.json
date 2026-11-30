@@ -3520,7 +3520,7 @@
 
       "row": "P3",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/CharacterData/CharacterDataStore.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/CharacterData/CharacterSnapshotArchive.cs",
 
       "quote": "_savedCharacters[steamId] = msg;"
 
@@ -3628,7 +3628,7 @@
 
       "row": "P3",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/CharacterData/CharacterDataStore.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/CharacterData/CharacterSnapshotArchive.cs",
 
       "quote": "_savedCharacters = [];"
 
@@ -8416,7 +8416,7 @@
 
       "row": "P3",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/CharacterData/CharacterDataStore.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/CharacterData/CharacterSnapshotArchive.cs",
 
       "quote": "internal void SendSavedCharacter(ulong steamId, bool runEntry = false)"
 

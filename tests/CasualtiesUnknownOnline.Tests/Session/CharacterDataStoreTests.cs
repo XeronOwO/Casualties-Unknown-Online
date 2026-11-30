@@ -251,6 +251,42 @@ public class CharacterDataStoreTests
 	}
 
 	[Fact]
+	public void SendSavedCharacter_AfterTwoDisconnectedPresences_KeepsTheOriginalCharacter()
+	{
+		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		using (host)
+		using (guest)
+		{
+			var store = host.Services.GetRequiredService<CharacterDataStore>();
+			var session = (ISessionControl)host.Session;
+			session.GetOrCreateMember(GuestId).DisplayName = "Returning member";
+			store.SaveCharacterData(GuestId, Snapshot(GuestId));
+			host.Session.RemoveMember(GuestId, "test reconnect");
+			MarkHostInWorld(host);
+
+			const ulong firstReconnect = 3001;
+			var first = session.GetOrCreateMember(firstReconnect);
+			first.DisplayName = "Returning member";
+			first.Handshaken = true;
+			store.SendSavedCharacter(firstReconnect);
+			var restored = Assert.IsType<CharacterDataMsg>(store.GetSavedCharacter(firstReconnect));
+			store.SaveReportedCharacterData(firstReconnect, restored);
+			host.Session.RemoveMember(firstReconnect, "test reconnect");
+
+			const ulong secondReconnect = 4001;
+			var second = session.GetOrCreateMember(secondReconnect);
+			second.DisplayName = "Returning member";
+			second.Handshaken = true;
+			store.SendSavedCharacter(secondReconnect);
+
+			var returned = Assert.IsType<CharacterDataMsg>(store.GetSavedCharacter(secondReconnect));
+			Assert.Equal(secondReconnect, returned.OwnerSteamId);
+			Assert.Equal("flashlight", Assert.Single(returned.Items).ItemId);
+			Assert.Equal(12.5f, returned.Position?.X);
+		}
+	}
+
+	[Fact]
 	public void SendSavedCharacter_WhileHostIsInMenu_DoesNotSend()
 	{
 		// A menu handshake must never stage a previous run's save for the next

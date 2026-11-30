@@ -403,10 +403,10 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 		SaveWorldTransientRow.GeyserKind => HasPosition(entry, "geyser") && HasAllProperties(entry, "geyser", "liquidType"),
 		SaveWorldTransientRow.GeneratedGeysersKind => IsGeneratedLayout(entry, "generatedGeysers", hasSpikeState: false),
 		SaveWorldTransientRow.GeneratedSpikesKind => IsGeneratedLayout(entry, "generatedSpikes", hasSpikeState: true),
+		SaveWorldTransientRow.TraderKind => SaveTraderState.HasPayload(entry),
 		SaveWorldTransientRow.RadiationLineKind => HasAllProperties(entry, "radiationLine", "active", "timeGone"),
 		_ => false,
 	};
-
 	private static bool IsGeneratedLayout(JsonElement entry, string property, bool hasSpikeState) =>
 		entry.TryGetProperty(property, out var layout) && layout.ValueKind == JsonValueKind.Array
 		&& layout.EnumerateArray().All(position => position.ValueKind == JsonValueKind.Object

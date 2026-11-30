@@ -9,10 +9,9 @@ namespace CasualtiesUnknownOnline.Runtime.Persistence;
 /// reproduce. Keypad codes and geyser liquid types are <b>decided</b> values —
 /// they must be carried, never re-rolled (S3's approved decisions) — and the
 /// radiation line's active flag and descent are host world state a late joiner
-/// is already aligned to over the wire. The payloads are the wire DTOs the live
-/// snapshot path sends, so a restore hands the existing appliers their own
-/// shape; the entity's world position is the identity (both sides regenerate the
-/// same object at the same place).
+/// is already aligned to over the wire. Trader rows carry the stock and trade
+/// state that changes during play. The generated position identifies each
+/// native object across restores, including traders that have moved.
 /// </summary>
 public sealed class SaveWorldTransientRow
 {
@@ -24,6 +23,7 @@ public sealed class SaveWorldTransientRow
 	public GeyserStateEntryMsg? Geyser { get; init; }
 	public IReadOnlyList<SaveGeneratedGeyserPlacement>? GeneratedGeysers { get; init; }
 	public IReadOnlyList<SaveGeneratedSpikePlacement>? GeneratedSpikes { get; init; }
+	public SaveTraderState? Trader { get; init; }
 
 	public RadiationLineStateMsg? RadiationLine { get; init; }
 
@@ -39,6 +39,9 @@ public sealed class SaveWorldTransientRow
 	public static SaveWorldTransientRow OfGeneratedSpikes(IReadOnlyList<SaveGeneratedSpikePlacement> placements) =>
 		new() { Kind = GeneratedSpikesKind, GeneratedSpikes = placements };
 
+	public static SaveWorldTransientRow OfTrader(SaveTraderState trader) =>
+		new() { Kind = TraderKind, Trader = trader };
+
 	public static SaveWorldTransientRow OfRadiationLine(RadiationLineStateMsg state) =>
 		new() { Kind = RadiationLineKind, RadiationLine = state };
 
@@ -49,6 +52,7 @@ public sealed class SaveWorldTransientRow
 		GeyserKind => $"geyser at {Position(Geyser?.Position)}",
 		GeneratedGeysersKind => "generated geyser layout",
 		GeneratedSpikesKind => "generated spike layout",
+		TraderKind => $"trader at {Position(Trader?.Position)}",
 		RadiationLineKind => $"radiation-line active={RadiationLine?.Active.ToString() ?? "?"}",
 		_ => $"<{Kind}>",
 	};
@@ -60,5 +64,6 @@ public sealed class SaveWorldTransientRow
 	public const string GeyserKind = "geyser";
 	public const string GeneratedGeysersKind = "generated-geysers";
 	public const string GeneratedSpikesKind = "generated-spikes";
+	public const string TraderKind = "trader";
 	public const string RadiationLineKind = "radiation-line";
 }

@@ -69,6 +69,7 @@ internal sealed class FakeRestoredWorldFactSink : IRestoredWorldFactSink
 
 	/// <summary>How many recipe unlock rows name a recipe this world's table does not have (a mod update removed it).</summary>
 	internal int RefuseRecipes { get; set; }
+	internal int RefuseTraders { get; set; }
 
 	/// <summary>
 	/// Simulate a LIVE keypad object whose code field this copy cannot serve (the table iterates
@@ -90,6 +91,7 @@ internal sealed class FakeRestoredWorldFactSink : IRestoredWorldFactSink
 
 	/// <summary>The recipe unlock state the live world ended up with — the rows this sink was handed and took.</summary>
 	internal List<SaveRecipeUnlockRow> AppliedRecipes { get; } = [];
+	internal List<SaveTraderState> AppliedTraders { get; } = [];
 
 	/// <summary>Whether the live world had a radiation line to write.</summary>
 	internal bool RadiationLinePresent { get; set; } = true;
@@ -188,6 +190,17 @@ internal sealed class FakeRestoredWorldFactSink : IRestoredWorldFactSink
 		Calls.Add("apply-spike-layout");
 		RestoredSpikeLayout = [.. placements];
 		return true;
+	}
+
+	public LiveWorldWriteOutcome ApplyTraders(IReadOnlyList<SaveTraderState> traders)
+	{
+		var refused = Math.Min(RefuseTraders, traders.Count);
+		var applied = traders.Count - refused;
+		for (var i = 0; i < applied; i++)
+		{
+			AppliedTraders.Add(traders[i]);
+		}
+		return new LiveWorldWriteOutcome(applied, refused);
 	}
 
 	public LiveWorldWriteOutcome ApplyRecipeUnlocks(IReadOnlyList<SaveRecipeUnlockRow> recipes)

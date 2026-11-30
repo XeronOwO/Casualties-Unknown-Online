@@ -55,6 +55,7 @@ internal sealed class WorldFactRestore(
 		var radiationLine = (RadiationLineStateMsg?)null;
 		var keypads = new List<KeypadEntryMsg>();
 		var geysers = new List<GeyserStateEntryMsg>();
+		var traders = new List<SaveTraderState>();
 		IReadOnlyList<SaveGeneratedGeyserPlacement>? generatedGeysers = null;
 		IReadOnlyList<SaveGeneratedSpikePlacement>? generatedSpikes = null;
 		var layoutCount = 0;
@@ -109,6 +110,9 @@ internal sealed class WorldFactRestore(
 					spikeLayoutCount++;
 					generatedSpikes = row.GeneratedSpikes;
 					break;
+				case SaveWorldTransientRow.TraderKind when row.Trader is not null:
+					traders.Add(row.Trader);
+					break;
 				default:
 					damage.Add($"an unreadable {row.Describe()} row was not applied");
 					log.LogWarning("Restored world-transient row {Row} carries no applicable payload; it is not applied.", row.Describe());
@@ -135,7 +139,7 @@ internal sealed class WorldFactRestore(
 			generatedSpikes = null;
 		}
 
-		return ApplyNativeHalf(damage, keypads, geysers, nativeDamages, nativeRunFields, generatedGeysers, generatedSpikes);
+		return ApplyNativeHalf(damage, new NativeWorldFactRestore(keypads, geysers, nativeDamages, [], generatedGeysers, generatedSpikes, traders), nativeRunFields);
 	}
 
 	/// <summary>
@@ -147,16 +151,14 @@ internal sealed class WorldFactRestore(
 	/// </summary>
 	private List<string> ApplyNativeHalf(
 		List<string> damage,
-		List<KeypadEntryMsg> keypads,
-		List<GeyserStateEntryMsg> geysers,
-		List<BlockDamageEntryMsg> nativeDamages,
-		SaveNativeRunFields? nativeRunFields,
-		IReadOnlyList<SaveGeneratedGeyserPlacement>? generatedGeysers,
-		IReadOnlyList<SaveGeneratedSpikePlacement>? generatedSpikes)
+		NativeWorldFactRestore native,
+		SaveNativeRunFields? nativeRunFields)
 	{
+		var (keypads, geysers, nativeDamages, _, generatedGeysers, generatedSpikes, savedTraders) = native;
+		var traders = savedTraders ?? [];
 		var runFields = TakeRunFields(nativeRunFields, damage);
 		var nativeCount = nativeDamages.Count;
-		if (keypads.Count + geysers.Count + nativeCount == 0 && runFields is null && generatedGeysers is null && generatedSpikes is null)
+		if (keypads.Count + geysers.Count + nativeCount + traders.Count == 0 && runFields is null && generatedGeysers is null && generatedSpikes is null)
 		{
 			return damage;
 		}
@@ -170,6 +172,10 @@ internal sealed class WorldFactRestore(
 			if (generatedSpikes is not null)
 			{
 				damage.Add("the generated spike layout was not restored (no native applier in this build)");
+			}
+			if (traders.Count > 0)
+			{
+				damage.Add($"{traders.Count} trader row(s) were not restored (no native applier in this build)");
 			}
 			// Names what was actually LOST, not a zero count: a snapshot whose only
 			// native content is the run fields must not be reported as "0 keypad
@@ -197,6 +203,7 @@ internal sealed class WorldFactRestore(
 			nativeWorldFacts.ApplyGeneratedGeysers(generatedGeysers);
 			nativeWorldFacts.ApplyGeneratedSpikes(generatedSpikes);
 			nativeWorldFacts.ApplyBlockDamages(nativeDamages);
+			nativeWorldFacts.StageTraders(traders);
 			if (runFields is { } fieldsToApply)
 			{
 				// The clock base goes to the native save slot (WorldGeneration.Start
@@ -221,6 +228,10 @@ internal sealed class WorldFactRestore(
 			if (generatedGeysers is not null)
 			{
 				damage.Add("the generated geyser layout could not be buffered by the native world-fact applier");
+			}
+			if (traders.Count > 0)
+			{
+				damage.Add($"{traders.Count} trader row(s) could not be buffered by the native world-fact applier");
 			}
 			// The adapter is the only layer that can fail here (it touches the live
 			// game). A throw must not abort the restore after the kernel and the

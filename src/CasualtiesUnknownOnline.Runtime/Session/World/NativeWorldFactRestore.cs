@@ -28,13 +28,15 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// </param>
 /// <param name="GeneratedGeysers">The generated positions to reconcile before applying types, when the archive carries them.</param>
 /// <param name="GeneratedSpikes">The generated positions to restore before replaying spent spikes, when recorded.</param>
+/// <param name="Traders">The generated traders' saved state, when recorded.</param>
 public readonly record struct NativeWorldFactRestore(
 	IReadOnlyList<KeypadEntryMsg> Keypads,
 	IReadOnlyList<GeyserStateEntryMsg> Geysers,
 	IReadOnlyList<BlockDamageEntryMsg> BlockDamages,
 	IReadOnlyList<SaveRecipeUnlockRow> Recipes,
 	IReadOnlyList<SaveGeneratedGeyserPlacement>? GeneratedGeysers = null,
-	IReadOnlyList<SaveGeneratedSpikePlacement>? GeneratedSpikes = null)
+	IReadOnlyList<SaveGeneratedSpikePlacement>? GeneratedSpikes = null,
+	IReadOnlyList<SaveTraderState>? Traders = null)
 {
 	/// <summary>Nothing pending: what a cut that carried no native row decodes to.</summary>
 	public static NativeWorldFactRestore Empty { get; } = new([], [], [], []);

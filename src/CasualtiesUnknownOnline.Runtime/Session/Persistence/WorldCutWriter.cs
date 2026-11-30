@@ -339,6 +339,10 @@ internal sealed class WorldCutWriter(
 			{
 				transients.Add(SaveWorldTransientRow.OfGeneratedSpikes(spikes));
 			}
+			foreach (var trader in capture.Traders ?? [])
+			{
+				transients.Add(SaveWorldTransientRow.OfTrader(trader));
+			}
 		}
 
 		// Debug, not Information: the commit line of this same cut reports these two

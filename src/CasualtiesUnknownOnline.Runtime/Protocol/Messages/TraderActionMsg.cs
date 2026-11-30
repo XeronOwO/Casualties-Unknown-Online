@@ -84,6 +84,10 @@ public sealed class TraderActionMsg
 	[ProtoMember(11)]
 	public TraderItemMsg? PurchaseOffer { get; set; }
 
+	/// <summary>Stable spawn position for a trader that may have moved.</summary>
+	[ProtoMember(12)]
+	public NetVector2Msg? Origin { get; set; }
+
 	public const byte FlagBleeding = 1;
 
 	public const byte FlagHasGun = 2;

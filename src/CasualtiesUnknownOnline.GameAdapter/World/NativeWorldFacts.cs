@@ -23,6 +23,7 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 	private List<GeyserStateEntryMsg>? _pendingGeysers;
 	private IReadOnlyList<SaveGeneratedGeyserPlacement>? _pendingGeneratedGeysers;
 	private IReadOnlyList<SaveGeneratedSpikePlacement>? _pendingGeneratedSpikes;
+	private IReadOnlyList<SaveTraderState>? _pendingTraders;
 	private List<BlockDamageEntryMsg>? _pendingBlockDamages;
 
 	/// <summary>
@@ -66,7 +67,8 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 	/// <inheritdoc />
 	public bool HasPendingRestore =>
 		_pendingKeypads is not null || _pendingGeysers is not null || _pendingBlockDamages is not null
-		|| _pendingRecipes is not null || _pendingGeneratedGeysers is not null || _pendingGeneratedSpikes is not null;
+		|| _pendingRecipes is not null || _pendingGeneratedGeysers is not null || _pendingGeneratedSpikes is not null
+		|| _pendingTraders is not null;
 
 	/// <inheritdoc />
 	public NativeWorldFactCapture Capture()
@@ -87,7 +89,8 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 			GameBlockDamageTable.Capture(world),
 			Failure: null,
 			GeneratedGeysers: GeneratedGeyserLayout.Capture(),
-			GeneratedSpikes: GeneratedSpikeLayout.Capture());
+			GeneratedSpikes: GeneratedSpikeLayout.Capture(),
+			Traders: TraderSaveTable.Capture());
 	}
 
 	/// <inheritdoc />
@@ -252,6 +255,10 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 		_pendingGeneratedSpikes = placements is null ? null : [.. placements];
 
 	/// <inheritdoc />
+	public void StageTraders(IReadOnlyList<SaveTraderState> traders) =>
+		_pendingTraders = traders.Count > 0 ? [.. traders] : null;
+
+	/// <inheritdoc />
 	public void ApplyBlockDamages(IReadOnlyList<BlockDamageEntryMsg> damages) => _pendingBlockDamages = [.. damages];
 
 	/// <inheritdoc />
@@ -369,7 +376,8 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 			_pendingBlockDamages ?? [],
 			_pendingRecipes ?? [],
 			_pendingGeneratedGeysers,
-			_pendingGeneratedSpikes);
+			_pendingGeneratedSpikes,
+			_pendingTraders);
 	}
 
 	/// <inheritdoc />
@@ -575,6 +583,7 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 		_pendingGeysers = null;
 		_pendingGeneratedGeysers = null;
 		_pendingGeneratedSpikes = null;
+		_pendingTraders = null;
 		_pendingBlockDamages = null;
 		_pendingRecipes = null;
 	}

@@ -154,6 +154,7 @@ internal sealed class RestoredWorldFactReplay(
 		LiveWorldWriteOutcome damages;
 		LiveWorldWriteOutcome keypads;
 		LiveWorldWriteOutcome geysers;
+		var traders = new LiveWorldWriteOutcome();
 		var geyserLayoutApplied = true;
 		var spikeLayoutApplied = true;
 		LiveWorldWriteOutcome recipes;
@@ -187,6 +188,10 @@ internal sealed class RestoredWorldFactReplay(
 			if (restore.GeneratedSpikes is { } spikes)
 			{
 				spikeLayoutApplied = _sink.ApplyGeneratedSpikes(spikes);
+			}
+			if (restore.Traders is { Count: > 0 } traderRows)
+			{
+				traders = _sink.ApplyTraders(traderRows);
 			}
 
 			// 4. The recipe unlock table. It belongs to this seam, not to the native
@@ -253,7 +258,7 @@ internal sealed class RestoredWorldFactReplay(
 			}
 		}
 
-		var refused = blocks.Refused + damages.Refused + keypads.Refused + geysers.Refused + recipes.Refused
+		var refused = blocks.Refused + damages.Refused + keypads.Refused + geysers.Refused + recipes.Refused + traders.Refused
 			+ (geyserLayoutApplied ? 0 : 1) + (spikeLayoutApplied ? 0 : 1);
 		var liveWorldComplete = refused == 0 && (radiation is null || radiationApplied);
 
@@ -289,6 +294,10 @@ internal sealed class RestoredWorldFactReplay(
 		{
 			refusedDetail.Add("the generated spike layout");
 		}
+		if (traders.Refused > 0)
+		{
+			refusedDetail.Add($"{traders.Refused} trader row(s)");
+		}
 
 		if (recipes.Refused > 0)
 		{
@@ -306,7 +315,7 @@ internal sealed class RestoredWorldFactReplay(
 			liveWorldComplete,
 			refusedDetail,
 			liveWorldComplete
-				? $"the live world took every restored fact ({blocks.Applied} block-state, {damages.Applied} partial-damage, {keypads.Applied} keypad, {geysers.Applied} geyser, {recipes.Applied} recipe unlock row(s))"
+				? $"the live world took every restored fact ({blocks.Applied} block-state, {damages.Applied} partial-damage, {keypads.Applied} keypad, {geysers.Applied} geyser, {traders.Applied} trader, {recipes.Applied} recipe unlock row(s))"
 				: $"the live world did not take {string.Join(", ", refusedDetail)}");
 
 		if (liveWorldComplete)

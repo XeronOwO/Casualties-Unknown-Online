@@ -78,7 +78,7 @@ internal sealed class TradeStateSync(
 			return;
 		}
 
-		if (_session.Role != SessionRole.Host || !_session.SessionActive)
+		if (_session.Role != SessionRole.Host || !_session.SessionActive || !_session.LocalInWorld)
 		{
 			return;
 		}
@@ -105,7 +105,10 @@ internal sealed class TradeStateSync(
 
 			foreach (var trader in traders)
 			{
-				_world.SendTraderState(member.SteamId, BuildStateMsg(trader, 0));
+				if (trader.items is not null)
+				{
+					_world.SendTraderState(member.SteamId, BuildStateMsg(trader, 0));
+				}
 			}
 		}
 	}
@@ -139,7 +142,8 @@ internal sealed class TradeStateSync(
 			ItemId = itemId,
 			ItemInstanceId = itemInstanceId,
 			ItemValue = itemValue,
-			Position = new NetVector2Msg(trader.transform.position.x, trader.transform.position.y),
+			Position = TraderLocator.ToPosition(trader.transform.position),
+			Origin = TraderLocator.OriginOf(trader),
 			PlayerFlags = ComputePlayerFlags(body),
 		};
 		if (purchaseOffer is not null)
@@ -192,7 +196,7 @@ internal sealed class TradeStateSync(
 			return;
 		}
 
-		var trader = FindTraderAt(msg.Position);
+		var trader = TraderLocator.FindAt(msg.Position, msg.Origin);
 		if (msg.Action == TraderActionKind.Purchase)
 		{
 			FinishPurchaseReport(sender, trader, msg);
@@ -269,7 +273,7 @@ internal sealed class TradeStateSync(
 			return;
 		}
 
-		var trader = FindTraderAt(msg.Position);
+		var trader = TraderLocator.FindAt(msg.Position, msg.Origin);
 		if (trader == null) // Unity object — ==
 		{
 			_log.LogWarning("[Trade] apply: trader not found at ({X:0.0},{Y:0.0}) — dropped.", msg.Position.X, msg.Position.Y);
@@ -289,6 +293,10 @@ internal sealed class TradeStateSync(
 		fields.Field("freeDressing").SetValue(msg.FreeDressing);
 		fields.Field("didHug").SetValue(msg.DidHug);
 		trader.didMove = msg.DidMove;
+		if (msg.MoveTarget is { } target)
+		{
+			fields.Field("desiredPos").SetValue(new Vector2(target.X, target.Y));
+		}
 		trader.startedConvo = msg.StartedConvo;
 		trader.haggleAmount = msg.HaggleAmount;
 		var stockChanged = TradeExecutor.ApplyStock(trader, msg.Items);
@@ -387,7 +395,9 @@ internal sealed class TradeStateSync(
 		var fields = Traverse.Create(trader);
 		return new()
 		{
-			Position = new NetVector2Msg(trader.transform.position.x, trader.transform.position.y),
+			Position = TraderLocator.ToPosition(trader.transform.position),
+			Origin = TraderLocator.OriginOf(trader),
+			MoveTarget = TraderLocator.ToPosition(fields.Field("desiredPos").GetValue<Vector2>()),
 			Reputation = trader.reputation,
 			Hostility = trader.hostility,
 			ValueGiven = trader.valueGiven,
@@ -402,9 +412,6 @@ internal sealed class TradeStateSync(
 			Items = [.. trader.items.Select(TradeExecutor.CaptureOffer)],
 		};
 	}
-
-	/// <summary>Position-keyed trader lookup — the shared one, so the identity tolerance cannot drift from the applier's trader hand-in.</summary>
-	private static TraderScript? FindTraderAt(NetVector2Msg pos) => TraderLocator.FindAt(pos);
 
 	/// <summary>The acting player's state bits the trader's methods read (MeetPlayer's
 	/// bandage + hostility, Threaten's success lerp, TryHug's failure gate).</summary>

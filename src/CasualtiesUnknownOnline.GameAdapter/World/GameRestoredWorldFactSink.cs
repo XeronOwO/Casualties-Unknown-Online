@@ -142,6 +142,9 @@ internal sealed class GameRestoredWorldFactSink(
 	}
 
 	/// <inheritdoc />
+	public LiveWorldWriteOutcome ApplyTraders(IReadOnlyList<SaveTraderState> traders) => TraderSaveTable.Apply(traders, _log);
+
+	/// <inheritdoc />
 	public LiveWorldWriteOutcome ApplyRecipeUnlocks(IReadOnlyList<SaveRecipeUnlockRow> recipes)
 	{
 		// The table is COMPLETE here — the game rebuilt it in Awake and CUO's

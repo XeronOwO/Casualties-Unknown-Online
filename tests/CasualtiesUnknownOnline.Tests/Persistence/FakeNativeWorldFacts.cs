@@ -39,6 +39,8 @@ internal sealed class FakeNativeWorldFacts : INativeWorldFacts
 	private IReadOnlyList<SaveGeneratedGeyserPlacement>? _pendingGeneratedGeysers;
 	internal IReadOnlyList<SaveGeneratedSpikePlacement>? GeneratedSpikes { get; set; }
 	private IReadOnlyList<SaveGeneratedSpikePlacement>? _pendingGeneratedSpikes;
+	internal IReadOnlyList<SaveTraderState>? Traders { get; set; }
+	private IReadOnlyList<SaveTraderState>? _pendingTraders;
 
 	/// <summary>The game's own partial-damage table as this fake holds it.</summary>
 	internal IReadOnlyList<BlockDamageEntryMsg> Damages => _damages;
@@ -104,7 +106,7 @@ internal sealed class FakeNativeWorldFacts : INativeWorldFacts
 		Calls.Add("capture-native");
 		return CaptureFailure is { } failure
 			? NativeWorldFactCapture.Unreadable(failure)
-			: new NativeWorldFactCapture([.. _keypads], [.. _geysers], [.. _damages], Failure: null, GeneratedGeysers, GeneratedSpikes);
+			: new NativeWorldFactCapture([.. _keypads], [.. _geysers], [.. _damages], Failure: null, GeneratedGeysers, GeneratedSpikes, Traders);
 	}
 
 	public IReadOnlyList<BlockDamageEntryMsg>? CaptureBlockDamages()
@@ -371,11 +373,17 @@ internal sealed class FakeNativeWorldFacts : INativeWorldFacts
 
 	public bool HasPendingRestore => _pending;
 
+	public void StageTraders(IReadOnlyList<SaveTraderState> traders)
+	{
+		_pendingTraders = traders.Count > 0 ? [.. traders] : null;
+		_pending |= _pendingTraders is not null;
+	}
+
 	public NativeWorldFactRestore ReadPendingRestore()
 	{
 		Calls.Add("read-pending");
 		return _pending
-			? new NativeWorldFactRestore([.. _keypads], [.. _geysers], [.. _damages], [.. _recipes], _pendingGeneratedGeysers, _pendingGeneratedSpikes)
+			? new NativeWorldFactRestore([.. _keypads], [.. _geysers], [.. _damages], [.. _recipes], _pendingGeneratedGeysers, _pendingGeneratedSpikes, _pendingTraders)
 			: NativeWorldFactRestore.Empty;
 	}
 
@@ -393,6 +401,8 @@ internal sealed class FakeNativeWorldFacts : INativeWorldFacts
 		_pendingGeneratedGeysers = null;
 		GeneratedSpikes = _pendingGeneratedSpikes ?? GeneratedSpikes;
 		_pendingGeneratedSpikes = null;
+		Traders = _pendingTraders ?? Traders;
+		_pendingTraders = null;
 		_pending = false;
 	}
 
@@ -408,6 +418,7 @@ internal sealed class FakeNativeWorldFacts : INativeWorldFacts
 		Calls.Add("cancel-pending");
 		_pendingGeneratedGeysers = null;
 		_pendingGeneratedSpikes = null;
+		_pendingTraders = null;
 		_pending = false;
 		_runFieldsPending = false;
 		_pendingClock = null;

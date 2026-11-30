@@ -1,4 +1,5 @@
 using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using HarmonyLib;
 
@@ -16,6 +17,12 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// </summary>
 internal static class TraderPatches
 {
+	[HarmonyPatch(typeof(TraderScript), "Awake")]
+	internal static class TraderOriginPatch
+	{
+		private static void Postfix(TraderScript __instance) => TraderLocator.OriginOf(__instance);
+	}
+
 	/// <summary>Guest in a live session: the trader's stock generation is skipped — the host's snapshot supplies the stock.</summary>
 	[HarmonyPatch(typeof(TraderScript), "GenerateInventory")]
 	internal static class TraderStartPatch

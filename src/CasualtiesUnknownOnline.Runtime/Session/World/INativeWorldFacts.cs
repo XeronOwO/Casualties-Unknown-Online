@@ -249,6 +249,9 @@ public interface INativeWorldFacts
 	/// <summary>Queues an archived spike layout for the live world-entry seam.</summary>
 	void ApplyGeneratedSpikes(IReadOnlyList<SaveGeneratedSpikePlacement>? placements);
 
+	/// <summary>Stages saved trader state for the regenerated layer.</summary>
+	void StageTraders(IReadOnlyList<SaveTraderState> traders);
+
 	/// <summary>
 	/// Host only: apply the restored entries of the game's partial-damage list
 	/// absolutely (replace, never merge). A row this list's own cap refuses is

@@ -12,9 +12,8 @@ namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 /// (snapshot), and every 5 s as the reliable fallback whose cadence the
 /// adaptive governor may lower (a new layer's traders, a missed broadcast);
 /// the fallback stays reliable so an older full-state frame cannot arrive
-/// after a newer interaction result. Position-keyed like the entity events — both
-/// sides generated the same trader at the same place (WorldGeneration.cs:
-/// 3438-3447). A nonempty <see cref="PurchaseId"/> identifies a separate,
+/// after a newer interaction result. The generated position stays stable when
+/// the trader moves. A nonempty <see cref="PurchaseId"/> identifies a separate,
 /// buyer-only receipt carried on the same ordered channel as the full state.
 /// </summary>
 [ProtoContract]
@@ -72,4 +71,12 @@ public sealed class TraderStateMsg
 	/// <summary>The native buyer gains happiness and trade experience when the sale used regular stock.</summary>
 	[ProtoMember(16)]
 	public bool RewardBuyer { get; set; }
+
+	/// <summary>Stable spawn position for a trader that may have moved.</summary>
+	[ProtoMember(17)]
+	public NetVector2Msg? Origin { get; set; }
+
+	/// <summary>Host's current native movement destination.</summary>
+	[ProtoMember(18)]
+	public NetVector2Msg? MoveTarget { get; set; }
 }

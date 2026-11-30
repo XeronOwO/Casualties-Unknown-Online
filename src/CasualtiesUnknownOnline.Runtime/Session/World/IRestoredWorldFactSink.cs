@@ -56,6 +56,9 @@ internal interface IRestoredWorldFactSink
 	/// <summary>Restores the positions of generated spike traps before their spent state is applied.</summary>
 	bool ApplyGeneratedSpikes(IReadOnlyList<SaveGeneratedSpikePlacement> placements);
 
+	/// <summary>Applies the cut's stock and interaction state to each matching native trader.</summary>
+	LiveWorldWriteOutcome ApplyTraders(IReadOnlyList<SaveTraderState> traders);
+
 	/// <summary>
 	/// Write the restored recipe unlock table. It lands HERE rather than at the
 	/// native save slot because the game rebuilds <c>Recipes.recipes</c> in

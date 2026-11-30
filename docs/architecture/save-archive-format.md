@@ -175,7 +175,9 @@ The cell is the identity of every fact, so no offset or instance id is stored.
 `world-transients.json` carries the transient set the cut captured, keyed by `kind`: `keypad`
 carries `{position, code}` and `geyser` carries `{position, liquidType}` — both DECIDED values that
 must be carried and never re-rolled — and `radiation-line` carries `{active, timeGone}`. The
-payloads use the late-joiner DTOs. `generated-spikes` carries a `generatedSpikes` array of
+payloads use the late-joiner DTOs. A `trader` row records the generated position, movement destination, variant,
+reputation, hostility, credit, conversation flags and full offer list. Older cuts without trader rows use native stock.
+`generated-spikes` carries a `generatedSpikes` array of
 `{x, y, rotation, supportX, supportY, spent}` from stock roots in the live layer. A layer-end cut
 records no in-layer fact at all — the layer it names is regenerated from the run baseline — so both
 files are empty arrays for one, and the encoder writes that empty form regardless of what a caller

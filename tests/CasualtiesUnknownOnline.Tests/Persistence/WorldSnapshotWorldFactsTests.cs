@@ -249,6 +249,25 @@ public class WorldSnapshotWorldFactsTests
 		Assert.Contains(salvage.SkippedEntries, entry => entry.Detail.Contains("earthquake", StringComparison.Ordinal));
 	}
 
+	[Theory]
+	[InlineData("valueGiven")]
+	[InlineData("moveTarget")]
+	[InlineData("items")]
+	[InlineData("bought")]
+	public void Decode_IncompleteTraderDoesNotReplaceNativeTradeState(string property)
+	{
+		var row = System.Text.Json.Nodes.JsonNode.Parse(SaveArchiveJson.Serialize(
+			SaveWorldTransientRow.OfTrader(TraderWithCredit())))!;
+		var trader = row["trader"]!.AsObject();
+		Assert.True(property == "bought"
+			? trader["items"]![0]!.AsObject().Remove(property)
+			: trader.Remove(property));
+		var (decode, salvage) = RoundTrip(rawTransients: [row.ToJsonString(), GeyserRow(4f, 5f, 1)]);
+
+		Assert.Equal(SaveWorldTransientRow.GeyserKind, Assert.Single(decode.UsableWorldTransients).Kind);
+		Assert.Single(salvage.SkippedEntries);
+	}
+
 	[Fact]
 	public void Decode_RowThatNamesAKindWithoutItsPayload_IsSkippedAndTheRestApply()
 	{
@@ -628,6 +647,7 @@ public class WorldSnapshotWorldFactsTests
 		native.SeedGeyser(3, 4, 2);
 		native.GeneratedGeysers = [new(3f, 2.75f, 19, 49)];
 		native.GeneratedSpikes = [new(5f, 4.25f, 30f, 21, 50, Spent: true)];
+		native.Traders = [TraderWithCredit()];
 		using var fixture = WorldSaveFixture.Create("facts-native-capture", nativeWorldFacts: native);
 
 		var facts = fixture.Writer.CaptureMidRunFacts(WorldCutReason.Command, WorldCutKind.MidRun);
@@ -637,6 +657,7 @@ public class WorldSnapshotWorldFactsTests
 		var placements = Assert.Single(facts.Transients, row => row.Kind == SaveWorldTransientRow.GeneratedGeysersKind).GeneratedGeysers;
 		Assert.Equal(native.GeneratedGeysers, placements);
 		Assert.Equal(native.GeneratedSpikes, Assert.Single(facts.Transients, row => row.Kind == SaveWorldTransientRow.GeneratedSpikesKind).GeneratedSpikes);
+		Assert.Same(Assert.Single(native.Traders), Assert.Single(facts.Transients, row => row.Kind == SaveWorldTransientRow.TraderKind).Trader);
 	}
 
 	[Theory]
@@ -744,6 +765,7 @@ public class WorldSnapshotWorldFactsTests
 				SaveWorldTransientRow.OfGeyser(new GeyserStateEntryMsg { Position = new NetVector2Msg(3f, 4f), LiquidType = 2 }),
 				SaveWorldTransientRow.OfGeneratedGeysers([placement]),
 				SaveWorldTransientRow.OfGeneratedSpikes([spike]),
+				SaveWorldTransientRow.OfTrader(TraderWithCredit()),
 			]);
 
 		var native = new FakeNativeWorldFacts();
@@ -760,7 +782,29 @@ public class WorldSnapshotWorldFactsTests
 		Assert.Equal(2, Assert.Single(native.Geysers).LiquidType);
 		Assert.Equal(placement, Assert.Single(native.ReadPendingRestore().GeneratedGeysers!));
 		Assert.Equal(spike, Assert.Single(native.ReadPendingRestore().GeneratedSpikes!));
+		var trader = Assert.Single(native.ReadPendingRestore().Traders!);
+		Assert.Equal((118f, 432f), (trader.Position.X, trader.Position.Y));
+		Assert.Equal((121f, 432f), (trader.MoveTarget.X, trader.MoveTarget.Y));
+		Assert.Equal(30, trader.ValueGiven);
+		Assert.Equal(60, trader.TotalValueGiven);
+		Assert.True(trader.DidMove && trader.DidHug && trader.StartedConvo);
+		var remaining = Assert.Single(trader.Items);
+		Assert.Equal(("trowel", 10, (byte)0, false), (remaining.Id, remaining.Value, remaining.Preference, remaining.Bought));
 	}
+
+	private static SaveTraderState TraderWithCredit() => new()
+	{
+		Position = new(118f, 432f),
+		MoveTarget = new(121f, 432f),
+		Character = 1,
+		Reputation = 97f,
+		ValueGiven = 30,
+		TotalValueGiven = 60,
+		DidMove = true,
+		DidHug = true,
+		StartedConvo = true,
+		Items = [new() { Id = "trowel", Value = 10 }],
+	};
 
 	[Fact]
 	public void TryContinue_WithoutANativeApplier_StillAppliesTheRuntimeFacts()

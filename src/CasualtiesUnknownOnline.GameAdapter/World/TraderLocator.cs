@@ -1,26 +1,36 @@
+using System.Runtime.CompilerServices;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
 /// <summary>
-/// Position-keyed trader lookup — the identity the trade domain keys its messages
-/// by: both sides generated the same trader at the same place
-/// (<c>WorldGeneration.cs:3438-3447</c>), so the transform position is the identity
-/// and the matching tolerance is the one the trade domain's own lookups use.
+/// Both peers generate each trader at a shared spawn position. Keep that
+/// identity when the native trader changes its current position.
 /// </summary>
 internal static class TraderLocator
 {
+	private static readonly ConditionalWeakTable<TraderScript, NetVector2Msg> Origins = new();
+
+	internal static NetVector2Msg OriginOf(TraderScript trader) =>
+		Origins.GetValue(trader, static current => ToPosition(current.transform.position));
+
+	internal static NetVector2Msg ToPosition(Vector2 position) => new(position.x, position.y);
+
+	internal static (float X, float Y) Key(NetVector2Msg position) => (position.X, position.Y);
+
 	/// <summary>The matching tolerance of <see cref="FindAt"/> (a trader's transform is the position key).</summary>
 	internal const float PositionTolerance = 2f;
 
 	/// <summary>The trader standing at the wire position, or null when this scene has none there.</summary>
-	internal static TraderScript? FindAt(NetVector2Msg position)
+	internal static TraderScript? FindAt(NetVector2Msg position, NetVector2Msg? origin = null)
 	{
 		var target = new Vector2(position.X, position.Y);
 		foreach (var trader in Object.FindObjectsOfType<TraderScript>()) // Unity object registry
 		{
-			if (Vector2.Distance(trader.transform.position, target) < PositionTolerance)
+			if (origin is null
+				? Vector2.Distance(trader.transform.position, target) < PositionTolerance
+				: Key(OriginOf(trader)) == Key(origin))
 			{
 				return trader;
 			}

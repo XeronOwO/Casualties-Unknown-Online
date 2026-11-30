@@ -512,6 +512,39 @@ public sealed class RestoredWorldFactReplayTests
 		Assert.False(replay.HasPending);
 	}
 
+	[Theory]
+	[InlineData(0)]
+	[InlineData(1)]
+	public void ApplyIfPending_ReportsWhetherTheNativeTraderTookItsSavedState(int refused)
+	{
+		var facts = new FakeWorldFactSource();
+		_ = facts.ApplyFacts([], null, Attempt);
+		var native = new FakeNativeWorldFacts();
+		var sink = new FakeRestoredWorldFactSink { RefuseTraders = refused };
+		var audit = new WorldRestoreAudit();
+		var reports = new List<WorldRestoreLiveWriteReport>();
+		audit.Reported += reports.Add;
+		audit.BeginRestore("w-trader", Attempt, [WorldRestoreHalf.WorldFacts]);
+		var replay = new RestoredWorldFactReplay(facts, native, sink, new RecordingLogger<RestoredWorldFactReplay>(), audit);
+		native.StageTraders([new SaveTraderState { ValueGiven = 30 }]);
+
+		replay.ApplyIfPending();
+		replay.ApplyIfPending();
+
+		var report = Assert.Single(reports);
+		Assert.Equal(refused == 0, report.Complete);
+		if (refused == 0)
+		{
+			Assert.Equal(30, Assert.Single(sink.AppliedTraders).ValueGiven);
+		}
+		else
+		{
+			Assert.Empty(sink.AppliedTraders);
+			Assert.Contains("1 trader row(s)", report.Summary, StringComparison.Ordinal);
+		}
+		Assert.False(replay.HasPending);
+	}
+
 	[Fact]
 	public void ApplyIfPending_WithAnUnarmedWorldEntitySource_ReportsOnlyTheHalvesTheRestoreOwes()
 	{

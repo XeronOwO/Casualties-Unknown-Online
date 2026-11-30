@@ -260,7 +260,7 @@ internal sealed class TradeExecutor(IItemControl items, ItemWorldSync itemWorld,
 		};
 	}
 
-	private static void Write(TraderScript trader, TradeStockState state)
+	internal static void Write(TraderScript trader, TradeStockState state)
 	{
 		var fields = Traverse.Create(trader);
 		trader.reputation = state.Reputation;

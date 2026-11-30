@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using HarmonyLib;
@@ -53,7 +55,7 @@ internal static class TraderPatches
 	[HarmonyPatch(typeof(TraderScript), "TryPurchase")]
 	internal static class TryPurchasePatch
 	{
-		private static bool Prefix(TraderScript __instance, TraderItem item, out PurchaseState? __state)
+		private static bool Prefix(TraderScript __instance, TraderItem item, out float? __state)
 		{
 			__state = null;
 			if (PatchBridge.Impl is not { IsSessionActive: true })
@@ -66,34 +68,38 @@ internal static class TraderPatches
 				return false;
 			}
 
-			var body = PlayerCamera.main.body;
-			__state = new PurchaseState(body, body.GetAllItemsThorough(), __instance.reputation);
+			__state = __instance.reputation;
 			return true;
 		}
 
-		private static void Postfix(TraderScript __instance, TraderItem item, PurchaseState? __state)
+		private static void Postfix(TraderScript __instance, TraderItem item, float? __state)
 		{
-			if (__state is null || PatchBridge.Impl is not { } bridge)
+			// An unaffordable purchase changes reputation. The build-health refusal is silent.
+			if (__state is { } reputation && __instance.reputation < reputation && __instance.items.Contains(item))
 			{
-				return;
+				PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.PurchaseDeclined, item.id, 0, 0);
 			}
-
-			if (__instance.items.Contains(item))
-			{
-				// An unaffordable purchase changes reputation. The build-health refusal is silent.
-				if (__instance.reputation < __state.Reputation)
-				{
-					bridge.OnTraderActionReported(__instance, TraderActionKind.PurchaseDeclined, item.id, 0, 0, null);
-				}
-				return;
-			}
-
-			var purchase = __state.Body.GetAllItemsThorough().Find(candidate =>
-				candidate != null && candidate.id == item.id && !__state.Carried.Contains(candidate));
-			bridge.OnTraderActionReported(__instance, TraderActionKind.Purchase, item.id, 0, 0, purchase);
 		}
 
-		private sealed record PurchaseState(Body Body, List<Item> Carried, float Reputation);
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var code = instructions.ToList();
+			var nativePickup = AccessTools.Method(typeof(Body), nameof(Body.AutoPickUpItem));
+			var call = code.Single(instruction => instruction.Calls(nativePickup));
+			var loadTrader = new CodeInstruction(OpCodes.Ldarg_0);
+			loadTrader.labels.AddRange(call.labels);
+			call.labels.Clear();
+			code.InsertRange(code.IndexOf(call), [loadTrader, new CodeInstruction(OpCodes.Ldarg_1)]);
+			call.opcode = OpCodes.Call;
+			call.operand = AccessTools.Method(typeof(TryPurchasePatch), nameof(PickUpAndReportPurchase));
+			return code;
+		}
+
+		private static void PickUpAndReportPurchase(Body buyer, Item purchase, TraderScript trader, TraderItem offer)
+		{
+			buyer.AutoPickUpItem(purchase);
+			PatchBridge.Impl?.OnTraderActionReported(trader, TraderActionKind.Purchase, offer.id, 0, 0, (offer, purchase));
+		}
 	}
 
 	/// <summary>
@@ -133,7 +139,7 @@ internal static class TraderPatches
 				return;
 			}
 
-			PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.GiveItem, __state.ItemId, __state.ItemInstanceId, credited, null);
+			PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.GiveItem, __state.ItemId, __state.ItemInstanceId, credited);
 		}
 
 		/// <summary>What the Postfix needs after a call that destroys its item.</summary>
@@ -144,35 +150,35 @@ internal static class TraderPatches
 	internal static class TryHagglePatch
 	{
 		private static void Postfix(TraderScript __instance) =>
-			PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.Haggle, "", 0, 0, null);
+			PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.Haggle, "", 0, 0);
 	}
 
 	[HarmonyPatch(typeof(TraderScript), "Threaten")]
 	internal static class ThreatenPatch
 	{
 		private static void Postfix(TraderScript __instance) =>
-			PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.Threaten, "", 0, 0, null);
+			PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.Threaten, "", 0, 0);
 	}
 
 	[HarmonyPatch(typeof(TraderScript), "TryHug")]
 	internal static class TryHugPatch
 	{
 		private static void Postfix(TraderScript __instance) =>
-			PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.Hug, "", 0, 0, null);
+			PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.Hug, "", 0, 0);
 	}
 
 	[HarmonyPatch(typeof(TraderScript), "AskToMove")]
 	internal static class AskToMovePatch
 	{
 		private static void Postfix(TraderScript __instance) =>
-			PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.MoveTo, "", 0, 0, null);
+			PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.MoveTo, "", 0, 0);
 	}
 
 	[HarmonyPatch(typeof(TraderScript), "MeetPlayer")]
 	internal static class MeetPlayerPatch
 	{
 		private static void Postfix(TraderScript __instance) =>
-			PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.MeetPlayer, "", 0, 0, null);
+			PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.MeetPlayer, "", 0, 0);
 	}
 
 	/// <summary>TraderScript.Swing: the hostile swing ran locally (animation +

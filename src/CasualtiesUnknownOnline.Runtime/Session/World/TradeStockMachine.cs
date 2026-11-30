@@ -53,14 +53,9 @@ internal static class TradeStockMachine
 	/// <summary>TryPurchase (TraderScript.cs:747-804): validate against the stock,
 	/// then charge and remove — WITHOUT creating the item (the acting side
 	/// created its copy; a second one would land in the wrong inventory).</summary>
-	internal static (bool Accepted, TradeStockState State) TryPurchase(TradeStockState s, string itemId, int price)
+	internal static (bool Accepted, TradeStockState State) TryPurchase(TradeStockState s, int offerIndex, int price)
 	{
-		if (s.BuildHealth < 200f)
-		{
-			return (false, s);
-		}
-
-		if (!s.Items.Any(i => i.Id == itemId))
+		if (s.BuildHealth < 200f || (uint)offerIndex >= (uint)s.Items.Count)
 		{
 			return (false, s);
 		}
@@ -73,11 +68,11 @@ internal static class TradeStockMachine
 		var state = s with { ValueGiven = s.ValueGiven - price, FreeDressing = false };
 		if (price > 0)
 		{
-			if (state.Items.Any(i => i.Id == itemId && i.Preference == PreferenceWantsTrade))
+			if (s.Items[offerIndex].Preference == PreferenceWantsTrade)
 			{
 				state = state with { Reputation = state.Reputation + 7f };
 			}
-			else if (state.Items.Any(i => i.Id == itemId && i.Preference == PreferenceIndifferent))
+			else if (s.Items[offerIndex].Preference == PreferenceIndifferent)
 			{
 				state = state with { Reputation = state.Reputation + 4f };
 			}
@@ -91,7 +86,7 @@ internal static class TradeStockMachine
 		// Remove ONE entry — the game removes the sold TraderItem by reference
 		// (TraderScript.cs:791), a duplicate listing stays for a second sale.
 		var remaining = state.Items.ToList();
-		remaining.RemoveAt(remaining.FindIndex(i => i.Id == itemId));
+		remaining.RemoveAt(offerIndex);
 		return (true, state with { Items = remaining });
 	}
 

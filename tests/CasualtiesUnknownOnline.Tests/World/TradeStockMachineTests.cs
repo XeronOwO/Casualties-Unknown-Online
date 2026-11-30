@@ -83,7 +83,7 @@ public class TradeStockMachineTests
 	{
 		var state = NewStock() with { BuildHealth = 150f };
 
-		var (accepted, result) = TradeStockMachine.TryPurchase(state, "water", price: 10);
+		var (accepted, result) = TradeStockMachine.TryPurchase(state, offerIndex: 0, price: 10);
 
 		Assert.False(accepted);
 		Assert.True(50f == result.Reputation, "the build gate refuses BEFORE the refusal penalty");
@@ -95,7 +95,7 @@ public class TradeStockMachineTests
 	{
 		var state = NewStock();
 
-		var (accepted, result) = TradeStockMachine.TryPurchase(state, "gun", price: 10);
+		var (accepted, result) = TradeStockMachine.TryPurchase(state, offerIndex: -1, price: 10);
 
 		Assert.False(accepted);
 		Assert.Equal(50f, result.Reputation);
@@ -106,7 +106,7 @@ public class TradeStockMachineTests
 	{
 		var state = NewStock() with { ValueGiven = 5f };
 
-		var (accepted, result) = TradeStockMachine.TryPurchase(state, "water", price: 10);
+		var (accepted, result) = TradeStockMachine.TryPurchase(state, offerIndex: 0, price: 10);
 
 		Assert.False(accepted);
 		Assert.True(48f == result.Reputation, "the game's refusal penalty (TraderScript.cs:800)");
@@ -118,7 +118,7 @@ public class TradeStockMachineTests
 	{
 		var state = NewStock() with { FreeDressing = true };
 
-		var (accepted, result) = TradeStockMachine.TryPurchase(state, "water", price: 10);
+		var (accepted, result) = TradeStockMachine.TryPurchase(state, offerIndex: 0, price: 10);
 
 		Assert.True(accepted);
 		Assert.Equal(90f, result.ValueGiven);
@@ -132,7 +132,7 @@ public class TradeStockMachineTests
 	{
 		var state = NewStock() with { Items = [new TraderItemMsg { Id = "water", Value = 10, Preference = TradeStockMachine.PreferenceWantsTrade }] };
 
-		var (accepted, result) = TradeStockMachine.TryPurchase(state, "water", price: 10);
+		var (accepted, result) = TradeStockMachine.TryPurchase(state, offerIndex: 0, price: 10);
 
 		Assert.True(accepted);
 		Assert.Equal(57f, result.Reputation);
@@ -143,7 +143,7 @@ public class TradeStockMachineTests
 	{
 		var state = NewStock(); // FreeAmount = 1
 
-		var (accepted, result) = TradeStockMachine.TryPurchase(state, "water", price: 10);
+		var (accepted, result) = TradeStockMachine.TryPurchase(state, offerIndex: 0, price: 10);
 
 		Assert.True(accepted);
 		Assert.Equal(0, result.FreeAmount);
@@ -154,7 +154,7 @@ public class TradeStockMachineTests
 	{
 		var state = NewStock() with { FreeAmount = 0 };
 
-		var (accepted, result) = TradeStockMachine.TryPurchase(state, "water", price: 10);
+		var (accepted, result) = TradeStockMachine.TryPurchase(state, offerIndex: 0, price: 10);
 
 		Assert.True(accepted);
 		Assert.Equal(0, result.FreeAmount);
@@ -165,7 +165,7 @@ public class TradeStockMachineTests
 	{
 		var state = NewStock(); // price 0 — the free dressing item
 
-		var (accepted, result) = TradeStockMachine.TryPurchase(state, "water", price: 0);
+		var (accepted, result) = TradeStockMachine.TryPurchase(state, offerIndex: 0, price: 0);
 
 		Assert.True(accepted);
 		Assert.True(50f == result.Reputation, "no preference bonus for a free item");
@@ -180,15 +180,17 @@ public class TradeStockMachineTests
 		{
 			Items =
 			[
-				new TraderItemMsg { Id = "water", Value = 10, Preference = TradeStockMachine.PreferenceIndifferent },
-				new TraderItemMsg { Id = "water", Value = 10, Preference = TradeStockMachine.PreferenceIndifferent },
+				new TraderItemMsg { Id = "water", Value = 10, Preference = TradeStockMachine.PreferenceWantsTrade },
+				new TraderItemMsg { Id = "water", Value = 20, Preference = 2 }, // WantsKeep
 			],
 		};
 
-		var (accepted, result) = TradeStockMachine.TryPurchase(state, "water", price: 10);
+		var (accepted, result) = TradeStockMachine.TryPurchase(state, offerIndex: 1, price: 30);
 
 		Assert.True(accepted);
-		Assert.Single(result.Items);
+		Assert.Same(state.Items[0], Assert.Single(result.Items));
+		Assert.Equal(70f, result.ValueGiven);
+		Assert.Equal(state.Reputation, result.Reputation);
 	}
 
 	// ---- TryGiveItem (TraderScript.cs:604-639) ----

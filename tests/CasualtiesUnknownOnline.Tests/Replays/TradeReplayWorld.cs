@@ -24,7 +24,7 @@ internal sealed class TradeReplayWorld : IDisposable
 	private const ulong LobbyId = 9001;
 
 	private readonly List<TraderStateMsg> _received = [];
-	private readonly List<TraderStateMsg> _hostBroadcasts = [];
+	private readonly List<byte> _hostOutcomes = [];
 
 	private TradeReplayWorld(SimulationDriver driver, TestNode host, TestNode guest, SimTraderHost trader)
 	{
@@ -47,21 +47,20 @@ internal sealed class TradeReplayWorld : IDisposable
 	{
 		get
 		{
-			lock (_hostBroadcasts)
+			lock (_hostOutcomes)
 			{
-				return _hostBroadcasts.Count;
+				return _hostOutcomes.Count;
 			}
 		}
 	}
 
-	/// <summary>The latest authoritative overwrite the host produced (the immediate-result surface).</summary>
-	internal TraderStateMsg? LastHostBroadcast
+	internal byte LastHostRejection
 	{
 		get
 		{
-			lock (_hostBroadcasts)
+			lock (_hostOutcomes)
 			{
-				return _hostBroadcasts.Count > 0 ? _hostBroadcasts[_hostBroadcasts.Count - 1] : null;
+				return _hostOutcomes[_hostOutcomes.Count - 1];
 			}
 		}
 	}
@@ -89,6 +88,8 @@ internal sealed class TradeReplayWorld : IDisposable
 			}
 		}
 	}
+
+	internal TraderStateMsg? LastPurchaseReceipt { get; private set; }
 
 	/// <summary>Resolve a replay-file node alias (trade files use host/g1 — g1 is the guest).</summary>
 	internal TestNode Node(string alias) => alias switch
@@ -119,25 +120,33 @@ internal sealed class TradeReplayWorld : IDisposable
 		var hostWorld = host.Services.GetRequiredService<IWorldControl>();
 		hostWorld.TraderActionReceived += (sender, msg) =>
 		{
-			// The production TradeStateSync.OnTraderActionReceived shape: the
-			// real machine executes the trader-side change, then the
-			// authoritative full overwrite (with the rejection marker) goes out.
-			var rejected = trader.Execute(sender, msg);
-			var state = trader.ToStateMsg();
-			state.RejectedAction = rejected;
-			lock (world._hostBroadcasts)
+			var (state, receipt) = trader.ApplyReport(sender, msg);
+			if (state is not null)
 			{
-				world._hostBroadcasts.Add(state);
+				lock (world._hostOutcomes)
+				{
+					world._hostOutcomes.Add(receipt?.RejectedAction ?? state.RejectedAction);
+				}
+				hostWorld.BroadcastTraderState(state);
 			}
-
-			hostWorld.BroadcastTraderState(state);
+			if (receipt is not null)
+			{
+				hostWorld.SendTraderState(sender, receipt);
+			}
 		};
 
 		guest.Services.GetRequiredService<IWorldControl>().TraderStateReceived += msg =>
 		{
 			lock (world._received)
 			{
-				world._received.Add(msg);
+				if (msg.PurchaseId == Guid.Empty)
+				{
+					world._received.Add(msg);
+				}
+				else
+				{
+					world.LastPurchaseReceipt = msg;
+				}
 			}
 		};
 
@@ -145,8 +154,11 @@ internal sealed class TradeReplayWorld : IDisposable
 	}
 
 	/// <summary>One locally-executed trader interaction reported over the wire.</summary>
-	internal void Report(TestNode guest, TraderActionMsg msg) =>
+	internal void Report(TestNode guest, TraderActionMsg msg)
+	{
+		Trader.PreparePurchase(msg);
 		guest.Services.GetRequiredService<IWorldControl>().SendTraderAction(msg);
+	}
 
 	/// <summary>The received overwrite equals the host's authoritative state (full-fidelity comparison — every field, every stock entry).</summary>
 	internal bool IsConverged(TraderStateMsg received)

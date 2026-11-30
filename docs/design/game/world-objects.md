@@ -47,6 +47,12 @@ stock and credit intact and lowers reputation by two (`TraderScript.cs:815-825`)
 `PurchaseDeclined`. The host can apply the reputation change even when its credit is already high enough to buy the
 item. A completed native sale produces a separate `Purchase` report.
 
+The host matches the purchased listing by item type, value, preference and bought flag, then computes the native
+price from that listing. A sale removes exactly one matching offer. Native auto-pickup still decides whether the
+product is carried, packed or left on the ground. The purchase hook keeps the object passed into auto-pickup so the
+buyer's receipt can retire that exact product on refusal. The receipt identifies one purchase and goes to its buyer.
+Retrying a report returns the same outcome for that buyer within the session.
+
 Two boxed IP clients on game build `26666273` and CUO Debug `ce5791ce4` reproduced both issues. With guest credit
 staged at 0 and host credit at 60, the guest clicked the native kneepads button and its item count stayed at 4. The
 host applied a purchase, reduced credit from 60 to 51 and removed one of 17 offers. In the same session, invoking
@@ -65,6 +71,14 @@ kept four items, both clients converged to 16 offers and credit 60, and reputati
 offer was replaced kept the same counts and credit. Clicking the current trowel button added one guest item, removed one
 offer, and left 46 credit on both clients. Run `trade-overlay-fixed-20261130-02` took 42.6 s through cleanup and included
 the registered `trader` case. The case and inter-case log windows recorded zero errors in the report.
+
+### Three-client purchase reproduction
+
+On Debug `ed2465bde`, the host's two offers for a trowel had native prices of 7 and 30. Buying the second offer on
+the first guest spent 30 locally, but the host spent 7 and kept the offer priced at 30. The same guest then bought
+the last available offer. After the host refused the second guest's stale copy of that offer, the first guest lost
+its already purchased trowel. A separate refusal with the second guest's inventory full left the resulting trowel
+on the ground. The probe staged the offers, credit, stale copy and filled slots, then invoked the native buy buttons.
 
 ## Loot pools
 

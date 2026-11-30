@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -19,7 +20,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// (<see cref="TradeExecutor"/>) and broadcasts the full state overwrite to
 /// every member (the acting side included — its provisional local state is
 /// replaced, which also rolls back a rejected concurrent purchase); the guests
-/// apply the overwrite. The deterministic game paths (hostility MoveTowards,
+/// apply the overwrite. A purchase receipt goes only to its buyer and resolves
+/// the exact item created by that report. The deterministic game paths (hostility MoveTowards,
 /// LightBroken's flat -40, the last-slept bump) run on both sides from the
 /// broadcasted base. A 5 s reliable fallback covers new layers and members
 /// who were not in world when an interaction broadcast happened; the shared
@@ -39,7 +41,8 @@ internal sealed class TradeStateSync(
 	private readonly AdaptiveStreamRateService _adaptiveRates = adaptiveRates;
 	private readonly ILogger<TradeStateSync> _log = log;
 	private float _lastSnapshot;
-	private Item? _pendingPurchase; // the acting side's last locally-bought item — destroyed on a rejected purchase (the overwrite alone would leave it in the inventory)
+	private readonly Dictionary<Guid, Item> _pendingPurchases = [];
+	private readonly TradePurchaseReceipts _purchaseReceipts = new();
 
 	internal void BindToSession()
 	{
@@ -56,7 +59,8 @@ internal sealed class TradeStateSync(
 	internal void ResetSessionState()
 	{
 		_lastSnapshot = 0;
-		_pendingPurchase = null;
+		_pendingPurchases.Clear();
+		_purchaseReceipts.Clear();
 		_executor.ResetSessionState();
 	}
 
@@ -100,7 +104,8 @@ internal sealed class TradeStateSync(
 	/// overwrite. Guest: report it — the host executes the trader-side change
 	/// and broadcasts; the acting side's provisional state is overwritten.
 	/// </summary>
-	internal void OnTraderActionReported(TraderScript trader, TraderActionKind action, string itemId, ulong itemInstanceId, int itemValue, Item? purchaseItem)
+	internal void OnTraderActionReported(TraderScript trader, TraderActionKind action, string itemId, ulong itemInstanceId, int itemValue,
+		(TraderItem Offer, Item Product)? purchase)
 	{
 		if (!_session.SessionActive || trader == null) // Unity object — ==
 		{
@@ -115,21 +120,22 @@ internal sealed class TradeStateSync(
 			return;
 		}
 
-		if (action == TraderActionKind.Purchase)
-		{
-			_pendingPurchase = purchaseItem;
-		}
-
 		var body = PlayerCamera.main.body;
 		var msg = new TraderActionMsg
 		{
 			Action = action,
-			Position = new NetVector2Msg(trader.transform.position.x, trader.transform.position.y),
 			ItemId = itemId,
 			ItemInstanceId = itemInstanceId,
 			ItemValue = itemValue,
+			Position = new NetVector2Msg(trader.transform.position.x, trader.transform.position.y),
 			PlayerFlags = ComputePlayerFlags(body),
 		};
+		if (purchase is { } sale)
+		{
+			msg.PurchaseId = Guid.NewGuid();
+			msg.PurchaseOffer = TradeExecutor.CaptureOffer(sale.Offer);
+			_pendingPurchases.Add(msg.PurchaseId, sale.Product);
+		}
 		if (action == TraderActionKind.MeetPlayer)
 		{
 			(msg.ReputationOffset, msg.ReputationScale, msg.ReputationPostOffset) = ComputeReputationChain(body);
@@ -140,7 +146,7 @@ internal sealed class TradeStateSync(
 			action, msg.Position.X, msg.Position.Y, itemId, itemInstanceId, itemValue);
 	}
 
-	/// <summary>Host: a guest's interaction arrived — execute the trader-side change and broadcast the authoritative state (with the rejection marker when the stock was already consumed).</summary>
+	/// <summary>Apply the guest's trader-side change and broadcast the current stock and values.</summary>
 	private void OnTraderActionReceived(ulong sender, TraderActionMsg msg)
 	{
 		if (_session.Role != SessionRole.Host || !_session.SessionActive)
@@ -149,6 +155,12 @@ internal sealed class TradeStateSync(
 		}
 
 		var trader = FindTraderAt(msg.Position);
+		if (msg.Action == TraderActionKind.Purchase)
+		{
+			FinishPurchaseReport(sender, trader, msg);
+			return;
+		}
+
 		if (trader == null) // Unity object — ==
 		{
 			_log.LogWarning("[Trade] trader not found at ({X:0.0},{Y:0.0}) — dropped.", msg.Position.X, msg.Position.Y);
@@ -158,7 +170,6 @@ internal sealed class TradeStateSync(
 		var accepted = msg.Action switch
 		{
 			TraderActionKind.MeetPlayer => Execute(() => _executor.ExecuteMeetPlayer(trader, msg), true),
-			TraderActionKind.Purchase => _executor.ExecutePurchase(trader, msg.ItemId),
 			TraderActionKind.PurchaseDeclined => Execute(() => _executor.ApplyPurchaseDecline(trader, msg.ItemId), true),
 			TraderActionKind.GiveItem => _executor.ExecuteGiveItem(trader, sender, msg.ItemInstanceId, msg.ItemValue),
 			TraderActionKind.Haggle => Execute(() => _executor.ExecuteHaggle(trader), true),
@@ -169,15 +180,43 @@ internal sealed class TradeStateSync(
 		};
 
 		_world.BroadcastTraderState(BuildStateMsg(trader, accepted ? (byte)0 : (byte)msg.Action));
+		RefreshTradeUi(trader);
 		_log.LogInformation("[Trade] executed action={Action} by={Sender} trader=({X:0.0},{Y:0.0}) acceptedAsClaimed={Accepted} rep={Rep} items={N}.",
 			msg.Action, sender, msg.Position.X, msg.Position.Y, accepted, trader.reputation, trader.items.Count);
 	}
 
-	/// <summary>Guest: the host's authoritative state arrived — overwrite the local trader (fields + stock), roll back a rejected purchase, refresh the open trade UI.</summary>
+	private void FinishPurchaseReport(ulong buyer, TraderScript? trader, TraderActionMsg msg)
+	{
+		if (_purchaseReceipts.Resolve(buyer, msg, offer => trader != null && _executor.ExecutePurchase(trader, offer)) is not { } result)
+		{
+			return;
+		}
+
+		if (result.FirstReport)
+		{
+			if (trader != null) // Unity object — ==
+			{
+				_world.BroadcastTraderState(BuildStateMsg(trader, 0));
+				RefreshTradeUi(trader);
+			}
+			_log.LogInformation("[Trade] executed action=Purchase by={Buyer} trader=({X:0.0},{Y:0.0}) acceptedAsClaimed={Accepted} purchase={Purchase}.",
+				buyer, msg.Position.X, msg.Position.Y, result.Receipt.RejectedAction == 0, msg.PurchaseId);
+		}
+
+		_world.SendTraderState(buyer, result.Receipt);
+	}
+
+	/// <summary>Apply a full trader state or resolve one local purchase receipt.</summary>
 	private void OnTraderStateReceived(TraderStateMsg msg)
 	{
 		if (_session.Role == SessionRole.Host)
 		{
+			return;
+		}
+
+		if (msg.PurchaseId != Guid.Empty)
+		{
+			ApplyPurchaseReceipt(msg);
 			return;
 		}
 
@@ -189,32 +228,23 @@ internal sealed class TradeStateSync(
 		}
 
 		var localTotalBefore = trader.totalValueGiven;
+		var fields = Traverse.Create(trader);
+		var visibleFieldsChanged = trader.reputation != msg.Reputation || trader.valueGiven != msg.ValueGiven
+			|| localTotalBefore != msg.TotalValueGiven || fields.Field("freeAmount").GetValue<int>() != msg.FreeAmount
+			|| fields.Field("freeDressing").GetValue<bool>() != msg.FreeDressing;
 		trader.reputation = msg.Reputation;
 		trader.hostility = msg.Hostility;
 		trader.valueGiven = msg.ValueGiven;
 		trader.totalValueGiven = msg.TotalValueGiven;
-		var fields = Traverse.Create(trader);
 		fields.Field("freeAmount").SetValue(msg.FreeAmount);
 		fields.Field("freeDressing").SetValue(msg.FreeDressing);
 		fields.Field("didHug").SetValue(msg.DidHug);
 		trader.didMove = msg.DidMove;
 		trader.startedConvo = msg.StartedConvo;
 		trader.haggleAmount = msg.HaggleAmount;
-		trader.items = [.. msg.Items.Select(i => new TraderItem
-		{
-			id = i.Id,
-			value = i.Value,
-			preference = (TraderScript.TraderItemPreference)i.Preference,
-			bought = i.Bought,
-		})];
+		var stockChanged = TradeExecutor.ApplyStock(trader, msg.Items);
 
-		if (msg.RejectedAction == (byte)TraderActionKind.Purchase && _pendingPurchase != null) // Unity object — ==
-		{
-			_log.LogInformation("[Trade] rejected purchase — rolling back the locally bought item {Item}.", _pendingPurchase.id);
-			Object.Destroy(_pendingPurchase.gameObject); // its item domain report (no instance id, a backpack item) is a no-op
-			_pendingPurchase = null;
-		}
-		else if (msg.RejectedAction != 0)
+		if (msg.RejectedAction == (byte)TraderActionKind.GiveItem)
 		{
 			// A give's marker means "the claim was not taken as it stood": 0 credit is a refusal, a
 			// positive delta is the host's own lower number (the item's row is a frame behind).
@@ -223,7 +253,25 @@ internal sealed class TradeStateSync(
 				msg.RejectedAction, applied, localTotalBefore, msg.TotalValueGiven);
 		}
 
-		RefreshTradeUi(trader);
+		if (visibleFieldsChanged || stockChanged)
+		{
+			RefreshTradeUi(trader);
+		}
+	}
+
+	private void ApplyPurchaseReceipt(TraderStateMsg msg)
+	{
+		if (!_pendingPurchases.TryGetValue(msg.PurchaseId, out var item))
+		{
+			return;
+		}
+
+		_pendingPurchases.Remove(msg.PurchaseId);
+		if (msg.RejectedAction == (byte)TraderActionKind.Purchase && item != null) // Unity object — ==
+		{
+			_log.LogInformation("[Trade] rejected purchase {Purchase} — retiring its {Item}.", msg.PurchaseId, item.id);
+			Object.Destroy(item.gameObject);
+		}
 	}
 
 	private static void RefreshTradeUi(TraderScript trader)
@@ -255,13 +303,7 @@ internal sealed class TradeStateSync(
 			StartedConvo = trader.startedConvo,
 			HaggleAmount = trader.haggleAmount,
 			RejectedAction = rejectedAction,
-			Items = [.. trader.items.Select(i => new TraderItemMsg
-			{
-				Id = i.id,
-				Value = i.value,
-				Preference = (byte)i.preference,
-				Bought = i.bought,
-			})],
+			Items = [.. trader.items.Select(TradeExecutor.CaptureOffer)],
 		};
 	}
 

@@ -1,3 +1,4 @@
+using System;
 using ProtoBuf;
 
 namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -13,10 +14,8 @@ namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 /// the fallback stays reliable so an older full-state frame cannot arrive
 /// after a newer interaction result. Position-keyed like the entity events — both
 /// sides generated the same trader at the same place (WorldGeneration.cs:
-/// 3438-3447). <see cref="RejectedAction"/> is the concurrent-purchase
-/// refusal: the acting side already created the item locally (its only spawn),
-/// and a refusal means the host's stock was already consumed — the acting side
-/// destroys its copy on apply.
+/// 3438-3447). A nonempty <see cref="PurchaseId"/> identifies a separate,
+/// buyer-only receipt carried on the same ordered channel as the full state.
 /// </summary>
 [ProtoContract]
 public sealed class TraderStateMsg
@@ -55,10 +54,14 @@ public sealed class TraderStateMsg
 	[ProtoMember(11)]
 	public float HaggleAmount { get; set; }
 
-	/// <summary>0 = none; otherwise the rejected action kind (Purchase) — the acting side rolls back its local effect.</summary>
+	/// <summary>0 means success. A purchase refusal in a receipt applies only to the purchase it names.</summary>
 	[ProtoMember(12)]
 	public byte RejectedAction { get; set; }
 
 	[ProtoMember(13)]
 	public TraderItemMsg[] Items { get; set; } = [];
+
+	/// <summary>A nonempty ID makes this frame a purchase receipt with no stock state to apply.</summary>
+	[ProtoMember(14)]
+	public Guid PurchaseId { get; set; }
 }

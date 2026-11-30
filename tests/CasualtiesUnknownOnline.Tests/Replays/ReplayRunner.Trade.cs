@@ -13,8 +13,8 @@ namespace CasualtiesUnknownOnline.Tests.Replays;
 /// executed interaction = one TraderActionMsg), the shared fault/clearfault
 /// actions and the trade-domain assertions. The SimTrace result is the
 /// immediate host-executor surface: Committed(1) = the authoritative
-/// overwrite was produced and accepted, Rejected(kind) = the overwrite
-/// carried a rejection marker, Sent = the report is still in flight under a
+/// overwrite was produced and accepted, Rejected(kind) = the host sent a
+/// rejection marker, Sent = the report is still in flight under a
 /// link fault (the later convergence assertion is the verdict).
 /// </summary>
 internal static partial class ReplayRunner
@@ -59,13 +59,8 @@ internal static partial class ReplayRunner
 		var newBroadcasts = world.HostBroadcastCount - beforeBroadcasts;
 		if (newBroadcasts > 0)
 		{
-			var last = world.LastHostBroadcast;
-			if (last is null)
-			{
-				throw new InvalidOperationException("host broadcast count advanced without a broadcast being recorded");
-			}
-
-			var result = last.RejectedAction == 0 ? "Committed(1)" : $"Rejected({last.RejectedAction})";
+			var rejection = world.LastHostRejection;
+			var result = rejection == 0 ? "Committed(1)" : $"Rejected({rejection})";
 			simTrace.End(op, 0, "trade", result, $"Trade:{msg.Action}");
 		}
 		else
@@ -213,11 +208,17 @@ internal static partial class ReplayRunner
 		{
 			"trade_received" => () => world.Node(step.Args[1]) == world.Guest && world.ReceivedCount == Count(step, 2),
 			"trade_converged" => () => world.Node(step.Args[1]) == world.Guest && world.LastReceived is { } received && world.IsConverged(received),
-			"trade_rejected" => () => world.Node(step.Args[1]) == world.Guest && world.LastReceived is { } state && state.RejectedAction == TradeAction(step, 2),
+			"trade_rejected" => () => world.Node(step.Args[1]) == world.Guest &&
+				RejectedAction(world, step) == TradeAction(step, 2),
 			_ => throw new InvalidOperationException($"unknown assertion '{kind}' (trade_received / trade_converged / trade_rejected)"),
 		};
 		RunExpectation(world.Driver, step, predicate, () => ActualState(world, step));
 	}
+
+	private static byte? RejectedAction(TradeReplayWorld world, ReplayStep step) =>
+		TradeAction(step, 2) == (byte)TraderActionKind.Purchase
+			? world.LastPurchaseReceipt?.RejectedAction
+			: world.LastReceived?.RejectedAction;
 
 	private static byte TradeAction(ReplayStep step, int index) =>
 		step.Args[index] switch
@@ -241,8 +242,8 @@ internal static partial class ReplayRunner
 			"trade_converged" => world.LastReceived is { } received && world.IsConverged(received)
 				? "g1's latest state converged"
 				: "g1's latest state has not converged to the host authority",
-			"trade_rejected" => world.LastReceived is { } state
-				? $"g1's latest RejectedAction = {state.RejectedAction} (expected {step.Args[2]})"
+			"trade_rejected" => RejectedAction(world, step) is { } rejected
+				? $"g1's latest RejectedAction = {rejected} (expected {step.Args[2]})"
 				: "g1 has received no TraderState yet",
 			_ => string.Empty,
 		};

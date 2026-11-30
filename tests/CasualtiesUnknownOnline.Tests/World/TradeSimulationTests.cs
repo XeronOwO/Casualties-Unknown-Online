@@ -11,9 +11,7 @@ using Xunit;
 namespace CasualtiesUnknownOnline.Tests.World;
 
 /// <summary>
-/// Phase-2 trade-domain simulation — the trade domain's acceptance (the
-/// deployed feature was never acceptance-verified against the game; the
-/// simulation covers its sync logic): a guest's interaction reports over the
+/// A guest's interaction reports over the
 /// real wire path, the HOST executes the trader-side change through the real
 /// TradeStockMachine (the GameAdapter shell's pure re-creation) and broadcasts
 /// the authoritative overwrite; the guest's received state must CONVERGE to
@@ -36,7 +34,8 @@ public class TradeSimulationTests
 	internal static readonly TraderActionKind[] RandomActionKinds =
 		(TraderActionKind[])Enum.GetValues(typeof(TraderActionKind));
 
-	private sealed record SimSession(TestNode Host, TestNode Guest, SimTraderHost Trader, List<TraderStateMsg> Received, Func<int> ReceivedCount, List<TraderStateMsg> HostBroadcasts);
+	private sealed record SimSession(TestNode Host, TestNode Guest, SimTraderHost Trader, List<TraderStateMsg> Received,
+		Func<int> ReceivedCount, List<TraderStateMsg> HostBroadcasts, List<TraderStateMsg> Receipts);
 
 	private static TradeStockState InitialState() => SimTraderHost.CreateDefaultState();
 
@@ -47,6 +46,7 @@ public class TradeSimulationTests
 		trader.JudgeItem(SimTraderHost.GiveFixtureInstanceId, GuestId, SimTraderHost.GiveFixtureValue); // the judged item the give claims are checked against
 		var received = new List<TraderStateMsg>();
 		var hostBroadcasts = new List<TraderStateMsg>();
+		var receipts = new List<TraderStateMsg>();
 		var world = host.Services.GetRequiredService<IWorldControl>();
 
 		// The host executor: a guest's interaction → the real machine → the
@@ -55,15 +55,20 @@ public class TradeSimulationTests
 		// the guest's received sequence against the host's broadcast sequence.
 		world.TraderActionReceived += (sender, msg) =>
 		{
-			var rejected = trader.Execute(sender, msg);
-			var state = trader.ToStateMsg();
-			state.RejectedAction = rejected;
-			lock (hostBroadcasts)
+			var (state, receipt) = trader.ApplyReport(sender, msg);
+			if (state is not null)
 			{
-				hostBroadcasts.Add(state);
+				lock (hostBroadcasts)
+				{
+					hostBroadcasts.Add(state);
+				}
+				world.BroadcastTraderState(state);
 			}
 
-			world.BroadcastTraderState(state);
+			if (receipt is not null)
+			{
+				world.SendTraderState(sender, receipt);
+			}
 		};
 
 		// The guest's apply side: every authoritative overwrite the guest receives.
@@ -71,7 +76,7 @@ public class TradeSimulationTests
 		{
 			lock (received)
 			{
-				received.Add(msg);
+				(msg.PurchaseId == Guid.Empty ? received : receipts).Add(msg);
 			}
 		};
 
@@ -81,11 +86,14 @@ public class TradeSimulationTests
 			{
 				return received.Count;
 			}
-		}, hostBroadcasts);
+		}, hostBroadcasts, receipts);
 	}
 
-	private static void Report(TestNode guest, TraderActionMsg msg) =>
-		guest.Services.GetRequiredService<IWorldControl>().SendTraderAction(msg);
+	private static void Report(SimSession session, TraderActionMsg msg)
+	{
+		session.Trader.PreparePurchase(msg);
+		session.Guest.Services.GetRequiredService<IWorldControl>().SendTraderAction(msg);
+	}
 
 	/// <summary>The guest's received state must equal the authoritative state
 	/// (full overwrite — every field, every stock entry). The rejection marker is
@@ -117,7 +125,7 @@ public class TradeSimulationTests
 	{
 		var s = CreateTradeSession();
 		var before = s.ReceivedCount();
-		Report(s.Guest, new TraderActionMsg { Action = TraderActionKind.MeetPlayer, Position = new NetVector2Msg(SimTraderHost.TraderPosX, SimTraderHost.TraderPosY) });
+		Report(s, new TraderActionMsg { Action = TraderActionKind.MeetPlayer, Position = new NetVector2Msg(SimTraderHost.TraderPosX, SimTraderHost.TraderPosY) });
 
 		var driver = new SimulationDriver(s.Guest.Clock, s.Guest.Transport.Network, s.Host, s.Guest);
 		driver.TickUntil(() => s.ReceivedCount() > before, maxMs: 1000);
@@ -132,36 +140,36 @@ public class TradeSimulationTests
 		var s = CreateTradeSession();
 		var driver = new SimulationDriver(s.Guest.Clock, s.Guest.Transport.Network, s.Host, s.Guest);
 
-		Report(s.Guest, new TraderActionMsg { Action = TraderActionKind.MeetPlayer, Position = Pos() });
+		Report(s, new TraderActionMsg { Action = TraderActionKind.MeetPlayer, Position = Pos() });
 		driver.TickUntil(() => s.ReceivedCount() >= 1, maxMs: 1000);
 		AssertConverged(s.Received[0], s.Trader.ToStateMsg());
 
 		// A successful purchase: the +7 WantsTrade rep bump, the entry removed.
-		Report(s.Guest, new TraderActionMsg { Action = TraderActionKind.Purchase, Position = Pos(), ItemId = "bandage" });
+		Report(s, new TraderActionMsg { Action = TraderActionKind.Purchase, Position = Pos(), ItemId = "bandage" });
 		driver.TickUntil(() => s.ReceivedCount() >= 2, maxMs: 1000);
 		AssertConverged(s.Received[1], s.Trader.ToStateMsg());
 		Assert.True(s.Trader.State.Items.All(i => i.Id != "bandage"), "the sold entry is removed");
 
 		// A give — the credit lands (still under the 60 cap), judged against the
 		// host's own row for the item the report names.
-		Report(s.Guest, new TraderActionMsg { Action = TraderActionKind.GiveItem, Position = Pos(), ItemInstanceId = SimTraderHost.GiveFixtureInstanceId, ItemValue = SimTraderHost.GiveFixtureValue });
+		Report(s, new TraderActionMsg { Action = TraderActionKind.GiveItem, Position = Pos(), ItemInstanceId = SimTraderHost.GiveFixtureInstanceId, ItemValue = SimTraderHost.GiveFixtureValue });
 		driver.TickUntil(() => s.ReceivedCount() >= 3, maxMs: 1000);
 		AssertConverged(s.Received[2], s.Trader.ToStateMsg());
 
 		// The haggle, the threaten (no gun), the hug, the move.
-		Report(s.Guest, new TraderActionMsg { Action = TraderActionKind.Haggle, Position = Pos() });
+		Report(s, new TraderActionMsg { Action = TraderActionKind.Haggle, Position = Pos() });
 		driver.TickUntil(() => s.ReceivedCount() >= 4, maxMs: 1000);
 		AssertConverged(s.Received[3], s.Trader.ToStateMsg());
 
-		Report(s.Guest, new TraderActionMsg { Action = TraderActionKind.Threaten, Position = Pos() });
+		Report(s, new TraderActionMsg { Action = TraderActionKind.Threaten, Position = Pos() });
 		driver.TickUntil(() => s.ReceivedCount() >= 5, maxMs: 1000);
 		AssertConverged(s.Received[4], s.Trader.ToStateMsg());
 
-		Report(s.Guest, new TraderActionMsg { Action = TraderActionKind.Hug, Position = Pos() });
+		Report(s, new TraderActionMsg { Action = TraderActionKind.Hug, Position = Pos() });
 		driver.TickUntil(() => s.ReceivedCount() >= 6, maxMs: 1000);
 		AssertConverged(s.Received[5], s.Trader.ToStateMsg());
 
-		Report(s.Guest, new TraderActionMsg { Action = TraderActionKind.MoveTo, Position = Pos() });
+		Report(s, new TraderActionMsg { Action = TraderActionKind.MoveTo, Position = Pos() });
 		driver.TickUntil(() => s.ReceivedCount() >= 7, maxMs: 1000);
 		AssertConverged(s.Received[6], s.Trader.ToStateMsg());
 	}
@@ -172,7 +180,7 @@ public class TradeSimulationTests
 		var s = CreateTradeSession();
 		var before = s.Trader.State;
 		var driver = new SimulationDriver(s.Guest.Clock, s.Guest.Transport.Network, s.Host, s.Guest);
-		Report(s.Guest, new TraderActionMsg { Action = TraderActionKind.PurchaseDeclined, Position = Pos(), ItemId = "bandage" });
+		Report(s, new TraderActionMsg { Action = TraderActionKind.PurchaseDeclined, Position = Pos(), ItemId = "bandage" });
 		driver.TickUntil(() => s.ReceivedCount() >= 1, maxMs: 1000);
 
 		var result = Assert.Single(s.Received);
@@ -184,20 +192,40 @@ public class TradeSimulationTests
 	}
 
 	[Fact]
-	public void Purchase_BeyondCredit_RejectedMarkerArrives()
+	public void Purchase_BeyondCredit_BuyerReceivesMatchingRejection()
 	{
 		var s = CreateTradeSession();
 		var driver = new SimulationDriver(s.Guest.Clock, s.Guest.Transport.Network, s.Host, s.Guest);
 
-		// The rifle costs 100, the credit is 50 — the purchase is refused and the
-		// marker must ride the broadcast (the acting side rolls its copy back).
-		Report(s.Guest, new TraderActionMsg { Action = TraderActionKind.Purchase, Position = Pos(), ItemId = "rifle" });
-		driver.TickUntil(() => s.ReceivedCount() >= 1, maxMs: 1000);
+		// The rifle costs 100 and the credit is 50.
+		var purchase = new TraderActionMsg { Action = TraderActionKind.Purchase, Position = Pos(), ItemId = "rifle" };
+		Report(s, purchase);
+		driver.TickUntil(() => s.ReceivedCount() == 1 && s.Receipts.Count == 1, maxMs: 1000);
 
-		Assert.True(s.Received[0].RejectedAction == (byte)TraderActionKind.Purchase, $"rejected marker expected, got {s.Received[0].RejectedAction}");
+		Assert.Equal(0, s.Received[0].RejectedAction);
+		Assert.Equal(purchase.PurchaseId, s.Receipts[0].PurchaseId);
+		Assert.Equal((byte)TraderActionKind.Purchase, s.Receipts[0].RejectedAction);
 		AssertConverged(s.Received[0], s.Trader.ToStateMsg());
 		Assert.True(s.Trader.State.Items.Any(i => i.Id == "rifle"), "the refused item stays in stock");
 		Assert.True(Math.Abs(s.Trader.State.Reputation - (100f - 2f)) < 0.001f, "the refusal penalty (TraderScript.cs:800) applies");
+	}
+
+	[Fact]
+	public void Purchase_RetransmittedReport_RepeatsReceiptWithoutSpendingAgain()
+	{
+		var s = CreateTradeSession();
+		var driver = new SimulationDriver(s.Guest.Clock, s.Guest.Transport.Network, s.Host, s.Guest);
+		var purchase = new TraderActionMsg { Action = TraderActionKind.Purchase, Position = Pos(), ItemId = "bandage" };
+		Report(s, purchase);
+		Report(s, purchase);
+		driver.TickUntil(() => s.Receipts.Count == 2, maxMs: 1000);
+
+		AssertConverged(Assert.Single(s.Received), s.Trader.ToStateMsg());
+		Assert.All(s.Receipts, receipt =>
+		{
+			Assert.Equal(purchase.PurchaseId, receipt.PurchaseId);
+			Assert.Equal(0, receipt.RejectedAction);
+		});
 	}
 
 	[Fact]
@@ -208,7 +236,7 @@ public class TradeSimulationTests
 		var before = (int)s.Trader.State.TotalValueGiven;
 
 		// The item is worth 20 on the host's own record; the report claims 60.
-		Report(s.Guest, new TraderActionMsg
+		Report(s, new TraderActionMsg
 		{
 			Action = TraderActionKind.GiveItem,
 			Position = Pos(),
@@ -231,7 +259,7 @@ public class TradeSimulationTests
 		var driver = new SimulationDriver(s.Guest.Clock, s.Host.Transport.Network, s.Host, s.Guest);
 		var before = (int)s.Trader.State.TotalValueGiven;
 
-		Report(s.Guest, new TraderActionMsg
+		Report(s, new TraderActionMsg
 		{
 			Action = TraderActionKind.GiveItem,
 			Position = Pos(),
@@ -251,7 +279,7 @@ public class TradeSimulationTests
 		var s = CreateTradeSession();
 		var driver = new SimulationDriver(s.Guest.Clock, s.Host.Transport.Network, s.Host, s.Guest);
 
-		Report(s.Guest, new TraderActionMsg
+		Report(s, new TraderActionMsg
 		{
 			Action = TraderActionKind.GiveItem,
 			Position = Pos(),
@@ -264,7 +292,7 @@ public class TradeSimulationTests
 
 		// The item is destroyed by the give; a repeat (a client that never sends
 		// its destroy report) must not credit the same instance again.
-		Report(s.Guest, new TraderActionMsg
+		Report(s, new TraderActionMsg
 		{
 			Action = TraderActionKind.GiveItem,
 			Position = Pos(),
@@ -286,7 +314,7 @@ public class TradeSimulationTests
 		var driver = new SimulationDriver(s.Guest.Clock, s.Host.Transport.Network, s.Host, s.Guest);
 		var before = (int)s.Trader.State.TotalValueGiven;
 
-		Report(s.Guest, new TraderActionMsg
+		Report(s, new TraderActionMsg
 		{
 			Action = TraderActionKind.GiveItem,
 			Position = Pos(),
@@ -308,9 +336,9 @@ public class TradeSimulationTests
 		s.Host.Transport.Network.SetFaults(HostId, GuestId, new LinkFaults { DelayMs = 400 });
 		var driver = new SimulationDriver(s.Guest.Clock, s.Host.Transport.Network, s.Host, s.Guest);
 
-		Report(s.Guest, new TraderActionMsg { Action = TraderActionKind.MeetPlayer, Position = Pos() });
-		Report(s.Guest, new TraderActionMsg { Action = TraderActionKind.Haggle, Position = Pos() });
-		Report(s.Guest, new TraderActionMsg { Action = TraderActionKind.MoveTo, Position = Pos() });
+		Report(s, new TraderActionMsg { Action = TraderActionKind.MeetPlayer, Position = Pos() });
+		Report(s, new TraderActionMsg { Action = TraderActionKind.Haggle, Position = Pos() });
+		Report(s, new TraderActionMsg { Action = TraderActionKind.MoveTo, Position = Pos() });
 		driver.TickUntil(() => s.ReceivedCount() >= 3, maxMs: 5000);
 
 		// The received sequence must be EXACTLY the host's broadcast sequence —
@@ -340,7 +368,7 @@ public class TradeSimulationTests
 		for (var step = 0; step < 40; step++)
 		{
 			var msg = RandomAction(rng, s.Trader);
-			Report(s.Guest, msg);
+			Report(s, msg);
 			expectedCount++;
 			driver.TickUntil(() => s.ReceivedCount() >= expectedCount, maxMs: 2000);
 

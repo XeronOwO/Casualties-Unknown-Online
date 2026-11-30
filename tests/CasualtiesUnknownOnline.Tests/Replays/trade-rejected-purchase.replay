@@ -1,7 +1,7 @@
 # Phase-4 replay archive — trade domain: a purchase the host cannot fill (the
 # rifle costs 100, the opening credit is 50). The acting side already ran the
 # game method locally, so the authoritative overwrite must carry the
-# rejection marker (Purchase) — the guest applies the marker and rolls its
+# buyer-only rejection receipt (Purchase) — the guest uses it to roll its
 # provisional copy back; the rifle stays in stock and the reputation penalty
 # is part of the converged state.
 #

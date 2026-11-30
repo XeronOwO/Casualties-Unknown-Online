@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -45,17 +46,16 @@ internal sealed class TradeExecutor(IItemControl items, ILogger<TradeExecutor> l
 	/// <summary>TryPurchase (TraderScript.cs:747-804): validate against the stock,
 	/// then charge and remove — WITHOUT creating the item (the acting side
 	/// created its copy; a second one would land in the wrong inventory).</summary>
-	internal bool ExecutePurchase(TraderScript trader, string itemId)
+	internal bool ExecutePurchase(TraderScript trader, TraderItemMsg offer)
 	{
-		var state = Read(trader);
-		var item = trader.items.FirstOrDefault(i => i.id == itemId); // the game's own entry — ItemPrice reads its preference/info
-		if (item == null)
+		var offerIndex = trader.items.FindIndex(item => MatchesOffer(item, offer));
+		if (offerIndex < 0)
 		{
 			return false;
 		}
 
-		var price = trader.ItemPrice(item);
-		var (accepted, result) = TradeStockMachine.TryPurchase(state, itemId, price);
+		var price = trader.ItemPrice(trader.items[offerIndex]);
+		var (accepted, result) = TradeStockMachine.TryPurchase(Read(trader), offerIndex, price);
 		Write(trader, result);
 		return accepted;
 	}
@@ -223,13 +223,7 @@ internal sealed class TradeExecutor(IItemControl items, ILogger<TradeExecutor> l
 			Character = trader.character,
 			BuildHealth = fields.Field("build").GetValue<BuildingEntity>().health,
 			MinHugReputation = trader.minHugReputation,
-			Items = [.. trader.items.Select(i => new TraderItemMsg
-			{
-				Id = i.id,
-				Value = i.value,
-				Preference = (byte)i.preference,
-				Bought = i.bought,
-			})],
+			Items = [.. trader.items.Select(CaptureOffer)],
 		};
 	}
 
@@ -246,12 +240,43 @@ internal sealed class TradeExecutor(IItemControl items, ILogger<TradeExecutor> l
 		trader.startedConvo = state.StartedConvo;
 		trader.didMove = state.DidMove;
 		trader.haggleAmount = state.HaggleAmount;
-		trader.items = [.. state.Items.Select(i => new TraderItem
+		ApplyStock(trader, state.Items);
+	}
+
+	internal static TraderItemMsg CaptureOffer(TraderItem item) => new()
+	{
+		Id = item.id,
+		Value = item.value,
+		Preference = (byte)item.preference,
+		Bought = item.bought,
+	};
+
+	private static bool MatchesOffer(TraderItem item, TraderItemMsg offer) =>
+		item.id == offer.Id && item.value == offer.Value && (byte)item.preference == offer.Preference && item.bought == offer.Bought;
+
+	internal static bool ApplyStock(TraderScript trader, IReadOnlyList<TraderItemMsg> offers)
+	{
+		var current = trader.items;
+		if (current is not null && current.Count == offers.Count)
+		{
+			var i = 0;
+			while (i < offers.Count && MatchesOffer(current[i], offers[i]))
+			{
+				i++;
+			}
+			if (i == offers.Count)
+			{
+				return false;
+			}
+		}
+
+		trader.items = [.. offers.Select(i => new TraderItem
 		{
 			id = i.Id,
 			value = i.Value,
 			preference = (TraderScript.TraderItemPreference)i.Preference,
 			bought = i.Bought,
 		})];
+		return true;
 	}
 }

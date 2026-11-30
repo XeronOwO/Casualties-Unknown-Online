@@ -1,3 +1,4 @@
+using System;
 using ProtoBuf;
 
 namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -23,7 +24,7 @@ public sealed class TraderActionMsg
 	[ProtoMember(2)]
 	public NetVector2Msg Position { get; set; } = new();
 
-	/// <summary>Purchase and PurchaseDeclined identify the stock entry by item type. The native bandage insertion can shift its list index.</summary>
+	/// <summary>Item type for the native interaction. A purchase also names the full offer.</summary>
 	[ProtoMember(3)]
 	public string ItemId { get; set; } = "";
 
@@ -80,6 +81,14 @@ public sealed class TraderActionMsg
 	/// </summary>
 	[ProtoMember(8)]
 	public byte PlayerFlags { get; set; }
+
+	/// <summary>Purchase: identifies one native sale at the acting client, independently of the created item's custody.</summary>
+	[ProtoMember(10)]
+	public Guid PurchaseId { get; set; }
+
+	/// <summary>Purchase: the listing the buyer selected. The host matches it against its own stock.</summary>
+	[ProtoMember(11)]
+	public TraderItemMsg? PurchaseOffer { get; set; }
 
 	public const byte FlagBleeding = 1;
 

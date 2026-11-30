@@ -80,6 +80,20 @@ the last available offer. After the host refused the second guest's stale copy o
 its already purchased trowel. A separate refusal with the second guest's inventory full left the resulting trowel
 on the ground. The probe staged the offers, credit, stale copy and filled slots, then invoked the native buy buttons.
 
+### Three-client purchase verification
+
+Three boxed IP clients on game build `26666273` and Debug `9ebe38db6` reran the same native buy paths. The
+buyer and host agreed on the selected price of 30 and kept the distinct offer priced at 7. The second buyer's stale offer
+produced a refusal receipt only on that buyer. Its provisional trowel disappeared and the first buyer kept both
+confirmed trowels. With no empty slot or fitting container, the refused ground item `35044130044` moved to
+`Terminal` in the host's table and disappeared from all three scenes. An accepted full-inventory purchase left
+trowel `39339097340` on the ground. The host recorded that ID as `World` and both peers saw it.
+
+Run `trade-purchase-edges-fixed-20261130-04` took 87.0 s through cleanup. It included `trader` and
+`two-member-continue`, with 2/2 passes and zero errors in the registered case and inter-case log windows.
+The contention fixture staged a stale offer after the first sale to make the ordering reproducible. The transport
+simulation also repeated a purchase report and received the original outcome twice with one stock update.
+
 ## Loot pools
 
 `ItemLootPool` builds a category → item-id table once from the whole item registry (`ItemLootPool.cs:10-27`); the

@@ -192,6 +192,26 @@ The Release ZIP for `776013bd3` has 41 entries, including both Steam runtime
 libraries. The acceptance driver is absent. The SHA-256 is
 `6C9570CEC3B3F4A5445AABE806BB928D2AC8FA9A6967CCB05843DD8FB52436F3`.
 
+### Laboratory operation through game input
+
+`lab-operation-input-20261130-03` used `776013bd3` with the panel cleanup
+in fixture `2b687bfcc`. The last-layer gate passed in 39.3 s. The guest's
+native escape coroutine entered the surgery room after the fixture placed
+the body at its entrance. Preparation also staged the anesthesia timer.
+The guest walked from X 287 to 304.52 with its movement binding and used the
+device with the native interact binding. Pointer aim and attack drags opened
+all four clamps. The guest kept the same body throughout those steps.
+
+The subsequent cargo drag lost its hold after moving the cargo to X 501.1.
+The guest's hand then hit UI child 5 while trying to grab the cargo again.
+The next trial measured its active raycast rectangle at 732 by 1,050 local
+units. The full operation through the fixture's staged input remains open.
+The earlier completion with staged hand targets is in the
+[release audit](../development/release-baseline-audit.md#milestone-after-frame-time-work).
+The two latest laboratory gate checks passed and the desktop settings matched
+after both trials. The desktop acceptance DLL was moved out intact and the
+ordinary `776013bd3` deployment was verified after cleanup.
+
 ## Gates
 
 Run the canonical commands from [`AGENTS.md`](../../AGENTS.md) before committing code

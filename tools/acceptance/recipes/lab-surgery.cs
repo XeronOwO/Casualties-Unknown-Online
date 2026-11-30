@@ -64,6 +64,7 @@
 	stage = game != null ? game.stage : -1, heldIndex, hoveredIndex,
 	panelSettled = game != null && main.minigameScreen.anchoredPosition.sqrMagnitude <= 4f,
 		offsetX = offset.x, offsetY = offset.y, centerX = center.x, centerY = center.y,
+		handX = main != null ? main.handPos.x : 0f,
 		scale = PlayerCamera.uiScale, targets, hitNames
 	});
 }))()

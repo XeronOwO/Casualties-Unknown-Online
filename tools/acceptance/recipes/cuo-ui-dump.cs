@@ -76,7 +76,8 @@
 		var txt = t.GetComponent<TMPro.TextMeshProUGUI>();
 		if (txt != null) {
 			var body = txt.text == null ? "" : txt.text;
-			if (body.Length > 30) { body = body.Substring(0, 30); }
+			// Keep the save-point count in the Worlds row, which follows the layer and player count.
+			if (body.Length > 96) { body = body.Substring(0, 96); }
 			sb.Append(",\"text\":\"").Append(body.Replace("\"", "'").Replace("\n", " ")).Append("\"");
 			sb.Append(",\"fontSize\":").Append(num(txt.fontSize));
 			sb.Append(",\"ray\":").Append(txt.raycastTarget ? "true" : "false");

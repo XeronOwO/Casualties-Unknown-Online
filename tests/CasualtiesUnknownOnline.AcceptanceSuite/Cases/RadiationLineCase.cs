@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 
@@ -27,40 +28,46 @@ internal sealed class RadiationLineCase : AcceptanceCase
 		context.Read("limit", limit);
 		Require(Boolean(limit, "ok"), "the layer limit could not be written: " + Raw(limit));
 
-		var time = await context.RecipeAsync("layer-time-set", cancellationToken, ("seconds", "600")).ConfigureAwait(false);
-		context.Read("layer-time", time);
-		Require(Boolean(time, "ok"), "the layer time could not be written: " + Raw(time));
-
-		// The line starts when each side sees the world past its limit; read each side until it is up.
-		var hostFirst = await WaitActiveAsync(context, false, cancellationToken).ConfigureAwait(false);
-		context.Read("host-line", hostFirst);
-		Require(Boolean(hostFirst, "active"), "the host's line never activated: " + Raw(hostFirst));
-
-		JsonElement? memberFirst = null;
-		for (var wait = 0; wait < 20; wait++)
+		try
 		{
-			memberFirst = await context.MemberRecipeAsync("radiation-line-state", cancellationToken).ConfigureAwait(false);
-			if (Boolean(memberFirst, "active"))
+			var time = await context.RecipeAsync("layer-time-set", cancellationToken, ("seconds", "600")).ConfigureAwait(false);
+			context.Read("layer-time", time);
+			Require(Boolean(time, "ok"), "the layer time could not be written: " + Raw(time));
+
+			await MeasureAsync(context, cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			await context.RecipeAsync("layer-limit-set", cancellationToken,
+				("seconds", Number(limit, "before").ToString("R", CultureInfo.InvariantCulture))).ConfigureAwait(false);
+		}
+	}
+
+	private static async Task MeasureAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		var clock = Stopwatch.StartNew();
+		using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(120));
+		(JsonElement? Host, JsonElement? Member) baseline;
+		do
+		{
+			baseline = await ReadBothAsync(context, cancellationToken).ConfigureAwait(false);
+			if (Aligned(baseline.Host, baseline.Member))
 			{
 				break;
 			}
-
-			await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
 		}
+		while (clock.Elapsed < TimeSpan.FromSeconds(10) && await tick.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
 
-		context.Read("member-line", memberFirst);
-		Require(Boolean(memberFirst, "active"), "the member's own client never shows the line: " + Raw(memberFirst));
-
-		// Two reads over one window: the clock must run and the height must fall on both sides.
-		var hostBefore = await context.RecipeAsync("radiation-line-state", cancellationToken).ConfigureAwait(false);
-		var memberBefore = await context.MemberRecipeAsync("radiation-line-state", cancellationToken).ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(GapMilliseconds), cancellationToken).ConfigureAwait(false);
-		var hostAfter = await context.RecipeAsync("radiation-line-state", cancellationToken).ConfigureAwait(false);
-		var memberAfter = await context.MemberRecipeAsync("radiation-line-state", cancellationToken).ConfigureAwait(false);
-
+		var (hostBefore, memberBefore) = baseline;
 		context.Read("host-before", hostBefore);
-		context.Read("host-after", hostAfter);
 		context.Read("member-before", memberBefore);
+		Require(Aligned(hostBefore, memberBefore), "the visible line never aligned on both clients: " + Raw(hostBefore) + " / " + Raw(memberBefore));
+
+		// Measure descent after both clients have received the same moving line.
+		await Task.Delay(TimeSpan.FromMilliseconds(GapMilliseconds), cancellationToken).ConfigureAwait(false);
+		var (hostAfter, memberAfter) = await ReadBothAsync(context, cancellationToken).ConfigureAwait(false);
+
+		context.Read("host-after", hostAfter);
 		context.Read("member-after", memberAfter);
 
 		var hostClock = Number(hostAfter, "timeGone") - Number(hostBefore, "timeGone");
@@ -80,30 +87,24 @@ internal sealed class RadiationLineCase : AcceptanceCase
 			apart <= Math.Max(2.0, larger * 0.25),
 			"the two views' lines fall at different rates over " + GapMilliseconds.ToString(CultureInfo.InvariantCulture) + " ms: host " + hostFall.ToString("0.##", CultureInfo.InvariantCulture) + ", member " + memberFall.ToString("0.##", CultureInfo.InvariantCulture));
 
+		Require(Math.Abs(Number(hostAfter, "lineY") - Number(memberAfter, "lineY")) <= 2,
+			"the line positions diverged across the sample: " + Raw(hostAfter) + " / " + Raw(memberAfter));
 		context.Note("host fell " + hostFall.ToString("0.##", CultureInfo.InvariantCulture) + " and member " + memberFall.ToString("0.##", CultureInfo.InvariantCulture) + " over " + GapMilliseconds.ToString(CultureInfo.InvariantCulture) + " ms");
-
-		// The limit is restored so a later case is not surprised by a world that already crossed it.
-		await context.RecipeAsync("layer-limit-set", cancellationToken, ("seconds", "10800")).ConfigureAwait(false);
 	}
 
-	private static async Task<JsonElement?> WaitActiveAsync(CaseContext context, bool member, CancellationToken cancellationToken)
+	private static async Task<(JsonElement? Host, JsonElement? Member)> ReadBothAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		JsonElement? last = null;
-		for (var wait = 0; wait < 20; wait++)
-		{
-			last = member
-				? await context.MemberRecipeAsync("radiation-line-state", cancellationToken).ConfigureAwait(false)
-				: await context.RecipeAsync("radiation-line-state", cancellationToken).ConfigureAwait(false);
-			if (Boolean(last, "active"))
-			{
-				return last;
-			}
-
-			await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
-		}
-
-		return last;
+		var readings = await Task.WhenAll(
+			context.RecipeAsync("radiation-line-state", cancellationToken),
+			context.MemberRecipeAsync("radiation-line-state", cancellationToken)).ConfigureAwait(false);
+		return (readings[0], readings[1]);
 	}
+
+	private static bool Aligned(JsonElement? host, JsonElement? member) =>
+		Boolean(host, "active") && Boolean(member, "active")
+		&& Number(host, "timeGone") > 0 && Number(member, "timeGone") > 0
+		&& Math.Abs(Number(host, "timeGone") - Number(member, "timeGone")) <= 0.3
+		&& Math.Abs(Number(host, "lineY") - Number(member, "lineY")) <= 1.5;
 
 	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";
 

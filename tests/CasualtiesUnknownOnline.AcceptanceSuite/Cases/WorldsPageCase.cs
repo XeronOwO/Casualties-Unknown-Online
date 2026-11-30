@@ -15,9 +15,9 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 /// </summary>
 internal sealed class WorldsPageCase : AcceptanceCase
 {
-	private static readonly Regex Retention = new("保留最新\\s*(\\d+)\\s*份备份", RegexOptions.CultureInvariant);
+	private static readonly Regex Retention = new(@"(?:保留最新\s*|Keeps the newest )(\d+)\s*(?:份备份|backup\(s\))", RegexOptions.CultureInvariant);
 
-	private static readonly Regex SavePoints = new("(\\d+)\\s*个存档点", RegexOptions.CultureInvariant);
+	private static readonly Regex SavePoints = new(@"(\d+)\s*(?:个存档点|save point\(s\))", RegexOptions.CultureInvariant);
 
 	public override string Name => "worlds-page";
 
@@ -32,63 +32,62 @@ internal sealed class WorldsPageCase : AcceptanceCase
 		await context.Session
 			.ActionAsync(context.Session.HostUrl, "open-window", cancellationToken)
 			.ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken).ConfigureAwait(false);
-		await context.Session
-			.ActionAsync(context.Session.HostUrl, "click", cancellationToken, ("-Control", "tab.worlds"))
-			.ConfigureAwait(false);
-
-		// The page is open when the window says so; the dump below is only the page the state names.
-		var state = await context.Session
-			.WaitUntilAsync(context.Session.HostUrl, candidate => Page(candidate).Contains("World", StringComparison.OrdinalIgnoreCase), TimeSpan.FromSeconds(5), cancellationToken)
-			.ConfigureAwait(false);
-		context.Read("state", state);
-		var page = Page(state);
-		Require(page.Contains("World", StringComparison.OrdinalIgnoreCase), "the worlds page did not open (page: '" + page + "')");
-
-		// A save can take a few seconds to land; the page is read until it names the point just made.
-		var text = "";
-		var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(20);
-		var points = 0;
-		while (DateTime.UtcNow < deadline)
+		try
 		{
-			var dump = await context.RecipeAsync("cuo-ui-dump", cancellationToken).ConfigureAwait(false);
-			text = dump?.GetRawText() ?? "";
-			var match = SavePoints.Match(text);
-			if (match.Success && int.TryParse(match.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var count) && count >= 1)
+			var menu = await context.Session.WaitUntilAsync(context.Session.HostUrl, HasWorldsTab, TimeSpan.FromSeconds(5), cancellationToken)
+				.ConfigureAwait(false);
+			Require(HasWorldsTab(menu), "the open window did not expose the Worlds tab");
+			await context.Session.ActionAsync(context.Session.HostUrl, "click", cancellationToken, ("-Control", "tab.worlds"))
+				.ConfigureAwait(false);
+
+			var state = await context.Session.WaitUntilAsync(context.Session.HostUrl, IsWorldsPage, TimeSpan.FromSeconds(5), cancellationToken)
+				.ConfigureAwait(false);
+			context.Read("state", state);
+			Require(IsWorldsPage(state), "the Worlds page did not open");
+
+			using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
+			var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(20);
+			string text;
+			var points = 0;
+			do
 			{
-				points = count;
-				break;
+				var dump = await context.RecipeAsync("cuo-ui-dump", cancellationToken).ConfigureAwait(false);
+				text = dump?.GetRawText() ?? "";
+				var match = SavePoints.Match(text);
+				if (match.Success && int.TryParse(match.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out points) && points >= 1)
+				{
+					break;
+				}
 			}
+			while (DateTime.UtcNow < deadline && await tick.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
 
-			await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
+			Require(points >= 1, "the worlds page names no save point after the run took one: " + Tail(text));
+			var retention = Retention.Match(text);
+			Require(retention.Success, "the retention line is missing its ceiling: " + Tail(text));
+			Require(
+				int.TryParse(retention.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var kept) && kept >= 1,
+				"the retention line names no positive number of backups: " + retention.Value);
+			context.Note("the page names " + points.ToString(CultureInfo.InvariantCulture) + " save point(s) and keeps "
+				+ retention.Groups[1].Value + " backup(s) per world");
 		}
-
-		Require(points >= 1, "the worlds page names no save point after the run took one: " + Tail(text));
-
-		// The retention line the player reads must also carry a ceiling, not only the phrase.
-		var retention = Retention.Match(text);
-		Require(retention.Success, "the retention line is missing its ceiling: " + Tail(text));
-		Require(
-			int.TryParse(retention.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var kept) && kept >= 1,
-			"the retention line names no positive number of backups: " + retention.Value);
-
-		context.Note("the page names " + points.ToString(CultureInfo.InvariantCulture) + " save point(s) and keeps " + retention.Groups[1].Value + " backup(s) per world");
-
-		// Close the window so the next case starts from the game, not the overlay.
-		await context.RecipeAsync("virtual-key", cancellationToken, ("key", "Escape"), ("down", "1")).ConfigureAwait(false);
-		await context.RecipeAsync("virtual-key", cancellationToken, ("key", "Escape"), ("down", "0")).ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(400), cancellationToken).ConfigureAwait(false);
+		finally
+		{
+			await context.Session.CloseWindowAsync(context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
+		}
 	}
 
 	private static string Tail(string text) =>
 		text.Length <= 400 ? text : "…" + text.Substring(text.Length - 400);
 
-	private static string Page(JsonElement state) =>
-		state is { ValueKind: JsonValueKind.Object } element
-			&& element.TryGetProperty("page", out var page)
-			&& page.ValueKind == JsonValueKind.String
-			? page.GetString() ?? ""
-			: "";
+	private static bool HasWorldsTab(JsonElement state) =>
+		SessionDriver.StateTrue(state, "windowVisible")
+		&& state.TryGetProperty("controls", out var controls) && controls.ValueKind == JsonValueKind.Array
+		&& controls.EnumerateArray().Any(control => control.GetString() == "tab.worlds");
+
+	private static bool IsWorldsPage(JsonElement state) =>
+		SessionDriver.StateTrue(state, "windowVisible")
+		&& state.TryGetProperty("page", out var page) && page.ValueKind == JsonValueKind.String
+		&& page.GetString() == "Worlds";
 
 	private static void Require(bool condition, string message)
 	{

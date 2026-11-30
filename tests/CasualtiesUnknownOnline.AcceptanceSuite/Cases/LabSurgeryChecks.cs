@@ -19,6 +19,8 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 		await ReadAsync("anesthesia").ConfigureAwait(false);
 		await WaitAsync(state => Flag(state, "ready"), "the surgery device did not become usable").ConfigureAwait(false);
 
+		var panels = await context.MemberRecipeAsync("close-wound-view", cancellationToken).ConfigureAwait(false);
+		Require(Flag(panels, "ok") && !Flag(panels, "crafting"), "a native panel still blocks the guest's movement", panels);
 		await KeyAsync("right", "down").ConfigureAwait(false);
 		var approach = await WaitAsync(state => Number(state, "bodyX") >= Number(state, "deviceX") - 4
 			&& Math.Abs(Number(state, "bodyY") - Number(state, "deviceY")) < 3,
@@ -47,6 +49,7 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 		var extraction = await WaitAsync(state => Number(state, "stage") == 1, "the four clamps did not unlock extraction").ConfigureAwait(false);
 		var cargoY = Number(Target(extraction, 0), "y");
 		var grip = await GrabAsync(extraction, 0, -520, cargoY - 170).ConfigureAwait(false);
+		context.Read("guest gripped cargo at extraction edge", grip);
 		await AimAsync(grip, 524, cargoY - Number(grip, "offsetY")).ConfigureAwait(false);
 		var removed = await WaitAsync(state => Number(state, "stage") == 2 && !Flag(state, "cargo"),
 			"the pointer drag did not extract the cargo").ConfigureAwait(false);
@@ -115,7 +118,10 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 		JsonElement? reading = null;
 		for (var attempt = 0; attempt < 4; attempt++)
 		{
-			await WaitAsync(state => Number(state, "hoveredIndex") == index, $"the pointer missed surgery target {index}").ConfigureAwait(false);
+			// The cargo must travel past x = 980. The hand is clamped at 524, so
+			// grabbing as soon as it hovers can leave too little offset to extract it.
+			await WaitAsync(state => Number(state, "hoveredIndex") == index && (index != 0 || Number(state, "handX") <= -485),
+				$"the pointer missed surgery target {index}").ConfigureAwait(false);
 			await KeyAsync("attack", "down").ConfigureAwait(false);
 			reading = await SampleAsync(state => Number(state, "heldIndex") == index, 1).ConfigureAwait(false);
 			if (Number(reading, "heldIndex") == index)

@@ -148,7 +148,7 @@ internal sealed class ItemWorldSync(
 			// == null on Unity objects (a scene-reload-destroyed parent is not managed-null)
 			// Limb: worn items are parented to the limb (WearWearable, Body.cs:1508)
 			// — they are character state, not world items.
-			if (t.GetComponent<InventorySlot>() != null || t.GetComponent<Body>() != null || t.GetComponent<Limb>() != null)
+			if (IsInventoryOrBody(t))
 			{
 				return true;
 			}
@@ -158,6 +158,11 @@ internal sealed class ItemWorldSync(
 
 		return false;
 	}
+
+	private static bool IsInventoryOrBody(UnityEngine.Transform transform) =>
+		transform.GetComponent<InventorySlot>() != null // Unity object — ==
+		|| transform.GetComponent<Body>() != null
+		|| transform.GetComponent<Limb>() != null;
 
 	/// <summary>
 	/// True for a world item that is NOT inside another container — the
@@ -179,20 +184,21 @@ internal sealed class ItemWorldSync(
 	/// </summary>
 	internal static bool IsStandaloneWorldItem(Item item)
 	{
-		if (!IsWorldItem(item))
+		var transform = item.transform;
+		if (IsInventoryOrBody(transform))
 		{
 			return false;
 		}
 
-		for (var t = item.transform.parent; t != null; t = t.parent)
+		for (var t = transform.parent; t != null; t = t.parent)
 		{
-			if (t.GetComponent<Container>() != null) // Unity object — ==
+			if (IsInventoryOrBody(t) || t.GetComponent<Container>() != null) // Unity object — ==
 			{
 				return false;
 			}
 		}
 
-		return true;
+		return !StandingItems.Is(item);
 	}
 
 	// Item.Update breaks these through the native OnDestroy path. A host must publish that outcome rather than make a guest break its replica.

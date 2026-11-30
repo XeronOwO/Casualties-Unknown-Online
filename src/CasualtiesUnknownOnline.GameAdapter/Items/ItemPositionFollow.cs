@@ -81,6 +81,7 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 			return;
 		}
 
+		var deltaTime = Time.deltaTime;
 		List<ulong>? removed = null;
 		foreach (var key in _follow.Keys) // no per-frame copy; removals are deferred until after the walk
 		{
@@ -99,7 +100,9 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 				continue;
 			}
 
-			var d = _follow.Decide(key, item.transform.position.x, item.transform.position.y, item.transform.eulerAngles.z, Time.deltaTime);
+			var transform = item.transform;
+			var position = transform.position;
+			var d = _follow.Decide(key, position.x, position.y, deltaTime);
 			if (d.Mode == FollowMode.Frozen)
 			{
 				continue; // no target — not yet streamed
@@ -116,9 +119,9 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 				if (d.EaseToTarget)
 				{
 					var k = d.EaseK; // ease — no visible jump on a "stationary" item
-					item.transform.position = Vector3.Lerp(item.transform.position, new Vector3(d.TargetX, d.TargetY, 0f), k);
-					var rot = Mathf.LerpAngle(item.transform.eulerAngles.z, d.TargetRot, k);
-					item.transform.eulerAngles = new Vector3(0f, 0f, rot);
+					transform.position = Vector3.Lerp(position, new Vector3(d.TargetX, d.TargetY, 0f), k);
+					var rot = Mathf.LerpAngle(transform.eulerAngles.z, d.TargetRot, k);
+					transform.eulerAngles = new Vector3(0f, 0f, rot);
 					if (d.LogDivergence)
 					{
 						ReportDivergence(key, d.Dist);
@@ -144,8 +147,8 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 				rb.angularVelocity = d.AngVel;
 				if (d.HardSnap)
 				{
-					item.transform.position = new Vector3(d.TargetX, d.TargetY, 0f);
-					item.transform.eulerAngles = new Vector3(0f, 0f, d.TargetRot);
+					transform.position = new Vector3(d.TargetX, d.TargetY, 0f);
+					transform.eulerAngles = new Vector3(0f, 0f, d.TargetRot);
 					ReportSnap(key, d.Dist);
 				}
 			}

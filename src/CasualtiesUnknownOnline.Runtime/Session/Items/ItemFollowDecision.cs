@@ -52,11 +52,11 @@ internal sealed class ItemFollowDecision
 	internal void Clear() => _targets.Clear();
 
 	/// <summary>
-	/// The frame's decision for one copy: the current position/rotation are game
+	/// The frame's decision for one copy: the current position is a game
 	/// inputs (the adapter reads the transform), deltaTime the game's time input.
 	/// A copy with no target or not yet streamed is Frozen — never pumped.
 	/// </summary>
-	internal FollowDecision Decide(ulong itemId, float curX, float curY, float curRot, float deltaTime)
+	internal FollowDecision Decide(ulong itemId, float curX, float curY, float deltaTime)
 	{
 		if (!_targets.TryGetValue(itemId, out var t) || !t!.Played)
 		{

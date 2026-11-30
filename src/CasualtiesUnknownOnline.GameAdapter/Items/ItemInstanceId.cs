@@ -26,6 +26,7 @@ public sealed class ItemInstanceId : MonoBehaviour
 	private static readonly Dictionary<ulong, ItemInstanceId> ById = [];
 
 	private ulong _id;
+	private Item? _item;
 
 	/// <summary>
 	/// Zero the instance ids of an item object and everything it carries, so the DEFERRED
@@ -93,7 +94,13 @@ public sealed class ItemInstanceId : MonoBehaviour
 			return false;
 		}
 
-		var candidate = holder.GetComponent<Item>();
+		var candidate = holder._item;
+		if (candidate == null) // Unity object — ==
+		{
+			candidate = holder.GetComponent<Item>();
+			holder._item = candidate;
+		}
+
 		if (candidate == null) // Unity object — ==
 		{
 			ById.Remove(id);

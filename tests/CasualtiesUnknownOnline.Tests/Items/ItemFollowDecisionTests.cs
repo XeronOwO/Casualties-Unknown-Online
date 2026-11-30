@@ -19,7 +19,7 @@ public class ItemFollowDecisionTests
 	{
 		var machine = new ItemFollowDecision();
 
-		var d = machine.Decide(Item, curX: 0f, curY: 0f, curRot: 0f, deltaTime: 0.016f);
+		var d = machine.Decide(Item, curX: 0f, curY: 0f, deltaTime: 0.016f);
 
 		Assert.Equal(FollowMode.Frozen, d.Mode);
 		Assert.False(d.HardSnap);
@@ -34,7 +34,7 @@ public class ItemFollowDecisionTests
 
 		// A stream tick registers the target AND marks it playable in the same
 		// call — the adapter aligns the copy on the isNew return.
-		var d = machine.Decide(Item, 1f, 2f, 0f, 0.016f);
+		var d = machine.Decide(Item, 1f, 2f, 0.016f);
 
 		Assert.NotEqual(FollowMode.Frozen, d.Mode);
 		Assert.True(machine.UpdateTarget(Item, 1f, 2f, 0f, 0f, 0f, 0f) is false, "a repeated target is not new");
@@ -47,7 +47,7 @@ public class ItemFollowDecisionTests
 		machine.UpdateTarget(Item, 1f, 2f, 0f, 0f, 0f, 0f);
 		machine.Remove(Item);
 
-		Assert.Equal(FollowMode.Frozen, machine.Decide(Item, 1f, 2f, 0f, 0.016f).Mode);
+		Assert.Equal(FollowMode.Frozen, machine.Decide(Item, 1f, 2f, 0.016f).Mode);
 	}
 
 	[Fact]
@@ -56,7 +56,7 @@ public class ItemFollowDecisionTests
 		var machine = new ItemFollowDecision();
 		machine.UpdateTarget(Item, 1f, 2f, 0f, 0f, 0f, 0f);
 
-		var d = machine.Decide(Item, curX: 1f, curY: 2f, curRot: 0f, deltaTime: 0.016f);
+		var d = machine.Decide(Item, curX: 1f, curY: 2f, deltaTime: 0.016f);
 
 		Assert.Equal(FollowMode.Settled, d.Mode);
 		Assert.False(d.EaseToTarget, "zero gap — nothing to ease");
@@ -70,7 +70,7 @@ public class ItemFollowDecisionTests
 		machine.UpdateTarget(Item, 1f, 2f, 0f, 0f, 0f, 0f);
 
 		// Gap 0.04 ≤ 0.05 — within the settle tolerance, the local rest spot is fine.
-		var d = machine.Decide(Item, curX: 0.96f, curY: 2f, curRot: 0f, deltaTime: 0.016f);
+		var d = machine.Decide(Item, curX: 0.96f, curY: 2f, deltaTime: 0.016f);
 
 		Assert.Equal(FollowMode.Settled, d.Mode);
 		Assert.False(d.EaseToTarget);
@@ -82,7 +82,7 @@ public class ItemFollowDecisionTests
 		var machine = new ItemFollowDecision();
 		machine.UpdateTarget(Item, 1f, 2f, 0f, 0f, 0f, 0f);
 
-		var d = machine.Decide(Item, curX: 0.9f, curY: 2f, curRot: 0f, deltaTime: 0.016f);
+		var d = machine.Decide(Item, curX: 0.9f, curY: 2f, deltaTime: 0.016f);
 
 		Assert.Equal(FollowMode.Settled, d.Mode);
 		Assert.True(d.EaseToTarget, "0.1 gap > 0.05 — ease toward the host's spot");
@@ -98,7 +98,7 @@ public class ItemFollowDecisionTests
 		var machine = new ItemFollowDecision();
 		machine.UpdateTarget(Item, 1f, 2f, 0f, 0f, 0f, 0f);
 
-		var d = machine.Decide(Item, curX: 0.4f, curY: 2f, curRot: 0f, deltaTime: 0.016f);
+		var d = machine.Decide(Item, curX: 0.4f, curY: 2f, deltaTime: 0.016f);
 
 		Assert.True(d.EaseToTarget);
 		Assert.True(d.LogDivergence, "0.6 gap > 0.5 — worth tuning on");
@@ -111,7 +111,7 @@ public class ItemFollowDecisionTests
 		machine.UpdateTarget(Item, 1f, 2f, 0f, 0f, 0f, 0f);
 
 		// A huge deltaTime (a hitch frame) must not overshoot the Lerp.
-		var d = machine.Decide(Item, curX: 0f, curY: 0f, curRot: 0f, deltaTime: 1f);
+		var d = machine.Decide(Item, curX: 0f, curY: 0f, deltaTime: 1f);
 
 		Assert.True(d.EaseToTarget);
 		Assert.Equal(1f, d.EaseK);
@@ -123,7 +123,7 @@ public class ItemFollowDecisionTests
 		var machine = new ItemFollowDecision();
 		machine.UpdateTarget(Item, 1f, 2f, 0.5f, -0.5f, 0f, 1f);
 
-		var d = machine.Decide(Item, curX: 0f, curY: 0f, curRot: 0f, deltaTime: 0.016f);
+		var d = machine.Decide(Item, curX: 0f, curY: 0f, deltaTime: 0.016f);
 
 		Assert.Equal(FollowMode.Moving, d.Mode);
 		Assert.False(d.HardSnap, "sqrt(5) ≈ 2.24 ≤ 3 — the local physics runs free");
@@ -138,7 +138,7 @@ public class ItemFollowDecisionTests
 		var machine = new ItemFollowDecision();
 		machine.UpdateTarget(Item, 4f, 4f, 0.5f, -0.5f, 30f, 1f);
 
-		var d = machine.Decide(Item, curX: 0f, curY: 0f, curRot: 0f, deltaTime: 0.016f);
+		var d = machine.Decide(Item, curX: 0f, curY: 0f, deltaTime: 0.016f);
 
 		Assert.Equal(FollowMode.Moving, d.Mode);
 		Assert.True(d.HardSnap, "sqrt(32) ≈ 5.66 > 3 — discard the local inertia");
@@ -154,7 +154,7 @@ public class ItemFollowDecisionTests
 		machine.UpdateTarget(Item, 3f, 0f, 0.5f, 0f, 0f, 0f);
 
 		// dist == 3.0 exactly — the comparison is strict, no snap.
-		var d = machine.Decide(Item, curX: 0f, curY: 0f, curRot: 0f, deltaTime: 0.016f);
+		var d = machine.Decide(Item, curX: 0f, curY: 0f, deltaTime: 0.016f);
 
 		Assert.Equal(FollowMode.Moving, d.Mode);
 		Assert.False(d.HardSnap);
@@ -166,7 +166,7 @@ public class ItemFollowDecisionTests
 		var machine = new ItemFollowDecision();
 		machine.UpdateTarget(Item, 1.05f, 0f, 0f, 0f, 0f, 0f);
 
-		var d = machine.Decide(Item, curX: 1f, curY: 0f, curRot: 0f, deltaTime: 0.016f);
+		var d = machine.Decide(Item, curX: 1f, curY: 0f, deltaTime: 0.016f);
 
 		Assert.Equal(FollowMode.Settled, d.Mode);
 		Assert.False(d.EaseToTarget, "dist == 0.05 exactly — strict comparison");
@@ -178,7 +178,7 @@ public class ItemFollowDecisionTests
 		var machine = new ItemFollowDecision();
 		machine.UpdateTarget(Item, 1f, 2f, 0.05f, 0.05f, 0f, 0.05f); // |vel|² = 0.005 < 0.01, spin < 0.1 — settled
 
-		var d = machine.Decide(Item, curX: 0f, curY: 0f, curRot: 0f, deltaTime: 0.016f);
+		var d = machine.Decide(Item, curX: 0f, curY: 0f, deltaTime: 0.016f);
 
 		Assert.Equal(FollowMode.Settled, d.Mode);
 		Assert.True(d.EaseToTarget);
@@ -190,8 +190,8 @@ public class ItemFollowDecisionTests
 		var machine = new ItemFollowDecision();
 		machine.UpdateTarget(1, 5f, 5f, 0f, 0f, 0f, 0f);
 
-		Assert.True(machine.Decide(2, 0f, 0f, 0f, 0.016f).Mode == FollowMode.Frozen, "the untracked item has no target");
-		Assert.Equal(FollowMode.Settled, machine.Decide(1, 5f, 5f, 0f, 0.016f).Mode);
+		Assert.True(machine.Decide(2, 0f, 0f, 0.016f).Mode == FollowMode.Frozen, "the untracked item has no target");
+		Assert.Equal(FollowMode.Settled, machine.Decide(1, 5f, 5f, 0.016f).Mode);
 		Assert.Equal(1, machine.Count);
 	}
 
@@ -204,6 +204,6 @@ public class ItemFollowDecisionTests
 		machine.Clear();
 
 		Assert.Equal(0, machine.Count);
-		Assert.Equal(FollowMode.Frozen, machine.Decide(1, 0f, 0f, 0f, 0.016f).Mode);
+		Assert.Equal(FollowMode.Frozen, machine.Decide(1, 0f, 0f, 0.016f).Mode);
 	}
 }

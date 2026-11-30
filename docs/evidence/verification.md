@@ -180,9 +180,9 @@ The 41-entry Release ZIP for `776013bd3` has SHA-256 `6C9570CEC3B3F4A5445AABE806
 `482c64890` in 1,175.7 s. The boxed host's restart restored the marker, but
 its offline Steam startup logged two errors. The alternate client exited
 during `two-member-continue`. The focused [cargo and sample-mod repeat](../backlog/done/1.0-cargo-pod-advances-a-guest-alone.md#empty-inventory-on-ip-reconnect)
-passed on `794fb72f3`. The same build passed `medical-bandage` in 7.1 s after
-`medical-chart`. The full run had measured a wrap on a limb at 1 skin health
-without a lasting reduction in bleeding.
+passed on `794fb72f3`. The full run wrapped a limb at 1 skin health without a lasting reduction in bleeding.
+`core-candidate-20261201-01` on `1dae6011f` passed all nine cases in 177.9 s through cleanup with zero errors.
+Its smaller native hit left 63.7 skin health, and the wrap reduced bleeding from 2.335 to 2.059.
 
 On `794fb72f3` with fixture `2d88099e2`, `milestone-fixtures-fixed-02` passed
 three cases in 103.2 s through cleanup with zero client errors. The English

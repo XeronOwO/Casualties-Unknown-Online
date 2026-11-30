@@ -56,7 +56,6 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 			.ConfigureAwait(false);
 		Require(SessionDriver.StateTrue(memberState, "inWorld"), "the member is not in the world to be bandaged");
 
-		// A real wound: the game's own damage entry writes the limb's bleed fields. The force has to clear
 		// The limb layout belongs to the body, and a destroyed or vital limb cannot carry the row: the head is
 		// index 0 on the measured body, a previous run's body put the torso at another index, and a limb already
 		// at 0 skin health cannot bleed. So the row READS the body and wounds the first healthy, non-vital limb;
@@ -83,14 +82,14 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 				continue;
 			}
 
-			// `Limb.ImpactDamage` writes bleed only above its force threshold (`force > jumpSpeed * 2.6`,
-			// native Limb.cs:442-447) and subtracts `force * 0.33` from the limb's skin; 200 clears the
-			// threshold while leaving skin health, where the measured 300 destroyed the limb (skin -12.2).
+			// Limb.ImpactDamage needs force above 2.6 times jump speed to start bleeding.
+			// The 200-force fixture left 1 skin health during the full run. Use a smaller hit
+			// and read the native wound before starting a treatment that should reduce bleeding.
 			var seeded = await context.MemberRecipeAsync(
 				"wound-seed",
 				cancellationToken,
 				("limb", index),
-				("force", "200"),
+				("force", "110"),
 				("infection", "0"))
 				.ConfigureAwait(false);
 			context.Read("wound-seed on limb " + index, seeded);
@@ -101,9 +100,8 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 
 			var afterSeed = await ReadLimbAsync(context, index, cancellationToken).ConfigureAwait(false);
 			var bleed = Number(afterSeed, "bleedAmount");
-			// A destroyed limb (skin 0) cannot be bandaged back: the treatment row needs a wound that still
-			// has a limb. `ImpactDamage`'s bleed roll can also come back at zero, so the next limb is tried.
-			if (!(bleed > 0.001) || Number(afterSeed, "skinHealth") <= 0.5 || Number(afterSeed, "bandageSlowAmount") > 0)
+			// Skip nearly severed limbs and wounds with too little bleeding to measure a reduction.
+			if (!(bleed > 0.25) || Number(afterSeed, "skinHealth") < 20 || Number(afterSeed, "bandageSlowAmount") > 0)
 			{
 				continue;
 			}

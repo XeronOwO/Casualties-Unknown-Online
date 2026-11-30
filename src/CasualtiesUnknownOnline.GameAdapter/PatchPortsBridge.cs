@@ -125,6 +125,13 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains) : IFluidPatch
 	/// the spectator mode instead of the menu load that follows the click.</summary>
 	public bool TryEnterFromDeathScreen()
 	{
+		// The frame pump also calls ToMainMenu after the host ends the run. By then the
+		// receipt can be on screen, but a recorded menu return must execute the scene load.
+		if (domains.MenuReturn.IsReplayingLeave)
+		{
+			return false;
+		}
+
 		var camera = PlayerCamera.main;
 		if (camera == null || camera.body == null || camera.body.alive || !camera.didDeathScreen) // Unity objects — ==
 		{

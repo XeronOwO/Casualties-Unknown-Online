@@ -123,7 +123,13 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 			? context.MemberRecipeAsync("stage-bind", token, ("bind", "left"), ("action", action))
 			: context.RecipeAsync("stage-bind", token, ("bind", "left"), ("action", action));
 		var before = await ReadAsync(cancellationToken).ConfigureAwait(false);
-		Require(Boolean(before, "ok") == true && Double(before, "bodyX") >= entrance,
+		if (Boolean(before, "consoleActive") == true)
+		{
+			await (member ? context.MemberRecipeAsync("console-close", cancellationToken)
+				: context.RecipeAsync("console-close", cancellationToken)).ConfigureAwait(false);
+			before = await ReadAsync(cancellationToken).ConfigureAwait(false);
+		}
+		Require(Boolean(before, "ok") == true && Boolean(before, "consoleActive") == false && Double(before, "bodyX") >= entrance,
 			$"the {side} did not begin outside the scientist's entrance: {Raw(before)}");
 		var down = await StageAsync("down", cancellationToken).ConfigureAwait(false);
 		Require(Boolean(down, "ok") == true, $"the {side} could not press its walk key: {Raw(down)}");

@@ -2,7 +2,7 @@
 // args: none
 // serves: carried-player-idle-sit-suppression, carrier-sit-while-carrying, carried-unconscious-body-simulation,
 //         host-severe-sleepiness-posture-desync, host-fall-injury-mouth-expression-desync
-// returns: ok, local, role, inWorld, localCarries, localCarriedBy, localDriverCarrier, localBody
+// returns: ok, local, role, inWorld, localCarries, localCarriedBy, localDriverCarrier, deathReceiptVisible, localBody
 //
 // The local body's own simulation state, as one client sees it: the pose flags, the vitals inputs, the
 // move intent and the computed leg-speed multiplier, plus the carry relation mirror and the carried-body
@@ -49,6 +49,7 @@
 		+ ",\"localCarries\":\"" + (carries ? localCarried.ToString() : "0") + "\""
 		+ ",\"localCarriedBy\":\"" + (carriedBy ? localCarrier.ToString() : "0") + "\""
 		+ ",\"localDriverCarrier\":\"" + localDriverCarrier.ToString() + "\""
+		+ ",\"deathReceiptVisible\":" + (!body.alive && PlayerCamera.main.didDeathScreen && PlayerCamera.main.endScreen != null && PlayerCamera.main.endScreen.gameObject.activeSelf ? "true" : "false")
 		+ ",\"localBody\":{"
 		+ "\"bodyName\":\"" + body.gameObject.name + "\""
 		+ ",\"limbs\":" + (body.limbs == null ? 0 : body.limbs.Length) + ","

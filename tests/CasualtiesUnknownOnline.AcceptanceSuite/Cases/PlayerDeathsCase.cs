@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -60,6 +61,7 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 
 		// Row 2: the count is a fact of the character, so a cut carries it.
 		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
+		await WaitForDeathReceiptAsync(context, cancellationToken).ConfigureAwait(false);
 		await SaveContinueCycle.LeaveWorldAsync(context, cancellationToken).ConfigureAwait(false);
 		await SaveContinueCycle.WaitForSubscribedMemberAtMenuAsync(context, memberId, cancellationToken).ConfigureAwait(false);
 		var restored = await SaveContinueCycle.ContinueOnlyAsync(context, cancellationToken).ConfigureAwait(false);
@@ -75,6 +77,23 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 		Require(ShowsDeaths(afterContinue, 1), "the death count did not survive the save/continue: " + afterContinue);
 		var hostAfterContinue = await HostDeathsAsync(context, memberId, 1, cancellationToken).ConfigureAwait(false);
 		Require(ShowsDeaths(hostAfterContinue, 1), "the host read a different count after the continue: " + hostAfterContinue);
+	}
+
+	private static async Task WaitForDeathReceiptAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		using var samples = new PeriodicTimer(TimeSpan.FromMilliseconds(150));
+		var deadline = Stopwatch.StartNew();
+		do
+		{
+			var state = await context.MemberRecipeAsync("body-read", cancellationToken).ConfigureAwait(false);
+			if (Boolean(state, "deathReceiptVisible"))
+			{
+				context.Read("member death receipt before the host ended the run", state);
+				return;
+			}
+		}
+		while (deadline.Elapsed < TimeSpan.FromSeconds(12) && await samples.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+		throw new AssertionException("the member's death receipt did not appear before the host ended the run");
 	}
 
 	/// <summary>The member's own answer, polled to <paramref name="deaths"/> (the restore applies a few frames after the join).</summary>

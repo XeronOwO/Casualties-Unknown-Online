@@ -11,7 +11,7 @@ is the entry point for that evidence chain.
 | Test suite | **6,800 main tests and 837 normative gates passed** on 2026-11-30 after the same-cell geyser and guest re-entry regressions. Earlier timing is in [`test-parallelization.md`](test-parallelization.md). |
 | Test feedback tiers | The `Integration` trait marks full-stack, game-assembly and socket tests. `TestClassSizeGateTests` caps a class at 40 xUnit cases or data rows. |
 | Build | Debug and Release builds succeeded with two existing `MSB3270` warnings for the AMD64 Steamworks.NET reference. |
-| Format | Whole-solution `dotnet format --verify-no-changes --no-restore` passed at `7e42e390b`. |
+| Format | Whole-solution `dotnet format --verify-no-changes --no-restore` passed at `250debe77`. |
 | Architecture | `SourceShapeGateTests.Architecture_OneTopLevelTypePerFileAndAggregateLimits` passes, including the former Phase E guard ports |
 | Event and entity checks | `RepositoryGateTests` covers event replay and entity event dispatch |
 
@@ -90,6 +90,38 @@ selection reused the lab from `last-layer-gate` and wrote depth 8 into the
 same scene for the cargo approach. The layer setup now takes a real menu
 transition when the lab remains loaded. The numbered layer write refuses to
 run against a loaded lab.
+
+`lab-cargo-ending-20261130-01` used game `26666273` and CUO
+`0.1.0+250debe77cc1bb705b9df6ef23e9f628c4dccc08`. The lab, cargo and ending
+cases passed consecutively in 194.6 s through cleanup with zero client errors.
+After taking the menu transition out of the lab, both players reached depth 10
+in the same bodies. The guest's cargo remained visible after Continue and IP
+reconnect. Both surface branches and the guest's local Biopod result passed.
+
+`host-crash-candidate-20261130-06` used the same game and CUO builds with a
+desktop host and one boxed guest. The replacement host read the live archive at
+revision 429, reopened the session, and the guest recovered exactly one marker
+with its original instance ID `9092323581`. The case took 57.1 s and the run
+took 90.6 s through cleanup. The managed clients exited and desktop settings matched.
+
+The Release archive for `250debe77` contains 41 entries, including both Steam
+runtime libraries and the install note. Its SHA-256 is
+`258508841EC9D79BAAE1CA8E6534007904EA8AB77E95E2585EDEA06F1C318DDA`.
+The archive has no acceptance driver assembly.
+
+### A dead guest when the host ends the run
+
+During `release-milestone-20261130-06` on `250debe77`, the guest's death receipt
+was visible at 08:06:35.742. The host's run-end message arrived at 08:06:35.827.
+The queued menu load reached `PlayerCamera.ToMainMenu` and the receipt hook
+entered spectator mode at 08:06:35.829. The death counter had incremented on
+both clients, but the guest stayed in the ended world and Continue could not
+proceed. The receipt hook now gives recorded departures back to the menu load.
+The death regression reads the actual receipt before the host leaves.
+
+The next case reached both live lab scenes, but an open console on the host
+kept native movement input from reaching the body. The walk setup now
+closes an inherited console and verifies the state before pressing left.
 
 ## Gates
 

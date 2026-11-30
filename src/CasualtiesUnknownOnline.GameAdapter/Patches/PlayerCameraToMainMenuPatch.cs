@@ -13,6 +13,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 [HarmonyPatch(typeof(PlayerCamera), "ToMainMenu")]
 internal static class PlayerCameraToMainMenuPatch
 {
+	[HarmonyPriority(Priority.First)] // Judge the receipt button before the menu-return prefix records a leave.
 	private static bool Prefix(PlayerCamera __instance)
 	{
 		var body = __instance.body;

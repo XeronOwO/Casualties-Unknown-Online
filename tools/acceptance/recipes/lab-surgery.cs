@@ -57,7 +57,8 @@
 		deviceY = device != null ? device.transform.position.y : 0f,
 		screenX = target.x, screenY = target.y,
 		deviceHovered = hover != null && device != null && hover.gameObject == device.gameObject,
-		stage = game != null ? game.stage : -1, heldIndex, hoveredIndex,
+	stage = game != null ? game.stage : -1, heldIndex, hoveredIndex,
+	panelSettled = game != null && main.minigameScreen.anchoredPosition.sqrMagnitude <= 4f,
 		offsetX = offset.x, offsetY = offset.y, centerX = center.x, centerY = center.y,
 		scale = PlayerCamera.uiScale, targets
 	});

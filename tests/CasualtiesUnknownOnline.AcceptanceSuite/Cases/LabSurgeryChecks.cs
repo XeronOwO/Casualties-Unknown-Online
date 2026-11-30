@@ -31,6 +31,9 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 		var opened = await WaitAsync(state => Number(state, "stage") == 0, "the interact binding did not open surgery").ConfigureAwait(false);
 		await KeyAsync("iteminteract", "up").ConfigureAwait(false);
 		context.Read("guest opened the surgery device", opened);
+		// The native panel slides in after stage zero starts. Aim only once its
+		// panel-local coordinates have a settled screen origin.
+		await WaitAsync(state => Flag(state, "panelSettled"), "the surgery panel did not settle").ConfigureAwait(false);
 
 		for (var index = 1; index <= 4; index++)
 		{
@@ -80,12 +83,12 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 	private async Task<JsonElement?> GrabAsync(JsonElement? view, int index, double x, double y)
 	{
 		await AimAsync(view, x, y).ConfigureAwait(false);
-		await WaitAsync(state => Number(state, "hoveredIndex") == index, $"the pointer missed surgery target {index}").ConfigureAwait(false);
 		// A staged edge can land between the input queries of two native consumers.
 		// Reissue the click only when the native hand confirms it did not grab.
 		JsonElement? reading = null;
 		for (var attempt = 0; attempt < 4; attempt++)
 		{
+			await WaitAsync(state => Number(state, "hoveredIndex") == index, $"the pointer missed surgery target {index}").ConfigureAwait(false);
 			await KeyAsync("attack", "down").ConfigureAwait(false);
 			reading = await SampleAsync(state => Number(state, "heldIndex") == index, 1).ConfigureAwait(false);
 			if (Number(reading, "heldIndex") == index)

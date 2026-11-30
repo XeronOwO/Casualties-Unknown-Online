@@ -67,6 +67,17 @@ item changed hands, and the same key over the player's OWN inventory kept the ga
 it as the item's own flag (`src/CasualtiesUnknownOnline.GameState/Domains/Items/ItemData.cs` declares `bool Favourited`).
 So a mark travels with the item it was set on, never as a claim about another player's item.
 
+The game's `autocolorfavourite` option also changes the owner's swatch through the customizer and the inventory keyboard
+gesture (`reversing/release-1.0.2/Assembly-CSharp/PlayerCamera.cs:850-854` and `:1908-1915`). For the keyboard gesture
+in a teammate's backpack, CUO captures the native writes after positioning the remote ring, keeps the viewer's star locally
+and restores the owner's swatch on the proxy.
+
+On CUO Debug `65ae3e00b` and game build `26666273`, a boxed two-client IP probe staged the native radial target and
+favourite key edge for bandage `1649267441665`. The viewer's mark changed and the proxy and owner both kept swatch `0`.
+The real customizer listener set the owner's swatch to `7` and reset it to `0` on both clients. The owner's keyboard gesture
+then changed swatch `0` to `7` on both clients. The probe ran alongside the
+[container checks](../items/container.md#release-102-verification) on 2026-11-30.
+
 ## Custody
 
 | Custody | Meaning | Authority |

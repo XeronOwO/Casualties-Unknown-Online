@@ -33,14 +33,19 @@ container, so it can be carried, dropped, given and looked inside while it holds
 - The contents travel with the container: dropping, giving or storing a container moves what is inside it.
 - A container with something inside cannot be handed over as "just the container"; the design decides per item whether it
   may be emptied first or refused.
-- A view-only pack accepts no change in either direction.- **A child that moves keeps its container fact.** A child moved out of a container into a slot must not lose the fact that it came from one: the accepted reading for the release onto an occupied and an empty ring slot is "zero `[CharSync] divergence` on every client, the bag reading one child fewer on the owner's tree, the host's kernel record and the third client's proxy tree, with the child in the destination slot".- **Contents never appear as world drops.** A carried container's contents must not periodically surface as drops on another client's view: the defect was named by the ticket that closed it ("Guest carried container contents periodically appear as world drops on the host view"), and its container scenario read rows 1–… pass with the panel frames.
+- A view-only pack accepts no change in either direction.
+- **Taking a child into a slot updates both locations.** The accepted reading for release onto an occupied and an empty ring slot is "zero `[CharSync] divergence` on every client, the bag reading one child fewer on the owner's tree, the host's kernel record and the third client's proxy tree, with the child in the destination slot".
+- **The host tracks each child under its container.** A child stays there until a move commits. The previous defect was "Guest carried container contents periodically appear as world drops on the host view".
 - **Two departures in one frame both commit.** A pending report is never overwritten by a same-frame second one: the accepted reading is "its two departures register out of ONE frame and BOTH commit, BOTH children reach the host's world table" with no `InvalidTransition` in the session.
 - **A container move is reported as an event, not left to a snapshot.** The accepted record's shape is "the owner's client reporting the TARGET root's contents fact once per child and both viewers at zero divergence" — a viewer learns of a move from the event that carries it, because a snapshot alone would leave a stale child on one client.
-- **Auto-pickup falls through from the hands to a surface container, and a wearable is WORN.** `Body.AutoPickUpItem`
-  (`Body.cs:494-530`) refuses a `noautopickup` item, then puts a non-wearable into the first empty slot or, failing that, into
-  the first surface container whose own `CanHoldItem` accepts it; a wearable replaces what occupies its slot by DROPPING the old
-  item (`GetWearableBySlotID` → `DropItem` → `WearWearable` → `UpdateWearables`). So a full hand falls through to a bag rather
-  than the item being lost.
+- **Auto-pickup tries the worn thigh pouch first for non-wearables.** `Body.AutoPickUpItem`
+  (`reversing/release-1.0.2/Assembly-CSharp/Body.cs:544-586`) refuses a `noautopickup` item, then tries `thighback` with
+  `CanHoldItem`, the first empty slot, and finally the surface containers. A wearable takes its native equipment slot, dropping
+  the previous occupant through `GetWearableBySlotID` → `DropItem` → `WearWearable` → `UpdateWearables`.
+- A world item loaded before it has an ID is registered from its pre-load position. The pickup retires its world placement,
+  and the carried root's content report places the child under that container in the host's table.
+- The native `RecipeResult.SpawnResult` can add liquid to a matching bottle in a carried bag and call `UnloadItem` if the
+  new weight exceeds the bag's limits. Both clients use the bottle's existing ID, liquid content, label and swatch on the ground.
 - **The inventory is a TREE and the game walks it.** `GetAllItemsThorough` (`Body.cs:530-560`) recurses into each held item's
   `Container`, which is what `FindByIdThorough` and every "does this body have X" rule rely on.
 - **Loading refuses four shapes, and two of them are named.** `Container.LoadItem` (`reversing/Assembly-CSharp/Assembly-CSharp/Container.cs:116-155`)
@@ -86,6 +91,21 @@ because a body-slot arrival is silent by that same native rule (2026-11-19 readi
 Decisions 155, 156 and 161. Human detail: `../model/item-custody.md`. Accepted:
 `../../backlog/done/remove-legacy-view-items-remote-inventory-detail.md`,
 `done/remote-inventory-native-parity-rework.md`, `done/tab-backpack-open-close-immediately.md`.
+
+### Release 1.0.2 verification
+
+Two boxed IP clients on game build `26666273` and CUO Debug `65ae3e00b` exercised the native `WearWearable`,
+`AutoPickUpItem`, `LoadItem` and `RecipeResult.SpawnResult` paths on 2026-11-30. The probe staged the items, recipe
+inputs and bag limit. The guest auto-picked scrap `26085721827` into the worn material pouch `21790754531`. The host's
+scene and custody table both placed the scrap under the pouch. Bottle `34675656419` was created and loaded into bag
+`30380689123` in one frame, and the host recorded it as contained before crafting. The recipe raised its biochem from
+20 mL to 30 mL, exceeding the per-item limit of 0.156. Both clients saw the same bottle on the ground with label
+`CUO Edge Bottle` and swatch `4`. The host recorded the bottle as `World`. This run included the
+[favourite gestures](../model/item-custody.md#a-players-own-marks-on-an-item) and took 52.1 s through cleanup.
+
+The same Debug artifact passed 10/10 registered cases in 124.6 s through cleanup. The cases covered starting supplies,
+crafting, customisation, giving, the crafting panel, Continue, container handoff sound, crafting outcomes, real drag and
+remote backpack refresh. The case windows and the inter-case windows recorded zero errors on both clients.
 
 ## Gaps
 

@@ -1782,7 +1782,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Patches/ContainerItemPatches.cs",
 
-      "quote": "PatchBridge.Impl?.OnItemLoadedIntoContainer(item, __state);"
+      "quote": "PatchBridge.Impl?.OnItemLoadedIntoContainer(item, __state.WasWorldItem, __state.UnregisteredPosition);"
 
     },
 

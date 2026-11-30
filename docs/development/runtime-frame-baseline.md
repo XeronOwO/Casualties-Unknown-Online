@@ -209,3 +209,24 @@ in 9.8 s and `give-container-sound` in 6.6 s. The tests covered a native
 world drop, pickup into a player's slot, refusal when the inventory is full,
 and delivery of a dropped bandage into the recipient's bag. Both clients
 verified 315 patch contracts. The case windows recorded zero errors.
+
+## Host enemy capture in a shared world
+
+`ip-host-capture-detail-01` sampled Debug `0.1.0+1dae6011f22e7a2a6d33030cd317708a6f64d21d`
+on game build `26666273`. Two muted IP clients rendered the same stationary surface
+world at 1280 × 720 with VSync enabled. Each client reported 600 frames per window
+before, during and after the method timers. The host captured 81 enemies per frame.
+
+| Inclusive host CPU method | Mean (ms/frame) |
+| --- | ---: |
+| Adapter frame pump | 0.846 |
+| Host enemy capture and publication | 0.530 |
+| Native state capture | 0.442 |
+| Runtime publication | 0.051 |
+| Kernel roster projection | 0.038 |
+| Prune dead bindings | 0.013 |
+
+The timers include nested calls and overhead. With the timers off, the host ran
+at 113.9 and 115.9 FPS in the two windows. The guest ran at 115.4 and 117.6 FPS.
+Native reads account for most of the observed host capture cost. Both clients
+exited and the desktop display preferences, native saves and settings matched.

@@ -56,7 +56,6 @@ What each open review ticket actually waits on (user decision, missing capabilit
 
 ### Todo
 
-- [A fan's world damage depends on which client sees it](todo/1.0-fan-world-damage-is-decided-twice.md) — **High** — world damage diverges.
 - [A broken fan blade can generate scrap twice](todo/1.0-fan-blade-break-is-local.md) — **High** — one blade creates two scraps.
 
 ### Review
@@ -92,6 +91,8 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+
+- [A fan's world damage depends on which client sees it](done/1.0-fan-world-damage-is-decided-twice.md) — **High** — the host owns world hits.
 
 - [A guest's fan blade can destroy a shared world item](done/1.0-fan-repeats-world-item-damage.md) — **High** — the host owns ground-loot hits.
 

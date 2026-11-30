@@ -48,12 +48,14 @@ can break a blade and create `scrapmetal` (`FanTrap.cs:39–54,202–205`).
 The item call also reduces the contents of water containers when condition
 falls (`reversing/release-1.0.2/Assembly-CSharp/Item.cs:101–109`).
 
-The [fan verification](../../backlog/done/1.0-fan-repeats-world-item-damage.md)
-shows the multiplayer split. The host applies a shared item hit once and
-sends the resulting condition, liquids and movement. The Game Adapter
+The host applies each shared item, building or terrain hit once. The
+first native collider still shields anything behind it. The Game Adapter
 keeps ground items active around each live teammate's position using the
 host camera's orthographic extent plus the blade reach. The client that
-owns a body still resolves a blade's contact with that body.
+owns a body resolves the blade's contact with that body. The [item tests](../../backlog/done/1.0-fan-repeats-world-item-damage.md)
+and [building and terrain tests](../../backlog/done/1.0-fan-world-damage-is-decided-twice.md)
+record their results. The [blade ticket](../../backlog/todo/1.0-fan-blade-break-is-local.md)
+tracks the shared break and scrap.
 
 ## What the mod must respect
 

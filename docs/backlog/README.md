@@ -54,6 +54,10 @@ What each open review ticket actually waits on (user decision, missing capabilit
 
 ## Ticket index
 
+### Todo
+
+- [A guest's fan blade damages the same world item again](todo/1.0-fan-repeats-world-item-damage.md) — **High** — ground-item condition diverges.
+
 ### Review
 
 - [The same player must keep one identity across transports](review/1.0-transport-handover-identity.md) — **High** — a transport switch keeps one character.

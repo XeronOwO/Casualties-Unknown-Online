@@ -37,6 +37,22 @@ the intensity ramps toward 1 while it runs (`:1006-1011`). `allowEarthquakes` ga
 - The bear trap (`BearTrap.cs`), barbed fences (`BarbedFence.cs`), sound/`GunmineScript` objects and the shrapnel
   minigame are the other trap-shaped objects; each owns its trigger and its damage.
 
+## Fan blade crossings
+
+In 1.0.2, `FanTrap.Update` advances the blade phase. `OnWillRenderObject`
+changes the two blade sprites and casts a ray when a blade changes between
+its front and rear phases (`reversing/release-1.0.2/Assembly-CSharp/FanTrap.cs:20–24,65–103`).
+The same ray can change a building's health, lower an item's condition and
+kick it, damage terrain, or wound a body (`FanTrap.cs:108–193`). A hard hit
+can break a blade and create `scrapmetal` (`FanTrap.cs:39–54,202–205`).
+The item call also reduces the contents of water containers when condition
+falls (`reversing/release-1.0.2/Assembly-CSharp/Item.cs:101–109`).
+
+The [fan reproduction](../../backlog/todo/1.0-fan-repeats-world-item-damage.md)
+isolated the shared item branch in two clients. The next proof needs the
+host away from the fan, because camera visibility selects when the native
+callback runs.
+
 ## What the mod must respect
 
 - Crystal properties are rolled at generation on the generating client; a mod that replicates a crystal must replicate

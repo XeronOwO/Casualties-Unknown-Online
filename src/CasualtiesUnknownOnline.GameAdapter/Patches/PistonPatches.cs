@@ -13,25 +13,32 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 internal static class PistonPatches
 {
 	private const int ItemLayerMask = 1 << ItemPositionFollow.ItemLayer;
+	private static readonly AccessTools.FieldRef<PistonScript, Rigidbody2D> MovingBody =
+		AccessTools.FieldRefAccess<PistonScript, Rigidbody2D>("piston");
 	// Track whether this patch supplied the bit so teardown preserves prefab and mod exclusions.
 	private static readonly Dictionary<Rigidbody2D, bool> GuestPistons = [];
 
-	private static void Prefix(Rigidbody2D ___piston)
+	private static void Prefix(PistonScript __instance)
 	{
-		if (PatchBridge.Impl is not { IsSessionActive: true, IsHostMode: false } || ___piston == null
-			|| GuestPistons.ContainsKey(___piston))
+		if (PatchBridge.Impl is not { IsSessionActive: true, IsHostMode: false })
 		{
 			return;
 		}
 
-		var mask = (int)___piston.excludeLayers;
+		var piston = MovingBody(__instance);
+		if (piston == null || GuestPistons.ContainsKey(piston))
+		{
+			return;
+		}
+
+		var mask = (int)piston.excludeLayers;
 		var added = (mask & ItemLayerMask) == 0;
 		if (added)
 		{
-			___piston.excludeLayers = mask | ItemLayerMask;
+			piston.excludeLayers = mask | ItemLayerMask;
 		}
 
-		GuestPistons.Add(___piston, added);
+		GuestPistons.Add(piston, added);
 	}
 
 	internal static void Reset()

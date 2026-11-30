@@ -39,6 +39,10 @@ internal static class PatchBridge
 
 	public static IFanBladePatchPort? FanBlades => _ports as IFanBladePatchPort;
 
+	public static ILaserDronePatchPort? LaserDrone => _ports as ILaserDronePatchPort;
+
+	public static ISteamCallbackPatchPort? SteamCallbacks => _ports as ISteamCallbackPatchPort;
+
 	/// <summary>The item category's patch port (the data fact that tells a standing item object from a world item, plus the report for the one refusal the patch layer makes). The aggregate does not declare it, so this accessor is the only way the static patches reach the item data.</summary>
 	public static IItemCategoryPatchPort? ItemCategory => _ports as IItemCategoryPatchPort;
 

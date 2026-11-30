@@ -91,6 +91,12 @@ internal sealed class EnemyCombatDirector(
 		spider.target = target.Position;
 	}
 
+	internal Vector3 SelectTargetPosition(Vector3 origin, Vector3 fallback, float range)
+	{
+		var nearest = EnemyCombatArbitration.SelectNearest(_targets.Facts(), ToNetVector2(origin), range);
+		return nearest is { } target ? new Vector3(target.Position.X, target.Position.Y, fallback.z) : fallback;
+	}
+
 	/// <summary>
 	/// CrystalEnemy.body getter (the private property the whole AI reads) — return
 	/// the nearest in-world player body inside the game's own 64-unit close radius.

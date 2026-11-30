@@ -50,7 +50,7 @@ internal static class AdapterCapabilityCatalog
 				typeof(EndLabScriptUpdatePatch), typeof(CargoMinigameRaycastPatch), typeof(TurretScriptUpdatePatch),
 				typeof(WorldGenerationRandomStepSoundPatch), typeof(CorpseScriptOnWillRenderObjectPatch),
 				typeof(LocaleGetCharacterPatch), typeof(TalkerOnDestroyPatch), typeof(MoodleManagerSpectatorBodyPatch),
-				typeof(GlobalDarkDarkenPatch), typeof(LifePodShakePatch),
+				typeof(GlobalDarkDarkenPatch), typeof(LifePodShakePatch), typeof(SteamCallbackPumpPatch),
 			],
 			[],
 			// The four types ProbeGame() has always read; the report aggregates that probe
@@ -164,7 +164,7 @@ internal static class AdapterCapabilityCatalog
 				typeof(TrapScrapEaterPatch), typeof(TrapMinePressPatch), typeof(TrapSpikeStabberPatch),
 				typeof(TrapCactusPatch), typeof(TrapStalactitePatch), typeof(TrapMedStationPatch),
 				typeof(TrapBearTrapPatch), typeof(TrapMineExplosionPatch), typeof(TrapTurretPatch),
-				typeof(FanTrapPatches),
+				typeof(FanTrapPatches), typeof(LaserDronePatches),
 				typeof(TrapCrystalPatch), typeof(MineScriptPatches),
 			],
 			// The internal crystal types are patched by reflection (no attribute), so their

@@ -275,6 +275,8 @@ public class PatchBridgePortShapeGateTests
 			"HandleFanBladeBreak",
 			"OnFanStarted",
 		]),
+		("ILaserDronePatchPort", AdapterDir + "ILaserDronePatchPort.cs", false, ["SelectLaserDroneTarget"]),
+		("ISteamCallbackPatchPort", AdapterDir + "ISteamCallbackPatchPort.cs", false, ["OwnsSteamCallbackPump"]),
 		("IWorldGenPatchBridge", AdapterDir + "IWorldGenPatchBridge.cs", false,
 		[
 			"OnBlockDamaged",
@@ -314,10 +316,12 @@ public class PatchBridgePortShapeGateTests
 		"ItemCategory",
 		"LayerAdvance",
 		"LayerPanel",
+		"LaserDrone",
 		"ModContent",
 		"SaveCut",
 		"SessionSurface",
 		"Spectator",
+		"SteamCallbacks",
 		"Unbind",
 		"Wearable",
 		"WorldGen",
@@ -361,6 +365,8 @@ public class PatchBridgePortShapeGateTests
 		"IRunEndingPatchPort",
 		"IWorldItemSimulationPatchPort",
 		"IFanBladePatchPort",
+		"ILaserDronePatchPort",
+		"ISteamCallbackPatchPort",
 	];
 
 	public static IEnumerable<object[]> SeamCensus() =>

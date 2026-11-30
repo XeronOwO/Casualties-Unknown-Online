@@ -1,7 +1,6 @@
 # CUO Backlog
 
-DevOps-style issue/requirement backlog. Every item has its own ticket file under one
-status folder; moving a ticket to another folder is the status transition.
+Every ticket lives in the folder for its current status.
 
 ## Workflow
 

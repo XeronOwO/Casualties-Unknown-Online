@@ -23,6 +23,7 @@ using CasualtiesUnknownOnline.Runtime.Session.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using CasualtiesUnknownOnline.Runtime.Session.Tutorial;
 using CasualtiesUnknownOnline.Runtime.Session.World;
+using CasualtiesUnknownOnline.Runtime.Steam;
 using CasualtiesUnknownOnline.Runtime.Time;
 using MapsterMapper;
 using Microsoft.Extensions.Logging;
@@ -129,7 +130,8 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 		ITimeSource time,
 		ItemIdAllocator itemIds,
 		PlayerDeathCounter playerDeaths,
-		IRemotePlacementResolver placementResolver)
+		IRemotePlacementResolver placementResolver,
+		SteamService steam)
 	{
 		_patches = new PatchInstallLifecycle(log);
 		_onlineUiSurface = new OnlineUiSurfaceHost(log);
@@ -142,7 +144,7 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 		// and the item domain settles them before it reports an operation, so the host
 		// always judges an item's creation before any operation on it (no hold window).
 		items.RegisterPendingCreationSource(new PendingItemCreationReports(_domains.ItemWorldSync, _domains.EntityEventSync, _domains.BlockBreakSync));
-		_bridge = new GameAdapterBridge(_domains);
+		_bridge = new GameAdapterBridge(_domains, steam);
 		_playerInteraction = new PlayerInteractionApply(_domains, placementResolver);
 		_remoteInventoryApply = new RemoteIntentApplier(_domains);
 		var pushApply = new PlayerPushApply(_domains);

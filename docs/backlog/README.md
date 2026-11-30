@@ -50,10 +50,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ## Ticket index
 
-### In progress
-
-- [Stock buildings diverge after descent](in-progress/1.0-stock-buildings-diverge-after-descent.md) — **High** — peers get different layouts.
-
 ### Future
 
 - [A teammate can feed you without asking](future/1.0-cross-player-item-use-has-no-consent.md) — **High** — the target is never asked; parked by the user.
@@ -84,6 +80,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Done
 
+- [Stock buildings diverge after descent](done/1.0-stock-buildings-diverge-after-descent.md) — **High** — peers get different layouts.
 - [Ceiling turret shots disagree on shared damage](done/1.0-ceiling-turret-world-damage.md) — **High** — shared gun damage.
 - [Split the character-data and item authority services](done/1.0-split-character-data-and-item-authority.md) — **Medium** — split restore and reports.
 - [A moved building can miss shared damage](done/1.0-moving-building-damage.md) — **High** — damage follows the building's identity.

@@ -190,6 +190,8 @@ The guest gripped cargo at hand x = −516.6 and finished extraction, hoses and 
 The managed clients exited and native saves, settings and desktop display preferences matched. Cargo reconnect, the sample mod, bandaging, Worlds, radiation and both recovery cases passed.
 After ordinary descent, the building census found six differing groups with the same initial generation stream. One lab drag reached cargo x = 976.3, below the native 980 threshold.
 `world-placement-witness-20261201-02` verified the revised drag after player death and layer re-entry. The staged input gripped at x = −508.2 and pulled the cargo to x = 993.1. The guest fitted both hoses and unlocked its door.
+`world-placement-candidate-20261201-01` on `df7dd2aeb` passed five cases in 173.4 s, including the original failing layer baseline and re-entry. [Stock building evidence](../backlog/done/1.0-stock-buildings-diverge-after-descent.md).
+`core-candidate-20261201-02` passed 9/9 in 179.4 s. On the same build, `progression-candidate-20261201-01` passed five cases in 233.8 s, including the lab, ending and endless reset. All three runs preserved native saves, settings and desktop preferences.
 
 ### Laboratory operation through game input
 

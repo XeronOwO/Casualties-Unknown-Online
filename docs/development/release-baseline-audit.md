@@ -7,14 +7,14 @@ Use this audit to pick the next development slice and qualify release claims. It
 - Audited CUO revision `d1ffb3e80` on 2026-11-29. The installed game reports Steam build `26666273`. Both its `Assembly-CSharp.dll` and the build reference have SHA-256 `48c7f2296fc4a659faae3b1822884ca5b7ff73d6767ef159e6a6c2bc0b2d38f1`. Assembly version `0.0.0.0` is shared by different builds.
 - A fresh dnSpy decompile from the installed Managed directory matched all 302 C# files in `reversing/release-1.0.2/Assembly-CSharp/` byte for byte. Removing decompiler location comments, blank lines and indentation leaves 37 added files and 148 changed common files from Demo to 1.0, and 18 changed files with no additions or removals from 1.0 to 1.0.2. The comparison excludes `AssemblyInfo.cs`. These are file-level deltas. Each gameplay finding below follows a native entry point.
 - The current adapter snapshot inventories 295 attributed targets. `SceneManager.LoadScene` is in a Unity assembly outside that snapshot. The 21 focused patch-contract and assembly-snapshot tests passed against the references. That validates registration and shape. Behaviour needs tests or live evidence at the relevant entry point.
-- The latest core run passed 9/9 in 177.9 s through cleanup. The December 1 milestone `release-milestone-20261201-03` on `1dae6011f` passed 67/69 in 1,235.0 s with a Steam-initialized desktop host and two boxed guests. The cargo reconnect, three-player Continue and host crash restart passed. [Milestone results](../evidence/verification.md#december-1-milestone-follow-up).
+- Core passed 9/9 in 179.4 s through cleanup on `df7dd2aeb`. The preceding milestone `release-milestone-20261201-03` on `1dae6011f` passed 67/69 in 1,235.0 s. Focused follow-ups passed both failed paths. [Milestone results](../evidence/verification.md#december-1-milestone-follow-up).
 
 ## System coverage
 
 | Area | Current implementation and evidence | Open work |
 | --- | --- | --- |
 | Lobby, transport and roles | The boxed `net-conditions` and role cases use IP direct. Two owning Steam accounts verified [lobby creation, join by ID, reconnect and both transport switches](../backlog/done/1.0-transport-handover-identity.md), the running Steam client's shortcut, and [packaged cold `+connect_lobby`](../backlog/done/1.0-transport-handover-identity.md#cold-start-evidence) with first-window bottom placement. | Steam's own delivery of the cold-start argument was observed on the prior build. The fixed candidate was replayed through the opt-in acceptance launcher. |
-| World generation and run settings | `WorldParamsService` captures and reapplies the native settings table. World fingerprints, late join, late-layer switches and radiation have live cases. The layer-panel row drives the 1.0.2 movement switch, native Continue and the guest's jump after descent. | Reconcile [stock building placement after descent](../backlog/in-progress/1.0-stock-buildings-diverge-after-descent.md) and capture the intermittent boxed-host generation stall. |
+| World generation and run settings | `WorldParamsService` captures and reapplies the native settings table. World fingerprints, late join, late-layer switches and radiation have live cases. Native Continue, the guest's jump and the stock-building census passed the same descent. [Stock building placement](../backlog/done/1.0-stock-buildings-diverge-after-descent.md). | Capture the intermittent boxed-host generation stall with per-client phase timing. |
 | Layer transitions and endings | Ordinary descent, drill-pod and cargo-pod travel use the host's generation path. Cargo survived depth-10 Continue and IP reconnect. Boxed clients exercised endless reset, both Biopod variants, the scientist route and the completed escape. The last-layer gate drives movement, surgery and door unlock with game input. The [entrance movement fix](../backlog/done/1.0-lab-entrance-movement-stalls.md) passed an early-release fixture and two registered cases. | The surgery fixture stages escape entry, cargo and anesthesia. |
 | Save, continue and inventory identity | `WorldCutTrigger`, `WorldRestoreApplier` and `LocalCharacterRestore` cover archive write, binding and native application. Live cases cover interrupted writes, crash restart with inventory identity, three-player Continue, and [repairing a restored prosthesis](../design/game/medical.md#prosthesis-after-continue). | Keep evidence for incomplete native world-fact application and the intermittent boxed-host stall. |
 | Items, containers and custody | Carried and world items, customisation, give, crafting and container ownership have kernel paths and live cases. Two clients exercised native thigh-pouch auto-pickup, creation and loading in one frame, recipe ejection of an overweight bottle, and favourite auto-colour. [Nested bags](../design/items/container.md#nested-bags-in-102) kept their custody and native hierarchy through a world drop. | Opening a nested bag in the remote inventory panel still needs UI-frame evidence. |
@@ -376,14 +376,13 @@ through cleanup. Both clients exited and the desktop display settings matched.
 the ZIP. `5438f83b5` packages both Steam libraries. The second smoke test
 verified 297 patch targets in a clean, offline copy with BepInEx 5.4.23.4.
 
-The December milestone follow-up found that Music Share could not load
-`CasualtiesUnknownOnline.BulkTransfer.Core.dll`. `1dae6011f` uses one inventory
-for the release ZIP and developer deployment. The 42-entry ZIP has SHA-256
-`538D43449D2EEA5CF2188B2623F52690038BD07E808189776A92D77FD16069EA`.
-`package-music-steam-repeat-20261201-01` used two clean game copies and a
-separate acceptance helper. Both owning Steam accounts loaded Music Share,
-verified 316 patch targets and entered the same Steam world. Both logs
-recorded zero errors. The 43.6 s run restored the display, and native settings and saves matched their pre-run hashes.
+Music Share failed to load `CasualtiesUnknownOnline.BulkTransfer.Core.dll`. `1dae6011f` uses one inventory for the release ZIP and developer deployment.
+On that build, `package-music-steam-repeat-20261201-01` verified 316 targets and a shared Steam world with Music Share in 43.6 s.
+Its 42-entry ZIP had SHA-256 `538D43449D2EEA5CF2188B2623F52690038BD07E808189776A92D77FD16069EA`.
+
+`candidate-package-steam-20261201-02` installed the 42-entry `df7dd2aeb` ZIP into both isolated game copies. SHA-256 `D6D58020563F203F5DD9900EC044FAECE3D4666F9667CED090BB0BF4C6CB90E7`.
+With a separate acceptance helper, two owning accounts created and joined the same Steam world, loaded Music Share and verified 317 targets.
+Both logs recorded zero errors. The opt-in test took 39.6 s and preserved native saves, settings and desktop preferences.
 
 ## Runtime frame baseline
 
@@ -395,6 +394,6 @@ the enemy-scan comparisons and the host and guest costs measured in a shared IP 
 1. **Protect player progress.** The [save cut](../backlog/done/1.0-the-save-cut-that-never-commits.md), [rejoined item identity](../backlog/done/1.0-the-rejoined-member-keeps-its-own-id-for-a-seated-item.md) and [stock geyser placement recovery](../backlog/done/1.0-the-restore-cancels-its-own-wait.md) have real-client evidence. Retain those checks in the release regression.
 2. **Finish shared progression.** Close the alternative descent and layer-panel branches with explicit host/guest roles and native input where practical. A registered case should check the result on both clients.
 3. **Review formal-version content and changed native semantics.** Take the direct world writers first, followed by the item and medical branches with custody or patient effects. Carry the verified coverage back into the entity and item records. Keep cosmetic changes local when their reads and writes establish that scope.
-4. **Qualify a candidate release.** Use the [latest regression evidence](../evidence/verification.md#a-dead-guest-when-the-host-ends-the-run) to check milestone coverage. The [two-account handover](../backlog/done/1.0-transport-handover-identity.md) is an opt-in Steam check. Keep the core profile for routine work and capture a natural boxed-host stall when it recurs.
+4. **Qualify a candidate release.** Keep the core profile for routine work and capture a natural boxed-host stall when it recurs. The two-account handover remains opt-in. [Milestone evidence](../evidence/verification.md#december-1-milestone-follow-up), [Steam handover](../backlog/done/1.0-transport-handover-identity.md).
 
 The systematic scan covers the system boundaries, all native source filenames and the patch-level delta. Live verdicts come from the named scenarios. Individual prefab and asset variants, unregistered routes, and the Steam account-dependent work still need their own evidence.

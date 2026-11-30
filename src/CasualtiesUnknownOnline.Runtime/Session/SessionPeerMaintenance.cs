@@ -74,6 +74,11 @@ internal sealed class SessionPeerMaintenance(
 
 	internal void KickHandshake()
 	{
+		if (!_modListProvider.IsReady)
+		{
+			return; // the session pump sends on the first tick after discovery
+		}
+
 		// Kick off the handshake: protocol version + our scene state. Retry
 		// periodically until acked (Steam P2P sessions establish lazily and
 		// swallow the first messages — retransmission also drives the session).
@@ -83,7 +88,7 @@ internal sealed class SessionPeerMaintenance(
 
 	internal void RetryHandshakeIfNeeded()
 	{
-		if (_identity.Role != SessionRole.Guest || _identity.HostSteamId == 0)
+		if (_identity.Role != SessionRole.Guest || _identity.HostSteamId == 0 || !_modListProvider.IsReady)
 		{
 			return;
 		}
@@ -312,11 +317,7 @@ internal sealed class SessionPeerMaintenance(
 			CuoBuild = _peerIdentity.CuoBuild,
 			SaveSchema = _peerIdentity.SaveSchema,
 			Scene = new SceneStateMsg { State = (byte)(_state.LocalInWorld ? SceneStateType.InWorld : SceneStateType.InMenu) },
-			// The declared mod list (Phase 4 Mod API consistency check — the host
-			// validates it before admitting the guest). Empty while the first-frame
-			// discovery has not run yet: a guest joining during its own Awake sends
-			// its first handshake with an empty list, the 1 s retry carries the
-			// real one (and a host without requirements accepts the empty list).
+			// The host checks the completed manifest list before admitting the guest.
 			Mods = _modListProvider.CurrentModInfos(),
 			// The local display name: Steam persona in Steam mode, the configured
 			// custom name in IP-direct mode (the IP adapter answers this query).

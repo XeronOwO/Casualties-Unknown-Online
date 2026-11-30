@@ -4,9 +4,7 @@ using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
-using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 
 namespace CasualtiesUnknownOnline.Tests.Mods;
@@ -16,9 +14,7 @@ namespace CasualtiesUnknownOnline.Tests.Mods;
 /// runs Bind → Initialize → Start in that same frame (Update from then on),
 /// every stage is exception-isolated (a throwing mod never kills the pump),
 /// and the context's Session is a SNAPSHOT taken at bind time — covering the
-/// events that fire before discovery (a full handshake in TestNode's default
-/// timing completes before any Update) and the host-side SessionActivated
-/// that never fires at all.
+/// host lobbies created before discovery, which have no SessionActivated event.
 /// </summary>
 [Trait("Category", "Integration")]
 public class ModLifecycleTests
@@ -75,34 +71,28 @@ public class ModLifecycleTests
 	}
 
 	[Fact]
-	public void BindAfterFullHandshake_SnapshotShowsActiveSessionAndMembers()
+	public void GuestBindDuringStartup_PrecedesTheFirstHandshake()
 	{
-		// A guest that auto-joins at startup (+connect_lobby) can complete its
-		// handshake BEFORE its first frame — its mods bind later with a snapshot
-		// of the already-live session (the events fired before discovery are
-		// covered by the snapshot). The host's mod control is stubbed with no
-		// requirements so the guest's empty pre-discovery list is admitted.
 		var clock = new FakeClock();
 		var network = new FakeNetwork(clock: clock);
 		var hostSteam = new FakeSteamService(HostId) { LobbyOwner = HostId, LobbyMembers = [HostId] };
 		var guestSteam = new FakeSteamService(GuestId) { LobbyOwner = HostId, LobbyMembers = [HostId, GuestId] };
-		var host = TestNode.Create(HostId, network, hostSteam, clock, pumpFirstFrame: true,
-			extraRegistrations: s => s.Replace(ServiceDescriptor.Singleton<IModsControl>(new StubModsControl([]))));
-		var guest = TestNode.Create(GuestId, network, guestSteam, clock); // NOT pumped — discovery happens after the handshake
+		var host = TestNode.Create(HostId, network, hostSteam, clock, pumpFirstFrame: true);
+		var guest = TestNode.Create(GuestId, network, guestSteam, clock);
 		host.Steam.FireLobbyCreated(LobbyId);
 		host.Steam.LobbyMembers = [HostId, GuestId];
-		guest.Steam.FireLobbyEntered(LobbyId); // full handshake, no Update yet
+		guest.Steam.FireLobbyEntered(LobbyId);
+		Assert.False(guest.Session.SessionActive);
 
-		guest.Update(); // the discovery frame — bind happens NOW
+		guest.Update();
 
 		var session = EchoOf(guest).Context!.Session;
-		Assert.True(session.SessionActive, "the bind-time snapshot must see the completed handshake");
+		Assert.False(session.SessionActive);
 		Assert.False(session.IsHost);
 		Assert.Equal(GuestId, session.LocalSteamId);
 		Assert.Equal(HostId, session.HostSteamId);
-		// MemberSteamIds is the peer member set (the local peer has its own field) —
-		// the same semantics as the session's Broadcast fan-out.
-		Assert.Equal([HostId], session.MemberSteamIds);
+		guest.Update();
+		Assert.True(guest.Session.SessionActive);
 	}
 
 	[Fact]
@@ -197,33 +187,5 @@ public class ModLifecycleTests
 
 		Assert.Equal("Stop", mod.Lifecycle[mod.Lifecycle.Count - 2]);
 		Assert.Equal("Dispose", mod.Lifecycle[mod.Lifecycle.Count - 1]); // the idempotent dispose runs once
-	}
-
-	// A host-side mod control with no requirements — the guest's pre-discovery
-	// (empty) list is admitted, so the "bind after handshake" timing is reachable.
-	private sealed class StubModsControl : IModsControl
-	{
-		private readonly List<ModManifest> _manifests;
-
-		internal StubModsControl(List<ModManifest> manifests)
-		{
-			_manifests = manifests;
-		}
-
-		public void FireModMessageReceived(ulong sender, ModMessageMsg msg)
-		{
-		}
-
-		public void FireModCommandRequestReceived(ulong sender, ModCommandRequestMsg msg)
-		{
-		}
-
-		public void FireModCommandResultReceived(ulong sender, ModCommandResultMsg msg)
-		{
-		}
-
-		public IReadOnlyList<ModManifest> CurrentModManifests => _manifests;
-
-		public bool IsDiscoveryComplete => true;
 	}
 }

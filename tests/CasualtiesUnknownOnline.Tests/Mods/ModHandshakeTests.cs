@@ -624,6 +624,7 @@ public class ModHandshakeTests
 			_infos = infos;
 		}
 
+		public bool IsReady => true;
 		public List<ModInfoMsg> CurrentModInfos() => _infos;
 	}
 }

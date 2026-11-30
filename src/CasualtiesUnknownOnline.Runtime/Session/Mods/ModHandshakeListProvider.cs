@@ -13,6 +13,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Mods;
 /// </summary>
 internal sealed class ModHandshakeListProvider(ModRegistry registry, IModContentFingerprints content) : IModListProvider
 {
+	public bool IsReady => registry.IsDiscoveryComplete;
+
 	/// <inheritdoc />
 	public List<ModInfoMsg> CurrentModInfos()
 	{

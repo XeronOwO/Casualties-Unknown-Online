@@ -821,39 +821,34 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 
 	private List<int> BoxProcessIds(string box)
 	{
-		var ids = new List<int>();
 		try
 		{
-			using var process = Process.Start(new ProcessStartInfo(_options.SandboxieExe, $"/box:{box} /listpids")
-			{
-				RedirectStandardOutput = true,
-				RedirectStandardError = true,
-				UseShellExecute = false,
-				CreateNoWindow = true
-			});
-			if (process is null)
-			{
-				return ids;
-			}
-
-			var output = process.StandardOutput.ReadToEnd();
-			process.StandardError.ReadToEnd();
-			process.WaitForExit(10000);
-			foreach (var line in output.Split('\n'))
-			{
-				var trimmed = line.Trim();
-				if (int.TryParse(trimmed, out var id) && id != 0)
-				{
-					ids.Add(id);
-				}
-			}
+			return ReadBoxProcessIds(_options.SandboxieExe, box);
 		}
 		catch (Exception exception)
 		{
 			Log($"could not list pids in {box}: {exception.Message}");
+			return [];
+		}
+	}
+
+	internal static List<int> ReadBoxProcessIds(string sandboxieExe, string box)
+	{
+		using var process = Process.Start(new ProcessStartInfo(sandboxieExe)
+		{
+			ArgumentList = { $"/box:{box}", "/listpids" },
+			RedirectStandardOutput = true,
+			UseShellExecute = false,
+			CreateNoWindow = true,
+		}) ?? throw new InvalidOperationException("Sandboxie did not start.");
+		var output = process.StandardOutput.ReadToEndAsync();
+		if (!process.WaitForExit(10000) || process.ExitCode != 0)
+		{
+			throw new InvalidOperationException($"Sandboxie could not list the processes in '{box}'.");
 		}
 
-		return ids;
+		return [.. output.GetAwaiter().GetResult().Split('\n')
+			.Select(line => int.TryParse(line.Trim(), out var id) ? id : 0).Where(id => id > 0)];
 	}
 
 	private static IEnumerable<Process> GameProcesses()

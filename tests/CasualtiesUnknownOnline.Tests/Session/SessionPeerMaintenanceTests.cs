@@ -246,6 +246,8 @@ public sealed class SessionPeerMaintenanceTests
 
 	private sealed class EmptyModListProvider : IModListProvider
 	{
+		public bool IsReady => true;
+
 		public List<Runtime.Protocol.Messages.ModInfoMsg> CurrentModInfos() => [];
 	}
 }

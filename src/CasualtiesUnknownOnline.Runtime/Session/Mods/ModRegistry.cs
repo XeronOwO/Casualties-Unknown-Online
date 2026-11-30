@@ -29,6 +29,8 @@ public sealed class ModRegistry(ILogger<ModRegistry> log) : IModListProvider
 {
 	private readonly ILogger<ModRegistry> _log = log;
 	private readonly List<DiscoveredMod> _discovered = [];
+	internal bool IsDiscoveryComplete { get; set; }
+	bool IModListProvider.IsReady => IsDiscoveryComplete;
 
 	/// <summary>Scans the given assemblies — the one and only write to the registry.</summary>
 	public IReadOnlyList<DiscoveredMod> Discover(IEnumerable<Assembly> assemblies)

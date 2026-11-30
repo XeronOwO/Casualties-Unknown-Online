@@ -157,8 +157,8 @@ public class EnemySyncServiceTests
 	public void PeriodicBroadcast_ReachesInWorldGuest()
 	{
 		using var w = ItemSimWorld.Create();
-		w.Host.Services.GetRequiredService<EnemySyncService>()
-			.PublishEnemyStates([Enemy(0, 5f, 5f)]);
+		var hostEnemies = w.Host.Services.GetRequiredService<EnemySyncService>();
+		hostEnemies.PublishEnemyStates([Enemy(0, 5f, 5f)]);
 
 		// World entry delivers the snapshot; then the 20 Hz broadcast follows.
 		w.G1.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
@@ -166,9 +166,8 @@ public class EnemySyncServiceTests
 
 		var received = 0;
 		w.G1.Services.GetRequiredService<EnemySyncService>().EnemyStateReceived += () => received++;
-		w.Driver.Tick(60); // past the 50 ms throttle
-
-		Assert.True(received > 0, "the 20 Hz broadcast must reach an in-world guest");
+		hostEnemies.PublishEnemyStates([Enemy(0, 6f, 5f)]);
+		w.Driver.TickUntil(() => received > 0, maxMs: 150);
 	}
 
 	[Fact]

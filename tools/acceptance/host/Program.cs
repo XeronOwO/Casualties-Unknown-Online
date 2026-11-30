@@ -29,6 +29,7 @@ internal static class Program
 				"capture" => WindowCaptureCommand.Run(rest),
 				"input" => InputCommand.Run(rest),
 				"launch" => LaunchCommand.Run(rest),
+				"launch-steam-guest" => SteamGuestLaunchCommand.Run(rest),
 				"run" => RunCommand.Run(rest),
 				"run-pairs" => PairRunCommand.Run(rest),
 				"watch-desktop-display" => DesktopDisplayPreferences.Watch(rest),
@@ -70,6 +71,7 @@ internal static class Program
 		Console.WriteLine("  capture  --out <png> [--process <name>] [--pid <id>] [--attempts <n>] [--delay-ms <n>]");
 		Console.WriteLine("  input    --action click|key|drag|rdrag|move|rpress|rrelease [--process <name>] [--pid <id>] ...");
 		Console.WriteLine("  launch   [--game-dir <install>] [--only host|guest|alt] [--all] [--restart] ...");
+		Console.WriteLine("  " + SteamGuestLaunchCommand.Usage);
 		Console.WriteLine("  run      --game-dir <install> [--out <dir>] [--suite <name>] [--fresh] [--no-launch] ...");
 		Console.WriteLine("  run-pairs --game-dir <install> --out <new-dir> (--suite-a <names> --suite-b <names> | --balance-from <report.json>) [--serial]");
 		Console.WriteLine("  preflight [--facts <md>] [--json <path>] [--timeout-ms <ms>]");

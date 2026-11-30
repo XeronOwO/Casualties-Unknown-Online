@@ -15,12 +15,13 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Mods;
 /// </summary>
 public interface IModListProvider
 {
+	/// <summary>Whether the first-frame discovery and content registration have finished.</summary>
+	bool IsReady { get; }
+
 	/// <summary>
 	/// The discovered mods as handshake infos — id, version, network mode,
 	/// permissions, the declared native binding, and the content fingerprint of the
-	/// entries the mod registered (null = it registered none, never "unknown")
-	/// (empty while discovery has not run yet: a guest's first handshake may carry an
-	/// empty list and the 1 s retry then carries the real one).
+	/// entries the mod registered (null = it registered none).
 	/// </summary>
 	List<ModInfoMsg> CurrentModInfos();
 }

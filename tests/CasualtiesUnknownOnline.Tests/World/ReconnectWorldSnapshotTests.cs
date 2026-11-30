@@ -151,7 +151,8 @@ public class ReconnectWorldSnapshotTests
 	{
 		// g1 drops from the lobby — the host removes the member (presence check).
 		w.Host.Steam.LobbyMembers = [w.Host.SteamId, w.G2.SteamId];
-		w.Driver.TickUntil(() => !w.Host.Session.Members.Any(m => m.SteamId == w.G1.SteamId), maxMs: 5000);
+		// The host needs three 2 s presence readings. The drop can fall anywhere between checks.
+		w.Driver.TickUntil(() => !w.Host.Session.Members.Any(m => m.SteamId == w.G1.SteamId), maxMs: 6500);
 		Assert.True(!w.Host.Session.Members.Any(m => m.SteamId == w.G1.SteamId), "g1 left the host's roster");
 
 		// g1 returns, still IN the world (its LocalInWorld survived — only the

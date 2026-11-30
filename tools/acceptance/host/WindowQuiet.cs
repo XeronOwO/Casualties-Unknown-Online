@@ -93,17 +93,17 @@ internal sealed class WindowQuiet : IDisposable
 		return GetProp(process.MainWindowHandle, Accepted) != 0;
 	}
 
-	internal static void Release(Process process, WindowTile? tile)
+	internal static void Release(Process process, WindowTile? tile, bool requireBottom = false)
 	{
 		process.Refresh();
 		var window = process.MainWindowHandle;
+		if ((requireBottom || tile is not null) && (window == 0 || GetProp(window, ShownAtBottom) == 0))
+		{
+			throw new InvalidOperationException($"Acceptance PID {process.Id} has no verified first bottom placement.");
+		}
+
 		if (tile is { } expected)
 		{
-			if (window == 0 || GetProp(window, ShownAtBottom) == 0)
-			{
-				throw new InvalidOperationException($"Acceptance PID {process.Id} has no verified first bottom placement.");
-			}
-
 			if (DwmGetWindowAttribute(window, 9, out var frame, Marshal.SizeOf<Rectangle>()) != 0
 				|| new WindowTile(frame.Left, frame.Top, frame.Right - frame.Left, frame.Bottom - frame.Top) != expected)
 			{

@@ -82,7 +82,7 @@ internal sealed class ModLifecycle(
 	private readonly ModItemEffectStore _itemEffectStore = itemEffectStore;
 	private readonly ModResourceCompletionStore _resourceCompletionStages = resourceCompletionStages;
 	private readonly Dictionary<ulong, ModRateLimiter> _messageRateLimiters = [];
-	private bool _discovered;
+	private bool _discoveryStarted;
 	private bool _disposed;
 
 	internal void Initialize()
@@ -98,10 +98,11 @@ internal sealed class ModLifecycle(
 
 	internal void Update()
 	{
-		if (!_discovered)
+		if (!_discoveryStarted)
 		{
-			_discovered = true; // once: the first-frame discovery scan
+			_discoveryStarted = true;
 			DiscoverAndLoad();
+			_registry.IsDiscoveryComplete = true;
 		}
 
 		_commands.PumpPendingTimeouts(); // settle stale guest requests before the mods see this frame
@@ -144,7 +145,7 @@ internal sealed class ModLifecycle(
 
 	internal IReadOnlyList<ModManifest> CurrentModManifests => _catalog.CurrentManifests;
 
-	internal bool IsDiscoveryComplete => _discovered;
+	internal bool IsDiscoveryComplete => _registry.IsDiscoveryComplete;
 
 	internal IReadOnlyList<ICuoMod> LoadedMods => _catalog.LoadedInstances;
 

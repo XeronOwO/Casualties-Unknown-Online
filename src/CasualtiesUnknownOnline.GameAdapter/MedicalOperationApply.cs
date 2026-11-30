@@ -230,7 +230,9 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 			domains.RemoteMedical.ApplyMedicalState(targetSteamId, health, limbs);
 		}
 
-		if (changed)
+		// The repair commit retires the carried row on every peer. An immediate
+		// snapshot from the host operator would arrive before that commit.
+		if (changed && !(kind == MedicalOperationKind.ProstheticRepair && itemDestroyed))
 		{
 			domains.CharacterDataSync.ReportInventoryChanged(body);
 		}

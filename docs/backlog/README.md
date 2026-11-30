@@ -54,10 +54,6 @@ What each open review ticket actually waits on (user decision, missing capabilit
 
 ## Ticket index
 
-### Todo
-
-- [Remote prosthetic repair](todo/1.0-remote-prosthetic-repair.md) — **High** — the repair runs with the operator and spends their material.
-
 ### Review
 
 - [The same player must keep one identity across transports](review/1.0-transport-handover-identity.md) — **High** — a transport switch keeps one character.
@@ -91,6 +87,8 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+
+- [Remote prosthetic repair](done/1.0-remote-prosthetic-repair.md) — **High** — the repair runs with the operator and spends their material.
 
 - [Rebuild rows from the game](done/1.0-rebuild-each-acceptance-row-from-the-game.md) — **High** — from the game, one row at a time.
 

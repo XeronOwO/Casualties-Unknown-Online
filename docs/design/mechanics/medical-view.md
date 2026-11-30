@@ -36,6 +36,10 @@ medical operation the two clients perform together, which is why the drag gestur
   applied to a guess.
 - A topical applies a measured dose to the selected limb; a limb tool runs the item's own limb action; a bandage or
   splint starts the item's own minigame.
+- A prosthetic repair opens the native patch minigame for the operator. The host keeps the
+  material claim, checks each patch against the current held item and publishes the result
+  to the patient. Leaving the operation preserves completed patches and their material cost.
+  See the [remote repair record](../../backlog/done/1.0-remote-prosthetic-repair.md).
 - **A removal takes the component OFF the body.** Removing a limb component is not only a flag: the component itself must be
   taken off the target's own body on every surface, which is the defect the record closes ("A removed limb component is
   never taken off the target's own body", fixed in `7c5646bd` and accepted with rows 1-6).

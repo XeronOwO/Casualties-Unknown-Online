@@ -84,8 +84,10 @@ the fixture placed a native patch over a hole. A wood cube starting at 0.12 reta
 condition 0.0215. One starting at 0.1175 reached zero. Both repairs raised muscle health from
 72 to 77 on the staged 20-hole layout.
 
-The [remote repair ticket](../../backlog/todo/1.0-remote-prosthetic-repair.md) captures the
-operator and material settlement defect observed with that same native control.
+In multiplayer the operator runs the repair minigame from the teammate's wound view.
+Each accepted patch spends the material once and updates the patient's selected prosthesis.
+The [remote repair record](../../backlog/done/1.0-remote-prosthetic-repair.md) verifies
+both operator roles, both sides of the material cutoff and either participant leaving.
 
 ### Prosthesis after Continue
 

@@ -53,6 +53,19 @@ host applied a purchase, reduced credit from 60 to 51 and removed one of 17 offe
 a native climbing claws button after replacing its captured offer produced one extra item while the guest stock count
 stayed at 16. The probe staged the distance and credit, and replaced one offer to exercise refresh ordering.
 
+### Release 1.0.2 trade verification
+
+On Debug `a3a675dd4` and game build `26666273`, the guest's rendered trader opened at about 2.7 units and the host's
+menu stayed closed. Calling the native close action cleared the guest's rows. Moving the guest's body beyond 12 units
+closed the panel and cleared the rows again, and the guest reopened it on returning. Captured frames show the native
+stock and inventory panel before the move and the regular inventory ring after the panel closed.
+
+The same session staged host credit 60 and guest credit 0. The native trowel button declined at price 14. The guest
+kept four items, both clients converged to 16 offers and credit 60, and reputation fell by two. Invoking a button whose
+offer was replaced kept the same counts and credit. Clicking the current trowel button added one guest item, removed one
+offer, and left 46 credit on both clients. Run `trade-overlay-fixed-20261130-02` took 42.6 s through cleanup and included
+the registered `trader` case. The case and inter-case log windows recorded zero errors in the report.
+
 ## Loot pools
 
 `ItemLootPool` builds a category → item-id table once from the whole item registry (`ItemLootPool.cs:10-27`); the

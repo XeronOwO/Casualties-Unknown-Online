@@ -69,31 +69,5 @@ internal static class CharacterDataClone
 		Liquids = [.. item.Liquids],
 	};
 
-	internal static CharacterLimbMsg Limb(CharacterLimbMsg limb) => new()
-	{
-		Index = limb.Index,
-		SkinHealth = limb.SkinHealth,
-		MuscleHealth = limb.MuscleHealth,
-		Broken = limb.Broken,
-		Dislocated = limb.Dislocated,
-		Splinted = limb.Splinted,
-		Infected = limb.Infected,
-		InfectionAmount = limb.InfectionAmount,
-		BleedAmount = limb.BleedAmount,
-		DisinfectionTime = limb.DisinfectionTime,
-		Pain = limb.Pain,
-		DislocationTimer = limb.DislocationTimer,
-		BoneHealTimer = limb.BoneHealTimer,
-		BlockedBleeding = limb.BlockedBleeding,
-		Shrapnel = limb.Shrapnel,
-		FurBloodAmount = limb.FurBloodAmount,
-		BandageSlowAmount = limb.BandageSlowAmount,
-		SkinHealAmount = limb.SkinHealAmount,
-		Dismembered = limb.Dismembered,
-		Components = [.. limb.Components],
-		IsHead = limb.IsHead,
-		IsVital = limb.IsVital,
-		ConnectedLimbIndices = [.. limb.ConnectedLimbIndices],
-		DistanceToHeart = limb.DistanceToHeart,
-	};
+	internal static CharacterLimbMsg Limb(CharacterLimbMsg limb) => limb.Copy();
 }

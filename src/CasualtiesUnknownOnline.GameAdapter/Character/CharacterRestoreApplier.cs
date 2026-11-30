@@ -131,10 +131,12 @@ internal sealed class CharacterRestoreApplier(
 				continue;
 			}
 
-			_mapper.Map(limbData, body.limbs[limbData.Index]);
+			var limb = body.limbs[limbData.Index];
+			_mapper.Map(limbData, limb);
+			NativeProstheticState.Apply(limb, limbData);
 			if (applyComponents)
 			{
-				LimbComponentStateCodec.ApplyAuthoritative(body.limbs[limbData.Index], limbData.Components);
+				LimbComponentStateCodec.ApplyAuthoritative(limb, limbData.Components);
 			}
 		}
 	}

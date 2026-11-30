@@ -109,8 +109,7 @@ public sealed class CharacterLimbMsg
 	/// <summary>
 	/// The native <c>Limb.ProstheticInfo.hasProsthetic</c> of the owner's limb
 	/// (Item.cs:749-830 installs it through <c>Limb.AttachProsthetic</c>). The
-	/// host records it with the limb state; a remote client reattaches it through
-	/// the game's own <c>AttachProsthetic(info, isLoad: true)</c>.
+	/// host records it with the limb state for display and character restoration.
 	/// </summary>
 	[ProtoMember(25)]
 	public bool HasProsthetic { get; set; }
@@ -141,4 +140,24 @@ public sealed class CharacterLimbMsg
 	/// <summary>The prosthetic's blue colour channel (native <c>ProstheticInfo.b</c>).</summary>
 	[ProtoMember(31)]
 	public float ProstheticB { get; set; }
+
+	/// <summary>The repair layout size. Null lets older snapshots use the built-in item's default.</summary>
+	[ProtoMember(32)]
+	public int? ProstheticMaxHoles { get; set; }
+
+	/// <summary>Item the game drops when this prosthesis breaks.</summary>
+	[ProtoMember(33)]
+	public string? ProstheticDestroyItem { get; set; }
+
+	/// <summary>The native sprite resource used for the prosthetic overlay.</summary>
+	[ProtoMember(34)]
+	public string? ProstheticAppearancePath { get; set; }
+
+	internal CharacterLimbMsg Copy()
+	{
+		var copy = (CharacterLimbMsg)MemberwiseClone();
+		copy.Components = [.. Components];
+		copy.ConnectedLimbIndices = [.. ConnectedLimbIndices];
+		return copy;
+	}
 }

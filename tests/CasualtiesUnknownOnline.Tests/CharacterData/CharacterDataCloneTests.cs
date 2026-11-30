@@ -67,6 +67,7 @@ public class CharacterDataCloneTests
 		Assert.NotSame(source.Limbs, clone.Limbs);
 		Assert.NotSame(source.Limbs[0], clone.Limbs[0]);
 		Assert.NotSame(source.Limbs[0].Components, clone.Limbs[0].Components);
+		Assert.NotSame(source.Limbs[0].ConnectedLimbIndices, clone.Limbs[0].ConnectedLimbIndices);
 
 		source.Limbs[0].BleedAmount = 99f;
 		source.Limbs[0].Components.Clear();
@@ -85,6 +86,16 @@ public class CharacterDataCloneTests
 				Index = 2,
 				SkinHealth = 70f,
 				MuscleHealth = 55f,
+				HasProsthetic = true,
+				ProstheticItemId = "steelprosthesis",
+				ProstheticForceChange = 3f,
+				ProstheticArmorChange = 2f,
+				ProstheticR = 0.8f,
+				ProstheticG = 0.7f,
+				ProstheticB = 0.6f,
+				ProstheticMaxHoles = 15,
+				ProstheticDestroyItem = "scrapmetal",
+				ProstheticAppearancePath = "Sprites/steelprosthesisoverlay",
 				Broken = true,
 				Dislocated = false,
 				Splinted = true,

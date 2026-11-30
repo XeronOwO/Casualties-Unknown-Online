@@ -1,4 +1,3 @@
-using System;
 using System.Globalization;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -119,7 +118,7 @@ internal sealed class CloneLimbRenderer(ILogger<CloneLimbRenderer> log)
 		// Limb.AttachProsthetic(info, isLoad: false) from the item's useLimbAction
 		// (Item.cs:749-830); a clone never runs that method, so the report's block
 		// reattaches it through the game's load-time entry (no sound, no reattach roll).
-		ApplyProsthetic(limb, limbData);
+		NativeProstheticState.Apply(limb, limbData);
 
 		// Broken: the brokenBone sprite child (Limb.MakeBoneSprite replica —
 		// private in the game, so the renderer owns its own copy, marked so a
@@ -187,53 +186,6 @@ internal sealed class CloneLimbRenderer(ILogger<CloneLimbRenderer> log)
 		{
 			var emission = bleed.GetComponent<ParticleSystem>().emission;
 			emission.rateOverTime = LimbPresentation.BloodEmissionRate(limbData.FurBloodAmount);
-		}
-	}
-
-	/// <summary>
-	/// The owner's prosthetic, applied to the clone the way the game's own save load applies it:
-	/// <c>SaveSystem</c> deserializes <c>Limb.ProstheticInfo</c> straight into the field
-	/// (<c>SaveSystem.cs:305-307</c>) — not through <c>Limb.AttachProsthetic</c>, whose first line
-	/// touches the Steam achievement manager and whose <c>isLoad: false</c> branch reattaches and
-	/// plays the apply sound. The clone is not installing anything; it is showing the owner's limb,
-	/// so the struct write is the load-time entry. A limb that lost its prosthetic has the struct
-	/// cleared, which is what the save load writes for a limb without one.
-	/// </summary>
-	private static void ApplyProsthetic(Limb limb, CharacterLimbMsg data)
-	{
-		if (data.HasProsthetic)
-		{
-			if (limb.prostheticInfo.hasProsthetic
-				&& string.Equals(limb.prostheticInfo.itemId, data.ProstheticItemId, StringComparison.Ordinal))
-			{
-				return; // the same prosthetic — the apply is idempotent
-			}
-
-			limb.prostheticInfo = new Limb.ProstheticInfo
-			{
-				hasProsthetic = true,
-				itemId = data.ProstheticItemId ?? string.Empty,
-				// Item.cs:831 / :896 / :7914 set this where the game builds the record; a record rebuilt from a
-				// message cannot, and Limb.cs:122 loads the sprite unguarded, so the id is mapped here.
-				appearancePath = (data.ProstheticItemId ?? string.Empty) switch
-				{
-					"steelprosthesis" => "Sprites/steelprosthesisoverlay",
-					"peo" => "Sprites/peooverlay",
-					"peglimb" => "Sprites/peglimboverlay",
-					_ => string.Empty,
-				},
-				forceChange = data.ProstheticForceChange,
-				armorChange = data.ProstheticArmorChange,
-				r = data.ProstheticR,
-				g = data.ProstheticG,
-				b = data.ProstheticB,
-			};
-			return;
-		}
-
-		if (limb.prostheticInfo.hasProsthetic)
-		{
-			limb.prostheticInfo = default;
 		}
 	}
 

@@ -873,6 +873,11 @@ public class NetPacketTests
 					BleedAmount = 1.5f,
 					Pain = 12f,
 					Shrapnel = 2,
+					HasProsthetic = true,
+					ProstheticItemId = "peglimb",
+					ProstheticMaxHoles = 10,
+					ProstheticDestroyItem = "woodscraps",
+					ProstheticAppearancePath = "Sprites/peglimboverlay",
 					Components =
 					[
 						new ComponentStateMsg
@@ -920,6 +925,11 @@ public class NetPacketTests
 		Assert.Equal(123.5f, decoded.Health.DisfiguredTimeFullSkin);
 		Assert.Equal(456.25f, decoded.Health.EyeTimeHealed);
 		var limb = Assert.Single(decoded.Limbs);
+		Assert.True(limb.HasProsthetic);
+		Assert.Equal("peglimb", limb.ProstheticItemId);
+		Assert.Equal(10, limb.ProstheticMaxHoles);
+		Assert.Equal("woodscraps", limb.ProstheticDestroyItem);
+		Assert.Equal("Sprites/peglimboverlay", limb.ProstheticAppearancePath);
 		Assert.True(limb.Broken, "the limb bool must survive the round-trip");
 		Assert.Equal(12f, limb.Pain);
 		Assert.Equal(2, limb.Shrapnel);

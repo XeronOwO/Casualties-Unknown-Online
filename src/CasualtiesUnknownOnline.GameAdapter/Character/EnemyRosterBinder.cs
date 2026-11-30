@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameAdapter.World;
@@ -27,6 +28,7 @@ internal sealed class EnemyRosterBinder(
 	HashSet<BuildingEntity> runtimeAnimals,
 	HashSet<BuildingEntity> localAnimals,
 	EnemyPresentationApplier presentation,
+	Func<BuildingEntity, string> prefabOf,
 	ILogger<EnemySyncCoordinator> log)
 {
 	private readonly EnemySyncService _enemies = enemies;
@@ -87,7 +89,7 @@ internal sealed class EnemyRosterBinder(
 			var key = RuntimeEntityCreation.TryRead(entity, out var creationKey) ? creationKey : (RuntimeEntityKey?)null;
 			copies.Add(new EnemyRosterAdoption.LocalCopy(
 				candidates.Count,
-				entity.id,
+				entity.id == "trader" ? prefabOf(entity) : entity.id,
 				TraderLocator.RosterMatchPosition(entity),
 				key));
 			candidates.Add(entity);
@@ -100,6 +102,7 @@ internal sealed class EnemyRosterBinder(
 		{
 			var state = unboundStates[pair.RowIndex];
 			var copy = candidates[pair.CopyIndex];
+			TraderLocator.AdoptRosterOrigin(copy, state.SpawnPosition);
 			_bindings.Bind(copy, state.EntityId);
 			Freeze(copy);
 			reused++;
@@ -245,6 +248,7 @@ internal sealed class EnemyRosterBinder(
 		}
 
 		created.transform.eulerAngles = new Vector3(0f, 0f, state.Rotation);
+		TraderLocator.AdoptRosterOrigin(created, state.SpawnPosition);
 		created.gameObject.AddComponent<SpawnReplayMarker>(); // its own Start must not re-report the materialization
 		if (spawn?.CreationKey is { } keyMsg)
 		{

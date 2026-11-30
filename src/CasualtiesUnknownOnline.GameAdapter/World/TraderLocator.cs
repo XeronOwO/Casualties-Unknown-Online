@@ -32,6 +32,16 @@ internal static class TraderLocator
 		return new NetVector2(current.x, current.y);
 	}
 
+	/// <summary>A roster copy can be created at the trader's current position.</summary>
+	internal static void AdoptRosterOrigin(BuildingEntity entity, NetVector2 position)
+	{
+		if (entity.TryGetComponent<TraderScript>(out var trader))
+		{
+			Origins.Remove(trader);
+			Origins.Add(trader, new NetVector2Msg(position.X, position.Y));
+		}
+	}
+
 	/// <summary>The matching tolerance of <see cref="FindAt"/> (a trader's transform is the position key).</summary>
 	internal const float PositionTolerance = 2f;
 

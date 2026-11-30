@@ -58,7 +58,7 @@ internal sealed class EnemySyncCoordinator
 		_capture = new EnemyStateCapture(log);
 		_combat = new EnemyCombatReplay(session, enemies, mapper, characterData, FindEntityById, log);
 		_presentation = new EnemyPresentationApplier(log);
-		_binder = new EnemyRosterBinder(enemies, _bindings, _runtimeAnimals, _localAnimals, _presentation, log);
+		_binder = new EnemyRosterBinder(enemies, _bindings, _runtimeAnimals, _localAnimals, _presentation, _capture.CreatablePrefabId, log);
 	}
 
 	private readonly EnemyStateCapture _capture; // the host's native-to-DTO capture half: the per-frame state read plus the match hints (extracted 2026-10-02 with the class on the architecture watchlist)

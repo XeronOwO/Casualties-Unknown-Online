@@ -12,7 +12,7 @@ namespace CasualtiesUnknownOnline.Runtime.Protocol;
 public enum TraderActionKind : byte
 {
 	MeetPlayer = 1, // the player walked within 6 units of a trader that has not started a conversation (OnWillRenderObject → MeetPlayer, TraderScript.cs:276-287) — the host rolls the reputation base
-	Purchase = 2, // TryPurchase (TraderScript.cs:747-804) — the acting side creates the item (its only spawn), the host removes it from the stock
+	Purchase = 2, // TryPurchase requests a host sale and receives the resulting item's identity.
 	GiveItem = 3, // GiveItem (TraderScript.cs:604-639) — the acting side destroys the item (the item domain reports), the host credits the value
 	Haggle = 4, // TryHaggle (TraderScript.cs:220-265) — the host rolls the reputation change
 	Threaten = 5, // Threaten (TraderScript.cs:517-545) — the host rolls the outcome

@@ -410,11 +410,11 @@ internal interface IPatchBridge
 	/// A trader interaction ran locally (the full game method — the acting
 	/// player's effects are already applied): report it (guest → host; the host
 	/// executes the trader-side change) or broadcast the state (host). GiveItem
-	/// carries the item instance id for the host to judge. A purchase carries the
-	/// selected offer and the exact item created by the native method.
+	/// carries the item instance id for the host to judge. A guest purchase
+	/// names the selected offer and its quoted price.
 	/// </summary>
 	void OnTraderActionReported(TraderScript trader, TraderActionKind action, string itemId, ulong itemInstanceId, int itemValue,
-		(TraderItem Offer, Item Product)? purchase = null);
+		TraderItem? purchaseOffer = null);
 
 	/// <summary>A hostile trader swing ran locally (TraderScript.Swing — the
 	/// animation, swing sound and local damage are already applied) — report

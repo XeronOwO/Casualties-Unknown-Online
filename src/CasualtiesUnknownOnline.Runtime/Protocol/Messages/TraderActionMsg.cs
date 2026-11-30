@@ -4,15 +4,9 @@ using ProtoBuf;
 namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 /// <summary>
-/// A player → trader interaction — guest → host, reliable, a report of a
-/// locally-executed action (the game method ran in full on the acting side:
-/// player-side effects — exp, bitten limbs, the pushed ragdoll, the bought
-/// item landing in the acting player's own inventory — are immediate; the
-/// trader-side state change is recomputed by the host and broadcast back as
-/// <see cref="TraderStateMsg"/>, a full overwrite). The host never re-runs the
-/// game method for a guest (the item creation would land in the wrong
-/// inventory, the random consumption would double-roll): it executes the
-/// trader-side change only (TradeExecutor).
+/// A reliable guest-to-host trader interaction. A purchase requests a sale
+/// and delivery. Other actions report the locally executed game interaction.
+/// The host broadcasts the resulting trader state in <see cref="TraderStateMsg"/>.
 /// </summary>
 [ProtoContract]
 public sealed class TraderActionMsg
@@ -29,7 +23,7 @@ public sealed class TraderActionMsg
 	public string ItemId { get; set; } = "";
 
 	/// <summary>
-	/// GiveItem: the credit the acting side's own giveaway produced — <c>TraderScript.GiveItem</c>'s
+	/// Purchase: the price shown to the buyer. GiveItem: the credit the acting side's own giveaway produced — <c>TraderScript.GiveItem</c>'s
 	/// <c>min(item.Stats.GetValue(item), MAX_VALUE_GIVEN - totalValueGiven)</c> read from its own
 	/// <c>totalValueGiven</c> delta. The number is a CLAIM about the acting side's live item, so it is
 	/// judged against <see cref="ItemInstanceId"/>'s row on the host (the claim is clamped to the host's
@@ -82,7 +76,7 @@ public sealed class TraderActionMsg
 	[ProtoMember(8)]
 	public byte PlayerFlags { get; set; }
 
-	/// <summary>Purchase: identifies one native sale at the acting client, independently of the created item's custody.</summary>
+	/// <summary>Purchase: identifies one request before the host creates an item.</summary>
 	[ProtoMember(10)]
 	public Guid PurchaseId { get; set; }
 

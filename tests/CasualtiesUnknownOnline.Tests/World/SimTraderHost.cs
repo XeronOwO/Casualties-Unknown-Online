@@ -38,6 +38,7 @@ internal sealed class SimTraderHost
 
 	private readonly TradeGiveJudge _giveJudge = new();
 	private readonly TradePurchaseReceipts _purchaseReceipts = new();
+	private ulong _lastProductId;
 
 	internal SimTraderHost(TradeStockState initial, int seed)
 	{
@@ -125,6 +126,7 @@ internal sealed class SimTraderHost
 		{
 			msg.PurchaseId = Guid.NewGuid();
 			msg.PurchaseOffer ??= State.Items.FirstOrDefault(item => item.Id == msg.ItemId);
+			msg.ItemValue = msg.PurchaseOffer?.Value ?? 0;
 		}
 	}
 
@@ -156,19 +158,20 @@ internal sealed class SimTraderHost
 	/// price (here: the entry's value — a deterministic game-side query both sides
 	/// derive the same), then the machine. False = the stock was already consumed
 	/// (rejected — RejectedAction rides the broadcast).</summary>
-	private bool ExecutePurchase(TraderItemMsg offer)
+	private TradePurchaseReceipts.Delivery? ExecutePurchase(TraderItemMsg offer)
 	{
 		var index = State.Items.FindIndex(item => item.Id == offer.Id && item.Value == offer.Value
 			&& item.Preference == offer.Preference && item.Bought == offer.Bought);
 		if (index < 0)
 		{
-			return false;
+			return null;
 		}
 
+		var reward = State.FreeAmount == 0;
 		var price = State.Items[index].Value; // the fixture's deterministic stand-in for the trader's ItemPrice
 		var (accepted, result) = TradeStockMachine.TryPurchase(State, index, price);
 		State = result;
-		return accepted;
+		return accepted ? new TradePurchaseReceipts.Delivery(++_lastProductId, reward) : null;
 	}
 
 	private TradeStockState ExecuteGive(ulong sender, TraderActionMsg msg, out byte rejected)

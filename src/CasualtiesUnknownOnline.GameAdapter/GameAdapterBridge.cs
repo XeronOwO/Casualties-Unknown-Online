@@ -430,8 +430,8 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains) : IPatchBrid
 	public void OnItemWorn(Item item) => domains.ItemSlotSync.OnItemWorn(item);
 
 	public void OnTraderActionReported(TraderScript trader, TraderActionKind action, string itemId, ulong itemInstanceId, int itemValue,
-		(TraderItem Offer, Item Product)? purchase = null) =>
-		domains.TradeSync.OnTraderActionReported(trader, action, itemId, itemInstanceId, itemValue, purchase);
+		TraderItem? purchaseOffer = null) =>
+		domains.TradeSync.OnTraderActionReported(trader, action, itemId, itemInstanceId, itemValue, purchaseOffer);
 
 	public void OnTraderSwing(TraderScript trader) => domains.TraderSwingSync.Report(trader);
 

@@ -205,6 +205,7 @@ public class TradeSimulationTests
 		Assert.Equal(0, s.Received[0].RejectedAction);
 		Assert.Equal(purchase.PurchaseId, s.Receipts[0].PurchaseId);
 		Assert.Equal((byte)TraderActionKind.Purchase, s.Receipts[0].RejectedAction);
+		Assert.Equal(0UL, s.Receipts[0].PurchasedItemId);
 		AssertConverged(s.Received[0], s.Trader.ToStateMsg());
 		Assert.True(s.Trader.State.Items.Any(i => i.Id == "rifle"), "the refused item stays in stock");
 		Assert.True(Math.Abs(s.Trader.State.Reputation - (100f - 2f)) < 0.001f, "the refusal penalty (TraderScript.cs:800) applies");
@@ -221,10 +222,13 @@ public class TradeSimulationTests
 		driver.TickUntil(() => s.Receipts.Count == 2, maxMs: 1000);
 
 		AssertConverged(Assert.Single(s.Received), s.Trader.ToStateMsg());
+		var itemId = s.Receipts[0].PurchasedItemId;
+		Assert.NotEqual(0UL, itemId);
 		Assert.All(s.Receipts, receipt =>
 		{
 			Assert.Equal(purchase.PurchaseId, receipt.PurchaseId);
 			Assert.Equal(0, receipt.RejectedAction);
+			Assert.Equal(itemId, receipt.PurchasedItemId);
 		});
 	}
 

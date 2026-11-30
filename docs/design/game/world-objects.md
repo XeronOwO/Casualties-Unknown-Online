@@ -45,13 +45,13 @@ Each native purchase button retains the offer it was built from (`PlayerCamera.c
 that exact offer must still be in the trader's stock when clicked. A native decline for insufficient credit leaves the
 stock and credit intact and lowers reputation by two (`TraderScript.cs:815-825`). CUO reports that outcome as
 `PurchaseDeclined`. The host can apply the reputation change even when its credit is already high enough to buy the
-item. A completed native sale produces a separate `Purchase` report.
+item. An affordable guest click sends a `Purchase` request before creating an item.
 
-The host matches the purchased listing by item type, value, preference and bought flag, then computes the native
-price from that listing. A sale removes exactly one matching offer. Native auto-pickup still decides whether the
-product is carried, packed or left on the ground. The purchase hook keeps the object passed into auto-pickup so the
-buyer's receipt can retire that exact product on refusal. The receipt identifies one purchase and goes to its buyer.
-Retrying a report returns the same outcome for that buyer within the session.
+The host matches a requested listing by item type, value, preference and bought flag, and checks the quoted price
+against its native price. It registers the product on the ground before charging the shared credit and removing one
+offer. The buyer receives the product ID and uses native auto-pickup when still in range. If the buyer disconnects
+before pickup, the product remains an ordinary world item. Retrying a request uses the same purchase ID and receives
+the original result within the session.
 
 Two boxed IP clients on game build `26666273` and CUO Debug `ce5791ce4` reproduced both issues. With guest credit
 staged at 0 and host credit at 60, the guest clicked the native kneepads button and its item count stayed at 4. The
@@ -82,7 +82,7 @@ on the ground. The probe staged the offers, credit, stale copy and filled slots,
 
 ### Three-client purchase verification
 
-Three boxed IP clients on game build `26666273` and Debug `9ebe38db6` reran the same native buy paths. The
+Three boxed IP clients on game build `26666273` and Debug `9ebe38db6` reran the earlier optimistic buy paths. The
 buyer and host agreed on the selected price of 30 and kept the distinct offer priced at 7. The second buyer's stale offer
 produced a refusal receipt only on that buyer. Its provisional trowel disappeared and the first buyer kept both
 confirmed trowels. With no empty slot or fitting container, the refused ground item `35044130044` moved to

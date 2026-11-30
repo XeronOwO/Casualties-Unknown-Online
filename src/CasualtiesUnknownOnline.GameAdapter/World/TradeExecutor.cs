@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -11,20 +12,14 @@ using UnityEngine;
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
 /// <summary>
-/// The HOST side of the trade domain: the trader-side state change of a
-/// guest's interaction, executed against the host's trader (the authority) —
-/// the trader twin of TrapEffectApplier. The game method is NOT re-run for a
-/// guest: the acting side already ran it in full (its player-side effects —
-/// exp, bitten limbs, the pushed ragdoll, the bought item landing in its own
-/// inventory — are immediate), and re-running would double-roll the random
-/// consumption and create the bought item into the wrong inventory. The state
-/// transitions themselves live in the pure <see cref="TradeStockMachine"/>
-/// (Runtime, tested); this class maps TraderScript ↔ the stock DTO, draws the
-/// random values and applies the result — a thin shell.
+/// Applies guests' actions to the host's trader. TradeStockMachine decides
+/// stock and credit changes. A guest purchase creates and registers its
+/// product on the host.
 /// </summary>
-internal sealed class TradeExecutor(IItemControl items, ILogger<TradeExecutor> log)
+internal sealed class TradeExecutor(IItemControl items, ItemWorldSync itemWorld, ILogger<TradeExecutor> log)
 {
 	private readonly IItemControl _items = items;
+	private readonly ItemWorldSync _itemWorld = itemWorld;
 	private readonly ILogger<TradeExecutor> _log = log;
 
 	/// <summary>The give claim's data judgement (the identity/ownership/repeat arms and the clamp rule) — one implementation shared with the simulation, so the tested rule is the shipped one.</summary>
@@ -43,21 +38,59 @@ internal sealed class TradeExecutor(IItemControl items, ILogger<TradeExecutor> l
 			bandageValue));
 	}
 
-	/// <summary>TryPurchase (TraderScript.cs:747-804): validate against the stock,
-	/// then charge and remove — WITHOUT creating the item (the acting side
-	/// created its copy; a second one would land in the wrong inventory).</summary>
-	internal bool ExecutePurchase(TraderScript trader, TraderItemMsg offer)
+	/// <summary>Publish the purchased item before replying, so delivery survives a lost connection.</summary>
+	internal TradePurchaseReceipts.Delivery? ExecutePurchase(TraderScript trader, TraderItemMsg offer, int quotedPrice)
 	{
-		var offerIndex = trader.items.FindIndex(item => MatchesOffer(item, offer));
-		if (offerIndex < 0)
+		var stock = trader.items;
+		if (stock is null)
 		{
-			return false;
+			return null;
+		}
+		var offerIndex = stock.FindIndex(item => MatchesOffer(item, offer));
+		if (offerIndex < 0 || trader.hostile)
+		{
+			return null;
 		}
 
-		var price = trader.ItemPrice(trader.items[offerIndex]);
-		var (accepted, result) = TradeStockMachine.TryPurchase(Read(trader), offerIndex, price);
+		var price = trader.ItemPrice(stock[offerIndex]);
+		if (price != quotedPrice)
+		{
+			return null;
+		}
+
+		var before = Read(trader);
+		var (accepted, result) = TradeStockMachine.TryPurchase(before, offerIndex, price);
+		if (!accepted)
+		{
+			Write(trader, result);
+			return null;
+		}
+
+		var prefab = ItemPrefabResolver.Load(offer.Id);
+		if (prefab == null || !prefab.TryGetComponent<Item>(out _)) // Unity object — ==
+		{
+			return null;
+		}
+
+		var product = Object.Instantiate(prefab, trader.transform.position, Quaternion.identity);
+		product.SetActive(true);
+		var item = product.GetComponent<Item>();
+		product.AddComponent<BoughtItem>();
+		if (product.TryGetComponent<AmmoScript>(out var ammo) && ammo.itemType == AmmoScript.AmmoItemType.Magazine)
+		{
+			ammo.rounds = Random.Range((int)(ammo.maxRounds * 0.5f), ammo.maxRounds);
+		}
+
+		_itemWorld.OnItemInstantiated(item);
+		var id = product.GetComponent<ItemInstanceId>()?.Id ?? 0;
+		if (id == 0 || _items.FindJudgedItem(id) is not { Location.Kind: ItemLocationKind.World })
+		{
+			Object.Destroy(product);
+			return null;
+		}
+
 		Write(trader, result);
-		return accepted;
+		return new TradePurchaseReceipts.Delivery(id, before.FreeAmount == 0);
 	}
 
 	internal void ApplyPurchaseDecline(TraderScript trader, string itemId)

@@ -64,4 +64,12 @@ public sealed class TraderStateMsg
 	/// <summary>A nonempty ID makes this frame a purchase receipt with no stock state to apply.</summary>
 	[ProtoMember(14)]
 	public Guid PurchaseId { get; set; }
+
+	/// <summary>The already published world item for an accepted purchase.</summary>
+	[ProtoMember(15)]
+	public ulong PurchasedItemId { get; set; }
+
+	/// <summary>The native buyer gains happiness and trade experience when the sale used regular stock.</summary>
+	[ProtoMember(16)]
+	public bool RewardBuyer { get; set; }
 }

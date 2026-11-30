@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using System.Linq;
-using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using HarmonyLib;
@@ -58,14 +55,24 @@ internal static class TraderPatches
 		private static bool Prefix(TraderScript __instance, TraderItem item, out float? __state)
 		{
 			__state = null;
-			if (PatchBridge.Impl is not { IsSessionActive: true })
+			if (PatchBridge.Impl is not { IsSessionActive: true } bridge)
 			{
 				return true;
 			}
 
-			if (!__instance.items.Contains(item))
+			if (__instance.items?.Contains(item) != true)
 			{
 				return false;
+			}
+
+			if (!bridge.IsHostMode)
+			{
+				var price = __instance.ItemPrice(item);
+				if (__instance.valueGiven >= price)
+				{
+					bridge.OnTraderActionReported(__instance, TraderActionKind.Purchase, item.id, 0, price, item);
+					return false;
+				}
 			}
 
 			__state = __instance.reputation;
@@ -79,26 +86,11 @@ internal static class TraderPatches
 			{
 				PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.PurchaseDeclined, item.id, 0, 0);
 			}
-		}
-
-		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
-		{
-			var code = instructions.ToList();
-			var nativePickup = AccessTools.Method(typeof(Body), nameof(Body.AutoPickUpItem));
-			var call = code.Single(instruction => instruction.Calls(nativePickup));
-			var loadTrader = new CodeInstruction(OpCodes.Ldarg_0);
-			loadTrader.labels.AddRange(call.labels);
-			call.labels.Clear();
-			code.InsertRange(code.IndexOf(call), [loadTrader, new CodeInstruction(OpCodes.Ldarg_1)]);
-			call.opcode = OpCodes.Call;
-			call.operand = AccessTools.Method(typeof(TryPurchasePatch), nameof(PickUpAndReportPurchase));
-			return code;
-		}
-
-		private static void PickUpAndReportPurchase(Body buyer, Item purchase, TraderScript trader, TraderItem offer)
-		{
-			buyer.AutoPickUpItem(purchase);
-			PatchBridge.Impl?.OnTraderActionReported(trader, TraderActionKind.Purchase, offer.id, 0, 0, (offer, purchase));
+			else if (__state.HasValue && !__instance.items.Contains(item))
+			{
+				// A host's own purchase ran through the native sale and pickup.
+				PatchBridge.Impl?.OnTraderActionReported(__instance, TraderActionKind.Purchase, item.id, 0, 0);
+			}
 		}
 	}
 

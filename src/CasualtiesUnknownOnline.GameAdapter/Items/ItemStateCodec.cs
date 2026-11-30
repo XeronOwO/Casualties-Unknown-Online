@@ -178,17 +178,12 @@ internal static class ItemStateCodec
 		})];
 	}
 
-	/// <summary>
-	/// Components the official save does not persist but whose state must
-	/// travel over multiplayer anyway. CustomItemBehaviour is kept in the old
-	/// whitelist position because it is the general item-mode component;
-	/// GrapplingHook is added for the owner-local grapple visual the remote
-	/// clone renderer presents.
-	/// </summary>
+	/// <summary>Native component state carried by CUO beyond the stock save fields.</summary>
 	private static readonly Dictionary<string, HashSet<string>> MultiplayerStateFields =
 		new(StringComparer.Ordinal)
 		{
 			["GrapplingHook"] = ["fired", "hookLatched", "pulling"],
+			[nameof(BoughtItem)] = [nameof(BoughtItem.time)],
 		};
 
 	private static bool IsMultiplayerStateField(string typeName, string fieldName) =>
@@ -393,6 +388,16 @@ internal static class ItemStateCodec
 			// simple name, restore finds the component with that name.
 			var comp = item.GetComponents<Component>()
 				.FirstOrDefault(c => c.GetType().Name == state.TypeName);
+			if (state.TypeName == nameof(BoughtItem))
+			{
+				var remaining = state.Fields.Find(field => field.Name == nameof(BoughtItem.time) && field.Kind == SaveableFieldKind.Float);
+				if (remaining is not null && remaining.FloatValue > 0f && remaining.FloatValue <= 300f)
+				{
+					var bought = comp as BoughtItem ?? item.gameObject.AddComponent<BoughtItem>();
+					bought.time = Mathf.Min(bought.time, remaining.FloatValue);
+				}
+				continue;
+			}
 			if (comp == null) // Unity object — == (FirstOrDefault on destroyed)
 			{
 				_log?.LogWarning("Restore: component {Type} not found on {Item} — its state is skipped.", state.TypeName, item.id);

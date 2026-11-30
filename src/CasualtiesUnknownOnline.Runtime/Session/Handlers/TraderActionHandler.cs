@@ -5,11 +5,8 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.Runtime.Session.Handlers;
 
 /// <summary>
-/// A guest's trader interaction arrived (it executed the game method locally —
-/// the player-side effects are already there) — the host executes the
-/// trader-side state change (TradeExecutor) and broadcasts the authoritative
-/// state to every member (the acting side included — its local state was
-/// provisional and is overwritten).
+/// Routes guest sale requests and locally executed trader action reports
+/// to the host's trade coordinator.
 /// </summary>
 [PacketHandler(NetMsg.TraderAction, NetMessageDirection.GuestToHost)]
 public sealed class TraderActionHandler(ILogger<TraderActionHandler> log)

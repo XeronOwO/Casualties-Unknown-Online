@@ -8,9 +8,11 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// <summary>Remembers one outcome per buyer and purchase for the life of the session.</summary>
 internal sealed class TradePurchaseReceipts
 {
-	private readonly Dictionary<(ulong Buyer, Guid PurchaseId), bool> _acceptedPurchases = [];
+	internal readonly record struct Delivery(ulong ItemId, bool RewardBuyer);
 
-	internal (bool FirstReport, TraderStateMsg Receipt)? Resolve(ulong buyer, TraderActionMsg report, Func<TraderItemMsg, bool> buyOffer)
+	private readonly Dictionary<(ulong Buyer, Guid PurchaseId), Delivery?> _purchases = [];
+
+	internal (bool FirstReport, TraderStateMsg Receipt)? Resolve(ulong buyer, TraderActionMsg report, Func<TraderItemMsg, Delivery?> buyOffer)
 	{
 		if (report.PurchaseId == Guid.Empty)
 		{
@@ -18,19 +20,21 @@ internal sealed class TradePurchaseReceipts
 		}
 
 		var key = (buyer, report.PurchaseId);
-		var firstReport = !_acceptedPurchases.TryGetValue(key, out var accepted);
+		var firstReport = !_purchases.TryGetValue(key, out var delivery);
 		if (firstReport)
 		{
-			accepted = report.PurchaseOffer is { } offer && offer.Id == report.ItemId && buyOffer(offer);
-			_acceptedPurchases.Add(key, accepted);
+			delivery = report.PurchaseOffer is { } offer && offer.Id == report.ItemId ? buyOffer(offer) : null;
+			_purchases.Add(key, delivery);
 		}
 
 		return (firstReport, new TraderStateMsg
 		{
 			PurchaseId = report.PurchaseId,
-			RejectedAction = accepted ? (byte)0 : (byte)TraderActionKind.Purchase,
+			RejectedAction = delivery is null ? (byte)TraderActionKind.Purchase : (byte)0,
+			PurchasedItemId = delivery?.ItemId ?? 0,
+			RewardBuyer = delivery?.RewardBuyer ?? false,
 		});
 	}
 
-	internal void Clear() => _acceptedPurchases.Clear();
+	internal void Clear() => _purchases.Clear();
 }

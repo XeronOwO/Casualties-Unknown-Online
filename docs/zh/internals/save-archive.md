@@ -10,15 +10,16 @@
 
 CUO 保有自己的[世界归档](../reference/glossary.md)，从不读写游戏自己的 `save.sv`：原生格式表达不了“一局打到一半”的存档，让两者保持一致只会造出两个真相源。一个世界就是游戏持久化数据根目录下 `cuo/saves/` 里的一个文件夹，装着当前状态和一组压缩备份。
 
-- `index.json` 列出所有世界；每个世界一个文件夹，里面有 `world.json` 和一个不打包的 `live/` 目录。
-- `live/` 故意不打包：这样存档就是一次快速的文件写入，人也可以不解包就查看或修一个世界。
+- `index.json` 列出所有世界。每个世界文件夹内有 `world.json` 和当前快照 `live.cuoz`，后者是 ZIP 归档。读取器也支持旧版未压缩的 `live/` 目录。
 - `backups/` 里是 `.cuoz` 归档 —— 同一套文件，一份快照一个归档。
 - `worldId` 不可变，就是文件夹名；显示名随便改。
 - **只有主机写。** 客机只存自己的本地设置，别的什么都不存，所以磁盘上永远不会出现第二份会分叉的世界。
 
 ## 一次切片里有什么
 
-`live/` 里有一份 `manifest.json`，加上每个领域一个文件 —— `run.json`、`players.json`、`items.json`、`world-entities.json`、`enemies.json`、`fluids.json`、`world-blocks.json`、`world-transients.json` —— 再按玩家各有一个 `characters/<playerKey>.json`。Steam 玩家键使用 `steam-<steamId64>`，直连玩家键使用 `name-<显示名>`。角色文件还可以保存客户端持久身份的摘要。保留同一份客户端配置切换传输方式时，只要身份唯一匹配，显示名变了也能恢复原角色。旧档缺少身份摘要时，如果显示名能唯一匹配，仍可恢复角色。
+`live.cuoz` 内有一份 `manifest.json`，每个领域各有一个文件，包括 `run.json`、`players.json`、`items.json`、`world-entities.json`、`enemies.json`、`fluids.json`、`world-blocks.json`、`world-transients.json`。每位玩家还有自己的 `characters/<playerKey>.json`。
+
+Steam 玩家键使用 `steam-<steamId64>`，直连玩家键使用 `name-<显示名>`。角色文件还可以保存客户端持久身份的摘要。保留同一份客户端配置切换传输方式时，只要身份唯一匹配，显示名变了也能恢复原角色。旧档缺少身份摘要时，如果显示名能唯一匹配，仍可恢复角色。
 
 这些 DTO 与中途加入的客机收到的形状一致，所以恢复出来的主机手里握的，正好是当初加入会得到的那些。新领域往归档里加一个文件，绝不改写已有的那个。每个载荷文件的根都是一个 JSON 数组 —— 解码器一次只拿一条，这也正是下面“逐条打捞”所依赖的接缝。
 
@@ -38,13 +39,14 @@ CUO 保有自己的[世界归档](../reference/glossary.md)，从不读写游戏
 ## 一次存档就是一笔事务
 
 ```text
-stage:   write the world's .staging/ folder (manifest last)
-verify:  re-read every file and compare against the manifest's checksums
-backup:  zip .staging/ to backups/<kind>-<stamp>.cuoz.tmp, then rename to .cuoz
-commit:  rename live/ aside, rename .staging/ into place, then refresh index.json
+暂存    写入该世界的 .staging/，最后写清单
+校验    重新读取各文件，并与清单中的校验值比对
+备份    将 .staging/ 打包为备份临时文件，再改名为 .cuoz
+归档    将 .staging/ 打包为 live.cuoz.tmp，重新打开验证
+提交    将旧 live.cuoz 移至 .previous/，启用已验证的新归档，刷新 index.json
 ```
 
-只有归档安全写完之后才会替换 `live/`，所以任意两步之间崩溃，留下的要么是旧快照、要么是新快照 —— 绝不会是半个世界。中断留下的 `.staging/` 在加载时被丢弃，留下的 `.previous/` 会被恢复，两者都会记一条警告。
+备份和新归档都通过验证后，写入器才会替换 `live.cuoz`。如果写入中断，恢复过程可以使用最近一份完整快照。它会丢弃临时文件，并在需要时恢复上一份归档。
 
 文件夹只有一个写入方，这条规则保护的是文件夹而不是进程：`world.lease` 记着正在写它的进程，每次写入都刷新。若发现另一个进程在 `WorldLease.StaleAfter`（30 分钟）内刷新过租约，这次写入会被拒绝并点名持有者；超过这个时长没人刷新的租约会被接管，并记一条警告。
 

@@ -15,10 +15,8 @@ CUO keeps its own [world archive](../reference/glossary.md) and never reads or w
 would only create two sources of truth. A world is one folder under the game's persistent-data root —
 `cuo/saves/` — holding the current state plus a set of compressed backups.
 
-- `index.json` lists the worlds; a folder per world holds `world.json` and an unpacked `live/`
-  directory.
-- `live/` stays unpacked on purpose: a save is a fast file write, and a human can read or repair a world
-  without unpacking anything.
+- `index.json` lists the worlds. Each world folder holds `world.json` and its current snapshot,
+  `live.cuoz`, a ZIP archive. The reader also accepts an older unpacked `live/` directory.
 - `backups/` holds `.cuoz` archives — the same file set, one snapshot per archive.
 - `worldId` is immutable and names the folder; the display name is free to change.
 - The **host is the only writer**. A guest stores local settings and nothing else, so a second
@@ -26,7 +24,7 @@ would only create two sources of truth. A world is one folder under the game's p
 
 ## What one cut contains
 
-`live/` carries a `manifest.json` and one file per domain — `run.json`, `players.json`, `items.json`,
+`live.cuoz` carries a `manifest.json` and one file per domain — `run.json`, `players.json`, `items.json`,
 `world-entities.json`, `enemies.json`, `fluids.json`, `world-blocks.json`, `world-transients.json` —
 plus `characters/<playerKey>.json` per player. Steam keys use `steam-<steamId64>` and IP-direct keys use
 `name-<display name>`. Each character file can also carry a digest of the client's persistent identity.
@@ -69,12 +67,13 @@ state that blocked it is named in the cut report instead of starving the request
 stage:   write the world's .staging/ folder (manifest last)
 verify:  re-read every file and compare against the manifest's checksums
 backup:  zip .staging/ to backups/<kind>-<stamp>.cuoz.tmp, then rename to .cuoz
-commit:  rename live/ aside, rename .staging/ into place, then refresh index.json
+live:    zip .staging/ to live.cuoz.tmp and reopen it to verify the entries
+commit:  move the current live.cuoz to .previous/, promote the verified archive, refresh index.json
 ```
 
-`live/` is replaced only after the archive is safely written, so a crash between any two steps leaves
-either the old snapshot or the new one — never a half-written world. A leftover `.staging/` from an
-interrupted run is discarded at load and a leftover `.previous/` is restored, both with a warning.
+The writer replaces `live.cuoz` after verifying the backup and the new archive. If a write is
+interrupted, recovery can use the last complete snapshot. It discards temporary files and
+restores the previous archive when needed.
 
 The folder has one writer, and the folder is what the rule protects: `world.lease` names the process
 writing it, refreshed on every write. A write that finds a lease another process refreshed within

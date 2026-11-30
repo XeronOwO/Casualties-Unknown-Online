@@ -221,6 +221,16 @@ escape entrance and anesthesia before the input sequence. Total wall time
 through cleanup was 112.2 s. Both clients exited and the desktop display
 preferences matched afterward.
 
+### Core and linked character candidate
+
+`linked-identity-core-20261130-01` ran all nine core cases and four related
+cases on Debug `81fbe742fbfe63b7bf01c788f9a82e62a4142b75`. All 13 passed in
+378.7 s through cleanup, with zero client errors. The IP-direct host archives
+carried distinct digests for both players. Both sequential Continue entries
+restored marker `100589872878` once. The Release ZIP for the same revision
+contains 41 entries, with SHA-256
+`178317EC5E160D616F79EC6878E40FAE28F2F20FF7C4A0875C1B39E3286C0E8F`.
+
 ## Gates
 
 Run the canonical commands from [`AGENTS.md`](../../AGENTS.md) before committing code

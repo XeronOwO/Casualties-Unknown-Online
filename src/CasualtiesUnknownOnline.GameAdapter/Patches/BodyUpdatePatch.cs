@@ -63,14 +63,6 @@ internal static class BodyUpdatePatch
 			__instance.alive,
 			__instance.conscious))
 		{
-			// Local body: while the start gate holds us, lock movement
-			// (the game's own movingAllowed — Body.cs:4322) every frame;
-			// the release restores it in GameAdapter.UpdateStartGate.
-			if (PatchBridge.Impl is { IsWaitingForReady: true })
-			{
-				Traverse.Create(__instance).Field("movingAllowed").SetValue(false);
-			}
-
 			// A LOCAL carrier must not start the native idle-sit: hold the
 			// idle timer at zero before the original Body.Update runs so
 			// HandleVisuals never sees the >12 s sit condition on the carry

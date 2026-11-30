@@ -100,7 +100,7 @@ public class GameFieldContractTests
 		("ElderThornbackBehaviour", "build", Kind.Field, "BuildingEntity", "the death-reward health check (EnemyProximityPatches)"),
 		("XalorisScript", "lastTime", Kind.Field, typeof(float), "the 0.5 s septic-tick edge (EnemyProximityPatches)"),
 		// Character/item bodies.
-		("Body", "movingAllowed", Kind.Field, typeof(bool), "the start-gate freeze (StartGateCoordinator, BodyPatches)"),
+		("Body", "movingAllowed", Kind.Field, typeof(bool), "carried-body movement (BodyUpdatePatch, CarriedBodyPlacement)"),
 		("Body", "secondCheckTime", Kind.Field, typeof(float), "the host clone's first-pass derived values are forced by HostVitalsBodies.SeedDerivedState"),
 		("Body", "halfSecondCheckTime", Kind.Field, typeof(float), "the host clone's first-pass encumbrance/immunity refresh is forced by HostVitalsBodies.SeedDerivedState"),
 		("Limb", "infectionCheckTime", Kind.Field, typeof(float), "the host clone's limb infection roll is disabled by pinning this private check timer at seed"),

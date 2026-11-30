@@ -71,7 +71,9 @@ internal static class BodyPatches
 				__instance.GetComponentInParent<RemoteBodyDriver>() != null,
 				CarriedBodyDriver.IsCarrying(__instance),
 				__instance.alive,
-				__instance.conscious);
+				__instance.conscious)
+			&& (PatchBridge.Impl is not { IsWaitingForReady: true }
+				|| __instance != PlayerCamera.main?.body); // Unity object — ==
 	}
 
 

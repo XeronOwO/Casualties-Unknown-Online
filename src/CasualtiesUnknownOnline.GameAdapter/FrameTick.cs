@@ -57,7 +57,7 @@ internal sealed class FrameTick(
 		_lastLocalBody = localBody;
 		using (latency.Measure("StartGate"))
 		{
-			domains.Gate.Update(domains.Run.LocalBody);
+			domains.Gate.Update();
 		}
 
 		domains.LayerAdvance.UpdatePanelChoices(); // the end-of-layer panel's two choices belong to the host

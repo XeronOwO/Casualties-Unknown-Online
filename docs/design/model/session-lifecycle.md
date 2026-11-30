@@ -52,10 +52,9 @@ rejoined party to find the same world, the same items and the same progress.
 - The save is independent of the game's own save file: CUO never writes it and never reads it.
 - A mid-run cut is armed by the event that asks for it and taken by the host's pump at one seam, never inside the
   callback that asked for it.
-- **The start gate is a wait with one forced release, and three freezes while it holds.**
-  `GameAdapter/Run/StartGateCoordinator.cs`: it is "the 'everyone loads together' wait — host forces the gate after 30 s",
-  and "both sides freeze the local player while it holds (timeScale 0 + movingAllowed locked + the loading screen kept visible
-  for a guest) and restore everything on release".
+- **The start gate pauses the world while the party loads together.** The host forces release after 30 s.
+  `StartGateCoordinator` pauses world time and keeps the loading screen visible. The camera input and local body physics
+  read the live gate. The game's own movement permission stays with the body even if readiness arrives before body tracking.
 - **Continue retries belong to the restored run.** `GameAdapter/Run/StartGateJoinPump.cs` sends the invitation only while
   a committed baseline exists. The host cancels the Continue window when it ends the run or starts a fresh one. A guest
   that returns to the menu after the host's exit therefore stays there until the host opens another world.

@@ -9,17 +9,15 @@ using UnityEngine;
 
 using System.Linq;
 
-using HarmonyLib;
-
 using Random = UnityEngine.Random; // System.Random vs UnityEngine.Random ambiguity — the game's jitter uses the Unity stream
 
 namespace CasualtiesUnknownOnline.GameAdapter.Run;
 
 /// <summary>
 /// Start-gate presentation: the "everyone loads together" wait — host forces
-/// the gate after 30 s, both sides freeze the local player while it holds
-/// (timeScale 0 + movingAllowed locked + the loading screen kept visible for
-/// a guest) and restore everything on release. The gate's STATE lives in the
+/// the gate after 30 s. This pump pauses world time and keeps the loading
+/// screen visible. Native input and local physics read the live gate directly.
+/// The gate's state lives in the
 /// IWorldControl (host) and the RunCoordinator phase machine (guest); this
 /// class only reads it and drives the presentation.
 /// </summary>
@@ -40,7 +38,7 @@ internal sealed class StartGateCoordinator(
 	private readonly ILocalizationService _localization = localization;
 	private readonly ILogger<StartGateCoordinator> _log = log;
 
-	/// <summary>The gate holds us: world timeScale=0 + movingAllowed locked — restore both on release.</summary>
+	/// <summary>The gate paused world time and owns restoring it on release.</summary>
 	private bool _gateFrozen;
 
 	/// <summary>Guest: when the WorldReady wait began (0 = not waiting) — safety-valve timeout.</summary>
@@ -147,11 +145,10 @@ internal sealed class StartGateCoordinator(
 	internal void ResetSessionState() => _alerts.Clear();
 
 	/// <summary>
-	/// Start-gate pump: the host forces the gate after 30 s (slow loaders
-	/// finish on their own); both sides freeze the local player's movement
-	/// while the gate holds and restore it on release.
+	/// Start-gate pump: the host forces the gate after 30 s. Both sides
+	/// pause world time while waiting and restore it on release.
 	/// </summary>
-	internal void Update(Body? localBody)
+	internal void Update()
 	{
 		if (_session.Role == SessionRole.Host && _world.StartGateActive)
 		{
@@ -170,11 +167,6 @@ internal sealed class StartGateCoordinator(
 				// gate holds, so nothing restores the timescale.
 				Time.timeScale = 0f;
 				_gateFrozen = true;
-			}
-
-			if (localBody != null) // Unity object — ==
-			{
-				Traverse.Create(localBody).Field("movingAllowed").SetValue(false);
 			}
 
 			KeepLoadingScreenForGate(); // both roles: the loading screen stays up while the gate waits
@@ -205,11 +197,6 @@ internal sealed class StartGateCoordinator(
 		{
 			_gateFrozen = false;
 			Time.timeScale = 1f;
-			if (localBody != null) // Unity object — ==
-			{
-				Traverse.Create(localBody).Field("movingAllowed").SetValue(true);
-			}
-
 			_worldReadyWaitMs = 0;
 			if (_session.Role == SessionRole.Host)
 			{

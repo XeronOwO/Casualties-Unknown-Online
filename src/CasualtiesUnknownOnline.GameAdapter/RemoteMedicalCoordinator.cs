@@ -210,9 +210,7 @@ internal sealed class RemoteMedicalCoordinator(
 				continue;
 			}
 
-			_mapper.Map(limbData, limb);
-			LimbComponentStateCodec.ApplyDisplay(limb, limbData.Components);
-			RemoteMedicalDisplayIcons.Sync(display, limb);
+			ApplyDisplayLimb(display, limb, limbData);
 		}
 
 		// WoundView also reads averagePain, which the wire does not carry; rebuild it from the
@@ -309,15 +307,21 @@ internal sealed class RemoteMedicalCoordinator(
 				continue;
 			}
 
-			_mapper.Map(limbData, limb);
-			LimbComponentStateCodec.ApplyDisplay(limb, limbData.Components);
-			RemoteMedicalDisplayIcons.Sync(body, limb);
+			ApplyDisplayLimb(body, limb, limbData);
 		}
 
 		// WoundView also reads averagePain, which the wire does not carry; rebuild it from the
 		// synced limbs. totalBleedSpeed stays the owner's own native value mapped from the wire
 		// (see ApplyMedicalState above) — a limb-only sum would misstate isCriticallyDying.
 		body.averagePain = ComputeAveragePain(body);
+	}
+
+	private void ApplyDisplayLimb(Body body, Limb limb, CharacterLimbMsg data)
+	{
+		_mapper.Map(data, limb);
+		NativeProstheticState.Apply(limb, data);
+		LimbComponentStateCodec.ApplyDisplay(limb, data.Components);
+		RemoteMedicalDisplayIcons.Sync(body, limb);
 	}
 
 	private static float ComputeAveragePain(Body body)

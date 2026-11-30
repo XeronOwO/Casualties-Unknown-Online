@@ -54,8 +54,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Todo
 
-- [Ceiling turret shots disagree on shared damage](todo/1.0-ceiling-turret-world-damage.md) — **High** — shared gun damage.
-
 ### Future
 
 - [A teammate can feed you without asking](future/1.0-cross-player-item-use-has-no-consent.md) — **High** — the target is never asked; parked by the user.
@@ -86,6 +84,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Done
 
+- [Ceiling turret shots disagree on shared damage](done/1.0-ceiling-turret-world-damage.md) — **High** — shared gun damage.
 - [Split the character-data and item authority services](done/1.0-split-character-data-and-item-authority.md) — **Medium** — split restore and reports.
 - [A moved building can miss shared damage](done/1.0-moving-building-damage.md) — **High** — damage follows the building's identity.
 - [Laser drone shots disagree on shared damage](done/1.0-laser-drone-damage-diverges.md) — **High** — shared beam damage follows the host.

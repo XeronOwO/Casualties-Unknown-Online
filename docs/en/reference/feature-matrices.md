@@ -146,6 +146,7 @@ host applies, relays, and each receiver replays.
 | GeyserScript | covered | `GeyserActivated`; the liquid type rides `GeyserStateSnapshot` |
 | SoundCannon | covered | `SoundCannonFired` |
 | TurretScript | covered | `TurretFired` / `TurretSelfDestructed` |
+| CeilingTurret | covered | `CeilingTurretShot` carries the host's ray. The client tests its own body and receives shared world damage separately. |
 | CrystalElectric | covered | `CrystalElectricShocked` |
 | CrystalFragile | covered | `CrystalFragileBroken` |
 | CaveTickSpawner | covered | `CaveTicksSpawned`; the spiders ride `EntitySpawned` + the runtime-spawn binding |

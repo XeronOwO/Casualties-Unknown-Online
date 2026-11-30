@@ -125,6 +125,7 @@ tools/entity-features.ps1 validate | list | get <entity> [feature] | set <entity
 | GeyserScript | 已覆盖 | `GeyserActivated`；液体类型走 `GeyserStateSnapshot` |
 | SoundCannon | 已覆盖 | `SoundCannonFired` |
 | TurretScript | 已覆盖 | `TurretFired`／`TurretSelfDestructed` |
+| CeilingTurret | 已覆盖 | `CeilingTurretShot` 发送主机决定的射线。客机判定自己是否受伤，共享世界伤害单独同步。 |
 | CrystalElectric | 已覆盖 | `CrystalElectricShocked` |
 | CrystalFragile | 已覆盖 | `CrystalFragileBroken` |
 | CaveTickSpawner | 已覆盖 | `CaveTicksSpawned`；蜘蛛走 `EntitySpawned` 加运行时生成绑定 |

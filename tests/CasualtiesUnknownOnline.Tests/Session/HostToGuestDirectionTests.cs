@@ -50,6 +50,7 @@ public class HostToGuestDirectionTests(DirectionProbe probe) : IClassFixture<Dir
 		NetMsg.CheatPermissions,
 		NetMsg.PlayerVitals,
 		NetMsg.RunEnded,
+		NetMsg.CeilingTurretShot,
 	};
 
 	[Theory]

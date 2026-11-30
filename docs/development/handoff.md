@@ -27,7 +27,7 @@ replaces the earlier numbered workflow.
 ## Open work and evidence
 
 - The [release adaptation audit](release-baseline-audit.md) matches the installed game to the reference and native source, records the milestone and focused findings, and lists the remaining release checks.
-- The [acceptance duration ticket](../backlog/in-progress/1.0-one-acceptance-run-covers-every-case.md)
+- The [acceptance duration ticket](../backlog/done/1.0-one-acceptance-run-covers-every-case.md)
   owns the eight-minute target and traces restore, re-entry and setup costs.
   Its first-order readings predate the handoff revision. A focused green
   save/continue row provides evidence for its own scenario only.

@@ -55,7 +55,6 @@ What each open review ticket actually waits on (user decision, missing capabilit
 ## Ticket index
 
 ### In progress
-- [One acceptance run covers every case](in-progress/1.0-one-acceptance-run-covers-every-case.md) — **High** — measure core and milestone coverage.
 - [Rebuild rows from the game](in-progress/1.0-rebuild-each-acceptance-row-from-the-game.md) — **High** — from the game, one row at a time.
 
 ### Review
@@ -91,6 +90,8 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+
+- [One acceptance run covers every case](done/1.0-one-acceptance-run-covers-every-case.md) — **High** — measure core and milestone coverage.
 
 - [The batch compares the two clients' live world](done/1.0-the-batch-compares-live-world-state.md) — **High** — native terrain parity inside a batch.
 

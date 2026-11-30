@@ -304,7 +304,7 @@ Record the report's `Wall time`, shared setup and per-case durations.
 Compare runs with the same case scope and capabilities. Eight minutes is
 the target for running the full suite in a routine iteration. Report
 unrun cases in each focused or core run. The
-[acceptance duration ticket](../backlog/in-progress/1.0-one-acceptance-run-covers-every-case.md)
+[acceptance duration ticket](../backlog/done/1.0-one-acceptance-run-covers-every-case.md)
 tracks the latest recorded timings and unexplained costs.
 
 ## 7. The record

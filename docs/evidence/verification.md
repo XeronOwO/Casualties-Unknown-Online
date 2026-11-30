@@ -8,10 +8,10 @@ is the entry point for that evidence chain.
 
 | Item | Value |
 |---|---|
-| Test suite | **6,800 main tests and 837 normative gates passed** on 2026-11-30 after the same-cell geyser and guest re-entry regressions. Earlier timing is in [`test-parallelization.md`](test-parallelization.md). |
+| Test suite | **6,800 main tests and 837 normative gates passed** on 2026-11-30 at `776013bd3`. Earlier timing is in [`test-parallelization.md`](test-parallelization.md). |
 | Test feedback tiers | The `Integration` trait marks full-stack, game-assembly and socket tests. `TestClassSizeGateTests` caps a class at 40 xUnit cases or data rows. |
 | Build | Debug and Release builds succeeded with two existing `MSB3270` warnings for the AMD64 Steamworks.NET reference. |
-| Format | Whole-solution `dotnet format --verify-no-changes --no-restore` passed at `250debe77`. |
+| Format | Whole-solution `dotnet format --verify-no-changes --no-restore` passed at `776013bd3`. |
 | Architecture | `SourceShapeGateTests.Architecture_OneTopLevelTypePerFileAndAggregateLimits` passes, including the former Phase E guard ports |
 | Event and entity checks | `RepositoryGateTests` covers event replay and entity event dispatch |
 
@@ -160,6 +160,37 @@ spawned near `(54,-10)` and used the left binding to reach X 16.648 and
 16.979. The scientist's native gate cleared on both clients. Cargo descent,
 late join, both surface branches and the guest's local Biopod also passed.
 The two boxed games exited and the desktop display settings matched.
+
+### November 30 release candidate
+
+`release-milestone-20261130-07` ran all 69 cases in one `--suite all` with
+game `26666273`, CUO `0.1.0+776013bd315d2dc4a70edbf71d017c2251eb7bf3`, a desktop
+host and two boxed guests. It passed 68 cases in 1,171.9 s through cleanup.
+`player-deaths` and `last-layer-gate` passed in 36.8 and 33.0 s. The replacement
+host recovered exactly one copy of the guest's marker `516031520337` after
+the crash. The two archive errors came from `save-write-interrupted`'s
+deliberately damaged test archive. There were zero errors outside case windows.
+All managed games exited and the desktop preferences matched.
+
+In `give-container-sound`, the guest received the request for bandage
+`8757438316545` and resolved its world copy. The native container refused it
+at 16.76 units despite sufficient capacity and compatible tags. The fixture's
+vertical raycast placed the guest on the cave roof. The fixture now uses the
+paired position check, waits for the exact bandage within the guest's reach,
+and requires that same item inside the guest's trash bag plus its audio cue.
+
+The first focused retry exposed a second setup problem. The bandage fell
+while the guest was still being placed. The fixture now makes the drop after
+placement and after arming the recorders. `container-give-candidate-20261130-02`
+ran five cases on the same installed `776013bd3` build with fixture `6b0459c43`.
+All five passed in 69.1 s. `give-container-sound` took 5.3 s and found bandage
+`1511828488193` as a child of trash bag `80354689858` on the guest. Its recorder
+captured `backpack2`. There were zero client errors. This closes the full
+run's remaining failed case through a focused repeat.
+
+The Release ZIP for `776013bd3` has 41 entries, including both Steam runtime
+libraries. The acceptance driver is absent. The SHA-256 is
+`6C9570CEC3B3F4A5445AABE806BB928D2AC8FA9A6967CCB05843DD8FB52436F3`.
 
 ## Gates
 

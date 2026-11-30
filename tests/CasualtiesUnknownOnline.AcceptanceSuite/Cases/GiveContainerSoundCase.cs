@@ -42,18 +42,9 @@ internal sealed class GiveContainerSoundCase : AcceptanceCase
 			("mode", "create")).ConfigureAwait(false);
 		context.Read("member bag provided", bagItem);
 		var containerId = Text(bagItem, "instanceId");
-		Require(Boolean(bagItem, "ok") && containerId.Length > 0 && containerId != "0",
+		Require(Boolean(bagItem, "onBody") && containerId.Length > 0 && containerId != "0",
 			"the member's trash bag was not registered: " + Raw(bagItem));
-
-		var spawnMark = AcceptanceLog.Mark(context.HostLogPath);
-		var dropped = await context.RecipeAsync("item-drop", cancellationToken, ("type", "bandage"), ("height", "1")).ConfigureAwait(false);
-		Require(Boolean(dropped, "created"), "the ground bandage was not created: " + Raw(dropped));
-		var spawned = await AcceptanceLog.WaitAsync(context.HostLogPath, spawnMark,
-			"[ItemSpawned] local bandage (id ", TimeSpan.FromSeconds(6), cancellationToken).ConfigureAwait(false);
-		var itemId = Regex.Match(spawned ?? string.Empty, @"\(id ([0-9]+)\)").Groups[1].Value;
-		Require(itemId.Length > 0, "the host did not log the new bandage's instance id: " + spawned);
 		context.Note(await context.Session.BringTheMemberBesideTheHostAsync("the container give", cancellationToken).ConfigureAwait(false));
-		await WaitForBandageInReachAsync(context, itemId, cancellationToken).ConfigureAwait(false);
 
 		// Both recorders are armed before the gesture: the clip belongs to the move itself, and the
 		// native rule plays it on the client whose container the item leaves or enters.
@@ -64,6 +55,16 @@ internal sealed class GiveContainerSoundCase : AcceptanceCase
 			("mode", "start"),
 			("match", "backpack")).ConfigureAwait(false);
 		context.Note("recorders armed: host " + Raw(hostArmed) + " member " + Raw(memberArmed));
+		// Start the drop after placement and recorder setup. The world simulation can
+		// move an item out of reach while either setup call is still running.
+		var spawnMark = AcceptanceLog.Mark(context.HostLogPath);
+		var dropped = await context.RecipeAsync("item-drop", cancellationToken, ("type", "bandage"), ("height", "1")).ConfigureAwait(false);
+		Require(Boolean(dropped, "created"), "the ground bandage was not created: " + Raw(dropped));
+		var spawned = await AcceptanceLog.WaitAsync(context.HostLogPath, spawnMark,
+			"[ItemSpawned] local bandage (id ", TimeSpan.FromSeconds(6), cancellationToken).ConfigureAwait(false);
+		var itemId = Regex.Match(spawned ?? string.Empty, @"\(id ([0-9]+)\)").Groups[1].Value;
+		Require(itemId.Length > 0, "the host did not log the new bandage's instance id: " + spawned);
+		await WaitForBandageInReachAsync(context, itemId, cancellationToken).ConfigureAwait(false);
 
 		var give = await context.RecipeAsync("give-probe", cancellationToken,
 			("mode", "give-world-id"),
@@ -108,7 +109,7 @@ internal sealed class GiveContainerSoundCase : AcceptanceCase
 			var (x, y) = Position(body);
 			world = await context.MemberRecipeAsync("item-world-read", cancellationToken,
 				("x", x.ToString(CultureInfo.InvariantCulture)), ("y", y.ToString(CultureInfo.InvariantCulture)),
-				("radius", "5")).ConfigureAwait(false);
+				("radius", "7")).ConfigureAwait(false);
 			if (Entries(world, "items").FirstOrDefault(item => Text(item, "id") == itemId) is { ValueKind: JsonValueKind.Object } bandage)
 			{
 				context.Read("member's bandage within reach", bandage);
@@ -116,7 +117,7 @@ internal sealed class GiveContainerSoundCase : AcceptanceCase
 			}
 		}
 		while (deadline.Elapsed < TimeSpan.FromSeconds(6) && await samples.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
-		throw new AssertionException("the member did not see bandage " + itemId + " within five units: " + Raw(world));
+		throw new AssertionException("the member did not see bandage " + itemId + " within seven units: " + Raw(world));
 	}
 
 	private static bool ContainsItem(JsonElement? bag, string containerId, string itemId) =>

@@ -15,11 +15,11 @@ internal sealed class EnemyBindingTable
 {
 	private readonly Dictionary<BuildingEntity, NetworkEntityId> _idByEntity = [];
 	private readonly Dictionary<NetworkEntityId, BuildingEntity> _entityById = [];
-	private readonly List<(NetworkEntityId Id, int InstanceId, SpiderHandler Spider)> _hostSpiders = [];
+	private readonly List<(NetworkEntityId Id, int InstanceId, SpiderHandler Spider)> _spiders = [];
 
 	internal int Count => _entityById.Count;
 
-	internal IReadOnlyList<(NetworkEntityId Id, int InstanceId, SpiderHandler Spider)> HostSpiders => _hostSpiders;
+	internal IReadOnlyList<(NetworkEntityId Id, int InstanceId, SpiderHandler Spider)> Spiders => _spiders;
 
 	/// <summary>Every live binding: the host's capture and the guest's stale-row removal both read this instead of a one-frame scene scan.</summary>
 	internal IEnumerable<(NetworkEntityId Id, BuildingEntity Entity)> Bound
@@ -43,20 +43,20 @@ internal sealed class EnemyBindingTable
 
 	internal BuildingEntity? Find(NetworkEntityId id) => _entityById.TryGetValue(id, out var entity) ? entity : null;
 
-	internal void Bind(BuildingEntity entity, NetworkEntityId id, bool trackHostBites = false)
+	internal void Bind(BuildingEntity entity, NetworkEntityId id)
 	{
 		if (_entityById.ContainsKey(id))
 		{
-			_hostSpiders.RemoveAll(binding => binding.Id == id);
+			_spiders.RemoveAll(binding => binding.Id == id);
 		}
 
 		_idByEntity[entity] = id;
 		_entityById[id] = entity;
-		if (trackHostBites && entity.TryGetComponent<SpiderHandler>(out var spider))
+		if (entity.TryGetComponent<SpiderHandler>(out var spider))
 		{
-			_hostSpiders.Add((id, spider.GetInstanceID(), spider));
+			_spiders.Add((id, spider.GetInstanceID(), spider));
 			// Preserve the native scene search's instance-ID order for simultaneous bites.
-			_hostSpiders.Sort(static (left, right) => left.InstanceId.CompareTo(right.InstanceId));
+			_spiders.Sort(static (left, right) => left.InstanceId.CompareTo(right.InstanceId));
 		}
 	}
 
@@ -70,7 +70,7 @@ internal sealed class EnemyBindingTable
 
 		_entityById.Remove(id);
 		_idByEntity.Remove(entity);
-		_hostSpiders.RemoveAll(binding => binding.Id == id);
+		_spiders.RemoveAll(binding => binding.Id == id);
 		return entity;
 	}
 
@@ -105,6 +105,6 @@ internal sealed class EnemyBindingTable
 	{
 		_idByEntity.Clear();
 		_entityById.Clear();
-		_hostSpiders.Clear();
+		_spiders.Clear();
 	}
 }

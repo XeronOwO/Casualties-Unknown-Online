@@ -59,7 +59,7 @@ internal sealed class EnemyCombatDirector(
 			return;
 		}
 
-		var spiders = _enemySync.HostSpiders;
+		var spiders = _enemySync.BoundSpiders;
 		for (var index = 0; index < spiders.Count; index++)
 		{
 			var (enemyId, _, spider) = spiders[index];

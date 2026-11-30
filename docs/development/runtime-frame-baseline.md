@@ -93,5 +93,48 @@ The run lasted 50.2 s through cleanup. The isolated process exited and the
 desktop display preferences and native save and settings hashes matched
 their pre-launch values. The solo and host frame rates above use different
 VSync settings and scene instances. Compare code changes within one process
-and scene where possible. Announce a fullscreen sample before the display
-switch, begin in a background window and switch after the world is ready.
+and scene where possible. When the desktop is in use, announce the display
+switch in advance. Prepare the world in a background window before switching.
+
+## Host spider scene search
+
+`runtime-profile-20261130-01/windowed-domains-01` repeated the surface host
+sample on the same artifact, in a 1280 × 720 window. The timed adapter
+pump averaged 2.117 ms per observed tick. `EnemyCombatDirector.Update`
+accounted for 1.580 ms of that time, ahead of enemy synchronization at
+0.368 ms. The director used Unity's sorted search for every `SpiderHandler`
+in the scene on every host frame. Bite arbitration already required a
+bound enemy identity.
+
+`2c5f98b3b` indexes spiders at host bind and restore time, drops them with
+their enemy binding and preserves active filtering and instance-ID order.
+`runtime-profile-20261130-01/spider-scan-comparison-02` ran Debug
+`0.1.0+2c5f98b3b9217882adbe14ce41266cf00fe3c4f8` in the same windowed mode.
+An opt-in Harmony probe restored only the previous Unity search in the
+middle windows. The same candidate bite logic ran throughout. The host
+body stayed in place and all four windows sampled 850 frames.
+
+| Window | Mean (ms) | p95 (ms) | p99 (ms) |
+| --- | ---: | ---: | ---: |
+| Candidate 1 | 7.899 | 10.200 | 12.740 |
+| With scene search 1 | 9.365 | 12.305 | 15.458 |
+| With scene search 2 | 9.232 | 11.919 | 14.838 |
+| Candidate 2 | 7.843 | 10.460 | 12.751 |
+
+Restoring the search cost 1.43 ms per frame on average. Removing it reduced
+mean frame time by 15.4%, from 9.299 to 7.871 ms, equivalent to about 108
+to 127 FPS in this scene. The search and the index agreed on all 68 active
+spiders. A separate native cave tick bound on spawn, stayed bound while
+inactive, announced a bite after reactivation and lost its binding when
+destroyed. Both runs reported the expected two Steam initialization errors
+from the offline sandbox. The benchmark client exited and native save hashes
+and display preferences matched the pre-launch snapshot.
+
+`spider-two-client-02` ran the same build on a copied IP-direct pair. Both
+clients entered the same world and bound a new cave tick under the same
+enemy ID. With the guest outside the bite radius, the host announced bite
+sequence 1 and the guest judged a local miss 11 ms later in the two local
+logs. The check reached its verdict in 42.7 s. Both clients verified all
+315 patch contracts and exited. The guest's match-hint warnings appeared
+after the host disconnected during cleanup. Both clients recorded the
+expected offline Steam initialization errors.

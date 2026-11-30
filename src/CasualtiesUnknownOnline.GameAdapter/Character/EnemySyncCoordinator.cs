@@ -215,7 +215,7 @@ internal sealed class EnemySyncCoordinator
 			_generationAnimals.Add(entity);
 		}
 
-		_bindings.Bind(entity, EnemyRosterRestore.IdOf(entry), trackHostBites: true);
+		_bindings.Bind(entity, EnemyRosterRestore.IdOf(entry));
 		_capture.RecordMatchHint(entity, entry.Placement.Spawn.ToNetVector2());
 	}
 
@@ -231,7 +231,7 @@ internal sealed class EnemySyncCoordinator
 	internal bool TryGetHostEnemyId(BuildingEntity entity, out NetworkEntityId id) =>
 		_bindings.TryGetId(entity, out id);
 
-	internal IReadOnlyList<(NetworkEntityId Id, int InstanceId, SpiderHandler Spider)> HostSpiders => _bindings.HostSpiders;
+	internal IReadOnlyList<(NetworkEntityId Id, int InstanceId, SpiderHandler Spider)> BoundSpiders => _bindings.Spiders;
 
 	/// <summary>Guest side: the host explicitly removed an enemy aggregate —
 	/// drop the local binding and destroy the frozen copy. This is the lifecycle
@@ -426,7 +426,7 @@ internal sealed class EnemySyncCoordinator
 	/// <summary>Bind one entity to its id on the host and record the match hint — where the host first saw the animal, a reuse hint only, never an identity.</summary>
 	private void BindHost(BuildingEntity entity, NetworkEntityId id)
 	{
-		_bindings.Bind(entity, id, trackHostBites: true);
+		_bindings.Bind(entity, id);
 		_capture.RecordMatchHint(entity, TraderLocator.RosterMatchPosition(entity));
 	}
 

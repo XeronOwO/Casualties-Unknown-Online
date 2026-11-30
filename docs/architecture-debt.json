@@ -2,11 +2,11 @@
 	"CasualtiesUnknownOnline.Runtime.Session.CharacterData.CharacterDataStore": {
 		"Lines": 772,
 		"BoolFlags": 0,
-		"Ticket": "docs/backlog/review/1.0-transport-handover-identity.md"
+		"Ticket": "docs/backlog/todo/1.0-split-character-data-and-item-authority.md"
 	},
 	"CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority": {
 		"Lines": 628,
 		"BoolFlags": 0,
-		"Ticket": "docs/backlog/review/1.0-transport-handover-identity.md"
+		"Ticket": "docs/backlog/todo/1.0-split-character-data-and-item-authority.md"
 	}
 }

@@ -56,10 +56,7 @@ What each open review ticket actually waits on (user decision, missing capabilit
 ### Todo
 
 - [Laser drone shots disagree on shared damage](todo/1.0-laser-drone-damage-diverges.md) — **High** — both clients write world damage.
-
-### Review
-
-- [The same player must keep one identity across transports](review/1.0-transport-handover-identity.md) — **High** — a transport switch keeps one character.
+- [Split the character-data and item authority services](todo/1.0-split-character-data-and-item-authority.md) — **Medium** — split two services.
 
 ### Future
 
@@ -90,6 +87,8 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+
+- [The same player must keep one identity across transports](done/1.0-transport-handover-identity.md) — **High** — a transport switch keeps one character.
 
 - [A broken fan blade can generate scrap twice](done/1.0-fan-blade-break-is-local.md) — **High** — one blade creates one shared scrap.
 

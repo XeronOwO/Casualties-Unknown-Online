@@ -35,9 +35,8 @@ replaces the earlier numbered workflow.
   records the review of the case corpus. Use the current registered cases
   and the ticket for coverage. Historical memory counts describe their
   own revisions and runs.
-- The [transport handover ticket](../backlog/review/1.0-transport-handover-identity.md)
-  records the IP reconnect finding and the account requirement for the
-  Steam-to-IP variant.
+- The [transport handover ticket](../backlog/done/1.0-transport-handover-identity.md)
+  records the two-account Steam and IP result and the opt-in conditions.
 - The [architecture debt ledger](../architecture-debt.json) and
   [backlog](../backlog/README.md) list inherited product and test debt.
   Use the current code and a measured read before reopening resolved work.

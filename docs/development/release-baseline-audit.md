@@ -372,23 +372,23 @@ through cleanup. Both clients exited and the desktop display settings matched.
 
 ## Clean release install
 
-`clean-package-smoke-20261130-01` exposed a loader failure when BepInEx tried
-to load CUO from the release ZIP in a fresh game copy. `Steamworks.NET.dll`
-was missing from the ZIP and the loader could not resolve `SteamService`.
-`5438f83b5` packages and checks both the managed and native Steam libraries.
+`clean-package-smoke-20261130-01` found `Steamworks.NET.dll` absent from
+the ZIP. `5438f83b5` packages both Steam libraries. The second smoke test
+verified 297 patch targets in a clean, offline copy with BepInEx 5.4.23.4.
 
-`clean-package-smoke-20261130-02` extracted the Release ZIP beside BepInEx
-5.4.23.4 in a second clean game copy and started it in the Steam3 sandbox.
-CUO reported build `0.1.0+5438f83b511e606a596c1be000b0993cffc757b6` and verified
-297 patch targets. BepInEx also loaded Music Share, Pinyin Search and Recursive
-Crafting. The ZIP held 41 entries and SHA-256
-`38F9A133BC178E011753504A671F5D12AFAC64B83930E89C0C070D47950D29A4`.
-The sandbox had no Steam client IPC, so this check covers offline startup.
+The December milestone follow-up found that Music Share could not load
+`CasualtiesUnknownOnline.BulkTransfer.Core.dll`. `1dae6011f` uses one inventory
+for the release ZIP and developer deployment. The 42-entry ZIP has SHA-256
+`538D43449D2EEA5CF2188B2623F52690038BD07E808189776A92D77FD16069EA`.
+`package-music-steam-repeat-20261201-01` used two clean game copies and a
+separate acceptance helper. Both owning Steam accounts loaded Music Share,
+verified 316 patch targets and entered the same Steam world. Both logs
+recorded zero errors. The 43.6 s run restored the display, and native settings and saves matched their pre-run hashes.
 
 ## Runtime frame baseline
 
-The [runtime frame baseline](runtime-frame-baseline.md) records the fullscreen sampling
-method, the two enemy-scan comparisons and their scope.
+The [runtime frame baseline](runtime-frame-baseline.md) records the fullscreen measurements,
+the enemy-scan comparisons and the host and guest costs measured in a shared IP world.
 
 ## Development order
 

@@ -163,34 +163,35 @@ The two boxed games exited and the desktop display settings matched.
 
 ### November 30 release candidate
 
-`release-milestone-20261130-07` ran all 69 cases in one `--suite all` with
-game `26666273`, CUO `0.1.0+776013bd315d2dc4a70edbf71d017c2251eb7bf3`, a desktop
-host and two boxed guests. It passed 68 cases in 1,171.9 s through cleanup.
-`player-deaths` and `last-layer-gate` passed in 36.8 and 33.0 s. The replacement
-host recovered exactly one copy of the guest's marker `516031520337` after
-the crash. The two archive errors came from `save-write-interrupted`'s
-deliberately damaged test archive. There were zero errors outside case windows.
-All managed games exited and the desktop preferences matched.
+`release-milestone-20261130-07` passed 68/69 cases on game `26666273` and CUO `776013bd3` in 1,171.9 s.
+The desktop host recovered one copy of guest marker `516031520337` after a crash. The two archive
+errors were from `save-write-interrupted`. There were no outside-case errors.
 
-In `give-container-sound`, the guest received the request for bandage
-`8757438316545` and resolved its world copy. The native container refused it
-at 16.76 units despite sufficient capacity and compatible tags. The fixture's
-vertical raycast placed the guest on the cave roof. The fixture now uses the
-paired position check, waits for the exact bandage within the guest's reach,
-and requires that same item inside the guest's trash bag plus its audio cue.
+The container handoff failed when the fixture placed the guest 16.76 units from the drop on the cave roof.
+The fixture now positions the pair before staging the native drop and checks reach. On the same build
+with fixture `6b0459c43`, `container-give-candidate-20261130-02` passed five cases in 69.1 s with zero errors.
+The guest's trash bag `80354689858` held bandage `1511828488193` and the guest recorder captured `backpack2`.
 
-The first focused retry exposed a second setup problem. The bandage fell
-while the guest was still being placed. The fixture now makes the drop after
-placement and after arming the recorders. `container-give-candidate-20261130-02`
-ran five cases on the same installed `776013bd3` build with fixture `6b0459c43`.
-All five passed in 69.1 s. `give-container-sound` took 5.3 s and found bandage
-`1511828488193` as a child of trash bag `80354689858` on the guest. Its recorder
-captured `backpack2`. There were zero client errors. This closes the full
-run's remaining failed case through a focused repeat.
+The 41-entry Release ZIP for `776013bd3` has SHA-256 `6C9570CEC3B3F4A5445AABE806BB928D2AC8FA9A6967CCB05843DD8FB52436F3`.
 
-The Release ZIP for `776013bd3` has 41 entries, including both Steam runtime
-libraries. The acceptance driver is absent. The SHA-256 is
-`6C9570CEC3B3F4A5445AABE806BB928D2AC8FA9A6967CCB05843DD8FB52436F3`.
+### December 1 milestone follow-up
+
+`release-milestone-20261201-02` passed 61/69 on game `26666273` and CUO
+`482c64890` in 1,175.7 s. The boxed host's restart restored the marker, but
+its offline Steam startup logged two errors. The alternate client exited
+during `two-member-continue`. The focused [cargo and sample-mod repeat](../backlog/done/1.0-cargo-pod-advances-a-guest-alone.md#empty-inventory-on-ip-reconnect)
+passed on `794fb72f3`. The same build passed `medical-bandage` in 7.1 s after
+`medical-chart`. The full run had measured a wrap on a limb at 1 skin health
+without a lasting reduction in bleeding.
+
+On `794fb72f3` with fixture `2d88099e2`, `milestone-fixtures-fixed-02` passed
+three cases in 103.2 s through cleanup with zero client errors. The English
+Worlds page showed one save point and a retention of ten. After their initial
+alignment, the host and guest radiation lines fell 2.48 and 2.77 units in the
+sample. The laboratory fixture waited for the native hand to reach x = −516.6
+before gripping cargo, then completed extraction, hoses and door unlock.
+On `1dae6011f`, `milestone-desktop-recovery-repeat-03` passed the three-client Continue and the
+host crash restart with a Steam-initialized desktop host on the same IP-direct acceptance path.
 
 ### Laboratory operation through game input
 

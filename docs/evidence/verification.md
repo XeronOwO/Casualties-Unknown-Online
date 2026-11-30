@@ -123,6 +123,33 @@ The next case reached both live lab scenes, but an open console on the host
 kept native movement input from reaching the body. The walk setup now
 closes an inherited console and verifies the state before pressing left.
 
+`death-receipt-core-20261130-01` on `25e41ed55` passed 11 of 12 cases in
+277.9 s through cleanup. The guest showed the death receipt before the host
+left, stayed subscribed in the menu, and entered the continued world on the
+same connection. Both sides read one recorded death. The lab case reached
+depth 11, but the host could not walk. Its log showed the surface cutscene
+starting at depth 10 between the fixture's layer write and descent calls.
+The new dispatch sets the preceding depth and starts native regeneration
+in the same game frame, so the interim depth cannot start an ending.
+
+### A surviving guest's saved character during descent
+
+`death-lab-ending-20261130-01` on `b2b88a3e5` passed late join, cargo descent
+and both surface branches. The lab no longer started the unintended surface
+ending. A different failure occurred at 08:28:16.336, when the host sent a
+saved character while the guest was already following the descent. The run
+coordinator had temporarily stopped reporting the guest body. The character
+receiver queued the restore and applied the old coordinates `(0,450)` at
+08:28:16.824, after the lab generated. It only refused the later duplicate.
+
+The character receiver now checks the native body's identity on arrival and
+refuses every ordinary handback for a body that survived descent. The same
+policy allows explicit respawn and genuine re-entry on a new body. This run
+also exposed an independent fixture issue. Fatal brain damage at normal speed
+left consciousness initially at 99.96 and the guest missed the death-receipt
+deadline. The fixture stages unconsciousness together with fatal injury and
+still requires the native camera to produce the receipt.
+
 ## Gates
 
 Run the canonical commands from [`AGENTS.md`](../../AGENTS.md) before committing code

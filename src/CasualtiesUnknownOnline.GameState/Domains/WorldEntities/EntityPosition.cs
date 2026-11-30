@@ -12,9 +12,13 @@ public readonly record struct EntityPosition(int X, int Y)
 	// Trap states can address a runtime creation even if it moved or shares its creation cell.
 	public ulong CreatorId { get; init; }
 	public uint CreationSequence { get; init; }
+	public (float X, float Y)? Placement { get; init; }
 
 	public static EntityPosition FromWorld(float x, float y) =>
 		new((int)Math.Floor(x), (int)Math.Floor(y));
+
+	public static EntityPosition FromPlacement(float x, float y) =>
+		FromWorld(x, y) with { Placement = (x, y) };
 
 	public float CenterX => X + 0.5f;
 

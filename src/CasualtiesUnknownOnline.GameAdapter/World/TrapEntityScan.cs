@@ -42,6 +42,7 @@ internal static class TrapEntityScan
 		new Row { Component = typeof(StalactiteDropper), Kinds = _ => [EntityEventKind.StalactiteDropped] },
 		new Row { Component = typeof(GeyserScript), Kinds = _ => [EntityEventKind.GeyserActivated] },
 		new Row { Component = typeof(SoundCannon), Kinds = _ => [EntityEventKind.SoundCannonFired] },
+		new Row { Component = typeof(FanTrap), Kinds = _ => [EntityEventKind.FanBladesChanged] },
 		new Row { Component = typeof(TurretScript), Kinds = _ => [EntityEventKind.TurretFired, EntityEventKind.TurretSelfDestructed] },
 		new Row { Component = typeof(CrystalBehaviour), Kinds = CrystalKinds },
 		new Row { Component = typeof(CaveTickSpawner), Kinds = _ => [EntityEventKind.CaveTicksSpawned] },
@@ -71,13 +72,26 @@ internal static class TrapEntityScan
 		{
 			// The geyser type table also includes inactive chunks. Layout authority
 			// must see the same set or it can remove a guest's valid saved geyser.
-			var includeInactive = row.Component == typeof(GeyserScript);
+			var includeInactive = row.Component == typeof(GeyserScript) || row.Component == typeof(FanTrap);
 			foreach (var found in Object.FindObjectsOfType(row.Component, includeInactive))
 			{
 				var component = (Component)found;
 				if (component == null || component is GeyserScript geyser && GeyserStateTable.WasRemoved(geyser)) // Unity object — ==
 				{
 					continue;
+				}
+
+				var position = (Vector2)component.transform.position;
+				var creationKey = RuntimeEntityCreation.TryReadOnEntityOf(component, out var key) ? key.ToKeyMsg() : null;
+				if (component is FanTrap fan)
+				{
+					// The runtime creation stream owns created fans. The stock layout uses the original seat.
+					if (creationKey is not null)
+					{
+						continue;
+					}
+
+					position = GeneratedFanPlacement.PositionOf(fan);
 				}
 
 				foreach (var kind in row.Kinds(component))
@@ -87,8 +101,8 @@ internal static class TrapEntityScan
 						Entry = new TrapLayoutEntryMsg
 						{
 							Kind = kind,
-							X = component.transform.position.x,
-							Y = component.transform.position.y,
+							X = position.x,
+							Y = position.y,
 							PrefabName = PrefabNameOf(ReplayObjectOf(component)),
 							// A runtime-created trap/mechanism carries the
 							// creation marker (EntitySpawnSync stamps every
@@ -99,9 +113,7 @@ internal static class TrapEntityScan
 							// on the entity's GameObject while some trap scripts
 							// (GeyserScript) hang on a CHILD object, so the lookup
 							// walks up the transform chain.
-							CreationKey = RuntimeEntityCreation.TryReadOnEntityOf(component, out var creationKey)
-								? creationKey.ToKeyMsg()
-								: null,
+							CreationKey = creationKey,
 						},
 						Component = component,
 					});

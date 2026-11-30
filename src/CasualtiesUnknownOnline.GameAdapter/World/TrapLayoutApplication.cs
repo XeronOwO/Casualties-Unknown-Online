@@ -120,7 +120,12 @@ internal sealed class TrapLayoutApplication(IWorldControl world, ILogger<TrapLay
 
 		var position = new Vector3(entry.X, entry.Y, 0f);
 		var rotation = Quaternion.identity;
-		if (isGeyser)
+		var isFan = entry.Kind == EntityEventKind.FanBladesChanged;
+		if (isFan)
+		{
+			rotation = prefab.transform.rotation;
+		}
+		else if (isGeyser)
 		{
 			var spout = prefab.GetComponentInChildren<GeyserScript>(true);
 			if (spout == null) // Unity object — ==
@@ -142,6 +147,10 @@ internal sealed class TrapLayoutApplication(IWorldControl world, ILogger<TrapLay
 		if (isGeyser && entry.CreationKey is null && go.TryGetComponent<BuildingEntity>(out var geyserBuilding))
 		{
 			BindGeneratedGeyserSeat(geyserBuilding);
+		}
+		if (isFan && go.TryGetComponent<BuildingEntity>(out var fanBuilding) && WorldGeneration.world != null)
+		{
+			GeneratedFanPlacement.BindSupport(WorldGeneration.world, fanBuilding);
 		}
 
 		if (entry.CreationKey is { } creationKey)

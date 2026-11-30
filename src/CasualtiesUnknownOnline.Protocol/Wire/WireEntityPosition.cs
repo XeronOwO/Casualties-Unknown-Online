@@ -20,4 +20,7 @@ public sealed class WireEntityPosition
 
 	[ProtoMember(4)]
 	public uint CreationSequence { get; set; }
+
+	[ProtoMember(5)]
+	public WireVector2? Placement { get; set; }
 }

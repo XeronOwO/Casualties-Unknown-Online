@@ -73,6 +73,19 @@ public class TrapLayoutAlignTests
 	}
 
 	[Fact]
+	public void FanLayout_ReplacesNearbyMountAndKeepsExactMountInTheSameCell()
+	{
+		var exact = Entry(EntityEventKind.FanBladesChanged, 10.75f, 20.625f);
+		var missing = Entry(EntityEventKind.FanBladesChanged, 10.25f, 20.625f);
+		var nearby = Entry(EntityEventKind.FanBladesChanged, 10.125f, 20.625f);
+
+		var alignment = TrapLayoutAlign.Align([exact, missing], [nearby, exact]);
+
+		Assert.Same(missing, Assert.Single(alignment.ToSpawn));
+		Assert.Equal(0, Assert.Single(alignment.ToDestroy));
+	}
+
+	[Fact]
 	public void NearestNeighbour_ClaimsTheClosestSameKind()
 	{
 		// Two host entries and two local entities, cross-ordered: each host

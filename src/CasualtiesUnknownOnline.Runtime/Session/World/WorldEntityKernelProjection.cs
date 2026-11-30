@@ -254,7 +254,10 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 			{
 				Kind = (EntityEventKind)trapState.Kind,
 				Extra = trapState.Extra,
-				Position = new NetVector2Msg(trapState.Position.CenterX, trapState.Position.CenterY),
+				Position = trapState.Position.Placement is { } placement
+					? new NetVector2Msg(placement.X, placement.Y)
+					: new NetVector2Msg(trapState.Position.CenterX, trapState.Position.CenterY),
+				ExactPlacement = trapState.Position.Placement is not null,
 				ElapsedSeconds = (now - trapState.TransitionedAtMs) / 1000f,
 				CreationKey = trapState.Position.CreationSequence == 0 ? null : new RuntimeEntityKeyMsg
 				{

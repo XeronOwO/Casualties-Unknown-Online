@@ -58,7 +58,7 @@ public sealed class EntityEventChannel(ISessionControl session, PacketSender sen
 			// guest-triggered events. Without this a late joiner never learns
 			// host-triggered consumptions (mine, spike, mimic, ...). The
 			// composite also advances the trap state machine in the same batch.
-			var committed = _trapState.ReportBatch(msg.Kind, msg.Position.X, msg.Position.Y, msg.Extra, buildingHealth, null, msg.Drops, _session.LocalSteamId, msg.CreationKey);
+			var committed = _trapState.ReportBatch(msg.Kind, msg.Position.X, msg.Position.Y, msg.Extra, buildingHealth, null, msg.Drops, _session.LocalSteamId, msg.CreationKey, msg.ExactPlacement);
 			if (msg.Kind == EntityEventKind.FanBladesChanged && !committed)
 			{
 				return false;

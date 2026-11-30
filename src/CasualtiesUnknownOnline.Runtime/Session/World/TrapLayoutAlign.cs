@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using System;
 
@@ -36,6 +37,18 @@ internal static class TrapLayoutAlign
 
 				var dx = localLayout[i].X - host.X;
 				var dy = localLayout[i].Y - host.Y;
+				if (host.Kind == EntityEventKind.FanBladesChanged)
+				{
+					// A fan's blade fact addresses its original placement, so a nearby mount cannot stand in for it.
+					if (dx == 0f && dy == 0f)
+					{
+						best = i;
+						break;
+					}
+
+					continue;
+				}
+
 				var distance = (float)Math.Sqrt((dx * dx) + (dy * dy));
 				if (distance < bestDistance)
 				{

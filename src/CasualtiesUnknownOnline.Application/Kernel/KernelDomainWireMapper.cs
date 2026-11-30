@@ -81,6 +81,7 @@ public static class KernelDomainWireMapper
 			Y = position.Y,
 			CreatorId = position.CreatorId,
 			CreationSequence = position.CreationSequence,
+			Placement = position.Placement is { } placement ? new WireVector2 { X = placement.X, Y = placement.Y } : null,
 		};
 
 	public static EntityPosition FromWireEntityPosition(WireEntityPosition position) =>
@@ -88,6 +89,7 @@ public static class KernelDomainWireMapper
 		{
 			CreatorId = position.CreatorId,
 			CreationSequence = position.CreationSequence,
+			Placement = position.Placement is { } placement ? (placement.X, placement.Y) : null,
 		};
 
 	public static WireWorldEntityState ToWireWorldEntityState(WorldEntityState? state) =>

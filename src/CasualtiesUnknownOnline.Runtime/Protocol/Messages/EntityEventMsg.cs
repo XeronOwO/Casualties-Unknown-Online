@@ -60,4 +60,8 @@ public sealed class EntityEventMsg
 	/// <summary>The generation of a live fan blade change.</summary>
 	[ProtoMember(7)]
 	public WorldGenerationMsg? Generation { get; set; }
+
+	/// <summary>For a stock fan, Position is the exact original mount within its cell.</summary>
+	[ProtoMember(8)]
+	public bool ExactPlacement { get; set; }
 }

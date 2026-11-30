@@ -77,7 +77,7 @@ public class WorldEntityProjectionTests
 	}
 
 	[Fact]
-	public void FanBladeBatch_IdentifiesSameCellCreationsAndRejectsRepeatScrap()
+	public void FanBladeBatch_DistinguishesFansInTheSameCellAndRejectsRepeatScrap()
 	{
 		var (_, host, guest) = HandshakeTests.CreateHostAndGuest();
 		host.Steam.FireLobbyCreated(LobbyId);
@@ -94,8 +94,10 @@ public class WorldEntityProjectionTests
 		Assert.True(world.SendEntityEvent(Break(11, 2, 3)));
 		Assert.True(world.SendEntityEvent(Break(10, 3, 4)));
 		Assert.False(world.SendEntityEvent(Break(10, 2, 5)));
+		Assert.True(world.SendEntityEvent(Break(null, 1, 6, 7.125f)));
+		Assert.True(world.SendEntityEvent(Break(null, 2, 7, 7.25f)));
 
-		Assert.Equal(3, batches.Count);
+		Assert.Equal(5, batches.Count);
 		Assert.All(batches, batch =>
 		{
 			Assert.Single(batch.Events.OfType<TrapStateChangedEvent>());
@@ -108,20 +110,29 @@ public class WorldEntityProjectionTests
 		var guestAuthority = guest.Services.GetRequiredService<ItemKernelAuthority>();
 		Assert.True(guestAuthority.Restore(hostAuthority.CreateCheckpoint()).Success);
 		Assert.NotNull(projected);
-		var masksByCreation = projected!.ToDictionary(fact => fact.CreationKey!.CreationSequence, fact => fact.Extra);
+		var masksByCreation = projected!.Where(fact => fact.CreationKey is not null)
+			.ToDictionary(fact => fact.CreationKey!.CreationSequence, fact => fact.Extra);
 		Assert.Equal(2, masksByCreation.Count);
 		Assert.Equal(3, masksByCreation[10]);
 		Assert.Equal(2, masksByCreation[11]);
+		var masksByPlacement = projected!.Where(fact => fact.ExactPlacement)
+			.ToDictionary(fact => fact.Position.X, fact => fact.Extra);
+		Assert.Equal(2, masksByPlacement.Count);
+		Assert.Equal(1, masksByPlacement[7.125f]);
+		Assert.Equal(2, masksByPlacement[7.25f]);
 		Assert.All(projected!, fact => Assert.Empty(fact.Drops));
 
-		static EntityEventMsg Break(uint sequence, byte mask, ulong itemCounter)
+		static EntityEventMsg Break(uint? sequence, byte mask, ulong itemCounter, float x = 7.5f)
 		{
 			var itemId = ItemInstanceIds.Compose(itemCounter, HostId);
 			return new EntityEventMsg
 			{
 				Kind = EntityEventKind.FanBladesChanged,
-				Position = new NetVector2Msg(7.5f, 8.5f),
-				CreationKey = new RuntimeEntityKeyMsg { Id = "fan", CellX = 7, CellY = 8, CreatorSteamId = HostId, CreationSequence = sequence },
+				Position = new NetVector2Msg(x, 8.5f),
+				CreationKey = sequence is { } key
+					? new RuntimeEntityKeyMsg { Id = "fan", CellX = 7, CellY = 8, CreatorSteamId = HostId, CreationSequence = key }
+					: null,
+				ExactPlacement = sequence is null,
 				Extra = mask,
 				Drops = [new TrapDropEntryMsg { ItemId = itemId, Item = new CharacterItemMsg { ItemId = "scrapmetal", InstanceId = itemId }, Position = new NetVector2Msg(7f, 8f) }],
 			};

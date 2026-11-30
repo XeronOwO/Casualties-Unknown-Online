@@ -63,7 +63,7 @@ public sealed class TrapStateRegistry(
 	/// caller supplies a destroyed-health observation), and any additional
 	/// explosion-diff building-health entries captured in the same trap scope.
 	/// </summary>
-	public bool ReportBatch(EntityEventKind kind, float x, float y, byte extra, float? buildingHealth = null, IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null, IReadOnlyList<TrapDropEntryMsg>? drops = null, ulong? dropActor = null, RuntimeEntityKeyMsg? creationKey = null)
+	public bool ReportBatch(EntityEventKind kind, float x, float y, byte extra, float? buildingHealth = null, IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null, IReadOnlyList<TrapDropEntryMsg>? drops = null, ulong? dropActor = null, RuntimeEntityKeyMsg? creationKey = null, bool exactPlacement = false)
 	{
 		if (_session.Role != SessionRole.Host)
 		{
@@ -111,16 +111,26 @@ public sealed class TrapStateRegistry(
 		var phase = TrapStateProfiles.Map(kind);
 		if (phase is not null)
 		{
-			var position = kind == EntityEventKind.FanBladesChanged && creationKey is not null
-				? new EntityPosition(creationKey.CellX, creationKey.CellY)
-				{
-					CreatorId = creationKey.CreatorSteamId,
-					CreationSequence = creationKey.CreationSequence,
-				}
-				: EntityPosition.FromWorld(x, y);
-			if (kind == EntityEventKind.FanBladesChanged && !IsNewBladeBreak(position, extra, drops))
+			var position = EntityPosition.FromWorld(x, y);
+			if (kind == EntityEventKind.FanBladesChanged)
 			{
-				return false;
+				if (creationKey is not null)
+				{
+					position = new EntityPosition(creationKey.CellX, creationKey.CellY)
+					{
+						CreatorId = creationKey.CreatorSteamId,
+						CreationSequence = creationKey.CreationSequence,
+					};
+				}
+				else if (exactPlacement)
+				{
+					position = EntityPosition.FromPlacement(x, y);
+				}
+
+				if (!IsNewBladeBreak(position, extra, drops))
+				{
+					return false;
+				}
 			}
 
 			commands.Add(new RecordTrapStateCommand(
@@ -201,9 +211,18 @@ public sealed class TrapStateRegistry(
 
 	private bool IsNewBladeBreak(EntityPosition position, byte mask, IReadOnlyList<TrapDropEntryMsg>? drops)
 	{
-		var current = _kernelAuthority.QueryWorldEntities()?.TrapStates.FirstOrDefault(state =>
-			state.Position == position && state.Kind == (int)EntityEventKind.FanBladesChanged)?.Extra ?? 0;
-		return (mask & current) == current && (mask ^ current) is 1 or 2
+		var states = _kernelAuthority.QueryWorldEntities()?.TrapStates;
+		var current = states?.FirstOrDefault(state =>
+			state.Position == position && state.Kind == (int)EntityEventKind.FanBladesChanged)?.Extra;
+		if (current is null && position.Placement is not null)
+		{
+			var legacy = position with { Placement = null };
+			current = states?.FirstOrDefault(state =>
+				state.Position == legacy && state.Kind == (int)EntityEventKind.FanBladesChanged)?.Extra;
+		}
+
+		var broken = current ?? 0;
+		return (mask & broken) == broken && (mask ^ broken) is 1 or 2
 			&& drops is { Count: 1 } && drops[0].Item.ItemId == "scrapmetal";
 	}
 }

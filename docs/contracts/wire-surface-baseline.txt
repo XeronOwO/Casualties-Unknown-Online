@@ -536,6 +536,7 @@ member|EntityEventMsg|4|float|single
 member|EntityEventMsg|5|TrapDropEntryMsg|repeated
 member|EntityEventMsg|6|RuntimeEntityKeyMsg|single
 member|EntityEventMsg|7|WorldGenerationMsg|single
+member|EntityEventMsg|8|bool|single
 member|EntitySpawnedMsg|1|string|single
 member|EntitySpawnedMsg|2|NetVector2Msg|single
 member|EntitySpawnedMsg|3|float|single

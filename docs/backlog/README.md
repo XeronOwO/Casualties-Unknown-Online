@@ -54,6 +54,10 @@ What each open review ticket actually waits on (user decision, missing capabilit
 
 ## Ticket index
 
+### Todo
+
+- [Remote prosthetic repair](todo/1.0-remote-prosthetic-repair.md) — **High** — the repair runs with the operator and spends their material.
+
 ### Review
 
 - [The same player must keep one identity across transports](review/1.0-transport-handover-identity.md) — **High** — a transport switch keeps one character.

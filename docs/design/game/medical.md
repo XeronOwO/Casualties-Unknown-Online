@@ -2,7 +2,7 @@
 
 The body and treatment map uses the 1.0 decompile. The release update below names its own source revision.
 
-## The body is eleven limbs
+## Body and limb state
 
 `Body.limbs` holds the limbs; each `Limb` carries `skinHealth`, `muscleHealth`, `blood`, `bleedAmount`, `pain`,
 `infectionAmount`, `dismembered`, `dislocation`, a `TourniquetScript`, a `SplintLimb` and `prostheticInfo`
@@ -75,6 +75,38 @@ authoritative readings for syringe `1675037245441` went from 20 to 0 ml.
 
 Both radiation readings started at zero. The patient first showed 0.350 with 13.0 s on the native effect,
 then 1.287 with 10.0 s left. The operator stayed at zero radiation with no timer.
+
+## Prosthesis repair in 1.0.2
+
+Both repair branches in `ProsthesisRepairMinigame.Update` clamp material condition to zero
+when a successful patch leaves 0.02 or less. On Debug `8bdad1345` and game build `26666273`,
+the fixture placed a native patch over a hole. A wood cube starting at 0.12 retained
+condition 0.0215. One starting at 0.1175 reached zero. Both repairs raised muscle health from
+72 to 77 on the staged 20-hole layout.
+
+The [remote repair ticket](../../backlog/todo/1.0-remote-prosthetic-repair.md) captures the
+operator and material settlement defect observed with that same native control.
+
+### Prosthesis after Continue
+
+On Debug `8bdad1345`, the host fitted a native peg on limb 3 and saved at muscle health 72.
+The character archive kept that health and dropped the prosthesis. After Continue the live
+limb's prosthetic flag, repair layout and native overlay were all cleared.
+
+The character copy now retains the prosthetic fields. Local restoration and remote rendering
+apply the same native state, including the patch layout, break drop and overlay. Older rows
+with a built-in prosthetic identity use the game's corresponding repair and appearance defaults.
+
+On Debug `543bb14f2` and game build `26666273`, the boxed IP run
+`prosthesis-continue-fixed-20261130-01` took 57.3 s through cleanup. The archive carried the
+limb 3 peg with muscle health 72, the 10-hole layout, the wood-scraps drop and the peg overlay.
+After Continue the host's limb and the guest's view both reported those values and an active
+overlay. Applying a native repair patch to the restored limb raised muscle health to 82 and
+reduced the wood cube from 0.1175 to zero condition.
+
+On the same build, `spectator-presentation`, `prosthetic` and `save-continue` all passed
+in 91.1 s of registered suite time. The case windows recorded 37 host warnings,
+35 guest warnings and zero errors.
 
 ## Not covered here
 

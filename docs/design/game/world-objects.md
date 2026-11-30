@@ -1,6 +1,6 @@
 # The game's world objects (1.0)
 
-Cited from the 1.0 decompile (`reversing/release-1.0/Assembly-CSharp/`).
+The base object map uses the 1.0 decompile. Release changes below name their own source revision.
 
 ## Buildings are entities with health
 
@@ -148,6 +148,19 @@ the native purchase reputation of 114.
 The same build passed `give-item`, `trader`, `save-continue` and `two-member-continue` on three
 boxed clients. The registered slice took 131.2 s, with 56 host warnings and 44 member warnings
 in the case windows and zero logged errors.
+
+## Ground items touching lava in 1.0.2
+
+`LiquidAffect.cs:59-94` runs the lava branch for native liquid type 6. A ground item with
+`ItemInfo.secret` keeps its world object. The host runs the native item contact, and the
+authoritative item location controls what a guest sees.
+
+On Debug `8bdad1345` and game build `26666273`, both boxed IP clients initially saw a trowel
+(`1503238553601`) and a regeneration chip (`1507533520897`) in the same dry cell. The fixture
+held both ground items in place and set that cell to lava. The host's native contact marked the
+chip as wet and kept it in the world. The trowel moved to `Terminal`. The guest also removed
+the trowel and retained the same chip. The guest's sampled fluid cell was dry, so this probe
+establishes item custody on both clients and contact on the host.
 
 ## Loot pools
 

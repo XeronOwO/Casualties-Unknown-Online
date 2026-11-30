@@ -5,7 +5,6 @@ using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Character;
 
@@ -60,9 +59,14 @@ internal sealed class EnemyCombatDirector(
 			return;
 		}
 
-		foreach (var spider in Object.FindObjectsOfType<SpiderHandler>())
+		var spiders = _enemySync.HostSpiders;
+		for (var index = 0; index < spiders.Count; index++)
 		{
-			TryAnnounceSpiderBite(spider);
+			var (enemyId, _, spider) = spiders[index];
+			if (spider != null && spider.gameObject.activeInHierarchy) // Unity object — ==
+			{
+				TryAnnounceSpiderBite(spider, enemyId);
+			}
 		}
 	}
 
@@ -289,7 +293,7 @@ internal sealed class EnemyCombatDirector(
 	/// connecting is the judging client's question alone.
 	/// </para>
 	/// </summary>
-	private void TryAnnounceSpiderBite(SpiderHandler spider)
+	private void TryAnnounceSpiderBite(SpiderHandler spider, NetworkEntityId enemyId)
 	{
 		if (BiteCooldownField == null)
 		{
@@ -315,12 +319,6 @@ internal sealed class EnemyCombatDirector(
 		if (state.Announced)
 		{
 			return; // this bite action is already announced
-		}
-
-		var building = spider.GetComponentInParent<BuildingEntity>();
-		if (building == null || !_enemySync.TryGetHostEnemyId(building, out var enemyId)) // Unity object — ==
-		{
-			return;
 		}
 
 		state.Announced = true;

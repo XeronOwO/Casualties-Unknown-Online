@@ -52,3 +52,46 @@ The scene-union mean was 6.245 ms (about 160 FPS). The tracked-set mean was
 5.037 ms (about 199 FPS), a frame-time reduction of 19.3% in this scene.
 Generation, archive restore and guest adoption still scan the scene. The
 sampling client exited and restored desktop settings.
+
+## Single-client host at native resolution
+
+`runtime-profile-20261130-01/native-host-04` used Debug
+`0.1.0+6283feb8aee0e7d0188975133afe2d8eaa3aed91` on game `26666273`.
+A copied install in a sandbox ran a fresh surface world as the only client
+in an IP-direct session. The RTX 5070 Laptop GPU drove the active panel in
+2560 × 1600 borderless fullscreen at 300 Hz. VSync was on, the application
+frame cap was off and audio was muted. Unity reported focus, rendering and
+1× game speed throughout each measured window.
+
+A temporary BepInEx probe timed consecutive `LateUpdate` calls with a
+monotonic clock. Each window sampled 600 frames after a 90-frame warmup.
+Only the middle window used Harmony method timers. The two surrounding
+windows show frame cadence without the method timers.
+
+| Window | FPS | Mean (ms) | p50 (ms) | p95 (ms) | p99 (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Before | 102.1 | 9.793 | 9.667 | 11.359 | 13.186 |
+| With method timers | 102.2 | 9.789 | 9.608 | 11.603 | 13.531 |
+| After | 105.6 | 9.468 | 9.379 | 11.199 | 12.878 |
+
+Method timers also ran during the middle warmup, so the table divides
+their inclusive totals by the 691 observed adapter ticks. Parent and child
+methods overlap. These are selected main-thread methods. Engine rendering,
+physics, the GPU and guest-side work need separate measurements.
+
+| Sampled CPU path | Mean per observed tick (ms) |
+| --- | ---: |
+| CUO plugin `Update` | 2.343 |
+| CUO adapter `FrameTick.Run` | 2.189 |
+| CUO enemy synchronization | 0.403 |
+| Native item updates | 0.284 |
+| Native body `Update` | 0.160 |
+| Native camera `Update` | 0.142 |
+| Native chunk updates | 0.077 |
+
+The run lasted 50.2 s through cleanup. The isolated process exited and the
+desktop display preferences and native save and settings hashes matched
+their pre-launch values. The solo and host frame rates above use different
+VSync settings and scene instances. Compare code changes within one process
+and scene where possible. Announce a fullscreen sample before the display
+switch, begin in a background window and switch after the world is ready.

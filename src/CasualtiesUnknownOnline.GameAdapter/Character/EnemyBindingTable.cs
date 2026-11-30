@@ -15,8 +15,11 @@ internal sealed class EnemyBindingTable
 {
 	private readonly Dictionary<BuildingEntity, NetworkEntityId> _idByEntity = [];
 	private readonly Dictionary<NetworkEntityId, BuildingEntity> _entityById = [];
+	private readonly List<(NetworkEntityId Id, int InstanceId, SpiderHandler Spider)> _hostSpiders = [];
 
 	internal int Count => _entityById.Count;
+
+	internal IReadOnlyList<(NetworkEntityId Id, int InstanceId, SpiderHandler Spider)> HostSpiders => _hostSpiders;
 
 	/// <summary>Every live binding: the host's capture and the guest's stale-row removal both read this instead of a one-frame scene scan.</summary>
 	internal IEnumerable<(NetworkEntityId Id, BuildingEntity Entity)> Bound
@@ -40,10 +43,21 @@ internal sealed class EnemyBindingTable
 
 	internal BuildingEntity? Find(NetworkEntityId id) => _entityById.TryGetValue(id, out var entity) ? entity : null;
 
-	internal void Bind(BuildingEntity entity, NetworkEntityId id)
+	internal void Bind(BuildingEntity entity, NetworkEntityId id, bool trackHostBites = false)
 	{
+		if (_entityById.ContainsKey(id))
+		{
+			_hostSpiders.RemoveAll(binding => binding.Id == id);
+		}
+
 		_idByEntity[entity] = id;
 		_entityById[id] = entity;
+		if (trackHostBites && entity.TryGetComponent<SpiderHandler>(out var spider))
+		{
+			_hostSpiders.Add((id, spider.GetInstanceID(), spider));
+			// Preserve the native scene search's instance-ID order for simultaneous bites.
+			_hostSpiders.Sort(static (left, right) => left.InstanceId.CompareTo(right.InstanceId));
+		}
 	}
 
 	/// <summary>Remove one id from both directions; returns the entity it named (Unity-null when the object is already gone). The reverse key is removed by REFERENCE — a destroyed Unity object is still the dictionary's own key.</summary>
@@ -56,6 +70,7 @@ internal sealed class EnemyBindingTable
 
 		_entityById.Remove(id);
 		_idByEntity.Remove(entity);
+		_hostSpiders.RemoveAll(binding => binding.Id == id);
 		return entity;
 	}
 
@@ -79,9 +94,7 @@ internal sealed class EnemyBindingTable
 
 		foreach (var id in dead)
 		{
-			var entity = _entityById[id];
-			_entityById.Remove(id);
-			_idByEntity.Remove(entity);
+			var entity = Unbind(id)!;
 			removed.Add((id, entity));
 		}
 
@@ -92,5 +105,6 @@ internal sealed class EnemyBindingTable
 	{
 		_idByEntity.Clear();
 		_entityById.Clear();
+		_hostSpiders.Clear();
 	}
 }

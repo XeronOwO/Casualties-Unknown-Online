@@ -54,10 +54,6 @@ What each open review ticket actually waits on (user decision, missing capabilit
 
 ## Ticket index
 
-### Todo
-
-- [The host occasionally stalls at the lab entrance](todo/1.0-lab-entrance-movement-stalls.md) — **High** — the host cannot walk after arrival.
-
 ### Review
 
 - [The same player must keep one identity across transports](review/1.0-transport-handover-identity.md) — **High** — a transport switch keeps one character.
@@ -91,6 +87,8 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+
+- [The host occasionally stalls at the lab entrance](done/1.0-lab-entrance-movement-stalls.md) — **High** — walking resumes after arrival.
 
 - [A lab guard door spends its spawn twice](done/1.0-lab-guard-door-spawns-twice.md) — **High** — one shared charge spawns one guard.
 

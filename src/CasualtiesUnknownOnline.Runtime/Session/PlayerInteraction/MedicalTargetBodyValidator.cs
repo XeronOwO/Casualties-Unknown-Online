@@ -22,7 +22,8 @@ internal static class MedicalTargetBodyValidator
 		MedicalOperationKind kind,
 		int limbIndex,
 		out int shrapnelCount,
-		out string reason)
+		out string reason,
+		string? requiredProsthesisId = null)
 	{
 		reason = "";
 		shrapnelCount = 0;
@@ -90,6 +91,10 @@ internal static class MedicalTargetBodyValidator
 				return reason.Length == 0;
 			case MedicalOperationKind.Dislocation:
 				reason = limb.Dislocated && !limb.Dismembered ? "" : "Target limb is not dislocated.";
+				return reason.Length == 0;
+			case MedicalOperationKind.ProstheticRepair:
+				reason = limb.MuscleHealth < 99f && ProstheticRepairMaterial.CanRepair(limb, requiredProsthesisId)
+					? "" : "Target limb cannot use this prosthetic repair material.";
 				return reason.Length == 0;
 			case MedicalOperationKind.Amputation:
 				if (limb.Dismembered || limb.IsHead || limb.IsVital)

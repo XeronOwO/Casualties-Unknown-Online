@@ -45,6 +45,7 @@ internal sealed class OtherMedicalOperationSessionService(
 	private readonly MedicalOperationIdAllocator _operationIds = operationIds;
 	private readonly ILogger _log = log;
 	private readonly OtherMedicalOperationApplier _applier = new(access, items, kernelAuthority, session);
+	private readonly ProstheticRepairOperationApplier _repair = new(access, kernelAuthority, session);
 	private readonly OtherMedicalRemovalApplier _removal = new(access, items, kernelAuthority, session, log);
 
 	private readonly Dictionary<ulong, OtherMedicalOperationSession> _sessions = [];
@@ -194,16 +195,21 @@ internal sealed class OtherMedicalOperationSessionService(
 
 		var itemIndex = msg.ItemInstanceId == 0 ? -1 : PlayerItemIndex.Find(operatorData, msg.ItemInstanceId);
 		var originalItem = itemIndex >= 0 ? operatorData.Items[itemIndex] : null;
+		if (msg.Kind == MedicalOperationKind.ProstheticRepair
+			&& CarriedItemUseTree.TryFind(operatorData.Items, msg.ItemInstanceId, out var material))
+		{
+			originalItem = material;
+		}
 
 		if (msg.ItemInstanceId != 0)
 		{
-			if (itemIndex < 0)
+			if (originalItem is null)
 			{
 				RejectStart(sender, target, msg, "Item not found.");
 				return;
 			}
 
-			if (originalItem!.Condition <= 0f)
+			if (originalItem.Condition <= 0f)
 			{
 				RejectStart(sender, target, msg, "Item is empty.");
 				return;
@@ -227,7 +233,8 @@ internal sealed class OtherMedicalOperationSessionService(
 			}
 
 			CommitStart(sender, target, msg, originalItem);
-		});
+		}, msg.Kind == MedicalOperationKind.ProstheticRepair && originalItem is not null
+			? ProstheticRepairMaterial.For(originalItem.ItemId).ProsthesisId : null);
 	}
 
 	/// <summary>
@@ -248,6 +255,17 @@ internal sealed class OtherMedicalOperationSessionService(
 				return;
 		}
 
+		var repairPatches = 0;
+		if (msg.Kind == MedicalOperationKind.ProstheticRepair)
+		{
+			repairPatches = _repair.AvailablePatches(sender, originalItem);
+			if (repairPatches == 0 || _sessions.Values.Any(open => open.Kind == msg.Kind && open.Target == target && open.LimbIndex == msg.LimbIndex))
+			{
+				RejectStart(sender, target, msg, "Repair material is unavailable or this limb already has a repair in progress.");
+				return;
+			}
+		}
+
 		var now = _time.NowMs;
 		var newSession = new OtherMedicalOperationSession
 		{
@@ -260,6 +278,7 @@ internal sealed class OtherMedicalOperationSessionService(
 			Kind = msg.Kind,
 			StartedMs = now,
 			LastUpdateMs = now,
+			RepairPatchesRemaining = repairPatches,
 		};
 
 		_sessions.Add(newSession.OperationId, newSession);
@@ -299,6 +318,11 @@ internal sealed class OtherMedicalOperationSessionService(
 		}
 
 		var action = (MedicalOperationUpdateAction)msg.Action;
+		if (session.Kind == MedicalOperationKind.ProstheticRepair
+			&& (action != MedicalOperationUpdateAction.RepairPatch || msg.Value1 != session.Sequence + 1))
+		{
+			return;
+		}
 		if (float.IsNaN(msg.Value1) || float.IsInfinity(msg.Value1)
 			|| (action == MedicalOperationUpdateAction.Cut && msg.Value1 <= 0f)
 			|| (action == MedicalOperationUpdateAction.Shock && msg.Value1 < 0f))
@@ -327,6 +351,8 @@ internal sealed class OtherMedicalOperationSessionService(
 				_applier.ApplyCprCompression(session, msg.Value1, out state),
 			MedicalOperationKind.Cpr when action == MedicalOperationUpdateAction.Ventilate =>
 				_applier.ApplyCprVentilation(session, msg.Value1, out state),
+			MedicalOperationKind.ProstheticRepair when _access.IsInWorld(session.Operator) && _access.IsInWorld(session.Target) =>
+				_repair.Apply(session, msg.Flag1, out state),
 			_ => false,
 		};
 
@@ -337,6 +363,10 @@ internal sealed class OtherMedicalOperationSessionService(
 			{
 				PublishState(state);
 			}
+		}
+		else if (session.Kind == MedicalOperationKind.ProstheticRepair)
+		{
+			Settlement.Terminate(_sessions, session, MedicalOperationTerminalReason.Cancelled);
 		}
 	}
 
@@ -401,7 +431,12 @@ internal sealed class OtherMedicalOperationSessionService(
 		var now = _time.NowMs;
 		foreach (var session in _sessions.Values.ToList())
 		{
-			if (now - session.LastUpdateMs > OperationTimeoutMs)
+			if (session.Kind == MedicalOperationKind.ProstheticRepair
+				&& (!_access.IsInWorld(session.Operator) || !_access.IsInWorld(session.Target)))
+			{
+				Settlement.Terminate(_sessions, session, MedicalOperationTerminalReason.Disconnected);
+			}
+			else if (now - session.LastUpdateMs > OperationTimeoutMs)
 			{
 				_log.LogWarning("[MedicalOps3] operation {OperationId} timed out after {Idle} ms idle.",
 					session.OperationId, now - session.LastUpdateMs);
@@ -502,6 +537,7 @@ internal sealed class OtherMedicalOperationSessionService(
 			or MedicalOperationKind.Aed
 			or MedicalOperationKind.ManualDefib
 			or MedicalOperationKind.Amputation
-			or MedicalOperationKind.Cpr;
+			or MedicalOperationKind.Cpr
+			or MedicalOperationKind.ProstheticRepair;
 
 }

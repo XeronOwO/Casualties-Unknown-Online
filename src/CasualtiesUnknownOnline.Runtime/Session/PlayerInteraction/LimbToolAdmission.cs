@@ -59,6 +59,7 @@ public static class LimbToolAdmission
 		}
 
 		if (RemoteHealProfiles.IsHealItem(itemId)
+			|| ProstheticRepairMaterial.For(itemId).PatchCount > 0
 			|| RemoteBandageMinigameCatalog.IsBandageItem(itemId)
 			|| RemoteOtherMedicalCatalog.IsAed(itemId)
 			|| RemoteOtherMedicalCatalog.IsManualDefibrillator(itemId)

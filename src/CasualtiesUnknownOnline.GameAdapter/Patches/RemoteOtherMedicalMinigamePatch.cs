@@ -18,6 +18,63 @@ internal static class RemoteOtherMedicalMinigamePatch
 		AedUpdatePatch.LastState = -1;
 	}
 
+	[HarmonyPatch(typeof(ProsthesisRepairMinigame), nameof(ProsthesisRepairMinigame.Update))]
+	internal static class ProstheticRepairUpdatePatch
+	{
+		private static readonly AccessTools.FieldRef<ProsthesisRepairMinigame, List<RectTransform>> Patches =
+			AccessTools.FieldRefAccess<ProsthesisRepairMinigame, List<RectTransform>>("patches");
+		private static readonly AccessTools.FieldRef<ProsthesisRepairMinigame, Limb> Limb =
+			AccessTools.FieldRefAccess<ProsthesisRepairMinigame, Limb>("limb");
+
+		private readonly record struct RepairStep(RemoteOtherUseSession Session, int PatchCount, float Condition, bool RepairBone);
+
+		private static bool Prefix(ProsthesisRepairMinigame __instance, out RepairStep? __state)
+		{
+			__state = null;
+			if (RemoteOtherUseSessions.RepairSession(__instance) is not { } session)
+			{
+				return true;
+			}
+
+			if (session.OperationId == 0 || session.RepairPatchAcknowledged < session.RepairPatchSent)
+			{
+				return false;
+			}
+
+			if (session.Item == null) // Unity object — ==
+			{
+				return true;
+			}
+
+			session.UpdatingRepair = true;
+			__state = new(session, Patches(__instance).Count, session.Item.condition, Limb(__instance).broken);
+			return true;
+		}
+
+		private static void Postfix(ProsthesisRepairMinigame __instance, RepairStep? __state)
+		{
+			if (__state is not { } step)
+			{
+				return;
+			}
+
+			var remaining = Patches(__instance).Count;
+			var patched = remaining < step.PatchCount;
+			if (patched && step.Session.Item != null) // Unity object — !=
+			{
+				// Keep the real item alive until the host commits its cost.
+				step.Session.Item.condition = step.Condition;
+			}
+
+			RemoteOtherUseSessions.FinishRepairUpdate(step.Session, patched, step.RepairBone);
+			var game = MinigameBase.main;
+			if (patched && remaining == 0 && game != null && game.currentMinigame == __instance) // Unity object — !=
+			{
+				game.EndMinigame();
+			}
+		}
+	}
+
 	[HarmonyPatch(typeof(DislocationMinigame), "CheckForHit")]
 	internal static class DislocationCheckForHitPatch
 	{

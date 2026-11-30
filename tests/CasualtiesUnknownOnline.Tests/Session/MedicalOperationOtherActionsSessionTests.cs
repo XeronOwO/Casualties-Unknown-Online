@@ -140,6 +140,98 @@ public sealed class MedicalOperationOtherActionsSessionTests
 	private static IMedicalOperationControl Ops(TestNode node) =>
 		node.Services.GetRequiredService<IPlayerInteractionControl>().MedicalOperations;
 
+	[Theory]
+	[InlineData(0.12f, false, false, 0.0215f)]
+	[InlineData(0.1175f, true, false, 0f)]
+	[InlineData(0.12f, false, true, 0.0215f)]
+	public void ProstheticRepair_CommitsOnePatchAndItsNativeCost(float condition, bool consumed, bool broken, float remaining)
+	{
+		var (host, guest, material) = PrepareRepair(condition, broken);
+		var ops = Ops(guest);
+		MedicalOperationStartAckMsg? ack = null;
+		var states = new List<MedicalOperationStateMsg>();
+		var ends = new List<MedicalOperationEndCommittedMsg>();
+		ops.StartAckReceived += message => ack = message;
+		ops.StateReceived += states.Add;
+		ops.EndCommittedReceived += ends.Add;
+
+		ops.SendOtherStartRequest(HostId, material.InstanceId, 0, MedicalOperationKind.ProstheticRepair);
+		Assert.True(ack?.Accepted, ack?.RejectReason);
+		var operation = ack!.OperationId;
+		ops.SendOtherUpdate(operation, MedicalOperationUpdateAction.RepairPatch, value1: 1, flag1: broken);
+		ops.SendOtherUpdate(operation, MedicalOperationUpdateAction.RepairPatch, value1: 1, flag1: broken);
+		ops.SendCancelRequest(operation);
+
+		var state = Assert.Single(states);
+		Assert.Equal(1, state.Sequence);
+		Assert.Equal(broken, state.RepairsBone);
+		Assert.Equal(consumed, state.ItemDestroyed);
+		var limb = Assert.Single(state.TargetLimbs);
+		Assert.Equal(broken ? 72f : 82f, limb.MuscleHealth);
+		Assert.False(limb.Broken);
+		if (broken)
+		{
+			Assert.Equal(-2f, limb.BoneHealTimer);
+		}
+
+		var end = Assert.Single(ends);
+		Assert.Equal(MedicalOperationTerminalReason.Cancelled, end.TerminalReason);
+		Assert.Equal(limb.MuscleHealth, Assert.Single(end.TargetLimbs).MuscleHealth);
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		var held = kernel.FindItem(material.InstanceId)!.Value;
+		Assert.Equal(consumed ? ItemLocationKind.Terminal : ItemLocationKind.Carried, held.Location.Kind);
+		if (!consumed)
+		{
+			Assert.Equal(remaining, held.Data.Condition, 5);
+			Assert.Equal(remaining, state.ItemAfter!.Condition, 5);
+			Assert.Equal(remaining, end.ItemAfter!.Condition, 5);
+		}
+	}
+
+	[Fact]
+	public void ProstheticRepair_MaterialDroppedDuringTheMinigameCannotHealOrSpendIt()
+	{
+		var (host, guest, material) = PrepareRepair(0.4f, broken: false);
+		var ops = Ops(guest);
+		MedicalOperationStartAckMsg? ack = null;
+		var states = new List<MedicalOperationStateMsg>();
+		var ends = new List<MedicalOperationEndCommittedMsg>();
+		ops.StartAckReceived += message => ack = message;
+		ops.StateReceived += states.Add;
+		ops.EndCommittedReceived += ends.Add;
+		ops.SendOtherStartRequest(HostId, material.InstanceId, 0, MedicalOperationKind.ProstheticRepair);
+		Assert.True(ack?.Accepted, ack?.RejectReason);
+
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.True(kernel.TryDrop(Guest1Id, material.InstanceId, ItemLocation.World(1f, 2f), material, out _, out _));
+		ops.SendOtherUpdate(ack!.OperationId, MedicalOperationUpdateAction.RepairPatch, value1: 1);
+
+		Assert.Empty(states);
+		Assert.Equal(72f, Assert.Single(Assert.Single(ends).TargetLimbs).MuscleHealth);
+		var world = kernel.FindItem(material.InstanceId)!.Value;
+		Assert.Equal(ItemLocationKind.World, world.Location.Kind);
+		Assert.Equal(0.4f, world.Data.Condition);
+	}
+
+	private static (TestNode Host, TestNode Guest, CharacterItemMsg Material) PrepareRepair(float condition, bool broken)
+	{
+		var (host, guest) = CreatePair();
+		var characters = host.Services.GetRequiredService<Runtime.Session.CharacterData.ICharacterDataControl>();
+		var limb = Limb(0, muscle: 72f);
+		limb.HasProsthetic = true;
+		limb.ProstheticItemId = "peglimb";
+		limb.ProstheticMaxHoles = 10;
+		limb.Broken = broken;
+		limb.BoneHealTimer = broken ? 8f : 0f;
+		characters.SaveHostCharacterData(SnapshotWithLimbs(HostId, true, limb));
+		var material = Item(ItemInstanceIds.Compose(counter: 41, accountId: Guest1Id), "woodcube", condition);
+		characters.SaveCharacterData(Guest1Id, Snapshot(Guest1Id, true, material));
+		host.Services.GetRequiredService<IItemControl>().AdoptTransferredItem(Guest1Id, material.InstanceId, material);
+		MarkInWorld(host);
+		MarkInWorld(guest);
+		return (host, guest, material);
+	}
+
 	/// <summary>
 	/// The item row that IS the limb component a removal is about — the two carriers of the
 	/// ruled model: the kernel says WHICH item is installed on that limb (it keeps its id and

@@ -23,6 +23,7 @@ internal sealed class OtherMedicalOperationSession
 	internal long StartedMs;
 	internal long LastUpdateMs;
 	internal int Sequence;
+	internal int RepairPatchesRemaining;
 
 	/// <summary>Bandage consumed fraction or amputation cut progress (0..1).</summary>
 	internal float Progress;

@@ -91,7 +91,7 @@ internal static class LocalUseItemEligibility
 			return false;
 		}
 
-		if (RemoteHealProfiles.IsHealItem(item.id))
+		if (RemoteHealProfiles.IsHealItem(item.id) || ProstheticRepairMaterial.For(item.id).PatchCount > 0)
 		{
 			return true;
 		}

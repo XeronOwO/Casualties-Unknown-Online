@@ -45,6 +45,14 @@ internal static class RemoteOtherUseSessions
 			return;
 		}
 
+		if (session.UpdatingRepair)
+		{
+			// A native patch can end the minigame inside Update. Send the patch
+			// before sending End for that same operation.
+			session.EngineEnded = true;
+			return;
+		}
+
 		if (session.OperationId != 0)
 		{
 			if (session.Kind == MedicalOperationKind.Dislocation
@@ -153,6 +161,37 @@ internal static class RemoteOtherUseSessions
 
 	internal static bool IsActiveManualDefib() =>
 		_active is { Kind: MedicalOperationKind.ManualDefib };
+
+	internal static RemoteOtherUseSession? RepairSession(ProsthesisRepairMinigame minigame) =>
+		_active is { Kind: MedicalOperationKind.ProstheticRepair } session && ReferenceEquals(session.Minigame, minigame)
+			? session : null;
+
+	internal static void FinishRepairUpdate(RemoteOtherUseSession session, bool patched, bool repairBone)
+	{
+		session.UpdatingRepair = false;
+		if (!ReferenceEquals(_active, session))
+		{
+			return;
+		}
+
+		if (patched)
+		{
+			_updateSender?.Invoke(session.OperationId, MedicalOperationUpdateAction.RepairPatch, ++session.RepairPatchSent, 0f, 0f, repairBone);
+		}
+
+		if (session.EngineEnded && ReferenceEquals(_active, session))
+		{
+			CompleteActiveUse();
+		}
+	}
+
+	internal static void OnRepairPatchCommitted(ulong operationId, int sequence)
+	{
+		if (_active is { Kind: MedicalOperationKind.ProstheticRepair } session && session.OperationId == operationId)
+		{
+			session.RepairPatchAcknowledged = Math.Max(session.RepairPatchAcknowledged, sequence);
+		}
+	}
 
 	internal static void ReportBandageWrap()
 	{
@@ -299,7 +338,7 @@ internal static class RemoteOtherUseSessions
 			return;
 		}
 
-		if (session.Target != msg.TargetSteamId || session.ItemInstanceId != msg.ItemInstanceId)
+		if (session.Target != msg.TargetSteamId || session.ItemInstanceId != msg.ItemInstanceId || session.Kind != msg.Kind)
 		{
 			return;
 		}

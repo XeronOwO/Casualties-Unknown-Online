@@ -37,4 +37,7 @@ public sealed class MedicalOperationTargetCheckRequestMsg
 	/// <summary>The operation category; the builder always names it (the default is <see cref="MedicalOperationKind.None"/>).</summary>
 	[ProtoMember(4)]
 	public MedicalOperationKind Kind { get; set; }
+
+	[ProtoMember(5)]
+	public string? RequiredProsthesisId { get; set; }
 }

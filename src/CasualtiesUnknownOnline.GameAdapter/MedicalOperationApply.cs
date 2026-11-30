@@ -1,10 +1,11 @@
+using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using Microsoft.Extensions.Logging;
-using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace CasualtiesUnknownOnline.GameAdapter;
 
@@ -38,6 +39,12 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 			msg.AppliedDose,
 			null,
 			terminal: false);
+
+		if (msg.Kind == MedicalOperationKind.ProstheticRepair)
+		{
+			ApplyProstheticRepair(msg);
+			RemoteOtherUseSessions.OnRepairPatchCommitted(msg.OperationId, msg.Sequence);
+		}
 	}
 
 	public void OnEndCommittedReceived(MedicalOperationEndCommittedMsg msg)
@@ -181,7 +188,7 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 						operationId, appliedDose.Count, handled, terminal);
 				}
 			}
-			else if (targetLocal && health is { } targetHealth)
+			else if (targetLocal && kind != MedicalOperationKind.ProstheticRepair && health is { } targetHealth)
 			{
 				domains.CharacterDataSync.ApplyHealState(body, targetHealth, limbs);
 				domains.Log.LogInformation("[MedicalOps] local target body updated (terminal={Terminal}).", terminal);
@@ -204,7 +211,7 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 		// pre-injection ones on every delta. The display therefore advances from
 		// the target's own reports, exactly like every other state of a remote
 		// body; the other families keep the host-computed snapshot they still own.
-		if (kind != MedicalOperationKind.Injection)
+		if (kind is not (MedicalOperationKind.Injection or MedicalOperationKind.ProstheticRepair))
 		{
 			domains.CharacterDataSync.ApplyMedicalState(targetSteamId, health, limbs);
 			domains.RemoteMedical.ApplyMedicalState(targetSteamId, health, limbs);
@@ -213,6 +220,43 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 		if (changed)
 		{
 			domains.CharacterDataSync.ReportInventoryChanged(body);
+		}
+	}
+
+	private void ApplyProstheticRepair(MedicalOperationStateMsg msg)
+	{
+		var local = msg.TargetSteamId == domains.Session.LocalSteamId;
+		var body = local ? PlayerCamera.main?.body
+			: RemoteMedicalView.TargetSteamId == msg.TargetSteamId ? RemoteMedicalView.DisplayBody : null;
+		if (body == null || msg.TargetLimbs.Count != 1 || msg.TargetLimbs[0] is not { HasProsthetic: true } saved // Unity object — ==
+			|| saved.Index != msg.LimbIndex
+			|| NativeLimbTarget.ResolveNamed(body, msg.LimbIndex) is not { } limb
+			|| !limb.prostheticInfo.hasProsthetic || limb.prostheticInfo.itemId != saved.ProstheticItemId)
+		{
+			return;
+		}
+
+		using (CallContext.Enter(CallContext.Origin.RemoteApply))
+		{
+			if (msg.RepairsBone)
+			{
+				limb.boneHealTimer = Math.Min(limb.boneHealTimer, saved.BoneHealTimer);
+				if (!saved.Broken && limb.broken)
+				{
+					limb.MendBone();
+				}
+			}
+			else
+			{
+				limb.muscleHealth = Math.Max(limb.muscleHealth, saved.MuscleHealth);
+			}
+		}
+
+		if (local)
+		{
+			domains.CharacterDataSync.ReportInventoryChanged(body);
+			domains.Log.LogInformation("[MedicalOps] applied prosthetic patch {Patch} of operation {Operation} to local limb {Limb}.",
+				msg.Sequence, msg.OperationId, msg.LimbIndex);
 		}
 	}
 

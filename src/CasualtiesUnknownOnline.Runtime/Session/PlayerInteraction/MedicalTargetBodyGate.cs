@@ -67,11 +67,12 @@ internal sealed class MedicalTargetBodyGate(
 		ulong target,
 		int limbIndex,
 		MedicalOperationKind kind,
-		Action<TargetBodyVerdict> onVerified)
+		Action<TargetBodyVerdict> onVerified,
+		string? requiredProsthesisId = null)
 	{
 		if (target == _session.LocalSteamId)
 		{
-			onVerified(VerifyLocal(limbIndex, kind));
+			onVerified(VerifyLocal(limbIndex, kind, requiredProsthesisId));
 			return;
 		}
 
@@ -86,6 +87,7 @@ internal sealed class MedicalTargetBodyGate(
 			OperatorSteamId = operatorId,
 			LimbIndex = limbIndex,
 			Kind = kind,
+			RequiredProsthesisId = requiredProsthesisId,
 		});
 	}
 
@@ -98,7 +100,7 @@ internal sealed class MedicalTargetBodyGate(
 			return;
 		}
 
-		var verdict = VerifyLocal(msg.LimbIndex, msg.Kind);
+		var verdict = VerifyLocal(msg.LimbIndex, msg.Kind, msg.RequiredProsthesisId);
 		_log.LogInformation(
 			"[MedicalTargetCheck] answered request {RequestId} for {Operator} ({Kind} limb {Limb}): {Verdict}.",
 			msg.RequestId, msg.OperatorSteamId, msg.Kind, msg.LimbIndex,
@@ -204,7 +206,7 @@ internal sealed class MedicalTargetBodyGate(
 	/// the world with. A composition WITHOUT a live capture has no live source at all, so the
 	/// local side's own stored snapshot is the best statement about its own body that exists.
 	/// </summary>
-	private TargetBodyVerdict VerifyLocal(int limbIndex, MedicalOperationKind kind)
+	private TargetBodyVerdict VerifyLocal(int limbIndex, MedicalOperationKind kind, string? requiredProsthesisId)
 	{
 		var data = _localCapture.CaptureLocal();
 		if (data is null && !_localCapture.HasLiveCapture)
@@ -220,7 +222,7 @@ internal sealed class MedicalTargetBodyGate(
 			return new TargetBodyVerdict(false, "Target body is unavailable.", 0);
 		}
 
-		return MedicalTargetBodyValidator.TryValidate(data, kind, limbIndex, out var shrapnelCount, out var reason)
+		return MedicalTargetBodyValidator.TryValidate(data, kind, limbIndex, out var shrapnelCount, out var reason, requiredProsthesisId)
 			? new TargetBodyVerdict(true, "", shrapnelCount)
 			: new TargetBodyVerdict(false, reason, 0);
 	}

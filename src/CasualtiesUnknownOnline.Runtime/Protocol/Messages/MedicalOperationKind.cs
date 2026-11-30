@@ -35,4 +35,5 @@ public enum MedicalOperationKind : int
 	/// pressure; ventilation on oxygen; the restart is one outcome the host arbitrates).
 	/// </summary>
 	Cpr = 10,
+	ProstheticRepair = 11,
 }

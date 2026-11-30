@@ -134,6 +134,13 @@ internal sealed class RemoteMedicalOperationHandler
 	/// </summary>
 	private LimbUseDispatch TryDispatchLimbUse(Item dragItem, int limbIndex, ulong target, ulong itemInstanceId)
 	{
+		var repair = ProstheticRepairMaterial.For(dragItem.id);
+		if (repair.PatchCount > 0)
+		{
+			return _otherOps.TryStartRemoteProstheticRepair(dragItem, repair, limbIndex, target, itemInstanceId)
+				? LimbUseDispatch.DispatchedNative : LimbUseDispatch.Refused;
+		}
+
 		if (RemoteBandageMinigameCatalog.IsBandageItem(dragItem.id))
 		{
 			return Dispatch(_otherOps.TryStartRemoteBandageUse(dragItem, limbIndex, target, itemInstanceId));

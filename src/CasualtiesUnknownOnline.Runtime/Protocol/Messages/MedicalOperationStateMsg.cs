@@ -80,4 +80,8 @@ public sealed class MedicalOperationStateMsg
 	/// </summary>
 	[ProtoMember(15)]
 	public bool ItemDestroyed { get; set; }
+
+	/// <summary>True for a committed prosthesis patch on a broken limb.</summary>
+	[ProtoMember(16)]
+	public bool RepairsBone { get; set; }
 }

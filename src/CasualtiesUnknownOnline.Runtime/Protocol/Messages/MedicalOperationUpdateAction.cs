@@ -20,4 +20,7 @@ public enum MedicalOperationUpdateAction : int
 
 	/// <summary>One ventilation (`MedicalOperationKind.Cpr`); the value is the interval since the previous breath, in seconds.</summary>
 	Ventilate = 7,
+
+	/// <summary>A completed native repair patch. Value1 is its sequence and Flag1 selects bone repair.</summary>
+	RepairPatch = 8,
 }

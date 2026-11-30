@@ -39,4 +39,7 @@ internal sealed class RemoteOtherUseSession
 	internal int PendingAedAnalyze { get; set; }
 	internal int PendingAedShock { get; set; }
 	internal float PendingManualShock { get; set; }
+	internal bool UpdatingRepair { get; set; }
+	internal int RepairPatchSent { get; set; }
+	internal int RepairPatchAcknowledged { get; set; }
 }

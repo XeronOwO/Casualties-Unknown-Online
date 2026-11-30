@@ -444,7 +444,7 @@ internal sealed class OtherMedicalOperationApplier(
 		};
 	}
 
-	internal MedicalOperationStateMsg BuildState(
+	internal static MedicalOperationStateMsg BuildState(
 		OtherMedicalOperationSession session,
 		CharacterDataMsg? operatorData,
 		CharacterDataMsg? targetData,

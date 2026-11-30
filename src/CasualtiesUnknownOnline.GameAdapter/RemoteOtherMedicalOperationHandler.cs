@@ -58,6 +58,36 @@ internal sealed class RemoteOtherMedicalOperationHandler
 		return StartMinigameSession(session, item);
 	}
 
+	internal bool TryStartRemoteProstheticRepair(Item item, ProstheticRepairMaterial material, int limbIndex, ulong target, ulong itemInstanceId)
+	{
+		var display = RemoteMedicalView.DisplayBody;
+		var game = MinigameBase.main;
+		if (RemoteOtherUseSessions.IsActive || game == null || game.currentMinigame != null // Unity object — ==
+			|| display == null || limbIndex < 0 || limbIndex >= display.limbs.Length) // Unity object — ==
+		{
+			return false;
+		}
+
+		var limb = display.limbs[limbIndex];
+		if (limb == null || limb.dismembered || limb.dislocated || limb.muscleHealth >= 99f // Unity object — ==
+			|| !limb.prostheticInfo.hasProsthetic || limb.prostheticInfo.itemId != material.ProsthesisId
+			|| limb.prostheticInfo.maxHoles <= 0 || material.AvailablePatches(item.condition) <= 0)
+		{
+			_domains.Log.LogInformation("[MedicalView] prosthetic repair refused on limb {Limb} with {Item}: incompatible limb or material.", limbIndex, item.id);
+			return false;
+		}
+
+		return StartMinigameSession(new RemoteOtherUseSession(target, itemInstanceId, _domains.Session.LocalSteamId)
+		{
+			Kind = MedicalOperationKind.ProstheticRepair,
+			LimbIndex = limbIndex,
+			Item = item,
+			HasItem = true,
+			OriginalCondition = item.condition,
+			Minigame = new ProsthesisRepairMinigame(limb, material.PatchCount),
+		}, item);
+	}
+
 	internal bool TryStartRemoteDislocationUse(Limb limb, bool wrench, Item? item, ulong target, ulong itemInstanceId)
 	{
 		var display = RemoteMedicalView.DisplayBody;

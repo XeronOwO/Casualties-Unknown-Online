@@ -95,6 +95,11 @@ public sealed class WorldSnapshotEncoder(ILogger<WorldSnapshotEncoder> log)
 				row[SaveArchiveFormat.CharacterDisplayNameProperty] = character.DisplayName;
 			}
 
+			if (character.ClientIdentityDigest is not null)
+			{
+				row[SaveArchiveFormat.CharacterClientIdentityDigestProperty] = character.ClientIdentityDigest;
+			}
+
 			files.Add(Json(SaveArchiveFormat.CharacterFilePath(character.PlayerKey), new[] { row }));
 		}
 

@@ -61,6 +61,10 @@ public static class PlayerKey
 	public static string WithClientIdentity(string baseKey, string clientIdentity) =>
 		baseKey + ClientMarker + DigestOf(clientIdentity.Trim().ToLowerInvariant());
 
+	/// <summary>Fingerprints a client identity for cross-transport character matching.</summary>
+	internal static string? ClientIdentityDigest(string? identity) =>
+		Guid.TryParseExact(identity?.Trim(), "N", out var guid) ? DigestOf(guid.ToString("N"), 64) : null;
+
 	internal static bool TryGetClientBaseKey(string key, out string baseKey)
 	{
 		baseKey = string.Empty;
@@ -146,12 +150,12 @@ public static class PlayerKey
 		return builder.ToString();
 	}
 
-	private static string DigestOf(string text)
+	private static string DigestOf(string text, int length = DigestLength)
 	{
 		using var sha = SHA256.Create();
 		var digest = sha.ComputeHash(Encoding.UTF8.GetBytes(text));
-		var builder = new StringBuilder(DigestLength);
-		for (var index = 0; builder.Length < DigestLength; index++)
+		var builder = new StringBuilder(length);
+		for (var index = 0; builder.Length < length; index++)
 		{
 			builder.Append(digest[index].ToString("x2", CultureInfo.InvariantCulture));
 		}

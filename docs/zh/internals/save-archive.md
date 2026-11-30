@@ -18,7 +18,7 @@ CUO 保有自己的[世界归档](../reference/glossary.md)，从不读写游戏
 
 ## 一次切片里有什么
 
-`live/` 里有一份 `manifest.json`，加上每个领域一个文件 —— `run.json`、`players.json`、`items.json`、`world-entities.json`、`enemies.json`、`fluids.json`、`world-blocks.json`、`world-transients.json` —— 再按玩家各有一个 `characters/<playerKey>.json`。玩家键按传输方式区分：`steam-<steamId64>` 或 `name-<显示名>`，所以 Steam 世界不会被直连模式里同名的人悄悄认领。
+`live/` 里有一份 `manifest.json`，加上每个领域一个文件 —— `run.json`、`players.json`、`items.json`、`world-entities.json`、`enemies.json`、`fluids.json`、`world-blocks.json`、`world-transients.json` —— 再按玩家各有一个 `characters/<playerKey>.json`。Steam 玩家键使用 `steam-<steamId64>`，直连玩家键使用 `name-<显示名>`。角色文件还可以保存客户端持久身份的摘要。保留同一份客户端配置切换传输方式时，只要身份唯一匹配，显示名变了也能恢复原角色。旧档缺少身份摘要时，如果显示名能唯一匹配，仍可恢复角色。
 
 这些 DTO 与中途加入的客机收到的形状一致，所以恢复出来的主机手里握的，正好是当初加入会得到的那些。新领域往归档里加一个文件，绝不改写已有的那个。每个载荷文件的根都是一个 JSON 数组 —— 解码器一次只拿一条，这也正是下面“逐条打捞”所依赖的接缝。
 

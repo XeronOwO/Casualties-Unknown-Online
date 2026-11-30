@@ -8,13 +8,50 @@ namespace CasualtiesUnknownOnline.Tests.Persistence;
 
 /// <summary>
 /// The transport-handover rule (2026-11-11): the same person keeps one character when the
-/// transport changes. The match is by display name and only when it is unambiguous — a save
-/// the game cannot name must not guess whose character it is.
+/// transport changes. The match uses the recorded client identity or an unambiguous
+/// legacy display name.
 /// </summary>
 public class CharacterAdoptionTests
 {
 	private const ulong GuestId = 2002UL;
 	private const ulong OtherId = 3003UL;
+	private const string ClientIdentity = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+	private const string OtherIdentity = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+
+	[Fact]
+	public void PrefersTheLinkedCharacterOverALegacyNameMatch()
+	{
+		var linked = Character("steam-1001", "Steam Name") with { ClientIdentityDigest = PlayerKey.ClientIdentityDigest(ClientIdentity) };
+		var peers = new[] { new PlayerIdentity(GuestId, "IP Name", ClientIdentity), new PlayerIdentity(OtherId, "Steam Name", OtherIdentity) };
+
+		var (adopted, ambiguous) = CharacterAdoption.Resolve([Character("steam-1002", "IP Name"), linked], peers, []);
+
+		Assert.Equal((linked, GuestId), Assert.Single(adopted));
+		Assert.Empty(ambiguous);
+	}
+
+	[Fact]
+	public void LinkedCharacterDoesNotFallBackToANameMatch()
+	{
+		var linked = Character("steam-1001", "Guest") with { ClientIdentityDigest = PlayerKey.ClientIdentityDigest(ClientIdentity) };
+		var peers = new[] { new PlayerIdentity(OtherId, "Guest", OtherIdentity) };
+
+		var (adopted, ambiguous) = CharacterAdoption.Resolve([linked], peers, []);
+
+		Assert.Empty(adopted);
+		Assert.Empty(ambiguous);
+	}
+
+	[Fact]
+	public void DuplicateClientIdentityDoesNotClaimALinkedCharacter()
+	{
+		var linked = Character("steam-1001", "Guest") with { ClientIdentityDigest = PlayerKey.ClientIdentityDigest(ClientIdentity) };
+		var peers = new[] { new PlayerIdentity(GuestId, "Guest", ClientIdentity), new PlayerIdentity(OtherId, "Other", ClientIdentity) };
+
+		var (adopted, _) = CharacterAdoption.Resolve([linked], peers, [OtherId]);
+
+		Assert.Empty(adopted);
+	}
 
 	[Fact]
 	public void Adopts_TheOnlyCrossSpaceCharacterWithTheSameName()

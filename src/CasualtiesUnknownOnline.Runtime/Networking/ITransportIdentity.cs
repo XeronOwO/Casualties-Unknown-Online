@@ -31,10 +31,8 @@ public interface ITransportIdentity
 	string LocalIpDirectDisplayName { get; }
 
 	/// <summary>
-	/// The local client's own persistent identity ("" when the transport has none). It is the
-	/// fact that keeps two IP-direct players who share a display name apart: duplicate names
-	/// are allowed, and the key gains a digest of this instead of collapsing both players
-	/// onto one file (2026-11-19).
+	/// The installation's persistent client identity. The save layer uses its digest
+	/// to link characters across transports and to disambiguate duplicate IP-direct names.
 	/// </summary>
 	string LocalClientIdentity { get; }
 }

@@ -595,8 +595,4 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 		return restore.Started;
 	}
 
-	// The characters a cut carries and the peer arbitration of a restore belong to
-	// the WorldCharacterBinder: identity is transport-scoped (decision 162) and
-	// orthogonal to the archive, so S3.1's structure review split it out of this
-	// class, which owns the cut itself.
 }

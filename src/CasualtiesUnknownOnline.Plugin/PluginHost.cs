@@ -97,6 +97,8 @@ internal sealed class PluginHost : MonoBehaviour
 			_log = _services.GetRequiredService<ILogger<Plugin>>();
 			_log.LogInformation("World archive root: {Root}", ResolveSavesRoot());
 			_steam = _services.GetRequiredService<SteamService>();
+			_services.GetRequiredService<IpDirectSteamService>()
+				.SetClientIdentity(_services.GetRequiredService<IpDirectConfigEditor>().ClientIdentity);
 			_lifecycle = _services.GetService<IGameIntegrationLifecycle>();
 			_carryPump = _services.GetService<ICarryPresentationPump>();
 			_layerPanelPump = _services.GetService<ILayerPanelVisibilityPump>();

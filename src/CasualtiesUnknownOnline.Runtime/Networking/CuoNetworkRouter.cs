@@ -61,7 +61,7 @@ public sealed class CuoNetworkRouter : INetworkTransport, ISteamService, ITransp
 	string ITransportIdentity.LocalIpDirectDisplayName => _ipDirectSteam.LocalDisplayName;
 
 	/// <inheritdoc />
-	string ITransportIdentity.LocalClientIdentity => _ipDirectActive ? _ipDirectSteam.LocalClientIdentity : "";
+	string ITransportIdentity.LocalClientIdentity => LocalClientIdentity;
 
 	/// <summary>The IP-direct identity adapter (lobby events + local display name).</summary>
 	public IpDirectSteamService IpDirectSteam => _ipDirectSteam;
@@ -98,8 +98,8 @@ public sealed class CuoNetworkRouter : INetworkTransport, ISteamService, ITransp
 	public string GetPersonaName(ulong steamId) =>
 		_ipDirectActive ? _ipDirectSteam.GetPersonaName(steamId) : _steamService.GetPersonaName(steamId);
 
-	public string LocalClientIdentity =>
-		_ipDirectActive ? _ipDirectSteam.LocalClientIdentity : _steamService.LocalClientIdentity;
+	// Both transports use this installation's configured client identity.
+	public string LocalClientIdentity => _ipDirectSteam.LocalClientIdentity;
 
 	public PlayerColorValue? LocalPlayerColor =>
 		_ipDirectActive ? _ipDirectSteam.LocalPlayerColor : _steamService.LocalPlayerColor;

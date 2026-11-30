@@ -59,9 +59,8 @@ public sealed class HandshakeMsg
 
 	/// <summary>
 	/// The sender's own persistent client identity (a GUID generated into its config on
-	/// first launch; empty from an old client or a Steam-path client). The host folds it
-	/// into a stored character's key only when two present players share a display name,
-	/// so duplicate names keep two characters instead of one (2026-11-19).
+	/// first launch, empty from an older client). Both transports carry it so a stored
+	/// character can follow its player, including when the two display names differ.
 	/// </summary>
 	[ProtoMember(10)]
 	public string ClientIdentity { get; set; } = "";

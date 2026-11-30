@@ -202,15 +202,24 @@ The guest walked from X 287 to 304.52 with its movement binding and used the
 device with the native interact binding. Pointer aim and attack drags opened
 all four clamps. The guest kept the same body throughout those steps.
 
-The subsequent cargo drag lost its hold after moving the cargo to X 501.1.
-The guest's hand then hit UI child 5 while trying to grab the cargo again.
-The next trial measured its active raycast rectangle at 732 by 1,050 local
-units. The full operation through the fixture's staged input remains open.
-The earlier completion with staged hand targets is in the
-[release audit](../development/release-baseline-audit.md#milestone-after-frame-time-work).
-The two latest laboratory gate checks passed and the desktop settings matched
-after both trials. The desktop acceptance DLL was moved out intact and the
-ordinary `776013bd3` deployment was verified after cleanup.
+In `lab-cargo-raycast-ab-20261130-02` on the same build, a cargo drag lost its
+hold at local X 235.3. The ordered UI hits were `Torso`, `Cargo`, then
+`MinigameScreen`. Temporarily disabling only the torso artwork's raycast
+during extraction let the same guest complete surgery while the host stayed
+on its own branch. The adapter patch in `38fab2c7d` removes the artwork hit
+from the native minigame's current hit list only when it immediately covers
+the cargo during extraction.
+
+`lab-surgery-candidate-20261130-04` verified that deployed Debug artifact
+on game build `26666273` with the camera and panel checks in fixture
+`f2405ffc5`. All three cases passed, with zero client errors.
+`last-layer-gate` took 47.5 s. The guest walked to the device, interacted,
+opened four clamps, extracted cargo to local X 991.0, attached both hoses and
+unlocked the door on its original body. The host kept its body, stayed out of
+the escape branch and had a locked surgery door. The fixture staged cargo,
+escape entrance and anesthesia before the input sequence. Total wall time
+through cleanup was 112.2 s. Both clients exited and the desktop display
+preferences matched afterward.
 
 ## Gates
 

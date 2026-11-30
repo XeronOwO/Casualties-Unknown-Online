@@ -80,7 +80,10 @@ internal sealed class WorldCharacterBinder(
 				sharers.Add(peer.PeerId);
 			}
 
-			collected.Add(new SavedCharacter(key, data, peer.DisplayName));
+			collected.Add(new SavedCharacter(key, data, peer.DisplayName)
+			{
+				ClientIdentityDigest = PlayerKey.ClientIdentityDigest(peer.ClientIdentity)
+			});
 		}
 
 		var notCarried = new List<string>();
@@ -142,9 +145,8 @@ internal sealed class WorldCharacterBinder(
 			// A transport handover (2026-11-11): the snapshot was written in one key
 			// space and this session runs the other. Keys do not cross spaces (§2), so
 			// no key claims its file — but a player who switched transports keeps their
-			// character when the archive can name them unambiguously; the adoption pass
-			// below decides that by display name.
-			log.LogWarning("The snapshot's key space {Stored} differs from the live transport {Live}; claims are made by display name only (transport handover).", space, live);
+			// character when the archive can identify them unambiguously.
+			log.LogInformation("The snapshot's key space {Stored} differs from the live transport {Live}; checking transport handover claims.", space, live);
 		}
 
 		var peers = PresentPeers();
@@ -156,7 +158,9 @@ internal sealed class WorldCharacterBinder(
 			// and advertises the Steam persona. The local player's key in the stored space is
 			// the configured IP name, and it outlives the session (2026-11-27).
 			var ipName = transport.LocalIpDirectDisplayName;
-			if (!string.IsNullOrWhiteSpace(ipName))
+			var localDigest = PlayerKey.ClientIdentityDigest(peers[0].ClientIdentity);
+			var hasLinkedCharacter = localDigest is not null && stored.Any(character => character.ClientIdentityDigest == localDigest);
+			if (!hasLinkedCharacter && !string.IsNullOrWhiteSpace(ipName))
 			{
 				keyClaimants = [peers[0] with { DisplayName = ipName }];
 				log.LogInformation(
@@ -171,7 +175,13 @@ internal sealed class WorldCharacterBinder(
 		archive ??= new ArchivedIpCharacterKeys(stored);
 		foreach (var character in stored)
 		{
-			var claim = PlayerKeyResolution.Claim(character.PlayerKey, space, keyClaimants, archive, out var peerId);
+			// A linked record from the other transport must match the archived client
+			// identity. The configured IP name can still recover a legacy local row.
+			var mayClaimByKey = space == live || character.ClientIdentityDigest is null;
+			var peerId = 0UL;
+			var claim = mayClaimByKey
+				? PlayerKeyResolution.Claim(character.PlayerKey, space, keyClaimants, archive, out peerId)
+				: PlayerKeyClaim.Unclaimed;
 			if (claim == PlayerKeyClaim.Claimed)
 			{
 				claimed.Add((character, peerId));
@@ -193,10 +203,8 @@ internal sealed class WorldCharacterBinder(
 			log.LogInformation("Character {PlayerKey} has no claimant at Continue; it remains available for a later entry.", character.PlayerKey);
 		}
 
-		// Transport handover: a stored character whose key nobody claims is adopted by a
-		// present peer when EXACTLY one peer matches its display name and that peer has no
-		// character yet. Two matching characters, two matching peers or a nameless file
-		// adopt nothing — decision 162's new-character default stays.
+		// Cross-transport claims prefer the saved client identity. Older cuts can
+		// still match by display name when there is exactly one candidate.
 		if (space == live)
 		{
 			return new WorldCharacterClaimPlan(space, claimed, unclaimed, refusals);
@@ -206,14 +214,15 @@ internal sealed class WorldCharacterBinder(
 		var (adopted, ambiguous) = CharacterAdoption.Resolve(unclaimed, peers, peersWithCharacter);
 		foreach (var peerId in ambiguous)
 		{
-			log.LogWarning("Player {Peer} matches more than one unclaimed character by display name; none is adopted — the match must be unambiguous.", peerId);
+			log.LogWarning("Player {Peer} matches more than one unclaimed character across transports; none is adopted.", peerId);
 		}
 
 		foreach (var (character, peerId) in adopted)
 		{
 			claimed.Add((character, peerId));
 			unclaimed.Remove(character);
-			log.LogInformation("Character {PlayerKey} was adopted by player {Peer} across the transport key space (display name match, transport handover).", character.PlayerKey, peerId);
+			log.LogInformation("Character {PlayerKey} was adopted by player {Peer} across the transport key space ({Match}).",
+				character.PlayerKey, peerId, character.ClientIdentityDigest is null ? "legacy display name" : "client identity");
 		}
 
 		return new WorldCharacterClaimPlan(space, claimed, unclaimed, refusals);
@@ -225,7 +234,7 @@ internal sealed class WorldCharacterBinder(
 	/// of the session then (or whose file arrived under a key nobody held) is answered by
 	/// nothing until someone asks for it, and its rows were dropped from the checkpoint.
 	/// This applies the same two rules the cut uses — the stored key's own claimant, then
-	/// the transport handover by display name — against the peers present NOW, and answers
+	/// transport handover — against the peers present NOW, and answers
 	/// only for the peer that asked: a claim that would belong to someone else is left
 	/// alone so that peer can make it when it arrives.
 	/// </summary>
@@ -245,7 +254,7 @@ internal sealed class WorldCharacterBinder(
 		if (claimed is not null)
 		{
 			log.LogInformation(
-				"Character {PlayerKey} is claimed by {Peer} after the cut — the key or the display name names them, and they are here now.",
+				"Character {PlayerKey} is claimed by {Peer} after the cut.",
 				claimed.PlayerKey,
 				peerId);
 		}
@@ -255,7 +264,7 @@ internal sealed class WorldCharacterBinder(
 
 	/// <summary>
 	/// The rule itself, free of the live session: the stored key's own claimant first, then
-	/// the transport handover by display name, and only ever an answer for the peer that asked.
+	/// transport handover, and only ever an answer for the peer that asked.
 	/// </summary>
 	internal static SavedCharacter? ClaimFor(
 		IReadOnlyList<SavedCharacter> unclaimed,

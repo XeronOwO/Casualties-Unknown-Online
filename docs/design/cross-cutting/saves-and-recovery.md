@@ -86,7 +86,7 @@ come back where they were when the cut was taken.
   claims is not an error (that player joins as a NEW character)".
 - **Two IP-direct players may share a display name; the client identity keeps their characters apart.** A shared
   `name-<name>` key is not an error to police: each client carries a persistent `[IpDirect] ClientIdentity` (generated on its
-  first IP-direct start, carried in the handshake), and `PlayerKeyResolution.EffectiveKeys` folds it into the key as
+  first launch, carried in the handshake), and `PlayerKeyResolution.EffectiveKeys` folds it into the key as
   `-c<digest8>` only while two present peers share the base name. A unique name keeps the bare key, so saves written before
   the identity existed still load. If an archive already contains disambiguated keys for a name, the restore and late-entry
   claims use the client's digest even when that player returns alone. A bare key alongside those records remains available
@@ -103,7 +103,10 @@ come back where they were when the cut was taken.
 - A member's stored character is applied by the client that can apply it; on a continue, the keys present peers claim are
   bound to those peers. Unclaimed characters from the restored archive remain available to admitted guests. This includes
   guests joining a room opened after a solo Continue. The host resolves the guest's transport key when it prepares the
-  hand-over. When the transport changed, an unambiguous display name can link the two keys.
+  hand-over. When the transport changes, a unique match for the archived client identity
+  digest links the two keys even when the display names differ. A matching installation
+  still needs its original config identity. Older records without a digest can match
+  through the legacy unambiguous display-name rule.
 - **A member pulled back into a restored world receives its character BEFORE the entry instruction.** The continue binds the
   archive's characters to the present peers (`WorldRestoreApplier.cs:342-343`), and the entry instruction is what starts a
   following member's regeneration; that member's fresh body reports the starting supplies within a second, and the report

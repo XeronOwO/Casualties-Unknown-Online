@@ -248,16 +248,17 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 		var character = Decode<CharacterDataMsg>(entry, session, $"{playerKey}/{id}");
 		if (character is null)
 		{
-			// A character row that does not decode used to vanish without a record, so a continue that lost this
-			// client's own body read exactly like an archive that never carried it (measured 2026-11-27: the same
-			// deployment said "absent" at 01:00:46 and "present" at 01:02:30 for the host's own record).
+			// Distinguish a corrupt character row from a character the archive never carried.
 			session.Skip($"{playerKey}/{id}", "the character record did not decode", _currentPath);
 			return;
 		}
 
 		var displayName = entry.TryGetProperty(SaveArchiveFormat.CharacterDisplayNameProperty, out var name)
 			&& name.ValueKind == JsonValueKind.String ? name.GetString() : null;
-		_characters.Add(new SavedCharacter(playerKey, character, displayName));
+		var clientIdentityDigest = entry.TryGetProperty(SaveArchiveFormat.CharacterClientIdentityDigestProperty, out var digest)
+			? digest.ValueKind == JsonValueKind.String ? digest.GetString() : string.Empty
+			: null;
+		_characters.Add(new SavedCharacter(playerKey, character, displayName) { ClientIdentityDigest = clientIdentityDigest });
 	}
 
 	private void DecodeEnemyRow(JsonElement entry, SalvageSession session, string id)

@@ -339,17 +339,34 @@ public class WorldSaveContinueTests
 	}
 
 	[Theory]
-	[InlineData(true, "name-guest")]
-	[InlineData(false, "steam-2002")]
-	public void GuestJoiningAfterSoloContinue_ReceivesTheArchivedCharacterBeforeWorldJoin(bool savedOverIp, string savedGuestKey)
+	[InlineData(true, true, "name-guest", false)]
+	[InlineData(false, true, "steam-2002", false)]
+	[InlineData(true, false, "name-guest", true)]
+	[InlineData(false, true, "steam-2002", true)]
+	public void GuestJoiningAfterSoloContinue_ReceivesTheArchivedCharacterBeforeWorldJoin(
+		bool savedOverIp, bool joinsOverIp, string savedGuestKey, bool renamed)
 	{
+		const string clientIdentity = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 		const ulong guestId = 3002;
 		const ulong lobbyId = 9001;
 		var repository = SaveTestRepository.Create("continue-restarted-host");
 		using (var original = WorldSaveFixture.Create("continue-restarted-host", ipDirect: savedOverIp, repository: repository))
 		{
-			original.Session.AddMember(2002, "Guest");
-			SaveLayerEnd(original, withCharacter: true, guestCharacter: true);
+			original.Session.AddMember(2002, "Guest").ClientIdentity = renamed ? clientIdentity : "";
+			Assert.True(original.Service.TryBeginRun(isTutorial: false));
+			Assert.True(original.Kernel.TryStartRun(HostId, WorldSaveCaptureTests.Run(layerIndex: 1), out _, out _));
+			var guestCharacter = WorldSaveCaptureTests.Character(200, "rope");
+			guestCharacter.Position = new NetVector2Msg(40f, -12f);
+			var rope = Assert.Single(guestCharacter.Items);
+			rope.Label = "Return rope";
+			Assert.True(original.Kernel.TrySpawn(
+				HostId, new ItemIdentity(rope.InstanceId, rope.ItemId), ItemLocation.Carried(new ActorId(2002)), rope, out _, out _));
+			original.Characters.SaveCharacterData(2002, guestCharacter);
+			Assert.True(original.Service.TryRequestCut(WorldCutReason.MenuReturn, out var refusal), refusal);
+			var cut = Assert.IsType<WorldCutReport>(
+				original.Service.TryCaptureArmedCut(WorldSaveCaptureTests.Character(100, "bag"), frame: 0));
+			Assert.True(cut.Captured, cut.Summary);
+			Assert.True(repository.Repository.SetLastOpenedWorld(original.WorldId));
 		}
 
 		var network = new FakeNetwork();
@@ -362,11 +379,12 @@ public class WorldSaveContinueTests
 		Assert.Equal(savedGuestKey, Assert.Single(saves.PendingCharacters).PlayerKey);
 		host.Services.GetRequiredService<IWorldControl>().WorldParams = new WorldStartParams();
 		host.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
-		transportIdentity.IsIpDirect = true;
+		transportIdentity.IsIpDirect = joinsOverIp;
 		hostSteam.FireLobbyCreated(lobbyId);
 
 		var guestSteam = new FakeSteamService(guestId) { LobbyOwner = HostId, LobbyMembers = [HostId, guestId] };
-		guestSteam.Personas[guestId] = "Guest";
+		guestSteam.Personas[guestId] = renamed ? "Other transport name" : "Guest";
+		guestSteam.LocalClientIdentity = renamed ? clientIdentity : "";
 		using var guest = TestNode.Create(guestId, network, guestSteam, pumpFirstFrame: true);
 		var handovers = new List<CharacterDataMsg>();
 		var entryMessages = new List<NetMsg>();
@@ -382,7 +400,12 @@ public class WorldSaveContinueTests
 		guestSteam.FireLobbyEntered(lobbyId);
 
 		Assert.Equal(new[] { NetMsg.CharacterData, NetMsg.WorldJoin }, entryMessages);
-		Assert.Equal(200UL, Assert.Single(Assert.Single(handovers).Items).InstanceId);
+		var recovered = Assert.Single(handovers);
+		var recoveredRope = Assert.Single(recovered.Items);
+		Assert.Equal(200UL, recoveredRope.InstanceId);
+		Assert.Equal("Return rope", recoveredRope.Label);
+		Assert.NotNull(recovered.Position);
+		Assert.Equal((40f, -12f), (recovered.Position.X, recovered.Position.Y));
 		Assert.Empty(saves.PendingCharacters);
 	}
 

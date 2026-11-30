@@ -60,8 +60,8 @@ N compressed archive backups — the Minecraft world layout, plus backups.
   rename a directory.
 - `<playerKey>` is the player's **transport-scoped identity**, not a raw account id:
   - Steam transport: `steam-<steamId64>`.
-  - IP-direct transport: `name-<sanitized display name>` — the mode has no account identity, so
-    the display name is the only claim available.
+  - IP-direct transport: `name-<sanitized display name>`, with an identity digest suffix when
+    needed to distinguish clients sharing a name.
   The two modes are distinct key spaces; a world written over Steam is never silently claimed by
   an IP-direct name collision, because the prefix differs.
 - `world.lease` names the PROCESS writing the world (`<machine>:<pid>`) and the instant of its last
@@ -215,9 +215,10 @@ degrades in a named way rather than being refused, which is why the manifest `sc
 move.
 
 `characters/<playerKey>.json` holds one player character per file (an entry array of one), in the
-native `SaveInfo` shape plus CUO extensions. The optional `playerDisplayName` records the name at
-the cut for cross-transport adoption when exactly one player and one stored character match.
-Older records resolve by their transport keys. These files are the only persistent copy of each
+native `SaveInfo` shape plus CUO extensions. The optional `clientIdentityDigest` contains a
+SHA-256 digest of the client identity from the handshake. A cross-transport claim can match its
+unique client using that digest. Older files retain the unique-name fallback through
+`playerDisplayName` or their IP-direct key. These files are the only persistent copy of each
 character (decision 178). Live reports and successful archive claims populate `CharacterDataStore`.
 A cut writes one file per present member with a character. Unclaimed files stay in the archive for
 later arrivals. An arriving player with no match receives a new character and starting supplies
@@ -500,10 +501,9 @@ Decision 163: restore minimizes loss, and salvage is **per entry, not per domain
 - **A stored character goes to exactly one present claimant, or to nobody.** The claim is three-valued
   (decision 177): a key no present peer claims is decision 162's absent player (a new character, the
   file kept for a later claim, NOT damage), while a key TWO present peers claim — an IP-direct session
-  keys by display name and allows duplicate names — is refused for both of them, and so is a whole
-  snapshot whose key space differs from the live transport (a Steam world opened over IP-direct). Both
-  refusals DROP a character a present player may have earned, so both are named in the restore's
-  account — the `WorldContinueOutcome` summary the continue caller logs — rather than left to the log.
+  allows duplicate names — is refused for both of them and is named in the restore's
+  `WorldContinueOutcome` account. A cross-transport claim uses the recorded client identity
+  first. The display-name fallback applies to older records with no identity digest.
   The same rule governs the WRITE side: a key that two present players who BOTH carry a snapshot map to
   is carried by no file at all and the cut report names the players who share it, because a file under a
   shared key could later be claimed by the wrong player (a cut that wrote one anyway was refused

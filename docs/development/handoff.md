@@ -31,7 +31,7 @@ replaces the earlier numbered workflow.
   owns the eight-minute target and traces restore, re-entry and setup costs.
   Its first-order readings predate the handoff revision. A focused green
   save/continue row provides evidence for its own scenario only.
-- The [row rebuild ticket](../backlog/in-progress/1.0-rebuild-each-acceptance-row-from-the-game.md)
+- The [row rebuild ticket](../backlog/done/1.0-rebuild-each-acceptance-row-from-the-game.md)
   records the review of the case corpus. Use the current registered cases
   and the ticket for coverage. Historical memory counts describe their
   own revisions and runs.

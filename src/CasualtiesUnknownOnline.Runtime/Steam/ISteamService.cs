@@ -42,9 +42,8 @@ public interface ISteamService
 	string GetPersonaName(ulong steamId);
 
 	/// <summary>
-	/// The local client's own persistent identity ("" on the Steam path, where the account
-	/// id is the identity). The IP-direct adapter returns the configured GUID; the handshake
-	/// carries it so the host can keep two same-named players apart (2026-11-19).
+	/// The local installation's configured client identity. The router exposes it
+	/// on both Steam and IP direct for character recovery.
 	/// </summary>
 	string LocalClientIdentity { get; }
 

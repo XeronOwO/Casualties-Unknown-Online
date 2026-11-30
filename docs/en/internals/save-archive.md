@@ -28,9 +28,11 @@ would only create two sources of truth. A world is one folder under the game's p
 
 `live/` carries a `manifest.json` and one file per domain — `run.json`, `players.json`, `items.json`,
 `world-entities.json`, `enemies.json`, `fluids.json`, `world-blocks.json`, `world-transients.json` —
-plus `characters/<playerKey>.json` per player. A player key is transport-scoped, `steam-<steamId64>` or
-`name-<display name>`, so a Steam world is never silently claimed by a name collision in an IP-direct
-session.
+plus `characters/<playerKey>.json` per player. Steam keys use `steam-<steamId64>` and IP-direct keys use
+`name-<display name>`. Each character file can also carry a digest of the client's persistent identity.
+If you change transports using the same client configuration, a unique identity match restores your
+character even when your display name changes. Older records without the digest can still match by
+an unambiguous display name.
 
 One cut writes ONE placement per item id. The kernel's item rows say who holds an item and what
 contains it; a character file says which body slot it sits in — and a member's file is its last 1 Hz

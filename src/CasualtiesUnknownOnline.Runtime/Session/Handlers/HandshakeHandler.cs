@@ -280,8 +280,7 @@ public sealed class HandshakeHandler(PacketSender sender, ILogger<HandshakeHandl
 
 	/// <summary>
 	/// Accepts only a 32-character hex client identity (what the config editor generates).
-	/// Anything else is stored as empty: an old client, a Steam-path client, or a crafted
-	/// value must not change how a character key is built.
+	/// An empty value keeps the legacy character-claim rules.
 	/// </summary>
 	private string NormalizeClientIdentity(string? identity, ulong sender)
 	{

@@ -94,6 +94,34 @@ Run `trade-purchase-edges-fixed-20261130-04` took 87.0 s through cleanup. It inc
 The contention fixture staged a stale offer after the first sale to make the ordering reproducible. The transport
 simulation also repeated a purchase report and received the original outcome twice with one stock update.
 
+### Purchase delivery across reconnect
+
+Two boxed IP clients on Debug `1e81331ab` dropped the upstream purchase once. The host still listed the offer
+with 60 credit, but its kernel recorded trowel `34796132541` as carried and the buyer recovered the same item after
+reconnecting. This exposed the separation between the native optimistic item path and the host's trade verdict.
+
+On Debug `bcdf6f07f` and game build `26666273`, a normal guest purchase landed item `1537598291969` in its
+inventory and retained the native 299 s bought marker. Dropping the upstream request and rejoining preserved
+the host's offer and all 60 credit. Dropping the buyer receipt instead left accepted item `1541893259265`
+in the host's world ledger. The returning guest saw the same ground item, the host showed 30 credit and an
+empty stock, and the next committed cut contained exactly one `World` row for that ID in `items.json`.
+The fixture staged stock, credit and position, dropped the selected message family, and exercised the native buy
+button and the CUO leave/join UI. The host stayed up while the guest rejoined.
+
+Restoring the receive path while the buyer stayed connected delivered the original receipt on retry. World item
+`1546188226561` moved to the buyer's inventory and the host logged one sale for that purchase. The focused run
+`trade-receipt-loss-fixed-20261130-03` took 86.1 s through cleanup and passed its registered `trader` case.
+The same build passed the `give-item`, `trader` and `save-continue` cases in a separate 87.5 s suite run.
+
+Three boxed clients repeated the staged contention and full-inventory paths on the same build in 83.2 s. The
+host deducted the selected 30-credit offer and kept the distinct 7-credit offer. The second buyer received a
+refusal with no product ID, and the first buyer kept item `1739461754881` in its container. The accepted
+full-inventory purchase `1743756722177` stayed on the ground in all three scenes. The registered `trader` and
+`two-member-continue` cases passed.
+
+The cut contains the paid item. Its `world-transients.json` has no trader stock or credit row, so host Continue
+needs separate verification of the trader's inventory and remaining credit.
+
 ## Loot pools
 
 `ItemLootPool` builds a category → item-id table once from the whole item registry (`ItemLootPool.cs:10-27`); the

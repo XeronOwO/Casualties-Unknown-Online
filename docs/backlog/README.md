@@ -56,7 +56,7 @@ What each open review ticket actually waits on (user decision, missing capabilit
 
 ### Todo
 
-- [A lab guard door spends its spawn twice](todo/1.0-lab-guard-door-spawns-twice.md) — **High** — one shared charge should spawn one guard.
+- [The host occasionally stalls at the lab entrance](todo/1.0-lab-entrance-movement-stalls.md) — **High** — the host cannot walk after arrival.
 
 ### Review
 
@@ -91,6 +91,8 @@ What each open review ticket actually waits on (user decision, missing capabilit
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+
+- [A lab guard door spends its spawn twice](done/1.0-lab-guard-door-spawns-twice.md) — **High** — one shared charge spawns one guard.
 
 - [Remote prosthetic repair](done/1.0-remote-prosthetic-repair.md) — **High** — the repair runs with the operator and spends their material.
 

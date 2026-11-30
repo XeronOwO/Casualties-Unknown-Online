@@ -154,6 +154,9 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 		}
 		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
 		{
+			var physics = await (member ? context.MemberRecipeAsync("lab-walk-state", cancellationToken)
+				: context.RecipeAsync("lab-walk-state", cancellationToken)).ConfigureAwait(false);
+			context.Read($"{side} native walk state", physics);
 			var input = await (member ? context.MemberRecipeAsync("walk-truth", cancellationToken)
 				: context.RecipeAsync("walk-truth", cancellationToken)).ConfigureAwait(false);
 			throw new AssertionException($"the {side} did not walk past the scientist's entrance: {Raw(after)}, input {Raw(input)}");

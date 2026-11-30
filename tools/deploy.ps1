@@ -207,15 +207,11 @@ foreach ($file in $stale) {
 # MissingMethodException on the contract it was built for. Until this list existed, `deploy` meant "the main plug-in" and the mods drifted a day behind
 # the contract (user report 2026-10-25: cuo.music and cuo.recursivecrafting both failed to load while pinyin, built the same day as the contract,
 # worked). Each entry is: built assembly -> the folder the game loads it from; the timestamp is printed so a stale copy is visible in the deploy log.
-$satelliteMods = @(
-    @{ Assemblies = @("CasualtiesUnknownOnline.ModExample.dll"); Folder = "CuoExample"; Project = "CasualtiesUnknownOnline.ModExample" },
-    @{ Assemblies = @("CasualtiesUnknownOnline.Music.dll"); Folder = "MusicShare"; Project = "CasualtiesUnknownOnline.Music" },
-    @{ Assemblies = @("CasualtiesUnknownOnline.RecursiveCrafting.dll", "CasualtiesUnknownOnline.RecursiveCrafting.Core.dll"); Folder = "RecursiveCrafting"; Project = "CasualtiesUnknownOnline.RecursiveCrafting" }
-)
+$satelliteMods = & (Join-Path $PSScriptRoot 'bundled-mods.ps1') | Where-Object { $_.Deploy }
 
 foreach ($mod in $satelliteMods) {
     # Each mod is its own project, so its build output is its own bin directory — not the plug-in's.
-    $modBuildDir = Join-Path $RepoRoot "src\$($mod.Project)\bin\Debug\net48"
+    $modBuildDir = Join-Path $RepoRoot "src\CasualtiesUnknownOnline.$($mod.Project)\bin\Debug\net48"
     $modOut = Join-Path $modBuildDir ($mod.Assemblies[0])
     if (-not (Test-Path -LiteralPath $modOut)) {
         Write-Host "  skipped satellite mod $($mod.Folder): $($mod.Assemblies[0]) was not built in this run"

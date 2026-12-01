@@ -8,7 +8,7 @@
 
 ## 状态
 
-**开发中，适配层基于游戏 1.0.2 程序集构建。** 本机 IP 直连已验证入局、物品与制作、医疗、世界变化和存档续玩。Steam 联机和双端结局仍有待验证的场景，详见[正式版适配审计](docs/development/release-baseline-audit.md)。项目资料见[文档地图](docs/README.md)、[当前架构](docs/architecture/README.md)和 [Mod API 契约](docs/zh/reference/mod-api.md)。
+**游戏 1.0.2 的联机可玩候选版。** IP 直连已验证入局、物品、制作、医疗、换层、结局和存档续玩。两个 Steam 账号也已安装候选包并进入同一世界。已验证的场景和待跟进事项见[正式版适配审计](docs/development/release-baseline-audit.md)。项目资料见[文档地图](docs/README.md)、[当前架构](docs/architecture/README.md)和 [Mod API 契约](docs/zh/reference/mod-api.md)。
 
 ## 架构速览
 
@@ -42,32 +42,23 @@ dotnet build CasualtiesUnknownOnline.slnx
 ## 文档
 
 - [`docs/README.md`](docs/README.md) —— 语义化文档地图与阅读路径
-- [`AGENTS.md`](AGENTS.md) —— 项目约定与面向 AI 辅助开发的说明
+- [`AGENTS.md`](AGENTS.md) —— 项目约定与开发流程
 - [`docs/architecture/README.md`](docs/architecture/README.md) —— 当前架构与已完成的演进史
 - [`docs/architecture/current.md`](docs/architecture/current.md) —— 当前的类型化确定性内核设计
 - [`docs/architecture/domains.md`](docs/architecture/domains.md) —— 领域归属与投影
 - [`docs/architecture/protocol.md`](docs/architecture/protocol.md) —— 四信封协议与数据流
-- [`docs/en/contributing/build-and-test.md`](docs/en/contributing/build-and-test.md) —— 构建、测试与部署插件
+- [`docs/zh/contributing/build-and-test.md`](docs/zh/contributing/build-and-test.md) —— 构建、测试与部署插件
 - [`docs/evidence/verification.md`](docs/evidence/verification.md) —— 证据链、门禁、重放与模拟
 - [`docs/decisions/active.md`](docs/decisions/active.md) —— 已落地的约束性决策
 - [`docs/decisions/index.md`](docs/decisions/index.md) —— 决策编号索引
-- [`docs/en/reference/mod-api.md`](docs/en/reference/mod-api.md) —— Mod API 契约
+- [`docs/zh/reference/mod-api.md`](docs/zh/reference/mod-api.md) —— Mod API 契约
 - [`docs/backlog/README.md`](docs/backlog/README.md) —— 待办缺陷、工作项、决策与未来项
-
-## 开发
-
-本项目借助 AI 开发：
-
-- 项目代码主要由 **DeepSeek V4 Flash/Pro** 写就；**DeepSeek V4.1 Flash** 是目前主要使用的开发模型；少量架构设计由 **GPT 5.6 Sol** 贡献。
-- 在 **DeepSeek Harness** 出现之前，开发使用 **Claude Code**；DeepSeek Harness 可用之后，本项目完全使用 **DeepSeek Harness** 开发。
 
 ## 致谢
 
 - [KrokMP](https://github.com/Krokosha666/cas-unk-krokosha-multiplayer-coop) —— 本作更早的一次多人尝试。它的做法给了我们很有价值的启发，也帮助确定了 CUO 的整体方向。
 - [CUCoreLib](https://github.com/jimmyking9999999/CUCoreLib) —— 本作的开源库，在游戏相关的接入细节上是有用的参考。
-- [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) —— CUO 开发所用的开发装置。
 - [BepInEx](https://github.com/BepInEx/BepInEx) —— CUO 所依托的模组框架。
-- [Claude Code](https://github.com/anthropics/claude-code) —— 用于 CUO 的早期开发；因交付前出现可疑迹象，致谢已撤回。
 
 ## 许可
 

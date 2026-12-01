@@ -8,7 +8,7 @@ The base game ships without multiplayer. CUO adds Steam-based **Host + Guests** 
 
 ## Status
 
-**Active development — the adapter builds against the game's 1.0.2 assemblies.** Local IP-direct runs have exercised co-op entry, inventory and crafting, treatment, world changes and save/continue. The [release adaptation audit](docs/development/release-baseline-audit.md) records the measured coverage and remaining work on Steam play and shared endings. See the [documentation map](docs/README.md), [active architecture](docs/architecture/README.md) and [Mod API contract](docs/en/reference/mod-api.md).
+**Playable co-op candidate for game version 1.0.2.** IP-direct tests cover joining, inventory, crafting, medical treatment, layer transitions, endings and save/continue. Two Steam accounts also installed the candidate ZIP and joined the same world. The [release adaptation audit](docs/development/release-baseline-audit.md) records what was verified and what remains open. See the [documentation map](docs/README.md), [active architecture](docs/architecture/README.md) and [Mod API contract](docs/en/reference/mod-api.md).
 
 ## Architecture in Brief
 
@@ -42,7 +42,7 @@ Two players meet either through a Steam lobby (one hosts, the other joins from t
 ## Documentation
 
 - [`docs/README.md`](docs/README.md) — semantic documentation map and reading path
-- [`AGENTS.md`](AGENTS.md) — project conventions and instructions for AI-assisted development
+- [`AGENTS.md`](AGENTS.md) — project conventions and development workflow
 - [`docs/architecture/README.md`](docs/architecture/README.md) — active architecture and completed evolution history
 - [`docs/architecture/current.md`](docs/architecture/current.md) — current typed deterministic kernel design
 - [`docs/architecture/domains.md`](docs/architecture/domains.md) — domain ownership and projections
@@ -54,22 +54,11 @@ Two players meet either through a Steam lobby (one hosts, the other joins from t
 - [`docs/en/reference/mod-api.md`](docs/en/reference/mod-api.md) — the Mod API contract
 - [`docs/backlog/README.md`](docs/backlog/README.md) — open bugs, work, decisions, future
 
-## Development
-
-The project is developed with AI assistance:
-
-- All project code has been written primarily with **DeepSeek V4 Flash/Pro**; **DeepSeek V4.1 Flash** is
-  the model development runs on now; a small amount of architecture design was contributed by **GPT 5.6
-  Sol**.
-- Before **DeepSeek Harness** existed, development used **Claude Code**. After DeepSeek Harness became available, the project has been developed entirely with **DeepSeek Harness**.
-
 ## Acknowledgements
 
 - [KrokMP](https://github.com/Krokosha666/cas-unk-krokosha-multiplayer-coop) — an earlier multiplayer attempt for this title. Its approach provided valuable inspiration and helped shape CUO's overall direction.
 - [CUCoreLib](https://github.com/jimmyking9999999/CUCoreLib) — an open-source library for this game, used as a helpful reference for game-specific integration details.
-- [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) — the development harness used for CUO's development.
 - [BepInEx](https://github.com/BepInEx/BepInEx) — the modding framework CUO builds on.
-- [Claude Code](https://github.com/anthropics/claude-code) — used for CUO's early development; thanks revoked for suspicious signals before delivery.
 
 ## License
 

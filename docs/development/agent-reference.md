@@ -1,8 +1,7 @@
-# Agent reference (binding detail moved out of AGENTS.md)
+# Agent reference
 
-`AGENTS.md` is auto-loaded by the harness under a byte budget, so these sections live here and are
-linked from it. They are BINDING detail, not background: read the matching section before working in
-that area. Moved verbatim on 2026-09-17.
+The [working agreement](../../AGENTS.md) links to this reference for repository layout and implementation
+conventions. Read the relevant section before working in that area.
 
 ## Repository Layout
 

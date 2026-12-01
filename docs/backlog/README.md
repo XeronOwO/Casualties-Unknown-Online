@@ -434,7 +434,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Adaptive report rate — Stage 3](done/global-adaptive-report-rate-stage-3-cumulative-streams.md) — **Medium** — accepted; cumulative coalescing.
 - [Adaptive report rate — Stage 4](done/global-adaptive-report-rate-stage-4-high-frequency-domains.md) — **Medium** — accepted; item/fluid/trader cadence.
 - [Global unified projection framework](done/global-projection-framework.md) — **High** — accepted; the rebuildable-domain contract.
-- [The root README as a language pair](done/readme-language-pair.md) — **Low-Medium** — accepted; English first, a Chinese twin, and the current model named.
+- [The root README as a language pair](done/readme-language-pair.md) — **Low-Medium** — English-first entry and Chinese counterpart.
 - [A game-side throw inside a scope-entering patched frame latches CallContext off](done/call-context-scope-leak.md) — **High** — accepted; one line per leak.
 - [A mod item that declares no tags throws inside the game's own frames](done/mod-item-with-no-declared-tags-throws.md) — **High** — accepted on both peers.
 - [The history carries machine identifiers](done/purge-machine-identifiers-from-history.md) — **High** — rewritten and force-pushed; a check, not a gate.

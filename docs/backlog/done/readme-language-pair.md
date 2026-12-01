@@ -16,6 +16,8 @@
   paired exception), `docs/en/contributing/documentation-standard.md`
 - Source: the user's message above, 2026-10-11.
 
+The October record below describes the README at acceptance. On 2026-12-01, both root READMEs removed the development model and tool details.
+
 ## What to do
 
 1. **Split the root README into a dated pair**: `README.md` stays the English page (it is what a repository

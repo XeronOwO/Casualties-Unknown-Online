@@ -388,7 +388,8 @@ layer changes or on Steam. There were two Steam startup errors per side, no
 in-world errors, and 9 host / 101 guest warnings across the log. Both clients
 exited after 715.0 s; the probe was removed and checked native files, display
 preferences and Steam processes were unchanged. No performance patch follows
-from these windows alone. The same-scene vanilla/BepInEx/CUO comparison remains open.
+from these windows alone. See the [standalone frame baseline](standalone-frame-baseline.md)
+for the three-way startup control and the uncapped tutorial comparison.
 
 ## Guest item follow under a denser drop load
 

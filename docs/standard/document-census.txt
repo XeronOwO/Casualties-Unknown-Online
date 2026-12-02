@@ -461,6 +461,7 @@ docs/development/handoff.md | keep | index | docs/README.md
 docs/development/native-parity.md | keep | spec | docs/architecture/surfaces.md
 docs/development/release-baseline-audit.md | keep | claim | docs/README.md
 docs/development/runtime-frame-baseline.md | keep | claim | docs/development/release-baseline-audit.md
+docs/development/standalone-frame-baseline.md | keep | claim | docs/development/runtime-frame-baseline.md
 docs/development/guest-item-follow-profile.md | keep | claim | docs/development/runtime-frame-baseline.md
 docs/architecture/surfaces.md | keep | spec | docs/architecture/README.md
 docs/design/AGENTS.md | keep | spec | docs/architecture/surfaces.md

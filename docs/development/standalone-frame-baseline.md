@@ -1,7 +1,7 @@
 # Standalone frame baseline
 
 Use this record to distinguish loader cost from CUO cost in an offline client.
-For live replication and session aging, see the [runtime frame baseline](runtime-frame-baseline.md#ten-minute-surface-ip-direct-session).
+For the paired session measurements, see [frame timing as an IP-direct session ages](session-aging-baseline.md).
 
 Both comparisons used isolated copies of game build `26666273` (Unity
 `2022.3.62f3`, native managed assembly SHA-256

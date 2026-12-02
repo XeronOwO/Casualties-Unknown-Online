@@ -1,0 +1,94 @@
+# Frame timing as an IP-direct session ages
+
+Use these runs to distinguish a slower session at a comparable view from a
+heavier workload. For frame costs by subsystem, see the
+[runtime frame baseline](runtime-frame-baseline.md). For offline controls,
+see the [standalone frame baseline](standalone-frame-baseline.md).
+
+Both runs used game `26666273` (native managed assembly SHA-256
+`48C7F2296FC4A659FAAE3B1822884CA5B7FF73D6767EF159E6A6C2BC0B2D38F1`)
+and Debug `0.1.0+7c42dcabc3b09efab7a9735a29e0bc2d47989e5c`. Two isolated
+clients stayed in one surface-layer session per run, at 1280 × 720 windowed,
+VSync 1, no explicit cap, muted and at 1× game speed. Acceptance-only probes
+measured real elapsed time between consecutive `LateUpdate` calls, not
+GPU time, displays or a particular method. A shared start aligned the
+12-second windows; the first two seconds were discarded. Memory readings
+are external process counters except where marked managed.
+
+## Moving samples with added items
+
+`pair-soak-01` used probe SHA-256
+`E397A32F81FE9684388F135D7E563447969550507AD079BEB33360EB44E6F6EE`.
+Before each sample both clients stood within 0.4 world units of the same
+initial position. They ran the same left/right input pattern. Between
+samples they alternated movement and the host spawned seven bandages per
+interval through the native item factory. From the first census, samples
+began after roughly 0, 320 and 639 s.
+
+| Role / window | Frames | Mean / p95 / p99 (ms) | Frames ≥33.3 / ≥50 ms | Travel (units) | Private / working set (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Host early | 745 | 13.408 / 16.966 / 22.761 | 3 / 3 | 104.2 | 1636.0 / 1378.1 |
+| Host middle | 832 | 12.002 / 17.729 / 24.251 | 5 / 0 | 103.0 | 1628.7 / 1382.8 |
+| Host late | 820 | 12.187 / 17.457 / 25.074 | 3 / 1 | 113.7 | 1662.7 / 1388.5 |
+| Guest early | 767 | 12.959 / 16.492 / 20.769 | 1 / 1 | 106.7 | 1596.7 / 1340.9 |
+| Guest middle | 830 | 12.035 / 17.360 / 24.251 | 0 / 0 | 127.6 | 1595.3 / 1351.2 |
+| Guest late | 818 | 12.225 / 17.252 / 24.232 | 3 / 1 | 139.7 | 1594.3 / 1350.2 |
+
+Both clients counted 274 → 309 → 305 native items and 271 → 306 → 302
+tracked world items. Each counted 81 native animals and 81 enemy table entries
+throughout, no runtime entities or pending entity reports, and 6141–6162
+active objects. The mean did not worsen from the first window to the last;
+p99 was higher on both clients, but the count of ≥50 ms frames did not rise.
+The host's private bytes ended 26.7 MiB higher, the guest's 2.4 MiB lower.
+The same input produced different travel distances, so this does not hold
+simulation load constant. There were two Steam startup errors per side, no
+in-world errors, and 9 host / 101 guest warnings across the log. Both clients
+exited after 715.0 s; the probe was removed and checked native files, display
+preferences and Steam processes were unchanged.
+
+## Stationary samples after two active intervals
+
+`pair-soak-05` used probe SHA-256
+`9C16CF5FF23AC4AEC6D9EB8E8A5D6D70724ADF4AA562A95A079D8DF35BC4657E`.
+The clients alternated left/right input for two 15-minute intervals, with
+no deliberate item spawns. Before each sample they returned to their
+starting surface position within 0.01 units, then stood still without
+movement input. Local and remote travel were at most 0.01 units during the
+covered frames. Each retained sample was 9.98–9.99 s. Times below are from
+the first census, not from client startup.
+
+| Role / window | Elapsed (s) | Frames | Mean / p95 / p99 (ms) | Frames ≥33.3 / ≥50 ms | Private / working set / managed (MiB) | Active objects |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Host early | 0.0 | 553 | 18.050 / 22.841 / 25.856 | 1 / 0 | 1641.0 / 1393.2 / 180.7 | 8362 |
+| Host middle | 920.1 | 622 | 16.053 / 18.929 / 23.516 | 0 / 0 | 1629.4 / 1322.8 / 152.2 | 8546 |
+| Host late | 1839.0 | 687 | 14.534 / 17.839 / 22.394 | 0 / 0 | 1651.8 / 1330.0 / 152.3 | 8390 |
+| Guest early | 0.0 | 710 | 14.074 / 17.666 / 20.169 | 0 / 0 | 1591.6 / 1353.7 / 143.8 | 8481 |
+| Guest middle | 920.1 | 778 | 12.841 / 15.332 / 16.756 | 1 / 0 | 1584.7 / 1294.9 / 137.1 | 8496 |
+| Guest late | 1839.0 | 812 | 12.298 / 14.558 / 15.905 | 0 / 0 | 1585.7 / 1294.2 / 136.4 | 8380 |
+
+Each census on both clients recorded 251 native items, 248 tracked world
+items, 350 native animals, 350 enemy table entries, and zero runtime entities
+or pending entity reports. Both means and p99 fell across the three windows.
+The host's private bytes ended 10.8 MiB higher and the guest's 5.9 MiB lower;
+working sets fell. These counters do not measure object retention. The view
+and input were matched, but object activity and rendering load could still
+change. This run had a different seed from `pair-soak-01`; comparing means
+between the runs cannot isolate age or the cost of standing still.
+
+Final state readback confirmed both clients remained in the same run. Each
+CUO log had two Steam startup errors, three warnings and no in-world errors.
+The launcher failed after readback: the sample label reused the variable
+holding the launch tag, so automatic cleanup missed both clients and could
+not retire the loaded probe. Separate cleanup verified each client's path,
+process identity and original launch tag, closed both, retired the probe and
+confirmed the checked display preferences matched. The failed cleanup did
+not save the original file hashes and Steam process inventory, so this run
+does not supply a before/after check for those two properties.
+
+Neither run reproduced progressive slowdown in the sampled surface windows.
+The stationary run better controls the player view, input and table size;
+it does not cover hours of play, combat, layer changes or Steam transport.
+Neither run attributes enough cost to a removable operation to justify a
+product change. If degradation is reported, match the failing workload and
+compare frame intervals, simulation/table census and targeted scopes at the
+same view early and late in that session.

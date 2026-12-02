@@ -69,3 +69,47 @@ particular hook, an estimate of loader cost in-world, or a prediction for
 combat, a large map, a live session or another device. The tested clients all
 exited; checked native saves, settings, display preferences and Steam
 processes were unchanged.
+
+## Main-thread attribution in the same tutorial
+
+`solo-scopes-01` reran the CUO condition four times with collection off / on /
+on / off, using fixture SHA-256
+`9CCACCED45FCFDCB4830BCA9DFD559BB311E97638498E69C226C2AD3003B305F`.
+Both timing-on runs added entry/exit hooks without suppressing any game or CUO
+method. All four runs started with identical full and local terrain hashes,
+4 native items, 0 animals, 791 active objects, and the character at
+`(0, 0.615)` with zoom 22.5. These are CUO-only controls, not another
+loader-versus-CUO comparison.
+
+| Interval (ms) | Off 1 | On 1 | On 2 | Off 2 |
+| --- | ---: | ---: | ---: | ---: |
+| DXGI mean | 3.2571 | 2.8573 | 2.8841 | 2.8853 |
+| DXGI p95 | 4.5854 | 3.9222 | 3.9180 | 3.8430 |
+| DXGI p99 | 6.2764 | 5.1340 | 4.8422 | 4.6440 |
+
+The four 12-second traces had no event loss, unmatched endpoints or intervals
+of 33.3 ms or longer. The first timing-off mean was 0.372 ms higher than the
+last despite matching the recorded scene. The two timing-on means were close
+to the last timing-off run; this does not independently estimate hook overhead
+or establish why the first run was slower.
+
+| Inclusive elapsed time (ms per Unity frame) | On 1 | On 2 |
+| --- | ---: | ---: |
+| `PluginHost.Update` | 0.1610 | 0.1662 |
+| ↳ Adapter frame pump | 0.0764 | 0.0772 |
+| ↳ Online UI update | 0.0601 | 0.0639 |
+| ↳ ↳ Build the frame context | 0.0033 | 0.0046 |
+| ↳ ↳ Build and push the surface frame | 0.0390 | 0.0412 |
+| ↳ ↳ ↳ Apply the native surface frame | 0.0293 | 0.0307 |
+| `PluginHost.LateUpdate` | 0.0031 | 0.0034 |
+| `PluginHost.OnGUI` (two calls per frame) | 0.0304 | 0.0332 |
+
+The three top-level callbacks took about 0.19–0.20 ms per frame across 4352
+and 4288 frames. Nested rows are already included in their parents. The
+scopes time elapsed main-thread work, including any waits inside the calls;
+they do not include CUO patches invoked by the game outside these callbacks,
+native UI rendering, GPU work, or collector time outside the scopes. The
+findings establish a small recurring CUO CPU-side cost but do not isolate an
+unnecessary operation or reproduce enough of the earlier whole-frame delta
+to justify a product change. All four clients exited; checked native saves,
+settings, display preferences and Steam processes were unchanged.

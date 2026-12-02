@@ -230,3 +230,131 @@ The timers include nested calls and overhead. With the timers off, the host ran
 at 113.9 and 115.9 FPS in the two windows. The guest ran at 115.4 and 117.6 FPS.
 Native reads account for most of the observed host capture cost. Both clients
 exited and the desktop display preferences, native saves and settings matched.
+
+## Both players moving in one IP-direct world
+
+`ip-active-pair-20261202-04` sampled CUO `0.1.0+df7dd2aeba7ad4e03ea19d25a177421528467132`
+on game build `26666273` (Unity `2022.3.62f3`). Both clients ran in isolated
+sandboxes in one surface-layer session, windowed at 1280 × 720, VSync 1,
+no explicit frame cap and muted audio. Both reported Unity focus on every
+sampled frame; that flag does not establish Windows foreground ownership.
+
+A temporary acceptance-only probe measured real time between consecutive
+`LateUpdate` calls. A shared UTC start aligned the windows; each client used
+its own monotonic clock for intervals. The order was idle, move, move, idle,
+with 1.5 s of settling per phase and 7.973–7.990 s of overlap per window.
+In the two movement windows, both clients held native left/right input and
+reversed direction every 2 s, starting in opposite directions between
+windows. Both showed horizontal movement input on every sampled movement
+frame. Their local bodies traveled 51–100 world units per window, and each
+recorded about 50–99 units of remote-body travel. Idle local and remote travel
+stayed at or below 0.012 units. Both stayed in the same run at 1× game speed;
+Unity marked every sampled frame for rendering.
+
+| Role | Window | Frames | Mean (ms) | p95 (ms) | p99 (ms) | Frames ≥ 33.3 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Host | Idle 1 | 479 | 16.690 | 21.732 | 28.561 | 2 |
+| Host | Move 1 | 450 | 17.717 | 23.239 | 34.280 | 5 |
+| Host | Move 2 | 457 | 17.476 | 21.879 | 31.358 | 3 |
+| Host | Idle 2 | 474 | 16.858 | 21.250 | 28.051 | 2 |
+| Guest | Idle 1 | 576 | 13.846 | 18.305 | 23.224 | 1 |
+| Guest | Move 1 | 536 | 14.906 | 19.016 | 28.071 | 4 |
+| Guest | Move 2 | 543 | 14.729 | 18.960 | 23.858 | 0 |
+| Guest | Idle 2 | 557 | 14.351 | 17.810 | 20.748 | 0 |
+
+Frame-weighted means rose from 16.774 to 17.596 ms on the host (+0.822 ms,
+4.9%) and from 14.094 to 14.817 ms on the guest (+0.723 ms, 5.1%). The first
+movement window had the slowest tail on both clients and larger vertical
+excursions than the second; the movement windows are not identical routes.
+This measures the whole frame interval, including native simulation, rendering
+and pacing, not the CPU cost of a CUO subsystem. It does not separate host
+role from the two clients' scene and presentation differences. Keep the
+current sync cadence: this sample does not identify a subsystem to optimize.
+For a persistent slowdown, reproduce it during combat or dense shared-item
+activity and measure CPU scopes alongside frame times. Steam and more than
+two clients were not sampled here.
+
+The run took 96.9 s through cleanup. Both clients exited, the temporary
+probe was removed, and the checked native settings/saves, desktop display
+preferences and Steam process identities matched the pre-run snapshots.
+
+## Main-thread hotspots during active play
+
+`ip-active-pair-20261202-06` used the same product and native builds and
+window settings, in a separate two-client surface run. It timed selected
+methods on each main thread over eight synchronized windows: two each for
+idle and movement, with and without method timing. Each window had
+7.980–7.991 s of overlap. Both bodies moved during the movement windows;
+both clients stayed in their original run at 1× speed. The methods were
+hooked in both conditions, with collection disabled in the off windows.
+
+| Inclusive method time (ms/frame) | Host idle | Host moving | Guest idle | Guest moving |
+| --- | ---: | ---: | ---: | ---: |
+| Native `Body.Update` | 0.180 | 0.191 | 0.191 | 0.198 |
+| Native `Body.FixedUpdate` | 0.015 | 0.024 | 0.019 | 0.028 |
+| Native `WorldGeneration.Update` | 0.014 | 0.014 | 0.016 | 0.016 |
+| Native `PlayerCamera.Update` | 0.176 | 0.180 | 0.186 | 0.173 |
+| CUO adapter frame pump | 0.857 | 0.847 | 0.728 | 0.688 |
+| CUO enemy sync | 0.445 | 0.439 | 0.007 | 0.006 |
+| CUO enemy combat | 0.075 | 0.079 | 0.001 | 0.001 |
+| CUO remote players | 0.016 | 0.015 | 0.016 | 0.016 |
+| CUO item authority | 0.064 | 0.065 | — | — |
+| CUO item follow | — | — | 0.569 | 0.553 |
+| CUO item custody | 0.024 | 0.023 | 0.025 | 0.024 |
+| CUO fluid sync | 0.014 | 0.020 | 0.003 | 0.003 |
+| CUO world time | 0.008 | 0.008 | 0.004 | 0.004 |
+| Whole frame, timing off | 10.740 | 10.358 | 10.498 | 10.152 |
+| Whole frame, timing on | 10.249 | 10.288 | 10.088 | 9.931 |
+
+Enemy sync accounted for about 52% of the measured host adapter time;
+guest item follow accounted for 78–80% of the guest adapter time. Neither
+hotspot grew during movement. These rows include nested calls and must not
+be summed. The timed regions measure elapsed main-thread time, not sampled
+CPU cycles. The whole-frame deltas between timing modes changed sign
+between the two pilot runs; they do not isolate timer overhead or reproduce
+the earlier movement penalty. The remaining frame interval is not accounted
+for: native engine, GPU, other threads and pacing were not measured here.
+
+The [BepInEx tools guide](https://docs.bepinex.dev/articles/dev_guide/dev_tools.html)
+links the [Simple Mono Profiler](https://github.com/BepInEx/BepInEx.Debug#simple-mono-profiler).
+It exports method totals and call counts to CSV and runs continuously, so
+use it on a disposable copy for hotspot discovery, not for frame-time
+baselines. This run used targeted scopes instead. It took 131.6 s through
+cleanup, removed the probe, and verified both clients exited and the
+checked saves, settings, display preferences and Steam were unchanged.
+The probe SHA-256 was `31F0D0654E97DCA127B6C516780DEA94440496E42CA6AB3AD880DF1432D9ECE6`.
+
+### Reusing enemy components did not show a repeatable gain
+
+`ip-active-pair-20261202-07` used the same product and native builds in a
+separate boxed IP-direct surface session. The temporary probe (SHA-256
+`1F8B75B9513C6AC5C846FBB7AA09181C953563537201B1B13C10629EDB095928`)
+switched between the original stun read (A) and reusing the spider and
+crystal components already resolved by `EnemyStateCapture.Capture` (B).
+It kept spider precedence and the original crystal field read. Both
+clients stayed idle in the same world at 1× speed; both branches used
+identical profiling scopes. Eight windows ran in `ABBA BAAB` order and
+overlapped by 7.959–7.991 s each. Adjacent-window differences below are
+always B minus A; overall means are weighted by frame count.
+
+| Elapsed time (ms/frame) | A | B | B − A across adjacent pairs |
+| --- | ---: | ---: | --- |
+| Host enemy roster capture | 0.5759 | 0.5692 | +0.0266, −0.0471, +0.0147, −0.0172 |
+| Host enemy sync | 0.5829 | 0.5763 | +0.0268, −0.0473, +0.0151, −0.0170 |
+| Host adapter frame pump | 1.0702 | 1.0734 | +0.0465, −0.1196, +0.0401, +0.0517 |
+| Host whole frame | 12.750 | 12.963 | +0.327, −0.210, +0.487, +0.292 |
+| Guest whole frame | 12.223 | 12.537 | +0.438, −0.112, +0.404, +0.546 |
+
+Capture dominated the host's enemy sync scope in this run. The roughly
+0.007 ms/frame drop in its average was smaller than the adjacent-window
+variation and changed sign. Neither whole-frame result isolates the
+variant from shared load. This test did not exercise combat, dense enemy
+populations or Steam transport. No product change was kept and no new
+release acceptance is claimed. Cleanup at 141.1 s confirmed the probe
+was removed, both clients exited and the checked user state was unchanged.
+
+## Guest item follow under a denser drop load
+
+See [guest item follow under load](guest-item-follow-profile.md) for the
+same-world density comparison, native write experiment, and call-site
+breakdown for lookup, classification, decisions and corrections.

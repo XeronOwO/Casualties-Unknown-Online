@@ -4,7 +4,7 @@ The design corpus was audited against tickets (`README.md`) and then against the
 is the other axis of that second audit: the CODE is walked block by block, so nothing is missed by only reading the pages.
 
 A **block** is one directory of production code (a project root, or a subdirectory; `Runtime/Session` and
-`GameState/Domains` are split one level deeper because they are the largest areas), giving 77 blocks over 2,463 files. Every
+`GameState/Domains` are split one level deeper because they are the largest areas), giving 77 blocks over 2,464 files. Every
 `src/**/*.cs` file outside an `obj/` directory belongs to exactly one block, and `CodeSweepCoverageGateTests` fails when a
 file matches no block, when a block's declared count is wrong, or when a status is not one of the three below — so this table
 cannot drift away from the tree.
@@ -28,7 +28,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.GameAdapter/Capabilities` | 8 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Character` | 104 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Content` | 36 | read |
-| `CasualtiesUnknownOnline.GameAdapter/Items` | 76 | read |
+| `CasualtiesUnknownOnline.GameAdapter/Items` | 77 | read |
 | `CasualtiesUnknownOnline.GameAdapter/ModEffects` | 7 | read |
 | `CasualtiesUnknownOnline.GameAdapter/ModStatus` | 3 | read |
 | `CasualtiesUnknownOnline.GameAdapter/OnlineUi` | 32 | read |

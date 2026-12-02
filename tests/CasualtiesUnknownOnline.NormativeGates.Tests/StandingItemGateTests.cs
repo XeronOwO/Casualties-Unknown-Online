@@ -202,7 +202,7 @@ public class StandingItemGateTests
 		var body = RequireMethodBody(SceneOpsFile, "RemoteItemSceneOps", "SpawnWorldItem");
 
 		Assert.True(
-			RetiresBefore(body, "FindWorldItem"),
+			RetiresBeforeLandingLookup(body),
 			$"{SceneOpsFile}: `SpawnWorldItem` is the ONE entry every world materialization goes through (the spawn event, the drop, the cook replay, the landing, the restored-cut reconcile), so it must retire a standing incarnation of the row BEFORE its own \"already present locally\" check — otherwise that guard reads the invisible, unsimulated object as the world copy and no world item is ever materialized for the id");
 	}
 
@@ -293,11 +293,12 @@ public class StandingItemGateTests
 		Assert.Equal(expected, ZeroesIdBeforeDestroy(Sample(body)));
 
 	[Theory]
-	[InlineData("_standing.Retire(w.ItemId, \"r\"); if (FindWorldItem(w.ItemId) != null) { return; }", true)]
-	[InlineData("if (FindWorldItem(w.ItemId) != null) { return; } _standing.Retire(w.ItemId, \"r\");", false)]
-	[InlineData("if (FindWorldItem(w.ItemId) != null) { return; }", false)]
+	[InlineData("_standing.Retire(w.ItemId, \"r\"); if (WorldItemLandingLookup.Contains(w.ItemId)) { return; }", true)]
+	[InlineData("if (WorldItemLandingLookup.Contains(w.ItemId)) { return; } _standing.Retire(w.ItemId, \"r\");", false)]
+	[InlineData("if (WorldItemLandingLookup.Contains(w.ItemId)) { return; }", false)]
+	[InlineData("_standing.Retire(w.ItemId, \"r\"); if (set.Contains(w.ItemId)) { return; }", false)]
 	public void TheFunnelOrderMatcher_ReadsWhichCallComesFirst(string body, bool expected) =>
-		Assert.Equal(expected, RetiresBefore(Sample(body), "FindWorldItem"));
+		Assert.Equal(expected, RetiresBeforeLandingLookup(Sample(body)));
 
 	[Theory]
 	[InlineData("obj.AddComponent<ItemInstanceId>().Id = itemId;", "Id", true)]
@@ -418,13 +419,16 @@ public class StandingItemGateTests
 		return zero is { } zeroed && destroy is { } destroyed && zeroed < destroyed;
 	}
 
-	/// <summary>Whether the `Retire` call comes before the other named call in a body.</summary>
-	private static bool RetiresBefore(string body, string laterMethod)
+	/// <summary>Whether `Retire` precedes the domain's landing lookup, not a collection's `Contains`.</summary>
+	private static bool RetiresBeforeLandingLookup(string body)
 	{
 		var retire = FirstPosition(body, node =>
 			node is InvocationExpressionSyntax invocation && IsCallTo(invocation, "Retire"));
 		var later = FirstPosition(body, node =>
-			node is InvocationExpressionSyntax invocation && IsCallTo(invocation, laterMethod));
+			node is InvocationExpressionSyntax
+			{
+				Expression: MemberAccessExpressionSyntax { Expression: IdentifierNameSyntax owner } access,
+			} && owner.Identifier.ValueText == "WorldItemLandingLookup" && access.Name.Identifier.ValueText == "Contains");
 
 		return retire is { } first && later is { } second && first < second;
 	}

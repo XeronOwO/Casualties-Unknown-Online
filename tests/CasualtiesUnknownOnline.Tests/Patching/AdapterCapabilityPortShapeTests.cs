@@ -27,7 +27,7 @@ public class AdapterCapabilityPortShapeTests
 	/// <summary>The composition: every port the aggregate lists, with the members that port declares.</summary>
 	private static readonly (Type Port, string[] Members)[] Ports =
 	[
-		(typeof(IGameIntegrationLifecycle), ["OnApplicationQuit"]),
+		(typeof(IGameIntegrationLifecycle), ["BeginServiceUpdate", "EndServiceUpdate", "OnApplicationQuit"]),
 		(typeof(IAdapterCapabilityQuery), ["CapabilityReport", "RefusedCapabilityIds"]),
 		(typeof(IWorldPresenceQuery), ["IsInWorldOrGenerating"]),
 		(typeof(IStartGateState), ["IsWaitingForReady", "WaitingText", "WaitingTextIsOnTheNativeScreen"]),
@@ -86,7 +86,7 @@ public class AdapterCapabilityPortShapeTests
 	/// </summary>
 	[Fact]
 	public void Composition_CarriesExactlyThePinnedMemberCount() =>
-		Assert.Equal(34, Ports.Sum(entry => DeclaredMembers(entry.Port).Length));
+		Assert.Equal(36, Ports.Sum(entry => DeclaredMembers(entry.Port).Length));
 
 	[Fact]
 	public void NoMemberName_IsSharedByTwoPorts()

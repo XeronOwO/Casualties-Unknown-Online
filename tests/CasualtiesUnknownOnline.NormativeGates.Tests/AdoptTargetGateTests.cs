@@ -249,12 +249,14 @@ public class AdoptTargetGateTests
 	private static readonly (string File, string Type, string Method, int Minimum, string Why)[] DomainPaths =
 	[
 		(RemoteItemSceneOpsFile, "RemoteItemSceneOps", "FindWorldItem", 3, "an id-bearing proxy must never be answered as the domain object — one test per lookup path (the id index and both scene scans)"),
+		("src/CasualtiesUnknownOnline.GameAdapter/Items/WorldItemLandingLookup.cs", "WorldItemLandingLookup", "Contains", 2,
+			"the bulk spawn guard must refuse proxies both on the live index and when rechecking the snapshots' candidates"),
 		(ItemWorldSyncFile, "ItemWorldSync", "OnItemDestroyed", 1, "a display proxy's destroy is not a player operation, and the renderer deactivates a stale proxy before destroying it"),
 		(RemoteItemSceneOpsFile, "RemoteItemSceneOps", "BindToContainer", 2, "the container stamped here must be a generation-time object, never a clone container proxy (one test per candidate loop)"),
 	];
 
-	/// <summary>The domain-path census floor: three in `FindWorldItem`, one in `OnItemDestroyed`, two in `BindToContainer`.</summary>
-	private const int MinimumDomainPathSites = 6;
+	/// <summary>Three in the live lookup, two in the batch guard, one on destroy and two when binding containers.</summary>
+	private const int MinimumDomainPathSites = 8;
 
 	/// <summary>Display-proxy tests in a source — matched by CALL, so a comment or a string literal is not a site; the unqualified form counts too, because the predicate's own type calls it that way.</summary>
 	private static int ProxyTests(string source) =>

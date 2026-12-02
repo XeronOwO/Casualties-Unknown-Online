@@ -309,6 +309,10 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 		return false;
 	}
 
+	void IGameIntegrationLifecycle.BeginServiceUpdate() => WorldItemLandingLookup.BeginServiceUpdate();
+
+	void IGameIntegrationLifecycle.EndServiceUpdate() => WorldItemLandingLookup.EndServiceUpdate();
+
 	void IGameIntegrationLifecycle.OnApplicationQuit() => _domains.ItemWorldSync.SuppressDestroys();
 
 	bool ITraderRecruitRequest.TryRequestTraderRecruit(ulong targetSteamId) => _domains.TraderRecruit.TryRequest(targetSteamId);

@@ -255,9 +255,17 @@ internal sealed class PluginHost : MonoBehaviour
 	// which is all this host does with the frame.
 	private void Update()
 	{
-		foreach (var service in _cuoServices)
+		_lifecycle?.BeginServiceUpdate();
+		try
 		{
-			RunLifecycle(service, "Update", s => s.Update());
+			foreach (var service in _cuoServices)
+			{
+				RunLifecycle(service, "Update", s => s.Update());
+			}
+		}
+		finally
+		{
+			_lifecycle?.EndServiceUpdate();
 		}
 
 		_onlineUi.Update();

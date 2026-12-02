@@ -345,7 +345,7 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 		// also how "one copy syncs with the host, two extra copies are
 		// unsynced/frozen" appears — the position stream can only drive one
 		// object, so the extras stay kinematic/twitching forever.
-		if (FindWorldItem(w.ItemId) != null) // Unity object — ==
+		if (WorldItemLandingLookup.Contains(w.ItemId))
 		{
 			_log.LogDebug("[ItemSpawn] {Type} (id {ItemId}) already present locally — skipping duplicate materialization.",
 				w.Item.ItemId, w.ItemId);

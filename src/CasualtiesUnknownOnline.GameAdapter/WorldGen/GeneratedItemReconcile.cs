@@ -36,6 +36,7 @@ internal sealed class GeneratedItemReconcile(
 
 	internal GeneratedItemReconcileOutcome Apply(IReadOnlyList<WorldItem> entries)
 	{
+		using (WorldItemLandingLookup.EnterReconcile())
 		using (CallContext.Enter(CallContext.Origin.RemoteApply))
 		{
 			var bound = 0;

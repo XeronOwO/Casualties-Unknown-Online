@@ -144,7 +144,7 @@ records the Runtime owners of reconnect handovers, pending archive claims and co
 The Game Adapter boundary is the same rule on the game-facing side: the Runtime declares the contract,
 `CasualtiesUnknownOnline.GameAdapter` is its only implementation, and
 `Runtime/GameAdapter/IGameAdapter.cs` is the COMPOSITION of seventeen capability ports with no member of
-its own — `IGameIntegrationLifecycle` (the quit broadcast), `IAdapterCapabilityQuery` (the startup
+its own — `IGameIntegrationLifecycle` (the synchronous service-update scope and quit broadcast), `IAdapterCapabilityQuery` (the startup
 capability report), `IWorldPresenceQuery`, `IStartGateState`, `IDragUseCueState` (the drag-use cue),
 `ITraderRecruitRequest`, `INativeInputBlocker`, `IRemoteInventoryPresentation`,
 `IRemoteMedicalPresentation`, `ISpectatorControl`, `IPlayerAnchorQuery`, `IJoinFlowPresentation` (the

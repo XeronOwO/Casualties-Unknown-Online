@@ -107,21 +107,68 @@ per-client logs and distinguish setup time, case time and cleanup.
 
 ## Remaining investigations
 
-1. **Capture a natural boxed-host generation stall.** The last candidate
-   progression run passed with a boxed pair. The intermittent stall remains
-   open as an investigation. On recurrence retain the managed run's last
-   progress rows, per-client phase and log tails, and local thread dumps.
-   Compare with a Steam-initialized desktop host running IP direct before
-   drawing a product conclusion. [Interruption capture](../acceptance/workflow.md#1-entry-and-scope).
-2. **Extend multiplayer profiling to active play.** At native 2560 × 1600,
-   a stationary single host improved from 7.612 to 6.153 ms mean frame time
-   after redundant scene scans were removed. In a stationary 1280 × 720
-   two-client IP run, guest item follow fell by about 5% with no whole-frame
-   change outside the sample spread. The host captured 81 enemies per frame
-   in 0.530 ms, of which 0.442 ms was native reads. Keep the current cadence
-   as the comparison baseline. Use movement, combat or dense shared-item
-   activity for the next measurement, and measure both sides before choosing
-   a change. [Runtime frame baseline](runtime-frame-baseline.md).
+1. **Capture a natural boxed-host stall after Continue.** In the November 29
+   four-client run on game `26666273` and CUO `f973bad443`, both clients had
+   completed native generation and entered `InWorld` before the stall. The
+   host completed world-fact restore at 19:16:17.181, saw the member enter at
+   19:16:39.500 and sent its world-entry snapshots. The last host log was
+   at 19:16:41.481; the member then ended its session at 19:16:56.642 on the
+   15-second host-silence watchdog. This is a post-generation interruption,
+   not evidence that generation hung. No natural thread dump identified the
+   blocked path. [Four-client baseline](../backlog/done/1.0-one-acceptance-run-covers-every-case.md#four-client-baseline).
+   On recurrence retain the last progress rows, each client's phase and log
+   tail, and local thread dumps from a managed run. A two-client pass does
+   not rule out the four-client load or case history of the original incident.
+   [Interruption capture](../acceptance/workflow.md#1-entry-and-scope).
+
+   December 2 focused comparison on game `26666273` and CUO `df7dd2aeb`:
+   both routes use IP direct and a boxed member, with fresh worlds per run.
+
+   | Run | Host route | `layer-panel` | `save-continue` | `save-continue-reentry` | Wall through cleanup |
+   | --- | --- | --- | --- | --- | --- |
+   | `boxed-continue-candidate-20261202-02` | Boxed, no Steam | Pass, 16.6 s | Pass, 52.6 s | Pass, 89.8 s | 202.0 s |
+   | `desktop-continue-candidate-20261202-01` | Desktop, Steam initialized | Pass, 20.7 s | Pass, 63.1 s | Pass, 106.1 s | 229.6 s |
+
+   Neither run reproduced the stall. Both had zero host or member errors
+   during the case windows. Host/member warning counts were 1,125/1,093 for
+   the boxed-host run and 1,149/1,119 for the desktop-host run; Unity sprite
+   tiling accounted for most warnings. The boxed clients logged Steam init
+   errors at startup as expected for this IP-direct fixture. This was not a
+   Steam-lobby check or a performance comparison.
+
+   The preceding Sandboxie service failure reached no client-ready endpoints
+   and recorded no case verdicts. The boxed run after restart confirms the
+   tested launch and IP-direct paths recovered, not that the service failure
+   was diagnosed or that the in-world interruption was fixed.
+
+2. **Profile heavier play when a slowdown warrants it.** On `df7dd2aeb`,
+   moving both players in one IP-direct surface session raised mean frame
+   time by 0.822 ms on the host and 0.723 ms on the guest against the same
+   world's idle windows. This establishes a movement baseline, not a CUO CPU
+   bottleneck. Keep the current sync cadence; measure both roles and CPU
+   scopes under combat or dense shared-item activity if a slowdown recurs.
+   [Active-play readings](runtime-frame-baseline.md#both-players-moving-in-one-ip-direct-world).
+    The later timed surface run found host enemy sync (0.44–0.45 ms/frame)
+    and guest item follow (0.55–0.57 ms/frame) were the largest measured CUO
+    paths for their roles. Neither grew with walking, and the earlier
+    whole-frame movement penalty did not repeat.
+    [Active-play hotspots](runtime-frame-baseline.md#main-thread-hotspots-during-active-play).
+   Increasing the same world's follow table from 246 to 310 items raised
+   guest follow time. Checking native sleep before clearing velocity skipped
+   less than 1% of writes in an ordinary scene and did not reliably help.
+   The call-site breakdown put about three quarters of measured time in
+   lookup and standalone classification, not the correction writes. Within
+   steady-state lookup, the proxy guard cost more than the index; the
+   fallback was not exercised and still covers transition paths.
+   [Item follow under load](guest-item-follow-profile.md). In two transition runs,
+   64 new drops produced one 169–232 ms guest frame, with 101–127 ms in
+   scene fallback. Restored item batches again scanned the scene once per
+   row. The batch-scoped landing guard, tested by linking its source into
+   the isolated candidate, cut the 64-drop case to two enumerations and a
+   55–71 ms guest frame. It leaves the general fallback and sync cadence
+   unchanged. The slowest 1.84–2.40 s generation intervals still need their
+   own measurement; this change does not explain them.
+   [Transition and batch comparison](guest-item-follow-profile.md#batch-scoped-landing-lookup).
 3. **Close any interaction gap needed for the next release.** The audit
    names the missing remote nested-bag UI frame, teammate blood draw and
    cargo-specific actions, and the limits of staged piston coverage.

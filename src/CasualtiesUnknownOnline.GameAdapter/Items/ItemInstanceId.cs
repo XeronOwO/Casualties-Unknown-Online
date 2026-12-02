@@ -71,6 +71,12 @@ public sealed class ItemInstanceId : MonoBehaviour
 		}
 	}
 
+	internal static ulong Read(Item item)
+	{
+		var holder = item.GetComponent<ItemInstanceId>();
+		return holder != null ? holder.Id : 0; // Unity object — ==
+	}
+
 	/// <summary>
 	/// O(1) id → scene object lookup for the item domain. Returns the <see cref="Item"/>
 	/// component that owns this instance id, or false when the id is unknown /
@@ -116,6 +122,11 @@ public sealed class ItemInstanceId : MonoBehaviour
 	{
 		if (_id != 0)
 		{
+			if (ById.ContainsKey(_id))
+			{
+				WorldItemLandingLookup.InvalidateOnDisplacement();
+			}
+
 			ById[_id] = this;
 		}
 	}

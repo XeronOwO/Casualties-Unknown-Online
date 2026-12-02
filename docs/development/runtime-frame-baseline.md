@@ -353,6 +353,43 @@ populations or Steam transport. No product change was kept and no new
 release acceptance is claimed. Cleanup at 141.1 s confirmed the probe
 was removed, both clients exited and the checked user state was unchanged.
 
+## Ten-minute surface IP-direct session
+
+`pair-soak-01` used game `26666273` and Debug
+`0.1.0+7c42dcabc3b09efab7a9735a29e0bc2d47989e5c`, with two isolated clients
+at 1280 × 720 windowed, VSync 1, no explicit cap, muted and at 1× game
+speed. An acceptance-only probe (SHA-256 `E397A32F81FE9684388F135D7E563447969550507AD079BEB33360EB44E6F6EE`)
+timed consecutive `LateUpdate` calls. Before each sample both clients stood
+within 0.4 world units of the same initial surface position. They ran the
+same 12-second left/right input pattern and discarded the first two seconds.
+Between samples they alternated movement and the host spawned seven bandages
+per interval through the native item factory. The two clients stayed in the
+same run. From the first census, samples began after roughly 0, 320 and 639 s.
+
+| Role / window | Frames | Mean / p95 / p99 (ms) | Frames ≥33.3 / ≥50 ms | Travel (units) | Private / working set (MiB) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Host early | 745 | 13.408 / 16.966 / 22.761 | 3 / 3 | 104.2 | 1636.0 / 1378.1 |
+| Host middle | 832 | 12.002 / 17.729 / 24.251 | 5 / 0 | 103.0 | 1628.7 / 1382.8 |
+| Host late | 820 | 12.187 / 17.457 / 25.074 | 3 / 1 | 113.7 | 1662.7 / 1388.5 |
+| Guest early | 767 | 12.959 / 16.492 / 20.769 | 1 / 1 | 106.7 | 1596.7 / 1340.9 |
+| Guest middle | 830 | 12.035 / 17.360 / 24.251 | 0 / 0 | 127.6 | 1595.3 / 1351.2 |
+| Guest late | 818 | 12.225 / 17.252 / 24.232 | 3 / 1 | 139.7 | 1594.3 / 1350.2 |
+
+Both clients counted 274 → 309 → 305 native items and 271 → 306 → 302
+tracked world items. Each counted 81 native animals and 81 enemy table entries
+throughout, no runtime entities or pending entity reports, and 6141–6162
+active objects. The mean did not worsen from the first window to the last;
+p99 was higher on both clients, but the count of ≥50 ms frames did not rise.
+The host's private bytes ended 26.7 MiB higher, the guest's 2.4 MiB lower;
+three process readings do not identify retained objects or establish a leak.
+The same input produced different travel distances, so this is not an identical
+simulation load. It does not rule out degradation over hours, in combat, after
+layer changes or on Steam. There were two Steam startup errors per side, no
+in-world errors, and 9 host / 101 guest warnings across the log. Both clients
+exited after 715.0 s; the probe was removed and checked native files, display
+preferences and Steam processes were unchanged. No performance patch follows
+from these windows alone. The same-scene vanilla/BepInEx/CUO comparison remains open.
+
 ## Guest item follow under a denser drop load
 
 See [guest item follow under load](guest-item-follow-profile.md) for the

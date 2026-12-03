@@ -92,6 +92,53 @@ identify the remaining cost. The scopes narrow where to look next but do not
 identify a removable bottleneck. All four clients exited with the same
 isolation checks as the sweep.
 
+### Generation-state read in ordinary frames
+
+The adapter's `HarmonyTraverse.IsGenerating()` ran about 36 times per frame
+in `solo-surfacedomains-01`. It queried the live `generatingWorld` and
+`instantiatingWorld` flags through two `Traverse` reads when both flags were
+false, the ordinary gameplay case. The flags still need to be read on every
+call: a half-built world must not be treated as ready. The change reads the
+public flag directly and binds a typed field ref once for the private flag;
+it caches the accessor, not the world or the flag value.
+
+Two A/B/B/A runs used the same ground and route controls above, with eight
+18-second windows per run and the same timing hooks in all rows. The fixture
+SHA-256 was `ABD04222B03C3801AC347FEBF8F9DC28E08D7C32348966F40DE1168DBEFB8A67`.
+`solo-surfaceaccessor-01` replaced only the read in-process to test the cause.
+`solo-surfacecandidate-01` instead overlaid the compiled adapter, with no
+replacement patch, on the unchanged CUO baseline. Baseline and candidate
+adapter SHA-256, respectively:
+
+- `3522E10BB2FD79FCB36EE7E763C0D3B7AB8782F14B7114BE7D1F1EDCD82F9949`
+- `4F93DECB672AD7E465FED9D6F7F77E80E05DB33EE5C1EE1E99083F228E18D2A5`
+
+| Comparison | Old read (ms/frame) | New read (ms/frame) | Old largest call in each window (ms) | New largest call in each window (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| In-process replacement | 0.0714–0.0759 | 0.0121–0.0131 | 3.48–3.76 | 0.09–0.12 |
+| Compiled adapter | 0.0756–0.0938 | 0.0134–0.0145 | 3.50–3.63 | 0.06–0.14 |
+
+The compiled comparison preserves the call count and removes roughly
+0.06–0.08 ms per frame from this measured scope. No window recorded a frame
+interval ≥33.3 ms. The same-implementation controls still varied in whole-frame
+time, so these data do not establish an FPS gain of a particular size or the
+cause of an actual gameplay stall. GC collection counts were lower in both
+candidate comparisons, but the counters are process-wide and do not identify
+why any given call took longer.
+
+`pair-pilot-06` used the same compiled adapter on both isolated IP-direct
+clients, with read-only probe SHA-256
+`2E3B428408F4BC22800F6FC99A1C08A65F44859273EAC0EBF1DAA82C6069DF4D`.
+The candidate agreed with independent reads of the two live flags through
+menu (3525 host / 3890 guest observations), generation alone (21 / 21), both
+flags set (17 / 17), and settled world (1722 / 2351). Instantiation alone was
+not observed. Both clients reached the same live run, cleared the start gate
+and stayed in that run through the sample. Both logs recorded Steam startup
+errors in the offline boxes; the guest also reported enemy match-hint
+warnings. Neither log reported an in-world error. This is a start/generation
+regression check, not a descent, restore, or Steam transport check. Both
+clients exited and checked native files, display and Steam were unchanged.
+
 ## Three-way control: startup warning screen
 
 `menu-sweep-02` ran a fresh process for each row, in forward and reverse order.

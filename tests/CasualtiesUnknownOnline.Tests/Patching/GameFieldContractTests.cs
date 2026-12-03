@@ -88,7 +88,8 @@ public class GameFieldContractTests
 		// The world-defining members (HarmonyTraverse — the FieldOfWorld dynamic-name set).
 		("Openable", "code", Kind.Field, typeof(string), "the keypad code — lazy-generated per side otherwise (KeypadCodeTable.EnsureCode, EntitySpawnSync)"),
 		("WorldGeneration", "runSettings", Kind.Field, typeof(Dictionary<string, object>), "STATIC — the layer-switch source (HarmonyTraverse.ReadRunSettings)"),
-		("WorldGeneration", "generatingWorld", Kind.Field, typeof(bool), "the generation flag (HarmonyTraverse.IsGenerating)"),
+		("WorldGeneration", "generatingWorld", Kind.Field, typeof(bool), "the public generation flag (HarmonyTraverse.IsGenerating)"),
+		("WorldGeneration", "instantiatingWorld", Kind.Field, typeof(bool), "the private chunk-instantiation flag (HarmonyTraverse.IsGenerating field ref)"),
 		("WorldGeneration", "worldBlocks", Kind.Field, typeof(ushort[,]), "the block table (HarmonyTraverse.ReadWorldBlocks)"),
 		("WorldGeneration", "loadingObject", Kind.Field, "UnityEngine.GameObject", "the loading-screen holder (HarmonyTraverse.ReadLoadingObject)"),
 		("WorldGeneration", "genRects", Kind.Field, "UnityEngine.RectTransform[]", "the loading-screen rects (HarmonyTraverse.ReadGenRects)"),

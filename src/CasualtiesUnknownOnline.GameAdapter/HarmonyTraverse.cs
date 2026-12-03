@@ -12,6 +12,9 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// </summary>
 internal static class HarmonyTraverse
 {
+	private static readonly AccessTools.FieldRef<WorldGeneration, bool> InstantiatingWorld =
+		AccessTools.FieldRefAccess<WorldGeneration, bool>("instantiatingWorld");
+
 	public static Dictionary<string, object>? ReadRunSettings()
 	{
 		var worldGen = Traverse.Create(typeof(WorldGeneration)).Field("runSettings");
@@ -61,22 +64,15 @@ internal static class HarmonyTraverse
 
 	public static bool IsGenerating()
 	{
-		if (WorldGeneration.world == null) // Unity object — == (is null misses destroyed)
+		var world = WorldGeneration.world;
+		if (world == null) // Unity object — == (is null misses destroyed)
 		{
 			return false;
 		}
 
-		// The native generation state is generatingWorld || instantiatingWorld
-		// (WorldGeneration.cs:937; InstantiateWorld sets both, :3795-3860).
-		// generatingWorld alone is false during the instantiate phase, so a caller
-		// that must not query the half-built scene had a window there.
-		return FieldTrue("generatingWorld") || FieldTrue("instantiatingWorld");
-	}
-
-	private static bool FieldTrue(string name)
-	{
-		var field = Traverse.Create(WorldGeneration.world).Field(name);
-		return field.FieldExists() && field.GetValue<bool>();
+		// Read both flags live. generatingWorld alone is false during chunk
+		// instantiation, when a caller must not query the half-built scene.
+		return world.generatingWorld || InstantiatingWorld(world);
 	}
 
 	/// <summary>

@@ -164,6 +164,16 @@ the client was still on the warning ten seconds later. That did not establish
 an unattended native entry path. No foreground or physical input was taken
 over. There is no pure-vanilla in-world row in this record.
 
+A stock normal-run comparison needs external capture and a verified way to
+enter comparable gameplay without a fixture. The surface generator draws
+its terrain seeds from the live random stream; selecting the same preset
+alone does not match the map. Loading the same native save is not a common
+entry either: the [CUO save patch](../../src/CasualtiesUnknownOnline.GameAdapter/Patches/SaveSystemTryLoadGamePatch.cs)
+returns `false` after `bridge.OnNativeSaveSlot()`, so CUO reads its own world
+archive rather than `save.sv`. With manual entry, repeated fresh maps can
+compare a common start-of-run workload class, but not the same terrain. Keep
+such a comparison separate from the matched-terrain fixture above.
+
 ## Uncapped in-world control: Basic Training
 
 `solo-sweep-01` used BepInEx and the same acceptance-only fixture in both

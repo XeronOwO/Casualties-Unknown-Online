@@ -3,17 +3,94 @@
 Use this record to distinguish loader cost from CUO cost in an offline client.
 For the paired session measurements, see [frame timing as an IP-direct session ages](session-aging-baseline.md).
 
-Both comparisons used isolated copies of game build `26666273` (Unity
+All measurements used isolated copies of game build `26666273` (Unity
 `2022.3.62f3`, native managed assembly SHA-256
 `48C7F2296FC4A659FAAE3B1822884CA5B7FF73D6767EF159E6A6C2BC0B2D38F1`),
 BepInEx `5.4.23.4` where present, and CUO Debug
 `0.1.0+7c42dcabc3b09efab7a9735a29e0bc2d47989e5c` where present. Each window
 was D3D11 at 1280 × 720, with no online session and no foreground activation.
-Timing came from external DXGI ETW: intervals between successful non-test
-Present submissions of the owned process on a single swap chain. These are
-frame submissions, not frames shown by the display. All ten 12-second traces
-had zero reported event or buffer losses and no unmatched Present endpoints.
-No sample recorded a frame interval of 33.3 ms or longer.
+The normal-run section measures Unity frame-loop intervals. The startup and
+tutorial controls use external DXGI ETW: intervals between successful non-test
+Present submissions of the owned process on a single swap chain, not frames
+shown by the display. All fourteen 12-second traces had zero reported event
+or buffer losses, no unmatched Present endpoints and no interval ≥33.3 ms.
+Do not pool Unity and DXGI timing series.
+
+## Normal run: matched surface terrain, idle and moving
+
+`solo-surfacesweep-01` used four fresh processes in loader / CUO / CUO / loader
+order. Every process loaded the same local fixture (SHA-256
+`6D5A292B2C06071BE1F09F9FD85D0622D0F368C1ABA4BFF5A32FB8B5263218D9`);
+only the CUO rows loaded the mod. The fixture starts the game's own
+`paradise` run, answers the training-completion check without writing player
+preferences, and supplies a repeatable random stream for each generation
+iterator. That control changes generation setup in both conditions; neither
+condition is stock. It mutes the client and disables VSync and the frame cap
+in memory. The samples run at 1×, with zoom 22.5, first idle at the drop capsule
+then alternating native horizontal movement every 1.75 s. The sampler reads
+monotonic time between consecutive Unity `LateUpdate` callbacks. Each window
+covered 14.987–14.994 s after settling; all four reported Unity focus without
+taking the OS foreground.
+
+All four generated the same 1024 × 1024 terrain (SHA-256
+`3D3384447647791CE45FB87215691BBA9C9850AAEE611E875C51DB276B52221C`)
+and started at `(0, 502.615)` with the same 97 × 97 local terrain. Every
+movement window reached x from −8.09 to 34.09 and ended within 1.25 world
+units of the others, but total travel varied (145.51–156.46 units) and one endpoint
+had a different local terrain hash. Each world held 49 animals, but 364–374
+native items and 5757–5773 active objects at the sample readbacks. Nearby
+counts were 5–6 items / no animals at idle, and 8–11 items / 0–1 animals at
+movement end. Matching terrain and input is not matching the entire workload.
+
+| Order | Window | Intervals | Mean (ms) | p95 (ms) | p99 (ms) | ≥33.3 / ≥50 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| BepInEx + fixture | Idle | 2094 | 7.1585 | 8.9221 | 10.3583 | 0 / 0 |
+| BepInEx + fixture | Move | 2081 | 7.2053 | 8.8168 | 9.7057 | 0 / 0 |
+| BepInEx + fixture + CUO | Idle | 1904 | 7.8714 | 10.4474 | 12.8113 | 0 / 0 |
+| BepInEx + fixture + CUO | Move | 1764 | 8.4975 | 10.8612 | 12.7776 | 0 / 0 |
+| BepInEx + fixture + CUO | Idle | 1839 | 8.1503 | 10.3263 | 11.6886 | 0 / 0 |
+| BepInEx + fixture + CUO | Move | 1788 | 8.3843 | 10.5994 | 12.3485 | 0 / 0 |
+| BepInEx + fixture | Idle | 2070 | 7.2434 | 8.8903 | 9.9904 | 0 / 0 |
+| BepInEx + fixture | Move | 2009 | 7.4623 | 9.3421 | 11.2444 | 0 / 0 |
+
+Adding CUO was associated with **+0.71 to +0.91 ms idle** and **+0.92 to
++1.29 ms moving** in adjacent forward and reverse trials. An earlier
+same-terrain pilot (`solo-surfacepilot-06`, one pair of 10-second windows)
+had the same direction: +0.99 ms idle and +1.20 ms moving. Two earlier pilots
+had different terrain and routes across conditions; the 17 intervals ≥33.3 ms
+(10 ≥50 ms) on one CUO idle window did not recur in the matched-terrain sweep
+and do not establish a CUO spike. These are normal surface gameplay readings,
+not a pure-vanilla or loader-cost baseline and not evidence for deeper layers
+or combat. No individual operation is implicated by the whole-frame delta.
+All four sweep clients exited; checked native saves, settings, display
+preferences and Steam processes were unchanged.
+
+### Callback cost and repeatability on the surface
+
+`solo-surfacescopes-01` used CUO in all four fresh processes, with callback
+stopwatches off / on / on / off (fixture SHA-256
+`596EBB57FFFD453860C42FD9F38BA6BAE41642B65D06CB2EA0B5E130AA48E881`).
+The terrain, idle position, 364 native items and 49 animals matched; routes
+and nearby activity could vary. The collector did not skip game or CUO
+methods. Full windows were independently recalculated.
+
+| Unity frame time (mean / p95 / p99, ms) | Off 1 | On 1 | On 2 | Off 2 |
+| --- | ---: | ---: | ---: | ---: |
+| Idle | 8.022 / 10.161 / 11.964 | 6.866 / 8.399 / 10.322 | 6.749 / 8.353 / 10.431 | 5.978 / 7.800 / 9.148 |
+| Move | 7.578 / 9.711 / 11.050 | 6.898 / 8.620 / 10.109 | 6.836 / 8.417 / 10.090 | 6.707 / 8.237 / 9.977 |
+
+No interval reached 33.3 ms. Across the four timing-on windows, the sum of
+`PluginHost.Update`, `LateUpdate` and `OnGUI` was 0.465–0.471 ms per frame,
+including 0.327–0.335 ms for the adapter pump and 0.075–0.081 ms for UI Update
+(both nested inside `PluginHost.Update`). The callback scopes include waits
+inside the callbacks; they do not time all CUO hooks called by native game
+methods or separate native simulation, render submission and GPU work. The
+first timing-off process averaged 2.04 ms more than the last while idle and
+0.87 ms more while moving. This spread makes the earlier loader/CUO delta
+unsuitable as a precise cost estimate; subtracting the callback sum would not
+identify the remaining cost. The scopes narrow where to look next but do not
+identify a removable bottleneck. All four clients exited with the same
+isolation checks as the sweep.
 
 ## Three-way control: startup warning screen
 

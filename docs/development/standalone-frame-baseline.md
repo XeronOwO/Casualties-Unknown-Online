@@ -9,12 +9,12 @@ All measurements used isolated copies of game build `26666273` (Unity
 BepInEx `5.4.23.4` where present, and CUO Debug
 `0.1.0+7c42dcabc3b09efab7a9735a29e0bc2d47989e5c` where present. Each window
 was D3D11 at 1280 × 720, with no online session and no foreground activation.
-The normal-run section measures Unity frame-loop intervals. The startup and
-tutorial controls use external DXGI ETW: intervals between successful non-test
-Present submissions of the owned process on a single swap chain, not frames
-shown by the display. All fourteen 12-second traces had zero reported event
-or buffer losses, no unmatched Present endpoints and no interval ≥33.3 ms.
-Do not pool Unity and DXGI timing series.
+The normal-run section uses Unity frame-loop intervals and a separate external
+DXGI ETW comparison. DXGI measures intervals between successful non-test Present
+submissions of the owned process on a single swap chain, not frames shown by
+the display. The startup and tutorial controls also use DXGI; their fourteen
+12-second traces had zero reported event or buffer losses, no unmatched
+Present endpoints and no interval ≥33.3 ms. Do not pool Unity and DXGI series.
 
 ## Normal run: matched surface terrain, idle and moving
 
@@ -64,6 +64,38 @@ not a pure-vanilla or loader-cost baseline and not evidence for deeper layers
 or combat. No individual operation is implicated by the whole-frame delta.
 All four sweep clients exited; checked native saves, settings, display
 preferences and Steam processes were unchanged.
+
+### External measurement on the same surface
+
+`solo-surfaceetw-02` repeated the common generation, uncapped settings and
+native movement controls with fresh processes in CUO / loader / loader / CUO
+order. All four used fixture SHA-256
+`ABD04222B03C3801AC347FEBF8F9DC28E08D7C32348966F40DE1168DBEFB8A67`;
+its callback and local frame stopwatches and replacement patches were off.
+CUO used the original build above, not the adapter candidate below. Each
+15-second idle and moving window was independently recomputed from DXGI
+Present events paired before selecting starts inside the window. All eight
+used interval 0 on one swap chain and had zero lost buffers or events, no
+unmatched endpoints and no intervals ≥33.3 ms or ≥50 ms.
+
+| Order | Idle submissions | Idle mean / p95 / p99 (ms) | Moving submissions | Moving mean / p95 / p99 (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| BepInEx + fixture + CUO | 2069 | 7.2529 / 8.7258 / 10.3703 | 2005 | 7.4803 / 9.1975 / 11.0152 |
+| BepInEx + fixture | 2296 | 6.5358 / 7.9520 / 8.9363 | 2283 | 6.5693 / 7.8750 / 8.6697 |
+| BepInEx + fixture | 2250 | 6.6674 / 8.1009 / 9.0513 | 2211 | 6.7839 / 8.2254 / 9.6563 |
+| BepInEx + fixture + CUO | 2031 | 7.3861 / 9.2607 / 10.8583 | 1968 | 7.6221 / 9.4736 / 11.3418 |
+
+The full terrain matched the earlier surface sweep. All four started at
+x=0, y=502.615–502.616 and ended at `(34.085, 471.616)`; local terrain
+matched within each endpoint, and the route readback showed 166.35–168.06
+units of travel. All four started with 49 animals, 6 nearby items and no
+nearby animals; CUO had 364 native items and 5766 objects versus 369 and
+5760 with the loader and fixture alone. This repeats the direction seen in
+Unity timing without a frame-loop sampler: adjacent differences were
+**+0.72 ms idle** and **+0.84 to +0.91 ms moving**. It does not isolate
+which code, rendering or scheduling work accounts for the difference and
+is still not a stock three-way gameplay comparison. All clients exited;
+checked native settings, saves, display and Steam were unchanged.
 
 ### Callback cost and repeatability on the surface
 

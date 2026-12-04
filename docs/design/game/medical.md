@@ -156,6 +156,12 @@ window logged errors. Cleanup completed in 94.9 s and left Steam, display and
 the checked native files unchanged. These checks did not cover Steam transport
 or the separate total-container-weight limit.
 
+### Registered Release regression
+
+`rc-06` used game `26666273` and Release `0.1.0+30db1de64dcaa8dab7fbe4da6785c8ea7ca8ad30` from the candidate ZIP (SHA-256 `D7072A3012C810DF3B19D2EEBE4B6D8AEC5FC60F7F0CD0F2CCFB23BCB2D3056C`). All nine core cases and five focused cases passed on boxed IP-direct clients: `medical-chart`, `medical-injection`, `medical-blood-draw`, `remote-backpack-refresh` and `remote-backpack-nested`. The suite took 280.4 s, or 335.7 s through cleanup. Both clients logged zero errors (89 host and 146 member warnings, including 15 and 2 outside the cases). Clients and listeners closed; Steam, display and the checked native files matched the baseline.
+
+The registered [blood-draw case](../../../tests/CasualtiesUnknownOnline.AcceptanceSuite/Cases/MedicalBloodDrawCase.cs) took 16.6 s with 2 warnings per client. It opens the actual Players control, positions the virtual pointer before staging pickup, confirms the live centre predicate, then runs the native release. The same carried bag filled from 0 or 250 to 750 ml. The host settled the two donor readings at 70 and 80 (native 70.059 and 80.058); neither draw changed the operator's blood beyond the fixture tolerance. This is not a physical-input replay or a Steam check. The earlier rows cover full bags, unconscious donors and other bag variants separately.
+
 ## Embedded cargo on the wound chart
 
 In 1.0.2 the chart renders `cargoImage.enabled = this.body.hasCargo`

@@ -55,16 +55,10 @@ internal static class LocalUseItemEligibility
 
 	/// <summary>
 	/// The world drag's question — the cross-player form of USING an item from the
-	/// inventory — asked as the inventory entry's own families: wear, the injection
-	/// refusal, drink and solid food, never a limb rule (decision 246). A limb tool
-	/// and a topical carrier are deliberately absent: their native call site is the
-	/// wound view's release, which carries the limb the operator picked, and
-	/// <see cref="IsMedicalLimbUseItem"/> is their entry.
-	/// <para>
-	/// The injection family is admitted only so the host can refuse it BY NAME: its
-	/// native use action draws blood into the operator's bag, which is the one thing
-	/// this gesture must never run.
-	/// </para>
+	/// inventory — asked as the inventory entry's own families: wear, blood draw,
+	/// the injection refusal, drink and solid food. Only blood draw can use an
+	/// empty item. A limb tool and a topical carrier are deliberately absent:
+	/// their native entry is the wound view's release (decision 246).
 	/// </summary>
 	public static bool IsUseItem(Item item, ILimbUseSemantics limbSemantics, IConsumeSemantics consumeSemantics, IWearSemantics wearSemantics, ISolidFoodSemantics solidFoodSemantics)
 	{

@@ -81,11 +81,21 @@ then 1.287 with 10.0 s left. The operator stayed at zero radiation with no timer
 The native inventory use for `bloodbag` and `bloodbaghuman` calls `Item.DrawBlood`
 (`Item.cs:2086-2089`, `:2262-2265`, `:7935-7951`). It fills the bag's free space
 from the selected body; the wound-view action instead calls `Inject(limb, 375f)`
-(`Item.cs:2076-2085`). One is not a substitute for the other. CUO's
-[one-shot use](../../../src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerItemUseExecution.cs)
-refuses injectable containers rather than running their inventory action against
-a teammate. The [drink-measurement record](../../evidence/acceptance/drink-measurement-destructive-use-action-20261024-a.md)
-covers the separate non-injectable refill refusal.
+(`Item.cs:2076-2085`). One is not a substitute for the other.
+
+Drag your own blood bag onto the centre of a living teammate's displayed backpack.
+The [host](../../../src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerItemUseExecution.cs)
+checks the room's existing access rule, sight, the operator's ability to use the
+bag, and its authoritative owner and revision. The donor can be unconscious if
+alive. The host adds blood to the existing bag and subtracts its free volume
+in ml divided by 25 from the donor in one result; it does not run the bag's
+native draw on a display clone. A full bag does not draw. The donor's client
+applies the blood volume and native puncture and sound; the bag stays with its
+operator unless the original container's weight rule ejects it. Wound-view
+injection remains separate. There is no player confirmation prompt; see the
+[deferred consent design](../../backlog/future/1.0-cross-player-item-use-has-no-consent.md).
+
+### Before support
 
 On game build `26666273` and Debug `0.1.0+daf3ef56b282a198dc0e476292b6b402a68578d9`,
 `blood-03` used one boxed IP pair. Each operator opened the teammate's backpack
@@ -105,10 +115,33 @@ It did not perform the initial pointer pickup or press the release key.
 The two release windows counted host/member warnings of 1/0 and 1/1, all
 expected refusal lines, and zero errors. The run took 85.5 s through cleanup;
 Steam, display and the checked native files were unchanged. This verifies
-refusal without a draw through the displayed-pack centre, not a supported
-teammate draw, an empty bag, a wound-view injection, or Steam transport.
+the original refusal without a draw through the displayed-pack centre. The
+[drink-measurement record](../../evidence/acceptance/drink-measurement-destructive-use-action-20261024-a.md)
+covers a separate historical refusal for non-injectable refills.
 
-## Prosthesis repair in 1.0.2
+### Supported draw and controls
+
+On game build `26666273`, Debug `0.1.0+71716de0151a48a2ac9e0ddf2140d4b19f53b2ce`,
+`blood-08` repeated the Players-tab and native release path. Setup staged the
+held bag, not the release decision. Each accepted draw had one host result;
+the bag's native state and kernel row agreed and kept the same carried owner.
+
+| Operator → donor | Bag ml | Donor blood at commit | Donor's native readback |
+| --- | ---: | ---: | ---: |
+| Host → conscious member | 0 → 750 | 100.000 → 70.000 | 70.028 |
+| Member → conscious host | 250 → 750 | 100.000 → 80.000 | 80.021 |
+| Host → living unconscious member | 0 → 750 | 71.350 → 41.350 | 41.373, still alive and unconscious |
+| Host → member, full bag | 750 → 750 | No draw result; named refusal | 70.827 → 70.891 (normal drift) |
+
+The unconscious fixture staged brain health and consciousness at 24, and read
+back `alive=true`, `conscious=false` on the donor and the host's saved row.
+The native self-use control called `Body.UseItem` on a local empty bag: 0 → 750
+ml, blood 81.129 → 51.137. Separately, `blood-09` passed `medical-injection`
+in 9.9 s: 20 ml via the wound view, patient opiate 0 → 83.892, blood stayed at
+100, one member warning and no errors. Both runs closed their own clients and
+listeners and left Steam, display and the checked native files unchanged.
+`blood-08` took 127.3 s through cleanup. The draw check did not cover Steam
+transport, `bloodbaghuman` live, or an overweight parent. in 1.0.2
 
 Both repair branches in `ProsthesisRepairMinigame.Update` clamp material condition to zero
 when a successful patch leaves 0.02 or less. On Debug `8bdad1345` and game build `26666273`,

@@ -16,7 +16,8 @@ definition.
 | Family | The item's own action looks like | Used on another player as |
 |---|---|---|
 | **Wear** | the item is wearable and carries a desired limb or slot | placed on the target body |
-| **Injection** | the item is a container whose action draws or injects liquid | refused on the drag; belongs to the medical operation |
+| **Blood draw** | the native inventory action fills the bag from the selected body | drag your bag to the displayed teammate's use centre; the host settles the bag fill and blood debit together |
+| **Injection** | the limb action injects liquid | not an inventory drag; belongs to the medical operation |
 | **Topical** | the item's limb action applies a dose to a limb | applied to the wound view's selected limb |
 | **Drink** | the item's use action reaches the container's drink path | the drinker's own client runs the drink |
 | **Solid food** | the item's use action eats | the eater's own client runs the eat |
@@ -35,7 +36,7 @@ These are behaviours the corpus records because a mechanic must reproduce them, 
 | `pancake` | eats a portion, adds happiness, adds sickness, reduces its condition by one bite, plays the eating sound and a talker reaction |
 | `stonefruitclosed` | costs stamina and energy, adds pain, drops the item from the body, consumes itself and picks up an instantiated `stonefruitopen` in its place |
 | `waterbottle` (and other drinkable containers) | drinks through the container's own drink path, applying each liquid stack's own effect to the drinker |
-| blood bags | draw blood into the bag rather than injecting, which is why an injectable container is not a drag-use item |
+| blood bags | [draw blood into the bag](../game/medical.md#teammate-blood-draw-in-102) with the inventory action; injection is the separate limb action |
 
 An item that consumes itself and replaces itself is the sharpest case in the corpus: the replacement is created by the
 game and must be registered like any other created item, and every step of it reads the body's own slots.

@@ -23,10 +23,9 @@ that entered the body.
   stands: "the definition-level drink classification landed (the action is refused by name BEFORE anything runs)". A
   definition whose action never reaches the container's drink path — `liquidcentrifuge` is the record's cited case — is
   refused unrun instead of being tried out.
-- The blood bags are why that order matters: "Both are `usable = true` … and their `useAction` is
-  `Item.DrawBlood(item.GetComponent<WaterContainerItem>(), body.limbs[1])` … which really writes:
-  `limb.body.bloodVolume -= spaceLeft / 25f`". Running such an action to find out what it does drains a patient, so an
-  injectable container is not a drink and its action is never run by this entry.
+- A blood bag's inventory action is [blood draw](../game/medical.md#teammate-blood-draw-in-102), not drink, even
+  if the bag was refilled with a non-injectable liquid. The host settles that separate action without running the
+  blood-drawing delegate as a drink measurement. The wound-view injection remains a separate action.
 - A measure that cannot reach the item's own instructions is refused rather than guessed at.
 - **A mixed container applies every usable stack, in proportion — a drink is a MIX.** `WaterContainerItem.Drink`
   (`WaterContainerItem.cs:198-215`) takes `amount = 100f` by default, splits it with `CalculateDrain` "`Mathf.Min(amount,

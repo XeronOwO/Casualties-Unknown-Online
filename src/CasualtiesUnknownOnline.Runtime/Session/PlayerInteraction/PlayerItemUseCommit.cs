@@ -45,13 +45,7 @@ internal sealed class PlayerItemUseCommit(
 		SyncItemRecord(owner, itemInstanceId, newItem, destroyed, movedToTheTarget);
 	}
 
-	/// <summary>
-	/// The owner's authoritative character snapshot with the post-use item in it.
-	/// Split from <see cref="SyncItemRecord"/> because the one-shot chain writes the
-	/// TARGET's snapshot between the two and that order is part of its behaviour: the
-	/// version that ran both halves in one call moved the target's save after the item
-	/// record's sync, which no family had ever done.
-	/// </summary>
+	/// <summary>Refresh both character snapshots after the paired draw is accepted and before it is published.</summary>
 	internal void SaveBloodDraw(ulong owner, ulong donor, CharacterDataMsg ownerAfter, CharacterDataMsg donorAfter, ulong bagId, CharacterItemMsg filled)
 	{
 		_characters.SaveCharacterData(owner, ownerAfter);
@@ -82,6 +76,7 @@ internal sealed class PlayerItemUseCommit(
 
 	internal ItemState? FindAuthoritativeItem(ulong itemId) => _kernelAuthority.FindItem(itemId);
 
+	/// <summary>Save the operator's item separately so the one-shot chain can save the target before syncing the item record.</summary>
 	internal void SaveOwnerSnapshot(ulong owner, ulong itemInstanceId, CharacterItemMsg newItem, bool destroyed)
 	{
 		if (_characters.GetCharacterData(owner) is not { } ownerData)

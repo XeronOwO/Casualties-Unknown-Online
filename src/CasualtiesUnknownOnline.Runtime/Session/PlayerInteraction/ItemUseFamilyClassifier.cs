@@ -16,13 +16,10 @@ namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 /// <c>ItemInfo.useAction</c>) has no limb to carry, while the wound view's release
 /// (<c>PlayerCamera.ApplyWoundItem</c> → <c>useLimbAction</c> /
 /// <c>WaterContainerItem.ApplyToLimb</c>) asks them. Within an entry the order is
-/// the one the host's chain dispatches in: the injection refusal first, because a
-/// usable liquid container can also be injectable (a blood bag's own use action
-/// draws blood) and the drink measurement must not run that action. That refusal is
-/// keyed on the STACKS; a usable container whose stacks carry no injectable flag is
-/// a drink by its own data, and the drink measurement classifies the DEFINITION
-/// before running it, so a non-drink action is refused unrun
-/// (`done/drink-measurement-destructive-use-action.md`).
+/// the one the host's chain dispatches in. Inventory blood draw is recognized by
+/// the item's native use action, before reading the stacks for the injection
+/// refusal. The drink path still checks the definition before running a delegate;
+/// a non-drink action is refused unrun.
 /// </para>
 /// <para>
 /// An item whose data satisfies one entry's family and the other entry's is not a
@@ -55,10 +52,8 @@ public static class ItemUseFamilyClassifier
 
 	/// <summary>
 	/// The inventory use's families and nothing else: native <c>Body.UseItem</c> runs
-	/// the item's own <c>useAction</c>, so the rules asked here are the wear placement,
-	/// the injection refusal (admitted only so the host can refuse it BY NAME before
-	/// an injectable container's destructive action is measured), the drink and the
-	/// eat. The topical and limb-tool rules are absent ON PURPOSE — their native call
+	/// the item's own <c>useAction</c>, so the rules asked here are wear placement,
+	/// blood draw, the injection refusal, drink and eat. The topical and limb-tool rules are absent ON PURPOSE — their native call
 	/// site is the wound view's release, whose limb this gesture cannot carry
 	/// (decision 246) — so the item's own data can never route a world drag through a
 	/// limb action.

@@ -140,8 +140,21 @@ ml, blood 81.129 → 51.137. Separately, `blood-09` passed `medical-injection`
 in 9.9 s: 20 ml via the wound view, patient opiate 0 → 83.892, blood stayed at
 100, one member warning and no errors. Both runs closed their own clients and
 listeners and left Steam, display and the checked native files unchanged.
-`blood-08` took 127.3 s through cleanup. The draw check did not cover Steam
-transport, `bloodbaghuman` live, or an overweight parent.
+`blood-08` took 127.3 s through cleanup.
+
+On the same game build and Debug `0.1.0+ab0f8afd2a8e5dd1f9ca86c1a4915c0d8f3a9f4a`,
+`blood-12` exercised `bloodbaghuman` through the same centre release. The host's
+empty bag `1086626725889` filled to 750 ml, stayed with the host and committed
+the member's blood from 100.000 to 70.000 (native readback 70.005). In the reverse
+direction, the bag `13100143955` started inside the member's duffel. The fixture
+set a per-item limit of 0.500; the bag weighed 0.100 empty and 1.250 after the
+draw. The host committed blood 100.000 → 70.000 (native readback 70.007), and
+that same bag changed from Contained to World with 750 ml. Each client saw one
+unparented instance of it on the ground. A host warning in the ejection window
+reported the duffel contents changing on the next snapshot; neither release
+window logged errors. Cleanup completed in 94.9 s and left Steam, display and
+the checked native files unchanged. These checks did not cover Steam transport
+or the separate total-container-weight limit.
 
 ## Embedded cargo on the wound chart
 

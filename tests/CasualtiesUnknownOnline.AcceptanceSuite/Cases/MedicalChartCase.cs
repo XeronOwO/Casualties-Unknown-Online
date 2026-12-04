@@ -142,6 +142,51 @@ internal sealed class MedicalChartCase : AcceptanceCase
 		Require(!Boolean(panel, "sleepImageActive"), "the member's panel presents the local-only sleep icon");
 		Require(!Boolean(panel, "workoutActive"), "the member's panel presents the local-only workout list");
 		Require(!Boolean(panel, "handSwapGraphicEnabled"), "the HUD hand-swap graphic stays drawn for the member's chart");
+
+		var ownerBefore = await context.MemberRecipeAsync("cargo-pod", cancellationToken, ("mode", "read"));
+		Require(Boolean(ownerBefore, "ok") && !Boolean(ownerBefore, "cargo"), "expected a cargo-free member: " + Raw(ownerBefore));
+		try
+		{
+			var implanted = await context.MemberRecipeAsync("cargo-pod", cancellationToken, ("mode", "implant"));
+			context.Read("member implanted cargo", implanted);
+			Require(Boolean(implanted, "cargo") && Boolean(implanted, "cargoVisible"), "native cargo setup failed: " + Raw(implanted));
+			await AssertCargoAsync(context, expected: true, cancellationToken);
+		}
+		finally
+		{
+			var removed = await context.MemberRecipeAsync("cargo-pod", cancellationToken, ("mode", "remove"));
+			context.Read("member removed cargo", removed);
+			Require(Boolean(removed, "ok") && !Boolean(removed, "cargo") && !Boolean(removed, "cargoVisible"),
+				"native cargo cleanup failed: " + Raw(removed));
+		}
+
+		await AssertCargoAsync(context, expected: false, cancellationToken);
+	}
+
+	private static async Task AssertCargoAsync(CaseContext context, bool expected, CancellationToken cancellationToken)
+	{
+		using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+		timeout.CancelAfter(TimeSpan.FromSeconds(8));
+		JsonElement? sample = null;
+		try
+		{
+			while (true)
+			{
+				sample = await context.RecipeAsync("panel-controls", timeout.Token);
+				if (Boolean(sample, "viewOpen") && Boolean(sample, "remoteFocus") && Boolean(sample, "chartHasCargo") == expected
+					&& Boolean(sample, "cargoIconVisible") == expected)
+				{
+					context.Read($"same remote chart, cargo={expected}", sample);
+					return;
+				}
+
+				await Task.Delay(TimeSpan.FromMilliseconds(150), timeout.Token);
+			}
+		}
+		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+		{
+			throw new AssertionException($"the open member chart never reflected cargo={expected}: {Raw(sample)}");
+		}
 	}
 
 	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";

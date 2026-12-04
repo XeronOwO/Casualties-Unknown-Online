@@ -1,7 +1,7 @@
 // recipe: panel-controls
 // args: none
 // serves: the acceptance-suite case medical-chart (what the panel presents while a remote focus is open)
-// returns: ok, viewOpen, remoteFocus, displayBody, chartBody, limbRows, limbShown, title, napFound, napActive, sleepImageActive, workoutFound, workoutActive, handSwapFound, handSwapActive, error, detail
+// returns: ok, viewOpen, remoteFocus, displayBody, chartBody, chartHasCargo, cargoIconVisible, limbRows, limbShown, title, napFound, napActive, sleepImageActive, workoutFound, workoutActive, handSwapFound, handSwapActive, error, detail
 //
 // Reads the three local-only surfaces the ticket hides - the nap control (`WoundView.napbutton`) with its sleep-state icon, the
 // workout list (`WoundView.workoutList`) and the HUD main/off-hand switch (`PlayerCamera.handSwapImage`) - as the game itself
@@ -83,6 +83,8 @@
 		+ ",\"remoteFocus\":" + (remoteFocus ? "true" : "false")
 		+ ",\"displayBody\":\"" + displayBody + "\""
 		+ ",\"chartBody\":\"" + chartName + "\""
+		+ ",\"chartHasCargo\":" + (chartBody != null && chartBody.hasCargo ? "true" : "false")
+		+ ",\"cargoIconVisible\":" + (view.cargoImage != null && view.cargoImage.isActiveAndEnabled ? "true" : "false")
 		+ ",\"chartX\":" + chartX.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
 		+ ",\"chartY\":" + chartY.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
 		+ ",\"bleedSum\":" + bleedSum.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)

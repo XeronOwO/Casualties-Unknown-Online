@@ -1,6 +1,6 @@
 // recipe: cargo-pod
 // args: mode=s
-// serves: cargo-pod
+// serves: cargo-pod, medical-chart
 // returns: ok, depth, bodyInstance, cargo, cargoVisible, ready, started, inRange, podX, podY, radius, regenerating, error
 // Use the generated pod and its real OnUse entry. Implant and placement stage the local body only.
 ((System.Func<string>)(() => {
@@ -20,6 +20,9 @@
 	if (mode == "implant") {
 		body.EmbedCargo();
 		body.Heal(false);
+	}
+	if (mode == "remove") {
+		body.RemoveCargo();
 	}
 	var radius = pod == null ? 0f : 10f * pod.GetComponent<UsableObject>().rangeMultiplier;
 	var inRange = pod != null && UnityEngine.Vector2.Distance(body.transform.position, pod.transform.position) < radius;

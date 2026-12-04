@@ -281,6 +281,8 @@ internal sealed class RemoteMedicalCoordinator(
 		RemoteCharacterPresentation.State? presentation = null)
 	{
 		presentation ??= RemoteCharacterPresentation.State.From(data);
+		// WoundView reads the displayed body's flag, not the viewer's cloned value.
+		body.hasCargo = data.HasCargo == true;
 		if (data.Health is { } health)
 		{
 			_mapper.Map(health, body);

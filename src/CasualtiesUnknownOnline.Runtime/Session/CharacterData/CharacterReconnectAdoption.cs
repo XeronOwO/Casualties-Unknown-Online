@@ -6,98 +6,53 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 
 /// <summary>
-/// The live character table is keyed by the transport peer id, while the archive
-/// is keyed by the stable player key (IP-direct: the display name). A reconnect
-/// gets a NEW transport id, so the hand-back lookup misses and the guest becomes a
-/// new player — losing its carried items, including their colours.
-///
-/// This rule finds the ONE old presence that is the same player by display name,
-/// only while that old presence is no longer in the world. It never guesses:
-/// two present players with the same name, or an old owner still playing, refuse.
+/// IP-direct reconnects allocate a new transport peer ID. The live character may
+/// move from its previous peer only when the persistent client identity matches.
+/// The display name remains a compatibility key for two identity-less peers;
+/// it cannot override a known identity or disambiguate multiple matches.
 /// </summary>
 internal static class CharacterReconnectAdoption
 {
 	internal static ulong? FindSource(
-		ulong newPeer,
-		string? displayName,
+		ReconnectCandidate returning,
 		IReadOnlyList<ReconnectCandidate> members,
-		IReadOnlyCollection<ulong> savedPeers,
-		IReadOnlyDictionary<ulong, string>? savedNames = null)
+		IReadOnlyDictionary<ulong, ReconnectCandidate> saved)
 	{
-		if (string.IsNullOrWhiteSpace(displayName))
+		bool Matches(ReconnectCandidate candidate) =>
+			returning.ClientIdentity.Length > 0 || candidate.ClientIdentity.Length > 0
+				? string.Equals(returning.ClientIdentity, candidate.ClientIdentity, StringComparison.Ordinal)
+				: !string.IsNullOrWhiteSpace(returning.DisplayName)
+					&& string.Equals(returning.DisplayName.Trim(), candidate.DisplayName.Trim(), StringComparison.OrdinalIgnoreCase);
+
+		// An active owner precludes adoption, even if it has not reported a snapshot.
+		if (members.Any(member => member.PeerId != returning.PeerId && member.InWorld && Matches(member)))
 		{
 			return null;
 		}
 
-		var name = displayName!.Trim();
 		ulong? source = null;
-		foreach (var member in members)
+		foreach (var row in saved.Values)
 		{
-			if (member.PeerId == newPeer || !member.Handshaken)
+			if (row.PeerId == returning.PeerId || !Matches(row))
 			{
 				continue;
 			}
 
-			if (!string.Equals(member.DisplayName?.Trim(), name, StringComparison.OrdinalIgnoreCase))
-			{
-				continue;
-			}
-
-			// The old owner still in the world is a different player, not a reconnect.
-			if (member.InWorld)
+			var presence = members.FirstOrDefault(member => member.PeerId == row.PeerId);
+			if (presence is not null && (!presence.Handshaken || presence.InWorld || !Matches(presence)))
 			{
 				return null;
 			}
 
-			if (!savedPeers.Contains(member.PeerId))
-			{
-				continue;
-			}
-
 			if (source is not null)
 			{
-				return null; // two old same-name presences: do not guess
+				return null;
 			}
 
-			source = member.PeerId;
+			source = row.PeerId;
 		}
 
-		// The old presence may already be gone (the guest left the session before
-		// reconnecting): the store remembers the name each report arrived under, so
-		// the same one-match rule still applies over the saved table.
-		return source ?? (savedNames is null ? null : FindSourceByName(displayName, savedNames, members, newPeer));
-	}
-
-	/// <summary>
-	/// The fallback for a presence that already left the session: the one saved row whose
-	/// recorded name matches, and whose old transport is gone or out of the world. The new
-	/// peer's own row is not a second match — its first report arrives before this hand-back
-	/// and would otherwise make the name look ambiguous.
-	/// </summary>
-	internal static ulong? FindSourceByName(
-		string? displayName,
-		IReadOnlyDictionary<ulong, string> savedNames,
-		IReadOnlyList<ReconnectCandidate> members,
-		ulong newPeer)
-	{
-		if (string.IsNullOrWhiteSpace(displayName))
-		{
-			return null;
-		}
-
-		var name = displayName!.Trim();
-		var matches = savedNames
-			.Where(pair => pair.Key != newPeer && string.Equals(pair.Value?.Trim(), name, StringComparison.OrdinalIgnoreCase))
-			.Select(pair => pair.Key)
-			.ToList();
-		if (matches.Count != 1)
-		{
-			return null;
-		}
-
-		var candidate = matches[0];
-		var oldPresence = members.FirstOrDefault(member => member.PeerId == candidate);
-		return oldPresence is null || !oldPresence.InWorld ? candidate : null;
+		return source;
 	}
 
 	/// <summary>

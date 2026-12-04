@@ -150,6 +150,7 @@ public class CharacterDataStoreTests
 		{
 			var control = (ISessionControl)host.Session;
 			var old = control.GetOrCreateMember(GuestId);
+			((FakeTransportIdentity)host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = true;
 			old.DisplayName = "Guest";
 			old.Handshaken = true;
 			old.InWorld = false;
@@ -189,6 +190,7 @@ public class CharacterDataStoreTests
 		{
 			var control = (ISessionControl)host.Session;
 			var old = control.GetOrCreateMember(GuestId);
+			((FakeTransportIdentity)host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = true;
 			old.DisplayName = "Guest";
 			old.Handshaken = true;
 			old.InWorld = false;
@@ -228,6 +230,7 @@ public class CharacterDataStoreTests
 			old.DisplayName = "Guest";
 			old.Handshaken = true;
 			old.InWorld = false;
+			((FakeTransportIdentity)host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = true;
 
 			var store = host.Services.GetRequiredService<CharacterDataStore>();
 			store.SaveCharacterData(GuestId, new CharacterDataMsg
@@ -260,14 +263,18 @@ public class CharacterDataStoreTests
 		{
 			var store = host.Services.GetRequiredService<CharacterDataStore>();
 			var session = (ISessionControl)host.Session;
-			session.GetOrCreateMember(GuestId).DisplayName = "Returning member";
+			((FakeTransportIdentity)host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = true;
+			var original = session.GetOrCreateMember(GuestId);
+			original.DisplayName = "Returning member";
+			original.ClientIdentity = "11111111111111111111111111111111";
 			store.SaveCharacterData(GuestId, Snapshot(GuestId));
 			host.Session.RemoveMember(GuestId, "test reconnect");
 			MarkHostInWorld(host);
 
 			const ulong firstReconnect = 3001;
 			var first = session.GetOrCreateMember(firstReconnect);
-			first.DisplayName = "Returning member";
+			first.DisplayName = "Renamed member";
+			first.ClientIdentity = original.ClientIdentity;
 			first.Handshaken = true;
 			store.SendSavedCharacter(firstReconnect);
 			var restored = Assert.IsType<CharacterDataMsg>(store.GetSavedCharacter(firstReconnect));
@@ -276,7 +283,8 @@ public class CharacterDataStoreTests
 
 			const ulong secondReconnect = 4001;
 			var second = session.GetOrCreateMember(secondReconnect);
-			second.DisplayName = "Returning member";
+			second.DisplayName = "Renamed again";
+			second.ClientIdentity = original.ClientIdentity;
 			second.Handshaken = true;
 			store.SendSavedCharacter(secondReconnect);
 
@@ -284,6 +292,41 @@ public class CharacterDataStoreTests
 			Assert.Equal(secondReconnect, returned.OwnerSteamId);
 			Assert.Equal("flashlight", Assert.Single(returned.Items).ItemId);
 			Assert.Equal(12.5f, returned.Position?.X);
+		}
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void SendSavedCharacter_ContinueKeepsBothPresentSameNameCharacters(bool ipDirect)
+	{
+		const ulong otherPeer = 3001;
+		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		using (host)
+		using (guest)
+		{
+			((FakeTransportIdentity)host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = ipDirect;
+			host.Steam.LobbyMembers = [HostId, GuestId, otherPeer];
+			var session = (ISessionControl)host.Session;
+			var first = session.GetOrCreateMember(GuestId);
+			first.DisplayName = "Twin";
+			first.ClientIdentity = "11111111111111111111111111111111";
+			first.Handshaken = true;
+			var second = session.GetOrCreateMember(otherPeer);
+			second.DisplayName = first.DisplayName;
+			second.ClientIdentity = "22222222222222222222222222222222";
+			second.Handshaken = true;
+
+			var store = host.Services.GetRequiredService<CharacterDataStore>();
+			store.SaveCharacterData(GuestId, new CharacterDataMsg { OwnerSteamId = GuestId, Items = [new CharacterItemMsg { ItemId = "bandage", ColorSwatch = 5 }] });
+			store.SaveCharacterData(otherPeer, new CharacterDataMsg { OwnerSteamId = otherPeer, Items = [new CharacterItemMsg { ItemId = "bandage", ColorSwatch = 7 }] });
+			store.SendSavedCharacter(GuestId, runEntry: true);
+			store.SendSavedCharacter(otherPeer, runEntry: true);
+
+			Assert.Equal(5, Assert.Single(Assert.IsType<CharacterDataMsg>(store.GetSavedCharacter(GuestId)).Items).ColorSwatch);
+			Assert.Equal(7, Assert.Single(Assert.IsType<CharacterDataMsg>(store.GetSavedCharacter(otherPeer)).Items).ColorSwatch);
+			Assert.True(session.TryGetMember(GuestId, out _));
+			Assert.True(session.TryGetMember(otherPeer, out _));
 		}
 	}
 
@@ -760,6 +803,7 @@ public class CharacterDataStoreTests
 
 			var control = (ISessionControl)host.Session;
 			var old = control.GetOrCreateMember(GuestId);
+			((FakeTransportIdentity)host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = true;
 			old.DisplayName = "Guest";
 			old.Handshaken = true;
 			old.InWorld = false;
@@ -858,6 +902,7 @@ public class CharacterDataStoreTests
 
 			var control = (ISessionControl)host.Session;
 			var old = control.GetOrCreateMember(GuestId);
+			((FakeTransportIdentity)host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = true;
 			old.DisplayName = "Guest";
 			old.Handshaken = true;
 			old.InWorld = false;
@@ -911,9 +956,11 @@ public class CharacterDataStoreTests
 
 			var control = (ISessionControl)host.Session;
 			var old = control.GetOrCreateMember(GuestId);
+			((FakeTransportIdentity)host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = true;
 			old.DisplayName = "Guest";
 			old.Handshaken = true;
 			old.InWorld = false;
+			((FakeTransportIdentity)host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = true;
 			var reconnected = control.GetOrCreateMember(3001);
 			reconnected.DisplayName = "Guest";
 			reconnected.Handshaken = true;

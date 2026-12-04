@@ -20,7 +20,7 @@ internal sealed class CharacterSnapshotArchive(
 	ILogger log)
 {
 	private readonly Dictionary<ulong, CharacterDataMsg> _savedCharacters = [];
-	private readonly Dictionary<ulong, string> _savedNames = [];
+	private readonly Dictionary<ulong, ReconnectCandidate> _savedClaimants = [];
 	private readonly Dictionary<ulong, ulong> _adoptedFrom = [];
 	private readonly CharacterEntryHandover _entryHandovers = new();
 
@@ -28,9 +28,9 @@ internal sealed class CharacterSnapshotArchive(
 
 	internal void Store(ulong steamId, CharacterDataMsg msg)
 	{
-		if (session.TryGetMember(steamId, out var member))
+		if (transport.IsIpDirect && session.TryGetMember(steamId, out var member))
 		{
-			_savedNames[steamId] = member.DisplayName;
+			_savedClaimants[steamId] = Candidate(member, inWorld: false);
 		}
 
 		_savedCharacters[steamId] = msg;
@@ -38,11 +38,9 @@ internal sealed class CharacterSnapshotArchive(
 
 	internal void Seed(ulong steamId, CharacterDataMsg msg, string? displayName)
 	{
-		_savedCharacters[steamId] = msg;
-		if (!string.IsNullOrWhiteSpace(displayName))
-		{
-			_savedNames[steamId] = displayName!;
-		}
+		// An archive claim already resolved to this admitted peer. Remember its
+		// current identity, not the display name recorded by a previous cut.
+		Store(steamId, msg);
 
 		log.LogInformation(
 			"Character data for {Peer} was seeded from the archive (display name {Name}) — the cut could not bind it because that peer was not in the session then.",
@@ -66,7 +64,7 @@ internal sealed class CharacterSnapshotArchive(
 	internal void Clear()
 	{
 		_savedCharacters.Clear();
-		_savedNames.Clear();
+		_savedClaimants.Clear();
 		_adoptedFrom.Clear();
 		_entryHandovers.Clear();
 	}
@@ -121,21 +119,23 @@ internal sealed class CharacterSnapshotArchive(
 	private CharacterDataMsg? AdoptPreviousPresence(ulong steamId, out ulong? adoptedFrom)
 	{
 		adoptedFrom = null;
-		if (!session.TryGetMember(steamId, out var member))
+		// Steam returns on the same account ID. A different Steam ID is not a
+		// reconnect; cross-transport archive claims go through FindOrClaim.
+		if (!transport.IsIpDirect || !session.TryGetMember(steamId, out var member))
 		{
 			return null;
 		}
 
-		ReconnectCandidate[] candidates = [.. session.Members.Select(m => new ReconnectCandidate(
-			m.SteamId, m.DisplayName, m.Handshaken, m.InWorld && !IsDisconnectedIpPresence(m, member)))];
-		var source = CharacterReconnectAdoption.FindSource(steamId, member.DisplayName, candidates, _savedCharacters.Keys, _savedNames);
+		ReconnectCandidate[] candidates = [.. session.Members.Select(m =>
+			Candidate(m, m.InWorld && !IsDisconnectedIpPresence(m, member)))];
+		var source = CharacterReconnectAdoption.FindSource(Candidate(member, member.InWorld), candidates, _savedClaimants);
 		if (source is not { } oldPeer || !_savedCharacters.TryGetValue(oldPeer, out var adopted))
 		{
 			return null;
 		}
 
 		_savedCharacters.Remove(oldPeer);
-		_savedNames.Remove(oldPeer);
+		_savedClaimants.Remove(oldPeer);
 		_adoptedFrom.Remove(oldPeer);
 		Store(steamId, adopted);
 		_adoptedFrom[steamId] = oldPeer;
@@ -144,9 +144,12 @@ internal sealed class CharacterSnapshotArchive(
 		return adopted;
 	}
 
+	private static ReconnectCandidate Candidate(MemberPresenceTable.MemberPresence member, bool inWorld) =>
+		new(member.SteamId, member.DisplayName, member.Handshaken, inWorld, member.ClientIdentity);
+
 	private bool IsDisconnectedIpPresence(MemberPresenceTable.MemberPresence previous, MemberPresenceTable.MemberPresence current) =>
 		// The IP roster reads active sockets. It can remove the old connection before the session retires its presence.
-		transport.IsIpDirect && !string.IsNullOrEmpty(current.ClientIdentity)
+		!string.IsNullOrEmpty(current.ClientIdentity)
 		&& string.Equals(previous.ClientIdentity, current.ClientIdentity, StringComparison.Ordinal)
 		&& !session.IsLobbyMember(previous.SteamId);
 

@@ -232,6 +232,7 @@ Game `26666273`; Release `0.1.0+02f117c46309733599befed34516a347dff39989`, 41 ve
 - `steam-release-crash-01`: two owning accounts, 318 adapter targets and Music Share on both clients. The running guest joined the real Steam lobby by ID in 20.7 s. After the owned guest was stopped abruptly, the same host lobby and run observed departure in 8.2 s; a new guest process returned with the same account, one copy of the marked item and the same native pose in 39.9 s. The 96.1 s run closed the owned games and left Steam, display and checked native files unchanged; zero errors in the collected final client logs.
 - Replacement Release `0.1.0+566ff9d316633d0cc7b8e191c114dca920bfc45c`, 41 verified DLLs, ZIP SHA-256 `6AC3118CB711A09EC0840AE5735989B473D007232099BB8C07A09BA7A695A3C7`: 7,703 automated tests passed. `milestone-cargo-fixed-01` passed 18/18 (core plus nine affected cases), 578.0 s / 594.3 s through cleanup, zero client errors (1,226 host and 1,333 member warnings), isolation checks all passed. The [cargo record](../backlog/done/1.0-cargo-pod-advances-a-guest-alone.md#same-run-checkpoint-after-continue) identifies the repair and native readbacks. `steam-cargo-fixed-01` on this ZIP passed lobby-ID join in 20.2 s, detected the crash of the owned guest in 9.3 s, and rejoined in 40.2 s with the same Steam account, one marked item and native pose delta 0. Both final logs show 318 patch targets, Music Share and no errors; cleanup matched in 98.6 s.
 - `milestone-observed-03` on `566ff9d31` finished 68/70 in 1,276.1 s / 1,294.3 s through cleanup. Cargo passed. At depth 1, the stock-building census disagreed (2,227 host / 2,221 member; e.g. geotrees 124/114). The member reported a spent spike near (445, −448) without a matching host entity. Continue reapplied the other two world-entity rows but refused that row. Both peers entered native `WorldPlaceEntities` with RNG state `E6FB2A33E8E3F794DA9B8FE33389FBBC` and left with distinct states (`296627CF7136B8D408A71AC0CE2D05C5` host, `95716AA5763BBA3156CB0B74CEB148B5` member); the first differing placement decision is not yet known. The host retained its listener through the last verdict, exited normally, and did not reproduce the older interruption. Cleanup preserved Steam, display and checked native files.
+- `milestone-cargo-crash-01` on `566ff9d31` passed host crash and restart in 87.7 s through cleanup, with zero client errors and exactly one copy of the archived guest marker. The instrumented `placement-witness-02` on the same package replayed the 20 cases through the failing census with the captured descent seed. It passed 20/20 in 169.6 s through cleanup, both clients counted 2,233 buildings, and all 89 sampled placement records matched. That probe did not reproduce the divergence or run the incomplete Continue path.
 - **Hold release.** Focused success does not clear the failed census and incomplete Continue on the same package. True Steam invitation cold launch is still unverified: the Steam target resolves to the personal installation, not an isolated nonactivating copy. An injected lobby argument or already-open guest joining by ID does not cover invitation delivery.
 
 ## Gates
@@ -381,9 +382,8 @@ monotonic timeline). `ReplayRunner` dispatches by domain:
 - `BlockBreakReplayWorld` — block-break scenarios;
 - `TradeReplayWorld` — trade scenarios.
 
-The legacy-vs-kernel semantic diff (`ItemSimWorld.CompareKernel`) is currently
-item-domain only; entity/fluid/block-break/trade replays do not perform that
-legacy-vs-kernel comparison. `tools/compare-itemtrace.ps1` compares a real log
+The legacy-vs-kernel semantic diff (`ItemSimWorld.CompareKernel`) is item-domain only; entity, fluid, block-break and trade replays do not perform it.
+`tools/compare-itemtrace.ps1` compares a real log
 against a replay `SimTrace`. These are the strongest evidence that a fix preserved
 user-observable semantics.
 

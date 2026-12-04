@@ -13,7 +13,9 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 		var start = await ReadAsync("start").ConfigureAwait(false);
 		Require(Flag(hostBefore, "ok") && !Flag(hostBefore, "escape") && Flag(start, "escape") && Flag(start, "cargo"),
 			"the laboratory bodies could not be prepared for the guest operation", start);
-		await WaitAsync(state => Flag(state, "announced"), "the native escape announcement did not appear", 10).ConfigureAwait(false);
+		// The native coroutine waits five game seconds; heavily loaded clients
+		// can take longer than ten wall seconds without losing the announcement.
+		await WaitAsync(state => Flag(state, "announced"), "the native escape announcement did not appear", 25).ConfigureAwait(false);
 		await ReadAsync("entrance").ConfigureAwait(false);
 		await WaitAsync(state => Flag(state, "timer"), "the native entrance did not load the surgery room").ConfigureAwait(false);
 		await ReadAsync("anesthesia").ConfigureAwait(false);

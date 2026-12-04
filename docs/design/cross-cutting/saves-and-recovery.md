@@ -93,7 +93,11 @@ come back where they were when the cut was taken.
   to a legacy client. The full archive's key information stays available after an earlier claim removes its character
   from the pending list. Recorded display names distinguish literal names ending in a digest-shaped suffix. Older files
   without that field are read using the suffix grammar (decision 272; the 2026-11-19 reading is on
-  [the ticket](../../backlog/done/1.0-ip-direct-duplicate-names-mix-characters.md)).
+  [the ticket](../../backlog/done/1.0-ip-direct-duplicate-names-mix-characters.md)). Live handover between IP-direct
+  connections also uses the persistent client identity, even if the returning player renamed themselves. A name-only
+  match is allowed only if neither side has a client identity and there is one eligible record; a known identity
+  cannot be overridden by a matching name. Steam reconnects use the same account ID rather than adopting another
+  account's live character. These checks do not change the archive format.
 - **A continue restores the run's OWN world, not a stale one.** The recorded defect was "A Continue after a run opens a stale
   world (the layer-mod baseline then diverges)"; the fix moves the pointer to the run's own world at the first committed cut,
   and the acceptance reading is that all three clients "generated from the same decision entry state … and applied the same
@@ -207,6 +211,12 @@ A cut produces no player-visible interruption; a continue puts each player back 
 ## Records
 
 Decisions 162–170 (the save family), and the acceptance records of the continue/layer work in `../../backlog/`.
+
+On game `26666273`, `milestone-recheck-01` on Release `30db1de64` wrote and bound three characters, but the old live handover selected the other same-named member and kicked it as a stale connection. The failure occurred after successful archive binding. `CharacterSnapshotArchive.AdoptPreviousPresence` had supplied only the display name to the reconnect selection, even when the two handshakes carried different client identities.
+
+On Release `0.1.0+f633fdfd7dc2f0b96adf59b0339289604d56049f`, `identity-live-01` passed all four targeted cases (`two-member-continue`, `save-write-interrupted`, `save-continue-reentry`, `cargo-pod`). In the same-name three-client case all three characters bound; each body kept its own swatch (3, 5, 7), and the host saw two five-item member inventories with no orphaned items. The interrupted-write case restored swatch 7 on the same bandage from the latest completed backup; its two host errors were the expected bad-live-archive and fallback reports. The four cases took 261.0 s, or 279.3 s through cleanup. This is IP-direct evidence, not a new Steam milestone.
+
+`milestone-crash-04` on the same Release package also passed `host-crash-restart`: after forcibly ending only the acceptance host, the new host read the live archive at revision 402 and the member rejoined over IP. The inventory retained eight saved rows, including exactly one member lantern with instance `8612673022` and swatch 5. The case took 63.1 s, or 102.3 s through cleanup. The acceptance harness invokes its built launcher directly for relaunch; the nested CLI had failed before it could start the replacement client.
 
 ## Gaps
 

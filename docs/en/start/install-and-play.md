@@ -24,8 +24,9 @@ CUO comes in two forms and they are installed the same way:
 - **The [single-file package](../reference/glossary.md)** — one `CasualtiesUnknownOnline.dll` that carries
   those libraries inside it, plus the native `steam_api64.dll`, which Steam's own wrapper loads from disk.
 
-Extension mods are never part of either form: a mod such as Pinyin Search is its own DLL, it goes beside the
-plugin, and CUO hands it the core's libraries when it loads.
+The release ZIP uses the plugin-folder form. It contains the Steam libraries and can include optional
+extensions as separate DLLs; its `install.txt` lists the extensions in that ZIP and the files to move out
+of `BepInEx/plugins/` to disable each one. The single-file assembly does not embed the extensions.
 
 ## Install
 

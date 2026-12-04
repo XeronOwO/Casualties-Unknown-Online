@@ -17,7 +17,7 @@ namespace CasualtiesUnknownOnline.AcceptanceHost;
 /// </summary>
 internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : IDisposable
 {
-	private static readonly string[] GameProcessName = ["CasualtiesUnknown"];
+	private const string GameProcessName = "CasualtiesUnknown";
 
 	private readonly LauncherOptions _options = options;
 	private readonly List<(string Name, string Url, bool Boxed, string Root, string? Box)> _clients = [];
@@ -796,42 +796,23 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		Log($"{client.Name} restarted once (its earlier process exited before answering)");
 	}
 
-	private List<Process> BoxGameProcesses(string box)
-	{
-		var result = new List<Process>();
-		foreach (var pid in BoxProcessIds(box))
-		{
-			try
-			{
-				var process = Process.GetProcessById(pid);
-				if (GameProcessName.Any(name => string.Equals(process.ProcessName, name, StringComparison.OrdinalIgnoreCase)))
-				{
-					result.Add(process);
-				}
-			}
-			catch (ArgumentException)
-			{
-			}
-		}
-
-		return result;
-	}
+	private List<Process> BoxGameProcesses(string box) => BoxProcesses(box, GameProcessName);
 
 	private List<Process> BoxProcesses(string box, string name)
 	{
+		// Sandboxie's list can still contain a PID that Windows no longer reports.
+		// Intersect with a named system snapshot instead of querying each PID's name.
+		var ids = BoxProcessIds(box).ToHashSet();
 		var result = new List<Process>();
-		foreach (var pid in BoxProcessIds(box))
+		foreach (var process in Process.GetProcessesByName(name))
 		{
-			try
+			if (ids.Contains(process.Id))
 			{
-				var process = Process.GetProcessById(pid);
-				if (string.Equals(process.ProcessName, name, StringComparison.OrdinalIgnoreCase))
-				{
-					result.Add(process);
-				}
+				result.Add(process);
 			}
-			catch (ArgumentException)
+			else
 			{
+				process.Dispose();
 			}
 		}
 
@@ -877,19 +858,14 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 
 	private static IEnumerable<Process> GameProcesses()
 	{
-		var processes = new List<Process>();
-		foreach (var name in GameProcessName)
+		try
 		{
-			try
-			{
-				processes.AddRange(Process.GetProcessesByName(name));
-			}
-			catch (Exception)
-			{
-			}
+			return Process.GetProcessesByName(GameProcessName);
 		}
-
-		return processes;
+		catch (Exception)
+		{
+			return [];
+		}
 	}
 
 	/// <summary>

@@ -1,7 +1,7 @@
 // recipe: cpr-press
-// args: mode=s control=s count=n interval=n
+// args: mode=s control=s count=n
 // serves: remote-medical-cpr (the wound view's CPR control rows: both channels, and the rhythm band's two edges)
-// returns: ok, mode, control, count, found, active, interactable, pressed, error, detail
+// returns: ok, mode, control, count, found, active, interactable, pressed, unscaledTime, error, detail
 //
 // Reads or presses one of the wound view's two CPR controls, the clones CprButtonCoordinator places beside the panel's
 // own `specialUseButton`: `control=compress` is the compressions control (and the start, before a session runs),
@@ -16,7 +16,7 @@
 	var mode = {{s:mode}};
 	var control = {{s:control}};
 	var count = (int)({{n:count}});
-	var intervalMs = (int)({{n:interval}});
+	var now = UnityEngine.Time.unscaledTime;
 	if (mode != "read" && mode != "press") { return "{\"ok\":false,\"error\":\"bad-mode\",\"detail\":\"mode must be read or press\"}"; }
 	if (control != "compress" && control != "breath") { return "{\"ok\":false,\"error\":\"bad-control\",\"detail\":\"control must be compress or breath\"}"; }
 	if (count < 1) { return "{\"ok\":false,\"error\":\"bad-count\",\"detail\":\"count must be at least 1\"}"; }
@@ -54,5 +54,6 @@
 		+ ",\"found\":" + (found ? "true" : "false")
 		+ ",\"active\":" + (active ? "true" : "false")
 		+ ",\"interactable\":" + (interactable ? "true" : "false")
-		+ ",\"pressed\":" + pressed.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}";
+		+ ",\"pressed\":" + pressed.ToString(System.Globalization.CultureInfo.InvariantCulture)
+		+ ",\"unscaledTime\":" + now.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + "}";
 }))()

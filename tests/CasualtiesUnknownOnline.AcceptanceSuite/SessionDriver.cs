@@ -237,22 +237,24 @@ internal sealed class SessionDriver(Options options)
 	/// </remarks>
 	public async Task<string> StartFreshRunAsync(CancellationToken cancellationToken)
 	{
-		await ClearMemberSessionAsync(cancellationToken).ConfigureAwait(false);
+		await LeaveMemberSessionAndWorldAsync(cancellationToken).ConfigureAwait(false);
 		var host = await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
 		if (IsTrue(host, "inWorld"))
 		{
 			await TryActionAsync(_options.HostUrl, "leave-world-intent", cancellationToken).ConfigureAwait(false);
-			await WaitUntilAsync(
-				_options.HostUrl,
-				probe => !IsTrue(probe, "inWorld"),
-				TimeSpan.FromSeconds(10),
-				cancellationToken).ConfigureAwait(false);
+			if (!await WaitWorldExitAsync(_options.HostUrl, cancellationToken).ConfigureAwait(false))
+			{
+				throw new InvalidOperationException("the host did not return to the menu before the fresh run");
+			}
 		}
 
-		_ = await EnsureHostSessionAsync(cancellationToken).ConfigureAwait(false);
+		var hosting = await EnsureHostSessionAsync(cancellationToken).ConfigureAwait(false);
+		var paired = await JoinMemberSessionAsync(cancellationToken).ConfigureAwait(false);
 		var started = await StartHostRunAsync(cancellationToken).ConfigureAwait(false);
-		var joined = await EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
-		return "a fresh run was started for this row: " + started + "; " + joined;
+		var joined = await WaitMemberWorldAsync(paired, cancellationToken).ConfigureAwait(false);
+		await WaitUntilAsync(_options.HostUrl, state => IsTrue(state, "inWorld") && !IsTrue(state, "gateWaiting"),
+			TimeSpan.FromSeconds(30), cancellationToken).ConfigureAwait(false);
+		return "a fresh run was started for this row: " + hosting + "; " + started + "; " + joined;
 	}
 
 	/// <summary>
@@ -944,7 +946,13 @@ internal sealed class SessionDriver(Options options)
 			// Not answering: the client is not running. Start it (a start, not a restart).
 		}
 
-		var hostProject = Path.Combine(RepositoryPaths.Root, "tools", "acceptance", "host", "CasualtiesUnknownOnline.AcceptanceHost.csproj");
+		// Relaunch the same built host used by RunCommand, without a nested
+		// `dotnet run` process whose console handles can be invalid here.
+		var hostAssembly = Path.Combine(RepositoryPaths.Root, "tools", "acceptance", "host", "bin", "Debug", "net8.0-windows", "CasualtiesUnknownOnline.AcceptanceHost.dll");
+		if (!File.Exists(hostAssembly))
+		{
+			throw new InvalidOperationException("Build the acceptance host before relaunching a client: " + hostAssembly);
+		}
 		// The cached socket belongs to the process that just died. Dropping it before the new host
 		// starts keeps the first state read from hitting the dead connection.
 		_drivers.TryRemove(url, out _);
@@ -957,11 +965,7 @@ internal sealed class SessionDriver(Options options)
 			// fresh one: a terminal window pops over the reader's desktop on every relaunch (2026-11-20).
 			CreateNoWindow = true,
 		};
-		start.ArgumentList.Add("run");
-		start.ArgumentList.Add("--no-build");
-		start.ArgumentList.Add("--project");
-		start.ArgumentList.Add(hostProject);
-		start.ArgumentList.Add("--");
+		start.ArgumentList.Add(hostAssembly);
 		start.ArgumentList.Add("launch");
 		start.ArgumentList.Add("--only");
 		start.ArgumentList.Add(only);
@@ -1013,12 +1017,12 @@ internal sealed class SessionDriver(Options options)
 		var errors = ReadAll(process.StandardError);
 		await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
 		var text = await TakeAsync(output).ConfigureAwait(false);
-		_ = await TakeAsync(errors).ConfigureAwait(false);
+		var errorText = await TakeAsync(errors).ConfigureAwait(false);
 		// The launcher's own readiness wait already says whether the host came up; polling
 		// another 120 s behind a launcher that exited 6 would hide its named failure.
 		if (process.ExitCode != 0)
 		{
-			throw new InvalidOperationException($"the acceptance launcher could not start the {only} (exit {process.ExitCode}): " + text.Trim());
+			throw new InvalidOperationException($"the acceptance launcher could not start the {only} (exit {process.ExitCode}): " + (text + Environment.NewLine + errorText).Trim());
 		}
 
 		var deadline = Stopwatch.StartNew();

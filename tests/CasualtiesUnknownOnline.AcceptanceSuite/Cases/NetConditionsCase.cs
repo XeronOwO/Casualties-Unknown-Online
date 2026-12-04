@@ -24,7 +24,11 @@ internal sealed class NetConditionsCase : AcceptanceCase
 	/// <summary>The body state the row drives while it measures a drop (a kill is a run change and is declared there).</summary>
 	public override CaseLeftovers Leaves => CaseLeftovers.Body;
 
-	public override CaseCost Cost => CaseCost.InRun;
+	// A reused character can already have crossed its native death edge. The
+	// transport check needs a living character that has not died in this run.
+	public override CaseCost Cost => CaseCost.NewWorld;
+
+	public override bool LeavesTheRunChanged => true;
 
 	/// <summary>
 	/// Shapes the whole pair, so the registry places it last: a row that leaves the link slow or lossy
@@ -34,8 +38,15 @@ internal sealed class NetConditionsCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
+		await context.StartFreshBodyAsync(cancellationToken).ConfigureAwait(false);
 		var memberId = await SingleMemberAsync(context, cancellationToken).ConfigureAwait(false);
 		context.UseMember(memberId);
+		var baseline = await HostDeathsAsync(context, memberId, 0, cancellationToken).ConfigureAwait(false);
+		var previousDeaths = DeathCount(baseline);
+		Require(previousDeaths == 0, "the fresh member did not start with zero deaths: " + baseline);
+		var body = await context.MemberRecipeAsync("body-read", cancellationToken).ConfigureAwait(false);
+		Require(IsTrue(body, "alive"), "the member was not alive before shaping the link: " + Raw(body));
+		var expectedDeaths = previousDeaths + 1;
 		var hostProfile = await SetAsync(context, host: true, cancellationToken).ConfigureAwait(false);
 		var memberProfile = await SetAsync(context, host: false, cancellationToken).ConfigureAwait(false);
 		context.Read("host profile", hostProfile);
@@ -51,10 +62,10 @@ internal sealed class NetConditionsCase : AcceptanceCase
 			// The reliable round trip: the member's own client observes the death edge and reports the
 			// character (reliable by default); the host's answer about that member reads the report.
 			var killedAt = Stopwatch.GetTimestamp();
-			await SetMemberAliveAsync(context, alive: false, cancellationToken).ConfigureAwait(false);
-			var hostCount = await HostDeathsAsync(context, memberId, 1, cancellationToken).ConfigureAwait(false);
+			await KillMemberAsync(context, cancellationToken).ConfigureAwait(false);
+			var hostCount = await HostDeathsAsync(context, memberId, expectedDeaths, cancellationToken).ConfigureAwait(false);
 			var crossedMs = (long)Stopwatch.GetElapsedTime(killedAt).TotalMilliseconds;
-			Require(ShowsCount(hostCount, 1), "the host did not learn the member's death over the lossy link: " + hostCount);
+			Require(DeathCount(hostCount) == expectedDeaths, $"the host did not advance the death count from {previousDeaths} to {expectedDeaths} over the lossy link: {hostCount}");
 
 			// The link is slow, not instant: a death that landed before half the one-way latency never
 			// crossed the shaped link at all, and one that took longer than eight seconds did not
@@ -63,8 +74,6 @@ internal sealed class NetConditionsCase : AcceptanceCase
 				"the death crossed in " + crossedMs.ToString(CultureInfo.InvariantCulture) + " ms, faster than the shaped link: " + hostCount);
 			Require(crossedMs <= 8000,
 				"the death took " + crossedMs.ToString(CultureInfo.InvariantCulture) + " ms to cross the lossy link: " + hostCount);
-
-			await SetMemberAliveAsync(context, alive: true, cancellationToken).ConfigureAwait(false);
 
 			// The unreliable state stream is allowed to drop; the session itself must survive it.
 			var hostState = await context.Session.ActionAsync(context.Session.HostUrl, "state", cancellationToken).ConfigureAwait(false);
@@ -110,7 +119,7 @@ internal sealed class NetConditionsCase : AcceptanceCase
 		for (var wait = 0; wait < 40; wait++)
 		{
 			line = await ConsoleAsync(context, context.Session.HostUrl, "/deaths " + memberId, cancellationToken).ConfigureAwait(false);
-			if (ShowsCount(line, deaths))
+			if (DeathCount(line) == deaths)
 			{
 				return line;
 			}
@@ -121,7 +130,7 @@ internal sealed class NetConditionsCase : AcceptanceCase
 		return line;
 	}
 
-	private static async Task SetMemberAliveAsync(CaseContext context, bool alive, CancellationToken cancellationToken)
+	private static async Task KillMemberAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		JsonElement? last = null;
 		for (var wait = 0; wait < 20; wait++)
@@ -130,9 +139,9 @@ internal sealed class NetConditionsCase : AcceptanceCase
 				"body-force",
 				cancellationToken,
 				("sleep", "-1"),
-				("consciousness", "-1"),
+				("consciousness", "0"),
 				("energy", "-1"),
-				("brainHealth", alive ? "100" : "0"),
+				("brainHealth", "0"),
 				("badSleepAmount", "-1"),
 				("idleTime", "-1"),
 				("intelligence", "-1"),
@@ -140,16 +149,16 @@ internal sealed class NetConditionsCase : AcceptanceCase
 				("bloodPressure", "-1"),
 				("bloodOxygen", "-1"),
 				("strength", "-1")).ConfigureAwait(false);
-			if (IsTrue(last, "ok") && IsTrue(last, "alive") == alive)
+			if (IsTrue(last, "ok") && !IsTrue(last, "alive"))
 			{
-				context.Read(alive ? "member alive" : "member dead", last);
+				context.Read("member dead", last);
 				return;
 			}
 
 			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
 		}
 
-		Require(false, "the member's body never read alive=" + alive.ToString(CultureInfo.InvariantCulture) + ": " + Raw(last));
+		Require(false, "the member's body never reported the staged death: " + Raw(last));
 	}
 
 	private static async Task<string> ConsoleAsync(CaseContext context, string url, string text, CancellationToken cancellationToken)
@@ -178,8 +187,9 @@ internal sealed class NetConditionsCase : AcceptanceCase
 		return string.Empty;
 	}
 
-	private static bool ShowsCount(string line, int count) =>
-		Regex.IsMatch(line, "(?<![0-9])" + count.ToString(CultureInfo.InvariantCulture) + "(?![0-9])");
+	private static int DeathCount(string line) =>
+		int.TryParse(Regex.Match(line, @"(?<count>[0-9]+) time\(s\) in this run\.$").Groups["count"].Value,
+			NumberStyles.None, CultureInfo.InvariantCulture, out var count) ? count : -1;
 
 	private static int Number(JsonElement? reading, string property) =>
 		reading is { ValueKind: JsonValueKind.Object } element

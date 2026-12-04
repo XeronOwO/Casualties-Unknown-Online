@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 
@@ -19,9 +20,8 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 /// eight oxygen per breath, the restart at 45 pressure, the arrest line at 20 heart rate).
 ///
 /// The arrest and the low oxygen are staged through <c>body-force</c> (a setup substitution); the
-/// presses, the session start and the restart are the real ones. The row does not assert a human
-/// rhythm: the suite's presses are driver round-trips apart, so the verdict is not the subject —
-/// the controls, the two channels and the patient's own values are.
+/// presses and the session start use the panel's button callbacks. The row compares a same-frame
+/// burst with separately paced presses and checks the patient's native oxygen and pressure.
 /// </summary>
 internal sealed class MedicalCprCase : AcceptanceCase
 {
@@ -57,7 +57,7 @@ internal sealed class MedicalCprCase : AcceptanceCase
 		Require(Boolean(compress, "found") && Boolean(compress, "active") && Boolean(compress, "interactable"),
 			"the compression control is not usable before a session: " + Raw(compress));
 
-		var started = await context.RecipeAsync("cpr-press", cancellationToken, ("mode", "press"), ("control", "compress"), ("count", "1"), ("interval", "0")).ConfigureAwait(false);
+		var started = await context.RecipeAsync("cpr-press", cancellationToken, ("mode", "press"), ("control", "compress"), ("count", "1")).ConfigureAwait(false);
 		context.Read("compress-start-press", started);
 		Require(Number(started, "pressed") >= 1f, "the start press did not reach the compression control: " + Raw(started));
 
@@ -72,7 +72,7 @@ internal sealed class MedicalCprCase : AcceptanceCase
 		var oxygenStart = Number(oxygenBefore, "bloodOxygen");
 		for (var index = 0; index < 2; index++)
 		{
-			await context.RecipeAsync("cpr-press", cancellationToken, ("mode", "press"), ("control", "breath"), ("count", "1"), ("interval", "0")).ConfigureAwait(false);
+			await context.RecipeAsync("cpr-press", cancellationToken, ("mode", "press"), ("control", "breath"), ("count", "1")).ConfigureAwait(false);
 			await Task.Delay(TimeSpan.FromMilliseconds(700), cancellationToken).ConfigureAwait(false);
 		}
 
@@ -95,17 +95,12 @@ internal sealed class MedicalCprCase : AcceptanceCase
 			"the breaths did not raise the patient's oxygen: " + oxygenStart.ToString("0.###", CultureInfo.InvariantCulture) +
 			" -> " + oxygenAfter.ToString("0.###", CultureInfo.InvariantCulture));
 
-		// Enough WELL-SPACED compressions build the pressure past the restore threshold: the policy pays per
-		// compression only inside the reference's own rhythm band (65–220 a minute, `CprRhythmPolicy`), so the presses go
-		// at 100 a minute from the client itself. Measured 2026-11-22: one round-trip press every 600 ms sent the client
-		// a near-zero interval and lifted nothing — fourteen presses, `heartRate 50.761`, pressure still short.
-		// A rhythm the game does not pay for must not buy the restart: the policy pays per compression only inside
-		// its own band (65–220 a minute, `CprRhythmPolicy`), so a burst of eight presses 20 ms apart moves the
-		// pressure far less than the forty-five the restart needs. Without this control the row would pass on a
-		// build that paid for every press whatever its timing.
+		// A same-frame burst must not buy the restart. The product's rhythm band
+		// is 65–220 presses per minute; the old fixture's interval argument did
+		// not pace individual presses. Keep the burst as a negative control.
 		var beforeRush = await ReadBodyAsync(context, cancellationToken).ConfigureAwait(false);
 		var pressureBeforeRush = Number(beforeRush, "bloodPressure");
-		await context.RecipeAsync("cpr-press", cancellationToken, ("mode", "press"), ("control", "compress"), ("count", "8"), ("interval", "0.02")).ConfigureAwait(false);
+		await context.RecipeAsync("cpr-press", cancellationToken, ("mode", "press"), ("control", "compress"), ("count", "8")).ConfigureAwait(false);
 		var afterRush = await ReadBodyAsync(context, cancellationToken).ConfigureAwait(false);
 		var pressureAfterRush = Number(afterRush, "bloodPressure");
 		context.Read("patient-after-a-rushed-burst", JsonSerializer.SerializeToElement(new
@@ -121,21 +116,48 @@ internal sealed class MedicalCprCase : AcceptanceCase
 		var pressure = pressureAfterRush;
 		var heartRate = 0f;
 		var pressed = 0;
-		for (var attempt = 0; attempt < 14 && pressure < 45f; attempt++)
+		// The recipe invokes every click in one frame, regardless of its interval
+		// argument. Drive a separate read and click stream so patient reads do not
+		// stall the operator, and check the game clock rather than counting requests.
+		var previousGameTime = -1f;
+		var inBand = 0;
+		var pace = TimeSpan.FromMilliseconds(560);
+		for (var attempt = 0; attempt < 32 && (pressure < 45f || heartRate < 20f); attempt++)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
-			await context.RecipeAsync("cpr-press", cancellationToken, ("mode", "press"), ("control", "compress"), ("count", "8"), ("interval", "0.6")).ConfigureAwait(false);
-			pressed += 8;
-			await Task.Delay(TimeSpan.FromMilliseconds(600), cancellationToken).ConfigureAwait(false);
+			var sent = Stopwatch.GetTimestamp();
+			var pressTask = context.RecipeAsync("cpr-press", cancellationToken, ("mode", "press"), ("control", "compress"), ("count", "1"));
+			var bodyTask = ReadBodyAsync(context, cancellationToken);
+			await Task.WhenAll(pressTask, bodyTask).ConfigureAwait(false);
+			var press = await pressTask.ConfigureAwait(false);
+			var gameTime = Number(press, "unscaledTime");
+			if (Number(press, "pressed") == 1 && gameTime >= 0)
+			{
+				pressed++;
+				if (previousGameTime >= 0 && gameTime - previousGameTime is >= 60f / 220f and <= 60f / 65f)
+				{
+					inBand++;
+				}
 
-			var read = await ReadBodyAsync(context, cancellationToken).ConfigureAwait(false);
+				previousGameTime = gameTime;
+			}
+
+			var read = await bodyTask.ConfigureAwait(false);
 			pressure = Number(read, "bloodPressure");
 			heartRate = Number(read, "heartRate");
+			var remaining = pace - Stopwatch.GetElapsedTime(sent);
+			if (remaining > TimeSpan.Zero && (pressure < 45f || heartRate < 20f))
+			{
+				await Task.Delay(remaining, cancellationToken).ConfigureAwait(false);
+			}
 		}
+
+		Require(inBand > 0, "no compression reached the native control at the planned cadence");
 
 		context.Read("patient-after-compressions", JsonSerializer.SerializeToElement(new
 		{
 			presses = pressed,
+			inBand,
 			heartRate = heartRate.ToString("0.###", CultureInfo.InvariantCulture),
 			bloodPressure = pressure.ToString("0.###", CultureInfo.InvariantCulture),
 			restarted = heartRate >= 20f && pressure >= 45f,
@@ -164,7 +186,7 @@ internal sealed class MedicalCprCase : AcceptanceCase
 		JsonElement? last = null;
 		for (var wait = 0; wait < 20; wait++)
 		{
-			last = await context.RecipeAsync("cpr-press", cancellationToken, ("mode", "read"), ("control", control), ("count", "1"), ("interval", "0")).ConfigureAwait(false);
+			last = await context.RecipeAsync("cpr-press", cancellationToken, ("mode", "read"), ("control", control), ("count", "1")).ConfigureAwait(false);
 			var present = Boolean(last, "found") && Boolean(last, "active") && Boolean(last, "interactable");
 			if (present == wantPresent)
 			{

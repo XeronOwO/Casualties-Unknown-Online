@@ -136,7 +136,9 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 		Require(Boolean(down, "ok") == true && Boolean(down, "answered") == true,
 			$"the {side} could not stage its walk key: {Raw(down)}");
 		using var walk = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-		walk.CancelAfter(TimeSpan.FromSeconds(8));
+		// Three live clients can advance Unity physics much slower than wall time.
+		// Both bodies were still moving toward x=17 at the former 8 s cutoff.
+		walk.CancelAfter(TimeSpan.FromSeconds(20));
 		using var sample = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
 		var after = before;
 		try

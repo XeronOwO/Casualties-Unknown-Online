@@ -50,6 +50,54 @@ public class KernelProtocolServiceRunAnnouncementTests
 	}
 
 	[Fact]
+	public void Guest_RebaselineAfterContinuedRunEntryUpdatesTheKernelWithoutLeavingItsWorld()
+	{
+		var (_, host, guest) = HandshakeTests.CreateHostAndGuest();
+		host.Steam.FireLobbyCreated(LobbyId);
+		host.Steam.LobbyMembers = [HostId, GuestId];
+		guest.Steam.FireLobbyEntered(LobbyId);
+
+		var guestKernel = guest.Services.GetRequiredService<IKernelProtocolControl>();
+		var guestAuthority = guest.Services.GetRequiredService<ItemKernelAuthority>();
+		guestKernel.HandleFrame(HostId, KernelProtocolServiceTests.CheckpointFrame(new WireCheckpoint
+		{
+			ChunkIndex = 0,
+			ChunkCount = 1,
+			RunEpoch = 11, // the menu epoch after leaving run 10
+			GlobalRevision = 1,
+		}));
+		Assert.Equal(11UL, guestAuthority.CurrentRunEpoch.Value);
+		var sceneLeaveRequests = new List<ulong>();
+		guest.Services.GetRequiredService<IWorldControl>().EntryNamesAnotherRun += sceneLeaveRequests.Add;
+
+		host.Services.GetRequiredService<PacketSender>().Send(GuestId, NetMsg.WorldJoin,
+			new WorldJoinMsg { RunEpoch = 10, RunBaselineFollows = true });
+		Assert.Equal([10UL], sceneLeaveRequests); // the instruction may retire the previous scene
+		sceneLeaveRequests.Clear();
+
+		guestKernel.HandleFrame(HostId, KernelProtocolServiceTests.CheckpointFrame(new WireCheckpoint
+		{
+			ChunkIndex = 0,
+			ChunkCount = 1,
+			RunEpoch = 10,
+			GlobalRevision = 3451,
+		}));
+		guest.Services.GetRequiredService<ISessionControl>().ReportSceneState(SceneStateType.InWorld, "continued", new NetVector2(1f, 2f));
+
+		guestKernel.HandleFrame(HostId, KernelProtocolServiceTests.CheckpointFrame(new WireCheckpoint
+		{
+			ChunkIndex = 0,
+			ChunkCount = 1,
+			RunEpoch = 10,
+			GlobalRevision = 3452,
+		}, rebaseline: true));
+
+		Assert.Equal(10UL, guestAuthority.CurrentRunEpoch.Value);
+		Assert.Equal(3452UL, guestAuthority.CurrentGlobalRevision);
+		Assert.Empty(sceneLeaveRequests);
+	}
+
+	[Fact]
 	public void Guest_StillRefusesACheckpointFromAnotherRunWithoutTheRebaselineMark()
 	{
 		var (_, host, guest) = HandshakeTests.CreateHostAndGuest();

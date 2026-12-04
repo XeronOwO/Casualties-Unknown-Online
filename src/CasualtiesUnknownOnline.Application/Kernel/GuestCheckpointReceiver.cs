@@ -170,6 +170,7 @@ internal sealed class GuestCheckpointReceiver(IKernelCheckpointSource checkpoint
 		try
 		{
 			var checkpoint = WireCheckpointAssembler.Assemble([.. _chunks.Values]);
+			var servedEpoch = _checkpoints.CurrentRunEpoch;
 			var result = _authority.Restore(checkpoint);
 			if (result.Success)
 			{
@@ -185,11 +186,11 @@ internal sealed class GuestCheckpointReceiver(IKernelCheckpointSource checkpoint
 					_log.LogInformation("Adopted run {Epoch} from the restored checkpoint (no world-join instruction preceded it).", _expectedHostRunEpoch);
 					RunAdoptedWithoutInstruction?.Invoke(_expectedHostRunEpoch);
 				}
-				else if (_rebaselineSet)
+				else if (_rebaselineSet && servedEpoch != checkpoint.RunEpoch)
 				{
-					// The host re-baselined at a run change: this is the announcement
-					// edge, and the adapter leaves the previous run's world on it so the
-					// new run's first batch lands in a world that is already the new run.
+					// Only a transition away from the run served before Restore is a
+					// scene-leave edge. A re-baseline for an already restored Continue
+					// still applies its rows, but must not unload that run's new body.
 					_log.LogInformation("Adopted run {Epoch} from a re-baseline checkpoint before its first batch.", checkpoint.RunEpoch.Value);
 					RunAdoptedWithoutInstruction?.Invoke(checkpoint.RunEpoch.Value);
 				}

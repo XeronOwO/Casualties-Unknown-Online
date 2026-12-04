@@ -76,6 +76,38 @@ authoritative readings for syringe `1675037245441` went from 20 to 0 ml.
 Both radiation readings started at zero. The patient first showed 0.350 with 13.0 s on the native effect,
 then 1.287 with 10.0 s left. The operator stayed at zero radiation with no timer.
 
+## Teammate blood draw in 1.0.2
+
+The native inventory use for `bloodbag` and `bloodbaghuman` calls `Item.DrawBlood`
+(`Item.cs:2086-2089`, `:2262-2265`, `:7935-7951`). It fills the bag's free space
+from the selected body; the wound-view action instead calls `Inject(limb, 375f)`
+(`Item.cs:2076-2085`). One is not a substitute for the other. CUO's
+[one-shot use](../../../src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerItemUseExecution.cs)
+refuses injectable containers rather than running their inventory action against
+a teammate. The [drink-measurement record](../../evidence/acceptance/drink-measurement-destructive-use-action-20261024-a.md)
+covers the separate non-injectable refill refusal.
+
+On game build `26666273` and Debug `0.1.0+daf3ef56b282a198dc0e476292b6b402a68578d9`,
+`blood-03` used one boxed IP pair. Each operator opened the teammate's backpack
+via the Players tab. The fixture set a native 750 ml bag to 250 ml of blood
+before pickup, staged the held drag, moved the acceptance pointer onto the
+actual centre, and called the game's release with its EventSystem raycast.
+It did not perform the initial pointer pickup or press the release key.
+
+| Reading | Host operating on member | Member operating on host |
+| --- | --- | --- |
+| Actual release | `RadialCenter`, inside centre, drag cleared | `RadialCenter`, inside centre, drag cleared |
+| Bag, native and host record | `1103806595073`, 250 → 250 ml, still carried by operator | `9801735935`, 250 → 250 ml, still carried by operator |
+| Native blood volume | Operator and patient 100.000 → 100.000 | Operator and patient 100.000 → 100.000 |
+| Patient projection | 100.000 → 100.000 | 100.000 → 100.000 |
+| Operator's status line | “An injectable medicine goes through the medical view.” | Same message after the host returned the refusal key |
+
+The two release windows counted host/member warnings of 1/0 and 1/1, all
+expected refusal lines, and zero errors. The run took 85.5 s through cleanup;
+Steam, display and the checked native files were unchanged. This verifies
+refusal without a draw through the displayed-pack centre, not a supported
+teammate draw, an empty bag, a wound-view injection, or Steam transport.
+
 ## Prosthesis repair in 1.0.2
 
 Both repair branches in `ProsthesisRepairMinigame.Update` clamp material condition to zero

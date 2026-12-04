@@ -3,8 +3,8 @@
 // serves: remote-backpack-nested
 // returns: ok, carried, nested, siblingInside, innerCount, conscious, focused, readOnly, radial, panel,
 //          container, owner, drag, slots, weight, x, y, hit, zoom, error
-// Fixture setup uses native LoadItem and changes the test camera's zoom only to keep the panel in frame.
-// All viewer modes only inspect the real radial, raycasts, dragged object and native unload buttons.
+// Fixture setup uses native LoadItem and sets the test camera for centred and top-edge controls.
+// The interaction still uses the real radial, raycasts, dragged object and native unload buttons.
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
 	var outerId = ulong.Parse({{s:outer}});
@@ -30,6 +30,15 @@
 		return m == null ? "0" : ownerField.GetValue(m).ToString();
 	});
 	if (mode == "center") return System.Text.Json.JsonSerializer.Serialize(new { ok = true, x = UnityEngine.Screen.width * 0.5f, y = UnityEngine.Screen.height * 0.5f });
+	if (mode == "edge-camera" || mode == "restore-camera") {
+		cam.isFreecam = mode == "edge-camera";
+		if (cam.isFreecam) {
+			// Stage a 32%-of-viewport offset without moving either body or the UI.
+			ConsoleScript.instance.freecamPos = (UnityEngine.Vector2)cam.body.transform.position
+				- UnityEngine.Vector2.up * (UnityEngine.Camera.main.orthographicSize * 0.64f);
+		}
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = true });
+	}
 	if (mode == "zoom") {
 		var camera = UnityEngine.Camera.main;
 		var previous = camera.orthographicSize;
@@ -62,6 +71,32 @@
 	}
 	var current = cam.currentContainer;
 	var currentItem = current == null ? null : current.GetComponent<Item>();
+	if (mode == "viewport") {
+		var focusedBody = view.GetProperty("FocusedBody", stat).GetValue(null) as Body;
+		if (focusedBody == null) return "{\"ok\":false,\"error\":\"remote-body-not-ready\"}";
+		var screen = UnityEngine.Camera.main.WorldToScreenPoint(focusedBody.transform.position);
+		var panel = cam.containerMenu.GetComponent<UnityEngine.RectTransform>();
+		var bounds = new[] { float.PositiveInfinity, float.PositiveInfinity, float.NegativeInfinity, float.NegativeInfinity };
+		var corners = new UnityEngine.Vector3[4];
+		System.Action<UnityEngine.RectTransform> read = rect => {
+			rect.GetWorldCorners(corners);
+			foreach (var p in corners) {
+				bounds[0] = UnityEngine.Mathf.Min(bounds[0], p.x); bounds[1] = UnityEngine.Mathf.Min(bounds[1], p.y);
+				bounds[2] = UnityEngine.Mathf.Max(bounds[2], p.x); bounds[3] = UnityEngine.Mathf.Max(bounds[3], p.y);
+			}
+		};
+		var visible = panel.gameObject.activeInHierarchy && panel.localScale.x >= 0.98f;
+		if (visible) {
+			read((UnityEngine.RectTransform)cam.containerText.transform.parent);
+			foreach (var slot in cam.containerUnloadButtons)
+				if (slot != null && slot.activeInHierarchy) read((UnityEngine.RectTransform)slot.transform);
+		}
+		return System.Text.Json.JsonSerializer.Serialize(new {
+			ok = true, edge = screen.y / UnityEngine.Screen.height, anchorY = cam.radialMenu.position.y,
+			targetY = screen.y, width = UnityEngine.Screen.width, height = UnityEngine.Screen.height,
+			content = visible ? bounds : null, contained = visible && bounds[0] >= -1f && bounds[1] >= -1f
+				&& bounds[2] <= UnityEngine.Screen.width + 1f && bounds[3] <= UnityEngine.Screen.height + 1f });
+	}
 	if (mode == "read") {
 		var slots = new System.Collections.Generic.List<string>();
 		foreach (var go in cam.containerUnloadButtons) {

@@ -59,6 +59,22 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 				await ReadSelectionAsync(items.Inner, [], "inner", readOnly: false).ConfigureAwait(false);
 				await ReadSelectionAsync(items.Outer, outerSlots, "returned outer", readOnly: false).ConfigureAwait(false);
 				await CloseViewAsync(viewer, items, cancellationToken).ConfigureAwait(false);
+				await ProbeAsync(viewer, "zoom", items, cancellationToken, zoom: zoom).ConfigureAwait(false);
+				Require(True(await ProbeAsync(viewer, "edge-camera", items, cancellationToken).ConfigureAwait(false), "ok"), "could not stage the top-edge control");
+				await AimAsync(viewer, await ScreenCenterAsync(viewer, items, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+				await OpenViewAsync(readOnly: false).ConfigureAwait(false);
+				await AwaitAsync(() => ProbeAsync(viewer, "viewport", items, cancellationToken),
+					reading => Property(reading, "edge") is { ValueKind: JsonValueKind.Number } edge && edge.GetSingle() is >= 0.77f and <= 0.91f,
+					"the focused teammate did not settle near the top edge", cancellationToken).ConfigureAwait(false);
+				await ReadSelectionAsync(items.Outer, outerSlots, "edge outer", readOnly: false).ConfigureAwait(false);
+				var fitted = await ProbeAsync(viewer, "viewport", items, cancellationToken).ConfigureAwait(false);
+				Require(True(fitted, "contained") && Math.Abs(Property(fitted, "anchorY").GetSingle() - Property(fitted, "targetY").GetSingle()) < 12f,
+					"the native content is out of frame or the ring left its teammate: " + Raw(fitted));
+				context.Read(role + " top-edge viewport", fitted);
+				await ReadSelectionAsync(items.Inner, [], "edge inner", readOnly: false).ConfigureAwait(false);
+				await CloseViewAsync(viewer, items, cancellationToken).ConfigureAwait(false);
+				await ProbeAsync(viewer, "restore-camera", items, cancellationToken).ConfigureAwait(false);
+				await ProbeAsync(viewer, "zoom", items, cancellationToken, zoom: "8").ConfigureAwait(false);
 				if (checkPolicy)
 				{
 					await SetRuleAsync("unconscious_or_dead", cancellationToken).ConfigureAwait(false);
@@ -93,6 +109,7 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 				finally
 				{
 					await RecipeAsync(viewer, "virtual-input", cleanup.Token, ("mode", "uninstall"), ("x", "0"), ("y", "0"), ("button", "0")).ConfigureAwait(false);
+					await ProbeAsync(viewer, "restore-camera", items, cleanup.Token).ConfigureAwait(false);
 					await ProbeAsync(viewer, "zoom", items, cleanup.Token, zoom: zoom).ConfigureAwait(false);
 				}
 			}

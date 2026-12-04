@@ -58,9 +58,10 @@ shows change as the owner's inventory changes, with no stale copy.
 `../../architecture/surfaces.md` (inventory give/take row), decisions 155 and 263. Accepted:
 `../../backlog/done/remote-backpack-access-policy.md`, `done/local-item-into-remote-display.md`,
 `done/tab-backpack-open-close-immediately.md`. [The two-client nested-bag check](../items/container.md#viewing-a-teammates-nested-bag)
-covers a supported empty inner bag.
+covers a supported empty inner bag. [The top-edge check](../items/container.md#top-edge-reachability)
+verified that the container panel stays reachable while the ring remains anchored to the teammate.
 
 ## Gaps
 
-- The reachability of a nested panel near the viewport edges is unverified.
+- Other edges and extreme UI sizes have not been verified in a live client.
 - Which keys open and close the pack, and whether the same keys work while an item is dragged, is not recorded here yet.

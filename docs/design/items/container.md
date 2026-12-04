@@ -160,8 +160,38 @@ zero member warnings and zero errors. The refresh case counted two member
 warnings and zero errors. Each run shut down its own clients and listeners;
 Steam, display and the checked native save and settings files were unchanged.
 
+### Top-edge reachability
+
+In `nested-10` and `nested-11`, the fixture used the native free-camera target to
+place the body near the top of a 1280×720 viewport at the default zoom (22.5).
+On the original artifact, the local ring eased inward and the inner-bag slot
+was reachable (Y 655.62–701.62). The remote ring stayed on the teammate at
+Y 591.85, putting that slot at Y 771.54–817.54 and the header above it. The
+native raycast found no target there. Applying the local ring position in the
+probe made those same slots reachable; centred local and remote views were
+already reachable in `nested-09`.
+
+The [viewport patch](../../../src/CasualtiesUnknownOnline.GameAdapter/Patches/RemoteBackpackContainerViewportPatch.cs)
+fits the remote container panel after native layout, including its header and
+slots. It leaves the ring anchored on the teammate and does not change selection,
+close, trade or custody rules. If the content cannot fit, the header side takes
+priority. The local backpack does not use this patch.
+
+On game build `26666273` and Debug `0.1.0+daf3ef56b282a198dc0e476292b6b402a68578d9`,
+`nested-12` passed the registered refresh and nested cases in one boxed IP run.
+Both viewers used the actual inner-bag slot at default zoom, at the centre and
+near the top. At the top, the ring and teammate remained at Y 589.85; the outer
+panel's visible content spanned Y 642.46–720.00 (host) and Y 642.08–720.00
+(member). Both opened the exact inner bag and closed without a custody change;
+view-only navigation and live deny also passed. The cases took 7.1 and 40.7 s,
+with zero errors and host/member warnings of 0/2 and 1/1 respectively; the full
+run took 107.0 s through cleanup. `nested-13` repeated the same-point native
+local and remote clicks for both viewers: at ring and teammate Y 591.85, remote
+slots were at Y 642.08–688.08 and the header at Y 688.08–720.00. Both captures
+also show the optional CUO Example overlay. Both runs closed their own clients
+and left Steam, display and the checked native files unchanged.
+
 ## Gaps
 
-- A pilot at the default camera zoom showed a clipped container panel near the top
-  of the viewport. The verification above kept the panel in frame; it did not
-  check reachability at viewport edges, moving items into the inner bag, or Steam transport.
+- The live edge check covers the top at 1280×720, not other edges or extreme UI
+  sizes. It does not test moving items into the inner bag or Steam transport.

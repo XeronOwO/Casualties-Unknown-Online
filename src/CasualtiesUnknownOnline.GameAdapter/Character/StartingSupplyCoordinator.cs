@@ -211,13 +211,13 @@ internal sealed class StartingSupplyCoordinator(
 				return;
 
 			case StartingSupplyPolicy.Reason.AlreadyOwned:
-				_tracker.MarkSupplied(body);
+				MarkNewCharacter(body);
 				Report(new StartingSupplyGrantReport(
 					StartingSupplyGrantReport.Disposition.AlreadyOwned, decision.Setting, [], []));
 				return;
 
 			case StartingSupplyPolicy.Reason.Disabled:
-				_tracker.MarkSupplied(body);
+				MarkNewCharacter(body);
 				Report(new StartingSupplyGrantReport(
 					StartingSupplyGrantReport.Disposition.Disabled, decision.Setting, [], []));
 				return;
@@ -274,6 +274,13 @@ internal sealed class StartingSupplyCoordinator(
 		return false;
 	}
 
+	/// <summary>A new character starts at zero regardless of which path supplies its items. A restored character keeps its own count.</summary>
+	private void MarkNewCharacter(object body)
+	{
+		_tracker.MarkSupplied(body);
+		_deaths.Reset();
+	}
+
 	/// <summary>
 	/// Create and place the decided plan, then account for the result. The body is marked
 	/// supplied BEFORE the items are created: a creation that throws must not leave the body
@@ -282,13 +289,7 @@ internal sealed class StartingSupplyCoordinator(
 	/// </summary>
 	private void Grant(object body, StartingSupplyPolicy.Decision decision)
 	{
-		_tracker.MarkSupplied(body);
-
-		// A granted body is a NEW character (there was no character restore to follow), and a
-		// character's death count starts at zero: the session-scoped counter must not carry the
-		// previous character's deaths into this one (2026-11-17: a member's continue handed the
-		// restored row to a body that had already reported the old count as zero).
-		_deaths.Reset();
+		MarkNewCharacter(body);
 
 		var placed = new List<string>(decision.Plan.Count);
 		var unplaced = new List<string>(decision.Plan.Count);

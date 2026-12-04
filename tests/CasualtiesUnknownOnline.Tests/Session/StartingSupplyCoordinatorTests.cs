@@ -245,12 +245,14 @@ public class StartingSupplyCoordinatorTests
 		coordinator.Update();
 		Assert.Empty(fixture.Reports);
 
-		fixture.Restore.Queue(new CharacterDataMsg(), ownRun: false);
+		fixture.Deaths.SetCount(2);
+		fixture.Restore.Queue(new CharacterDataMsg { Deaths = 2 }, ownRun: false);
 		fixture.World.FireWorldSnapshotCompleteReceived();
 		coordinator.Update();
 
 		Assert.Empty(fixture.Reports);
 		Assert.Empty(fixture.Placed);
+		Assert.Equal(2, fixture.Deaths.Count);
 	}
 
 	[Fact]
@@ -286,21 +288,29 @@ public class StartingSupplyCoordinatorTests
 		Assert.Equal(["emergencylight"], report.Items);
 	}
 
-	[Fact]
-	public void Update_A_GrantedNewCharacter_StartsItsDeathCountAtZero()
+	[Theory]
+	[InlineData(1, 4200, StartingSupplyGrantReport.Disposition.Granted)]
+	[InlineData(2, 0, StartingSupplyGrantReport.Disposition.AlreadyOwned)]
+	[InlineData(0, 0, StartingSupplyGrantReport.Disposition.Disabled)]
+	public void Update_NewCharacterStartsAtZeroRegardlessOfSupplies(int supplies, int totalTraveled, StartingSupplyGrantReport.Disposition outcome)
 	{
-		// The count is a fact of the character. A body handed starting supplies has no stored
-		// character to restore, so it is a NEW one and its deaths start at zero — an old count
-		// must not survive into it (2026-11-17: the continue's restored row was replaced by a
-		// body still reporting the previous character's zero).
 		using var fixture = new Fixture();
 		fixture.Deaths.SetCount(2);
-		fixture.BeginFreshRun(Supplies(1), totalTraveled: 4200);
+		fixture.BeginFreshRun(Supplies(supplies), totalTraveled);
+		var coordinator = fixture.Coordinator(SessionRole.Guest);
+		coordinator.Bind();
+		coordinator.Update();
+		Assert.Equal(2, fixture.Deaths.Count); // the entry group can still carry a restore
 
-		fixture.Coordinator().Update();
-
-		Assert.Equal(StartingSupplyGrantReport.Disposition.Granted, Assert.Single(fixture.Reports).Outcome);
+		fixture.World.FireWorldSnapshotCompleteReceived();
+		coordinator.Update();
+		Assert.Equal(outcome, Assert.Single(fixture.Reports).Outcome);
 		Assert.Equal(0, fixture.Deaths.Count);
+
+		fixture.Deaths.Tick(true);
+		fixture.Deaths.Tick(false);
+		coordinator.Update();
+		Assert.Equal(1, fixture.Deaths.Count); // the existing body is not judged again
 	}
 
 	[Fact]

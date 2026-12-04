@@ -141,7 +141,42 @@ in 9.9 s: 20 ml via the wound view, patient opiate 0 → 83.892, blood stayed at
 100, one member warning and no errors. Both runs closed their own clients and
 listeners and left Steam, display and the checked native files unchanged.
 `blood-08` took 127.3 s through cleanup. The draw check did not cover Steam
-transport, `bloodbaghuman` live, or an overweight parent. in 1.0.2
+transport, `bloodbaghuman` live, or an overweight parent.
+
+## Embedded cargo on the wound chart
+
+In 1.0.2 the chart renders `cargoImage.enabled = this.body.hasCargo`
+(`WoundView.cs:426–437`) and derives the return-to-base text from the same flag
+(`WoundView.cs:574–584`). That image is not a surgery control. The lab device
+starts `new CargoMinigame(PlayerCamera.main.body.limbs[2])`
+(`SurgicalDeviceBehavior.cs:8–15`) after the local escape sequence enables it
+(`EndLabScript.cs:180–196`). Extraction calls `Minigame.game.body.RemoveCargo()`
+(`CargoMinigame.cs:85–103`); the native device does not take a teammate target.
+Shared travel and retention have their [own evidence](../../backlog/done/1.0-cargo-pod-advances-a-guest-alone.md).
+
+On game build `26666273` and Debug `0.1.0+71716de0151a48a2ac9e0ddf2140d4b19f53b2ce`,
+`cargo-04` staged native implantation on each owner's body in turn. Both viewers
+opened the actual Players-tab medical control. The owner and the viewer's received
+snapshot read cargo present; the chart copy and its image both read false. The
+viewer did not own cargo and the chart was on the remote display-only body.
+
+On Debug `0.1.0+ab0f8afd2a8e5dd1f9ca86c1a4915c0d8f3a9f4a`, the existing snapshot
+projection fills the display body's flag. In `cargo-05`, both viewers read the
+flag and image as true, and both frames show the abdominal marker and native
+return-to-base text. Staging native removal on the owner's side cleared the flag
+and the image without reopening either chart. No surgery minigame opened, and
+neither viewer's own cargo state changed. The fixture used the native body methods
+for setup, not the Blue Heart cutscene or lab-device interaction. Baseline and
+candidate took 87.6 and 83.8 s through cleanup.
+
+In `cargo-06`, the registered `medical-chart` and `medical-injection` both passed,
+including appearance and live clearing in the same chart (9.1 and 9.9 s in case,
+90.2 s through cleanup). Case warnings were host/member 7/0 and 0/0 respectively;
+outside-case warnings were 1/1. No errors were recorded. All three runs closed their
+own clients and listeners and left Steam, display and the checked native files
+unchanged. These are boxed IP results, not Steam or a new surgery path.
+
+## Prosthesis repair in 1.0.2
 
 Both repair branches in `ProsthesisRepairMinigame.Update` clamp material condition to zero
 when a successful patch leaves 0.02 or less. On Debug `8bdad1345` and game build `26666273`,

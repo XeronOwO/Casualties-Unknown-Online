@@ -19,8 +19,8 @@ live remote render clone is never mutated by this path.
 
 ## Parts and states
 
-- The chart belongs to the viewed body: the display body carries the patient's health, limbs and skills, and the header
-  names the patient.
+- The chart belongs to the viewed body: the display body carries the patient's health, limbs, skills and embedded cargo
+  status, and the header names the patient. Cargo is an indicator, not a control for removing it.
 - The view is READ-ONLY while focused on a remote player: nap, radial use/wear and special limb actions are blocked, so
   nothing the viewer does in the chart acts on their own body.
 - The viewer's own state never appears in the chart except as a reason an action is refused (the operator's own strength
@@ -69,7 +69,8 @@ The patient's limbs with their wounds, the offered treatments, and the game's ow
 
 Accepted: `../../backlog/done/remote-player-medical-panel.md`,
 `done/remote-medical-panel-alarm-follows-viewed-player.md`, `done/remote-medical-panel-header-shows-viewer-identity.md`,
-`done/remote-medical-panel-acceptance-issues.md`.
+`done/remote-medical-panel-acceptance-issues.md`. The [cargo indicator check](../game/medical.md#embedded-cargo-on-the-wound-chart)
+verified live appearance and clearing in both viewing directions.
 
 ## Gaps
 

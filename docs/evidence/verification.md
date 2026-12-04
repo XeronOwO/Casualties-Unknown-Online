@@ -230,7 +230,8 @@ Game `26666273`; Release `0.1.0+02f117c46309733599befed34516a347dff39989`, 41 ve
 - `milestone-release-recheck-01`: 9/9 on a fresh pair, 263.5 s / 274.5 s through cleanup, no client errors. It covered clone movement (matching native/clone destination), both native draw releases with scoped cleanup, both backpack cases, cargo pod, ending, endless Heart, shaped IP and host rules. `milestone-release-crash-01`: 1/1, 88.8 s through cleanup, one marked guest lantern with the archived instance ID after an owned host crash and restart, zero errors.
 - `milestone-observed-01`: 8/8 on the same three-box routing, 327.4 s through cleanup, including both save paths and both backpack rows. `milestone-observed-02`: 69/70 in 1,283.8 s / 1,301.0 s through cleanup. The host kept its listener through both last verdicts and exited normally; the original interruption did not recur. The only failure was `cargo-pod`: after Continue the guest restored cargo, then an in-run rebaseline sent it back to the menu and a second entry lost cargo. Both runs preserved Steam, display and checked native files.
 - `steam-release-crash-01`: two owning accounts, 318 adapter targets and Music Share on both clients. The running guest joined the real Steam lobby by ID in 20.7 s. After the owned guest was stopped abruptly, the same host lobby and run observed departure in 8.2 s; a new guest process returned with the same account, one copy of the marked item and the same native pose in 39.9 s. The 96.1 s run closed the owned games and left Steam, display and checked native files unchanged; zero errors in the collected final client logs.
-- All 71 registered IP cases thus have passing evidence on this package across runs, not a clean uninterrupted full sweep. **Hold release** pending true Steam invitation cold launch and confidence in the boxed host interruption. The normal Steam launch target still points to the personal install, not an isolated nonactivating test copy. Neither an injected lobby argument nor an already-open guest joining by lobby ID covers invitation delivery.
+- Replacement Release `0.1.0+566ff9d316633d0cc7b8e191c114dca920bfc45c`, 41 verified DLLs, ZIP SHA-256 `6AC3118CB711A09EC0840AE5735989B473D007232099BB8C07A09BA7A695A3C7`: 7,703 automated tests passed. `milestone-cargo-fixed-01` passed 18/18 (core plus nine affected cases), 578.0 s / 594.3 s through cleanup, zero client errors (1,226 host and 1,333 member warnings), isolation checks all passed. The [cargo record](../backlog/done/1.0-cargo-pod-advances-a-guest-alone.md#same-run-checkpoint-after-continue) identifies the repair and native readbacks. `steam-cargo-fixed-01` on this ZIP passed lobby-ID join in 20.2 s, detected the crash of the owned guest in 9.3 s, and rejoined in 40.2 s with the same Steam account, one marked item and native pose delta 0. Both final logs show 318 patch targets, Music Share and no errors; cleanup matched in 98.6 s.
+- **Hold release.** The older package has passing evidence for all 71 registered IP cases only across separate runs; the replacement has focused evidence. The original boxed interruption remains unexplained. True Steam invitation cold launch is still unverified: the Steam target resolves to the personal installation, not an isolated nonactivating copy. An injected lobby argument or already-open guest joining by ID does not cover invitation delivery.
 
 ## Gates
 
@@ -387,9 +388,7 @@ user-observable semantics.
 
 ## Evidence for a change
 
-Report the checks that ran and the behavior they cover. For live scenarios,
-link the evidence from the ticket and include artifact identity and any
-unverified cases. See the [working agreement](../../AGENTS.md).
+Report each check's coverage. Link live evidence from the ticket and name the artifact and unverified cases. See the [working agreement](../../AGENTS.md).
 
 ## Related pages
 

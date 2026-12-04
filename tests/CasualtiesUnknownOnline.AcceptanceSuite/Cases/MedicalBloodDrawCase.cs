@@ -119,19 +119,12 @@ internal sealed class MedicalBloodDrawCase : AcceptanceCase
 				{
 					await Probe(actor, "clear-drag", ct, id).ConfigureAwait(false);
 					await context.Session.ActionAsync(actor, "close-window", ct).ConfigureAwait(false);
-					var view = await Probe(actor, "focus", ct).ConfigureAwait(false);
-					if (Text(view, "focus") == donorId && True(view, "radial"))
-					{
-						await Recipe(actor, "stage-bind", ct, ("bind", "toggleinventory"), ("action", "down")).ConfigureAwait(false);
-						try
-						{
-							await Await(() => Probe(actor, "focus", ct), row => Text(row, "focus") == "0" && !True(row, "radial"), "closed backpack", ct).ConfigureAwait(false);
-						}
-						finally
-						{
-							await Recipe(actor, "stage-bind", ct, ("bind", "toggleinventory"), ("action", "up")).ConfigureAwait(false);
-						}
-					}
+					// Closing is fixture cleanup, not part of the blood-draw verdict.
+					// Call the existing close path on the view this draw opened rather
+					// than waiting for a staged key edge while another panel may be modal.
+					var closed = await Probe(actor, "close-view", ct, donorId).ConfigureAwait(false);
+					Require(True(closed, "ok"), "could not close the staged remote view: " + closed);
+					await Await(() => Probe(actor, "focus", ct), row => Text(row, "focus") == "0" && !True(row, "radial"), "closed backpack", ct).ConfigureAwait(false);
 				}
 				finally
 				{

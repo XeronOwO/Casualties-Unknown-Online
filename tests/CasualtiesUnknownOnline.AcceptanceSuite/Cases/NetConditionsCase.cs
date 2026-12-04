@@ -45,7 +45,9 @@ internal sealed class NetConditionsCase : AcceptanceCase
 		var previousDeaths = DeathCount(baseline);
 		Require(previousDeaths == 0, "the fresh member did not start with zero deaths: " + baseline);
 		var body = await context.MemberRecipeAsync("body-read", cancellationToken).ConfigureAwait(false);
-		Require(IsTrue(body, "alive"), "the member was not alive before shaping the link: " + Raw(body));
+		Require(IsTrue(body, "ok") && body is { } state && state.TryGetProperty("localBody", out var localBody)
+			&& IsTrue(localBody, "alive"), "the member was not alive before shaping the link: " + Raw(body));
+		context.Read("fresh member alive before shaping", body);
 		var expectedDeaths = previousDeaths + 1;
 		var hostProfile = await SetAsync(context, host: true, cancellationToken).ConfigureAwait(false);
 		var memberProfile = await SetAsync(context, host: false, cancellationToken).ConfigureAwait(false);

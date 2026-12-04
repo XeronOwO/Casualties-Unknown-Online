@@ -15,6 +15,14 @@
 	var body = camera.body;
 	if (mode == "body") return "{\"ok\":true,\"blood\":" + number(body.bloodVolume) + ",\"alive\":" + flag(body.alive) + ",\"conscious\":" + flag(body.conscious) + "}";
 	var instanceType = typeof(CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId);
+	if (mode == "close-view") {
+		var view = instanceType.Assembly.GetType("CasualtiesUnknownOnline.GameAdapter.RemoteBackpackView", true);
+		var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+		var focused = (ulong)view.GetProperty("FocusedSteamId", flags).GetValue(null, null);
+		if (focused != 0 && focused != id) return error("different-backpack-focus");
+		if (focused == id && id != 0) view.GetMethod("Close", flags).Invoke(null, null);
+		return "{\"ok\":true}";
+	}
 	if (mode == "focus") {
 		var view = instanceType.Assembly.GetType("CasualtiesUnknownOnline.GameAdapter.RemoteBackpackView", true);
 		var flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;

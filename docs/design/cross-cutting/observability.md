@@ -27,7 +27,7 @@ enough to reconstruct what happened.
   `reversing/release-1.0.2/Assembly-CSharp/Body.cs:207-216`), it rides the character snapshot
   (`CharacterDataMsg.Deaths`) so the cut, a continue and a reconnect carry it, and `/deaths` reads it back —
   the member's own count from its capture, the host's view of a member from the stored report. Nothing is
-  inferred from damage, and a spawn, a restore and a world entry are never deaths.
+  inferred from damage, and a spawn, a restore and a world entry are never deaths. A new character starts at zero whether its supplies come from the game, from CUO, or are disabled. A restored character and a surviving body on descent keep their own count.
 - **A diagnostic instrument may shape the link, and the profile never leaves the client.** `Runtime/Networking/NetConditionsProfile`,
   `INetConditionsControl` and `NetConditionsShim` sit in the IP-direct transport's send path: every outbound payload
   waits `LatencyMs` (± `JitterMs`), and `LossPercent` of the UNRELIABLE payloads are dropped. Reliable payloads are never
@@ -61,6 +61,10 @@ that would let a log leak a player's environment.
 
 `../../en/reference/logs.md` (the human reference for the log channels), the log-volume and documentation gates in
 `../../evidence/normative-gates.md`.
+
+`milestone-net-death-02` on game `26666273`, Release `f633fdfd7`, reproduced a new living member reporting the previous character's one death before network shaping. The game had already supplied the new body; `StartingSupplyCoordinator` had reset the counter only when CUO granted supplies. The fix resets it in each confirmed new-character branch, not on restore.
+
+`milestone-death-fixed-03` on Release `0.1.0+02f117c46309733599befed34516a347dff39989` (ZIP SHA-256 `084C763EA72DF2C7D2734DBCF154A2ADE0F922B4997742163A994354CF6FA779`) passed `late-layer-switches`, `player-deaths` and `net-conditions`. The count stayed at one through Continue; a separate, living new character read zero. With both IP clients set to 150 ms one-way and 20% unreliable loss, the host read that character's first death about 0.9 s after the staged native death. Both clients stayed in the run and both profiles were cleared. The batch took 101.0 s, or 112.7 s through cleanup, with zero client errors (19 host, 92 member warnings). This measures IP shaping, not Steam packet loss.
 
 ## Gaps
 

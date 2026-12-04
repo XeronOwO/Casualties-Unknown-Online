@@ -65,11 +65,13 @@ internal sealed class CloneProbeCase : AcceptanceCase
 
 		Require(memberBeforeX is not null && memberAfterX is not null && Math.Abs(memberAfterX.Value - memberBeforeX.Value) >= 1.0,
 			"the member's own body did not walk while its right key was held: before " + Raw(memberBefore) + ", after " + Raw(walked));
-		var moved = await WaitForCloneAwayAsync(context, before, cancellationToken).ConfigureAwait(false);
-		Require(moved is not null, "the host's copy of the teammate stayed put while the teammate walked: before x " + before + ", after " + Raw(moved));
-
-		var after = Number(moved, "x");
-		context.Note($"clone x {before} -> {after} while the member walked");
+		var memberAfterY = Number(walked, "posY");
+		Require(before is not null && memberAfterY is not null, "missing clone start or member destination: " + Raw(placed) + "; " + Raw(walked));
+		var (caughtUp, moved) = await WaitForCloneToFollowAsync(
+			context, before!.Value, memberBeforeX!.Value, memberAfterX!.Value, memberAfterY!.Value, cancellationToken).ConfigureAwait(false);
+		context.Read("host clone after the walk", moved);
+		Require(caughtUp, "the host clone did not follow the member to its destination: before x " + before + ", after " + Raw(moved) + "; member " + Raw(walked));
+		context.Note($"clone x {before} -> {Number(moved, "x")} while the member walked");
 	}
 
 	// The clone must stand where the member's own body says it stands; the row waits for the display to catch up rather
@@ -108,26 +110,25 @@ internal sealed class CloneProbeCase : AcceptanceCase
 		return await context.MemberRecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
 	}
 
-	private static async Task<JsonElement?> WaitForCloneAwayAsync(CaseContext context, double? before, CancellationToken cancellationToken)
+	private static async Task<(bool CaughtUp, JsonElement? Last)> WaitForCloneToFollowAsync(
+		CaseContext context, double cloneBeforeX, double memberBeforeX, double memberAfterX, double memberAfterY, CancellationToken cancellationToken)
 	{
-		if (before is null)
-		{
-			return null;
-		}
-
+		var travel = memberAfterX - memberBeforeX;
+		JsonElement? last = null;
 		for (var attempt = 0; attempt < 20; attempt += 1)
 		{
-			var read = await context.RecipeAsync("remote-clone-probe", cancellationToken, ("mode", "where")).ConfigureAwait(false);
-			var x = Number(read, "x");
-			if (x is not null && Math.Abs(x.Value - before.Value) >= 2.0)
+			last = await context.RecipeAsync("remote-clone-probe", cancellationToken, ("mode", "where")).ConfigureAwait(false);
+			if (Number(last, "x") is { } x && Number(last, "y") is { } y
+				&& (x - cloneBeforeX) * Math.Sign(travel) >= Math.Abs(travel) * 0.5
+				&& Math.Abs(x - memberAfterX) <= PlacementTolerance && Math.Abs(y - memberAfterY) <= PlacementTolerance)
 			{
-				return read;
+				return (true, last);
 			}
 
 			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
 		}
 
-		return null;
+		return (false, last);
 	}
 
 	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";

@@ -222,15 +222,14 @@ escape entrance and anesthesia before the input sequence. Total wall time
 through cleanup was 112.2 s. Both clients exited and the desktop display
 preferences matched afterward.
 
-### Core and linked character candidate
+### December 5 release candidate
 
-`linked-identity-core-20261130-01` ran all nine core cases and four related
-cases on Debug `81fbe742fbfe63b7bf01c788f9a82e62a4142b75`. All 13 passed in
-378.7 s through cleanup, with zero client errors. The IP-direct host archives
-carried distinct digests for both players. Both sequential Continue entries
-restored marker `100589872878` once. The Release ZIP for the same revision
-contains 41 entries, with SHA-256
-`178317EC5E160D616F79EC6878E40FAE28F2F20FF7C4A0875C1B39E3286C0E8F`.
+Game `26666273`; Release `0.1.0+02f117c46309733599befed34516a347dff39989`, 41 verified DLLs, ZIP SHA-256 `084C763EA72DF2C7D2734DBCF154A2ADE0F922B4997742163A994354CF6FA779`. Same installed ZIP across the runs below; the acceptance helper and example mod fixture are separate. The solution passed 7,702 automated tests.
+
+- `milestone-release-02`: 61/70 boxed IP cases passed (including all nine core cases), 1,167.2 s / 1,184.9 s through cleanup. The clone check demanded 2.0 units after the guest had travelled 1.979 and kept no final clone read. Both draws settled but the fixture did not close the last radial. After the re-entry case passed, the host's log and evaluator stopped responding; the guest saw 15.172 s without a frame and disconnected. Seven rows then timed out before their actions; no host dump or confirmed cause.
+- `milestone-release-recheck-01`: 9/9 on a fresh pair, 263.5 s / 274.5 s through cleanup, no client errors. It covered clone movement (matching native/clone destination), both native draw releases with scoped cleanup, both backpack cases, cargo pod, ending, endless Heart, shaped IP and host rules. `milestone-release-crash-01`: 1/1, 88.8 s through cleanup, one marked guest lantern with the archived instance ID after an owned host crash and restart, zero errors.
+- `steam-release-crash-01`: two owning accounts, 318 adapter targets and Music Share on both clients. The running guest joined the real Steam lobby by ID in 20.7 s. After the owned guest was stopped abruptly, the same host lobby and run observed departure in 8.2 s; a new guest process returned with the same account, one copy of the marked item and the same native pose in 39.9 s. The 96.1 s run closed the owned games and left Steam, display and checked native files unchanged; zero errors in the collected final client logs.
+- All 71 registered IP cases thus have passing evidence on this package across runs, not a clean uninterrupted full sweep. **Hold release** pending true Steam invitation cold launch and confidence in the boxed host interruption. The normal Steam launch target still points to the personal install, not an isolated nonactivating test copy. Neither an injected lobby argument nor an already-open guest joining by lobby ID covers invitation delivery.
 
 ## Gates
 

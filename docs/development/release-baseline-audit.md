@@ -1,20 +1,21 @@
 # Casualties Unknown 1.0.2 adaptation audit
 
-Use this audit to pick the next development slice and qualify release claims. It covers the formal game's systems, their CUO ownership boundaries, and the current evidence on each boundary.
+Use this audit to pick the next development slice and qualify release claims.
 
 ## Baseline
 
 - Audited CUO revision `d1ffb3e80` on 2026-11-29. The installed game reports Steam build `26666273`. Both its `Assembly-CSharp.dll` and the build reference have SHA-256 `48c7f2296fc4a659faae3b1822884ca5b7ff73d6767ef159e6a6c2bc0b2d38f1`. Assembly version `0.0.0.0` is shared by different builds.
 - A fresh dnSpy decompile from the installed Managed directory matched all 302 C# files in `reversing/release-1.0.2/Assembly-CSharp/` byte for byte. Removing decompiler location comments, blank lines and indentation leaves 37 added files and 148 changed common files from Demo to 1.0, and 18 changed files with no additions or removals from 1.0 to 1.0.2. The comparison excludes `AssemblyInfo.cs`. These are file-level deltas. Each gameplay finding below follows a native entry point.
-- The current adapter snapshot inventories 295 attributed targets. `SceneManager.LoadScene` is in a Unity assembly outside that snapshot. The 21 focused patch-contract and assembly-snapshot tests passed against the references. That validates registration and shape. Behaviour needs tests or live evidence at the relevant entry point.
+- The audited adapter snapshot inventories 295 attributed targets; `SceneManager.LoadScene` is outside that snapshot. All 21 patch-contract and snapshot tests passed on that baseline. The latest package's own checks are recorded separately.
 - Release candidate `30db1de64` passed [core and five focused IP-direct cases](../design/game/medical.md#registered-release-regression), 14/14 in 335.7 s through cleanup. The same ZIP passed Steam lobby creation and joining by lobby ID, plus recovery after abruptly stopping the owned guest: departure observed in 11.4 s; the new process returned to the existing lobby and run with the same account, one copy of the same marked lantern and position delta 0.001. Both clients had 318 registered patch targets. `steam-guest-crash-01` took 112.6 s through cleanup. True invitation cold launch was not exercised: the Steam app still resolves to the personal install, not the isolated copy.
-- `milestone-01` on `30db1de64` passed 63/70 boxed IP cases in 1,447.0 s through cleanup. Copied fixture identities invalidated several claims; with distinct identities and a shared name the old host still adopted a different member's live character. The [repair and recovery evidence](../design/cross-cutting/saves-and-recovery.md#records) use `f633fdfd7`. The same repaired ZIP passed Steam lobby-ID entry (18.6 s) and owned guest crash/rejoin (`steam-identity-crash-03`, 94.1 s overall): host saw departure at 8.6 s, the guest recovered its account, one copy of the same lantern and the same native pose at 41.4 s, with zero errors in the collected post-restart logs and unchanged Steam, display and native files. This does not add true cold invitation coverage.
+- `milestone-01` on `30db1de64` passed 63/70 boxed IP cases in 1,447.0 s through cleanup. Copied fixture identities invalidated several claims; with distinct identities and a shared name the old host still adopted a different member's live character. [Identity repair and recovery](../design/cross-cutting/saves-and-recovery.md#records) use `f633fdfd7`; [the death-count record](../design/cross-cutting/observability.md#records) covers the subsequent product fix.
+- The latest candidate, `0.1.0+02f117c46309733599befed34516a347dff39989`, has passing evidence for all 71 registered IP cases **across separate runs**, not a clean full sweep. ZIP inventory: 41 DLLs; SHA-256 `084C763EA72DF2C7D2734DBCF154A2ADE0F922B4997742163A994354CF6FA779`. [Candidate verdict and limits](../evidence/verification.md#december-5-release-candidate).
 
 ## System coverage
 
 | Area | Current implementation and evidence | Open work |
 | --- | --- | --- |
-| Lobby, transport and roles | The boxed `net-conditions` and role cases use IP direct. Two owning Steam accounts verified [lobby creation, join by ID, reconnect and both transport switches](../backlog/done/1.0-transport-handover-identity.md), the running Steam client's shortcut, and [packaged cold `+connect_lobby`](../backlog/done/1.0-transport-handover-identity.md#cold-start-evidence) with first-window bottom placement. | Steam's own delivery of the cold-start argument was observed on the prior build. The fixed candidate was replayed through the opt-in acceptance launcher. |
+| Lobby, transport and roles | The boxed `net-conditions` and role cases use IP direct. Two owning Steam accounts verified [lobby creation, join by ID, reconnect and both transport switches](../backlog/done/1.0-transport-handover-identity.md), the running Steam client's shortcut, and [packaged cold `+connect_lobby`](../backlog/done/1.0-transport-handover-identity.md#cold-start-evidence) with first-window bottom placement. | Steam's own delivery of the cold-start argument was observed on a prior build. The latest candidate's true invitation needs an isolated Steam launch target and a nonactivating startup; a direct launcher argument does not cover Steam delivery. |
 | World generation and run settings | `WorldParamsService` captures and reapplies the native settings table. World fingerprints, late join, late-layer switches and radiation have live cases. Native Continue, the guest's jump and the stock-building census passed the same descent. [Stock building placement](../backlog/done/1.0-stock-buildings-diverge-after-descent.md). | Capture the intermittent boxed-host generation stall with per-client phase timing. |
 | Layer transitions and endings | Ordinary descent, drill-pod and cargo-pod travel use the host's generation path. Cargo survived depth-10 Continue and IP reconnect. Boxed clients exercised endless reset, both Biopod variants, the scientist route and the completed escape. The last-layer gate drives movement, surgery and door unlock with game input. The [entrance movement fix](../backlog/done/1.0-lab-entrance-movement-stalls.md) passed an early-release fixture and two registered cases. | The surgery fixture stages escape entry, cargo and anesthesia. |
 | Save, continue and inventory identity | `WorldCutTrigger`, `WorldRestoreApplier` and `LocalCharacterRestore` cover archive write, binding and native application. Live cases cover interrupted writes, crash restart with inventory identity, three-player Continue, and [repairing a restored prosthesis](../design/game/medical.md#prosthesis-after-continue). | Keep evidence for incomplete native world-fact application and the intermittent boxed-host stall. |
@@ -147,7 +148,7 @@ puts the liquid-type send after the trap layout in the same entry group.
 The [retake](../backlog/done/1.0-the-restore-cancels-its-own-wait.md#guest-layout-and-liquid-types-on-re-entry)
 passed both cases, with every guest applying the full type table.
 
-## Latest full milestone
+## November 30 full milestone
 
 `release-milestone-20261130-03` used game `26666273` and CUO
 `0.1.0+df335d356db06741280baade05acf68e732c3425`. Three boxed clients covered
@@ -387,8 +388,7 @@ Both logs recorded zero errors. The opt-in test took 39.6 s and preserved native
 
 ## Runtime frame baseline
 
-The [runtime frame baseline](runtime-frame-baseline.md) records the fullscreen measurements,
-the enemy-scan comparisons and the host and guest costs measured in a shared IP world.
+The [runtime frame baseline](runtime-frame-baseline.md) records fullscreen measurements, enemy-scan comparisons and shared IP costs.
 
 ## Development order
 

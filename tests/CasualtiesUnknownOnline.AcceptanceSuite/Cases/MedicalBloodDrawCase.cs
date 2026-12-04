@@ -52,28 +52,45 @@ internal sealed class MedicalBloodDrawCase : AcceptanceCase
 			Require(True(sight, "clear"), "no line of sight for " + label + ": " + sight);
 			try
 			{
+				await Await(() => Recipe(actor, "close-wound-view", token), NativePanelsClosed, "closed native panels", token).ConfigureAwait(false);
 				await context.Session.ActionAsync(actor, "open-window", token).ConfigureAwait(false);
 				await Await(() => State(actor, token), row => HasControl(row, "tab.players"), "Players tab", token).ConfigureAwait(false);
 				await Click(actor, "tab.players", token).ConfigureAwait(false);
 				await Await(() => State(actor, token), row => HasControl(row, control), "teammate backpack control", token).ConfigureAwait(false);
 				await Click(actor, control, token).ConfigureAwait(false);
 				await Await(() => Probe(actor, "focus", token), row => Text(row, "focus") == donorId && True(row, "radial")
-					&& !True(row, "readOnly") && Number(row, "scale") >= .90, "live writable backpack", token).ConfigureAwait(false);
+					&& True(row, "ready") && !True(row, "readOnly"), "live writable backpack", token).ConfigureAwait(false);
+				// Anchor the virtual pointer before creating the drag. Native HandleWhileDragging
+				// closes the ring when its pointer starts far away, even when the view was open.
+				var initialAim = await Probe(actor, "focus", token).ConfigureAwait(false);
+				Require(InViewport(initialAim), "the opened view has no in-frame centre: " + initialAim);
+				await MovePointer(initialAim).ConfigureAwait(false);
 				var held = await Probe(actor, "hold", token, id).ConfigureAwait(false);
 				Require(True(held, "ok") && Number(held, "ml") == initialMl && Number(held, "bloodMl") == initialMl, "wrong native bag or fill: " + held);
-				var aim = await Probe(actor, "focus", token).ConfigureAwait(false);
-				Require(Text(aim, "drag") == id && Number(aim, "x") > 0 && Number(aim, "x") < Number(aim, "width")
-					&& Number(aim, "y") > 0 && Number(aim, "y") < Number(aim, "height"), "no in-view centre or wrong held instance: " + aim);
-				var x = Text(aim, "x");
-				var y = Text(aim, "y");
-				var pointer = await Recipe(actor, "virtual-input", token, ("mode", "move"), ("x", x), ("y", y), ("button", "0")).ConfigureAwait(false);
-				Require(True(pointer, "ok") && True(pointer, "installed"), "could not stage the centre pointer: " + pointer);
 				var before = await Probe(donor, "body", token).ConfigureAwait(false);
 				var actorBefore = await Probe(actor, "body", token).ConfigureAwait(false);
 				Require(True(before, "alive") && True(before, "conscious") && Number(before, "blood") >= 60, "donor is not a healthy conscious fixture: " + before);
 				var expected = Number(before, "blood") - (750 - initialMl) / 25d;
+				var aim = await Await(async () =>
+				{
+					var point = await Probe(actor, "focus", token).ConfigureAwait(false);
+					if (ReadyToAim(point) && InViewport(point))
+					{
+						await MovePointer(point).ConfigureAwait(false);
+					}
+
+					return await Probe(actor, "focus", token).ConfigureAwait(false);
+				}, row => ReadyToAim(row) && True(row, "under") && InViewport(row), "the held bag and native centre under the pointer", token).ConfigureAwait(false);
 				var mark = AcceptanceLog.Mark(context.HostLogPath);
-				var release = await Recipe(actor, "drag-release", token, ("x", x), ("y", y)).ConfigureAwait(false);
+				var release = await Recipe(actor, "drag-release", token, ("x", Text(aim, "x")), ("y", Text(aim, "y"))).ConfigureAwait(false);
+
+				bool ReadyToAim(JsonElement? row) => Text(row, "drag") == id && Text(row, "focus") == donorId
+					&& True(row, "radial") && True(row, "ready") && !True(row, "readOnly");
+				async Task MovePointer(JsonElement? point)
+				{
+					var pointer = await Recipe(actor, "virtual-input", token, ("mode", "move"), ("x", Text(point, "x")), ("y", Text(point, "y")), ("button", "0")).ConfigureAwait(false);
+					Require(True(pointer, "ok") && True(pointer, "installed"), "could not stage the centre pointer: " + pointer);
+				}
 				context.Read(label + " release", release);
 				Require(True(release, "ok") && Text(release, "thrown").Length == 0 && Text(release, "after") == "none"
 					&& Text(release, "centreUnderPointer") == "True" && Text(release, "mode") == "DisplayedBackpack"
@@ -140,6 +157,12 @@ internal sealed class MedicalBloodDrawCase : AcceptanceCase
 		Task<JsonElement?> Recipe(string url, string name, CancellationToken token, params (string Key, string Value)[] args) =>
 			context.Session.RecipeAtAsync(url, name, args.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal), token);
 	}
+
+	private static bool InViewport(JsonElement? row) => Number(row, "x") > 0 && Number(row, "x") < Number(row, "width") &&
+		Number(row, "y") > 0 && Number(row, "y") < Number(row, "height");
+
+	private static bool NativePanelsClosed(JsonElement? row) => True(row, "ok") &&
+		Property(row, "woundView").ValueKind == JsonValueKind.False && Property(row, "crafting").ValueKind == JsonValueKind.False && Property(row, "trade").ValueKind == JsonValueKind.False;
 
 	private static bool HeldBy(JsonElement? row, string owner, int ml) => True(row, "ok") && True(row, "bloodOnly") &&
 		Text(row, "location") == "Carried" && Text(row, "owner") == owner && Number(row, "ml") == ml;

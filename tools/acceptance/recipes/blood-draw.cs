@@ -21,9 +21,12 @@
 		var focused = (ulong)view.GetProperty("FocusedSteamId", flags).GetValue(null, null);
 		var readOnly = (bool)view.GetProperty("IsReadOnly", flags).GetValue(null, null);
 		var centre = camera.radialCircle.transform.position;
+		var ready = camera.radialMenu.gameObject.activeInHierarchy && camera.radialMenu.localScale.x > PlayerCamera.inventoryUseLeniency;
+		var centerTest = instanceType.Assembly.GetType("CasualtiesUnknownOnline.GameAdapter.DragUseCenter", true).GetMethod("IsUnderPointer", flags);
+		var under = (bool)centerTest.Invoke(null, new object[] { camera });
 		var dragId = camera.dragItem == null ? null : camera.dragItem.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
 		return "{\"ok\":true,\"focus\":\"" + focused + "\",\"readOnly\":" + flag(readOnly) + ",\"radial\":" + flag(camera.radialOpen)
-			+ ",\"drag\":\"" + (dragId == null ? 0UL : dragId.Id) + "\",\"scale\":" + number(camera.radialMenu.localScale.x)
+			+ ",\"ready\":" + flag(ready) + ",\"under\":" + flag(under) + ",\"drag\":\"" + (dragId == null ? 0UL : dragId.Id) + "\",\"scale\":" + number(camera.radialMenu.localScale.x)
 			+ ",\"x\":" + number(centre.x) + ",\"y\":" + number(centre.y) + ",\"width\":" + UnityEngine.Screen.width + ",\"height\":" + UnityEngine.Screen.height + "}";
 	}
 	if (mode == "kernel") {

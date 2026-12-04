@@ -124,6 +124,9 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 
 			async Task OpenViewAsync(bool readOnly)
 			{
+				await AwaitAsync(() => RecipeAsync(viewer, "close-wound-view", cancellationToken),
+					state => True(state, "ok") && IsBoolean(state, "woundView", false) && IsBoolean(state, "crafting", false) && IsBoolean(state, "trade", false),
+					"native panels did not close before opening the backpack", cancellationToken).ConfigureAwait(false);
 				await ShowPlayersAsync(viewer, cancellationToken).ConfigureAwait(false);
 				await AwaitAsync(async () => await context.Session.ActionAsync(viewer, "state", cancellationToken).ConfigureAwait(false),
 					state => HasControl(state, control), "the backpack control was not offered", cancellationToken).ConfigureAwait(false);

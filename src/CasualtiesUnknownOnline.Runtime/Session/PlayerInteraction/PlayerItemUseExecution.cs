@@ -437,7 +437,8 @@ internal sealed class PlayerItemUseExecution(
 		}
 
 		var capacity = _consumeSemantics.BloodDrawCapacity(bag.Identity.DefinitionId);
-		if (!BloodDrawPlan.TryBuild(bag.Data, capacity, donorHealth.BloodVolume, out var fill, out var bloodAfter))
+		var bloodBefore = donorHealth.BloodVolume;
+		if (!BloodDrawPlan.TryBuild(bag.Data, capacity, bloodBefore, out var fill, out var bloodAfter))
 		{
 			return RefuseItemUse("refusal.blood_draw_unavailable");
 		}
@@ -458,7 +459,7 @@ internal sealed class PlayerItemUseExecution(
 		}
 
 		_log.LogInformation("[ItemUse] blood draw {User} -> {Donor}, bag {Bag}: donor {Before:F3} -> {After:F3}.",
-			user, donor, bag.Identity.InstanceId, donorHealth.BloodVolume, bloodAfter);
+			user, donor, bag.Identity.InstanceId, bloodBefore, bloodAfter);
 		return null;
 	}
 

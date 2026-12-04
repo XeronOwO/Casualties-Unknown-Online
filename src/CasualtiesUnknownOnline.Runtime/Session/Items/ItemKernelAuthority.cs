@@ -506,8 +506,8 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 
 	internal OperationId NextOperationId() => NextOperation();
 
-	internal bool TryExecuteHostCommand(GameCommand command, ulong actor, string label, out CommittedBatch? batch, out Rejection? rejection) =>
-		TryExecute(command, actor, label, out batch, out rejection);
+	internal bool TryExecuteHostCommand(GameCommand command, ulong actor, string label, out CommittedBatch? batch, out Rejection? rejection, Action? beforePublish = null) =>
+		TryExecute(command, actor, label, out batch, out rejection, beforePublish);
 
 	/// <summary>
 	/// Execute an externally supplied typed kernel command (e.g. decoded from a
@@ -524,7 +524,7 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 		return true;
 	}
 
-	private bool TryExecute(GameCommand command, ulong actor, string label, out CommittedBatch? batch, out Rejection? rejection)
+	private bool TryExecute(GameCommand command, ulong actor, string label, out CommittedBatch? batch, out Rejection? rejection, Action? beforePublish = null)
 	{
 		var decision = _kernel.Execute(command, new CommandContext(_runEpoch, new ActorId(actor)));
 		if (!decision.IsAccepted)
@@ -538,6 +538,8 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 
 		batch = decision.Batch;
 		rejection = null;
+		// Complete the host's paired projection before participants act on the result.
+		beforePublish?.Invoke();
 		BatchCommitted?.Invoke(batch!);
 		return true;
 	}

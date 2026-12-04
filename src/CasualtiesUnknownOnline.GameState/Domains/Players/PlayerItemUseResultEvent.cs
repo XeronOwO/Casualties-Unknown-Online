@@ -23,4 +23,5 @@ public sealed record PlayerItemUseResultEvent(
 	IReadOnlyList<PlayerInteractionLiquidStack> DrinkDose,
 	bool TargetEatsTheItem = false,
 	bool TargetRunsLimbAction = false,
-	bool BecameLimbComponent = false) : PlayerEvent;
+	bool BecameLimbComponent = false,
+	float? BloodVolumeAfterDraw = null) : PlayerEvent;

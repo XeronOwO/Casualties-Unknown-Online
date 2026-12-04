@@ -58,4 +58,7 @@ public enum ItemUseFamily
 	/// against its own limb, so the wound view's release is the entry that carries it.
 	/// </summary>
 	LimbTool,
+
+	/// <summary>A native inventory draw fills the operator's bag from a living teammate.</summary>
+	BloodDraw,
 }

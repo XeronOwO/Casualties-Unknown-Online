@@ -17,6 +17,7 @@ public class ItemUseTargetPolicyTests
 	[InlineData(ItemUseFamily.Topical)]
 	[InlineData(ItemUseFamily.Wear)]
 	[InlineData(ItemUseFamily.LimbTool)]
+	[InlineData(ItemUseFamily.BloodDraw)]
 	public void TheApplyingFamilies_WorkOnAnUnconsciousTarget(ItemUseFamily family) =>
 		Assert.False(ItemUseTargetPolicy.RequiresAConsciousTarget(family));
 

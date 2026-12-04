@@ -66,6 +66,7 @@ public static class KernelPlayerInteractionWireMapper
 			TargetEatsTheItem = e.TargetEatsTheItem,
 			TargetRunsLimbAction = e.TargetRunsLimbAction,
 			BecameLimbComponent = e.BecameLimbComponent,
+			BloodVolumeAfterDraw = e.BloodVolumeAfterDraw,
 		};
 
 		if (e.ItemAfter is { } after)
@@ -125,7 +126,8 @@ public static class KernelPlayerInteractionWireMapper
 			[.. p.DrinkDose.Select(s => new PlayerInteractionLiquidStack(s.LiquidId, s.Amount))],
 			p.TargetEatsTheItem,
 			p.TargetRunsLimbAction,
-			p.BecameLimbComponent);
+			p.BecameLimbComponent,
+			p.BloodVolumeAfterDraw);
 
 	private static WireItemIdentity ToWireIdentity(ItemIdentity identity) =>
 		new()

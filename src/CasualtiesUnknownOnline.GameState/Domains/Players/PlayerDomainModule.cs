@@ -45,7 +45,13 @@ internal sealed class PlayerDomainModule : IDomainModule
 				c.HealedLimbIndex,
 				c.Health,
 				c.Limbs)),
-			RecordPlayerItemUseResultCommand c => DomainDecision.Accept(new PlayerItemUseResultEvent(
+			RecordPlayerItemUseResultCommand c => DecideItemUse(c, state),
+			_ => DomainDecision.Reject(RejectionReason.UnknownCommand, $"unknown player command {command.GetType().Name}"),
+		};
+
+	private static DomainDecision DecideItemUse(RecordPlayerItemUseResultCommand c, KernelReadModel state)
+	{
+		var result = new PlayerItemUseResultEvent(
 				c.UserSteamId,
 				c.TargetSteamId,
 				c.ItemInstanceId,
@@ -59,9 +65,34 @@ internal sealed class PlayerDomainModule : IDomainModule
 				c.DrinkDose,
 				c.TargetEatsTheItem,
 				c.TargetRunsLimbAction,
-				c.BecameLimbComponent)),
-			_ => DomainDecision.Reject(RejectionReason.UnknownCommand, $"unknown player command {command.GetType().Name}"),
-		};
+				c.BecameLimbComponent,
+				c.BloodVolumeAfterDraw);
+		if (c.BloodVolumeAfterDraw is not { } blood)
+		{
+			return DomainDecision.Accept(result);
+		}
+
+		if (float.IsNaN(blood) || float.IsInfinity(blood) || c.UserSteamId == c.TargetSteamId
+			|| c.ItemAfter is not { } filled || c.ItemDestroyed)
+		{
+			return DomainDecision.Reject(RejectionReason.InvalidTransition, "invalid paired blood draw result");
+		}
+
+		if (state.FindItem(c.ItemInstanceId) is not { } bag || bag.Identity != filled.Identity
+			|| bag.Location.Owner.Value != c.UserSteamId || bag.Location.Kind is not (ItemLocationKind.Carried or ItemLocationKind.Contained))
+		{
+			return DomainDecision.Reject(RejectionReason.InvalidTransition, "blood draw bag is no longer carried by the operator");
+		}
+
+		// The item step of the composite must already have installed the fill.
+		if (bag.Revision != c.BagRevision || !bag.Data.SemanticallyEquals(filled.Data)
+			|| bag.Data.Label != filled.Data.Label || bag.Data.ColorSwatch != filled.Data.ColorSwatch)
+		{
+			return DomainDecision.Reject(RejectionReason.WrongRevision, "blood draw bag fill does not match the committed revision");
+		}
+
+		return DomainDecision.Accept(result);
+	}
 
 	public void Reduce(GameEvent @event, MutableKernelState state)
 	{

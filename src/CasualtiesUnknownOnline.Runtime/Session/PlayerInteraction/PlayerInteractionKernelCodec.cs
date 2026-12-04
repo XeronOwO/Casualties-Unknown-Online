@@ -306,6 +306,7 @@ public static class PlayerInteractionKernelCodec
 			TargetEatsTheItem = e.TargetEatsTheItem,
 			TargetRunsLimbAction = e.TargetRunsLimbAction,
 			BecameLimbComponent = e.BecameLimbComponent,
+			BloodVolumeAfterDraw = e.BloodVolumeAfterDraw,
 		};
 
 	private static ComponentStateMsg ToComponentMessage(ItemComponentState component) =>

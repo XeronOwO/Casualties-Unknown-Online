@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.GameState.Domains.Players;
 using CasualtiesUnknownOnline.Runtime.Localization;
+using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
@@ -33,6 +36,8 @@ internal sealed class PlayerItemUseExecution(
 	ISessionControl session,
 	PlayerCharacterAccess characters,
 	IItemControl items,
+	IHostRules hostRules,
+	IPlayerInteractionVisibility visibility,
 	PlayerInteractionResultAuthority resultAuthority,
 	PlayerItemUseCommit commit,
 	PlayerItemActionOutcomeService outcomes,
@@ -183,6 +188,11 @@ internal sealed class PlayerItemUseExecution(
 		{
 			// Observable, because "it worked on a sleeping teammate" and "the game woke them for it" are two claims a run must be able to tell apart.
 			_log.LogInformation("[ItemUse] {Target} is asleep — the {Family} proceeds (decision 270: sleep is not a refusal condition).", target, family);
+		}
+
+		if (family == ItemUseFamily.BloodDraw)
+		{
+			return TryDrawBlood(user, target, userData, targetData, originalItem);
 		}
 
 		var newItem = PlayerCharacterAccess.CloneItem(originalItem);
@@ -403,6 +413,52 @@ internal sealed class PlayerItemUseExecution(
 			DrinkDose = drinkDose ?? [],
 			LimbIndex = limbIndex,
 		});
+		return null;
+	}
+
+	private RefusalReason? TryDrawBlood(ulong user, ulong donor, CharacterDataMsg ownerData, CharacterDataMsg donorData, CharacterItemMsg offered)
+	{
+		var donorHealth = donorData.Health!; // common admission requires a living target
+		if (!RemoteBackpackAccessPolicy.MayOperate(hostRules.RemoteBackpackAccess, true, donorHealth.Conscious, donorHealth.Alive))
+		{
+			return RefuseItemUse("refusal.blood_draw_view_only");
+		}
+
+		if (!visibility.HasLineOfSight(user, donor))
+		{
+			return RefuseItemUse("refusal.blood_draw_out_of_sight");
+		}
+
+		if (_commit.FindAuthoritativeItem(offered.InstanceId) is not { } bag
+			|| bag.Identity.DefinitionId != offered.ItemId || bag.Location.Owner.Value != user
+			|| bag.Location.Kind is not (ItemLocationKind.Carried or ItemLocationKind.Contained))
+		{
+			return RefuseItemUse("refusal.not_carrying_the_item");
+		}
+
+		var capacity = _consumeSemantics.BloodDrawCapacity(bag.Identity.DefinitionId);
+		if (!BloodDrawPlan.TryBuild(bag.Data, capacity, donorHealth.BloodVolume, out var fill, out var bloodAfter))
+		{
+			return RefuseItemUse("refusal.blood_draw_unavailable");
+		}
+
+		var filled = PlayerCharacterAccess.CloneItem(offered);
+		filled.Condition = fill.Condition;
+		filled.Liquids = [.. fill.Liquids.Select(l => new LiquidStackMsg { LiquidId = l.LiquidId, Amount = l.Amount })];
+		var ownerAfter = PlayerCharacterAccess.CloneCharacter(ownerData);
+		var donorAfter = PlayerCharacterAccess.CloneCharacter(donorData);
+		CarriedItemUseTree.Replace(ownerAfter.Items, bag.Identity.InstanceId, filled);
+		donorAfter.Health!.BloodVolume = bloodAfter;
+		var bagResult = new PlayerInteractionItem(bag.Identity, fill);
+
+		if (!_resultAuthority.TryCommitBloodDraw(_session.LocalSteamId, user, donor, bagResult, bag.Revision, bloodAfter,
+			() => _commit.SaveBloodDraw(user, donor, ownerAfter, donorAfter, bag.Identity.InstanceId, filled)))
+		{
+			return RefuseItemUse("refusal.blood_draw_unavailable");
+		}
+
+		_log.LogInformation("[ItemUse] blood draw {User} -> {Donor}, bag {Bag}: donor {Before:F3} -> {After:F3}.",
+			user, donor, bag.Identity.InstanceId, donorHealth.BloodVolume, bloodAfter);
 		return null;
 	}
 

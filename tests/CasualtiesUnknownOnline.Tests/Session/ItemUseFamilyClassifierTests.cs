@@ -63,6 +63,20 @@ public sealed class ItemUseFamilyClassifierTests
 		Assert.Equal(ItemUseFamily.Injection, Classify(ItemUseEntry.Limb, "paincream", ("reliefcream", 90f), ("fentanyl", 10f)));
 	}
 
+	[Theory]
+	[InlineData("bloodbag")]
+	[InlineData("bloodbaghuman")]
+	public void InventoryBloodDrawIsDefinitionBasedAndNeverAnAutomaticChoice(string id)
+	{
+		Assert.Equal(ItemUseFamily.BloodDraw, Classify(ItemUseEntry.Inventory, id));
+		Assert.Equal(ItemUseFamily.BloodDraw, Classify(ItemUseEntry.Inventory, id, ("water", 250f)));
+		Assert.Equal(ItemUseFamily.BloodDraw, Classify(ItemUseEntry.Inventory, id, ("blood", 250f)));
+		Assert.Equal(ItemUseFamily.Injection, Classify(ItemUseEntry.Limb, id, ("blood", 250f)));
+		var bag = new CharacterItemMsg { InstanceId = 47, ItemId = id, SlotIndex = 0, Condition = 0f };
+		Assert.Null(CarriedItemUseTree.FindFirstUsable([bag], ItemUseEntry.Inventory,
+			FakeLimbUseSemantics.Instance, FakeConsumeSemantics.Instance, FakeWearSemantics.Instance, FakeSolidFoodSemantics.Instance));
+	}
+
 	[Fact]
 	public void ATopicalCarrier_IsAbsentFromTheInventoryEntry()
 	{

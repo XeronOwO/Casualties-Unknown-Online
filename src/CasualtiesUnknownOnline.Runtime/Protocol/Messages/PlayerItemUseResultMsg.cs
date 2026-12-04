@@ -150,4 +150,8 @@ public sealed class PlayerItemUseResultMsg
 	/// </summary>
 	[ProtoMember(16)]
 	public bool BecameLimbComponent { get; set; }
+
+	/// <summary>The host-set donor blood volume, without replacing other body fields.</summary>
+	[ProtoMember(17)]
+	public float? BloodVolumeAfterDraw { get; set; }
 }

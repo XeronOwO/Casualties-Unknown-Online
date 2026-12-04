@@ -2,6 +2,7 @@ using System;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
 
@@ -36,6 +37,7 @@ internal sealed class PlayerItemUseService : ISessionReset, IDisposable
 		PacketSender sender,
 		PlayerCharacterAccess characters,
 		IItemControl items,
+		IHostRules hostRules,
 		IPlayerInteractionVisibility visibility,
 		ILimbUseSemantics limbUseSemantics,
 		IConsumeSemantics consumeSemantics,
@@ -63,7 +65,7 @@ internal sealed class PlayerItemUseService : ISessionReset, IDisposable
 		var commit = new PlayerItemUseCommit(session, characters, items, kernelAuthority, log);
 		_outcomes = new PlayerItemActionOutcomeService(characters, limbUseSemantics, solidFoodSemantics, commit, log);
 		_execution = new PlayerItemUseExecution(
-			session, characters, items, resultAuthority, commit, _outcomes,
+			session, characters, items, hostRules, visibility, resultAuthority, commit, _outcomes,
 			limbUseSemantics, consumeSemantics, wearSemantics, solidFoodSemantics, localization, log);
 	}
 

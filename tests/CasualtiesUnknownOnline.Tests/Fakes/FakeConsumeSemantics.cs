@@ -49,4 +49,6 @@ internal sealed class FakeConsumeSemantics : IConsumeSemantics
 	};
 
 	public bool IsUsableLiquidContainer(string itemId) => UsableLiquidContainers.Contains(itemId);
+
+	public float BloodDrawCapacity(string itemId) => itemId is "bloodbag" or "bloodbaghuman" ? 750f : 0f;
 }

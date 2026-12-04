@@ -72,13 +72,15 @@ public static class ItemUseFamilyClassifier
 		ISolidFoodSemantics solidFoodSemantics) =>
 		WearAdmission.IsWearable(wearSemantics, itemId)
 			? ItemUseFamily.Wear
-			: InjectionAdmission.IsInjectableContainer(limbSemantics, itemId, liquids)
-				? ItemUseFamily.Injection
-				: ConsumeAdmission.IsDrinkContainer(consumeSemantics, itemId, liquids)
-					? ItemUseFamily.Drink
-					: SolidFoodAdmission.IsFeedable(solidFoodSemantics, itemId)
-						? ItemUseFamily.SolidFood
-						: ItemUseFamily.None;
+			: consumeSemantics.BloodDrawCapacity(itemId) > 0f
+				? ItemUseFamily.BloodDraw
+				: InjectionAdmission.IsInjectableContainer(limbSemantics, itemId, liquids)
+					? ItemUseFamily.Injection
+					: ConsumeAdmission.IsDrinkContainer(consumeSemantics, itemId, liquids)
+						? ItemUseFamily.Drink
+						: SolidFoodAdmission.IsFeedable(solidFoodSemantics, itemId)
+							? ItemUseFamily.SolidFood
+							: ItemUseFamily.None;
 
 	/// <summary>
 	/// The wound view's release and its families: the same wear placement (the

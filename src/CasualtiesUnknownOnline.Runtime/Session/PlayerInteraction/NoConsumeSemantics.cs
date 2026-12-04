@@ -10,4 +10,6 @@ namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 public sealed class NoConsumeSemantics : IConsumeSemantics
 {
 	public bool IsUsableLiquidContainer(string itemId) => false;
+
+	public float BloodDrawCapacity(string itemId) => 0f;
 }

@@ -13,4 +13,6 @@ namespace CasualtiesUnknownOnline.GameAdapter.Content;
 internal sealed class GameConsumeSemantics : IConsumeSemantics
 {
 	public bool IsUsableLiquidContainer(string itemId) => GameConsumeFacts.IsUsableLiquidContainer(itemId);
+
+	public float BloodDrawCapacity(string itemId) => GameConsumeFacts.BloodDrawCapacity(itemId);
 }

@@ -72,7 +72,7 @@ internal static class CarriedItemUseTree
 		ISolidFoodSemantics solidFoodSemantics)
 	{
 		var family = ItemUseFamilyClassifier.Classify(entry, item.ItemId, item.Liquids, limbSemantics, consumeSemantics, wearSemantics, solidFoodSemantics);
-		if (family is ItemUseFamily.None or ItemUseFamily.Injection)
+		if (family is ItemUseFamily.None or ItemUseFamily.Injection or ItemUseFamily.BloodDraw)
 		{
 			return false;
 		}

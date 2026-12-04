@@ -372,6 +372,7 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 			return;
 		}
 
+		Item? filledBloodBag = null;
 		var changed = false;
 		using (CallContext.Enter(CallContext.Origin.RemoteApply))
 		{
@@ -409,13 +410,29 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 					// The item either kept its definition (a state write) or BECAME another one in place — the game's
 					// peel replaces the closed stone fruit with the opened one at the same position and in the SAME
 					// slot, so the owner's view of the result is "the item in my hand became the peeled one".
-					changed |= ItemDefinitionSwap.ApplyOwnerSide(body, item, after, msg.ItemInstanceId, domains.Log);
+					var applied = ItemDefinitionSwap.ApplyOwnerSide(body, item, after, msg.ItemInstanceId, domains.Log);
+					changed |= applied;
+					if (applied && msg.BloodVolumeAfterDraw.HasValue)
+					{
+						filledBloodBag = item;
+					}
 				}
 			}
 
 			if (msg.TargetSteamId == domains.Session.LocalSteamId)
 			{
-				if (msg.WornItem is { } worn)
+				if (msg.BloodVolumeAfterDraw is { } blood)
+				{
+					body.bloodVolume = blood;
+					if (body.limbs is { } limbs && msg.LimbIndex >= 0 && msg.LimbIndex < limbs.Length
+						&& limbs[msg.LimbIndex] != null && WoundView.view != null)
+					{
+						WoundView.view.AddImageToLimb(limbs[msg.LimbIndex], Resources.Load<Sprite>("Special/injectionWound"), false, null);
+					}
+
+					changed = true;
+				}
+				else if (msg.WornItem is { } worn)
 				{
 					domains.CharacterDataSync.RestoreWearable(worn, body);
 					domains.Log.LogInformation("[ItemUse] local body wears {ItemId} from {User}.", worn.ItemId, msg.UserSteamId);
@@ -427,6 +444,22 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 					domains.Log.LogInformation("[ItemUse] local body received a consumable from {User}.", msg.UserSteamId);
 					changed = true;
 				}
+			}
+		}
+
+		if (msg.BloodVolumeAfterDraw.HasValue)
+		{
+			if (filledBloodBag != null && filledBloodBag.TryGetParentContainer(out var container)
+				&& (container.AboveHoldingWeight() || filledBloodBag.totalWeight > container.maxWeightPerItem))
+			{
+				// This is an actual owner-side departure, not a replicated drop.
+				container.UnloadItem(filledBloodBag, null);
+			}
+
+			if (msg.TargetSteamId == domains.Session.LocalSteamId)
+			{
+				// The donor owns the puncture cue and relays it through the native sound path.
+				Sound.Play("syringe", body.transform.position, false, true, null, 1f, 1f, false, false);
 			}
 		}
 

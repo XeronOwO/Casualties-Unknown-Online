@@ -68,13 +68,13 @@ internal static class LocalUseItemEligibility
 	/// </summary>
 	public static bool IsUseItem(Item item, ILimbUseSemantics limbSemantics, IConsumeSemantics consumeSemantics, IWearSemantics wearSemantics, ISolidFoodSemantics solidFoodSemantics)
 	{
-		if (item == null || item.condition <= 0f) // Unity object — ==
-		{
-			return false;
-		}
-
-		return FamilyOf(item, ItemUseEntry.Inventory, limbSemantics, consumeSemantics, wearSemantics, solidFoodSemantics) != ItemUseFamily.None;
+		var family = FamilyOf(item, ItemUseEntry.Inventory, limbSemantics, consumeSemantics, wearSemantics, solidFoodSemantics);
+		return CanUseInInventory(item == null ? 0f : item.condition, family); // Unity object — ==
 	}
+
+	internal static bool CanUseInInventory(float condition, ItemUseFamily family) =>
+		family == ItemUseFamily.BloodDraw || (condition > 0f && family != ItemUseFamily.None);
+
 
 	/// <summary>
 	/// The narrower eligibility for the native WoundView remote-limb treatment

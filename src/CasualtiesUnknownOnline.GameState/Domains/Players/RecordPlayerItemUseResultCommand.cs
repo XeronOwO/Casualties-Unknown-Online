@@ -27,4 +27,6 @@ public sealed record RecordPlayerItemUseResultCommand(
 	IReadOnlyList<PlayerInteractionLiquidStack> DrinkDose,
 	bool TargetEatsTheItem = false,
 	bool TargetRunsLimbAction = false,
-	bool BecameLimbComponent = false) : GameCommand(OperationId, Actor, RunEpoch, Authority, []);
+	bool BecameLimbComponent = false,
+	float? BloodVolumeAfterDraw = null,
+	ulong BagRevision = 0) : GameCommand(OperationId, Actor, RunEpoch, Authority, []);

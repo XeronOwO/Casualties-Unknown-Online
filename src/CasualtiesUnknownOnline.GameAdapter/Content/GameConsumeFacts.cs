@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using System.Reflection;
+
 namespace CasualtiesUnknownOnline.GameAdapter.Content;
 
 /// <summary>
@@ -17,6 +20,26 @@ namespace CasualtiesUnknownOnline.GameAdapter.Content;
 /// </summary>
 internal static class GameConsumeFacts
 {
+	private static readonly ConcurrentDictionary<MethodInfo, bool> DrawActions = new();
+
+	internal static float BloodDrawCapacity(string itemId)
+	{
+		if (string.IsNullOrEmpty(itemId) || Item.GlobalItems is not { } items
+			|| !items.TryGetValue(itemId, out var info)
+			|| info is not LiquidItemInfo { usable: true, useAction: { } action } liquid
+			|| action.Method.DeclaringType?.Assembly != typeof(Item).Assembly)
+		{
+			return 0f;
+		}
+
+		// Only the game-defined action is supported. Matching a mod delegate's call
+		// to DrawBlood would not reproduce any additional effects that delegate owns.
+		return DrawActions.GetOrAdd(action.Method, _ =>
+			UseActionInstructions.Read(action) is { } instructions
+			&& UseActionInstructions.Calls(instructions, typeof(Item), nameof(Item.DrawBlood)))
+			? liquid.capacity : 0f;
+	}
+
 	internal static bool IsUsableLiquidContainer(string? itemId)
 	{
 		if (string.IsNullOrEmpty(itemId) || !Item.GlobalItems.TryGetValue(itemId, out var info))

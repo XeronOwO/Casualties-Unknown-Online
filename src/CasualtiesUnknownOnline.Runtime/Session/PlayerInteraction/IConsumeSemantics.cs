@@ -28,4 +28,7 @@ public interface IConsumeSemantics
 	/// the game only ever draws from a limb (a syringe's <c>usable</c> is false).
 	/// </summary>
 	bool IsUsableLiquidContainer(string itemId);
+
+	/// <summary>The inventory action calls the game's DrawBlood; returns that definition's liquid capacity, or zero.</summary>
+	float BloodDrawCapacity(string itemId);
 }

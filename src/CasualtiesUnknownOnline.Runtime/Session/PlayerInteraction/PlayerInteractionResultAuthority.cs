@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameState;
+using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.Players;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 
@@ -116,6 +118,21 @@ internal sealed class PlayerInteractionResultAuthority(ItemKernelAuthority kerne
 			"record-player-item-use-result",
 			out batch,
 			out rejection);
+
+	internal bool TryCommitBloodDraw(ulong host, ulong owner, ulong donor, PlayerInteractionItem filled, ulong bagRevision, float bloodAfter, Action beforePublish)
+	{
+		const AuthorityKind authority = AuthorityKind.HostOnly;
+		var operation = _kernelAuthority.NextOperationId();
+		var actor = new ActorId(host);
+		var epoch = _kernelAuthority.CurrentRunEpoch;
+		var id = filled.Identity.InstanceId;
+		var update = new UpdateItemStateCommand(operation, actor, epoch, authority, id, filled.Data, bagRevision);
+		var result = new RecordPlayerItemUseResultCommand(operation, actor, epoch, authority, owner, donor,
+			id, false, filled, null, null, [], [], BloodDrawPlan.NativeLimbIndex, [],
+			BloodVolumeAfterDraw: bloodAfter, BagRevision: bagRevision + 1);
+		var draw = new CompositeGameCommand(operation, actor, epoch, authority, [update, result]);
+		return _kernelAuthority.TryExecuteHostCommand(draw, host, "blood-draw", out _, out _, beforePublish);
+	}
 
 	private bool TryExecute(
 		GameCommand command,

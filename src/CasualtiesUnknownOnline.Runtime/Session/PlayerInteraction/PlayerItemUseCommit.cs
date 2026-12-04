@@ -52,6 +52,36 @@ internal sealed class PlayerItemUseCommit(
 	/// version that ran both halves in one call moved the target's save after the item
 	/// record's sync, which no family had ever done.
 	/// </summary>
+	internal void SaveBloodDraw(ulong owner, ulong donor, CharacterDataMsg ownerAfter, CharacterDataMsg donorAfter, ulong bagId, CharacterItemMsg filled)
+	{
+		_characters.SaveCharacterData(owner, ownerAfter);
+		_characters.SaveCharacterData(donor, donorAfter);
+		if (owner == _session.LocalSteamId)
+		{
+			return;
+		}
+
+		// The kernel already holds the filled bag. Refresh only the derived root
+		// that could override it on reconnect, including a bag inside a pack.
+		foreach (var entry in _items.GetTransferredItems(owner))
+		{
+			var root = PlayerCharacterAccess.CloneItem(entry.Item);
+			if (root.InstanceId == bagId)
+			{
+				_items.RegisterTransferredItem(owner, bagId, PlayerCharacterAccess.CloneItem(filled));
+				break;
+			}
+
+			if (CarriedItemUseTree.Replace(root.Contents, bagId, PlayerCharacterAccess.CloneItem(filled)))
+			{
+				_items.RegisterTransferredItem(owner, root.InstanceId, root);
+				break;
+			}
+		}
+	}
+
+	internal ItemState? FindAuthoritativeItem(ulong itemId) => _kernelAuthority.FindItem(itemId);
+
 	internal void SaveOwnerSnapshot(ulong owner, ulong itemInstanceId, CharacterItemMsg newItem, bool destroyed)
 	{
 		if (_characters.GetCharacterData(owner) is not { } ownerData)

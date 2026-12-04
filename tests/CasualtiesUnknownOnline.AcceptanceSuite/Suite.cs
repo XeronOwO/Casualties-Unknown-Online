@@ -1774,6 +1774,7 @@ internal static class CaseRegistry
 		new SaveWriteInterruptedCase(),
 		new SaveContinueReentryCase(),
 		new RemoteBackpackRefreshCase(),
+		new RemoteBackpackNestedCase(),
 		new CargoPodCase(),
 		new EndingCase(),
 		new EndlessHeartCase(),

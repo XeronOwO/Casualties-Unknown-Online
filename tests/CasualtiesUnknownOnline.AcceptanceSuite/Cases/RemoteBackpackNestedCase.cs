@@ -1,0 +1,263 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
+
+namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
+
+/// <summary>Both viewers navigate the native container panels, not the clone's item tree.</summary>
+internal sealed class RemoteBackpackNestedCase : AcceptanceCase
+{
+	public override string Name => "remote-backpack-nested";
+
+	public override CaseLeftovers Leaves => CaseLeftovers.Bag | CaseLeftovers.Hands | CaseLeftovers.Position | CaseLeftovers.Rules;
+
+	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		var host = context.Session.HostUrl;
+		var member = context.Session.MemberUrl;
+		await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);
+		await context.WaitForMemberBodyAsync(cancellationToken).ConfigureAwait(false);
+		var hostId = Text(await context.Session.ActionAsync(host, "state", cancellationToken).ConfigureAwait(false), "steamId");
+		var members = await context.Session.ReadMembersAsync(cancellationToken).ConfigureAwait(false);
+		Require(members.Length == 1 && hostId is not ("" or "0"), "nested view needs one host and one member");
+		context.Note(await context.Session.BringTheMemberBesideTheHostAsync(Name, cancellationToken,
+			allowCloseWithoutSight: false, requireMemberSight: true).ConfigureAwait(false));
+
+		var original = Text(await RecipeAsync(host, "host-rules-read", cancellationToken).ConfigureAwait(false), "remoteBackpackAccess");
+		Require(original is "allow" or "unconscious_or_dead" or "deny", "the host did not report a backpack rule to restore");
+		try
+		{
+			await SetRuleAsync("allow", cancellationToken).ConfigureAwait(false);
+			await ViewAsync(host, member, members[0], checkPolicy: false).ConfigureAwait(false);
+			await ViewAsync(member, host, hostId, checkPolicy: true).ConfigureAwait(false);
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			await SetRuleAsync(original, cleanup.Token).ConfigureAwait(false);
+		}
+
+		async Task ViewAsync(string viewer, string owner, string ownerId, bool checkPolicy)
+		{
+			var role = viewer == host ? "host" : "member";
+			var id = ulong.Parse(ownerId, CultureInfo.InvariantCulture);
+			var control = $"member.open_backpack.{id:X}";
+			await RecipeAsync(owner, "clear-carried", cancellationToken, ("slots", "6")).ConfigureAwait(false);
+			var items = new Items(await ProvideAsync("duffelbag").ConfigureAwait(false), await ProvideAsync("trashbag").ConfigureAwait(false), await ProvideAsync("bandage").ConfigureAwait(false));
+			var before = await ProbeAsync(owner, "seed", items, cancellationToken).ConfigureAwait(false);
+			Require(HasNativeFixture(before), "the owner's native LoadItem did not produce a carried bag with an empty nested bag and a sibling: " + Raw(before));
+			context.Read(role + " owner before viewing", before);
+			var outerSlots = new[] { $"{items.Inner}:trashbag:{ownerId}", $"{items.Sibling}:bandage:{ownerId}" };
+			var camera = await ProbeAsync(viewer, "zoom", items, cancellationToken, zoom: "8").ConfigureAwait(false);
+			var zoom = Raw(Property(camera, "zoom"));
+			Require(Property(camera, "zoom") is { ValueKind: JsonValueKind.Number } cameraZoom && cameraZoom.TryGetSingle(out var value) && value > 0, "could not stage a visible camera: " + Raw(camera));
+			try
+			{
+				await AimAsync(viewer, await ScreenCenterAsync(viewer, items, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
+				await OpenViewAsync(readOnly: false).ConfigureAwait(false);
+				await ReadSelectionAsync(items.Outer, outerSlots, "outer", readOnly: false).ConfigureAwait(false);
+				await ReadSelectionAsync(items.Inner, [], "inner", readOnly: false).ConfigureAwait(false);
+				await ReadSelectionAsync(items.Outer, outerSlots, "returned outer", readOnly: false).ConfigureAwait(false);
+				await CloseViewAsync(viewer, items, cancellationToken).ConfigureAwait(false);
+				if (checkPolicy)
+				{
+					await SetRuleAsync("unconscious_or_dead", cancellationToken).ConfigureAwait(false);
+					await OpenViewAsync(readOnly: true).ConfigureAwait(false);
+					await ReadSelectionAsync(items.Outer, outerSlots, "view-only outer", readOnly: true).ConfigureAwait(false);
+					await ReadSelectionAsync(items.Inner, [], "view-only inner", readOnly: true).ConfigureAwait(false);
+					await SetRuleAsync("deny", cancellationToken).ConfigureAwait(false);
+					var denied = await AwaitAsync(() => ProbeAsync(viewer, "read", items, cancellationToken), Closed,
+						"the new rule did not close the native panel and clear its slots", cancellationToken).ConfigureAwait(false);
+					context.Read("member panel after deny", denied);
+					var page = await ShowPlayersAsync(viewer, cancellationToken).ConfigureAwait(false);
+					Require(!HasControl(page, control), "the member can still open the denied pack: " + Raw(page));
+					await context.Session.ActionAsync(viewer, "close-window", cancellationToken).ConfigureAwait(false);
+				}
+
+				var after = await ProbeAsync(owner, "owner", items, cancellationToken).ConfigureAwait(false);
+				context.Read(role + " owner after viewing", after);
+				Require(HasNativeFixture(after), "the viewer changed the owner's native items: " + Raw(after));
+			}
+			finally
+			{
+				using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+				await context.Session.ActionAsync(viewer, "close-window", cleanup.Token).ConfigureAwait(false);
+				var viewing = await ProbeAsync(viewer, "read", items, cleanup.Token).ConfigureAwait(false);
+				try
+				{
+					if (True(viewing, "radial") && Text(viewing, "focused") == ownerId)
+					{
+						await CloseViewAsync(viewer, items, cleanup.Token).ConfigureAwait(false);
+					}
+				}
+				finally
+				{
+					await RecipeAsync(viewer, "virtual-input", cleanup.Token, ("mode", "uninstall"), ("x", "0"), ("y", "0"), ("button", "0")).ConfigureAwait(false);
+					await ProbeAsync(viewer, "zoom", items, cleanup.Token, zoom: zoom).ConfigureAwait(false);
+				}
+			}
+
+			async Task<string> ProvideAsync(string type)
+			{
+				var reading = await RecipeAsync(owner, "item-provide", cancellationToken, ("type", type), ("mode", "create")).ConfigureAwait(false);
+				var instance = Text(reading, "instanceId");
+				Require(True(reading, "onBody") && instance is not ("" or "0"), $"could not give {type} to the owner: {Raw(reading)}");
+				return instance;
+			}
+
+			async Task OpenViewAsync(bool readOnly)
+			{
+				await ShowPlayersAsync(viewer, cancellationToken).ConfigureAwait(false);
+				await AwaitAsync(async () => await context.Session.ActionAsync(viewer, "state", cancellationToken).ConfigureAwait(false),
+					state => HasControl(state, control), "the backpack control was not offered", cancellationToken).ConfigureAwait(false);
+				await ClickAsync(viewer, control, cancellationToken).ConfigureAwait(false);
+				var focus = await AwaitAsync(() => ProbeAsync(viewer, "read", items, cancellationToken),
+					state => Text(state, "focused") == ownerId && True(state, "radial") && IsBoolean(state, "readOnly", readOnly),
+					"the actual backpack control did not open the expected focus", cancellationToken).ConfigureAwait(false);
+				context.Read(role + (readOnly ? " view-only focus" : " focus"), focus);
+			}
+
+			async Task ReadSelectionAsync(string wanted, string[] expectedSlots, string step, bool readOnly)
+			{
+				await AwaitAsync(async () =>
+				{
+					var point = await ProbeAsync(viewer, "point", items, cancellationToken, wanted).ConfigureAwait(false);
+					if (!True(point, "ok"))
+					{
+						return point;
+					}
+
+					await AimAsync(viewer, point, cancellationToken).ConfigureAwait(false);
+					return await ProbeAsync(viewer, "hit", items, cancellationToken, wanted).ConfigureAwait(false);
+				}, hit => Text(hit, "hit") == wanted, $"no native pointer hit for {step} ({wanted})", cancellationToken).ConfigureAwait(false);
+				await StageBindAsync(viewer, "iteminteract", "down", cancellationToken).ConfigureAwait(false);
+				try
+				{
+					await AwaitAsync(() => ProbeAsync(viewer, "read", items, cancellationToken), state => Text(state, "drag") == wanted,
+						$"the native press did not pick up {step} ({wanted})", cancellationToken).ConfigureAwait(false);
+				}
+				finally
+				{
+					using var release = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+					await StageBindAsync(viewer, "iteminteract", "up", release.Token).ConfigureAwait(false);
+				}
+
+				var reading = await AwaitAsync(() => ProbeAsync(viewer, "read", items, cancellationToken), state =>
+					True(state, "panel") && Text(state, "container") == wanted && Text(state, "owner") == ownerId
+					&& Text(state, "focused") == ownerId && IsBoolean(state, "readOnly", readOnly) && Text(state, "drag") == "0"
+					&& Property(state, "zoom") is { ValueKind: JsonValueKind.Number } scale && scale.GetSingle() >= 0.98f
+					&& HasSlots(state, expectedSlots),
+					$"the native panel did not draw {step}", cancellationToken).ConfigureAwait(false);
+				context.Read(role + " " + step, reading);
+			}
+		}
+
+		async Task SetRuleAsync(string value, CancellationToken token)
+		{
+			var written = await RecipeAsync(host, "console-run", token, ("line", "/gamerule remote_backpack_access " + value)).ConfigureAwait(false);
+			Require(True(written, "accepted"), "the host rule command failed: " + Raw(written));
+			await AwaitAsync(() => RecipeAsync(member, "host-rules-read", token),
+				state => True(state, "announced") && Text(state, "remoteBackpackAccess") == value,
+				"the member did not receive remote_backpack_access=" + value, token).ConfigureAwait(false);
+		}
+
+		async Task<JsonElement> ShowPlayersAsync(string url, CancellationToken token)
+		{
+			await context.Session.ActionAsync(url, "open-window", token).ConfigureAwait(false);
+			await AwaitAsync(async () => await context.Session.ActionAsync(url, "state", token).ConfigureAwait(false),
+				state => HasControl(state, "tab.players"), "the Online UI players tab was not visible", token).ConfigureAwait(false);
+			await ClickAsync(url, "tab.players", token).ConfigureAwait(false);
+			return (await AwaitAsync(async () => await context.Session.ActionAsync(url, "state", token).ConfigureAwait(false),
+				state => Text(state, "page") == "Players", "the Players tab did not open", token).ConfigureAwait(false))!.Value;
+		}
+
+		async Task CloseViewAsync(string url, Items items, CancellationToken token)
+		{
+			await StageBindAsync(url, "toggleinventory", "down", token).ConfigureAwait(false);
+			try
+			{
+				context.Read((url == host ? "host" : "member") + " native close",
+					await AwaitAsync(() => ProbeAsync(url, "read", items, token), Closed, "the inventory bind did not close the remote panel", token).ConfigureAwait(false));
+			}
+			finally
+			{
+				await StageBindAsync(url, "toggleinventory", "up", token).ConfigureAwait(false);
+			}
+		}
+
+		async Task ClickAsync(string url, string control, CancellationToken token) =>
+			Require(True(await context.Session.ActionAsync(url, "click", token, ("-Control", control)).ConfigureAwait(false), "ok"), "the driver could not click " + control);
+
+		async Task StageBindAsync(string url, string bind, string action, CancellationToken token) =>
+			Require(True(await RecipeAsync(url, "stage-bind", token, ("bind", bind), ("action", action)).ConfigureAwait(false), "ok"), "could not stage " + bind + " " + action);
+
+		async Task AimAsync(string url, JsonElement? point, CancellationToken token) =>
+			Require(True(await RecipeAsync(url, "virtual-input", token, ("mode", "move"), ("x", Raw(Property(point, "x"))),
+				("y", Raw(Property(point, "y"))), ("button", "0")).ConfigureAwait(false), "ok"), "could not stage the native pointer");
+
+		Task<JsonElement?> ScreenCenterAsync(string url, Items items, CancellationToken token) => ProbeAsync(url, "center", items, token);
+
+		Task<JsonElement?> ProbeAsync(string url, string mode, Items items, CancellationToken token, string wanted = "0", string zoom = "0") =>
+			RecipeAsync(url, "nested-backpack", token, ("mode", mode), ("outer", items.Outer), ("inner", items.Inner), ("sibling", items.Sibling), ("wanted", wanted), ("zoom", zoom));
+
+		Task<JsonElement?> RecipeAsync(string url, string name, CancellationToken token, params (string Key, string Value)[] args) =>
+			context.Session.RecipeAtAsync(url, name, args.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal), token);
+	}
+
+	private sealed record Items(string Outer, string Inner, string Sibling);
+
+	private static bool HasNativeFixture(JsonElement? reading) => True(reading, "ok") && True(reading, "carried")
+		&& True(reading, "nested") && True(reading, "siblingInside") && True(reading, "conscious") && Text(reading, "innerCount") == "0";
+
+	private static bool Closed(JsonElement? state) => Text(state, "focused") == "0" && IsBoolean(state, "radial", false)
+		&& IsBoolean(state, "panel", false) && Text(state, "container") == "0" && HasSlots(state, []);
+
+	private static bool HasControl(JsonElement? state, string wanted) => Property(state, "controls") is { ValueKind: JsonValueKind.Array } controls
+		&& controls.EnumerateArray().Any(control => control.GetString() == wanted);
+
+	private static bool HasSlots(JsonElement? state, string[] expected) => Property(state, "slots") is { ValueKind: JsonValueKind.Array } slots
+		&& slots.EnumerateArray().Select(slot => slot.GetString() ?? "").Order(StringComparer.Ordinal)
+			.SequenceEqual(expected.Order(StringComparer.Ordinal));
+
+	private static async Task<JsonElement?> AwaitAsync(Func<Task<JsonElement?>> read, Func<JsonElement?, bool> ready, string reason, CancellationToken cancellationToken)
+	{
+		using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+		var clock = Stopwatch.StartNew();
+		JsonElement? last;
+		do
+		{
+			last = await read().ConfigureAwait(false);
+			if (ready(last))
+			{
+				return last;
+			}
+		} while (clock.Elapsed < TimeSpan.FromSeconds(10) && await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+
+		throw new AssertionException(reason + ": " + Raw(last));
+	}
+
+	private static JsonElement Property(JsonElement? reading, string name) =>
+		reading is { ValueKind: JsonValueKind.Object } value && value.TryGetProperty(name, out var property) ? property : default;
+
+	private static bool True(JsonElement? reading, string name) => IsBoolean(reading, name, true);
+
+	private static bool IsBoolean(JsonElement? reading, string name, bool expected) =>
+		Property(reading, name).ValueKind == (expected ? JsonValueKind.True : JsonValueKind.False);
+
+	private static string Text(JsonElement? reading, string name) => Property(reading, name) switch
+	{
+		{ ValueKind: JsonValueKind.String } text => text.GetString() ?? "",
+		{ ValueKind: JsonValueKind.Number } number => number.GetRawText(),
+		_ => "",
+	};
+
+	private static string Raw(JsonElement? reading) => reading is { ValueKind: not JsonValueKind.Undefined } value ? value.GetRawText() : "null";
+
+	private static void Require(bool condition, string reason)
+	{
+		if (!condition)
+		{
+			throw new AssertionException(reason);
+		}
+	}
+}

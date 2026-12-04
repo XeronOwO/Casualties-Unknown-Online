@@ -57,9 +57,10 @@ shows change as the owner's inventory changes, with no stale copy.
 
 `../../architecture/surfaces.md` (inventory give/take row), decisions 155 and 263. Accepted:
 `../../backlog/done/remote-backpack-access-policy.md`, `done/local-item-into-remote-display.md`,
-`done/tab-backpack-open-close-immediately.md`.
+`done/tab-backpack-open-close-immediately.md`. [The two-client nested-bag check](../items/container.md#viewing-a-teammates-nested-bag)
+covers a supported empty inner bag.
 
 ## Gaps
 
-- A container buried inside another container (a pouch inside a pack) has no page and no acceptance record yet.
+- The reachability of a nested panel near the viewport edges is unverified.
 - Which keys open and close the pack, and whether the same keys work while an item is dragged, is not recorded here yet.

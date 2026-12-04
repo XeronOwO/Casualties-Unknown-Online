@@ -126,6 +126,42 @@ bag to the outer bag and classified only the outer bag as standalone.
 Both game processes exited and the native save and settings hashes matched
 their pre-launch values.
 
+### Viewing a teammate's nested bag
+
+On 2026-12-04, two boxed IP-direct clients on game build `26666273` and Debug CUO
+`0.1.0+4ebf59ea027afffcb8dfed4ea1767e3767a735aa` each opened the other's pack
+from the Players tab. Native `Container.LoadItem` staged the supported shape:
+a carried duffel with an empty trashbag and a bandage beside it. The viewer's
+`iteminteract` press and release passed through the game's raycast and native
+container entry; the fixture never set the open container or built the slots.
+
+| Reading | Host viewing member | Member viewing host |
+| --- | --- | --- |
+| Outer panel | `1.15/5u`, two visible slots, exact trashbag and bandage IDs owned by member | `1.15/5u`, two visible slots, exact trashbag and bandage IDs owned by host |
+| Inner panel | Same trashbag ID, member owner, `0/4u`, zero slots | Same trashbag ID, host owner, `0/4u`, zero slots |
+| Reselect outer, then close | Same two slots return, then no focus or panel | Same two slots return, then no focus or panel |
+| Owner before and after | Duffel still carried, both children in duffel, inner empty | Duffel still carried, both children in duffel, inner empty |
+
+`nested-06` captured both clients' outer and inner panels and the member's
+view-only inner panel. The view-only member still opened both levels; a live
+change to `deny` cleared focus, panel and slots and removed the Players-tab
+entry. The fixture set the test camera's orthographic size from `22.5` to `8`
+to keep the panels in frame in the 1280×720 windows. The capture run finished
+in 88.8 s through cleanup. The view window had no errors and one member-side
+custody warning during item staging.
+
+The registered [`remote-backpack-nested` case](../../../tests/CasualtiesUnknownOnline.AcceptanceSuite/Cases/RemoteBackpackNestedCase.cs)
+passed separately in `nested-07` on the same artifact: 36.7 s in the case,
+one staging warning on each client and zero errors. In `nested-08` it passed
+again after `remote-backpack-refresh` in the same run (23.2 s and 5.9 s in the
+respective cases, 83.2 s through cleanup). The nested case counted two host
+warnings during item staging (the next carried snapshot supplied the bags),
+zero member warnings and zero errors. The refresh case counted two member
+warnings and zero errors. Each run shut down its own clients and listeners;
+Steam, display and the checked native save and settings files were unchanged.
+
 ## Gaps
 
-- Opening a nested bag in the remote inventory panel still needs UI-frame evidence.
+- A pilot at the default camera zoom showed a clipped container panel near the top
+  of the viewport. The verification above kept the panel in frame; it did not
+  check reachability at viewport edges, moving items into the inner bag, or Steam transport.

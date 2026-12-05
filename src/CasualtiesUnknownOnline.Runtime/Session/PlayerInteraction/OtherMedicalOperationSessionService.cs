@@ -236,7 +236,9 @@ internal sealed class OtherMedicalOperationSessionService(
 
 			CommitStart(sender, target, msg, originalItem);
 		}, isRepair && originalItem is not null
-			? ProstheticRepairMaterial.For(originalItem.ItemId).ProsthesisId : null);
+			? ProstheticRepairMaterial.For(originalItem.ItemId).ProsthesisId : null,
+			dislocationRequiresProsthesis: msg.Kind == MedicalOperationKind.Dislocation
+				&& RemoteOtherMedicalCatalog.DislocationRequiresProsthesis(originalItem?.ItemId));
 	}
 
 	/// <summary>

@@ -96,6 +96,7 @@ internal sealed class RemoteOtherMedicalOperationHandler
 			|| limb == null // Unity object — ==
 			|| limb.dismembered
 			|| !limb.dislocated
+			|| (RemoteOtherMedicalCatalog.DislocationRequiresProsthesis(item?.id) && !limb.prostheticInfo.hasProsthetic)
 			|| MinigameBase.main == null // Unity object — ==
 			|| MinigameBase.main.currentMinigame != null)
 		{

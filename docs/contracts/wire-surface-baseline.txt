@@ -709,6 +709,8 @@ member|MedicalOperationTargetCheckRequestMsg|1|uint64|single
 member|MedicalOperationTargetCheckRequestMsg|2|uint64|single
 member|MedicalOperationTargetCheckRequestMsg|3|int32|single
 member|MedicalOperationTargetCheckRequestMsg|4|MedicalOperationKind|single
+member|MedicalOperationTargetCheckRequestMsg|5|string|single
+member|MedicalOperationTargetCheckRequestMsg|6|bool|single
 member|MedicalOperationUpdateMsg|1|uint64|single
 member|MedicalOperationUpdateMsg|2|float|single
 member|MedicalOperationUpdateMsg|3|int32|single

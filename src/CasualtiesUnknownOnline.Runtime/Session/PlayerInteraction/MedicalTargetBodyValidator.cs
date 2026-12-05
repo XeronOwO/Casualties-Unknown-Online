@@ -23,7 +23,8 @@ internal static class MedicalTargetBodyValidator
 		int limbIndex,
 		out int shrapnelCount,
 		out string reason,
-		string? requiredProsthesisId = null)
+		string? requiredProsthesisId = null,
+		bool dislocationRequiresProsthesis = false)
 	{
 		reason = "";
 		shrapnelCount = 0;
@@ -90,8 +91,19 @@ internal static class MedicalTargetBodyValidator
 				reason = limb.Components.Any(c => c.TypeName == "TourniquetScript") ? "" : "Target limb has no tourniquet.";
 				return reason.Length == 0;
 			case MedicalOperationKind.Dislocation:
-				reason = limb.Dislocated && !limb.Dismembered ? "" : "Target limb is not dislocated.";
-				return reason.Length == 0;
+				if (!limb.Dislocated || limb.Dismembered)
+				{
+					reason = "Target limb is not dislocated.";
+					return false;
+				}
+
+				if (dislocationRequiresProsthesis && !limb.HasProsthetic)
+				{
+					reason = "The makeshift wrench only works on prosthetic joints.";
+					return false;
+				}
+
+				return true;
 			case MedicalOperationKind.ProstheticRepair:
 				reason = limb.MuscleHealth < 99f && ProstheticRepairMaterial.CanRepair(limb, requiredProsthesisId)
 					? "" : "Target limb cannot use this prosthetic repair material.";

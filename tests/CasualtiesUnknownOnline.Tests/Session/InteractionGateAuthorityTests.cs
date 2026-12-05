@@ -331,6 +331,38 @@ public sealed class InteractionGateAuthorityTests
 		Assert.Equal(4, state!.ShrapnelPieces.FindAll(p => !p.Removed).Count); // the session's live pieces, seeded by the target's own count
 	}
 
+	[Theory]
+	[InlineData("makeshiftwrench", false, false)]
+	[InlineData("makeshiftwrench", true, true)]
+	[InlineData("wrench", false, true)]
+	public void DislocationWrenchUsesThePatientsOwnProsthesisState(string tool, bool liveProsthetic, bool accepted)
+	{
+		var guestBody = SnapshotWithLimbs(GuestId, conscious: true);
+		guestBody.Limbs[1].Dislocated = true;
+		guestBody.Limbs[1].HasProsthetic = liveProsthetic;
+		var (host, _, _) = CreateSession(extra => extra.Replace(
+			ServiceDescriptor.Singleton<ILocalCharacterCapture>(new FixedLocalBodyCapture(guestBody))));
+		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
+		characters.SaveHostCharacterData(Snapshot(HostId, conscious: true,
+			new CharacterItemMsg { InstanceId = 42, ItemId = tool, Condition = 1f }));
+		var stale = SnapshotWithLimbs(GuestId, conscious: true);
+		stale.Limbs[1].Dislocated = true;
+		stale.Limbs[1].HasProsthetic = !liveProsthetic;
+		characters.SaveCharacterData(GuestId, stale);
+		var operations = host.Services.GetRequiredService<IPlayerInteractionControl>().MedicalOperations;
+		MedicalOperationStartAckMsg? ack = null;
+		operations.StartAckReceived += m => ack = m;
+
+		operations.SendOtherStartRequest(GuestId, 42, 1, MedicalOperationKind.Dislocation);
+
+		Assert.NotNull(ack);
+		Assert.Equal(accepted, ack!.Accepted);
+		if (!accepted)
+		{
+			Assert.Equal("The makeshift wrench only works on prosthetic joints.", ack.RejectReason);
+		}
+	}
+
 	[Fact]
 	public void TargetBodyCheck_UnansweredWithinTheLivenessBound_IsAbandonedWithARefusal()
 	{

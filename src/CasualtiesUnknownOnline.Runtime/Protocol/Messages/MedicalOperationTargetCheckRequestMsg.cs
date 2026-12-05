@@ -40,4 +40,8 @@ public sealed class MedicalOperationTargetCheckRequestMsg
 
 	[ProtoMember(5)]
 	public string? RequiredProsthesisId { get; set; }
+
+	/// <summary>The host verified a makeshift wrench; this dislocation needs a prosthetic limb.</summary>
+	[ProtoMember(6)]
+	public bool DislocationRequiresProsthesis { get; set; }
 }

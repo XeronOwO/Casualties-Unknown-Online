@@ -78,6 +78,9 @@ medical operation the two clients perform together, which is why the drag gestur
   `Random.Range(15f, 24f)` pain — and a `Random.value > 0.995f` roll BREAKS the bone. Success is positional:
   `dislocationTimer` is the bone's distance from its seat expressed as a percentage, and when it drops "`< 3f`" the limb is
   undis­located and the minigame ends; above 75 pain the readout reads `toomuchpain` and nothing happens.
+  The standard wrench works on a dislocated organic or prosthetic joint; the makeshift wrench works only on a
+  dislocated prosthetic joint (`Item.cs:5333-5338,5379-5384`, retail 1.0.2). The host verifies the named tool, and
+  the patient checks its own joint before a remote operation starts.
 - **Amputation is a sawing gesture whose progress is the hand's SPEED, and finishing it pays the patient back.**
   `AmputationMinigame.cs:70-106`: `cutProgress += Abs(handVelocity.x) * 5E-05f` while cutting, so a faster saw cuts faster; the
   cut also raises the OPERATOR's adrenaline to at least `60f` and charges the limb `pain += |v| * dt * 0.5f`,

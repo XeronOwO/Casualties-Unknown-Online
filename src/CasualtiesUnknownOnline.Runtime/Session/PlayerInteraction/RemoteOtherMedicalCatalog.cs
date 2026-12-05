@@ -48,5 +48,7 @@ public static class RemoteOtherMedicalCatalog
 
 	public static bool IsDislocationWrench(string itemId) => DislocationWrenches.Contains(itemId);
 
+	public static bool DislocationRequiresProsthesis(string? itemId) => itemId == "makeshiftwrench";
+
 	public static bool IsShrapnelTweezers(string itemId) => ShrapnelTweezers.Contains(itemId);
 }

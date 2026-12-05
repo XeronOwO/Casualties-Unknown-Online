@@ -61,13 +61,13 @@ public interface IWorldControl : IWorldSocialControl
 	/// two-layer step (the drill pod). Nothing is sent without a committed run baseline: that is the
 	/// baseline the members generate from, and an unstamped edge has no layer to accept it for.
 	/// </summary>
-	void SendLayerDescent(bool twice);
+	void SendLayerDescent(bool twice, ulong podRequester = 0, ulong podAttempt = 0);
 
 	/// <summary>Guest: the host's descent edge arrived — raised only for the generation this member is in, after the held baseline is dropped so the local generation waits for the host's new one.</summary>
-	void FireLayerDescentReceived(bool twice, WorldGenerationMsg? generation);
+	void FireLayerDescentReceived(LayerDescentMsg msg);
 
-	/// <summary>Guest: the host announced its own layer advance for the generation this side is in — start the local new-layer generation now and wait for the gate.</summary>
-	event Action<bool>? LayerDescentReceived;
+	/// <summary>Guest: start the local generation now and wait for the gate. The pod attempt is nonzero only for the winning rider.</summary>
+	event Action<bool, ulong>? LayerDescentReceived;
 
 	/// <summary>Host only: a run started (click moment) but the host is not in the world yet — mid-generation handshakes may follow immediately.</summary>
 	bool HostRunPending { get; }

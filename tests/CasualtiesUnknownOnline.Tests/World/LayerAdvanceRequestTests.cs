@@ -27,7 +27,7 @@ public class LayerAdvanceRequestTests
 	private static List<(ulong Sender, bool Twice)> ListenForChoices(TestNode host)
 	{
 		var choices = new List<(ulong Sender, bool Twice)>();
-		host.Services.GetRequiredService<ILayerAdvanceControl>().LayerAdvanceRequested += (sender, twice, _) => choices.Add((sender, twice));
+		host.Services.GetRequiredService<ILayerAdvanceControl>().LayerAdvanceRequested += (sender, request) => choices.Add((sender, request.Twice));
 		return choices;
 	}
 
@@ -66,17 +66,49 @@ public class LayerAdvanceRequestTests
 	/// host drives the two-layer advance the requester would have taken, not the panel's one-layer step.
 	/// </summary>
 	[Fact]
-	public void ThePodsTwoLayerStep_ReachesTheHostInTheRequest()
+	public void ThePodsTwoLayerStep_ReachesTheHostWithTheExactTarget()
+	{
+		using var w = ItemSimWorld.Create();
+		var requests = new List<LayerAdvanceRequestMsg>();
+		w.Host.Services.GetRequiredService<ILayerAdvanceControl>().LayerAdvanceRequested += (_, request) => requests.Add(request);
+		WorldGenerationReports.CommitRun(w.Host, layerIndex: 2);
+		w.Driver.Tick(33);
+		var target = new NetVector2(-7.25f, 32.75f);
+
+		Assert.True(w.G1.Services.GetRequiredService<ILayerAdvanceControl>().TrySendLayerAdvanceRequest(twice: true, drillPod: target));
+		w.Driver.Tick(33);
+
+		var request = Assert.Single(requests);
+		Assert.True(request.Twice);
+		Assert.Equal(target, request.DrillPod!.ToNetVector2());
+		Assert.Null(request.CargoPod);
+	}
+
+	[Theory]
+	[InlineData(true, false, false, 0f)]
+	[InlineData(true, true, true, 0f)]
+	[InlineData(false, true, false, 0f)]
+	[InlineData(true, true, false, float.NaN)]
+	[InlineData(true, true, false, float.PositiveInfinity)]
+	public void ARequestWithMissingConflictingOrNonFinitePodIdentity_IsRefused(bool twice, bool drill, bool cargo, float x)
 	{
 		using var w = ItemSimWorld.Create();
 		var choices = ListenForChoices(w.Host);
+		var refusals = new List<string>();
+		w.G1.Services.GetRequiredService<ILayerAdvanceControl>().LayerAdvanceRefused += refusal => refusals.Add(refusal.Reason!);
 		WorldGenerationReports.CommitRun(w.Host, layerIndex: 2);
 		w.Driver.Tick(33);
-
-		Assert.True(w.G1.Services.GetRequiredService<ILayerAdvanceControl>().TrySendLayerAdvanceRequest(twice: true));
+		DeliverRequest(w, w.G1.SteamId, new LayerAdvanceRequestMsg
+		{
+			Generation = WorldGenerationReports.StampOf(w.Host),
+			Twice = twice,
+			DrillPod = drill ? new NetVector2(x, 0f).ToNetVector2Msg() : null,
+			CargoPod = cargo ? new NetVector2(2f, 3f).ToNetVector2Msg() : null,
+		});
 		w.Driver.Tick(33);
 
-		Assert.Equal([(w.G1.SteamId, true)], choices);
+		Assert.Empty(choices);
+		Assert.Contains("valid pod", Assert.Single(refusals));
 	}
 
 	[Fact]
@@ -85,7 +117,7 @@ public class LayerAdvanceRequestTests
 		using var w = ItemSimWorld.Create();
 		var requests = new List<(ulong Sender, bool Twice, NetVector2? Pod)>();
 		w.Host.Services.GetRequiredService<ILayerAdvanceControl>().LayerAdvanceRequested +=
-			(sender, twice, pod) => requests.Add((sender, twice, pod));
+			(sender, request) => requests.Add((sender, request.Twice, request.CargoPod?.ToNetVector2()));
 		WorldGenerationReports.CommitRun(w.Host, layerIndex: 9);
 		w.Driver.Tick(33);
 		var guest = w.G1.Services.GetRequiredService<ILayerAdvanceControl>();
@@ -114,7 +146,7 @@ public class LayerAdvanceRequestTests
 	{
 		using var w = ItemSimWorld.Create();
 		var refusals = new List<string>();
-		w.G1.Services.GetRequiredService<ILayerAdvanceControl>().LayerAdvanceRefused += reason => refusals.Add(reason);
+		w.G1.Services.GetRequiredService<ILayerAdvanceControl>().LayerAdvanceRefused += refusal => refusals.Add(refusal.Reason!);
 
 		w.Host.Services.GetRequiredService<ILayerAdvanceControl>().RefuseLayerAdvance(w.G1.SteamId, "the layer is already advancing.");
 		w.Driver.Tick(33);
@@ -128,7 +160,7 @@ public class LayerAdvanceRequestTests
 	{
 		using var w = ItemSimWorld.Create();
 		var refusals = new List<string>();
-		w.G1.Services.GetRequiredService<ILayerAdvanceControl>().LayerAdvanceRefused += reason => refusals.Add(reason);
+		w.G1.Services.GetRequiredService<ILayerAdvanceControl>().LayerAdvanceRefused += refusal => refusals.Add(refusal.Reason!);
 
 		const ulong Stranger = 999_000_123UL;
 		w.Driver.Network.Deliver(Stranger, w.G1.SteamId,
@@ -152,6 +184,31 @@ public class LayerAdvanceRequestTests
 		w.Driver.Tick(33);
 
 		Assert.Empty(choices);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void AStaleOrUnstampedPodRequest_AnswersTheExactAttempt(bool stamped)
+	{
+		using var w = ItemSimWorld.Create();
+		var choices = ListenForChoices(w.Host);
+		var refusals = new List<LayerAdvanceRefusedMsg>();
+		w.G1.Services.GetRequiredService<ILayerAdvanceControl>().LayerAdvanceRefused += refusals.Add;
+		WorldGenerationReports.CommitRun(w.Host, layerIndex: 2);
+		w.Driver.Tick(33);
+
+		DeliverRequest(w, w.G1.SteamId, new LayerAdvanceRequestMsg
+		{
+			Generation = stamped ? WorldGenerationReports.StampOf(w.Host, layerOverride: 1) : null,
+			Twice = true,
+			DrillPod = new NetVector2(1, 2).ToNetVector2Msg(),
+			PodAttempt = 41,
+		});
+		w.Driver.Tick(33);
+
+		Assert.Empty(choices);
+		Assert.Equal(41UL, Assert.Single(refusals).PodAttempt);
 	}
 
 	[Fact]

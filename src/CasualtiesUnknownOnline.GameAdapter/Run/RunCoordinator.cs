@@ -407,7 +407,7 @@ internal sealed class RunCoordinator(
 	}
 
 	/// <summary>Guest side: the host released the start gate — start playing.</summary>
-	private void OnLayerDescent(bool twice) => Descent.OnEdge(twice);
+	private void OnLayerDescent(bool twice, ulong podAttempt) => Descent.OnEdge(twice, podAttempt);
 
 	/// <summary>
 	/// The host's world ended (measured 2026-11-14: the member kept standing in it with the departed host's

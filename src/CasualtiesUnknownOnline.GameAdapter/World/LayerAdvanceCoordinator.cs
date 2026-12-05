@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
@@ -14,52 +15,10 @@ using Object = UnityEngine.Object;
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
 /// <summary>
-/// The layer advance's world half, both directions.
-/// <para>
-/// A member's choice reaches the host as one request (the request channel and its
-/// arbitration are the Runtime's — see
-/// <see cref="ILayerAdvanceControl.LayerAdvanceRequested"/>), and the host drives
-/// the game's own entry for it.
-/// </para>
-/// <para>
-/// The native entry is <c>WorldGeneration.ContinueRun</c> (WorldGeneration.cs:1011-1020),
-/// and it belongs to the client whose OWN body stands at the layer's bottom. A
-/// guest's click reports the choice instead of descending: the layer's baseline is
-/// the HOST's capture, so the member's regeneration would build a world the session
-/// never agreed on AND would flip the member's own state to "generating" — which is
-/// the state in which the session's own follow-up (the pull back to the menu and the
-/// world entry that re-invites it) refuses to act. Suppressing the local descent is
-/// therefore not a polish: it is what keeps the member ON the session's transition
-/// path. The entry's local steps are still the game's — its guard, the panel close,
-/// the walk release and the deepest-layer record all run in <c>ContinueRun</c> before
-/// the sink. The suppressed step is only the immediate regeneration: the member's
-/// own new-layer generation runs when the host's descent edge arrives (the native
-/// coroutine, progression step included), once per layer — a click-time progression
-/// grant as well would pay the member twice (independent review major-2).
-/// </para>
-/// <para>
-/// When ANOTHER member's choice is what arrives, the host drives the same entry
-/// minus its LOCAL-BODY clause — <c>PlayerCamera.main.body.transform.position.y &lt;
-/// -halfHeight + 3.1</c> is the clause that ties the choice to the body that made
-/// it, and the choice here was made somewhere else entirely. Everything else is the
-/// entry's own: its re-entrancy clauses (a request landing inside an advance already
-/// running changes nothing, which is what makes two members choosing at the same
-/// moment cost one layer), the panel close, the walk release, the local deepest-layer
-/// record, and <c>RegenerateWorld</c> itself — the coroutine that carries the layer's
-/// progression step and the baseline capture every member follows. No second
-/// generation path is introduced: the host's own click and a member's request drive
-/// the same coroutine.
-/// </para>
-/// <para>
-/// The other direction is the host's own descent (<see cref="OnHostDescent"/>): it is
-/// announced to the members before the regeneration starts
-/// (<see cref="IWorldControl.SendLayerDescent"/>), and each member runs the SAME
-/// native coroutine locally through <see cref="BeginLocalDescent"/>, with the host's
-/// captured baseline arriving at its generation boundary exactly as it does for a run
-/// start. That is why the member no longer has to be pulled to the menu and
-/// re-invited after the host has finished: the whole group generates in parallel and
-/// the start gate releases it together.
-/// </para>
+/// Runs the native layer transition for the host and its followers. Runtime admits a request against the
+/// current generation; the adapter resolves its native trigger and guards against overlapping regeneration.
+/// The host announces the descent before generation starts. Guests follow the same coroutine against the
+/// new host baseline instead of progressing independently or re-entering through the menu.
 /// </summary>
 internal sealed class LayerAdvanceCoordinator(
 	ISessionControl session,
@@ -78,7 +37,14 @@ internal sealed class LayerAdvanceCoordinator(
 
 	/// <summary>The panel whose choices this client already hid (Unity object); a new activation is a new panel object.</summary>
 	private GameObject? _choicesHiddenFor;
-	private CargoDrillPod? _requestedCargoPod;
+	private DrillPod? _requestedDrillPod;
+	private ulong _nextPodAttempt;
+	private ulong _pendingPodAttempt;
+	private int _podRequestedAt;
+	private (ulong Rider, ulong Attempt) _drivingPod;
+	private const int PodReplyTimeoutMs = 8_000;
+	private static readonly AccessTools.FieldRef<DrillPod, bool> PodLatched = AccessTools.FieldRefAccess<DrillPod, bool>("didTeleport");
+	private static readonly AccessTools.FieldRef<DrillPod, float> PodTimeHeld = AccessTools.FieldRefAccess<DrillPod, float>("timeHeld");
 
 	internal void BindToSession()
 	{
@@ -90,6 +56,7 @@ internal sealed class LayerAdvanceCoordinator(
 	{
 		_layerAdvance.LayerAdvanceRequested -= OnLayerAdvanceRequested;
 		_layerAdvance.LayerAdvanceRefused -= OnLayerAdvanceRefused;
+		ClearPodRequest();
 	}
 
 	/// <summary>
@@ -98,7 +65,18 @@ internal sealed class LayerAdvanceCoordinator(
 	/// press. The buttons are found by what they CALL (<c>WorldGeneration.ContinueRun</c> / <c>SaveAndExit</c>), so a
 	/// renamed or re-skinned panel object still resolves; the work happens once per panel activation, not per frame.
 	/// </summary>
-	internal void UpdatePanelChoices()
+	internal void Update()
+	{
+		if (_pendingPodAttempt != 0 && unchecked(Environment.TickCount - _podRequestedAt) >= PodReplyTimeoutMs)
+		{
+			ClearPodRequest();
+			_log.LogInformation("[PodTrigger] no host decision arrived; this member can try the pod again.");
+		}
+
+		UpdatePanelChoices();
+	}
+
+	private void UpdatePanelChoices()
 	{
 		if (!LayerPanelChoicePolicy.HidesMemberChoices(_session.Role, _session.SessionActive))
 		{
@@ -171,7 +149,7 @@ internal sealed class LayerAdvanceCoordinator(
 	/// Limits.
 	/// </para>
 	/// </summary>
-	internal bool TryDelegateLocalAdvance(bool twice)
+	internal bool TryDelegateLocalAdvance()
 	{
 		if (!LayerAdvancePolicy.ShouldDelegateLocalAdvance(_session.Role, _session.SessionActive))
 		{
@@ -182,9 +160,9 @@ internal sealed class LayerAdvanceCoordinator(
 		// Nothing to report (no committed run baseline on this side) means nothing to suppress either: a
 		// descent nobody was asked about moves neither the session nor the member, so the game's own
 		// descent stands — the pre-change behaviour, which is the conservative side of this gap.
-		if (!_layerAdvance.TrySendLayerAdvanceRequest(twice))
+		if (!_layerAdvance.TrySendLayerAdvanceRequest(twice: false))
 		{
-			_log.LogWarning("[LayerChoice] this member's choice could not be reported — it keeps the game's own descent (twice: {Twice}).", twice);
+			_log.LogWarning("[LayerChoice] this member's choice could not be reported — it keeps the game's own descent.");
 			return false;
 		}
 
@@ -205,7 +183,7 @@ internal sealed class LayerAdvanceCoordinator(
 			return;
 		}
 
-		_world.SendLayerDescent(twice);
+		_world.SendLayerDescent(twice, _drivingPod.Rider, _drivingPod.Attempt);
 	}
 
 	/// <summary>
@@ -214,7 +192,7 @@ internal sealed class LayerAdvanceCoordinator(
 	/// side so the generation boundary holds for the kernel layer-advance), so the member builds the same
 	/// layer as the host while keeping its body and carried items — it never loads the menu.
 	/// </summary>
-	internal void BeginLocalDescent(bool twice)
+	internal void BeginLocalDescent(bool twice, ulong podAttempt)
 	{
 		var world = WorldGeneration.world;
 		if (world == null) // Unity object — ==
@@ -234,15 +212,16 @@ internal sealed class LayerAdvanceCoordinator(
 
 		world.savePanel.SetActive(false);
 		PlayerPrefs.SetInt("deepestlayer", Math.Max(HarmonyTraverse.ReadBiomeDepth() + 1, PlayerPrefs.GetInt("deepestlayer")));
-		if (!twice && _requestedCargoPod != null) // Unity object — ==
+		var wonPod = podAttempt != 0; // Only the winning rider receives a nonzero attempt on this layer's edge.
+		if (wonPod && !twice)
 		{
 			PlayCargoPodSound();
 		}
 
-		_requestedCargoPod = null;
-		// This call IS the host's edge, not a local choice to report: the sink patch must not delegate it a
-		// second time (the pod's `doPod` flag is still set here on purpose — the rider's own regeneration reads
-		// it for the arrival effects). The mark is consumed by the sink patch.
+		// Pending local gestures never own this flag. Only the accepted ordinary rider gets native arrival effects.
+		world.doPod = wonPod && twice;
+		ClearPodRequest();
+
 		InHostEdgeDescent = true;
 		try
 		{
@@ -255,45 +234,54 @@ internal sealed class LayerAdvanceCoordinator(
 		_log.LogInformation("[LayerDescent] this member starts its own new-layer generation (twice: {Twice}) from the host's descent edge.", twice);
 	}
 
-	/// <summary>
-	/// True while <see cref="BeginLocalDescent"/> starts the member's own regeneration for the HOST's descent
-	/// edge. The sink patch reads it so that call is never delegated a second time: the pod's <c>doPod</c> flag
-	/// is still set at that moment (the rider's own arrival effects need it), so without this mark the follow-up
-	/// generation would look like another pod request.
-	/// </summary>
+	/// <summary>Marks a followed descent so the ending code does not treat it as a local initial choice.</summary>
 	internal static bool InHostEdgeDescent { get; private set; }
 
+	internal bool CanTickOrdinaryPod() => !_session.SessionActive || _session.Role == SessionRole.None
+		|| (WorldGeneration.world != null && WorldGeneration.world.worldExists && !HarmonyTraverse.IsGenerating() && !HarmonyTraverse.IsRegenerating()
+			&& PlayerCamera.main != null && PlayerCamera.main.body != null);
+
 	/// <summary>
-	/// Host only, at the drill pod's own sink: the native pod fires after ONE body crouches under it for 5 s
+	/// At the drill pod's native call site: the native pod fires after ONE body crouches under it for 5 s
 	/// (<c>DrillPod.cs:18-33</c>), but a session must not take the whole party down from one player's press. Every
 	/// living, connected member has to stand inside the pod's own 1.5 x 5 area; dead and disconnected members are not
 	/// counted, and a living member whose body the host cannot place yet counts as missing. The panel's own
 	/// all-living rule (<see cref="LayerPanelGate"/>) is separate and unchanged.
 	/// </summary>
-	internal bool TryBeginHostPodDescent()
+	internal bool SuppressLocalPodDescent(DrillPod pod)
 	{
-		if (_session.Role != SessionRole.Host || !_session.SessionActive)
+		if (!_session.SessionActive || _session.Role == SessionRole.None)
 		{
-			return true; // solo, or a guest's own call: the host's request path is the gate
+			return false;
 		}
 
-		var body = PlayerCamera.main != null ? PlayerCamera.main.body : null; // Unity object — ==
-		if (body == null) // Unity object — ==
+		var center = ToNet(pod.transform.position);
+		if (_session.Role == SessionRole.Guest)
 		{
-			return true; // no local pod trigger; the native guard cannot fire either
-		}
+			// Native just set the local arrival flag. In a session only the host's accepted edge may grant it.
+			WorldGeneration.world.doPod = false;
+			if (_pendingPodAttempt == 0 && TryRequestPod(center, twice: true))
+			{
+				_requestedDrillPod = pod;
+			}
+			else
+			{
+				ResetDrillPodLatch(pod);
+			}
 
-		var pod = ToNet(body.transform.position);
-		if (TryPodTeam(pod, out var gate))
-		{
 			return true;
 		}
 
-		ResetNearestPod();
+		if (TryPodTeam(center, out var gate))
+		{
+			return false;
+		}
+
+		ResetDrillPod(pod);
 		_log.LogWarning(
 			"[PodTrigger] the descent waits for every living member at the drill pod: {Living} living, {AtPod} at the pod; missing: {Missing}.",
 			gate.Living, gate.AtPod, string.Join(", ", gate.Missing));
-		return false;
+		return true;
 	}
 
 	internal bool AllowCargoPodUse(CargoDrillPod pod)
@@ -315,9 +303,9 @@ internal sealed class LayerAdvanceCoordinator(
 
 		if (_session.Role == SessionRole.Guest)
 		{
-			if (_layerAdvance.TrySendLayerAdvanceRequest(twice: false, cargoPod: position))
+			if (_pendingPodAttempt == 0)
 			{
-				_requestedCargoPod = pod;
+				TryRequestPod(position, twice: false);
 			}
 
 			return false;
@@ -326,10 +314,24 @@ internal sealed class LayerAdvanceCoordinator(
 		return CheckCargoTeam(position, radius, ReadPodMembers(), requester: null);
 	}
 
+	private bool TryRequestPod(NetVector2 position, bool twice)
+	{
+		var attempt = ++_nextPodAttempt;
+		if (!_layerAdvance.TrySendLayerAdvanceRequest(twice, cargoPod: twice ? null : position, drillPod: twice ? position : null, podAttempt: attempt))
+		{
+			_log.LogInformation("[PodTrigger] the pod request could not be sent; this member stays on the current layer.");
+			return false;
+		}
+
+		_pendingPodAttempt = attempt;
+		_podRequestedAt = Environment.TickCount;
+		return true;
+	}
+
 	private static float CargoUseRadius(CargoDrillPod pod) =>
 		pod.TryGetComponent<UsableObject>(out var usable) ? 10f * usable.rangeMultiplier : 0f;
 
-	private bool CheckCargoTeam(NetVector2 position, float radius, IReadOnlyList<PodMember> members, ulong? requester)
+	private bool CheckCargoTeam(NetVector2 position, float radius, IReadOnlyList<PodMember> members, ulong? requester, ulong podAttempt = 0)
 	{
 		var gate = PodTeamGate.EvaluateCargo(position, radius, members);
 		if (gate.CanFire)
@@ -341,20 +343,20 @@ internal sealed class LayerAdvanceCoordinator(
 		_log.LogInformation("[CargoPod] {Reason}", reason);
 		if (requester is { } sender)
 		{
-			_layerAdvance.RefuseLayerAdvance(sender, reason);
+			_layerAdvance.RefuseLayerAdvance(sender, reason, podAttempt);
 		}
 
 		return false;
 	}
 
-	private void DriveRequestedCargoPod(WorldGeneration world, ulong sender, NetVector2 reported)
+	private void DriveRequestedCargoPod(WorldGeneration world, ulong sender, NetVector2 reported, ulong podAttempt)
 	{
 		// Resolve the member's pod against this layer's actual entities. A small tolerance covers placement rounding.
 		var pod = Array.Find(Object.FindObjectsOfType<CargoDrillPod>(true),
 			candidate => PodTeamGate.IsWithinCargoRange(ToNet(candidate.transform.position), reported, 0.5f));
 		if (pod == null) // Unity object — ==
 		{
-			_layerAdvance.RefuseLayerAdvance(sender, "the cargo drill pod is absent from this layer.");
+			_layerAdvance.RefuseLayerAdvance(sender, "the cargo drill pod is absent from this layer.", podAttempt);
 			return;
 		}
 
@@ -364,14 +366,14 @@ internal sealed class LayerAdvanceCoordinator(
 		var rider = members.Find(member => member.SteamId == sender);
 		if (!rider.InWorld || !rider.Alive)
 		{
-			_layerAdvance.RefuseLayerAdvance(sender, "the carrier must be alive and in the current world.");
+			_layerAdvance.RefuseLayerAdvance(sender, "the carrier must be alive and in the current world.", podAttempt);
 			return;
 		}
 
-		if (CheckCargoTeam(position, radius, members, sender))
+		if (CheckCargoTeam(position, radius, members, sender, podAttempt))
 		{
 			// CargoDrillPod.OnUse's native travel step. Readiness belongs to the carrier who used it.
-			world.StartCoroutine(world.RegenerateWorld(false));
+			DriveDescent(world, twice: false, sender, podAttempt);
 			PlayCargoPodSound();
 			_log.LogInformation("[CargoPod] accepted the carrier's use and started one shared descent.");
 		}
@@ -419,23 +421,60 @@ internal sealed class LayerAdvanceCoordinator(
 				NameOf(steamId),
 				InWorld: true,
 				Alive: alive,
-				Position: entity?.Position));
+				Position: entity is { StateReceivedMs: not int.MinValue } ? entity.Position : null));
 		}
 
 		return members;
 	}
 
-	/// <summary>The requester's synced body is the pod position the host evaluates the whole team against.</summary>
-	private bool TryRequesterAtPod(ulong sender, out PodGateResult gate)
+	private bool AllowRequestedDrillPod(ulong sender, NetVector2 reported, ulong podAttempt)
 	{
-		var entity = _entities.GetRemotePlayer(sender);
-		if (entity == null)
+		// The existing cargo resolution tolerates placement rounding. For an ordinary pod,
+		// ambiguity must refuse rather than choosing another pod's area.
+		DrillPod? matched = null;
+		foreach (var candidate in Object.FindObjectsOfType<DrillPod>())
 		{
-			gate = new PodGateResult(false, 0, 0, [PodTeamGate.Label(sender, null)]);
+			if (!PodTeamGate.IsWithinCargoRange(ToNet(candidate.transform.position), reported, 0.5f))
+			{
+				continue;
+			}
+
+			if (matched != null)
+			{
+				_layerAdvance.RefuseLayerAdvance(sender, "the drill pod is ambiguous on this layer.", podAttempt);
+				return false;
+			}
+
+			matched = candidate;
+		}
+
+		if (matched == null)
+		{
+			_layerAdvance.RefuseLayerAdvance(sender, "the drill pod is absent from this layer.", podAttempt);
 			return false;
 		}
 
-		return TryPodTeam(entity.Position, out gate);
+		var members = ReadPodMembers();
+		var rider = members.Find(member => member.SteamId == sender);
+		if (!rider.InWorld || !rider.Alive)
+		{
+			_layerAdvance.RefuseLayerAdvance(sender, "the rider must be alive and in the current world.", podAttempt);
+			return false;
+		}
+
+		// Repair readiness is still native on the rider's client; only the pod identity and team rule are host-owned.
+		var gate = PodTeamGate.Evaluate(ToNet(matched.transform.position), members);
+		if (gate.CanFire)
+		{
+			return true;
+		}
+
+		var waiting = gate.Missing.Count == 0 ? "the group" : string.Join(", ", gate.Missing);
+		_log.LogInformation(
+			"[PodTrigger] {Sender}'s pod request waits for every living member: {Living} living, {AtPod} at the pod; missing: {Missing}.",
+			sender, gate.Living, gate.AtPod, waiting);
+		_layerAdvance.RefuseLayerAdvance(sender, "every living member must be at the drill pod; still waiting for: " + waiting + ".", podAttempt);
+		return false;
 	}
 
 	private string NameOf(ulong steamId) =>
@@ -443,61 +482,44 @@ internal sealed class LayerAdvanceCoordinator(
 			? PodTeamGate.Label(steamId, member.DisplayName)
 			: PodTeamGate.Label(steamId, null);
 
-	/// <summary>Guest: the host refused this descent. The native pod has already set <c>didTeleport</c>; restore it so the next press can fire again.</summary>
-	private void OnLayerAdvanceRefused(string reason)
+	/// <summary>A refusal resets only its own gesture, never a retry or the winner's arrival flag.</summary>
+	private void OnLayerAdvanceRefused(LayerAdvanceRefusedMsg refusal)
 	{
-		_requestedCargoPod = null;
-		if (WorldGeneration.world != null && WorldGeneration.world.doPod) // Unity object — ==
+		if (refusal.PodAttempt == 0 || refusal.PodAttempt != _pendingPodAttempt)
 		{
-			ResetNearestPod();
+			return;
 		}
 
-		_log.LogInformation("[PodTrigger] the host refused the descent: {Reason}", reason);
+		ClearPodRequest();
+		_log.LogInformation("[PodTrigger] the host refused the descent: {Reason}", refusal.Reason);
 	}
 
-	/// <summary>Undo the native pod's 5 s latch on this client: the next press must be able to try again.</summary>
-	private static void ResetNearestPod()
+	internal void ClearPodRequest()
+	{
+		var pod = _requestedDrillPod;
+		_requestedDrillPod = null;
+		_pendingPodAttempt = 0;
+		if (pod != null)
+		{
+			ResetDrillPodLatch(pod);
+		}
+	}
+
+	private static void ResetDrillPod(DrillPod pod)
 	{
 		var world = WorldGeneration.world;
-		if (world != null) // Unity object — ==
+		if (world != null)
 		{
 			world.doPod = false;
 		}
 
-		var body = PlayerCamera.main != null ? PlayerCamera.main.body : null; // Unity object — ==
-		if (body == null) // Unity object — ==
-		{
-			return;
-		}
+		ResetDrillPodLatch(pod);
+	}
 
-		DrillPod? nearest = null;
-		var best = float.MaxValue;
-		foreach (var pod in Object.FindObjectsOfType<DrillPod>())
-		{
-			if (pod == null) // Unity object — ==
-			{
-				continue;
-			}
-
-			var dx = pod.transform.position.x - body.transform.position.x;
-			var dy = pod.transform.position.y - body.transform.position.y;
-			var distance = (dx * dx) + (dy * dy);
-			if (distance >= best)
-			{
-				continue;
-			}
-
-			best = distance;
-			nearest = pod;
-		}
-
-		if (nearest == null) // Unity object — ==
-		{
-			return;
-		}
-
-		AccessTools.Field(typeof(DrillPod), "didTeleport")?.SetValue(nearest, false);
-		AccessTools.Field(typeof(DrillPod), "timeHeld")?.SetValue(nearest, 0f);
+	private static void ResetDrillPodLatch(DrillPod pod)
+	{
+		PodLatched(pod) = false;
+		PodTimeHeld(pod) = 0f;
 		if (PlayerCamera.main != null) // Unity object — ==
 		{
 			PlayerCamera.main.bonusActionBarTime = 0f;
@@ -507,23 +529,13 @@ internal sealed class LayerAdvanceCoordinator(
 	private static NetVector2 ToNet(Vector3 value) => new(value.x, value.y);
 
 	/// <summary>Host only: an admitted member choice (handshaken member, this host's generation) — drive the layer's advance unless the world cannot take it.</summary>
-	private void OnLayerAdvanceRequested(ulong sender, bool twice, NetVector2? cargoPod)
+	private void OnLayerAdvanceRequested(ulong sender, LayerAdvanceRequestMsg request)
 	{
 		var world = WorldGeneration.world;
 		if (world == null) // Unity object — ==
 		{
 			_log.LogWarning("[LayerChoice] {Sender} chose to continue but this host has no live world — nothing to advance.", sender);
-			_layerAdvance.RefuseLayerAdvance(sender, "this host has no live world.");
-			return;
-		}
-
-		if (twice && !TryRequesterAtPod(sender, out var podGate))
-		{
-			var waiting = podGate.Missing.Count == 0 ? "the group" : string.Join(", ", podGate.Missing);
-			_log.LogInformation(
-				"[PodTrigger] {Sender}'s pod request waits for every living member: {Living} living, {AtPod} at the pod; missing: {Missing}.",
-				sender, podGate.Living, podGate.AtPod, waiting);
-			_layerAdvance.RefuseLayerAdvance(sender, "every living member must be at the drill pod; still waiting for: " + waiting + ".");
+			_layerAdvance.RefuseLayerAdvance(sender, "this host has no live world.", request.PodAttempt);
 			return;
 		}
 
@@ -532,13 +544,18 @@ internal sealed class LayerAdvanceCoordinator(
 		if (decision != LayerAdvanceDecision.Drive)
 		{
 			_log.LogInformation("[LayerChoice] {Sender}'s choice did not drive an advance ({Decision}) — the layer stays where it is.", sender, decision);
-			_layerAdvance.RefuseLayerAdvance(sender, LayerAdvancePolicy.DescribeRefusal(decision));
+			_layerAdvance.RefuseLayerAdvance(sender, LayerAdvancePolicy.DescribeRefusal(decision), request.PodAttempt);
 			return;
 		}
 
-		if (cargoPod is { } reported)
+		if (request.CargoPod is { } cargoPod)
 		{
-			DriveRequestedCargoPod(world, sender, reported);
+			DriveRequestedCargoPod(world, sender, cargoPod.ToNetVector2(), request.PodAttempt);
+			return;
+		}
+
+		if (request.DrillPod is { } drillPod && !AllowRequestedDrillPod(sender, drillPod.ToNetVector2(), request.PodAttempt))
+		{
 			return;
 		}
 
@@ -554,7 +571,21 @@ internal sealed class LayerAdvanceCoordinator(
 		// The step is the requester's own: the drill pod's descent is two layers, the panel's is one. The
 		// members follow through BeginLocalDescent with the same flag, so the rider's pod arrival effects run
 		// once on the body that rode.
-		world.StartCoroutine(world.RegenerateWorld(twice));
-		_log.LogInformation("[LayerChoice] {Sender}'s choice drives the layer advance (twice: {Twice}) — this host regenerates the layer and the members follow its baseline.", sender, twice);
+		DriveDescent(world, request.Twice, sender, request.PodAttempt);
+		_log.LogInformation("[LayerChoice] {Sender}'s choice drives the layer advance (twice: {Twice}) — this host regenerates the layer and the members follow its baseline.", sender, request.Twice);
+	}
+
+	private void DriveDescent(WorldGeneration world, bool twice, ulong rider, ulong podAttempt)
+	{
+		// The native regeneration sink announces synchronously, before the coroutine's first yield.
+		_drivingPod = (rider, podAttempt);
+		try
+		{
+			world.StartCoroutine(world.RegenerateWorld(twice));
+		}
+		finally
+		{
+			_drivingPod = default;
+		}
 	}
 }

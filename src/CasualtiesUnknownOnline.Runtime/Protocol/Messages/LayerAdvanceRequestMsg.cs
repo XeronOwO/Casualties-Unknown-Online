@@ -38,4 +38,12 @@ public sealed class LayerAdvanceRequestMsg
 	/// <summary>The cargo pod the local carrier used. The host resolves the position to its own pod.</summary>
 	[ProtoMember(3)]
 	public NetVector2Msg? CargoPod { get; set; }
+
+	/// <summary>The ordinary pod that fired on the rider's client, resolved on the host's current layer.</summary>
+	[ProtoMember(4)]
+	public NetVector2Msg? DrillPod { get; set; }
+
+	/// <summary>Pod attempt identity, echoed on decision so a late answer cannot reset a retry.</summary>
+	[ProtoMember(5)]
+	public ulong PodAttempt { get; set; }
 }

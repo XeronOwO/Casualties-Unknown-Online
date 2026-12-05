@@ -4,275 +4,226 @@ using System.Text.Json;
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
 /// <summary>
-/// The drill pod's team gate (<c>DrillPod.cs:18-33</c>). The native pod fires after ONE body crouches
-/// under it for 5 s; in a session every living, connected member has to be inside the pod's own
-/// 1.5 x 5 area. The acceptance harness drives the native sink directly (<c>pod-descent</c>) with
-/// the host's body standing where the pod is; a member 100 m away must keep the layer unchanged,
-/// and a member standing with the host must take both clients down the pod's two layers. Dead and
-/// disconnected members are covered by <c>PodTeamGateTests</c>.
+/// A host holds the game's crouch bind under a repaired drill pod. A living member outside must block it;
+/// on the same pod, both inside opposite edges must descend together. Dead and disconnected members are
+/// covered by <c>PodTeamGateTests</c>.
 /// </summary>
 internal sealed class PodTeamWaitCase : AcceptanceCase
 {
+	private const double HostEdge = -1.2;
+	private const double MemberEdge = 1.2;
+	private const double MemberOutside = 8;
+	private const string Refusal = "[PodTrigger] the descent waits for every living member at the drill pod:";
+
 	public override string Name => "pod-team-wait";
-
-	/// <summary>The wait places the member a hundred units away to hold up the pod, and its refusal paths leave it there.</summary>
 	public override CaseLeftovers Leaves => CaseLeftovers.Position;
-
-	/// <summary>
-	/// The row descends two layers through the pod and does not climb back: the next row that needs the
-	/// run's own layer would otherwise read a world the row made (2026-11-28 full-47: player-deaths
-	/// started 35 s after this row, found no member in the host's run and rebuilt the pair for 34.2 s).
-	/// A fresh run before the next row is the honest undo; a layer ascent the game does not offer is not.
-	/// </summary>
 	public override bool LeavesTheRunChanged => true;
-
 	public override CaseCost Cost => CaseCost.InRun;
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		var members = await context.Session.ReadMembersAsync(cancellationToken).ConfigureAwait(false);
-		Require(members.Length == 1, "the current run does not have exactly one member on the host: " + members.Length);
+		Require(members.Length == 1, "expected exactly one member on the host, got " + members.Length);
 		context.UseMember(members[0]);
 		await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);
 		await context.WaitForMemberBodyAsync(cancellationToken).ConfigureAwait(false);
 
-		// The host's own body is the pod the driver's native sink fires from. Put the member
-		// 100 m from the host's current body: this is the "near one pressed it, the far one
-		// must not ride" row. Moving the host to an arbitrary point makes the game snap it
-		// back to the terrain, so the pod is always the host's live body.
-		var hostStart = await context.RecipeAsync("pod-members", cancellationToken).ConfigureAwait(false);
-		context.Read("host:start-members", hostStart);
-		await PlaceAsync(
-			context,
-			member: true,
-			Format(Number(hostStart, "localX") + 100),
-			Format(Number(hostStart, "localY")),
-			cancellationToken).ConfigureAwait(false);
+		var anchor = await BodyAsync(context, false, "anchor", 0, 0, 0, cancellationToken).ConfigureAwait(false);
+		var memberBody = await BodyAsync(context, true, "read", 0, 0, 0, cancellationToken).ConfigureAwait(false);
+		context.Read("host:anchor", anchor);
+		context.Read("member:body", memberBody);
+		Require(Bool(anchor, "ok") && Bool(anchor, "alive") && Bool(anchor, "simulated")
+			&& Bool(memberBody, "ok") && Bool(memberBody, "alive") && Bool(memberBody, "simulated"),
+			"need a clear pod anchor and two living, unpinned bodies");
+		var hostId = Int(anchor, "bodyInstance");
+		var memberId = Int(memberBody, "bodyInstance");
+		var priorAchievementsDisabled = Bool(anchor, "achievementsDisabled");
+		var x = Number(anchor, "x");
+		var y = Number(anchor, "y");
+		var baseline = await ReadLayersAsync(context, cancellationToken).ConfigureAwait(false);
+		context.Read("host:before", baseline[0]);
+		context.Read("member:before", baseline[1]);
+		var depth = Int(baseline[0], "biomeDepth");
+		Require(depth >= 0 && baseline.All(row => AtDepth(row, depth)), "the pair does not start on one settled layer");
 
-		var hostBefore = await context.RecipeAsync("layer-state", cancellationToken).ConfigureAwait(false);
-		var memberBefore = await context.MemberRecipeAsync("layer-state", cancellationToken).ConfigureAwait(false);
-		context.Read("host:before", hostBefore);
-		context.Read("member:before", memberBefore);
-		var depthBefore = Int(hostBefore, "biomeDepth");
-		Require(depthBefore >= 0, "the host's layer state is not readable: " + Raw(hostBefore));
+		(string, string)[] PodArgs(string mode) => [("mode", mode), ("x", Format(x)), ("y", Format(y)),
+			("achievementsDisabled", priorAchievementsDisabled ? "1" : "0")];
+		Task<JsonElement?> Pod(string mode, CancellationToken token) => context.RecipeAsync("drill-pod-fixture", token, PodArgs(mode));
+		Task<JsonElement?> ReadPod(CancellationToken token) => Pod("read", token);
+		Task<JsonElement?> StageCrouch(string action, CancellationToken token) =>
+			context.RecipeAsync("stage-bind", token, ("bind", "down"), ("action", action));
 
-		var refused = await context.Session.ActionAsync(
-			context.Session.HostUrl,
-			"pod-descent",
-			cancellationToken).ConfigureAwait(false);
-		context.Read("host:refused", refused);
-		await Task.Delay(TimeSpan.FromMilliseconds(400), cancellationToken).ConfigureAwait(false);
-		var hostRefused = await context.RecipeAsync("layer-state", cancellationToken).ConfigureAwait(false);
-		var memberRefused = await context.MemberRecipeAsync("layer-state", cancellationToken).ConfigureAwait(false);
-		context.Read("host:after-refused", hostRefused);
-		context.Read("member:after-refused", memberRefused);
-		Require(Int(hostRefused, "biomeDepth") == depthBefore,
-			"the host descended although the member was 100 m from the pod: " + Raw(hostRefused));
-		Require(Int(memberRefused, "biomeDepth") == depthBefore,
-			"the member descended although it was 100 m from the pod: " + Raw(memberRefused));
-
-		// The host's own refusal names the member. `PodTeamGate.Label` carries the display name and
-		// the SteamId; the case's member id makes the line specific to this member. BepInEx's file is
-		// buffered and the line is written from the coroutine's start, so poll the whole tail instead
-		// of racing one fixed sleep (the 2026-11-15 first run read count=0 before the line landed).
-		var refusalText = string.Empty;
-		for (var attempt = 0; attempt < 20; attempt++)
+		var keyMayBeHeld = false;
+		var attemptsFinished = false;
+		try
 		{
-			var tail = await context.Session.LogTailAsync(
-				context.Session.HostUrl, "[PodTrigger]", 8, cancellationToken).ConfigureAwait(false);
-			refusalText = Raw(tail);
-			if (refusalText.Contains(context.MemberId, StringComparison.Ordinal))
+			var spawned = await Pod("spawn", cancellationToken).ConfigureAwait(false);
+			context.Read("host:spawned", spawned);
+			Require(Bool(spawned, "ok") && Bool(spawned, "achievementsDisabled") && !Bool(spawned, "working"),
+				"the native unworked pod or achievement fence is missing: " + spawned);
+			var podId = Int(spawned, "podInstance");
+			x = Number(spawned, "podX");
+			y = Number(spawned, "podY");
+			// Only the host spawns. Creating a second prefab on the member would replicate back as a duplicate.
+			await WaitForAsync(token => context.MemberRecipeAsync("drill-pod-fixture", token, PodArgs("replica")),
+				row => Bool(row, "ok") && Int(row, "nearbyPods") == 1, 8, "member:replicated-pod", context, cancellationToken).ConfigureAwait(false);
+			await PlaceAsync(context, false, hostId, x - 2.75, y - 0.5, cancellationToken).ConfigureAwait(false);
+			var repair = await Pod("repair", cancellationToken).ConfigureAwait(false);
+			context.Read("host:repair", repair);
+			Require(Bool(repair, "ok") && Bool(repair, "working"), "native OnUse did not repair the pod: " + repair);
+			await WaitForAsync(ReadPod, row => IdlePod(row) && !Bool(row, "kit"), 5, "host:repaired-idle", context, cancellationToken).ConfigureAwait(false);
+
+			var logPath = context.HostLogPath;
+			await StageMemberAsync(MemberOutside, "outside").ConfigureAwait(false);
+			var outsideMark = AcceptanceLog.Mark(logPath);
+			await PressAndObserveHoldAsync("outside").ConfigureAwait(false);
+			var refusal = await AcceptanceLog.WaitAsync(logPath, outsideMark, Refusal, TimeSpan.FromSeconds(12), cancellationToken).ConfigureAwait(false);
+			await ReleaseCrouchAsync().ConfigureAwait(false);
+			Require(refusal?.Contains(context.MemberId, StringComparison.Ordinal) == true,
+				"the native press did not produce a fresh refusal naming the outside member: " + refusal);
+			context.Note(refusal!);
+			var refused = await ReadLayersAsync(context, cancellationToken).ConfigureAwait(false);
+			context.Read("host:after-refusal", refused[0]);
+			context.Read("member:after-refusal", refused[1]);
+			Require(refused.All(row => AtDepth(row, depth)), "the outside member did not keep both clients on the baseline layer");
+
+			// Do not replace/repair the pod or reset its fields. Releasing the key and leaving range
+			// stops Update from refilling the timer; the production refusal must have cleared the latch.
+			await PlaceAsync(context, false, hostId, x - 2.75, y - 0.5, cancellationToken).ConfigureAwait(false);
+			await WaitForAsync(ReadPod, IdlePod, 5, "host:same-pod-reset", context, cancellationToken).ConfigureAwait(false);
+			await StageMemberAsync(MemberEdge, "inside").ConfigureAwait(false);
+			var insideMark = AcceptanceLog.Mark(logPath);
+			await PressAndObserveHoldAsync("inside").ConfigureAwait(false);
+			var started = await WaitForAsync(token => context.RecipeAsync("layer-state", token),
+				row => StartedDescent(row, depth) || AcceptanceLog.Find(logPath, insideMark, Refusal) is not null,
+				12, "host:inside-outcome", context, cancellationToken).ConfigureAwait(false);
+			await ReleaseCrouchAsync().ConfigureAwait(false);
+			Require(AcceptanceLog.Find(logPath, insideMark, Refusal) is null && StartedDescent(started, depth),
+				"the host did not accept the same pod with both riders at opposite edges");
+			attemptsFinished = true;
+
+			bool IdlePod(JsonElement? row) => Bool(row, "ok") && Int(row, "podInstance") == podId && Int(row, "nearbyPods") == 1 && Bool(row, "working")
+				&& !Bool(row, "crouching") && !Bool(row, "latched") && !Bool(row, "doPod") && Number(row, "held") == 0;
+
+			async Task StageMemberAsync(double offset, string label)
 			{
-				break;
+				await PlaceAsync(context, true, memberId, x + offset, y - 0.5, cancellationToken).ConfigureAwait(false);
+				await WaitForAsync(token => context.RecipeAsync("pod-members", token),
+					row => Value(row, "members") is { ValueKind: JsonValueKind.Array } remote
+						&& remote.EnumerateArray().Any(member => Value(member, "steamId").GetString() == context.MemberId
+							&& Near(member, x + offset, y - 0.5)),
+					8, "host:member-copy-" + label, context, cancellationToken).ConfigureAwait(false);
 			}
 
-			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
+			async Task PressAndObserveHoldAsync(string label)
+			{
+				keyMayBeHeld = true;
+				var staged = await StageCrouch("down", cancellationToken).ConfigureAwait(false);
+				context.Read("host:crouch-" + label, staged);
+				Require(Bool(staged, "ok") && Bool(staged, "answered") && Int(staged, "staged") > 0,
+					"the native crouch binding could not be staged: " + staged);
+				await PlaceAsync(context, false, hostId, x + HostEdge, y - 0.5, cancellationToken).ConfigureAwait(false);
+				await WaitForAsync(ReadPod, row => Bool(row, "ok") && Int(row, "podInstance") == podId
+					&& Bool(row, "crouching") && !Bool(row, "latched") && Number(row, "held") is > 0.3 and < 4,
+					8, "host:native-hold-" + label, context, cancellationToken).ConfigureAwait(false);
+			}
+
+			async Task ReleaseCrouchAsync()
+			{
+				var released = await StageCrouch("up", cancellationToken).ConfigureAwait(false);
+				Require(Bool(released, "ok") && !Bool(released, "held"), "the crouch binding was not released: " + released);
+				keyMayBeHeld = false;
+			}
+		}
+		finally
+		{
+			var keyClean = !keyMayBeHeld || await CleanupAsync(context, "host:crouch-up", token => StageCrouch("up", token)).ConfigureAwait(false);
+			var hostClean = await CleanupAsync(context, "host:unpin", token => BodyAsync(context, false, "unpin", 0, 0, hostId, token)).ConfigureAwait(false);
+			var memberClean = await CleanupAsync(context, "member:unpin", token => BodyAsync(context, true, "unpin", 0, 0, memberId, token)).ConfigureAwait(false);
+			var podClean = await CleanupAsync(context, "host:pod-cleanup", token => Pod("cleanup", token)).ConfigureAwait(false);
+			Require(!attemptsFinished || (keyClean && hostClean && memberClean && podClean), "the drill pod fixture cleanup failed");
 		}
 
-		context.Note("host:pod-log-tail = " + refusalText);
-		Require(refusalText.Contains(context.MemberId, StringComparison.Ordinal),
-			"the host's pod refusal does not name the missing member " + context.MemberId + " within 5 s: " + refusalText);
-
-		// Both living bodies at the pod: the same native sink must now take both clients down two layers.
-		// The gate reads the host's replicated entity table, not the guest's local transform, so wait
-		// until the host has actually received the new position before firing the sink.
-		var hostReady = await context.RecipeAsync("layer-state", cancellationToken).ConfigureAwait(false);
-		var memberReady = await context.MemberRecipeAsync("layer-state", cancellationToken).ConfigureAwait(false);
-		context.Read("host:ready", hostReady);
-		context.Read("member:ready", memberReady);
-		Require(Int(hostReady, "biomeDepth") == depthBefore,
-			"placing the member at the pod changed the layer before the trigger: " + Raw(hostReady));
-
-		// The bodies fall under the game's own physics; the pod gate compares their live
-		// positions, so put the member at the host's current body and wait for the host's
-		// copy before each retry. Moving the host itself made the game snap it back to the
-		// terrain and left the member 11 m away.
-		var fired = (JsonElement?)null;
-		for (var attempt = 0; attempt < 8; attempt++)
-		{
-			var hostDuring = await context.RecipeAsync("layer-state", cancellationToken).ConfigureAwait(false);
-			if (Int(hostDuring, "biomeDepth") != depthBefore
-				|| IsTrue(hostDuring, "generating")
-				|| IsTrue(hostDuring, "regenerating"))
-			{
-				break;
-			}
-
-			var hostNow = await context.RecipeAsync("pod-members", cancellationToken).ConfigureAwait(false);
-			context.Read("host:pod-members[" + attempt.ToString(CultureInfo.InvariantCulture) + "]", hostNow);
-			await PlaceAsync(
-				context,
-				member: true,
-				Format(Number(hostNow, "localX")),
-				Format(Number(hostNow, "localY")),
-				cancellationToken).ConfigureAwait(false);
-			var retryMembers = await WaitForPodMemberAsync(context, cancellationToken).ConfigureAwait(false);
-			context.Read("host:pod-copy[" + attempt.ToString(CultureInfo.InvariantCulture) + "]", retryMembers);
-			if (!HasMemberAtPod(retryMembers))
-			{
-				continue;
-			}
-
-			fired = await context.Session.ActionAsync(
-				context.Session.HostUrl,
-				"pod-descent",
-				cancellationToken).ConfigureAwait(false);
-			context.Read("host:fired[" + attempt.ToString(CultureInfo.InvariantCulture) + "]", fired);
-		}
-
-		var hostAfterFire = await context.RecipeAsync("layer-state", cancellationToken).ConfigureAwait(false);
-		Require(Int(hostAfterFire, "biomeDepth") != depthBefore
-			|| IsTrue(hostAfterFire, "generating")
-			|| IsTrue(hostAfterFire, "regenerating"),
-			"the host never accepted the pod trigger after the member reached it: " + Raw(hostAfterFire));
-		// A single native sink starts the descent; polling re-fires it while the world is generating
-		// and produced a corrupt half-descent on 2026-11-15. Wait for the in-flight descent.
-		var descended = await WaitForDepthAsync(context, depthBefore + 2, cancellationToken, polls: 90).ConfigureAwait(false);
-		context.Read("host:descended", descended.host);
-		context.Read("member:descended", descended.member);
-		Require(descended.hostDepth == depthBefore + 2,
-			"the host did not take the pod's two layers: before=" + depthBefore + " " + Raw(descended.host));
-		Require(descended.memberDepth == depthBefore + 2,
-			"the member did not follow the pod's two layers: before=" + depthBefore + " " + Raw(descended.member));
-		Require(descended.hostDepth == descended.memberDepth,
-			"the two clients disagree on the layer after the pod descent: host=" + descended.hostDepth + " member=" + descended.memberDepth);
+		await WaitForAsync(token => context.RecipeAsync("layer-state", token), row => AtDepth(row, depth + 2), 55, "host:descended", context, cancellationToken).ConfigureAwait(false);
+		await WaitForAsync(token => context.MemberRecipeAsync("layer-state", token), row => AtDepth(row, depth + 2), 55, "member:descended", context, cancellationToken).ConfigureAwait(false);
 	}
 
-	private static async Task<JsonElement?> WaitForPodMemberAsync(CaseContext context, CancellationToken cancellationToken)
-	{
-		JsonElement? reading = null;
-		for (var attempt = 0; attempt < 20; attempt++)
-		{
-			reading = await context.RecipeAsync("pod-members", cancellationToken).ConfigureAwait(false);
-			if (reading is { ValueKind: JsonValueKind.Object } element
-				&& element.TryGetProperty("localX", out var localX)
-				&& element.TryGetProperty("localY", out var localY)
-				&& element.TryGetProperty("members", out var members)
-				&& members.ValueKind == JsonValueKind.Array)
-			{
-				var lx = localX.GetDouble();
-				var ly = localY.GetDouble();
-				foreach (var member in members.EnumerateArray())
-				{
-					if (!member.TryGetProperty("x", out var x) || !member.TryGetProperty("y", out var y))
-					{
-						continue;
-					}
+	private static Task<JsonElement?[]> ReadLayersAsync(CaseContext context, CancellationToken token) => Task.WhenAll(
+		context.RecipeAsync("layer-state", token), context.MemberRecipeAsync("layer-state", token));
 
-					if (Math.Abs(x.GetDouble() - lx) < 1.5 && Math.Abs(y.GetDouble() - ly) < 5)
-					{
-						return reading;
-					}
+	private static bool AtDepth(JsonElement? row, int depth) => Bool(row, "worldExists") && !Bool(row, "generating")
+		&& !Bool(row, "regenerating") && Int(row, "biomeDepth") == depth;
+
+	private static bool StartedDescent(JsonElement? row, int depth) => Bool(row, "ok")
+		&& (Bool(row, "generating") || Bool(row, "regenerating") || Int(row, "biomeDepth") == depth + 2);
+
+	private static async Task PlaceAsync(CaseContext context, bool member, int id, double x, double y, CancellationToken token)
+	{
+		var placed = await BodyAsync(context, member, "place", x, y, id, token).ConfigureAwait(false);
+		context.Read(member ? "fixture:member-place" : "fixture:host-place", placed);
+		Require(Bool(placed, "ok") && !Bool(placed, "simulated") && Near(placed, x, y), "could not pin the body at its fixture position: " + placed);
+	}
+
+	private static bool Near(JsonElement? row, double x, double y) => Math.Abs(Number(row, "x") - x) < 0.15 && Math.Abs(Number(row, "y") - y) < 0.15;
+
+	private static Task<JsonElement?> BodyAsync(CaseContext context, bool member, string mode, double x, double y, int id, CancellationToken token)
+	{
+		(string, string)[] args = [("mode", mode), ("x", Format(x)), ("y", Format(y)), ("bodyInstance", id.ToString(CultureInfo.InvariantCulture))];
+		return member ? context.MemberRecipeAsync("drill-pod-body", token, args) : context.RecipeAsync("drill-pod-body", token, args);
+	}
+
+	private static async Task<JsonElement?> WaitForAsync(Func<CancellationToken, Task<JsonElement?>> read, Func<JsonElement?, bool> ready,
+		int seconds, string label, CaseContext context, CancellationToken token)
+	{
+		using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
+		deadline.CancelAfter(TimeSpan.FromSeconds(seconds));
+		using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(150));
+		JsonElement? row = null;
+		try
+		{
+			do
+			{
+				row = await read(deadline.Token).ConfigureAwait(false);
+				if (ready(row))
+				{
+					return row;
 				}
 			}
-
-			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
+			while (await tick.WaitForNextTickAsync(deadline.Token).ConfigureAwait(false));
+		}
+		catch (OperationCanceledException) when (!token.IsCancellationRequested)
+		{
+			throw new AssertionException(label + " not observed within " + seconds + " s: " + row);
+		}
+		finally
+		{
+			context.Read(label, row);
 		}
 
-		return reading;
+		throw new AssertionException(label + " not observed: " + row);
 	}
 
-	private static bool HasMemberAtPod(JsonElement? reading)
+	private static async Task<bool> CleanupAsync(CaseContext context, string label, Func<CancellationToken, Task<JsonElement?>> cleanup)
 	{
-		if (reading is not { ValueKind: JsonValueKind.Object } element
-			|| !element.TryGetProperty("localX", out var localX)
-			|| !element.TryGetProperty("localY", out var localY)
-			|| !element.TryGetProperty("members", out var members)
-			|| members.ValueKind != JsonValueKind.Array)
+		using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+		try
 		{
+			var row = await cleanup(deadline.Token).ConfigureAwait(false);
+			context.Read(label, row);
+			return Bool(row, "ok");
+		}
+		catch (Exception error)
+		{
+			context.Note(label + " failed: " + error.Message);
 			return false;
 		}
-
-		var lx = localX.GetDouble();
-		var ly = localY.GetDouble();
-		foreach (var member in members.EnumerateArray())
-		{
-			if (member.TryGetProperty("x", out var x)
-				&& member.TryGetProperty("y", out var y)
-				&& Math.Abs(x.GetDouble() - lx) < 1.5
-				&& Math.Abs(y.GetDouble() - ly) < 5)
-			{
-				return true;
-			}
-		}
-
-		return false;
 	}
 
-	private static async Task<(int hostDepth, int memberDepth, JsonElement? host, JsonElement? member)> WaitForDepthAsync(
-		CaseContext context, int expected, CancellationToken cancellationToken, int polls = 90)
-	{
-		JsonElement? host = null;
-		JsonElement? member = null;
-		for (var attempt = 0; attempt < polls; attempt++)
-		{
-			host = await context.RecipeAsync("layer-state", cancellationToken).ConfigureAwait(false);
-			member = await context.MemberRecipeAsync("layer-state", cancellationToken).ConfigureAwait(false);
-			var hostDepth = Int(host, "biomeDepth");
-			var memberDepth = Int(member, "biomeDepth");
-			if (hostDepth == expected && memberDepth == expected)
-			{
-				return (hostDepth, memberDepth, host, member);
-			}
-
-			await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
-		}
-
-		return (Int(host, "biomeDepth"), Int(member, "biomeDepth"), host, member);
-	}
-
-	private static async Task PlaceAsync(CaseContext context, bool member, string x, string y, CancellationToken cancellationToken)
-	{
-		var placed = member
-			? await context.MemberRecipeAsync("body-place", cancellationToken, ("x", x), ("y", y)).ConfigureAwait(false)
-			: await context.RecipeAsync("body-place", cancellationToken, ("x", x), ("y", y)).ConfigureAwait(false);
-		context.Read(member ? "place:member" : "place:host", placed);
-	}
-
-	private static bool IsTrue(JsonElement? reading, string property) =>
-		reading is { ValueKind: JsonValueKind.Object } element
-		&& element.TryGetProperty(property, out var value)
-		&& value.ValueKind == JsonValueKind.True;
-
-	private static int Int(JsonElement? reading, string property) =>
-		reading is { ValueKind: JsonValueKind.Object } element
-			&& element.TryGetProperty(property, out var value)
-			&& value.ValueKind == JsonValueKind.Number
-			&& value.TryGetInt32(out var number)
-				? number
-				: -1;
-
-	private static double Number(JsonElement? reading, string property) =>
-		reading is { ValueKind: JsonValueKind.Object } element
-			&& element.TryGetProperty(property, out var value)
-			&& value.ValueKind == JsonValueKind.Number
-			&& value.TryGetDouble(out var number)
-				? number
-				: double.NaN;
-
-	private static string Format(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
-
-	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";
+	private static JsonElement Value(JsonElement? row, string key) => row is { ValueKind: JsonValueKind.Object } obj && obj.TryGetProperty(key, out var value) ? value : default;
+	private static bool Bool(JsonElement? row, string key) => Value(row, key).ValueKind == JsonValueKind.True;
+	private static int Int(JsonElement? row, string key) => Value(row, key) is { ValueKind: JsonValueKind.Number } value ? value.GetInt32() : -1;
+	private static double Number(JsonElement? row, string key) => Value(row, key) is { ValueKind: JsonValueKind.Number } value ? value.GetDouble() : double.NaN;
+	private static string Format(double value) => value.ToString("R", CultureInfo.InvariantCulture);
 
 	private static void Require(bool condition, string message)
 	{

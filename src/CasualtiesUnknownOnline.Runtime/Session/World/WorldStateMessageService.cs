@@ -101,7 +101,7 @@ internal sealed class WorldStateMessageService(
 	private LayerDescentChannel Descent => _descent ??= new LayerDescentChannel(_session, _sender, _generations, () => WorldParams = null, _log);
 
 	/// <summary>Guest: the host's own layer advance for this side's generation arrived — start the local new-layer generation.</summary>
-	public event Action<bool>? LayerDescentReceived
+	public event Action<bool, ulong>? LayerDescentReceived
 	{
 		add => Descent.Descended += value;
 		remove => Descent.Descended -= value;
@@ -485,9 +485,9 @@ internal sealed class WorldStateMessageService(
 		_log.LogInformation("[Respawn] sent targeted world join to {Peer} (tutorial: {Tutorial}, run {Epoch}, baseline follows: {Baseline}).", steamId, tutorial, runEpoch, baselineFollows);
 	}
 
-	public IReadOnlyList<ulong> SendLayerDescent(bool twice) => Descent.Send(twice);
+	public IReadOnlyList<ulong> SendLayerDescent(bool twice, ulong podRequester, ulong podAttempt) => Descent.Send(twice, podRequester, podAttempt);
 
-	public void FireLayerDescentReceived(bool twice, WorldGenerationMsg? generation) => Descent.Receive(twice, generation);
+	public void FireLayerDescentReceived(LayerDescentMsg msg) => Descent.Receive(msg);
 
 	/// <summary>
 	/// Host: the world has ended — tell every member still standing in it to leave. Sent once, after the

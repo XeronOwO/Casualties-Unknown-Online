@@ -144,6 +144,7 @@ internal sealed class GameAdapterSessionBinding(
 
 	private void OnSessionEnded()
 	{
+		domains.LayerAdvance.ClearPodRequest();
 		PistonPatches.Reset();
 		domains.CharacterDataSync.ResetSessionState();
 		domains.ItemWorldSync.ResetPending();

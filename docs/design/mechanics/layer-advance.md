@@ -126,7 +126,12 @@ host's native descent moves the party into the lab. See the [surface ending tick
 The intent to descend, the host's decision, and the new layer's state: the generated world, the bodies' placement, and
 the items that cross with their owners.
 `RunEndingDecided` carries the surface choice on the current layer. `LayerDescent` carries the later move into the lab.
-For a cargo pod, `LayerAdvanceRequest` carries the pod position and requests a single-layer advance.
+For an ordinary pod, `LayerAdvanceRequest` carries the triggering pod's position and a two-layer step. The host resolves a unique
+match on its current layer (within 0.5 world units for placement rounding), then uses its own pod's center. A missing or ambiguous
+match refuses the request. The rider's native crouch timing is not re-simulated on the host. The cargo pod has a separate target
+field and requests a single-layer advance. A pod request carries an attempt number: a refusal resets only that attempt, with an
+8 s retry bound if no decision arrives. The shared descent edge names the winning attempt only to its rider; a different rider's
+pending press cannot grant the native pod arrival effects.
 
 ## What the player sees and hears
 
@@ -141,6 +146,7 @@ shows the same new world.
 
 ## Gaps
 
-- The ordinary pod check is currently centered on the rider, not the pod. Two players inside opposite edges can be refused. Repair is intended to be shared, but the other client did not see the repair in the staged two-client check. See the [pre-fix readings](../../evidence/verification.md#ordinary-drill-pod-position-and-repair).
+- Ordinary pod repair is intended to be shared, but the other client did not see the repair in the staged two-client check.
+  See the [pre-fix readings](../../evidence/verification.md#ordinary-drill-pod-position-and-repair).
 - The exact set of facts classified at the boundary (which are captured, which are resolved before the move, which are
   dropped) is stated by the transient policy; it belongs on this page once read from there.

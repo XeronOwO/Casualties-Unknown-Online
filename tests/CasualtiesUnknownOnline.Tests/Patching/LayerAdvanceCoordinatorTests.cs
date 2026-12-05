@@ -43,9 +43,9 @@ public class LayerAdvanceCoordinatorTests
 		/// <summary>The two-layer flag of the last request sent, so the pod's own step is checkable.</summary>
 		public bool LastTwice { get; private set; }
 
-		public event Action<ulong, bool, NetVector2?>? LayerAdvanceRequested;
+		public event Action<ulong, LayerAdvanceRequestMsg>? LayerAdvanceRequested;
 
-		public bool TrySendLayerAdvanceRequest(bool twice, NetVector2? cargoPod = null)
+		public bool TrySendLayerAdvanceRequest(bool twice, NetVector2? cargoPod = null, NetVector2? drillPod = null, ulong podAttempt = 0)
 		{
 			if (!sends)
 			{
@@ -57,16 +57,16 @@ public class LayerAdvanceCoordinatorTests
 			return true;
 		}
 
-		public void HandleLayerAdvanceRequest(ulong sender, LayerAdvanceRequestMsg msg) => LayerAdvanceRequested?.Invoke(sender, msg.Twice, msg.CargoPod?.ToNetVector2());
+		public void HandleLayerAdvanceRequest(ulong sender, LayerAdvanceRequestMsg msg) => LayerAdvanceRequested?.Invoke(sender, msg);
 
 		/// <summary>The refusals this side sent, so the host's answer path is checkable.</summary>
 		public List<(ulong Requester, string Reason)> Refusals { get; } = [];
 
-		public event Action<string>? LayerAdvanceRefused;
+		public event Action<LayerAdvanceRefusedMsg>? LayerAdvanceRefused;
 
-		public void RefuseLayerAdvance(ulong requester, string reason) => Refusals.Add((requester, reason));
+		public void RefuseLayerAdvance(ulong requester, string reason, ulong podAttempt = 0) => Refusals.Add((requester, reason));
 
-		public void HandleLayerAdvanceRefused(ulong sender, LayerAdvanceRefusedMsg msg) => LayerAdvanceRefused?.Invoke(msg.Reason ?? string.Empty);
+		public void HandleLayerAdvanceRefused(ulong sender, LayerAdvanceRefusedMsg msg) => LayerAdvanceRefused?.Invoke(msg);
 	}
 
 	private static (object Coordinator, FakeLayerAdvance Advance) Build(SessionRole role, bool sessionActive, bool sends = true)
@@ -98,9 +98,9 @@ public class LayerAdvanceCoordinatorTests
 			? Activator.CreateInstance(typeof(Logger<>).MakeGenericType(dependency.GetGenericArguments()[0]), factory)!
 			: throw new InvalidOperationException($"LayerAdvanceCoordinator gained a dependency this fixture does not know: {dependency.FullName}.");
 
-	private static bool TryDelegateLocalAdvance(object coordinator, bool twice = false) =>
+	private static bool TryDelegateLocalAdvance(object coordinator) =>
 		(bool)Coordinator.GetMethod("TryDelegateLocalAdvance", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!
-			.Invoke(coordinator, [twice])!;
+			.Invoke(coordinator, null)!;
 
 	[Theory]
 	[InlineData(SessionRole.Guest, true, true)]   // the member at the layer's bottom hands the descent to the host
@@ -128,20 +128,6 @@ public class LayerAdvanceCoordinatorTests
 
 		Assert.False(TryDelegateLocalAdvance(coordinator));
 		Assert.Equal(0, advance.Sends);
-	}
-
-	/// <summary>
-	/// The drill pod's own descent carries TWO layers, and the request must carry that step: the host drives the
-	/// pod's two-layer advance rather than the panel's one-layer one.
-	/// </summary>
-	[Fact]
-	public void TryDelegateLocalAdvance_CarriesThePodsTwoLayerStep()
-	{
-		var (coordinator, advance) = Build(SessionRole.Guest, sessionActive: true);
-
-		Assert.True(TryDelegateLocalAdvance(coordinator, twice: true));
-		Assert.Equal(1, advance.Sends);
-		Assert.True(advance.LastTwice, "the pod's two-layer step must reach the request");
 	}
 
 	/// <summary>The panel's own click stays a one-layer advance in the request.</summary>

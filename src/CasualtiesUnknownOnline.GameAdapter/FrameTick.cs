@@ -60,7 +60,7 @@ internal sealed class FrameTick(
 			domains.Gate.Update();
 		}
 
-		domains.LayerAdvance.UpdatePanelChoices(); // the end-of-layer panel's two choices belong to the host
+		domains.LayerAdvance.Update(); // host-owned panel choices and guest pod reply deadline
 		domains.GenItemAuthority.Update(); // host/solo: publish the generation-time items when the generation finished
 		domains.GenItemApplication.Update(domains.Run.IsEnteringWorld); // guest: apply the host's generation snapshot once the local generation finished (held while the entry loads its world)
 		domains.StartingSupplies.Update(); // a player this world has no character for: the run's starting supplies, once per body (S4.3)

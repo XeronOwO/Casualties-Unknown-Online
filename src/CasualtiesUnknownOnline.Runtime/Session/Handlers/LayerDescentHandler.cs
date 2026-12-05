@@ -14,5 +14,5 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Handlers;
 public sealed class LayerDescentHandler : PacketHandlerBase<LayerDescentMsg, IWorldHandlerContext>
 {
 	protected override void Handle(ulong sender, LayerDescentMsg msg, IWorldHandlerContext ctx) =>
-		ctx.World.FireLayerDescentReceived(msg.Twice, msg.Generation);
+		ctx.World.FireLayerDescentReceived(msg);
 }

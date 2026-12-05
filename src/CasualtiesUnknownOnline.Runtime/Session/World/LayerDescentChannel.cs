@@ -45,14 +45,14 @@ internal sealed class LayerDescentChannel(
 
 
 	/// <summary>Guest: the host's descent was accepted for this side's generation — the run surface starts the local generation.</summary>
-	public event Action<bool>? Descended;
+	public event Action<bool, ulong>? Descended;
 
 	/// <summary>
 	/// Host only: send the edge to every handshaken member currently in the world, stamped with the
 	/// generation the host is in. Returns the members it went to, so the caller can record them as
 	/// expected back on the start gate; empty means nothing was sent.
 	/// </summary>
-	public IReadOnlyList<ulong> Send(bool twice)
+	public IReadOnlyList<ulong> Send(bool twice, ulong podRequester, ulong podAttempt)
 	{
 		if (_session.Role != SessionRole.Host || !_session.SessionActive)
 		{
@@ -75,7 +75,19 @@ internal sealed class LayerDescentChannel(
 			return [];
 		}
 
-		_sender.SendToAll(members, NetMsg.LayerDescent, new LayerDescentMsg { Twice = twice, Generation = stamp }, reliable: true);
+		var edge = new LayerDescentMsg { Twice = twice, Generation = stamp };
+		if (podAttempt == 0)
+		{
+			_sender.SendToAll(members, NetMsg.LayerDescent, edge, reliable: true);
+		}
+		else
+		{
+			foreach (var member in members)
+			{
+				edge.PodAttempt = member == podRequester ? podAttempt : 0;
+				_sender.Send(member, NetMsg.LayerDescent, edge);
+			}
+		}
 		_log.LogInformation(
 			"[LayerDescent] this host is advancing a layer (twice: {Twice}, {Generation}) — {Count} member(s) told to generate their own new layer from this host's baseline.",
 			twice, WorldReportGeneration.Describe(_generations.Current), members.Length);
@@ -89,8 +101,9 @@ internal sealed class LayerDescentChannel(
 	/// the boundary really holds until the kernel layer-advance brings the new one (the existing hold
 	/// skips a params instance that is already the applied one).
 	/// </summary>
-	public void Receive(bool twice, WorldGenerationMsg? generation)
+	public void Receive(LayerDescentMsg msg)
 	{
+		var generation = msg.Generation;
 		if (_session.Role != SessionRole.Guest || !_session.SessionActive)
 		{
 			return;
@@ -110,7 +123,7 @@ internal sealed class LayerDescentChannel(
 		_dropHeldBaseline();
 		_log.LogInformation(
 			"[LayerDescent] the host is advancing a layer now (twice: {Twice}, {Generation}) — this member follows with its own generation; the held baseline for the layer being left was dropped.",
-			twice, WorldReportGeneration.Describe(_generations.Current));
-		Descended?.Invoke(twice);
+			msg.Twice, WorldReportGeneration.Describe(_generations.Current));
+		Descended?.Invoke(msg.Twice, msg.PodAttempt);
 	}
 }

@@ -29,7 +29,7 @@ public class LayerDescentTests
 	private static List<bool> ListenForDescents(TestNode node)
 	{
 		var descents = new List<bool>();
-		node.Services.GetRequiredService<IWorldControl>().LayerDescentReceived += twice => descents.Add(twice);
+		node.Services.GetRequiredService<IWorldControl>().LayerDescentReceived += (twice, _) => descents.Add(twice);
 		return descents;
 	}
 
@@ -75,6 +75,25 @@ public class LayerDescentTests
 		w.Driver.Tick(33);
 
 		Assert.Equal([true], g1);
+	}
+
+	[Fact]
+	public void AGuestPodAdvance_ConfirmsTheAttemptOnlyToThatRider()
+	{
+		using var w = ItemSimWorld.Create();
+		WorldGenerationReports.CommitRun(w.Host, layerIndex: 0);
+		w.Driver.Tick(33);
+		BothMembersInWorld(w);
+		var g1 = new List<(bool Twice, ulong Attempt)>();
+		var g2 = new List<(bool Twice, ulong Attempt)>();
+		WorldOf(w.G1).LayerDescentReceived += (twice, attempt) => g1.Add((twice, attempt));
+		WorldOf(w.G2).LayerDescentReceived += (twice, attempt) => g2.Add((twice, attempt));
+
+		WorldOf(w.Host).SendLayerDescent(twice: true, podRequester: w.G2.SteamId, podAttempt: 22);
+		w.Driver.Tick(33);
+
+		Assert.Equal((true, 0UL), Assert.Single(g1));
+		Assert.Equal((true, 22UL), Assert.Single(g2));
 	}
 
 	[Fact]

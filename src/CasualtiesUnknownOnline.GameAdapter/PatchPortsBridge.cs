@@ -81,11 +81,11 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 
 	// ===== Layer advance =====
 
-	/// <summary>The member's own descent the session owns (its end-of-layer choice or the drill pod's): the local regeneration must not follow (the layer is the host's capture), and the native two-layer flag rides the request.</summary>
-	public bool TryDelegateLocalAdvance(bool twice) => domains.LayerAdvance.TryDelegateLocalAdvance(twice);
+	public bool TryDelegateLocalAdvance() => domains.LayerAdvance.TryDelegateLocalAdvance();
 
-	/// <summary>Host only: whether the drill pod's own trigger may start the shared descent (every living member at the pod).</summary>
-	public bool TryBeginHostPodDescent() => domains.LayerAdvance.TryBeginHostPodDescent();
+	public bool CanTickOrdinaryPod() => domains.LayerAdvance.CanTickOrdinaryPod();
+
+	public bool SuppressLocalPodDescent(DrillPod pod) => domains.LayerAdvance.SuppressLocalPodDescent(pod);
 
 	public bool AllowCargoPodUse(CargoDrillPod pod) => domains.LayerAdvance.AllowCargoPodUse(pod);
 

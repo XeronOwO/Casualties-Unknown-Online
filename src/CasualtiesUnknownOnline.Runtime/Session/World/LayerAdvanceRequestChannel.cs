@@ -41,10 +41,10 @@ public sealed class LayerAdvanceRequestChannel(
 	private readonly ILogger<LayerAdvanceRequestChannel> _log = log;
 
 	/// <summary>Host only: a member's choice was admitted (handshaken member, this host's own generation) — the world domain drives the layer's advance, at the step the request carries.</summary>
-	public event Action<ulong, bool, NetVector2?>? LayerAdvanceRequested;
+	public event Action<ulong, LayerAdvanceRequestMsg>? LayerAdvanceRequested;
 
 	/// <summary>Guest: the host's refusal of this side's request, with the host's own reason sentence.</summary>
-	public event Action<string>? LayerAdvanceRefused;
+	public event Action<LayerAdvanceRefusedMsg>? LayerAdvanceRefused;
 
 	/// <summary>
 	/// Any role: report this side's end-of-layer choice to the host. Guest only (the host's and a solo
@@ -52,7 +52,7 @@ public sealed class LayerAdvanceRequestChannel(
 	/// committed run baseline: an unstamped request names no layer to arbitrate against, and the caller
 	/// must be told so it does not suppress a descent nobody was asked about.
 	/// </summary>
-	public bool TrySendLayerAdvanceRequest(bool twice, NetVector2? cargoPod = null)
+	public bool TrySendLayerAdvanceRequest(bool twice, NetVector2? cargoPod = null, NetVector2? drillPod = null, ulong podAttempt = 0)
 	{
 		if (_session.Role != SessionRole.Guest || !_session.SessionActive)
 		{
@@ -65,12 +65,17 @@ public sealed class LayerAdvanceRequestChannel(
 			return false;
 		}
 
-		_sender.Send(_session.HostSteamId, NetMsg.LayerAdvanceRequest, new LayerAdvanceRequestMsg
+		if (!_sender.TrySend(_session.HostSteamId, NetMsg.LayerAdvanceRequest, new LayerAdvanceRequestMsg
 		{
 			Generation = stamp,
 			Twice = twice,
 			CargoPod = cargoPod?.ToNetVector2Msg(),
-		});
+			DrillPod = drillPod?.ToNetVector2Msg(),
+			PodAttempt = podAttempt,
+		}))
+		{
+			return false;
+		}
 		_log.LogInformation("[LayerChoice] sent this side's end-of-layer choice to the host ({Generation}, twice: {Twice}).",
 			WorldReportGeneration.Describe(_generations.Current), twice);
 		return true;
@@ -90,12 +95,6 @@ public sealed class LayerAdvanceRequestChannel(
 			return;
 		}
 
-		if (msg is { Twice: true, CargoPod: not null })
-		{
-			RefuseLayerAdvance(sender, "the cargo drill pod only advances one layer.");
-			return;
-		}
-
 		var relation = WorldReportGeneration.Relate(_generations.Current, msg.Generation);
 		if (relation != WorldGenerationRelation.Current)
 		{
@@ -106,24 +105,41 @@ public sealed class LayerAdvanceRequestChannel(
 			_log.LogInformation(
 				"[LayerChoice] {Sender}'s choice names {Reported} while this host is at {Current} ({Relation}) — refused, so the layer cannot advance twice.",
 				sender, WorldReportGeneration.Describe(msg.Generation), WorldReportGeneration.Describe(_generations.Current), relation);
+			if (msg.PodAttempt != 0)
+			{
+				RefuseLayerAdvance(sender, "the host and rider are not on the same layer.", msg.PodAttempt);
+			}
+
+			return;
+		}
+
+		if (msg.Twice != (msg.DrillPod != null) || (msg.Twice && msg.CargoPod != null)
+			|| !IsFinite(msg.DrillPod) || !IsFinite(msg.CargoPod))
+		{
+			RefuseLayerAdvance(sender, "the request does not name a valid pod for this descent.", msg.PodAttempt);
 			return;
 		}
 
 		_log.LogInformation("[LayerChoice] {Sender} chose to continue at {Current} — the advance is this host's to drive (twice: {Twice}).",
 			sender, WorldReportGeneration.Describe(_generations.Current), msg.Twice);
-		LayerAdvanceRequested?.Invoke(sender, msg.Twice, msg.CargoPod?.ToNetVector2());
+		LayerAdvanceRequested?.Invoke(sender, msg);
 	}
 
+	private static bool IsFinite(NetVector2Msg? position) => position == null
+		|| (!float.IsNaN(position.X) && !float.IsInfinity(position.X) && !float.IsNaN(position.Y) && !float.IsInfinity(position.Y));
+
 	/// <summary>Host only: the admitted request could not be driven — answer that requester with the host's own reason.</summary>
-	public void RefuseLayerAdvance(ulong requester, string reason)
+	public void RefuseLayerAdvance(ulong requester, string reason, ulong podAttempt = 0)
 	{
 		if (_session.Role != SessionRole.Host)
 		{
 			return;
 		}
 
-		_sender.Send(requester, NetMsg.LayerAdvanceRefused, new LayerAdvanceRefusedMsg { Reason = reason });
-		_log.LogInformation("[LayerChoice] answered {Requester} with the refusal: {Reason}", requester, reason);
+		if (_sender.TrySend(requester, NetMsg.LayerAdvanceRefused, new LayerAdvanceRefusedMsg { Reason = reason, PodAttempt = podAttempt }))
+		{
+			_log.LogInformation("[LayerChoice] answered {Requester} with the refusal: {Reason}", requester, reason);
+		}
 	}
 
 	/// <summary>Guest: the host's refusal arrived — trusted only from this session's host, like the rule-change answer.</summary>
@@ -142,6 +158,7 @@ public sealed class LayerAdvanceRequestChannel(
 
 		var reason = string.IsNullOrWhiteSpace(msg.Reason) ? "the host refused the layer advance." : msg.Reason!;
 		_log.LogWarning("[LayerChoice] the host refused this side's layer advance: {Reason}", reason);
-		LayerAdvanceRefused?.Invoke(reason);
+		msg.Reason = reason;
+		LayerAdvanceRefused?.Invoke(msg);
 	}
 }

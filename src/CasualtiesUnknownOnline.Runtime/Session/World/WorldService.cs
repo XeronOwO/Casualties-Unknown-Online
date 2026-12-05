@@ -58,7 +58,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	public event Action? WorldReadyReceived;
 
 	/// <summary>Guest: the host's own layer advance for this side's generation arrived — the member starts its new-layer generation.</summary>
-	public event Action<bool>? LayerDescentReceived
+	public event Action<bool, ulong>? LayerDescentReceived
 	{
 		add => _messages.LayerDescentReceived += value;
 		remove => _messages.LayerDescentReceived -= value;
@@ -560,17 +560,16 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	public WorldGenerationMsg? CurrentGeneration => _messages.Generations.Stamp();
 
 	/// <summary>Host: announce the layer advance to the members in the world, then record them on the start gate as expected back — the two facts are one edge, so they are set together.</summary>
-	public void SendLayerDescent(bool twice)
+	public void SendLayerDescent(bool twice, ulong podRequester = 0, ulong podAttempt = 0)
 	{
-		var members = _messages.SendLayerDescent(twice);
+		var members = _messages.SendLayerDescent(twice, podRequester, podAttempt);
 		if (members.Count > 0)
 		{
 			_startGate.ExpectDescent(members);
 		}
 	}
 
-	public void FireLayerDescentReceived(bool twice, WorldGenerationMsg? generation) =>
-		_messages.FireLayerDescentReceived(twice, generation);
+	public void FireLayerDescentReceived(LayerDescentMsg msg) => _messages.FireLayerDescentReceived(msg);
 
 	public void PublishWorldParams(WorldStartParams parameters)
 	{

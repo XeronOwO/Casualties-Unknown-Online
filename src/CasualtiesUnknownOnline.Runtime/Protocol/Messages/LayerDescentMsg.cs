@@ -28,4 +28,8 @@ public sealed class LayerDescentMsg
 	/// <summary>The host's kernel generation at the descent; null when the host holds no committed run baseline (it then does not send).</summary>
 	[ProtoMember(2)]
 	public WorldGenerationMsg? Generation { get; set; }
+
+	/// <summary>The accepted attempt, sent only to the requesting rider; zero for everyone else.</summary>
+	[ProtoMember(3)]
+	public ulong PodAttempt { get; set; }
 }

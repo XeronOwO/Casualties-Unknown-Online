@@ -60,8 +60,9 @@ public class PatchBridgePortContractTests
 	private static readonly string[] LayerAdvanceMembers =
 	[
 		"AllowCargoPodUse",
+		"CanTickOrdinaryPod",
 		"OnHostDescent",
-		"TryBeginHostPodDescent",
+		"SuppressLocalPodDescent",
 		"TryDelegateLocalAdvance",
 	];
 

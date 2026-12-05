@@ -14,6 +14,8 @@ namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 /// world entities are generated deterministically, so both sides have the same
 /// object at the same place). The message carries no effect parameters: the
 /// receiver derives them from <see cref="Kind"/> (shared compile-time constants).
+/// Ordinary drill pod repair is a guest intent, not a local apply or a relay;
+/// its outcome arrives in the committed kernel batch.
 /// </summary>
 [ProtoContract]
 public sealed class EntityEventMsg
@@ -64,4 +66,8 @@ public sealed class EntityEventMsg
 	/// <summary>For a stock fan, Position is the exact original mount within its cell.</summary>
 	[ProtoMember(8)]
 	public bool ExactPlacement { get; set; }
+
+	/// <summary>Guest-to-host ordinary drill pod repair intent. Never a live result.</summary>
+	[ProtoMember(9)]
+	public ulong RepairKitId { get; set; }
 }

@@ -262,7 +262,7 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 				ElapsedSeconds = (now - trapState.TransitionedAtMs) / 1000f,
 				CreationKey = trapState.Position.CreationSequence == 0 ? null : new RuntimeEntityKeyMsg
 				{
-					Id = "fan",
+					Id = trapState.Position.PrefabId ?? "fan", // Legacy blade facts only carried the creation numbers.
 					CellX = trapState.Position.X,
 					CellY = trapState.Position.Y,
 					CreatorSteamId = trapState.Position.CreatorId,

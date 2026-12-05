@@ -25,6 +25,12 @@ internal interface ILayerAdvancePatchPort
 	/// <summary>Keep a live session's next native pod trigger out of an active generation.</summary>
 	bool CanTickOrdinaryPod();
 
+	/// <summary>Handle a native repair through the host; true suppresses local spending.</summary>
+	bool HandleOrdinaryPodRepair(DrillPod pod);
+
+	/// <summary>Finish projecting a repair that arrived before its pod copy.</summary>
+	void OnOrdinaryPodBuildingStarted(BuildingEntity building);
+
 	/// <summary>Arbitrate the exact ordinary pod that just fired. A live guest waits for the host's edge.</summary>
 	bool SuppressLocalPodDescent(DrillPod pod);
 

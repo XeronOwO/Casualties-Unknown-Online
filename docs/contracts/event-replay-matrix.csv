@@ -34,3 +34,4 @@ MedStationHealed,medicalstation(3D),ok,laser-heal anim,HealAnimation copied ok,d
 BatteryInserted,batteryinsert(3D),sound MISSING,battery-vanish (item domain use),item domain,firstTime,covered,insert sound batteryinsert 3D replay added (identical to BatteryRecharger.cs:67)
 FanBladesChanged,fansnap,fansnap,blade break particle and host scrap,blade break particle and shared item projection,host commits mask and scrap in one batch,covered,Snapshot applies the mask alone. FanBladeSync resolves the creation key or generated placement.
 LaserDroneMounted,none,none,none,none,layout key only,excluded,The host's stock mount identifies the target for the separate building-health channel.
+DrillPodRepaired,drillpodrepair 3D on commit,silent snapshot,remove Use and set fixed description,apply the same native working state,atomic world fact and exact carried-kit consumption,covered,The request does not apply locally. The committed batch and exact native address govern repair.

@@ -77,6 +77,40 @@ public class WorldEntityProjectionTests
 	}
 
 	[Fact]
+	public void PaidPodCheckpoint_RecoversTheExactMountAndPaymentWithoutTheLiveBatch()
+	{
+		const ulong guestId = 2001;
+		const ulong kit = 11;
+		const ulong otherKit = 12;
+		var (_, host, guest) = HandshakeTests.CreateHostAndGuest();
+		host.Steam.FireLobbyCreated(LobbyId);
+		host.Steam.LobbyMembers = [HostId, guestId];
+		guest.Steam.FireLobbyEntered(LobbyId);
+		var authority = host.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.True(authority.TrySpawnCarried(guestId, kit, "drillrepairkit", new(), out _, out _));
+		Assert.True(authority.TrySpawnCarried(HostId, otherKit, "drillrepairkit", new(), out _, out _));
+		var pod = EntityPosition.FromPlacement(7.125f, 8.25f) with { PrefabId = "drillpod" };
+		CommittedBatch? commit = null;
+		authority.BatchCommitted += batch => commit = batch;
+		var states = host.Services.GetRequiredService<TrapStateRegistry>();
+		Assert.True(states.TryRepairDrillPod(guestId, pod, kit));
+		Assert.Equal(guestId, commit!.Actor.Value);
+		Assert.False(states.TryRepairDrillPod(HostId, pod, otherKit));
+
+		IReadOnlyList<EntityEventMsg>? projected = null;
+		guest.Services.GetRequiredService<WorldEntityKernelProjection>().TrapSnapshotProjected += rows => projected = rows;
+		var receivingAuthority = guest.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.True(receivingAuthority.Restore(authority.CreateCheckpoint()).Success);
+		var fact = Assert.Single(projected!);
+		Assert.Equal(EntityEventKind.DrillPodRepaired, fact.Kind);
+		Assert.True(fact.ExactPlacement);
+		Assert.Equal(7.125f, fact.Position.X);
+		Assert.Equal(8.25f, fact.Position.Y);
+		Assert.Equal(ItemLocationKind.Terminal, receivingAuthority.FindItem(kit)!.Value.Location.Kind);
+		Assert.Equal(ItemLocationKind.Carried, receivingAuthority.FindItem(otherKit)!.Value.Location.Kind);
+	}
+
+	[Fact]
 	public void FanBladeBatch_DistinguishesFansInTheSameCellAndRejectsRepeatScrap()
 	{
 		var (_, host, guest) = HandshakeTests.CreateHostAndGuest();

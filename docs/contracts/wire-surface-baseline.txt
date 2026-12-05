@@ -548,6 +548,7 @@ member|EntityEventMsg|5|TrapDropEntryMsg|repeated
 member|EntityEventMsg|6|RuntimeEntityKeyMsg|single
 member|EntityEventMsg|7|WorldGenerationMsg|single
 member|EntityEventMsg|8|bool|single
+member|EntityEventMsg|9|uint64|single
 member|EntitySpawnedMsg|1|string|single
 member|EntitySpawnedMsg|2|NetVector2Msg|single
 member|EntitySpawnedMsg|3|float|single
@@ -1077,6 +1078,7 @@ enum|EntityEventKind|CrystalUnstableTicked=32
 enum|EntityEventKind|CrystalTeleportTriggered=33
 enum|EntityEventKind|FanBladesChanged=34
 enum|EntityEventKind|LaserDroneMounted=35
+enum|EntityEventKind|DrillPodRepaired=36
 enum|HandshakeDimension|Unknown=0
 enum|HandshakeDimension|Protocol=1
 enum|HandshakeDimension|GameBuild=2

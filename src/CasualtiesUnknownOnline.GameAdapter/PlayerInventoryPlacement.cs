@@ -32,7 +32,7 @@ internal sealed class PlayerInventoryPlacement(GameAdapterDomains domains)
 	/// A carried item leaves this body: destroy the local object at any depth (a slot, a worn limb or a container). Answers whether it removed
 	/// one, which is what lets the caller play the game's own move sound for a removal that really happened.
 	/// </summary>
-	internal bool RemoveCarriedItemFromLocalBody(Body body, ulong instanceId)
+	internal static bool RemoveCarriedItemFromLocalBody(Body body, ulong instanceId)
 	{
 		if (instanceId == 0)
 		{

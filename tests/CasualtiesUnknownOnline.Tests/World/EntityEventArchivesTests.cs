@@ -59,10 +59,10 @@ public class EntityEventArchivesTests
 		// The fan uses the host's atomic state/item batch instead of the generic local-apply relay.
 		// WorldEntityProjectionTests exercises this dedicated route.
 		// The stock drone mount is a layout key with no generic replay action.
-		var missing = EntityEventArchives.AllKinds.Except(sharded)
-			.Where(kind => kind is not (EntityEventKind.FanBladesChanged or EntityEventKind.LaserDroneMounted)).ToList();
-		Assert.DoesNotContain(EntityEventKind.FanBladesChanged, sharded);
-		Assert.DoesNotContain(EntityEventKind.LaserDroneMounted, sharded);
+		// The ordinary pod's fact and payment also have a dedicated atomic path.
+		EntityEventKind[] dedicated = [EntityEventKind.FanBladesChanged, EntityEventKind.LaserDroneMounted, EntityEventKind.DrillPodRepaired];
+		var missing = EntityEventArchives.AllKinds.Except(sharded).Except(dedicated).ToList();
+		Assert.All(dedicated, kind => Assert.DoesNotContain(kind, sharded));
 		Assert.True(missing.Count == 0,
 			$"every archived kind must belong to exactly one behavior shard; missing: [{string.Join(", ", missing)}]");
 

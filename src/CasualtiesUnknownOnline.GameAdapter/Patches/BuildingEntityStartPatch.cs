@@ -21,5 +21,9 @@ internal static class BuildingEntityStartPatch
 		}
 
 		PatchBridge.Impl?.OnEntityInstantiated(__instance);
+		if (__instance.id == "drillpod")
+		{
+			PatchBridge.LayerAdvance?.OnOrdinaryPodBuildingStarted(__instance);
+		}
 	}
 }

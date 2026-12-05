@@ -14,4 +14,8 @@ public sealed record RecordTrapStateCommand(
 	int Kind,
 	TrapPhase Phase,
 	byte Extra,
-	long TransitionedAtMs) : GameCommand(OperationId, Actor, RunEpoch, Authority, []);
+	long TransitionedAtMs) : GameCommand(OperationId, Actor, RunEpoch, Authority, [])
+{
+	/// <summary>A paid first transition may not write a fact this entity already has.</summary>
+	public bool RequiresAbsentFact { get; init; }
+}

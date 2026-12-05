@@ -350,6 +350,7 @@ public class RepositoryGateTests
 	{
 		const string dedicatedKind = "FanBladesChanged";
 		const string layoutOnlyKind = "LaserDroneMounted";
+		const string paidKind = "DrillPodRepaired";
 		const string dedicatedDispatch = "src/CasualtiesUnknownOnline.GameAdapter/World/EntityEventSync.cs";
 		string[] dispatchFiles =
 		[
@@ -362,11 +363,13 @@ public class RepositoryGateTests
 		Assert.True(enumMembers.Count > 0, "no enum members parsed from EntityEventKind.cs");
 
 		var failures = new List<string>();
-		var dedicatedReferences = EntityEventKindReference.Matches(File.ReadAllText(RepositoryPaths.File(dedicatedDispatch)))
-			.Count(match => match.Groups[1].Value == dedicatedKind);
-		if (!enumMembers.Contains(dedicatedKind) || dedicatedReferences < 2)
+		var dedicatedReferences = EntityEventKindReference.Matches(File.ReadAllText(RepositoryPaths.File(dedicatedDispatch)));
+		foreach (var kind in new[] { dedicatedKind, paidKind })
 		{
-			failures.Add($"EntityEventKind.{dedicatedKind} must dispatch live messages and checkpoint replay in {dedicatedDispatch}.");
+			if (!enumMembers.Contains(kind) || dedicatedReferences.Count(match => match.Groups[1].Value == kind) < 2)
+			{
+				failures.Add($"EntityEventKind.{kind} must dispatch live messages and checkpoint replay in {dedicatedDispatch}.");
+			}
 		}
 		foreach (var relative in dispatchFiles)
 		{
@@ -383,7 +386,7 @@ public class RepositoryGateTests
 
 			foreach (var member in enumMembers)
 			{
-				var usesLayoutOnlyTable = member == layoutOnlyKind && relative != dispatchFiles[0];
+				var usesLayoutOnlyTable = (member == layoutOnlyKind || member == paidKind) && relative != dispatchFiles[0];
 				if (member != dedicatedKind && !usesLayoutOnlyTable && !referenced.Contains(member))
 				{
 					failures.Add($"{relative}: EntityEventKind.{member} is not dispatched (silent default drop / never scanned)");

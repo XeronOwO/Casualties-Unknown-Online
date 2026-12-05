@@ -85,6 +85,10 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 
 	public bool CanTickOrdinaryPod() => domains.LayerAdvance.CanTickOrdinaryPod();
 
+	public bool HandleOrdinaryPodRepair(DrillPod pod) => domains.DrillPodRepair.HandleUse(pod);
+
+	public void OnOrdinaryPodBuildingStarted(BuildingEntity building) => domains.DrillPodRepair.OnBuildingStarted(building);
+
 	public bool SuppressLocalPodDescent(DrillPod pod) => domains.LayerAdvance.SuppressLocalPodDescent(pod);
 
 	public bool AllowCargoPodUse(CargoDrillPod pod) => domains.LayerAdvance.AllowCargoPodUse(pod);

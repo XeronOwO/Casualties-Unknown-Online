@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -47,31 +48,32 @@ public sealed class CharacterReconnectRestore(
 			_items.ReassignOwner(oldPeer, steamId);
 		}
 
-		DropItemsAnotherOwnerHolds(steamId, data);
+		DropIneligibleItems(steamId, data); // Free stale slots before the transfer merge finds a placement.
 		MergeTransferredItems(steamId, data);
+		DropIneligibleItems(steamId, data); // Merged trees must not reintroduce stale or spent rows.
 	}
 
 	/// <summary>
 	/// The snapshot is the guest's last report, and a reconnect may follow an item
 	/// it handed over: the host's take moved the kernel row to the host, and the
-	/// transfer-table entry went with the guest's body. The kernel is the authority
-	/// for ownership, so drop every snapshot item it records as another owner's
-	/// before the restore; an instance id it has never judged is kept (a pickup
+	/// transfer-table entry went with the guest's body. The kernel can also record
+	/// a committed consumption before the next snapshot. Filter after merging so
+	/// either source is checked against those facts. An unjudged id is kept (a pickup
 	/// moments before the disconnect is exactly what this restore is for). The item
 	/// still lives inside its container, so the walk is recursive.
 	/// </summary>
-	private void DropItemsAnotherOwnerHolds(ulong steamId, CharacterDataMsg data)
+	private void DropIneligibleItems(ulong steamId, CharacterDataMsg data)
 	{
 		var dropped = new List<ulong>();
-		var removed = RemoveItemsAnotherOwnerHolds(steamId, data.Items, dropped);
+		var removed = RemoveIneligibleItems(steamId, data.Items, dropped);
 		if (removed > 0)
 		{
-			_log.LogInformation("[Character] the restore of {Peer} omits {Count} item(s) the kernel records as another owner's: {Items}.",
+			_log.LogInformation("[Character] the restore of {Peer} omits {Count} item(s) the kernel records as terminal or another owner's: {Items}.",
 				steamId, removed, string.Join(", ", dropped));
 		}
 	}
 
-	private int RemoveItemsAnotherOwnerHolds(ulong steamId, List<CharacterItemMsg> items, List<ulong> dropped)
+	private int RemoveIneligibleItems(ulong steamId, List<CharacterItemMsg> items, List<ulong> dropped)
 	{
 		var removed = 0;
 		for (var index = items.Count - 1; index >= 0; index--)
@@ -79,8 +81,8 @@ public sealed class CharacterReconnectRestore(
 			var item = items[index];
 			if (item.InstanceId != 0
 				&& _items.FindJudgedItem(item.InstanceId) is { } row
-				&& IsOwnerKeyed(row.Location)
-				&& row.Location.Owner.Value != steamId)
+				&& (row.Location.Kind == ItemLocationKind.Terminal
+					|| (CurrentHolder(row) is var holder && holder != 0 && holder != steamId)))
 			{
 				items.RemoveAt(index);
 				dropped.Add(item.InstanceId);
@@ -88,14 +90,19 @@ public sealed class CharacterReconnectRestore(
 				continue;
 			}
 
-			removed += RemoveItemsAnotherOwnerHolds(steamId, item.Contents, dropped);
+			removed += RemoveIneligibleItems(steamId, item.Contents, dropped);
 		}
 
 		return removed;
 	}
 
-	private static bool IsOwnerKeyed(ItemLocation location) =>
-		location.Kind is ItemLocationKind.Carried or ItemLocationKind.Contained or ItemLocationKind.Applied;
+	private ulong CurrentHolder(ItemState row)
+	{
+		var holder = ItemLocationChain.HolderOf(row, _items.FindJudgedItem);
+		// Outside a carried tree, keep the old exclusion for applied or contained rows.
+		return holder == 0 && row.Location.Kind is ItemLocationKind.Applied or ItemLocationKind.Contained
+			? row.Location.Owner.Value : holder;
+	}
 
 	/// <summary>
 	/// Merge the host's authoritative ownership record (the transfer table — what the
@@ -113,7 +120,9 @@ public sealed class CharacterReconnectRestore(
 			return;
 		}
 
-		var outcome = TransferTableRestoreMerge.Apply(data, transferred);
+		// Appended trees are scrubbed in place; leave the source ledger's references alone.
+		var entries = transferred.Select(entry => entry with { Item = CharacterDataClone.Item(entry.Item) }).ToArray();
+		var outcome = TransferTableRestoreMerge.Apply(data, entries);
 		_log.LogInformation("Merged {Matched} transfer-table items onto the restore of {Peer} ({Appended} appended — the snapshot did not carry them; {Unplaced} unplaceable; {Total} items total).",
 			outcome.Matched, steamId, outcome.Appended, outcome.Unplaced, data.Items.Count);
 		if (outcome.Unplaced > 0)

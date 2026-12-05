@@ -138,6 +138,7 @@ internal sealed class GameAdapterDomains
 	internal readonly CarriedInventoryReporter CarriedInventoryReporter;
 	internal readonly EntityEventSync EntityEventSync;
 	internal readonly FanBladeSync FanBlades;
+	internal readonly DrillPodRepairSync DrillPodRepair;
 	internal readonly DynamiteExplosionSync DynamiteExplosionSync;
 	internal readonly EntitySpawnSync EntitySpawnSync;
 	internal readonly LabGuardDoorSync LabGuardDoors;
@@ -232,7 +233,9 @@ internal sealed class GameAdapterDomains
 		ModStatusProjectionReadModel modStatusProjectionReadModel,
 		ITimeSource time,
 		ItemIdAllocator itemIds,
-		PlayerDeathCounter playerDeaths)
+		PlayerDeathCounter playerDeaths,
+		TrapStateRegistry trapState,
+		ItemKernelAuthority itemKernel)
 	{
 		Session = session;
 		Items = items;
@@ -390,6 +393,7 @@ internal sealed class GameAdapterDomains
 		var trapVisualReplay = new TrapVisualReplay(loggerFactory.CreateLogger<TrapVisualReplay>());
 		var trapDropBound = new TrapDropBoundJudge(items, loggerFactory.CreateLogger<TrapDropBoundJudge>());
 		FanBlades = new FanBladeSync(world, session, ItemIds, loggerFactory.CreateLogger<FanBladeSync>());
+		DrillPodRepair = new DrillPodRepairSync(world, session, trapState, itemKernel, ItemIds, FactTable, ItemApplication, loggerFactory.CreateLogger<DrillPodRepairSync>());
 		EntityEventSync = new EntityEventSync(world, session,
 			new TrapEffectApplier(loggerFactory.CreateLogger<TrapEffectApplier>()),
 			trapVisualReplay,
@@ -398,6 +402,7 @@ internal sealed class GameAdapterDomains
 			ItemApplication,
 			trapDropBound,
 			FanBlades,
+			DrillPodRepair,
 			loggerFactory.CreateLogger<EntityEventSync>());
 		var restoredWorldFactSink = new GameRestoredWorldFactSink(
 			BlockBreakSync,

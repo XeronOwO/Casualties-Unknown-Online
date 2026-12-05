@@ -287,6 +287,14 @@ internal sealed class ItemDomainModule : IDomainModule
 			return DomainDecision.Reject(RejectionReason.InvalidTransition, $"terminal item {command.InstanceId} cannot be destroyed again");
 		}
 
+		if (command.RequiredCarriedItem is { } required
+			&& (required.Holder.Value == 0 || item.Value.Identity.DefinitionId != required.DefinitionId
+				|| ItemLocationChain.HolderOf(item.Value, state.FindItem) != required.Holder.Value))
+		{
+			return DomainDecision.Reject(RejectionReason.NotAuthorized,
+				$"item {command.InstanceId} is not the required {required.DefinitionId} held by {required.Holder.Value}");
+		}
+
 		if (item.Value.Revision != command.ExpectedRevision)
 		{
 			return DomainDecision.Reject(RejectionReason.WrongRevision,

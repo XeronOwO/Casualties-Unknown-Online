@@ -120,7 +120,7 @@ internal sealed class TrapLayoutApplication(IWorldControl world, ILogger<TrapLay
 
 		var position = new Vector3(entry.X, entry.Y, 0f);
 		var rotation = Quaternion.identity;
-		var isMountedBuilding = entry.Kind is EntityEventKind.FanBladesChanged or EntityEventKind.LaserDroneMounted;
+		var isMountedBuilding = entry.Kind is EntityEventKind.FanBladesChanged or EntityEventKind.LaserDroneMounted or EntityEventKind.DrillPodRepaired;
 		if (isMountedBuilding)
 		{
 			rotation = prefab.transform.rotation;

@@ -33,6 +33,10 @@ co-op the choice must be one member's choice applied to a host-owned world.
   while the host is elsewhere or dead. One late-frame pass shows the host panel or keeps the guest panel closed.
   The host's Continue button rechecks the share and invokes native progression, which still checks that the world is ready.
   Solo play uses the game's local-height rule. The Heart, surface and lab own their own transitions.
+- **Either player can repair the ordinary drill pod for the team.** Native `DrillPod.OnUse` selects a carried
+  `drillrepairkit` through `Body.FindByIdThorough`. In co-op the host commits that kit's consumption and that exact
+  pod's working state together. A second use does not spend another kit. The same-layer save keeps the repair of a
+  generated pod; the next layer does not inherit it. Cargo pods use a different action and do not take a repair kit.
 - **The drill pod's trigger belongs to the living team, not to the nearest press.**
   `DrillPod.cs:18-33` fires after ONE body holds crouch under the pod for 5 s (inside `|x - pod.x| < 1.5` and
   `|y - pod.y| < 5`). In co-op that press starts a two-layer descent for the whole session, so the host applies
@@ -131,12 +135,14 @@ match on its current layer (within 0.5 world units for placement rounding), then
 match refuses the request. The rider's native crouch timing is not re-simulated on the host. The cargo pod has a separate target
 field and requests a single-layer advance. A pod request carries an attempt number: a refusal resets only that attempt, with an
 8 s retry bound if no decision arrives. The shared descent edge names the winning attempt only to its rider; a different rider's
-pending press cannot grant the native pod arrival effects.
+pending press cannot grant the native pod arrival effects. A member's repair intent carries its generation, exact
+pod address and selected kit instance. The result is only the host's committed world-state and item batch.
 
 ## What the player sees and hears
 
 The descent plays the game's own transition; the party arrives in the same layer at the same moment, and every client
-shows the same new world.
+shows the same new world. A committed repair plays the native repair sound and changes the pod description on both
+clients. Rejoining or continuing applies the already-fixed state silently.
 
 ## Records
 
@@ -146,7 +152,5 @@ shows the same new world.
 
 ## Gaps
 
-- Ordinary pod repair is intended to be shared, but the other client did not see the repair in the staged two-client check.
-  See the [pre-fix readings](../../evidence/verification.md#ordinary-drill-pod-position-and-repair).
 - The exact set of facts classified at the boundary (which are captured, which are resolved before the move, which are
   dropped) is stated by the transient policy; it belongs on this page once read from there.

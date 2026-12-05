@@ -45,4 +45,5 @@ public enum EntityEventKind : byte
 	CrystalTeleportTriggered = 33, // teleport crystal: touched → local body teleport + observerlaugh + FlashBrief (CrystalTeleport.cs:14-38) — repeatable (no latch); the body position/consciousness/shock/velocity ride the 20 Hz player stream, this event carries the observable 2D laugh + camera-flash replay
 	FanBladesChanged = 34, // Extra is the observed blade on a request and the complete broken-blade mask on a host commit.
 	LaserDroneMounted = 35, // Layout entry for a stock laser drone's original mount.
+	DrillPodRepaired = 36, // Paid repair of this ordinary pod; also identifies its layout entry.
 }

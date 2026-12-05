@@ -839,6 +839,43 @@ public class CharacterDataStoreTests
 		}
 	}
 
+	[Fact]
+	public void Reconnect_DoesNotReturnAPaidKitFromTheOldSnapshotOrTransferTable()
+	{
+		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		using (host)
+		using (guest)
+		{
+			var items = host.Services.GetRequiredService<IItemControl>();
+			items.AdoptTransferredItem(GuestId, 42, new CharacterItemMsg { InstanceId = 42, ItemId = "drillrepairkit" });
+			items.AdoptTransferredItem(GuestId, 43, new CharacterItemMsg { InstanceId = 43, ItemId = "bandage" });
+			var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+			var bag = new CharacterItemMsg
+			{
+				InstanceId = 44,
+				ItemId = "backpack",
+				SlotIndex = 5,
+				Contents = [new CharacterItemMsg { InstanceId = 45, ItemId = "dogfood" }],
+			};
+			Assert.True(kernel.TrySpawnCarried(HostId, 44, bag.ItemId, bag, out _, out _));
+			Assert.True(kernel.TrySpawn(HostId, new ItemIdentity(45, "dogfood"), ItemLocation.Contained(new ActorId(HostId), 44), bag.Contents[0], out _, out _));
+			items.AdoptTransferredItem(GuestId, 44, bag);
+			Assert.Equal(HostId, items.FindJudgedItem(45)!.Value.Location.Owner.Value);
+			Assert.True(kernel.TryDestroy(GuestId, 42, TerminalKind.Consumed, out _, out _));
+
+			var snapshot = new CharacterDataMsg
+			{
+				Items = [new CharacterItemMsg { ItemId = "rucksack", Contents = [new CharacterItemMsg { InstanceId = 42, ItemId = "drillrepairkit" }] }],
+			};
+			host.Services.GetRequiredService<CharacterReconnectRestore>().Prepare(GuestId, snapshot, null);
+
+			Assert.Empty(Assert.Single(snapshot.Items, item => item.ItemId == "rucksack" && item.InstanceId == 0).Contents);
+			Assert.Equal(45ul, Assert.Single(Assert.Single(snapshot.Items, item => item.InstanceId == 44).Contents).InstanceId);
+			Assert.Single(snapshot.Items, item => item.InstanceId == 43);
+			Assert.DoesNotContain(snapshot.Items, item => item.InstanceId == 42);
+		}
+	}
+
 	[Theory]
 	[InlineData(false, false, true)]
 	[InlineData(true, false, true)]

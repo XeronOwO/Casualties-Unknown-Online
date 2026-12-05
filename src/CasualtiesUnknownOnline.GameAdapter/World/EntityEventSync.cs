@@ -18,7 +18,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// sides, so the trap's transform position IS its identity (same pattern as
 /// the building-entity damage/open events).
 /// </summary>
-internal sealed class EntityEventSync(IWorldControl world, ISessionControl session, TrapEffectApplier applier, TrapVisualReplay replay, WorldEntityKernelProjection kernelProjection, TrapDropPendingState pendingDrops, ItemApplication itemApplication, TrapDropBoundJudge dropBound, FanBladeSync fanBlades, ILogger<EntityEventSync> log)
+internal sealed class EntityEventSync(IWorldControl world, ISessionControl session, TrapEffectApplier applier, TrapVisualReplay replay, WorldEntityKernelProjection kernelProjection, TrapDropPendingState pendingDrops, ItemApplication itemApplication, TrapDropBoundJudge dropBound, FanBladeSync fanBlades, DrillPodRepairSync drillPodRepair, ILogger<EntityEventSync> log)
 {
 	private readonly IWorldControl _world = world;
 	private readonly ISessionControl _session = session;
@@ -33,12 +33,14 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 
 	internal void BindToSession()
 	{
+		drillPodRepair.Bind();
 		_world.EntityEventReceived += OnRemoteEntityEvent;
 		_kernelProjection.TrapSnapshotProjected += OnTrapSnapshotProjected;
 	}
 
 	internal void Unbind()
 	{
+		drillPodRepair.Unbind();
 		_world.EntityEventReceived -= OnRemoteEntityEvent;
 		_kernelProjection.TrapSnapshotProjected -= OnTrapSnapshotProjected;
 		ResetPendingTrapSnapshot();
@@ -147,6 +149,12 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 
 	private void OnRemoteEntityEvent(ulong sender, EntityEventMsg msg)
 	{
+		if (msg.Kind == EntityEventKind.DrillPodRepaired)
+		{
+			drillPodRepair.Receive(sender, msg);
+			return;
+		}
+
 		if (msg.Kind == EntityEventKind.FanBladesChanged)
 		{
 			fanBlades.Receive(sender, msg); // scrap is entirely projected from the atomic kernel batch
@@ -260,6 +268,11 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 				consumed,
 				msg =>
 				{
+					if (msg.Kind == EntityEventKind.DrillPodRepaired)
+					{
+						return drillPodRepair.Restore(msg);
+					}
+
 					if (msg.Kind == EntityEventKind.FanBladesChanged)
 					{
 						return fanBlades.Replay(msg, liveEvent: false);

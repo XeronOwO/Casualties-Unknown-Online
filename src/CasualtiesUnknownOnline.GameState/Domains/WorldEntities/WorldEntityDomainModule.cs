@@ -98,6 +98,12 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 	{
 		var entities = state.WorldEntities ?? WorldEntityState.Empty;
 		var current = entities.TrapStates.FirstOrDefault(s => s.Position == command.Position && s.Kind == command.Kind);
+		if (current is not null && command.RequiresAbsentFact)
+		{
+			return DomainDecision.Reject(RejectionReason.Conflict,
+				$"trap {command.Kind} at ({command.Position.X},{command.Position.Y}) already has its first state");
+		}
+
 		if (current is not null && !IsLegalTrapTransition(current.Phase, command.Phase))
 		{
 			return DomainDecision.Reject(RejectionReason.InvalidTransition,

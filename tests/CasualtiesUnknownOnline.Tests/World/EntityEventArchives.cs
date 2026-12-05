@@ -53,6 +53,7 @@ internal static class EntityEventArchives
 		(EntityEventKind.CrystalTeleportTriggered, false), // repeatable teleport — no latch; the body teleport rides the 20 Hz player stream, this event only replays the shared laugh/flash
 		(EntityEventKind.FanBladesChanged, false), // monotonic two-blade state; its own batch ties one new blade to one scrap
 		(EntityEventKind.LaserDroneMounted, false), // layout only; live health has its own channel
+		(EntityEventKind.DrillPodRepaired, false), // dedicated atomic repair, not a generic consumption
 	];
 
 	/// <summary>

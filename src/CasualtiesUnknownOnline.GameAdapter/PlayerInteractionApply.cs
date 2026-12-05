@@ -90,7 +90,7 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 					// (`Body.PickUpItem` plays it only when the item's parent is a container, `Body.cs:1393-1397`). A cross-player give from a body
 					// slot has no container on either side, so `PlayBackpackSound` here was a CUO addition that made every give play a sound the
 					// game never makes — the user's "the give adds the container sound; only the placement click should be there".
-					_placement.RemoveCarriedItemFromLocalBody(body, msg.Item?.InstanceId ?? 0);
+					PlayerInventoryPlacement.RemoveCarriedItemFromLocalBody(body, msg.Item?.InstanceId ?? 0);
 					changed = true;
 				}
 

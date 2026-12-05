@@ -212,6 +212,27 @@ public sealed class TrapStateRegistry(
 		return _kernelAuthority.TryExecuteCommand(composite, _session.LocalSteamId, out _, out _);
 	}
 
+	/// <summary>Commit one pod repair and its exact carried payment; the batch actor is the payer.</summary>
+	public bool TryRepairDrillPod(ulong payer, EntityPosition pod, ulong kit)
+	{
+		if (_session.Role != SessionRole.Host || payer == 0 || pod.PrefabId != "drillpod"
+			|| _kernelAuthority.FindItem(kit) is not { } item)
+		{
+			return false;
+		}
+
+		var actor = new ActorId(payer);
+		var epoch = _kernelAuthority.CurrentRunEpoch;
+		var repair = new RecordTrapStateCommand(_kernelAuthority.NextOperationId(), actor, epoch, AuthorityKind.HostOnly,
+			pod, (int)EntityEventKind.DrillPodRepaired, TrapPhase.Triggered, 0, _time.NowMs)
+		{ RequiresAbsentFact = true };
+		var spend = new DestroyItemCommand(_kernelAuthority.NextOperationId(), actor, epoch, AuthorityKind.HostOnly,
+			kit, TerminalKind.Consumed, item.Revision)
+		{ RequiredCarriedItem = (actor, "drillrepairkit") };
+		var command = new CompositeGameCommand(_kernelAuthority.NextOperationId(), actor, epoch, AuthorityKind.HostOnly, [repair, spend]);
+		return _kernelAuthority.TryExecuteCommand(command, payer, out _, out _);
+	}
+
 	private bool IsNewBladeBreak(EntityPosition position, byte mask, IReadOnlyList<TrapDropEntryMsg>? drops)
 	{
 		var states = _kernelAuthority.QueryWorldEntities()?.TrapStates;

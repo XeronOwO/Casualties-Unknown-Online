@@ -134,6 +134,8 @@ internal sealed class ItemApplication
 		}
 	}
 
+	internal void RetireCommittedWorldCopy(ulong itemId) => OnRemoteItemDestroyed(itemId);
+
 	private void OnRemoteItemDestroyed(ulong itemId)
 	{
 		using (CallContext.Enter(CallContext.Origin.RemoteApply))

@@ -50,6 +50,12 @@ public sealed class EntityEventChannel(ISessionControl session, PacketSender sen
 			return false;
 		}
 
+		if (msg.Kind == EntityEventKind.DrillPodRepaired)
+		{
+			return _session.Role == SessionRole.Guest && msg.RepairKitId != 0
+				&& _sender.TrySend(_session.HostSteamId, NetMsg.EntityEvent, msg);
+		}
+
 		if (_session.Role == SessionRole.Host)
 		{
 			// The host already applied the trigger locally. Record the whole

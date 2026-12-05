@@ -141,5 +141,6 @@ shows the same new world.
 
 ## Gaps
 
+- The ordinary pod check is currently centered on the rider, not the pod. Two players inside opposite edges can be refused. Repair is intended to be shared, but the other client did not see the repair in the staged two-client check. See the [pre-fix readings](../../evidence/verification.md#ordinary-drill-pod-position-and-repair).
 - The exact set of facts classified at the boundary (which are captured, which are resolved before the move, which are
   dropped) is stated by the transient policy; it belongs on this page once read from there.

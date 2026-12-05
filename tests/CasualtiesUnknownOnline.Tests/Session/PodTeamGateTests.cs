@@ -35,6 +35,18 @@ public class PodTeamGateTests
 	}
 
 	[Fact]
+	public void OppositeEdgesAreMeasuredFromTheSamePod_NotTheRider()
+	{
+		var rider = Alive(1, 8.8f, 20f);
+		var partner = Alive(2, 11.2f, 20f);
+		PodMember[] party = [rider, partner];
+
+		Assert.False(PodTeamGate.Evaluate(new NetVector2(8.8f, 20f), party).CanFire);
+		Assert.False(PodTeamGate.Evaluate(new NetVector2(11.2f, 20f), party).CanFire);
+		Assert.True(PodTeamGate.Evaluate(Pod, party).CanFire);
+	}
+
+	[Fact]
 	public void OneLivingMemberAway_BlocksAndNamesThem()
 	{
 		var result = PodTeamGate.Evaluate(Pod,

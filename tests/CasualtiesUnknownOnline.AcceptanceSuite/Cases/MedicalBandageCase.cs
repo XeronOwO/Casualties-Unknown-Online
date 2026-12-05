@@ -101,8 +101,9 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 			var afterSeed = await ReadLimbAsync(context, index, cancellationToken).ConfigureAwait(false);
 			var bleed = Number(afterSeed, "bleedAmount");
 			// Skip nearly severed limbs and wounds with too little bleeding to measure a reduction.
-			if (!(bleed > 0.25) || Number(afterSeed, "skinHealth") < 20 || Number(afterSeed, "bandageSlowAmount") > 0)
+			if (!Boolean(afterSeed, "ok") || !(bleed > 0.25) || Number(afterSeed, "skinHealth") < 20 || Number(afterSeed, "bandageSlowAmount") > 0)
 			{
+				context.Note("native limb " + index + " did not qualify after the wound: " + Raw(afterSeed));
 				continue;
 			}
 

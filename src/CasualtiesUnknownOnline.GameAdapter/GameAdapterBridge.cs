@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text;
 using CasualtiesUnknownOnline.GameAdapter.Content;
 using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.GameAdapter.Patches;
 using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -109,11 +110,11 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 
 	public void OnEntityInstantiated(BuildingEntity entity)
 	{
-		// Enemy copies freeze before any AI/physics moves them, and the enemy
-		// domain's generation-finished edge is what the spawn channel needs: a
-		// generation copy's deferred Start must not be reported as a runtime creation.
+		// Preserve the enemy roster's classification. Nonanimals placed by the
+		// native distribution or a stock modifier carry their exact creation fact.
 		var generationAnimal = entity.animal && domains.EnemySync.OnAnimalInstantiated(entity);
-		domains.EntitySpawnSync.OnEntityInstantiated(entity, generationAnimal); // the spawn-channel report (runtime creations; creation-time data rides the same message, #128)
+		var createdByGeneration = generationAnimal || WorldGenPlacementProbePatch.WasDistributedByGeneration(entity);
+		domains.EntitySpawnSync.OnEntityInstantiated(entity, createdByGeneration);
 		domains.WorldEventSync.OnBuildingStarted(entity);
 	}
 

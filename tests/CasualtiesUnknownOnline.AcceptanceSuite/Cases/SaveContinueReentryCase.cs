@@ -16,6 +16,10 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 /// </summary>
 internal sealed class SaveContinueReentryCase : AcceptanceCase
 {
+	// Earlier save rows can leave their own colored items in this world.
+	private const string MemberMarkerLabel = "ReentryGuest";
+	private const string HostMarkerLabel = "ReentryHost";
+
 	public override string Name => "save-continue-reentry";
 
 	// The row ends holding the restored bags (measured 2026-11-29 03:11:55: the host read 5 items, the member 4),
@@ -52,7 +56,7 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		var memberItem = await FindItemAsync(context, cancellationToken).ConfigureAwait(false);
 		var memberSlot = Text(memberItem, "slot");
 		Require(memberSlot.Length > 0, "the member has no starting item to colour: " + Raw(memberItem));
-		var coloured = await context.MemberRecipeAsync("item-customize-native", cancellationToken, ("slot", memberSlot), ("label", "MemberColor"), ("swatch", "5")).ConfigureAwait(false);
+		var coloured = await context.MemberRecipeAsync("item-customize-native", cancellationToken, ("slot", memberSlot), ("label", MemberMarkerLabel), ("swatch", "5")).ConfigureAwait(false);
 		Require(Boolean(coloured, "ok"), "the member's colour did not apply: " + Raw(coloured));
 
 		// The host's own marker: natively the host's body comes back from the game's own save, so a
@@ -61,7 +65,7 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		var hostItem = await FindHostItemAsync(context, cancellationToken).ConfigureAwait(false);
 		var hostSlot = Text(hostItem, "slot");
 		Require(hostSlot.Length > 0, "the host has no starting item to colour: " + Raw(hostItem));
-		var hostColoured = await context.RecipeAsync("item-customize-native", cancellationToken, ("slot", hostSlot), ("label", "HostColor"), ("swatch", "3")).ConfigureAwait(false);
+		var hostColoured = await context.RecipeAsync("item-customize-native", cancellationToken, ("slot", hostSlot), ("label", HostMarkerLabel), ("swatch", "3")).ConfigureAwait(false);
 		Require(Boolean(hostColoured, "ok"), "the host's colour did not apply: " + Raw(hostColoured));
 
 		var savedEnemies = await SavedEnemyRoster.StageAsync(context, cancellationToken).ConfigureAwait(false);
@@ -81,15 +85,15 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		context.Read("first entry stored", firstStored);
 		context.Read("first entry geysers", firstGeysers);
 		context.Read("first entry member bag", firstBag);
-		Require(HasItem(firstStored, "MemberColor", 5), "the first entry lost the stored character: " + Raw(firstStored));
+		Require(HasItem(firstStored, MemberMarkerLabel, 5), "the first entry lost the stored character: " + Raw(firstStored));
 		var storedId = MarkerInstanceId(firstStored);
 		await CheckMemberMarkerIdentityAsync(context, storedId, "first entry", cancellationToken).ConfigureAwait(false);
 		var firstGeyserRows = GeyserRows(firstGeysers);
 		Require(firstGeyserRows.Count > 0, "the first entry's geyser table is empty: " + Raw(firstGeysers));
 		var firstHostBag = await context.RecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
 		context.Read("first entry host bag", firstHostBag);
-		Require(DetailsCopies(firstHostBag, "HostColor", 3) >= 1, "the continue did not restore the host's own body from the game's save: " + Raw(firstHostBag));
-		Require(DetailsCopies(firstBag, "HostColor", 3) == 0, "the member's bag carries the host's marker, so it was read from the host's save: " + Raw(firstBag));
+		Require(DetailsCopies(firstHostBag, HostMarkerLabel, 3) >= 1, "the continue did not restore the host's own body from the game's save: " + Raw(firstHostBag));
+		Require(DetailsCopies(firstBag, HostMarkerLabel, 3) == 0, "the member's bag carries the host's marker, so it was read from the host's save: " + Raw(firstBag));
 
 		var liveSource = $"({context.ReportedHostSavePath(live!)});";
 		Require(first.Contains(liveSource, StringComparison.OrdinalIgnoreCase), "the first entry did not load the expected live archive: " + first);
@@ -128,13 +132,13 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 			context.Read("second entry geysers", secondGeysers);
 			context.Read("second entry member bag", secondBag);
 
-			Require(HasItem(secondStored, "MemberColor", 5), "the second entry lost the stored character: " + Raw(secondStored));
+			Require(HasItem(secondStored, MemberMarkerLabel, 5), "the second entry lost the stored character: " + Raw(secondStored));
 			Require(MarkerInstanceId(secondStored) == storedId, "the second cut reassigned the member's marker ID: " + Raw(secondStored));
 			await CheckMemberMarkerIdentityAsync(context, storedId, "second entry", cancellationToken).ConfigureAwait(false);
 			var secondHostBag = await context.RecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
 			context.Read("second entry host bag", secondHostBag);
-			Require(DetailsCopies(secondHostBag, "HostColor", 3) >= 1, "the second continue did not restore the host's own body from the game's save: " + Raw(secondHostBag));
-			Require(DetailsCopies(secondBag, "HostColor", 3) == 0, "the member's bag carries the host's marker after the second entry: " + Raw(secondBag));
+			Require(DetailsCopies(secondHostBag, HostMarkerLabel, 3) >= 1, "the second continue did not restore the host's own body from the game's save: " + Raw(secondHostBag));
+			Require(DetailsCopies(secondBag, HostMarkerLabel, 3) == 0, "the member's bag carries the host's marker after the second entry: " + Raw(secondBag));
 			Require(SameStoredItems(firstStored, secondStored), "the second entry's stored character differs from the first: " + Raw(firstStored) + " then " + Raw(secondStored));
 			Require(MarkerCopies(firstBag) == MarkerCopies(secondBag), "the second entry changed the member's stored marker copies: " + MarkerCopies(firstBag) + " then " + MarkerCopies(secondBag));
 			Require(SameGeyserTypes(firstGeyserRows, GeyserRows(secondGeysers)), "the second entry's geysers differ from the first: " + Raw(firstGeysers) + " then " + Raw(secondGeysers));
@@ -243,7 +247,7 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 	private static string MarkerInstanceId(JsonElement? stored)
 	{
 		var markers = stored!.Value.GetProperty("items").EnumerateArray()
-			.Where(item => Text(item, "label") == "MemberColor" && Text(item, "swatch") == "5").ToArray();
+			.Where(item => Text(item, "label") == MemberMarkerLabel && Text(item, "swatch") == "5").ToArray();
 		Require(markers.Length == 1, "the archive must carry exactly one member marker: " + stored);
 		var id = Text(markers[0], "instanceId");
 		Require(id.Length > 0 && id != "0", "the archived member marker has no instance ID: " + markers[0]);
@@ -253,7 +257,7 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 	private static async Task CheckMemberMarkerIdentityAsync(CaseContext context, string id, string entry, CancellationToken cancellationToken)
 	{
 		var body = await context.MemberRecipeAsync("body-marker", cancellationToken,
-			("label", "MemberColor"), ("swatch", "5")).ConfigureAwait(false);
+			("label", MemberMarkerLabel), ("swatch", "5")).ConfigureAwait(false);
 		context.Read(entry + " member marker identity", body);
 		Require(Boolean(body, "ok") && Text(body, "count") == "1" && Text(body, "instanceId") == id,
 			"the member's marker did not adopt the archived instance ID " + id + ": " + body);
@@ -335,17 +339,8 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 					&& value == swatch;
 			});
 
-	/// <summary>How many items in this body carry the stored marker: label MemberColor, swatch 5.</summary>
-	private static int MarkerCopies(JsonElement? reading) =>
-		Text(reading, "details").Split('|', StringSplitOptions.RemoveEmptyEntries)
-			.Count(entry =>
-			{
-				var parts = entry.Split(':', 4);
-				return parts.Length == 4
-					&& string.Equals(parts[2], "MemberColor", StringComparison.Ordinal)
-					&& int.TryParse(parts[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out var swatch)
-					&& swatch == 5;
-			});
+	/// <summary>How many items in this body carry this case's member marker.</summary>
+	private static int MarkerCopies(JsonElement? reading) => DetailsCopies(reading, MemberMarkerLabel, 5);
 
 	private static bool HasItem(JsonElement? reading, string label, int swatch)
 	{

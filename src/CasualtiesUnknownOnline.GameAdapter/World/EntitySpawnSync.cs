@@ -5,6 +5,7 @@ using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.GameAdapter.Tutorial;
+using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using HarmonyLib;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
@@ -286,7 +287,7 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 
 	private void OnRemoteEntitySpawned(ulong sender, EntitySpawnedMsg msg)
 	{
-		if (_session.Role != SessionRole.Guest || CanApplyGuestSpawns())
+		if (CanApplyRemoteSpawns())
 		{
 			_pendingRemoteSpawns.Remove(RuntimeEntityKey.From(msg));
 			ApplyRemoteSpawn(sender, msg);
@@ -304,7 +305,7 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 
 	private void ApplyPendingRemoteSpawns()
 	{
-		if (_pendingRemoteSpawns.Count == 0 || !CanApplyGuestSpawns())
+		if (_pendingRemoteSpawns.Count == 0 || !CanApplyRemoteSpawns())
 		{
 			return;
 		}
@@ -319,7 +320,9 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 		ResetPendingRemoteSpawns();
 	}
 
-	private bool CanApplyGuestSpawns() => _session.LocalInWorld && HarmonyTraverse.HasLiveWorld;
+	// Hold valid creations on both roles so their colliders cannot affect native generation.
+	private bool CanApplyRemoteSpawns() => HarmonyTraverse.HasLiveWorld && !WorldGenRandomIsolation.IsActive
+		&& (_session.Role != SessionRole.Guest || _session.LocalInWorld);
 
 	private void ApplyRemoteSpawn(ulong sender, EntitySpawnedMsg msg)
 	{

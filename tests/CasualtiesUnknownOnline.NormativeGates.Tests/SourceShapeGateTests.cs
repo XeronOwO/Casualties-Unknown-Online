@@ -1197,8 +1197,9 @@ public class SourceShapeGateTests
 
 		var bridge = File.ReadAllText(RepositoryPaths.File("src/CasualtiesUnknownOnline.GameAdapter/GameAdapterBridge.cs"));
 		Assert.True(bridge.Contains("var generationAnimal = entity.animal && domains.EnemySync.OnAnimalInstantiated(entity);", StringComparison.Ordinal)
-			&& bridge.Contains("domains.EntitySpawnSync.OnEntityInstantiated(entity, generationAnimal)", StringComparison.Ordinal),
-			"the creation channel must receive the enemy domain's generation verdict: a generation animal's deferred Start was otherwise reported as a runtime creation and materialized a second time on every member");
+			&& bridge.Contains("var createdByGeneration = generationAnimal || WorldGenPlacementProbePatch.WasDistributedByGeneration(entity);", StringComparison.Ordinal)
+			&& bridge.Contains("domains.EntitySpawnSync.OnEntityInstantiated(entity, createdByGeneration)", StringComparison.Ordinal),
+			"the creation channel must receive the enemy domain's verdict or the exact native placement stamp, not classify a deferred Start as a new runtime spawn");
 		var spawn = SourceScan.MethodBody(
 			File.ReadAllText(RepositoryPaths.File("src/CasualtiesUnknownOnline.GameAdapter/World/EntitySpawnSync.cs")),
 			"internal void OnEntityInstantiated(BuildingEntity entity, bool createdByGeneration)");

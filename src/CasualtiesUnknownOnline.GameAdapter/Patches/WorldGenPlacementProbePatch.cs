@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using HarmonyLib;
 using UnityEngine;
+using Object = UnityEngine.Object;
 using Random = UnityEngine.Random;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
@@ -17,6 +20,21 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 internal static class WorldGenPlacementProbePatch
 {
 	private static bool _traceQueries;
+	private static readonly ConditionalWeakTable<BuildingEntity, object> GeneratedEntities = new();
+	private static readonly object Generated = new();
+
+	internal static bool WasDistributedByGeneration(BuildingEntity entity) => GeneratedEntities.TryGetValue(entity, out _);
+
+	private static void MarkDistributedEntity(GameObject root)
+	{
+		// DistributeEntities is the game's generation/stock-modifier placer (including
+		// the guest modifier replay after generation). Start can run much later.
+		// Mark the exact native instance, never every entity in a frame or cell.
+		if (root.TryGetComponent<BuildingEntity>(out var entity) && !entity.animal)
+		{
+			GeneratedEntities.Add(entity, Generated);
+		}
+	}
 
 	private static void Prefix(WorldGeneration __instance, GameObject basObj, bool isTrap, out string? __state)
 	{
@@ -56,8 +74,10 @@ internal static class WorldGenPlacementProbePatch
 		var position = AccessTools.PropertyGetter(typeof(Transform), nameof(Transform.position));
 		var y = AccessTools.Field(typeof(Vector3), nameof(Vector3.y));
 		var readHeight = AccessTools.Method(typeof(GeneratedTrapHeight), nameof(GeneratedTrapHeight.Read));
+		var markDistributedEntity = AccessTools.Method(typeof(WorldGenPlacementProbePatch), nameof(MarkDistributedEntity));
 		var code = instructions.ToList();
 		var heightSites = 0;
+		var instantiateSites = 0;
 		for (var index = 0; index < code.Count; index++)
 		{
 			var instruction = code[index];
@@ -87,11 +107,18 @@ internal static class WorldGenPlacementProbePatch
 			}
 
 			yield return instruction;
+			if (instruction.operand is MethodInfo method && method.DeclaringType == typeof(Object)
+				&& method.Name == nameof(Object.Instantiate) && method.IsGenericMethod && method.ReturnType == typeof(GameObject))
+			{
+				instantiateSites++;
+				yield return new CodeInstruction(OpCodes.Dup);
+				yield return new CodeInstruction(OpCodes.Call, markDistributedEntity);
+			}
 		}
 
-		if (heightSites != 1)
+		if (heightSites != 1 || instantiateSites != 1)
 		{
-			throw new InvalidOperationException($"Expected one native trap height read, found {heightSites}.");
+			throw new InvalidOperationException($"Expected one native trap height read and placement instantiate, found {heightSites} and {instantiateSites}.");
 		}
 	}
 

@@ -64,6 +64,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			throw new InvalidOperationException("A managed group launches a fresh pair.");
 		}
 
+		RejectElevationCompatibilityLayer();
 		BuildClientList();
 		if (_options.SteamLobbyId is not null && (ServiceState("SbieSvc") != "RUNNING"
 			|| BoxProcesses(_options.GuestBox, "steam").Count == 0 || BoxGameProcesses(_options.GuestBox).Count != 0
@@ -80,14 +81,13 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			throw new InvalidOperationException("A tiled launch needs a managed group and a row starting at tile 0 or 2.");
 		}
 
+		if (_clients.Any(candidate => candidate.Boxed) && ServiceState("SbieSvc") != "RUNNING")
+		{
+			throw new CommandFailure(2, "Sandboxie service SbieSvc is not running or its status could not be read. Start or verify it separately; acceptance never requests elevation.");
+		}
+
 		// The two-pair coordinator installs one hook for both groups before launching either.
 		using var quiet = _options.Owned ? null : WindowQuiet.Install();
-		var needsSandbox = _clients.Any(candidate => candidate.Boxed);
-		if (needsSandbox && !EnsureSandboxService())
-		{
-			Log("FAIL: the sandbox cannot start, so no boxed client can come up");
-			return false;
-		}
 
 		if (_options.Restart)
 		{
@@ -730,38 +730,15 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		Log("acceptance save root: " + root);
 	}
 
-	/// <summary>A box can only start when Sandboxie's service is up; an unelevated Start.exe cannot start it.</summary>
-	private bool EnsureSandboxService()
+	// An elevated launcher and a compatibility request are different: the environment can make
+	// an asInvoker game request elevation again when Sandboxie starts it under a different token.
+	internal static void RejectElevationCompatibilityLayer()
 	{
-		if (ServiceState("SbieSvc") == "RUNNING")
+		var layers = Environment.GetEnvironmentVariable("__COMPAT_LAYER");
+		if (layers is not null && Regex.IsMatch(layers, @"\b(?:RunAsAdmin|RunAsHighest)\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
 		{
-			return true;
+			throw new CommandFailure(2, "The launch environment requests elevation through __COMPAT_LAYER. Run acceptance without RunAsAdmin or RunAsHighest; no client was started.");
 		}
-
-		Log("SbieSvc is not running; starting it elevated (a UAC prompt is expected)");
-		try
-		{
-			Process.Start(new ProcessStartInfo("sc.exe", "start SbieSvc")
-			{
-				UseShellExecute = true,
-				Verb = "runas",
-				WindowStyle = ProcessWindowStyle.Hidden
-			});
-		}
-		catch (Exception exception)
-		{
-			Log("FAIL: elevation was refused or failed, so no box can start: " + exception.Message);
-			return false;
-		}
-
-		if (WaitUntil(() => ServiceState("SbieSvc") == "RUNNING", TimeSpan.FromSeconds(60)))
-		{
-			Log("SbieSvc is up");
-			return true;
-		}
-
-		Log("FAIL: SbieSvc did not reach Running within 60 s");
-		return false;
 	}
 
 	private static string ServiceState(string name)

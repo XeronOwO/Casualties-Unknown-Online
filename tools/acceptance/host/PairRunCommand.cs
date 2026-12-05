@@ -56,6 +56,7 @@ internal static class PairRunCommand
 
 		int RunGroups()
 		{
+			ClientLauncher.RejectElevationCompatibilityLayer();
 			if (Directory.Exists(output) || File.Exists(output))
 			{
 				throw new CommandFailure(64, "The managed run needs a new output directory.");

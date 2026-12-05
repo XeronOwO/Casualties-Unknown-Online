@@ -27,6 +27,11 @@ the exit code.
 | `logs` | the three log channels (BepInEx loader log, BepInEx runtime log, CUO's own log) | `machine` rows' evidence | the BepInEx log root resolves under the game install, and under the sandbox guest root when that fact is set; the per-run files appear once a client starts | `machine` rows that depend on a log line are `blocked` |
 | `artifacts` | a writable local directory for frames, recordings and probe dumps | keeping heavy evidence out of git | `acceptance-artifacts-dir` resolves; the run creates it when it is missing, and writability is proven by the first artifact written — the preflight stays read-only | run without capture artifacts: `visual` and `feel` rows are `blocked` |
 
+**Launch without elevation requests.** A boxed client needs a running `SbieSvc`. The launcher reports a stopped or unreadable service
+instead of requesting elevation. Run acceptance without `RunAsAdmin` or `RunAsHighest` in `__COMPAT_LAYER`: an inherited compatibility
+layer can make a sandboxed game request elevation even when its own executable does not. The launcher refuses that environment before
+starting any client.
+
 **The example mod is not a dependency, and it is not deployed.** `tools/deploy.ps1` deliberately ships no
 `CasualtiesUnknownOnline.ModExample.dll`, so a copy under `<game-dir>` is a leftover of a previous batch
 that nothing refreshes: every client loads it at startup, and a stale one breaks the session silently

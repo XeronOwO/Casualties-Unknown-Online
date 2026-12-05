@@ -109,12 +109,18 @@
 			ok = true, focused = view.GetProperty("FocusedSteamId", stat).GetValue(null).ToString(),
 			readOnly = (bool)view.GetProperty("IsReadOnly", stat).GetValue(null), radial = cam.radialOpen,
 			panel = cam.containerMenu.activeInHierarchy, container = idOf(currentItem), owner = ownerOf(currentItem),
-			drag = idOf(cam.dragItem), slots, weight = cam.containerText.text, zoom = cam.containerMenu.transform.localScale.x });
+			drag = idOf(cam.dragItem), slots, weight = cam.containerText.text, zoom = cam.containerMenu.transform.localScale.x,
+			radialScale = cam.radialMenu.localScale.x, frame = UnityEngine.Time.frameCount, dt = UnityEngine.Time.unscaledDeltaTime,
+			cameraEnabled = cam.isActiveAndEnabled });
 	}
 	if (mode == "point" || mode == "hit") {
 		if (UnityEngine.EventSystems.EventSystem.current == null || !cam.radialOpen || cam.radialMenu.localScale.x < 0.98f
 			|| (current != null && cam.containerMenu.transform.localScale.x < 0.98f))
-			return "{\"ok\":false,\"error\":\"panel-not-ready\"}";
+			return System.Text.Json.JsonSerializer.Serialize(new {
+				ok = false, error = "panel-not-ready", focused = view.GetProperty("FocusedSteamId", stat).GetValue(null).ToString(),
+				radial = cam.radialOpen, radialScale = cam.radialMenu.localScale.x, panel = cam.containerMenu.activeInHierarchy,
+				containerScale = cam.containerMenu.transform.localScale.x, eventSystem = UnityEngine.EventSystems.EventSystem.current != null
+			});
 		var firstHit = new System.Func<UnityEngine.Vector2, bool, string>((point, actualInput) => {
 			var hits = UIUtil.GetEventSystemRaycastResults(point);
 			foreach (var hit in hits) {
@@ -129,7 +135,11 @@
 			}
 			return "0";
 		});
-		if (mode == "hit") return System.Text.Json.JsonSerializer.Serialize(new { ok = true, hit = firstHit(UnityEngine.Input.mousePosition, true) });
+		if (mode == "hit") {
+			var pointer = UnityEngine.Input.mousePosition;
+			return System.Text.Json.JsonSerializer.Serialize(new { ok = true, hit = firstHit(pointer, true),
+				frame = UnityEngine.Time.frameCount, x = pointer.x, y = pointer.y, drag = idOf(cam.dragItem) });
+		}
 		var candidates = current != null && wanted != outerId.ToString()
 			? cam.containerMenu.GetComponentsInChildren<InvButton>(false) : cam.radialMenu.GetComponentsInChildren<InvButton>(false);
 		foreach (var button in candidates) {

@@ -58,8 +58,11 @@ internal sealed class MedicalBloodDrawCase : AcceptanceCase
 				await Click(actor, "tab.players", token).ConfigureAwait(false);
 				await Await(() => State(actor, token), row => HasControl(row, control), "teammate backpack control", token).ConfigureAwait(false);
 				await Click(actor, control, token).ConfigureAwait(false);
+				// The native ring eases to full scale on Unity frames; a boxed
+				// client was still visibly opening (scale .891841) at the old limit.
 				await Await(() => Probe(actor, "focus", token), row => Text(row, "focus") == donorId && True(row, "radial")
-					&& True(row, "ready") && !True(row, "readOnly"), "live writable backpack", token).ConfigureAwait(false);
+					&& True(row, "ready") && !True(row, "readOnly"), "live writable backpack", token,
+					seconds: 24).ConfigureAwait(false);
 				// Anchor the virtual pointer before creating the drag. Native HandleWhileDragging
 				// closes the ring when its pointer starts far away, even when the view was open.
 				var initialAim = await Probe(actor, "focus", token).ConfigureAwait(false);
@@ -163,7 +166,8 @@ internal sealed class MedicalBloodDrawCase : AcceptanceCase
 	private static bool HasControl(JsonElement? row, string id) => Property(row, "controls") is { ValueKind: JsonValueKind.Array } controls &&
 		controls.EnumerateArray().Any(control => control.GetString() == id);
 
-	private static async Task<JsonElement?> Await(Func<Task<JsonElement?>> read, Func<JsonElement?, bool> ready, string label, CancellationToken token)
+	private static async Task<JsonElement?> Await(Func<Task<JsonElement?>> read, Func<JsonElement?, bool> ready, string label,
+		CancellationToken token, double seconds = 9)
 	{
 		using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
 		var clock = Stopwatch.StartNew();
@@ -175,7 +179,7 @@ internal sealed class MedicalBloodDrawCase : AcceptanceCase
 			{
 				return last;
 			}
-		} while (clock.Elapsed < TimeSpan.FromSeconds(9) && await timer.WaitForNextTickAsync(token).ConfigureAwait(false));
+		} while (clock.Elapsed.TotalSeconds < seconds && await timer.WaitForNextTickAsync(token).ConfigureAwait(false));
 
 		throw new AssertionException(label + " did not settle: " + last);
 	}

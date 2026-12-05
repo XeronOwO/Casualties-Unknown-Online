@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
@@ -57,8 +58,16 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 			Require(Boolean(host, "blockItemUsage") == false, "the host's last-layer cutscene did not clear blockItemUsage: " + Raw(host));
 			Require(Boolean(member, "blockItemUsage") == false, "the member's last-layer cutscene did not clear blockItemUsage: " + Raw(member));
 
-			var hostBefore = await context.RecipeAsync("last-layer-read", cancellationToken).ConfigureAwait(false);
-			var memberBefore = await context.MemberRecipeAsync("last-layer-read", cancellationToken).ConfigureAwait(false);
+			await Task.WhenAll(
+				CloseAttackPanelsAsync(context, member: false, cancellationToken),
+				CloseAttackPanelsAsync(context, member: true, cancellationToken)).ConfigureAwait(false);
+			var before = await Task.WhenAll(
+				WaitForAttackReadyAsync(context, member: false, cancellationToken),
+				WaitForAttackReadyAsync(context, member: true, cancellationToken)).ConfigureAwait(false);
+			var hostBefore = before[0];
+			var memberBefore = before[1];
+			Require(Boolean(hostBefore, "woundView") == false && Boolean(memberBefore, "woundView") == false,
+				"a wound view still intercepts the attack: " + Raw(hostBefore) + "; " + Raw(memberBefore));
 			context.Read("host-before-attack", hostBefore);
 			context.Read("member-before-attack", memberBefore);
 
@@ -110,6 +119,34 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 		}
 	}
 
+	private static async Task<JsonElement?> WaitForAttackReadyAsync(CaseContext context, bool member, CancellationToken cancellationToken)
+	{
+		// An open layer gate does not cancel the body's own attack cooldown.
+		var limit = Stopwatch.StartNew();
+		using var ticks = new PeriodicTimer(TimeSpan.FromMilliseconds(500));
+		JsonElement? state;
+		do
+		{
+			state = await (member ? context.MemberRecipeAsync("last-layer-read", cancellationToken)
+				: context.RecipeAsync("last-layer-read", cancellationToken)).ConfigureAwait(false);
+			if (Boolean(state, "ok") == true && Double(state, "attackCooldown") <= 0)
+			{
+				return state;
+			}
+		}
+		while (limit.Elapsed < TimeSpan.FromSeconds(100) && await ticks.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+		throw new AssertionException($"the {(member ? "member" : "host")} did not clear the native attack cooldown: {Raw(state)}");
+	}
+
+	private static async Task CloseAttackPanelsAsync(CaseContext context, bool member, CancellationToken cancellationToken)
+	{
+		var panels = await (member ? context.MemberRecipeAsync("close-wound-view", cancellationToken)
+			: context.RecipeAsync("close-wound-view", cancellationToken)).ConfigureAwait(false);
+		Require(Boolean(panels, "ok") == true && Boolean(panels, "woundView") == false
+			&& Boolean(panels, "crafting") == false && Boolean(panels, "trade") == false,
+			$"native attack panels did not close on the {(member ? "member" : "host")}: {Raw(panels)}");
+	}
+
 	private static async Task<(JsonElement? Before, JsonElement? After)> WalkIntoCutsceneAsync(
 		CaseContext context, bool member, CancellationToken cancellationToken)
 	{
@@ -137,8 +174,9 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 			$"the {side} could not stage its walk key: {Raw(down)}");
 		using var walk = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 		// Three live clients can advance Unity physics much slower than wall time.
-		// Both bodies were still moving toward x=17 at the former 8 s cutoff.
-		walk.CancelAfter(TimeSpan.FromSeconds(20));
+		// At the 20 s cutoff both bodies were still moving left at native speed
+		// (about 12 units/s of game time), within four units of the entrance.
+		walk.CancelAfter(TimeSpan.FromSeconds(30));
 		using var sample = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
 		var after = before;
 		try

@@ -51,6 +51,7 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 			var camera = await ProbeAsync(viewer, "zoom", items, cancellationToken, zoom: "8").ConfigureAwait(false);
 			var zoom = Raw(Property(camera, "zoom"));
 			Require(Property(camera, "zoom") is { ValueKind: JsonValueKind.Number } cameraZoom && cameraZoom.TryGetSingle(out var value) && value > 0, "could not stage a visible camera: " + Raw(camera));
+			Exception? failure = null;
 			try
 			{
 				await AimAsync(viewer, await ScreenCenterAsync(viewer, items, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
@@ -94,24 +95,47 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 				context.Read(role + " owner after viewing", after);
 				Require(HasNativeFixture(after), "the viewer changed the owner's native items: " + Raw(after));
 			}
+			catch (Exception exception)
+			{
+				failure = exception;
+				throw;
+			}
 			finally
 			{
-				using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(12));
-				await context.Session.ActionAsync(viewer, "close-window", cleanup.Token).ConfigureAwait(false);
-				var viewing = await ProbeAsync(viewer, "read", items, cleanup.Token).ConfigureAwait(false);
-				try
+				await CleanUpAsync(async token =>
 				{
+					await context.Session.ActionAsync(viewer, "close-window", token).ConfigureAwait(false);
+					var viewing = await ProbeAsync(viewer, "read", items, token).ConfigureAwait(false);
 					if (True(viewing, "radial") && Text(viewing, "focused") == ownerId)
 					{
-						await CloseViewAsync(viewer, items, cleanup.Token).ConfigureAwait(false);
+						await CloseViewAsync(viewer, items, token).ConfigureAwait(false);
 					}
-				}
-				finally
+				}, "close the view", 30).ConfigureAwait(false);
+				await CleanUpAsync(async token =>
 				{
-					await RecipeAsync(viewer, "virtual-input", cleanup.Token, ("mode", "uninstall"), ("x", "0"), ("y", "0"), ("button", "0")).ConfigureAwait(false);
-					await ProbeAsync(viewer, "restore-camera", items, cleanup.Token).ConfigureAwait(false);
-					await ProbeAsync(viewer, "zoom", items, cleanup.Token, zoom: zoom).ConfigureAwait(false);
+					await RecipeAsync(viewer, "virtual-input", token, ("mode", "uninstall"), ("x", "0"), ("y", "0"), ("button", "0")).ConfigureAwait(false);
+					await ProbeAsync(viewer, "restore-camera", items, token).ConfigureAwait(false);
+					await ProbeAsync(viewer, "zoom", items, token, zoom: zoom).ConfigureAwait(false);
+				}, "restore input and camera", 10).ConfigureAwait(false);
+			}
+
+			async Task CleanUpAsync(Func<CancellationToken, Task> step, string label, int seconds)
+			{
+				using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(seconds));
+				try
+				{
+					await step(deadline.Token).ConfigureAwait(false);
 				}
+				catch (Exception exception)
+				{
+					context.Note($"{role} cleanup could not {label}: {exception.Message}");
+					failure ??= new AssertionException($"{role} cleanup could not {label}: {exception.Message}");
+				}
+			}
+
+			if (failure is not null)
+			{
+				throw failure;
 			}
 
 			async Task<string> ProvideAsync(string type)
@@ -139,22 +163,39 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 
 			async Task ReadSelectionAsync(string wanted, string[] expectedSlots, string step, bool readOnly)
 			{
-				await AwaitAsync(async () =>
+				int? aimedFrame = null;
+				var hit = await AwaitAsync(async () =>
 				{
-					var point = await ProbeAsync(viewer, "point", items, cancellationToken, wanted).ConfigureAwait(false);
-					if (!True(point, "ok"))
+					var atPointer = await ProbeAsync(viewer, "hit", items, cancellationToken, wanted).ConfigureAwait(false);
+					if (Text(atPointer, "hit") == wanted && Text(atPointer, "drag") == "0")
 					{
-						return point;
+						return atPointer;
 					}
 
-					await AimAsync(viewer, point, cancellationToken).ConfigureAwait(false);
-					return await ProbeAsync(viewer, "hit", items, cancellationToken, wanted).ConfigureAwait(false);
-				}, hit => Text(hit, "hit") == wanted, $"no native pointer hit for {step} ({wanted})", cancellationToken).ConfigureAwait(false);
+					aimedFrame = null;
+					var point = await ProbeAsync(viewer, "point", items, cancellationToken, wanted).ConfigureAwait(false);
+					if (True(point, "ok"))
+					{
+						await AimAsync(viewer, point, cancellationToken).ConfigureAwait(false);
+					}
+					return atPointer;
+				}, reading =>
+				{
+					if (Text(reading, "hit") != wanted || Text(reading, "drag") != "0"
+						|| !int.TryParse(Text(reading, "frame"), CultureInfo.InvariantCulture, out var frame))
+					{
+						return false;
+					}
+
+					aimedFrame ??= frame;
+					return frame > aimedFrame;
+				}, $"no stable native pointer hit for {step} ({wanted})", cancellationToken).ConfigureAwait(false);
 				await StageBindAsync(viewer, "iteminteract", "down", cancellationToken).ConfigureAwait(false);
 				try
 				{
-					await AwaitAsync(() => ProbeAsync(viewer, "read", items, cancellationToken), state => Text(state, "drag") == wanted,
-						$"the native press did not pick up {step} ({wanted})", cancellationToken).ConfigureAwait(false);
+					var picked = await AwaitAsync(() => ProbeAsync(viewer, "read", items, cancellationToken), state => Text(state, "drag") is not ("" or "0"),
+						$"the native press did not pick up {step} ({wanted}); settled hit: {Raw(hit)}", cancellationToken).ConfigureAwait(false);
+					Require(Text(picked, "drag") == wanted, $"the native press picked up the wrong item for {step} ({wanted}); settled hit: {Raw(hit)}; pick: {Raw(picked)}");
 				}
 				finally
 				{
@@ -193,6 +234,7 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 
 		async Task CloseViewAsync(string url, Items items, CancellationToken token)
 		{
+			context.Read((url == host ? "host" : "member") + " before inventory close", await ProbeAsync(url, "read", items, token).ConfigureAwait(false));
 			await StageBindAsync(url, "toggleinventory", "down", token).ConfigureAwait(false);
 			try
 			{
@@ -241,7 +283,9 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 
 	private static async Task<JsonElement?> AwaitAsync(Func<Task<JsonElement?>> read, Func<JsonElement?, bool> ready, string reason, CancellationToken cancellationToken)
 	{
-		using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+		// Native close must cross .05; in the slow fixture 56 frames reached
+		// .059 after ten wall seconds. Leave time between evaluator calls.
+		using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(500));
 		var clock = Stopwatch.StartNew();
 		JsonElement? last;
 		do
@@ -251,7 +295,7 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 			{
 				return last;
 			}
-		} while (clock.Elapsed < TimeSpan.FromSeconds(10) && await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+		} while (clock.Elapsed < TimeSpan.FromSeconds(22) && await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
 
 		throw new AssertionException(reason + ": " + Raw(last));
 	}

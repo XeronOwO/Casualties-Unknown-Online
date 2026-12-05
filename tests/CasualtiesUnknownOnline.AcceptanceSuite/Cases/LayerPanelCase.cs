@@ -42,58 +42,117 @@ internal sealed class LayerPanelCase : AcceptanceCase
 		Require(Boolean(host, "allowMovement") == Boolean(member, "allowMovement"), "the two clients disagree on the run's floor movement setting.");
 		Require(Boolean(host, "alive") == true && Boolean(member, "alive") == true, "the case requires both bodies alive.");
 
-		await StageAsync(context, member: true, "movement-on", cancellationToken).ConfigureAwait(false);
-		await StageAsync(context, member: true, "floor", cancellationToken).ConfigureAwait(false);
-		var mobile = await WaitForAsync(context, member: true,
-			state => AtFloor(state) && Boolean(state, "grounded") == true && Boolean(state, "forceWalk") == false,
-			"the member could not stand at the floor with movement enabled", 6, cancellationToken).ConfigureAwait(false);
-		context.Read("member at the floor with movement enabled", mobile);
-		await JumpAsync(context, "the member could not jump at the floor with movement enabled", cancellationToken).ConfigureAwait(false);
+		try
+		{
+			await StageAsync(context, member: true, "movement-on", cancellationToken).ConfigureAwait(false);
+			await StageAsync(context, member: true, "floor", cancellationToken).ConfigureAwait(false);
+			var mobile = await WaitForAsync(context, member: true,
+				state => AtFloor(state) && Boolean(state, "grounded") == true && Boolean(state, "forceWalk") == false,
+				"the member could not stand at the floor with movement enabled", 6, cancellationToken).ConfigureAwait(false);
+			context.Read("member at the floor with movement enabled", mobile);
+			await JumpAsync(context, "the member could not jump at the floor with movement enabled", cancellationToken).ConfigureAwait(false);
 
-		await StageAsync(context, member: true, "movement-off", cancellationToken).ConfigureAwait(false);
-		await StageAsync(context, member: true, "floor", cancellationToken).ConfigureAwait(false);
-		var restricted = await WaitForAsync(context, member: true,
-			state => AtFloor(state) && Boolean(state, "forceWalk") == true && Boolean(state, "choicesVisible") == false,
-			"the member's floor did not apply the native walk restriction", 6, cancellationToken).ConfigureAwait(false);
-		context.Read("member at the floor with movement disabled", restricted);
-		var livingHost = await context.RecipeAsync("layer-panel-state", cancellationToken).ConfigureAwait(false);
-		Require(Boolean(livingHost, "alive") == true && Boolean(livingHost, "panelActive") == false,
-			"the living host above the floor should still count towards the floor threshold: " + Raw(livingHost));
+			await StageAsync(context, member: true, "movement-off", cancellationToken).ConfigureAwait(false);
+			await StageAsync(context, member: true, "floor", cancellationToken).ConfigureAwait(false);
+			var restricted = await WaitForAsync(context, member: true,
+				state => AtFloor(state) && Boolean(state, "forceWalk") == true && Boolean(state, "choicesVisible") == false,
+				"the member's floor did not apply the native walk restriction", 6, cancellationToken).ConfigureAwait(false);
+			context.Read("member at the floor with movement disabled", restricted);
+			var livingHost = await context.RecipeAsync("layer-panel-state", cancellationToken).ConfigureAwait(false);
+			Require(Boolean(livingHost, "alive") == true && Boolean(livingHost, "panelActive") == false,
+				"the living host above the floor should still count towards the floor threshold: " + Raw(livingHost));
 
-		await StageAsync(context, member: false, "floor", cancellationToken).ConfigureAwait(false);
-		var hostAtFloor = await WaitForAsync(context, member: false, state => AtFloor(state) && Boolean(state, "panelActive") == true
-			&& Boolean(Property(state, "next"), "hit") == true && Boolean(Property(state, "next"), "interactable") == true,
-			"the host could not reach the native Continue button", 6, cancellationToken).ConfigureAwait(false);
-		context.Read("host at the floor with reachable Continue button", hostAtFloor);
-		await ClickContinueAsync(context, Property(hostAtFloor, "next"), cancellationToken).ConfigureAwait(false);
+			await StageAsync(context, member: false, "floor", cancellationToken).ConfigureAwait(false);
+			var hostAtFloor = await WaitForStableButtonAsync(context, cancellationToken).ConfigureAwait(false);
+			context.Read("host at the floor with reachable Continue button", hostAtFloor);
+			await ClickContinueAsync(context, Property(hostAtFloor, "next"), cancellationToken).ConfigureAwait(false);
 
-		var nextDepth = Number(host, "depth") + 1;
-		await Task.WhenAll(
-			WaitForAsync(context, member: false, NextLayer, "the host did not finish the next layer", 35, cancellationToken),
-			WaitForAsync(context, member: true, NextLayer, "the member did not finish the next layer", 35, cancellationToken)).ConfigureAwait(false);
-		await Task.WhenAll(
-			context.Session.WaitUntilAsync(context.Session.HostUrl, Ready, TimeSpan.FromSeconds(35), cancellationToken),
-			context.Session.WaitUntilAsync(context.Session.MemberUrl, Ready, TimeSpan.FromSeconds(35), cancellationToken)).ConfigureAwait(false);
-		var hostNext = await context.RecipeAsync("layer-panel-state", cancellationToken).ConfigureAwait(false);
-		var memberNext = await context.MemberRecipeAsync("layer-panel-state", cancellationToken).ConfigureAwait(false);
-		context.Read("host entered the next layer", hostNext);
-		context.Read("member entered the next layer", memberNext);
-		Require(Number(hostNext, "depth") == nextDepth && Number(memberNext, "depth") == nextDepth
-			&& Boolean(hostNext, "panelActive") == false && Boolean(memberNext, "panelActive") == false,
-			"both clients should arrive in the next layer with the previous panel closed.");
-		Require(Boolean(memberNext, "alive") == true && Number(memberNext, "bodyId") == Number(member, "bodyId")
-			&& Boolean(memberNext, "forceWalk") == false && Boolean(memberNext, "allowMovement") == Boolean(host, "allowMovement"),
-			"the member's original body carried the walk restriction or stale settings into the next layer.");
-		await JumpAsync(context, "the member could not jump in the new layer", cancellationToken).ConfigureAwait(false);
+			var nextDepth = Number(host, "depth") + 1;
+			await Task.WhenAll(
+				WaitForAsync(context, member: false, NextLayer, "the host did not finish the next layer", 35, cancellationToken),
+				WaitForAsync(context, member: true, NextLayer, "the member did not finish the next layer", 35, cancellationToken)).ConfigureAwait(false);
+			await Task.WhenAll(
+				context.Session.WaitUntilAsync(context.Session.HostUrl, Ready, TimeSpan.FromSeconds(35), cancellationToken),
+				context.Session.WaitUntilAsync(context.Session.MemberUrl, Ready, TimeSpan.FromSeconds(35), cancellationToken)).ConfigureAwait(false);
+			var hostNext = await context.RecipeAsync("layer-panel-state", cancellationToken).ConfigureAwait(false);
+			var memberNext = await context.MemberRecipeAsync("layer-panel-state", cancellationToken).ConfigureAwait(false);
+			context.Read("host entered the next layer", hostNext);
+			context.Read("member entered the next layer", memberNext);
+			Require(Number(hostNext, "depth") == nextDepth && Number(memberNext, "depth") == nextDepth
+				&& Boolean(hostNext, "panelActive") == false && Boolean(memberNext, "panelActive") == false,
+				"both clients should arrive in the next layer with the previous panel closed.");
+			Require(Boolean(memberNext, "alive") == true && Number(memberNext, "bodyId") == Number(member, "bodyId")
+				&& Boolean(memberNext, "forceWalk") == false && Boolean(memberNext, "allowMovement") == Boolean(host, "allowMovement"),
+				"the member's original body carried the walk restriction or stale settings into the next layer.");
+			await JumpAsync(context, "the member could not jump in the new layer", cancellationToken).ConfigureAwait(false);
 
-		bool NextLayer(JsonElement? state) => Number(state, "depth") == nextDepth
-			&& Boolean(state, "exists") == true && Boolean(state, "generating") == false;
+			bool NextLayer(JsonElement? state) => Number(state, "depth") == nextDepth
+				&& Boolean(state, "exists") == true && Boolean(state, "generating") == false;
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+			await Task.WhenAll(RestoreFloorFixtureAsync(context, false, host, cleanup.Token),
+				RestoreFloorFixtureAsync(context, true, member, cleanup.Token)).ConfigureAwait(false);
+		}
 
 		static bool Ready(JsonElement state) =>
 			SessionDriver.StateTrue(state, "inWorld") && !SessionDriver.StateTrue(state, "gateWaiting");
 	}
 
 	private static bool AtFloor(JsonElement? state) => Number(state, "bodyY") < Number(state, "floorY");
+
+	private static async Task<JsonElement?> WaitForStableButtonAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		(double Frame, double X, double Y)? previous = null;
+		var stable = false;
+		var result = await PollAsync(context, member: false, state =>
+		{
+			var button = Property(state, "next");
+			if (!AtFloor(state) || Boolean(state, "panelActive") != true || Boolean(button, "hit") != true
+				|| Boolean(button, "interactable") != true || Number(state, "frame") is not { } frame
+				|| Number(button, "x") is not { } x || Number(button, "y") is not { } y)
+			{
+				previous = null;
+				return false;
+			}
+
+			stable = previous is { } last && frame > last.Frame && Math.Abs(x - last.X) < 1 && Math.Abs(y - last.Y) < 1;
+			previous = (frame, x, y);
+			return stable;
+		}, 16, cancellationToken).ConfigureAwait(false);
+		Require(stable, "the native Continue button did not settle at a reachable position: " + Raw(result));
+		return result;
+	}
+
+	private static async Task RestoreFloorFixtureAsync(CaseContext context, bool member, JsonElement? original, CancellationToken cancellationToken)
+	{
+		try
+		{
+			var current = await (member ? context.MemberRecipeAsync("layer-panel-state", cancellationToken)
+				: context.RecipeAsync("layer-panel-state", cancellationToken)).ConfigureAwait(false);
+			if (Boolean(current, "ok") != true || Boolean(current, "generating") != false || Boolean(current, "regenerating") != false
+				|| Number(current, "bodyId") != Number(original, "bodyId") || Number(current, "depth") != Number(original, "depth"))
+			{
+				return; // The native transition owns the new body and its settings.
+			}
+
+			await StageAsync(context, member, Boolean(original, "allowMovement") == true ? "movement-on" : "movement-off", cancellationToken).ConfigureAwait(false);
+			if (AtFloor(current) && Number(original, "bodyX") is { } x && Number(original, "bodyY") is { } y)
+			{
+				var xText = x.ToString(CultureInfo.InvariantCulture);
+				var yText = y.ToString(CultureInfo.InvariantCulture);
+				var restored = await (member ? context.MemberRecipeAsync("body-place", cancellationToken, ("x", xText), ("y", yText))
+					: context.RecipeAsync("body-place", cancellationToken, ("x", xText), ("y", yText))).ConfigureAwait(false);
+				Require(Boolean(restored, "ok") == true, "failed to restore the staged floor position: " + Raw(restored));
+				context.Note($"restored {(member ? "member" : "host")} to the pre-fixture position in the same layer");
+			}
+		}
+		catch (Exception exception) when (exception is DriverException or AssertionException or OperationCanceledException)
+		{
+			context.Note($"could not undo the {(member ? "member" : "host")}'s floor fixture: {exception.Message}");
+		}
+	}
 
 	private static async Task StageAsync(CaseContext context, bool member, string action, CancellationToken cancellationToken)
 	{
@@ -105,29 +164,88 @@ internal sealed class LayerPanelCase : AcceptanceCase
 
 	private static async Task JumpAsync(CaseContext context, string failure, CancellationToken cancellationToken)
 	{
-		await WaitForAsync(context, member: true, state => Boolean(state, "grounded") == true, "the member never landed", 6, cancellationToken).ConfigureAwait(false);
+		JsonElement? last = null;
 		for (var attempt = 0; attempt < 3; attempt++)
 		{
-			await context.MemberRecipeAsync("stage-bind", cancellationToken, ("bind", "jump"), ("action", "down")).ConfigureAwait(false);
-			var jumped = await PollAsync(context, member: true, state => Number(state, "jumpVelocity") > 0.5, 1, cancellationToken).ConfigureAwait(false);
-			await context.MemberRecipeAsync("stage-bind", cancellationToken, ("bind", "jump"), ("action", "up")).ConfigureAwait(false);
-			if (Number(jumped, "jumpVelocity") > 0.5)
+			await WaitForAsync(context, member: true,
+				state => Boolean(state, "grounded") == true && Boolean(state, "standing") == true
+					&& Boolean(state, "movingAllowed") == true && Boolean(state, "forceWalk") == false && Number(state, "jumpCooldown") <= 0,
+				"the member did not become ready for a native jump", 8, cancellationToken).ConfigureAwait(false);
+			var down = await context.MemberRecipeAsync("stage-bind", cancellationToken, ("bind", "jump"), ("action", "down")).ConfigureAwait(false);
+			Require(Boolean(down, "ok") == true && Boolean(down, "answered") == true, "the jump binding was not staged: " + Raw(down));
+			try
 			{
-				context.Read("member jumped with the native binding", jumped);
-				return;
+				last = await PollAsync(context, member: true, state => Number(state, "jumpVelocity") > 0.5, 2, cancellationToken).ConfigureAwait(false);
+				if (Number(last, "jumpVelocity") > 0.5)
+				{
+					context.Read("member jumped with the native binding", last);
+					return;
+				}
+			}
+			finally
+			{
+				using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(4));
+				await context.MemberRecipeAsync("stage-bind", cleanup.Token, ("bind", "jump"), ("action", "up")).ConfigureAwait(false);
 			}
 		}
 
-		throw new AssertionException(failure);
+		throw new AssertionException(failure + ": " + Raw(last));
 	}
 
 	private static async Task ClickContinueAsync(CaseContext context, JsonElement button, CancellationToken cancellationToken)
 	{
 		var x = Number(button, "x")?.ToString(CultureInfo.InvariantCulture) ?? throw new AssertionException("the Continue button has no screen X");
 		var y = Number(button, "y")?.ToString(CultureInfo.InvariantCulture) ?? throw new AssertionException("the Continue button has no screen Y");
-		foreach (var mode in new[] { "move", "press", "release", "clear" })
+		try
 		{
-			var reading = await context.RecipeAsync("virtual-input", cancellationToken,
+			using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+			var clock = Stopwatch.StartNew();
+			var aimed = false;
+			JsonElement? before;
+			await InputAsync("move", cancellationToken).ConfigureAwait(false);
+			do
+			{
+				before = await context.RecipeAsync("layer-panel-state", cancellationToken).ConfigureAwait(false);
+				var current = Property(before, "next");
+				if (Boolean(current, "interactable") == true && Boolean(current, "pointerHit") == true)
+				{
+					aimed = true;
+					break;
+				}
+				if (Boolean(current, "hit") == true && Number(current, "x") is { } nextX && Number(current, "y") is { } nextY)
+				{
+					x = nextX.ToString(CultureInfo.InvariantCulture);
+					y = nextY.ToString(CultureInfo.InvariantCulture);
+					await InputAsync("move", cancellationToken).ConfigureAwait(false);
+				}
+			}
+			while (clock.Elapsed.TotalSeconds < 8 && await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+			Require(aimed, "the pointer did not reach native Continue: " + Raw(before));
+			await InputAsync("press", cancellationToken).ConfigureAwait(false);
+			var pressed = await context.RecipeAsync("layer-panel-state", cancellationToken).ConfigureAwait(false);
+			await WaitForAsync(context, member: false, state => Number(state, "frame") > Number(pressed, "frame") + 1,
+				"the native UI did not advance through the press frame", 8, cancellationToken).ConfigureAwait(false);
+			await InputAsync("release", cancellationToken).ConfigureAwait(false);
+			var released = await context.RecipeAsync("layer-panel-state", cancellationToken).ConfigureAwait(false);
+			await WaitForAsync(context, member: false, state => Number(state, "frame") > Number(released, "frame") + 1,
+				"the native UI did not advance through the release frame", 8, cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(6));
+			try
+			{
+				await InputAsync("uninstall", cleanup.Token).ConfigureAwait(false);
+			}
+			catch (Exception exception) when (exception is DriverException or AssertionException or OperationCanceledException)
+			{
+				context.Note("could not retire the native Continue input: " + exception.Message);
+			}
+		}
+
+		async Task InputAsync(string mode, CancellationToken token)
+		{
+			var reading = await context.RecipeAsync("virtual-input", token,
 				("mode", mode), ("x", x), ("y", y), ("button", "0")).ConfigureAwait(false);
 			Require(Boolean(reading, "ok") == true, $"could not stage native Continue input {mode}: {Raw(reading)}");
 		}

@@ -33,10 +33,13 @@
 				var rect = (RectTransform)button.transform;
 				var canvas = button.GetComponentInParent<Canvas>();
 				var point = RectTransformUtility.WorldToScreenPoint(canvas == null ? null : canvas.worldCamera, rect.TransformPoint(rect.rect.center));
-				var results = UIUtil.GetEventSystemRaycastResults(point);
-				var hit = results.Count > 0
-					&& (results[0].gameObject == button.gameObject || results[0].gameObject.transform.IsChildOf(rect));
-				next = new { x = point.x, y = point.y, hit, interactable = button.IsInteractable() };
+				bool Hits(Vector2 at) {
+					var results = UIUtil.GetEventSystemRaycastResults(at);
+					return results.Count > 0
+						&& (results[0].gameObject == button.gameObject || results[0].gameObject.transform.IsChildOf(rect));
+				}
+				next = new { x = point.x, y = point.y, hit = Hits(point), pointerHit = Hits(Input.mousePosition),
+					interactable = button.IsInteractable() };
 			}
 			break;
 		}
@@ -44,10 +47,16 @@
 		choices++;
 		if (button.gameObject.activeInHierarchy) { visible = true; }
 	}
-	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, halfHeight, floorY,
-		depth = world.biomeDepth, generating = world.generatingWorld, exists = world.worldExists,
-		bodyId = body.GetInstanceID(), bodyY = body.transform.position.y, body.alive, body.forceWalk,
-		jumpVelocity = body.rb.velocity.y, grounded = body.grounded,
+	const System.Reflection.BindingFlags instanceFields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+	var regen = typeof(WorldGeneration).GetField("doingRegen", instanceFields);
+	var jumpCooldown = typeof(Body).GetField("jumpCooldown", instanceFields);
+	var movingAllowed = typeof(Body).GetField("movingAllowed", instanceFields);
+	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, halfHeight, floorY, frame = Time.frameCount,
+		depth = world.biomeDepth, generating = world.generatingWorld, regenerating = regen != null && (bool)regen.GetValue(world), exists = world.worldExists,
+		bodyId = body.GetInstanceID(), bodyX = body.transform.position.x, bodyY = body.transform.position.y, body.alive, body.forceWalk,
+		jumpVelocity = body.rb.velocity.y, grounded = body.grounded, body.standing,
+		jumpCooldown = jumpCooldown?.GetValue(body), movingAllowed = movingAllowed?.GetValue(body),
+		jumpRequested = PlayerCamera.main.wantsJumpInput,
 		allowMovement = WorldGeneration.GetRunSettingBool("allowlayerendmovement"),
 		panelActive = panel.activeInHierarchy, choices, choicesVisible = visible, next });
 }))()

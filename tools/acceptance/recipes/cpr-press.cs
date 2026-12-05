@@ -1,5 +1,5 @@
 // recipe: cpr-press
-// args: mode=s control=s count=n
+// args: mode=s control=s count=n notBefore=n
 // serves: remote-medical-cpr (the wound view's CPR control rows: both channels, and the rhythm band's two edges)
 // returns: ok, mode, control, count, found, active, interactable, pressed, unscaledTime, error, detail
 //
@@ -10,12 +10,13 @@
 // from the panel's own object rather than from a pixel.
 //
 // `count` above 1 dispatches the presses in the SAME frame: the control measures its interval from real time, so that is
-// the rhythm band's FAST edge (a shove, half gain and a rib) and how this batch reads it. The SLOW edge is read by
-// single presses a driver round-trip apart, which are slower than 65 a minute and earn nothing.
+// the rhythm band's FAST edge (a shove, half gain and a rib). For single presses, `notBefore` is the earliest
+// operator-side Unity unscaled time. A poll before that frame only reads the control; it never stalls the game thread.
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
 	var control = {{s:control}};
 	var count = (int)({{n:count}});
+	var notBefore = (float)({{n:notBefore}});
 	var now = UnityEngine.Time.unscaledTime;
 	if (mode != "read" && mode != "press") { return "{\"ok\":false,\"error\":\"bad-mode\",\"detail\":\"mode must be read or press\"}"; }
 	if (control != "compress" && control != "breath") { return "{\"ok\":false,\"error\":\"bad-control\",\"detail\":\"control must be compress or breath\"}"; }
@@ -36,7 +37,7 @@
 		var button = child.GetComponent<UnityEngine.UI.Button>();
 		if (button != null) {
 			interactable = button.interactable;
-			if (mode == "press" && active && button.interactable) {
+			if (mode == "press" && active && button.interactable && now >= notBefore) {
 				for (var n = 0; n < count; n++) {
 					button.onClick.Invoke();
 					pressed++;

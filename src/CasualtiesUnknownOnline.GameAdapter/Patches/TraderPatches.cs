@@ -1,3 +1,8 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.Runtime.Protocol;
@@ -17,6 +22,36 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// </summary>
 internal static class TraderPatches
 {
+	[HarmonyPatch(typeof(TraderScript), "OnWillRenderObject")]
+	internal static class TraderRenderFluidPatch
+	{
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var code = instructions.ToList();
+			var stores = code.Where(instruction => instruction.opcode == OpCodes.Call
+				&& instruction.operand is MethodInfo method && method.DeclaringType == typeof(byte[,]) && method.Name == "Set")
+				.ToArray();
+			if (stores.Length != 1)
+			{
+				throw new InvalidOperationException("Expected one native trader render fluid store.");
+			}
+
+			stores[0].operand = AccessTools.Method(typeof(TraderRenderFluidPatch), nameof(WriteFluidCell));
+			return code;
+		}
+
+		// Native lifepods can sit on the bottom boundary; their trader seat is
+		// another seven blocks down. Guard only the cell write, not the rest of
+		// the native render callback (including local trader selection).
+		private static void WriteFluidCell(byte[,] fluid, int x, int y, byte value)
+		{
+			if ((uint)x < (uint)fluid.GetLength(0) && (uint)y < (uint)fluid.GetLength(1))
+			{
+				fluid[x, y] = value;
+			}
+		}
+	}
+
 	[HarmonyPatch(typeof(TraderScript), "Awake")]
 	internal static class TraderOriginPatch
 	{

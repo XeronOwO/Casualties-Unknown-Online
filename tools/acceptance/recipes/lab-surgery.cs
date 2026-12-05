@@ -26,7 +26,13 @@
 	var device = lab.surgicalDevice;
 	var view = Camera.main;
 	var target = view.WorldToScreenPoint(device != null ? device.transform.position : body.transform.position);
-	var hover = Physics2D.OverlapPoint(view.ScreenToWorldPoint(Input.mousePosition), LayerMask.GetMask("Item", "Ground", "Descriptor", "Limb"));
+	var pointer = view.ScreenToWorldPoint(Input.mousePosition);
+	var hover = Physics2D.OverlapPoint(pointer, LayerMask.GetMask("Item", "Ground", "Descriptor", "Limb"));
+	var pickup = Physics2D.OverlapPoint(pointer, LayerMask.GetMask("Item"));
+	if (pickup == null) pickup = Physics2D.OverlapPoint(pointer, LayerMask.GetMask("Body", "Limb"));
+	if (pickup == null) pickup = Physics2D.OverlapPoint(pointer, LayerMask.GetMask("Descriptor", "Ground"));
+	var raysAtPointer = UIUtil.GetEventSystemRaycastResults(null);
+	var usable = device != null ? device.GetComponent<UsableObject>() : null;
 	var main = MinigameBase.main;
 	var game = main != null ? main.currentMinigame as CargoMinigame : null;
 	var offset = Vector2.zero;
@@ -52,19 +58,30 @@
 		}
 	}
 	var center = main != null ? main.minigameScreen.position : Vector3.zero;
+	const System.Reflection.BindingFlags fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+	var queued = lab.announcer != null ? typeof(Talker).GetField("currentString", fields)?.GetValue(lab.announcer) as string : null;
 	return System.Text.Json.JsonSerializer.Serialize(new {
 		ok = true, bodyId = body.GetInstanceID(), bodyX = body.transform.position.x, bodyY = body.transform.position.y,
 		escape = lab.doingEscape, cargo = body.hasCargo, timer = lab.doTimer, ready = lab.canStartSurgery,
 		doorUnlocked = !lab.surgeryDoor.forceDisable,
 		announced = lab.announcerUi != null && !string.IsNullOrEmpty(lab.announcerUi.text),
+		escapeClock = (float)typeof(EndLabScript).GetField("timeSinceEscape", fields).GetValue(lab),
+		unityTime = Time.time, scaleTime = Time.timeScale, brainDying = body.brainDying, cutscene = WorldGeneration.world.cutsceneActive,
+		announcerEnabled = lab.announcer != null && lab.announcer.isActiveAndEnabled,
+		announcerQueued = queued?.Length ?? 0, announcerAge = lab.announcer != null ? typeof(Talker).GetField("timeSinceTalked", fields)?.GetValue(lab.announcer) : null,
 		deviceX = device != null ? device.transform.position.x : 0f,
 		deviceY = device != null ? device.transform.position.y : 0f,
 		screenX = target.x, screenY = target.y,
 		deviceHovered = hover != null && device != null && hover.gameObject == device.gameObject,
-	stage = game != null ? game.stage : -1, heldIndex, hoveredIndex,
-	panelSettled = game != null && main.minigameScreen.anchoredPosition.sqrMagnitude <= 4f,
+		deviceUsable = usable != null && Vector2.Distance(body.transform.position, usable.transform.position) < 10f * usable.rangeMultiplier,
+		pickupTarget = pickup != null ? pickup.gameObject.name : null,
+		pickupBlocksDevice = pickup == null || pickup.CompareTag("Player") || pickup.GetComponent<Item>() != null,
+		uiHits = raysAtPointer.Count, radialOpen = camera.radialOpen, conscious = body.conscious, allowUseItem = body.allowUseItem,
+		paused = PauseHandler.paused, frame = Time.frameCount,
+		stage = game != null ? game.stage : -1, heldIndex, hoveredIndex,
+		panelSettled = game != null && main.minigameScreen.anchoredPosition.sqrMagnitude <= 4f,
 		offsetX = offset.x, offsetY = offset.y, centerX = center.x, centerY = center.y,
-		handX = main != null ? main.handPos.x : 0f,
+		handX = main != null ? main.handPos.x : 0f, handY = main != null ? main.handPos.y : 0f,
 		scale = PlayerCamera.uiScale, targets, hitNames
 	});
 }))()

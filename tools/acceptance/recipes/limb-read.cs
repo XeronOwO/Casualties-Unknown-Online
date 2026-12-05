@@ -48,6 +48,8 @@
 	var distanceToHeart = 0;
 	var hasBody = true;
 	var componentText = "";
+	float? jumpSpeed = null;
+	float? armor = null;
 
 	if (source == "local" || source == "display") {
 		var body = (Body)null;
@@ -91,6 +93,10 @@
 		broken = limb.broken;
 		distanceToHeart = limb.distanceToHeart;
 		hasBody = limb.body != null;
+		if (source == "local" && hasBody && WorldGeneration.world != null) {
+			jumpSpeed = body.jumpSpeed;
+			armor = limb.GetArmorReduction();
+		}
 		if (limb.GetComponent<SplintLimb>() != null) { componentText = "SplintLimb"; }
 		if (limb.GetComponent<TourniquetScript>() != null) { componentText = componentText.Length > 0 ? componentText + ",TourniquetScript" : "TourniquetScript"; }
 		if (limb.GetComponent<ChilledLimb>() != null) { componentText = componentText.Length > 0 ? componentText + ",ChilledLimb" : "ChilledLimb"; }
@@ -127,6 +133,7 @@
 
 	return "{\"ok\":true,\"source\":\"" + source + "\",\"limb\":" + limbIndex
 		+ ",\"skinHealth\":" + num(skin) + ",\"bleedAmount\":" + num(bleed) + ",\"pain\":" + num(pain)
+		+ (jumpSpeed.HasValue && armor.HasValue ? ",\"jumpSpeed\":" + num(jumpSpeed.Value) + ",\"armorReduction\":" + num(armor.Value) : "")
 		+ (bandageSlowAmount.HasValue ? ",\"bandageSlowAmount\":" + num(bandageSlowAmount.Value) : "")
 		+ ",\"muscleHealth\":" + num(muscle) + ",\"shrapnel\":" + shrapnel
 		+ ",\"hasShrapnel\":" + (hasShrapnel ? "true" : "false")

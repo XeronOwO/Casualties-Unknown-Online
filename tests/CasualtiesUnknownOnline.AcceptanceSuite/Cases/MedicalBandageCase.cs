@@ -77,19 +77,25 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 				continue;
 			}
 
-			if (Number(reading, "skinHealth") < 50)
+			var skin = Number(reading, "skinHealth");
+			var armor = Number(reading, "armorReduction");
+			var jumpSpeed = Number(reading, "jumpSpeed");
+			// Limb.ImpactDamage needs force strictly above 2.6× jump speed to bleed and removes
+			// 0.33×force / armor skin on a hit. Use the current body's threshold, not a fixed
+			// force that may bruise one body and nearly sever another. Native randomness and
+			// potential bone injury still apply, so reject unsuitable limbs on readback.
+			var minimumForce = Math.Max(110, Math.Ceiling(jumpSpeed * 2.6) + 1);
+			var maximumForce = Math.Min(200, Math.Floor((skin - 30) * armor / 0.33));
+			if (!(skin >= 50 && armor > 0 && jumpSpeed > 0 && minimumForce <= maximumForce))
 			{
+				context.Note("native limb " + index + " cannot host a safe bleeding fixture hit: " + Raw(reading));
 				continue;
 			}
-
-			// Limb.ImpactDamage needs force above 2.6 times jump speed to start bleeding.
-			// The 200-force fixture left 1 skin health during the full run. Use a smaller hit
-			// and read the native wound before starting a treatment that should reduce bleeding.
 			var seeded = await context.MemberRecipeAsync(
 				"wound-seed",
 				cancellationToken,
 				("limb", index),
-				("force", "110"),
+				("force", minimumForce.ToString(CultureInfo.InvariantCulture)),
 				("infection", "0"))
 				.ConfigureAwait(false);
 			context.Read("wound-seed on limb " + index, seeded);

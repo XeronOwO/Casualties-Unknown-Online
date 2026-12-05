@@ -13,9 +13,12 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 		var start = await ReadAsync("start").ConfigureAwait(false);
 		Require(Flag(hostBefore, "ok") && !Flag(hostBefore, "escape") && Flag(start, "escape") && Flag(start, "cargo"),
 			"the laboratory bodies could not be prepared for the guest operation", start);
-		// The native coroutine waits five game seconds; heavily loaded clients
-		// can take longer than ten wall seconds without losing the announcement.
-		await WaitAsync(state => Flag(state, "announced"), "the native escape announcement did not appear", 25).ConfigureAwait(false);
+		// Native EscapeCoroutine waits five game seconds. One boxed run advanced
+		// only 3.16 game seconds in 25 wall seconds. Still require the actual text.
+		var announcement = await SampleAsync(state => Flag(state, "announced") || Flag(state, "brainDying"),
+			85, sampleIntervalMs: 850).ConfigureAwait(false);
+		Require(Flag(announcement, "announced"), "the native escape announcement did not appear", announcement);
+		context.Read("guest escape announcement", announcement);
 		await ReadAsync("entrance").ConfigureAwait(false);
 		await WaitAsync(state => Flag(state, "timer"), "the native entrance did not load the surgery room").ConfigureAwait(false);
 		await ReadAsync("anesthesia").ConfigureAwait(false);
@@ -40,9 +43,21 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 			var view = await ReadAsync().ConfigureAwait(false);
 			var target = Target(view, index);
 			var grab = await GrabAsync(view, index, Number(target, "x"), Number(target, "y")).ConfigureAwait(false);
-			await AimAsync(grab, Math.Sign(Number(target, "x")) * 380 - Number(grab, "offsetX"),
-				(index <= 2 ? 248 : -365) - Number(grab, "offsetY")).ConfigureAwait(false);
-			var loosened = await WaitAsync(state => Target(state, index) is { ValueKind: JsonValueKind.Object } control && !Flag(control, "active"),
+			var sign = Math.Sign(Number(target, "x"));
+			var y = index <= 2 ? 248 : -365;
+			var offsetX = Number(grab, "offsetX");
+			var offsetY = Number(grab, "offsetY");
+			// Line up with the native slot before pushing inward; the game pins X
+			// to the edge until Y is in range. Aim past the edge to allow hand shake.
+			await AimAsync(grab, sign * 455 - offsetX, y - offsetY).ConfigureAwait(false);
+			var aligned = await WaitAsync(state => ClampOpen(state, index)
+				|| Math.Abs(Number(state, "handY") + offsetY - y) < 10,
+				$"the guest's hand did not line up with clamp {index}").ConfigureAwait(false);
+			if (!ClampOpen(aligned, index))
+			{
+				await AimAsync(aligned, sign * 310 - offsetX, y - offsetY).ConfigureAwait(false);
+			}
+			var loosened = await WaitAsync(state => ClampOpen(state, index),
 				$"the guest's drag did not open clamp {index}").ConfigureAwait(false);
 			await KeyAsync("attack", "up").ConfigureAwait(false);
 			context.Read($"guest released clamp {index}", loosened);
@@ -72,8 +87,10 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 			context.Read($"guest attached hose {index - 5}", attached);
 		}
 
+		// Once both hoses are attached, native healing still has to advance from
+		// zero to >99 at 75 per game second. A slow run advanced only 0.8 s in 6 s.
 		var guest = await WaitAsync(state => Flag(state, "doorUnlocked") && Number(state, "stage") == -1,
-			"the guest's surgery did not finish and unlock its door").ConfigureAwait(false);
+			"the guest's surgery did not finish and unlock its door", seconds: 24).ConfigureAwait(false);
 		var host = await context.RecipeAsync("lab-surgery", cancellationToken, ("mode", "read")).ConfigureAwait(false);
 		context.Read("guest after surgery", guest);
 		context.Read("host after guest surgery", host);
@@ -86,25 +103,32 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 	private async Task<JsonElement?> OpenDeviceAsync()
 	{
 		JsonElement? opened = null;
-		for (var attempt = 0; attempt < 4; attempt++)
+		// Native hover and native pickup use different ray priorities. A hand
+		// or item can intercept pickup even while the device is highlighted.
+		(double X, double Y)[] offsets = [(0, 0), (0, 12), (12, 0), (-12, 0)];
+		for (var attempt = 0; attempt < offsets.Length; attempt++)
 		{
-			// Require the camera's screen target to settle and stay hovered across
-			// samples. A transient hover can vanish before the next game's input frame.
-			var x = double.NaN;
-			var y = double.NaN;
-			var aimed = await SampleAsync(state => Flag(state, "deviceHovered")
-					&& Math.Abs(Number(state, "screenX") - x) < 1
-					&& Math.Abs(Number(state, "screenY") - y) < 1, 6, async state =>
-				{
-					x = Number(state, "screenX");
-					y = Number(state, "screenY");
-					await PointAsync(x, y).ConfigureAwait(false);
-				}).ConfigureAwait(false);
-			Require(Flag(aimed, "deviceHovered") && Math.Abs(Number(aimed, "screenX") - x) < 1
-				&& Math.Abs(Number(aimed, "screenY") - y) < 1, "the pointer missed the settled surgery device", aimed);
+			var offset = offsets[attempt];
+			var before = await ReadAsync().ConfigureAwait(false);
+			await PointAsync(Number(before, "screenX") + offset.X, Number(before, "screenY") + offset.Y).ConfigureAwait(false);
+			var aimed = await SampleAsync(state => Number(state, "frame") > Number(before, "frame")
+				&& CanUseDevice(state), 2).ConfigureAwait(false);
+			context.Read($"device input attempt {attempt + 1}", aimed);
+			if (!CanUseDevice(aimed))
+			{
+				opened = aimed;
+				continue;
+			}
+
 			await KeyAsync("iteminteract", "down").ConfigureAwait(false);
-			opened = await SampleAsync(state => Number(state, "stage") == 0, 1).ConfigureAwait(false);
-			await KeyAsync("iteminteract", "up").ConfigureAwait(false);
+			try
+			{
+				opened = await SampleAsync(state => Number(state, "stage") == 0, 4).ConfigureAwait(false);
+			}
+			finally
+			{
+				await KeyAsync("iteminteract", "up").ConfigureAwait(false);
+			}
 			if (Number(opened, "stage") == 0)
 			{
 				return opened;
@@ -113,6 +137,10 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 
 		throw new AssertionException($"the interact binding did not open surgery: {opened}");
 	}
+
+	private static bool CanUseDevice(JsonElement? state) => Flag(state, "deviceHovered") && Flag(state, "deviceUsable")
+		&& Flag(state, "conscious") && Flag(state, "allowUseItem") && !Flag(state, "paused")
+		&& !Flag(state, "pickupBlocksDevice") && (Number(state, "uiHits") == 0 || Flag(state, "radialOpen"));
 
 	private async Task<JsonElement?> GrabAsync(JsonElement? view, int index, double x, double y)
 	{
@@ -168,9 +196,9 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 	}
 
 	private async Task<JsonElement?> SampleAsync(Func<JsonElement?, bool> ready, double seconds,
-		Func<JsonElement?, Task>? onWaiting = null)
+		Func<JsonElement?, Task>? onWaiting = null, int sampleIntervalMs = 100)
 	{
-		using var samples = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+		using var samples = new PeriodicTimer(TimeSpan.FromMilliseconds(sampleIntervalMs));
 		var watch = Stopwatch.StartNew();
 		JsonElement? state;
 		do
@@ -190,6 +218,9 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 		while (watch.Elapsed.TotalSeconds < seconds && await samples.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
 		return state;
 	}
+
+	private static bool ClampOpen(JsonElement? state, int index) =>
+		Target(state, index) is { ValueKind: JsonValueKind.Object } control && !Flag(control, "active");
 
 	private static JsonElement Target(JsonElement? state, int index) => Property(state, "targets") is { ValueKind: JsonValueKind.Array } items
 		? items.EnumerateArray().FirstOrDefault(item => Number(item, "index") == index)

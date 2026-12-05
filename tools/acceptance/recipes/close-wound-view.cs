@@ -52,11 +52,12 @@
 			{
 				close.Invoke(null, null);
 			}
-			else
+			// Closing CUO focus can be a no-op for the player's own wound view.
+			if (isOpen("woundView"))
 			{
 				camera.GetType().GetMethod("ToggleWoundView", Flags).Invoke(camera, new object[] { false });
 			}
-			closed.Add("woundview");
+			if (!isOpen("woundView")) closed.Add("woundview");
 		}
 	}
 	catch (System.Exception error) { problems.Add("woundview: " + (error.InnerException ?? error).Message); }

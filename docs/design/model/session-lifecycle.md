@@ -27,10 +27,10 @@ rejoined party to find the same world, the same items and the same progress.
   `role=Host, inWorld=true, runId=2`, member `role=Guest, inWorld=true, runId=2`, host log `IP-direct hosting opened over
   the solo world that is already running.`; ticket
   [host-cannot-host-after-continue.md](../../backlog/done/host-cannot-host-after-continue.md).
-- **Every run entry the game has asks the same first question.** `PreRunScript.StartRun` and `PreRunScript.LoadRun`
-  (`PreRunScript.cs:273-300`) both refuse while `PlayerPrefs.GetInt("didbasiccourse") == 0`, showing the tutorial warning and
-  hiding the run-settings screen instead — so "start a run", "continue a run" and the tutorial are one gate in the game, and a
-  CUO path that offers a run without passing it is offering something the game does not.
+- **The native menu owns the entry gate.** In retail `PreRunScript.cs:400-455`, Start, Continue and Tutorial all return when
+  `startedLoading` is true. Start and Continue also show the native tutorial warning and return when
+  `PlayerPrefs.GetInt("didbasiccourse") == 0`; Tutorial remains available. A refused host entry neither opens nor restores a
+  CUO run, and a guest follows only when its own menu starts loading. See the [native refusal readings](../../evidence/verification.md#native-tutorial-refusal-and-run-entry).
 - **The host's world is made with the preset the host named, applied by the game's own loader.** `RunSettings.presets` carries
   `normal`, `relaxed`, `paradise`, `desolate` and `unchipped` (`reversing/Assembly-CSharp/Assembly-CSharp/RunSettings.cs:183-317`: the five
   `presetName` assignments and the list assembly), and

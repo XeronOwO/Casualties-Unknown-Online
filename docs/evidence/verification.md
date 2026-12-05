@@ -63,11 +63,10 @@ subsequent IP handshake recovered the three-item body record, but the guest's
 overlapping scene transition left it in the menu. The following interrupted-save
 case could not repair that session and never reached its own archive assertion.
 
-The join-armed window now records that the guest is already out of the world when
-the window opens. The regression delivers an invite before the first pump, then
-proves that successful entry closes recovery and the later manual leave sends no
-ask. The host-pull window still waits to observe the guest's earlier world unload.
+The join-armed window records that the guest is already out of the world when it opens; the regression delivers an invite before the first pump and verifies successful entry closes recovery, with no ask on a later manual leave. The host-pull window still waits for the guest's earlier world unload.
 
+### Native tutorial refusal and run entry
+On retail game `26666273`, isolated IP host checks with `didbasiccourse=0` left the native menu open with its tutorial warning and no scene load. Release `a371e7f68` nevertheless changed run ID 0→2 in both checks: Start allocated a world directory, and Continue restored archive revision 1278 (426 world item rows, two saved characters) and armed invitations. Release `0.1.0+832e5f1d8f5ffc8947bc00e4df599e735504c47b` (41 DLLs, ZIP SHA-256 `AA78CB1148FFBF55D16F12FD7A55720B2397EBF2348C83ED2F87D23D2503522F`, 7,714 automated tests) kept run ID 0 and left the scratch archive files unchanged in both refusals. Calling Start twice, then Tutorial and Continue in the same loading frame with the tutorial gate unlocked, reached the world with run ID 2 and one archive. A locked IP guest likewise stayed in the native menu with the warning. Its CUO phase was `Starting` on `a371e7f68` and `Idle` on `832e5f1d8`; after unlocking the test fixture and explicitly rejoining, the guest entered the same run 2 as the host. On the same repaired build, the isolated IP host saved a fresh world with `/save`, left to the menu and continued the same-content revision 611. The live restore accepted all reported world facts, 77/77 enemies and 274 world-item entries, with zero logged errors. A separate archive from a different content set entered the world but refused one recipe row. The locked-course failure does not explain the earlier intermittent menu return on an unlocked guest.
 ### Follow-up selected cases
 
 On game `26666273`, the `f1c520f10` run passed world census after the first

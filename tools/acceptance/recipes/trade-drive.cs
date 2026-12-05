@@ -21,8 +21,8 @@
 //     creates the item on this side (Utils.Create + AutoPickUpItem) — the LOCAL creation half; the
 //     run reads the host's table with container-read mode=host. The two silent refusal gates
 //     (build.health < 200, valueGiven < price) are pre-read and reported through reason, so a
-//     refusal is never confused with a purchase. <type> is used by mode=create and mode=give only; the
-//     driver substitutes every declared argument, so pass a placeholder when another mode ignores it.
+//     refusal is never confused with a purchase. mode=carried reads identified copies of <type> across
+//     the native body's slots, containers and wearables. The driver substitutes every declared argument.
 // The id reader is a delegate over the const flags only: the evaluator's Mono REPL refuses a
 // delegate that captures a local. One eval.
 ((System.Func<string>)(() => {
@@ -45,6 +45,17 @@
 		}
 		return 0UL;
 	});
+	if (mode == "carried") {
+		var held = body.GetAllItemsThorough();
+		var ids = new System.Text.StringBuilder();
+		for (var i = 0; i < held.Count; i++) {
+			var item = held[i];
+			if (item == null || item.id != type || idOf(item) == 0UL) { continue; }
+			if (ids.Length != 0) { ids.Append(','); }
+			ids.Append('"').Append(idOf(item).ToString(inv)).Append('"');
+		}
+		return "{\"ok\":true,\"ids\":[" + ids + "]}";
+	}
 	var found = UnityEngine.Object.FindObjectsOfType(typeof(TraderScript));
 	if (found == null || found.Length == 0) { return "{\"ok\":false,\"error\":\"no-trader\",\"detail\":\"no TraderScript is in this scene\"}"; }
 	TraderScript trader = null;
@@ -54,6 +65,10 @@
 		if (candidate == null) { continue; }
 		var distance = UnityEngine.Vector2.Distance(candidate.transform.position, body.transform.position);
 		if (trader == null || distance < best) { trader = candidate; best = distance; }
+	}
+	var camera = PlayerCamera.main;
+	if (camera.tradeMenu != null && camera.tradeMenu.activeSelf && camera.currentTrader != null) {
+		trader = camera.currentTrader;
 	}
 	var stock = trader.items != null ? trader.items.Count : 0;
 	var buildHealth = -1;
@@ -199,6 +214,13 @@
 	var stockBefore = stock;
 	var before = body.GetAllItemsThorough();
 	var beforeCount = before.Count;
+	var beforeIds = new System.Text.StringBuilder();
+	for (var i = 0; i < before.Count; i++) {
+		var item = before[i];
+		if (item == null || item.id != entry.id || idOf(item) == 0UL) { continue; }
+		if (beforeIds.Length != 0) { beforeIds.Append(','); }
+		beforeIds.Append('"').Append(idOf(item).ToString(inv)).Append('"');
+	}
 	var buyDetail = "";
 	try { trader.TryPurchase(entry); }
 	catch (System.Exception e) { buyDetail = (e.GetType().Name + ": " + e.Message).Replace("\\", "/").Replace("\"", "'"); }
@@ -237,6 +259,7 @@
 		+ ",\"stockAfter\":" + stockAfter.ToString(inv)
 		+ ",\"stockRemoved\":" + (stockRemoved ? "true" : "false")
 		+ ",\"beforeCount\":" + beforeCount.ToString(inv)
+		+ ",\"beforeIds\":[" + beforeIds + "]"
 		+ ",\"afterCount\":" + after.Count.ToString(inv)
 		+ ",\"bought\":" + (bought ? "true" : "false")
 		+ ",\"reason\":\"" + buyReason + "\""

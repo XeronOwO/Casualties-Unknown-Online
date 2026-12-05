@@ -4,18 +4,16 @@ using System.Text.Json;
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
 /// <summary>
-/// The trader: standing at one and pressing the game's own interact key opens the trade screen, the price of
-/// the stock and the credit the trader remembers are the game's own, an unaffordable purchase is refused
-/// without taking anything, and an affordable one puts the item in the bag and spends exactly its price.
-/// The player's entry is the interact key; the two trade actions are the screen's own buttons
-/// (<c>TraderScript.GiveItem</c> and <c>TraderScript.TryPurchase</c>), which is the same pair the buttons call.
+/// From native trading distance, the fixture invokes the menu's native use call, then exercises the same
+/// give and purchase methods as the buttons. An unaffordable purchase takes nothing; an affordable one
+/// delivers one item to the buyer and spends exactly the native price.
 /// </summary>
 internal sealed class TraderCase : AcceptanceCase
 {
 	public override string Name => "trader";
 
 	/// <summary>The purchase lands in the buyer's own body through the game's auto-pickup, container or hand slot.</summary>
-	public override CaseLeftovers Leaves => CaseLeftovers.Bag | CaseLeftovers.Hands;
+	public override CaseLeftovers Leaves => CaseLeftovers.Bag | CaseLeftovers.Hands | CaseLeftovers.Position;
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
@@ -29,7 +27,10 @@ internal sealed class TraderCase : AcceptanceCase
 		// trader through the pointer first, and that pointer path reads the native cursor this driver cannot move
 		// (measured: the drag path entered with usable=false at a trader three units away), so the recipe sets the
 		// same field and the screen, the prices and the purchase stay the game's own.
-		var opened = await context.RecipeAsync("trader-use", cancellationToken).ConfigureAwait(false);
+		var placed = await context.RecipeAsync("trader-use", cancellationToken, ("mode", "place")).ConfigureAwait(false);
+		context.Read("native trade reach setup", placed);
+		Require(Boolean(placed, "ok") && Number(placed, "distance") < 6, "no reachable standing point beside the trader: " + Raw(placed));
+		var opened = await context.RecipeAsync("trader-use", cancellationToken, ("mode", "open")).ConfigureAwait(false);
 		context.Read("after the use call", opened);
 		Require(Boolean(opened, "ok"), "the trader refused its own use call: " + Raw(opened));
 		Require(Boolean(opened, "menuOpen"), "the trader's own use call did not open the game's trade screen: " + Raw(opened));
@@ -67,17 +68,26 @@ internal sealed class TraderCase : AcceptanceCase
 		var bought = await context.RecipeAsync("trade-drive", cancellationToken, ("mode", "buy"), ("index", target.ToString(CultureInfo.InvariantCulture)), ("type", "")).ConfigureAwait(false);
 		context.Read("purchase", bought);
 		Require(Boolean(bought, "bought"), $"the trader refused a purchase its own credit covered (credit {creditAfterGive:0}, price {targetPrice:0}): {Raw(bought)}");
-		// The bag fills on the game's own next tick: poll it instead of reading the purchase reply once
-		// (measured 2026-11-25: a run read 2 -> 2 straight after a purchase that did land).
-		var bagAfter = Number(bought, "afterCount");
-		for (var poll = 0; poll < 5 && bagAfter != Number(bought, "beforeCount") + 1; poll++)
+		// The native purchase can replace a wearable without changing the total.
+		// Read the new instance of this offer across slots, containers and wearables.
+		var beforeIds = ItemIds(bought, "beforeIds");
+		var type = bought!.Value.GetProperty("boughtType").GetString()!;
+		var acquired = Array.Empty<string>();
+		using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
+		for (var poll = 0; poll < 8; poll++)
 		{
-			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-			var bag = await context.RecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
-			bagAfter = Number(bag, "filled");
+			var carried = await context.RecipeAsync("trade-drive", cancellationToken, ("mode", "carried"), ("index", "0"), ("type", type)).ConfigureAwait(false);
+			acquired = ItemIds(carried, "ids").Except(beforeIds).ToArray();
+			if (acquired.Length != 0)
+			{
+				context.Read("purchased item on the buyer", carried);
+				break;
+			}
+
+			await timer.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false);
 		}
 
-		Require(bagAfter == Number(bought, "beforeCount") + 1, $"the purchase did not put one item in the bag: {Number(bought, "beforeCount"):0} -> {bagAfter:0}: " + Raw(bought));
+		Require(acquired.Length == 1, $"the purchase gave the buyer {acquired.Length} new {type} instance(s), expected one: " + Raw(bought));
 		Require(Number(bought, "stockAfter") == stockBefore - 1, $"the purchase did not take the entry out of the trader's stock: {stockBefore:0} -> {Number(bought, "stockAfter"):0}");
 		// `valueGiven` on the reply is the credit the trade spent from, and `valueBefore` is what it was before the
 		// purchase; the difference must be exactly the price the trader's own ItemPrice named.
@@ -85,6 +95,12 @@ internal sealed class TraderCase : AcceptanceCase
 		Require(Math.Abs(spent - targetPrice) < 0.01, $"the purchase spent {spent:0.##} where the game's own price was {targetPrice:0.##}");
 
 	}
+
+	private static string[] ItemIds(JsonElement? reading, string property) =>
+		reading is { ValueKind: JsonValueKind.Object } element && element.TryGetProperty(property, out var values)
+			&& values.ValueKind == JsonValueKind.Array
+			? values.EnumerateArray().Select(value => value.GetString()!).ToArray()
+			: throw new AssertionException($"the reading has no item IDs '{property}': {Raw(reading)}");
 
 	private static bool Boolean(JsonElement? reading, string property) =>
 		reading is { ValueKind: JsonValueKind.Object } element

@@ -47,18 +47,35 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 			var y = index <= 2 ? 248 : -365;
 			var offsetX = Number(grab, "offsetX");
 			var offsetY = Number(grab, "offsetY");
-			// Line up with the native slot before pushing inward; the game pins X
-			// to the edge until Y is in range. Aim past the edge to allow hand shake.
-			await AimAsync(grab, sign * 455 - offsetX, y - offsetY).ConfigureAwait(false);
-			var aligned = await WaitAsync(state => ClampOpen(state, index)
-				|| Math.Abs(Number(state, "handY") + offsetY - y) < 10,
-				$"the guest's hand did not line up with clamp {index}").ConfigureAwait(false);
-			if (!ClampOpen(aligned, index))
+			// The game pins X at the edge until the held clamp crosses the slot's
+			// Y band. Pain moves the native hand away from the staged pointer; use
+			// the actual held position to steer it, without changing native state.
+			var pointerY = y - offsetY;
+			var lastAim = Number(grab, "unityTime");
+			var pushing = false;
+			await AimAsync(grab, sign * 455 - offsetX, pointerY).ConfigureAwait(false);
+			var loosened = await SampleAsync(state => ClampOpen(state, index), 10, async state =>
 			{
-				await AimAsync(aligned, sign * 310 - offsetX, y - offsetY).ConfigureAwait(false);
-			}
-			var loosened = await WaitAsync(state => ClampOpen(state, index),
-				$"the guest's drag did not open clamp {index}").ConfigureAwait(false);
+				Require(Number(state, "heldIndex") == index, $"the guest lost its grip on clamp {index}", state);
+				var clock = Number(state, "unityTime");
+				if (clock - lastAim < 0.35)
+				{
+					return;
+				}
+
+				var error = y - Number(Target(state, index), "y");
+				var aligned = Math.Abs(error) < 12;
+				if (aligned && pushing)
+				{
+					return;
+				}
+
+				pushing |= aligned;
+				pointerY = Math.Clamp(pointerY + Math.Clamp(error * 0.7, -24, 24), y - offsetY - 64, y - offsetY + 64);
+				await AimAsync(state, sign * (pushing ? 310 : 455) - offsetX, pointerY).ConfigureAwait(false);
+				lastAim = clock;
+			}).ConfigureAwait(false);
+			Require(ClampOpen(loosened, index), $"the guest's drag did not open clamp {index}", loosened);
 			await KeyAsync("attack", "up").ConfigureAwait(false);
 			context.Read($"guest released clamp {index}", loosened);
 		}

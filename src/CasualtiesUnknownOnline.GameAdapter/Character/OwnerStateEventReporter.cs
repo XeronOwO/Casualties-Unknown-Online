@@ -12,9 +12,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Character;
 /// that decides when a rise in a limb's bleed is an injury the owner must report.
 /// </summary>
 /// <remarks>
-/// Its own type because the trigger owns three pieces of state (which body it is watching, the last posted bleed set, and the host row's apply counter) and
-/// because the payload is the one capture the owner-state event has: keeping the baseline next to the payload it decides about is what stops a rise from being
-/// re-baselined by the host's own authority push.
+/// Tracks the current body's bleed baseline and captures the same owner-state payload for each trigger.
+/// Host writes advance the baseline explicitly; a frame counter cannot distinguish a local wound from a host write.
 /// </remarks>
 internal sealed class OwnerStateEventReporter(
 	ISessionControl session,
@@ -25,7 +24,6 @@ internal sealed class OwnerStateEventReporter(
 {
 	private Body? _injuryBody; // Unity object — ==
 	private float[] _injuryBleedBaseline = [];
-	private int _lastRowApplyCount;
 
 	/// <summary>
 	/// The local body's limb latch changed (BreakBone/MendBone/Dislocate/UnDislocate/Dismember — the patch verified the write): capture the body's FULL post-event
@@ -80,14 +78,20 @@ internal sealed class OwnerStateEventReporter(
 		log.LogInformation("[LimbEvent] reported local owner state ({Reason}).", reason);
 	}
 
-	/// <summary>
-	/// Detect a local injury: the owner's own simulation raised a limb's bleed. A RISE is the one change the plain report may not carry (the host owns the value),
-	/// so it is reported at once as the full owner state. Two things are deliberately NOT injuries: the HOST's own authority push (a row raised the value —
-	/// absorbed by the apply counter) and the value a restore just wrote (the baseline is cleared across a restore). The check runs per frame, not at the row rate, so
-	/// the next 10 Hz row cannot overwrite a rise before it is seen.
-	/// </summary>
-	/// <returns>True when a rise rose this frame and the caller must send the owner-state event.</returns>
-	internal bool TrackInjury(Body body, int appliedRowCount)
+	/// <summary>Report a local bleed rise on the frame pump or before a host write can erase it.</summary>
+	internal void ReportInjury(Body body)
+	{
+		var previous = _injuryBleedBaseline;
+		var comparable = ReferenceEquals(_injuryBody, body) && previous.Length == body.limbs.Length;
+		RebaseInjury(body);
+		if (comparable && PlayerInjuryRule.AnyBleedRose(previous, _injuryBleedBaseline))
+		{
+			ReportOwnerStateEvent(body, "injury");
+		}
+	}
+
+	/// <summary>Start a baseline from a sampled body, including after a host write that must not be echoed.</summary>
+	internal void RebaseInjury(Body body)
 	{
 		var limbs = body.limbs;
 		var current = new float[limbs.Length];
@@ -96,29 +100,11 @@ internal sealed class OwnerStateEventReporter(
 			current[i] = limbs[i].bleedAmount;
 		}
 
-		if (!ReferenceEquals(_injuryBody, body) || _injuryBleedBaseline.Length != limbs.Length)
-		{
-			_injuryBody = body;
-			_injuryBleedBaseline = current;
-			_lastRowApplyCount = appliedRowCount;
-			return false; // a fresh body has no injury to report yet
-		}
-
-		if (appliedRowCount != _lastRowApplyCount)
-		{
-			// The host pushed its authoritative values (or an event it arbitrated). Those raises are the host's, not a new local wound: adopt them as the baseline
-			// and do not report.
-			_lastRowApplyCount = appliedRowCount;
-			_injuryBleedBaseline = current;
-			return false;
-		}
-
-		var rose = PlayerInjuryRule.AnyBleedRose(_injuryBleedBaseline, current);
+		_injuryBody = body;
 		_injuryBleedBaseline = current;
-		return rose;
 	}
 
-	/// <summary>Drop the injury baseline: a restore writes limb state, and a rise it causes is not an owner-judged wound.</summary>
+	/// <summary>Drop the baseline across a restore or body/session exit.</summary>
 	internal void ResetInjury() => _injuryBody = null;
 
 	private LimbStateEventMsg Capture(Body body) =>

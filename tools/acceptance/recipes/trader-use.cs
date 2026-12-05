@@ -1,5 +1,5 @@
 // recipe: trader-use
-// args: none
+// args: mode=s
 // serves: the trader row's entry — opening the trade screen through the same call the game's own interact
 //         path ends in (TraderScript.OnUse), on the nearest trader that stocks something
 // returns: ok, menuOpen, menuBefore, name, x, y, distance, itemCount, cheapestIndex, cheapestPrice, valueGiven, detail
@@ -11,6 +11,7 @@
 // pointer half is recorded as the row's residual in the ticket rather than pretended to work.
 ((System.Func<string>)(() => {
 	var inv = System.Globalization.CultureInfo.InvariantCulture;
+	var mode = {{s:mode}};
 	var body = PlayerCamera.main != null ? PlayerCamera.main.body : null;
 	if (body == null) { return "{\"ok\":false,\"error\":\"no-local-body\"}"; }
 	var all = UnityEngine.Object.FindObjectsOfType(typeof(TraderScript));
@@ -18,11 +19,41 @@
 	var best = -1.0f;
 	for (var i = 0; i < all.Length; i++) {
 		var candidate = all[i] as TraderScript;
-		if (candidate == null || candidate.items == null || candidate.items.Count == 0) { continue; }
+		if (candidate == null || candidate.hostile || candidate.items == null || candidate.items.Count == 0) { continue; }
+		var build = candidate.GetComponent<BuildingEntity>();
+		if (build == null || build.health <= 200f) { continue; }
 		var far = UnityEngine.Vector2.Distance(candidate.transform.position, body.transform.position);
 		if (nearest == null || far < best) { nearest = candidate; best = far; }
 	}
 	if (nearest == null) { return "{\"ok\":false,\"error\":\"no-trader\"}"; }
+	var ground = UnityEngine.LayerMask.GetMask("Ground");
+	var origin = (UnityEngine.Vector2)nearest.transform.position;
+	var from = (UnityEngine.Vector2)body.transform.position;
+	var foot = UnityEngine.Physics2D.Linecast(from, origin, ground);
+	var clear = !foot || UnityEngine.Physics2D.OverlapPoint(origin, ground) != null;
+	if (mode == "place") {
+		if (best < 6f && clear) {
+			return "{\"ok\":true,\"distance\":" + best.ToString(inv) + ",\"moved\":false}";
+		}
+		// Fixture only: find a walkable spot in the native interaction radius.
+		// Do not move the trader or bypass the pickup checks.
+		var choices = new[] { -2f, 2f, -3.5f, 3.5f, -1f, 1f };
+		for (var i = 0; i < choices.Length; i++) {
+			var above = origin + new UnityEngine.Vector2(choices[i], 2f);
+			var seat = UnityEngine.Physics2D.Raycast(above, UnityEngine.Vector2.down, 5f, ground);
+			if (!seat) { continue; }
+			var position = seat.point + UnityEngine.Vector2.up * 1.2f;
+			if (UnityEngine.Vector2.Distance(position, origin) >= 5f
+				|| UnityEngine.Physics2D.OverlapCircle(position, 0.35f, ground) != null
+				|| (UnityEngine.Physics2D.Linecast(position, origin, ground) && UnityEngine.Physics2D.OverlapPoint(origin, ground) == null)) { continue; }
+			body.transform.position = new UnityEngine.Vector3(position.x, position.y, body.transform.position.z);
+			UnityEngine.Physics2D.SyncTransforms();
+			return "{\"ok\":true,\"x\":" + position.x.ToString(inv) + ",\"y\":" + position.y.ToString(inv)
+				+ ",\"distance\":" + UnityEngine.Vector2.Distance(position, origin).ToString(inv) + "}";
+		}
+		return "{\"ok\":false,\"error\":\"no-clear-standing-point\",\"distance\":" + best.ToString(inv) + "}";
+	}
+	if (best >= 6f || !clear) { return "{\"ok\":false,\"error\":\"not-in-trade-reach\",\"distance\":" + best.ToString(inv) + "}"; }
 	var menuBefore = (PlayerCamera.main.tradeMenu != null && PlayerCamera.main.tradeMenu.activeSelf) ? "true" : "false";
 	// The game opens its trade screen only when the camera already holds a trader
 	// (PlayerCamera.ToggleTradeMenu returns while `currentTrader` is null), and the pointer path that sets that

@@ -23,43 +23,51 @@ internal sealed class LocalVitalsApplier(ISessionControl session)
 {
 	private Body? _localBody;
 
-	/// <summary>
-	/// How many rows this client has applied to its own body. The injury detector reads it to tell
-	/// the host's own authority raise (a row whose value must not look like a new local injury) from
-	/// a rise the owner judged between rows.
-	/// </summary>
-	internal int AppliedCount { get; private set; }
-
 	/// <summary>The pump's per-frame hand-over of the live local body.</summary>
 	internal void TrackLocalBody(Body? localBody) => _localBody = localBody;
 
-	/// <summary>Apply one row: the values the host owns, and nothing terminal.</summary>
-	internal void Apply(PlayerVitalsMsg msg)
+	/// <summary>Report any unobserved local wound, then apply the host-owned values.</summary>
+	internal void Apply(PlayerVitalsMsg msg, OwnerStateEventReporter ownerState, bool restorePending)
 	{
-		if (_localBody == null || msg.SteamId != session.LocalSteamId) // Unity object — ==
+		var body = _localBody;
+		if (body == null || msg.SteamId != session.LocalSteamId) // Unity object — ==
 		{
 			return;
 		}
 
-		_localBody.bloodVolume = msg.BloodVolume;
+		// Network receive can run before the frame's injury check. Without this sample the
+		// next valid host row can erase a wound the host does not yet know about.
+		if (!restorePending)
+		{
+			ownerState.ReportInjury(body);
+		}
+
+		body.bloodVolume = msg.BloodVolume;
 		// The panel's l/m line and the moodles read this derived value; the body's own update
 		// recomputes it from the (host-applied) limb values between rows, so the row only has to
 		// seed it here.
-		_localBody.totalBleedSpeed = msg.TotalBleedSpeed;
+		body.totalBleedSpeed = msg.TotalBleedSpeed;
 		foreach (var row in msg.Limbs)
 		{
-			if (row.Index < 0 || row.Index >= _localBody.limbs.Length)
+			if (row.Index < 0 || row.Index >= body.limbs.Length)
 			{
 				continue;
 			}
 
-			var limb = _localBody.limbs[row.Index]; // Unity object — ==
+			var limb = body.limbs[row.Index]; // Unity object — ==
 			if (limb != null)
 			{
 				limb.bleedAmount = row.BleedAmount;
 			}
 		}
 
-		AppliedCount++;
+		if (restorePending)
+		{
+			ownerState.ResetInjury();
+		}
+		else
+		{
+			ownerState.RebaseInjury(body);
+		}
 	}
 }

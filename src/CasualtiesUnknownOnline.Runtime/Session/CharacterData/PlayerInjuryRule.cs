@@ -3,12 +3,10 @@ using System.Collections.Generic;
 namespace CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 
 /// <summary>
-/// The trigger rule for the owner's injury event: a limb's bleed rose since the last check. The
-/// host's own continuous model can only DECAY a limb's bleed (native <c>Limb.Update</c> clamps and
-/// decays, it never adds), and the 10 Hz row can only lower it — so a rise is a client-judged
-/// injury (a trap, an explosion, a fall, a native wound) that the plain report is not allowed to
-/// carry. The event then sends the owner's full post-injury limb/body state so the host's model
-/// starts from the wound instead of erasing it.
+/// The trigger rule for the owner's injury event: a limb's bleed rose since the last check.
+/// The adapter samples before an authoritative vitals write and bases the next check on what
+/// was actually written, so a rise from the host does not count as a new injury. The plain
+/// report cannot seed the host's model with a local wound; the owner-state event can.
 ///
 /// <para>
 /// A tiny epsilon keeps float noise and the decay/rounding of the host row out of the trigger; the

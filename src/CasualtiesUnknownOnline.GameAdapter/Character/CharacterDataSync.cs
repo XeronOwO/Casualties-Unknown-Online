@@ -145,7 +145,7 @@ internal sealed class CharacterDataSync(
 		_characterData.CharacterDataReceived += OnCharacterDataReceived;
 		_characterData.HostCharacterDataReceived += OnHostCharacterDataReceived;
 		_characterData.LimbStateEventReceived += OnLimbStateEventReceived;
-		_characterData.PlayerVitalsReceived += _vitals.Apply;
+		_characterData.PlayerVitalsReceived += OnPlayerVitalsReceived;
 	}
 
 	internal void Unbind()
@@ -153,8 +153,10 @@ internal sealed class CharacterDataSync(
 		_characterData.CharacterDataReceived -= OnCharacterDataReceived;
 		_characterData.HostCharacterDataReceived -= OnHostCharacterDataReceived;
 		_characterData.LimbStateEventReceived -= OnLimbStateEventReceived;
-		_characterData.PlayerVitalsReceived -= _vitals.Apply;
+		_characterData.PlayerVitalsReceived -= OnPlayerVitalsReceived;
 	}
+
+	private void OnPlayerVitalsReceived(PlayerVitalsMsg msg) => _vitals.Apply(msg, OwnerState, RestoreRunner.RestorePending);
 
 	/// <summary>A limb-latch event arrived (report or relay) — update the owner's fact-table entry and re-render its clone (the dedicated event is the trigger; the 1 Hz snapshot is the fallback).</summary>
 	private void OnLimbStateEventReceived(ulong sender, LimbStateEventMsg msg)
@@ -208,6 +210,7 @@ internal sealed class CharacterDataSync(
 			limb.skinHealAmount = match.SkinHealAmount;
 		}
 
+		OwnerState.RebaseInjury(body);
 		_log.LogInformation("[LimbEvent] applied the host's record to the local body ({Limbs} limbs).", msg.Limbs.Count);
 	}
 
@@ -336,10 +339,7 @@ internal sealed class CharacterDataSync(
 			}
 		}
 
-		if (OwnerState.TrackInjury(localBody, _vitals.AppliedCount))
-		{
-			OwnerState.ReportOwnerStateEvent(localBody, "injury");
-		}
+		OwnerState.ReportInjury(localBody);
 
 		var nowMs = Environment.TickCount;
 		if (nowMs < _nextCharacterReportMs)
@@ -466,6 +466,8 @@ internal sealed class CharacterDataSync(
 	internal void ResetSessionState()
 	{
 		_healResetReports.Clear();
+		_vitals.TrackLocalBody(null);
+		_ownerState?.ResetInjury();
 		RestoreRunner.Clear();
 		_factTable.Clear();
 		_favouriteMarks.Reset();
@@ -477,9 +479,10 @@ internal sealed class CharacterDataSync(
 	/// <summary>Leaving the world (death, menu) — push a final snapshot so the host's save carries the state at the moment of leaving, not the last 1 Hz report (a death → re-enter cycle would otherwise restore the pre-death state).</summary>
 	internal void NotifyBodyLeft(Body prevBody)
 	{
-		// The result belongs to the body that left: re-offering it on a later body would write a
-		// stale health/limb set onto the new one.
+		// Neither a pending reset nor a vitals row may follow the body out of the world.
 		_healResetReports.Clear();
+		_vitals.TrackLocalBody(null);
+		_ownerState?.ResetInjury();
 
 		// A body that took the restore's first pass is leaving: the second pass can never complete
 		// on it, and a later body must not receive HALF a restore. When nothing was dropped and

@@ -140,15 +140,25 @@ public class WorldRunStateProjectionTests
 		Assert.Equal(0, KernelDomainWireMapper.FromWireRun(new WireRunState()).EndlessLoops);
 	}
 
-	[Fact]
-	public void RunBaseline_PreservesTheStructurePlacementModeAndDefaultsOlderWorlds()
+	[Theory]
+	[InlineData(false, false)]
+	[InlineData(true, false)]
+	[InlineData(true, true)]
+	public void RunBaseline_PreservesBothIndependentPlacementModes(bool holdStructures, bool useSpawnHeight)
 	{
-		var run = WorldRunStateMapper.ToRunState(7, new WorldStartParams { HoldStructureBodies = true });
+		var run = WorldRunStateMapper.ToRunState(7, new WorldStartParams
+		{
+			HoldStructureBodies = holdStructures,
+			UseSpawnHeightForTraps = useSpawnHeight,
+		});
 		var wire = KernelDomainWireMapper.ToWireRun(run);
 		var projected = WorldRunStateMapper.ToWorldStartParams(KernelDomainWireMapper.FromWireRun(wire));
 
-		Assert.True(projected.HoldStructureBodies);
-		Assert.False(WorldRunStateMapper.ToWorldStartParams(KernelDomainWireMapper.FromWireRun(new WireRunState())).HoldStructureBodies);
+		Assert.Equal(holdStructures, projected.HoldStructureBodies);
+		Assert.Equal(useSpawnHeight, projected.UseSpawnHeightForTraps);
+		var older = WorldRunStateMapper.ToWorldStartParams(KernelDomainWireMapper.FromWireRun(new WireRunState { HoldStructureBodies = true }));
+		Assert.True(older.HoldStructureBodies);
+		Assert.False(older.UseSpawnHeightForTraps);
 	}
 
 	/// <summary>

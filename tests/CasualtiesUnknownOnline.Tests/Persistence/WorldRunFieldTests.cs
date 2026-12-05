@@ -285,15 +285,21 @@ public sealed class WorldRunFieldTests
 		Assert.False(Directory.Exists(fixture.Repository.Workspace.LiveDirectory(fixture.WorldId)));
 	}
 
-	[Fact]
-	public void Continue_HandsTheRestoredRunFieldsToTheNativeApplier()
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void Continue_HandsTheRestoredRunFieldsToTheNativeApplier(bool useSpawnHeight)
 	{
 		var cutNative = new FakeNativeWorldFacts();
 		cutNative.SeedRunFields(6f, 7f, 88.5f, Recipe(2, madeBefore: true, intValue: 0));
 
 		using var fixture = WorldSaveFixture.Create("run-fields-continue", nativeWorldFacts: cutNative);
 		Assert.True(fixture.Service.TryBeginRun(isTutorial: false));
-		var sourceRun = Run(layerIndex: 3, loot: 6f, trap: 7f) with { HoldStructureBodies = true };
+		var sourceRun = Run(layerIndex: 3, loot: 6f, trap: 7f) with
+		{
+			HoldStructureBodies = true,
+			UseSpawnHeightForTraps = useSpawnHeight,
+		};
 		Assert.True(fixture.Kernel.TryStartRun(HostId, sourceRun, out _, out _));
 		Assert.True(Cut(fixture).Captured);
 		Assert.True(fixture.Repository.Repository.SetLastOpenedWorld(fixture.WorldId));
@@ -318,6 +324,7 @@ public sealed class WorldRunFieldTests
 		Assert.Equal(6f, run!.LootRarityMultiplier);
 		Assert.Equal(7f, run.TrapRarityMultiplier);
 		Assert.True(run.HoldStructureBodies);
+		Assert.Equal(useSpawnHeight, run.UseSpawnHeightForTraps);
 		Assert.DoesNotContain("native run fields", outcome.Summary, StringComparison.Ordinal);
 	}
 

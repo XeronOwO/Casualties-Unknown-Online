@@ -65,9 +65,8 @@ internal static class AdapterCapabilityCatalog
 				typeof(WorldGenerationGenerateWorldPatch), typeof(WorldGenerationUpdatePatch), typeof(WorldGenerationGenerateOresPatch),
 				typeof(WorldGenerationPlaceCrystalsPatch), typeof(WorldGenerationGetBlockInfoPatch), typeof(WorldGenerationSetBlockPatch),
 				typeof(WorldGenerationDamageBlockPatch), typeof(WorldGenerationStructureDistributionPatch), typeof(GeneratedStructureBodiesPatch),
-				// Diagnostic only: names what the generator placed, so a restore whose stream matches but whose
-				// layout does not can be compared row by row (see the patch's own doc).
-				typeof(WorldGenPlacementProbePatch),
+				// The native spawn height is a generation input, not the later physics pose.
+				typeof(BodyPlaceBodyPatch), typeof(WorldGenPlacementProbePatch),
 				// The end-of-layer choice: the panel's own click and the descent sink it
 				// reaches (a member's choice is reported; the pod's and the console's own
 				// descents keep the game's semantics), and the panel's "Save and exit",

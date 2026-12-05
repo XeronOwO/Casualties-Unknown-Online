@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using HarmonyLib;
 using UnityEngine;
@@ -8,9 +10,8 @@ using Random = UnityEngine.Random;
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
-/// Compares native distribution calls when an acceptance run enables placement tracing.
-/// The trap branch uses the local body's height as the upper bound for its candidates.
-/// Accepted candidates consume additional random draws for placement offsets, rotation and flips.
+/// Preserve the native trap bound's spawn height across physics frames; the run baseline
+/// chooses whether to use it. The same placement hook retains opt-in acceptance tracing.
 /// </summary>
 [HarmonyPatch(typeof(WorldGeneration), nameof(WorldGeneration.DistributeEntities))]
 internal static class WorldGenPlacementProbePatch
@@ -50,8 +51,32 @@ internal static class WorldGenPlacementProbePatch
 		var raycast = AccessTools.Method(typeof(Physics2D), nameof(Physics2D.Raycast), [typeof(Vector2), typeof(Vector2), typeof(float), typeof(int)]);
 		var traceOverlap = AccessTools.Method(typeof(WorldGenPlacementProbePatch), nameof(TraceOverlap));
 		var traceRaycast = AccessTools.Method(typeof(WorldGenPlacementProbePatch), nameof(TraceRaycast));
-		foreach (var instruction in instructions)
+		var body = AccessTools.PropertyGetter(typeof(WorldGeneration), "body");
+		var transform = AccessTools.PropertyGetter(typeof(Component), nameof(Component.transform));
+		var position = AccessTools.PropertyGetter(typeof(Transform), nameof(Transform.position));
+		var y = AccessTools.Field(typeof(Vector3), nameof(Vector3.y));
+		var readHeight = AccessTools.Method(typeof(GeneratedTrapHeight), nameof(GeneratedTrapHeight.Read));
+		var code = instructions.ToList();
+		var heightSites = 0;
+		for (var index = 0; index < code.Count; index++)
 		{
+			var instruction = code[index];
+			if (instruction.Calls(body) && index + 3 < code.Count
+				&& code[index + 1].Calls(transform) && code[index + 2].Calls(position)
+				&& Equals(code[index + 3].operand, y))
+			{
+				if (code.Skip(index + 1).Take(3).Any(part => part.labels.Count != 0 || part.blocks.Count != 0))
+				{
+					throw new InvalidOperationException("Unexpected branch boundary at the native trap height read.");
+				}
+
+				yield return instruction;
+				yield return new CodeInstruction(OpCodes.Call, readHeight);
+				heightSites++;
+				index += 3;
+				continue;
+			}
+
 			if (instruction.Calls(overlap))
 			{
 				instruction.operand = traceOverlap;
@@ -62,6 +87,11 @@ internal static class WorldGenPlacementProbePatch
 			}
 
 			yield return instruction;
+		}
+
+		if (heightSites != 1)
+		{
+			throw new InvalidOperationException($"Expected one native trap height read, found {heightSites}.");
 		}
 	}
 

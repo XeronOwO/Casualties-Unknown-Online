@@ -91,6 +91,7 @@ internal sealed class WorldParamsService(
 			BiomeDepth = 0,
 			TotalTraveled = 0,
 			HoldStructureBodies = true,
+			UseSpawnHeightForTraps = true,
 			// The debug console's starting depth is READ, not assumed: it is the third clause
 			// of the game's own first-layer test (`WorldGeneration.cs:1891`), so a run the
 			// player started at a debug depth must not read as the run's first layer.
@@ -238,6 +239,7 @@ internal sealed class WorldParamsService(
 			TotalTraveled = totalTraveled,
 			EndlessLoops = world != null ? world.endlessLoops : 0, // Unity object — ==
 			HoldStructureBodies = true,
+			UseSpawnHeightForTraps = true,
 			DebugStartDepth = debugStartDepth,
 			LootRarityMultiplier = lootRarity,
 			TrapRarityMultiplier = trapRarity,
@@ -404,6 +406,7 @@ internal sealed class WorldParamsService(
 	internal void ResetGenStreamToBaseline()
 	{
 		var parameters = _world.WorldParams;
+		GeneratedTrapHeight.Begin(parameters?.UseSpawnHeightForTraps == true);
 		if (parameters is null)
 		{
 			return;

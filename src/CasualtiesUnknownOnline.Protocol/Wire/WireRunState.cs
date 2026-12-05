@@ -63,4 +63,8 @@ public sealed class WireRunState
 	/// <summary>Generated structure bodies stay at their placement pose until stock entity placement finishes.</summary>
 	[ProtoMember(13)]
 	public bool HoldStructureBodies { get; set; }
+
+	/// <summary>Use the native spawn height instead of the live body pose when distributing traps.</summary>
+	[ProtoMember(14)]
+	public bool UseSpawnHeightForTraps { get; set; }
 }

@@ -157,6 +157,7 @@ internal static class WorldGenRandomIsolation
 				if (nestedName.Contains("WorldPlaceEntities"))
 				{
 					GeneratedStructureBodies.Release();
+					GeneratedTrapHeight.End();
 				}
 
 				if (Log is not null)
@@ -242,6 +243,7 @@ internal static class WorldGenRandomIsolation
 			finally
 			{
 				GeneratedStructureBodies.Release();
+				GeneratedTrapHeight.End();
 				IsActive = false;
 			}
 		}

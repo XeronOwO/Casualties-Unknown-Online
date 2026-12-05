@@ -35,7 +35,8 @@ public static class WorldRunStateMapper
 			parameters.LootRarityMultiplier ?? RunRarityMultipliers.Neutral,
 			parameters.TrapRarityMultiplier ?? RunRarityMultipliers.Neutral,
 			EndlessLoops: parameters.EndlessLoops,
-			HoldStructureBodies: parameters.HoldStructureBodies);
+			HoldStructureBodies: parameters.HoldStructureBodies,
+			UseSpawnHeightForTraps: parameters.UseSpawnHeightForTraps);
 	}
 
 	public static WorldStartParams ToWorldStartParams(RunState run)
@@ -70,6 +71,7 @@ public static class WorldRunStateMapper
 			TrapRarityMultiplier = run.TrapRarityMultiplier,
 			EndlessLoops = run.EndlessLoops,
 			HoldStructureBodies = run.HoldStructureBodies,
+			UseSpawnHeightForTraps = run.UseSpawnHeightForTraps,
 		};
 	}
 

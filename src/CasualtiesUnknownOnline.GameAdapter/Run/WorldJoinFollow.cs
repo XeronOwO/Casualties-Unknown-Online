@@ -1,5 +1,4 @@
 using System;
-using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
@@ -17,7 +16,6 @@ namespace CasualtiesUnknownOnline.GameAdapter.Run;
 /// </remarks>
 internal sealed class WorldJoinFollow(
 	IWorldControl world,
-	CharacterDataSync characterData,
 	GuestMenuGuard guestMenu,
 	Func<RunPhase> phase,
 	Func<bool> descentActive,
@@ -111,7 +109,8 @@ internal sealed class WorldJoinFollow(
 			return;
 		}
 
-		if (PreRunScript.instance == null) // Unity object — == (menu still loading)
+		var menu = PreRunScript.instance;
+		if (menu == null) // Unity object — == (menu still loading)
 		{
 			// Bounded wait: a menu that never loads the pre-run script must not hold this phase forever. Only Idle accepts a fresh
 			// instruction, so dropping back to Idle is what lets the bounded re-entry ask bring a new one instead of the member
@@ -187,30 +186,30 @@ internal sealed class WorldJoinFollow(
 			return;
 		}
 
-		setStarting();
-		guestMenu.AuthorizeNextStart(); // the gate refuses unauthorised (manual) guest starts
-
-		// This client is starting a run it did NOT restore (the host's, not a CUO continue of
-		// its own): a local character restore queued by a refused or abandoned continue on this
-		// machine must never land on a body that belongs to someone else's run. Same rule as
-		// RunSaveCoordinator.BeginRun applies to a run started here.
-		characterData.CancelOwnRunRestore();
-		log.LogInformation("World join received — starting {Run} to follow.", joinIsTutorial ? "the tutorial" : "a run");
-		if (joinIsTutorial)
+		// Only this call's false-to-true native latch proves we started following. A different
+		// transition already loading, or a locked tutorial gate, must not claim the host's run.
+		if (HarmonyTraverse.HasStartedLoading(menu))
 		{
-			// StartTutorial sets the tutorial flag and nulls runSettings itself
-			// (PreRunScript.cs:307-314).
-			PreRunScript.instance.StartTutorial();
+			setIdle();
+			log.LogInformation("World join deferred: the local menu is already loading another entry.");
+			return;
 		}
-		else
+
+		guestMenu.FollowHostStart(menu, joinIsTutorial);
+		if (!HarmonyTraverse.HasStartedLoading(menu))
 		{
-			// StartRun copies this client's menu table onto WorldGeneration.runSettings and starts WaitLoad,
-			// which yields through the darkening before it loads SampleScene (PreRunScript.cs:391-416). The
-			// native Start therefore reads the host's table, not the local one. The assignment is immediate
-			// (the coroutine has not resumed yet), and a missing field is named rather than silently leaving
-			// the guest on its own settings.
+			setIdle();
+			log.LogInformation("World join refused: the local menu did not start loading.");
+			return;
+		}
+
+		setStarting();
+		log.LogInformation("World join received — starting {Run} to follow.", joinIsTutorial ? "the tutorial" : "a run");
+		if (!joinIsTutorial)
+		{
+			// StartRun copied the menu's table and kicked off WaitLoad, which yields during the fade.
+			// Apply the host table now, before the new scene can read the local one.
 			var runSettings = baseline!.RunSettings!;
-			PreRunScript.instance.StartRun();
 			if (HarmonyTraverse.WriteRunSettings(runSettings))
 			{
 				log.LogInformation(

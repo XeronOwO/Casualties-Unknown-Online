@@ -45,8 +45,26 @@ internal sealed class GuestMenuGuard(
 		return true;
 	}
 
-	/// <summary>Authorise the next run-start entry (the WorldJoin path calls this right before its own StartRun).</summary>
-	internal void AuthorizeNextStart() => _startRunAuthorized = true;
+	/// <summary>Authorize one native entry during WorldJoin, without leaving a manual start authorized when a patch refused the call.</summary>
+	internal void FollowHostStart(PreRunScript menu, bool tutorial)
+	{
+		_startRunAuthorized = true;
+		try
+		{
+			if (tutorial)
+			{
+				menu.StartTutorial();
+			}
+			else
+			{
+				menu.StartRun();
+			}
+		}
+		finally
+		{
+			_startRunAuthorized = false;
+		}
+	}
 
 	/// <summary>Pump: disable the menu's start-screen/entry buttons for a lobby-bound guest, restore them otherwise.</summary>
 	internal void Update()

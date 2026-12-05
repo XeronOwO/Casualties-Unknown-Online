@@ -1,5 +1,6 @@
 using CasualtiesUnknownOnline.GameAdapter.Run;
 using HarmonyLib;
+using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
@@ -22,15 +23,22 @@ internal static class PreRunScriptStartRunPatch
 {
 	private static bool Prefix(PreRunScript __instance)
 	{
-		if (PatchBridge.Impl is null)
+		var bridge = PatchBridge.Impl;
+		if (bridge is null || HarmonyTraverse.HasStartedLoading(__instance))
 		{
 			return true;
 		}
 
-		if (!PatchBridge.Impl.OnGuestStartAttempt())
+		if (!bridge.OnGuestStartAttempt())
 		{
 			// A guest's StartRun is refused, so no preset is applied on top of a start that does not happen.
 			return false;
+		}
+
+		// Let native StartRun display its own warning, without consuming the preset or starting a CUO run.
+		if (PlayerPrefs.GetInt("didbasiccourse") == 0)
+		{
+			return true;
 		}
 
 		// The HOST's world, or a standalone start with no session: a MEMBER follows the host's run and must generate the same settings it did, so its
@@ -40,7 +48,7 @@ internal static class PreRunScriptStartRunPatch
 		// preset and is spent here, because the original StartRun is about to assign the pre-run screen's own table (`PreRunScript.cs:413`) and the
 		// run-settings write of a caller can never survive that.
 		var requested = RunPresetDecision.Pending ?? RunPresetDecision.Preset;
-		if ((PatchBridge.Impl.IsHostMode || !PatchBridge.Impl.IsSessionActive) && requested is { Length: > 0 } preset)
+		if ((bridge.IsHostMode || !bridge.IsSessionActive) && requested is { Length: > 0 } preset)
 		{
 			RunPresetDecision.Pending = null;
 
@@ -48,7 +56,7 @@ internal static class PreRunScriptStartRunPatch
 			__instance.ApplyPreset(preset);
 		}
 
-		PatchBridge.Impl.OnWorldJoinRequested(isTutorial: false);
+		bridge.OnWorldJoinRequested(isTutorial: false);
 		return true;
 	}
 }

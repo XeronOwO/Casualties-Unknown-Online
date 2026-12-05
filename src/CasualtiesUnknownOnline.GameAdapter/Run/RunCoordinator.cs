@@ -81,7 +81,6 @@ internal sealed class RunCoordinator(
 	/// <summary>The guest's world-join follow (the join state machine: wait for the pre-run script, start once, never twice). Built on first use: it needs this coordinator's phase and descent state.</summary>
 	private WorldJoinFollow Join => _joinField ??= new(
 		_world,
-		_characterData,
 		_guestMenu,
 		phase: () => _phase,
 		descentActive: () => _descentFollow.IsActive,

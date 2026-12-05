@@ -10578,7 +10578,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/WorldJoinFollow.cs",
 
-      "quote": "// StartTutorial sets the tutorial flag and nulls runSettings itself"
+      "quote": "guestMenu.FollowHostStart(menu, joinIsTutorial);"
 
     },
 

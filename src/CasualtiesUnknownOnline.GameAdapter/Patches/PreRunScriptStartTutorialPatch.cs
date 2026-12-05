@@ -13,9 +13,9 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 [HarmonyPatch(typeof(PreRunScript), "StartTutorial")]
 internal static class PreRunScriptStartTutorialPatch
 {
-	private static bool Prefix()
+	private static bool Prefix(PreRunScript __instance)
 	{
-		if (PatchBridge.Impl is null)
+		if (PatchBridge.Impl is null || HarmonyTraverse.HasStartedLoading(__instance))
 		{
 			return true;
 		}

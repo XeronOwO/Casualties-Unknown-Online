@@ -15,6 +15,11 @@ internal static class HarmonyTraverse
 	private static readonly AccessTools.FieldRef<WorldGeneration, bool> InstantiatingWorld =
 		AccessTools.FieldRefAccess<WorldGeneration, bool>("instantiatingWorld");
 
+	private static readonly AccessTools.FieldRef<PreRunScript, bool> StartedLoading =
+		AccessTools.FieldRefAccess<PreRunScript, bool>("startedLoading");
+
+	internal static bool HasStartedLoading(PreRunScript menu) => StartedLoading(menu);
+
 	public static Dictionary<string, object>? ReadRunSettings()
 	{
 		var worldGen = Traverse.Create(typeof(WorldGeneration)).Field("runSettings");

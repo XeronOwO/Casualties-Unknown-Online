@@ -1,4 +1,5 @@
 using HarmonyLib;
+using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
@@ -19,16 +20,21 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 [HarmonyPatch(typeof(PreRunScript), "LoadRun")]
 internal static class PreRunScriptLoadRunPatch
 {
-	private static bool Prefix()
+	private static bool Prefix(PreRunScript __instance)
 	{
 		var bridge = PatchBridge.Impl;
-		if (bridge is null)
+		if (bridge is null || HarmonyTraverse.HasStartedLoading(__instance))
 		{
 			return true;
 		}
 
-		// The guest gate first: a guest may only enter on the host's instruction,
-		// so its LoadRun never reaches the CUO restore.
-		return bridge.OnGuestStartAttempt() && bridge.OnHostContinueRequested();
+		// A guest may only enter on the host's instruction; its LoadRun must not reach the restore.
+		if (!bridge.OnGuestStartAttempt())
+		{
+			return false;
+		}
+
+		// A locked native menu must show its tutorial warning without arming any CUO restore.
+		return PlayerPrefs.GetInt("didbasiccourse") == 0 || bridge.OnHostContinueRequested();
 	}
 }

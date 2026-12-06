@@ -48,10 +48,16 @@ co-op the choice must be one member's choice applied to a host-owned world.
   all-living rule above; the console's debug descent is untouched. Acceptance (2026-11-15): `PodTeamWaitCase` read
   the host's refusal naming the away member with both layers unchanged, then both clients at the pod and both at
   `biomeDepth=2`; the full suite was 35/35 with zero errors.
-- **The cargo drill pod is a separate one-layer trigger.** `CargoDrillPod.cs:36-54` latches readiness from the local
-  body's cargo and starts `RegenerateWorld(false)` on use. The carrier makes that local choice. The host resolves the pod
-  in its own layer and applies the all-living rule within the native radial use range (`PlayerCamera.cs:1601`). A refused
-  use leaves the carrier's pod ready for a later attempt.
+- **Each living player completes their own Blue Heart implantation before the cargo pod can leave.** In a non-endless
+  run, `BlueHeart.cs:31-36,53-74` starts the player's native animation when their body is standing and within 10 units.
+  Its completion implants the cargo and applies the native wounds on that body. Approaching or finishing does not move
+  other players. An already implanted body restored on the same layer does not replay the animation or take the wounds again.
+- **The cargo drill pod is a separate one-layer trigger.** `CargoDrillPod.cs:36-57` latches local readiness from the
+  body's cargo. A living player then uses the pod. The host resolves the same pod in the current world and checks that
+  every living in-world player both has cargo and is within the native radial use range (`PlayerCamera.cs:1601`). A peer's
+  readiness comes from a current-entry character report stored by the host, not an old saved row; an in-world peer without
+  a current body or report is still missing. A confirmed departure or death removes that player from the gate. A refusal
+  leaves the pod usable for retry. One accepted use starts one shared descent and each body keeps its own cargo.
 - **A layer-relative request carries the generation it was made in.** `LayerAdvanceRequestMsg` "carries the requester's
   kernel generation stamp, the same (run epoch, layer index) identity every layer-relative world report carries, so the host
   arbitrates it against the identity it stamps its own". This refuses a request from a layer the host has already left.

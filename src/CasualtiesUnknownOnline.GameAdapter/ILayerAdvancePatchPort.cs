@@ -37,6 +37,9 @@ internal interface ILayerAdvancePatchPort
 	/// <summary>Arbitrate a ready cargo pod use before the native started latch is written.</summary>
 	bool AllowCargoPodUse(CargoDrillPod pod);
 
+	/// <summary>Keep a restored cargo carrier from repeating the native implantation.</summary>
+	bool MayStartLocalHeart(Body body);
+
 	/// <summary>
 	/// A local <c>WorldGeneration.RegenerateWorld</c> is about to start and the local
 	/// regeneration was NOT suppressed. On the host of a live session this is the

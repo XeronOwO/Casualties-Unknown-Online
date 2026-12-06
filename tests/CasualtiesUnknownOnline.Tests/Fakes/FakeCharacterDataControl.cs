@@ -8,9 +8,8 @@ namespace CasualtiesUnknownOnline.Tests.Fakes;
 /// <summary>
 /// The character table the save layer binds to, without the domain service
 /// behind it: the host slot plus one snapshot per SteamId, exactly the two
-/// lookups <c>WorldSaveService</c> performs. Events and the reporting surface
-/// are explicit no-ops — a save/restore test must not accidentally turn into a
-/// character-sync test.
+/// lookups <c>WorldSaveService</c> performs. The accepted-report notification can
+/// be fired explicitly; other sync traffic is not simulated.
 /// </summary>
 internal sealed class FakeCharacterDataControl : ICharacterDataControl
 {
@@ -91,7 +90,7 @@ internal sealed class FakeCharacterDataControl : ICharacterDataControl
 
 	void ICharacterDataControl.RelayCharacterData(ulong ownerSteamId, CharacterDataMsg msg) => throw new NotSupportedException("the save tests never relay");
 
-	void ICharacterDataControl.FireCharacterDataReceived(ulong sender, CharacterDataMsg msg) => throw new NotSupportedException("the save tests never fire");
+	public void FireCharacterDataReceived(ulong sender, CharacterDataMsg msg) => CharacterDataReceived?.Invoke(sender, msg);
 
 	void ICharacterDataControl.FireHostCharacterDataReceived(CharacterDataMsg msg) => throw new NotSupportedException("the save tests never fire");
 
@@ -150,11 +149,7 @@ internal sealed class FakeCharacterDataControl : ICharacterDataControl
 
 	public event Action? SavedCharactersCleared;
 
-	event Action<ulong, CharacterDataMsg>? ICharacterDataControl.CharacterDataReceived
-	{
-		add { }
-		remove { }
-	}
+	public event Action<ulong, CharacterDataMsg>? CharacterDataReceived;
 
 	event Action<CharacterDataMsg>? ICharacterDataControl.HostCharacterDataReceived
 	{

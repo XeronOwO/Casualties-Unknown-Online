@@ -93,6 +93,9 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 
 	public bool AllowCargoPodUse(CargoDrillPod pod) => domains.LayerAdvance.AllowCargoPodUse(pod);
 
+	public bool MayStartLocalHeart(Body body) => !domains.Session.SessionActive || domains.Session.Role == SessionRole.None
+		|| (!domains.CharacterDataSync.RestorePending && body.alive && !body.hasCargo);
+
 	/// <summary>A local descent that is NOT suppressed: on the host of a live session it is the shared edge every member follows, and the presentation window opens with it.</summary>
 	public void OnHostDescent(bool twice)
 	{

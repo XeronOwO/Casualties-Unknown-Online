@@ -1,8 +1,8 @@
 // recipe: cargo-pod
 // args: mode=s
 // serves: cargo-pod, medical-chart
-// returns: ok, depth, bodyInstance, cargo, cargoVisible, ready, started, inRange, podX, podY, radius, regenerating, error
-// Use the generated pod and its real OnUse entry. Implant and placement stage the local body only.
+// returns: ok, depth, bodyInstance, alive, cargo, cargoVisible, podInstance, ready, started, inRange, podX, podY, radius, regenerating, error
+// Use the generated pod and its real OnUse entry. Medical-chart alone uses the direct implant/remove fixture.
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
 	var world = WorldGeneration.world;
@@ -38,6 +38,7 @@
 	var position = pod == null ? UnityEngine.Vector3.zero : pod.transform.position;
 	var inv = System.Globalization.CultureInfo.InvariantCulture;
 	return "{\"ok\":true,\"depth\":" + world.biomeDepth + ",\"bodyInstance\":" + body.GetInstanceID()
+		+ ",\"alive\":" + (body.alive ? "true" : "false") + ",\"podInstance\":" + (pod == null ? 0 : pod.GetInstanceID())
 		+ ",\"cargo\":" + (body.hasCargo ? "true" : "false")
 		+ ",\"cargoVisible\":" + (body.cargo != null && body.cargo.activeSelf ? "true" : "false")
 		+ ",\"ready\":" + (ready ? "true" : "false") + ",\"started\":" + (started ? "true" : "false")

@@ -156,6 +156,7 @@ internal sealed class GameAdapterDomains
 
 	/// <summary>The end-of-layer choice's world half: a member's choice reaches the host, and the host drives the game's own layer advance for it.</summary>
 	internal readonly LayerAdvanceCoordinator LayerAdvance;
+	internal readonly CargoTeamReadiness CargoTeam;
 	internal readonly LayerPanelGate LayerPanel;
 	internal readonly CprButtonCoordinator CprButton;
 
@@ -427,7 +428,9 @@ internal sealed class GameAdapterDomains
 		TraderSwingSync = new TraderSwingSync(world, session, loggerFactory.CreateLogger<TraderSwingSync>());
 		TraderRecruit = new TraderRecruitCoordinator(session, world, characterData, CharacterDataSync, respawnOptions, items, ItemIds, loggerFactory.CreateLogger<TraderRecruitCoordinator>());
 		Respawn = new RespawnCoordinator(session, world, characterData, CharacterDataSync, respawnOptions, loggerFactory.CreateLogger<RespawnCoordinator>());
-		LayerAdvance = new LayerAdvanceCoordinator(session, world, layerAdvance, entities, remoteVitals, loggerFactory.CreateLogger<LayerAdvanceCoordinator>());
+		CargoTeam = new CargoTeamReadiness(session, () => world.CurrentGeneration, characterData,
+			() => !CharacterDataSync.RestorePending && PlayerCamera.main != null && PlayerCamera.main.body != null && PlayerCamera.main.body.hasCargo);
+		LayerAdvance = new LayerAdvanceCoordinator(session, world, layerAdvance, entities, remoteVitals, CargoTeam, loggerFactory.CreateLogger<LayerAdvanceCoordinator>());
 		LayerPanel = new LayerPanelGate(this, remoteVitals, loggerFactory.CreateLogger<LayerPanelGate>());
 		CprButton = new CprButtonCoordinator(this);
 		Character.RemoteMedicalLocalControls.CprControl = CprButton.Update;

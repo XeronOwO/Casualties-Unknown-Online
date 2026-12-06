@@ -20,12 +20,20 @@ internal sealed class CharacterReportSender(
 	ICharacterDataControl characterData,
 	ILogger log)
 {
+	// A replacement kernel baseline can arrive a frame before the old native body leaves.
+	internal bool HoldingOldBody { get; set; }
+
 	/// <summary>
 	/// Send one snapshot. <paramref name="throttled"/> is the 1 Hz report (the only one that logs the per-send counts and a missing-native-fields warning); an
 	/// immediate report after an inventory move stays silent so a burst of moves does not flood the log.
 	/// </summary>
 	internal void Send(CharacterDataMsg data, bool throttled, string? nativeFailure = null)
 	{
+		if (HoldingOldBody)
+		{
+			return;
+		}
+
 		// The position in this snapshot belongs to the layer that captured it — stamp it so a
 		// receiver still in another layer refuses to apply it.
 		data.Generation = world.CurrentGeneration;

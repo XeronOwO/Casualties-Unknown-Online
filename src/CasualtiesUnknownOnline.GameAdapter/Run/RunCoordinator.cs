@@ -464,6 +464,11 @@ internal sealed class RunCoordinator(
 		_log.LogInformation(
 			"[Run] the host's entry names run {Epoch} while this side was serving another run — leaving this world so the entry starts here.",
 			runEpoch);
+		if (_localBody != null)
+		{
+			_characterData.HoldReportsFromReplacedRun();
+		}
+
 		EntryTakesThisClientOutOfItsRun?.Invoke();
 		_menuReturn.Request(_session.Role, RunMenuReturnOrigin.PlayerLeave, _inWorld);
 	}

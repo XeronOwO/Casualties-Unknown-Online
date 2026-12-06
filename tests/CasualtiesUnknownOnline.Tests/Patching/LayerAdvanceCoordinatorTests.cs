@@ -94,6 +94,7 @@ public class LayerAdvanceCoordinatorTests
 		// The pod gate reads these at the drill pod's sink; the panel-delegation cases never call it.
 		: dependency == typeof(IEntitySyncControl) ? null
 		: dependency == typeof(RemoteVitalsService) ? null
+		: dependency.FullName == "CasualtiesUnknownOnline.GameAdapter.World.CargoTeamReadiness" ? null
 		: dependency.IsGenericType && dependency.GetGenericTypeDefinition() == typeof(ILogger<>)
 			? Activator.CreateInstance(typeof(Logger<>).MakeGenericType(dependency.GetGenericArguments()[0]), factory)!
 			: throw new InvalidOperationException($"LayerAdvanceCoordinator gained a dependency this fixture does not know: {dependency.FullName}.");

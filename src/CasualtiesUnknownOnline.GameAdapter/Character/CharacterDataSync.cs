@@ -465,6 +465,7 @@ internal sealed class CharacterDataSync(
 	/// </summary>
 	internal void ResetSessionState()
 	{
+		Reports.HoldingOldBody = false;
 		_healResetReports.Clear();
 		_vitals.TrackLocalBody(null);
 		_ownerState?.ResetInjury();
@@ -475,6 +476,8 @@ internal sealed class CharacterDataSync(
 		// outlives the session (the archive carries it back). A new character is the only thing
 		// that starts at zero, and StartingSupplyCoordinator recognizes that edge whether or not it grants items.
 	}
+
+	internal void HoldReportsFromReplacedRun() => Reports.HoldingOldBody = true;
 
 	/// <summary>Leaving the world (death, menu) — push a final snapshot so the host's save carries the state at the moment of leaving, not the last 1 Hz report (a death → re-enter cycle would otherwise restore the pre-death state).</summary>
 	internal void NotifyBodyLeft(Body prevBody)
@@ -492,6 +495,7 @@ internal sealed class CharacterDataSync(
 			Reports.Send(CaptureWithDeaths(prevBody, out _), throttled: false);
 		}
 
+		Reports.HoldingOldBody = false;
 		RestoreRunner.OnBodyLeft();
 	}
 

@@ -62,6 +62,7 @@ public class PatchBridgePortContractTests
 		"AllowCargoPodUse",
 		"CanTickOrdinaryPod",
 		"HandleOrdinaryPodRepair",
+		"MayStartLocalHeart",
 		"OnHostDescent",
 		"OnOrdinaryPodBuildingStarted",
 		"SuppressLocalPodDescent",

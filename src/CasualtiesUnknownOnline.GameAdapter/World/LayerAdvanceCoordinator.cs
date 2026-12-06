@@ -26,6 +26,7 @@ internal sealed class LayerAdvanceCoordinator(
 	ILayerAdvanceControl layerAdvance,
 	IEntitySyncControl entities,
 	RemoteVitalsService vitals,
+	CargoTeamReadiness cargo,
 	ILogger<LayerAdvanceCoordinator> log)
 {
 	private readonly ISessionControl _session = session;
@@ -50,12 +51,14 @@ internal sealed class LayerAdvanceCoordinator(
 	{
 		_layerAdvance.LayerAdvanceRequested += OnLayerAdvanceRequested;
 		_layerAdvance.LayerAdvanceRefused += OnLayerAdvanceRefused;
+		cargo.Bind();
 	}
 
 	internal void Unbind()
 	{
 		_layerAdvance.LayerAdvanceRequested -= OnLayerAdvanceRequested;
 		_layerAdvance.LayerAdvanceRefused -= OnLayerAdvanceRefused;
+		cargo.Unbind();
 		ClearPodRequest();
 	}
 
@@ -296,7 +299,7 @@ internal sealed class LayerAdvanceCoordinator(
 		var position = ToNet(pod.transform.position);
 		var radius = CargoUseRadius(pod);
 		if (world == null || !world.worldExists || HarmonyTraverse.IsGenerating() || HarmonyTraverse.IsRegenerating()
-			|| body == null || !body.alive || !PodTeamGate.IsWithinCargoRange(ToNet(body.transform.position), position, radius))
+			|| body == null || !body.alive || !body.hasCargo || !PodTeamGate.IsWithinCargoRange(ToNet(body.transform.position), position, radius))
 		{
 			return false;
 		}
@@ -334,12 +337,15 @@ internal sealed class LayerAdvanceCoordinator(
 	private bool CheckCargoTeam(NetVector2 position, float radius, IReadOnlyList<PodMember> members, ulong? requester, ulong podAttempt = 0)
 	{
 		var gate = PodTeamGate.EvaluateCargo(position, radius, members);
-		if (gate.CanFire)
+		var waiting = gate.CanFire ? cargo.WaitingFor(members) : null;
+		if (gate.CanFire && waiting is null)
 		{
 			return true;
 		}
 
-		var reason = "every living member must be at the cargo drill pod; still waiting for: " + string.Join(", ", gate.Missing) + ".";
+		var reason = waiting is not null
+			? "every living member must finish the Blue Heart implantation; still waiting for: " + waiting + "."
+			: "every living member must be at the cargo drill pod; still waiting for: " + string.Join(", ", gate.Missing) + ".";
 		_log.LogInformation("[CargoPod] {Reason}", reason);
 		if (requester is { } sender)
 		{
@@ -372,10 +378,9 @@ internal sealed class LayerAdvanceCoordinator(
 
 		if (CheckCargoTeam(position, radius, members, sender, podAttempt))
 		{
-			// CargoDrillPod.OnUse's native travel step. Readiness belongs to the carrier who used it.
 			DriveDescent(world, twice: false, sender, podAttempt);
 			PlayCargoPodSound();
-			_log.LogInformation("[CargoPod] accepted the carrier's use and started one shared descent.");
+			_log.LogInformation("[CargoPod] every living member has cargo; accepted one shared descent.");
 		}
 	}
 
@@ -554,6 +559,11 @@ internal sealed class LayerAdvanceCoordinator(
 			return;
 		}
 
+		if (request.DrillPod is null && world.biomeDepth >= 9)
+		{
+			_layerAdvance.RefuseLayerAdvance(sender, "the floor panel cannot advance this layer.", request.PodAttempt);
+			return;
+		}
 		if (request.DrillPod is { } drillPod && !AllowRequestedDrillPod(sender, drillPod.ToNetVector2(), request.PodAttempt))
 		{
 			return;
@@ -577,7 +587,6 @@ internal sealed class LayerAdvanceCoordinator(
 
 	private void DriveDescent(WorldGeneration world, bool twice, ulong rider, ulong podAttempt)
 	{
-		// The native regeneration sink announces synchronously, before the coroutine's first yield.
 		_drivingPod = (rider, podAttempt);
 		try
 		{

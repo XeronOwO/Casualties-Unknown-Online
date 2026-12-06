@@ -228,6 +228,7 @@ public class PatchBridgePortShapeGateTests
 			"AllowCargoPodUse",
 			"CanTickOrdinaryPod",
 			"HandleOrdinaryPodRepair",
+			"MayStartLocalHeart",
 			"OnHostDescent",
 			"OnOrdinaryPodBuildingStarted",
 			"SuppressLocalPodDescent",

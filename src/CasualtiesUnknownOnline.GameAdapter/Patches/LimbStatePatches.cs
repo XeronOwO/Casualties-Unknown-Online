@@ -1,4 +1,3 @@
-using CasualtiesUnknownOnline.GameAdapter.Character;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
@@ -15,9 +14,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// a verified false→true / true→false TRANSITION (Harmony runs the postfix
 /// regardless of the prefix — report only verified writes, user rule; a
 /// repeated BreakBone on an already-broken limb only refreshes boneHealTimer,
-/// which is not a latch edge). A render clone is never reported: its limbs are
-/// frozen render state (the RemoteBodyDriver guard); the restore path writes
-/// fields directly through the mapper, which never reaches these methods.
+/// which is not a latch edge). Only the local player body may report: a wound-view
+/// presentation body is not necessarily marked as a remote render clone.
 /// </summary>
 internal static class LimbStatePatches
 {
@@ -68,7 +66,7 @@ internal static class LimbStatePatches
 
 	private static void ReportVerified(Limb limb, bool latchChanged)
 	{
-		if (latchChanged && limb.GetComponentInParent<RemoteBodyDriver>() == null) // Unity object — ==
+		if (latchChanged && CaptureScopeGuard.IsLocalPlayerBody(limb.body))
 		{
 			PatchBridge.Impl?.OnLimbStateEvent(limb);
 		}

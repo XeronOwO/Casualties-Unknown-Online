@@ -8478,7 +8478,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Patches/LimbStatePatches.cs",
 
-      "quote": "if (latchChanged && limb.GetComponentInParent<RemoteBodyDriver>() == null) // Unity object — =="
+      "quote": "if (latchChanged && CaptureScopeGuard.IsLocalPlayerBody(limb.body))"
 
     },
 

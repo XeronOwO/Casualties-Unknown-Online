@@ -81,22 +81,17 @@ medical operation the two clients perform together, which is why the drag gestur
   The standard wrench works on a dislocated organic or prosthetic joint; the makeshift wrench works only on a
   dislocated prosthetic joint (`Item.cs:5333-5338,5379-5384`, retail 1.0.2). The host verifies the named tool, and
   the patient checks its own joint before a remote operation starts.
-- **Amputation is a sawing gesture whose progress is the hand's SPEED, and finishing it pays the patient back.**
-  `AmputationMinigame.cs:70-106`: `cutProgress += Abs(handVelocity.x) * 5E-05f` while cutting, so a faster saw cuts faster; the
-  cut also raises the OPERATOR's adrenaline to at least `60f` and charges the limb `pain += |v| * dt * 0.5f`,
-  `skinHealth -= |v| * dt`, `muscleHealth -= |v| * dt` and `bleedAmount += |v| * dt * 0.5f`. At `cutProgress >= 1f` the limb is
-  dismembered and every limb still connected below it is disinfected: `infected = false`, `infectionAmount = 0f`,
-  `SetDisinfect(300f)` and `bleedAmount *= 0.5f`, with `body.traumaAmount -= 20f` — so an amputation is a treatment as well as
-  a loss.
-- **The saw only runs while the limb is infected enough and the hand stays in a band that MOVES down.** `Item.DoAmputate`
-  (`Item.cs:7127-7142`) starts the minigame only when `limb.infectionAmount > 60f`, the limb is not the head or a torso
-  (`index > 2`), and no lower leg is already gone; a healthy limb can be selected and "used on" and nothing happens. Inside the
-  minigame, `cutting` is `handPos.y <= maxHandPos + 10f` (`AmputationMinigame.cs:46-50`) and `maxHandPos` is
-  `Lerp(120f, -380f, cutProgress)` (`:34-40`), with `PhysicsUpdate` raising the hand to `maxHandPos` when it falls below
-  (`:99-101`). The band therefore starts just above the hand and falls to -380 as the cut deepens, so a real saw drags the hand
-  DOWN with the progress; holding one height stops `cutProgress` wherever the band passes the hand (observation 2026-11-02: the
-  hand sat at -163 against a band at -175 and the bar froze at 0.59). A player at a hand velocity of ~40 fills the bar in about
-  ten seconds; a fixture moving the hand at ~0.7 needs minutes for the same bar, which is a property of the fixture, not the game.
+- **On retail 1.0.2 an extremity need not be infected to be amputated.** `Item.DoAmputate` (`Item.cs:7954-7969`) admits
+  `Array.IndexOf<Limb>(limb.body.limbs, limb) > 2`; wound-view application rejects a missing limb, and `Limb.Dismember`
+  also protects vital limbs, the head and abdomen. A fitted prosthesis takes the immediate `Dismember()` branch, followed by
+  `bleedAmount -= 10f` on each directly connected limb. Only an organic limb opens the sawing minigame.
+- **The saw follows a band that moves down with the cut.** In `AmputationMinigame.cs:34-50,69-111`, cutting means
+  `handPos.y <= maxHandPos + 10f`, where `maxHandPos` moves from 120 to −380. `PhysicsUpdate` clamps the hand to the band
+  and adds `Abs(handVelocity.x) * 7E-05f` to cut progress. Separately the render update raises the operator's adrenaline
+  to at least 60 and applies motion × frame time to skin and muscle, × 0.4 to pain and × 0.3 to bleeding.
+- **A completed organic cut also treats the surviving adjacent tissue.** At progress ≥1 the native minigame dismembers the
+  limb. For each directly connected limb that remains, it clears infection, calls `SetDisinfect(300f)`, multiplies bleeding
+  by 0.3, and sets muscle to 100 and skin to 66. The patient loses 30 trauma after the native dismemberment step.
 - **A blinded player is given light: the game's ambient light is a run setting, and `bothEyesGone` overrides it upward.**
   `WorldGeneration.UpdateAmbientLight` (`WorldGeneration.cs:992-1010`): `ambientlight` 1 sets `0.12f`, 2 sets `0.4f`, anything
   else `0f`, and then "`if (ConsoleScript.instance.fullBright || this.body.bothEyesGone)`" forces `0.7f` — the game's own mercy

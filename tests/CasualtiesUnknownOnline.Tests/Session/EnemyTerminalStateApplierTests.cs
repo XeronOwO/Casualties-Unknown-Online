@@ -166,6 +166,38 @@ public class EnemyTerminalStateApplierTests
 	}
 
 	[Fact]
+	public void ApplyLimbState_MixedInjuryPreservesAnAlreadySeveredNativeTail()
+	{
+		var data = new CharacterDataMsg
+		{
+			Limbs =
+			[
+				new CharacterLimbMsg { Index = 3, Dismembered = true, BleedAmount = 0.06f },
+				new CharacterLimbMsg { Index = 6, BleedAmount = 21f },
+				new CharacterLimbMsg { Index = 9, BleedAmount = 4f },
+				new CharacterLimbMsg { Index = 12, BleedAmount = 30f },
+			],
+		};
+		var update = new LimbStateEventMsg
+		{
+			Limbs =
+			[
+				new CharacterLimbMsg { Index = 3, Dismembered = true, BleedAmount = 5f },
+				new CharacterLimbMsg { Index = 6, Dismembered = true, BleedAmount = 2f },
+				new CharacterLimbMsg { Index = 9, BleedAmount = 25f },
+				new CharacterLimbMsg { Index = 12, BleedAmount = 20f },
+			],
+		};
+
+		EnemyTerminalStateApplier.ApplyLimbState(data, update);
+
+		Assert.Equal(0.06f, data.Limbs[0].BleedAmount);
+		Assert.Equal(0f, data.Limbs[1].BleedAmount);
+		Assert.Equal(25f, data.Limbs[2].BleedAmount);
+		Assert.Equal(30f, data.Limbs[3].BleedAmount);
+	}
+
+	[Fact]
 	public void ApplyLimbState_WithoutBodyHealth_KeepsTheExistingBodyRecord()
 	{
 		var data = new CharacterDataMsg

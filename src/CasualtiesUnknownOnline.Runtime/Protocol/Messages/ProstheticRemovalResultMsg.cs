@@ -10,4 +10,5 @@ public sealed class ProstheticRemovalResultMsg
 	[ProtoMember(1)] public ulong OperationId { get; set; }
 	[ProtoMember(2)] public ulong BodyCheckId { get; set; }
 	[ProtoMember(3)] public List<CharacterLimbMsg> Limbs { get; set; } = [];
+	[ProtoMember(4)] public int Sequence { get; set; }
 }

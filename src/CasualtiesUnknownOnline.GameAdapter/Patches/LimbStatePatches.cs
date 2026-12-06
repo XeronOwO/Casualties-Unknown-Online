@@ -61,7 +61,9 @@ internal static class LimbStatePatches
 		private static void Prefix(Limb __instance, out bool __state) => __state = __instance.dismembered;
 
 		private static void Postfix(Limb __instance, bool __state) =>
-			ReportVerified(__instance, !__state && __instance.dismembered && !ReferenceEquals(__instance, NativeProstheticRemoval.ApplyingLimb));
+			ReportVerified(__instance, !__state && __instance.dismembered
+				&& !ReferenceEquals(__instance, NativeProstheticRemoval.ApplyingLimb)
+				&& !ReferenceEquals(__instance, NativeOrganicAmputation.ApplyingLimb));
 	}
 
 	private static void ReportVerified(Limb limb, bool latchChanged)

@@ -111,7 +111,7 @@ public sealed class PlayerKernelLimbProjection(
 
 	}
 
-	private static PlayerLimbState ToPlayerLimbState(CharacterLimbMsg limb) =>
+	internal static PlayerLimbState ToPlayerLimbState(CharacterLimbMsg limb) =>
 		new(
 			limb.Index,
 			limb.Broken,

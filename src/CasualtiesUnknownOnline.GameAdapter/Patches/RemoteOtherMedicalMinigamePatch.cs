@@ -12,11 +12,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// </summary>
 internal static class RemoteOtherMedicalMinigamePatch
 {
-	internal static void Reset()
-	{
-		AmputationPhysicsUpdatePatch.LastCut = -1f;
-		AedUpdatePatch.LastState = -1;
-	}
+	internal static void Reset() => AedUpdatePatch.LastState = -1;
 
 	[HarmonyPatch(typeof(ProsthesisRepairMinigame), nameof(ProsthesisRepairMinigame.Update))]
 	internal static class ProstheticRepairUpdatePatch
@@ -111,35 +107,6 @@ internal static class RemoteOtherMedicalMinigamePatch
 					RemoteOtherUseSessions.ReportDislocationHit(__instance.hasWrench);
 					break;
 				}
-			}
-		}
-	}
-
-	[HarmonyPatch(typeof(AmputationMinigame), "PhysicsUpdate")]
-	internal static class AmputationPhysicsUpdatePatch
-	{
-		internal static float LastCut = -1f;
-
-		private static void Prefix(AmputationMinigame __instance)
-		{
-			if (RemoteOtherUseSessions.IsActiveAmputation(__instance) && LastCut < 0f)
-			{
-				LastCut = __instance.cutProgress;
-			}
-		}
-
-		private static void Postfix(AmputationMinigame __instance)
-		{
-			if (!RemoteOtherUseSessions.IsActiveAmputation(__instance) || LastCut < 0f)
-			{
-				return;
-			}
-
-			var delta = __instance.cutProgress - LastCut;
-			if (delta > 0.001f)
-			{
-				RemoteOtherUseSessions.ReportAmputationCut(delta);
-				LastCut = __instance.cutProgress;
 			}
 		}
 	}

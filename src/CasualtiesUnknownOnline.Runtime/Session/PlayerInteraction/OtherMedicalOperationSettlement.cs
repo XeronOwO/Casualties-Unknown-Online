@@ -89,7 +89,7 @@ internal sealed class OtherMedicalOperationSettlement(
 			MedicalOperationKind.SplintRemoval or MedicalOperationKind.TourniquetRemoval
 				when reason == MedicalOperationTerminalReason.Completed => _removal.Remove(session),
 			MedicalOperationKind.Amputation when session.ProstheticCheckId != 0 => session.ProstheticRemovalCommitted,
-			MedicalOperationKind.Amputation => session.Progress >= 1f && _applier.CompleteAmputation(session),
+			MedicalOperationKind.Amputation => session.OrganicCut?.Committed == true,
 			MedicalOperationKind.Dislocation => _applier.CompleteDislocation(session, dislocateSucceeded),
 			_ => false,
 		};

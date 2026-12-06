@@ -45,6 +45,14 @@ internal static class RemoteOtherUseSessions
 			return;
 		}
 
+		if (session.Minigame is AmputationMinigame saw && session.OperationId != 0)
+		{
+			// EndMinigame runs inside the native saw Update, before its last render dose.
+			if (RemoteAmputationDisplay.TryReadTerminal(saw, out _, out _)) { session.EngineEnded = true; }
+			else { SendSawEnd(session, saw, completed: false); }
+			return;
+		}
+
 		if (session.UpdatingRepair)
 		{
 			// A native patch can end the minigame inside Update. Send the patch
@@ -154,8 +162,30 @@ internal static class RemoteOtherUseSessions
 		}
 	}
 
-	internal static bool IsActiveAmputation(AmputationMinigame minigame) =>
-		_active is { Kind: MedicalOperationKind.Amputation } && ReferenceEquals(_active.Minigame, minigame);
+	internal static void OnSawUpdate(AmputationMinigame saw)
+	{
+		if (_active is not { Kind: MedicalOperationKind.Amputation, OperationId: not 0 } session || !ReferenceEquals(session.Minigame, saw)) { return; }
+		if (session.EngineEnded) { SendSawEnd(session, saw, completed: true); return; }
+		var exposure = RemoteAmputationDisplay.Exposure(saw);
+		if (exposure - session.LastSawExposure >= 1f)
+		{
+			session.LastSawExposure = exposure;
+			_updateSender?.Invoke(session.OperationId, MedicalOperationUpdateAction.Cut, Math.Min(1f, saw.cutProgress), exposure, 0f, false);
+		}
+	}
+
+	private static void SendSawEnd(RemoteOtherUseSession session, AmputationMinigame saw, bool completed)
+	{
+		var exposure = RemoteAmputationDisplay.Exposure(saw);
+		var before = exposure;
+		var after = 0f;
+		if (completed && !RemoteAmputationDisplay.TryReadTerminal(saw, out before, out after)) { return; }
+		EndedOperationIds.Add(session.OperationId);
+		_active = null;
+		RemoteOtherMedicalMinigamePatch.Reset();
+		_updateSender?.Invoke(session.OperationId, MedicalOperationUpdateAction.Cut, Math.Min(1f, saw.cutProgress), before, after, completed);
+		if (!completed) { _endRequestSender?.Invoke(session.OperationId, 0f); }
+	}
 
 	internal static bool IsActiveDislocation(DislocationMinigame minigame) =>
 		_active is { Kind: MedicalOperationKind.Dislocation } && ReferenceEquals(_active.Minigame, minigame);
@@ -230,23 +260,6 @@ internal static class RemoteOtherUseSessions
 		else
 		{
 			session.PendingHits++;
-		}
-	}
-
-	internal static void ReportAmputationCut(float delta)
-	{
-		if (_active is not { Kind: MedicalOperationKind.Amputation } session)
-		{
-			return;
-		}
-
-		if (session.OperationId != 0)
-		{
-			_updateSender?.Invoke(session.OperationId, MedicalOperationUpdateAction.Cut, delta, 0f, 0f, false);
-		}
-		else
-		{
-			session.PendingCut = Math.Min(1f, session.PendingCut + delta);
 		}
 	}
 
@@ -391,10 +404,11 @@ internal static class RemoteOtherUseSessions
 
 		if (session.Kind == MedicalOperationKind.Amputation && !msg.ImmediateProstheticRemoval)
 		{
-			if (MinigameBase.main != null && MinigameBase.main.currentMinigame == null && session.Item != null)
+			if (msg.OrganicAmputationChecked && session.Minigame is AmputationMinigame saw
+				&& MinigameBase.main != null && MinigameBase.main.currentMinigame == null && session.Item != null)
 			{
-				RemoteOtherMedicalMinigamePatch.Reset();
-				MinigameBase.main.StartMinigame(session.Minigame!, session.Item);
+				RemoteAmputationDisplay.Track(saw);
+				MinigameBase.main.StartMinigame(saw, session.Item);
 			}
 
 			if (MinigameBase.main == null || !ReferenceEquals(MinigameBase.main.currentMinigame, session.Minigame))
@@ -422,13 +436,6 @@ internal static class RemoteOtherUseSessions
 		{
 			_updateSender?.Invoke(session.OperationId, MedicalOperationUpdateAction.Hit, 0f, 0f, 0f, false);
 			session.PendingHits--;
-		}
-
-		if (session.PendingCut > 0f)
-		{
-			var delta = session.PendingCut;
-			_updateSender?.Invoke(session.OperationId, MedicalOperationUpdateAction.Cut, delta, 0f, 0f, false);
-			session.PendingCut = 0f;
 		}
 
 		if (session.PendingAedStart > 0 && session.PendingAedAnalyze > 0)

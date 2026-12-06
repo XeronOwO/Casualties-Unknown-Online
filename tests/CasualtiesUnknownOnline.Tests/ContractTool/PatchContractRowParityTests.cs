@@ -38,6 +38,14 @@ public class PatchContractRowParityTests
 	}
 
 	[Fact]
+	public void TranspilerGenerator_IsNotAParameterOfTheNativeSaw()
+	{
+		var adapter = Assert.Single(BuildContracts(), row => row.TargetType == "AmputationMinigame" && row.MethodName == "Update");
+		var tool = Assert.Single(PatchContractReader.Read(AdapterPath), row => Matches(row, adapter));
+		Assert.Empty(tool.PatchParameters);
+	}
+
+	[Fact]
 	public void ToolRows_CoverEveryAttributedPatchClass()
 	{
 		var toolRows = PatchContractReader.Read(AdapterPath);

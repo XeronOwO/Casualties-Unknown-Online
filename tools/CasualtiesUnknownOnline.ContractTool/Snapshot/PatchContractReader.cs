@@ -15,7 +15,7 @@ namespace CasualtiesUnknownOnline.ContractTool.Snapshot;
 /// row sets: the patch class's simple name; the <c>[HarmonyPatch]</c> attribute's
 /// declaring type / method name / argument types; and the patch parameter names
 /// Harmony binds by name (Prefix/Postfix/Transpiler parameters minus the special
-/// names and the transpiler instruction enumerable).
+/// names and the Harmony-injected transpiler parameters).
 ///
 /// The one thing metadata cannot see is the hand-declared dynamic contracts,
 /// which have no attribute at all (PatchInventory marks those patch classes
@@ -123,7 +123,8 @@ public static class PatchContractReader
 					continue;
 				}
 
-				if (patchMethodName == "Transpiler" && TypeNameFormat.Of(parameter.ParameterType) == TranspilerInstructions)
+				if (patchMethodName == "Transpiler"
+					&& TypeNameFormat.Of(parameter.ParameterType) is TranspilerInstructions or "System.Reflection.Emit.ILGenerator")
 				{
 					continue;
 				}

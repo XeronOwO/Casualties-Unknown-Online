@@ -38,6 +38,7 @@ internal sealed class MedicalTargetBodyGate(
 	/// treated as a refused one).
 	/// </summary>
 	private const int AnswerTimeoutMs = 3000;
+	internal const int OrganicCutIdleMs = 20000;
 
 	private readonly ISessionControl _session = session;
 	private readonly PacketSender _sender = sender;
@@ -48,16 +49,18 @@ internal sealed class MedicalTargetBodyGate(
 
 	private readonly Dictionary<ulong, PendingCheck> _pending = [];
 	private readonly Dictionary<ulong, CheckedRemoval> _removals = [];
+	private readonly Dictionary<ulong, CheckedOrganicCut> _organicCuts = [];
 	private ulong _nextRequestId;
 	private ulong _lastRemoteCheckId;
 
 	private readonly record struct CheckedRemoval(long AtMs, Func<IReadOnlyList<CharacterLimbMsg>?> Apply);
+	private readonly record struct CheckedOrganicCut(long AtMs, ulong Operation, int Sequence, Func<float, float?, IReadOnlyList<CharacterLimbMsg>?> Apply);
 
 	/// <summary>The host's read-only view of parked start requests (the cut policy's probe reads open sessions, not these — a parked request holds no claim and mutates nothing).</summary>
 	internal int PendingCount => _pending.Count;
 
 	/// <summary>The target client's answer: whether its own body allows the operation, the reason when it does not, and the live piece count the shrapnel family needs.</summary>
-	internal readonly record struct TargetBodyVerdict(bool Accepted, string Reason, int ShrapnelCount, ulong ProstheticCheckId = 0);
+	internal readonly record struct TargetBodyVerdict(bool Accepted, string Reason, int ShrapnelCount, ulong ProstheticCheckId = 0, ulong OrganicCheckId = 0);
 
 	private readonly record struct PendingCheck(ulong Operator, ulong Target, long AskedMs, Action<TargetBodyVerdict> OnVerified);
 
@@ -128,6 +131,7 @@ internal sealed class MedicalTargetBodyGate(
 			RejectReason = verdict.Accepted ? null : verdict.Reason,
 			ShrapnelCount = verdict.ShrapnelCount,
 			ImmediateProstheticRemoval = verdict.ProstheticCheckId != 0,
+			OrganicAmputationChecked = verdict.OrganicCheckId != 0,
 		});
 	}
 
@@ -155,7 +159,8 @@ internal sealed class MedicalTargetBodyGate(
 
 		_pending.Remove(msg.RequestId);
 		var verdict = new TargetBodyVerdict(msg.Accepted, msg.RejectReason ?? "", msg.ShrapnelCount,
-			msg.Accepted && msg.ImmediateProstheticRemoval ? msg.RequestId : 0);
+			msg.Accepted && msg.ImmediateProstheticRemoval && !msg.OrganicAmputationChecked ? msg.RequestId : 0,
+			msg.Accepted && msg.OrganicAmputationChecked && !msg.ImmediateProstheticRemoval ? msg.RequestId : 0);
 		_log.LogInformation(
 			"[MedicalTargetCheck] request {RequestId} answered by {Target}: {Verdict}.",
 			msg.RequestId, senderId, verdict.Accepted ? "this body allows it" : verdict.Reason);
@@ -169,6 +174,11 @@ internal sealed class MedicalTargetBodyGate(
 		foreach (var expired in _removals.Where(entry => now - entry.Value.AtMs >= AnswerTimeoutMs * 2).Select(entry => entry.Key).ToArray())
 		{
 			_removals.Remove(expired);
+		}
+
+		foreach (var expired in _organicCuts.Where(entry => now - entry.Value.AtMs >= OrganicCutIdleMs).Select(entry => entry.Key).ToArray())
+		{
+			_organicCuts.Remove(expired);
 		}
 
 		if (_session.Role != SessionRole.Host || _pending.Count == 0)
@@ -222,12 +232,36 @@ internal sealed class MedicalTargetBodyGate(
 	{
 		_pending.Clear();
 		_removals.Clear();
+		_organicCuts.Clear();
 		_lastRemoteCheckId = 0;
 	}
 
 	internal IReadOnlyList<CharacterLimbMsg>? ApplyCheckedRemoval(ulong id) =>
 		_removals.TryGetValue(id, out var checkedRemoval) && _removals.Remove(id)
 		&& _time.NowMs - checkedRemoval.AtMs < AnswerTimeoutMs * 2 ? checkedRemoval.Apply() : null;
+
+	internal IReadOnlyList<CharacterLimbMsg>? ApplyCheckedOrganicCut(ProstheticRemovalInstructionMsg msg)
+	{
+		if (msg.OrganicExposure is not { } exposure || msg.Sequence <= 0
+			|| !_organicCuts.TryGetValue(msg.BodyCheckId, out var checkedCut)
+			|| _time.NowMs - checkedCut.AtMs >= OrganicCutIdleMs
+			|| checkedCut.Operation != 0 && checkedCut.Operation != msg.OperationId || msg.Sequence <= checkedCut.Sequence)
+		{
+			return null;
+		}
+
+		var result = checkedCut.Apply(exposure, msg.OrganicTerminalExposure);
+		if (result is null || msg.OrganicTerminalExposure.HasValue)
+		{
+			_organicCuts.Remove(msg.BodyCheckId);
+		}
+		else
+		{
+			_organicCuts[msg.BodyCheckId] = checkedCut with { AtMs = _time.NowMs, Operation = msg.OperationId, Sequence = msg.Sequence };
+		}
+
+		return result;
+	}
 
 	/// <summary>
 	/// Run the target half against the LOCAL body. The answer always comes from the client
@@ -250,6 +284,18 @@ internal sealed class MedicalTargetBodyGate(
 			}
 
 			return new TargetBodyVerdict(true, "", 0, requestId);
+		}
+
+		if (kind == MedicalOperationKind.Amputation)
+		{
+			if (requestId != 0 && _session.LocalInWorld && _localCapture is ILocalOrganicAmputation native
+				&& native.CheckOrganicAmputation(limbIndex) is { } cut)
+			{
+				_organicCuts.Add(requestId, new CheckedOrganicCut(_time.NowMs, 0, 0, cut));
+				return new TargetBodyVerdict(true, "", 0, OrganicCheckId: requestId);
+			}
+
+			return new TargetBodyVerdict(false, "Target limb cannot be amputated.", 0);
 		}
 
 		var data = _localCapture.CaptureLocal();

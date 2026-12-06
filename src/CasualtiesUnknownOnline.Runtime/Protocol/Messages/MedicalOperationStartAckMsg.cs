@@ -46,4 +46,7 @@ public sealed class MedicalOperationStartAckMsg
 	/// <summary>The patient is executing an immediate removal, not an operator saw minigame.</summary>
 	[ProtoMember(9)]
 	public bool ImmediateProstheticRemoval { get; set; }
+
+	[ProtoMember(10)]
+	public bool OrganicAmputationChecked { get; set; }
 }

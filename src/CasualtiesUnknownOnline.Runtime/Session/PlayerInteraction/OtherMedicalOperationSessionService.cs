@@ -10,15 +10,8 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 
 /// <summary>
-/// Host-authoritative Stage 3 medical operation domain. It reuses the
-/// generic medical session envelope (Start → updates → one EndCommitted) and the
-/// shared item/operator claims, and specializes the update payload for
-/// bandage, splint/tourniquet removal, dislocation, AED, manual defibrillation
-/// and amputation. Several operators may work one victim — and one limb — at the
-/// same time: the unit of work is (target, limb, kind) plus, where the minigame has
-/// discrete pieces, the piece itself, and a unit whose outcome resolves once is
-/// settled by its first completion while the other operations still open on it are
-/// answered and stopped (<see cref="MedicalOperationUnitRules"/>).
+/// Owns Stage 3 operator/item claims and one terminal per operation. Medical operations that share a
+/// one-shot target unit are closed by the first completion (<see cref="MedicalOperationUnitRules"/>).
 /// </summary>
 internal sealed class OtherMedicalOperationSessionService(
 	ISessionControl session,
@@ -48,6 +41,8 @@ internal sealed class OtherMedicalOperationSessionService(
 	private readonly ProstheticRepairOperationApplier _repair = new(access, kernelAuthority, session);
 	private readonly OtherMedicalRemovalApplier _removal = new(access, items, kernelAuthority, session, log);
 	private readonly ProstheticRemovalExchange _prosthetic = new(session, sender, access, bodyGate, time, kernelAuthority, log);
+	private OrganicAmputationExchange? _organic;
+	private OrganicAmputationExchange Organic => _organic ??= new(_session, _access, _time, _prosthetic, _log);
 
 	private readonly Dictionary<ulong, OtherMedicalOperationSession> _sessions = [];
 	private OtherMedicalOperationSettlement? _settlement;
@@ -236,14 +231,14 @@ internal sealed class OtherMedicalOperationSessionService(
 				return;
 			}
 
-			var prostheticCheckId = msg.Kind == MedicalOperationKind.Amputation ? verdict.ProstheticCheckId : 0;
-			if (prostheticCheckId != 0 && (askedGeneration is null || askedGeneration != _prosthetic.CurrentGeneration))
+			if (msg.Kind == MedicalOperationKind.Amputation && (askedGeneration is null || askedGeneration != _prosthetic.CurrentGeneration
+				|| verdict.ProstheticCheckId == 0 && verdict.OrganicCheckId == 0))
 			{
 				RejectStart(sender, target, msg, "The patient's layer changed before the procedure started.");
 				return;
 			}
 
-			CommitStart(sender, target, msg, originalItem, prostheticCheckId);
+			CommitStart(sender, target, msg, originalItem, verdict);
 		}, isRepair && originalItem is not null
 			? ProstheticRepairMaterial.For(originalItem.ItemId).ProsthesisId : null,
 			dislocationRequiresProsthesis: msg.Kind == MedicalOperationKind.Dislocation
@@ -251,8 +246,10 @@ internal sealed class OtherMedicalOperationSessionService(
 	}
 
 	// Recheck host-owned participants and claims after the body's round trip.
-	private void CommitStart(ulong sender, ulong target, MedicalOperationStartRequestMsg msg, CharacterItemMsg? originalItem, ulong prostheticCheckId)
+	private void CommitStart(ulong sender, ulong target, MedicalOperationStartRequestMsg msg, CharacterItemMsg? originalItem, MedicalTargetBodyGate.TargetBodyVerdict verdict)
 	{
+		var prostheticCheckId = msg.Kind == MedicalOperationKind.Amputation ? verdict.ProstheticCheckId : 0;
+		var organicCheckId = msg.Kind == MedicalOperationKind.Amputation ? verdict.OrganicCheckId : 0;
 		switch (MedicalStartRecheck.Run(_access, _claims, sender, target, msg, out var rejectReason))
 		{
 			case MedicalStartRecheckOutcome.OperatorGone:
@@ -274,10 +271,11 @@ internal sealed class OtherMedicalOperationSessionService(
 			}
 		}
 
-		if ((prostheticCheckId != 0 && !_prosthetic.CanGrant(sender, target, msg, originalItem, _sessions.Values))
-			|| (msg.Kind == MedicalOperationKind.Amputation && _sessions.Values.Any(open => open.ProstheticCheckId != 0 && open.Target == target && open.LimbIndex == msg.LimbIndex)))
+		var generation = organicCheckId != 0 ? _prosthetic.Stamp() : null;
+		if (msg.Kind == MedicalOperationKind.Amputation && (!_prosthetic.CanGrant(sender, target, msg, originalItem, _sessions.Values)
+			|| organicCheckId != 0 && generation is null))
 		{
-			RejectStart(sender, target, msg, "The prosthesis removal is no longer available.");
+			RejectStart(sender, target, msg, "The amputation is no longer available.");
 			return;
 		}
 
@@ -295,6 +293,7 @@ internal sealed class OtherMedicalOperationSessionService(
 			LastUpdateMs = now,
 			RepairPatchesRemaining = repairPatches,
 			ProstheticCheckId = prostheticCheckId,
+			OrganicCut = generation is not null ? new OrganicAmputationProgress(organicCheckId, generation) : null,
 		};
 
 		_sessions.Add(newSession.OperationId, newSession);
@@ -318,6 +317,7 @@ internal sealed class OtherMedicalOperationSessionService(
 			LimbIndex = msg.LimbIndex,
 			Kind = msg.Kind,
 			ImmediateProstheticRemoval = prostheticCheckId != 0,
+			OrganicAmputationChecked = organicCheckId != 0,
 		}, sender);
 
 		if (prostheticCheckId == 0 || !_sessions.ContainsKey(newSession.OperationId)) { return; }
@@ -330,7 +330,13 @@ internal sealed class OtherMedicalOperationSessionService(
 
 	internal void HandleProstheticResult(ulong from, ProstheticRemovalResultMsg msg)
 	{
-		if (!_sessions.TryGetValue(msg.OperationId, out var operation) || _prosthetic.Commit(from, operation, msg) is not { } committed) { return; }
+		if (!_sessions.TryGetValue(msg.OperationId, out var operation)) { return; }
+		if (operation.OrganicCut is not null)
+		{
+			Organic.HandleReceipt(from, operation, msg, (active, reason) => Settlement.Terminate(_sessions, active, reason), HandleProstheticResult);
+			return;
+		}
+		if (_prosthetic.Commit(from, operation, msg) is not { } committed) { return; }
 		operation.ProstheticRemovalCommitted = committed;
 		operation.Progress = committed ? 1f : 0f;
 		Settlement.Terminate(_sessions, operation, committed ? MedicalOperationTerminalReason.Completed : MedicalOperationTerminalReason.Cancelled);
@@ -355,14 +361,17 @@ internal sealed class OtherMedicalOperationSessionService(
 		}
 
 		var action = (MedicalOperationUpdateAction)msg.Action;
+		if (session.OrganicCut is not null)
+		{
+			if (action == MedicalOperationUpdateAction.Cut && Organic.Record(session, msg)) { Organic.Dispatch(session, HandleProstheticResult); }
+			return;
+		}
 		if (session.Kind == MedicalOperationKind.ProstheticRepair
 			&& (action != MedicalOperationUpdateAction.RepairPatch || msg.Value1 != session.Sequence + 1))
 		{
 			return;
 		}
-		if (float.IsNaN(msg.Value1) || float.IsInfinity(msg.Value1)
-			|| (action == MedicalOperationUpdateAction.Cut && msg.Value1 <= 0f)
-			|| (action == MedicalOperationUpdateAction.Shock && msg.Value1 < 0f))
+		if (float.IsNaN(msg.Value1) || float.IsInfinity(msg.Value1) || (action == MedicalOperationUpdateAction.Shock && msg.Value1 < 0f))
 		{
 			_log.LogWarning("[MedicalOps3] update {OperationId} ignored non-finite/negative Stage 3 value {Value}.",
 				msg.OperationId, msg.Value1);
@@ -378,8 +387,6 @@ internal sealed class OtherMedicalOperationSessionService(
 				_applier.ApplyBandageWrap(session, out state),
 			MedicalOperationKind.Dislocation when action == MedicalOperationUpdateAction.Hit =>
 				_applier.ApplyDislocationHit(session, msg.Flag1, out state),
-			MedicalOperationKind.Amputation when action == MedicalOperationUpdateAction.Cut =>
-				_applier.ApplyAmputationCut(session, msg.Value1, out state),
 			MedicalOperationKind.Aed when action == MedicalOperationUpdateAction.Stage || action == MedicalOperationUpdateAction.Shock =>
 				_applier.ApplyAedStage(session, action, msg.Value1, out state),
 			MedicalOperationKind.ManualDefib when action == MedicalOperationUpdateAction.Shock =>
@@ -431,9 +438,10 @@ internal sealed class OtherMedicalOperationSessionService(
 			return;
 		}
 
-		if (session.Kind == MedicalOperationKind.Amputation && msg.TotalMl > session.Progress)
+		if (session.OrganicCut is not null)
 		{
-			_applier.ApplyAmputationCut(session, msg.TotalMl - session.Progress, out _);
+			if (Organic.Cancel(session)) { Settlement.Terminate(_sessions, session, MedicalOperationTerminalReason.Cancelled); }
+			return;
 		}
 
 		Settlement.PrepareTerminal(session);
@@ -455,7 +463,7 @@ internal sealed class OtherMedicalOperationSessionService(
 			return;
 		}
 
-		if (session.ProstheticGrantGeneration is not null)
+		if (session.HasIrreversibleGrant || session.OrganicCut?.FinalExposure.HasValue == true)
 		{
 			// The body may already have acted. The result, departure or deadline now ends the operation.
 			return;
@@ -481,7 +489,8 @@ internal sealed class OtherMedicalOperationSessionService(
 		{
 			if ((session.Kind == MedicalOperationKind.ProstheticRepair
 				&& (!_access.IsInWorld(session.Operator) || !_access.IsInWorld(session.Target)))
-				|| (session.ProstheticCheckId != 0 && !_access.IsInWorld(session.Target)))
+				|| (session.Kind == MedicalOperationKind.Amputation && !_access.IsInWorld(session.Target))
+				|| (session.OrganicCut is not null && !Organic.IsCurrent(session)))
 			{
 				Settlement.Terminate(_sessions, session, MedicalOperationTerminalReason.Disconnected);
 			}
@@ -504,7 +513,7 @@ internal sealed class OtherMedicalOperationSessionService(
 
 		foreach (var session in _sessions.Values.ToList())
 		{
-			if (session.Target == steamId || (session.Operator == steamId && session.ProstheticGrantGeneration is null))
+			if (session.Target == steamId || (session.Operator == steamId && !session.HasIrreversibleGrant && session.OrganicCut?.FinalExposure.HasValue != true))
 			{
 				Settlement.PrepareTerminal(session);
 				Settlement.Terminate(_sessions, session, MedicalOperationTerminalReason.Disconnected);
@@ -588,5 +597,4 @@ internal sealed class OtherMedicalOperationSessionService(
 			or MedicalOperationKind.Amputation
 			or MedicalOperationKind.Cpr
 			or MedicalOperationKind.ProstheticRepair;
-
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Reflection.Emit;
 using CasualtiesUnknownOnline.Runtime.Patching;
 using HarmonyLib;
 
@@ -196,7 +197,7 @@ internal static class PatchInventory
 	}
 
 	/// <summary>The patch methods' (Prefix/Postfix/Transpiler) parameter names
-	/// minus the special names and the transpiler instruction enumerable — the
+	/// minus the special names and Harmony-injected transpiler parameters — the
 	/// ones Harmony matches against the target by name.</summary>
 	private static List<string> PatchParameterNames(Type patchClass)
 	{
@@ -213,7 +214,8 @@ internal static class PatchInventory
 			{
 				if (SpecialParameterNames.Contains(parameter.Name)
 					|| (method.Name == "Transpiler"
-						&& parameter.ParameterType == typeof(IEnumerable<CodeInstruction>)))
+						&& (parameter.ParameterType == typeof(IEnumerable<CodeInstruction>)
+							|| parameter.ParameterType == typeof(ILGenerator))))
 				{
 					continue;
 				}

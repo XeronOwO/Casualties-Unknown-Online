@@ -69,7 +69,7 @@ internal static class ProstheticRemovalResult
 
 	private static bool InBounds(IReadOnlyList<CharacterLimbMsg> limbs, int index) => index >= 0 && index < limbs.Count;
 
-	private static void CollectSevered(IReadOnlyList<CharacterLimbMsg> limbs, int index, HashSet<int> severed)
+	internal static void CollectSevered(IReadOnlyList<CharacterLimbMsg> limbs, int index, HashSet<int> severed)
 	{
 		if (!severed.Add(index))
 		{
@@ -86,7 +86,7 @@ internal static class ProstheticRemovalResult
 		}
 	}
 
-	private static void ApplySevered(CharacterLimbMsg limb)
+	internal static void ApplySevered(CharacterLimbMsg limb)
 	{
 		limb.Dismembered = true;
 		limb.Splinted = false;

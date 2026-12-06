@@ -1,3 +1,4 @@
+using System;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
@@ -22,6 +23,43 @@ internal sealed class CharacterReportSender(
 {
 	// A replacement kernel baseline can arrive a frame before the old native body leaves.
 	internal bool HoldingOldBody { get; set; }
+	private PendingProstheticFit? _pendingFit;
+	private ulong _fitAttempt;
+
+	internal bool CanOfferProstheticFit => !HoldingOldBody && session.SessionActive && session.LocalInWorld
+		&& session.Role == SessionRole.Guest && world.CurrentGeneration is not null;
+
+	internal bool FitPending => _pendingFit is not null;
+
+	internal bool AwaitingFitLimb(int index) => _pendingFit?.Offer.Limbs.Exists(row => row.Index == index) == true;
+
+	internal bool OfferProstheticFit(PendingProstheticFit fit)
+	{
+		if (!CanOfferProstheticFit || FitPending)
+		{
+			return false;
+		}
+		fit.Offer.FitAttempt = ++_fitAttempt;
+		_pendingFit = fit;
+		characterData.TrySendProstheticFit(fit.Offer);
+		return true;
+	}
+
+	internal void ClearPendingFits() => _pendingFit = null;
+
+	internal void ApplyFitDecision(LimbStateEventMsg answer, Action<PendingProstheticFit> refuse)
+	{
+		if (_pendingFit is not { } fit || !fit.Matches(answer)
+			|| world.CurrentGeneration?.RunEpoch != answer.FitGeneration?.RunEpoch)
+		{
+			return;
+		}
+		ClearPendingFits();
+		if (answer.FitDecision != 1)
+		{
+			refuse(fit);
+		}
+	}
 
 	/// <summary>
 	/// Send one snapshot. <paramref name="throttled"/> is the 1 Hz report (the only one that logs the per-send counts and a missing-native-fields warning); an
@@ -57,6 +95,19 @@ internal sealed class CharacterReportSender(
 				LogMissingNativeFields(nativeFailure);
 			}
 
+			if (_pendingFit is { } fit)
+			{
+				// Keep the captured payment in the archive until the host decides it. It already owns the old rows.
+				if (world.CurrentGeneration?.RunEpoch == fit.Offer.FitGeneration?.RunEpoch)
+				{
+					if (throttled)
+					{
+						characterData.TrySendProstheticFit(fit.Offer);
+					}
+					return;
+				}
+				ClearPendingFits();
+			}
 			characterData.ReportCharacterData(data);
 		}
 	}

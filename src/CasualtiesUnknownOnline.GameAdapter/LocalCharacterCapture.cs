@@ -22,7 +22,7 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// reason <c>PlayerInteractionVisibility</c> stands beside the adapter.
 /// </para>
 /// </summary>
-public sealed class LocalCharacterCapture(IMapper mapper, PlayerDeathCounter deaths) : ILocalCharacterCapture, ILocalProstheticRemoval
+public sealed class LocalCharacterCapture(IMapper mapper, PlayerDeathCounter deaths) : ILocalCharacterCapture, ILocalProstheticRemoval, ILocalOrganicAmputation
 {
 	/// <summary>This client's own death count — the same counter the 1 Hz report stamps, so an on-demand snapshot and the reported one agree.</summary>
 	private readonly PlayerDeathCounter _deaths = deaths;
@@ -32,6 +32,9 @@ public sealed class LocalCharacterCapture(IMapper mapper, PlayerDeathCounter dea
 
 	Func<IReadOnlyList<CharacterLimbMsg>?>? ILocalProstheticRemoval.CheckProstheticRemoval(int limbIndex) =>
 		NativeProstheticRemoval.Check(limbIndex) is { } checkedLimb ? () => checkedLimb.Apply(mapper) : null;
+
+	Func<float, float?, IReadOnlyList<CharacterLimbMsg>?>? ILocalOrganicAmputation.CheckOrganicAmputation(int limbIndex) =>
+		NativeOrganicAmputation.Check(limbIndex) is { } limb ? (before, after) => after is { } total ? limb.Complete(mapper, before, total) : limb.ApplyExposure(mapper, before) : null;
 
 	public CharacterDataMsg? CaptureLocal()
 	{

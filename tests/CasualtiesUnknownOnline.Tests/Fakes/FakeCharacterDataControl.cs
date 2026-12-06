@@ -106,6 +106,11 @@ internal sealed class FakeCharacterDataControl : ICharacterDataControl
 
 	void ICharacterDataControl.SendLimbStateEvent(LimbStateEventMsg msg) => throw new NotSupportedException("the save tests never send");
 
+	bool ICharacterDataControl.TrySendProstheticFit(LimbStateEventMsg msg) => throw new NotSupportedException("the save tests never send");
+
+	LimbStateEventMsg? ICharacterDataControl.ResolveProstheticFit(LimbStateEventMsg offer, out bool committed) =>
+		throw new NotSupportedException("the save tests never judge fittings");
+
 	/// <summary>How many applied-reset sends the next attempts answer with a false (transport-suppressed) verdict.</summary>
 	internal int SuppressedResetSends { get; set; }
 

@@ -34,7 +34,7 @@ internal sealed class RemoteOtherUseSession
 	internal float Progress { get; set; }
 	internal int PendingWraps { get; set; }
 	internal int PendingHits { get; set; }
-	internal float PendingCut { get; set; }
+	internal float LastSawExposure { get; set; }
 	internal int PendingAedStart { get; set; }
 	internal int PendingAedAnalyze { get; set; }
 	internal int PendingAedShock { get; set; }

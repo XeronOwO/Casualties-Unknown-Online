@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.GameAdapter.Patches;
 using CasualtiesUnknownOnline.GameAdapter.Run;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -146,10 +148,26 @@ internal sealed class CharacterDataSync(
 		_characterData.HostCharacterDataReceived += OnHostCharacterDataReceived;
 		_characterData.LimbStateEventReceived += OnLimbStateEventReceived;
 		_characterData.PlayerVitalsReceived += OnPlayerVitalsReceived;
+		NativeProstheticFitReport.Offer = OfferProstheticFit;
+		NativeProstheticFitReport.Waiting = () => Reports.FitPending;
+		NativeProstheticFitReport.CaptureBefore = body => Reports.CanOfferProstheticFit ? CaptureLimbs(body) : null;
 	}
+
+	private bool OfferProstheticFit(Item item, Limb chart, IReadOnlyList<CharacterLimbMsg> before) =>
+		_world.CurrentGeneration is { } generation && Reports.OfferProstheticFit(new PendingProstheticFit(chart.body, new LimbStateEventMsg
+		{
+			OwnerSteamId = _session.LocalSteamId,
+			FittedItemId = ItemInstanceId.Read(item),
+			FittedAtLimb = Array.IndexOf(chart.body.limbs, chart),
+			FitGeneration = generation,
+			Limbs = [.. CaptureLimbs(chart.body).Where(row => before.Any(old => old.Index == row.Index))],
+		}, before));
 
 	internal void Unbind()
 	{
+		NativeProstheticFitReport.Offer = null;
+		NativeProstheticFitReport.Waiting = null;
+		NativeProstheticFitReport.CaptureBefore = null;
 		_characterData.CharacterDataReceived -= OnCharacterDataReceived;
 		_characterData.HostCharacterDataReceived -= OnHostCharacterDataReceived;
 		_characterData.LimbStateEventReceived -= OnLimbStateEventReceived;
@@ -161,6 +179,12 @@ internal sealed class CharacterDataSync(
 	/// <summary>A limb-latch event arrived (report or relay) — update the owner's fact-table entry and re-render its clone (the dedicated event is the trigger; the 1 Hz snapshot is the fallback).</summary>
 	private void OnLimbStateEventReceived(ulong sender, LimbStateEventMsg msg)
 	{
+		if (msg.FitDecision != 0)
+		{
+			Reports.ApplyFitDecision(msg, fit => fit.ApplyRefusal(PlayerCamera.main?.body, msg, _mapper, _log));
+			return;
+		}
+
 		_factTable.ApplyLimbStateEvent(msg.OwnerSteamId, msg);
 
 		// The host's record answers a refused report (the push-back): the member's own client
@@ -187,7 +211,7 @@ internal sealed class CharacterDataSync(
 		{
 			var limb = body.limbs[i];
 			var match = msg.Limbs.FirstOrDefault(entry => entry.Index == i);
-			if (match == null)
+			if (match == null || Reports.AwaitingFitLimb(i))
 			{
 				continue;
 			}
@@ -455,17 +479,11 @@ internal sealed class CharacterDataSync(
 		}
 	}
 
-	/// <summary>
-	/// Session ended: a pending restore belongs to the dead session and must
-	/// never apply to the next lobby's body; the clone fact table is likewise
-	/// session-scoped. The position gate resets when the current body leaves
-	/// (death/menu), so it is not touched here. The local favourite marks go with
-	/// the session for the same reason: they are that world's, and the next world
-	/// hands this player its own character record back.
-	/// </summary>
+	/// <summary>Clear session-owned state without resetting the character's own death count.</summary>
 	internal void ResetSessionState()
 	{
 		Reports.HoldingOldBody = false;
+		Reports.ClearPendingFits();
 		_healResetReports.Clear();
 		_vitals.TrackLocalBody(null);
 		_ownerState?.ResetInjury();
@@ -496,6 +514,7 @@ internal sealed class CharacterDataSync(
 		}
 
 		Reports.HoldingOldBody = false;
+		Reports.ClearPendingFits();
 		RestoreRunner.OnBodyLeft();
 	}
 

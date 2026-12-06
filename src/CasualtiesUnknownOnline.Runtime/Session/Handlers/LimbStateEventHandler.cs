@@ -44,11 +44,27 @@ public sealed class LimbStateEventHandler(ILogger<LimbStateEventHandler> log) : 
 			return;
 		}
 
-		if (ctx.Session.Role == SessionRole.Host)
+		if (msg.FittedItemId != 0 || msg.FitAttempt != 0 || msg.FitDecision != 0 || msg.FitGeneration is not null
+			|| msg.FittedAtLimb != 0 || msg.RefusedFitItem is not null)
 		{
-			// The store's merge can refuse a non-finite event; the handler must then skip BOTH the
-			// adapter event and the relay — the adapter would apply the refused limbs to the
-			// reporter's clone and the relay would push them to every guest.
+			if (ctx.Session.Role == SessionRole.Guest && sender == ctx.Session.HostSteamId && msg.OwnerSteamId == ctx.Session.LocalSteamId
+				&& msg.FitDecision is >= 1 and <= 3 && msg.Limbs.Count == 0 && msg.Health is null)
+			{
+				ctx.CharacterData.FireLimbStateEventReceived(sender, msg);
+			}
+			if (ctx.Session.Role != SessionRole.Host || ctx.CharacterData.ResolveProstheticFit(msg, out var committed) is not { } answer)
+			{
+				return;
+			}
+			ctx.Session.SendTo(sender, NetMsg.LimbStateEvent, answer);
+			if (!committed)
+			{
+				return;
+			}
+			_log.LogInformation("[LimbEvent] owner {Owner} paid item {Item} for the native fit.", sender, answer.FittedItemId);
+		}
+		else if (ctx.Session.Role == SessionRole.Host)
+		{
 			if (!ctx.CharacterData.ApplyLimbStateEvent(msg))
 			{
 				_log.LogWarning("[LimbEvent] refused an implausible owner event from {Sender} for {Owner}; the host's record stays.", sender, msg.OwnerSteamId);

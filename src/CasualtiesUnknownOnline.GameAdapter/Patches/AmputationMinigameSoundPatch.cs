@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Reflection.Emit;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
@@ -48,7 +50,14 @@ internal static class AmputationMinigameSoundPatch
 			__state = new CaptureScope(CallContext.Enter(CallContext.Origin.CharacterMedicalUse), window);
 		}
 
-		private static void Postfix(IDisposable? __state) => __state?.Dispose();
+		private static void Postfix(AmputationMinigame __instance, IDisposable? __state)
+		{
+			__state?.Dispose();
+			RemoteOtherUseSessions.OnSawUpdate(__instance);
+		}
+
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator) =>
+			RemoteAmputationDisplay.SeparateDisplayFromTreatment(instructions, generator);
 	}
 
 	/// <summary>The capture scope and the display-body window, closed together — the capture first, so nothing the restore does can be reported.</summary>

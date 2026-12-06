@@ -41,8 +41,8 @@ public static class EnemyTerminalStateApplier
 	/// blood values are the HOST's (the 2026-10-18 ruling) and are preserved from the record being
 	/// updated. A limb's bleed travels with the limb set — that is the injury outcome the host must
 	/// accept — but only UPWARD: the host already holds the last written limb bleed, so a lower
-	/// value (a member claim, or the client's own decay) cannot pull the host model down; a
-	/// dismembered limb's zero is the one downward write (the amputation authority). The clamp
+	/// value (a member claim, or the client's own decay) cannot pull the host model down. A newly
+	/// severed limb is zeroed; an already absent limb keeps the stored native terminal residual. The clamp
 	/// mutates the event's own limb objects, so the relay carries the host's value on purpose, the
 	/// same way the health block's two blood values below do.
 	/// </para>
@@ -50,9 +50,14 @@ public static class EnemyTerminalStateApplier
 	public static void ApplyLimbState(CharacterDataMsg data, LimbStateEventMsg msg)
 	{
 		var previousBleeds = new Dictionary<int, float>();
+		var previousSeveredBleeds = new Dictionary<int, float>();
 		foreach (var limb in data.Limbs)
 		{
 			previousBleeds[limb.Index] = limb.BleedAmount;
+			if (limb.Dismembered)
+			{
+				previousSeveredBleeds[limb.Index] = limb.BleedAmount;
+			}
 		}
 
 		if (msg.Limbs.Count > 0)
@@ -62,7 +67,7 @@ public static class EnemyTerminalStateApplier
 			{
 				if (limb.Dismembered)
 				{
-					limb.BleedAmount = 0f; // the amputation authority
+					limb.BleedAmount = previousSeveredBleeds.TryGetValue(limb.Index, out var residual) ? residual : 0f;
 				}
 				else if (previousBleeds.TryGetValue(limb.Index, out var previous) && limb.BleedAmount < previous)
 				{

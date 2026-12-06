@@ -45,6 +45,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 
 	/// <summary>The event-merge rules over the table below (enemy terminal states, limb/injury, the heal reset result).</summary>
 	private readonly CharacterEventMerges _eventMerges;
+	private readonly PaidProstheticFitting _fits = new();
 
 	/// <summary>The one-shot visual policy the four presentation senders share (report on a guest, broadcast on the host).</summary>
 	private readonly CharacterVisualPublisher _visuals;
@@ -183,6 +184,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 				}
 			}
 
+			PaidProstheticFitting.PreserveUnpaidAttachment(previous, msg);
 			ContinuousVitals.Preserve(previous, msg);
 		}
 
@@ -207,10 +209,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 	/// <summary>Host side: the <see cref="ApplyEnemyBite"/> mirror for an enemy-proximity side effect.</summary>
 	public void ApplyEnemyEffect(EnemyEffectMsg msg) => _eventMerges.ApplyEnemyEffect(msg);
 
-	/// <summary>
-	/// A fresh run clears the previous run's characters. Re-entry into the
-	/// same run keeps the member's saved character.
-	/// </summary>
+	/// <summary>A fresh run clears characters; re-entry to the same run keeps them.</summary>
 	public void ClearSavedCharacters()
 	{
 		ClearSavedTable();
@@ -231,6 +230,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 	private void ClearSavedTable()
 	{
 		_archive.Clear();
+		_fits.Clear();
 		_hostData = null;
 		_refusedReports.Clear();
 		_refusalFields.Clear();
@@ -403,7 +403,15 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 	public event Action<PlayerVitalsMsg>? PlayerVitalsReceived;
 
 	/// <summary>Host side: merge a limb-latch event's full terminal state into the owner's saved snapshot immediately — a disconnect before the next 1 Hz report must still restore every changed limb + body field (the rules live in <see cref="CharacterEventMerges"/>).</summary>
-	public bool ApplyLimbStateEvent(LimbStateEventMsg msg) => _eventMerges.ApplyLimbStateEvent(msg);
+	public bool ApplyLimbStateEvent(LimbStateEventMsg msg) => msg.FittedItemId == 0 && msg.FitGeneration is null
+		&& msg.FittedAtLimb == 0 && msg.FitAttempt == 0 && msg.FitDecision == 0 && msg.RefusedFitItem is null
+		&& _eventMerges.ApplyLimbStateEvent(msg);
+
+	public LimbStateEventMsg? ResolveProstheticFit(LimbStateEventMsg offer, out bool committed) =>
+		_fits.Resolve(_session, _kernelAuthority, _archive, offer, out committed);
+
+	public bool TrySendProstheticFit(LimbStateEventMsg msg) => _session.SessionActive && _session.LocalInWorld
+		&& _session.Role == SessionRole.Guest && _sender.TrySend(_session.HostSteamId, NetMsg.LimbStateEvent, msg);
 
 	/// <summary>
 	/// Report/broadcast a limb-latch event: a guest reports its own limb to the

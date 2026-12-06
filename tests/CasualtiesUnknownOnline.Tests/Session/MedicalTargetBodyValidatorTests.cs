@@ -68,16 +68,13 @@ public class MedicalTargetBodyValidatorTests
 		Assert.True(Validate(Limb(1, dislocated: true), MedicalOperationKind.Dislocation, 1, out _));
 	}
 
-	[Fact]
-	public void AmputationNeedsAnInfectedLimbThatCanStillBeCut()
+	[Theory]
+	[InlineData(0f)]
+	[InlineData(90f)]
+	public void NeitherHealthyNorInfectedSnapshotsCanAuthorizeAmputation(float infection)
 	{
-		Assert.False(Validate(Limb(1, infection: 80f, dismembered: true), MedicalOperationKind.Amputation, 1, out var gone));
-		Assert.Equal("Target limb cannot be amputated.", gone);
-
-		Assert.False(Validate(Limb(1, infection: 10f), MedicalOperationKind.Amputation, 1, out var clean));
-		Assert.Equal("Target limb is not infected enough for amputation.", clean);
-
-		Assert.True(Validate(Limb(1, infection: 80f), MedicalOperationKind.Amputation, 1, out _));
+		Assert.False(Validate(Limb(3, infection: infection), MedicalOperationKind.Amputation, 3, out var reason));
+		Assert.Equal("Amputation requires the patient's live native body.", reason);
 	}
 
 	[Fact]

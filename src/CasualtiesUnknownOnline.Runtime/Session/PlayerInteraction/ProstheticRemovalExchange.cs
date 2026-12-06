@@ -23,6 +23,10 @@ internal sealed class ProstheticRemovalExchange(
 	private readonly KernelWorldGenerationSource _generation = new(kernelAuthority);
 	internal const int NativeResultTimeoutMs = 6000;
 	internal WorldReportGeneration? CurrentGeneration => _generation.Current;
+	internal WorldGenerationMsg? Stamp() => _generation.Stamp();
+	internal bool HoldsTool(OtherMedicalOperationSession operation) =>
+		kernelAuthority.FindItem(operation.ItemInstanceId) is { } item
+		&& ItemLocationChain.HolderOf(item, kernelAuthority.FindItem) == operation.Operator;
 
 	internal bool CanGrant(ulong actor, ulong target, MedicalOperationStartRequestMsg msg, CharacterItemMsg? originalItem,
 		IEnumerable<OtherMedicalOperationSession> openSessions) =>
@@ -68,13 +72,16 @@ internal sealed class ProstheticRemovalExchange(
 	{
 		OperationId = instruction.OperationId,
 		BodyCheckId = instruction.BodyCheckId,
-		Limbs = bodyGate.ApplyCheckedRemoval(instruction.BodyCheckId)?.ToList() ?? [],
+		Sequence = instruction.Sequence,
+		Limbs = (instruction.OrganicExposure.HasValue
+			? bodyGate.ApplyCheckedOrganicCut(instruction)
+			: bodyGate.ApplyCheckedRemoval(instruction.BodyCheckId))?.ToList() ?? [],
 	};
 
 	internal bool? Commit(ulong patient, OtherMedicalOperationSession operation, ProstheticRemovalResultMsg result)
 	{
 		if (session.Role != SessionRole.Host || !session.SessionActive || !session.LocalInWorld || operation.Target != patient
-			|| result.BodyCheckId == 0 || result.BodyCheckId != operation.ProstheticCheckId
+			|| result.Sequence != 0 || result.BodyCheckId == 0 || result.BodyCheckId != operation.ProstheticCheckId
 			|| WorldReportGeneration.Relate(CurrentGeneration, operation.ProstheticGrantGeneration) != WorldGenerationRelation.Current
 			|| time.NowMs - operation.LastUpdateMs >= NativeResultTimeoutMs || !access.IsInWorld(patient))
 		{

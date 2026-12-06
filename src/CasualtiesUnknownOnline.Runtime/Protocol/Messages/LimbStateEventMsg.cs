@@ -41,4 +41,18 @@ public sealed class LimbStateEventMsg
 	/// <summary>The body's full post-event terminal state (the same capture as the 1 Hz character snapshot's Health).</summary>
 	[ProtoMember(3)]
 	public CharacterHealthMsg? Health { get; set; }
+
+	/// <summary>Nonzero only for a native self-fit receipt. It requests exact carried-item payment, not an ordinary latch.</summary>
+	[ProtoMember(4)] public ulong FittedItemId { get; set; }
+
+	[ProtoMember(5)] public int FittedAtLimb { get; set; }
+
+	[ProtoMember(6)] public WorldGenerationMsg? FitGeneration { get; set; }
+
+	/// <summary>Host-to-owner decision for a native self-fit: 1 committed, 2 refused, 3 refused with payment still carried.</summary>
+	[ProtoMember(7)] public int FitDecision { get; set; }
+
+	[ProtoMember(8)] public ulong FitAttempt { get; set; }
+
+	[ProtoMember(9)] public CharacterItemMsg? RefusedFitItem { get; set; }
 }

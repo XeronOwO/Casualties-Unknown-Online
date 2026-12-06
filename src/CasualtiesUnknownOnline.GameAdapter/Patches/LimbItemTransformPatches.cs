@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
@@ -41,15 +43,22 @@ internal static class LimbItemTransformPatches
 	[HarmonyPatch(typeof(PlayerCamera), "ApplyWoundItem")]
 	internal static class LimbApplyWoundItemPatch
 	{
-		private static void Prefix(PlayerCamera __instance, out ApplyState __state)
+		private static bool Prefix(PlayerCamera __instance, Item item, out ApplyState __state)
 		{
 			var limb = __instance.selectedLimb;
-			__state = limb == null // Unity object — ==
-				? default
-				: new ApplyState(
-					limb,
-					limb.GetComponent<SplintLimb>() != null, // Unity object — ==
-					limb.GetComponent<TourniquetScript>() != null); // Unity object — ==
+			__state = default;
+			if (limb == null) // Unity object — ==
+			{
+				return true;
+			}
+			if (NativeProstheticFitReport.ShouldWait(item, limb))
+			{
+				return false;
+			}
+
+			__state = new ApplyState(limb, limb.GetComponent<SplintLimb>() != null, // Unity object — ==
+				limb.GetComponent<TourniquetScript>() != null, NativeProstheticFitReport.Before(item, limb)); // Unity object — !=
+			return true;
 		}
 
 		private static void Postfix(Item item, bool __runOriginal, ApplyState __state)
@@ -58,6 +67,8 @@ internal static class LimbItemTransformPatches
 			{
 				return;
 			}
+
+			NativeProstheticFitReport.After(item, limb, __state.FitBefore);
 
 			// Per type, and only a component this call ADDED: one limb legally carries a splint
 			// and a tourniquet at once, and a limb that already had a splint did not gain one
@@ -70,7 +81,7 @@ internal static class LimbItemTransformPatches
 			}
 		}
 
-		internal readonly record struct ApplyState(Limb Limb, bool HadSplint, bool HadTourniquet);
+		internal readonly record struct ApplyState(Limb Limb, bool HadSplint, bool HadTourniquet, IReadOnlyList<CharacterLimbMsg>? FitBefore);
 	}
 
 	[HarmonyPatch(typeof(SplintLimb), "TakeOff")]

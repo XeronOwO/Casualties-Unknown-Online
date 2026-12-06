@@ -82,7 +82,7 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 			msg.AppliedDose,
 			msg.AwardedItem,
 			terminal: true,
-			patientNative: msg.ImmediateProstheticRemoval);
+			patientNative: msg.Kind == MedicalOperationKind.Amputation);
 	}
 
 	private void ApplyProgress(

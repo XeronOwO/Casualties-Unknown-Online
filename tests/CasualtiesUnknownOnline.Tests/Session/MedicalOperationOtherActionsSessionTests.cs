@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -650,49 +652,62 @@ public sealed class MedicalOperationOtherActionsSessionTests
 	}
 
 	[Fact]
-	public void Amputation_PartialCutKeepsLimbAndFinalCutDismembers()
+	public void OrganicAmputation_HealthyAdmissionCancellationAndNativeFinalReceipt()
 	{
-		var (host, guest) = CreatePair();
+		var guestBody = SnapshotWithLimbs(Guest1Id, true,
+			Limb(0), Limb(1, distance: 0, connected: [3]), Limb(2),
+			Limb(3, distance: 1, connected: [1, 4]), Limb(4, distance: 2, connected: [3]));
+		var patient = new FakeOrganicAmputationCapture(guestBody);
+		var (host, guest, _) = TestNode.CreatePairWithNetwork(HostId, Guest1Id, LobbyId,
+			guestRegistrations: services => services.AddSingleton<ILocalCharacterCapture>(patient));
+		using var cleanupHost = host;
+		using var cleanupGuest = guest;
+		var authority = host.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.True(authority.TryStartRun(HostId, new RunState(1UL, [1, 2, 3, 4, 5, 6, 7, 8], 0, 0, 0, false, null, 0), out _, out _));
+		host.Services.GetRequiredService<IKernelProtocolControl>().SendCheckpoint(Guest1Id);
 		var characters = host.Services.GetRequiredService<Runtime.Session.CharacterData.ICharacterDataControl>();
 		characters.SaveHostCharacterData(Snapshot(HostId, true, Item(92, "machete")));
-		var guestBody = SnapshotWithLimbs(Guest1Id, true,
-			Limb(0),
-			Limb(1, infection: 80f),
-			Limb(2),
-			Limb(3, infection: 80f));
 		characters.SaveCharacterData(Guest1Id, guestBody);
-		PlayerInteractionTestSession.SeedOwnBody(guest, guestBody);
+		host.Services.GetRequiredService<IItemControl>().AdoptTransferredItem(HostId, 92, Item(92, "machete"));
 		MarkInWorld(host);
 		MarkInWorld(guest);
 
-		MedicalOperationStartAckMsg? ack = null;
-		var gOps = Ops(host);
-		gOps.StartAckReceived += m => ack = m;
-		gOps.SendOtherStartRequest(Guest1Id, 92, 3, MedicalOperationKind.Amputation);
-		Assert.NotNull(ack);
-		Assert.True(ack!.Accepted);
-
-		gOps.SendOtherUpdate(ack!.OperationId, MedicalOperationUpdateAction.Cut, value1: 0.4f);
-		Assert.False(characters.GetSavedCharacter(Guest1Id)!.Limbs.Single(l => l.Index == 3).Dismembered);
-
-		gOps.SendOtherEndRequest(ack.OperationId, 0.4f);
-		var partialLimb = characters.GetSavedCharacter(Guest1Id)!.Limbs.Single(l => l.Index == 3);
-		Assert.False(partialLimb.Dismembered);
-		Assert.True(partialLimb.SkinHealth < 50f);
-
-		// A fresh session can now complete the amputation.
-		MedicalOperationStartAckMsg? secondAck = null;
-		gOps.StartAckReceived += m => secondAck = m;
-		gOps.SendOtherStartRequest(Guest1Id, 92, 3, MedicalOperationKind.Amputation);
-		Assert.NotNull(secondAck);
-		Assert.True(secondAck!.Accepted);
-		gOps.SendOtherUpdate(secondAck.OperationId, MedicalOperationUpdateAction.Cut, value1: 0.9994f);
-		Assert.False(characters.GetSavedCharacter(Guest1Id)!.Limbs.Single(l => l.Index == 3).Dismembered);
+		var ops = Ops(host);
+		var acks = new List<MedicalOperationStartAckMsg>();
 		var ends = new List<MedicalOperationEndCommittedMsg>();
-		gOps.EndCommittedReceived += ends.Add;
-		gOps.SendOtherEndRequest(secondAck.OperationId, 1f);
-		Assert.Equal(1f, Assert.Single(ends).ActionProgress);
-		Assert.True(characters.GetSavedCharacter(Guest1Id)!.Limbs.Single(l => l.Index == 3).Dismembered);
+		ops.StartAckReceived += acks.Add;
+		ops.EndCommittedReceived += ends.Add;
+		ops.SendOtherStartRequest(Guest1Id, 92, 2, MedicalOperationKind.Amputation);
+		Assert.False(Assert.Single(acks).Accepted);
+		Assert.Empty(patient.Grants);
+
+		ops.SendOtherStartRequest(Guest1Id, 92, 3, MedicalOperationKind.Amputation);
+		var first = acks[acks.Count - 1];
+		Assert.True(first.Accepted, first.RejectReason);
+		ops.SendOtherUpdate(first.OperationId, MedicalOperationUpdateAction.Cut, value1: 0.4f, value2: 20f);
+		Assert.Equal((20f, (float?)null), Assert.Single(patient.Grants));
+		Assert.Equal(30f, characters.GetSavedCharacter(Guest1Id)!.Limbs[3].SkinHealth);
+		Assert.False(characters.GetSavedCharacter(Guest1Id)!.Limbs[3].Dismembered);
+		ops.SendOtherEndRequest(first.OperationId, 1f);
+		Assert.Equal(MedicalOperationTerminalReason.Cancelled, Assert.Single(ends).TerminalReason);
+		Assert.False(characters.GetSavedCharacter(Guest1Id)!.Limbs[3].Dismembered);
+
+		ops.SendOtherStartRequest(Guest1Id, 92, 3, MedicalOperationKind.Amputation);
+		var second = acks[acks.Count - 1];
+		Assert.True(second.Accepted, second.RejectReason);
+		ops.SendOtherUpdate(second.OperationId, MedicalOperationUpdateAction.Cut, value1: 0.9994f, value2: 30f);
+		ops.SendOtherUpdate(second.OperationId, MedicalOperationUpdateAction.Cut, value1: 1f, value2: 33f, value3: 34.25f, flag1: true);
+		Assert.Equal((33f, (float?)34.25f), patient.Grants[patient.Grants.Count - 1]);
+		Assert.Equal(MedicalOperationTerminalReason.Completed, ends[ends.Count - 1].TerminalReason);
+		Assert.Equal(1f, ends[ends.Count - 1].ActionProgress);
+		var result = characters.GetSavedCharacter(Guest1Id)!;
+		Assert.True(result.Limbs[3].Dismembered);
+		Assert.True(result.Limbs[4].Dismembered);
+		Assert.Equal(66f, result.Limbs[1].SkinHealth);
+		Assert.False(result.Limbs[2].Dismembered);
+		ops.SendOtherUpdate(second.OperationId, MedicalOperationUpdateAction.Cut, value1: 1f, value2: 33f, value3: 34.25f, flag1: true);
+		Assert.Equal(3, patient.Grants.Count);
+		Assert.Equal(2, ends.Count);
 	}
 
 	[Fact]

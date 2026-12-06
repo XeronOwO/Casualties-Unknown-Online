@@ -22,9 +22,10 @@ hunger, thirst, sickness, radiation sickness, septic shock and trauma (`Body.cs:
   `sum * 0.00028 * infectionspeed` per second (`Body.cs:3130`); a limb's `disinfectionTime` is the disinfection window
   the wound window shows as a green ring (`WoundView.cs:468`, `:518`). A limb whose infection is present is marked in
   the health panel (`PlayerCamera.showInfection[limbIndex] = true`, `Item.cs:1761`).
-- A limb can be dismembered (`Limb.dismembered`, `Limb.cs:948`); the saw's `DoAmputate` only starts the minigame for a
-  limb whose index is above 2 (the head, torso and abdomen are not amputable) and otherwise runs the saw minigame
-  (`Item.cs:7949-7965`). 1.0 has no infection threshold in this entry; the demo's "infection above 60" gate is gone.
+- On retail 1.0.2 `Item.DoAmputate` only accepts a limb whose index is above 2 (head, chest and abdomen are protected).
+  It has no infection or existing-wound condition. An attached organic limb opens the saw minigame; a fitted part is
+  removed immediately (`Item.cs:7954–7969`). `Limb.Dismember` also removes the segments farther from the heart
+  (`Limb.cs:127–176`; `TourniquetScript.cs:74–91`).
 
 ## Consciousness, dying and death
 
@@ -60,6 +61,12 @@ hunger, thirst, sickness, radiation sickness, septic shock and trauma (`Body.cs:
   conflicts (decision 184). A wound action's native call happens on the patient's own client; the host records it.
 - A limb's state crosses the wire as the limb's own fields; a report that the game's own rates cannot produce in one
   event is refused by the host (the limb plausibility bound, 2026-11-08).
+- For teammate amputation the operator runs the native saw without acting on the displayed body. The patient checks the
+  attached target locally, applies the measured saw exposure, and owns the native dismemberment and resulting drops.
+  Closing the saw does not remove a limb. The host waits for the checked patient's result before settling completion.
+  A fitted part uses the immediate procedure instead. The patient fits a stock replacement through their own native wound chart.
+  For a member's self-fit, the host records the restored branch and consumes the exact carried device together; an ordinary
+  limb report is not a fitting receipt. See the [retail controls and parity ticket](../../backlog/todo/1.0-remote-organic-amputation-native-parity.md).
 
 ## 1.0.2 radwater injection
 

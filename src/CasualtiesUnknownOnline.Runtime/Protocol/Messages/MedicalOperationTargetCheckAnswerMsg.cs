@@ -30,4 +30,7 @@ public sealed class MedicalOperationTargetCheckAnswerMsg
 	/// <summary>The live patient checked a fitted prosthesis and is holding the exact native target for a possible grant.</summary>
 	[ProtoMember(5)]
 	public bool ImmediateProstheticRemoval { get; set; }
+
+	[ProtoMember(6)]
+	public bool OrganicAmputationChecked { get; set; }
 }

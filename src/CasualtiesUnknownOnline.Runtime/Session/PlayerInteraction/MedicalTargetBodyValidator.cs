@@ -109,14 +109,8 @@ internal static class MedicalTargetBodyValidator
 					? "" : "Target limb cannot use this prosthetic repair material.";
 				return reason.Length == 0;
 			case MedicalOperationKind.Amputation:
-				if (limb.Dismembered || limb.IsHead || limb.IsVital)
-				{
-					reason = "Target limb cannot be amputated.";
-					return false;
-				}
-
-				reason = limb.InfectionAmount > 60f ? "" : "Target limb is not infected enough for amputation.";
-				return reason.Length == 0;
+				reason = "Amputation requires the patient's live native body.";
+				return false;
 			default:
 				reason = "Unsupported operation.";
 				return false;

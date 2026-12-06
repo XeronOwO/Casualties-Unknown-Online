@@ -17,7 +17,6 @@ internal sealed class OtherMedicalOperationApplier(
 	ItemKernelAuthority kernelAuthority,
 	ISessionControl session)
 {
-	private const float AmputationDamagePerCut = 112.5f;
 
 	private readonly PlayerCharacterAccess _access = access;
 	private readonly IItemControl _items = items;
@@ -148,85 +147,6 @@ internal sealed class OtherMedicalOperationApplier(
 		_access.SaveCharacterData(session.Target, newTarget);
 
 		state = BuildState(session, null, newTarget, null);
-		return true;
-	}
-
-	internal bool ApplyAmputationCut(OtherMedicalOperationSession session, float delta, out MedicalOperationStateMsg? state)
-	{
-		state = null;
-		var targetData = _access.GetCharacterData(session.Target);
-		if (targetData is null || session.LimbIndex < 0 || session.LimbIndex >= targetData.Limbs.Count)
-		{
-			return false;
-		}
-
-		var newTarget = PlayerCharacterAccess.CloneCharacter(targetData);
-		var limb = newTarget.Limbs[session.LimbIndex];
-		if (limb.Dismembered || delta <= 0f)
-		{
-			return false;
-		}
-
-		var effective = Math.Min(delta, Math.Max(0f, 1f - session.Progress));
-		if (effective <= 0f)
-		{
-			return false;
-		}
-
-		session.Progress += effective;
-		limb.Pain = Math.Max(0f, limb.Pain + effective * AmputationDamagePerCut * 0.5f);
-		limb.SkinHealth = Clamp100(limb.SkinHealth - effective * AmputationDamagePerCut);
-		limb.MuscleHealth = Clamp100(limb.MuscleHealth - effective * AmputationDamagePerCut);
-		limb.BleedAmount = Math.Max(0f, limb.BleedAmount + effective * AmputationDamagePerCut * 0.5f);
-		_access.SaveCharacterData(session.Target, newTarget);
-
-		state = BuildState(session, null, newTarget, null);
-		return true;
-	}
-
-	/// <summary>Dismembers the limb and reports whether THIS call settled the unit (false when the limb was already off or missing).</summary>
-	internal bool CompleteAmputation(OtherMedicalOperationSession session)
-	{
-		var targetData = _access.GetCharacterData(session.Target);
-		if (targetData is null || session.LimbIndex < 0 || session.LimbIndex >= targetData.Limbs.Count)
-		{
-			return false;
-		}
-
-		var newTarget = PlayerCharacterAccess.CloneCharacter(targetData);
-		var limb = newTarget.Limbs[session.LimbIndex];
-		if (limb.Dismembered)
-		{
-			return false;
-		}
-
-		limb.Dismembered = true;
-		limb.SkinHealth = 0f;
-		limb.MuscleHealth = 0f;
-		limb.BleedAmount = 0f;
-		limb.Pain = 100f;
-		limb.Infected = false;
-		limb.InfectionAmount = 0f;
-
-		foreach (var connectedIndex in limb.ConnectedLimbIndices)
-		{
-			if (connectedIndex < 0 || connectedIndex >= newTarget.Limbs.Count)
-			{
-				continue;
-			}
-
-			var connected = newTarget.Limbs[connectedIndex];
-			connected.Infected = false;
-			connected.InfectionAmount = 0f;
-			connected.BleedAmount *= 0.5f;
-		}
-
-		if (newTarget.Health is { } health)
-		{
-			health.TraumaAmount = Math.Max(0f, health.TraumaAmount - 20f);
-		}
-
-		_access.SaveCharacterData(session.Target, newTarget);
 		return true;
 	}
 

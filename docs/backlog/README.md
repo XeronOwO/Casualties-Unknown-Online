@@ -50,6 +50,9 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ## Ticket index
 
+### Todo
+- [Remote organic amputation follows retail limb rules](todo/1.0-remote-organic-amputation-native-parity.md) — **High** — healthy cuts and prosthesis fitting.
+
 ### Future
 
 - [A teammate can feed you without asking](future/1.0-cross-player-item-use-has-no-consent.md) — **High** — the target is never asked; parked by the user.

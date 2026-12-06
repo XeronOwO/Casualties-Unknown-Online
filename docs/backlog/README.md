@@ -50,6 +50,10 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ## Ticket index
 
+### Todo
+
+- [Loaded flesh rebuilder fails on teammates](todo/1.0-remote-loaded-flesh-rebuilder.md) — **High** — exact ingredients and native treatment.
+
 ### Future
 
 - [A teammate can feed you without asking](future/1.0-cross-player-item-use-has-no-consent.md) — **High** — the target is never asked; parked by the user.
@@ -87,7 +91,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [A moved building can miss shared damage](done/1.0-moving-building-damage.md) — **High** — damage follows the building's identity.
 - [Laser drone shots disagree on shared damage](done/1.0-laser-drone-damage-diverges.md) — **High** — shared beam damage follows the host.
 - [The same player must keep one identity across transports](done/1.0-transport-handover-identity.md) — **High** — a transport switch keeps one character.
-
 - [A broken fan blade can generate scrap twice](done/1.0-fan-blade-break-is-local.md) — **High** — one blade creates one shared scrap.
 
 - [A fan's world damage depends on which client sees it](done/1.0-fan-world-damage-is-decided-twice.md) — **High** — the host owns world hits.

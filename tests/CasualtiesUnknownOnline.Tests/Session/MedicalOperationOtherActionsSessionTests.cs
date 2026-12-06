@@ -686,11 +686,12 @@ public sealed class MedicalOperationOtherActionsSessionTests
 		gOps.SendOtherStartRequest(Guest1Id, 92, 3, MedicalOperationKind.Amputation);
 		Assert.NotNull(secondAck);
 		Assert.True(secondAck!.Accepted);
-		gOps.SendOtherUpdate(secondAck.OperationId, MedicalOperationUpdateAction.Cut, value1: 1f);
+		gOps.SendOtherUpdate(secondAck.OperationId, MedicalOperationUpdateAction.Cut, value1: 0.9994f);
+		Assert.False(characters.GetSavedCharacter(Guest1Id)!.Limbs.Single(l => l.Index == 3).Dismembered);
 		var ends = new List<MedicalOperationEndCommittedMsg>();
 		gOps.EndCommittedReceived += ends.Add;
 		gOps.SendOtherEndRequest(secondAck.OperationId, 1f);
-		Assert.Single(ends);
+		Assert.Equal(1f, Assert.Single(ends).ActionProgress);
 		Assert.True(characters.GetSavedCharacter(Guest1Id)!.Limbs.Single(l => l.Index == 3).Dismembered);
 	}
 

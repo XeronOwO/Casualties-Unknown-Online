@@ -64,7 +64,7 @@ internal static class RemoteOtherUseSessions
 
 			var total = session.Kind switch
 			{
-				MedicalOperationKind.Amputation => session.Progress,
+				MedicalOperationKind.Amputation => NativeAmputationTotal(session),
 				MedicalOperationKind.Bandage => session.Progress,
 				MedicalOperationKind.Dislocation => session.DislocationSucceeded ? 1f : 0f,
 				_ => 0f,
@@ -78,6 +78,10 @@ internal static class RemoteOtherUseSessions
 
 		session.EngineEnded = true;
 	}
+
+	// The native game can finish on a cut smaller than the live report's batching threshold.
+	private static float NativeAmputationTotal(RemoteOtherUseSession session) =>
+		session.Minigame is AmputationMinigame cut ? Math.Min(1f, cut.cutProgress) : 0f;
 
 	internal static bool CancelActiveUse()
 	{
@@ -238,7 +242,6 @@ internal static class RemoteOtherUseSessions
 
 		if (session.OperationId != 0)
 		{
-			session.Progress = Math.Min(1f, session.Progress + delta);
 			_updateSender?.Invoke(session.OperationId, MedicalOperationUpdateAction.Cut, delta, 0f, 0f, false);
 		}
 		else
@@ -369,7 +372,7 @@ internal static class RemoteOtherUseSessions
 			RemoteOtherMedicalMinigamePatch.Reset();
 			var endTotal = session.Kind switch
 			{
-				MedicalOperationKind.Amputation => session.Progress,
+				MedicalOperationKind.Amputation => NativeAmputationTotal(session),
 				MedicalOperationKind.Dislocation => session.DislocationSucceeded ? 1f : 0f,
 				_ => 0f,
 			};
@@ -411,7 +414,6 @@ internal static class RemoteOtherUseSessions
 		if (session.PendingCut > 0f)
 		{
 			var delta = session.PendingCut;
-			session.Progress = Math.Min(1f, session.Progress + delta);
 			_updateSender?.Invoke(session.OperationId, MedicalOperationUpdateAction.Cut, delta, 0f, 0f, false);
 			session.PendingCut = 0f;
 		}

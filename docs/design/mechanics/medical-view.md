@@ -161,5 +161,8 @@ splint and the game's own sounds; the patient sees their own body react to the t
 
 - The exact per-treatment costs and thresholds (what a bandage, splint, topical or injection costs the patient and the
   operator) are not yet recorded here; the game's own tables hold them.
+- The loaded portable flesh rebuilder does not treat a remote patient or spend the operator's ingredients. The native action
+  checks the tool's direct children, but the patient-side copy has no native child items even when all three are present in
+  its received inventory data. See the [paired control](../../evidence/verification.md#loaded-flesh-rebuilder).
 - The shrapnel multi-injury flow's multiplayer behaviour has open acceptance rows; recorded in the review block of
   `../../backlog/`.

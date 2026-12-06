@@ -66,7 +66,7 @@ hunger, thirst, sickness, radiation sickness, septic shock and trauma (`Body.cs:
   Closing the saw does not remove a limb. The host waits for the checked patient's result before settling completion.
   A fitted part uses the immediate procedure instead. The patient fits a stock replacement through their own native wound chart.
   For a member's self-fit, the host records the restored branch and consumes the exact carried device together; an ordinary
-  limb report is not a fitting receipt. See the [retail controls and parity ticket](../../backlog/todo/1.0-remote-organic-amputation-native-parity.md).
+  limb report is not a fitting receipt. See the [retail controls and parity ticket](../../backlog/done/1.0-remote-organic-amputation-native-parity.md).
 
 ## 1.0.2 radwater injection
 

@@ -24,7 +24,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Application/Kernel` | 32 | read |
 | `CasualtiesUnknownOnline.BulkTransfer.Core` | 7 | read |
 | `CasualtiesUnknownOnline.BulkTransfer.Core/Audio` | 1 | read |
-| `CasualtiesUnknownOnline.GameAdapter` | 88 | read |
+| `CasualtiesUnknownOnline.GameAdapter` | 89 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Capabilities` | 8 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Character` | 104 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Content` | 36 | read |
@@ -73,7 +73,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Patching` | 3 | read |
 | `CasualtiesUnknownOnline.Runtime/Persistence` | 66 | read |
 | `CasualtiesUnknownOnline.Runtime/Protocol` | 11 | read |
-| `CasualtiesUnknownOnline.Runtime/Protocol/Messages` | 163 | read |
+| `CasualtiesUnknownOnline.Runtime/Protocol/Messages` | 165 | read |
 | `CasualtiesUnknownOnline.Runtime/Session` | 52 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/AdaptiveSync` | 12 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/CharacterData` | 43 | read |
@@ -82,14 +82,14 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Session/Content` | 7 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/EntitySync` | 46 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/HandlerContexts` | 24 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/Handlers` | 115 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/Handlers` | 117 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/HostRules` | 16 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Items` | 66 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Mods` | 90 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/NetworkTraffic` | 7 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Permissions` | 5 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Persistence` | 48 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction` | 130 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction` | 133 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/ProjectionHealth` | 4 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Tutorial` | 2 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/World` | 132 | read |

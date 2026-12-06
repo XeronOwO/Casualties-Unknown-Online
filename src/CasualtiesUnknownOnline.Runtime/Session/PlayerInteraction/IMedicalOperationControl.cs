@@ -23,6 +23,9 @@ public interface IMedicalOperationControl
 	/// <summary>Host only: the target's own verdict on a parked operation start arrived.</summary>
 	void HandleTargetCheckAnswer(ulong sender, MedicalOperationTargetCheckAnswerMsg msg);
 
+	void HandleProstheticInstruction(ulong sender, ProstheticRemovalInstructionMsg msg);
+	void HandleProstheticResult(ulong sender, ProstheticRemovalResultMsg msg);
+
 	/// <summary>Any role: send one incremental ml delta for an accepted session.</summary>
 	void SendUpdate(ulong operationId, float deltaMl);
 

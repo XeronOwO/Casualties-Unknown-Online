@@ -197,7 +197,11 @@ internal sealed class RemoteOtherMedicalOperationHandler
 			Minigame = new AmputationMinigame(display.limbs[limbIndex]),
 		};
 
-		return StartMinigameSession(session, item);
+		RemoteOtherMedicalItemRestore.Clear(session.ItemInstanceId);
+		RemoteOtherUseSessions.Arm(session);
+		_domains.PlayerInteraction.MedicalOperations.SendOtherStartRequest(
+			session.Target, session.ItemInstanceId, session.LimbIndex, session.Kind);
+		return true;
 	}
 
 	internal bool TryStartRemoteRemoval(Limb limb, MedicalOperationKind kind)

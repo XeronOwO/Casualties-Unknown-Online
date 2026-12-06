@@ -285,6 +285,9 @@ internal sealed class MedicalOperationSessionService : IMedicalOperationControl,
 	public void HandleTargetCheckAnswer(ulong sender, MedicalOperationTargetCheckAnswerMsg msg) =>
 		_bodyGate.HandleAnswer(sender, msg);
 
+	public void HandleProstheticInstruction(ulong sender, ProstheticRemovalInstructionMsg msg) => _other.HandleProstheticInstruction(sender, msg);
+	public void HandleProstheticResult(ulong sender, ProstheticRemovalResultMsg msg) => _other.HandleProstheticResult(sender, msg);
+
 	public void HandleUpdate(ulong sender, MedicalOperationUpdateMsg msg)
 	{
 		if (_session.Role != SessionRole.Host || !_session.SessionActive)

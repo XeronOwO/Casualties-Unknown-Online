@@ -23,6 +23,7 @@ public class HostToGuestInteractionDirectionTests(DirectionProbe probe) : IClass
 		NetMsg.MedicalOperationState,
 		NetMsg.MedicalOperationEndCommitted,
 		NetMsg.MedicalOperationTargetCheckRequest,
+		NetMsg.ProstheticRemovalInstruction,
 		NetMsg.InventoryIntentRefused,
 		NetMsg.PlayerInventoryGiveResult,
 		NetMsg.WorldSummonResult,

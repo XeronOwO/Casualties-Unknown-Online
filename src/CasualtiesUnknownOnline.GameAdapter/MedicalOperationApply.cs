@@ -81,7 +81,8 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 			msg.TargetLimbs,
 			msg.AppliedDose,
 			msg.AwardedItem,
-			terminal: true);
+			terminal: true,
+			patientNative: msg.ImmediateProstheticRemoval);
 	}
 
 	private void ApplyProgress(
@@ -97,7 +98,8 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 		IReadOnlyList<CharacterLimbMsg> limbs,
 		IReadOnlyList<LiquidStackMsg> appliedDose,
 		CharacterItemMsg? awardedItem,
-		bool terminal)
+		bool terminal,
+		bool patientNative = false)
 	{
 		// A message that names no kind is an omission, never an injection. The two branches below ARE
 		// the difference between "this client runs the effect" and "this client replays the authority's
@@ -201,7 +203,7 @@ internal sealed class MedicalOperationApply(GameAdapterDomains domains)
 						operationId, appliedDose.Count, handled, terminal);
 				}
 			}
-			else if (targetLocal && kind != MedicalOperationKind.ProstheticRepair && health is { } targetHealth)
+			else if (targetLocal && !patientNative && kind != MedicalOperationKind.ProstheticRepair && health is { } targetHealth)
 			{
 				domains.CharacterDataSync.ApplyHealState(body, targetHealth, limbs);
 				domains.Log.LogInformation("[MedicalOps] local target body updated (terminal={Terminal}).", terminal);

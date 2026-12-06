@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
@@ -20,13 +22,16 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// reason <c>PlayerInteractionVisibility</c> stands beside the adapter.
 /// </para>
 /// </summary>
-public sealed class LocalCharacterCapture(IMapper mapper, PlayerDeathCounter deaths) : ILocalCharacterCapture
+public sealed class LocalCharacterCapture(IMapper mapper, PlayerDeathCounter deaths) : ILocalCharacterCapture, ILocalProstheticRemoval
 {
 	/// <summary>This client's own death count — the same counter the 1 Hz report stamps, so an on-demand snapshot and the reported one agree.</summary>
 	private readonly PlayerDeathCounter _deaths = deaths;
 
 	/// <summary>True: this is the adapter's live scene read, so "no body" is a real answer about the body rather than a missing source.</summary>
 	public bool HasLiveCapture => true;
+
+	Func<IReadOnlyList<CharacterLimbMsg>?>? ILocalProstheticRemoval.CheckProstheticRemoval(int limbIndex) =>
+		NativeProstheticRemoval.Check(limbIndex) is { } checkedLimb ? () => checkedLimb.Apply(mapper) : null;
 
 	public CharacterDataMsg? CaptureLocal()
 	{

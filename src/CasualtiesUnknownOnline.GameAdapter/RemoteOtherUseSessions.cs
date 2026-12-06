@@ -389,7 +389,20 @@ internal static class RemoteOtherUseSessions
 			return;
 		}
 
-		if (session.Kind == MedicalOperationKind.Aed)
+		if (session.Kind == MedicalOperationKind.Amputation && !msg.ImmediateProstheticRemoval)
+		{
+			if (MinigameBase.main != null && MinigameBase.main.currentMinigame == null && session.Item != null)
+			{
+				RemoteOtherMedicalMinigamePatch.Reset();
+				MinigameBase.main.StartMinigame(session.Minigame!, session.Item);
+			}
+
+			if (MinigameBase.main == null || !ReferenceEquals(MinigameBase.main.currentMinigame, session.Minigame))
+			{
+				CancelActiveUse();
+			}
+		}
+		else if (session.Kind == MedicalOperationKind.Aed)
 		{
 			ReportAedStart();
 		}

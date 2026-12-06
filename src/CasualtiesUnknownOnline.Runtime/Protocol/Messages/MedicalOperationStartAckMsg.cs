@@ -42,4 +42,8 @@ public sealed class MedicalOperationStartAckMsg
 	/// <summary>The operation category; the builder always names it (the default is <see cref="MedicalOperationKind.None"/>).</summary>
 	[ProtoMember(8)]
 	public MedicalOperationKind Kind { get; set; }
+
+	/// <summary>The patient is executing an immediate removal, not an operator saw minigame.</summary>
+	[ProtoMember(9)]
+	public bool ImmediateProstheticRemoval { get; set; }
 }

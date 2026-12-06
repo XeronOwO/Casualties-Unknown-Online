@@ -78,4 +78,8 @@ public sealed class MedicalOperationEndCommittedMsg
 	/// <summary>Final shared shrapnel piece state (empty for injection).</summary>
 	[ProtoMember(12)]
 	public List<ShrapnelPieceMsg> ShrapnelPieces { get; set; } = [];
+
+	/// <summary>The patient's body already ran this operation; the snapshot is for observers only.</summary>
+	[ProtoMember(16)]
+	public bool ImmediateProstheticRemoval { get; set; }
 }

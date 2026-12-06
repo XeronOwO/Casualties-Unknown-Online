@@ -26,4 +26,8 @@ public sealed class MedicalOperationTargetCheckAnswerMsg
 	/// <summary>The target limb's LIVE shrapnel count, read at the same instant as the verdict — the shrapnel family builds its piece layout from this count instead of the stale report's.</summary>
 	[ProtoMember(4)]
 	public int ShrapnelCount { get; set; }
+
+	/// <summary>The live patient checked a fitted prosthesis and is holding the exact native target for a possible grant.</summary>
+	[ProtoMember(5)]
+	public bool ImmediateProstheticRemoval { get; set; }
 }

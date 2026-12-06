@@ -84,7 +84,9 @@ medical operation the two clients perform together, which is why the drag gestur
 - **On retail 1.0.2 an extremity need not be infected to be amputated.** `Item.DoAmputate` (`Item.cs:7954-7969`) admits
   `Array.IndexOf<Limb>(limb.body.limbs, limb) > 2`; wound-view application rejects a missing limb, and `Limb.Dismember`
   also protects vital limbs, the head and abdomen. A fitted prosthesis takes the immediate `Dismember()` branch, followed by
-  `bleedAmount -= 10f` on each directly connected limb. Only an organic limb opens the sawing minigame.
+  `bleedAmount -= 10f` on each directly connected limb. In the remote view the patient checks the live attachment, waits for
+  the host's grant, then runs that immediate native removal on their own body. The operator does not see a saw for it. Only
+  an organic limb opens the sawing minigame; the current remote organic path still has the legacy infection gate.
 - **The saw follows a band that moves down with the cut.** In `AmputationMinigame.cs:34-50,69-111`, cutting means
   `handPos.y <= maxHandPos + 10f`, where `maxHandPos` moves from 120 to −380. `PhysicsUpdate` clamps the hand to the band
   and adds `Abs(handVelocity.x) * 7E-05f` to cut progress. Separately the render update raises the operator's adrenaline

@@ -44,6 +44,7 @@ public class GuestToHostDirectionTests(DirectionProbe probe) : IClassFixture<Dir
 		NetMsg.MedicalOperationEndRequest,
 		NetMsg.MedicalOperationCancel,
 		NetMsg.MedicalOperationTargetCheckAnswer,
+		NetMsg.ProstheticRemovalResult,
 		NetMsg.BlockDamageReport,
 		NetMsg.LayerAdvanceRequest,
 		NetMsg.ReentryRequest,

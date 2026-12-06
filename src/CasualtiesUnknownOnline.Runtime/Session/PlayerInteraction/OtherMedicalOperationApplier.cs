@@ -442,6 +442,7 @@ internal sealed class OtherMedicalOperationApplier(
 			ActionProgress = session.Progress,
 			ItemAfter = itemAfter,
 			AwardedItem = awarded,
+			ImmediateProstheticRemoval = session.ProstheticCheckId != 0,
 			TargetHealth = targetData?.Health,
 			TargetLimbs = targetData?.Limbs is null ? [] : [.. targetData.Limbs],
 		};

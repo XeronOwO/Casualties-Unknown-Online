@@ -818,6 +818,8 @@ public sealed class OnlineUiMemberProjectionTests
 			public void HandleStartRequest(ulong sender, MedicalOperationStartRequestMsg msg) { }
 			public void HandleTargetCheckRequest(ulong sender, MedicalOperationTargetCheckRequestMsg msg) { }
 			public void HandleTargetCheckAnswer(ulong sender, MedicalOperationTargetCheckAnswerMsg msg) { }
+			public void HandleProstheticInstruction(ulong sender, ProstheticRemovalInstructionMsg msg) { }
+			public void HandleProstheticResult(ulong sender, ProstheticRemovalResultMsg msg) { }
 			public void SendUpdate(ulong operationId, float deltaMl) { }
 			public void HandleUpdate(ulong sender, MedicalOperationUpdateMsg msg) { }
 			public void SendEndRequest(ulong operationId, float totalMl) { }

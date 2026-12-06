@@ -47,13 +47,17 @@ internal sealed class MedicalTargetBodyGate(
 	private readonly ILogger _log = log;
 
 	private readonly Dictionary<ulong, PendingCheck> _pending = [];
+	private readonly Dictionary<ulong, CheckedRemoval> _removals = [];
 	private ulong _nextRequestId;
+	private ulong _lastRemoteCheckId;
+
+	private readonly record struct CheckedRemoval(long AtMs, Func<IReadOnlyList<CharacterLimbMsg>?> Apply);
 
 	/// <summary>The host's read-only view of parked start requests (the cut policy's probe reads open sessions, not these — a parked request holds no claim and mutates nothing).</summary>
 	internal int PendingCount => _pending.Count;
 
 	/// <summary>The target client's answer: whether its own body allows the operation, the reason when it does not, and the live piece count the shrapnel family needs.</summary>
-	internal readonly record struct TargetBodyVerdict(bool Accepted, string Reason, int ShrapnelCount);
+	internal readonly record struct TargetBodyVerdict(bool Accepted, string Reason, int ShrapnelCount, ulong ProstheticCheckId = 0);
 
 	private readonly record struct PendingCheck(ulong Operator, ulong Target, long AskedMs, Action<TargetBodyVerdict> OnVerified);
 
@@ -71,13 +75,13 @@ internal sealed class MedicalTargetBodyGate(
 		string? requiredProsthesisId = null,
 		bool dislocationRequiresProsthesis = false)
 	{
+		var requestId = ++_nextRequestId;
 		if (target == _session.LocalSteamId)
 		{
-			onVerified(VerifyLocal(limbIndex, kind, requiredProsthesisId, dislocationRequiresProsthesis));
+			onVerified(VerifyLocal(requestId, limbIndex, kind, requiredProsthesisId, dislocationRequiresProsthesis));
 			return;
 		}
 
-		var requestId = ++_nextRequestId;
 		_pending[requestId] = new PendingCheck(operatorId, target, _time.NowMs, onVerified);
 		_log.LogDebug(
 			"[MedicalTargetCheck] asking {Target} whether its body allows {Kind} on limb {Limb} (request {RequestId}, operator {Operator}).",
@@ -102,7 +106,17 @@ internal sealed class MedicalTargetBodyGate(
 			return;
 		}
 
-		var verdict = VerifyLocal(msg.LimbIndex, msg.Kind, msg.RequiredProsthesisId, msg.DislocationRequiresProsthesis);
+		if (msg.Kind == MedicalOperationKind.Amputation && msg.RequestId <= _lastRemoteCheckId)
+		{
+			return;
+		}
+
+		if (msg.Kind == MedicalOperationKind.Amputation)
+		{
+			_lastRemoteCheckId = msg.RequestId;
+		}
+
+		var verdict = VerifyLocal(msg.RequestId, msg.LimbIndex, msg.Kind, msg.RequiredProsthesisId, msg.DislocationRequiresProsthesis);
 		_log.LogInformation(
 			"[MedicalTargetCheck] answered request {RequestId} for {Operator} ({Kind} limb {Limb}): {Verdict}.",
 			msg.RequestId, msg.OperatorSteamId, msg.Kind, msg.LimbIndex,
@@ -113,6 +127,7 @@ internal sealed class MedicalTargetBodyGate(
 			Accepted = verdict.Accepted,
 			RejectReason = verdict.Accepted ? null : verdict.Reason,
 			ShrapnelCount = verdict.ShrapnelCount,
+			ImmediateProstheticRemoval = verdict.ProstheticCheckId != 0,
 		});
 	}
 
@@ -139,7 +154,8 @@ internal sealed class MedicalTargetBodyGate(
 		}
 
 		_pending.Remove(msg.RequestId);
-		var verdict = new TargetBodyVerdict(msg.Accepted, msg.RejectReason ?? "", msg.ShrapnelCount);
+		var verdict = new TargetBodyVerdict(msg.Accepted, msg.RejectReason ?? "", msg.ShrapnelCount,
+			msg.Accepted && msg.ImmediateProstheticRemoval ? msg.RequestId : 0);
 		_log.LogInformation(
 			"[MedicalTargetCheck] request {RequestId} answered by {Target}: {Verdict}.",
 			msg.RequestId, senderId, verdict.Accepted ? "this body allows it" : verdict.Reason);
@@ -149,12 +165,17 @@ internal sealed class MedicalTargetBodyGate(
 	/// <summary>Host side: abandon requests whose target has not answered within the liveness bound.</summary>
 	internal void Tick()
 	{
+		var now = _time.NowMs;
+		foreach (var expired in _removals.Where(entry => now - entry.Value.AtMs >= AnswerTimeoutMs * 2).Select(entry => entry.Key).ToArray())
+		{
+			_removals.Remove(expired);
+		}
+
 		if (_session.Role != SessionRole.Host || _pending.Count == 0)
 		{
 			return;
 		}
 
-		var now = _time.NowMs;
 		foreach (var entry in _pending.ToList())
 		{
 			if (now - entry.Value.AskedMs < AnswerTimeoutMs)
@@ -197,7 +218,16 @@ internal sealed class MedicalTargetBodyGate(
 	}
 
 	/// <summary>Host side: session teardown drops every parked request (the sessions they belonged to are gone too).</summary>
-	internal void Clear() => _pending.Clear();
+	internal void Clear()
+	{
+		_pending.Clear();
+		_removals.Clear();
+		_lastRemoteCheckId = 0;
+	}
+
+	internal IReadOnlyList<CharacterLimbMsg>? ApplyCheckedRemoval(ulong id) =>
+		_removals.TryGetValue(id, out var checkedRemoval) && _removals.Remove(id)
+		&& _time.NowMs - checkedRemoval.AtMs < AnswerTimeoutMs * 2 ? checkedRemoval.Apply() : null;
 
 	/// <summary>
 	/// Run the target half against the LOCAL body. The answer always comes from the client
@@ -208,8 +238,20 @@ internal sealed class MedicalTargetBodyGate(
 	/// the world with. A composition WITHOUT a live capture has no live source at all, so the
 	/// local side's own stored snapshot is the best statement about its own body that exists.
 	/// </summary>
-	private TargetBodyVerdict VerifyLocal(int limbIndex, MedicalOperationKind kind, string? requiredProsthesisId, bool dislocationRequiresProsthesis)
+	private TargetBodyVerdict VerifyLocal(ulong requestId, int limbIndex, MedicalOperationKind kind, string? requiredProsthesisId, bool dislocationRequiresProsthesis)
 	{
+		if (requestId != 0 && _session.LocalInWorld && kind == MedicalOperationKind.Amputation
+			&& _localCapture is ILocalProstheticRemoval removal
+			&& removal.CheckProstheticRemoval(limbIndex) is { } apply)
+		{
+			if (!_removals.ContainsKey(requestId))
+			{
+				_removals.Add(requestId, new CheckedRemoval(_time.NowMs, apply));
+			}
+
+			return new TargetBodyVerdict(true, "", 0, requestId);
+		}
+
 		var data = _localCapture.CaptureLocal();
 		if (data is null && !_localCapture.HasLiveCapture)
 		{

@@ -24,6 +24,9 @@ internal sealed class OtherMedicalOperationSession
 	internal long LastUpdateMs;
 	internal int Sequence;
 	internal int RepairPatchesRemaining;
+	internal ulong ProstheticCheckId;
+	internal WorldGenerationMsg? ProstheticGrantGeneration;
+	internal bool ProstheticRemovalCommitted;
 
 	/// <summary>Bandage consumed fraction or amputation cut progress (0..1).</summary>
 	internal float Progress;

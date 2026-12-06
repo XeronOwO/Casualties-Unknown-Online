@@ -47,6 +47,7 @@ internal sealed class OtherMedicalOperationSessionService(
 	private readonly OtherMedicalOperationApplier _applier = new(access, items, kernelAuthority, session);
 	private readonly ProstheticRepairOperationApplier _repair = new(access, kernelAuthority, session);
 	private readonly OtherMedicalRemovalApplier _removal = new(access, items, kernelAuthority, session, log);
+	private readonly ProstheticRemovalExchange _prosthetic = new(session, sender, access, bodyGate, time, kernelAuthority, log);
 
 	private readonly Dictionary<ulong, OtherMedicalOperationSession> _sessions = [];
 	private OtherMedicalOperationSettlement? _settlement;
@@ -226,6 +227,7 @@ internal sealed class OtherMedicalOperationSessionService(
 
 		// Everything the host owns is settled; only the target's own body is still open,
 		// so the request is parked and the target's client answers it.
+		var askedGeneration = msg.Kind == MedicalOperationKind.Amputation ? _prosthetic.CurrentGeneration : null;
 		_bodyGate.Begin(sender, target, msg.LimbIndex, msg.Kind, verdict =>
 		{
 			if (!verdict.Accepted)
@@ -234,20 +236,22 @@ internal sealed class OtherMedicalOperationSessionService(
 				return;
 			}
 
-			CommitStart(sender, target, msg, originalItem);
+			var prostheticCheckId = msg.Kind == MedicalOperationKind.Amputation ? verdict.ProstheticCheckId : 0;
+			if (prostheticCheckId != 0 && (askedGeneration is null || askedGeneration != _prosthetic.CurrentGeneration))
+			{
+				RejectStart(sender, target, msg, "The patient's layer changed before the procedure started.");
+				return;
+			}
+
+			CommitStart(sender, target, msg, originalItem, prostheticCheckId);
 		}, isRepair && originalItem is not null
 			? ProstheticRepairMaterial.For(originalItem.ItemId).ProsthesisId : null,
 			dislocationRequiresProsthesis: msg.Kind == MedicalOperationKind.Dislocation
 				&& RemoteOtherMedicalCatalog.DislocationRequiresProsthesis(originalItem?.ItemId));
 	}
 
-	/// <summary>
-	/// Runs on the target's accept. The answer took a round trip, so the host's own
-	/// facts are re-checked before the session opens: a departure or another
-	/// operation's claim that landed in that window must not be overridden by a
-	/// verdict that predates it.
-	/// </summary>
-	private void CommitStart(ulong sender, ulong target, MedicalOperationStartRequestMsg msg, CharacterItemMsg? originalItem)
+	// Recheck host-owned participants and claims after the body's round trip.
+	private void CommitStart(ulong sender, ulong target, MedicalOperationStartRequestMsg msg, CharacterItemMsg? originalItem, ulong prostheticCheckId)
 	{
 		switch (MedicalStartRecheck.Run(_access, _claims, sender, target, msg, out var rejectReason))
 		{
@@ -270,6 +274,13 @@ internal sealed class OtherMedicalOperationSessionService(
 			}
 		}
 
+		if ((prostheticCheckId != 0 && !_prosthetic.CanGrant(sender, target, msg, originalItem, _sessions.Values))
+			|| (msg.Kind == MedicalOperationKind.Amputation && _sessions.Values.Any(open => open.ProstheticCheckId != 0 && open.Target == target && open.LimbIndex == msg.LimbIndex)))
+		{
+			RejectStart(sender, target, msg, "The prosthesis removal is no longer available.");
+			return;
+		}
+
 		var now = _time.NowMs;
 		var newSession = new OtherMedicalOperationSession
 		{
@@ -283,6 +294,7 @@ internal sealed class OtherMedicalOperationSessionService(
 			StartedMs = now,
 			LastUpdateMs = now,
 			RepairPatchesRemaining = repairPatches,
+			ProstheticCheckId = prostheticCheckId,
 		};
 
 		_sessions.Add(newSession.OperationId, newSession);
@@ -305,7 +317,23 @@ internal sealed class OtherMedicalOperationSessionService(
 			ItemInstanceId = msg.ItemInstanceId,
 			LimbIndex = msg.LimbIndex,
 			Kind = msg.Kind,
+			ImmediateProstheticRemoval = prostheticCheckId != 0,
 		}, sender);
+
+		if (prostheticCheckId == 0 || !_sessions.ContainsKey(newSession.OperationId)) { return; }
+		if (_prosthetic.CreateGrant(newSession) is not { } grant) { Settlement.Terminate(_sessions, newSession, MedicalOperationTerminalReason.Cancelled); }
+		else if (target == _session.LocalSteamId) { HandleProstheticResult(target, _prosthetic.ApplyInstruction(grant)); }
+		else { _prosthetic.SendGrant(target, grant); }
+	}
+
+	internal void HandleProstheticInstruction(ulong from, ProstheticRemovalInstructionMsg msg) => _prosthetic.HandleInstruction(from, msg);
+
+	internal void HandleProstheticResult(ulong from, ProstheticRemovalResultMsg msg)
+	{
+		if (!_sessions.TryGetValue(msg.OperationId, out var operation) || _prosthetic.Commit(from, operation, msg) is not { } committed) { return; }
+		operation.ProstheticRemovalCommitted = committed;
+		operation.Progress = committed ? 1f : 0f;
+		Settlement.Terminate(_sessions, operation, committed ? MedicalOperationTerminalReason.Completed : MedicalOperationTerminalReason.Cancelled);
 	}
 
 	public void HandleUpdate(ulong sender, MedicalOperationUpdateMsg msg)
@@ -318,6 +346,11 @@ internal sealed class OtherMedicalOperationSessionService(
 		if (!TryGet(msg.OperationId, out var session) || session!.Operator != sender)
 		{
 			_log.LogWarning("[MedicalOps3] update refused for unknown/wrong operation {OperationId} from {Sender}.", msg.OperationId, sender);
+			return;
+		}
+
+		if (session.ProstheticCheckId != 0)
+		{
 			return;
 		}
 
@@ -386,6 +419,11 @@ internal sealed class OtherMedicalOperationSessionService(
 			return;
 		}
 
+		if (session.ProstheticCheckId != 0)
+		{
+			return;
+		}
+
 		if (float.IsNaN(msg.TotalMl) || float.IsInfinity(msg.TotalMl) || msg.TotalMl < 0f)
 		{
 			_log.LogWarning("[MedicalOps3] end {OperationId} ignored non-finite/negative total {Total}.",
@@ -417,6 +455,12 @@ internal sealed class OtherMedicalOperationSessionService(
 			return;
 		}
 
+		if (session.ProstheticGrantGeneration is not null)
+		{
+			// The body may already have acted. The result, departure or deadline now ends the operation.
+			return;
+		}
+
 		Settlement.PrepareTerminal(session);
 		_log.LogInformation("[MedicalOps3] operation {OperationId} ({Kind}) cancelled with progress {Progress:F3}.",
 			session.OperationId, session.Kind, session.Progress);
@@ -435,12 +479,13 @@ internal sealed class OtherMedicalOperationSessionService(
 		var now = _time.NowMs;
 		foreach (var session in _sessions.Values.ToList())
 		{
-			if (session.Kind == MedicalOperationKind.ProstheticRepair
+			if ((session.Kind == MedicalOperationKind.ProstheticRepair
 				&& (!_access.IsInWorld(session.Operator) || !_access.IsInWorld(session.Target)))
+				|| (session.ProstheticCheckId != 0 && !_access.IsInWorld(session.Target)))
 			{
 				Settlement.Terminate(_sessions, session, MedicalOperationTerminalReason.Disconnected);
 			}
-			else if (now - session.LastUpdateMs > OperationTimeoutMs)
+			else if (now - session.LastUpdateMs > (session.ProstheticCheckId != 0 ? ProstheticRemovalExchange.NativeResultTimeoutMs : OperationTimeoutMs))
 			{
 				_log.LogWarning("[MedicalOps3] operation {OperationId} timed out after {Idle} ms idle.",
 					session.OperationId, now - session.LastUpdateMs);
@@ -459,7 +504,7 @@ internal sealed class OtherMedicalOperationSessionService(
 
 		foreach (var session in _sessions.Values.ToList())
 		{
-			if (session.Operator == steamId || session.Target == steamId)
+			if (session.Target == steamId || (session.Operator == steamId && session.ProstheticGrantGeneration is null))
 			{
 				Settlement.PrepareTerminal(session);
 				Settlement.Terminate(_sessions, session, MedicalOperationTerminalReason.Disconnected);

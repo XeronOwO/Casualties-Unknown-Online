@@ -24,4 +24,5 @@ public sealed record PlayerItemUseResultEvent(
 	bool TargetEatsTheItem = false,
 	bool TargetRunsLimbAction = false,
 	bool BecameLimbComponent = false,
-	float? BloodVolumeAfterDraw = null) : PlayerEvent;
+	float? BloodVolumeAfterDraw = null,
+	CommittedFleshRebuilderUse? FleshRebuilder = null) : PlayerEvent;

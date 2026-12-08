@@ -418,6 +418,7 @@ member|CharacterHealthMsg|79|float|single
 member|CharacterHealthMsg|80|float|single
 member|CharacterHealthMsg|81|float|single
 member|CharacterHealthMsg|82|bool|single
+member|CharacterHealthMsg|83|uint64|single
 member|CharacterItemMsg|1|uint64|single
 member|CharacterItemMsg|2|string|single
 member|CharacterItemMsg|3|float|single
@@ -720,12 +721,15 @@ member|MedicalOperationTargetCheckAnswerMsg|3|string|single
 member|MedicalOperationTargetCheckAnswerMsg|4|int32|single
 member|MedicalOperationTargetCheckAnswerMsg|5|bool|single
 member|MedicalOperationTargetCheckAnswerMsg|6|bool|single
+member|MedicalOperationTargetCheckAnswerMsg|7|FleshRebuilderEffect|single
 member|MedicalOperationTargetCheckRequestMsg|1|uint64|single
 member|MedicalOperationTargetCheckRequestMsg|2|uint64|single
 member|MedicalOperationTargetCheckRequestMsg|3|int32|single
 member|MedicalOperationTargetCheckRequestMsg|4|MedicalOperationKind|single
 member|MedicalOperationTargetCheckRequestMsg|5|string|single
 member|MedicalOperationTargetCheckRequestMsg|6|bool|single
+member|MedicalOperationTargetCheckRequestMsg|7|WorldGenerationMsg|single
+member|MedicalOperationTargetCheckRequestMsg|8|int32|single
 member|MedicalOperationUpdateMsg|1|uint64|single
 member|MedicalOperationUpdateMsg|2|float|single
 member|MedicalOperationUpdateMsg|3|int32|single

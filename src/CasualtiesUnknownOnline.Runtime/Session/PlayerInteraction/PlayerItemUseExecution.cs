@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
@@ -46,7 +47,10 @@ internal sealed class PlayerItemUseExecution(
 	IWearSemantics wearSemantics,
 	ISolidFoodSemantics solidFoodSemantics,
 	ILocalizationService localization,
-	ILogger log)
+	ILogger log,
+	FleshRebuilderSettlement rebuilder,
+	IMedicalOperationControl bodyChecks,
+	Action<ulong, ulong, ulong, RefusalReason> notifyRefused)
 {
 	private readonly ISessionControl _session = session;
 	private readonly PlayerCharacterAccess _characters = characters;
@@ -326,6 +330,11 @@ internal sealed class PlayerItemUseExecution(
 				return RefuseItemUse("refusal.limb_tool_needs_the_medical_views_limb");
 			}
 
+			if (originalItem.ItemId == SpendFleshRebuilderLoadCommand.ToolDefinition)
+			{
+				return BeginRebuilder(user, target, originalItem.InstanceId, limbIndex);
+			}
+
 			// The limb tool belongs to the affected side exactly as the eat above does:
 			// its own client runs the item's own useLimbAction against its own limb and
 			// its own object of the offered item, so the whole limb effect — the field
@@ -460,6 +469,28 @@ internal sealed class PlayerItemUseExecution(
 
 		_log.LogInformation("[ItemUse] blood draw {User} -> {Donor}, bag {Bag}: donor {Before:F3} -> {After:F3}.",
 			user, donor, bag.Identity.InstanceId, bloodBefore, bloodAfter);
+		return null;
+	}
+
+	private RefusalReason? BeginRebuilder(ulong user, ulong target, ulong itemId, int headIndex)
+	{
+		const string unavailable = "refusal.cannot_be_used_this_way";
+		if (!visibility.HasLineOfSight(user, target) || rebuilder.Capture(user, target, itemId, headIndex) is not { } offer)
+		{
+			return RefuseItemUse(unavailable);
+		}
+
+		bodyChecks.CheckFleshRebuilder(user, target, headIndex, new WorldGenerationMsg
+		{
+			RunEpoch = offer.Generation.RunEpoch,
+			LayerIndex = offer.Generation.LayerIndex,
+		}, offer.PatientDeaths, effect =>
+		{
+			if (effect == FleshRebuilderEffect.None || !visibility.HasLineOfSight(user, target) || !rebuilder.TryCommit(offer, effect))
+			{
+				notifyRefused(user, target, itemId, RefuseItemUse(unavailable));
+			}
+		});
 		return null;
 	}
 

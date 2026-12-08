@@ -44,4 +44,10 @@ public sealed class MedicalOperationTargetCheckRequestMsg
 	/// <summary>The host verified a makeshift wrench; this dislocation needs a prosthetic limb.</summary>
 	[ProtoMember(6)]
 	public bool DislocationRequiresProsthesis { get; set; }
+
+	[ProtoMember(7)]
+	public WorldGenerationMsg? RebuilderGeneration { get; set; }
+
+	[ProtoMember(8)]
+	public int RebuilderPatientDeaths { get; set; }
 }

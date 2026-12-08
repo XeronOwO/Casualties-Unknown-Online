@@ -166,4 +166,7 @@ public sealed class WirePlayerInteraction
 	/// </summary>
 	[ProtoMember(29)]
 	public bool Returned { get; set; }
+
+	[ProtoMember(31)]
+	public WireFleshRebuilderUse? FleshRebuilder { get; set; }
 }

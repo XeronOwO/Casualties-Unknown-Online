@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.Players;
 using ProtoBuf;
 
 namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -154,4 +155,9 @@ public sealed class PlayerItemUseResultMsg
 	/// <summary>The host-set donor blood volume, without replacing other body fields.</summary>
 	[ProtoMember(17)]
 	public float? BloodVolumeAfterDraw { get; set; }
+
+	// Local projection of the typed kernel event; never serialized as a direct message.
+	internal CommittedFleshRebuilderUse? FleshRebuilder { get; set; }
+	internal WorldGenerationMsg? FleshRebuilderGeneration { get; set; }
+	internal IReadOnlyList<ulong> FleshRebuilderPaidItems { get; set; } = [];
 }

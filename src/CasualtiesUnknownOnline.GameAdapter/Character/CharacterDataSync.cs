@@ -50,8 +50,6 @@ internal sealed class CharacterDataSync(
 	/// <summary>This client's own death count (the user's decision 2026-11-14): ticked per frame from the local body's own <c>alive</c> flag, stamped onto every snapshot this client captures, written back by a restore and reset by a new run.</summary>
 	private readonly PlayerDeathCounter _deaths = deaths;
 
-	/// <summary>The local body the 1 Hz pump last saw — the handback guard compares it to the descent's preserved body.</summary>
-
 	/// <summary>The reset result's retry (the transport can suppress the one event that carries the host-owned values).</summary>
 	private readonly HealResetReportRetry _healResetReports = healResetReports;
 
@@ -120,6 +118,7 @@ internal sealed class CharacterDataSync(
 	/// destroyed.
 	/// </summary>
 	internal bool RestorePending => RestoreRunner.RestorePending;
+	internal bool IsReplacingBody => RestorePending || Reports.HoldingOldBody;
 
 	/// <summary>Carried-fact event (the owner's fact-table entry updates and the clone re-renders immediately) — the fact table lives in CloneFactTable.</summary>
 	internal void ApplyCarriedSync(ulong owner, CharacterItemMsg item, bool slotKnown) => _factTable.ApplyCarriedSync(owner, item, slotKnown);

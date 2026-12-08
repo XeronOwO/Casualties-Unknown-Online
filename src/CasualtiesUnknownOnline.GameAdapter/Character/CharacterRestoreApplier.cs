@@ -84,6 +84,7 @@ internal sealed class CharacterRestoreApplier(
 		}
 
 		ApplyStats(body, data, applyComponents: true);
+		NativeFleshRebuilderResult.NoteApplied(body, data.Health?.AppliedRebuilderTreatment ?? 0);
 		if (data.HasCargo is { } hasCargo)
 		{
 			// Implantation injures the player. The restored limbs already carry the saved injuries.

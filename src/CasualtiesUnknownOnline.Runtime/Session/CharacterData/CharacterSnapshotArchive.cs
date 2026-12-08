@@ -17,7 +17,8 @@ internal sealed class CharacterSnapshotArchive(
 	PacketSender sender,
 	CharacterReconnectRestore restore,
 	ITransportIdentity transport,
-	ILogger log)
+	ILogger log,
+	PendingRebuilderReports rebuilderReports)
 {
 	private readonly Dictionary<ulong, CharacterDataMsg> _savedCharacters = [];
 	private readonly Dictionary<ulong, ReconnectCandidate> _savedClaimants = [];
@@ -138,6 +139,7 @@ internal sealed class CharacterSnapshotArchive(
 		_savedClaimants.Remove(oldPeer);
 		_adoptedFrom.Remove(oldPeer);
 		Store(steamId, adopted);
+		rebuilderReports.Adopt(oldPeer, steamId);
 		_adoptedFrom[steamId] = oldPeer;
 		adoptedFrom = oldPeer;
 		CharacterReconnectAdoption.RemoveStalePresence(session, log, oldPeer, steamId);

@@ -7,6 +7,8 @@ using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Runtime.Time;
 using Microsoft.Extensions.Logging;
 
@@ -46,6 +48,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 	/// <summary>The event-merge rules over the table below (enemy terminal states, limb/injury, the heal reset result).</summary>
 	private readonly CharacterEventMerges _eventMerges;
 	private readonly PaidProstheticFitting _fits = new();
+	internal PendingRebuilderReports RebuilderReports { get; } = new();
 
 	/// <summary>The one-shot visual policy the four presentation senders share (report on a guest, broadcast on the host).</summary>
 	private readonly CharacterVisualPublisher _visuals;
@@ -68,14 +71,15 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		_freshness = freshness;
 		_time = time;
 		_kernelAuthority = kernelAuthority;
-		_archive = new CharacterSnapshotArchive(session, sender, restore, transport, log);
+		_archive = new CharacterSnapshotArchive(session, sender, restore, transport, log, RebuilderReports);
 
 		// A restore replaces the kernel with the cut's rows — including the player row under the id the
 		// cut knew. The member keeps its current one, so the adopted row has to be put back after every
 		// restore or its carried items end up owned by a player the peers never hear about.
 		kernelAuthority.CheckpointRestored += OnKernelCheckpointRestored;
 		kernelAuthority.BatchCommitted += OnCarriedBatchCommitted;
-		_eventMerges = new CharacterEventMerges(_archive.FindOrClaim, playerLimbKernel, log);
+		_eventMerges = new CharacterEventMerges(_archive.FindOrClaim, playerLimbKernel, log, RebuilderReports,
+			() => new KernelWorldGenerationSource(_kernelAuthority).Current);
 		_visuals = new CharacterVisualPublisher(session, sender);
 
 		// The world save is the persistent source. The session table survives
@@ -83,11 +87,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		session.SessionEnded += ResetSessionState;
 	}
 
-	/// <summary>
-	/// Guest side: report the local character snapshot to the host (1-2 Hz,
-	/// driven by the Game Adapter). The host keeps the latest per SteamID and
-	/// hands it back when the same player reconnects.
-	/// </summary>
+	/// <summary>Guest: report the local snapshot for the host's current view and reconnect handover.</summary>
 	public void ReportCharacterData(CharacterDataMsg msg)
 	{
 		if (_session.Role != SessionRole.Guest || !_session.SessionActive)
@@ -98,12 +98,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		_sender.Send(_session.HostSteamId, NetMsg.CharacterData, msg);
 	}
 
-	/// <summary>
-	/// Host side: keep the latest authoritative snapshot per SteamID. Callers are the host's own
-	/// writers (event appliers, revives, restores); a member's plain report goes through
-	/// <see cref="SaveReportedCharacterData"/> instead, which is the only path where the two
-	/// continuous values the host owns are filtered.
-	/// </summary>
+	/// <summary>Save a host-authored member snapshot and project its facts. Ordinary member reports use <see cref="SaveReportedCharacterData"/>.</summary>
 	internal bool SaveCharacterData(ulong steamId, CharacterDataMsg msg)
 	{
 		if (RefuseNonFinite(steamId, msg, "authoritative write"))
@@ -126,21 +121,9 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 	private bool RefuseNonFinite(ulong steamId, CharacterDataMsg msg, string path) =>
 		CharacterDataFinite.Refuse(_log, steamId, msg, path);
 
-	/// <summary>
-	/// Host side: keep a member's 1 Hz report. The CONTINUOUS bleeding values are the host's, not
-	/// the reporter's (the 2026-10-18 ruling): a plain report refreshes the model's inputs but
-	/// never the three values the host owns, so a client that edits its own bleed, blood volume or
-	/// total bleeding speed cannot state it. An event the host arbitrated writes them through
-	/// <see cref="SaveCharacterData"/> instead, which is also what the host clone's simulation
-	/// recognizes as authoritative.
-	/// <para>
-	/// A report with a non-finite physiological field is refused WHOLE and the previous snapshot is
-	/// kept: the Game Adapter maps this snapshot onto the host's simulated clone, and a NaN there
-	/// would poison every native rule and be pushed back to the owner. Returns false when refused,
-	/// so the caller does not relay or render a snapshot that was never stored; at most one warning
-	/// per member until a finite report arrives.
-	/// </para>
-	/// </summary>
+	/// <summary>Accept the member's 1 Hz model inputs without replacing the host's continuous bleed,
+	/// blood volume or total bleed speed. Reject non-finite reports in full, before storage or relay,
+	/// with one warning per member until a finite report arrives.</summary>
 	internal bool SaveReportedCharacterData(ulong steamId, CharacterDataMsg msg)
 	{
 		if (CharacterDataFinite.FirstNonFinite(msg) is { } field)
@@ -186,11 +169,13 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 
 			PaidProstheticFitting.PreserveUnpaidAttachment(previous, msg);
 			ContinuousVitals.Preserve(previous, msg);
+			RebuilderReports.PreserveSnapshot(steamId, new KernelWorldGenerationSource(_kernelAuthority).Current, previous, msg);
 		}
 
 		// Preserve can copy a non-finite stored value into this report only if an earlier path
 		// bypassed both guards; the inner save refuses it and THIS return must tell the caller, or
 		// the handler would relay a snapshot the store never kept.
+		FleshRebuilderSettlement.RemoveTerminalIngredients(msg.Items, _kernelAuthority);
 		var kept = SaveCharacterData(steamId, CharacterDataClone.Of(msg)); // the store owns its copy: the presentation mutates its own (see CharacterDataClone)
 		if (kept)
 		{
@@ -231,6 +216,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 	{
 		_archive.Clear();
 		_fits.Clear();
+		RebuilderReports.Clear();
 		_hostData = null;
 		_refusedReports.Clear();
 		_refusalFields.Clear();
@@ -336,6 +322,18 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		var data = _archive.Find(steamId);
 		deaths = data?.Deaths ?? 0;
 		return data is not null;
+	}
+
+	/// <summary>Record an already validated and kernel-projected snapshot before its batch is published.</summary>
+	internal void StoreCommittedCharacter(ulong owner, CharacterDataMsg data)
+	{
+		if (owner == _session.LocalSteamId)
+		{
+			_hostData = data;
+			return;
+		}
+
+		_archive.Store(owner, data);
 	}
 
 	/// <summary>Host: record the host's own latest character snapshot (cross-player transfer result).</summary>
@@ -493,12 +491,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 	public void SendCharacterAttackAnim(CharacterAttackAnimMsg msg) =>
 		_visuals.Publish(NetMsg.CharacterAttackAnim, msg);
 
-	/// <summary>
-	/// Report/broadcast a character landing visual: a guest reports its own
-	/// landing to the host; the host broadcasts its own to every handshaken
-	/// guest. Reliable — one landing = one message, the visual trigger never
-	/// rides the snapshot stream.
-	/// </summary>
+	/// <summary>Reliably send each landing on the visual stream, separate from ordinary snapshots.</summary>
 	public void SendCharacterLandingVisual(CharacterLandingVisualMsg msg) =>
 		_visuals.Publish(NetMsg.CharacterLandingVisual, msg);
 

@@ -66,7 +66,8 @@ internal sealed class PlayerDomainModule : IDomainModule
 				c.TargetEatsTheItem,
 				c.TargetRunsLimbAction,
 				c.BecameLimbComponent,
-				c.BloodVolumeAfterDraw);
+				c.BloodVolumeAfterDraw,
+				c.FleshRebuilder);
 		if (c.BloodVolumeAfterDraw is not { } blood)
 		{
 			return DomainDecision.Accept(result);

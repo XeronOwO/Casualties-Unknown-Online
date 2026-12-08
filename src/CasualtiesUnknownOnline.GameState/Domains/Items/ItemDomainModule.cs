@@ -21,7 +21,7 @@ internal sealed class ItemDomainModule : IDomainModule
 		SpawnItemCommand or PickUpItemCommand or DropItemCommand or DestroyItemCommand
 			or UpdateItemStateCommand or TransferItemCommand or ReassignItemOwnerCommand or CookItemCommand
 			or ApplyLimbItemCommand or RemoveLimbItemCommand
-			or SyncContainerItemsCommand or ResetWorldItemsCommand => true,
+			or SyncContainerItemsCommand or ResetWorldItemsCommand or SpendFleshRebuilderLoadCommand => true,
 		_ => false,
 	};
 
@@ -34,6 +34,7 @@ internal sealed class ItemDomainModule : IDomainModule
 			PickUpItemCommand pickup => DecidePickup(pickup, state),
 			DropItemCommand drop => DecideDrop(drop, state),
 			DestroyItemCommand destroy => DecideDestroy(destroy, state),
+			SpendFleshRebuilderLoadCommand spend => FleshRebuilderLoadRules.Decide(spend, state),
 			UpdateItemStateCommand update => DecideUpdate(update, state),
 			TransferItemCommand transfer => DecideTransfer(transfer, state),
 			ReassignItemOwnerCommand reassign => ItemOwnerReassignmentRules.Decide(reassign, state),

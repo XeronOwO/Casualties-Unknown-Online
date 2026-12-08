@@ -366,6 +366,12 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 	public void OnPlayerItemUseReceived(PlayerItemUseResultMsg msg)
 	{
 		var body = PlayerCamera.main != null ? PlayerCamera.main.body : null; // Unity object — ==
+		if (msg.FleshRebuilder is not null)
+		{
+			domains.FleshRebuilder.Apply(domains, body, msg);
+			return;
+		}
+
 		if (body == null) // Unity object — ==
 		{
 			domains.Log.LogWarning("[PlayerInteraction] item-use result received but the local body is not ready — skipped.");

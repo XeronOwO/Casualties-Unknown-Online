@@ -24,7 +24,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Application/Kernel` | 32 | read |
 | `CasualtiesUnknownOnline.BulkTransfer.Core` | 7 | read |
 | `CasualtiesUnknownOnline.BulkTransfer.Core/Audio` | 1 | read |
-| `CasualtiesUnknownOnline.GameAdapter` | 90 | read |
+| `CasualtiesUnknownOnline.GameAdapter` | 91 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Capabilities` | 8 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Character` | 105 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Content` | 36 | read |
@@ -40,8 +40,8 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.GameState` | 20 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/Entities` | 19 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/Fluids` | 8 | read |
-| `CasualtiesUnknownOnline.GameState/Domains/Items` | 34 | read |
-| `CasualtiesUnknownOnline.GameState/Domains/Players` | 24 | read |
+| `CasualtiesUnknownOnline.GameState/Domains/Items` | 36 | read |
+| `CasualtiesUnknownOnline.GameState/Domains/Players` | 26 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/World` | 13 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/WorldEntities` | 19 | read |
 | `CasualtiesUnknownOnline.GameState/Kernel` | 6 | read |
@@ -56,7 +56,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Plugin` | 44 | read |
 | `CasualtiesUnknownOnline.Protocol/Codecs` | 1 | read |
 | `CasualtiesUnknownOnline.Protocol/Versioning` | 1 | read |
-| `CasualtiesUnknownOnline.Protocol/Wire` | 55 | read |
+| `CasualtiesUnknownOnline.Protocol/Wire` | 56 | read |
 | `CasualtiesUnknownOnline.RecursiveCrafting` | 9 | read |
 | `CasualtiesUnknownOnline.RecursiveCrafting.Core` | 1 | read |
 | `CasualtiesUnknownOnline.RecursiveCrafting.Core/Crafting` | 8 | read |
@@ -76,7 +76,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Protocol/Messages` | 165 | read |
 | `CasualtiesUnknownOnline.Runtime/Session` | 52 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/AdaptiveSync` | 12 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/CharacterData` | 44 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/CharacterData` | 45 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Chat` | 4 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Commands` | 81 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Content` | 7 | read |
@@ -89,7 +89,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Session/NetworkTraffic` | 7 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Permissions` | 5 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Persistence` | 48 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction` | 138 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction` | 141 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/ProjectionHealth` | 4 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Tutorial` | 2 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/World` | 132 | read |
@@ -104,7 +104,7 @@ cannot drift away from the tree.
    the code does not do, record the verdict in `code.md` (`page-wrong`, `code-drift` or `needs-decision`).
 3. Record the block's findings as `code.md` rows naming the block, and set the block's status here.
 
-Progress: **all 76 blocks read, 2,289 production files in scope**, with the findings in `code.md`. A second pass (every block
+Progress: **all 76 blocks read, 2,293 production files in scope**, with the findings in `code.md`. A second pass (every block
 `swept`: each behaviour it holds traced to a page or a ticket) is the next stage, and the native audit (`native.md`) runs
 beside it once the user opens that scope.
 

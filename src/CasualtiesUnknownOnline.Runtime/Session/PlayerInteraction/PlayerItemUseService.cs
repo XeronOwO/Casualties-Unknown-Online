@@ -47,7 +47,9 @@ internal sealed class PlayerItemUseService : ISessionReset, IDisposable
 		PlayerInteractionResultAuthority resultAuthority,
 		ISessionNotices notices,
 		ILocalizationService localization,
-		ILogger log)
+		ILogger log,
+		FleshRebuilderSettlement rebuilder,
+		IMedicalOperationControl bodyChecks)
 	{
 		_notices = notices;
 		_localization = localization;
@@ -66,7 +68,8 @@ internal sealed class PlayerItemUseService : ISessionReset, IDisposable
 		_outcomes = new PlayerItemActionOutcomeService(characters, limbUseSemantics, solidFoodSemantics, commit, log);
 		_execution = new PlayerItemUseExecution(
 			session, characters, items, hostRules, visibility, resultAuthority, commit, _outcomes,
-			limbUseSemantics, consumeSemantics, wearSemantics, solidFoodSemantics, localization, log);
+			limbUseSemantics, consumeSemantics, wearSemantics, solidFoodSemantics, localization, log,
+			rebuilder, bodyChecks, NotifyRefused);
 	}
 
 	/// <summary>Composition wiring: the affected-side admission table is session-scoped, so the session's end drops it.</summary>

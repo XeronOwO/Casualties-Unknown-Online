@@ -1,6 +1,9 @@
 using System;
+using System.Linq;
 using CasualtiesUnknownOnline.GameState;
+using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.Players;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
 
@@ -69,7 +72,7 @@ internal sealed class PlayerInteractionKernelProjection : IDisposable
 					ProjectHeal(heal);
 					break;
 				case PlayerItemUseResultEvent use:
-					ProjectUse(use);
+					ProjectUse(use, batch);
 					break;
 			}
 		}
@@ -101,7 +104,7 @@ internal sealed class PlayerInteractionKernelProjection : IDisposable
 			e.HealerSteamId, e.TargetSteamId, e.ItemInstanceId);
 	}
 
-	private void ProjectUse(PlayerItemUseResultEvent e)
+	private void ProjectUse(PlayerItemUseResultEvent e, CommittedBatch batch)
 	{
 		var local = _session.LocalSteamId;
 		if (e.UserSteamId != local && e.TargetSteamId != local)
@@ -109,7 +112,31 @@ internal sealed class PlayerInteractionKernelProjection : IDisposable
 			return;
 		}
 
-		_interaction.FireUseReceived(PlayerInteractionKernelCodec.ToUseMessage(e));
+		var message = PlayerInteractionKernelCodec.ToUseMessage(e);
+		if (e.FleshRebuilder is { } treatment)
+		{
+			var paid = batch.Events.OfType<ItemDestroyedEvent>()
+				.Where(row => row.Kind == TerminalKind.Consumed
+					&& row.Identity.DefinitionId == SpendFleshRebuilderLoadCommand.IngredientDefinition)
+				.Select(row => row.Identity.InstanceId).ToArray();
+			if (treatment.TreatmentId != batch.OperationId.Value || batch.Actor.Value != e.UserSteamId
+				|| paid.Length < SpendFleshRebuilderLoadCommand.MinimumIngredients
+				|| paid.Contains(0ul) || paid.Distinct().Count() != paid.Length)
+			{
+				_log.LogWarning("[PlayerInteractionKernel] ignored rebuilder result without its paired payment.");
+				return;
+			}
+
+			message.FleshRebuilder = treatment;
+			message.FleshRebuilderGeneration = new WorldGenerationMsg
+			{
+				RunEpoch = batch.RunEpoch.Value,
+				LayerIndex = treatment.LayerIndex,
+			};
+			message.FleshRebuilderPaidItems = Array.AsReadOnly(paid);
+		}
+
+		_interaction.FireUseReceived(message);
 		_log.LogDebug("[PlayerInteractionKernel] projected item use {User} -> {Target} (item {ItemId}).",
 			e.UserSteamId, e.TargetSteamId, e.ItemInstanceId);
 	}

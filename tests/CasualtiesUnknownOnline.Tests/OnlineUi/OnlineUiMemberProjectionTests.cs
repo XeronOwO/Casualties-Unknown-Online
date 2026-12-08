@@ -2,6 +2,7 @@ using System.Linq;
 using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.GameState.Domains.Players;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -818,6 +819,7 @@ public sealed class OnlineUiMemberProjectionTests
 			public void HandleStartRequest(ulong sender, MedicalOperationStartRequestMsg msg) { }
 			public void HandleTargetCheckRequest(ulong sender, MedicalOperationTargetCheckRequestMsg msg) { }
 			public void HandleTargetCheckAnswer(ulong sender, MedicalOperationTargetCheckAnswerMsg msg) { }
+			public void CheckFleshRebuilder(ulong operatorId, ulong patient, int headIndex, WorldGenerationMsg generation, int deaths, Action<FleshRebuilderEffect> onChecked) => onChecked(FleshRebuilderEffect.None);
 			public void HandleProstheticInstruction(ulong sender, ProstheticRemovalInstructionMsg msg) { }
 			public void HandleProstheticResult(ulong sender, ProstheticRemovalResultMsg msg) { }
 			public void SendUpdate(ulong operationId, float deltaMl) { }

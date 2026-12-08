@@ -67,6 +67,13 @@ public static class KernelPlayerInteractionWireMapper
 			TargetRunsLimbAction = e.TargetRunsLimbAction,
 			BecameLimbComponent = e.BecameLimbComponent,
 			BloodVolumeAfterDraw = e.BloodVolumeAfterDraw,
+			FleshRebuilder = e.FleshRebuilder is { } treatment ? new WireFleshRebuilderUse
+			{
+				TreatmentId = treatment.TreatmentId,
+				LayerIndex = treatment.LayerIndex,
+				PatientDeaths = treatment.PatientDeaths,
+				Effect = (int)treatment.Effect,
+			} : null,
 		};
 
 		if (e.ItemAfter is { } after)
@@ -127,7 +134,9 @@ public static class KernelPlayerInteractionWireMapper
 			p.TargetEatsTheItem,
 			p.TargetRunsLimbAction,
 			p.BecameLimbComponent,
-			p.BloodVolumeAfterDraw);
+			p.BloodVolumeAfterDraw,
+			p.FleshRebuilder is { } treatment ? new CommittedFleshRebuilderUse(
+				treatment.TreatmentId, treatment.LayerIndex, treatment.PatientDeaths, (FleshRebuilderEffect)treatment.Effect) : null);
 
 	private static WireItemIdentity ToWireIdentity(ItemIdentity identity) =>
 		new()

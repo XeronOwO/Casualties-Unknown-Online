@@ -29,4 +29,5 @@ public sealed record RecordPlayerItemUseResultCommand(
 	bool TargetRunsLimbAction = false,
 	bool BecameLimbComponent = false,
 	float? BloodVolumeAfterDraw = null,
-	ulong BagRevision = 0) : GameCommand(OperationId, Actor, RunEpoch, Authority, []);
+	ulong BagRevision = 0,
+	CommittedFleshRebuilderUse? FleshRebuilder = null) : GameCommand(OperationId, Actor, RunEpoch, Authority, []);

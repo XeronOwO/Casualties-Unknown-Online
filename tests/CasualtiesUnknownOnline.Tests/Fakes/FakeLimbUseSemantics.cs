@@ -71,7 +71,7 @@ internal sealed class FakeLimbUseSemantics : ILimbUseSemantics
 		"carcasssplint", "tourniquet", "icepack", "roselight", "bulbskin",
 		"glowplantfruit", "antisepticmush", "plasmacutter", "xalorissponge",
 		"bandage", "adhesivebandage", "musharm", "aed", "manualdefibrillator",
-		"machete", "wrench", "tweezers",
+		"machete", "wrench", "tweezers", "minifleshrebuilder",
 	};
 
 	public bool IsLimbUsableLiquidContainer(string itemId) => LimbUsableContainers.Contains(itemId);

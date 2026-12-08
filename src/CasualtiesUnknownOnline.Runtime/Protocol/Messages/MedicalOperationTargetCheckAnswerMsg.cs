@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.GameState.Domains.Players;
 using ProtoBuf;
 
 namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -33,4 +34,7 @@ public sealed class MedicalOperationTargetCheckAnswerMsg
 
 	[ProtoMember(6)]
 	public bool OrganicAmputationChecked { get; set; }
+
+	[ProtoMember(7)]
+	public FleshRebuilderEffect RebuilderEffect { get; set; }
 }

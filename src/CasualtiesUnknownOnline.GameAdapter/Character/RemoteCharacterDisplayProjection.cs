@@ -55,6 +55,7 @@ internal static class RemoteCharacterDisplayProjection
 		// [Saveable] component state (painkillers, drinkable medicines) that
 		// Mapster cannot see and that the medical display must restore.
 		CharacterComponentSync.Capture(body, health);
+		health.AppliedRebuilderTreatment = NativeFleshRebuilderResult.LastApplied(body);
 	}
 
 	// ===== Apply: remote render clone =====

@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.GameState.Domains.Players;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Runtime.Time;
 using Microsoft.Extensions.Logging;
 
@@ -28,7 +30,8 @@ internal sealed class MedicalTargetBodyGate(
 	PlayerCharacterAccess access,
 	ILocalCharacterCapture localCapture,
 	ITimeSource time,
-	ILogger log)
+	ILogger log,
+	Func<WorldReportGeneration?>? generation = null)
 {
 	/// <summary>
 	/// How long a parked request waits for the target's answer before it is
@@ -60,7 +63,8 @@ internal sealed class MedicalTargetBodyGate(
 	internal int PendingCount => _pending.Count;
 
 	/// <summary>The target client's answer: whether its own body allows the operation, the reason when it does not, and the live piece count the shrapnel family needs.</summary>
-	internal readonly record struct TargetBodyVerdict(bool Accepted, string Reason, int ShrapnelCount, ulong ProstheticCheckId = 0, ulong OrganicCheckId = 0);
+	internal readonly record struct TargetBodyVerdict(bool Accepted, string Reason, int ShrapnelCount, ulong ProstheticCheckId = 0, ulong OrganicCheckId = 0,
+		FleshRebuilderEffect RebuilderEffect = FleshRebuilderEffect.None);
 
 	private readonly record struct PendingCheck(ulong Operator, ulong Target, long AskedMs, Action<TargetBodyVerdict> OnVerified);
 
@@ -76,28 +80,32 @@ internal sealed class MedicalTargetBodyGate(
 		MedicalOperationKind kind,
 		Action<TargetBodyVerdict> onVerified,
 		string? requiredProsthesisId = null,
-		bool dislocationRequiresProsthesis = false)
+		bool dislocationRequiresProsthesis = false,
+		WorldReportGeneration? rebuilderGeneration = null,
+		int rebuilderPatientDeaths = 0)
 	{
-		var requestId = ++_nextRequestId;
-		if (target == _session.LocalSteamId)
+		var request = new MedicalOperationTargetCheckRequestMsg
 		{
-			onVerified(VerifyLocal(requestId, limbIndex, kind, requiredProsthesisId, dislocationRequiresProsthesis));
-			return;
-		}
-
-		_pending[requestId] = new PendingCheck(operatorId, target, _time.NowMs, onVerified);
-		_log.LogDebug(
-			"[MedicalTargetCheck] asking {Target} whether its body allows {Kind} on limb {Limb} (request {RequestId}, operator {Operator}).",
-			target, kind, limbIndex, requestId, operatorId);
-		_sender.Send(target, NetMsg.MedicalOperationTargetCheckRequest, new MedicalOperationTargetCheckRequestMsg
-		{
-			RequestId = requestId,
+			RequestId = ++_nextRequestId,
 			OperatorSteamId = operatorId,
 			LimbIndex = limbIndex,
 			Kind = kind,
 			RequiredProsthesisId = requiredProsthesisId,
 			DislocationRequiresProsthesis = dislocationRequiresProsthesis,
-		});
+			RebuilderGeneration = WorldReportGeneration.Stamp(rebuilderGeneration),
+			RebuilderPatientDeaths = rebuilderPatientDeaths,
+		};
+		if (target == _session.LocalSteamId)
+		{
+			onVerified(VerifyLocal(request));
+			return;
+		}
+
+		_pending[request.RequestId] = new PendingCheck(operatorId, target, _time.NowMs, onVerified);
+		_log.LogDebug(
+			"[MedicalTargetCheck] asking {Target} whether its body allows {Kind} on limb {Limb} (request {RequestId}, operator {Operator}).",
+			target, kind, limbIndex, request.RequestId, operatorId);
+		_sender.Send(target, NetMsg.MedicalOperationTargetCheckRequest, request);
 	}
 
 	/// <summary>Target side: answer the host's check from THIS client's own body.</summary>
@@ -119,7 +127,7 @@ internal sealed class MedicalTargetBodyGate(
 			_lastRemoteCheckId = msg.RequestId;
 		}
 
-		var verdict = VerifyLocal(msg.RequestId, msg.LimbIndex, msg.Kind, msg.RequiredProsthesisId, msg.DislocationRequiresProsthesis);
+		var verdict = VerifyLocal(msg);
 		_log.LogInformation(
 			"[MedicalTargetCheck] answered request {RequestId} for {Operator} ({Kind} limb {Limb}): {Verdict}.",
 			msg.RequestId, msg.OperatorSteamId, msg.Kind, msg.LimbIndex,
@@ -132,6 +140,7 @@ internal sealed class MedicalTargetBodyGate(
 			ShrapnelCount = verdict.ShrapnelCount,
 			ImmediateProstheticRemoval = verdict.ProstheticCheckId != 0,
 			OrganicAmputationChecked = verdict.OrganicCheckId != 0,
+			RebuilderEffect = verdict.RebuilderEffect,
 		});
 	}
 
@@ -160,7 +169,8 @@ internal sealed class MedicalTargetBodyGate(
 		_pending.Remove(msg.RequestId);
 		var verdict = new TargetBodyVerdict(msg.Accepted, msg.RejectReason ?? "", msg.ShrapnelCount,
 			msg.Accepted && msg.ImmediateProstheticRemoval && !msg.OrganicAmputationChecked ? msg.RequestId : 0,
-			msg.Accepted && msg.OrganicAmputationChecked && !msg.ImmediateProstheticRemoval ? msg.RequestId : 0);
+			msg.Accepted && msg.OrganicAmputationChecked && !msg.ImmediateProstheticRemoval ? msg.RequestId : 0,
+			msg.Accepted ? msg.RebuilderEffect : FleshRebuilderEffect.None);
 		_log.LogInformation(
 			"[MedicalTargetCheck] request {RequestId} answered by {Target}: {Verdict}.",
 			msg.RequestId, senderId, verdict.Accepted ? "this body allows it" : verdict.Reason);
@@ -272,8 +282,14 @@ internal sealed class MedicalTargetBodyGate(
 	/// the world with. A composition WITHOUT a live capture has no live source at all, so the
 	/// local side's own stored snapshot is the best statement about its own body that exists.
 	/// </summary>
-	private TargetBodyVerdict VerifyLocal(ulong requestId, int limbIndex, MedicalOperationKind kind, string? requiredProsthesisId, bool dislocationRequiresProsthesis)
+	private TargetBodyVerdict VerifyLocal(MedicalOperationTargetCheckRequestMsg msg)
 	{
+		var (requestId, limbIndex, kind) = (msg.RequestId, msg.LimbIndex, msg.Kind);
+		if (kind == MedicalOperationKind.FleshRebuilder)
+		{
+			return VerifyRebuilder(msg);
+		}
+
 		if (requestId != 0 && _session.LocalInWorld && kind == MedicalOperationKind.Amputation
 			&& _localCapture is ILocalProstheticRemoval removal
 			&& removal.CheckProstheticRemoval(limbIndex) is { } apply)
@@ -312,8 +328,23 @@ internal sealed class MedicalTargetBodyGate(
 			return new TargetBodyVerdict(false, "Target body is unavailable.", 0);
 		}
 
-		return MedicalTargetBodyValidator.TryValidate(data, kind, limbIndex, out var shrapnelCount, out var reason, requiredProsthesisId, dislocationRequiresProsthesis)
+		return MedicalTargetBodyValidator.TryValidate(data, kind, limbIndex, out var shrapnelCount, out var reason, msg.RequiredProsthesisId, msg.DislocationRequiresProsthesis)
 			? new TargetBodyVerdict(true, "", shrapnelCount)
 			: new TargetBodyVerdict(false, reason, 0);
+	}
+
+	private TargetBodyVerdict VerifyRebuilder(MedicalOperationTargetCheckRequestMsg msg)
+	{
+		if (msg.RequestId == 0 || !_session.SessionActive || !_session.LocalInWorld
+			|| WorldReportGeneration.Relate(generation?.Invoke(), msg.RebuilderGeneration) != WorldGenerationRelation.Current
+			|| !_localCapture.HasLiveCapture || _localCapture.CaptureLocal() is not { Health: { Alive: true } health } data
+			|| data.Deaths != msg.RebuilderPatientDeaths || msg.LimbIndex < 0
+			|| data.Limbs.Find(row => row.Index == msg.LimbIndex) is not { IsHead: true, Dismembered: false })
+		{
+			return new TargetBodyVerdict(false, "Current head is not available for treatment.", 0);
+		}
+
+		return new TargetBodyVerdict(true, "", 0,
+			RebuilderEffect: FleshRebuilderTreatment.Select(health.BothEyesGone, health.Disfigured, health.EyeGone));
 	}
 }

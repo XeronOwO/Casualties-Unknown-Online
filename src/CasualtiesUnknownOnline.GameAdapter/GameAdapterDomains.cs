@@ -100,6 +100,7 @@ internal sealed class GameAdapterDomains
 	internal readonly DropProtectionGuard DropGuard;
 	internal readonly StandingItemMaterializer StandingMaterializer;
 	internal readonly ItemApplication ItemApplication;
+	internal readonly NativeFleshRebuilderResult FleshRebuilder;
 	internal readonly ItemReconcile ItemReconcile;
 	internal readonly ItemWorldSync ItemWorldSync;
 	internal readonly LimbItemTransform LimbItemTransform;
@@ -346,6 +347,7 @@ internal sealed class GameAdapterDomains
 		// application and the reconcile, which route their drop / destroy / landing edges into it.
 		StandingMaterializer = new StandingItemMaterializer(session, items, FactTable, loggerFactory.CreateLogger<StandingItemMaterializer>());
 		ItemApplication = new ItemApplication(items, world, session, StandingMaterializer, loggerFactory.CreateLogger<ItemApplication>());
+		FleshRebuilder = new NativeFleshRebuilderResult(world, session, playerDeaths);
 		ItemReconcile = new ItemReconcile(items, ItemApplication, StandingMaterializer, DropGuard, loggerFactory.CreateLogger<ItemReconcile>());
 		OperationTrace = new OperationTrace(loggerFactory.CreateLogger<OperationTrace>());
 		var itemReports = new ItemReportCommitter(items, OperationTrace, loggerFactory.CreateLogger<ItemReportCommitter>());

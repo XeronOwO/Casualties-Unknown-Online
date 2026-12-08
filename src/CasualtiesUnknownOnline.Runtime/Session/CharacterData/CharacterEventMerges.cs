@@ -2,6 +2,7 @@ using System;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.CharacterData;
@@ -25,15 +26,21 @@ internal sealed class CharacterEventMerges
 	private readonly Func<ulong, CharacterDataMsg?> _saved;
 	private readonly PlayerKernelLimbProjection _playerLimbKernel;
 	private readonly ILogger _log;
+	private readonly PendingRebuilderReports _rebuilder;
+	private readonly Func<WorldReportGeneration?> _generation;
 
 	internal CharacterEventMerges(
 		Func<ulong, CharacterDataMsg?> saved,
 		PlayerKernelLimbProjection playerLimbKernel,
-		ILogger log)
+		ILogger log,
+		PendingRebuilderReports rebuilder,
+		Func<WorldReportGeneration?> generation)
 	{
 		_saved = saved;
 		_playerLimbKernel = playerLimbKernel;
 		_log = log;
+		_rebuilder = rebuilder;
+		_generation = generation;
 	}
 
 	/// <summary>
@@ -104,6 +111,7 @@ internal sealed class CharacterEventMerges
 
 		if (_saved(msg.OwnerSteamId) is { } current)
 		{
+			_rebuilder.PreserveLimbEvent(_generation(), current, msg);
 			var refusal = LimbStatePlausibility.Check(current.Limbs, msg.Limbs);
 			if (refusal != LimbStateRefusalReason.None)
 			{

@@ -1,4 +1,5 @@
 using System;
+using CasualtiesUnknownOnline.GameState.Domains.Players;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
@@ -22,6 +23,9 @@ public interface IMedicalOperationControl
 
 	/// <summary>Host only: the target's own verdict on a parked operation start arrived.</summary>
 	void HandleTargetCheckAnswer(ulong sender, MedicalOperationTargetCheckAnswerMsg msg);
+
+	/// <summary>Ask the patient to select the stock rebuilder branch without changing its body.</summary>
+	void CheckFleshRebuilder(ulong operatorId, ulong patient, int headIndex, WorldGenerationMsg generation, int deaths, Action<FleshRebuilderEffect> onChecked);
 
 	void HandleProstheticInstruction(ulong sender, ProstheticRemovalInstructionMsg msg);
 	void HandleProstheticResult(ulong sender, ProstheticRemovalResultMsg msg);

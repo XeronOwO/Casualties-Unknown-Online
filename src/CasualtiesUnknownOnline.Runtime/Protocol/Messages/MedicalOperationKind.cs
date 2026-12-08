@@ -36,4 +36,5 @@ public enum MedicalOperationKind : int
 	/// </summary>
 	Cpr = 10,
 	ProstheticRepair = 11,
+	FleshRebuilder = 12,
 }

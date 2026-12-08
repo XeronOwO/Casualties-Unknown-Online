@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.GameState.Domains.Players;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.AdaptiveSync;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Runtime.Time;
 using Microsoft.Extensions.Logging;
 
@@ -72,7 +74,7 @@ internal sealed class MedicalOperationSessionService : IMedicalOperationControl,
 		_injectionReports = new MedicalInjectionReportBuffer(session, sender, adaptiveRates, time, log);
 		_access = new PlayerCharacterAccess(session, characters);
 		_applier = new MedicalOperationInjectionApplier(_access, _items, kernelAuthority, session, log);
-		_bodyGate = new MedicalTargetBodyGate(session, sender, _access, localCapture, time, log);
+		_bodyGate = new MedicalTargetBodyGate(session, sender, _access, localCapture, time, log, () => new KernelWorldGenerationSource(kernelAuthority).Current);
 		_shrapnel = new ShrapnelOperationSessionService(
 			session,
 			sender,
@@ -278,6 +280,10 @@ internal sealed class MedicalOperationSessionService : IMedicalOperationControl,
 
 		_injectionStarts.Handle(sender, msg);
 	}
+
+	public void CheckFleshRebuilder(ulong operatorId, ulong patient, int headIndex, WorldGenerationMsg generation, int deaths, Action<FleshRebuilderEffect> onChecked) =>
+		_bodyGate.Begin(operatorId, patient, headIndex, MedicalOperationKind.FleshRebuilder, verdict => onChecked(verdict.RebuilderEffect),
+			rebuilderGeneration: new(generation.RunEpoch, generation.LayerIndex), rebuilderPatientDeaths: deaths);
 
 	public void HandleTargetCheckRequest(ulong sender, MedicalOperationTargetCheckRequestMsg msg) =>
 		_bodyGate.HandleRequest(sender, msg);

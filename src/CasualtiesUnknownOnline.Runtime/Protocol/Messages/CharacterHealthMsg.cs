@@ -313,4 +313,10 @@ public sealed class CharacterHealthMsg
 	/// </summary>
 	[ProtoMember(82)]
 	public bool Sleeping { get; set; }
+
+	/// <summary>The last paid rebuilder treatment applied to this body, or zero before application.</summary>
+	[ProtoMember(83)]
+	public ulong AppliedRebuilderTreatment { get; set; }
+
+	internal CharacterHealthMsg Copy() => (CharacterHealthMsg)MemberwiseClone();
 }

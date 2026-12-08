@@ -68,6 +68,13 @@ hunger, thirst, sickness, radiation sickness, septic shock and trauma (`Body.cs:
   For a member's self-fit, the host records the restored branch and consumes the exact carried device together; an ordinary
   limb report is not a fitting receipt. See the [retail controls and parity ticket](../../backlog/done/1.0-remote-organic-amputation-native-parity.md).
 
+- The stock flesh rebuilder targets the patient's live head. Retail `Item.cs:1523–1571` requires at least three loaded
+  pieces, spends all immediate pieces and retains the tool. Its branch order is first eye, face, second eye, then head
+  tissue; the tissue branch sets skin and muscle to 100 and infection to 50. For a teammate, the patient checks the
+  live head before payment and applies only the committed branch on that body. The host commits the exact stock load
+  and treatment together. Journal or checkpoint recovery does not run the native payment again. See the
+  [rebuilder ticket](../../backlog/done/1.0-remote-loaded-flesh-rebuilder.md) for the verified scope.
+
 ## 1.0.2 radwater injection
 
 In 1.0.2, `Liquids.cs:931-956` makes `radwater` injectable. The native health delegate starts a timed

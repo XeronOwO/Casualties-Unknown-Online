@@ -17,4 +17,10 @@ public sealed class WireFleshRebuilderUse
 
 	[ProtoMember(4)]
 	public int Effect { get; set; }
+
+	[ProtoMember(5)]
+	public int HeadIndex { get; set; }
+
+	[ProtoMember(6)]
+	public ulong RunEpoch { get; set; }
 }

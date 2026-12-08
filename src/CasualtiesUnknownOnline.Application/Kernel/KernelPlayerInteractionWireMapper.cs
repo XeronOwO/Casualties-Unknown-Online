@@ -67,13 +67,7 @@ public static class KernelPlayerInteractionWireMapper
 			TargetRunsLimbAction = e.TargetRunsLimbAction,
 			BecameLimbComponent = e.BecameLimbComponent,
 			BloodVolumeAfterDraw = e.BloodVolumeAfterDraw,
-			FleshRebuilder = e.FleshRebuilder is { } treatment ? new WireFleshRebuilderUse
-			{
-				TreatmentId = treatment.TreatmentId,
-				LayerIndex = treatment.LayerIndex,
-				PatientDeaths = treatment.PatientDeaths,
-				Effect = (int)treatment.Effect,
-			} : null,
+			FleshRebuilder = e.FleshRebuilder is { } treatment ? ToWireRebuilderUse(treatment) : null,
 		};
 
 		if (e.ItemAfter is { } after)
@@ -135,8 +129,20 @@ public static class KernelPlayerInteractionWireMapper
 			p.TargetRunsLimbAction,
 			p.BecameLimbComponent,
 			p.BloodVolumeAfterDraw,
-			p.FleshRebuilder is { } treatment ? new CommittedFleshRebuilderUse(
-				treatment.TreatmentId, treatment.LayerIndex, treatment.PatientDeaths, (FleshRebuilderEffect)treatment.Effect) : null);
+			p.FleshRebuilder is { } treatment ? FromWireRebuilderUse(treatment) : null);
+
+	internal static WireFleshRebuilderUse ToWireRebuilderUse(CommittedFleshRebuilderUse treatment) => new()
+	{
+		TreatmentId = treatment.TreatmentId,
+		LayerIndex = treatment.LayerIndex,
+		PatientDeaths = treatment.PatientDeaths,
+		Effect = (int)treatment.Effect,
+		HeadIndex = treatment.HeadIndex,
+		RunEpoch = treatment.RunEpoch,
+	};
+
+	internal static CommittedFleshRebuilderUse FromWireRebuilderUse(WireFleshRebuilderUse treatment) =>
+		new(treatment.TreatmentId, treatment.LayerIndex, treatment.PatientDeaths, (FleshRebuilderEffect)treatment.Effect, treatment.HeadIndex, treatment.RunEpoch);
 
 	private static WireItemIdentity ToWireIdentity(ItemIdentity identity) =>
 		new()

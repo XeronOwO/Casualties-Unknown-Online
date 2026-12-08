@@ -33,4 +33,7 @@ public sealed class WirePlayerState
 
 	[ProtoMember(8)]
 	public WirePlayerSkills? Skills { get; set; }
+
+	[ProtoMember(9)]
+	public WireFleshRebuilderUse? LastRebuilderTreatment { get; set; }
 }

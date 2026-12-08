@@ -1,5 +1,8 @@
 using System;
+using System.Linq;
 using System.Runtime.CompilerServices;
+using CasualtiesUnknownOnline.GameState;
+using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.Players;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -18,6 +21,35 @@ internal sealed class NativeFleshRebuilderResult(IWorldControl world, ISessionCo
 	internal static ulong LastApplied(Body body) => Applied.TryGetValue(body, out var value) ? value.Id : 0;
 
 	internal static void NoteApplied(Body body, ulong id) => Applied.GetOrCreateValue(body).Id = id;
+
+	internal static void OnCheckpointRestored(GameAdapterDomains domains, GameCheckpoint checkpoint)
+	{
+		if (domains.Session.Role != SessionRole.Guest)
+		{
+			return;
+		}
+
+		var body = PlayerCamera.main != null ? PlayerCamera.main.body : null; // Unity objects — ==
+		var paid = checkpoint.Items.Where(row => row.Location.Kind == ItemLocationKind.Terminal
+			&& row.Identity.DefinitionId == SpendFleshRebuilderLoadCommand.IngredientDefinition);
+		var changed = false;
+		foreach (var row in paid)
+		{
+			var itemId = row.Identity.InstanceId;
+			domains.CharacterDataSync.RemoveCarriedItem(itemId);
+			if (body != null) // Unity object — ==
+			{
+				changed |= PlayerInventoryPlacement.RemoveCarriedItemFromLocalBody(body, itemId);
+			}
+
+			domains.ItemApplication.RetireCommittedWorldCopy(itemId);
+		}
+
+		if (changed)
+		{
+			domains.CharacterDataSync.ReportInventoryChanged(body!);
+		}
+	}
 
 	internal void Apply(GameAdapterDomains domains, Body? body, PlayerItemUseResultMsg msg)
 	{

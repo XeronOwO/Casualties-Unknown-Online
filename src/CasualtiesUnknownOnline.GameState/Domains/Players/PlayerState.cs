@@ -18,6 +18,9 @@ public sealed record PlayerState(
 	PlayerBodyTerminalState? Body = null,
 	PlayerSkillsState? Skills = null)
 {
+	/// <summary>The latest paid rebuilder effect, retained when a checkpoint supersedes its journal event.</summary>
+	public CommittedFleshRebuilderUse? LastRebuilderTreatment { get; init; }
+
 	public IReadOnlyList<PlayerLimbState> LimbFacts => Limbs ?? [];
 
 	public PlayerState WithCarry(ulong? carrierOf, ulong? carriedBy) =>

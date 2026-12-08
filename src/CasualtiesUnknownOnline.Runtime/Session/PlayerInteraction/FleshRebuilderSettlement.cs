@@ -77,9 +77,9 @@ internal sealed class FleshRebuilderSettlement(ItemKernelAuthority authority, Ch
 		var epoch = authority.CurrentRunEpoch;
 		const AuthorityKind kind = AuthorityKind.HostOnly;
 		var spend = new SpendFleshRebuilderLoadCommand(authority.NextOperationId(), actor, epoch, offer.Tool, offer.Load);
-		var status = new UpdatePlayerStatusCommand(authority.NextOperationId(), actor, epoch, kind, updated);
 		var operation = authority.NextOperationId();
-		var use = new CommittedFleshRebuilderUse(operation.Value, offer.Generation.LayerIndex, offer.PatientDeaths, effect);
+		var use = new CommittedFleshRebuilderUse(operation.Value, offer.Generation.LayerIndex, offer.PatientDeaths, effect, offer.HeadIndex, epoch.Value);
+		var status = new UpdatePlayerStatusCommand(authority.NextOperationId(), actor, epoch, kind, updated with { LastRebuilderTreatment = use });
 		var result = new RecordPlayerItemUseResultCommand(operation, actor, epoch, kind, offer.Operator, offer.Patient,
 			offer.Tool.AggregateId, false, null, null, null, [], [], offer.HeadIndex, [], FleshRebuilder: use);
 		var commit = new CompositeGameCommand(operation, actor, epoch, kind, [spend, status, result]);

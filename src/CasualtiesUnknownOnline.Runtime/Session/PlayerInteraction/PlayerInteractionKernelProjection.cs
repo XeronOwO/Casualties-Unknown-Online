@@ -35,12 +35,32 @@ internal sealed class PlayerInteractionKernelProjection : IDisposable
 		_log = log;
 		_kernelAuthority.BatchCommitted += OnBatchCommitted;
 		_kernelAuthority.BatchApplied += OnBatchApplied;
+		_kernelAuthority.CheckpointRestored += OnCheckpointRestored;
 	}
 
 	public void Dispose()
 	{
 		_kernelAuthority.BatchCommitted -= OnBatchCommitted;
 		_kernelAuthority.BatchApplied -= OnBatchApplied;
+		_kernelAuthority.CheckpointRestored -= OnCheckpointRestored;
+	}
+
+	private void OnCheckpointRestored(GameCheckpoint checkpoint)
+	{
+		if (_session.Role != SessionRole.Guest || !_session.LocalInWorld || checkpoint.Run is not { } run
+			|| checkpoint.Players?.Players.FirstOrDefault(row => row.SteamId == _session.LocalSteamId) is not { Alive: true, LastRebuilderTreatment: { } treatment }
+			|| treatment.RunEpoch != checkpoint.RunEpoch.Value || treatment.LayerIndex != run.LayerIndex)
+		{
+			return;
+		}
+
+		_interaction.FireUseReceived(new PlayerItemUseResultMsg
+		{
+			TargetSteamId = _session.LocalSteamId,
+			LimbIndex = treatment.HeadIndex,
+			FleshRebuilder = treatment,
+			FleshRebuilderGeneration = new WorldGenerationMsg { RunEpoch = checkpoint.RunEpoch.Value, LayerIndex = run.LayerIndex },
+		});
 	}
 
 	private void OnBatchCommitted(CommittedBatch batch)
@@ -119,7 +139,8 @@ internal sealed class PlayerInteractionKernelProjection : IDisposable
 				.Where(row => row.Kind == TerminalKind.Consumed
 					&& row.Identity.DefinitionId == SpendFleshRebuilderLoadCommand.IngredientDefinition)
 				.Select(row => row.Identity.InstanceId).ToArray();
-			if (treatment.TreatmentId != batch.OperationId.Value || batch.Actor.Value != e.UserSteamId
+			if (treatment.TreatmentId != batch.OperationId.Value || treatment.RunEpoch != batch.RunEpoch.Value
+				|| treatment.HeadIndex != e.LimbIndex || batch.Actor.Value != e.UserSteamId
 				|| paid.Length < SpendFleshRebuilderLoadCommand.MinimumIngredients
 				|| paid.Contains(0ul) || paid.Distinct().Count() != paid.Length)
 			{

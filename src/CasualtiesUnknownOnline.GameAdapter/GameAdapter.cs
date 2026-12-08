@@ -152,7 +152,7 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 		var pushApply = new PlayerPushApply(_domains);
 		var medicalOperationApply = new MedicalOperationApply(_domains);
 
-		_sessionBinding = new GameAdapterSessionBinding(_domains, _playerInteraction, _remoteInventoryApply, pushApply, medicalOperationApply);
+		_sessionBinding = new GameAdapterSessionBinding(_domains, _playerInteraction, _remoteInventoryApply, pushApply, medicalOperationApply, itemKernel);
 		_frameTick = new FrameTick(_domains, _playerInteraction, latency);
 
 		PatchBridge.Bind(_bridge, _bridge.Ports); // the only static seam — Harmony patches read the narrow surface, never this instance

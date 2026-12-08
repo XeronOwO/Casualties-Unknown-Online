@@ -6,4 +6,6 @@ public sealed record CommittedFleshRebuilderUse(
 	ulong TreatmentId,
 	int LayerIndex,
 	int PatientDeaths,
-	FleshRebuilderEffect Effect);
+	FleshRebuilderEffect Effect,
+	int HeadIndex,
+	ulong RunEpoch);

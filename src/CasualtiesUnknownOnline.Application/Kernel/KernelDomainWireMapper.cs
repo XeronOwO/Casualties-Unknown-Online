@@ -172,6 +172,7 @@ public static class KernelDomainWireMapper
 			Limbs = [.. (state.Limbs ?? []).Select(ToWirePlayerLimbState)],
 			Body = state.Body is null ? null : ToWirePlayerBodyTerminalState(state.Body),
 			Skills = state.Skills is null ? null : ToWirePlayerSkills(state.Skills),
+			LastRebuilderTreatment = state.LastRebuilderTreatment is { } treatment ? KernelPlayerInteractionWireMapper.ToWireRebuilderUse(treatment) : null,
 		};
 
 	public static PlayerState FromWirePlayerState(WirePlayerState state) =>
@@ -183,7 +184,10 @@ public static class KernelDomainWireMapper
 			state.CarriedBySteamId == 0 ? null : state.CarriedBySteamId,
 			state.Limbs.Count == 0 ? null : [.. state.Limbs.Select(FromWirePlayerLimbState)],
 			state.Body is null ? null : FromWirePlayerBodyTerminalState(state.Body),
-			state.Skills is null ? null : FromWirePlayerSkills(state.Skills));
+			state.Skills is null ? null : FromWirePlayerSkills(state.Skills))
+		{
+			LastRebuilderTreatment = state.LastRebuilderTreatment is { } treatment ? KernelPlayerInteractionWireMapper.FromWireRebuilderUse(treatment) : null,
+		};
 
 	public static WirePlayerLimbState ToWirePlayerLimbState(PlayerLimbState limb) =>
 		new()

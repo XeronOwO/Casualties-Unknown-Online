@@ -1,4 +1,5 @@
 using System.Linq;
+using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.Players;
@@ -176,6 +177,33 @@ public sealed class FleshRebuilderSettlementTests
 		world.Driver.TickUntil(() => seen > 0, 500);
 		Assert.Equal(1, seen);
 		Assert.Equal(ItemLocationKind.Terminal, world.G1.Services.GetRequiredService<ItemKernelAuthority>().FindItem(First)?.Location.Kind);
+	}
+
+	[Fact]
+	public void CheckpointAfterLostTreatmentRetainsThePatientReceipt()
+	{
+		using var world = ItemSimWorld.Create();
+		var fixture = Arrange(world, guestPays: false);
+		var offer = fixture.Settlement.Capture(fixture.Operator, fixture.Patient, Tool, 0);
+		Assert.NotNull(offer);
+		world.Driver.Tick(33);
+		PlayerItemUseResultMsg? recovery = null;
+		world.G1.Services.GetRequiredService<IPlayerInteractionControl>().UseReceived += msg => recovery = msg;
+		world.Driver.Network.SetFaults(world.Host.SteamId, world.G1.SteamId, new LinkFaults { DropMessageId = NetMsg.KernelEnvelope });
+		Assert.True(fixture.Settlement.TryCommit(offer, FleshRebuilderEffect.RestoreFace));
+		Assert.Null(recovery);
+
+		world.Driver.Network.SetFaults(world.Host.SteamId, world.G1.SteamId, new LinkFaults());
+		world.Host.Services.GetRequiredService<IKernelProtocolControl>().SendCheckpoint(fixture.Patient);
+		world.Driver.TickUntil(() => recovery is not null, 500);
+		Assert.NotNull(recovery);
+		Assert.Equal(fixture.Patient, recovery.TargetSteamId);
+		Assert.Equal(offer.Generation.RunEpoch, recovery.FleshRebuilderGeneration!.RunEpoch);
+		Assert.Equal(offer.HeadIndex, recovery.LimbIndex);
+		Assert.Equal(FleshRebuilderEffect.RestoreFace, recovery.FleshRebuilder?.Effect);
+		Assert.Equal(Snapshot(world, fixture.Patient).Health!.AppliedRebuilderTreatment, recovery.FleshRebuilder!.TreatmentId);
+		var guest = world.G1.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.Equal(ItemLocationKind.Terminal, guest.FindItem(First)?.Location.Kind);
 	}
 
 	[Theory]

@@ -147,9 +147,28 @@ Both Steam processes and the guest game were left running.
 | First read with the menu and both world flags false | 10.61 s; frame 14,840, same guest process |
 | Logs from the pre-stop byte marks through cleanup | Host 0 warnings / 0 errors; guest 81 warnings / 0 errors (one host-absence warning and 80 enemy match-hint warnings during teardown) |
 
-The guest log queued a menu return without save authority; subsequent reads
-confirmed that the guest reached the menu. The host listener stayed closed and
-the original profile and Steam process stamps matched at cleanup. This is a
-control for classifying a known host-process exit, not a reproduction of the
-intermittent return while the host stays alive. It did not restart the host,
-load the saved archive or measure long-session stability.
+The host listener stayed closed and the original profile and Steam process
+stamps matched at cleanup. This did not reproduce the intermittent return
+with a live host, restart the host, load the archive or measure long-session
+stability.
+
+The guest queued a menu return without save authority before the session
+cleared its role. In the same outgoing scene, 7 ms after the role was cleared,
+its log recorded `[LayerReset]` and `Captured world baseline (1024x1024)`.
+Six milliseconds later it established a host enemy baseline over 80 animals,
+then logged 80 missing match hints. The native menu load did not start until
+24 ms after the role cleared. This is a separate teardown fault: the outgoing
+guest scene ran work reserved for a host or solo player. The logs do not
+attribute the original host loss or an earlier intermittent return to that work.
+
+Release `0.1.0+0db3f5ee2edf1d8ce9cdd29a8f115c6fe770fae6` handles a guest's
+no-cut return before world work and fences the outgoing scene until Unity
+replaces it. Host and solo cuts remain at frame end. The registered IP
+`host-crash-restart` case now requires both guest world flags to clear and the
+count of authoritative guest baselines to stay unchanged before restart.
+On that revision, 6,947 Release behavior tests and 843 repository gates
+passed. The 41-DLL trial ZIP has SHA-256
+`E05A7FD0A0450EF6A8F7189A0499DF2C9A3528F7D1621E644252524AB8F2D7C0`.
+The follow-up Steam attempt stopped in launcher preflight before either
+client started. The trial ZIP still needs the live exit and save/Continue
+regressions.

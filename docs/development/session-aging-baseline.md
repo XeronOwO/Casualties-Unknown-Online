@@ -1,4 +1,4 @@
-# Frame timing as an IP-direct session ages
+# Frame timing in isolated IP-direct and Steam sessions
 
 Use these runs to distinguish a slower session at a comparable view from a
 heavier workload. For frame costs by subsystem, see the
@@ -92,3 +92,40 @@ Neither run attributes enough cost to a removable operation to justify a
 product change. If degradation is reported, match the failing workload and
 compare frame intervals, simulation/table census and targeted scopes at the
 same view early and late in that session.
+
+## Short Steam control across a guest restart
+
+`steam-pilot-borderless-world-02` used retail `26666273` and Release
+`0.1.0+497723e8d8ccc5b57ff87381b172207b1e967e65` (41 product DLLs, ZIP SHA-256
+`1B1ECC9E29C081211BB6DC5181AA6D519DC8F1DD01B926EA20E906022A39A552`). Both
+clients used disposable Unity profiles and the native achievement write guard
+(guarded assembly SHA-256 `74C12C982D1901CA77715BF1AB60431D037848FAE874A5E82B24B32CDFAC8DC0`).
+Both authenticated to Steam; the guest joined a world already running on the
+host by lobby ID. Both then moved with their native direction binding. The host
+observed the owned guest's abrupt exit as a lobby departure at 9.13 s. At 50.31 s
+from the stop, a new guest process with the same identity had rejoined the same
+lobby, run and layer with exactly one copy of its marked item. The host process
+and body stayed the same. The original profile and Steam process stamps matched
+at cleanup; both test game processes and listeners closed. This was not a Steam
+friend invitation or a host-loss test.
+
+Two paired 12-second idle windows, started 110.55 s apart, used 2560 × 1600,
+VSync 1, no explicit cap and 1× game speed. The OS frame and game client rectangle
+matched the physical monitor without decorations or foreground activation before
+and after each interval. Unity reported `Windowed`; the borderless geometry was
+verified at the OS level. The probe (DLL SHA-256
+`B89E91174326E4A222B2233A7522F8F2505F9E107247E5FBFE729A70D1500BBA`)
+uses per-process receipts: host samples 1 and 2, separate guest processes each
+sample 1. Unity reported focus throughout; that flag is not OS foreground.
+
+| Role / window | Intervals | Updates/s | p95 / p99 (ms) | Max (ms) | Intervals ≥33.3 / ≥50 ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Host before restart | 912 | 76.081 | 16.623 / 20.783 | 94.438 | 1 / 1 |
+| Guest before restart | 745 | 62.180 | 20.489 / 26.980 | 118.748 | 2 / 1 |
+| Host after restart | 927 | 77.435 | 16.664 / 20.549 | 32.466 | 0 / 0 |
+| Guest after restart | 813 | 67.920 | 18.278 / 23.294 | 98.413 | 3 / 1 |
+
+These are Unity update intervals, not presented or displayed FPS. The
+conditions do not hold scene load and guest process age constant; the numbers
+do not establish session aging, an optimization, or the cause of the spikes.
+Earlier decorated-window Steam readings are not treated as this control.

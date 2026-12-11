@@ -129,3 +129,27 @@ These are Unity update intervals, not presented or displayed FPS. The
 conditions do not hold scene load and guest process age constant; the numbers
 do not establish session aging, an optimization, or the cause of the spikes.
 Earlier decorated-window Steam readings are not treated as this control.
+
+## Steam control after forced host exit
+
+`steam-pilot-host-loss-01` used the same retail build and Release ZIP as the
+borderless control. Both clients had loaded the same run and moved through
+native input over Steam. The host's manual `/save` committed layer 0, revision
+838, with 267 item rows, two player rows and two character rows. The fixture
+then stopped only the owned host game process; exit was observed in 0.18 s.
+Both Steam processes and the guest game were left running.
+
+| Observation from the deliberate stop | Reading |
+| --- | --- |
+| Guest's last observed active world state | 7.14 s; frame 14,597, body present |
+| Guest's logged trigger | Host absent from the lobby at three consecutive checks, at +7.59 s; no host-silence watchdog line |
+| First observed guest menu scene | 8.95 s; role None, lobby cleared, no native body |
+| First read with the menu and both world flags false | 10.61 s; frame 14,840, same guest process |
+| Logs from the pre-stop byte marks through cleanup | Host 0 warnings / 0 errors; guest 81 warnings / 0 errors (one host-absence warning and 80 enemy match-hint warnings during teardown) |
+
+The guest log queued a menu return without save authority; subsequent reads
+confirmed that the guest reached the menu. The host listener stayed closed and
+the original profile and Steam process stamps matched at cleanup. This is a
+control for classifying a known host-process exit, not a reproduction of the
+intermittent return while the host stays alive. It did not restart the host,
+load the saved archive or measure long-session stability.

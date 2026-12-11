@@ -29,18 +29,12 @@ come back where they were when the cut was taken.
   and AI timers restart from the reconstructed bodies. A complete roster
   also suppresses regenerated copies of defeated enemies. Older archives without placement data regenerate native enemies
   and retain terminal IDs. See `EnemyRosterSaveTests` and the `save-continue-reentry` live case.
-- **A deliberate leave IS a cut, and the two are one operation.** `GameAdapter/Run/SaveCutSeam.cs`: "a deliberate 'leave the
-  world' always runs outside the pump — a session teardown event inside a Steam/UI callback, or the game's own
-  `PlayerCamera.ToMainMenu` — so the intent is recorded by `RunMenuReturnCoordinator` and both the leave and the scene load
-  happen here", and "the deliberate return is itself a mid-run cut now (the world is still fully alive at that moment), so the
-  cut and the leave are one operation — if the transient policy defers the cut, the leave waits a frame instead of walking out
-  of a world whose in-flight state was never captured".
-  `GameAdapterBridge.TryDeferMenuReturn` keeps runtime-created bodies live during that wait and only deactivates them
-  when the original scene load proceeds, so the menu cut observes the same world that the player left.
-- **The scene-load interception and the frame-end seam must agree.** `Runtime/Session/RunMenuReturnPolicy.cs` is "pure
-  host/guest/solo decisions for the deliberate menu return", kept L0-testable "so neither the save-authority rule nor the
-  'would the seam act' precondition can be re-derived differently in the adapter — the scene-load interception and the frame-end
-  seam must agree, or a suppressed scene load would never be replayed".
+- **The world owner cuts before leaving; a guest leaves without a cut.** `GameAdapter/Run/SaveCutSeam.cs`: "An authoritative
+  leave is also a mid-run cut. It waits at the frame-end cut seam for the transient policy". `GameAdapterBridge.TryDeferMenuReturn`
+  keeps runtime-created bodies live until the original load proceeds. A guest leaves before the world tick; if the transport role
+  is already cleared, the old guest scene still cannot be pumped as solo. World processing resumes after Unity replaces that scene.
+- **The scene-load interception and the pump must agree.** `Runtime/Session/RunMenuReturnPolicy.cs` provides "pure host/guest/solo
+  decisions for the deliberate menu return". The pump must replay a suppressed native load while that world remains leavable.
 - **A checkpoint travels as chunks, and its schema has its own version.**
   `src/CasualtiesUnknownOnline.Protocol/Versioning/ProtocolConstants.cs` keeps the envelope layout and the checkpoint schema as
   separate numbers (`EnvelopeVersion` and `CheckpointSchemaVersion`) and bounds a checkpoint's transport:
@@ -51,10 +45,9 @@ come back where they were when the cut was taken.
   game's own save and returns to the menu. CUO keeps the player-facing action and substitutes its own cut, which is the same
   independence decision 165 states — and the reason the acceptance reading for that panel says the save half "leaves `save.sv`
   untouched".
-- **Returning to the menu is nothing but a scene load, which is why it has to be intercepted.** `PlayerCamera.ToMainMenu()`
-  (`PlayerCamera.cs:613-616`) is `SceneManager.LoadScene("PreGen")` and no more — there is no save, no teardown and no callback
-  a caller could hang work on. CUO's leave path exists because of that: the intent is recorded before the scene load and both
-  the cut and the load happen at the frame-end seam, "or a suppressed scene load would never be replayed".
+- **The native menu action does not save.** In retail 1.0.2, `PlayerCamera.ToMainMenu()` (`PlayerCamera.cs:685-689`)
+  calls `GlobalDark.main.SetSpeedMultiplier(1f)` and `SceneManager.LoadScene("PreGen")`. The pump replays that same action
+  after CUO has handled the leave request.
 - **The end-of-layer panel's "Save and exit" takes a CUO cut, not the native save.** The accepted reading is that "the save
   half takes a CUO cut and leaves `save.sv` untouched", which is the same independence the save rules state from the other
   direction. The panel itself follows the living share of the party: it appears for a dead host and is gone for a member.

@@ -58,12 +58,17 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 		var censusBefore = await context.RecipeAsync("world-object-census", cancellationToken).ConfigureAwait(false);
 		context.Read("object census before the crash", censusBefore);
 
+		var baselinesBefore = await ReadMemberBaselineCountAsync(context, cancellationToken).ConfigureAwait(false);
 		await KillHostAsync(pid, context, cancellationToken).ConfigureAwait(false);
 
-		// The guest leaves when TCP closes. The silence watchdog covers a link that provides no close event.
-		var ended = await WaitForMemberSessionEndAsync(context, cancellationToken).ConfigureAwait(false);
+		// The guest leaves when TCP closes. Wait for its world to go away as well as
+		// the transport role: a role-less guest scene must not be adopted as solo.
+		var ended = await WaitForStateAsync(context, context.Session.MemberUrl, IsOutOfWorldAndSession, TimeSpan.FromSeconds(25), cancellationToken).ConfigureAwait(false);
 		context.Read("member after the host died", ended);
-		Require(Text(ended, "role") == "None" || !IsTrue(ended, "active"), "the member's session did not end after the host died: " + Raw(ended));
+		Require(IsOutOfWorldAndSession(ended), "the member did not leave both the session and the world after the host died: " + Raw(ended));
+		var baselinesAfter = await ReadMemberBaselineCountAsync(context, cancellationToken).ConfigureAwait(false);
+		context.Note($"member authoritative world baselines before/after host loss: {baselinesBefore}/{baselinesAfter}");
+		Require(baselinesAfter == baselinesBefore, "the departing member captured a host/solo world baseline");
 
 		var red = string.Equals(Environment.GetEnvironmentVariable("CUO_ACCEPTANCE_RED"), Name, StringComparison.Ordinal);
 		if (!red)
@@ -173,22 +178,19 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 		await Task.Yield();
 	}
 
-	private static async Task<JsonElement> WaitForMemberSessionEndAsync(CaseContext context, CancellationToken cancellationToken)
-	{
-		var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(25);
-		var state = default(JsonElement);
-		while (DateTime.UtcNow < deadline)
-		{
-			state = await context.Session.ActionAsync(context.Session.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
-			if (Text(state, "role") == "None" || !IsTrue(state, "active"))
-			{
-				return state;
-			}
+	private static bool IsOutOfWorldAndSession(JsonElement state) =>
+		IsTrue(state, "ok") && Text(state, "role") == "None"
+		&& !IsTrue(state, "active") && !IsTrue(state, "inWorld") && !IsTrue(state, "sessionInWorld");
 
-			await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
+	private static async Task<int> ReadMemberBaselineCountAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		var log = await context.MemberLogTailAsync("Captured world baseline", 1, cancellationToken).ConfigureAwait(false);
+		if (!Boolean(log, "ok") || !int.TryParse(Text(log, "count"), out var count))
+		{
+			throw new InvalidOperationException("the member's world baseline log could not be read: " + Raw(log));
 		}
 
-		return state;
+		return count;
 	}
 
 	private static async Task<JsonElement> WaitForStateAsync(

@@ -106,9 +106,8 @@ internal sealed class RunCoordinator(
 	/// <summary>
 	/// Pending return-to-menu after a session teardown. Session-ended events
 	/// run inside Steam/UI callbacks, so the actual scene load is deferred to the
-	/// frame-end pump (<see cref="SaveCutSeam"/>) — loaded during OnGUI was the
-	/// host-close exit path. It is the same seam a cut is taken at, because the
-	/// host's deliberate return IS a cut.
+	/// pump (<see cref="SaveCutSeam"/>). The world's owner leaves after a cut;
+	/// a guest leaves before world processing.
 	/// </summary>
 	private readonly RunMenuReturnCoordinator _menuReturn = menuReturn;
 

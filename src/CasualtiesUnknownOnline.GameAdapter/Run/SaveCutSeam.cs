@@ -12,21 +12,14 @@ using UnityEngine;
 namespace CasualtiesUnknownOnline.GameAdapter.Run;
 
 /// <summary>
-/// The menu return's frame-end half.
+/// Performs recorded menu returns on the normal pump, never inside a Steam/UI
+/// callback or the game's patched <c>PlayerCamera.ToMainMenu</c> call. A guest
+/// leaves before the world tick: its transport role may already be gone, but
+/// the scene it was a guest in must never be pumped as solo.
 ///
-/// A deliberate "leave the world" always runs outside the pump — a session
-/// teardown event inside a Steam/UI callback, or the game's own
-/// <c>PlayerCamera.ToMainMenu</c> — so the intent is recorded by
-/// <see cref="RunMenuReturnCoordinator"/> and both the leave and the scene load
-/// happen here. This class is the seam that performs it, and it is the same seam
-/// every other cut is taken at: the deliberate return is itself a mid-run cut
-/// now (the world is still fully alive at that moment), so the cut and the leave
-/// are one operation — if the transient policy defers the cut, the leave waits a
-/// frame instead of walking out of a world whose in-flight state was never
-/// captured.
-///
-/// Order inside the seam is load-bearing: cut first, then leave. Leaving first
-/// would destroy the world the cut has to read.
+/// An authoritative leave is also a mid-run cut. It waits at the frame-end
+/// cut seam for the transient policy; leaving first would destroy what the cut
+/// needs to read.
 /// </summary>
 internal sealed class SaveCutSeam(
 	ISessionControl session,
@@ -62,6 +55,17 @@ internal sealed class SaveCutSeam(
 		_log.LogInformation("[SaveSeam] the cut is deferred: {Summary}", summary ?? "(no summary)");
 	}
 
+	/// <summary>Skip world work until Unity replaces a departing guest's scene. LoadScene can return before the old camera is destroyed.</summary>
+	internal bool LeaveGuestWorldBeforeTick()
+	{
+		if (_menuReturn.IsGuestSceneDeparting)
+		{
+			return true;
+		}
+
+		return _menuReturn.Pending == RunMenuReturnMode.MenuOnly && FlushMenuReturn(HarmonyTraverse.HasLiveWorld, Time.frameCount);
+	}
+
 	/// <summary>
 	/// The host pump's frame-end point: every domain has finished this frame's
 	/// work (the drop/break flushes included), no command batch is in flight and
@@ -90,11 +94,9 @@ internal sealed class SaveCutSeam(
 	}
 
 	/// <summary>
-	/// True when a pending menu return was handled this frame — the world was left,
-	/// or the request was dropped (nothing left to leave, or a teardown a newer
-	/// session superseded). The armed-cut path below still runs after a drop: the
-	/// request and the armed cut are independent triggers, and a dropped RETURN must
-	/// not swallow a cut the player or the kernel asked for.
+	/// True when a live return consumed this pump (leave requested or a cut still
+	/// deferred). A stale return is cleared and returns false: it must not swallow
+	/// the world tick or an independent cut.
 	/// </summary>
 	private bool FlushMenuReturn(bool inWorld, int frame)
 	{
@@ -170,9 +172,12 @@ internal sealed class SaveCutSeam(
 		if (_menuReturn.Leave())
 		{
 			_menuReturn.Clear();
-			// The host's leave ends the world for everyone; the members still in it are told before the
-			// scene unloads the transport's world (measured 2026-11-14: they stayed behind otherwise).
-			_run.PublishRunEndIfHost();
+			if (mode == RunMenuReturnMode.SaveAndMenu)
+			{
+				// Only an authoritative leave can end the shared run. A guest's old scene
+				// has no authority even if the transport role changed before this pump.
+				_run.PublishRunEndIfHost();
+			}
 		}
 
 		return true;

@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using CasualtiesUnknownOnline.Runtime.Session;
 using Microsoft.Extensions.Logging;
+using UnityEngine.SceneManagement;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Run;
 
@@ -16,10 +17,9 @@ namespace CasualtiesUnknownOnline.GameAdapter.Run;
 /// SOLO play a menu-exit trigger: it has no session teardown to ride, and letting
 /// the scene load run would destroy the world before the cut could read it.
 ///
-/// It holds the REQUEST only. The pump that acts on it is
-/// <see cref="SaveCutSeam"/>, because the deliberate return is itself a mid-run
-/// cut taken at the same frame-end seam: the cut and the leave are one operation,
-/// and a cut the transient policy defers makes the leave wait a frame.
+/// <see cref="SaveCutSeam"/> consumes the request on the pump. The owning
+/// player leaves after the frame-end cut; a guest leaves before world processing
+/// and keeps the outgoing scene fenced until Unity switches it.
 ///
 /// The cut it persists is the CUO world archive's (decision 164): the native
 /// <c>SaveSystem.SaveGame()</c> that used to run here is gone, because decision
@@ -32,8 +32,29 @@ internal sealed class RunMenuReturnCoordinator(ILogger log)
 	private readonly RunMenuReturnRequest _request = new();
 	private readonly ILogger _log = log;
 	private bool _replayingLeave;
+	private Scene? _departingGuestScene;
 
 	internal bool IsPending => _request.IsPending;
+
+	/// <summary>The old scene may still be active after the native load was requested.</summary>
+	internal bool IsGuestSceneDeparting
+	{
+		get
+		{
+			if (_departingGuestScene is not { } scene)
+			{
+				return false;
+			}
+
+			if (SceneManager.GetActiveScene() == scene)
+			{
+				return true;
+			}
+
+			_departingGuestScene = null;
+			return false;
+		}
+	}
 
 	/// <summary>
 	/// True while THIS class is performing the leave it recorded. The scene-load
@@ -96,6 +117,9 @@ internal sealed class RunMenuReturnCoordinator(ILogger log)
 			return false;
 		}
 
+		// Capture the scene before the native call so a synchronous load and a
+		// deferred load both fence precisely the world the guest left.
+		Scene? departingGuestScene = Pending == RunMenuReturnMode.MenuOnly ? SceneManager.GetActiveScene() : null;
 		_log.LogInformation("Leaving the world to the main menu.");
 		var clock = Stopwatch.StartNew();
 		_replayingLeave = true;
@@ -108,8 +132,9 @@ internal sealed class RunMenuReturnCoordinator(ILogger log)
 			_replayingLeave = false;
 		}
 
+		_departingGuestScene = departingGuestScene;
 		clock.Stop();
-		_log.LogInformation("Reached the main menu after {Elapsed} ms.", clock.ElapsedMilliseconds);
+		_log.LogInformation("Main-menu scene load requested in {Elapsed} ms.", clock.ElapsedMilliseconds);
 		return true;
 	}
 }

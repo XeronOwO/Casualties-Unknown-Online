@@ -4,7 +4,7 @@ The design corpus was audited against tickets (`README.md`) and then against the
 is the other axis of that second audit: the CODE is walked block by block, so nothing is missed by only reading the pages.
 
 A **block** is one directory of production code (a project root, or a subdirectory; `Runtime/Session` and
-`GameState/Domains` are split one level deeper because they are the largest areas), giving 77 blocks over 2,470 files. Every
+`GameState/Domains` are split one level deeper because they are the largest areas), giving 77 blocks over 2,550 files. Every
 `src/**/*.cs` file outside an `obj/` directory belongs to exactly one block, and `CodeSweepCoverageGateTests` fails when a
 file matches no block, when a block's declared count is wrong, or when a status is not one of the three below — so this table
 cannot drift away from the tree.
@@ -25,7 +25,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.BulkTransfer.Core` | 7 | read |
 | `CasualtiesUnknownOnline.BulkTransfer.Core/Audio` | 1 | read |
 | `CasualtiesUnknownOnline.GameAdapter` | 91 | read |
-| `CasualtiesUnknownOnline.GameAdapter/Capabilities` | 8 | read |
+| `CasualtiesUnknownOnline.GameAdapter/Capabilities` | 7 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Character` | 105 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Content` | 36 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Items` | 77 | read |
@@ -33,7 +33,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.GameAdapter/ModStatus` | 3 | read |
 | `CasualtiesUnknownOnline.GameAdapter/OnlineUi` | 32 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Patches` | 188 | read |
-| `CasualtiesUnknownOnline.GameAdapter/Run` | 38 | read |
+| `CasualtiesUnknownOnline.GameAdapter/Run` | 37 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Tutorial` | 3 | read |
 | `CasualtiesUnknownOnline.GameAdapter/World` | 83 | read |
 | `CasualtiesUnknownOnline.GameAdapter/WorldGen` | 20 | read |
@@ -78,7 +78,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Session/AdaptiveSync` | 12 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/CharacterData` | 45 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Chat` | 4 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/Commands` | 81 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/Commands` | 80 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Content` | 7 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/EntitySync` | 46 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/HandlerContexts` | 24 | read |

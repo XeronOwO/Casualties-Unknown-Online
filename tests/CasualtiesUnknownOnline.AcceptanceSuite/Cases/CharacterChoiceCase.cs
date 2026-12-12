@@ -84,12 +84,7 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 			context.Read("member:pick", memberPick);
 			Require(Int(memberPick, "selected") == memberChoice, "the member's picker did not take index " + memberChoice + ": " + Raw(memberPick));
 
-			var preset = await context.RecipeAsync("run-preset", cancellationToken, ("preset", "unchipped")).ConfigureAwait(false);
-			context.Read("run preset", preset);
-			Require(Boolean(preset, "ok") == true && Boolean(preset, "decision") == true,
-				"the host did not queue the unchipped preset for the next world: " + Raw(preset));
-
-			context.Note(await context.Session.StartHostRunAsync(cancellationToken).ConfigureAwait(false));
+			context.Note(await context.Session.StartHostRunAsync(cancellationToken, "unchipped").ConfigureAwait(false));
 			await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);
 			var hostBody = await context.RecipeAsync("character-read", cancellationToken).ConfigureAwait(false);
 			context.Read("host:body", hostBody);
@@ -117,16 +112,6 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 		}
 		finally
 		{
-			// The next run must not inherit unchipped; this world is reused by the late-layer rows.
-			try
-			{
-				await context.RecipeAsync("run-preset", cancellationToken, ("preset", "")).ConfigureAwait(false);
-			}
-			catch (Exception exception)
-			{
-				context.Note("could not clear the run preset after the character run: " + exception.Message);
-			}
-
 			// Leave the next new-world case on the default choice, without writing any unlock key.
 			await TryPickAsync(context, 0, cancellationToken).ConfigureAwait(false);
 			await TryPickMemberAsync(context, 0, cancellationToken).ConfigureAwait(false);

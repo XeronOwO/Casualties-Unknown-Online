@@ -31,15 +31,11 @@ rejoined party to find the same world, the same items and the same progress.
   `startedLoading` is true. Start and Continue also show the native tutorial warning and return when
   `PlayerPrefs.GetInt("didbasiccourse") == 0`; Tutorial remains available. A refused host entry neither opens nor restores a
   CUO run, and a guest follows only when its own menu starts loading. See the [native refusal readings](../../evidence/verification.md#native-tutorial-refusal-and-run-entry).
-- **The host's world is made with the preset the host named, applied by the game's own loader.** `RunSettings.presets` carries
-  `normal`, `relaxed`, `paradise`, `desolate` and `unchipped` (`reversing/Assembly-CSharp/Assembly-CSharp/RunSettings.cs:183-317`: the five
-  `presetName` assignments and the list assembly), and
-  `PreRunScript.ApplyPreset(string)` (`PreRunScript.cs:126-140`) is the loader: it clears the setting dictionary, seeds it from
-  `normal`, overlays the chosen preset and refreshes the sliders. CUO applies a configured preset in the same entry, on the HOST
-  only and only for `StartRun` — a member follows the host's run and must generate what the host generated, so its own config never
-  overwrites the host's settings (`RunPresetDecision` + `Patches/PreRunScriptStartRunPatch.cs`). Scripted acceptance runs set
-  `[Session] RunPreset = paradise` for exactly the reason the game ships that preset: a world with supplies, containers and slow
-  decay from the first frame, without CUO inventing a difficulty of its own.
+- **The host starts with the current choices in the game's own pre-run menu.** Retail `PreRunScript.cs:400-416`
+  assigns `WorldGeneration.runSettings = runSettings;`. `GameAdapter/World/WorldParamsService.cs` captures the menu
+  table for the host's world-start parameters, so members generate from the host's choices. A legacy `[Session] RunPreset`
+  entry has no effect. For a scripted run, the separate acceptance driver chooses a preset in a live pre-run menu before
+  asking the game to start; it does not write live world settings or configure the installed player plugin.
 - **Acquiring a lobby leaves the current one first, for create and join alike.** `Runtime/Steam/LobbyLifecycle.cs`: "Steam
   requires a leave before a fresh create — a re-create without leaving strands the old lobby: the host's friends keep joining
   the dead lobby while the host is already in the new one (observed live: F8 re-create left the old lobby with a residual member

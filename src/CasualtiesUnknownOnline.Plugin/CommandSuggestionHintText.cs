@@ -116,7 +116,6 @@ internal static class CommandSuggestionHintText
 	/// <summary>The catalogue's sentence for a built-in verb, or null for a verb the console does not ship itself.</summary>
 	private static string? BuiltIn(OnlineUiContext ctx, string command) => command switch
 	{
-		"traderreport" => ctx.T("console.cmd.traderreport.desc"),
 		"op" => ctx.T("console.cmd.op.desc"),
 		"deop" => ctx.T("console.cmd.deop.desc"),
 		"help" => ctx.T("console.cmd.help.desc"),

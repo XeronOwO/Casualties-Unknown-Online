@@ -108,14 +108,6 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 				context.Note("could not uninstall the virtual input: " + exception.Message);
 			}
 
-			try
-			{
-				await context.RecipeAsync("run-preset", cancellationToken, ("preset", "")).ConfigureAwait(false);
-			}
-			catch (Exception exception)
-			{
-				context.Note("could not clear the run preset after the case: " + exception.Message);
-			}
 		}
 	}
 

@@ -50,7 +50,7 @@ internal sealed class CommandConsoleInputRenderer
 		DrawImeComposition(rect.height, session, ime, style, scroll);
 		GUI.EndClip();
 
-		UpdateImeCursorPosition(rect, session, style);
+		UpdateImeCursorPosition(rect, session, caretX - scroll);
 
 		if (ShouldDrawCaret() && session.IsOpen)
 		{
@@ -108,17 +108,16 @@ internal sealed class CommandConsoleInputRenderer
 		GUI.color = previous;
 	}
 
-	private static void UpdateImeCursorPosition(Rect rect, ConsoleInputSession session, GUIStyle style)
+	private static void UpdateImeCursorPosition(Rect rect, ConsoleInputSession session, float caretX)
 	{
 		if (!session.IsOpen)
 		{
 			return;
 		}
 
-		var caretX = rect.x + style.padding.left + SegmentStyle().CalcSize(new GUIContent(session.Input.Substring(0, session.Cursor))).x;
-		// GUI rects use a top-left origin; the legacy Input IME position uses
-		// screen coordinates, so convert the caret's vertical center.
-		Input.compositionCursorPos = new Vector2(caretX, Screen.height - (rect.y + (rect.height * 0.5f)));
+		// Translate the displayed (possibly scrolled) caret through the same matrix as the text.
+		var screen = GUI.matrix.MultiplyPoint3x4(new Vector3(caretX, rect.center.y, 0f));
+		Input.compositionCursorPos = new Vector2(screen.x, Screen.height - screen.y);
 	}
 
 	private static void DrawSelectionBackground(Rect rect, ConsoleInputSession session, GUIStyle style, float scroll)

@@ -327,8 +327,6 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		"console.cmd.spectate.usage",
 		"console.cmd.summon.desc",
 		"console.cmd.summon.usage",
-		"console.cmd.traderreport.desc",
-		"console.cmd.traderreport.usage",
 		"console.cmd.unban.desc",
 		"console.cmd.unban.usage",
 		"console.cmd.whoami.desc",

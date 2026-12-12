@@ -34,7 +34,6 @@ internal static class CommandDescriptions
 		var key = $"console.cmd.{name}.desc";
 		var localized = name switch
 		{
-			"traderreport" => localization.T("console.cmd.traderreport.desc"),
 			"op" => localization.T("console.cmd.op.desc"),
 			"deop" => localization.T("console.cmd.deop.desc"),
 			"help" => localization.T("console.cmd.help.desc"),
@@ -83,7 +82,6 @@ internal static class CommandDescriptions
 		var key = $"console.cmd.{name}.usage";
 		var localized = name switch
 		{
-			"traderreport" => localization.T("console.cmd.traderreport.usage"),
 			"op" => localization.T("console.cmd.op.usage"),
 			"deop" => localization.T("console.cmd.deop.usage"),
 			"help" => localization.T("console.cmd.help.usage"),

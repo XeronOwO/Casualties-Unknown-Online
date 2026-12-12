@@ -87,9 +87,30 @@ internal sealed class CommandConsoleOverlay
 
 	internal void Draw(OnlineUiContext ctx)
 	{
+		var scale = Mathf.Min(Screen.width / 1280f, Screen.height / 720f);
+		if (scale <= 0f)
+		{
+			return;
+		}
+
+		var viewport = new Vector2(Screen.width / scale, Screen.height / scale);
+		var previous = GUI.matrix;
+		try
+		{
+			GUI.matrix = previous * Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+			DrawScaled(ctx, viewport);
+		}
+		finally
+		{
+			GUI.matrix = previous;
+		}
+	}
+
+	private void DrawScaled(OnlineUiContext ctx, Vector2 viewport)
+	{
 		if (!_session.IsOpen)
 		{
-			DrawClosedNotifications(ctx);
+			DrawClosedNotifications(ctx, viewport);
 			return;
 		}
 
@@ -101,19 +122,19 @@ internal sealed class CommandConsoleOverlay
 			return;
 		}
 
-		var width = Mathf.Min(Width, Screen.width - 24f);
-		var height = Mathf.Min(Height, Screen.height * 0.4f);
-		var rect = new Rect((Screen.width - width) * 0.5f, Screen.height - height - BottomMargin, width, height);
+		var width = Mathf.Min(Width, viewport.x - 24f);
+		var height = Mathf.Min(Height, viewport.y * 0.4f);
+		var rect = new Rect((viewport.x - width) * 0.5f, viewport.y - height - BottomMargin, width, height);
 		OnlineUiTheme.DrawOverlayBackground(rect);
 
 		DrawHistory(ctx, rect);
 		DrawSuggestions(ctx, rect);
 		DrawInput(rect);
-		DrawTooltip();
+		DrawTooltip(viewport);
 		CaptureTooltip();
 	}
 
-	private void DrawClosedNotifications(OnlineUiContext ctx)
+	private void DrawClosedNotifications(OnlineUiContext ctx, Vector2 viewport)
 	{
 		// WHICH lines are notifications (the newest few, still fading, never a
 		// report's history-only detail) is Runtime policy — this class owns placement,
@@ -127,9 +148,9 @@ internal sealed class CommandConsoleOverlay
 			return;
 		}
 
-		var width = Mathf.Min(Width, Screen.width - 24f);
+		var width = Mathf.Min(Width, viewport.x - 24f);
 		var height = 24f + (visible.Count * 22f);
-		var rect = new Rect((Screen.width - width) * 0.5f, Screen.height - height - BottomMargin, width, height);
+		var rect = new Rect((viewport.x - width) * 0.5f, viewport.y - height - BottomMargin, width, height);
 		OnlineUiTheme.DrawOverlayBackground(rect);
 		GUILayout.BeginArea(new Rect(rect.x + 8f, rect.y + 4f, rect.width - 16f, rect.height - 4f));
 		for (var i = visible.Count - 1; i >= 0; i--)
@@ -532,7 +553,7 @@ internal sealed class CommandConsoleOverlay
 	/// the pointer event and clears it before the repaint that could draw it, so reading it in the drawing pass found it empty on every frame —
 	/// which is why the preview had never appeared.
 	/// </remarks>
-	private void DrawTooltip()
+	private void DrawTooltip(Vector2 viewport)
 	{
 		if (Event.current.type != EventType.Repaint || string.IsNullOrEmpty(_tooltipText))
 		{
@@ -540,8 +561,11 @@ internal sealed class CommandConsoleOverlay
 		}
 
 		var mouse = Event.current.mousePosition;
-		var width = Mathf.Max(120f, Mathf.Min(360f, Screen.width - mouse.x - 24f));
-		var rect = new Rect(mouse.x + 14f, mouse.y + 14f, width, 44f);
+		var width = Mathf.Min(360f, viewport.x - 16f);
+		const float height = 44f;
+		var x = Mathf.Clamp(mouse.x + 14f, 8f, viewport.x - width - 8f);
+		var y = mouse.y + 14f + height <= viewport.y - 8f ? mouse.y + 14f : mouse.y - height - 14f;
+		var rect = new Rect(x, Mathf.Max(8f, y), width, height);
 		OnlineUiTheme.DrawOverlayBackground(rect);
 		GUI.Label(new Rect(rect.x + 6f, rect.y + 4f, rect.width - 12f, rect.height - 8f), _tooltipText, OnlineUiTheme.MutedLabel());
 	}

@@ -74,7 +74,7 @@ internal sealed class SessionDriver(Options options)
 
 	public string IpPort => _options.IpPort;
 
-	public async Task<string> RestartRunAsync(CancellationToken cancellationToken)
+	public async Task<string> RestartRunAsync(CancellationToken cancellationToken, string preset = "paradise")
 	{
 		BeginSetup();
 		try
@@ -95,7 +95,7 @@ internal sealed class SessionDriver(Options options)
 				await WaitWorldExitAsync(_options.HostUrl, cancellationToken).ConfigureAwait(false);
 			}
 
-			var started = await EnsureInWorldAsync(cancellationToken).ConfigureAwait(false);
+			var started = await EnsureInWorldAsync(cancellationToken, preset).ConfigureAwait(false);
 			// A restart is a full leave + generation + member world; the normal join budget is deliberately
 			// short so a stuck join fails fast, but the measured restart path is 41.7 s even when it succeeds.
 			var joined = await EnsureMemberAsync(cancellationToken, TimeSpan.FromSeconds(50)).ConfigureAwait(false);
@@ -182,9 +182,28 @@ internal sealed class SessionDriver(Options options)
 	public long WorldStartLogOffset { get; private set; }
 
 	/// <summary>Starts the run on the host's existing IP session and waits for the host's world.</summary>
-	public async Task<string> StartHostRunAsync(CancellationToken cancellationToken)
+	public async Task<string> StartHostRunAsync(CancellationToken cancellationToken, string preset = "paradise", bool endless = false)
 	{
 		WorldStartLogOffset = await LogOffsetAsync(_options.HostUrl, cancellationToken).ConfigureAwait(false);
+		JsonElement? selection;
+		var menuDeadline = Stopwatch.StartNew();
+		using var menuTick = new PeriodicTimer(TimeSpan.FromMilliseconds(150));
+		do
+		{
+			selection = await RecipeAtAsync(_options.HostUrl, "run-preset", new Dictionary<string, string>
+			{
+				["preset"] = preset,
+				["endless"] = endless ? "1" : "0",
+			}, cancellationToken).ConfigureAwait(false);
+		}
+		while (selection is { } waiting && StringValue(waiting, "error") == "pre-run-menu-not-ready"
+			&& menuDeadline.Elapsed < StartBudget && await menuTick.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+
+		if (selection is not { } selected || !IsTrue(selected, "ok") || (endless && !IsTrue(selected, "endless")))
+		{
+			throw new InvalidOperationException($"The host's native run menu did not select {preset}: {selection}");
+		}
+
 		var startDispatch = Stopwatch.StartNew();
 		await ActionAsync(_options.HostUrl, "start-run", cancellationToken).ConfigureAwait(false);
 		startDispatch.Stop();
@@ -220,10 +239,10 @@ internal sealed class SessionDriver(Options options)
 	}
 
 	/// <summary>Starts a run when no world is up and returns the note for the report.</summary>
-	public async Task<string> EnsureInWorldAsync(CancellationToken cancellationToken)
+	public async Task<string> EnsureInWorldAsync(CancellationToken cancellationToken, string preset = "paradise")
 	{
 		_ = await EnsureHostSessionAsync(cancellationToken).ConfigureAwait(false);
-		return await StartHostRunAsync(cancellationToken).ConfigureAwait(false);
+		return await StartHostRunAsync(cancellationToken, preset).ConfigureAwait(false);
 	}
 
 	/// <summary>
@@ -235,7 +254,7 @@ internal sealed class SessionDriver(Options options)
 	/// `.acceptance/poison-1`). The member leaves its session first, which is what makes its next join a first entry; the
 	/// host leaves the world it holds and starts a new one, so the archive is not what the row reads.
 	/// </remarks>
-	public async Task<string> StartFreshRunAsync(CancellationToken cancellationToken)
+	public async Task<string> StartFreshRunAsync(CancellationToken cancellationToken, string preset = "paradise", bool endless = false)
 	{
 		await LeaveMemberSessionAndWorldAsync(cancellationToken).ConfigureAwait(false);
 		var host = await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
@@ -250,7 +269,7 @@ internal sealed class SessionDriver(Options options)
 
 		var hosting = await EnsureHostSessionAsync(cancellationToken).ConfigureAwait(false);
 		var paired = await JoinMemberSessionAsync(cancellationToken).ConfigureAwait(false);
-		var started = await StartHostRunAsync(cancellationToken).ConfigureAwait(false);
+		var started = await StartHostRunAsync(cancellationToken, preset, endless).ConfigureAwait(false);
 		var joined = await WaitMemberWorldAsync(paired, cancellationToken).ConfigureAwait(false);
 		await WaitUntilAsync(_options.HostUrl, state => IsTrue(state, "inWorld") && !IsTrue(state, "gateWaiting"),
 			TimeSpan.FromSeconds(30), cancellationToken).ConfigureAwait(false);

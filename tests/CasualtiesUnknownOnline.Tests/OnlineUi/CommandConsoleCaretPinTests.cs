@@ -36,8 +36,8 @@ public class CommandConsoleCaretPinTests
 			+ "hit test must all measure with SegmentStyle() (the style the glyphs are drawn with). Only DrawSegment may measure with its `style` "
 			+ "parameter, which is that same style.");
 
-		Assert.Contains("SegmentStyle().CalcSize", source, StringComparison.Ordinal);
 		Assert.Contains("var draw = SegmentStyle();", source, StringComparison.Ordinal);
+		Assert.Contains("UpdateImeCursorPosition(rect, session, caretX - scroll);", source, StringComparison.Ordinal);
 	}
 
 	private static string RepositoryFile(string relativePath)

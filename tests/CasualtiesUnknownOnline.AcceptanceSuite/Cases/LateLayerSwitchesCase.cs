@@ -47,10 +47,7 @@ internal sealed class LateLayerSwitchesCase : AcceptanceCase
 			return; // CharacterChoiceCase already started the unchipped world in a full batch.
 		}
 
-		var preset = await context.RecipeAsync("run-preset", cancellationToken, ("preset", "unchipped")).ConfigureAwait(false);
-		context.Read("preset", preset);
-		Require(Boolean(preset, "ok") == true, "the host's unchipped preset could not be selected: " + Raw(preset));
-		context.Note(await context.Session.RestartRunAsync(cancellationToken).ConfigureAwait(false));
+		context.Note(await context.Session.RestartRunAsync(cancellationToken, "unchipped").ConfigureAwait(false));
 	}
 
 	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";

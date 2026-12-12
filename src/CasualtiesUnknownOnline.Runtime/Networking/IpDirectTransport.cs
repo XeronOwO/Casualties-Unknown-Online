@@ -38,8 +38,7 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 	private ulong _localPeerId;
 	private int _boundPort;
 
-	// Diagnostics-only network shaping (NetConditionsProfile). Nothing here runs unless a harness or the
-	// [Diagnostics] config sets a profile; the shim only schedules, this class owns the sockets.
+	// The separate acceptance harness can attach a temporary shape. Normal sends do not create it.
 	private readonly object _netConditionsSync = new();
 	private NetConditionsShim? _netConditions;
 
@@ -216,7 +215,7 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 
 			// Diagnostics-only shaping: see NetConditionsShim. It reports true when the payload was
 			// dropped or queued for later, so the caller's reliable/unreliable contract is unchanged.
-			if (NetConditions.Handle(peerId, frame, reliable))
+			if (_netConditions?.Handle(peerId, frame, reliable) == true)
 			{
 				return true;
 			}

@@ -58,6 +58,9 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
 - Escape closes the overlay and must not reach the game's pause handling: the defect it was fixed from is "pressing ESC while the console is open still triggered the game's" own pause path, and the accepted reading is that all three expected behaviours pass on the deployed artifact.
 - Completion covers three vocabularies: the command tree, the resource ids (a player types an id by its name and the namespaced id is offered — `done/command-id-name-completion.md`) and a selector's bracket filters, which are completed bracket-aware (`done/command-tree-resource-location-selector.md`).
 - A notice shown while the overlay is closed fades; while it is open, the history does not.
+- The open panel and closed notices use the same resolution scale: `CommandConsoleOverlay.Draw` fits a 1280 × 720
+  logical viewport inside the current render size. Text, hit targets and layout scale together. The input renderer
+  converts the displayed caret back to screen coordinates for the operating system's input method.
 
 ## Answers and their kinds
 

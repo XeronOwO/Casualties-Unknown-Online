@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.Acceptance;
 using CasualtiesUnknownOnline.Runtime.Networking;
 using Xunit;
 
@@ -8,7 +9,7 @@ public sealed class NetConditionsPolicyTests
 	[Fact]
 	public void Clamp_CapsLatencyJitterAndLoss()
 	{
-		var clamped = NetConditionsShim.Clamp(new NetConditionsProfile(true, 99_999, 99_999, 250));
+		var clamped = new NetConditionsProfile(true, 99_999, 99_999, 250).Clamp();
 
 		Assert.Equal(NetConditionsProfile.MaxLatencyMs, clamped.LatencyMs);
 		Assert.Equal(NetConditionsProfile.MaxJitterMs, clamped.JitterMs);
@@ -19,7 +20,7 @@ public sealed class NetConditionsPolicyTests
 	[Fact]
 	public void Clamp_FloorsNegativeValues()
 	{
-		var clamped = NetConditionsShim.Clamp(new NetConditionsProfile(true, -10, -10, -10));
+		var clamped = new NetConditionsProfile(true, -10, -10, -5).Clamp();
 
 		Assert.Equal(0, clamped.LatencyMs);
 		Assert.Equal(0, clamped.JitterMs);
@@ -27,22 +28,22 @@ public sealed class NetConditionsPolicyTests
 	}
 
 	[Fact]
-	public void DropsUnreliable_NeverDropsAReliablePayload()
+	public void Drops_NeverDropsAReliablePayload()
 	{
 		var profile = new NetConditionsProfile(true, 0, 0, 100);
 
-		Assert.False(NetConditionsShim.DropsUnreliable(profile, reliable: true, roll: 0.0));
-		Assert.False(NetConditionsShim.DropsUnreliable(profile, reliable: true, roll: 0.99));
+		Assert.False(profile.Drops(reliable: true, roll: 0.0));
+		Assert.False(profile.Drops(reliable: true, roll: 0.99));
 	}
 
 	[Fact]
-	public void DropsUnreliable_DropsBelowThePercentageAndKeepsAtOrAbove()
+	public void Drops_DropsBelowThePercentageAndKeepsAtOrAbove()
 	{
 		var profile = new NetConditionsProfile(true, 0, 0, 20);
 
-		Assert.True(NetConditionsShim.DropsUnreliable(profile, reliable: false, roll: 0.19));
-		Assert.False(NetConditionsShim.DropsUnreliable(profile, reliable: false, roll: 0.20));
-		Assert.False(NetConditionsShim.DropsUnreliable(new NetConditionsProfile(false, 0, 0, 100), reliable: false, roll: 0.0));
+		Assert.True(profile.Drops(reliable: false, roll: 0.19));
+		Assert.False(profile.Drops(reliable: false, roll: 0.20));
+		Assert.False(new NetConditionsProfile(false, 0, 0, 20).Drops(reliable: false, roll: 0.0));
 	}
 
 	[Fact]
@@ -50,16 +51,27 @@ public sealed class NetConditionsPolicyTests
 	{
 		var profile = new NetConditionsProfile(true, 150, 50, 0);
 
-		Assert.Equal(100, NetConditionsShim.DelayMs(profile, roll: 0.0));
-		Assert.Equal(150, NetConditionsShim.DelayMs(profile, roll: 0.5));
-		Assert.Equal(200, NetConditionsShim.DelayMs(profile, roll: 0.999));
-		Assert.Equal(150, NetConditionsShim.DelayMs(new NetConditionsProfile(true, 150, 0, 0), roll: 0.25));
+		Assert.Equal(100, profile.DelayMs(0.0));
+		Assert.Equal(150, profile.DelayMs(0.5));
+		Assert.Equal(200, profile.DelayMs(0.999));
+		Assert.Equal(150, new NetConditionsProfile(true, 150, 0, 0).DelayMs(0.25));
 	}
 
 	[Fact]
-	public void DelayMs_IsZeroWhenTheProfileDoesNotShape()
+	public void DelayMs_IsZeroForAnInactiveOrNonPositiveDelay()
 	{
-		Assert.Equal(0, NetConditionsShim.DelayMs(NetConditionsProfile.Off, roll: 0.5));
-		Assert.Equal(0, NetConditionsShim.DelayMs(new NetConditionsProfile(true, 0, 0, 40), roll: 0.5));
+		Assert.Equal(0, NetConditionsProfile.Off.DelayMs(0.5));
+		Assert.Equal(0, new NetConditionsProfile(true, 0, 0, 40).DelayMs(0.5));
+		Assert.Equal(0, new NetConditionsProfile(true, 10, 20, 0).DelayMs(0.0));
+	}
+
+	[Fact]
+	public void PlayerTransportAssemblyDoesNotCarryNetworkShaping()
+	{
+		var runtime = typeof(IpDirectTransport).Assembly;
+
+		Assert.DoesNotContain(runtime.GetTypes(), type => type.Name.Contains("NetConditions"));
+		Assert.DoesNotContain(runtime.GetReferencedAssemblies(), assembly => assembly.Name == "CasualtiesUnknownOnline.Acceptance");
+		Assert.NotSame(runtime, typeof(NetConditionsFixture).Assembly);
 	}
 }

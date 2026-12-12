@@ -15,6 +15,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\CasualtiesUnknownOnline.Runtime\CasualtiesUnknownOnline.Runtime.csproj" Private="false" />
     <PackageReference Include="BepInEx.Core" />
     <PackageReference Include="BepInEx.PluginInfoProps" />
   </ItemGroup>

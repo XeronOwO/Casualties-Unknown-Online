@@ -1,7 +1,7 @@
 using System;
 using BepInEx;
 using HarmonyLib;
-using UnityEngine;
+using UnityApplication = UnityEngine.Application;
 
 namespace CasualtiesUnknownOnline.Acceptance;
 
@@ -27,7 +27,7 @@ public sealed class AcceptancePlugin : BaseUnityPlugin
 		// advancing frames for a backgrounded window by default, which leaves time-based rows reading a stale
 		// pause ramp or a frozen clock. The acceptance channel is test-only, so keep its frames live while it is
 		// behind another client (measured 2026-11-15: pauseProgress 0.006 after three seconds).
-		Application.runInBackground = true;
+		UnityApplication.runInBackground = true;
 
 		// The recorder's patches are attributes on the type and nothing applies them unless something asks. Without this
 		// the ring buffer stays empty and a batch reads zero for a sound the game really played (measured 2026-11-02: two
@@ -62,6 +62,7 @@ public sealed class AcceptancePlugin : BaseUnityPlugin
 
 	private void Update()
 	{
+		NetConditionsFixture.Pump();
 		// HotRepl's Roslyn evaluator type is loaded lazily; keep trying until it is present. The patch only
 		// changes the evaluator's compilation options, so a late installation is safe.
 		if (_harmony != null)

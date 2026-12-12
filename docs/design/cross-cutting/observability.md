@@ -28,12 +28,11 @@ enough to reconstruct what happened.
   (`CharacterDataMsg.Deaths`) so the cut, a continue and a reconnect carry it, and `/deaths` reads it back —
   the member's own count from its capture, the host's view of a member from the stored report. Nothing is
   inferred from damage, and a spawn, a restore and a world entry are never deaths. A new character starts at zero whether its supplies come from the game, from CUO, or are disabled. A restored character and a surviving body on descent keep their own count.
-- **A diagnostic instrument may shape the link, and the profile never leaves the client.** `Runtime/Networking/NetConditionsProfile`,
-  `INetConditionsControl` and `NetConditionsShim` sit in the IP-direct transport's send path: every outbound payload
-  waits `LatencyMs` (± `JitterMs`), and `LossPercent` of the UNRELIABLE payloads are dropped. Reliable payloads are never
-  dropped and per-peer order is kept; the profile is off by default, is never on the wire and is never persisted, so the
-  reader of a row has to be told what it ran under — "the item landed at 150 ms and 20% loss" is a different claim from
-  "the item landed".
+- **Only the separately installed acceptance plug-in may shape the IP-direct link.** `CasualtiesUnknownOnline.Acceptance/NetConditionsFixture.cs`
+  is armed by the test recipe. It delays outbound payloads by `LatencyMs` (± `JitterMs`) and suppresses `LossPercent` of
+  the unreliable payloads. It does not suppress reliable payloads and keeps queued sends in per-peer order. The
+  player package has no shaper; the fixture never puts its profile on the wire or in player configuration. A case's
+  evidence must name the profile — "the item landed at 150 ms and 20% loss" is a different claim from "the item landed".
 
 ## Who judges
 

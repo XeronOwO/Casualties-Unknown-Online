@@ -165,11 +165,11 @@ relations, or advance a key gameplay state machine. They may only update converg
 fields on existing objects. Terminal states that affect later logic must become
 domain events.
 
-A diagnostics-only shim may shape the IP-direct link for an acceptance run
-(`Runtime/Networking/NetConditionsShim`): it delays an outbound payload and drops a
-share of the UNRELIABLE payloads, and it never changes a frame's bytes, never drops a
-reliable payload, never negotiates anything and is never persisted. The wire contract
-above is therefore unchanged; what changes is only what a run has proven.
+The separately installed acceptance plug-in may shape the IP-direct link for a test
+(`CasualtiesUnknownOnline.Acceptance/NetConditionsFixture.cs`). It delays an outbound
+payload or suppresses an unreliable payload before framing; the ordinary transport
+still frames and sends the delivered payload unchanged. No shaping code is registered
+or shipped in the player package. The profile is neither negotiated nor persisted.
 
 ## Versioning
 

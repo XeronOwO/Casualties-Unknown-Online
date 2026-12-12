@@ -18,7 +18,7 @@ namespace CasualtiesUnknownOnline.Runtime.Networking;
 /// Reliable/unreliable are not distinguished by TCP — all frames are reliable;
 /// this is a safe degradation for the first IP-direct slice.
 /// </summary>
-public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetworkTransport, ICuoService, INetConditionsControl, IDisposable
+public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetworkTransport, ICuoService, IDisposable
 {
 	public const ulong HostPeerId = 1;
 
@@ -37,26 +37,6 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 	private bool _isHost;
 	private ulong _localPeerId;
 	private int _boundPort;
-
-	// The separate acceptance harness can attach a temporary shape. Normal sends do not create it.
-	private readonly object _netConditionsSync = new();
-	private NetConditionsShim? _netConditions;
-
-	private NetConditionsShim NetConditions
-	{
-		get
-		{
-			if (_netConditions is not null)
-			{
-				return _netConditions;
-			}
-
-			lock (_netConditionsSync)
-			{
-				return _netConditions ??= new NetConditionsShim(this);
-			}
-		}
-	}
 
 	/// <summary>Raised on the Unity main thread via <see cref="Poll"/>.</summary>
 	public event Action<ulong, byte[]>? MessageReceived;
@@ -213,13 +193,6 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 			IpDirectFrames.WriteInt32(frame, 0, data.Length);
 			Buffer.BlockCopy(data, 0, frame, 4, data.Length);
 
-			// Diagnostics-only shaping: see NetConditionsShim. It reports true when the payload was
-			// dropped or queued for later, so the caller's reliable/unreliable contract is unchanged.
-			if (_netConditions?.Handle(peerId, frame, reliable) == true)
-			{
-				return true;
-			}
-
 			return WriteFrame(peerId, frame);
 		}
 		catch (Exception ex)
@@ -230,10 +203,7 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 		}
 	}
 
-	/// <summary>
-	/// Writes one already-framed payload. Called by the caller's thread when nothing is delayed and by
-	/// the delay thread otherwise; the per-connection write lock keeps a frame whole either way.
-	/// </summary>
+	/// <summary>Writes an already-framed payload under the connection's write lock.</summary>
 	private bool WriteFrame(ulong peerId, byte[] frame)
 	{
 		IpConnection connection;
@@ -263,26 +233,6 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 		}
 	}
 
-	/// <inheritdoc />
-	public NetConditionsProfile Current => NetConditions.Profile;
-
-	/// <inheritdoc />
-	public void Set(NetConditionsProfile profile)
-	{
-		NetConditions.Set(profile);
-		log.LogInformation("IP direct network conditions: {Profile}.", NetConditions.Profile);
-	}
-
-	/// <inheritdoc />
-	public void Clear() => Set(NetConditionsProfile.Off);
-
-	/// <summary>Writes a payload the shim held back once its due time arrives.</summary>
-	internal void WriteDelayedFrame(ulong peerId, byte[] frame) => WriteFrame(peerId, frame);
-
-	/// <summary>Logs a payload the shim dropped on purpose (diagnostics only).</summary>
-	internal void LogDroppedPayload(ulong peerId, int bytes) =>
-		log.LogDebug("IP direct diagnostics dropped an unreliable payload to {Peer} ({Bytes} bytes).", peerId, bytes);
-
 	/// <summary>Drains incoming frames and disconnect notifications on the Unity main thread.</summary>
 	public void Poll()
 	{
@@ -299,7 +249,6 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 
 	public void Disconnect()
 	{
-		_netConditions?.Stop();
 		TcpListener? listener;
 		List<IpConnection> connections;
 		lock (_sync)

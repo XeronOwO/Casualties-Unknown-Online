@@ -45,9 +45,6 @@ internal static class NetworkingComposition
 		// ISteamService contracts; the plugin switches it when an IP session starts.
 		services.AddSingleton<IpDirectTransport>();
 		services.AddSingleton<ICuoService>(p => p.GetRequiredService<IpDirectTransport>());
-		// The separately installed acceptance driver can apply a temporary network profile.
-		// Normal configuration and player controls cannot reach it.
-		services.AddSingleton<INetConditionsControl>(p => p.GetRequiredService<IpDirectTransport>());
 		services.AddSingleton<IpDirectSteamService>();
 		services.AddSingleton<CuoNetworkRouter>();
 		services.AddSingleton<INetworkTransport>(p => p.GetRequiredService<CuoNetworkRouter>());

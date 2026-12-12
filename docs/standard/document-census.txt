@@ -1215,6 +1215,7 @@ docs/evidence/selfchecks/world/world-time-selfcheck.md | keep | claim | docs/evi
 docs/evidence/sync-cadence-measurements.md | keep | claim | docs/backlog/done/guest-report-fallback-first-resend.md
 docs/evidence/sync-coverage-matrix.md | keep | claim | docs/evidence/normative-gates.md
 docs/evidence/test-parallelization.md | keep | claim | docs/en/contributing/build-and-test.md
+docs/evidence/acceptance/native-start-and-console-scale-20261212.md | keep | claim | docs/evidence/verification.md
 docs/evidence/verification.md | keep | claim | docs/architecture/current.md
 docs/README.md | keep | index | -
 docs/standard/README.md | keep | spec | docs/contracts/README.md

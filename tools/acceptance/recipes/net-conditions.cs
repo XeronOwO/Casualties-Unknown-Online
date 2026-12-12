@@ -12,14 +12,9 @@
 ((System.Func<string>)(() => {
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
 	if (services == null) { return "{\"ok\":false,\"error\":\"no-services\"}"; }
-	var control = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Networking.INetConditionsControl)) as CasualtiesUnknownOnline.Runtime.Networking.INetConditionsControl;
-	if (control == null) { return "{\"ok\":false,\"error\":\"no-control\"}"; }
-	var mode = {{s:mode}};
-	if (mode == "set") {
-		control.Set(new CasualtiesUnknownOnline.Runtime.Networking.NetConditionsProfile(true, (int)({{n:latencyMs}}), (int)({{n:jitterMs}}), (int)({{n:lossPercent}})));
-	} else if (mode == "clear") {
-		control.Clear();
-	}
-	var profile = control.Current;
+	var transport = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Networking.IpDirectTransport)) as CasualtiesUnknownOnline.Runtime.Networking.IpDirectTransport;
+	if (transport == null) { return "{\"ok\":false,\"error\":\"no-ip-transport\"}"; }
+	var requested = new CasualtiesUnknownOnline.Acceptance.NetConditionsProfile(true, (int)({{n:latencyMs}}), (int)({{n:jitterMs}}), (int)({{n:lossPercent}}));
+	var profile = CasualtiesUnknownOnline.Acceptance.NetConditionsFixture.Apply(transport, {{s:mode}}, requested);
 	return "{\"ok\":true,\"enabled\":" + (profile.Enabled ? "true" : "false") + ",\"latencyMs\":" + profile.LatencyMs + ",\"jitterMs\":" + profile.JitterMs + ",\"lossPercent\":" + profile.LossPercent + "}";
 }))()

@@ -46,7 +46,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.GameState/Domains/WorldEntities` | 19 | read |
 | `CasualtiesUnknownOnline.GameState/Kernel` | 6 | read |
 | `CasualtiesUnknownOnline.GameState/Projections` | 2 | read |
-| `CasualtiesUnknownOnline.Acceptance` | 20 | read |
+| `CasualtiesUnknownOnline.Acceptance` | 23 | read |
 | `CasualtiesUnknownOnline.ModExample` | 5 | read |
 | `CasualtiesUnknownOnline.Music` | 7 | read |
 | `CasualtiesUnknownOnline.PinyinSearch` | 1 | read |
@@ -68,7 +68,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/GameAdapter` | 57 | read |
 | `CasualtiesUnknownOnline.Runtime/Localization` | 4 | read |
 | `CasualtiesUnknownOnline.Runtime/Logging` | 3 | read |
-| `CasualtiesUnknownOnline.Runtime/Networking` | 19 | read |
+| `CasualtiesUnknownOnline.Runtime/Networking` | 16 | read |
 | `CasualtiesUnknownOnline.Runtime/OnlineUi` | 55 | read |
 | `CasualtiesUnknownOnline.Runtime/Patching` | 3 | read |
 | `CasualtiesUnknownOnline.Runtime/Persistence` | 66 | read |

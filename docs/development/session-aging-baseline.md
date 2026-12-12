@@ -169,6 +169,18 @@ count of authoritative guest baselines to stay unchanged before restart.
 On that revision, 6,947 Release behavior tests and 843 repository gates
 passed. The 41-DLL trial ZIP has SHA-256
 `E05A7FD0A0450EF6A8F7189A0499DF2C9A3528F7D1621E644252524AB8F2D7C0`.
-The follow-up Steam attempt stopped in launcher preflight before either
-client started. The trial ZIP still needs the live exit and save/Continue
-regressions.
+The elevated-worker attempt stopped before launch. The standard-user replay
+`steam-pilot-guest-exit-0db3f5ee2-03` launched both isolated retail clients
+with the exact ZIP DLLs and distinct online Steam identities. The guest
+joined the host's running world by lobby ID, not by invitation.
+
+| Scenario | Observation |
+| --- | --- |
+| Manual save, menu exit, Continue | Both frame-end cuts committed revision 681 on layer 0; Continue loaded that live archive (366 item rows, two player rows, two characters). The menu cut waited eight frames for one outstanding character report and proceeded with the earlier report. Both clients returned to layer 0 with new native bodies, and each retained its four recorded starter item identities exactly once. The guest followed without a manual rejoin. |
+| Forced exit of the owned host after Continue | A fresh manual cut committed revision 1186. After the host process stopped, the same guest process reached `PreGen` with both world flags false, no body, no lobby and no session role in 9.69 s. Its log requested a menu return without save authority. |
+| Host-loss log window, through cleanup | Host: 0 warnings and 0 errors. Guest: one host-absence warning and 0 errors; no layer reset, world or enemy baseline, match-hint warning, or save commit. |
+
+Both acceptance clients and their listeners were gone at cleanup; the
+original profile and Steam process stamps matched. This verifies the forced
+exit and ordinary Continue paths on this ZIP. It does not cover a host
+restart after the forced exit, Steam invites, or long-session stability.

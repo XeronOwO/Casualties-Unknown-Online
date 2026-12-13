@@ -14,6 +14,8 @@ internal static class RandomStateSerializer
 {
 	private static readonly int Size = Marshal.SizeOf(typeof(Random.State));
 
+	internal static bool IsValid(byte[] bytes) => bytes.Length == Size;
+
 	public static byte[] Serialize(Random.State state)
 	{
 		var bytes = new byte[Size];
@@ -29,7 +31,7 @@ internal static class RandomStateSerializer
 
 	public static Random.State Deserialize(byte[] bytes)
 	{
-		if (bytes.Length != Size)
+		if (!IsValid(bytes))
 		{
 			throw new ArgumentException($"Random.State size mismatch: expected {Size}, got {bytes.Length}.");
 		}

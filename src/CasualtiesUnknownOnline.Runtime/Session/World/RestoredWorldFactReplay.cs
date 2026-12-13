@@ -158,6 +158,7 @@ internal sealed class RestoredWorldFactReplay(
 		var geyserLayoutApplied = true;
 		var spikeLayoutApplied = true;
 		LiveWorldWriteOutcome recipes;
+		bool mercRunApplied;
 		LiveWorldWriteOutcome? entities = null;
 
 		// The world-entity half's own failure, when its write threw: it is reported as
@@ -199,6 +200,7 @@ internal sealed class RestoredWorldFactReplay(
 			// CUO's mod-content provider appends the custom recipes on a later Update
 			// frame, so an early write would see a table missing every custom recipe.
 			recipes = _sink.ApplyRecipeUnlocks(restore.Recipes);
+			mercRunApplied = restore.IsMercRun is not { } isMercRun || _sink.ApplyMercRun(isMercRun);
 
 			// 5. The radiation line: the regenerated line is inactive, and the next
 			// publish would silently overwrite a restored value with it.
@@ -260,7 +262,7 @@ internal sealed class RestoredWorldFactReplay(
 
 		var refused = blocks.Refused + damages.Refused + keypads.Refused + geysers.Refused + recipes.Refused + traders.Refused
 			+ (geyserLayoutApplied ? 0 : 1) + (spikeLayoutApplied ? 0 : 1);
-		var liveWorldComplete = refused == 0 && (radiation is null || radiationApplied);
+		var liveWorldComplete = refused == 0 && mercRunApplied && (radiation is null || radiationApplied);
 
 		// The LIVE-WRITE account, in the words the restore report uses. The Continue
 		// click returned long before this seam ran, so this is the only way the
@@ -303,6 +305,10 @@ internal sealed class RestoredWorldFactReplay(
 		{
 			refusedDetail.Add($"{recipes.Refused} recipe unlock row(s)");
 		}
+		if (!mercRunApplied)
+		{
+			refusedDetail.Add("the mercenary run state and mercscarf recipe visibility");
+		}
 
 		if (radiation is not null && !radiationApplied)
 		{
@@ -335,8 +341,9 @@ internal sealed class RestoredWorldFactReplay(
 			_nativeFacts?.CancelPendingRestore();
 			_facts.ClearPendingLiveReplay();
 			_log.LogError(
-				"[SaveFacts] the live world did NOT take every restored fact ({Blocks} block-state, {Damages} partial-damage, {Keypads} keypad, {Geysers} geyser and {Recipes} recipe unlock row(s) refused, generated geyser layout accepted: {GeyserLayout}, generated spike layout accepted: {SpikeLayout}, radiation {Radiation}) — the restored state is INCOMPLETE and those rows are NOT in the live world.",
+				"[SaveFacts] the live world did NOT take every restored fact ({Blocks} block-state, {Damages} partial-damage, {Keypads} keypad, {Geysers} geyser and {Recipes} recipe unlock row(s) refused, mercenary state accepted: {MercRun}, generated geyser layout accepted: {GeyserLayout}, generated spike layout accepted: {SpikeLayout}, radiation {Radiation}) — the restored state is INCOMPLETE and those rows are NOT in the live world.",
 				blocks.Refused, damages.Refused, keypads.Refused, geysers.Refused, recipes.Refused,
+				mercRunApplied,
 				geyserLayoutApplied,
 				spikeLayoutApplied,
 				radiation is null ? "absent" : radiationApplied ? "applied" : "no live line");

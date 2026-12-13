@@ -230,17 +230,15 @@ The save path is a projection of the authoritative checkpoint:
   same epoch, layer and seed. Journal replay and kernel checkpoints carry it to
   guests, and a frame-end `Ending` cut saves it in the archive. Surface Breach
   leads to a separate layer advance into the lab.
-- `WireRunState.EndlessLoops` (12) carries the native Blue Heart loop count at the generation boundary. An older baseline decodes to zero.
-- `WireRunState.HoldStructureBodies` (13) holds generated Ground bodies through native placement. `UseSpawnHeightForTraps` (14) uses the height at native body placement, not its physics pose after a yield. New layers set both; Continue and late entry use the stored flags independently. Absent flags retain the earlier path for that layer.
-- The **run baseline carries the two rarity multipliers** (`WireRunState`,
-  decision 169). They are world-generation inputs — the game accumulates them once
-  per layer and scales every loot/trap distribution by them — so a guest that
-  generated with the game's fresh `1f` built a different layer than the host's, and
-  a restore had no way to hand the layer the value it was generated with. The
-  host's generation-boundary capture reads them from the live world
-  (`WorldParamsService.CaptureAtBoundary`); the guest applies them with the rest of
-  the world params. A sender that predates the field sends none, which means the
-  game's own starting value.
+- `WireRunState.EndlessLoops` (12) carries the native Blue Heart loop count at generation.
+  `IsMercRun` (13) is the host's route when this layer was generated. Chip distribution and the
+  modifier pool use that value on entry, Continue and reconnect.
+- `WireStateStream.LayerModifierIndex` (6) carries the native index plus one on item snapshots.
+  `LayerModifierRandomState` (7) holds the random state after the draw, immediately before any effects.
+  Index zero with a state means the draw produced no modifier. Without a state the projection has no result.
+  Guests use an early result at the native draw. A matching result after generation never reapplies effects.
+- `WorldParamsService.CaptureAtBoundary` reads the live loot and trap rarity multipliers once per layer.
+  The run baseline carries both so every peer generates with the same distribution (decision 169).
 - `WorldSnapshotEncoder`/`WorldSnapshotDecoder` map `GameCheckpoint` to and from
   the archive's per-domain files; the domain payloads are the same wire DTOs a
   late-joining guest receives, so a restored host holds what a join would have

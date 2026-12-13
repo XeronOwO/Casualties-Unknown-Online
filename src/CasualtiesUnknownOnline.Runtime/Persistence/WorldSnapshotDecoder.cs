@@ -165,8 +165,8 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 	/// <summary>
 	/// One row of <c>run.json</c>. The kernel baseline is what makes the snapshot
 	/// usable at all — without it the layer cannot be reproduced, which is a
-	/// refusal rather than a salvage. The native row (the run clock base and the
-	/// recipe unlock table) is optional by construction: a snapshot written before
+	/// refusal rather than a salvage. The native row (clock, mercenary run and
+	/// recipe unlocks) is optional by construction: a snapshot written before
 	/// this row existed does not carry it, and the restore NAMES that instead of
 	/// letting the world continue with a clock that restarts at zero and every
 	/// recipe re-locked (§6). A malformed native row is skipped by itself, which
@@ -220,17 +220,7 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 					return;
 				}
 
-				_nativeRunFields = new SaveNativeRunFields
-				{
-					SavedRunTime = row.NativeRunFields!.SavedRunTime,
-					Recipes = row.NativeRunFields.Recipes,
-					// Absence is NOT read as zero: a cut that carried no layer timer (a
-					// layer-end cut, or an archive written before the value existed) leaves
-					// the live timer alone, and the restore names that.
-					LayerTimeSpent = entry.GetProperty("nativeRunFields").TryGetProperty("layerTimeSpent", out var layerTime) && layerTime.ValueKind != JsonValueKind.Null
-						? layerTime.GetSingle()
-						: null,
-				};
+				_nativeRunFields = row.NativeRunFields;
 				return;
 			default:
 				session.Skip(
@@ -421,20 +411,14 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 		&& number.TryGetSingle(out var value) && !float.IsInfinity(value);
 
 	/// <summary>
-	/// Same rule for the two <c>run.json</c> rows. The native row's two required fields are
-	/// both checked: an omitted <c>recipes</c> would deserialize to an empty list, which the
-	/// applier would write absolutely — re-locking every recipe the player had unlocked —
-	/// and an omitted <c>savedRunTime</c> would restart the run clock at zero. Neither
-	/// default is distinguishable from a recorded value after deserialization, so the names
-	/// are read off the raw JSON. <c>layerTimeSpent</c> is OPTIONAL by design: a layer-end
-	/// cut and an archive written before the value existed both carry none, and the reader
-	/// tells that apart from a recorded value by the property's presence (see
-	/// <see cref="DecodeRun"/>), not by a default.
+	/// Check the required fields on the JSON itself. A missing clock, mercenary flag
+	/// or recipe list would deserialize to a valid-looking zero, false or empty list.
+	/// The optional layer timer is nullable and keeps its absence at a layer boundary.
 	/// </summary>
 	private static bool CarriesItsOwnPayload(JsonElement entry, SaveRunRow row) => row.Kind switch
 	{
 		SaveRunRow.RunKind => HasAllProperties(entry, "run", "randomState"),
-		SaveRunRow.NativeRunFieldsKind => HasAllProperties(entry, "nativeRunFields", "savedRunTime", "recipes"),
+		SaveRunRow.NativeRunFieldsKind => HasAllProperties(entry, "nativeRunFields", "savedRunTime", "isMercRun", "recipes"),
 		_ => false,
 	};
 

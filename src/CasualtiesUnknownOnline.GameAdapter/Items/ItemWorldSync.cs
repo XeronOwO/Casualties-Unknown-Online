@@ -4,6 +4,7 @@ using CommitStatus = CasualtiesUnknownOnline.GameAdapter.Items.ItemReportCommitt
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.GameAdapter.Character;
+using CasualtiesUnknownOnline.GameAdapter.Patches;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.GameAdapter.Tutorial;
 using Microsoft.Extensions.Logging;
@@ -227,6 +228,12 @@ internal sealed class ItemWorldSync(
 	/// </summary>
 	internal void OnItemInstantiated(Item item)
 	{
+		// GeneratedItemAuthority and snapshot reconciliation own these ids even for a deferred Start.
+		if (WorldGenPlacementProbePatch.WasDistributedByGeneration(item))
+		{
+			return;
+		}
+
 		// A remote clone's DISPLAY proxy never becomes an item-domain object: it is
 		// presentation for another member's carried/contained/applied row, so its Start
 		// must not allocate an id and must not announce a spawn. A world-positioned proxy

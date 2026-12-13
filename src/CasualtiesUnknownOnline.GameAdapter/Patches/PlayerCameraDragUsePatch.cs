@@ -67,6 +67,13 @@ internal static class PlayerCameraDragUsePatch
 			var mode = GiveGestureModePolicy.Read(__instance);
 			if (mode == GiveGestureMode.OwnUi)
 			{
+				if (DragGiveTargetResolver.BlockedTradeSlot(__instance, uiCasts))
+				{
+					__instance.PlayUISound(PlayerCamera.UISoundType.Deny, 1f);
+					ClearDrag(__instance);
+					return false;
+				}
+
 				return true;
 			}
 
@@ -124,8 +131,9 @@ internal static class PlayerCameraDragUsePatch
 
 		var itemId = RemoteDragProxyQuery.InstanceId(dragItem);
 		var owner = RemoteDragProxyQuery.OwnerSteamId(dragItem);
-		if (itemId == 0 || owner == 0 || (GiveGestureModePolicy.Read(__instance) == GiveGestureMode.DisplayedBackpack
-			&& DragGiveTargetResolver.OverStalePanel(__instance, uiCasts)))
+		var remotePanel = GiveGestureModePolicy.Read(__instance) == GiveGestureMode.DisplayedBackpack
+			|| (__instance.tradeMenu.activeSelf && RemoteBackpackView.HasRemotePanel(__instance));
+		if (itemId == 0 || owner == 0 || (remotePanel && DragGiveTargetResolver.OverStalePanel(__instance, uiCasts)))
 		{
 			// Fail closed: the native body would mutate the display proxy. This is
 			// the case the deleted release-cancel policy guarded (the duplicate

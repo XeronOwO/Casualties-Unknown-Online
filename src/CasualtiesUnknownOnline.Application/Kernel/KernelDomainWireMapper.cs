@@ -33,8 +33,7 @@ public static class KernelDomainWireMapper
 			TrapRarityMultiplier = run.TrapRarityMultiplier,
 			Ending = (byte)run.Ending,
 			EndlessLoops = run.EndlessLoops,
-			HoldStructureBodies = run.HoldStructureBodies,
-			UseSpawnHeightForTraps = run.UseSpawnHeightForTraps,
+			IsMercRun = run.IsMercRun,
 		};
 
 	public static RunState FromWireRun(WireRunState run) =>
@@ -55,8 +54,7 @@ public static class KernelDomainWireMapper
 			// the same state the run row would carry before an ending resolved.
 			(RunEnding)run.Ending,
 			run.EndlessLoops,
-			run.HoldStructureBodies,
-			run.UseSpawnHeightForTraps);
+			run.IsMercRun);
 
 	private static WireRunSetting ToWireRunSetting(RunSetting setting) =>
 		new()

@@ -54,10 +54,10 @@ The 18 changed files from 1.0 to 1.0.2 route to four slices. Progression and gen
 
 Pending two-client checks on 1.0.2:
 
-- **Layer floor:** At 50% quorum, let the guest arrive before the host. Check local slowdown independently of the shared panel under both settings, including departure and re-entry.
-- **Inventory:** At a layer edge, check bag centering and one-click trade with the bag open and no crafting overlap. Remove a middle entry from a nested bag. An empty Shift transfer should leave the bag in place. Only the tooltip should round liquid amounts down.
+- **Layer floor:** `layer-panel` and `run-settings` cover host and guest arrival order, 50% and 100% thresholds, departure, re-entry and native movement under both settings.
+- **Inventory:** `trader-backpack` checks edge centering, a single click per action, a carried bag and crafting exclusion. Check teammate focus during trade, middle-entry removal, an empty Shift transfer and tooltip-only rounding separately.
 - **Repair:** Verify a titanium sheet on a PEO in game. `ProstheticRepair_CommitsOnePatchAndItsNativeCost` covers the 1.9% and 2.15% remainders on opposite sides of the 2% cutoff in simulation.
-- **Generation:** Check cactus clearance at every player's spawn, including guests away from the host. `WorldGeneration.cs:1748,2093` uses the trap height limit. `GeneratedTrapHeight.Read` stabilizes one placed body's height during generation.
+- **Generation:** `pod-team-wait` checks both cactus layouts and standing boxes when it reaches depth 2 or 3. [Layer generation and arrival](../backlog/review/layer-generation-and-arrival.md) also covers modifiers and a mid-layer mercenary save.
 
 ## Persistence follow-up
 

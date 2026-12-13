@@ -7,6 +7,8 @@ using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.Persistence;
+using CasualtiesUnknownOnline.Runtime.Session.World;
+using CasualtiesUnknownOnline.Tests.Fakes;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Persistence;
@@ -57,6 +59,44 @@ public sealed class WorldRunFieldTests
 		Assert.True(recipes[0].GetProperty("madeBefore").GetBoolean());
 		Assert.Equal(3, recipes[1].GetProperty("index").GetInt32());
 		Assert.Equal(7, recipes[1].GetProperty("intValue").GetInt32());
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void Continue_RestoresTheHostMercRunOnlyAfterRegeneration(bool activeAtCut)
+	{
+		var native = new FakeNativeWorldFacts();
+		using var fixture = WorldSaveFixture.Create("merc-run", nativeWorldFacts: native);
+		Assert.True(fixture.Service.TryBeginRun(isTutorial: false));
+		Assert.True(fixture.Kernel.TryStartRun(HostId, Run(layerIndex: 0), out _, out _));
+		native.IsMercRun = activeAtCut;
+		native.SeedRunFields(1f, 1f, 42f, Recipe(1, madeBefore: false, intValue: activeAtCut ? 18 : 99));
+		Assert.True(Cut(fixture).Captured);
+		var fields = LiveRunRows(fixture).Single(row => KindOf(row) == SaveRunRow.NativeRunFieldsKind).GetProperty("nativeRunFields");
+		Assert.Equal(activeAtCut, fields.GetProperty("isMercRun").GetBoolean());
+		Assert.True(fixture.Repository.Repository.SetLastOpenedWorld(fixture.WorldId));
+
+		var restored = new FakeNativeWorldFacts();
+		using var restarted = WorldSaveFixture.Create("merc-run-resume", repository: fixture.Repository, nativeWorldFacts: restored);
+		Assert.True(restarted.Service.TryContinue(out var outcome), outcome.Summary);
+		Assert.False(restarted.Kernel.QueryRun()!.IsMercRun);
+		Assert.True(restored.TryWritePendingRunFields());
+		Assert.False(restored.IsMercRun);
+		var sink = new FakeRestoredWorldFactSink { WorldReady = false };
+		var replay = new RestoredWorldFactReplay(restarted.WorldFacts, restored, sink, new RecordingLogger<RestoredWorldFactReplay>());
+		replay.ApplyIfPending();
+		Assert.Null(sink.AppliedMercRun);
+		Assert.Equal(activeAtCut, restored.ReadPendingRestore().IsMercRun);
+
+		sink.WorldReady = true;
+		replay.ApplyIfPending();
+		replay.ApplyIfPending();
+		Assert.Equal(activeAtCut, sink.AppliedMercRun);
+		Assert.Equal(activeAtCut ? 18 : 99, Assert.Single(sink.AppliedRecipes).IntValue);
+		Assert.Single(sink.Calls, call => call == "apply-merc-run");
+		Assert.False(restored.HasPendingRestore);
+		Assert.False(restarted.Kernel.QueryRun()!.IsMercRun);
 	}
 
 	[Fact]
@@ -237,7 +277,7 @@ public sealed class WorldRunFieldTests
 	[Fact]
 	public void LayerEndCut_CarriesTheRunFieldsAndStampsTheBaseline()
 	{
-		var native = new FakeNativeWorldFacts();
+		var native = new FakeNativeWorldFacts { IsMercRun = true };
 		native.SeedRunFields(4f, 5f, 11.5f, Recipe(1, madeBefore: true, intValue: 0));
 		native.SeedLayerTime(500f);
 
@@ -253,6 +293,7 @@ public sealed class WorldRunFieldTests
 		Assert.Equal(4f, rows.Single(row => KindOf(row) == SaveRunRow.RunKind).GetProperty("run").GetProperty("lootRarityMultiplier").GetSingle());
 		var fields = rows.Single(row => KindOf(row) == SaveRunRow.NativeRunFieldsKind).GetProperty("nativeRunFields");
 		Assert.Equal(11.5f, fields.GetProperty("savedRunTime").GetSingle());
+		Assert.True(fields.GetProperty("isMercRun").GetBoolean());
 		// The layer timer is an IN-LAYER fact and this cut names a layer that is
 		// regenerated: recording the replaced layer's elapsed time would hand the new
 		// layer a countdown it never spent.
@@ -288,7 +329,7 @@ public sealed class WorldRunFieldTests
 	[Theory]
 	[InlineData(false)]
 	[InlineData(true)]
-	public void Continue_HandsTheRestoredRunFieldsToTheNativeApplier(bool useSpawnHeight)
+	public void Continue_HandsTheRestoredRunFieldsToTheNativeApplier(bool merc)
 	{
 		var cutNative = new FakeNativeWorldFacts();
 		cutNative.SeedRunFields(6f, 7f, 88.5f, Recipe(2, madeBefore: true, intValue: 0));
@@ -297,8 +338,7 @@ public sealed class WorldRunFieldTests
 		Assert.True(fixture.Service.TryBeginRun(isTutorial: false));
 		var sourceRun = Run(layerIndex: 3, loot: 6f, trap: 7f) with
 		{
-			HoldStructureBodies = true,
-			UseSpawnHeightForTraps = useSpawnHeight,
+			IsMercRun = merc,
 		};
 		Assert.True(fixture.Kernel.TryStartRun(HostId, sourceRun, out _, out _));
 		Assert.True(Cut(fixture).Captured);
@@ -323,8 +363,7 @@ public sealed class WorldRunFieldTests
 		Assert.NotNull(run);
 		Assert.Equal(6f, run!.LootRarityMultiplier);
 		Assert.Equal(7f, run.TrapRarityMultiplier);
-		Assert.True(run.HoldStructureBodies);
-		Assert.Equal(useSpawnHeight, run.UseSpawnHeightForTraps);
+		Assert.Equal(merc, run.IsMercRun);
 		Assert.DoesNotContain("native run fields", outcome.Summary, StringComparison.Ordinal);
 	}
 

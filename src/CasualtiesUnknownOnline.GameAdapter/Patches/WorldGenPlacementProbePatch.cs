@@ -13,26 +13,36 @@ using Random = UnityEngine.Random;
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
-/// Preserve the native trap bound's spawn height across physics frames; the run baseline
-/// chooses whether to use it. The same placement hook retains opt-in acceptance tracing.
+/// Preserve the native trap bound's spawn height across physics frames and modifier replay.
+/// The same placement hook retains opt-in acceptance tracing.
 /// </summary>
 [HarmonyPatch(typeof(WorldGeneration), nameof(WorldGeneration.DistributeEntities))]
 internal static class WorldGenPlacementProbePatch
 {
 	private static bool _traceQueries;
-	private static readonly ConditionalWeakTable<BuildingEntity, object> GeneratedEntities = [];
+	private static readonly ConditionalWeakTable<Component, object> GeneratedComponents = [];
 	private static readonly object Generated = new();
 
-	internal static bool WasDistributedByGeneration(BuildingEntity entity) => GeneratedEntities.TryGetValue(entity, out _);
+	internal static bool WasDistributedByGeneration(Component component) => GeneratedComponents.TryGetValue(component, out _);
 
 	private static void MarkDistributedEntity(GameObject root)
 	{
-		// DistributeEntities is the game's generation/stock-modifier placer (including
-		// the guest modifier replay after generation). Start can run much later.
-		// Mark the exact native instance, never every entity in a frame or cell.
-		if (root.TryGetComponent<BuildingEntity>(out var entity) && !entity.animal)
+		root.TryGetComponent<BuildingEntity>(out var entity);
+		root.TryGetComponent<Item>(out var item);
+		MarkDistributedComponents(entity, item);
+	}
+
+	// A modifier can place both buildings and loose items. Start can run after generation ends.
+	private static void MarkDistributedComponents(BuildingEntity? entity, Item? item)
+	{
+		if (entity is { animal: false })
 		{
-			GeneratedEntities.Add(entity, Generated);
+			GeneratedComponents.Add(entity, Generated);
+		}
+
+		if (item is not null)
+		{
+			GeneratedComponents.Add(item, Generated);
 		}
 	}
 

@@ -182,7 +182,7 @@ internal sealed class WorldFactRestore(
 			// code(s) ... were not restored".
 			var runFieldText = runFields is null
 				? string.Empty
-				: $", the run clock base ({runFields.SavedRunTime:F1}s) and {runFields.Recipes.Count} recipe unlock row(s)";
+				: $", the run clock base ({runFields.SavedRunTime:F1}s), the mercenary flag and {runFields.Recipes.Count} recipe unlock row(s)";
 			damage.Add($"{keypads.Count} keypad code(s), {geysers.Count} geyser liquid type(s) and {nativeCount} game block-damage row(s){runFieldText} were not restored (no native applier in this build)");
 			log.LogError(
 				"Restored world WITHOUT {Keypads} keypad code(s), {Geysers} geyser liquid type(s), {Damages} game block-damage row(s){RunFields}: this build has no INativeWorldFacts, so those native facts cannot be put back.",
@@ -215,7 +215,7 @@ internal sealed class WorldFactRestore(
 				// layer had already spent, so the continued layer resumes the radiation
 				// line's countdown instead of restarting it.
 				nativeWorldFacts.ApplyCutRunFields(fieldsToApply.SavedRunTime, fieldsToApply.LayerTimeSpent);
-				nativeWorldFacts.ApplyRecipeUnlocks(fieldsToApply.Recipes);
+				nativeWorldFacts.ApplyRecipeUnlocks(fieldsToApply.Recipes, fieldsToApply.IsMercRun);
 			}
 
 			log.LogInformation(
@@ -257,7 +257,7 @@ internal sealed class WorldFactRestore(
 			return nativeRunFields;
 		}
 
-		const string missing = "the snapshot carries no native run fields (the run clock base and the recipe unlock table), so the continued run keeps the live values";
+		const string missing = "the snapshot carries no native run fields (the run clock base, mercenary flag and recipe unlock table), so the continued run keeps the live values";
 		damage.Add(missing);
 		log.LogWarning("Restored world WITHOUT native run fields: {Missing}.", missing);
 		return null;

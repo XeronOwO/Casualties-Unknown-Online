@@ -132,6 +132,7 @@ public sealed class RestoredWorldFactReplayTests
 		// the seam and the refused rows are reported, never held for a count on a clock.
 		Assert.False(replay.HasPending);
 		Assert.Contains("apply-geysers", sink.Calls);
+		Assert.Null(sink.AppliedMercRun);
 	}
 
 	[Fact]
@@ -149,18 +150,19 @@ public sealed class RestoredWorldFactReplayTests
 		native.ApplyGeneratedGeysers([geyser]);
 		native.ApplyGeysers(native.Geysers);
 		native.ApplyBlockDamages(native.Damages);
-		native.ApplyRecipeUnlocks([new SaveRecipeUnlockRow { Index = 2, MadeBefore = true, IntValue = 0 }]);
+		native.ApplyRecipeUnlocks([new SaveRecipeUnlockRow { Index = 2, MadeBefore = true, IntValue = 0 }], isMercRun: true);
 
 		replay.ApplyIfPending();
 
 		Assert.Equal(
-			["write-block-states", "replace-game-damages", "apply-keypads", "apply-geyser-layout", "apply-geysers", "apply-recipes", "apply-radiation"],
+			["write-block-states", "replace-game-damages", "apply-keypads", "apply-geyser-layout", "apply-geysers", "apply-recipes", "apply-merc-run", "apply-radiation"],
 			sink.Calls);
 		Assert.Equal(1, sink.WrittenBlockStates.Count);
 		Assert.Equal(1, sink.AppliedKeypads);
 		Assert.Equal(1, sink.AppliedGeysers);
 		Assert.Equal(geyser, Assert.Single(sink.RestoredGeyserLayout!));
 		Assert.Single(sink.AppliedRecipes);
+		Assert.True(sink.AppliedMercRun);
 		Assert.False(facts.HasPendingLiveReplay);
 		Assert.False(replay.HasPending);
 		Assert.Contains("commit-pending", native.Calls);
@@ -300,7 +302,7 @@ public sealed class RestoredWorldFactReplayTests
 		[
 			new SaveRecipeUnlockRow { Index = 0, MadeBefore = true, IntValue = 0 },
 			new SaveRecipeUnlockRow { Index = 9, MadeBefore = true, IntValue = 0 },
-		]);
+		], isMercRun: false);
 
 		replay.ApplyIfPending();
 
@@ -312,6 +314,30 @@ public sealed class RestoredWorldFactReplayTests
 		// The release rule is unchanged: a row the world did not take ends the
 		// handover instead of staying armed for the next generation.
 		Assert.False(native.HasPendingRestore);
+	}
+
+	[Fact]
+	public void ApplyIfPending_MissingScarfIsReportedAndReleasesTheFlag()
+	{
+		var facts = new FakeWorldFactSource();
+		var native = new FakeNativeWorldFacts();
+		var sink = new FakeRestoredWorldFactSink { RefuseMercRun = true };
+		var audit = new WorldRestoreAudit();
+		var reports = new List<WorldRestoreLiveWriteReport>();
+		audit.Reported += reports.Add;
+		facts.ApplyFacts([], null, Attempt);
+		audit.BeginRestore("merc-scarf", Attempt, [WorldRestoreHalf.WorldFacts]);
+		var replay = new RestoredWorldFactReplay(facts, native, sink, new RecordingLogger<RestoredWorldFactReplay>(), audit);
+		native.ApplyRecipeUnlocks([], isMercRun: true);
+
+		replay.ApplyIfPending();
+
+		var report = Assert.Single(reports);
+		Assert.False(report.Complete);
+		Assert.Contains("mercscarf", Assert.Single(report.Refused), StringComparison.Ordinal);
+		Assert.False(replay.HasPending);
+		native.ApplyKeypadCodes([]);
+		Assert.Null(native.ReadPendingRestore().IsMercRun);
 	}
 
 	[Fact]
@@ -679,7 +705,7 @@ public sealed class RestoredWorldFactReplayTests
 			new SaveRecipeUnlockRow { Index = 0, MadeBefore = true, IntValue = 0 },
 			new SaveRecipeUnlockRow { Index = 1, MadeBefore = true, IntValue = 0 },
 			new SaveRecipeUnlockRow { Index = 2, MadeBefore = true, IntValue = 0 },
-		]);
+		], isMercRun: false);
 
 		replay.ApplyIfPending();
 

@@ -70,6 +70,9 @@ internal interface IRestoredWorldFactSink
 	/// </summary>
 	LiveWorldWriteOutcome ApplyRecipeUnlocks(IReadOnlyList<SaveRecipeUnlockRow> recipes);
 
+	/// <summary>Restore the live mercenary status after recipe writes. False if the world or required scarf recipe is absent.</summary>
+	bool ApplyMercRun(bool isMercRun);
+
 	/// <summary>Write the restored radiation line. False when the live world has no line object to write it onto.</summary>
 	bool ApplyRadiationLine(RadiationLineStateMsg line);
 

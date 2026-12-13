@@ -20,9 +20,8 @@ namespace CasualtiesUnknownOnline.Runtime.Persistence;
 ///   rows so a continued world does not silently re-lock everything the player
 ///   learned to craft.
 ///
-/// The rarity multipliers are NOT here: they are world-generation inputs, so they
-/// ride the run baseline row (<c>run</c>) — stamped with the cut instant's value
-/// — where a side that has to GENERATE the layer reads them from.
+/// The run baseline holds the rarity multipliers and route used to generate this layer.
+/// This row preserves the live route even if the host activated it during the layer.
 ///
 /// A field this row could not read is the ABSENCE of the row, and the restore
 /// names it — never a quiet default.
@@ -36,6 +35,12 @@ public sealed class SaveNativeRunFields
 	/// every frame inside a layer.
 	/// </summary>
 	public float SavedRunTime { get; init; }
+
+	/// <summary>
+	/// Host's live value at the cut. A mid-layer activation takes effect after
+	/// regeneration, alongside the saved recipes (SaveSystem.cs:495-499).
+	/// </summary>
+	public bool IsMercRun { get; init; }
 
 	/// <summary>
 	/// One row per entry of the game's recipe table, in table order. Written as a

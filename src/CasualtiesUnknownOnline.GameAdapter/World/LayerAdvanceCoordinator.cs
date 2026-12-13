@@ -533,9 +533,15 @@ internal sealed class LayerAdvanceCoordinator(
 
 	private static NetVector2 ToNet(Vector3 value) => new(value.x, value.y);
 
-	/// <summary>Host only: an admitted member choice (handshaken member, this host's generation) — drive the layer's advance unless the world cannot take it.</summary>
+	/// <summary>Only a pod can initiate a member's descent. The host owns the ordinary floor panel.</summary>
 	private void OnLayerAdvanceRequested(ulong sender, LayerAdvanceRequestMsg request)
 	{
+		if (request.DrillPod is null && request.CargoPod is null)
+		{
+			_layerAdvance.RefuseLayerAdvance(sender, "only the host can continue from the floor panel.", request.PodAttempt);
+			return;
+		}
+
 		var world = WorldGeneration.world;
 		if (world == null) // Unity object — ==
 		{
@@ -559,12 +565,7 @@ internal sealed class LayerAdvanceCoordinator(
 			return;
 		}
 
-		if (request.DrillPod is null && world.biomeDepth >= 9)
-		{
-			_layerAdvance.RefuseLayerAdvance(sender, "the floor panel cannot advance this layer.", request.PodAttempt);
-			return;
-		}
-		if (request.DrillPod is { } drillPod && !AllowRequestedDrillPod(sender, drillPod.ToNetVector2(), request.PodAttempt))
+		if (request.DrillPod is not { } drillPod || !AllowRequestedDrillPod(sender, drillPod.ToNetVector2(), request.PodAttempt))
 		{
 			return;
 		}
@@ -578,9 +579,7 @@ internal sealed class LayerAdvanceCoordinator(
 
 		world.savePanel.SetActive(false);
 		PlayerPrefs.SetInt("deepestlayer", Math.Max(HarmonyTraverse.ReadBiomeDepth() + 1, PlayerPrefs.GetInt("deepestlayer")));
-		// The step is the requester's own: the drill pod's descent is two layers, the panel's is one. The
-		// members follow through BeginLocalDescent with the same flag, so the rider's pod arrival effects run
-		// once on the body that rode.
+		// Only the rider receives the pod's arrival effects in BeginLocalDescent.
 		DriveDescent(world, request.Twice, sender, request.PodAttempt);
 		_log.LogInformation("[LayerChoice] {Sender}'s choice drives the layer advance (twice: {Twice}) — this host regenerates the layer and the members follow its baseline.", sender, request.Twice);
 	}

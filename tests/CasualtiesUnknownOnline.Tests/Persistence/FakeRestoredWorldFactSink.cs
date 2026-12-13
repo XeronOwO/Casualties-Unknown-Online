@@ -69,6 +69,8 @@ internal sealed class FakeRestoredWorldFactSink : IRestoredWorldFactSink
 
 	/// <summary>How many recipe unlock rows name a recipe this world's table does not have (a mod update removed it).</summary>
 	internal int RefuseRecipes { get; set; }
+	internal bool RefuseMercRun { get; set; }
+	internal bool? AppliedMercRun { get; private set; }
 	internal int RefuseTraders { get; set; }
 
 	/// <summary>
@@ -201,6 +203,13 @@ internal sealed class FakeRestoredWorldFactSink : IRestoredWorldFactSink
 			AppliedTraders.Add(traders[i]);
 		}
 		return new LiveWorldWriteOutcome(applied, refused);
+	}
+
+	public bool ApplyMercRun(bool isMercRun)
+	{
+		Calls.Add("apply-merc-run");
+		AppliedMercRun = isMercRun;
+		return !RefuseMercRun;
 	}
 
 	public LiveWorldWriteOutcome ApplyRecipeUnlocks(IReadOnlyList<SaveRecipeUnlockRow> recipes)

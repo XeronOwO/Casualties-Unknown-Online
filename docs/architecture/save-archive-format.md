@@ -138,17 +138,15 @@ file) is therefore an array of one entry; `run.json` writes one row per shape it
 (spawn hint, position, rotation). `removed` keeps a terminal ID. An in-layer `roster` row records the complete
 live count, including zero. A single-shape table writes its row type directly.
 
-`run.json` carries two kinds: **`run`** (the kernel baseline) and **`native-run-fields`** (the run
-values no CUO domain owns — the run clock base and the recipe table's unlock state), and the native
-row is the shape §6's "a dropped field must be named" rule reads: a snapshot without it is restored
-with the live clock and recipe state, and the report says so. The kernel row's
-`lootRarityMultiplier` / `trapRarityMultiplier` are the world-generation inputs the game accumulates
-once per layer (`WorldGeneration.cs:1061-1062`, `:4174-4177`); a cut STAMPS the cut instant's values
-onto that row, because a mid-run cut is taken inside the layer the row describes, and the row is what
-a peer that later generates the layer is handed. They are part of the baseline, not decoration: a
-guest that generated with the game's fresh `1f` would build a different layer than the host's
-(S3.4). `run.json` is still ONE file whose root is one entry array — the two rows are typed rows of
-the same file, exactly like `world-blocks.json`'s `block-state` and `native-block-damage`.
+`run.json` contains two kinds of rows in one array. The **`run`** row preserves the kernel's
+generation inputs, including `lootRarityMultiplier`, `trapRarityMultiplier` and `isMercRun`.
+The **`native-run-fields`** row records the clock base, recipes and the host's live `isMercRun`
+at save time. A missing required property invalidates this native row and the restore reports the loss.
+
+The two route values can differ when the host uses the scanner midway through the layer. Continue
+regenerates that layer using its original chip and modifier rules. At world entry it restores the
+recipe rows and the live route, including `mercscarf.specialKnown` on an active route. This keeps
+the saved recipe costs and avoids replaying the scanner's rewards. The next layer captures the live route.
 
 The `native-run-fields` row also carries an OPTIONAL `layerTimeSpent` — the layer's own
 radiation-timer accounting (`WorldGeneration.world.layerTimeSpent`, the value the game's line

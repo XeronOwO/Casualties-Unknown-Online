@@ -190,10 +190,10 @@ public interface IItemControl : IRestoredWorldItemSource
 	/// <summary>Host only: refuse a reported break's drops (the break was already applied — first-writer-wins) — the reporter destroys its local drops.</summary>
 	void SendItemReject(ulong targetSteamId, ulong itemId, ItemRejectMsg.Reason reason);
 
-	/// <summary>Guest side: the authoritative world-item snapshot arrived — reconcile locally. LayerModifierIndex/LayerModifierRandomState ride along (the world's current modifier and its decision's random start, -1/null = none).</summary>
+	/// <summary>Guest side: reconcile the world-item snapshot. The modifier index and initialization state ride along.</summary>
 	void FireItemSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items, int layerModifierIndex, byte[]? layerModifierRandomState);
 
-	/// <summary>Guest side: the host's generation-time item snapshot arrived — bind local copies to the host's ids, materialize the host's version, destroy host-unknown locals. LayerModifierIndex/LayerModifierRandomState ride along (the host's rolled layer modifier and its decision's random start, -1/null = none).</summary>
+	/// <summary>Guest side: bind generated copies to the host's ids and reconcile missing or extra items. The modifier index and initialization state ride along.</summary>
 	void FireWorldItemsSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items, int layerModifierIndex, byte[]? layerModifierRandomState);
 
 	/// <summary>Guest side: the host's physics moved items — surface them for the local follow.</summary>
@@ -334,7 +334,7 @@ public interface IItemControl : IRestoredWorldItemSource
 	/// <summary>Host side: the world's current layer modifier (index into the game's LayerModifier.availableModifiers, -1 = none) — rides the world-item snapshots so a world entry outside a generation still receives it. A projection of world state: the adapter refreshes it when a generation finishes.</summary>
 	int LayerModifierIndex { get; set; }
 
-	/// <summary>Host side: the layer modifier decision's random-state seed (rides the world-item snapshots for deterministic cross-side replay).</summary>
+	/// <summary>Host side: the random state immediately before the chosen layer modifier initializes.</summary>
 	byte[]? LayerModifierRandomState { get; set; }
 
 	/// <summary>Host only: broadcast the moving world items' authoritative positions (unreliable — the host's physics is the position authority, the guests follow).</summary>

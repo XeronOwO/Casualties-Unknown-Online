@@ -103,6 +103,18 @@ public class LayerAdvanceCoordinatorTests
 		(bool)Coordinator.GetMethod("TryDelegateLocalAdvance", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!
 			.Invoke(coordinator, null)!;
 
+	[Fact]
+	public void Host_RefusesAMemberPanelRequestBeforeTouchingTheWorld()
+	{
+		var (coordinator, advance) = Build(SessionRole.Host, sessionActive: true);
+		Coordinator.GetMethod("OnLayerAdvanceRequested", BindingFlags.Instance | BindingFlags.NonPublic)!
+			.Invoke(coordinator, [2001UL, new LayerAdvanceRequestMsg()]);
+
+		var refusal = Assert.Single(advance.Refusals);
+		Assert.Equal(2001UL, refusal.Requester);
+		Assert.Contains("only the host", refusal.Reason);
+	}
+
 	[Theory]
 	[InlineData(SessionRole.Guest, true, true)]   // the member at the layer's bottom hands the descent to the host
 	[InlineData(SessionRole.Host, true, false)]   // the host's own descent IS the session's advance

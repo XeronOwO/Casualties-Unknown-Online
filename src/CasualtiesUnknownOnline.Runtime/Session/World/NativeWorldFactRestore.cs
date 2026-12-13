@@ -38,6 +38,9 @@ public readonly record struct NativeWorldFactRestore(
 	IReadOnlyList<SaveGeneratedSpikePlacement>? GeneratedSpikes = null,
 	IReadOnlyList<SaveTraderState>? Traders = null)
 {
+	/// <summary>The host's mercenary flag at the cut, or null when no native run row was restored.</summary>
+	public bool? IsMercRun { get; init; }
+
 	/// <summary>Nothing pending: what a cut that carried no native row decodes to.</summary>
 	public static NativeWorldFactRestore Empty { get; } = new([], [], [], []);
 }

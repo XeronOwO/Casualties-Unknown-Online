@@ -32,11 +32,8 @@ public sealed class WorldStartParams
 
 	public int EndlessLoops { get; init; }
 
-	/// <summary>Prevent generated structure bodies from moving during native placement queries.</summary>
-	public bool HoldStructureBodies { get; init; }
-
-	/// <summary>Keep trap placement independent of physics frames between native spawn and distribution.</summary>
-	public bool UseSpawnHeightForTraps { get; init; }
+	/// <summary>Merc route at the start of generation, before any scanner use in this layer.</summary>
+	public bool IsMercRun { get; init; }
 
 	public bool LoadedRun { get; init; }
 

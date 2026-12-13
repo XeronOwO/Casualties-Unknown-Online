@@ -1653,6 +1653,7 @@ internal static class CaseRegistry
 		new CloneProbeCase(),
 		new SpectatorPresentationCase(), // the watcher's screen/HUD/audio are the watched body's, not the local one
 		new TraderCase(),
+		new TraderBackpackCase(),
 		new DrinkCase(), // the drink family: water is drunk through the game's own path, the refuse type is refused
 		// (a row the sweep lists under the unhooked item families).
 		new LayerPanelCase(),

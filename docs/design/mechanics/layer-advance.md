@@ -4,42 +4,53 @@ Reaching the end of a layer, and the choice to go down.
 
 ## What the player does
 
-Reaches the bottom of a layer, where the game offers the way down, and chooses it. The player expects the whole party to
-move together: whoever chooses the descent does not leave the others behind, and no fact from the layer being left
-survives into the layer being entered.
+Players reach the floor in any order. Once enough living players are there, the host can choose **Continue** for
+the whole party or **Save and exit**. Guests keep playing without a panel. Either side can also use a drill pod
+or cargo pod when the team meets that pod's conditions.
 
 ## What the game itself does
 
-The descent is the game's own layer transition: the world generates the next layer and the bodies are placed in it. In
-co-op the choice must be one member's choice applied to a host-owned world.
+In 1.0.2, `reversing/release-1.0.2/Assembly-CSharp/WorldGeneration.cs:1138-1171` opens `savePanel` when the
+living local body crosses below `-halfHeight + 3.1f` on an ordinary layer. Moving back to or above the line
+closes the panel. `ContinueRun` checks `!this.doingRegen && !this.generatingWorld && this.worldExists` and the
+local height, clears `forceWalk`, closes the panel, records the deepest layer and starts `RegenerateWorld(false)`
+(`WorldGeneration.cs:1395-1404`).
 
 ## Rules and states
 
-- The choice is the MEMBER's; the layer is the HOST's. A member who chooses the descent reports the intent; the host
-  decides when the party moves, so two members choosing at once cannot generate two worlds.
+- **Only the host sees the two choices in co-op.** `Runtime/Session/World/LayerPanelChoicePolicy.cs` hides both
+  buttons for guests. `GameAdapter/World/LayerPanelGate.cs` uses `CanOfferLayerChoices` both to show the panel
+  and to recheck Continue at the click. The host can choose even while above the line or dead. A guest cannot
+  activate Continue through the hidden panel. `GameAdapter/Patches/WorldGenerationContinueRunPatch.cs` replaces
+  only the height comparison, preserving the native world checks. Solo play keeps the local height check.
+  The tutorial, Heart, surface and lab follow their own progression.
+- **The host counts the players currently in the world.** `Runtime/Session/World/LayerPanelVisibility.cs` reads
+  `session.InWorldRemoteSteamIds()` and takes each guest's life and position from the same player update.
+  Before the first update, a vitals report can establish life or death. A living guest without a position counts
+  as waiting, even if the spawn point is below the line. A guest whose life is unknown counts only in the
+  denominator. Confirmed deaths and departures leave the count.
+- **The required share is a host rule.** `Arrivals.Meets` requires at least one known living player and checks
+  `AtFloor / (Living + Unknown)` against `LayerCompleteLivingShare`. With two players and one at the floor,
+  50% is enough even while the other player's status is pending. At the default 100% (`1f` in
+  `Runtime/Configuration/HostRulesOptions.cs`), the host waits for that player's arrival, confirmed death or
+  departure. At 0%, one known living player anywhere suffices.
+- **Arriving at the floor affects each player separately.** In 1.0.2, `WorldGeneration.cs:1138-1171` uses
+  `!this.savePanel.activeSelf` to detect arrival, sets `forceWalk` only when `allowlayerendmovement` is off and
+  checks `LIGHTFOOTED`. Forced walking reduces movement and prevents jumping (`Body.cs:97,131,2363`).
+  `GameAdapter/Patches/WorldGenerationPanelVisibilityPatch.cs` uses `LocalArrival` so those checks
+  run once per crossing, even for a guest or a host arriving after the panel opened. Crossing back up rearms
+  the trigger and leaves `forceWalk` unchanged. On descent, native Continue and the guest's `BeginLocalDescent`
+  clear it. Death, a new body, a new world or layer, generation and session teardown discard the arrival flag.
+- **Only pod requests can start a descent from a guest.** `GameAdapter/World/LayerAdvanceCoordinator.cs`
+  rejects `request.DrillPod is null && request.CargoPod is null` before touching the world. For a pod,
+  `LayerAdvancePolicy.DecideDrive` checks that the host has a live world ready to regenerate, then the host
+  checks the targeted pod and its team rule. The host's console and story transitions use separate entries.
 - **Generation's random stream is ISOLATED, because the game's one stream is shared with everything else.**
   `GameAdapter/WorldGen/WorldGenRandomIsolation.cs`: the game "consumes UnityEngine.Random — one global stream — from many places
   at once: generation coroutines, `Body.Update` sound/particle effects … earthquake timers", and generation "is a cross-frame
   coroutine … that yields every ~100 columns, so without isolation the stream diverges between peers at every suspension point:
   host and guest start from the same captured `Random.state` … but the stream they continue from is polluted by
   frame-rate-dependent consumers in between".
-- **The advance guard is the game's own, minus the clause that ties it to the local body.** `LayerAdvancePolicy.DecideDrive`
-  is "the native entry's own guard (`WorldGeneration.ContinueRun`, `WorldGeneration.cs:1013`) minus its LOCAL-BODY clause":
-  `!doingRegen && !generatingWorld && worldExists` are the clauses that ask "can this world take a regeneration right now?",
-  "and the fourth — the local body standing at the layer's bottom — is the clause that ties the choice to the body that made
-  it", which a member's admitted request must not be held to.
-- **The host's panel and Continue action use the same living-share rule.** On ordinary layers, `LayerPanelGate`
-  counts every living body in the world and how many are below `-halfHeight + 3.1`. The required share can be met
-  while the host is elsewhere or dead. One late-frame pass shows the host panel or keeps the guest panel closed.
-  The host's Continue button rechecks the share and invokes native progression, which still checks that the world is ready.
-  Solo play uses the game's local-height rule. The Heart, surface and lab own their own transitions.
-- **Arriving at the floor is local, even when the panel is already open or never appears.** In 1.0.2,
-  `reversing/release-1.0.2/Assembly-CSharp/WorldGeneration.cs:1138-1171` uses `!this.savePanel.activeSelf` to detect
-  arrival, sets `forceWalk` only when `allowlayerendmovement` is off and checks `LIGHTFOOTED`. On ordinary co-op layers,
-  `GameAdapter/Patches/WorldGenerationPanelVisibilityPatch.cs` gives these native checks a separate `LocalArrival`
-  state. A host arriving after the group threshold still takes the same movement rule; a guest staying below the line
-  does not replay arrival every frame. The native upward crossing rearms the trigger. Death, a new local body, a new
-  world or layer, generation and session teardown discard it. This state never travels and never grants a choice.
 - **Either player can repair the ordinary drill pod for the team.** Native `DrillPod.OnUse` selects a carried
   `drillrepairkit` through `Body.FindByIdThorough`. In co-op the host commits that kit's consumption and that exact
   pod's working state together. A second use does not spend another kit. The same-layer save keeps the repair of a
@@ -51,8 +62,8 @@ co-op the choice must be one member's choice applied to a host-owned world.
   the descent may start. Dead and disconnected members are not counted; a living member whose body the host cannot
   place yet counts as missing (a body that has not loaded is never treated as a body that is away), and the host's
   refusal names the missing members. The gate is enforced both for a host's own pod press and for a member's request;
-  a refused member's native 5 s latch is reset so the next press can try again. The end-of-layer panel keeps its own
-  all-living rule above; the console's debug descent is untouched. Acceptance (2026-11-15): `PodTeamWaitCase` read
+  a refused member's native 5 s latch is reset so the next press can try again. The panel's configurable share
+  applies only to the panel. Acceptance (2026-11-15): `PodTeamWaitCase` read
   the host's refusal naming the away member with both layers unchanged, then both clients at the pod and both at
   `biomeDepth=2`; the full suite was 35/35 with zero errors.
 - **Each living player completes their own Blue Heart implantation before the cargo pod can leave.** In a non-endless
@@ -73,23 +84,14 @@ co-op the choice must be one member's choice applied to a host-owned world.
   `return -(this.body.transform.position.y - this.halfHeight) * 0.3f`) and converts back where it accumulates
   (`this.totalTraveled / 0.3f`), so "one world unit is 30 cm, and a layer is 2 × halfHeight units — with `halfHeight` of 512
   that is 1024 units, i.e. the 307 m a player reads as 'one layer is ab[out] …'".
-- **Both of the panel's choices are the HOST's, and a member does not see them at all.**
-  `src/CasualtiesUnknownOnline.Runtime/Session/World/LayerPanelChoicePolicy.cs` implements the user's 2026-10-24 ruling:
-  "only the host" may press "Continue" (next layer) or "Save and exit"; on a member both are HIDDEN rather than refused,
-  "because a control a player may not use should not be there to press". Solo play and the host keep both.
 - **The layer's timer is the run setting `timelimit` in minutes, and it is what starts the radiation line.**
   `WorldGeneration.cs:258` sets `maxTimePerLayer = GetRunSettingFloat("timelimit") * 60f`, and `:861-863` activates the line when
   "`layerTimeSpent > maxTimePerLayer && !RadiationLine.line.active`" — so a party that lingers is pushed down by the game's own
   deadline, not by a CUO rule.
-- **The game's own "Save and exit" writes its save; CUO's replacement deliberately does not.** `SaveAndExit()`
-  (`WorldGeneration.cs:1024-1033`) sets `forceWalk = false`, raises `deepestlayer`, calls `IncreaseDepthByLayer()`,
-  `SaveSystem.SaveGame()` and `PlayerCamera.main.ToMainMenu()`. CUO keeps the player-facing action but takes a CUO cut instead,
-  which is the same independence the saves page states from the other direction.
-- **Whether the host's panel appears is decided from the LIVING share, not from the host's own body.**
-  `LayerPanelVisibility.cs`: "the native panel's own trigger is the LOCAL b[ody]", which "cannot answer the question when the
-  host's body is dead or when the host is not the one at…", so the host decides from the group's state — `ShouldShow(living,
-  atTheFloor, requiredShare)` is false with nobody alive, true with a share of 0 ("the no-threshold setting"), and otherwise
-  shows when `bodiesAtTheFloor / living >= requiredShare`.
+- **Save and exit has its own path.** Native `SaveAndExit()` (`WorldGeneration.cs:1407-1416`) calls
+  `IncreaseDepthByLayer()`, `SaveSystem.SaveGame()` and `PlayerCamera.main.ToMainMenu()`.
+  `GameAdapter/Patches/WorldGenerationSaveAndExitPatch.cs` routes the host's action through
+  `TakeWorldCutInsteadOfTheNativeSave()` to [save the CUO world and leave](../cross-cutting/saves-and-recovery.md).
 - **A refused advance is answered, and the answer can only come from the host.** `LayerAdvanceRefusedHandler` exists because
   "the member suppresse[s its] own descent when it asked, so this line is what tells it the layer did not move", and the
   channel is host-to-guest so "a forged answer cannot print attacker-chosen text on a member's log" — a refusal is a fact
@@ -126,13 +128,15 @@ co-op the choice must be one member's choice applied to a host-owned world.
 
 | Condition | The player reads |
 |---|---|
-| the descent is not offered yet | the game's own condition, no CUO line |
-| the layer moved while the request was in flight | the request is abandoned with the layer it belonged to |
+| the world or group is not ready | The host panel stays closed. If eligibility changes before the host clicks Continue, the party stays on this layer. |
+| a guest is at the floor | The guest sees no panel or refusal message. |
+| a guest request names neither pod | The host replies `only the host can continue from the floor panel.` in the requester's log. |
+| a pod attempt names an earlier layer | The host replies `the host and rider are not on the same layer.` in the requester's log. |
 
 ## Who judges
 
-The host owns the layer transition; a member's request is an intent, never a prediction of the new world. The member's
-own client shows its body moving only when the host's new layer state arrives.
+Each client handles its own floor crossing and movement. The host counts arrivals, controls the ordinary panel,
+and judges pod requests. Guests start the shared descent when the host announces it.
 
 On the surface layer, the host reaches the exit and the game's scarf check chooses Merc or Surface Breach. Every guest
 plays that choice once, including a guest who reached the exit early or is still below it. After Surface Breach, the
@@ -140,9 +144,10 @@ host's native descent moves the party into the lab. See the [surface ending tick
 
 ## What travels
 
-The intent to descend, the host's decision, and the new layer's state: the generated world, the bodies' placement, and
-the items that cross with their owners.
+The host uses existing player reports to count arrivals. The panel and each client's arrival flag stay local.
+The host sends `LayerDescent` on Continue. Clients generate from the host's baseline and keep their carried items.
 `RunEndingDecided` carries the surface choice on the current layer. `LayerDescent` carries the later move into the lab.
+
 For an ordinary pod, `LayerAdvanceRequest` carries the triggering pod's position and a two-layer step. The host resolves a unique
 match on its current layer (within 0.5 world units for placement rounding), then uses its own pod's center. A missing or ambiguous
 match refuses the request. The rider's native crouch timing is not re-simulated on the host. The cargo pod has a separate target
@@ -153,15 +158,16 @@ pod address and selected kit instance. The result is only the host's committed w
 
 ## What the player sees and hears
 
-The descent plays the game's own transition; the party arrives in the same layer at the same moment, and every client
-shows the same new world. A committed repair plays the native repair sound and changes the pod description on both
-clients. Rejoining or continuing applies the already-fixed state silently.
+Each client plays the game's own transition into the same layer. A committed repair plays the native repair
+sound and changes the pod description on both clients. Rejoining or continuing applies the already-fixed state
+silently.
 
 ## Records
 
-`../../architecture/surfaces.md` (world overlays row is unrelated; the layer boundary is a kernel rule), decisions 174
-(the boundary is one family under one rule) and 242 (the choice is the member's, the layer is the host's). Accepted:
-`../../backlog/done/entity-destruction-drop-guest-fresh-state-loss.md` (the boundary family's record).
+The [resolved panel ticket](../../backlog/resolved/layer-complete-choice-for-members.md) records the 2026-10-24
+ruling that "only the HOST presses the end-of-layer choice and a member's buttons are hidden".
+[Decision 242](../../decisions/active.md) covers host choice. Decision 174 covers the layer boundary
+and the [world-state ticket](../../backlog/done/entity-destruction-drop-guest-fresh-state-loss.md) records its application.
 
 ## Gaps
 

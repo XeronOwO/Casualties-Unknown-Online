@@ -24,9 +24,11 @@ public sealed class WireStateStream
 	[ProtoMember(5)]
 	public List<WireWorldItemState> ItemStates { get; set; } = [];
 
+	/// <summary>Native modifier index plus one. Zero with a draw state is an explicit miss.</summary>
 	[ProtoMember(6)]
 	public int LayerModifierIndex { get; set; }
 
+	/// <summary>Random state after the native draw and before any modifier effects. Null until the layer rolls.</summary>
 	[ProtoMember(7)]
 	public byte[]? LayerModifierRandomState { get; set; }
 

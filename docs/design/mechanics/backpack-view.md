@@ -13,6 +13,12 @@ expects to see exactly what that teammate carries, live, without touching it unl
 The displayed pack is the game's own inventory view, rebuilt from the viewed body's state: the slots the body carries and
 the contents of any container it holds. The items shown are VIEWS of the teammate's items, not the viewer's.
 
+In `reversing/release-1.0.2/Assembly-CSharp/PlayerCamera.cs:2098-2108`, `HandleTradeMenu` places the local ring halfway
+between the body and screen centre when both coordinates are more than 20 world units from the layer boundaries.
+At or within 20 units of any edge the ring centres on screen (`flag ? 0.5f : 1f`). A trade overrides both positions.
+The game docks the ring, keeps `radialOpen = true` and shows the container and its close button in place of the ring
+when a bag opens (`:2046,2104-2106`). `OpenCraftScreen` returns while `this.tradeMenu.activeSelf` (`:192-198`).
+
 ## Rules and states
 
 - The view is read-only unless the host's rule allows remote manipulation; a view-only pack accepts neither a give nor a
@@ -27,7 +33,14 @@ the contents of any container it holds. The items shown are VIEWS of the teammat
   its UI (they stand right next to it)", because the distance and line-of-sight check against the item's world position (inside
   the ground container) "otherwise refuses the takeout".
 - A pack that closes because the owner left the world or died closes the operations that belonged to it.
-- The viewer's own drag gesture keeps working while the pack is open, so the same gesture can give into it.
+- Outside trade the teammate's ring follows their body within the viewport through the close animation. The container
+  panel adjusts independently to keep its header and slots reachable. Reopening the local inventory restores native positioning.
+- During trade either player's inventory stays docked, including while the game tests a slot under the pointer.
+  Changing the viewed player closes the previous bag and refreshes the wearable buttons. Losing access closes the
+  teammate's bag even while the trader keeps the ring open.
+- The viewer can [give into the pack](give-and-take.md) outside trade. During trade the first actionable hit wins.
+  A teammate's slot cannot receive the viewer's item, even when empty. A trader in front of it still accepts the
+  native gesture, including an authorized [R12 handover](remote-inventory-entries.md#what-the-game-itself-does) from the teammate's pack.
 
 ## Refusals
 
@@ -37,6 +50,7 @@ the contents of any container it holds. The items shown are VIEWS of the teammat
 | the pack is view-only | the gesture is refused before the wire |
 | the item has no identity | the gesture is refused before the wire |
 | the pack's owner left the world | the pack closes and the operation is abandoned |
+| the viewer drags a local item onto a teammate's slot, wearable or bag panel during trade | `cue.unavailable` on hover and one `Deny` on release. Both inventories stay unchanged. |
 
 ## Who judges
 
@@ -52,6 +66,8 @@ request naming the item, the owner and the destination.
 
 The pack appears where the game's own inventory view appears, with the game's own slot layout and item icons; the items it
 shows change as the owner's inventory changes, with no stale copy.
+Opening the trader and clicking a carried bag each play one local `UISoundType.Click` (`PlayerCamera.cs:1603-1604,1631-1642`).
+The bag's `PlayBackpackSound()` (`:3074-3077`) is separate. Closing the bag restores the docked ring and leaves trade open.
 
 ## Records
 
@@ -60,8 +76,12 @@ shows change as the owner's inventory changes, with no stale copy.
 `done/tab-backpack-open-close-immediately.md`. [The two-client nested-bag check](../items/container.md#viewing-a-teammates-nested-bag)
 covers a supported empty inner bag. [The top-edge check](../items/container.md#top-edge-reachability)
 verified that the container panel stays reachable while the ring remains anchored to the teammate.
+The [anchor rule](../../../src/CasualtiesUnknownOnline.GameAdapter/Patches/PlayerCameraHandleTradeMenuPatch.cs)
+uses `trading || (!focused && (radialOpen || !closing))` to select the native position.
+Hover and release share [`BlockedTradeSlot`](../../../src/CasualtiesUnknownOnline.GameAdapter/DragGiveTargetResolver.cs).
 
 ## Gaps
 
-- Other edges and extreme UI sizes have not been verified in a live client.
+- [Trade and layer-edge checks](../../backlog/review/remote-inventory-actions.md#trade-and-layer-edges) await two live clients.
+  The remote panel still needs coverage at the other viewport edges and extreme UI sizes.
 - Which keys open and close the pack, and whether the same keys work while an item is dragged, is not recorded here yet.

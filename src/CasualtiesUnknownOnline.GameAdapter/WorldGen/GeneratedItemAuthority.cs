@@ -91,13 +91,9 @@ internal sealed class GeneratedItemAuthority(
 			return; // guests never enumerate — the host's snapshot is authoritative
 		}
 
+		RefreshLayerModifier();
 		if (_items.RestoredWorldItemsPending)
 		{
-			// The restored layer is not published, but its layer modifier is still this
-			// world's definition: without this refresh the host would keep the previous
-			// index for the whole restored layer (the normal path below is the only other
-			// writer of it).
-			RefreshLayerModifier();
 			ReconcileRestoredItems();
 			return;
 		}
@@ -145,28 +141,19 @@ internal sealed class GeneratedItemAuthority(
 			return; // the Clear edge (a layer switch clears before generating) — nothing to publish
 		}
 
-		RefreshLayerModifier();
-
 		_items.PublishGeneratedItems(entries);
 		_log.LogInformation("[GenItems] host published {Ground} ground items (modifier {Modifier}).",
 			ground, _items.LayerModifierIndex);
 	}
 
 	/// <summary>
-	/// The layer modifier the host's world rolled at generation finish — the
-	/// world definition, riding the snapshot (the modifier decision reads the
-	/// random stream AFTER the darken-wait suspension, which the isolation
-	/// does not restore, so every side rolls its own — the host's is
-	/// authoritative). The decision's random start rides along so the guests
-	/// replay the draws before Initialize (identical world effects). The restore
-	/// reconcile refreshes it too: that generation is not published, but it is
-	/// still a layer the host's world defined.
+	/// Snapshot the exact native state before Initialize so joining clients can apply the chosen effect directly.
 	/// </summary>
 	private void RefreshLayerModifier()
 	{
 		var modifierIndex = LayerModifier.availableModifiers.FirstOrDefault(m => m.active)?.modifierIndex ?? -1;
 		_items.LayerModifierIndex = modifierIndex;
-		_items.LayerModifierRandomState = modifierIndex >= 0 ? LayerModifierApplyPatch.LastEntryState : null;
+		_items.LayerModifierRandomState = LayerModifierApplyPatch.LastInitializationState;
 	}
 
 	/// <summary>

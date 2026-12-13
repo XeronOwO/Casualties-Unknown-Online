@@ -30,8 +30,7 @@ public sealed record RunState(
 	float TrapRarityMultiplier = RunRarityMultipliers.Neutral,
 	RunEnding Ending = RunEnding.None,
 	int EndlessLoops = 0,
-	bool HoldStructureBodies = false,
-	bool UseSpawnHeightForTraps = false)
+	bool IsMercRun = false)
 {
 	public bool IsTutorial => BiomeOverride == 1;
 }

@@ -13,8 +13,8 @@ internal static class LayerModifierDecide
 	{
 		return new LayerModifierDecision
 		{
-			Next = snapshotIndex == applied
-				? LayerModifierDecision.Action.Drop
+			Next = generating && !localDecided ? LayerModifierDecision.Action.Pending
+				: snapshotIndex == applied ? LayerModifierDecision.Action.Drop
 				: generating ? LayerModifierDecision.Action.Pending : LayerModifierDecision.Action.Apply,
 			IndexDisagrees = localDecided && snapshotIndex != localIndex,
 			BaselineDiverged = localEntryState is not null && snapshotRandomState is not null
@@ -22,23 +22,6 @@ internal static class LayerModifierDecide
 		};
 	}
 
-	/// <summary>The pump's apply choice once generation finished: the LOCAL
-	/// replay wins (its banner was built at generation finish reading the
-	/// already-filled prefix — no banner resend); a deferred snapshot applies
-	/// only when no local decision exists. Returns null when neither applies
-	/// (e.g. the local index already applied).</summary>
-	internal static (bool UseLocal, int Index)? NextApply(bool localDecided, int localIndex, int applied, int pendingIndex)
-	{
-		if (localDecided && localIndex >= 0 && localIndex != applied)
-		{
-			return (true, localIndex);
-		}
-
-		if (pendingIndex >= 0 && pendingIndex != applied)
-		{
-			return (false, pendingIndex);
-		}
-
-		return null;
-	}
+	/// <summary>An explicit host miss (-1) also wins over a local draw.</summary>
+	internal static int AtNativeDraw(int localIndex, int? pendingIndex) => pendingIndex ?? localIndex;
 }

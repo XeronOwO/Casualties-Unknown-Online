@@ -24,8 +24,7 @@ todo/  →  in-progress/  →  review/  →  done/
 - Status is the parent folder, not a field in the file (the file repeats it for readability).
 - Keep expected results, evidence and open work in the ticket. Finish any run sheet before marking it done.
 - Choose verification by scope using the [working agreement](../../AGENTS.md).
-  Use [live acceptance](../acceptance/AGENTS.md) for outcomes that require
-  the game. Compatible cases can share a session. Keep items awaiting
+  Use [live acceptance](../acceptance/AGENTS.md) for game outcomes. Compatible cases can share a session. Keep items awaiting
   verification in `review/` and document missing capabilities there.
 - Move accepted work to `done/`. Return failed or unproven work to `todo/` with `- Status: Todo — Rejected (…)`.
   Keep missing dependencies in `review/` and name the blocker.
@@ -49,6 +48,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 ### Review
 
 - [Battery charger slots](review/battery-charger-slots.md) — **High** — the host binds each battery and awards the first gift once.
+- [Layer generation and arrival](review/layer-generation-and-arrival.md) **High**. Check shared placement, modifiers and host floor choices.
 - [Private chat](review/private-chat.md) — **Medium** — only the sender and the named recipient see the line.
 - [Remote inventory actions](review/remote-inventory-actions.md) **High**. Check pouring, combining, battery actions and Shift transfers across two inventories.
 - [Scrap eater payment](review/scrap-eater-payment.md) — **High** — each contribution consumes the exact item and advances the shared machine.

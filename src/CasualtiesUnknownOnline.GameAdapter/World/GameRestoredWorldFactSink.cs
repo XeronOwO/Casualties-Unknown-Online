@@ -166,6 +166,13 @@ internal sealed class GameRestoredWorldFactSink(
 	}
 
 	/// <inheritdoc />
+	public bool ApplyMercRun(bool isMercRun)
+	{
+		var world = WorldGeneration.world;
+		return world != null && RecipeUnlockTable.ApplyMercRun(world, Recipes.recipes, isMercRun);
+	}
+
+	/// <inheritdoc />
 	public bool ApplyRadiationLine(RadiationLineStateMsg line) => RadiationLineTable.Apply(line);
 
 	/// <inheritdoc />

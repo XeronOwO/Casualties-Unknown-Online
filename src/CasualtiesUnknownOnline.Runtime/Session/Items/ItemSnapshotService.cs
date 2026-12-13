@@ -38,10 +38,7 @@ public sealed class ItemSnapshotService(
 	/// </summary>
 	public int LayerModifierIndex { get; set; } = -1;
 
-	/// <summary>The random stream state at the entry of the host's modifier
-	/// decision (non-null when a modifier was rolled) — rides alongside
-	/// <see cref="LayerModifierIndex"/> so the guests replay the decision draws
-	/// before the modifier's Initialize (identical world effects).</summary>
+	/// <summary>The host's random state immediately before the chosen modifier's Initialize.</summary>
 	public byte[]? LayerModifierRandomState { get; set; }
 
 	public event Action<IReadOnlyList<WorldItem>, int, byte[]?>? ItemSnapshotReceived;

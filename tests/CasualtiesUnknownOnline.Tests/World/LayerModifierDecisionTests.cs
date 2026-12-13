@@ -7,7 +7,7 @@ namespace CasualtiesUnknownOnline.Tests.World;
 /// The layer-modifier sync's pure decisions (extracted from
 /// LayerModifierSync): the snapshot-apply matrix — apply now / defer while
 /// generating / drop as an idempotent repeat, with the disagreement and
-/// baseline-divergence diagnostics — and the pump's local-replay-wins choice.
+/// baseline-divergence diagnostics and the pump's authoritative choice.
 /// The domain burned three live-verification rounds (#90); the matrix that
 /// burned them is now locked.
 /// </summary>
@@ -73,26 +73,25 @@ public class LayerModifierDecisionTests
 			"a missing host state cannot diverge (nothing to compare)");
 	}
 
-	[Fact]
-	public void Pump_LocalReplayWins_OverADeferredSnapshot()
+	[Theory]
+	[InlineData(1, 3)]
+	[InlineData(-1, 0)]
+	[InlineData(0, -1)]
+	[InlineData(-1, -1)]
+	[InlineData(0, 0)]
+	public void NativeDraw_ConsumesEarlyHostChoiceOnce_IncludingAnExplicitMiss(int local, int host)
 	{
-		var next = LayerModifierDecide.NextApply(localDecided: true, localIndex: 1, applied: -1, pendingIndex: 3);
-		Assert.True(next is { UseLocal: true, Index: 1 },
-			"the local replay applies first (its banner was built at generation finish — no resend)");
+		Assert.Equal(LayerModifierDecision.Action.Pending, LayerModifierDecide.OnSnapshot(false, -1, null, host, [3], -1, true).Next);
+		var applied = LayerModifierDecide.AtNativeDraw(local, host);
+		Assert.Equal(host, applied);
+		Assert.Equal(LayerModifierDecision.Action.Drop, LayerModifierDecide.OnSnapshot(true, local, [2], host, [3], applied, false).Next);
+		Assert.Equal(local, LayerModifierDecide.AtNativeDraw(local, null));
 	}
 
 	[Fact]
-	public void Pump_DeferredSnapshotApplies_WithoutALocalDecision()
+	public void LateMiss_DisablesTheLocalModifierOnlyOnce()
 	{
-		var next = LayerModifierDecide.NextApply(localDecided: false, localIndex: -1, applied: -1, pendingIndex: 3);
-		Assert.True(next is { UseLocal: false, Index: 3 }, "the deferred snapshot applies when no local decision exists");
-	}
-
-	[Fact]
-	public void Pump_AlreadyApplied_AppliesNothing()
-	{
-		Assert.Null(LayerModifierDecide.NextApply(localDecided: true, localIndex: 1, applied: 1, pendingIndex: -1));
-		Assert.Null(LayerModifierDecide.NextApply(localDecided: false, localIndex: -1, applied: 3, pendingIndex: 3));
-		Assert.Null(LayerModifierDecide.NextApply(localDecided: true, localIndex: -1, applied: -1, pendingIndex: -1));
+		Assert.Equal(LayerModifierDecision.Action.Apply, LayerModifierDecide.OnSnapshot(true, 8, [2], -1, [3], 8, false).Next);
+		Assert.Equal(LayerModifierDecision.Action.Drop, LayerModifierDecide.OnSnapshot(true, 8, [2], -1, [3], -1, false).Next);
 	}
 }

@@ -39,6 +39,13 @@ internal sealed class DragUseCueTracker(GameAdapterDomains domains) : IDragUseCu
 			return;
 		}
 
+		if (local && held && DragGiveTargetResolver.BlockedTradeSlot(camera, uiCasts))
+		{
+			_cue = new DragUseCue(DragCueAction.Unavailable, RemoteBackpackView.FocusedSteamId);
+			ResetCenter(camera);
+			return;
+		}
+
 		if (!RemoteBackpackView.IsOpen || !DragUseCuePolicy.CanPreview(true, local, held, GiveGestureModePolicy.Read(camera)))
 		{
 			return;

@@ -46,8 +46,10 @@ public class WorldRunStateProjectionTests
 		Assert.Same(parameters, world.WorldParams);
 	}
 
-	[Fact]
-	public void GuestHandshake_ReceivesRunBaselineViaKernelCheckpoint()
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void GuestHandshake_ReceivesRunBaselineViaKernelCheckpoint(bool allowMovement)
 	{
 		var (_, host, guest) = HandshakeTests.CreateHostAndGuest();
 		host.Steam.FireLobbyCreated(LobbyId);
@@ -58,6 +60,8 @@ public class WorldRunStateProjectionTests
 		{
 			RandomState = [4, 5, 6],
 			TotalTraveled = 9,
+			IsMercRun = true,
+			RunSettings = new Dictionary<string, object> { ["allowlayerendmovement"] = allowMovement },
 		});
 
 		guest.Steam.FireLobbyEntered(LobbyId);
@@ -66,6 +70,8 @@ public class WorldRunStateProjectionTests
 		Assert.NotNull(guestWorld.WorldParams);
 		Assert.Equal([4, 5, 6], guestWorld.WorldParams!.RandomState);
 		Assert.Equal(9, guestWorld.WorldParams.TotalTraveled);
+		Assert.True(guestWorld.WorldParams.IsMercRun);
+		Assert.Equal(allowMovement, Assert.IsType<bool>(guestWorld.WorldParams.RunSettings!["allowlayerendmovement"]));
 	}
 
 	[Fact]
@@ -141,24 +147,19 @@ public class WorldRunStateProjectionTests
 	}
 
 	[Theory]
-	[InlineData(false, false)]
-	[InlineData(true, false)]
-	[InlineData(true, true)]
-	public void RunBaseline_PreservesBothIndependentPlacementModes(bool holdStructures, bool useSpawnHeight)
+	[InlineData(false)]
+	[InlineData(true)]
+	public void RunBaseline_PreservesTheRouteUsedToGenerateThisLayer(bool merc)
 	{
 		var run = WorldRunStateMapper.ToRunState(7, new WorldStartParams
 		{
-			HoldStructureBodies = holdStructures,
-			UseSpawnHeightForTraps = useSpawnHeight,
+			IsMercRun = merc,
 		});
 		var wire = KernelDomainWireMapper.ToWireRun(run);
 		var projected = WorldRunStateMapper.ToWorldStartParams(KernelDomainWireMapper.FromWireRun(wire));
 
-		Assert.Equal(holdStructures, projected.HoldStructureBodies);
-		Assert.Equal(useSpawnHeight, projected.UseSpawnHeightForTraps);
-		var older = WorldRunStateMapper.ToWorldStartParams(KernelDomainWireMapper.FromWireRun(new WireRunState { HoldStructureBodies = true }));
-		Assert.True(older.HoldStructureBodies);
-		Assert.False(older.UseSpawnHeightForTraps);
+		Assert.Equal(merc, wire.IsMercRun);
+		Assert.Equal(merc, projected.IsMercRun);
 	}
 
 	/// <summary>

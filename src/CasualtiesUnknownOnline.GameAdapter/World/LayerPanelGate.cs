@@ -25,13 +25,13 @@ internal sealed class LayerPanelGate(
 
 	internal bool CanContinue(bool localBodyAtFloor)
 	{
-		if (_domains.Session is not { SessionActive: true, Role: SessionRole.Host })
+		if (!ControlsVisibility)
 		{
 			return localBodyAtFloor;
 		}
 
 		var world = WorldGeneration.world;
-		return CanOfferLayerChoices(world) && TheShareIsMet(world, out _, out _);
+		return CanOfferLayerChoices(world, out _);
 	}
 
 	/// <summary>Show the co-op host panel when the group's share is met, and keep the guest panel closed.</summary>
@@ -54,65 +54,35 @@ internal sealed class LayerPanelGate(
 			return;
 		}
 
-		var atFloor = 0;
-		var living = 0;
-		var show = _domains.Session.Role == SessionRole.Host && CanOfferLayerChoices(world) && TheShareIsMet(world, out atFloor, out living);
+		var show = CanOfferLayerChoices(world, out var arrivals);
 		if (panel.activeSelf == show)
 		{
 			return;
 		}
 
 		panel.SetActive(show);
-		_log.LogInformation("[LayerChoice] the end-of-layer panel is {State}: {AtFloor}/{Living} living body/bodies at the floor, threshold {Threshold:0.##}.",
-			show ? "shown" : "hidden", atFloor, living, _domains.HostRules.LayerCompleteLivingShare);
+		_log.LogInformation("[LayerChoice] the end-of-layer panel is {State}: {AtFloor}/{Living} living at the floor, {Unknown} awaiting status, threshold {Threshold:0.##}.",
+			show ? "shown" : "hidden", arrivals.AtFloor, arrivals.Living, arrivals.Unknown, _domains.HostRules.LayerCompleteLivingShare);
 	}
 
 	// The Heart, surface and lab each own their progression from depth 9 onward.
-	private static bool CanOfferLayerChoices(WorldGeneration world) =>
-		world != null && world.worldExists && !world.generatingWorld && !HarmonyTraverse.IsRegenerating()
-			&& world.biomeDepth < 9 && world.biomeOverride != WorldGeneration.OverrideSceneType.Tutorial;
-
-	/// <summary>Whether the living group's share at the floor has reached the host rule, with the counts for a log line.</summary>
-	private bool TheShareIsMet(WorldGeneration world, out int atFloor, out int living)
+	private bool CanOfferLayerChoices(WorldGeneration world, out LayerPanelVisibility.Arrivals arrivals)
 	{
-		atFloor = 0;
-		living = 0;
+		arrivals = default;
+		if (_domains.Session.Role != SessionRole.Host || world == null || !world.worldExists || world.generatingWorld
+			|| HarmonyTraverse.IsRegenerating() || world.biomeDepth >= 9 || world.biomeOverride == WorldGeneration.OverrideSceneType.Tutorial)
+		{
+			return false;
+		}
+
+		var me = _domains.Run.LocalBody;
+		if (me == null) // Unity object — ==
+		{
+			return false;
+		}
 
 		var floor = -(float)(ulong)world.halfHeight + FloorMargin;
-
-		if (_domains.Run.LocalBody is { } me) // Unity object — ==
-		{
-			if (me.alive)
-			{
-				living++;
-				if (me.transform.position.y < floor)
-				{
-					atFloor++;
-				}
-			}
-		}
-
-		var remotes = _domains.Entities.RemotePlayers;
-		for (var i = 0; i < remotes.Count; i++)
-		{
-			var remote = remotes[i];
-			if (remote.IsLocal || !_domains.Session.IsRemoteInWorld(remote.SteamId))
-			{
-				continue;
-			}
-
-			if (!_vitals.TryGet(remote.SteamId, out var vitals) || !vitals.Alive)
-			{
-				continue;
-			}
-
-			living++;
-			if (remote.Position.Y < floor)
-			{
-				atFloor++;
-			}
-		}
-
-		return LayerPanelVisibility.ShouldShow(living, atFloor, _domains.HostRules.LayerCompleteLivingShare);
+		arrivals = LayerPanelVisibility.CountArrivals(floor, me.alive, me.transform.position.y, _domains.Session, _domains.Entities, _vitals);
+		return arrivals.Meets(_domains.HostRules.LayerCompleteLivingShare);
 	}
 }

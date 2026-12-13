@@ -103,10 +103,11 @@ internal static class RemoteBackpackView
 
 	internal static void Open(Body body, ulong steamId, string displayName, bool readOnly)
 	{
-		if (_focusedSteamId != steamId)
+		var camera = PlayerCamera.main;
+		var changed = _focusedSteamId != steamId;
+		if (changed)
 		{
-			var camera = PlayerCamera.main;
-			if (camera.currentContainer != null && camera.currentContainer.GetComponent<RemoteCloneRender>() != null)
+			if ((camera.tradeMenu.activeSelf && camera.containerMenu.activeSelf) || HasRemotePanel(camera))
 			{
 				camera.CloseContainer();
 			}
@@ -124,7 +125,12 @@ internal static class RemoteBackpackView
 		_readOnly = readOnly;
 		_readOnlyDrag = false;
 		_autoOpened = false;
-		PlayerCamera.main.radialOpen = true;
+		camera.radialOpen = true;
+		if (changed && camera.tradeMenu.activeSelf && camera.radialMenu.gameObject.activeSelf)
+		{
+			// Trade keeps the ring active, so HandleRadialMenu won't rebuild its wearable buttons.
+			camera.UpdateWearables();
+		}
 	}
 
 	/// <summary>
@@ -150,6 +156,13 @@ internal static class RemoteBackpackView
 		}
 
 		var closing = _focusedBody;
+		var camera = PlayerCamera.main;
+		var trading = camera != null && camera.tradeMenu != null && camera.tradeMenu.activeSelf;
+		if (camera != null && trading && HasRemotePanel(camera))
+		{
+			// HandleTradeMenu forces the ring open, bypassing the normal close-on-shrink path.
+			camera.CloseContainer();
+		}
 
 		// A display-proxy drag may outlive the focused view (the user closed the
 		// backpack while holding an item). It is NOT cancelled here: the drag can
@@ -160,19 +173,19 @@ internal static class RemoteBackpackView
 		_focusedBody = null;
 		_focusedSteamId = 0;
 		_focusedName = "";
-		_closingBody = closing;
+		_closingBody = trading ? null : closing;
 		ForgetContainer();
 		_readOnly = false;
 		_autoOpened = false;
 
-		// Closing the focus also exits the native radial-open state. This keeps
-		// the remote backpack and remote medical views mutually exclusive: if the
-		// user opens the medical panel while a remote backpack is open,
-		// PlayerCamera.WoundViewButton can proceed without tripping the native
-		// "radial menu already open" guard.
-		if (PlayerCamera.main != null) // Unity object — ==
+		// Release the ring for a same-frame WoundViewButton. HandleTradeMenu reopens it if still trading.
+		if (camera != null) // Unity object — ==
 		{
-			PlayerCamera.main.radialOpen = false;
+			camera.radialOpen = false;
+			if (trading && camera.body != null && camera.radialMenu.gameObject.activeSelf)
+			{
+				camera.UpdateWearables();
+			}
 		}
 	}
 
@@ -211,7 +224,9 @@ internal static class RemoteBackpackView
 	/// </summary>
 	internal static void AnchorRadialToFocus(PlayerCamera camera, Body focused)
 	{
-		if (focused == null || Camera.main == null) // Unity objects — ==
+		// InvButton.Overlaps reads this same transform between the UI raycast and HandleTradeMenu.
+		// Moving a docked ring even temporarily makes hover disagree with a click on its visible slot.
+		if (focused == null || Camera.main == null || camera.tradeMenu.activeSelf) // Unity objects — ==
 		{
 			return;
 		}
@@ -258,6 +273,10 @@ internal static class RemoteBackpackView
 
 	internal static bool MatchesPanel(ulong focusedOwner, ulong trackedId, ulong owner, ulong id, bool rebinding) =>
 		!rebinding && focusedOwner != 0 && focusedOwner == owner && trackedId != 0 && trackedId == id;
+
+	// A destroyed proxy may leave its window visible for a frame while the next snapshot rebinds it.
+	internal static bool HasRemotePanel(PlayerCamera camera) => camera.containerMenu.activeSelf
+		&& (camera.currentContainer == null ? _openContainerInstanceId != 0 : camera.currentContainer.GetComponent<RemoteCloneRender>() != null);
 
 	internal static bool IsPanelTarget(Container? container)
 	{

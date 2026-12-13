@@ -146,6 +146,54 @@ internal sealed class PodTeamWaitCase : AcceptanceCase
 
 		await WaitForAsync(token => context.RecipeAsync("layer-state", token), row => AtDepth(row, depth + 2), 55, "host:descended", context, cancellationToken).ConfigureAwait(false);
 		await WaitForAsync(token => context.MemberRecipeAsync("layer-state", token), row => AtDepth(row, depth + 2), 55, "member:descended", context, cancellationToken).ConfigureAwait(false);
+		if (depth + 2 is 2 or 3)
+		{
+			await VerifyCactusSpawnAsync(context, depth + 2, cancellationToken).ConfigureAwait(false);
+		}
+	}
+
+	private static async Task VerifyCactusSpawnAsync(CaseContext context, int depth, CancellationToken cancellationToken)
+	{
+		async Task<JsonElement?> ReadPair(CancellationToken token)
+		{
+			var pair = await Task.WhenAll(context.RecipeAsync("cactus-spawn", token), context.MemberRecipeAsync("cactus-spawn", token)).ConfigureAwait(false);
+			return JsonSerializer.SerializeToElement(new { host = pair[0], member = pair[1] });
+		}
+
+		// The guest may still be applying a layout. Unity defers destroying surplus copies until the end of the frame.
+		JsonElement? previous = null;
+		bool Settled(JsonElement? pair)
+		{
+			var host = Value(pair, "host");
+			var member = Value(pair, "member");
+			Require(Bool(host, "ok") && Bool(member, "ok") && Int(host, "biomeDepth") == depth && Int(member, "biomeDepth") == depth,
+				"could not read the two generated spawn points at depth " + depth + ": " + pair);
+			var fingerprint = Value(host, "fingerprint").ToString();
+			if (Int(host, "count") <= 0 || Int(host, "count") != Int(member, "count") || fingerprint.Length == 0
+				|| fingerprint != Value(member, "fingerprint").ToString())
+			{
+				previous = null;
+				return false;
+			}
+
+			if (previous is null || fingerprint != Value(Value(previous, "host"), "fingerprint").ToString())
+			{
+				previous = pair;
+				return false;
+			}
+
+			return Int(host, "frame") > Int(Value(previous, "host"), "frame") && Int(member, "frame") > Int(Value(previous, "member"), "frame");
+		}
+
+		var settled = await WaitForAsync(ReadPair, Settled, 12, "cactus:matching-layouts", context, cancellationToken).ConfigureAwait(false);
+		foreach (var side in new[] { "host", "member" })
+		{
+			var reading = Value(settled, side);
+			// In 1.0.2 the downward ray starts 5 below PlaceBody and the cactus rises at most 2.1 + 0.3 above the hit.
+			Require(Number(reading, "highestY") <= Number(reading, "spawnY") - 2.6 + 0.001,
+				side + " has a cactus above the native generation limit: " + reading);
+			Require(Int(reading, "overlaps") == 0, side + " has a cactus intersecting its native spawn box: " + reading);
+		}
 	}
 
 	private static Task<JsonElement?[]> ReadLayersAsync(CaseContext context, CancellationToken token) => Task.WhenAll(

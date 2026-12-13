@@ -106,10 +106,9 @@ public interface INativeWorldFacts
 	IReadOnlyList<int>? CaptureUnlockedRecipeIndexes();
 
 	/// <summary>
-	/// ONE read of the native values a cut carries that the kernel's run baseline
-	/// does not hold: the two rarity multipliers (which the encoder stamps into the
-	/// run baseline row, because that is where a side that GENERATES the layer
-	/// reads them) plus the run clock base and the recipe table's unlock state.
+	/// Capture the live rarity multipliers, run clock, mercenary flag, recipe
+	/// unlocks and layer timer at the same instant. The host may have activated
+	/// the mercenary run since the generation baseline was captured.
 	///
 	/// Separate from <see cref="Capture"/> because it is safe at every seam — it
 	/// rolls no random value — so the layer-end cut carries them too (a cut that
@@ -136,14 +135,14 @@ public interface INativeWorldFacts
 	void ApplyCutRunFields(float savedRunTime, float? layerTimeSpent);
 
 	/// <summary>
-	/// Host only: the restored recipe unlock table is waiting for the world-entry
-	/// seam. It is a world-entry value rather than a save-slot value because the game
+	/// Host only: stage the recipe table and the host's mercenary flag together.
+	/// The flag may have changed after generation and reveals the scarf recipe. The game
 	/// rebuilds <c>Recipes.recipes</c> in <c>WorldGeneration.Awake</c> and CUO's
 	/// mod-content provider appends the custom recipes on a LATER Update frame
 	/// (<c>GameAdapterRecipeContentProvider</c>) — a row written before that would
 	/// name a recipe the table does not have yet.
 	/// </summary>
-	void ApplyRecipeUnlocks(IReadOnlyList<SaveRecipeUnlockRow> recipes);
+	void ApplyRecipeUnlocks(IReadOnlyList<SaveRecipeUnlockRow> recipes, bool isMercRun);
 
 	/// <summary>
 	/// Both roles: apply the run baseline's generation-boundary rarity multipliers.

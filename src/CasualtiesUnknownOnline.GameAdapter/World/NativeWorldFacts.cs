@@ -28,14 +28,10 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 	private List<BlockDamageEntryMsg>? _pendingBlockDamages;
 
 	/// <summary>
-	/// The restored recipe unlock table. It waits for the WORLD-ENTRY seam like the
-	/// three above, and unlike the run clock: the game rebuilds
-	/// <c>Recipes.recipes</c> in <c>WorldGeneration.Awake</c> and CUO's mod-content
-	/// provider appends the custom recipes on a LATER Update frame
-	/// (<c>GameAdapterRecipeContentProvider</c>), so a write at the native save slot
-	/// would refuse every custom recipe's row.
+	/// The host's live mercenary flag waits with the recipe table. Generating the
+	/// layer requires the original flag, and mod recipes arrive after Awake.
 	/// </summary>
-	private List<SaveRecipeUnlockRow>? _pendingRecipes;
+	private (List<SaveRecipeUnlockRow> Rows, bool IsMercRun)? _pendingRecipes;
 
 	/// <summary>The run baseline's generation-boundary rarity multipliers, held until a live world can take them.</summary>
 	private float? _pendingGenerationLoot;
@@ -148,6 +144,7 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 			world.trapRarityMultiplier,
 			SaveSystem.savedRunTime + world.realTimeElapsed,
 			recipes,
+			world.isMercRun,
 			Failure: null,
 			LayerTimeSpent: world.layerTimeSpent);
 	}
@@ -278,7 +275,8 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 	}
 
 	/// <inheritdoc />
-	public void ApplyRecipeUnlocks(IReadOnlyList<SaveRecipeUnlockRow> recipes) => _pendingRecipes = [.. recipes];
+	public void ApplyRecipeUnlocks(IReadOnlyList<SaveRecipeUnlockRow> recipes, bool isMercRun) =>
+		_pendingRecipes = ([.. recipes], isMercRun);
 
 	/// <inheritdoc />
 	public bool ApplyRunGenerationMultipliers(float lootRarityMultiplier, float trapRarityMultiplier)
@@ -370,10 +368,13 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 			_pendingKeypads ?? [],
 			_pendingGeysers ?? [],
 			_pendingBlockDamages ?? [],
-			_pendingRecipes ?? [],
+			_pendingRecipes?.Rows ?? [],
 			_pendingGeneratedGeysers,
 			_pendingGeneratedSpikes,
-			_pendingTraders);
+			_pendingTraders)
+		{
+			IsMercRun = _pendingRecipes?.IsMercRun,
+		};
 	}
 
 	/// <inheritdoc />
@@ -386,7 +387,7 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 
 		log.LogInformation(
 			"[SaveFacts] committed the restored native world facts ({Keypads} keypad code(s), {Geysers} geyser type(s), {Damages} game block-damage row(s), {Recipes} recipe unlock row(s)): the live world has them.",
-			_pendingKeypads?.Count ?? 0, _pendingGeysers?.Count ?? 0, _pendingBlockDamages?.Count ?? 0, _pendingRecipes?.Count ?? 0);
+			_pendingKeypads?.Count ?? 0, _pendingGeysers?.Count ?? 0, _pendingBlockDamages?.Count ?? 0, _pendingRecipes?.Rows.Count ?? 0);
 		ClearPending();
 	}
 
@@ -400,7 +401,7 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 
 		log.LogInformation(
 			"[SaveFacts] cancelled the pending restored native values — world facts ({Keypads} keypad code(s), {Geysers} geyser type(s), {Damages} game block-damage row(s), {Recipes} recipe unlock row(s)), run fields ({RunFields}) and any held run clocks: the run that owned them never reached the world-entry seam.",
-			_pendingKeypads?.Count ?? 0, _pendingGeysers?.Count ?? 0, _pendingBlockDamages?.Count ?? 0, _pendingRecipes?.Count ?? 0, DescribePendingRunFields());
+			_pendingKeypads?.Count ?? 0, _pendingGeysers?.Count ?? 0, _pendingBlockDamages?.Count ?? 0, _pendingRecipes?.Rows.Count ?? 0, DescribePendingRunFields());
 		ClearPending();
 		ClearPendingRunFields();
 		ClearPendingClockFacts();

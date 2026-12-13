@@ -13,10 +13,14 @@
 		case "movement-off":
 			WorldGeneration.runSettings["allowlayerendmovement"] = action == "movement-on";
 			break;
+		case "restore-unrestricted":
+			// Cleanup only. An interrupted fixture can leave the original body in forced walk until descent.
+			body.forceWalk = false;
+			break;
 		case "floor":
-			body.transform.position = new Vector3(0, -(float)world.halfHeight + 2.6f, body.transform.position.z);
-			body.rb.velocity = Vector2.zero;
-			Physics2D.SyncTransforms();
+			body.transform.position = new UnityEngine.Vector3(0, -(float)world.halfHeight + 2.6f, body.transform.position.z);
+			body.rb.velocity = UnityEngine.Vector2.zero;
+			UnityEngine.Physics2D.SyncTransforms();
 			break;
 		default:
 			return "{\"ok\":false,\"error\":\"unknown-layer-setup\"}";

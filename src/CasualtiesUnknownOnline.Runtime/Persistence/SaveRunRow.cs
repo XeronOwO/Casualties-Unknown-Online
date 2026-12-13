@@ -6,17 +6,17 @@ namespace CasualtiesUnknownOnline.Runtime.Persistence;
 /// One row of <c>run.json</c> (§3.4). The file carries two shapes of fact: the
 /// KERNEL's run baseline (the generation random state, the world-defining
 /// fields, the typed run settings) and the values only the GAME holds that shape
-/// a run but belong to no CUO domain — the accumulated run clock base and the
-/// recipe table's unlock state (<c>SaveSystem.savedRunTime</c>,
+/// a run but belong to no CUO domain — the accumulated run clock base, the
+/// live mercenary flag and the recipe unlocks (<c>SaveSystem.savedRunTime</c>,
+/// <c>WorldGeneration.world.isMercRun</c>,
 /// <c>Recipes.recipes[].hasMadeBefore/INT</c>). They are typed rows rather than
 /// one packed blob so §6's salvage can skip a bad row by itself, exactly like
 /// <c>world-blocks.json</c>.
 ///
 /// The native row exists because native <c>SaveSystem.TryLoadGame</c> used to
 /// restore these fields and CUO no longer reads that file (decision 165): the
-/// archive has to carry them, and the adapter writes them back at the slot the
-/// native load used to run in, before <c>WorldGeneration.Start</c> derives from
-/// them.
+/// adapter restores the clock before generation and the live mercenary flag
+/// with the recipes once the world is ready.
 /// </summary>
 public sealed class SaveRunRow
 {
@@ -41,12 +41,12 @@ public sealed class SaveRunRow
 	public string Describe() => Kind switch
 	{
 		RunKind => "run baseline",
-		NativeRunFieldsKind => "native run fields (run clock, recipe unlocks)",
+		NativeRunFieldsKind => "native run fields (run clock, mercenary flag, recipe unlocks)",
 		_ => $"<{Kind}>",
 	};
 
 	public const string RunKind = "run";
 
-	/// <summary>The game's own run-shaping values: the run clock base and the recipe unlock table.</summary>
+	/// <summary>The native run values at the cut.</summary>
 	public const string NativeRunFieldsKind = "native-run-fields";
 }

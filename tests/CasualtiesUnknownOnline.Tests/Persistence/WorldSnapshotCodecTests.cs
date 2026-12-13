@@ -231,8 +231,10 @@ public class WorldSnapshotCodecTests
 			entry => entry.Detail.Contains("declares no kind", StringComparison.Ordinal));
 	}
 
-	[Fact]
-	public void Decode_MalformedNativeRunFieldsRow_IsSkippedWhileTheBaselineApplies()
+	[Theory]
+	[InlineData("{\"savedRunTime\":12.5,\"isMercRun\":true}")]
+	[InlineData("{\"savedRunTime\":12.5,\"recipes\":[]}")]
+	public void Decode_MalformedNativeRunFieldsRow_IsSkippedWhileTheBaselineApplies(string payload)
 	{
 		// §6: the row is salvaged by itself. An omitted `recipes` would deserialize
 		// to an empty list, and writing that absolutely would re-lock every recipe
@@ -242,7 +244,7 @@ public class WorldSnapshotCodecTests
 		var (decode, salvage) = Decode([
 			SaveTestData.Payload(SaveArchiveFormat.RunFileName, RunFile(
 				RunBaselineRow(),
-				NativeRunFieldsRow("{\"savedRunTime\":12.5}"))),
+				NativeRunFieldsRow(payload))),
 		]);
 
 		Assert.NotNull(decode.Checkpoint);
@@ -258,11 +260,12 @@ public class WorldSnapshotCodecTests
 		var (decode, _) = Decode([
 			SaveTestData.Payload(SaveArchiveFormat.RunFileName, RunFile(
 				RunBaselineRow(),
-				NativeRunFieldsRow("{\"savedRunTime\":42.5,\"recipes\":[{\"index\":3,\"madeBefore\":true,\"intValue\":7}]}"))),
+				NativeRunFieldsRow("{\"savedRunTime\":42.5,\"isMercRun\":true,\"recipes\":[{\"index\":3,\"madeBefore\":true,\"intValue\":7}]}"))),
 		]);
 
 		var fields = Assert.IsType<SaveNativeRunFields>(decode.NativeRunFields);
 		Assert.Equal(42.5f, fields.SavedRunTime);
+		Assert.True(fields.IsMercRun);
 		var recipe = Assert.Single(fields.Recipes);
 		Assert.Equal(3, recipe.Index);
 		Assert.True(recipe.MadeBefore);
@@ -275,7 +278,7 @@ public class WorldSnapshotCodecTests
 		var (decode, _) = Decode([
 			SaveTestData.Payload(SaveArchiveFormat.RunFileName, RunFile(
 				RunBaselineRow(),
-				NativeRunFieldsRow("{\"savedRunTime\":42.5,\"layerTimeSpent\":411.5,\"recipes\":[]}"))),
+				NativeRunFieldsRow("{\"savedRunTime\":42.5,\"isMercRun\":false,\"layerTimeSpent\":411.5,\"recipes\":[]}"))),
 		]);
 
 		var fields = Assert.IsType<SaveNativeRunFields>(decode.NativeRunFields);
@@ -291,7 +294,7 @@ public class WorldSnapshotCodecTests
 		var (decode, _) = Decode([
 			SaveTestData.Payload(SaveArchiveFormat.RunFileName, RunFile(
 				RunBaselineRow(),
-				NativeRunFieldsRow("{\"savedRunTime\":12.5,\"recipes\":[]}"))),
+				NativeRunFieldsRow("{\"savedRunTime\":12.5,\"isMercRun\":false,\"recipes\":[]}"))),
 		]);
 
 		var fields = Assert.IsType<SaveNativeRunFields>(decode.NativeRunFields);

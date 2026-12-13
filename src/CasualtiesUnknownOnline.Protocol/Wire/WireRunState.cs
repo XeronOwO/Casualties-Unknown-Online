@@ -56,15 +56,11 @@ public sealed class WireRunState
 	[ProtoMember(11)]
 	public byte Ending { get; set; }
 
-	/// <summary>Completed native Blue Heart resets. An older run baseline starts at zero.</summary>
+	/// <summary>Completed native Blue Heart resets.</summary>
 	[ProtoMember(12)]
 	public int EndlessLoops { get; set; }
 
-	/// <summary>Generated structure bodies stay at their placement pose until stock entity placement finishes.</summary>
+	/// <summary>The host's route at generation time determines chip placement and the modifier pool.</summary>
 	[ProtoMember(13)]
-	public bool HoldStructureBodies { get; set; }
-
-	/// <summary>Use the native spawn height instead of the live body pose when distributing traps.</summary>
-	[ProtoMember(14)]
-	public bool UseSpawnHeightForTraps { get; set; }
+	public bool IsMercRun { get; set; }
 }

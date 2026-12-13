@@ -137,6 +137,26 @@ internal static class RecipeUnlockTable
 		return new RecipeUnlockApplyResult(applied, refused, thrown);
 	}
 
+	// SaveSystem restores visibility after the recipe rows. The activation item also
+	// changes INT, awards XP and opens crafting, which must not happen on Continue.
+	internal static bool ApplyMercRun(WorldGeneration world, List<Recipe>? recipes, bool isMercRun)
+	{
+		WorldParamsService.ApplyMercRunState(world, isMercRun);
+		if (!isMercRun)
+		{
+			return true;
+		}
+
+		var scarf = recipes?.Find(recipe => recipe?.result?.id == "mercscarf");
+		if (scarf is null)
+		{
+			return false;
+		}
+
+		scarf.specialKnown = true;
+		return true;
+	}
+
 	private static IEnumerable<int> Indices(IReadOnlyList<SaveRecipeUnlockRow> rows)
 	{
 		foreach (var row in rows)

@@ -30,15 +30,15 @@
 			if (name != "ContinueRun" && name != "SaveAndExit") continue;
 			matches = true;
 			if (name == "ContinueRun" && button.gameObject.activeInHierarchy) {
-				var rect = (RectTransform)button.transform;
-				var canvas = button.GetComponentInParent<Canvas>();
-				var point = RectTransformUtility.WorldToScreenPoint(canvas == null ? null : canvas.worldCamera, rect.TransformPoint(rect.rect.center));
-				bool Hits(Vector2 at) {
+				var rect = (UnityEngine.RectTransform)button.transform;
+				var canvas = button.GetComponentInParent<UnityEngine.Canvas>();
+				var point = UnityEngine.RectTransformUtility.WorldToScreenPoint(canvas == null ? null : canvas.worldCamera, rect.TransformPoint(rect.rect.center));
+				bool Hits(UnityEngine.Vector2 at) {
 					var results = UIUtil.GetEventSystemRaycastResults(at);
 					return results.Count > 0
 						&& (results[0].gameObject == button.gameObject || results[0].gameObject.transform.IsChildOf(rect));
 				}
-				next = new { x = point.x, y = point.y, hit = Hits(point), pointerHit = Hits(Input.mousePosition),
+				next = new { x = point.x, y = point.y, hit = Hits(point), pointerHit = Hits(UnityEngine.Input.mousePosition),
 					interactable = button.IsInteractable() };
 			}
 			break;
@@ -53,9 +53,14 @@
 	var movingAllowed = typeof(Body).GetField("movingAllowed", instanceFields);
 	var rules = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services?.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.HostRules.IHostRules))
 		as CasualtiesUnknownOnline.Runtime.Session.HostRules.IHostRules;
-	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, halfHeight, floorY, frame = Time.frameCount,
+	var sync = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services?.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.EntitySync.IEntitySyncControl))
+		as CasualtiesUnknownOnline.Runtime.Session.EntitySync.IEntitySyncControl;
+	var remote = sync != null && sync.RemotePlayers.Count == 1 ? sync.RemotePlayers[0] : null;
+	float? remoteY = null;
+	if (remote != null && remote.StateReceivedMs != int.MinValue && remote.Alive) { remoteY = remote.Position.Y; }
+	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, halfHeight, floorY, frame = UnityEngine.Time.frameCount,
 		depth = world.biomeDepth, generating = world.generatingWorld, regenerating = regen != null && (bool)regen.GetValue(world), exists = world.worldExists,
-		bodyId = body.GetInstanceID(), bodyX = body.transform.position.x, bodyY = body.transform.position.y, body.alive, body.forceWalk,
+		bodyId = body.GetInstanceID(), bodyX = body.transform.position.x, bodyY = body.transform.position.y, remoteY, body.alive, body.forceWalk,
 		jumpVelocity = body.rb.velocity.y, grounded = body.grounded, body.standing,
 		jumpCooldown = jumpCooldown?.GetValue(body), movingAllowed = movingAllowed?.GetValue(body),
 		jumpRequested = PlayerCamera.main.wantsJumpInput,

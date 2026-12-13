@@ -13,10 +13,10 @@ internal static class GeneratedStructureBodies
 	private static readonly Dictionary<Rigidbody2D, RigidbodyConstraints2D> _addedConstraints = [];
 	private static bool _active;
 
-	internal static void Begin(bool active)
+	internal static void Begin()
 	{
 		Release();
-		_active = active;
+		_active = true;
 	}
 
 	internal static void Hold(GameObject root)

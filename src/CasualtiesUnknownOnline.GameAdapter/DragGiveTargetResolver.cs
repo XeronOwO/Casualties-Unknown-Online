@@ -32,13 +32,22 @@ internal static class DragGiveTargetResolver
 {
 	internal static bool OverSlot(List<RaycastResult> uiCasts) => FirstHit(uiCasts).Button != null;
 
-	private static (InvButton? Button, bool Background) FirstHit(List<RaycastResult> uiCasts)
+	private static (InvButton? Button, bool Background) FirstHit(List<RaycastResult> uiCasts, PlayerCamera? camera = null)
 	{
 		foreach (var hit in uiCasts)
 		{
 			if (hit.gameObject.TryGetComponent<InvButton>(out var button) && button.Overlaps(uiCasts))
 			{
 				return (button, false);
+			}
+
+			// TryPerformUIActions gives an earlier trader, centre or tool hit priority over slots behind it.
+			if (camera != null && camera.tradeMenu.activeSelf && ((hit.gameObject.CompareTag("TradeThing") && camera.currentTrader != null)
+				|| (hit.gameObject.CompareTag("RadialCenter") && DragUseCenter.IsUnderPointer(camera))
+				|| hit.gameObject.GetComponent<WoundViewLimb>() != null
+				|| hit.gameObject == camera.customizeOpenObject || hit.gameObject == camera.craftButton))
+			{
+				return default;
 			}
 
 			if (hit.gameObject.CompareTag("ContainerBack"))
@@ -50,10 +59,26 @@ internal static class DragGiveTargetResolver
 		return default;
 	}
 
+	// A trade owns the gesture, but InvButton.get_body still displays the teammate's slot indices.
+	internal static bool BlockedTradeSlot(PlayerCamera camera, List<RaycastResult> uiCasts)
+	{
+		if (!RemoteBackpackView.IsOpen || !camera.tradeMenu.activeSelf)
+		{
+			return false;
+		}
+
+		var (button, background) = FirstHit(uiCasts, camera);
+		return IsProxySlot(button != null && button.isBody, button != null && RemoteDragProxyQuery.IsProxy(button.refItem),
+			background || (button != null && button.transform.parent == camera.contPopulate.transform), RemoteBackpackView.HasRemotePanel(camera));
+	}
+
+	internal static bool IsProxySlot(bool bodySlot, bool proxyItem, bool panelHit, bool remotePanel) =>
+		bodySlot || proxyItem || (panelHit && remotePanel);
+
 	// A destroyed container can leave its buttons in the native raycast list for one frame. A stale hit
 	// must consume both kinds of release, including a proxy whose native fallback would drop it.
 	internal static bool OverStalePanel(PlayerCamera camera, List<RaycastResult> uiCasts) =>
-		camera.containerMenu != null && camera.containerMenu.activeSelf && StalePanelHit(camera, FirstHit(uiCasts));
+		camera.containerMenu != null && camera.containerMenu.activeSelf && StalePanelHit(camera, FirstHit(uiCasts, camera));
 
 	private static bool StalePanelHit(PlayerCamera camera, (InvButton? Button, bool Background) hit)
 	{
@@ -150,7 +175,7 @@ internal static class DragGiveTargetResolver
 	// reach the native unload call, which has no argument identifying the dragged proxy.
 	internal static DragGiveTarget? ResolveTake(Item source, PlayerCamera camera, List<RaycastResult> uiCasts)
 	{
-		var button = FirstHit(uiCasts).Button;
+		var button = FirstHit(uiCasts, camera).Button;
 		if (button == null || camera.body == null || (button.isBody && (RemoteBackpackView.IsOpen || button.slot >= camera.body.slots.Length)))
 		{
 			return null;

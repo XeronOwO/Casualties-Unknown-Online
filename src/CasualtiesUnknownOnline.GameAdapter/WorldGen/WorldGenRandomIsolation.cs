@@ -56,7 +56,7 @@ internal static class WorldGenRandomIsolation
 	private static string? _lastSavedHex;
 
 	/// <summary>The random stream state at the most recent segment start. The
-	/// layer-modifier decision (ApplyLayerModifiers, WorldGeneration.cs:3729)
+	/// layer-modifier decision (ApplyLayerModifiers, WorldGeneration.cs:5185)
 	/// runs AFTER the FINAL segment restore — no further save/restore pair
 	/// exists there, so the world's frame-level draws between that restore and
 	/// the decision leak into the public stream per-side (frame-rate dependent;
@@ -157,7 +157,6 @@ internal static class WorldGenRandomIsolation
 				if (nestedName.Contains("WorldPlaceEntities"))
 				{
 					GeneratedStructureBodies.Release();
-					GeneratedTrapHeight.End();
 				}
 
 				if (Log is not null)
@@ -237,13 +236,16 @@ internal static class WorldGenRandomIsolation
 			IsActive = true;
 			try
 			{
+				GeneratedStructureBodies.Begin();
+				GeneratedTrapHeight.Begin();
 				yield return Drive(generateWorld, adapter, resetFirst: true);
 				completed = true;
 			}
 			finally
 			{
 				GeneratedStructureBodies.Release();
-				GeneratedTrapHeight.End();
+				GeneratedTrapHeight.End(completed);
+				LastSegmentStart = null;
 				IsActive = false;
 			}
 		}

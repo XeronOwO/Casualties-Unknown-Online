@@ -91,6 +91,30 @@ public class ModUiTests
 	}
 
 	[Fact]
+	public void NativeLayoutsShareIdsButAreNotDrawnAsFloatingWindows()
+	{
+		var (_, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		var ui = UiMod(guest).Context!.Ui;
+		var control = guest.Services.GetRequiredService<IModUiControl>();
+
+		Assert.False(ui.RegisterLayout("status", "Duplicate", _ => { }));
+		Assert.False(ui.RegisterLayout(" ", "Title", _ => { }));
+		Assert.False(ui.RegisterLayout("new", "", _ => { }));
+		Assert.False(ui.RegisterLayout("new", "Title", null!));
+		Assert.True(ui.RegisterLayout("new", "Title", row => row.Label("Here")));
+		Assert.False(ui.Register("new", "Duplicate", _ => { }));
+		Assert.True(ui.IsRegistered("new"));
+		Assert.Contains("new", ui.WindowIds);
+		Assert.DoesNotContain(control.Windows, window => window.ModId == "test.ui" && window.Id == "new");
+		var section = Assert.Single(control.Layouts, layout => layout.ModId == "test.ui");
+		Assert.Equal("Title", section.Title);
+		Assert.True(ui.Unregister("new"));
+		Assert.False(ui.IsRegistered("new"));
+		Assert.DoesNotContain(control.Layouts, layout => layout.ModId == "test.ui");
+		Assert.True(ui.IsRegistered("status"));
+	}
+
+	[Fact]
 	public void Unregister_UpdatesThePluginFacingControlList()
 	{
 		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);

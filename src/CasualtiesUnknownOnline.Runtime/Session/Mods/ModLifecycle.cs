@@ -152,6 +152,9 @@ internal sealed class ModLifecycle(
 	internal IReadOnlyList<ModUiWindow> Windows =>
 		[.. _catalog.Mods.SelectMany(m => m.Context.UiWindows)];
 
+	internal IReadOnlyList<ModUiSection> Layouts =>
+		[.. _catalog.Mods.SelectMany(m => m.Context.UiLayouts)];
+
 	/// <summary>The framework-wide content view: the store owns the entries, so this is the same set every other reader sees.</summary>
 	internal IReadOnlyList<ModContentRegistration> Entries => _contentStore.Entries;
 

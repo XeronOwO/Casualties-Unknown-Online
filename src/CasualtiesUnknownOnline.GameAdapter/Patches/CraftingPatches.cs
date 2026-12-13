@@ -76,7 +76,8 @@ internal static class CraftingPatches
 		private static bool IsRemoteApply => CallContext.IsWithin(CallContext.Origin.RemoteApply);
 
 		private static void Prefix(Body __instance, Item it1, Item it2, out object? __state) =>
-			__state = IsRemoteApply ? null : PatchBridge.Impl?.OnCombineBegin(__instance, it1, it2);
+			__state = IsRemoteApply || RemoteDragProxyQuery.IsProxy(it1) || RemoteDragProxyQuery.IsProxy(it2)
+				? null : PatchBridge.Impl?.OnCombineBegin(__instance, it1, it2);
 
 		private static void Postfix(object? __state)
 		{
@@ -96,12 +97,20 @@ internal static class CraftingPatches
 	[HarmonyPatch(typeof(LiquidTransfer), "Finish")]
 	internal static class LiquidTransferFinishPatch
 	{
-		private static void Postfix(LiquidTransfer __instance)
+		private static bool Prefix(LiquidTransfer __instance) => RemoteLiquidTransferPanel.AllowFinish(__instance);
+
+		private static void Postfix(LiquidTransfer __instance, bool __runOriginal)
 		{
-			if (__instance.transferTo != null && __instance.transferFrom != null) // Unity objects — ==
+			if (__runOriginal && __instance.transferTo != null && __instance.transferFrom != null) // Unity objects — ==
 			{
 				PatchBridge.Impl?.OnLiquidTransferFinished(__instance.transferTo, __instance.transferFrom);
 			}
 		}
+	}
+
+	[HarmonyPatch(typeof(LiquidTransfer), "Update")]
+	internal static class LiquidTransferUpdatePatch
+	{
+		private static bool Prefix(LiquidTransfer __instance) => RemoteLiquidTransferPanel.AllowUpdate(__instance);
 	}
 }

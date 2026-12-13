@@ -53,6 +53,25 @@ public class CommandConsoleHostAdminTests
 	}
 
 	[Fact]
+	public void SharedSyntaxRefusesExtraArgumentsBeforeActingAndUnbanAcceptsTheSuggestedHexForm()
+	{
+		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		var console = host.Services.GetRequiredService<ICommandControl>();
+		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
+		var bans = host.Services.GetRequiredService<IHostBanService>();
+		Assert.True(console.TryExecute($"/kick {GuestId} extra"));
+		Assert.Equal("console.hint.usage", console.Lines[^1].Key);
+		Assert.Contains(host.Session.Members, member => member.SteamId == GuestId);
+		Assert.True(console.TryExecute("/ban"));
+		Assert.Equal("console.hint.usage", console.Lines[^1].Key);
+		Assert.True(console.TryExecute($"/ban {GuestId}"));
+		var hex = Assert.Single(completion.Suggest("/unban 0x")).Text;
+		Assert.Equal($"0x{GuestId:X}", hex);
+		Assert.True(console.TryExecute($"/unban {hex}"));
+		Assert.False(bans.IsBanned(GuestId));
+	}
+
+	[Fact]
 	public void Suggest_ReturnsMemberIdForKickArgument()
 	{
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);

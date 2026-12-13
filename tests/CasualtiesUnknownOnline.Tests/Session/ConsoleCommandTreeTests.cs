@@ -7,31 +7,37 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class ConsoleCommandTreeTests
 {
 	[Fact]
-	public void FromArgumentKinds_BuildsOrderedArgumentNodes()
+	public void RegisteredPathKeepsTheDeclaredSourcesAndRequiresBothValues()
 	{
-		var tree = ConsoleCommandTree.FromArgumentKinds([CommandArgumentKind.Selector, CommandArgumentKind.ResourceLocation]);
+		var syntax = new CommandSyntax(CommandArgument.Value("who", CommandArgumentKind.Selector),
+			CommandArgument.Value("item", CommandArgumentKind.ResourceLocation));
+		Assert.True(ConsoleCommandTree.TryCompile([syntax], out var paths, out _));
+		var tree = Assert.Single(paths);
 
 		Assert.Equal(2, tree.Nodes.Count);
-		Assert.Equal(CommandArgumentKind.Selector, tree.GetArgumentKind(0));
-		Assert.Equal(CommandArgumentKind.ResourceLocation, tree.GetArgumentKind(1));
+		Assert.Equal(CommandArgumentKind.Selector, tree.GetNode(0)!.Kind);
+		Assert.Equal(CommandArgumentKind.ResourceLocation, tree.GetNode(1)!.Kind);
+		Assert.False(tree.Accepts(["@s"], alreadyBound: false));
+		Assert.True(tree.Accepts(["@s", "cu:bandage"], alreadyBound: false));
 	}
 
 	[Fact]
-	public void GetArgumentKind_OutOfRangeReturnsNull()
+	public void GetNode_OutOfRangeReturnsNull()
 	{
-		var tree = ConsoleCommandTree.FromArgumentKinds([CommandArgumentKind.Text]);
+		var tree = new ConsoleCommandTree([CommandArgument.Value("name")]);
 
-		Assert.Null(tree.GetArgumentKind(1));
-		Assert.Null(tree.GetArgumentKind(-1));
+		Assert.Null(tree.GetNode(1));
+		Assert.Null(tree.GetNode(-1));
 	}
 
 	[Fact]
-	public void LiteralNode_KeepsLiteralAndNoArgumentKind()
+	public void LiteralPrefixIsOnlyAcceptedWhileEditing()
 	{
-		var node = CommandNode.CreateLiteral("set", "Set a value");
+		var tree = new ConsoleCommandTree([CommandArgument.Literal("set")]);
 
-		Assert.Equal(CommandNodeKind.Literal, node.Kind);
-		Assert.Equal("set", node.Literal);
-		Assert.Null(node.ArgumentKind);
+		Assert.Equal(1, tree.MatchedCount(["se"], partial: true));
+		Assert.Equal(0, tree.MatchedCount(["se", "extra"], partial: true));
+		Assert.False(tree.Accepts(["se"], alreadyBound: false));
+		Assert.True(tree.Accepts(["SET"], alreadyBound: true));
 	}
 }

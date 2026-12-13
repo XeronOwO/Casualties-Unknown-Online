@@ -14,5 +14,10 @@ internal sealed class GameConsumeSemantics : IConsumeSemantics
 {
 	public bool IsUsableLiquidContainer(string itemId) => GameConsumeFacts.IsUsableLiquidContainer(itemId);
 
+	public float LiquidCapacity(string itemId) => Item.GlobalItems is { } items && items.TryGetValue(itemId, out var info)
+		&& info is LiquidItemInfo liquid ? liquid.capacity : 0f;
+
+	public bool IsKnownLiquid(string liquidId) => !string.IsNullOrEmpty(liquidId) && Liquids.Registry.ContainsKey(liquidId);
+
 	public float BloodDrawCapacity(string itemId) => GameConsumeFacts.BloodDrawCapacity(itemId);
 }

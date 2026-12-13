@@ -9,7 +9,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// <summary>
 /// The IWorldControl channel-forwarding surface. It shuttles world entity
 /// events, runtime entity creations, trap consumptions, fluid, trader, speech
-/// and chat calls/events to their dedicated channel classes. The
+/// and player notices to their dedicated channel classes. The
 /// world-defining state and message-flow logic live in
 /// <see cref="WorldStateMessageService"/>; this class is only the thin channel
 /// relay.
@@ -19,7 +19,6 @@ internal sealed class WorldChannelRelay(
 	RuntimeEntityChannel runtimeEntityChannel,
 	TradeChannel tradeChannel,
 	SpeechChannel speechChannel,
-	ChatChannel chatChannel,
 	LocationPingChannel locationPingChannel,
 	SpectatorNoticeChannel spectatorNoticeChannel)
 {
@@ -27,7 +26,6 @@ internal sealed class WorldChannelRelay(
 	private readonly RuntimeEntityChannel _runtimeEntityChannel = runtimeEntityChannel;
 	private readonly TradeChannel _tradeChannel = tradeChannel;
 	private readonly SpeechChannel _speechChannel = speechChannel;
-	private readonly ChatChannel _chatChannel = chatChannel;
 	private readonly LocationPingChannel _locationPingChannel = locationPingChannel;
 	private readonly SpectatorNoticeChannel _spectatorNoticeChannel = spectatorNoticeChannel;
 
@@ -159,14 +157,6 @@ internal sealed class WorldChannelRelay(
 	public event Action<ulong, SpeechMsg>? SpeechReceived { add => _speechChannel.SpeechReceived += value; remove => _speechChannel.SpeechReceived -= value; }
 
 	public void FireSpeechReceived(ulong sender, SpeechMsg msg) => _speechChannel.FireSpeechReceived(sender, msg);
-
-	public void SendChat(ChatMsg msg) => _chatChannel.SendChat(msg);
-
-	public void BroadcastChat(ulong excludeSteamId, ChatMsg msg) => _chatChannel.BroadcastChat(excludeSteamId, msg);
-
-	public event Action<ulong, ChatMsg>? ChatReceived { add => _chatChannel.ChatReceived += value; remove => _chatChannel.ChatReceived -= value; }
-
-	public void FireChatReceived(ulong sender, ChatMsg msg) => _chatChannel.FireChatReceived(sender, msg);
 
 	public void SendSpectatorNotice(SpectatorNoticeMsg msg) => _spectatorNoticeChannel.SendNotice(msg);
 

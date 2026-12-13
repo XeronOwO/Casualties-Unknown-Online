@@ -77,7 +77,7 @@ public enum RemoteInventoryIntentKind
 	/// <summary>
 	/// <c>Body.CombineItems(target, item)</c> (R6, <c>PlayerCamera.cs:1602</c>).
 	/// The native call takes two items and the FIRST one is the receiver (a gun
-	/// takes the magazine, a container with space takes the liquid, the condition
+	/// takes the magazine, the condition
 	/// merge credits <c>it1</c>), so the intent names both: the dragged item in
 	/// <c>ItemInstanceId</c> and the hit item in <c>TargetItemInstanceId</c>.
 	/// </summary>
@@ -121,4 +121,10 @@ public enum RemoteInventoryIntentKind
 	/// <c>TradeStateSync.FindTraderAt</c>).
 	/// </summary>
 	GiveToTrader = 17,
+
+	/// <summary>R6 with expanddesc held on the operator: fill to the owner's live limit.</summary>
+	QuickTransferLiquid = 18,
+
+	/// <summary>R6 confirmed on the operator's native amount panel. Amount is the requested ml.</summary>
+	TransferLiquid = 19,
 }

@@ -12,4 +12,7 @@ public interface IModUiControl
 {
 	/// <summary>The currently registered mod UI windows (a snapshot — safe to enumerate).</summary>
 	IReadOnlyList<ModUiWindow> Windows { get; }
+
+	/// <summary>Native sections in discovery and registration order. Not rendered as floating windows.</summary>
+	IReadOnlyList<ModUiSection> Layouts { get; }
 }

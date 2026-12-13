@@ -11,7 +11,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Chat;
 /// It is deliberately pure Runtime — no Unity object, no Steamworks — so the
 /// same service runs in the full plugin and in the L0 fake-network tests.
 /// Wire plumbing lives in <see cref="ChatChannel"/>; this service only reacts
-/// to the world channel's receive event and hands UI lines to the overlay.
+/// to the channel's receive events and hands UI lines to the overlay.
 /// </summary>
 public sealed class ChatService : IChatControl, ISessionReset, IDisposable
 {
@@ -19,22 +19,42 @@ public sealed class ChatService : IChatControl, ISessionReset, IDisposable
 	private const int MaxRecent = 50;
 
 	private readonly ISessionControl _session;
-	private readonly IWorldControl _world;
+	private readonly ChatChannel _channel;
 	private readonly ILogger<ChatService> _log;
 	private readonly List<ChatLine> _recent = [];
 
-	public ChatService(ISessionControl session, IWorldControl world, ILogger<ChatService> log)
+	public ChatService(ISessionControl session, ChatChannel channel, ILogger<ChatService> log)
 	{
 		_session = session;
-		_world = world;
+		_channel = channel;
 		_log = log;
-		_world.ChatReceived += OnChatReceived;
+		_channel.ChatReceived += OnChatReceived;
+		_channel.PrivateChatReceived += OnPrivateChatReceived;
 		_session.SessionEnded += ResetSessionState;
 	}
 
 	public IReadOnlyList<ChatLine> Recent => _recent;
 
 	public event Action<ChatLine>? MessageReceived;
+	public event Action<ulong>? PrivateSendFailed;
+
+	public bool TrySendPrivate(ulong recipient, string text) => _channel.SendPrivateChat(new PrivateChatMsg
+	{
+		SenderSteamId = _session.LocalSteamId,
+		RecipientSteamId = recipient,
+		Text = ChatPolicy.Normalize(text),
+	});
+
+	private void OnPrivateChatReceived(PrivateChatMsg msg)
+	{
+		if (msg.Rejected)
+		{
+			PrivateSendFailed?.Invoke(msg.RecipientSteamId);
+			return;
+		}
+
+		AddLocal(msg.SenderSteamId, msg.Text, msg.RecipientSteamId);
+	}
 
 	public bool TrySend(string text)
 	{
@@ -59,11 +79,11 @@ public sealed class ChatService : IChatControl, ISessionReset, IDisposable
 
 		if (_session.Role == SessionRole.Host)
 		{
-			_world.BroadcastChat(msg.SenderSteamId, msg);
+			_channel.BroadcastChat(msg.SenderSteamId, msg);
 		}
 		else
 		{
-			_world.SendChat(msg);
+			_channel.SendChat(msg);
 		}
 
 		_log.LogDebug("[Chat] sent local line sender={Sender} len={Length}.", msg.SenderSteamId, msg.Text.Length);
@@ -90,9 +110,9 @@ public sealed class ChatService : IChatControl, ISessionReset, IDisposable
 		AddLocal(msg.SenderSteamId, msg.Text);
 	}
 
-	private void AddLocal(ulong senderSteamId, string text)
+	private void AddLocal(ulong senderSteamId, string text, ulong recipient = 0)
 	{
-		var line = new ChatLine(senderSteamId, text);
+		var line = new ChatLine(senderSteamId, text, recipient);
 		_recent.Add(line);
 		if (_recent.Count > MaxRecent)
 		{
@@ -109,7 +129,8 @@ public sealed class ChatService : IChatControl, ISessionReset, IDisposable
 	/// <inheritdoc />
 	public void Dispose()
 	{
-		_world.ChatReceived -= OnChatReceived;
+		_channel.ChatReceived -= OnChatReceived;
+		_channel.PrivateChatReceived -= OnPrivateChatReceived;
 		_session.SessionEnded -= ResetSessionState;
 	}
 

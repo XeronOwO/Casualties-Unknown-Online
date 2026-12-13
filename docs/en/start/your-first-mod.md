@@ -4,15 +4,13 @@
 
 ---
 
-**After this page** you have read a working CUO mod end to end — the two files it takes, what the
-framework hands you, and how to watch it run. The code is
-`src/CasualtiesUnknownOnline.ModExample/`, and it is meant to be copied as a starting point.
+**After this page** you can follow a CUO [mod](../reference/glossary.md) from discovery to its first console command.
 
-## Two files, two jobs
+**Beginner.** Open `src/CasualtiesUnknownOnline.ModExample/` in your [development checkout](set-up-dev-environment.md).
 
-A CUO mod is two types in one assembly, and the split is deliberate.
+## Two roles in one assembly
 
-**The shell** exists only so BepInEx loads the assembly. It derives from `BaseUnityPlugin`, carries
+**The shell** in `Plugin.cs` lets BepInEx load the assembly. It derives from `BaseUnityPlugin`, carries
 `[BepInPlugin(...)]`, and stays **empty**:
 
 ```csharp
@@ -22,48 +20,44 @@ public sealed class Plugin : BaseUnityPlugin
 }
 ```
 
-BepInEx instantiates that type itself. CUO instantiates the mod class separately, in its own first
-frame, after every plugin's `Awake`. One type playing both roles would give you two objects with
-independent state — the double-instance trap — so the two-file layout is not a style choice.
+BepInEx creates the shell. CUO creates a separate instance of each mod class in its first update, after every plugin's `Awake`. Combining both roles in one class would give you two instances with independent state.
 
-**The mod class** is the mod: an `ICuoMod` marked with `[CuoMod(...)]`, created by CUO and never by
-BepInEx. All logic lives there, and it references `CUO.Abstractions` only.
+**The mod class** implements `ICuoMod` and carries `[CuoMod(...)]`. Start with [ExampleMod.cs](../../../src/CasualtiesUnknownOnline.ModExample/ExampleMod.cs). The same assembly also contains a second, independently registered mod in `ExampleMachineMod.cs`.
 
 ## The declaration
 
 ```csharp
 [CuoMod("cuo.example", "CUO Example", "0.1.0", NetworkMode = NetworkMode.Synchronized,
-	Permissions = ModPermission.SendNetworkMessage | ModPermission.RegisterCommand
-		| ModPermission.ExecuteHostAction | ModPermission.RegisterContent | ModPermission.AuthorEffects)]
+	Permissions = ModPermission.SendNetworkMessage | ModPermission.RegisterCommand | ModPermission.ExecuteHostAction
+		| ModPermission.RegisterContent | ModPermission.AuthorEffects | ModPermission.RegisterLocalCommand)]
 public sealed class ExampleMod : ICuoMod
 ```
 
 - the **id** (`cuo.example`) is what other mods depend on and what the host sees;
 - **`NetworkMode.Synchronized`** means both sides must run the same version: a member that does not
   have the mod is refused at the join [handshake](../reference/glossary.md) instead of failing later;
-- **`Permissions`** declares what the mod may do. What is not declared is not granted, so the list
-  doubles as the mod's public surface.
+- **`Permissions`** declares what the mod may do. `RegisterLocalCommand` allows slash commands. `RegisterCommand` allows code to register host commands. Neither grants the other.
 
 ## What the framework hands you
 
-CUO calls `Bind(IModContext context)` once, and everything arrives through that context:
+CUO calls `Bind(IModContext context)` once. These lines from `ExampleMod.Bind` register a programmatic command, load translations and register the slash commands:
 
 ```csharp
-context.Content.TryRegister(new ModItemDefinition { Id = "example.trophy", DisplayName = "Example Trophy" });
-context.Network.MessageReceived += (sender, payload) => { /* … */ };
 context.Commands.Register(new ModCommand("echo", c => $"echo:{string.Join(" ", c.Arguments)}"));
-context.Ui.Register("example", "CUO Example", window => window.Label("hello"));
-context.PlayerJoined += id => context.Logger.LogInformation("[Example] player {Id} joined.", id);
+SampleCatalogues.Register(context);
+ExampleConsoleCommands.Register(context);
 ```
 
 | Piece | What it is for |
 |---|---|
 | `context.Logger` | your lines land in the same logs as CUO's |
 | `context.Content` | register content the framework then treats as part of the world |
-| `context.Network` | send and receive your own messages |
-| `context.Commands` | console commands; `isHostAction: true` marks one only the host may run |
+| `context.Network` and `context.Packets` | send and receive mod messages and declared packets |
+| `context.Commands` | host commands called from code with `TryExecute`, such as `echo` and `whoami` |
+| `context.ConsoleCommands` | slash commands such as `/exampledress` (local) and `/examplehost` (host-relayed) |
+| `context.Localisation` | register the language catalogues used to display answers |
 | `context.Ui` | a panel inside the CUO interface |
-| `context.Session` | whether a session is active, and whether you are the host |
+| `context.Session` | a snapshot of the session at bind time |
 | events | `PlayerJoined`, `PlayerLeft`, `SessionEnded` |
 
 ## The lifecycle
@@ -74,18 +68,14 @@ every frame:      Update
 leaving:          Stop → Dispose
 ```
 
-`Bind` runs in CUO's first update frame — not in the shell's `Awake`, which is why a mod loaded after
-CUO still works. From then on, `Update` runs once per frame.
+`Bind` runs in CUO's first update, so it also sees plugins loaded after CUO. `Update` runs once per frame. See [The life of a mod](../internals/mod-loading-lifecycle.md).
 
 ## Watch it work
 
 1. Build and deploy your build — [Set up a development checkout](set-up-dev-environment.md).
 2. Start the game: the log carries `[Example] bound (session active: …, host: …)`.
-3. Open the CUO console: the mod's commands are listed as `/echo` and `/whoami`.
-4. Run `/echo hello` — the mod answers `echo:hello`. `/whoami` is a host action: only the host may
-   run it, and it answers with the requester's Steam id.
-5. When another member's mod sends a message, the receiving side logs it and the host broadcasts it
-   back to every member as `echo:…`.
+3. In the CUO console, enter `/exampledress red` followed by a space. Choose `small` or `large` with Tab and submit. The reply should contain the colour and size.
+4. With the sample on both sides, run `/examplehost hello` as a guest. Check that the host logs the request and the guest sees their own ID and `hello` in the reply.
 
 ## Traps
 
@@ -100,7 +90,8 @@ CUO still works. From then on, `Update` runs once per frame.
 - [Set up a development checkout](set-up-dev-environment.md) — build and deploy what you just read
 - [Install and play](install-and-play.md) — run it as a player
 - [Glossary](../reference/glossary.md) — mod, patch, adapter, handshake
-- [Reference](../reference/README.md) — where the full mod API will live
+- [Write a console command](../how-to/write-console-commands.md)
+- [Declare permissions and host commands](../how-to/declare-permissions-and-commands.md)
 
 ---
 

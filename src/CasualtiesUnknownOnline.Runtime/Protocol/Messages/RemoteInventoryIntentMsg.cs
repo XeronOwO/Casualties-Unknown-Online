@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ProtoBuf;
 
 namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -107,7 +108,8 @@ public sealed class RemoteInventoryIntentMsg
 	/// index there is no "no operand" state to tell it apart from, so protobuf's
 	/// default-zero rule round-trips it unchanged. Zero on an <c>ApplyToLimb</c>
 	/// intent means the requester's client measured nothing, which the host
-	/// refuses by name.
+	/// refuses by name. TransferLiquid carries the operator's unrounded positive
+	/// selection; QuickTransferLiquid has no quantity operand (zero).
 	/// </summary>
 	[ProtoMember(8)]
 	public float Amount { get; set; }
@@ -116,7 +118,7 @@ public sealed class RemoteInventoryIntentMsg
 	/// The second item operand of the two-item kinds: the hit item the native
 	/// branch read for <see cref="RemoteInventoryIntentKind.CombineItems"/>
 	/// (<c>Body.CombineItems(target, item)</c>, where the target is the receiver)
-	/// and the receiving item of
+	/// and the receiving item of both liquid transfers and
 	/// <see cref="RemoteInventoryIntentKind.LoadBattery"/>. 0 when the kind takes
 	/// one item only.
 	/// </summary>
@@ -132,4 +134,19 @@ public sealed class RemoteInventoryIntentMsg
 	/// </summary>
 	[ProtoMember(10)]
 	public NetVector2Msg? TargetTraderPosition { get; set; }
+
+	/// <summary>Host-issued operation id. Zero on the operator's request, echoed only by the owner.</summary>
+	[ProtoMember(11)]
+	public ulong LiquidQueryId { get; set; }
+
+	/// <summary>Owner's live source and receiver BEFORE pouring. Never accepted from a viewer.</summary>
+	[ProtoMember(12)]
+	public List<LiquidStackMsg> SourceLiquids { get; set; } = [];
+
+	[ProtoMember(13)]
+	public List<LiquidStackMsg> TargetLiquids { get; set; } = [];
+
+	/// <summary>Local projection only: the owner's verified pre-state accompanies the committed pair.</summary>
+	[ProtoIgnore]
+	internal (List<LiquidStackMsg> Source, List<LiquidStackMsg> Target)? BeforePour { get; set; }
 }

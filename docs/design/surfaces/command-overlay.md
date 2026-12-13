@@ -37,6 +37,8 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
 - A separate 64-entry input history supports ordinary recall and command-only recall. Only selected built-in
   commands survive restart in `BepInEx/config/CasualtiesUnknownOnline.command-history.txt`. Ordinary chat,
   mod commands and history queries are not saved. Entries are text, never executed on load.
+- Private lines have a direction and a peer label. `/msg`, `/tell` and `/w` show the recipient above the
+  message as it is written. Private text never enters input recall, even on a failed send.
 - while open, the overlay captures the keys it needs (Escape, Enter, Tab, history keys) so the game does not act on them.
 - the overlay accepts no pointer input outside its own panel, and its controls are reachable while the world is played.
 
@@ -150,7 +152,9 @@ refuses a `HostOnly` definition to a member, and runs the definition with the me
 member's language. A host that has not built its console refuses the line with a keyed answer rather than dropping it. The member's completion still asks the definition
 locally, which is right because the definition is installed on both sides (the handshake already refuses a session whose mod versions disagree).
 
+The command paths declared in `ICommandDefinition.Syntax` drive argument matching, hints and suggestions.
+Literal branches, typed values, choices and the final message text use the same paths for host validation.
+
 ## Gaps
 
-- Mod parameters are still linear; nested literal branches are not yet part of `ICommandDefinition`.
 - Verify pointer coordinates, IME and scaling against a deployed build after the layout changes.

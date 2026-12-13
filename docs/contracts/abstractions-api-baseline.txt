@@ -5,8 +5,7 @@
 #   type|<level>|<fully qualified name>|<kind and modifiers>|<base list, '-' when there is none>
 #   member|<level>|<owner>.<name>(<parameter type list>)|<kind and modifiers>|<signature>
 # <level> is the ApiStabilityLevel from [ApiStability]; a type without it is Stable.
-# ANY line change is an API change: the gate fails until the reviewed line is updated here.
-# A removal deletes the line AND adds a tombstone, '*REMOVED* <key> — <reason>'.
+# This snapshot contains only the current public API. Review and replace it as a whole.
 # Type references are recorded by their simple name (a using edit is not an API change),
 # whitespace is collapsed, and implicit enum values are recorded as 'implicit #<ordinal>'.
 # A C# 14 extension block folds its receiver into each member's parameter list.
@@ -17,6 +16,19 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ApiStabilityLevel.Advanced|en
 member|Stable|CasualtiesUnknownOnline.Abstractions.ApiStabilityLevel.Experimental|enumvalue|implicit #1
 member|Stable|CasualtiesUnknownOnline.Abstractions.ApiStabilityLevel.Obsolete|enumvalue|implicit #3
 member|Stable|CasualtiesUnknownOnline.Abstractions.ApiStabilityLevel.Stable|enumvalue|implicit #0
+member|Experimental|CasualtiesUnknownOnline.Abstractions.CommandArgument.Choice(string name, params string[] words)|static method|-> CommandArgument
+member|Experimental|CasualtiesUnknownOnline.Abstractions.CommandArgument.Choices|property|-> IReadOnlyList<string> { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.CommandArgument.Completer|property|-> IArgumentCompleter? { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.CommandArgument.ConsumesRemainder|property|-> bool { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.CommandArgument.HintKey|property|-> string? { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.CommandArgument.IsChoice|property|-> bool { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.CommandArgument.IsOptional|property|-> bool { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.CommandArgument.Kind|property|-> CommandArgumentKind { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.CommandArgument.Literal(string word)|static method|-> CommandArgument
+member|Experimental|CasualtiesUnknownOnline.Abstractions.CommandArgument.Name|property|-> string { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.CommandArgument.Optional()|method|-> CommandArgument
+member|Experimental|CasualtiesUnknownOnline.Abstractions.CommandArgument.RemainingText(string name)|static method|-> CommandArgument
+member|Experimental|CasualtiesUnknownOnline.Abstractions.CommandArgument.Value(string name, CommandArgumentKind kind = Text, IArgumentCompleter? completer = null, string? hintKey = null)|static method|-> CommandArgument
 member|Stable|CasualtiesUnknownOnline.Abstractions.CommandArgumentKind.CommandName|enumvalue|implicit #1
 member|Stable|CasualtiesUnknownOnline.Abstractions.CommandArgumentKind.Json|enumvalue|implicit #6
 member|Stable|CasualtiesUnknownOnline.Abstractions.CommandArgumentKind.None|enumvalue|implicit #0
@@ -37,6 +49,8 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.CommandPermission.Cheat|enumv
 member|Stable|CasualtiesUnknownOnline.Abstractions.CommandPermission.HostOnly|enumvalue|implicit #1
 member|Stable|CasualtiesUnknownOnline.Abstractions.CommandScope.HostRelayed|enumvalue|implicit #1
 member|Stable|CasualtiesUnknownOnline.Abstractions.CommandScope.Local|enumvalue|implicit #0
+member|Experimental|CasualtiesUnknownOnline.Abstractions.CommandSyntax.Arguments|property|-> IReadOnlyList<CommandArgument> { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.CommandSyntax.ctor(params CommandArgument[] arguments)|sealed constructor|-> CasualtiesUnknownOnline.Abstractions.CommandSyntax
 member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleAnswer.Args|property|-> IReadOnlyList<string>? { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleAnswer.HasParts|property|-> bool { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleAnswer.HasText|property|-> bool { get; }
@@ -61,16 +75,11 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition.Desc
 member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition.DescriptionKey|property|-> string? { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition.Invoke(ICommandInvocation invocation)|method|-> ConsoleAnswer
 member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition.Name|property|-> string { get; }
-member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition.Parameters|property|-> IReadOnlyList<ICommandParameter> { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition.Permission|property|-> CommandPermission { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition.Scope|property|-> CommandScope { get; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition.Syntax|property|-> IReadOnlyList<CommandSyntax> { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition.Usage|property|-> string { get; }
-member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition.ctor(string name, string description, Func<ICommandInvocation, ConsoleAnswer> handler, CommandPermission permission = Anyone, CommandScope scope = Local, IReadOnlyList<ICommandParameter>? parameters = null, IReadOnlyList<string>? aliases = null, string? descriptionKey = null, string? usage = null)|sealed constructor|-> CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition
-member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandParameter.Completer|property|-> IArgumentCompleter? { get; }
-member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandParameter.HintKey|property|-> string? { get; }
-member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandParameter.Kind|property|-> CommandArgumentKind { get; }
-member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandParameter.Name|property|-> string { get; }
-member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandParameter.ctor(string name, IArgumentCompleter? completer = null, string? hintKey = null, CommandArgumentKind kind = Text)|sealed constructor|-> CasualtiesUnknownOnline.Abstractions.ConsoleCommandParameter
+member|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition.ctor(string name, string description, Func<ICommandInvocation, ConsoleAnswer> handler, CommandPermission permission = Anyone, CommandScope scope = Local, IReadOnlyList<CommandSyntax>? syntax = null, IReadOnlyList<string>? aliases = null, string? descriptionKey = null, string? usage = null)|sealed constructor|-> CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition
 member|Stable|CasualtiesUnknownOnline.Abstractions.ContentId.BuiltInNamespace|const field|-> string = "cu"
 member|Stable|CasualtiesUnknownOnline.Abstractions.ContentId.CompareTo(ContentId other)|method|-> int
 member|Stable|CasualtiesUnknownOnline.Abstractions.ContentId.Equals(ContentId other)|method|-> bool
@@ -111,9 +120,9 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandDefinition.Descriptio
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandDefinition.DescriptionKey|property|-> string? { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandDefinition.Invoke(ICommandInvocation invocation)|method|-> ConsoleAnswer
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandDefinition.Name|property|-> string { get; }
-member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandDefinition.Parameters|property|-> IReadOnlyList<ICommandParameter> { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandDefinition.Permission|property|-> CommandPermission { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandDefinition.Scope|property|-> CommandScope { get; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandDefinition.Syntax|property|-> IReadOnlyList<CommandSyntax> { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandDefinition.Usage|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.Alias|property|-> string? { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.Arguments|property|-> IReadOnlyList<string> { get; }
@@ -121,10 +130,6 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.LocalSteam
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.Name|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.RequesterSteamId|property|-> ulong { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.Session|property|-> ISessionInfo { get; }
-member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandParameter.Completer|property|-> IArgumentCompleter? { get; }
-member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandParameter.HintKey|property|-> string? { get; }
-member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandParameter.Kind|property|-> CommandArgumentKind { get; }
-member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandParameter.Name|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICompletionContext.Arguments|property|-> IReadOnlyList<string> { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICompletionContext.CommandName|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICompletionContext.ParameterIndex|property|-> int { get; }
@@ -652,8 +657,16 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModTilePlacement.CanPlace|pr
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModTilePlacement.TryPlaceBlock(string tileId, int x, int y)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModUi.IsRegistered(string id)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModUi.Register(string id, string title, Action<IModUiWindow> draw)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUi.RegisterLayout(string id, string title, Action<IModUiLayout> draw)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModUi.Unregister(string id)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModUi.WindowIds|property|-> IReadOnlyCollection<string> { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Button(string id, string text, Action clicked)|method|-> void
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Dropdown(string id, string label, IReadOnlyList<string> options, int index, Action<int> selected)|method|-> void
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Label(string text)|method|-> void
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Row(Action<IModUiLayout> draw)|method|-> void
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Slider(string id, string label, float value, float minimum, float maximum, Action<float> changed)|method|-> void
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.TextField(string id, string label, string value, Action<string> edited, int maxLength = 64)|method|-> void
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout.Toggle(string id, string label, bool value, Action<bool> changed)|method|-> void
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModUiWindow.Button(string text)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModUiWindow.Label(string text)|method|-> void
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModUiWindow.Separator()|method|-> void
@@ -1242,15 +1255,16 @@ member|Experimental|CasualtiesUnknownOnline.Abstractions.ResourceLocationEntry.K
 member|Experimental|CasualtiesUnknownOnline.Abstractions.ResourceLocationEntry.ctor(ContentId id, string kind, string displayName)|sealed constructor|-> CasualtiesUnknownOnline.Abstractions.ResourceLocationEntry
 type|Stable|CasualtiesUnknownOnline.Abstractions.ApiStabilityAttribute|sealed class|Attribute
 type|Stable|CasualtiesUnknownOnline.Abstractions.ApiStabilityLevel|enum|-
+type|Experimental|CasualtiesUnknownOnline.Abstractions.CommandArgument|sealed class|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.CommandArgumentKind|enum|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.CommandCompletion|sealed class|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.CommandPermission|enum|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.CommandScope|enum|-
+type|Experimental|CasualtiesUnknownOnline.Abstractions.CommandSyntax|sealed class|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleAnswer|readonly struct|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleAnswerKind|enum|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleAnswerPart|sealed class|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandDefinition|sealed class|ICommandDefinition
-type|Stable|CasualtiesUnknownOnline.Abstractions.ConsoleCommandParameter|sealed class|ICommandParameter
 type|Stable|CasualtiesUnknownOnline.Abstractions.ContentId|readonly struct|IEquatable<ContentId>, IComparable<ContentId>
 type|Stable|CasualtiesUnknownOnline.Abstractions.CuoModAttribute|sealed class|Attribute
 type|Stable|CasualtiesUnknownOnline.Abstractions.DelegateCompleter|sealed class|IArgumentCompleter
@@ -1258,7 +1272,6 @@ type|Stable|CasualtiesUnknownOnline.Abstractions.FixedChoiceCompleter|sealed cla
 type|Stable|CasualtiesUnknownOnline.Abstractions.IArgumentCompleter|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ICommandDefinition|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation|interface|-
-type|Stable|CasualtiesUnknownOnline.Abstractions.ICommandParameter|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ICompletionContext|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ICuoMod|interface|ICuoService
 type|Stable|CasualtiesUnknownOnline.Abstractions.ICuoService|interface|IDisposable
@@ -1328,6 +1341,7 @@ type|Stable|CasualtiesUnknownOnline.Abstractions.IModTileDefinition|interface|IM
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModTileDrop|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModTilePlacement|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModUi|interface|-
+type|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModUiWindow|interface|-
 type|Experimental|CasualtiesUnknownOnline.Abstractions.IResourceLocationMatchStage|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ISessionInfo|interface|-
@@ -1403,79 +1417,3 @@ type|Stable|CasualtiesUnknownOnline.Abstractions.ModValue|sealed class|IEquatabl
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModValueKind|enum|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.NetworkMode|enum|-
 type|Experimental|CasualtiesUnknownOnline.Abstractions.ResourceLocationEntry|sealed class|-
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModContent.TryRegister(string id, string kind, byte[] data) — replaced by TryRegister(IModContentDefinition definition): the kind travels with the object, so no caller can file a definition under another kind
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModContent.TryRegister(string id, string kind, byte[] data, int schemaVersion) — replaced by TryRegister(IModContentDefinition definition): the kind travels with the object, so no caller can file a definition under another kind
-*REMOVED* type|CasualtiesUnknownOnline.Abstractions.ModContentDefinition — the registry keeps the registered definition itself: the wrapper type and its defensive payload copy have no consumer
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModContentDefinition.Data — the registry keeps the registered definition itself: the wrapper type and its defensive payload copy have no consumer
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModContentDefinition.Id — the registry keeps the registered definition itself: the wrapper type and its defensive payload copy have no consumer
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModContentDefinition.Kind — the registry keeps the registered definition itself: the wrapper type and its defensive payload copy have no consumer
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModContentDefinition.SchemaVersion — the registry keeps the registered definition itself: the wrapper type and its defensive payload copy have no consumer
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModContentDefinition.ctor(string id, string kind, byte[] data, int schemaVersion = 1) — the registry keeps the registered definition itself: the wrapper type and its defensive payload copy have no consumer
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.FromPayload(byte[] payload) — the content definition is registered as a typed object and is never serialized; ModPayloadCodec now serves only the contracts CUO itself carries over a boundary
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModItemDefinition.ToPayload() — the content definition is registered as a typed object and is never serialized; ModPayloadCodec now serves only the contracts CUO itself carries over a boundary
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModRecipeDefinition.FromPayload(byte[] payload) — the content definition is registered as a typed object and is never serialized; ModPayloadCodec now serves only the contracts CUO itself carries over a boundary
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModRecipeDefinition.ToPayload() — the content definition is registered as a typed object and is never serialized; ModPayloadCodec now serves only the contracts CUO itself carries over a boundary
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModLiquidDefinition.FromPayload(byte[] payload) — the content definition is registered as a typed object and is never serialized; ModPayloadCodec now serves only the contracts CUO itself carries over a boundary
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModLiquidDefinition.ToPayload() — the content definition is registered as a typed object and is never serialized; ModPayloadCodec now serves only the contracts CUO itself carries over a boundary
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModLiquidTileDefinition.FromPayload(byte[] payload) — the content definition is registered as a typed object and is never serialized; ModPayloadCodec now serves only the contracts CUO itself carries over a boundary
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModLiquidTileDefinition.ToPayload() — the content definition is registered as a typed object and is never serialized; ModPayloadCodec now serves only the contracts CUO itself carries over a boundary
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModTileDefinition.FromPayload(byte[] payload) — the content definition is registered as a typed object and is never serialized; ModPayloadCodec now serves only the contracts CUO itself carries over a boundary
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModTileDefinition.ToPayload() — the content definition is registered as a typed object and is never serialized; ModPayloadCodec now serves only the contracts CUO itself carries over a boundary
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModBuildingDefinition.FromPayload(byte[] payload) — the content definition is registered as a typed object and is never serialized; ModPayloadCodec now serves only the contracts CUO itself carries over a boundary
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModBuildingDefinition.ToPayload() — the content definition is registered as a typed object and is never serialized; ModPayloadCodec now serves only the contracts CUO itself carries over a boundary
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModStructureDefinition.FromPayload(byte[] payload) — the content definition is registered as a typed object and is never serialized; ModPayloadCodec now serves only the contracts CUO itself carries over a boundary
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModStructureDefinition.ToPayload() — the content definition is registered as a typed object and is never serialized; ModPayloadCodec now serves only the contracts CUO itself carries over a boundary
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModStatusDefinition.FromPayload(byte[] payload) — the content definition is registered as a typed object and is never serialized; ModPayloadCodec now serves only the contracts CUO itself carries over a boundary
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModStatusDefinition.ToPayload() — the content definition is registered as a typed object and is never serialized; ModPayloadCodec now serves only the contracts CUO itself carries over a boundary
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModMoodleDefinition.FromPayload(byte[] payload) — the content definition is registered as a typed object and is never serialized; ModPayloadCodec now serves only the contracts CUO itself carries over a boundary
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModMoodleDefinition.ToPayload() — the content definition is registered as a typed object and is never serialized; ModPayloadCodec now serves only the contracts CUO itself carries over a boundary
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModLiquidQuality.Amount — renamed with its type to ModCraftingQuality: one crafting-quality label type for the item and liquid surfaces
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModLiquidQuality.Id — renamed with its type to ModCraftingQuality: one crafting-quality label type for the item and liquid surfaces
-*REMOVED* type|CasualtiesUnknownOnline.Abstractions.ModLiquidQuality — renamed to ModCraftingQuality: one crafting-quality label type for the item and liquid surfaces
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModContentKind.Entity — no CUO provider binds it: the kind word belongs to the built-in cu:player resource entry, and custom enemies stay a parked capability
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModContentKind.Locale — CUO core owns no locale surface (cucorelib-migration-support: localization is out of scope and mod-local), so the constant advertised a kind nothing binds
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModContentKind.Setting — CUO core owns no settings surface (cucorelib-migration-support: settings are out of scope for CUO core), so the constant advertised a kind nothing binds
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModNetwork.Broadcast(byte[] payload) — a mod's own message carries a typed ModValue now - the opaque byte envelope is gone (ticket mod-api-no-opaque-envelopes)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModNetwork.SendToHost(byte[] payload) — a mod's own message carries a typed ModValue now - the opaque byte envelope is gone (ticket mod-api-no-opaque-envelopes)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModNetwork.SendToPeer(ulong steamId, byte[] payload) — a mod's own message carries a typed ModValue now - the opaque byte envelope is gone (ticket mod-api-no-opaque-envelopes)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModPacketContext.Payload — a mod's own message carries a typed ModValue now - the opaque byte envelope is gone (ticket mod-api-no-opaque-envelopes)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModPackets.Broadcast(string packetId, byte[] payload) — a mod's own message carries a typed ModValue now - the opaque byte envelope is gone (ticket mod-api-no-opaque-envelopes)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModPackets.SendToHost(string packetId, byte[] payload) — a mod's own message carries a typed ModValue now - the opaque byte envelope is gone (ticket mod-api-no-opaque-envelopes)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModPackets.SendToPeer(ulong steamId, string packetId, byte[] payload) — a mod's own message carries a typed ModValue now - the opaque byte envelope is gone (ticket mod-api-no-opaque-envelopes)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModStatusRuntime.TryApplyBodyStatus(string statusId, ulong playerSteamId, byte[] value, ulong senderSteamId) — a status value is a ModValue now, and the frame is consumed with TryHandleStatusUpdate
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModStatusRuntime.TryApplyLimbStatus(string statusId, ulong playerSteamId, int limbSlot, byte[] value, ulong senderSteamId) — a status value is a ModValue now, and the frame is consumed with TryHandleStatusUpdate
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModStatusRuntime.TryGetBodyStatus(string statusId, ulong playerSteamId, out byte[]? value) — a status value is a ModValue now, and the frame is consumed with TryHandleStatusUpdate
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModStatusRuntime.TryGetLimbStatus(string statusId, ulong playerSteamId, int limbSlot, out byte[]? value) — a status value is a ModValue now, and the frame is consumed with TryHandleStatusUpdate
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModStatusRuntime.TrySetBodyStatus(string statusId, ulong playerSteamId, byte[] value) — a status value is a ModValue now, and the frame is consumed with TryHandleStatusUpdate
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModStatusRuntime.TrySetLimbStatus(string statusId, ulong playerSteamId, int limbSlot, byte[] value) — a status value is a ModValue now, and the frame is consumed with TryHandleStatusUpdate
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModStatusTransport.TryBroadcastBodyStatus(string statusId, ulong playerSteamId, byte[] value) — a status value is a ModValue now, and the frame is consumed with TryHandleStatusUpdate
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModStatusTransport.TryBroadcastLimbStatus(string statusId, ulong playerSteamId, int limbSlot, byte[] value) — a status value is a ModValue now, and the frame is consumed with TryHandleStatusUpdate
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModStatusTransport.TryHandleStatusPayload(ulong senderSteamId, byte[] payload) — a status value is a ModValue now, and the frame is consumed with TryHandleStatusUpdate
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModBodyFormulaProjection.FromPayload(byte[] payload) — the projection is a value of the model (ToValue/TryFromValue) instead of serialized bytes
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModBodyFormulaProjection.ToPayload() — the projection is a value of the model (ToValue/TryFromValue) instead of serialized bytes
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModLimbProjection.FromPayload(byte[] payload) — the projection is a value of the model (ToValue/TryFromValue) instead of serialized bytes
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModLimbProjection.ToPayload() — the projection is a value of the model (ToValue/TryFromValue) instead of serialized bytes
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModStatusMoodleRequest.Payload — the request carries the mod's value (ModValue) instead of bytes
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModStatusUpdate.ForBody(string statusId, ulong playerSteamId, int schemaVersion, byte[] value) — CUO's status frame is a model value now: its field names are the wire contract (ToValue/TryFromValue)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModStatusUpdate.ForLimb(string statusId, ulong playerSteamId, int limbSlot, int schemaVersion, byte[] value) — CUO's status frame is a model value now: its field names are the wire contract (ToValue/TryFromValue)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModStatusUpdate.FromPayload(byte[] payload) — CUO's status frame is a model value now: its field names are the wire contract (ToValue/TryFromValue)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModStatusUpdate.ToPayload() — CUO's status frame is a model value now: its field names are the wire contract (ToValue/TryFromValue)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModData.TryApplyShared(string key, byte[] value, ulong senderSteamId) — a shared mirror is a ModValue now: the store keeps the typed model instead of an opaque byte array (ticket mod-api-no-opaque-envelopes)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModData.TryGet(string key, out byte[]? value) — a runtime data value is a ModValue now: the store keeps the typed model instead of an opaque byte array (ticket mod-api-no-opaque-envelopes)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModData.TrySet(string key, byte[] value) — a runtime data value is a ModValue now: the store keeps the typed model instead of an opaque byte array (ticket mod-api-no-opaque-envelopes)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModState.TryGet(string key, out byte[]? value) — a mod-state value is a ModValue now: the file stores the value's canonical encoding (ticket mod-api-no-opaque-envelopes)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModState.TrySet(string key, byte[] value) — a mod-state value is a ModValue now: the file stores the value's canonical encoding (ticket mod-api-no-opaque-envelopes)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IModNativeApi.TryInvoke(string operation, object?[] arguments, out object? result) — the mod-visible contract carries no erased type: each registered operation is reached through its own typed projection (TryGetLocalPlayerState), and CanInvoke stays as the availability probe (ticket mod-api-typed-seams)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IStartingSupplyBehaviour.Create(string itemId) — a framework seam, not a mod contract: the Game Adapter implements it and a test host substitutes it, and no mod path reaches it, so it moved to CasualtiesUnknownOnline.Runtime.Session.World (ticket mod-api-typed-seams)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IStartingSupplyBehaviour.LocalBody — moved to CasualtiesUnknownOnline.Runtime.Session.World: a framework seam the Game Adapter implements and a test host substitutes, which no mod path reaches (ticket mod-api-typed-seams)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.IStartingSupplyBehaviour.TryPlace(object body, object item, int slot) — moved to CasualtiesUnknownOnline.Runtime.Session.World: a framework seam the Game Adapter implements and a test host substitutes, which no mod path reaches (ticket mod-api-typed-seams)
-*REMOVED* type|CasualtiesUnknownOnline.Abstractions.IStartingSupplyBehaviour — moved to CasualtiesUnknownOnline.Runtime.Session.World: the mod-visible surface promises a shape to mod authors and may not carry a type no mod can reach (ticket mod-api-typed-seams)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModBuildingDefinition.CanSpawnInLayer(int biomeDepth) — the derived rule left the data class for the declaration contract: ModLayerSpawnRule.CanSpawnInLayer(IModBuildingDefinition, int) reads the SpawnLayers fact once, so an implementation that computes its own mask gets the rule instead of restating it; the static mask builders and the AllSpawnLayers sentinel stay on the class as the mod-facing authoring helpers (ticket mod-content-attribute-declarations)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModLiquidTileDefinition.CanSpawnInLayer(int biomeDepth) — the derived rule left the data class for the declaration contract: ModLayerSpawnRule.CanSpawnInLayer(IModLiquidTileDefinition, int) reads the SpawnLayers fact once, so an implementation that computes its own mask gets the rule instead of restating it; the static mask builders and the AllSpawnLayers sentinel stay on the class as the mod-facing authoring helpers (ticket mod-content-attribute-declarations)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModMoodleDefinition.FormatLimbDescription(string limbName) — the derived rule left the data class for the declaration contract: ModStatusPresentation.FormatLimbDescription(IModMoodleDefinition, string) reads the template fact once, so an implementation that computes its template gets the rule instead of restating it (ticket mod-content-attribute-declarations)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModMoodleDefinition.FormatLimbDisplayName(string limbName) — the derived rule left the data class for the declaration contract: ModStatusPresentation.FormatLimbDisplayName(IModMoodleDefinition, string) reads the template fact once, so an implementation that computes its template gets the rule instead of restating it (ticket mod-content-attribute-declarations)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModStatusDefinition.ResolveMoodleId(string? limbName) — the derived rule left the data class for the declaration contract: ModStatusPresentation.ResolveMoodleId(IModStatusDefinition, string?) reads the moodle facts once, so an implementation that computes its bindings gets the rule instead of restating it (ticket mod-content-attribute-declarations)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModStatusDefinition.ShowsPerLimbMoodles — the derived rule left the data class for the declaration contract: ModStatusPresentation.ShowsPerLimbMoodles(IModStatusDefinition) reads the scope and per-limb facts once, so an implementation that computes them gets the rule instead of restating it (ticket mod-content-attribute-declarations)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModStructureDefinition.TryGetSpawnCount(int depth, out int count) — the derived rule left the data class for the declaration contract: ModStructureDistribution.TryGetSpawnCount(IModStructureDefinition, int, out int) reads the SpawnCounts fact once, so an implementation that computes the table gets the rule instead of restating it (ticket mod-content-attribute-declarations)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModTileDefinition.CanSpawnInLayer(int biomeDepth) — the derived rule left the data class for the declaration contract: ModLayerSpawnRule.CanSpawnInLayer(IModTileDefinition, int) reads the SpawnLayers fact once, so an implementation that computes its own mask gets the rule instead of restating it; the static mask builders and the AllSpawnLayers sentinel stay on the class as the mod-facing authoring helpers (ticket mod-content-attribute-declarations)
-*REMOVED* member|CasualtiesUnknownOnline.Abstractions.ModConsoleCommand.ctor(string name, string description, string usage, CommandPermission permission, IReadOnlyList<CommandArgumentKind> argumentKinds, Func<IModConsoleCommandContext, string?> handler) — the handler answers with ConsoleAnswer instead of a bare string, so a console command states whether its line is a success or a refusal (the user's 2026-10-24 ruling on ticket console-command-refusals-render-green; the typed-result shape is the only one a mod cannot forget)

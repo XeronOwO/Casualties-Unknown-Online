@@ -43,7 +43,7 @@ public class ModConsoleCommandTests
 
 		Assert.Contains(console.Lines, l => l.Text == "console:hello world");
 		Assert.Contains(mod.ConsoleExecutions, e => e.Name == "cping"
-			&& e.Arguments.SequenceEqual(["hello", "world"])
+			&& e.Arguments.SequenceEqual(["hello world"])
 			&& e.LocalSteamId == HostId);
 	}
 
@@ -116,7 +116,7 @@ public class ModConsoleCommandTests
 		});
 		Assert.True(CommandMod(host).Context!.ConsoleCommands.Register(new ConsoleCommandDefinition(
 			"cstate", "Complete a state", _ => ConsoleAnswer.Silent,
-			parameters: [new ConsoleCommandParameter("state", completer, "test.commands.state")])));
+			syntax: [new(CommandArgument.Value("state", completer: completer, hintKey: "test.commands.state"))])));
 		var session = new ConsoleInputSession(
 			host.Services.GetRequiredService<ICommandControl>(), host.Services.GetRequiredService<ICommandCompletionSource>());
 		session.Open();

@@ -18,40 +18,9 @@ internal sealed class WireSurfaceScan
 	internal required IReadOnlyList<string> Lines { get; init; }
 }
 
-/// <summary>What the derived surface and the recorded baseline disagree about, by key.</summary>
-internal sealed class WireSurfaceComparison
-{
-	internal required IReadOnlyList<string> Added { get; init; }
-
-	internal required IReadOnlyList<string> Removed { get; init; }
-
-	internal required IReadOnlyList<string> Changed { get; init; }
-
-	internal bool IsClean => Added.Count == 0 && Removed.Count == 0 && Changed.Count == 0;
-
-	internal string Describe()
-	{
-		var lines = new List<string>();
-		lines.AddRange(Added.Select(line => $"added:   {line}"));
-		lines.AddRange(Removed.Select(line => $"removed: {line}"));
-		lines.AddRange(Changed.Select(line => $"changed: {line}"));
-		return lines.Count == 0 ? "the surface is clean" : string.Join(Environment.NewLine, lines);
-	}
-}
-
 /// <summary>
-/// Derives the CUO wire surface from the protocol declarations and keeps it beside the protocol version.
-/// <para>
-/// The wire is what protobuf reads: the <c>[ProtoContract]</c> types, their <c>[ProtoMember]</c> tags and types,
-/// the enums whose numbers ride inside messages, and the <c>NetMsg</c> ids. Names, doc comments, log text and
-/// declaration order are not part of it — a rename is not a wire change, a retag is.
-/// </para>
-/// <para>
-/// The drift comparison is INERT while <c>ProtocolVersion.Current</c> is declared as the identifier
-/// <c>UnreleasedBaseline</c> (decision 241's freeze). The release changes that initializer to a literal, which is
-/// the release day's deliberate act; from then on a surface move must land with the matching baseline and version
-/// change or the gate fails naming the lines.
-/// </para>
+/// Snapshot the current message ids, protobuf types and tags, and enum values. The pre-release
+/// freeze applies to the handshake version, not to these declarations (decision 241).
 /// </summary>
 internal static class WireSurfaceGate
 {
@@ -59,8 +28,6 @@ internal static class WireSurfaceGate
 
 	/// <summary>Where an out-of-date derivation is written for review; never compared, never committed.</summary>
 	internal const string CandidatePath = "artifacts/wire-surface/wire-surface-baseline.txt";
-
-	internal const string VersionSourcePath = "src/CasualtiesUnknownOnline.Runtime/Protocol/ProtocolVersion.cs";
 
 	internal const string ProtocolDirectory = "src/CasualtiesUnknownOnline.Runtime/Protocol";
 
@@ -173,14 +140,11 @@ internal static class WireSurfaceGate
 
 		var builder = new StringBuilder();
 		builder.AppendLine("# CUO wire surface baseline — derived from the protocol declarations by WireSurfaceGate; do not edit by hand.");
-		builder.AppendLine("# Gate: WireSurfaceGateTests. The protocol version is read from ProtocolVersion.Current at gate time and never copied here.");
 		builder.AppendLine("# One entry per line, '|'-separated; a leading '#' starts a comment.");
 		builder.AppendLine("#   id|<NetMsg name>=<number>");
 		builder.AppendLine("#   msg|<type>");
 		builder.AppendLine("#   member|<type>|<tag>|<wire type>|<cardinality>[|<dataformat>]");
 		builder.AppendLine("#   enum|<type>|<value>=<number>");
-		builder.AppendLine("# A removal deletes the line AND adds a tombstone, '*REMOVED* <key> — <reason>'.");
-		builder.AppendLine("# The pre-release freeze keeps the drift comparison inert until Current stops naming UnreleasedBaseline (decision 241).");
 		builder.AppendLine();
 
 		foreach (var line in sorted)
@@ -191,49 +155,8 @@ internal static class WireSurfaceGate
 		return builder.ToString();
 	}
 
-	internal static WireSurfaceComparison Compare(string derivedText, string baselineText)
-	{
-		var derived = ParseEntries(derivedText);
-		var baseline = ParseEntries(baselineText);
-
-		var added = derived
-			.Where(entry => !baseline.ContainsKey(entry.Key))
-			.Select(entry => entry.Value)
-			.ToList();
-
-		var removed = baseline
-			.Where(entry => !derived.ContainsKey(entry.Key))
-			.Select(entry => entry.Value)
-			.ToList();
-
-		var changed = derived
-			.Where(entry => baseline.TryGetValue(entry.Key, out var recorded)
-				&& !string.Equals(recorded, entry.Value, StringComparison.Ordinal))
-			.Select(entry => entry.Value)
-			.ToList();
-
-		return new WireSurfaceComparison { Added = added, Removed = removed, Changed = changed };
-	}
-
-	internal static bool IsInert() => !IsArmedFor(File.ReadAllText(RepositoryPaths.File(VersionSourcePath)));
-
-	internal static bool IsArmedFor(string versionSourceText)
-	{
-		var root = Parse(versionSourceText);
-		var protocolVersion = root.DescendantNodes()
-			.OfType<ClassDeclarationSyntax>()
-			.FirstOrDefault(type => string.Equals(type.Identifier.ValueText, "ProtocolVersion", StringComparison.Ordinal))
-			?? throw new InvalidOperationException("ProtocolVersion is missing — the arming surface is stale, not clean");
-
-		var current = protocolVersion.Members
-			.OfType<FieldDeclarationSyntax>()
-			.SelectMany(field => field.Declaration.Variables)
-			.FirstOrDefault(variable => string.Equals(variable.Identifier.ValueText, "Current", StringComparison.Ordinal))
-			?? throw new InvalidOperationException("ProtocolVersion.Current is missing — the arming surface is stale, not clean");
-
-		return current.Initializer?.Value is not IdentifierNameSyntax identifier
-			|| !string.Equals(identifier.Identifier.ValueText, "UnreleasedBaseline", StringComparison.Ordinal);
-	}
+	internal static bool Matches(WireSurfaceScan scan, string snapshot) =>
+		string.Equals(Render(scan), snapshot.ReplaceLineEndings(), StringComparison.Ordinal);
 
 	internal static void EmitForReview(WireSurfaceScan scan)
 	{
@@ -401,44 +324,6 @@ internal static class WireSurfaceGate
 	{
 		var separator = line.IndexOf('|');
 		return separator >= 0 ? line[..separator] : line;
-	}
-
-	private static Dictionary<string, string> ParseEntries(string text)
-	{
-		var entries = new Dictionary<string, string>(StringComparer.Ordinal);
-
-		foreach (var raw in text.Split('\n'))
-		{
-			var line = raw.TrimEnd('\r');
-			if (line.Length == 0
-				|| line.StartsWith('#')
-				|| line.StartsWith("*REMOVED*", StringComparison.Ordinal))
-			{
-				continue;
-			}
-
-			entries[KeyOf(line)] = line;
-		}
-
-		return entries;
-	}
-
-	private static string KeyOf(string line)
-	{
-		var parts = line.Split('|');
-		return parts[0] switch
-		{
-			"id" => "id|" + BeforeEquals(parts[1]),
-			"enum" => "enum|" + parts[1] + "|" + BeforeEquals(parts[2]),
-			"member" => "member|" + parts[1] + "|" + parts[2],
-			_ => line,
-		};
-	}
-
-	private static string BeforeEquals(string text)
-	{
-		var separator = text.IndexOf('=');
-		return separator >= 0 ? text[..separator] : text;
 	}
 
 	private static SyntaxNode Parse(string source) =>

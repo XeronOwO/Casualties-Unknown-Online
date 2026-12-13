@@ -111,7 +111,7 @@ thread, every stage exception-isolated. `IModContext` is what `Bind` receives:
 | `StatusRuntime` | runtime per-player/per-limb mod status values. |
 | `MoodleRuntime` | local per-status moodle-presentation resolvers. |
 | `BuildingRuntime` | per-mod building prefab/instance hooks. |
-| `Ui` | local immediate-mode mod UI windows. |
+| `Ui` | local floating windows and [native settings sections](../how-to/add-a-ui-panel.md) (`RegisterLayout`, experimental). |
 | `Content` | mod content registration. |
 | `LiquidEffects` | mod-authored effect functions for the liquid content this mod registered (**experimental**). |
 | `ContentOwners` | framework-wide content-ownership lookup. |

@@ -4,54 +4,69 @@
 
 ---
 
-**After this page** your mod registers an in-game console command a player can find, complete and read: one that runs in
-the player's own game, and one that runs on the host. Read [Your first mod](../start/your-first-mod.md) first.
+**After this page** your [mod](../reference/glossary.md) can register a slash command whose completion and argument checks agree, then answer in the player's language.
 
-## The two recipes, and how to choose
+**Intermediate.** Start with [Your first mod](../start/your-first-mod.md). Use `CasualtiesUnknownOnline.Abstractions` and put the registrations in `Bind(IModContext context)`. The examples below are adapted from [ExampleConsoleCommands.cs](../../../src/CasualtiesUnknownOnline.ModExample/ExampleConsoleCommands.cs) with the handlers inlined. Use the sample as it stands or adapt the names and catalogue prefix for your own mod. Do not register a command twice.
 
-A console command is an `ICommandDefinition` registered through `context.ConsoleCommands`. Its **scope** decides where the
-handler runs:
+## Choose where the command runs
 
-| Scope | The handler runs in | Use it for |
-|---|---|---|
-| `CommandScope.Local` (default) | the client that typed the line | a command about that client's own view: a panel, a local diagnostic, a client-side toggle |
-| `CommandScope.HostRelayed` | the HOST, on its copy of the mod | anything that changes the shared world or needs the host's authority |
+Declare `ModPermission.RegisterLocalCommand` on `[CuoMod]` for **both** scopes of `context.ConsoleCommands`. The scope chooses where the handler runs; the permission chooses who can request it.
 
-A `HostRelayed` command needs the mod installed on **both** sides, because the host must know the definition to run it; the
-handshake already refuses a session whose mod versions disagree, so "both sides have it" is checked at join time.
+| `scope` | Where the handler runs |
+|---|---|
+| `CommandScope.Local` (default) | In the game of the player who typed the command. Use it for local settings or diagnostics. |
+| `CommandScope.HostRelayed` | On the [host](../reference/glossary.md). Register the definition on both sides. Use `NetworkMode.Synchronized` to require the mod at join time. |
 
-## Recipe 1 — a local command with a preset completer
+`permission` defaults to `CommandPermission.Anyone`. `HostOnly` refuses guests and requires the mod to declare `ModPermission.ExecuteHostAction` as well. `Cheat` checks the host's cheat setting and, for guests, the host's list of allowed players. See [Permissions and what they protect](../internals/permissions-and-security.md).
+
+## Declare the accepted arguments
+
+Each `CommandSyntax` is one sequence **after** the command name. Here the colour determines which sizes the player can complete and submit:
 
 ```csharp
 context.ConsoleCommands.Register(new ConsoleCommandDefinition(
-	"exampleweight",
-	"Set the weight the Example Dressing reports",
-	invocation => SetWeight(invocation),
-	parameters:
-	[
-		new ConsoleCommandParameter(
-			"weight",
-			new FixedChoiceCompleter("0.5", "1"),
-			hintKey: "cuo.example.weight.hint"),
-	],
-	aliases: ["eweight"],
-	usage: "/exampleweight <weight>"));
+    "exampledress", "Choose a colour and size", ctx =>
+    {
+        var colour = ctx.Arguments[0].ToLowerInvariant();
+        var size = ctx.Arguments[1].ToLowerInvariant();
+        return ConsoleAnswer.Ok($"dressed the example in {colour} ({size})",
+            "cuo.example.dress.ok", colour, size);
+    },
+    syntax:
+    [
+        new(CommandArgument.Literal("red"), CommandArgument.Choice("size", "small", "large")),
+        new(CommandArgument.Literal("green"), CommandArgument.Literal("medium")),
+        new(CommandArgument.Literal("blue"), CommandArgument.Choice("size", "tiny", "huge")),
+    ],
+    usage: "/exampledress <colour> <size>"));
 ```
 
-- **Parameters answer in this order:** the parameter's own `IArgumentCompleter`, then the shipped completers
-  (`FixedChoiceCompleter`, `DelegateCompleter`), then the framework source its `Kind` declares (`Selector`, `ResourceLocation`,
-  `PlayerOrSteamId`, …). A mod that only wants "a member name" declares the kind and writes no completion code.
-- **The completer sees what was already typed:** `ICompletionContext.Arguments` holds the accepted arguments, so argument N
-  may depend on argument N-1.
-- **`hintKey`** is the grey sentence drawn beside the candidate; it is a key **your mod** owns (next section).
+Completion merges the matching branches in declaration order and removes duplicate candidates. Submission uses the first complete match. No match means a usage error before the handler runs. Put specific branches before an unrestricted one.
 
-### Complete a structured argument in stages
+| Declaration | What the handler gets |
+|---|---|
+| `Literal("red")` or `Choice("size", "small", "large")` | Only the listed values. Matching ignores case; `Arguments` includes the literal and preserves the player's spelling. |
+| `Value("name")` | One argument. For example, `"two words"` becomes `two words` without the surrounding quotes. |
+| `RemainingText("text")` | One final argument from its first token to the end of the line, including quotes, internal spaces and trailing spaces. |
+| `Literal("all").Optional()` | The argument only if supplied. Only trailing arguments can be optional. |
 
-For a prefix, set `CommandCompletion.ResetCycle` (experimental) so the next Tab asks for choices at the new position.
-Return the entire token each time. Leave the flag off for final values so Tab cycles between them.
+Omitting `syntax` accepts **no arguments**. Include `new CommandSyntax()` among the alternatives to allow a bare command as well as longer forms. `usage` is display text, not a parser. The command name and aliases do not appear in `ctx.Arguments`.
+
+## Suggest values without restricting them
+
+The sample's `/exampleweight` (alias `/eweight`) suggests `0.5` and `1` but also accepts `0.75`. Its argument is:
 
 ```csharp
-var state = new ConsoleCommandParameter("state", new DelegateCompleter(ctx => ctx.Partial switch
+var weight = CommandArgument.Value("weight", CommandArgumentKind.Number,
+    new FixedChoiceCompleter("0.5", "1"));
+```
+
+Use `syntax: [new CommandSyntax(weight)]`. The handler must still parse and range-check the number. Without a custom completer, `Kind` selects a framework source such as `Selector` or `ResourceLocation`. A custom completer replaces that source even if it returns no candidates. `hintKey` on `Value` supplies a default hint for custom candidates that lack their own.
+
+For a structured value, return the **whole replacement token**. `ICompletionContext.Arguments` contains the preceding arguments; `Partial` is the current prefix. Set `ResetCycle` on intermediate steps and `verbatim: true` when the token needs no automatic quoting:
+
+```csharp
+var state = CommandArgument.Value("state", completer: new DelegateCompleter(ctx => ctx.Partial switch
 {
     "" => [new CommandCompletion("{", verbatim: true) { ResetCycle = true }],
     "{" => [new CommandCompletion("{Mode:", verbatim: true) { ResetCycle = true }],
@@ -60,79 +75,47 @@ var state = new ConsoleCommandParameter("state", new DelegateCompleter(ctx => ct
 }));
 ```
 
-Use `parameters: [state]` in the definition. Starting at an empty argument, successive Tabs insert `{`, then `{Mode:`,
-then `{Mode:calm}` and `{Mode:rough}`. `verbatim` controls quoting independently of `ResetCycle`.
+With `syntax: [new CommandSyntax(state)]`, Tab advances through `{` and `{Mode:` before cycling between the two final values. The handler still needs to validate the structure.
 
-## Recipe 2 — a command that runs on the host, answered in the reader's language
+## Answer a guest in their language
+
+Register the catalogues on both sides. The sample embeds [English](../../../src/CasualtiesUnknownOnline.ModExample/Localization/en.json) and [Chinese](../../../src/CasualtiesUnknownOnline.ModExample/Localization/zh.json) JSON and reads them in [SampleCatalogues.cs](../../../src/CasualtiesUnknownOnline.ModExample/SampleCatalogues.cs). Here is the same host reply with inline catalogues for mod ID `cuo.example`:
 
 ```csharp
 context.Localisation.RegisterCatalog("en", """{ "cuo.example.hostecho.answer": "the host answered {0}: {1}" }""");
-context.Localisation.RegisterCatalog("zh", """{ "cuo.example.hostecho.answer": "<the same sentence, written in Chinese>" }""");
+context.Localisation.RegisterCatalog("zh", """{ "cuo.example.hostecho.answer": "主机回答 {0}：{1}" }""");
 
 context.ConsoleCommands.Register(new ConsoleCommandDefinition(
-	"examplehost",
-	"Ask the HOST to echo a line",
-	invocation => ConsoleAnswer.Ok(
-		$"host echo for {invocation.RequesterSteamId}: {string.Join(" ", invocation.Arguments)}",
-		"cuo.example.hostecho.answer",
-		invocation.RequesterSteamId.ToString(),
-		string.Join(" ", invocation.Arguments)),
-	scope: CommandScope.HostRelayed,
-	parameters: [new ConsoleCommandParameter("text")],
-	usage: "/examplehost <text>"));
+    "examplehost", "Ask the host to echo a line", ctx =>
+    {
+        var text = ctx.Arguments[0];
+        return ConsoleAnswer.Ok($"host echo for {ctx.RequesterSteamId}: {text}",
+            "cuo.example.hostecho.answer", ctx.RequesterSteamId.ToString(), text);
+    },
+    scope: CommandScope.HostRelayed,
+    syntax: [new(CommandArgument.RemainingText("text"))],
+    usage: "/examplehost <text>"));
 ```
 
-- **The answer is a key plus arguments, and the TEXT is the fallback.** The member's client renders the key from the mod's
-  catalogue, so a Chinese member reads Chinese after an English author typed the sentence once. The text stays for the log and
-  for a client whose catalogue lacks the entry.
-- **`RequesterSteamId` is the player who typed**, even though the host ran the handler — a message that says "you" means the
-  player, not the machine.
-- **The reply is asynchronous.** The member's call returns before the answer; it prints when the answer arrives. Do not expect
-  the line in `Lines` on the same frame.
-- **Your catalogue must live under your own id.** Every key starts with the mod id plus a dot; a catalogue with one foreign key
-  is refused **as a whole**, and a mod can never overwrite a framework sentence.
-- **Translate help and completion together.** Register `<modId>.cmd.<name>.desc` and `<modId>.cmd.<name>.usage` using the canonical command name, not an alias. An explicit `descriptionKey` replaces the default description key. Missing entries fall back independently to `description` and `usage`. Translate placeholders, but keep literal command words unchanged.
+The guest sends the bound arguments, at most 16, each at most 256 UTF-16 code units. The host checks permissions and syntax again without splitting the text. `RequesterSteamId` identifies the player who asked. The guest renders the answer when it arrives. `ConsoleAnswer.Refused(text, key, args)` uses the same fallback text and catalogue mechanism for errors.
 
-## Ship the sentences as data
+## Troubleshooting
 
-The sample embeds one file per language beside the code and registers them at bind time, so a translator edits JSON instead of
-C#:
-
-```text
-Localization/en.json   { "cuo.example.hostecho.answer": "the host answered {0}: {1}" }
-Localization/zh.json   { "cuo.example.hostecho.answer": "<the same sentence, written in Chinese>" }
-```
-
-Add them to the project as embedded resources and read them in `Bind`:
-
-```csharp
-using var stream = typeof(MyMod).Assembly.GetManifestResourceStream("My.Mod.Localization.en.json");
-using var reader = new StreamReader(stream!);
-context.Localisation.RegisterCatalog("en", reader.ReadToEnd());
-```
-
-## Traps
-
-- **A refused registration is logged, not thrown.** A malformed table or a foreign key leaves the mod running with the sentence
-  falling back to its text — check the log after the first run.
-- **Do not print player-visible text from the handler directly.** Return `ConsoleAnswer.Ok(text, key, args)`; `Refused` works
-  the same way and prints in the error colour.
-- **A parameter's `Kind` is the fallback, not the promise.** If the completion is wrong for your argument, give the parameter its
-  own completer instead of overriding the framework's.
-- **Aliases claim words too.** A duplicate name or alias is refused at registration with the reason.
+- Check the return value of `Register`. Missing permissions, duplicate names or aliases, and invalid syntax return `false` and log the reason. A `Choice` needs distinct, nonblank values, ignoring case.
+- `RegisterCatalog` rejects an entire malformed table or one containing a key outside `<modId>.`. Use `<modId>.cmd.<name>.desc` and `<modId>.cmd.<name>.usage` for help, with the canonical name, not the alias. `descriptionKey` overrides the description key. Missing translations fall back independently to `description` and `usage`. Keep literal command words unchanged.
 
 ## Check that it worked
 
-Open the console (`/`), type the command's name and a space: the list shows what the parameter offers, and Tab completes it.
-Run it from a member's client for the `HostRelayed` recipe: the HOST's log names the requester, and the member's console shows
-the answer rendered from the mod's catalogue in the member's own language.
+1. In the sample, enter `/exampledress red` and a space. Tab should offer only `small` and `large`. Submit `/exampledress red medium` and check for a usage error.
+2. Run `/help eweight` and `/eweight 0.75` to check alias lookup and an unlisted weight.
+3. From a guest, submit `/examplehost hello   "abc"`. Check that the reply names the guest, preserves the three spaces and quotes, and uses the guest's language.
 
 ## Related reading
 
-- [Declare permissions and host commands](declare-permissions-and-commands.md) — the flags, and the older host-command surface
-- [The sample mod](../start/your-first-mod.md) — the code these recipes are cut from
-- [Reference: the mod API](../reference/mod-api.md) — `ConsoleCommands`, `Localisation`, and every member of each
-- [Terminology](../reference/glossary.md) — host-relayed, definition, completer
+- [Your first mod](../start/your-first-mod.md)
+- [Declare permissions and host commands](declare-permissions-and-commands.md)
+- [Mod API reference](../reference/mod-api.md)
+- [Command syntax tests](../../../tests/CasualtiesUnknownOnline.Tests/Mods/ModCommandSyntaxTests.cs)
 
 ---
 

@@ -34,7 +34,7 @@ namespace CasualtiesUnknownOnline.ModExample;
 /// </summary>
 [CuoMod("cuo.example.machine", "CUO Example Machine", "0.1.0",
 	NetworkMode = NetworkMode.Synchronized,
-	Permissions = ModPermission.SendNetworkMessage | ModPermission.RegisterCommand)]
+	Permissions = ModPermission.SendNetworkMessage | ModPermission.RegisterLocalCommand)]
 public sealed class ExampleMachineMod : ICuoMod
 {
 	/// <summary>The guest → host use report.</summary>
@@ -70,12 +70,7 @@ public sealed class ExampleMachineMod : ICuoMod
 			"machineuse",
 			"Report a use of the example machine to the host",
 			UseFromConsole,
-			parameters:
-			[
-				new ConsoleCommandParameter(
-					"amount",
-					new FixedChoiceCompleter("1", "2", "3", "4", "5", "6", "7", "8", "9", "10")),
-			],
+			syntax: [new(CommandArgument.Choice("amount", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10"))],
 			usage: "/machineuse <1-10>"));
 
 		context.Logger.LogInformation("[Machine] bound (charge {Charge}, packets {Use}/{State}).",

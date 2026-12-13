@@ -4,9 +4,9 @@ using System.Collections.Generic;
 namespace CasualtiesUnknownOnline.Abstractions;
 
 /// <summary>
-/// The local mod UI surface (Phase 4 Mod API). A mod registers one or more
-/// immediate-mode windows that CUO draws on the game's UI layer; the mod then
-/// renders control calls through <see cref="IModUiWindow"/> each frame.
+/// The local mod UI registry. A mod may register floating windows via
+/// <see cref="Register"/> and native settings sections via <see cref="RegisterLayout"/>.
+/// The two kinds share ids within this mod, and are drawn only while visible.
 ///
 /// This surface is deliberately LOCAL-ONLY: it draws on the local client and
 /// never touches network, session, or game-authoritative state, so every mod is
@@ -24,12 +24,20 @@ public interface IModUi
 	/// </summary>
 	bool Register(string id, string title, Action<IModUiWindow> draw);
 
-	/// <summary>Remove a previously registered window by id. Returns false when no such id exists.</summary>
+	/// <summary>
+	/// Register a section built each frame the Mods page is visible. The tab appears while
+	/// any section is registered. Returns false for an empty id or title, a null callback
+	/// or a duplicate id. Register during <see cref="ICuoMod.Bind"/>.
+	/// </summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	bool RegisterLayout(string id, string title, Action<IModUiLayout> draw);
+
+	/// <summary>Remove a window or section by id. Returns false when no such id exists.</summary>
 	bool Unregister(string id);
 
-	/// <summary>True when a window with this exact id is registered by this mod.</summary>
+	/// <summary>True when a window or section with this exact id is registered by this mod.</summary>
 	bool IsRegistered(string id);
 
-	/// <summary>A snapshot of the registered window ids for this mod (copy — safe to hold).</summary>
+	/// <summary>A snapshot of this mod's registered window and section ids.</summary>
 	IReadOnlyCollection<string> WindowIds { get; }
 }

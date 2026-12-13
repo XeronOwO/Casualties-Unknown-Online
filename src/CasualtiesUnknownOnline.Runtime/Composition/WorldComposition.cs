@@ -68,7 +68,6 @@ internal static class WorldComposition
 			p.GetRequiredService<RuntimeEntityChannel>(),
 			p.GetRequiredService<TradeChannel>(),
 			p.GetRequiredService<SpeechChannel>(),
-			p.GetRequiredService<ChatChannel>(),
 			p.GetRequiredService<LocationPingChannel>(),
 			p.GetRequiredService<SpectatorNoticeChannel>(),
 			p.GetService<INativeWorldFacts>(),

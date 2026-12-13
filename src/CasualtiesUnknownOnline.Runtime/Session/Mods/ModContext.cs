@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.Runtime.Localization;
@@ -140,8 +139,9 @@ internal sealed class ModContext(
 
 	internal ModCommandService.ModCommandAdapter CommandAdapter => _commands;
 
-	internal IReadOnlyList<ModUiWindow> UiWindows =>
-		[.. _ui.Windows.Select(w => new ModUiWindow(_manifest.Id, w.Id, w.Title, w.Draw))];
+	internal IReadOnlyList<ModUiWindow> UiWindows => _ui.Windows;
+
+	internal IReadOnlyList<ModUiSection> UiLayouts => _ui.Layouts;
 
 	// Events are only +=/-=-able from outside the declaring type — the
 	// lifecycle fires through these.

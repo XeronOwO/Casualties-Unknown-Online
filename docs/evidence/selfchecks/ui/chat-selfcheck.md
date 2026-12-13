@@ -44,7 +44,7 @@ distortion, no server announcements — those stay future work.
 |---|---|
 | `NetMsg` / `ChatMsg` / `ProtocolVersion` | New `Chat = 109`, message type, v36 |
 | `ChatChannel` | New wire channel in `Runtime.Session.World` |
-| `IWorldControl` / `WorldService` / partial | Exposes `SendChat`, `BroadcastChat`, `ChatReceived` |
+| `ChatChannel` | Routes public chat and direct messages independently of world state |
 | `ChatHandler` | New `[PacketHandler(NetMsg.Chat)]`; host validates + relays |
 | `ChatService` / `ChatPolicy` / `ChatLine` / `IChatControl` | New Runtime chat domain |
 | `Plugin` | Resolves `IChatControl`, passes it to the overlay |

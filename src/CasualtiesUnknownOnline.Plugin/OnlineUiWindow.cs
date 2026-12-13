@@ -55,7 +55,13 @@ internal sealed class OnlineUiWindow
 		actions[OnlineUiControlIds.WindowClose] = _ => _state.Visible = false;
 
 		var page = new OnlineUiPageBuilder(ctx, actions);
-		BuildTabs(page);
+		var layouts = ctx.ModUi.Layouts;
+		if (layouts.Count == 0 && _state.Page == OnlineUiPage.Mods)
+		{
+			_state.Page = OnlineUiPage.Preferences;
+		}
+
+		BuildTabs(page, layouts.Count > 0);
 		switch (_state.Page)
 		{
 			case OnlineUiPage.Home:
@@ -76,12 +82,15 @@ internal sealed class OnlineUiWindow
 			case OnlineUiPage.Preferences:
 				OnlineUiPreferencesDrawer.Build(ctx, page);
 				break;
+			case OnlineUiPage.Mods:
+				page.ModSections(layouts);
+				break;
 		}
 
 		return new OnlineUiWindowModel(ctx.T("window.title"), page.Tabs, page.Rows);
 	}
 
-	private void BuildTabs(OnlineUiPageBuilder page)
+	private void BuildTabs(OnlineUiPageBuilder page, bool hasLayouts)
 	{
 		BuildTab(page, OnlineUiPage.Home, "tab.home", page.T("tab.home"));
 		BuildTab(page, OnlineUiPage.Players, "tab.players", page.T("tab.players"));
@@ -89,6 +98,10 @@ internal sealed class OnlineUiWindow
 		BuildTab(page, OnlineUiPage.Admin, "tab.admin", page.T("tab.admin"));
 		BuildTab(page, OnlineUiPage.Worlds, "tab.worlds", page.T("tab.worlds"));
 		BuildTab(page, OnlineUiPage.Preferences, "tab.preferences", page.T("tab.preferences"));
+		if (hasLayouts)
+		{
+			BuildTab(page, OnlineUiPage.Mods, "tab.mods", page.T("tab.mods"));
+		}
 	}
 
 	private void BuildTab(OnlineUiPageBuilder page, OnlineUiPage target, string id, string label) =>

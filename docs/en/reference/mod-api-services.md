@@ -56,17 +56,19 @@ context.Ui.Register("status", "My Mod Status", window =>
 context.Ui.Unregister("status");
 ```
 
-- **Scope**: `IModUi` is a per-mod, local-only immediate-mode window registry. A mod registers an id,
-  a title and a draw callback in `Bind`; CUO invokes the callback every frame and the Unity plugin owns
-  all IMGUI/Unity details.
+- **Scope**: `IModUi` is a per-mod, local-only UI registry. Register an id, title and draw callback in
+  `Bind`. CUO invokes the callback while its surface is visible. Unity types stay inside CUO.
 - **No permission**: a UI window cannot touch network, session or game-authoritative state by itself,
   so every network mode may use it. Shared UI state still flows through `IModNetwork` /
   `IModCommands`; the window only projects that state locally.
-- **Control alphabet**: `Label`, `Button` (returns true on click), `TextField` (returns the edited
-  value; the mod owns persistence) and `Separator`. The set is deliberately tiny — no Unity types leak
-  into `CUO.Abstractions`.
+- **Floating window**: `Register` passes `IModUiWindow` with `Label`, `Button` (true on click),
+  `TextField` (returns the edited text) and `Separator`.
+- **Native section (experimental)**: `context.Ui.RegisterLayout(id, title, draw)` adds a section to the
+  [Mods page](../how-to/add-a-ui-panel.md), which appears on demand.
+  `IModUiLayout` offers `Row`, `Label`, `Button`, `TextField`, `Toggle`, `Dropdown` and `Slider`.
+  Supply unique control ids per section and retain changes in the mod's input handlers.
 - **Rules**: an empty id/title or a null draw callback is refused; a duplicate id within the same mod
-  is refused; `Unregister` removes the window.
+  is refused across both kinds. `WindowIds`, `IsRegistered` and `Unregister` cover both.
 - **Failure isolation**: a draw callback that throws shows an inline error in the window and is logged
   by the plugin; it never breaks the UI frame.
 - **No wire change**: local presentation only.
@@ -206,10 +208,9 @@ if (context.NativeApi.CanAccess)
   local-only: no wire message, no authority change.
 - **Adding an operation**: it costs one typed method on `IModNativeApi`, its counterpart on the
   Runtime → Game Adapter seam, a constant in `ModNativeApiOperations`, and the id recognised in the Game
-  Adapter's `IsRegistered` — that last one is what keeps `CanInvoke` truthful. That is deliberate — the
-  reviewed contract shape, not a string, is what puts an operation in front of mod authors, and the
-  baseline gate (`docs/contracts/abstractions-api-baseline.txt`) fails until the new signature is
-  reviewed and recorded.
+  Adapter's `IsRegistered` so that `CanInvoke` reports availability correctly. Mod authors call a
+  typed method. Its signature must match the current API snapshot in
+  `docs/contracts/abstractions-api-baseline.txt`.
 - **Policy boundary**: the first slice is deliberately read-only. Write and native-mutation operations
   are not registered until a concrete consumer exists and its sync/authority boundary is designed —
   the explicit escape-hatch policy decision: a curated allowlist, never open reflection.

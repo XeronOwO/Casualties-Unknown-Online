@@ -17,7 +17,7 @@ public sealed class ConsoleCommandDefinition(
 	Func<ICommandInvocation, ConsoleAnswer> handler,
 	CommandPermission permission = CommandPermission.Anyone,
 	CommandScope scope = CommandScope.Local,
-	IReadOnlyList<ICommandParameter>? parameters = null,
+	IReadOnlyList<CommandSyntax>? syntax = null,
 	IReadOnlyList<string>? aliases = null,
 	string? descriptionKey = null,
 	string? usage = null) : ICommandDefinition
@@ -36,7 +36,7 @@ public sealed class ConsoleCommandDefinition(
 
 	public CommandScope Scope { get; } = scope;
 
-	public IReadOnlyList<ICommandParameter> Parameters { get; } = parameters is null ? [] : [.. parameters];
+	public IReadOnlyList<CommandSyntax> Syntax { get; } = syntax is null ? [] : [.. syntax];
 
 	public ConsoleAnswer Invoke(ICommandInvocation invocation) => handler(invocation);
 }

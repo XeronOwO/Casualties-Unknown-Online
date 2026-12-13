@@ -28,15 +28,15 @@ public sealed class RecursiveCraftingMod : ICuoMod
 		context.Localisation.RegisterCatalog("zh", """
 			{
 			  "cuo.recursivecrafting.cmd.craftchain.desc": "查看物品的合成步骤，或了解无法合成的原因。",
-			  "cuo.recursivecrafting.cmd.craftchain.usage": "/craftchain <物品 ID>"
+			  "cuo.recursivecrafting.cmd.craftchain.usage": "/craftchain [物品 ID]"
 			}
 			""");
 		if (context.ConsoleCommands.Register(new ConsoleCommandDefinition(
 			"craftchain",
 			"Show how a recipe is reachable (now, through steps, or why not)",
 			RecursiveCraftingCommand.Execute,
-			parameters: [new ConsoleCommandParameter("itemId")],
-			usage: "/craftchain <itemId>")))
+			syntax: [new(CommandArgument.Value("itemId").Optional())],
+			usage: "/craftchain [itemId]")))
 		{
 			context.Logger.LogInformation("[Recursive] console command /craftchain registered.");
 			return;

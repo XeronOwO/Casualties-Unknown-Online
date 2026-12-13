@@ -58,8 +58,10 @@ public class ModNullCollectionRuleTests
 		"ConsoleAnswerPart.Args",
 	"CuoModAttribute.Dependencies",
 		"CommandCompletion.HintArgs",
+		"CommandArgument.Choices",
+		"CommandSyntax.Arguments",
 		"ConsoleCommandDefinition.Aliases",
-		"ConsoleCommandDefinition.Parameters",
+		"ConsoleCommandDefinition.Syntax",
 		"ModManifest.Dependencies",
 		"ModPacket.Handlers",
 	];
@@ -136,8 +138,9 @@ public class ModNullCollectionRuleTests
 		Assert.Empty(new CuoModAttribute("mod.a", "A", "1.0.0") { Dependencies = null! }.Dependencies);
 		Assert.Empty(new ModManifest("mod.a", "A", "1.0.0", NetworkMode.Synchronized, null, dependencies: null!).Dependencies);
 		Assert.Empty(new ModPacket("packet.a", ModPacketSender.AnyMember, ModPacketDelivery.EveryMember, (ModPacketHandler[])null!).Handlers);
-		Assert.Empty(new ConsoleCommandDefinition(
-			"echo", "Echo a line", _ => ConsoleAnswer.Silent, parameters: (IReadOnlyList<ICommandParameter>)null!).Parameters);
+		Assert.Empty(new ConsoleCommandDefinition("echo", "Echo a line", _ => ConsoleAnswer.Silent, syntax: null).Syntax);
+		Assert.Empty(new CommandSyntax((CommandArgument[])null!).Arguments);
+		Assert.Empty(CommandArgument.Choice("mode", (string[])null!).Choices);
 	}
 
 	/// <summary>

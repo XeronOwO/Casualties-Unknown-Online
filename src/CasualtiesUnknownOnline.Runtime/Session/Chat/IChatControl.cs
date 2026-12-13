@@ -22,4 +22,10 @@ public interface IChatControl
 	/// buffer before the wire send so the author sees it immediately.
 	/// </summary>
 	bool TrySend(string text);
+
+	/// <summary>Send only to the named member through the host. Guest echo follows relay acceptance.</summary>
+	bool TrySendPrivate(ulong recipient, string text);
+
+	/// <summary>The host could not relay to this recipient. No private content is returned.</summary>
+	event Action<ulong>? PrivateSendFailed;
 }

@@ -55,6 +55,7 @@ internal sealed class OnlineUiHost
 	private readonly ILocationPingControl _locationPings;
 	private readonly ITimeSource _time;
 	private readonly ModUiDrawing _modUi;
+	private readonly IModUiControl _modUiControl;
 	private readonly ILocalizationService _localization;
 	private readonly ISessionNotices _notices;
 	private readonly HostRulesConfigEditor _rulesEditor;
@@ -134,7 +135,8 @@ internal sealed class OnlineUiHost
 		_commands = services.GetRequiredService<ICommandControl>();
 		_locationPings = services.GetRequiredService<ILocationPingControl>();
 		_time = services.GetRequiredService<ITimeSource>();
-		_modUi = new ModUiDrawing(services.GetRequiredService<IModUiControl>(), e => _log.LogError(e, "Mod UI window threw while drawing."));
+		_modUiControl = services.GetRequiredService<IModUiControl>();
+		_modUi = new ModUiDrawing(_modUiControl, e => _log.LogError(e, "Mod UI window threw while drawing."));
 		_localization = services.GetRequiredService<ILocalizationService>();
 		_notices = services.GetRequiredService<ISessionNotices>();
 		_rulesEditor = services.GetRequiredService<HostRulesConfigEditor>();
@@ -296,7 +298,7 @@ internal sealed class OnlineUiHost
 			inputBlocker.SetOnlineUiEscapeSurfaceVisible(quickPanelVisible || consoleOpen);
 		}
 
-		if (!_onlineUi.IsCommandConsoleOpen && !_modUi.HasTextFocus && HotkeyPressed(_quickPanelKey))
+		if (!IsModalSurfaceOpen && !_modUi.HasTextFocus && HotkeyPressed(_quickPanelKey))
 		{
 			_onlineUi.ToggleQuickPanel();
 		}
@@ -375,6 +377,7 @@ internal sealed class OnlineUiHost
 		HostRules = _hostRules,
 		AnnouncedRules = _announcedRules,
 		Commands = _commands,
+		ModUi = _modUiControl,
 		LocationPings = _locationPings,
 		Time = _time,
 		Localization = _localization,

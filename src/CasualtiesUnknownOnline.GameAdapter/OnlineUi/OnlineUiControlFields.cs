@@ -17,9 +17,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.OnlineUi;
 /// It is a type of its own because the view and this answer different questions. <see cref="OnlineUiControlView"/>
 /// owns the object graph — which prefab was built, which parts were found, where they are placed and what the
 /// player's gesture reports — while everything here is about the ELEMENT: which of the model's fields means
-/// something for this kind, what counts as a change, and which of the two directions a value travels in. That
-/// is also where each half's state lives (<c>_text</c>, <c>_value</c>, <c>_number</c>, <c>_index</c> are this
-/// type's own), so a write can be skipped without asking the view what it wrote last.
+/// something for this kind, what counts as a change, and which of the two directions a value travels in.
+/// Compare the live value of editable controls: a handler may decline an edit without changing its model.
 /// </para>
 ///
 /// <para>
@@ -63,16 +62,11 @@ internal sealed class OnlineUiControlFields
 	private string _text = "\0";
 	private string _value = "\0";
 
-	/// <summary>The last text a NUMERIC field was given: its own write-back record, because
-	/// <see cref="_value"/> carries a row's LABEL for the other field kind (ticket
-	/// online-ui-paired-controls-and-page-scroll, S2).</summary>
+	/// <summary>The numeric field's last model value, restored when it loses focus.</summary>
 	private string _numberText = "\0";
 	private bool _selected;
-	private bool _flag;
-	private float _number = float.NaN;
 	private float _minimum = float.NaN;
 	private float _maximum = float.NaN;
-	private int _index = -1;
 	private int _optionCount = -1;
 	private OnlineUiNativeRgba? _color;
 
@@ -125,12 +119,9 @@ internal sealed class OnlineUiControlFields
 		switch (element.Kind)
 		{
 			case OnlineUiElementKind.Toggle:
-				if (kindChanged || _flag != element.Flag)
+				if (_toggle != null && _toggle.isOn != element.Flag)
 				{
-					_flag = element.Flag;
-					// WithoutNotify: the model is the one source of the value, and echoing it back would
-					// report the element's own state as a player action.
-					_toggle?.SetIsOnWithoutNotify(element.Flag);
+					_toggle.SetIsOnWithoutNotify(element.Flag);
 				}
 
 				break;
@@ -217,6 +208,12 @@ internal sealed class OnlineUiControlFields
 		var count = options?.Count ?? 0;
 		if (kindChanged || options is null || count != _optionCount || !SameOptions(dropdown, options))
 		{
+			// TMP's open list holds the old option indices even after ClearOptions.
+			if (dropdown.IsExpanded)
+			{
+				dropdown.Hide();
+			}
+
 			dropdown.ClearOptions();
 			var data = new List<TMP_Dropdown.OptionData>(count);
 			for (var index = 0; index < count; index++)
@@ -230,14 +227,12 @@ internal sealed class OnlineUiControlFields
 			}
 
 			_optionCount = count;
-			_index = element.OptionIndex;
 			dropdown.SetValueWithoutNotify(element.OptionIndex);
 			return;
 		}
 
-		if (_index != element.OptionIndex)
+		if (dropdown.value != element.OptionIndex)
 		{
-			_index = element.OptionIndex;
 			dropdown.SetValueWithoutNotify(element.OptionIndex);
 		}
 	}
@@ -255,14 +250,17 @@ internal sealed class OnlineUiControlFields
 			// than a number says so, and the field is a plain TMP_InputField either way.
 			input.contentType = TMP_InputField.ContentType.Standard;
 			input.lineType = TMP_InputField.LineType.SingleLine;
+			input.richText = false;
+		}
+
+		if (input.characterLimit != element.MaxLength)
+		{
 			input.characterLimit = element.MaxLength;
 		}
 
-		// Never while the player is typing: the model carries the value the plugin holds, and writing it
-		// into a focused field would fight the caret.
-		if (!input.isFocused && _value != element.Value)
+		// The handler may reject or normalise an edit. Compare the field itself after focus leaves.
+		if (!input.isFocused && input.text != element.Value)
 		{
-			_value = element.Value;
 			input.SetTextWithoutNotify(element.Value);
 		}
 	}
@@ -315,9 +313,8 @@ internal sealed class OnlineUiControlFields
 			slider.maxValue = element.Maximum;
 		}
 
-		if (kindChanged || !_number.Equals(element.Number))
+		if (!slider.value.Equals(element.Number))
 		{
-			_number = element.Number;
 			// WithoutNotify writes the value and lets the engine draw it: uGUI's own slider marks its handle
 			// and its fill for a rebuild on the next frame's late update, which is the frame the player sees
 			// the field and the track agree in (ticket online-ui-paired-controls-and-page-scroll, S2).

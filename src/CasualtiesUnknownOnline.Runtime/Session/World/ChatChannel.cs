@@ -1,14 +1,14 @@
 using System;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Chat;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
 /// <summary>
 /// The text-chat channel: guest → host reports and the host's fan-out to the
 /// other members. The host is the only relay — a guest never sends a chat line
-/// directly to another guest; the wire keeps one bidirectional message shape so
-/// both the upward report and the downward broadcast use the same payload.
+/// directly to another guest. Public and private lines use distinct messages.
 /// </summary>
 public sealed class ChatChannel(ISessionControl session, PacketSender sender)
 {
@@ -41,4 +41,31 @@ public sealed class ChatChannel(ISessionControl session, PacketSender sender)
 	public event Action<ulong, ChatMsg>? ChatReceived;
 
 	public void FireChatReceived(ulong sender, ChatMsg msg) => ChatReceived?.Invoke(sender, msg);
+
+	public bool SendPrivateChat(PrivateChatMsg msg)
+	{
+		if (!_session.SessionActive || _session.Role is not (SessionRole.Guest or SessionRole.Host)
+			|| msg.Rejected || msg.SenderSteamId != _session.LocalSteamId || !ChatPolicy.IsPeer(_session, msg.RecipientSteamId)
+			|| !ChatPolicy.IsValid(msg.Text))
+		{
+			return false;
+		}
+
+		var host = _session.Role == SessionRole.Host;
+		if (!_sender.TrySend(host ? msg.RecipientSteamId : _session.HostSteamId, NetMsg.PrivateChat, msg))
+		{
+			return false;
+		}
+
+		if (host)
+		{
+			FirePrivateChatReceived(msg);
+		}
+
+		return true;
+	}
+
+	public event Action<PrivateChatMsg>? PrivateChatReceived;
+
+	public void FirePrivateChatReceived(PrivateChatMsg msg) => PrivateChatReceived?.Invoke(msg);
 }

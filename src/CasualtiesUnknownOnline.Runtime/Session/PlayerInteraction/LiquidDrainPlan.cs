@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
@@ -35,12 +36,8 @@ public static class LiquidDrainPlan
 			return false;
 		}
 
-		var total = 0f;
-		foreach (var liquid in liquids)
-		{
-			total += liquid.Amount;
-		}
-
+		// Use the same accumulator as WaterContainerItem.CurrentTotal for mixed liquids.
+		var total = liquids.Sum(liquid => liquid.Amount);
 		if (total <= 0f)
 		{
 			return false;

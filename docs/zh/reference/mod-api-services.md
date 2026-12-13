@@ -37,10 +37,11 @@ context.Ui.Register("status", "My Mod Status", window =>
 context.Ui.Unregister("status");
 ```
 
-- **作用域**：`IModUi` 是逐模组、只在本地生效的即时模式窗口登记表。模组在 `Bind` 里登记一个 id、一个标题和一个绘制回调；CUO 每帧调用回调，所有 IMGUI／Unity 细节由 Unity 插件负责。
+- **作用域**：`IModUi` 是每个模组独有的本地界面注册表。在 `Bind` 中登记 id、标题和绘制回调，CUO 在界面可见时每帧调用回调。模组无需引用 Unity 类型。
 - **不需要权限**：一个界面窗口本身碰不到网络、会话或游戏权威状态，所以任何网络模式都能用。要共享的界面状态仍然走 `IModNetwork`／`IModCommands`；窗口只是在本地把那份状态显示出来。
-- **控件清单**：`Label`、`Button`（点击时返回 true）、`TextField`（返回编辑后的值，持久化归模组）与 `Separator`。这个集合刻意很小 —— 不让任何 Unity 类型渗进 `CUO.Abstractions`。
-- **规则**：id 或标题为空、绘制回调为 null 会被拒；同一个模组内 id 重复会被拒；`Unregister` 撤掉窗口。
+- **独立浮窗**：`Register` 向回调传入 `IModUiWindow`，可调用 `Label`、`Button`（点击时返回 true）、`TextField`（返回编辑后的文本）和 `Separator`。
+- **原生设置分区（实验性）**：用 `context.Ui.RegisterLayout(id, title, draw)` 注册分区，联机窗口会出现[「模组」页](../how-to/add-a-ui-panel.md)。`IModUiLayout` 提供 `Row`、`Label`、`Button`、`TextField`、`Toggle`、`Dropdown` 和 `Slider`。交互控件的 id 在分区内必须唯一，模组在输入回调中保存新值。
+- **规则**：id 或标题为空、绘制回调为 `null` 会被拒绝。浮窗和分区在同一模组内不能重名，均可通过 `WindowIds`、`IsRegistered`、`Unregister` 查询或注销。
 - **失败隔离**：绘制回调抛异常，会在窗口里显示一行错误并由插件记日志；它永远不会破坏界面帧。
 - **不改线上格式**：纯粹是本地表现。
 
@@ -127,7 +128,7 @@ if (context.NativeApi.CanAccess)
 - **权限**：调用需要 `ModPermission.AccessNativeApi`。`CanAccess` 反映是否声明了该标志；每条投影也会再强制一次（否则返回 false 并留日志）。
 - **取值**：一个操作的结果要么是框架 DTO（`IModNativeLocalPlayerState`），要么是 `ModValue`（见[值](mod-api-network.md#值) —— 真要传字节就用它的二进制叶子）；任何签名里都不出现裸 `byte[]`。Unity 对象、游戏程序集对象与任意对象图永远不会穿过 Game Adapter 接缝。
 - **这一片注册的操作**：`local.player.state`（`ModNativeApiOperations.LocalPlayerState`）以 `IModNativeLocalPlayerState` 返回本机玩家身体的位置、生命体征、意识，以及派生出的存活／清醒标志。它只读、只在本地：没有线上消息，也不改变权威归属。
-- **新增一个操作**：代价是在 `IModNativeApi` 上加一个类型化方法、在运行时到 Game Adapter 的接缝上补上对应的那一条、在 `ModNativeApiOperations` 里加一个常量，并让 Game Adapter 的 `IsRegistered` 认得这个 id —— 最后这一条是 `CanInvoke` 说实话的前提。这是刻意的 —— 让一个操作出现在模组作者面前的是那份被审阅过的契约形状，不是一个字符串；在新签名被审阅并记进 `docs/contracts/abstractions-api-baseline.txt` 之前，契约门禁会一直红着。
+- **新增一个操作**：在 `IModNativeApi` 上定义类型化方法，在运行时和 Game Adapter 之间接入对应操作，在 `ModNativeApiOperations` 里定义常量，并让 Game Adapter 的 `IsRegistered` 识别这个 id，确保 `CanInvoke` 正确报告可用性。模组调用的是类型化方法，签名须与 `docs/contracts/abstractions-api-baseline.txt` 中的当前 API 快照一致。
 - **策略边界**：第一片刻意只读。写入／原生变更类操作要等到有具体消费者、且它的同步与权威边界设计出来之后才注册 —— 这就是那道逃生口策略的明示决定：只开精选白名单，永不开放反射。
 
 ## 控制台参数补全

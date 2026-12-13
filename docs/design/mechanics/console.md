@@ -39,6 +39,10 @@ this one. The overlay owns its own input line, its own history and its own compl
   (including the local file); `/clear` clears both output tabs, not input recall. `/?` and `/list` are aliases of
   `/help` and `/players`. See [overlay](../surfaces/command-overlay.md) for display and storage limits.
 
+- `/msg <player> <message>` (also `/tell` and `/w`) names a single connected peer by name, decimal ID or
+  hexadecimal ID. Tab quotes a name containing spaces. Duplicate names require an ID. The message is the
+  remainder of the line, including any internal spaces and quote marks. It never enters input recall.
+
 ## Refusals and answers
 
 A command's answer is a line in the console, in the reading player's language. A command that refuses names why. Two
@@ -56,7 +60,10 @@ shows the answer it is given.
 ## What travels
 
 A command that acts on the session travels to the host and its answer travels back. A chat line travels to the other
-players and is shown by each of them in their own surface.
+players and is shown by each of them in their own surface. A private line uses a separate route. The host
+reads the plaintext, verifies the author and recipient, and relays only to that recipient. The guest author
+sees an echo on host acceptance, not a read receipt. No private line falls back to public chat. Both routes
+accept one nonempty line of at most 200 UTF-16 code units. Session end clears the transcript and draft.
 The item command checks the address before passing the bare game-table key to item creation. Replicated items
 and saves keep that same bare key; the namespace is not part of their stored identity.
 
@@ -74,6 +81,8 @@ the game-table key". Its case 18 allows both conflicting addresses to resolve in
 to create both items. `Runtime/Session/Content/ModContentResourceLocationSource.cs` (`OwnsItemAddress`) and
 `Runtime/Session/Commands/ItemDefinitionId.cs` (`TryResolve`) enforce that distinction for commands. See
 `GameAdapterItemInjectionContractTests` and `CommandConsoleWorldSummonTests`.
+`Runtime/Session/Handlers/PrivateChatHandler.cs` (`packets.Send(author, NetMsg.PrivateChat, msg);`)
+and `PrivateChatTests` cover relay, refusals and isolation from bystanders.
 `Runtime/Session/Commands/ConsoleInputSession.cs` (`SubmitOrClose`, `WalkHistory`) and `ConsoleHistory.cs`
 (`CanSave`) govern input. `ConsoleInputSessionTests`, `ConsoleHistoryTests` and `ItemCompletionFlowTests` cover
 empty Enter, command recall, and completion through to parsing. Accepted:

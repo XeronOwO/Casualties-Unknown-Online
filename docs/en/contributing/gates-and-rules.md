@@ -32,7 +32,7 @@ A gate proves presence and shape. It cannot prove quality, and a green run is no
 | A kernel that reaches runtime, game or network types; a projection table mutated outside its owner; removed dual-architecture markers coming back; a `GameCommand` without an authority policy; string-keyed kernel state | `SourceShapeGateTests.GameStateIsolation_…`, `…ItemAuthority_NoDirectProjectionMutation`, `…NoLegacy_…`, `…CommandAuthority_…`, `…KernelShape_…` |
 | An upward project reference, a Runtime that skips the Application layer, an undeclared project, a consumer reaching down | `ProjectDirectionGateTests.Tree_FollowsTheDeclaredProjectDirection` (table: `ProjectDirectionPolicy.AllowedReferences`) |
 | A fully qualified type name where a `using` or alias is the cleaner form | `FullyQualifiedNameGateTests` (Roslyn) |
-| An added, changed or quietly removed `Abstractions` public member while the reviewed baseline still says otherwise | `ApiSurfaceGateTests.AbstractionsPublicSurface_MatchesTheReviewedBaseline` (+ census floor and matcher contracts) |
+| The public `Abstractions` API does not match the reviewed snapshot | `ApiSurfaceGateTests.AbstractionsPublicSurface_MatchesTheReviewedBaseline` (+ census floor and matcher contracts) |
 | An absolute machine path in any file git would carry | `RepositoryGateTests.NoAbsolutePaths_NoTrackedMachinePaths` |
 | A wire discriminator missing from the sync coverage matrix, a row without a verdict or evidence, an evidence quote that no longer matches its source | `SyncCoverageGateTests.SyncCoverageMatrix_…`, `…SyncCoverageEvidence_EveryQuoteMatchesItsSourceLine` |
 | A test class that mutates a process-global static outside the `GameAssembly` collection | `TestIsolationGateTests.StaticGameStateMutations_JoinTheGameAssemblyCollection` |
@@ -119,10 +119,9 @@ verification of behaviour) and **maintainability** (readable and changeable by t
 14. **Minimum visibility, declared stability.** A type or member defaults to the narrowest visibility
     its implementation needs; only a capability that is designed, documented and reviewed becomes a
     public third-party contract. `Runtime` and `GameAdapter` are implementations a mod may patch but
-    is never promised. The `Abstractions` public surface is a recorded, gate-enforced baseline
-    ([abstractions-api-baseline.txt](../../contracts/abstractions-api-baseline.txt)): an addition or a
-    removal fails until the baseline is reviewed and updated, a removal names its reason, and a
-    surface that is not `Stable` declares its level with `[ApiStability]`
+    is never promised. The [baseline](../../contracts/abstractions-api-baseline.txt) must match the
+    current `Abstractions` public surface. Review the generated snapshot as a whole. Declare a
+    non-default level with `[ApiStability]`
     ([the modification policy](../reference/modification-policy.md)).
 
 ## The compatibility boundary

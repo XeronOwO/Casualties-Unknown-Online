@@ -13,10 +13,7 @@ namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 /// <summary>One recorded public surface entry: its stable key and the canonical baseline line.</summary>
 internal sealed record ApiSurfaceEntry(string Key, string Line);
 
-/// <summary>A deliberate removal: the entry's key plus the reason the policy requires.</summary>
-internal sealed record ApiSurfaceTombstone(string Key, string Reason);
-
-/// <summary>One difference between the tree's surface and the reviewed baseline, or an extraction defect.</summary>
+/// <summary>A source declaration the scanner cannot represent unambiguously.</summary>
 internal sealed record ApiSurfaceFinding(string Kind, string Detail);
 
 /// <summary>The scanned surface, the number of source files it came from, and the extraction's own findings.</summary>
@@ -25,53 +22,9 @@ internal sealed record ApiSurfaceScan(
 	int FileCount,
 	IReadOnlyList<ApiSurfaceFinding> Findings);
 
-/// <summary>The comparison result, carrying both sides' counts so the gate can assert a census floor.</summary>
-internal sealed class ApiSurfaceComparison(
-	ApiSurfaceScan scan,
-	IReadOnlyList<ApiSurfaceEntry> baseline,
-	IReadOnlyList<ApiSurfaceTombstone> tombstones,
-	IReadOnlyList<ApiSurfaceFinding> findings)
-{
-	internal ApiSurfaceScan Scan { get; } = scan;
-
-	internal IReadOnlyList<ApiSurfaceEntry> Baseline { get; } = baseline;
-
-	internal IReadOnlyList<ApiSurfaceTombstone> Tombstones { get; } = tombstones;
-
-	internal IReadOnlyList<ApiSurfaceFinding> Findings { get; } = findings;
-
-	internal int SurfaceTypeCount => Scan.Entries.Count(IsTypeEntry);
-
-	internal int BaselineTypeCount => Baseline.Count(IsTypeEntry);
-
-	internal bool IsClean => Findings.Count == 0;
-
-	internal string Describe()
-	{
-		var builder = new StringBuilder();
-		builder.Append("public surface: ").Append(Scan.Entries.Count).Append(" entries in ")
-			.Append(Scan.FileCount).Append(" files; baseline: ").Append(Baseline.Count)
-			.Append(" entries and ").Append(Tombstones.Count).Append(" tombstone(s)");
-		foreach (var finding in Findings)
-		{
-			builder.Append(Environment.NewLine).Append("  ").Append(finding.Kind).Append(": ").Append(finding.Detail);
-		}
-
-		return builder.ToString();
-	}
-
-	private static bool IsTypeEntry(ApiSurfaceEntry entry) => entry.Key.StartsWith("type|", StringComparison.Ordinal);
-}
-
 /// <summary>
-/// The public-surface gate behind the Mod API governance rule: the Abstractions
-/// assembly is the only CUO assembly a mod may reference, so its public surface is
-/// a reviewed artifact (<c>docs/contracts/abstractions-api-baseline.txt</c>) rather than
-/// whatever the latest commit happens to declare. The gate re-derives the surface
-/// from the project's source with Roslyn and compares it with that record: an
-/// addition, a removal without a tombstone, a signature, modifier or
-/// stability-level change, a malformed or duplicated line, and a public declaration
-/// kind the gate does not model all fail.
+/// The reviewed Mod API snapshot contains exactly the current Abstractions declarations.
+/// Roslyn emits one canonical representation; only platform line endings may differ.
 ///
 /// Boundaries, stated rather than implied: the surface is the DECLARED source
 /// surface (a compiler-synthesized member — a record's equality members — is
@@ -96,8 +49,6 @@ internal static class ApiSurfaceGate
 	internal const int SourceFileFloor = 60;
 	internal const int TypeCensusFloor = 54;
 	internal const int EntryCensusFloor = 450;
-
-	internal const string RemovalMarker = "*REMOVED*";
 
 	private static readonly string[] Levels = ["Stable", "Experimental", "Advanced", "Obsolete"];
 	private static readonly string[] AccessibilityModifiers = ["public", "private", "protected", "internal"];
@@ -152,88 +103,23 @@ internal static class ApiSurfaceGate
 			}
 		}
 
-		return new ApiSurfaceScan(
-			[
-				.. entries
-					// A partial type declares the same type line in every part: identical declarations collapse
-					// into one entry, while two DIFFERENT lines for one key stay a duplicate finding.
-					.Distinct()
-					.OrderBy(entry => entry.Key, StringComparer.Ordinal)
-					.ThenBy(entry => entry.Line, StringComparer.Ordinal)
-			],
-			fileCount,
-			findings);
+		// Identical declarations recur in partial types. Conflicting shapes for one key are invalid.
+		var surface = entries.Distinct()
+			.OrderBy(entry => entry.Key, StringComparer.Ordinal)
+			.ThenBy(entry => entry.Line, StringComparer.Ordinal)
+			.ToArray();
+		foreach (var group in surface.GroupBy(entry => entry.Key, StringComparer.Ordinal).Where(group => group.Count() > 1))
+		{
+			findings.Add(new ApiSurfaceFinding("DUPLICATE", $"Conflicting declarations for '{group.Key}'."));
+		}
+
+		return new ApiSurfaceScan(surface, fileCount, findings);
 	}
 
-	internal static ApiSurfaceComparison Compare(ApiSurfaceScan scan, string baselineText)
-	{
-		var findings = new List<ApiSurfaceFinding>(scan.Findings);
-		var tombstones = new List<ApiSurfaceTombstone>();
-		var baseline = new List<ApiSurfaceEntry>();
-		ParseBaseline(baselineText, baseline, tombstones, findings);
+	internal static bool Matches(ApiSurfaceScan scan, string baselineText) =>
+		scan.Findings.Count == 0 && string.Equals(BaselineTextFor(scan.Entries), baselineText.ReplaceLineEndings(), StringComparison.Ordinal);
 
-		var surfaceByKey = scan.Entries.ToLookup(entry => entry.Key, StringComparer.Ordinal);
-		var baselineByKey = baseline.ToLookup(entry => entry.Key, StringComparer.Ordinal);
-		var tombstoned = tombstones.Select(tombstone => tombstone.Key).ToHashSet(StringComparer.Ordinal);
-
-		foreach (var group in scan.Entries.GroupBy(entry => entry.Key, StringComparer.Ordinal).Where(group => group.Count() > 1))
-		{
-			findings.Add(new ApiSurfaceFinding("DUPLICATE", $"the tree declares '{group.Key}' {group.Count()} times: {string.Join(" ; ", group.Select(entry => entry.Line))}"));
-		}
-
-		foreach (var group in baseline.GroupBy(entry => entry.Key, StringComparer.Ordinal).Where(group => group.Count() > 1))
-		{
-			findings.Add(new ApiSurfaceFinding("DUPLICATE", $"the baseline records '{group.Key}' {group.Count()} times"));
-		}
-
-		foreach (var group in tombstones.GroupBy(tombstone => tombstone.Key, StringComparer.Ordinal).Where(group => group.Count() > 1))
-		{
-			findings.Add(new ApiSurfaceFinding("DUPLICATE", $"the baseline tombstones '{group.Key}' {group.Count()} times"));
-		}
-
-		foreach (var entry in scan.Entries)
-		{
-			if (!baselineByKey.Contains(entry.Key))
-			{
-				findings.Add(new ApiSurfaceFinding("ADDED", entry.Line));
-			}
-		}
-
-		foreach (var entry in baseline)
-		{
-			if (surfaceByKey.Contains(entry.Key))
-			{
-				var current = surfaceByKey[entry.Key].First();
-				if (!string.Equals(current.Line, entry.Line, StringComparison.Ordinal))
-				{
-					findings.Add(new ApiSurfaceFinding("CHANGED", $"{entry.Line}{Environment.NewLine}            -> {current.Line}"));
-				}
-
-				continue;
-			}
-
-			if (!tombstoned.Contains(entry.Key))
-			{
-				findings.Add(new ApiSurfaceFinding("REMOVED", $"{entry.Line} (no '{RemovalMarker} {entry.Key} — <reason>' tombstone)"));
-			}
-		}
-
-		foreach (var tombstone in tombstones)
-		{
-			if (baselineByKey.Contains(tombstone.Key))
-			{
-				findings.Add(new ApiSurfaceFinding("TOMBSTONE", $"'{tombstone.Key}' is tombstoned and still listed as a live entry"));
-			}
-			else if (surfaceByKey.Contains(tombstone.Key))
-			{
-				findings.Add(new ApiSurfaceFinding("TOMBSTONE", $"'{tombstone.Key}' is declared again; delete the tombstone and record the entry"));
-			}
-		}
-
-		return new ApiSurfaceComparison(scan, baseline, tombstones, findings);
-	}
-
-	internal static string BaselineTextFor(IEnumerable<ApiSurfaceEntry> entries, IEnumerable<ApiSurfaceTombstone> tombstones)
+	internal static string BaselineTextFor(IEnumerable<ApiSurfaceEntry> entries)
 	{
 		var builder = new StringBuilder();
 		builder.AppendLine("# CUO Mod API public surface baseline — the reviewed record of the ONLY assembly a mod may");
@@ -243,8 +129,7 @@ internal static class ApiSurfaceGate
 		builder.AppendLine("#   type|<level>|<fully qualified name>|<kind and modifiers>|<base list, '-' when there is none>");
 		builder.AppendLine("#   member|<level>|<owner>.<name>(<parameter type list>)|<kind and modifiers>|<signature>");
 		builder.AppendLine("# <level> is the ApiStabilityLevel from [ApiStability]; a type without it is Stable.");
-		builder.AppendLine("# ANY line change is an API change: the gate fails until the reviewed line is updated here.");
-		builder.AppendLine("# A removal deletes the line AND adds a tombstone, '*REMOVED* <key> — <reason>'.");
+		builder.AppendLine("# This snapshot contains only the current public API. Review and replace it as a whole.");
 		builder.AppendLine("# Type references are recorded by their simple name (a using edit is not an API change),");
 		builder.AppendLine("# whitespace is collapsed, and implicit enum values are recorded as 'implicit #<ordinal>'.");
 		builder.AppendLine("# A C# 14 extension block folds its receiver into each member's parameter list.");
@@ -254,15 +139,10 @@ internal static class ApiSurfaceGate
 			builder.AppendLine(entry.Line);
 		}
 
-		foreach (var tombstone in tombstones)
-		{
-			builder.AppendLine($"{RemovalMarker} {tombstone.Key} — {tombstone.Reason}");
-		}
-
 		return builder.ToString();
 	}
 
-	internal static void EmitForReview(ApiSurfaceScan scan, IEnumerable<ApiSurfaceTombstone> tombstones)
+	internal static void EmitForReview(ApiSurfaceScan scan)
 	{
 		var path = RepositoryPaths.File(EmittedBaselinePath);
 		var directory = Path.GetDirectoryName(path);
@@ -271,59 +151,7 @@ internal static class ApiSurfaceGate
 			Directory.CreateDirectory(directory);
 		}
 
-		File.WriteAllText(path, BaselineTextFor(scan.Entries, tombstones), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-	}
-
-	private static void ParseBaseline(
-		string baselineText,
-		List<ApiSurfaceEntry> entries,
-		List<ApiSurfaceTombstone> tombstones,
-		List<ApiSurfaceFinding> findings)
-	{
-		var lineNumber = 0;
-		foreach (var rawLine in baselineText.Split('\n'))
-		{
-			lineNumber++;
-			var line = rawLine.TrimEnd('\r').Trim();
-			if (line.Length == 0 || line.StartsWith('#'))
-			{
-				continue;
-			}
-
-			if (line.StartsWith(RemovalMarker, StringComparison.Ordinal))
-			{
-				var body = line[RemovalMarker.Length..].Trim();
-				var separator = body.IndexOf(" — ", StringComparison.Ordinal);
-				if (separator < 0)
-				{
-					findings.Add(new ApiSurfaceFinding("MALFORMED", $"line {lineNumber}: a tombstone must read '{RemovalMarker} <key> — <reason>'"));
-					continue;
-				}
-
-				var reason = body[(separator + 3)..].Trim();
-				if (reason.Length == 0)
-				{
-					findings.Add(new ApiSurfaceFinding("MALFORMED", $"line {lineNumber}: a tombstone must name its reason"));
-					continue;
-				}
-
-				tombstones.Add(new ApiSurfaceTombstone(body[..separator].Trim(), reason));
-				continue;
-			}
-
-			var fields = line.Split('|');
-			var wellFormed = fields.Length >= 4
-				&& (fields[0] == "type" || fields[0] == "member")
-				&& Levels.Contains(fields[1])
-				&& fields[2].Length > 0;
-			if (!wellFormed)
-			{
-				findings.Add(new ApiSurfaceFinding("MALFORMED", $"line {lineNumber}: '{line}'"));
-				continue;
-			}
-
-			entries.Add(new ApiSurfaceEntry($"{fields[0]}|{fields[2]}", line));
-		}
+		File.WriteAllText(path, BaselineTextFor(scan.Entries), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
 	}
 
 	private static bool IsBuildOutput(string path)

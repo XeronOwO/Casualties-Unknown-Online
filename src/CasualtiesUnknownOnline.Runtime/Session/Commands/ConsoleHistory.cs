@@ -31,7 +31,8 @@ public sealed class ConsoleHistory
 
 	internal void Record(string line)
 	{
-		if (line.Length == 0 || string.Equals(Verb(line), "/history", StringComparison.OrdinalIgnoreCase))
+		if (line.Length == 0 || string.Equals(Verb(line), "/history", StringComparison.OrdinalIgnoreCase)
+			|| PrivateChatCommands.IsPrivateInput(line))
 		{
 			return;
 		}

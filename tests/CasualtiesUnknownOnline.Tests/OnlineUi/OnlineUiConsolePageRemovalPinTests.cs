@@ -21,9 +21,9 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 /// a re-added page must fail here for its own reason, not as a missing-type compile error in some
 /// other test.
 ///
-/// What the matchers prove: the page enum is exactly the six surviving pages, in order; the tab row
+/// What the matchers prove: the page enum contains six built-ins and the optional Mods page, in order; the tab row
 /// BUILDS exactly one tab per page with a <c>tab.&lt;page&gt;</c> label, in the same order, and the whole
-/// window file builds exactly six tabs; the page dispatch is exactly one case per page, each calling that
+/// window file has exactly seven tab sites; the page dispatch is exactly one case per page, each calling that
 /// page's builder; the console drawer file is deleted, its type is referenced nowhere in the plugin
 /// source, and no plugin file but the overlay names <c>ctx.Commands</c>; the window state no longer
 /// carries the page's input field; and the catalogue's <c>tab.</c>/<c>console.</c> keys are exactly the
@@ -42,10 +42,10 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 public sealed class OnlineUiConsolePageRemovalPinTests
 {
 	[Fact]
-	public void ThePageEnumIsExactlyTheSixSurvivingPagesInOrder() =>
+	public void ThePageEnumIsExactlyTheSixBuiltInsAndTheOptionalModsPageInOrder() =>
 		Assert.True(
 			PageEnumHolds(ReadPageEnumSource()),
-			$"the Online UI page enum is not the six surviving pages: {PageEnum(ReadPageEnumSource())}");
+			$"unexpected Online UI page enum: {PageEnum(ReadPageEnumSource())}");
 
 	[Fact]
 	public void TheTabRowIsExactlyOneTabPerPageInPageOrder() =>
@@ -205,14 +205,23 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 	}
 
 	[Fact]
-	public void ThePinRejectsASeventhTabDrawnOutsideTheTabRow()
+	public void ThePinRejectsAnExtraTabDrawnOutsideTheTabRow()
 	{
 		// the tab row's own body stays byte-perfect; the extra tab is built by the page pass
 		var mutated = Mutate(
 			ReadWindowSource(),
-			"BuildTabs(page);",
-			"BuildTabs(page);\n\t\tBuildTab(page, OnlineUiPage.Home, \"tab.home\", page.T(\"tab.home\"));");
+			TabRowCallAnchor,
+			TabRowCallAnchor + "\n\t\tBuildTab(page, OnlineUiPage.Home, \"tab.home\", page.T(\"tab.home\"));");
 		Assert.False(TabRowHolds(mutated));
+	}
+
+	[Fact]
+	public void AnEmptyRegistryCannotLeaveAnEmptyModsPageSelected()
+	{
+		var source = Flatten(ReadWindowSource());
+		Assert.Contains("if (layouts.Count == 0 && _state.Page == OnlineUiPage.Mods) { _state.Page = OnlineUiPage.Preferences; }", source, StringComparison.Ordinal);
+		Assert.False(TabRowHolds(Mutate(ReadWindowSource(), "if (hasLayouts)", "if (true)")));
+		Assert.False(TabRowHolds(Mutate(ReadWindowSource(), TabRowCallAnchor, "BuildTabs(page, true);")));
 	}
 
 	[Fact]
@@ -270,12 +279,12 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		Assert.False(CatalogueAndReferencesAgree(ReadCatalogueSource(), ReadReferencedSource() + mutated));
 	}
 
-	private const string TabRowAnchor = "private void BuildTabs(OnlineUiPageBuilder page)";
+	private const string TabRowAnchor = "private void BuildTabs(OnlineUiPageBuilder page, bool hasLayouts)";
 	private const string PageSwitchAnchor = "switch (_state.Page)";
 	private const string ConsoleDrawerType = "OnlineUiConsoleDrawer";
 	private const string CommandBufferAnchor = "ctx.Commands";
 	private const string TabCallAnchor = "BuildTab(";
-	private const string TabRowCallAnchor = "BuildTabs(page);";
+	private const string TabRowCallAnchor = "BuildTabs(page, layouts.Count > 0);";
 	private const string UiKeyPattern = "(?:tab|console)\\.[a-zA-Z_.]+";
 
 	private static readonly Regex DeclaredKeyPattern = new($@"\""({UiKeyPattern})\""\s*:", RegexOptions.Compiled);
@@ -305,8 +314,15 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		"console.answer.deaths.other",
 		"console.answer.deaths.self",
 		"console.answer.session_facts",
+		"console.chat.ambiguous",
+		"console.chat.failed",
+		"console.chat.incoming",
+		"console.chat.length",
 		"console.chat.not_sent",
+		"console.chat.outgoing",
 		"console.chat.self",
+		"console.chat.to_self",
+		"console.chat.unavailable",
 		"console.cmd.ban.desc",
 		"console.cmd.ban.usage",
 		"console.cmd.clear.desc",
@@ -333,6 +349,8 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		"console.cmd.kick.usage",
 		"console.cmd.kill.desc",
 		"console.cmd.kill.usage",
+		"console.cmd.msg.desc",
+		"console.cmd.msg.usage",
 		"console.cmd.op.desc",
 		"console.cmd.op.usage",
 		"console.cmd.players.desc",
@@ -352,11 +370,13 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		"console.command.empty",
 		"console.command.failed",
 		"console.command.host_only",
+		"console.command.relay_arguments",
 		"console.command.relay_not_hosted",
 		"console.command.relay_unavailable",
 		"console.command.unknown",
 		"console.help.command",
 		"console.hint.no_match",
+		"console.hint.private_to",
 		"console.hint.unknown_command",
 		"console.hint.usage",
 		"console.history.cleared",
@@ -403,6 +423,7 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		"console.tab.chat",
 		"tab.admin",
 		"tab.home",
+		"tab.mods",
 		"tab.network",
 		"tab.players",
 		"tab.preferences",
@@ -410,11 +431,11 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 	];
 
 	/// <summary>The surviving page set, in enum order: the tab row and the switch both follow it.</summary>
-	private const string ExpectedPageBody = "Home, Players, Network, Admin, Worlds, Preferences,";
+	private const string ExpectedPageBody = "Home, Players, Network, Admin, Worlds, Preferences, Mods,";
 
-	private const string ExpectedTabRow = """private void BuildTabs(OnlineUiPageBuilder page) { BuildTab(page, OnlineUiPage.Home, "tab.home", page.T("tab.home")); BuildTab(page, OnlineUiPage.Players, "tab.players", page.T("tab.players")); BuildTab(page, OnlineUiPage.Network, "tab.network", page.T("tab.network")); BuildTab(page, OnlineUiPage.Admin, "tab.admin", page.T("tab.admin")); BuildTab(page, OnlineUiPage.Worlds, "tab.worlds", page.T("tab.worlds")); BuildTab(page, OnlineUiPage.Preferences, "tab.preferences", page.T("tab.preferences")); }""";
+	private const string ExpectedTabRow = """private void BuildTabs(OnlineUiPageBuilder page, bool hasLayouts) { BuildTab(page, OnlineUiPage.Home, "tab.home", page.T("tab.home")); BuildTab(page, OnlineUiPage.Players, "tab.players", page.T("tab.players")); BuildTab(page, OnlineUiPage.Network, "tab.network", page.T("tab.network")); BuildTab(page, OnlineUiPage.Admin, "tab.admin", page.T("tab.admin")); BuildTab(page, OnlineUiPage.Worlds, "tab.worlds", page.T("tab.worlds")); BuildTab(page, OnlineUiPage.Preferences, "tab.preferences", page.T("tab.preferences")); if (hasLayouts) { BuildTab(page, OnlineUiPage.Mods, "tab.mods", page.T("tab.mods")); } }""";
 
-	private const string ExpectedPageSwitch = """switch (_state.Page) { case OnlineUiPage.Home: OnlineUiHomeDrawer.Build(ctx, page); break; case OnlineUiPage.Players: OnlineUiPlayersDrawer.Build(ctx, page); break; case OnlineUiPage.Network: OnlineUiNetworkDrawer.Build(ctx, page); break; case OnlineUiPage.Admin: OnlineUiAdminDrawer.Build(ctx, page); break; case OnlineUiPage.Worlds: OnlineUiWorldsDrawer.Build(ctx, page); break; case OnlineUiPage.Preferences: OnlineUiPreferencesDrawer.Build(ctx, page); break; }""";
+	private const string ExpectedPageSwitch = """switch (_state.Page) { case OnlineUiPage.Home: OnlineUiHomeDrawer.Build(ctx, page); break; case OnlineUiPage.Players: OnlineUiPlayersDrawer.Build(ctx, page); break; case OnlineUiPage.Network: OnlineUiNetworkDrawer.Build(ctx, page); break; case OnlineUiPage.Admin: OnlineUiAdminDrawer.Build(ctx, page); break; case OnlineUiPage.Worlds: OnlineUiWorldsDrawer.Build(ctx, page); break; case OnlineUiPage.Preferences: OnlineUiPreferencesDrawer.Build(ctx, page); break; case OnlineUiPage.Mods: page.ModSections(layouts); break; }""";
 
 	private static bool PageEnumHolds(string source) => PageEnum(source) == ExpectedPageBody;
 
@@ -422,9 +443,9 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 
 	private static bool TabRowHolds(string source) =>
 		Flatten(ExtractMember(source, TabRowAnchor)) == ExpectedTabRow
-		// The whole file, not just this member: a seventh tab drawn anywhere else — the window's
+		// The whole file, not just this member: an extra tab drawn anywhere else — the window's
 		// content pass included — would render a page the rest of the pin has already deleted.
-		&& CountOf(Flatten(source), TabCallAnchor) == 7
+		&& CountOf(Flatten(source), TabCallAnchor) == 8
 		&& CountOf(Flatten(source), TabRowCallAnchor) == 1;
 
 	private static bool PageSwitchHolds(string source) => Flatten(SwitchBlock(source)) == ExpectedPageSwitch;

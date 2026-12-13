@@ -118,6 +118,15 @@ internal sealed class RemoteIntentApplier(GameAdapterDomains domains)
 				case RemoteInventoryIntentKind.CombineItems:
 					ApplyCombineItems(body, msg.ItemInstanceId, msg.TargetItemInstanceId);
 					break;
+				case RemoteInventoryIntentKind.QuickTransferLiquid:
+				case RemoteInventoryIntentKind.TransferLiquid:
+					if (ResolveCarried(body, msg.TargetItemInstanceId, "liquid transfer") is not { } receiver
+						|| !RemoteLiquidTransferApply.TryApply(domains, body, item, receiver, msg))
+					{
+						return;
+					}
+
+					break;
 				case RemoteInventoryIntentKind.LoadBattery:
 					ApplyLoadBattery(body, msg.ItemInstanceId, msg.TargetItemInstanceId);
 					break;
@@ -407,7 +416,10 @@ internal sealed class RemoteIntentApplier(GameAdapterDomains domains)
 			return;
 		}
 
-		body.CombineItems(receiver, consumed);
+		if (!CraftingSync.IsLiquidPair(receiver, consumed))
+		{
+			body.CombineItems(receiver, consumed);
+		}
 	}
 
 	/// <summary>

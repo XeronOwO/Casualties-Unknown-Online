@@ -4,47 +4,69 @@
 
 ---
 
-**读完这一页**，你的模组会拥有一条玩家能找到、能补全、能读懂的控制台命令：一条在他自己游戏里跑，一条在主机上跑。请先读[你的第一个模组](../start/your-first-mod.md)。
+**读完这一页**，你就能为[模组](../reference/glossary.md)注册一条斜杠命令，让补全和执行共用一套参数规则，并用玩家的语言显示结果。
 
-## 两条配方，怎么选
+**难度：中级。** 先读[你的第一个模组](../start/your-first-mod.md)。引入 `CasualtiesUnknownOnline.Abstractions`，在 `Bind(IModContext context)` 中注册。下文把 [ExampleConsoleCommands.cs](../../../src/CasualtiesUnknownOnline.ModExample/ExampleConsoleCommands.cs) 中的处理函数写进了注册代码，便于对照。可以直接运行随仓示例；移植到自己的模组时，请换用自己的命令名和翻译键前缀，避免重复注册。
 
-控制台命令就是一个通过 `context.ConsoleCommands` 注册的 `ICommandDefinition`。**作用域**决定处理器在哪跑：
+## 选择执行位置
 
-| 作用域 | 处理器在哪执行 | 适合做什么 |
-|---|---|---|
-| `CommandScope.Local`（默认） | 打这行命令的客户端 | 只跟这个客户端有关的事：面板、本地诊断、客户端开关 |
-| `CommandScope.HostRelayed` | 主机，在主机那份模组上 | 任何会改变共享世界、或需要主机权威的事 |
+通过 `context.ConsoleCommands` 注册命令时，两种作用域都要在 `[CuoMod]` 中声明 `ModPermission.RegisterLocalCommand`。`scope` 决定在哪台机器上执行，`permission` 决定谁能发起请求。
 
-`HostRelayed` 要求**两端都装了**这个模组——主机得知道这条定义才能执行；握手本来就会拒绝版本不一致的会话，所以"两端都有"在进场时就查过了。
+| `scope` | 处理函数在哪执行 |
+|---|---|
+| `CommandScope.Local`（默认） | 输入命令的玩家本机。适合调整本地设置或查看诊断信息。 |
+| `CommandScope.HostRelayed` | 在[主机](../reference/glossary.md)上执行。两端都要注册这条命令。可用 `NetworkMode.Synchronized` 要求加入者安装模组。 |
 
-## 配方一：本地命令，带固定选项的补全器
+`permission` 默认为 `CommandPermission.Anyone`。选择 `HostOnly` 会拒绝客机请求，模组还要声明 `ModPermission.ExecuteHostAction`。选择 `Cheat` 时会检查主机的作弊开关；若由客机发起，还会检查该玩家是否在主机的授权名单中。详见[权限与安全](../internals/permissions-and-security.md)。
+
+## 声明命令接受的参数
+
+每个 `CommandSyntax` 描述命令名**之后**的一种写法。比如先选颜色，再选尺寸，颜色既决定能补全哪些尺寸，也决定提交时允许哪些尺寸：
 
 ```csharp
 context.ConsoleCommands.Register(new ConsoleCommandDefinition(
-	"exampleweight",
-	"设置示例敷料显示的重量",
-	invocation => SetWeight(invocation),
-	parameters:
-	[
-		new ConsoleCommandParameter(
-			"weight",
-			new FixedChoiceCompleter("0.5", "1"),
-			hintKey: "cuo.example.weight.hint"),
-	],
-	aliases: ["eweight"],
-	usage: "/exampleweight <weight>"));
+    "exampledress", "Choose a colour and size", ctx =>
+    {
+        var colour = ctx.Arguments[0].ToLowerInvariant();
+        var size = ctx.Arguments[1].ToLowerInvariant();
+        return ConsoleAnswer.Ok($"dressed the example in {colour} ({size})",
+            "cuo.example.dress.ok", colour, size);
+    },
+    syntax:
+    [
+        new(CommandArgument.Literal("red"), CommandArgument.Choice("size", "small", "large")),
+        new(CommandArgument.Literal("green"), CommandArgument.Literal("medium")),
+        new(CommandArgument.Literal("blue"), CommandArgument.Choice("size", "tiny", "huge")),
+    ],
+    usage: "/exampledress <colour> <size>"));
 ```
 
-- **参数回答的优先级**：参数自己的 `IArgumentCompleter` → 出厂补全器（`FixedChoiceCompleter`、`DelegateCompleter`）→ 它声明的 `Kind` 对应的框架来源（`Selector`、`ResourceLocation`、`PlayerOrSteamId`……）。只想要"一个成员名"的模组，声明种类即可，不用写补全代码。
-- **补全器看得到前面已经输入的内容**：`ICompletionContext.Arguments` 是已接受的参数，所以第 N 个参数可以依赖第 N-1 个。
-- **`hintKey`** 是候选旁边那句灰字的键，必须归**你的模组**所有（见下一节）。
+补全时，控制台按声明顺序合并仍然匹配的分支，去掉重复候选。提交时采用第一条完整匹配的分支；没有匹配项就显示用法，不调用处理函数。若存在接受任意内容的分支，把它放在更具体的分支后面。
 
-### 分步补全一个结构化参数
+| 声明 | 处理函数收到的内容 |
+|---|---|
+| `Literal("red")` 或 `Choice("size", "small", "large")` | 只接受列出的值。匹配时忽略大小写，`Arguments` 包含 `red` 这样的固定词，并保留玩家输入的大小写。 |
+| `Value("name")` | 单个参数。比如输入 `"two words"`，收到的是去掉外层引号的 `two words`。 |
+| `RemainingText("text")` | 从正文第一个词到行尾，合成最后一个参数，保留引号、词间空格和行尾空格。 |
+| `Literal("all").Optional()` | 玩家填写时才会收到该参数。可选参数必须连续放在末尾。 |
 
-如果选中的只是前缀，给它设置 `CommandCompletion.ResetCycle`（实验性），下次按 Tab 就会根据新内容查询候选。补全器每次都要返回完整的参数文本。最终值保留默认设置，方便玩家用 Tab 在几个值之间切换。
+省略 `syntax` 表示**不接受参数**。若既允许裸命令也允许带参数的写法，在分支中加上 `new CommandSyntax()`。`usage` 只负责显示用法，不参与解析。`ctx.Arguments` 不包含命令名或别名。
+
+## 提供候选，但不限制取值
+
+示例的 `/exampleweight`（别名 `/eweight`）推荐 `0.5` 和 `1`，玩家也可以填 `0.75`。它的参数这样声明：
 
 ```csharp
-var state = new ConsoleCommandParameter("state", new DelegateCompleter(ctx => ctx.Partial switch
+var weight = CommandArgument.Value("weight", CommandArgumentKind.Number,
+    new FixedChoiceCompleter("0.5", "1"));
+```
+
+在定义里传入 `syntax: [new CommandSyntax(weight)]`。处理函数仍要解析数字并检查范围。未指定补全器时，框架根据 `Kind` 选择候选来源，例如 `Selector` 或 `ResourceLocation`。指定补全器后，即使它返回空列表，框架也不会再补一批候选。可以通过 `Value` 的 `hintKey` 给没有独立提示的自定义候选提供默认说明。
+
+分步补全结构化参数时，每次都返回**完整的替换文本**。`ICompletionContext.Arguments` 是之前的参数，`Partial` 是当前正在输入的前缀。中间步骤设置 `ResetCycle`；不需要控制台自动加引号时，设置 `verbatim: true`：
+
+```csharp
+var state = CommandArgument.Value("state", completer: new DelegateCompleter(ctx => ctx.Partial switch
 {
     "" => [new CommandCompletion("{", verbatim: true) { ResetCycle = true }],
     "{" => [new CommandCompletion("{Mode:", verbatim: true) { ResetCycle = true }],
@@ -53,67 +75,47 @@ var state = new ConsoleCommandParameter("state", new DelegateCompleter(ctx => ct
 }));
 ```
 
-在命令定义里传入 `parameters: [state]`。从空参数开始连续按 Tab，依次得到 `{`、`{Mode:`、`{Mode:calm}` 和 `{Mode:rough}`。`verbatim` 只控制是否原样插入，与 `ResetCycle` 相互独立。
+传入 `syntax: [new CommandSyntax(state)]` 后，连续按 Tab 会先得到 `{`、`{Mode:`，再在两个完整值间切换。结构是否合法，仍由处理函数判断。
 
-## 配方二：在主机上执行、用读者语言回答
+## 让客机用自己的语言显示主机回复
+
+两端都要注册语言表。示例把[英文](../../../src/CasualtiesUnknownOnline.ModExample/Localization/en.json)和[中文](../../../src/CasualtiesUnknownOnline.ModExample/Localization/zh.json)两个 JSON 文件嵌入程序集，由 [SampleCatalogues.cs](../../../src/CasualtiesUnknownOnline.ModExample/SampleCatalogues.cs) 读取。以下用模组 ID `cuo.example` 直接注册同一条回复：
 
 ```csharp
 context.Localisation.RegisterCatalog("en", """{ "cuo.example.hostecho.answer": "the host answered {0}: {1}" }""");
 context.Localisation.RegisterCatalog("zh", """{ "cuo.example.hostecho.answer": "主机回答 {0}：{1}" }""");
 
 context.ConsoleCommands.Register(new ConsoleCommandDefinition(
-	"examplehost",
-	"请主机复述一句话",
-	invocation => ConsoleAnswer.Ok(
-		$"host echo for {invocation.RequesterSteamId}: {string.Join(" ", invocation.Arguments)}",
-		"cuo.example.hostecho.answer",
-		invocation.RequesterSteamId.ToString(),
-		string.Join(" ", invocation.Arguments)),
-	scope: CommandScope.HostRelayed,
-	parameters: [new ConsoleCommandParameter("text")],
-	usage: "/examplehost <text>"));
+    "examplehost", "Ask the host to echo a line", ctx =>
+    {
+        var text = ctx.Arguments[0];
+        return ConsoleAnswer.Ok($"host echo for {ctx.RequesterSteamId}: {text}",
+            "cuo.example.hostecho.answer", ctx.RequesterSteamId.ToString(), text);
+    },
+    scope: CommandScope.HostRelayed,
+    syntax: [new(CommandArgument.RemainingText("text"))],
+    usage: "/examplehost <text>"));
 ```
 
-- **答案由"键 + 参数"组成，文本只是兜底。** 成员端会从模组自己的目录渲染那个键，所以作者写一次，中文玩家读到的就是中文；文本留给日志，以及没有这条目录项的客户端。
-- **`RequesterSteamId` 是打字的那个人**，尽管处理器是在主机上跑的——一句"你"指的是玩家，不是那台机器。
-- **回复是异步的。** 成员端调用会在答案到达之前返回；答案到达时才打印，不要指望同一帧就在 `Lines` 里看到。
-- **你的目录必须活在自己的命名空间下。** 每个键都以"模组 id + 点"开头；只要有一个键越界，整张表都会被拒收，而且模组永远覆盖不了框架自己的句子。
-- **帮助和补全共用翻译。** 用命令的正式名称（不是别名）注册 `<modId>.cmd.<name>.desc` 和 `<modId>.cmd.<name>.usage`。显式指定 `descriptionKey` 时，说明改用该键。缺少翻译时，说明和用法分别回退到注册时的 `description` 和 `usage`。可翻译占位符，玩家需要原样输入的命令词保持不变。
+客机发送解析好的参数，最多 16 个，每个最长 256 个 UTF-16 代码单元。主机会重新检查权限和语法，但不会再拆分正文。`RequesterSteamId` 指向发起请求的玩家。回复到达后，客机才显示结果。拒绝请求时用 `ConsoleAnswer.Refused(text, key, args)`，翻译和文本回退规则相同。
 
-## 把句子当数据发出去
+## 排查问题
 
-示例模组每种语言放一个文件，绑定时注册；翻译只需要改 JSON，不用碰 C#：
+- 检查 `Register` 的返回值。权限不足、命令名或别名重复、语法无效都会返回 `false`，原因写入日志。`Choice` 至少需要一个非空白值，忽略大小写后也不能重复。
+- `RegisterCatalog` 遇到格式错误或不以 `<modId>.` 开头的键，会拒绝整张表。帮助说明和用法分别使用 `<modId>.cmd.<name>.desc` 和 `<modId>.cmd.<name>.usage`，其中 `name` 是正式名称，不是别名。`descriptionKey` 可以指定其他说明键。缺少翻译时，说明和用法分别回退到 `description` 和 `usage`。翻译时保留玩家需要输入的固定词。
 
-```text
-Localization/en.json   { "cuo.example.hostecho.answer": "the host answered {0}: {1}" }
-Localization/zh.json   { "cuo.example.hostecho.answer": "主机回答 {0}：{1}" }
-```
+## 验证结果
 
-把它们作为嵌入资源加进项目，在 `Bind` 里读出来：
-
-```csharp
-using var stream = typeof(MyMod).Assembly.GetManifestResourceStream("My.Mod.Localization.en.json");
-using var reader = new StreamReader(stream!);
-context.Localisation.RegisterCatalog("en", reader.ReadToEnd());
-```
-
-## 坑
-
-- **被拒的注册只进日志，不抛异常。** 表格式错误或键越界时，模组照常运行、句子回落到文本——首次运行后记得看日志。
-- **不要在处理器里直接打印玩家可见的文案。** 返回 `ConsoleAnswer.Ok(text, key, args)`；`Refused` 同理，会用错误色显示。
-- **参数的 `Kind` 是兜底，不是承诺。** 如果补全对某个参数不合适，就给这个参数自己的补全器，不要覆盖框架的。
-- **别名同样占词。** 名字或别名重复时注册会被拒，并给出原因。
-
-## 验证真的成了
-
-打开控制台（`/`），输入命令名和一个空格：列表会显示这个参数能填什么，Tab 能补全。`HostRelayed` 那条要从**成员端**执行：主机日志会记下发起者，成员端控制台会用自己语言显示从模组目录渲染出来的答案。
+1. 运行示例，输入 `/exampledress red` 和一个空格，按 Tab 应该只有 `small` 和 `large` 两项。提交 `/exampledress red medium`，应提示正确用法。
+2. 执行 `/help eweight` 和 `/eweight 0.75`，检查别名和候选以外的重量值。
+3. 从客机提交 `/examplehost hello   "abc"`。检查回复中是否显示客机玩家的 ID，是否保留三个空格和引号，以及是否采用客机的语言。
 
 ## 相关阅读
 
-- [声明权限与主机命令](declare-permissions-and-commands.md) —— 八个标志，以及更早的主机命令接口
-- [你的第一个模组](../start/your-first-mod.md) —— 这两条配方所依据的代码
-- [参考：模组接口](../reference/mod-api.md) —— `ConsoleCommands`、`Localisation` 以及它们的每个成员
-- [术语](../reference/glossary.md) —— 主机转发、定义、补全器
+- [你的第一个模组](../start/your-first-mod.md)
+- [声明权限与主机命令](declare-permissions-and-commands.md)
+- [模组接口参考](../reference/mod-api.md)
+- [命令语法测试](../../../tests/CasualtiesUnknownOnline.Tests/Mods/ModCommandSyntaxTests.cs)
 
 ---
 

@@ -54,6 +54,23 @@ internal sealed class OnlineUiWindowRowView
 	/// (<see cref="OnlineUiRowLayout.LineOwners"/>); empty before the first pass.</summary>
 	internal IReadOnlyList<int> Owners { get; set; } = [];
 
+	/// <summary>Only wrapping pays for an inline control's name. Its box still gets the original width.</summary>
+	internal float[] WrapWidths(OnlineUiRowModel row, float[] widths)
+	{
+		if (!row.Inline)
+		{
+			return widths;
+		}
+
+		var packed = new float[widths.Length];
+		for (var index = 0; index < widths.Length; index++)
+		{
+			packed[index] = Elements[index].InlineWidth(row.Elements[index], widths[index]);
+		}
+
+		return packed;
+	}
+
 	internal bool EnsureLines(Transform parent, int count, OnlineUiRowModel model)
 	{
 		var changed = false;
@@ -196,6 +213,11 @@ internal sealed class OnlineUiWindowRowView
 		var widest = 0f;
 		for (var rowIndex = 0; rowIndex < rows.Count; rowIndex++)
 		{
+			if (rows[rowIndex].Inline)
+			{
+				continue;
+			}
+
 			var elements = rows[rowIndex].Elements;
 			for (var index = 0; index < elements.Count; index++)
 			{

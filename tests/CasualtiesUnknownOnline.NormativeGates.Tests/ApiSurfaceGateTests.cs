@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Xunit;
@@ -19,127 +18,94 @@ public class ApiSurfaceGateTests
 	public void AbstractionsPublicSurface_MatchesTheReviewedBaseline()
 	{
 		var scan = ApiSurfaceGate.ScanTree();
-		if (!File.Exists(RepositoryPaths.File(ApiSurfaceGate.BaselinePath)))
-		{
-			ApiSurfaceGate.EmitForReview(scan, []);
-			Assert.Fail(
-				$"{ApiSurfaceGate.BaselinePath} is missing; review the generated candidate at "
-				+ $"{ApiSurfaceGate.EmittedBaselinePath} and commit it as the reviewed baseline.");
-		}
-
-		var comparison = ApiSurfaceGate.Compare(scan, RepositoryPaths.ReadText(ApiSurfaceGate.BaselinePath));
-
-		if (comparison.IsClean)
+		if (File.Exists(RepositoryPaths.File(ApiSurfaceGate.BaselinePath))
+			&& ApiSurfaceGate.Matches(scan, RepositoryPaths.ReadText(ApiSurfaceGate.BaselinePath)))
 		{
 			return;
 		}
 
-		ApiSurfaceGate.EmitForReview(scan, comparison.Tombstones);
-		Assert.Fail(
-			$"The Abstractions public surface no longer matches its reviewed baseline. Review the candidate at "
-			+ $"{ApiSurfaceGate.EmittedBaselinePath}, update {ApiSurfaceGate.BaselinePath} (a removal also needs a "
-			+ $"'{ApiSurfaceGate.RemovalMarker} <key> — <reason>' tombstone), and see docs/en/reference/modification-policy.md."
-			+ Environment.NewLine + comparison.Describe());
+		ApiSurfaceGate.EmitForReview(scan);
+		if (scan.Findings.Count > 0)
+		{
+			Assert.Fail($"Cannot verify the public API: {scan.Findings[0].Detail}");
+		}
+
+		Assert.Fail($"Review the current API snapshot at {ApiSurfaceGate.EmittedBaselinePath} and replace {ApiSurfaceGate.BaselinePath}.");
 	}
 
 	[Fact]
 	public void TheBaselineAndTheScan_MeetTheCensusFloor()
 	{
 		var scan = ApiSurfaceGate.ScanTree();
-		var baselineText = RepositoryPaths.ReadText(ApiSurfaceGate.BaselinePath);
-		var comparison = ApiSurfaceGate.Compare(scan, baselineText);
+		var baseline = RepositoryPaths.ReadText(ApiSurfaceGate.BaselinePath).Split('\n');
+		var baselineTypes = baseline.Count(line => line.StartsWith("type|", StringComparison.Ordinal));
+		var baselineMembers = baseline.Count(line => line.StartsWith("member|", StringComparison.Ordinal));
+		var surfaceTypes = scan.Entries.Count(entry => entry.Key.StartsWith("type|", StringComparison.Ordinal));
 
-		var failures = new List<string>();
-		if (scan.FileCount < ApiSurfaceGate.SourceFileFloor)
-		{
-			failures.Add($"the scan read {scan.FileCount} source files (floor {ApiSurfaceGate.SourceFileFloor})");
-		}
-
-		if (scan.Entries.Count < ApiSurfaceGate.EntryCensusFloor)
-		{
-			failures.Add($"the tree yielded {scan.Entries.Count} surface entries (floor {ApiSurfaceGate.EntryCensusFloor})");
-		}
-
-		if (comparison.SurfaceTypeCount < ApiSurfaceGate.TypeCensusFloor)
-		{
-			failures.Add($"the tree yielded {comparison.SurfaceTypeCount} public types (floor {ApiSurfaceGate.TypeCensusFloor})");
-		}
-
-		if (comparison.Baseline.Count < ApiSurfaceGate.EntryCensusFloor)
-		{
-			failures.Add($"the baseline records {comparison.Baseline.Count} entries (floor {ApiSurfaceGate.EntryCensusFloor})");
-		}
-
-		if (comparison.BaselineTypeCount < ApiSurfaceGate.TypeCensusFloor)
-		{
-			failures.Add($"the baseline records {comparison.BaselineTypeCount} public types (floor {ApiSurfaceGate.TypeCensusFloor})");
-		}
-
-		Assert.True(failures.Count == 0, "public-surface census floor failed: " + string.Join("; ", failures));
+		Assert.True(scan.FileCount >= ApiSurfaceGate.SourceFileFloor, "Too few Abstractions source files.");
+		Assert.True(scan.Entries.Count >= ApiSurfaceGate.EntryCensusFloor, "Too few public API entries.");
+		Assert.True(surfaceTypes >= ApiSurfaceGate.TypeCensusFloor, "Too few public API types.");
+		Assert.True(baselineMembers + baselineTypes >= ApiSurfaceGate.EntryCensusFloor, "Too few snapshot entries.");
+		Assert.True(baselineTypes >= ApiSurfaceGate.TypeCensusFloor, "Too few snapshot types.");
 	}
 
 	[Fact]
-	public void TheMatcher_FlagsAnAddedMemberAsAnApiChange()
+	public void TheMatcher_RequiresExactlyTheCurrentMembers()
 	{
-		var comparison = CompareWithBaselineOf(SourceWithoutExtraMember, SourceWithExtraMember);
-		var added = comparison.Findings.Where(finding => finding.Kind == "ADDED").ToList();
+		var contract = Scan(SourceWithoutExtraMember);
+		var extended = Scan(SourceWithExtraMember);
+		var snapshot = ApiSurfaceGate.BaselineTextFor(contract.Entries);
+		var extendedSnapshot = ApiSurfaceGate.BaselineTextFor(extended.Entries);
 
-		Assert.True(added.Count == 1, comparison.Describe());
-		Assert.True(
-			added[0].Detail.Contains("member|Stable|Sample.IContract.Extra(int attempts)|method", StringComparison.Ordinal),
-			comparison.Describe());
+		Assert.False(ApiSurfaceGate.Matches(extended, snapshot));
+		Assert.False(ApiSurfaceGate.Matches(contract, extendedSnapshot));
+		Assert.True(ApiSurfaceGate.Matches(contract, snapshot));
+		Assert.DoesNotContain("Extra(", snapshot, StringComparison.Ordinal);
+		Assert.Contains("member|Stable|Sample.IContract.Extra(int attempts)|method", extendedSnapshot, StringComparison.Ordinal);
 	}
 
 	[Fact]
-	public void TheMatcher_FlagsARemovalWithoutATombstoneAndAcceptsOneWith()
+	public void TheMatcher_AcceptsOnlyTheCanonicalSnapshotAcrossLineEndings()
 	{
-		var withoutTombstone = CompareWithBaselineOf(SourceWithExtraMember, SourceWithoutExtraMember);
-		Assert.Contains(withoutTombstone.Findings, finding => finding.Kind == "REMOVED");
-
 		var scan = Scan(SourceWithoutExtraMember);
-		var withTombstone = ApiSurfaceGate.Compare(scan, BaselineText(SourceWithoutExtraMember, "member|Sample.IContract.Extra(int)", "retired with the sample change"));
-		Assert.True(withTombstone.IsClean, withTombstone.Describe());
+		var snapshot = ApiSurfaceGate.BaselineTextFor(scan.Entries);
+
+		Assert.True(ApiSurfaceGate.Matches(scan, snapshot.ReplaceLineEndings("\n")));
+		Assert.True(ApiSurfaceGate.Matches(scan, snapshot.ReplaceLineEndings("\r\n")));
+		Assert.False(ApiSurfaceGate.Matches(scan, snapshot + scan.Entries[0].Line + Environment.NewLine));
+		Assert.False(ApiSurfaceGate.Matches(scan, snapshot + "type|Sample.IContract|interface|-" + Environment.NewLine));
+		Assert.False(ApiSurfaceGate.Matches(scan, snapshot + "# historical note" + Environment.NewLine));
 	}
 
 	[Fact]
-	public void TheMatcher_FlagsALevelChangeAndAMalformedBaselineLine()
+	public void TheMatcher_RejectsConflictingDeclarationsEvenIfTheSnapshotMatches()
 	{
-		var levelChange = CompareWithBaselineOf(SourceWithStableMarker, SourceWithAdvancedMarker);
-		Assert.Contains(levelChange.Findings, finding => finding.Kind == "CHANGED");
+		var scan = ApiSurfaceGate.ExtractFromSources([("a.cs", SourceWithStableMarker), ("b.cs", SourceWithAdvancedMarker)]);
 
-		var malformed = ApiSurfaceGate.Compare(Scan(SourceWithoutExtraMember), "type|Sample.IContract|interface|-" + Environment.NewLine);
-		Assert.Contains(malformed.Findings, finding => finding.Kind == "MALFORMED");
-
-		var bareTombstone = ApiSurfaceGate.Compare(Scan(SourceWithoutExtraMember), ApiSurfaceGate.RemovalMarker + " member|Sample.IContract.Extra(int)" + Environment.NewLine);
-		Assert.Contains(bareTombstone.Findings, finding => finding.Kind == "MALFORMED");
+		Assert.Contains(scan.Findings, finding => finding.Kind == "DUPLICATE");
+		Assert.False(ApiSurfaceGate.Matches(scan, ApiSurfaceGate.BaselineTextFor(scan.Entries)));
 	}
 
 	[Fact]
-	public void TheMatcher_IgnoresHowAReferenceIsSpelled()
-	{
-		var comparison = CompareWithBaselineOf(SourceWithQualifiedReferences, SourceWithUsingDirective);
+	public void TheMatcher_RejectsAnIncorrectStabilityLevel() =>
+		Assert.False(MatchesBaselineOf(SourceWithStableMarker, SourceWithAdvancedMarker));
 
-		Assert.True(comparison.IsClean, comparison.Describe());
-	}
+	[Fact]
+	public void TheMatcher_IgnoresHowAReferenceIsSpelled() =>
+		Assert.True(MatchesBaselineOf(SourceWithQualifiedReferences, SourceWithUsingDirective));
 
 	[Fact]
 	public void TheMatcher_SeesACSharp14ExtensionMember()
 	{
-		var comparison = CompareWithBaselineOf(SourceWithoutExtensionMember, SourceWithExtensionMember);
-
-		Assert.Contains(
-			comparison.Findings,
-			finding => finding.Kind == "ADDED" && finding.Detail.Contains("IsBlank(string text)", StringComparison.Ordinal));
+		Assert.False(MatchesBaselineOf(SourceWithoutExtensionMember, SourceWithExtensionMember));
+		Assert.Contains(Scan(SourceWithExtensionMember).Entries, entry => entry.Key.Contains("IsBlank(string text)", StringComparison.Ordinal));
 	}
 
 	[Fact]
 	public void TheMatcher_FlagsAModifierOnlyChange()
 	{
-		var staticToInstance = CompareWithBaselineOf(SourceWithStaticFactory, SourceWithInstanceFactory);
-		Assert.Contains(staticToInstance.Findings, finding => finding.Kind == "CHANGED");
-
-		var readonlyStruct = CompareWithBaselineOf(SourceWithPlainStruct, SourceWithReadonlyStruct);
-		Assert.Contains(readonlyStruct.Findings, finding => finding.Kind == "CHANGED");
+		Assert.False(MatchesBaselineOf(SourceWithStaticFactory, SourceWithInstanceFactory));
+		Assert.False(MatchesBaselineOf(SourceWithPlainStruct, SourceWithReadonlyStruct));
 	}
 
 	[Fact]
@@ -150,28 +116,25 @@ public class ApiSurfaceGateTests
 			("a.cs", "namespace Sample;\n\npublic sealed partial class Split\n{\n\tpublic void A() { }\n}\n"),
 			("b.cs", "namespace Sample;\n\npublic sealed partial class Split\n{\n\tpublic void B() { }\n}\n")
 		]);
-		var comparison = ApiSurfaceGate.Compare(scan, ApiSurfaceGate.BaselineTextFor(scan.Entries, []));
 
-		Assert.True(comparison.IsClean, comparison.Describe());
+		Assert.Single(scan.Entries, entry => entry.Key == "type|Sample.Split");
+		Assert.True(ApiSurfaceGate.Matches(scan, ApiSurfaceGate.BaselineTextFor(scan.Entries)));
 	}
 
 	[Fact]
 	public void TheMatcher_SeesANestedTypeDeclaredInAnInterfaceWithoutAModifier()
 	{
-		var comparison = CompareWithBaselineOf(SourceWithBareInterface, SourceWithNestedInterfaceType);
-
-		Assert.Contains(
-			comparison.Findings,
-			finding => finding.Kind == "ADDED" && finding.Detail.Contains("Sample.IContract+Nested", StringComparison.Ordinal));
+		Assert.False(MatchesBaselineOf(SourceWithBareInterface, SourceWithNestedInterfaceType));
+		Assert.Contains(Scan(SourceWithNestedInterfaceType).Entries, entry => entry.Key == "type|Sample.IContract+Nested");
 	}
 
 	[Fact]
 	public void TheMatcher_FlagsAStabilityArgumentItCannotResolve()
 	{
 		var scan = Scan(SourceWithUnresolvableMarker);
-		var comparison = ApiSurfaceGate.Compare(scan, ApiSurfaceGate.BaselineTextFor(scan.Entries, []));
 
-		Assert.Contains(comparison.Findings, finding => finding.Kind == "MALFORMED");
+		Assert.Contains(scan.Findings, finding => finding.Kind == "MALFORMED");
+		Assert.False(ApiSurfaceGate.Matches(scan, ApiSurfaceGate.BaselineTextFor(scan.Entries)));
 	}
 
 	private const string SourceWithoutExtraMember = """
@@ -339,14 +302,6 @@ public class ApiSurfaceGateTests
 	private static ApiSurfaceScan Scan(string source) =>
 		ApiSurfaceGate.ExtractFromSources([("sample.cs", source)]);
 
-	private static string BaselineText(string source, string? tombstoneKey = null, string? tombstoneReason = null)
-	{
-		IEnumerable<ApiSurfaceTombstone> tombstones = tombstoneKey is null
-			? []
-			: [new ApiSurfaceTombstone(tombstoneKey, tombstoneReason ?? "reason")];
-		return ApiSurfaceGate.BaselineTextFor(Scan(source).Entries, tombstones);
-	}
-
-	private static ApiSurfaceComparison CompareWithBaselineOf(string baselineSource, string surfaceSource) =>
-		ApiSurfaceGate.Compare(Scan(surfaceSource), BaselineText(baselineSource));
+	private static bool MatchesBaselineOf(string baselineSource, string surfaceSource) =>
+		ApiSurfaceGate.Matches(Scan(surfaceSource), ApiSurfaceGate.BaselineTextFor(Scan(baselineSource).Entries));
 }

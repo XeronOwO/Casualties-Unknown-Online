@@ -57,10 +57,10 @@ public sealed class MusicMod : ICuoMod
 			"music",
 			"Play a local WAV file, or share it with the session",
 			MusicCommand.Execute,
-			parameters:
+			syntax:
 			[
-				new ConsoleCommandParameter("action", new FixedChoiceCompleter("play", "share", "stop", "status")),
-				new ConsoleCommandParameter("path"),
+				new(CommandArgument.Choice("action", "play", "share"), CommandArgument.RemainingText("path")),
+				new(CommandArgument.Choice("action", "stop", "status")),
 			],
 			usage: "/music play <path> | share <path> | stop | status")))
 		{

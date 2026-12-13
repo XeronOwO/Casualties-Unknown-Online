@@ -5,6 +5,7 @@ using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Localization;
+using CasualtiesUnknownOnline.Runtime.Session.Chat;
 using CasualtiesUnknownOnline.Runtime.Session.Content;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
@@ -101,11 +102,15 @@ internal sealed class CommandConsoleCompletion(
 		}
 
 		var current = CommandLineTokenizer.CurrentToken(input);
-		if (command.Name == "history")
+		var argumentIndex = current.Length == 0 ? tokens.Count : tokens.Count - 1;
+		if (argumentIndex < 1)
 		{
-			var at = current.Length == 0 ? tokens.Count : tokens.Count - 1;
-			return at == 1 && ConsoleHistory.ClearWord.StartsWith(current.Unquoted, StringComparison.OrdinalIgnoreCase)
-				? [new CommandSuggestion(ConsoleHistory.ClearWord)] : [];
+			return [];
+		}
+
+		if (command.Syntax.Count > 0)
+		{
+			return FromSyntax(command, [.. tokens.Skip(1).Take(argumentIndex - 1).Select(token => token.Unquoted)], current.Unquoted);
 		}
 
 		var isData = string.Equals(command.Name, "data", StringComparison.OrdinalIgnoreCase);
@@ -145,20 +150,6 @@ internal sealed class CommandConsoleCompletion(
 		if (_argumentWords.TrySuggest(command.Name, tokens, current, out var wordSuggestions))
 		{
 			return wordSuggestions;
-		}
-
-		var argumentIndex = current.Length == 0 ? tokens.Count : tokens.Count - 1;
-		if (argumentIndex < 1)
-		{
-			return [];
-		}
-
-		// A DEFINITION'S OWN COMPLETER IS ASKED FIRST (user direction 2026-10-30): the mod's parameter knows its words and may depend on the arguments already
-		// typed, which no per-kind source can express. The framework still owns the list's behaviour, so a completer only proposes; a throw or a hang is
-		// isolated here and reads as "this argument offered nothing" instead of taking the overlay down.
-		if (FromTheParameter(command, tokens, argumentIndex, current) is { } fromParameter)
-		{
-			return fromParameter;
 		}
 
 		if (argumentIndex > command.ArgumentKinds.Count)
@@ -203,14 +194,7 @@ internal sealed class CommandConsoleCompletion(
 				: [];
 		}
 
-		var tree = ConsoleCommandTree.FromArgumentKinds(command.ArgumentKinds);
-		var kind = tree.GetArgumentKind(argumentIndex - 1);
-		if (kind is null)
-		{
-			return [];
-		}
-
-		return SuggestFor(kind.Value, prefix, command);
+		return SuggestFor(command.ArgumentKinds[argumentIndex - 1], prefix, command);
 	}
 
 	/// <summary>One argument kind's candidates, the narrow surface the UI can also ask directly.</summary>
@@ -248,7 +232,29 @@ internal sealed class CommandConsoleCompletion(
 				? null : new CommandHint("console.hint.unknown_command", tokens[0].Unquoted);
 		}
 
+		if (command.Name == "msg" && tokens.Count > 1 && tokens[1].Start + tokens[1].Length < input.Length)
+		{
+			if (!PrivateChatCommands.Resolve(_session, tokens[1].Unquoted, out var target))
+			{
+				return new CommandHint("console.chat.ambiguous");
+			}
+
+			return ChatPolicy.IsPeer(_session, target)
+				? new CommandHint("console.hint.private_to", PrivateChatCommands.Label(_session, target))
+				: new CommandHint(target != 0 && target == _session.LocalSteamId ? "console.chat.to_self" : "console.chat.unavailable");
+		}
+
 		var current = CommandLineTokenizer.CurrentToken(input);
+		if (command.Syntax.Count > 0 && tokens.Count > 1)
+		{
+			var arguments = tokens.Skip(1).Select(token => token.Unquoted).ToList();
+			var matched = command.Syntax.Max(path => path.MatchedCount(arguments, partial: current.Length > 0));
+			if (matched < arguments.Count)
+			{
+				return new CommandHint("console.hint.no_match", arguments[matched], CommandDescriptions.UsageOf(language, command));
+			}
+		}
+
 		if (tokens.Count <= 1 || current.Length == 0)
 		{
 			return new CommandHint("console.hint.usage", CommandDescriptions.UsageOf(language, command));
@@ -256,7 +262,7 @@ internal sealed class CommandConsoleCompletion(
 
 		// Only a closed vocabulary can diagnose a miss. A number, name or mod argument may be
 		// perfectly valid even when a completer has no proposals for it.
-		if (tokens.Count == 2 && command.Name is "help" or "history" or "gamemode" or "gamerule" or "data" && Suggest(input).Count == 0)
+		if (tokens.Count == 2 && command.Name is "help" or "gamemode" or "gamerule" or "data" && Suggest(input).Count == 0)
 		{
 			return new CommandHint("console.hint.no_match", current.Unquoted, CommandDescriptions.UsageOf(language, command));
 		}
@@ -285,6 +291,7 @@ internal sealed class CommandConsoleCompletion(
 		// The one argument kind that names commands is /help's: completing a hidden name there would leak the
 		// word the list just hid, so the authority filter applies to it too.
 		CommandArgumentKind.CommandName => CommandSuggestions.CommandNames(_commands.All.Where(_authority.MayRun), prefix, language),
+		CommandArgumentKind.PlayerOrSteamId when command?.Name == "msg" => PrivateChatCommands.Recipients(_session, prefix),
 		CommandArgumentKind.PlayerOrSteamId => CommandSuggestions.Members(_session, prefix),
 		CommandArgumentKind.SteamId => CommandSuggestions.BannedSteamIds(_bans, prefix),
 		CommandArgumentKind.Selector => CommandSelectorSuggestions.Suggest(prefix),
@@ -306,56 +313,52 @@ internal sealed class CommandConsoleCompletion(
 			CommandSuggestionHint.ResourceLocation, Args: [entry.Kind, entry.DisplayName]))];
 	}
 
-	/// <summary>
-	/// The parameter's own completer, when the command is a definition that declares one for the argument under the cursor. Returns <c>null</c> when the
-	/// command has no definition, the parameter has no completer, or the completer could not answer — so the caller falls back to the framework's own sources.
-	/// </summary>
-	private IReadOnlyList<CommandSuggestion>? FromTheParameter(
-		CommandDefinition command,
-		IReadOnlyList<CommandLineTokenizer.Token> tokens,
-		int argumentIndex,
-		CommandLineTokenizer.Token current)
+	private IReadOnlyList<CommandSuggestion> FromSyntax(CommandDefinition command, IReadOnlyList<string> previous, string prefix)
 	{
-		if (command.Contract is not { } contract)
+		var result = new List<CommandSuggestion>();
+		var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		foreach (var path in command.Syntax)
+		{
+			if (path.GetNode(previous.Count) is not { } node || path.MatchedCount(previous) != previous.Count)
+			{
+				continue;
+			}
+
+			var suggestions = node.Choices.Count > 0
+				? node.Choices.Where(word => word.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).Select(word => new CommandSuggestion(word))
+				: FromTheParameter(command.Name, node, previous, prefix) ?? SuggestFor(node.Kind, prefix, command);
+			result.AddRange(suggestions.Where(candidate => seen.Add(candidate.Text)));
+		}
+
+		return result;
+	}
+
+	/// <summary>A custom completer proposes candidates; only the absence of one delegates to the framework's own source.</summary>
+	private IReadOnlyList<CommandSuggestion>? FromTheParameter(
+		string name,
+		CommandArgument parameter,
+		IReadOnlyList<string> previous,
+		string prefix)
+	{
+		if (parameter.Completer is not { } completer)
 		{
 			return null;
 		}
 
-		var index = argumentIndex - 1;
-		if (index < 0 || index >= contract.Parameters.Count)
-		{
-			return null;
-		}
-
-		if (contract.Parameters[index].Completer is not { } completer)
-		{
-			return null;
-		}
-
-		IReadOnlyList<string> previous = tokens.Count > 1
-			? [.. tokens.Skip(1).Take(index).Select(token => token.Unquoted)]
-			: [];
-		var context = new ParameterCompletionContext(
-			contract.Name,
-			index,
-			previous,
-			current.Length == 0 ? string.Empty : current.Unquoted,
-			ModSessionSnapshot.Capture(_session));
-		IReadOnlyList<CommandCompletion> candidates;
+		var context = new ParameterCompletionContext(name, previous.Count, previous, prefix, ModSessionSnapshot.Capture(_session));
 		try
 		{
-			candidates = completer.Complete(context) ?? [];
+			var candidates = completer.Complete(context) ?? [];
+			return [.. candidates.Select(candidate => ToSuggestion(candidate, parameter.HintKey))];
 		}
 		catch (Exception exception)
 		{
 			// A mod's completer runs inside a frame; a throw must not take the overlay down, and a silent empty list would hide the cause.
 			_log.LogWarning(
 				"[Console] /{Command} parameter {Index}'s completer threw {Exception}: the argument offers nothing this keystroke.",
-				contract.Name, index, exception.GetType().Name);
+				name, previous.Count, exception.GetType().Name);
 			return [];
 		}
-
-		return [.. candidates.Select(candidate => ToSuggestion(candidate, contract.Parameters[index].HintKey))];
 	}
 
 	/// <summary>One proposed candidate, as the list draws it: its text, its insertion rule, and the hint the row shows (the parameter's key when it has one).</summary>

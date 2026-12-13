@@ -235,7 +235,7 @@ public static class CommandLineTokenizer
 	{
 		foreach (var c in value)
 		{
-			if (char.IsWhiteSpace(c) || c == '"' || c == '\\')
+			if (char.IsWhiteSpace(c) || c is '"' or '\'' or '\\')
 			{
 				return true;
 			}

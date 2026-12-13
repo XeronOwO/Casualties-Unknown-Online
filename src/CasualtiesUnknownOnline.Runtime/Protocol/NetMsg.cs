@@ -511,5 +511,6 @@ public enum NetMsg : byte
 	CeilingTurretShot = 169, // host-fired ray → each member's local body and presentation
 	ProstheticRemovalInstruction = 170, // host → patient: execute the exact checked native removal
 	ProstheticRemovalResult = 171, // patient → host: affected native result rows for that grant
+	PrivateChat = 172, // a missing recipient is a refusal, never a broadcast
 
 }

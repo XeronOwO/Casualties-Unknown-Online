@@ -46,7 +46,7 @@ public interface IModContext
 	/// <summary>Host-authoritative commands — the handler always runs on the host's copy of the mod.</summary>
 	IModCommands Commands { get; }
 
-	/// <summary>Local in-game console commands — the handler runs on the local process, with no wire relay.</summary>
+	/// <summary>In-game slash commands. Register with <see cref="ModPermission.RegisterLocalCommand"/>. A handler runs locally unless its scope is <see cref="CommandScope.HostRelayed"/>.</summary>
 	IModConsoleCommands ConsoleCommands { get; }
 
 	/// <summary>
@@ -108,7 +108,7 @@ public interface IModContext
 	IModBuildingRuntime BuildingRuntime { get; }
 
 	/// <summary>
-	/// Local mod UI windows (immediate-mode drawings on the local client). This
+	/// Local mod UI windows and native settings sections. This
 	/// surface is local-only and requires no permission — see <see cref="IModUi"/>.
 	/// </summary>
 	IModUi Ui { get; }

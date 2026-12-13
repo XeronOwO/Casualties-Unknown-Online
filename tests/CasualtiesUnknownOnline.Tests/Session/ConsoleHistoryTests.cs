@@ -22,9 +22,15 @@ public class ConsoleHistoryTests
 			history.Record("hello");
 			history.Record("/cping private");
 			history.Record("/msg friend secret");
+			history.Record("/W friend secret");
+			history.Record("/tell friend secret");
+			history.Record("/ msg 2001 secret");
+			history.Record("/\"w\" 2001 secret");
+			history.Record("//tell 2001 secret");
 			history.Record("/give @s bandage");
 			history.Record("/help\nsecond line");
-			Assert.Equal(6, history.Entries.Count);
+			Assert.Equal(5, history.Entries.Count);
+			Assert.DoesNotContain(history.Entries, line => line.Contains("secret"));
 			Assert.Equal(["/help", "/give @s bandage"], File.ReadAllLines(path));
 			var restored = new ConsoleHistory(store);
 			Assert.Equal(["/help", "/give @s bandage"], restored.Entries);
@@ -72,6 +78,25 @@ public class ConsoleHistoryTests
 		Assert.Empty(session.History);
 		Assert.False(session.PreviousHistory());
 		Assert.Equal("console.history.cleared", console.Lines[2].Key);
+	}
+
+	[Fact]
+	public void OptionalClearLiteralMustMatchExactlyBeforeRecallCanBeRemoved()
+	{
+		var (host, _) = CommandConsoleTestSession.CreateSession();
+		var session = host.Services.GetRequiredService<ConsoleInputSession>();
+		var console = host.Services.GetRequiredService<ICommandControl>();
+		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
+		session.Open();
+		session.SetInput("/help");
+		Assert.True(session.Submit());
+		Assert.Equal("clear", Assert.Single(completion.Suggest("/history CL")).Text);
+		Assert.True(console.TryExecute("/history CL"));
+		Assert.True(console.TryExecute("/history clear extra"));
+		Assert.Equal("console.hint.usage", console.Lines[^1].Key);
+		Assert.Equal(["/help"], session.History);
+		Assert.True(console.TryExecute("/history CLEAR"));
+		Assert.Empty(session.History);
 	}
 
 	[Fact]

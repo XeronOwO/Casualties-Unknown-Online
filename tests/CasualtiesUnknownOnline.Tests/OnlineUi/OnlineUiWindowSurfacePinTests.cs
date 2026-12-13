@@ -133,9 +133,10 @@ public sealed class OnlineUiWindowSurfacePinTests
 		{ nameof(TheWindowIsShownOnlyWhileTheFrameCarriesAModel), "adapter/OnlineUiSurfaceHost.cs", "_window.SetVisible(frame.Window is not null);", "_window.SetVisible(true);", "a window that never closes" },
 		{ nameof(TheWindowIsShownOnlyWhileTheFrameCarriesAModel), "adapter/OnlineUiSurfaceHost.cs", "_window.PollPointer(_intents);", "// poll removed", "a window whose pointer fact never reaches the plugin" },
 		{ nameof(TheWindowHangsOnTheSameCanvasAsTheLauncher), "adapter/OnlineUiSurfaceHost.cs", "_window = OnlineUiWindowView.Create(root.transform, _log, ReportIntent);", "_window = null;", "a window that is never built on CUO's canvas" },
-		{ nameof(TheRowsAreWrappedByTheRuntimesOwnRule), "adapter/OnlineUiWindowView.cs", "var lines = OnlineUiRowLayout.LineOf(widths, breaks, ContentWidth, LineSpacing);", "new int[widths.Length]", "rows wrapped by no rule at all" },
+		{ nameof(TheRowsAreWrappedByTheRuntimesOwnRule), "adapter/OnlineUiWindowView.cs", "var lines = OnlineUiRowLayout.LineOf(row.WrapWidths(model, widths), breaks, ContentWidth, LineSpacing);", "new int[widths.Length]", "rows wrapped by no rule at all" },
 		{ nameof(AControlIsWrittenOnlyWhereItChanged), "adapter/OnlineUiControlFields.cs", "if (kindChanged || _text != element.Text)", "if (true)", "a control rewritten every frame" },
-		{ nameof(ATextFieldIsNotOverwrittenWhileThePlayerTypes), "adapter/OnlineUiControlFields.cs", "if (!input.isFocused && _value != element.Value)", "if (_value != element.Value)", "a field that overwrites the caret while the player types" },
+		{ nameof(AControlIsWrittenOnlyWhereItChanged), "adapter/OnlineUiControlFields.cs", "dropdown.Hide();", "", "a popup still offering indices from the previous options" },
+		{ nameof(ATextFieldIsNotOverwrittenWhileThePlayerTypes), "adapter/OnlineUiControlFields.cs", "if (!input.isFocused && input.text != element.Value)", "if (input.text != element.Value)", "a field that overwrites the caret while the player types" },
 		{ nameof(EveryInteractiveControlReportsItsOwnId), "adapter/OnlineUiControlView.cs", "OnlineUiIntentKind.ControlToggled, _id, Flag: value", "OnlineUiIntentKind.ControlToggled, \"\", Flag: value", "a toggle whose click cannot be attributed" },
 		{ nameof(EveryInteractiveControlReportsItsOwnId), "adapter/OnlineUiControlView.cs", "OnlineUiIntentKind.ControlCommitted, _id, Text: text", "OnlineUiIntentKind.ControlCommitted, \"\", Text: text", "a committed number whose field cannot be attributed" },
 		{ nameof(ThePointerFactIsPolledFromTheWindowsRect), "adapter/OnlineUiWindowView.cs", "RectTransformUtility.RectangleContainsScreenPoint(_rect, Input.mousePosition, camera)", "true", "a pointer fact that never asks the pointer" },
@@ -245,7 +246,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 		var flat = Flatten(windowSource);
 
 		return flat.Contains("internal const float ContentWidth = Width - (2f * Padding) - OnlineUiPageScroll.GutterWidth;", StringComparison.Ordinal)
-			&& flat.Contains("var lines = OnlineUiRowLayout.LineOf(widths, breaks, ContentWidth, LineSpacing);", StringComparison.Ordinal);
+			&& flat.Contains("var lines = OnlineUiRowLayout.LineOf(row.WrapWidths(model, widths), breaks, ContentWidth, LineSpacing);", StringComparison.Ordinal);
 	}
 
 	/// <summary>Every write of a control's own state is behind a comparison: a steady frame must not dirty the
@@ -257,6 +258,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 
 		return fields.Contains("if (kindChanged || _text != element.Text)", StringComparison.Ordinal)
 			&& fields.Contains("if (kindChanged || _selected != element.Selected)", StringComparison.Ordinal)
+			&& fields.Contains("if (dropdown.IsExpanded) { dropdown.Hide(); } dropdown.ClearOptions();", StringComparison.Ordinal)
 			&& Flatten(viewSource).Contains("if (!_layout.flexibleWidth.Equals(flexible))", StringComparison.Ordinal);
 	}
 
@@ -264,7 +266,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 	{
 		var flat = Flatten(fieldsSource);
 
-		return flat.Contains("if (!input.isFocused && _value != element.Value)", StringComparison.Ordinal)
+		return flat.Contains("if (!input.isFocused && input.text != element.Value)", StringComparison.Ordinal)
 			&& flat.Contains("input.SetTextWithoutNotify(element.Value);", StringComparison.Ordinal);
 	}
 

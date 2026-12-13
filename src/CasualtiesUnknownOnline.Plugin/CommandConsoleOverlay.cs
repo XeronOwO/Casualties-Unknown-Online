@@ -268,6 +268,7 @@ internal sealed class CommandConsoleOverlay
 		{
 			ConsoleLineKind.Success => OnlineUiTheme.Positive,
 			ConsoleLineKind.Error => OnlineUiTheme.Error,
+			ConsoleLineKind.Private => OnlineUiTheme.Accent,
 			_ => OnlineUiTheme.Text,
 		};
 		color.a *= alpha;
@@ -301,7 +302,13 @@ internal sealed class CommandConsoleOverlay
 				var height = Mathf.Min(100f, Measure(text));
 				var hintRect = new Rect(Margin, bottom - height, Width, height);
 				OnlineUiTheme.DrawOverlayBackground(hintRect);
-				DrawLine(hintRect, text, hint.Key == "console.hint.usage" ? ConsoleLineKind.Info : ConsoleLineKind.Error, 1f);
+				var kind = hint.Key switch
+				{
+					"console.hint.usage" => ConsoleLineKind.Info,
+					"console.hint.private_to" => ConsoleLineKind.Private,
+					_ => ConsoleLineKind.Error,
+				};
+				DrawLine(hintRect, text, kind, 1f);
 				return hintRect.y;
 			}
 

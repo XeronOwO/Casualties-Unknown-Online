@@ -54,10 +54,6 @@ internal sealed class ModConsoleCommandAdapter(
 			return false;
 		}
 
-		// The registry reads ONE kind per parameter: a definition's own completer is asked first (see CommandConsoleCompletion), and the parameter's declared
-		// Kind is the framework source the console falls back to when it offers none.
-		var kinds = command.Parameters.Select(parameter => parameter.Kind).ToList();
-
 		var definition = new CommandDefinition(
 			command.Name,
 			command.Description,
@@ -67,14 +63,14 @@ internal sealed class ModConsoleCommandAdapter(
 			// authority asks the gate family for either shape, and this adapter makes the two say the same thing).
 			command.Permission == CommandPermission.Cheat ? ConsoleCommandGate.Cheat : ConsoleCommandGate.Open,
 			command.Usage,
-			kinds,
+			[],
 			args => Execute(command, args),
 			command.Aliases,
 			command,
 			manifest.Id,
 			(requester, args) => Execute(command, args, requester));
 
-		if (!registry.TryAdd(definition, out var error))
+		if (!registry.TryAdd(definition, out var error, command.Syntax ?? []))
 		{
 			log.LogWarning("[Mods] {ModId} console command /{Name} was refused: {Error}.",
 				manifest.Id, command.Name, error);
@@ -87,8 +83,8 @@ internal sealed class ModConsoleCommandAdapter(
 			_registered.Add(alias);
 		}
 
-		log.LogInformation("[Mods] {ModId} registered console command /{Name} ({Aliases} alias(es), {Parameters} parameter(s), {Scope}).",
-			manifest.Id, command.Name, command.Aliases.Count, command.Parameters.Count, command.Scope);
+		log.LogInformation("[Mods] {ModId} registered console command /{Name} ({Aliases} alias(es), {Scope}).",
+			manifest.Id, command.Name, command.Aliases.Count, command.Scope);
 		return true;
 	}
 

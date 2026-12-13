@@ -6,7 +6,7 @@
 
   "note": "Collector evidence (cluster) + inline matrix-ref anchors (cluster=inline). Every ref is a full path plus the quoted source text; SyncCoverageGateTests verifies every quote is still present in the file it names. Line numbers are deliberately not recorded: they drift with every edit above them and would have to be re-pointed by hand.",
 
-  "count": 1145,
+  "count": 1149,
 
   "entries": [
 
@@ -522,7 +522,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Chat/ChatService.cs",
 
-      "quote": "_world.SendChat(msg);"
+      "quote": "_channel.SendChat(msg);"
 
     },
 
@@ -546,7 +546,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Handlers/ChatHandler.cs",
 
-      "quote": "ctx.World.BroadcastChat(msg.SenderSteamId, msg);"
+      "quote": "channel.BroadcastChat(msg.SenderSteamId, msg);"
 
     },
 
@@ -595,6 +595,30 @@
       "file": "src/CasualtiesUnknownOnline.Runtime/Protocol/NetMsg.cs",
 
       "quote": "Chat = 109, // bidirectional: guest → host report, host → guest relay"
+
+    },
+
+    {
+
+      "cluster": "enemies-trade",
+
+      "row": "N6",
+
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Handlers/PrivateChatHandler.cs",
+
+      "quote": "else if (!ChatPolicy.IsPeer(session, target) || !packets.TrySend(target, NetMsg.PrivateChat, msg))"
+
+    },
+
+    {
+
+      "cluster": "enemies-trade",
+
+      "row": "N6",
+
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Handlers/PrivateChatHandler.cs",
+
+      "quote": "packets.Send(author, NetMsg.PrivateChat, msg);"
 
     },
 
@@ -4326,7 +4350,31 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/RemoteIntentArbitration.cs",
 
-      "quote": "internal bool TryAdmit(ulong requester, ulong itemInstanceId, long nowMs, out ulong holder)"
+      "quote": "internal bool TryAdmit(ulong requester, ulong itemInstanceId, long nowMs, out ulong holder, ulong otherItemId = 0)"
+
+    },
+
+    {
+
+      "cluster": "players",
+
+      "row": "P10",
+
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/RemoteLiquidTransferService.cs",
+
+      "quote": "var pair = new CompositeGameCommand(operation, actor, query.Epoch, authority, [debit, credit]);"
+
+    },
+
+    {
+
+      "cluster": "players",
+
+      "row": "P10",
+
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/RemoteLiquidTransferApply.cs",
+
+      "quote": "body.CombineLiquids(to, from, msg.Kind == RemoteInventoryIntentKind.QuickTransferLiquid ? to.SpaceLeft : msg.Amount);"
 
     },
 

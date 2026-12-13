@@ -26,6 +26,9 @@ internal sealed class ConsoleCommandAttribute(
 
 	public string[] Aliases { get; set; } = [];
 
+	/// <summary>Name of a static property on the handler's type returning the accepted <see cref="CommandSyntax"/> alternatives.</summary>
+	public string? Syntax { get; set; }
+
 	public CommandPermission Permission { get; } = permission;
 
 	/// <summary>

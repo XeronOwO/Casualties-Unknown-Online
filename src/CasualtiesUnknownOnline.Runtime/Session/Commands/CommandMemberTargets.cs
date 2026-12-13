@@ -17,16 +17,15 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// </summary>
 internal static class CommandMemberTargets
 {
+	internal static bool TryParseSteamId(string text, out ulong steamId) =>
+		text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+			? ulong.TryParse(text.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out steamId)
+			: ulong.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out steamId);
+
 	/// <summary>The member id the token names, or false when it names none.</summary>
 	internal static bool TryResolve(ISessionControl session, string text, out ulong steamId)
 	{
-		if (ulong.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out steamId))
-		{
-			return true;
-		}
-
-		if (text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
-			&& ulong.TryParse(text.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out steamId))
+		if (TryParseSteamId(text, out steamId))
 		{
 			return true;
 		}

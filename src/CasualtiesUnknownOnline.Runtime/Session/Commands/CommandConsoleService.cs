@@ -125,6 +125,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		_hostRuleValues = hostRuleSurface;
 		_localization = localization;
 		_chat.MessageReceived += OnChatLine;
+		_chat.PrivateSendFailed += OnPrivateSendFailed;
 		_session.SessionEnded += ResetSessionState;
 		// The console is the player's surface for the save system's three answers: the
 		// cut the frame-end seam resolved (long after /save returned), the Continue
@@ -195,13 +196,13 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 			return false;
 		}
 
-		var text = input.Trim();
+		var text = input.TrimStart();
 		if (text.StartsWith("/", StringComparison.Ordinal))
 		{
 			return ExecuteCommand(text.Substring(1));
 		}
 
-		if (!_chat.TrySend(text))
+		if (!_chat.TrySend(text.TrimEnd()))
 		{
 			AddKeyedLine("console.chat.not_sent", "Message was not sent (session inactive or invalid text).", ConsoleLineKind.Error);
 			return false;
@@ -220,23 +221,25 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	public void Dispose()
 	{
 		_chat.MessageReceived -= OnChatLine;
+		_chat.PrivateSendFailed -= OnPrivateSendFailed;
 		_session.SessionEnded -= ResetSessionState;
 		_reports.Detach();
 	}
 
 	private bool ExecuteCommand(string commandLine)
 	{
-		var tokens = Split(commandLine);
-		if (tokens.Count == 0)
+		var spans = CommandLineTokenizer.Tokenize(commandLine);
+		if (spans.Count == 0)
 		{
 			AddKeyedLine("console.command.empty", "Empty command.", ConsoleLineKind.Error);
 			return false;
 		}
 
-		var command = FindCommand(tokens[0]);
+		var name = spans[0].Unquoted;
+		var command = FindCommand(name);
 		if (command is null)
 		{
-			AddKeyedLine("console.command.unknown", $"Unknown command '{tokens[0]}'. Type /help for available commands.", ConsoleLineKind.Error, tokens[0]);
+			AddKeyedLine("console.command.unknown", $"Unknown command '{name}'. Type /help for available commands.", ConsoleLineKind.Error, name);
 			return false;
 		}
 
@@ -256,6 +259,13 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		{
 			PrintRefusal(cheatRefusal);
 			return false;
+		}
+
+		if (!command.TryBind(commandLine, spans, out var tokens))
+		{
+			var usage = CommandDescriptions.UsageOf(_localization, command);
+			AddKeyedLine("console.hint.usage", $"Usage: {usage}", ConsoleLineKind.Error, usage);
+			return true;
 		}
 
 		// A member's HostRelayed command runs on the HOST: this line goes over the wire, and the answer prints here when it arrives (user direction 2026-10-30:
@@ -333,19 +343,16 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 				command.Name, CommandDescriptions.Of(_localization, command), CommandDescriptions.UsageOf(_localization, command));
 	}
 
-	[ConsoleCommand("history", "Show recent local commands or clear input history.", CommandPermission.Anyone, "/history [clear]")]
+	private static IReadOnlyList<CommandSyntax> HistorySyntax { get; } = [new(CommandArgument.Literal(ConsoleHistory.ClearWord).Optional())];
+
+	[ConsoleCommand("history", "Show recent local commands or clear input history.", CommandPermission.Anyone, "/history [clear]", Syntax = nameof(HistorySyntax))]
 	private ConsoleAnswer History(IReadOnlyList<string> args)
 	{
-		if (args.Count == 2 && string.Equals(args[1], ConsoleHistory.ClearWord, StringComparison.OrdinalIgnoreCase))
+		if (args.Count == 2)
 		{
 			return _history.Clear()
 				? ConsoleAnswer.Ok("Input history cleared.", "console.history.cleared")
 				: ConsoleAnswer.Refused("Input history cleared in memory only. The local file could not be cleared.", "console.history.write_failed");
-		}
-
-		if (args.Count != 1)
-		{
-			return ConsoleAnswer.Refused("Usage: /history [clear]", "console.hint.usage");
 		}
 
 		var count = 0;
@@ -410,13 +417,30 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 			"console.answer.session_facts", RoleLabel(), _session.LocalSteamId.ToString(CultureInfo.InvariantCulture),
 			_session.HostSteamId.ToString(CultureInfo.InvariantCulture), _localization?.T(_session.SessionActive ? "common.active" : "common.idle") ?? _session.SessionActive.ToString());
 
-	// The membership commands (/kick, /ban, /unban) live in HostAdminCommands, the host-rule
-	// verb in HostRuleCommands and the save commands (/save) in WorldSaveCommands: each group
-	// is registered as its own owner, so a new command family never grows this class past the
-	// architecture gate.
+	private void OnPrivateSendFailed(ulong recipient)
+	{
+		var peer = CommandMemberTargets.Label(_session, recipient);
+		AddKeyedLine("console.chat.failed", $"Could not deliver your private message to {peer}.", ConsoleLineKind.Error, peer);
+	}
 
 	private void OnChatLine(ChatLine line)
 	{
+		if (line.RecipientSteamId != 0)
+		{
+			var outgoing = line.SenderSteamId == _session.LocalSteamId;
+			var peer = PrivateChatCommands.Label(_session, outgoing ? line.RecipientSteamId : line.SenderSteamId);
+			if (outgoing)
+			{
+				AddKeyedLine("console.chat.outgoing", $"[To {peer}] {line.Text}", ConsoleLineKind.Private, peer, line.Text);
+			}
+			else
+			{
+				AddKeyedLine("console.chat.incoming", $"[From {peer}] {line.Text}", ConsoleLineKind.Private, peer, line.Text);
+			}
+
+			return;
+		}
+
 		if (line.SenderSteamId == _session.LocalSteamId)
 		{
 			AddKeyedLine("console.chat.self", $"You: {line.Text}", ConsoleLineKind.Info, line.Text);
@@ -539,9 +563,6 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 			_lines.RemoveAt(0);
 		}
 	}
-
-	private static IReadOnlyList<string> Split(string text) =>
-		[.. CommandLineTokenizer.Tokenize(text).Select(t => t.Unquoted)];
 
 	private string HelpText()
 	{

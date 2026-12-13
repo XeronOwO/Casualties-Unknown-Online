@@ -73,7 +73,6 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		RuntimeEntityChannel runtimeEntityChannel,
 		TradeChannel tradeChannel,
 		SpeechChannel speechChannel,
-		ChatChannel chatChannel,
 		LocationPingChannel locationPingChannel,
 		SpectatorNoticeChannel spectatorNoticeChannel,
 		INativeWorldFacts? nativeWorldFacts,
@@ -85,7 +84,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		ProjectionHealthCoordinator projectionHealth)
 	{
 		_session = session;
-		_channels = new WorldChannelRelay(eventChannel, runtimeEntityChannel, tradeChannel, speechChannel, chatChannel, locationPingChannel, spectatorNoticeChannel);
+		_channels = new WorldChannelRelay(eventChannel, runtimeEntityChannel, tradeChannel, speechChannel, locationPingChannel, spectatorNoticeChannel);
 
 		// The message surface is this facade's own collaborator, not a DI singleton:
 		// the world-fact lifecycle (which the save layer resolves) is built over the
@@ -381,14 +380,6 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	public event Action<ulong, SpeechMsg>? SpeechReceived { add => _channels.SpeechReceived += value; remove => _channels.SpeechReceived -= value; }
 
 	public void FireSpeechReceived(ulong sender, SpeechMsg msg) => _channels.FireSpeechReceived(sender, msg);
-
-	public void SendChat(ChatMsg msg) => _channels.SendChat(msg);
-
-	public void BroadcastChat(ulong excludeSteamId, ChatMsg msg) => _channels.BroadcastChat(excludeSteamId, msg);
-
-	public event Action<ulong, ChatMsg>? ChatReceived { add => _channels.ChatReceived += value; remove => _channels.ChatReceived -= value; }
-
-	public void FireChatReceived(ulong sender, ChatMsg msg) => _channels.FireChatReceived(sender, msg);
 
 	public void SendSpectatorNotice(SpectatorNoticeMsg msg) => _channels.SendSpectatorNotice(msg);
 

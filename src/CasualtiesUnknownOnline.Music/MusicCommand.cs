@@ -1,6 +1,5 @@
 using System;
 using System.Globalization;
-using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using Microsoft.Extensions.Logging;
 
@@ -23,20 +22,10 @@ internal static class MusicCommand
 	internal static ConsoleAnswer Execute(ICommandInvocation context)
 	{
 		var arguments = context.Arguments;
-		if (arguments.Count == 0)
-		{
-			return ConsoleAnswer.Refused("usage: /music play <path> | share <path> | stop | status", "console.hint.usage");
-		}
-
 		switch (arguments[0].ToLowerInvariant())
 		{
 			case "play":
-				if (arguments.Count < 2)
-				{
-					return ConsoleAnswer.Refused("usage: /music play <path>", "console.hint.usage");
-				}
-
-				var requested = string.Join(" ", arguments.Skip(1));
+				var requested = FilePath(arguments[1]);
 				var refused = Device.PlayFile(requested);
 				if (refused is not null)
 				{
@@ -47,17 +36,12 @@ internal static class MusicCommand
 				return ConsoleAnswer.Ok($"playing {requested} ({Device.Length:0.0}s).", "music.answer.playing", requested, Device.Length.ToString("0.0", CultureInfo.InvariantCulture));
 
 			case "share":
-				if (arguments.Count < 2)
-				{
-					return ConsoleAnswer.Refused("usage: /music share <path>", "console.hint.usage");
-				}
-
 				if (_share is not { } share)
 				{
 					return ConsoleAnswer.Refused("sharing is unavailable (the mod is not bound)", "cuo.music.unavailable");
 				}
 
-				var answer = share.Share(string.Join(" ", arguments.Skip(1)));
+				var answer = share.Share(FilePath(arguments[1]));
 				return answer.StartsWith("refused", StringComparison.OrdinalIgnoreCase)
 					? ConsoleAnswer.Refused(answer)
 					: ConsoleAnswer.Ok(answer);
@@ -73,5 +57,12 @@ internal static class MusicCommand
 			default:
 				return ConsoleAnswer.Refused($"unknown verb '{arguments[0]}' — usage: /music play <path> | share <path> | stop | status", "music.answer.unknown_verb", arguments[0]);
 		}
+	}
+
+	// Preserve path separators and repeated spaces when pasting a quoted path from Explorer.
+	private static string FilePath(string raw)
+	{
+		var text = raw.Trim();
+		return text.Length >= 2 && text[0] is '"' or '\'' && text[^1] == text[0] ? text.Substring(1, text.Length - 2) : text;
 	}
 }

@@ -87,9 +87,9 @@ The work is bounded by the boundary, and it goes in this order:
 
 ## What is promised, and what is not
 
-- **`Abstractions` is the promise.** It is the only surface with a stability contract, and even there
-  the public surface is a recorded baseline: adding or removing a member is a reviewed act
-  (`ApiSurfaceGateTests` compares the surface against `docs/contracts/abstractions-api-baseline.txt`).
+- **`Abstractions` is the mod contract.** `ApiSurfaceGateTests` checks its public API and stability
+  levels against `docs/contracts/abstractions-api-baseline.txt`. The snapshot describes the current
+  build. Before release, target the same build you run.
 - **`Runtime` and `GameAdapter` are implementations.** A mod may patch them, and a patch that stops
   working after a CUO update is that mod's problem — not a broken promise.
 - **The game's own code is not a promise at all.** What the adapter binds belongs to the game; a game

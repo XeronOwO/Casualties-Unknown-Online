@@ -1,12 +1,9 @@
 # CUO wire surface baseline — derived from the protocol declarations by WireSurfaceGate; do not edit by hand.
-# Gate: WireSurfaceGateTests. The protocol version is read from ProtocolVersion.Current at gate time and never copied here.
 # One entry per line, '|'-separated; a leading '#' starts a comment.
 #   id|<NetMsg name>=<number>
 #   msg|<type>
 #   member|<type>|<tag>|<wire type>|<cardinality>[|<dataformat>]
 #   enum|<type>|<value>=<number>
-# A removal deletes the line AND adds a tombstone, '*REMOVED* <key> — <reason>'.
-# The pre-release freeze keeps the drift comparison inert until Current stops naming UnreleasedBaseline (decision 241).
 
 id|Ping=1
 id|Pong=2
@@ -117,9 +114,12 @@ id|LayerAdvanceRefused=163
 id|SpectatorNotice=164
 id|PlayerItemUseRefused=165
 id|HandshakeRefused=166
+id|RunEnded=167
+id|LabGuardDoor=168
 id|CeilingTurretShot=169
 id|ProstheticRemovalInstruction=170
 id|ProstheticRemovalResult=171
+id|PrivateChat=172
 msg|BannedMsg
 msg|BlockDamageEntryMsg
 msg|BlockDamageSnapshotMsg
@@ -167,6 +167,7 @@ msg|FluidPresentationMsg
 msg|FluidRegionMsg
 msg|GeyserStateEntryMsg
 msg|GeyserStateSnapshotMsg
+msg|GuardSpawnSettingsMsg
 msg|HandshakeAckAckMsg
 msg|HandshakeAckMsg
 msg|HandshakeMsg
@@ -184,6 +185,7 @@ msg|ItemRejectMsg
 msg|KeypadCodeMsg
 msg|KeypadEntryMsg
 msg|KickedMsg
+msg|LabGuardDoorMsg
 msg|LayerAdvanceRefusedMsg
 msg|LayerAdvanceRequestMsg
 msg|LayerDescentMsg
@@ -232,6 +234,7 @@ msg|PlayerPushRequestMsg
 msg|PlayerPushResultMsg
 msg|PlayerVitalsMsg
 msg|PongMsg
+msg|PrivateChatMsg
 msg|ProstheticRemovalInstructionMsg
 msg|ProstheticRemovalResultMsg
 msg|RadiationLineStateMsg
@@ -239,6 +242,7 @@ msg|RecipeUnlockMsg
 msg|RecipeUnlockSnapshotMsg
 msg|ReentryRequestMsg
 msg|RemoteInventoryIntentMsg
+msg|RunEndedMsg
 msg|RunFactsMsg
 msg|RuntimeEntityKeyMsg
 msg|RuntimeEntityRejectedMsg
@@ -333,6 +337,9 @@ member|CharacterDataMsg|9|CharacterNativeFieldsMsg|single
 member|CharacterDataMsg|10|CharacterFavouriteMarkMsg|repeated
 member|CharacterDataMsg|11|bool|single
 member|CharacterDataMsg|12|WorldGenerationMsg|single
+member|CharacterDataMsg|13|int32|single
+member|CharacterDataMsg|14|int32|single
+member|CharacterDataMsg|15|bool|single
 member|CharacterFavouriteMarkMsg|1|uint64|single
 member|CharacterFavouriteMarkMsg|2|uint64|single
 member|CharacterFavouriteMarkMsg|3|string|single
@@ -427,6 +434,8 @@ member|CharacterItemMsg|5|bool|single
 member|CharacterItemMsg|6|ComponentStateMsg|repeated
 member|CharacterItemMsg|7|CharacterItemMsg|repeated
 member|CharacterItemMsg|8|LiquidStackMsg|repeated
+member|CharacterItemMsg|9|string|single
+member|CharacterItemMsg|10|int32|single
 member|CharacterLandingVisualMsg|1|uint64|single
 member|CharacterLandingVisualMsg|2|uint32|single
 member|CharacterLandingVisualMsg|3|NetVector2Msg|single
@@ -455,6 +464,16 @@ member|CharacterLimbMsg|21|bool|single
 member|CharacterLimbMsg|22|bool|single
 member|CharacterLimbMsg|23|int32|repeated
 member|CharacterLimbMsg|24|int32|single
+member|CharacterLimbMsg|25|bool|single
+member|CharacterLimbMsg|26|string|single
+member|CharacterLimbMsg|27|float|single
+member|CharacterLimbMsg|28|float|single
+member|CharacterLimbMsg|29|float|single
+member|CharacterLimbMsg|30|float|single
+member|CharacterLimbMsg|31|float|single
+member|CharacterLimbMsg|32|int32|single
+member|CharacterLimbMsg|33|string|single
+member|CharacterLimbMsg|34|string|single
 member|CharacterNativeFieldsMsg|1|float|repeated
 member|CharacterNativeFieldsMsg|2|int32|single
 member|CharacterNativeFieldsMsg|3|int32|repeated
@@ -534,6 +553,7 @@ member|EnemySpawnEntryMsg|5|bool|single
 member|EnemySpawnEntryMsg|6|NetColorRgbaMsg|single
 member|EnemySpawnEntryMsg|7|float|single
 member|EnemySpawnEntryMsg|8|RuntimeEntityKeyMsg|single
+member|EnemySpawnEntryMsg|9|GuardSpawnSettingsMsg|single
 member|EnemyStateMsg|1|NetworkEntityIdMsg|single
 member|EnemyStateMsg|2|NetVector2Msg|single
 member|EnemyStateMsg|3|NetVector2Msg|single
@@ -569,6 +589,7 @@ member|EntitySpawnedMsg|9|bool|single
 member|EntitySpawnedMsg|10|uint64|single
 member|EntitySpawnedMsg|11|uint32|single
 member|EntitySpawnedMsg|12|WorldGenerationMsg|single
+member|EntitySpawnedMsg|13|GuardSpawnSettingsMsg|single
 member|FluidInteractionMsg|1|uint32|single
 member|FluidInteractionMsg|2|int32|single
 member|FluidInteractionMsg|3|int32|single
@@ -587,6 +608,8 @@ member|FluidRegionMsg|6|bytes|single
 member|GeyserStateEntryMsg|1|NetVector2Msg|single
 member|GeyserStateEntryMsg|2|uint32|single
 member|GeyserStateSnapshotMsg|1|GeyserStateEntryMsg|repeated
+member|GuardSpawnSettingsMsg|1|bool|single
+member|GuardSpawnSettingsMsg|2|float|single
 member|HandshakeAckMsg|1|int32|single
 member|HandshakeAckMsg|2|SceneStateMsg|single
 member|HandshakeAckMsg|3|bool|single
@@ -606,6 +629,7 @@ member|HandshakeMsg|6|NetColorRgbaMsg|single
 member|HandshakeMsg|7|string|single
 member|HandshakeMsg|8|string|single
 member|HandshakeMsg|9|int32|single
+member|HandshakeMsg|10|string|single
 member|HandshakeRefusedMsg|1|uint32|single
 member|HandshakeRefusedMsg|2|string|single
 member|HandshakeRefusedMsg|3|string|single
@@ -641,6 +665,8 @@ member|HostRulesMsg|11|bool|single
 member|HostRulesMsg|12|bool|single
 member|HostRulesMsg|13|bool|single
 member|HostRulesMsg|14|float|single
+member|HostRulesMsg|15|bool|single
+member|HostRulesMsg|16|bool|single
 member|ItemIdWatermarkMsg|1|uint64|single
 member|ItemImpactMsg|1|NetVector2Msg|single
 member|ItemImpactMsg|2|ItemImpactKind|single
@@ -651,11 +677,22 @@ member|KeypadCodeMsg|1|KeypadEntryMsg|repeated
 member|KeypadEntryMsg|1|NetVector2Msg|single
 member|KeypadEntryMsg|2|string|single
 member|KickedMsg|1|string|single
+member|LabGuardDoorMsg|1|NetVector2Msg|single
+member|LabGuardDoorMsg|2|int32|single
+member|LabGuardDoorMsg|3|bool|single
+member|LabGuardDoorMsg|4|int32|single
+member|LabGuardDoorMsg|5|float|single
+member|LabGuardDoorMsg|6|WorldGenerationMsg|single
 member|LayerAdvanceRefusedMsg|1|string|single
+member|LayerAdvanceRefusedMsg|2|uint64|single
 member|LayerAdvanceRequestMsg|1|WorldGenerationMsg|single
 member|LayerAdvanceRequestMsg|2|bool|single
+member|LayerAdvanceRequestMsg|3|NetVector2Msg|single
+member|LayerAdvanceRequestMsg|4|NetVector2Msg|single
+member|LayerAdvanceRequestMsg|5|uint64|single
 member|LayerDescentMsg|1|bool|single
 member|LayerDescentMsg|2|WorldGenerationMsg|single
+member|LayerDescentMsg|3|uint64|single
 member|LimbStateEventMsg|1|uint64|single
 member|LimbStateEventMsg|2|CharacterLimbMsg|repeated
 member|LimbStateEventMsg|3|CharacterHealthMsg|single
@@ -718,6 +755,7 @@ member|MedicalOperationStateMsg|12|MedicalOperationKind|single
 member|MedicalOperationStateMsg|13|float|single
 member|MedicalOperationStateMsg|14|LiquidStackMsg|repeated
 member|MedicalOperationStateMsg|15|bool|single
+member|MedicalOperationStateMsg|16|bool|single
 member|MedicalOperationTargetCheckAnswerMsg|1|uint64|single
 member|MedicalOperationTargetCheckAnswerMsg|2|bool|single
 member|MedicalOperationTargetCheckAnswerMsg|3|string|single
@@ -857,6 +895,7 @@ member|PlayerItemUseResultMsg|13|LiquidStackMsg|repeated
 member|PlayerItemUseResultMsg|14|bool|single
 member|PlayerItemUseResultMsg|15|bool|single
 member|PlayerItemUseResultMsg|16|bool|single
+member|PlayerItemUseResultMsg|17|float|single
 member|PlayerJoinMsg|1|uint64|single
 member|PlayerJoinMsg|2|NetworkEntityIdMsg|single
 member|PlayerJoinMsg|3|NetworkEntityIdMsg|single
@@ -895,6 +934,10 @@ member|PlayerVitalsMsg|3|float|single
 member|PlayerVitalsMsg|4|PlayerLimbBleedMsg|repeated
 member|PlayerVitalsMsg|5|string|single
 member|PongMsg|1|int64|single
+member|PrivateChatMsg|1|uint64|single
+member|PrivateChatMsg|2|uint64|single
+member|PrivateChatMsg|3|string|single
+member|PrivateChatMsg|4|bool|single
 member|ProstheticRemovalInstructionMsg|1|uint64|single
 member|ProstheticRemovalInstructionMsg|2|uint64|single
 member|ProstheticRemovalInstructionMsg|3|WorldGenerationMsg|single
@@ -922,6 +965,10 @@ member|RemoteInventoryIntentMsg|7|int32|single
 member|RemoteInventoryIntentMsg|8|float|single
 member|RemoteInventoryIntentMsg|9|uint64|single
 member|RemoteInventoryIntentMsg|10|NetVector2Msg|single
+member|RemoteInventoryIntentMsg|11|uint64|single
+member|RemoteInventoryIntentMsg|12|LiquidStackMsg|repeated
+member|RemoteInventoryIntentMsg|13|LiquidStackMsg|repeated
+member|RunEndedMsg|1|int64|single
 member|RunFactsMsg|1|uint64|single
 member|RunFactsMsg|2|int32|single
 member|RunFactsMsg|3|float|single
@@ -961,6 +1008,9 @@ member|TraderActionMsg|6|float|single
 member|TraderActionMsg|7|float|single
 member|TraderActionMsg|8|uint32|single
 member|TraderActionMsg|9|uint64|single
+member|TraderActionMsg|10|Guid|single
+member|TraderActionMsg|11|TraderItemMsg|single
+member|TraderActionMsg|12|NetVector2Msg|single
 member|TraderItemMsg|1|string|single
 member|TraderItemMsg|2|int32|single
 member|TraderItemMsg|3|uint32|single
@@ -986,6 +1036,11 @@ member|TraderStateMsg|10|bool|single
 member|TraderStateMsg|11|float|single
 member|TraderStateMsg|12|uint32|single
 member|TraderStateMsg|13|TraderItemMsg|repeated
+member|TraderStateMsg|14|Guid|single
+member|TraderStateMsg|15|uint64|single
+member|TraderStateMsg|16|bool|single
+member|TraderStateMsg|17|NetVector2Msg|single
+member|TraderStateMsg|18|NetVector2Msg|single
 member|TraderSwingMsg|1|NetVector2Msg|single
 member|TraderSwingMsg|2|NetVector2Msg|single
 member|TraderSwingMsg|3|string|single
@@ -1138,6 +1193,8 @@ enum|MedicalOperationKind|Aed=7
 enum|MedicalOperationKind|ManualDefib=8
 enum|MedicalOperationKind|Amputation=9
 enum|MedicalOperationKind|Cpr=10
+enum|MedicalOperationKind|ProstheticRepair=11
+enum|MedicalOperationKind|FleshRebuilder=12
 enum|MedicalOperationTerminalReason|Completed=0
 enum|MedicalOperationTerminalReason|Cancelled=1
 enum|MedicalOperationTerminalReason|TimedOut=2
@@ -1151,6 +1208,7 @@ enum|MedicalOperationUpdateAction|Stage=4
 enum|MedicalOperationUpdateAction|Shock=5
 enum|MedicalOperationUpdateAction|Compress=6
 enum|MedicalOperationUpdateAction|Ventilate=7
+enum|MedicalOperationUpdateAction|RepairPatch=8
 enum|Reason|UnknownItem=1
 enum|Reason|BlockAlreadyBroken=2
 enum|Reason|TrapDropUnaccounted=3
@@ -1171,6 +1229,8 @@ enum|RemoteInventoryIntentKind|LoadBattery=14
 enum|RemoteInventoryIntentKind|UnloadBattery=15
 enum|RemoteInventoryIntentKind|GiveToBody=16
 enum|RemoteInventoryIntentKind|GiveToTrader=17
+enum|RemoteInventoryIntentKind|QuickTransferLiquid=18
+enum|RemoteInventoryIntentKind|TransferLiquid=19
 enum|RuntimeEntityRejectReason|PrefabUnavailable=1
 enum|RuntimeEntityRejectReason|StaleGeneration=2
 enum|TraderActionKind|MeetPlayer=1
@@ -1180,6 +1240,7 @@ enum|TraderActionKind|Haggle=4
 enum|TraderActionKind|Threaten=5
 enum|TraderActionKind|Hug=6
 enum|TraderActionKind|MoveTo=7
+enum|TraderActionKind|PurchaseDeclined=8
 enum|WorldTimeSpeed|Normal=0
 enum|WorldTimeSpeed|Fast=1
 enum|WorldTimeSpeed|SuperFast=2

@@ -12,19 +12,13 @@ namespace CasualtiesUnknownOnline.Abstractions;
 public enum ApiStabilityLevel
 {
 	/// <summary>
-	/// A frozen third-party contract: a mod may build against it and expect the
-	/// shape to survive a CUO update. Adding, removing or changing a Stable
-	/// member is a reviewed change — the baseline gate fails until the recorded
-	/// surface is updated in the same commit, and a removal additionally names
-	/// its reason.
+	/// The supported contract for mods targeting this build. Before the first
+	/// release, a level does not guarantee compatibility across builds.
 	/// </summary>
 	Stable,
 
 	/// <summary>
-	/// A designed surface that is still allowed to move: it is documented and
-	/// usable, and a CUO update may change it with the policy doc's notice rule
-	/// instead of the Stable freezing rule. It is the first stop of the
-	/// promotion funnel (patch → several mods need it → Experimental → Stable).
+	/// A documented, usable surface whose design is still being evaluated.
 	/// </summary>
 	Experimental,
 

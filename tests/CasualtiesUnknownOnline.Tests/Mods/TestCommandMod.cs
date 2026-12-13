@@ -35,18 +35,18 @@ public sealed class TestCommandMod : ICuoMod
 		context.Commands.Register(new ModCommand("long", _ => new string('x', 64 * 1024)));
 		context.ConsoleCommands.Register(new ConsoleCommandDefinition(
 			"cping", "Local console echo", ConsoleEcho,
-			parameters: [new ConsoleCommandParameter("text")], usage: "/cping <text>"));
+			syntax: [new(CommandArgument.RemainingText("text"))], usage: "/cping <text>"));
 		context.ConsoleCommands.Register(new ConsoleCommandDefinition(
 			"chost", "Local host-only console echo", ConsoleHost,
 			permission: CommandPermission.HostOnly, usage: "/chost"));
 		context.ConsoleCommands.Register(new ConsoleCommandDefinition(
 			"cresource", "Local resource-location echo", ConsoleResource,
-			parameters: [new ConsoleCommandParameter("location", kind: CommandArgumentKind.ResourceLocation)], usage: "/cresource <location>"));
+			syntax: [new(CommandArgument.Value("location", CommandArgumentKind.ResourceLocation))], usage: "/cresource <location>"));
 		// A mod parameter that declares a FRAMEWORK source instead of a completer of its own: the selector offers the @ forms and the members who are
 		// reachable, exactly as a built-in selector parameter does (stage 2 of the console contract).
 		context.ConsoleCommands.Register(new ConsoleCommandDefinition(
 			"cselect", "Local selector echo", invocation => ConsoleAnswer.Ok(string.Join(" ", invocation.Arguments)),
-			parameters: [new ConsoleCommandParameter("target", kind: CommandArgumentKind.Selector)], usage: "/cselect <target>"));
+			syntax: [new(CommandArgument.Value("target", CommandArgumentKind.Selector))], usage: "/cselect <target>"));
 		// A command that declared the NON-LOCAL scope: a member's line travels to the host, the host runs this handler against its own copy, and the answer goes
 		// back keyed so the member prints it in its own language (stage 3 of the console contract).
 		// A CHEAT-FAMILY command that also runs on the host: the host's switch and roster decide, on both sides, before the handler runs.
@@ -54,10 +54,12 @@ public sealed class TestCommandMod : ICuoMod
 			"ccheat", "Cheat family, relayed", ConsoleRelay,
 			permission: CommandPermission.Cheat,
 			scope: CommandScope.HostRelayed,
+			syntax: [new(CommandArgument.RemainingText("text"))],
 			usage: "/ccheat <text>"));
 		context.ConsoleCommands.Register(new ConsoleCommandDefinition(
 			"crelay", "Runs on the host, answers the member", ConsoleRelay,
 			scope: CommandScope.HostRelayed,
+			syntax: [new(CommandArgument.RemainingText("text"))],
 			usage: "/crelay <text>"));
 		// A mod command that REFUSES: the console must print its answer with the error kind, which is what the
 		// typed-result contract exists for (a mod cannot forget to mark a refusal).
@@ -67,22 +69,15 @@ public sealed class TestCommandMod : ICuoMod
 		// A definition's own completer answers its parameter, and the second parameter sees the first one's value — the two facts a per-kind source cannot state.
 		context.ConsoleCommands.Register(new ConsoleCommandDefinition(
 			"cmode", "Pick a mode, then one of its levels", invocation => ConsoleAnswer.Ok("mode " + string.Join(" ", invocation.Arguments)),
-			parameters:
-			[
-				new ConsoleCommandParameter("mode", new FixedChoiceCompleter("survivor", "spectator")),
-				new ConsoleCommandParameter("level", new DelegateCompleter(Levels)),
-			],
+			syntax: [new(CommandArgument.Choice("mode", "survivor", "spectator"),
+				CommandArgument.Value("level", completer: new DelegateCompleter(Levels)))],
 			aliases: ["cm"],
 			usage: "/cmode <mode> <level>"));
 		// A completer that throws must be isolated: the console logs it and offers nothing instead of taking the overlay down.
 		context.ConsoleCommands.Register(new ConsoleCommandDefinition(
 			"cthrow", "A completer that fails on purpose", _ => ConsoleAnswer.Silent,
-			parameters:
-			[
-				new ConsoleCommandParameter(
-					"anything",
-					new DelegateCompleter(_ => throw new InvalidOperationException("completer failure, on purpose"))),
-			],
+			syntax: [new(CommandArgument.Value("anything",
+				completer: new DelegateCompleter(_ => throw new InvalidOperationException("completer failure, on purpose"))))],
 			usage: "/cthrow <anything>"));
 	}
 

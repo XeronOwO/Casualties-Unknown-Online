@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline;
@@ -63,7 +64,7 @@ internal sealed class OnlineUiPageBuilder
 	internal string F(string key, params object?[] args) => Context.F(key, args);
 
 	/// <summary>
-	/// The width one tab asks for at least, so six of them fit one row of the window's shell. The value is a
+	/// The width one tab asks for at least, including the optional Mods tab. The value is a
 	/// FLOOR in the window's canvas units like every other width here (ticket
 	/// online-ui-layout-and-input-detail-pass, S2): the surface measures the caption and takes the wider of
 	/// the two, which is what keeps a tab whose label is longer than a Chinese one — <c>Preferences</c>, in an
@@ -81,6 +82,23 @@ internal sealed class OnlineUiPageBuilder
 
 	/// <summary>One row holding <paramref name="elements"/>, in order.</summary>
 	internal void Row(params OnlineUiElementModel[] elements) => _rows.Add(OnlineUiRowModel.Of(elements));
+
+	internal void ModSections(IReadOnlyList<ModUiSection> layouts)
+	{
+		foreach (var section in layouts)
+		{
+			var rows = section.Build(_actions);
+			Section($"{section.Title} ({section.ModId})");
+			if (rows is null)
+			{
+				Status(T("mods.layout_error"), OnlineUiTheme.Error);
+			}
+			else
+			{
+				_rows.AddRange(rows);
+			}
+		}
+	}
 
 	/// <summary>A row stepped in from the page's left edge by <paramref name="indent"/> canvas units (a block's rows under its own heading).</summary>
 	internal void IndentedRow(float indent, params OnlineUiElementModel[] elements) =>

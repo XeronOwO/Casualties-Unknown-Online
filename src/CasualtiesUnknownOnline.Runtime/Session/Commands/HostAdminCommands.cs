@@ -29,14 +29,13 @@ internal sealed class HostAdminCommands(
 	private readonly IHostBanService _hostBans = hostBans;
 	private readonly ISessionControl _session = session;
 
-	[ConsoleCommand("kick", "Host only: kick a member by SteamId or display name.", CommandPermission.HostOnly, "/kick <steamId|displayName>", CommandArgumentKind.PlayerOrSteamId)]
+	private static IReadOnlyList<CommandSyntax> MemberSyntax { get; } = [new(CommandArgument.Value("member", CommandArgumentKind.PlayerOrSteamId))];
+
+	private static IReadOnlyList<CommandSyntax> BannedSyntax { get; } = [new(CommandArgument.Value("steamId", CommandArgumentKind.SteamId))];
+
+	[ConsoleCommand("kick", "Host only: kick a member by SteamId or display name.", CommandPermission.HostOnly, "/kick <steamId|displayName>", Syntax = nameof(MemberSyntax))]
 	internal ConsoleAnswer Kick(IReadOnlyList<string> args)
 	{
-		if (args.Count < 2)
-		{
-			return ConsoleAnswer.Refused("Usage: /kick <steamId|displayName>", "console.hint.usage");
-		}
-
 		if (!CommandMemberTargets.TryResolve(_session, args[1], out var steamId))
 		{
 			return ConsoleAnswer.Refused($"Unknown member '{args[1]}'.", "admin.answer.unknown_member", args[1]);
@@ -50,14 +49,9 @@ internal sealed class HostAdminCommands(
 		return ConsoleAnswer.Ok($"Kicked member {steamId}.", "admin.answer.kicked", Id(steamId));
 	}
 
-	[ConsoleCommand("ban", "Host only: ban a member by SteamId or display name.", CommandPermission.HostOnly, "/ban <steamId|displayName>", CommandArgumentKind.PlayerOrSteamId)]
+	[ConsoleCommand("ban", "Host only: ban a member by SteamId or display name.", CommandPermission.HostOnly, "/ban <steamId|displayName>", Syntax = nameof(MemberSyntax))]
 	internal ConsoleAnswer Ban(IReadOnlyList<string> args)
 	{
-		if (args.Count < 2)
-		{
-			return ConsoleAnswer.Refused("Usage: /ban <steamId|displayName>", "console.hint.usage");
-		}
-
 		if (!CommandMemberTargets.TryResolve(_session, args[1], out var steamId))
 		{
 			return ConsoleAnswer.Refused($"Unknown member '{args[1]}'.", "admin.answer.unknown_member", args[1]);
@@ -71,15 +65,10 @@ internal sealed class HostAdminCommands(
 		return ConsoleAnswer.Ok($"Banned member {steamId}.", "admin.answer.banned", Id(steamId));
 	}
 
-	[ConsoleCommand("unban", "Host only: unban a SteamId.", CommandPermission.HostOnly, "/unban <steamId>", CommandArgumentKind.SteamId)]
+	[ConsoleCommand("unban", "Host only: unban a SteamId.", CommandPermission.HostOnly, "/unban <steamId>", Syntax = nameof(BannedSyntax))]
 	internal ConsoleAnswer Unban(IReadOnlyList<string> args)
 	{
-		if (args.Count < 2)
-		{
-			return ConsoleAnswer.Refused("Usage: /unban <steamId>", "console.hint.usage");
-		}
-
-		if (!ulong.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var steamId))
+		if (!CommandMemberTargets.TryParseSteamId(args[1], out var steamId))
 		{
 			return ConsoleAnswer.Refused($"SteamId '{args[1]}' is not a number.", "admin.answer.refused_not_a_number", args[1]);
 		}

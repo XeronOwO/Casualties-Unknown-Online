@@ -368,13 +368,18 @@ internal sealed class CraftingSync(
 
 		var w1 = it1.GetComponent<WaterContainerItem>();
 		var w2 = it2.GetComponent<WaterContainerItem>();
-		if (w1 != null && w2 != null && w1.SpaceLeft > 0f && it1.id != "craftingbottle") // Unity objects — ==
+		if (w1 != null && w2 != null) // Unity objects — ==
 		{
-			return CombineBranch.WaterTransfer;
+			return w1.SpaceLeft > 0f && it1.id != "craftingbottle" ? CombineBranch.WaterTransfer : CombineBranch.WaterBlocked;
 		}
 
 		return CombineBranch.ConditionMerge;
 	}
+
+	internal static bool IsLiquidPair(Item target, Item source) =>
+		DetermineBranch(target, source) is CombineBranch.WaterTransfer or CombineBranch.WaterBlocked;
+
+	internal static bool CanPour(Item target, Item source) => DetermineBranch(target, source) == CombineBranch.WaterTransfer;
 
 	// ===== LiquidTransfer.Finish =====
 
@@ -447,6 +452,7 @@ internal sealed class CraftingSync(
 		GunLoad,
 		AmmoLoad,
 		WaterTransfer,
+		WaterBlocked,
 		ConditionMerge,
 	}
 

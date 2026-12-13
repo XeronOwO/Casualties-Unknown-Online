@@ -50,5 +50,9 @@ internal sealed class FakeConsumeSemantics : IConsumeSemantics
 
 	public bool IsUsableLiquidContainer(string itemId) => UsableLiquidContainers.Contains(itemId);
 
+	public float LiquidCapacity(string itemId) => itemId == "waterbottle" ? 500f : BloodDrawCapacity(itemId);
+
+	public bool IsKnownLiquid(string liquidId) => liquidId is "water" or "juice" or "blood";
+
 	public float BloodDrawCapacity(string itemId) => itemId is "bloodbag" or "bloodbaghuman" ? 750f : 0f;
 }

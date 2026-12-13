@@ -137,6 +137,7 @@ internal sealed class GameAdapterDomains
 	internal readonly LayerModifierSync LayerModifierSync;
 	internal readonly ItemIdAllocator ItemIds;
 	internal readonly CarriedInventoryReporter CarriedInventoryReporter;
+	internal readonly ItemKernelAuthority ItemKernel;
 	internal readonly EntityEventSync EntityEventSync;
 	internal readonly FanBladeSync FanBlades;
 	internal readonly DrillPodRepairSync DrillPodRepair;
@@ -243,6 +244,7 @@ internal sealed class GameAdapterDomains
 	{
 		Session = session;
 		Items = items;
+		ItemKernel = itemKernel;
 		LimbUseSemantics = limbUseSemantics;
 		ConsumeSemantics = consumeSemantics;
 		WearSemantics = wearSemantics;

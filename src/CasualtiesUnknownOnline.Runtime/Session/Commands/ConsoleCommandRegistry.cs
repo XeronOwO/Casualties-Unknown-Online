@@ -68,19 +68,51 @@ public sealed class ConsoleCommandRegistry
 				handler,
 				attribute.Aliases);
 
-			if (!TryAdd(definition, out var error))
+			IReadOnlyList<CommandSyntax>? syntax = null;
+			if (attribute.Syntax is { } propertyName)
+			{
+				var property = method.DeclaringType!.GetProperty(propertyName, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+				syntax = property?.GetValue(null) as IReadOnlyList<CommandSyntax>;
+				if (syntax is not { Count: > 0 })
+				{
+					throw new InvalidOperationException($"Console command {method.Name} must declare a nonempty syntax in {propertyName}.");
+				}
+			}
+
+			if (!TryAdd(definition, out var error, syntax))
 			{
 				throw new InvalidOperationException($"Built-in console command registration failed: {error}");
 			}
 		}
 	}
 
-	internal bool TryAdd(CommandDefinition definition, out string? error)
+	internal bool TryAdd(CommandDefinition definition, out string? error, IReadOnlyList<CommandSyntax>? syntax = null)
 	{
 		if (string.IsNullOrWhiteSpace(definition.Name))
 		{
 			error = "command name must not be empty";
 			return false;
+		}
+
+		if (syntax is not null)
+		{
+			if (definition.ArgumentKinds.Count != 0)
+			{
+				error = "syntax alternatives already declare their completion kinds";
+				return false;
+			}
+
+			if (!ConsoleCommandTree.TryCompile(syntax, out var paths, out error))
+			{
+				return false;
+			}
+
+			// The flat overview shows the first signature. Completion consults every viable path.
+			definition = definition with
+			{
+				Syntax = paths,
+				ArgumentKinds = [.. paths[0].Nodes.Select(node => node.Kind)],
+			};
 		}
 
 		// Every word that reaches the command claims a slot: the name and each alias, so a second command cannot shadow one and a removal takes them all.

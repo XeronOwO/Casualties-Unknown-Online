@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Localization;
 
@@ -26,6 +27,33 @@ internal sealed record CommandDefinition(
 	Func<ulong, IReadOnlyList<string>, ConsoleAnswer>? RelayAnswer = null)
 {
 	public IReadOnlyList<string> Aliases { get; } = Aliases ?? [];
+
+	internal IReadOnlyList<ConsoleCommandTree> Syntax { get; init; } = [];
+
+	internal bool TryBind(string line, IReadOnlyList<CommandLineTokenizer.Token> tokens, out IReadOnlyList<string> values)
+	{
+		var arguments = tokens.Skip(1).Select(token => token.Unquoted).ToList();
+		if (Syntax.Count > 0)
+		{
+			var path = Syntax.FirstOrDefault(branch => branch.Accepts(arguments, alreadyBound: false));
+			if (path is null)
+			{
+				values = [];
+				return false;
+			}
+
+			// The last argument's raw token index includes the command word. Never rejoin unquoted tokens.
+			var index = path.Nodes.Count;
+			if (index > 0 && path.Nodes[^1].ConsumesRemainder && tokens.Count > index)
+			{
+				values = [.. tokens.Take(index).Select(token => token.Unquoted), line.Substring(tokens[index].Start)];
+				return true;
+			}
+		}
+
+		values = [tokens[0].Unquoted, .. arguments];
+		return true;
+	}
 
 	public CommandSpec ToSpec(ILocalizationService? language) => new(Name, CommandDescriptions.Of(language, this),
 		CommandDescriptions.UsageOf(language, this), Permission, Gate, ArgumentKinds, Aliases);

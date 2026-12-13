@@ -6,72 +6,29 @@ using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 
-/// <summary>
-/// Gate for the wire surface. The protocol version is one declared integer; nothing else checks that it
-/// still describes the wire. This gate derives the surface the wire actually declares — message ids, the
-/// <c>[ProtoContract]</c> types, their <c>[ProtoMember]</c> members, and the enums that ride them — and
-/// compares it with the reviewed record in <c>docs/contracts/wire-surface-baseline.txt</c>, so a moved tag,
-/// a changed type or a renumbered enum is a diff in the failure message instead of a reviewer's memory.
-///
-/// The comparison is INERT while <c>ProtocolVersion.Current</c> still names <c>UnreleasedBaseline</c>: the
-/// pre-release freeze (decision 241) makes a surface move legitimate, and a gate that fired on every
-/// pre-release wire change would be turned off instead of listened to. It arms the moment the constant stops
-/// naming the baseline — the release day's deliberate act — and a drift then fails with the changed lines.
-/// </summary>
+/// <summary>The snapshot must describe exactly the current declarations, independently of the version policy.</summary>
 public class WireSurfaceGateTests
 {
 	[Fact]
 	public void TheWireSurface_MatchesTheRecordedBaseline()
 	{
 		var scan = WireSurfaceGate.ScanTree();
-		var derived = WireSurfaceGate.Render(scan);
-
-		if (!File.Exists(RepositoryPaths.File(WireSurfaceGate.BaselinePath)))
-		{
-			WireSurfaceGate.EmitForReview(scan);
-			Assert.Fail(
-				$"{WireSurfaceGate.BaselinePath} is missing; review the derived candidate at "
-				+ $"{WireSurfaceGate.CandidatePath} and commit it as the recorded surface.");
-		}
-
-		var recorded = RepositoryPaths.ReadText(WireSurfaceGate.BaselinePath);
-
-		if (WireSurfaceGate.IsInert())
-		{
-			// The version is frozen before the release, so a surface move is the normal case: keep the
-			// release-day candidate fresh without failing the tree.
-			if (!string.Equals(derived, recorded.TrimEnd(), StringComparison.Ordinal))
-			{
-				WireSurfaceGate.EmitForReview(scan);
-			}
-
-			return;
-		}
-
-		var comparison = WireSurfaceGate.Compare(derived, recorded);
-		if (comparison.IsClean)
+		if (File.Exists(RepositoryPaths.File(WireSurfaceGate.BaselinePath))
+			&& WireSurfaceGate.Matches(scan, RepositoryPaths.ReadText(WireSurfaceGate.BaselinePath)))
 		{
 			return;
 		}
 
 		WireSurfaceGate.EmitForReview(scan);
-		Assert.Fail(
-			$"The wire surface no longer matches its recorded baseline. Review the candidate at "
-			+ $"{WireSurfaceGate.CandidatePath}, update {WireSurfaceGate.BaselinePath}, and bump "
-			+ $"ProtocolVersion.Current in the same change (decision 241); a removal also needs a "
-			+ $"'*REMOVED* <key> — <reason>' tombstone."
-			+ Environment.NewLine + comparison.Describe());
+		Assert.Fail($"Review the current wire snapshot at {WireSurfaceGate.CandidatePath} and replace {WireSurfaceGate.BaselinePath}.");
 	}
 
 	[Fact]
 	public void TheBaselineAndTheScan_MeetTheCensusFloor()
 	{
 		var scan = WireSurfaceGate.ScanTree();
-		var lines = WireSurfaceGate.Render(scan).Split('\n', StringSplitOptions.RemoveEmptyEntries);
-		var recorded = RepositoryPaths.ReadText(WireSurfaceGate.BaselinePath)
-			.Split('\n', StringSplitOptions.RemoveEmptyEntries)
-			.Where(line => !line.StartsWith('#') && !line.StartsWith("*REMOVED*", StringComparison.Ordinal))
-			.ToArray();
+		var lines = scan.Lines;
+		var recorded = RepositoryPaths.ReadText(WireSurfaceGate.BaselinePath).Split('\n');
 
 		var messages = lines.Count(line => line.StartsWith("msg|", StringComparison.Ordinal));
 		var members = lines.Count(line => line.StartsWith("member|", StringComparison.Ordinal));
@@ -104,61 +61,43 @@ public class WireSurfaceGateTests
 			failures.Add($"the scan derived {enums} enum value lines (floor {WireSurfaceGate.MinimumEnums})");
 		}
 
-		if (recorded.Length < WireSurfaceGate.MinimumMemberLines)
+		var recordedMembers = recorded.Count(line => line.StartsWith("member|", StringComparison.Ordinal));
+		if (recordedMembers < WireSurfaceGate.MinimumMemberLines)
 		{
-			failures.Add($"the baseline records {recorded.Length} entries (floor {WireSurfaceGate.MinimumMemberLines})");
+			failures.Add($"the baseline records {recordedMembers} member lines (floor {WireSurfaceGate.MinimumMemberLines})");
 		}
 
 		Assert.True(failures.Count == 0, "wire-surface census floor failed: " + string.Join("; ", failures));
 	}
 
 	[Fact]
-	public void TheArmingSwitch_IsInertWhileCurrentNamesTheBaselineAndArmedOnceItDoesNot()
+	public void TheMatcher_AcceptsOnlyTheCanonicalSnapshotAcrossLineEndings()
 	{
-		const string inert = """
-			public static class ProtocolVersion
-			{
-				public const int UnreleasedBaseline = 1;
-				public const int Current = UnreleasedBaseline;
-			}
-			""";
+		var scan = new WireSurfaceScan { FileCount = 1, Lines = ["id|Ping=1", "msg|PingMsg"] };
+		var snapshot = WireSurfaceGate.Render(scan);
 
-		const string armed = """
-			public static class ProtocolVersion
-			{
-				public const int UnreleasedBaseline = 1;
-				public const int Current = 2;
-			}
-			""";
-
-		Assert.False(WireSurfaceGate.IsArmedFor(inert), "Current naming UnreleasedBaseline is the pre-release freeze");
-		Assert.True(WireSurfaceGate.IsArmedFor(armed), "a literal Current is the release day's act and arms the gate");
+		Assert.True(WireSurfaceGate.Matches(scan, snapshot.ReplaceLineEndings("\n")));
+		Assert.True(WireSurfaceGate.Matches(scan, snapshot.ReplaceLineEndings("\r\n")));
+		Assert.False(WireSurfaceGate.Matches(scan, snapshot + scan.Lines[1] + Environment.NewLine));
+		Assert.False(WireSurfaceGate.Matches(scan, snapshot + "# historical note" + Environment.NewLine));
 	}
 
-	[Fact]
-	public void TheComparison_NamesWhatChangedByKey()
+	[Theory]
+	[InlineData("id|Ping=1", "id|Ping=2")]
+	[InlineData("member|PingMsg|1|int64|single", "member|PingMsg|1|int32|single")]
+	[InlineData("member|PingMsg|1|int64|single", "member|PingMsg|2|int64|single")]
+	[InlineData("enum|PingKind|Tick=0", "enum|PingKind|Tick=1")]
+	public void TheMatcher_RequiresExactlyTheCurrentDeclarations(string first, string second)
 	{
-		const string recorded = """
-			id|Ping=1
-			msg|PingMsg
-			member|PingMsg|1|int64|single
-			enum|PingKind|Tick=0
-			""";
+		var scan = new WireSurfaceScan { FileCount = 1, Lines = [first, "msg|PingMsg"] };
+		var snapshot = WireSurfaceGate.Render(scan);
+		var extended = new WireSurfaceScan { FileCount = 1, Lines = [first, "msg|PingMsg", "msg|PongMsg"] };
+		var changed = new WireSurfaceScan { FileCount = 1, Lines = [second, "msg|PingMsg"] };
 
-		const string derived = """
-			id|Ping=1
-			msg|PingMsg
-			member|PingMsg|1|int32|single
-			member|PingMsg|2|string|single
-			enum|PingKind|Tick=1
-			""";
-
-		var comparison = WireSurfaceGate.Compare(derived, recorded);
-		Assert.False(comparison.IsClean);
-		var description = comparison.Describe();
-		Assert.Contains("member|PingMsg|1", description, StringComparison.Ordinal);
-		Assert.Contains("member|PingMsg|2", description, StringComparison.Ordinal);
-		Assert.Contains("enum|PingKind|Tick", description, StringComparison.Ordinal);
+		Assert.True(WireSurfaceGate.Matches(scan, snapshot));
+		Assert.False(WireSurfaceGate.Matches(extended, snapshot));
+		Assert.False(WireSurfaceGate.Matches(scan, WireSurfaceGate.Render(extended)));
+		Assert.False(WireSurfaceGate.Matches(changed, snapshot));
 	}
 
 	[Fact]

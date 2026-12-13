@@ -27,10 +27,8 @@ todo/  →  in-progress/  →  review/  →  done/
   Use [live acceptance](../acceptance/AGENTS.md) for outcomes that require
   the game. Compatible cases can share a session. Keep items awaiting
   verification in `review/` and document missing capabilities there.
-- A passing acceptance record moves its ticket to `done/`; a failed or unproven row moves
-  it back to `todo/` with the rejection marked in its status field (`- Status: Todo — Rejected (…)`); a missing dependency keeps it in `review/`
-  with the blocker named. Tickets that landed before the run existed still say "the final
-  unified acceptance pass" in their own text; that pass is now this run, and it decides them.
+- Move accepted work to `done/`. Return failed or unproven work to `todo/` with `- Status: Todo — Rejected (…)`.
+  Keep missing dependencies in `review/` and name the blocker.
 
 ## Status folders
 
@@ -51,6 +49,8 @@ See [review-block triage](../development/review-triage.md) for open verification
 ### Review
 
 - [Battery charger slots](review/battery-charger-slots.md) — **High** — the host binds each battery and awards the first gift once.
+- [Private chat](review/private-chat.md) — **Medium** — only the sender and the named recipient see the line.
+- [Remote liquid transfer](review/remote-liquid-transfer.md) — **High** — the operator chooses the amount and the host commits both containers together.
 - [Scrap eater payment](review/scrap-eater-payment.md) — **High** — each contribution consumes the exact item and advances the shared machine.
 
 ### Future

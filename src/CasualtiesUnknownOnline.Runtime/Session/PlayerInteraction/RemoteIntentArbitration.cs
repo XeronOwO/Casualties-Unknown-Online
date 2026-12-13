@@ -30,19 +30,28 @@ internal sealed class RemoteIntentArbitration
 	/// Admit this requester's intent for the item, or refuse it because another
 	/// peer holds the item's lease (<paramref name="holder"/> names that peer).
 	/// </summary>
-	internal bool TryAdmit(ulong requester, ulong itemInstanceId, long nowMs, out ulong holder)
+	internal bool TryAdmit(ulong requester, ulong itemInstanceId, long nowMs, out ulong holder, ulong otherItemId = 0)
 	{
 		PurgeExpired(nowMs);
-		if (_inFlight.TryGetValue(itemInstanceId, out var current) && current.Requester != requester)
+		// A pour writes BOTH bottles. A conflict on either leaves neither newly reserved.
+		if ((_inFlight.TryGetValue(itemInstanceId, out var current) && current.Requester != requester)
+			|| (otherItemId != 0 && _inFlight.TryGetValue(otherItemId, out current) && current.Requester != requester))
 		{
 			holder = current.Requester;
 			return false;
 		}
 
 		_inFlight[itemInstanceId] = (requester, nowMs);
+		if (otherItemId != 0)
+		{
+			_inFlight[otherItemId] = (requester, nowMs);
+		}
+
 		holder = 0;
 		return true;
 	}
+
+	internal void Clear() => _inFlight.Clear();
 
 	private void PurgeExpired(long nowMs)
 	{

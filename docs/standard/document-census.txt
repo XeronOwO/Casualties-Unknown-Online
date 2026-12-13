@@ -207,6 +207,8 @@ docs/backlog/done/1.0-remote-organic-amputation-native-parity.md | keep | index 
 docs/backlog/done/1.0-remote-loaded-flesh-rebuilder.md | keep | index | docs/backlog/README.md
 docs/backlog/README.md | keep | index | -
 docs/backlog/review/battery-charger-slots.md | keep | index | docs/backlog/README.md
+docs/backlog/review/private-chat.md | keep | index | docs/backlog/README.md
+docs/backlog/review/remote-liquid-transfer.md | keep | index | docs/backlog/README.md
 docs/backlog/review/scrap-eater-payment.md | keep | index | docs/backlog/README.md
 docs/backlog/resolved/check-architecture-performance.md | keep | index | docs/backlog/README.md
 docs/backlog/resolved/command-authorization-gateway.md | keep | index | docs/backlog/README.md
@@ -461,7 +463,6 @@ docs/decisions/decisions-1-137.md | keep | spec | docs/decisions/active.md
 docs/decisions/archive.md | keep | spec | docs/backlog/done/mod-content-ceiling.md
 docs/decisions/index.md | keep | spec | docs/evidence/selfchecks/mod-api/mod-content-fingerprint-review.md
 docs/development/agent-reference.md | keep | spec | docs/backlog/resolved/bilingual-human-docs.md
-docs/development/handoff.md | keep | index | docs/README.md
 docs/development/native-parity.md | keep | spec | docs/architecture/surfaces.md
 docs/development/release-baseline-audit.md | keep | claim | docs/README.md
 docs/development/runtime-frame-baseline.md | keep | claim | docs/development/release-baseline-audit.md

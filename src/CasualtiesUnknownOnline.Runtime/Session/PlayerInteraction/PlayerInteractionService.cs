@@ -142,7 +142,9 @@ public sealed class PlayerInteractionService : IPlayerInteractionControl, ISessi
 		_itemUse = new PlayerItemUseService(session, sender, access, items, hostRules, visibility, limbUseSemantics, consumeSemantics, wearSemantics, solidFoodSemantics, kernelAuthority, resultAuthority, notices, localization, log,
 			new FleshRebuilderSettlement(kernelAuthority, characterStore, session), medicalOperations);
 		_itemUse.BindToSession(); // the admitted-eat table is session-scoped
-		_remoteInventory = new PlayerRemoteInventoryIntentService(session, sender, access, hostRules, visibility, _itemUse, _take, _placement, time, log);
+		_remoteInventory = new PlayerRemoteInventoryIntentService(session, sender, access, hostRules, visibility, _itemUse, _take, _placement, time, log,
+			new RemoteLiquidTransferService(session, access, characterStore, hostRules, items, kernelAuthority, consumeSemantics, time, log));
+		_remoteInventory.Bind();
 		_carry = new PlayerCarryService(
 			session,
 			sender,
@@ -189,11 +191,18 @@ public sealed class PlayerInteractionService : IPlayerInteractionControl, ISessi
 	public void HandlePlacementOutcome(ulong sender, PlayerPlacementOutcomeMsg msg) =>
 		_placement.HandleOutcome(sender, msg);
 
-	/// <summary>Per frame: the placement service refuses a question whose deadline passed.</summary>
-	public void Update() => _placement.Tick();
+	/// <summary>Expire unanswered remote inventory questions.</summary>
+	public void Update()
+	{
+		_placement.Tick();
+		_remoteInventory.Tick();
+	}
 
-	/// <summary>The one session-teardown stage: the give's unanswered placement questions die with the world.</summary>
-	public void ResetSessionState() => _placement.ResetSessionState();
+	public void ResetSessionState()
+	{
+		_placement.ResetSessionState();
+		_remoteInventory.Reset();
+	}
 
 	public void FireTransferReceived(PlayerInventoryTransferMsg msg) =>
 		_take.FireTransferReceived(msg);
@@ -258,6 +267,7 @@ public sealed class PlayerInteractionService : IPlayerInteractionControl, ISessi
 	public void Dispose()
 	{
 		_session.SessionEnded -= ResetSessionState;
+		_remoteInventory.Dispose();
 		_itemUse.Dispose();
 		_carry.Dispose();
 		_carryKernelProjection.Dispose();

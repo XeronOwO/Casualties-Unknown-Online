@@ -162,7 +162,7 @@ internal static class ItemStateCodec
 	/// A prefab TEMPLATE is not an instantiated item: its stack list is null until
 	/// the game's own load fills it, and `/give` captures definitions from their
 	/// prefabs, so a null list is "no liquid yet", not an error.</summary>
-	private static List<LiquidStackMsg> CaptureLiquids(Item item)
+	internal static List<LiquidStackMsg> CaptureLiquids(Item item)
 	{
 		var water = item.GetComponent<WaterContainerItem>();
 		if (water == null) // Unity object — ==

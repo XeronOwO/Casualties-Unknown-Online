@@ -36,8 +36,10 @@ public interface ICommandDefinition
 	/// <summary>Whether the command runs in this process or on the authority (see <see cref="CommandScope"/>).</summary>
 	CommandScope Scope { get; }
 
-	/// <summary>The parameters in order; empty for a command that takes none.</summary>
-	IReadOnlyList<ICommandParameter> Parameters { get; }
+	/// <summary>
+	/// Accepted alternatives in matching order. Completion combines viable alternatives. Empty means no arguments.
+	/// </summary>
+	IReadOnlyList<CommandSyntax> Syntax { get; }
 
 	/// <summary>
 	/// Runs the command. The invocation carries the typed arguments, the alias the player used, and the caller's own identity and session snapshot.

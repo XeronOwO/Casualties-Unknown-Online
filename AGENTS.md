@@ -54,7 +54,6 @@ artifact. Get authorization before changing somebody else's running session.
 - [Documentation index](docs/README.md) and [documentation standard](docs/AGENTS.md)
 - [Architecture decisions](docs/decisions/active.md) and [implementation reference](docs/development/agent-reference.md)
 - [Active work](docs/backlog/README.md) and [verification evidence](docs/evidence/verification.md)
-- [Maintenance handoff](docs/development/handoff.md) for inherited findings and unresolved debt
 
 The root and relevant directory instructions define the active workflow. The
 former numbered workflow and its records are historical. Local notes supply

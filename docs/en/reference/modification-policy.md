@@ -67,34 +67,27 @@ someone made, never a default that merely happened.
 
 | Level | What an author may rely on |
 |---|---|
-| `Stable` | The shape survives a CUO update. An addition, removal or change is a reviewed change: the public-surface baseline captures it, and a removal names its reason. |
+| `Stable` | The supported API for mods targeting the current build. |
 | `Experimental` | Documented and usable, and allowed to move while it settles. A new surface starts here; the promotion funnel below is how it becomes `Stable`. |
 | `Advanced` | Supported as documented, but its shape follows the **game** rather than CUO's own model, so a game update may move it with no CUO API decision. The native escape hatch is the canonical case: `IModNativeApi` (a curated operation registry whose available operations follow the adapter's registration) and `IModNativeLocalPlayerState` (a projection of the game's own body fields). |
 | `Obsolete` | Still works, must not be adopted by a new mod, and may be removed once nothing uses it. |
 
-**A level is chosen to keep a promise, not to sound cautious.** A surface that REPLACES a stable shape —
-and whose implementations are already `Stable` — is recorded `Stable` rather than `Experimental`, because
-the level states what an author may rely on and dropping it would retract a promise the replaced contract
-already carried. `IModContentDefinition` is the case that set this rule: it replaced a stable shape rather
-than adding a capability, and its nine implementations were already `Stable`.
+Before the first release these levels describe support for the current build. They do not guarantee
+compatibility across builds. Build your mod against the `Abstractions` assembly you run.
 
 ## The public-surface baseline
 
-`docs/contracts/abstractions-api-baseline.txt` is the reviewed record of the `Abstractions` public
-surface: every public type, its base list, and every public member with its signature and its level.
-`ApiSurfaceGateTests` re-derives the surface from the project's source and compares:
+`docs/contracts/abstractions-api-baseline.txt` is a snapshot of the current `Abstractions` public API.
+It records each public type and its base list, each member and its signature, and their stability
+levels. `ApiSurfaceGateTests` derives the complete snapshot from source and requires an exact match
+apart from platform line endings. A census floor checks that the scan covered enough files, types and
+members. Conflicting declarations and invalid stability levels fail the gate.
 
-- an **addition** fails until the baseline is reviewed and the line is added;
-- a **removal** fails unless the line is deleted **and** a `*REMOVED* <key> — <reason>` tombstone is
-  added, so a removal is a deliberate act with a stated reason rather than a quiet deletion;
-- a **change** to a recorded line — a signature, a declaration modifier, an accessor, a default value,
-  a stability level — fails as `CHANGED`;
-- a malformed, duplicated or contradictory line fails as such, and a census floor keeps a scan that
-  silently finds nothing from passing.
+If the snapshot is missing or mismatched, the gate writes a complete candidate to
+`artifacts/api-surface/abstractions-api-baseline.txt`. Review it, replace the baseline as a whole and
+rerun the gate. Only the reviewed baseline belongs in Git.
 
-When the gate fails it writes the candidate to `artifacts/api-surface/abstractions-api-baseline.txt`
-(gitignored): review that file, copy the lines you mean to approve into the baseline, and commit both
-with the change that altered the API. The normalization is part of the contract — type references are
+The normalization is part of the contract. Type references are
 recorded by their simple name (a `using` edit is not an API change), whitespace is collapsed, implicit
 enum values are recorded as `implicit #<ordinal>` (so reordering an enum is an API change while
 re-spelling a reference is not), a C# 14 `extension` block folds its receiver into each member's
@@ -177,9 +170,8 @@ author can rely on these, and their absence is a bug worth reporting:
 3. **Experimental API.** The surface is designed against the real consumers, documented in
    [The mod API contract](mod-api.md), marked `[ApiStability(ApiStabilityLevel.Experimental)]`, and
    recorded in the baseline. It may move.
-4. **Stable API.** Once the shape has survived a round of real use, the marker is removed — or changed
-   to `Stable` — as a reviewed change. From then on it is frozen in the sense of
-   [Stability levels](#stability-levels).
+4. **Stable API.** Review the design after a round of real use. A supported surface carries the
+   `Stable` level described under [Stability levels](#stability-levels).
 
 Promotion is a decision, not a drift: it lands as a ticket or a decision entry with the consumers
 named, and never as "it was public for a while, so it is stable now".

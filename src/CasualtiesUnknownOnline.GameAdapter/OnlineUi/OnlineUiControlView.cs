@@ -74,6 +74,7 @@ internal sealed class OnlineUiControlView
 
 	private OnlineUiElementKind _kind;
 	private string _id = "";
+	private bool _applying;
 
 	private OnlineUiControlView(
 		GameObject root,
@@ -99,7 +100,15 @@ internal sealed class OnlineUiControlView
 		_root = root;
 		_rect = rect;
 		_layout = layout;
-		_report = report;
+		// Changing a Slider's bounds can synchronously fire onValueChanged even when the final
+		// value is set without notification. Only a gesture, never a model write, is an intent.
+		_report = intent =>
+		{
+			if (!_applying)
+			{
+				report(intent);
+			}
+		};
 		_typography = typography;
 		_button = button;
 		_toggle = toggle;
@@ -237,7 +246,16 @@ internal sealed class OnlineUiControlView
 		_kind = element.Kind;
 		_id = element.Id;
 
-		_fields.Apply(element, kindChanged);
+		_applying = true;
+		try
+		{
+			_fields.Apply(element, kindChanged);
+		}
+		finally
+		{
+			_applying = false;
+		}
+
 		ApplyLayout(element, aloneOnItsLine);
 	}
 
@@ -456,6 +474,17 @@ internal sealed class OnlineUiControlView
 	/// </summary>
 	internal float EffectiveWidth(OnlineUiElementModel element) =>
 		OnlineUiControlSizing.EffectiveWidth(element, _caption, _typography.Size, _controlAuthoredWidth);
+
+	internal float InlineWidth(OnlineUiElementModel element, float width)
+	{
+		const float margin = 2f * OnlineUiRowGeometry.RowPadding;
+		if (element.Kind == OnlineUiElementKind.Label && _caption != null)
+		{
+			return OnlineUiControlSizing.CaptionTextWidth(_caption) + margin;
+		}
+
+		return HasNameAndControl ? width + margin + OnlineUiRowGeometry.RowGap + NameWidthOf(element) : width;
+	}
 
 	/// <summary>
 	/// The least width this control can be given without cutting its caption — the width rule's own floor for

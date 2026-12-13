@@ -4,74 +4,77 @@
 
 ---
 
-**读完这一页**，你的模组会声明自己允许做什么，并注册一条在主机上执行的命令。先读[你的第一个模组](../start/your-first-mod.md)。
+**读完这一页**，你就能为[模组](../reference/glossary.md)声明需要的权限，并从代码里调用主机命令。
 
-## 权限从不默认授予
+**难度：中级。** 先读[你的第一个模组](../start/your-first-mod.md)。如果要给玩家提供带帮助和补全的斜杠命令，见[写一条控制台命令](write-console-commands.md)。
 
-默认值是 `ModPermission.None`：没声明的面就不授予。八个标志各自把关什么：
+## 选择命令接口
 
-| 标志 | 把关的东西 |
+| 谁发起调用 | 注册接口 | 所需权限 | 在哪执行 |
+|---|---|---|---|
+| 模组代码调用 `TryExecute` | `context.Commands` | `RegisterCommand` | 始终在主机执行 |
+| 玩家输入斜杠命令 | `context.ConsoleCommands` | `RegisterLocalCommand` | 默认在本机执行，指定 `CommandScope.HostRelayed` 时在主机执行 |
+
+两种注册互相独立。注册名为 `echo` 的 `ModCommand` 不会产生 `/echo`。`isHostAction: true` 要求模组声明 `ExecuteHostAction`，但**不限制发起者必须是主机**。客机也能请求执行这项操作，因此修改共享状态前，应在处理函数中根据 `RequesterSteamId` 判断发起者是否有权操作。要把斜杠命令限定为只有主机能发起，请用 `CommandPermission.HostOnly`。
+
+## 声明权限
+
+在 `[CuoMod]` 中设置 `Permissions`，用 `|` 组合多个标志。默认值是 `ModPermission.None`。[ModPermission.cs](../../../src/CasualtiesUnknownOnline.Abstractions/ModPermission.cs) 中的各项标志控制以下操作：
+
+| 标志 | 允许的操作 |
 |---|---|
-| `SendNetworkMessage` | 模组消息通道，**发和收都算** |
-| `RegisterCommand` | 注册主机命令 |
-| `ExecuteHostAction` | 命令标了 `isHostAction: true` 时额外需要 |
-| `ReadGameState` | 只读的游戏状态投影 |
-| `WriteGameState` | 主机持久化的模组数据 |
-| `RegisterContent` | 注册被框架当作世界一部分的内容 |
-| `SpawnEntity` | 实体、物品、地块、结构与液体的生成 |
-| `AccessNativeApi` | 精选的原生操作注册表 |
+| `RegisterCommand` | 注册供代码调用的主机命令 |
+| `RegisterLocalCommand` | 注册任一作用域的斜杠命令 |
+| `ExecuteHostAction` | `isHostAction: true` 或 `CommandPermission.HostOnly` 额外需要的权限 |
+| `SendNetworkMessage` | 收发模组消息与声明数据包 |
+| `ReadGameState` | 读取游戏状态投影 |
+| `WriteGameState` | 在主机上写入持久化的模组状态 |
+| `RegisterContent` | 注册内容定义 |
+| `AuthorEffects` | 为本模组的物品或液体注册动作或效果 |
+| `SpawnEntity` | 生成实体和物品，放置地块、结构和液体 |
+| `AccessNativeApi` | 使用原生操作注册表 |
 
-缺标志的后果是“被拒绝 + 一行日志”，不是异常。特性里同时还声明**模组的 id、版本与 `NetworkMode`**；**`NetworkMode` 没有默认值** —— 不设的模组会在发现阶段被拒；id 重复、版本不符合 SemVer、依赖无法满足，同样被拒，而且一个模组被拒不会影响其他模组的扫描。
+必须明确声明 `NetworkMode`。`ClientOnly` 和 `Cosmetic` 可以使用 `RegisterLocalCommand`，但如果声明 `RegisterCommand`、`ExecuteHostAction`、`RegisterContent`、`WriteGameState` 或 `SpawnEntity`，模组会在发现阶段被拒绝。详见[权限与安全](../internals/permissions-and-security.md)。
 
-## 两种命令面，只有一种会走网络
+## 注册并调用主机命令
 
-- `context.Commands` —— **主机命令**。处理函数只在主机那份模组上运行，客机的调用会传到主机。本页讲的就是它。
-- `context.ConsoleCommands` —— **本地控制台命令**。在调用者自己的游戏里执行，不过网络；适合调试或纯客户端命令。
-
-## 注册一条主机命令
-
-```csharp
-context.Commands.Register(new ModCommand(
-	"heal",
-	c => $"healed {string.Join(" ", c.Arguments)} for {c.RequesterSteamId}",
-	description: "Heal a member",
-	isHostAction: true));
-```
-
-`isHostAction: true` 表示只有主机能执行，它除了 `RegisterCommand` 还需要特性上的 `ExecuteHostAction`。处理函数的返回值就是请求方看到的文本；返回 `null` 表示“没有输出”。
-
-## 客机调用时会发生什么
-
-1. 客机的 `TryExecute` 发出一个命令请求，框架给它分配一个请求 id。
-2. 主机在**你的处理函数运行之前**先校验：名字 ≤64 字符、最多 16 个参数、每个 ≤256 字符且合计 ≤4 KiB、发送方已完成[握手](../reference/glossary.md)、模组与命令已注册、权限标志齐全。对每个客机，请求速率限制为每秒 4 次、突发 8 次。
-3. 你的处理函数负责语义校验 —— 框架不可能知道 `alice` 是不是真的成员 —— 并可以按 `c.RequesterSteamId` 对具体客机授权。
-4. 主机回一个定向结果，按请求 id 结算调用方的回调。
+随仓示例的网络模式是 `Synchronized`，声明的权限包括 `RegisterCommand | ExecuteHostAction`。在 `Bind` 阶段，[ExampleConsoleCommands.cs](../../../src/CasualtiesUnknownOnline.ModExample/ExampleConsoleCommands.cs) 在两端分别注册这条命令：
 
 ```csharp
-context.Commands.TryExecute("heal", new[] { "alice" }, result =>
-	context.Logger.LogInformation("[Heal] {Name} ok={Ok} output={Output} error={Error}",
-		result.Name, result.Success, result.Output, result.Error));
+context.Commands.Register(new ModCommand("whoami", c => $"requester:{c.RequesterSteamId}", isHostAction: true));
 ```
 
-在主机上，回调在 `TryExecute` 返回之前就执行了。在客机上，回调等结果到达时才执行 —— 也可能永远不执行：请求丢失时，框架会在请求期限（10 秒，每帧清扫一次）之后用 `Success == false` 和一个 `timed out` 错误结算它；会话结束时，所有未结算的请求也会同样失败。每个模组最多同时有 32 个未结算请求，超出会在发送端被拒（`false`，没有回调）。
+引入 `CasualtiesUnknownOnline.Abstractions` 和 `Microsoft.Extensions.Logging`。等会话建立后，从模组代码里调用它，例如在按钮回调中执行：
 
-## 常见坑
+```csharp
+var accepted = context.Commands.TryExecute("whoami", [], result =>
+    context.Logger.LogInformation("[Whoami] ok={Ok} output={Output} error={Error}",
+        result.Success, result.Output, result.Error));
+if (!accepted)
+{
+    context.Logger.LogWarning("The whoami request was not accepted.");
+}
+```
 
-- **超时不是崩溃，而是一个结果。** 永远读 `Success`：主机丢弃请求（限流、形状超限、不是成员）和结果丢失，到你这里是同一种超时。
-- **不要阻塞等命令。** 结果是另外送回来的；客机的处理函数是“请求”，不是“调用”。
-- **处理函数抛异常不会致命。** 它会变成 `Success == false`，异常信息进 `Error`。
-- **输出有上限：** 输出 32 KiB，错误文本 4 KiB。
+权限不足、名称无效或重复注册时，`Register` 会返回 `false` 并记录原因。`TryExecute` 返回 `false` 表示**不会触发回调**，请检查名称、参数、会话和待处理的请求数。返回 `true` 只表示请求已受理，执行是否成功要看回调里的 `result.Success`。
 
-## 验证它真的成了
+## 处理限制与失败
 
-在 CUO 控制台里执行这条命令：主机打印返回的文本，客机看到的是主机执行的结果，而不是自己执行的。在客机请求还在等待时结束会话：客机的回调会以超时失败触发，而不是一直挂住。
+- 主机本地调用时，回调在 `TryExecute` 返回前执行。客机发起请求时，主机检查发送方是否完成握手、模组和命令是否存在、权限与请求是否合规，再由处理函数判断参数是否合理。客机收到定向回复后，按请求 ID 找到回调。
+- 命令名最长 64 个 UTF-16 代码单元，最多 16 个参数，每个参数最长 256 个代码单元。主机对每个客机限流为每秒 4 次，突发上限 8 次。客机上的每个模组最多同时等待 32 个请求。
+- 不要阻塞游戏线程等待回复。请求丢失或被丢弃时，框架每帧检查一次，在 10 秒期限到达时触发失败回调。会话结束时，仍在等待的请求也会失败。这套回调规则适用于 `context.Commands.TryExecute`，不适用于斜杠命令。
+- 处理函数返回字符串，返回 `null` 表示没有输出。处理函数抛出异常会产生失败结果。输出与错误文本分别限制在 32,768 和 4,096 个 UTF-16 代码单元以内。
+
+## 验证结果
+
+分别从主机和客机各调用一次。检查两次回调中是否均为 `Success == true`，输出的 `requester:` 后面是否为各自的发起者 ID。两次调用都由主机执行。客机发起请求的用例见 [ModCommandTests.cs](../../../tests/CasualtiesUnknownOnline.Tests/Mods/ModCommandTests.cs) 中的 `GuestHostAction_ExecutesOnHost_WithGuestAsRequester`。
 
 ## 相关阅读
 
-- [给其他玩家发消息](send-a-network-message.md) —— 上报所走的通道
-- [你的第一个模组](../start/your-first-mod.md) —— 特性与生命周期
-- [权限与安全](../internals/permissions-and-security.md) —— 每个标志强制什么，以及不强制什么
-- [参考](../reference/README.md) —— 完整的模组接口将来放在这里
+- [写一条控制台命令](write-console-commands.md)
+- [给其他玩家发消息](send-a-network-message.md)
+- [你的第一个模组](../start/your-first-mod.md)
+- [模组接口参考](../reference/mod-api.md)
 
 ---
 

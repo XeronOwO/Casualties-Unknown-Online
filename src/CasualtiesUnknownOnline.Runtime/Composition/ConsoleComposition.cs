@@ -60,6 +60,7 @@ internal static class ConsoleComposition
 		services.AddSingleton<ConsoleCommandAuthority>();
 		services.AddSingleton<ItemDataTargets>();
 		services.AddSingleton<IConsoleCommandGroup, HostAdminCommands>();
+		services.AddSingleton<IConsoleCommandGroup, PrivateChatCommands>();
 		services.AddSingleton<IConsoleCommandGroup, CheatAdminCommands>();
 		// Two groups take the spectator surface, which a build without a game scene does not register: the
 		// factories pass null, which those groups already treat as "spectating unavailable".

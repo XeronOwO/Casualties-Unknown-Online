@@ -29,6 +29,12 @@ public interface IConsumeSemantics
 	/// </summary>
 	bool IsUsableLiquidContainer(string itemId);
 
+	/// <summary>Definition capacity for a pour. Unlike drinking, it does not require a use action.</summary>
+	float LiquidCapacity(string itemId);
+
+	/// <summary>Whether the active game and mod liquid registry recognizes this stack.</summary>
+	bool IsKnownLiquid(string liquidId);
+
 	/// <summary>The inventory action calls the game's DrawBlood; returns that definition's liquid capacity, or zero.</summary>
 	float BloodDrawCapacity(string itemId);
 }

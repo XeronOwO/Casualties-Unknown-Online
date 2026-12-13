@@ -1,6 +1,7 @@
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Chat;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Handlers;
@@ -13,11 +14,11 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Handlers;
 /// the line is surfaced locally and never re-relayed.
 /// </summary>
 [PacketHandler(NetMsg.Chat, NetMessageDirection.Bidirectional)]
-public sealed class ChatHandler(ILogger<ChatHandler> log) : PacketHandlerBase<ChatMsg, IWorldSessionHandlerContext>
+public sealed class ChatHandler(ILogger<ChatHandler> log, ChatChannel channel) : PacketHandlerBase<ChatMsg, ISessionHandlerContext>
 {
 	private readonly ILogger<ChatHandler> _log = log;
 
-	protected override void Handle(ulong sender, ChatMsg msg, IWorldSessionHandlerContext ctx)
+	protected override void Handle(ulong sender, ChatMsg msg, ISessionHandlerContext ctx)
 	{
 		if (!ChatPolicy.IsValid(msg.Text) || msg.SenderSteamId == 0)
 		{
@@ -33,11 +34,11 @@ public sealed class ChatHandler(ILogger<ChatHandler> log) : PacketHandlerBase<Ch
 			return;
 		}
 
-		ctx.World.FireChatReceived(sender, msg);
+		channel.FireChatReceived(sender, msg);
 
 		if (ctx.Session.Role == SessionRole.Host)
 		{
-			ctx.World.BroadcastChat(msg.SenderSteamId, msg);
+			channel.BroadcastChat(msg.SenderSteamId, msg);
 		}
 
 		_log.LogInformation("[Chat] line sender={Sender} len={Length} role={Role}.", msg.SenderSteamId, msg.Text.Length, ctx.Session.Role);

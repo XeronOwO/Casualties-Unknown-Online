@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using HarmonyLib;
 
@@ -254,6 +255,12 @@ internal static class RemoteDragMutationPatches
 
 			// The native call is CombineItems(hitItem, dragItem)
 			// (PlayerCamera.cs:1602): it1 is the hit item and it2 the dragged proxy.
+			if (it1 != null && it2 != null && CraftingSync.IsLiquidPair(it1, it2)) // Unity objects — ==
+			{
+				RemoteLiquidTransferPanel.Capture(window, it1, it2);
+				return false;
+			}
+
 			window.CaptureCombine(
 				RemoteDragProxyQuery.InstanceId(it2),
 				RemoteDragProxyQuery.InstanceId(it1),

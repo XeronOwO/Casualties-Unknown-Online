@@ -5,4 +5,4 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Chat;
 /// the sender SteamId is resolved to a persona name by the Online UI, the text
 /// is the host/author-final string.
 /// </summary>
-public sealed record ChatLine(ulong SenderSteamId, string Text);
+public sealed record ChatLine(ulong SenderSteamId, string Text, ulong RecipientSteamId = 0);

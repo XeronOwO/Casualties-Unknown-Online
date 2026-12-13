@@ -5,16 +5,41 @@ using System.Linq;
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
 /// <summary>Local editing, submitted history and the one suggestion list shared by keys and pointer.</summary>
-public sealed class ConsoleInputSession(ICommandControl control, ICommandCompletionSource completion, ConsoleHistory? history = null)
+public sealed class ConsoleInputSession : ISessionReset, IDisposable
 {
+	private readonly ICommandControl _control;
+	private readonly ICommandCompletionSource _completion;
+	private readonly ISessionControl? _session;
 	private readonly ConsoleInputEditor _editor = new();
 	private readonly ConsoleEditHistory _editHistory = new();
-	private readonly ConsoleHistory _history = history ?? new ConsoleHistory();
+	private readonly ConsoleHistory _history;
 	private (string Text, int Cursor) _draft;
 	private int _historyIndex = -1;
 	private IReadOnlyList<CommandSuggestion> _cycle = [];
 	private (string Text, int Cursor) _cycleOrigin;
 	private bool _preview;
+
+	public ConsoleInputSession(ICommandControl control, ICommandCompletionSource completion, ConsoleHistory? history = null, ISessionControl? session = null)
+	{
+		_control = control;
+		_completion = completion;
+		_history = history ?? new ConsoleHistory();
+		_session = session;
+		if (_session is not null)
+		{
+			_session.SessionEnded += ResetSessionState;
+		}
+	}
+
+	public void ResetSessionState() => Close();
+
+	public void Dispose()
+	{
+		if (_session is not null)
+		{
+			_session.SessionEnded -= ResetSessionState;
+		}
+	}
 
 	public bool IsOpen { get; private set; }
 
@@ -44,13 +69,13 @@ public sealed class ConsoleInputSession(ICommandControl control, ICommandComplet
 
 	private string Prefix => Input.Substring(0, Cursor);
 
-	public IReadOnlyList<CommandSuggestion> LiveSuggestions => IsOpen ? completion.Suggest(Prefix) : [];
+	public IReadOnlyList<CommandSuggestion> LiveSuggestions => IsOpen ? _completion.Suggest(Prefix) : [];
 
 	// A recalled command must not steal the next history arrow. Tab or an edit resumes completion.
 	public IReadOnlyList<CommandSuggestion> DisplaySuggestions => _historyIndex >= 0 || HasSelection
 		? [] : _cycle.Count > 0 ? _cycle : LiveSuggestions;
 
-	public CommandHint? Hint => IsOpen && !HasSelection && _historyIndex < 0 ? completion.GetHint(Prefix) : null;
+	public CommandHint? Hint => IsOpen && !HasSelection && _historyIndex < 0 ? _completion.GetHint(Prefix) : null;
 
 	public void Open(bool plainChat = false)
 	{
@@ -163,7 +188,7 @@ public sealed class ConsoleInputSession(ICommandControl control, ICommandComplet
 			return false;
 		}
 
-		control.TryExecute(text);
+		_control.TryExecute(text[0] == '/' ? Input.TrimStart() : text);
 		_history.Record(text);
 		SetInput("");
 		_editHistory.Clear();

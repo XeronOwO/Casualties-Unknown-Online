@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -29,7 +32,15 @@ internal sealed class ConsoleCommandRelay(
 			return false;
 		}
 
-		if (command.OwnerModId is not { Length: > 0 } owner || !hub.Submit(owner, command.Name, ArgumentsAfter(tokens)))
+		var arguments = ArgumentsAfter(tokens);
+		if (!ModCommandPolicy.AreArgumentsValid(arguments))
+		{
+			lines.AddKeyedLine("console.command.relay_arguments", "Too many or oversized arguments for a host command.", ConsoleLineKind.Error,
+				ModCommandPolicy.MaxArgumentCount.ToString(CultureInfo.InvariantCulture), ModCommandPolicy.MaxArgumentLength.ToString(CultureInfo.InvariantCulture));
+			return true;
+		}
+
+		if (command.OwnerModId is not { Length: > 0 } owner || !hub.Submit(owner, command.Name, arguments))
 		{
 			lines.AddKeyedLine("console.command.relay_unavailable", "cannot reach the host", ConsoleLineKind.Error);
 		}
@@ -79,6 +90,12 @@ internal sealed class ConsoleCommandRelay(
 		{
 			log.LogWarning("[Console] relayed /{Name} from {Requester} refused: the definition has no relay answer.", name, requester);
 			return null;
+		}
+
+		// The sender has already captured any verbatim tail. A forged request must not split it into extra arguments.
+		if (command.Syntax.Count > 0 && !command.Syntax.Any(path => path.Accepts(arguments, alreadyBound: true)))
+		{
+			return ConsoleAnswer.Refused($"Usage: {command.Usage}", "console.hint.usage", command.Usage);
 		}
 
 		var tokens = new List<string>(arguments.Count + 1) { name };

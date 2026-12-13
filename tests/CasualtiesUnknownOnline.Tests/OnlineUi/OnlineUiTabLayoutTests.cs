@@ -150,6 +150,21 @@ public sealed class OnlineUiTabLayoutTests
 		Assert.True(Total(untouched, spacing) <= StripWidth, $"the English strip does not fit its band once the room is counted once: {Total(untouched, spacing)}");
 	}
 
+	[Fact]
+	public void OptionalModsTabFitsAlongsideTheExistingEnglishLabels()
+	{
+		// Keep the measured built-ins and reserve an extra caption as wide as Network for Mods.
+		float[] captions = [58.6f, 92.1f, 93.8f, 63.6f, 79.5f, 151.2f, 93.8f];
+		var minimum = Array.ConvertAll(captions, width => OnlineUiControlBox.CaptionedWidth(TabFloor, width, MinimumRoom));
+		var natural = Array.ConvertAll(captions, width => OnlineUiControlBox.CaptionedWidth(TabFloor, width, CaptionRoom));
+		var widths = OnlineUiTabLayout.Widths(natural, minimum, StripWidth, OnlineUiWindowLayout.RowGap);
+		Assert.True(Total(widths, OnlineUiWindowLayout.RowGap) <= StripWidth + 0.001f);
+		for (var index = 0; index < widths.Length; index++)
+		{
+			Assert.InRange(widths[index], minimum[index], natural[index]);
+		}
+	}
+
 	private static float Total(IReadOnlyList<float> widths, float spacing)
 	{
 		var total = 0f;

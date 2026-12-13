@@ -11,12 +11,12 @@ internal readonly record struct RemoteDragIntent(
 	ulong TargetBodySteamId,
 	int TargetLimbIndex)
 {
-	/// <summary>The drained amount for <see cref="RemoteInventoryIntentKind.Drain"/> — that kind's operand; 0 for every other kind.</summary>
+	/// <summary>The measured amount for drains, doses and the operator's liquid-transfer selection.</summary>
 	internal float Amount { get; init; }
 
 	/// <summary>
 	/// The second item operand of the two-item kinds
-	/// (<see cref="RemoteInventoryIntentKind.CombineItems"/> — the receiver — and
+	/// (<see cref="RemoteInventoryIntentKind.CombineItems"/> and liquid transfers — the receiver — and
 	/// <see cref="RemoteInventoryIntentKind.LoadBattery"/> — the receiving item);
 	/// 0 for every kind that takes one item only.
 	/// </summary>

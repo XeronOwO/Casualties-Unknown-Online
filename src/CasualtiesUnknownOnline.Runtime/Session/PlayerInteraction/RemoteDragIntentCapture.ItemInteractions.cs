@@ -69,6 +69,43 @@ internal sealed partial class RemoteDragIntentCapture
 		Add(RemoteInventoryIntentKind.CombineItems, itemInstanceId, 0, -1, 0, -1, 0f, targetItemInstanceId);
 	}
 
+	/// <summary>Quick pours leave on release. Otherwise only the operator's native Finish may send.</summary>
+	internal bool BeginLiquidTransfer(ulong sourceId, ulong targetId, ulong owner, bool quick)
+	{
+		if (!IsOpen || _kind != RemoteDragWindowKind.Release || !DestinationIsOwnerBody || sourceId == 0
+			|| sourceId != DraggedItemId || sourceId == targetId || OwnerSteamId == 0)
+		{
+			Refuse("liquid transfer outside the dragged pair");
+			return false;
+		}
+
+		if (!IsOwnedTarget(targetId, owner, "liquid transfer"))
+		{
+			return false;
+		}
+
+		if (quick)
+		{
+			Add(RemoteInventoryIntentKind.QuickTransferLiquid, sourceId, 0, -1, 0, -1, 0f, targetId);
+			return false;
+		}
+
+		NoteClassifiedNoOp(RemoteDragNoOp.LocalUiOnly);
+		return true;
+	}
+
+	internal static RemoteDragOutcome? FinishLiquidTransfer(ulong source, ulong receiver, ulong owner, float ml)
+	{
+		const RemoteInventoryIntentKind kind = RemoteInventoryIntentKind.TransferLiquid;
+		if (source == 0 || receiver == 0 || owner == 0 || source == receiver || !RemoteLiquidTransferPlan.ValidAmount(kind, ml))
+		{
+			return null;
+		}
+
+		var intent = new RemoteDragIntent(kind, source, 0, -1, 0, -1) { Amount = ml, TargetItemInstanceId = receiver };
+		return new RemoteDragOutcome([intent], [], source, owner, RemoteDragNoOp.None, RemoteDragWindowKind.Release);
+	}
+
 	/// <summary><c>BatteryItem.LoadBattery(item)</c> (R3): the dragged battery and the hit item that receives it.</summary>
 	internal void CaptureBatteryLoad(ulong itemInstanceId, ulong targetItemInstanceId, ulong targetOwnerSteamId)
 	{

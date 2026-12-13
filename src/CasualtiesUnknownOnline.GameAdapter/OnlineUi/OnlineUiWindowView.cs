@@ -461,7 +461,7 @@ internal sealed class OnlineUiWindowView
 		var column = OnlineUiWindowRowView.ColumnWidthOf(rows, NameWidth, ContentWidth);
 		for (var index = 0; index < rows.Count; index++)
 		{
-			_rows[index].AlignToColumn(rows[index].Elements, _widths[index], column);
+			_rows[index].AlignToColumn(rows[index].Elements, _widths[index], rows[index].Inline ? 0f : column);
 		}
 	}
 
@@ -512,7 +512,7 @@ internal sealed class OnlineUiWindowView
 			breaks[index] = elements[index].NewLine;
 		}
 
-		var lines = OnlineUiRowLayout.LineOf(widths, breaks, ContentWidth, LineSpacing);
+		var lines = OnlineUiRowLayout.LineOf(row.WrapWidths(model, widths), breaks, ContentWidth, LineSpacing);
 		var owners = OnlineUiRowLayout.LineOwners(breaks, lines);
 		row.Owners = owners;
 		_widths[rowIndex] = widths;

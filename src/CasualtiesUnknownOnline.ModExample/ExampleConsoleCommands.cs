@@ -1,7 +1,4 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using Microsoft.Extensions.Logging;
 
@@ -35,82 +32,40 @@ internal static class ExampleConsoleCommands
 		context.ConsoleCommands.Register(new ConsoleCommandDefinition(
 			"examplehost", "Ask the HOST to echo a line — the answer names who asked", HostEchoFromConsole,
 			scope: CommandScope.HostRelayed,
-			parameters: [new ConsoleCommandParameter("text")],
+			syntax: [new(CommandArgument.RemainingText("text"))],
 			usage: "/examplehost <text>"));
 
 		context.ConsoleCommands.Register(new ConsoleCommandDefinition(
 			"exampleecho", "Send the example's declared echo packet", EchoFromConsole,
-			parameters: [new ConsoleCommandParameter("text")], usage: "/exampleecho <text>"));
+			syntax: [new(CommandArgument.RemainingText("text"))], usage: "/exampleecho <text>"));
 
 		context.ConsoleCommands.Register(new ConsoleCommandDefinition(
 			"exampleweight", "Set the weight the attribute-declared Example Dressing reports", SetDeclaredWeightFromConsole,
-			parameters: [new ConsoleCommandParameter("weight", new DelegateCompleter(_ => [new CommandCompletion("0.5"), new CommandCompletion("1")]))],
+			syntax: [new(CommandArgument.Value("weight", CommandArgumentKind.Number, new FixedChoiceCompleter("0.5", "1")))],
 			aliases: ["eweight"], usage: "/exampleweight <weight>"));
 
-		// The two-parameter form, and the reason a mod author copies this file: the SECOND argument's words depend on the FIRST.
-		// The completer is told the arguments already accepted (`ICompletionContext.Arguments`), so `red` offers only red's sizes.
+		// Each colour determines both the sizes offered and the sizes accepted.
 		context.ConsoleCommands.Register(new ConsoleCommandDefinition(
 			"exampledress", "Dress the example in a colour and a size - the sizes depend on the colour", DressFromConsole,
-			parameters:
+			syntax:
 			[
-				new ConsoleCommandParameter("colour", new DelegateCompleter(_ =>
-					[new CommandCompletion("red"), new CommandCompletion("green"), new CommandCompletion("blue")])),
-				new ConsoleCommandParameter("size", new DelegateCompleter(context => DressSizes(context.Arguments))),
+				new(CommandArgument.Literal("red"), CommandArgument.Choice("size", "small", "large")),
+				new(CommandArgument.Literal("green"), CommandArgument.Literal("medium")),
+				new(CommandArgument.Literal("blue"), CommandArgument.Choice("size", "tiny", "huge")),
 			],
 			usage: "/exampledress <colour> <size>"));
 	}
 
-	/// <summary>The words the second parameter offers: a function of the first, which is the whole point of the context.</summary>
-	private static IReadOnlyList<CommandCompletion> DressSizes(IReadOnlyList<string> arguments)
-	{
-		var colour = arguments.Count > 0 ? arguments[0] : "";
-		return colour.ToLowerInvariant() switch
-		{
-			"red" => [new CommandCompletion("small"), new CommandCompletion("large")],
-			"green" => [new CommandCompletion("medium")],
-			"blue" => [new CommandCompletion("tiny"), new CommandCompletion("huge")],
-			_ => [],
-		};
-	}
-
-	/// <summary>
-	/// Answers with FREE TEXT on purpose: a refusal the catalogue does not own prints the command's own sentence, which is the
-	/// fallback the console contract's row 15 asks about.
-	/// </summary>
 	private static ConsoleAnswer DressFromConsole(ICommandInvocation ctx)
 	{
-		if (ctx.Arguments.Count < 2)
-		{
-			return ConsoleAnswer.Refused("usage: /exampledress <red|green|blue> <size>", "cuo.example.dress.usage");
-		}
-
 		var colour = ctx.Arguments[0].ToLowerInvariant();
 		var size = ctx.Arguments[1].ToLowerInvariant();
-		if (colour is not ("red" or "green" or "blue"))
-		{
-			return ConsoleAnswer.Refused(
-				$"the example has no dressing colour '{ctx.Arguments[0]}' - it knows red, green and blue.",
-				"cuo.example.dress.refused_colour",
-				ctx.Arguments[0]);
-		}
-
-		if (!DressSizes([colour]).Any(completion => string.Equals(completion.Text, size, StringComparison.OrdinalIgnoreCase)))
-		{
-			// A key the mod's catalogue does NOT declare: the console falls back to this text, which is the fallback the console
-			// contract's row 15 asks about, shown by a real mod instead of described.
-			return ConsoleAnswer.Refused(
-				$"'{colour}' has no size '{ctx.Arguments[1]}'.",
-				"cuo.example.dress.refused_size",
-				colour,
-				ctx.Arguments[1]);
-		}
-
 		return ConsoleAnswer.Ok($"dressed the example in {colour} ({size})", "cuo.example.dress.ok", colour, size);
 	}
 
 	private static ConsoleAnswer HostEchoFromConsole(ICommandInvocation ctx)
 	{
-		var text = string.Join(" ", ctx.Arguments);
+		var text = ctx.Arguments[0];
 		s_context?.Logger.LogInformation("[Example] host echo for {Requester}: {Text}", ctx.RequesterSteamId, text);
 
 		// The answer travels as a CATALOGUE KEY plus its arguments, so the member reads it in the member's own language.
@@ -119,12 +74,7 @@ internal static class ExampleConsoleCommands
 
 	private static ConsoleAnswer EchoFromConsole(ICommandInvocation ctx)
 	{
-		if (ctx.Arguments.Count == 0)
-		{
-			return ConsoleAnswer.Refused("usage: /exampleecho <text>");
-		}
-
-		var text = string.Join(" ", ctx.Arguments);
+		var text = ctx.Arguments[0];
 		var value = ModValue.Text(text);
 
 		// The packet is declared AnyMember + EveryOtherMember, so the sender's own copy never runs it: a guest reports it (the host and the other members run the

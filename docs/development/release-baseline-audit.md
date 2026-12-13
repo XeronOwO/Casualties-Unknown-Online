@@ -24,7 +24,7 @@ Use this audit to pick the next development slice and qualify release claims.
 | Enemies, traps and world objects | [Guard doors](../backlog/done/1.0-lab-guard-door-spawns-twice.md) share spawn charges. [Laser drones](../backlog/done/1.0-laser-drone-damage-diverges.md) and [ceiling turrets](../backlog/done/1.0-ceiling-turret-world-damage.md) have live evidence for host world damage, local wounds and offscreen targeting. [Moving buildings](../backlog/done/1.0-moving-building-damage.md) retain their own health through hits and reconnect. [Horizontal pistons](../design/game/world-objects.md#horizontal-pistons-in-102) passed staged local-body contact and host-driven item movement on both clients. | The piston probe staged its placement and phase. |
 | Fluids, climate and trading | World drinking, radiation and [lava item custody](../design/game/world-objects.md#ground-items-touching-lava-in-102) have live evidence. Three clients exercised distinct offers, stale stock and a full inventory. Boxed clients verified purchases [across reconnect](../design/game/world-objects.md#purchase-delivery-across-reconnect) and [after host Continue](../design/game/world-objects.md#trader-stock-across-continue). | The lava fixture measured host contact and item custody on both clients. |
 | UI, input and player presentation | Settings, console completion, real drag, overlays, character selection, solo unlock isolation and body projections have registered cases. The formal Dune mode changes scene materials and remains local. Native [favourite auto-colour](../design/model/item-custody.md#a-players-own-marks-on-an-item) and [trade panel close and reopen](../design/game/world-objects.md#release-102-trade-verification) have two-client evidence. | Treat portrait, sound and UI-frame assertions as evidence separate from the underlying model. |
-| Plugin and distribution | Two installs from the release ZIP verified 312 native patch targets and entered the same Steam world on game build `26666273`. The archive includes both Steam libraries and three bundled plugins. | Publication is separate: [decision 241](../decisions/active.md) retires the frozen protocol baseline at the first official release. The candidate still declares `UnreleasedBaseline`; the wire-surface drift comparison is inactive under that value. |
+| Plugin and distribution | Two installs from the release ZIP verified 312 native patch targets and entered the same Steam world on game build `26666273`. The archive includes both Steam libraries and three bundled plugins. | [Decision 241](../decisions/active.md) freezes only `ProtocolVersion.Current` at `UnreleasedBaseline` until the first official release. The [wire snapshot](../contracts/README.md) is checked on every run. |
 
 ## Progression paths to investigate first
 
@@ -33,17 +33,9 @@ Use this audit to pick the next development slice and qualify release claims.
 3. **The living group controls ordinary layer progression.** `LayerPanelGate` drives host visibility and supplies the host's Continue decision. The [layer panel regression](#layer-panel-and-continue) covers the host above the floor, a dead host pressing Continue, and the guest's movement across the layer boundary.
 4. **A piston judges its body's contact locally and the host moves shared items.** The [two-client probe](../design/game/world-objects.md#horizontal-pistons-in-102) verified both paths after excluding guest-side item collisions on the moving piston. Fan tests verified [ground items and local wounds](../backlog/done/1.0-fan-repeats-world-item-damage.md), [building health and terrain](../backlog/done/1.0-fan-world-damage-is-decided-twice.md) and [shared blade state and scrap through late join and Continue](../backlog/done/1.0-fan-blade-break-is-local.md).
 
-The native read distinguishes three paths that need separate multiplayer witnesses.
-The native lab spawner checks each client's body distance and escape clock.
-The host spends the matching door revision and reports the native guard through
-runtime entity creation. The live test verified a guest-first spawn and duplicate readiness.
-The fan performs building, item and terrain writes on a blade crossing from
-`OnWillRenderObject`. The host owns those shared writes. The laser drone
-uses the nearest player for host aim and activation. The native beam
-passes through buildings and stops at bodies or terrain. The host
-commits world damage while each client retains local body contact.
-The [moved building regression](../backlog/done/1.0-moving-building-damage.md)
-verified distinct same-cell health and a stock fan retaining 37 health after Continue.
+5. **Lab guard:** The native lab spawner checks each client's body distance and escape clock. The host spends the matching door revision and reports the native guard through runtime entity creation. The live test verified a guest-first spawn and duplicate readiness.
+6. **Fan:** The host owns building, item and terrain writes on a blade crossing from `OnWillRenderObject`. The [moved building regression](../backlog/done/1.0-moving-building-damage.md) verified distinct same-cell health and a stock fan retaining 37 health after Continue.
+7. **Laser drone:** The host uses the nearest player for aim and activation. The native beam passes through buildings and stops at bodies or terrain. The host commits world damage while each client retains local body contact.
 
 ## Version delta routing
 
@@ -58,7 +50,14 @@ The 37 added Demo-to-1.0 files are accounted for in the following review groups.
 | Platform, units and tutorial | `DelayedAchievement`, `MovementCourse`, `SteamManager`, `Units` |
 | Presentation | `CosmeticDoor`, `DuneMode`, `WWMRLight` |
 
-The 18 changed files from 1.0 to 1.0.2 route to four slices. Progression and generation cover `BlueHeart`, `CrystalTeleport`, `RunSettings` and `WorldGeneration`. Combat and population cover `GuardScript`, `GuardSpawner` and `TurretScript`. Item and medical edges cover `Body`, `GunScript`, `Item`, `LiquidAffect`, `Liquids`, `ProsthesisRepairMinigame` and `RecipeResult`. Presentation and interaction cover `NanoTechScanner`, `PlayerCamera`, `Settings` and `TraderScript`. The gun and direct-pour state fixes already exist. Read the remaining entry points against 1.0.2 when their slice is worked.
+The 18 changed files from 1.0 to 1.0.2 route to four slices. Progression and generation cover `BlueHeart`, `CrystalTeleport`, `RunSettings` and `WorldGeneration`. Combat and population cover `GuardScript`, `GuardSpawner` and `TurretScript`. Item and medical edges cover `Body`, `GunScript`, `Item`, `LiquidAffect`, `Liquids`, `ProsthesisRepairMinigame` and `RecipeResult`. Presentation and interaction cover `NanoTechScanner`, `PlayerCamera`, `Settings` and `TraderScript`. The gun and direct-pour state fixes already exist.
+
+Pending two-client checks on 1.0.2:
+
+- **Layer floor:** At 50% quorum, let the guest arrive before the host. Check local slowdown independently of the shared panel under both settings, including departure and re-entry.
+- **Inventory:** At a layer edge, check bag centering and one-click trade with the bag open and no crafting overlap. Remove a middle entry from a nested bag. An empty Shift transfer should leave the bag in place. Only the tooltip should round liquid amounts down.
+- **Repair:** Verify that a titanium repair consumes the remainder at or below 2%. The wood case does not cover titanium.
+- **Generation:** Check cactus clearance at every player's spawn, including guests away from the host.
 
 ## Persistence follow-up
 

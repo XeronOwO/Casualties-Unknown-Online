@@ -27,7 +27,7 @@
 | 内核（kernel）伸手去碰运行时（Runtime）/游戏/网络类型；投影表被非属主改写；已删除的双架构标记复活；某个 `GameCommand` 没有权威策略；内核状态用字符串做键 | `SourceShapeGateTests.GameStateIsolation_…`、`…ItemAuthority_NoDirectProjectionMutation`、`…NoLegacy_…`、`…CommandAuthority_…`、`…KernelShape_…` |
 | 向上引用、运行时绕过 Application 层、未登记的新工程、消费者向下伸手 | `ProjectDirectionGateTests.Tree_FollowsTheDeclaredProjectDirection`（声明表：`ProjectDirectionPolicy.AllowedReferences`） |
 | 明明可以用 `using` 或别名，却写全限定类型名 | `FullyQualifiedNameGateTests`（Roslyn） |
-| `Abstractions` 的公开成员被新增、改动或悄悄删掉，而受复核的基线（baseline）还写着旧样子 | `ApiSurfaceGateTests.AbstractionsPublicSurface_MatchesTheReviewedBaseline`（附普查下限与匹配器契约用例） |
+| `Abstractions` 的公开 API 与复核过的快照不一致 | `ApiSurfaceGateTests.AbstractionsPublicSurface_MatchesTheReviewedBaseline`（附普查下限与匹配器契约用例） |
 | git 会带走的任何文件里出现本机绝对路径 | `RepositoryGateTests.NoAbsolutePaths_NoTrackedMachinePaths` |
 | 某个 wire 判别值没进同步覆盖矩阵、某行没有结论或证据、证据引文和源文件已经不一致 | `SyncCoverageGateTests.SyncCoverageMatrix_…`、`…SyncCoverageEvidence_EveryQuoteMatchesItsSourceLine` |
 | 测试类在 `GameAssembly` 集合之外改动进程级静态量 | `TestIsolationGateTests.StaticGameStateMutations_JoinTheGameAssemblyCollection` |
@@ -88,8 +88,8 @@
     新写一个经典声明会被 `SourceShapeGateTests.ExtensionMethods_UseTheCsharp14ExtensionSyntax` 判红。
 14. **可见性取最小，稳定性要声明。** 类型和成员默认用实现所需的最窄可见性；只有经过设计、写进文档并通过复核的能力，
     才算对第三方公开的契约。`Runtime` 和 `GameAdapter` 是[模组（mod）](../reference/glossary.md)可以打补丁但从未被承诺的实现。
-    `Abstractions` 的公开面是受门禁保护的基线（[abstractions-api-baseline.txt](../../contracts/abstractions-api-baseline.txt)）：
-    增一项或删一项都会失败，直到基线被复核并更新；删除必须写明理由；不是 `Stable` 的面要用 `[ApiStability]` 声明自己的级别
+    [基线](../../contracts/abstractions-api-baseline.txt)必须与 `Abstractions` 当前公开的接口完全一致。复核时以生成的整份快照为准。
+    非默认的稳定性级别用 `[ApiStability]` 声明
     （[修改策略](../reference/modification-policy.md)）。
 
 ## 兼容边界

@@ -8,6 +8,7 @@ using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Runtime.Session.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -50,6 +51,8 @@ internal sealed class OnlineUiContext
 
 	/// <summary>The in-game command/chat console surface (slash commands + chat send).</summary>
 	internal ICommandControl Commands = null!;
+
+	internal IModUiControl ModUi = null!;
 
 	/// <summary>Transient middle-click location pings (local only, presentation).</summary>
 	internal ILocationPingControl LocationPings = null!;

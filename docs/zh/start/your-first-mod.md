@@ -4,14 +4,13 @@
 
 ---
 
-**读完这一页**，你已经从头到尾读过一只能跑的 CUO 模组：它由哪两个文件组成、框架交给你什么、怎么看着它跑起来。代码在
-`src/CasualtiesUnknownOnline.ModExample/`，就是拿来当起点的。
+**读完这一页**，你就能从 CUO 发现[模组](../reference/glossary.md)开始，跟着示例运行第一条控制台命令。
 
-## 两个文件，两种职责
+**难度：入门。** 先[搭好开发环境](set-up-dev-environment.md)，打开 `src/CasualtiesUnknownOnline.ModExample/`。
 
-一个 CUO 模组是同一个程序集里的两个类型，这个拆分是有意的。
+## 同一个程序集里的两种职责
 
-**外壳**只为了让 BepInEx 加载这个程序集。它继承 `BaseUnityPlugin`、带 `[BepInPlugin(...)]` 特性，并且保持**空的**：
+`Plugin.cs` 里的**外壳**只负责让 BepInEx 加载程序集。它继承 `BaseUnityPlugin`，带 `[BepInPlugin(...)]` 特性，类体留空：
 
 ```csharp
 [BepInPlugin("CasualtiesUnknownOnline.ModExample", "CUO Mod Example", "0.1.0")]
@@ -20,43 +19,43 @@ public sealed class Plugin : BaseUnityPlugin
 }
 ```
 
-这个类型由 BepInEx 自己实例化。模组类由 CUO 另外实例化，时间点是它自己的第一帧，在所有插件的 `Awake` 之后。如果让一个类型同时扮演两个角色，你会得到两个各自持有状态的对象 —— 这就是双实例陷阱，所以“两个文件”不是风格问题。
+BepInEx 创建外壳实例。等所有插件的 `Awake` 执行完毕，CUO 会在第一次更新时分别创建各个模组类的实例。把两种职责写进同一个类，会得到两个各自持有状态的对象。
 
-**模组类**才是模组：带 `[CuoMod(...)]` 特性的 `ICuoMod`，由 CUO 创建、永远不由 BepInEx 创建。所有逻辑都写在这里，而且只引用 `CUO.Abstractions`。
+**模组类**实现 `ICuoMod`，并标注 `[CuoMod(...)]`。从 [ExampleMod.cs](../../../src/CasualtiesUnknownOnline.ModExample/ExampleMod.cs) 开始看。同一程序集里的 `ExampleMachineMod.cs` 还单独注册了第二个模组。
 
 ## 声明部分
 
 ```csharp
 [CuoMod("cuo.example", "CUO Example", "0.1.0", NetworkMode = NetworkMode.Synchronized,
-	Permissions = ModPermission.SendNetworkMessage | ModPermission.RegisterCommand
-		| ModPermission.ExecuteHostAction | ModPermission.RegisterContent | ModPermission.AuthorEffects)]
+	Permissions = ModPermission.SendNetworkMessage | ModPermission.RegisterCommand | ModPermission.ExecuteHostAction
+		| ModPermission.RegisterContent | ModPermission.AuthorEffects | ModPermission.RegisterLocalCommand)]
 public sealed class ExampleMod : ICuoMod
 ```
 
 - **id**（`cuo.example`）是别的模组依赖它时用的名字，也是主机看到的名字；
 - **`NetworkMode.Synchronized`** 表示两边必须跑同一个版本：没有装这个模组的成员会在加入[握手](../reference/glossary.md)时被拒绝，而不是等到后面才出错；
-- **`Permissions`** 声明这个模组能做什么。没声明的就不授予，所以这份清单同时也是模组的公开面。
+- **`Permissions`** 声明模组能做什么。注册斜杠命令需要 `RegisterLocalCommand`，注册由代码调用的主机命令需要 `RegisterCommand`。两者不能互相替代。
 
 ## 框架交给你什么
 
-CUO 会调用一次 `Bind(IModContext context)`，所有东西都从这个 context 拿：
+CUO 会调用一次 `Bind(IModContext context)`。`ExampleMod.Bind` 里的这三行依次注册供代码调用的命令、加载翻译、注册斜杠命令：
 
 ```csharp
-context.Content.TryRegister(new ModItemDefinition { Id = "example.trophy", DisplayName = "Example Trophy" });
-context.Network.MessageReceived += (sender, payload) => { /* … */ };
 context.Commands.Register(new ModCommand("echo", c => $"echo:{string.Join(" ", c.Arguments)}"));
-context.Ui.Register("example", "CUO Example", window => window.Label("hello"));
-context.PlayerJoined += id => context.Logger.LogInformation("[Example] player {Id} joined.", id);
+SampleCatalogues.Register(context);
+ExampleConsoleCommands.Register(context);
 ```
 
 | 部件 | 它是干什么的 |
 |---|---|
 | `context.Logger` | 你写的日志和 CUO 自己的日志进同一个地方 |
 | `context.Content` | 注册内容，框架之后把它当成世界的一部分 |
-| `context.Network` | 收发你自己的消息 |
-| `context.Commands` | 控制台命令；`isHostAction: true` 表示只有主机能执行 |
+| `context.Network` 和 `context.Packets` | 收发模组消息与声明数据包 |
+| `context.Commands` | 在代码里用 `TryExecute` 调用主机命令，例如 `echo` 和 `whoami` |
+| `context.ConsoleCommands` | 注册斜杠命令，例如本地执行的 `/exampledress` 和发往主机的 `/examplehost` |
+| `context.Localisation` | 注册显示回复所用的语言表 |
 | `context.Ui` | 在 CUO 界面里放一个面板 |
-| `context.Session` | 会话是否在进行、你是不是主机 |
+| `context.Session` | 绑定时的会话快照 |
 | 事件 | `PlayerJoined`、`PlayerLeft`、`SessionEnded` |
 
 ## 生命周期
@@ -67,15 +66,14 @@ context.PlayerJoined += id => context.Logger.LogInformation("[Example] player {I
 离开时:      Stop → Dispose
 ```
 
-`Bind` 在 CUO 的第一帧执行 —— 不在外壳的 `Awake` 里，这也是为什么比 CUO 晚加载的模组照样能用。从那一帧之后，`Update` 每帧调用一次。
+CUO 在第一次更新时才调用 `Bind`，因此也能发现比它晚加载的插件。`Update` 每帧调用一次。详见[模组的一生](../internals/mod-loading-lifecycle.md)。
 
 ## 看着它跑起来
 
 1. 构建并部署你的构建 —— 见[搭好开发环境](set-up-dev-environment.md)。
 2. 启动游戏：日志里会出现 `[Example] bound (session active: …, host: …)`。
-3. 打开 CUO 控制台：模组的命令列在里面，是 `/echo` 和 `/whoami`。
-4. 执行 `/echo hello` —— 模组回答 `echo:hello`。`/whoami` 是主机动作：只有主机能执行，它回答发起者的 Steam id。
-5. 当别的成员的模组发来消息时，收到的一方会记日志，主机把它以 `echo:…` 广播回所有成员。
+3. 在 CUO 控制台输入 `/exampledress red` 和一个空格，用 Tab 选中 `small` 或 `large` 并提交。回复中应包含选择的颜色和尺寸。
+4. 两端都装好示例后，从客机执行 `/examplehost hello`。检查主机日志中是否有该请求，客机收到的回复里是否有自己的 ID 和 `hello`。
 
 ## 常见坑
 
@@ -88,7 +86,8 @@ context.PlayerJoined += id => context.Logger.LogInformation("[Example] player {I
 - [搭好开发环境](set-up-dev-environment.md) —— 构建并部署你刚读到的代码
 - [装起来玩](install-and-play.md) —— 以玩家身份跑起来
 - [术语表](../reference/glossary.md) —— 模组、补丁、适配器、握手
-- [参考](../reference/README.md) —— 完整的模组接口将来放在这里
+- [写一条控制台命令](../how-to/write-console-commands.md)
+- [声明权限与主机命令](../how-to/declare-permissions-and-commands.md)
 
 ---
 

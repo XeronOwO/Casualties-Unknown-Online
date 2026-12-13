@@ -11,6 +11,9 @@ slot or a container, uses or wears one from it, loads a battery into it, pours f
 (a GIVE). The expectation is always the same: the thing happens exactly as it would in their own inventory, with the game's own sounds and
 animations, exactly once.
 
+To pour, drag the source bottle onto a different bottle in the same player's inventory. Hold `expanddesc` at release to pour as much as fits,
+or release without it, choose an amount in the native picker and confirm. `iteminteract` or `pause` cancels the picker.
+
 ## What the game itself does
 
 The game's drag has three phases, and the classification lives in the release's **hit-test dispatch**, not in a table (`PlayerCamera.cs`):
@@ -58,6 +61,12 @@ restriction, `Container.cs:110`), `Container.LoadItem` (refuses a nested contain
 itself, and requires `CanHoldItem` plus a distance below 10 units, `:116`), `Container.UnloadItem` (`:154`), `Body.DoPickupCheck` (`Body.cs:1356`),
 `Body.PickUpItem` (`:1388`, which also unloads the parent container and plays the backpack sound), `Body.SwapSlots` (`:1413`).
 
+**R6 with two liquid containers** in 1.0.2: `Body.cs:1344-1353` requires `waterContainerItem.SpaceLeft > 0f && it1.id != "craftingbottle"`.
+The quick branch calls `CombineLiquids` with the receiver's free space. Otherwise `LiquidTransfer.cs:19-39` displays `Mathf.RoundToInt(this.ml)`
+but confirms with `CombineLiquids(this.transferTo, this.transferFrom, this.ml)`. `Body.cs:1305-1324` drains the source proportionally, adds
+each liquid to the receiver, unloads the receiver if it now exceeds the bag's limits and plays `waterpour`. The source sheds residues below
+0.5 mL per stack (`WaterContainerItem.cs:190`, `s.amount < 0.5f`).
+
 ## Rules and states
 
 - **The capture is a CALL bracket, not a time bracket.** CUO opens a window when the dragged item is a display proxy — a RELEASE window in
@@ -82,14 +91,22 @@ itself, and requires `CanHoldItem` plus a distance below 10 units, `:116`), `Con
   never makes the take-out conditional on the second container accepting.
 - **R5's loop is ONE intent**, resolved on the owner: the native source of the children is the dragged item's OWN container component, so one
   intent per child would make the owner run the loop on a container the first run already emptied.
+- **R6 reads the operator's input.** Quick pour sends once on release. Manual release only opens the operator's picker; its confirmation
+  sends the unrounded positive amount once. Closing the view, losing write access, switching owners or losing either proxy invalidates the
+  picker. The owner's keyboard never chooses a mode or amount.
+- **One pour changes both bottles or neither.** The host reserves both ids together and asks the owner for the live contents without pouring.
+  It limits the transfer to the available liquid, the free capacity and, for a manual pour, the selection. One commit updates both mixtures
+  and fill levels. The saved inventory keeps their positions and customizations, including when both bottles are in one bag.
 
 ## Refusals
 
 - A native guard's refusal is the native refusal: the owner reports it, the host records it, and one observable line names the intent, the item
   and the native reason (container full, blocked slot, `onlyHoldInHands`).
-- A release the dispatch consumed that produced no intent is logged as an unclassified gesture — EXCEPT the four classified native no-ops (R1,
-  R7, R14 and R10's release for an item that is neither wearable nor usable). A gesture CUO has never seen must be observable, never a silent
-  no-op.
+- A consumed release without an intent is logged as unclassified unless it is a known no-op (R1, R7, R14 or R10 with an item that is neither
+  wearable nor usable) or a local UI action such as opening the R6 picker.
+- A full receiver or `craftingbottle` cannot receive a pour. A malformed amount, viewer-supplied contents or a generic combine request for
+  two liquid containers fails admission. A busy pair, empty source, expired query or stale answer cannot change either bottle. The host logs
+  expired and rejected answers; these do not produce a second message to the operator.
 - A world item released onto a displayed backpack keeps its named refusal (`give-and-take.md`): the hand-over is stated to name an item the giver
   carries.
 - A destination body that is neither the owner nor the requester is refused by the host with one logged line — that is how cross-player
@@ -106,11 +123,18 @@ the three roles' boundaries are stated on `../model/item-custody.md`.
 The intent (the native call identity plus operands) and the authoritative result. The requester never mutates a display proxy, and the owner never
 executes an intent the session did not admit.
 
+For a pour, the operator names the owner, source and receiver. `QuickTransferLiquid` carries zero as the amount; `TransferLiquid` carries
+the selection in mL. Only the queried owner supplies both pre-pour stack lists. The host matches the reply to the pending pair within two
+seconds and checks access, run, layer, custody, item revisions and capacities again. The committed pair carries the query id as its operation id.
+
 ## What the player sees and hears
 
 The branch-level feedback the game's own branch makes runs on the requester's client (backpack sound, alerts, slot scale, radial and container-window
 state), while a sound or animation produced INSIDE a mutation call happens where the mutation happens — on the owner's client. The limits that
 remain are on `../model/item-custody.md`'s `Gaps`.
+
+Only the operator sees the amount picker. The owner runs `CombineLiquids` once for the matching commit if the live bottles still match the
+answer. If their contents have changed in transit, the owner applies the committed amounts without a second drain, weight check or sound.
 
 ## Records
 
@@ -122,8 +146,13 @@ every row to its mechanism is
 display half this page leaves untouched is
 [`projection-framework.md`](../../architecture/projection-framework.md).
 
+The [P10 evidence](../../evidence/sync-coverage-evidence.json) ties the two writes to one operation. The paired inventory case is
+`SameBag_OwnerRegistersBeforeFirstUse_OneBatchUpdatesBothRowsAndTheSavedBag` in
+[`RemoteLiquidTransferTests.cs`](../../../tests/CasualtiesUnknownOnline.Tests/Session/RemoteLiquidTransferTests.cs).
+
 ## Gaps
 
+- The real two-client picker, sound and overweight unload still need in-game verification in both owner directions.
 - The table is the `PlayerCamera` drag pipeline; the medical panel's and the craft screen's own mutation calls were audited against the same
   capture seam (stage 3) and are recorded as audit results rather than as coverage.
 - `UIUtil.IsPointerOverContextMenu` exists in the build and no code calls it or sets its tag, so that half of the context-menu family has no

@@ -19,6 +19,9 @@ namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
 /// </summary>
 public readonly record struct OnlineUiRowModel(IReadOnlyList<OnlineUiElementModel> Elements, float Gap = 0f, float Indent = 0f)
 {
+	/// <summary>Pack several named controls together using their own captions instead of the page's shared label column.</summary>
+	public bool Inline { get; init; }
+
 	/// <summary>One row holding <paramref name="elements"/>, in order.</summary>
 	public static OnlineUiRowModel Of(params OnlineUiElementModel[] elements) => new(elements);
 

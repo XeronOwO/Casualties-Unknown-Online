@@ -9,18 +9,47 @@ window may and may not touch. Read [Your first mod](../start/your-first-mod.md) 
 
 ## What a mod window is
 
-`IModUi` is a per-mod, local, immediate-mode window registry. You register an id, a title and a draw
-callback in `Bind`; CUO calls the callback every frame while the interface is open, and the plugin
-owns every Unity and IMGUI detail. No Unity type reaches your code.
+Use `context.Ui.Register` for a floating status window. For settings, use the experimental
+`context.Ui.RegisterLayout` to add a section to **Mods** in the Online window.
+Register either in `Bind`. CUO calls the draw callback while that surface is visible. Neither API needs Unity types.
 
 - **No permission is needed.** A window cannot touch the network, the session or authoritative state
   by itself, so every network mode may use it.
 - **The window is presentation only.** Shared state still travels through the mod network or a host
   command; the window projects what the mod already knows.
-- **The control set is deliberately tiny**: `Label`, `Button` (true on the click frame),
+- **Floating windows** use `Label`, `Button` (true on the click frame),
   `TextField` (returns the edited text) and `Separator`.
 
-## Register a window
+## Add native settings
+
+In `Bind`, declare the state outside the draw callback. This example keeps it until the mod unloads.
+
+```csharp
+var enabled = true;
+var label = "Team";
+var mode = 0;
+var opacity = 0.8f;
+var modes = new[] { "Compact", "Detailed" };
+context.Ui.RegisterLayout("markers", "Map markers", page =>
+{
+    page.Toggle("show", "Show markers", enabled, value => enabled = value);
+    page.Dropdown("style", "Style", modes, mode, index => mode = index);
+    page.Slider("opacity", "Opacity", opacity, 0f, 1f, value => opacity = value);
+    page.Row(row =>
+    {
+        row.TextField("label", "Label", label, text => label = text, 24);
+        row.Button("reset", "Reset label", () => label = "Team");
+    });
+});
+```
+
+`Row` groups controls on one wrapping line; do not nest rows. Other controls start on their own line.
+A standalone slider has a numeric field. Dragging updates the value directly; a typed number is checked
+on Enter or focus loss. Use a finite increasing range, an initial value inside it and a decimal point.
+Dropdowns need nonblank choices and a valid zero-based index. Text fields take one line and a positive limit.
+Use stable, unique control ids within a section. Do not retain `page` or `row` after drawing.
+
+## Register a floating window
 
 ```csharp
 context.Ui.Register("status", "My Mod Status", window =>
@@ -42,22 +71,20 @@ field of its own.
 
 ## Rules and failure isolation
 
-- An empty id or title, or a `null` callback, is refused; so is a second window with the same id in
-  the same mod.
-- `context.Ui.Unregister("status")` removes the window.
-- A callback that throws shows an inline error in the window and is logged; it never breaks the
-  interface frame for everyone else.
+- Empty ids or titles, `null` callbacks and duplicate ids within a mod are refused. Both kinds share one registry.
+- `context.Ui.Unregister("status")` removes the window; `context.Ui.Unregister("markers")` removes the section.
+- A failed draw is logged and displays an inline error. A malformed section publishes no actions. Other mods keep working.
 
 ## Check that it worked
 
-Open the CUO interface: the window is there with its title, and its state matches the session —
-`session active: False` before you host or join, `True` afterwards. Press the button and watch the
-log line from the message handler.
+Open **Online → Mods**. Change the marker style, type `0.5`, then switch tabs and return. Both settings
+should survive. The tab disappears after the last section is removed. Close the Online window to see
+the floating status window again. Press its button and check the message handler's log.
 
 ## Traps
 
-- **Do not keep state in the callback's closure and expect it to survive.** Store it in a field; the
-  callback is called again on the next frame.
+- **Do not initialise state inside the draw callback.** It runs again next frame. A field or a variable
+  captured from `Bind` lasts across draws; persistence between launches is up to the mod.
 - **Do not do the work in the window.** A window that sends messages on every frame will hit the
   send rate limit; send on a click or a state change.
 

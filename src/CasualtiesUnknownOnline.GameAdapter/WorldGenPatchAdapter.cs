@@ -1,6 +1,7 @@
 using System.Collections;
+using CasualtiesUnknownOnline.GameState.Domains.World;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.GameAdapter.Patches;
-using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using CasualtiesUnknownOnline.Runtime.Session;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
@@ -17,15 +18,16 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// </remarks>
 internal sealed class WorldGenPatchAdapter(GameAdapterDomains domains) : IWorldGenPatchBridge
 {
+	public LayerModifierDecision.Status PollModifierDraw() => domains.LayerModifierSync.Poll();
+	public LayerModifierDraw ResolveModifierDraw(LayerModifierDraw native) => domains.LayerModifierSync.Resolve(native);
+
 	public void OnWorldGenerate()
 	{
 		PistonPatches.Reset();
 		WorldGenerationPanelVisibilityPatch.Reset();
-		LayerModifierApplyPatch.Reset();
-		domains.Items.LayerModifierIndex = -1;
-		domains.Items.LayerModifierRandomState = null;
 		domains.Run.OnWorldGenerate();
 		domains.EndingPlayback.ResetLayer();
+		domains.MercenaryRun.ResetLayer();
 		// Every enemy id and match hint names the layer being left: the roster state starts empty on BOTH roles, and the host holds snapshots until its new capture is complete.
 		domains.EnemySync.OnWorldGenerationStarted();
 		domains.Gate.AttachKeepLoading(); // both roles: while the gate waits for the others, the loading animation keeps playing

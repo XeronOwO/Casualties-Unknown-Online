@@ -191,10 +191,10 @@ public interface IItemControl : IRestoredWorldItemSource
 	void SendItemReject(ulong targetSteamId, ulong itemId, ItemRejectMsg.Reason reason);
 
 	/// <summary>Guest side: reconcile the world-item snapshot. The modifier index and initialization state ride along.</summary>
-	void FireItemSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items, int layerModifierIndex, byte[]? layerModifierRandomState);
+	void FireItemSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items);
 
 	/// <summary>Guest side: bind generated copies to the host's ids and reconcile missing or extra items. The modifier index and initialization state ride along.</summary>
-	void FireWorldItemsSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items, int layerModifierIndex, byte[]? layerModifierRandomState);
+	void FireWorldItemsSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items);
 
 	/// <summary>Guest side: the host's physics moved items — surface them for the local follow.</summary>
 	void FireItemMoveReceived(IReadOnlyList<WireItemMoveEntry> items);
@@ -307,7 +307,7 @@ public interface IItemControl : IRestoredWorldItemSource
 	/// <summary>Host only: a new world layer is generating — the table starts empty again. The generation a restore drives is the one exception: its restored item set IS the layer's table, so an armed reconcile keeps it.</summary>
 	void ResetItems();
 
-	/// <summary>Host only: the generation finished — register the generation-time items (host-assigned ids, ground + starting supplies) into the table and broadcast them as one snapshot (the guests bind their local copies or materialize the host's version). The current layer modifier (LayerModifierIndex) rides along. Suppressed while a restore's item reconcile is pending (see below): the restored ids are the truth, not freshly assigned ones.</summary>
+	/// <summary>Host only: the generation finished — register the generation-time items (host-assigned ids, ground + starting supplies) into the table and broadcast them as one snapshot (the guests bind their local copies or materialize the host's version). Suppressed while a restore's item reconcile is pending (see below): the restored ids are the truth, not freshly assigned ones.</summary>
 	void PublishGeneratedItems(IReadOnlyList<WorldItem> entries);
 
 	// ===== Restored world items (mid-run restore) =====
@@ -330,12 +330,6 @@ public interface IItemControl : IRestoredWorldItemSource
 	// CancelRestoredWorldItems — the release the save layer drives — is declared by the
 	// port this surface implements (IRestoredWorldItemSource), beside the pending flag
 	// it pairs with: the reconcile side adds no second declaration of it.
-
-	/// <summary>Host side: the world's current layer modifier (index into the game's LayerModifier.availableModifiers, -1 = none) — rides the world-item snapshots so a world entry outside a generation still receives it. A projection of world state: the adapter refreshes it when a generation finishes.</summary>
-	int LayerModifierIndex { get; set; }
-
-	/// <summary>Host side: the random state immediately before the chosen layer modifier initializes.</summary>
-	byte[]? LayerModifierRandomState { get; set; }
 
 	/// <summary>Host only: broadcast the moving world items' authoritative positions (unreliable — the host's physics is the position authority, the guests follow).</summary>
 	void SendItemMove(IReadOnlyList<WireItemMoveEntry> items);
@@ -372,11 +366,11 @@ public interface IItemControl : IRestoredWorldItemSource
 	/// <summary>The host refused an item arbitration — roll back (UnknownItem = pickup, BlockAlreadyBroken = block-break drops to destroy).</summary>
 	event Action<ulong, ItemRejectMsg.Reason>? ItemRejected;
 
-	/// <summary>The authoritative snapshot arrived — reconcile the local world items against it (the layer modifier + its random start ride along).</summary>
-	event Action<IReadOnlyList<WorldItem>, int, byte[]?>? ItemSnapshotReceived;
+	/// <summary>The authoritative snapshot arrived — reconcile the local world items against it.</summary>
+	event Action<IReadOnlyList<WorldItem>>? ItemSnapshotReceived;
 
-	/// <summary>The host's generation-time item snapshot arrived — the adapter binds local copies / materializes / destroys the host-unknown ones (the layer modifier + its random start ride along).</summary>
-	event Action<IReadOnlyList<WorldItem>, int, byte[]?>? WorldItemsSnapshotReceived;
+	/// <summary>The host's generation-time item snapshot arrived — the adapter binds local copies / materializes / destroys the host-unknown ones.</summary>
+	event Action<IReadOnlyList<WorldItem>>? WorldItemsSnapshotReceived;
 
 	/// <summary>Guest side: the host's authoritative item state arrived (our action-report evidence diverged) — the adapter applies it (materialize missing contents, fix state, fix slot).</summary>
 	event Action<CharacterItemMsg>? ItemCorrectionReceived;

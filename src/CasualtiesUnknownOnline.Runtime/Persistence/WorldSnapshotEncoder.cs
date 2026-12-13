@@ -158,7 +158,6 @@ public sealed class WorldSnapshotEncoder(ILogger<WorldSnapshotEncoder> log)
 			rows.Add(SaveRunRow.OfNativeRunFields(new SaveNativeRunFields
 			{
 				SavedRunTime = captured.SavedRunTime,
-				IsMercRun = captured.IsMercRun,
 				Recipes = [.. captured.Recipes],
 				// A layer-end cut records no layer timer: the layer it names is regenerated,
 				// so the pair would describe the layer being replaced (the encoder drops

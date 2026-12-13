@@ -6,8 +6,8 @@
 ## Design
 
 [docs/design/game/worldgen-and-layers.md](../../design/game/worldgen-and-layers.md) uses the host's route at generation for
-chip placement and the native modifier draw. A mid-layer Continue restores the host's live route after
-generation. Each side uses the height at native placement when distributing traps. The
+chip placement and the native modifier draw. A mid-layer Continue applies the live route after generation.
+Each side uses the height at native placement when distributing traps. The
 [floor panel](../../design/mechanics/layer-advance.md) belongs to the host and movement belongs to each body.
 
 ## Two-client verification
@@ -18,8 +18,5 @@ These checks await a live pair. The desktop Steam client was already running dur
 | --- | --- | --- |
 | Machine and visual | `run-settings`, `layer-panel` | Verify both movement settings, both arrival orders, leaving and returning, and host-only choices at 50% and 100%. |
 | Machine | `pod-team-wait` from depth 0 or 1 | Both sides report matching cactus positions and no solid overlap with their native standing box. |
-| Machine and visual | Same-layer Continue after the host activates the scanner | Layout stays fixed. The host sees the saved scarf recipe with its saved cost. Descent and late join agree on the route and modifier. |
-| Machine and visual | Compare early and late snapshots on a layer with a modifier | Each client gets the native title, light and fog once. Check generated items against host identities and confirm that a second snapshot does not add another copy. |
-
-Guest activation of the scanner during the layer needs a separate ownership check. If independent
-draws disagree after initialization, native `Disable` cannot restore terrain or liquids already changed.
+| Machine and visual | Simultaneous guest and host scanner use, then same-layer Continue | Only the winner gets XP and the crafting screen. Both see the scarf recipe. Descent promotes the route. Rejoining and restoring preserve layout and learned costs. |
+| Machine and visual | Guest finishes first, then joins late. Repeat on a miss and with no ground items | Both sides see the native title, light, terrain and liquids once. The native draw uses the same RNG continuation. |

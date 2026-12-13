@@ -54,10 +54,9 @@ public sealed class WorldGenerationPlacementTests
 	}
 
 	[Fact]
-	public void Placement_ReplayRetainsOnlyTheFirstPlacementOfThisBodyAndGeneration()
+	public void Placement_RetainsOnlyTheFirstPlacementDuringThisGeneration()
 	{
 		var body = (Body)RuntimeHelpers.GetUninitializedObject(typeof(Body));
-		var world = (NativeWorld)RuntimeHelpers.GetUninitializedObject(typeof(NativeWorld));
 		var other = RuntimeHelpers.GetUninitializedObject(typeof(Body));
 		try
 		{
@@ -65,28 +64,19 @@ public sealed class WorldGenerationPlacementTests
 			Capture("NotePlacedBody", body, 492f);
 			Capture("NotePlacedBody", body, 12f);
 			Assert.Null(Capture("SpawnY", other));
-			Capture("End", true);
-			var modifier = new PlacementModifier(body);
-			Capture("ReplayModifier", modifier, world);
-			Assert.Equal(492f, modifier.HeightRead);
-			Assert.False((bool)Height.GetField("_replaying", Static)!.GetValue(null)!);
+			Assert.Equal(492f, Capture("Read", body));
+			Capture("End");
+			Assert.Null(Capture("SpawnY", body));
 			Capture("Begin");
 			Assert.Null(Capture("SpawnY", body));
 			Capture("NotePlacedBody", body, 34f);
-			Capture("End", false);
+			Capture("End");
 			Assert.Null(Capture("SpawnY", body));
 		}
 		finally
 		{
-			Capture("End", false);
+			Capture("End");
 		}
-	}
-
-	private sealed class PlacementModifier(Body body) : LayerModifier(0)
-	{
-		internal float? HeightRead { get; private set; }
-		public override void Initialize(NativeWorld world) => HeightRead = (float?)Capture("Read", body);
-		public override void Disable(NativeWorld world) { }
 	}
 
 	private static object? Capture(string name, params object[] args) => Height.GetMethod(name, Static)!.Invoke(null, args);

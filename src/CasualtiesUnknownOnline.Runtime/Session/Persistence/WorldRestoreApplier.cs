@@ -323,7 +323,7 @@ internal sealed class WorldRestoreApplier(
 		// resets the tables first (see IWorldFactSource), so a fact left over from
 		// the previous session cannot survive a cut that never named it. A refused
 		// snapshot never gets here, so nothing of a refused cut is written.
-		var factDamage = _factRestore.Apply(restoreSequence, decode.UsableWorldBlocks, decode.UsableWorldTransients, decode.UsableNativeRunFields);
+		var factDamage = _factRestore.Apply(restoreSequence, decode.UsableWorldBlocks, decode.UsableWorldTransients, decode.UsableNativeRunFields, checkpoint.Run?.MercenaryActive == true);
 
 		if (content.Manifest.Kind == WorldCutKind.LayerEnd)
 		{

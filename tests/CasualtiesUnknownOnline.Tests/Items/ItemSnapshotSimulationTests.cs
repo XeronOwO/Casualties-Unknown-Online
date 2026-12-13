@@ -17,8 +17,6 @@ namespace CasualtiesUnknownOnline.Tests.Items;
 /// world entry (the late joiner / reconnect receives the authoritative table),
 /// the periodic unreliable keyframe (the drift self-heal), and the
 /// generation-time item publish (ground + starting supplies, one broadcast).
-/// The layer-modifier projection rides every snapshot (wire encoding
-/// modifierIndex + 1 — Foggy's raw index IS 0, see ItemSnapshotService).
 /// </summary>
 [Trait("Category", "Integration")]
 public class ItemSnapshotSimulationTests
@@ -33,7 +31,7 @@ public class ItemSnapshotSimulationTests
 		w.Spawn(w.G1, 200, Item("water"));
 
 		var received = new List<IReadOnlyList<WorldItem>>();
-		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += (items, _, _) => received.Add(items);
+		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => received.Add(items);
 
 		w.Host.Services.GetRequiredService<IItemControl>().SendItemSnapshot(w.G2.SteamId);
 		w.Driver.Tick(50);
@@ -50,51 +48,12 @@ public class ItemSnapshotSimulationTests
 		using var w = ItemSimWorld.Create();
 
 		var received = new List<IReadOnlyList<WorldItem>>();
-		w.G1.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += (items, _, _) => received.Add(items);
+		w.G1.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => received.Add(items);
 
 		w.Host.Services.GetRequiredService<IItemControl>().SendItemSnapshot(w.G1.SteamId);
 		w.Driver.Tick(50);
 
 		Assert.True(received.Count == 0, $"an empty table sends no snapshot, got {received.Count}");
-	}
-
-	[Fact]
-	public void WorldEntrySnapshot_LayerModifierWirePlusOneRoundTrips()
-	{
-		using var w = ItemSimWorld.Create();
-		w.Spawn(w.G1, 100, Item("ore"));
-
-		var modifiers = new List<int>();
-		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += (_, modifierIndex, _) => modifiers.Add(modifierIndex);
-
-		// Foggy's raw index is 0 — the wire encodes +1 so protobuf-net's
-		// 0-omission cannot swallow it (see ItemSnapshotService.SendItemSnapshot).
-		w.Host.Services.GetRequiredService<IItemControl>().LayerModifierIndex = 0;
-		w.Host.Services.GetRequiredService<IItemControl>().SendItemSnapshot(w.G2.SteamId);
-		w.Host.Services.GetRequiredService<IItemControl>().LayerModifierIndex = 3;
-		w.Host.Services.GetRequiredService<IItemControl>().SendItemSnapshot(w.G2.SteamId);
-		w.Driver.Tick(50);
-
-		Assert.True(modifiers.Count == 2, $"both snapshots must arrive, got {modifiers.Count}");
-		Assert.True(modifiers[0] == 1, $"Foggy (0) rides as 1, got {modifiers[0]}");
-		Assert.True(modifiers[1] == 4, $"index 3 rides as 4, got {modifiers[1]}");
-	}
-
-	[Fact]
-	public void WorldEntrySnapshot_RandomStateRidesAlong()
-	{
-		using var w = ItemSimWorld.Create();
-		w.Spawn(w.G1, 100, Item("ore"));
-
-		var states = new List<byte[]?>();
-		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += (_, _, randomState) => states.Add(randomState);
-
-		w.Items.LayerModifierRandomState = [7, 42];
-		w.Host.Services.GetRequiredService<IItemControl>().SendItemSnapshot(w.G2.SteamId);
-		w.Driver.Tick(50);
-
-		Assert.True(states.Count == 1, $"the snapshot must arrive, got {states.Count}");
-		Assert.True(states[0] is { Length: 2 } s && s[0] == 7 && s[1] == 42, "the random state bytes ride unchanged");
 	}
 
 	[Fact]
@@ -107,8 +66,8 @@ public class ItemSnapshotSimulationTests
 
 		var g1Snapshots = new List<IReadOnlyList<WorldItem>>();
 		var g2Snapshots = new List<IReadOnlyList<WorldItem>>();
-		w.G1.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += (items, _, _) => g1Snapshots.Add(items);
-		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += (items, _, _) => g2Snapshots.Add(items);
+		w.G1.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => g1Snapshots.Add(items);
+		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => g2Snapshots.Add(items);
 
 		w.Host.Services.GetRequiredService<IItemControl>().SendPeriodicItemSnapshot();
 		w.Driver.Tick(50);
@@ -127,8 +86,8 @@ public class ItemSnapshotSimulationTests
 
 		var inWorldSnapshots = new List<IReadOnlyList<WorldItem>>();
 		var menuSnapshots = new List<IReadOnlyList<WorldItem>>();
-		w.G1.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += (items, _, _) => inWorldSnapshots.Add(items);
-		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += (items, _, _) => menuSnapshots.Add(items);
+		w.G1.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => inWorldSnapshots.Add(items);
+		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => menuSnapshots.Add(items);
 
 		w.Host.Services.GetRequiredService<IItemControl>().SendPeriodicItemSnapshot();
 		w.Driver.Tick(50);
@@ -146,8 +105,8 @@ public class ItemSnapshotSimulationTests
 		w.SetInWorld(w.G2, false);
 
 		var snapshots = new List<IReadOnlyList<WorldItem>>();
-		w.G1.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += (items, _, _) => snapshots.Add(items);
-		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += (items, _, _) => snapshots.Add(items);
+		w.G1.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => snapshots.Add(items);
+		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => snapshots.Add(items);
 
 		w.Host.Services.GetRequiredService<IItemControl>().SendPeriodicItemSnapshot();
 		w.Driver.Tick(50);
@@ -161,8 +120,8 @@ public class ItemSnapshotSimulationTests
 		using var w = ItemSimWorld.Create();
 
 		var snapshots = new List<IReadOnlyList<WorldItem>>();
-		w.G1.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += (items, _, _) => snapshots.Add(items);
-		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += (items, _, _) => snapshots.Add(items);
+		w.G1.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => snapshots.Add(items);
+		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => snapshots.Add(items);
 
 		w.Host.Services.GetRequiredService<IItemControl>().SendPeriodicItemSnapshot();
 		w.Driver.Tick(50);
@@ -190,7 +149,7 @@ public class ItemSnapshotSimulationTests
 		});
 
 		var received = new List<IReadOnlyList<WorldItem>>();
-		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += (items, _, _) => received.Add(items);
+		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => received.Add(items);
 		w.SetInWorld(w.G2, true);
 
 		w.Host.Services.GetRequiredService<IItemControl>().SendPeriodicItemSnapshot();
@@ -235,19 +194,12 @@ public class ItemSnapshotSimulationTests
 	}
 
 	[Fact]
-	public void GenerationSnapshot_PublishBroadcastsRawEntriesWithModifier()
+	public void GenerationSnapshot_PublishBroadcastsRawEntries()
 	{
 		using var w = ItemSimWorld.Create();
 
 		var received = new List<IReadOnlyList<WorldItem>>();
-		var modifiers = new List<int>();
-		w.G1.Services.GetRequiredService<IItemControl>().WorldItemsSnapshotReceived += (entries, modifierIndex, randomState) =>
-		{
-			received.Add([.. entries]);
-			modifiers.Add(modifierIndex);
-		};
-
-		w.Host.Services.GetRequiredService<IItemControl>().LayerModifierIndex = 0; // Foggy
+		w.G1.Services.GetRequiredService<IItemControl>().WorldItemsSnapshotReceived += entries => received.Add([.. entries]);
 		w.Host.Services.GetRequiredService<IItemControl>().PublishGeneratedItems(
 		[
 			new WorldItem(1, Item("ore"), new NetVector2(0, 0), new NetVector2(0, 0), 0, 0f, false),
@@ -257,7 +209,6 @@ public class ItemSnapshotSimulationTests
 
 		Assert.True(received.Count == 1, $"the generation snapshot must arrive, got {received.Count}");
 		Assert.True(received[0].Count == 2, $"both entries ride the broadcast, got {received[0].Count}");
-		Assert.True(modifiers.Count == 1 && modifiers[0] == 1, "Foggy (0) rides as 1");
 	}
 
 	[Fact]
@@ -273,7 +224,7 @@ public class ItemSnapshotSimulationTests
 		w.SetInWorld(w.G2, false);
 
 		var received = new List<IReadOnlyList<WorldItem>>();
-		w.G2.Services.GetRequiredService<IItemControl>().WorldItemsSnapshotReceived += (entries, _, _) => received.Add(entries);
+		w.G2.Services.GetRequiredService<IItemControl>().WorldItemsSnapshotReceived += entries => received.Add(entries);
 
 		w.Host.Services.GetRequiredService<IItemControl>().PublishGeneratedItems(
 		[
@@ -297,7 +248,7 @@ public class ItemSnapshotSimulationTests
 
 		// The world-entry snapshot is the table's truth: the ground item rides.
 		var received = new List<IReadOnlyList<WorldItem>>();
-		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += (items, _, _) => received.Add(items);
+		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => received.Add(items);
 		w.Host.Services.GetRequiredService<IItemControl>().SendItemSnapshot(w.G2.SteamId);
 		w.Driver.Tick(50);
 

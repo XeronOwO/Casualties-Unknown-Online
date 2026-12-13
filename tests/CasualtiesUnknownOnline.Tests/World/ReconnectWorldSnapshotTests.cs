@@ -93,7 +93,7 @@ public class ReconnectWorldSnapshotTests
 		hostWorld.ReportBlockState(5, 6, 7);
 		w.Spawn(w.G1, 100, new CharacterItemMsg { ItemId = "ore", Condition = 1f });
 		var itemSnapshots = new List<IReadOnlyList<WorldItem>>();
-		w.G1.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += (items, _, _) => itemSnapshots.Add(items);
+		w.G1.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => itemSnapshots.Add(items);
 		var trapProjections = new List<IReadOnlyList<EntityEventMsg>>();
 		var openedProjections = new List<IReadOnlyList<NetVector2Msg>>();
 		var healthProjections = new List<IReadOnlyList<BuildingEntityHealthEntryMsg>>();

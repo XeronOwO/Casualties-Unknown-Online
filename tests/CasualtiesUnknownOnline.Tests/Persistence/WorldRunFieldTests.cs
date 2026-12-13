@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -69,18 +70,29 @@ public sealed class WorldRunFieldTests
 		var native = new FakeNativeWorldFacts();
 		using var fixture = WorldSaveFixture.Create("merc-run", nativeWorldFacts: native);
 		Assert.True(fixture.Service.TryBeginRun(isTutorial: false));
-		Assert.True(fixture.Kernel.TryStartRun(HostId, Run(layerIndex: 0), out _, out _));
-		native.IsMercRun = activeAtCut;
+		var initial = Run(layerIndex: 0) with { BiomeDepth = 0 };
+		Assert.True(fixture.Kernel.TryStartRun(HostId, initial, out _, out _));
+		var draw = new DecideLayerModifierCommand(fixture.Kernel.NextOperationId(), new ActorId(HostId), fixture.Kernel.CurrentRunEpoch,
+			0, new LayerModifierDraw(0, [4, 3, 2, 1]));
+		Assert.True(fixture.Kernel.TryExecuteHostCommand(draw, HostId, "modifier", out _, out _));
+		if (activeAtCut)
+		{
+			var scan = new ActivateMercenaryRunCommand(fixture.Kernel.NextOperationId(), new ActorId(HostId), fixture.Kernel.CurrentRunEpoch,
+				AuthorityKind.HostOnly, 0, 0);
+			Assert.True(fixture.Kernel.TryExecuteHostCommand(scan, HostId, "scan", out _, out _));
+		}
 		native.SeedRunFields(1f, 1f, 42f, Recipe(1, madeBefore: false, intValue: activeAtCut ? 18 : 99));
 		Assert.True(Cut(fixture).Captured);
-		var fields = LiveRunRows(fixture).Single(row => KindOf(row) == SaveRunRow.NativeRunFieldsKind).GetProperty("nativeRunFields");
-		Assert.Equal(activeAtCut, fields.GetProperty("isMercRun").GetBoolean());
 		Assert.True(fixture.Repository.Repository.SetLastOpenedWorld(fixture.WorldId));
 
 		var restored = new FakeNativeWorldFacts();
 		using var restarted = WorldSaveFixture.Create("merc-run-resume", repository: fixture.Repository, nativeWorldFacts: restored);
 		Assert.True(restarted.Service.TryContinue(out var outcome), outcome.Summary);
-		Assert.False(restarted.Kernel.QueryRun()!.IsMercRun);
+		var resumed = Assert.IsType<RunState>(restarted.Kernel.QueryRun());
+		Assert.False(resumed.IsMercRun);
+		Assert.Equal(activeAtCut, resumed.MercenaryActive);
+		Assert.Equal(0, resumed.Modifier!.Index);
+		Assert.Equal(new byte[] { 4, 3, 2, 1 }, resumed.Modifier.InitializationState);
 		Assert.True(restored.TryWritePendingRunFields());
 		Assert.False(restored.IsMercRun);
 		var sink = new FakeRestoredWorldFactSink { WorldReady = false };
@@ -277,13 +289,13 @@ public sealed class WorldRunFieldTests
 	[Fact]
 	public void LayerEndCut_CarriesTheRunFieldsAndStampsTheBaseline()
 	{
-		var native = new FakeNativeWorldFacts { IsMercRun = true };
+		var native = new FakeNativeWorldFacts();
 		native.SeedRunFields(4f, 5f, 11.5f, Recipe(1, madeBefore: true, intValue: 0));
 		native.SeedLayerTime(500f);
 
 		using var fixture = WorldSaveFixture.Create("run-fields-layerend", nativeWorldFacts: native);
 		Assert.True(fixture.Service.TryBeginRun(isTutorial: false));
-		Assert.True(fixture.Kernel.TryStartRun(HostId, Run(layerIndex: 0), out _, out _));
+		Assert.True(fixture.Kernel.TryStartRun(HostId, Run(layerIndex: 0) with { IsMercRun = true }, out _, out _));
 
 		// The layer advance is where the host publishes the boundary capture, so the
 		// multipliers the layer it names was generated with ride the new baseline.
@@ -293,7 +305,7 @@ public sealed class WorldRunFieldTests
 		Assert.Equal(4f, rows.Single(row => KindOf(row) == SaveRunRow.RunKind).GetProperty("run").GetProperty("lootRarityMultiplier").GetSingle());
 		var fields = rows.Single(row => KindOf(row) == SaveRunRow.NativeRunFieldsKind).GetProperty("nativeRunFields");
 		Assert.Equal(11.5f, fields.GetProperty("savedRunTime").GetSingle());
-		Assert.True(fields.GetProperty("isMercRun").GetBoolean());
+		Assert.True(rows.Single(row => KindOf(row) == SaveRunRow.RunKind).GetProperty("run").GetProperty("isMercRun").GetBoolean());
 		// The layer timer is an IN-LAYER fact and this cut names a layer that is
 		// regenerated: recording the replaced layer's elapsed time would hand the new
 		// layer a countdown it never spent.

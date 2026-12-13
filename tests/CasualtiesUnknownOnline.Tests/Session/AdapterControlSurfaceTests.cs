@@ -94,10 +94,6 @@ public class AdapterControlSurfaceTests
 		using (host)
 		using (guest)
 		{
-			var items = host.Services.GetRequiredService<IItemControl>();
-			items.LayerModifierRandomState = [9, 8, 7];
-			Assert.Equal([9, 8, 7], items.LayerModifierRandomState);
-
 			var entities = host.Services.GetRequiredService<IEntitySyncControl>();
 			Assert.Empty(entities.RemotePlayers);
 			Assert.Null(entities.GetRemotePlayer(GuestId));

@@ -21,15 +21,19 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
 - `reversing/release-1.0.2/Assembly-CSharp/WorldGeneration.cs:1935-1937,2567` places the local body before
   distributing entities. Each client holds generated ground bodies in position through placement. A trap uses
   `this.body.transform.position.y - 5f` as the upper limit of the downward ray (`:1738-1754`). CUO uses the height
-  recorded when `Body.PlaceBody` settled that body, including for a late modifier correction. At depths 2 and 3
+  recorded when `Body.PlaceBody` settled that body. At depths 2 and 3
   the cactus uses this trap check and rises `2.1f` with a `0.3f` deviation (`:2088-2093`). Loading a saved
   position never moves the spawn reference or relocates the returning character.
 - The route changes chip placement (`WorldGeneration.cs:1944-1984`, `!this.isMercRun && Random.value > 0.25f`).
-  The host's generation input is shared. A scanner activation during play is a separate [save fact](../../architecture/save-archive-format.md)
-  (`Item.cs:6108-6127`, `SaveSystem.cs:495-500`). Activation eligibility is limited to depth zero (`WorldGeneration.cs:331,1431`).
+  The [run row](../../architecture/save-archive-format.md) records the generation route and the player who activated
+  a scanner during this layer. The client checks native eligibility at depth zero. The host checks the layer, settings
+  and scanner location. Only the winning player runs the native reward and UI. Other clients project the route
+  and scarf recipe silently (`Item.cs:6108-6127`, `WorldGeneration.cs:331,1431`). Descent promotes the route.
 - `WorldGeneration.cs:5185-5207` draws from the native pool. Depths 0, 1 and 10 exclude `hideOnFirstLayer`.
-  On the other eligible layers the mercenary route excludes `UnchippedModifier`. A host result already received
-  is used at this draw. Native `Initialize`, `active`, the translated banner, liquid cleanup, depth-5 fog and
+  On the other eligible layers the mercenary route excludes `UnchippedModifier`. The host records the index
+  (-1 for a miss) and RNG continuation after mini-barrel placement and the fade. Guests wait at that fade,
+  request missing history after 5 seconds and leave on a superseded layer or a 60-second timeout. Continue
+  reads the same draw. Native `Initialize`, `active`, the translated banner, liquid cleanup, depth-5 fog and
   `this.biomeDepth == 9 || this.specialLightEnable` run in their original order (`:4999-5114`).
   The [layer generation checks](../../backlog/review/layer-generation-and-arrival.md) cover entry and replay.
 

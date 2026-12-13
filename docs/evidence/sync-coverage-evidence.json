@@ -6,7 +6,7 @@
 
   "note": "Collector evidence (cluster) + inline matrix-ref anchors (cluster=inline). Every ref is a full path plus the quoted source text; SyncCoverageGateTests verifies every quote is still present in the file it names. Line numbers are deliberately not recorded: they drift with every edit above them and would have to be re-pointed by hand.",
 
-  "count": 1149,
+  "count": 1152,
 
   "entries": [
 
@@ -1722,7 +1722,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/ItemSnapshotService.cs",
 
-      "quote": "reliable: false,"
+      "quote": "reliable: false);"
 
     },
 
@@ -9403,6 +9403,42 @@
       "file": "src/CasualtiesUnknownOnline.Application/Kernel/KernelWireMapper.cs",
 
       "quote": "WireEventKind.RunStarted => new RunStartedEvent("
+
+    },
+
+    {
+
+      "cluster": "run-world",
+
+      "row": "R1",
+
+      "file": "src/CasualtiesUnknownOnline.GameState/Domains/World/WorldDomainModule.cs",
+
+      "quote": "return DomainDecision.Accept(new MercenaryRunActivatedEvent(run with { MercenaryActivator = command.Actor.Value }));"
+
+    },
+
+    {
+
+      "cluster": "run-world",
+
+      "row": "R1",
+
+      "file": "src/CasualtiesUnknownOnline.GameState/Domains/World/WorldDomainModule.cs",
+
+      "quote": "return DomainDecision.Accept(new LayerModifierDecidedEvent(run with { Modifier = command.Draw }));"
+
+    },
+
+    {
+
+      "cluster": "run-world",
+
+      "row": "R1",
+
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/LayerModifierDecision.cs",
+
+      "quote": "decisions.RequestMissingDecision();"
 
     },
 

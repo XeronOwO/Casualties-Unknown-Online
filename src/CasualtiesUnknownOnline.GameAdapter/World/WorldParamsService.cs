@@ -236,7 +236,7 @@ internal sealed class WorldParamsService(
 			BiomeDepth = biomeDepth,
 			TotalTraveled = totalTraveled,
 			EndlessLoops = world != null ? world.endlessLoops : 0, // Unity object — ==
-			IsMercRun = world != null && world.isMercRun,
+			IsMercRun = _world.Decisions.Run?.MercenaryActive == true || (world != null && world.isMercRun),
 			DebugStartDepth = debugStartDepth,
 			LootRarityMultiplier = lootRarity,
 			TrapRarityMultiplier = trapRarity,

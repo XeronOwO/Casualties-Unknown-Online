@@ -158,13 +158,13 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 		remove => _rejections.ItemRejected -= value;
 	}
 
-	public event Action<IReadOnlyList<WorldItem>, int, byte[]?>? ItemSnapshotReceived
+	public event Action<IReadOnlyList<WorldItem>>? ItemSnapshotReceived
 	{
 		add => _snapshots.ItemSnapshotReceived += value;
 		remove => _snapshots.ItemSnapshotReceived -= value;
 	}
 
-	public event Action<IReadOnlyList<WorldItem>, int, byte[]?>? WorldItemsSnapshotReceived
+	public event Action<IReadOnlyList<WorldItem>>? WorldItemsSnapshotReceived
 	{
 		add => _snapshots.WorldItemsSnapshotReceived += value;
 		remove => _snapshots.WorldItemsSnapshotReceived -= value;
@@ -267,11 +267,11 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 	public void SendItemReject(ulong targetSteamId, ulong itemId, ItemRejectMsg.Reason reason) =>
 		_messageFlow.SendItemReject(targetSteamId, itemId, reason);
 
-	public void FireItemSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items, int layerModifierIndex, byte[]? layerModifierRandomState) =>
-		_messageFlow.FireItemSnapshotReceived(sender, items, layerModifierIndex, layerModifierRandomState);
+	public void FireItemSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items) =>
+		_messageFlow.FireItemSnapshotReceived(sender, items);
 
-	public void FireWorldItemsSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items, int layerModifierIndex, byte[]? layerModifierRandomState) =>
-		_messageFlow.FireWorldItemsSnapshotReceived(sender, items, layerModifierIndex, layerModifierRandomState);
+	public void FireWorldItemsSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items) =>
+		_messageFlow.FireWorldItemsSnapshotReceived(sender, items);
 
 	// ===== Host-authoritative position stream =====
 
@@ -303,18 +303,6 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 		=> _carriedFacts.FireItemCarriedSyncReceived(sender, ownerSteamId, item, slotKnown);
 
 	// ===== Host-only surface =====
-	public int LayerModifierIndex
-	{
-		get => _snapshots.LayerModifierIndex;
-		set => _snapshots.LayerModifierIndex = value;
-	}
-
-	public byte[]? LayerModifierRandomState
-	{
-		get => _snapshots.LayerModifierRandomState;
-		set => _snapshots.LayerModifierRandomState = value;
-	}
-
 	public void SendWorldItemCorrection(ulong exceptSteamId, CharacterItemMsg item) => _itemActionSync.SendWorldItemCorrection(exceptSteamId, item);
 
 	public IReadOnlyList<WorldItem> GetTransferredItems(ulong steamId) => _arbitration.GetTransferredItems(steamId);
@@ -444,7 +432,6 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 		_arbitration.ResetSessionState();
 		_idCoordinator.ResetSessionState();
 		_carriedFacts.ResetOwnCarriedRegistration();
-		_snapshots.ResetSessionState();
 		_itemTraffic.Reset();
 		_kernelProjectionWiring.ResetStream();
 	}
@@ -503,9 +490,7 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 		_kernelProtocol.BroadcastItemStateStream(
 			[.. entries.Select(WireItemStateMapper.ToWire)],
 			WirePayloadType.WorldItemsSnapshotStream,
-			reliable: true,
-			layerModifierIndex: LayerModifierIndex + 1,
-			layerModifierRandomState: LayerModifierRandomState);
+			reliable: true);
 		_log.LogInformation("Published generation items ({Count} entries, {Registered} registered).",
 			entries.Count, registered);
 	}

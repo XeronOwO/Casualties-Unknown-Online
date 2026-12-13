@@ -17,14 +17,14 @@ internal sealed class ItemSnapshotStreamReceiver(
 	ISessionControl session,
 	ItemKernelAuthority authority,
 	ILogger log,
-	Action<IReadOnlyList<WorldItem>, int, byte[]?> onItemSnapshot,
-	Action<IReadOnlyList<WorldItem>, int, byte[]?> onWorldItemsSnapshot)
+	Action<IReadOnlyList<WorldItem>> onItemSnapshot,
+	Action<IReadOnlyList<WorldItem>> onWorldItemsSnapshot)
 {
 	private readonly ISessionControl _session = session;
 	private readonly ItemKernelAuthority _authority = authority;
 	private readonly ILogger _log = log;
-	private readonly Action<IReadOnlyList<WorldItem>, int, byte[]?> _onItemSnapshot = onItemSnapshot;
-	private readonly Action<IReadOnlyList<WorldItem>, int, byte[]?> _onWorldItemsSnapshot = onWorldItemsSnapshot;
+	private readonly Action<IReadOnlyList<WorldItem>> _onItemSnapshot = onItemSnapshot;
+	private readonly Action<IReadOnlyList<WorldItem>> _onWorldItemsSnapshot = onWorldItemsSnapshot;
 	private uint _lastItemSnapshotSeq;
 	private uint _lastWorldItemsSnapshotSeq;
 
@@ -43,10 +43,7 @@ internal sealed class ItemSnapshotStreamReceiver(
 					return;
 				}
 
-				_onItemSnapshot(
-					[.. stream.ItemStates.Select(WireItemStateMapper.ToWorldItem)],
-					stream.LayerModifierIndex,
-					stream.LayerModifierRandomState);
+				_onItemSnapshot([.. stream.ItemStates.Select(WireItemStateMapper.ToWorldItem)]);
 				break;
 			case WirePayloadType.WorldItemsSnapshotStream:
 				if (!IsFreshSnapshot(stream, ref _lastWorldItemsSnapshotSeq))
@@ -54,10 +51,7 @@ internal sealed class ItemSnapshotStreamReceiver(
 					return;
 				}
 
-				_onWorldItemsSnapshot(
-					[.. stream.ItemStates.Select(WireItemStateMapper.ToWorldItem)],
-					stream.LayerModifierIndex,
-					stream.LayerModifierRandomState);
+				_onWorldItemsSnapshot([.. stream.ItemStates.Select(WireItemStateMapper.ToWorldItem)]);
 				break;
 		}
 	}

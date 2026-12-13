@@ -40,4 +40,6 @@ public enum WireEventKind
 	TrapStateChanged = 26,
 	WorldItemsReset = 27,
 	RunEndingDecided = 28,
+	LayerModifierDecided = 29,
+	MercenaryRunActivated = 30,
 }

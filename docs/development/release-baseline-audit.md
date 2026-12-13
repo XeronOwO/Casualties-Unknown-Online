@@ -389,11 +389,10 @@ Both logs recorded zero errors. The opt-in test took 39.6 s and preserved native
 
 The [runtime frame baseline](runtime-frame-baseline.md) records fullscreen measurements, enemy-scan comparisons and shared IP costs.
 
-## Development order
+## Goal and development order
 
-1. **Protect player progress.** The [save cut](../backlog/done/1.0-the-save-cut-that-never-commits.md), [rejoined item identity](../backlog/done/1.0-the-rejoined-member-keeps-its-own-id-for-a-seated-item.md) and [stock geyser placement recovery](../backlog/done/1.0-the-restore-cancels-its-own-wait.md) have real-client evidence. Retain those checks in the release regression.
-2. **Finish shared progression.** Close the alternative descent and layer-panel branches with explicit host/guest roles and native input where practical. A registered case should check the result on both clients.
-3. **Review formal-version content and changed native semantics.** Take the direct world writers first, followed by the item and medical branches with custody or patient effects. Carry the verified coverage back into the entity and item records. Keep cosmetic changes local when their reads and writes establish that scope.
-4. **Preserve the qualified candidate's coverage.** Keep the core profile for routine work and capture a natural boxed-host stall when it recurs. The two-account handover remains opt-in. [Candidate evidence](../evidence/verification.md#december-5-release-candidate), [Steam handover](../backlog/done/1.0-transport-handover-identity.md).
-
-The systematic scan covers the system boundaries, all native source filenames and the patch-level delta. Live verdicts come from the named scenarios. Individual prefab and asset variants, unregistered routes, and other Steam environments still need their own evidence.
+1. Resolve [scanner activation and layer modifiers](../backlog/review/layer-generation-and-arrival.md) before native effects run. Preserve the generation inputs when saving mid-layer.
+2. Trace the outstanding 1.0.2 routes above. Check every entry point for each confirmed defect, especially shared world writes, item custody and patient effects.
+3. Group [live checks](../backlog/README.md#review) by client count and roles. Retain [save continuity](../backlog/done/1.0-the-rejoined-member-keeps-its-own-id-for-a-seated-item.md) and [placement recovery](../backlog/done/1.0-the-restore-cancels-its-own-wait.md) in regression. Capture client phase timings if generation stalls.
+4. Audit Mod API ownership, command localisation and completion, native UI alignment and input. Fix reproducible defects and record any remaining verification gaps.
+5. List [feature candidates](../backlog/README.md#future) and their tradeoffs for the owner's review. Implementation requires the owner's explicit choice.

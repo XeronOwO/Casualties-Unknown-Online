@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Kernel;
 
 namespace CasualtiesUnknownOnline.GameState.Domains.World;
@@ -12,7 +13,8 @@ namespace CasualtiesUnknownOnline.GameState.Domains.World;
 /// </summary>
 internal sealed class WorldDomainModule : IDomainModule
 {
-	public bool CanHandle(GameCommand command) => command is StartRunCommand or AdvanceLayerCommand or DecideRunEndingCommand;
+	public bool CanHandle(GameCommand command) => command is StartRunCommand or AdvanceLayerCommand or DecideRunEndingCommand
+		or DecideLayerModifierCommand or ActivateMercenaryRunCommand;
 
 	public bool CanReduce(GameEvent @event) => @event is RunEvent;
 
@@ -22,6 +24,8 @@ internal sealed class WorldDomainModule : IDomainModule
 			StartRunCommand start => DecideStartRun(start, state),
 			AdvanceLayerCommand advance => DecideAdvanceLayer(advance, state),
 			DecideRunEndingCommand ending => DecideEnding(ending, state, context),
+			DecideLayerModifierCommand draw => DecideModifier(draw, state, context),
+			ActivateMercenaryRunCommand merc => ActivateMercenary(merc, state, context),
 			_ => DomainDecision.Reject(RejectionReason.UnknownCommand, $"unknown world command {command.GetType().Name}"),
 		};
 
@@ -37,6 +41,12 @@ internal sealed class WorldDomainModule : IDomainModule
 				break;
 			case RunEndingDecidedEvent ending:
 				state.SetRun(ending.Run);
+				break;
+			case LayerModifierDecidedEvent modifier:
+				state.SetRun(modifier.Run);
+				break;
+			case MercenaryRunActivatedEvent activated:
+				state.SetRun(activated.Run);
 				break;
 			default:
 				throw new InvalidOperationException($"unknown world event {@event.GetType().Name}");
@@ -58,6 +68,11 @@ internal sealed class WorldDomainModule : IDomainModule
 		if (run.LayerIndex < 0)
 		{
 			throw new InvalidOperationException($"run {run.RunId} has negative layer index {run.LayerIndex}");
+		}
+
+		if (!run.HasValidDecisions)
+		{
+			throw new InvalidOperationException("the modifier or scanner decision does not fit this layer");
 		}
 
 		if (run.RunSettings is not null)
@@ -107,8 +122,53 @@ internal sealed class WorldDomainModule : IDomainModule
 				"cannot advance a layer before a run has started");
 		}
 
-		var run = state.Run.Ending == RunEnding.None ? command.Run : command.Run with { Ending = state.Run.Ending };
+		var run = command.Run with
+		{
+			Ending = state.Run.Ending == RunEnding.None ? command.Run.Ending : state.Run.Ending,
+			IsMercRun = state.Run.MercenaryActive || command.Run.IsMercRun,
+			MercenaryActivator = null,
+			Modifier = null,
+		};
 		return DomainDecision.Accept(new RunAdvancedEvent(run));
+	}
+
+	private static DomainDecision DecideModifier(DecideLayerModifierCommand command, KernelReadModel state, CommandContext context)
+	{
+		if (command.Actor != context.Actor)
+		{
+			return DomainDecision.Reject(RejectionReason.NotAuthorized, "only the generating host can decide the modifier");
+		}
+		if (state.Run is not { } run || command.LayerIndex != run.LayerIndex || run.Modifier is not null)
+		{
+			return DomainDecision.Reject(RejectionReason.Conflict, "the layer is absent, superseded or already decided");
+		}
+		if (!command.Draw.Fits(run))
+		{
+			return DomainDecision.Reject(RejectionReason.InvariantViolation, "invalid modifier draw for this layer");
+		}
+
+		return DomainDecision.Accept(new LayerModifierDecidedEvent(run with { Modifier = command.Draw }));
+	}
+
+	private static DomainDecision ActivateMercenary(ActivateMercenaryRunCommand command, KernelReadModel state, CommandContext context)
+	{
+		if (state.Run is not { } run || run.LayerIndex != command.LayerIndex || !run.MayActivateMercenary || run.Ending != RunEnding.None)
+		{
+			return DomainDecision.Reject(RejectionReason.InvalidTransition, "the scanner cannot start a route on this layer");
+		}
+		if (run.MercenaryActive)
+		{
+			return DomainDecision.Reject(RejectionReason.Conflict, "the mercenary route has already started");
+		}
+		var solo = command.Authority == AuthorityKind.HostOnly && command.ScannerId == 0;
+		if (command.Actor != context.Actor || (!solo && (command.Actor.Value == 0 || command.ScannerId == 0
+			|| state.FindItem(command.ScannerId) is not { Identity.DefinitionId: "nanotechscanner" } scanner
+			|| (ItemLocationChain.HolderOf(scanner, state.FindItem) != command.Actor.Value && !ItemLocationChain.IsWorldRooted(scanner, state.FindItem)))))
+		{
+			return DomainDecision.Reject(RejectionReason.NotAuthorized, "the scanner must be in the world or carried by the actor");
+		}
+
+		return DomainDecision.Accept(new MercenaryRunActivatedEvent(run with { MercenaryActivator = command.Actor.Value }));
 	}
 
 	private static DomainDecision DecideEnding(DecideRunEndingCommand command, KernelReadModel state, CommandContext context)

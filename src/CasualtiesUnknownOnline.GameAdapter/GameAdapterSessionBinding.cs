@@ -31,6 +31,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.ItemWorldSync.BindToSession();
 		domains.ItemPositionFollow.BindToSession();
 		domains.WorldEventSync.BindToSession();
+		domains.MercenaryRun.BindToSession();
 		domains.EntityEventSync.BindToSession();
 		domains.DynamiteExplosionSync.BindToSession();
 		domains.EntitySpawnSync.BindToSession();
@@ -63,7 +64,6 @@ internal sealed class GameAdapterSessionBinding(
 		domains.Session.SessionEnded += OnSessionEnded;
 		domains.GenItemApplication.BindToSession();
 		domains.TrapLayoutApplication.BindToSession();
-		domains.LayerModifierSync.BindToSession();
 		domains.Items.ItemCarriedSyncReceived += OnItemCarriedSync; // the owner's clone re-renders the moment a carried fact changes
 		domains.Items.ItemDropped += OnCarriedItemDropped; // a carried item leaving into the world leaves the fact table (recursive)
 		domains.Items.CarriedItemRetired += OnCarriedItemRetired; // a craft report's destroyed carried row leaves the fact table before the post-craft snapshot can announce it
@@ -97,6 +97,7 @@ internal sealed class GameAdapterSessionBinding(
 		PistonPatches.Reset();
 		WorldGenerationPanelVisibilityPatch.Reset();
 		domains.WorldEventSync.Unbind();
+		domains.MercenaryRun.Unbind();
 		domains.EntityEventSync.Unbind();
 		domains.DynamiteExplosionSync.Unbind();
 		domains.EntitySpawnSync.Unbind();
@@ -129,7 +130,6 @@ internal sealed class GameAdapterSessionBinding(
 		domains.Session.SessionEnded -= OnSessionEnded;
 		domains.GenItemApplication.Unbind();
 		domains.TrapLayoutApplication.Unbind();
-		domains.LayerModifierSync.Unbind();
 		domains.Items.ItemCarriedSyncReceived -= OnItemCarriedSync;
 		domains.Items.ItemDropped -= OnCarriedItemDropped;
 		domains.Items.CarriedItemRetired -= OnCarriedItemRetired;

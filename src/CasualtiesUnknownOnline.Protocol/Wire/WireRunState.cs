@@ -63,4 +63,13 @@ public sealed class WireRunState
 	/// <summary>The host's route at generation time determines chip placement and the modifier pool.</summary>
 	[ProtoMember(13)]
 	public bool IsMercRun { get; set; }
+
+	[ProtoMember(14)]
+	public int? ModifierIndex { get; set; }
+
+	[ProtoMember(15)]
+	public byte[]? ModifierInitializationState { get; set; }
+
+	[ProtoMember(16)]
+	public ulong? MercenaryActivator { get; set; }
 }

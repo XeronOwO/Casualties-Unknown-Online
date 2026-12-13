@@ -43,9 +43,7 @@ internal sealed class GeneratedItemApplication(
 		_pending = null; // a snapshot held from the previous session must not land in the next one
 	}
 
-	// The layer modifier rides the snapshot — LayerModifierSync applies it
-	// (its own subscription); this domain only consumes the item entries.
-	private void OnWorldItemsSnapshot(IReadOnlyList<WorldItem> items, int layerModifierIndex, byte[]? layerModifierRandomState) => _pending = [.. items];
+	private void OnWorldItemsSnapshot(IReadOnlyList<WorldItem> items) => _pending = [.. items];
 
 	/// <summary>Pump: apply the held snapshot once the local generation finished.
 	/// The snapshot is held while the local generation runs AND while a run entry

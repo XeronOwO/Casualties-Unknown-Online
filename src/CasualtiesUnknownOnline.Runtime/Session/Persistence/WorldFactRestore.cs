@@ -47,7 +47,7 @@ internal sealed class WorldFactRestore(
 		ulong restoreSequence,
 		IReadOnlyList<SaveWorldBlockRow> blocks,
 		IReadOnlyList<SaveWorldTransientRow> transients,
-		SaveNativeRunFields? nativeRunFields = null)
+		SaveNativeRunFields? nativeRunFields = null, bool mercenaryActive = false)
 	{
 		var damage = new List<string>();
 		var blockStates = new List<BlockStateEntryMsg>();
@@ -139,7 +139,7 @@ internal sealed class WorldFactRestore(
 			generatedSpikes = null;
 		}
 
-		return ApplyNativeHalf(damage, new NativeWorldFactRestore(keypads, geysers, nativeDamages, [], generatedGeysers, generatedSpikes, traders), nativeRunFields);
+		return ApplyNativeHalf(damage, new NativeWorldFactRestore(keypads, geysers, nativeDamages, [], generatedGeysers, generatedSpikes, traders), nativeRunFields, mercenaryActive);
 	}
 
 	/// <summary>
@@ -152,7 +152,7 @@ internal sealed class WorldFactRestore(
 	private List<string> ApplyNativeHalf(
 		List<string> damage,
 		NativeWorldFactRestore native,
-		SaveNativeRunFields? nativeRunFields)
+		SaveNativeRunFields? nativeRunFields, bool mercenaryActive)
 	{
 		var (keypads, geysers, nativeDamages, _, generatedGeysers, generatedSpikes, savedTraders) = native;
 		var traders = savedTraders ?? [];
@@ -215,7 +215,7 @@ internal sealed class WorldFactRestore(
 				// layer had already spent, so the continued layer resumes the radiation
 				// line's countdown instead of restarting it.
 				nativeWorldFacts.ApplyCutRunFields(fieldsToApply.SavedRunTime, fieldsToApply.LayerTimeSpent);
-				nativeWorldFacts.ApplyRecipeUnlocks(fieldsToApply.Recipes, fieldsToApply.IsMercRun);
+				nativeWorldFacts.ApplyRecipeUnlocks(fieldsToApply.Recipes, mercenaryActive);
 			}
 
 			log.LogInformation(
@@ -257,7 +257,7 @@ internal sealed class WorldFactRestore(
 			return nativeRunFields;
 		}
 
-		const string missing = "the snapshot carries no native run fields (the run clock base, mercenary flag and recipe unlock table), so the continued run keeps the live values";
+		const string missing = "the snapshot carries no native run fields (the run clock base and recipe unlock table), so the continued run keeps the live values";
 		damage.Add(missing);
 		log.LogWarning("Restored world WITHOUT native run fields: {Missing}.", missing);
 		return null;

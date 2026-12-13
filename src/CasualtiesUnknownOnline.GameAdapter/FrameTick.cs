@@ -98,7 +98,6 @@ internal sealed class FrameTick(
 		domains.TrapLayoutApplication.Update(domains.Run.IsEnteringWorld);
 		domains.EntitySpawnSync.Update(); // runtime creations must exist before applying their historical trap state
 		domains.EntityEventSync.ApplyPendingTrapSnapshot(domains.Run.IsEnteringWorld);
-		domains.LayerModifierSync.Update(); // guest: apply the host's layer modifier once the local generation finished
 		domains.CarriedInventoryReporter.Update(); // both sides: register/report the carried inventory with instance ids once the local generation finished
 		domains.ItemWorldSync.FlushPendingDrop(); // a drop that was not thrown reports at end of frame (one drop = one report)
 		domains.EntityEventSync.FlushPendingDrops(); // a destructive trap's building-death drops fold into the same event after the hold window
@@ -118,6 +117,7 @@ internal sealed class FrameTick(
 		using (latency.Measure("WorldEvent"))
 		{
 			domains.WorldEventSync.Update();
+			domains.MercenaryRun.Update();
 		}
 		domains.GeyserStateSync.Update(domains.Run.IsEnteringWorld); // apply after trap layout or broadcast on host generation completion
 		domains.RadiationLineSync.Update(); // host: publish the authoritative radiation-line state (active + timeGone)

@@ -406,11 +406,11 @@ internal sealed class ItemMessageFlowService(
 
 	public void FireItemSpawned(WorldItem item) => _onItemSpawned(item);
 
-	public void FireItemSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items, int layerModifierIndex, byte[]? layerModifierRandomState)
-		=> _snapshots.FireItemSnapshotReceived(sender, items, layerModifierIndex, layerModifierRandomState);
+	public void FireItemSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items)
+		=> _snapshots.FireItemSnapshotReceived(sender, items);
 
-	public void FireWorldItemsSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items, int layerModifierIndex, byte[]? layerModifierRandomState)
-		=> _snapshots.FireWorldItemsSnapshotReceived(sender, items, layerModifierIndex, layerModifierRandomState);
+	public void FireWorldItemsSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items)
+		=> _snapshots.FireWorldItemsSnapshotReceived(sender, items);
 
 	// ===== World-item impact presentations (one-shot: the authority's landing) =====
 

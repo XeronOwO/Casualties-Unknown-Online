@@ -40,6 +40,7 @@ public class WireCommandAuthorityPolicyTests
 		[WireCommandKind.RecordEnemyBite] = AuthorityKind.TriggerObservedHostCommitted,
 		[WireCommandKind.RecordEnemyLunge] = AuthorityKind.TriggerObservedHostCommitted,
 		[WireCommandKind.RecordEnemyEffect] = AuthorityKind.TriggerObservedHostCommitted,
+		[WireCommandKind.ActivateMercenaryRun] = AuthorityKind.TriggerObservedHostCommitted,
 		[WireCommandKind.RunStart] = AuthorityKind.HostOnly,
 		[WireCommandKind.AdvanceLayer] = AuthorityKind.HostOnly,
 		[WireCommandKind.RecordTrapConsumed] = AuthorityKind.HostOnly,

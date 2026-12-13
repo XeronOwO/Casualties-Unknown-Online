@@ -40,7 +40,7 @@ namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 ///
 /// <para>
 /// Reach, stated rather than implied: the scan surface is the bodies of the two per-frame/per-snapshot
-/// emitters (<c>ItemPositionFollow.ReportDivergence</c>/<c>ReportSnap</c>, <c>LayerModifierSync.ApplyIndex</c>),
+/// emitters (<c>ItemPositionFollow.ReportDivergence</c>/<c>ReportSnap</c>),
 /// the 10 Hz receive handler (<c>FluidRegionHandler.Handle</c>), the clone-creation path
 /// (<c>RemoteBodyFactory.CreateRemoteBody</c>) and the three places the renderer drains a failure run
 /// (<c>EndCloneFailureRuns</c>, <c>FlushCloneFailures</c>, <c>ReportCloneFailureRun</c>) together with the
@@ -69,9 +69,6 @@ public class LogVolumeGateTests
 	/// <summary>How many window lookups the item follow pump must keep: two `ShouldLog` and two `Repeated`.</summary>
 	private const int MinimumItemFollowWindowSites = 4;
 
-	/// <summary>How many window lookups the layer-mod sync must keep: both diagnostics plus their flushes.</summary>
-	private const int MinimumLayerModWindowSites = 3;
-
 	/// <summary>How many window lookups the clone-creation path must keep: one ask per failure it reports.</summary>
 	private const int MinimumRemoteBodyWindowSites = 2;
 
@@ -96,20 +93,13 @@ public class LogVolumeGateTests
 	}
 
 	[Fact]
-	public void TheLayerModifierDiagnostics_AskTheirWindowsAndFlushWhatTheySwallowed()
+	public void LayerModifierDiagnostics_RunOnlyAtTheNativeDraw()
 	{
-		var apply = RequireMethodBody(LayerModSyncFile, "LayerModifierSync", "ApplyIndex");
-		var flush = RequireMethodBody(LayerModSyncFile, "LayerModifierSync", "FlushRepeat");
-
-		Assert.True(
-			WindowSites(apply) >= 2,
-			$"{LayerModSyncFile}: `ApplyIndex` must ask a window for BOTH diagnostics (the index disagreement and the baseline divergence) — each is emitted for its arriving snapshot, and a standing baseline pair repeats identically on every one of them");
-		Assert.True(
-			WindowSites(flush) >= 1,
-			$"{LayerModSyncFile}: `FlushRepeat` must be the one place the window is drained, so the lines a standing divergence cost are counted and reported instead of lost — a bound that swallows silently would hide the divergence the detector exists to raise");
-		Assert.True(
-			WindowSites(RepositoryPaths.ReadText(LayerModSyncFile)) >= MinimumLayerModWindowSites,
-			$"{LayerModSyncFile}: both diagnostics plus the flush must still ask the window (census floor {MinimumLayerModWindowSites}) — a renamed guard means this gate's scan surface is stale, not that the warning is bounded");
+		var source = RepositoryPaths.ReadText(LayerModSyncFile);
+		Assert.DoesNotContain("SnapshotReceived", source);
+		Assert.DoesNotContain("void Update(", source);
+		Assert.Single(LogCalls(Parse(RequireMethodBody(LayerModSyncFile, "LayerModifierSync", "Resolve"))),
+			call => Called(call, "LogWarning"));
 	}
 
 	[Fact]
@@ -264,8 +254,7 @@ public class LogVolumeGateTests
 
 	/// <summary>
 	/// True when every log line a body writes SITS INSIDE the branch whose condition asks the window. This is
-	/// the family's second shape — the positive gate (<c>if (TryLog(...)) { log(...); }</c>, the one
-	/// <c>LayerModifierSync</c> uses) — where bounding is containment; <see cref="EveryLineGoesThroughTheWindow"/>
+	/// the positive guard form. <see cref="EveryLineGoesThroughTheWindow"/>
 	/// pins the first shape, the early-return guard clause, which bounds by returning before the line. Both are
 	/// written as syntax rather than as a mention because "the window call is there and the log is not behind it"
 	/// is precisely the regression a census of call sites cannot see.

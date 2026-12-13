@@ -35,6 +35,21 @@ public sealed class MercRunRestoreTests
 		Assert.True(scarf.hasMadeBefore);
 	}
 
+	[Theory]
+	[InlineData(99, 18)]
+	[InlineData(18, 18)]
+	[InlineData(7, 7)]
+	[InlineData(0, 0)]
+	public void Activation_OnlyInitializesTheLockedScarf(int initial, int expected)
+	{
+		var world = (NativeWorld)RuntimeHelpers.GetUninitializedObject(typeof(NativeWorld));
+		var scarf = new Recipe { result = new() { id = "mercscarf" }, INT = initial };
+		Assert.True(Apply(world, [scarf], true));
+		Assert.True(Apply(world, [scarf], true));
+		Assert.True(scarf.specialKnown);
+		Assert.Equal(expected, scarf.INT);
+	}
+
 	[Fact]
 	public void Restore_AnOrdinaryRunPastTheFirstLayerCannotStartAMercRun()
 	{

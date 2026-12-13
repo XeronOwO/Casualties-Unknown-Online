@@ -39,6 +39,7 @@ internal sealed class GameAdapterDomains
 {
 	internal readonly ISessionControl Session;
 	internal readonly RunEndingPlayback EndingPlayback;
+	internal readonly MercenaryRunSync MercenaryRun;
 	internal readonly IItemControl Items;
 	internal readonly GameAdapterItemContentProvider ItemContent;
 	internal readonly GameAdapterBuildingContentProvider BuildingContent;
@@ -295,7 +296,6 @@ internal sealed class GameAdapterDomains
 		// world-item creation the give ladder's drop rung uses, instead of destroying an id-carrying object.
 		ItemStateCodec.BindRefusedContentDrop(new WorldItemCreation(Items, log).DropAsWorldItem);
 		WorldGenRandomIsolation.Log = msg => Log.LogInformation(msg); // generation-stream segment fingerprints (peer log comparison)
-		LayerModifierApplyPatch.Log = msg => Log.LogInformation(msg); // layer-modifier decision trace (diagnostic)
 		FactTable = new CloneFactTable(loggerFactory.CreateLogger<CloneFactTable>());
 		// The restore's write half and the wearable write are constructed FIRST and
 		// injected: the coordinator owns when a restore runs, they own what it does.
@@ -378,10 +378,9 @@ internal sealed class GameAdapterDomains
 		GenItemApplication = new GeneratedItemApplication(items, itemReconcile, loggerFactory.CreateLogger<GeneratedItemApplication>());
 		TrapLayoutScanner = new TrapLayoutScanner(session, world, loggerFactory.CreateLogger<TrapLayoutScanner>());
 		TrapLayoutApplication = new TrapLayoutApplication(world, loggerFactory.CreateLogger<TrapLayoutApplication>());
-		LayerModifierSync = new LayerModifierSync(items, loggerFactory.CreateLogger<LayerModifierSync>());
+		LayerModifierSync = new LayerModifierSync(world.Decisions, loggerFactory.CreateLogger<LayerModifierSync>());
 		CarriedInventoryReporter = new CarriedInventoryReporter(items, ItemIds, session, localRestore);
-		LayerModifierApplyPatch.IsModifierAuthority = () => Session.Role != SessionRole.Guest;
-		LayerModifierApplyPatch.ResolveGuestDraw = LayerModifierSync.ResolveGuestDraw;
+		MercenaryRun = new(session, world.Decisions, itemKernel, CarriedInventoryReporter, time);
 		MineScriptPatches.ShouldShieldItems = () => Session.Role == SessionRole.Guest; // a locally simulated item must not trip a mine on the guest side (the trigger checks only !isKinematic)
 		var buildingEntities = new WorldBuildingEntitySync(session, world, OperationTrace, loggerFactory.CreateLogger<WorldEventSync>());
 		var dropBoundJudge = new BlockDropBoundJudge(items, tileContent, loggerFactory.CreateLogger<BlockDropBoundJudge>());

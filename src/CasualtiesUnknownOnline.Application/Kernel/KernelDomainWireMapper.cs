@@ -34,6 +34,9 @@ public static class KernelDomainWireMapper
 			Ending = (byte)run.Ending,
 			EndlessLoops = run.EndlessLoops,
 			IsMercRun = run.IsMercRun,
+			ModifierIndex = run.Modifier?.Index,
+			ModifierInitializationState = run.Modifier?.InitializationState,
+			MercenaryActivator = run.MercenaryActivator,
 		};
 
 	public static RunState FromWireRun(WireRunState run) =>
@@ -54,7 +57,14 @@ public static class KernelDomainWireMapper
 			// the same state the run row would carry before an ending resolved.
 			(RunEnding)run.Ending,
 			run.EndlessLoops,
-			run.IsMercRun);
+			run.IsMercRun,
+			(run.ModifierIndex, run.ModifierInitializationState) switch
+			{
+				(null, null) => null,
+				(int index, byte[] state) => new LayerModifierDraw(index, state),
+				_ => throw new InvalidOperationException("Incomplete layer modifier draw"),
+			},
+			run.MercenaryActivator);
 
 	private static WireRunSetting ToWireRunSetting(RunSetting setting) =>
 		new()

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace CasualtiesUnknownOnline.GameState.Domains.World;
 
@@ -30,7 +31,17 @@ public sealed record RunState(
 	float TrapRarityMultiplier = RunRarityMultipliers.Neutral,
 	RunEnding Ending = RunEnding.None,
 	int EndlessLoops = 0,
-	bool IsMercRun = false)
+	bool IsMercRun = false,
+	LayerModifierDraw? Modifier = null,
+	ulong? MercenaryActivator = null)
 {
 	public bool IsTutorial => BiomeOverride == 1;
+
+	/// <summary>The scanner can start the route after chip placement. Only a descent promotes it to generation input.</summary>
+	public bool MercenaryActive => IsMercRun || MercenaryActivator.HasValue;
+
+	internal bool MayActivateMercenary => !IsMercRun && BiomeOverride == 0 && BiomeDepth == 0
+		&& !(RunSettings?.Any(s => (s.Key is "unchipped" or "endless") && s.BoolValue) ?? false);
+
+	internal bool HasValidDecisions => (Modifier is null || Modifier.Fits(this)) && (!MercenaryActivator.HasValue || MayActivateMercenary);
 }

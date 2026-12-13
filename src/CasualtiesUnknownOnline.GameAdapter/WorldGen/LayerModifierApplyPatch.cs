@@ -11,29 +11,6 @@ namespace CasualtiesUnknownOnline.GameAdapter.WorldGen;
 [HarmonyPatch(typeof(WorldGeneration), nameof(WorldGeneration.ApplyLayerModifiers))]
 internal static class LayerModifierApplyPatch
 {
-	internal static Action<string>? Log;
-	internal static Func<bool>? IsModifierAuthority;
-	internal static Func<int, byte[], (int Index, byte[]? State)>? ResolveGuestDraw;
-	internal static byte[]? LastInitializationState { get; private set; }
-	private static int _picked = -1;
-
-	internal static void Reset()
-	{
-		_picked = -1;
-		LastInitializationState = null;
-	}
-
-	private static void Prefix()
-	{
-		// Both sides draw from the same generation segment even if the fade took different frame counts.
-		if (WorldGenRandomIsolation.LastSegmentStart is { } start)
-		{
-			Random.state = start;
-		}
-
-		Reset();
-	}
-
 	private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
 	{
 		var code = instructions.ToList();
@@ -65,23 +42,13 @@ internal static class LayerModifierApplyPatch
 
 	private static LayerModifier? Resolve(LayerModifier? candidate)
 	{
-		_picked = candidate?.modifierIndex ?? -1;
-		LastInitializationState = RandomStateSerializer.Serialize(Random.state);
-		if (IsModifierAuthority?.Invoke() != false || ResolveGuestDraw is null)
+		if (!WorldGenRandomIsolation.IsActive || PatchBridge.WorldGen is not { } bridge)
 		{
 			return candidate;
 		}
 
-		var choice = ResolveGuestDraw(_picked, LastInitializationState);
-		_picked = choice.Index;
-		if (choice.State is { } state)
-		{
-			Random.state = RandomStateSerializer.Deserialize(state);
-			LastInitializationState = state;
-		}
-		return _picked < 0 ? null : LayerModifier.availableModifiers[_picked];
+		var draw = bridge.ResolveModifierDraw(new(candidate?.modifierIndex ?? -1, RandomStateSerializer.Serialize(Random.state)));
+		Random.state = RandomStateSerializer.Deserialize(draw.InitializationState);
+		return draw.Index < 0 ? null : LayerModifier.availableModifiers[draw.Index];
 	}
-
-	private static void Postfix(WorldGeneration __instance) =>
-		Log?.Invoke($"[LayerMod] picked={_picked} depth={__instance.biomeDepth} merc={__instance.isMercRun} initialize={BitConverter.ToString(LastInitializationState ?? [])}");
 }

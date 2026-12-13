@@ -232,8 +232,8 @@ public class WorldSnapshotCodecTests
 	}
 
 	[Theory]
-	[InlineData("{\"savedRunTime\":12.5,\"isMercRun\":true}")]
-	[InlineData("{\"savedRunTime\":12.5,\"recipes\":[]}")]
+	[InlineData("{\"savedRunTime\":12.5}")]
+	[InlineData("{\"recipes\":[]}")]
 	public void Decode_MalformedNativeRunFieldsRow_IsSkippedWhileTheBaselineApplies(string payload)
 	{
 		// §6: the row is salvaged by itself. An omitted `recipes` would deserialize
@@ -260,12 +260,11 @@ public class WorldSnapshotCodecTests
 		var (decode, _) = Decode([
 			SaveTestData.Payload(SaveArchiveFormat.RunFileName, RunFile(
 				RunBaselineRow(),
-				NativeRunFieldsRow("{\"savedRunTime\":42.5,\"isMercRun\":true,\"recipes\":[{\"index\":3,\"madeBefore\":true,\"intValue\":7}]}"))),
+				NativeRunFieldsRow("{\"savedRunTime\":42.5,\"recipes\":[{\"index\":3,\"madeBefore\":true,\"intValue\":7}]}"))),
 		]);
 
 		var fields = Assert.IsType<SaveNativeRunFields>(decode.NativeRunFields);
 		Assert.Equal(42.5f, fields.SavedRunTime);
-		Assert.True(fields.IsMercRun);
 		var recipe = Assert.Single(fields.Recipes);
 		Assert.Equal(3, recipe.Index);
 		Assert.True(recipe.MadeBefore);
@@ -278,7 +277,7 @@ public class WorldSnapshotCodecTests
 		var (decode, _) = Decode([
 			SaveTestData.Payload(SaveArchiveFormat.RunFileName, RunFile(
 				RunBaselineRow(),
-				NativeRunFieldsRow("{\"savedRunTime\":42.5,\"isMercRun\":false,\"layerTimeSpent\":411.5,\"recipes\":[]}"))),
+				NativeRunFieldsRow("{\"savedRunTime\":42.5,\"layerTimeSpent\":411.5,\"recipes\":[]}"))),
 		]);
 
 		var fields = Assert.IsType<SaveNativeRunFields>(decode.NativeRunFields);
@@ -294,7 +293,7 @@ public class WorldSnapshotCodecTests
 		var (decode, _) = Decode([
 			SaveTestData.Payload(SaveArchiveFormat.RunFileName, RunFile(
 				RunBaselineRow(),
-				NativeRunFieldsRow("{\"savedRunTime\":12.5,\"isMercRun\":false,\"recipes\":[]}"))),
+				NativeRunFieldsRow("{\"savedRunTime\":12.5,\"recipes\":[]}"))),
 		]);
 
 		var fields = Assert.IsType<SaveNativeRunFields>(decode.NativeRunFields);

@@ -55,16 +55,6 @@ internal static class WorldGenRandomIsolation
 	}
 	private static string? _lastSavedHex;
 
-	/// <summary>The random stream state at the most recent segment start. The
-	/// layer-modifier decision (ApplyLayerModifiers, WorldGeneration.cs:5185)
-	/// runs AFTER the FINAL segment restore — no further save/restore pair
-	/// exists there, so the world's frame-level draws between that restore and
-	/// the decision leak into the public stream per-side (frame-rate dependent;
-	/// observed 123-151 ms windows at 10-20 fps). Rewinding the decision to
-	/// this state makes the roll a pure function of the segment start, which is
-	/// fingerprint-identical on every side.</summary>
-	internal static Random.State? LastSegmentStart { get; private set; }
-
 	/// <summary>True while a wrapped generation is driving — the window in which the placement probe
 	/// records what the generator placed (see <c>WorldGenPlacementProbePatch</c>).</summary>
 	internal static bool IsActive { get; private set; }
@@ -74,7 +64,6 @@ internal static class WorldGenRandomIsolation
 		_genStates.Push(Random.state);
 		_segments++;
 		_lastSavedHex = StateHex();
-		LastSegmentStart = Random.state;
 		// Fingerprint every early segment (the divergence point is what matters),
 		// then sample the tail — a full 1024-column generation is ~40 segments.
 		if (Log is not null && (_segments <= 24 || _segments % 8 == 0))
@@ -106,10 +95,7 @@ internal static class WorldGenRandomIsolation
 	/// stream. Nested generation coroutines are driven recursively (their consumption is the
 	/// outer segment's continuation). A wait instruction (UnityEngine.CustomYieldInstruction —
 	/// WaitUntil/WaitWhile) is an enumerator too, but it is a WAIT: it is handed to the engine
-	/// whole, never driven frame by frame, and it is not a generation segment — its frames must
-	/// not move the recorded segment start the layer-modifier replay rewinds to. Plain yields
-	/// (null, WaitForSeconds) seal the stream: the state is restored before the sub-coroutine
-	/// resumes.
+	/// whole. Seal the state across the entire wait, including any delay for the host decision.
 	/// </summary>
 	private static IEnumerator Drive(IEnumerator sub, IPatchBridge adapter, bool resetFirst)
 	{
@@ -169,12 +155,25 @@ internal static class WorldGenRandomIsolation
 
 			if (kind == GenerationYield.Kind.Wait)
 			{
-				// The engine polls the wait and resumes us once it is satisfied — one boundary for the
-				// whole wait. The stream is still sealed across it (frame consumers advance the public
-				// stream meanwhile), but the wait is NOT a segment: the recorded start stays the last
-				// state the generation itself produced.
+				// The final fade follows mini-barrel placement. Resume from exactly that RNG position.
 				var state = Random.state;
 				yield return current;
+				if (sub.GetType().Name.Contains("FinishWorldGeneration"))
+				{
+					LayerModifierDecision.Status status;
+					while ((status = adapter.WorldGen.PollModifierDraw()) == LayerModifierDecision.Status.Waiting)
+					{
+						yield return null;
+					}
+					if (status == LayerModifierDecision.Status.Aborted)
+					{
+						if (PlayerCamera.main != null)
+						{
+							PlayerCamera.main.ToMainMenu();
+						}
+						yield break;
+					}
+				}
 				Random.state = state;
 				continue;
 			}
@@ -232,7 +231,6 @@ internal static class WorldGenRandomIsolation
 
 			// Drive resets the stream in the same coroutine step as the first native read.
 			_segments = 0;
-			LastSegmentStart = null;
 			IsActive = true;
 			try
 			{
@@ -244,8 +242,7 @@ internal static class WorldGenRandomIsolation
 			finally
 			{
 				GeneratedStructureBodies.Release();
-				GeneratedTrapHeight.End(completed);
-				LastSegmentStart = null;
+				GeneratedTrapHeight.End();
 				IsActive = false;
 			}
 		}

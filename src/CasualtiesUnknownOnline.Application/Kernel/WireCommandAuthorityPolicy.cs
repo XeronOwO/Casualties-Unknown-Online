@@ -92,6 +92,8 @@ public static class WireCommandAuthorityPolicy
 		// EnemyCombatKernelSubmitter), which is the side that runs the native
 		// bite/lunge/effect on the body it simulates.
 		WireCommandKind.ItemSpawn => AuthorityKind.TriggerObservedHostCommitted,
+		// The local game judges eligibility. The host commits the route before the user receives XP.
+		WireCommandKind.ActivateMercenaryRun => AuthorityKind.TriggerObservedHostCommitted,
 		WireCommandKind.RecordEnemyBite => AuthorityKind.TriggerObservedHostCommitted,
 		WireCommandKind.RecordEnemyLunge => AuthorityKind.TriggerObservedHostCommitted,
 		WireCommandKind.RecordEnemyEffect => AuthorityKind.TriggerObservedHostCommitted,

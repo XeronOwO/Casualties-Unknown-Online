@@ -144,7 +144,6 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 			world.trapRarityMultiplier,
 			SaveSystem.savedRunTime + world.realTimeElapsed,
 			recipes,
-			world.isMercRun,
 			Failure: null,
 			LayerTimeSpent: world.layerTimeSpent);
 	}

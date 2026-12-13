@@ -224,6 +224,11 @@ public sealed class GameStateKernel(RunEpoch runEpoch) : IGameStateKernel
 				$"checkpoint carries a non-finite rarity multiplier (loot {run.LootRarityMultiplier}, trap {run.TrapRarityMultiplier})");
 		}
 
+		if (checkpoint.Run is { HasValidDecisions: false })
+		{
+			return RestoreResult.Failed("checkpoint decisions do not belong to the recorded layer");
+		}
+
 		HashSet<BatterySocket>? sockets = null;
 		foreach (var item in checkpoint.Items)
 		{

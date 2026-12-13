@@ -366,6 +366,7 @@ internal sealed class KernelProtocolCommandHandler(
 	{
 		WireCommandKind.ItemPickup => true,
 		WireCommandKind.ItemContainerTakeOut => true,
+		WireCommandKind.ActivateMercenaryRun => true,
 		WireCommandKind.ItemDrop => true,
 		WireCommandKind.ItemTransfer => true,
 		WireCommandKind.ItemDestroy => true,

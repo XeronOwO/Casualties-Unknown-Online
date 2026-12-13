@@ -319,6 +319,7 @@ public static class ProtocolFrameValidator
 			WirePayloadType.ItemDataWriteCommand => WireCommandKind.ItemDataWrite,
 			WirePayloadType.ItemUseCommand => WireCommandKind.ItemUse,
 			WirePayloadType.ItemContainerTakeOutCommand => WireCommandKind.ItemContainerTakeOut,
+			WirePayloadType.ActivateMercenaryRunCommand => WireCommandKind.ActivateMercenaryRun,
 			WirePayloadType.RunStartCommand => WireCommandKind.RunStart,
 			WirePayloadType.AdvanceLayerCommand => WireCommandKind.AdvanceLayer,
 			WirePayloadType.RecordTrapConsumedCommand => WireCommandKind.RecordTrapConsumed,

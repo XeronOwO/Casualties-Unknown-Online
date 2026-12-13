@@ -32,6 +32,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	private readonly FluidKernelProjection _fluidKernel;
 	private readonly FluidKernelReadProjection _fluidKernelRead;
 	private readonly ProjectionHealthCoordinator _projectionHealth;
+	public RunDecisionService Decisions { get; }
 
 	/// <summary>
 	/// Host only: a run is in progress but the host has not entered the world
@@ -84,6 +85,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		ProjectionHealthCoordinator projectionHealth)
 	{
 		_session = session;
+		Decisions = new(session, kernelAuthority, kernelProtocol, time);
 		_channels = new WorldChannelRelay(eventChannel, runtimeEntityChannel, tradeChannel, speechChannel, locationPingChannel, spectatorNoticeChannel);
 
 		// The message surface is this facade's own collaborator, not a DI singleton:
@@ -117,7 +119,6 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	public void FireWorldReadyReceived() => WorldReadyReceived?.Invoke();
 
 	// ---- Start gate lifecycle (WorldStartGate owns the state) ----
-
 	public bool StartStartGate() => _startGate.Arm();
 
 	public void NotifyMemberInWorld(ulong steamId) => _startGate.NotifyMemberInWorld(steamId);
@@ -131,7 +132,6 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	public int StartGateRemainingMs => _startGate.RemainingMs;
 
 	// ---- Guest block-report fallback (audit gap W1) ----
-
 	/// <summary>Test/observability seam (InternalsVisibleTo): how many unacknowledged guest block reports are outstanding.</summary>
 	internal int PendingBlockReportCount => _blockReports.PendingBlockReportCount;
 
@@ -412,7 +412,6 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	public void FireLocationPingReceived(ulong sender, LocationPingMsg msg) => _channels.FireLocationPingReceived(sender, msg);
 
 	// ---- World message flow ----
-
 	public event Action<ulong, int, int, float, bool, IReadOnlyList<BlockDropEntryMsg>?, IReadOnlyList<TrapDropEntryMsg>?, WorldGenerationRelation>? BlockDamagedReceived { add => _blockReports.BlockDamagedReceived += value; remove => _blockReports.BlockDamagedReceived -= value; }
 
 	public void FireBlockDamagedReceived(ulong sender, int x, int y, float damage, bool metalBonus, IReadOnlyList<BlockDropEntryMsg>? drops, IReadOnlyList<TrapDropEntryMsg>? buildingDrops, float contribution, WorldGenerationMsg? generation) => _blockReports.FireBlockDamagedReceived(sender, x, y, damage, metalBonus, drops, buildingDrops, contribution, generation);
@@ -579,7 +578,6 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	}
 
 	private void RebuildRunFromKernel() => _runProjection.Rebuild(() => WorldParams = null);
-
 	public RunEnding DecideRunEnding(RunEnding proposed) => _runProjection.DecideEnding(proposed);
 	public RunEnding CurrentRunEnding => _kernelAuthority.QueryRun()?.Ending ?? RunEnding.None;
 

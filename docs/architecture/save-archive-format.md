@@ -140,10 +140,10 @@ live count, including zero. A single-shape table writes its row type directly.
 
 `run.json` contains two kinds of rows in one array. The **`run`** row preserves the kernel's
 generation inputs, including `lootRarityMultiplier`, `trapRarityMultiplier` and `isMercRun`.
-The **`native-run-fields`** row records the clock base, recipes and the host's live `isMercRun`
-at save time. A missing required property invalidates this native row and the restore reports the loss.
-
-The two route values can differ when the host uses the scanner midway through the layer. Continue
+The same row carries `modifierIndex` and `modifierInitializationState` together after a roll, plus
+`mercenaryActivator` when a player activated the route on this layer. A miss has index -1.
+The **`native-run-fields`** row records the clock base and recipe table. A missing required property invalidates
+this native row and the restore reports the loss. Continue
 regenerates that layer using its original chip and modifier rules. At world entry it restores the
 recipe rows and the live route, including `mercscarf.specialKnown` on an active route. This keeps
 the saved recipe costs and avoids replaying the scanner's rewards. The next layer captures the live route.

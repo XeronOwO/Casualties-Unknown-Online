@@ -50,9 +50,7 @@ internal sealed class ItemReconcile(
 	/// cannot host it — the next keyframe re-delivers once the world is live
 	/// (batch 20261002-h).
 	/// </summary>
-	// The layer modifier rides the snapshot — LayerModifierSync applies it
-	// (its own subscription); this domain only consumes the item entries.
-	private void OnRemoteItemSnapshot(IReadOnlyList<WorldItem> items, int layerModifierIndex, byte[]? layerModifierRandomState)
+	private void OnRemoteItemSnapshot(IReadOnlyList<WorldItem> items)
 	{
 		if (!HarmonyTraverse.HasLiveWorld)
 		{

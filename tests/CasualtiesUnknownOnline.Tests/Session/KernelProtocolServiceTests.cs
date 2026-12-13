@@ -678,7 +678,7 @@ public class KernelProtocolServiceTests
 		kernel.HandleFrame(HostId, BatchFrame(SpawnWireBatch(globalRevision: 1, itemId: 42)));
 
 		var received = new List<IReadOnlyList<WorldItem>>();
-		guest.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += (items, _, _) => received.Add(items);
+		guest.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => received.Add(items);
 
 		kernel.HandleFrame(HostId, SnapshotFrame(WirePayloadType.ItemSnapshotStream, seq: 1, baseRevision: 0, SnapshotItem(42)));
 
@@ -694,7 +694,7 @@ public class KernelProtocolServiceTests
 
 		var kernel = guest.Services.GetRequiredService<IKernelProtocolControl>();
 		var received = new List<IReadOnlyList<WorldItem>>();
-		guest.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += (items, _, _) => received.Add(items);
+		guest.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => received.Add(items);
 
 		kernel.HandleFrame(HostId, SnapshotFrame(WirePayloadType.ItemSnapshotStream, seq: 2, baseRevision: 0, SnapshotItem(42)));
 		kernel.HandleFrame(HostId, SnapshotFrame(WirePayloadType.ItemSnapshotStream, seq: 1, baseRevision: 0, SnapshotItem(42)));

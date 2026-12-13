@@ -107,7 +107,7 @@ internal sealed class RecipeUnlockApply(ICraftControl craft, ILogger<RecipeUnloc
 	/// missing from the list a player has open. Silent while the panel is closed
 	/// (the list is rebuilt when it opens) and before the local player exists.
 	/// </summary>
-	private void RefreshCraftingList()
+	internal static void RefreshCraftingList()
 	{
 		if (PlayerCamera.main == null) // Unity object — ==
 		{

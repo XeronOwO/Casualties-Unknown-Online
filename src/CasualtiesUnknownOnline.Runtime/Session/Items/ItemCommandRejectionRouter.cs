@@ -60,7 +60,7 @@ internal sealed class ItemCommandRejectionRouter(
 
 	internal void Handle(WireCommandKind kind, ulong itemId, RejectionReason reason)
 	{
-		if (_session.Role != SessionRole.Guest)
+		if (_session.Role != SessionRole.Guest || kind == WireCommandKind.ActivateMercenaryRun)
 		{
 			return;
 		}

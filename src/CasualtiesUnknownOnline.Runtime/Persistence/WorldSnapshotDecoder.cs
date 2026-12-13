@@ -211,7 +211,14 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 					return;
 				}
 
-				_run = KernelDomainWireMapper.FromWireRun(row.Run);
+				try
+				{
+					_run = KernelDomainWireMapper.FromWireRun(row.Run);
+				}
+				catch (InvalidOperationException ex)
+				{
+					session.Skip(id, "the run baseline has an incomplete generation decision", ex.Message);
+				}
 				return;
 			case SaveRunRow.NativeRunFieldsKind:
 				if (_nativeRunFields is not null)
@@ -418,7 +425,7 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 	private static bool CarriesItsOwnPayload(JsonElement entry, SaveRunRow row) => row.Kind switch
 	{
 		SaveRunRow.RunKind => HasAllProperties(entry, "run", "randomState"),
-		SaveRunRow.NativeRunFieldsKind => HasAllProperties(entry, "nativeRunFields", "savedRunTime", "isMercRun", "recipes"),
+		SaveRunRow.NativeRunFieldsKind => HasAllProperties(entry, "nativeRunFields", "savedRunTime", "recipes"),
 		_ => false,
 	};
 

@@ -147,7 +147,7 @@ internal sealed class FakeNativeWorldFacts : INativeWorldFacts
 
 	/// <summary>The native run fields as the "live world" holds them (seeded, or written back by a restore).</summary>
 	internal NativeRunFields RunFields => new(
-		_lootRarityMultiplier, _trapRarityMultiplier, _savedRunTime, [.. _recipes], IsMercRun, CaptureRunFieldsFailure, _layerTimeSpent);
+		_lootRarityMultiplier, _trapRarityMultiplier, _savedRunTime, [.. _recipes], CaptureRunFieldsFailure, _layerTimeSpent);
 
 	/// <summary>Seed the layer timer a cut is supposed to read out of the live world (null = the world could not report one).</summary>
 	internal void SeedLayerTime(float? layerTimeSpent) => _layerTimeSpent = layerTimeSpent;

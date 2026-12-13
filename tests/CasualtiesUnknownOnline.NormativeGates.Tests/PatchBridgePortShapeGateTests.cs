@@ -265,6 +265,7 @@ public class PatchBridgePortShapeGateTests
 		[
 			"BeforeLabGuardSpawn",
 			"HandleEndingDescent",
+			"HandleMercenaryScanner",
 			"LabGuardDoorRenderProgress",
 			"RedirectEnding",
 			"UpdateGuestEnding",
@@ -306,6 +307,8 @@ public class PatchBridgePortShapeGateTests
 			"OnCustomTileBroken",
 			"OnCustomTileOreGeneration",
 			"OnWorldGenerate",
+			"PollModifierDraw",
+			"ResolveModifierDraw",
 			"WrapStructureWorldGen",
 		]),
 	];

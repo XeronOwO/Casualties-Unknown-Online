@@ -4,12 +4,7 @@ using Xunit;
 namespace CasualtiesUnknownOnline.Tests.World;
 
 /// <summary>
-/// The generation wrapper's yield classification. The regression this pins is the host-absence
-/// wait (batch 20261002-p): UnityEngine's <c>CustomYieldInstruction</c> (WaitUntil) implements
-/// <c>IEnumerator</c>, so a wrapper that drives every enumerator recursively drove the wait frame
-/// by frame — the waiting member recorded 41 segments against the host's 19, and the
-/// layer-modifier replay rewound to the last WAITED frame's state (D70305E2…) instead of the
-/// generation's own last segment start (4AFD152F…). A wait is never a generation segment.
+/// Unity wait instructions are enumerators. The engine must poll them while the generation stream stays sealed.
 /// </summary>
 public class GenerationYieldTests
 {

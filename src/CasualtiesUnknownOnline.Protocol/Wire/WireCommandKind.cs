@@ -80,6 +80,7 @@ public enum WireCommandKind
 	/// </para>
 	/// </summary>
 	ItemContainerTakeOut = 31,
+	ActivateMercenaryRun = 32,
 
 	// Protocol control (not a gameplay command)
 	RangeRequest = 100,

@@ -64,36 +64,36 @@ internal sealed class KernelStateStreamService(
 		_sender.SendToAll(targets, frame, reliable);
 	}
 
-	public void SendItemStateStreamTo(ulong targetSteamId, IReadOnlyList<WireWorldItemState> items, WirePayloadType payloadType, bool reliable = true, int layerModifierIndex = 0, byte[]? layerModifierRandomState = null)
+	public void SendItemStateStreamTo(ulong targetSteamId, IReadOnlyList<WireWorldItemState> items, WirePayloadType payloadType, bool reliable = true)
 	{
 		if (!_session.IsHost || !_session.SessionActive || items.Count == 0 || targetSteamId == 0)
 		{
 			return;
 		}
 
-		var frame = CreateItemStateStreamFrame(items, payloadType, layerModifierIndex, layerModifierRandomState);
+		var frame = CreateItemStateStreamFrame(items, payloadType);
 		_sender.Send(targetSteamId, frame, reliable);
 	}
 
-	public void BroadcastItemStateStream(IReadOnlyList<WireWorldItemState> items, WirePayloadType payloadType, bool reliable = false, int layerModifierIndex = 0, byte[]? layerModifierRandomState = null)
+	public void BroadcastItemStateStream(IReadOnlyList<WireWorldItemState> items, WirePayloadType payloadType, bool reliable = false)
 	{
 		if (!_session.IsHost || !_session.SessionActive || items.Count == 0)
 		{
 			return;
 		}
 
-		var frame = CreateItemStateStreamFrame(items, payloadType, layerModifierIndex, layerModifierRandomState);
+		var frame = CreateItemStateStreamFrame(items, payloadType);
 		SendToGuests(frame, reliable);
 	}
 
-	public void BroadcastItemStateStreamTo(IEnumerable<ulong> targets, IReadOnlyList<WireWorldItemState> items, WirePayloadType payloadType, bool reliable = false, int layerModifierIndex = 0, byte[]? layerModifierRandomState = null)
+	public void BroadcastItemStateStreamTo(IEnumerable<ulong> targets, IReadOnlyList<WireWorldItemState> items, WirePayloadType payloadType, bool reliable = false)
 	{
 		if (!_session.IsHost || !_session.SessionActive || items.Count == 0)
 		{
 			return;
 		}
 
-		var frame = CreateItemStateStreamFrame(items, payloadType, layerModifierIndex, layerModifierRandomState);
+		var frame = CreateItemStateStreamFrame(items, payloadType);
 		_sender.SendToAll(targets, frame, reliable);
 	}
 
@@ -108,7 +108,7 @@ internal sealed class KernelStateStreamService(
 			},
 		};
 
-	private ProtocolFrame CreateItemStateStreamFrame(IReadOnlyList<WireWorldItemState> items, WirePayloadType payloadType, int layerModifierIndex = 0, byte[]? layerModifierRandomState = null) =>
+	private ProtocolFrame CreateItemStateStreamFrame(IReadOnlyList<WireWorldItemState> items, WirePayloadType payloadType) =>
 		new()
 		{
 			Kind = EnvelopeKind.StateStream,
@@ -118,8 +118,6 @@ internal sealed class KernelStateStreamService(
 				Stream = new WireStateStream
 				{
 					ItemStates = [.. items],
-					LayerModifierIndex = layerModifierIndex,
-					LayerModifierRandomState = layerModifierRandomState,
 					Seq = NextSnapshotSeq(payloadType),
 					BaseGlobalRevision = _checkpoints.CurrentGlobalRevision,
 				},

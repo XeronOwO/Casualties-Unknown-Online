@@ -241,6 +241,7 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 	public void ResetGenStreamToBaseline()
 	{
 		domains.WorldParams.ResetGenStreamToBaseline();
+		domains.LayerModifierSync.Begin();
 		// This runs in the generation coroutine's first step, after the guest's params hold has ended:
 		// the descent's settle detection needs "the generation actually started", not "GenerateWorld was
 		// called" (the wrapper can hold the call for the host's baseline while the previous world's

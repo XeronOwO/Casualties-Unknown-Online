@@ -36,6 +36,7 @@ public enum WirePayloadType
 	ItemDataWriteCommand = 29,
 	ItemUseCommand = 30,
 	ItemContainerTakeOutCommand = 31,
+	ActivateMercenaryRunCommand = 32,
 
 	// Kernel events (critical)
 	ItemSpawnedEvent = 101,

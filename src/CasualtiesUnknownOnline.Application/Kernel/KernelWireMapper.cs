@@ -139,21 +139,11 @@ public static class KernelWireMapper
 			{
 				Kind = WireEventKind.WorldItemsReset,
 			},
-			RunStartedEvent started => new WireEvent
-			{
-				Kind = WireEventKind.RunStarted,
-				RunState = KernelDomainWireMapper.ToWireRun(started.Run),
-			},
-			RunAdvancedEvent advanced => new WireEvent
-			{
-				Kind = WireEventKind.RunAdvanced,
-				RunState = KernelDomainWireMapper.ToWireRun(advanced.Run),
-			},
-			RunEndingDecidedEvent ending => new WireEvent
-			{
-				Kind = WireEventKind.RunEndingDecided,
-				RunState = KernelDomainWireMapper.ToWireRun(ending.Run),
-			},
+			RunStartedEvent started => RunEventWire(WireEventKind.RunStarted, started.Run),
+			RunAdvancedEvent advanced => RunEventWire(WireEventKind.RunAdvanced, advanced.Run),
+			RunEndingDecidedEvent ending => RunEventWire(WireEventKind.RunEndingDecided, ending.Run),
+			LayerModifierDecidedEvent modifier => RunEventWire(WireEventKind.LayerModifierDecided, modifier.Run),
+			MercenaryRunActivatedEvent merc => RunEventWire(WireEventKind.MercenaryRunActivated, merc.Run),
 			TrapConsumedEvent trap => new WireEvent
 			{
 				Kind = WireEventKind.TrapConsumed,
@@ -360,6 +350,10 @@ public static class KernelWireMapper
 				KernelDomainWireMapper.FromWireRun(@event.RunState ?? throw new InvalidOperationException("RunAdvanced event lacks run state"))),
 			WireEventKind.RunEndingDecided => new RunEndingDecidedEvent(
 				KernelDomainWireMapper.FromWireRun(@event.RunState ?? throw new InvalidOperationException("RunEndingDecided event lacks run state"))),
+			WireEventKind.LayerModifierDecided => new LayerModifierDecidedEvent(
+				KernelDomainWireMapper.FromWireRun(@event.RunState ?? throw new InvalidOperationException("LayerModifierDecided event lacks run state"))),
+			WireEventKind.MercenaryRunActivated => new MercenaryRunActivatedEvent(
+				KernelDomainWireMapper.FromWireRun(@event.RunState ?? throw new InvalidOperationException("MercenaryRunActivated event lacks run state"))),
 			WireEventKind.TrapConsumed => new TrapConsumedEvent(
 				KernelDomainWireMapper.FromWireEntityPosition(@event.EntityPosition ?? throw new InvalidOperationException("TrapConsumed event lacks position")),
 				@event.EntityKind,
@@ -419,6 +413,8 @@ public static class KernelWireMapper
 		return command.Kind switch
 		{
 			WireCommandKind.ItemSpawn => ItemSpawnWireMapper.FromWireCommand(command, operation, actor, epoch, authority, identity),
+			WireCommandKind.ActivateMercenaryRun => new ActivateMercenaryRunCommand(
+				operation, actor, epoch, authority, command.LayerIndex, identity.InstanceId),
 			// The container take-out is the SAME kernel relocation a pickup is — the item's
 			// place becomes the sender's carried inventory — and it maps to the same command
 			// for the same reason the use, the console write and the plain state report do:
@@ -591,4 +587,7 @@ public static class KernelWireMapper
 			_ => throw new ArgumentOutOfRangeException(nameof(command.Kind), command.Kind, "unknown wire command kind"),
 		};
 	}
+
+	private static WireEvent RunEventWire(WireEventKind kind, RunState run) =>
+		new() { Kind = kind, RunState = KernelDomainWireMapper.ToWireRun(run) };
 }

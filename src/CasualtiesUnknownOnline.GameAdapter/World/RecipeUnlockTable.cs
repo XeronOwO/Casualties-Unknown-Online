@@ -153,6 +153,11 @@ internal static class RecipeUnlockTable
 			return false;
 		}
 
+		// Only the untouched recipe needs the native activation cost. Preserve learned and saved costs.
+		if (scarf.INT == 99)
+		{
+			scarf.INT = 18;
+		}
 		scarf.specialKnown = true;
 		return true;
 	}

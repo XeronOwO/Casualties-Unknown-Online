@@ -19,6 +19,7 @@ public interface IWorldControl : IWorldSocialControl
 	IWorldBlockReportControl BlockReports { get; }
 
 	WorldStartParams? WorldParams { get; set; }
+	RunDecisionService Decisions { get; }
 
 	/// <summary>Host only: publish the world-start parameters as the generation baseline (captured at the host's click/boundary moment).</summary>
 	void PublishWorldParams(WorldStartParams parameters);

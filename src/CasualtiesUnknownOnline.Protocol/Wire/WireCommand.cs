@@ -111,4 +111,7 @@ public sealed class WireCommand
 	/// </summary>
 	[ProtoMember(31)]
 	public WireCommandKind RefusedKind { get; set; }
+
+	[ProtoMember(32)]
+	public int LayerIndex { get; set; }
 }

@@ -57,8 +57,6 @@ public class LobbyDomainResetTests
 		const ulong itemId = 555;
 		items.SendItemSpawned(itemId, new CharacterItemMsg { ItemId = "rock" }, default, default, 0f, freshItemDrop: false, angularVelocity: 0f);
 		arbitration.RegisterCarried(GuestId, [new CharacterItemMsg { ItemId = "bandage", InstanceId = 777 }]);
-		items.LayerModifierIndex = 3;
-		items.LayerModifierRandomState = [4, 5, 6];
 
 		Assert.True(items.IsWorldItemRegistered(itemId));
 		Assert.True(arbitration.GetTransferredItems(GuestId).Count == 1);
@@ -67,8 +65,6 @@ public class LobbyDomainResetTests
 
 		Assert.False(items.IsWorldItemRegistered(itemId), "the world table is session-scoped");
 		Assert.True(arbitration.GetTransferredItems(GuestId).Count == 0, "the transfer table is session-scoped");
-		Assert.True(items.LayerModifierIndex == -1, "the modifier projection must reset");
-		Assert.Null(items.LayerModifierRandomState);
 	}
 
 	[Fact]

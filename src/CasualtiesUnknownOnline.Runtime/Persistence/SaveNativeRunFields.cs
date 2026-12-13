@@ -37,12 +37,6 @@ public sealed class SaveNativeRunFields
 	public float SavedRunTime { get; init; }
 
 	/// <summary>
-	/// Host's live value at the cut. A mid-layer activation takes effect after
-	/// regeneration, alongside the saved recipes (SaveSystem.cs:495-499).
-	/// </summary>
-	public bool IsMercRun { get; init; }
-
-	/// <summary>
 	/// One row per entry of the game's recipe table, in table order. Written as a
 	/// list (not a dictionary) because the native write/read pair is positional.
 	/// </summary>

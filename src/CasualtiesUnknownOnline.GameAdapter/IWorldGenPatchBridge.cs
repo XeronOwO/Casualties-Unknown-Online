@@ -1,4 +1,6 @@
 using System.Collections;
+using CasualtiesUnknownOnline.GameState.Domains.World;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter;
@@ -17,6 +19,8 @@ internal interface IWorldGenPatchBridge
 {
 	/// <summary>The host: capture the world-start parameters and publish them as the generation baseline; the guest: apply the host's.</summary>
 	void OnWorldGenerate();
+	LayerModifierDecision.Status PollModifierDraw();
+	LayerModifierDraw ResolveModifierDraw(LayerModifierDraw native);
 
 	/// <summary>
 	/// Wrap the vanilla <c>WorldGenerateWorldBorders</c> iterator so the Game Adapter can distribute mod-bound structures after the vanilla worldgen has finished

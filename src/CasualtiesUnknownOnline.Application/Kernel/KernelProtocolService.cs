@@ -255,14 +255,14 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 	public void BroadcastStateStreamTo(IEnumerable<ulong> targets, WireStateStream stream, WirePayloadType payloadType, bool reliable = false) =>
 		_stateStreams.BroadcastStateStreamTo(targets, stream, payloadType, reliable);
 
-	public void SendItemStateStreamTo(ulong targetSteamId, IReadOnlyList<WireWorldItemState> items, WirePayloadType payloadType, bool reliable = true, int layerModifierIndex = 0, byte[]? layerModifierRandomState = null) =>
-		_stateStreams.SendItemStateStreamTo(targetSteamId, items, payloadType, reliable, layerModifierIndex, layerModifierRandomState);
+	public void SendItemStateStreamTo(ulong targetSteamId, IReadOnlyList<WireWorldItemState> items, WirePayloadType payloadType, bool reliable = true) =>
+		_stateStreams.SendItemStateStreamTo(targetSteamId, items, payloadType, reliable);
 
-	public void BroadcastItemStateStream(IReadOnlyList<WireWorldItemState> items, WirePayloadType payloadType, bool reliable = false, int layerModifierIndex = 0, byte[]? layerModifierRandomState = null) =>
-		_stateStreams.BroadcastItemStateStream(items, payloadType, reliable, layerModifierIndex, layerModifierRandomState);
+	public void BroadcastItemStateStream(IReadOnlyList<WireWorldItemState> items, WirePayloadType payloadType, bool reliable = false) =>
+		_stateStreams.BroadcastItemStateStream(items, payloadType, reliable);
 
-	public void BroadcastItemStateStreamTo(IEnumerable<ulong> targets, IReadOnlyList<WireWorldItemState> items, WirePayloadType payloadType, bool reliable = false, int layerModifierIndex = 0, byte[]? layerModifierRandomState = null) =>
-		_stateStreams.BroadcastItemStateStreamTo(targets, items, payloadType, reliable, layerModifierIndex, layerModifierRandomState);
+	public void BroadcastItemStateStreamTo(IEnumerable<ulong> targets, IReadOnlyList<WireWorldItemState> items, WirePayloadType payloadType, bool reliable = false) =>
+		_stateStreams.BroadcastItemStateStreamTo(targets, items, payloadType, reliable);
 
 	public void HandleFrame(ulong sender, ProtocolFrame frame)
 	{

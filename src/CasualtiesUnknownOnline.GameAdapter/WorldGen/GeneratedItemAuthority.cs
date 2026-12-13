@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -91,7 +90,6 @@ internal sealed class GeneratedItemAuthority(
 			return; // guests never enumerate — the host's snapshot is authoritative
 		}
 
-		RefreshLayerModifier();
 		if (_items.RestoredWorldItemsPending)
 		{
 			ReconcileRestoredItems();
@@ -142,18 +140,7 @@ internal sealed class GeneratedItemAuthority(
 		}
 
 		_items.PublishGeneratedItems(entries);
-		_log.LogInformation("[GenItems] host published {Ground} ground items (modifier {Modifier}).",
-			ground, _items.LayerModifierIndex);
-	}
-
-	/// <summary>
-	/// Snapshot the exact native state before Initialize so joining clients can apply the chosen effect directly.
-	/// </summary>
-	private void RefreshLayerModifier()
-	{
-		var modifierIndex = LayerModifier.availableModifiers.FirstOrDefault(m => m.active)?.modifierIndex ?? -1;
-		_items.LayerModifierIndex = modifierIndex;
-		_items.LayerModifierRandomState = LayerModifierApplyPatch.LastInitializationState;
+		_log.LogInformation("[GenItems] host published {Ground} ground items.", ground);
 	}
 
 	/// <summary>

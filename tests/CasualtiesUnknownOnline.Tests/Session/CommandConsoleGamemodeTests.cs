@@ -1,8 +1,11 @@
+using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
+using CasualtiesUnknownOnline.Runtime.Session.Permissions;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Xunit;
 using static CasualtiesUnknownOnline.Tests.Session.CommandConsoleTestSession;
 
@@ -100,6 +103,93 @@ public class CommandConsoleGamemodeTests
 		Assert.True(console.TryExecute("/gamemode creative"));
 		Assert.Contains(console.Lines, l => l.Text.Contains("Unknown mode 'creative'"));
 	}
+
+	[Fact]
+	public void ChineseGuest_RequiresGrantToEnter_ButCanLeaveAfterRevoke()
+	{
+		var stub = new StubSpectator();
+		var (host, guest) = ChineseSession(stub);
+		var admin = host.Services.GetRequiredService<ICommandControl>();
+		var player = guest.Services.GetRequiredService<ICommandControl>();
+		Assert.False(player.TryExecute($"/op {GuestId}"));
+		Assert.Contains("仅主机", player.Lines[^1].Text);
+		Assert.True(player.TryExecute("/gamemode spectator"));
+		Assert.Equal(ConsoleLineKind.Error, player.Lines[^1].Kind);
+		Assert.Contains("/op", player.Lines[^1].Text);
+		Assert.False(stub.IsSpectator);
+
+		Assert.True(admin.TryExecute($"/op {GuestId}"));
+		Assert.Contains($"已授予 {GuestId}", admin.Lines[^1].Text);
+		Assert.True(admin.TryExecute($"/op {GuestId}"));
+		Assert.Contains("重新同步", admin.Lines[^1].Text);
+		Assert.True(player.TryExecute("/gamemode spectator"));
+		Assert.Equal(ConsoleLineKind.Success, player.Lines[^1].Kind);
+		Assert.Contains("已切换至观战模式", player.Lines[^1].Text);
+		Assert.True(stub.IsSpectator);
+
+		Assert.True(admin.TryExecute($"/deop {GuestId}"));
+		Assert.Contains($"已撤销 {GuestId}", admin.Lines[^1].Text);
+		Assert.True(player.TryExecute("/gamemode survivor"));
+		Assert.Contains("已返回生存模式", player.Lines[^1].Text);
+		Assert.False(stub.IsSpectator);
+		Assert.True(player.TryExecute("/gamemode spectator"));
+		Assert.Equal(ConsoleLineKind.Error, player.Lines[^1].Kind);
+		Assert.False(stub.IsSpectator);
+	}
+
+	[Fact]
+	public void ChineseAdmin_RefusalsNameTheirCauseAndKeepThePublicEnglishFallback()
+	{
+		var (host, _) = ChineseSession();
+		var console = host.Services.GetRequiredService<ICommandControl>();
+		Assert.True(console.TryExecute($"/op {HostId}"));
+		Assert.Contains("主机在联机期间", console.Lines[^1].Text);
+		Assert.True(console.TryExecute("/op 0"));
+		Assert.Contains("不能为 0", console.Lines[^1].Text);
+		Assert.True(console.TryExecute("/op 9999"));
+		Assert.Contains("9999 尚未连接", console.Lines[^1].Text);
+		Assert.True(console.TryExecute($"/deop {GuestId}"));
+		Assert.Equal(ConsoleLineKind.Error, console.Lines[^1].Kind);
+		Assert.Contains($"{GuestId} 没有作弊指令权限", console.Lines[^1].Text);
+
+		var permissions = host.Services.GetRequiredService<CheatPermissions>();
+		Assert.False(permissions.Revoke(GuestId, out var refusal));
+		Assert.Equal($"{GuestId} does not hold the cheat verbs.", refusal);
+		Assert.True(permissions.Grant(GuestId, out var grant));
+		Assert.Empty(grant);
+	}
+
+	[Fact]
+	public void ChineseSpectator_UsesLocalizedUsageAndCameraResponses()
+	{
+		var stub = new StubSpectator { IsSpectator = true, IsWatching = true };
+		var (host, _) = ChineseSession(stub);
+		var console = host.Services.GetRequiredService<ICommandControl>();
+		Assert.True(console.TryExecute("/gamemode"));
+		Assert.Contains("当前为观战模式", console.Lines[^1].Text);
+		Assert.True(console.TryExecute("/spectate"));
+		Assert.Contains("用法：/spectate <选择器>", console.Lines[^1].Text);
+		Assert.True(console.TryExecute("/spectate freefly"));
+		Assert.Contains("用法：/spectate freefly", console.Lines[^1].Text);
+		Assert.True(console.TryExecute("/spectate freefly on"));
+		Assert.Contains("已开启自由镜头", console.Lines[^1].Text);
+		Assert.True(console.TryExecute("/spectate freefly off"));
+		Assert.Contains("已关闭自由镜头", console.Lines[^1].Text);
+		Assert.True(console.TryExecute("/spectate off"));
+		Assert.Contains("已停止跟随", console.Lines[^1].Text);
+		Assert.False(stub.IsWatching);
+	}
+
+	private static (TestNode Host, TestNode Guest) ChineseSession(StubSpectator? stub = null) =>
+		CreateSession(services =>
+		{
+			services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<LocalizationOptions>>(new MutableOptionsMonitor<LocalizationOptions>(new() { Language = "zh" })));
+			services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<HostRulesOptions>>(new MutableOptionsMonitor<HostRulesOptions>(new() { AllowMemberCheatVerbs = true })));
+			if (stub is not null)
+			{
+				Register(services, stub);
+			}
+		});
 
 	private static void Register(IServiceCollection services, StubSpectator stub) =>
 		services.Replace(ServiceDescriptor.Singleton<ISpectatorControl>(stub));

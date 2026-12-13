@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
@@ -46,6 +47,9 @@ public interface IWorldSaveControl
 	/// supersedes an earlier one at the same seam.
 	/// </summary>
 	bool TryRequestCut(WorldCutReason reason, out string? refusal);
+
+	/// <summary>The same structured refusal as an asynchronous write, with the original text available to logs.</summary>
+	bool TryRequestCut(WorldCutReason reason, out string? refusal, out ConsoleAnswerPart? explanation);
 
 	/// <summary>True = a cut is armed and waiting for the seam (or for in-flight state to resolve).</summary>
 	bool HasArmedCut { get; }

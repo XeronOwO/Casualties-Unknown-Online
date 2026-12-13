@@ -117,8 +117,7 @@ internal sealed class WorldSummoner(
 		{
 			return Refused(new GrantRefusal(
 				worldRefusal!,
-				"summon.answer.refused_position_unavailable",
-				worldRefusal ?? string.Empty));
+				"summon.answer.refused_not_in_world"));
 		}
 
 		var isItemDefinition = Item.GlobalItems?.ContainsKey(prefabId) == true;

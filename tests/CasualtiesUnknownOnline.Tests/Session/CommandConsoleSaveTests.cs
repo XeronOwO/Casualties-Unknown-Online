@@ -1,13 +1,19 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.Persistence;
 using CasualtiesUnknownOnline.Tests.Fakes;
+using CasualtiesUnknownOnline.Tests.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Xunit;
 using static CasualtiesUnknownOnline.Tests.Session.CommandConsoleTestSession;
 
@@ -65,6 +71,79 @@ public class CommandConsoleSaveTests
 
 		Assert.Equal([WorldCutReason.Command], saves.RequestedReasons);
 		Assert.DoesNotContain(console.Lines, line => line.Text.Contains("host-only", StringComparison.Ordinal));
+	}
+
+	[Fact]
+	public void Save_ReportsTheActualAuthorityAndRunRefusalsInChinese()
+	{
+		using var fixture = WorldSaveFixture.Create("console-save-refusals");
+		var console = ChineseConsole(fixture.Service);
+		Assert.True(console.TryExecute("/save"));
+		Assert.Equal("无法保存：房主尚未为本局创建 CUO 世界。", console.Lines[^1].Text);
+
+		fixture.Session.Role = SessionRole.Guest;
+		Assert.True(console.TryExecute("/save"));
+		Assert.Equal("无法保存：只有房主可以保存世界。", console.Lines[^1].Text);
+		Assert.Equal(ConsoleLineKind.Error, console.Lines[^1].Kind);
+		Assert.False(fixture.Service.HasArmedCut);
+	}
+
+	[Fact]
+	public void Save_TranslatesTheQueuedAndCommittedResultsAndKeepsTheArchiveDetailsInHistory()
+	{
+		using var fixture = WorldSaveFixture.Create("console-save-stored");
+		Assert.True(fixture.Service.TryBeginRun(isTutorial: false));
+		Assert.True(fixture.Kernel.TryStartRun(HostId, WorldSaveCaptureTests.Run(layerIndex: 3), out _, out _));
+		var console = ChineseConsole(fixture.Service);
+		Assert.True(console.TryExecute("/save"));
+		Assert.Contains("保存请求已排队", console.Lines[^1].Text);
+		var before = console.Lines.Count;
+
+		var report = Assert.IsType<WorldCutReport>(fixture.Service.TryCaptureArmedCut(null, frame: 1));
+		Assert.True(report.Captured, report.Describe());
+		var write = Assert.IsType<WorldCutWriteResult>(report.Write);
+		var output = console.Lines.Skip(before).ToArray();
+		var notice = Assert.Single(output, line => line.Notifiable);
+		Assert.Equal(ConsoleLineKind.Success, notice.Kind);
+		Assert.Equal($"已保存世界 {fixture.WorldId}（版本 {write.Revision}，层级 3）。", notice.Text);
+		Assert.Contains(output, line => !line.Notifiable && line.Text.Contains($"备份路径：{write.BackupPath}", StringComparison.Ordinal));
+		Assert.Contains(output, line => !line.Notifiable && line.Text.Contains("已保留 1 份备份", StringComparison.Ordinal));
+		Assert.All(report.DroppedStates, state => Assert.Contains(output, line => !line.Notifiable && line.Text == $"未写入存档：{state}"));
+	}
+
+	[Fact]
+	public void Save_WhenTheRunIsNotReady_ReportsTheFailureAfterQueuing()
+	{
+		using var fixture = WorldSaveFixture.Create("console-save-not-ready");
+		Assert.True(fixture.Service.TryBeginRun(isTutorial: false));
+		var console = ChineseConsole(fixture.Service);
+		Assert.True(console.TryExecute("/save"));
+		var before = console.Lines.Count;
+		var report = Assert.IsType<WorldCutReport>(fixture.Service.TryCaptureArmedCut(null, frame: 1));
+		Assert.Equal(WorldCutResult.Refused, report.Result);
+		var error = Assert.Single(console.Lines.Skip(before), line => line.Notifiable);
+		Assert.Equal(ConsoleLineKind.Error, error.Kind);
+		Assert.Equal("保存失败：本局的初始数据尚未就绪。", error.Text);
+	}
+
+	[Fact]
+	public void CutReport_PreservesTheUntranslatedDiagnosticsWithoutExtraNotifications()
+	{
+		var saves = new FakeWorldSaveControl();
+		var console = ChineseConsole(saves);
+		var before = console.Lines.Count;
+		saves.Raise(new WorldCutReport(WorldCutResult.Captured, WorldCutReason.MenuReturn, "w-1", "log summary", ["name-bob (1001, 2002)", "entry {42}"])
+		{
+			Write = WorldCutWriteResult.Captured(5, 2, 8, 3, 1, 2, "latest.cuoz"),
+			Retention = new BackupPruneResult([], [], ["locked.cuoz: Access denied"]),
+		});
+
+		var output = console.Lines.Skip(before).ToArray();
+		Assert.Equal(ConsoleLineKind.Success, Assert.Single(output, line => line.Notifiable).Kind);
+		Assert.Contains(output, line => !line.Notifiable && line.Text == "未写入存档：name-bob (1001, 2002)");
+		Assert.Contains(output, line => !line.Notifiable && line.Text == "未写入存档：entry {42}");
+		Assert.Contains(output, line => !line.Notifiable && line.Text == "无法清理旧备份：locked.cuoz: Access denied");
+		Assert.Contains(output, line => !line.Notifiable && line.Text.Contains("已校正 2 件成员物品的位置", StringComparison.Ordinal));
 	}
 
 	[Fact]
@@ -315,6 +394,15 @@ public class CommandConsoleSaveTests
 	}
 
 	private static ICommandControl FileConsole(TestNode node) => node.Services.GetRequiredService<ICommandControl>();
+	private static ICommandControl ChineseConsole(IWorldSaveControl saves)
+	{
+		var (host, _) = CreateSession(services =>
+		{
+			services.Replace(ServiceDescriptor.Singleton(saves));
+			services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<LocalizationOptions>>(new MutableOptionsMonitor<LocalizationOptions>(new() { Language = "zh" })));
+		});
+		return FileConsole(host);
+	}
 
 	/// <summary>A save control the console tests drive directly: it records what the console armed and lets a test raise the seam's answer.</summary>
 	internal sealed class FakeWorldSaveControl : IWorldSaveControl
@@ -356,8 +444,11 @@ public class CommandConsoleSaveTests
 
 		public bool TryBeginRun(bool isTutorial) => true;
 
-		public bool TryRequestCut(WorldCutReason reason, out string? refusal)
+		public bool TryRequestCut(WorldCutReason reason, out string? refusal) => TryRequestCut(reason, out refusal, out _);
+
+		public bool TryRequestCut(WorldCutReason reason, out string? refusal, out ConsoleAnswerPart? explanation)
 		{
+			explanation = null;
 			if (!CanArm)
 			{
 				refusal = Refusal;

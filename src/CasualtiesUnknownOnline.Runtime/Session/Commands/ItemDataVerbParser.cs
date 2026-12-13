@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using CasualtiesUnknownOnline.Runtime.Data;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
@@ -47,7 +48,7 @@ internal static class ItemDataVerbParser
 		verb?.ToLowerInvariant() is MergeOperation or ModifyOperation or RemoveOperation;
 
 	/// <summary><c>get</c>: a target and an OPTIONAL path that ends the line.</summary>
-	internal static bool TryParseGet(IReadOnlyList<string> tokens, out ItemDataGetRequest request, out string? error)
+	internal static bool TryParseGet(IReadOnlyList<string> tokens, out ItemDataGetRequest request, out GrantRefusal? error)
 	{
 		request = new ItemDataGetRequest(EmptyTarget, NbtPath.Root);
 		if (!TryParseTargetAndPath(tokens, requirePath: false, endAfterPath: true, out var target, out var path, out _, out error))
@@ -60,10 +61,10 @@ internal static class ItemDataVerbParser
 	}
 
 	/// <summary><c>merge</c>: a target and one compound; there is no path — the merge is into the state's root.</summary>
-	internal static bool TryParseMerge(IReadOnlyList<string> tokens, out ItemDataMergeRequest request, out string? error)
+	internal static bool TryParseMerge(IReadOnlyList<string> tokens, out ItemDataMergeRequest request, out GrantRefusal? error)
 	{
 		request = new ItemDataMergeRequest(EmptyTarget, SnbtCompound.Empty);
-		if (!ItemDataQueryParser.TryParseTarget(tokens, 0, out var target, out var next, out error))
+		if (!TryTarget(tokens, writing: true, out var target, out var next, out error))
 		{
 			return false;
 		}
@@ -75,7 +76,7 @@ internal static class ItemDataVerbParser
 
 		if (value is not SnbtCompound compound)
 		{
-			error = $"merge takes a compound, e.g. {{<key>:<value>}} — got {value.Kind}. Usage: {Usage}";
+			error = new GrantRefusal($"merge takes a compound, e.g. {{<key>:<value>}} — got {value.Kind}. Usage: {Usage}", "item.answer.expected_compound", "{Condition:0.5f}");
 			return false;
 		}
 
@@ -88,7 +89,7 @@ internal static class ItemDataVerbParser
 	/// the value. <c>value</c> is not spelled — there is no second source in CUO — so the state
 	/// follows the operation directly.
 	/// </summary>
-	internal static bool TryParseModify(IReadOnlyList<string> tokens, out ItemDataModifyRequest request, out string? error)
+	internal static bool TryParseModify(IReadOnlyList<string> tokens, out ItemDataModifyRequest request, out GrantRefusal? error)
 	{
 		request = new ItemDataModifyRequest(EmptyTarget, NbtPath.Root, SetOperation, 0, SnbtCompound.Empty);
 		if (!TryParseTargetAndPath(tokens, requirePath: true, endAfterPath: false, out var target, out var path, out var next, out error))
@@ -98,7 +99,7 @@ internal static class ItemDataVerbParser
 
 		if (next >= tokens.Count)
 		{
-			error = $"Usage: {Usage}";
+			error = MissingUsage();
 			return false;
 		}
 
@@ -110,7 +111,7 @@ internal static class ItemDataVerbParser
 				|| !int.TryParse(tokens[next], NumberStyles.Integer, CultureInfo.InvariantCulture, out index)
 				|| index < 0)
 			{
-				error = $"insert needs a list index (0 or more) before the value. Usage: {Usage}";
+				error = new GrantRefusal($"insert needs a list index (0 or more) before the value. Usage: {Usage}", "data.syntax.insert_index");
 				return false;
 			}
 
@@ -118,7 +119,7 @@ internal static class ItemDataVerbParser
 		}
 		else if (operation is not (SetOperation or MergeOperation or AppendOperation or PrependOperation))
 		{
-			error = $"'{operation}' is not a modify operation — the operations are set, merge, append, prepend and insert <n>. Usage: {Usage}";
+			error = new GrantRefusal($"'{operation}' is not a modify operation — the operations are set, merge, append, prepend and insert <n>. Usage: {Usage}", "data.syntax.operation", operation);
 			return false;
 		}
 
@@ -132,7 +133,7 @@ internal static class ItemDataVerbParser
 	}
 
 	/// <summary><c>remove</c>: a target and ONE required path, and nothing after it.</summary>
-	internal static bool TryParseRemove(IReadOnlyList<string> tokens, out ItemDataRemoveRequest request, out string? error)
+	internal static bool TryParseRemove(IReadOnlyList<string> tokens, out ItemDataRemoveRequest request, out GrantRefusal? error)
 	{
 		request = new ItemDataRemoveRequest(EmptyTarget, NbtPath.Root);
 		if (!TryParseTargetAndPath(tokens, requirePath: true, endAfterPath: true, out var target, out var path, out _, out error))
@@ -151,12 +152,12 @@ internal static class ItemDataVerbParser
 		out ItemDataQuery target,
 		out NbtPath path,
 		out int next,
-		out string? error)
+		out GrantRefusal? error)
 	{
 		target = EmptyTarget;
 		path = NbtPath.Root;
 		error = null;
-		if (!ItemDataQueryParser.TryParseTarget(tokens, 0, out target, out next, out error))
+		if (!TryTarget(tokens, writing: requirePath, out target, out next, out error))
 		{
 			return false;
 		}
@@ -168,45 +169,61 @@ internal static class ItemDataVerbParser
 				return true;
 			}
 
-			error = $"This verb needs a path into the item's state. Usage: {Usage}";
+			error = new GrantRefusal($"This verb needs a path into the item's state. Usage: {Usage}", "data.syntax.missing_path");
 			return false;
 		}
 
 		if (!NbtPathParser.TryParse(tokens[next], out path, out var pathError))
 		{
-			error = $"The path is not an NBT path: {pathError}";
+			error = new GrantRefusal($"The path is not an NBT path: {pathError}", "data.syntax.path", tokens[next]);
 			return false;
 		}
 
 		next++;
 		if (endAfterPath && next < tokens.Count)
 		{
-			error = $"Usage: {Usage}";
+			error = MissingUsage();
 			return false;
 		}
 
 		return true;
 	}
 
-	private static bool TryParseOne(IReadOnlyList<string> tokens, out SnbtValue value, out string? error)
+	private static GrantRefusal MissingUsage() => new GrantRefusal($"Usage: {Usage}", "console.hint.usage");
+
+	private static bool TryTarget(IReadOnlyList<string> tokens, bool writing, out ItemDataQuery target, out int next, out GrantRefusal? error)
+	{
+		if (ItemDataQueryParser.TryParseTarget(tokens, 0, out target, out next, out var reason))
+		{
+			error = null;
+			return true;
+		}
+
+		error = writing
+			? new GrantRefusal($"Invalid write target '{tokens[0]}'. Usage: {Usage}", "data.syntax.write_target", tokens[0])
+			: new GrantRefusal(reason!, "data.syntax.target", tokens[0]);
+		return false;
+	}
+
+	private static bool TryParseOne(IReadOnlyList<string> tokens, out SnbtValue value, out GrantRefusal? error)
 	{
 		value = SnbtCompound.Empty;
 		error = null;
 		if (tokens.Count == 0)
 		{
-			error = $"A state is missing. Usage: {Usage}";
+			error = new GrantRefusal($"A state is missing. Usage: {Usage}", "data.syntax.missing_value");
 			return false;
 		}
 
 		if (tokens.Count > 1)
 		{
-			error = $"Usage: {Usage}";
+			error = MissingUsage();
 			return false;
 		}
 
-		if (!SnbtParser.TryParse(tokens[0], out value, out var parseError))
+		if (!SnbtParser.TryParse(tokens[0], out value, out var parseError, out var position, out var issue))
 		{
-			error = $"The state is not SNBT: {parseError}";
+			error = ItemStateText.SyntaxRefusal(parseError!, position, issue);
 			return false;
 		}
 

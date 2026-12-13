@@ -1,4 +1,5 @@
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Session.Content;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -9,13 +10,13 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// </summary>
 internal static class ItemDefinitionId
 {
-	internal static bool TryParse(string token, out ContentId? address, out string? error)
+	internal static bool TryParse(string token, out ContentId? address, out GrantRefusal? error)
 	{
 		address = null;
 		error = null;
 		if (string.IsNullOrWhiteSpace(token))
 		{
-			error = "No item id was given.";
+			error = new GrantRefusal("No item id was given.", "item.answer.refused_no_definition_id");
 			return false;
 		}
 
@@ -26,7 +27,7 @@ internal static class ItemDefinitionId
 
 		if (!ContentId.TryParse(token, out var id))
 		{
-			error = $"'{token}' is not a namespaced id — the form is namespace:path, e.g. cu:bandage.";
+			error = new GrantRefusal($"'{token}' is not a namespaced id — the form is namespace:path, e.g. cu:bandage.", "item.answer.invalid_address", token);
 			return false;
 		}
 

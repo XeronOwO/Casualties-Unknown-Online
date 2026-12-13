@@ -39,45 +39,42 @@ internal sealed class SpectatorCommands(
 		{
 			// The camera lives in the game adapter: a process without one has nothing to point, and saying so
 			// beats a command that looks like it worked.
-			return ConsoleAnswer.Refused("Watching is not available on this client: no game adapter is attached.");
+			return ConsoleAnswer.Refused("Watching is not available on this client: no game adapter is attached.", "spectator.answer.no_adapter");
 		}
 
 		if (args.Count < 2)
 		{
-			return ConsoleAnswer.Refused("Usage: /spectate <selector> | /spectate off");
+			return ConsoleAnswer.Refused("Usage: /spectate <selector> | /spectate off | /spectate freefly on|off", "console.hint.usage");
 		}
 
 		if (string.Equals(args[1], "freefly", StringComparison.OrdinalIgnoreCase))
 		{
-			if (args.Count < 3)
+			var wanted = args.Count >= 3 && string.Equals(args[2], "on", StringComparison.OrdinalIgnoreCase);
+			if (args.Count < 3 || (!wanted && !string.Equals(args[2], "off", StringComparison.OrdinalIgnoreCase)))
 			{
-				return ConsoleAnswer.Refused("Usage: /spectate freefly on | /spectate freefly off");
-			}
-
-			var wanted = string.Equals(args[2], "on", StringComparison.OrdinalIgnoreCase);
-			if (!wanted && !string.Equals(args[2], "off", StringComparison.OrdinalIgnoreCase))
-			{
-				return ConsoleAnswer.Refused("Usage: /spectate freefly on | /spectate freefly off");
+				return ConsoleAnswer.Refused("Usage: /spectate freefly on | /spectate freefly off", "spectator.answer.usage_freefly");
 			}
 
 			if (!spectator.TrySetFreeFly(wanted))
 			{
-				return ConsoleAnswer.Refused("This client is not watching anyone, so there is no camera to switch.");
+				return ConsoleAnswer.Refused("This client is not watching anyone, so there is no camera to switch.", "spectator.answer.no_camera");
 			}
 
-			return ConsoleAnswer.Ok(wanted ? "Free camera on." : "Free camera off.");
+			return wanted
+				? ConsoleAnswer.Ok("Free camera on.", "spectator.answer.freefly_on")
+				: ConsoleAnswer.Ok("Free camera off.", "spectator.answer.freefly_off");
 		}
 
 		if (string.Equals(args[1], "off", StringComparison.OrdinalIgnoreCase))
 		{
 			if (!spectator.IsWatching)
 			{
-				return ConsoleAnswer.Ok("Not watching anyone.");
+				return ConsoleAnswer.Ok("Not watching anyone.", "spectator.answer.not_watching");
 			}
 
 			spectator.StopWatching();
 			_log.LogInformation("[Command] /spectate off: back to the death screen.");
-			return ConsoleAnswer.Ok("Stopped watching.");
+			return ConsoleAnswer.Ok("Stopped watching.", "spectator.answer.stopped");
 		}
 
 		var targets = CommandPlayerTargets.Resolve(_session, _entities, args[1]);

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.HostRules;
@@ -125,6 +126,21 @@ public static class HostRuleValueText
 		value = "";
 		error = $"Host rule '{row.Name}' has no value shape.";
 		return false;
+	}
+
+	/// <summary>Only grammar literals travel. Both the typing client and the host can reject the same value.</summary>
+	internal static ConsoleAnswer RefuseValue(HostRuleCensus.Row row, string text, string? error)
+	{
+		var fallback = $"Game rule {row.Name}: {error}";
+		var choices = Choices(row);
+		if (choices.Count > 0)
+		{
+			return ConsoleAnswer.Refused(fallback, "rules.answer.refused_choice", row.Name, text, string.Join(", ", choices));
+		}
+
+		return row.Range is { } range
+			? ConsoleAnswer.Refused(fallback, "rules.answer.refused_number", row.Name, text, FormatNumber(range.Minimum), FormatNumber(range.Maximum))
+			: ConsoleAnswer.Refused(fallback, "rules.answer.refused_value", row.Name);
 	}
 
 	/// <summary>The value in force, in the form a write of the same value would accept.</summary>

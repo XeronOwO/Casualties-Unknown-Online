@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Data;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -19,14 +20,12 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// `/data modify` accept.
 /// </para>
 /// </summary>
-internal static class ItemDataRenderer
+internal sealed class ItemDataRenderer(ILocalizationService localization)
 {
-	/// <summary>
-	/// One line per item a body holds, in slot order, each with its state document. The HEADER is the caller's: it is the one
-	/// sentence in this answer, so it travels as a catalogue key and is rendered in the reader's language before it arrives.
-	/// The item lines themselves are data — identity, slot and the state document — and are not prose.
-	/// </summary>
-	internal static string List(string header, IReadOnlyList<ItemState> items, IReadOnlyList<SnbtValue> documents)
+	private readonly ILocalizationService _localization = localization;
+
+	/// <summary>One line per held item, in slot order. Only labels are translated; the document stays canonical.</summary>
+	internal string List(string header, IReadOnlyList<ItemState> items, IReadOnlyList<SnbtValue> documents)
 	{
 		var builder = new StringBuilder(header);
 		for (var i = 0; i < items.Count; i++)
@@ -38,7 +37,7 @@ internal static class ItemDataRenderer
 	}
 
 	/// <summary>One item's line in a listing: its identity, where it sits, and its state in the canonical form.</summary>
-	internal static string ListLine(ItemState item, SnbtValue document) =>
+	private string ListLine(ItemState item, SnbtValue document) =>
 		$"#{item.Identity.InstanceId} {item.Identity.DefinitionId} [{Slot(item)}] {SnbtWriter.Write(document)}";
 
 	/// <summary>
@@ -46,19 +45,19 @@ internal static class ItemDataRenderer
 	/// direct contents by id (a nested item is read by its own id — contents are their own
 	/// rows, not part of this document).
 	/// </summary>
-	internal static string One(ItemState item, SnbtValue document, IReadOnlyList<ItemState> all)
+	internal string One(ItemState item, SnbtValue document, IReadOnlyList<ItemState> all)
 	{
 		var builder = new StringBuilder();
 		builder.Append('#').Append(item.Identity.InstanceId)
 			.Append(' ').Append(item.Identity.DefinitionId)
 			.Append(" [").Append(LocationOf(item)).Append(']')
-			.Append(" revision ").Append(item.Revision)
+			.Append(' ').Append(_localization.Format("data.item.revision", item.Revision))
 			.Append('\n').Append(SnbtWriter.Write(document));
 
 		var contents = Children(item, all);
 		if (contents.Count > 0)
 		{
-			builder.Append("\ncontents (").Append(contents.Count).Append("):");
+			builder.Append('\n').Append(_localization.Format("data.item.contents", contents.Count));
 			foreach (var child in contents)
 			{
 				builder.Append(" #").Append(child.Identity.InstanceId).Append(' ').Append(child.Identity.DefinitionId);
@@ -76,12 +75,40 @@ internal static class ItemDataRenderer
 	internal static string PathFailure(ItemState item, NbtPath path, string reason) =>
 		$"#{item.Identity.InstanceId} {item.Identity.DefinitionId}: {path.Text} — {reason}";
 
+	internal string PathError(SnbtTreeIssue issue) => issue switch
+	{
+		SnbtTreeIssue.MissingKey e => _localization.Format("data.tree.missing_key", Parent(e.Parent), e.Key,
+			e.Keys.Length == 0 ? _localization.T("data.tree.no_keys") : e.Keys)
+			+ (e.Setting ? _localization.T("data.tree.set_hint") : ""),
+		SnbtTreeIssue.NeedsCompound e => _localization.Format("data.tree.needs_compound", Parent(e.Parent), Kind(e.Actual), e.Key),
+		SnbtTreeIssue.NeedsList e => _localization.Format("data.tree.needs_list", Parent(e.Parent), Kind(e.Actual), e.Index),
+		SnbtTreeIssue.InvalidIndex e => _localization.Format("data.tree.invalid_index", Parent(e.Parent), e.Count, e.Index),
+		SnbtTreeIssue.InvalidInsert e => _localization.Format("data.tree.invalid_insert", Parent(e.Path), e.Count, e.Index),
+		SnbtTreeIssue.MergeTarget e => _localization.Format("data.tree.merge_target", Parent(e.Path), Kind(e.Actual)),
+		SnbtTreeIssue.InsertTarget e => _localization.Format("data.tree.insert_target", Parent(e.Path), Kind(e.Actual)),
+		SnbtTreeIssue.RemoveRoot => _localization.T("data.tree.remove_root"),
+		_ => _localization.T("data.tree.unsupported"),
+	};
+
+	private string Parent(string path) => path.Length == 0 ? _localization.T("data.tree.root") : $"'{path}'";
+
+	internal string Kind(SnbtValue value) => value switch
+	{
+		SnbtBool => _localization.T("data.kind.bool"),
+		SnbtCompound => _localization.T("data.kind.compound"),
+		SnbtFloat => _localization.T("data.kind.number"),
+		SnbtInteger => _localization.T("data.kind.integer"),
+		SnbtList => _localization.T("data.kind.list"),
+		SnbtString => _localization.T("data.kind.string"),
+		_ => value.Kind,
+	};
+
 	/// <summary>
 	/// One write command's answer: the item, one "path before -> after" clause per change,
 	/// and the one consequence a condition at 0 carries. Kept here rather than built in the
 	/// command so the exact wording is unit-pinned.
 	/// </summary>
-	internal static string Wrote(CharacterItemMsg item, IReadOnlyList<string> changes, bool awaitingHost, string? note)
+	internal string Wrote(CharacterItemMsg item, IReadOnlyList<string> changes, bool awaitingHost, string? note)
 	{
 		var builder = new StringBuilder();
 		builder.Append('#').Append(item.InstanceId).Append(' ').Append(item.ItemId).Append(": ");
@@ -95,9 +122,9 @@ internal static class ItemDataRenderer
 			builder.Append(changes[i]);
 		}
 
-		builder.Append(awaitingHost
-			? " — written here and reported to the host, which judges a member's write by its own rule; a refusal puts the old value back and says so in this console."
-			: " — written and reported as this client's own item state.");
+		builder.Append(" — ").Append(awaitingHost
+			? _localization.T("data.write.awaiting_host")
+			: _localization.T("data.write.applied"));
 
 		if (note is not null)
 		{
@@ -111,24 +138,24 @@ internal static class ItemDataRenderer
 	internal static string Document(SnbtValue document) => SnbtWriter.Write(document);
 
 	/// <summary>The short form for a listing: which slot or limb of its owner the item sits in.</summary>
-	private static string Slot(ItemState item) => item.Location.Kind switch
+	private string Slot(ItemState item) => item.Location.Kind switch
 	{
-		ItemLocationKind.Carried when item.Data.SlotIndex >= 0 => $"slot {item.Data.SlotIndex}",
-		ItemLocationKind.Carried => "carried",
-		ItemLocationKind.Applied => $"limb {item.Location.LimbIndex}",
+		ItemLocationKind.Carried when item.Data.SlotIndex >= 0 => _localization.Format("data.item.slot", item.Data.SlotIndex),
+		ItemLocationKind.Carried => _localization.T("data.item.carried"),
+		ItemLocationKind.Applied => _localization.Format("data.item.limb", item.Location.LimbIndex),
 		_ => LocationOf(item),
 	};
 
 	/// <summary>The full form for one item: where it is, and whose it is when somebody owns it.</summary>
-	internal static string LocationOf(ItemState item) => item.Location.Kind switch
+	internal string LocationOf(ItemState item) => item.Location.Kind switch
 	{
 		ItemLocationKind.Carried when item.Data.SlotIndex >= 0 =>
-			$"carried by {item.Location.Owner.Value}, slot {item.Data.SlotIndex}",
-		ItemLocationKind.Carried => $"carried by {item.Location.Owner.Value}",
-		ItemLocationKind.Contained => $"inside #{item.Location.ParentItemId}",
-		ItemLocationKind.Applied => $"applied to {item.Location.Owner.Value}, limb {item.Location.LimbIndex}",
-		ItemLocationKind.World => $"world ({Number(item.Location.X)}, {Number(item.Location.Y)})",
-		ItemLocationKind.Terminal => "terminal (destroyed or consumed)",
+			_localization.Format("data.item.carried_slot", item.Location.Owner.Value, item.Data.SlotIndex),
+		ItemLocationKind.Carried => _localization.Format("data.item.carried_by", item.Location.Owner.Value),
+		ItemLocationKind.Contained => _localization.Format("data.item.contained", item.Location.ParentItemId),
+		ItemLocationKind.Applied => _localization.Format("data.item.applied", item.Location.Owner.Value, item.Location.LimbIndex),
+		ItemLocationKind.World => _localization.Format("data.item.world", Number(item.Location.X), Number(item.Location.Y)),
+		ItemLocationKind.Terminal => _localization.T("data.item.terminal"),
 		_ => item.Location.Kind.ToString(),
 	};
 

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Networking;
 using Microsoft.Extensions.Logging;
 
@@ -95,6 +97,13 @@ public sealed class CheatPermissions : ISessionReset, IDisposable
 	/// </summary>
 	public bool Grant(ulong steamId, out string refusal)
 	{
+		var granted = TryGrant(steamId, out var answer);
+		refusal = answer.Text ?? "";
+		return granted;
+	}
+
+	internal bool TryGrant(ulong steamId, out ConsoleAnswer refusal)
+	{
 		if (!CanEdit(steamId, out refusal))
 		{
 			return false;
@@ -104,20 +113,27 @@ public sealed class CheatPermissions : ISessionReset, IDisposable
 		{
 			if (Array.IndexOf(_granted, steamId) >= 0)
 			{
-				refusal = $"{steamId} already holds the cheat verbs.";
+				refusal = ConsoleAnswer.Refused($"{steamId} already holds the cheat verbs.", "admin.answer.already_granted", steamId.ToString(CultureInfo.InvariantCulture));
 				return false;
 			}
 
 			_granted = Sorted([.. _granted, steamId]);
 		}
 
-		refusal = "";
+		refusal = ConsoleAnswer.Silent;
 		_log.LogInformation("[Cheat] granted the cheat verbs to {SteamId} — the roster now names {Count} member(s).", steamId, Granted.Count);
 		return true;
 	}
 
 	/// <summary>Host only: remove one member from the roster. Refused by name when it holds no grant.</summary>
 	public bool Revoke(ulong steamId, out string refusal)
+	{
+		var revoked = TryRevoke(steamId, out var answer);
+		refusal = answer.Text ?? "";
+		return revoked;
+	}
+
+	internal bool TryRevoke(ulong steamId, out ConsoleAnswer refusal)
 	{
 		if (!CanEdit(steamId, out refusal))
 		{
@@ -128,7 +144,7 @@ public sealed class CheatPermissions : ISessionReset, IDisposable
 		{
 			if (Array.IndexOf(_granted, steamId) < 0)
 			{
-				refusal = $"{steamId} does not hold the cheat verbs.";
+				refusal = ConsoleAnswer.Refused($"{steamId} does not hold the cheat verbs.", "admin.answer.not_granted", steamId.ToString(CultureInfo.InvariantCulture));
 				return false;
 			}
 
@@ -144,7 +160,7 @@ public sealed class CheatPermissions : ISessionReset, IDisposable
 			_granted = [.. kept];
 		}
 
-		refusal = "";
+		refusal = ConsoleAnswer.Silent;
 		_log.LogInformation("[Cheat] revoked the cheat verbs from {SteamId} — the roster now names {Count} member(s).", steamId, Granted.Count);
 		return true;
 	}
@@ -177,39 +193,39 @@ public sealed class CheatPermissions : ISessionReset, IDisposable
 	/// case is answered before it), and it must be HANDSHAKEN: a peer still completing
 	/// its handshake has no identity this session has admitted yet.
 	/// </summary>
-	private bool CanEdit(ulong steamId, out string refusal)
+	private bool CanEdit(ulong steamId, out ConsoleAnswer refusal)
 	{
 		if (_session.Role != SessionRole.Host || !_session.SessionActive)
 		{
-			refusal = "Only the host edits the cheat roster, and only while its session runs.";
+			refusal = ConsoleAnswer.Refused("Only the host edits the cheat roster, and only while its session runs.", "admin.answer.host_session");
 			return false;
 		}
 
 		if (_transport.IsIpDirect)
 		{
-			refusal = "This session is IP-direct: a peer is known by the logical id its own connection registered, not by an account, so a grant keyed on it would follow a connection rather than a person. Cheat permission is not granted in an IP-direct session.";
+			refusal = ConsoleAnswer.Refused("This session is IP-direct: a peer is known by the logical id its own connection registered, not by an account, so a grant keyed on it would follow a connection rather than a person. Cheat permission is not granted in an IP-direct session.", "admin.answer.ip_direct");
 			return false;
 		}
 
 		if (steamId == _session.LocalSteamId)
 		{
-			refusal = "The host's own cheat permission is the online switch: it is on while the session runs, and the roster does not change it.";
+			refusal = ConsoleAnswer.Refused("The host's own cheat permission is the online switch: it is on while the session runs, and the roster does not change it.", "admin.answer.host_implicit");
 			return false;
 		}
 
 		if (steamId == 0)
 		{
-			refusal = "Player 0 is nobody — name a member.";
+			refusal = ConsoleAnswer.Refused("Player 0 is nobody — name a member.", "admin.answer.invalid_zero");
 			return false;
 		}
 
 		if (!_session.TryGetMember(steamId, out var member) || !member.Handshaken)
 		{
-			refusal = $"{steamId} is not a handshaken member of this session.";
+			refusal = ConsoleAnswer.Refused($"{steamId} is not a handshaken member of this session.", "admin.answer.not_connected", steamId.ToString(CultureInfo.InvariantCulture));
 			return false;
 		}
 
-		refusal = "";
+		refusal = ConsoleAnswer.Silent;
 		return true;
 	}
 

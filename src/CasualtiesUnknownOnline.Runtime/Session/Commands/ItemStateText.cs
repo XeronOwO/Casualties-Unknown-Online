@@ -1,4 +1,6 @@
+using System.Globalization;
 using CasualtiesUnknownOnline.Runtime.Data;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
@@ -23,7 +25,7 @@ internal static class ItemStateText
 	/// Parses one state argument. Null or empty means "the prefab's own captured state"; anything else must be a
 	/// compound. <paramref name="canonical"/> is the text that travels, and it is what a lenient reader compares.
 	/// </summary>
-	internal static bool TryParse(string? text, out SnbtCompound? state, out string canonical, out string? error)
+	internal static bool TryParse(string? text, out SnbtCompound? state, out string canonical, out GrantRefusal? error)
 	{
 		state = null;
 		canonical = "";
@@ -35,19 +37,19 @@ internal static class ItemStateText
 
 		if (text.Length > MaxLength)
 		{
-			error = $"the state is {text.Length} character(s); at most {MaxLength} are accepted.";
+			error = TooLong(text.Length);
 			return false;
 		}
 
-		if (!SnbtParser.TryParse(text, out var value, out var parseError))
+		if (!SnbtParser.TryParse(text, out var value, out var parseError, out var position, out var issue))
 		{
-			error = $"The state is not SNBT: {parseError}";
+			error = SyntaxRefusal(parseError!, position, issue);
 			return false;
 		}
 
 		if (value is not SnbtCompound compound)
 		{
-			error = $"The state is a compound, e.g. {{<key>:<value>}} — got {value.Kind}.";
+			error = new GrantRefusal($"The state is a compound, e.g. {{<key>:<value>}} — got {value.Kind}.", "item.answer.expected_compound", "{Condition:0.5f}");
 			return false;
 		}
 
@@ -56,10 +58,35 @@ internal static class ItemStateText
 
 		if (canonical.Length > MaxLength)
 		{
-			error = $"the state is {canonical.Length} character(s) in canonical form; at most {MaxLength} are accepted.";
+			error = TooLong(canonical.Length);
 			return false;
 		}
 
 		return true;
+	}
+
+	private static GrantRefusal TooLong(int length) => new GrantRefusal(
+		$"the state is {length} character(s); at most {MaxLength} are accepted.", "item.answer.state_too_long",
+		length.ToString(CultureInfo.InvariantCulture), MaxLength.ToString(CultureInfo.InvariantCulture));
+
+	internal static GrantRefusal SyntaxRefusal(string error, int position, SnbtSyntaxIssue issue)
+	{
+		var text = $"The state is not SNBT: {error}";
+		var at = position.ToString(CultureInfo.InvariantCulture);
+		return issue switch
+		{
+			SnbtSyntaxIssue.Key => new GrantRefusal(text, "item.answer.snbt_key", at),
+			SnbtSyntaxIssue.DuplicateKey => new GrantRefusal(text, "item.answer.snbt_duplicate", at),
+			SnbtSyntaxIssue.Colon => new GrantRefusal(text, "item.answer.snbt_colon", at),
+			SnbtSyntaxIssue.CompoundSeparator => new GrantRefusal(text, "item.answer.snbt_compound_separator", at, "}"),
+			SnbtSyntaxIssue.ListSeparator => new GrantRefusal(text, "item.answer.snbt_list_separator", at),
+			SnbtSyntaxIssue.Number => new GrantRefusal(text, "item.answer.snbt_number", at),
+			SnbtSyntaxIssue.QuotedString => new GrantRefusal(text, "item.answer.snbt_quoted", at),
+			SnbtSyntaxIssue.TypedArray => new GrantRefusal(text, "item.answer.snbt_array", at),
+			SnbtSyntaxIssue.Operation => new GrantRefusal(text, "item.answer.snbt_operation", at),
+			SnbtSyntaxIssue.Depth => new GrantRefusal(text, "item.answer.snbt_depth", at, SnbtParser.MaxDepth.ToString(CultureInfo.InvariantCulture)),
+			SnbtSyntaxIssue.TrailingText => new GrantRefusal(text, "item.answer.snbt_trailing", at),
+			_ => new GrantRefusal(text, "item.answer.snbt_value", at),
+		};
 	}
 }

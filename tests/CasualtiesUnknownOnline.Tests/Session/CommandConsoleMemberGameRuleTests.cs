@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Configuration;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -35,6 +36,51 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class CommandConsoleMemberGameRuleTests
 {
 	private const string InForceAnswer = "Game rule remote_backpack_access is now set to: unconscious_or_dead.";
+
+	[Theory]
+	[InlineData("en", "zh")]
+	[InlineData("zh", "en")]
+	public void EachReaderCanRenderTheSameRuleChangeInItsOwnLanguage(string hostLanguage, string guestLanguage)
+	{
+		var (host, guest, _, _, _) = CreateSession(switchOpen: true, grant: true, hostLanguage: hostLanguage, guestLanguage: guestLanguage);
+		foreach (var node in new[] { host, guest })
+		{
+			Run(node, "/gamerule remote_backpack_access unconscious_or_dead");
+			var line = node.Services.GetRequiredService<ICommandControl>().Lines[^1];
+			Assert.Equal(ConsoleLineKind.Success, line.Kind);
+			Assert.Equal("rules.answer.now", line.Key);
+			Assert.Equal(["remote_backpack_access", "unconscious_or_dead"], line.Args);
+			var reader = node.Services.GetRequiredService<ILocalizationService>();
+			Assert.Equal(node == host ? hostLanguage : guestLanguage, reader.Language);
+			var expected = reader.Language == "zh" ? "游戏规则 remote_backpack_access 现在被设为：unconscious_or_dead。" : InForceAnswer;
+			Assert.Equal(expected, line.Text);
+		}
+	}
+
+	[Fact]
+	public void ARejectedWriteIsAnErrorOnBothConsoles_WithoutEnglishInsideTheTranslation()
+	{
+		var (host, guest, _, _, _) = CreateSession(switchOpen: true, grant: true, editorRefusal: "storage unavailable", hostLanguage: "zh", guestLanguage: "zh");
+		foreach (var node in new[] { host, guest })
+		{
+			Run(node, "/gamerule pvp_enabled true");
+			var line = node.Services.GetRequiredService<ICommandControl>().Lines[^1];
+			Assert.Equal(ConsoleLineKind.Error, line.Kind);
+			Assert.Equal("rules.answer.refused_write", line.Key);
+			Assert.Equal("pvp_enabled", Assert.Single(line.Args!));
+			Assert.Equal("无法保存配置，游戏规则 pvp_enabled 未更改。", line.Text);
+		}
+	}
+
+	[Theory]
+	[InlineData("remote_backpack_access maybe", "可用值：allow, unconscious_or_dead, deny")]
+	[InlineData("piggyback_weight_multiplier 5", "请输入 0 到 3 之间的数字")]
+	public void InvalidValuesKeepGrammarLiteralsButTranslateTheReason(string arguments, string expected)
+	{
+		var (_, guest, editor, _, _) = CreateSession(switchOpen: true, grant: true, guestLanguage: "zh");
+		Assert.Contains(expected, Run(guest, "/gamerule " + arguments));
+		Assert.Empty(editor.Applied);
+	}
 
 	[Fact]
 	public void Member_SetsARule_TheHostWritesItAndTheAnswerPrints()
@@ -154,7 +200,7 @@ public class CommandConsoleMemberGameRuleTests
 
 		var answer = Run(guest, "/gamerule remote_backpack_access unconscious_or_dead");
 
-		Assert.Contains("the host's cheat roster does not name you", answer);
+		Assert.Contains("The host's cheat roster does not name you", answer);
 		Assert.Empty(hostEditor.Applied);
 	}
 
@@ -205,7 +251,7 @@ public class CommandConsoleMemberGameRuleTests
 
 		var answer = Run(guest, "/gamerule remote_backpack_access unconscious_or_dead");
 
-		Assert.Contains("the host's cheat switch", answer);
+		Assert.Contains("The host's cheat switch", answer);
 		Assert.Empty(hostEditor.Applied);
 	}
 
@@ -345,7 +391,9 @@ public class CommandConsoleMemberGameRuleTests
 		bool announceSwitch = true,
 		bool hostInWorld = true,
 		string? inForceAfterWrite = null,
-		string? editorRefusal = null)
+		string? editorRefusal = null,
+		string hostLanguage = "en",
+		string guestLanguage = "en")
 	{
 		var rules = new MutableOptionsMonitor<HostRulesOptions>(new HostRulesOptions { AllowMemberCheatVerbs = switchOpen });
 		var respawn = new MutableOptionsMonitor<RespawnOptions>(new RespawnOptions());
@@ -372,9 +420,14 @@ public class CommandConsoleMemberGameRuleTests
 				services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<HostRulesOptions>>(rules));
 				services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<RespawnOptions>>(respawn));
 				services.Replace(ServiceDescriptor.Singleton<IHostRulesEditor>(hostEditor));
+				services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<LocalizationOptions>>(new MutableOptionsMonitor<LocalizationOptions>(new() { Language = hostLanguage })));
 			},
 			swallowHostToGuest: swallowed,
-			guestRegistrations: services => services.Replace(ServiceDescriptor.Singleton<IHostRulesEditor>(guestEditor)));
+			guestRegistrations: services =>
+			{
+				services.Replace(ServiceDescriptor.Singleton<IHostRulesEditor>(guestEditor));
+				services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<LocalizationOptions>>(new MutableOptionsMonitor<LocalizationOptions>(new() { Language = guestLanguage })));
+			});
 		if (hostInWorld)
 		{
 			MarkInWorld(host);

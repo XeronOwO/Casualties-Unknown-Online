@@ -53,7 +53,7 @@ internal sealed class CheatAdminCommands(
 
 		if (grant)
 		{
-			if (!_permissions.Grant(steamId, out var grantRefusal))
+			if (!_permissions.TryGrant(steamId, out var grantRefusal))
 			{
 				// The one refusal that still re-announces: "already holds" is exactly the
 				// case a MEMBER may be holding a stale CLOSED list (the announcement that
@@ -69,22 +69,22 @@ internal sealed class CheatAdminCommands(
 					return ConsoleAnswer.Ok($"{steamId} already holds the cheat verbs; the roster is re-announced to every member so a stale local list converges.", "admin.answer.already_op", steamId.ToString(CultureInfo.InvariantCulture));
 				}
 
-				_log.LogWarning("[Command] /{Verb} refused for {SteamId}: {Reason}", verb, steamId, grantRefusal);
-				return ConsoleAnswer.Refused(grantRefusal);
+				_log.LogWarning("[Command] /{Verb} refused for {SteamId}: {Reason}", verb, steamId, grantRefusal.Text);
+				return grantRefusal;
 			}
 		}
-		else if (!_permissions.Revoke(steamId, out var revokeRefusal))
+		else if (!_permissions.TryRevoke(steamId, out var revokeRefusal))
 		{
-			_log.LogWarning("[Command] /{Verb} refused for {SteamId}: {Reason}", verb, steamId, revokeRefusal);
-			return ConsoleAnswer.Refused(revokeRefusal);
+			_log.LogWarning("[Command] /{Verb} refused for {SteamId}: {Reason}", verb, steamId, revokeRefusal.Text);
+			return revokeRefusal;
 		}
 
 		_announcement.AnnounceAll();
 		var label = CommandMemberTargets.Label(_session, steamId);
 		_log.LogInformation("[Command] /{Verb} changed the cheat roster: {Member} {Action}; the roster now names {Count} member(s).",
 			verb, label, grant ? "granted" : "revoked", _permissions.Granted.Count);
-		return ConsoleAnswer.Ok(grant
-			? $"Granted the cheat verbs to {label}; the roster is announced to every member."
-			: $"Revoked the cheat verbs from {label}; the roster is announced to every member.");
+		return grant
+			? ConsoleAnswer.Ok($"Granted the cheat verbs to {label}; the roster is announced to every member.", "admin.answer.granted", label)
+			: ConsoleAnswer.Ok($"Revoked the cheat verbs from {label}; the roster is announced to every member.", "admin.answer.revoked", label);
 	}
 }

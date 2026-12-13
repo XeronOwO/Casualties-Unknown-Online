@@ -77,6 +77,33 @@ public class ModConsoleCommandTests
 	}
 
 	[Fact]
+	public void ModMetadataUsesTheCanonicalNameAndExplicitDescriptionKeyEvenForAliases()
+	{
+		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		var context = CommandMod(host).Context!;
+		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
+		var console = host.Services.GetRequiredService<ICommandControl>();
+		Assert.True(context.Localisation.RegisterCatalog("en", """
+			{
+			  "test.commands.custom": "Explicit description",
+			  "test.commands.cmd.myverb.desc": "Ignored description",
+			  "test.commands.cmd.myverb.usage": "/myverb <translated>",
+			  "test.commands.cmd.cping.desc": "Translated echo"
+			}
+			"""));
+		Assert.True(context.ConsoleCommands.Register(new ConsoleCommandDefinition(
+			"myverb", "Fallback", _ => ConsoleAnswer.Silent, aliases: ["myalias"], descriptionKey: "test.commands.custom")));
+		Assert.Equal("Explicit description", Assert.Single(completion.Suggest("/myalias")).Description);
+		Assert.Equal("/myverb <translated>", Assert.Single(completion.GetHint("/myalias")!.Args));
+		Assert.True(console.TryExecute("/help myalias"));
+		Assert.Contains("Explicit description", console.Lines.Last().Text);
+		Assert.Contains("/myverb <translated>", console.Lines.Last().Text);
+		var echo = completion.Commands.Single(c => c.Name == "cping");
+		Assert.Equal("Translated echo", echo.Description);
+		Assert.Equal("/cping <text>", echo.Usage);
+	}
+
+	[Fact]
 	public void ModConsoleCommand_PrefixesRefreshCompletionAndFinalValuesStillCycle()
 	{
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);

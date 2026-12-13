@@ -123,8 +123,7 @@ public sealed class WorldSummonService(
 		{
 			var keyed = positionRefusal ?? new GrantRefusal(
 				"this client's scene cannot answer that position.",
-				"summon.answer.refused_position_unavailable",
-				"the scene answered no position");
+				"summon.answer.refused_position_unavailable");
 			_log.LogWarning("[Summon] {Actor} -> {Prefab} refused before a position was resolved: {Reason}", _session.LocalSteamId, prefabId, keyed.Text);
 			return ConsoleAnswer.Refused(keyed.Text, keyed.Key, [.. keyed.Args]);
 		}
@@ -242,8 +241,8 @@ public sealed class WorldSummonService(
 
 		if (!ItemStateText.TryParse(stateText, out var state, out _, out var parseError))
 		{
-			LogRefused(actor, prefabId, x, y, parseError!);
-			return RefuseByRule("summon.answer.refused_bad_state", parseError!);
+			LogRefused(actor, prefabId, x, y, parseError!.Text);
+			return RefuseUnconverted(parseError.Text, parseError);
 		}
 
 		var outcome = _summon.TrySummon(prefabId, kind, state, x, y);

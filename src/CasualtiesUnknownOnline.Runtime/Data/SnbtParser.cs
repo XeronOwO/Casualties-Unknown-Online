@@ -29,12 +29,19 @@ public static class SnbtParser
 	internal const int MaxDepth = 64;
 
 	/// <summary>Parses one complete SNBT value; the whole text must be consumed.</summary>
-	public static bool TryParse(string text, out SnbtValue value, out string? error)
+	public static bool TryParse(string text, out SnbtValue value, out string? error) =>
+		TryParse(text, out value, out error, out _, out _);
+
+	internal static bool TryParse(string text, out SnbtValue value, out string? error, out int position, out SnbtSyntaxIssue issue)
 	{
 		value = SnbtCompound.Empty;
 		error = null;
+		position = 0;
+		issue = SnbtSyntaxIssue.None;
 		if (text is null)
 		{
+			position = 1;
+			issue = SnbtSyntaxIssue.Value;
 			error = "No SNBT was given.";
 			return false;
 		}
@@ -43,13 +50,17 @@ public static class SnbtParser
 		if (!reader.TryReadValue(out var parsed, depth: 0))
 		{
 			error = reader.Error;
+			position = reader.Position;
+			issue = reader.Issue;
 			return false;
 		}
 
 		reader.SkipWhitespace();
 		if (!reader.AtEnd)
 		{
-			error = reader.Refuse($"expected the end of the value, found '{reader.Peek()}'");
+			position = reader.Position;
+			issue = SnbtSyntaxIssue.TrailingText;
+			error = $"at {position}: expected the end of the value, found '{reader.Peek()}'";
 			return false;
 		}
 
@@ -64,6 +75,10 @@ public static class SnbtParser
 
 		internal string? Error { get; private set; }
 
+		internal int Position => _index + 1;
+
+		internal SnbtSyntaxIssue Issue { get; private set; }
+
 		internal bool AtEnd => _index >= _text.Length;
 
 		internal char Peek() => _text[_index];
@@ -73,14 +88,14 @@ public static class SnbtParser
 			value = SnbtCompound.Empty;
 			if (depth > MaxDepth)
 			{
-				Error = Refuse($"the value nests deeper than {MaxDepth} compounds/lists");
+				Error = Refuse(SnbtSyntaxIssue.Depth, $"the value nests deeper than {MaxDepth} compounds/lists");
 				return false;
 			}
 
 			SkipWhitespace();
 			if (AtEnd)
 			{
-				Error = Refuse("expected a value, found the end of the text");
+				Error = Refuse(SnbtSyntaxIssue.Value, "expected a value, found the end of the text");
 				return false;
 			}
 
@@ -116,7 +131,7 @@ public static class SnbtParser
 				return TryReadWord(out value);
 			}
 
-			Error = Refuse($"expected a value, found '{c}'");
+			Error = Refuse(SnbtSyntaxIssue.Value, $"expected a value, found '{c}'");
 			return false;
 		}
 
@@ -138,7 +153,7 @@ public static class SnbtParser
 				SkipWhitespace();
 				if (AtEnd)
 				{
-					Error = Refuse("expected a key or '}', found the end of the text");
+					Error = Refuse(SnbtSyntaxIssue.Key, "expected a key or '}', found the end of the text");
 					return false;
 				}
 
@@ -151,7 +166,7 @@ public static class SnbtParser
 				{
 					if (string.Equals(entry.Key, key, StringComparison.Ordinal))
 					{
-						Error = Refuse($"the key '{key}' appears twice in one compound");
+						Error = Refuse(SnbtSyntaxIssue.DuplicateKey, $"the key '{key}' appears twice in one compound");
 						return false;
 					}
 				}
@@ -159,7 +174,7 @@ public static class SnbtParser
 				SkipWhitespace();
 				if (AtEnd || Peek() != ':')
 				{
-					Error = Refuse($"expected ':' after the key '{key}'");
+					Error = Refuse(SnbtSyntaxIssue.Colon, $"expected ':' after the key '{key}'");
 					return false;
 				}
 
@@ -173,7 +188,7 @@ public static class SnbtParser
 				SkipWhitespace();
 				if (AtEnd)
 				{
-					Error = Refuse("expected ',' or '}' , found the end of the text");
+					Error = Refuse(SnbtSyntaxIssue.CompoundSeparator, "expected ',' or '}' , found the end of the text");
 					return false;
 				}
 
@@ -198,7 +213,7 @@ public static class SnbtParser
 					return true;
 				}
 
-				Error = Refuse($"expected ',' or '}}' after the value of '{key}', found '{Peek()}'");
+				Error = Refuse(SnbtSyntaxIssue.CompoundSeparator, $"expected ',' or '}}' after the value of '{key}', found '{Peek()}'");
 				return false;
 			}
 		}
@@ -232,7 +247,7 @@ public static class SnbtParser
 				SkipWhitespace();
 				if (AtEnd)
 				{
-					Error = Refuse("expected ',' or ']', found the end of the text");
+					Error = Refuse(SnbtSyntaxIssue.ListSeparator, "expected ',' or ']', found the end of the text");
 					return false;
 				}
 
@@ -257,7 +272,7 @@ public static class SnbtParser
 					return true;
 				}
 
-				Error = Refuse($"expected ',' or ']', found '{Peek()}'");
+				Error = Refuse(SnbtSyntaxIssue.ListSeparator, $"expected ',' or ']', found '{Peek()}'");
 				return false;
 			}
 		}
@@ -287,7 +302,7 @@ public static class SnbtParser
 				return false;
 			}
 
-			Error = Refuse($"a typed array ('[{(letter == 'L' ? "L" : letter == 'I' ? "I" : "B")};…]') is not part of an item's state — write a plain list, e.g. [1,2]");
+			Error = Refuse(SnbtSyntaxIssue.TypedArray, $"a typed array ('[{(letter == 'L' ? "L" : letter == 'I' ? "I" : "B")};…]') is not part of an item's state — write a plain list, e.g. [1,2]");
 			return true;
 		}
 
@@ -296,7 +311,7 @@ public static class SnbtParser
 			key = "";
 			if (AtEnd)
 			{
-				Error = Refuse("expected a key");
+				Error = Refuse(SnbtSyntaxIssue.Key, "expected a key");
 				return false;
 			}
 
@@ -310,7 +325,7 @@ public static class SnbtParser
 
 				if (key.Length == 0)
 				{
-					Error = Refuse("an empty key is not accepted");
+					Error = Refuse(SnbtSyntaxIssue.Key, "an empty key is not accepted");
 					return false;
 				}
 
@@ -325,7 +340,7 @@ public static class SnbtParser
 
 			if (_index == start)
 			{
-				Error = Refuse($"expected a key, found '{c}'");
+				Error = Refuse(SnbtSyntaxIssue.Key, $"expected a key, found '{c}'");
 				return false;
 			}
 
@@ -335,14 +350,13 @@ public static class SnbtParser
 
 		private bool TryReadQuoted(out string value)
 		{
-			var index = _index;
-			if (!SnbtText.TryReadQuoted(_text, ref index, out value, out var error))
+			if (!SnbtText.TryReadQuoted(_text, ref _index, out value, out var error))
 			{
+				Issue = SnbtSyntaxIssue.QuotedString;
 				Error = error;
 				return false;
 			}
 
-			_index = index;
 			return true;
 		}
 
@@ -370,13 +384,13 @@ public static class SnbtParser
 
 			if (string.Equals(word, "bool", StringComparison.OrdinalIgnoreCase) || string.Equals(word, "uuid", StringComparison.OrdinalIgnoreCase))
 			{
-				Error = Refuse($"the '{word}(…)' operation is not part of the item state language — write the value itself");
+				Error = Refuse(SnbtSyntaxIssue.Operation, $"the '{word}(…)' operation is not part of the item state language — write the value itself");
 				return false;
 			}
 
 			if (char.IsDigit(word[0]) || word[0] is '-' or '+' or '.')
 			{
-				Error = Refuse($"'{word}' is not a number");
+				Error = Refuse(SnbtSyntaxIssue.Number, $"'{word}' is not a number");
 				return false;
 			}
 
@@ -396,13 +410,13 @@ public static class SnbtParser
 			var literal = _text.Substring(start, _index - start);
 			if (literal.Length == 0)
 			{
-				Error = Refuse($"expected a number, found '{Peek()}'");
+				Error = Refuse(SnbtSyntaxIssue.Number, $"expected a number, found '{Peek()}'");
 				return false;
 			}
 
 			if (!SnbtNumber.TryParse(literal, out value, out var reason))
 			{
-				Error = Refuse(reason);
+				Error = Refuse(SnbtSyntaxIssue.Number, reason);
 				return false;
 			}
 
@@ -417,7 +431,11 @@ public static class SnbtParser
 			}
 		}
 
-		internal string Refuse(string reason) => $"at {_index + 1}: {reason}";
+		private string Refuse(SnbtSyntaxIssue issue, string reason)
+		{
+			Issue = issue;
+			return $"at {Position}: {reason}";
+		}
 
 		private static bool IsBareChar(char c) => char.IsLetterOrDigit(c) || c is '_' or '-' or '.' or '+';
 

@@ -12,8 +12,8 @@ namespace CasualtiesUnknownOnline.Runtime.Data;
 /// The path must EXIST for every operation, as it does in Minecraft: <c>set</c> replaces
 /// a value, it does not create a key (a merge is how keys are added), and <c>remove</c>
 /// deletes a node. The only path that may be empty is the document root — <c>get</c>
-/// prints it and <c>merge</c> merges into it — while a replace or remove of the root is
-/// refused: the item's state is the document, so there is nothing to replace it with.
+/// prints it and <c>merge</c> merges into it. The console refuses root replacement,
+/// while the tree accepts it to support a root merge.
 /// </para>
 /// </summary>
 public static class SnbtTree
@@ -21,12 +21,19 @@ public static class SnbtTree
 	/// <summary>Resolves one path to the value it addresses.</summary>
 	public static bool TryResolve(SnbtValue root, NbtPath path, out SnbtValue value, out string? error)
 	{
+		var resolved = TryResolveDetailed(root, path, out value, out var issue);
+		error = issue?.Text;
+		return resolved;
+	}
+
+	internal static bool TryResolveDetailed(SnbtValue root, NbtPath path, out SnbtValue value, out SnbtTreeIssue? error)
+	{
 		value = SnbtCompound.Empty;
 		error = null;
 		var node = root;
 		for (var at = 0; at < path.Segments.Count; at++)
 		{
-			if (!TryStep(node, path, at, out node, out error))
+			if (!TryStep(node, path, at, setting: false, out node, out _, out error))
 			{
 				return false;
 			}
@@ -39,6 +46,13 @@ public static class SnbtTree
 	/// <summary>Replaces the value at an existing path.</summary>
 	public static bool TrySet(SnbtValue root, NbtPath path, SnbtValue replacement, out SnbtValue updated, out string? error)
 	{
+		var applied = TrySetDetailed(root, path, replacement, out updated, out var issue);
+		error = issue?.Text;
+		return applied;
+	}
+
+	internal static bool TrySetDetailed(SnbtValue root, NbtPath path, SnbtValue replacement, out SnbtValue updated, out SnbtTreeIssue? error)
+	{
 		if (path.IsRoot)
 		{
 			updated = replacement;
@@ -46,7 +60,7 @@ public static class SnbtTree
 			return true;
 		}
 
-		return TryReplace(root, path, 0, replacement, out updated, out error);
+		return TryEdit(root, path, 0, replacement, out updated, out _, out error);
 	}
 
 	/// <summary>
@@ -56,16 +70,22 @@ public static class SnbtTree
 	/// </summary>
 	public static bool TryMerge(SnbtValue root, NbtPath path, SnbtCompound merge, out SnbtValue updated, out string? error)
 	{
+		var applied = TryMergeDetailed(root, path, merge, out updated, out var issue);
+		error = issue?.Text;
+		return applied;
+	}
+
+	internal static bool TryMergeDetailed(SnbtValue root, NbtPath path, SnbtCompound merge, out SnbtValue updated, out SnbtTreeIssue? error)
+	{
 		updated = root;
-		error = null;
-		if (!TryResolve(root, path, out var target, out error))
+		if (!TryResolveDetailed(root, path, out var target, out error))
 		{
 			return false;
 		}
 
 		if (target is not SnbtCompound compound)
 		{
-			error = $"'{path.Text}' is {target.Kind}, not a compound — merge needs a compound to merge into";
+			error = new SnbtTreeIssue.MergeTarget(path.Text, target);
 			return false;
 		}
 
@@ -75,7 +95,7 @@ public static class SnbtTree
 			merged = merged.With(entry.Key, entry.Value);
 		}
 
-		return TrySet(root, path, merged, out updated, out error);
+		return TrySetDetailed(root, path, merged, out updated, out error);
 	}
 
 	/// <summary>
@@ -85,22 +105,28 @@ public static class SnbtTree
 	/// </summary>
 	public static bool TryInsert(SnbtValue root, NbtPath path, int index, SnbtValue item, out SnbtValue updated, out string? error)
 	{
+		var applied = TryInsertDetailed(root, path, index, item, out updated, out var issue);
+		error = issue?.Text;
+		return applied;
+	}
+
+	internal static bool TryInsertDetailed(SnbtValue root, NbtPath path, int index, SnbtValue item, out SnbtValue updated, out SnbtTreeIssue? error)
+	{
 		updated = root;
-		error = null;
-		if (!TryResolve(root, path, out var target, out error))
+		if (!TryResolveDetailed(root, path, out var target, out error))
 		{
 			return false;
 		}
 
 		if (target is not SnbtList list)
 		{
-			error = $"'{path.Text}' is {target.Kind}, not a list — append, prepend and insert add to a list";
+			error = new SnbtTreeIssue.InsertTarget(path.Text, target);
 			return false;
 		}
 
 		if (index < 0 || index > list.Items.Count)
 		{
-			error = $"'{path.Text}' has {list.Items.Count} element(s), so index {index} is out of range — insert takes 0..{list.Items.Count}";
+			error = new SnbtTreeIssue.InvalidInsert(path.Text, list.Items.Count, index);
 			return false;
 		}
 
@@ -120,22 +146,28 @@ public static class SnbtTree
 			items.Add(item);
 		}
 
-		return TrySet(root, path, new SnbtList(items), out updated, out error);
+		return TrySetDetailed(root, path, new SnbtList(items), out updated, out error);
 	}
 
 	/// <summary>Removes the node at an existing path and reports it, so an answer can print what went.</summary>
 	public static bool TryRemove(SnbtValue root, NbtPath path, out SnbtValue updated, out SnbtValue removed, out string? error)
 	{
+		var applied = TryRemoveDetailed(root, path, out updated, out removed, out var issue);
+		error = issue?.Text;
+		return applied;
+	}
+
+	internal static bool TryRemoveDetailed(SnbtValue root, NbtPath path, out SnbtValue updated, out SnbtValue removed, out SnbtTreeIssue? error)
+	{
 		updated = root;
 		removed = SnbtCompound.Empty;
-		error = null;
 		if (path.IsRoot)
 		{
-			error = "the whole state cannot be removed — remove a key or a list element, e.g. <list>[0]";
+			error = new SnbtTreeIssue.RemoveRoot();
 			return false;
 		}
 
-		return TryRemoveAt(root, path, 0, out updated, out removed, out error);
+		return TryEdit(root, path, 0, null, out updated, out removed, out error);
 	}
 
 	/// <summary>
@@ -162,23 +194,24 @@ public static class SnbtTree
 		return result;
 	}
 
-	private static bool TryStep(SnbtValue node, NbtPath path, int at, out SnbtValue child, out string? error)
+	private static bool TryStep(SnbtValue node, NbtPath path, int at, bool setting, out SnbtValue child, out int resolvedIndex, out SnbtTreeIssue? error)
 	{
 		child = SnbtCompound.Empty;
+		resolvedIndex = -1;
 		error = null;
-		var prefix = Parent(path, at);
 		switch (path.Segments[at])
 		{
 			case NbtPathKey key:
 				if (node is not SnbtCompound compound)
 				{
-					error = $"{prefix} is {node.Kind}, not a compound — '{key.Key}' needs a compound";
+					error = new SnbtTreeIssue.NeedsCompound(Parent(path, at), key.Key, node);
 					return false;
 				}
 
 				if (!compound.TryGet(key.Key, out child))
 				{
-					error = $"{prefix} has no '{key.Key}' — it carries: {Keys(compound)}";
+					var keys = string.Join(", ", compound.Entries.Select(entry => entry.Key));
+					error = new SnbtTreeIssue.MissingKey(Parent(path, at), key.Key, keys, setting);
 					return false;
 				}
 
@@ -187,13 +220,14 @@ public static class SnbtTree
 			case NbtPathIndex index:
 				if (node is not SnbtList list)
 				{
-					error = $"{prefix} is {node.Kind}, not a list — '[{index.Index}]' needs a list";
+					error = new SnbtTreeIssue.NeedsList(Parent(path, at), index.Index, node);
 					return false;
 				}
 
-				if (!TryResolveIndex(list, index.Index, out _, out var resolvedIndex))
+				resolvedIndex = index.Index < 0 ? list.Items.Count + index.Index : index.Index;
+				if (resolvedIndex < 0 || resolvedIndex >= list.Items.Count)
 				{
-					error = $"{prefix} has {list.Items.Count} element(s), so [{index.Index}] is out of range";
+					error = new SnbtTreeIssue.InvalidIndex(Parent(path, at), list.Items.Count, index.Index);
 					return false;
 				}
 
@@ -201,176 +235,50 @@ public static class SnbtTree
 				return true;
 
 			default:
-				error = "unsupported path segment";
+				error = new SnbtTreeIssue.Unsupported();
 				return false;
 		}
 	}
 
-	private static bool TryReplace(SnbtValue node, NbtPath path, int at, SnbtValue replacement, out SnbtValue updated, out string? error)
+	/// <summary>Resolve once per segment, then rebuild only the edited branch. A null replacement removes the leaf.</summary>
+	private static bool TryEdit(SnbtValue node, NbtPath path, int at, SnbtValue? replacement, out SnbtValue updated, out SnbtValue previous, out SnbtTreeIssue? error)
 	{
 		updated = node;
-		error = null;
-		if (at == path.Segments.Count)
-		{
-			updated = replacement;
-			return true;
-		}
-
-		var prefix = Parent(path, at);
-		switch (path.Segments[at])
-		{
-			case NbtPathKey key:
-				if (node is not SnbtCompound compound)
-				{
-					error = $"{prefix} is {node.Kind}, not a compound — '{key.Key}' needs a compound";
-					return false;
-				}
-
-				if (!compound.TryGet(key.Key, out var existing))
-				{
-					error = $"{prefix} has no '{key.Key}' — it carries: {Keys(compound)}. Set replaces a value; merge is how a compound gains a key";
-					return false;
-				}
-
-				if (!TryReplace(existing, path, at + 1, replacement, out var child, out error))
-				{
-					return false;
-				}
-
-				updated = compound.With(key.Key, child);
-				return true;
-
-			case NbtPathIndex index:
-				if (node is not SnbtList list)
-				{
-					error = $"{prefix} is {node.Kind}, not a list — '[{index.Index}]' needs a list";
-					return false;
-				}
-
-				if (!TryResolveIndex(list, index.Index, out _, out var resolvedIndex))
-				{
-					error = $"{prefix} has {list.Items.Count} element(s), so [{index.Index}] is out of range";
-					return false;
-				}
-
-				if (!TryReplace(list.Items[resolvedIndex], path, at + 1, replacement, out var element, out error))
-				{
-					return false;
-				}
-
-				List<SnbtValue> items = [.. list.Items];
-				items[resolvedIndex] = element;
-				updated = new SnbtList(items);
-				return true;
-
-			default:
-				error = "unsupported path segment";
-				return false;
-		}
-	}
-
-	private static bool TryRemoveAt(SnbtValue node, NbtPath path, int at, out SnbtValue updated, out SnbtValue removed, out string? error)
-	{
-		updated = node;
-		removed = SnbtCompound.Empty;
-		error = null;
-		var last = at == path.Segments.Count - 1;
-		var prefix = Parent(path, at);
-		switch (path.Segments[at])
-		{
-			case NbtPathKey key:
-				if (node is not SnbtCompound compound)
-				{
-					error = $"{prefix} is {node.Kind}, not a compound — '{key.Key}' needs a compound";
-					return false;
-				}
-
-				if (!compound.TryGet(key.Key, out var existing))
-				{
-					error = $"{prefix} has no '{key.Key}' — it carries: {Keys(compound)}";
-					return false;
-				}
-
-				if (last)
-				{
-					removed = existing;
-					updated = compound.Without(key.Key);
-					return true;
-				}
-
-				if (!TryRemoveAt(existing, path, at + 1, out var child, out removed, out error))
-				{
-					return false;
-				}
-
-				updated = compound.With(key.Key, child);
-				return true;
-
-			case NbtPathIndex index:
-				if (node is not SnbtList list)
-				{
-					error = $"{prefix} is {node.Kind}, not a list — '[{index.Index}]' needs a list";
-					return false;
-				}
-
-				if (!TryResolveIndex(list, index.Index, out _, out var resolvedIndex))
-				{
-					error = $"{prefix} has {list.Items.Count} element(s), so [{index.Index}] is out of range";
-					return false;
-				}
-
-				if (last)
-				{
-					removed = list.Items[resolvedIndex];
-					var items = new List<SnbtValue>(list.Items.Count - 1);
-					for (var i = 0; i < list.Items.Count; i++)
-					{
-						if (i != resolvedIndex)
-						{
-							items.Add(list.Items[i]);
-						}
-					}
-
-					updated = new SnbtList(items);
-					return true;
-				}
-
-				if (!TryRemoveAt(list.Items[resolvedIndex], path, at + 1, out var element, out removed, out error))
-				{
-					return false;
-				}
-
-				List<SnbtValue> rebuilt = [.. list.Items];
-				rebuilt[resolvedIndex] = element;
-				updated = new SnbtList(rebuilt);
-				return true;
-
-			default:
-				error = "unsupported path segment";
-				return false;
-		}
-	}
-
-	private static bool TryResolveIndex(SnbtList list, int index, out SnbtValue value, out int resolvedIndex)
-	{
-		value = SnbtCompound.Empty;
-		resolvedIndex = index < 0 ? list.Items.Count + index : index;
-		if (resolvedIndex < 0 || resolvedIndex >= list.Items.Count)
+		previous = SnbtCompound.Empty;
+		if (!TryStep(node, path, at, replacement is not null, out var child, out var index, out error))
 		{
 			return false;
 		}
 
-		value = list.Items[resolvedIndex];
+		if (at == path.Segments.Count - 1)
+		{
+			previous = child;
+		}
+		else if (!TryEdit(child, path, at + 1, replacement, out replacement, out previous, out error))
+		{
+			return false;
+		}
+
+		if (path.Segments[at] is NbtPathKey key)
+		{
+			var compound = (SnbtCompound)node;
+			updated = replacement is null ? compound.Without(key.Key) : compound.With(key.Key, replacement);
+			return true;
+		}
+
+		List<SnbtValue> items = [.. ((SnbtList)node).Items];
+		if (replacement is null)
+		{
+			items.RemoveAt(index);
+		}
+		else
+		{
+			items[index] = replacement;
+		}
+
+		updated = new SnbtList(items);
 		return true;
 	}
 
-	/// <summary>The name of the node whose segment is <paramref name="at"/> — the path up to its PARENT, quoted for a sentence; "the state" at the root.</summary>
-	private static string Parent(NbtPath path, int at) =>
-		at == 0 ? "the state" : $"'{new NbtPath([.. path.Segments.Take(at)]).Text}'";
-
-	/// <summary>The keys a compound carries, for a refusal that names what the path could have addressed.</summary>
-	private static string Keys(SnbtCompound compound) =>
-		compound.Entries.Count == 0
-			? "no key"
-			: string.Join(", ", compound.Entries.Select(entry => entry.Key));
+	private static string Parent(NbtPath path, int at) => at == 0 ? "" : new NbtPath([.. path.Segments.Take(at)]).Text;
 }

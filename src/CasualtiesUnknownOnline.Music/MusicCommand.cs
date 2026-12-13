@@ -25,7 +25,7 @@ internal static class MusicCommand
 		var arguments = context.Arguments;
 		if (arguments.Count == 0)
 		{
-			return ConsoleAnswer.Refused("usage: /music play <path> | share <path> | stop | status");
+			return ConsoleAnswer.Refused("usage: /music play <path> | share <path> | stop | status", "console.hint.usage");
 		}
 
 		switch (arguments[0].ToLowerInvariant())
@@ -33,7 +33,7 @@ internal static class MusicCommand
 			case "play":
 				if (arguments.Count < 2)
 				{
-					return ConsoleAnswer.Refused("usage: /music play <path>");
+					return ConsoleAnswer.Refused("usage: /music play <path>", "console.hint.usage");
 				}
 
 				var requested = string.Join(" ", arguments.Skip(1));
@@ -49,12 +49,12 @@ internal static class MusicCommand
 			case "share":
 				if (arguments.Count < 2)
 				{
-					return ConsoleAnswer.Refused("usage: /music share <path>");
+					return ConsoleAnswer.Refused("usage: /music share <path>", "console.hint.usage");
 				}
 
 				if (_share is not { } share)
 				{
-					return ConsoleAnswer.Refused("sharing is unavailable (the mod is not bound)");
+					return ConsoleAnswer.Refused("sharing is unavailable (the mod is not bound)", "cuo.music.unavailable");
 				}
 
 				var answer = share.Share(string.Join(" ", arguments.Skip(1)));
@@ -65,10 +65,10 @@ internal static class MusicCommand
 			case "stop":
 				_share?.Stop();
 				Device.Stop();
-				return ConsoleAnswer.Ok("stopped.");
+				return ConsoleAnswer.Ok("stopped.", "cuo.music.stopped");
 
 			case "status":
-				return ConsoleAnswer.Ok(_share?.Status() ?? "not playing.");
+				return _share is null ? ConsoleAnswer.Ok("not playing.", "cuo.music.idle") : ConsoleAnswer.Ok(_share.Status());
 
 			default:
 				return ConsoleAnswer.Refused($"unknown verb '{arguments[0]}' — usage: /music play <path> | share <path> | stop | status", "music.answer.unknown_verb", arguments[0]);

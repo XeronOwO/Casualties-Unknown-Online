@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Data;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
@@ -40,6 +41,13 @@ internal static class ItemGiveParser
 	/// <summary>Parses the tokens after the verb, or reports why they are not a give.</summary>
 	internal static bool TryParse(IReadOnlyList<string> tokens, out ItemGiveRequest request, out string? error)
 	{
+		var accepted = TryParseCommand(tokens, out request, out var refusal);
+		error = refusal?.Text;
+		return accepted;
+	}
+
+	internal static bool TryParseCommand(IReadOnlyList<string> tokens, out ItemGiveRequest request, out GrantRefusal? error)
+	{
 		request = new ItemGiveRequest(null, "", -1, "");
 		error = null;
 
@@ -53,7 +61,8 @@ internal static class ItemGiveParser
 
 		if (next >= tokens.Count)
 		{
-			return Refuse($"Usage: {Usage}", out error);
+			error = new GrantRefusal($"Usage: {Usage}", "console.hint.usage");
+			return false;
 		}
 
 		var token = tokens[next++];
@@ -62,17 +71,20 @@ internal static class ItemGiveParser
 		var stateText = brace < 0 ? null : token.Substring(brace);
 		if (typedId.Length == 0)
 		{
-			return Refuse($"No item id was given — name the game's own item id, e.g. /give @p bandage. Usage: {Usage}", out error);
+			error = new GrantRefusal($"No item id was given — name the game's own item id, e.g. /give @p bandage. Usage: {Usage}", "item.answer.refused_no_definition_id");
+			return false;
 		}
 
 		if (typedId.IndexOfAny(['[', ']', '}']) >= 0)
 		{
-			return Refuse($"the state attaches to the item id with '{{', e.g. /give @p <itemId>{{<key>:<value>}} — '{typedId}' is not an item id. Usage: {Usage}", out error);
+			error = new GrantRefusal($"the state attaches to the item id with '{{', e.g. /give @p <itemId>{{<key>:<value>}} — '{typedId}' is not an item id. Usage: {Usage}",
+				"give.answer.invalid_id", typedId, "/give @p bandage{Condition:0.5f}");
+			return false;
 		}
 
-		if (!ItemDefinitionId.TryParse(typedId, out var address, out var idError))
+		if (!ItemDefinitionId.TryParse(typedId, out var address, out error))
 		{
-			return Refuse($"{idError} Usage: {Usage}", out error);
+			return false;
 		}
 
 		if (IsItemTargetKeyword(typedId, address))
@@ -80,10 +92,12 @@ internal static class ItemGiveParser
 			// 'id', 'slot' and 'cursor' name an item on the read/write verbs. A give names the
 			// body that RECEIVES the item and then the definition, so the word is answered
 			// rather than read as a definition id the game would fail to find.
-			return Refuse($"'{typedId}' names an item, not a definition — /give names the body that receives the item, then the item id, e.g. /give @p bandage slot 2. Usage: {Usage}", out error);
+			error = new GrantRefusal($"'{typedId}' names an item, not a definition — /give names the body that receives the item, then the item id, e.g. /give @p bandage slot 2. Usage: {Usage}",
+				"give.answer.target_keyword", typedId);
+			return false;
 		}
 
-		if (!TryParseState(stateText, out _, out var canonical, out error))
+		if (!ItemStateText.TryParse(stateText, out _, out var canonical, out error))
 		{
 			return false;
 		}
@@ -95,7 +109,8 @@ internal static class ItemGiveParser
 				|| !int.TryParse(tokens[next + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out slot)
 				|| slot < 0)
 			{
-				return Refuse($"slot names a body slot index (0 or more). Usage: {Usage}", out error);
+				error = new GrantRefusal($"slot names a body slot index (0 or more). Usage: {Usage}", "give.answer.invalid_slot");
+				return false;
 			}
 
 			next += 2;
@@ -103,7 +118,10 @@ internal static class ItemGiveParser
 
 		if (next < tokens.Count)
 		{
-			return Refuse($"Usage: {Usage}", out error);
+			error = tokens[next].StartsWith("{", StringComparison.Ordinal)
+				? new GrantRefusal($"Usage: {Usage}", "give.answer.detached_state", "/give @p bandage{Condition:0.5f}")
+				: new GrantRefusal($"Usage: {Usage}", "console.hint.usage");
+			return false;
 		}
 
 		request = new ItemGiveRequest(selector, typedId, slot, canonical);
@@ -119,8 +137,12 @@ internal static class ItemGiveParser
 	/// parse, one canonical form, one length bound across the family's creation verbs.
 	/// </para>
 	/// </summary>
-	internal static bool TryParseState(string? text, out SnbtCompound? state, out string canonical, out string? error) =>
-		ItemStateText.TryParse(text, out state, out canonical, out error);
+	internal static bool TryParseState(string? text, out SnbtCompound? state, out string canonical, out string? error)
+	{
+		var accepted = ItemStateText.TryParse(text, out state, out canonical, out var refusal);
+		error = refusal?.Text;
+		return accepted;
+	}
 
 	internal static bool IsItemTargetKeyword(string token, ContentId? address)
 	{
@@ -132,10 +154,4 @@ internal static class ItemGiveParser
 
 	private static bool IsKeyword(string token, string keyword) =>
 		string.Equals(token, keyword, StringComparison.OrdinalIgnoreCase);
-
-	private static bool Refuse(string message, out string? error)
-	{
-		error = message;
-		return false;
-	}
 }

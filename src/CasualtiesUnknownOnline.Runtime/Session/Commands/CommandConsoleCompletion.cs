@@ -4,6 +4,7 @@ using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session.Content;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
@@ -43,7 +44,8 @@ internal sealed class CommandConsoleCompletion(
 	IItemStateLanguage itemStateLanguage,
 	ItemDataTargets targets,
 	IHostRules hostRules,
-	ILogger log)
+	ILogger log,
+	ILocalizationService? language)
 {
 	private static readonly CommandSuggestion[] JsonSuggestions =
 	[
@@ -84,7 +86,7 @@ internal sealed class CommandConsoleCompletion(
 				partial = partial.Substring(1);
 			}
 
-			return CommandSuggestions.CommandNames(_commands.All.Where(_authority.MayRun), partial);
+			return CommandSuggestions.CommandNames(_commands.All.Where(_authority.MayRun), partial, language);
 		}
 
 		if (!isCommand)
@@ -246,23 +248,17 @@ internal sealed class CommandConsoleCompletion(
 				? null : new CommandHint("console.hint.unknown_command", tokens[0].Unquoted);
 		}
 
-		// A verb typed out WHOLE and nothing after it names what it accepts; a partially typed name does not, because the list already explains that keystroke.
 		var current = CommandLineTokenizer.CurrentToken(input);
-		if (tokens.Count == 1 && current.Length > 0)
-		{
-			return new CommandHint("console.hint.usage", command.Usage);
-		}
-
 		if (tokens.Count <= 1 || current.Length == 0)
 		{
-			return new CommandHint("console.hint.usage", command.Usage);
+			return new CommandHint("console.hint.usage", CommandDescriptions.UsageOf(language, command));
 		}
 
 		// Only a closed vocabulary can diagnose a miss. A number, name or mod argument may be
 		// perfectly valid even when a completer has no proposals for it.
 		if (tokens.Count == 2 && command.Name is "help" or "history" or "gamemode" or "gamerule" or "data" && Suggest(input).Count == 0)
 		{
-			return new CommandHint("console.hint.no_match", current.Unquoted, command.Usage);
+			return new CommandHint("console.hint.no_match", current.Unquoted, CommandDescriptions.UsageOf(language, command));
 		}
 
 		return null;
@@ -288,7 +284,7 @@ internal sealed class CommandConsoleCompletion(
 	{
 		// The one argument kind that names commands is /help's: completing a hidden name there would leak the
 		// word the list just hid, so the authority filter applies to it too.
-		CommandArgumentKind.CommandName => CommandSuggestions.CommandNames(_commands.All.Where(_authority.MayRun), prefix),
+		CommandArgumentKind.CommandName => CommandSuggestions.CommandNames(_commands.All.Where(_authority.MayRun), prefix, language),
 		CommandArgumentKind.PlayerOrSteamId => CommandSuggestions.Members(_session, prefix),
 		CommandArgumentKind.SteamId => CommandSuggestions.BannedSteamIds(_bans, prefix),
 		CommandArgumentKind.Selector => CommandSelectorSuggestions.Suggest(prefix),

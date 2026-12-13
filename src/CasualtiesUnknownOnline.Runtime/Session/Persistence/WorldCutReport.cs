@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Persistence;
@@ -7,8 +8,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Persistence;
 /// <summary>
 /// The account of one cut attempt: what the armed request resolved to, which
 /// world it wrote, and — the part §6's "no silent loss" rule needs — which
-/// in-flight classes were NOT carried. The player-facing surface (the command
-/// console) and the log both render <see cref="Describe"/>.
+/// in-flight classes were NOT carried. The log keeps <see cref="Describe"/>;
+/// the console renders the same facts in the player's language.
 /// </summary>
 /// <param name="Result">What the attempt resolved to.</param>
 /// <param name="Reason">The trigger the request carried.</param>
@@ -22,6 +23,12 @@ public sealed record WorldCutReport(
 	string Summary,
 	IReadOnlyList<string> DroppedStates)
 {
+	internal WorldCutWriteResult? Write { get; init; }
+
+	internal BackupPruneResult? Retention { get; init; }
+
+	internal ConsoleAnswerPart? Refusal { get; init; }
+
 	/// <summary>A cut that wrote a snapshot.</summary>
 	public bool Captured => Result == WorldCutResult.Captured;
 

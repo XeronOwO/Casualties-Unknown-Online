@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.Configuration;
@@ -390,34 +391,23 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 	/// itself never runs inside the console callback (a command batch must not
 	/// interleave with it).
 	/// </summary>
-	public bool TryRequestCut(WorldCutReason reason, out string? refusal)
+	public bool TryRequestCut(WorldCutReason reason, out string? refusal) => TryRequestCut(reason, out refusal, out _);
+
+	public bool TryRequestCut(WorldCutReason reason, out string? refusal, out ConsoleAnswerPart? explanation)
 	{
-		refusal = null;
-		if (_session.Role == SessionRole.Guest)
+		(refusal, explanation) = reason switch
 		{
-			refusal = "a guest never writes a world archive (the host is the only save authority)";
-			return false;
-		}
-
-		if (_repository is null)
+			_ when _session.Role == SessionRole.Guest =>
+				("a guest never writes a world archive (the host is the only save authority)", new ConsoleAnswerPart("save.answer.guest")),
+			_ when _repository is null => ("this build has no CUO world repository", new ConsoleAnswerPart("save.answer.no_repository")),
+			_ when _worldId.Length == 0 => ("this host has no CUO world for the current run yet", new ConsoleAnswerPart("save.answer.no_world")),
+			// A layer-end payload regenerates the layer, so it must use the layer-advance commit's baseline and phase.
+			_ when WorldCutWriter.KindOf(reason) == WorldCutKind.LayerEnd =>
+				("a layer-end cut is taken by the kernel's own layer-advance commit, never at the frame-end seam", new ConsoleAnswerPart("save.answer.layer_end")),
+			_ => (null, null),
+		};
+		if (refusal is not null)
 		{
-			refusal = "this build has no CUO world repository";
-			return false;
-		}
-
-		if (_worldId.Length == 0)
-		{
-			refusal = "this host has no CUO world for the current run yet";
-			return false;
-		}
-
-		if (WorldCutWriter.KindOf(reason) == WorldCutKind.LayerEnd)
-		{
-			// A layer-end cut names a layer the restore REGENERATES, so it carries no
-			// in-layer fact and its baseline must be read at the kernel's own
-			// layer-advance commit. Arming one here would write a layer-end payload
-			// with the frame-end phase — a snapshot whose kind and phase disagree.
-			refusal = "a layer-end cut is taken by the kernel's own layer-advance commit, never at the frame-end seam";
 			return false;
 		}
 

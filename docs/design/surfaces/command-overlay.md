@@ -99,7 +99,7 @@ can use an `IArgumentCompleter` with earlier arguments or a framework `CommandAr
 filters the suggestions and help using declared permission and the command gate. The dispatcher checks declared
 permissions, and handlers retain the final decision. A mod's additional runtime checks cannot be known ahead of time.
 
-**A command's usage line is a catalogue entry, and the command's ATTRIBUTE carries the key.** `/help <command>` is one keyed template (`console.help.command`) whose description and usage both come from the reader's catalogue (`console.cmd.<name>.desc`, `console.cmd.<name>.usage`, resolved by `CommandDescriptions` from literals so the catalogue census can read them). What a language may change is the connective wording; a command name, a placeholder (`<steamId|displayName>`) and a token such as `cursor` or `slot` are what the player types and never move. An `ICommandUsage`-style interface is the recorded door for the day a usage must be COMPUTED — it would turn a command into a type and rewrite the registry, so it stays unbuilt while every line is fixed syntax (user direction 2026-10-27; shape decided 2026-10-29).
+**One command has one description and usage per language.** `CommandDescriptions` reads the canonical registered name, even for aliases. Completion, usage hints, `/help` and missing-argument refusals use the same catalogue entries. Translate placeholders such as `<displayName>` and connective wording, but keep tokens the player types (`cursor`, `slot`, selectors, field names and resource IDs) intact. Registration text is the fallback, not a second UI lookup table. See [localization](../cross-cutting/localization.md) for mod keys.
 
 ## What travels
 

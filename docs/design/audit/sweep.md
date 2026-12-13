@@ -63,7 +63,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime` | 3 | read |
 | `CasualtiesUnknownOnline.Runtime/Composition` | 12 | read |
 | `CasualtiesUnknownOnline.Runtime/Configuration` | 17 | read |
-| `CasualtiesUnknownOnline.Runtime/Data` | 18 | read |
+| `CasualtiesUnknownOnline.Runtime/Data` | 20 | read |
 | `CasualtiesUnknownOnline.Runtime/Diagnostics` | 3 | read |
 | `CasualtiesUnknownOnline.Runtime/GameAdapter` | 58 | read |
 | `CasualtiesUnknownOnline.Runtime/Localization` | 4 | read |

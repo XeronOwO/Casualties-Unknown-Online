@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using CasualtiesUnknownOnline.Runtime.Localization;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
@@ -66,10 +67,14 @@ internal static class CommandSuggestions
 	}
 
 	/// <summary>The command names a bare <c>/</c> prefix completes to, ordered as the help list renders them.</summary>
-	internal static IReadOnlyList<CommandSuggestion> CommandNames(IEnumerable<CommandDefinition> commands, string prefix) =>
+	internal static IReadOnlyList<CommandSuggestion> CommandNames(IEnumerable<CommandDefinition> commands, string prefix, ILocalizationService? language) =>
 		[.. commands
-			.SelectMany(c => c.Aliases.Prepend(c.Name).Select(word => (Word: word, c.Name, c.Description)))
+			.SelectMany(c => c.Aliases.Prepend(c.Name).Select(word => (Word: word, Command: c)))
 			.Where(c => c.Word.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-			.Select(c => new CommandSuggestion(c.Word, CommandSuggestionHint.Command, Args: [c.Name]) { Description = c.Description })
+			.Select(c => new CommandSuggestion(c.Word, CommandSuggestionHint.Command, Args: [c.Command.Name])
+			{
+				Description = CommandDescriptions.Of(language, c.Command),
+				DescriptionKey = c.Command.Contract?.DescriptionKey,
+			})
 			.OrderBy(c => c.Text, StringComparer.OrdinalIgnoreCase)];
 }

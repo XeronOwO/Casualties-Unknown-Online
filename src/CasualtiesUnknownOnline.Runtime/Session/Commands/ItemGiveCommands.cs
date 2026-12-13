@@ -42,7 +42,7 @@ internal sealed class ItemGiveCommands(
 	{
 		if (args.Count < 2)
 		{
-			return ConsoleAnswer.Refused($"Usage: {ItemGiveParser.Usage}", "give.answer.usage", ItemGiveParser.Usage);
+			return ConsoleAnswer.Refused($"Usage: {ItemGiveParser.Usage}", "console.hint.usage");
 		}
 
 		var tokens = new List<string>(args.Count - 1);
@@ -51,9 +51,9 @@ internal sealed class ItemGiveCommands(
 			tokens.Add(args[i]);
 		}
 
-		if (!ItemGiveParser.TryParse(tokens, out var request, out var error))
+		if (!ItemGiveParser.TryParseCommand(tokens, out var request, out var error))
 		{
-			return ConsoleAnswer.Refused(error!);
+			return ConsoleAnswer.Refused(error!.Text, error.Key, [.. error.Args]);
 		}
 
 		if (_cheatVerbs.TryRefuse("give", out var refusal))
@@ -69,7 +69,7 @@ internal sealed class ItemGiveCommands(
 		var owners = _targets.ResolveOwners(request.Selector, out var ownerRefusal);
 		if (ownerRefusal is not null)
 		{
-			return ConsoleAnswer.Refused(ownerRefusal);
+			return ConsoleAnswer.Refused(ownerRefusal, "selector.answer.no_match", request.Selector!);
 		}
 
 		if (owners.Count > 1)

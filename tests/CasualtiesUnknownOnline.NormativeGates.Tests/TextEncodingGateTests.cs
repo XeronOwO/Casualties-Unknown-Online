@@ -28,7 +28,7 @@ namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 /// </summary>
 public sealed class TextEncodingGateTests
 {
-	/// <summary>Glyphs that only a mis-decoded rewrite produces; none of them belongs in this repository.</summary>
+	/// <summary>Suspect glyphs outside recognized Chinese vocabulary.</summary>
 	private static readonly char[] MangledGlyphs = ['\u9225', '\u6402', '\u8DEF', '\u9382'];
 
 	/// <summary>Areas that hold English (or, for the terminology table, English plus the recorded Chinese form).</summary>
@@ -89,7 +89,7 @@ public sealed class TextEncodingGateTests
 			}
 
 			var text = File.ReadAllText(file, Encoding.UTF8);
-			var glyph = text.FirstOrDefault(character => MangledGlyphs.Contains(character));
+			var glyph = FirstMangledGlyph(text);
 			if (glyph != default)
 			{
 				failures.Add($"{relative}: carries U+{(int)glyph:X4} — a rewrite lost its encoding");
@@ -106,9 +106,14 @@ public sealed class TextEncodingGateTests
 		Assert.True(CarriesMangledGlyph("docs/AGENTS.md \u6402" + "6"));
 		Assert.False(CarriesMangledGlyph("a sentence — and more"));
 		Assert.False(CarriesMangledGlyph("the Chinese form 联机 is a quotation"));
+		Assert.False(CarriesMangledGlyph("物品状态路径"));
+		Assert.True(CarriesMangledGlyph("路径 A \u8DEF B"));
 	}
 
-	private static bool CarriesMangledGlyph(string text) => text.Any(MangledGlyphs.Contains);
+	private static bool CarriesMangledGlyph(string text) => FirstMangledGlyph(text) != default;
+
+	private static char FirstMangledGlyph(string text) =>
+		text.Replace("路径", string.Empty, StringComparison.Ordinal).FirstOrDefault(MangledGlyphs.Contains);
 
 	private static string Relative(string path) =>
 		Path.GetRelativePath(RepositoryPaths.Root, path).Replace('\\', '/');

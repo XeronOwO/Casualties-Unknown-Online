@@ -78,6 +78,7 @@ context.ConsoleCommands.Register(new ConsoleCommandDefinition(
 - **`RequesterSteamId` 是打字的那个人**，尽管处理器是在主机上跑的——一句"你"指的是玩家，不是那台机器。
 - **回复是异步的。** 成员端调用会在答案到达之前返回；答案到达时才打印，不要指望同一帧就在 `Lines` 里看到。
 - **你的目录必须活在自己的命名空间下。** 每个键都以"模组 id + 点"开头；只要有一个键越界，整张表都会被拒收，而且模组永远覆盖不了框架自己的句子。
+- **帮助和补全共用翻译。** 用命令的正式名称（不是别名）注册 `<modId>.cmd.<name>.desc` 和 `<modId>.cmd.<name>.usage`。显式指定 `descriptionKey` 时，说明改用该键。缺少翻译时，说明和用法分别回退到注册时的 `description` 和 `usage`。可翻译占位符，玩家需要原样输入的命令词保持不变。
 
 ## 把句子当数据发出去
 

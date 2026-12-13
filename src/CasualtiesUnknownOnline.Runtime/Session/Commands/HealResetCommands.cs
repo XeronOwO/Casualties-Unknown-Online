@@ -43,7 +43,7 @@ internal sealed class HealResetCommands(
 	{
 		if (args.Count < 2)
 		{
-			return ConsoleAnswer.Refused("Usage: /heal <selector>");
+			return ConsoleAnswer.Refused("Usage: /heal <selector>", "console.hint.usage");
 		}
 
 		if (_cheatVerbs.TryRefuse("heal", out var refusal))

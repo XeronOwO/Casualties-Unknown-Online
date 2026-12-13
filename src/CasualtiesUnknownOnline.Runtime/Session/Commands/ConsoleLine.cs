@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
@@ -16,4 +18,23 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// history-only; its headline is the notification
 /// (<see cref="ConsoleNotificationPolicy"/> applies the rule).
 /// </summary>
-public sealed record ConsoleLine(ConsoleLineKind Kind, string Text, long CreatedAtUtcTicks, bool Notifiable = true, string? Key = null, IReadOnlyList<string>? Args = null);
+public sealed record ConsoleLine(ConsoleLineKind Kind, string Text, long CreatedAtUtcTicks, bool Notifiable = true, string? Key = null, IReadOnlyList<string>? Args = null)
+{
+	public string Render(string template)
+	{
+		if (string.IsNullOrWhiteSpace(template) || template == Key)
+		{
+			return Text;
+		}
+
+		try
+		{
+			return string.Format(CultureInfo.InvariantCulture, template, Args is null ? [] : [.. Args]);
+		}
+		catch (FormatException)
+		{
+			// A mod or a relayed answer can supply fewer arguments than the current catalogue expects.
+			return Text;
+		}
+	}
+}

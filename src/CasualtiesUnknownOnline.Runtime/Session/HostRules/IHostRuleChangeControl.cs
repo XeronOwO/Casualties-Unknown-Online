@@ -1,4 +1,5 @@
 using System;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.HostRules;
@@ -7,7 +8,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.HostRules;
 /// The write half of the console's <c>/gamerule</c> verb after the user's 2026-10-24
 /// ruling joined it to the op family: on the host it writes this process's config
 /// entry and answers with the value in force; on a member it sends the request to the
-/// host and returns null, because the host authors the answer.
+/// host and returns a silent answer, because the host authors the answer.
 ///
 /// <para>
 /// The permission is not this surface's business: the console command runs the cheat
@@ -28,10 +29,10 @@ public interface IHostRuleChangeControl
 {
 	/// <summary>
 	/// One admitted <c>/gamerule</c> write. The host applies it and returns the answer
-	/// sentence; a member sends the request and returns null, because the answer arrives
+	/// with its verdict and catalogue key; a member sends the request and returns silently, because the answer arrives
 	/// through <see cref="Answered"/>. The caller has already applied the cheat gate.
 	/// </summary>
-	string? Change(HostRuleId rule, string canonicalValue);
+	ConsoleAnswer Change(HostRuleId rule, string canonicalValue);
 
 	/// <summary>Host only: a member's change request arrived — judge the host's switch and roster, re-parse the value, write, and answer with the value in force.</summary>
 	void HandleRequest(ulong sender, HostRuleChangeRequestMsg msg);

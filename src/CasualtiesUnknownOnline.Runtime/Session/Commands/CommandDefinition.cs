@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Localization;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
@@ -26,5 +27,6 @@ internal sealed record CommandDefinition(
 {
 	public IReadOnlyList<string> Aliases { get; } = Aliases ?? [];
 
-	public CommandSpec ToSpec() => new(Name, Description, Usage, Permission, Gate, ArgumentKinds, Aliases);
+	public CommandSpec ToSpec(ILocalizationService? language) => new(Name, CommandDescriptions.Of(language, this),
+		CommandDescriptions.UsageOf(language, this), Permission, Gate, ArgumentKinds, Aliases);
 }

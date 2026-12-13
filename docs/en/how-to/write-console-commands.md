@@ -91,6 +91,7 @@ context.ConsoleCommands.Register(new ConsoleCommandDefinition(
   the line in `Lines` on the same frame.
 - **Your catalogue must live under your own id.** Every key starts with the mod id plus a dot; a catalogue with one foreign key
   is refused **as a whole**, and a mod can never overwrite a framework sentence.
+- **Translate help and completion together.** Register `<modId>.cmd.<name>.desc` and `<modId>.cmd.<name>.usage` using the canonical command name, not an alias. An explicit `descriptionKey` replaces the default description key. Missing entries fall back independently to `description` and `usage`. Translate placeholders, but keep literal command words unchanged.
 
 ## Ship the sentences as data
 

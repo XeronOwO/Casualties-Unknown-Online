@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 
 namespace CasualtiesUnknownOnline;
@@ -33,15 +32,6 @@ internal static class ConsoleLineText
 			return line.Text;
 		}
 
-		var template = lookup(line.Key);
-		if (string.Equals(template, line.Key, StringComparison.Ordinal))
-		{
-			// The catalogue answered with the key itself: it has no entry, so the line keeps the sentence it was built with.
-			return line.Text;
-		}
-
-		return line.Args is { Count: > 0 }
-			? string.Format(CultureInfo.InvariantCulture, template, [.. line.Args])
-			: template;
+		return line.Render(lookup(line.Key));
 	}
 }

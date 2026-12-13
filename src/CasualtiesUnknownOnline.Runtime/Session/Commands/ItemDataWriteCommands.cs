@@ -6,6 +6,7 @@ using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Data;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
@@ -40,7 +41,8 @@ internal sealed class ItemDataWriteCommands(
 	IItemStateLanguage language,
 	ILogger log,
 	CheatVerbGate cheatVerbs,
-	ItemDataTargets targets) : IConsoleCommandGroup
+	ItemDataTargets targets,
+	ILocalizationService localization) : IConsoleCommandGroup
 {
 	private readonly IKernelItemFacts _items = items;
 	private readonly ISessionControl _session = session;
@@ -50,20 +52,22 @@ internal sealed class ItemDataWriteCommands(
 	private readonly ILogger _log = log;
 	private readonly CheatVerbGate _cheatVerbs = cheatVerbs;
 	private readonly ItemDataTargets _targets = targets;
+	private readonly ILocalizationService _localization = localization;
+	private readonly ItemDataRenderer _renderer = new(localization);
 
 	internal ConsoleAnswer Merge(IReadOnlyList<string> tokens)
 	{
 		if (!ItemDataVerbParser.TryParseMerge(tokens, out var request, out var error))
 		{
-			return ConsoleAnswer.Refused(error!);
+			return ConsoleAnswer.Refused(error!.Text, error.Key, [.. error.Args]);
 		}
 
 		var compound = request.State;
 		return Write(ItemDataVerbParser.MergeOperation, request.Target, before =>
 		{
-			if (!SnbtTree.TryMerge(before, NbtPath.Root, compound, out var merged, out var mergeError))
+			if (!SnbtTree.TryMergeDetailed(before, NbtPath.Root, compound, out var merged, out var mergeError))
 			{
-				return Edit.Failed(mergeError!);
+				return Edit.Failed(_renderer.PathError(mergeError!));
 			}
 
 			var edits = new List<StateEdit>(compound.Entries.Count);
@@ -80,12 +84,12 @@ internal sealed class ItemDataWriteCommands(
 	{
 		if (!ItemDataVerbParser.TryParseModify(tokens, out var request, out var error))
 		{
-			return ConsoleAnswer.Refused(error!);
+			return ConsoleAnswer.Refused(error!.Text, error.Key, [.. error.Args]);
 		}
 
 		if (request.Path.IsRoot)
 		{
-			return ConsoleAnswer.Refused($"modify needs a path inside the state — the whole state is not replaced; merge its keys with /data merge. Usage: {ItemDataVerbParser.Usage}", "data.answer.modify_needs_path", ItemDataVerbParser.Usage);
+			return ConsoleAnswer.Refused($"modify needs a path inside the state — the whole state is not replaced; merge its keys with /data merge. Usage: {ItemDataVerbParser.Usage}", "data.answer.modify_needs_path", _localization.T("console.cmd.data.usage"));
 		}
 
 		return Write(ItemDataVerbParser.ModifyOperation, request.Target, before =>
@@ -96,38 +100,38 @@ internal sealed class ItemDataWriteCommands(
 	{
 		if (!ItemDataVerbParser.TryParseRemove(tokens, out var request, out var error))
 		{
-			return ConsoleAnswer.Refused(error!);
+			return ConsoleAnswer.Refused(error!.Text, error.Key, [.. error.Args]);
 		}
 
 		if (request.Path.IsRoot)
 		{
-			return ConsoleAnswer.Refused($"remove needs a path inside the state — the whole state is not removable. Usage: {ItemDataVerbParser.Usage}", "data.answer.remove_needs_path", ItemDataVerbParser.Usage);
+			return ConsoleAnswer.Refused($"remove needs a path inside the state — the whole state is not removable. Usage: {ItemDataVerbParser.Usage}", "data.answer.remove_needs_path", _localization.T("console.cmd.data.usage"));
 		}
 
 		return Write(ItemDataVerbParser.RemoveOperation, request.Target, before =>
-			SnbtTree.TryRemove(before, request.Path, out var updated, out var removed, out var removeError)
+			SnbtTree.TryRemoveDetailed(before, request.Path, out var updated, out var removed, out var removeError)
 				? Edit.Applied(updated, [new RemoveEdit(request.Path, removed)])
-				: Edit.Failed(removeError!));
+				: Edit.Failed(_renderer.PathError(removeError!)));
 	}
 
-	private static Edit ApplyModify(SnbtValue before, NbtPath path, string operation, int index, SnbtValue value)
+	private Edit ApplyModify(SnbtValue before, NbtPath path, string operation, int index, SnbtValue value)
 	{
 		switch (operation)
 		{
 			case ItemDataVerbParser.SetOperation:
-				return SnbtTree.TrySet(before, path, value, out var replaced, out var setError)
+				return SnbtTree.TrySetDetailed(before, path, value, out var replaced, out var setError)
 					? Edit.Applied(replaced, [new PathEdit(path)])
-					: Edit.Failed(setError!);
+					: Edit.Failed(_renderer.PathError(setError!));
 
 			case ItemDataVerbParser.MergeOperation:
 				if (value is not SnbtCompound compound)
 				{
-					return Edit.Failed($"modify merge takes a compound — got {value.Kind}.");
+					return Edit.Failed(_localization.Format("data.write.merge_value", _renderer.Kind(value)));
 				}
 
-				if (!SnbtTree.TryMerge(before, path, compound, out var merged, out var mergeError))
+				if (!SnbtTree.TryMergeDetailed(before, path, compound, out var merged, out var mergeError))
 				{
-					return Edit.Failed(mergeError!);
+					return Edit.Failed(_renderer.PathError(mergeError!));
 				}
 
 				var edits = new List<StateEdit>(compound.Entries.Count);
@@ -144,14 +148,14 @@ internal sealed class ItemDataWriteCommands(
 					&& list is SnbtList items
 						? items.Items.Count
 						: 0;
-				return SnbtTree.TryInsert(before, path, appendIndex, value, out var appended, out var appendError)
+				return SnbtTree.TryInsertDetailed(before, path, appendIndex, value, out var appended, out var appendError)
 					? Edit.Applied(appended, [new InsertEdit(path, appendIndex, value)])
-					: Edit.Failed(appendError!);
+					: Edit.Failed(_renderer.PathError(appendError!));
 
 			default:
-				return SnbtTree.TryInsert(before, path, index, value, out var inserted, out var insertError)
+				return SnbtTree.TryInsertDetailed(before, path, index, value, out var inserted, out var insertError)
 					? Edit.Applied(inserted, [new InsertEdit(path, index, value)])
-					: Edit.Failed(insertError!);
+					: Edit.Failed(_renderer.PathError(insertError!));
 		}
 	}
 
@@ -182,7 +186,7 @@ internal sealed class ItemDataWriteCommands(
 
 		if (!_language.TryDescribe(local, out var before))
 		{
-			return ConsoleAnswer.Refused(ItemDataCommands.NoLanguage);
+			return ItemDataCommands.NoLanguage;
 		}
 
 		var change = edit(before);
@@ -197,16 +201,19 @@ internal sealed class ItemDataWriteCommands(
 		{
 			_log.LogWarning("[Command] /data {Verb} on #{InstanceId} refused by the local scene: {Result}: {Refusal}.",
 				verb, instanceId, outcome.Result, outcome.Refusal);
-			return ConsoleAnswer.Refused(RefuseWrite(outcome, instanceId));
+			return outcome.KeyedRefusal is { } issue
+				? ConsoleAnswer.Refused(issue.Text, issue.Key, [.. issue.Args])
+				: ConsoleAnswer.Refused(RefuseWrite(outcome, instanceId));
 		}
 
 		var written = outcome.Written;
 		if (!_language.TryDescribe(written, out var after))
 		{
-			return ConsoleAnswer.Refused(ItemDataCommands.NoLanguage);
+			return ItemDataCommands.NoLanguage;
 		}
 
 		var changes = DescribeChanges(change.Edits, before, after);
+		var note = outcome.WarnOnZeroCondition ? _localization.T("data.write.zero_condition") : outcome.Note;
 		if (_session.Role == SessionRole.Guest)
 		{
 			// A MEMBER's write is the same act with one difference: the host judges it as a
@@ -216,13 +223,13 @@ internal sealed class ItemDataWriteCommands(
 			_itemControl.SendItemDataWrite(instanceId, written);
 			_log.LogInformation("[Command] /data {Verb} wrote #{InstanceId} ({Definition}): {Changes}; reported as a console write for the host's rule to judge.",
 				verb, instanceId, written.ItemId, string.Join("; ", changes));
-			return ConsoleAnswer.Ok(ItemDataRenderer.Wrote(written, changes, awaitingHost: true, outcome.Note));
+			return ConsoleAnswer.Ok(_renderer.Wrote(written, changes, awaitingHost: true, note));
 		}
 
 		Report(instanceId, written);
 		_log.LogInformation("[Command] /data {Verb} wrote #{InstanceId} ({Definition}): {Changes}; reported as this client's own item state.",
 			verb, instanceId, written.ItemId, string.Join("; ", changes));
-		return ConsoleAnswer.Ok(ItemDataRenderer.Wrote(written, changes, awaitingHost: false, outcome.Note));
+		return ConsoleAnswer.Ok(_renderer.Wrote(written, changes, awaitingHost: false, note));
 	}
 
 	/// <summary>
@@ -230,7 +237,7 @@ internal sealed class ItemDataWriteCommands(
 	/// value that did not really change (a zero-amount stack the bind dropped) therefore reads
 	/// as what happened, not as what was asked.
 	/// </summary>
-	private static List<string> DescribeChanges(IReadOnlyList<StateEdit> edits, SnbtValue before, SnbtValue after)
+	private List<string> DescribeChanges(IReadOnlyList<StateEdit> edits, SnbtValue before, SnbtValue after)
 	{
 		var changes = new List<string>(edits.Count);
 		foreach (var edit in edits)
@@ -241,10 +248,10 @@ internal sealed class ItemDataWriteCommands(
 					changes.Add(PathClause(before, after, path.Path));
 					break;
 				case InsertEdit insert:
-					changes.Add($"{insert.Path.Text}[{insert.Index}] inserted {ItemDataRenderer.Document(insert.Value)}");
+					changes.Add(_localization.Format("data.write.inserted", insert.Path.Text, insert.Index, ItemDataRenderer.Document(insert.Value)));
 					break;
 				case RemoveEdit remove:
-					changes.Add($"{remove.Path.Text} {ItemDataRenderer.Document(remove.Removed)} -> removed");
+					changes.Add(_localization.Format("data.write.removed", remove.Path.Text, ItemDataRenderer.Document(remove.Removed)));
 					break;
 			}
 		}
@@ -257,7 +264,7 @@ internal sealed class ItemDataWriteCommands(
 	/// zero-amount stack) is answered by the list itself: the index now names a different
 	/// element, so an index-keyed before/after would claim a change that never happened.
 	/// </summary>
-	private static string PathClause(SnbtValue before, SnbtValue after, NbtPath path)
+	private string PathClause(SnbtValue before, SnbtValue after, NbtPath path)
 	{
 		if (path.Segments.Count > 1)
 		{
@@ -275,10 +282,10 @@ internal sealed class ItemDataWriteCommands(
 		return $"{path.Text} {ValueAt(before, path)} -> {ValueAt(after, path)}";
 	}
 
-	private static string ValueAt(SnbtValue document, NbtPath path) =>
+	private string ValueAt(SnbtValue document, NbtPath path) =>
 		SnbtTree.TryResolve(document, path, out var value, out _)
 			? ItemDataRenderer.Document(value)
-			: "(absent)";
+			: _localization.T("data.write.absent");
 
 	/// <summary>
 	/// The record names an item the local scene does not hold: another player's carried item
@@ -289,20 +296,20 @@ internal sealed class ItemDataWriteCommands(
 		var row = _items.FindItem(instanceId);
 		if (row is null)
 		{
-			return $"No item #{instanceId} is recorded in this session.";
+			return _localization.Format("data.answer.no_item", instanceId);
 		}
 
 		_log.LogWarning("[Command] /data write refused: #{InstanceId} is recorded as {Location} but this client does not hold it.", instanceId, row.Value.Location.Kind);
-		return $"#{instanceId} is recorded as {ItemDataRenderer.LocationOf(row.Value)} but this client does not hold it — a write is the holder's own act, and the holder is the client whose copy of the item is the fact.";
+		return _localization.Format("data.write.not_local", instanceId, _renderer.LocationOf(row.Value));
 	}
 
 	/// <summary>The local scene refused the write: each reason has its own sentence, because each has a different remedy.</summary>
-	private static string RefuseWrite(LocalItemWriteOutcome outcome, ulong instanceId) => outcome.Result switch
+	private string RefuseWrite(LocalItemWriteOutcome outcome, ulong instanceId) => outcome.Result switch
 	{
-		LocalItemWriteResult.Refused => outcome.Refusal ?? $"#{instanceId}'s item cannot carry that state.",
-		LocalItemWriteResult.NotHeld => $"This client does not hold #{instanceId}.",
-		LocalItemWriteResult.Unavailable => $"This build cannot express an item state, so #{instanceId} cannot be written here.",
-		_ => $"#{instanceId} is not this client's fact to write (a render proxy, or another member's item incarnated here).",
+		LocalItemWriteResult.Refused => outcome.Refusal ?? _localization.Format("data.write.refused", instanceId),
+		LocalItemWriteResult.NotHeld => _localization.Format("data.write.not_held", instanceId),
+		LocalItemWriteResult.Unavailable => _localization.Format("data.write.unavailable", instanceId),
+		_ => _localization.Format("data.write.not_writable", instanceId),
 	};
 
 	/// <summary>

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
@@ -95,10 +96,49 @@ internal sealed class ConsoleReportWriter(IConsoleLineSink lines)
 	/// <summary>The cut the frame-end seam resolved — only the cuts the player asked for (a layer advance or an interval autosave is logged, not printed).</summary>
 	private void OnCutReported(WorldCutReport report)
 	{
-		if (report.PlayerInitiated)
+		if (!report.PlayerInitiated || report.Result == WorldCutResult.Deferred)
 		{
-			lines.AddLine(report.Describe(), report.Captured ? ConsoleLineKind.Success : ConsoleLineKind.Error, notifiable: true);
+			return;
 		}
+
+		if (report.Captured && report.Write is { } write && report.Retention is { } retention)
+		{
+			lines.AddKeyedLine("save.report.written", $"cut written (world {report.WorldId} at revision {write.Revision}, layer {write.Layer})",
+				ConsoleLineKind.Success, report.WorldId, write.Revision.ToString(CultureInfo.InvariantCulture), Count(write.Layer));
+			lines.AddKeyedHistoryLine("save.report.contents",
+				$"{write.Files} file(s), {write.BlockRows} world-block row(s), {write.TransientRows} transient row(s), backup {write.BackupPath}",
+				Count(write.Files), Count(write.BlockRows), Count(write.TransientRows), write.BackupPath);
+			lines.AddKeyedHistoryLine("save.report.retention", $"{retention.Kept.Count} archive(s) kept, {retention.Deleted.Count} pruned",
+				Count(retention.Kept.Count), Count(retention.Deleted.Count));
+			foreach (var failure in retention.Failures)
+			{
+				lines.AddKeyedHistoryLine("save.report.prune_failed", $"Could not prune backup: {failure}", failure);
+			}
+
+			if (write.PlacementCorrections > 0)
+			{
+				lines.AddKeyedHistoryLine("save.report.corrections", $"{write.PlacementCorrections} member-item placement correction(s)", Count(write.PlacementCorrections));
+			}
+		}
+		else if (!report.Captured && report.Refusal is { } refusal)
+		{
+			lines.AddKeyedLine(refusal.Key, $"cut refused ({report.Summary})", ConsoleLineKind.Error, [.. refusal.Args]);
+		}
+		else if (report.Captured)
+		{
+			lines.AddKeyedLine("save.report.captured", $"cut written ({report.Summary})", ConsoleLineKind.Success, report.Summary);
+		}
+		else
+		{
+			lines.AddKeyedLine("save.report.refused", $"cut refused ({report.Summary})", ConsoleLineKind.Error, report.Summary);
+		}
+
+		foreach (var state in report.DroppedStates)
+		{
+			lines.AddKeyedHistoryLine("save.report.dropped", $"NOT carried: {state}", state);
+		}
+
+		static string Count(int value) => value.ToString(CultureInfo.InvariantCulture);
 	}
 
 	/// <summary>

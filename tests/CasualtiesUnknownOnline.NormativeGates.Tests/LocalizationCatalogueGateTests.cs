@@ -41,7 +41,7 @@ public sealed class LocalizationCatalogueGateTests
 	/// calling the localization service's lookup it is handed, which is the same read one indirection later, so a key reached only
 	/// through it is still read by product source.
 	/// </summary>
-	private static readonly string[] Accessors = ["T", "F", "Format", "lookup", "AddKeyedLine"];
+	private static readonly string[] Accessors = ["T", "F", "Format", "lookup", "AddKeyedLine", "AddKeyedHistoryLine"];
 
 	/// <summary>
 	/// A console answer that names its catalogue key: <c>ConsoleAnswer.Refused(sentence, "key", args…)</c> and its <c>Ok</c> sibling. The
@@ -84,7 +84,7 @@ public sealed class LocalizationCatalogueGateTests
 	/// </summary>
 	private const string KeyParameterName = "labelKey";
 
-	private static readonly Regex KeyParameterPattern = new(@"([A-Za-z_]\w*)\([^()]*\blabelKey\b[^()]*\)", RegexOptions.Compiled);
+	private static readonly Regex KeyParameterPattern = new(@"([A-Za-z_]\w*)\([^()]*\bstring\s+labelKey\b[^()]*\)", RegexOptions.Compiled);
 
 	private static readonly Regex HostRuleRow = new(@"\bnew\((?=\s*HostRuleId\.\w+\s*,\s*Audience\.\w+\s*,\s*HostRuleKind\.)", RegexOptions.Compiled);
 
@@ -337,6 +337,19 @@ public sealed class LocalizationCatalogueGateTests
 	}
 
 	[Fact]
+	public void TheCensus_SeparatesAnswerKeysFromCommandNamesAndArguments()
+	{
+		const string source = """
+			private void Explain(string labelKey) { ctx.T(labelKey); ConsoleAnswer.Refused(reason, labelKey); }
+			ConsoleAnswer.Refused(reason, "alpha.refusal", "give");
+			lines.AddKeyedHistoryLine("alpha.detail", text, "unrelated.value");
+			var part = new ConsoleAnswerPart("alpha.entry", "item.name");
+			var other = new ConsoleAnswerPart(key, "item.name");
+			""";
+		AssertSame(["alpha.refusal", "alpha.detail", "alpha.entry"], Census(source).Keys, "only the key slot is a catalogue read");
+	}
+
+	[Fact]
 	public void TheCensus_IgnoresAKeyHandedToALabelHelper()
 	{
 		var source = "private static void DrawThing(OnlineUiContext ctx, string label) => GUILayout.Label(label);\nvar a = DrawThing(ctx, \"alpha.beta\");";
@@ -568,10 +581,11 @@ public sealed class LocalizationCatalogueGateTests
 			}
 		}
 
-		// A console answer carries its key as the SECOND argument when its sentence comes from a closed set
-		// (`ConsoleAnswer.Refused(sentence, "key", args…)`): the first argument stays the sentence for the log and the fallback,
-		// and the console renders the key in the reader's language. Without this pass every converted answer would read as an
-		// unread key, which is the opposite of the truth.
+		foreach (var arguments in SourceScan.MemberCallArguments(flattened, "ConsoleAnswerPart"))
+		{
+			keys.UnionWith(PlainKeyLiterals(FirstArgument(arguments)));
+		}
+
 		// A console answer carries its key when its sentence comes from a closed set: `ConsoleAnswer.Refused(sentence, "key", args…)`. The
 		// sentence stays for the log and the fallback, and the console renders the key in the reader's language. Read as a pattern over the
 		// source rather than through the argument splitter, because a sentence may interpolate a string of its own

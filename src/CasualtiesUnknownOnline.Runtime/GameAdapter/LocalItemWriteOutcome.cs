@@ -11,9 +11,7 @@ namespace CasualtiesUnknownOnline.Runtime.GameAdapter;
 /// <param name="Refusal">The adapter's own sentence when <see cref="Result"/> is <see cref="LocalItemWriteResult.Refused"/>.</param>
 /// <param name="Written">The re-read capture when the write applied; null otherwise.</param>
 /// <param name="Note">
-/// One consequence of the written state the operator should read, in the adapter's own
-/// knowledge (a condition that reached 0 is destroyable by the game's rule). Null when the
-/// state carries none; the command appends it to the answer verbatim.
+/// Optional adapter-provided note when there is no built-in warning to localize.
 /// </param>
 public readonly record struct LocalItemWriteOutcome(
 	LocalItemWriteResult Result,
@@ -21,6 +19,12 @@ public readonly record struct LocalItemWriteOutcome(
 	CharacterItemMsg? Written,
 	string? Note = null)
 {
+	/// <summary>Adapter validation failure, rendered in the reading client's language when available.</summary>
+	public GrantRefusal? KeyedRefusal { get; init; }
+
+	/// <summary>The game's rule may destroy an item whose condition reached zero.</summary>
+	public bool WarnOnZeroCondition { get; init; }
+
 	/// <summary>Whether the local object now carries the state.</summary>
 	public bool Applied => Result == LocalItemWriteResult.Applied;
 }

@@ -4,6 +4,7 @@ using System.Text;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -35,7 +36,8 @@ internal sealed class ItemDataTargets(
 	IKernelItemFacts items,
 	ISessionControl session,
 	IEntitySyncControl entities,
-	ILocalItemAccess localItems)
+	ILocalItemAccess localItems,
+	ILocalizationService language)
 {
 	private readonly IKernelItemFacts _items = items;
 	private readonly ISessionControl _session = session;
@@ -57,7 +59,7 @@ internal sealed class ItemDataTargets(
 			case ItemDataQueryKind.InstanceId:
 				if (_items.FindItem(target.InstanceId) is null)
 				{
-					refusal = $"No item #{target.InstanceId} is recorded in this session.";
+					refusal = language.Format("data.answer.no_item", target.InstanceId);
 					return false;
 				}
 
@@ -73,20 +75,20 @@ internal sealed class ItemDataTargets(
 
 				if (owners.Count > 1)
 				{
-					refusal = $"That selector matched {owners.Count} bodies ({Owners(owners)}) — a write names ONE item, so name one body: @p, a selector with [limit=1], or the item's own id.";
+					refusal = language.Format("data.target.many", owners.Count, Owners(owners));
 					return false;
 				}
 
 				if (owners[0] != _session.LocalSteamId)
 				{
-					refusal = $"That item is carried by {owners[0]} — a write is the holder's own act, and no route edits another player's carried item yet.";
+					refusal = language.Format("data.target.other_owner", owners[0]);
 					return false;
 				}
 
 				var item = SlotItem(all, owners[0], target.Slot);
 				if (item is null)
 				{
-					refusal = $"No item is recorded for {owners[0]} in slot {target.Slot} yet — a carried item joins the record on the holding client's first report of it (a use, a move or a drop).";
+					refusal = language.Format("data.target.empty_slot", owners[0], target.Slot);
 					return false;
 				}
 
@@ -104,7 +106,7 @@ internal sealed class ItemDataTargets(
 					// The scene holds an object under an id the record has no row for: writing it
 					// would report the value through a route chosen without knowing where the item
 					// is, which the report's own location chain decides.
-					refusal = $"#{underPointer} is under the pointer but not recorded in this session yet — a write needs the row its report travels under.";
+					refusal = language.Format("data.target.unrecorded", underPointer);
 					return false;
 				}
 
@@ -112,7 +114,7 @@ internal sealed class ItemDataTargets(
 				return true;
 
 			default:
-				refusal = "That target names every item the body carries — a write names ONE item: add 'slot <n>', or use 'cursor' or 'id <n>'.";
+				refusal = language.T("data.target.single");
 				return false;
 		}
 	}
@@ -141,11 +143,11 @@ internal sealed class ItemDataTargets(
 				return true;
 
 			case LocalCursorItemKind.NoInstanceId:
-				refusal = "The item under the pointer has no CUO instance id on this client yet — an id is assigned when a world item enters the item domain (the host's publish at a generation's end, or its item snapshot on a guest; a runtime item gets one as it enters). The pointer names it once that id is here.";
+				refusal = language.T("data.target.no_id");
 				return false;
 
 			default:
-				refusal = "Nothing is under the pointer — the cursor target names the item the game's own pickup query selects under the mouse, and it reads that when the command runs.";
+				refusal = language.T("data.target.no_cursor");
 				return false;
 		}
 	}
@@ -166,7 +168,7 @@ internal sealed class ItemDataTargets(
 		var owners = CommandPlayerTargets.Resolve(_session, _entities, selector);
 		if (owners.Count == 0)
 		{
-			refusal = $"No players match selector '{selector}'.";
+			refusal = language.Format("selector.answer.no_match", selector);
 		}
 
 		return owners;

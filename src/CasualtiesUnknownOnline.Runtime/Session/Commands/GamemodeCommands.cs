@@ -20,6 +20,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// </summary>
 internal sealed class GamemodeCommands(
 	ISpectatorControl? spectator,
+	CheatVerbGate cheatVerbs,
 	ILogger log) : IConsoleCommandGroup
 {
 	private readonly ISpectatorControl? _spectator = spectator;
@@ -28,44 +29,51 @@ internal sealed class GamemodeCommands(
 	[ConsoleCommand("gamemode", "Cheat verb: switch between normal play and spectator mode.", CommandPermission.Anyone, "/gamemode survivor|spectator", Gate = ConsoleCommandGate.Cheat)]
 	internal ConsoleAnswer Gamemode(IReadOnlyList<string> args)
 	{
+		// A spectator must still be able to leave after a revoke or entry via the death screen.
+		var exiting = _spectator is { IsSpectator: true } && args.Count >= 2 && string.Equals(args[1], "survivor", StringComparison.OrdinalIgnoreCase);
+		if (!exiting && cheatVerbs.TryRefuse("gamemode", out var refusal))
+		{
+			return refusal;
+		}
+
 		if (_spectator is not { } spectator)
 		{
-			return ConsoleAnswer.Refused("The spectator mode is not available on this client: no game adapter is attached.");
+			return ConsoleAnswer.Refused("The spectator mode is not available on this client: no game adapter is attached.", "gamemode.answer.no_adapter");
 		}
 
 		if (args.Count < 2)
 		{
-			return ConsoleAnswer.Refused(spectator.IsSpectator
-				? "Usage: /gamemode survivor|spectator (currently spectator)."
-				: "Usage: /gamemode survivor|spectator (currently survivor).");
+			return spectator.IsSpectator
+				? ConsoleAnswer.Refused("Usage: /gamemode survivor|spectator (currently spectator).", "gamemode.answer.usage_spectator")
+				: ConsoleAnswer.Refused("Usage: /gamemode survivor|spectator (currently survivor).", "gamemode.answer.usage_survivor");
 		}
 
 		if (string.Equals(args[1], "spectator", StringComparison.OrdinalIgnoreCase))
 		{
 			if (spectator.IsSpectator)
 			{
-				return ConsoleAnswer.Ok("Already in spectator mode.");
+				return ConsoleAnswer.Ok("Already in spectator mode.", "gamemode.answer.already_spectator");
 			}
 
 			if (!spectator.EnterSpectatorMode())
 			{
-				return ConsoleAnswer.Refused("Spectator mode is unavailable here: no active session, no world entered, or no local body.");
+				return ConsoleAnswer.Refused("Spectator mode is unavailable here: no active session, no world entered, or no local body.", "gamemode.answer.unavailable");
 			}
 
 			_log.LogInformation("[Command] /gamemode spectator: the local client is now a spectator.");
-			return ConsoleAnswer.Ok("Spectator mode on. Right-click a member to watch them; /gamemode survivor returns to play.");
+			return ConsoleAnswer.Ok("Spectator mode on. Right-click a member to watch them; /gamemode survivor returns to play.", "gamemode.answer.spectator");
 		}
 
 		if (string.Equals(args[1], "survivor", StringComparison.OrdinalIgnoreCase))
 		{
 			if (!spectator.IsSpectator)
 			{
-				return ConsoleAnswer.Ok("Already playing as a survivor.");
+				return ConsoleAnswer.Ok("Already playing as a survivor.", "gamemode.answer.already_survivor");
 			}
 
 			spectator.ExitSpectatorMode();
 			_log.LogInformation("[Command] /gamemode survivor: the local client is back to normal play.");
-			return ConsoleAnswer.Ok("Normal play.");
+			return ConsoleAnswer.Ok("Normal play.", "gamemode.answer.survivor");
 		}
 
 		return ConsoleAnswer.Refused($"Unknown mode '{args[1]}'. Usage: /gamemode survivor|spectator", "gamemode.answer.unknown", args[1]);

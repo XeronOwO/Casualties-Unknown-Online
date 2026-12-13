@@ -188,6 +188,13 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 	}
 
 	[Fact]
+	public void ThePinRejectsMissingCanonicalCommandDescriptionLookups()
+	{
+		var mutated = Mutate(ReadReferencedSource(), """language.T($"console.cmd.{name}.desc")""", """language.T($"wrong.{name}.desc")""");
+		Assert.False(CatalogueAndReferencesAgree(ReadCatalogueSource(), mutated));
+	}
+
+	[Fact]
 	public void ThePinRejectsAKeyThatSurvivesOnlyInALogLiteral()
 	{
 		var mutated = Mutate(
@@ -343,6 +350,7 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		"console.cmd.whoami.desc",
 		"console.cmd.whoami.usage",
 		"console.command.empty",
+		"console.command.failed",
 		"console.command.host_only",
 		"console.command.relay_not_hosted",
 		"console.command.relay_unavailable",
@@ -454,10 +462,14 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 	{
 		var flattened = Flatten(referencedSource);
 		var activity = Regex.Match(flattened, @"\bstring ActivityKey\(GameEvent entry\)\s*\{(?<body>.*?)\};", RegexOptions.Singleline);
+		var commands = Regex.Matches(flattened, """\[ConsoleCommand\("(\w+)",""").Cast<Match>().Select(m => m.Groups[1].Value);
+		var metadata = Regex.Matches(flattened, """\bT\(\$"console\.cmd\.\{name\}\.(desc|usage)"\)""").Cast<Match>()
+			.SelectMany(m => commands.Select(name => $"console.cmd.{name}.{m.Groups[1].Value}"));
 		return
 		[
 			.. AnswerWithKeyPattern.Matches(flattened).Cast<Match>().Select(match => match.Groups[1].Value)
 				.Concat(ReferencedKeyPattern.Matches(flattened).Cast<Match>().Select(match => match.Groups[1].Value))
+				.Concat(metadata)
 				.Concat(Regex.Matches(activity.Groups["body"].Value, @"""(console\.activity\.\w+)""").Cast<Match>().Select(match => match.Groups[1].Value))
 				.Distinct()
 				.OrderBy(key => key, StringComparer.Ordinal),

@@ -1,6 +1,6 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol;
@@ -55,30 +55,18 @@ internal sealed class HostRuleChangeService(
 	public event Action<HostRuleChangeResultMsg>? Answered;
 
 	/// <summary>
-	/// One answer part: a catalogue key plus its values, and the English rendering of the same key at Debug so a log can answer
-	/// "what did the member read". The <c>labelKey</c> parameter name is the localization census's convention: a literal passed
-	/// here is a READ of the catalogue, which is what stops an orphan key from shipping.
-	/// </summary>
-	private ConsoleAnswerPartMsg AnswerPart(string labelKey, params string[] args)
-	{
-		_log.LogDebug("[Rules] answer part: {Line}", _localization.Format(labelKey, args));
-		var key = labelKey;
-		return new ConsoleAnswerPartMsg { Key = key, Args = [.. args] };
-	}
-
-	/// <summary>
 	/// A refusal whose ground this host can state, as the answer part the member's console renders: the key plus the values it
 	/// needs. The sentence stays on the outcome for the host's log and as the fallback. It is defined here, above every caller,
 	/// because the localization census finds a helper by its first textual occurrence and a call site would shadow the body.
 	/// </summary>
-	private ChangeOutcome RefuseByRule(string labelKey, string reason, params string[] args)
+	private ConsoleAnswer RefuseByRule(string labelKey, string reason, params string[] args)
 	{
 		_log.LogWarning("[Rules] refused: {Reason} (the member reads: {Line})", reason, _localization.Format(labelKey, args));
-		return new ChangeOutcome(false, reason, [AnswerPart(labelKey, args)]);
+		return ConsoleAnswer.Refused(reason, labelKey, args);
 	}
 
 	/// <inheritdoc />
-	public string? Change(HostRuleId rule, string canonicalValue)
+	public ConsoleAnswer Change(HostRuleId rule, string canonicalValue)
 	{
 		var row = HostRuleCensus.Of(rule);
 		if (_session.Role == SessionRole.Guest)
@@ -90,7 +78,7 @@ internal sealed class HostRuleChangeService(
 			});
 			_log.LogInformation("[Rules] {Actor} asked the host to set {Rule} = {Value}; the answer will print where the verb was typed.",
 				_session.LocalSteamId, row.Name, canonicalValue);
-			return null;
+			return ConsoleAnswer.Silent;
 		}
 
 		if (_session.Role != SessionRole.Host)
@@ -100,10 +88,10 @@ internal sealed class HostRuleChangeService(
 			// no host role has no config entry to write on anyone's behalf).
 			_log.LogWarning("[Rules] /gamerule {Rule} = {Value} reached the write path in role {Role} — nothing was written.",
 				row.Name, canonicalValue, _session.Role);
-			return $"No host is applying this change in role {_session.Role}; nothing was written.";
+			return ConsoleAnswer.Refused("No active session.", "cheat.refused.no_session", "gamerule");
 		}
 
-		return Apply(_session.LocalSteamId, row, canonicalValue).Answer;
+		return Apply(_session.LocalSteamId, row, canonicalValue);
 	}
 
 	/// <inheritdoc />
@@ -156,12 +144,12 @@ internal sealed class HostRuleChangeService(
 	/// from the surface in force and answer THAT. Shared by the host's own console and a
 	/// member's request, so the two paths can never answer differently.
 	/// </summary>
-	private ChangeOutcome Apply(ulong actor, HostRuleCensus.Row row, string value)
+	private ConsoleAnswer Apply(ulong actor, HostRuleCensus.Row row, string value)
 	{
 		if (!HostRuleValueText.TryParse(row, value, out var canonical, out var error))
 		{
 			_log.LogWarning("[Rules] {Actor} -> {Rule} refused: {Reason}", actor, row.Name, error);
-			return RefuseByRule("rules.answer.refused_value", $"Game rule {row.Name}: {error}", row.Name);
+			return HostRuleValueText.RefuseValue(row, value, error);
 		}
 
 		if (!string.Equals(canonical, value, StringComparison.Ordinal))
@@ -187,14 +175,14 @@ internal sealed class HostRuleChangeService(
 		}
 
 		_log.LogInformation("[Rules] {Actor} set {Rule} = {Written}; the entry now holds {InForce}.", actor, row.Name, canonical, inForce);
-		return new ChangeOutcome(true, $"Game rule {row.Name} is now set to: {inForce}.", [AnswerPart("rules.answer.now", row.Name, inForce)]);
+		return ConsoleAnswer.Ok($"Game rule {row.Name} is now set to: {inForce}.", "rules.answer.now", row.Name, inForce);
 	}
 
 	/// <summary>
 	/// A request refused BEFORE the value is judged — the host's two cheat rulings. The answer is the one
 	/// <see cref="Apply"/> would have produced, so a refusal reads the same wherever it was decided.
 	/// </summary>
-	private void RefuseRequest(ulong requester, HostRuleChangeRequestMsg request, ChangeOutcome refusal)
+	private void RefuseRequest(ulong requester, HostRuleChangeRequestMsg request, ConsoleAnswer refusal)
 	{
 		_log.LogWarning("[Rules] request from {Requester} for rule {Rule} refused.", requester, request.Rule);
 		SendAnswer(requester, refusal);
@@ -204,15 +192,12 @@ internal sealed class HostRuleChangeService(
 	/// Send the answer to the requester. The APPLIED case is logged where the write happened;
 	/// this is only the transport, so the same sentence is not logged twice.
 	/// </summary>
-	private void SendAnswer(ulong requester, ChangeOutcome outcome) =>
+	private void SendAnswer(ulong requester, ConsoleAnswer outcome) =>
 		_sender.Send(requester, NetMsg.HostRuleChangeResult, new HostRuleChangeResultMsg
 		{
-			Applied = outcome.Applied,
-			Answer = outcome.Answer,
+			Applied = outcome.Kind == ConsoleAnswerKind.Success,
+			Answer = outcome.Text ?? string.Empty,
 			// The answer as catalogue keys: the member's console renders them in the member's own language.
-			Parts = outcome.Parts,
+			Parts = [new ConsoleAnswerPartMsg { Key = outcome.Key!, Args = [.. outcome.Args ?? []] }],
 		});
-
-	/// <summary>What one change produced: the answer both ends print, and the verdict the console colours the line by.</summary>
-	private readonly record struct ChangeOutcome(bool Applied, string Answer, List<ConsoleAnswerPartMsg> Parts);
 }

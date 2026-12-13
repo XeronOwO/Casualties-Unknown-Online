@@ -15,7 +15,7 @@ namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 /// </summary>
 public class RepositoryGateTests
 {
-	private static readonly Regex DriveLetterBackslash = new(@"[A-Za-z]:\\");
+	private static readonly Regex DriveLetterBackslash = new(@"(?<![A-Za-z0-9_])[A-Za-z]:\\");
 	private static readonly Regex DriveLetterForwardSlash = new(@"[A-Za-z]:/[^/]");
 	private static readonly Regex UnixRootPath = new(@"(^|[^:/])/(home|Users|tmp|var|opt|mnt|etc|usr|root)/");
 
@@ -125,6 +125,13 @@ public class RepositoryGateTests
 		}
 
 		Assert.True(failures.Count == 0, "Tracked text files that are not plain BOM-free UTF-8:" + Environment.NewLine + string.Join(Environment.NewLine, failures));
+	}
+
+	[Fact]
+	public void DriveLettersAreDistinctFromEscapedSnbtFieldValues()
+	{
+		Assert.Matches(DriveLetterBackslash, "\"" + "D" + @":\Game\Data");
+		Assert.DoesNotMatch(DriveLetterBackslash, "LiquidId" + ":\\\"water\\\"");
 	}
 
 	[Fact]

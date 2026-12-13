@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using Microsoft.Extensions.Logging;
@@ -132,7 +133,7 @@ internal sealed class WorldCutTrigger(
 				// §6 forbids.
 				_armed = null;
 				_deferral.Reset();
-				return Publish(new WorldCutReport(WorldCutResult.Refused, reason, target.WorldId, malformed, dropped));
+				return Publish(malformed!);
 			}
 
 			if (deferred is not null)
@@ -171,7 +172,10 @@ internal sealed class WorldCutTrigger(
 		catch (Exception ex)
 		{
 			_log.LogError(ex, "Cut {Reason} of world {WorldId} threw while writing.", reason, target.WorldId);
-			return new WorldCutReport(WorldCutResult.Refused, reason, target.WorldId, $"the cut threw while writing ({ex.Message})", dropped);
+			return new WorldCutReport(WorldCutResult.Refused, reason, target.WorldId, $"the cut threw while writing ({ex.Message})", dropped)
+			{
+				Refusal = new ConsoleAnswerPart("save.report.exception", ex.Message),
+			};
 		}
 	}
 
@@ -181,19 +185,28 @@ internal sealed class WorldCutTrigger(
 		if (_session.Role == SessionRole.Guest)
 		{
 			_log.LogWarning("No cut taken ({Reason}): a guest never writes a world archive (decision 164).", reason);
-			return new WorldCutReport(WorldCutResult.Refused, reason, target.WorldId, "a guest never writes a world archive", dropped);
+			return new WorldCutReport(WorldCutResult.Refused, reason, target.WorldId, "a guest never writes a world archive", dropped)
+			{
+				Refusal = new ConsoleAnswerPart("save.answer.guest"),
+			};
 		}
 
 		if (_writer is null)
 		{
 			_log.LogWarning("No cut taken ({Reason}): this composition root has no world repository.", reason);
-			return new WorldCutReport(WorldCutResult.Refused, reason, target.WorldId, "this composition root has no world repository", dropped);
+			return new WorldCutReport(WorldCutResult.Refused, reason, target.WorldId, "this composition root has no world repository", dropped)
+			{
+				Refusal = new ConsoleAnswerPart("save.answer.no_repository"),
+			};
 		}
 
 		if (target.WorldId.Length == 0)
 		{
 			_log.LogWarning("No cut taken ({Reason}): this host has no world for the current run (no run was started by the host).", reason);
-			return new WorldCutReport(WorldCutResult.Refused, reason, target.WorldId, "this host has no CUO world for the current run", dropped);
+			return new WorldCutReport(WorldCutResult.Refused, reason, target.WorldId, "this host has no CUO world for the current run", dropped)
+			{
+				Refusal = new ConsoleAnswerPart("save.answer.no_world"),
+			};
 		}
 
 		// The interval counts ATTEMPTS that reached the writer, never only committed ones: a
@@ -222,7 +235,7 @@ internal sealed class WorldCutTrigger(
 
 		if (!write.Success)
 		{
-			return new WorldCutReport(WorldCutResult.Refused, reason, target.WorldId, write.Detail, notCarried);
+			return new WorldCutReport(WorldCutResult.Refused, reason, target.WorldId, write.Detail, notCarried) { Refusal = write.Refusal };
 		}
 
 		// §7's retention pass, at the one moment it can be exact: the transaction just
@@ -237,7 +250,7 @@ internal sealed class WorldCutTrigger(
 		var summary = $"world {target.WorldId} at revision {write.Revision}, layer {write.Layer} "
 			+ $"({write.Files} file(s), {write.BlockRows} world-block row(s), {write.TransientRows} transient row(s), "
 			+ $"backup {write.BackupPath}, {RetentionNote(prune)}{corrections})";
-		return new WorldCutReport(WorldCutResult.Captured, reason, target.WorldId, summary, notCarried);
+		return new WorldCutReport(WorldCutResult.Captured, reason, target.WorldId, summary, notCarried) { Write = write, Retention = prune };
 	}
 
 	/// <summary>The retention half of a cut's account: what the pass kept and what it could not delete.</summary>
@@ -267,16 +280,20 @@ internal sealed class WorldCutTrigger(
 		IReadOnlyList<WorldTransientCount>? liveTransients,
 		List<string> dropped,
 		out WorldCutReport? deferred,
-		out string malformed)
+		out WorldCutReport? malformed)
 	{
 		deferred = null;
-		malformed = string.Empty;
+		malformed = null;
 
 		var observation = WorldCutTransients.Observe(_transients, liveTransients);
 		if (WorldCutTransients.UndeclaredClass(observation) is { } undeclared)
 		{
-			malformed = $"an owner reported an undeclared transient class '{undeclared}'";
-			_log.LogError("[Save] {Failure}: refusing the cut rather than writing a snapshot whose in-flight state is not accounted for.", malformed);
+			var failure = $"an owner reported an undeclared transient class '{undeclared}'";
+			malformed = new WorldCutReport(WorldCutResult.Refused, reason, target.WorldId, failure, dropped)
+			{
+				Refusal = new ConsoleAnswerPart("save.report.undeclared", undeclared),
+			};
+			_log.LogError("[Save] {Failure}: refusing the cut rather than writing a snapshot whose in-flight state is not accounted for.", failure);
 			return false;
 		}
 

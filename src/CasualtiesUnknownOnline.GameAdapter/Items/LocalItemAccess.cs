@@ -69,8 +69,8 @@ internal sealed class LocalItemAccess(ILogger<LocalItemAccess> log) : ILocalItem
 		var capture = ItemStateCodec.CaptureItem(item, ItemStateCodec.SlotOf(item));
 		if (!ItemStateDocument.TryBind(item, capture, desired, out var bound, out var refusal))
 		{
-			_log.LogWarning("[ItemWrite] #{InstanceId} ({Definition}) refused: {Reason}", instanceId, item.id, refusal);
-			return new LocalItemWriteOutcome(LocalItemWriteResult.Refused, refusal, null);
+			_log.LogWarning("[ItemWrite] #{InstanceId} ({Definition}) refused: {Reason}", instanceId, item.id, refusal?.Text);
+			return new LocalItemWriteOutcome(LocalItemWriteResult.Refused, refusal?.Text, null) { KeyedRefusal = refusal };
 		}
 
 		item.condition = bound.Condition; // direct write, never SetCondition: it drains water by ratio
@@ -83,13 +83,10 @@ internal sealed class LocalItemAccess(ILogger<LocalItemAccess> log) : ILocalItem
 		var written = ItemStateCodec.CaptureItem(item, ItemStateCodec.SlotOf(item));
 		_log.LogInformation("[ItemWrite] #{InstanceId} ({Definition}) written: condition {Condition}, favourited {Favourited}, {Liquids} liquid stack(s), {Components} component state(s).",
 			instanceId, item.id, written.Condition, written.Favourited, written.Liquids.Count, written.Components.Count);
-		return new LocalItemWriteOutcome(
-			LocalItemWriteResult.Applied,
-			null,
-			written,
-			written.Condition == 0f
-				? "At 0 the item's own rule may destroy it (destroyAtZeroCondition), so it can be gone a moment from now."
-				: null);
+		return new LocalItemWriteOutcome(LocalItemWriteResult.Applied, null, written)
+		{
+			WarnOnZeroCondition = written.Condition == 0f,
+		};
 	}
 
 	/// <summary>

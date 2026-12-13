@@ -1,7 +1,11 @@
+using System.Linq;
+using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Session.Chat;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Xunit;
 using static CasualtiesUnknownOnline.Tests.Session.CommandConsoleTestSession;
 
@@ -15,6 +19,45 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 [Trait("Category", "Integration")]
 public class CommandConsoleDispatchTests
 {
+	[Fact]
+	public void LanguageChangesReachUsageHelpCompletionAndRefusalsWithoutReregistration()
+	{
+		var language = new MutableOptionsMonitor<LocalizationOptions>(new() { Language = "en" });
+		var (host, _) = CreateSession(services => services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<LocalizationOptions>>(language)));
+		var console = host.Services.GetRequiredService<ICommandControl>();
+		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
+		var english = completion.Commands.Single(c => c.Name == "kick");
+		language.Set(new() { Language = "zh" });
+		var chinese = completion.Commands.Single(c => c.Name == "kick");
+		Assert.Equal("/kick <SteamID|显示名>", chinese.Usage);
+		Assert.Contains("踢出", chinese.Description);
+		Assert.Equal(chinese.Description, Assert.Single(completion.Suggest("/kick")).Description);
+		Assert.Equal(chinese.Usage, Assert.Single(completion.GetHint("/kick")!.Args));
+		Assert.Equal("/help [命令名]", completion.GetHint("/? invalidverb")!.Args[1]);
+		Assert.True(console.TryExecute("/? kick"));
+		Assert.Contains(chinese.Description, console.Lines.Last().Text);
+		Assert.Contains("用法：" + chinese.Usage, console.Lines.Last().Text);
+		Assert.True(console.TryExecute("/kick"));
+		Assert.Equal("用法：" + chinese.Usage, console.Lines.Last().Text);
+		Assert.True(console.TryExecute("/list"));
+		Assert.Contains($"本机：{HostId}（房主）", console.Lines.Last().Text);
+		Assert.True(console.TryExecute("/whoami"));
+		Assert.Contains("房主", console.Lines.Last().Text);
+		language.Set(new() { Language = "en" });
+		Assert.Equal(english.Usage, Assert.Single(completion.GetHint("/kick")!.Args));
+		Assert.Equal(english.Description, Assert.Single(completion.Suggest("/kick")).Description);
+	}
+
+	[Fact]
+	public void MalformedTranslationsFallBackAndUserTextIsNeverFormattedTwice()
+	{
+		var line = new ConsoleLine(ConsoleLineKind.Info, "fallback", 1, Key: "mod.reply", Args: ["{item:1}"]);
+		Assert.Equal("fallback", line.Render("mod.reply"));
+		Assert.Equal("fallback", line.Render("{1}"));
+		Assert.Equal("fallback", line.Render("{"));
+		Assert.Equal("Result: {item:1}", line.Render("Result: {0}"));
+	}
+
 	[Fact]
 	public void Help_ReturnsAvailableCommands()
 	{

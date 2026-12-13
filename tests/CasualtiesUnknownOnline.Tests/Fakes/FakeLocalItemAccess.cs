@@ -67,13 +67,10 @@ internal sealed class FakeLocalItemAccess : ILocalItemAccess
 		var written = Copy(bound);
 		Written.Add(Copy(written));
 		_held[instanceId] = written;
-		return new LocalItemWriteOutcome(
-			LocalItemWriteResult.Applied,
-			null,
-			Copy(written),
-			written.Condition == 0f
-				? "At 0 the item's own rule may destroy it (destroyAtZeroCondition), so it can be gone a moment from now."
-				: null);
+		return new LocalItemWriteOutcome(LocalItemWriteResult.Applied, null, Copy(written))
+		{
+			WarnOnZeroCondition = written.Condition == 0f,
+		};
 	}
 
 	private static CharacterItemMsg Copy(CharacterItemMsg item) => new()

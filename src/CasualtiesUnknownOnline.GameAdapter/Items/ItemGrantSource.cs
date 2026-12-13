@@ -87,12 +87,9 @@ internal sealed class ItemGrantSource(ItemIdAllocator ids, ILogger<ItemGrantSour
 			? ItemStateDocument.Describe(capture)
 			: SnbtTree.Overlay(ItemStateDocument.Describe(capture), state);
 
-		if (!ItemStateDocument.TryBind(created, capture, document, out var bound, out var stateText))
+		if (!ItemStateDocument.TryBind(created, capture, document, out var bound, out refusal))
 		{
-			refusal = new GrantRefusal(
-				stateText ?? "the state text was not accepted for this definition.",
-				"item.answer.refused_state_text",
-				stateText ?? string.Empty);
+			refusal ??= new GrantRefusal("the state text was not accepted for this definition.", "item.answer.refused_state_text", definitionId);
 			return false;
 		}
 

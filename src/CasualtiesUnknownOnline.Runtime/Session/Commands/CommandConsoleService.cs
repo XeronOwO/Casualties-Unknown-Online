@@ -167,7 +167,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		// the contextual sources and asks the same authority predicate the dispatcher and /help use.
 		_completion = new CommandConsoleCompletion(
 			_commands, session, hostBans, resourceLocations, modContent, _authority, _cheatVerbs,
-			kernelItems, itemStateLanguage, targets, hostRuleSurface, log);
+			kernelItems, itemStateLanguage, targets, hostRuleSurface, log, localization);
 		AddKeyedLine("console.ready", "CUO command console ready. Type /help for available commands, or just type to chat.", ConsoleLineKind.Info);
 	}
 
@@ -180,7 +180,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	/// surface that renders this list must not name a command the caller cannot run, or the list becomes the
 	/// leak the completion filter closes. A hidden command typed in full still reaches its handler.
 	/// </summary>
-	public IReadOnlyList<CommandSpec> Commands => [.. _commands.All.Where(_authority.MayRun).Select(command => command.ToSpec())];
+	public IReadOnlyList<CommandSpec> Commands => [.. _commands.All.Where(_authority.MayRun).Select(command => command.ToSpec(_localization))];
 
 	public IReadOnlyList<CommandSuggestion> Suggest(string input) => _completion.Suggest(input);
 
@@ -224,7 +224,6 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		_reports.Detach();
 	}
 
-	/// <summary>The cut the frame-end seam resolved — only the cuts the player asked for (a layer advance or an interval autosave is logged, not printed).</summary>
 	private bool ExecuteCommand(string commandLine)
 	{
 		var tokens = Split(commandLine);
@@ -278,25 +277,9 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 				var kind = answer.Kind == ConsoleAnswerKind.Refusal ? ConsoleLineKind.Error : ConsoleLineKind.Success;
 				if (answer.HasParts)
 				{
-					// One line per part, each rendered by THIS client's catalogue: a host's own answer never crosses the wire, so its parts are
-					// the only way its lines reach the operator in the operator's language.
 					foreach (var part in answer.Parts!)
 					{
-						var partArgs = new string[part.Args.Count];
-						for (var i = 0; i < partArgs.Length; i++)
-						{
-							partArgs[i] = part.Args[i];
-						}
-
-						// The line keeps the ANSWER's own sentence as its fallback: a client whose catalogue has no entry for the part (a test host, an
-						// older table) must print the sentence the command built, never the key.
-						var text = _localization?.Format(part.Key, partArgs) ?? "";
-						if (text.Length == 0 || string.Equals(text, part.Key, StringComparison.Ordinal))
-						{
-							text = answer.Text ?? part.Key;
-						}
-
-						AddKeyedLine(part.Key, text, kind, partArgs);
+						AddKeyedLine(part.Key, answer.Text!, kind, [.. part.Args]);
 					}
 
 					return true;
@@ -304,21 +287,13 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 
 				if (answer.Key is { } key)
 				{
-					// The line keeps the ANSWER's own sentence as its fallback, and the catalogue's sentence as its text when this client's table has
-					// the key: one keyed answer behaves like one keyed PART, so the history and the host's log read what the player reads.
-					var keyArgs = new string[answer.Args?.Count ?? 0];
-					for (var i = 0; i < keyArgs.Length; i++)
+					var args = answer.Args ?? [];
+					if (key == "console.hint.usage" && args.Count == 0)
 					{
-						keyArgs[i] = answer.Args![i];
+						args = [CommandDescriptions.UsageOf(_localization, command)];
 					}
 
-					var text = _localization?.Format(key, keyArgs) ?? "";
-					if (text.Length == 0 || string.Equals(text, key, StringComparison.Ordinal))
-					{
-						text = answer.Text!;
-					}
-
-					AddKeyedLine(key, text, kind, keyArgs);
+					AddKeyedLine(key, answer.Text!, kind, [.. args]);
 				}
 				else
 				{
@@ -331,7 +306,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		catch (Exception ex)
 		{
 			_log.LogError(ex, "[Command] {Name} threw while executing.", command.Name);
-			AddLine($"Command error: {ex.Message}", ConsoleLineKind.Error);
+			AddKeyedLine("console.command.failed", $"Command /{command.Name} failed. See the log for details.", ConsoleLineKind.Error, command.Name);
 			return true;
 		}
 	}
@@ -354,7 +329,8 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		// must not teach a word by help and then pretend it does not exist. The list above hides the same
 		// commands, so a player who reads /help never learns one the console would refuse.
 		return _authority.TryRefusal(command)
-			?? ConsoleAnswer.Ok($"/{command.Name} — {CommandDescriptions.Of(_localization, command.Name, command.Description)}\nUsage: {command.Usage}", "console.help.command", command.Name, CommandDescriptions.Of(_localization, command.Name, command.Description), CommandDescriptions.UsageOf(_localization, command.Name, command.Usage));
+			?? ConsoleAnswer.Ok($"/{command.Name} — {command.Description}\nUsage: {command.Usage}", "console.help.command",
+				command.Name, CommandDescriptions.Of(_localization, command), CommandDescriptions.UsageOf(_localization, command));
 	}
 
 	[ConsoleCommand("history", "Show recent local commands or clear input history.", CommandPermission.Anyone, "/history [clear]")]
@@ -369,7 +345,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 
 		if (args.Count != 1)
 		{
-			return ConsoleAnswer.Refused("Usage: /history [clear]", "console.hint.usage", "/history [clear]");
+			return ConsoleAnswer.Refused("Usage: /history [clear]", "console.hint.usage");
 		}
 
 		var count = 0;
@@ -393,7 +369,8 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	private ConsoleAnswer Players(IReadOnlyList<string> _)
 	{
 		var builder = new StringBuilder();
-		builder.Append("Local: ").Append(_session.LocalSteamId).Append(" (").Append(_session.Role).Append(')');
+		builder.Append(_localization?.Format("players.answer.local", _session.LocalSteamId, RoleLabel())
+			?? $"Local: {_session.LocalSteamId} ({_session.Role})");
 		foreach (var member in _session.Members)
 		{
 			builder.Append('\n');
@@ -403,9 +380,10 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 				builder.Append(" [").Append(member.DisplayName).Append(']');
 			}
 
-			builder.Append(" handshake=").Append(member.Handshaken);
-			builder.Append(" inWorld=").Append(member.InWorld);
-			builder.Append(" rtt=").AppendFormat(CultureInfo.InvariantCulture, "{0:F0}", member.RttMs);
+			var ping = member.RttMs < 0f ? _localization?.T("common.no_ping") ?? "no ping yet" : $"{member.RttMs:F0} ms";
+			builder.Append("  ").Append(_localization?.T(member.Handshaken ? "member.status_handshake" : "member.status_no_handshake") ?? member.Handshaken.ToString());
+			builder.Append("  ").Append(_localization?.T(member.InWorld ? "member.status_in_world" : "member.status_menu") ?? member.InWorld.ToString());
+			builder.Append("  ").Append(ping);
 		}
 
 		return ConsoleAnswer.Ok(builder.ToString());
@@ -414,14 +392,23 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	[ConsoleCommand("rtt", "Show the last measured round-trip time.", CommandPermission.Anyone, "/rtt")]
 	private ConsoleAnswer Rtt(IReadOnlyList<string> _)
 	{
-		return ConsoleAnswer.Ok(_session.LastRttMs < 0f
-			? "No ping measured yet."
-			: $"Last RTT: {_session.LastRttMs:F0} ms");
+		return _session.LastRttMs < 0f
+			? ConsoleAnswer.Ok("No ping measured yet.", "players.answer.no_rtt")
+			: ConsoleAnswer.Ok($"Last RTT: {_session.LastRttMs:F0} ms", "players.answer.rtt", _session.LastRttMs.ToString("F0", CultureInfo.InvariantCulture));
 	}
+
+	private string RoleLabel() => _session.Role switch
+	{
+		SessionRole.Host => _localization?.T("common.role_host") ?? "Host",
+		SessionRole.Guest => _localization?.T("common.role_guest") ?? "Guest",
+		_ => _localization?.T("common.role_none") ?? "None",
+	};
 
 	[ConsoleCommand("whoami", "Show local role, SteamId and session state.", CommandPermission.Anyone, "/whoami")]
 	private ConsoleAnswer WhoAmI(IReadOnlyList<string> _) =>
-		ConsoleAnswer.Ok($"Role={_session.Role} SteamId={_session.LocalSteamId} Host={_session.HostSteamId} SessionActive={_session.SessionActive}", "console.answer.session_facts", _session.Role.ToString(), _session.LocalSteamId.ToString(CultureInfo.InvariantCulture), _session.HostSteamId.ToString(CultureInfo.InvariantCulture), _session.SessionActive ? "true" : "false");
+		ConsoleAnswer.Ok($"Role={_session.Role} SteamId={_session.LocalSteamId} Host={_session.HostSteamId} SessionActive={_session.SessionActive}",
+			"console.answer.session_facts", RoleLabel(), _session.LocalSteamId.ToString(CultureInfo.InvariantCulture),
+			_session.HostSteamId.ToString(CultureInfo.InvariantCulture), _localization?.T(_session.SessionActive ? "common.active" : "common.idle") ?? _session.SessionActive.ToString());
 
 	// The membership commands (/kick, /ban, /unban) live in HostAdminCommands, the host-rule
 	// verb in HostRuleCommands and the save commands (/save) in WorldSaveCommands: each group
@@ -452,7 +439,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	/// The cheat family's judgement for ONE player: the host's switch and roster, asked about a member the host is acting for (a relayed command) or about the local
 	/// player (the line typed here). Null means the family admits them; a refusal names its ground, so the operator learns whether to ask for the switch or a grant.
 	/// </summary>
-	private ConsoleAnswer? RefuseCheatFor(ulong member)
+	private ConsoleAnswer? RefuseCheatFor(ulong member, string command)
 	{
 		if (_session.Role == SessionRole.Host && member == _session.LocalSteamId)
 		{
@@ -461,7 +448,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 
 		if (!_session.SessionActive)
 		{
-			return ConsoleAnswer.Refused("No active session — a cheat verb needs one. Nothing was done here.", "cheat.refused.no_session");
+			return ConsoleAnswer.Refused("No active session — a cheat verb needs one. Nothing was done here.", "cheat.refused.no_session", command);
 		}
 
 		if (!_hostRuleValues.AllowMemberCheatVerbs)
@@ -476,7 +463,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 			? null
 			: ConsoleAnswer.Refused(
 				"Refused: the host's cheat roster does not name you, so this command cannot land. The host grants it with /op. Nothing was done here.",
-				"cheat.refused.not_on_roster");
+				"cheat.refused.not_on_roster", command);
 	}
 
 	/// <summary>Prints a keyed refusal in the error colour: the cheat family's grounds reach the operator as the family's own sentences.</summary>
@@ -520,8 +507,17 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	void IConsoleLineSink.AddKeyedLine(string key, string text, ConsoleLineKind kind, params string[] args) =>
 		AddKeyedLine(key, text, kind, args);
 
+	void IConsoleLineSink.AddKeyedHistoryLine(string key, string text, params string[] args) =>
+		AppendKeyed(key, text, ConsoleLineKind.Info, false, args);
+
 	private void AddKeyedLine(string key, string text, ConsoleLineKind kind, params string[] args) =>
-		Append(new ConsoleLine(kind, text, _time.UtcNowTicks, true, key, args.Length == 0 ? null : args));
+		AppendKeyed(key, text, kind, true, args);
+
+	private void AppendKeyed(string key, string text, ConsoleLineKind kind, bool notifiable, string[] args)
+	{
+		var line = new ConsoleLine(kind, text, _time.UtcNowTicks, notifiable, key, args.Length == 0 ? null : args);
+		Append(_localization is null ? line : line with { Text = line.Render(_localization.T(key)) });
+	}
 
 	/// <summary>
 	/// A line that belongs in the HISTORY only: the closed console does not announce
@@ -554,7 +550,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		{
 			if (_authority.MayRun(command))
 			{
-				names.Add($"/{command.Name} — {CommandDescriptions.Of(_localization, command.Name, command.Description)}");
+				names.Add($"/{command.Name} — {CommandDescriptions.Of(_localization, command)}");
 			}
 		}
 

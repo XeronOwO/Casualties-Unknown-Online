@@ -1,3 +1,5 @@
+using CasualtiesUnknownOnline.Abstractions;
+
 namespace CasualtiesUnknownOnline.Runtime.Session.Persistence;
 
 /// <summary>
@@ -26,7 +28,10 @@ internal sealed record WorldCutWriteResult(
 	int PlacementCorrections,
 	string BackupPath)
 {
-	internal static WorldCutWriteResult Refused(string detail) => new(false, detail, 0, -1, 0, 0, 0, 0, string.Empty);
+	internal ConsoleAnswerPart? Refusal { get; init; }
+
+	internal static WorldCutWriteResult Refused(string detail, ConsoleAnswerPart refusal) =>
+		new(false, detail, 0, -1, 0, 0, 0, 0, string.Empty) { Refusal = refusal };
 
 	internal static WorldCutWriteResult Captured(
 		ulong revision, int layer, int files, int blockRows, int transientRows, int placementCorrections, string backupPath) =>

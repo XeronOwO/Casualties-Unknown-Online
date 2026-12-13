@@ -38,7 +38,7 @@ internal sealed class ItemDataCommands(
 	ILocalizationService localization) : IConsoleCommandGroup
 {
 	/// <summary>The sentence a build with no Game Adapter answers: it cannot name the state's keys.</summary>
-	internal const string NoLanguage = "This build cannot read an item's state: no Game Adapter is loaded, so its keys are not known here.";
+	internal static ConsoleAnswer NoLanguage => ConsoleAnswer.Refused("This build cannot read an item's state: no Game Adapter is loaded, so its keys are not known here.", "data.target.no_adapter");
 
 	private const string Verbs = "/data get | /data merge | /data modify | /data remove";
 
@@ -50,6 +50,7 @@ internal sealed class ItemDataCommands(
 	private readonly ILogger _log = log;
 	private readonly ItemDataTargets _targets = targets;
 	private readonly ILocalizationService _localization = localization;
+	private readonly ItemDataRenderer _renderer = new(localization);
 
 	/// <summary>
 	/// The listing's one sentence, in the reader's language: the key carries the owner and the count, and every item line under
@@ -63,7 +64,7 @@ internal sealed class ItemDataCommands(
 	{
 		if (args.Count < 2)
 		{
-			return ConsoleAnswer.Refused($"Usage: {ItemDataVerbParser.Usage}", "data.answer.usage", ItemDataVerbParser.Usage);
+			return ConsoleAnswer.Refused($"Usage: {ItemDataVerbParser.Usage}", "console.hint.usage");
 		}
 
 		var tail = Tail(args, 2);
@@ -73,7 +74,7 @@ internal sealed class ItemDataCommands(
 			ItemDataVerbParser.MergeOperation => _writes.Merge(tail),
 			ItemDataVerbParser.ModifyOperation => _writes.Modify(tail),
 			ItemDataVerbParser.RemoveOperation => _writes.Remove(tail),
-			_ => ConsoleAnswer.Refused($"Unknown /data verb '{args[1]}'. The verbs are {Verbs}. Usage: {ItemDataVerbParser.Usage}", "data.answer.unknown_verb", args[1], Verbs, ItemDataVerbParser.Usage),
+			_ => ConsoleAnswer.Refused($"Unknown /data verb '{args[1]}'. The verbs are {Verbs}. Usage: {ItemDataVerbParser.Usage}", "data.answer.unknown_verb", args[1], Verbs, _localization.T("console.cmd.data.usage")),
 		};
 	}
 
@@ -81,7 +82,7 @@ internal sealed class ItemDataCommands(
 	{
 		if (!ItemDataVerbParser.TryParseGet(tokens, out var request, out var error))
 		{
-			return ConsoleAnswer.Refused(error!);
+			return ConsoleAnswer.Refused(error!.Text, error.Key, [.. error.Args]);
 		}
 
 		var rows = _items.QueryItems();
@@ -104,15 +105,18 @@ internal sealed class ItemDataCommands(
 
 		if (!_language.TryDescribe(item.Data, out var document))
 		{
-			return ConsoleAnswer.Refused(NoLanguage);
+			return NoLanguage;
 		}
 
 		_log.LogInformation("[Command] /data get {Target} read #{InstanceId} ({Definition}){Path}.",
 			target, instanceId, item.Identity.DefinitionId, path.IsRoot ? "" : " at " + path.Text);
-		var rendered = path.IsRoot
-			? ItemDataRenderer.One(item, document, [.. rows.Values])
-			: RenderPath(item, document, path);
-		return rendered is null ? ConsoleAnswer.Refused(NoLanguage) : ConsoleAnswer.Ok(rendered);
+		if (path.IsRoot)
+		{
+			return ConsoleAnswer.Ok(_renderer.One(item, document, [.. rows.Values]));
+		}
+
+		var rendered = RenderPath(item, document, path, out var resolved);
+		return resolved ? ConsoleAnswer.Ok(rendered) : ConsoleAnswer.Refused(rendered);
 	}
 
 	private ConsoleAnswer ReadCursor(IReadOnlyDictionary<ulong, ItemState> rows, NbtPath path)
@@ -138,7 +142,7 @@ internal sealed class ItemDataCommands(
 		{
 			_log.LogWarning("[Command] /data get slot {Slot} refused: the selector '{Selector}' matched {Count} bodies ({Owners}).",
 				query.Slot, query.Selector, owners.Count, ItemDataTargets.Owners(owners));
-			return ConsoleAnswer.Refused(RefuseAmbiguousBody(owners));
+			return ConsoleAnswer.Refused(RefuseAmbiguousBody(owners), "data.target.many", owners.Count.ToString(CultureInfo.InvariantCulture), ItemDataTargets.Owners(owners));
 		}
 
 		var builder = new StringBuilder();
@@ -153,17 +157,20 @@ internal sealed class ItemDataCommands(
 				continue;
 			}
 
-			var rendered = RenderItem(item.Value, path, all);
+			var rendered = RenderItem(item.Value, path, all, out var resolved);
 			if (rendered is null)
 			{
-				return ConsoleAnswer.Refused(NoLanguage);
+				return NoLanguage;
 			}
 
-			listed++;
+			listed += resolved ? 1 : 0;
 			Append(builder, rendered);
 		}
 
-		ReportEmpty(builder, empty, $"No item is carried by {{0}} in slot {query.Slot}.");
+		if (empty.Count > 0)
+		{
+			Append(builder, _localization.Format("data.target.no_slot_item", ItemDataTargets.Owners(empty), query.Slot));
+		}
 		_log.LogInformation("[Command] /data get slot {Slot} named {Bodies} body/bodies and read {Items} item(s).",
 			query.Slot, owners.Count, listed);
 		return listed == 0 ? ConsoleAnswer.Refused(builder.ToString()) : ConsoleAnswer.Ok(builder.ToString());
@@ -189,13 +196,13 @@ internal sealed class ItemDataCommands(
 				continue;
 			}
 
-			var rendered = RenderBody(owner, held, all, path);
+			var rendered = RenderBody(owner, held, all, path, out var matches);
 			if (rendered is null)
 			{
-				return ConsoleAnswer.Refused(NoLanguage);
+				return NoLanguage;
 			}
 
-			listed += held.Count;
+			listed += matches;
 			Append(builder, rendered);
 		}
 
@@ -206,8 +213,9 @@ internal sealed class ItemDataCommands(
 	}
 
 	/// <summary>One body's block: every item with its whole document, or the one path's value per item.</summary>
-	private string? RenderBody(ulong owner, IReadOnlyList<ItemState> held, IReadOnlyList<ItemState> all, NbtPath path)
+	private string? RenderBody(ulong owner, IReadOnlyList<ItemState> held, IReadOnlyList<ItemState> all, NbtPath path, out int matches)
 	{
+		matches = 0;
 		if (path.IsRoot)
 		{
 			var documents = new List<SnbtValue>(held.Count);
@@ -221,50 +229,57 @@ internal sealed class ItemDataCommands(
 				documents.Add(document);
 			}
 
-			return ItemDataRenderer.List(Header(owner, held.Count), held, documents);
+			matches = held.Count;
+			return _renderer.List(Header(owner, held.Count), held, documents);
 		}
 
 		var builder = new StringBuilder(Header(owner, held.Count));
 		foreach (var item in held)
 		{
-			var rendered = RenderItem(item, path, all);
+			var rendered = RenderItem(item, path, all, out var resolved);
 			if (rendered is null)
 			{
 				return null;
 			}
 
+			matches += resolved ? 1 : 0;
 			builder.Append('\n').Append(rendered);
 		}
 
 		return builder.ToString();
 	}
 
-	private string? RenderItem(ItemState item, NbtPath path, IReadOnlyList<ItemState> all)
+	private string? RenderItem(ItemState item, NbtPath path, IReadOnlyList<ItemState> all, out bool resolved)
 	{
+		resolved = false;
 		if (!_language.TryDescribe(item.Data, out var document))
 		{
 			return null;
 		}
 
+		resolved = path.IsRoot;
 		return path.IsRoot
-			? ItemDataRenderer.One(item, document, all)
-			: RenderPath(item, document, path);
+			? _renderer.One(item, document, all)
+			: RenderPath(item, document, path, out resolved);
 	}
 
-	private static string RenderPath(ItemState item, SnbtValue document, NbtPath path) =>
-		SnbtTree.TryResolve(document, path, out var value, out var reason)
+	private string RenderPath(ItemState item, SnbtValue document, NbtPath path, out bool resolved)
+	{
+		resolved = SnbtTree.TryResolveDetailed(document, path, out var value, out var issue);
+		return resolved
 			? ItemDataRenderer.PathLine(item, path, value)
-			: ItemDataRenderer.PathFailure(item, path, reason!);
+			: ItemDataRenderer.PathFailure(item, path, _renderer.PathError(issue!));
+	}
 
 	/// <summary>A verb that names ONE item needs one body to name it on; the verdict is taken on the resolved set, at execution.</summary>
 	private static string RefuseAmbiguousBody(IReadOnlyList<ulong> owners) =>
 		$"That selector matched {owners.Count} bodies ({ItemDataTargets.Owners(owners)}) — a slot read names ONE item, so name one body: @p, a selector with [limit=1], or the item's own id.";
 
 	/// <summary>What an empty answer says; the caller's own body has its own sentence (a carried item joins the record on its first report).</summary>
-	private static string EmptyBodyAnswer(ItemDataQuery query, IReadOnlyList<ulong> empty) =>
+	private string EmptyBodyAnswer(ItemDataQuery query, IReadOnlyList<ulong> empty) =>
 		query.Selector is null && empty.Count == 1
-			? "No item is recorded for {0} yet — a carried item joins this record on the holding client's first report of it (a use, a move or a drop), which is also when it gets the id a target can name."
-			: "No item is recorded for {0}.";
+			? _localization.T("data.target.empty_local")
+			: _localization.T("data.target.empty");
 
 	/// <summary>Every body a target names is resolved by <see cref="ItemDataTargets"/>; this class only words its answers.</summary>
 	private static List<ItemState> Held(IReadOnlyList<ItemState> all, ulong owner)

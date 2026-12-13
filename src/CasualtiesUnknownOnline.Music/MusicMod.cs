@@ -44,6 +44,15 @@ public sealed class MusicMod : ICuoMod
 			context.Logger.LogWarning("[Music] the packet declarations were refused; sharing is unavailable (local playback still works).");
 		}
 
+		context.Localisation.RegisterCatalog("zh", """
+			{
+			  "cuo.music.cmd.music.desc": "播放本地 WAV 文件，或与房间成员共享音乐。",
+			  "cuo.music.cmd.music.usage": "/music play <文件路径> | share <文件路径> | stop | status",
+			  "cuo.music.stopped": "已停止播放。",
+			  "cuo.music.unavailable": "音乐共享尚未就绪。",
+			  "cuo.music.idle": "当前未播放音乐。"
+			}
+			""");
 		if (context.ConsoleCommands.Register(new ConsoleCommandDefinition(
 			"music",
 			"Play a local WAV file, or share it with the session",

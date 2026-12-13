@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.Runtime.Diagnostics;
 using CasualtiesUnknownOnline.Runtime.Persistence;
@@ -78,7 +79,7 @@ internal sealed class WorldCutWriter(
 		if (checkpoint.Run is null)
 		{
 			_log.LogWarning("No cut taken ({Reason}): the kernel holds no run baseline yet.", request.Reason);
-			return WorldCutWriteResult.Refused("the kernel holds no run baseline yet");
+			return WorldCutWriteResult.Refused("the kernel holds no run baseline yet", new ConsoleAnswerPart("save.report.no_baseline"));
 		}
 
 		var factsClock = Stopwatch.StartNew();
@@ -90,7 +91,7 @@ internal sealed class WorldCutWriter(
 			// cut anyway would store a world whose partial damage silently vanished
 			// (the game's own list holds damage no CUO hook ever saw).
 			_log.LogError("No cut taken ({Reason}): {Failure}.", request.Reason, facts.Failure);
-			return WorldCutWriteResult.Refused(facts.Failure);
+			return WorldCutWriteResult.Refused(facts.Failure, new ConsoleAnswerPart("save.report.unreadable", facts.Failure));
 		}
 
 		// ONE placement per item id: the kernel checkpoint says WHO holds an item, the member's
@@ -141,7 +142,7 @@ internal sealed class WorldCutWriter(
 		catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or NotSupportedException)
 		{
 			_log.LogError(ex, "No cut taken ({Reason}): the checkpoint could not be encoded.", request.Reason);
-			return WorldCutWriteResult.Refused($"the checkpoint could not be encoded ({ex.Message})");
+			return WorldCutWriteResult.Refused($"the checkpoint could not be encoded ({ex.Message})", new ConsoleAnswerPart("save.report.encode_failed", ex.Message));
 		}
 
 		var writeClock = Stopwatch.StartNew();
@@ -163,7 +164,8 @@ internal sealed class WorldCutWriter(
 		{
 			_log.LogError("Cut {Reason} of world {WorldId} failed at {Step}: {Detail}",
 				request.Reason, request.WorldId, write.Reason, write.Detail);
-			return WorldCutWriteResult.Refused($"the write transaction failed at {write.Reason} ({write.Detail})");
+			return WorldCutWriteResult.Refused($"the write transaction failed at {write.Reason} ({write.Detail})",
+				new ConsoleAnswerPart("save.report.write_failed", write.Reason.ToString(), write.Detail));
 		}
 
 		totalClock.Stop();

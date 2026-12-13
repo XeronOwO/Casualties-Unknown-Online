@@ -32,7 +32,7 @@ internal sealed class WorldSummonCommands(IWorldSummonControl summon, CheatVerbG
 	{
 		if (args.Count < 2)
 		{
-			return ConsoleAnswer.Refused($"Usage: {WorldSummonParser.Usage}", "summon.answer.usage", WorldSummonParser.Usage);
+			return ConsoleAnswer.Refused($"Usage: {WorldSummonParser.Usage}", "console.hint.usage");
 		}
 
 		var tokens = new List<string>(args.Count - 1);
@@ -41,9 +41,9 @@ internal sealed class WorldSummonCommands(IWorldSummonControl summon, CheatVerbG
 			tokens.Add(args[i]);
 		}
 
-		if (!WorldSummonParser.TryParse(tokens, out var request, out var error))
+		if (!WorldSummonParser.TryParseCommand(tokens, out var request, out var error))
 		{
-			return ConsoleAnswer.Refused(error!);
+			return ConsoleAnswer.Refused(error!.Text, error.Key, [.. error.Args]);
 		}
 
 		if (_cheatVerbs.TryRefuse("summon", out var refusal))

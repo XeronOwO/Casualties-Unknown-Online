@@ -8,6 +8,7 @@ internal interface IConsoleLineSink
 {
 	/// <summary>One line whose sentence comes from the catalogue: the client renders the key in its own language, falling back to the text.</summary>
 	void AddKeyedLine(string key, string text, ConsoleLineKind kind, params string[] args);
+	void AddKeyedHistoryLine(string key, string text, params string[] args);
 
 	/// <summary>One line with no catalogue key (a sentence assembled from free data, or the history-only part of a report).</summary>
 	void AddLine(string text, ConsoleLineKind kind, bool notifiable);

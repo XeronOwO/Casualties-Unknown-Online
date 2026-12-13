@@ -83,13 +83,13 @@ internal static class ItemStateDocument
 	/// item can carry. Nothing is mutated: the caller applies <paramref name="bound"/> through
 	/// the scene's own write (or delivers it as the created fact).
 	/// </summary>
-	internal static bool TryBind(Item source, CharacterItemMsg capture, SnbtValue document, out CharacterItemMsg bound, out string? refusal)
+	internal static bool TryBind(Item source, CharacterItemMsg capture, SnbtValue document, out CharacterItemMsg bound, out GrantRefusal? refusal)
 	{
 		bound = capture;
 		refusal = null;
 		if (document is not SnbtCompound compound)
 		{
-			refusal = $"an item's state is a compound, e.g. {{Condition:0.8,{FavouritedKey}:true,{LiquidsKey}:[],{ComponentsKey}:{{}}}} — got {document.Kind}.";
+			refusal = new GrantRefusal($"An item's state is a compound, got {document.Kind}.", "item.answer.expected_compound", "{Condition:0.5f}");
 			return false;
 		}
 
@@ -97,7 +97,8 @@ internal static class ItemStateDocument
 		{
 			if (!IsStateKey(entry.Key))
 			{
-				refusal = $"'{entry.Key}' is not part of an item's state — the state carries {string.Join(", ", StateKeys)}.";
+				refusal = new GrantRefusal($"'{entry.Key}' is not part of an item's state — the state carries {string.Join(", ", StateKeys)}.",
+					"item.answer.unknown_field", entry.Key, string.Join(", ", StateKeys));
 				return false;
 			}
 		}
@@ -106,7 +107,8 @@ internal static class ItemStateDocument
 		{
 			if (!compound.Has(key))
 			{
-				refusal = $"the state is missing '{key}' — an item's state carries {string.Join(", ", StateKeys)}; /data get prints the shape to start from.";
+				refusal = new GrantRefusal($"the state is missing '{key}' — an item's state carries {string.Join(", ", StateKeys)}; /data get prints the shape to start from.",
+					"item.answer.missing_field", key);
 				return false;
 			}
 		}
@@ -116,13 +118,13 @@ internal static class ItemStateDocument
 			|| !TryNumber(conditionValue, out var condition)
 			|| condition < 0f)
 		{
-			refusal = $"{ConditionKey} takes a number 0 or more — got {DescribeValue(compound, ConditionKey)}.";
+			refusal = new GrantRefusal($"{ConditionKey} takes a number 0 or more — got {DescribeValue(compound, ConditionKey)}.", "item.answer.nonnegative", ConditionKey);
 			return false;
 		}
 
 		if (!compound.TryGet(FavouritedKey, out var favouritedValue) || !TryFlag(favouritedValue, out var favourited))
 		{
-			refusal = $"{FavouritedKey} takes true or false — got {DescribeValue(compound, FavouritedKey)}.";
+			refusal = new GrantRefusal($"{FavouritedKey} takes true or false — got {DescribeValue(compound, FavouritedKey)}.", "item.answer.flag", FavouritedKey);
 			return false;
 		}
 
@@ -171,7 +173,7 @@ internal static class ItemStateDocument
 		out List<LiquidStackMsg> liquids,
 		out float total,
 		out float capacity,
-		out string? refusal)
+		out GrantRefusal? refusal)
 	{
 		liquids = [];
 		total = 0f;
@@ -179,7 +181,8 @@ internal static class ItemStateDocument
 		refusal = null;
 		if (!compound.TryGet(LiquidsKey, out var value) || value is not SnbtList list)
 		{
-			refusal = $"{LiquidsKey} takes a list of stacks, e.g. [{{LiquidId:'water',{AmountKey}:500}}].";
+			refusal = new GrantRefusal($"{LiquidsKey} takes a list of stacks, e.g. [{{LiquidId:'water',{AmountKey}:500}}].",
+				"item.answer.liquid_list", LiquidsKey, "[{LiquidId:'water',Amount:500}]");
 			return false;
 		}
 
@@ -189,7 +192,8 @@ internal static class ItemStateDocument
 			var path = $"{LiquidsKey}[{i}]";
 			if (list.Items[i] is not SnbtCompound stack)
 			{
-				refusal = $"{path} is {list.Items[i].Kind}, not a stack compound — a stack is {{LiquidId:'water',{AmountKey}:500}}.";
+				refusal = new GrantRefusal($"{path} is {list.Items[i].Kind}, not a stack compound — a stack is {{LiquidId:'water',{AmountKey}:500}}.",
+					"item.answer.liquid_stack", path, "{LiquidId:'water',Amount:500}");
 				return false;
 			}
 
@@ -197,20 +201,21 @@ internal static class ItemStateDocument
 			{
 				if (entry.Key is not (LiquidIdKey or AmountKey))
 				{
-					refusal = $"{path} carries '{entry.Key}' — a stack carries {LiquidIdKey} and {AmountKey}.";
+					refusal = new GrantRefusal($"{path} carries '{entry.Key}' — a stack carries {LiquidIdKey} and {AmountKey}.",
+						"item.answer.unknown_field", $"{path}.{entry.Key}", $"{LiquidIdKey}, {AmountKey}");
 					return false;
 				}
 			}
 
 			if (!stack.TryGet(LiquidIdKey, out var idValue) || idValue is not SnbtString liquidId || liquidId.Value.Length == 0)
 			{
-				refusal = $"{path} needs {LiquidIdKey} as a string, e.g. {LiquidIdKey}:'water'.";
+				refusal = new GrantRefusal($"{path} needs {LiquidIdKey} as a string, e.g. {LiquidIdKey}:'water'.", "item.answer.liquid_id", path, LiquidIdKey);
 				return false;
 			}
 
 			if (!stack.TryGet(AmountKey, out var amountValue) || !TryNumber(amountValue, out var amount) || amount < 0f)
 			{
-				refusal = $"{path}.{AmountKey} takes a number 0 or more (millilitres) — 0 drops the stack.";
+				refusal = new GrantRefusal($"{path}.{AmountKey} takes a number 0 or more (millilitres) — 0 drops the stack.", "item.answer.liquid_amount", $"{path}.{AmountKey}");
 				return false;
 			}
 
@@ -221,7 +226,7 @@ internal static class ItemStateDocument
 
 			if (!seen.Add(liquidId.Value))
 			{
-				refusal = $"{path} names the liquid '{liquidId.Value}' twice — a container holds one stack per liquid.";
+				refusal = new GrantRefusal($"{path} names the liquid '{liquidId.Value}' twice — a container holds one stack per liquid.", "item.answer.liquid_duplicate", path, liquidId.Value);
 				return false;
 			}
 
@@ -236,7 +241,7 @@ internal static class ItemStateDocument
 
 		if (source.GetComponent<WaterContainerItem>() == null) // Unity object — ==
 		{
-			refusal = $"this item has no liquid container, so its state cannot carry {LiquidsKey}.";
+			refusal = new GrantRefusal($"this item has no liquid container, so its state cannot carry {LiquidsKey}.", "item.answer.no_container", LiquidsKey);
 			return false;
 		}
 
@@ -246,13 +251,14 @@ internal static class ItemStateDocument
 		capacity = (source.Stats as LiquidItemInfo)?.capacity ?? 0f;
 		if (capacity <= 0f)
 		{
-			refusal = "this item's own data names no liquid capacity, so its state cannot carry liquids.";
+			refusal = new GrantRefusal("this item's own data names no liquid capacity, so its state cannot carry liquids.", "item.answer.no_capacity");
 			return false;
 		}
 
 		if (total > capacity)
 		{
-			refusal = $"the container holds {Number(capacity)} ml and the state names {Number(total)} ml.";
+			refusal = new GrantRefusal($"the container holds {Number(capacity)} ml and the state names {Number(total)} ml.",
+				"item.answer.over_capacity", Number(capacity), Number(total));
 			return false;
 		}
 
@@ -262,7 +268,8 @@ internal static class ItemStateDocument
 			{
 				if (!registry.ContainsKey(liquid.LiquidId))
 				{
-					refusal = $"'{liquid.LiquidId}' is not one of the game's liquids — the state names a liquid the game does not know.";
+					refusal = new GrantRefusal($"'{liquid.LiquidId}' is not one of the game's liquids — the state names a liquid the game does not know.",
+						"item.answer.unknown_liquid", liquid.LiquidId);
 					return false;
 				}
 			}
@@ -276,13 +283,14 @@ internal static class ItemStateDocument
 	/// component cannot be dropped from a live item) and every field each component carries
 	/// (its state is complete), and nothing it does not carry.
 	/// </summary>
-	private static bool TryBindComponents(Snapshot snapshot, SnbtCompound compound, out List<ComponentStateMsg> components, out string? refusal)
+	private static bool TryBindComponents(Snapshot snapshot, SnbtCompound compound, out List<ComponentStateMsg> components, out GrantRefusal? refusal)
 	{
 		components = [];
 		refusal = null;
 		if (!compound.TryGet(ComponentsKey, out var value) || value is not SnbtCompound document)
 		{
-			refusal = $"{ComponentsKey} takes a compound keyed by component type, e.g. {{BatteryItem:{{charge:0.9}}}}.";
+			refusal = new GrantRefusal($"{ComponentsKey} takes a compound keyed by component type, e.g. {{BatteryItem:{{charge:0.9}}}}.",
+				"item.answer.components", ComponentsKey, "{BatteryItem:{charge:0.9}}");
 			return false;
 		}
 
@@ -290,7 +298,8 @@ internal static class ItemStateDocument
 		{
 			if (!snapshot.Components.Any(component => string.Equals(component.TypeName, entry.Key, StringComparison.Ordinal)))
 			{
-				refusal = $"the item carries no '{entry.Key}' component — it carries: {ComponentNames(snapshot)}.";
+				refusal = new GrantRefusal($"the item carries no '{entry.Key}' component — it carries: {ComponentNames(snapshot)}.",
+					"item.answer.unknown_component", entry.Key, ComponentNames(snapshot));
 				return false;
 			}
 		}
@@ -299,7 +308,8 @@ internal static class ItemStateDocument
 		{
 			if (!document.TryGet(captured.TypeName, out var componentValue) || componentValue is not SnbtCompound component)
 			{
-				refusal = $"the item carries '{captured.TypeName}' and its state cannot drop a component — name it too, or change one of its fields.";
+				refusal = new GrantRefusal($"the item carries '{captured.TypeName}' and its state cannot drop a component — name it too, or change one of its fields.",
+					"item.answer.missing_component", captured.TypeName);
 				return false;
 			}
 
@@ -307,7 +317,8 @@ internal static class ItemStateDocument
 			{
 				if (!captured.Fields.Any(field => string.Equals(field.Name, entry.Key, StringComparison.Ordinal)))
 				{
-					refusal = $"component '{captured.TypeName}' has no field '{entry.Key}' — it carries: {FieldNames(captured)}.";
+					refusal = new GrantRefusal($"component '{captured.TypeName}' has no field '{entry.Key}' — it carries: {FieldNames(captured)}.",
+						"item.answer.unknown_field", $"{ComponentsKey}.{captured.TypeName}.{entry.Key}", FieldNames(captured));
 					return false;
 				}
 			}
@@ -317,7 +328,8 @@ internal static class ItemStateDocument
 			{
 				if (!component.TryGet(field.Name, out var fieldValue))
 				{
-					refusal = $"component '{captured.TypeName}' is missing field '{field.Name}' — a component's state carries every field it has; /data get prints the shape to start from.";
+					refusal = new GrantRefusal($"component '{captured.TypeName}' is missing field '{field.Name}' — a component's state carries every field it has; /data get prints the shape to start from.",
+						"item.answer.missing_field", $"{ComponentsKey}.{captured.TypeName}.{field.Name}");
 					return false;
 				}
 
@@ -335,7 +347,7 @@ internal static class ItemStateDocument
 		return true;
 	}
 
-	private static bool TryBindField(string componentType, FieldSnapshot field, SnbtValue value, out ComponentFieldMsg bound, out string? refusal)
+	private static bool TryBindField(string componentType, FieldSnapshot field, SnbtValue value, out ComponentFieldMsg bound, out GrantRefusal? refusal)
 	{
 		bound = new ComponentFieldMsg { Name = field.Name, Kind = field.Kind };
 		refusal = null;
@@ -367,7 +379,7 @@ internal static class ItemStateDocument
 				return true;
 
 			default:
-				refusal = $"{path} takes {KindLabel(field.Kind)}, not {value.Kind}.";
+				refusal = new GrantRefusal($"{path} takes {KindLabel(field.Kind)}, not {value.Kind}.", "item.answer.field_type", path, KindLabel(field.Kind));
 				return false;
 		}
 	}
@@ -525,23 +537,22 @@ internal static class ItemStateDocument
 
 	private static string ComponentNames(Snapshot snapshot) =>
 		snapshot.Components.Count == 0
-			? "no captured component"
+			? "[]"
 			: string.Join(", ", snapshot.Components.Select(component => component.TypeName));
 
 	private static string FieldNames(ComponentSnapshot component) =>
 		component.Fields.Count == 0
-			? "no simple-typed field"
-			: string.Join(", ", component.Fields.Select(field => $"{KindLabel(field.Kind)} {field.Name}"));
+			? "[]"
+			: string.Join(", ", component.Fields.Select(field => field.Name));
 
 	private static string KindLabel(int kind) => kind switch
 	{
-		SaveableFieldKind.Float => "a float",
-		SaveableFieldKind.Int => "an int",
-		SaveableFieldKind.Bool => "a yes/no value",
-		SaveableFieldKind.String => "a string",
-		SaveableFieldKind.StringList => "a list of strings",
-		SaveableFieldKind.Enum => "an enum's underlying int",
-		_ => "a supported value",
+		SaveableFieldKind.Float => "float",
+		SaveableFieldKind.Int or SaveableFieldKind.Enum => "int",
+		SaveableFieldKind.Bool => "true | false",
+		SaveableFieldKind.String => "string",
+		SaveableFieldKind.StringList => "string[]",
+		_ => "?",
 	};
 
 	private static string Number(float value) => value.ToString("0.###", CultureInfo.InvariantCulture);

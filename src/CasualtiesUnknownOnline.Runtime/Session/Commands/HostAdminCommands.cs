@@ -34,7 +34,7 @@ internal sealed class HostAdminCommands(
 	{
 		if (args.Count < 2)
 		{
-			return ConsoleAnswer.Refused("Usage: /kick <steamId|displayName>");
+			return ConsoleAnswer.Refused("Usage: /kick <steamId|displayName>", "console.hint.usage");
 		}
 
 		if (!CommandMemberTargets.TryResolve(_session, args[1], out var steamId))
@@ -55,7 +55,7 @@ internal sealed class HostAdminCommands(
 	{
 		if (args.Count < 2)
 		{
-			return ConsoleAnswer.Refused("Usage: /ban <steamId|displayName>");
+			return ConsoleAnswer.Refused("Usage: /ban <steamId|displayName>", "console.hint.usage");
 		}
 
 		if (!CommandMemberTargets.TryResolve(_session, args[1], out var steamId))
@@ -76,7 +76,7 @@ internal sealed class HostAdminCommands(
 	{
 		if (args.Count < 2)
 		{
-			return ConsoleAnswer.Refused("Usage: /unban <steamId>");
+			return ConsoleAnswer.Refused("Usage: /unban <steamId>", "console.hint.usage");
 		}
 
 		if (!ulong.TryParse(args[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var steamId))

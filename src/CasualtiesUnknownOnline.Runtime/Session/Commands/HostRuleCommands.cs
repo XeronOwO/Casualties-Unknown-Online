@@ -52,7 +52,7 @@ internal sealed class HostRuleCommands(
 	{
 		if (args.Count is < 2 or > 3)
 		{
-			return ConsoleAnswer.Refused("Usage: /gamerule <rule name> [<value>]");
+			return ConsoleAnswer.Refused("Usage: /gamerule <rule name> [<value>]", "console.hint.usage");
 		}
 
 		var row = HostRuleCensus.Find(args[1]);
@@ -66,7 +66,7 @@ internal sealed class HostRuleCommands(
 		if (args.Count == 3 && !HostRuleValueText.TryParse(row, args[2], out canonical, out var error))
 		{
 			_log.LogInformation("[Command] /gamerule refused {Rule} = '{Text}': {Reason}", row.Name, args[2], error);
-			return ConsoleAnswer.Refused($"Game rule {row.Name}: {error}", "rules.answer.refused_with_reason", row.Name, error ?? "");
+			return HostRuleValueText.RefuseValue(row, args[2], error);
 		}
 
 		if (_cheatVerbs.TryRefuse("gamerule", out var refusal))
@@ -81,6 +81,6 @@ internal sealed class HostRuleCommands(
 			return ConsoleAnswer.Ok($"Game rule {row.Name} is currently set to: {current}.", "rules.answer.current", row.Name, current);
 		}
 
-		return ConsoleAnswer.Ok(_changes.Change(row.Id, canonical));
+		return _changes.Change(row.Id, canonical);
 	}
 }

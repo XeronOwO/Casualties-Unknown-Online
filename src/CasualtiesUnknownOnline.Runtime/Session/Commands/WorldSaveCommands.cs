@@ -30,13 +30,16 @@ internal sealed class WorldSaveCommands(
 	[ConsoleCommand("save", "Save the world now: a CUO world-archive cut at the next pump boundary.", CommandPermission.Anyone, "/save")]
 	internal ConsoleAnswer Save(IReadOnlyList<string> _)
 	{
-		if (!_saves.TryRequestCut(WorldCutReason.Command, out var refusal))
+		if (!_saves.TryRequestCut(WorldCutReason.Command, out var refusal, out var explanation))
 		{
 			_log.LogWarning("[Command] /save refused: {Refusal}", refusal);
-			return ConsoleAnswer.Refused($"Cannot save: {refusal}.", "save.answer.refused", refusal ?? "");
+			var message = $"Cannot save: {refusal}.";
+			return explanation is null
+				? ConsoleAnswer.Refused(message, "save.answer.refused", refusal ?? string.Empty)
+				: ConsoleAnswer.Refused(message, explanation.Key, [.. explanation.Args]);
 		}
 
 		_log.LogInformation("[Command] /save armed a cut for the pump's last step.");
-		return ConsoleAnswer.Ok("Save queued: the cut is taken at the next pump boundary (it waits for any in-flight operation that must resolve first), and the result appears here.");
+		return ConsoleAnswer.Ok("Save queued. The world will be saved at the end of a frame once pending operations finish.", "save.answer.queued");
 	}
 }

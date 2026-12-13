@@ -4,6 +4,7 @@ using System.Linq;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -40,6 +41,30 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class CommandConsoleMemberItemGiveTests
 {
 	[Fact]
+	public void HostReparsesMalformedState_AndReturnsItsPositionWithoutCreatingAnItem()
+	{
+		var (host, guest, creation) = CreateMemberGiveSession(switchOpen: true, grant: true);
+		var console = guest.Services.GetRequiredService<ICommandControl>();
+		guest.Services.GetRequiredService<PacketSender>().Send(host.SteamId, NetMsg.PlayerInventoryGiveRequest, new PlayerInventoryGiveRequestMsg
+		{
+			DefinitionId = "bandage",
+			TargetSteamId = GuestId,
+			State = "{Condition:}",
+		});
+		host.Update();
+		guest.Update();
+
+		var line = console.Lines[^1];
+		Assert.Equal(ConsoleLineKind.Error, line.Kind);
+		Assert.Equal("item.answer.snbt_value", line.Key);
+		Assert.Equal("12", Assert.Single(line.Args!));
+		var reader = new LocalizationService(new MutableOptionsMonitor<LocalizationOptions>(new() { Language = "zh" }));
+		Assert.Equal("The state is not SNBT: at 12, expected a value.", line.Text);
+		Assert.Equal("SNBT 第 12 个字符处缺少值。", line.Render(reader.T(line.Key!)));
+		Assert.Empty(creation.Attempts);
+	}
+
+	[Fact]
 	public void Member_GivesToTheHost_LandsAndTheHostsAnswerPrints()
 	{
 		var (host, guest, creation) = CreateMemberGiveSession(switchOpen: true, grant: true);
@@ -75,7 +100,7 @@ public class CommandConsoleMemberItemGiveTests
 		var answer = Run(guest, "/give @a[name=1001] bandage{Condition:0.5f}");
 
 		var item = Assert.Single(creation.Created);
-		Assert.Contains("with state {Condition:0.5f,", answer);
+		Assert.Contains("Its state: {Condition:0.5f,", answer);
 		Assert.Equal(0.5f, Assert.Single(Characters(host).GetHostCharacterData()!.Items).Condition);
 		Assert.Equal(0.5f, Kernel(host).FindItem(item.InstanceId)!.Value.Data.Condition);
 	}
@@ -120,7 +145,7 @@ public class CommandConsoleMemberItemGiveTests
 
 		var answer = Run(guest, "/give @a[name=1001] bandage");
 
-		Assert.Contains("the host's cheat roster does not name you", answer);
+		Assert.Contains("The host's cheat roster does not name you", answer);
 		Assert.Empty(creation.Created);
 		Assert.Empty(Characters(host).GetHostCharacterData()?.Items ?? []);
 	}

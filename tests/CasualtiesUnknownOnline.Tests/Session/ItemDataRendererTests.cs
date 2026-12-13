@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Data;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Tests.Fakes;
@@ -19,6 +21,7 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class ItemDataRendererTests
 {
 	private const ulong Owner = 1001;
+	private static readonly ItemDataRenderer English = new(new LocalizationService(new MutableOptionsMonitor<LocalizationOptions>(new() { Language = "en" })));
 
 	[Fact]
 	public void One_RendersTheStateDocument()
@@ -30,7 +33,7 @@ public class ItemDataRendererTests
 			[new ItemLiquidStack("water", 250f)],
 			[Component("BatteryItem", Field("charge", ItemComponentFieldKind.Float, floatValue: 0.75f))]));
 
-		var text = ItemDataRenderer.One(item, FakeItemState.Describe(item.Data), [item]);
+		var text = English.One(item, FakeItemState.Describe(item.Data), [item]);
 
 		Assert.Contains("#4101 backpack [carried by 1001, slot 1] revision 7", text);
 		Assert.Contains(SnbtWriter.Write(FakeItemState.Describe(item.Data)), text);
@@ -58,7 +61,7 @@ public class ItemDataRendererTests
 					Field("mode", ItemComponentFieldKind.Enum, intValue: 2)),
 			]));
 
-		var text = ItemDataRenderer.One(item, FakeItemState.Describe(item.Data), [item]);
+		var text = English.One(item, FakeItemState.Describe(item.Data), [item]);
 
 		Assert.Contains("Components:{Mixed:{charge:0.5f,rounds:3,lit:true", text);
 		Assert.Contains("tags:[", text);
@@ -78,7 +81,7 @@ public class ItemDataRendererTests
 				Field("label", ItemComponentFieldKind.String, stringValue: "x"),
 				Field("tags", ItemComponentFieldKind.StringList, stringList: ["a", "b"]))]));
 
-		var text = ItemDataRenderer.One(item, FakeItemState.Describe(item.Data), [item]);
+		var text = English.One(item, FakeItemState.Describe(item.Data), [item]);
 
 		Assert.Contains(SnbtWriter.Write(new SnbtString("x")), text);
 		Assert.Contains(SnbtWriter.Write(new SnbtList([new SnbtString("a"), new SnbtString("b")])), text);
@@ -90,7 +93,7 @@ public class ItemDataRendererTests
 		var item = Item(4101, ItemLocation.Carried(new ActorId(Owner)), new ItemData(
 			1f, false, 0, [], [Component("WaterContainerItem")]));
 
-		Assert.Contains("Components:{WaterContainerItem:{}}", ItemDataRenderer.One(item, FakeItemState.Describe(item.Data), [item]));
+		Assert.Contains("Components:{WaterContainerItem:{}}", English.One(item, FakeItemState.Describe(item.Data), [item]));
 	}
 
 	[Fact]
@@ -100,7 +103,7 @@ public class ItemDataRendererTests
 		var child = Item(4201, ItemLocation.Contained(new ActorId(Owner), 4101));
 		var other = Item(4301, ItemLocation.Contained(new ActorId(Owner), 9999));
 
-		var text = ItemDataRenderer.One(parent, FakeItemState.Describe(parent.Data), [parent, child, other]);
+		var text = English.One(parent, FakeItemState.Describe(parent.Data), [parent, child, other]);
 
 		Assert.Contains("contents (1): #4201 backpack", text);
 		Assert.DoesNotContain("#4301", text);
@@ -122,7 +125,7 @@ public class ItemDataRendererTests
 		};
 		var item = Item(4101, location);
 
-		var text = ItemDataRenderer.One(item, FakeItemState.Describe(item.Data), []);
+		var text = English.One(item, FakeItemState.Describe(item.Data), []);
 
 		var expected = kind switch
 		{
@@ -140,7 +143,7 @@ public class ItemDataRendererTests
 		var carried = Item(4101, ItemLocation.Carried(new ActorId(Owner)), new ItemData(1f, false, 0, [], []));
 		var applied = Item(4102, ItemLocation.Applied(new ActorId(Owner), 3));
 
-		var text = ItemDataRenderer.List(
+		var text = English.List(
 			$"Items recorded for {Owner} (2):",
 			[carried, applied],
 			[FakeItemState.Describe(carried.Data), FakeItemState.Describe(applied.Data)]);
@@ -183,7 +186,7 @@ public class ItemDataRendererTests
 	{
 		var item = new CharacterItemMsg { InstanceId = 4101, ItemId = "backpack" };
 
-		var text = ItemDataRenderer.Wrote(item, ["Condition 0.5f -> 0f"], awaitingHost: false, "At 0 the item's own rule may destroy it.");
+		var text = English.Wrote(item, ["Condition 0.5f -> 0f"], awaitingHost: false, "At 0 the item's own rule may destroy it.");
 
 		Assert.Equal(
 			"#4101 backpack: Condition 0.5f -> 0f — written and reported as this client's own item state. At 0 the item's own rule may destroy it.",
@@ -195,7 +198,7 @@ public class ItemDataRendererTests
 	{
 		var item = new CharacterItemMsg { InstanceId = 4101, ItemId = "backpack" };
 
-		var text = ItemDataRenderer.Wrote(item, ["Condition 0.5f -> 0.25f"], awaitingHost: true, null);
+		var text = English.Wrote(item, ["Condition 0.5f -> 0.25f"], awaitingHost: true, null);
 
 		Assert.Contains("reported to the host", text);
 		Assert.DoesNotContain("may destroy it", text);

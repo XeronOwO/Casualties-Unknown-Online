@@ -27,7 +27,8 @@ public class ItemDataVerbParserTests
 	public void Get_WithATrailingToken_IsRefusedWithTheUsage()
 	{
 		Assert.False(ItemDataVerbParser.TryParseGet(Tokens("id 5 Condition extra"), out _, out var error));
-		Assert.Contains("Usage:", error);
+		Assert.Contains("Usage:", error!.Text);
+		Assert.Equal("console.hint.usage", error.Key);
 	}
 
 	[Fact]
@@ -37,17 +38,17 @@ public class ItemDataVerbParserTests
 		Assert.Equal("Condition", request.State.Entries[0].Key);
 
 		Assert.False(ItemDataVerbParser.TryParseMerge(Tokens("id 5 {Condition:0.5f} {Favourited:true}"), out _, out var extra));
-		Assert.Contains("Usage:", extra);
+		Assert.Contains("Usage:", extra!.Text);
 
 		Assert.False(ItemDataVerbParser.TryParseMerge(Tokens("id 5 0.5"), out _, out var scalar));
-		Assert.Contains("takes a compound", scalar);
+		Assert.Contains("takes a compound", scalar!.Text);
 	}
 
 	[Fact]
 	public void Merge_HasNoPathOfItsOwn()
 	{
 		Assert.False(ItemDataVerbParser.TryParseMerge(Tokens("id 5 Condition set 0.5f"), out _, out var error));
-		Assert.Contains("Usage:", error);
+		Assert.Contains("Usage:", error!.Text);
 	}
 
 	[Fact]
@@ -67,7 +68,7 @@ public class ItemDataVerbParserTests
 		Assert.Equal(1, request.Index);
 
 		Assert.False(ItemDataVerbParser.TryParseModify(Tokens("id 5 Liquids insert x {LiquidId:'water'}"), out _, out var bad));
-		Assert.Contains("insert needs a list index", bad);
+		Assert.Contains("insert needs a list index", bad!.Text);
 	}
 
 	[Theory]
@@ -76,8 +77,9 @@ public class ItemDataVerbParserTests
 	public void Modify_WithAnUnknownOperation_IsRefusedWithTheOperationList(string operation)
 	{
 		Assert.False(ItemDataVerbParser.TryParseModify(Tokens($"id 5 Condition {operation} 0.5f"), out _, out var error));
-		Assert.Contains("is not a modify operation", error);
-		Assert.Contains("set, merge, append, prepend", error);
+		Assert.Contains("is not a modify operation", error!.Text);
+		Assert.Contains("set, merge, append, prepend", error.Text);
+		Assert.Equal(operation, Assert.Single(error.Args));
 	}
 
 	[Fact]
@@ -87,18 +89,19 @@ public class ItemDataVerbParserTests
 		Assert.Equal("Liquids[0]", request.Path.Text);
 
 		Assert.False(ItemDataVerbParser.TryParseRemove(Tokens("id 5"), out _, out var missing));
-		Assert.Contains("needs a path", missing);
+		Assert.Contains("needs a path", missing!.Text);
 
 		Assert.False(ItemDataVerbParser.TryParseRemove(Tokens("id 5 Liquids[0] extra"), out _, out var extra));
-		Assert.Contains("Usage:", extra);
+		Assert.Contains("Usage:", extra!.Text);
 	}
 
 	[Fact]
 	public void MalformedSnbt_IsRefusedWithTheParserPosition()
 	{
 		Assert.False(ItemDataVerbParser.TryParseMerge(Tokens("id 5 {Condition:}"), out _, out var error));
-		Assert.Contains("The state is not SNBT:", error);
-		Assert.Contains("at ", error);
+		Assert.Contains("The state is not SNBT:", error!.Text);
+		Assert.Contains("at ", error.Text);
+		Assert.StartsWith("item.answer.snbt_", error.Key);
 	}
 
 	/// <summary>The cursor target is one vocabulary: the query parser owns it and every write verb parses through it.</summary>

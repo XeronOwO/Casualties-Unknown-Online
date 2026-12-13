@@ -1,3 +1,4 @@
+using System;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 
 namespace CasualtiesUnknownOnline;
@@ -16,7 +17,7 @@ internal static class CommandSuggestionHintText
 	internal static string? Of(OnlineUiContext ctx, CommandSuggestion suggestion) => suggestion.Hint switch
 	{
 		CommandSuggestionHint.None => null,
-		CommandSuggestionHint.Command => Command(ctx, suggestion),
+		CommandSuggestionHint.Command => suggestion.Description,
 		CommandSuggestionHint.DataGet => ctx.T("console.suggest.data.get"),
 		CommandSuggestionHint.DataMerge => ctx.T("console.suggest.data.merge"),
 		CommandSuggestionHint.DataModify => ctx.T("console.suggest.data.modify"),
@@ -99,53 +100,15 @@ internal static class CommandSuggestionHintText
 			arguments[index - 1] = suggestion.Args[index];
 		}
 
-		return ctx.F(key, arguments);
-	}
-
-	/// <summary>
-	/// One command's one-line description in the reader's language: the built-in catalogue sentence when there is one, else the author's own
-	/// sentence (a mod's verb), else null. A hint never shows a key, and a command row is never blank.
-	/// </summary>
-	/// <remarks>
-	/// The author's sentence rather than the mod's own catalogue key, on purpose: a mod registers its key at BIND time, and every catalogue
-	/// access in this file must be a literal the localisation census can resolve (its unresolved-site budget is spent). A mod that wants its
-	/// own language ships it in the description text the row receives.
-	/// </remarks>
-	private static string? Command(OnlineUiContext ctx, CommandSuggestion suggestion)
-	{
-		var described = BuiltIn(ctx, suggestion.Args[0] as string ?? string.Empty);
-		if (described is not null)
+		try
 		{
-			return described;
+			var text = ctx.F(key, arguments);
+			return string.Equals(text, key, StringComparison.Ordinal) ? null : text;
 		}
-
-		return string.IsNullOrWhiteSpace(suggestion.Description) ? null : suggestion.Description;
+		catch (FormatException)
+		{
+			// A broken mod translation must not interrupt the IMGUI pass.
+			return null;
+		}
 	}
-
-	/// <summary>The catalogue's sentence for a built-in verb, or null for a verb the console does not ship itself.</summary>
-	private static string? BuiltIn(OnlineUiContext ctx, string command) => command switch
-	{
-		"op" => ctx.T("console.cmd.op.desc"),
-		"deop" => ctx.T("console.cmd.deop.desc"),
-		"help" => ctx.T("console.cmd.help.desc"),
-		"history" => ctx.T("console.cmd.history.desc"),
-		"kill" => ctx.T("console.cmd.kill.desc"),
-		"deaths" => ctx.T("console.cmd.deaths.desc"),
-		"clear" => ctx.T("console.cmd.clear.desc"),
-		"players" => ctx.T("console.cmd.players.desc"),
-		"rtt" => ctx.T("console.cmd.rtt.desc"),
-		"whoami" => ctx.T("console.cmd.whoami.desc"),
-		"gamemode" => ctx.T("console.cmd.gamemode.desc"),
-		"heal" => ctx.T("console.cmd.heal.desc"),
-		"kick" => ctx.T("console.cmd.kick.desc"),
-		"ban" => ctx.T("console.cmd.ban.desc"),
-		"unban" => ctx.T("console.cmd.unban.desc"),
-		"gamerule" => ctx.T("console.cmd.gamerule.desc"),
-		"data" => ctx.T("console.cmd.data.desc"),
-		"give" => ctx.T("console.cmd.give.desc"),
-		"spectate" => ctx.T("console.cmd.spectate.desc"),
-		"save" => ctx.T("console.cmd.save.desc"),
-		"summon" => ctx.T("console.cmd.summon.desc"),
-		_ => null,
-	};
 }

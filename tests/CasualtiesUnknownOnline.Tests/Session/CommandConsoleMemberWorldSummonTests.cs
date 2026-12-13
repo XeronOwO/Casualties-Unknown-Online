@@ -4,6 +4,7 @@ using System.Linq;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -37,6 +38,33 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 [Trait("Category", "Integration")]
 public class CommandConsoleMemberWorldSummonTests
 {
+	[Theory]
+	[InlineData("{Condition 1}", "item.answer.snbt_colon", "缺少字段名后的冒号")]
+	[InlineData("{Condition:1,Condition:2}", "item.answer.snbt_duplicate", "字段名重复")]
+	[InlineData("[1,2]", "item.answer.expected_compound", "花括号")]
+	public void InvalidStateFromAMember_ReturnsAKeyedRefusalBeforeSummoning(string state, string key, string expected)
+	{
+		var (host, guest, summons) = CreateMemberSummonSession(switchOpen: true, grant: true);
+		var console = guest.Services.GetRequiredService<ICommandControl>();
+		guest.Services.GetRequiredService<PacketSender>().Send(host.SteamId, NetMsg.WorldSummonRequest, new WorldSummonRequestMsg
+		{
+			PrefabId = "bandage",
+			Kind = WorldSummonKind.Item,
+			State = state,
+			X = 1f,
+			Y = 2f,
+		});
+		host.Update();
+		guest.Update();
+
+		var line = console.Lines[^1];
+		Assert.Equal(ConsoleLineKind.Error, line.Kind);
+		Assert.Equal(key, line.Key);
+		var reader = new LocalizationService(new MutableOptionsMonitor<LocalizationOptions>(new() { Language = "zh" }));
+		Assert.Contains(expected, line.Render(reader.T(line.Key!)));
+		Assert.Empty(summons.Host.Attempts);
+	}
+
 	[Fact]
 	public void Member_Summons_RequestsTheHostAndPrintsItsAnswer()
 	{
@@ -73,7 +101,7 @@ public class CommandConsoleMemberWorldSummonTests
 		var answer = Run(guest, "/summon item bandage player {Condition:0.5f}");
 
 		var item = Assert.Single(summons.Host.CreatedItems);
-		Assert.Contains("with state {Condition:0.5f,", answer);
+		Assert.Contains("Its state: {Condition:0.5f,", answer);
 		Assert.Equal(0.5f, Kernel(host).FindItem(item.InstanceId)!.Value.Data.Condition);
 	}
 
@@ -122,7 +150,7 @@ public class CommandConsoleMemberWorldSummonTests
 
 		var answer = Run(guest, "/summon beartrap player");
 
-		Assert.Contains("the host's cheat roster does not name you", answer);
+		Assert.Contains("The host's cheat roster does not name you", answer);
 		Assert.Equal(0, Registry(host).Count);
 	}
 
@@ -189,7 +217,7 @@ public class CommandConsoleMemberWorldSummonTests
 		Assert.Empty(summons.Host.Attempts);
 		Assert.Equal(0, Registry(host).Count);
 		Assert.True(
-			console.Lines.Any(line => line.Text.Contains("positions are layer-relative", StringComparison.Ordinal)),
+			console.Lines.Any(line => line.Key == "summon.answer.refused_stale_generation" && line.Text.Contains("older layer", StringComparison.Ordinal)),
 			"guest lines: " + string.Join(" | ", console.Lines.Select(line => line.Text))
 				+ " ## host received: " + string.Join(",", hostReceived));
 	}
@@ -258,7 +286,7 @@ public class CommandConsoleMemberWorldSummonTests
 
 		var answer = Run(guest, "/summon beartrap player");
 
-		Assert.Contains("the host's cheat switch (AllowMemberCheatVerbs) is off", answer);
+		Assert.Contains("The host's cheat switch is off", answer);
 		Assert.Empty(summons.Host.Attempts);
 		Assert.Equal(0, Registry(host).Count);
 	}
@@ -315,7 +343,7 @@ public class CommandConsoleMemberWorldSummonTests
 
 		Assert.Empty(summons.Host.Attempts);
 		Assert.True(
-			console.Lines.Any(line => line.Text.Contains("this host is not in a world", StringComparison.Ordinal)),
+			console.Lines.Any(line => line.Text.Contains("This host is not in a world", StringComparison.Ordinal)),
 			"guest lines: " + string.Join(" | ", console.Lines.Select(line => line.Text)));
 	}
 

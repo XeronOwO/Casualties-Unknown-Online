@@ -215,10 +215,10 @@ internal sealed class PlayerItemGiveService(
 	/// </summary>
 	private GiveOutcome Apply(ulong actor, ulong targetSteamId, string definitionId, int slot, string stateText)
 	{
-		if (!ItemGiveParser.TryParseState(stateText, out var state, out var canonical, out var parseError))
+		if (!ItemStateText.TryParse(stateText, out var state, out var canonical, out var parseError))
 		{
-			_log.LogWarning("[Give] {Actor} -> {Target} refused: {Reason}", actor, targetSteamId, parseError);
-			return RefuseUnconverted(parseError!, new GrantRefusal(parseError!, "give.answer.refused_bad_state"));
+			_log.LogWarning("[Give] {Actor} -> {Target} refused: {Reason}", actor, targetSteamId, parseError!.Text);
+			return RefuseUnconverted(parseError.Text, parseError);
 		}
 
 		// The target is checked BEFORE the item is created, so a refused give leaves no created object behind (the

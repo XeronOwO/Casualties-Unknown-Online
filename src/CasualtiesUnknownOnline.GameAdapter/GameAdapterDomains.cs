@@ -360,7 +360,7 @@ internal sealed class GameAdapterDomains
 		var blockBreakState = new BlockBreakPendingState();
 		TrapDrops = new TrapDropPendingState();
 		var itemDepartures = new ItemDepartureReports(session, items, DropGuard, itemDropState, OperationTrace, itemReports, ItemIds, loggerFactory.CreateLogger<ItemDepartureReports>());
-		ItemWorldSync = new ItemWorldSync(items, DropGuard, itemDropState, blockBreakState, TrapDrops, OperationTrace, itemReports, ItemIds, itemDepartures, loggerFactory.CreateLogger<ItemWorldSync>());
+		ItemWorldSync = new ItemWorldSync(items, world, DropGuard, itemDropState, blockBreakState, TrapDrops, OperationTrace, itemReports, ItemIds, itemDepartures, loggerFactory.CreateLogger<ItemWorldSync>());
 		LimbItemTransform = new LimbItemTransform(session, items, loggerFactory.CreateLogger<LimbItemTransform>());
 		ItemSlotSync = new ItemSlotSync(items, session, itemDropState, ItemIds, OperationTrace, loggerFactory.CreateLogger<ItemSlotSync>());
 		ItemCustody = new ItemCustodyProjection(items, loggerFactory.CreateLogger<ItemCustodyProjection>());
@@ -408,6 +408,7 @@ internal sealed class GameAdapterDomains
 			trapVisualReplay,
 			worldEntityKernel,
 			TrapDrops,
+			new TrapEventRelay(world, trapState, items, TrapDrops, loggerFactory.CreateLogger<TrapEventRelay>()),
 			ItemApplication,
 			trapDropBound,
 			FanBlades,

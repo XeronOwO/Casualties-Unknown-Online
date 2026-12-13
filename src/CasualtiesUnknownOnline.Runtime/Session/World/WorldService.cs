@@ -218,7 +218,17 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void FireEntityEventReceived(ulong sender, EntityEventMsg msg) => _channels.FireEntityEventReceived(sender, msg);
 
-	public bool SendEntityEvent(EntityEventMsg msg, float? buildingHealth = null) => _channels.SendEntityEvent(msg, buildingHealth);
+	public bool SendEntityEvent(EntityEventMsg msg, float? buildingHealth = null)
+	{
+		if (msg.Kind is not (EntityEventKind.FanBladesChanged or EntityEventKind.BatteryInserted or EntityEventKind.DrillPodRepaired or EntityEventKind.ScrapEaterProgress))
+		{
+			msg.Generation ??= CurrentGeneration;
+			return WorldReportGeneration.Relate(_messages.Generations.Current, msg.Generation) == WorldGenerationRelation.Current
+				&& _channels.SendEntityEvent(msg, buildingHealth);
+		}
+
+		return _channels.SendEntityEvent(msg, buildingHealth);
+	}
 
 	public void BroadcastEntityEvent(ulong excludeSteamId, EntityEventMsg msg) => _channels.BroadcastEntityEvent(excludeSteamId, msg);
 

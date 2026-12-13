@@ -5,7 +5,9 @@ using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
+using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.World;
@@ -51,7 +53,27 @@ public class EntityEventSimulationRelayTests
 	}
 
 	[Fact]
-	public void DuplicateDropId_StopsRelayAndPresentation_ButCannotUndoTheNativeObservation()
+	public void DisabledOrMalformedDestruction_NeverRunsOnTheHost()
+	{
+		using var w = EntityEventSimWorld.Create();
+		var kernel = w.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		var guest = w.G1.Services.GetRequiredService<IWorldControl>();
+		Assert.True(kernel.TryExecuteCommand(new RecordTrapStateCommand(
+			kernel.NextOperationId(), new ActorId(w.Host.SteamId), kernel.CurrentRunEpoch, AuthorityKind.HostOnly,
+			new EntityPosition(10, 20), (int)EntityEventKind.CrystalFragileBroken, TrapPhase.Disabled, 0, 0), w.Host.SteamId, out _, out _));
+		var revision = kernel.CurrentGlobalRevision;
+		var refused = new List<ulong>();
+		w.G1.Services.GetRequiredService<IItemControl>().ItemRejected += (id, _) => refused.Add(id);
+		Assert.True(guest.SendEntityEvent(BreakCrystal(10, 501)));
+		Assert.True(guest.SendEntityEvent(BreakCrystal(11, 502, 502)));
+		Assert.Equal([501ul, 502ul], refused);
+		Assert.Equal(0, w.HostExecutions.Value);
+		Assert.Empty(w.G2Events);
+		Assert.Equal(revision, kernel.CurrentGlobalRevision);
+	}
+
+	[Fact]
+	public void DuplicateDropId_StopsNativeObservationAndRejectsOnlyUncommittedCopies()
 	{
 		using var w = EntityEventSimWorld.Create();
 		var kernel = w.Host.Services.GetRequiredService<ItemKernelAuthority>();
@@ -61,28 +83,139 @@ public class EntityEventSimulationRelayTests
 		var projected = new List<ulong>();
 		w.Host.Services.GetRequiredService<IItemControl>().ItemSpawned += item => projected.Add(item.ItemId);
 
-		Assert.True(guest.SendEntityEvent(BreakCrystal(10, 501)));
-		Assert.Equal(1, w.HostExecutions.Value);
+		var refused = new List<ulong>();
+		w.G1.Services.GetRequiredService<IItemControl>().ItemRejected += (id, _) => refused.Add(id);
+		Assert.True(guest.SendEntityEvent(BreakCrystal(10, 501, 503, 503)));
+		Assert.Equal(503ul, Assert.Single(refused));
+		Assert.Equal(0, w.HostExecutions.Value);
 		Assert.Equal(revision, kernel.CurrentGlobalRevision);
 		Assert.Empty(projected);
-		Assert.Empty(w.HostPresentedDrops);
 		Assert.Empty(w.G1Events);
 		Assert.Empty(w.G2Events);
 
 		Assert.True(guest.SendEntityEvent(BreakCrystal(11, 502)));
-		Assert.Equal(2, w.HostExecutions.Value);
+		Assert.Equal(1, w.HostExecutions.Value);
 		Assert.Equal(revision + 1, kernel.CurrentGlobalRevision);
 		Assert.Equal(502ul, Assert.Single(projected));
-		Assert.Equal(502ul, Assert.Single(w.HostPresentedDrops).ItemId);
-		Assert.Equal(502ul, Assert.Single(Assert.Single(w.G2Events).Drops).ItemId);
+		Assert.Empty(Assert.Single(w.G2Events).Drops);
 		Assert.Empty(w.G1Events);
+	}
 
-		static EntityEventMsg BreakCrystal(float x, ulong id) => new()
+	private static EntityEventMsg BreakCrystal(float x, params ulong[] ids)
+	{
+		var msg = new EntityEventMsg { Kind = EntityEventKind.CrystalFragileBroken, Position = new(x, 20) };
+		foreach (var id in ids)
 		{
-			Kind = EntityEventKind.CrystalFragileBroken,
-			Position = new(x, 20),
-			Drops = [new TrapDropEntryMsg { ItemId = id, Item = new CharacterItemMsg { ItemId = "rock", Condition = 1f }, Position = new(x, 20) }],
-		};
+			msg.Drops.Add(new TrapDropEntryMsg { ItemId = id, Item = new CharacterItemMsg { ItemId = "rock", Condition = 1f }, Position = new(x, 20) });
+		}
+		return msg;
+	}
+
+	[Fact]
+	public void SameCellRace_DoesNotTombstoneTheWinnerOrCreateTheOtherRoll()
+	{
+		using var w = EntityEventSimWorld.Create();
+		var kernel = w.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		var first = w.G1.Services.GetRequiredService<IWorldControl>();
+		var second = w.G2.Services.GetRequiredService<IWorldControl>();
+		var refused = new List<(ulong, ItemRejectMsg.Reason)>();
+		w.G1.Services.GetRequiredService<IItemControl>().ItemRejected += (_, _) => Assert.Fail("The winning copy must survive retransmission.");
+		w.G2.Services.GetRequiredService<IItemControl>().ItemRejected += (id, reason) => refused.Add((id, reason));
+		var trigger = BreakCrystal(10, 501);
+		Assert.True(first.SendEntityEvent(trigger));
+		var revision = kernel.CurrentGlobalRevision;
+		Assert.True(first.SendEntityEvent(trigger));
+		Assert.True(second.SendEntityEvent(BreakCrystal(10.4f, 502)));
+		Assert.Equal((502ul, ItemRejectMsg.Reason.TrapDropUnaccounted), Assert.Single(refused));
+		Assert.Equal(1, w.HostExecutions.Value);
+		Assert.Equal(revision, kernel.CurrentGlobalRevision);
+		Assert.Single(w.G2Events);
+		Assert.Empty(w.G1Events);
+		foreach (var node in new[] { w.Host, w.G1, w.G2 })
+		{
+			var items = node.Services.GetRequiredService<IItemControl>();
+			Assert.NotNull(items.FindJudgedItem(501));
+			Assert.Null(items.FindJudgedItem(502));
+		}
+	}
+
+	[Fact]
+	public void PendingHostTriggerReservesOnlyItsCellAndItsGeneration()
+	{
+		using var w = EntityEventSimWorld.Create();
+		var host = w.Host.Services.GetRequiredService<IWorldControl>();
+		var guest = w.G1.Services.GetRequiredService<IWorldControl>();
+		var refused = new List<ulong>();
+		w.G1.Services.GetRequiredService<IItemControl>().ItemRejected += (id, _) => refused.Add(id);
+		w.Pending.Enter(EntityEventKind.CrystalFragileBroken, 10, 20, 0, 100, host.CurrentGeneration!);
+		Assert.True(guest.SendEntityEvent(BreakCrystal(10, 601)));
+		Assert.Equal(601ul, Assert.Single(refused));
+		Assert.Equal(0, w.HostExecutions.Value);
+		Assert.True(guest.SendEntityEvent(BreakCrystal(11, 602)));
+		Assert.Equal(1, w.HostExecutions.Value);
+		Assert.True(w.Pending.TryFlush(102, out var pending));
+		Assert.True(host.SendEntityEvent(Assert.Single(pending)));
+		Assert.True(guest.SendEntityEvent(BreakCrystal(10, 603)));
+		Assert.Equal([601ul, 603ul], refused);
+		Assert.Equal(1, w.HostExecutions.Value);
+		Assert.Equal(2, w.G2Events.Count);
+	}
+
+	[Fact]
+	public void FailedSendAndStaleOrUnstampedReportsDoNotReachTheCurrentLayer()
+	{
+		using var w = EntityEventSimWorld.Create();
+		var guest = w.G1.Services.GetRequiredService<IWorldControl>();
+		w.Driver.Network.SetFaults(w.G1.SteamId, w.Host.SteamId, new LinkFaults { Down = true });
+		Assert.False(guest.SendEntityEvent(BreakCrystal(10, 601)));
+		w.Driver.Network.ClearFaults(w.G1.SteamId, w.Host.SteamId);
+		var stale = BreakCrystal(10, 602);
+		stale.Generation = guest.CurrentGeneration!;
+		stale.Generation.LayerIndex++;
+		Assert.False(guest.SendEntityEvent(stale));
+		w.HostChannel.FireEntityEventReceived(w.G1.SteamId, stale);
+		w.HostChannel.FireEntityEventReceived(w.G1.SteamId, BreakCrystal(10, 603));
+		Assert.Empty(w.G2Events);
+		Assert.Equal(0, w.HostExecutions.Value);
+	}
+
+	[Fact]
+	public void RefusedAfterNativeObservation_AnswersTheUncommittedDrops()
+	{
+		using var w = EntityEventSimWorld.Create();
+		var kernel = w.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		var refused = new List<ulong>();
+		w.G1.Services.GetRequiredService<IItemControl>().ItemRejected += (id, _) => refused.Add(id);
+		w.HostExecuted += msg => Assert.True(kernel.TrySpawnCarried(w.Host.SteamId, 602, "rock", new(), out _, out _));
+		Assert.True(w.G1.Services.GetRequiredService<IWorldControl>().SendEntityEvent(BreakCrystal(10, 601, 602)));
+		Assert.Equal(601ul, Assert.Single(refused));
+		Assert.Equal(1, w.HostExecutions.Value);
+		Assert.Empty(w.G2Events);
+		Assert.Null(kernel.FindItem(601));
+		Assert.NotNull(kernel.FindItem(602));
+		Assert.Empty((kernel.QueryWorldEntities() ?? WorldEntityState.Empty).Consumptions);
+	}
+
+	[Fact]
+	public void LivePlaybackIsLocalToOneKindCellLayerAndSession()
+	{
+		using var w = EntityEventSimWorld.Create();
+		var services = w.G1.Services;
+		var world = services.GetRequiredService<IWorldControl>();
+		var relay = new TrapEventRelay(world, services.GetRequiredService<TrapStateRegistry>(),
+			services.GetRequiredService<IItemControl>(), new(), NullLogger.Instance);
+		var generation = world.CurrentGeneration!;
+		const EntityEventKind kind = EntityEventKind.CrystalFragileBroken;
+		Assert.True(relay.BeginEffect(generation, kind, 10, 20));
+		Assert.False(relay.BeginEffect(generation, kind, 10.1f, 20));
+		Assert.True(relay.BeginEffect(generation, kind, 11, 20));
+		Assert.True(relay.BeginEffect(generation, EntityEventKind.MedStationHealed, 10, 20));
+		Assert.True(relay.BeginEffect(generation, EntityEventKind.JumpPadLaunched, 10, 20));
+		Assert.True(relay.BeginEffect(generation, EntityEventKind.JumpPadLaunched, 10, 20));
+		generation.LayerIndex++;
+		Assert.True(relay.BeginEffect(generation, kind, 10, 20));
+		relay.Reset();
+		Assert.True(relay.BeginEffect(generation, kind, 10, 20));
 	}
 
 	[Fact]

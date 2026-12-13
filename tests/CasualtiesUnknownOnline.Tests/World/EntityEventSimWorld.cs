@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.GameState.Domains.World;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
+using Microsoft.Extensions.Logging.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -61,8 +64,7 @@ internal sealed class EntityEventSimWorld : IDisposable
 		TestNode g1,
 		TestNode g2,
 		ExecutionCounter hostExecutions,
-		Dictionary<EntityEventKind, int> hostExecutionsByKind,
-		HashSet<(EntityEventKind Kind, int X, int Y)> guard)
+		Dictionary<EntityEventKind, int> hostExecutionsByKind)
 	{
 		Driver = driver;
 		Host = host;
@@ -70,7 +72,6 @@ internal sealed class EntityEventSimWorld : IDisposable
 		G2 = g2;
 		HostExecutions = hostExecutions;
 		HostExecutionsByKind = hostExecutionsByKind;
-		Guard = guard;
 	}
 
 	internal SimulationDriver Driver { get; }
@@ -93,8 +94,7 @@ internal sealed class EntityEventSimWorld : IDisposable
 	/// <summary>The host executor's executions per kind (the executed-assertion surface).</summary>
 	internal Dictionary<EntityEventKind, int> HostExecutionsByKind { get; }
 
-	/// <summary>The per-entity one-shot guard (the production executor's shape) — exposed for the duplicate scenarios.</summary>
-	internal HashSet<(EntityEventKind Kind, int X, int Y)> Guard { get; }
+	internal TrapDropPendingState Pending { get; } = new();
 
 	/// <summary>How many times G1's replay side actually executed (the production
 	/// TrapVisualReplay's shape — relays AND snapshot consumptions both replay).</summary>
@@ -107,8 +107,6 @@ internal sealed class EntityEventSimWorld : IDisposable
 	/// (the per-entity guard passed) — the cross-domain shells hook here to
 	/// emit an explosion's side-effect reports (crater/drops/building damage).</summary>
 	internal event Action<EntityEventMsg>? HostExecuted;
-
-	internal List<TrapDropEntryMsg> HostPresentedDrops { get; } = [];
 
 	/// <summary>The host's consumption registry (the late-joiner snapshot's fact source).</summary>
 	internal TrapConsumptionRegistry Registry => Host.Services.GetRequiredService<TrapConsumptionRegistry>();
@@ -192,10 +190,18 @@ internal sealed class EntityEventSimWorld : IDisposable
 			maxMs: 5000);
 
 		var hostWorld = host.Services.GetRequiredService<IWorldControl>();
-		var guard = new HashSet<(EntityEventKind Kind, int X, int Y)>(); // the per-entity one-shot guard
 		var hostExecutions = new ExecutionCounter();
 		var hostExecutionsByKind = new Dictionary<EntityEventKind, int>();
-		var world = new EntityEventSimWorld(driver, host, g1, g2, hostExecutions, hostExecutionsByKind, guard);
+		var world = new EntityEventSimWorld(driver, host, g1, g2, hostExecutions, hostExecutionsByKind);
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		if (!kernel.TryStartRun(HostId, new RunState(1UL, [1, 2, 3, 4, 5, 6, 7, 8], 0, 0, 0, false, null, 1), out _, out _))
+		{
+			throw new InvalidOperationException("Failed to start the simulated run.");
+		}
+		world.SendCheckpoint(g1);
+		world.SendCheckpoint(g2);
+		var relay = new TrapEventRelay(hostWorld, host.Services.GetRequiredService<TrapStateRegistry>(),
+			host.Services.GetRequiredService<IItemControl>(), world.Pending, NullLogger.Instance);
 
 		g1.Services.GetRequiredService<IWorldControl>().EntityEventReceived += (_, msg) => world._g1Surface.Events.Add(msg);
 		g2.Services.GetRequiredService<IWorldControl>().EntityEventReceived += (_, msg) => world._g2Surface.Events.Add(msg);
@@ -204,23 +210,19 @@ internal sealed class EntityEventSimWorld : IDisposable
 		{
 			void Apply()
 			{
-				var key = (msg.Kind, (int)Math.Floor(msg.Position.X), (int)Math.Floor(msg.Position.Y));
-				if (EntityEventProfiles.IsOneShotConsumption(msg.Kind) && !guard.Add(key))
-				{
-					return;
-				}
-
 				hostExecutions.Value++;
 				hostExecutionsByKind[msg.Kind] = CountOf(hostExecutionsByKind, msg.Kind) + 1;
 				world.HostExecuted?.Invoke(msg);
 			}
 
-			if (TrapDamageProfiles.IsDestructive(msg.Kind))
+			relay.TryRelay(sender, msg, Apply, () =>
 			{
-				Apply(); // native observations precede the commit
-			}
-
-			TrapEventRelay.TryRelay(hostWorld, sender, msg, Apply, world.HostPresentedDrops.AddRange);
+				if (TrapDamageProfiles.IsDestructive(msg.Kind))
+				{
+					Apply();
+				}
+				return default;
+			});
 		};
 
 		// The production EntitySpawnSync shell: the host creates its copy and

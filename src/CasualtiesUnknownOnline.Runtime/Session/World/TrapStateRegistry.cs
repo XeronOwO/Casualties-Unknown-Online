@@ -29,10 +29,14 @@ public sealed class TrapStateRegistry(
 	private readonly ITimeSource _time = time;
 	private readonly ILogger<TrapStateRegistry> _log = log;
 
+	internal bool CanObserveDestruction(EntityEventKind kind, EntityPosition cell) =>
+		_session.Role == SessionRole.Host && TrapStateProfiles.Map(kind) is { } next
+		&& (_kernelAuthority.QueryWorldEntities() ?? WorldEntityState.Empty).CanTriggerOnce(cell, (int)kind, next);
+
 	/// <summary>Host only: record a stateful trap edge by committing a kernel command.</summary>
 	public void Report(EntityEventKind kind, float x, float y, byte extra)
 	{
-		if (_session.Role != SessionRole.Host)
+		if (_session.Role != SessionRole.Host || kind == EntityEventKind.FanBladesChanged)
 		{
 			return;
 		}
@@ -66,7 +70,7 @@ public sealed class TrapStateRegistry(
 	/// </summary>
 	public bool ReportBatch(EntityEventKind kind, float x, float y, byte extra, float? buildingHealth = null, IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null, IReadOnlyList<TrapDropEntryMsg>? drops = null, ulong? dropActor = null, RuntimeEntityKeyMsg? creationKey = null, bool exactPlacement = false)
 	{
-		if (_session.Role != SessionRole.Host || kind == ScrapPayment.Kind)
+		if (_session.Role != SessionRole.Host || kind is ScrapPayment.Kind or EntityEventKind.BatteryInserted)
 		{
 			return false;
 		}
@@ -115,23 +119,12 @@ public sealed class TrapStateRegistry(
 			var position = EntityPosition.FromWorld(x, y);
 			if (kind == EntityEventKind.FanBladesChanged)
 			{
-				if (creationKey is not null)
-				{
-					position = new EntityPosition(creationKey.CellX, creationKey.CellY)
-					{
-						CreatorId = creationKey.CreatorSteamId,
-						CreationSequence = creationKey.CreationSequence,
-					};
-				}
-				else if (exactPlacement)
-				{
-					position = EntityPosition.FromPlacement(x, y);
-				}
-
-				if (!IsNewBladeBreak(position, extra, drops))
+				if (EntityEventProfiles.ReadExactAddress(kind, x, y, exactPlacement, creationKey) is not { } fan
+					|| !IsNewBladeBreak(fan, extra, drops))
 				{
 					return false;
 				}
+				position = fan;
 			}
 
 			commands.Add(new RecordTrapStateCommand(
@@ -213,9 +206,9 @@ public sealed class TrapStateRegistry(
 	}
 
 	/// <summary>Only the host chooses the contribution, from the same item revision the composite spends.</summary>
-	internal bool TryFeedScrap(ulong payer, EntityPosition address, ulong scrapId, float target, bool uniqueLegacyCell)
+	internal bool TryFeedScrap(ulong payer, EntityPosition address, ulong scrapId, float target)
 	{
-		if (_session.Role != SessionRole.Host || payer == 0 || scrapId == 0 || !ScrapPayment.IsExact(address)
+		if (_session.Role != SessionRole.Host || payer == 0 || scrapId == 0 || !address.IsExact()
 			|| _kernelAuthority.FindItem(scrapId) is not { } item
 			|| (item.Location.Kind == ItemLocationKind.Contained
 				&& _kernelAuthority.FindItem(item.Location.ParentItemId) is not { Location.Kind: ItemLocationKind.Carried }))
@@ -225,12 +218,9 @@ public sealed class TrapStateRegistry(
 
 		var actor = new ActorId(payer);
 		var epoch = _kernelAuthority.CurrentRunEpoch;
-		var legacy = uniqueLegacyCell && address.Placement is not null
-			? ScrapPayment.LegacyPercent(_kernelAuthority.QueryWorldEntities(), new EntityPosition(address.X, address.Y))
-			: 0;
 		var feed = new RecordTrapStateCommand(_kernelAuthority.NextOperationId(), actor, epoch, AuthorityKind.HostOnly,
 			address, (int)ScrapPayment.Kind, TrapPhase.Triggered, 0, _time.NowMs)
-		{ Payment = (item.Data.Condition, target, legacy / 100f * target) };
+		{ Payment = (item.Data.Condition, target) };
 		var spend = new DestroyItemCommand(_kernelAuthority.NextOperationId(), actor, epoch, AuthorityKind.HostOnly,
 			scrapId, TerminalKind.Consumed, item.Revision)
 		{ RequiredCarriedItem = (actor, ScrapPayment.Material) };
@@ -261,17 +251,8 @@ public sealed class TrapStateRegistry(
 
 	private bool IsNewBladeBreak(EntityPosition position, byte mask, IReadOnlyList<TrapDropEntryMsg>? drops)
 	{
-		var states = _kernelAuthority.QueryWorldEntities()?.TrapStates;
-		var current = states?.FirstOrDefault(state =>
-			state.Position == position && state.Kind == (int)EntityEventKind.FanBladesChanged)?.Extra;
-		if (current is null && position.Placement is not null)
-		{
-			var legacy = position with { Placement = null };
-			current = states?.FirstOrDefault(state =>
-				state.Position == legacy && state.Kind == (int)EntityEventKind.FanBladesChanged)?.Extra;
-		}
-
-		var broken = current ?? 0;
+		var broken = _kernelAuthority.QueryWorldEntities()?.TrapStates.FirstOrDefault(state =>
+			state.Position == position && state.Kind == (int)EntityEventKind.FanBladesChanged)?.Extra ?? 0;
 		return (mask & broken) == broken && (mask ^ broken) is 1 or 2
 			&& drops is { Count: 1 } && drops[0].Item.ItemId == "scrapmetal";
 	}

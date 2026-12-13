@@ -1,6 +1,8 @@
+using System;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Protocol.Wire;
 using CasualtiesUnknownOnline.Application.Kernel;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 
 namespace CasualtiesUnknownOnline.Runtime.Persistence;
 
@@ -35,6 +37,20 @@ public sealed class SaveWorldEntityRow
 
 	public static SaveWorldEntityRow OfTrapState(TrapStateFact fact) =>
 		new() { Kind = TrapStateKind, TrapState = KernelDomainWireMapper.ToWireTrapStateFact(fact) };
+
+	internal TrapConsumptionFact ReadConsumption()
+	{
+		var fact = KernelDomainWireMapper.FromWireTrapConsumption(TrapConsumption!);
+		return EntityEventProfiles.ValidConsumption(fact)
+			? fact : throw new InvalidOperationException("Invalid one-shot mechanism consumption.");
+	}
+
+	internal TrapStateFact ReadTrapState()
+	{
+		var fact = KernelDomainWireMapper.FromWireTrapStateFact(TrapState!);
+		return fact.Position.CreationSequence == 0 && EntityEventProfiles.ValidState(fact)
+			? fact : throw new InvalidOperationException("Invalid generated mechanism state.");
+	}
 
 	/// <summary>The row's identity for the damage report: the fact's position, or its kind when it has no position.</summary>
 	public string Describe() => Kind switch

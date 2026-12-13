@@ -3,7 +3,6 @@ using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
-using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -215,13 +214,13 @@ internal sealed class BatteryChargerSync(IWorldControl world, ISessionControl se
 		}
 	}
 
-	internal static BatteryRecharger? Find(float x, float y, bool exact = true)
+	internal static BatteryRecharger? Find(float x, float y)
 	{
 		BatteryRecharger? result = null;
 		foreach (var charger in Object.FindObjectsOfType<BatteryRecharger>(true))
 		{
 			var pos = charger.transform.position;
-			if (exact ? pos.x != x || pos.y != y : EntityPosition.FromWorld(pos.x, pos.y) != EntityPosition.FromWorld(x, y))
+			if (pos.x != x || pos.y != y)
 			{
 				continue;
 			}

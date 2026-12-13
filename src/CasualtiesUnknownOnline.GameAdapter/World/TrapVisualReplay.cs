@@ -59,8 +59,8 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 			case EntityEventKind.MedStationHealed:
 				return ReplayState<MedStationScript>(position, kind, station => TrapStateActions.ApplyMedStation(station, liveEvent));
 			case EntityEventKind.BatteryInserted:
-				return ReplayState(position, kind, TrapStateActions.ApplyBattery,
-					() => BatteryChargerSync.Find(position.x, position.y, exactPlacement));
+				return exactPlacement && ReplayState(position, kind, TrapStateActions.ApplyBattery,
+					() => BatteryChargerSync.Find(position.x, position.y));
 			case EntityEventKind.SpikeStabbed:
 				return ReplaySpike(position, elapsedSeconds);
 			case EntityEventKind.BearTrapClamped:

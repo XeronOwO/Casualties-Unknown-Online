@@ -5,17 +5,10 @@ namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 /// <summary>
 /// A world entity event (trap trigger / mechanism state transition).
-/// Bidirectional, BlockPlaced semantics: the triggering side applies the full
-/// local effect (original game behaviour) and reports; the host applies the
-/// event to its own world (the TrapEffectApplier — an exploding mine destroys
-/// the host's copy and rolls the host-side drops) and relays to the other
-/// members (the source excluded, it already applied locally); every receiving
-/// side replays the event on the entity at <see cref="Position"/> (position-keyed —
-/// world entities are generated deterministically, so both sides have the same
-/// object at the same place). The message carries no effect parameters: the
-/// receiver derives them from <see cref="Kind"/> (shared compile-time constants).
-/// Ordinary drill pod repair is a guest intent, not a local apply or a relay;
-/// its outcome arrives in the committed kernel batch.
+/// The triggering player reports the native effect. The host validates its
+/// generation and commits shared facts before relaying the effect to everyone
+/// except the source. Only the committed batch projects items. Dedicated
+/// mechanism intents (repair, fan, scrap and charger) use their own judgments.
 /// </summary>
 [ProtoContract]
 public sealed class EntityEventMsg
@@ -59,7 +52,7 @@ public sealed class EntityEventMsg
 	[ProtoMember(6)]
 	public RuntimeEntityKeyMsg? CreationKey { get; set; }
 
-	/// <summary>The generation of a live fan blade change.</summary>
+	/// <summary>The run and layer where a live report originated.</summary>
 	[ProtoMember(7)]
 	public WorldGenerationMsg? Generation { get; set; }
 

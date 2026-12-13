@@ -19,21 +19,27 @@ namespace CasualtiesUnknownOnline.Tests.World;
 public class EntityEventSimulationCheckpointTests
 {
 	[Fact]
-	public void OneShotConsumption_CheckpointCarriesTheLatest()
+	public void OneShotConsumption_CheckpointKeepsEachKindsFirstPayloadAndAgeInTheSameCell()
 	{
-		var w = EntityEventSimWorld.Create();
-		var g1Consumed = new List<IReadOnlyList<EntityEventMsg>>();
-		w.G1.Services.GetRequiredService<WorldEntityKernelProjection>().TrapSnapshotProjected += list => g1Consumed.Add(list);
+		using var w = EntityEventSimWorld.Create();
+		var clock = (FakeClock)w.Host.Services.GetRequiredService<ITimeSource>();
 
-		// A corrected one-shot report replaces the earlier payload at that position.
 		w.HostChannel.ReportTrapConsumed(EntityEventKind.BioTerminalUnlocked, 30f, 40f, extra: 25);
-		w.HostChannel.ReportTrapConsumed(EntityEventKind.BioTerminalUnlocked, 30f, 40f, extra: 50);
+		clock.Advance(2_000);
+		w.HostChannel.ReportTrapConsumed(EntityEventKind.MedStationHealed, 30f, 40f, extra: 7);
+		clock.Advance(1_000);
+		w.HostChannel.ReportTrapConsumed(EntityEventKind.BioTerminalUnlocked, 30.5f, 40.5f, extra: 50);
 		w.SendCheckpoint(w.G1);
 
-		Assert.True(g1Consumed.Count == 1, "the snapshot must arrive");
-		Assert.True(g1Consumed[0].Count == 1, $"one consumed entity, got {g1Consumed[0].Count}");
-		Assert.True(g1Consumed[0][0].Kind == EntityEventKind.BioTerminalUnlocked && g1Consumed[0][0].Extra == 50,
-			"the latest consumption is what the late joiner replays");
+		var snapshot = Assert.Single(w.Snapshots(w.G1));
+		Assert.Equal(2, snapshot.Count);
+		var terminal = Assert.Single(snapshot, row => row.Kind == EntityEventKind.BioTerminalUnlocked);
+		Assert.Equal(25, terminal.Extra);
+		Assert.Equal(3f, terminal.ElapsedSeconds);
+		var station = Assert.Single(snapshot, row => row.Kind == EntityEventKind.MedStationHealed);
+		Assert.Equal(7, station.Extra);
+		Assert.Equal(1f, station.ElapsedSeconds);
+		Assert.Equal(2, w.G1Replays.Value);
 	}
 
 	[Fact]
@@ -48,6 +54,10 @@ public class EntityEventSimulationCheckpointTests
 		w.SendCheckpoint(w.G2);
 
 		Assert.True(g2Consumed.Count == 0, "an empty consumption table sends nothing");
+
+		w.HostChannel.ReportTrapConsumed(EntityEventKind.MineExploded, 10f, 20f, extra: 9);
+		w.SendCheckpoint(w.G2);
+		Assert.Equal(9, Assert.Single(Assert.Single(g2Consumed)).Extra);
 	}
 
 	[Fact]

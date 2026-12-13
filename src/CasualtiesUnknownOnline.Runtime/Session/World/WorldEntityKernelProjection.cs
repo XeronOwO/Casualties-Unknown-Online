@@ -179,7 +179,7 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 
 	/// <summary>Whether the projection of this table produces any row at all (see <see cref="IsProjectableTrapState"/>).</summary>
 	private static bool HasProjectableFact(WorldEntityState state) =>
-		state.Consumptions.Count > 0
+		state.Consumptions.Any(EntityEventProfiles.ValidConsumption)
 		|| state.OpenedEntities.Count > 0
 		|| state.BuildingHealth.Count > 0
 		|| state.TrapStates.Any(IsProjectableTrapState);
@@ -192,7 +192,8 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 	/// a stale shot/eruption on every periodic checkpoint.
 	/// </summary>
 	private static bool IsProjectableTrapState(TrapStateFact trapState) =>
-		!EntityEventProfiles.IsOneShotConsumption((EntityEventKind)trapState.Kind)
+		EntityEventProfiles.ValidState(trapState)
+		&& !EntityEventProfiles.IsOneShotConsumption((EntityEventKind)trapState.Kind)
 		&& !EntityEventProfiles.IsTransientTrapState((EntityEventKind)trapState.Kind)
 		&& trapState.Phase != TrapPhase.Warning;
 
@@ -233,21 +234,11 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 	{
 		var now = _time.NowMs;
 		var traps = new List<EntityEventMsg>();
-		var exactScrapCells = new HashSet<EntityPosition>();
-		foreach (var fact in state.TrapStates)
-		{
-			if (fact.Kind == (int)ScrapPayment.Kind && fact.Position.Placement is not null)
-			{
-				exactScrapCells.Add(new EntityPosition(fact.Position.X, fact.Position.Y));
-			}
-		}
-
 		foreach (var consumption in state.Consumptions)
 		{
-			if (consumption.Kind == (int)ScrapPayment.Kind && (exactScrapCells.Contains(consumption.Position)
-				|| state.TrapStates.Any(fact => fact.Kind == consumption.Kind && fact.Position == consumption.Position)))
+			if (!EntityEventProfiles.ValidConsumption(consumption))
 			{
-				continue; // Legacy consumption. Prefer the state row, especially after the first precise payment.
+				continue;
 			}
 
 			traps.Add(new EntityEventMsg
@@ -264,8 +255,7 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 
 		foreach (var trapState in state.TrapStates)
 		{
-			if (!IsProjectableTrapState(trapState)
-				|| (trapState.Kind == (int)ScrapPayment.Kind && exactScrapCells.Contains(trapState.Position)))
+			if (!IsProjectableTrapState(trapState))
 			{
 				continue;
 			}
@@ -280,14 +270,8 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 					: new NetVector2Msg(trapState.Position.CenterX, trapState.Position.CenterY),
 				ExactPlacement = trapState.Position.Placement is not null,
 				ElapsedSeconds = (now - trapState.TransitionedAtMs) / 1000f,
-				CreationKey = trapState.Position.CreationSequence == 0 ? null : new RuntimeEntityKeyMsg
-				{
-					Id = trapState.Position.PrefabId ?? "fan", // Legacy blade facts only carried the creation numbers.
-					CellX = trapState.Position.X,
-					CellY = trapState.Position.Y,
-					CreatorSteamId = trapState.Position.CreatorId,
-					CreationSequence = trapState.Position.CreationSequence,
-				},
+				CreationKey = trapState.Position.CreationSequence == 0 ? null : new RuntimeEntityKey(trapState.Position.PrefabId!,
+					trapState.Position.X, trapState.Position.Y, trapState.Position.CreatorId, trapState.Position.CreationSequence).ToKeyMsg(),
 			});
 		}
 

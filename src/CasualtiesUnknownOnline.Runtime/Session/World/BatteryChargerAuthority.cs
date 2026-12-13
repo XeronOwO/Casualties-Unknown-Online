@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
@@ -86,9 +85,7 @@ public sealed class BatteryChargerAuthority(ISessionControl session, ItemKernelA
 				location, item.Revision, item.Data with { SlotIndex = -1 }),
 		};
 		var station = EntityPosition.FromPlacement(x, y);
-		// Pre-slot saves recorded only the containing cell. Do not issue their gift again.
-		if (kernel.QueryWorldEntities()?.Consumptions.Any(c => c.Kind == (int)EntityEventKind.BatteryInserted
-			&& (c.Position == station || c.Position == EntityPosition.FromWorld(x, y))) != true)
+		if (kernel.QueryWorldEntities()?.HasConsumption(station, (int)EntityEventKind.BatteryInserted) != true)
 		{
 			var giftId = allocateId();
 			if (giftId == 0)

@@ -15,11 +15,37 @@ public sealed record WorldEntityState(
 	IReadOnlyList<TrapStateFact> TrapStates)
 {
 	public static readonly WorldEntityState Empty = new([], [], [], []);
+	private const int MaxTrapRowsPerTable = 65_536;
+
+	public bool HasConsumption(EntityPosition position, int kind) =>
+		Consumptions.Any(c => c.Position == position && c.Kind == kind);
+
+	/// <summary>Check the same admission rules before observing irreversible native effects and again at commit.</summary>
+	internal bool CanConsume(EntityPosition position, int kind) =>
+		Consumptions.Count < MaxTrapRowsPerTable && !HasConsumption(position, kind);
+
+	public bool CanTriggerOnce(EntityPosition position, int kind, TrapPhase next)
+	{
+		var current = TrapStates.FirstOrDefault(s => s.Position == position && s.Kind == kind);
+		return CanConsume(position, kind) && (current is null ? HasStateCapacity : current.PaidAmount == 0f && Allows(current.Phase, next));
+	}
+
+	internal bool HasStateCapacity => TrapStates.Count < MaxTrapRowsPerTable;
+
+	internal static bool Allows(TrapPhase current, TrapPhase next) =>
+		current == next || (current, next) switch
+		{
+			(TrapPhase.Armed, TrapPhase.Warning or TrapPhase.Triggered or TrapPhase.Disabled) => true,
+			(TrapPhase.Warning, TrapPhase.Triggered or TrapPhase.Disabled) => true,
+			(TrapPhase.Triggered, TrapPhase.Cooldown or TrapPhase.Disabled) => true,
+			(TrapPhase.Cooldown, TrapPhase.Armed or TrapPhase.Disabled) => true,
+			_ => false,
+		};
 
 	public WorldEntityState WithConsumption(TrapConsumptionFact fact) =>
 		this with
 		{
-			Consumptions = [.. Consumptions.Where(c => c.Position != fact.Position), fact],
+			Consumptions = [.. Consumptions.Where(c => c.Position != fact.Position || c.Kind != fact.Kind), fact],
 		};
 
 	public WorldEntityState WithBuildingHealth(BuildingEntityHealthFact fact) =>

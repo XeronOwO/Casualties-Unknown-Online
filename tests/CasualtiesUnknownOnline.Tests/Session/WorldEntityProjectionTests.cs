@@ -123,6 +123,22 @@ public class WorldEntityProjectionTests
 		var batches = new List<CommittedBatch>();
 		hostAuthority.BatchCommitted += batches.Add;
 
+		var malformed = Break(null, 1, 8);
+		malformed.ExactPlacement = false;
+		Assert.False(world.SendEntityEvent(malformed));
+		malformed = Break(42, 1, 8);
+		malformed.CreationKey!.Id = "";
+		Assert.False(world.SendEntityEvent(malformed));
+		malformed.CreationKey.Id = "fan";
+		malformed.CreationKey.CreatorSteamId = 0;
+		Assert.False(world.SendEntityEvent(malformed));
+		malformed.CreationKey.CreatorSteamId = HostId;
+		malformed.ExactPlacement = true;
+		Assert.False(world.SendEntityEvent(malformed));
+		world.ReportTrapState(EntityEventKind.FanBladesChanged, 7.5f, 8.5f, 1);
+		Assert.Empty(batches);
+		Assert.Null(hostAuthority.FindItem(ItemInstanceIds.Compose(8, HostId)));
+
 		Assert.True(world.SendEntityEvent(Break(10, 1, 1)));
 		Assert.False(world.SendEntityEvent(Break(10, 1, 2)));
 		Assert.True(world.SendEntityEvent(Break(11, 2, 3)));
@@ -134,7 +150,12 @@ public class WorldEntityProjectionTests
 		Assert.Equal(5, batches.Count);
 		Assert.All(batches, batch =>
 		{
-			Assert.Single(batch.Events.OfType<TrapStateChangedEvent>());
+			var position = Assert.Single(batch.Events.OfType<TrapStateChangedEvent>()).Position;
+			Assert.True(position.IsExact());
+			if (position.CreationSequence != 0)
+			{
+				Assert.Equal("fan", position.PrefabId);
+			}
 			Assert.Single(batch.Events.OfType<ItemSpawnedEvent>());
 		});
 
@@ -147,6 +168,12 @@ public class WorldEntityProjectionTests
 		var masksByCreation = projected!.Where(fact => fact.CreationKey is not null)
 			.ToDictionary(fact => fact.CreationKey!.CreationSequence, fact => fact.Extra);
 		Assert.Equal(2, masksByCreation.Count);
+		Assert.All(projected.Where(fact => fact.CreationKey is not null), fact =>
+		{
+			Assert.Equal("fan", fact.CreationKey!.Id);
+			Assert.Equal(HostId, fact.CreationKey.CreatorSteamId);
+			Assert.Equal(fact.CreationKey.CreationSequence, EntityEventProfiles.ReadExactAddress(fact)!.Value.CreationSequence);
+		});
 		Assert.Equal(3, masksByCreation[10]);
 		Assert.Equal(2, masksByCreation[11]);
 		var masksByPlacement = projected!.Where(fact => fact.ExactPlacement)

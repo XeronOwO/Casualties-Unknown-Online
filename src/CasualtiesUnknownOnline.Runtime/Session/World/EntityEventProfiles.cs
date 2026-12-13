@@ -1,15 +1,12 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
 /// <summary>
-/// The entity-event kind profiles (PURE — no Unity): the per-kind properties
-/// the event chain's decisions read. Today one property: IS one-shot
-/// (consumption recorded for the late-joiner snapshot, repeated triggers are
-/// duplicate-guarded per entity). The table is EXPLICIT — every kind has a
-/// row, the tests assert the enum is fully covered, so a new kind is
-/// deliberately classified instead of silently inheriting the default.
+/// The runtime owns kind-specific address and replay rules; the kernel stores opaque kinds.
 /// </summary>
 internal static class EntityEventProfiles
 {
@@ -51,4 +48,44 @@ internal static class EntityEventProfiles
 
 	/// <summary>True for repeatable trap-state events that must not be snapshotted/projected as durable state.</summary>
 	internal static bool IsTransientTrapState(EntityEventKind kind) => TransientTrapStates.Contains(kind);
+
+	internal static bool ValidConsumption(TrapConsumptionFact fact) => fact.Kind is > 0 and <= byte.MaxValue
+		&& IsOneShotConsumption((EntityEventKind)fact.Kind)
+		&& (fact.Kind != (int)EntityEventKind.BatteryInserted
+			|| (fact.Position.Placement is not null && fact.Position.IsExact() && fact.Extra <= 1));
+
+	internal static EntityPosition? ReadExactAddress(EntityEventMsg row) => row.Position is { } position
+		? ReadExactAddress(row.Kind, position.X, position.Y, row.ExactPlacement, row.CreationKey) : null;
+
+	internal static EntityPosition? ReadExactAddress(EntityEventKind kind, float x, float y, bool exactPlacement, RuntimeEntityKeyMsg? key)
+	{
+		if (!float.IsFinite(x) || !float.IsFinite(y))
+		{
+			return null;
+		}
+
+		if (key is null)
+		{
+			return exactPlacement ? EntityPosition.FromPlacement(x, y) : null;
+		}
+
+		var address = EntityPosition.FromWorld(x, y) with
+		{
+			PrefabId = key.Id,
+			CreatorId = key.CreatorSteamId,
+			CreationSequence = key.CreationSequence,
+		};
+		return !exactPlacement && address.IsExact() && address.X == key.CellX && address.Y == key.CellY
+			&& (kind != EntityEventKind.FanBladesChanged || key.Id == "fan") ? address : null;
+	}
+
+	internal static bool ValidState(TrapStateFact fact) => fact.Kind switch
+	{
+		(int)EntityEventKind.BatteryInserted => false, // The socket and first-gift consumption own all durable state.
+		(int)EntityEventKind.ScrapEaterProgress => fact.Position.IsExact() && fact.Extra == 0
+			&& fact.PaidAmount > 0f && float.IsFinite(fact.PaidAmount) && fact.Phase is TrapPhase.Triggered or TrapPhase.Disabled,
+		(int)EntityEventKind.FanBladesChanged => fact.Position.IsExact() && fact.Position.PrefabId is null or "fan"
+			&& fact.Extra is >= 1 and <= 3 && fact.PaidAmount == 0f && fact.Phase == TrapPhase.Triggered,
+		_ => fact.PaidAmount == 0f,
+	};
 }

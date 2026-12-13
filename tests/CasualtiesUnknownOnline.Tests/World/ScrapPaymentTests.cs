@@ -6,6 +6,7 @@ using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
+using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -42,11 +43,11 @@ public sealed class ScrapPaymentTests
 
 		var first = hostFirst ? (Owner: Host, Id: 11UL, Amount: 1f) : (Owner: Guest, Id: 12UL, Amount: 0.5f);
 		var second = hostFirst ? (Owner: Guest, Id: 12UL) : (Owner: Host, Id: 11UL);
-		Assert.True(state.TryFeedScrap(first.Owner, Mount, first.Id, Target, true));
-		Assert.False(state.TryFeedScrap(first.Owner, Mount, first.Id, Target, true));
-		Assert.True(state.TryFeedScrap(second.Owner, Mount, second.Id, Target, true));
-		Assert.False(state.TryFeedScrap(Guest, Mount, 13, Target, true));
-		Assert.False(state.TryFeedScrap(Guest, Mount, 13, Target + 0.25f, true));
+		Assert.True(state.TryFeedScrap(first.Owner, Mount, first.Id, Target));
+		Assert.False(state.TryFeedScrap(first.Owner, Mount, first.Id, Target));
+		Assert.True(state.TryFeedScrap(second.Owner, Mount, second.Id, Target));
+		Assert.False(state.TryFeedScrap(Guest, Mount, 13, Target));
+		Assert.False(state.TryFeedScrap(Guest, Mount, 13, Target + 0.25f));
 
 		Assert.Equal(2, committed.Count);
 		Check(committed[0], first.Owner, first.Id, first.Amount, TrapPhase.Triggered);
@@ -94,9 +95,9 @@ public sealed class ScrapPaymentTests
 		Spawn(kernel, Guest, 13, 0.00125f);
 		var runtime = new EntityPosition(7, 8) { CreatorId = Host, CreationSequence = 4, PrefabId = "machine" };
 		Spawn(kernel, Guest, 14, 0.425125f);
-		Assert.True(state.TryFeedScrap(Host, Mount, 11, Target, false));
-		Assert.True(state.TryFeedScrap(Guest, Other, 13, Target, false));
-		Assert.True(state.TryFeedScrap(Guest, runtime, 14, Target, false));
+		Assert.True(state.TryFeedScrap(Host, Mount, 11, Target));
+		Assert.True(state.TryFeedScrap(Guest, Other, 13, Target));
+		Assert.True(state.TryFeedScrap(Guest, runtime, 14, Target));
 
 		var current = kernel.CreateCheckpoint();
 		var checkpoint = WireCheckpointAssembler.Assemble(WireCheckpointAssembler.Split(current));
@@ -106,12 +107,12 @@ public sealed class ScrapPaymentTests
 		Assert.True(receiving.Restore(checkpoint).Success);
 		Assert.Equal(3, rows!.Count);
 		Assert.All(rows, row => Assert.Equal(ScrapPayment.Kind, row.Kind));
-		var totals = rows.ToDictionary(row => ScrapPayment.ReadAddress(row)!.Value, row => row.ScrapAmount);
+		var totals = rows.ToDictionary(row => EntityEventProfiles.ReadExactAddress(row)!.Value, row => row.ScrapAmount);
 		Assert.Equal(1f, totals[Mount]);
 		Assert.Equal(0.00125f, totals[Other]);
 		Assert.Equal(0.425125f, totals[runtime]);
 		Assert.Equal(ItemLocationKind.Terminal, receiving.FindItem(11)!.Value.Location.Kind);
-		Assert.False(guest.Services.GetRequiredService<TrapStateRegistry>().TryFeedScrap(Guest, Mount, 12, Target, false));
+		Assert.False(guest.Services.GetRequiredService<TrapStateRegistry>().TryFeedScrap(Guest, Mount, 12, Target));
 
 		// Runtime creation keys are session-local. Continue keeps only stock mounts and all paid item IDs.
 		var restored = WorldArchiveRoundTrip.ThroughArchive(current);
@@ -123,7 +124,7 @@ public sealed class ScrapPaymentTests
 		Assert.Equal(0.00125f, saved[Other]);
 		Assert.False(saved.ContainsKey(runtime));
 		Assert.Equal(ItemLocationKind.Terminal, authority.FindItem(14)!.Value.Location.Kind);
-		Assert.True(continued.TryFeedScrap(Guest, Mount, 12, Target, false));
+		Assert.True(continued.TryFeedScrap(Guest, Mount, 12, Target));
 		var final = authority.QueryWorldEntities()!.TrapStates.Single(row => row.Position == Mount);
 		Assert.Equal(TrapPhase.Disabled, final.Phase);
 		Assert.Equal(Target, final.PaidAmount);
@@ -138,16 +139,16 @@ public sealed class ScrapPaymentTests
 		Spawn(kernel, Guest, 13, 1f);
 		Assert.True(kernel.TryDrop(Guest, 13, ItemLocation.World(7f, 8f), null, out _, out _));
 		var before = kernel.CurrentGlobalRevision;
-		Assert.False(state.TryFeedScrap(Guest, Mount, 999, Target, true));
-		Assert.False(state.TryFeedScrap(Host, Mount, 11, Target, true));
-		Assert.False(state.TryFeedScrap(Guest, Mount, 12, Target, true));
-		Assert.False(state.TryFeedScrap(Guest, Mount, 13, Target, true));
-		Assert.False(state.TryFeedScrap(Guest, new EntityPosition(7, 8), 11, Target, true));
+		Assert.False(state.TryFeedScrap(Guest, Mount, 999, Target));
+		Assert.False(state.TryFeedScrap(Host, Mount, 11, Target));
+		Assert.False(state.TryFeedScrap(Guest, Mount, 12, Target));
+		Assert.False(state.TryFeedScrap(Guest, Mount, 13, Target));
+		Assert.False(state.TryFeedScrap(Guest, new EntityPosition(7, 8), 11, Target));
 		Assert.False(state.ReportBatch(ScrapPayment.Kind, 7, 8, 100));
 		state.Report(ScrapPayment.Kind, 7, 8, 100);
 		Assert.Equal(before, kernel.CurrentGlobalRevision);
-		Assert.True(state.TryFeedScrap(Guest, Mount, 11, Target, true));
-		Assert.False(state.TryFeedScrap(Guest, Other, 11, Target, true));
+		Assert.True(state.TryFeedScrap(Guest, Mount, 11, Target));
+		Assert.False(state.TryFeedScrap(Guest, Other, 11, Target));
 		Assert.Equal(Mount, Assert.Single(kernel.QueryWorldEntities()!.TrapStates).Position);
 	}
 
@@ -161,7 +162,7 @@ public sealed class ScrapPaymentTests
 		var (state, kernel) = Create();
 		Spawn(kernel, Guest, 11, condition);
 		var before = kernel.CurrentGlobalRevision;
-		Assert.False(state.TryFeedScrap(Guest, Mount, 11, Target, true));
+		Assert.False(state.TryFeedScrap(Guest, Mount, 11, Target));
 		Assert.Equal(before, kernel.CurrentGlobalRevision);
 		Assert.Equal(ItemLocationKind.Carried, kernel.FindItem(11)!.Value.Location.Kind);
 	}
@@ -186,9 +187,9 @@ public sealed class ScrapPaymentTests
 		Spawn(kernel, Host, 13, 1f);
 		Assert.True(kernel.TryExecuteCommand(new TransferItemCommand(kernel.NextOperationId(), new(Guest), kernel.CurrentRunEpoch,
 			AuthorityKind.HostOnly, 11, new(Host), null, 1), Guest, out _, out _));
-		Assert.False(state.TryFeedScrap(Guest, Mount, 12, Target, true));
-		Assert.True(state.TryFeedScrap(Host, Mount, 12, Target, true));
-		Assert.True(state.TryFeedScrap(Host, Mount, 13, Target, true));
+		Assert.False(state.TryFeedScrap(Guest, Mount, 12, Target));
+		Assert.True(state.TryFeedScrap(Host, Mount, 12, Target));
+		Assert.True(state.TryFeedScrap(Host, Mount, 13, Target));
 		Assert.Equal(1.875f, Assert.Single(kernel.QueryWorldEntities()!.TrapStates).PaidAmount);
 		Assert.Equal(ItemLocationKind.Terminal, kernel.FindItem(12)!.Value.Location.Kind);
 		Assert.Equal(ItemLocationKind.Terminal, kernel.FindItem(13)!.Value.Location.Kind);
@@ -240,26 +241,26 @@ public sealed class ScrapPaymentTests
 		var piece = new CharacterItemMsg { InstanceId = 12, ItemId = ScrapPayment.Material, Condition = 0.875f };
 		var bag = new CharacterItemMsg { InstanceId = 11, ItemId = "bag", Contents = [piece] };
 		var spare = new CharacterItemMsg { InstanceId = 13, ItemId = "bandage", Condition = 1f };
-		Assert.False(state.TryFeedScrap(payer.SteamId, Mount, 12, Target, true));
+		Assert.False(state.TryFeedScrap(payer.SteamId, Mount, 12, Target));
 		var id = CarriedInventoryReporter.RegisterForUse(12, [bag, spare], payer.Session, items, local);
 		Assert.Equal(12UL, id);
 		Assert.Equal(ItemLocation.Contained(new(payer.SteamId), 11), kernel.FindItem(id)!.Value.Location);
 		if (localHost)
 		{
 			Assert.Null(kernel.FindItem(13));
-			Assert.True(state.TryFeedScrap(Host, Mount, id, Target, true));
+			Assert.True(state.TryFeedScrap(Host, Mount, id, Target));
 		}
 		else
 		{
 			Assert.Equal(ItemLocation.Carried(new(Guest)), kernel.FindItem(13)!.Value.Location);
 			host.Services.GetRequiredService<IWorldControl>().EntityEventReceived += (sender, intent) =>
-				state.TryFeedScrap(sender, Mount, intent.ScrapItemId, Target, true);
+				state.TryFeedScrap(sender, Mount, intent.ScrapItemId, Target);
 			Assert.True(guest.Services.GetRequiredService<IWorldControl>().SendEntityEvent(ScrapPayment.Request(Mount, id, Generation)));
 		}
 
 		Assert.Equal(0.875f, Assert.Single(kernel.QueryWorldEntities()!.TrapStates).PaidAmount);
 		Assert.Equal(ItemLocationKind.Terminal, kernel.FindItem(id)!.Value.Location.Kind);
-		Assert.False(state.TryFeedScrap(payer.SteamId, Mount, id, Target, true));
+		Assert.False(state.TryFeedScrap(payer.SteamId, Mount, id, Target));
 	}
 
 	[Fact]
@@ -309,27 +310,41 @@ public sealed class ScrapPaymentTests
 	}
 
 	[Fact]
-	public void LegacyPercentageIsUsedOnce_AndNoLongerProjectedAfterTheFirstPrecisePayment()
+	public void Continue_SkipsInvalidMechanismRowsWithoutChangingTheExactMount()
 	{
-		var (_, host, _) = HandshakeTests.CreateHostAndGuest();
-		host.Steam.FireLobbyCreated(9001);
-		var authority = host.Services.GetRequiredService<ItemKernelAuthority>();
-		var projection = host.Services.GetRequiredService<WorldEntityKernelProjection>();
+		var checkpoint = WorldSnapshotCodecTests.StartedAuthority().CreateCheckpoint();
 		var cell = new EntityPosition(7, 8);
 		const int kind = (int)ScrapPayment.Kind;
-		var legacy = WorldEntityState.Empty.WithConsumption(new(cell, kind, 50, 0))
-			.WithTrapState(new(cell, kind, TrapPhase.Triggered, 50, 0));
-		Assert.True(authority.Restore(authority.CreateCheckpoint() with { WorldEntities = legacy }).Success);
-		Assert.Equal(50, Assert.Single(projection.ReadPendingFacts().Traps).Extra);
-		Spawn(authority, Guest, 11, 0.125f);
-		Spawn(authority, Host, 12, 0.25f);
-		var state = host.Services.GetRequiredService<TrapStateRegistry>();
-		Assert.True(state.TryFeedScrap(Guest, Mount, 11, Target, true));
-		Assert.True(state.TryFeedScrap(Host, Mount, 12, Target, true));
-		projection.Project(authority.CreateCheckpoint());
-		var current = Assert.Single(projection.ReadPendingFacts().Traps);
-		Assert.Equal(1.125f, current.ScrapAmount);
-		Assert.Equal(Mount, ScrapPayment.ReadAddress(current));
+		var precise = new TrapStateFact(Mount, kind, TrapPhase.Triggered, 0, 0) { PaidAmount = 0.125f };
+		var facts = WorldEntityState.Empty.WithConsumption(new(cell, kind, 50, 0))
+			.WithTrapState(precise)
+			.WithTrapState(new(cell, kind, TrapPhase.Triggered, 50, 0))
+			.WithTrapState(new(Other, kind, TrapPhase.Triggered, 0, 0))
+			.WithTrapState(new(cell, (int)EntityEventKind.FanBladesChanged, TrapPhase.Triggered, 1, 0));
+
+		var (saved, salvage) = WorldSnapshotCodecTests.MidRunCodecRoundTrip(checkpoint with { WorldEntities = facts });
+		Assert.Equal(4, salvage.SkippedEntries.Count);
+		Assert.Empty(saved.WorldEntities!.Consumptions);
+		Assert.Equal(precise, Assert.Single(saved.WorldEntities.TrapStates));
+	}
+
+	[Fact]
+	public void KernelRequiresAnExactPaymentAddressAndRejectsMixedResults()
+	{
+		var (_, kernel) = Create();
+		var before = kernel.CurrentGlobalRevision;
+		foreach (var address in new[] { new EntityPosition(7, 8), Mount with { X = 9 }, Mount with { CreatorId = Host } })
+		{
+			var payment = new RecordTrapStateCommand(kernel.NextOperationId(), new(Host), kernel.CurrentRunEpoch,
+				AuthorityKind.HostOnly, address, (int)ScrapPayment.Kind, TrapPhase.Triggered, 0, 0)
+			{ Payment = (1f, Target) };
+			Assert.False(kernel.TryExecuteCommand(payment, Host, out _, out _));
+		}
+		var mixed = new RecordTrapStateCommand(kernel.NextOperationId(), new(Host), kernel.CurrentRunEpoch,
+			AuthorityKind.HostOnly, Mount, (int)ScrapPayment.Kind, TrapPhase.Triggered, 50, 0)
+		{ Payment = (1f, Target) };
+		Assert.False(kernel.TryExecuteCommand(mixed, Host, out _, out _));
+		Assert.Equal(before, kernel.CurrentGlobalRevision);
 	}
 
 	private static (TrapStateRegistry, ItemKernelAuthority) Create()

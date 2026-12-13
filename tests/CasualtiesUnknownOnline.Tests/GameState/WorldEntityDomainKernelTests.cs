@@ -62,16 +62,22 @@ public class WorldEntityDomainKernelTests
 	}
 
 	[Fact]
-	public void SamePositionTrap_UpsertsInsteadOfDuplicating()
+	public void SamePositionTrap_KeepsTheFirstConsumptionOfEachKind()
 	{
 		var kernel = new GameStateKernel(Epoch);
-		Assert.True(RecordTrap(kernel, 1, new EntityPosition(1, 2), 1, 7, 100).IsAccepted);
-		Assert.True(RecordTrap(kernel, 2, new EntityPosition(1, 2), 2, 9, 200).IsAccepted);
+		var position = new EntityPosition(1, 2);
+		Assert.True(RecordTrap(kernel, 1, position, 1, 7, 100).IsAccepted);
+		Assert.True(RecordTrap(kernel, 2, position, 2, 9, 200).IsAccepted);
+		var revision = kernel.GlobalRevision;
 
-		var trap = Assert.Single(kernel.QueryWorldEntities()!.Consumptions);
-		Assert.Equal(2, trap.Kind);
-		Assert.Equal(9, trap.Extra);
-		Assert.Equal(200L, trap.TriggeredAtMs);
+		var duplicate = RecordTrap(kernel, 3, position, 1, 11, 300);
+		Assert.False(duplicate.IsAccepted);
+		Assert.Equal(RejectionReason.Conflict, duplicate.Rejection!.Reason);
+		Assert.Equal(revision, kernel.GlobalRevision);
+		var facts = kernel.QueryWorldEntities()!.Consumptions;
+		Assert.Equal(2, facts.Count);
+		Assert.Contains(new TrapConsumptionFact(position, 1, 7, 100), facts);
+		Assert.Contains(new TrapConsumptionFact(position, 2, 9, 200), facts);
 	}
 
 	[Fact]

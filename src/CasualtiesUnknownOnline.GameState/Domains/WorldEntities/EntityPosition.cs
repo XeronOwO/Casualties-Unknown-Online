@@ -21,6 +21,11 @@ public readonly record struct EntityPosition(int X, int Y)
 	public static EntityPosition FromPlacement(float x, float y) =>
 		FromWorld(x, y) with { Placement = (x, y) };
 
+	/// <summary>A generated mount and a runtime creation are mutually exclusive identities.</summary>
+	public bool IsExact() => Placement is { } point
+		? float.IsFinite(point.X) && float.IsFinite(point.Y) && this == FromPlacement(point.X, point.Y)
+		: CreatorId != 0 && CreationSequence != 0 && !string.IsNullOrEmpty(PrefabId);
+
 	public float CenterX => X + 0.5f;
 
 	public float CenterY => Y + 0.5f;

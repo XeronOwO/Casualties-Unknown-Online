@@ -70,7 +70,7 @@ public class StandingItemGateTests
 		"GrapplingHook", "GunScript", "GeigerCounterAudio", "AutoPump",
 	];
 
-	/// <summary>The sites that must retire a standing object before they decide over the same id: the drop, the destroy report, the trap-drop presentation, the cook replay's duplicate check and the reconcile's landing.</summary>
+	/// <summary>The shared spawn path and four sites that decide over an id before reaching it.</summary>
 	private const int MinimumRetireSites = 5;
 
 	[Fact]
@@ -215,7 +215,7 @@ public class StandingItemGateTests
 		{
 			(ApplicationFile, "ItemApplication", "OnRemoteItemDropped", "the row left an inventory into the world: the carried incarnation must go so the ordinary world path materializes a proper copy (re-placing it would drive an invisible, non-colliding, unsimulated object with the position stream)"),
 			(ApplicationFile, "ItemApplication", "OnRemoteItemDestroyed", "the destroy report is the data saying that carried row is gone — retire it now rather than up to a second later on the next snapshot"),
-			(ApplicationFile, "ItemApplication", "ApplyTrapDropPresentation", "this path branches before the materialization funnel: a standing object on the drop's id would answer its own lookup, and the drop would be skipped as \"already left the world\" instead of materializing the row"),
+			(SceneOpsFile, "RemoteItemSceneOps", "SpawnWorldItem", "all spawns, including trap drops, must retire the marked incarnation even when the row already belongs to the world"),
 			(CookReplayFile, "ItemCookReplayApplier", "OnRemoteItemCooked", "the same shape one call site over: its duplicate check would read a standing object as the cooked item, and the world row would never be materialized"),
 			(ReconcileFile, "ItemReconcile", "Land", "a world row whose id is still incarnated as a carried row: the incarnation is retired and the row materializes here"),
 		})

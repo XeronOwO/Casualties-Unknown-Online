@@ -12,10 +12,8 @@ namespace CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 /// </summary>
 internal sealed class WorldEntityDomainModule : IDomainModule
 {
-	private const int MaxConsumptions = 65536;
 	private const int MaxBuildingHealth = 4096;
 	private const int MaxOpenedEntities = 4096;
-	private const int MaxTrapStates = 65536;
 
 	public bool CanHandle(GameCommand command) =>
 		command is RecordTrapConsumedCommand
@@ -40,11 +38,10 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 	private static DomainDecision DecideRecordTrap(RecordTrapConsumedCommand command, KernelReadModel state)
 	{
 		var entities = state.WorldEntities ?? WorldEntityState.Empty;
-		var exists = entities.Consumptions.Any(c => c.Position == command.Position);
-		if (!exists && entities.Consumptions.Count >= MaxConsumptions)
+		if (!entities.CanConsume(command.Position, command.Kind))
 		{
-			return DomainDecision.Reject(RejectionReason.Conflict,
-				"trap consumption table is full");
+			return DomainDecision.Reject(RejectionReason.Conflict, entities.HasConsumption(command.Position, command.Kind)
+				? "one-shot mechanism already consumed" : "trap consumption table is full");
 		}
 
 		return DomainDecision.Accept(new TrapConsumedEvent(command.Position, command.Kind, command.Extra, command.TriggeredAtMs));
@@ -108,10 +105,10 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 		var paid = current?.PaidAmount ?? 0f;
 		if (command.Payment is { } payment)
 		{
-			var previous = current?.PaidAmount ?? payment.LegacyAmount;
-			paid = previous + payment.Contribution;
-			if (current?.Phase == TrapPhase.Disabled || !(previous >= 0f && previous < payment.Target && payment.Contribution > 0f && paid > previous)
-				|| float.IsInfinity(payment.Target) || float.IsInfinity(paid))
+			var previous = paid;
+			paid += payment.Contribution;
+			if (!command.Position.IsExact() || command.Extra != 0 || current?.Phase == TrapPhase.Disabled
+				|| !(previous < payment.Target && paid > previous) || !float.IsFinite(payment.Target) || !float.IsFinite(paid))
 			{
 				return DomainDecision.Reject(RejectionReason.InvalidTransition, "invalid payment or already paid in full");
 			}
@@ -123,13 +120,13 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 			return DomainDecision.Reject(RejectionReason.Conflict, "a paid mechanism requires a payment");
 		}
 
-		if (current is not null && !IsLegalTrapTransition(current.Phase, phase))
+		if (current is not null && !WorldEntityState.Allows(current.Phase, phase))
 		{
 			return DomainDecision.Reject(RejectionReason.InvalidTransition,
 				$"trap {command.Kind} at ({command.Position.X},{command.Position.Y}) cannot transition from {current.Phase} to {phase}");
 		}
 
-		if (current is null && entities.TrapStates.Count >= MaxTrapStates)
+		if (current is null && !entities.HasStateCapacity)
 		{
 			return DomainDecision.Reject(RejectionReason.Conflict,
 				"trap state table is full");
@@ -143,21 +140,6 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 			command.TransitionedAtMs)
 		{ PaidAmount = paid });
 	}
-
-	private static bool IsLegalTrapTransition(TrapPhase current, TrapPhase next) =>
-		current == next || (current, next) switch
-		{
-			(TrapPhase.Armed, TrapPhase.Warning) => true,
-			(TrapPhase.Armed, TrapPhase.Triggered) => true,
-			(TrapPhase.Armed, TrapPhase.Disabled) => true,
-			(TrapPhase.Warning, TrapPhase.Triggered) => true,
-			(TrapPhase.Warning, TrapPhase.Disabled) => true,
-			(TrapPhase.Triggered, TrapPhase.Cooldown) => true,
-			(TrapPhase.Triggered, TrapPhase.Disabled) => true,
-			(TrapPhase.Cooldown, TrapPhase.Armed) => true,
-			(TrapPhase.Cooldown, TrapPhase.Disabled) => true,
-			_ => false,
-		};
 
 	public void Reduce(GameEvent @event, MutableKernelState state)
 	{
@@ -211,7 +193,9 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 		var states = new HashSet<(EntityPosition Position, int Kind)>();
 		foreach (var trapState in entities.TrapStates)
 		{
-			if (float.IsNaN(trapState.PaidAmount) || float.IsInfinity(trapState.PaidAmount) || trapState.PaidAmount < 0f)
+			if (!float.IsFinite(trapState.PaidAmount) || trapState.PaidAmount < 0f
+				|| (trapState.PaidAmount > 0f && (!trapState.Position.IsExact() || trapState.Extra != 0
+					|| trapState.Phase is not (TrapPhase.Triggered or TrapPhase.Disabled))))
 			{
 				throw new InvalidOperationException($"trap {trapState.Kind} has invalid paid amount {trapState.PaidAmount}");
 			}

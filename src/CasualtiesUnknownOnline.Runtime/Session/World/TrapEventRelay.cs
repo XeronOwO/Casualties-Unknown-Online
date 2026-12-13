@@ -1,35 +1,118 @@
 using System;
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
+using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
+using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
-/// <summary>Host publication of a guest trigger after the adapter has bounded its drops.</summary>
-internal static class TrapEventRelay
+/// <summary>Admit a guest trigger before observing native side effects, then commit before publishing.</summary>
+internal sealed class TrapEventRelay(IWorldControl world, TrapStateRegistry state, IItemControl items, TrapDropPendingState pending, ILogger log)
 {
-	internal static bool TryRelay(
-		IWorldControl world, ulong sender, EntityEventMsg msg,
-		Action apply, Action<IReadOnlyList<TrapDropEntryMsg>> presentDrops,
-		float? buildingHealth = null, IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null)
+	internal readonly record struct Observation(float? Health, IReadOnlyList<BuildingEntityHealthEntryMsg>? AdditionalHealth);
+	private readonly HashSet<(EntityEventKind Kind, EntityPosition Cell)> _played = [];
+	private WorldReportGeneration? _generation;
+
+	internal void Reset()
 	{
-		if (!world.ReportTrapEvent(msg.Kind, msg.Position.X, msg.Position.Y, msg.Extra,
-			buildingHealth, additionalHealth, msg.Drops, sender))
+		_played.Clear();
+		_generation = null;
+	}
+
+	// A guest may have fired locally before the winning relay arrived. The kernel batch
+	// is not evidence of playback: it normally arrives before the first visual message.
+	internal bool BeginEffect(WorldGenerationMsg generation, EntityEventKind kind, float x, float y)
+	{
+		if (!EntityEventProfiles.IsOneShotConsumption(kind))
 		{
+			return true;
+		}
+
+		var current = new WorldReportGeneration(generation.RunEpoch, generation.LayerIndex);
+		if (_generation != current)
+		{
+			_played.Clear();
+			_generation = current;
+		}
+
+		return _played.Add((kind, EntityPosition.FromWorld(x, y)));
+	}
+
+	internal bool IsCurrent(ulong sender, EntityEventMsg msg)
+	{
+		var current = world.CurrentGeneration;
+		return current is not null && WorldReportGenerationGate.Relate(msg.Generation,
+			new WorldReportGeneration(current.RunEpoch, current.LayerIndex), "entity event", sender, log) == WorldGenerationRelation.Current;
+	}
+
+	internal bool TryRelay(ulong sender, EntityEventMsg msg, Action apply, Func<Observation> observe)
+	{
+		if (!IsCurrent(sender, msg))
+		{
+			// Never send an item rejection into a different generation.
 			return false;
 		}
 
-		// Destructive events already ran to obtain the host's health and drop observations.
-		if (!TrapDamageProfiles.IsDestructive(msg.Kind))
+		var destructive = TrapDamageProfiles.IsDestructive(msg.Kind);
+		var cell = EntityPosition.FromWorld(msg.Position.X, msg.Position.Y);
+		if (destructive && (pending.Contains(msg.Kind, cell, msg.Generation) || !state.CanObserveDestruction(msg.Kind, cell)
+			|| !FreshClaims(msg.Drops)))
+		{
+			RejectUncommitted(items, sender, msg.Drops);
+			return false;
+		}
+
+		// Observation may remove and answer claims the host's own drop tables cannot produce.
+		var result = observe();
+		if (!world.ReportTrapEvent(msg.Kind, msg.Position.X, msg.Position.Y, msg.Extra,
+			result.Health, result.AdditionalHealth, msg.Drops, sender))
+		{
+			RejectUncommitted(items, sender, msg.Drops);
+			log.LogWarning("[TrapEvent] {Kind} from {Sender} rejected after observation. Native effects ran: {Applied}.",
+				msg.Kind, sender, destructive);
+			return false;
+		}
+
+		if (!destructive)
 		{
 			apply();
 		}
 
 		world.BroadcastEntityEvent(sender, msg);
-		if (msg.Drops.Count > 0)
+		return true;
+	}
+
+	private bool FreshClaims(IReadOnlyList<TrapDropEntryMsg> drops)
+	{
+		HashSet<ulong>? seen = drops.Count > 1 ? [] : null;
+		foreach (var drop in drops)
 		{
-			presentDrops(msg.Drops);
+			if (drop.ItemId == 0 || seen?.Add(drop.ItemId) == false || items.FindJudgedItem(drop.ItemId) is not null
+				|| drop.Item is not { } item || string.IsNullOrWhiteSpace(item.ItemId)
+				|| (item.InstanceId != 0 && item.InstanceId != drop.ItemId) || !float.IsFinite(item.Condition)
+				|| !float.IsFinite(drop.Position.X) || !float.IsFinite(drop.Position.Y)
+				|| !float.IsFinite(drop.Velocity.X) || !float.IsFinite(drop.Velocity.Y)
+				|| !float.IsFinite(drop.Rotation) || !float.IsFinite(drop.AngularVelocity))
+			{
+				return false;
+			}
 		}
 
 		return true;
+	}
+
+	internal static void RejectUncommitted(IItemControl items, ulong sender, IReadOnlyList<TrapDropEntryMsg> drops)
+	{
+		HashSet<ulong>? seen = drops.Count > 1 ? [] : null;
+		foreach (var drop in drops)
+		{
+			// A retransmission can name the winning item even after pickup. Never tombstone it.
+			if (drop.ItemId != 0 && seen?.Add(drop.ItemId) != false && items.FindJudgedItem(drop.ItemId) is null)
+			{
+				items.SendItemReject(sender, drop.ItemId, ItemRejectMsg.Reason.TrapDropUnaccounted);
+			}
+		}
 	}
 }

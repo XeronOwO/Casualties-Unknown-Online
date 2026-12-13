@@ -20,5 +20,5 @@ public sealed record RecordTrapStateCommand(
 	public bool RequiresAbsentFact { get; init; }
 
 	/// <summary>Host-only debit paired with a carried item's destruction. The previous total is read inside the transaction.</summary>
-	public (float Contribution, float Target, float LegacyAmount)? Payment { get; init; }
+	public (float Contribution, float Target)? Payment { get; init; }
 }

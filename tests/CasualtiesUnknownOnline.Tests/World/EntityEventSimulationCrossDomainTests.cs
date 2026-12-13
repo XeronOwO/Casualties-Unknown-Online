@@ -20,16 +20,21 @@ namespace CasualtiesUnknownOnline.Tests.World;
 public class EntityEventSimulationCrossDomainTests
 {
 	[Fact]
-	public void DuplicateReport_GuardDropsTheSecondExecution_ConsumptionStaysOne()
+	public void DuplicateReport_ExecutesCommitsAndRelaysOnce()
 	{
-		var w = EntityEventSimWorld.Create();
-		w.Trigger(w.G1, EntityEventKind.MineExploded, 10f, 20f);
-		w.Trigger(w.G1, EntityEventKind.MineExploded, 10f, 20f); // a retransmit
+		using var w = EntityEventSimWorld.Create();
+		var kernel = w.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		w.Trigger(w.G1, EntityEventKind.MineExploded, 10f, 20f, extra: 7);
+		var first = Assert.Single(kernel.QueryWorldEntities()!.Consumptions);
+		var revision = kernel.CurrentGlobalRevision;
+		w.Trigger(w.G1, EntityEventKind.MineExploded, 10f, 20f, extra: 8);
 
-		// The handler relays unconditionally (the message layer is not the guard —
-		// the relayed duplicate is what the guests' own replay guards consume).
-		Assert.True(w.G2Events.Count == 2, $"both reports relay (the replay guard lives on the receiving side), got {w.G2Events.Count}");
-		Assert.True(w.HostExecutions.Value == 1, $"the HOST executes the consumption once, got {w.HostExecutions.Value}");
+		Assert.Equal(revision, kernel.CurrentGlobalRevision);
+		Assert.Equal(first, Assert.Single(kernel.QueryWorldEntities()!.Consumptions));
+		Assert.Equal(1, w.HostExecutions.Value);
+		Assert.Empty(w.G1Events);
+		Assert.Equal(7, Assert.Single(w.G2Events).Extra);
+		Assert.Equal(1, w.G2Replays.Value);
 	}
 
 	[Fact]

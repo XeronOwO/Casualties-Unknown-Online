@@ -6270,7 +6270,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/EntityEventChannel.cs",
 
-      "quote": "_sender.Send(_session.HostSteamId, NetMsg.EntityEvent, msg);"
+      "quote": "return _sender.TrySend(_session.HostSteamId, NetMsg.EntityEvent, msg);"
 
     },
 
@@ -8200,9 +8200,9 @@
 
       "row": "I9",
 
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/Items/ItemApplication.cs",
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/Items/RemoteItemSceneOps.cs",
 
-      "quote": "if (world.FreshItemDrop && item.GetComponent<FreshItemDrop>() == null) // Unity object — =="
+      "quote": "if (w.FreshItemDrop)"
 
     },
 
@@ -13423,7 +13423,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/EntityEventSync.cs",
 
-      "quote": "acceptedDrops = _dropBound.Bound(sender, msg.Kind, position, bounds, msg.Drops);"
+      "quote": "if (msg.Drops.Count > 0 && _dropBound.Bound(sender, msg.Kind, position, bounds, msg.Drops) is { } accepted)"
 
     },
 

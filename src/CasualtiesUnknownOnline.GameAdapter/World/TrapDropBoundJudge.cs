@@ -43,8 +43,7 @@ internal sealed class TrapDropBoundJudge(IItemControl items, ILogger<TrapDropBou
 	/// Host: judge the drops a member's event report carries. The input rows are
 	/// this host's own capture (its blast's damaged entities plus the trap entity
 	/// itself), never a value the reporter supplied. Returns the drops the report
-	/// may carry into the kernel batch and the relay; every refused drop has
-	/// already been answered.
+	/// may carry into the kernel batch. Only uncommitted IDs receive a refusal.
 	/// <para>
 	/// A kind OUTSIDE the building-death carrier's profile (<see cref="TrapDamageProfiles"/>)
 	/// cannot carry a drop at all: such a report's drops are an item-domain fact, not
@@ -66,10 +65,7 @@ internal sealed class TrapDropBoundJudge(IItemControl items, ILogger<TrapDropBou
 
 		if (!TrapDamageProfiles.IsDestructive(kind))
 		{
-			foreach (var drop in drops)
-			{
-				_items.SendItemReject(sender, drop.ItemId, ItemRejectMsg.Reason.TrapDropUnaccounted);
-			}
+			TrapEventRelay.RejectUncommitted(_items, sender, drops);
 
 			_log.LogWarning(
 				"[TrapDrop] {Sender}'s {Kind} at ({X:F1},{Y:F1}) claimed {Count} drop(s), but that kind is outside the building-death carrier's profile — refused by name ({Refused}); nothing materialized, nothing relayed.",
@@ -83,10 +79,7 @@ internal sealed class TrapDropBoundJudge(IItemControl items, ILogger<TrapDropBou
 			return drops;
 		}
 
-		foreach (var refused in outcome.Refused)
-		{
-			_items.SendItemReject(sender, refused.ItemId, ItemRejectMsg.Reason.TrapDropUnaccounted);
-		}
+		TrapEventRelay.RejectUncommitted(_items, sender, outcome.Refused);
 
 		if (bounds.Count == 0)
 		{

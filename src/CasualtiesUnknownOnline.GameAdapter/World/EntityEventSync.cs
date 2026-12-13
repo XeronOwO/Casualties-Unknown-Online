@@ -18,7 +18,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// sides, so the trap's transform position IS its identity (same pattern as
 /// the building-entity damage/open events).
 /// </summary>
-internal sealed class EntityEventSync(IWorldControl world, ISessionControl session, TrapEffectApplier applier, TrapVisualReplay replay, WorldEntityKernelProjection kernelProjection, TrapDropPendingState pendingDrops, ItemApplication itemApplication, TrapDropBoundJudge dropBound, FanBladeSync fanBlades, DrillPodRepairSync drillPodRepair, ScrapEaterSync scrapEater, BatteryChargerSync chargers, ILogger<EntityEventSync> log)
+internal sealed class EntityEventSync(IWorldControl world, ISessionControl session, TrapEffectApplier applier, TrapVisualReplay replay, WorldEntityKernelProjection kernelProjection, TrapDropPendingState pendingDrops, TrapEventRelay relay, ItemApplication itemApplication, TrapDropBoundJudge dropBound, FanBladeSync fanBlades, DrillPodRepairSync drillPodRepair, ScrapEaterSync scrapEater, BatteryChargerSync chargers, ILogger<EntityEventSync> log)
 {
 	private readonly IWorldControl _world = world;
 	private readonly ISessionControl _session = session;
@@ -47,6 +47,12 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 		chargers.Unbind();
 		_world.EntityEventReceived -= OnRemoteEntityEvent;
 		_kernelProjection.TrapSnapshotProjected -= OnTrapSnapshotProjected;
+		ResetSessionState();
+	}
+
+	internal void ResetSessionState()
+	{
+		relay.Reset();
 		ResetPendingTrapSnapshot();
 		fanBlades.Reset();
 	}
@@ -70,7 +76,7 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 		}
 	}
 
-	internal void ResetPendingTrapSnapshot() => _pendingTrapSnapshot = null;
+	private void ResetPendingTrapSnapshot() => _pendingTrapSnapshot = null;
 
 	internal void ApplyPendingTrapSnapshot(bool enteringWorld)
 	{
@@ -109,16 +115,21 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 	/// </summary>
 	internal void OnTrapTriggered(EntityEventKind kind, Vector2 position, byte extra)
 	{
-		if (CallContext.IsWithin(CallContext.Origin.RemoteApply) || !_session.SessionActive)
+		if (CallContext.IsWithin(CallContext.Origin.RemoteApply) || !_session.SessionActive || _world.CurrentGeneration is not { } generation)
 		{
 			return;
+		}
+
+		if (_session.Role == SessionRole.Guest)
+		{
+			relay.BeginEffect(generation, kind, position.x, position.y);
 		}
 
 		if (TrapDamageProfiles.IsDestructive(kind))
 		{
 			// Wait for the local BuildingEntity.CheckDamage death branch and the
 			// next-frame Item.Start to fold the drops into the same event.
-			_pendingDrops.Enter(kind, position.x, position.y, extra, Time.frameCount);
+			_pendingDrops.Enter(kind, position.x, position.y, extra, Time.frameCount, generation);
 			_log.LogInformation("[TrapDropPending] kind={Kind} pos=({X:F1},{Y:F1}) held for drop collection.",
 				kind, position.x, position.y);
 			return;
@@ -130,6 +141,7 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 		{
 			Kind = kind,
 			Position = new NetVector2Msg(position.x, position.y),
+			Generation = generation,
 			Extra = extra,
 		}))
 		{
@@ -151,12 +163,22 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 
 		foreach (var msg in events)
 		{
+			if (!relay.IsCurrent(_session.LocalSteamId, msg))
+			{
+				continue;
+			}
+
 			var pos = msg.Position.ToNetVector2();
 			var health = ReadDestroyedTrapHealth(msg.Kind, new Vector2(pos.X, pos.Y));
 			_log.LogInformation("[TrapDropFlush] kind={Kind} pos=({X:F1},{Y:F1}) drops={Count}.",
 				msg.Kind, pos.X, pos.Y, msg.Drops.Count);
 			if (!_world.SendEntityEvent(msg, health))
 			{
+				foreach (var drop in msg.Drops)
+				{
+					_itemApplication.DiscardUncommittedDrop(drop.ItemId);
+				}
+
 				_log.LogWarning("[TrapDropFlush] local {Kind} at ({X:F1},{Y:F1}) already ran but was not published with its {Count} drop(s).",
 					msg.Kind, pos.X, pos.Y, msg.Drops.Count);
 			}
@@ -196,59 +218,44 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 				msg.Kind, pos.X, pos.Y, sender);
 
 			var position = new Vector2(pos.X, pos.Y);
-			var destructive = TrapDamageProfiles.IsDestructive(msg.Kind);
-			IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null;
-			IReadOnlyList<DropBound> bounds = [];
-			if (destructive)
-			{
-				// Only this family needs a pre-commit native apply. Read the trap's own
-				// table before it dies; exclude that same entity from the scope's rows.
-				// Native damage and independent terrain messages cannot be rolled back.
-				var trapEntity = TrapEffectApplier.FindTrap<BuildingEntity>(position);
-				var trapRows = trapEntity != null ? GameBuildingDropTable.ForEntity(trapEntity) : []; // Unity object — ==
-				using var scope = TrapBuildingHealthScope.Begin(trapEntity, _log);
-				_applier.ApplyEvent(msg.Kind, position, msg.Extra);
-
-				// A mine this blast drove below its firing line would chain on its OWN OnDestroy, after this scope has
-				// closed, so its victims would be neither captured nor marked and the host would roll a set for a death
-				// the member's client already rolled. Firing it here keeps the chain inside the same capture.
-				_ = ChainedBlastReplay.Replay(scope.Damaged, _log);
-
-				if (scope.Entries.Count > 0)
-				{
-					additionalHealth = [.. scope.Entries];
-				}
-
-				if (msg.Drops is { Count: > 0 })
-				{
-					bounds = [.. trapRows, .. scope.DropRows];
-				}
-			}
-
-			// The judge also answers claims on kinds that cannot carry drops.
-			var acceptedDrops = _dropBound.Bound(sender, msg.Kind, position, bounds, msg.Drops);
-			msg.Drops = acceptedDrops is null ? [] : [.. acceptedDrops];
-			if (!TrapEventRelay.TryRelay(_world, sender, msg,
-				() => _applier.ApplyEvent(msg.Kind, position, msg.Extra), _itemApplication.ApplyTrapDropPresentation,
-				ReadDestroyedTrapHealth(msg.Kind, position), additionalHealth))
-			{
-				_log.LogWarning("[TrapEvent] {Kind} at {Position} from {Sender} refused; no relay or drop presentation. Native host effect already ran: {PreApplied}.",
-					msg.Kind, position, sender, destructive);
-			}
+			relay.TryRelay(sender, msg, () => _applier.ApplyEvent(msg.Kind, position, msg.Extra),
+				() => Observe(sender, msg, position));
 		}
-		else
+		else if (relay.IsCurrent(sender, msg) && relay.BeginEffect(msg.Generation!, msg.Kind, pos.X, pos.Y))
 		{
-			// The host's relay — replay the event: pure visual + real-body
-			// effects + entity consumption + the drop initial presentation.
-			// RemoteApply: the replay must never re-report (the trap patches
-			// check the origin).
 			using (CallContext.Enter(CallContext.Origin.RemoteApply))
 			{
 				_log.LogInformation("[TrapEvent] kind={Kind} pos=({X:F1},{Y:F1}) origin=Replay.", msg.Kind, pos.X, pos.Y);
 				_replay.Replay(msg.Kind, new Vector2(pos.X, pos.Y), msg.Extra);
-				_itemApplication.ApplyTrapDropPresentation(msg.Drops);
 			}
 		}
+	}
+
+	private TrapEventRelay.Observation Observe(ulong sender, EntityEventMsg msg, Vector2 position)
+	{
+		IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null;
+		IReadOnlyList<DropBound> bounds = [];
+		if (TrapDamageProfiles.IsDestructive(msg.Kind))
+		{
+			// The host needs its own observations. Include chained deaths before the scope closes.
+			var trap = TrapEffectApplier.FindTrap<BuildingEntity>(position);
+			var rows = trap != null ? GameBuildingDropTable.ForEntity(trap) : []; // Unity object — ==
+			using var scope = TrapBuildingHealthScope.Begin(trap, _log);
+			_applier.ApplyEvent(msg.Kind, position, msg.Extra);
+			_ = ChainedBlastReplay.Replay(scope.Damaged, _log);
+			additionalHealth = scope.Entries.Count == 0 ? null : [.. scope.Entries]; // Dispose clears the capture.
+			if (msg.Drops.Count > 0)
+			{
+				bounds = [.. rows, .. scope.DropRows];
+			}
+		}
+
+		if (msg.Drops.Count > 0 && _dropBound.Bound(sender, msg.Kind, position, bounds, msg.Drops) is { } accepted)
+		{
+			msg.Drops = [.. accepted];
+		}
+
+		return new(ReadDestroyedTrapHealth(msg.Kind, position), additionalHealth);
 	}
 
 	/// <summary>

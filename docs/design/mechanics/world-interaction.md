@@ -92,14 +92,14 @@ snapshots retain that entry on a surviving block, including its position in the 
 - **The world-entity table is four facts, not one.** `src/CasualtiesUnknownOnline.GameState/Domains/WorldEntities/WorldEntityState.cs`
   is an immutable snapshot of four lists — trap consumptions, building-entity health, opened entities and trap states — and a
   trap's one-shot consumption is the shape `TrapConsumptionFact` (position, an opaque kind, kind-specific `Extra`, and the
-  trigger time), which is also the row a re-report can be matched against.
+  trigger time). Within one run and layer, the first consumption wins for each kind and cell. A retransmission cannot
+  replace its time or payload. A charger uses its exact mount, not the cell shared with neighbouring sockets.
 - **Scrap is a payment, not a one-shot trigger.** In `reversing/release-1.0.2/Assembly-CSharp/ScrapEaterScript.cs:16,21-39,45-48`,
   `FindByIdThorough` picks one `scrapmetal` from the local body or a carried container (`Body.cs:589-633,670-682`). The
   game adds its entire condition, consumes the piece even on overpayment, and rounds only the displayed percentage.
   At the native target (normally 1.5) the machine and reinforced doors within two metres become background and a beep
   plays. In co-op the host commits the precise amount and item debit together. Rejoin and Continue restore the amount
-  and doors silently. A legacy percentage supplies the starting amount only for a single generated machine in its cell;
-  once an exact record exists, the older row cannot overwrite it. The missing fraction of an old save is unknowable.
+  and doors silently. Only the exact mount or runtime creation key identifies a machine; percentages are display only.
 - **Placing a block is heard too.** A placed block's own sound reaches the others, not only the placer: the accepted record
   closes the case where "the host's … block place sound" was not synced to the guest.
 - **The party hears the hits and the break.** A block's hit and break sounds are replayed to the others as they happen; the accepted reading judged "five hits, the break, the reverse direction, the third peer and the two-player cell" for that family.- **The fallback's first resend is a flat 60 s.** A pending report that has not been acknowledged is re-sent on a fixed cadence, and the accepted measurement is precise: "entry-phase re-report 5.04 s, the acknowledged control 57 ms with no duplicate, the steady re-report 60.06 s", with the runtime-entity and backwards-clock cases pinned by named tests.
@@ -112,7 +112,8 @@ snapshots retain that entry on a surviving block, including its position in the 
 |---|---|
 | a break report for a cell another player already broke | the second report is refused by the host; the cell is already gone |
 | a damage report for a cell beyond the cap | the game's own eviction applies; nothing is refused to the player |
-| the kernel refuses a live mechanism batch | no shared event or new drop presentation; the host logs the refusal, with no player-facing message |
+| two players trigger the same one-shot mechanism | only the winning event creates shared drops; the other player discards uncommitted copies |
+| the kernel refuses a live mechanism batch or the local send fails | no shared event; uncommitted local drops are removed without touching items the kernel already owns |
 | the scrap is missing, spent or held by another player, or the machine is already paid | no debit, gauge change or beep; a competing finisher keeps their scrap |
 
 ## Who judges
@@ -124,6 +125,12 @@ holds and accepts the first writer for a cell. A late joiner is given the host's
 the kernel to accept the whole batch: consumption, phase, any observed building health and bounded drops. For a
 guest report the host applies ordinary mechanisms only after acceptance. A visual-only report such as a jump pad
 needs no batch and still reaches the other players. The triggering player does not receive a second copy.
+
+For destructive triggers the host checks the run and layer, pending local triggers, consumption, phase and item IDs
+before applying the event to observe building health and drop bounds. A pending trigger reserves only its own kind
+and cell. Proximity matches a drop to the nearest pending trigger in the same generation, not one trigger to another.
+Only the committed batch supplies items and their initial motion. Live relays carry the effect without drops, so a
+delayed effect cannot recreate a picked-up item. A guest that already triggered the same one-shot skips the live effect.
 
 **The radiation line is world state, and a guest may not activate it on its own.** `RadiationLineSync.cs`: the game's
 `RadiationLine` advances `timeGone` and applies local-body effects on every side, "but the line itself is world state: its
@@ -196,10 +203,9 @@ A hazard the layer imposes is the host's, and every client shows the same one: t
 Accepted: `../../backlog/done/block-break-first-writer-wins.md` (the dual-side reading), `done/block-damage-table-capacity-alignment.md`
 (the one-table decision), `done/block-break-log-names-the-wrong-shape.md` (the diagnostic line that names which shape ran).
 
-The host-local gate is `EntityEventChannel.SendEntityEvent` (`if (!committed)`). For reports,
-`src/CasualtiesUnknownOnline.Runtime/Session/World/TrapEventRelay.cs` checks `if (!world.ReportTrapEvent` before
-`world.BroadcastEntityEvent(sender, msg);`. `EntityEventSimulationRelayTests` exercises both paths with real kernel
-decisions and simulated native effects.
+`EntityEventChannel.SendEntityEvent` and `TrapEventRelay.TryRelay` publish only accepted batches.
+`EntityEventSimulationRelayTests` exercises both paths with real kernel decisions and simulated native effects.
+`EntityDropPresentationContractTests` checks all three item projections with a missing visual relay and duplicate delivery.
 
 `src/CasualtiesUnknownOnline.Runtime/Session/World/TrapStateRegistry.cs` requires
 `RequiredCarriedItem = (actor, ScrapPayment.Material)` on the same revision used to calculate the contribution.
@@ -210,6 +216,7 @@ See the [scrap payment checks](../../backlog/review/scrap-eater-payment.md) for 
 - Rejection is not a native rollback. The triggering player's local action has already run. For destructive reports the
   host must also apply the effect first to observe building health and the actual drop tables
   (`src/CasualtiesUnknownOnline.GameAdapter/World/EntityEventSync.cs`, `TrapBuildingHealthScope.Begin`). Neither those
-  effects nor independent terrain or damage messages already sent are undone. This gate does not reconcile the
-  reporter's pre-existing local copies. See [saves and recovery](../cross-cutting/saves-and-recovery.md) for restore.
+  effects nor independent terrain or damage messages already sent are undone. A refusal can retire uncommitted items
+  only if it reaches the reporter. Stale reports receive no item refusal in the new layer.
+  See [saves and recovery](../cross-cutting/saves-and-recovery.md) for restore.
 - The exact bound on a damage report, and what a client does with a refused one, is not recorded here yet.

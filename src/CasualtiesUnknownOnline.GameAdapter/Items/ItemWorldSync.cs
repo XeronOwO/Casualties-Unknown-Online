@@ -23,6 +23,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Items;
 /// </summary>
 internal sealed class ItemWorldSync(
 	IItemControl items,
+	IWorldControl world,
 	DropProtectionGuard guard,
 	ItemDropState dropState,
 	BlockBreakPendingState breakState,
@@ -301,7 +302,7 @@ internal sealed class ItemWorldSync(
 			// A destructive trap is pending on this side — the drop rides the
 			// trap event so the host commits trigger + drops as ONE atomic
 			// composite.
-			if (_trapDropState.TryAddDrop(trapDrop))
+			if (_trapDropState.Count > 0 && _trapDropState.TryAddDrop(trapDrop, world.CurrentGeneration))
 			{
 				_log.LogInformation("[ItemTrapDrop] local {Type} (id {ItemId}) at ({X:F1},{Y:F1}) captured for pending trap event.",
 					item.id, itemId, trapDrop.Position.X, trapDrop.Position.Y);

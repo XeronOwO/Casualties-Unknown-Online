@@ -314,13 +314,13 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 			_worldEntities = row.Kind switch
 			{
 				SaveWorldEntityRow.TrapConsumptionKind when row.TrapConsumption is not null =>
-					_worldEntities.WithConsumption(KernelDomainWireMapper.FromWireTrapConsumption(row.TrapConsumption)),
+					_worldEntities.WithConsumption(row.ReadConsumption()),
 				SaveWorldEntityRow.BuildingHealthKind when row.BuildingHealth is not null =>
 					_worldEntities.WithBuildingHealth(KernelDomainWireMapper.FromWireBuildingEntityHealth(row.BuildingHealth)),
 				SaveWorldEntityRow.OpenedEntityKind when row.OpenedEntity is not null =>
 					_worldEntities.WithOpened(KernelDomainWireMapper.FromWireOpenedEntity(row.OpenedEntity)),
 				SaveWorldEntityRow.TrapStateKind when row.TrapState is not null =>
-					_worldEntities.WithTrapState(KernelDomainWireMapper.FromWireTrapStateFact(row.TrapState)),
+					_worldEntities.WithTrapState(row.ReadTrapState()),
 				_ => throw new InvalidOperationException($"the row declares kind '{row.Kind}' but carries no such fact"),
 			};
 		}

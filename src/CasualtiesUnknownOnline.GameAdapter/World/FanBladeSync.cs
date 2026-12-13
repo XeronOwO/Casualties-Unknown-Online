@@ -15,7 +15,6 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 internal sealed class FanBladeSync(IWorldControl world, ISessionControl session, ItemIdAllocator itemIds, ILogger<FanBladeSync> log)
 {
 	private const byte BothBlades = 3;
-	private const string FanId = "fan";
 	private static readonly AccessTools.FieldRef<FanTrap, float> SpeedMultiplier = AccessTools.FieldRefAccess<FanTrap, float>("speedMult");
 	private readonly Dictionary<EntityPosition, byte> _pending = [];
 	private WorldReportGeneration? _pendingGeneration;
@@ -65,7 +64,7 @@ internal sealed class FanBladeSync(IWorldControl world, ISessionControl session,
 	{
 		var current = CurrentGeneration;
 		if (!session.SessionActive || WorldReportGeneration.Relate(current, message.Generation) != WorldGenerationRelation.Current
-			|| !TryDecodeAddress(message, out var address))
+			|| EntityEventProfiles.ReadExactAddress(message) is not { } address)
 		{
 			return;
 		}
@@ -94,7 +93,7 @@ internal sealed class FanBladeSync(IWorldControl world, ISessionControl session,
 
 	internal bool Replay(EntityEventMsg message, bool liveEvent)
 	{
-		if (message.Extra is < 1 or > BothBlades || !TryDecodeAddress(message, out var address))
+		if (message.Extra is < 1 or > BothBlades || EntityEventProfiles.ReadExactAddress(message) is not { } address)
 		{
 			return false;
 		}
@@ -211,15 +210,7 @@ internal sealed class FanBladeSync(IWorldControl world, ISessionControl session,
 		FanTrap? found = null;
 		foreach (var fan in Object.FindObjectsOfType<FanTrap>(true))
 		{
-			var candidate = AddressOf(fan);
-			if (address.Placement is null)
-			{
-				// Earlier saves addressed stock fans by cell. Replay a legacy fact
-				// only when its cell resolves to a single fan.
-				candidate = candidate with { Placement = null };
-			}
-
-			if (candidate != address)
+			if (AddressOf(fan) != address)
 			{
 				continue;
 			}
@@ -237,9 +228,9 @@ internal sealed class FanBladeSync(IWorldControl world, ISessionControl session,
 
 	private static EntityPosition AddressOf(FanTrap fan)
 	{
-		if (RuntimeEntityCreation.TryReadOnEntityOf(fan, out var key) && key.CreationSequence != 0)
+		if (RuntimeEntityCreation.TryReadOnEntityOf(fan, out var key))
 		{
-			return new EntityPosition(key.X, key.Y) { CreatorId = key.CreatorSteamId, CreationSequence = key.CreationSequence };
+			return new EntityPosition(key.X, key.Y) { PrefabId = key.Id, CreatorId = key.CreatorSteamId, CreationSequence = key.CreationSequence };
 		}
 
 		var placement = GeneratedBuildingMount.PositionOf(fan.GetComponent<BuildingEntity>());
@@ -255,32 +246,7 @@ internal sealed class FanBladeSync(IWorldControl world, ISessionControl session,
 		ExactPlacement = address.Placement is not null,
 		Extra = mask,
 		CreationKey = address.CreationSequence == 0 ? null
-			: new RuntimeEntityKey(FanId, address.X, address.Y, address.CreatorId, address.CreationSequence).ToKeyMsg(),
+			: new RuntimeEntityKey(address.PrefabId!, address.X, address.Y, address.CreatorId, address.CreationSequence).ToKeyMsg(),
 		Generation = WorldReportGeneration.Stamp(generation),
 	};
-
-	private static bool TryDecodeAddress(EntityEventMsg message, out EntityPosition address)
-	{
-		var x = message.Position.X;
-		var y = message.Position.Y;
-		if (float.IsNaN(x) || float.IsNaN(y) || float.IsInfinity(x) || float.IsInfinity(y))
-		{
-			address = default;
-			return false;
-		}
-
-		address = message.ExactPlacement ? EntityPosition.FromPlacement(x, y) : EntityPosition.FromWorld(x, y);
-		if (message.CreationKey is not { } key)
-		{
-			return true;
-		}
-
-		if (message.ExactPlacement || key.Id != FanId || key.CreationSequence == 0 || key.CellX != address.X || key.CellY != address.Y)
-		{
-			return false;
-		}
-
-		address = address with { CreatorId = key.CreatorSteamId, CreationSequence = key.CreationSequence };
-		return true;
-	}
 }

@@ -7,32 +7,64 @@ namespace CasualtiesUnknownOnline.Tests.World;
 
 public class TrapDropPendingStateTests
 {
+	private readonly WorldGenerationMsg _generation = new() { RunEpoch = 1, LayerIndex = 2 };
+
 	[Fact]
 	public void TryAddDrop_WithoutPending_ReturnsFalse()
 	{
 		var state = new TrapDropPendingState();
 
-		Assert.False(state.TryAddDrop(NewDrop(1, 0f, 0f)));
+		Assert.False(state.TryAddDrop(NewDrop(1, 0f, 0f), _generation));
 	}
 
 	[Fact]
 	public void Enter_TracksPendingAndRejectsDuplicateAtSamePosition()
 	{
 		var state = new TrapDropPendingState();
-		state.Enter(EntityEventKind.MineExploded, 1f, 2f, 0, startFrame: 10);
-		state.Enter(EntityEventKind.MineExploded, 1.2f, 2.1f, 0, startFrame: 10);
+		state.Enter(EntityEventKind.MineExploded, 1f, 2f, 0, 10, _generation);
+		state.Enter(EntityEventKind.MineExploded, 1.2f, 2.1f, 0, 10, _generation);
 
 		Assert.Equal(1, state.Count);
+	}
+
+	[Fact]
+	public void AdjacentTriggersHaveIndependentDropsEvenInsideTheMatchingRadius()
+	{
+		var pending = new TrapDropPendingState();
+		pending.Enter(EntityEventKind.CrystalFragileBroken, -0.2f, 0, 0, 1, _generation);
+		pending.Enter(EntityEventKind.CrystalFragileBroken, 0.2f, 0, 0, 1, _generation);
+		Assert.True(pending.TryAddDrop(NewDrop(7, 0.1f, 0), _generation));
+		Assert.True(pending.TryAddDrop(NewDrop(8, -0.1f, 0), _generation));
+		Assert.True(pending.TryFlush(3, out var events));
+		Assert.Collection(events, left => Assert.Equal(8ul, Assert.Single(left.Drops).ItemId),
+			right => Assert.Equal(7ul, Assert.Single(right.Drops).ItemId));
+	}
+
+	[Fact]
+	public void SameCellInNewLayer_CannotDonateDropsToAnOlderTrigger()
+	{
+		var pending = new TrapDropPendingState();
+		pending.Enter(EntityEventKind.CrystalFragileBroken, 0, 0, 0, 1, _generation);
+		_generation.LayerIndex++;
+		Assert.False(pending.TryAddDrop(NewDrop(6, 0, 0), _generation));
+		pending.Enter(EntityEventKind.CrystalFragileBroken, 0, 0, 0, 2, _generation);
+		Assert.True(pending.TryAddDrop(NewDrop(7, 0, 0), _generation));
+		Assert.True(pending.TryFlush(4, out var events));
+		Assert.Collection(events, old =>
+		{
+			Assert.Equal(2, old.Generation!.LayerIndex);
+			Assert.Empty(old.Drops);
+		}, current => Assert.Equal(7ul, Assert.Single(current.Drops).ItemId));
 	}
 
 	[Fact]
 	public void TryAddDrop_MatchesNearestPendingTrap()
 	{
 		var state = new TrapDropPendingState();
-		state.Enter(EntityEventKind.MineExploded, 0f, 0f, 0, startFrame: 10);
-		state.Enter(EntityEventKind.TurretSelfDestructed, 100f, 100f, 0, startFrame: 10);
+		state.Enter(EntityEventKind.MineExploded, 0f, 0f, 0, 10, _generation);
+		state.Enter(EntityEventKind.TurretSelfDestructed, 100f, 100f, 0, 10, _generation);
 
-		Assert.True(state.TryAddDrop(NewDrop(7, 1f, 1f)));
+		Assert.True(state.TryAddDrop(NewDrop(7, 1f, 1f), _generation));
 		Assert.True(state.TryFlush(12, out var events));
 
 		var mine = Assert.Single(events, e => e.Kind == EntityEventKind.MineExploded);
@@ -45,8 +77,8 @@ public class TrapDropPendingStateTests
 	public void TryFlush_WaitsHoldFramesAndReturnsCollectedDrops()
 	{
 		var state = new TrapDropPendingState();
-		state.Enter(EntityEventKind.CrystalUnstableExploded, 3f, 4f, 2, startFrame: 10);
-		Assert.True(state.TryAddDrop(NewDrop(9, 3f, 4f)));
+		state.Enter(EntityEventKind.CrystalUnstableExploded, 3f, 4f, 2, 10, _generation);
+		Assert.True(state.TryAddDrop(NewDrop(9, 3f, 4f), _generation));
 
 		Assert.False(state.TryFlush(11, out _));
 		Assert.True(state.TryFlush(12, out var events));
@@ -64,9 +96,9 @@ public class TrapDropPendingStateTests
 	public void DestroyingAnUnsentDrop_KeepsTheExplosionAndItsSurvivingDrop()
 	{
 		var state = new TrapDropPendingState();
-		state.Enter(EntityEventKind.MineExploded, 3f, 4f, 0, startFrame: 10);
-		Assert.True(state.TryAddDrop(NewDrop(8, 3f, 4f)));
-		Assert.True(state.TryAddDrop(NewDrop(9, 3f, 4f)));
+		state.Enter(EntityEventKind.MineExploded, 3f, 4f, 0, 10, _generation);
+		Assert.True(state.TryAddDrop(NewDrop(8, 3f, 4f), _generation));
+		Assert.True(state.TryAddDrop(NewDrop(9, 3f, 4f), _generation));
 
 		Assert.True(state.TryDiscardDrop(8));
 		Assert.False(state.TryDiscardDrop(8));
@@ -81,7 +113,7 @@ public class TrapDropPendingStateTests
 	public void Reset_ClearsPending()
 	{
 		var state = new TrapDropPendingState();
-		state.Enter(EntityEventKind.MineExploded, 0f, 0f, 0, startFrame: 10);
+		state.Enter(EntityEventKind.MineExploded, 0f, 0f, 0, 10, _generation);
 
 		state.Reset();
 

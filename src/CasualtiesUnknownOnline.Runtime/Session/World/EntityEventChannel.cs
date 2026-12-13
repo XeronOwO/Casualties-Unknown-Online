@@ -78,15 +78,11 @@ public sealed class EntityEventChannel(ISessionControl session, PacketSender sen
 				return false;
 			}
 
-			if (msg.Kind == EntityEventKind.FanBladesChanged)
-			{
-				msg.Drops.Clear(); // the batch already carries the scrap's initial conditions and identity
-			}
-			_session.Broadcast(NetMsg.EntityEvent, msg);
+			_session.Broadcast(NetMsg.EntityEvent, Presentation(msg));
 		}
 		else
 		{
-			_sender.Send(_session.HostSteamId, NetMsg.EntityEvent, msg);
+			return _sender.TrySend(_session.HostSteamId, NetMsg.EntityEvent, msg);
 		}
 
 		return true;
@@ -100,8 +96,19 @@ public sealed class EntityEventChannel(ISessionControl session, PacketSender sen
 			return;
 		}
 
-		_session.BroadcastExcept(excludeSteamId, NetMsg.EntityEvent, msg);
+		_session.BroadcastExcept(excludeSteamId, NetMsg.EntityEvent, Presentation(msg));
 	}
+
+	// Only the committed batch creates items. The effect may arrive after the items have moved.
+	private static EntityEventMsg Presentation(EntityEventMsg msg) => msg.Drops.Count == 0 ? msg : new()
+	{
+		Kind = msg.Kind,
+		Position = msg.Position,
+		Extra = msg.Extra,
+		Generation = msg.Generation,
+		ExactPlacement = msg.ExactPlacement,
+		CreationKey = msg.CreationKey,
+	};
 
 	// ---- Player-item explosions (dynamite — local compute → report → host applies → relay) ----
 

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
@@ -23,13 +24,14 @@ internal sealed class TrapDropPendingState
 
 	private sealed class PendingTrap
 	{
-		internal PendingTrap(EntityEventKind kind, float x, float y, byte extra, int startFrame)
+		internal PendingTrap(EntityEventKind kind, float x, float y, byte extra, int startFrame, WorldReportGeneration generation)
 		{
 			Kind = kind;
 			X = x;
 			Y = y;
 			Extra = extra;
 			StartFrame = startFrame;
+			Generation = generation;
 		}
 
 		internal EntityEventKind Kind { get; }
@@ -42,6 +44,8 @@ internal sealed class TrapDropPendingState
 
 		internal int StartFrame { get; }
 
+		internal WorldReportGeneration Generation { get; }
+
 		internal List<TrapDropEntryMsg> Drops { get; } = [];
 	}
 
@@ -49,26 +53,33 @@ internal sealed class TrapDropPendingState
 
 	internal int Count => _pending.Count;
 
-	internal void Enter(EntityEventKind kind, float x, float y, byte extra, int startFrame)
+	internal bool Contains(EntityEventKind kind, EntityPosition cell, WorldGenerationMsg? generation) =>
+		_pending.Any(p => p.Kind == kind && EntityPosition.FromWorld(p.X, p.Y) == cell
+			&& WorldReportGeneration.Relate(p.Generation, generation) == WorldGenerationRelation.Current);
+
+	internal void Enter(EntityEventKind kind, float x, float y, byte extra, int startFrame, WorldGenerationMsg generation)
 	{
-		// A duplicate trigger report for the same trap position/kind must not
-		// create two pending events (the trap patches already suppress most
-		// duplicates; this is the last-resort guard).
-		if (_pending.Any(p => p.Kind == kind && DistanceSq(p.X, p.Y, x, y) < MatchRadius * MatchRadius))
+		// Proximity associates a drop with its source, never two sources with each other.
+		if (Contains(kind, EntityPosition.FromWorld(x, y), generation))
 		{
 			return;
 		}
 
-		_pending.Add(new PendingTrap(kind, x, y, extra, startFrame));
+		_pending.Add(new PendingTrap(kind, x, y, extra, startFrame, new(generation.RunEpoch, generation.LayerIndex)));
 	}
 
 	/// <summary>Folds one building-death drop into the nearest pending destructive trap; false when no pending trap matches, so the caller keeps the standalone spawn path.</summary>
-	internal bool TryAddDrop(TrapDropEntryMsg drop)
+	internal bool TryAddDrop(TrapDropEntryMsg drop, WorldGenerationMsg? generation)
 	{
 		PendingTrap? nearest = null;
 		var bestDistance = MatchRadius * MatchRadius;
 		foreach (var pending in _pending)
 		{
+			if (WorldReportGeneration.Relate(pending.Generation, generation) != WorldGenerationRelation.Current)
+			{
+				continue;
+			}
+
 			var distance = DistanceSq(pending.X, pending.Y, drop.Position.X, drop.Position.Y);
 			if (distance < bestDistance)
 			{
@@ -125,6 +136,7 @@ internal sealed class TrapDropPendingState
 				Kind = p.Kind,
 				Position = new NetVector2Msg(p.X, p.Y),
 				Extra = p.Extra,
+				Generation = WorldReportGeneration.Stamp(p.Generation),
 				Drops = p.Drops,
 			});
 		}

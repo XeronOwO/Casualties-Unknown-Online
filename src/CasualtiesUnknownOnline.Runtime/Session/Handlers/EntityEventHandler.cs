@@ -1,3 +1,4 @@
+using System;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using Microsoft.Extensions.Logging;
@@ -18,20 +19,9 @@ public sealed class EntityEventHandler(ILogger<EntityEventHandler> log)
 
 	protected override void Handle(ulong sender, EntityEventMsg msg, IWorldHandlerContext ctx)
 	{
-		if (msg.Kind == EntityEventKind.LaserDroneMounted)
+		if (msg.Kind == EntityEventKind.LaserDroneMounted || !Enum.IsDefined(typeof(EntityEventKind), msg.Kind)
+			|| msg.Position is not { } pos || !float.IsFinite(pos.X) || !float.IsFinite(pos.Y))
 		{
-			return; // The mount is carried by the layout snapshot.
-		}
-
-		if (msg.Kind == EntityEventKind.BatteryInserted)
-		{
-			ctx.World.FireEntityEventReceived(sender, msg);
-			return;
-		}
-
-		if (msg.Kind is EntityEventKind.DrillPodRepaired or EntityEventKind.ScrapEaterProgress)
-		{
-			ctx.World.FireEntityEventReceived(sender, msg); // Dedicated intent validation; never generic apply/relay.
 			return;
 		}
 

@@ -205,6 +205,8 @@ internal sealed class ItemApplication
 		}
 	}
 
+	internal void DiscardUncommittedDrop(ulong itemId) => OnItemRejected(itemId, ItemRejectMsg.Reason.TrapDropUnaccounted);
+
 	/// <summary>
 	/// The host refused an item arbitration: UnknownItem — our pickup lost a
 	/// race, take the item back out of the inventory to where it was picked up;
@@ -220,6 +222,11 @@ internal sealed class ItemApplication
 	/// </summary>
 	private void OnItemRejected(ulong itemId, ItemRejectMsg.Reason reason)
 	{
+		if (reason == ItemRejectMsg.Reason.TrapDropUnaccounted && _items.FindJudgedItem(itemId) is not null)
+		{
+			return; // A delayed refusal cannot retire a committed item.
+		}
+
 		if (reason == ItemRejectMsg.Reason.BlockAlreadyBroken)
 		{
 			// A refused break drop leaves the outstanding break-drop set whatever
@@ -285,64 +292,6 @@ internal sealed class ItemApplication
 	internal void KillRemoteItem(Item item) => _scene.KillRemoteItem(item);
 
 	internal void SpawnWorldItem(WorldItem w) => _scene.SpawnWorldItem(w);
-
-	/// <summary>
-	/// Entity-event replay side: materialize or enrich a destructive-trap /
-	/// building-death drop from the full initial state carried by the event.
-	/// The committed kernel batch is the authoritative item fact source; the
-	/// event's <see cref="TrapDropEntryMsg"/> entries carry the transient
-	/// presentation facts (fresh flag, velocity, rotation, angular velocity)
-	/// that the kernel projection intentionally does not own.
-	/// </summary>
-	internal void ApplyTrapDropPresentation(IReadOnlyList<TrapDropEntryMsg> drops)
-	{
-		if (drops.Count == 0)
-		{
-			return;
-		}
-
-		using (CallContext.Enter(CallContext.Origin.RemoteApply))
-		{
-			foreach (var drop in drops)
-			{
-				var world = InitialDropStateMapper.ToWorldItem(drop);
-
-				// The drop's row is a world fact: a standing incarnation of that id is retired first, so the
-				// lookup below answers for the world copy this path then materializes. It branches before the
-				// materialization funnel, which is why it asks on its own.
-				_standing.Retire(world.ItemId, "the trap drop's row is a world fact");
-
-				var item = FindWorldItem(world.ItemId);
-				if (item == null) // Unity object — ==
-				{
-					_scene.SpawnWorldItem(world);
-					continue;
-				}
-
-				// A received drop only enriches a WORLD copy. If the same id was
-				// picked up before this presentation arrived, it is no longer a
-				// world fact and must not be yanked back into the world.
-				if (!ItemWorldSync.IsWorldItem(item)) // Unity object — ==
-				{
-					_log.LogDebug("[TrapDropPresentation] {Type} (id {ItemId}) already left the world — initial drop state skipped.",
-						item.id, world.ItemId);
-					continue;
-				}
-
-				if (world.FreshItemDrop && item.GetComponent<FreshItemDrop>() == null) // Unity object — ==
-				{
-					item.gameObject.AddComponent<FreshItemDrop>();
-				}
-
-				item.transform.position = new Vector3(world.Pos.X, world.Pos.Y, 0f);
-				item.transform.eulerAngles = new Vector3(0f, 0f, world.Rotation);
-				item.rb.velocity = new Vector2(world.Vel.X, world.Vel.Y);
-				item.rb.angularVelocity = world.AngularVelocity;
-				_log.LogInformation("[TrapDropPresentation] {Type} (id {ItemId}) enriched with initial drop state at ({X:F1},{Y:F1}).",
-					item.id, world.ItemId, world.Pos.X, world.Pos.Y);
-			}
-		}
-	}
 
 	internal static Item? FindWorldItem(ulong itemId) => RemoteItemSceneOps.FindWorldItem(itemId);
 

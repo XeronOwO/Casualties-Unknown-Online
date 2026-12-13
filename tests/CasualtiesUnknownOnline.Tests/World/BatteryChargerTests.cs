@@ -188,6 +188,9 @@ public class BatteryChargerTests
 		Assert.False(Insert(charger, Host, Request(11)));
 		Assert.False(Insert(charger, Guest, Request(21)));
 		var request = Request(11);
+		request.ExactPlacement = false;
+		Assert.False(Insert(charger, Guest, request));
+		request.ExactPlacement = true;
 		request.Extra = 1;
 		Assert.False(Insert(charger, Guest, request));
 		request.Extra = 0;
@@ -201,6 +204,53 @@ public class BatteryChargerTests
 		var wire = new WireCommand { Kind = WireCommandKind.ItemDrop, Location = KernelWireMapper.ToWireLocation(forged) };
 		Assert.Throws<InvalidOperationException>(() => KernelWireMapper.FromWireCommand(wire, new EnvelopeHeader { SenderId = Guest }));
 		Assert.Equal(revision, kernel.CurrentGlobalRevision);
+	}
+
+	[Fact]
+	public void GenericTrapReportsCannotClaimAGiftOrCreateAChargerState()
+	{
+		var (_, host, _) = HandshakeTests.CreateHostAndGuest();
+		host.Steam.FireLobbyCreated(9001);
+		var world = host.Services.GetRequiredService<IWorldControl>();
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		var revision = kernel.CurrentGlobalRevision;
+		world.ReportTrapConsumed(EntityEventKind.BatteryInserted, Left.X, Left.Y, 0);
+		world.ReportTrapState(EntityEventKind.BatteryInserted, Left.X, Left.Y, 0);
+		Assert.False(world.ReportTrapEvent(EntityEventKind.BatteryInserted, Left.X, Left.Y, 0));
+		Assert.Equal(revision, kernel.CurrentGlobalRevision);
+	}
+
+	[Fact]
+	public void GiftRestoreRejectsCellOnlyAndMalformedRowsWithoutMergingNearbyStations()
+	{
+		var (_, host, _) = HandshakeTests.CreateHostAndGuest();
+		host.Steam.FireLobbyCreated(9001);
+		var projection = host.Services.GetRequiredService<WorldEntityKernelProjection>();
+		var checkpoint = host.Services.GetRequiredService<ItemKernelAuthority>().CreateCheckpoint();
+		var station = EntityPosition.FromPlacement(Left.X, Left.Y);
+		var cell = EntityPosition.FromWorld(Left.X, Left.Y);
+		var first = new TrapConsumptionFact(station, (int)EntityEventKind.BatteryInserted, 0, 0);
+		var second = first with { Position = EntityPosition.FromPlacement(Left.X + 0.25f, Left.Y), Extra = 1 };
+		TrapConsumptionFact[] rejected =
+		[
+			first with { Position = cell },
+			first with { Position = station with { X = station.X + 1 } },
+			first with { Position = cell with { CreatorId = Guest, CreationSequence = 1, PrefabId = "charger" } },
+			first with { Extra = 2 },
+		];
+		Assert.All(rejected, fact => Assert.Throws<InvalidOperationException>(() => SaveWorldEntityRow.OfConsumption(fact).ReadConsumption()));
+		var state = new TrapStateFact(cell, first.Kind, TrapPhase.Triggered, 0, 0);
+		Assert.Throws<InvalidOperationException>(() => SaveWorldEntityRow.OfTrapState(state).ReadTrapState());
+
+		var valid = SaveWorldEntityRow.OfConsumption(first).ReadConsumption();
+		projection.Project(checkpoint with { WorldEntities = WorldEntityState.Empty with { Consumptions = [valid, .. rejected, second] } });
+		var traps = projection.ReadPendingFacts().Traps;
+		Assert.Collection(traps, row => Assert.Equal(Left.X, row.Position.X), row => Assert.Equal(Left.X + 0.25f, row.Position.X));
+		Assert.All(traps, row =>
+		{
+			Assert.True(row.ExactPlacement);
+			Assert.Equal(Left.Y, row.Position.Y);
+		});
 	}
 
 	[Fact]

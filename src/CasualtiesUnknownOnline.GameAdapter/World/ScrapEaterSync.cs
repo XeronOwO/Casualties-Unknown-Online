@@ -90,9 +90,9 @@ internal sealed class ScrapEaterSync(IWorldControl world, ISessionControl sessio
 
 	private void Commit(ulong payer, EntityPosition address, ulong itemId)
 	{
-		var eater = Find(address, out var uniqueCell);
+		var eater = Find(address);
 		if (eater == null || eater.scrapAmount >= ScrapEaterScript.target // Unity object — ==
-			|| !state.TryFeedScrap(payer, address, itemId, ScrapEaterScript.target, uniqueCell))
+			|| !state.TryFeedScrap(payer, address, itemId, ScrapEaterScript.target))
 		{
 			log.LogDebug("[ScrapEater] refused {Item} at {Address} for {Payer}.", itemId, address, payer);
 		}
@@ -106,16 +106,8 @@ internal sealed class ScrapEaterSync(IWorldControl world, ISessionControl sessio
 		}
 	}
 
-	internal bool Restore(EntityEventMsg row)
-	{
-		if (ScrapPayment.ReadAddress(row, allowLegacyCell: true) is not { } address)
-		{
-			return false;
-		}
-
-		var amount = ScrapPayment.IsExact(address) ? row.ScrapAmount : row.Extra / 100f * ScrapEaterScript.target;
-		return Project(address, amount, live: false);
-	}
+	internal bool Restore(EntityEventMsg row) => row.Extra == 0 && row.ScrapAmount > 0f && float.IsFinite(row.ScrapAmount)
+		&& EntityEventProfiles.ReadExactAddress(row) is { } address && Project(address, row.ScrapAmount, live: false);
 
 	private bool Project(EntityPosition address, float amount, bool live)
 	{
@@ -125,7 +117,7 @@ internal sealed class ScrapEaterSync(IWorldControl world, ISessionControl sessio
 			amount = Mathf.Max(previous, amount);
 		}
 		var waiting = live && !Ready;
-		var eater = waiting ? null : Find(address, out _);
+		var eater = waiting ? null : Find(address);
 		if (eater != null) // Unity object — ==
 		{
 			_pending.Remove(address);
@@ -137,7 +129,7 @@ internal sealed class ScrapEaterSync(IWorldControl world, ISessionControl sessio
 			return true;
 		}
 
-		if (session.Role == SessionRole.Guest && _pendingGeneration is not null && ScrapPayment.IsExact(address))
+		if (session.Role == SessionRole.Guest && _pendingGeneration is not null)
 		{
 			_pending[address] = amount;
 			WaitingForWorld |= waiting;
@@ -195,33 +187,21 @@ internal sealed class ScrapEaterSync(IWorldControl world, ISessionControl sessio
 		return EntityPosition.FromPlacement(mount.x, mount.y);
 	}
 
-	private static ScrapEaterScript? Find(EntityPosition address, out bool uniqueCell)
+	private static ScrapEaterScript? Find(EntityPosition address)
 	{
 		ScrapEaterScript? match = null;
-		var count = 0;
-		var legacy = address.Placement is null && address.CreationSequence == 0;
 		foreach (var eater in Object.FindObjectsOfType<ScrapEaterScript>(true))
 		{
-			if (AddressOf(eater) is not { } candidate || candidate.X != address.X || candidate.Y != address.Y)
-			{
-				continue;
-			}
-			if (candidate.Placement is not null)
-			{
-				count++;
-			}
-			if (candidate != address && !(legacy && candidate.Placement is not null))
+			if (AddressOf(eater) != address)
 			{
 				continue;
 			}
 			if (match != null) // Unity object — ==
 			{
-				uniqueCell = false;
 				return null;
 			}
 			match = eater;
 		}
-		uniqueCell = count == 1;
 		return match;
 	}
 }

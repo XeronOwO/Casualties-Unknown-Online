@@ -278,22 +278,25 @@ public class WorldSaveContinueTests
 	[Fact]
 	public void ConsumedTrap_StaysConsumedAfterRestore()
 	{
-		// A consumed trap is an IN-LAYER fact (a position-keyed entity fact), so it rides
+		// A consumed trap is an IN-LAYER fact keyed by kind and position, so it rides
 		// a mid-run cut: the layer the cut names is the one the trap stands in. A
 		// layer-end cut carries none of them — the layer it names is regenerated.
 		using var fixture = WorldSaveFixture.Create("continue-terminal-trap");
 		var position = new EntityPosition(3, 4);
-		Assert.True(fixture.Kernel.TryRecordTrapConsumed(HostId, position, 2, 0, 1234, out _, out _));
+		const int kind = (int)EntityEventKind.SpikeStabbed;
+		Assert.True(fixture.Kernel.TryRecordTrapConsumed(HostId, position, kind, 7, 1234, out _, out _));
 		SaveMidRun(fixture);
 
 		using var restarted = fixture.Restart("continue-terminal-trap-restart");
 		Assert.True(restarted.Service.TryContinue(out var outcome), outcome.Summary);
 
-		// A trap that was consumed stays consumed: the fact survives the snapshot and
-		// re-recording it cannot produce a second consumption of the same trap.
-		Assert.Single(restarted.Kernel.QueryWorldEntities()!.Consumptions);
-		Assert.True(restarted.Kernel.TryRecordTrapConsumed(HostId, position, 2, 0, 1234, out _, out _));
-		Assert.Single(restarted.Kernel.QueryWorldEntities()!.Consumptions);
+		var first = Assert.Single(restarted.Kernel.QueryWorldEntities()!.Consumptions);
+		Assert.Equal(new TrapConsumptionFact(position, kind, 7, 1234), first);
+		var revision = restarted.Kernel.CurrentGlobalRevision;
+		Assert.False(restarted.Kernel.TryRecordTrapConsumed(HostId, position, kind, 8, 5678, out var batch, out _));
+		Assert.Null(batch);
+		Assert.Equal(revision, restarted.Kernel.CurrentGlobalRevision);
+		Assert.Equal(first, Assert.Single(restarted.Kernel.QueryWorldEntities()!.Consumptions));
 	}
 
 	[Fact]

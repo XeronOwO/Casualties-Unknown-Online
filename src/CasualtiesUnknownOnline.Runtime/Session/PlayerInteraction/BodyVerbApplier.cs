@@ -65,7 +65,7 @@ internal sealed class BodyVerbApplier(
 		else
 		{
 			parts.Add(answers.AnswerPart("heal.answer.refused_for", BodyVerbAnswers.Argument(target)));
-			parts.Add(answers.AnswerPart("heal.answer.reason_body_refused"));
+			parts.Add(answers.AnswerPart(BodyVerbAnswers.ResetRefusalKey(outcome)));
 		}
 
 		return new Applied(outcome.Applied, BodyVerbAnswers.Applied(target, outcome), parts);

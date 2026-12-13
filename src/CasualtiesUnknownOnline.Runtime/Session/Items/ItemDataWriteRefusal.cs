@@ -1,3 +1,5 @@
+using System;
+using System.Globalization;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 
@@ -26,6 +28,27 @@ public readonly record struct ItemDataWriteRefusal(
 	RejectionReason Reason,
 	LocalItemWriteResult Restore)
 {
+	internal object?[] LineArgs(Func<string, string> lookup)
+	{
+		var why = Reason switch
+		{
+			RejectionReason.HostRuleDenied => lookup("data.rollback.switch_off"),
+			RejectionReason.CheatPermissionDenied => lookup("data.rollback.permission"),
+			RejectionReason.NotAuthorized => lookup("data.rollback.holder"),
+			RejectionReason.UnknownAggregate => lookup("data.rollback.unknown"),
+			RejectionReason.InvalidTransition => lookup("data.rollback.readonly"),
+			RejectionReason.WrongRevision => lookup("data.rollback.changed"),
+			_ => Reason.ToString(),
+		};
+		var status = Restore switch
+		{
+			LocalItemWriteResult.Applied => lookup("data.rollback.restored"),
+			LocalItemWriteResult.Unavailable => lookup("data.rollback.unavailable"),
+			_ => string.Format(CultureInfo.InvariantCulture, lookup("data.rollback.failed"), Restore),
+		};
+		return [InstanceId, DefinitionId, why, status];
+	}
+
 	/// <summary>The console line's text: the refusal in the operator's words, and what happened to the value they wrote.</summary>
 	internal string Describe()
 	{

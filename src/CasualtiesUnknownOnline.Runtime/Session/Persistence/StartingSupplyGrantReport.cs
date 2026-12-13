@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Persistence;
 
@@ -74,14 +76,33 @@ public sealed record StartingSupplyGrantReport(
 	};
 
 	/// <summary>The key's arguments, in the order the catalogues' placeholders use: the setting, then the items or the unplaced names.</summary>
-	public IReadOnlyList<object?> LineArgs => Outcome switch
+	internal object?[] LineArgs(Func<string, string> lookup)
 	{
-		Disposition.Granted when Items.Count == 0 && Unplaced.Count > 0 => [Setting, string.Join(", ", Unplaced)],
-		Disposition.Granted when Complete => [Setting, string.Join(", ", Items)],
-		Disposition.Granted => [Setting, string.Join(", ", Items), Unplaced.Count, string.Join(", ", Unplaced)],
-		Disposition.Disabled => [],
-		_ => [Setting],
-	};
+		var setting = Setting switch
+		{
+			"full" => lookup("starting_supplies.full"),
+			"light" => lookup("starting_supplies.light"),
+			_ => Setting,
+		};
+		return Outcome switch
+		{
+			Disposition.Granted when Items.Count == 0 && Unplaced.Count > 0 => [setting, Names(Unplaced)],
+			Disposition.Granted when Complete => [setting, Names(Items)],
+			Disposition.Granted => [setting, Names(Items), Unplaced.Count, Names(Unplaced)],
+			Disposition.Disabled => [],
+			_ => [setting],
+		};
+
+		string Names(IReadOnlyList<string> items) => string.Join(lookup("starting_supplies.separator"), items.Select(id => id switch
+		{
+			"lantern" => lookup("starting_supplies.lantern"),
+			"dogfood" => lookup("starting_supplies.dogfood"),
+			"waterbottle" => lookup("starting_supplies.waterbottle"),
+			"trashbag" => lookup("starting_supplies.trashbag"),
+			"emergencylight" => lookup("starting_supplies.emergencylight"),
+			_ => id,
+		}));
+	}
 
 	/// <summary>
 	/// The one-line account the console prints as its notification and the log keeps —

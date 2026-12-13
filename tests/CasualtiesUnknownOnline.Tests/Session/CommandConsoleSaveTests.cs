@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Configuration;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -343,19 +344,19 @@ public class CommandConsoleSaveTests
 		var (host, _) = Session(saves);
 		var console = FileConsole(host);
 
-		saves.RaiseRestore(new WorldRestoreReport("", WorldRestoreReport.Disposition.Refused, "no CUO world exists to continue", []));
+		saves.RaiseRestore(new WorldRestoreReport("", WorldRestoreReport.Disposition.Refused, "no CUO world exists to continue", []) { Cause = WorldRestoreReport.Failure.NoWorld });
 
-		Assert.Contains(console.Lines, line => line.Text.Contains("CUO continue refused: no CUO world exists to continue", StringComparison.Ordinal));
+		var notice = Assert.Single(console.Lines, line => line.Key == "restore.notice.refused");
+		Assert.Contains("CUO continue refused: no CUO world exists to continue", notice.Text, StringComparison.Ordinal);
+		static string Chinese(string key) => LocalizationCatalog.Chinese[key];
+		Assert.Equal("无法继续游戏。没有可继续的联机世界。", notice.Render(Chinese(notice.Key!), Chinese));
 		Assert.Contains(console.Lines, line => line.Kind == ConsoleLineKind.Error);
 	}
 
 	[Fact]
 	public void RestoreReport_OfARefusalWithDamage_KeepsTheReasonInTheLineAndTheItemsInTheHistory()
 	{
-		// The refusal is the case §6 exists for, and the one that carries the most detail:
-		// a decode-level refusal's summary is a GROUPED count, so the content ids are only
-		// in the itemized lines. The reason is the notification (it is what the player has
-		// to act on) and every item follows it in the history — never the other way round.
+		// Preserve the decode diagnostics and all affected ids behind the translated reason.
 		var saves = new FakeWorldSaveControl();
 		var (host, _) = Session(saves);
 		var console = FileConsole(host);
@@ -364,9 +365,13 @@ public class CommandConsoleSaveTests
 			"w-7",
 			WorldRestoreReport.Disposition.Refused,
 			"the snapshot has no readable run baseline (run.json); 1 untranslatable entry(ies) skipped in items.json (ContentMissing)",
-			["entry bandage was skipped in items.json (ContentMissing): the item definition is gone"]));
+			["entry bandage was skipped in items.json (ContentMissing): the item definition is gone"])
+		{ Cause = WorldRestoreReport.Failure.Decode });
 
-		Assert.Contains(console.Lines, line => line.Notifiable && line.Text.Contains("CUO continue refused: the snapshot has no readable run baseline", StringComparison.Ordinal));
+		var notice = Assert.Single(console.Lines, line => line.Key == "restore.notice.refused" && line.Notifiable);
+		static string Chinese(string key) => LocalizationCatalog.Chinese[key];
+		Assert.Equal("无法继续游戏。无法解析世界存档，详情见聊天记录。", notice.Render(Chinese(notice.Key!), Chinese));
+		Assert.Contains(console.Lines, line => !line.Notifiable && line.Text.Contains("the snapshot has no readable run baseline", StringComparison.Ordinal));
 		Assert.Contains(console.Lines, line => !line.Notifiable && line.Text.Contains("entry bandage was skipped", StringComparison.Ordinal));
 	}
 

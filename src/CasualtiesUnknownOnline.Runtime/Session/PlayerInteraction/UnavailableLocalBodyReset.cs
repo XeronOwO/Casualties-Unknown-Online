@@ -10,5 +10,5 @@ namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 internal sealed class UnavailableLocalBodyReset : ILocalBodyReset
 {
 	public LocalBodyResetOutcome Reset(ulong? instructionId) =>
-		LocalBodyResetOutcome.Refused("this build has no game scene, so it cannot reset a player's body.");
+		LocalBodyResetOutcome.Refused(LocalBodyResetOutcome.RefusalReason.NoScene);
 }

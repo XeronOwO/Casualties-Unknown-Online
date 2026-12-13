@@ -77,12 +77,20 @@ internal sealed class BodyVerbAnswers(ILocalizationService localization, ILogger
 		}
 	}
 
+	internal static string ResetRefusalKey(LocalBodyResetOutcome outcome) => outcome.Refusal switch
+	{
+		LocalBodyResetOutcome.RefusalReason.NoBody => "heal.answer.no_body",
+		LocalBodyResetOutcome.RefusalReason.RestorePending => "heal.answer.restore_pending",
+		LocalBodyResetOutcome.RefusalReason.NoScene => "heal.answer.no_scene",
+		_ => "heal.answer.reason_body_refused",
+	};
+
 	/// <summary>The host reset its own body: the sentence names the target and every clause the reset produced, or the refusal.</summary>
 	internal static string Applied(ulong target, LocalBodyResetOutcome outcome)
 	{
 		if (!outcome.Applied)
 		{
-			return RefusedFor(target, outcome.Refusal);
+			return RefusedFor(target, LocalizationCatalog.English[ResetRefusalKey(outcome)]);
 		}
 
 		var clauses = new List<string>(3);
@@ -124,7 +132,7 @@ internal sealed class BodyVerbAnswers(ILocalizationService localization, ILogger
 	{
 		if (!outcome.Applied)
 		{
-			return FormattableString.Invariant($"A full reset from {operatorSteamId} could not be applied here: {outcome.Refusal}");
+			return FormattableString.Invariant($"A full reset from {operatorSteamId} could not be applied here: {LocalizationCatalog.English[ResetRefusalKey(outcome)]}");
 		}
 
 		var clauses = new List<string>(3);

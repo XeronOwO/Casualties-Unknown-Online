@@ -516,16 +516,20 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	void IConsoleLineSink.AddKeyedLine(string key, string text, ConsoleLineKind kind, params string[] args) =>
 		AddKeyedLine(key, text, kind, args);
 
+	void IConsoleLineSink.AddKeyedLine(string key, string text, ConsoleLineKind kind, ConsoleLineArguments arguments) =>
+		AppendKeyed(key, text, kind, true, [], arguments);
+
 	void IConsoleLineSink.AddKeyedHistoryLine(string key, string text, params string[] args) =>
 		AppendKeyed(key, text, ConsoleLineKind.Info, false, args);
 
 	private void AddKeyedLine(string key, string text, ConsoleLineKind kind, params string[] args) =>
 		AppendKeyed(key, text, kind, true, args);
 
-	private void AppendKeyed(string key, string text, ConsoleLineKind kind, bool notifiable, string[] args)
+	private void AppendKeyed(string key, string text, ConsoleLineKind kind, bool notifiable, string[] args,
+		ConsoleLineArguments? arguments = null)
 	{
-		var line = new ConsoleLine(kind, text, _time.UtcNowTicks, notifiable, key, args.Length == 0 ? null : args);
-		Append(_localization is null ? line : line with { Text = line.Render(_localization.T(key)) });
+		var line = new ConsoleLine(kind, text, _time.UtcNowTicks, notifiable, key, args.Length == 0 ? null : args) { LocalizedArgs = arguments };
+		Append(_localization is null ? line : line with { Text = line.Render(_localization.T(key), _localization.T) });
 	}
 
 	/// <summary>

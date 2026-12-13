@@ -113,6 +113,7 @@ public sealed class LocalizationCatalogueGateTests
 	/// </summary>
 	private static readonly (string Method, string Reason)[] KeyProducingHelpers =
 	[
+		("ResetRefusalKey", "The same reset refusal is shown to the operator and to the target, each in their own language"),
 		("DragCueKey", "PluginHost resolves the displayed player's gesture through this switch before formatting the name"),
 		("ActivityKey", "ConsoleActivityLog stores the key of each committed participant action for ConsoleLineText.Resolve"),
 		("KindKeyOf", "OnlineUiWorldsDrawer's world-backup kind switch, whose literals reach ctx.T through ctx.T(KindKeyOf(backup.Kind)) at the only call site"),
@@ -294,6 +295,15 @@ public sealed class LocalizationCatalogueGateTests
 
 	// --- the matcher's own contract: each sample feeds synthetic text to the same pure functions the
 	// facts use, so a scanner that stops seeing a read shape, or starts counting a mention, fails ---
+
+	[Fact]
+	public void TheCensus_CountsNestedReadsWithoutCountingDeclarationsOrStringFormat()
+	{
+		const string source = "void AddKeyedLine(string key, string text); var s = string.Format(CultureInfo.InvariantCulture, lookup(\"alpha.missing\"), 1); ctx.Format(UnknownKey(id), s);";
+		var census = Census(source);
+		AssertSame(["alpha.missing"], census.Keys, "the nested lookup must still be checked");
+		Assert.Equal(1, census.Unresolved);
+	}
 
 	[Fact]
 	public void TheCensus_ReadsEveryLiteralOfOneCallSite()
@@ -550,9 +560,15 @@ public sealed class LocalizationCatalogueGateTests
 		var spaces = new List<(string Prefix, string Suffix)>();
 		var unresolved = 0;
 		var readsHostRuleLabels = false;
-		foreach (var argument in SourceScan.MemberCallArguments(flattened, Accessors))
+		// Standard string formatting can contain actual nested catalogue reads.
+		var calls = flattened.Replace("string.Format(", "stringFormat(", StringComparison.Ordinal);
+		foreach (var argument in SourceScan.MemberCallArguments(calls, Accessors))
 		{
 			var keyArgument = FirstArgument(argument);
+			if (Regex.IsMatch(keyArgument, @"^\s*string\??\s+\w+\s*$"))
+			{
+				continue; // Accessor declaration.
+			}
 			if (keyArgument.Trim() == "row.LabelKey")
 			{
 				readsHostRuleLabels = true;

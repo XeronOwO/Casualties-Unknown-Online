@@ -8,15 +8,23 @@ namespace CasualtiesUnknownOnline.Runtime.GameAdapter;
 /// </summary>
 public readonly record struct LocalBodyResetOutcome(
 	bool Applied,
-	string Refusal,
+	LocalBodyResetOutcome.RefusalReason Refusal,
 	bool WasDead,
 	int RestoredLimbs,
 	bool HollowCleared)
 {
+	public enum RefusalReason
+	{
+		None,
+		NoBody,
+		RestorePending,
+		NoScene,
+	}
+
 	/// <summary>The client could not reset a body, with the reason the operator reads.</summary>
-	public static LocalBodyResetOutcome Refused(string reason) => new(false, reason, false, 0, false);
+	public static LocalBodyResetOutcome Refused(RefusalReason reason) => new(false, reason, false, 0, false);
 
 	/// <summary>One applied reset, with the facts the answer names.</summary>
 	public static LocalBodyResetOutcome AppliedNow(bool wasDead, int restoredLimbs, bool hollowCleared) =>
-		new(true, "", wasDead, restoredLimbs, hollowCleared);
+		new(true, RefusalReason.None, wasDead, restoredLimbs, hollowCleared);
 }

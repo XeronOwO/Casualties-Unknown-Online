@@ -32,6 +32,6 @@ internal static class ConsoleLineText
 			return line.Text;
 		}
 
-		return line.Render(lookup(line.Key));
+		return line.Render(lookup(line.Key), lookup);
 	}
 }

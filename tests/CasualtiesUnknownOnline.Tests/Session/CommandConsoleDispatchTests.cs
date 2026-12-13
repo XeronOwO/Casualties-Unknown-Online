@@ -1,5 +1,7 @@
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Configuration;
+using CasualtiesUnknownOnline.Runtime.Localization;
+using CasualtiesUnknownOnline.Runtime.Session.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session.Chat;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Tests.Fakes;
@@ -46,6 +48,26 @@ public class CommandConsoleDispatchTests
 		language.Set(new() { Language = "en" });
 		Assert.Equal(english.Usage, Assert.Single(completion.GetHint("/kick")!.Args));
 		Assert.Equal(english.Description, Assert.Single(completion.Suggest("/kick")).Description);
+	}
+
+	[Fact]
+	public void SupplyNotificationAndHistoryTranslateTheTermsWithoutChangingModIds()
+	{
+		var language = new MutableOptionsMonitor<LocalizationOptions>(new() { Language = "zh" });
+		var (host, _) = CreateSession(services => services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<LocalizationOptions>>(language)));
+		var console = host.Services.GetRequiredService<ICommandControl>();
+		var reader = host.Services.GetRequiredService<ILocalizationService>();
+		host.Services.GetRequiredService<IStartingSupplyPublisher>().Publish(new StartingSupplyGrantReport(
+			StartingSupplyGrantReport.Disposition.Granted, "full", ["lantern", "waterbottle"], ["trashbag", "mod:light"]));
+		var line = console.Lines[^1];
+		Assert.Equal("已发放完整补给（提灯、水瓶）。另有 2 件物品放不进背包，已落在脚下（垃圾袋、mod:light）。", line.Text);
+		language.Set(new() { Language = "en" });
+		var english = line.Render(reader.T(line.Key!), reader.T);
+		Assert.Contains("(full)", english);
+		Assert.Contains("lantern, waterbottle", english);
+		Assert.Contains("trashbag, mod:light", english);
+		language.Set(new() { Language = "zh" });
+		Assert.Equal(line.Text, line.Render(reader.T(line.Key!), reader.T));
 	}
 
 	[Fact]

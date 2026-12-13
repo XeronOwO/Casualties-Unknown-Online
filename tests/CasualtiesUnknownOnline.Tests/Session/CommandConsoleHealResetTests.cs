@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -61,8 +62,10 @@ public class CommandConsoleHealResetTests
 
 		Assert.Contains("Reset 2001: sent to that player's own client", answer);
 		Assert.Equal(1, reset.Resets);
-		Assert.Contains(guest.Services.GetRequiredService<ICommandControl>().Lines,
-			line => line.Text.Contains("1001 fully reset your state."));
+		var notice = Assert.Single(guest.Services.GetRequiredService<ICommandControl>().Lines, line => line.Key == "heal.notice.applied");
+		Assert.Contains("1001 fully reset your state.", notice.Text);
+		var reader = new LocalizationService(new MutableOptionsMonitor<LocalizationOptions>(new() { Language = "zh" }));
+		Assert.Contains("1001 已为你完成治疗。", notice.Render(reader.T(notice.Key!), reader.T));
 	}
 
 	[Fact]
@@ -134,18 +137,28 @@ public class CommandConsoleHealResetTests
 		Assert.Equal(2, reset.Resets);
 	}
 
-	[Fact]
-	public void Host_Heals_WhenTheTargetsOwnClientCannotApply_StillSendsAndTheTargetReadsTheRefusal()
+	[Theory]
+	[InlineData(LocalBodyResetOutcome.RefusalReason.NoBody, "玩家尚未进入世界或仍在加载中。")]
+	[InlineData(LocalBodyResetOutcome.RefusalReason.RestorePending, "角色数据正在恢复，请在读档完成后重试。")]
+	[InlineData(LocalBodyResetOutcome.RefusalReason.NoScene, "当前没有可执行治疗的游戏场景。")]
+	public void Host_Heals_WhenTheTargetsOwnClientCannotApply_StillSendsAndTheTargetReadsTheRefusal(
+		LocalBodyResetOutcome.RefusalReason reason, string expected)
 	{
 		var (host, guest, reset) = CreateHealSession();
 		SeedMember(host, conscious: true);
-		reset.Outcome = LocalBodyResetOutcome.Refused("this client has no local body yet.");
+		reset.Outcome = LocalBodyResetOutcome.Refused(reason);
 
 		var answer = Run(host, "/heal @p[distance=1..]");
 
 		Assert.StartsWith("Reset 2001: sent", answer);
-		Assert.Contains(guest.Services.GetRequiredService<ICommandControl>().Lines,
-			line => line.Text.Contains("could not be applied here: this client has no local body yet."));
+		var notice = Assert.Single(guest.Services.GetRequiredService<ICommandControl>().Lines, line => line.Key == "heal.notice.refused");
+		Assert.Contains("could not be applied here", notice.Text);
+		static string Chinese(string key) => LocalizationCatalog.Chinese[key];
+		Assert.Equal("未能应用 1001 发起的治疗。" + expected, notice.Render(Chinese(notice.Key!), Chinese));
+
+		Run(host, "/heal @s");
+		Assert.Contains(host.Services.GetRequiredService<ICommandControl>().Lines,
+			line => line.Key != null && line.Render(Chinese(line.Key), Chinese) == expected);
 	}
 
 	/// <summary>The old wiring's silence is the regression this case guards: a self target is reset, never a no-op behind a "Sent" line.</summary>

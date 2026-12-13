@@ -17,10 +17,15 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 		context.Read("registry", registry);
 		Require(Boolean(registry, "ok"), "the console registry did not answer: " + Raw(registry));
 		Require(Count(registry, "commands") >= 1, "the console offered no commands: " + Raw(registry));
-		var names = StringValue(registry, "names");
-		Require(names.Contains("help", StringComparison.OrdinalIgnoreCase),
+		var names = StringValue(registry, "names").Split(',');
+		var description = StringValue(registry, "description");
+		Require(description.Length > 0 && description != "console.cmd.help.desc" && description == StringValue(registry, "help"),
+			"/hel did not complete to help in the active language: " + Raw(registry));
+		Require(Boolean(registry, "canGive") == Boolean(registry, "nbt"),
+			"water bottle state completion did not match /give permission: " + Raw(registry));
+		Require(names.Contains("help", StringComparer.OrdinalIgnoreCase),
 			"the registry does not name the help command: " + Raw(registry));
-		Require(names.Contains("players", StringComparison.OrdinalIgnoreCase),
+		Require(names.Contains("players", StringComparer.OrdinalIgnoreCase),
 			"the registry does not name the players command: " + Raw(registry));
 
 		var buffer = await context.RecipeAsync("console-read", cancellationToken, ("count", "2"));
@@ -45,17 +50,19 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 		context.Read("unknown", unknown);
 		Require(Boolean(unknown, "ok"), "the console did not answer an unknown word: " + Raw(unknown));
 		Require(StringValue(unknown, "error").Length == 0, "the console threw on an unknown word: " + Raw(unknown));
-		Require(!Truthy(unknown, "accepted"), "the console ran a word no command owns: " + Raw(unknown));
+		Require(!Boolean(unknown, "accepted"), "the console ran a word no command owns: " + Raw(unknown));
 		// The answer the player reads is the console's own line, not our recipe's opinion: the service writes
 		// `console.command.unknown` when no command owns the first word (`CommandConsoleService.cs:232`).
 		Require(Count(unknown, "lines") > beforeLines, "the console said nothing about an unknown word: " + Raw(unknown));
-		Require(StringValue(unknown, "last").Contains("Unknown command", StringComparison.Ordinal),
+		Require(StringValue(unknown, "key") == "console.command.unknown"
+			&& StringValue(unknown, "last") == StringValue(registry, "expectedRefusal")
+			&& StringValue(unknown, "last").Contains("zzz-not-a-command", StringComparison.Ordinal),
 			"the console did not answer the unknown word with its own refusal: " + Raw(unknown));
 
 		var known = await context.RecipeAsync("console-run", cancellationToken, ("line", "/help"));
 		context.Read("known", known);
 		Require(Boolean(known, "ok"), "the console did not answer its own help: " + Raw(known));
-		Require(Truthy(known, "accepted"), "the console refused its own help command: " + Raw(known));
+		Require(Boolean(known, "accepted"), "the console refused its own help command: " + Raw(known));
 		Require(Count(known, "lines") > Count(unknown, "lines"), "the help command wrote nothing into the console's buffer: " + Raw(known));
 	}
 
@@ -76,11 +83,6 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 			: string.Empty;
 
 	private static bool Boolean(JsonElement? reading, string property) =>
-		reading is { ValueKind: JsonValueKind.Object } element
-		&& element.TryGetProperty(property, out var value)
-		&& value.ValueKind == JsonValueKind.True;
-
-	private static bool Truthy(JsonElement? reading, string property) =>
 		reading is { ValueKind: JsonValueKind.Object } element
 		&& element.TryGetProperty(property, out var value)
 		&& value.ValueKind == JsonValueKind.True;

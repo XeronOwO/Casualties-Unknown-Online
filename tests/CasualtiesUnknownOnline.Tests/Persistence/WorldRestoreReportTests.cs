@@ -111,6 +111,7 @@ public class WorldRestoreReportTests
 
 		var report = Assert.Single(reports);
 		Assert.Equal(WorldRestoreReport.Disposition.Refused, report.Result);
+		Assert.Equal(WorldRestoreReport.Failure.NoWorld, report.Cause);
 		Assert.Contains("no CUO world exists to continue", report.Summary, StringComparison.Ordinal);
 		Assert.Empty(report.Details);
 	}

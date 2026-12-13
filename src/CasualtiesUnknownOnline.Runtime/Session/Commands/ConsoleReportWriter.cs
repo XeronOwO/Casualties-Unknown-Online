@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -148,17 +147,40 @@ internal sealed class ConsoleReportWriter(IConsoleLineSink lines)
 	/// </summary>
 	private void OnRestoreReported(WorldRestoreReport report)
 	{
-		var headline = report.Result switch
+		switch (report.Result)
 		{
-			WorldRestoreReport.Disposition.Refused => $"CUO continue refused: {report.Summary}",
-			WorldRestoreReport.Disposition.Abandoned => $"CUO continue abandoned: {report.Summary}",
-			_ when report.Clean => $"CUO restored world {report.WorldId}: nothing was lost.",
-			_ => $"CUO restored world {report.WorldId} with {report.Details.Count} damaged item(s); the console history names them.",
-		};
-		lines.AddLine(headline, report.Clean ? ConsoleLineKind.Success : ConsoleLineKind.Error, notifiable: true);
+			case WorldRestoreReport.Disposition.Refused:
+				lines.AddKeyedLine("restore.notice.refused", $"CUO continue refused: {report.Summary}", ConsoleLineKind.Error,
+					lookup => [report.Cause switch
+					{
+						WorldRestoreReport.Failure.NoRepository => lookup("restore.reason.no_repository"),
+						WorldRestoreReport.Failure.NoWorld => lookup("restore.reason.no_world"),
+						WorldRestoreReport.Failure.Lease => lookup("restore.reason.lease"),
+						WorldRestoreReport.Failure.Read => lookup("restore.reason.read"),
+						WorldRestoreReport.Failure.Decode => lookup("restore.reason.decode"),
+						WorldRestoreReport.Failure.Apply => lookup("restore.reason.apply"),
+						_ => report.Summary,
+					}]);
+				break;
+			case WorldRestoreReport.Disposition.Abandoned:
+				lines.AddKeyedLine("restore.notice.abandoned", $"CUO continue abandoned: {report.Summary}", ConsoleLineKind.Error);
+				break;
+			default:
+				if (report.Clean)
+				{
+					lines.AddKeyedLine("restore.notice.clean", $"CUO restored world {report.WorldId}: nothing was lost.", ConsoleLineKind.Success, report.WorldId);
+				}
+				else
+				{
+					lines.AddKeyedLine("restore.notice.damage", $"CUO restored world {report.WorldId} with {report.Details.Count} damaged item(s).",
+						ConsoleLineKind.Error, report.WorldId, report.Details.Count.ToString(CultureInfo.InvariantCulture));
+				}
+				break;
+		}
 
-		// The refusal and abandonment headlines ARE the account's one line; the applied ones are a short form of it, so only those add the summary to the history.
-		if (report.Result == WorldRestoreReport.Disposition.Applied)
+		// Keep the original diagnostics, including the archive name, counts and failure detail.
+		if (report.Result != WorldRestoreReport.Disposition.Refused || report.Cause is WorldRestoreReport.Failure.Lease
+			or WorldRestoreReport.Failure.Read or WorldRestoreReport.Failure.Decode or WorldRestoreReport.Failure.Apply)
 		{
 			lines.AddLine(report.Summary, ConsoleLineKind.Info, notifiable: false);
 		}
@@ -170,11 +192,19 @@ internal sealed class ConsoleReportWriter(IConsoleLineSink lines)
 	}
 
 	/// <summary>The live-world half of a restore: the world-entry seam wrote — or could not write — the restored facts.</summary>
-	private void OnRestoreLiveWrite(WorldRestoreLiveWriteReport report) =>
-		lines.AddLine(
-			$"CUO restore of world {report.WorldId}: {report.Summary}",
-			report.Complete ? ConsoleLineKind.Success : ConsoleLineKind.Error,
-			notifiable: true);
+	private void OnRestoreLiveWrite(WorldRestoreLiveWriteReport report)
+	{
+		if (!report.Complete)
+		{
+			lines.AddKeyedLine("restore.notice.incomplete", $"CUO restore of world {report.WorldId}: {report.Summary}",
+				ConsoleLineKind.Error, report.WorldId);
+			lines.AddLine(report.Summary, ConsoleLineKind.Info, notifiable: false);
+		}
+		else
+		{
+			lines.AddKeyedLine("restore.notice.applied", $"CUO restore of world {report.WorldId}: {report.Summary}", ConsoleLineKind.Success, report.WorldId);
+		}
+	}
 
 	/// <summary>
 	/// The host refused a console item-data write this client had already typed. The answer arrives after the verb's own line — the write is applied locally and
@@ -182,7 +212,7 @@ internal sealed class ConsoleReportWriter(IConsoleLineSink lines)
 	/// no longer there, and this is the only line that says so. Always an error line.
 	/// </summary>
 	private void OnItemDataWriteRefused(ItemDataWriteRefusal refusal) =>
-		lines.AddLine(refusal.Describe(), ConsoleLineKind.Error, notifiable: true);
+		lines.AddKeyedLine("data.rollback.notice", refusal.Describe(), ConsoleLineKind.Error, refusal.LineArgs);
 
 	/// <summary>The host's answer to this member's <c>/give</c>: the item, where it landed and the state it was given, printed where the verb was typed.</summary>
 	private void OnGiveAnswered(PlayerInventoryGiveResultMsg msg) =>
@@ -204,13 +234,36 @@ internal sealed class ConsoleReportWriter(IConsoleLineSink lines)
 	/// The host reset THIS client's body. A member's reset is never its own command's return — the host instructs, this client applies — so this notice is the only
 	/// line on the player's screen that says what happened; an incomplete reset is announced as an error.
 	/// </summary>
-	private void OnHealResetApplied(HealResetNotice notice) =>
-		lines.AddLine(notice.Text, notice.Outcome.Applied ? ConsoleLineKind.Success : ConsoleLineKind.Error, notifiable: true);
+	private void OnHealResetApplied(HealResetNotice notice)
+	{
+		var actor = notice.OperatorSteamId.ToString(CultureInfo.InvariantCulture);
+		var result = notice.Outcome;
+		if (!result.Applied)
+		{
+			lines.AddKeyedLine("heal.notice.refused", notice.Text, ConsoleLineKind.Error,
+				lookup => [actor, lookup(BodyVerbAnswers.ResetRefusalKey(result))]);
+			return;
+		}
 
-	/// <summary>
-	/// The starting-supplies grant of a player this world had no character for: ONE line, the same words the log carries, so the player's screen and the log can be
-	/// compared without translating. An incomplete grant is the failure shape and is announced as an error.
-	/// </summary>
+		lines.AddKeyedLine("heal.notice.applied", notice.Text, ConsoleLineKind.Success, lookup =>
+		{
+			var details = new List<string>();
+			if (result.WasDead)
+			{
+				details.Add(lookup("heal.notice.revived"));
+			}
+			if (result.RestoredLimbs > 0)
+			{
+				details.Add(string.Format(CultureInfo.InvariantCulture, lookup("heal.answer.clause_limbs_restored"), result.RestoredLimbs));
+			}
+			if (result.HollowCleared)
+			{
+				details.Add(lookup("heal.answer.clause_hollow_cleared"));
+			}
+			return [actor, details.Count == 0 ? "" : " " + string.Join(" ", details)];
+		});
+	}
+
 	private void OnStartingSuppliesReported(StartingSupplyGrantReport report) =>
 		lines.AddKeyedLine(
 			report.LineKey(),
@@ -220,5 +273,5 @@ internal sealed class ConsoleReportWriter(IConsoleLineSink lines)
 				: report.Outcome == StartingSupplyGrantReport.Disposition.Granted
 					? ConsoleLineKind.Error
 					: ConsoleLineKind.Info,
-			[.. report.LineArgs.Select(arg => arg?.ToString() ?? string.Empty)]);
+			report.LineArgs);
 }

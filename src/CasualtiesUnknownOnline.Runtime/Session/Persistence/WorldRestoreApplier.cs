@@ -9,6 +9,7 @@ using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
+using Failure = CasualtiesUnknownOnline.Runtime.Session.Persistence.WorldRestoreReport.Failure;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Persistence;
 
@@ -95,7 +96,7 @@ internal sealed class WorldRestoreApplier(
 		string DisplayName,
 		IReadOnlyList<SavedCharacter> PendingCharacters,
 		ArchivedIpCharacterKeys? ArchivedIpKeys,
-		IReadOnlyList<string> Damage)
+		IReadOnlyList<string> Damage, Failure Cause = Failure.None)
 	{
 		internal bool Started => Outcome.Started;
 
@@ -110,7 +111,8 @@ internal sealed class WorldRestoreApplier(
 			Outcome.WorldId,
 			Started ? WorldRestoreReport.Disposition.Applied : WorldRestoreReport.Disposition.Refused,
 			Outcome.Summary,
-			Damage);
+			Damage)
+		{ Cause = Cause };
 	}
 
 	/// <summary>
@@ -168,12 +170,12 @@ internal sealed class WorldRestoreApplier(
 		// one arms.
 		if (repository is null)
 		{
-			return Refuse(string.Empty, "this composition root has no world repository");
+			return Refuse(Failure.NoRepository, string.Empty, "this composition root has no world repository");
 		}
 
 		if (worldId is null)
 		{
-			return Refuse(string.Empty, "no CUO world exists to continue");
+			return Refuse(Failure.NoWorld, string.Empty, "no CUO world exists to continue");
 		}
 
 		// The restore is about to APPLY the payload, so it verifies the manifest's
@@ -195,14 +197,14 @@ internal sealed class WorldRestoreApplier(
 		if (!repository.TryHoldWorld(worldId, out var leaseRefusal))
 		{
 			log.LogError("Continue refused for world {WorldId}: {Refusal}", worldId, leaseRefusal);
-			return Refuse(worldId, leaseRefusal);
+			return Refuse(Failure.Lease, worldId, leaseRefusal);
 		}
 
 		var load = repository.LoadSnapshot(worldId, options);
 		if (load.Content is null)
 		{
 			log.LogError("Continue refused for world {WorldId}: {Summary}", worldId, load.Summary);
-			return RefuseHolding(worldId, load.Summary, new SalvageResult(load.Report));
+			return RefuseHolding(Failure.Read, worldId, load.Summary, new SalvageResult(load.Report));
 		}
 
 		var decoder = new WorldSnapshotDecoder(load.Content.Manifest, loggerFactory.CreateLogger<WorldSnapshotDecoder>());
@@ -222,7 +224,7 @@ internal sealed class WorldRestoreApplier(
 			{
 				var refusal = $"{decode.Refusal}; {salvage.Report.Describe()}";
 				log.LogError("Continue refused for world {WorldId}: {Refusal}", worldId, refusal);
-				return RefuseHolding(worldId, refusal, salvage);
+				return RefuseHolding(Failure.Decode, worldId, refusal, salvage);
 			}
 
 			load = recovered.Load;
@@ -239,7 +241,7 @@ internal sealed class WorldRestoreApplier(
 		{
 			var guard = $"{decode.Refusal}; {salvage.Report.Describe()}";
 			log.LogError("Continue refused for world {WorldId}: {Guard}", worldId, guard);
-			return RefuseHolding(worldId, guard, salvage);
+			return RefuseHolding(Failure.Decode, worldId, guard, salvage);
 		}
 
 		// A new restore SUPERSEDES the previous attempt: its account is closed (a restore
@@ -289,7 +291,7 @@ internal sealed class WorldRestoreApplier(
 		{
 			var refusal = $"the kernel rejected the checkpoint: {restored.Error}";
 			log.LogError("Continue refused for world {WorldId}: {Refusal}", worldId, refusal);
-			return RefuseHolding(worldId, refusal, salvage);
+			return RefuseHolding(Failure.Apply, worldId, refusal, salvage);
 		}
 
 		enemyRoster?.Stage(prepared, kind, decode.EnemyPlacements, kernel.RestoreSequence);
@@ -575,17 +577,14 @@ internal sealed class WorldRestoreApplier(
 	/// skipped content ids and the backup that could not be used are what the player
 	/// has to read when the Continue click does nothing (§6).
 	/// </summary>
-	private Result RefuseHolding(string worldId, string summary, SalvageResult? salvage = null)
+	private Result RefuseHolding(Failure cause, string worldId, string summary, SalvageResult salvage)
 	{
-		// The attempt took the world's writer lease and applied nothing: keeping it would lock
-		// the world for another instance until the staleness window passed, for a restore that
-		// never happened. Only a refusal that got PAST the lease uses this; the ones before it
-		// never held anything.
+		// Only failures past TryHoldWorld own a lease to release.
 		repository?.ReleaseWorld(worldId);
-		return Refuse(worldId, summary, salvage);
+		return Refuse(cause, worldId, summary, salvage);
 	}
 
-	private Result Refuse(string worldId, string summary, SalvageResult? salvage = null)
+	private static Result Refuse(Failure cause, string worldId, string summary, SalvageResult? salvage = null)
 	{
 		var loaded = salvage ?? new SalvageResult(DamageReport.Empty);
 		return new(
@@ -594,6 +593,6 @@ internal sealed class WorldRestoreApplier(
 			string.Empty,
 			[],
 			null,
-			loaded.Report.DescribeLines());
+			loaded.Report.DescribeLines(), cause);
 	}
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -159,6 +160,11 @@ public class CommandConsoleMemberItemDataTests
 		var refusal = Assert.Single(RefusalLines(guest));
 		Assert.Contains("this host's cheat switch is closed to members", refusal);
 		Assert.Contains("#4101 backpack", refusal);
+		var notice = Assert.Single(guest.Services.GetRequiredService<ICommandControl>().Lines, l => l.Key == "data.rollback.notice");
+		static string Chinese(string key) => LocalizationCatalog.Chinese[key];
+		var translated = notice.Render(Chinese(notice.Key!), Chinese);
+		Assert.Contains("房主未开放作弊指令。", translated);
+		Assert.Contains("已恢复为房主记录的值。", translated);
 	}
 
 	/// <summary>

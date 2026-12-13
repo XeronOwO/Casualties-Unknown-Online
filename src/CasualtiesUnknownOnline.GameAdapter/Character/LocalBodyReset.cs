@@ -48,7 +48,7 @@ internal sealed class LocalBodyReset(
 		if (body == null) // Unity object — ==
 		{
 			log.LogWarning("[HealReset] no local body to reset: the world is still loading, or this client is not in one.");
-			return LocalBodyResetOutcome.Refused("this client has no local body (not in a world, or still loading it).");
+			return LocalBodyResetOutcome.Refused(LocalBodyResetOutcome.RefusalReason.NoBody);
 		}
 
 		var wasDead = !body.alive;
@@ -59,7 +59,7 @@ internal sealed class LocalBodyReset(
 			// explicit re-report below is suppressed while a restore is pending. Refusing by name is
 			// the honest answer; "try again once the restore has landed" is what the player can do.
 			log.LogInformation("[HealReset] refused: a character restore is still pending on this body; a reset now would be overwritten by it.");
-			return LocalBodyResetOutcome.Refused("this client is still applying its character restore, so a reset now would be overwritten; try again once the restore has landed.");
+			return LocalBodyResetOutcome.Refused(LocalBodyResetOutcome.RefusalReason.RestorePending);
 		}
 
 		var restoredLimbs = LimbRestore.CountMissing(body);

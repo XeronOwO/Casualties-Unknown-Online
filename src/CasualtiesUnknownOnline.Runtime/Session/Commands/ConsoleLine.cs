@@ -4,6 +4,8 @@ using System.Globalization;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
+internal delegate object?[] ConsoleLineArguments(Func<string, string> lookup);
+
 /// <summary>
 /// One immutable line in the command-console output buffer. The buffer is owned
 /// by <see cref="CommandConsoleService"/>; the UI only reads this projection.
@@ -20,7 +22,10 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// </summary>
 public sealed record ConsoleLine(ConsoleLineKind Kind, string Text, long CreatedAtUtcTicks, bool Notifiable = true, string? Key = null, IReadOnlyList<string>? Args = null)
 {
-	public string Render(string template)
+	// Reports can contain terms that also depend on the reader's language.
+	internal ConsoleLineArguments? LocalizedArgs { get; init; }
+
+	public string Render(string template, Func<string, string>? lookup = null)
 	{
 		if (string.IsNullOrWhiteSpace(template) || template == Key)
 		{
@@ -29,7 +34,10 @@ public sealed record ConsoleLine(ConsoleLineKind Kind, string Text, long Created
 
 		try
 		{
-			return string.Format(CultureInfo.InvariantCulture, template, Args is null ? [] : [.. Args]);
+			var args = lookup is not null && LocalizedArgs is not null
+				? LocalizedArgs(lookup)
+				: Args is null ? [] : [.. Args];
+			return string.Format(CultureInfo.InvariantCulture, template, args);
 		}
 		catch (FormatException)
 		{

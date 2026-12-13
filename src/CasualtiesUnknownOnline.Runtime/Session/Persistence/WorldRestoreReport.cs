@@ -52,6 +52,10 @@ public sealed record WorldRestoreReport(
 		Abandoned,
 	}
 
+	internal enum Failure { None, NoRepository, NoWorld, Lease, Read, Decode, Apply }
+
+	internal Failure Cause { get; init; }
+
 	/// <summary>True = the archive opened with nothing lost: the only case a surface may report as a clean restore.</summary>
 	public bool Clean => Result == Disposition.Applied && Details.Count == 0;
 }

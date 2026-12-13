@@ -61,10 +61,7 @@ internal static class StandingItemRecipe
 		obj.AddComponent<StandingItemObject>();
 		obj.transform.SetParent(holder, worldPositionStays: false);
 
-		item.condition = data.Condition; // direct write, like the world materialization (SetCondition would drain water by ratio)
-		item.favourited = data.Favourited;
-		ItemStateCodec.RestoreLiquids(item, data.Liquids);
-		ItemStateCodec.RestoreComponentStates(item, data.Components);
+		ItemStateCodec.RestoreTopLevel(item, data);
 		MakeInert(obj);
 		return item;
 	}

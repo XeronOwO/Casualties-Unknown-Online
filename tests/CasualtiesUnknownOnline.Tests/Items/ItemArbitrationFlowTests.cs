@@ -61,6 +61,28 @@ public class ItemArbitrationFlowTests
 	}
 
 	[Fact]
+	public void AdoptEvidence_KeepsCustomizationInTheTransferredItemAndKernel()
+	{
+		var (host, guest) = CreateSession();
+		var arbitration = host.Services.GetRequiredService<ItemArbitration>();
+		SpawnItem(guest, 42, Item());
+		ReportPickup(guest, 42, Item());
+		var evidence = Item(condition: 0.5f);
+		evidence.InstanceId = 42;
+		evidence.Label = "Water";
+		evidence.ColorSwatch = 4;
+
+		var adopted = arbitration.AdoptEvidence(GuestId, 42, evidence, "crafted");
+
+		Assert.NotNull(adopted);
+		Assert.Equal("Water", adopted.Label);
+		Assert.Equal(4, adopted.ColorSwatch);
+		var row = host.Services.GetRequiredService<ItemKernelAuthority>().FindItem(42)!.Value;
+		Assert.Equal("Water", row.Data.Label);
+		Assert.Equal(4, row.Data.ColorSwatch);
+	}
+
+	[Fact]
 	public void Pickup_ConditionDivergence_CarriedFactCarriesAuthoritativeValue()
 	{
 		var (_, guest) = CreateSession();

@@ -128,6 +128,8 @@ internal static class TransferTableRestoreMerge
 	/// </summary>
 	private static void TakeState(CharacterItemMsg node, CharacterItemMsg authoritative)
 	{
+		// The owner's customizer publishes to the character snapshot, not to the transfer ledger.
+		// A matching node keeps its latest label and swatch, including an explicit reset.
 		node.Condition = authoritative.Condition;
 		node.Favourited = authoritative.Favourited;
 		node.Liquids = authoritative.Liquids;

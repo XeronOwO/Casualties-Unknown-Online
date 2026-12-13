@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Items;
 
@@ -13,10 +14,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Items;
 internal static class ItemCapabilityStateComparer
 {
 	internal static bool SameTopLevel(CharacterItemMsg a, CharacterItemMsg b) =>
-		Math.Abs(a.Condition - b.Condition) < 0.01f
-		&& a.Favourited == b.Favourited
-		&& SameLiquids(a.Liquids, b.Liquids)
-		&& SameComponents(a.Components, b.Components);
+		ItemStateEquality.TopLevelMatches(a, b);
 
 	internal static bool SameLiquids(IReadOnlyList<LiquidStackMsg> a, IReadOnlyList<LiquidStackMsg> b)
 	{

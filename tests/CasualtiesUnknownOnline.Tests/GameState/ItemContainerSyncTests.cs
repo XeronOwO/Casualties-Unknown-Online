@@ -37,6 +37,29 @@ public class ItemContainerSyncTests
 	}
 
 	[Fact]
+	public void SyncContainerFacts_UpdatesOnlyTheRenamedParentAndRecolouredChild()
+	{
+		var authority = new ItemKernelAuthority(new RecordingLogger<ItemKernelAuthority>());
+		var bottle = new CharacterItemMsg { InstanceId = 101, ItemId = "waterbottle" };
+		var bag = new CharacterItemMsg { InstanceId = 100, ItemId = "bag", Contents = [bottle] };
+		Assert.True(authority.TrySyncContainerFacts(1001, bag, out _, out _));
+
+		bag.Label = "Supplies";
+		bottle.ColorSwatch = 4;
+		Assert.True(authority.TrySyncContainerFacts(1001, bag, out var edited, out _));
+		Assert.Equal(2, edited!.Events.Count);
+		Assert.All(edited.Events, change => Assert.IsType<ItemDataUpdatedEvent>(change));
+		Assert.Equal("Supplies", authority.FindItem(100)!.Value.Data.Label);
+		Assert.Equal(4, authority.FindItem(101)!.Value.Data.ColorSwatch);
+
+		bag.Label = null;
+		Assert.True(authority.TrySyncContainerFacts(1001, bag, out var cleared, out _));
+		Assert.Equal(100UL, Assert.IsType<ItemDataUpdatedEvent>(Assert.Single(cleared!.Events)).Identity.InstanceId);
+		Assert.Equal("", authority.FindItem(100)!.Value.Data.Label);
+		Assert.Equal(2UL, authority.FindItem(101)!.Value.Revision);
+	}
+
+	[Fact]
 	public void SyncContainerFacts_DestroysStaleChildren()
 	{
 		var log = new RecordingLogger<ItemKernelAuthority>();

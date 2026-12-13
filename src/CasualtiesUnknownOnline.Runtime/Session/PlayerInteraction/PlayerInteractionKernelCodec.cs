@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.Players;
@@ -20,21 +19,12 @@ public static class PlayerInteractionKernelCodec
 			ItemKernelCodec.ToKernelData(item),
 			[.. item.Contents.Select(FromCharacterItem)]);
 
-	public static CharacterItemMsg ToCharacterItem(PlayerInteractionItem item) =>
-		ToCharacterItem(item.Identity, item.Data, item.Children);
-
-	private static CharacterItemMsg ToCharacterItem(ItemIdentity identity, ItemData data, IReadOnlyList<PlayerInteractionItem> contents) =>
-		new()
-		{
-			InstanceId = identity.InstanceId,
-			ItemId = identity.DefinitionId,
-			Condition = data.Condition,
-			Favourited = data.Favourited,
-			SlotIndex = data.SlotIndex,
-			Liquids = [.. data.Liquids.Select(l => new LiquidStackMsg { LiquidId = l.LiquidId, Amount = l.Amount })],
-			Components = [.. data.Components.Select(ToComponentMessage)],
-			Contents = [.. contents.Select(ToCharacterItem)],
-		};
+	public static CharacterItemMsg ToCharacterItem(PlayerInteractionItem item)
+	{
+		var result = ItemKernelCodec.ToCharacterItem(item.Identity, item.Data);
+		result.Contents = [.. item.Children.Select(ToCharacterItem)];
+		return result;
+	}
 
 	public static PlayerInteractionHealth FromCharacterHealth(CharacterHealthMsg health) =>
 		new()

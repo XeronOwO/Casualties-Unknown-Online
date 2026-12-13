@@ -175,6 +175,8 @@ public sealed class ItemArbitration(
 
 		entry.Item.Condition = evidence.Condition;
 		entry.Item.Favourited = evidence.Favourited;
+		entry.Item.Label = evidence.Label;
+		entry.Item.ColorSwatch = evidence.ColorSwatch;
 		entry.Item.Liquids = evidence.Liquids;
 		entry.Item.Components = evidence.Components;
 

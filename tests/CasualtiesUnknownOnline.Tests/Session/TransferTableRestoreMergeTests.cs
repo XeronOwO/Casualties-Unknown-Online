@@ -71,6 +71,29 @@ public class TransferTableRestoreMergeTests
 	}
 
 	[Fact]
+	public void Restore_KeepsLaterOwnerEditsAndUsesTheLedgerForAnAbsentItem()
+	{
+		var data = Snapshot();
+		var bag = data.Items[0];
+		bag.Label = "Renamed";
+		bag.ColorSwatch = 3;
+		var previous = Item(BagId, "trashbag", slot: 0);
+		previous.Label = "Original";
+		previous.ColorSwatch = 7;
+		var added = Item(999, "bandage", slot: 2);
+		added.Label = "Spare";
+		added.ColorSwatch = 5;
+
+		TransferTableRestoreMerge.Apply(data, [TableEntry(previous), TableEntry(added)]);
+
+		Assert.Equal("Renamed", data.Items[0].Label);
+		Assert.Equal(3, data.Items[0].ColorSwatch);
+		var appended = Assert.Single(data.Items, item => item.InstanceId == 999);
+		Assert.Equal("Spare", appended.Label);
+		Assert.Equal(5, appended.ColorSwatch);
+	}
+
+	[Fact]
 	public void AnEntryTheSnapshotDoesNotCarryAnywhere_IsAppended()
 	{
 		// The pickup moments before the disconnect: the table is the only record of the id,

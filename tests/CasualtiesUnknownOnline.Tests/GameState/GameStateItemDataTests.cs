@@ -24,6 +24,14 @@ public class GameStateItemDataTests
 		]);
 
 	[Fact]
+	public void CustomizationAlone_IsPersistentItemData()
+	{
+		Assert.True(ItemData.Empty.IsEmpty);
+		Assert.False((ItemData.Empty with { Label = "Reserve" }).IsEmpty);
+		Assert.False((ItemData.Empty with { ColorSwatch = 7 }).IsEmpty);
+	}
+
+	[Fact]
 	public void SpawnWithData_StoresPayloadAndRevision()
 	{
 		var kernel = new GameStateKernel(Epoch);

@@ -35,18 +35,22 @@ public readonly record struct ItemData(
 	public bool IsEmpty =>
 		Condition == 0f
 		&& !Favourited
+		&& string.IsNullOrEmpty(Label)
+		&& ColorSwatch == 0
 		&& SlotIndex == -1
 		&& Liquids.Count == 0
 		&& Components.Count == 0;
 
 	/// <summary>
-	/// Structural equality helper used by checkpoint and projection tests. The
+	/// Structural equality for a container and each child in a content report. The
 	/// record's default equality on list interfaces is reference-based, so this
 	/// method compares the serialized payload contents instead.
 	/// </summary>
 	public bool SemanticallyEquals(ItemData other) =>
 		Condition == other.Condition
 		&& Favourited == other.Favourited
+		&& (Label ?? "") == (other.Label ?? "")
+		&& ColorSwatch == other.ColorSwatch
 		&& SlotIndex == other.SlotIndex
 		&& Liquids.Count == other.Liquids.Count
 		&& Liquids.SequenceEqual(other.Liquids)

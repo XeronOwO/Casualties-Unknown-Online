@@ -336,10 +336,7 @@ internal sealed class StandingItemMaterializer
 			return;
 		}
 
-		target.condition = data.Condition;
-		target.favourited = data.Favourited;
-		ItemStateCodec.RestoreLiquids(target, data.Liquids);
-		ItemStateCodec.RestoreComponentStates(target, data.Components);
+		ItemStateCodec.RestoreTopLevel(target, data);
 	}
 
 	private void ApplyContents(Item parent, List<CharacterItemMsg> contents)

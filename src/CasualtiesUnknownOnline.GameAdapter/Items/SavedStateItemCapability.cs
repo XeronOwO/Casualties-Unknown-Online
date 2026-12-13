@@ -3,7 +3,7 @@ using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 namespace CasualtiesUnknownOnline.GameAdapter.Items;
 
 /// <summary>
-/// The save-shaped item state capability: condition, favourited, slot,
+/// The save-shaped item state capability: condition, favourite, label, colour,
 /// liquids, and generic component payload. This is the baseline capability
 /// every item has; the more specific capabilities above it narrow their
 /// AppliesTo and presentation semantics.
@@ -16,13 +16,7 @@ public sealed class SavedStateItemCapability : ItemCapabilityBase
 
 	public override CharacterItemMsg Capture(Item item) => ItemStateCodec.CaptureItem(item, -1);
 
-	public override void Restore(Item item, CharacterItemMsg state)
-	{
-		item.condition = state.Condition;
-		item.favourited = state.Favourited;
-		ItemStateCodec.RestoreLiquids(item, state.Liquids);
-		ItemStateCodec.RestoreComponentStates(item, state.Components);
-	}
+	public override void Restore(Item item, CharacterItemMsg state) => ItemStateCodec.RestoreTopLevel(item, state);
 
 	public override bool Equivalent(CharacterItemMsg left, CharacterItemMsg right) =>
 		ItemCapabilityStateComparer.SameTopLevel(left, right);

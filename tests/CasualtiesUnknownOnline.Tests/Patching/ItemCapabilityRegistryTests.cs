@@ -1,5 +1,6 @@
 using Xunit;
 using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using System;
 
 namespace CasualtiesUnknownOnline.Tests.Patching;
@@ -17,6 +18,16 @@ public class ItemCapabilityRegistryTests
 		Assert.Contains("liquid", registry.Names);
 		Assert.Contains("gun", registry.Names);
 		Assert.Contains("custom-data", registry.Names);
+	}
+
+	[Fact]
+	public void SavedState_RecognizesLabelAndSwatchEditsIndependently()
+	{
+		var capability = new SavedStateItemCapability();
+		var initial = new CharacterItemMsg();
+		Assert.True(capability.Equivalent(initial, new CharacterItemMsg { Label = "" }));
+		Assert.False(capability.Equivalent(initial, new CharacterItemMsg { Label = "Reserve" }));
+		Assert.False(capability.Equivalent(initial, new CharacterItemMsg { ColorSwatch = 7 }));
 	}
 
 	[Fact]

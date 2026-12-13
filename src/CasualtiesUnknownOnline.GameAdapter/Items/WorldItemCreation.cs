@@ -68,10 +68,7 @@ internal sealed class WorldItemCreation(IItemControl items, ILogger log)
 			created.gameObject.AddComponent<ItemInstanceId>().Id = item.InstanceId;
 		}
 
-		created.condition = item.Condition;
-		created.favourited = item.Favourited;
-		ItemStateCodec.RestoreLiquids(created, item.Liquids);
-		ItemStateCodec.RestoreComponentStates(created, item.Components);
+		ItemStateCodec.RestoreTopLevel(created, item);
 		ItemStateCodec.RestoreContents(created, item.Contents);
 
 		// The report is the row: the same report the native world-item hook makes.

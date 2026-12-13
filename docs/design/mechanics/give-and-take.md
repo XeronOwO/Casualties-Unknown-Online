@@ -163,8 +163,16 @@ host's answer travels back, so a refusal is visible on the side that asked.
 
 ## What travels
 
-The item's identity, the two players, the destination (a slot or a container), and — when it fits — the container inside
-the destination. Nothing about the item's appearance travels: each client shows the item from the state it received.
+Each transfer names the players, the item instance and its destination. The recipient gets the item's label and colour
+swatch, including those of every child. A return or a world drop uses the same fields. The recipient does not recalculate
+the colour from their own favourite settings. A viewer's [private star](../model/item-custody.md#a-players-own-marks-on-an-item)
+is separate. The native writes are in `reversing/release-1.0.2/Assembly-CSharp/PlayerCamera.cs:841-865,1908-1915`.
+
+The [transfer projection](../../../src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerInteractionKernelCodec.cs)
+uses `ItemKernelCodec.ToCharacterItem` at every depth. The [item state](../../../src/CasualtiesUnknownOnline.GameState/Domains/Items/ItemData.cs)
+comparison treats a label or swatch edit alone as a change, even if the item stays in the same container. On reconnect,
+the [restore merge](../../../src/CasualtiesUnknownOnline.Runtime/Session/CharacterData/TransferTableRestoreMerge.cs) keeps the
+owner's customization on an existing snapshot item and takes the transferred state when adding a missing one.
 
 ## What the player sees and hears
 

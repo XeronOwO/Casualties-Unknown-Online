@@ -12,17 +12,20 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Items;
 public static class ItemKernelCodec
 {
 	public static CharacterItemMsg ToCharacterItem(ItemState state) =>
+		ToCharacterItem(state.Identity, state.Data);
+
+	internal static CharacterItemMsg ToCharacterItem(ItemIdentity identity, ItemData data) =>
 		new()
 		{
-			InstanceId = state.Identity.InstanceId,
-			ItemId = state.Identity.DefinitionId,
-			Condition = state.Data.Condition,
-			SlotIndex = state.Data.SlotIndex,
-			Favourited = state.Data.Favourited,
-			Label = string.IsNullOrEmpty(state.Data.Label) ? null : state.Data.Label,
-			ColorSwatch = state.Data.ColorSwatch,
-			Liquids = [.. state.Data.Liquids.Select(l => new LiquidStackMsg { LiquidId = l.LiquidId, Amount = l.Amount })],
-			Components = [.. state.Data.Components.Select(ToWireComponent)],
+			InstanceId = identity.InstanceId,
+			ItemId = identity.DefinitionId,
+			Condition = data.Condition,
+			SlotIndex = data.SlotIndex,
+			Favourited = data.Favourited,
+			Label = string.IsNullOrEmpty(data.Label) ? null : data.Label,
+			ColorSwatch = data.ColorSwatch,
+			Liquids = [.. data.Liquids.Select(l => new LiquidStackMsg { LiquidId = l.LiquidId, Amount = l.Amount })],
+			Components = [.. data.Components.Select(ToWireComponent)],
 		};
 
 	public static ItemData ToKernelData(CharacterItemMsg item) =>

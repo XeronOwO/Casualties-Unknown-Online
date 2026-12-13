@@ -353,15 +353,21 @@ internal static class ItemStateCodec
 			item.gameObject.AddComponent<ItemInstanceId>().Id = itemData.InstanceId;
 		}
 
-		item.condition = itemData.Condition;
-		item.favourited = itemData.Favourited;
-		item.label = itemData.Label ?? "";
-		item.colorSwatch = itemData.ColorSwatch;
-		RestoreLiquids(item, itemData.Liquids);
-		RestoreComponentStates(item, itemData.Components);
+		RestoreTopLevel(item, itemData);
 		RestoreContents(item, itemData.Contents);
 
 		return item;
+	}
+
+	/// <summary>Restore this instance without changing its placement or materializing any children.</summary>
+	internal static void RestoreTopLevel(Item item, CharacterItemMsg data)
+	{
+		item.condition = data.Condition; // SetCondition would drain liquid by ratio.
+		item.favourited = data.Favourited;
+		item.label = data.Label ?? "";
+		item.colorSwatch = data.ColorSwatch;
+		RestoreLiquids(item, data.Liquids);
+		RestoreComponentStates(item, data.Components);
 	}
 
 	internal static void RestoreLiquids(Item item, List<LiquidStackMsg> liquids)
@@ -506,35 +512,10 @@ internal static class ItemStateCodec
 	/// </summary>
 	internal static RestoredContent RestoreContent(Item containerItem, Container container, CharacterItemMsg childData)
 	{
-		var prefab = ItemPrefabResolver.Load(childData.ItemId);
-		if (prefab == null) // Unity object — ==
+		if (MaterializeItem(childData, containerItem.transform.position) is not { } child)
 		{
-			_log?.LogWarning("Restore: {ItemId} has no prefab — skipped.", childData.ItemId);
 			return RestoredContent.NotCreated();
 		}
-
-		var go = Object.Instantiate(prefab, containerItem.transform.position, Quaternion.identity);
-		go.SetActive(true);
-		var child = go.GetComponent<Item>();
-		if (child == null) // Unity object — ==
-		{
-			Object.Destroy(go);
-			_log?.LogWarning("Restore: {ItemId} has no Item component — skipped.", childData.ItemId);
-			return RestoredContent.NotCreated();
-		}
-
-		child.condition = childData.Condition;
-		child.favourited = childData.Favourited;
-		child.label = childData.Label ?? "";
-		child.colorSwatch = childData.ColorSwatch;
-		if (childData.InstanceId != 0)
-		{
-			child.gameObject.AddComponent<ItemInstanceId>().Id = childData.InstanceId;
-		}
-
-		RestoreLiquids(child, childData.Liquids);
-		RestoreComponentStates(child, childData.Components);
-		RestoreContents(child, childData.Contents);
 
 		// The container's own rules decide, BEFORE the load: Container.LoadItem returns silently when CanHoldItem is
 		// false (Container.cs: "if (this.CanHoldItem(item) && …"), so a blind load leaves a materialized item with

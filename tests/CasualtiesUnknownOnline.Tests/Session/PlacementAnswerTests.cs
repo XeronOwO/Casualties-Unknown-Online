@@ -263,7 +263,10 @@ public class PlacementAnswerTests
 		var resolver = new FixedPlacementResolver { Resolution = RemotePlacementResolution.IntoContainer(containerId) };
 		var (host, guest, received) = CreateSession(s => s.AddSingleton<IRemotePlacementResolver>(resolver));
 		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
-		characters.SaveHostCharacterData(Snapshot(HostId, conscious: true, Item(42)));
+		var original = Item(42, "waterbottle");
+		original.Label = "Clean water";
+		original.ColorSwatch = 6;
+		characters.SaveHostCharacterData(Snapshot(HostId, conscious: true, original));
 		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true, Item(containerId, "trashbag", slot: 2)));
 
 		host.Services.GetRequiredService<IPlayerInteractionControl>()
@@ -276,7 +279,16 @@ public class PlacementAnswerTests
 		// The host refused the outcome and returned the row: the giver has the item again and the receiver's copy is gone.
 		Assert.Contains(characters.GetHostCharacterData()!.Items, i => i.InstanceId == 42);
 		Assert.DoesNotContain(characters.GetSavedCharacter(GuestId)!.Items, i => i.InstanceId == 42);
-		Assert.Equal(2, KernelEvents(received).Count(e => e.Kind == WireEventKind.PlayerInventoryTransfer));
+		var transfers = TransferResults(received);
+		Assert.Equal(2, transfers.Count);
+		Assert.Equal(PlayerInventoryDestination.Container, transfers[0].Destination);
+		Assert.Equal(containerId, transfers[0].TargetParentItemId);
+		Assert.True(transfers[1].Returned);
+		Assert.All(transfers, transfer =>
+		{
+			Assert.Equal("Clean water", transfer.Item!.Label);
+			Assert.Equal(6, transfer.Item.ColorSwatch);
+		});
 	}
 
 	/// <summary>
@@ -394,11 +406,28 @@ public class PlacementAnswerTests
 		Assert.True(line.Length < 400, $"the host's line kept {line.Length} characters of a member-authored reason");
 	}
 
-	/// <summary>
-	/// The two transfer flags must SURVIVE the kernel boundary: the host builds the message, but the receiving
-	/// client is fed the reconstructed one from the committed event. A flag dropped here is a branch that never
-	/// runs in production (the review's blocker), so the projection is pinned directly.
-	/// </summary>
+	[Fact]
+	public void WorldDrop_ProjectsTheLabelAndSwatchToTheRecipient()
+	{
+		var (host, guest, _) = CreateSession();
+		var authority = new PlayerInteractionResultAuthority(host.Services.GetRequiredService<ItemKernelAuthority>());
+		var item = Item(42, "bandage", slot: -1);
+		item.Label = "Reserve";
+		item.ColorSwatch = 7;
+		PlayerInventoryTransferMsg? drop = null;
+		guest.Services.GetRequiredService<IPlayerInteractionControl>().TransferReceived += message => drop = message;
+
+		Assert.True(authority.TryRecordPlayerInventoryTransfer(HostId, 0, GuestId, PlayerInteractionKernelCodec.FromCharacterItem(item),
+			0, PlayerInventoryDestination.Drop, false, false, out _, out _));
+
+		Assert.NotNull(drop);
+		Assert.Equal(PlayerInventoryDestination.Drop, drop.Destination);
+		Assert.Equal(42UL, drop.Item!.InstanceId);
+		Assert.Equal("Reserve", drop.Item.Label);
+		Assert.Equal(7, drop.Item.ColorSwatch);
+	}
+
+	/// <summary>Both placement flags reach the local body through the committed transfer event.</summary>
 	[Fact]
 	public void TheTransferFlags_SurviveTheKernelProjection()
 	{

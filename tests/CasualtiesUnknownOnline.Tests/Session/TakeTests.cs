@@ -48,9 +48,13 @@ public class TakeTests
 	[Fact]
 	public void Guest_TakeResult_ProjectsTransferEventOnBothParticipants()
 	{
-		var (host, guest, received) = CreateSession();
+		var (host, guest, _) = CreateSession();
 		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
-		characters.SaveHostCharacterData(Snapshot(HostId, conscious: false, Item(42)));
+		var bag = Item(42, "backpack");
+		bag.Label = "Medical kit";
+		bag.ColorSwatch = 7;
+		bag.Contents = [new CharacterItemMsg { InstanceId = 43, ItemId = "bandage", Label = "Sterile", ColorSwatch = 3 }];
+		characters.SaveHostCharacterData(Snapshot(HostId, conscious: false, bag));
 		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true));
 
 		PlayerInventoryTransferMsg? hostTransfer = null;
@@ -67,6 +71,19 @@ public class TakeTests
 		Assert.NotNull(guestTransfer);
 		Assert.Equal(HostId, guestTransfer!.FromSteamId);
 		Assert.Equal(GuestId, guestTransfer.ToSteamId);
+		CheckBag(hostTransfer.Item);
+		CheckBag(guestTransfer.Item);
+
+		static void CheckBag(CharacterItemMsg? received)
+		{
+			Assert.NotNull(received);
+			Assert.Equal("Medical kit", received.Label);
+			Assert.Equal(7, received.ColorSwatch);
+			var child = Assert.Single(received.Contents);
+			Assert.Equal(43UL, child.InstanceId);
+			Assert.Equal("Sterile", child.Label);
+			Assert.Equal(3, child.ColorSwatch);
+		}
 	}
 
 	[Fact]

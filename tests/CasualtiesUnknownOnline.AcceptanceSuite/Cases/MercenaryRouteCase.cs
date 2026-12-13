@@ -16,6 +16,7 @@ internal sealed class MercenaryRouteCase : AcceptanceCase
 		var member = await context.Session.SingleMemberIdAsync(cancellationToken).ConfigureAwait(false)
 			?? throw new AssertionException("the scanner case requires one member");
 		context.UseMember(member);
+		context.Note(await context.Session.RestartRunAsync(cancellationToken).ConfigureAwait(false));
 		await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);
 		await context.WaitForMemberBodyAsync(cancellationToken).ConfigureAwait(false);
 		context.Note(await context.Session.BringTheMemberBesideTheHostAsync(Name, cancellationToken,

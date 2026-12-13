@@ -58,9 +58,11 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
 - At `biomeDepth == 10` the trigger flips to `position.y > halfHeight - 5f` (`:1138`).
 - With `mercscarf` in the body (`FindByIdThorough("mercscarf")`) the run ends in `MercEnding()` (`:1147`); otherwise the
   `SurfaceBreachCutscene()` plays and then `RegenerateWorld(false)` (`:1205`) — the lab, not the credits.
-- CUO keeps one shared set of six chip sites. The crafter spends the native materials and rolls their own
-  intelligence check (`Recipes.cs:4267-4307`, `Recipe.TryMake`, `RecipeResult.SpawnResult`). Failure consumes the
-  ingredients and leaves the ordinary exit available. The scanner alone never grants a Merc ending.
+- CUO keeps one shared set of six chip sites. The Merc recipe is known at INT 18; its native result check
+  (`RecipeUnlockTable.cs:142-162`, `RecipeResult.cs:11-23`) still produces a scarf at INT 17, with reduced
+  condition on the low roll. At INT 16 or lower, that 50% roll can consume all eight materials without a
+  scarf; INT 15 also takes the native injury branch. A failed craft leaves the ordinary exit available.
+  The scanner alone never grants a Merc ending.
 - When the host reaches the exit, any living player in this world can supply the scarf. Held and worn items and
   their direct contents count (`Body.cs:589-633`). A dropped scarf or an absent player's inventory cannot qualify.
   A dead host can observe a living member cross the same threshold. The host commits one branch before playback.

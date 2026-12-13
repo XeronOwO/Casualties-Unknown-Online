@@ -204,7 +204,9 @@ internal static class SnbtCompletion
 
 			return scalar.Kind switch
 			{
-				ItemStateValueKind.Number => value is SnbtInteger or SnbtFloat,
+				ItemStateValueKind.Float => ItemStateScalarShape.TryFloat(value, out _),
+				ItemStateValueKind.NonNegativeFloat => ItemStateScalarShape.TryFloat(value, out _, nonNegative: true),
+				ItemStateValueKind.Integer => ItemStateScalarShape.TryInt32(value, out _),
 				ItemStateValueKind.Bool => value is SnbtBool or SnbtInteger { Value: 0 or 1 },
 				ItemStateValueKind.String => value is SnbtString s && (scalar.Choices is null || scalar.Choices.Contains(s.Value)),
 				_ => false,
@@ -225,12 +227,23 @@ internal static class SnbtCompletion
 				if (!_seen.Contains(key.Name) && key.Name.StartsWith(partial, StringComparison.OrdinalIgnoreCase))
 				{
 					var name = SnbtWriter.KeyNeedsQuotes(key.Name) ? SnbtWriter.Write(new SnbtString(key.Name)) : key.Name;
-					keys.Add(new SnbtCompletionFragment(separator + name + ":", key.Description));
+					keys.Add(KeyFragment(separator + name + ":", key));
 				}
 			}
 
 			return keys;
 		}
+
+		private static SnbtCompletionFragment KeyFragment(string text, ItemStateKeyShape key) =>
+			new SnbtCompletionFragment(text, key.HintKey ?? key.Shape switch
+			{
+				ItemStateScalarShape { Kind: ItemStateValueKind.Float } => "item.hint.number",
+				ItemStateScalarShape { Kind: ItemStateValueKind.Integer } => "item.hint.integer",
+				ItemStateScalarShape { Kind: ItemStateValueKind.Bool } => "item.hint.boolean",
+				ItemStateScalarShape { Kind: ItemStateValueKind.String } => "item.hint.string",
+				ItemStateListShape { Element: ItemStateScalarShape { Kind: ItemStateValueKind.String } } => "item.hint.strings",
+				_ => null,
+			});
 
 		internal IReadOnlyList<SnbtCompletionFragment> AfterValue()
 		{

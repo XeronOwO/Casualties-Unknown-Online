@@ -212,6 +212,28 @@ public class ModConsoleCommandTests
 	}
 
 	[Fact]
+	public void FailedBind_WithdrawsLocalAndRelayedCommandsAndReleasesAllNames()
+	{
+		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		var console = host.Services.GetRequiredService<ICommandControl>();
+		var registry = host.Services.GetRequiredService<ConsoleCommandRegistry>();
+		Assert.DoesNotContain(registry.All, command => command.OwnerModId == TestBindFailingMod.Id);
+		Assert.False(console.TryExecute("/" + TestBindFailingMod.LocalCommand));
+		Assert.False(console.TryExecute("/" + TestBindFailingMod.RelayAlias));
+
+		var guestConsole = guest.Services.GetRequiredService<ICommandControl>();
+		var relay = guest.Services.GetRequiredService<CommandRelayHub>();
+		Assert.True(relay.Submit(new(TestBindFailingMod.Id, TestBindFailingMod.RelayCommand, TestBindFailingMod.RelayAlias), []));
+		Assert.Equal("console.command.relay_not_hosted", guestConsole.Lines[^1].Key);
+
+		var commands = CommandMod(host).Context!.ConsoleCommands;
+		Assert.True(commands.Register(new ConsoleCommandDefinition(TestBindFailingMod.RelayCommand, "Replacement",
+			_ => ConsoleAnswer.Ok("reclaimed"), aliases: [TestBindFailingMod.RelayAlias, TestBindFailingMod.LocalCommand])));
+		Assert.True(console.TryExecute("/" + TestBindFailingMod.RelayAlias));
+		Assert.Equal("reclaimed", console.Lines[^1].Text);
+	}
+
+	[Fact]
 	public void RepeatedAliasIsRefusedBeforeItClaimsAnyRegistrySlot()
 	{
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);

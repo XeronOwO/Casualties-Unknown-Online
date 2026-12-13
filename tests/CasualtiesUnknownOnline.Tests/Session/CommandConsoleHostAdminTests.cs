@@ -1,5 +1,7 @@
+using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
+using CasualtiesUnknownOnline.Runtime.Session.Permissions;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -15,6 +17,62 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 [Trait("Category", "Integration")]
 public class CommandConsoleHostAdminTests
 {
+	[Theory]
+	[InlineData("kick")]
+	[InlineData("ban")]
+	[InlineData("op")]
+	[InlineData("deop")]
+	[InlineData("deaths")]
+	public void AmbiguousNamesNeverPickTheFirstMember(string verb)
+	{
+		using var w = ItemSimWorld.Create();
+		var console = w.Host.Services.GetRequiredService<ICommandControl>();
+		var completion = w.Host.Services.GetRequiredService<ICommandCompletionSource>();
+		foreach (var member in w.Host.Session.Members)
+		{
+			member.DisplayName = member.SteamId == w.G1.SteamId ? " Kim " : "kim";
+		}
+
+		var choices = completion.Suggest($"/{verb} ki");
+		Assert.Equal(["2001", "3001"], choices.Select(s => s.Text).OrderBy(id => id));
+		Assert.All(choices, s => Assert.Contains(s.Text, s.DisplayText));
+		Assert.True(console.TryExecute($"/{verb} Kim"));
+		Assert.Equal("console.chat.ambiguous", console.Lines[^1].Key);
+		Assert.True(console.TryExecute($"/{verb} 2001 extra"));
+		Assert.Equal("console.hint.usage", console.Lines[^1].Key);
+		Assert.Empty(w.Host.Services.GetRequiredService<CheatPermissions>().Granted);
+		Assert.Empty(w.Host.Services.GetRequiredService<IHostBanService>().BannedSteamIds);
+		Assert.Equal(2, w.Host.Session.Members.Count());
+	}
+
+	[Fact]
+	public void QuotedNamesAndNumericNamesRoundTripThroughCompletion()
+	{
+		using var w = ItemSimWorld.Create();
+		var editor = w.Host.Services.GetRequiredService<ConsoleInputSession>();
+		var permissions = w.Host.Services.GetRequiredService<CheatPermissions>();
+		foreach (var member in w.Host.Session.Members)
+		{
+			member.DisplayName = member.SteamId == w.G1.SteamId ? "[Kim" : "2001";
+		}
+
+		editor.Open();
+		editor.SetInput("  /o");
+		Assert.True(editor.CycleCompletion());
+		Assert.Equal("  /op", editor.Input);
+		editor.InsertText(" [K");
+		Assert.True(editor.CycleCompletion());
+		Assert.Equal("  /op \"[Kim\"", editor.Input);
+		Assert.True(editor.Submit());
+		Assert.True(permissions.IsGranted(w.G1.SteamId));
+		editor.SetInput("/op 2001");
+		var choice = Assert.Single(editor.LiveSuggestions, s => s.Text == "3001");
+		Assert.Contains("2001", choice.DisplayText);
+		Assert.True(editor.AcceptSuggestion(choice));
+		Assert.True(editor.Submit());
+		Assert.True(permissions.IsGranted(w.G2.SteamId));
+	}
+
 	[Fact]
 	public void HostOnlyCommand_IsRefusedForGuest()
 	{

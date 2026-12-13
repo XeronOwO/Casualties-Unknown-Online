@@ -107,17 +107,17 @@ internal static class FakeItemState
 	/// <summary>The schema for one capture, in the shape the console completion walks.</summary>
 	internal static ItemStateSchema Schema(CharacterItemMsg capture) =>
 		new(new ItemStateCompoundShape([
-			new ItemStateKeyShape("Condition", new ItemStateScalarShape(ItemStateValueKind.Number), "0 or more"),
-			new ItemStateKeyShape("Favourited", new ItemStateScalarShape(ItemStateValueKind.Bool)),
+			new ItemStateKeyShape("Condition", new ItemStateScalarShape(ItemStateValueKind.NonNegativeFloat), "item.hint.condition"),
+			new ItemStateKeyShape("Favourited", new ItemStateScalarShape(ItemStateValueKind.Bool), "item.hint.favourited"),
 			new ItemStateKeyShape("Liquids", new ItemStateListShape(new ItemStateCompoundShape([
-				new ItemStateKeyShape("LiquidId", new ItemStateScalarShape(ItemStateValueKind.String, LiquidIds), "the game's own liquid id"),
-				new ItemStateKeyShape("Amount", new ItemStateScalarShape(ItemStateValueKind.Number), "millilitres"),
-			]))),
+				new ItemStateKeyShape("LiquidId", new ItemStateScalarShape(ItemStateValueKind.String, LiquidIds), "item.hint.liquid_id"),
+				new ItemStateKeyShape("Amount", new ItemStateScalarShape(ItemStateValueKind.NonNegativeFloat), "item.hint.amount"),
+			])), "item.hint.liquids"),
 			new ItemStateKeyShape("Components", new ItemStateCompoundShape(
 				[.. capture.Components.Select(component => new ItemStateKeyShape(
 					component.TypeName,
 					new ItemStateCompoundShape([.. component.Fields.Select(FieldShape)]),
-					$"the {component.TypeName} component"))])),
+					"item.hint.component"))]), "item.hint.components"),
 		]));
 
 	/// <summary>The schema for a definition, or null when this build does not know it.</summary>
@@ -157,7 +157,7 @@ internal static class FakeItemState
 			}
 		}
 
-		if (!compound.TryGet("Condition", out var conditionValue) || !TryNumber(conditionValue, out var condition) || condition < 0f)
+		if (!compound.TryGet("Condition", out var conditionValue) || !ItemStateScalarShape.TryFloat(conditionValue, out var condition, nonNegative: true))
 		{
 			refusal = "Condition takes a number 0 or more.";
 			return false;
@@ -209,7 +209,7 @@ internal static class FakeItemState
 		{
 			if (list.Items[i] is not SnbtCompound stack
 				|| !stack.TryGet("LiquidId", out var idValue) || idValue is not SnbtString id
-				|| !stack.TryGet("Amount", out var amountValue) || !TryNumber(amountValue, out var amount) || amount < 0f)
+				|| !stack.TryGet("Amount", out var amountValue) || !ItemStateScalarShape.TryFloat(amountValue, out var amount, nonNegative: true))
 			{
 				refusal = $"Liquids[{i}] is not {{LiquidId:'water',Amount:500}}.";
 				return false;
@@ -309,11 +309,11 @@ internal static class FakeItemState
 		bound = new ComponentFieldMsg { Name = field.Name, Kind = field.Kind };
 		switch (field.Kind)
 		{
-			case SaveableFieldKind.Float when TryNumber(value, out var number):
+			case SaveableFieldKind.Float when ItemStateScalarShape.TryFloat(value, out var number):
 				bound.FloatValue = number;
 				return true;
-			case SaveableFieldKind.Int when value is SnbtInteger integer:
-				bound.IntValue = (int)integer.Value;
+			case SaveableFieldKind.Int or SaveableFieldKind.Enum when ItemStateScalarShape.TryInt32(value, out var integer):
+				bound.IntValue = integer;
 				return true;
 			case SaveableFieldKind.Bool when TryFlag(value, out var flag):
 				bound.BoolValue = flag;
@@ -355,11 +355,12 @@ internal static class FakeItemState
 	private static ItemStateKeyShape FieldShape(ComponentFieldMsg field) =>
 		new(field.Name, field.Kind switch
 		{
+			SaveableFieldKind.Int or SaveableFieldKind.Enum => new ItemStateScalarShape(ItemStateValueKind.Integer),
 			SaveableFieldKind.Bool => new ItemStateScalarShape(ItemStateValueKind.Bool),
 			SaveableFieldKind.String => new ItemStateScalarShape(ItemStateValueKind.String),
 			SaveableFieldKind.StringList => new ItemStateListShape(new ItemStateScalarShape(ItemStateValueKind.String)),
-			_ => new ItemStateScalarShape(ItemStateValueKind.Number),
-		}, "a captured field");
+			_ => new ItemStateScalarShape(ItemStateValueKind.Float),
+		});
 
 	private static ComponentStateMsg BatteryComponent(float charge, bool on) => new()
 	{
@@ -370,22 +371,6 @@ internal static class FakeItemState
 			new ComponentFieldMsg { Name = On, Kind = SaveableFieldKind.Bool, BoolValue = on },
 		],
 	};
-
-	private static bool TryNumber(SnbtValue value, out float number)
-	{
-		switch (value)
-		{
-			case SnbtInteger integer when integer.Value is >= int.MinValue and <= int.MaxValue:
-				number = (int)integer.Value;
-				return true;
-			case SnbtFloat single:
-				number = (float)single.Value;
-				return true;
-			default:
-				number = 0f;
-				return false;
-		}
-	}
 
 	private static bool TryFlag(SnbtValue value, out bool flag)
 	{

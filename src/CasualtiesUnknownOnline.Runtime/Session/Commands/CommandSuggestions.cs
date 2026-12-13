@@ -16,26 +16,30 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// </summary>
 internal static class CommandSuggestions
 {
-	/// <summary>Every way an operator may name a session member, suggested with the form they can type back.</summary>
+	/// <summary>One row per connected peer. A display name is useful only when typing it would select this peer.</summary>
 	internal static IReadOnlyList<CommandSuggestion> Members(ISessionControl session, string prefix)
 	{
+		var peers = CommandMemberTargets.Peers(session).ToArray();
 		var result = new List<CommandSuggestion>();
-		foreach (var member in session.Members)
+		foreach (var member in peers)
 		{
-			if (!string.IsNullOrWhiteSpace(member.DisplayName)
-				&& member.DisplayName.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-			{
-				result.Add(new CommandSuggestion(member.DisplayName, CommandSuggestionHint.MemberName));
-			}
-
+			var name = member.DisplayName.Trim();
+			var byName = name.Length > 0 && name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
 			var decimalId = member.SteamId.ToString(CultureInfo.InvariantCulture);
-			if (decimalId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-			{
-				result.Add(new CommandSuggestion(decimalId, CommandSuggestionHint.SteamId));
-			}
-
 			var hexId = "0x" + member.SteamId.ToString("X", CultureInfo.InvariantCulture);
-			if (hexId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+			if (byName && !CommandMemberTargets.TryParseSteamId(name, out _)
+				&& !name.Any(char.IsControl) && !peers.Any(p => p != member && CommandMemberTargets.SameName(p.DisplayName, name)))
+			{
+				result.Add(new CommandSuggestion(name, CommandSuggestionHint.MemberName));
+			}
+			else if (byName || decimalId.StartsWith(prefix, StringComparison.Ordinal))
+			{
+				result.Add(new CommandSuggestion(decimalId, CommandSuggestionHint.SteamId)
+				{
+					DisplayText = name.Length == 0 ? decimalId : $"{decimalId} ({name})",
+				});
+			}
+			else if (hexId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
 			{
 				result.Add(new CommandSuggestion(hexId, CommandSuggestionHint.SteamIdHex));
 			}

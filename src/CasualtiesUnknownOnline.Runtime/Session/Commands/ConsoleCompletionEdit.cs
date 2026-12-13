@@ -10,7 +10,7 @@ internal readonly record struct ConsoleCompletionEdit(string Text, int Cursor)
 		var partial = CommandLineTokenizer.CurrentToken(text.Substring(0, cursor));
 		var candidate = suggestion.Text;
 		var replacement = suggestion.Verbatim ? candidate
-			: partial.Start == 0 && text.StartsWith("/", StringComparison.Ordinal)
+			: partial.Text.StartsWith("/", StringComparison.Ordinal) && string.IsNullOrWhiteSpace(text.Substring(0, partial.Start))
 				? candidate.StartsWith("/", StringComparison.Ordinal) ? candidate : "/" + candidate
 				: CommandLineTokenizer.QuoteIfNeeded(candidate);
 

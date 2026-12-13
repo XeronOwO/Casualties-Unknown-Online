@@ -43,6 +43,8 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 
 	public bool IsOpen { get; private set; }
 
+	public event Action? Closed;
+
 	public string Input => _editor.Input;
 
 	public int Cursor => _editor.Cursor;
@@ -75,7 +77,7 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 	public IReadOnlyList<CommandSuggestion> DisplaySuggestions => _historyIndex >= 0 || HasSelection
 		? [] : _cycle.Count > 0 ? _cycle : LiveSuggestions;
 
-	public CommandHint? Hint => IsOpen && !HasSelection && _historyIndex < 0 ? _completion.GetHint(Prefix) : null;
+	public CommandHint? Hint => IsOpen && !HasSelection && _historyIndex < 0 ? _completion.GetHint(Input, Cursor) : null;
 
 	public void Open(bool plainChat = false)
 	{
@@ -90,9 +92,14 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 
 	public void Close()
 	{
+		var wasOpen = IsOpen;
 		IsOpen = false;
 		SetInput("");
 		_editHistory.Clear();
+		if (wasOpen)
+		{
+			Closed?.Invoke();
+		}
 	}
 
 	public void SetInput(string value, int? cursor = null)
@@ -105,6 +112,8 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 
 	public void SetCursor(int position) => Navigate(() => _editor.SetCursor(position));
 
+	public int CursorAtX(float x, Func<int, float> measurePrefix) => _editor.CursorAtX(x, measurePrefix);
+
 	public void SelectAll() => Navigate(_editor.SelectAll);
 
 	public void SetSelection(int start, int end) => Navigate(() => _editor.SetSelection(start, end));
@@ -113,9 +122,9 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 
 	public void MoveCursorRight(bool extendSelection = false) => Navigate(() => _editor.MoveCursorRight(extendSelection));
 
-	public void MoveWordLeft() => Navigate(_editor.MoveWordLeft);
+	public void MoveWordLeft(bool extendSelection = false) => Navigate(() => _editor.MoveWordLeft(extendSelection));
 
-	public void MoveWordRight() => Navigate(_editor.MoveWordRight);
+	public void MoveWordRight(bool extendSelection = false) => Navigate(() => _editor.MoveWordRight(extendSelection));
 
 	public void MoveHome(bool extendSelection = false) => Navigate(() => _editor.MoveHome(extendSelection));
 
@@ -132,10 +141,10 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 
 	public void InsertChar(char c)
 	{
-		if (IsOpen && !char.IsControl(c))
+		if (IsOpen && _editor.TryReadCharacter(c, out var text))
 		{
 			BeginEdit();
-			_editor.InsertChar(c);
+			_editor.InsertPreparedText(text);
 		}
 	}
 
@@ -147,9 +156,15 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 		}
 
 		// Paste stays a single editable line; clipboard line breaks never become extra submissions.
-		var singleLine = text.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' ');
+		var singleLine = _editor.PrepareInsertion(text.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ')
+			.Replace('\t', ' ').Replace('\u2028', ' ').Replace('\u2029', ' '));
+		if (singleLine.Length == 0)
+		{
+			return;
+		}
+
 		BeginEdit();
-		_editor.InsertText(singleLine);
+		_editor.InsertPreparedText(singleLine);
 	}
 
 	public bool DeleteSelection() => DeleteIf(HasSelection, _editor.DeleteSelection);
@@ -188,8 +203,13 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 			return false;
 		}
 
-		_control.TryExecute(text[0] == '/' ? Input.TrimStart() : text);
-		_history.Record(text);
+		var line = text[0] == '/' ? Input.TrimStart() : text;
+		if (!_control.TryExecute(line))
+		{
+			return false;
+		}
+
+		_history.Record(line);
 		SetInput("");
 		_editHistory.Clear();
 		return true;

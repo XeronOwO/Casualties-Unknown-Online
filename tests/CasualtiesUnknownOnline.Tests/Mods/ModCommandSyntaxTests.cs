@@ -152,9 +152,10 @@ public class ModCommandSyntaxTests
 		Assert.True(console.TryExecute("/cnote set Bob " + new string('x', ModCommandPolicy.MaxArgumentLength + 1)));
 		Assert.Equal("console.command.relay_arguments", console.Lines[^1].Key);
 		var relay = host.Services.GetRequiredService<CommandRelayHub>();
-		Assert.True(relay.AnswerOnHost("cnote", ["set", "Bob", "hello", "there"], GuestId, out var split));
+		var route = new CommandRelayHub.Route("test.commands", "cnote");
+		Assert.True(relay.AnswerOnHost(route, ["set", "Bob", "hello", "there"], GuestId, out var split));
 		Assert.Equal(ConsoleAnswerKind.Refusal, split.Kind);
-		Assert.True(relay.AnswerOnHost("cnote", ["unknown", "Bob", "hello"], GuestId, out var wrongWord));
+		Assert.True(relay.AnswerOnHost(route, ["unknown", "Bob", "hello"], GuestId, out var wrongWord));
 		Assert.Equal(ConsoleAnswerKind.Refusal, wrongWord.Kind);
 		Assert.Single(calls);
 	}

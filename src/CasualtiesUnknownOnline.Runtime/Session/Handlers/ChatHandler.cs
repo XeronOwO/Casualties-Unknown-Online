@@ -20,7 +20,8 @@ public sealed class ChatHandler(ILogger<ChatHandler> log, ChatChannel channel) :
 
 	protected override void Handle(ulong sender, ChatMsg msg, ISessionHandlerContext ctx)
 	{
-		if (!ChatPolicy.IsValid(msg.Text) || msg.SenderSteamId == 0)
+		if (!ctx.Session.SessionActive || !ChatPolicy.IsPeer(ctx.Session, sender)
+			|| !ChatPolicy.IsValid(msg.Text) || msg.SenderSteamId == 0)
 		{
 			_log.LogWarning("[Chat] dropping invalid line sender={Sender}.", msg.SenderSteamId);
 			return;
@@ -28,7 +29,7 @@ public sealed class ChatHandler(ILogger<ChatHandler> log, ChatChannel channel) :
 
 		// The host must never trust a payload that claims a different author than
 		// the transport sender — only the host relay reassigns the transport sender.
-		if (ctx.Session.Role == SessionRole.Host && msg.SenderSteamId != sender)
+		if (ctx.Session.Role == SessionRole.Host ? msg.SenderSteamId != sender : sender != ctx.Session.HostSteamId)
 		{
 			_log.LogWarning("[Chat] dropping spoofed line transport={Transport} claimed={Claimed}.", sender, msg.SenderSteamId);
 			return;
@@ -38,7 +39,7 @@ public sealed class ChatHandler(ILogger<ChatHandler> log, ChatChannel channel) :
 
 		if (ctx.Session.Role == SessionRole.Host)
 		{
-			channel.BroadcastChat(msg.SenderSteamId, msg);
+			channel.BroadcastChat(msg);
 		}
 
 		_log.LogInformation("[Chat] line sender={Sender} len={Length} role={Role}.", msg.SenderSteamId, msg.Text.Length, ctx.Session.Role);

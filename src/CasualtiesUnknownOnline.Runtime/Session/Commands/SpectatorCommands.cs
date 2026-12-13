@@ -32,7 +32,14 @@ internal sealed class SpectatorCommands(
 	private readonly ISpectatorControl? _spectator = spectator;
 	private readonly ILogger _log = log;
 
-	[ConsoleCommand("spectate", "Watch a teammate's body while in spectator mode (/gamemode spectator).", CommandPermission.Anyone, "/spectate <selector> | /spectate off | /spectate freefly on|off", CommandArgumentKind.Selector)]
+	private static IReadOnlyList<CommandSyntax> WatchSyntax { get; } =
+	[
+		new(CommandArgument.Literal("off")),
+		new(CommandArgument.Literal("freefly"), CommandArgument.Choice("state", "on", "off")),
+		new(CommandArgument.Value("target", CommandArgumentKind.Selector)),
+	];
+
+	[ConsoleCommand("spectate", "Watch a teammate's body while in spectator mode (/gamemode spectator).", CommandPermission.Anyone, "/spectate <selector> | /spectate off | /spectate freefly on|off", Syntax = nameof(WatchSyntax))]
 	internal ConsoleAnswer Spectate(IReadOnlyList<string> args)
 	{
 		if (_spectator is not { } spectator)
@@ -40,11 +47,6 @@ internal sealed class SpectatorCommands(
 			// The camera lives in the game adapter: a process without one has nothing to point, and saying so
 			// beats a command that looks like it worked.
 			return ConsoleAnswer.Refused("Watching is not available on this client: no game adapter is attached.", "spectator.answer.no_adapter");
-		}
-
-		if (args.Count < 2)
-		{
-			return ConsoleAnswer.Refused("Usage: /spectate <selector> | /spectate off | /spectate freefly on|off", "console.hint.usage");
 		}
 
 		if (string.Equals(args[1], "freefly", StringComparison.OrdinalIgnoreCase))

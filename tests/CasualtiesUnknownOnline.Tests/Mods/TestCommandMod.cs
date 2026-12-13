@@ -22,7 +22,7 @@ public sealed class TestCommandMod : ICuoMod
 
 	public List<(string Name, IReadOnlyList<string> Arguments, ulong Requester)> Executions { get; } = [];
 
-	public List<(string Name, IReadOnlyList<string> Arguments, ulong LocalSteamId)> ConsoleExecutions { get; } = [];
+	public List<ICommandInvocation> ConsoleExecutions { get; } = [];
 
 	public List<string> Completions { get; } = [];
 
@@ -129,25 +129,25 @@ public sealed class TestCommandMod : ICuoMod
 
 	private ConsoleAnswer ConsoleEcho(ICommandInvocation context)
 	{
-		ConsoleExecutions.Add((context.Name, [.. context.Arguments], context.LocalSteamId));
+		ConsoleExecutions.Add(context);
 		return ConsoleAnswer.Ok($"console:{string.Join(" ", context.Arguments)}");
 	}
 
 	private ConsoleAnswer ConsoleHost(ICommandInvocation context)
 	{
-		ConsoleExecutions.Add((context.Name, [.. context.Arguments], context.LocalSteamId));
+		ConsoleExecutions.Add(context);
 		return ConsoleAnswer.Ok($"host-only:{context.LocalSteamId}");
 	}
 
 	private ConsoleAnswer ConsoleRelay(ICommandInvocation context)
 	{
-		ConsoleExecutions.Add((context.Name, [.. context.Arguments], context.LocalSteamId));
+		ConsoleExecutions.Add(context);
 		return ConsoleAnswer.Ok("relayed hello", "test.commands.relay_answer", context.Arguments.Count > 0 ? context.Arguments[0] : string.Empty);
 	}
 
 	private ConsoleAnswer ConsoleResource(ICommandInvocation context)
 	{
-		ConsoleExecutions.Add((context.Name, [.. context.Arguments], context.LocalSteamId));
+		ConsoleExecutions.Add(context);
 		return ConsoleAnswer.Ok($"resource:{string.Join(" ", context.Arguments)}");
 	}
 }

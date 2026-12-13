@@ -162,6 +162,63 @@ public class ItemCompletionFlowTests
 	}
 
 	[Fact]
+	public void NumericStateSuggestions_StopAtInvalidValuesAcrossAllItemCommands()
+	{
+		var (host, _) = CreateSession();
+		var bottle = Item(4101, FakeItemState.WaterBottle, slot: 1);
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.True(kernel.TrySpawnCarried(HostId, bottle.InstanceId, bottle.ItemId, bottle, out _, out _));
+		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
+
+		foreach (var prefix in new[] { "/give waterbottle", "/summon item waterbottle player ", "/data merge id 4101 " })
+		{
+			Assert.Empty(completion.Suggest(prefix + "{Condition:-1"));
+			Assert.Empty(completion.Suggest(prefix + "{Condition:-1,F"));
+			Assert.Empty(completion.Suggest(prefix + "{Condition:2147483648L"));
+			Assert.Empty(completion.Suggest(prefix + "{Condition:1e39d"));
+			Assert.Empty(completion.Suggest(prefix + "{Liquids:[{Amount:-0.1f"));
+			Assert.Empty(completion.Suggest(prefix + "{Liquids:[{LiquidId:'water',Amount:-1}"));
+			Assert.Contains(completion.Suggest(prefix + "{Condition:0"), suggestion => suggestion.DisplayText == ",Favourited:");
+			Assert.Contains(completion.Suggest(prefix + "{Liquids:[{LiquidId:'water',Amount:0f"), suggestion => suggestion.DisplayText == "}");
+		}
+
+		Assert.Empty(completion.Suggest("/data modify id 4101 Liquids append {LiquidId:'water',Amount:-1"));
+		Assert.Empty(completion.Suggest("/give largebattery{Components:{BatteryItem:{charge:1e39d"));
+		Assert.Contains(completion.Suggest("/give largebattery{Components:{BatteryItem:{charge:-1.5"), suggestion => suggestion.DisplayText == ",on:");
+	}
+
+	[Theory]
+	[InlineData(SaveableFieldKind.Int, "-2147483648", true)]
+	[InlineData(SaveableFieldKind.Int, "2147483648L", false)]
+	[InlineData(SaveableFieldKind.Int, "2.0", false)]
+	[InlineData(SaveableFieldKind.Enum, "2147483647L", true)]
+	[InlineData(SaveableFieldKind.Enum, "-2147483649L", false)]
+	[InlineData(SaveableFieldKind.Enum, "1f", false)]
+	[InlineData(SaveableFieldKind.Float, "-3.4e38d", true)]
+	[InlineData(SaveableFieldKind.Float, "-3.5e38d", false)]
+	[InlineData(SaveableFieldKind.Float, "2147483648L", false)]
+	public void ComponentCompletion_ClosesOnlyWhenTheFieldCanBind(int kind, string literal, bool valid)
+	{
+		var capture = new CharacterItemMsg
+		{
+			Components = [new ComponentStateMsg { TypeName = "Meter", Fields = [new ComponentFieldMsg { Name = "reading", Kind = kind }] }],
+		};
+		var text = "{Condition:1,Favourited:false,Liquids:[],Components:{Meter:{reading:" + literal;
+		Assert.True(SnbtCompletion.TryFragments(text, FakeItemState.Schema(capture).Root, out _, out var fragments));
+		if (valid)
+		{
+			Assert.Equal("}", Assert.Single(fragments).Text);
+		}
+		else
+		{
+			Assert.Empty(fragments);
+		}
+
+		Assert.True(SnbtParser.TryParse(text + "}}}", out var document, out var error), error);
+		Assert.Equal(valid, FakeItemState.TryBind(capture, document, out _, out _));
+	}
+
+	[Fact]
 	public void ShallowMergeRequiresNestedReplacementsButGiveOverlaysFields()
 	{
 		var schema = FakeItemState.DefinitionSchema(FakeItemState.LargeBattery)!;

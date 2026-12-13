@@ -18,6 +18,29 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class CommandConsoleSpectatorTests
 {
 	[Fact]
+	public void CameraBranchesCompleteAndRejectUnexpectedArgumentsBeforeActing()
+	{
+		var stub = new StubSpectator { IsWatching = true };
+		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId, extraRegistrations: services => Register(services, stub));
+		var console = host.Services.GetRequiredService<ICommandControl>();
+		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
+		var choices = completion.Suggest("/spectate ");
+		Assert.Contains(choices, s => s.Text == "off");
+		Assert.Contains(choices, s => s.Text == "freefly");
+		Assert.Contains(choices, s => s.Text == "@a");
+		Assert.Equal("on", Assert.Single(completion.Suggest("/spectate FREEFLY on")).Text);
+		Assert.Equal("off", Assert.Single(completion.Suggest("/spectate freefly of")).Text);
+		foreach (var args in new[] { "freefly on extra", "off extra", "@s extra" })
+		{
+			Assert.True(console.TryExecute("/spectate " + args));
+			Assert.Equal("console.hint.usage", console.Lines[^1].Key);
+		}
+
+		Assert.True(stub.IsWatching);
+		Assert.Equal(0, stub.StopCalls);
+	}
+
+	[Fact]
 	public void Spectate_WithNoAdapter_AnswersThatWatchingIsUnavailable()
 	{
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);

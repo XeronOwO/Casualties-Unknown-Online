@@ -40,7 +40,8 @@ internal sealed class ConsoleCommandRelay(
 			return true;
 		}
 
-		if (command.OwnerModId is not { Length: > 0 } owner || !hub.Submit(owner, command.Name, arguments))
+		var alias = string.Equals(tokens[0], command.Name, StringComparison.OrdinalIgnoreCase) ? null : tokens[0];
+		if (command.OwnerModId is not { Length: > 0 } owner || !hub.Submit(new(owner, command.Name, alias), arguments))
 		{
 			lines.AddKeyedLine("console.command.relay_unavailable", "cannot reach the host", ConsoleLineKind.Error);
 		}
@@ -64,23 +65,27 @@ internal sealed class ConsoleCommandRelay(
 	/// the definition's own relay answer runs with that member as the requester, so its handler says "you" about the player who typed. Null means this side has no
 	/// such definition, and the caller answers with its own refusal.
 	/// </summary>
-	internal ConsoleAnswer? AnswerOnHost(string name, IReadOnlyList<string> arguments, ulong requester)
+	internal ConsoleAnswer? AnswerOnHost(CommandRelayHub.Route route, IReadOnlyList<string> arguments, ulong requester)
 	{
+		var name = route.Name;
 		var command = registry.Find(name);
-		if (command?.Contract is not { Scope: CommandScope.HostRelayed } contract)
+		if (command?.Contract is not { Scope: CommandScope.HostRelayed } || command.OwnerModId != route.ModId
+			|| !string.Equals(command.Name, name, StringComparison.OrdinalIgnoreCase)
+			|| (route.Alias is not null && (string.Equals(route.Alias, name, StringComparison.OrdinalIgnoreCase)
+				|| !ReferenceEquals(registry.Find(route.Alias), command))))
 		{
-			log.LogWarning("[Console] relayed /{Name} from {Requester} refused: no HostRelayed definition.", name, requester);
+			log.LogWarning("[Console] relayed {ModId}/{Name} from {Requester} refused: no matching HostRelayed definition.", route.ModId, name, requester);
 			return null;
 		}
 
-		if (contract.Permission == CommandPermission.HostOnly)
+		if (command.Permission == CommandPermission.HostOnly)
 		{
 			return ConsoleAnswer.Refused(ConsoleCommandAuthority.HostOnlyRefusal, "console.command.host_only");
 		}
 
 		// The cheat family is judged about the MEMBER who asked, by the host that is acting for them: a switch that is off or a roster that does not name them refuses
 		// here, and the handler never runs.
-		if (contract.Permission == CommandPermission.Cheat && refuseCheat(requester, command.Name) is { } cheatRefusal)
+		if (command.Permission == CommandPermission.Cheat && refuseCheat(requester, command.Name) is { } cheatRefusal)
 		{
 			log.LogInformation("[Console] relayed /{Name} from {Requester} refused by the cheat family.", name, requester);
 			return cheatRefusal;
@@ -98,9 +103,15 @@ internal sealed class ConsoleCommandRelay(
 			return ConsoleAnswer.Refused($"Usage: {command.Usage}", "console.hint.usage", command.Usage);
 		}
 
-		var tokens = new List<string>(arguments.Count + 1) { name };
-		tokens.AddRange(arguments);
-		return answer(requester, tokens);
+		try
+		{
+			return answer(requester, [route.Alias ?? name, .. arguments]);
+		}
+		catch (Exception exception)
+		{
+			log.LogError(exception, "[Console] relayed {ModId}/{Name} threw while executing.", route.ModId, name);
+			return ConsoleAnswer.Refused($"Command /{name} failed. See the log for details.", "console.command.failed", name);
+		}
 	}
 
 	/// <summary>

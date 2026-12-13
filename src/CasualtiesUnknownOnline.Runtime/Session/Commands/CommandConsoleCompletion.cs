@@ -50,8 +50,8 @@ internal sealed class CommandConsoleCompletion(
 {
 	private static readonly CommandSuggestion[] JsonSuggestions =
 	[
-		new("{}", CommandSuggestionHint.JsonEmpty),
-		new("{\"key\": \"value\"}", CommandSuggestionHint.JsonTemplate),
+		new("{}", CommandSuggestionHint.JsonEmpty, Verbatim: true),
+		new("{\"key\": \"value\"}", CommandSuggestionHint.JsonTemplate, Verbatim: true),
 	];
 
 	private readonly ConsoleCommandRegistry _commands = commands;
@@ -67,7 +67,8 @@ internal sealed class CommandConsoleCompletion(
 
 	internal IReadOnlyList<CommandSuggestion> Suggest(string input)
 	{
-		if (string.IsNullOrWhiteSpace(input))
+		input = input.TrimStart();
+		if (!input.StartsWith("/", StringComparison.Ordinal))
 		{
 			return [];
 		}
@@ -78,8 +79,7 @@ internal sealed class CommandConsoleCompletion(
 			return [];
 		}
 
-		var isCommand = input.StartsWith("/", StringComparison.Ordinal);
-		if (isCommand && tokens.Count == 1 && IsCommandTokenAtEnd(input, tokens[0]))
+		if (tokens.Count == 1 && IsCommandTokenAtEnd(input, tokens[0]))
 		{
 			var partial = tokens[0].Unquoted;
 			if (partial.StartsWith("/", StringComparison.Ordinal))
@@ -88,11 +88,6 @@ internal sealed class CommandConsoleCompletion(
 			}
 
 			return CommandSuggestions.CommandNames(_commands.All.Where(_authority.MayRun), partial, language);
-		}
-
-		if (!isCommand)
-		{
-			return [];
 		}
 
 		var command = FindCommand(tokens[0].Unquoted);
@@ -110,7 +105,7 @@ internal sealed class CommandConsoleCompletion(
 
 		if (command.Syntax.Count > 0)
 		{
-			return FromSyntax(command, [.. tokens.Skip(1).Take(argumentIndex - 1).Select(token => token.Unquoted)], current.Unquoted);
+			return FromSyntax(command, [.. tokens.Skip(1).Take(argumentIndex - 1).Select(token => token.Unquoted)], current.CompletionValue);
 		}
 
 		var isData = string.Equals(command.Name, "data", StringComparison.OrdinalIgnoreCase);
@@ -157,7 +152,7 @@ internal sealed class CommandConsoleCompletion(
 			return [];
 		}
 
-		var prefix = current.Unquoted;
+		var prefix = current.CompletionValue;
 		if (string.Equals(command.Name, "give", StringComparison.OrdinalIgnoreCase))
 		{
 			// The selector is optional: the first argument may already be an item, and the second may be `slot`.
@@ -206,13 +201,15 @@ internal sealed class CommandConsoleCompletion(
 	/// the line had been sent). Two cases are worth a line — an unknown verb, and a token nothing matches at a position the grammar expects something in; a line the
 	/// list already explains stays quiet, so the hint never competes with the candidates.
 	/// </summary>
-	internal CommandHint? GetHint(string input)
+	internal CommandHint? GetHint(string line, int? cursor)
 	{
-		if (string.IsNullOrWhiteSpace(input) || !input.StartsWith("/", StringComparison.Ordinal))
+		var fullLine = line.TrimStart();
+		if (!fullLine.StartsWith("/", StringComparison.Ordinal))
 		{
-			return null;
+			return LengthHint(fullLine);
 		}
 
+		var input = cursor is { } end && end < line.Length ? line.Substring(0, Math.Max(0, end)).TrimStart() : fullLine;
 		var tokens = CommandLineTokenizer.Tokenize(input);
 		if (tokens.Count == 0)
 		{
@@ -234,14 +231,14 @@ internal sealed class CommandConsoleCompletion(
 
 		if (command.Name == "msg" && tokens.Count > 1 && tokens[1].Start + tokens[1].Length < input.Length)
 		{
-			if (!PrivateChatCommands.Resolve(_session, tokens[1].Unquoted, out var target))
+			if (PrivateChatCommands.RecipientRefusal(_session, tokens[1].Unquoted, out var target) is { } refusal)
 			{
-				return new CommandHint("console.chat.ambiguous");
+				return new CommandHint(refusal.Key!);
 			}
 
-			return ChatPolicy.IsPeer(_session, target)
-				? new CommandHint("console.hint.private_to", PrivateChatCommands.Label(_session, target))
-				: new CommandHint(target != 0 && target == _session.LocalSteamId ? "console.chat.to_self" : "console.chat.unavailable");
+			var body = fullLine.Substring(tokens[1].Start + tokens[1].Length).TrimStart();
+			var label = CommandMemberTargets.ChatLabel(_session, target);
+			return LengthHint(body, label) ?? new CommandHint("console.hint.private_to", label);
 		}
 
 		var current = CommandLineTokenizer.CurrentToken(input);
@@ -270,6 +267,20 @@ internal sealed class CommandConsoleCompletion(
 		return null;
 	}
 
+	private static CommandHint? LengthHint(string text, string? recipient = null)
+	{
+		var length = text.TrimEnd().Length;
+		if (length < ChatPolicy.MaxLength - 20)
+		{
+			return null;
+		}
+
+		var prefix = recipient is null ? "" : $"{recipient}  ";
+		return length > ChatPolicy.MaxLength
+			? new CommandHint("console.hint.too_long", prefix, length, ChatPolicy.MaxLength)
+			: new CommandHint("console.hint.length", prefix, length, ChatPolicy.MaxLength);
+	}
+
 	private CommandDefinition? FindCommand(string name)
 	{
 		if (name.StartsWith("/", StringComparison.Ordinal))
@@ -291,7 +302,7 @@ internal sealed class CommandConsoleCompletion(
 		// The one argument kind that names commands is /help's: completing a hidden name there would leak the
 		// word the list just hid, so the authority filter applies to it too.
 		CommandArgumentKind.CommandName => CommandSuggestions.CommandNames(_commands.All.Where(_authority.MayRun), prefix, language),
-		CommandArgumentKind.PlayerOrSteamId when command?.Name == "msg" => PrivateChatCommands.Recipients(_session, prefix),
+		CommandArgumentKind.PlayerOrSteamId when command?.Name == "deaths" && _session.Role != SessionRole.Host => [],
 		CommandArgumentKind.PlayerOrSteamId => CommandSuggestions.Members(_session, prefix),
 		CommandArgumentKind.SteamId => CommandSuggestions.BannedSteamIds(_bans, prefix),
 		CommandArgumentKind.Selector => CommandSelectorSuggestions.Suggest(prefix),

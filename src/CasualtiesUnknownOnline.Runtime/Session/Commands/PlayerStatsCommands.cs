@@ -29,7 +29,9 @@ internal sealed class PlayerStatsCommands(
 	private readonly CharacterDataStore _characterData = characterData;
 	private readonly ILocalCharacterCapture _localCapture = localCapture;
 
-	[ConsoleCommand("deaths", "How many times a character has died in this run (your own, or another player's on the host).", CommandPermission.Anyone, "/deaths [<steamId|displayName>]", CommandArgumentKind.PlayerOrSteamId)]
+	private static IReadOnlyList<CommandSyntax> StatsSyntax { get; } = [new(CommandArgument.Value("member", CommandArgumentKind.PlayerOrSteamId).Optional())];
+
+	[ConsoleCommand("deaths", "How many times a character has died in this run (your own, or another player's on the host).", CommandPermission.Anyone, "/deaths [<steamId|displayName>]", Syntax = nameof(StatsSyntax))]
 	internal ConsoleAnswer Deaths(IReadOnlyList<string> args)
 	{
 		if (args.Count < 2)
@@ -48,9 +50,9 @@ internal sealed class PlayerStatsCommands(
 				"console.answer.deaths.host_only");
 		}
 
-		if (!CommandMemberTargets.TryResolve(_session, args[1], out var steamId))
+		if (CommandMemberTargets.Resolve(_session, args[1], out var steamId) is { } refusal)
 		{
-			return ConsoleAnswer.Refused($"Unknown member '{args[1]}'.", "admin.answer.unknown_member", args[1]);
+			return refusal;
 		}
 
 		var displayName = _session.Members.FirstOrDefault(member => member.SteamId == steamId)?.DisplayName ?? args[1];

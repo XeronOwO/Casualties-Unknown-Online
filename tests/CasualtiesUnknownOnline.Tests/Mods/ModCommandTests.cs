@@ -75,6 +75,31 @@ public class ModCommandTests
 	}
 
 	[Fact]
+	public void FailedSend_RefusesWithoutReservingASlotOrInvokingTheCallback()
+	{
+		var (host, guest, network) = TestNode.CreatePairWithNetwork(HostId, GuestId, LobbyId);
+		var commands = CommandMod(guest).Context!.Commands;
+		var refused = new List<IModCommandResult>();
+		network.SetFaults(GuestId, HostId, new LinkFaults { Down = true });
+		for (var i = 0; i < ModCommandPolicy.MaxPendingRequests; i++)
+		{
+			Assert.False(commands.TryExecute("echo", ["down"], refused.Add));
+		}
+
+		Assert.Empty(refused);
+		Assert.Empty(CommandMod(host).Executions);
+		network.ClearFaults(GuestId, HostId);
+		var accepted = new List<IModCommandResult>();
+		Assert.True(commands.TryExecute("echo", ["restored"], accepted.Add));
+		Assert.Equal("restored", Assert.Single(accepted).Output);
+
+		network.Advance(ModCommandPolicy.CommandRequestTimeoutMs);
+		guest.Services.GetRequiredService<ModService>().Update();
+		guest.Session.EndSession();
+		Assert.Empty(refused);
+	}
+
+	[Fact]
 	public void GuestHostAction_ExecutesOnHost_WithGuestAsRequester()
 	{
 		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
@@ -186,22 +211,55 @@ public class ModCommandTests
 		Assert.Empty(received);
 	}
 
-	[Fact]
-	public void ResultForUnknownRequestId_IsDropped()
+	[Theory]
+	[InlineData(42, null)]
+	[InlineData(0, "badalias")]
+	public void UnknownRegistryOrAliasOnModApiFrame_NeverInvokesAnApiHandler(int source, string? alias)
 	{
-		var (_, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
-
-		guest.Services.GetRequiredService<ModService>().FireModCommandResultReceived(HostId, new ModCommandResultMsg
+		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		var received = RecordInbound(guest);
+		host.Services.GetRequiredService<ModService>().FireModCommandRequestReceived(GuestId, new ModCommandRequestMsg
 		{
-			RequestId = 1234,
+			RequestId = 42,
+			ModId = "test.commands",
+			Name = "echo",
+			Alias = alias,
+			SourceKind = source,
+		});
+
+		Assert.Empty(CommandMod(host).Executions);
+		Assert.Empty(received);
+	}
+
+	[Fact]
+	public void ResultsForAnUnknownRequestNameOrRegistryDoNotConsumeThePendingCallback()
+	{
+		var (host, guest, network) = TestNode.CreatePairWithNetwork(HostId, GuestId, LobbyId);
+		var frames = RecordInbound(host);
+		network.SetFaults(HostId, GuestId, new LinkFaults { DelayMs = 20 });
+		var results = new List<IModCommandResult>();
+		Assert.True(CommandMod(guest).Context!.Commands.TryExecute("echo", ["correct"], results.Add));
+		var request = NetPacket.DecodePayload<ModCommandRequestMsg>(Assert.Single(frames).Frame);
+		var service = guest.Services.GetRequiredService<ModService>();
+
+		var result = new ModCommandResultMsg
+		{
+			RequestId = request.RequestId + 1,
 			ModId = "test.commands",
 			Name = "echo",
 			Success = true,
-			Output = "late",
-		});
-
-		// The frame is dropped by the mod domain — no pending callback exists to settle.
-		Assert.True(true);
+			Output = "unmatched",
+		};
+		service.FireModCommandResultReceived(HostId, result);
+		result.RequestId = request.RequestId;
+		result.Name = "hostaction";
+		service.FireModCommandResultReceived(HostId, result);
+		result.Name = "echo";
+		result.SourceKind = 42;
+		service.FireModCommandResultReceived(HostId, result);
+		Assert.Empty(results);
+		network.Advance(20);
+		Assert.Equal("correct", Assert.Single(results).Output);
 	}
 
 	[Fact]

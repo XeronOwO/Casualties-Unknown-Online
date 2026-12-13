@@ -84,8 +84,7 @@ internal static class CommandSuggestionHintText
 	};
 
 	/// <summary>
-	/// A mod's own sentence: <c>Args[0]</c> is its catalogue key and the rest are the values that sentence places. The row is rendered by the client that draws
-	/// it, in that client's language, exactly like a framework key.
+	/// A field or mod hint: <c>Args[0]</c> is its catalogue key and the rest are its format arguments.
 	/// </summary>
 	private static string? Keyed(OnlineUiContext ctx, CommandSuggestion suggestion)
 	{

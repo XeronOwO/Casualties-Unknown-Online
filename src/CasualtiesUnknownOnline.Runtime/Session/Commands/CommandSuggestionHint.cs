@@ -92,8 +92,7 @@ public enum CommandSuggestionHint
 	ItemState,
 
 	/// <summary>
-	/// A sentence from a MOD's own catalogue: <c>Args[0]</c> is the key, the rest are its arguments. The catalogue entry belongs to the mod that registered
-	/// the command, so the client that draws the row renders it in its own language exactly like a framework key.
+	/// A field or mod hint rendered by the reader's catalogue. <c>Args[0]</c> is the key, the rest are its arguments.
 	/// </summary>
 	KeyedText,
 }

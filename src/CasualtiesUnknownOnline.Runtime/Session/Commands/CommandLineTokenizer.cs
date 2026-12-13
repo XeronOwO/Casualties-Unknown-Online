@@ -17,6 +17,10 @@ public static class CommandLineTokenizer
 	{
 		/// <summary>The token text with one level of surrounding quotes removed.</summary>
 		public string Unquoted => Unquote(Text, Quoted);
+
+		/// <summary>Complete a partially quoted argument without accepting it as a finished token.</summary>
+		internal string CompletionValue => Quoted && Text[0] is '"' or '\'' && (Text.Length == 1 || Text[^1] != Text[0])
+			? Unquote(Text + Text[0], true) : Unquoted;
 	}
 
 	/// <summary>Splits a command line into raw tokens.</summary>
@@ -233,15 +237,26 @@ public static class CommandLineTokenizer
 
 	private static bool ContainsWhitespaceOrSpecial(string value)
 	{
+		var depth = 0;
 		foreach (var c in value)
 		{
 			if (char.IsWhiteSpace(c) || c is '"' or '\'' or '\\')
 			{
 				return true;
 			}
+
+			if (c is '[' or '{' or '(')
+			{
+				depth++;
+			}
+			else if (depth > 0 && c is ']' or '}' or ')')
+			{
+				depth--;
+			}
 		}
 
-		return false;
+		// An unclosed group would swallow the next argument; balanced structured values stay raw.
+		return depth != 0;
 	}
 
 	private static string Unquote(string text, bool hadQuote)

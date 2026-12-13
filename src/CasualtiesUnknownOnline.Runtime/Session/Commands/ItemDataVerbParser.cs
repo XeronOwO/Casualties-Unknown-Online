@@ -47,6 +47,23 @@ internal static class ItemDataVerbParser
 	internal static bool IsWriteVerb(string? verb) =>
 		verb?.ToLowerInvariant() is MergeOperation or ModifyOperation or RemoveOperation;
 
+	/// <summary>Only the state slot takes raw SNBT, never a quoted target, path, operation or insert index.</summary>
+	internal static bool EndsWithState(IReadOnlyList<string> arguments)
+	{
+		if (arguments.Count < 3 || !ItemDataQueryParser.TryParseTarget(arguments, 1, out _, out var next, out _))
+		{
+			return false;
+		}
+
+		return arguments[0].ToLowerInvariant() switch
+		{
+			MergeOperation => arguments.Count == next + 1,
+			ModifyOperation when arguments.Count >= next + 3 =>
+				arguments.Count == next + (string.Equals(arguments[next + 1], InsertOperation, StringComparison.OrdinalIgnoreCase) ? 4 : 3),
+			_ => false,
+		};
+	}
+
 	/// <summary><c>get</c>: a target and an OPTIONAL path that ends the line.</summary>
 	internal static bool TryParseGet(IReadOnlyList<string> tokens, out ItemDataGetRequest request, out GrantRefusal? error)
 	{
@@ -173,9 +190,16 @@ internal static class ItemDataVerbParser
 			return false;
 		}
 
-		if (!NbtPathParser.TryParse(tokens[next], out path, out var pathError))
+		// An omitted path reads the root; an explicit empty quoted token is not a key.
+		if (string.IsNullOrWhiteSpace(tokens[next]))
 		{
-			error = new GrantRefusal($"The path is not an NBT path: {pathError}", "data.syntax.path", tokens[next]);
+			error = new GrantRefusal("The path is not an NBT path: an empty key is not accepted", "data.syntax.path_empty_key", tokens[next], "1");
+			return false;
+		}
+
+		if (!NbtPathParser.TryParseDetailed(tokens[next], out path, out var pathError))
+		{
+			error = PathRefusal(tokens[next], pathError!);
 			return false;
 		}
 
@@ -187,6 +211,27 @@ internal static class ItemDataVerbParser
 		}
 
 		return true;
+	}
+
+	private static GrantRefusal PathRefusal(string path, NbtPathParser.SyntaxError error)
+	{
+		var text = $"The path is not an NBT path: {error.Text}";
+		var at = error.Position.ToString(CultureInfo.InvariantCulture);
+		return error.Issue switch
+		{
+			NbtPathParser.SyntaxIssue.LeadingIndex => new GrantRefusal(text, "data.syntax.path_leading_index", path, at),
+			NbtPathParser.SyntaxIssue.Key => new GrantRefusal(text, "data.syntax.path_key", path, at),
+			NbtPathParser.SyntaxIssue.EmptyKey => new GrantRefusal(text, "data.syntax.path_empty_key", path, at),
+			NbtPathParser.SyntaxIssue.QuotedKey => new GrantRefusal(text, "data.syntax.path_quoted_key", path, at),
+			NbtPathParser.SyntaxIssue.TrailingDot => new GrantRefusal(text, "data.syntax.path_trailing_dot", path, at),
+			NbtPathParser.SyntaxIssue.Separator => new GrantRefusal(text, "data.syntax.path_separator", path, at),
+			NbtPathParser.SyntaxIssue.Wildcard => new GrantRefusal(text, "data.syntax.path_wildcard", path, at),
+			NbtPathParser.SyntaxIssue.Filter => new GrantRefusal(text, "data.syntax.path_filter", path, at),
+			NbtPathParser.SyntaxIssue.Index => new GrantRefusal(text, "data.syntax.path_index", path, at),
+			NbtPathParser.SyntaxIssue.ClosingBracket => new GrantRefusal(text, "data.syntax.path_bracket", path, at),
+			NbtPathParser.SyntaxIssue.IndexRange => new GrantRefusal(text, "data.syntax.path_index_range", path, at),
+			_ => new GrantRefusal(text, "data.syntax.path", path, at),
+		};
 	}
 
 	private static GrantRefusal MissingUsage() => new GrantRefusal($"Usage: {Usage}", "console.hint.usage");

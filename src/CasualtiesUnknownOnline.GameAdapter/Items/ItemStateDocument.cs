@@ -115,8 +115,7 @@ internal static class ItemStateDocument
 
 		var snapshot = SnapshotOf(capture);
 		if (!compound.TryGet(ConditionKey, out var conditionValue)
-			|| !TryNumber(conditionValue, out var condition)
-			|| condition < 0f)
+			|| !ItemStateScalarShape.TryFloat(conditionValue, out var condition, nonNegative: true))
 		{
 			refusal = new GrantRefusal($"{ConditionKey} takes a number 0 or more — got {DescribeValue(compound, ConditionKey)}.", "item.answer.nonnegative", ConditionKey);
 			return false;
@@ -213,7 +212,7 @@ internal static class ItemStateDocument
 				return false;
 			}
 
-			if (!stack.TryGet(AmountKey, out var amountValue) || !TryNumber(amountValue, out var amount) || amount < 0f)
+			if (!stack.TryGet(AmountKey, out var amountValue) || !ItemStateScalarShape.TryFloat(amountValue, out var amount, nonNegative: true))
 			{
 				refusal = new GrantRefusal($"{path}.{AmountKey} takes a number 0 or more (millilitres) — 0 drops the stack.", "item.answer.liquid_amount", $"{path}.{AmountKey}");
 				return false;
@@ -354,16 +353,12 @@ internal static class ItemStateDocument
 		var path = $"{ComponentsKey}.{componentType}.{field.Name}";
 		switch (field.Kind)
 		{
-			case SaveableFieldKind.Float when TryNumber(value, out var number):
+			case SaveableFieldKind.Float when ItemStateScalarShape.TryFloat(value, out var number):
 				bound.FloatValue = number;
 				return true;
 
-			case SaveableFieldKind.Int when value is SnbtInteger integer && integer.Value is >= int.MinValue and <= int.MaxValue:
-				bound.IntValue = (int)integer.Value;
-				return true;
-
-			case SaveableFieldKind.Enum when value is SnbtInteger underlying && underlying.Value is >= int.MinValue and <= int.MaxValue:
-				bound.IntValue = (int)underlying.Value;
+			case SaveableFieldKind.Int or SaveableFieldKind.Enum when ItemStateScalarShape.TryInt32(value, out var integer):
+				bound.IntValue = integer;
 				return true;
 
 			case SaveableFieldKind.Bool when TryFlag(value, out var flag):
@@ -419,8 +414,8 @@ internal static class ItemStateDocument
 	{
 		var choices = LiquidChoices();
 		var stack = new ItemStateCompoundShape([
-			new ItemStateKeyShape(LiquidIdKey, new ItemStateScalarShape(ItemStateValueKind.String, choices), "the game's own liquid id"),
-			new ItemStateKeyShape(AmountKey, new ItemStateScalarShape(ItemStateValueKind.Number), "millilitres; 0 drops the stack"),
+			new ItemStateKeyShape(LiquidIdKey, new ItemStateScalarShape(ItemStateValueKind.String, choices), "item.hint.liquid_id"),
+			new ItemStateKeyShape(AmountKey, new ItemStateScalarShape(ItemStateValueKind.NonNegativeFloat), "item.hint.amount"),
 		]);
 
 		var componentKeys = new List<ItemStateKeyShape>(state.Components.Count);
@@ -429,17 +424,17 @@ internal static class ItemStateDocument
 			var fields = new List<ItemStateKeyShape>(component.Fields.Count);
 			foreach (var field in component.Fields)
 			{
-				fields.Add(new ItemStateKeyShape(field.Name, ShapeOf(field.Kind), KindLabel(field.Kind)));
+				fields.Add(new ItemStateKeyShape(field.Name, ShapeOf(field.Kind)));
 			}
 
-			componentKeys.Add(new ItemStateKeyShape(component.TypeName, new ItemStateCompoundShape(fields), $"the {component.TypeName} component"));
+			componentKeys.Add(new ItemStateKeyShape(component.TypeName, new ItemStateCompoundShape(fields), "item.hint.component"));
 		}
 
 		return new ItemStateSchema(new ItemStateCompoundShape([
-			new ItemStateKeyShape(ConditionKey, new ItemStateScalarShape(ItemStateValueKind.Number), "0 or more; the game destroys an item at 0 by its own rule"),
-			new ItemStateKeyShape(FavouritedKey, new ItemStateScalarShape(ItemStateValueKind.Bool)),
-			new ItemStateKeyShape(LiquidsKey, new ItemStateListShape(stack), "the container's stacks; empty for a container holding none"),
-			new ItemStateKeyShape(ComponentsKey, new ItemStateCompoundShape(componentKeys), "the captured component fields"),
+			new ItemStateKeyShape(ConditionKey, new ItemStateScalarShape(ItemStateValueKind.NonNegativeFloat), "item.hint.condition"),
+			new ItemStateKeyShape(FavouritedKey, new ItemStateScalarShape(ItemStateValueKind.Bool), "item.hint.favourited"),
+			new ItemStateKeyShape(LiquidsKey, new ItemStateListShape(stack), "item.hint.liquids"),
+			new ItemStateKeyShape(ComponentsKey, new ItemStateCompoundShape(componentKeys), "item.hint.components"),
 		]));
 	}
 
@@ -455,10 +450,11 @@ internal static class ItemStateDocument
 
 	private static ItemStateShape ShapeOf(int kind) => kind switch
 	{
+		SaveableFieldKind.Int or SaveableFieldKind.Enum => new ItemStateScalarShape(ItemStateValueKind.Integer),
 		SaveableFieldKind.Bool => new ItemStateScalarShape(ItemStateValueKind.Bool),
 		SaveableFieldKind.String => new ItemStateScalarShape(ItemStateValueKind.String),
 		SaveableFieldKind.StringList => new ItemStateListShape(new ItemStateScalarShape(ItemStateValueKind.String)),
-		_ => new ItemStateScalarShape(ItemStateValueKind.Number),
+		_ => new ItemStateScalarShape(ItemStateValueKind.Float),
 	};
 
 	private static Snapshot SnapshotOf(CharacterItemMsg capture) =>
@@ -488,28 +484,6 @@ internal static class ItemStateDocument
 				field.BoolValue,
 				field.StringValue,
 				[.. field.StringList]))]);
-
-	private static bool TryNumber(SnbtValue value, out float number)
-	{
-		number = 0f;
-		switch (value)
-		{
-			case SnbtInteger integer when integer.Value is >= int.MinValue and <= int.MaxValue:
-				number = (int)integer.Value;
-				return true;
-			case SnbtFloat single:
-				var narrowed = (float)single.Value;
-				if (float.IsNaN(narrowed) || float.IsInfinity(narrowed))
-				{
-					return false;
-				}
-
-				number = narrowed;
-				return true;
-			default:
-				return false;
-		}
-	}
 
 	private static bool TryFlag(SnbtValue value, out bool flag)
 	{

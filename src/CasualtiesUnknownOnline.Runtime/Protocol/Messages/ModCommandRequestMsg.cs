@@ -36,4 +36,8 @@ public sealed class ModCommandRequestMsg
 	/// </summary>
 	[ProtoMember(5)]
 	public int SourceKind { get; set; }
+
+	/// <summary>Console only: the alias as typed, in addition to the registered name.</summary>
+	[ProtoMember(6)]
+	public string? Alias { get; set; }
 }

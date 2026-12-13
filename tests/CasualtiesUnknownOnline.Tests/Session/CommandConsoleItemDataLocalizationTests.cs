@@ -41,6 +41,31 @@ public class CommandConsoleItemDataLocalizationTests
 	}
 
 	[Theory]
+	[InlineData("get id 4101 Liquids[]", "Liquids[]", 9, "不支持通配符 []")]
+	[InlineData("remove cursor Liquids[{LiquidId:'water'}]", "Liquids[{LiquidId:'water'}]", 9, "不支持过滤器")]
+	[InlineData("modify @s slot 1 Liquids[bad] set 1", "Liquids[bad]", 9, "列表索引必须是整数")]
+	[InlineData("get slot 1 Liquids[0", "Liquids[0", 10, "右方括号")]
+	[InlineData("remove id 4101 Liquids[2147483648]", "Liquids[2147483648]", 9, "列表索引超出整数范围")]
+	[InlineData("get @s [0]", "[0]", 1, "请先填写字段名")]
+	[InlineData("modify id 4101 Liquids. set 1", "Liquids.", 8, "结尾的点号")]
+	[InlineData("get slot 1 Liquids..Amount", "Liquids..Amount", 9, "需要填写字段名")]
+	[InlineData("remove id 4101 Liquids[0]Amount", "Liquids[0]Amount", 11, "应为“.”或“[”")]
+	[InlineData("get id 4101 Components.''", "Components.''", 12, "字段名不能为空")]
+	[InlineData("modify id 4101 \"\" set {}", "", 1, "字段名不能为空")]
+	[InlineData("get cursor Components.'A", "Components.'A", 14, "引号和转义字符")]
+	[InlineData("remove slot 1 Components.\"\\q\"", "Components.\"\\q\"", 15, "引号和转义字符")]
+	public void InvalidPathReportsItsOwnPositionAndLocalizedCorrectionWithoutWriting(string command, string path, int position, string expected)
+	{
+		var (console, local) = Scene();
+		var line = Run(console, "/data " + command);
+		Assert.Equal(ConsoleLineKind.Error, line.Kind);
+		Assert.Contains($"NBT 路径“{path}”第 {position} 个字符", line.Text);
+		Assert.Contains(expected, line.Text);
+		Assert.DoesNotContain("The path is not an NBT path", line.Text);
+		Assert.Empty(local.Written);
+	}
+
+	[Theory]
 	[InlineData("modify slot -1 Condition set 1f")]
 	[InlineData("merge id invalid {}")]
 	[InlineData("remove badtarget Condition")]

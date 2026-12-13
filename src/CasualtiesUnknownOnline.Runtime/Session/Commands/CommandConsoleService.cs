@@ -127,29 +127,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		_chat.MessageReceived += OnChatLine;
 		_chat.PrivateSendFailed += OnPrivateSendFailed;
 		_session.SessionEnded += ResetSessionState;
-		// The console is the player's surface for the save system's three answers: the
-		// cut the frame-end seam resolved (long after /save returned), the Continue
-		// click's own account, and the live-world half of a restore. All three are
-		// subscribable state, so the console renders them where the player is already
-		// reading — no polling and no second output buffer.
 		_reports.Attach(_saves, _restoreAudit, _startingSupplies, _itemStateSettlement, _playerInteraction, _worldSummon, _healReset, _hostRuleChanges);
-		// ...and for the one answer S4.3 added to the same story: what a player entering
-		// a world the world has no character for was handed (decision 179's rule — one
-		// notification, the account behind it).
-
-		// ...and the write verb's own answer, which cannot be the command's return
-		// value: the host judges a member's console write after the fact, so the
-		// verdict reaches the operator here, where they typed the command.
-
-		// ...and the answer to a member's /give, which the host authors: without this
-		// subscription a granted give would print nothing on the member's screen and a
-		// refused one would look like a line that did nothing.
-
-		// ...and the two answers the heal cheat verb prints where the player reads: the host's own
-		// sentence to a member's request, and the notice of a reset the host applied to THIS client's
-		// body (a member's reset arrives as an instruction, never as its own command's return).
-
-		// ...and the host's answer to a member's /gamerule, whose config write is the host's (never this client's).
 
 		// This class's own verbs plus every group the container hands over: the attribute scan is the
 		// registry's, and the LIST lives in ConsoleComposition, so a new verb family is one registration
@@ -187,7 +165,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 
 	public IReadOnlyList<CommandSuggestion> Suggest(CommandArgumentKind kind, string prefix) => _completion.Suggest(kind, prefix);
 
-	public CommandHint? GetHint(string input) => _completion.GetHint(input);
+	public CommandHint? GetHint(string input, int? cursor = null) => _completion.GetHint(input, cursor);
 
 	public bool TryExecute(string input)
 	{
@@ -202,10 +180,24 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 			return ExecuteCommand(text.Substring(1));
 		}
 
-		if (!_chat.TrySend(text.TrimEnd()))
+		if (!_chat.TrySend(text, out var failed))
 		{
-			AddKeyedLine("console.chat.not_sent", "Message was not sent (session inactive or invalid text).", ConsoleLineKind.Error);
+			if (ChatPolicy.IsValid(text.TrimEnd()))
+			{
+				AddKeyedLine("console.chat.not_sent", "Message not sent. Check your connection.", ConsoleLineKind.Error);
+			}
+			else
+			{
+				PrintRefusal(PrivateChatCommands.InvalidMessage());
+			}
+
 			return false;
+		}
+
+		if (failed > 0)
+		{
+			AddKeyedLine("console.chat.partial", $"Could not send to {failed} players.", ConsoleLineKind.Error,
+				failed.ToString(CultureInfo.InvariantCulture));
 		}
 
 		return true;
@@ -265,7 +257,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		{
 			var usage = CommandDescriptions.UsageOf(_localization, command);
 			AddKeyedLine("console.hint.usage", $"Usage: {usage}", ConsoleLineKind.Error, usage);
-			return true;
+			return command.Name != "msg";
 		}
 
 		// A member's HostRelayed command runs on the HOST: this line goes over the wire, and the answer prints here when it arrives (user direction 2026-10-30:
@@ -311,13 +303,14 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 				}
 			}
 
-			return true;
+			// A private line has no history entry. Leave a refused message in the editor for correction.
+			return command.Name != "msg" || answer.Kind != ConsoleAnswerKind.Refusal;
 		}
 		catch (Exception ex)
 		{
 			_log.LogError(ex, "[Command] {Name} threw while executing.", command.Name);
 			AddKeyedLine("console.command.failed", $"Command /{command.Name} failed. See the log for details.", ConsoleLineKind.Error, command.Name);
-			return true;
+			return command.Name != "msg";
 		}
 	}
 
@@ -428,7 +421,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		if (line.RecipientSteamId != 0)
 		{
 			var outgoing = line.SenderSteamId == _session.LocalSteamId;
-			var peer = PrivateChatCommands.Label(_session, outgoing ? line.RecipientSteamId : line.SenderSteamId);
+			var peer = CommandMemberTargets.ChatLabel(_session, outgoing ? line.RecipientSteamId : line.SenderSteamId);
 			if (outgoing)
 			{
 				AddKeyedLine("console.chat.outgoing", $"[To {peer}] {line.Text}", ConsoleLineKind.Private, peer, line.Text);
@@ -447,16 +440,8 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 			return;
 		}
 
-		foreach (var member in _session.Members)
-		{
-			if (member.SteamId == line.SenderSteamId && !string.IsNullOrWhiteSpace(member.DisplayName))
-			{
-				AddLine($"{member.DisplayName}: {line.Text}", ConsoleLineKind.Info);
-				return;
-			}
-		}
-
-		AddLine($"player-{line.SenderSteamId:X}: {line.Text}", ConsoleLineKind.Info);
+		var sender = CommandMemberTargets.ChatLabel(_session, line.SenderSteamId);
+		AddKeyedLine("console.chat.public", $"{sender}: {line.Text}", ConsoleLineKind.Info, sender, line.Text);
 	}
 
 	/// <summary>

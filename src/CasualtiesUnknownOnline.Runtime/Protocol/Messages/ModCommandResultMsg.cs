@@ -7,8 +7,8 @@ namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 /// <summary>
 /// Host → guest: the result of a <see cref="ModCommandRequestMsg"/> (NetMsg.
 /// ModCommandResult). Directed to the requester only, reliable, never
-/// broadcast. The guest's pending callback is settled by RequestId + ModId;
-/// unknown request ids are dropped with a log.
+/// broadcast. The guest matches the registry, request ID, mod ID and canonical
+/// command name before delivering a callback or a console reply.
 /// </summary>
 [ProtoContract]
 public sealed class ModCommandResultMsg

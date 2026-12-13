@@ -17,11 +17,12 @@ public interface IChatControl
 	event Action<ChatLine>? MessageReceived;
 
 	/// <summary>
-	/// Try to send one local chat line. Returns false when the session is not
-	/// active or the text is empty/too long; the message is added to the local
-	/// buffer before the wire send so the author sees it immediately.
+	/// Echo only after the local transport accepts the message, or in a solo host session.
 	/// </summary>
 	bool TrySend(string text);
+
+	/// <summary>Reports the host's immediate fan-out failures, not end-to-end delivery.</summary>
+	bool TrySend(string text, out int failedRecipients);
 
 	/// <summary>Send only to the named member through the host. Guest echo follows relay acceptance.</summary>
 	bool TrySendPrivate(ulong recipient, string text);

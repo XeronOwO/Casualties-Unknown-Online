@@ -45,7 +45,7 @@ public sealed class MyMod : ICuoMod   // ICuoService lifecycle + Bind
 |---|---|
 | `SendNetworkMessage` | `IModNetwork` 的**发送与接收** |
 | `RegisterCommand` | 主机命令注册（`IModCommands`） |
-| `RegisterLocalCommand` | 本地控制台命令注册（`IModConsoleCommands`）；纯本地，所以 `ClientOnly`／`Cosmetic` 模组也可以声明 |
+| `RegisterLocalCommand` | 允许通过 `IModConsoleCommands` 在本机注册斜杠命令，`ClientOnly` 和 `Cosmetic` 模组也可声明。使用 `HostRelayed` 时，主机也要注册同一条命令。 |
 | `ExecuteHostAction` | 另外还管住 `ModCommand.IsHostAction` |
 | `WriteGameState` | 主机持久化的模组状态写入（`IModState`） |
 | `RegisterContent` | 模组内容注册（`IModContent`） |
@@ -67,7 +67,7 @@ public sealed class MyMod : ICuoMod   // ICuoService lifecycle + Bind
 | `Network` | 模组消息通道，即[匿名通道](glossary.md)（anonymous tunnel）那一种形式。 |
 | `Packets` | [声明数据包](glossary.md)（declared packet）：模组自己拥有的消息 id，带自己的发送方与投递策略和自己的[处理链](glossary.md)（packet chain），实验性。 |
 | `Commands` | 主机权威命令。 |
-| `ConsoleCommands` | 游戏内控制台命令，以**定义**注册（`ConsoleCommandDefinition`：名字、别名、带补全器的参数、权限、作用域）；内置命令产出的也是同一形状，所以只有一套词汇（见[控制台契约](../../backlog/done/the-command-console-is-a-contract.md)）。`Local` 在本进程执行；`HostRelayed` 会送到主机、在主机那份模组上执行，再以定向回复返回，由发起者的客户端用自己语言显示。 |
+| `ConsoleCommands` | 用 `ConsoleCommandDefinition` 声明[斜杠命令](../how-to/write-console-commands.md)的名称、别名、语法、补全、权限和作用域。`Local` 在本机执行，`HostRelayed` 由主机上的同一模组执行，结果只回复发起人。`ICommandInvocation.LocalSteamId` 是执行端的玩家 ID，`RequesterSteamId` 是发起人的 ID。 |
 | `Localisation` | 模组自己的句子：`RegisterCatalog(language, json)`，用与内置表相同的扁平格式；每个键必须在本模组命名空间下，且永远不会覆盖框架自己的句子。 |
 | `State` | 主机持久化的模组状态。 |
 | `Data` | 运行时按作用域声明的模组数据。 |

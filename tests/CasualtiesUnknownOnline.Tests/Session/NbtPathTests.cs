@@ -28,18 +28,40 @@ public class NbtPathTests
 	}
 
 	[Theory]
-	[InlineData("Liquids[]", "wildcard")]
-	[InlineData("Liquids[{LiquidId:'water'}]", "filter")]
-	[InlineData("[0]", "starts with a key")]
-	[InlineData("A.", "ends with a dot")]
-	[InlineData("A..B", "expected a key")]
-	[InlineData("A[1", "expected ']'")]
-	[InlineData("A[x]", "whole number")]
-	[InlineData("''", "empty key")]
-	public void BadPaths_AreRefusedWithTheirReason(string text, string expected)
+	[InlineData("Liquids[]", "wildcard", 9)]
+	[InlineData("Liquids[{LiquidId:'water'}]", "filter", 9)]
+	[InlineData("[0]", "starts with a key", 1)]
+	[InlineData("A.", "ends with a dot", 2)]
+	[InlineData("A..B", "expected a key", 3)]
+	[InlineData("A[1", "expected ']'", 4)]
+	[InlineData("A[x]", "whole number", 3)]
+	[InlineData("A[2147483648]", "out of range", 3)]
+	[InlineData("A[-2147483649]", "out of range", 3)]
+	[InlineData("A[0]B", "expected '.'", 5)]
+	[InlineData("''", "empty key", 1)]
+	[InlineData("A.\"\"", "empty key", 3)]
+	[InlineData("A.'B", "does not close", 5)]
+	[InlineData("A.'\\q'", "not an escape", 6)]
+	public void BadPaths_AreRefusedWithTheirReason(string text, string expected, int position)
 	{
 		Assert.False(NbtPathParser.TryParse(text, out _, out var error));
 		Assert.Contains(expected, error);
+		Assert.False(NbtPathParser.TryParseDetailed(text, out var path, out var issue));
+		Assert.True(path.IsRoot);
+		Assert.NotNull(issue);
+		Assert.Equal(position, issue.Position);
+		Assert.Equal(error, issue.Text);
+	}
+
+	[Theory]
+	[InlineData("Liquids[-2147483648]")]
+	[InlineData("Liquids[2147483647]")]
+	[InlineData("Components.\"a.b[0]\"")]
+	public void ValidSyntaxDoesNotTryToResolveAnIndexOrQuotedKey(string text)
+	{
+		Assert.True(NbtPathParser.TryParseDetailed(text, out var path, out var issue));
+		Assert.Null(issue);
+		Assert.Equal(text, path.Text);
 	}
 
 	[Fact]

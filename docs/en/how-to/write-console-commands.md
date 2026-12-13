@@ -97,7 +97,11 @@ context.ConsoleCommands.Register(new ConsoleCommandDefinition(
     usage: "/examplehost <text>"));
 ```
 
-The guest sends the bound arguments, at most 16, each at most 256 UTF-16 code units. The host checks permissions and syntax again without splitting the text. `RequesterSteamId` identifies the player who asked. The guest renders the answer when it arrives. `ConsoleAnswer.Refused(text, key, args)` uses the same fallback text and catalogue mechanism for errors.
+The guest sends the bound arguments, at most 16, each at most 256 UTF-16 code units. The host checks the mod ID, registered command name and any alias against one `HostRelayed` definition. It then checks the requester's permission and the argument syntax without splitting the text again. A command registered through `context.Commands` cannot handle a slash command, even if both names match.
+
+Use `ctx.RequesterSteamId` for the player who asked and `ctx.LocalSteamId` for the machine running the handler. For a guest request these identify the guest and the host respectively. For a local invocation they are the same. `ctx.Name` is the registered name. `ctx.Alias` preserves the spelling the player typed, or is `null` when they used the registered name.
+
+The guest renders the reply in its own language. `ConsoleAnswer.Refused(text, key, args)` uses the same fallback text and catalogue mechanism for errors. The console allows 32 outstanding requests. If no reply arrives within 10 seconds, it reports a timeout and ignores late replies. The host may already have run the command. Check the outcome before repeating an action that changes state.
 
 ## Troubleshooting
 

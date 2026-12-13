@@ -350,6 +350,18 @@ public sealed class LocalizationCatalogueGateTests
 	}
 
 	[Fact]
+	public void TheCensus_SeparatesFieldHintsFromItemKeysAndInsertionText()
+	{
+		const string source = """
+			new ItemStateKeyShape("item.name", new Scalar(kind, "choice.name"), "alpha.field");
+			new ItemStateKeyShape("field.name", shape);
+			new SnbtCompletionFragment("field.name", key.HintKey ?? shape switch { A => "alpha.type", _ => null });
+			new SnbtCompletionFragment("field.name", null);
+			""";
+		AssertSame(["alpha.field", "alpha.type"], Census(source).Keys, "only the field and fragment hint slots carry catalogue keys");
+	}
+
+	[Fact]
 	public void TheCensus_IgnoresAKeyHandedToALabelHelper()
 	{
 		var source = "private static void DrawThing(OnlineUiContext ctx, string label) => GUILayout.Label(label);\nvar a = DrawThing(ctx, \"alpha.beta\");";
@@ -584,6 +596,16 @@ public sealed class LocalizationCatalogueGateTests
 		foreach (var arguments in SourceScan.MemberCallArguments(flattened, "ConsoleAnswerPart"))
 		{
 			keys.UnionWith(PlainKeyLiterals(FirstArgument(arguments)));
+		}
+
+		foreach (var arguments in SourceScan.MemberCallArguments(flattened, "ItemStateKeyShape"))
+		{
+			keys.UnionWith(PlainKeyLiterals(ArgumentAt(arguments, 2)));
+		}
+
+		foreach (var arguments in SourceScan.MemberCallArguments(flattened, "SnbtCompletionFragment"))
+		{
+			keys.UnionWith(PlainKeyLiterals(ArgumentAt(arguments, 1)));
 		}
 
 		// A console answer carries its key when its sentence comes from a closed set: `ConsoleAnswer.Refused(sentence, "key", args…)`. The

@@ -43,12 +43,6 @@ internal sealed class ModCommandService(
 
 	internal void FireCommandRequestReceived(ulong sender, ModCommandRequestMsg msg)
 	{
-		if (msg.SourceKind == CommandRelaySource.Console)
-		{
-			HandleConsoleRequest(sender, msg);
-			return;
-		}
-
 		if (_session.Role != SessionRole.Host || !_session.SessionActive)
 		{
 			_log.LogWarning("[Mods] command request from {Sender} arrived outside a host session — dropped.", sender);
@@ -69,6 +63,12 @@ internal sealed class ModCommandService(
 		if (!_session.Members.Any(m => m.SteamId == sender && m.Handshaken))
 		{
 			_log.LogWarning("[Mods] command request from {Sender} ignored: not a handshaken member.", sender);
+			return;
+		}
+
+		if (msg.SourceKind == CommandRelaySource.Console)
+		{
+			HandleConsoleRequest(sender, msg);
 			return;
 		}
 
@@ -101,16 +101,15 @@ internal sealed class ModCommandService(
 
 	internal void FireCommandResultReceived(ulong sender, ModCommandResultMsg msg)
 	{
-		// A console command's answer belongs to the line that asked for it, not to a mod's pending callback: the console prints it in the requester's language.
-		if (msg.SourceKind == CommandRelaySource.Console)
+		if (!_session.SessionActive || _session.Role != SessionRole.Guest || sender != _session.HostSteamId || !ModCommandPolicy.IsValidResult(msg))
 		{
-			_relay.Deliver(msg.RequestId, CommandRelayOutcome.FromResult(msg));
+			_log.LogWarning("[Mods] command result from {Sender} outside the active host route or shape caps — dropped.", sender);
 			return;
 		}
 
-		if (!ModCommandPolicy.IsValidResult(msg))
+		if (msg.SourceKind == CommandRelaySource.Console)
 		{
-			_log.LogWarning("[Mods] command result from {Sender} failed the shape caps — dropped.", sender);
+			_relay.Deliver(msg.RequestId, msg.ModId, msg.Name, CommandRelayOutcome.FromResult(msg));
 			return;
 		}
 
@@ -220,48 +219,28 @@ internal sealed class ModCommandService(
 	/// A member's console command declared <c>HostRelayed</c>: the request frame names the console registry, and the answer comes back as parts so the
 	/// requester prints it in its own language. The host resolves the definition, gates it and runs it on its own copy of the mod.
 	/// </summary>
-	internal void SubmitConsoleCommand(uint requestId, string modId, string name, IReadOnlyList<string> arguments)
+	internal bool SubmitConsoleCommand(uint requestId, CommandRelayHub.Route route, IReadOnlyList<string> arguments)
 	{
-		if (!_session.SessionActive || _session.HostSteamId == 0)
+		if (!_session.SessionActive || _session.Role != SessionRole.Guest || _session.HostSteamId == 0)
 		{
-			_log.LogWarning("[Console] relayed command /{Name} not sent: no host in this session.", name);
-			return;
+			return false;
 		}
 
-		_sender.Send(_session.HostSteamId, NetMsg.ModCommandRequest, new ModCommandRequestMsg
+		return _sender.TrySend(_session.HostSteamId, NetMsg.ModCommandRequest, new ModCommandRequestMsg
 		{
 			RequestId = requestId,
-			ModId = modId,
-			Name = name,
+			ModId = route.ModId,
+			Name = route.Name,
+			Alias = route.Alias,
 			Arguments = [.. arguments],
 			SourceKind = CommandRelaySource.Console,
 		});
 	}
 
-	/// <summary>
-	/// The host half of a relayed console command: the same shape caps, rate limit and membership checks the mod-API half applies, then the console's own
-	/// registry and gates run the definition and the answer goes back as parts.
-	/// </summary>
+	/// <summary>After common admission, only the console registry can resolve and run a slash command.</summary>
 	private void HandleConsoleRequest(ulong sender, ModCommandRequestMsg msg)
 	{
-		if (_session.Role != SessionRole.Host || !_session.SessionActive)
-		{
-			_log.LogWarning("[Console] relayed command from {Sender} arrived outside a host session — dropped.", sender);
-			return;
-		}
-
-		if (!ModCommandPolicy.IsValidRequest(msg) || !TryConsumeCommandRequest(sender))
-		{
-			return;
-		}
-
-		if (!_session.Members.Any(m => m.SteamId == sender && m.Handshaken))
-		{
-			_log.LogWarning("[Console] relayed command from {Sender} ignored: not a handshaken member.", sender);
-			return;
-		}
-
-		if (_relay.AnswerOnHost(msg.Name, msg.Arguments, sender, out var answer))
+		if (_relay.AnswerOnHost(new(msg.ModId, msg.Name, msg.Alias), msg.Arguments, sender, out var answer))
 		{
 			_log.LogInformation("[Console] relayed /{Name} from {Sender} answered on the host.", msg.Name, sender);
 		}
@@ -275,12 +254,13 @@ internal sealed class ModCommandService(
 			SourceKind = CommandRelaySource.Console,
 		};
 		CommandRelayOutcome.WriteInto(result, answer);
+		result.Output = ModCommandPolicy.ClampOutput(result.Output);
 		_sender.Send(sender, NetMsg.ModCommandResult, result);
 	}
 
-	internal void SendCommandRequest(ulong target, uint requestId, string modId, string name, IReadOnlyList<string> arguments)
+	private bool TrySendCommandRequest(ulong target, uint requestId, string modId, string name, IReadOnlyList<string> arguments)
 	{
-		_sender.Send(target, NetMsg.ModCommandRequest, new ModCommandRequestMsg
+		return _sender.TrySend(target, NetMsg.ModCommandRequest, new ModCommandRequestMsg
 		{
 			RequestId = requestId,
 			ModId = modId,
@@ -305,6 +285,7 @@ internal sealed class ModCommandService(
 
 	internal void FailAllPending(string reason)
 	{
+		_relay.Reset();
 		foreach (var mod in _catalog.Mods)
 		{
 			mod.Context.FailPendingCommands(reason);
@@ -318,12 +299,8 @@ internal sealed class ModCommandService(
 	/// </summary>
 	internal void PumpPendingTimeouts()
 	{
-		if (_catalog.Mods.Count == 0)
-		{
-			return;
-		}
-
 		var nowMs = _time.NowMs;
+		_relay.Expire(nowMs);
 		foreach (var mod in _catalog.Mods)
 		{
 			mod.Context.PumpPendingCommands(nowMs);
@@ -430,9 +407,15 @@ internal sealed class ModCommandService(
 			}
 
 			var guestRequestId = NextRequestId();
+			// A loopback reply can settle the request before TrySend returns.
 			_pending.Add(guestRequestId, new PendingCommand(name, service._time.NowMs + ModCommandPolicy.CommandRequestTimeoutMs, callback));
-			service.SendCommandRequest(service._session.HostSteamId, guestRequestId, manifest.Id, name, arguments);
-			return true;
+			if (service.TrySendCommandRequest(service._session.HostSteamId, guestRequestId, manifest.Id, name, arguments))
+			{
+				return true;
+			}
+
+			_pending.Remove(guestRequestId);
+			return false;
 		}
 
 		internal bool Add(ModCommand command)
@@ -452,9 +435,15 @@ internal sealed class ModCommandService(
 
 		internal void TryComplete(uint requestId, CommandResultData result)
 		{
-			if (!_pending.TryGetValue(requestId, out var pending))
+			if (!_pending.TryGetValue(requestId, out var pending) || pending.Name != result.Name)
 			{
-				service._log.LogWarning("[Mods] {Id} received a result for unknown request {RequestId} — dropped.", manifest.Id, requestId);
+				service._log.LogWarning("[Mods] {Id}/{Name} received an unmatched result for request {RequestId} — dropped.", manifest.Id, result.Name, requestId);
+				return;
+			}
+
+			if (service._time.NowMs >= pending.DeadlineMs)
+			{
+				Timeout(requestId);
 				return;
 			}
 
@@ -499,12 +488,12 @@ internal sealed class ModCommandService(
 				return;
 			}
 
-			List<KeyValuePair<uint, PendingCommand>>? expired = null;
+			List<uint>? expired = null;
 			foreach (var entry in _pending)
 			{
 				if (nowMs >= entry.Value.DeadlineMs)
 				{
-					(expired ??= []).Add(entry);
+					(expired ??= []).Add(entry.Key);
 				}
 			}
 
@@ -513,18 +502,27 @@ internal sealed class ModCommandService(
 				return;
 			}
 
-			var mod = service._catalog.Find(manifest.Id);
-			foreach (var entry in expired)
+			foreach (var id in expired)
 			{
-				_pending.Remove(entry.Key);
-				service._log.LogWarning("[Mods] {Id}/{Name} request {RequestId} got no result within {Timeout} ms — settled with a failure.",
-					manifest.Id, entry.Value.Name, entry.Key, ModCommandPolicy.CommandRequestTimeoutMs);
-				var result = new CommandResultData(entry.Key, entry.Value.Name, service._session.LocalSteamId, false, null,
+				Timeout(id);
+			}
+		}
+
+		private void Timeout(uint requestId)
+		{
+			if (!_pending.Remove(requestId, out var pending))
+			{
+				return; // A previous callback may already have ended the session.
+			}
+
+			service._log.LogWarning("[Mods] {Id}/{Name} request {RequestId} got no result within {Timeout} ms — settled with a failure.",
+				manifest.Id, pending.Name, requestId, ModCommandPolicy.CommandRequestTimeoutMs);
+			var mod = service._catalog.Find(manifest.Id);
+			if (mod is not null)
+			{
+				var result = new CommandResultData(requestId, pending.Name, service._session.LocalSteamId, false, null,
 					ModCommandPolicy.ClampError($"command request timed out after {ModCommandPolicy.CommandRequestTimeoutMs} ms"));
-				if (mod is not null)
-				{
-					service.InvokeCallback(mod, entry.Value.Callback, result);
-				}
+				service.InvokeCallback(mod, pending.Callback, result);
 			}
 		}
 

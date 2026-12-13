@@ -158,12 +158,20 @@ public sealed class ConsoleCommandRegistry
 			return false;
 		}
 
-		foreach (var word in _commandsByName.Where(pair => ReferenceEquals(pair.Value, definition)).Select(pair => pair.Key).ToList())
+		RemoveWhere(command => ReferenceEquals(command, definition));
+		return true;
+	}
+
+	internal void RemoveMod(string modId) => RemoveWhere(command => command.OwnerModId == modId);
+
+	private void RemoveWhere(Predicate<CommandDefinition> matches)
+	{
+		// Use the words actually claimed at registration, even if a mod has since changed its alias list.
+		foreach (var word in _commandsByName.Where(pair => matches(pair.Value)).Select(pair => pair.Key).ToList())
 		{
 			_commandsByName.Remove(word);
 		}
 
-		_commands.Remove(definition);
-		return true;
+		_commands.RemoveAll(matches);
 	}
 }

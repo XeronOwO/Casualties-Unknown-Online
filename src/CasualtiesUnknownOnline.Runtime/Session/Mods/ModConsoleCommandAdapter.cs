@@ -117,12 +117,12 @@ internal sealed class ModConsoleCommandAdapter(
 		var typed = args.Count > 0 ? args[0] : "/" + command.Name;
 		var typedWord = typed.StartsWith("/", StringComparison.Ordinal) ? typed.Substring(1) : typed;
 		var alias = string.Equals(typedWord, command.Name, StringComparison.OrdinalIgnoreCase) ? null : typedWord;
-		var local = requester ?? session.LocalSteamId;
 		return command.Invoke(new CommandInvocation(
 			command.Name,
 			alias,
 			[.. args.Skip(1)],
-			local,
+			session.LocalSteamId,
+			requester ?? session.LocalSteamId,
 			ModSessionSnapshot.Capture(session)));
 	}
 
@@ -131,6 +131,7 @@ internal sealed class ModConsoleCommandAdapter(
 		string? alias,
 		IReadOnlyList<string> arguments,
 		ulong localSteamId,
+		ulong requesterSteamId,
 		ISessionInfo session) : ICommandInvocation
 	{
 		public string Name { get; } = name;
@@ -141,7 +142,7 @@ internal sealed class ModConsoleCommandAdapter(
 
 		public ulong LocalSteamId { get; } = localSteamId;
 
-		public ulong RequesterSteamId { get; } = localSteamId;
+		public ulong RequesterSteamId { get; } = requesterSteamId;
 
 		public ISessionInfo Session { get; } = session;
 	}

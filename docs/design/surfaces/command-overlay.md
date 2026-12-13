@@ -46,19 +46,26 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
 
 - Two openers: `/` opens the overlay as a command line, Return opens it as plain chat with an empty field.
 - An empty Enter closes the overlay; a non-empty Enter submits the line.
+- Selection, hit testing and deletion follow text-element boundaries, including surrogate pairs and combining
+  marks. Ctrl+Left/Right moves by word; Shift extends the selection. A pasted line break becomes a space.
+  Closing or ending the session clears the editor and restores the previous IME mode.
 - The opener is refused while the GAME's own text field holds focus: the accepted defect is that "after the game's own
   console has been opened and closed, the event system still names its input as the selected object, so `IsATextFieldFocused`
   stayed true and the Enter/Slash opener was refused" — the guard follows the event system's own selected object.
 - **A chat line has one cap, and the host applies the same one.** `Runtime/Session/Chat/ChatPolicy.cs` is "the only
   validation surface shared by the sender-side UI path and the host's receive/relay path", with `MaxLength = 200` "a UI
   friendly cap for one line of text", and "the host uses the same rule so a guest cannot flood an oversized line into the other
-  peers".
+  peers". At 180 UTF-16 code units the hint counts the whole trimmed message, including text after the caret
+  but excluding the private command and recipient. Over 200, the draft stays editable with a warning.
 - Tab accepts the current candidate and Shift+Tab cycles backwards. Arrow keys preview, and the next Tab
   accepts the preview. A click accepts the row directly. Structured prefixes can request a fresh list with
   `ResetCycle`. Completion reads only up to the caret and preserves subsequent arguments and fields.
 - `/give` takes an attached state, `/summon item` a separate one, optionally after a position. `/data` reads
   actual paths and list indices, and suggests operations according to the target value's shape. SNBT keys,
-  quoted values, commas and closing delimiters use the schema for the current position.
+  quoted values, commas and closing delimiters use the schema for the current position. Field descriptions
+  are localized separately from the inserted key. Numeric completion follows the saved field's range:
+  finite single-precision values, nonnegative condition and liquid amounts, and 32-bit integer literals.
+  A `/data` path error names the position and correction. A quoted SNBT string keeps its quotes when bound.
 - **The standard this console is held to is Minecraft's command system, not "a line that runs".** Five properties decide whether it is mature, and each is
   judged from a frame: (1) **the list is the authority** — the set drawn above the field is the set Tab, the mouse and ↑/↓ walk, recomputed per keystroke,
   and a truncated list says so; (2) **the keys follow the list** — ↑/↓ move the highlight and preview it while the list is open, and reach the history only
@@ -123,7 +130,8 @@ The console was first landed as "a local command/chat console inside the Online 
 
 `Runtime/Session/Commands/ConsoleScrollback.cs` (`Measure`), `ConsoleHistory.cs` (`CanSave`) and
 `ConsoleCompletionEdit.cs` (`FragmentEnd`) define the local policies. See `ConsoleScrollbackTests`,
-`ConsoleHistoryTests` and `ConsoleCompletionEditTests`. Decision 228 (the `/` overlay is the only command and chat surface). Accepted:
+`ConsoleHistoryTests`, `ConsoleUnicodeInputTests`, `ConsoleCompletionEditTests`, `ItemStateCompletionTests` and
+`CommandConsoleItemDataLocalizationTests`. Decision 228 (the `/` overlay is the only command and chat surface). Accepted:
 `../../backlog/done/in-game-command-console-interactive.md` (entry keys, live candidates, no-fade history, Escape
 interception), `done/command-console-esc-not-intercepted.md`, `done/console-command-replies-bilingual.md`.
 
@@ -154,6 +162,8 @@ locally, which is right because the definition is installed on both sides (the h
 
 The command paths declared in `ICommandDefinition.Syntax` drive argument matching, hints and suggestions.
 Literal branches, typed values, choices and the final message text use the same paths for host validation.
+The host matches the mod, command and optional alias. The guest accepts a matching result only from the
+current host. A ten-second timeout ends the wait without repeating an action the host may already have taken.
 
 ## Gaps
 

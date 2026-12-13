@@ -221,6 +221,9 @@ internal sealed class ModLifecycle(
 			}
 			catch (Exception e)
 			{
+				// Local dispatch and host relays both resolve commands directly from this registry.
+				_consoleCommands.RemoveMod(d.Manifest.Id);
+
 				// A failed load takes its content with it: the entries were filed into the
 				// framework-wide store BEFORE this throw (the declaration scan runs first, and a
 				// code registration happens inside Bind), and a mod that never loaded must not

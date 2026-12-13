@@ -97,7 +97,11 @@ context.ConsoleCommands.Register(new ConsoleCommandDefinition(
     usage: "/examplehost <text>"));
 ```
 
-客机发送解析好的参数，最多 16 个，每个最长 256 个 UTF-16 代码单元。主机会重新检查权限和语法，但不会再拆分正文。`RequesterSteamId` 指向发起请求的玩家。回复到达后，客机才显示结果。拒绝请求时用 `ConsoleAnswer.Refused(text, key, args)`，翻译和文本回退规则相同。
+客机发送解析好的参数，最多 16 个，每个最长 256 个 UTF-16 代码单元。主机会核对模组 ID、正式命令名和玩家使用的别名，确认它们指向同一条 `HostRelayed` 命令，再检查请求人的权限和参数语法，不会重新拆分正文。通过 `context.Commands` 注册的命令即使同名，也不会接到斜杠命令的请求。
+
+要知道谁发起了请求，读 `ctx.RequesterSteamId`；要知道处理函数在哪台机器上运行，读 `ctx.LocalSteamId`。客机请求主机执行时，前者是客机玩家的 ID，后者是主机玩家的 ID。本机执行自己的命令时，两者相同。`ctx.Name` 始终是正式命令名，`ctx.Alias` 保留玩家输入的别名及其大小写，直接使用正式命令名时为 `null`。
+
+客机用自己的语言显示结果。拒绝请求时用 `ConsoleAnswer.Refused(text, key, args)`，翻译和文本回退规则相同。控制台最多同时等待 32 条回复，等待 10 秒后提示超时，迟到的回复不再显示。**超时不代表主机没有执行。** 对会改变状态的命令，重试前先检查结果。
 
 ## 排查问题
 

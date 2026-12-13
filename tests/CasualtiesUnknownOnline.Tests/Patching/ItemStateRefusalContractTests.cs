@@ -15,6 +15,10 @@ public class ItemStateRefusalContractTests
 	[Theory]
 	[InlineData("{Typo:1}", "item.answer.unknown_field", "字段“Typo”")]
 	[InlineData("{Condition:-1,Favourited:false,Liquids:[],Components:{}}", "item.answer.nonnegative", "Condition 必须")]
+	[InlineData("{Condition:-1e-50d,Favourited:false,Liquids:[],Components:{}}", "item.answer.nonnegative", "Condition 必须")]
+	[InlineData("{Condition:1e39d,Favourited:false,Liquids:[],Components:{}}", "item.answer.nonnegative", "Condition 必须")]
+	[InlineData("{Condition:2147483648L,Favourited:false,Liquids:[],Components:{}}", "item.answer.nonnegative", "Condition 必须")]
+	[InlineData("{Condition:1,Favourited:false,Liquids:[{LiquidId:'water',Amount:-1}],Components:{}}", "item.answer.liquid_amount", "Liquids[0].Amount")]
 	[InlineData("{Condition:1,Favourited:false,Liquids:[{}],Components:{}}", "item.answer.liquid_id", "Liquids[0] 中的 LiquidId")]
 	[InlineData("{Condition:1,Favourited:false,Liquids:[],Components:{Missing:{}}}", "item.answer.unknown_component", "组件“Missing”")]
 	public void InvalidFieldsAreRejectedWithDataTheReaderCanTranslate(string text, string key, string expected)

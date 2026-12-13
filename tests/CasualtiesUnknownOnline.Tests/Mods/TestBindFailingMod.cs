@@ -4,7 +4,7 @@ using CasualtiesUnknownOnline.Abstractions;
 namespace CasualtiesUnknownOnline.Tests.Mods;
 
 /// <summary>
-/// A mod that registers content and then FAILS to load — the load-failure test's
+/// A mod that registers content and console commands and then FAILS to load — the load-failure test's
 /// victim, the same shape as <see cref="TestThrowingMod"/>: its presence in the test
 /// assembly means every TestNode discovers it, and the mod domain isolates the throw,
 /// so no other suite is affected — PROVIDED a failed load leaves nothing behind.
@@ -24,7 +24,7 @@ namespace CasualtiesUnknownOnline.Tests.Mods;
 /// </summary>
 [CuoMod("test.bindfailing", "Bind Failing", "1.0.0",
 	NetworkMode = NetworkMode.HostOnly,
-	Permissions = ModPermission.RegisterContent,
+	Permissions = ModPermission.RegisterContent | ModPermission.RegisterLocalCommand,
 	Namespace = "testbindfail")]
 public sealed class TestBindFailingMod : ICuoMod
 {
@@ -32,10 +32,16 @@ public sealed class TestBindFailingMod : ICuoMod
 	internal const string Id = "test.bindfailing";
 
 	internal const string RegisteredItemId = "bindfail.item";
+	internal const string LocalCommand = "bindlocal";
+	internal const string RelayCommand = "bindrelay";
+	internal const string RelayAlias = "bindalias";
 
 	public void Bind(IModContext context)
 	{
 		context.Content.TryRegister(new ModItemDefinition { Id = RegisteredItemId, DisplayName = "Never Materialized" });
+		context.ConsoleCommands.Register(new ConsoleCommandDefinition(LocalCommand, "Local", _ => ConsoleAnswer.Silent));
+		context.ConsoleCommands.Register(new ConsoleCommandDefinition(RelayCommand, "Relayed", _ => ConsoleAnswer.Silent,
+			scope: CommandScope.HostRelayed, aliases: [RelayAlias]));
 		throw new InvalidOperationException("test.bindfailing always throws in Bind, after it registered its content");
 	}
 

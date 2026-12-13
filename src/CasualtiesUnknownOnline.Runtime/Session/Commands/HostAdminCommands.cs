@@ -36,9 +36,9 @@ internal sealed class HostAdminCommands(
 	[ConsoleCommand("kick", "Host only: kick a member by SteamId or display name.", CommandPermission.HostOnly, "/kick <steamId|displayName>", Syntax = nameof(MemberSyntax))]
 	internal ConsoleAnswer Kick(IReadOnlyList<string> args)
 	{
-		if (!CommandMemberTargets.TryResolve(_session, args[1], out var steamId))
+		if (CommandMemberTargets.Resolve(_session, args[1], out var steamId) is { } refusal)
 		{
-			return ConsoleAnswer.Refused($"Unknown member '{args[1]}'.", "admin.answer.unknown_member", args[1]);
+			return refusal;
 		}
 
 		if (!_session.KickMember(steamId, "kicked via console"))
@@ -52,9 +52,9 @@ internal sealed class HostAdminCommands(
 	[ConsoleCommand("ban", "Host only: ban a member by SteamId or display name.", CommandPermission.HostOnly, "/ban <steamId|displayName>", Syntax = nameof(MemberSyntax))]
 	internal ConsoleAnswer Ban(IReadOnlyList<string> args)
 	{
-		if (!CommandMemberTargets.TryResolve(_session, args[1], out var steamId))
+		if (CommandMemberTargets.Resolve(_session, args[1], out var steamId) is { } refusal)
 		{
-			return ConsoleAnswer.Refused($"Unknown member '{args[1]}'.", "admin.answer.unknown_member", args[1]);
+			return refusal;
 		}
 
 		if (!_hostBans.Ban(steamId, "banned via console"))

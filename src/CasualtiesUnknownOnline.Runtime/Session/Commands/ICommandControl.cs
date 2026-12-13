@@ -18,9 +18,8 @@ public interface ICommandControl : IDisposable
 	IReadOnlyList<ConsoleLine> Activity { get; }
 
 	/// <summary>
-	/// Execute one console line. Returns true when the input was accepted
-	/// (a command was recognized or a chat line was sent); false for empty
-	/// input or an invalid chat line.
+	/// True when the line can leave the editor. Unrecognized commands, permission
+	/// failures and locally refused public or private messages stay editable.
 	/// </summary>
 	bool TryExecute(string input);
 

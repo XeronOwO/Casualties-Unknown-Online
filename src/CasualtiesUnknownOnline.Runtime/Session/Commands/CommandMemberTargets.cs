@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
+using CasualtiesUnknownOnline.Abstractions;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
@@ -22,26 +25,49 @@ internal static class CommandMemberTargets
 			? ulong.TryParse(text.Substring(2), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out steamId)
 			: ulong.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out steamId);
 
-	/// <summary>The member id the token names, or false when it names none.</summary>
-	internal static bool TryResolve(ISessionControl session, string text, out ulong steamId)
+	internal static IEnumerable<MemberPresenceTable.MemberPresence> Peers(ISessionControl session) =>
+		session.Members.Where(p => p.Handshaken && p.SteamId != 0 && p.SteamId != session.LocalSteamId);
+
+	internal static bool SameName(string name, string token) => !string.IsNullOrWhiteSpace(name)
+		&& string.Equals(name.Trim(), token, StringComparison.OrdinalIgnoreCase);
+
+	/// <summary>Explicit IDs are checked by the operation (a grant may outlive a connection).</summary>
+	internal static ConsoleAnswer? Resolve(ISessionControl session, string text, out ulong steamId)
 	{
 		if (TryParseSteamId(text, out steamId))
 		{
-			return true;
+			return null;
 		}
 
-		foreach (var member in session.Members)
+		foreach (var member in Peers(session))
 		{
-			if (!string.IsNullOrWhiteSpace(member.DisplayName)
-				&& string.Equals(member.DisplayName.Trim(), text, StringComparison.OrdinalIgnoreCase))
+			if (!SameName(member.DisplayName, text))
 			{
-				steamId = member.SteamId;
-				return true;
+				continue;
 			}
+
+			if (steamId != 0)
+			{
+				steamId = 0;
+				return ConsoleAnswer.Refused("Several players use that name. Use the ID from /players.", "console.chat.ambiguous");
+			}
+
+			steamId = member.SteamId;
 		}
 
-		steamId = 0;
-		return false;
+		return steamId != 0 ? null : ConsoleAnswer.Refused($"Unknown member '{text}'.", "admin.answer.unknown_member", text);
+	}
+
+	internal static string ChatLabel(ISessionControl session, ulong id)
+	{
+		if (session.TryGetMember(id, out var member) && !string.IsNullOrWhiteSpace(member.DisplayName)
+			&& !TryParseSteamId(member.DisplayName.Trim(), out _)
+			&& !Peers(session).Any(p => p.SteamId != id && SameName(p.DisplayName, member.DisplayName.Trim())))
+		{
+			return member.DisplayName.Trim();
+		}
+
+		return Label(session, id);
 	}
 
 	/// <summary>How an answer names one member: the id always, the display name beside it when the session carries one.</summary>

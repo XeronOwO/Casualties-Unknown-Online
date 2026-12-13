@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace CasualtiesUnknownOnline.Runtime.Data;
 
@@ -9,8 +11,33 @@ namespace CasualtiesUnknownOnline.Runtime.Data;
 /// </summary>
 public static class NbtPathParser
 {
+	internal enum SyntaxIssue
+	{
+		LeadingIndex,
+		Key,
+		EmptyKey,
+		QuotedKey,
+		TrailingDot,
+		Separator,
+		Wildcard,
+		Filter,
+		Index,
+		ClosingBracket,
+		IndexRange,
+	}
+
+	/// <summary>Position is one-based in the path token; Text is the non-UI diagnostic.</summary>
+	internal sealed record SyntaxError(SyntaxIssue Issue, int Position, string Text);
+
 	/// <summary>Parses one path; an empty text is the root path.</summary>
 	public static bool TryParse(string text, out NbtPath path, out string? error)
+	{
+		var parsed = TryParseDetailed(text, out path, out var issue);
+		error = issue?.Text;
+		return parsed;
+	}
+
+	internal static bool TryParseDetailed(string text, out NbtPath path, out SyntaxError? error)
 	{
 		path = NbtPath.Root;
 		error = null;
@@ -21,18 +48,13 @@ public static class NbtPathParser
 
 		var index = 0;
 		var segments = new List<NbtPathSegment>();
-		while (true)
+		while (index < text.Length)
 		{
-			if (index >= text.Length)
-			{
-				break;
-			}
-
 			if (text[index] == '[')
 			{
 				if (segments.Count == 0)
 				{
-					error = "a path starts with a key, not an index";
+					error = new(SyntaxIssue.LeadingIndex, index + 1, "a path starts with a key, not an index");
 					return false;
 				}
 
@@ -50,12 +72,6 @@ public static class NbtPathParser
 					return false;
 				}
 
-				if (segments.Count == 0 && key.Length == 0)
-				{
-					error = "an empty key is not accepted";
-					return false;
-				}
-
 				segments.Add(new NbtPathKey(key));
 			}
 
@@ -69,7 +85,7 @@ public static class NbtPathParser
 				index++;
 				if (index >= text.Length)
 				{
-					error = "the path ends with a dot";
+					error = new(SyntaxIssue.TrailingDot, index, "the path ends with a dot");
 					return false;
 				}
 
@@ -81,7 +97,7 @@ public static class NbtPathParser
 				continue;
 			}
 
-			error = $"at {index + 1}: expected '.', '[' or the end of the path, found '{text[index]}'";
+			error = new(SyntaxIssue.Separator, index + 1, $"at {index + 1}: expected '.', '[' or the end of the path, found '{text[index]}'");
 			return false;
 		}
 
@@ -89,27 +105,28 @@ public static class NbtPathParser
 		return true;
 	}
 
-	private static bool TryReadKey(string text, ref int index, out string key, out string? error)
+	private static bool TryReadKey(string text, ref int index, out string key, out SyntaxError? error)
 	{
 		key = "";
 		error = null;
+		var start = index;
 		if (text[index] is '"' or '\'')
 		{
-			if (!SnbtText.TryReadQuoted(text, ref index, out key, out error))
+			if (!SnbtText.TryReadQuoted(text, ref index, out key, out var reason))
 			{
+				error = new(SyntaxIssue.QuotedKey, index + 1, reason!);
 				return false;
 			}
 
 			if (key.Length == 0)
 			{
-				error = "an empty key is not accepted";
+				error = new(SyntaxIssue.EmptyKey, start + 1, "an empty key is not accepted");
 				return false;
 			}
 
 			return true;
 		}
 
-		var start = index;
 		while (index < text.Length && IsBareChar(text[index]))
 		{
 			index++;
@@ -117,7 +134,7 @@ public static class NbtPathParser
 
 		if (index == start)
 		{
-			error = $"at {index + 1}: expected a key, found '{text[index]}'";
+			error = new(SyntaxIssue.Key, index + 1, $"at {index + 1}: expected a key, found '{text[index]}'");
 			return false;
 		}
 
@@ -125,7 +142,7 @@ public static class NbtPathParser
 		return true;
 	}
 
-	private static bool TryReadIndex(string text, ref int index, out NbtPathSegment segment, out string? error)
+	private static bool TryReadIndex(string text, ref int index, out NbtPathSegment segment, out SyntaxError? error)
 	{
 		segment = new NbtPathIndex(0);
 		error = null;
@@ -146,29 +163,29 @@ public static class NbtPathParser
 		{
 			if (!hasSign && index < text.Length && text[index] == ']')
 			{
-				error = "the wildcard '[]' is not part of this path language — name one index, e.g. <list>[0]";
+				error = new(SyntaxIssue.Wildcard, index + 1, "the wildcard '[]' is not part of this path language — name one index, e.g. <list>[0]");
 				return false;
 			}
 
 			if (!hasSign && index < text.Length && text[index] == '{')
 			{
-				error = "a filter '[...]' is not part of this path language — name one index, e.g. <list>[0]";
+				error = new(SyntaxIssue.Filter, index + 1, "a filter '[...]' is not part of this path language — name one index, e.g. <list>[0]");
 				return false;
 			}
 
-			error = "a list index is a whole number, e.g. <list>[0]";
+			error = new(SyntaxIssue.Index, index + 1, "a list index is a whole number, e.g. <list>[0]");
 			return false;
 		}
 
 		if (index >= text.Length || text[index] != ']')
 		{
-			error = $"at {index + 1}: expected ']' after a list index";
+			error = new(SyntaxIssue.ClosingBracket, index + 1, $"at {index + 1}: expected ']' after a list index");
 			return false;
 		}
 
-		if (!int.TryParse(text.Substring(start, index - start), out var parsed))
+		if (!int.TryParse(text.AsSpan(start, index - start), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var parsed))
 		{
-			error = $"at {start + 1}: the list index is out of range";
+			error = new(SyntaxIssue.IndexRange, start + 1, $"at {start + 1}: the list index is out of range");
 			return false;
 		}
 

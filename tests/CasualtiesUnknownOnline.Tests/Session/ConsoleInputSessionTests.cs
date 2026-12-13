@@ -596,6 +596,6 @@ public class ConsoleInputSessionTests
 
 		public IReadOnlyList<CommandSuggestion> Suggest(string input) => _suggest(input);
 
-		public CommandHint? GetHint(string input) => _hint(input);
+		public CommandHint? GetHint(string input, int? cursor = null) => _hint(input.Substring(0, cursor ?? input.Length));
 	}
 }

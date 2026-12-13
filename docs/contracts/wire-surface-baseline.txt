@@ -796,6 +796,7 @@ member|ModCommandRequestMsg|2|string|single
 member|ModCommandRequestMsg|3|string|single
 member|ModCommandRequestMsg|4|string|repeated
 member|ModCommandRequestMsg|5|int32|single
+member|ModCommandRequestMsg|6|string|single
 member|ModCommandResultMsg|1|uint32|single
 member|ModCommandResultMsg|2|string|single
 member|ModCommandResultMsg|3|string|single

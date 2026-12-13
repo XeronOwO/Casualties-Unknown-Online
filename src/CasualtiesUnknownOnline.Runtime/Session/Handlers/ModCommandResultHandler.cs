@@ -6,8 +6,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Handlers;
 
 /// <summary>
 /// Host → guest command result (NetMsg.ModCommandResult — Phase 4b). Thin
-/// adapter: the mod domain settles the requester's pending callback by
-/// ModId + RequestId (unknown ids are dropped with a log).
+/// adapter: the mod domain matches the request, its registry and its owner
+/// before delivering the reply.
 /// </summary>
 [PacketHandler(NetMsg.ModCommandResult, NetMessageDirection.HostToGuest)]
 public sealed class ModCommandResultHandler(ILogger<ModCommandResultHandler> log) : PacketHandlerBase<ModCommandResultMsg, IModHandlerContext>

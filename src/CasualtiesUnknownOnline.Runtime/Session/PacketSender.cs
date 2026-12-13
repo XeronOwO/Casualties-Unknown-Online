@@ -58,19 +58,28 @@ public sealed class PacketSender(INetworkTransport transport, NetworkTrafficMoni
 	/// times). The shared byte[] is safe to reuse: SteamTransport.SendTo copies
 	/// it synchronously (fixed + SendMessageToUser call).
 	/// </summary>
-	public void SendToAll(IEnumerable<ulong> steamIds, NetMsg msg, object? payload, bool reliable = true, ulong? excludeSteamId = null)
+	public (int Accepted, int Failed) SendToAll(IEnumerable<ulong> steamIds, NetMsg msg, object? payload, bool reliable = true, ulong? excludeSteamId = null)
 	{
 		EnsureRegistered(msg);
 		var frame = NetPacket.Encode(msg, payload);
 		var payloadType = ClassifyPayloadType(payload);
+		var attempted = 0;
+		var failed = 0;
 		foreach (var steamId in steamIds)
 		{
 			if (steamId != 0 && steamId != excludeSteamId)
 			{
 				var success = _transport.SendTo(steamId, frame, reliable);
 				_traffic.RecordSend(steamId, msg, frame.Length, success, payloadType);
+				attempted++;
+				if (!success)
+				{
+					failed++;
+				}
 			}
 		}
+
+		return (attempted - failed, failed);
 	}
 
 	private static WirePayloadType? ClassifyPayloadType(object? payload) =>

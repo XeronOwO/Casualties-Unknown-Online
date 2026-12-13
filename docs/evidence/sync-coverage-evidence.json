@@ -522,7 +522,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Chat/ChatService.cs",
 
-      "quote": "_channel.SendChat(msg);"
+      "quote": "if (!_channel.TrySendChat(msg, out failedRecipients))"
 
     },
 
@@ -534,7 +534,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/ChatChannel.cs",
 
-      "quote": "_sender.Send(_session.HostSteamId, NetMsg.Chat, msg);"
+      "quote": "return _sender.TrySend(_session.HostSteamId, NetMsg.Chat, msg);"
 
     },
 
@@ -546,7 +546,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Handlers/ChatHandler.cs",
 
-      "quote": "channel.BroadcastChat(msg.SenderSteamId, msg);"
+      "quote": "channel.BroadcastChat(msg);"
 
     },
 
@@ -558,7 +558,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/ChatChannel.cs",
 
-      "quote": "_session.BroadcastExcept(excludeSteamId, NetMsg.Chat, msg);"
+      "quote": "NetMsg.Chat, msg, excludeSteamId: msg.SenderSteamId);"
 
     },
 
@@ -738,7 +738,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Mods/ModCommandService.cs",
 
-      "quote": "_sender.Send(target, NetMsg.ModCommandRequest, new ModCommandRequestMsg"
+      "quote": "return _sender.TrySend(target, NetMsg.ModCommandRequest, new ModCommandRequestMsg"
 
     },
 

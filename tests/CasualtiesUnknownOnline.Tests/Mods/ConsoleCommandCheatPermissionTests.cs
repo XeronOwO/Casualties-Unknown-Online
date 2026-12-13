@@ -63,7 +63,9 @@ public class ConsoleCommandCheatPermissionTests
 		var accepted = guest.Services.GetRequiredService<ICommandControl>().TryExecute("/ccheat payload");
 
 		Assert.True(accepted, string.Join(" | ", guest.Services.GetRequiredService<ICommandControl>().Lines.Select(l => l.Key ?? l.Text)));
-		Assert.Equal(GuestId, Assert.Single(hostMod.ConsoleExecutions, e => e.Name == "ccheat").LocalSteamId);
+		var execution = Assert.Single(hostMod.ConsoleExecutions, e => e.Name == "ccheat");
+		Assert.Equal(HostId, execution.LocalSteamId);
+		Assert.Equal(GuestId, execution.RequesterSteamId);
 	}
 
 	[Fact]

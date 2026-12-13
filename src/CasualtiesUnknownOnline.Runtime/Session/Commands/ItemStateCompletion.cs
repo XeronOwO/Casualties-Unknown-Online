@@ -220,18 +220,12 @@ internal sealed class ItemStateCompletion(
 
 		var hint = text.Length == 0 && shape is ItemStateCompoundShape ? CommandSuggestionHint.ItemState : CommandSuggestionHint.None;
 		return [.. fragments.Where(fragment => mode != SnbtCompletion.Mode.Overlay || prefix.Length + fragment.Text.Length <= ItemStateText.MaxLength)
-			.Select(fragment => new CommandSuggestion(id + prefix + fragment.Text, hint, Verbatim: InsertVerbatim(fragment.Text))
+			.Select(fragment => new CommandSuggestion(id + prefix + fragment.Text,
+				fragment.HintKey is null ? hint : CommandSuggestionHint.KeyedText, Verbatim: true,
+				Args: fragment.HintKey is null ? [] : [fragment.HintKey])
 			{
 				DisplayText = fragment.Text,
 				ResetCycle = true,
 			})];
-
-		// Only a standalone string loses its outer quotes to the command tokenizer. Preserve the SNBT quotes
-		// if the unquoted spelling would be a number, a boolean, or an invalid token (e.g. a namespaced id).
-		bool InsertVerbatim(string fragment)
-		{
-			return shape is not ItemStateScalarShape { Kind: ItemStateValueKind.String }
-				|| SnbtParser.TryParse(fragment.Substring(1, fragment.Length - 2), out var bare, out _) && bare is SnbtString;
-		}
 	}
 }

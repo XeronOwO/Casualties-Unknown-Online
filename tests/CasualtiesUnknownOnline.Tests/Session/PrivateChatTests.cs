@@ -34,6 +34,9 @@ public class PrivateChatTests
 		((ISessionControl)w.G1.Session).GetOrCreateMember(w.G2.SteamId).DisplayName = "John Doe";
 		var input = w.G1.Services.GetRequiredService<ConsoleInputSession>();
 		input.Open();
+		input.SetInput("/tell \"John D");
+		Assert.True(input.CycleCompletion());
+		Assert.Equal("/tell \"John Doe\"", input.Input);
 		input.SetInput("/tell Joh");
 		Assert.True(input.CycleCompletion());
 		Assert.Equal("/tell \"John Doe\"", input.Input);
@@ -107,7 +110,7 @@ public class PrivateChatTests
 		Assert.Equal(["2001", "3001"], matches.Select(x => x.Text).OrderBy(x => x));
 		Assert.All(matches, x => Assert.Contains(x.Text, x.DisplayText));
 		Assert.Equal("console.chat.ambiguous", Completion(w.Host).GetHint("/w Kim hello")?.Key);
-		Assert.True(Console(w.Host).TryExecute("/msg Kim hello"));
+		Assert.False(Console(w.Host).TryExecute("/msg Kim hello"));
 		Assert.Equal("console.chat.ambiguous", Console(w.Host).Lines.Last().Key);
 		Assert.Empty(Chat(w.Host).Recent);
 		Assert.True(Console(w.Host).TryExecute("/msg 3001 hello"));
@@ -172,7 +175,7 @@ public class PrivateChatTests
 		using var w = ItemSimWorld.Create();
 		var console = Console(w.Host);
 		console.Clear();
-		Assert.True(console.TryExecute(input.EndsWith(' ') ? input + new string('x', 201) : input));
+		Assert.False(console.TryExecute(input.EndsWith(' ') ? input + new string('x', 201) : input));
 		Assert.Equal(key, Assert.Single(console.Lines).Key);
 		Assert.Empty(Chat(w.Host).Recent);
 		Assert.Equal(0, w.ReceivedCount(w.G1, NetMsg.Chat));

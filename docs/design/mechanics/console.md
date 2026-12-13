@@ -40,8 +40,12 @@ this one. The overlay owns its own input line, its own history and its own compl
   `/help` and `/players`. See [overlay](../surfaces/command-overlay.md) for display and storage limits.
 
 - `/msg <player> <message>` (also `/tell` and `/w`) names a single connected peer by name, decimal ID or
-  hexadecimal ID. Tab quotes a name containing spaces. Duplicate names require an ID. The message is the
-  remainder of the line, including any internal spaces and quote marks. It never enters input recall.
+  hexadecimal ID. Tab quotes names when required. For duplicate names and names that parse as IDs, the
+  candidate displays both name and ID and inserts the ID. The message keeps internal spaces and quote
+  marks. It never enters input recall.
+- A locally rejected chat line keeps the draft, caret and undo stack. A public line echoes after the
+  transport accepts it, or locally for a solo host. Partial host delivery reports the failed count and
+  clears the draft so pressing Enter cannot resend to everyone. There is no automatic retry.
 
 ## Refusals and answers
 
@@ -62,7 +66,8 @@ shows the answer it is given.
 A command that acts on the session travels to the host and its answer travels back. A chat line travels to the other
 players and is shown by each of them in their own surface. A private line uses a separate route. The host
 reads the plaintext, verifies the author and recipient, and relays only to that recipient. The guest author
-sees an echo on host acceptance, not a read receipt. No private line falls back to public chat. Both routes
+sees an echo on host acceptance, not a read receipt. A later host refusal never restores private text or
+overwrites a newer draft. No private line falls back to public chat. Both routes
 accept one nonempty line of at most 200 UTF-16 code units. Session end clears the transcript and draft.
 The item command checks the address before passing the bare game-table key to item creation. Replicated items
 and saves keep that same bare key; the namespace is not part of their stored identity.
@@ -82,7 +87,8 @@ to create both items. `Runtime/Session/Content/ModContentResourceLocationSource.
 `Runtime/Session/Commands/ItemDefinitionId.cs` (`TryResolve`) enforce that distinction for commands. See
 `GameAdapterItemInjectionContractTests` and `CommandConsoleWorldSummonTests`.
 `Runtime/Session/Handlers/PrivateChatHandler.cs` (`packets.Send(author, NetMsg.PrivateChat, msg);`)
-and `PrivateChatTests` cover relay, refusals and isolation from bystanders.
+and `PrivateChatTests` cover relay, refusals and isolation from bystanders. `ChatSubmissionTests` covers
+transport failure, partial delivery and the boundary between a failed draft and input history.
 `Runtime/Session/Commands/ConsoleInputSession.cs` (`SubmitOrClose`, `WalkHistory`) and `ConsoleHistory.cs`
 (`CanSave`) govern input. `ConsoleInputSessionTests`, `ConsoleHistoryTests` and `ItemCompletionFlowTests` cover
 empty Enter, command recall, and completion through to parsing. Accepted:

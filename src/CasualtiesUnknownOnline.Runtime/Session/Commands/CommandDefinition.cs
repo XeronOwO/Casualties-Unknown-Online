@@ -51,6 +51,12 @@ internal sealed record CommandDefinition(
 			}
 		}
 
+		// SNBT owns the value's quotes and escapes. Ordinary command arguments still use shell quoting.
+		if (OwnerModId is null && Name == "data" && tokens[^1].Quoted && ItemDataVerbParser.EndsWithState(arguments))
+		{
+			arguments[^1] = tokens[^1].Text;
+		}
+
 		values = [tokens[0].Unquoted, .. arguments];
 		return true;
 	}

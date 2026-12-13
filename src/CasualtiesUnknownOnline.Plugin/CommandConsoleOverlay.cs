@@ -40,6 +40,7 @@ internal sealed class CommandConsoleOverlay
 	internal CommandConsoleOverlay(ConsoleInputSession session, ILogger<CommandConsoleOverlay> log)
 	{
 		_session = session;
+		_session.Closed += OnClosed;
 		_log = log;
 	}
 
@@ -73,15 +74,12 @@ internal sealed class CommandConsoleOverlay
 		_log.LogDebug("Command console opened by {Key}.", _opener);
 	}
 
-	internal void Close()
-	{
-		if (IsOpen)
-		{
-			Input.imeCompositionMode = _previousImeMode;
-			_ime.Clear();
-			_session.Close();
-		}
+	internal void Close() => _session.Close();
 
+	private void OnClosed()
+	{
+		Input.imeCompositionMode = _previousImeMode;
+		_ime.Clear();
 		_lastQuery = null;
 		LastSuggestionRect = LastSuggestionInkRect = default;
 	}
@@ -304,7 +302,7 @@ internal sealed class CommandConsoleOverlay
 				OnlineUiTheme.DrawOverlayBackground(hintRect);
 				var kind = hint.Key switch
 				{
-					"console.hint.usage" => ConsoleLineKind.Info,
+					"console.hint.usage" or "console.hint.length" => ConsoleLineKind.Info,
 					"console.hint.private_to" => ConsoleLineKind.Private,
 					_ => ConsoleLineKind.Error,
 				};
@@ -389,13 +387,9 @@ internal sealed class CommandConsoleOverlay
 		{
 			if (enter)
 			{
-				if (IsEmpty)
+				_session.SubmitOrClose();
+				if (IsOpen)
 				{
-					Close();
-				}
-				else
-				{
-					_session.Submit();
 					_showActivity = false;
 					_chat.Follow();
 				}
@@ -436,8 +430,8 @@ internal sealed class CommandConsoleOverlay
 			case KeyCode.V when evt.control: _session.InsertText(GUIUtility.systemCopyBuffer); break;
 			case KeyCode.Z when evt.control: _session.Undo(); break;
 			case KeyCode.Y when evt.control: _session.Redo(); break;
-			case KeyCode.LeftArrow when evt.control: _session.MoveWordLeft(); break;
-			case KeyCode.RightArrow when evt.control: _session.MoveWordRight(); break;
+			case KeyCode.LeftArrow when evt.control: _session.MoveWordLeft(evt.shift); break;
+			case KeyCode.RightArrow when evt.control: _session.MoveWordRight(evt.shift); break;
 			case KeyCode.LeftArrow: _session.MoveCursorLeft(evt.shift); break;
 			case KeyCode.RightArrow: _session.MoveCursorRight(evt.shift); break;
 			case KeyCode.Home: _session.MoveHome(evt.shift); break;

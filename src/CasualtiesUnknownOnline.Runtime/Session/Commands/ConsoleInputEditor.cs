@@ -1,299 +1,255 @@
 using System;
+using System.Globalization;
+using System.Text;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
 /// <summary>
-/// The pure text-editing state of one console input line: text, cursor and
-/// selection. It is separate from <see cref="ConsoleInputSession"/> so history,
-/// completion and open/close state do not accumulate into one oversized type.
+/// One input line. The editor moves in text elements; completion, history and
+/// the renderer see UTF-16 offsets into the unchanged command string.
 /// </summary>
 public sealed class ConsoleInputEditor
 {
-	private string _input = "";
-	private int _cursor;
-	private int _selectionStart = -1;
-	private int _selectionEnd = -1;
+	private int[] _starts = [];
+	private int _caret;
+	private int _anchor = -1;
+	private char _pendingHigh;
 
-	public string Input => _input;
+	public string Input { get; private set; } = "";
 
-	public int Cursor => _cursor;
+	public int Cursor => Offset(_caret);
 
-	public int SelectionStart => _selectionStart;
+	public int SelectionStart => _anchor < 0 ? -1 : Offset(Math.Min(_anchor, _caret));
 
-	public int SelectionEnd => _selectionEnd;
+	public int SelectionEnd => _anchor < 0 ? -1 : Offset(Math.Max(_anchor, _caret));
 
-	public bool HasSelection => _selectionStart >= 0
-		&& _selectionEnd >= 0
-		&& _selectionStart != _selectionEnd;
+	public bool HasSelection => _anchor >= 0 && _anchor != _caret;
 
-	public string SelectedText => HasSelection
-		? _input.Substring(_selectionStart, _selectionEnd - _selectionStart)
-		: "";
+	public string SelectedText => HasSelection ? Input.Substring(SelectionStart, SelectionEnd - SelectionStart) : "";
 
 	public void SetInput(string value, int? cursor = null)
 	{
-		var normalized = value ?? "";
-		_input = normalized;
-		_cursor = cursor.HasValue ? ClampCursor(cursor.Value) : normalized.Length;
-		ClearSelection();
+		var position = cursor ?? int.MaxValue;
+		SetLine(Clean(value ?? "", ref position));
+		SetCursor(position);
 	}
 
-	public void SetCursor(int position)
-	{
-		_cursor = ClampCursor(position);
-		ClearSelection();
-	}
+	public void RestoreState(string input, int cursor) => SetInput(input, cursor);
 
-	public void SelectAll()
-	{
-		_selectionStart = 0;
-		_selectionEnd = _input.Length;
-		_cursor = _input.Length;
-	}
+	public void SetCursor(int position) => MoveTo(ElementAt(position), false);
+
+	public void SelectAll() => SetSelection(0, Input.Length);
 
 	public void SetSelection(int start, int end)
 	{
-		var a = ClampCursor(start);
-		var b = ClampCursor(end);
-		_selectionStart = Math.Min(a, b);
-		_selectionEnd = Math.Max(a, b);
-		_cursor = b;
+		_pendingHigh = '\0';
+		// A partial range includes the entire touched element, in either direction.
+		_anchor = ElementAt(start, roundUp: start > end);
+		_caret = ElementAt(end, roundUp: end > start);
 	}
 
-	public bool DeleteSelection()
+	internal int CursorAtX(float x, Func<int, float> measurePrefix)
 	{
-		if (!HasSelection)
+		var low = 0;
+		var high = _starts.Length;
+		while (low < high)
 		{
-			return false;
+			var mid = low + (high - low) / 2;
+			if (x < (measurePrefix(Offset(mid)) + measurePrefix(Offset(mid + 1))) * 0.5f)
+			{
+				high = mid;
+			}
+			else
+			{
+				low = mid + 1;
+			}
 		}
 
-		_input = _input.Remove(_selectionStart, _selectionEnd - _selectionStart);
-		_cursor = _selectionStart;
-		ClearSelection();
-		return true;
+		return Offset(low);
 	}
 
 	public void InsertChar(char c)
 	{
-		if (char.IsControl(c))
+		if (TryReadCharacter(c, out var text))
 		{
-			return;
+			InsertPreparedText(text);
 		}
-
-		DeleteSelection();
-		_input = _input.Substring(0, _cursor) + c + _input.Substring(_cursor);
-		_cursor++;
 	}
 
-	public void InsertText(string text)
+	// Unity can deliver one supplementary character as two KeyDown events.
+	// Do not change the selection, history or suggestions until it is complete.
+	internal bool TryReadCharacter(char c, out string text)
 	{
-		if (string.IsNullOrEmpty(text))
-		{
-			return;
-		}
-
-		DeleteSelection();
-		_input = _input.Substring(0, _cursor) + text + _input.Substring(_cursor);
-		_cursor += text.Length;
-	}
-
-	public bool Backspace()
-	{
-		if (DeleteSelection())
-		{
-			return true;
-		}
-
-		if (_cursor <= 0)
+		text = "";
+		if (c == '\0')
 		{
 			return false;
 		}
 
-		_input = _input.Remove(_cursor - 1, 1);
-		_cursor--;
-		return true;
-	}
-
-	public bool Delete()
-	{
-		if (DeleteSelection())
+		var high = _pendingHigh;
+		_pendingHigh = '\0';
+		if (char.IsHighSurrogate(c))
 		{
+			_pendingHigh = c;
+			return false;
+		}
+
+		if (char.IsLowSurrogate(c))
+		{
+			if (high == '\0')
+			{
+				return false;
+			}
+
+			text = char.ConvertFromUtf32(char.ConvertToUtf32(high, c));
 			return true;
 		}
 
-		if (_cursor >= _input.Length)
+		if (IsControl(c))
 		{
 			return false;
 		}
 
-		_input = _input.Remove(_cursor, 1);
+		text = c.ToString();
 		return true;
 	}
 
-	public void MoveCursorLeft(bool extendSelection = false)
-	{
-		if (extendSelection)
-		{
-			var anchor = Anchor;
-			var target = Math.Max(0, _cursor - 1);
-			SetSelection(anchor, target);
-			return;
-		}
+	public void InsertText(string text) => InsertPreparedText(PrepareInsertion(text));
 
-		SetCursor(HasSelection ? _selectionStart : _cursor - 1);
+	internal string PrepareInsertion(string text)
+	{
+		_pendingHigh = '\0';
+		var position = 0;
+		return Clean(text ?? "", ref position);
 	}
 
-	public void MoveCursorRight(bool extendSelection = false)
+	internal void InsertPreparedText(string text)
 	{
-		if (extendSelection)
+		if (text.Length > 0)
 		{
-			var anchor = Anchor;
-			var target = Math.Min(_input.Length, _cursor + 1);
-			SetSelection(anchor, target);
-			return;
+			Replace(HasSelection ? SelectionStart : Cursor, HasSelection ? SelectionEnd : Cursor, text);
 		}
-
-		SetCursor(HasSelection ? _selectionEnd : _cursor + 1);
 	}
 
-	public void MoveWordLeft()
-	{
-		if (_cursor <= 0)
-		{
-			return;
-		}
+	public bool DeleteSelection() => HasSelection && Replace(SelectionStart, SelectionEnd, "");
 
-		var i = _cursor;
-		while (i > 0 && char.IsWhiteSpace(_input[i - 1]))
+	public bool Backspace() => DeleteSelection() || (_caret > 0 && Replace(Offset(_caret - 1), Cursor, ""));
+
+	public bool Delete() => DeleteSelection() || (_caret < _starts.Length && Replace(Cursor, Offset(_caret + 1), ""));
+
+	public bool BackspaceWord() => DeleteSelection() || (_caret > 0 && Replace(Offset(WordLeft()), Cursor, ""));
+
+	public bool DeleteWord() => DeleteSelection() || (_caret < _starts.Length && Replace(Cursor, Offset(WordRight()), ""));
+
+	public void MoveCursorLeft(bool extendSelection = false) =>
+		MoveTo(HasSelection && !extendSelection ? Math.Min(_anchor, _caret) : Math.Max(0, _caret - 1), extendSelection);
+
+	public void MoveCursorRight(bool extendSelection = false) =>
+		MoveTo(HasSelection && !extendSelection ? Math.Max(_anchor, _caret) : Math.Min(_starts.Length, _caret + 1), extendSelection);
+
+	public void MoveWordLeft(bool extendSelection = false) => MoveTo(WordLeft(), extendSelection);
+
+	public void MoveWordRight(bool extendSelection = false) => MoveTo(WordRight(), extendSelection);
+
+	public void MoveHome(bool extendSelection = false) => MoveTo(0, extendSelection);
+
+	public void MoveEnd(bool extendSelection = false) => MoveTo(_starts.Length, extendSelection);
+
+	private void MoveTo(int index, bool extendSelection)
+	{
+		_pendingHigh = '\0';
+		_anchor = extendSelection ? (_anchor < 0 ? _caret : _anchor) : -1;
+		_caret = index;
+	}
+
+	private int WordLeft()
+	{
+		var i = _caret;
+		while (i > 0 && char.IsWhiteSpace(Input[_starts[i - 1]]))
 		{
 			i--;
 		}
 
-		while (i > 0 && !char.IsWhiteSpace(_input[i - 1]))
+		while (i > 0 && !char.IsWhiteSpace(Input[_starts[i - 1]]))
 		{
 			i--;
 		}
 
-		_cursor = i;
-		ClearSelection();
+		return i;
 	}
 
-	public void MoveWordRight()
+	private int WordRight()
 	{
-		if (_cursor >= _input.Length)
-		{
-			return;
-		}
-
-		var i = _cursor;
-		while (i < _input.Length && char.IsWhiteSpace(_input[i]))
+		var i = _caret;
+		while (i < _starts.Length && char.IsWhiteSpace(Input[_starts[i]]))
 		{
 			i++;
 		}
 
-		while (i < _input.Length && !char.IsWhiteSpace(_input[i]))
+		while (i < _starts.Length && !char.IsWhiteSpace(Input[_starts[i]]))
 		{
 			i++;
 		}
 
-		_cursor = i;
-		ClearSelection();
+		return i;
 	}
 
-	public bool BackspaceWord()
+	private bool Replace(int start, int end, string text)
 	{
-		if (DeleteSelection())
-		{
-			return true;
-		}
-
-		if (_cursor <= 0)
-		{
-			return false;
-		}
-
-		var start = _cursor;
-		var i = start;
-		while (i > 0 && char.IsWhiteSpace(_input[i - 1]))
-		{
-			i--;
-		}
-
-		while (i > 0 && !char.IsWhiteSpace(_input[i - 1]))
-		{
-			i--;
-		}
-
-		_input = _input.Remove(i, start - i);
-		_cursor = i;
+		SetLine(Input.Substring(0, start) + text + Input.Substring(end));
+		// A suffix can combine with the inserted text, e.g. typing before a leading accent.
+		MoveTo(ElementAt(start + text.Length, roundUp: true), false);
 		return true;
 	}
 
-	public bool DeleteWord()
+	private void SetLine(string text)
 	{
-		if (DeleteSelection())
-		{
-			return true;
-		}
-
-		if (_cursor >= _input.Length)
-		{
-			return false;
-		}
-
-		var i = _cursor;
-		while (i < _input.Length && char.IsWhiteSpace(_input[i]))
-		{
-			i++;
-		}
-
-		while (i < _input.Length && !char.IsWhiteSpace(_input[i]))
-		{
-			i++;
-		}
-
-		_input = _input.Remove(_cursor, i - _cursor);
-		return true;
+		Input = text;
+		_starts = StringInfo.ParseCombiningCharacters(text);
 	}
 
-	public void MoveHome(bool extendSelection = false)
+	private int Offset(int index) => index == _starts.Length ? Input.Length : _starts[index];
+
+	private int ElementAt(int offset, bool roundUp = false)
 	{
-		if (extendSelection)
+		if (offset <= 0 || offset >= Input.Length)
 		{
-			SetSelection(Anchor, 0);
-			return;
+			return offset <= 0 ? 0 : _starts.Length;
 		}
 
-		_cursor = 0;
-		ClearSelection();
+		var index = Array.BinarySearch(_starts, offset);
+		return index >= 0 ? index : ~index - (roundUp ? 0 : 1);
 	}
 
-	public void MoveEnd(bool extendSelection = false)
+	private static bool IsControl(char c) => char.IsControl(c) || c is '\u2028' or '\u2029';
+
+	private static string Clean(string text, ref int cursor)
 	{
-		if (extendSelection)
+		StringBuilder? clean = null;
+		var start = 0;
+		var originalCursor = cursor;
+		for (var i = 0; i < text.Length; i++)
 		{
-			SetSelection(Anchor, _input.Length);
-			return;
+			if (char.IsSurrogatePair(text, i))
+			{
+				i++;
+				continue;
+			}
+
+			if (!IsControl(text[i]) && !char.IsSurrogate(text[i]))
+			{
+				continue;
+			}
+
+			clean ??= new StringBuilder(text.Length);
+			clean.Append(text, start, i - start);
+			start = i + 1;
+			if (i < originalCursor)
+			{
+				cursor--;
+			}
 		}
 
-		_cursor = _input.Length;
-		ClearSelection();
+		return clean is null ? text : clean.Append(text, start, text.Length - start).ToString();
 	}
-
-	public void RestoreState(string input, int cursor)
-	{
-		_input = input;
-		_cursor = ClampCursor(cursor);
-		ClearSelection();
-	}
-
-	private int Anchor => !HasSelection ? _cursor : _cursor == _selectionStart ? _selectionEnd : _selectionStart;
-
-	private void ClearSelection()
-	{
-		_selectionStart = -1;
-		_selectionEnd = -1;
-	}
-
-	private int ClampCursor(int position) => Math.Max(0, Math.Min(_input.Length, position));
 }

@@ -1,4 +1,5 @@
 using System;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -104,6 +105,24 @@ public class ItemStateCompletionTests
 
 		Assert.True(SnbtCompletion.TryFragments("{Condition:", schema.Root, out _, out var fragments));
 		Assert.Empty(fragments);
+	}
+
+	[Fact]
+	public void CompletionRowsKeepTheLiteralKeyAndTranslateOnlyTheExplanation()
+	{
+		var (host, _) = CreateSession();
+		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
+		var amount = Assert.Single(completion.Suggest("/give @p waterbottle{Liquids:[{Am"));
+		Assert.Equal("Amount:", amount.DisplayText);
+		Assert.Equal("waterbottle{Liquids:[{Amount:", amount.Text);
+		Assert.Equal(CommandSuggestionHint.KeyedText, amount.Hint);
+		var key = Assert.IsType<string>(Assert.Single(amount.Args));
+		Assert.Contains("毫升", LocalizationCatalog.Chinese[key]);
+		Assert.Contains("Millilitres", LocalizationCatalog.English[key]);
+		var fields = FakeItemState.DefinitionSchema(FakeItemState.LargeBattery)!;
+		Assert.True(SnbtCompletion.TryFragments("{Components:{BatteryItem:{", fields.Root, out _, out var fragments));
+		Assert.Contains(fragments, f => f.Text == "charge:" && f.HintKey == "item.hint.number");
+		Assert.Contains(fragments, f => f.Text == "on:" && f.HintKey == "item.hint.boolean");
 	}
 
 	[Fact]

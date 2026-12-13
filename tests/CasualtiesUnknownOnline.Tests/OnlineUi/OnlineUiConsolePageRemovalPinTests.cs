@@ -114,6 +114,11 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 	}
 
 	[Fact]
+	public void AnswerPartsCountAsKeyReferencesButUnrelatedStringsDoNot() =>
+		Assert.Equal(["console.command.relay_timeout"], ReferencedUiKeys(
+			"""new ConsoleAnswerPart("console.command.relay_timeout", name); Other("console.fake");"""));
+
+	[Fact]
 	public void BothLanguagesCarryEverySurvivingKey()
 	{
 		foreach (var key in ExpectedUiKeys)
@@ -291,7 +296,7 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 	// A key is "referenced" by the UI when it is read through the localization accessor (`T("…")`), through the console resolver's own
 	// lookup parameter (`lookup("…")`, the same read one indirection later), or when the RUNTIME authors a hint as a key (`new CommandHint("…")`)
 	// that the overlay then renders — the hint must be a key + arguments, never a finished sentence (2026-10-31).
-	private static readonly Regex ReferencedKeyPattern = new($@"\b(?:T|F|lookup|AddKeyedLine|Ok|Refused|CommandHint)\(""({UiKeyPattern})""", RegexOptions.Compiled);
+	private static readonly Regex ReferencedKeyPattern = new($@"\b(?:T|F|lookup|AddKeyedLine|Ok|Refused|CommandHint|ConsoleAnswerPart)\(""({UiKeyPattern})""", RegexOptions.Compiled);
 	private static readonly Regex ConsoleInputFieldPattern = new(@"\bConsoleInput\b", RegexOptions.Compiled);
 
 	/// <summary>
@@ -320,6 +325,8 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		"console.chat.length",
 		"console.chat.not_sent",
 		"console.chat.outgoing",
+		"console.chat.partial",
+		"console.chat.public",
 		"console.chat.self",
 		"console.chat.to_self",
 		"console.chat.unavailable",
@@ -372,11 +379,14 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		"console.command.host_only",
 		"console.command.relay_arguments",
 		"console.command.relay_not_hosted",
+		"console.command.relay_timeout",
 		"console.command.relay_unavailable",
 		"console.command.unknown",
 		"console.help.command",
+		"console.hint.length",
 		"console.hint.no_match",
 		"console.hint.private_to",
+		"console.hint.too_long",
 		"console.hint.unknown_command",
 		"console.hint.usage",
 		"console.history.cleared",

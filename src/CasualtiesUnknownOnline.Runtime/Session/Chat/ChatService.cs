@@ -56,36 +56,22 @@ public sealed class ChatService : IChatControl, ISessionReset, IDisposable
 		AddLocal(msg.SenderSteamId, msg.Text, msg.RecipientSteamId);
 	}
 
-	public bool TrySend(string text)
+	public bool TrySend(string text) => TrySend(text, out _);
+
+	public bool TrySend(string text, out int failedRecipients)
 	{
-		if (!_session.SessionActive || _session.Role == SessionRole.None)
-		{
-			return false;
-		}
-
-		var normalized = ChatPolicy.Normalize(text);
-		if (!ChatPolicy.IsValid(normalized))
-		{
-			return false;
-		}
-
 		var msg = new ChatMsg
 		{
 			SenderSteamId = _session.LocalSteamId,
-			Text = normalized,
+			Text = ChatPolicy.Normalize(text),
 		};
 
+		if (!_channel.TrySendChat(msg, out failedRecipients))
+		{
+			return false;
+		}
+
 		AddLocal(msg.SenderSteamId, msg.Text);
-
-		if (_session.Role == SessionRole.Host)
-		{
-			_channel.BroadcastChat(msg.SenderSteamId, msg);
-		}
-		else
-		{
-			_channel.SendChat(msg);
-		}
-
 		_log.LogDebug("[Chat] sent local line sender={Sender} len={Length}.", msg.SenderSteamId, msg.Text.Length);
 		return true;
 	}

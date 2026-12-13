@@ -32,23 +32,20 @@ internal sealed class CheatAdminCommands(
 	private readonly ICheatPermissionAnnouncement _announcement = announcement;
 	private readonly ILogger _log = log;
 
-	[ConsoleCommand("op", "Host only: grant another player the cheat verbs (/data's write verbs, /give, /summon, /heal, /gamerule).", CommandPermission.HostOnly, "/op <steamId|displayName>", CommandArgumentKind.PlayerOrSteamId)]
+	private static IReadOnlyList<CommandSyntax> MemberSyntax { get; } = [new(CommandArgument.Value("member", CommandArgumentKind.PlayerOrSteamId))];
+
+	[ConsoleCommand("op", "Host only: grant another player the cheat verbs (/data's write verbs, /give, /summon, /heal, /gamerule).", CommandPermission.HostOnly, "/op <steamId|displayName>", Syntax = nameof(MemberSyntax))]
 	internal ConsoleAnswer Op(IReadOnlyList<string> args) => Edit(args, grant: true);
 
-	[ConsoleCommand("deop", "Host only: revoke another player's cheat verbs.", CommandPermission.HostOnly, "/deop <steamId|displayName>", CommandArgumentKind.PlayerOrSteamId)]
+	[ConsoleCommand("deop", "Host only: revoke another player's cheat verbs.", CommandPermission.HostOnly, "/deop <steamId|displayName>", Syntax = nameof(MemberSyntax))]
 	internal ConsoleAnswer Deop(IReadOnlyList<string> args) => Edit(args, grant: false);
 
 	private ConsoleAnswer Edit(IReadOnlyList<string> args, bool grant)
 	{
 		var verb = grant ? "op" : "deop";
-		if (args.Count < 2)
+		if (CommandMemberTargets.Resolve(_session, args[1], out var steamId) is { } refusal)
 		{
-			return ConsoleAnswer.Refused($"Usage: /{verb} <steamId|displayName>", "admin.answer.usage_cheat", verb);
-		}
-
-		if (!CommandMemberTargets.TryResolve(_session, args[1], out var steamId))
-		{
-			return ConsoleAnswer.Refused($"Unknown member '{args[1]}'.", "admin.answer.unknown_member", args[1]);
+			return refusal;
 		}
 
 		if (grant)

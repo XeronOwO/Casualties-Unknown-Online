@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Commands;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Mods;
 
@@ -69,19 +70,21 @@ public static class ModCommandPolicy
 		return true;
 	}
 
-	/// <summary>Validates the decoded request frame's shape (ModId routes the request — an invalid id is unrouteable).</summary>
 	/// <summary>A mod id on a command frame: non-empty, edge-whitespace-free, capped.</summary>
 	public static bool IsValidModId(string? modId) =>
 		!string.IsNullOrWhiteSpace(modId) && modId!.Trim() == modId && modId.Length <= MaxModIdLength;
 
 	public static bool IsValidRequest(ModCommandRequestMsg msg) =>
-		IsValidModId(msg.ModId)
+		msg.SourceKind is CommandRelaySource.ModApi or CommandRelaySource.Console
+		&& (msg.Alias is null || (msg.SourceKind == CommandRelaySource.Console && IsValidName(msg.Alias)))
+		&& IsValidModId(msg.ModId)
 		&& IsValidName(msg.Name)
 		&& AreArgumentsValid(msg.Arguments);
 
 	/// <summary>Validates a decoded result frame before it can settle a pending callback.</summary>
 	public static bool IsValidResult(ModCommandResultMsg msg) =>
-		IsValidModId(msg.ModId)
+		msg.SourceKind is CommandRelaySource.ModApi or CommandRelaySource.Console
+		&& IsValidModId(msg.ModId)
 		&& IsValidName(msg.Name)
 		&& msg.Output is not null && msg.Output.Length <= MaxOutputLength
 		&& msg.Error is not null && msg.Error.Length <= MaxErrorLength;

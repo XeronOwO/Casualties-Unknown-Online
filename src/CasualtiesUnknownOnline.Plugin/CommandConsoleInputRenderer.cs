@@ -24,13 +24,24 @@ internal sealed class CommandConsoleInputRenderer
 		var evt = Event.current;
 		if (evt.type == EventType.MouseDown && evt.button == 0 && rect.Contains(evt.mousePosition))
 		{
-			_dragAnchor = GetCursorAtMouse(rect, session, evt.mousePosition, _scroll);
-			session.SetCursor(_dragAnchor);
+			var hit = GetCursorAtMouse(rect, session, ime, evt.mousePosition, _scroll);
+			if (evt.shift)
+			{
+				_dragAnchor = !session.HasSelection ? session.Cursor
+					: session.Cursor == session.SelectionEnd ? session.SelectionStart : session.SelectionEnd;
+				session.SetSelection(_dragAnchor, hit);
+			}
+			else
+			{
+				_dragAnchor = hit;
+				session.SetCursor(hit);
+			}
+
 			evt.Use();
 		}
 		else if (evt.type == EventType.MouseDrag && _dragAnchor >= 0)
 		{
-			session.SetSelection(_dragAnchor, GetCursorAtMouse(rect, session, evt.mousePosition, _scroll));
+			session.SetSelection(_dragAnchor, GetCursorAtMouse(rect, session, ime, evt.mousePosition, _scroll));
 			evt.Use();
 		}
 		else if (evt.rawType == EventType.MouseUp)
@@ -238,31 +249,25 @@ internal sealed class CommandConsoleInputRenderer
 		return OnlineUiTheme.Text;
 	}
 
-	private static int GetCursorAtMouse(Rect rect, ConsoleInputSession session, Vector2 mouse, float scroll)
+	private static int GetCursorAtMouse(Rect rect, ConsoleInputSession session, ConsoleImeState ime, Vector2 mouse, float scroll)
 	{
 		// The same style the glyphs are drawn with: a click must land where the character under the pointer IS, not one padding to its right.
 		var style = InputStyle();
 		var draw = SegmentStyle();
 		var text = session.Input;
 		var target = mouse.x - rect.x - style.padding.left + scroll;
-		var low = 0;
-		var high = text.Length;
-		while (low < high)
+		float Width(int offset) => draw.CalcSize(new GUIContent(text.Substring(0, offset))).x;
+		if (ime.IsComposing)
 		{
-			var mid = low + (high - low) / 2;
-			var left = draw.CalcSize(new GUIContent(text.Substring(0, mid))).x;
-			var right = draw.CalcSize(new GUIContent(text.Substring(0, mid + 1))).x;
-			if (target < (left + right) * 0.5f)
+			// Composition is drawn between two committed prefixes, not part of the editable line.
+			var start = Width(session.Cursor);
+			if (target > start)
 			{
-				high = mid;
-			}
-			else
-			{
-				low = mid + 1;
+				target = Mathf.Max(start, target - draw.CalcSize(new GUIContent(ime.Composition)).x);
 			}
 		}
 
-		return low;
+		return session.CursorAtX(target, Width);
 	}
 
 	private static bool ShouldDrawCaret() => (int)(Time.realtimeSinceStartup * 2f) % 2 == 0;

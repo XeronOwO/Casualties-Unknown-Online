@@ -1,11 +1,8 @@
 namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 
 /// <summary>
-/// The game's own content facts the cross-player CONSUME chain judges with,
-/// instead of a CUO id/liquid table. The Runtime holds the QUESTION and every
-/// call site; the Game Adapter answers it from the game's registry
-/// (<c>Item.GlobalItems</c>), because no game assembly may cross into the
-/// Runtime.
+/// Native content facts for cross-player use and two-item actions. The Game
+/// Adapter reads the game's registry and item prefabs for the Runtime.
 /// <para>
 /// The question is the native dispatch's own gate, not a copy of it: an item is
 /// drunk when its <c>ItemInfo</c> is a <c>LiquidItemInfo</c> whose
@@ -37,4 +34,16 @@ public interface IConsumeSemantics
 
 	/// <summary>The inventory action calls the game's DrawBlood; returns that definition's liquid capacity, or zero.</summary>
 	float BloodDrawCapacity(string itemId);
+
+	/// <summary>The tool tag takes precedence over battery insertion on release.</summary>
+	bool IsTool(string itemId);
+
+	/// <summary>The rated capacity of a loadable battery, or zero for any other item.</summary>
+	float BatteryCapacity(string itemId);
+
+	/// <summary>The largest battery the receiving item's socket accepts, or zero without a socket.</summary>
+	float BatterySlotCapacity(string itemId);
+
+	/// <summary>Two instances of this definition use the ordinary condition merge branch.</summary>
+	bool CanMergeCondition(string itemId);
 }

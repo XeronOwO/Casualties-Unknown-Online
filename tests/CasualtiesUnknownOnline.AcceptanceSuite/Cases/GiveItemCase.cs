@@ -1,5 +1,7 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
@@ -13,19 +15,13 @@ internal sealed class GiveItemCase : AcceptanceCase
 {
 	public override string Name => "give-item";
 
-	/// <summary>The bandage the member took and the trashbags the refusal test filled its bag with.</summary>
+	/// <summary>The member takes a bandage, fills the other slots and replaces the bandage.</summary>
 	public override CaseLeftovers Leaves => CaseLeftovers.Bag | CaseLeftovers.Hands | CaseLeftovers.Position;
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		// The receiver's own client runs the pickup, so it must stand within reach of the dropped
-		// object AND have room: a full bag refuses the pickup, and the member keeps whatever earlier
-		// cases left in it.
 		await context.WaitForCustodyAsync(cancellationToken).ConfigureAwait(false);
 		await context.ClearMemberBodyAsync(cancellationToken).ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(800), cancellationToken).ConfigureAwait(false);
-		var emptyBag = await context.MemberRecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
-		context.Read("member-bag-empty", emptyBag);
 
 		// An empty bag is not the same as a slot that can take one: an earlier medical row can leave the member
 		// missing a limb, and a missing limb's slot reports `canPickUp false`, so the give lands nowhere (measured
@@ -33,80 +29,24 @@ internal sealed class GiveItemCase : AcceptanceCase
 		// can restore, and the reading below refuses the row if no slot opened up.
 		var slots = await context.MemberRecipeAsync("item-provide", cancellationToken, ("mode", "slots"), ("type", string.Empty)).ConfigureAwait(false);
 		context.Read("member-slots", slots);
-		if (!HasUsableSlot(slots))
+		if (FreeSlot(slots) < 0)
 		{
 			await context.MemberRecipeAsync("native-heal", cancellationToken).ConfigureAwait(false);
-			await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
-			slots = await context.MemberRecipeAsync("item-provide", cancellationToken, ("mode", "slots"), ("type", string.Empty)).ConfigureAwait(false);
+			using var samples = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+			var deadline = Stopwatch.StartNew();
+			do
+			{
+				slots = await context.MemberRecipeAsync("item-provide", cancellationToken, ("mode", "slots"), ("type", string.Empty)).ConfigureAwait(false);
+			}
+			while (FreeSlot(slots) < 0 && deadline.Elapsed < TimeSpan.FromSeconds(3) && await samples.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
 			context.Read("member-slots-after-heal", slots);
-			Require(HasUsableSlot(slots), "the member's body has no slot a given item could land in: " + Raw(slots));
-		}
-		var hostBody = await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);
-		context.Read("host-body", hostBody);
-		var (hostX, hostY) = Position(hostBody);
-		Require(hostX != 0 || hostY > 0, "the host's body has no position yet: " + Raw(hostBody));
-
-		// Teleporting the member writes its transform, and the host's own record of where it stands puts
-		// it back: measured 2026-11-26 (`.acceptance/ground-1`), the member read 46.1 units from the
-		// object it was asked to take and refused the pickup on line of sight. The guarantee's placement
-		// reads both ends back and retries until the pair really stands together, so the row uses it.
-		context.Note("member placed: " + await context.Session.BringTheMemberBesideTheHostAsync("the give", cancellationToken).ConfigureAwait(false));
-
-		// A real world copy: the game's own factory creates it and its physics lands it, so the
-		// custody row is `World` and the give is the gesture the drag patch makes.
-		var dropped = await context.RecipeAsync("item-drop", cancellationToken, ("type", "bandage"), ("height", "1")).ConfigureAwait(false);
-		context.Read("dropped", dropped);
-		Require(Boolean(dropped, "ok"), "the ground item was not created");
-		await Task.Delay(TimeSpan.FromMilliseconds(600), cancellationToken).ConfigureAwait(false);
-
-		// The receiver is placed again after the drop: its own client applies a give only while it
-		// stands beside the giver, and the drop's physics can move the pair apart.
-		context.Note("member placed for the give: " + await context.Session.BringTheMemberBesideTheHostAsync("the give", cancellationToken).ConfigureAwait(false));
-
-		// The give is a gesture the receiver's client applies; a lost delivery is retried with the
-		// pair re-placed, because the drop's physics and the member's own step can separate them.
-		var landed = false;
-		JsonElement? give = null;
-		JsonElement? memberBag = null;
-		for (var attempt = 0; attempt < 3 && !landed; attempt++)
-		{
-			// The first attempt reuses the placement above; only a retry has to put the pair back, because the drop's
-			// physics and the member's own step are what separate them (measured 2026-11-26 22:00: `give-item` spent
-			// 19.1 s on two placements before its first give, one of them repeating the placement just made).
-			if (attempt > 0)
-			{
-				context.Note("member placed before give " + attempt.ToString(CultureInfo.InvariantCulture) + ": "
-					+ await context.Session.BringTheMemberBesideTheHostAsync("the give", cancellationToken).ConfigureAwait(false));
-			}
-
-			give = await context.RecipeAsync("give-probe", cancellationToken,
-				("mode", "give-world"),
-				("target", context.MemberId),
-				("slot", "0"),
-				("container", "0"),
-				("type", "bandage")).ConfigureAwait(false);
-			context.Read($"give-{attempt}", give);
-			Require(Boolean(give, "ok"), "the give was refused: " + Raw(give));
-
-			for (var wait = 0; wait < 12 && !landed; wait++)
-			{
-				memberBag = await context.MemberRecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
-				landed = HasType(memberBag, "bandage");
-				if (!landed)
-				{
-					await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-				}
-			}
 		}
 
-		context.Read("member-bag", memberBag);
-		Require(landed, "the member's inventory does not list the given bandage: " + Raw(memberBag)
-			+ "; the give answered " + Raw(give)
-			+ "; the host's own bag reads " + Raw(await context.RecipeAsync("body-items", cancellationToken).ConfigureAwait(false)));
+		var slot = FreeSlot(slots);
+		Require(slot >= 0, "the member's body has no slot a given item could land in: " + Raw(slots));
+		var bandage = await GiveAsync(context, slot, "bandage", "0", cancellationToken).ConfigureAwait(false);
 
-		// The other half of the claim: a friend whose hands and bag are full cannot take the item, and the giver keeps
-		// it. Nothing here writes the receiver's bag; the row fills it the way a player's bag fills — with real items the
-		// game places — and then offers one more.
+		// A second item of a different type exercises replacement even if the first can be combined.
 		for (var fill = 0; fill < 8; fill++)
 		{
 			var carried = await context.MemberRecipeAsync("item-provide", cancellationToken, ("type", "trashbag"), ("mode", "create")).ConfigureAwait(false);
@@ -116,34 +56,15 @@ internal sealed class GiveItemCase : AcceptanceCase
 			}
 
 			slots = await context.MemberRecipeAsync("item-provide", cancellationToken, ("mode", "slots"), ("type", string.Empty)).ConfigureAwait(false);
-			if (!HasUsableSlot(slots))
+			if (FreeSlot(slots) < 0)
 			{
 				break;
 			}
 		}
 
 		context.Read("member-slots-full", slots);
-		Require(!HasUsableSlot(slots), "the member's bag could not be filled, so the refusal has nothing to test: " + Raw(slots));
-
-		var groundTwo = await context.RecipeAsync("item-drop", cancellationToken, ("type", "bandage"), ("height", "1")).ConfigureAwait(false);
-		Require(Boolean(groundTwo, "ok"), "the second ground item was not created");
-		await Task.Delay(TimeSpan.FromMilliseconds(600), cancellationToken).ConfigureAwait(false);
-		context.Note("member placed for the full-bag give: "
-			+ await context.Session.BringTheMemberBesideTheHostAsync("the give to a full bag", cancellationToken).ConfigureAwait(false));
-
-		var refused = await context.RecipeAsync("give-probe", cancellationToken,
-			("mode", "give-world"),
-			("target", context.MemberId),
-			("slot", "0"),
-			("container", "0"),
-			("type", "bandage")).ConfigureAwait(false);
-		context.Read("give-to-a-full-bag", refused);
-
-		var fullBag = await context.MemberRecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
-		context.Read("member-bag-full", fullBag);
-		Require(
-			!Boolean(refused, "ok") || CountType(fullBag, "bandage") <= CountType(memberBag, "bandage"),
-			"the member took an item into a body with no free slot: answer " + Raw(refused) + ", bag " + Raw(fullBag));
+		Require(Boolean(slots, "ok") && FreeSlot(slots) < 0, "the member's bag could not be filled: " + Raw(slots));
+		await GiveAsync(context, slot, "dogfood", bandage, cancellationToken).ConfigureAwait(false);
 	}
 
 	/// <summary>
@@ -153,13 +74,13 @@ internal sealed class GiveItemCase : AcceptanceCase
 	/// The item recipe answers <c>{"ok":true,"mode":"slots","count":6,"slots":[{"canPickUp":…,"holding":…}]}</c>; a limb
 	/// the run amputated leaves its slot present but unpickable, and a give into that body lands nowhere.
 	/// </remarks>
-	private static bool HasUsableSlot(JsonElement? reading)
+	private static int FreeSlot(JsonElement? reading)
 	{
 		if (reading is not { ValueKind: JsonValueKind.Object } element
 			|| !element.TryGetProperty("slots", out var slots)
 			|| slots.ValueKind != JsonValueKind.Array)
 		{
-			return false;
+			return -1;
 		}
 
 		foreach (var slot in slots.EnumerateArray())
@@ -168,11 +89,11 @@ internal sealed class GiveItemCase : AcceptanceCase
 				&& slot.TryGetProperty("canPickUp", out var pickable) && pickable.ValueKind == JsonValueKind.True
 				&& slot.TryGetProperty("holding", out var holding) && holding.ValueKind == JsonValueKind.False)
 			{
-				return true;
+				return slot.GetProperty("slot").GetInt32();
 			}
 		}
 
-		return false;
+		return -1;
 	}
 
 	private static (double X, double Y) Position(JsonElement? reading)
@@ -191,48 +112,75 @@ internal sealed class GiveItemCase : AcceptanceCase
 		return (x.GetDouble(), y.GetDouble());
 	}
 
-	private static int CountType(JsonElement? reading, string type)
+	private static async Task<string> GiveAsync(CaseContext context, int slot, string type, string occupant, CancellationToken cancellationToken)
 	{
-		if (reading is not { ValueKind: JsonValueKind.Object } element
-			|| !element.TryGetProperty("ids", out var ids)
-			|| ids.ValueKind != JsonValueKind.String)
-		{
-			return 0;
-		}
+		context.Note(await context.Session.BringTheMemberBesideTheHostAsync("the give of " + type, cancellationToken).ConfigureAwait(false));
+		var mark = AcceptanceLog.Mark(context.HostLogPath);
+		var dropped = await context.RecipeAsync("item-drop", cancellationToken, ("type", type), ("height", "1")).ConfigureAwait(false);
+		Require(Boolean(dropped, "created"), "the ground item was not created: " + Raw(dropped));
+		var spawned = await AcceptanceLog.WaitAsync(context.HostLogPath, mark,
+			"[ItemSpawned] local " + type + " (id ", TimeSpan.FromSeconds(6), cancellationToken).ConfigureAwait(false);
+		var id = Regex.Match(spawned ?? string.Empty, @"\(id ([0-9]+)\)").Groups[1].Value;
+		Require(id.Length > 0 && id != "0" && id != occupant, "no unique ground item was registered: " + spawned);
+		var (x, y) = Position(await context.MemberRecipeAsync("body-read", cancellationToken).ConfigureAwait(false));
+		var slotText = slot.ToString(CultureInfo.InvariantCulture);
+		await WaitForWorldItemAsync(context, x, y, id, cancellationToken).ConfigureAwait(false);
 
-		var count = 0;
-		foreach (var entry in (ids.GetString() ?? string.Empty).Split('|', StringSplitOptions.RemoveEmptyEntries))
+		var give = await context.RecipeAsync("give-probe", cancellationToken,
+			("mode", "give-world-id"), ("target", context.MemberId), ("slot", slotText), ("container", "0"), ("type", id)).ConfigureAwait(false);
+		context.Read("give-" + type, give);
+		Require(Boolean(give, "ok") && Text(give, "instanceId") == id && Text(give, "occupantId") == occupant,
+			$"the give from {id} to slot {slot} holding {occupant} was refused or misdirected: " + Raw(give));
+
+		using var samples = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+		var deadline = Stopwatch.StartNew();
+		JsonElement? bag;
+		do
 		{
-			var parts = entry.Split(':', 2);
-			if (parts.Length == 2 && string.Equals(parts[1], type, StringComparison.Ordinal))
+			bag = await context.MemberRecipeAsync("container-read", cancellationToken, ("mode", "local"), ("guest", "")).ConfigureAwait(false);
+			if (Items(bag).Count(item => Text(item, "id") == id && Text(item, "slot") == slotText) == 1
+				&& (occupant == "0" || !Items(bag).Any(item => Text(item, "id") == occupant)))
 			{
-				count++;
+				context.Read("member-bag-after-" + type, bag);
+				if (occupant != "0")
+				{
+					await WaitForWorldItemAsync(context, x, y, occupant, cancellationToken, id).ConfigureAwait(false);
+				}
+				return id;
 			}
 		}
-
-		return count;
+		while (deadline.Elapsed < TimeSpan.FromSeconds(6) && await samples.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+		throw new AssertionException($"the member did not place {id} in slot {slot}: " + Raw(bag));
 	}
 
-	private static bool HasType(JsonElement? reading, string type)
+	private static async Task WaitForWorldItemAsync(CaseContext context, double x, double y, string id, CancellationToken cancellationToken, string? pickedUp = null)
 	{
-		if (reading is not { ValueKind: JsonValueKind.Object } element
-			|| !element.TryGetProperty("ids", out var ids)
-			|| ids.ValueKind != JsonValueKind.String)
+		using var samples = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+		var deadline = Stopwatch.StartNew();
+		JsonElement? world;
+		do
 		{
-			return false;
-		}
-
-		foreach (var entry in (ids.GetString() ?? string.Empty).Split('|', StringSplitOptions.RemoveEmptyEntries))
-		{
-			var parts = entry.Split(':', 2);
-			if (parts.Length == 2 && string.Equals(parts[1], type, StringComparison.Ordinal))
+			// Check the member's reach before pickup and the host's ground projection after replacement.
+			var args = new[] { ("x", x.ToString(CultureInfo.InvariantCulture)), ("y", y.ToString(CultureInfo.InvariantCulture)), ("radius", "7") };
+			world = pickedUp == null
+				? await context.MemberRecipeAsync("item-world-read", cancellationToken, args).ConfigureAwait(false)
+				: await context.RecipeAsync("item-world-read", cancellationToken, args).ConfigureAwait(false);
+			if (Items(world).Count(item => Text(item, "id") == id) == 1 && !Items(world).Any(item => Text(item, "id") == pickedUp))
 			{
-				return true;
+				context.Read(pickedUp == null ? "member-in-reach-" + id : "host-ground-after-replacement", world);
+				return;
 			}
 		}
-
-		return false;
+		while (deadline.Elapsed < TimeSpan.FromSeconds(6) && await samples.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+		throw new AssertionException($"expected ground item {id} near the member after picking up {pickedUp}: " + Raw(world));
 	}
+
+	private static IEnumerable<JsonElement> Items(JsonElement? reading) =>
+		reading is { ValueKind: JsonValueKind.Object } element && element.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array
+			? items.EnumerateArray() : Enumerable.Empty<JsonElement>();
+
+	private static string Text(JsonElement? reading, string property) =>
+		reading is { ValueKind: JsonValueKind.Object } element && element.TryGetProperty(property, out var value) ? value.ToString() : string.Empty;
 
 	private static bool Boolean(JsonElement? reading, string property) =>
 		reading is { ValueKind: JsonValueKind.Object } element

@@ -4038,7 +4038,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/InventoryTransferSettlement.cs",
 
-      "quote": "items.RegisterTransferredItem(to, id, ledger);"
+      "quote": "items.RegisterTransferredItem(to, receivingRoot.InstanceId, PlayerCharacterAccess.CloneItem(receivingRoot));"
 
     },
 
@@ -4360,9 +4360,9 @@
 
       "row": "P10",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/RemoteLiquidTransferService.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/RemoteItemPairSettlement.cs",
 
-      "quote": "var pair = new CompositeGameCommand(operation, actor, query.Epoch, authority, [debit, credit]);"
+      "quote": "var pair = new CompositeGameCommand(operation, actor, epoch, authority, [debit, credit]);"
 
     },
 
@@ -8166,7 +8166,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/CraftSyncService.cs",
 
-      "quote": "_items.PublishCarriedSyncLocal(sender, product);"
+      "quote": "msg.Products = _arbitration.RegisterCraftProducts(sender, msg.Products, sourcePouches);"
 
     },
 

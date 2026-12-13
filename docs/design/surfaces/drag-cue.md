@@ -14,8 +14,9 @@ in the 1.0.2 assembly resets the centre each frame, tests the radius and paints 
 
 ## Rules and states
 
-- The operator's own ring, trading, crafting, local container or wound panel takes priority. No cue for a
-  remote proxy in hand, a released bind, a closed pack or an unnamed target ID. A modal hides the label.
+- Trading, crafting, local container and wound panels take priority over a give. A released bind or a modal
+  hides the cue. When dragging a teammate's item back to the operator's ring, a paired action on a local
+  item also gets a preview. An ordinary take uses the native slot display.
 - [DragGiveTargetResolver.cs](../../../src/CasualtiesUnknownOnline.GameAdapter/DragGiveTargetResolver.cs)
   checks the inventory hit before the centre. While the pointer is over a slot or the container is open,
   a body behind it cannot switch the displayed owner. The label uses the member name or `player-{id:X}`.
@@ -23,7 +24,9 @@ in the 1.0.2 assembly resets the centre each frame, tests the radius and paints 
   recipient drops the old item at their feet and puts the incoming item in the selected slot, even with
   another slot free. The same rule applies when taking into your own ring, where the give cue is hidden.
 - A container shows `cue.store_for`. Its open panel background and ordinary contents also target that
-  container. A battery action or combination takes priority over replacing the item in a body slot.
+  container. Holding `expanddesc` over a bag shows `cue.move_contents` when at least one child fits.
+  `cue.load_battery`, `cue.unload_battery`, `cue.combine_items`, `cue.quick_pour` and `cue.choose_pour`
+  take priority over replacement in either direction. Only the operator's input selects the pour mode.
   An unsupported interaction shows `cue.unavailable` and leaves the target in place.
 - Only two direct slots on the same character qualify for `SwapSlots`. The check in the 1.0.2 game is
   `this.body.HoldingItem(invButton.slot) && this.body.HoldingItem(this.dragItem)` (`PlayerCamera.cs:1767-1783`).
@@ -58,7 +61,8 @@ is available locally. The host checks custody and access; the receiving player c
 
 Hover stays local. On [give or take](../mechanics/give-and-take.md), the release names the exact slot and
 the occupant's instance ID, or zero for an empty slot. A changed occupant invalidates the request. A
-container hit names only the container. The centre uses the [item use](../mechanics/item-use.md) path.
+container hit names only the container. A paired action identifies both items and their owners as described
+in the [entry table](../mechanics/remote-inventory-entries.md#what-travels). The centre uses the [item use](../mechanics/item-use.md) path.
 
 ## What the player sees and hears
 

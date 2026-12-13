@@ -51,6 +51,11 @@ and release use the same checks. A rejected hit never falls through to self-use 
 
 ## Rules and states
 
+- **An item action precedes placement.** When the two players each hold one item, the operator can insert or
+  remove a battery, transfer liquid, combine two ordinary stackable items or hold `expanddesc` to move bag
+  contents. The [entry table](remote-inventory-entries.md#rules-and-states) gives their order and checks.
+  A failed pair action leaves the slot occupied. A ground item can still be given directly to a slot or bag,
+  but the paired actions require two carried items.
 - **A release names one destination.** A give targets a body slot or a container. A manual take targets
   the operator's own body slot. A blocked slot, an incompatible item or a full container ends the attempt.
   Neither drag direction searches for another slot. Automatic delivery, including the `/give` command's
@@ -93,7 +98,7 @@ and release use the same checks. A rejected hit never falls through to self-use 
 | the pack is view-only | `remote_backpack.gesture_refused` |
 | identity missing or wrong owner on the hit | `remote_backpack.not_synced` |
 | the item requires a hand or the wearable cannot be held | `remote_backpack.hand_only` or `remote_backpack.cannot_hold` on a give, native `alertpickupwearable` for R7 |
-| a battery action or combination takes priority over a cross-player slot give | `remote_backpack.cannot_use` |
+| a higher-priority battery action, combination or pour is unavailable | `remote_backpack.cannot_use` |
 | incompatible container | `remote_backpack.cannot_store` |
 | wound-only action or unsupported centre use | `remote_backpack.medical` or `remote_backpack.cannot_use` |
 | source out of reach or blocked | native `alertitemfar` or `alertitemblocked` (`Body.cs:1449-1460`) |
@@ -117,7 +122,7 @@ action, refusal or deliberate no-op. A captured container move or wearable drop 
 
 The operator names the destination and its occupant at release. The host checks access, custody and the
 destination. For a carried item, [RemotePlacementService.cs](../../../src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/RemotePlacementService.cs)
-asks the receiver to confirm the exact slot or container in either direction. `Commit` rejects a different
+asks the receiver to confirm the exact slot or container in either direction. `Resolve` rejects a different
 answer. `PlayerInventoryTakeService.HandleTakeCore` rechecks `ItemDestinationResolver.MatchesSlot` before
 [InventoryTransferSettlement.cs](../../../src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/InventoryTransferSettlement.cs)
 publishes the custody change and transfer together.

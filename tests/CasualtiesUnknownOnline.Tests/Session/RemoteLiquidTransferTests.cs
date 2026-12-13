@@ -88,7 +88,7 @@ public class RemoteLiquidTransferTests
 		var request = Request(owner.SteamId, quick);
 		Interaction(viewer).SendRemoteInventoryIntent(request);
 		var query = Assert.Single(deliveries);
-		Assert.NotEqual(0UL, query.LiquidQueryId);
+		Assert.NotEqual(0UL, query.PairQueryId);
 		Assert.Null(query.BeforePour);
 		Assert.Empty(query.SourceLiquids);
 		Assert.Empty(query.TargetLiquids);
@@ -107,7 +107,7 @@ public class RemoteLiquidTransferTests
 		Interaction(owner).SendRemoteInventoryIntent(query);
 		Interaction(host).HandleRemoteInventoryIntentRequest(owner.SteamId, query);
 		var batch = Assert.Single(commits);
-		Assert.Equal(query.LiquidQueryId, batch.OperationId.Value);
+		Assert.Equal(query.PairQueryId, batch.OperationId.Value);
 		Assert.Collection(batch.Events,
 			e => Assert.Equal(42UL, Assert.IsType<ItemDataUpdatedEvent>(e).Identity.InstanceId),
 			e => Assert.Equal(43UL, Assert.IsType<ItemDataUpdatedEvent>(e).Identity.InstanceId));

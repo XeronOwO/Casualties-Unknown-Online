@@ -28,6 +28,9 @@ public interface IPlayerInteractionControl
 	/// <returns>True when dispatched, not a promise that the receiver has room.</returns>
 	bool SendRemoteInventoryIntent(RemoteInventoryIntentMsg msg);
 
+	/// <summary>True while this owner awaits the host's verdict on a confirmed item pair.</summary>
+	bool IsInventoryItemReserved(ulong instanceId);
+
 	/// <summary>Host only: a native inventory intent arrived (from the wire or the host's own client).</summary>
 	void HandleRemoteInventoryIntentRequest(ulong sender, RemoteInventoryIntentMsg msg);
 

@@ -350,6 +350,12 @@ internal sealed class PluginHost : MonoBehaviour
 			DragCueAction.CannotStore => "cue.cannot_store",
 			DragCueAction.CannotHold => "cue.cannot_hold",
 			DragCueAction.Replace => "cue.replace",
+			DragCueAction.LoadBattery => "cue.load_battery",
+			DragCueAction.UnloadBattery => "cue.unload_battery",
+			DragCueAction.CombineItems => "cue.combine_items",
+			DragCueAction.QuickTransferLiquid => "cue.quick_pour",
+			DragCueAction.TransferLiquid => "cue.choose_pour",
+			DragCueAction.MoveContainerChildren => "cue.move_contents",
 			_ => "cue.use_on",
 		};
 	}

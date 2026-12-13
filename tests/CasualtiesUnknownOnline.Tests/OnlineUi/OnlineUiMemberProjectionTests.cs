@@ -856,6 +856,8 @@ public sealed class OnlineUiMemberProjectionTests
 
 		public bool SendRemoteInventoryIntent(RemoteInventoryIntentMsg msg) => false;
 
+		public bool IsInventoryItemReserved(ulong instanceId) => false;
+
 		public void HandleRemoteInventoryIntentRequest(ulong sender, RemoteInventoryIntentMsg msg)
 		{
 		}

@@ -55,6 +55,12 @@ internal static class PlayerCameraDragUsePatch
 
 		if (dragItem.GetComponent<RemoteCloneRender>() == null) // Unity object — ==
 		{
+			if (PatchBridge.Impl?.IsInventoryItemReserved(dragItem) == true)
+			{
+				ClearDrag(__instance);
+				return false;
+			}
+
 			// A drag inside the player's OWN UI is theirs alone (user ruling 2026-10-23): no other player's range
 			// is read, so the release keeps the game's local action even when the cursor's world point happens to
 			// sit inside somebody's detection range.
@@ -79,7 +85,7 @@ internal static class PlayerCameraDragUsePatch
 
 					if (__state.Give)
 					{
-						if (target.Slot != null)
+						if (target.Interaction == null && target.Slot != null)
 						{
 							OnlineUi.SlotPop.Play(target.Slot);
 							RemoteBackpackView.Trace?.Invoke("[SlotPop] popped the given slot.");
@@ -127,6 +133,19 @@ internal static class PlayerCameraDragUsePatch
 			// proxy), and a proxy with no authoritative identity can never become
 			// an intent.
 			PatchBridge.Impl?.ReportRemoteDragUnresolved(dragItem);
+			ClearDrag(__instance);
+			return false;
+		}
+
+		// A pair spanning two inventories must be claimed before a native call can change the local half.
+		if (DragGiveTargetResolver.ResolveTake(dragItem, __instance, uiCasts) is { } take)
+		{
+			if (PatchBridge.Impl?.ReportLocalReleaseOntoProxy(dragItem, take) == true)
+			{
+				__instance.PlayUISound(PlayerCamera.UISoundType.Click, 1f);
+			}
+
+			RemoteBackpackView.EndProxyDrag();
 			ClearDrag(__instance);
 			return false;
 		}

@@ -20,13 +20,16 @@ internal sealed class CraftCarriedRowRetirement(ISessionControl session, ItemKer
 	/// </summary>
 	internal bool IsOwnedBy(ulong itemId, ulong owner)
 	{
-		if (kernel.FindItem(itemId) is not { } state)
+		if (kernel.FindItem(itemId) is not { } state
+			|| state.Location.Kind is not (ItemLocationKind.Carried or ItemLocationKind.Contained))
 		{
 			return false;
 		}
 
-		return state.Location.Kind is ItemLocationKind.Carried or ItemLocationKind.Contained
-			&& state.Location.Owner.Value == owner;
+		// A transferred pouch keeps the original owner field on its children.
+		return state.Location.Kind == ItemLocationKind.Carried
+			? state.Location.Owner.Value == owner
+			: ItemLocationChain.HolderOf(state, kernel.FindItem) == owner;
 	}
 
 	/// <summary>

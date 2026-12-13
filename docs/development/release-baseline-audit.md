@@ -56,8 +56,8 @@ Pending two-client checks on 1.0.2:
 
 - **Layer floor:** At 50% quorum, let the guest arrive before the host. Check local slowdown independently of the shared panel under both settings, including departure and re-entry.
 - **Inventory:** At a layer edge, check bag centering and one-click trade with the bag open and no crafting overlap. Remove a middle entry from a nested bag. An empty Shift transfer should leave the bag in place. Only the tooltip should round liquid amounts down.
-- **Repair:** Verify that a titanium repair consumes the remainder at or below 2%. The wood case does not cover titanium.
-- **Generation:** Check cactus clearance at every player's spawn, including guests away from the host.
+- **Repair:** Verify a titanium sheet on a PEO in game. `ProstheticRepair_CommitsOnePatchAndItsNativeCost` covers the 1.9% and 2.15% remainders on opposite sides of the 2% cutoff in simulation.
+- **Generation:** Check cactus clearance at every player's spawn, including guests away from the host. `WorldGeneration.cs:1748,2093` uses the trap height limit. `GeneratedTrapHeight.Read` stabilizes one placed body's height during generation.
 
 ## Persistence follow-up
 

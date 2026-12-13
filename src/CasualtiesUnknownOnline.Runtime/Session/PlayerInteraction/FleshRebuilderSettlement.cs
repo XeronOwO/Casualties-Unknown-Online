@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
@@ -99,24 +98,6 @@ internal sealed class FleshRebuilderSettlement(ItemKernelAuthority authority, Ch
 				characters.RebuilderReports.Record(offer.Patient, epoch.Value, offer.HeadIndex, use);
 			}
 		});
-	}
-
-	/// <summary>Reports may predate the receipt. The kernel's terminal stock does not return to the carried tree.</summary>
-	internal static void RemoveTerminalIngredients(IList<CharacterItemMsg> items, ItemKernelAuthority authority)
-	{
-		for (var i = items.Count - 1; i >= 0; i--)
-		{
-			var item = items[i];
-			if (item.ItemId == SpendFleshRebuilderLoadCommand.IngredientDefinition
-				&& authority.FindItem(item.InstanceId) is { Identity.DefinitionId: SpendFleshRebuilderLoadCommand.IngredientDefinition, Location.Kind: ItemLocationKind.Terminal })
-			{
-				items.RemoveAt(i);
-			}
-			else if (item.Contents.Count > 0)
-			{
-				RemoveTerminalIngredients(item.Contents, authority);
-			}
-		}
 	}
 
 	private bool InWorld(ulong owner) => owner == session.LocalSteamId

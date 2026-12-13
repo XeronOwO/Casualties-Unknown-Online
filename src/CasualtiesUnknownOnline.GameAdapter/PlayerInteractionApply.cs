@@ -30,6 +30,12 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 		var body = PlayerCamera.main != null ? PlayerCamera.main.body : null; // Unity object — ==
 		if (body == null) // Unity object — ==
 		{
+			if (msg.ExactDestination && msg.ToSteamId == domains.Session.LocalSteamId && msg.Item is { } incoming)
+			{
+				domains.PlayerInteraction.SendPlacementOutcome(incoming.InstanceId, false, -1, 0, "the receiving body is no longer available");
+				return;
+			}
+
 			domains.Log.LogWarning("[PlayerInteraction] transfer received but the local body is not ready — skipped (1 Hz snapshot will not apply this authoritative fact; a retry is required).");
 			return;
 		}
@@ -114,7 +120,7 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 						? _placement.PlaceReleasedItem(body, item, msg.OccupantId)
 						: msg.ExactDestination && !CanTakeExactDestination(item, msg, out var exactRefusal)
 							? LocalPlacement.NotPlaced(exactRefusal)
-							: PlaceCarriedItem(body, item, msg.TargetParentItemId, msg.ExactDestination);
+							: PlaceCarriedItem(body, item, msg);
 					if (msg.ExactDestination)
 					{
 						if (!placed.Applied)
@@ -162,10 +168,10 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 	/// <summary>
 	/// Automatic deliveries can use a free slot. A manual container release reports a refusal for return.
 	/// </summary>
-	private LocalPlacement PlaceCarriedItem(Body body, CharacterItemMsg item, ulong parentItemId, bool suppressUnplacedEnd) =>
-		parentItemId != 0
-			? _placement.AddCarriedItemToLocalContainer(body, item, parentItemId, suppressUnplacedEnd)
-			: _placement.AddCarriedItemToLocalBody(body, item, suppressUnplacedEnd);
+	private LocalPlacement PlaceCarriedItem(Body body, CharacterItemMsg item, PlayerInventoryTransferMsg msg) =>
+		msg.TargetParentItemId != 0
+			? _placement.AddCarriedItemToLocalContainer(body, item, msg.TargetParentItemId, msg.ExactDestination, msg.SuppressContainerSound)
+			: _placement.AddCarriedItemToLocalBody(body, item, msg.ExactDestination);
 
 	/// <summary>
 	/// Check the named container again before restoring the incoming item into it.

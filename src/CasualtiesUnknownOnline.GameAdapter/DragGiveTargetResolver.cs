@@ -1,6 +1,9 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameAdapter.Content;
+using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameAdapter.Patches;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using UnityEngine;
 using UnityEngine.EventSystems;
 
 namespace CasualtiesUnknownOnline.GameAdapter;
@@ -90,6 +93,11 @@ internal static class DragGiveTargetResolver
 			return hit.Background ? ContainerHit(dragItem, camera.currentContainer) : null;
 		}
 
+		return ResolveButton(dragItem, camera, button);
+	}
+
+	internal static DragGiveTarget ResolveButton(Item dragItem, PlayerCamera camera, InvButton button)
+	{
 		var focused = RemoteBackpackView.FocusedBody;
 		if (focused == null || camera.body == null
 			|| (button.isBody && (button.slot >= focused.slots.Length || focused.slots[button.slot] == null)))
@@ -106,7 +114,13 @@ internal static class DragGiveTargetResolver
 				return new DragGiveTarget(0);
 			}
 
-			if (item.TryGetComponent<Container>(out var bag) && !HasBatteryAction(dragItem, item))
+			if (Interaction(camera.body, dragItem, item) is { } action)
+			{
+				return Pair(RemoteBackpackView.FocusedSteamId, occupantId, item, action, false,
+					dragItem.GetComponentInParent<Body>() == camera.body);
+			}
+
+			if (item.TryGetComponent<Container>(out var bag))
 			{
 				return ContainerHit(dragItem, bag) with { Slot = button.transform };
 			}
@@ -119,10 +133,8 @@ internal static class DragGiveTargetResolver
 				return new DragGiveTarget(0);
 			}
 
-			var refusal = item != null && HasPriorityInteraction(camera.body, dragItem, item)
-				? DragCueAction.Unavailable
-				: SlotRefusal(dragItem, focused.slots[button.slot]);
-			return new DragGiveTarget(RemoteBackpackView.FocusedSteamId, TargetSlotIndex: button.slot, OccupantId: occupantId, Refusal: refusal)
+			return new DragGiveTarget(RemoteBackpackView.FocusedSteamId, TargetSlotIndex: button.slot, OccupantId: occupantId,
+				Refusal: SlotRefusal(dragItem, focused.slots[button.slot]))
 			{
 				Slot = button.transform,
 			};
@@ -132,6 +144,94 @@ internal static class DragGiveTargetResolver
 		return button.transform.parent == camera.contPopulate.transform
 			? ContainerHit(dragItem, camera.currentContainer)
 			: new DragGiveTarget(0);
+	}
+
+	// The focused ring can be closed mid-drag. A tool released on a real local device must never
+	// reach the native unload call, which has no argument identifying the dragged proxy.
+	internal static DragGiveTarget? ResolveTake(Item source, PlayerCamera camera, List<RaycastResult> uiCasts)
+	{
+		var button = FirstHit(uiCasts).Button;
+		if (button == null || camera.body == null || (button.isBody && (RemoteBackpackView.IsOpen || button.slot >= camera.body.slots.Length)))
+		{
+			return null;
+		}
+
+		var target = button.GetItem();
+		if (target == null || RemoteDragProxyQuery.IsProxy(target) || Interaction(camera.body, source, target) is not { } action)
+		{
+			return null;
+		}
+
+		var carried = !RemoteBackpackView.IsOpen && camera.radialOpen && target.GetComponentInParent<Body>() == camera.body
+			&& (button.isBody || button.transform.parent != camera.contPopulate.transform
+				|| (target.TryGetParentContainer(out var parent) && parent == camera.currentContainer));
+		return Pair(RemoteDragProxyQuery.OwnerSteamId(source), OperationTrace.IdOf(target), target, action, true, carried);
+	}
+
+	private static DragGiveTarget Pair(ulong remote, ulong receiverId, Item target, DragCueAction action, bool reverse, bool carried) =>
+		new(remote, OccupantId: receiverId)
+		{
+			Interaction = carried ? action : DragCueAction.Unavailable,
+			Receiver = target,
+			Reverse = reverse,
+		};
+
+	// PlayerCamera.TryPerformInventoryAction R2-R6. A blocked pair is still a consumed hit.
+	private static DragCueAction? Interaction(Body body, Item source, Item target)
+	{
+		if (HasBatteryAction(source, target))
+		{
+			var battery = target.battery;
+			return BatteryAction(source.Stats.HasTag("tool"), battery.hasBattery,
+				source.Stats is BatteryInfo info && info.GetType() == typeof(BatteryInfo) && info.maxCharge <= battery.maxAllowedCharge);
+		}
+
+		if (target.TryGetComponent<Container>(out var container))
+		{
+			if (!Input.GetKey(KeyBinds.GetBind("expanddesc")))
+			{
+				return null;
+			}
+
+			return source.container != null && !target.TryGetParentContainer(out _) && HasMovableChild(source, container)
+				? DragCueAction.MoveContainerChildren : DragCueAction.CannotStore;
+		}
+
+		if (!body.CanCombine(target, source))
+		{
+			return null;
+		}
+
+		if (CraftingSync.IsLiquidPair(target, source))
+		{
+			return PourAction(CraftingSync.CanPour(target, source) && LiquidTransfer.instance == null,
+				source.GetComponent<WaterContainerItem>().CurrentTotal, Input.GetKey(KeyBinds.GetBind("expanddesc")));
+		}
+
+		return source.id == target.id && target.condition < 1f && GameConsumeSemantics.CanMergeCondition(source)
+			&& GameConsumeSemantics.CanMergeCondition(target) ? DragCueAction.CombineItems : DragCueAction.Unavailable;
+	}
+
+	internal static DragCueAction BatteryAction(bool tool, bool installed, bool fits) => tool
+		? installed ? DragCueAction.UnloadBattery : DragCueAction.Unavailable
+		: !installed && fits ? DragCueAction.LoadBattery : DragCueAction.Unavailable;
+
+	internal static DragCueAction PourAction(bool canPour, float available, bool expanded) =>
+		!canPour || !float.IsFinite(available) || available <= 0f ? DragCueAction.Unavailable
+			: expanded ? DragCueAction.QuickTransferLiquid : DragCueAction.TransferLiquid;
+
+	private static bool HasMovableChild(Item source, Container receiver)
+	{
+		for (var i = 0; i < source.transform.childCount; i++)
+		{
+			if (source.transform.GetChild(i).TryGetComponent<Item>(out var child)
+				&& (child.container == null || child.container.GetHoldingWeight() <= 0f) && receiver.CanHoldItem(child))
+			{
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	// TryPerformInventoryAction consumes these pairs before it can reach the slot swap/drop branch.

@@ -527,7 +527,7 @@ internal static class CustomItemBehaviorApplier
 		return null;
 	}
 
-	private static float PresetToMaxCharge(ModBatteryPreset preset) =>
+	internal static float PresetToMaxCharge(ModBatteryPreset preset) =>
 		preset switch
 		{
 			ModBatteryPreset.Small => 50f,

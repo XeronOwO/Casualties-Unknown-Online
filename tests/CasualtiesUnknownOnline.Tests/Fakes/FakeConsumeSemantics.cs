@@ -55,4 +55,19 @@ internal sealed class FakeConsumeSemantics : IConsumeSemantics
 	public bool IsKnownLiquid(string liquidId) => liquidId is "water" or "juice" or "blood";
 
 	public float BloodDrawCapacity(string itemId) => itemId is "bloodbag" or "bloodbaghuman" ? 750f : 0f;
+
+	public bool IsTool(string itemId) => itemId == "wrench";
+
+	public float BatteryCapacity(string itemId) => itemId switch
+	{
+		"smallbattery" => 50f,
+		"mediumbattery" => 100f,
+		"largebattery" => 300f,
+		_ => 0f,
+	};
+
+	// This fixture gives the receiver a medium socket so all three size comparisons are observable.
+	public float BatterySlotCapacity(string itemId) => itemId == "flashlight" ? 100f : 0f;
+
+	public bool CanMergeCondition(string itemId) => itemId is "bandage" or "rippeddressing";
 }

@@ -7,4 +7,6 @@ internal interface IBatteryChargerPatchPort
 	void ReconcileBatterySlots(BatteryRecharger charger);
 
 	void RecordBatteryCharge(BatteryRecharger charger);
+
+	void RecordDeviceBattery(Item device);
 }

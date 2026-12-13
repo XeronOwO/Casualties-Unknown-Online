@@ -1,9 +1,10 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.GameAdapter.Patches;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using Microsoft.Extensions.Logging;
-
-using CasualtiesUnknownOnline.GameAdapter.Items;
 
 namespace CasualtiesUnknownOnline.GameAdapter;
 
@@ -36,28 +37,34 @@ internal sealed class RemoteDragIntentDispatcher(GameAdapterDomains domains)
 	}
 
 	/// <summary>The host decides custody for both world and carried items. Never pick up an item as an intermediate step.</summary>
-	internal bool ReportLocalReleaseOntoProxy(Item dragItem, DragGiveTarget target)
+	internal bool ReportCrossPlayerRelease(Item dragItem, DragGiveTarget target)
 	{
 		var local = domains.Session.LocalSteamId;
-		var owner = RemoteBackpackView.FocusedSteamId;
+		var owner = target.Reverse ? RemoteDragProxyQuery.OwnerSteamId(dragItem) : RemoteBackpackView.FocusedSteamId;
 		var camera = PlayerCamera.main;
-		if (!domains.Session.SessionActive || !domains.Session.LocalInWorld || !RemoteBackpackView.IsOpen
+		if (!domains.Session.SessionActive || !domains.Session.LocalInWorld || RemoteBackpackView.IsOpen == target.Reverse
 			|| owner == local || !domains.Session.IsRemoteInWorld(owner) || camera == null || camera.body == null)
 		{
 			return false;
 		}
 
-		var itemId = OperationTrace.IdOf(dragItem);
-		var cue = DragUseCuePolicy.ForGive(domains, itemId, target);
+		var itemId = target.Reverse ? RemoteDragProxyQuery.InstanceId(dragItem) : OperationTrace.IdOf(dragItem);
+		var cue = DragUseCuePolicy.ForGive(domains, itemId, target, preview: true);
 		if (!cue.CanGive)
 		{
 			DragUseCuePolicy.Refuse(domains, cue.Action);
 			return false;
 		}
 
-		if (!camera.body.DoPickupCheck(dragItem, false))
+		if (target.Reverse ? target.Receiver == null || !camera.body.DoPickupCheck(target.Receiver, false)
+			: !camera.body.DoPickupCheck(dragItem, false))
 		{
 			return false;
+		}
+
+		if (cue.PairKind is not null)
+		{
+			return ReportPair(camera.body, dragItem, target, cue, itemId);
 		}
 
 		return Send(new RemoteDragIntent
@@ -69,6 +76,47 @@ internal sealed class RemoteDragIntentDispatcher(GameAdapterDomains domains)
 			TargetContainerInstanceId = target.ContainerId,
 			TargetItemInstanceId = target.OccupantId,
 		}, local);
+	}
+
+	private bool ReportPair(Body body, Item source, DragGiveTarget target, DragUseCue cue, ulong sourceId)
+	{
+		var receiver = target.Receiver;
+		var localItem = target.Reverse ? receiver : source;
+		if (receiver == null || localItem == null || localItem.GetComponentInParent<Body>() != body)
+		{
+			DragUseCuePolicy.Refuse(domains, DragCueAction.Unavailable);
+			return false;
+		}
+
+		var localId = domains.CarriedInventoryReporter.EnsureRegistered(localItem, domains.ItemKernel);
+		var remoteId = target.Reverse ? sourceId : target.OccupantId;
+		if (PairIntent(cue, LocalSteamId, localId, remoteId, target.Reverse) is not { } pair)
+		{
+			DragUseCuePolicy.Refuse(domains, DragCueAction.Unbound);
+			return false;
+		}
+
+		return pair.Intent.Kind == RemoteInventoryIntentKind.TransferLiquid
+			? RemoteLiquidTransferPanel.Open(receiver, source, pair.Owner, pair.Intent)
+			: Send(pair.Intent, pair.Owner);
+	}
+
+	internal static (ulong Owner, RemoteDragIntent Intent)? PairIntent(DragUseCue cue, ulong local, ulong localId, ulong remoteId, bool reverse)
+	{
+		var remote = cue.TargetSteamId;
+		if (cue.PairKind is not { } kind || local == 0 || remote == 0 || local == remote
+			|| localId == 0 || remoteId == 0 || localId == remoteId)
+		{
+			return null;
+		}
+
+		var to = reverse ? localId : remoteId;
+		var container = kind == RemoteInventoryIntentKind.MoveContainerChildren;
+		var intent = new RemoteDragIntent(kind, reverse ? remoteId : localId, container ? to : 0, -1, reverse ? local : remote, -1)
+		{
+			TargetItemInstanceId = container ? 0 : to,
+		};
+		return (reverse ? remote : local, intent);
 	}
 
 	internal void ReportGestureNotCarried(string gesture) =>

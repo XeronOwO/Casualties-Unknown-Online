@@ -26,7 +26,10 @@ materials from the crafting body's items and hands the product over.
   adapter around it.
 - A recipe whose materials are not all carried is refused by the game's own rules; the refusal reaches the player on their
   own client.
-- The product takes the identity of a newly created item, and that creation travels like any other.
+- `CraftingSync.CaptureProductRoots` groups products by their actual destination after `Body.AutoPickUpItem`.
+  Multiple new materials in the worn pouch share one tree. A separate product in a body slot has its own root.
+  The host retires consumed ingredients first, then registers missing items and rebuilds each affected tree
+  from the kernel. A late report cannot move a sibling back into a bag or restore a spent ingredient.
 
 ## Refusals
 
@@ -42,7 +45,9 @@ applies the same removals and the same product.
 
 ## What travels
 
-The craft report: which materials left (per item), and the product's creation. Not the recipe's presentation.
+`CraftReportMsg.Entries` identifies each changed or consumed material. `Products` carries the affected
+inventory roots with their slots and contents. The host also refreshes a pouch that lost its last ingredient
+when the product landed elsewhere. Products on the floor use the world-item path.
 
 ## What the player sees and hears
 
@@ -56,4 +61,5 @@ Accepted: `../../backlog/done/craft-carried-fact-retirement.md` (the batch readi
 ## Gaps
 
 - The craft surface's own layout and its recipe list are the game's own UI and are not recorded here yet.
-- Whether a craft can consume a material that sits inside a container on the crafter's body is not recorded here yet.
+- In two live clients, craft with a material pouch that accepts only part of the output. Check the bag and
+  the remaining slots after reconnect. `CraftSyncSimulationTests` covers the host and guest inventory reports.

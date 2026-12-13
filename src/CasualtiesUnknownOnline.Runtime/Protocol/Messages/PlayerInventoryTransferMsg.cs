@@ -68,4 +68,8 @@ public sealed class PlayerInventoryTransferMsg
 	/// <summary>The instance in the destination slot at release. Zero means an empty slot or no slot.</summary>
 	[ProtoMember(8)]
 	public ulong OccupantId { get; set; }
+
+	/// <summary>True on subsequent loads and on returns from the same Shift release.</summary>
+	[ProtoMember(9)]
+	public bool SuppressContainerSound { get; set; }
 }

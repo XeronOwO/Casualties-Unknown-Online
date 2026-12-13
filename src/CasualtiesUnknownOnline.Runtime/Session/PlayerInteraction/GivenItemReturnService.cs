@@ -22,7 +22,7 @@ internal sealed class GivenItemReturnService(
 		return new ReturnAddress(item?.SlotIndex ?? -1, parentId, occupant is null ? null : PlayerCharacterAccess.CloneItem(occupant));
 	}
 
-	internal string? Return(ulong receiver, ulong giver, ulong itemId, ReturnAddress origin)
+	internal string? Return(ulong receiver, ulong giver, ulong itemId, ReturnAddress origin, ContainerChildTransfer? move)
 	{
 		if (session.Role != SessionRole.Host || !session.SessionActive)
 		{
@@ -38,7 +38,8 @@ internal sealed class GivenItemReturnService(
 
 		var from = PlayerCharacterAccess.CloneCharacter(fromData);
 		var to = PlayerCharacterAccess.CloneCharacter(toData);
-		if (!PlayerInventoryTakeService.TryFindAndRemove(from.Items, itemId, out var item))
+		if (move is null ? !PlayerInventoryTakeService.TryFindAndRemove(from.Items, itemId, out var item)
+			: !move.TryRecoverChild(from, to, itemId, out item))
 		{
 			return $"{receiver} no longer holds item {itemId}, so there is nothing to return.";
 		}
@@ -77,6 +78,7 @@ internal sealed class GivenItemReturnService(
 			ToSteamId = giver,
 			Item = item,
 			Returned = true,
+			SuppressContainerSound = move is not null,
 			TargetParentItemId = parent?.InstanceId ?? 0,
 			Destination = parent is null ? PlayerInventoryDestination.BodySlot : PlayerInventoryDestination.Container,
 		};

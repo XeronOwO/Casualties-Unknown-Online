@@ -26,10 +26,11 @@ internal interface IRemoteBackpackPatchBridge
 	void ReportRemoteDragUnresolved(Item dragItem);
 
 	/// <summary>
-	/// A local item hit a displayed inventory. The release is consumed even on refusal;
-	/// only a sent request keeps the drag-opened backpack and plays the placement feedback.
+	/// A local release involving a proxy. A successful request or quantity picker keeps the backpack open.
 	/// </summary>
 	bool ReportLocalReleaseOntoProxy(Item dragItem, DragGiveTarget target);
+
+	bool IsInventoryItemReserved(Item? item);
 
 	/// <summary>
 	/// One closed release bracket: log the native calls this stage could not

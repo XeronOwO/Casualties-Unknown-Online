@@ -18,13 +18,23 @@ internal static class DragUseCuePolicy
 		return new DragUseCue(readOnly ? DragCueAction.ReadOnly : !bound ? DragCueAction.Unbound : action, target);
 	}
 
-	internal static DragUseCue ForGive(GameAdapterDomains domains, ulong source, DragGiveTarget hit) =>
-		CheckSight(domains, Give(RemoteBackpackView.FocusedSteamId, RemoteBackpackView.IsReadOnly, source, hit));
+	internal static DragUseCue ForGive(GameAdapterDomains domains, ulong source, DragGiveTarget hit, bool preview = false) =>
+		CheckSight(domains, Give(hit.Reverse ? hit.OwnerSteamId : RemoteBackpackView.FocusedSteamId,
+			RemoteBackpackView.IsReadOnly || (hit.Reverse && RemoteBackpackView.ReadOnlyDrag), source, hit, preview));
 
-	internal static DragUseCue Give(ulong displayed, bool readOnly, ulong source, DragGiveTarget hit)
+	internal static DragUseCue Give(ulong displayed, bool readOnly, ulong source, DragGiveTarget hit, bool preview = false)
 	{
+		if (hit.Interaction is { } interaction)
+		{
+			// Hover never registers items. Only the local half can acquire an identity at release.
+			var pair = displayed == hit.OwnerSteamId && hit.ContainerId == 0 && hit.TargetSlotIndex == -1
+				&& source != hit.OccupantId && (source != 0 || (preview && !hit.Reverse))
+				&& (hit.OccupantId != 0 || (preview && hit.Reverse));
+			return Decide(displayed, readOnly, pair, interaction);
+		}
+
 		var bound = source != 0 && displayed == hit.OwnerSteamId && source != hit.OccupantId
-			&& (hit.ContainerId != 0 ? hit.TargetSlotIndex == -1 && hit.ContainerId != source && hit.OccupantId == 0 : hit.TargetSlotIndex >= 0);
+			&& !hit.Reverse && (hit.ContainerId != 0 ? hit.TargetSlotIndex == -1 && hit.ContainerId != source && hit.OccupantId == 0 : hit.TargetSlotIndex >= 0);
 		var action = hit.Refusal ?? hit switch
 		{
 			{ ContainerId: not 0 } => DragCueAction.Store,

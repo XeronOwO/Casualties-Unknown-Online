@@ -173,29 +173,7 @@ internal sealed class CraftingSync(
 				}
 			}
 
-			// Products: the inventory object-set diff — new objects are the
-			// crafted items (any landing variant). A noautopickup product stays
-			// on the floor and rides the item domain's natural spawn path
-			// (Item.Start fires outside the scope, OnItemInstantiated reports
-			// the world item) — the diff never sees it, by design.
-			var products = new List<CharacterItemMsg>();
-			foreach (var carried in PlayerCamera.main.body.GetAllItemsThorough())
-			{
-				if (state.InventoryBefore.Contains(carried))
-				{
-					continue;
-				}
-
-				var id = _ids.EnsureId(carried);
-				if (id == 0)
-				{
-					continue; // unbound — nothing to register
-				}
-
-				products.Add(ItemStateCodec.CaptureItem(carried, ItemStateCodec.SlotOf(carried)));
-			}
-
-			CommitReport(state.Op, CraftOperationKind.Craft, entries, products, "Craft");
+			CommitReport(state.Op, CraftOperationKind.Craft, entries, CaptureProductRoots(state.InventoryBefore), "Craft");
 		}
 		catch (Exception ex)
 		{
@@ -208,6 +186,35 @@ internal sealed class CraftingSync(
 		{
 			state.Scope.Dispose();
 		}
+	}
+
+	// Body.AutoPickUpItem can split one recipe across a worn pouch, slots and other
+	// containers. Follow the actual landing. Floor products use the native spawn hook.
+	private List<CharacterItemMsg> CaptureProductRoots(HashSet<Item> before)
+	{
+		var roots = new HashSet<Item>();
+		var products = new List<CharacterItemMsg>();
+		foreach (var carried in PlayerCamera.main.body.GetAllItemsThorough())
+		{
+			if (before.Contains(carried))
+			{
+				continue;
+			}
+
+			var root = ContainerItemSync.FindCarriedRootItem(carried);
+			if (root == null || !roots.Add(root) || _ids.EnsureId(root) == 0) // Unity object — ==
+			{
+				continue;
+			}
+
+			CarriedInventoryReporter.EnsureContentsAreNamed(root, _ids);
+			var capture = ItemStateCodec.CaptureItem(root, ItemStateCodec.SlotOf(root));
+			// A consumed bag ingredient remains parented until Unity finishes Destroy.
+			capture.Contents.RemoveAll(child => _claimedDestroys.Contains(child.InstanceId));
+			products.Add(capture);
+		}
+
+		return products;
 	}
 
 	// ===== Body.CombineItems =====

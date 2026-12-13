@@ -837,12 +837,8 @@ public class SourceShapeGateTests
 	}
 
 	/// <summary>
-	/// A container destination has ONE policy in both directions: the container's own rules on the RECEIVING client
-	/// decide, and a refusal falls back to a slot there. The flag that used to send a created item to the give
-	/// ladder's drop rung is gone — the host records the item's id as carried BEFORE it publishes the transfer (and
-	/// `DeliverCreatedItem`'s carry does the same), so a spawn report from that rung is refused by the kernel as a
-	/// conflict and a guest's object is then swept by the world-item keyframe. The independent review of batch
-	/// `20261021-b` found that, and the rung was withdrawn rather than shipped.
+	/// The receiver checks its live container. Manual transfers report a refusal for return. Automatic
+	/// deliveries can try a slot using the same object. Only a successful load can play the container sound.
 	/// </summary>
 	[Fact]
 	public void ContainerDestination_TakesTheSlotFallbackInBothDirections()
@@ -850,8 +846,11 @@ public class SourceShapeGateTests
 		var apply = File.ReadAllText(RepositoryPaths.File("src/CasualtiesUnknownOnline.GameAdapter/PlayerInteractionApply.cs"));
 		var placement = File.ReadAllText(RepositoryPaths.File("src/CasualtiesUnknownOnline.GameAdapter/PlayerInventoryPlacement.cs"));
 
-		Assert.Contains("PlaceCarriedItem(body, item, msg.TargetParentItemId, msg.ExactDestination)", apply);
-		Assert.Contains("_placement.AddCarriedItemToLocalContainer(body, item, parentItemId, suppressUnplacedEnd)", apply);
+		Assert.Contains("PlaceCarriedItem(body, item, msg)", apply);
+		Assert.Contains("_placement.AddCarriedItemToLocalContainer(body, item, msg.TargetParentItemId, msg.ExactDestination, msg.SuppressContainerSound)", apply);
+		var load = MethodBody(placement, "internal LocalPlacement AddCarriedItemToLocalContainer(");
+		var loaded = MethodBody(load, "if (restored.Loaded)");
+		Assert.Contains("PlayContainerMoveSound();", MethodBody(loaded, "if (!suppressContainerSound)"));
 		Assert.DoesNotContain("dropWhenRefused", apply, StringComparison.Ordinal);
 		Assert.Contains("TryPlaceInBodySlot(body, item, materialized", placement);
 		Assert.DoesNotContain("dropWhenRefused", placement, StringComparison.Ordinal);

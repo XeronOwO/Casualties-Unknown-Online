@@ -53,6 +53,8 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 
 	public void RecordBatteryCharge(BatteryRecharger charger) => domains.BatteryCharger.RecordCharge(charger);
 
+	public void RecordDeviceBattery(Item device) => domains.CarriedInventoryReporter.RecordDeviceBattery(device, domains.ItemKernel);
+
 	public Vector3 SelectLaserDroneTarget(Vector3 dronePosition, Vector3 localPosition, float range) =>
 		domains.EnemyCombat.SelectTargetPosition(dronePosition, localPosition, range);
 	public (Vector2 Position, Vector2 Velocity, bool CanFire)? ResolveCeilingTurretAim(CeilingTurret turret) =>

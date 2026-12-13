@@ -194,8 +194,8 @@ The holder's client writes its own side of an item's state and the host arbitrat
   inventory. [InventoryTransferSettlement.cs](../../../src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/InventoryTransferSettlement.cs)
   calls `StoreCommittedCharacter` for both players when the transfer commits. Reach and slot compatibility
   depend on the clients' live views.
-- the **owner's client** performs the operation — the native call on the real objects, with the real guards, animations and sounds — and reports
-  the authoritative result.
+- each **owner's client** checks its own live objects. A single owner can run a native call directly. When a pour, ordinary combination
+  or battery insertion spans two owners, the host matches both replies and commits both changes before each client applies its part.
 
 **The family's one permission is the host rule `RemoteBackpackAccess`** (decision 263): `allow` (any visible member), `unconscious_or_dead` (the
 operation only on an unconscious or dead other player), `deny` (nothing). The middle value is not "hide the pack": a conscious owner's backpack
@@ -217,8 +217,9 @@ observed occupant when the operator picks a slot. The receiver reports the displ
 its own ID. The incoming item changes hands once. Only two direct slots of one body use `SwapSlots`
 (`reversing/release-1.0.2/Assembly-CSharp/PlayerCamera.cs:1767-1783`, `Body.cs:1380-1422`).
 
-**The classification is the game's own.** CUO intercepts the native gesture's MUTATION CALLS inside a call bracket that spans exactly one native
-invocation, not the dispatch and not a table of its own: the game's ordering, its predicates and its early exits all execute, and only the mutation
+**The native gesture decides priority.** When two players hold the items, the [drag resolver](../mechanics/remote-inventory-entries.md#rules-and-states)
+checks the first hit before placement. Within one remote inventory CUO intercepts mutation calls inside one native
+invocation. The game's ordering, its predicates and its early exits all execute, and only the mutation
 is recorded and skipped so its internals never run on a proxy. A gesture CUO has never seen is logged as unclassified rather than silently doing
 nothing — the fail-closed rule. The bracket answers the body-shaped predicates from the body the ring shows, because the native branch reads the
 LOCAL body while the ring and the dragged item belong to the displayed clone (decision 218).

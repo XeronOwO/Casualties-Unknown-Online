@@ -66,7 +66,8 @@ public sealed class RemoteInventoryIntentMsg
 	/// The destination body for <see cref="RemoteInventoryIntentKind.TransferToBody"/> (the requester's own
 	/// SteamId, since the item belongs to the destination) and for
 	/// <see cref="RemoteInventoryIntentKind.GiveToBody"/> (the OTHER player's SteamId, since the item belongs to
-	/// the requester); 0 when not used.
+	/// the requester). For an interaction between two inventories this is the holder of the hit item,
+	/// and OwnerSteamId is the holder of the dragged item. Zero when both belong to one owner.
 	/// </summary>
 	[ProtoMember(6)]
 	public ulong TargetBodySteamId { get; set; }
@@ -135,9 +136,9 @@ public sealed class RemoteInventoryIntentMsg
 	[ProtoMember(10)]
 	public NetVector2Msg? TargetTraderPosition { get; set; }
 
-	/// <summary>Host-issued operation id. Zero on the operator's request, echoed only by the owner.</summary>
+	/// <summary>Host-issued operation id. Zero on the operator's request, echoed once by each queried holder.</summary>
 	[ProtoMember(11)]
-	public ulong LiquidQueryId { get; set; }
+	public ulong PairQueryId { get; set; }
 
 	/// <summary>Owner's live source and receiver BEFORE pouring. Never accepted from a viewer.</summary>
 	[ProtoMember(12)]
@@ -145,6 +146,24 @@ public sealed class RemoteInventoryIntentMsg
 
 	[ProtoMember(13)]
 	public List<LiquidStackMsg> TargetLiquids { get; set; } = [];
+
+	/// <summary>One holder's live confirmation. An empty receiving bottle is a valid affirmative answer.</summary>
+	[ProtoMember(14)]
+	public bool PairReady { get; set; }
+
+	[ProtoMember(15)]
+	public float Condition { get; set; }
+
+	[ProtoMember(16)]
+	public bool SourceFavourited { get; set; }
+
+	/// <summary>Host tells the queried owners that a pending pair ended without a commit.</summary>
+	[ProtoMember(17)]
+	public bool PairCancelled { get; set; }
+
+	/// <summary>Only populated locally from the committed batch. A consumed battery is identified by its original id.</summary>
+	[ProtoIgnore]
+	internal CharacterItemMsg? PairResult { get; set; }
 
 	/// <summary>Local projection only: the owner's verified pre-state accompanies the committed pair.</summary>
 	[ProtoIgnore]

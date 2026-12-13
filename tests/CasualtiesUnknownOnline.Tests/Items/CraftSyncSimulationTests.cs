@@ -214,6 +214,141 @@ public class CraftSyncSimulationTests
 		Assert.True(w.TransferredOf(w.G1, 45));
 	}
 
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void Craft_PouchAndSlotProductsKeepTheirNativeLocations(bool asHost)
+	{
+		using var w = ItemSimWorld.Create();
+		var crafter = asHost ? w.Host : w.G1;
+		var owner = new ActorId(crafter.SteamId);
+		var pouch = Product(410, "materialpouch");
+		pouch.SlotIndex = -6;
+		CharacterItemMsg[] sheets = [Product(411, "titaniumsheet"), Product(412, "titaniumsheet")];
+		foreach (var sheet in sheets)
+		{
+			sheet.SlotIndex = pouch.SlotIndex;
+			pouch.Contents.Add(sheet);
+		}
+
+		var overflow = Product(413, "titaniumsheet");
+		var report = new CraftReportMsg { Products = [pouch, overflow] };
+		var craft = crafter.Services.GetRequiredService<ICraftControl>();
+		craft.ReportCraft(report);
+		w.Driver.Tick(33);
+
+		Assert.Equal(ItemLocation.Carried(owner), w.KernelRow(410)!.Value.Location);
+		Assert.Equal(ItemLocation.Carried(owner), w.KernelRow(413)!.Value.Location);
+		Assert.Equal(3, w.KernelRow(413)!.Value.Data.SlotIndex);
+		foreach (var sheet in sheets)
+		{
+			Assert.Equal(ItemLocation.Contained(owner, 410), w.KernelRow(sheet.InstanceId)!.Value.Location);
+			Assert.False(w.TransferredOf(crafter, sheet.InstanceId));
+		}
+
+		var view = w.CarriedEvents(w.G2);
+		Assert.DoesNotContain(view, e => e.Item.InstanceId is 411 or 412);
+		var bag = view.Last(e => e.Owner == crafter.SteamId && e.Item.InstanceId == 410).Item;
+		Assert.Equal(-6, bag.SlotIndex);
+		Assert.Equal([411UL, 412UL], bag.Contents.Select(child => child.InstanceId));
+		Assert.Equal(1, w.ReceivedCount(w.G2, NetMsg.CraftReport));
+		Assert.Equal(asHost ? 1 : 0, w.ReceivedCount(w.G1, NetMsg.CraftReport));
+
+		var kernel = w.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		var revision = kernel.CurrentGlobalRevision;
+		craft.ReportCraft(report);
+		w.Driver.Tick(33);
+		Assert.Equal(revision, kernel.CurrentGlobalRevision);
+	}
+
+	[Fact]
+	public void GuestCraft_TransferredPouchRetiresItsIngredientAndKeepsExistingSiblings()
+	{
+		using var w = ItemSimWorld.Create();
+		var guest = w.G1.SteamId;
+		var pouch = Product(420, "materialpouch");
+		pouch.SlotIndex = -6;
+		Assert.True(w.StageKernelRow(guest, 420, pouch.ItemId, ItemLocation.Carried(new ActorId(guest)), pouch));
+		var original = new ActorId(w.G2.SteamId);
+		var ingredient = Product(421, "titaniumslab");
+		var kept = Product(422, "woodpanel");
+		kept.Condition = 0.5f;
+		kept.Label = "kept";
+		Assert.True(w.StageKernelRow(original.Value, 421, ingredient.ItemId, ItemLocation.Contained(original, 420), ingredient));
+		Assert.True(w.StageKernelRow(original.Value, 422, kept.ItemId, ItemLocation.Contained(original, 420), kept));
+		var sheet = Product(423, "titaniumsheet");
+		sheet.SlotIndex = -6;
+		pouch.Contents = [Product(422, "woodpanel"), sheet];
+		var removals = new List<ulong>();
+		w.G2.Services.GetRequiredService<IItemControl>().CarriedItemRetired += (_, id) => removals.Add(id);
+		w.Craft(w.G1, new CraftReportMsg
+		{
+			Entries = [new CraftEntryMsg { Disposition = CraftEntryDisposition.Destroyed, Item = ingredient }],
+			Products = [pouch],
+		});
+		w.Driver.Tick(33);
+
+		Assert.Equal(421UL, Assert.Single(removals));
+		Assert.Equal(ItemLocationKind.Terminal, w.KernelRow(421)!.Value.Location.Kind);
+		Assert.Equal(ItemLocation.Contained(new ActorId(guest), 420), w.KernelRow(423)!.Value.Location);
+		var restored = Assert.Single(w.Items.GetTransferredItems(guest)).Item;
+		Assert.Equal([422UL, 423UL], restored.Contents.Select(child => child.InstanceId));
+		var relay = w.CarriedEvents(w.G2).Last(e => e.Owner == guest && e.Item.InstanceId == 420).Item;
+		Assert.Equal([422UL, 423UL], relay.Contents.Select(child => child.InstanceId));
+		Assert.Equal(0.5f, relay.Contents[0].Condition);
+		Assert.Equal("kept", relay.Contents[0].Label);
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void Craft_StaleTransferCannotRegisterProductsOrConsumeMaterialsInAnotherPlayersPouch(bool asHost)
+	{
+		using var w = ItemSimWorld.Create();
+		var crafter = asHost ? w.Host : w.G1;
+		var pouch = Product(430, "materialpouch");
+		var child = Product(431, "titaniumslab");
+		var previous = new ActorId(crafter.SteamId);
+		Assert.True(w.StageKernelRow(w.G2.SteamId, 430, pouch.ItemId, ItemLocation.Carried(new ActorId(w.G2.SteamId)), pouch));
+		Assert.True(w.StageKernelRow(previous.Value, 431, child.ItemId, ItemLocation.Contained(previous, 430), child));
+		w.Items.RegisterTransferredItem(previous.Value, 431, child);
+		var removals = new List<ulong>();
+		w.G2.Services.GetRequiredService<IItemControl>().CarriedItemRetired += (_, id) => removals.Add(id);
+		pouch.Contents = [Product(432, "titaniumsheet")];
+		var stale = Destroyed(431);
+		stale.ApplyKind = CraftApplyKind.CarriedRetire;
+		crafter.Services.GetRequiredService<ICraftControl>().ReportCraft(new CraftReportMsg { Entries = [stale], Products = [pouch] });
+		w.Driver.Tick(33);
+
+		Assert.Null(w.KernelRow(432));
+		Assert.Equal(ItemLocation.Contained(previous, 430), w.KernelRow(431)!.Value.Location);
+		Assert.Empty(removals);
+		Assert.DoesNotContain(w.CarriedEvents(w.G2), e => e.Owner == previous.Value);
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void Craft_SlotProductLeavesNoConsumedIngredientInTheRestoredPouch(bool asHost)
+	{
+		using var w = ItemSimWorld.Create();
+		var crafter = asHost ? w.Host : w.G1;
+		var craft = crafter.Services.GetRequiredService<ICraftControl>();
+		var pouch = Product(440, "materialpouch");
+		pouch.SlotIndex = -6;
+		pouch.Contents = [Product(441, "cloth")];
+		craft.ReportCraft(new CraftReportMsg { Products = [pouch] });
+		w.Driver.Tick(33);
+		Assert.Single(Assert.Single(w.Items.GetTransferredItems(crafter.SteamId)).Item.Contents);
+
+		craft.ReportCraft(new CraftReportMsg { Entries = [Destroyed(441)], Products = [Product(442)] });
+		w.Driver.Tick(33);
+
+		Assert.Equal(ItemLocationKind.Terminal, w.KernelRow(441)!.Value.Location.Kind);
+		Assert.Equal(ItemLocation.Carried(new ActorId(crafter.SteamId)), w.KernelRow(442)!.Value.Location);
+		Assert.Empty(w.Items.GetTransferredItems(crafter.SteamId).Single(row => row.Item.InstanceId == 440).Item.Contents);
+	}
+
 	[Fact]
 	public void GuestCraft_WorldChanged_FiresCorrectionWithTheReducedCondition()
 	{

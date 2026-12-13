@@ -1,173 +1,89 @@
 // recipe: remote-view-items
-// args: mode=s target=s name=s
-// serves: 1.0-acceptance-failure-paths-and-update-replay — the remote backpack refresh row
-//         (remote-backpack-refresh: a change in the host's open backpack must reach the
-//         member's open container window, and an arriving slot must pop on it)
-// returns: ok, mode, open, focused, container, window, items, error, detail
-//
-// Opens, reads or closes the native remote-backpack view from inside the member's
-// process. The view and the item markers are internal to the adapter, so both are
-// looked up by name (the give-probe shape); the game's own Body/Item/Container/
-// PlayerCamera types are referenced normally, the same way remote-hand does.
-//
-// `window` is the item list the open container window currently draws (the
-// containerUnloadButtons the native window rebuilt); `items` is every marked item
-// under the focused remote body — the two readings that separate the window's
-// refresh from the clone's own body update. `container` is the marker id of the
-// container the window is showing.
-//
-// Opening here is the presentation seam the coordinator calls
-// (RemoteBackpackView.Open), not the UI row: the row is about the open window's
-// refresh, and the UI row's line-of-sight/rule checks are not what this case judges.
+// args: mode=s target=s container=s item=s
+// serves: remote-backpack-refresh
+// returns: ok, open, focused, container, panel, scale, buttons, window, contents, error
+// The owner loads / unloads known instances through native Container calls. The member opens
+// that bag once through PlayerCamera.OpenContainer and reads only its visible unload buttons.
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
-	var targetText = {{s:target}};
-	var displayName = {{s:name}};
-	var target = 0UL;
-	if (!string.IsNullOrEmpty(targetText) && targetText != "none") { target = System.Convert.ToUInt64(targetText); }
-
-	var findType = new System.Func<string, System.Type>((simpleName) => {
-		var assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
-		for (var i = 0; i < assemblies.Length; i++) {
-			System.Type[] types;
-			try { types = assemblies[i].GetTypes(); } catch { continue; }
-			for (var t = 0; t < types.Length; t++) { if (types[t].Name == simpleName) { return types[t]; } }
-		}
-		return null;
-	});
-
-	const System.Reflection.BindingFlags anyStatic = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
-	const System.Reflection.BindingFlags anyInstance = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
-
-	var viewType = findType("RemoteBackpackView");
-	var markerType = findType("RemoteInventoryItemId");
-	if (viewType == null) { return "{\"ok\":false,\"error\":\"no-RemoteBackpackView\"}"; }
-	if (markerType == null) { return "{\"ok\":false,\"error\":\"no-RemoteInventoryItemId\"}"; }
-	var openMethod = viewType.GetMethod("Open", anyStatic);
-	var closeMethod = viewType.GetMethod("Close", anyStatic);
-	var isOpenProperty = viewType.GetProperty("IsOpen", anyStatic);
-	var focusedProperty = viewType.GetProperty("FocusedSteamId", anyStatic);
-	var focusedBodyProperty = viewType.GetProperty("FocusedBody", anyStatic);
-	var idField = markerType.GetField("Id", anyInstance);
-	var ownerField = markerType.GetField("OwnerSteamId", anyInstance);
-	if (idField == null || ownerField == null) { return "{\"ok\":false,\"error\":\"marker-fields-missing\"}"; }
-	var invButtonType = findType("InvButton");
-	var refItemField = invButtonType == null ? null : invButtonType.GetField("refItem", anyInstance);
-
+	var target = ulong.Parse({{s:target}});
+	var bagId = ulong.Parse({{s:container}});
+	var itemId = ulong.Parse({{s:item}});
 	var camera = PlayerCamera.main;
-	if (camera == null) { return "{\"ok\":false,\"error\":\"no-camera\"}"; }
-	var local = camera.body;
-	if (local == null) { return "{\"ok\":false,\"error\":\"no-local-body\"}"; }
-	var currentContainerField = camera.GetType().GetField("currentContainer", anyInstance);
-	var currentContainerProperty = currentContainerField == null ? camera.GetType().GetProperty("currentContainer", anyInstance) : null;
-	var repopulate = camera.GetType().GetMethod("RepopulateContainer", anyInstance);
-	var buttonsField = camera.GetType().GetField("containerUnloadButtons", anyInstance);
-
-	// The focused remote body is the clone whose marked items carry the target's
-	// SteamId. A body with no rendered item yet is still a candidate: fall back to
-	// the only remote body in the scene, which is the same clone the renderer owns.
-	var bodies = UnityEngine.Object.FindObjectsOfType<Body>();
-	Body remote = null;
-	for (var i = 0; i < bodies.Length; i++) {
-		var candidate = bodies[i];
-		if (candidate == null || candidate == local) { continue; }
-		var markers = candidate.GetComponentsInChildren(markerType, true);
-		for (var m = 0; m < markers.Length; m++) {
-			var owner = ownerField.GetValue(markers[m]);
-			if (owner != null && System.Convert.ToUInt64(owner) == target) { remote = candidate; break; }
+	if (camera == null || camera.body == null) return "{\"ok\":false,\"error\":\"no-body\"}";
+	if (mode == "load" || mode == "unload") {
+		Item bag, child;
+		if (!CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId.TryFindItem(bagId, out bag)
+			|| !CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId.TryFindItem(itemId, out child)
+			|| !camera.body.HoldingItem(bag)) return "{\"ok\":false,\"error\":\"fixture-item-missing\"}";
+		var box = bag.GetComponent<Container>();
+		if (box == null) return "{\"ok\":false,\"error\":\"no-container\"}";
+		if (mode == "load") {
+			if (!camera.body.HoldingItem(child) || !box.CanHoldItem(child)) return "{\"ok\":false,\"error\":\"cannot-load\"}";
+			box.LoadItem(child);
+			if (child.transform.parent != box.transform) return "{\"ok\":false,\"error\":\"load-refused\"}";
+		} else {
+			if (child.transform.parent != box.transform) return "{\"ok\":false,\"error\":\"wrong-container\"}";
+			box.UnloadItem(child, null);
+			if (child.transform.parent != null) return "{\"ok\":false,\"error\":\"unload-refused\"}";
 		}
-		if (remote != null) { break; }
-	}
-	if (remote == null) {
-		var count = 0;
-		for (var i = 0; i < bodies.Length; i++) {
-			if (bodies[i] == null || bodies[i] == local) { continue; }
-			remote = bodies[i];
-			count++;
+		var contents = new System.Collections.Generic.List<string>();
+		foreach (UnityEngine.Transform entry in box.transform) {
+			if (entry.GetComponent<Item>() == null) continue;
+			var instance = entry.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
+			contents.Add(instance == null ? "0" : instance.Id.ToString());
 		}
-		if (count != 1) { remote = null; }
-	}
-	if (remote == null) { return "{\"ok\":false,\"error\":\"no-remote-body\",\"target\":" + target.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}"; }
-
-	var readJson = new System.Func<string, System.Reflection.PropertyInfo, System.Reflection.PropertyInfo, System.Reflection.PropertyInfo, System.Type, System.Reflection.FieldInfo, System.Reflection.FieldInfo, PlayerCamera, System.Reflection.FieldInfo, System.Reflection.PropertyInfo, System.Reflection.FieldInfo, System.Type, System.Reflection.FieldInfo, string>(
-		(readMode, isOpen, focused, focusedBody, marker, idOf, ownerOf, cam, currentField, currentProperty, buttons, buttonType, refItem) => {
-			var open = isOpen == null ? false : System.Convert.ToBoolean(isOpen.GetValue(null));
-			var focusedId = focused == null ? 0UL : System.Convert.ToUInt64(focused.GetValue(null) ?? 0UL);
-			var body = focusedBody == null ? null : focusedBody.GetValue(null) as Body;
-			var current = currentField != null ? currentField.GetValue(cam) as Container : (currentProperty != null ? currentProperty.GetValue(cam) as Container : null);
-			var containerId = 0UL;
-			if (current != null) {
-				var currentMarker = current.GetComponent(marker);
-				if (currentMarker != null) { containerId = System.Convert.ToUInt64(idOf.GetValue(currentMarker)); }
-			}
-			var window = "";
-			var buttonList = buttons == null ? null : buttons.GetValue(cam) as System.Collections.IList;
-			if (buttonList != null && buttonType != null && refItem != null) {
-				for (var b = 0; b < buttonList.Count; b++) {
-					var button = buttonList[b] as UnityEngine.Component;
-					if (button == null) { continue; }
-					var inv = button.GetComponent(buttonType);
-					if (inv == null) { continue; }
-					var item = refItem.GetValue(inv) as Item;
-					if (item == null) { continue; }
-					var itemMarker = item.GetComponent(marker);
-					if (itemMarker == null) { continue; }
-					window = window + System.Convert.ToUInt64(idOf.GetValue(itemMarker)).ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + item.id + ":" + System.Convert.ToUInt64(ownerOf.GetValue(itemMarker)).ToString(System.Globalization.CultureInfo.InvariantCulture) + "|";
-				}
-			}
-			var items = "";
-			if (body != null) {
-				var marked = body.GetComponentsInChildren<Item>(true);
-				for (var i = 0; i < marked.Length; i++) {
-					var item = marked[i];
-					if (item == null) { continue; }
-					var itemMarker = item.GetComponent(marker);
-					if (itemMarker == null) { continue; }
-					items = items + System.Convert.ToUInt64(idOf.GetValue(itemMarker)).ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + item.id + ":" + System.Convert.ToUInt64(ownerOf.GetValue(itemMarker)).ToString(System.Globalization.CultureInfo.InvariantCulture) + "|";
-				}
-			}
-			return "{\"ok\":true,\"mode\":\"" + readMode + "\",\"open\":" + (open ? "true" : "false")
-				+ ",\"focused\":" + focusedId.ToString(System.Globalization.CultureInfo.InvariantCulture)
-				+ ",\"container\":" + containerId.ToString(System.Globalization.CultureInfo.InvariantCulture)
-				+ ",\"window\":\"" + window + "\",\"items\":\"" + items + "\"}";
-		});
-
-	if (mode == "open") {
-		if (openMethod == null) { return "{\"ok\":false,\"error\":\"no-Open\"}"; }
-		try {
-			openMethod.Invoke(null, new object[] { remote, target, displayName ?? "", true });
-		} catch (System.Exception error) {
-			var inner = error.InnerException ?? error;
-			return "{\"ok\":false,\"error\":\"open-failed\",\"detail\":\"" + inner.GetType().Name + ": " + inner.Message.Replace("\"", "'") + "\"}";
-		}
-		// Bind the open container window to the focused clone's own backpack, the way
-		// the native window does when the player clicks the container slot.
-		var containers = remote.GetComponentsInChildren<Container>(true);
-		Container chosen = null;
-		for (var c = 0; c < containers.Length; c++) {
-			if (containers[c] == null) { continue; }
-			var marker = containers[c].GetComponent(markerType);
-			if (marker == null) { continue; }
-			if (System.Convert.ToUInt64(idField.GetValue(marker)) == 0UL) { continue; }
-			chosen = containers[c];
-			break;
-		}
-		if (chosen != null) {
-			if (currentContainerField != null) { currentContainerField.SetValue(camera, chosen); }
-			else if (currentContainerProperty != null && currentContainerProperty.CanWrite) { currentContainerProperty.SetValue(camera, chosen); }
-			if (repopulate != null) { repopulate.Invoke(camera, null); }
-		}
-		return readJson(mode, isOpenProperty, focusedProperty, focusedBodyProperty, markerType, idField, ownerField, camera, currentContainerField, currentContainerProperty, buttonsField, invButtonType, refItemField);
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, contents });
 	}
 
+	const System.Reflection.BindingFlags stat = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+	const System.Reflection.BindingFlags inst = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+	var adapter = typeof(CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId).Assembly;
+	var view = adapter.GetType("CasualtiesUnknownOnline.GameAdapter.RemoteBackpackView", true);
+	var marker = adapter.GetType("CasualtiesUnknownOnline.GameAdapter.Character.RemoteInventoryItemId", true);
+	var id = marker.GetField("Id", inst);
+	var owner = marker.GetField("OwnerSteamId", inst);
+	var focus = view.GetProperty("FocusedSteamId", stat);
+	var isOpen = view.GetProperty("IsOpen", stat);
 	if (mode == "close") {
-		if (closeMethod != null) { closeMethod.Invoke(null, null); }
-		return "{\"ok\":true,\"mode\":\"close\",\"open\":false}";
+		if ((ulong)focus.GetValue(null) == target) {
+			camera.CloseContainer();
+			view.GetMethod("Close", stat).Invoke(null, null);
+		}
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = !(bool)isOpen.GetValue(null) && !camera.containerMenu.activeSelf });
 	}
-
-	if (mode != "read") {
-		return "{\"ok\":false,\"error\":\"bad-mode\",\"detail\":\"mode must be open, read or close\"}";
+	if (mode == "open") {
+		if (!(bool)isOpen.GetValue(null)) {
+			var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
+			if (services == null) return "{\"ok\":false,\"error\":\"no-services\"}";
+			var presentation = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.GameAdapter.IRemoteInventoryPresentation)) as CasualtiesUnknownOnline.Runtime.GameAdapter.IRemoteInventoryPresentation;
+			if (presentation == null || !presentation.OpenRemoteBackpack(target, "acceptance")) return "{\"ok\":false,\"error\":\"open-refused\"}";
+		}
+		var remote = view.GetProperty("FocusedBody", stat).GetValue(null) as Body;
+		if (remote == null || (ulong)focus.GetValue(null) != target) return "{\"ok\":false,\"error\":\"wrong-focus\"}";
+		foreach (var candidate in remote.GetComponentsInChildren<Container>(true)) {
+			var m = candidate.GetComponent(marker);
+			if (m == null || (ulong)owner.GetValue(m) != target || (ulong)id.GetValue(m) != bagId) continue;
+			camera.OpenContainer(candidate);
+			return "{\"ok\":true}";
+		}
+		return "{\"ok\":false,\"error\":\"bag-not-rendered\"}";
 	}
-
-	return readJson(mode, isOpenProperty, focusedProperty, focusedBodyProperty, markerType, idField, ownerField, camera, currentContainerField, currentContainerProperty, buttonsField, invButtonType, refItemField);
+	if (mode != "read") return "{\"ok\":false,\"error\":\"bad-mode\"}";
+	var current = camera.currentContainer;
+	var currentMarker = current == null ? null : current.GetComponent(marker);
+	var window = new System.Collections.Generic.List<string>();
+	foreach (var go in camera.containerUnloadButtons) {
+		if (current == null || go == null || !go.activeInHierarchy || go.transform.parent != camera.contPopulate.transform) continue;
+		var button = go.GetComponent<InvButton>();
+		var item = button == null ? null : button.refItem;
+		if (item == null || !button.itemImg.enabled || item.transform.parent != current.transform) continue;
+		var itemMarker = item.GetComponent(marker);
+		if (itemMarker != null && (ulong)owner.GetValue(itemMarker) == target) window.Add(id.GetValue(itemMarker).ToString());
+	}
+	return System.Text.Json.JsonSerializer.Serialize(new {
+		ok = true, open = (bool)isOpen.GetValue(null), focused = focus.GetValue(null).ToString(),
+		container = currentMarker != null && (ulong)owner.GetValue(currentMarker) == target ? id.GetValue(currentMarker).ToString() : "0",
+		panel = camera.containerMenu.activeInHierarchy, scale = camera.containerMenu.transform.localScale.x,
+		buttons = camera.containerUnloadButtons.Count, window });
 }))()

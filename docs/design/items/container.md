@@ -34,6 +34,11 @@ container, so it can be carried, dropped, given and looked inside while it holds
 - A container with something inside cannot be handed over as "just the container"; the design decides per item whether it
   may be emptied first or refused.
 - A view-only pack accepts no change in either direction.
+- Holding `expanddesc` while dragging one bag onto another moves the direct children that fit, in order.
+  The [R5 loop](../mechanics/remote-inventory-entries.md#rules-and-states) leaves both bags in place.
+- The remote window remembers the item IDs visible when it opens, including an empty set. A refresh with
+  exactly one new ID animates that slot. Reordering, opening a full bag or adding several items together is silent.
+  Removing the last item clears the set, so putting that same item back counts as a new arrival.
 - **Taking a child into a slot updates both locations.** The bag loses one child and the child takes the selected slot.
   `Body.HoldingItem` checks only direct slots (`reversing/release-1.0.2/Assembly-CSharp/Body.cs:1380-1422`). A bag's
   child therefore follows [R9](../mechanics/remote-inventory-entries.md) even on its own character. An ordinary occupant

@@ -302,12 +302,15 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 
 	public ulong LocalSteamId => _remoteDragIntents.LocalSteamId;
 
+	public bool IsInventoryItemReserved(Item? item) => domains.Session.SessionActive && item != null
+		&& domains.PlayerInteraction.IsInventoryItemReserved(OperationTrace.IdOf(item));
+
 	public void AutoOpenRemoteBackpackForDrag(Item? dragItem) => domains.DragUse.AutoOpenFor(dragItem);
 
 	public void ReportRemoteDragUnresolved(Item dragItem) => _remoteDragIntents.ReportUnresolved(dragItem);
 
 	public bool ReportLocalReleaseOntoProxy(Item dragItem, DragGiveTarget target) =>
-		_remoteDragIntents.ReportLocalReleaseOntoProxy(dragItem, target);
+		_remoteDragIntents.ReportCrossPlayerRelease(dragItem, target);
 
 	public void EmitRemoteDragIntents(RemoteDragOutcome outcome) => _remoteDragIntents.Emit(outcome);
 

@@ -265,6 +265,7 @@ public static class PlayerInteractionKernelCodec
 			ExactDestination = e.ExactDestination,
 			Returned = e.Returned,
 			OccupantId = e.OccupantId,
+			SuppressContainerSound = e.SuppressContainerSound,
 		};
 
 	public static PlayerHealResultMsg ToHealMessage(PlayerHealResultEvent e) =>

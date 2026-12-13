@@ -41,7 +41,7 @@ internal static class RemoteLiquidTransferApply
 		}
 		else
 		{
-			domains.Log.LogWarning("[RemoteIntent] liquid query {Query} changed in transit; applying the committed pair without replay.", msg.LiquidQueryId);
+			domains.Log.LogWarning("[RemoteIntent] liquid query {Query} changed in transit, applying the committed pair without replay.", msg.PairQueryId);
 		}
 
 		Restore(source, from, msg.SourceLiquids);

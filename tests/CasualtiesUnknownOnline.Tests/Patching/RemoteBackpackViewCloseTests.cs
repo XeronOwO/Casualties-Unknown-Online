@@ -22,6 +22,37 @@ namespace CasualtiesUnknownOnline.Tests.Patching;
 public class RemoteBackpackViewCloseTests
 {
 	[Fact]
+	public void EmptyPanel_FirstArrivalAndReturnOfTheSameItemEachPopOnce()
+	{
+		var panel = new RemoteBackpackView.PanelArrivals();
+		Assert.Equal(0UL, panel.Finish());
+		Assert.True(panel.Observe(31));
+		Assert.Equal(31UL, panel.Finish());
+		Assert.False(panel.Observe(31));
+		Assert.Equal(0UL, panel.Finish());
+		Assert.Equal(0UL, panel.Finish());
+		Assert.True(panel.Observe(31));
+		Assert.Equal(31UL, panel.Finish());
+	}
+
+	[Fact]
+	public void OpeningAPopulatedBag_ReorderingAndBulkChangesAreSilent()
+	{
+		var panel = new RemoteBackpackView.PanelArrivals();
+		Assert.False(panel.Observe(11));
+		Assert.Equal(0UL, panel.Finish());
+		panel.Observe(12);
+		panel.Observe(13);
+		Assert.Equal(0UL, panel.Finish());
+		panel.Observe(13);
+		panel.Observe(12);
+		Assert.Equal(0UL, panel.Finish());
+		panel.Reset();
+		Assert.False(panel.Observe(14));
+		Assert.Equal(0UL, panel.Finish());
+	}
+
+	[Fact]
 	public void IdenticalBagsSwapSlots_PanelFollowsTheOpenedInstanceNotThePrefab()
 	{
 		const ulong owner = 8, openBag = 29, otherBag = 30;

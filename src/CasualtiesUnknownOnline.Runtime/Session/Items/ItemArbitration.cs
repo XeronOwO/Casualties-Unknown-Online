@@ -280,6 +280,37 @@ public sealed class ItemArbitration(
 	}
 
 	/// <summary>
+	/// A product may have entered an existing pouch. Register only missing rows,
+	/// then relay the committed tree so late reports cannot undo a sibling's move.
+	/// </summary>
+	internal List<CharacterItemMsg> RegisterCraftProducts(ulong owner, List<CharacterItemMsg> products, HashSet<ulong> sourcePouches)
+	{
+		var roots = new HashSet<ulong>();
+		var accepted = new List<CharacterItemMsg>(products.Count);
+		foreach (var root in products)
+		{
+			var id = root.InstanceId;
+			if (id == 0 || !roots.Add(id) || !TryAdoptCarried(owner, root))
+			{
+				continue;
+			}
+
+			AdoptCarriedContents(owner, root);
+			var committed = BuildFullCharacterItem(id);
+			RegisterTransferredItem(owner, id, committed);
+			accepted.Add(committed);
+		}
+
+		// Reconnect also needs the updated source when the result landed elsewhere.
+		foreach (var id in sourcePouches.Except(roots).Where(id => _kernelAuthority.OwnsCarriedItem(owner, id)))
+		{
+			RegisterTransferredItem(owner, id, BuildFullCharacterItem(id));
+		}
+
+		return accepted;
+	}
+
+	/// <summary>
 	/// Host only: adopt ONE unknown carried id out of a registration — the kernel
 	/// decides. An id the kernel does not know is spawned as this guest's carried
 	/// item (the registration is the fact source for the guest's own starting

@@ -284,13 +284,14 @@ internal static class RemoteDragMutationPatches
 	[HarmonyPatch(typeof(Body), "CombineItems")]
 	internal static class RemoteDragBodyCombinePatch
 	{
+		[HarmonyPriority(Priority.First)]
 		private static bool Prefix(Item it1, Item it2)
 		{
 			var window = RemoteDragIntentWindow.Current;
 			if (!window.IsOpen
 				|| (!RemoteDragProxyQuery.IsProxy(it1) && !RemoteDragProxyQuery.IsProxy(it2)))
 			{
-				return true;
+				return PatchBridge.Impl?.IsInventoryItemReserved(it1) != true && PatchBridge.Impl?.IsInventoryItemReserved(it2) != true;
 			}
 
 			// The native call is CombineItems(hitItem, dragItem)
@@ -357,13 +358,15 @@ internal static class RemoteDragMutationPatches
 	[HarmonyPatch(typeof(BatteryItem), "LoadBattery")]
 	internal static class RemoteDragBatteryLoadPatch
 	{
-		private static bool Prefix(BatteryItem __instance, Item battery)
+		private static bool Prefix(BatteryItem __instance, Item battery, out bool __state)
 		{
+			__state = __instance.hasBattery;
 			var window = RemoteDragIntentWindow.Current;
 			if (!window.IsOpen
 				|| (!RemoteDragProxyQuery.IsProxy(battery) && !RemoteDragProxyQuery.IsProxy(__instance)))
 			{
-				return true;
+				return PatchBridge.Impl?.IsInventoryItemReserved(battery) != true
+					&& PatchBridge.Impl?.IsInventoryItemReserved(__instance.GetComponent<Item>()) != true;
 			}
 
 			var target = __instance.GetComponent<Item>();
@@ -373,6 +376,8 @@ internal static class RemoteDragMutationPatches
 				RemoteDragProxyQuery.OwnerSteamId(target));
 			return false;
 		}
+
+		private static void Postfix(BatteryItem __instance, bool __state) => ReportDeviceChange(__instance, __state);
 	}
 
 	/// <summary>
@@ -385,8 +390,9 @@ internal static class RemoteDragMutationPatches
 	[HarmonyPatch(typeof(BatteryItem), "UnloadBattery")]
 	internal static class RemoteDragBatteryUnloadPatch
 	{
-		private static bool Prefix(BatteryItem __instance)
+		private static bool Prefix(BatteryItem __instance, out bool __state)
 		{
+			__state = __instance.hasBattery;
 			var window = RemoteDragIntentWindow.Current;
 			if (!window.IsOpen || !RemoteDragProxyQuery.IsProxy(__instance))
 			{
@@ -398,6 +404,19 @@ internal static class RemoteDragMutationPatches
 				RemoteDragProxyQuery.InstanceId(target),
 				RemoteDragProxyQuery.OwnerSteamId(target));
 			return false;
+		}
+
+		private static void Postfix(BatteryItem __instance, bool __state) => ReportDeviceChange(__instance, __state);
+	}
+
+	// A character snapshot alone leaves the item's socket stale for the next insertion.
+	private static void ReportDeviceChange(BatteryItem device, bool previouslyLoaded)
+	{
+		if (device.hasBattery != previouslyLoaded && !CallContext.IsReplayedRemoteFact && PatchBridge.Impl?.IsSessionActive == true
+			&& !RemoteDragProxyQuery.IsProxy(device) && PlayerCamera.main != null && PlayerCamera.main.body != null
+			&& device.GetComponentInParent<Body>() == PlayerCamera.main.body)
+		{
+			PatchBridge.BatteryCharger?.RecordDeviceBattery(device.GetComponent<Item>());
 		}
 	}
 

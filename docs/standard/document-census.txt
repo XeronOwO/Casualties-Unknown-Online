@@ -208,7 +208,7 @@ docs/backlog/done/1.0-remote-loaded-flesh-rebuilder.md | keep | index | docs/bac
 docs/backlog/README.md | keep | index | -
 docs/backlog/review/battery-charger-slots.md | keep | index | docs/backlog/README.md
 docs/backlog/review/private-chat.md | keep | index | docs/backlog/README.md
-docs/backlog/review/remote-liquid-transfer.md | keep | index | docs/backlog/README.md
+docs/backlog/review/remote-inventory-actions.md | keep | index | docs/backlog/README.md
 docs/backlog/review/scrap-eater-payment.md | keep | index | docs/backlog/README.md
 docs/backlog/resolved/check-architecture-performance.md | keep | index | docs/backlog/README.md
 docs/backlog/resolved/command-authorization-gateway.md | keep | index | docs/backlog/README.md

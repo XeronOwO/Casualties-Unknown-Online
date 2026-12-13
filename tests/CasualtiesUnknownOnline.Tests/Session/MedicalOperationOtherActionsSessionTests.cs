@@ -143,12 +143,14 @@ public sealed class MedicalOperationOtherActionsSessionTests
 		node.Services.GetRequiredService<IPlayerInteractionControl>().MedicalOperations;
 
 	[Theory]
-	[InlineData(0.12f, false, false, 0.0215f)]
-	[InlineData(0.1175f, true, false, 0f)]
-	[InlineData(0.12f, false, true, 0.0215f)]
-	public void ProstheticRepair_CommitsOnePatchAndItsNativeCost(float condition, bool consumed, bool broken, float remaining)
+	[InlineData("woodcube", "peglimb", 0.12f, false, false, 0.0215f)]
+	[InlineData("woodcube", "peglimb", 0.1175f, true, false, 0f)]
+	[InlineData("woodcube", "peglimb", 0.12f, false, true, 0.0215f)]
+	[InlineData("titaniumsheet", "peo", 0.1175f, true, false, 0f)]
+	[InlineData("titaniumsheet", "peo", 0.12f, false, false, 0.0215f)]
+	public void ProstheticRepair_CommitsOnePatchAndItsNativeCost(string itemId, string prosthesis, float condition, bool consumed, bool broken, float remaining)
 	{
-		var (host, guest, material) = PrepareRepair(condition, broken);
+		var (host, guest, material) = PrepareRepair(condition, broken, itemId, prosthesis);
 		var characters = host.Services.GetRequiredService<Runtime.Session.CharacterData.ICharacterDataControl>();
 		characters.SaveCharacterData(Guest1Id, Snapshot(Guest1Id, true));
 		var ops = Ops(guest);
@@ -217,18 +219,19 @@ public sealed class MedicalOperationOtherActionsSessionTests
 		Assert.Equal(0.4f, world.Data.Condition);
 	}
 
-	private static (TestNode Host, TestNode Guest, CharacterItemMsg Material) PrepareRepair(float condition, bool broken)
+	private static (TestNode Host, TestNode Guest, CharacterItemMsg Material) PrepareRepair(float condition, bool broken,
+		string itemId = "woodcube", string prosthesis = "peglimb")
 	{
 		var (host, guest) = CreatePair();
 		var characters = host.Services.GetRequiredService<Runtime.Session.CharacterData.ICharacterDataControl>();
 		var limb = Limb(0, muscle: 72f);
 		limb.HasProsthetic = true;
-		limb.ProstheticItemId = "peglimb";
+		limb.ProstheticItemId = prosthesis;
 		limb.ProstheticMaxHoles = 10;
 		limb.Broken = broken;
 		limb.BoneHealTimer = broken ? 8f : 0f;
 		characters.SaveHostCharacterData(SnapshotWithLimbs(HostId, true, limb));
-		var material = Item(ItemInstanceIds.Compose(counter: 41, accountId: Guest1Id), "woodcube", condition);
+		var material = Item(ItemInstanceIds.Compose(counter: 41, accountId: Guest1Id), itemId, condition);
 		characters.SaveCharacterData(Guest1Id, Snapshot(Guest1Id, true, material));
 		host.Services.GetRequiredService<IItemControl>().AdoptTransferredItem(Guest1Id, material.InstanceId, material);
 		MarkInWorld(host);

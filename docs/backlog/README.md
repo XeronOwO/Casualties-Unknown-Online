@@ -50,7 +50,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 - [Battery charger slots](review/battery-charger-slots.md) — **High** — the host binds each battery and awards the first gift once.
 - [Private chat](review/private-chat.md) — **Medium** — only the sender and the named recipient see the line.
-- [Remote liquid transfer](review/remote-liquid-transfer.md) — **High** — the operator chooses the amount and the host commits both containers together.
+- [Remote inventory actions](review/remote-inventory-actions.md) **High**. Check pouring, combining, battery actions and Shift transfers across two inventories.
 - [Scrap eater payment](review/scrap-eater-payment.md) — **High** — each contribution consumes the exact item and advances the shared machine.
 
 ### Future

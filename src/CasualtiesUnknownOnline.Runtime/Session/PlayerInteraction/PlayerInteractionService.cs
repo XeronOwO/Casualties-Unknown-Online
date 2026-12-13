@@ -137,14 +137,14 @@ public sealed class PlayerInteractionService : IPlayerInteractionControl, ISessi
 		var settlement = new InventoryTransferSettlement(session, kernelAuthority, characterStore, items);
 		_take = new PlayerInventoryTakeService(session, sender, access, items, hostRules, visibility, kernelAuthority, resultAuthority, settlement, itemContainerFit, log);
 		var givenReturn = new GivenItemReturnService(session, access, kernelAuthority, settlement);
-		_placement = new RemotePlacementService(session, sender, _take, givenReturn, placementResolver, time, log);
+		_placement = new RemotePlacementService(session, sender, _take, givenReturn, placementResolver, time, log, access, kernelAuthority);
 		session.SessionEnded += ResetSessionState;
 		_give = new PlayerItemGiveService(session, sender, _take, itemCreation, itemStateLanguage, memberCommandRules, localization, log);
 		_itemUse = new PlayerItemUseService(session, sender, access, items, hostRules, visibility, limbUseSemantics, consumeSemantics, wearSemantics, solidFoodSemantics, kernelAuthority, resultAuthority, notices, localization, log,
 			new FleshRebuilderSettlement(kernelAuthority, characterStore, session), medicalOperations);
 		_itemUse.BindToSession(); // the admitted-eat table is session-scoped
 		_remoteInventory = new PlayerRemoteInventoryIntentService(session, sender, access, hostRules, visibility, _itemUse, _take, _placement, time, log,
-			new RemoteLiquidTransferService(session, access, characterStore, hostRules, items, kernelAuthority, consumeSemantics, time, log));
+			new RemoteItemPairService(session, access, characterStore, hostRules, items, kernelAuthority, consumeSemantics, time, log));
 		_remoteInventory.Bind();
 		_carry = new PlayerCarryService(
 			session,
@@ -173,6 +173,8 @@ public sealed class PlayerInteractionService : IPlayerInteractionControl, ISessi
 
 	public bool SendRemoteInventoryIntent(RemoteInventoryIntentMsg msg) =>
 		_remoteInventory.SendRemoteInventoryIntent(msg);
+
+	public bool IsInventoryItemReserved(ulong instanceId) => _remoteInventory.IsReserved(instanceId);
 
 	public void HandleRemoteInventoryIntentRequest(ulong sender, RemoteInventoryIntentMsg msg) =>
 		_remoteInventory.HandleRemoteInventoryIntentRequest(sender, msg);

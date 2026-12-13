@@ -11,7 +11,7 @@ slot or a container, uses or wears one from it, loads a battery into it, pours f
 (a GIVE). The expectation is always the same: the thing happens exactly as it would in their own inventory, with the game's own sounds and
 animations, exactly once.
 
-To pour, drag the source bottle onto a different bottle in the same player's inventory. Hold `expanddesc` at release to pour as much as fits,
+To pour, drag a carried bottle onto another bottle. The two bottles can belong to different players. Hold `expanddesc` at release to pour as much as fits,
 or release without it, choose an amount in the native picker and confirm. `iteminteract` or `pause` cancels the picker.
 
 ## What the game itself does
@@ -68,10 +68,13 @@ each liquid to the receiver, unloads the receiver if it now exceeds the bag's li
 
 ## Rules and states
 
-- **The capture is a CALL bracket, not a time bracket.** CUO opens a window when the dragged item is a display proxy — a RELEASE window in
+- **Across two inventories**, `DragGiveTargetResolver` checks R2 through R6 on the first hit before either body can drop or replace
+  an item. This applies in both directions, including dragging a teammate's item onto your own open ring. A blocked interaction
+  consumes the release. Both the preview and release use the operator's current `expanddesc` binding.
+- **Within the displayed inventory**, CUO opens a window when the dragged item is a display proxy. There is a release window in
   `HandleReleaseDragging`, a WHILE-DRAGGING window per frame for the two continuous sites — and closes it in the same patch's finalizer, so a
   throwing native body cannot leak a window into the next frame. Inside the window the native mutation calls above are recorded and their originals
-  skipped: the game's ordering, predicates and early exits all run, and CUO owns no classification table. A projection rebuild, a packet pump or any
+  skipped. The game's ordering, predicates and early exits all run. A projection rebuild, a packet pump or any
   other Unity callback cannot be captured by construction, because each window spans exactly one native invocation.
 - **The bracket answers the body-shaped predicates from the body the RING shows**, because the native branch reads the LOCAL body while the ring and
   the dragged item belong to the displayed clone. Without that, R8's swap guard never passes, the world fallbacks never fire, R9 resolves a slot of
@@ -88,12 +91,18 @@ each liquid to the receiver, unloads the receiver if it now exceeds the bag's li
 - **The unload/load pair on the SAME container is one move**; an unload with no matching load on its own container is a take into the world. The
   merge is per container on purpose: a take-out of one container followed by a move into a DIFFERENT one is two intents, because the native code
   never makes the take-out conditional on the second container accepting.
-- **R5's loop is ONE intent**, resolved on the owner: the native source of the children is the dragged item's OWN container component, so one
-  intent per child would make the owner run the loop on a container the first run already emptied.
+- **R2 and R3 use the device's socket.** The tool stays with its owner. The device owner runs `UnloadBattery(false)` and native
+  auto-pickup. Insertion checks the battery type, rated capacity and empty socket. A discharged cell still occupies the socket.
+  The host consumes the cell and records its type, charge and favourite flag on the device in one operation (`BatteryItem.cs:87-130`).
+- **R5 is one gesture.** One owner can run the native loop. Across two players, `ContainerChildTransfer` visits direct children
+  in order, checking the receiving bag's live capacity after each move. Ineligible children stay behind. The first success sounds
+  once. If nothing fits, neither bag moves. A timeout stops further moves and leaves completed ones in place.
+- **Ordinary R6 combinations** move only the condition the target can accept (`Body.cs:1358-1377`). The items retain their
+  own positions. The receiving body checks the new weight against the actual parent container's limits.
 - **R6 reads the operator's input.** Quick pour sends once on release. Manual release only opens the operator's picker; its confirmation
   sends the unrounded positive amount once. Closing the view, losing write access, switching owners or losing either proxy invalidates the
   picker. The owner's keyboard never chooses a mode or amount.
-- **One pour changes both bottles or neither.** The host reserves both ids together and asks the owner for the live contents without pouring.
+- **One pour changes both bottles or neither.** The host reserves both ids together and asks each owner for their live contents without pouring.
   It limits the transfer to the available liquid, the free capacity and, for a manual pour, the selection. One commit updates both mixtures
   and fill levels. The saved inventory keeps their positions and customizations, including when both bottles are in one bag.
 
@@ -104,8 +113,7 @@ each liquid to the receiver, unloads the receiver if it now exceeds the bag's li
 - A consumed release without an intent is logged as unclassified unless it is a known no-op (R1, R7, R14 or R10 with an item that is neither
   wearable nor usable) or a local UI action such as opening the R6 picker.
 - A full receiver or `craftingbottle` cannot receive a pour. A malformed amount, viewer-supplied contents or a generic combine request for
-  two liquid containers fails admission. A busy pair, empty source, expired query or stale answer cannot change either bottle. The host logs
-  expired and rejected answers; these do not produce a second message to the operator.
+  two liquid containers fails admission. A busy pair, empty source, expired query or stale answer cannot change either bottle.
 - A ground give requires a world item known to the host. The receiver's `PickUpToSlot` uses the named slot and
   observed occupant or the named container. An unknown item or a changed destination leaves both items in place.
 - A destination body that is neither the owner nor the requester is refused by the host with one logged line — that is how cross-player
@@ -125,9 +133,14 @@ executes an intent the session did not admit.
 For a cross-player slot release `TargetItemInstanceId` names the occupant at release, or zero for an empty slot.
 The [placement query and result](give-and-take.md#what-travels) carry that ID as `OccupantId` for a carried item.
 
-For a pour, the operator names the owner, source and receiver. `QuickTransferLiquid` carries zero as the amount; `TransferLiquid` carries
-the selection in mL. Only the queried owner supplies both pre-pour stack lists. The host matches the reply to the pending pair within two
-seconds and checks access, run, layer, custody, item revisions and capacities again. The committed pair carries the query id as its operation id.
+`OwnerSteamId` names the source owner. `TargetBodySteamId` names the other holder when the pair spans two bodies. The receiver is
+`TargetItemInstanceId` for an item action or `TargetContainerInstanceId` for the contents loop. `QuickTransferLiquid` carries zero
+and `TransferLiquid` carries the chosen mL. For a pour, battery insertion or ordinary combination spanning two players, each
+owner answers `PairQueryId` for their own item only. A single owner reports both bottles for a local pair in the remote pack.
+The host checks access, run, layer, custody, item revisions and capacity again within two seconds. One batch uses the query ID
+as its operation ID. Each owner applies only their part of that batch. During confirmation, a second local drag,
+combination or battery insertion cannot reuse the confirmed item. A host refusal or timeout sends `PairCancelled`
+to the holders. An accepted batch can still arrive after the host's confirmation window closes.
 
 ## What the player sees and hears
 
@@ -135,7 +148,8 @@ The branch-level feedback the game's own branch makes runs on the requester's cl
 state), while a sound or animation produced INSIDE a mutation call happens where the mutation happens — on the owner's client. The limits that
 remain are on `../model/item-custody.md`'s `Gaps`.
 
-Only the operator sees the amount picker. The owner runs `CombineLiquids` once for the matching commit if the live bottles still match the
+Only the operator sees the amount picker. Across two inventories each client applies its final liquid stacks. Only the receiver
+checks weight and plays the pour sound. A single owner runs `CombineLiquids` once if both live bottles still match the
 answer. If their contents have changed in transit, the owner applies the committed amounts without a second drain, weight check or sound.
 
 ## Records
@@ -154,7 +168,7 @@ The [P10 evidence](../../evidence/sync-coverage-evidence.json) ties the two writ
 
 ## Gaps
 
-- The real two-client picker, sound and overweight unload still need in-game verification in both owner directions.
+- [Two-client checks](../../backlog/review/remote-inventory-actions.md) remain for the picker, sound, weight, device and container actions in both directions.
 - The table is the `PlayerCamera` drag pipeline; the medical panel's and the craft screen's own mutation calls were audited against the same
   capture seam (stage 3) and are recorded as audit results rather than as coverage.
 - `UIUtil.IsPointerOverContextMenu` exists in the build and no code calls it or sets its tag, so that half of the context-menu family has no

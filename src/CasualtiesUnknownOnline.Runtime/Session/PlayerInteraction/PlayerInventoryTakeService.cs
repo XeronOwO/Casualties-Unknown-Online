@@ -93,15 +93,16 @@ internal sealed class PlayerInventoryTakeService(
 		HandleTakeCore(requester, owner, itemId, allowConsciousSource: true);
 
 	/// <summary>The remote player is the recipient for a give and the source for a take.</summary>
-	internal string? HandleManualTransfer(RemoteInventoryIntentMsg msg) =>
-		HandleTakeCore(msg.TargetBodySteamId, msg.OwnerSteamId, msg.ItemInstanceId, allowConsciousSource: true, msg);
+	internal string? HandleManualTransfer(RemoteInventoryIntentMsg msg, bool suppressContainerSound) =>
+		HandleTakeCore(msg.TargetBodySteamId, msg.OwnerSteamId, msg.ItemInstanceId, allowConsciousSource: true, msg, suppressContainerSound);
 
 	private string? HandleTakeCore(
 		ulong sender,
 		ulong owner,
 		ulong itemId,
 		bool allowConsciousSource,
-		RemoteInventoryIntentMsg? release = null)
+		RemoteInventoryIntentMsg? release = null,
+		bool suppressContainerSound = false)
 	{
 		if (_session.Role != SessionRole.Host || !_session.SessionActive || !_session.LocalInWorld)
 		{
@@ -228,6 +229,7 @@ internal sealed class PlayerInventoryTakeService(
 			Destination = requestedContainerId != 0 ? PlayerInventoryDestination.Container : PlayerInventoryDestination.BodySlot,
 			ExactDestination = exactDestination,
 			OccupantId = occupantId,
+			SuppressContainerSound = suppressContainerSound,
 		};
 		var occupant = occupantId == 0 ? null : target.Items.Find(i => i.InstanceId == occupantId);
 		if (!settlement.TryCommit(transfer, newSource, newTarget, occupant))

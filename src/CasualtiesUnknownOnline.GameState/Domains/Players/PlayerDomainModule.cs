@@ -36,7 +36,8 @@ internal sealed class PlayerDomainModule : IDomainModule
 			SetPlayerCarryCommand c => DecideSetCarry(c, state),
 			ClearPlayerCarryCommand c => DomainDecision.Accept(new PlayerCarryClearedEvent(c.CarrierSteamId, c.CarriedSteamId)),
 			RecordPlayerInventoryTransferCommand c => DomainDecision.Accept(new PlayerInventoryTransferEvent(
-				c.FromSteamId, c.ToSteamId, c.Item, c.TargetParentItemId, c.Destination, c.ExactDestination, c.Returned, c.OccupantId)),
+				c.FromSteamId, c.ToSteamId, c.Item, c.TargetParentItemId, c.Destination, c.ExactDestination, c.Returned, c.OccupantId,
+				c.SuppressContainerSound)),
 			RecordPlayerHealResultCommand c => DomainDecision.Accept(new PlayerHealResultEvent(
 				c.HealerSteamId,
 				c.TargetSteamId,

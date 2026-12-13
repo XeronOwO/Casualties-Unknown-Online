@@ -15,4 +15,9 @@ internal readonly record struct DragGiveTarget(
 	DragCueAction? Refusal = null)
 {
 	internal Transform? Slot { get; init; }
+	// A hit on a specific item takes precedence over placing the source in its slot or parent bag.
+	// The remote player's id stays in OwnerSteamId in either direction so the cue names the same teammate.
+	internal DragCueAction? Interaction { get; init; }
+	internal Item? Receiver { get; init; }
+	internal bool Reverse { get; init; }
 }

@@ -7,7 +7,6 @@ using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
-using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Runtime.Time;
 using Microsoft.Extensions.Logging;
@@ -175,7 +174,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		// Preserve can copy a non-finite stored value into this report only if an earlier path
 		// bypassed both guards; the inner save refuses it and THIS return must tell the caller, or
 		// the handler would relay a snapshot the store never kept.
-		FleshRebuilderSettlement.RemoveTerminalIngredients(msg.Items, _kernelAuthority);
+		CharacterInventoryFilter.RemoveRetired(msg.Items, _kernelAuthority.FindItem);
 		var kept = SaveCharacterData(steamId, CharacterDataClone.Of(msg)); // the store owns its copy: the presentation mutates its own (see CharacterDataClone)
 		if (kept)
 		{

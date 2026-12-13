@@ -144,6 +144,33 @@ internal sealed class CarriedInventoryReporter(
 		return id == 0 || kernel.FindItem(id) is not null ? id : RegisterForUse(id, CaptureItems(), _session, _items, kernel);
 	}
 
+	// A socket change is a payload update. Keep a contained device under its real root and
+	// leave siblings alone, including the cell that Unity may still be destroying this frame.
+	internal void RecordDeviceBattery(Item device, ItemKernelAuthority kernel)
+	{
+		var id = EnsureRegistered(device, kernel);
+		var root = ContainerItemSync.FindCarriedRootItem(device);
+		var slot = root == null ? -1 : ItemStateCodec.SlotOf(root);
+		if (id == 0 || slot == -1)
+		{
+			return;
+		}
+
+		if (_session.Role == SessionRole.Guest)
+		{
+			_items.SendItemState(id, ItemStateCodec.CaptureDigest(device, slot));
+		}
+		else if (root == device)
+		{
+			_items.SendItemCarriedSync(_session.LocalSteamId, ItemStateCodec.CaptureItem(device, slot));
+		}
+		else if (kernel.FindItem(id) is { } row && row.Location.Kind == ItemLocationKind.Contained
+			&& ItemLocationChain.HolderOf(row, kernel.FindItem) == _session.LocalSteamId)
+		{
+			kernel.TryUpdateState(_session.LocalSteamId, id, ItemStateCodec.CaptureDigest(device, slot), out _, out _);
+		}
+	}
+
 	internal static ulong RegisterForUse(ulong id, IReadOnlyList<CharacterItemMsg> carried, ISessionControl session,
 		IItemControl items, ItemKernelAuthority kernel)
 	{
@@ -219,7 +246,7 @@ internal sealed class CarriedInventoryReporter(
 				continue; // no id to state: still generating, or a remote kill zeroed the id
 			}
 
-			EnsureContentsAreNamed(item);
+			EnsureContentsAreNamed(item, _ids);
 			items.Add(ItemStateCodec.CaptureItem(item, slot));
 		}
 
@@ -240,7 +267,7 @@ internal sealed class CarriedInventoryReporter(
 					continue; // no id to state (same rule as the slot loop)
 				}
 
-				EnsureContentsAreNamed(worn);
+				EnsureContentsAreNamed(worn, _ids);
 				items.Add(ItemStateCodec.CaptureItem(worn, -(i + 2)));
 			}
 		}
@@ -257,7 +284,7 @@ internal sealed class CarriedInventoryReporter(
 	/// Stamped here, at the one place the statement is captured, so the id exists before any later report
 	/// needs it; an existing id is returned unchanged, so a repeat states the same set.
 	/// </summary>
-	private void EnsureContentsAreNamed(Item item)
+	internal static void EnsureContentsAreNamed(Item item, ItemIdAllocator ids)
 	{
 		var container = item.GetComponent<Container>();
 		if (container == null) // Unity object — ==
@@ -273,12 +300,12 @@ internal sealed class CarriedInventoryReporter(
 				continue;
 			}
 
-			if (_ids.EnsureId(child) == 0)
+			if (ids.EnsureId(child) == 0)
 			{
 				continue;
 			}
 
-			EnsureContentsAreNamed(child);
+			EnsureContentsAreNamed(child, ids);
 		}
 	}
 }

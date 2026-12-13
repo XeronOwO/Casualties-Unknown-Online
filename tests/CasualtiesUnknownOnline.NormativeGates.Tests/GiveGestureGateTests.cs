@@ -43,7 +43,7 @@ public class GiveGestureGateTests
 		// The reported place must be the PLACEMENT's own answer, never the transfer's request: a body that
 		// placed the item somewhere else has to say so, or the host's comparison would always agree.
 		Assert.Contains("outcome = placed", source, StringComparison.Ordinal);
-		Assert.Contains("PlaceCarriedItem(body, item, msg.TargetParentItemId, msg.ExactDestination)", source, StringComparison.Ordinal);
+		Assert.Contains("PlaceCarriedItem(body, item, msg)", source, StringComparison.Ordinal);
 		Assert.Contains("_placement.PlaceReleasedItem(body, item, msg.OccupantId)", source, StringComparison.Ordinal);
 		var release = SourceScan.MethodBody(RepositoryPaths.ReadText("src/CasualtiesUnknownOnline.GameAdapter/PlayerInventoryPlacement.cs"), "internal LocalPlacement PlaceReleasedItem(");
 		Assert.True(OrderHolds(release, "CanPlaceInSlot(", "body.DropItem(occupant)"));
@@ -57,7 +57,8 @@ public class GiveGestureGateTests
 		// returned item that finds no place has nothing behind it and must keep its end report).
 		var patches = RepositoryPaths.ReadText("src/CasualtiesUnknownOnline.GameAdapter/Patches/ItemPatches.cs");
 		Assert.Contains("GetComponent<UnplacedGiveItemOrigin>() != null", patches, StringComparison.Ordinal);
-		Assert.Contains("suppressUnplacedEnd", source, StringComparison.Ordinal);
+		Assert.Contains("_placement.AddCarriedItemToLocalBody(body, item, msg.ExactDestination)", source, StringComparison.Ordinal);
+		Assert.Contains("_placement.AddCarriedItemToLocalContainer(body, item, msg.TargetParentItemId, msg.ExactDestination, msg.SuppressContainerSound)", source, StringComparison.Ordinal);
 
 		// The port must also be INJECTED by the one production construction, and the flag must be carried by
 		// the kernel projection: a branch with a null port or a discarded flag never runs (the review's

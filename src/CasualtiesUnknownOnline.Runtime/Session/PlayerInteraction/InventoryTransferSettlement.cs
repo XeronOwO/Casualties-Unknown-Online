@@ -26,17 +26,21 @@ internal sealed class InventoryTransferSettlement(
 		const AuthorityKind authority = AuthorityKind.HostOnly;
 		var commands = new List<GameCommand>();
 		var payload = PlayerInteractionKernelCodec.FromCharacterItem(item);
-		var ledger = PlayerCharacterAccess.CloneItem(item);
+		var previous = kernel.FindItem(id);
+		// Removal has already happened in the cloned source. Find the affected root in the original tree.
+		var sourceRootId = from == host.Value ? 0 : store.GetSavedCharacter(from)?.Items
+			.Find(i => ItemDestinationResolver.FindCarriedItem(i.Contents, id) is not null)?.InstanceId
+			?? previous?.Location.ParentItemId ?? 0;
 		var parentId = transfer.TargetParentItemId;
+		var receivingRoot = item;
 		if (parentId != 0)
 		{
-			// In snapshots a child shares its parent's slot. It has no independent slot in the ledger.
-			ledger.SlotIndex = -1;
 			var parent = target.Items.Find(i => i.InstanceId == parentId);
 			if (parent is null || !EnsureCarried(parent))
 			{
 				return false;
 			}
+			receivingRoot = parent;
 		}
 
 		// Starting gear may be known only from the player's snapshot. Register it before the native
@@ -46,9 +50,10 @@ internal sealed class InventoryTransferSettlement(
 			return false;
 		}
 
-		var data = payload.Data with { SlotIndex = ledger.SlotIndex };
+		// In snapshots a child shares its parent's slot. It has no independent slot in the kernel.
+		var data = parentId == 0 ? payload.Data : payload.Data with { SlotIndex = -1 };
 		var destination = parentId == 0 ? ItemLocation.Carried(recipient) : ItemLocation.Contained(recipient, parentId);
-		if (kernel.FindItem(id) is not { } row)
+		if (previous is not { } row)
 		{
 			commands.Add(new SpawnItemCommand(op, host, epoch, authority, payload.Identity, destination, 0, data));
 		}
@@ -78,7 +83,8 @@ internal sealed class InventoryTransferSettlement(
 		}
 
 		commands.Add(new RecordPlayerInventoryTransferCommand(op, host, epoch, authority, from, to, payload,
-			transfer.TargetParentItemId, transfer.Destination, transfer.ExactDestination, transfer.Returned, transfer.OccupantId));
+			transfer.TargetParentItemId, transfer.Destination, transfer.ExactDestination, transfer.Returned, transfer.OccupantId,
+			transfer.SuppressContainerSound));
 		var batch = new CompositeGameCommand(op, host, epoch, authority, commands);
 		return kernel.TryExecuteHostCommand(batch, host.Value, "inventory-transfer", out _, out _, () =>
 		{
@@ -87,11 +93,17 @@ internal sealed class InventoryTransferSettlement(
 			if (from != host.Value)
 			{
 				items.RemoveTransferredItem(from, id);
+				if (sourceRootId != 0 && source.Items.Find(i => i.InstanceId == sourceRootId) is { } root
+					&& kernel.FindItem(sourceRootId) is { } bag && bag.Location == ItemLocation.Carried(new ActorId(from))
+					&& bag.Identity.DefinitionId == root.ItemId)
+				{
+					items.RegisterTransferredItem(from, sourceRootId, PlayerCharacterAccess.CloneItem(root));
+				}
 			}
 
-			if (to != host.Value && parentId == 0)
+			if (to != host.Value)
 			{
-				items.RegisterTransferredItem(to, id, ledger);
+				items.RegisterTransferredItem(to, receivingRoot.InstanceId, PlayerCharacterAccess.CloneItem(receivingRoot));
 			}
 		});
 

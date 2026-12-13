@@ -173,4 +173,8 @@ public sealed class WirePlayerInteraction
 	/// <summary>The transfer's destination slot occupant at release. Zero means an empty slot or no slot.</summary>
 	[ProtoMember(32)]
 	public ulong OccupantId { get; set; }
+
+	/// <summary>A Shift release plays the container sound only on its first successful load.</summary>
+	[ProtoMember(33)]
+	public bool SuppressContainerSound { get; set; }
 }

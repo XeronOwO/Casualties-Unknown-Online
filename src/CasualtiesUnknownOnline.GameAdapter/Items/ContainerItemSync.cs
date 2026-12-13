@@ -345,7 +345,7 @@ internal sealed class ContainerItemSync(
 	/// the subtree identified by <c>SyncContainerItemsCommand</c> as Carried; a
 	/// nested container must never be reported as that root on its own.
 	/// </summary>
-	private static Item? FindCarriedRootItem(Item item)
+	internal static Item? FindCarriedRootItem(Item item)
 	{
 		var current = item;
 		while (current != null) // Unity object — ==

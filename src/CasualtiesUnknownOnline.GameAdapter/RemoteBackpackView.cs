@@ -27,11 +27,7 @@ internal static class RemoteBackpackView
 	private static bool _readOnly;
 	private static bool _readOnlyDrag;
 	private static bool _autoOpened;
-	// The ids the open container window currently holds. The window rebuilds its
-	// buttons on every refresh, so the slot has no stable identity to remember; the
-	// item's authoritative instance id does — see ObservePanelItems.
-	private static readonly HashSet<ulong> _panelItemIds = [];
-	private static bool _panelSeeded;
+	private static readonly PanelArrivals _arrivals = new();
 
 	/// <summary>
 	/// The adapter's own log sink, handed in by the coordinator. Unity's <c>Debug.Log</c> is not
@@ -245,8 +241,7 @@ internal static class RemoteBackpackView
 		_openContainerInstanceId = 0;
 		_rebindingContainer = false;
 		_containerRefreshDueFrame = null;
-		_panelItemIds.Clear();
-		_panelSeeded = false;
+		_arrivals.Reset();
 	}
 
 	internal static void TrackOpenRemoteContainer(Container container)
@@ -256,6 +251,8 @@ internal static class RemoteBackpackView
 		if (marker != null && marker.OwnerSteamId == FocusedSteamId)
 		{
 			_openContainerInstanceId = marker.Id;
+			// OpenContainer has already populated the buttons, even for an empty bag.
+			ObservePanelItems();
 		}
 	}
 
@@ -383,14 +380,12 @@ internal static class RemoteBackpackView
 			return;
 		}
 
-		if (!IsPanelTarget(camera.currentContainer) || camera.containerUnloadButtons.Count == 0)
+		if (!camera.containerMenu.activeSelf || !IsPanelTarget(camera.currentContainer))
 		{
 			return;
 		}
 
-		var first = !_panelSeeded;
-		var seen = new HashSet<ulong>();
-		var arrived = new List<Transform>();
+		Transform? arrived = null;
 		foreach (var button in camera.containerUnloadButtons)
 		{
 			if (button == null) // Unity object — ==
@@ -406,32 +401,61 @@ internal static class RemoteBackpackView
 			}
 
 			var marker = item.GetComponent<RemoteInventoryItemId>();
-			if (marker == null || marker.Id == 0)
+			if (marker == null || marker.OwnerSteamId != FocusedSteamId || marker.Id == 0)
 			{
 				continue;
 			}
 
-			seen.Add(marker.Id);
-			if (!first && !_panelItemIds.Contains(marker.Id))
+			if (_arrivals.Observe(marker.Id))
 			{
-				arrived.Add(button.transform);
+				arrived = button.transform;
 			}
 		}
 
-		_panelItemIds.Clear();
-		_panelItemIds.UnionWith(seen);
-		_panelSeeded = true;
-
-		if (first)
+		var id = _arrivals.Finish();
+		if (id != 0 && arrived != null)
 		{
-			Trace?.Invoke($"[SlotPop] seeded {seen.Count} id(s) for {FocusedSteamId}.");
-			return;
+			OnlineUi.SlotPop.Play(arrived);
+			Trace?.Invoke($"[SlotPop] popped item {id} in container {_openContainerInstanceId}.");
+		}
+	}
+
+	// Button objects are rebuilt by the game. Compare item ids and reuse both sets across frames.
+	internal sealed class PanelArrivals
+	{
+		private HashSet<ulong> _previous = [];
+		private HashSet<ulong> _current = [];
+		private bool _seeded;
+		private ulong _arrival;
+		private int _count;
+
+		internal bool Observe(ulong id)
+		{
+			if (!_current.Add(id) || !_seeded || _previous.Contains(id))
+			{
+				return false;
+			}
+
+			_arrival = id;
+			return ++_count == 1;
 		}
 
-		if (arrived.Count == 1)
+		internal ulong Finish()
 		{
-			OnlineUi.SlotPop.Play(arrived[0]);
-			Trace?.Invoke("[SlotPop] popped the newly arrived panel slot.");
+			var result = _count == 1 ? _arrival : 0;
+			(_current, _previous) = (_previous, _current);
+			_current.Clear();
+			_seeded = true;
+			_count = 0;
+			return result;
+		}
+
+		internal void Reset()
+		{
+			_current.Clear();
+			_previous.Clear();
+			_count = 0;
+			_seeded = false;
 		}
 	}
 

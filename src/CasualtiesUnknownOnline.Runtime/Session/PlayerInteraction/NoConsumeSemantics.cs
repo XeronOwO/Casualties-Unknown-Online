@@ -16,4 +16,12 @@ public sealed class NoConsumeSemantics : IConsumeSemantics
 	public float LiquidCapacity(string itemId) => 0f;
 
 	public bool IsKnownLiquid(string liquidId) => false;
+
+	public bool IsTool(string itemId) => false;
+
+	public float BatteryCapacity(string itemId) => 0f;
+
+	public float BatterySlotCapacity(string itemId) => 0f;
+
+	public bool CanMergeCondition(string itemId) => false;
 }

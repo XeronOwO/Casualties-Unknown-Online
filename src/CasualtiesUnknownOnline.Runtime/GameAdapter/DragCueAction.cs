@@ -20,4 +20,10 @@ public enum DragCueAction
 	CannotStore,
 	CannotHold,
 	Replace,
+	LoadBattery,
+	UnloadBattery,
+	CombineItems,
+	QuickTransferLiquid,
+	TransferLiquid,
+	MoveContainerChildren,
 }

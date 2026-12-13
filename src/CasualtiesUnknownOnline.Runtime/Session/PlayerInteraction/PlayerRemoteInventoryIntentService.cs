@@ -14,7 +14,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 /// what is genuinely the host's: the session permission policy, membership, the
 /// ownership fact, the destination body, first-writer-wins arbitration between
 /// competing peers, and the forward to the client that owns the real items.
-/// Liquid transfer has a dedicated owner query and atomic settlement before replay.
+/// Operations that write two items query their holders and settle both changes together.
 /// </summary>
 internal sealed class PlayerRemoteInventoryIntentService(
 	ISessionControl session,
@@ -27,7 +27,7 @@ internal sealed class PlayerRemoteInventoryIntentService(
 	RemotePlacementService placement,
 	ITimeSource time,
 	ILogger log,
-	RemoteLiquidTransferService liquids) : IDisposable
+	RemoteItemPairService pairs) : IDisposable
 {
 	private readonly ISessionControl _session = session;
 	private readonly PacketSender _sender = sender;
@@ -46,25 +46,33 @@ internal sealed class PlayerRemoteInventoryIntentService(
 	/// <summary>A host-validated native intent must be replayed on the owner's own local body.</summary>
 	public event Action<RemoteInventoryIntentMsg>? IntentReceived;
 
-	internal void Bind() => liquids.Bind(msg => IntentReceived?.Invoke(msg), Refuse);
+	internal void Bind() => pairs.Bind(msg => IntentReceived?.Invoke(msg), Refuse, Forward);
+
+	internal bool IsReserved(ulong id) => pairs.IsReserved(id);
 
 	public void FireRemoteInventoryIntentReceived(RemoteInventoryIntentMsg msg)
 	{
-		if (!RemoteLiquidTransferPlan.IsPour(msg.Kind) || liquids.TrackQuery(msg))
+		if (msg.PairCancelled)
+		{
+			pairs.CancelLocal(msg.PairQueryId);
+			return;
+		}
+
+		if (msg.PairQueryId != 0 ? pairs.TrackQuery(msg) : !RemoteLiquidTransferPlan.IsPour(msg.Kind))
 		{
 			IntentReceived?.Invoke(msg);
 		}
 	}
 
-	internal void Tick() => liquids.Tick();
+	internal void Tick() => pairs.Tick();
 
 	internal void Reset()
 	{
-		liquids.Reset();
+		pairs.Reset();
 		_arbitration.Clear();
 	}
 
-	public void Dispose() => liquids.Dispose();
+	public void Dispose() => pairs.Dispose();
 
 	/// <summary>Viewer side: report one intent captured from the local drag release.</summary>
 	public bool SendRemoteInventoryIntent(RemoteInventoryIntentMsg msg)
@@ -77,9 +85,9 @@ internal sealed class PlayerRemoteInventoryIntentService(
 		}
 
 		// The owner answers a host query about its OWN inventory, not a new gesture.
-		if (msg.LiquidQueryId != 0)
+		if (msg.PairQueryId != 0)
 		{
-			if (!liquids.TrackAnswer(msg))
+			if (!pairs.TrackAnswer(msg))
 			{
 				return false;
 			}
@@ -87,7 +95,7 @@ internal sealed class PlayerRemoteInventoryIntentService(
 		else
 		{
 			// Check the other player from the actor's own view. A giver owns the source item.
-			var target = msg.Kind == RemoteInventoryIntentKind.GiveToBody ? msg.TargetBodySteamId : msg.OwnerSteamId;
+			var target = msg.OwnerSteamId == _session.LocalSteamId ? msg.TargetBodySteamId : msg.OwnerSteamId;
 			if (!_visibility.HasLineOfSight(_session.LocalSteamId, target))
 			{
 				_log.LogInformation("[RemoteIntent] refused locally {Kind}: {Requester} cannot see {Target} on this client.",
@@ -96,9 +104,14 @@ internal sealed class PlayerRemoteInventoryIntentService(
 			}
 		}
 
-		return _session.Role == SessionRole.Host
+		var sent = _session.Role == SessionRole.Host
 			? HandleRemoteInventoryIntentRequest(_session.LocalSteamId, msg)
 			: _sender.TrySend(_session.HostSteamId, NetMsg.RemoteInventoryIntentRequest, msg);
+		if (!sent && msg.PairQueryId != 0)
+		{
+			pairs.CancelLocal(msg.PairQueryId);
+		}
+		return sent;
 	}
 
 	/// <summary>
@@ -126,25 +139,28 @@ internal sealed class PlayerRemoteInventoryIntentService(
 	/// <summary>Host only: a native inventory intent arrived — the guest→host wire and the host's own client share this path.</summary>
 	public bool HandleRemoteInventoryIntentRequest(ulong requester, RemoteInventoryIntentMsg msg)
 	{
-		if (_session.Role != SessionRole.Host || !_session.SessionActive || !_session.LocalInWorld)
+		if (msg.PairCancelled || _session.Role != SessionRole.Host || !_session.SessionActive || !_session.LocalInWorld)
 		{
 			return false;
 		}
 
-		if (msg.LiquidQueryId != 0)
+		if (msg.PairQueryId != 0)
 		{
-			liquids.Answer(requester, msg);
+			pairs.Answer(requester, msg);
 			return true;
 		}
 
 		var owner = msg.OwnerSteamId;
+		var cross = RemoteItemPairService.IsCrossPlayer(msg);
+		// One participant must be the requester. Never relay an operation between two other inventories.
+		if (msg.PairReady || msg.Condition != 0f || msg.SourceFavourited || msg.SourceLiquids.Count != 0 || msg.TargetLiquids.Count != 0
+			|| (cross && (owner == msg.TargetBodySteamId || (requester != owner && requester != msg.TargetBodySteamId))))
+		{
+			Refuse(msg, requester, "invalid participants or unsolicited item state.");
+			return false;
+		}
 
-		// Whether the owner is the player being operated ON or the player DOING the operating is a property of the
-		// direction, not of the family: every kind here operates on another player's inventory, except GiveToBody,
-		// where the sender gives their OWN item away and the destination body names the other player. Scoping the
-		// guard by direction rather than dropping it keeps the rule it exists for — a client may not name itself as
-		// the owner of an item it does not carry — while letting the mirror direction through.
-		var ownerIsTheSender = msg.Kind == RemoteInventoryIntentKind.GiveToBody;
+		var ownerIsTheSender = msg.Kind == RemoteInventoryIntentKind.GiveToBody || (cross && owner == requester);
 		if (owner == 0 || msg.ItemInstanceId == 0 || ownerIsTheSender != (owner == requester))
 		{
 			_log.LogWarning("[RemoteIntent] refused {Kind}: invalid owner/requester/item ({Owner}/{Requester}/{Item}).",
@@ -153,7 +169,7 @@ internal sealed class PlayerRemoteInventoryIntentService(
 		}
 
 		// Both carried and ground items need one unambiguous destination before either can be forwarded.
-		if (ownerIsTheSender && (msg.TargetBodySteamId == 0 || msg.TargetBodySteamId == requester
+		if (msg.Kind == RemoteInventoryIntentKind.GiveToBody && (msg.TargetBodySteamId == 0 || msg.TargetBodySteamId == requester
 			|| (msg.TargetSlotIndex >= 0) == (msg.TargetContainerInstanceId != 0) || msg.TargetContainerInstanceId == msg.ItemInstanceId))
 		{
 			Refuse(msg, requester, $"invalid give destination: player {msg.TargetBodySteamId}, slot {msg.TargetSlotIndex}, container {msg.TargetContainerInstanceId}.");
@@ -237,6 +253,11 @@ internal sealed class PlayerRemoteInventoryIntentService(
 			return false;
 		}
 
+		if (cross)
+		{
+			return HandleCrossPlayer(requester, msg, original);
+		}
+
 		if (!TryValidateOperands(msg, source, original, requester, out var refusal))
 		{
 			Refuse(msg, requester, refusal);
@@ -244,7 +265,7 @@ internal sealed class PlayerRemoteInventoryIntentService(
 		}
 
 		var pour = RemoteLiquidTransferPlan.IsPour(msg.Kind);
-		if (pour && !liquids.CanAsk(msg, source, original))
+		if (pour && !pairs.CanAsk(msg, source, original))
 		{
 			Refuse(msg, requester, "both items must be liquid containers of this owner, with no outstanding pour.");
 			return false;
@@ -298,7 +319,7 @@ internal sealed class PlayerRemoteInventoryIntentService(
 				break;
 			case RemoteInventoryIntentKind.QuickTransferLiquid:
 			case RemoteInventoryIntentKind.TransferLiquid:
-				Forward(owner, liquids.Ask(requester, msg));
+				pairs.Ask(requester, msg);
 				break;
 			default:
 				Forward(owner, msg);
@@ -308,7 +329,44 @@ internal sealed class PlayerRemoteInventoryIntentService(
 		return true;
 	}
 
-	/// <summary>The owner's own client replays the call; a remote owner receives the forwarded intent.</summary>
+	private bool HandleCrossPlayer(ulong requester, RemoteInventoryIntentMsg msg, CharacterItemMsg source)
+	{
+		var children = msg.Kind == RemoteInventoryIntentKind.MoveContainerChildren;
+		var target = children ? msg.TargetContainerInstanceId : msg.TargetItemInstanceId;
+		if (target == 0 || target == msg.ItemInstanceId || msg.SlotSelection != 0 || msg.LimbSelection != 0
+			|| msg.TargetTraderPosition is not null || (children ? msg.TargetItemInstanceId : msg.TargetContainerInstanceId) != 0
+			|| (RemoteLiquidTransferPlan.IsPour(msg.Kind) ? !RemoteLiquidTransferPlan.ValidAmount(msg.Kind, msg.Amount) : msg.Amount != 0f)
+			|| _characters.GetCharacterData(msg.TargetBodySteamId) is not { } destination
+			|| !TryFindItem(destination.Items, target, out _)
+			|| (!children && !pairs.CanAsk(msg, destination, source))
+			|| !_arbitration.TryAdmit(requester, msg.ItemInstanceId, _time.NowMs, out _, target))
+		{
+			Refuse(msg, requester, "invalid or busy inventory pair.");
+			return false;
+		}
+
+		if (children)
+		{
+			return _placement.BeginMoveChildren(requester, msg, source);
+		}
+
+		if (msg.Kind == RemoteInventoryIntentKind.UnloadBattery)
+		{
+			// The tool selects the action. Only the device changes and its owner runs native auto-pickup.
+			Forward(msg.TargetBodySteamId, new RemoteInventoryIntentMsg
+			{
+				Kind = msg.Kind,
+				OwnerSteamId = msg.TargetBodySteamId,
+				ItemInstanceId = target,
+			});
+			return true;
+		}
+
+		pairs.Ask(requester, msg);
+		return true;
+	}
+
+	/// <summary>The owner's own client replays the call. A remote owner receives the forwarded intent.</summary>
 	private void Forward(ulong owner, RemoteInventoryIntentMsg msg)
 	{
 		if (owner == _session.LocalSteamId)
@@ -452,7 +510,7 @@ internal sealed class PlayerRemoteInventoryIntentService(
 					return false;
 				}
 
-				if (msg.Kind == RemoteInventoryIntentKind.CombineItems && liquids.IsLiquidPair(item, second))
+				if (msg.Kind == RemoteInventoryIntentKind.CombineItems && pairs.IsLiquidPair(item, second))
 				{
 					refusal = "liquid containers require a dedicated transfer intent.";
 					return false;

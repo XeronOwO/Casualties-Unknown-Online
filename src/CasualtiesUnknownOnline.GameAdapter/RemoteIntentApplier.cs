@@ -41,7 +41,9 @@ internal sealed class RemoteIntentApplier(GameAdapterDomains domains)
 
 	public void Apply(RemoteInventoryIntentMsg msg)
 	{
-		if (!domains.Session.SessionActive || msg.OwnerSteamId != domains.Session.LocalSteamId)
+		var split = msg.PairQueryId != 0 && msg.TargetBodySteamId != 0;
+		if (!domains.Session.SessionActive || (msg.OwnerSteamId != domains.Session.LocalSteamId
+			&& !(split && msg.TargetBodySteamId == domains.Session.LocalSteamId)))
 		{
 			// The intent is not for this client (or the session ended between the
 			// send and the delivery) — observable so a "nothing happened" report
@@ -61,6 +63,20 @@ internal sealed class RemoteIntentApplier(GameAdapterDomains domains)
 		if (body == null) // Unity object — ==
 		{
 			_log.LogWarning("[RemoteIntent] {Kind} skipped: the local body is not ready.", msg.Kind);
+			return;
+		}
+
+		if (split)
+		{
+			using (CallContext.Enter(CallContext.Origin.RemoteApply))
+			using (CallContext.Enter(CallContext.Origin.RemoteIntentApply))
+			{
+				if (!CrossPlayerItemApply.TryApply(domains, body, msg))
+				{
+					return;
+				}
+			}
+			ReportChange(body, msg);
 			return;
 		}
 
@@ -145,6 +161,11 @@ internal sealed class RemoteIntentApplier(GameAdapterDomains domains)
 			}
 		}
 
+		ReportChange(body, msg);
+	}
+
+	private void ReportChange(Body body, RemoteInventoryIntentMsg msg)
+	{
 		if (msg.Kind.IsContinuousGesture())
 		{
 			// A per-frame gesture must not trigger a full character re-report per
@@ -444,6 +465,12 @@ internal sealed class RemoteIntentApplier(GameAdapterDomains domains)
 		if (receiver.battery == null) // Unity object — ==
 		{
 			_log.LogWarning("[RemoteIntent] battery load refused: item {Target} carries no battery component on the owner's body.", receiver.id);
+			return;
+		}
+
+		if (receiver.battery.hasBattery)
+		{
+			_log.LogInformation("[RemoteIntent] battery load refused: {Target} already has a battery.", receiver.id);
 			return;
 		}
 

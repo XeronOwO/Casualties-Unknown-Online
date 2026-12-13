@@ -21,4 +21,5 @@ public sealed record PlayerInventoryTransferEvent(
 	PlayerInventoryDestination Destination = PlayerInventoryDestination.BodySlot,
 	bool ExactDestination = false,
 	bool Returned = false,
-	ulong OccupantId = 0) : PlayerEvent;
+	ulong OccupantId = 0,
+	bool SuppressContainerSound = false) : PlayerEvent;

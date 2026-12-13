@@ -869,6 +869,7 @@ member|PlayerInventoryTransferMsg|5|PlayerInventoryDestination|single
 member|PlayerInventoryTransferMsg|6|bool|single
 member|PlayerInventoryTransferMsg|7|bool|single
 member|PlayerInventoryTransferMsg|8|uint64|single
+member|PlayerInventoryTransferMsg|9|bool|single
 member|PlayerItemActionOutcomeMsg|1|uint64|single
 member|PlayerItemActionOutcomeMsg|2|float|single
 member|PlayerItemActionOutcomeMsg|3|bool|single
@@ -971,6 +972,10 @@ member|RemoteInventoryIntentMsg|10|NetVector2Msg|single
 member|RemoteInventoryIntentMsg|11|uint64|single
 member|RemoteInventoryIntentMsg|12|LiquidStackMsg|repeated
 member|RemoteInventoryIntentMsg|13|LiquidStackMsg|repeated
+member|RemoteInventoryIntentMsg|14|bool|single
+member|RemoteInventoryIntentMsg|15|float|single
+member|RemoteInventoryIntentMsg|16|bool|single
+member|RemoteInventoryIntentMsg|17|bool|single
 member|RunEndedMsg|1|int64|single
 member|RunFactsMsg|1|uint64|single
 member|RunFactsMsg|2|int32|single

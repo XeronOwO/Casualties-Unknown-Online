@@ -115,7 +115,8 @@ internal sealed class PlayerInventoryPlacement(GameAdapterDomains domains)
 	/// its honest end report, which is why the flag is the CALLER's and not this class's.
 	/// </para>
 	/// </summary>
-	internal LocalPlacement AddCarriedItemToLocalContainer(Body body, CharacterItemMsg item, ulong parentItemId, bool suppressUnplacedEnd = false)
+	internal LocalPlacement AddCarriedItemToLocalContainer(Body body, CharacterItemMsg item, ulong parentItemId,
+		bool suppressUnplacedEnd = false, bool suppressContainerSound = false)
 	{
 		var parent = CarriedItemLocator.FindById(body, parentItemId);
 		var container = parent == null ? null : parent.GetComponent<Container>(); // Unity object — ==
@@ -138,7 +139,11 @@ internal sealed class PlayerInventoryPlacement(GameAdapterDomains domains)
 		{
 			_domains.Log.LogInformation("[PlayerInteraction] placed {ItemId} (id {InstanceId}) into container {Parent} ({ParentId}).",
 				item.ItemId, item.InstanceId, parent!.id, parentItemId);
-			PlayContainerMoveSound();
+			if (!suppressContainerSound)
+			{
+				PlayContainerMoveSound();
+			}
+
 			return LocalPlacement.InContainer(parentItemId);
 		}
 

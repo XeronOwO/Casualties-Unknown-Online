@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Time;
 using Microsoft.Extensions.Logging;
 
@@ -37,7 +39,9 @@ internal sealed class RemotePlacementService(
 	GivenItemReturnService givenReturn,
 	IRemotePlacementResolver? resolver,
 	ITimeSource time,
-	ILogger log) : ISessionReset
+	ILogger log,
+	PlayerCharacterAccess characters,
+	ItemKernelAuthority kernel) : ISessionReset
 {
 	/// <summary>How long the host waits for the receiving client's answer before refusing the give by name.</summary>
 	internal const long AnswerTimeoutMs = 15000;
@@ -54,17 +58,50 @@ internal sealed class RemotePlacementService(
 	private ulong _nextQueryId = 1;
 
 	/// <summary>Host only: one validated give intent is waiting on the receiving client's placement answer.</summary>
-	private sealed record PendingGive(ulong Requester, RemoteInventoryIntentMsg Msg, long DeadlineMs);
+	private sealed record PendingGive(ulong Requester, RemoteInventoryIntentMsg Msg, long DeadlineMs, ContainerChildTransfer? Move)
+	{
+		internal RemoteInventoryIntentMsg Gesture => Move?.Request ?? Msg;
+
+		internal bool Conflicts(RemoteInventoryIntentMsg other) =>
+			(Move is not null || other.Kind == RemoteInventoryIntentKind.MoveContainerChildren)
+			&& (Gesture.ItemInstanceId == other.ItemInstanceId || Gesture.ItemInstanceId == other.TargetContainerInstanceId
+				|| Msg.ItemInstanceId == other.ItemInstanceId || Msg.TargetContainerInstanceId == other.ItemInstanceId
+				|| (Msg.TargetContainerInstanceId != 0 && Msg.TargetContainerInstanceId == other.TargetContainerInstanceId));
+	}
 
 	/// <summary>Host only: one committed give, kept so the receiving client's outcome report can be compared with the place this host wrote.</summary>
-	private sealed record CommittedPlacement(ulong Giver, ulong Receiver, long AtMs, int Slot, ulong ContainerId,
-		GivenItemReturnService.ReturnAddress Origin);
+	private sealed record CommittedPlacement(PendingGive Pending, long AtMs, int Slot, ulong ContainerId,
+		GivenItemReturnService.ReturnAddress Origin)
+	{
+		internal ulong Giver => Pending.Msg.OwnerSteamId;
+		internal ulong Receiver => Pending.Msg.TargetBodySteamId;
+	}
 
 	/// <summary>How long a committed placement stays matchable by a failure report; the report follows the transfer immediately.</summary>
 	internal const long CommittedPlacementTtlMs = 60000;
 
 	/// <summary>Host only: ask the receiving client where this give would land, or answer in-process when the host is the receiver.</summary>
-	internal bool BeginGive(ulong requester, RemoteInventoryIntentMsg msg, CharacterItemMsg item)
+	internal bool BeginGive(ulong requester, RemoteInventoryIntentMsg msg, CharacterItemMsg item) =>
+		CanBegin(requester, msg) && Ask(requester, msg, item, null);
+
+	internal bool BeginMoveChildren(ulong requester, RemoteInventoryIntentMsg msg, CharacterItemMsg original)
+	{
+		if (!CanBegin(requester, msg))
+		{
+			return false;
+		}
+
+		var target = characters.GetCharacterData(msg.TargetBodySteamId)?.Items.Find(i => i.InstanceId == msg.TargetContainerInstanceId);
+		if (target is null)
+		{
+			RefuseRequester(requester, msg, "the receiving player no longer carries the selected container.");
+			return false;
+		}
+
+		return new ContainerChildTransfer(requester, msg, original, target, characters, kernel).Advance(AskChild, RefuseRequester);
+	}
+
+	private bool CanBegin(ulong requester, RemoteInventoryIntentMsg msg)
 	{
 		if (_session.Role != SessionRole.Host || !_session.SessionActive || !_session.LocalInWorld)
 		{
@@ -72,15 +109,33 @@ internal sealed class RemotePlacementService(
 		}
 
 		PruneExpired();
+		PruneCommitted();
+		if (_pending.Values.Any(p => p.Conflicts(msg)) || _committed.Values.Any(p => p.Pending.Conflicts(msg)))
+		{
+			RefuseRequester(requester, msg, "one of the containers is still handling a previous transfer.");
+			return false;
+		}
 
+		return true;
+	}
+
+	private bool AskChild(ContainerChildTransfer move, RemoteInventoryIntentMsg release, CharacterItemMsg item) =>
+		Ask(move.Requester, release, item, move);
+
+	private bool Ask(ulong requester, RemoteInventoryIntentMsg msg, CharacterItemMsg item, ContainerChildTransfer? move)
+	{
+		var pending = new PendingGive(requester, msg, _time.NowMs + AnswerTimeoutMs, move);
 		var receiver = msg.TargetBodySteamId;
 		if (receiver == _session.LocalSteamId)
 		{
-			return ResolveHere(requester, msg, item);
+			var answer = _resolver is null
+				? RemotePlacementResolution.Refused("this client has no game adapter, so it cannot resolve the placement.")
+				: _resolver.Resolve(item, msg.TargetSlotIndex, msg.TargetContainerInstanceId, msg.TargetItemInstanceId);
+			return Resolve(pending, answer);
 		}
 
 		var queryId = _nextQueryId++;
-		_pending[queryId] = new PendingGive(requester, msg, _time.NowMs + AnswerTimeoutMs);
+		_pending[queryId] = pending;
 		if (!_sender.TrySend(receiver, NetMsg.PlayerPlacementQuery, new PlayerPlacementQueryMsg
 		{
 			QueryId = queryId,
@@ -91,7 +146,7 @@ internal sealed class RemotePlacementService(
 		}))
 		{
 			_pending.Remove(queryId);
-			RefuseRequester(requester, msg, "the destination could not be reached.");
+			RefuseRequester(requester, pending.Gesture, "the destination could not be reached.");
 			return false;
 		}
 		_log.LogInformation(
@@ -129,25 +184,11 @@ internal sealed class RemotePlacementService(
 
 		if (_time.NowMs > pending.DeadlineMs)
 		{
-			RefuseRequester(pending.Requester, pending.Msg, "the destination body did not answer the placement question in time, so nothing moved.");
+			RefuseRequester(pending.Requester, pending.Gesture, "the destination did not answer the placement question in time.");
 			return;
 		}
 
-		if (!msg.Accepted)
-		{
-			RefuseRequester(pending.Requester, pending.Msg, string.IsNullOrWhiteSpace(msg.Reason) ? "the destination body refused the placement." : msg.Reason);
-			return;
-		}
-
-		// The wire carries slot + 1 (protobuf omits a 0-valued int, so a plain slot field cannot name slot 0 — the same trap `CharacterDataMsg.HandSlot`
-		// documents). 0 therefore means "no body slot", and an accepted answer that names neither a slot nor a container is malformed.
-		if (msg.Slot == 0 && msg.ContainerInstanceId == 0)
-		{
-			RefuseRequester(pending.Requester, pending.Msg, "the destination body accepted the placement without naming a slot or a container.");
-			return;
-		}
-
-		Commit(pending.Requester, pending.Msg, new RemotePlacementResolution(true, msg.Slot - 1, msg.ContainerInstanceId, string.Empty));
+		Resolve(pending, new RemotePlacementResolution(msg.Accepted, msg.Slot - 1, msg.ContainerInstanceId, msg.Reason));
 	}
 
 	/// <summary>Receiving client: the host asks where this give would land — answer with this client's own rules.</summary>
@@ -194,29 +235,30 @@ internal sealed class RemotePlacementService(
 		_committed.Clear();
 	}
 
-	/// <summary>The host's own body is the receiver: its resolver answers in-process, with no round trip.</summary>
-	private bool ResolveHere(ulong requester, RemoteInventoryIntentMsg msg, CharacterItemMsg item)
+	/// <summary>A child that does not fit leaves room for subsequent lighter items.</summary>
+	private bool Resolve(PendingGive pending, RemotePlacementResolution answer)
 	{
-		var answer = _resolver is null
-			? RemotePlacementResolution.Refused("this client has no game adapter, so it cannot resolve the placement.")
-			: _resolver.Resolve(item, msg.TargetSlotIndex, msg.TargetContainerInstanceId, msg.TargetItemInstanceId);
-		_log.LogInformation("[Placement] resolved item {ItemId} (id {InstanceId}) on the host's own body: {Answer}.",
-			item.ItemId, item.InstanceId, Describe(answer));
+		var msg = pending.Msg;
 		if (!answer.Accepted)
 		{
-			RefuseRequester(requester, msg, answer.Reason);
+			if (pending.Move is { } move)
+			{
+				return move.Advance(AskChild, RefuseRequester);
+			}
+
+			RefuseRequester(pending.Requester, msg, string.IsNullOrWhiteSpace(answer.Reason) ? "the destination body refused the placement." : answer.Reason);
 			return false;
 		}
 
-		return Commit(requester, msg, answer);
-	}
-
-	/// <summary>Commit the answer the receiving client gave; the host's exact mode refuses a destination that changed meanwhile.</summary>
-	private bool Commit(ulong requester, RemoteInventoryIntentMsg msg, RemotePlacementResolution answer)
-	{
-		if (answer.Slot != msg.TargetSlotIndex || answer.ContainerId != msg.TargetContainerInstanceId)
+		if ((answer.ContainerId == 0 && answer.Slot < 0) || answer.Slot != msg.TargetSlotIndex || answer.ContainerId != msg.TargetContainerInstanceId)
 		{
-			RefuseRequester(requester, msg, "the destination differs from the slot or container selected at release.");
+			RefuseRequester(pending.Requester, pending.Gesture, "the destination differs from the slot or container selected at release.");
+			return false;
+		}
+
+		if (pending.Move?.CanCommit() == false)
+		{
+			RefuseRequester(pending.Requester, pending.Gesture, "the source item or one of the selected containers changed.");
 			return false;
 		}
 
@@ -225,19 +267,18 @@ internal sealed class RemotePlacementService(
 		// publishes the transfer: when the host is the receiving body, its own apply runs synchronously inside the
 		// commit and its outcome report must find this entry already there.
 		PruneCommitted();
-		var placement = new CommittedPlacement(msg.OwnerSteamId, msg.TargetBodySteamId, _time.NowMs, answer.Slot, answer.ContainerId,
-			_givenReturn.Remember(msg));
+		var placement = new CommittedPlacement(pending, _time.NowMs, answer.Slot, answer.ContainerId, _givenReturn.Remember(msg));
 		if (!_committed.TryAdd(msg.ItemInstanceId, placement))
 		{
-			RefuseRequester(requester, msg, "the previous placement of this item is still pending.");
+			RefuseRequester(pending.Requester, pending.Gesture, "the previous placement of this item is still pending.");
 			return false;
 		}
 
-		var refusal = _take.HandleManualTransfer(msg);
+		var refusal = _take.HandleManualTransfer(msg, pending.Move?.Moved == true);
 		if (refusal is not null)
 		{
 			_committed.Remove(msg.ItemInstanceId);
-			RefuseRequester(requester, msg, refusal);
+			RefuseRequester(pending.Requester, pending.Gesture, refusal);
 			return false;
 		}
 
@@ -298,6 +339,7 @@ internal sealed class RemotePlacementService(
 			return;
 		}
 
+		PruneCommitted();
 		if (!_committed.TryGetValue(msg.ItemInstanceId, out var committed))
 		{
 			_log.LogWarning("[Placement] refused the placement outcome for item {ItemId} from {Sender}: no give this host committed is waiting on it, so nothing moved.",
@@ -320,6 +362,7 @@ internal sealed class RemotePlacementService(
 		{
 			_log.LogInformation("[Placement] item {ItemId} is where this host wrote it ({Place}): the placement outcome matches, nothing moved.",
 				msg.ItemInstanceId, DescribePlace(committed.Slot, committed.ContainerId));
+			committed.Pending.Move?.Advance(AskChild, RefuseRequester, placed: true);
 			return;
 		}
 
@@ -334,16 +377,22 @@ internal sealed class RemotePlacementService(
 	{
 		_log.LogWarning("[Placement] refused the placement outcome from {Receiver} for item {ItemId}: {Why} — returning the row to {Giver}.",
 			receiver, itemInstanceId, why, committed.Giver);
-		var refusal = _givenReturn.Return(receiver, committed.Giver, itemInstanceId, committed.Origin);
+		var move = committed.Pending.Move;
+		var refusal = _givenReturn.Return(receiver, committed.Giver, itemInstanceId, committed.Origin, move);
 		if (refusal is not null)
 		{
 			_log.LogError("[Placement] could not return item {ItemId} to {Giver} after {Receiver}'s refused placement outcome: {Reason}",
 				itemInstanceId, committed.Giver, receiver, refusal);
+			if (move is not null)
+			{
+				RefuseRequester(move.Requester, move.Request, refusal);
+			}
 			return;
 		}
 
 		_log.LogInformation("[Placement] returned item {ItemId} to {Giver} after {Receiver}'s refused placement outcome.",
 			itemInstanceId, committed.Giver, receiver);
+		move?.Advance(AskChild, RefuseRequester);
 	}
 
 	private void PruneCommitted()
@@ -370,7 +419,10 @@ internal sealed class RemotePlacementService(
 
 		foreach (var itemId in expired)
 		{
-			_committed.Remove(itemId);
+			if (_committed.Remove(itemId, out var entry) && entry.Pending.Move is { } move)
+			{
+				RefuseRequester(move.Requester, move.Request, "the placement outcome timed out. No further items will be moved.");
+			}
 		}
 	}
 
@@ -445,7 +497,7 @@ internal sealed class RemotePlacementService(
 			if (_pending.TryGetValue(queryId, out var pending))
 			{
 				_pending.Remove(queryId);
-				RefuseRequester(pending.Requester, pending.Msg, "the destination body did not answer the placement question in time, so nothing moved.");
+				RefuseRequester(pending.Requester, pending.Gesture, "the destination did not answer the placement question in time.");
 			}
 		}
 	}

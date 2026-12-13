@@ -97,15 +97,23 @@ public sealed class CraftSyncService(
 			return;
 		}
 
+		// Save the source pouch before destroying the row severs its parent link.
+		var sourcePouches = new HashSet<ulong>();
+		foreach (var entry in msg.Entries)
+		{
+			entry.ApplyKind = CraftApplyKind.None;
+			if (entry.Disposition == CraftEntryDisposition.Destroyed
+				&& _kernelAuthority.FindItem(entry.Item.InstanceId) is { Location.Kind: ItemLocationKind.Contained } child)
+			{
+				sourcePouches.Add(child.Location.ParentItemId);
+			}
+		}
+
 		var ownReport = sender == _session.LocalSteamId;
 		if (ownReport)
 		{
-			// The host's own craft: its scene is the fact for the ITEMS — only the
-			// WORLD-table entries need aligning there (the scene consumed/drained
-			// them; the table would otherwise keep a ghost). A destroyed CARRIED row
-			// is the exception: the in-craft destroy claim kept the ordinary destroy
-			// report off its kernel row, so the report is the one event that can
-			// retire it; the relay's receivers retire the host's clone fact row.
+			// The native craft suppressed individual destruction reports. Retire
+			// consumed rows before adopting products that may share the same bag.
 			foreach (var entry in msg.Entries)
 			{
 				var id = entry.Item.InstanceId;
@@ -116,9 +124,11 @@ public sealed class CraftSyncService(
 
 				if (!_items.IsWorldItemRegistered(id))
 				{
-					if (entry.Disposition == CraftEntryDisposition.Destroyed)
+					if (entry.Disposition == CraftEntryDisposition.Destroyed
+						&& (_kernelAuthority.FindItem(id) is null || _carriedRows.IsOwnedBy(id, sender)))
 					{
 						_carriedRows.RetireOwnRow(id);
+						_arbitration.RemoveTransferred(sender, id);
 						entry.ApplyKind = CraftApplyKind.CarriedRetire; // the guests retire the HOST's clone fact row through the stamped route
 					}
 
@@ -140,6 +150,18 @@ public sealed class CraftSyncService(
 		else
 		{
 			ApplyGuestReport(sender, msg);
+		}
+
+		if (msg.Products.Count > 0 || sourcePouches.Count > 0)
+		{
+			msg.Products = _arbitration.RegisterCraftProducts(sender, msg.Products, sourcePouches);
+			if (!ownReport)
+			{
+				foreach (var root in msg.Products)
+				{
+					_items.PublishCarriedSyncLocal(sender, root);
+				}
+			}
 		}
 
 		msg.OwnerSteamId = sender; // the transport sender is the trusted fact — stamped for the relay's receivers
@@ -167,17 +189,16 @@ public sealed class CraftSyncService(
 		foreach (var (id, verdict) in CraftReportJudge.Classify(msg, worldIds, transferredIds))
 		{
 			var entry = entriesById[id];
-			// The report IS the destruction event for a carried row — but the retirement must be ANCHORED:
-			// the transfer table says the sender owns it, or (the registration is the lost half) this host's
-			// kernel row still says the sender carries it. Anything else is skipped without touching a fact
-			// row: the sender's report may not name another member's item, and a retirement is addressed by
-			// owner, so it must never be fired on a guess.
-			var attributed = verdict == CraftVerdict.TransferredRemove
-				|| (verdict == CraftVerdict.UnknownSkip && _carriedRows.IsOwnedBy(id, sender));
-			if (attributed)
+			// Contained ingredients have no top-level transfer row. Check their
+			// actual holder before committing their destruction and relaying it.
+			var attributed = verdict is CraftVerdict.TransferredRemove or CraftVerdict.UnknownSkip
+				&& _carriedRows.IsOwnedBy(id, sender);
+			if (attributed && _kernelAuthority.TryDestroy(sender, id, TerminalKind.Destroyed, out _, out _))
 			{
+				_arbitration.RemoveTransferred(sender, id);
 				_items.RetireCarriedLocal(sender, id);
-				entry.ApplyKind = CraftApplyKind.CarriedRetire; // the relay's receivers retire the sender's row, never a scene copy
+				entry.ApplyKind = CraftApplyKind.CarriedRetire;
+				continue;
 			}
 
 			switch (verdict)
@@ -188,25 +209,8 @@ public sealed class CraftSyncService(
 					entry.ApplyKind = CraftApplyKind.WorldDestroy; // the guests' copies leave their scene through the stamped route, never the fact table's
 					break;
 				case CraftVerdict.TransferredRemove:
-					_arbitration.RemoveTransferred(sender, id);
-					_kernelAuthority.TryDestroy(sender, id, TerminalKind.Destroyed, out _, out _);
-					break;
 				case CraftVerdict.UnknownSkip:
-					// Never rejected (the consumption is irreversible on the
-					// sender): a race with another guest's pickup, or an item
-					// that never entered the tables. A destroy the authority
-					// row still attributes to the sender is retired above and
-					// named here; everything else is skipped and warned.
-					if (attributed)
-					{
-						_log.LogInformation("[Crafting] entry {ItemId} of {Sender} is absent from the transfer table but the authority row says the sender carries it — the carried fact is retired.",
-							id, sender);
-					}
-					else
-					{
-						_log.LogWarning("[Crafting] entry {ItemId} of {Sender} is untracked — skipped.", id, sender);
-					}
-
+					_log.LogWarning("[Crafting] could not retire item {ItemId} of {Sender}.", id, sender);
 					break;
 				case CraftVerdict.WorldChange:
 					_items.UpdateWorldItemState(id, entry.Item);
@@ -227,17 +231,7 @@ public sealed class CraftSyncService(
 			}
 		}
 
-		_arbitration.RegisterCarried(sender, msg.Products);
-		foreach (var product in msg.Products)
-		{
-			_kernelAuthority.TrySpawnCarried(sender, product.InstanceId, product.ItemId, product, out _, out _);
-			// This host's clone fact table of the crafter re-renders — the
-			// relay's receivers do the same locally (no broadcast here: the
-			// relay already carries the products, one operation = one message).
-			_items.PublishCarriedSyncLocal(sender, product);
-		}
-
-		_log.LogInformation("[Crafting] {Kind} of {Sender}: {Entries} entries, {Products} products applied.",
+		_log.LogInformation("[Crafting] {Kind} of {Sender}: {Entries} entries, {Products} product roots received.",
 			msg.Kind, sender, msg.Entries.Count, msg.Products.Count);
 	}
 

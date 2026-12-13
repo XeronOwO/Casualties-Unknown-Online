@@ -20,14 +20,26 @@ internal sealed class DragUseCueTracker(GameAdapterDomains domains) : IDragUseCu
 	{
 		Clear();
 		var camera = PlayerCamera.main;
-		if (dragItem == null || camera == null || !RemoteBackpackView.IsOpen) // Unity objects
+		if (dragItem == null || camera == null || !domains.Session.SessionActive || !domains.Session.LocalInWorld) // Unity objects
 		{
 			return;
 		}
 
 		// A modal may have swallowed the release, leaving a stale item with the bind up.
-		if (!DragUseCuePolicy.CanPreview(domains.Session.SessionActive && domains.Session.LocalInWorld,
-			!RemoteDragProxyQuery.IsProxy(dragItem), Input.GetKey(KeyBinds.GetBind("iteminteract")), GiveGestureModePolicy.Read(camera)))
+		var held = Input.GetKey(KeyBinds.GetBind("iteminteract"));
+		var local = !RemoteDragProxyQuery.IsProxy(dragItem);
+		if (!local && held && !RemoteBackpackView.IsOpen && DragGiveTargetResolver.ResolveTake(dragItem, camera, uiCasts) is { } take)
+		{
+			if (domains.Session.IsRemoteInWorld(take.OwnerSteamId) && take.Receiver != null)
+			{
+				var cue = DragUseCuePolicy.ForGive(domains, RemoteDragProxyQuery.InstanceId(dragItem), take, preview: true);
+				_cue = DragUseCuePolicy.Preview(cue, camera.body, take.Receiver);
+				ResetCenter(camera);
+			}
+			return;
+		}
+
+		if (!RemoteBackpackView.IsOpen || !DragUseCuePolicy.CanPreview(true, local, held, GiveGestureModePolicy.Read(camera)))
 		{
 			return;
 		}
@@ -41,7 +53,7 @@ internal sealed class DragUseCueTracker(GameAdapterDomains domains) : IDragUseCu
 		// The first overlapping slot wins even when its graphic extends inside the use circle.
 		if (DragGiveTargetResolver.Resolve(dragItem, camera, uiCasts) is { } slot)
 		{
-			var give = DragUseCuePolicy.ForGive(domains, OperationTrace.IdOf(dragItem), slot);
+			var give = DragUseCuePolicy.ForGive(domains, OperationTrace.IdOf(dragItem), slot, preview: true);
 			_cue = DragUseCuePolicy.Preview(give, camera.body, dragItem);
 			ResetCenter(camera);
 			return;

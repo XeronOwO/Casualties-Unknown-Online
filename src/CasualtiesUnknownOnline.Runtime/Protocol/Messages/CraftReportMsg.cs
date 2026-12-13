@@ -25,8 +25,9 @@ public sealed class CraftReportMsg
 	[ProtoMember(2)]
 	public List<CraftEntryMsg> Entries { get; set; } = []; // consumed (Destroyed) and changed (Changed) items, post-state digests
 
+	/// <summary>One inventory root per product destination. A pouch carries all its new products in Contents.</summary>
 	[ProtoMember(3)]
-	public List<CharacterItemMsg> Products { get; set; } = []; // the crafted items entering the crafter's inventory (full captures, slot rides SlotIndex)
+	public List<CharacterItemMsg> Products { get; set; } = [];
 
 	/// <summary>Who performed the operation — STAMPED BY THE HOST before relaying (the transport sender is the trusted fact; the report side leaves it 0): the relay excludes the source, so the receivers need the id to update the right clone's fact table.</summary>
 	[ProtoMember(4)]

@@ -94,7 +94,7 @@ internal sealed partial class RemoteDragIntentCapture
 		return true;
 	}
 
-	internal static RemoteDragOutcome? FinishLiquidTransfer(ulong source, ulong receiver, ulong owner, float ml)
+	internal static RemoteDragOutcome? FinishLiquidTransfer(ulong source, ulong receiver, ulong owner, float ml, ulong targetBody = 0)
 	{
 		const RemoteInventoryIntentKind kind = RemoteInventoryIntentKind.TransferLiquid;
 		if (source == 0 || receiver == 0 || owner == 0 || source == receiver || !RemoteLiquidTransferPlan.ValidAmount(kind, ml))
@@ -102,7 +102,7 @@ internal sealed partial class RemoteDragIntentCapture
 			return null;
 		}
 
-		var intent = new RemoteDragIntent(kind, source, 0, -1, 0, -1) { Amount = ml, TargetItemInstanceId = receiver };
+		var intent = new RemoteDragIntent(kind, source, 0, -1, targetBody, -1) { Amount = ml, TargetItemInstanceId = receiver };
 		return new RemoteDragOutcome([intent], [], source, owner, RemoteDragNoOp.None, RemoteDragWindowKind.Release);
 	}
 

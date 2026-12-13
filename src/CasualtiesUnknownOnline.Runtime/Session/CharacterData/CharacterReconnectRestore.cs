@@ -65,43 +65,12 @@ public sealed class CharacterReconnectRestore(
 	private void DropIneligibleItems(ulong steamId, CharacterDataMsg data)
 	{
 		var dropped = new List<ulong>();
-		var removed = RemoveIneligibleItems(steamId, data.Items, dropped);
-		if (removed > 0)
+		CharacterInventoryFilter.RemoveRetired(data.Items, _items.FindJudgedItem, steamId, dropped);
+		if (dropped.Count > 0)
 		{
 			_log.LogInformation("[Character] the restore of {Peer} omits {Count} item(s) the kernel records as terminal or another owner's: {Items}.",
-				steamId, removed, string.Join(", ", dropped));
+				steamId, dropped.Count, string.Join(", ", dropped));
 		}
-	}
-
-	private int RemoveIneligibleItems(ulong steamId, List<CharacterItemMsg> items, List<ulong> dropped)
-	{
-		var removed = 0;
-		for (var index = items.Count - 1; index >= 0; index--)
-		{
-			var item = items[index];
-			if (item.InstanceId != 0
-				&& _items.FindJudgedItem(item.InstanceId) is { } row
-				&& (row.Location.Kind == ItemLocationKind.Terminal
-					|| (CurrentHolder(row) is var holder && holder != 0 && holder != steamId)))
-			{
-				items.RemoveAt(index);
-				dropped.Add(item.InstanceId);
-				removed++;
-				continue;
-			}
-
-			removed += RemoveIneligibleItems(steamId, item.Contents, dropped);
-		}
-
-		return removed;
-	}
-
-	private ulong CurrentHolder(ItemState row)
-	{
-		var holder = ItemLocationChain.HolderOf(row, _items.FindJudgedItem);
-		// Outside a carried tree, keep the old exclusion for applied or contained rows.
-		return holder == 0 && row.Location.Kind is ItemLocationKind.Applied or ItemLocationKind.Contained
-			? row.Location.Owner.Value : holder;
 	}
 
 	/// <summary>
@@ -123,12 +92,54 @@ public sealed class CharacterReconnectRestore(
 		// Appended trees are scrubbed in place; leave the source ledger's references alone.
 		var entries = transferred.Select(entry => entry with { Item = CharacterDataClone.Item(entry.Item) }).ToArray();
 		var outcome = TransferTableRestoreMerge.Apply(data, entries);
+		RestoreMissingChildren(steamId, data, entries);
 		_log.LogInformation("Merged {Matched} transfer-table items onto the restore of {Peer} ({Appended} appended — the snapshot did not carry them; {Unplaced} unplaceable; {Total} items total).",
 			outcome.Matched, steamId, outcome.Appended, outcome.Unplaced, data.Items.Count);
 		if (outcome.Unplaced > 0)
 		{
 			_log.LogWarning("The restore of {Peer} cannot place {Unplaced} transfer-table item(s): the snapshot does not carry them anywhere and their entries state no body placement (a container content's slot is its parent's, and the table cannot state the parent — an item moved into a container after the last 1 Hz report). They are dropped by name, not silently.",
 				steamId, outcome.Unplaced);
+		}
+	}
+
+	// A report sent before a transfer can still contain the bag while omitting its new child.
+	// Preserve every placement the snapshot does name, including a child moved to another bag.
+	private void RestoreMissingChildren(ulong steamId, CharacterDataMsg data, IReadOnlyList<WorldItem> entries)
+	{
+		var present = new HashSet<ulong>();
+		Index(data.Items);
+		foreach (var entry in entries)
+		{
+			if (entry.Item.Contents.Count == 0 || entry.ItemId == 0
+				|| data.Items.Find(i => i.InstanceId == entry.ItemId) is not { } bag
+				|| _items.FindJudgedItem(entry.ItemId) is not { } root || root.Identity.DefinitionId != bag.ItemId
+				|| root.Location.Kind != ItemLocationKind.Carried || root.Location.Owner.Value != steamId)
+			{
+				continue;
+			}
+
+			foreach (var child in entry.Item.Contents)
+			{
+				if (child.InstanceId == 0 || present.Contains(child.InstanceId)
+					|| _items.FindJudgedItem(child.InstanceId) is not { } row || row.Identity.DefinitionId != child.ItemId
+					|| row.Location != ItemLocation.Contained(root.Location.Owner, entry.ItemId))
+				{
+					continue;
+				}
+				var recovered = ItemKernelCodec.ToCharacterItem(row);
+				recovered.SlotIndex = bag.SlotIndex;
+				bag.Contents.Add(recovered);
+				present.Add(child.InstanceId);
+			}
+		}
+
+		void Index(List<CharacterItemMsg> items)
+		{
+			foreach (var item in items)
+			{
+				present.Add(item.InstanceId);
+				Index(item.Contents);
+			}
 		}
 	}
 }

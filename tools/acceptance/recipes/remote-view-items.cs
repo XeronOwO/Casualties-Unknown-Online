@@ -1,7 +1,7 @@
 // recipe: remote-view-items
 // args: mode=s target=s container=s item=s
 // serves: remote-backpack-refresh
-// returns: ok, open, focused, container, panel, scale, buttons, window, contents, error
+// returns: ok, open, focused, container, panel, scale, buttons, compact, window, contents, error
 // The owner loads / unloads known instances through native Container calls. The member opens
 // that bag once through PlayerCamera.OpenContainer and reads only its visible unload buttons.
 ((System.Func<string>)(() => {
@@ -11,14 +11,17 @@
 	var itemId = ulong.Parse({{s:item}});
 	var camera = PlayerCamera.main;
 	if (camera == null || camera.body == null) return "{\"ok\":false,\"error\":\"no-body\"}";
-	if (mode == "load" || mode == "unload") {
+	if (mode == "load" || mode == "unload" || mode == "reorder") {
 		Item bag, child;
 		if (!CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId.TryFindItem(bagId, out bag)
 			|| !CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId.TryFindItem(itemId, out child)
 			|| !camera.body.HoldingItem(bag)) return "{\"ok\":false,\"error\":\"fixture-item-missing\"}";
 		var box = bag.GetComponent<Container>();
 		if (box == null) return "{\"ok\":false,\"error\":\"no-container\"}";
-		if (mode == "load") {
+		if (mode == "reorder") {
+			if (child.transform.parent != box.transform) return "{\"ok\":false,\"error\":\"wrong-container\"}";
+			child.transform.SetAsLastSibling();
+		} else if (mode == "load") {
 			if (!camera.body.HoldingItem(child) || !box.CanHoldItem(child)) return "{\"ok\":false,\"error\":\"cannot-load\"}";
 			box.LoadItem(child);
 			if (child.transform.parent != box.transform) return "{\"ok\":false,\"error\":\"load-refused\"}";
@@ -72,12 +75,16 @@
 	if (mode != "read") return "{\"ok\":false,\"error\":\"bad-mode\"}";
 	var current = camera.currentContainer;
 	var currentMarker = current == null ? null : current.GetComponent(marker);
+	var compact = true;
 	var window = new System.Collections.Generic.List<string>();
 	foreach (var go in camera.containerUnloadButtons) {
 		if (current == null || go == null || !go.activeInHierarchy || go.transform.parent != camera.contPopulate.transform) continue;
 		var button = go.GetComponent<InvButton>();
 		var item = button == null ? null : button.refItem;
 		if (item == null || !button.itemImg.enabled || item.transform.parent != current.transform) continue;
+		var position = go.GetComponent<UnityEngine.RectTransform>().anchoredPosition;
+		var expected = new UnityEngine.Vector2(34.5f + window.Count % 3 * 66f, -34.5f - window.Count / 3 * 66f);
+		if ((position - expected).sqrMagnitude > 0.01f) compact = false;
 		var itemMarker = item.GetComponent(marker);
 		if (itemMarker != null && (ulong)owner.GetValue(itemMarker) == target) window.Add(id.GetValue(itemMarker).ToString());
 	}
@@ -85,5 +92,5 @@
 		ok = true, open = (bool)isOpen.GetValue(null), focused = focus.GetValue(null).ToString(),
 		container = currentMarker != null && (ulong)owner.GetValue(currentMarker) == target ? id.GetValue(currentMarker).ToString() : "0",
 		panel = camera.containerMenu.activeInHierarchy, scale = camera.containerMenu.transform.localScale.x,
-		buttons = camera.containerUnloadButtons.Count, window });
+		buttons = camera.containerUnloadButtons.Count, compact, window });
 }))()

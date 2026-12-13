@@ -310,7 +310,7 @@ internal sealed class CloneInventoryRenderer(ILogger<CloneInventoryRenderer> log
 			}
 		}
 
-		var used = new List<Item>();
+		var used = new List<Item>(contents.Count);
 		var structureChanged = false;
 
 		if (container != null) // Unity object — ==
@@ -332,8 +332,12 @@ internal sealed class CloneInventoryRenderer(ILogger<CloneInventoryRenderer> log
 					continue;
 				}
 
-				RestoreRemoteContent(containerItem, container, childData, ownerSteamId);
-				structureChanged = true;
+				var added = RestoreRemoteContent(containerItem, container, childData, ownerSteamId);
+				if (added != null) // Unity object — ==
+				{
+					used.Add(added);
+					structureChanged = true;
+				}
 			}
 		}
 
@@ -361,6 +365,18 @@ internal sealed class CloneInventoryRenderer(ILogger<CloneInventoryRenderer> log
 			old.gameObject.SetActive(false);
 			Object.Destroy(old.gameObject);
 			structureChanged = true;
+		}
+
+		// Native buttons follow sibling order. Insert before the already ordered suffix
+		// so a reordered snapshot keeps the actual proxies under a live drag.
+		for (var i = used.Count - 2; i >= 0; i--)
+		{
+			var next = used[i + 1].transform.GetSiblingIndex();
+			if (used[i].transform.GetSiblingIndex() > next)
+			{
+				used[i].transform.SetSiblingIndex(next);
+				structureChanged = true;
+			}
 		}
 
 		MarkRemoteCloneTree(containerItem);
@@ -432,12 +448,12 @@ internal sealed class CloneInventoryRenderer(ILogger<CloneInventoryRenderer> log
 		RemoteBackpackView.RequestOpenContainerRefresh();
 	}
 
-	private void RestoreRemoteContent(Item containerItem, Container container, CharacterItemMsg childData, ulong ownerSteamId)
+	private Item? RestoreRemoteContent(Item containerItem, Container container, CharacterItemMsg childData, ulong ownerSteamId)
 	{
 		var prefab = ItemPrefabResolver.Load(childData.ItemId);
 		if (prefab == null) // Unity object — ==
 		{
-			return;
+			return null;
 		}
 
 		var go = Object.Instantiate(prefab, containerItem.transform.position, Quaternion.identity);
@@ -446,7 +462,7 @@ internal sealed class CloneInventoryRenderer(ILogger<CloneInventoryRenderer> log
 		if (child == null) // Unity object — ==
 		{
 			Object.Destroy(go);
-			return;
+			return null;
 		}
 
 		SetRemoteInventoryItemId(child, childData.InstanceId, ownerSteamId);
@@ -463,7 +479,7 @@ internal sealed class CloneInventoryRenderer(ILogger<CloneInventoryRenderer> log
 			// the tree while it is already parented.
 			AttachProxyToContainer(container, child);
 			RestoreRemoteContents(child, childData.Contents, ownerSteamId);
-			return;
+			return child;
 		}
 
 		RestoreRemoteContents(child, childData.Contents, ownerSteamId);
@@ -481,6 +497,7 @@ internal sealed class CloneInventoryRenderer(ILogger<CloneInventoryRenderer> log
 			AttachProxyToContainer(container, child);
 			_log.LogInformation("[CloneRender] {ItemId} (id {InstanceId}) could not be loaded into a nested container — attached manually, so it is never reported as a world item.", childData.ItemId, childData.InstanceId);
 		}
+		return child;
 	}
 
 	/// <summary>

@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
-/// <summary>Keep one native remote panel open through its first two arrivals and one removal.</summary>
+/// <summary>Keep one native remote panel open through a middle removal and a reorder of the same instances.</summary>
 internal sealed class RemoteBackpackRefreshCase : AcceptanceCase
 {
 	public override string Name => "remote-backpack-refresh";
@@ -41,7 +41,11 @@ internal sealed class RemoteBackpackRefreshCase : AcceptanceCase
 			var second = await ProvideAsync("bandage").ConfigureAwait(false);
 			Require(first != second, "both bandages have ID " + first);
 			await MoveAsync("load", second, [first, second]).ConfigureAwait(false);
-			await MoveAsync("unload", second, [first]).ConfigureAwait(false);
+			var third = await ProvideAsync("bandage").ConfigureAwait(false);
+			Require(third != first && third != second, "third bandage reused an existing ID");
+			await MoveAsync("load", third, [first, second, third]).ConfigureAwait(false);
+			await MoveAsync("unload", second, [first, third]).ConfigureAwait(false);
+			await MoveAsync("reorder", first, [third, first]).ConfigureAwait(false);
 			completed = true;
 		}
 		finally
@@ -76,7 +80,7 @@ internal sealed class RemoteBackpackRefreshCase : AcceptanceCase
 				True(state, "ok") && True(state, "open") && True(state, "panel") && Text(state, "focused") == hostId
 				&& Text(state, "container") == bag && Property(state, "scale") is { ValueKind: JsonValueKind.Number } scale
 				&& scale.GetSingle() >= 0.98f && Text(state, "buttons") == expected.Length.ToString(CultureInfo.InvariantCulture)
-				&& HasItems(state, "window", expected), $"the open window for {bag} did not show {step}", cancellationToken).ConfigureAwait(false);
+				&& True(state, "compact") && HasItems(state, "window", expected), $"the open window for {bag} did not show {step}", cancellationToken).ConfigureAwait(false);
 			context.Read("member panel after " + step, panel);
 		}
 
@@ -92,10 +96,10 @@ internal sealed class RemoteBackpackRefreshCase : AcceptanceCase
 			Require(True(owner, "ok") && HasItems(owner, "contents", expected), $"host could not {step} in bag {bag}: " + Raw(owner));
 			await ExpectWindowAsync(step, expected).ConfigureAwait(false);
 			var after = await AwaitAsync(() => context.MemberLogTailAsync(suffix, 1, cancellationToken),
-				log => mode == "unload" || PopCount(log) > before, "missing member animation event " + trace, cancellationToken).ConfigureAwait(false);
+				log => mode != "load" || PopCount(log) > before, "missing member animation event " + trace, cancellationToken).ConfigureAwait(false);
 			context.Read("member slot pop after " + step, after);
 			Require(PopCount(after) == before + (mode == "load" ? 1 : 0)
-				&& (mode == "unload" || Text(after, "line0").Contains(trace, StringComparison.Ordinal)),
+				&& (mode != "load" || Text(after, "line0").Contains(trace, StringComparison.Ordinal)),
 				"unexpected member animation after " + step + ": " + Raw(after));
 		}
 	}
@@ -122,7 +126,7 @@ internal sealed class RemoteBackpackRefreshCase : AcceptanceCase
 			? count : throw new AssertionException("could not read the member's log: " + Raw(result));
 
 	private static bool HasItems(JsonElement? state, string key, string[] expected) => Property(state, key) is { ValueKind: JsonValueKind.Array } items
-		&& items.EnumerateArray().Select(item => item.GetString() ?? "").Order(StringComparer.Ordinal).SequenceEqual(expected.Order(StringComparer.Ordinal));
+		&& items.EnumerateArray().Select(item => item.GetString() ?? "").SequenceEqual(expected);
 
 	private static JsonElement Property(JsonElement? reading, string name) =>
 		reading is { ValueKind: JsonValueKind.Object } value && value.TryGetProperty(name, out var property) ? property : default;

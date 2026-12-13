@@ -1,7 +1,7 @@
 // recipe: mercenary-route
 // args: mode=s
 // serves: mercenary-route
-// returns: ok, depth, ready, known, cost, xp, pinned, panel, active, baseline, winner, modifier, held, remote, indicator, chipCount, chipId, chipX, chipY, pointed
+// returns: ok, depth, ready, known, cost, xp, pinned, panel, active, baseline, winner, modifier, held, remote, indicator, chipCount, chipId, chipX, chipY, pointed, marker, locked, tracked, bodyInstance
 // Only the native eligibility flag is staged. Never change PlayerPrefs or directly apply the recipe or route.
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
@@ -26,10 +26,14 @@
 	var chipX = 0f;
 	var chipY = 0f;
 	var pointed = false;
+	var locked = false;
+	var tracked = false;
 	if (world.biomeDepth == 1) {
 		foreach (var chip in UnityEngine.Object.FindObjectsOfType<Item>()) {
 			if (chip.id != "regenerationchip" || chip.transform.parent != null) continue;
 			chipCount++;
+			locked = chip.GetComponent<ItemLock>() != null;
+			tracked = (UnityEngine.Transform)typeof(WorldGeneration).GetField("chip", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(world) == chip.transform;
 			var id = chip.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
 			if (id != null) chipId = id.Id.ToString();
 			chipX = chip.transform.position.x;
@@ -49,7 +53,7 @@
 			pinned = camera.pinnedRecipe == Recipes.recipes.IndexOf(recipe), panel = camera.craftingPanel.activeSelf,
 			active = world.isMercRun && run.MercenaryActive, baseline = run.IsMercRun,
 			winner = run.MercenaryActivator.ToString(), modifier = run.Modifier == null ? "none" : run.Modifier.Index.ToString(),
-			held, remote, indicator = camera.techScannerHeld, chipCount, chipId, chipX, chipY, pointed });
+			bodyInstance = body.GetInstanceID(), held, remote, indicator = camera.techScannerHeld, chipCount, chipId, chipX, chipY, pointed, marker = camera.chipHeight.HasValue, locked, tracked });
 	}
 	return "{\"ok\":false,\"error\":\"no-recipe\"}";
 }))()

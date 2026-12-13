@@ -52,7 +52,32 @@ internal sealed class MercenaryRouteCase : AcceptanceCase
 		Require(Flag(descent, "ok"), "descent did not start: " + descent);
 		var chips = await Task.WhenAll(ChipAsync(false), ChipAsync(true)).ConfigureAwait(false);
 		Require(Text(chips[0], "chipId") == Text(chips[1], "chipId") && Text(chips[0], "chipX") == Text(chips[1], "chipX")
-			&& Text(chips[0], "chipY") == Text(chips[1], "chipY"), "the two clients disagree on the shared chip");
+			&& Text(chips[0], "chipY") == Text(chips[1], "chipY")
+			&& Flag(chips[0], "marker") && Flag(chips[1], "marker") && Flag(chips[0], "tracked") && Flag(chips[1], "tracked")
+			&& Flag(chips[0], "locked") && Flag(chips[1], "locked"), "the two clients disagree on the shared chip or native scanner target");
+
+		var placed = await context.RecipeAsync("drill-pod-body", cancellationToken, ("mode", "place"),
+			("x", Text(chips[0], "chipX")), ("y", Text(chips[0], "chipY")), ("bodyInstance", Text(chips[0], "bodyInstance"))).ConfigureAwait(false);
+		Require(Flag(placed, "ok"), "the host could not reach the shared chip using the scenario's native pickup path: " + placed);
+		JsonElement? pickup;
+		try
+		{
+			pickup = await context.RecipeAsync("item-provide", cancellationToken, ("type", "regenerationchip"), ("mode", "pickup")).ConfigureAwait(false);
+			context.Read("host-picked-chip", pickup);
+			Require(Flag(pickup, "ok") && Flag(pickup, "picked") && Text(pickup, "instanceId") == Text(chips[0], "chipId"),
+				"the host did not pick up the exact shared chip through the game's pickup rules: " + pickup);
+		}
+		finally
+		{
+			var restored = await context.RecipeAsync("drill-pod-body", cancellationToken, ("mode", "unpin"),
+				("x", "0"), ("y", "0"), ("bodyInstance", Text(chips[0], "bodyInstance"))).ConfigureAwait(false);
+			Require(Flag(restored, "ok"), "the host body did not return to its own simulation");
+		}
+		var markers = await Task.WhenAll(WaitForMarkerClear(false), WaitForMarkerClear(true)).ConfigureAwait(false);
+		Require(markers.All(state => !Flag(state, "marker") && !Flag(state, "pointed") && !Flag(state, "tracked")),
+			"one client retained the native scanner target after the shared chip was picked up: " + string.Join(" | ", markers.Select(s => s!.Value.ToString())));
+
+		Task<JsonElement?> WaitForMarkerClear(bool remote) => WaitAsync(remote, "scanner marker clear", s => Text(s, "depth") == "1" && Text(s, "chipCount") == "0" && !Flag(s, "marker") && !Flag(s, "pointed") && !Flag(s, "tracked"));
 
 		Task<JsonElement?> ChipAsync(bool remote) => WaitAsync(remote, "first chip layer", s => Text(s, "depth") == "1" && Flag(s, "baseline")
 			&& Flag(s, "active") && Flag(s, "known") && Text(s, "winner") == "" && Text(s, "chipCount") == "1"

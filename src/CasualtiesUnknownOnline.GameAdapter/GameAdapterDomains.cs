@@ -380,7 +380,7 @@ internal sealed class GameAdapterDomains
 		TrapLayoutApplication = new TrapLayoutApplication(world, loggerFactory.CreateLogger<TrapLayoutApplication>());
 		LayerModifierSync = new LayerModifierSync(world.Decisions, loggerFactory.CreateLogger<LayerModifierSync>());
 		CarriedInventoryReporter = new CarriedInventoryReporter(items, ItemIds, session, localRestore);
-		MercenaryRun = new(session, world.Decisions, itemKernel, CarriedInventoryReporter, time);
+		MercenaryRun = new(session, world.Decisions, itemKernel, CarriedInventoryReporter, time, items);
 		MineScriptPatches.ShouldShieldItems = () => Session.Role == SessionRole.Guest; // a locally simulated item must not trip a mine on the guest side (the trigger checks only !isKinematic)
 		var buildingEntities = new WorldBuildingEntitySync(session, world, OperationTrace, loggerFactory.CreateLogger<WorldEventSync>());
 		var dropBoundJudge = new BlockDropBoundJudge(items, tileContent, loggerFactory.CreateLogger<BlockDropBoundJudge>());

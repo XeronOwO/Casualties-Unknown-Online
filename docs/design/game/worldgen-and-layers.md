@@ -29,6 +29,7 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
   a scanner during this layer. The client checks native eligibility at depth zero. The host checks the layer, settings
   and scanner location. Only the winning player runs the native reward and UI. Other clients project the route
   and scarf recipe silently (`Item.cs:6108-6127`, `WorldGeneration.cs:331,1431`). Descent promotes the route.
+- The native chip transform clears the scanner position when its item becomes carried (`reversing/release-1.0.2/Assembly-CSharp/WorldGeneration.cs:1133-1136`, `PlayerCamera.SetChipIndicatorPos`). Remote pickup destroys a client's world copy without parenting it (`ItemApplication.cs:87-100`), so CUO tracks the shared item id and clears that client's native marker through the same method (`MercenaryRunSync.cs:77-109`). Every scanner stops pointing at that one chip after a player picks it up.
 - `WorldGeneration.cs:5185-5207` draws from the native pool. Depths 0, 1 and 10 exclude `hideOnFirstLayer`.
   On the other eligible layers the mercenary route excludes `UnchippedModifier`. The host records the index
   (-1 for a miss) and RNG continuation after mini-barrel placement and the fade. Guests wait at that fade,

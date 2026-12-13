@@ -24,6 +24,7 @@ internal sealed class GameAdapterSessionBinding(
 	public void Bind()
 	{
 		domains.CharacterDataSync.BindToSession();
+		domains.MercenaryRun.BindToSession();
 		domains.Renderer.BindToSession();
 		domains.ItemApplication.BindToSession();
 		domains.ItemReconcile.BindToSession();
@@ -31,7 +32,6 @@ internal sealed class GameAdapterSessionBinding(
 		domains.ItemWorldSync.BindToSession();
 		domains.ItemPositionFollow.BindToSession();
 		domains.WorldEventSync.BindToSession();
-		domains.MercenaryRun.BindToSession();
 		domains.EntityEventSync.BindToSession();
 		domains.DynamiteExplosionSync.BindToSession();
 		domains.EntitySpawnSync.BindToSession();
@@ -85,6 +85,7 @@ internal sealed class GameAdapterSessionBinding(
 	public void Unbind()
 	{
 		domains.CharacterDataSync.Unbind();
+		domains.MercenaryRun.Unbind();
 		domains.Renderer.Unbind();
 		domains.ItemApplication.Unbind();
 		domains.ItemReconcile.Unbind();
@@ -97,7 +98,6 @@ internal sealed class GameAdapterSessionBinding(
 		PistonPatches.Reset();
 		WorldGenerationPanelVisibilityPatch.Reset();
 		domains.WorldEventSync.Unbind();
-		domains.MercenaryRun.Unbind();
 		domains.EntityEventSync.Unbind();
 		domains.DynamiteExplosionSync.Unbind();
 		domains.EntitySpawnSync.Unbind();

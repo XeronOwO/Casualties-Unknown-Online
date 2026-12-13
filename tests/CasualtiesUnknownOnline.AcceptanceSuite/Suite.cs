@@ -1764,6 +1764,7 @@ internal static class CaseRegistry
 			// `WorldCharacterBinder.Collect` refused both rows. Each client now carries a ClientIdentity
 			// (decision 272), and this row is the reading that proves the shared name keeps two characters.
 			new TwoMemberContinueCase(),
+			new TwoMemberPrivateChatCase(),
 			// The real drag: a bandage picked up by the game's own drag gesture and released onto the wound
 			// view's limb rect starts the game's bandage minigame — the hand path, not the direct use call.
 			new RealDragCase(),

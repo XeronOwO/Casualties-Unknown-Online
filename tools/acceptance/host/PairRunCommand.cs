@@ -206,7 +206,7 @@ internal static class PairRunCommand
 		return ([.. cases.Where(fields => !Deferred(fields)).Select(fields => fields[0])],
 			[.. cases.Where(Deferred).Select(fields => fields[0])]);
 
-		static bool Deferred(string[] fields) => fields[0] == "two-member-continue" || fields[2] == "ClientRestart";
+		static bool Deferred(string[] fields) => fields[0].StartsWith("two-member-", StringComparison.Ordinal) || fields[2] == "ClientRestart";
 	}
 
 	private static void CheckCases(string[] eligible, string[] suiteA, string[] suiteB)

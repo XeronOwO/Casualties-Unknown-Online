@@ -46,6 +46,9 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
 
 - Two openers: `/` opens the overlay as a command line, Return opens it as plain chat with an empty field.
 - An empty Enter closes the overlay; a non-empty Enter submits the line.
+- Update and OnGUI share the IME composition state. On the frame when composition ends, committed
+  characters enter the draft and the confirmation or cancellation key stays with the IME. The same
+  rule keeps the active text field in a mod window focused during confirmation.
 - Selection, hit testing and deletion follow text-element boundaries, including surrogate pairs and combining
   marks. Ctrl+Left/Right moves by word; Shift extends the selection. A pasted line break becomes a space.
   Closing or ending the session clears the editor and restores the previous IME mode.
@@ -58,11 +61,16 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
   peers". At 180 UTF-16 code units the hint counts the whole trimmed message, including text after the caret
   but excluding the private command and recipient. Over 200, the draft stays editable with a warning.
 - Tab accepts the current candidate and Shift+Tab cycles backwards. Arrow keys preview, and the next Tab
-  accepts the preview. A click accepts the row directly. Structured prefixes can request a fresh list with
+  accepts the preview. Hover and wheel movement highlight the row under the pointer and preview its suffix
+  without editing the draft. A stationary pointer leaves keyboard selection alone. A click accepts the row
+  directly. The selected row's overflowing label or description wraps above the list. The input reserves
+  up to 128 logical pixels for the suffix on long lines. Structured prefixes can request a fresh list with
   `ResetCycle`. Completion reads only up to the caret and preserves subsequent arguments and fields.
 - `/give` takes an attached state, `/summon item` a separate one, optionally after a position. `/data` reads
-  actual paths and list indices, and suggests operations according to the target value's shape. SNBT keys,
-  quoted values, commas and closing delimiters use the schema for the current position. Field descriptions
+  actual paths and list indices, and suggests operations according to the target value's shape. The list shows
+  the current path step, including any untyped parent names needed to distinguish removal targets. Selecting
+  it inserts the full path. SNBT keys, quoted values, commas and closing delimiters use the schema for
+  the current position. Field descriptions
   are localized separately from the inserted key. Numeric completion follows the saved field's range:
   finite single-precision values, nonnegative condition and liquid amounts, and 32-bit integer literals.
   A `/data` path error names the position and correction. A quoted SNBT string keeps its quotes when bound.

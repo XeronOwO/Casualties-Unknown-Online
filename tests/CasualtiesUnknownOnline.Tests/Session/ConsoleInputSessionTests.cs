@@ -562,6 +562,9 @@ public class ConsoleInputSessionTests
 		Assert.Equal("console.hint.unknown_command", session.Hint!.Key);
 	}
 
+	internal static ConsoleInputSession WithSuggestions(Func<string, IReadOnlyList<CommandSuggestion>> suggest) =>
+		new(new StubControl(), new StubCompletion(suggest, _ => null));
+
 	private static ConsoleInputSession CreateSession(ICommandControl control, ICommandCompletionSource completion) =>
 		new(control, completion);
 

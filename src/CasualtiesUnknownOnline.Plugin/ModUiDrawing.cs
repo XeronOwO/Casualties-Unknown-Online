@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
+using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using UnityEngine;
 
@@ -14,6 +15,7 @@ internal sealed class ModUiDrawing(IModUiControl control, Action<Exception> onEr
 {
 	private readonly ModWindowLayout _layout = new();
 	private readonly ModUiRenderer _renderer = new();
+	private readonly ConsoleImeState _ime = new();
 	private IReadOnlyList<ModUiWindow> _windows = [];
 	private int _editingControl;
 
@@ -61,6 +63,11 @@ internal sealed class ModUiDrawing(IModUiControl control, Action<Exception> onEr
 			return;
 		}
 
+		if (HasTextFocus)
+		{
+			_ime.Update(Input.compositionString, Time.frameCount);
+		}
+
 		if (evt.rawType == EventType.MouseDown)
 		{
 			ReleaseTextFocus();
@@ -69,10 +76,14 @@ internal sealed class ModUiDrawing(IModUiControl control, Action<Exception> onEr
 				evt.Use(); // The world player menu must not open through this window.
 			}
 		}
-		else if (HasTextFocus && evt.type == EventType.KeyDown && string.IsNullOrEmpty(Input.compositionString)
+		else if (HasTextFocus && evt.type == EventType.KeyDown && !_ime.IsComposing
 			&& evt.keyCode is KeyCode.Return or KeyCode.KeypadEnter or KeyCode.Escape)
 		{
-			ReleaseTextFocus();
+			if (!_ime.ConsumesKey(Time.frameCount, enterOrEscape: true))
+			{
+				ReleaseTextFocus();
+			}
+
 			evt.Use();
 		}
 
@@ -87,6 +98,10 @@ internal sealed class ModUiDrawing(IModUiControl control, Action<Exception> onEr
 		if (evt.type == EventType.Repaint)
 		{
 			_editingControl = GUI.GetNameOfFocusedControl() == ModUiRenderer.FieldName ? GUIUtility.keyboardControl : 0;
+			if (!HasTextFocus)
+			{
+				_ime.Clear();
+			}
 		}
 	}
 
@@ -98,6 +113,7 @@ internal sealed class ModUiDrawing(IModUiControl control, Action<Exception> onEr
 		}
 
 		_editingControl = 0;
+		_ime.Clear();
 	}
 
 	private Rect Bounds(ModWindowLayout.Window window) => new(window.X, window.Y, _layout.Width, _layout.Height);

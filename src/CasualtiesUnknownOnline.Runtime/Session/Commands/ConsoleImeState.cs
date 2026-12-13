@@ -1,26 +1,37 @@
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
 /// <summary>
-/// Unity-free snapshot of the legacy Input Manager's IME composition state.
-/// The overlay polls <c>Input.compositionString</c>, stores the current
-/// composition here so the overlay can suppress editor input while composing.
-/// Kept separate from
-/// <see cref="ConsoleInputSession"/> so IME policy stays testable without
-/// UnityEngine.
+/// Shares IME key ownership between Update and every OnGUI pass in a frame.
 /// </summary>
 public sealed class ConsoleImeState
 {
-	private string _composition = "";
+	private int? _endedFrame;
 
 	/// <summary>The current composition string, or empty when no IME composition is active.</summary>
-	public string Composition => _composition;
+	public string Composition { get; private set; } = "";
 
 	/// <summary>True while an IME composition is in progress.</summary>
-	public bool IsComposing => _composition.Length > 0;
+	public bool IsComposing => Composition.Length > 0;
 
-	/// <summary>Refreshes the composition snapshot from Unity's legacy Input API.</summary>
-	public void Update(string? composition) => _composition = composition ?? "";
+	public void Update(string? composition, int frame)
+	{
+		if (IsComposing && string.IsNullOrEmpty(composition))
+		{
+			_endedFrame = frame;
+		}
 
-	/// <summary>Clears the composition snapshot (console open/close or completion reset).</summary>
-	public void Clear() => Update(null);
+		Composition = composition ?? "";
+	}
+
+	// The confirmation or cancellation key can arrive after the composition has cleared.
+	// Committed text still has to reach the editor in that same frame.
+	public bool ConsumesKey(int frame, bool enterOrEscape) => IsComposing || (enterOrEscape && _endedFrame == frame);
+
+	public bool ShouldCloseOnEnter(int frame, string line) => !ConsumesKey(frame, enterOrEscape: true) && string.IsNullOrWhiteSpace(line);
+
+	public void Clear()
+	{
+		Composition = "";
+		_endedFrame = null;
+	}
 }

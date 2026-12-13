@@ -14,7 +14,7 @@ internal static class ItemDataPathCompletion
 		Children(document, "");
 		return result;
 
-		void Children(SnbtValue node, string parent)
+		void Children(SnbtValue node, string parent, int? untypedStart = null)
 		{
 			if (node is SnbtCompound compound)
 			{
@@ -26,7 +26,7 @@ internal static class ItemDataPathCompletion
 						: entry.Key;
 					// A component name can contain dots. Allow typing its bare prefix, but quote it on insertion.
 					var bareMatch = key != entry.Key && (prefix + entry.Key).StartsWith(text, StringComparison.OrdinalIgnoreCase);
-					Visit(entry.Value, prefix + key, false, bareMatch);
+					Visit(entry.Value, prefix + key, untypedStart ?? prefix.Length, false, bareMatch);
 				}
 			}
 			else if (node is SnbtList list)
@@ -40,22 +40,31 @@ internal static class ItemDataPathCompletion
 				for (var i = 0; i < list.Items.Count; i++)
 				{
 					var index = negative ? i - list.Items.Count : i;
-					Visit(list.Items[i], parent + "[" + index.ToString(CultureInfo.InvariantCulture) + "]", true);
+					Visit(list.Items[i], parent + "[" + index.ToString(CultureInfo.InvariantCulture) + "]", untypedStart ?? parent.Length, true);
 				}
 			}
 		}
 
-		void Visit(SnbtValue value, string path, bool element, bool bareMatch = false)
+		void Visit(SnbtValue value, string path, int labelStart, bool element, bool bareMatch = false)
 		{
 			// The adapter requires every named field on write. Only a list element can be removed.
 			if ((bareMatch || path.StartsWith(text, StringComparison.OrdinalIgnoreCase)) && path != text && (!removeOnly || element))
 			{
-				result.Add(new CommandSuggestion(path, Verbatim: true) { ResetCycle = true, IsDataPath = true });
+				result.Add(new CommandSuggestion(path, Verbatim: true)
+				{
+					DisplayText = path.Substring(labelStart),
+					ResetCycle = true,
+					IsDataPath = true,
+				});
 			}
-			else if (text.StartsWith(path, StringComparison.OrdinalIgnoreCase)
-				|| (removeOnly && path.StartsWith(text, StringComparison.OrdinalIgnoreCase)))
+			else if (text.StartsWith(path, StringComparison.OrdinalIgnoreCase))
 			{
 				Children(value, path);
+			}
+			else if (removeOnly && path.StartsWith(text, StringComparison.OrdinalIgnoreCase))
+			{
+				// Remove can skip several untyped keys. Keep them visible to distinguish lists with the same index.
+				Children(value, path, labelStart);
 			}
 		}
 	}

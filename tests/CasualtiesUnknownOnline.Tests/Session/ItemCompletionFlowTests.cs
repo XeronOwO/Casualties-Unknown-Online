@@ -237,11 +237,44 @@ public class ItemCompletionFlowTests
 		Assert.True(SnbtParser.TryParse("{Components:{'Example.Device':{enabled:true}}}", out var document, out _));
 		var component = Assert.Single(ItemDataPathCompletion.Suggest(document, "Components.Exam", false));
 		Assert.True(component.IsDataPath);
+		Assert.Equal("\"Example.Device\"", component.DisplayText);
 		Assert.Equal("Components.\"Example.Device\"", component.Text);
 		var field = Assert.Single(ItemDataPathCompletion.Suggest(document, component.Text + ".en", false));
+		Assert.Equal("enabled", field.DisplayText);
 		Assert.True(NbtPathParser.TryParse(field.Text, out var path, out _));
 		Assert.True(SnbtTree.TryResolve(document, path, out var value, out _));
 		Assert.Equal(new SnbtBool(true), value);
+	}
+
+	[Fact]
+	public void LongPathsShowOnlyTheActiveStepAndInsertTheWholePath()
+	{
+		const string source = "{Components:{'Example.Storage.TemperatureController':{'level.max':1,'level.min':0}}}";
+		const string parent = "Components.\"Example.Storage.TemperatureController\"";
+		const string prefix = "/data get id 4101 ";
+		Assert.True(SnbtParser.TryParse(source, out var document, out _));
+		var fields = ItemDataPathCompletion.Suggest(document, parent + ".level", false);
+		Assert.Equal(["\"level.max\"", "\"level.min\""], fields.Select(field => field.DisplayText));
+		var line = prefix + parent + ".level";
+		foreach (var field in fields)
+		{
+			Assert.True(field.ResetCycle);
+			var edit = ConsoleCompletionEdit.For(line, line.Length, field);
+			Assert.Equal(prefix + parent + "." + field.DisplayText, edit.Text);
+			Assert.Equal(edit.Text.Length, edit.Cursor);
+		}
+	}
+
+	[Theory]
+	[InlineData("Components.Device", "measurements[0]", "samples[0]")]
+	[InlineData("Components.Dev", "Device.measurements[0]", "Device.samples[0]")]
+	[InlineData("", "Components.Device.measurements[0]", "Components.Device.samples[0]")]
+	public void RemoveLabelsKeepUntypedListNames(string input, string first, string second)
+	{
+		Assert.True(SnbtParser.TryParse("{Components:{Device:{measurements:[1],samples:[2]}}}", out var document, out _));
+		var choices = ItemDataPathCompletion.Suggest(document, input, true);
+		Assert.Equal([first, second], choices.Select(choice => choice.DisplayText));
+		Assert.Equal(["Components.Device.measurements[0]", "Components.Device.samples[0]"], choices.Select(choice => choice.Text));
 	}
 
 	[Fact]
@@ -264,6 +297,9 @@ public class ItemCompletionFlowTests
 		Assert.Contains("cursor", Words("get "));
 		Assert.Contains("slot", Words("get @s "));
 		Assert.Contains("Liquids[0]", Words("get id 4101 Liquids["));
+		Assert.Equal("[0]", Assert.Single(completion.Suggest("/data get id 4101 Liquids[")).DisplayText);
+		Assert.Equal("[-1]", Assert.Single(completion.Suggest("/data remove id 4101 Liquids.[-")).DisplayText);
+		Assert.Equal("Amount", Assert.Single(completion.Suggest("/data modify id 4101 Liquids[-1].A")).DisplayText);
 		Assert.Contains("Liquids[-1].Amount", Words("get id 4101 Liquids[-1].A"));
 		Assert.Contains("Liquids.[-1].Amount", Words("get id 4101 Liquids.[-1].A"));
 		Assert.Empty(Words("get id 4101 Liquids[-2]."));

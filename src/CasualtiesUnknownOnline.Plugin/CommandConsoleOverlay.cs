@@ -30,9 +30,7 @@ internal sealed class CommandConsoleOverlay
 	private string? _language;
 	private float _historyHeight;
 	private float _pageHeight;
-	private int _firstCandidate;
-	private int _lastSelected = -1;
-	private string? _lastQuery;
+	private Vector2? _lastPointer;
 	private int _openedFrame = -1;
 	private KeyCode _opener;
 	private IMECompositionMode _previousImeMode;
@@ -46,7 +44,15 @@ internal sealed class CommandConsoleOverlay
 
 	internal bool IsOpen => _session.IsOpen;
 
-	internal bool IsEmpty => !IsOpen || string.IsNullOrWhiteSpace(_session.Input);
+	internal void UpdateIme(bool enterPressed)
+	{
+		var frame = Time.frameCount;
+		_ime.Update(Input.compositionString, frame);
+		if (enterPressed && _ime.ShouldCloseOnEnter(frame, _session.Input))
+		{
+			Close();
+		}
+	}
 
 	internal static Rect LastPromptRect { get; private set; }
 
@@ -80,7 +86,8 @@ internal sealed class CommandConsoleOverlay
 	{
 		Input.imeCompositionMode = _previousImeMode;
 		_ime.Clear();
-		_lastQuery = null;
+		_lastPointer = null;
+		_inputRenderer.Reset();
 		LastSuggestionRect = LastSuggestionInkRect = default;
 	}
 
@@ -116,7 +123,7 @@ internal sealed class CommandConsoleOverlay
 			return;
 		}
 
-		_ime.Update(Input.compositionString);
+		_ime.Update(Input.compositionString, Time.frameCount);
 		HandleKey(Event.current);
 		if (!IsOpen)
 		{
@@ -128,10 +135,8 @@ internal sealed class CommandConsoleOverlay
 		LastPromptRect = new Rect(rect.x + 6f, rect.y, PromptWidth, rect.height);
 		LastInputTextRect = new Rect(LastPromptRect.xMax, rect.y, rect.width - PromptWidth - 6f, rect.height);
 		GUI.Label(LastPromptRect, ">", _inputRenderer.PromptStyle());
-		var suggestions = _ime.IsComposing ? [] : _session.DisplaySuggestions;
-		var ghost = suggestions.Count == 0 ? "" : _session.PreviewSuffix(suggestions[0]);
+		var menuTop = DrawSuggestions(ctx, rect.y - 4f, out var ghost);
 		_inputRenderer.Draw(LastInputTextRect, _session, _ime, ghost);
-		var menuTop = DrawSuggestions(ctx, suggestions, rect.y - 4f);
 		var historyBottom = menuTop - RowHeight - 6f;
 		DrawTabs(ctx, historyBottom + 2f);
 		DrawHistory(ctx, historyBottom, Mathf.Min(270f, historyBottom - Margin));
@@ -276,38 +281,45 @@ internal sealed class CommandConsoleOverlay
 		GUI.color = previous;
 	}
 
-	private float DrawSuggestions(OnlineUiContext ctx, IReadOnlyList<CommandSuggestion> suggestions, float bottom)
+	private static float DrawHint(float bottom, string text, ConsoleLineKind kind)
 	{
-		var selected = _session.SelectedSuggestionIndex;
-		var count = Mathf.Min(suggestions.Count, MaxCandidates);
-		if (selected < 0 && (_lastSelected >= 0 || _lastQuery != _session.Input))
+		var height = Mathf.Min(100f, Measure(text));
+		var rect = new Rect(Margin, bottom - height, Width, height);
+		OnlineUiTheme.DrawOverlayBackground(rect);
+		DrawLine(rect, text, kind, 1f);
+		return rect.y;
+	}
+
+	private float DrawSuggestions(OnlineUiContext ctx, float bottom, out string ghost)
+	{
+		ghost = "";
+		LastSuggestionRect = LastSuggestionInkRect = default;
+		var evt = Event.current;
+		var moved = false;
+		if (evt.type == EventType.Repaint || evt.isMouse || evt.type == EventType.ScrollWheel)
 		{
-			_firstCandidate = 0;
-		}
-		else if (selected >= 0 && selected != _lastSelected)
-		{
-			_firstCandidate = Mathf.Clamp(_firstCandidate, selected - count + 1, selected);
+			moved = _lastPointer.HasValue && _lastPointer.Value != evt.mousePosition;
+			_lastPointer = evt.mousePosition;
 		}
 
-		_lastSelected = selected;
-		_lastQuery = _session.Input;
-		LastSuggestionRect = LastSuggestionInkRect = default;
+		if (_ime.IsComposing)
+		{
+			return bottom;
+		}
+
+		var menu = _session.ShowMenu(MaxCandidates);
+		var count = menu.Visible;
 		if (count == 0)
 		{
-			if (!_ime.IsComposing && _session.Hint is { } hint)
+			if (_session.Hint is { } hint)
 			{
-				var text = ctx.Localization.Format(hint.Key, hint.Args);
-				var height = Mathf.Min(100f, Measure(text));
-				var hintRect = new Rect(Margin, bottom - height, Width, height);
-				OnlineUiTheme.DrawOverlayBackground(hintRect);
 				var kind = hint.Key switch
 				{
 					"console.hint.usage" or "console.hint.length" => ConsoleLineKind.Info,
 					"console.hint.private_to" => ConsoleLineKind.Private,
 					_ => ConsoleLineKind.Error,
 				};
-				DrawLine(hintRect, text, kind, 1f);
-				return hintRect.y;
+				return DrawHint(bottom, ctx.Localization.Format(hint.Key, hint.Args), kind);
 			}
 
 			return bottom;
@@ -317,51 +329,74 @@ internal sealed class CommandConsoleOverlay
 		LastSuggestionRect = rect;
 		LastSuggestionInkRect = new Rect(rect.x + 6f, rect.y, rect.width - 12f, rect.height);
 		OnlineUiTheme.DrawOverlayBackground(rect);
-		var evt = Event.current;
-		if (evt.type == EventType.ScrollWheel && rect.Contains(evt.mousePosition))
+		var wheel = evt.type == EventType.ScrollWheel;
+		var click = evt.type == EventType.MouseDown && evt.button == 0;
+		// A stationary mouse over the list must not take a keyboard selection back on repaint.
+		if ((wheel || click || moved) && rect.Contains(evt.mousePosition))
 		{
-			_firstCandidate += Mathf.RoundToInt(evt.delta.y);
-			evt.Use();
+			var steps = wheel ? Math.Sign(evt.delta.y) * Mathf.CeilToInt(Mathf.Abs(evt.delta.y)) : 0;
+			menu.Point(Mathf.FloorToInt((evt.mousePosition.y - rect.y) / RowHeight), steps);
+			if (click)
+			{
+				_session.AcceptSuggestion(menu.Rows[menu.Active]);
+				evt.Use();
+				return rect.y;
+			}
+
+			if (wheel)
+			{
+				evt.Use();
+			}
 		}
 
-		_firstCandidate = Mathf.Clamp(_firstCandidate, 0, suggestions.Count - count);
+		ghost = _session.PreviewSuffix(menu.Rows[menu.Active]);
 		var previous = GUI.color;
 		var style = OnlineUiTheme.RowHint();
 		var split = 166f;
 		for (var i = 0; i < count; i++)
 		{
-			var item = suggestions[_firstCandidate + i];
+			var item = menu.Rows[menu.First + i];
 			split = Mathf.Clamp(style.CalcSize(new GUIContent(item.DisplayText ?? item.Text)).x + 20f, split, 364f);
 		}
 
+		string? detail = null;
 		for (var i = 0; i < count; i++)
 		{
-			var index = _firstCandidate + i;
-			var item = suggestions[index];
+			var index = menu.First + i;
+			var item = menu.Rows[index];
 			var row = new Rect(rect.x, rect.y + i * RowHeight, rect.width, RowHeight);
-			var hovered = row.Contains(evt.mousePosition);
-			var active = index == Mathf.Max(0, selected);
-			GUI.color = active || hovered ? new Color(0.29f, 0.29f, 0.29f, 0.96f) : new Color(0.09f, 0.09f, 0.09f, 0.77f);
+			var active = index == menu.Active;
+			GUI.color = active ? new Color(0.29f, 0.29f, 0.29f, 0.96f) : new Color(0.09f, 0.09f, 0.09f, 0.77f);
 			GUI.DrawTexture(row, Texture2D.whiteTexture);
 			var label = item.DisplayText ?? item.Text;
+			var description = CommandSuggestionHintText.Of(ctx, item) ?? "";
+			var labelWidth = description.Length == 0 ? row.width - 14f : split - 14f;
+			var descriptionWidth = row.width - split - 8f;
 			GUI.color = active ? OnlineUiTheme.Accent : Color.white;
-			GUI.Label(new Rect(row.x + 6f, row.y, split - 14f, RowHeight), label, style);
+			GUI.Label(new Rect(row.x + 6f, row.y, labelWidth, RowHeight), label, style);
 			GUI.color = OnlineUiTheme.Muted;
-			GUI.Label(new Rect(row.x + split, row.y, row.width - split - 8f, RowHeight), CommandSuggestionHintText.Of(ctx, item) ?? "", style);
-			if (hovered && evt.type == EventType.MouseDown && evt.button == 0)
+			GUI.Label(new Rect(row.x + split, row.y, descriptionWidth, RowHeight), description, style);
+			if (active)
 			{
-				_session.AcceptSuggestion(item);
-				evt.Use();
+				if (style.CalcSize(new GUIContent(label)).x > labelWidth)
+				{
+					detail = label;
+				}
+
+				if (style.CalcSize(new GUIContent(description)).x > descriptionWidth || description.Contains('\n'))
+				{
+					detail = detail == null ? description : detail + "\n" + description;
+				}
 			}
 		}
 
 		GUI.color = previous;
-		if (count < suggestions.Count)
+		if (count < menu.Rows.Count)
 		{
-			DrawThumb(rect, count, suggestions.Count, _firstCandidate);
+			DrawThumb(rect, count, menu.Rows.Count, menu.First);
 		}
 
-		return rect.y;
+		return detail == null ? rect.y : DrawHint(rect.y - 2f, detail, ConsoleLineKind.Info);
 	}
 
 	private static void DrawThumb(Rect rect, float shown, float total, float start)
@@ -382,8 +417,9 @@ internal sealed class CommandConsoleOverlay
 		}
 
 		var enter = evt.keyCode is KeyCode.Return or KeyCode.KeypadEnter;
-		var opening = Time.frameCount == _openedFrame && (_opener == KeyCode.Return ? enter : evt.keyCode == KeyCode.Slash || evt.character == '/');
-		if (!opening && !_ime.IsComposing)
+		var frame = Time.frameCount;
+		var opening = frame == _openedFrame && (_opener == KeyCode.Return ? enter : evt.keyCode == KeyCode.Slash || evt.character == '/');
+		if (!opening && !_ime.ConsumesKey(frame, enter || evt.keyCode == KeyCode.Escape))
 		{
 			if (enter)
 			{

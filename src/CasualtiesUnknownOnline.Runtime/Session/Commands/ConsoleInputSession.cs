@@ -12,6 +12,7 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 	private readonly ISessionControl? _session;
 	private readonly ConsoleInputEditor _editor = new();
 	private readonly ConsoleEditHistory _editHistory = new();
+	private readonly ConsoleCompletionMenu _menu = new();
 	private readonly ConsoleHistory _history;
 	private (string Text, int Cursor) _draft;
 	private int _historyIndex = -1;
@@ -76,6 +77,12 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 	// A recalled command must not steal the next history arrow. Tab or an edit resumes completion.
 	public IReadOnlyList<CommandSuggestion> DisplaySuggestions => _historyIndex >= 0 || HasSelection
 		? [] : _cycle.Count > 0 ? _cycle : LiveSuggestions;
+
+	public ConsoleCompletionMenu ShowMenu(int capacity)
+	{
+		_menu.Show(DisplaySuggestions, SelectedSuggestionIndex, capacity);
+		return _menu;
+	}
 
 	public CommandHint? Hint => IsOpen && !HasSelection && _historyIndex < 0 ? _completion.GetHint(Input, Cursor) : null;
 
@@ -190,9 +197,14 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 
 	private void BeginEdit()
 	{
+		CaptureEdit();
+		ResetCompletions();
+	}
+
+	private void CaptureEdit()
+	{
 		_editHistory.Capture(Input, Cursor);
 		_historyIndex = -1;
-		ResetCompletions();
 	}
 
 	public bool Submit()
@@ -284,25 +296,33 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 			return false;
 		}
 
+		var pointed = _menu.Pointed;
 		if (_cycle.Count == 0)
 		{
-			var candidates = preview ? DisplaySuggestions : LiveSuggestions;
+			// The catalog can change between a repaint and a key press. Use the rows the player saw.
+			var candidates = _menu.Rows.Count > 0 ? _menu.Rows : preview ? DisplaySuggestions : LiveSuggestions;
 			if (candidates.Count == 0)
 			{
 				return false;
 			}
 
-			BeginEdit();
+			CaptureEdit();
 			_cycleOrigin = (Input, Cursor);
 			_cycle = candidates;
 			SelectedSuggestionIndex = delta < 0 ? candidates.Count - 1 : 0;
 		}
-		else if (preview || !_preview)
+		else if (pointed < 0 && (preview || !_preview))
 		{
 			var count = _cycle.Count;
 			SelectedSuggestionIndex = ((SelectedSuggestionIndex + delta) % count + count) % count;
 		}
 
+		if (pointed >= 0)
+		{
+			SelectedSuggestionIndex = preview || delta < 0 ? (pointed + delta + _cycle.Count) % _cycle.Count : pointed;
+		}
+
+		_menu.UseKeyboard(SelectedSuggestionIndex);
 		var chosen = _cycle[SelectedSuggestionIndex];
 		Apply(_cycleOrigin, chosen);
 		_preview = preview;
@@ -373,6 +393,7 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 
 	private void ResetCompletions()
 	{
+		_menu.Clear();
 		_cycle = [];
 		_cycleOrigin = default;
 		SelectedSuggestionIndex = -1;

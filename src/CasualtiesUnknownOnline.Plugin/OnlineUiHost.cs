@@ -265,10 +265,9 @@ internal sealed class OnlineUiHost
 		// The game's own IMGUI field can take the Return before the console's OnGUI handler sees it (measured
 		// 2026-11-13), so the empty-line close reads the same key here as the opener above does.
 		// GetKeyDown stays true for the entire frame. The Return that opened chat cannot also close it.
-		else if (_onlineUi.IsCommandConsoleEmpty && string.IsNullOrEmpty(Input.compositionString)
-			&& (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
+		else if (_onlineUi.IsCommandConsoleOpen)
 		{
-			_onlineUi.CloseCommandConsole();
+			_onlineUi.UpdateCommandConsoleIme(Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter));
 		}
 
 		if (!_modUi.PointerOverWindow)

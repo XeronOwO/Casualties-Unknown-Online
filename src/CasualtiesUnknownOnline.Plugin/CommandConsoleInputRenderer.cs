@@ -19,6 +19,12 @@ internal sealed class CommandConsoleInputRenderer
 	private float _scroll;
 	private int _dragAnchor = -1;
 
+	internal void Reset()
+	{
+		_scroll = 0;
+		_dragAnchor = -1;
+	}
+
 	internal void Draw(Rect rect, ConsoleInputSession session, ConsoleImeState ime, string ghost = "")
 	{
 		var evt = Event.current;
@@ -59,8 +65,10 @@ internal sealed class CommandConsoleInputRenderer
 		var clipWidth = Mathf.Max(0f, rect.width - style.padding.left - style.padding.right);
 		var caretX = clipLeft + draw.CalcSize(new GUIContent(session.Input.Substring(0, session.Cursor))).x;
 		var compositionWidth = ime.IsComposing ? draw.CalcSize(new GUIContent(ime.Composition)).x : 0f;
-		var fullWidth = draw.CalcSize(new GUIContent(session.Input)).x + compositionWidth;
-		var scroll = Mathf.Clamp(_scroll, Mathf.Max(0f, caretX + compositionWidth - clipLeft - clipWidth + 1f), caretX - clipLeft);
+		var previewWidth = ghost.Length == 0 ? 0f : Mathf.Min(128f, draw.CalcSize(new GUIContent(ghost)).x);
+		var extraWidth = compositionWidth + previewWidth;
+		var fullWidth = draw.CalcSize(new GUIContent(session.Input)).x + extraWidth;
+		var scroll = Mathf.Clamp(_scroll, Mathf.Max(0f, caretX + extraWidth - clipLeft - clipWidth + 1f), caretX - clipLeft);
 		_scroll = scroll = Mathf.Min(scroll, Mathf.Max(0f, fullWidth - clipWidth + 1f));
 		var clip = new Rect(clipLeft, rect.y, clipWidth, rect.height);
 

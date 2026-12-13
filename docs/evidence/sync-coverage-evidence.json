@@ -13049,9 +13049,9 @@
 
       "row": "H1",
 
-      "file": "src/CasualtiesUnknownOnline.Plugin/OnlineUiAdminDrawer.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/OnlineUi/OnlineUiHostRules.cs",
 
-      "quote": "foreach (var row in HostRuleCensus.MemberRows)"
+      "quote": "private static readonly IReadOnlyList<Group> MemberGroups = GroupRows(HostRuleCensus.MemberRows);"
 
     },
 

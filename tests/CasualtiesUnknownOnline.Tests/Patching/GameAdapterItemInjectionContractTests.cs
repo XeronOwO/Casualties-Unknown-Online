@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Session.Content;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Tests.Fakes;
@@ -22,45 +23,124 @@ namespace CasualtiesUnknownOnline.Tests.Patching;
 /// </summary>
 [Collection(GameAssemblyCollection.Name)]
 [Trait("Category", "Integration")]
-public class GameAdapterItemInjectionContractTests
+public class GameAdapterItemInjectionContractTests : IDisposable
 {
-	[Fact]
-	public void CollidingModItemId_IsAcceptedButNeverInjected_AndVanillaResourceIdSurvives()
+	private readonly FieldInfo _globalItems;
+	private readonly object? _previousItems;
+	private readonly IDictionary _table;
+	private readonly Type _itemInfoType;
+	private readonly IContentBindingProvider _provider;
+	private readonly IInjectedItemQuery _injected;
+	private readonly IResourceLocationSource _vanilla;
+
+	public GameAdapterItemInjectionContractTests()
 	{
 		var itemType = GameAssemblyHost.ResolveType("Item")
 			?? throw new InvalidOperationException("Item not found in game assembly.");
-		var itemInfoType = GameAssemblyHost.ResolveType("ItemInfo")
+		_itemInfoType = GameAssemblyHost.ResolveType("ItemInfo")
 			?? throw new InvalidOperationException("ItemInfo not found in game assembly.");
 		var providerType = GameAssemblyHost.Adapter.GetType(
 			"CasualtiesUnknownOnline.GameAdapter.Content.GameAdapterItemContentProvider", throwOnError: true)!;
 		var sourceType = GameAssemblyHost.Adapter.GetType(
 			"CasualtiesUnknownOnline.GameAdapter.Content.VanillaItemResourceLocationSource", throwOnError: true)!;
 
-		var table = (IDictionary)Activator.CreateInstance(
-			typeof(Dictionary<,>).MakeGenericType(typeof(string), itemInfoType))!;
-		var vanillaInfo = Activator.CreateInstance(itemInfoType)!;
-		itemInfoType.GetField("fullName")!.SetValue(vanillaInfo, "Vanilla Bandage");
-		table.Add("bandage", vanillaInfo);
-		itemType.GetField("GlobalItems", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)!
-			.SetValue(null, table);
+		_provider = (IContentBindingProvider)GameAdapterProviderFactory.Create(providerType, CreateLogger(providerType));
+		_injected = (IInjectedItemQuery)_provider;
+		_vanilla = (IResourceLocationSource)Activator.CreateInstance(sourceType, _provider, CreateLogger(sourceType))!;
+		_table = (IDictionary)Activator.CreateInstance(typeof(Dictionary<,>).MakeGenericType(typeof(string), _itemInfoType))!;
+		_globalItems = itemType.GetField("GlobalItems", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)!;
+		_previousItems = _globalItems.GetValue(null);
+		_globalItems.SetValue(null, _table);
+	}
 
-		var provider = GameAdapterProviderFactory.Create(providerType, CreateLogger(providerType));
-		var registration = new ModContentRegistration(
-			"mod.a", new ModItemDefinition { Id = "bandage", DisplayName = "Mod Bandage" });
+	public void Dispose() => _globalItems.SetValue(null, _previousItems);
 
-		Assert.True((bool)providerType.GetMethod("TryBind")!.Invoke(provider, [registration])!,
-			"a mod definition may be accepted even when its id collides with a vanilla item");
-		providerType.GetMethod("Update")!.Invoke(provider, null);
+	[Fact]
+	public void CollidingModItemId_IsAcceptedButNeverInjected_AndVanillaResourceIdSurvives()
+	{
+		SetVanillaBandage();
+		var registration = Bandage("first");
+		var source = ModSource(registration);
+		Assert.True(_provider.TryBind(registration));
+		((ICuoService)_provider).Update();
 
-		var injected = (IReadOnlyCollection<string>)providerType
-			.GetProperty("InjectedItemIds", BindingFlags.NonPublic | BindingFlags.Instance)!
-			.GetValue(provider)!;
-		Assert.Empty(injected);
-
-		var source = Activator.CreateInstance(sourceType, provider, CreateLogger(sourceType))!;
-		var entry = Assert.Single(((IResourceLocationSource)source).Entries);
+		Assert.False(_injected.IsInjected("bandage"));
+		Assert.False(_injected.IsInjected(registration));
+		Assert.Empty(source.Entries);
+		Assert.False(ItemDefinitionId.TryResolve("first:bandage", source, out _));
+		Assert.True(ItemDefinitionId.TryResolve("cu:bandage", source, out var id));
+		Assert.Equal("bandage", id);
+		Assert.True(ItemDefinitionId.TryResolve("bandage", ModSource(registration, Bandage("second")), out _));
+		var entry = Assert.Single(_vanilla.Entries);
 		Assert.Equal("cu:bandage", entry.Id.ToString());
 		Assert.Equal("Vanilla Bandage", entry.DisplayName);
+	}
+
+	[Fact]
+	public void ModAddress_OnlyResolvesWhileItsInjectedEntryIsInTheGameTable()
+	{
+		var registration = Bandage("first");
+		var source = ModSource(registration);
+		Assert.True(_provider.TryBind(registration));
+		Assert.Empty(source.Entries);
+		Assert.False(ItemDefinitionId.TryResolve("first:bandage", source, out _));
+
+		((ICuoService)_provider).Update();
+		Assert.True(_injected.IsInjected("bandage"));
+		Assert.True(_injected.IsInjected(registration));
+		Assert.Empty(_vanilla.Entries);
+		Assert.Equal("first:bandage", Assert.Single(source.Entries).Id.ToString());
+		Assert.True(ItemDefinitionId.TryResolve("first:bandage", source, out var id));
+		Assert.Equal("bandage", id);
+		Assert.True(ItemDefinitionId.TryResolve("bandage", source, out _));
+		Assert.False(ItemDefinitionId.TryResolve("cu:bandage", source, out _));
+
+		SetVanillaBandage();
+		Assert.False(_injected.IsInjected(registration));
+		Assert.Empty(source.Entries);
+		Assert.False(ItemDefinitionId.TryResolve("first:bandage", source, out _));
+		Assert.True(ItemDefinitionId.TryResolve("cu:bandage", source, out _));
+		Assert.Equal("cu:bandage", Assert.Single(_vanilla.Entries).Id.ToString());
+	}
+
+	[Fact]
+	public void TwoRegistrationsForOneInjectedKey_NeverSelectTheFirstByBindOrder()
+	{
+		var first = Bandage("first");
+		var second = Bandage("second");
+		Assert.True(_provider.TryBind(first));
+		Assert.False(_provider.TryBind(second));
+		((ICuoService)_provider).Update();
+		Assert.True(_injected.IsInjected(first));
+		Assert.False(_injected.IsInjected(second));
+		Assert.Empty(ModSource(second).Entries);
+		Assert.False(ItemDefinitionId.TryResolve("second:bandage", ModSource(second), out _));
+
+		var source = ModSource(first, second);
+		Assert.Empty(source.Entries);
+		Assert.Empty(_vanilla.Entries);
+		foreach (var token in new[] { "bandage", "first:bandage", "second:bandage", "cu:bandage" })
+		{
+			Assert.False(ItemDefinitionId.TryResolve(token, source, out _), token);
+		}
+	}
+
+	private void SetVanillaBandage()
+	{
+		var info = Activator.CreateInstance(_itemInfoType)!;
+		_itemInfoType.GetField("fullName")!.SetValue(info, "Vanilla Bandage");
+		_table["bandage"] = info;
+	}
+
+	private static ModContentRegistration Bandage(string owner) =>
+		new("mod." + owner, new ModItemDefinition { Id = "bandage", DisplayName = "Mod Bandage" }, owner);
+
+	private ModContentResourceLocationSource ModSource(params ModContentRegistration[] entries) =>
+		new(new ContentControl(entries), NullLogger<ModContentResourceLocationSource>.Instance, _injected);
+
+	private sealed class ContentControl(IReadOnlyList<ModContentRegistration> entries) : IModContentControl
+	{
+		public IReadOnlyList<ModContentRegistration> Entries => entries;
 	}
 
 	private static ILogger CreateLogger(Type forType) =>

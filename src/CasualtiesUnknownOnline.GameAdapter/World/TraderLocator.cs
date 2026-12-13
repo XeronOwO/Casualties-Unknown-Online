@@ -11,7 +11,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// </summary>
 internal static class TraderLocator
 {
-	private static readonly ConditionalWeakTable<TraderScript, NetVector2Msg> Origins = new();
+	private static readonly ConditionalWeakTable<TraderScript, NetVector2Msg> Origins = [];
 
 	internal static NetVector2Msg OriginOf(TraderScript trader) =>
 		Origins.GetValue(trader, static current => ToPosition(current.transform.position));

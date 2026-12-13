@@ -14,6 +14,9 @@ public interface ICommandControl : IDisposable
 	/// <summary>Read-only console output, oldest first (bounded).</summary>
 	IReadOnlyList<ConsoleLine> Lines { get; }
 
+	/// <summary>Local co-op receipts, independent of chat, notifications and command recall.</summary>
+	IReadOnlyList<ConsoleLine> Activity { get; }
+
 	/// <summary>
 	/// Execute one console line. Returns true when the input was accepted
 	/// (a command was recognized or a chat line was sent); false for empty

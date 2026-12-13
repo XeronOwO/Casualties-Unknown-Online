@@ -105,11 +105,17 @@ snapshots retain that entry on a surviving block, including its position in the 
 |---|---|
 | a break report for a cell another player already broke | the second report is refused by the host; the cell is already gone |
 | a damage report for a cell beyond the cap | the game's own eviction applies; nothing is refused to the player |
+| the kernel refuses a live mechanism batch | no shared event or new drop presentation; the host logs the refusal, with no player-facing message |
 
 ## Who judges
 
 The host owns the world's damage and its table. A member's hit is a REPORT: the host checks it against the cell's state it
 holds and accepts the first writer for a cell. A late joiner is given the host's cells rather than deriving them.
+
+**The host publishes a live mechanism event only on acceptance.** A local trigger and a guest report both require
+the kernel to accept the whole batch: consumption, phase, any observed building health and bounded drops. For a
+guest report the host applies ordinary mechanisms only after acceptance. A visual-only report such as a jump pad
+needs no batch and still reaches the other players. The triggering player does not receive a second copy.
 
 **The radiation line is world state, and a guest may not activate it on its own.** `RadiationLineSync.cs`: the game's
 `RadiationLine` advances `timeGone` and applies local-body effects on every side, "but the line itself is world state: its
@@ -161,7 +167,9 @@ and a break's drop.
 
 Cracks that deepen with damage, the block breaking with its own sound and drop, and the same holes for every player.
 
-- **A trap's action and its drops agree on every client.** A trap that acts and a trap that drops are the same fact: the destruction's drops carry the same ids on host, guest and a third client ("the same drop ids on host, guest and the third client"), and an action/entity divergence is contained at the Runtime seam rather than left to reconcile later.
+- **Accepted drops share their identities.** The [three-client case](../../backlog/done/trap-destruction-drop-quantity-desync.md)
+  records "the same drop ids on host, guest and the third client". A rejected batch cannot drive a new drop's presentation.
+
 ## The layer's hazards
 
 A hazard the layer imposes is the host's, and every client shows the same one: the radiation line descends at the HOST's rate between resends rather than at each client's own ("The radiation line descends at each client's own rate between the host's resends", fixed and read on the machine: with the member unconscious and the host conscious both lines advanced together, "delta 6.142 vs 6.174 over the same window" instead of the member's own `0.3` units/s), and the line stops above the layer floor leaving a shared margin rather than pinning to the floor.
@@ -171,8 +179,16 @@ A hazard the layer imposes is the host's, and every client shows the same one: t
 Accepted: `../../backlog/done/block-break-first-writer-wins.md` (the dual-side reading), `done/block-damage-table-capacity-alignment.md`
 (the one-table decision), `done/block-break-log-names-the-wrong-shape.md` (the diagnostic line that names which shape ran).
 
+The host-local gate is `EntityEventChannel.SendEntityEvent` (`if (!committed)`). For reports,
+`src/CasualtiesUnknownOnline.Runtime/Session/World/TrapEventRelay.cs` checks `if (!world.ReportTrapEvent` before
+`world.BroadcastEntityEvent(sender, msg);`. `EntityEventSimulationRelayTests` exercises both paths with real kernel
+decisions and simulated native effects.
+
 ## Gaps
 
-- Traps, locks and mines are world interactions of their own and are not covered here yet; their rows live in the save and
-  restore family of decisions.
+- Rejection is not a native rollback. The triggering player's local action has already run. For destructive reports the
+  host must also apply the effect first to observe building health and the actual drop tables
+  (`src/CasualtiesUnknownOnline.GameAdapter/World/EntityEventSync.cs`, `TrapBuildingHealthScope.Begin`). Neither those
+  effects nor independent terrain or damage messages already sent are undone. This gate does not reconcile the
+  reporter's pre-existing local copies. See [saves and recovery](../cross-cutting/saves-and-recovery.md) for restore.
 - The exact bound on a damage report, and what a client does with a refused one, is not recorded here yet.

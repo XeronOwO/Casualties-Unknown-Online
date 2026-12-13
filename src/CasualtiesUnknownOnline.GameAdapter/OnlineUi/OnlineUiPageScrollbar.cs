@@ -94,6 +94,7 @@ internal sealed class OnlineUiPageScrollbar
 
 		var scroll = page.GetComponent<ScrollRect>();
 		var bar = new OnlineUiPageScrollbar(root, handle, scroll);
+		root.gameObject.SetActive(false);
 		handle.gameObject.AddComponent<OnlineUiPageScrollDrag>().Bind(bar);
 		root.gameObject.AddComponent<OnlineUiPageScrollClick>().Bind(bar);
 		return bar;

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameAdapter.Patches;
 using CasualtiesUnknownOnline.GameState.Domains.World;
@@ -6,6 +7,7 @@ using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Steam;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace CasualtiesUnknownOnline.GameAdapter;
 
@@ -131,7 +133,7 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 
 	// ===== Drag-use cue =====
 
-	public void UpdateDragUseCue(Item? dragItem) => domains.DragUseCue.Update(dragItem);
+	public void UpdateDragUseCue(Item? dragItem, List<RaycastResult> uiCasts) => domains.DragUseCue.Update(dragItem, uiCasts);
 
 	// ===== Item category =====
 

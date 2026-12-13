@@ -24,7 +24,7 @@ internal sealed class ClientExitLedger(string? pidsPath)
 	private const uint WaitObjectZero = 0x00000000;
 
 	private readonly object _gate = new();
-	private readonly Dictionary<string, int> _pidsByUrl = new(StringComparer.Ordinal);
+	private readonly Dictionary<string, int> _pidsByUrl = [with(StringComparer.Ordinal)];
 	private readonly Dictionary<int, nint> _handles = [];
 	private readonly Dictionary<int, uint> _codes = [];
 	private readonly HashSet<int> _expected = [];

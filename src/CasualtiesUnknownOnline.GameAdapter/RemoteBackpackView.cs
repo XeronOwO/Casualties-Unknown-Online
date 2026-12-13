@@ -18,8 +18,6 @@ internal static class RemoteBackpackView
 	private static Body? _focusedBody; // Unity object — ==
 	private static Body? _closingBody; // Unity object — ==; the ring's anchor while its close animation runs
 
-	/// <summary>How long the ring's own shrink animation is held at the teammate before the game may re-anchor it to the local body.</summary>
-	private const float CloseAnchorSeconds = 0.4f;
 	private static ulong _focusedSteamId;
 	private static string _focusedName = "";
 	private static Vector2 _smoothPosition;
@@ -109,11 +107,12 @@ internal static class RemoteBackpackView
 
 	internal static void Open(Body body, ulong steamId, string displayName, bool readOnly)
 	{
+		EndCloseAnchor();
 		_focusedBody = body;
 		_focusedSteamId = steamId;
 		_focusedName = string.IsNullOrWhiteSpace(displayName) ? $"player-{steamId:X}" : displayName;
 		_smoothPosition = Camera.main != null
-			? (Vector2)Camera.main.WorldToScreenPoint(body.transform.position)
+			? VisibleAnchor(Camera.main.WorldToScreenPoint(body.transform.position))
 			: Vector2.zero;
 		_readOnly = readOnly;
 		_readOnlyDrag = false;
@@ -177,7 +176,19 @@ internal static class RemoteBackpackView
 	}
 
 	internal static void UpdateSmoothPosition(Vector2 target) =>
-		_smoothPosition = Vector2.Lerp(_smoothPosition, target, 5f * Time.deltaTime);
+		_smoothPosition = VisibleAnchor(Vector2.Lerp(_smoothPosition, VisibleAnchor(target), 5f * Time.deltaTime));
+
+	private static Vector2 VisibleAnchor(Vector2 point) => new(
+		VisibleAxis(point.x, Screen.width, PlayerCamera.uiScale),
+		VisibleAxis(point.y, Screen.height, PlayerCamera.uiScale));
+
+	// InvButton.Overlaps (1.0.2) accepts a radius of 281 UI units. Keep the complete annulus reachable,
+	// without snapping the centre away from a teammate when the ring already fits.
+	internal static float VisibleAxis(float point, float extent, float scale)
+	{
+		var inset = Math.Min(extent * 0.5f, 289f * Math.Max(0f, scale));
+		return Math.Max(inset, Math.Min(point, extent - inset));
+	}
 
 	/// <summary>
 	/// Anchors the native radial menu to the focused clone. The game anchors the menu to the LOCAL body; with a remote

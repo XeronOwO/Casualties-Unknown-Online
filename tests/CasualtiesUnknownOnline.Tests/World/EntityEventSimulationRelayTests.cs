@@ -1,6 +1,9 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -16,6 +19,88 @@ namespace CasualtiesUnknownOnline.Tests.World;
 [Trait("Category", "Integration")]
 public class EntityEventSimulationRelayTests
 {
+	[Fact]
+	public void RefusedStateTransition_NeitherHostNorGuestReportReachesAnotherPlayer()
+	{
+		using var w = EntityEventSimWorld.Create();
+		var kernel = w.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		var world = w.Host.Services.GetRequiredService<IWorldControl>();
+		const EntityEventKind kind = EntityEventKind.MedStationHealed;
+		// A terminal phase makes the normal Triggered edge illegal. The preceding
+		// consumption in the same composite must not leak into the checkpoint.
+		Assert.True(kernel.TryExecuteCommand(new RecordTrapStateCommand(
+			kernel.NextOperationId(), new ActorId(w.Host.SteamId), kernel.CurrentRunEpoch, AuthorityKind.HostOnly,
+			new EntityPosition(10, 20), (int)kind, TrapPhase.Disabled, 0, 0), w.Host.SteamId, out _, out _));
+		var revision = kernel.CurrentGlobalRevision;
+		Assert.False(world.SendEntityEvent(new EntityEventMsg { Kind = kind, Position = new(10, 20) }));
+		w.Trigger(w.G1, kind, 10, 20);
+
+		Assert.Empty(w.G1Events);
+		Assert.Empty(w.G2Events);
+		Assert.Equal(0, w.HostExecutions.Value);
+		Assert.Equal(revision, kernel.CurrentGlobalRevision);
+		Assert.Empty(kernel.QueryWorldEntities()!.Consumptions);
+
+		// A different station commits before its native host effect runs.
+		ulong? appliedAt = null;
+		w.HostExecuted += _ => appliedAt = kernel.CurrentGlobalRevision;
+		w.Trigger(w.G1, kind, 11, 20);
+		Assert.Equal(revision + 1, appliedAt);
+		Assert.Equal(kind, Assert.Single(w.G2Events).Kind);
+		Assert.Empty(w.G1Events);
+	}
+
+	[Fact]
+	public void DuplicateDropId_StopsRelayAndPresentation_ButCannotUndoTheNativeObservation()
+	{
+		using var w = EntityEventSimWorld.Create();
+		var kernel = w.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		var guest = w.G1.Services.GetRequiredService<IWorldControl>();
+		Assert.True(kernel.TrySpawnCarried(w.G1.SteamId, 501, "rock", new(), out _, out _));
+		var revision = kernel.CurrentGlobalRevision;
+		var projected = new List<ulong>();
+		w.Host.Services.GetRequiredService<IItemControl>().ItemSpawned += item => projected.Add(item.ItemId);
+
+		Assert.True(guest.SendEntityEvent(BreakCrystal(10, 501)));
+		Assert.Equal(1, w.HostExecutions.Value);
+		Assert.Equal(revision, kernel.CurrentGlobalRevision);
+		Assert.Empty(projected);
+		Assert.Empty(w.HostPresentedDrops);
+		Assert.Empty(w.G1Events);
+		Assert.Empty(w.G2Events);
+
+		Assert.True(guest.SendEntityEvent(BreakCrystal(11, 502)));
+		Assert.Equal(2, w.HostExecutions.Value);
+		Assert.Equal(revision + 1, kernel.CurrentGlobalRevision);
+		Assert.Equal(502ul, Assert.Single(projected));
+		Assert.Equal(502ul, Assert.Single(w.HostPresentedDrops).ItemId);
+		Assert.Equal(502ul, Assert.Single(Assert.Single(w.G2Events).Drops).ItemId);
+		Assert.Empty(w.G1Events);
+
+		static EntityEventMsg BreakCrystal(float x, ulong id) => new()
+		{
+			Kind = EntityEventKind.CrystalFragileBroken,
+			Position = new(x, 20),
+			Drops = [new TrapDropEntryMsg { ItemId = id, Item = new CharacterItemMsg { ItemId = "rock", Condition = 1f }, Position = new(x, 20) }],
+		};
+	}
+
+	[Fact]
+	public void VisualOnly_BroadcastAndSourceExcludedRelayNeedNoKernelBatch()
+	{
+		using var w = EntityEventSimWorld.Create();
+		var kernel = w.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		var revision = kernel.CurrentGlobalRevision;
+		const EntityEventKind kind = EntityEventKind.JumpPadLaunched;
+		w.Trigger(w.Host, kind, 10, 20);
+		w.Trigger(w.G1, kind, 11, 20);
+
+		Assert.Equal(revision, kernel.CurrentGlobalRevision);
+		Assert.Equal(1, w.HostExecutionsOf(kind));
+		Assert.Equal(10f, Assert.Single(w.G1Events).Position.X);
+		Assert.Collection(w.G2Events, first => Assert.Equal(10f, first.Position.X), second => Assert.Equal(11f, second.Position.X));
+	}
+
 	[Fact]
 	public void GuestTrigger_RelayedToOtherGuest_SourceExcluded()
 	{

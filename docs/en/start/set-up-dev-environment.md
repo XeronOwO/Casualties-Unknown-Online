@@ -4,14 +4,21 @@
 
 ---
 
-**After this page** the solution builds and the test suite runs on your machine. You need the .NET
-SDK and a Windows machine: every project targets `net48` because the game runs BepInEx 5 on Mono.
+**After this page** the solution builds and the test suite runs on your machine. Use Windows with the
+.NET 11 SDK and the .NET 10 Desktop Runtime for the standalone tests and tools. Game projects target
+`netstandard2.1` for BepInEx 5 on the game's own Mono runtime. No .NET Framework targeting pack is needed.
 
 ## Get the code, build it, test it
 
 ```bash
 git clone <the repository URL>
 cd CasualtiesUnknownOnline
+```
+
+Populate [the local references](../../../references/README.md) from your game and the matching Steam
+libraries. The SDK supplies the .NET Standard reference assemblies and NuGet restores HarmonyX.
+
+```bash
 dotnet build CasualtiesUnknownOnline.slnx
 dotnet test CasualtiesUnknownOnline.slnx
 ```
@@ -30,7 +37,8 @@ change that touches only documentation skips them; a change to code or tests mus
 | `CasualtiesUnknownOnline.GameAdapter` | the only layer that knows the game's private types |
 | `CasualtiesUnknownOnline.Plugin` | the BepInEx entry point that boots CUO |
 | `CasualtiesUnknownOnline.ModExample` | a working example mod — the next page reads it |
-| `tests/…` | the behavioural suite and the normative gates |
+| `tests/…` | the behavioural suite, normative gates and standalone acceptance suite |
+| `tools/…` | the contract tool and the Windows acceptance host |
 
 ## Put your build into your own game
 

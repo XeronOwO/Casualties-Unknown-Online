@@ -6,7 +6,7 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 
 /// <summary>
 /// Locks the destructive trap-kind classification used by
-/// <see cref="EntityEventSync"/> when folding the trap entity's zero health
+/// <c>EntityEventSync</c> when folding the trap entity's zero health
 /// into the atomic trap trigger batch. A new destructive trap kind must be
 /// deliberately added here.
 /// </summary>

@@ -57,7 +57,7 @@ public sealed class ConsoleInputEditor
 		var b = ClampCursor(end);
 		_selectionStart = Math.Min(a, b);
 		_selectionEnd = Math.Max(a, b);
-		_cursor = _selectionEnd;
+		_cursor = b;
 	}
 
 	public bool DeleteSelection()
@@ -134,36 +134,26 @@ public sealed class ConsoleInputEditor
 	{
 		if (extendSelection)
 		{
-			var anchor = HasSelection ? _selectionStart : _cursor;
+			var anchor = Anchor;
 			var target = Math.Max(0, _cursor - 1);
 			SetSelection(anchor, target);
 			return;
 		}
 
-		if (_cursor > 0)
-		{
-			_cursor--;
-		}
-
-		ClearSelection();
+		SetCursor(HasSelection ? _selectionStart : _cursor - 1);
 	}
 
 	public void MoveCursorRight(bool extendSelection = false)
 	{
 		if (extendSelection)
 		{
-			var anchor = HasSelection ? _selectionStart : _cursor;
+			var anchor = Anchor;
 			var target = Math.Min(_input.Length, _cursor + 1);
 			SetSelection(anchor, target);
 			return;
 		}
 
-		if (_cursor < _input.Length)
-		{
-			_cursor++;
-		}
-
-		ClearSelection();
+		SetCursor(HasSelection ? _selectionEnd : _cursor + 1);
 	}
 
 	public void MoveWordLeft()
@@ -270,7 +260,7 @@ public sealed class ConsoleInputEditor
 	{
 		if (extendSelection)
 		{
-			SetSelection(_cursor, 0);
+			SetSelection(Anchor, 0);
 			return;
 		}
 
@@ -282,7 +272,7 @@ public sealed class ConsoleInputEditor
 	{
 		if (extendSelection)
 		{
-			SetSelection(_cursor, _input.Length);
+			SetSelection(Anchor, _input.Length);
 			return;
 		}
 
@@ -296,6 +286,8 @@ public sealed class ConsoleInputEditor
 		_cursor = ClampCursor(cursor);
 		ClearSelection();
 	}
+
+	private int Anchor => !HasSelection ? _cursor : _cursor == _selectionStart ? _selectionEnd : _selectionStart;
 
 	private void ClearSelection()
 	{

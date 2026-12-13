@@ -86,6 +86,8 @@ public sealed class LocalizationCatalogueGateTests
 
 	private static readonly Regex KeyParameterPattern = new(@"([A-Za-z_]\w*)\([^()]*\blabelKey\b[^()]*\)", RegexOptions.Compiled);
 
+	private static readonly Regex HostRuleRow = new(@"\bnew\((?=\s*HostRuleId\.\w+\s*,\s*Audience\.\w+\s*,\s*HostRuleKind\.)", RegexOptions.Compiled);
+
 	private static readonly Regex JsonKeyPattern = new(@"""([^""]+)""\s*:", RegexOptions.Compiled);
 
 	/// <summary>One catalogue entry: the key and the sentence it holds. A value's own escapes are kept as written, because the scan
@@ -111,6 +113,8 @@ public sealed class LocalizationCatalogueGateTests
 	/// </summary>
 	private static readonly (string Method, string Reason)[] KeyProducingHelpers =
 	[
+		("DragCueKey", "PluginHost resolves the displayed player's gesture through this switch before formatting the name"),
+		("ActivityKey", "ConsoleActivityLog stores the key of each committed participant action for ConsoleLineText.Resolve"),
 		("KindKeyOf", "OnlineUiWorldsDrawer's world-backup kind switch, whose literals reach ctx.T through ctx.T(KindKeyOf(backup.Kind)) at the only call site"),
 		("WaitLineKey", "SessionWaitText's wait-kind switch: the loading screen's line is a key the local catalogue renders, handed to the coordinator's renderer by SessionWaitText.Line"),
 		("LineKey", "StartingSupplyGrantReport's per-disposition key switch: the report's line is printed by the console through AddKeyedLine, so a Chinese client reads the account in Chinese (2026-10-25)"),
@@ -316,6 +320,8 @@ public sealed class LocalizationCatalogueGateTests
 	[Fact]
 	public void TheCensus_ReadsAKeyReturnedByADeclaredHelper()
 	{
+		Assert.Equal(0, Census("ctx.Format(DragCueKey(action), name);").Unresolved);
+		Assert.Equal(1, Census("ctx.Format(UnknownKey(action), name);").Unresolved);
 		var source = "private static string KindKeyOf(Kind kind) => kind switch\n{\n\tKind.A => \"alpha.helper_a\",\n\t_ => \"alpha.helper_b\",\n\t};";
 		AssertSame(
 			["alpha.helper_a", "alpha.helper_b"],
@@ -335,6 +341,15 @@ public sealed class LocalizationCatalogueGateTests
 	{
 		var source = "private static void DrawThing(OnlineUiContext ctx, string label) => GUILayout.Label(label);\nvar a = DrawThing(ctx, \"alpha.beta\");";
 		AssertSame([], Census(source).Keys, "a helper that takes a rendered label does not make its argument a read");
+	}
+
+	[Fact]
+	public void TheCensus_ReadsOnlyTheLabelOfARenderedHostRule()
+	{
+		const string table = """new(HostRuleId.PvpEnabled, Audience.Members, HostRuleKind.Boolean, "pvp_enabled", "admin.rule_pvp")""";
+		AssertSame(["admin.rule_pvp"], Census(table + "; ctx.T(row.LabelKey);").Keys, "the label is a read, the command name is not");
+		AssertSame([], Census(table + "; // ctx.T(row.LabelKey);").Keys, "without the Admin reader the label is orphaned");
+		AssertSame([], Census(table + "; ctx.F(another.LabelKey);").Keys, "an unrelated property cannot stand in for the Admin reader");
 	}
 
 	/// <summary>
@@ -509,9 +524,16 @@ public sealed class LocalizationCatalogueGateTests
 		var keys = new HashSet<string>(StringComparer.Ordinal);
 		var spaces = new List<(string Prefix, string Suffix)>();
 		var unresolved = 0;
+		var readsHostRuleLabels = false;
 		foreach (var argument in SourceScan.MemberCallArguments(flattened, Accessors))
 		{
 			var keyArgument = FirstArgument(argument);
+			if (keyArgument.Trim() == "row.LabelKey")
+			{
+				readsHostRuleLabels = true;
+				continue;
+			}
+
 			var literals = PlainKeyLiterals(keyArgument);
 			var keySpaces = KeySpaces(keyArgument);
 			foreach (var key in literals)
@@ -524,6 +546,17 @@ public sealed class LocalizationCatalogueGateTests
 			if (literals.Length == 0 && keySpaces.Length == 0 && !CarriesADeclaredKey(keyArgument))
 			{
 				unresolved++;
+			}
+		}
+
+		// Both Admin views now read the same census. Only the fifth argument is a label;
+		// the console name and conservative value are also literals but never catalogue keys.
+		if (readsHostRuleLabels)
+		{
+			foreach (Match row in HostRuleRow.Matches(flattened))
+			{
+				var arguments = SourceScan.ArgumentList(flattened, row.Index + row.Length - 1);
+				keys.UnionWith(PlainKeyLiterals(ArgumentAt(arguments, 4)));
 			}
 		}
 
@@ -622,6 +655,7 @@ public sealed class LocalizationCatalogueGateTests
 	{
 		var trimmed = keyArgument.Trim();
 		return trimmed.EndsWith(".Key", StringComparison.Ordinal)
+			|| KeyProducingHelpers.Any(helper => trimmed.StartsWith(helper.Method + "(", StringComparison.Ordinal) && trimmed.EndsWith(")", StringComparison.Ordinal))
 			|| string.Equals(trimmed, KeyParameterName, StringComparison.Ordinal);
 	}
 

@@ -59,7 +59,7 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 			case EntityEventKind.ScrapEaterProgress:
 				return ReplayState<ScrapEaterScript>(position, kind, e => TrapStateActions.ApplyScrapEater(e, extra));
 			case EntityEventKind.MedStationHealed:
-				return ReplayState<MedStationScript>(position, kind, TrapStateActions.ApplyMedStation);
+				return ReplayState<MedStationScript>(position, kind, station => TrapStateActions.ApplyMedStation(station, liveEvent));
 			case EntityEventKind.BatteryInserted:
 				return ReplayState<BatteryRecharger>(position, kind, TrapStateActions.ApplyBattery);
 			case EntityEventKind.SpikeStabbed:

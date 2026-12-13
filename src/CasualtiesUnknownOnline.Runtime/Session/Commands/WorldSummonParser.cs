@@ -10,7 +10,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// identifiers:
 ///
 /// <code>
-/// /summon &lt;prefabId&gt; [&lt;position&gt;] [&lt;snbt&gt;]        an entity or an animal
+/// /summon &lt;prefabId&gt; [&lt;position&gt;]                 an entity or an animal
 /// /summon item &lt;itemId&gt; [&lt;position&gt;] [&lt;snbt&gt;]  a loose item entity
 /// </code>
 ///
@@ -33,7 +33,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// </summary>
 internal static class WorldSummonParser
 {
-	internal const string Usage = "/summon <prefabId> [<position>] [<snbt-state>] or /summon item <itemId> [<position>] [<snbt-state>]";
+	internal const string Usage = "/summon <prefabId> [<position>] or /summon item <itemId> [<position>] [<snbt-state>]";
 
 	/// <summary>The type word that names a loose item entity — the only type word this command has; everything else is a prefab id.</summary>
 	internal const string ItemKeyword = "item";
@@ -67,7 +67,7 @@ internal static class WorldSummonParser
 		var typedPrefabId = tokens[next++];
 		if (typedPrefabId.Length == 0)
 		{
-			return Refuse($"No prefab id was given — name the game's own item id or prefab id, e.g. /summon bandage. Usage: {Usage}", out error);
+			return Refuse($"No prefab id was given — name the game's own item id or prefab id, e.g. /summon item bandage. Usage: {Usage}", out error);
 		}
 
 		if (typedPrefabId.IndexOfAny(['{', '}', '[', ']']) >= 0)
@@ -75,18 +75,13 @@ internal static class WorldSummonParser
 			// The state is its own argument here; the attached form is the shape a reader of /give would try.
 			// The correction names the form, not the rejected line, and does not assume the id's family: a bare
 			// id may be an item definition, which needs the type word as well.
-			return Refuse($"The state is its own argument, not attached to the id: /summon <prefabId> [<position>] {{<key>:<value>}} — an item definition also needs the item word, e.g. /summon item bandage player {{Condition:0.5f}}. Usage: {Usage}", out error);
+			return Refuse($"The state is its own argument, not attached to the id: /summon item <itemId> [<position>] {{<key>:<value>}}. Only an item takes state, e.g. /summon item bandage player {{Condition:0.5f}}. Usage: {Usage}", out error);
 		}
 
-		// Both id forms reach the same object on the ITEM half (user direction 2026-10-30): `cu:bandage` and `bandage` name one definition. A prefab id is not an
-		// item definition, so the entity half passes the token through untouched and the game answers "no such prefab" itself.
-		var prefabId = typedPrefabId;
-		if (kind == WorldSummonKind.Item)
+		// Entity prefab ids are passed through to the game, not interpreted as item addresses.
+		if (kind == WorldSummonKind.Item && !ItemDefinitionId.TryParse(typedPrefabId, out _, out var idError))
 		{
-			if (!ItemDefinitionId.TryResolve(typedPrefabId, out prefabId, out var idError))
-			{
-				return Refuse($"{idError} Usage: {Usage}", out error);
-			}
+			return Refuse($"{idError} Usage: {Usage}", out error);
 		}
 
 		var position = WorldSummonPosition.Default;
@@ -108,6 +103,7 @@ internal static class WorldSummonParser
 				return Refuse($"'{tokens[next]}' is not the state — the state is a compound, e.g. {{Condition:0.5f}}. Usage: {Usage}", out error);
 			}
 
+			// Let the adapter distinguish an item missing its type word from an entity that takes no state.
 			if (!ItemStateText.TryParse(tokens[next], out _, out stateText, out error))
 			{
 				return false;
@@ -121,12 +117,12 @@ internal static class WorldSummonParser
 			return Refuse($"Usage: {Usage}", out error);
 		}
 
-		request = new WorldSummonRequest(prefabId, kind, position, stateText);
+		request = new WorldSummonRequest(typedPrefabId, kind, position, stateText);
 		return true;
 	}
 
 	/// <summary>One position token: a native keyword (case-insensitive), or a literal <c>&lt;x&gt;,&lt;y&gt;</c> pair of invariant floats.</summary>
-	private static bool TryParsePosition(string token, out WorldSummonPosition position, out string? error)
+	internal static bool TryParsePosition(string token, out WorldSummonPosition position, out string? error)
 	{
 		position = WorldSummonPosition.Default;
 		error = null;

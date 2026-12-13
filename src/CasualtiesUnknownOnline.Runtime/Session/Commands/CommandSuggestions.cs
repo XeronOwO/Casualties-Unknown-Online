@@ -66,9 +66,10 @@ internal static class CommandSuggestions
 	}
 
 	/// <summary>The command names a bare <c>/</c> prefix completes to, ordered as the help list renders them.</summary>
-	internal static IReadOnlyList<CommandSuggestion> CommandNames(IReadOnlyList<CommandDefinition> commands, string prefix) =>
+	internal static IReadOnlyList<CommandSuggestion> CommandNames(IEnumerable<CommandDefinition> commands, string prefix) =>
 		[.. commands
-			.Where(c => c.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-			.Select(c => new CommandSuggestion(c.Name, CommandSuggestionHint.Command, Args: [c.Name]) { Description = c.Description })
+			.SelectMany(c => c.Aliases.Prepend(c.Name).Select(word => (Word: word, c.Name, c.Description)))
+			.Where(c => c.Word.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+			.Select(c => new CommandSuggestion(c.Word, CommandSuggestionHint.Command, Args: [c.Name]) { Description = c.Description })
 			.OrderBy(c => c.Text, StringComparer.OrdinalIgnoreCase)];
 }

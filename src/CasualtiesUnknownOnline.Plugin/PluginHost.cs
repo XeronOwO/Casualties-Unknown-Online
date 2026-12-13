@@ -306,10 +306,7 @@ internal sealed class PluginHost : MonoBehaviour
 	}
 
 	/// <summary>
-	/// Draws the drag gesture's own label (WHO the item in hand would be used on) while the gesture says a
-	/// release would be a USE. The decision is the adapter's (<see cref="IDragUseCueState"/>), and it is what
-	/// keeps this label from promising a use where the release would give; this method only names the player,
-	/// localizes the sentence and hands it to the adapter's game-styled surface (<see cref="IDragUseCuePresenter"/>).
+	/// Localizes the adapter's preview of a give, a centre action or a local refusal.
 	/// The name is the Online UI's own resolution (the one the member list shows), and the decision is only
 	/// trusted inside a live world with no modal CUO surface up: the tracker is cleared on a scene load and a
 	/// session end, and these guards mean a stale decision cannot draw over a menu or over the modal that
@@ -326,10 +323,29 @@ internal sealed class PluginHost : MonoBehaviour
 			return;
 		}
 
+		var name = _onlineUi.DisplayName(cue.TargetSteamId).Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' ');
 		_dragUseCuePresenter.Show(
-			_localization.Format("cue.use_on", _onlineUi.DisplayName(cue.TargetSteamId)),
+			_localization.Format(DragCueKey(cue.Action), name),
 			Input.mousePosition.x,
 			Input.mousePosition.y);
+	}
+
+	private static string DragCueKey(DragCueAction action)
+	{
+		return action switch
+		{
+			DragCueAction.Give => "cue.give_to",
+			DragCueAction.Store => "cue.store_for",
+			DragCueAction.Wear => "cue.wear_on",
+			DragCueAction.Feed => "cue.feed",
+			DragCueAction.Drink => "cue.drink",
+			DragCueAction.DrawBlood => "cue.draw_blood",
+			DragCueAction.Medical => "cue.medical",
+			DragCueAction.ReadOnly => "cue.read_only",
+			DragCueAction.Unbound => "cue.unbound",
+			DragCueAction.Unavailable => "cue.unavailable",
+			_ => "cue.use_on",
+		};
 	}
 
 	private void OnUnityLogMessage(string message, string stackTrace, LogType type)

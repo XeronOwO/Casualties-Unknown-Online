@@ -1,7 +1,10 @@
+using System;
 using System.Collections;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using HarmonyLib;
 using UnityEngine;
+using Object = UnityEngine.Object;
+using Random = UnityEngine.Random;
 
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
@@ -197,37 +200,48 @@ internal static class TrapStateActions
 		return TrapActionOutcome.Applied;
 	}
 
-	/// <summary>Med station triggered: mark didHeal + sound + Backgroundify
-	/// (MedStationScript.cs:24-27). A LOCAL real body standing in the station
-	/// gets the same treatment as the trigger side's (the laser anim + heal —
-	/// copied from HealBody, MedStationScript.cs:32-61; the station is a shared
-	/// one-shot, both sides' players in it benefit together).
-	///
-	/// The `didHeal` latch IS the fact this row carries (the trigger patch reports
-	/// that rise, TrapMedStationPatch.cs:17-22), and it is written unconditionally
-	/// before anything else, so the verdict stays APPLIED — same rule as the scrap
-	/// eater's gauge, and the opposite of the bio terminal's unlock.</summary>
-	internal static TrapActionOutcome ApplyMedStation(MedStationScript station)
+	/// <summary>TrapMedStationPatch reports the didHeal latch. A checkpoint restores
+	/// the spent station, not a new trigger for whoever happens to stand there.</summary>
+	internal static TrapActionOutcome ApplyMedStation(MedStationScript station, bool liveEvent) =>
+		ConsumeMedStation(station, liveEvent, BackgroundifyMedStation, PlayMedStationEffects);
+
+	private static TrapActionOutcome ConsumeMedStation(MedStationScript station, bool liveEvent,
+		Action<MedStationScript> backgroundify, Action<MedStationScript> playEffects)
 	{
-		if (Traverse.Create(station).Field("didHeal").GetValue<bool>())
+		var didHeal = Traverse.Create(station).Field("didHeal");
+		if (didHeal.GetValue<bool>())
 		{
-			return TrapActionOutcome.AlreadyInState; // already consumed — a duplicate event
+			return TrapActionOutcome.AlreadyInState;
 		}
 
-		Traverse.Create(station).Field("didHeal").SetValue(true);
+		didHeal.SetValue(true);
+		backgroundify(station);
+		if (liveEvent)
+		{
+			playEffects(station);
+		}
+
+		return TrapActionOutcome.Applied;
+	}
+
+	private static void BackgroundifyMedStation(MedStationScript station)
+	{
+		// Layout replay can instantiate the station before MedStationScript.Start caches build.
+		var building = station.GetComponent<BuildingEntity>();
+		if (building != null) // Unity object — ==
+		{
+			building.Backgroundify();
+		}
+	}
+
+	private static void PlayMedStationEffects(MedStationScript station)
+	{
 		Sound.Play("medicalstation", station.transform.position, false, true, null, 1f, 1f, false, false);
-		if (station.build != null) // Unity object — ==
-		{
-			station.build.Backgroundify();
-		}
-
 		var body = PlayerCamera.main != null ? PlayerCamera.main.body : null; // Unity object — ==
 		if (body != null && Vector2.Distance(station.transform.position, body.transform.position) < 2.5f)
 		{
 			station.StartCoroutine(HealAnimation(station, body));
 		}
-
-		return TrapActionOutcome.Applied;
 	}
 
 	/// <summary>Battery charger used: consume the firstTime mp3 gift and replay

@@ -351,11 +351,8 @@ internal sealed class RemotePlayerRenderer(
 			return;
 		}
 
-		// KeyValuePair has no Deconstruct on net48 — iterate entries explicitly.
-		foreach (var entry in _remoteClones)
+		foreach (var (steamId, clone) in _remoteClones)
 		{
-			var steamId = entry.Key;
-			var clone = entry.Value;
 			// == null on the Unity clone: a scene reload destroys it and
 			// reference-comparison (?.) would throw on access.
 			var pos = clone != null ? clone.transform.position : Vector3.zero;

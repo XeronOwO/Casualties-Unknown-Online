@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net48</TargetFramework>
+    <TargetFramework>netstandard2.1</TargetFramework>
     <AssemblyName>CasualtiesUnknownOnline.PinyinSearch.Core</AssemblyName>
     <Product>Pinyin Search Core</Product>
     <Version>0.1.0</Version>
@@ -32,10 +32,6 @@
   <!-- The vendored reading table (26k characters); loaded lazily on first use. -->
   <ItemGroup>
     <EmbeddedResource Include="Search\pinyin_data.txt" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(TargetFramework.TrimEnd(`0123456789`))' == 'net'">
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
   </ItemGroup>
 
 </Project>

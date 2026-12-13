@@ -36,6 +36,11 @@ internal sealed class OnlineUiWindow
 	/// </summary>
 	internal OnlineUiWindowModel? Build(OnlineUiContext ctx, Dictionary<string, Action<OnlineUiIntent>> actions)
 	{
+		if (!_state.Visible || _state.Page != OnlineUiPage.Worlds)
+		{
+			_state.PendingWorldAction = null;
+		}
+
 		if (!_state.Visible)
 		{
 			// A closed window abandons the colour field's half-typed text with it: the field is rebuilt from

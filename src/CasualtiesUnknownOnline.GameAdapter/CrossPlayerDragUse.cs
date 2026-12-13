@@ -305,7 +305,9 @@ internal sealed class CrossPlayerDragUse(GameAdapterDomains domains)
 			return false;
 		}
 
-		if (!LocalUseItemEligibility.IsUseItem(dragItem, domains.LimbUseSemantics, domains.ConsumeSemantics, domains.WearSemantics, domains.SolidFoodSemantics))
+		var family = LocalUseItemEligibility.FamilyOf(dragItem, ItemUseEntry.Inventory, domains.LimbUseSemantics,
+			domains.ConsumeSemantics, domains.WearSemantics, domains.SolidFoodSemantics);
+		if (!LocalUseItemEligibility.CanUseInInventory(dragItem.condition, family))
 		{
 			return false;
 		}
@@ -325,7 +327,7 @@ internal sealed class CrossPlayerDragUse(GameAdapterDomains domains)
 		// the authoritative bag and donor, never by running DrawBlood on a clone.
 		// Injection is refused here and topical belongs to the wound view (decision 246).
 		var doseMl = 0f;
-		switch (LocalUseItemEligibility.FamilyOf(dragItem, ItemUseEntry.Inventory, domains.LimbUseSemantics, domains.ConsumeSemantics, domains.WearSemantics, domains.SolidFoodSemantics))
+		switch (family)
 		{
 			case ItemUseFamily.Drink:
 				var drinker = ResolveDrinkBody(targetSteamId);

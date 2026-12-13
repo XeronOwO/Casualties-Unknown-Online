@@ -84,9 +84,12 @@ public sealed class ResourceLocationCatalog(
 		}
 	}
 
-	public IReadOnlyList<ResourceLocationEntry> Suggest(string prefix)
+	public IReadOnlyList<ResourceLocationEntry> Suggest(string prefix) => Suggest(prefix, null);
+
+	/// <summary>Filter before ranking and limiting so unrelated kinds cannot crowd out the argument's own candidates.</summary>
+	internal IReadOnlyList<ResourceLocationEntry> Suggest(string prefix, Func<ResourceLocationEntry, bool>? eligible)
 	{
-		var entries = Entries;
+		var entries = eligible is null ? Entries : Entries.Where(eligible);
 		var normalized = (prefix ?? string.Empty).Trim().ToLowerInvariant();
 		if (normalized.Length == 0)
 		{

@@ -33,6 +33,8 @@ internal sealed class OnlineUiWindowRowView
 	private const float ColumnShare = 0.8f;
 
 	private readonly float _lineSpacing;
+	private readonly List<Image?> _bands = [];
+	private byte? _shade;
 
 	/// <summary>The row's indent spacer, when it has one (see <see cref="SetIndent"/>).</summary>
 	private LayoutElement? _indent;
@@ -52,13 +54,14 @@ internal sealed class OnlineUiWindowRowView
 	/// (<see cref="OnlineUiRowLayout.LineOwners"/>); empty before the first pass.</summary>
 	internal IReadOnlyList<int> Owners { get; set; } = [];
 
-	internal bool EnsureLines(Transform parent, int count)
+	internal bool EnsureLines(Transform parent, int count, OnlineUiRowModel model)
 	{
 		var changed = false;
 		while (Lines.Count > count)
 		{
 			Object.Destroy(Lines[Lines.Count - 1]);
 			Lines.RemoveAt(Lines.Count - 1);
+			_bands.RemoveAt(_bands.Count - 1);
 			changed = true;
 		}
 
@@ -74,10 +77,53 @@ internal sealed class OnlineUiWindowRowView
 			group.childForceExpandWidth = false;
 			group.childForceExpandHeight = false;
 			Lines.Add(go);
+			_bands.Add(null);
 			changed = true;
 		}
 
+		SetIndent(model.Indent);
+		var shade = OnlineUiWindowLayout.RowShade(model);
+		if (changed || _shade != shade)
+		{
+			_shade = shade;
+			for (var index = 0; index < Lines.Count; index++)
+			{
+				ApplyBand(index, shade);
+			}
+		}
+
 		return changed;
+	}
+
+	// A line can be a setting on one page and empty room on the next. Reuse its background
+	// without making it another layout participant or a pointer target.
+	private void ApplyBand(int index, byte? shade)
+	{
+		var band = _bands[index];
+		if (shade is not { } value)
+		{
+			if (band != null)
+			{
+				band.enabled = false;
+			}
+
+			return;
+		}
+
+		if (band == null)
+		{
+			var rect = OnlineUiSurfaceParts.CreateRect("Row Fill", Lines[index].transform, typeof(Image), typeof(LayoutElement));
+			rect.GetComponent<LayoutElement>().ignoreLayout = true;
+			rect.SetAsFirstSibling();
+			const float edge = OnlineUiControlFactory.FrameBorder;
+			OnlineUiSurfaceParts.Stretch(rect, edge, edge, 0f, 0f);
+			band = rect.GetComponent<Image>();
+			band.raycastTarget = false;
+			_bands[index] = band;
+		}
+
+		band.color = OnlineUiControlFactory.Gray(value);
+		band.enabled = true;
 	}
 
 	/// <summary>Gives a line a height of its own (the page's breathing room) or clears it (-1 = the
@@ -97,7 +143,7 @@ internal sealed class OnlineUiWindowRowView
 	/// spaces inside the first label (a label takes the remaining width and pushes its neighbours to
 	/// the right edge — measured 2026-11-08 on the save-point block).
 	/// </summary>
-	internal void SetIndent(float indent)
+	private void SetIndent(float indent)
 	{
 		if (indent <= 0f)
 		{
@@ -249,6 +295,7 @@ internal sealed class OnlineUiWindowRowView
 		}
 
 		Lines.Clear();
+		_bands.Clear();
 		DestroyElementsFrom(0);
 	}
 }

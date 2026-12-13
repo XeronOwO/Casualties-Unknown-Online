@@ -10,7 +10,7 @@ namespace CasualtiesUnknownOnline.Runtime.Persistence;
 /// §3): UTF-8 without BOM, indented, camelCase names exactly as the document writes
 /// them, cut kinds in the format's kebab-case spelling, non-ASCII left readable.
 /// Floats round-trip because System.Text.Json emits the shortest round-trippable
-/// form — no other numeric handling is configured on purpose.
+/// form. Overflowing literals must also fail when the host parses them as infinity.
 /// </summary>
 internal static class SaveArchiveJson
 {
@@ -39,6 +39,7 @@ internal static class SaveArchiveJson
 			DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
 		};
 		options.Converters.Add(new WorldCutKindJsonConverter());
+		options.Converters.Add(new FiniteSingleJsonConverter());
 		options.MakeReadOnly(populateMissingResolver: true);
 		return options;
 	}
@@ -58,7 +59,19 @@ internal static class SaveArchiveJson
 	}
 
 	/// <summary>Deserializes UTF-8 bytes. Throws <see cref="JsonException"/> when the text is not valid for the target.</summary>
-	internal static T? Deserialize<T>(byte[] utf8) => JsonSerializer.Deserialize<T>(utf8, Options);
+	internal static T? Deserialize<T>(byte[] utf8)
+	{
+		// On Unity Mono the JSON package's System.Memory types and the game's
+		// mscorlib spans have different identities. Stream is common to both.
+		using var stream = new MemoryStream(utf8, writable: false);
+		return JsonSerializer.Deserialize<T>(stream, Options);
+	}
+
+	internal static JsonDocument Parse(byte[] utf8)
+	{
+		using var stream = new MemoryStream(utf8, writable: false);
+		return JsonDocument.Parse(stream);
+	}
 
 	/// <summary>
 	/// True = the object carries every named property. A DTO with defaults cannot
@@ -67,7 +80,7 @@ internal static class SaveArchiveJson
 	/// </summary>
 	internal static bool HasProperties(byte[] utf8, params string[] names)
 	{
-		using var document = JsonDocument.Parse(utf8);
+		using var document = Parse(utf8);
 		if (document.RootElement.ValueKind != JsonValueKind.Object)
 		{
 			return false;

@@ -1,0 +1,231 @@
+using System.Linq;
+using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Data;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Commands;
+using CasualtiesUnknownOnline.Runtime.Session.Content;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
+using CasualtiesUnknownOnline.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+using static CasualtiesUnknownOnline.Tests.Session.CommandConsoleTestSession;
+
+namespace CasualtiesUnknownOnline.Tests.Session;
+
+public class ItemCompletionFlowTests
+{
+	[Fact]
+	public void SummonUsesBareBuildingIdsAndFiltersKindsBeforeLimitingTheCatalog()
+	{
+		var recipes = Enumerable.Range(0, ResourceLocationCatalog.MaxSuggestions)
+			.Select(i => new ResourceLocationEntry(ContentId.Parse($"cu:crate{i}"), ModContentKind.Recipe, "Recipe"));
+		ResourceLocationEntry[] entries = [.. recipes,
+			new(ContentId.Parse("example:cratebox"), ModContentKind.Building, "Storage"),
+			new(ContentId.Parse("example:item"), ModContentKind.Building, "Reserved"),
+			new(ContentId.Parse("cu:cratesupply"), ModContentKind.Item, "Supply"),
+			new(ContentId.Parse("cu:cursor"), ModContentKind.Item, "Cursor")];
+		var (host, _) = CreateSession(services => services.AddSingleton<IResourceLocationSource>(new StubResourceSource(entries)));
+		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
+
+		foreach (var prefix in new[] { "crate", "example:c", "Stor" })
+		{
+			var prefab = Assert.Single(completion.Suggest("/summon " + prefix));
+			Assert.Equal("cratebox", prefab.Text);
+			Assert.True(WorldSummonParser.TryParse([prefab.Text, "player"], out var request, out var error), error);
+			Assert.Equal(WorldSummonKind.Entity, request.Kind);
+			Assert.Equal("cratebox", request.PrefabId);
+		}
+
+		Assert.Single(completion.Suggest("/summon "), candidate => candidate.Text == "item");
+		Assert.Empty(completion.Suggest("/summon cu:player"));
+		Assert.Contains(completion.Suggest("/summon medcrate \"\""), candidate => candidate.Text == "player");
+		Assert.Empty(completion.Suggest("/summon medcrate player {"));
+		Assert.Empty(completion.Suggest("/summon item cratebox{} "));
+		Assert.Empty(completion.Suggest("/summon item cu: "));
+		Assert.Equal("cu:cratesupply", Assert.Single(completion.Suggest("/summon item crate")).Text);
+		Assert.Equal("cu:cratesupply", Assert.Single(completion.Suggest("/give crate")).Text);
+		Assert.DoesNotContain(completion.Suggest("/give cu:cursor"), candidate => candidate.Text == "cu:cursor");
+		Assert.Empty(completion.Suggest("/give cursor "));
+	}
+
+	[Fact]
+	public void ItemIdsOccupyDifferentArgumentsForGiveAndSummon()
+	{
+		var (host, _) = CreateSession(services => services.AddSingleton<IResourceLocationSource>(new StubResourceSource(
+			new ResourceLocationEntry(ContentId.Parse("cu:widget"), ModContentKind.Item, "Widget"),
+			new ResourceLocationEntry(ContentId.Parse("cu:widgetrecipe"), ModContentKind.Recipe, "Recipe"))));
+		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
+
+		foreach (var line in new[] { "/give wid", "/give @s wid", "/summon item wid" })
+		{
+			Assert.Equal("cu:widget", Assert.Single(completion.Suggest(line)).Text);
+		}
+
+		Assert.Equal("item", Assert.Single(completion.Suggest("/summon it")).Text);
+		Assert.Empty(completion.Suggest("/summon wid"));
+		Assert.DoesNotContain(completion.Suggest("/summon item waterbottle"), candidate => candidate.Text.EndsWith("{"));
+		Assert.Contains(completion.Suggest("/summon item waterbottle "), candidate => candidate.Text == "{");
+		Assert.Contains(completion.Suggest("/summon item cu:waterbottle player {Li"), candidate => candidate.Text == "{Liquids:");
+		Assert.Empty(completion.Suggest("/summon item waterbottle missing {Li"));
+	}
+
+	[Fact]
+	public void ModItemCompletionKeepsTheNamespaceButLooksUpTheBarePrefabForState()
+	{
+		var (host, _) = CreateSession();
+		var store = host.Services.GetRequiredService<ModContentStore>();
+		store.Add("test.flasks", "flasks", new ModItemDefinition { Id = FakeItemState.WaterBottle });
+		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
+
+		var give = Assert.Single(completion.Suggest("/give @s flasks:wa")).Text;
+		var summon = Assert.Single(completion.Suggest("/summon item flasks:wa")).Text;
+		Assert.Equal("flasks:waterbottle", give);
+		Assert.Equal(give, summon);
+		Assert.Equal(give + "{Liquids:", Assert.Single(completion.Suggest("/give @s " + give + "{Li")).Text);
+		Assert.Equal("{Liquids:", Assert.Single(completion.Suggest("/summon item " + summon + " player {Li")).Text);
+		Assert.Equal("slot", Assert.Single(completion.Suggest("/give " + give + " ")).Text);
+		Assert.Contains(completion.Suggest("/summon item " + summon + " "), candidate => candidate.Text == "player");
+		Assert.Empty(completion.Suggest("/give unknown:waterbottle{Li"));
+		Assert.Empty(completion.Suggest("/summon item unknown:waterbottle {Li"));
+		Assert.Empty(completion.Suggest("/give cu:waterbottle "));
+		Assert.Empty(completion.Suggest("/summon item cu:waterbottle "));
+
+		// A second owner makes the bare game-table key ambiguous, including for an already typed id.
+		store.Add("test.other", "other", new ModItemDefinition { Id = FakeItemState.WaterBottle });
+		Assert.Empty(completion.Suggest("/give flasks:wa"));
+		Assert.Empty(completion.Suggest("/summon item other:wa"));
+		Assert.Empty(completion.Suggest("/give " + give + "{Li"));
+		Assert.Empty(completion.Suggest("/summon item other:waterbottle {Li"));
+		Assert.Empty(completion.Suggest("/give " + give + " "));
+		Assert.Empty(completion.Suggest("/summon item " + summon + " "));
+		Assert.Empty(completion.Suggest("/give waterbottle{Li"));
+		Assert.Empty(completion.Suggest("/summon item waterbottle {Li"));
+		Assert.Empty(completion.Suggest("/give waterbottle "));
+		Assert.Empty(completion.Suggest("/summon item waterbottle "));
+	}
+
+	[Fact]
+	public void TabCompletesNestedValuesAndSeparatorsUntilTheParserAcceptsTheItem()
+	{
+		var (host, _) = CreateSession();
+		var session = new ConsoleInputSession(host.Services.GetRequiredService<ICommandControl>(), host.Services.GetRequiredService<ICommandCompletionSource>());
+		session.Open();
+		session.SetInput("/give @p waterbottle{Condition:0.5, Li");
+		Assert.Equal("Liquids:", Assert.Single(session.LiveSuggestions).DisplayText);
+		Assert.True(session.CycleCompletion()); // Liquids:
+		Assert.True(session.CycleCompletion()); // [
+		Assert.True(session.CycleCompletion()); // {
+		Assert.True(session.CycleCompletion()); // LiquidId:
+		session.InsertText("'wa");
+		Assert.True(session.CycleCompletion());
+		Assert.True(session.CycleCompletion()); // ,Amount:
+		Assert.Equal("""/give @p waterbottle{Condition:0.5, Liquids:[{LiquidId:"water",Amount:""", session.Input);
+		session.InsertText("250f");
+		Assert.True(session.CycleCompletion()); // }
+		Assert.Contains(session.LiveSuggestions, candidate => candidate.Text.EndsWith(",{"));
+		Assert.True(session.CycleCompletion()); // ]
+		Assert.DoesNotContain(session.LiveSuggestions, candidate => candidate.Text.EndsWith(",Condition:"));
+		session.AcceptSuggestion(Assert.Single(session.LiveSuggestions, candidate => candidate.Text.EndsWith(",Favourited:")));
+		Assert.True(session.CycleCompletion()); // true
+		Assert.True(session.CycleCompletion()); // }
+
+		Assert.True(ItemGiveParser.TryParse([.. CommandLineTokenizer.Tokenize(session.Input).Skip(1).Select(t => t.Unquoted)], out var request, out var error), error);
+		Assert.Equal("""{Condition:0.5d,Liquids:[{LiquidId:"water",Amount:250f}],Favourited:true}""", request.StateText);
+	}
+
+	[Theory]
+	[InlineData("{Liquids:[", "]")]
+	[InlineData("{Favourited:true, ", "}")]
+	[InlineData("{Liquids:[{LiquidId:'water', Amount:3},", "]")]
+	public void EmptyOrTrailingCommaCanCloseWithoutInventingAnEntry(string text, string closing)
+	{
+		var schema = FakeItemState.DefinitionSchema(FakeItemState.WaterBottle)!;
+		Assert.True(SnbtCompletion.TryFragments(text, schema.Root, out var prefix, out var fragments));
+		Assert.Equal(text, prefix);
+		Assert.Contains(fragments, fragment => fragment.Text == closing);
+	}
+
+	[Theory]
+	[InlineData("{Condition:1,Condition:1,")]
+	[InlineData("{Condition:,F")]
+	[InlineData("{Condition:1e")]
+	[InlineData("{Liquids:[{LiquidId:'water'}]")]
+	[InlineData("{Liquids:[{LiquidId:'water',Amount:3]")]
+	[InlineData("{Favourited:tr,")]
+	public void MalformedStateNeverAdvancesToTheNextKey(string text)
+	{
+		var schema = FakeItemState.DefinitionSchema(FakeItemState.WaterBottle)!;
+		SnbtCompletion.TryFragments(text, schema.Root, out _, out var fragments);
+		Assert.Empty(fragments);
+	}
+
+	[Fact]
+	public void ShallowMergeRequiresNestedReplacementsButGiveOverlaysFields()
+	{
+		var schema = FakeItemState.DefinitionSchema(FakeItemState.LargeBattery)!;
+		const string text = "{Components:{BatteryItem:{charge:1";
+		Assert.True(SnbtCompletion.TryFragments(text, schema.Root, out _, out var give));
+		Assert.Contains(give, fragment => fragment.Text == "}");
+		Assert.True(SnbtCompletion.TryFragments(text, schema.Root, out _, out var merge, SnbtCompletion.Mode.Merge));
+		Assert.Equal(",on:", Assert.Single(merge).Text);
+		Assert.True(SnbtCompletion.TryFragments(text + ",on:true}}", schema.Root, out _, out var done, SnbtCompletion.Mode.Merge));
+		Assert.Contains(done, fragment => fragment.Text == "}");
+	}
+
+	[Fact]
+	public void DottedComponentNamesStayOnePathSegment()
+	{
+		Assert.True(SnbtParser.TryParse("{Components:{'Example.Device':{enabled:true}}}", out var document, out _));
+		var component = Assert.Single(ItemDataPathCompletion.Suggest(document, "Components.Exam", false));
+		Assert.True(component.IsDataPath);
+		Assert.Equal("Components.\"Example.Device\"", component.Text);
+		var field = Assert.Single(ItemDataPathCompletion.Suggest(document, component.Text + ".en", false));
+		Assert.True(NbtPathParser.TryParse(field.Text, out var path, out _));
+		Assert.True(SnbtTree.TryResolve(document, path, out var value, out _));
+		Assert.Equal(new SnbtBool(true), value);
+	}
+
+	[Fact]
+	public void DataOffersRealPathsAndTypeAppropriateOperationsOnly()
+	{
+		var (host, guest) = CreateSession();
+		var bottle = new CharacterItemMsg
+		{
+			InstanceId = 4101,
+			ItemId = FakeItemState.WaterBottle,
+			SlotIndex = 1,
+			Condition = 1f,
+			Liquids = [new LiquidStackMsg { LiquidId = "water", Amount = 250f }],
+		};
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.True(kernel.TrySpawnCarried(HostId, bottle.InstanceId, bottle.ItemId, bottle, out _, out _));
+		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
+		string[] Words(string args) => [.. completion.Suggest("/data " + args).Select(s => s.Text)];
+
+		Assert.Contains("cursor", Words("get "));
+		Assert.Contains("slot", Words("get @s "));
+		Assert.Contains("Liquids[0]", Words("get id 4101 Liquids["));
+		Assert.Contains("Liquids[-1].Amount", Words("get id 4101 Liquids[-1].A"));
+		Assert.Contains("Liquids.[-1].Amount", Words("get id 4101 Liquids.[-1].A"));
+		Assert.Empty(Words("get id 4101 Liquids[-2]."));
+		Assert.Empty(Words("get id 4101 Liquids[]."));
+		Assert.Empty(Words("get id 4101 Liquids[1]."));
+		Assert.Equal(["Liquids[0]"], Words("remove id 4101 "));
+		Assert.Equal(["set"], Words("modify id 4101 Favourited "));
+		Assert.Equal(["true", "false"], Words("modify id 4101 Favourited set "));
+		Assert.Equal(["set", "merge"], Words("modify id 4101 Liquids[0] "));
+		Assert.Equal(["set", "append", "prepend", "insert"], Words("modify id 4101 Liquids "));
+		Assert.Equal(["0", "1"], Words("modify id 4101 Liquids insert "));
+		Assert.Empty(Words("modify id 4101 Liquids insert 2 {"));
+		Assert.Contains("{LiquidId:", Words("modify id 4101 Liquids insert 0 {"));
+		Assert.Contains("[{Amount:", Words("modify id 4101 Liquids set [{Am"));
+		Assert.Contains("\"water\"", Words("modify id 4101 Liquids[0].LiquidId set wa"));
+		Assert.Contains("{", Words("merge id 4101 "));
+		Assert.Empty(Words("merge id 4101 extra {"));
+		Assert.Empty(Words("modify id 4101 Liquids[5].Amount "));
+		Assert.Empty(Words("modify id 4101 Favourited append "));
+		Assert.Empty(guest.Services.GetRequiredService<ICommandCompletionSource>().Suggest("/data modify "));
+	}
+}

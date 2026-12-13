@@ -4,12 +4,13 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
-    <!-- BepInEx 5 line (net48-compatible) -->
+    <!-- Compile against the Standard assets; BepInEx 5 supplies these at runtime. -->
     <PackageVersion Include="BepInEx.Analyzers" Version="1.0.8" />
     <PackageVersion Include="BepInEx.Core" Version="5.4.21" />
     <PackageVersion Include="BepInEx.PluginInfoProps" Version="2.1.0" />
+    <PackageVersion Include="HarmonyX" Version="2.9.0" />
 
-    <!-- Microsoft.Extensions 3.1.x is the net48-compatible line -->
+    <!-- Shared with third-party mods via Abstractions. Change this set together. -->
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="3.1.32" />
     <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="3.1.32" />
     <PackageVersion Include="Microsoft.Extensions.Logging" Version="3.1.32" />
@@ -18,28 +19,26 @@
 
     <!-- Misc / wire / mapping -->
     <PackageVersion Include="Mapster" Version="6.0.0" />
-    <!-- The test output must carry this signed package copy instead of the game's
-         own: the game ships a delay-signed Newtonsoft.Json, and the .NET Framework
-         test host refuses it with 0x80131045 while Mapster scans the mapped
-         members' attributes. Identical identity (13.0.0.0, 30ad4fe6b2a6aeed), so
-         binding is unchanged — only the signature becomes verifiable. -->
+    <PackageVersion Include="Microsoft.CSharp" Version="4.7.0" />
+    <!-- Test host only: Mapster reads game attributes from Newtonsoft.Json. -->
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.3" />
     <!-- tools/CasualtiesUnknownOnline.ContractTool: assembly metadata read
          (snapshot) and write (test fixtures) without loading or executing the
          target assembly. Never referenced by the plugin. -->
     <PackageVersion Include="Mono.Cecil" Version="0.11.6" />
 
-    <!-- tools/acceptance/host: the acceptance host draws a client's window to a PNG for the rows judged
-         from a frame (successor of the deleted capture-window.ps1). Windows-only, as the tool itself is. -->
-    <PackageVersion Include="System.Drawing.Common" Version="8.0.0" />
-    <PackageVersion Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" />
     <PackageVersion Include="protobuf-net" Version="3.4.21" />
 
-    <!-- The world archive format's serializer (docs/architecture/save-archive-format.md
-         §3.4). 8.0.x is the last line shipping the net462 assembly. Its BCL
-         support DLLs (System.Text.Encodings.Web, System.Memory, …) flow
-         transitively; tools/deploy.ps1 copies them beside the plugin. -->
+    <!-- World archive format (docs/architecture/save-archive-format.md §3.4). -->
     <PackageVersion Include="System.Text.Json" Version="8.0.5" />
+
+    <!-- Runtime companions for the Standard 2.0 builds of JSON and Mapster on Unity Mono. -->
+    <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="8.0.0" />
+    <PackageVersion Include="System.Memory" Version="4.6.3" />
+    <PackageVersion Include="System.Buffers" Version="4.6.1" />
+    <PackageVersion Include="System.Numerics.Vectors" Version="4.6.1" />
+    <PackageVersion Include="System.Reflection.Emit" Version="4.7.0" />
+    <PackageVersion Include="System.Reflection.Emit.ILGeneration" Version="4.7.0" />
 
     <!-- Test tooling -->
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />

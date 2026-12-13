@@ -156,6 +156,7 @@ public static class GameAdapterComposition
 		// which resolves the action the item's OWNER registered through
 		// IModItemActions, on the client the gesture was performed on.
 		services.AddSingleton<GameAdapterItemContentProvider>();
+		services.AddSingleton<IInjectedItemQuery>(p => p.GetRequiredService<GameAdapterItemContentProvider>());
 		services.AddSingleton<IContentBindingProvider>(p => p.GetRequiredService<GameAdapterItemContentProvider>());
 		services.AddSingleton<ICuoService>(p => p.GetRequiredService<GameAdapterItemContentProvider>());
 		// The crafting-quality vocabulary the recipe provider validates a

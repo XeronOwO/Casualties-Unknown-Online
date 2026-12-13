@@ -3,7 +3,7 @@
 Builds the CUO solution and deploys the plugin into the game's BepInEx/plugins/CasualtiesUnknownOnline/ folder.
 
 .DESCRIPTION
-Deploys all build-output DLLs (plugin, Runtime, Abstractions, Microsoft.Extensions.*,
+Deploys the plugin's runtime DLLs (plugin, Runtime, Abstractions, Microsoft.Extensions.*,
 System.*) plus Steamworks.NET.dll and steam_api64.dll from references/ into
 <game>/BepInEx/plugins/CasualtiesUnknownOnline/. Refuses to run while the game is running.
 
@@ -38,8 +38,7 @@ $ErrorActionPreference = "Stop"
 # tools/deploy.ps1 — the repo root is one level up.
 $RepoRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 
-$PluginOut = Join-Path $RepoRoot "src\CasualtiesUnknownOnline.Plugin\bin\Debug\net48"
-$AcceptanceOut = Join-Path $RepoRoot "src\CasualtiesUnknownOnline.Acceptance\bin\Debug\net48"
+. (Join-Path $PSScriptRoot 'plugin-files.ps1')
 
 if ([string]::IsNullOrWhiteSpace($GameDir)) {
     Write-Error "Game directory not specified. Pass -GameDir or set the CUO_GAME_DIR environment variable."
@@ -98,140 +97,58 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
-$targetDir = Join-Path $GameDir "BepInEx\plugins\CasualtiesUnknownOnline"
-New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
-
+# Resolve the whole deployment before writing to the game. A missing satellite
+# assembly must not leave a mod built against an older Abstractions contract.
+$satelliteFiles = @{}
 if ($Packed) {
-    # The single-file package: pack this build, then leave ONLY the packed plugin and the native Steam runtime
-    # in the folder. Every other file there is a leftover of the loose deployment and is removed one level deep.
-    $packOut = Join-Path $RepoRoot "bin\packed"
-    if (Test-Path -LiteralPath $packOut) {
-        Get-ChildItem -LiteralPath $packOut -File | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
+    $packOut = Join-Path (Get-CuoProjectOutput 'Plugin') 'packed'
+    & (Join-Path $PSScriptRoot 'package-single-file.ps1') -GameDir $GameDir -OutputDir $packOut
+    if ($LASTEXITCODE -ne 0) { throw 'Packing failed.' }
+    $pluginFiles = @{
+        'CasualtiesUnknownOnline.dll' = Get-CuoRequiredFile $packOut 'CasualtiesUnknownOnline.dll'
+        'steam_api64.dll' = Get-CuoRequiredFile (Join-Path $RepoRoot 'references') 'steam_api64.dll'
     }
-    & (Join-Path $RepoRoot "tools\package-single-file.ps1") -GameDir $GameDir -OutputDir $packOut
-    if ($LASTEXITCODE -ne 0) {
-        Write-Error "Packing failed."
-        exit $LASTEXITCODE
+} else {
+    $pluginFiles = Get-CuoPluginFiles -Acceptance:$Acceptance
+    foreach ($mod in (& (Join-Path $PSScriptRoot 'bundled-mods.ps1') | Where-Object { $_.Deploy })) {
+        $satelliteFiles[$mod.Folder] = Get-CuoModFiles $mod
     }
-    $packedDll = Join-Path $packOut "CasualtiesUnknownOnline.dll"
-    if (-not (Test-Path -LiteralPath $packedDll)) {
-        Write-Error "The packer produced no CasualtiesUnknownOnline.dll in $packOut."
-        exit 1
-    }
-    Copy-Item -LiteralPath $packedDll -Destination (Join-Path $targetDir "CasualtiesUnknownOnline.dll") -Force
-    $steamApi = Join-Path $RepoRoot "references\steam_api64.dll"
-    if (-not (Test-Path -LiteralPath $steamApi)) {
-        Write-Error "Missing source: $steamApi"
-        exit 1
-    }
-    Copy-Item -LiteralPath $steamApi -Destination (Join-Path $targetDir "steam_api64.dll") -Force
-    $expected = @("CasualtiesUnknownOnline.dll", "steam_api64.dll")
-    Get-ChildItem -LiteralPath $targetDir -File |
-        Where-Object { $expected -notcontains $_.Name } |
-        ForEach-Object {
-            Remove-Item -LiteralPath $_.FullName -Force
-            Write-Host "  removed loose $($_.Name)"
-        }
-    Write-Host "Deployed CUO (packed) to $targetDir"
-    Write-Host "  packed artifact: $((Get-Item -LiteralPath (Join-Path $targetDir 'CasualtiesUnknownOnline.dll')).Length) bytes, plus the native steam_api64.dll"
-    exit 0
 }
 
-# Assemblies owned by the game's own BepInEx install (BepInEx/core) — never
-# deploy our copies (version conflicts). BepInEx.Core.targets already keeps
-# these out of build output; the list is a safety net against package layout changes.
-$bepinexOwned = @(
-    "BepInEx.dll", "BepInEx.Harmony.dll",
-    "Mono.Cecil.dll", "0Harmony.dll",
-    "MonoMod.RuntimeDetour.dll", "MonoMod.Utils.dll"
-)
-
-# Build-output DLLs: plugin + Runtime + Abstractions + Microsoft.Extensions.*
-# + System.* (normal NuGet packages, required in the game's Mono runtime).
-$dlls = Get-ChildItem -LiteralPath $PluginOut -Filter *.dll |
-    Where-Object { $bepinexOwned -notcontains $_.Name }
-if (-not $dlls) {
-    Write-Error "No DLLs found in $PluginOut — build produced nothing?"
-    exit 1
-}
-foreach ($dll in $dlls) {
+New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
+foreach ($name in ($pluginFiles.Keys | Sort-Object)) {
     try {
-        Copy-Item -LiteralPath $dll.FullName -Destination (Join-Path $targetDir $dll.Name) -Force
+        Copy-Item -LiteralPath $pluginFiles[$name] -Destination (Join-Path $targetDir $name) -Force
     } catch {
-        Write-Error "Failed to deploy $($dll.Name) — the target is locked, so the game (or a leftover instance, or a scanner) is holding it. Close the game and retry."
+        Write-Error "Failed to deploy $name. Check for locked DLLs or a running game: $_"
         exit 1
     }
-    Write-Host "  deployed $($dll.Name)"
-}
-
-# The acceptance channel: one assembly, deployed only when this run asks for it. Production installs must not carry it —
-# it exists so a batch can answer the game's own input queries from staged values, and nothing the player sees uses it.
-$acceptanceDll = Join-Path $AcceptanceOut "CasualtiesUnknownOnline.Acceptance.dll"
-$acceptanceTarget = Join-Path $targetDir "CasualtiesUnknownOnline.Acceptance.dll"
-if ($Acceptance) {
-    if (-not (Test-Path -LiteralPath $acceptanceDll)) {
-        Write-Error "Acceptance channel not built: $acceptanceDll — build the solution first."
-        exit 1
-    }
-    Copy-Item -LiteralPath $acceptanceDll -Destination $acceptanceTarget -Force
-    Write-Host "  deployed CasualtiesUnknownOnline.Acceptance.dll (batch channel)"
-} elseif (Test-Path -LiteralPath $acceptanceTarget) {
-    Remove-Item -LiteralPath $acceptanceTarget -Force
-    Write-Host "  removed the batch channel CasualtiesUnknownOnline.Acceptance.dll (production install)"
-}
-
-# Steamworks.NET + steam_api64 are not NuGet packages — from references/.
-foreach ($name in @("Steamworks.NET.dll", "steam_api64.dll")) {
-    $source = Join-Path $RepoRoot "references\$name"
-    if (-not (Test-Path $source)) {
-        Write-Error "Missing source: $source — copy it into references/ per references/README.md."
-        exit 1
-    }
-    Copy-Item -LiteralPath $source -Destination (Join-Path $targetDir $name) -Force
     Write-Host "  deployed $name"
 }
 
-# Keep the plugin directory in sync with the current build: remove stale DLLs
-# from older dependency versions so the Mono loader can never accidentally bind
-# a file that is no longer part of the resolved graph (e.g. 10.x-era
-# Microsoft.Extensions leftovers after a 3.1.x rollback).
-$expectedNames = @($dlls.Name) + @("Steamworks.NET.dll", "steam_api64.dll", "CasualtiesUnknownOnline.Acceptance.dll")
+# Also remove the batch-only channel when returning to a production install.
 $stale = Get-ChildItem -LiteralPath $targetDir -Filter *.dll -File |
-    Where-Object { $expectedNames -notcontains $_.Name }
+    Where-Object { -not $pluginFiles.ContainsKey($_.Name) }
 foreach ($file in $stale) {
     Remove-Item -LiteralPath $file.FullName -Force
     Write-Host "  removed stale $($file.Name)"
 }
 
-# Satellite mods live in their OWN plugin folders and compile against Abstractions, so a stale copy is a mod that refuses to load with a
-# MissingMethodException on the contract it was built for. Until this list existed, `deploy` meant "the main plug-in" and the mods drifted a day behind
-# the contract (user report 2026-10-25: cuo.music and cuo.recursivecrafting both failed to load while pinyin, built the same day as the contract,
-# worked). Each entry is: built assembly -> the folder the game loads it from; the timestamp is printed so a stale copy is visible in the deploy log.
-$satelliteMods = & (Join-Path $PSScriptRoot 'bundled-mods.ps1') | Where-Object { $_.Deploy }
+if ($Packed) {
+    Write-Host "Deployed CUO (packed) to $targetDir"
+    exit 0
+}
 
-foreach ($mod in $satelliteMods) {
-    # Each mod is its own project, so its build output is its own bin directory — not the plug-in's.
-    $modBuildDir = Join-Path $RepoRoot "src\CasualtiesUnknownOnline.$($mod.Project)\bin\Debug\net48"
-    $modOut = Join-Path $modBuildDir ($mod.Assemblies[0])
-    if (-not (Test-Path -LiteralPath $modOut)) {
-        Write-Host "  skipped satellite mod $($mod.Folder): $($mod.Assemblies[0]) was not built in this run"
-        continue
-    }
-
-    $modDir = Join-Path $GameDir "BepInEx\plugins\$($mod.Folder)"
+foreach ($folder in $satelliteFiles.Keys) {
+    $modDir = Join-Path $GameDir "BepInEx\plugins\$folder"
     if (-not (Test-Path -LiteralPath $modDir)) {
         New-Item -ItemType Directory -Path $modDir | Out-Null
     }
 
-    foreach ($assembly in $mod.Assemblies) {
-        $source = Join-Path $modBuildDir $assembly
-        if (-not (Test-Path -LiteralPath $source)) {
-            Write-Error "Missing satellite mod assembly: $source"
-            exit 1
-        }
-
+    foreach ($assembly in $satelliteFiles[$folder].Keys) {
+        $source = $satelliteFiles[$folder][$assembly]
         Copy-Item -LiteralPath $source -Destination (Join-Path $modDir $assembly) -Force
-        Write-Host "  deployed $($mod.Folder)/$assembly ($((Get-Item -LiteralPath $source).LastWriteTime.ToString('MM-dd HH:mm')))"
+        Write-Host "  deployed $folder/$assembly ($((Get-Item -LiteralPath $source).LastWriteTime.ToString('MM-dd HH:mm')))"
     }
 }
 

@@ -203,7 +203,7 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 			// Only a world that actually carries a snapshot is continuable: a folder
 			// created by a run that never cut anything has nothing to restore, and
 			// offering it would both fail the entry and hide the world behind it.
-			var worlds = _repository.ListWorlds();
+			var worlds = _repository.ListWorlds(repairIndex: _session.Role != SessionRole.Guest);
 			var withSnapshot = worlds.Where(world => _repository.HasSnapshot(world.WorldId)).ToList();
 			if (withSnapshot.Count == 0)
 			{

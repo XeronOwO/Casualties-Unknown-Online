@@ -33,6 +33,13 @@ co-op the choice must be one member's choice applied to a host-owned world.
   while the host is elsewhere or dead. One late-frame pass shows the host panel or keeps the guest panel closed.
   The host's Continue button rechecks the share and invokes native progression, which still checks that the world is ready.
   Solo play uses the game's local-height rule. The Heart, surface and lab own their own transitions.
+- **Arriving at the floor is local, even when the panel is already open or never appears.** In 1.0.2,
+  `reversing/release-1.0.2/Assembly-CSharp/WorldGeneration.cs:1138-1171` uses `!this.savePanel.activeSelf` to detect
+  arrival, sets `forceWalk` only when `allowlayerendmovement` is off and checks `LIGHTFOOTED`. On ordinary co-op layers,
+  `GameAdapter/Patches/WorldGenerationPanelVisibilityPatch.cs` gives these native checks a separate `LocalArrival`
+  state. A host arriving after the group threshold still takes the same movement rule; a guest staying below the line
+  does not replay arrival every frame. The native upward crossing rearms the trigger. Death, a new local body, a new
+  world or layer, generation and session teardown discard it. This state never travels and never grants a choice.
 - **Either player can repair the ordinary drill pod for the team.** Native `DrillPod.OnUse` selects a carried
   `drillrepairkit` through `Body.FindByIdThorough`. In co-op the host commits that kit's consumption and that exact
   pod's working state together. A second use does not spend another kit. The same-layer save keeps the repair of a

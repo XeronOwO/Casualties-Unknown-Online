@@ -247,12 +247,17 @@ public class RemoteMedicalLocalOnlyControlsTests
 		try
 		{
 			var resolved = module.ResolveMember(token);
-			return $"{resolved.DeclaringType?.Name}::{resolved.Name}";
+			if (resolved is not null)
+			{
+				return $"{resolved.DeclaringType?.Name}::{resolved.Name}";
+			}
 		}
 		catch (ArgumentException)
 		{
-			return $"token 0x{token:X8}";
+			// Some operands are metadata tokens that do not name a member.
 		}
+
+		return $"token 0x{token:X8}";
 	}
 
 	private static string[] DeclaredSurfaces()

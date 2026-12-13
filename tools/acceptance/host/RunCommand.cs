@@ -137,7 +137,7 @@ internal static class RunCommand
 
 		launchWatch.Stop();
 
-		var suiteDll = Path.Combine(project, "bin", "Debug", "net8.0", "CasualtiesUnknownOnline.AcceptanceSuite.dll");
+		var suiteDll = Path.Combine(project, "bin", "Debug", "net10.0", "CasualtiesUnknownOnline.AcceptanceSuite.dll");
 		if (!File.Exists(suiteDll))
 		{
 			Console.Error.WriteLine($"the suite was built but {suiteDll} is missing");

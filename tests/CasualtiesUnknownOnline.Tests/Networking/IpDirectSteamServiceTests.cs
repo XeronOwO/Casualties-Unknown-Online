@@ -13,6 +13,7 @@ namespace CasualtiesUnknownOnline.Tests.Networking;
 /// synthetic lobby membership and custom display-name lookup.
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(LoopbackCollection.Name)]
 public class IpDirectSteamServiceTests : IDisposable
 {
 	private readonly IpDirectTransport _hostTransport;

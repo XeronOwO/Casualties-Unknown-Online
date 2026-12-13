@@ -239,11 +239,7 @@ public class SourceShapeGateTests
 
 		foreach (var package in doc.Descendants().Where(e => e.Name.LocalName == "PackageReference"))
 		{
-			var name = package.Attribute("Include")?.Value;
-			if (name is not "Microsoft.NETFramework.ReferenceAssemblies")
-			{
-				failures.Add($"GameState.csproj has forbidden PackageReference: {name}");
-			}
+			failures.Add($"GameState.csproj has forbidden PackageReference: {package.Attribute("Include")?.Value}");
 		}
 
 		foreach (var reference in doc.Descendants().Where(e => e.Name.LocalName == "Reference"))
@@ -410,28 +406,29 @@ public class SourceShapeGateTests
 	}
 
 	[Fact]
-	public void MicrosoftExtensionsPinnedToNet48CompatibleLine()
+	public void GameAndToolTargetsAndSharedModDependencies()
 	{
-		var failures = new List<string>();
-		var centralPackagesPath = RepositoryPaths.File("Directory.Packages.props");
-		var doc = XDocument.Load(centralPackagesPath);
-
-		foreach (var package in doc.Descendants().Where(e => e.Name.LocalName == "PackageVersion"))
+		var solution = XDocument.Load(RepositoryPaths.File("CasualtiesUnknownOnline.slnx"));
+		var projects = solution.Descendants("Project").Select(p => p.Attribute("Path")!.Value).ToArray();
+		Assert.True(projects.Count(p => p.StartsWith("src/", StringComparison.Ordinal)) >= 15);
+		Assert.True(projects.Length >= 20);
+		foreach (var path in projects)
 		{
-			var id = package.Attribute("Include")?.Value;
-			if (id is null || !id.StartsWith("Microsoft.Extensions", StringComparison.Ordinal))
-			{
-				continue;
-			}
-
-			var version = package.Attribute("Version")?.Value;
-			if (version is null || !version.StartsWith("3.1.", StringComparison.Ordinal))
-			{
-				failures.Add($"{Relative(centralPackagesPath)}: {id} {version} must use the net48-compatible Microsoft.Extensions 3.1.x line (architecture blueprint §5)");
-			}
+			var project = XDocument.Load(RepositoryPaths.File(path));
+			var expected = path.StartsWith("src/", StringComparison.Ordinal) ? "netstandard2.1"
+				: path.StartsWith("tools/acceptance/host/", StringComparison.Ordinal) ? "net10.0-windows" : "net10.0";
+			Assert.True(project.Descendants("TargetFramework").SingleOrDefault()?.Value == expected, $"{path} must target {expected}");
+			Assert.Empty(project.Descendants("TargetFrameworks"));
+			Assert.DoesNotContain(project.Descendants("Reference"), r => r.Attribute("Include")?.Value is "netstandard" or "0Harmony" or "System.IO.Compression");
 		}
 
-		Assert.True(failures.Count == 0, "Microsoft.Extensions net48 compatibility gate failed" + Environment.NewLine + string.Join(Environment.NewLine, failures));
+		var packages = XDocument.Load(RepositoryPaths.File("Directory.Packages.props")).Descendants("PackageVersion")
+			.ToDictionary(p => p.Attribute("Include")!.Value, p => p.Attribute("Version")!.Value);
+		Assert.DoesNotContain("Microsoft.NETFramework.ReferenceAssemblies", packages.Keys);
+		Assert.Equal("2.9.0", packages["HarmonyX"]);
+		var shared = packages.Where(p => p.Key.StartsWith("Microsoft.Extensions.", StringComparison.Ordinal)).ToArray();
+		Assert.True(shared.Length >= 5);
+		Assert.Equal("3.1.32", Assert.Single(shared.Select(p => p.Value).Distinct()));
 	}
 
 	/// <summary>The matcher's own contract, so a later edit cannot narrow the scan silently (the reviewer probed exactly these shapes against the first version, which missed three of them).</summary>

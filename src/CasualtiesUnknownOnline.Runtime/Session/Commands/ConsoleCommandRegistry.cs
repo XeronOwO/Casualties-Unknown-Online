@@ -65,7 +65,8 @@ public sealed class ConsoleCommandRegistry
 				attribute.Gate,
 				attribute.Usage,
 				attribute.ArgumentKinds,
-				handler);
+				handler,
+				attribute.Aliases);
 
 			if (!TryAdd(definition, out var error))
 			{
@@ -83,7 +84,7 @@ public sealed class ConsoleCommandRegistry
 		}
 
 		// Every word that reaches the command claims a slot: the name and each alias, so a second command cannot shadow one and a removal takes them all.
-		var words = new List<string> { definition.Name };
+		var words = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { definition.Name };
 		foreach (var alias in definition.Aliases)
 		{
 			if (string.IsNullOrWhiteSpace(alias))
@@ -92,12 +93,11 @@ public sealed class ConsoleCommandRegistry
 				return false;
 			}
 
-			if (string.Equals(alias, definition.Name, StringComparison.OrdinalIgnoreCase))
+			if (!words.Add(alias))
 			{
-				continue;
+				error = $"command '/{definition.Name}' repeats the name or alias '{alias}'";
+				return false;
 			}
-
-			words.Add(alias);
 		}
 
 		foreach (var word in words)

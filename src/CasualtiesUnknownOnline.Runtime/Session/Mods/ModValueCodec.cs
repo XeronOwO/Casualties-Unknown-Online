@@ -181,8 +181,7 @@ internal static class ModValueCodec
 
 				writer.Write(TagBinary);
 				writer.Write(binary.Length);
-				// The model's binary leaf is its own copy, and net48's BinaryWriter has no span overload.
-				writer.Write(binary.ToArray());
+				writer.Write(binary.Span);
 				return Fits(stream, maxBytes, out refusal);
 			case ModValueKind.List:
 				return TryWriteList(value.Items!, writer, stream, maxBytes, depth, ref values, out refusal);
@@ -498,7 +497,7 @@ internal static class ModValueCodec
 
 		try
 		{
-			text = StrictUtf8.GetString(bytes);
+			text = StrictUtf8.GetString(bytes.Span);
 			return true;
 		}
 		catch (DecoderFallbackException)
@@ -508,9 +507,9 @@ internal static class ModValueCodec
 		}
 	}
 
-	private static bool TryReadBytes(byte[] payload, ref int index, int cap, string what, out byte[] bytes, out string? refusal)
+	private static bool TryReadBytes(byte[] payload, ref int index, int cap, string what, out ReadOnlyMemory<byte> bytes, out string? refusal)
 	{
-		bytes = [];
+		bytes = default;
 		refusal = null;
 		if (!TryReadInt32(payload, ref index, out var length))
 		{
@@ -531,8 +530,8 @@ internal static class ModValueCodec
 			return false;
 		}
 
-		bytes = new byte[length];
-		Array.Copy(payload, index, bytes, 0, length);
+		// Only borrow during decoding. ModValue.Binary takes its own snapshot.
+		bytes = payload.AsMemory(index, length);
 		index += length;
 		return true;
 	}

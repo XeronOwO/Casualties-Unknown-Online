@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Data;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -69,18 +70,17 @@ internal static class ItemGiveParser
 			return Refuse($"the state attaches to the item id with '{{', e.g. /give @p <itemId>{{<key>:<value>}} — '{typedId}' is not an item id. Usage: {Usage}", out error);
 		}
 
-		// Both id forms reach the same object (user direction 2026-10-30): the bare id the game names and the canonical `namespace:path` every list shows.
-		if (!ItemDefinitionId.TryResolve(typedId, out var definitionId, out var idError))
+		if (!ItemDefinitionId.TryParse(typedId, out var address, out var idError))
 		{
 			return Refuse($"{idError} Usage: {Usage}", out error);
 		}
 
-		if (IsItemTargetKeyword(definitionId))
+		if (IsItemTargetKeyword(typedId, address))
 		{
 			// 'id', 'slot' and 'cursor' name an item on the read/write verbs. A give names the
 			// body that RECEIVES the item and then the definition, so the word is answered
 			// rather than read as a definition id the game would fail to find.
-			return Refuse($"'{definitionId}' names an item, not a definition — /give names the body that receives the item, then the item id, e.g. /give @p bandage slot 2. Usage: {Usage}", out error);
+			return Refuse($"'{typedId}' names an item, not a definition — /give names the body that receives the item, then the item id, e.g. /give @p bandage slot 2. Usage: {Usage}", out error);
 		}
 
 		if (!TryParseState(stateText, out _, out var canonical, out error))
@@ -106,7 +106,7 @@ internal static class ItemGiveParser
 			return Refuse($"Usage: {Usage}", out error);
 		}
 
-		request = new ItemGiveRequest(selector, definitionId, slot, canonical);
+		request = new ItemGiveRequest(selector, typedId, slot, canonical);
 		return true;
 	}
 
@@ -122,8 +122,13 @@ internal static class ItemGiveParser
 	internal static bool TryParseState(string? text, out SnbtCompound? state, out string canonical, out string? error) =>
 		ItemStateText.TryParse(text, out state, out canonical, out error);
 
-	private static bool IsItemTargetKeyword(string token) =>
-		IsKeyword(token, IdKeyword) || IsKeyword(token, SlotKeyword) || IsKeyword(token, CursorKeyword);
+	internal static bool IsItemTargetKeyword(string token, ContentId? address)
+	{
+		// An explicit mod address is unambiguous even if its path matches a target keyword.
+		var path = address?.Path ?? token;
+		return address is not { IsBuiltIn: false }
+			&& (IsKeyword(path, IdKeyword) || IsKeyword(path, SlotKeyword) || IsKeyword(path, CursorKeyword));
+	}
 
 	private static bool IsKeyword(string token, string keyword) =>
 		string.Equals(token, keyword, StringComparison.OrdinalIgnoreCase);

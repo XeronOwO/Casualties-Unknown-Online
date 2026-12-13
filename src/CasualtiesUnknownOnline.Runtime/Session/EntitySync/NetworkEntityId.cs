@@ -20,7 +20,7 @@ public readonly struct NetworkEntityId(ulong epoch, uint counter, byte generatio
 
 	public override bool Equals(object? obj) => obj is NetworkEntityId other && Equals(other);
 
-	// net48 has no System.HashCode — hand-rolled combine.
+	// Keep the same hash across processes and runtimes.
 	public override int GetHashCode()
 	{
 		var hash = (int)(Epoch ^ (Epoch >> 32));

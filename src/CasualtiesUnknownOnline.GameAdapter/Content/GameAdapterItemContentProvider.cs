@@ -4,6 +4,7 @@ using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.GameAdapter.ModEffects;
 using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.Content;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
@@ -43,7 +44,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Content;
 public sealed class GameAdapterItemContentProvider(
 	ILogger<GameAdapterItemContentProvider> log,
 	ModItemEffectStore itemEffectStore,
-	ISessionControl session) : IContentBindingProvider, ICuoService, ICraftingQualitySource
+	ISessionControl session) : IContentBindingProvider, ICuoService, ICraftingQualitySource, IInjectedItemQuery
 {
 	private readonly ILogger<GameAdapterItemContentProvider> _log = log;
 	private readonly ModItemEffectStore _itemEffectStore = itemEffectStore;
@@ -52,7 +53,8 @@ public sealed class GameAdapterItemContentProvider(
 	private readonly Dictionary<string, GameObject> _templates = [];
 	private readonly HashSet<string> _templateFailures = [];
 	private readonly HashSet<string> _lootPoolIds = [];
-	private readonly HashSet<string> _injectedItemIds = [];
+	private readonly Dictionary<string, ItemInfo> _injected = [];
+	private readonly HashSet<string> _collisions = [];
 	private readonly CraftingQualityDeclarations _qualities = new();
 	private readonly Dictionary<ModItemDropSource, HashSet<string>> _dropSourceSeeded = [];
 	private Dictionary<string, List<string>>? _lastLootPool;
@@ -219,15 +221,22 @@ public sealed class GameAdapterItemContentProvider(
 		{
 			if (!Item.GlobalItems.ContainsKey(pair.Key))
 			{
-				Item.GlobalItems.Add(pair.Key, ModItemInfoFactory.Build(pair.Key, pair.Value, _actionInvoker));
-				_injectedItemIds.Add(pair.Key);
+				var info = ModItemInfoFactory.Build(pair.Key, pair.Value, _actionInvoker);
+				Item.GlobalItems.Add(pair.Key, info);
+				_injected[pair.Key] = info;
+				_collisions.Remove(pair.Key);
 				ReportUnregisteredActions(pair.Key, pair.Value);
 				_log.LogInformation(
 					"[ItemContent] injected {Id} into Item.GlobalItems ({QualityCount} crafting qualities).",
 					pair.Key, ModDeclarationCollections.OrEmpty(pair.Value.Qualities).Count);
 			}
-			else if (!_injectedItemIds.Contains(pair.Key))
+			else if (!IsInjected(pair.Key))
 			{
+				if (!_collisions.Add(pair.Key))
+				{
+					continue;
+				}
+
 				// The id already belongs to the vanilla table: the mod copy is
 				// accepted as a definition but never injected, so the vanilla
 				// entry (and its cu:<id> resource id) stays authoritative. A label
@@ -244,6 +253,8 @@ public sealed class GameAdapterItemContentProvider(
 						"[ItemContent] {Id} is not injected, so the crafting quality it declares ({Quality}) is not provided by it.",
 						pair.Key, string.Join(", ", qualities.Select(quality => quality.Id)));
 				}
+
+				continue;
 			}
 
 			EnsureTemplate(pair.Key, pair.Value);
@@ -266,6 +277,12 @@ public sealed class GameAdapterItemContentProvider(
 	/// </summary>
 	internal bool TryResolveTemplate(string id, out GameObject? template)
 	{
+		if (!IsInjected(id))
+		{
+			template = null;
+			return false;
+		}
+
 		if (_templates.TryGetValue(id, out var cached) && cached != null) // Unity object — ==
 		{
 			template = cached;
@@ -300,7 +317,14 @@ public sealed class GameAdapterItemContentProvider(
 	/// injected, so it is not listed here (the vanilla <c>cu:&lt;id&gt;</c> stays
 	/// authoritative).
 	/// </summary>
-	internal IReadOnlyCollection<string> InjectedItemIds => [.. _injectedItemIds];
+	internal IReadOnlyCollection<string> InjectedItemIds => [.. _injected.Keys.Where(IsInjected)];
+
+	public bool IsInjected(string bareId) => _injected.TryGetValue(bareId, out var injected)
+		&& Item.GlobalItems is { } table && table.TryGetValue(bareId, out var current) && ReferenceEquals(current, injected);
+
+	public bool IsInjected(ModContentRegistration registration) =>
+		_definitions.TryGetValue(registration.Definition.Id, out var definition)
+		&& ReferenceEquals(definition, registration.Definition) && IsInjected(definition.Id);
 
 	/// <summary>
 	/// Add a bound custom item to the vanilla category loot pool so corpses,

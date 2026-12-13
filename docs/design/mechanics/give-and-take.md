@@ -74,8 +74,8 @@ somebody else's backpack").
 - **A proxied drag's intents ARE the native body's own calls, so the body must run.** The release window does not classify a gesture on its own:
   `RemoteDragIntentCapture` records what the native body did (`CaptureDropItem`, `CapturePickUp`, `CaptureUseItem`, `CaptureWearItem`, …). Clearing the
   drag before the body ran — an attempt to stop a proxy being mutated — removed those calls, and every proxied release answered "produced no intent"
-  (measured 2026-10-26, then reverted). What must NOT happen is a REPORTED local drop for an item this client does not own; that half is the open
-  ticket `../backlog/review/drop-out-of-a-remote-backpack-keeps-the-item.md`.
+  (measured 2026-10-26, then reverted). Only the owner drops the real item. See the
+  [remote backpack drop record](../../backlog/done/drop-out-of-a-remote-backpack-keeps-the-item.md).
 - **A local item released onto the other player's DISPLAY PROXY is refused, not landed.** The accepted reading is that "the
   release is refused at the release seam before the native body runs — the owner's probe names the target as the other
   player's display proxy and reads its contents unchanged (`castContentsBefore: 0` → `castContentsAfter: 0`,
@@ -138,11 +138,15 @@ all — and slot 0 is a legal destination. The placement answer and the placemen
 compares or commits. The defect this removes: a give whose receiver answered "slot 0" arrived as the field's default, the host read it as "accepted
 without naming a slot or a container", and the hand-over was refused by name while nothing moved (measured 2026-10-26 with the in-process release; the
 same trap `CharacterDataMsg.HandSlot` documents).
-**A display proxy released in the WORLD is the take-and-drop the player performed.** The native release cannot record it — its `DropItem` step is
-gated on the body HOLDING the item, which a display proxy never is — so the release produced no intent at all and a proxy could be dragged out of a
-teammate's ring and never dropped (measured 2026-10-27 with the acceptance channel's virtual pointer). `PlayerCameraDragUsePatch` now records the drop
-itself for exactly that destination (no slot button under the pointer and not the centre circle), and the window turns it into the same `DropItem`
-intent a real `Body.DropItem` produces; a release on a slot or on the centre is untouched.
+
+**Only the native world branch can supply a missing drop.** In `reversing/release-1.0.2/Assembly-CSharp/PlayerCamera.cs:1626-1630,1812-1873`,
+`TryPerformUIActions` consumes releases onto the trader, a container background, a wound or a local UI control before `TryPerformWorldActions`.
+The absence of a slot or centre hit does not imply a world release. For a slotted proxy the native `HoldingItem` check can still fail, as in
+the [empty-space drop record](../../backlog/done/drop-out-of-a-remote-backpack-keeps-the-item.md). The required Items hook
+`PlayerCameraDragUsePatch.ProxyWorldReleasePatch` waits for the native world action to finish. `RemoteDragIntentCapture.CompleteWorldActions`
+supplies a single `DropItem` only for the same slotted proxy with the wound view closed, a drag **over** 10 screen pixels and no captured
+action, refusal or deliberate no-op. A captured container move or wearable drop never gets an extra held-item drop.
+
 **A give into an OCCUPIED slot follows the native slot-release rule: the aimed slot's occupant drops into the world and the given item takes the
 slot.** A receiver whose body is full is not a refusal case — the player aimed at a slot, and the game's own rule for an occupied slot is to displace
 the occupant (user ruling 2026-10-27, after a full body was measured keeping both items: the given chunk in slot 0 and the displaced lantern's row

@@ -12,7 +12,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// chart is not the body that can receive the saw's irreversible effects.</summary>
 internal static class RemoteAmputationDisplay
 {
-	private static readonly ConditionalWeakTable<AmputationMinigame, Sample> Samples = new();
+	private static readonly ConditionalWeakTable<AmputationMinigame, Sample> Samples = [];
 
 	internal static IEnumerable<CodeInstruction> SeparateDisplayFromTreatment(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
 	{

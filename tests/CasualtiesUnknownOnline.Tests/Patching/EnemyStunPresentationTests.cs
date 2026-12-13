@@ -7,7 +7,7 @@ namespace CasualtiesUnknownOnline.Tests.Patching;
 /// <summary>
 /// The enemy-stun presentation bridge contract: the GameAdapter type that
 /// captures the host's native stun/stuck state and mirrors it onto the frozen
-/// render copy's <see cref="RemoteEnemyDriver"/> must keep its surface stable.
+/// render copy's <c>RemoteEnemyDriver</c> must keep its surface stable.
 /// The adapter is loaded reflectively because it references Unity/game types.
 /// </summary>
 [Trait("Category", "Integration")]

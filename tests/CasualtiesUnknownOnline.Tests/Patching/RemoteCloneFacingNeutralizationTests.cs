@@ -1,6 +1,6 @@
 using System;
 using System.Reflection;
-using System.Runtime.Serialization;
+using System.Runtime.CompilerServices;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Patching;
@@ -27,7 +27,7 @@ public class RemoteCloneFacingNeutralizationTests
 			"CasualtiesUnknownOnline.GameAdapter.Patches.BodyUpdatePatch",
 			throwOnError: true)!;
 
-		var body = FormatterServices.GetUninitializedObject(bodyType);
+		var body = RuntimeHelpers.GetUninitializedObject(bodyType);
 
 		var limbs = bodyType.GetField("limbs", BindingFlags.Public | BindingFlags.Instance)
 			?? throw new InvalidOperationException("Body.limbs not found.");

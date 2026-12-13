@@ -221,41 +221,20 @@ else {
     }
 
     $canGenerate = $true
-    $traceName = "$replayName.trace"
-    $preferred = Join-Path $root "tests\CasualtiesUnknownOnline.Tests\bin\$Configuration\net48\SimTraces\$traceName"
-    if (Test-Path -LiteralPath $preferred -PathType Leaf) {
-        $tracePath = $preferred
-    }
-    else {
-        $candidates = @(Get-ChildItem -Path (Join-Path $root "tests") -Recurse -Filter $traceName -File -ErrorAction SilentlyContinue |
-            Where-Object { $_.DirectoryName -match '\\bin\\[^\\]+\\[^\\]+\\SimTraces$' } |
-            Sort-Object LastWriteTime -Descending)
-        if ($candidates.Count -gt 0) {
-            $tracePath = $candidates[0].FullName
-        }
-    }
+    $tracePath = Join-Path $root "tests\CasualtiesUnknownOnline.Tests\bin\$Configuration\net10.0\SimTraces\$replayName.trace"
 }
 
 if ($canGenerate -and $Refresh) {
-    Write-Host "Generating SimTrace(s): dotnet test $root\CasualtiesUnknownOnline.slnx -c $Configuration --filter $TestFilter"
-    $sln = Join-Path $root "CasualtiesUnknownOnline.slnx"
-    & dotnet test $sln -c $Configuration --filter $TestFilter
+    $project = Join-Path $root 'tests\CasualtiesUnknownOnline.Tests\CasualtiesUnknownOnline.Tests.csproj'
+    Write-Host "Generating SimTrace(s): dotnet test $project -c $Configuration --filter $TestFilter"
+    $started = [DateTime]::UtcNow
+    & dotnet test $project -c $Configuration --filter $TestFilter
     if ($LASTEXITCODE -ne 0) {
         Fail "dotnet test replay theory failed (exit code $LASTEXITCODE) - fix the replay tests before diffing"
     }
 
-    $traceName = "$replayName.trace"
-    $preferred = Join-Path $root "tests\CasualtiesUnknownOnline.Tests\bin\$Configuration\net48\SimTraces\$traceName"
-    if (Test-Path -LiteralPath $preferred -PathType Leaf) {
-        $tracePath = $preferred
-    }
-    else {
-        $candidates = @(Get-ChildItem -Path (Join-Path $root "tests") -Recurse -Filter $traceName -File -ErrorAction SilentlyContinue |
-            Where-Object { $_.DirectoryName -match '\\bin\\[^\\]+\\[^\\]+\\SimTraces$' } |
-            Sort-Object LastWriteTime -Descending)
-        if ($candidates.Count -gt 0) {
-            $tracePath = $candidates[0].FullName
-        }
+    if ([IO.File]::GetLastWriteTimeUtc($tracePath) -lt $started) {
+        Fail "The replay test did not regenerate $tracePath. Check the replay name and -TestFilter."
     }
 }
 

@@ -214,6 +214,13 @@ if (context.NativeApi.CanAccess)
   are not registered until a concrete consumer exists and its sync/authority boundary is designed —
   the explicit escape-hatch policy decision: a curated allowlist, never open reflection.
 
+## Console completion
+
+`IArgumentCompleter` returns a list of `CommandCompletion` candidates for a single parameter. By default, Tab cycles
+through that list. Set `ResetCycle = true` (experimental) on a candidate that opens a new set of choices, such as a
+compound key. The next query uses the inserted prefix as `ICompletionContext.Partial`. See
+[Write console commands](../how-to/write-console-commands.md) for a worked example.
+
 ## Resource completion
 
 `IModResourceCompletion` (`context.ResourceCompletion`) lets a mod register its own completion stages

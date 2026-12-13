@@ -494,8 +494,8 @@ public class ItemDeclarationParityTests
 	}
 
 	/// <summary>The derived array itself, read through the game's own accessor — null when nothing filled it, which is the state the game then throws over.</summary>
-	private static string[]? GetTags(object info) =>
-		(string[]?)info.GetType().GetMethod("GetTags")!.Invoke(info, null);
+	private static string[] GetTags(object info) =>
+		Assert.IsType<string[]>(info.GetType().GetMethod("GetTags")!.Invoke(info, null));
 
 	/// <summary>
 	/// The game's own tag query, run against a built entry. It is the call the game's

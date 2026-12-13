@@ -81,7 +81,7 @@ internal static class PairRunCommand
 				return 1;
 			}
 
-			var suiteDll = Path.Combine(project, "bin", "Debug", "net8.0", "CasualtiesUnknownOnline.AcceptanceSuite.dll");
+			var suiteDll = Path.Combine(project, "bin", "Debug", "net10.0", "CasualtiesUnknownOnline.AcceptanceSuite.dll");
 			var (eligible, deferred) = ReadCases(repo, suiteDll);
 			var plan = timingReport is null
 				? new PairCasePlan(explicitA, explicitB, [], null, null)

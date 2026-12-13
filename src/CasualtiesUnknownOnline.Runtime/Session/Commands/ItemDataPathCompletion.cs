@@ -1,0 +1,62 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using CasualtiesUnknownOnline.Runtime.Data;
+
+namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
+
+/// <summary>Offers one path segment at a time, with indices taken from the recorded list, not its schema.</summary>
+internal static class ItemDataPathCompletion
+{
+	internal static IReadOnlyList<CommandSuggestion> Suggest(SnbtValue document, string text, bool removeOnly)
+	{
+		var result = new List<CommandSuggestion>();
+		Children(document, "");
+		return result;
+
+		void Children(SnbtValue node, string parent)
+		{
+			if (node is SnbtCompound compound)
+			{
+				var prefix = parent.Length == 0 ? "" : parent + ".";
+				foreach (var entry in compound.Entries)
+				{
+					var key = entry.Key.IndexOf('.') >= 0 || SnbtWriter.KeyNeedsQuotes(entry.Key)
+						? SnbtWriter.Write(new SnbtString(entry.Key))
+						: entry.Key;
+					// A component name can contain dots. Allow typing its bare prefix, but quote it on insertion.
+					var bareMatch = key != entry.Key && (prefix + entry.Key).StartsWith(text, StringComparison.OrdinalIgnoreCase);
+					Visit(entry.Value, prefix + key, false, bareMatch);
+				}
+			}
+			else if (node is SnbtList list)
+			{
+				if (text.StartsWith(parent + ".", StringComparison.OrdinalIgnoreCase))
+				{
+					parent += "."; // NbtPathParser accepts both Keys[0] and Keys.[0].
+				}
+
+				var negative = text.StartsWith(parent + "[-", StringComparison.OrdinalIgnoreCase);
+				for (var i = 0; i < list.Items.Count; i++)
+				{
+					var index = negative ? i - list.Items.Count : i;
+					Visit(list.Items[i], parent + "[" + index.ToString(CultureInfo.InvariantCulture) + "]", true);
+				}
+			}
+		}
+
+		void Visit(SnbtValue value, string path, bool element, bool bareMatch = false)
+		{
+			// The adapter requires every named field on write. Only a list element can be removed.
+			if ((bareMatch || path.StartsWith(text, StringComparison.OrdinalIgnoreCase)) && path != text && (!removeOnly || element))
+			{
+				result.Add(new CommandSuggestion(path, Verbatim: true) { ResetCycle = true, IsDataPath = true });
+			}
+			else if (text.StartsWith(path, StringComparison.OrdinalIgnoreCase)
+				|| (removeOnly && path.StartsWith(text, StringComparison.OrdinalIgnoreCase)))
+			{
+				Children(value, path);
+			}
+		}
+	}
+}

@@ -22,8 +22,38 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Content;
 /// </summary>
 public sealed class ModContentResourceLocationSource(
 	IModContentControl content,
-	ILogger<ModContentResourceLocationSource> log) : IResourceLocationSource
+	ILogger<ModContentResourceLocationSource> log,
+	IInjectedItemQuery? injected = null) : IResourceLocationSource
 {
+	// The game and saves use the bare key. Only drop the namespace when it names that key's actual owner.
+	internal bool OwnsItemAddress(string bareId, ContentId? address)
+	{
+		// The adapter knows when vanilla still owns the key despite conflicting registrations.
+		var nativeSpelling = address is null || address.Value.IsBuiltIn;
+		if (injected?.IsInjected(bareId) == false)
+		{
+			return nativeSpelling;
+		}
+
+		ModContentRegistration? match = null;
+		foreach (var entry in content.Entries)
+		{
+			if (entry.Definition.Kind != ModContentKind.Item || entry.Definition.Id != bareId)
+			{
+				continue;
+			}
+
+			if (match is not null || (address is { } id && (id.IsBuiltIn || !entry.TryGetCanonicalId(out var candidate) || candidate != id)))
+			{
+				return false;
+			}
+
+			match = entry;
+		}
+
+		return match is null ? injected is null && nativeSpelling : injected?.IsInjected(match) != false;
+	}
+
 	public IReadOnlyList<ResourceLocationEntry> Entries
 	{
 		get
@@ -39,7 +69,8 @@ public sealed class ModContentResourceLocationSource(
 			var entries = new List<ResourceLocationEntry>();
 			foreach (var registration in registrations)
 			{
-				if (!registration.TryGetCanonicalId(out var id))
+				if (!registration.TryGetCanonicalId(out var id)
+					|| (registration.Definition.Kind == ModContentKind.Item && injected?.IsInjected(registration) == false))
 				{
 					continue;
 				}

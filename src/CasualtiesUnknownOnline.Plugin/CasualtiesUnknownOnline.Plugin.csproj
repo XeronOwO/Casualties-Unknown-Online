@@ -1,7 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net48</TargetFramework>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <!-- The deployment scripts consume this build's runtime dependency manifest. -->
+    <GenerateDependencyFile>true</GenerateDependencyFile>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     <AssemblyName>CasualtiesUnknownOnline</AssemblyName>
     <Product>Casualties Unknown: Online</Product>
     <Version>0.1.0</Version>
@@ -18,7 +22,40 @@
   <ItemGroup>
     <PackageReference Include="BepInEx.Analyzers" PrivateAssets="all" />
     <PackageReference Include="BepInEx.PluginInfoProps" />
+    <!-- Mapster's minimum binder brings a second copy of LINQ and other BCL types. -->
+    <PackageReference Include="Microsoft.CSharp" />
   </ItemGroup>
+
+  <!-- Unity puts spans, vectors and Emit in mscorlib but omits the standalone
+       assemblies referenced by netstandard2.0 packages. Keep the compiler on
+       2.1; only the deployment assets and deps.json need those DLLs. JSON also
+       needs AsyncInterfaces built against the same ValueTask as Tasks.Extensions. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" GeneratePathProperty="true" />
+    <PackageReference Include="System.Memory" GeneratePathProperty="true" />
+    <PackageReference Include="System.Buffers" GeneratePathProperty="true" />
+    <PackageReference Include="System.Numerics.Vectors" GeneratePathProperty="true" />
+    <PackageReference Include="System.Reflection.Emit" GeneratePathProperty="true" />
+    <PackageReference Include="System.Reflection.Emit.ILGeneration" GeneratePathProperty="true" />
+  </ItemGroup>
+
+  <Target Name="SelectUnityRuntimeAssets" AfterTargets="ResolvePackageAssets">
+    <ItemGroup>
+      <_UnityPackage Include="$(PkgMicrosoft_Bcl_AsyncInterfaces);$(PkgSystem_Memory);$(PkgSystem_Buffers);$(PkgSystem_Numerics_Vectors);$(PkgSystem_Reflection_Emit);$(PkgSystem_Reflection_Emit_ILGeneration)" />
+      <_UnityAsset Include="%(_UnityPackage.Identity)\lib\netstandard2.0\*.dll">
+        <NuGetPackageVersion>$([System.IO.Path]::GetFileName('%(_UnityPackage.Identity)'))</NuGetPackageVersion>
+      </_UnityAsset>
+      <RuntimeCopyLocalItems Remove="@(RuntimeCopyLocalItems)" Condition="'%(RuntimeCopyLocalItems.NuGetPackageId)' == 'Microsoft.Bcl.AsyncInterfaces'" />
+      <RuntimeCopyLocalItems Include="@(_UnityAsset)">
+        <NuGetPackageId>%(_UnityAsset.Filename)</NuGetPackageId>
+        <PathInPackage>lib/netstandard2.0/%(_UnityAsset.Filename).dll</PathInPackage>
+        <DestinationSubPath>%(_UnityAsset.Filename).dll</DestinationSubPath>
+        <AssetType>runtime</AssetType>
+        <CopyLocal>true</CopyLocal>
+      </RuntimeCopyLocalItems>
+    </ItemGroup>
+    <Error Condition="'@(_UnityAsset->Count())' != '6'" Text="Missing Unity Mono runtime assets. Check the plugin's pinned NuGet packages." />
+  </Target>
 
   <ItemGroup>
     <ProjectReference Include="..\CasualtiesUnknownOnline.Runtime\CasualtiesUnknownOnline.Runtime.csproj" />
@@ -45,7 +82,6 @@
                                        console/quick-panel hotkeys.
       UnityEngine.IMGUIModule        — the Online UI overlay's IMGUI pass.
       UnityEngine.TextRenderingModule— GUIStyle/GUIText text in that pass.
-      netstandard                    — the game's own copy, never the targeting pack's.
     SubsystemsModule and SharedInternalsModule were dropped by the same
     measurement. Re-run it (remove one, build, read the error) before adding a
     module back.
@@ -71,13 +107,5 @@
       <HintPath>..\..\references\UnityEngine.TextRenderingModule.dll</HintPath>
       <Private>False</Private>
     </Reference>
-    <Reference Include="netstandard">
-      <HintPath>..\..\references\netstandard.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(TargetFramework.TrimEnd(`0123456789`))' == 'net'">
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
   </ItemGroup>
 </Project>

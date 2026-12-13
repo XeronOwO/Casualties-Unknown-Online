@@ -97,7 +97,7 @@ internal sealed class TrapDropBoundJudge(IItemControl items, ILogger<TrapDropBou
 		}
 
 		_log.LogWarning(
-			"[TrapDrop] {Sender}'s {Kind} at ({X:F1},{Y:F1}) claimed {RefusedCount} drop(s) the {RowCount} row(s) of the entities this host's own application destroyed or damaged cannot produce — refused by name ({Refused}), {AcceptedCount} drop(s) accepted and relayed.",
+			"[TrapDrop] {Sender}'s {Kind} at ({X:F1},{Y:F1}) claimed {RefusedCount} drop(s) the {RowCount} row(s) of the entities this host's own application destroyed or damaged cannot produce — refused by name ({Refused}), {AcceptedCount} drop(s) passed to the kernel for approval.",
 			sender, kind, position.x, position.y, outcome.Refused.Count, bounds.Count, Describe(outcome.Refused), outcome.Accepted.Count);
 		return outcome.Accepted;
 	}

@@ -78,11 +78,7 @@ internal sealed class OnlineUiWindowView
 	/// box ended 4 units under the bar).</summary>
 	internal const float ContentWidth = Width - (2f * Padding) - OnlineUiPageScroll.GutterWidth;
 
-	/// <summary>The window's own frame tint, applied to the game's sprite so the panel keeps the game's
-	/// shape and CUO's dark surface.</summary>
-	private static readonly Color PanelTint = new(0.035f, 0.045f, 0.06f, 0.97f);
-
-	private static readonly Color TitleTint = new(0.07f, 0.09f, 0.12f, 0.98f);
+	private static readonly Color PanelTint = OnlineUiControlFactory.Gray(OnlineUiWindowLayout.PanelShade);
 
 	private readonly GameObject _root;
 	private readonly RectTransform _rect;
@@ -101,6 +97,7 @@ internal sealed class OnlineUiWindowView
 	private readonly List<float[]> _widths = [];
 
 	private bool _hovered;
+	private string? _activeTab;
 	private bool _structureDirty;
 	private Vector2 _fittedTo;
 
@@ -175,10 +172,7 @@ internal sealed class OnlineUiWindowView
 		var titleBar = OnlineUiSurfaceParts.CreateRect("Title Bar", root.transform, typeof(Image), typeof(LayoutElement));
 		DeclareBandHeight(titleBar, TitleHeight);
 		var titleImage = titleBar.GetComponent<Image>();
-		titleImage.sprite = sprite;
-		titleImage.type = imageType;
-		titleImage.pixelsPerUnitMultiplier = pixelsPerUnit;
-		titleImage.color = TitleTint;
+		titleImage.color = OnlineUiControlFactory.Gray(OnlineUiWindowLayout.HeadingShade);
 		titleImage.raycastTarget = true;
 		titleBar.gameObject.AddComponent<OnlineUiWindowDragHandler>().Bind(rect);
 
@@ -381,6 +375,13 @@ internal sealed class OnlineUiWindowView
 		for (var index = 0; index < tabs.Count; index++)
 		{
 			_tabs[index].Apply(tabs[index]);
+			if (tabs[index].Selected && _activeTab != tabs[index].Id)
+			{
+				// Every page shares this ScrollRect. Don't carry momentum or an offset across a tab switch.
+				_activeTab = tabs[index].Id;
+				_scrollbar.Scroll?.StopMovement();
+				_content.anchoredPosition = Vector2.zero;
+			}
 		}
 
 		var natural = new float[tabs.Count];
@@ -489,7 +490,7 @@ internal sealed class OnlineUiWindowView
 			// An empty row is the page's room: one line with nothing in it but the room the model asked for —
 			// a heading's own block room, or the gap between two blocks. A model that names no room keeps the
 			// layout's own block gap.
-			_structureDirty |= row.EnsureLines(_content, 1);
+			_structureDirty |= row.EnsureLines(_content, 1, model);
 			row.SetGap(0, model.Gap > 0f ? model.Gap : GapHeight);
 			_structureDirty |= row.DestroyElementsFrom(0);
 			_widths[rowIndex] = [];
@@ -516,8 +517,7 @@ internal sealed class OnlineUiWindowView
 		row.Owners = owners;
 		_widths[rowIndex] = widths;
 		var lineCount = lines[lines.Length - 1] + 1;
-		_structureDirty |= row.EnsureLines(_content, lineCount);
-		row.SetIndent(model.Indent);
+		_structureDirty |= row.EnsureLines(_content, lineCount, model);
 		for (var index = 0; index < lineCount; index++)
 		{
 			row.SetGap(index, -1f);

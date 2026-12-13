@@ -6,15 +6,15 @@
 # is edited and the other is updated; a gate reports the drift.
 # AGENTS.md files are instruction routing, not pages, and are not registered here.
 #
-docs/en/contributing/build-and-test.md | 0859e0bbdd54622aac77f94e21ebe07b76234a14 | docs/zh/contributing/build-and-test.md | 2ecb52aaa300f6edfbf07ec98185446afda1c918
+docs/en/contributing/build-and-test.md | c3f96b41dd055578d44baf02e302c393d3a11ec2 | docs/zh/contributing/build-and-test.md | e70a2930b50f130f6806fd3b6cfcd8c9ca7c6f3c
 docs/en/contributing/documentation-standard.md | c11ab2cd3637d45d9c75f1ec4dc087d1dfc896be | docs/zh/contributing/documentation-standard.md | abd48e4eca5172af4b8efdb9836366645c6cb625
 docs/en/contributing/gates-and-rules.md | a7471114ffd784c9581731adba67f50c7677f6e2 | docs/zh/contributing/gates-and-rules.md | 254d7f509ae401b3e597cc334dc2505d5449f51c
 docs/en/contributing/README.md | dc06bf8309c11371cc814110d9bca3646ede074a | docs/zh/contributing/README.md | f1cc7a67ec419158931de431a9afdd78f58910a7
-docs/en/contributing/repository-map-and-pitfalls.md | 25228a7c4fefe71c4c21e7449f51806c6aa50a48 | docs/zh/contributing/repository-map-and-pitfalls.md | 2698599f582fbc3183dca7bf2bfb42632a5c21e7
+docs/en/contributing/repository-map-and-pitfalls.md | cc9fdaa2fdd6927e72fb5ce33b4b017a74a3c06c | docs/zh/contributing/repository-map-and-pitfalls.md | 4e56c4b5dd159326848fcefc9defe34a9e79d50b
 docs/en/contributing/review-and-delivery.md | 68ea9da9093fd39e48cf7998b5414b4a01501935 | docs/zh/contributing/review-and-delivery.md | 51d49b19e8efe869db9c10c3274f4afb318e89f6
 docs/en/how-to/add-a-ui-panel.md | b34056618c16656c3a1a39298ce4f73ab32901aa | docs/zh/how-to/add-a-ui-panel.md | 1820befe59646339773040744c57f581fe06770e
 docs/en/how-to/decide-which-side-judges-an-action.md | e0ab441854218be7b7686134b7cf5e3c549df16d | docs/zh/how-to/decide-which-side-judges-an-action.md | b04de63ffdc65068d9174a9c1f9ebcc39f3aa1f5
-docs/en/how-to/write-console-commands.md | 96d0aefa077e8ed5880e431e0064716f1201c2b0 | docs/zh/how-to/write-console-commands.md | 0cdca5b07e07b569915d8f1f0099edaf45b5c632
+docs/en/how-to/write-console-commands.md | c5fe14a070d83ca04310677b292ddf600bb51343 | docs/zh/how-to/write-console-commands.md | e8ef6f15912752dd0cfdf74287e396673d56c28e
 docs/en/how-to/declare-permissions-and-commands.md | 3fcbb61e34b8da01f3e1de084362ed83869c2de8 | docs/zh/how-to/declare-permissions-and-commands.md | 88cdd1f381dd3f7d992b1a59130d38ef5cbfa914
 docs/en/how-to/read-game-state.md | b69d2945fe51d58e82850a99f65603672993b9df | docs/zh/how-to/read-game-state.md | d8753f9200b38df1e35f73ad8a249e6fdaed8f0d
 docs/en/how-to/README.md | 7024678098d5393c80a63903a6190d1b6c3246dc | docs/zh/how-to/README.md | 3cab9b1e7f5044fc98a2eda470c9d543adc91be5
@@ -38,7 +38,7 @@ docs/en/reference/feature-matrices.md | adb078112202042189ee2714043e57a0c85de3ab
 docs/en/reference/glossary.md | ae2b64fd15d80961ee531aa904a3ec8a74a7a5e3 | docs/zh/reference/glossary.md | e7d85f7f12e470b60e9f23feabe0583eaef6632e
 docs/en/reference/logs.md | 7f9656dc7a6dc6587fec2c41588cc9677125c707 | docs/zh/reference/logs.md | 0e12de22c2a89cc10bcda0ec12d4e596c12f78e2
 docs/en/reference/mod-api-network.md | f42a9bc76932fbfe0ef3f396b4f00b7a77551ddd | docs/zh/reference/mod-api-network.md | 8986c92f186b165c48c0edd49458656d599206cf
-docs/en/reference/mod-api-services.md | 6e3da44958a51f0cd8e23f3c8482055bb512da43 | docs/zh/reference/mod-api-services.md | 202ecd3db732480130a64ac5a2271957898ef9c1
+docs/en/reference/mod-api-services.md | be6029e530fbfcfbfec6b0adbe0c1d0353952a12 | docs/zh/reference/mod-api-services.md | f3d8375359fdb22515109043b853bc822d2e3ca1
 docs/en/reference/mod-api-content.md | 5c56720e2af9c269bc8348e8947fa5032df85d2f | docs/zh/reference/mod-api-content.md | 8c15bba1a02b34ef3bd518468909f0ce225d3891
 docs/en/reference/mod-api-behavior.md | 458592d8994fafb4b93d95a5e8eacbac1d9c509f | docs/zh/reference/mod-api-behavior.md | 1b0bbb04d2f1ebc0d5f3c54b485c24a93ec884c7
 docs/en/reference/mod-api-data.md | 330838aa10170088f468d6f0692f96b6db124891 | docs/zh/reference/mod-api-data.md | ec7c6d41b07a3422a75b12aa2872587f8ec633df
@@ -48,7 +48,7 @@ docs/en/reference/protocol-messages.md | 86801e41e935661e05fccd803480000968c2b83
 docs/en/reference/README.md | 4347c2417c8b4b783938e19342faa7b7b2f75f63 | docs/zh/reference/README.md | 28bc6da83446af6ac249dc12d9e8177211df1ffd
 docs/en/start/install-and-play.md | b0d16a9dea954b9f0580c3e0d0b0c165238ea8a2 | docs/zh/start/install-and-play.md | 8f0a4b8fa2be83f885469e278f1d5d48dc60ce83
 docs/en/start/README.md | ca30fc1d1b32f72c146cc78db12850a11130cd4e | docs/zh/start/README.md | 919c5b19dc81461a3e588e12aab37ce9b33e6017
-docs/en/start/set-up-dev-environment.md | 6ae9fa5c64de11d0dde274ffa01d4eae4eeb6ad6 | docs/zh/start/set-up-dev-environment.md | c19f77df8c0acd3e0a9dee2a7a89c77d94971d50
+docs/en/start/set-up-dev-environment.md | 45e9ba5abe9e19430fbdbe2325fba41d0d895385 | docs/zh/start/set-up-dev-environment.md | 1a7915b70e0f422b829c82d1368e609883a69e67
 docs/en/start/what-is-cuo.md | 062db17bb99dfd3bf1e5fec87cccfd081e90df66 | docs/zh/start/what-is-cuo.md | 12631eb9527265097d0943d0d4a431f1c72dba62
 docs/en/start/your-first-mod.md | 6e274557ab4f9eaf62f9e0c9377457820d56cff1 | docs/zh/start/your-first-mod.md | 0a2f481da4c731d6b242c91bead9053f2a6f11a9
 

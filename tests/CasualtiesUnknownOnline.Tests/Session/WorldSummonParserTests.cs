@@ -102,11 +102,9 @@ public class WorldSummonParserTests
 		Assert.False(WorldSummonParser.TryParse(["bandage{Condition:0.5f}"], out _, out var error));
 
 		Assert.Contains("The state is its own argument", error);
-		// The correction names the form instead of echoing the rejected line, and it does not assume the family:
-		// a bare item id needs the type word too, which the example says.
-		Assert.Contains("/summon <prefabId> [<position>] {<key>:<value>}", error);
+		Assert.Contains("/summon item <itemId> [<position>] {<key>:<value>}", error);
 		Assert.DoesNotContain("/summon bandage{Condition:0.5f}", error);
-		Assert.Contains("an item definition also needs the item word", error);
+		Assert.DoesNotContain("/summon <prefabId> [<position>] [<snbt-state>]", error);
 		Assert.Contains("Usage:", error);
 	}
 

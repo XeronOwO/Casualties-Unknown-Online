@@ -6,7 +6,6 @@ using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Persistence;
-using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Persistence;
 
 namespace CasualtiesUnknownOnline;
@@ -65,7 +64,6 @@ internal static class OnlineUiWorldsDrawer
 		BuildHeader(ctx, page, library);
 		BuildStatus(ctx, page, library);
 		BuildWorlds(ctx, page, library);
-		BuildBackups(ctx, page, library);
 	}
 
 	/// <summary>The page's heading and the Reload control that belongs on its line: built through
@@ -77,6 +75,12 @@ internal static class OnlineUiWorldsDrawer
 			ctx.T("worlds.section"),
 			page.ButtonElement("worlds.refresh", ctx.T("worlds.refresh"), () => Reload(ctx, library), width: 110f));
 		page.Muted(ctx.F("worlds.retention", library.BackupRetention));
+		if (!library.CanManage)
+		{
+			ctx.State.PendingWorldAction = null;
+			return;
+		}
+
 		// The ceiling is the player's: the same number the line names, typed here and written to the config
 		// file, so the page and the file cannot disagree.
 		page.Row(
@@ -93,9 +97,10 @@ internal static class OnlineUiWorldsDrawer
 	/// <summary>The one line that says what the last action did — or why it did nothing.</summary>
 	private static void BuildStatus(OnlineUiContext ctx, OnlineUiPageBuilder page, IWorldLibrary library)
 	{
-		if (ctx.Session.Role == SessionRole.Guest)
+		if (!library.CanManage)
 		{
 			page.Muted(ctx.T("worlds.host_only"));
+			return;
 		}
 
 		if (library.HasArmedRestore)
@@ -115,11 +120,7 @@ internal static class OnlineUiWorldsDrawer
 	private static void BuildWorlds(OnlineUiContext ctx, OnlineUiPageBuilder page, IWorldLibrary library)
 	{
 		var state = ctx.State;
-		// Newest first: the player's own ordering is "the run I played last", not the folder name.
-		var rows = state.WorldRows
-			.Where(row => row.HasSnapshot || row.BackupCount > 0)
-			.OrderByDescending(row => row.World.LastSavedUtc)
-			.ToList();
+		var rows = state.WorldRows;
 		if (rows.Count == 0)
 		{
 			page.Muted(ctx.T("worlds.empty"));
@@ -140,6 +141,8 @@ internal static class OnlineUiWorldsDrawer
 			{
 				BuildBackups(ctx, page, library);
 			}
+
+			page.Space();
 		}
 
 		if (older > 0)
@@ -160,15 +163,9 @@ internal static class OnlineUiWorldsDrawer
 	private static void BuildWorldRow(OnlineUiContext ctx, OnlineUiPageBuilder page, IWorldLibrary library, WorldLibraryEntry row)
 	{
 		var state = ctx.State;
-		page.Label(row.World.DisplayName);
-		page.Muted(ctx.F(
-			"worlds.row_detail",
-			LayerText(ctx, row.World.LayerIndex),
-			row.World.PlayerCount,
-			row.BackupCount,
-			LocalTime(row.World.LastSavedUtc)));
-
-		var elements = new List<OnlineUiElementModel>(2);
+		var worldId = row.World.WorldId;
+		var canManage = library.CanManage;
+		var elements = new List<OnlineUiElementModel>(4) { page.LabelElement(row.World.DisplayName) };
 		if (!row.HasSnapshot)
 		{
 			elements.Add(page.LabelElement(ctx.T("worlds.no_snapshot"), OnlineUiTextStyle.Muted, OnlineUiTheme.Muted));
@@ -177,7 +174,7 @@ internal static class OnlineUiWorldsDrawer
 		{
 			elements.Add(page.LabelElement(ctx.T("worlds.continue_target"), OnlineUiTextStyle.Muted, OnlineUiTheme.Muted));
 		}
-		else
+		else if (canManage)
 		{
 			// A refusal is not swallowed: the library records it and the status line above shows
 			// its reason on the next frame.
@@ -188,194 +185,175 @@ internal static class OnlineUiWorldsDrawer
 				width: 180f));
 		}
 
-		var expanded = string.Equals(state.BackupRowsWorldId, row.World.WorldId, StringComparison.Ordinal);
+		var expanded = state.BackupRowsWorldId == worldId;
 		elements.Add(page.ButtonElement(
-			$"worlds.backups.{row.World.WorldId}",
+			$"worlds.backups.{worldId}",
 			expanded ? ctx.T("worlds.hide_backups") : ctx.F("worlds.show_backups", row.BackupCount),
-			() =>
-			{
-				if (string.Equals(state.BackupRowsWorldId, row.World.WorldId, StringComparison.Ordinal))
-				{
-					state.BackupRowsWorldId = "";
-					state.BackupRows = [];
-					return;
-				}
+			() => ReadBackups(state, library, expanded ? "" : worldId),
+			width: 180f,
+			selected: expanded));
 
-				state.BackupRowsWorldId = row.World.WorldId;
-				state.BackupRows = [.. library.ListBackups(row.World.WorldId)];
-				state.PendingRestoreFile = "";
-				state.PendingDeleteBackupFile = "";
-			},
-			width: 120f));
-
-		// Deleting a run takes its folder with every save point inside it, so it asks twice and
-		// says what goes: the row's name, on the line that confirms it.
-		if (string.Equals(state.PendingDeleteWorldId, row.World.WorldId, StringComparison.Ordinal))
-		{
-			elements.Add(page.LabelElement(
-				ctx.F("worlds.delete_run_confirm", row.World.DisplayName),
-				OnlineUiTextStyle.Muted,
-				OnlineUiTheme.Muted));
-			elements.Add(page.ButtonElement(
-				$"worlds.delete_run_yes.{row.World.WorldId}",
-				ctx.T("worlds.delete_yes"),
-				() =>
-				{
-					state.PendingDeleteWorldId = "";
-					state.BackupRowsWorldId = "";
-					state.BackupRows = [];
-					library.TryDeleteWorld(
-						row.World.WorldId,
-						ctx.WorldPresence?.IsInWorldOrGenerating ?? false,
-						out _);
-				},
-				width: 120f));
-			elements.Add(page.ButtonElement(
-				$"worlds.delete_run_cancel.{row.World.WorldId}",
-				ctx.T("worlds.delete_cancel"),
-				() => state.PendingDeleteWorldId = "",
-				width: 110f));
-		}
-		else
+		var delete = (WorldMaintenanceKind.DeleteWorld, worldId, "");
+		if (canManage && state.PendingWorldAction != delete)
 		{
 			elements.Add(page.ButtonElement(
-				$"worlds.delete_run.{row.World.WorldId}",
+				$"worlds.delete_run.{worldId}",
 				ctx.T("worlds.delete_run"),
-				() => state.PendingDeleteWorldId = row.World.WorldId,
+				() => state.PendingWorldAction = delete,
 				width: 110f));
 		}
 
 		page.Row([.. elements]);
-		page.Space();
-	}
+		page.Muted(ctx.F(
+			"worlds.row_detail",
+			LayerText(ctx, row.World.LayerIndex),
+			row.World.PlayerCount,
+			row.BackupCount,
+			LocalTime(row.World.LastSavedUtc)));
 
-	private static void BuildBackups(OnlineUiContext ctx, OnlineUiPageBuilder page, IWorldLibrary library)
-	{
-		var state = ctx.State;
-		if (state.BackupRowsWorldId.Length == 0)
+		if (canManage && state.PendingWorldAction == delete)
 		{
-			return;
-		}
-
-		page.Muted(ctx.T("worlds.save_points"));
-		if (state.BackupRows.Count == 0)
-		{
-			page.Muted(ctx.T("worlds.backups_empty"));
-			return;
-		}
-
-		foreach (var backup in state.BackupRows)
-		{
-			BuildBackupRow(ctx, page, library, backup);
+			page.Status(ctx.F("worlds.delete_run_confirm", row.World.DisplayName), OnlineUiTheme.Warning);
+			page.Row(
+				page.ButtonElement(
+					$"worlds.delete_run_cancel.{worldId}",
+					ctx.T("worlds.delete_cancel"),
+					() => state.PendingWorldAction = null,
+					width: 110f),
+				page.ButtonElement(
+					$"worlds.delete_run_yes.{worldId}",
+					ctx.T("worlds.delete_yes"),
+					() =>
+					{
+						if (state.PendingWorldAction == delete)
+						{
+							state.PendingWorldAction = null;
+							library.TryDeleteWorld(worldId, ctx.WorldPresence?.IsInWorldOrGenerating ?? false, out _);
+						}
+					},
+					width: 120f));
 		}
 	}
 
 	/// <summary>How far a run's save points step in from the run's own row, in canvas units.</summary>
 	private const float BlockIndent = 26f;
 
-	private static void BuildBackupRow(OnlineUiContext ctx, OnlineUiPageBuilder page, IWorldLibrary library, WorldBackup backup)
+	private static void BuildBackups(OnlineUiContext ctx, OnlineUiPageBuilder page, IWorldLibrary library)
 	{
 		var state = ctx.State;
-		var label = ctx.F("worlds.backup_row", ctx.T(KindKeyOf(backup.Kind)), LocalTime(backup.Stamp), SizeMb(backup));
-
-		// The whole block steps in from the run's own row: the save points belong to the run above them,
-		// and the step is the ROW's, so the line and its buttons share one left edge.
-		page.IndentedRow(BlockIndent, page.LabelElement(label));
-
-		if (string.Equals(state.PendingRestoreFile, backup.FileName, StringComparison.Ordinal))
+		var worldId = state.BackupRowsWorldId;
+		page.IndentedRow(BlockIndent, page.LabelElement(ctx.T("worlds.save_points"), OnlineUiTextStyle.Muted, OnlineUiTheme.Muted));
+		if (state.BackupRows.Count == 0)
 		{
-			page.IndentedRow(BlockIndent, page.LabelElement(ctx.F("worlds.restore_confirm", label), OnlineUiTextStyle.Muted, OnlineUiTheme.Muted));
-			page.IndentedRow(
-				BlockIndent,
-				page.ButtonElement(
-					$"worlds.restore_yes.{backup.FileName}",
-					ctx.T("worlds.restore_confirm_yes"),
-					() =>
-					{
-						state.PendingRestoreFile = "";
-						// Armed here, executed by the frame pump: this code runs inside a model build.
-						library.TryRequestRestore(
-							state.BackupRowsWorldId,
-							backup.FileName,
-							ctx.WorldPresence?.IsInWorldOrGenerating ?? false,
-							out _);
-					},
-					width: 150f),
-				page.ButtonElement(
-					$"worlds.restore_cancel.{backup.FileName}",
-					ctx.T("worlds.restore_cancel"),
-					() => state.PendingRestoreFile = "",
-					width: 110f));
-		}
-		else
-		{
-			page.IndentedRow(
-				BlockIndent,
-				page.ButtonElement(
-					$"worlds.restore.{backup.FileName}",
-					ctx.T("worlds.restore"),
-					() => state.PendingRestoreFile = backup.FileName,
-					width: 120f));
+			page.IndentedRow(BlockIndent, page.LabelElement(ctx.T("worlds.backups_empty"), OnlineUiTextStyle.Muted, OnlineUiTheme.Muted));
+			return;
 		}
 
-		// One save point, named by what it holds: the confirm line says when it was taken, never its file name.
-		if (string.Equals(state.PendingDeleteBackupFile, backup.FileName, StringComparison.Ordinal))
+		for (var index = 0; index < state.BackupRows.Count; index++)
 		{
-			page.IndentedRow(BlockIndent, page.LabelElement(ctx.F("worlds.delete_backup_confirm", label), OnlineUiTextStyle.Muted, OnlineUiTheme.Muted));
-			page.IndentedRow(
-				BlockIndent,
-				page.ButtonElement(
-					$"worlds.delete_backup_yes.{backup.FileName}",
-					ctx.T("worlds.delete_yes"),
-					() =>
-					{
-						state.PendingDeleteBackupFile = "";
-						library.TryDeleteBackup(state.BackupRowsWorldId, backup.FileName, out _);
-						state.BackupRows = [.. library.ListBackups(state.BackupRowsWorldId)];
-					},
-					width: 110f),
-				page.ButtonElement(
-					$"worlds.delete_backup_cancel.{backup.FileName}",
-					ctx.T("worlds.delete_cancel"),
-					() => state.PendingDeleteBackupFile = "",
-					width: 110f));
-		}
-		else
-		{
-			page.IndentedRow(
-				BlockIndent,
-				page.ButtonElement(
-					$"worlds.delete_backup.{backup.FileName}",
-					ctx.T("worlds.delete_backup"),
-					() => state.PendingDeleteBackupFile = backup.FileName,
-					width: 140f));
-		}
+			var (backup, size) = state.BackupRows[index];
+			var label = ctx.F("worlds.backup_row", ctx.T(KindKeyOf(backup.Kind)), LocalTime(backup.Stamp), size);
+			if (!library.CanManage)
+			{
+				page.IndentedRow(BlockIndent, page.LabelElement(label));
+				continue;
+			}
 
-		page.Space();
+			// The newest save point is the repository's protected recovery copy.
+			BuildBackupRow(ctx, page, library, worldId, backup.FileName, label, canDelete: index > 0);
+		}
 	}
 
-	/// <summary>Re-reads what the page shows. Cheap enough to run on demand, far too costly to run per frame.</summary>
+	private static void BuildBackupRow(
+		OnlineUiContext ctx,
+		OnlineUiPageBuilder page,
+		IWorldLibrary library,
+		string worldId,
+		string fileName,
+		string label,
+		bool canDelete)
+	{
+		var state = ctx.State;
+		var restore = (WorldMaintenanceKind.Restore, worldId, fileName);
+		var delete = (WorldMaintenanceKind.DeleteBackup, worldId, fileName);
+		var id = $"{worldId}.{fileName}";
+		if (state.PendingWorldAction == restore || (canDelete && state.PendingWorldAction == delete))
+		{
+			var restoring = state.PendingWorldAction == restore;
+			var prompt = restoring ? ctx.F("worlds.restore_confirm", label) : ctx.F("worlds.delete_backup_confirm", label);
+			page.IndentedRow(BlockIndent, page.LabelElement(prompt, OnlineUiTextStyle.Default, OnlineUiTheme.Warning));
+			page.IndentedRow(
+				BlockIndent,
+				page.ButtonElement(
+					restoring ? $"worlds.restore_cancel.{id}" : $"worlds.delete_backup_cancel.{id}",
+					restoring ? ctx.T("worlds.restore_cancel") : ctx.T("worlds.delete_cancel"),
+					() => state.PendingWorldAction = null,
+					width: 110f),
+				page.ButtonElement(
+					restoring ? $"worlds.restore_yes.{id}" : $"worlds.delete_backup_yes.{id}",
+					restoring ? ctx.T("worlds.restore_confirm_yes") : ctx.T("worlds.delete_yes"),
+					() =>
+					{
+						if (state.PendingWorldAction != (restoring ? restore : delete))
+						{
+							return;
+						}
+
+						state.PendingWorldAction = null;
+						if (restoring)
+						{
+							library.TryRequestRestore(worldId, fileName, ctx.WorldPresence?.IsInWorldOrGenerating ?? false, out _);
+						}
+						else
+						{
+							library.TryDeleteBackup(worldId, fileName, out _);
+						}
+					},
+					width: 150f));
+			return;
+		}
+
+		var name = page.LabelElement(label);
+		var restoreButton = page.ButtonElement(
+			$"worlds.restore.{id}",
+			ctx.T("worlds.restore"),
+			() => state.PendingWorldAction = restore,
+			width: 120f);
+		if (!canDelete)
+		{
+			page.IndentedRow(BlockIndent, name, restoreButton);
+			return;
+		}
+
+		page.IndentedRow(
+			BlockIndent,
+			name,
+			restoreButton,
+			page.ButtonElement(
+				$"worlds.delete_backup.{id}",
+				ctx.T("worlds.delete_backup"),
+				() => state.PendingWorldAction = delete,
+				width: 140f));
+	}
+
 	private static void Reload(OnlineUiContext ctx, IWorldLibrary library)
 	{
 		var state = ctx.State;
-		state.WorldRows = [.. library.ListWorlds()];
-		state.BackupRows = state.BackupRowsWorldId.Length == 0 ? [] : [.. library.ListBackups(state.BackupRowsWorldId)];
-		state.PendingRestoreFile = "";
-		// Last, and after the reads: the rows now describe THIS revision.
+		state.WorldRows = [.. library.ListWorlds()
+			.Where(row => row.HasSnapshot || row.BackupCount > 0)
+			.OrderByDescending(row => row.World.LastSavedUtc)];
+		var expanded = state.WorldRows.Any(row => row.World.WorldId == state.BackupRowsWorldId);
+		ReadBackups(state, library, expanded ? state.BackupRowsWorldId : "");
 		state.SeenRevision = library.Revision;
 	}
 
-	private static string DisplayNameOf(OnlineUiWindowState state, string worldId)
+	private static void ReadBackups(OnlineUiWindowState state, IWorldLibrary library, string worldId)
 	{
-		foreach (var row in state.WorldRows)
-		{
-			if (string.Equals(row.World.WorldId, worldId, StringComparison.Ordinal))
-			{
-				return row.World.DisplayName;
-			}
-		}
-
-		return worldId;
+		state.PendingWorldAction = null;
+		state.BackupRowsWorldId = worldId;
+		state.BackupRows = worldId.Length == 0
+			? []
+			: [.. library.ListBackups(worldId).Select(backup => (backup, SizeMb(backup)))];
 	}
 
 	private static string KindKeyOf(WorldCutKind kind) => kind switch

@@ -1,61 +1,76 @@
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.GameAdapter.Patches;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace CasualtiesUnknownOnline.GameAdapter;
 
-/// <summary>
-/// Answers the gesture's cue every frame the game is dragging something. It reads the same
-/// facts the release reads — the dragged item, the family gate's verdict on it, and the
-/// displayed backpack's centre (the use/wear target, user ruling 2026-10-23) — and hands the
-/// plugin a decision it can draw. The cue shows only while the pointer is on that centre: a
-/// release on a slot is a give, and a release anywhere else keeps the game's own drop.
-/// <para>
-/// The reading is taken in the while-dragging frame rather than in the release, because the
-/// cue has to appear and move BEFORE the operator lets go: a cue that only existed at the
-/// release would be a confirmation, not a warning.
-/// </para>
-/// </summary>
+/// <summary>Previews a local release. Never measures a dose, changes custody or runs an item action.</summary>
 internal sealed class DragUseCueTracker(GameAdapterDomains domains) : IDragUseCueState
 {
-	private DragUseCue _cue = DragUseCue.Hidden;
+	private DragUseCue _cue;
 
 	public bool Showing => _cue.Showing;
-
+	public DragCueAction Action => _cue.Action;
 	public ulong TargetSteamId => _cue.TargetSteamId;
 
-	/// <summary>
-	/// Recompute this frame's cue. Called once per while-dragging frame with the game's own dragged item, the only
-	/// place it is known.
-	/// </summary>
-	internal void Update(Item? dragItem)
+	internal void Update(Item? dragItem, List<RaycastResult> uiCasts)
 	{
-		if (dragItem == null) // Unity object — ==
+		Clear();
+		var camera = PlayerCamera.main;
+		if (dragItem == null || camera == null || !RemoteBackpackView.IsOpen) // Unity objects
 		{
-			_cue = DragUseCue.Hidden;
 			return;
 		}
 
-		// The centre is the release's own use/wear target: the cue names the displayed player only while the
-		// pointer is on it, so the label and the release cannot disagree about what the release does.
-		var target = RemoteBackpackView.IsOpen && DragUseCenter.IsUnderPointer(PlayerCamera.main)
-			? RemoteBackpackView.FocusedSteamId
-			: 0UL;
-		var eligible = LocalUseItemEligibility.IsUseItem(
-			dragItem, domains.LimbUseSemantics, domains.ConsumeSemantics, domains.WearSemantics, domains.SolidFoodSemantics);
+		// A modal may have swallowed the release, leaving a stale item with the bind up.
+		if (!DragUseCuePolicy.CanPreview(domains.Session.SessionActive && domains.Session.LocalInWorld,
+			!RemoteDragProxyQuery.IsProxy(dragItem), Input.GetKey(KeyBinds.GetBind("iteminteract")), GiveGestureModePolicy.Read(camera)))
+		{
+			return;
+		}
 
-		// The gesture's own release condition, read from the game's binding (never the label's own idea of
-		// the input): a CUO console or window suspends PlayerCamera.HandleInput, so a release made under one
-		// is never seen by HandleDragging's GetKeyUp branch and the drag item stays set with the button up.
-		var interactHeld = Input.GetKey(KeyBinds.GetBind("iteminteract"));
-		_cue = DragUseCuePolicy.Decide(
-			domains.Session.SessionActive && domains.Session.LocalInWorld,
-			true,
-			interactHeld,
-			eligible,
-			target == 0 ? null : target);
+		var owner = RemoteBackpackView.FocusedSteamId;
+		if (owner == 0 || owner == domains.Session.LocalSteamId)
+		{
+			return;
+		}
+
+		// The first overlapping slot wins even when its graphic extends inside the use circle.
+		if (DragGiveTargetResolver.Resolve(dragItem, camera, uiCasts) is { } slot)
+		{
+			if (slot.OwnerSteamId == owner)
+			{
+				_cue = DragUseCuePolicy.Decide(owner, RemoteBackpackView.IsReadOnly,
+					OperationTrace.IdOf(dragItem) != 0 && (slot.TargetItemInstanceId != 0 || slot.TargetSlotIndex >= 0),
+					slot.TargetItemInstanceId != 0 ? DragCueAction.Store : DragCueAction.Give);
+			}
+
+			return;
+		}
+
+		if (!DragUseCenter.IsUnderPointer(camera))
+		{
+			return;
+		}
+
+		var family = LocalUseItemEligibility.FamilyOf(dragItem, ItemUseEntry.Inventory, domains.LimbUseSemantics,
+			domains.ConsumeSemantics, domains.WearSemantics, domains.SolidFoodSemantics);
+		var medical = family == ItemUseFamily.None && LocalUseItemEligibility.IsMedicalLimbUseItem(
+			dragItem, domains.LimbUseSemantics, domains.SolidFoodSemantics);
+		_cue = DragUseCuePolicy.Decide(owner, RemoteBackpackView.IsReadOnly, OperationTrace.IdOf(dragItem) != 0,
+			DragUseCuePolicy.Center(family, dragItem.condition, medical));
+
+		// Native hover treats every usable item as a local use. It resets both fields on the next drag frame.
+		if (Action is DragCueAction.ReadOnly or DragCueAction.Unbound or DragCueAction.Unavailable or DragCueAction.Medical)
+		{
+			camera.radialCircle.color = new Color(0f, 0f, 0f, 0.66f);
+			camera.radialText.text = Locale.GetOther("inventory");
+		}
 	}
 
-	/// <summary>Clear the cue when the drag ends, so a label cannot outlive the gesture that produced it.</summary>
 	internal void Clear() => _cue = DragUseCue.Hidden;
 }

@@ -20,7 +20,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 internal static class WorldGenPlacementProbePatch
 {
 	private static bool _traceQueries;
-	private static readonly ConditionalWeakTable<BuildingEntity, object> GeneratedEntities = new();
+	private static readonly ConditionalWeakTable<BuildingEntity, object> GeneratedEntities = [];
 	private static readonly object Generated = new();
 
 	internal static bool WasDistributedByGeneration(BuildingEntity entity) => GeneratedEntities.TryGetValue(entity, out _);

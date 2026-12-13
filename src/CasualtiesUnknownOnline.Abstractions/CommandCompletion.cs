@@ -23,4 +23,11 @@ public sealed class CommandCompletion(string text, string? hintKey = null, IRead
 	/// braces and quotes of its own).
 	/// </summary>
 	public bool Verbatim { get; } = verbatim;
+
+	/// <summary>
+	/// After inserting this candidate, ask the completer for the next choices instead of cycling the old list.
+	/// Set this on a prefix such as an opening brace or a key followed by a colon. Ordinary choices default to false.
+	/// </summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	public bool ResetCycle { get; set; }
 }

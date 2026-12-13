@@ -7,7 +7,7 @@ namespace CasualtiesUnknownOnline.AcceptanceHost;
 /// </summary>
 internal sealed class AcceptanceFacts
 {
-	private readonly Dictionary<string, string> _values = new(StringComparer.OrdinalIgnoreCase);
+	private readonly Dictionary<string, string> _values = [with(StringComparer.OrdinalIgnoreCase)];
 
 	public bool IsEmpty => _values.Count == 0;
 

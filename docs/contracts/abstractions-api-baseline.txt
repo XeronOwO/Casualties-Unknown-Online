@@ -28,6 +28,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.CommandArgumentKind.SteamId|e
 member|Stable|CasualtiesUnknownOnline.Abstractions.CommandArgumentKind.Text|enumvalue|implicit #5
 member|Stable|CasualtiesUnknownOnline.Abstractions.CommandCompletion.HintArgs|property|-> IReadOnlyList<object?> { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.CommandCompletion.HintKey|property|-> string? { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.CommandCompletion.ResetCycle|property|-> bool { get; set; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.CommandCompletion.Text|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.CommandCompletion.Verbatim|property|-> bool { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.CommandCompletion.ctor(string text, string? hintKey = null, IReadOnlyList<object?>? hintArgs = null, bool verbatim = false)|sealed constructor|-> CasualtiesUnknownOnline.Abstractions.CommandCompletion

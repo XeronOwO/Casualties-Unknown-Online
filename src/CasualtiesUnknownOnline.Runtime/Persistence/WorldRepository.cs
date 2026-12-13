@@ -123,7 +123,9 @@ public sealed class WorldRepository(string root, ILogger<WorldRepository> log, S
 	/// unreadable <c>index.json</c> makes the list fall back to the folders
 	/// themselves. The index is rewritten when it disagreed with disk.
 	/// </summary>
-	public IReadOnlyList<WorldIndex.WorldEntry> ListWorlds() => _catalog.ListWorlds();
+	public IReadOnlyList<WorldIndex.WorldEntry> ListWorlds() => ListWorlds(repairIndex: true);
+
+	internal IReadOnlyList<WorldIndex.WorldEntry> ListWorlds(bool repairIndex) => _catalog.ListWorlds(repairIndex);
 
 	/// <summary>Creates a world folder with a fresh immutable id and its first <c>world.json</c>; a collision is reported, never overwritten.</summary>
 	public WorldCreateResult CreateWorld(string displayName) => _catalog.CreateWorld(displayName);
@@ -435,6 +437,12 @@ public sealed class WorldRepository(string root, ILogger<WorldRepository> log, S
 		if (backups.Count <= 1)
 		{
 			refusal = "the last save point of a world cannot be deleted";
+			return false;
+		}
+
+		if (backup == backups[0])
+		{
+			refusal = "the newest save point is kept for recovery and cannot be deleted";
 			return false;
 		}
 

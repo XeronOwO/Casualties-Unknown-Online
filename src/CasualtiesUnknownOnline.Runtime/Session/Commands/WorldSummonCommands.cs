@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Session.Content;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -20,7 +22,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// own command returns the host's answer, which the console prints at once.
 /// </para>
 /// </summary>
-internal sealed class WorldSummonCommands(IWorldSummonControl summon, CheatVerbGate cheatVerbs) : IConsoleCommandGroup
+internal sealed class WorldSummonCommands(IWorldSummonControl summon, CheatVerbGate cheatVerbs, ModContentResourceLocationSource items) : IConsoleCommandGroup
 {
 	private readonly IWorldSummonControl _summon = summon;
 	private readonly CheatVerbGate _cheatVerbs = cheatVerbs;
@@ -49,6 +51,12 @@ internal sealed class WorldSummonCommands(IWorldSummonControl summon, CheatVerbG
 			return refusal;
 		}
 
-		return _summon.Summon(request.PrefabId, request.Kind, request.Position, request.StateText);
+		var prefabId = request.PrefabId;
+		if (request.Kind == WorldSummonKind.Item && !ItemDefinitionId.TryResolve(request.PrefabId, items, out prefabId))
+		{
+			return ItemDefinitionId.Unknown(request.PrefabId);
+		}
+
+		return _summon.Summon(prefabId, request.Kind, request.Position, request.StateText);
 	}
 }

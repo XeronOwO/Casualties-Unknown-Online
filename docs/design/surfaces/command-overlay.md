@@ -4,7 +4,7 @@ The command and chat overlay as a player meets it — its entry, its parts and i
 
 ## What the player does
 
-Presses the open key, sees the overlay slide up from the bottom, types, reads candidates, submits, browses history, and
+Presses the open key, sees the overlay at the bottom left, types, reads candidates, submits, browses history, and
 closes it. The world stays visible behind it.
 
 ## What it is
@@ -17,11 +17,26 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
 | Part | What it shows |
 |---|---|
 | history | the session's command and chat lines, the full list while the panel is open, never faded |
+| co-op log | the last 100 committed interactions involving this player, never broadcast as chat |
 | input line | the line being typed, with its own cursor and selection, a prompt in front of it |
 | candidates | the commands or arguments matching what is typed, live as the player types |
 | hint | the current argument's expectation, where the command family has one |
 
-- open and closed are the two states; the transition slides the panel up and down.
+- When closed, at most five recent notices fit into 180 logical pixels. Text and background hold for eight
+  seconds then fade over five. History-only details never displace a notice.
+- When open, the output buffer holds 200 messages, not 200 wrapped rows. The wheel over the transcript or
+  Page Up/Down moves through measured rows. A new message keeps the reader's place where possible, even
+  when the oldest message drops out. The down arrow shows the unread count and returns to the live edge.
+- Chat and the co-op log retain independent scroll positions and unread counts. Switching tabs leaves the
+  draft intact. Submitting returns to chat. `/clear` clears both views. The log is session-only, never a
+  closed notice. `ConsoleActivityLog.Record` observes host commits or guest applications. It distinguishes
+  transfers from returns without inferring the initiator, and records treatment, wear, drinking, topical
+  use and blood draws. It excludes self actions, spawns, requests, item-only settlements and checkpoint
+  reconstruction. It remembers the last 100 contributing batches by epoch and revision, including across
+  `/clear`. See `ConsoleActivityLogTests` and `ConsoleScrollbackTests`. Visual verification is pending.
+- A separate 64-entry input history supports ordinary recall and command-only recall. Only selected built-in
+  commands survive restart in `BepInEx/config/CasualtiesUnknownOnline.command-history.txt`. Ordinary chat,
+  mod commands and history queries are not saved. Entries are text, never executed on load.
 - while open, the overlay captures the keys it needs (Escape, Enter, Tab, history keys) so the game does not act on them.
 - the overlay accepts no pointer input outside its own panel, and its controls are reachable while the world is played.
 
@@ -36,9 +51,14 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
   validation surface shared by the sender-side UI path and the host's receive/relay path", with `MaxLength = 200` "a UI
   friendly cap for one line of text", and "the host uses the same rule so a guest cannot flood an oversized line into the other
   peers".
-- Tab accepts the current candidate; the candidate list is live without Tab.
+- Tab accepts the current candidate and Shift+Tab cycles backwards. Arrow keys preview, and the next Tab
+  accepts the preview. A click accepts the row directly. Structured prefixes can request a fresh list with
+  `ResetCycle`. Completion reads only up to the caret and preserves subsequent arguments and fields.
+- `/give` takes an attached state, `/summon item` a separate one, optionally after a position. `/data` reads
+  actual paths and list indices, and suggests operations according to the target value's shape. SNBT keys,
+  quoted values, commas and closing delimiters use the schema for the current position.
 - **The standard this console is held to is Minecraft's command system, not "a line that runs".** Five properties decide whether it is mature, and each is
-  judged from a frame: (1) **the list is the authority** — the set drawn under the field is the set Tab, the mouse and ↑/↓ walk, recomputed per keystroke,
+  judged from a frame: (1) **the list is the authority** — the set drawn above the field is the set Tab, the mouse and ↑/↓ walk, recomputed per keystroke,
   and a truncated list says so; (2) **the keys follow the list** — ↑/↓ move the highlight and preview it while the list is open, and reach the history only
   while it is closed; (3) **a resolved argument continues the grammar** — after an item id the state block is opened and then completed key by key, never
   pasted as a whole template; (4) **ids are namespaced** (`namespace:path`, the default namespace omissible on input and never on output) and the verbs that
@@ -53,8 +73,7 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
   `CommandConsoleService` registers commands "once at construction from `ConsoleCommandAttribute`-marked methods into an
   immutable command registry", parses "a slash-prefixed line, gated by a role permission, executed on this side, and answered
   into a bounded output buffer", and forwards "non-command lines … to the existing text-chat domain so the same input surface
-  doubles as the reworked chat UI". It is "deliberately a local console: no new wire protocol, no packet handler, no host
-  relay".
+  doubles as the reworked chat UI". Host-relayed commands are described below.
 - Escape closes the overlay and must not reach the game's pause handling: the defect it was fixed from is "pressing ESC while the console is open still triggered the game's" own pause path, and the accepted reading is that all three expected behaviours pass on the deployed artifact.
 - Completion covers three vocabularies: the command tree, the resource ids (a player types an id by its name and the namespaced id is offered — `done/command-id-name-completion.md`) and a selector's bracket filters, which are completed bracket-aware (`done/command-tree-resource-location-selector.md`).
 - A notice shown while the overlay is closed fades; while it is open, the history does not.
@@ -75,23 +94,22 @@ history.
 
 The overlay itself decides only what to show. A command's outcome is judged where that command's own rules say.
 
-**Who may run a verb is one predicate, shared by the three places that ask it.** `ConsoleCommandAuthority` is "the console's
-**One definition contract, and a mod registers a definition** (user direction 2026-10-30, stage 1 landed): `ICommandDefinition` carries the name, aliases, description (with an optional catalogue key), usage, permission, scope, parameters and `Invoke`; a parameter carries a name, an `IArgumentCompleter` (asked with the arguments already typed, so argument N depends on N-1) and the framework `CommandArgumentKind` it falls back to. The `IModConsoleCommands` surface takes that interface, and `ModConsoleCommand` is deleted rather than adapted. A definition cannot yet express a TREE (a literal with children) and `HostRelayed` is declared but not relayed — both are named stages of `done/the-command-console-is-a-contract.md`, so a reader is not told the ceiling is reached.
+**One definition contract.** A mod registers `ICommandDefinition` through `IModConsoleCommands`. A parameter
+can use an `IArgumentCompleter` with earlier arguments or a framework `CommandArgumentKind`. `ConsoleCommandAuthority`
+filters the suggestions and help using declared permission and the command gate. The dispatcher checks declared
+permissions, and handlers retain the final decision. A mod's additional runtime checks cannot be known ahead of time.
 
 **A command's usage line is a catalogue entry, and the command's ATTRIBUTE carries the key.** `/help <command>` is one keyed template (`console.help.command`) whose description and usage both come from the reader's catalogue (`console.cmd.<name>.desc`, `console.cmd.<name>.usage`, resolved by `CommandDescriptions` from literals so the catalogue census can read them). What a language may change is the connective wording; a command name, a placeholder (`<steamId|displayName>`) and a token such as `cursor` or `slot` are what the player types and never move. An `ICommandUsage`-style interface is the recorded door for the day a usage must be COMPUTED — it would turn a command into a type and rewrite the registry, so it stays unbuilt while every line is fixed syntax (user direction 2026-10-27; shape decided 2026-10-29).
 
-authority predicate: may THIS caller run THIS command? One decision, asked by the completion filter, by `/help` and (for the
-declaration half) by the dispatcher, so a command the console hides is exactly a command the console would refuse" — with two
-sources, "the declared `CommandPermission` … and the declared `ConsoleCommandGate` (a cheat verb asks the family's gate)". A
-mod command declares no permission, and "its own runtime gate is not knowable here and is recorded as a limit, not modelled".
-
 ## What travels
 
-A submitted line travels as the command or chat line it is; the answer comes back as a key plus its values.
+Chat and host-relayed requests travel through their respective channels. Local edits, recall and history queries never travel.
 
 ## What the player sees and hears
 
-A small translucent panel over the world, live candidates under the input line, answers appearing in the history.
+`Plugin/CommandConsoleOverlay.cs` sets a 680-pixel logical width, a 14-pixel margin and a 32-pixel input row.
+Above it are up to seven 24-pixel candidate rows or a hint, then up to 270 pixels of transcript. Candidate
+descriptions share a column edge. A faint suffix previews a matching continuation at the end of the line.
 
 ## What it replaced
 
@@ -101,7 +119,9 @@ The console was first landed as "a local command/chat console inside the Online 
 
 ## Records
 
-Decision 228 (the `/` overlay is the only command and chat surface). Accepted:
+`Runtime/Session/Commands/ConsoleScrollback.cs` (`Measure`), `ConsoleHistory.cs` (`CanSave`) and
+`ConsoleCompletionEdit.cs` (`FragmentEnd`) define the local policies. See `ConsoleScrollbackTests`,
+`ConsoleHistoryTests` and `ConsoleCompletionEditTests`. Decision 228 (the `/` overlay is the only command and chat surface). Accepted:
 `../../backlog/done/in-game-command-console-interactive.md` (entry keys, live candidates, no-fade history, Escape
 interception), `done/command-console-esc-not-intercepted.md`, `done/console-command-replies-bilingual.md`.
 
@@ -117,7 +137,7 @@ the two never compete for the same keystroke:
 | a verb typed whole, nothing after it (`/kick`) | its usage | the player named the verb and may not know what it takes |
 | a verb still being typed (`/ki`) | none | the candidate list already offers `/kick` |
 | an unknown verb (`/nonsense`) | no command named … | the list has nothing to offer, so silence would be the only answer |
-| a token nothing matches where the grammar fills something (`/give @s notanitem`) | nothing here matches … plus the usage | before this the answer arrived only after Enter |
+| a word outside a closed vocabulary (`/data unknown`) | no match plus usage | free-form values and unlisted resource ids are not errors just because they lack a suggestion |
 
 A hint is a catalogue KEY and its arguments (`CommandHint`), never a finished sentence: the client that draws it renders it in the
 reader's language, the same rule the console answers follow. The overlay's hint vocabulary lives in `CommandSuggestionHintText`,
@@ -132,5 +152,5 @@ locally, which is right because the definition is installed on both sides (the h
 
 ## Gaps
 
-- The panel's exact geometry (heights, paddings, font sizes) is not recorded here yet; the accepted design's frames hold
-  it.
+- Mod parameters are still linear; nested literal branches are not yet part of `ICommandDefinition`.
+- Verify pointer coordinates, IME and scaling against a deployed build after the layout changes.

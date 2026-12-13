@@ -52,6 +52,10 @@ internal sealed class LayerPanelCase : AcceptanceCase
 			context.Read("member at the floor with movement enabled", mobile);
 			await JumpAsync(context, "the member could not jump at the floor with movement enabled", cancellationToken).ConfigureAwait(false);
 
+			// A jump impulse alone does not prove the native Update saw an upward crossing.
+			await PlaceAtOriginalPositionAsync(context, true, member, cancellationToken).ConfigureAwait(false);
+			await WaitForAsync(context, member: true, state => Number(state, "bodyY") >= Number(state, "floorY"),
+				"the member did not leave the floor before the second arrival", 6, cancellationToken).ConfigureAwait(false);
 			await StageAsync(context, member: true, "movement-off", cancellationToken).ConfigureAwait(false);
 			await StageAsync(context, member: true, "floor", cancellationToken).ConfigureAwait(false);
 			var restricted = await WaitForAsync(context, member: true,
@@ -62,7 +66,7 @@ internal sealed class LayerPanelCase : AcceptanceCase
 			Require(Boolean(livingHost, "alive") == true && Boolean(livingHost, "panelActive") == false,
 				"the living host above the floor should still count towards the floor threshold: " + Raw(livingHost));
 
-			await StageAsync(context, member: false, "floor", cancellationToken).ConfigureAwait(false);
+			await CheckLateHostArrivalAsync(context, host, cancellationToken).ConfigureAwait(false);
 			var hostAtFloor = await WaitForStableButtonAsync(context, cancellationToken).ConfigureAwait(false);
 			context.Read("host at the floor with reachable Continue button", hostAtFloor);
 			await ClickContinueAsync(context, Property(hostAtFloor, "next"), cancellationToken).ConfigureAwait(false);
@@ -79,7 +83,7 @@ internal sealed class LayerPanelCase : AcceptanceCase
 			context.Read("host entered the next layer", hostNext);
 			context.Read("member entered the next layer", memberNext);
 			Require(Number(hostNext, "depth") == nextDepth && Number(memberNext, "depth") == nextDepth
-				&& Boolean(hostNext, "panelActive") == false && Boolean(memberNext, "panelActive") == false,
+				&& Boolean(hostNext, "panelActive") == false && Boolean(memberNext, "panelActive") == false && Boolean(hostNext, "forceWalk") == false,
 				"both clients should arrive in the next layer with the previous panel closed.");
 			Require(Boolean(memberNext, "alive") == true && Number(memberNext, "bodyId") == Number(member, "bodyId")
 				&& Boolean(memberNext, "forceWalk") == false && Boolean(memberNext, "allowMovement") == Boolean(host, "allowMovement"),
@@ -101,6 +105,41 @@ internal sealed class LayerPanelCase : AcceptanceCase
 	}
 
 	private static bool AtFloor(JsonElement? state) => Number(state, "bodyY") < Number(state, "floorY");
+
+	private static async Task CheckLateHostArrivalAsync(CaseContext context, JsonElement? host, CancellationToken cancellationToken)
+	{
+		var original = Number(host, "requiredShare") ?? throw new AssertionException("missing host floor share: " + Raw(host));
+		await StageAsync(context, member: false, "movement-off", cancellationToken).ConfigureAwait(false);
+		try
+		{
+			await SetShareAsync(0.5, cancellationToken).ConfigureAwait(false);
+			var open = await WaitForAsync(context, member: false,
+				state => Number(state, "bodyY") >= Number(state, "floorY") && Boolean(state, "panelActive") == true
+					&& Boolean(state, "alive") == true && Boolean(state, "forceWalk") == false && Boolean(state, "allowMovement") == false,
+				"the member alone should open the host panel without slowing the host", 8, cancellationToken).ConfigureAwait(false);
+			context.Read("host above the floor with half the group ready", open);
+			await StageAsync(context, member: false, "floor", cancellationToken).ConfigureAwait(false);
+			var restricted = await WaitForAsync(context, member: false,
+				state => AtFloor(state) && Boolean(state, "panelActive") == true && Boolean(state, "forceWalk") == true,
+				"the already visible host panel swallowed the host's own floor arrival", 6, cancellationToken).ConfigureAwait(false);
+			context.Read("late host at the floor with movement disabled", restricted);
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+			await SetShareAsync(original, cleanup.Token).ConfigureAwait(false);
+			await StageAsync(context, member: false, Boolean(host, "allowMovement") == true ? "movement-on" : "movement-off", cleanup.Token).ConfigureAwait(false);
+		}
+
+		async Task SetShareAsync(double share, CancellationToken token)
+		{
+			var line = "/gamerule layer_complete_living_share " + share.ToString("R", CultureInfo.InvariantCulture);
+			var answer = await context.RecipeAsync("console-run", token, ("line", line)).ConfigureAwait(false);
+			Require(Boolean(answer, "accepted") == true, "the host refused " + line + ": " + Raw(answer));
+			await WaitForAsync(context, member: false, state => Number(state, "requiredShare") == share,
+				"the host did not apply " + line, 6, token).ConfigureAwait(false);
+		}
+	}
 
 	private static async Task<JsonElement?> WaitForStableButtonAsync(CaseContext context, CancellationToken cancellationToken)
 	{
@@ -138,13 +177,9 @@ internal sealed class LayerPanelCase : AcceptanceCase
 			}
 
 			await StageAsync(context, member, Boolean(original, "allowMovement") == true ? "movement-on" : "movement-off", cancellationToken).ConfigureAwait(false);
-			if (AtFloor(current) && Number(original, "bodyX") is { } x && Number(original, "bodyY") is { } y)
+			if (AtFloor(current))
 			{
-				var xText = x.ToString(CultureInfo.InvariantCulture);
-				var yText = y.ToString(CultureInfo.InvariantCulture);
-				var restored = await (member ? context.MemberRecipeAsync("body-place", cancellationToken, ("x", xText), ("y", yText))
-					: context.RecipeAsync("body-place", cancellationToken, ("x", xText), ("y", yText))).ConfigureAwait(false);
-				Require(Boolean(restored, "ok") == true, "failed to restore the staged floor position: " + Raw(restored));
+				await PlaceAtOriginalPositionAsync(context, member, original, cancellationToken).ConfigureAwait(false);
 				context.Note($"restored {(member ? "member" : "host")} to the pre-fixture position in the same layer");
 			}
 		}
@@ -152,6 +187,15 @@ internal sealed class LayerPanelCase : AcceptanceCase
 		{
 			context.Note($"could not undo the {(member ? "member" : "host")}'s floor fixture: {exception.Message}");
 		}
+	}
+
+	private static async Task PlaceAtOriginalPositionAsync(CaseContext context, bool member, JsonElement? original, CancellationToken cancellationToken)
+	{
+		var x = Number(original, "bodyX")?.ToString(CultureInfo.InvariantCulture) ?? throw new AssertionException("missing body X");
+		var y = Number(original, "bodyY")?.ToString(CultureInfo.InvariantCulture) ?? throw new AssertionException("missing body Y");
+		var restored = await (member ? context.MemberRecipeAsync("body-place", cancellationToken, ("x", x), ("y", y))
+			: context.RecipeAsync("body-place", cancellationToken, ("x", x), ("y", y))).ConfigureAwait(false);
+		Require(Boolean(restored, "ok") == true, "failed to restore the staged floor position: " + Raw(restored));
 	}
 
 	private static async Task StageAsync(CaseContext context, bool member, string action, CancellationToken cancellationToken)

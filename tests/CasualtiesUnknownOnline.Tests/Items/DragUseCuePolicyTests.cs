@@ -1,64 +1,72 @@
+using CasualtiesUnknownOnline.GameAdapter;
 using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.GameAdapter.OnlineUi;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Gate;
 
-/// <summary>
-/// When the drag gesture announces a target. The gesture is the only entry point for
-/// cross-player use and it showed nothing at all, which the user read as a feature that
-/// does not exist; the cue that fixes that must appear exactly when a release WOULD use
-/// the item on someone, because a cue that appears otherwise is the misfire-as-a-bug the
-/// same finding describes.
-/// </summary>
 public class DragUseCuePolicyTests
 {
 	private const ulong Target = 2002;
 
 	[Fact]
-	public void AnEligibleItemOverAPlayer_NamesThatPlayer()
+	public void OnlyAHeldLocalItemOnTheDisplayedBackpackCanPreview()
 	{
-		var cue = DragUseCuePolicy.Decide(sessionActive: true, hasDraggedItem: true, interactHeld: true, itemIsEligible: true, Target);
-
-		Assert.True(cue.Showing);
-		Assert.Equal(Target, cue.TargetSteamId);
+		const GiveGestureMode pack = GiveGestureMode.DisplayedBackpack;
+		Assert.True(DragUseCuePolicy.CanPreview(true, true, true, pack));
+		Assert.False(DragUseCuePolicy.CanPreview(false, true, true, pack));
+		Assert.False(DragUseCuePolicy.CanPreview(true, false, true, pack));
+		Assert.False(DragUseCuePolicy.CanPreview(true, true, false, pack));
+		Assert.False(DragUseCuePolicy.CanPreview(true, true, true, GiveGestureMode.OwnUi));
+		Assert.False(DragUseCuePolicy.CanPreview(true, true, true, GiveGestureMode.World));
 	}
 
-	[Fact]
-	public void AnItemTheFamilyGateRefuses_ShowsNothing()
+	[Theory]
+	[InlineData(DragCueAction.Give)]
+	[InlineData(DragCueAction.Store)]
+	[InlineData(DragCueAction.Feed)]
+	[InlineData(DragCueAction.Medical)]
+	public void RefusalsOverrideTheGestureButNeverInventATarget(DragCueAction action)
 	{
-		// The cue teaches what can be handed over: showing it for an item the release would
-		// drop instead would promise a target the gesture will not use.
-		var cue = DragUseCuePolicy.Decide(true, true, true, itemIsEligible: false, Target);
-
-		Assert.False(cue.Showing);
-		Assert.Equal(0UL, cue.TargetSteamId);
+		var allowed = DragUseCuePolicy.Decide(Target, false, true, action);
+		Assert.True(allowed.Showing);
+		Assert.Equal(Target, allowed.TargetSteamId);
+		Assert.Equal(action, allowed.Action);
+		Assert.Equal(DragCueAction.ReadOnly, DragUseCuePolicy.Decide(Target, true, true, action).Action);
+		Assert.Equal(DragCueAction.ReadOnly, DragUseCuePolicy.Decide(Target, true, false, action).Action);
+		Assert.Equal(DragCueAction.Unbound, DragUseCuePolicy.Decide(Target, false, false, action).Action);
+		Assert.False(DragUseCuePolicy.Decide(0, false, true, action).Showing);
+		Assert.False(DragUseCuePolicy.Decide(Target, true, false, DragCueAction.Hidden).Showing);
 	}
 
-	[Fact]
-	public void NoPlayerUnderTheCursor_ShowsNothing() =>
-		Assert.False(DragUseCuePolicy.Decide(true, true, true, true, targetSteamId: null).Showing);
+	[Theory]
+	[InlineData(ItemUseFamily.SolidFood, 1f, false, DragCueAction.Feed)]
+	[InlineData(ItemUseFamily.Drink, 1f, true, DragCueAction.Drink)]
+	[InlineData(ItemUseFamily.Wear, 1f, false, DragCueAction.Wear)]
+	[InlineData(ItemUseFamily.BloodDraw, 0f, false, DragCueAction.DrawBlood)]
+	[InlineData(ItemUseFamily.Injection, 1f, true, DragCueAction.Medical)]
+	[InlineData(ItemUseFamily.None, 1f, true, DragCueAction.Medical)]
+	[InlineData(ItemUseFamily.None, 1f, false, DragCueAction.Unavailable)]
+	[InlineData(ItemUseFamily.SolidFood, 0f, false, DragCueAction.Unavailable)]
+	public void CenterNamesOnlyTheInventoryAction(ItemUseFamily family, float condition, bool medical, DragCueAction action) =>
+		Assert.Equal(action, DragUseCuePolicy.Center(family, condition, medical));
 
-	// A row without an identity cannot be named, and naming it would be the label disagreeing
-	// with the release.
-	[Fact]
-	public void AZeroTarget_ShowsNothing() =>
-		Assert.False(DragUseCuePolicy.Decide(true, true, true, true, 0UL).Showing);
+	[Theory]
+	[InlineData(0, 1280, 164, 22, 164)]
+	[InlineData(1279, 1280, 164, 1093, 164)]
+	[InlineData(720, 720, 48, 650, 48)]
+	[InlineData(130, 260, 380, 8, 244)]
+	public void CursorLabelFlipsBeforeClamping(float cursor, float extent, float desired, float start, float size) =>
+		Assert.Equal((start, size), DragUseCuePresenter.Place(cursor, extent, desired));
 
-	[Fact]
-	public void NothingDragged_ShowsNothing() =>
-		Assert.False(DragUseCuePolicy.Decide(true, hasDraggedItem: false, true, true, Target).Showing);
-
-	/// <summary>
-	/// A release the game never saw — a CUO console or window suspends the game's input, so the
-	/// game's own release branch never runs — leaves the drag item set with the button already up.
-	/// The label must not keep naming a player the release would no longer reach.
-	/// </summary>
-	[Fact]
-	public void AReleasedBind_ShowsNothing() =>
-		Assert.False(DragUseCuePolicy.Decide(true, true, interactHeld: false, true, Target).Showing);
-
-	// Solo play is unchanged by this feature, and there is nobody to name.
-	[Fact]
-	public void WithoutASession_ShowsNothing() =>
-		Assert.False(DragUseCuePolicy.Decide(sessionActive: false, true, true, true, Target).Showing);
+	[Theory]
+	[InlineData(498, 1280, 1, 498)]
+	[InlineData(-80, 1280, 1, 289)]
+	[InlineData(720, 720, 1, 431)]
+	[InlineData(0, 1440, 2, 578)]
+	[InlineData(0, 540, 1, 270)]
+	public void RemoteRingKeepsItsSlotRadiusOnScreen(float target, float extent, float scale, float expected) =>
+		Assert.Equal(expected, RemoteBackpackView.VisibleAxis(target, extent, scale));
 }

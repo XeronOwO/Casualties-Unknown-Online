@@ -18,6 +18,34 @@ public sealed class OnlineUiWindowLayoutTests
 	private const float FirstCutRowGap = 4f;
 
 	[Fact]
+	public void TheWholeSettingHasOneShadeAndTheHeadingIsDistinct()
+	{
+		var name = OnlineUiElementModel.Label("Name");
+		var action = OnlineUiElementModel.Button("apply", "Apply");
+		var paired = OnlineUiElementModel.Paired(
+			"Scale",
+			OnlineUiElementModel.Slider("scale", "", 1f, 0f, 2f, "1"),
+			OnlineUiElementModel.NumberField("scale.field", "1", 1f, 0f, 2f));
+		Assert.Equal(OnlineUiWindowLayout.SettingShade, OnlineUiWindowLayout.RowShade(paired));
+		Assert.Equal(OnlineUiWindowLayout.SettingShade, OnlineUiWindowLayout.RowShade(OnlineUiRowModel.Of(name, action)));
+		Assert.Equal(OnlineUiWindowLayout.SettingShade, OnlineUiWindowLayout.RowShade(OnlineUiRowModel.Of(
+			OnlineUiElementModel.Toggle("show", "Show", true))));
+		Assert.Equal(OnlineUiWindowLayout.HeadingShade, OnlineUiWindowLayout.RowShade(OnlineUiRowModel.Of(
+			OnlineUiElementModel.Label("Settings", OnlineUiTextStyle.Section), action)));
+		Assert.True(OnlineUiWindowLayout.PanelShade < OnlineUiWindowLayout.SettingShade);
+		Assert.True(OnlineUiWindowLayout.SettingShade < OnlineUiWindowLayout.HeadingShade);
+	}
+
+	[Fact]
+	public void SpacingProseAndAlreadyFramedActionsDoNotAcquireAnotherBox()
+	{
+		Assert.Null(OnlineUiWindowLayout.RowShade(OnlineUiRowModel.Space(16f)));
+		Assert.Null(OnlineUiWindowLayout.RowShade(OnlineUiRowModel.Of(OnlineUiElementModel.Label("Details", OnlineUiTextStyle.Muted))));
+		Assert.Null(OnlineUiWindowLayout.RowShade(OnlineUiRowModel.Of(
+			OnlineUiElementModel.Button("left", "Left"), OnlineUiElementModel.Button("right", "Right"))));
+	}
+
+	[Fact]
 	public void ThePageStartsBelowTheTabStripWithAGapOfItsOwn() =>
 		Assert.True(
 			OnlineUiWindowLayout.PageTop >= OnlineUiWindowLayout.TabBottom + OnlineUiWindowLayout.TabGap,

@@ -364,8 +364,10 @@ public interface IWorldControl : IWorldSocialControl
 	/// state-machine transition (when the kind has a state profile), an
 	/// optional destroyed-building health observation, and any destructive-trap
 	/// item drops collected by the triggering side — all in one composite.
+	/// Returns true on commit or when a visual-only event needs no facts.
+	/// A false result forbids both relay and drop presentation.
 	/// </summary>
-	void ReportTrapEvent(EntityEventKind kind, float x, float y, byte extra, float? buildingHealth = null, IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null, IReadOnlyList<TrapDropEntryMsg>? drops = null, ulong? dropActor = null);
+	bool ReportTrapEvent(EntityEventKind kind, float x, float y, byte extra, float? buildingHealth = null, IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null, IReadOnlyList<TrapDropEntryMsg>? drops = null, ulong? dropActor = null);
 
 	/// <summary>
 	/// Report a runtime world-entity creation (outside generation — the spawn

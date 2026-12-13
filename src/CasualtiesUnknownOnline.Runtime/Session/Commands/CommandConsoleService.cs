@@ -28,16 +28,16 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// role permission, executed on this side, and answered into a bounded output
 /// buffer. Non-command lines are forwarded to the existing text-chat domain so
 /// the same input surface doubles as the reworked chat UI.
-/// 
-/// This is deliberately a local console: no new wire protocol, no packet handler,
-/// no host relay. Host-only commands are enforced by role and use the existing
-/// session/ban services on the host process.
+/// Local history never travels. A HostRelayed definition uses the mod relay;
+/// host-only commands are enforced before their handlers run.
 /// </summary>
 internal sealed class CommandConsoleService : ICommandControl, ICommandCompletionSource, ICommandArgumentSuggestions, ISessionReset, IConsoleLineSink
 {
 	private const int MaxLines = 200;
 
 	private readonly IChatControl _chat;
+	private readonly ConsoleHistory _history;
+	private readonly ConsoleActivityLog _activity;
 	private readonly ISessionControl _session;
 	private readonly IPlayerInteractionControl _playerInteraction;
 	private readonly ITimeSource _time;
@@ -63,6 +63,8 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 
 	public CommandConsoleService(
 		IChatControl chat,
+		ConsoleHistory history,
+		ConsoleActivityLog activity,
 		ISessionControl session,
 		IHostBanService hostBans,
 		IPlayerInteractionControl playerInteraction,
@@ -74,6 +76,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		ILogger<CommandConsoleService> log,
 		ConsoleCommandRegistry commandRegistry,
 		IResourceLocationCatalog resourceLocations,
+		ModContentResourceLocationSource modContent,
 		IWorldSaveControl worldSaves,
 		WorldRestoreAudit restoreAudit,
 		IStartingSupplyControl startingSupplies,
@@ -97,6 +100,8 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		ILocalizationService? localization = null)
 	{
 		_chat = chat;
+		_history = history;
+		_activity = activity;
 		_session = session;
 		// The member↔host seam: this side answers what it can run and prints what comes back; the mod domain owns the frames.
 		_consoleRelay = new ConsoleCommandRelay(relayHub, commandRegistry, this, RefuseCheatFor, log);
@@ -161,12 +166,14 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		// The completion side is its own collaborator (this class is at the aggregate-size gate): it owns
 		// the contextual sources and asks the same authority predicate the dispatcher and /help use.
 		_completion = new CommandConsoleCompletion(
-			_commands, session, hostBans, resourceLocations, _authority, _cheatVerbs,
+			_commands, session, hostBans, resourceLocations, modContent, _authority, _cheatVerbs,
 			kernelItems, itemStateLanguage, targets, hostRuleSurface, log);
 		AddKeyedLine("console.ready", "CUO command console ready. Type /help for available commands, or just type to chat.", ConsoleLineKind.Info);
 	}
 
 	public IReadOnlyList<ConsoleLine> Lines => _lines;
+
+	public IReadOnlyList<ConsoleLine> Activity => _activity.Lines;
 
 	/// <summary>
 	/// The command metadata projection for the UI, filtered by the same authority the suggestions use: a
@@ -206,6 +213,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	public void Clear()
 	{
 		_lines.Clear();
+		_activity.Clear();
 		_log.LogDebug("[Command] console output cleared.");
 	}
 
@@ -328,7 +336,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		}
 	}
 
-	[ConsoleCommand("help", "List available commands or show one command's usage.", CommandPermission.Anyone, "/help [command]", CommandArgumentKind.CommandName)]
+	[ConsoleCommand("help", "List available commands or show one command's usage.", CommandPermission.Anyone, "/help [command]", CommandArgumentKind.CommandName, Aliases = new[] { "?" })]
 	private ConsoleAnswer Help(IReadOnlyList<string> args)
 	{
 		if (args.Count < 2)
@@ -349,8 +357,30 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 			?? ConsoleAnswer.Ok($"/{command.Name} — {CommandDescriptions.Of(_localization, command.Name, command.Description)}\nUsage: {command.Usage}", "console.help.command", command.Name, CommandDescriptions.Of(_localization, command.Name, command.Description), CommandDescriptions.UsageOf(_localization, command.Name, command.Usage));
 	}
 
-	/// <summary>One command's one-line description in the reader's language (see <see cref="CommandDescriptions"/>).</summary>
+	[ConsoleCommand("history", "Show recent local commands or clear input history.", CommandPermission.Anyone, "/history [clear]")]
+	private ConsoleAnswer History(IReadOnlyList<string> args)
+	{
+		if (args.Count == 2 && string.Equals(args[1], ConsoleHistory.ClearWord, StringComparison.OrdinalIgnoreCase))
+		{
+			return _history.Clear()
+				? ConsoleAnswer.Ok("Input history cleared.", "console.history.cleared")
+				: ConsoleAnswer.Refused("Input history cleared in memory only. The local file could not be cleared.", "console.history.write_failed");
+		}
 
+		if (args.Count != 1)
+		{
+			return ConsoleAnswer.Refused("Usage: /history [clear]", "console.hint.usage", "/history [clear]");
+		}
+
+		var count = 0;
+		foreach (var line in _history.Entries.Where(line => line.StartsWith("/", StringComparison.Ordinal)))
+		{
+			AddHistoryLine(line);
+			count++;
+		}
+
+		return count == 0 ? ConsoleAnswer.Ok("No commands in history.", "console.history.empty") : ConsoleAnswer.Silent;
+	}
 
 	[ConsoleCommand("clear", "Clear the console output.", CommandPermission.Anyone, "/clear")]
 	private ConsoleAnswer ClearCommand(IReadOnlyList<string> _)
@@ -359,7 +389,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		return ConsoleAnswer.Silent;
 	}
 
-	[ConsoleCommand("players", "List current session members.", CommandPermission.Anyone, "/players")]
+	[ConsoleCommand("players", "List current session members.", CommandPermission.Anyone, "/players", Aliases = new[] { "list" })]
 	private ConsoleAnswer Players(IReadOnlyList<string> _)
 	{
 		var builder = new StringBuilder();
@@ -398,24 +428,24 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	// is registered as its own owner, so a new command family never grows this class past the
 	// architecture gate.
 
-	private void OnChatLine(ChatLine line) => AddLine(FormatChatLine(line), ConsoleLineKind.Info);
-
-	private string FormatChatLine(ChatLine line)
+	private void OnChatLine(ChatLine line)
 	{
 		if (line.SenderSteamId == _session.LocalSteamId)
 		{
-			return $"You: {line.Text}";
+			AddKeyedLine("console.chat.self", $"You: {line.Text}", ConsoleLineKind.Info, line.Text);
+			return;
 		}
 
 		foreach (var member in _session.Members)
 		{
 			if (member.SteamId == line.SenderSteamId && !string.IsNullOrWhiteSpace(member.DisplayName))
 			{
-				return $"{member.DisplayName}: {line.Text}";
+				AddLine($"{member.DisplayName}: {line.Text}", ConsoleLineKind.Info);
+				return;
 			}
 		}
 
-		return $"player-{line.SenderSteamId:X}: {line.Text}";
+		AddLine($"player-{line.SenderSteamId:X}: {line.Text}", ConsoleLineKind.Info);
 	}
 
 	/// <summary>
@@ -486,21 +516,12 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 
 	private void AddLine(string text, ConsoleLineKind kind) => AddLine(text, kind, notifiable: true);
 
-	/// <summary>
-	/// A line whose sentence the CATALOGUE owns: the English text is still carried for the log and for a client whose language
-	/// has no entry, and the key lets the UI print the same line in the client's own language. This is the funnel the console's
-	/// player-facing prose moves through family by family (see `docs/backlog/todo/console-command-replies-bilingual.md`).
-	/// </summary>
-	/// <summary>
-	/// Runs a relayed definition on the HOST for the member who asked: the declared permission is the first gate and the host's cheat roster the second, then the
-	/// definition's own relay answer runs with that member as the requester (so its handler says "you" about the player who typed). A command that did not
-	/// declare <c>HostRelayed</c> is refused here: the member should have run it locally.
-	/// </summary>
+	/// <summary>Keep both the catalogue key and the fallback for a client missing the entry.</summary>
 	void IConsoleLineSink.AddKeyedLine(string key, string text, ConsoleLineKind kind, params string[] args) =>
 		AddKeyedLine(key, text, kind, args);
 
 	private void AddKeyedLine(string key, string text, ConsoleLineKind kind, params string[] args) =>
-		_lines.Add(new ConsoleLine(kind, text, _time.UtcNowTicks, true, key, args.Length == 0 ? null : args));
+		Append(new ConsoleLine(kind, text, _time.UtcNowTicks, true, key, args.Length == 0 ? null : args));
 
 	/// <summary>
 	/// A line that belongs in the HISTORY only: the closed console does not announce
@@ -511,9 +532,12 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 
 	void IConsoleLineSink.AddLine(string text, ConsoleLineKind kind, bool notifiable) => AddLine(text, kind, notifiable);
 
-	private void AddLine(string text, ConsoleLineKind kind, bool notifiable)
+	private void AddLine(string text, ConsoleLineKind kind, bool notifiable) =>
+		Append(new ConsoleLine(kind, text, _time.UtcNowTicks, notifiable));
+
+	private void Append(ConsoleLine line)
 	{
-		_lines.Add(new ConsoleLine(kind, text, _time.UtcNowTicks, notifiable));
+		_lines.Add(line);
 		if (_lines.Count > MaxLines)
 		{
 			_lines.RemoveAt(0);

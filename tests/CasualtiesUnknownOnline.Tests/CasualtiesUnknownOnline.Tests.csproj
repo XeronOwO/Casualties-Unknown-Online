@@ -1,19 +1,21 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net48</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>CasualtiesUnknownOnline.Tests</AssemblyName>
     <Product>Casualties Unknown: Online Tests</Product>
     <Version>0.1.0</Version>
     <LangVersion>preview</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <Nullable>enable</Nullable>
     <RootNamespace>CasualtiesUnknownOnline.Tests</RootNamespace>
     <IsPackable>false</IsPackable>
     <!-- xunit analyzer/style suggestions are not part of the CUO normative
          gates; the suite intentionally keeps its established assertion style. -->
-    <NoWarn>$(NoWarn);xUnit2013;xUnit2020;xUnit2029;xUnit2031;IDE0028;IDE0305</NoWarn>
+    <NoWarn>$(NoWarn);CS1591;xUnit2013;xUnit2020;xUnit2029;xUnit2031;IDE0028;IDE0305</NoWarn>
     <!-- BepInEx.Core comes via the Runtime project reference — its package source must be restored too -->
   </PropertyGroup>
 
@@ -24,15 +26,13 @@
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
-    <!-- The game's copies of the assemblies this suite reflects live in
-         references/; Newtonsoft.Json is the one exception, because the mapping
-         tests load it and the game's delay-signed build fails strong-name
-         verification (0x80131045) in the .NET Framework test host. -->
+    <!-- Load the same HarmonyX version as the adapter and a signed Newtonsoft.Json
+         when mapping tests inspect attributes on the game's types. -->
+    <PackageReference Include="HarmonyX" />
     <PackageReference Include="Newtonsoft.Json" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- net48 matches the tested assemblies (same TFM, zero compatibility risk) -->
     <ProjectReference Include="..\..\src\CasualtiesUnknownOnline.GameState\CasualtiesUnknownOnline.GameState.csproj" />
     <ProjectReference Include="..\..\src\CasualtiesUnknownOnline.Protocol\CasualtiesUnknownOnline.Protocol.csproj" />
     <ProjectReference Include="..\..\src\CasualtiesUnknownOnline.Application\CasualtiesUnknownOnline.Application.csproj" />
@@ -42,21 +42,10 @@
       <HintPath>..\..\references\Steamworks.NET.dll</HintPath>
       <Private>True</Private>
     </Reference>
-    <!-- net48 keeps System.IO.Compression out of the default reference set; the
-         save-format tests open real .cuoz archives. -->
-    <Reference Include="System.IO.Compression">
-      <HintPath>$(FrameworkPathOverride)\System.IO.Compression.dll</HintPath>
-      <Private>True</Private>
-    </Reference>
     <!-- The reflection-host DLLs are Reference items so Visual Studio groups
          them under the project Dependencies node. Aliases=GameRef keeps their
          global types (e.g. Assembly-CSharp.RunSetting) out of the test compile
          namespace while Private=True places them beside the test assembly. -->
-    <Reference Include="0Harmony">
-      <HintPath>..\..\references\0Harmony.dll</HintPath>
-      <Private>True</Private>
-      <Aliases>GameRef</Aliases>
-    </Reference>
     <Reference Include="UnityEngine">
       <HintPath>..\..\references\UnityEngine.dll</HintPath>
       <Private>True</Private>
@@ -64,11 +53,6 @@
     </Reference>
     <Reference Include="Assembly-CSharp">
       <HintPath>..\..\references\Assembly-CSharp.dll</HintPath>
-      <Private>True</Private>
-      <Aliases>GameRef</Aliases>
-    </Reference>
-    <Reference Include="netstandard">
-      <HintPath>..\..\references\netstandard.dll</HintPath>
       <Private>True</Private>
       <Aliases>GameRef</Aliases>
     </Reference>
@@ -84,6 +68,11 @@
     </Reference>
     <Reference Include="UnityEngine.CoreModule">
       <HintPath>..\..\references\UnityEngine.CoreModule.dll</HintPath>
+      <Private>True</Private>
+      <Aliases>GameRef</Aliases>
+    </Reference>
+    <Reference Include="UnityEngine.GridModule">
+      <HintPath>..\..\references\UnityEngine.GridModule.dll</HintPath>
       <Private>True</Private>
       <Aliases>GameRef</Aliases>
     </Reference>
@@ -164,73 +153,10 @@
     <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <!-- The ContractTool CLI tests run the tool as a PROCESS, and it must run with
-       its OWN application base: this test output directory carries the plugin's
-       dependency set, whose System.Memory / System.Runtime.CompilerServices.Unsafe
-       copies are different versions from the tool's, and .NET Framework probes the
-       app base (not the working directory) — the tool crashed at shutdown when it
-       was launched from here. The tool's whole output is therefore copied beside
-       the test output and launched from that folder. -->
+  <!-- Exercise the standalone CLI with its own runtimeconfig, deps file and dependencies. -->
   <PropertyGroup>
-    <ContractToolOutputDir>$(MSBuildThisFileDirectory)..\..\tools\CasualtiesUnknownOnline.ContractTool\bin\$(Configuration)\net48\</ContractToolOutputDir>
+    <ContractToolOutputDir>$(MSBuildThisFileDirectory)..\..\tools\CasualtiesUnknownOnline.ContractTool\bin\$(Configuration)\$(TargetFramework)\</ContractToolOutputDir>
   </PropertyGroup>
-
-  <!-- .NET Framework refuses to load an assembly that carries the Mark-of-the-Web:
-       Windows marks every file that arrived from the internet with a
-       Zone.Identifier alternate data stream, every file copy preserves it, and the
-       runtime then treats the file as remote and fails the load with 0x80131515
-       ("attempting to load an assembly from a network location"). The vstest
-       resolver reports nothing but "could not load the extension from
-       xunit.runner.visualstudio.testadapter.dll", and the run exits 0 having
-       discovered none of this project's tests. Assemblies arrive here from a
-       download or a machine transfer (the gitignored references/ copies, an
-       inherited bin/), so clear the stream and fail the build if one survives —
-       a loud build beats a silent zero-test run. -->
-  <!-- DependsOnTargets, not just AfterTargets: both targets hang off Build, and
-       MSBuild orders those by declaration — the contract tool's runtime copy has
-       to land before the sweep, or its files stay marked. -->
-  <!--
-    The download-mark scan runs through an in-process task (RoslynCodeTaskFactory) instead of
-    `<Exec>` + PowerShell: MSBuild writes every `<Exec>` as a temporary `.exec.cmd`, and this
-    machine's antivirus flags that file on every build (2026-11-11). The check is unchanged —
-    a survivor still fails the build loudly, never a silent zero-test run.
-  -->
-  <UsingTask TaskName="CuoUnblockOutput"
-             TaskFactory="RoslynCodeTaskFactory"
-             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
-    <ParameterGroup>
-      <OutputDirectory ParameterType="System.String" Required="true" />
-      <Survivors ParameterType="System.String[]" Output="true" />
-    </ParameterGroup>
-    <Task>
-      <Using Namespace="System.IO" />
-      <Using Namespace="System.Collections.Generic" />
-      <Code Type="Fragment" Language="cs"><![CDATA[
-        var left = new List<string>();
-        foreach (var path in Directory.GetFiles(OutputDirectory, "*", SearchOption.AllDirectories))
-        {
-          var zone = path + ":Zone.Identifier";
-          try { File.Delete(zone); } catch (IOException) { }
-          try
-          {
-            using (new FileStream(zone, FileMode.Open, FileAccess.Read)) { }
-            left.Add(path);
-          }
-          catch (FileNotFoundException) { }
-          catch (DirectoryNotFoundException) { }
-          catch (IOException) { }
-        }
-        Survivors = left.ToArray();
-      ]]></Code>
-    </Task>
-  </UsingTask>
-
-  <Target Name="ClearDownloadMarkFromOutput" AfterTargets="Build" DependsOnTargets="CopyContractToolRuntime" Condition="'$(OS)' == 'Windows_NT'">
-    <CuoUnblockOutput OutputDirectory="$(OutDir)">
-      <Output TaskParameter="Survivors" ItemName="_DownloadMarkSurvivors" />
-    </CuoUnblockOutput>
-    <Error Condition="'@(_DownloadMarkSurvivors)' != ''" Text="download mark survived on: @(_DownloadMarkSurvivors)" />
-  </Target>
 
   <Target Name="CopyContractToolRuntime" AfterTargets="Build">
     <ItemGroup>
@@ -257,7 +183,4 @@
     <None Include="..\..\docs\en\reference\feature-matrices.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(TargetFramework.TrimEnd(`0123456789`))' == 'net'">
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
-  </ItemGroup>
 </Project>

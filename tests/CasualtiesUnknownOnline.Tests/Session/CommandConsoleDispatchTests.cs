@@ -49,6 +49,24 @@ public class CommandConsoleDispatchTests
 	}
 
 	[Fact]
+	public void KeyedFeedbackRollsOutOfTheSameBoundedBufferAsPlainLines()
+	{
+		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		var console = host.Services.GetRequiredService<ICommandControl>();
+		console.Clear();
+		Assert.True(console.TryExecute("/list"));
+		for (var i = 0; i <= 200; i++)
+		{
+			Assert.False(console.TryExecute($"/missing{i}"));
+		}
+
+		Assert.Equal(200, console.Lines.Count);
+		Assert.Equal("missing1", Assert.Single(console.Lines[0].Args!));
+		Assert.True(console.TryExecute("/? list"));
+		Assert.Contains("/players", console.Lines[199].Text);
+	}
+
+	[Fact]
 	public void Clear_EmptiesOutput()
 	{
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);

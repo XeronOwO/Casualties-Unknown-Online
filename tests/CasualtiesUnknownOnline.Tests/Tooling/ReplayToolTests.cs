@@ -136,7 +136,7 @@ public class ReplayToolTests
 		var directory = new DirectoryInfo(AppContext.BaseDirectory);
 		while (directory != null)
 		{
-			var candidate = Path.Combine(directory.FullName, "tools", "acceptance", "host", "bin", "Debug", "net8.0-windows", "CasualtiesUnknownOnline.AcceptanceHost.dll");
+			var candidate = Path.Combine(directory.FullName, "tools", "acceptance", "host", "bin", "Debug", "net10.0-windows", "CasualtiesUnknownOnline.AcceptanceHost.dll");
 			if (File.Exists(candidate))
 			{
 				return candidate;

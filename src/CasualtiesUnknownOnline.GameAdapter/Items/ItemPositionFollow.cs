@@ -220,13 +220,11 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 	/// </summary>
 	private void FinishDivergence(ulong itemId)
 	{
-		// net48 has no Remove(key, out value): read the band, then drop the entry.
-		if (!_divergenceAt.TryGetValue(itemId, out var last))
+		if (!_divergenceAt.Remove(itemId, out var last))
 		{
 			return;
 		}
 
-		_divergenceAt.Remove(itemId);
 		if (!_distanceLog.Finished(ItemDistanceLog.Kind.Settle, itemId, last, out var suppressed))
 		{
 			return;

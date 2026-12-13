@@ -13,11 +13,9 @@ namespace CasualtiesUnknownOnline.Tests.World;
 /// <summary>
 /// The three-node entity-event world: a handshaken host + two guests on the
 /// shared virtual clock, with the guests' received-event surfaces recorded
-/// and the HOST EXECUTOR SHELL wired to the real channel (the production
-/// TrapEffectApplier's shape: an event arrives → the per-entity one-shot
-/// guard (the archive's classification) rejects duplicates, a consumption
-/// records into the real TrapConsumptionRegistry, the relay is the
-/// EntityEventHandler's own — the executor never relays). Shared by the
+/// and the production trap commit and relay. The native executor is simulated
+/// by a per-entity one-shot guard; supplied drops stand for the list that has
+/// passed the host's scene-dependent drop bound. Shared by the
 /// hand-written entity-event simulations and the phase-5 combinatorial
 /// behavior tests (the archive drives both); the phase-A1 replay runner
 /// drives it too (the event/checkpoint/fluid actions and the
@@ -110,6 +108,8 @@ internal sealed class EntityEventSimWorld : IDisposable
 	/// emit an explosion's side-effect reports (crater/drops/building damage).</summary>
 	internal event Action<EntityEventMsg>? HostExecuted;
 
+	internal List<TrapDropEntryMsg> HostPresentedDrops { get; } = [];
+
 	/// <summary>The host's consumption registry (the late-joiner snapshot's fact source).</summary>
 	internal TrapConsumptionRegistry Registry => Host.Services.GetRequiredService<TrapConsumptionRegistry>();
 
@@ -191,7 +191,7 @@ internal sealed class EntityEventSimWorld : IDisposable
 			() => host.Session.Members.Count(m => m.Handshaken) == 2 && g1.Session.Members.Any(m => m.Handshaken) && g2.Session.Members.Any(m => m.Handshaken),
 			maxMs: 5000);
 
-		var registry = host.Services.GetRequiredService<TrapConsumptionRegistry>();
+		var hostWorld = host.Services.GetRequiredService<IWorldControl>();
 		var guard = new HashSet<(EntityEventKind Kind, int X, int Y)>(); // the per-entity one-shot guard
 		var hostExecutions = new ExecutionCounter();
 		var hostExecutionsByKind = new Dictionary<EntityEventKind, int>();
@@ -200,36 +200,33 @@ internal sealed class EntityEventSimWorld : IDisposable
 		g1.Services.GetRequiredService<IWorldControl>().EntityEventReceived += (_, msg) => world._g1Surface.Events.Add(msg);
 		g2.Services.GetRequiredService<IWorldControl>().EntityEventReceived += (_, msg) => world._g2Surface.Events.Add(msg);
 
-		host.Services.GetRequiredService<IWorldControl>().EntityEventReceived += (sender, msg) =>
+		hostWorld.EntityEventReceived += (sender, msg) =>
 		{
-			var key = ((int)Math.Floor(msg.Position.X), (int)Math.Floor(msg.Position.Y));
-			if (!EntityEventProfiles.IsOneShotConsumption(msg.Kind) || guard.Add((msg.Kind, key.Item1, key.Item2)))
+			void Apply()
 			{
-				hostExecutions.Value++; // a consumption actually executed
-				hostExecutionsByKind[msg.Kind] = CountOf(hostExecutionsByKind, msg.Kind) + 1;
-				if (EntityEventProfiles.IsOneShotConsumption(msg.Kind))
+				var key = (msg.Kind, (int)Math.Floor(msg.Position.X), (int)Math.Floor(msg.Position.Y));
+				if (EntityEventProfiles.IsOneShotConsumption(msg.Kind) && !guard.Add(key))
 				{
-					registry.Report(msg.Kind, msg.Position.X, msg.Position.Y, msg.Extra);
+					return;
 				}
 
-				// The production EntityEventSync also advances the kernel trap
-				// state machine on the host, including guest-triggered events.
-				world.Host.Services.GetRequiredService<IWorldControl>().ReportTrapState(
-					msg.Kind, msg.Position.X, msg.Position.Y, msg.Extra);
-
+				hostExecutions.Value++;
+				hostExecutionsByKind[msg.Kind] = CountOf(hostExecutionsByKind, msg.Kind) + 1;
 				world.HostExecuted?.Invoke(msg);
 			}
 
-			// The production EntityEventSync relays unconditionally after the
-			// host apply (the receiving side's replay guard drops duplicates).
-			world.HostChannel.BroadcastEntityEvent(sender, msg);
+			if (TrapDamageProfiles.IsDestructive(msg.Kind))
+			{
+				Apply(); // native observations precede the commit
+			}
+
+			TrapEventRelay.TryRelay(hostWorld, sender, msg, Apply, world.HostPresentedDrops.AddRange);
 		};
 
 		// The production EntitySpawnSync shell: the host creates its copy and
 		// is the single relay owner (the handler only surfaces the message).
 		// The relay goes through the world control like the adapter does, so the
 		// host's accepted-creation table (E3 recovery) is populated too.
-		var hostWorld = host.Services.GetRequiredService<IWorldControl>();
 		hostWorld.EntitySpawnedReceived += (_, msg) => hostWorld.SendEntitySpawned(msg);
 
 		// The guests' replay shells (the production TrapVisualReplay's shape +

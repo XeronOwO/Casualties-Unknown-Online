@@ -38,6 +38,7 @@ public sealed class WorldLibraryService(
 {
 	/// <summary>The save policy a composition with no options monitor runs with (the frozen defaults of §7).</summary>
 	private static readonly SaveOptions FallbackOptions = new();
+	private const string GuestRefusal = "a guest cannot manage local saves; only the host or an offline player can change them";
 
 	private readonly IOptionsMonitor<SaveOptions> _options = options ?? new MutableOptionsMonitor<SaveOptions>(FallbackOptions);
 	private readonly Func<bool> _worldActive = worldActive ?? (() => false);
@@ -50,6 +51,8 @@ public sealed class WorldLibraryService(
 	private readonly record struct ArmedRestore(string WorldId, WorldBackup Backup);
 
 	public bool IsEnabled => repository is not null;
+
+	public bool CanManage => session.Role != SessionRole.Guest;
 
 	/// <summary>The configured backup ceiling the page shows and the cut's retention applies.</summary>
 	public int BackupRetention => Options.Retention;
@@ -73,7 +76,7 @@ public sealed class WorldLibraryService(
 		// the native Load button opens are then the same answer by construction.
 		var selected = SelectedWorldId;
 		var rows = new List<WorldLibraryEntry>();
-		foreach (var world in worlds.ListWorlds())
+		foreach (var world in worlds.ListWorlds(repairIndex: CanManage))
 		{
 			rows.Add(new WorldLibraryEntry(
 				world,
@@ -89,6 +92,11 @@ public sealed class WorldLibraryService(
 
 	public bool TrySelectWorld(string worldId, out string? refusal)
 	{
+		if (!CanManage)
+		{
+			return Refuse(WorldMaintenanceKind.Select, worldId, null, GuestRefusal, out refusal);
+		}
+
 		if (repository is not { } worlds)
 		{
 			return Refuse(WorldMaintenanceKind.Select, worldId, null, "this build has no world repository", out refusal);
@@ -125,10 +133,9 @@ public sealed class WorldLibraryService(
 			return Refuse(WorldMaintenanceKind.Restore, worldId, null, "this build has no world repository", out refusal);
 		}
 
-		if (session.Role == SessionRole.Guest)
+		if (!CanManage)
 		{
-			return Refuse(WorldMaintenanceKind.Restore, worldId, null,
-				"a guest never writes a world archive; the host is the only save authority (decision 164)", out refusal);
+			return Refuse(WorldMaintenanceKind.Restore, worldId, null, GuestRefusal, out refusal);
 		}
 
 		if (worldActive || _worldActive())
@@ -161,6 +168,11 @@ public sealed class WorldLibraryService(
 
 	public bool TryDeleteBackup(string worldId, string backupFileName, out string? refusal)
 	{
+		if (!CanManage)
+		{
+			return Refuse(WorldMaintenanceKind.DeleteBackup, worldId, null, GuestRefusal, out refusal);
+		}
+
 		if (repository is not { } worlds)
 		{
 			return Refuse(WorldMaintenanceKind.DeleteBackup, worldId, null, "this build has no world repository", out refusal);
@@ -184,6 +196,11 @@ public sealed class WorldLibraryService(
 
 	public bool TryDeleteWorld(string worldId, bool worldActive, out string? refusal)
 	{
+		if (!CanManage)
+		{
+			return Refuse(WorldMaintenanceKind.DeleteWorld, worldId, null, GuestRefusal, out refusal);
+		}
+
 		if (repository is not { } worlds)
 		{
 			return Refuse(WorldMaintenanceKind.DeleteWorld, worldId, null, "this build has no world repository", out refusal);
@@ -207,6 +224,11 @@ public sealed class WorldLibraryService(
 
 	public bool TrySetBackupRetention(int keep, out string? refusal)
 	{
+		if (!CanManage)
+		{
+			return Refuse(WorldMaintenanceKind.SetRetention, "", null, GuestRefusal, out refusal);
+		}
+
 		if (keep < SaveOptions.MinBackupRetentionCount || keep > SaveOptions.MaxBackupRetentionCount)
 		{
 			return Refuse(WorldMaintenanceKind.SetRetention, "", null, $"a retention of {keep} is outside 1..1000", out refusal);
@@ -296,10 +318,9 @@ public sealed class WorldLibraryService(
 			return;
 		}
 
-		if (session.Role == SessionRole.Guest)
+		if (!CanManage)
 		{
-			Report(WorldMaintenanceReport.Refused(WorldMaintenanceKind.Restore, armed.WorldId, armed.Backup,
-				"a guest never writes a world archive; the host is the only save authority (decision 164)"));
+			Report(WorldMaintenanceReport.Refused(WorldMaintenanceKind.Restore, armed.WorldId, armed.Backup, GuestRefusal));
 			return;
 		}
 

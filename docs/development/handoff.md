@@ -5,6 +5,57 @@ co-op candidate for game version 1.0.2 was built from `df7dd2aeb`.
 Read the [working agreement](../../AGENTS.md) first, then use this page to
 find the current evidence, choose the next task and bring up verification.
 
+## CUO goal
+
+Preserve native interactions in multiplayer, give the online window the
+game's own visual language and make the chat and command surface useful to
+players and mods alike. The owner approved this direction on December 13,
+2026. Resume at the first unfinished item after checking the working tree.
+
+1. **Implemented, pending live checks: player-facing controls.** Empty Enter
+   intentionally closes chat. Notices fade but remain in scrollback. Command
+   recall, caret-aware item data completion, native row shading, read-only
+   guest browsing and independent mod windows have regression coverage. Check
+   IME, pointer hit areas, scaling, window dragging and focus together in game.
+   Include the [co-op log, drag cues and room rules](#multiplayer-interaction-review).
+2. **Next: shared interactions.** Make the host commit each scrap payment
+   and the resulting progress together, then track charger slot ownership.
+   Check both in a two-client session. Rejection and restore guards are in
+   place; see [cases and remaining limitations](#shared-interaction-risks).
+   For player inventory work, start with [remote liquid transfer](#game-102-follow-up).
+3. **Extension points.** Share command syntax across parsing, suggestions,
+   usage and mod registration. Add private messaging and replies with explicit
+   recipients. Offer native layout controls to mods without requiring a new
+   window implementation. See [Mod API follow-up](#mod-api-follow-up).
+
+## Runtime migration
+
+December 13 working tree based on `260f085bf` (uncommitted): all 15 `src/`
+projects target `netstandard2.1`. Tests and standalone tools target .NET 10.
+Use the .NET 11 SDK and .NET 10 Desktop Runtime for development. Rebuild mods
+against the new Abstractions, especially callers passing binary `ModValue`
+data. The shared Microsoft.Extensions 3.1.32 contract, network protocol and
+archive schemas did not change.
+
+`SelectUnityRuntimeAssets` in the Plugin project selects six Standard 2.0
+runtime DLLs for existing dependencies. Unity Mono lacks standalone assemblies
+expected by Mapster and JSON. The 2.1 AsyncInterfaces asset binds `ValueTask`
+differently from Tasks.Extensions. JSON and Mono also disagree on memory type
+identity, so keep the stream boundary in `SaveArchiveJson`, including salvage.
+`tools/plugin-files.ps1` reads the dependency manifest and excludes libraries
+owned by the game or loader. After changing dependencies, build Release and run
+`pwsh -File tools/mono-smoke/Run.ps1 -GameDir "<game-dir>" -Configuration Release`.
+
+Debug and Release builds, 7,078 behavioral tests and 844 repository checks
+passed, none skipped. Solution format verification and `git diff --check`
+passed. All 15 probes passed in a separate process using the game's Mono
+6.13.0. Release plugin SHA-256:
+`8BA66D56F6C1D26A7A8F14C13300F9D80DE71E426D2DAF848826ACC2C6E54EE2`.
+Verified player ZIP `260f085bf-dirty-std21` SHA-256:
+`307A40CAA4F4710933EB592C2F74151C923570808C546E5D4B3A554AF9E44D3E`.
+No deployment or live acceptance for this build. The older results below
+apply only to the artifacts named there.
+
 ## Start here
 
 1. Check `git status --short --branch` and `git log -1 --oneline` against the
@@ -70,7 +121,7 @@ implementation assemblies have no stability promise. [Mod API](../en/reference/m
 ## Development and live checks
 
 Use the commands from the [working agreement](../../AGENTS.md) for the
-solution build, tests and formatting. Some .NET Framework driver fixtures
+solution build, tests and formatting. Some driver fixtures
 use a loopback `HttpListener`. A restricted test runner previously failed
 while opening that listener. Confirm the test host and error before
 diagnosing product behavior.
@@ -169,14 +220,137 @@ per-client logs and distinguish setup time, case time and cleanup.
    unchanged. The slowest 1.84–2.40 s generation intervals still need their
    own measurement; this change does not explain them.
    [Transition and batch comparison](guest-item-follow-profile.md#batch-scoped-landing-lookup).
-3. **Close any interaction gap needed for the next release.** The audit
-   names the missing remote nested-bag UI frame, teammate blood draw and
-   cargo-specific actions, and the limits of staged piston coverage.
-   Prioritize new findings that block normal play or lose player progress.
-   [System coverage](release-baseline-audit.md#system-coverage).
+3. **Check shared interactions against the [open risks](#shared-interaction-risks).**
+   Both roles have since passed [remote nested-bag viewing](../design/items/container.md#viewing-a-teammates-nested-bag),
+   [teammate blood draw](../design/game/medical.md#teammate-blood-draw-in-102)
+   and [cargo indicator updates](../design/game/medical.md#embedded-cargo-on-the-wound-chart).
+   Native lab extraction targets only the local body. [Piston coverage](../design/game/world-objects.md#horizontal-pistons-in-102)
+   still uses staged placement and phase.
 4. **Set the protocol release boundary when publishing the first official
    release.** `ProtocolVersion.Current` is still `UnreleasedBaseline`.
    Follow decision 241 for recording pre-release wire changes and for
    starting version bumps at the first official release. Run core and the
    required milestone coverage for the release artifact. [Active decisions](../decisions/active.md),
    [protocol](../architecture/protocol.md).
+
+## Multiplayer interaction review
+
+December 13 static comparison using dnSpyEx: the supplied `CasualtiesMP.dll`
+reports `5.5.8+3a769cec4b2f829a36c41a44b3213145c77312a3`, SHA-256
+`A5C00F6525068EA06A088656DA4CCF393AD76D63510278B95DA339F075E53FE9`.
+The comparison was against the earlier local 5.5.0.0 tree, not a claim about
+other releases. The reference is not a CUO dependency. Do not ship its code,
+resources or decompilation. The following changes use CUO's own surfaces:
+
+- `Together/PlayerRadial.cs` makes intent visible before release. CUO keeps the
+  native inventory ring and [the displayed owner's name](../design/surfaces/drag-cue.md).
+  Centre actions, slots and local refusals differ. An edge inset protects the
+  slot radius. Verify two overlapping players, quick Tab back to one's own ring,
+  and long names at each corner. A proxy fallback drop requires the native world
+  branch, not just the absence of a slot. Check trade, container and world drops.
+- `Together/Chat.cs` separates receipts from conversation. CUO's [co-op log](../design/surfaces/command-overlay.md)
+  projects committed events locally. No text is sent, and it never asserts a
+  pending native action succeeded. Check reversed transfers and reconnects.
+- `Together/UIMainMenu.cs` and `RuleCategories.cs` highlight changed rules.
+  CUO groups the existing census in fixed sections with per-group counts and
+  per-rule resets. Guests use the announced values, not their own defaults.
+
+Follow-ups, in ascending contract cost:
+
+1. Compact emergency roster and direct medical entry, still governed by the
+   existing distance and medical visibility rules. Avoid a second full roster.
+2. Item references (`ItemChat.cs`): immutable, bounded host-derived snapshots
+   with local names and plain-text fallback. `ChatMsg` is text only today.
+3. Consent (`ProfileConsent.cs`): intersect native eligibility, host rules and
+   target opt-in, by stable identity and action. Start with carrying and pushing.
+4. Host transfer (`LobbyHostTransfer.cs`, `TransferArchive.cs`): consider a
+   consenting lobby handoff first. In-run ownership, save identity, rollback
+   and reconnect require separate design. No automatic migration on disconnect.
+
+## Game 1.0.2 follow-up
+
+Owner-supplied patch notes cross-checked against `reversing/release-1.0.2/Assembly-CSharp/`.
+Source parity and historic evidence do not qualify this working tree in game.
+
+- **Open: Shift liquid transfer.** Local `CraftingSync` and `LiquidTransfer.Finish`
+  report both items. Remote `CombineItems` currently carries the pair but not the
+  operator's mode. `RemoteIntentApplier` calls `Body.CombineItems` on the owner;
+  `Body.cs:1344` reads that client's `expanddesc`. Reproduce with opposite key
+  states. Send explicit quick/selected amount intent; choose the amount on the
+  operator, recheck both containers on the owner and commit both changes. Review
+  protocol compatibility and the feature matrix before changing the message.
+- **Layer floor.** `WorldGeneration.cs:1138-1171` couples a local arrival to a
+  shared panel. The adapter now tracks local crossings separately, leaving the
+  movement setting and achievement checks native. Check a late host and an early
+  guest at 50% quorum, both movement options, departure and re-entry.
+- **Inventory.** Local edge placement and trade screens stay native
+  (`PlayerCamera.cs:1632,2045,2100-2105`). Check trade with an open bag, no craft
+  overlap and one click. Check removal from the middle of a nested bag, and an
+  empty Shift transfer that should leave the bag in place. Existing [container
+  evidence](../design/items/container.md) covers material routing, not all UI cases.
+  Liquid tooltip rounding (`PlayerCamera.cs:1238`) must not truncate replicated amounts.
+- **Earlier evidence.** See [favourite colour](../design/model/item-custody.md),
+  [quest protection](../design/game/world-objects.md), [radwater](../design/game/medical.md)
+  and the [state replication audit](release-baseline-audit.md). Verify the titanium
+  repair remainder separately from the previous wood case. `ProstheticRepairMaterial`
+  has the native 0.02 cutoff. Check spawn clearance around every member, not only
+  the host: `WorldGeneration.cs:1748,2093` and `GeneratedTrapHeight` do not alone
+  establish team-wide placement safety.
+
+## Shared interaction risks
+
+December 13 source review against the 1.0.2 assembly identified above. These
+are proposed checks, not reproduced multiplayer failures. The [entity matrix](../contracts/entity-features-matrix.csv)
+marks both machines `covered`; the named events do not establish full parity.
+Source paths below start at `src/CasualtiesUnknownOnline.`.
+
+1. **Scrap payment.** Native `ScrapEaterScript.OnUse` adds `item.condition`
+   toward `1.5f`. `GameAdapter/Patches/TrapScrapEaterPatch.cs` (`Postfix`)
+   truncates the total to a byte percentage. `GameAdapter/World/TrapStateActions.cs`
+   (`ApplyScrapEater`) turns 66% back into 0.99. Have the host feed 1.0,
+   wait for the guest's gauge update, then feed 0.5 on the guest. The predicted
+   total is 1.49. Check payment and door state on both clients; repeat with
+   concurrent feeds.
+   Commit each item debit with its full-precision contribution on the host;
+   derive percentages only for display. See `TryRepairDrillPod` in
+   `Runtime/Session/World/TrapStateRegistry.cs` for atomic payment.
+2. **Charger slots.** Native `BatteryRecharger.OnUse` binds two `items` to
+   joints; `Update` charges and releases those instances. `Postfix` in
+   `GameAdapter/Patches/TrapBatteryRechargerPatch.cs` reports only the first gift.
+   `ApplyBattery` in `TrapStateActions.cs` clears `firstTime` and plays sound;
+   `GameAdapter/Items/ItemPositionAuthority.cs` (`RefreshWorldItemStates`)
+   samples condition, not occupancy. Insert a depleted battery as guest, then
+   another as host. Compare slot IDs and increasing charge on both clients,
+   remove one and rejoin. Have the host commit station, slot and item identity
+   on insert/remove, award once and reconstruct bindings on join and Continue.
+3. **Rejected events: guarded.** `Runtime/Session/World/EntityEventChannel.cs`
+   and `TrapEventRelay.cs` require a successful batch before relay and drop
+   presentation. A guest's non-destructive event also waits for commit before
+   the host applies it. Pure visuals still pass. `EntityEventSimulationRelayTests`
+   covers both origins. Destructive events need native damage observations
+   first; rejection cannot undo earlier local effects or independent messages.
+4. **Used medical station: guarded.** In `GameAdapter/World/`, `TrapVisualReplay.cs`
+   now forwards `liveEvent` to `TrapStateActions.cs`. Only a live trigger may
+   start treatment. `TrapActionClassificationTests` covers the distinction.
+   Live check: Continue or join near a spent station with an injured body. Check
+   `didHeal` and the spent appearance without sound or healing, then compare
+   with a nearby player's live treatment.
+
+## Mod API follow-up
+
+- **Item address ownership:** `IInjectedItemQuery` checks the actual game-table
+  definition. `ModContentResourceLocationSource` and the [console](../design/mechanics/console.md)
+  distinguish an occupied vanilla key from colliding mod registrations before
+  completion, parsing or creation strips the namespace.
+
+- **Available:** `Abstractions/CommandCompletion.cs` exposes experimental
+  `ResetCycle`. Set it on a structured prefix to request new candidates after
+  insertion. Leave it false for final values and existing mods. See the
+  [example](../en/how-to/write-console-commands.md) and `ModConsoleCommand_PrefixesRefreshCompletionAndFinalValuesStillCycle`
+  in `tests/CasualtiesUnknownOnline.Tests/Mods/ModConsoleCommandTests.cs`.
+- **Implemented:** `Runtime/OnlineUi/ModWindowLayout.cs` keys window placement
+  and scrolling by `(modId, windowId)`. `Plugin/ModUiDrawing.cs` retains drag
+  positions. Check two windows after a resize, including keyboard focus.
+- **Proposed:** Keep `Abstractions/IModUiWindow.cs` callbacks compatible; add
+  optional declarative rows, toggles, dropdowns and sliders mapped internally
+  to `Runtime/OnlineUi/OnlineUiElementModel.cs`.

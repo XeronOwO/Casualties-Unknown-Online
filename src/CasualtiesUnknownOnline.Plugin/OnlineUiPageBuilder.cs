@@ -200,12 +200,12 @@ internal sealed class OnlineUiPageBuilder
 	/// activation (the acceptance driver's click, which carries no flag) means "flip what is on screen", so the
 	/// builder inverts the value it was built with instead of passing the flag's default false.
 	/// </summary>
-	internal void Toggle(string id, string text, bool value, Action<bool> toggled)
+	internal void Toggle(string id, string text, bool value, Action<bool> toggled, OnlineUiElementModel? action = null)
 	{
 		var key = Key(id);
 		_actions[key] = intent => toggled(
 			intent.Kind == OnlineUiIntentKind.ControlToggled ? intent.Flag : !value);
-		_rows.Add(new OnlineUiRowModel([OnlineUiElementModel.Toggle(key, text, value)]));
+		_rows.Add(OnlineUiRowModel.Of(OnlineUiElementModel.Toggle(key, text, value)).WithSettingAction(action));
 	}
 
 	/// <summary>A row of label plus dropdown; <paramref name="selected"/> gets the chosen option's index.</summary>
@@ -215,11 +215,12 @@ internal sealed class OnlineUiPageBuilder
 		IReadOnlyList<string> options,
 		int optionIndex,
 		Action<int> selected,
-		float width = 0f)
+		float width = 0f,
+		OnlineUiElementModel? action = null)
 	{
 		var key = Key(id);
 		_actions[key] = intent => selected(intent.Index);
-		_rows.Add(new OnlineUiRowModel([OnlineUiElementModel.Dropdown(key, label, options, optionIndex, width)]));
+		_rows.Add(OnlineUiRowModel.Of(OnlineUiElementModel.Dropdown(key, label, options, optionIndex, width)).WithSettingAction(action));
 	}
 
 	/// <summary>A row of label plus slider; <paramref name="changed"/> gets the value it now holds.</summary>
@@ -260,7 +261,8 @@ internal sealed class OnlineUiPageBuilder
 		float maximum,
 		Action<float> changed,
 		float fieldWidth = 0f,
-		Func<float, string>? format = null)
+		Func<float, string>? format = null,
+		OnlineUiElementModel? action = null)
 	{
 		var read = format ?? OnlineUiNumberField.Format;
 		var key = Key(id);
@@ -277,7 +279,7 @@ internal sealed class OnlineUiPageBuilder
 		_rows.Add(OnlineUiElementModel.Paired(
 			label,
 			OnlineUiElementModel.Slider(key, label: "", value, minimum, maximum, read(value)),
-			OnlineUiElementModel.NumberField(fieldKey, read(value), value, minimum, maximum, fieldWidth)));
+			OnlineUiElementModel.NumberField(fieldKey, read(value), value, minimum, maximum, fieldWidth)).WithSettingAction(action));
 	}
 
 	/// <summary>

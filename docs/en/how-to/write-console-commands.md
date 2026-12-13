@@ -45,6 +45,24 @@ context.ConsoleCommands.Register(new ConsoleCommandDefinition(
   may depend on argument N-1.
 - **`hintKey`** is the grey sentence drawn beside the candidate; it is a key **your mod** owns (next section).
 
+### Complete a structured argument in stages
+
+For a prefix, set `CommandCompletion.ResetCycle` (experimental) so the next Tab asks for choices at the new position.
+Return the entire token each time. Leave the flag off for final values so Tab cycles between them.
+
+```csharp
+var state = new ConsoleCommandParameter("state", new DelegateCompleter(ctx => ctx.Partial switch
+{
+    "" => [new CommandCompletion("{", verbatim: true) { ResetCycle = true }],
+    "{" => [new CommandCompletion("{Mode:", verbatim: true) { ResetCycle = true }],
+    "{Mode:" => [new CommandCompletion("{Mode:calm}"), new CommandCompletion("{Mode:rough}")],
+    _ => [],
+}));
+```
+
+Use `parameters: [state]` in the definition. Starting at an empty argument, successive Tabs insert `{`, then `{Mode:`,
+then `{Mode:calm}` and `{Mode:rough}`. `verbatim` controls quoting independently of `ResetCycle`.
+
 ## Recipe 2 — a command that runs on the host, answered in the reader's language
 
 ```csharp

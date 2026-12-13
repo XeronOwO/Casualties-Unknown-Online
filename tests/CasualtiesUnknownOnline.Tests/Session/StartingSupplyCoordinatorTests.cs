@@ -422,8 +422,7 @@ public class StartingSupplyCoordinatorTests
 	/// repository, so the whole Runtime half of the decision is the real one: the world
 	/// control whose published baseline it reads, the save service whose
 	/// restored-generation flag comes from an ACTUAL continue, and the audit the console
-	/// subscribes to. The Unity half is the two emitted proxies
-	/// (<see cref="Proxies"/>) — which is exactly why the seam was drawn there.
+	/// subscribes to. <see cref="FakeStartingSupplyBehaviour"/> stands in for Unity.
 	/// </summary>
 	private sealed class Fixture : IDisposable
 	{
@@ -698,9 +697,9 @@ public class StartingSupplyCoordinatorTests
 
 	/// <summary>The coordinator's own entry-group bound, read from the adapter type so the suite pins the VALUE and not merely that some bound exists.</summary>
 	private static long EntryGroupWaitMs =>
-		(long)(CoordinatorType.GetField("EntryGroupWaitMs", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
+		Assert.IsType<long>((CoordinatorType.GetField("EntryGroupWaitMs", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
 			?? throw new InvalidOperationException("StartingSupplyCoordinator.EntryGroupWaitMs not found."))
-			.GetRawConstantValue();
+			.GetRawConstantValue());
 
 	/// <summary>
 	/// The reflection handle to the coordinator. <c>Update</c> and <c>Clear</c> are

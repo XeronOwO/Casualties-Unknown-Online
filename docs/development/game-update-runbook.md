@@ -17,14 +17,14 @@ and it references none, so it can never become a plugin runtime dependency.
   § How to populate).
 - Build the tree once, so the adapter assembly whose contracts will run against
   the new build exists (`dotnet build CasualtiesUnknownOnline.slnx`) and lives at
-  `src/CasualtiesUnknownOnline.GameAdapter/bin/<configuration>/net48/`.
+  `src/CasualtiesUnknownOnline.GameAdapter/bin/<configuration>/netstandard2.1/`.
 
 ## 1. Snapshot the previous build
 
 ```powershell
 dotnet run --project tools\CasualtiesUnknownOnline.ContractTool -- snapshot `
   --assembly <previous-build-dir>\Assembly-CSharp.dll `
-  --adapter src\CasualtiesUnknownOnline.GameAdapter\bin\Debug\net48\CasualtiesUnknownOnline.GameAdapter.dll `
+  --adapter src\CasualtiesUnknownOnline.GameAdapter\bin\Debug\netstandard2.1\CasualtiesUnknownOnline.GameAdapter.dll `
   --out artifacts\contract\previous.json
 ```
 
@@ -33,7 +33,7 @@ dotnet run --project tools\CasualtiesUnknownOnline.ContractTool -- snapshot `
 ```powershell
 dotnet run --project tools\CasualtiesUnknownOnline.ContractTool -- snapshot `
   --assembly references\Assembly-CSharp.dll `
-  --adapter src\CasualtiesUnknownOnline.GameAdapter\bin\Debug\net48\CasualtiesUnknownOnline.GameAdapter.dll `
+  --adapter src\CasualtiesUnknownOnline.GameAdapter\bin\Debug\netstandard2.1\CasualtiesUnknownOnline.GameAdapter.dll `
   --out artifacts\contract\current.json
 ```
 
@@ -111,7 +111,7 @@ run focused cases for changed native routes and the core suite. Use the full sui
 milestone, as described in the [acceptance workflow](../acceptance/workflow.md). Compare like-for-like reports:
 
 ```powershell
-dotnet tools/acceptance/host/bin/Debug/net8.0-windows/CasualtiesUnknownOnline.AcceptanceHost.dll replay `
+dotnet tools/acceptance/host/bin/Debug/net10.0-windows/CasualtiesUnknownOnline.AcceptanceHost.dll replay `
     --baseline "<previous-green-report.json>" `
     --candidate ".acceptance/<the new batch>/report/report.json"
 ```

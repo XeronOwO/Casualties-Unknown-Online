@@ -115,6 +115,16 @@ public class AdapterCapabilityCatalogTests
 	}
 
 	[Fact]
+	public void ProxyWorldRelease_StillRunsWhenDiagnosticsAreDisabled()
+	{
+		var releases = BuildContracts().Where(row => row.TargetType == "PlayerCamera" && row.MethodName == "TryPerformWorldActions").ToList();
+		var release = Assert.Single(releases, row => row.PatchClass == "ProxyWorldReleasePatch");
+		Assert.Equal("items", OwnerOf(release));
+		Assert.Equal(AdapterCapabilityKind.Required, KindOf(Declared().Single(definition => IdOf(definition) == "items")));
+		Assert.Equal("diagnostics", OwnerOf(Assert.Single(releases, row => row.PatchClass == "TryPerformWorldActionsPatch")));
+	}
+
+	[Fact]
 	public void DynamicRows_AreDeclaredExactlyOnce()
 	{
 		var rows = BuildContracts()

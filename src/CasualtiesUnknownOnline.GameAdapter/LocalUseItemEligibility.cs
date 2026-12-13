@@ -60,12 +60,6 @@ internal static class LocalUseItemEligibility
 	/// empty item. A limb tool and a topical carrier are deliberately absent:
 	/// their native entry is the wound view's release (decision 246).
 	/// </summary>
-	public static bool IsUseItem(Item item, ILimbUseSemantics limbSemantics, IConsumeSemantics consumeSemantics, IWearSemantics wearSemantics, ISolidFoodSemantics solidFoodSemantics)
-	{
-		var family = FamilyOf(item, ItemUseEntry.Inventory, limbSemantics, consumeSemantics, wearSemantics, solidFoodSemantics);
-		return CanUseInInventory(item == null ? 0f : item.condition, family); // Unity object — ==
-	}
-
 	internal static bool CanUseInInventory(float condition, ItemUseFamily family) =>
 		family == ItemUseFamily.BloodDraw || (condition > 0f && family != ItemUseFamily.None);
 

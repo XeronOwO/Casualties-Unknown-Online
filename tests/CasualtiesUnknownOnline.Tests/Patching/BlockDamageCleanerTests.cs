@@ -1,7 +1,7 @@
 using System;
 using System.Collections;
 using System.Reflection;
-using System.Runtime.Serialization;
+using System.Runtime.CompilerServices;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Patching;
@@ -57,7 +57,7 @@ public class BlockDamageCleanerTests
 		var vectorType = GameAssemblyHost.ResolveType("UnityEngine.Vector2Int")
 			?? throw new InvalidOperationException("UnityEngine.Vector2Int not found.");
 
-		var world = FormatterServices.GetUninitializedObject(worldType);
+		var world = RuntimeHelpers.GetUninitializedObject(worldType);
 		var listField = worldType.GetField("blockDamages", BindingFlags.Public | BindingFlags.Instance)
 			?? throw new InvalidOperationException("WorldGeneration.blockDamages not found.");
 		var list = (IList)Activator.CreateInstance(listField.FieldType)!;

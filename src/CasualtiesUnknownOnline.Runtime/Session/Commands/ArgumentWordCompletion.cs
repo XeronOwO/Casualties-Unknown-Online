@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Session.Content;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
@@ -18,13 +20,13 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// It answers only while the caller may run the verb, because <see cref="CommandConsoleCompletion"/> asks the authority first.
 /// </para>
 /// </summary>
-internal static class ArgumentWordCompletion
+internal sealed class ArgumentWordCompletion(ModContentResourceLocationSource items)
 {
 	/// <summary>The position vocabulary <c>/summon</c> accepts, in the order its own help names them.</summary>
 	private static readonly string[] Positions = ["cursor", "player", "random"];
 
 	/// <summary>Suggestions for the token under the caret, or false when the caret is not on a position or a give slot keyword.</summary>
-	internal static bool TrySuggest(
+	internal bool TrySuggest(
 		string command,
 		IReadOnlyList<CommandLineTokenizer.Token> tokens,
 		CommandLineTokenizer.Token current,
@@ -61,22 +63,27 @@ internal static class ArgumentWordCompletion
 	/// The position argument: the second argument of the entity form, the third of <c>/summon item</c>. A token that starts with
 	/// <c>{</c> is the state, not a position, which the parser states too.
 	/// </summary>
-	private static bool IsPositionSlot(IReadOnlyList<CommandLineTokenizer.Token> tokens, CommandLineTokenizer.Token current)
+	private bool IsPositionSlot(IReadOnlyList<CommandLineTokenizer.Token> tokens, CommandLineTokenizer.Token current)
 	{
 		var argument = tokens.Count > 1 && string.Equals(tokens[1].Unquoted, WorldSummonParser.ItemKeyword, StringComparison.OrdinalIgnoreCase)
 			? 3
 			: 2;
-		return AtPosition(tokens, current, argument) && (current.Length == 0 || current.Unquoted[0] != '{');
+		return AtPosition(tokens, current, argument)
+			&& !current.Unquoted.StartsWith("{", StringComparison.Ordinal)
+			&& WorldSummonParser.TryParse([.. tokens.Skip(1).Take(argument - 1).Select(t => t.Unquoted)], out var request, out _)
+			&& (request.Kind != WorldSummonKind.Item || ItemDefinitionId.TryResolve(request.PrefabId, items, out _));
 	}
 
 	/// <summary>
 	/// The <c>slot</c> keyword of <c>/give</c>: the third argument (target, item, slot), with the same optional-selector rule the give
 	/// parser applies when it reads the tokens.
 	/// </summary>
-	private static bool IsSlotSlot(IReadOnlyList<CommandLineTokenizer.Token> tokens, CommandLineTokenizer.Token current)
+	private bool IsSlotSlot(IReadOnlyList<CommandLineTokenizer.Token> tokens, CommandLineTokenizer.Token current)
 	{
 		var argument = tokens.Count > 1 && tokens[1].Unquoted.StartsWith("@", StringComparison.Ordinal) ? 3 : 2;
-		return AtPosition(tokens, current, argument);
+		return AtPosition(tokens, current, argument)
+			&& ItemGiveParser.TryParse([.. tokens.Skip(1).Take(argument - 1).Select(t => t.Unquoted)], out var request, out _)
+			&& ItemDefinitionId.TryResolve(request.DefinitionId, items, out _);
 	}
 
 	/// <summary>

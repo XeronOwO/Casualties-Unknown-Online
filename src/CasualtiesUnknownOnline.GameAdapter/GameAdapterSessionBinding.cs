@@ -95,6 +95,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.TrapDrops.Reset(); // a pending destructive trap cannot resolve without the world
 		domains.ItemPositionFollow.Unbind();
 		PistonPatches.Reset();
+		WorldGenerationPanelVisibilityPatch.Reset();
 		domains.WorldEventSync.Unbind();
 		domains.EntityEventSync.Unbind();
 		domains.DynamiteExplosionSync.Unbind();
@@ -155,6 +156,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.CargoTeam.Reset();
 		domains.DrillPodRepair.Reset();
 		PistonPatches.Reset();
+		WorldGenerationPanelVisibilityPatch.Reset();
 		domains.CharacterDataSync.ResetSessionState();
 		domains.ItemWorldSync.ResetPending();
 		domains.BlockBreakSync.ResetPending();

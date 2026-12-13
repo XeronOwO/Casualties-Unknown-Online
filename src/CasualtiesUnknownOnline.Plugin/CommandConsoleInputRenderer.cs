@@ -16,14 +16,26 @@ internal sealed class CommandConsoleInputRenderer
 	private static GUIStyle? _inputStyle;
 	private static GUIStyle? _segmentStyle;
 	private static GUIStyle? _promptStyle;
+	private float _scroll;
+	private int _dragAnchor = -1;
 
-	internal void Draw(Rect rect, ConsoleInputSession session, ConsoleImeState ime)
+	internal void Draw(Rect rect, ConsoleInputSession session, ConsoleImeState ime, string ghost = "")
 	{
 		var evt = Event.current;
-		if (evt != null && evt.type == EventType.MouseDown && rect.Contains(evt.mousePosition))
+		if (evt.type == EventType.MouseDown && evt.button == 0 && rect.Contains(evt.mousePosition))
 		{
-			session.SetCursor(GetCursorAtMouse(rect, session, evt.mousePosition));
+			_dragAnchor = GetCursorAtMouse(rect, session, evt.mousePosition, _scroll);
+			session.SetCursor(_dragAnchor);
 			evt.Use();
+		}
+		else if (evt.type == EventType.MouseDrag && _dragAnchor >= 0)
+		{
+			session.SetSelection(_dragAnchor, GetCursorAtMouse(rect, session, evt.mousePosition, _scroll));
+			evt.Use();
+		}
+		else if (evt.rawType == EventType.MouseUp)
+		{
+			_dragAnchor = -1;
 		}
 
 		DrawInputBackground(rect);
@@ -35,19 +47,37 @@ internal sealed class CommandConsoleInputRenderer
 		var clipLeft = rect.x + style.padding.left;
 		var clipWidth = Mathf.Max(0f, rect.width - style.padding.left - style.padding.right);
 		var caretX = clipLeft + draw.CalcSize(new GUIContent(session.Input.Substring(0, session.Cursor))).x;
-		var scroll = Mathf.Max(0f, caretX - (clipLeft + clipWidth));
+		var compositionWidth = ime.IsComposing ? draw.CalcSize(new GUIContent(ime.Composition)).x : 0f;
+		var fullWidth = draw.CalcSize(new GUIContent(session.Input)).x + compositionWidth;
+		var scroll = Mathf.Clamp(_scroll, Mathf.Max(0f, caretX + compositionWidth - clipLeft - clipWidth + 1f), caretX - clipLeft);
+		_scroll = scroll = Mathf.Min(scroll, Mathf.Max(0f, fullWidth - clipWidth + 1f));
 		var clip = new Rect(clipLeft, rect.y, clipWidth, rect.height);
 
-		if (session.HasSelection)
+		GUI.BeginClip(clip);
+		if (session.HasSelection && !ime.IsComposing)
 		{
-			DrawSelectionBackground(rect, session, style, scroll);
+			DrawSelectionBackground(rect.height, session, scroll);
 		}
 
 		// Inside a clip the children are laid out in the CLIP's own space (origin 0,0), so the row is drawn at y=0 and x starts at -scroll: the
 		// absolute x the rest of this file uses would be shifted by the clip's own offset.
-		GUI.BeginClip(clip);
-		DrawHighlightedInput(rect.height, session, style, scroll);
-		DrawImeComposition(rect.height, session, ime, style, scroll);
+		if (ime.IsComposing)
+		{
+			var x = -scroll;
+			DrawSegment(rect.height, x, draw, session.Input.Substring(0, session.Cursor), OnlineUiTheme.Text, ref x);
+			DrawSegment(rect.height, x, draw, ime.Composition, OnlineUiTheme.Accent, ref x);
+			DrawSegment(rect.height, x, draw, session.Input.Substring(session.Cursor), OnlineUiTheme.Text, ref x);
+		}
+		else
+		{
+			DrawHighlightedInput(rect.height, session, scroll);
+			if (ghost.Length > 0 && !session.HasSelection && session.Cursor == session.Input.Length)
+			{
+				var x = caretX - clipLeft - scroll;
+				DrawSegment(rect.height, x, draw, ghost, new Color(0.56f, 0.56f, 0.56f), ref x);
+			}
+		}
+
 		GUI.EndClip();
 
 		UpdateImeCursorPosition(rect, session, caretX - scroll);
@@ -93,21 +123,6 @@ internal sealed class CommandConsoleInputRenderer
 		GUI.color = previous;
 	}
 
-	private static void DrawImeComposition(float height, ConsoleInputSession session, ConsoleImeState ime, GUIStyle style, float scroll)
-	{
-		if (!ime.IsComposing)
-		{
-			return;
-		}
-
-		var draw = SegmentStyle();
-		var caretX = draw.CalcSize(new GUIContent(session.Input.Substring(0, session.Cursor))).x - scroll;
-		var previous = GUI.color;
-		GUI.color = OnlineUiTheme.Muted;
-		GUI.Label(new Rect(caretX, 0f, draw.CalcSize(new GUIContent(ime.Composition)).x, height), ime.Composition, draw);
-		GUI.color = previous;
-	}
-
 	private static void UpdateImeCursorPosition(Rect rect, ConsoleInputSession session, float caretX)
 	{
 		if (!session.IsOpen)
@@ -120,16 +135,16 @@ internal sealed class CommandConsoleInputRenderer
 		Input.compositionCursorPos = new Vector2(screen.x, Screen.height - screen.y);
 	}
 
-	private static void DrawSelectionBackground(Rect rect, ConsoleInputSession session, GUIStyle style, float scroll)
+	private static void DrawSelectionBackground(float height, ConsoleInputSession session, float scroll)
 	{
 		var draw = SegmentStyle();
 		var start = session.SelectionStart;
 		var end = session.SelectionEnd;
-		var startX = rect.x + style.padding.left + draw.CalcSize(new GUIContent(session.Input.Substring(0, start))).x;
-		var endX = rect.x + style.padding.left + draw.CalcSize(new GUIContent(session.Input.Substring(0, end))).x;
+		var startX = draw.CalcSize(new GUIContent(session.Input.Substring(0, start))).x - scroll;
+		var endX = draw.CalcSize(new GUIContent(session.Input.Substring(0, end))).x - scroll;
 		var previous = GUI.color;
 		GUI.color = new Color(0.35f, 0.55f, 0.85f, 0.35f);
-		GUI.DrawTexture(new Rect(startX, rect.y + 3f, Mathf.Max(0f, endX - startX), rect.height - 6f), Texture2D.whiteTexture);
+		GUI.DrawTexture(new Rect(startX, 3f, Mathf.Max(0f, endX - startX), height - 6f), Texture2D.whiteTexture);
 		GUI.color = previous;
 	}
 
@@ -162,11 +177,17 @@ internal sealed class CommandConsoleInputRenderer
 		return _segmentStyle;
 	}
 
-	private static void DrawHighlightedInput(float height, ConsoleInputSession session, GUIStyle style, float scroll)
+	private static void DrawHighlightedInput(float height, ConsoleInputSession session, float scroll)
 	{
 		var draw = SegmentStyle();
-		var tokens = CommandLineTokenizer.Tokenize(session.Input);
 		var x = -scroll;
+		if (!session.Input.StartsWith("/", StringComparison.Ordinal))
+		{
+			DrawSegment(height, x, draw, session.Input, OnlineUiTheme.Text, ref x);
+			return;
+		}
+
+		var tokens = CommandLineTokenizer.Tokenize(session.Input);
 		var consumed = 0;
 		foreach (var token in tokens)
 		{
@@ -217,27 +238,31 @@ internal sealed class CommandConsoleInputRenderer
 		return OnlineUiTheme.Text;
 	}
 
-	private static int GetCursorAtMouse(Rect rect, ConsoleInputSession session, Vector2 mouse)
+	private static int GetCursorAtMouse(Rect rect, ConsoleInputSession session, Vector2 mouse, float scroll)
 	{
 		// The same style the glyphs are drawn with: a click must land where the character under the pointer IS, not one padding to its right.
 		var style = InputStyle();
 		var draw = SegmentStyle();
 		var text = session.Input;
-		var best = 0;
-		var bestDistance = float.MaxValue;
-		for (var i = 0; i <= text.Length; i++)
+		var target = mouse.x - rect.x - style.padding.left + scroll;
+		var low = 0;
+		var high = text.Length;
+		while (low < high)
 		{
-			var width = draw.CalcSize(new GUIContent(text.Substring(0, i))).x;
-			var x = rect.x + style.padding.left + width;
-			var distance = Mathf.Abs(mouse.x - x);
-			if (distance < bestDistance)
+			var mid = low + (high - low) / 2;
+			var left = draw.CalcSize(new GUIContent(text.Substring(0, mid))).x;
+			var right = draw.CalcSize(new GUIContent(text.Substring(0, mid + 1))).x;
+			if (target < (left + right) * 0.5f)
 			{
-				bestDistance = distance;
-				best = i;
+				high = mid;
+			}
+			else
+			{
+				low = mid + 1;
 			}
 		}
 
-		return best;
+		return low;
 	}
 
 	private static bool ShouldDrawCaret() => (int)(Time.realtimeSinceStartup * 2f) % 2 == 0;
@@ -248,6 +273,9 @@ internal sealed class CommandConsoleInputRenderer
 		{
 			_inputStyle = new GUIStyle(GUI.skin.textField)
 			{
+				fontSize = 16,
+				richText = false,
+				wordWrap = false,
 				alignment = TextAnchor.MiddleLeft,
 				clipping = TextClipping.Clip,
 				padding = new RectOffset(6, 6, 4, 4),

@@ -77,6 +77,39 @@ public class ModConsoleCommandTests
 	}
 
 	[Fact]
+	public void ModConsoleCommand_PrefixesRefreshCompletionAndFinalValuesStillCycle()
+	{
+		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		var completer = new DelegateCompleter(context => context.Partial switch
+		{
+			"" => [new CommandCompletion("{", "test.commands.open", [1], verbatim: true) { ResetCycle = true }],
+			"{" => [new CommandCompletion("{Mode:", verbatim: true) { ResetCycle = true }],
+			"{Mode:" => [new CommandCompletion("{Mode:calm}"), new CommandCompletion("{Mode:rough}")],
+			_ => [],
+		});
+		Assert.True(CommandMod(host).Context!.ConsoleCommands.Register(new ConsoleCommandDefinition(
+			"cstate", "Complete a state", _ => ConsoleAnswer.Silent,
+			parameters: [new ConsoleCommandParameter("state", completer, "test.commands.state")])));
+		var session = new ConsoleInputSession(
+			host.Services.GetRequiredService<ICommandControl>(), host.Services.GetRequiredService<ICommandCompletionSource>());
+		session.Open();
+		session.SetInput("/cstate ");
+
+		var first = Assert.Single(session.DisplaySuggestions);
+		Assert.Equal(CommandSuggestionHint.KeyedText, first.Hint);
+		Assert.Collection(first.Args, key => Assert.Equal("test.commands.open", key), arg => Assert.Equal(1, arg));
+		Assert.True(session.CycleCompletion());
+		Assert.Equal("/cstate {", session.Input);
+		Assert.Equal("test.commands.state", Assert.Single(Assert.Single(session.DisplaySuggestions).Args));
+		Assert.True(session.CycleCompletion());
+		Assert.Equal("/cstate {Mode:", session.Input);
+		Assert.True(session.CycleCompletion());
+		Assert.Equal("/cstate {Mode:calm}", session.Input);
+		Assert.True(session.CycleCompletion());
+		Assert.Equal("/cstate {Mode:rough}", session.Input);
+	}
+
+	[Fact]
 	public void ModConsoleCommand_ResourceLocationCompletion_ReturnsCatalog()
 	{
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
@@ -149,6 +182,18 @@ public class ModConsoleCommandTests
 		Assert.False(mod.Context!.ConsoleCommands.IsRegistered("cordinary"));
 		Assert.DoesNotContain(host.Services.GetRequiredService<ICommandCompletionSource>().Commands,
 			c => c.Name == "cordinary");
+	}
+
+	[Fact]
+	public void RepeatedAliasIsRefusedBeforeItClaimsAnyRegistrySlot()
+	{
+		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);
+		var commands = CommandMod(host).Context!.ConsoleCommands;
+		var invalid = new ConsoleCommandDefinition("calias", "Alias", _ => ConsoleAnswer.Silent, aliases: ["dup", "dup"]);
+		Assert.False(commands.Register(invalid));
+		Assert.True(commands.Register(new ConsoleCommandDefinition("calias", "Alias", _ => ConsoleAnswer.Silent, aliases: ["dup"])));
+		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
+		Assert.Contains(completion.Suggest("/help du"), s => s.Text == "dup" && Equals(s.Args[0], "calias"));
 	}
 
 	[Fact]

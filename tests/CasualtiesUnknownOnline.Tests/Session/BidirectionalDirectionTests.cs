@@ -1,4 +1,5 @@
 using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Session;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Session;

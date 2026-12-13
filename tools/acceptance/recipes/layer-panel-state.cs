@@ -51,12 +51,14 @@
 	var regen = typeof(WorldGeneration).GetField("doingRegen", instanceFields);
 	var jumpCooldown = typeof(Body).GetField("jumpCooldown", instanceFields);
 	var movingAllowed = typeof(Body).GetField("movingAllowed", instanceFields);
+	var rules = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services?.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.HostRules.IHostRules))
+		as CasualtiesUnknownOnline.Runtime.Session.HostRules.IHostRules;
 	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, halfHeight, floorY, frame = Time.frameCount,
 		depth = world.biomeDepth, generating = world.generatingWorld, regenerating = regen != null && (bool)regen.GetValue(world), exists = world.worldExists,
 		bodyId = body.GetInstanceID(), bodyX = body.transform.position.x, bodyY = body.transform.position.y, body.alive, body.forceWalk,
 		jumpVelocity = body.rb.velocity.y, grounded = body.grounded, body.standing,
 		jumpCooldown = jumpCooldown?.GetValue(body), movingAllowed = movingAllowed?.GetValue(body),
 		jumpRequested = PlayerCamera.main.wantsJumpInput,
-		allowMovement = WorldGeneration.GetRunSettingBool("allowlayerendmovement"),
+		allowMovement = WorldGeneration.GetRunSettingBool("allowlayerendmovement"), requiredShare = rules?.LayerCompleteLivingShare,
 		panelActive = panel.activeInHierarchy, choices, choicesVisible = visible, next });
 }))()

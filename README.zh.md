@@ -22,13 +22,13 @@
 
 ## 构建
 
-需要 .NET SDK（见 [`AGENTS.md`](AGENTS.md)）。
+建议在 Windows 上使用 .NET 11 SDK 和 .NET 10 桌面运行时。首次构建前，先按[本地引用说明](references/README.md)备齐依赖。
 
 ```bash
 dotnet build CasualtiesUnknownOnline.slnx
 ```
 
-游戏插件面向 `net48`，用于 BepInEx 5 和游戏的 Mono 运行时。部分测试和验收工具面向 .NET 8。用 `tools/deploy.ps1` 部署插件，用 `tools/package-release.ps1` 生成面向玩家的 ZIP。
+游戏侧工程面向 `netstandard2.1`，仍由 BepInEx 5 在游戏自带的 Mono 上加载。只有独立测试和工具使用 .NET 10，玩家无需安装 SDK。用 `tools/deploy.ps1` 部署插件，用 `tools/package-release.ps1` 生成面向玩家的 ZIP。
 
 ## 安装（玩家）
 

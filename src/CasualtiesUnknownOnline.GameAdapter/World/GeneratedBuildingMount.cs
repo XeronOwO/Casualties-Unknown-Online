@@ -8,7 +8,7 @@ internal static class GeneratedBuildingMount
 {
 	private sealed record Anchor(Vector2 Position);
 
-	private static readonly ConditionalWeakTable<BuildingEntity, Anchor> Anchors = new();
+	private static readonly ConditionalWeakTable<BuildingEntity, Anchor> Anchors = [];
 
 	internal static bool IsMountedPrefab(string id) => id is "fan" or "laserdrone" or "drillpod";
 

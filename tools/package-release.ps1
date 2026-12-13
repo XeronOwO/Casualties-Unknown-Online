@@ -50,50 +50,13 @@ if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
 
-$pluginOut = Join-Path $repo "src\CasualtiesUnknownOnline.Plugin\bin\$Configuration\net48"
-if (-not (Test-Path -LiteralPath $pluginOut)) {
-    Write-Error "No plugin build output at $pluginOut."
-    exit 1
-}
-
-# Assemblies owned by the game's own BepInEx install; the install supplies them and a copy here would be a
-# second version of the same assembly.
-$bepinexOwned = @(
-    'BepInEx.dll', 'BepInEx.Harmony.dll',
-    'Mono.Cecil.dll', '0Harmony.dll',
-    'MonoMod.RuntimeDetour.dll', 'MonoMod.Utils.dll'
-)
-
-$pluginFiles = @{}
-foreach ($dll in Get-ChildItem -LiteralPath $pluginOut -Filter '*.dll' | Where-Object { $bepinexOwned -notcontains $_.Name }) {
-    $pluginFiles[$dll.Name] = $dll.FullName
-}
-if ($pluginFiles.Count -eq 0) {
-    Write-Error 'No plugin assemblies to package.'
-    exit 1
-}
+. (Join-Path $PSScriptRoot 'plugin-files.ps1')
+$pluginFiles = Get-CuoPluginFiles -Configuration $Configuration
 
 # The same manifest supplies the private assemblies for developer deployment.
 $mods = if ($WithMods) { & (Join-Path $PSScriptRoot 'bundled-mods.ps1') | Where-Object { $_.Release } }
-$modFiles = @()
 foreach ($mod in $mods) {
-    $modOut = Join-Path $repo "src\CasualtiesUnknownOnline.$($mod.Project)\bin\$Configuration\net48"
-    foreach ($name in $mod.Assemblies) {
-        $source = Join-Path $modOut $name
-        if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing bundled mod assembly: $source" }
-        if (!$pluginFiles.ContainsKey($name)) { $pluginFiles[$name] = $source }
-        $modFiles += $name
-    }
-}
-
-$steamFiles = @('Steamworks.NET.dll', 'steam_api64.dll')
-foreach ($name in $steamFiles) {
-    $source = Join-Path $repo "references\$name"
-    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
-        Write-Error "Missing the Steam runtime file: $source"
-        exit 1
-    }
-    $pluginFiles[$name] = $source
+    $pluginFiles += Get-CuoModFiles $mod $Configuration
 }
 
 $note = @(
@@ -139,17 +102,18 @@ try {
 
     $archive = [IO.Compression.ZipFile]::OpenRead($temporaryZip)
     try {
-        $entries = @($archive.Entries | ForEach-Object { $_.FullName })
+        $entryCount = $archive.Entries.Count
+        if ($entryCount -ne ($pluginFiles.Count + 1) -or -not $archive.GetEntry('install.txt')) {
+            throw 'Archive contents differ from the plugin manifest and install note.'
+        }
+        foreach ($name in $pluginFiles.Keys) {
+            $entry = $archive.GetEntry("CasualtiesUnknownOnline/$name")
+            if (-not $entry) { throw "The archive is missing: $name" }
+            Assert-CuoStreamHash $entry.Open() $pluginFiles[$name]
+        }
     } finally {
         $archive.Dispose()
     }
-    $required = @('CasualtiesUnknownOnline/CasualtiesUnknownOnline.dll', 'install.txt') + @(
-        $steamFiles + $modFiles | ForEach-Object { "CasualtiesUnknownOnline/$_" }
-    )
-    $missing = $required | Where-Object { $entries -notcontains $_ }
-    if ($missing) { throw "The archive is missing: $($missing -join ', ')" }
-    $leaked = $entries | Where-Object { $bepinexOwned -contains (Split-Path -Leaf $_) }
-    if ($leaked) { throw "The archive carries BepInEx-owned assemblies: $($leaked -join ', ')" }
 
     [IO.File]::Move($temporaryZip, $zip)
 } finally {
@@ -159,4 +123,4 @@ try {
 $size = (Get-Item -LiteralPath $zip).Length
 Write-Host "Packaged $($pluginFiles.Count) file(s) + the install note"
 Write-Host "  artifact: $zip"
-Write-Host "  size: $size bytes, $($entries.Count) archive entries"
+Write-Host "  size: $size bytes, $entryCount archive entries"

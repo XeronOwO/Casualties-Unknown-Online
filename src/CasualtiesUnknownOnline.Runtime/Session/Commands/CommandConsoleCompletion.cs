@@ -26,7 +26,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 ///
 /// <para>
 /// Contextual sources run before the per-argument-kind fallback, in a fixed order: the item-data verb word,
-/// the host-rule vocabulary, then the SNBT state (which needs a brace and the target already typed). The
+/// the host-rule vocabulary, then the target, path and SNBT state. The
 /// cheat gate is asked once per suggestion call for the item-data write half, in its QUIET form, so a
 /// keystroke never writes a refusal line to the log.
 /// </para>
@@ -36,6 +36,7 @@ internal sealed class CommandConsoleCompletion(
 	ISessionControl session,
 	IHostBanService bans,
 	IResourceLocationCatalog resourceLocations,
+	ModContentResourceLocationSource modContent,
 	ConsoleCommandAuthority authority,
 	CheatVerbGate cheatVerbs,
 	IKernelItemFacts kernelItems,
@@ -56,7 +57,8 @@ internal sealed class CommandConsoleCompletion(
 	private readonly IResourceLocationCatalog _resourceLocations = resourceLocations;
 	private readonly ConsoleCommandAuthority _authority = authority;
 	private readonly CheatVerbGate _cheatVerbs = cheatVerbs;
-	private readonly ItemStateCompletion _itemState = new(kernelItems, itemStateLanguage, targets);
+	private readonly ItemStateCompletion _itemState = new(kernelItems, itemStateLanguage, targets, modContent);
+	private readonly ArgumentWordCompletion _argumentWords = new(modContent);
 	private readonly HostRuleCompletion _hostRules = new(hostRules);
 	private readonly ILogger _log = log;
 
@@ -82,17 +84,7 @@ internal sealed class CommandConsoleCompletion(
 				partial = partial.Substring(1);
 			}
 
-			// A command is offered by its NAME and by every ALIAS it declares (user direction 2026-10-30): an alias reaches the same handler, so a list that
-			// hid it would teach the player fewer words than the console accepts.
-			return
-			[
-				.. _commands.All
-					.Where(_authority.MayRun)
-					.SelectMany(command => command.Aliases.Prepend(command.Name).Select(word => (Word: word, command.Name, command.Description)))
-					.Where(candidate => candidate.Word.StartsWith(partial, StringComparison.OrdinalIgnoreCase))
-					.Select(candidate => new CommandSuggestion(candidate.Word, CommandSuggestionHint.Command, Args: [candidate.Name]) { Description = candidate.Description })
-					.OrderBy(suggestion => suggestion.Text, StringComparer.OrdinalIgnoreCase)
-			];
+			return CommandSuggestions.CommandNames(_commands.All.Where(_authority.MayRun), partial);
 		}
 
 		if (!isCommand)
@@ -107,6 +99,13 @@ internal sealed class CommandConsoleCompletion(
 		}
 
 		var current = CommandLineTokenizer.CurrentToken(input);
+		if (command.Name == "history")
+		{
+			var at = current.Length == 0 ? tokens.Count : tokens.Count - 1;
+			return at == 1 && ConsoleHistory.ClearWord.StartsWith(current.Unquoted, StringComparison.OrdinalIgnoreCase)
+				? [new CommandSuggestion(ConsoleHistory.ClearWord)] : [];
+		}
+
 		var isData = string.Equals(command.Name, "data", StringComparison.OrdinalIgnoreCase);
 		var mayRunCheatVerbs = isData && _cheatVerbs.MayRun("data");
 		if (ItemDataVerbCompletion.TrySuggest(command.Name, tokens, current, mayRunCheatVerbs, out var dataVerbs))
@@ -132,17 +131,16 @@ internal sealed class CommandConsoleCompletion(
 			&& ItemDataVerbParser.IsWriteVerb(tokens[1].Unquoted)
 			&& !mayRunCheatVerbs;
 
-		// The state comes BEFORE the verb's own word list (user direction 2026-10-30): after a resolved item id the grammar expects the component block, and the
-		// list must carry it — a give also accepts `slot` there, so the two sources are MERGED instead of one winning the keystroke.
-		if (!dataWriteLocked && _itemState.TrySuggest(command.Name, tokens, current, out var stateSuggestions) && stateSuggestions.Count > 0)
+		// A summoned item accepts either a position or a state after its id; offer both in the same list.
+		if (!dataWriteLocked && _itemState.TrySuggest(command.Name, tokens, current, out var stateSuggestions))
 		{
-			return ArgumentWordCompletion.TrySuggest(command.Name, tokens, current, out var alsoWords)
+			return _argumentWords.TrySuggest(command.Name, tokens, current, out var alsoWords)
 				? [.. stateSuggestions, .. alsoWords]
 				: stateSuggestions;
 		}
 
 		// …and so does an argument whose legal words come from the parser the verb reads (a summon position, a give slot).
-		if (ArgumentWordCompletion.TrySuggest(command.Name, tokens, current, out var wordSuggestions))
+		if (_argumentWords.TrySuggest(command.Name, tokens, current, out var wordSuggestions))
 		{
 			return wordSuggestions;
 		}
@@ -166,6 +164,43 @@ internal sealed class CommandConsoleCompletion(
 			return [];
 		}
 
+		var prefix = current.Unquoted;
+		if (string.Equals(command.Name, "give", StringComparison.OrdinalIgnoreCase))
+		{
+			// The selector is optional: the first argument may already be an item, and the second may be `slot`.
+			var hasSelector = tokens.Count > 1 && tokens[1].Unquoted.StartsWith("@", StringComparison.Ordinal);
+			if (argumentIndex == 1 && hasSelector)
+			{
+				return CommandSelectorSuggestions.Suggest(prefix);
+			}
+
+			if (argumentIndex != (hasSelector ? 2 : 1) || prefix.IndexOf('{') >= 0)
+			{
+				return [];
+			}
+
+			var items = SuggestResourceLocations(prefix, entry => entry.Kind == ModContentKind.Item
+				&& !ItemGiveParser.IsItemTargetKeyword(entry.Id.Path, entry.Id));
+			return argumentIndex == 1 && prefix.Length == 0 ? [.. CommandSelectorSuggestions.Suggest(prefix), .. items] : items;
+		}
+
+		if (string.Equals(command.Name, "summon", StringComparison.OrdinalIgnoreCase))
+		{
+			if (argumentIndex == 1)
+			{
+				// Building templates are registered by bare prefab id. The selector type cu:player is not a prefab.
+				var prefabs = SuggestResourceLocations(prefix, entry => entry.Kind == ModContentKind.Building
+					&& !string.Equals(entry.Id.Path, WorldSummonParser.ItemKeyword, StringComparison.OrdinalIgnoreCase), bare: true);
+				return WorldSummonParser.ItemKeyword.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+					? [new CommandSuggestion(WorldSummonParser.ItemKeyword), .. prefabs]
+					: prefabs;
+			}
+
+			return argumentIndex == 2 && string.Equals(tokens[1].Unquoted, WorldSummonParser.ItemKeyword, StringComparison.OrdinalIgnoreCase)
+				? SuggestResourceLocations(prefix, entry => entry.Kind == ModContentKind.Item)
+				: [];
+		}
+
 		var tree = ConsoleCommandTree.FromArgumentKinds(command.ArgumentKinds);
 		var kind = tree.GetArgumentKind(argumentIndex - 1);
 		if (kind is null)
@@ -173,7 +208,6 @@ internal sealed class CommandConsoleCompletion(
 			return [];
 		}
 
-		var prefix = current.Length == 0 ? "" : current.Unquoted;
 		return SuggestFor(kind.Value, prefix, command);
 	}
 
@@ -206,9 +240,10 @@ internal sealed class CommandConsoleCompletion(
 		}
 
 		var command = FindCommand(tokens[0].Unquoted);
-		if (command is null)
+		if (command is null || !_authority.MayRun(command))
 		{
-			return new CommandHint("console.hint.unknown_command", tokens[0].Unquoted);
+			return tokens.Count == 1 && Suggest(input).Count > 0
+				? null : new CommandHint("console.hint.unknown_command", tokens[0].Unquoted);
 		}
 
 		// A verb typed out WHOLE and nothing after it names what it accepts; a partially typed name does not, because the list already explains that keystroke.
@@ -218,27 +253,19 @@ internal sealed class CommandConsoleCompletion(
 			return new CommandHint("console.hint.usage", command.Usage);
 		}
 
-		if (tokens.Count <= 1)
+		if (tokens.Count <= 1 || current.Length == 0)
 		{
-			return null;
+			return new CommandHint("console.hint.usage", command.Usage);
 		}
 
-		if (current.Length > 0 && tokens.Count > 1 && Suggest(input).Count == 0 && !IsCompleteState(command, tokens, input))
+		// Only a closed vocabulary can diagnose a miss. A number, name or mod argument may be
+		// perfectly valid even when a completer has no proposals for it.
+		if (tokens.Count == 2 && command.Name is "help" or "history" or "gamemode" or "gamerule" or "data" && Suggest(input).Count == 0)
 		{
 			return new CommandHint("console.hint.no_match", current.Unquoted, command.Usage);
 		}
 
 		return null;
-	}
-
-	/// <summary>
-	/// Whether the line already names something the verb accepts in full, so "nothing matches" would be a false alarm: an item state typed out, for instance, has no
-	/// candidates left but is exactly what the grammar wants.
-	/// </summary>
-	private static bool IsCompleteState(CommandDefinition command, IReadOnlyList<CommandLineTokenizer.Token> tokens, string input)
-	{
-		var current = CommandLineTokenizer.CurrentToken(input);
-		return current.Unquoted.IndexOf('{') >= 0 && current.Unquoted.TrimEnd().EndsWith("}");
 	}
 
 	private CommandDefinition? FindCommand(string name)
@@ -261,7 +288,7 @@ internal sealed class CommandConsoleCompletion(
 	{
 		// The one argument kind that names commands is /help's: completing a hidden name there would leak the
 		// word the list just hid, so the authority filter applies to it too.
-		CommandArgumentKind.CommandName => CommandSuggestions.CommandNames([.. _commands.All.Where(_authority.MayRun)], prefix),
+		CommandArgumentKind.CommandName => CommandSuggestions.CommandNames(_commands.All.Where(_authority.MayRun), prefix),
 		CommandArgumentKind.PlayerOrSteamId => CommandSuggestions.Members(_session, prefix),
 		CommandArgumentKind.SteamId => CommandSuggestions.BannedSteamIds(_bans, prefix),
 		CommandArgumentKind.Selector => CommandSelectorSuggestions.Suggest(prefix),
@@ -271,15 +298,17 @@ internal sealed class CommandConsoleCompletion(
 	};
 
 	/// <summary>
-	/// Resource/id completion from the content-id catalog: the user may type a canonical id prefix, the bare content id, or the localized display name, but every
-	/// suggestion is the CANONICAL <c>namespace:path</c> — the form `/give` and `/summon` now resolve back to the game's own id, so the list teaches exactly the
-	/// line the verb accepts (user direction 2026-10-30). The catalog owns matching and ranking; this method only projects it for the UI.
+	/// The catalog owns matching and ranking. Item arguments take canonical ids; entity prefabs take the game's bare id.
 	/// </summary>
-	private IReadOnlyList<CommandSuggestion> SuggestResourceLocations(string prefix) =>
-		[.. _resourceLocations.Suggest(prefix)
-			.Select(entry => new CommandSuggestion(
-				entry.Id.ToString(),
-				CommandSuggestionHint.ResourceLocation, Args: [entry.Kind, entry.DisplayName]))];
+	private IReadOnlyList<CommandSuggestion> SuggestResourceLocations(string prefix, Func<ResourceLocationEntry, bool>? eligible = null, bool bare = false)
+	{
+		var entries = eligible is null ? _resourceLocations.Suggest(prefix)
+			: _resourceLocations is ResourceLocationCatalog catalog ? catalog.Suggest(prefix, eligible)
+			: _resourceLocations.Suggest(prefix).Where(eligible);
+		return [.. entries.Select(entry => new CommandSuggestion(
+			bare ? entry.Id.Path : entry.Id.ToString(),
+			CommandSuggestionHint.ResourceLocation, Args: [entry.Kind, entry.DisplayName]))];
+	}
 
 	/// <summary>
 	/// The parameter's own completer, when the command is a definition that declares one for the argument under the cursor. Returns <c>null</c> when the
@@ -336,21 +365,18 @@ internal sealed class CommandConsoleCompletion(
 	/// <summary>One proposed candidate, as the list draws it: its text, its insertion rule, and the hint the row shows (the parameter's key when it has one).</summary>
 	private static CommandSuggestion ToSuggestion(CommandCompletion candidate, string? parameterHintKey)
 	{
+		object?[] args = [];
 		if (!string.IsNullOrEmpty(candidate.HintKey))
 		{
-			return new CommandSuggestion(
-				candidate.Text,
-				CommandSuggestionHint.KeyedText,
-				candidate.Verbatim,
-				[candidate.HintKey!, .. candidate.HintArgs]);
+			args = [candidate.HintKey, .. candidate.HintArgs];
 		}
-
-		if (!string.IsNullOrEmpty(parameterHintKey))
+		else if (!string.IsNullOrEmpty(parameterHintKey))
 		{
-			return new CommandSuggestion(candidate.Text, CommandSuggestionHint.KeyedText, candidate.Verbatim, [parameterHintKey!]);
+			args = [parameterHintKey];
 		}
 
-		return new CommandSuggestion(candidate.Text, CommandSuggestionHint.None, candidate.Verbatim);
+		var hint = args.Length == 0 ? CommandSuggestionHint.None : CommandSuggestionHint.KeyedText;
+		return new CommandSuggestion(candidate.Text, hint, candidate.Verbatim, args) { ResetCycle = candidate.ResetCycle };
 	}
 
 	/// <summary>The context one parameter's completer reads: the command, which parameter, the arguments before it, the partial token and the session.</summary>

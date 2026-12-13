@@ -143,8 +143,7 @@ internal static class CharacterDataFinite
 		return null;
 	}
 
-	/// <summary>net48 has no <c>float.IsFinite</c>.</summary>
-	internal static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+	internal static bool IsFinite(float value) => float.IsFinite(value);
 
 	private static PropertyInfo[] FloatProperties(Type type)
 	{

@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
@@ -5,6 +6,7 @@ using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
@@ -132,6 +134,61 @@ public class CommandConsoleWorldSummonTests
 		var summonedDoc = summoned.Substring(summoned.IndexOf('{'));
 		Assert.Equal(givenDoc, summonedDoc);
 		Assert.Single(summon.CreatedItems);
+	}
+
+	[Fact]
+	public void Host_GivesAndSummonsTheAdvertisedModItem_WithTheSameBareGameId()
+	{
+		var (host, summon) = CreateSummonSession();
+		var grant = Assert.IsType<FakeItemGrantSource>(host.Services.GetRequiredService<IItemGrantSource>());
+		Characters(host).SaveHostCharacterData(Snapshot(HostId, conscious: true));
+		host.Services.GetRequiredService<ModContentStore>().Add("test.flasks", "flasks", new ModItemDefinition { Id = FakeItemState.WaterBottle });
+		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
+		var id = Assert.Single(completion.Suggest("/give flasks:wa")).Text;
+		Assert.Equal("flasks:waterbottle", id);
+
+		Run(host, "/give " + id + "{Condition:0.25f}");
+		Run(host, "/summon item " + id + " player {Condition:0.5f}");
+
+		Assert.Equal(FakeItemState.WaterBottle, Assert.Single(grant.Attempts));
+		Assert.Equal(FakeItemState.WaterBottle, Assert.Single(summon.Attempts).PrefabId);
+		var carried = Assert.Single(Characters(host).GetHostCharacterData()!.Items);
+		var loose = Assert.Single(summon.CreatedItems);
+		Assert.Equal(FakeItemState.WaterBottle, carried.ItemId);
+		Assert.Equal(FakeItemState.WaterBottle, loose.ItemId);
+		var carriedRow = Kernel(host).FindItem(carried.InstanceId)!.Value;
+		var looseRow = Kernel(host).FindItem(loose.InstanceId)!.Value;
+		Assert.Equal(FakeItemState.WaterBottle, carriedRow.Identity.DefinitionId);
+		Assert.Equal(FakeItemState.WaterBottle, looseRow.Identity.DefinitionId);
+		Assert.Equal(0.25f, carriedRow.Data.Condition);
+		Assert.Equal(0.5f, looseRow.Data.Condition);
+	}
+
+	[Theory]
+	[InlineData("unknown:waterbottle", false)]
+	[InlineData("cu:waterbottle", false)]
+	[InlineData("flasks:waterbottle", true)]
+	[InlineData("other:waterbottle", true)]
+	[InlineData("waterbottle", true)]
+	public void Host_NeverCreatesAnItemFromAnUnknownOrAmbiguousModAddress(string id, bool duplicate)
+	{
+		var (host, summon) = CreateSummonSession();
+		var grant = Assert.IsType<FakeItemGrantSource>(host.Services.GetRequiredService<IItemGrantSource>());
+		Characters(host).SaveHostCharacterData(Snapshot(HostId, conscious: true));
+		var store = host.Services.GetRequiredService<ModContentStore>();
+		store.Add("test.flasks", "flasks", new ModItemDefinition { Id = FakeItemState.WaterBottle });
+		if (duplicate)
+		{
+			store.Add("test.other", "other", new ModItemDefinition { Id = FakeItemState.WaterBottle });
+		}
+
+		Assert.Contains(id, Run(host, "/give " + id));
+		Assert.Contains(id, Run(host, "/summon item " + id + " player"));
+
+		Assert.Empty(grant.Attempts);
+		Assert.Empty(summon.Attempts);
+		Assert.Empty(Characters(host).GetHostCharacterData()!.Items);
+		Assert.Empty(WorldItems(host).GetWorldItemsForDiagnostics());
 	}
 
 	[Fact]

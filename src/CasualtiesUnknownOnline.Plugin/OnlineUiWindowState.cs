@@ -71,14 +71,8 @@ internal sealed class OnlineUiWindowState
 	/// <summary>Whose backups <see cref="BackupRows"/> holds, so the page knows whether they still describe the world the player is looking at.</summary>
 	internal string BackupRowsWorldId = "";
 
-	internal List<WorldBackup> BackupRows = [];
+	internal List<(WorldBackup Backup, string Size)> BackupRows = [];
 
-	/// <summary>The archive a first click picked, waiting for the confirming second click (empty = no confirmation pending).</summary>
-	internal string PendingRestoreFile = "";
-
-	/// <summary>The save point a first delete click picked, waiting for the confirming second click (empty = none).</summary>
-	internal string PendingDeleteBackupFile = "";
-
-	/// <summary>The run a first delete click picked, waiting for the confirming second click (empty = none).</summary>
-	internal string PendingDeleteWorldId = "";
+	/// <summary>Only one destructive action can be awaiting confirmation, scoped to the run being shown.</summary>
+	internal (WorldMaintenanceKind Kind, string WorldId, string FileName)? PendingWorldAction;
 }

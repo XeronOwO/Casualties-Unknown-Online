@@ -350,7 +350,15 @@ internal sealed class OnlineUiControlView
 			// made a hint that wrapped paint over the row below it.
 			ApplyRowRoomToText(_caption);
 			_layout.preferredHeight = -1f;
-			_layout.minHeight = _typography.Size + OnlineUiControlFactory.LabelHeightPadding;
+			if (element.Style == OnlineUiTextStyle.Setting)
+			{
+				_layout.minHeight = OnlineUiWindowLayout.ControlHeight;
+			}
+			else
+			{
+				_layout.minHeight = _typography.Size + OnlineUiControlFactory.LabelHeightPadding;
+			}
+
 			return;
 		}
 

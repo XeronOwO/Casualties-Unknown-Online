@@ -136,14 +136,12 @@ surface, and a framework whose control plane is an optional add-on has made gove
   so inside any `CasualtiesUnknownOnline.*` namespace a bare `Application` binds to it instead of
   `UnityEngine.Application` — surfacing as `CS0234: … does not contain 'persistentDataPath'`. Alias
   the Unity type (`using UnityApplication = UnityEngine.Application;`) at those call sites.
-- Each `net48` project needs its own `System.Runtime.CompilerServices.IsExternalInit` shim for
-  `init`-only accessors and positional records; without it a project using a `record` fails with
-  `CS0518` even though a sibling project uses the same language feature.
-- In the test host, a method whose body touches `Component.transform`, `GetComponent`, `Physics2D` or
-  `AddComponent` raises `SecurityException`; a pure field read is testable. Keep game-object access
-  behind the adapter seam you are testing through, not in the test method itself.
-- The test project does not reference the Game Adapter, so a defect there can hide behind a green test
-  run: the full `dotnet build` is what proves the whole tree compiles.
+- A `netstandard2.1` project using `init` or positional records needs its own internal
+  `System.Runtime.CompilerServices.IsExternalInit` shim to avoid `CS0518`. Standalone .NET 10
+  projects already have the type and do not need the shim.
+- The .NET 10 test host can reflect the Game Adapter and read managed fields. It cannot run Unity's
+  native `Component.transform`, `GetComponent`, `Physics2D` or `AddComponent` operations. Keep these
+  in the adapter and verify their effects in the game.
 
 ## How you know it worked
 

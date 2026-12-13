@@ -2,8 +2,7 @@ namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
 
 /// <summary>
 /// How much emphasis a label carries, in the Online UI window's own vocabulary (ticket
-/// online-ui-art-and-controls-overhaul, S2b). The four levels are the ones the IMGUI drawers used
-/// through <c>OnlineUiTheme</c>; the adapter derives size and weight from the game's own row label, so
+/// online-ui-art-and-controls-overhaul, S2b). The adapter derives size and weight from the game's own row label, so
 /// the levels travel as meaning rather than as fonts.
 /// </summary>
 public enum OnlineUiTextStyle
@@ -19,4 +18,7 @@ public enum OnlineUiTextStyle
 
 	/// <summary>The window's own title.</summary>
 	Title,
+
+	/// <summary>A setting's name or read-only value. Keeps the same band and height as an editable row.</summary>
+	Setting,
 }

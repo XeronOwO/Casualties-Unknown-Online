@@ -41,7 +41,7 @@ internal static class GeyserStateTable
 	/// remembers that the geyser's own <c>Start</c> has run, which is what makes it
 	/// capturable while its chunk is inactive.
 	/// </summary>
-	private static readonly ConditionalWeakTable<GeyserScript, RestoredType> RestoredTypes = new();
+	private static readonly ConditionalWeakTable<GeyserScript, RestoredType> RestoredTypes = [];
 
 	/// <summary>Every decided type, including a restored type still waiting for its geyser to start.</summary>
 	internal static List<GeyserStateEntryMsg> Capture()

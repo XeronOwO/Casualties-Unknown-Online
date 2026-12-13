@@ -1,302 +1,186 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Data;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Session.Content;
+using static CasualtiesUnknownOnline.Runtime.Session.Commands.ItemDataVerbParser;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
-/// <summary>
-/// The console completion for the item state language: it parses the SNBT prefix the operator
-/// has typed, walks the ADAPTER's schema to the position being edited, and offers what that
-/// position can carry — top-level keys, component type names, component fields, booleans and
-/// the game's liquid ids.
-///
-/// <para>
-/// It is a contextual source, not an argument-kind one: which schema applies depends on the
-/// command, the target and the definition already typed, so <see cref="CommandConsoleService"/>
-/// asks this before the per-kind fallback. Every suggestion is the WHOLE token the console
-/// should hold after accepting it (the console replaces one token per suggestion), inserted
-/// verbatim — the state's own quoted strings must not be re-quoted by the token inserter.
-/// </para>
-///
-/// <para>
-/// Where no schema can be named — a target still being typed, a selector naming several bodies,
-/// a definition the build does not know — it answers nothing rather than guessing, and the
-/// ordinary argument completion takes over.
-/// </para>
-/// </summary>
+/// <summary>Completes the item grammar against the named prefab or the recorded state of one item.</summary>
 internal sealed class ItemStateCompletion(
 	IKernelItemFacts items,
 	IItemStateLanguage language,
-	ItemDataTargets targets)
+	ItemDataTargets targets,
+	ModContentResourceLocationSource modContent)
 {
 	private readonly IKernelItemFacts _items = items;
 	private readonly IItemStateLanguage _language = language;
 	private readonly ItemDataTargets _targets = targets;
 
-	/// <summary>Suggestions for the token under the caret, or false when this is not a state the item family can complete.</summary>
 	internal bool TrySuggest(
 		string command,
 		IReadOnlyList<CommandLineTokenizer.Token> tokens,
 		CommandLineTokenizer.Token current,
 		out IReadOnlyList<CommandSuggestion> suggestions)
 	{
-		suggestions = [];
-
-		// NOTHING TYPED YET IS THE COMMON MOMENT (user direction 2026-10-30): with the caret after a resolved item id the grammar expects the state block, so the
-		// item's skeleton is offered there. Returning early on an empty token is what made this undiscoverable.
-		if (TryOpenState(command, tokens, current, out suggestions))
+		var at = current.Length == 0 ? tokens.Count : tokens.Count - 1;
+		suggestions = command.ToLowerInvariant() switch
 		{
-			return true;
-		}
-
-		if (current.Length == 0)
-		{
-			return false;
-		}
-
-		var text = current.Unquoted;
-		if (text.IndexOf('{') < 0)
-		{
-			return false;
-		}
-
-		if (string.Equals(command, "give", StringComparison.OrdinalIgnoreCase))
-		{
-			return TryGive(tokens, current, text, out suggestions);
-		}
-
-		if (string.Equals(command, "summon", StringComparison.OrdinalIgnoreCase))
-		{
-			return TrySummon(tokens, current, text, out suggestions);
-		}
-
-		if (!string.Equals(command, "data", StringComparison.OrdinalIgnoreCase) || tokens.Count < 2)
-		{
-			return false;
-		}
-
-		return tokens[1].Unquoted.ToLowerInvariant() switch
-		{
-			"merge" => TryDataState(tokens, current, text, 2, out suggestions),
-			"modify" => TryDataState(tokens, current, text, 2, out suggestions),
-			// /data set writes the whole state, so its argument is the same root-shaped state /data merge takes.
-			"set" => TryDataState(tokens, current, text, 2, out suggestions),
-			_ => false,
+			"give" => Give(tokens, at, current.Unquoted),
+			"summon" => Summon(tokens, at, current.Unquoted),
+			"data" when at >= 2 => Data(tokens, at, current.Text),
+			_ => [],
 		};
+		return suggestions.Count > 0;
 	}
 
-	/// <summary>
-	/// A <c>/summon item &lt;itemId&gt; … {state}</c> state: a loose item entity carries the same component schema as the item the
-	/// operator named, so the keys come from that definition. An entity or animal prefab's state is the game's own, which this build
-	/// has no schema for — the source answers nothing there rather than offering item keys the prefab would refuse.
-	/// </summary>
-	private bool TrySummon(IReadOnlyList<CommandLineTokenizer.Token> tokens, CommandLineTokenizer.Token current, string text, out IReadOnlyList<CommandSuggestion> suggestions)
+	// Give attaches the state to the id. Summon accepts it only as a separate argument, optionally after a position.
+	private IReadOnlyList<CommandSuggestion> Give(IReadOnlyList<CommandLineTokenizer.Token> tokens, int at, string text)
 	{
-		suggestions = [];
-		if (tokens.Count < 3
-			|| !string.Equals(tokens[1].Unquoted, WorldSummonParser.ItemKeyword, StringComparison.OrdinalIgnoreCase)
-			|| tokens[2].Start != current.Start)
+		var idIndex = tokens.Count > 1 && tokens[1].Unquoted.StartsWith("@", StringComparison.Ordinal) ? 2 : 1;
+		if (at != idIndex || text.Length == 0)
 		{
-			return false;
+			return [];
 		}
 
 		var brace = text.IndexOf('{');
-		var typedId = text.Substring(0, brace);
-		// The schema is keyed by the GAME's own id, while the player may have typed the canonical form; the inserted text keeps what they typed.
-		if (!ItemDefinitionId.TryResolve(typedId, out var definitionId, out _))
-		{
-			return false;
-		}
-
-		var schema = _language.DescribeDefinitionSchema(definitionId);
-		if (schema is null)
-		{
-			return false;
-		}
-
-		return SnbtCompletion.TryFragments(text.Substring(brace), schema.Root, out var prefix, out var fragments)
-			&& ToSuggestions(typedId + prefix, fragments, out suggestions);
+		var id = brace < 0 ? text : text.Substring(0, brace);
+		return DefinitionSchema(id, give: true) is { } schema
+			? State(brace < 0 ? "" : text.Substring(brace), schema.Root, id)
+			: [];
 	}
 
-	/// <summary>
-	/// The state a resolved item id EXPECTS: with the caret on the id or in the blank right after it, the item's own skeleton is the one thing the line needs next.
-	/// The candidate carries the state as it should be inserted — the id plus the block when the id is still under the caret, the block alone after a space — and it
-	/// is Verbatim, because an SNBT state is already one command-line token.
-	/// </summary>
-	private bool TryOpenState(
-		string command,
-		IReadOnlyList<CommandLineTokenizer.Token> tokens,
-		CommandLineTokenizer.Token current,
-		out IReadOnlyList<CommandSuggestion> suggestions)
+	private IReadOnlyList<CommandSuggestion> Summon(IReadOnlyList<CommandLineTokenizer.Token> tokens, int at, string text)
 	{
-		suggestions = [];
-		var itemArgument = command.ToLowerInvariant() switch
+		if (at is not (3 or 4) || !string.Equals(tokens[1].Unquoted, WorldSummonParser.ItemKeyword, StringComparison.OrdinalIgnoreCase)
+			|| (at == 4 && !WorldSummonParser.TryParsePosition(tokens[3].Unquoted, out _, out _))
+			|| (text.Length > 0 && text[0] != '{'))
 		{
-			"give" => tokens.Count > 1 && tokens[1].Unquoted.StartsWith("@", StringComparison.Ordinal) ? 2 : 1,
-			"summon" => tokens.Count > 1 && string.Equals(tokens[1].Unquoted, WorldSummonParser.ItemKeyword, StringComparison.OrdinalIgnoreCase) ? 2 : -1,
-			_ => -1,
-		};
-		if (itemArgument < 0 || tokens.Count <= itemArgument)
-		{
-			return false;
+			return [];
 		}
 
-		// Two caret positions mean "the state comes next": on the id token itself, and in the blank the player just opened after it.
-		var onTheId = current.Length > 0 && current.Start == tokens[itemArgument].Start;
-		var afterTheId = current.Length == 0 && tokens.Count == itemArgument + 1;
-		if (!onTheId && !afterTheId)
-		{
-			return false;
-		}
-
-		if (tokens[itemArgument].Unquoted.IndexOf('{') >= 0)
-		{
-			return false; // already inside the state: the fragment path owns this token
-		}
-
-		if (!ItemDefinitionId.TryResolve(tokens[itemArgument].Unquoted, out var definitionId, out _))
-		{
-			return false;
-		}
-
-		if (_language.DescribeDefinitionSchema(definitionId) is not { } schema)
-		{
-			return false;
-		}
-
-		// THE BLOCK IS OPENED, NOT PASTED (user correction 2026-10-31): a whole `{…}` skeleton in the list reads as a template and hides the token-by-token grammar.
-		// The candidate inserts the opening brace only, and the NEXT keystroke completes inside it against the same schema — key, then value, then the next key.
-		suggestions =
-		[
-			new CommandSuggestion(
-				(onTheId ? tokens[itemArgument].Unquoted : string.Empty) + "{",
-				CommandSuggestionHint.ItemState,
-				Verbatim: true)
-			{
-				ResetCycle = true,
-			},
-		];
-		return true;
+		return DefinitionSchema(tokens[2].Unquoted) is { } schema ? State(text, schema.Root) : [];
 	}
 
-	private bool TryGive(IReadOnlyList<CommandLineTokenizer.Token> tokens, CommandLineTokenizer.Token current, string text, out IReadOnlyList<CommandSuggestion> suggestions)
+	private ItemStateSchema? DefinitionSchema(string id, bool give = false) =>
+		ItemDefinitionId.TryResolve(id, modContent, out var definitionId, give) ? _language.DescribeDefinitionSchema(definitionId) : null;
+
+	private IReadOnlyList<CommandSuggestion> Data(IReadOnlyList<CommandLineTokenizer.Token> tokens, int at, string text)
 	{
-		suggestions = [];
-		var itemArgument = tokens.Count > 1 && tokens[1].Unquoted.StartsWith("@", StringComparison.Ordinal) ? 2 : 1;
-		if (itemArgument >= tokens.Count || tokens[itemArgument].Start != current.Start)
+		var verb = tokens[1].Unquoted.ToLowerInvariant();
+		if (verb != "get" && !IsWriteVerb(verb))
 		{
-			return false;
+			return [];
 		}
 
-		var brace = text.IndexOf('{');
-		var typedId = text.Substring(0, brace);
-		// The schema is keyed by the GAME's own id, while the player may have typed the canonical form; the inserted text keeps what they typed.
-		if (!ItemDefinitionId.TryResolve(typedId, out var definitionId, out _))
+		if (at == 2)
 		{
-			return false;
+			return [.. Words(text, ItemDataQueryParser.CursorKeyword, ItemDataQueryParser.SlotKeyword, ItemDataQueryParser.IdKeyword),
+				.. CommandSelectorSuggestions.Suggest(text)];
 		}
 
-		var schema = _language.DescribeDefinitionSchema(definitionId);
-		if (schema is null)
-		{
-			return false;
-		}
-
-		return SnbtCompletion.TryFragments(text.Substring(brace), schema.Root, out var prefix, out var fragments)
-			&& ToSuggestions(typedId + prefix, fragments, out suggestions);
-	}
-
-	/// <summary>
-	/// A <c>/data merge</c> or <c>/data modify</c> state argument: the target tokens precede it,
-	/// and the adapter schema comes from the item the target names. The path/operation between
-	/// the target and the state is not interpreted — the state is the last token and carries its
-	/// own prefix.
-	/// </summary>
-	private bool TryDataState(
-		IReadOnlyList<CommandLineTokenizer.Token> tokens,
-		CommandLineTokenizer.Token current,
-		string text,
-		int argumentStart,
-		out IReadOnlyList<CommandSuggestion> suggestions)
-	{
-		suggestions = [];
-		if (tokens[tokens.Count - 1].Start != current.Start)
-		{
-			return false;
-		}
-
-		var args = new List<string>(tokens.Count - argumentStart);
-		for (var i = argumentStart; i < tokens.Count; i++)
+		// Parse the finished tokens only. The active token is either a target suffix, a path, an operation or a value.
+		var args = new List<string>(at - 2);
+		for (var i = 2; i < at; i++)
 		{
 			args.Add(tokens[i].Unquoted);
 		}
 
-		if (!ItemDataQueryParser.TryParseTarget(args, 0, out var target, out var next, out _) || next == 0)
+		if (!ItemDataQueryParser.TryParseTarget(args, 0, out var target, out var next, out _))
 		{
-			return false;
+			return [];
 		}
 
-		var schema = SchemaFor(target);
-		if (schema is null)
+		if (target.Kind == ItemDataQueryKind.Bodies)
 		{
-			return false;
+			return args.Count == next ? Words(text, ItemDataQueryParser.SlotKeyword) : [];
 		}
 
-		// The state token's schema depends on WHERE it lands: merge edits the root, while
-		// modify's value takes the shape at the path (and the list's ELEMENT shape for the
-		// list operations). Walking the root there would offer keys the adapter refuses.
-		var root = ShapeFor(tokens[1].Unquoted, args, next, schema.Root) as ItemStateCompoundShape;
-		if (root is null)
+		if (Find(target, verb != "get") is not { } row)
 		{
-			return false;
+			return [];
 		}
 
-		var brace = text.IndexOf('{');
-		return SnbtCompletion.TryFragments(text.Substring(brace), root, out var prefix, out var fragments)
-			&& ToSuggestions(prefix, fragments, out suggestions);
+		if (verb == MergeOperation)
+		{
+			return args.Count == next && _language.DescribeSchema(row.Data) is { } schema ? State(text, schema.Root, mode: SnbtCompletion.Mode.Merge) : [];
+		}
+
+		if (!_language.TryDescribe(row.Data, out var document))
+		{
+			return [];
+		}
+
+		if (args.Count == next)
+		{
+			return ItemDataPathCompletion.Suggest(document, text, verb == RemoveOperation);
+		}
+
+		if (verb != ModifyOperation || !NbtPathParser.TryParse(args[next], out var path, out _) || path.IsRoot
+			|| !SnbtTree.TryResolve(document, path, out var value, out _)
+			|| ShapeAt(_language.DescribeSchema(row.Data)?.Root, path) is not { } shape)
+		{
+			return [];
+		}
+
+		return Modify(args, next + 1, text, shape, value);
 	}
 
-	/// <summary>The shape the state token is being typed against: the root for merge, the path's shape (or its list element) for modify; null when no choice applies.</summary>
-	private static ItemStateShape? ShapeFor(string verb, IReadOnlyList<string> args, int next, ItemStateCompoundShape schemaRoot)
+	private static IReadOnlyList<CommandSuggestion> Modify(IReadOnlyList<string> args, int next, string text, ItemStateShape shape, SnbtValue value)
 	{
-		// Both whole-state writes take the root: merge folds keys in, set replaces the state outright.
-		if (string.Equals(verb, "merge", StringComparison.OrdinalIgnoreCase)
-			|| string.Equals(verb, "set", StringComparison.OrdinalIgnoreCase))
+		if (args.Count == next)
 		{
-			return schemaRoot;
+			return shape switch
+			{
+				ItemStateCompoundShape => Words(text, SetOperation, MergeOperation),
+				ItemStateListShape => Words(text, SetOperation, AppendOperation, PrependOperation, InsertOperation),
+				_ => Words(text, SetOperation),
+			};
 		}
 
-		if (!string.Equals(verb, "modify", StringComparison.OrdinalIgnoreCase)
-			|| next + 1 >= args.Count
-			|| !NbtPathParser.TryParse(args[next], out var path, out _))
+		var operation = args[next++].ToLowerInvariant();
+		if (operation == InsertOperation && value is SnbtList list)
 		{
-			return null;
+			if (args.Count == next)
+			{
+				return [.. Enumerable.Range(0, list.Items.Count + 1)
+					.Select(i => i.ToString(CultureInfo.InvariantCulture))
+					.Where(index => index.StartsWith(text, StringComparison.Ordinal))
+					.Select(index => new CommandSuggestion(index))];
+			}
+
+			if (!int.TryParse(args[next++], NumberStyles.Integer, CultureInfo.InvariantCulture, out var index) || index < 0 || index > list.Items.Count)
+			{
+				return [];
+			}
 		}
 
-		var shape = ShapeAt(schemaRoot, path);
-		var operation = args[next + 1].ToLowerInvariant();
-		if (operation is "append" or "prepend" or "insert")
+		if (args.Count != next)
 		{
-			shape = (shape as ItemStateListShape)?.Element;
+			return [];
 		}
 
-		return shape;
+		return operation switch
+		{
+			SetOperation => State(text, shape, mode: SnbtCompletion.Mode.Replace),
+			MergeOperation when shape is ItemStateCompoundShape => State(text, shape, mode: SnbtCompletion.Mode.Merge),
+			AppendOperation or PrependOperation or InsertOperation when shape is ItemStateListShape target => State(text, target.Element, mode: SnbtCompletion.Mode.Replace),
+			_ => [],
+		};
 	}
 
-	/// <summary>Walks the schema to the shape a path addresses; null when the path leaves the schema.</summary>
+	private static IReadOnlyList<CommandSuggestion> Words(string text, params string[] words) =>
+		[.. words.Where(word => word.StartsWith(text, StringComparison.OrdinalIgnoreCase)).Select(word => new CommandSuggestion(word))];
+
 	private static ItemStateShape? ShapeAt(ItemStateShape? shape, NbtPath path)
 	{
 		foreach (var segment in path.Segments)
 		{
-			if (shape is null)
-			{
-				return null;
-			}
-
 			shape = segment switch
 			{
 				NbtPathKey key when shape is ItemStateCompoundShape compound =>
@@ -309,50 +193,45 @@ internal sealed class ItemStateCompletion(
 		return shape;
 	}
 
-	private ItemStateSchema? SchemaFor(ItemDataQuery target)
+	private ItemState? Find(ItemDataQuery target, bool write)
 	{
 		switch (target.Kind)
 		{
 			case ItemDataQueryKind.InstanceId:
-				return _items.FindItem(target.InstanceId) is { } row ? _language.DescribeSchema(row.Data) : null;
-
+				return _items.FindItem(target.InstanceId);
 			case ItemDataQueryKind.Cursor:
-				return _targets.TryResolveCursor(out var cursor, out _) && _items.FindItem(cursor) is { } cursorRow
-					? _language.DescribeSchema(cursorRow.Data)
-					: null;
-
+				return _targets.TryResolveCursor(out var cursor, out _) ? _items.FindItem(cursor) : null;
+			case ItemDataQueryKind.Slot when write:
+				return _targets.TryResolveWrite(target, [.. _items.QueryItems().Values], out var id, out _) ? _items.FindItem(id) : null;
 			case ItemDataQueryKind.Slot:
 				var owners = _targets.ResolveOwners(target.Selector, out _);
-				if (owners.Count != 1)
-				{
-					return null;
-				}
-
-				var all = new List<ItemState>(_items.QueryItems().Values);
-				return ItemDataTargets.SlotItem(all, owners[0], target.Slot) is { } slotItem
-					? _language.DescribeSchema(slotItem.Data)
-					: null;
-
+				return owners.Count == 1 ? ItemDataTargets.SlotItem([.. _items.QueryItems().Values], owners[0], target.Slot) : null;
 			default:
 				return null;
 		}
 	}
 
-	private static bool ToSuggestions(string prefix, IReadOnlyList<SnbtCompletionFragment> fragments, out IReadOnlyList<CommandSuggestion> suggestions)
+	private static IReadOnlyList<CommandSuggestion> State(string text, ItemStateShape shape, string id = "", SnbtCompletion.Mode mode = SnbtCompletion.Mode.Overlay)
 	{
-		suggestions = [];
-		if (fragments.Count == 0)
+		if (!SnbtCompletion.TryFragments(text, shape, out var prefix, out var fragments, mode))
 		{
-			return false;
+			return [];
 		}
 
-		var result = new List<CommandSuggestion>(fragments.Count);
-		foreach (var fragment in fragments)
-		{
-			result.Add(new CommandSuggestion(prefix + fragment.Text, Verbatim: true) { ResetCycle = true });
-		}
+		var hint = text.Length == 0 && shape is ItemStateCompoundShape ? CommandSuggestionHint.ItemState : CommandSuggestionHint.None;
+		return [.. fragments.Where(fragment => mode != SnbtCompletion.Mode.Overlay || prefix.Length + fragment.Text.Length <= ItemStateText.MaxLength)
+			.Select(fragment => new CommandSuggestion(id + prefix + fragment.Text, hint, Verbatim: InsertVerbatim(fragment.Text))
+			{
+				DisplayText = fragment.Text,
+				ResetCycle = true,
+			})];
 
-		suggestions = result;
-		return true;
+		// Only a standalone string loses its outer quotes to the command tokenizer. Preserve the SNBT quotes
+		// if the unquoted spelling would be a number, a boolean, or an invalid token (e.g. a namespaced id).
+		bool InsertVerbatim(string fragment)
+		{
+			return shape is not ItemStateScalarShape { Kind: ItemStateValueKind.String }
+				|| SnbtParser.TryParse(fragment.Substring(1, fragment.Length - 2), out var bare, out _) && bare is SnbtString;
+		}
 	}
 }

@@ -32,13 +32,13 @@ public static class ConsoleNotificationPolicy
 		TimeSpan fade,
 		int max)
 	{
-		if (max <= 0)
+		if (max <= 0 || lines.Count == 0)
 		{
 			return [];
 		}
 
-		var visible = new List<ConsoleLine>(Math.Min(max, lines.Count));
-		for (var i = lines.Count - 1; i >= 0 && visible.Count < max; i--)
+		List<ConsoleLine>? visible = null;
+		for (var i = lines.Count - 1; i >= 0; i--)
 		{
 			var line = lines[i];
 			if (!line.Notifiable)
@@ -49,10 +49,15 @@ public static class ConsoleNotificationPolicy
 			var age = nowUtc - new DateTime(line.CreatedAtUtcTicks, DateTimeKind.Utc);
 			if (ConsoleFadePolicy.ComputeAlpha(age, hold, fade) > VisibleAlpha)
 			{
+				visible ??= [];
 				visible.Add(line);
+				if (visible.Count == max)
+				{
+					break;
+				}
 			}
 		}
 
-		return visible;
+		return visible is null ? Array.Empty<ConsoleLine>() : visible;
 	}
 }

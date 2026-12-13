@@ -209,6 +209,98 @@ public sealed class WorldLibraryServiceTests
 	}
 
 	[Fact]
+	public void Guest_CanBrowseAndResolveContinueWithoutRebuildingTheIndex()
+	{
+		using var library = Library.Create("library-browse-guest");
+		Cut(library.World, "snapshot");
+		var index = Path.Combine(library.World.Workspace.Root, SaveArchiveFormat.IndexFileName);
+		File.Delete(index);
+		library.Save.Session.Role = SessionRole.Guest;
+
+		Assert.False(library.Service.CanManage);
+		Assert.Equal(library.World.WorldId, library.Service.SelectedWorldId);
+		Assert.True(Assert.Single(library.Service.ListWorlds()).IsSelected);
+		Assert.Single(library.Service.ListBackups(library.World.WorldId));
+		Assert.False(File.Exists(index));
+
+		library.Save.Session.Role = SessionRole.None;
+		Assert.True(Assert.Single(library.Service.ListWorlds()).IsSelected);
+		Assert.True(File.Exists(index));
+	}
+
+	[Fact]
+	public void Guest_CannotChangeContinueRetentionOrDeleteFromAStaleWindow()
+	{
+		using var library = Library.Create("library-manage-guest");
+		var world = library.World.WorldId;
+		Cut(library.World, "kept");
+		Cut(library.World, "latest", minute: 1);
+		var other = library.AddWorld("Other");
+		Cut(library.World, other, "other");
+		Assert.True(library.Service.TrySelectWorld(world, out var selected), selected);
+		var old = library.Service.ListBackups(world)[1];
+		var retention = library.Service.BackupRetention;
+		library.Save.Session.Role = SessionRole.Guest;
+
+		Assert.False(library.Service.TrySelectWorld(other, out var select));
+		Assert.Contains("guest", select, StringComparison.Ordinal);
+		Assert.Equal(world, library.World.Repository.LastOpenedWorldId);
+		Assert.False(library.Service.TrySetBackupRetention(1, out var keep));
+		Assert.Contains("guest", keep, StringComparison.Ordinal);
+		Assert.Equal(retention, library.Service.BackupRetention);
+		Assert.False(library.Service.TryDeleteBackup(world, old.FileName, out var deleteBackup));
+		Assert.Contains("guest", deleteBackup, StringComparison.Ordinal);
+		Assert.True(File.Exists(old.FullPath));
+		Assert.False(library.Service.TryDeleteWorld(world, worldActive: false, out var deleteWorld));
+		Assert.Contains("guest", deleteWorld, StringComparison.Ordinal);
+		Assert.Equal(WorldMaintenanceKind.DeleteWorld, library.Service.LastReport!.Kind);
+		Assert.Contains("latest", LiveRunText(library), StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData(SessionRole.None)]
+	[InlineData(SessionRole.Host)]
+	public void HostAndOfflinePlayers_CanStillManageTheirOwnSaves(SessionRole role)
+	{
+		using var library = Library.Create("library-manage-" + role);
+		var world = library.World.WorldId;
+		Cut(library.World, "older");
+		Cut(library.World, "latest", minute: 1);
+		var old = library.Service.ListBackups(world)[1];
+		library.Save.Session.Role = role;
+
+		Assert.True(library.Service.CanManage);
+		Assert.True(library.Service.TrySelectWorld(world, out var select), select);
+		Assert.Equal(world, library.World.Repository.LastOpenedWorldId);
+		Assert.True(library.Service.TrySetBackupRetention(3, out var keep), keep);
+		Assert.Equal(3, library.Service.BackupRetention);
+		Assert.True(library.Service.TryDeleteBackup(world, old.FileName, out var deleteBackup), deleteBackup);
+		Assert.Single(library.Service.ListBackups(world));
+		Assert.True(library.Service.TryDeleteWorld(world, worldActive: false, out var deleteWorld), deleteWorld);
+		Assert.False(Directory.Exists(library.World.WorldDirectory));
+	}
+
+	[Fact]
+	public void Restore_JoiningAsGuestBeforeThePumpDropsTheRequestInsteadOfDeferringIt()
+	{
+		using var library = Library.Create("library-restore-role-change");
+		var world = library.World.WorldId;
+		Cut(library.World, "old");
+		Cut(library.World, "latest", minute: 1);
+		var chosen = library.Service.ListBackups(world)[1];
+		Assert.True(library.Service.TryRequestRestore(world, chosen.FileName, worldActive: false, out var armed), armed);
+
+		library.Save.Session.Role = SessionRole.Guest;
+		library.Service.Pump();
+		Assert.False(library.Service.HasArmedRestore);
+		Assert.Contains("guest", library.Service.LastReport!.Detail, StringComparison.Ordinal);
+		library.Save.Session.Role = SessionRole.None;
+		library.Service.Pump();
+		Assert.Contains("latest", LiveRunText(library), StringComparison.Ordinal);
+		Assert.Equal(2, library.Service.ListBackups(world).Count);
+	}
+
+	[Fact]
 	public void Restore_RefusesAnArchiveThatIsNotOneOfTheWorlds()
 	{
 		using var library = Library.Create("library-restore-foreign");

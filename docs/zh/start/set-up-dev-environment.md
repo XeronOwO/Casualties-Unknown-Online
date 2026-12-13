@@ -4,13 +4,19 @@
 
 ---
 
-**读完这一页**，你的机器上能构建这个解决方案，也能跑通测试。你需要 .NET SDK 和一台 Windows 机器：所有项目都以 `net48` 为目标，因为游戏跑的是 Mono 上的 BepInEx 5。
+**读完这一页**，你的机器上能构建这个解决方案，也能跑通测试。建议在 Windows 上使用 .NET 11 SDK 和供独立测试及工具使用的 .NET 10 桌面运行时。
+游戏侧工程面向 `netstandard2.1`，仍由 BepInEx 5 在游戏自带的 Mono 上加载，无需安装 .NET Framework 目标包。
 
 ## 拿到代码、构建、跑测试
 
 ```bash
 git clone <仓库地址>
 cd CasualtiesUnknownOnline
+```
+
+按[本地引用说明](../../../references/README.md)准备游戏程序集和配套的 Steam 库。.NET Standard 引用程序集由 SDK 提供，HarmonyX 由 NuGet 还原。
+
+```bash
 dotnet build CasualtiesUnknownOnline.slnx
 dotnet test CasualtiesUnknownOnline.slnx
 ```
@@ -26,7 +32,8 @@ dotnet test CasualtiesUnknownOnline.slnx
 | `CasualtiesUnknownOnline.GameAdapter` | 唯一认识游戏私有类型的层 |
 | `CasualtiesUnknownOnline.Plugin` | 启动 CUO 的 BepInEx 入口 |
 | `CasualtiesUnknownOnline.ModExample` | 一个能跑的示例模组 —— 下一篇就读它 |
-| `tests/…` | 行为测试套件与规范门禁 |
+| `tests/…` | 行为测试、规范门禁和独立验收套件 |
+| `tools/…` | 契约工具和 Windows 验收宿主 |
 
 ## 把你构建出来的东西放进自己的游戏
 

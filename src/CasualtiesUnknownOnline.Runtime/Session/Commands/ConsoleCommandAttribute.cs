@@ -24,6 +24,8 @@ internal sealed class ConsoleCommandAttribute(
 
 	public string Usage { get; } = usage;
 
+	public string[] Aliases { get; set; } = [];
+
 	public CommandPermission Permission { get; } = permission;
 
 	/// <summary>

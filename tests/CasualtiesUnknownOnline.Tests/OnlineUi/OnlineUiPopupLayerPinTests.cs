@@ -38,7 +38,8 @@ public sealed class OnlineUiPopupLayerPinTests
 		{ nameof(AnOpenDropdownListRidesTheWindowsPopupLayer), "adapter/OnlineUiDropdownPopup.cs", "adopted.Dropdown.Hide();", "// the second list is left open", "a second field's list left open, so the layer's single-list assumption breaks" },
 		{ nameof(AnOpenDropdownListRidesTheWindowsPopupLayer), "adapter/OnlineUiDropdownPopup.cs", "_log.LogDebug(\"Online UI window: the popup layer dropped the template of a dropdown whose row was rebuilt.\");", "// the prune is silent", "a template dropped with no log line, so the layer's one low-frequency cleanup is unobservable" },
 		{ nameof(AnOpenDropdownListRidesTheWindowsPopupLayer), "adapter/OnlineUiBoxGeometry.cs", "if (control.GetChild(index) is not RectTransform child || child == template)", "if (control.GetChild(index) is not RectTransform child)", "the box pass stretching the game's template again, which is what made the list negative" },
-		{ nameof(AnOpenDropdownListRidesTheWindowsPopupLayer), "adapter/OnlineUiBoxGeometry.cs", "part != template && IsContainer(part)", "IsContainer(part)", "the caption's room counting the template's authored width, which the box pass no longer writes" },
+		{ nameof(AnOpenDropdownListRidesTheWindowsPopupLayer), "adapter/OnlineUiBoxGeometry.cs", "is RectTransform part && part != template", "is RectTransform part", "the caption's room counting the template's authored width, which the box pass no longer writes" },
+		{ nameof(AnOpenDropdownListRidesTheWindowsPopupLayer), "adapter/OnlineUiBoxGeometry.cs", "dropdown == null || !IsAccessory(child)", "true", "an invisible arrow when the dropdown loses its native artwork" },
 	};
 
 	/// <summary>
@@ -97,8 +98,9 @@ public sealed class OnlineUiPopupLayerPinTests
 			&& popup.Contains("_layer.InverseTransformPoint(_corners[0])", StringComparison.Ordinal)
 			&& popup.Contains("adopted.Dropdown.Hide();", StringComparison.Ordinal)
 			&& popup.Contains("_log.LogDebug(\"Online UI window: the popup layer dropped the template of a dropdown whose row was rebuilt.\");", StringComparison.Ordinal)
-			&& box.Contains("var template = control.GetComponent<TMP_Dropdown>()?.template;", StringComparison.Ordinal)
-			&& box.Contains("part != template && IsContainer(part)", StringComparison.Ordinal)
+			&& box.Contains("var dropdown = control.GetComponent<TMP_Dropdown>(); var template = dropdown?.template;", StringComparison.Ordinal)
+			&& box.Contains("part != template && (IsContainer(part) || (dropdown != null && IsAccessory(part)))", StringComparison.Ordinal)
+			&& box.Contains("if (dropdown == null || !IsAccessory(child)) { HidePrefabBoxArt(child); }", StringComparison.Ordinal)
 			&& box.Contains("is not RectTransform child || child == template", StringComparison.Ordinal)
 			&& Flatten(controlSource).Contains("popup.Adopt(_dropdown);", StringComparison.Ordinal);
 	}

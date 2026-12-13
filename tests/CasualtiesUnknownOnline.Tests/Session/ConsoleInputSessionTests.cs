@@ -161,6 +161,31 @@ public class ConsoleInputSessionTests
 	}
 
 	[Fact]
+	public void CommandHistory_SkipsChatInBothDirectionsAndRestoresTheDraftCursor()
+	{
+		var session = CreateSession(new StubControl(), new StubCompletion(_ => [new CommandSuggestion("/help")], _ => null));
+		session.Open(plainChat: true);
+		foreach (var line in new[] { "/help", "hello", "/players", "ready" })
+		{
+			session.SetInput(line);
+			Assert.True(session.Submit());
+		}
+
+		session.SetInput("draft", cursor: 2);
+		Assert.True(session.PreviousCommand());
+		Assert.Equal("/players", session.Input);
+		Assert.False(session.MoveSelection(-1));
+		Assert.True(session.PreviousCommand());
+		Assert.Equal("/help", session.Input);
+		Assert.True(session.NextCommand());
+		Assert.Equal("/players", session.Input);
+		Assert.True(session.NextCommand());
+		Assert.Equal("draft", session.Input);
+		Assert.Equal(2, session.Cursor);
+		Assert.NotEmpty(session.DisplaySuggestions);
+	}
+
+	[Fact]
 	public void CycleCompletion_CompletesCommandName()
 	{
 		var session = CreateSession(new StubControl(), new StubCompletion(_ => [new CommandSuggestion("/help"), new CommandSuggestion("/whoami")], _ => null));
@@ -169,6 +194,44 @@ public class ConsoleInputSessionTests
 
 		Assert.True(session.CycleCompletion());
 		Assert.Equal("/help", session.Input);
+	}
+
+	[Fact]
+	public void ReverseAndForwardTabs_ReplaceTheOriginalTokenAsOneUndoableEdit()
+	{
+		var session = CreateSession(new StubControl(), new StubCompletion(prefix => prefix == "/kick Jo"
+			? [new CommandSuggestion("John Doe"), new CommandSuggestion("Joan")] : [], _ => null));
+		session.Open();
+		session.SetInput("/kick Jox rest", cursor: 8);
+
+		Assert.True(session.CycleCompletionBackwards());
+		Assert.Equal("/kick Joan rest", session.Input);
+		Assert.True(session.CycleCompletion());
+		Assert.Equal("/kick \"John Doe\" rest", session.Input);
+		Assert.Equal("/kick \"John Doe\"".Length, session.Cursor);
+		Assert.True(session.CycleCompletion());
+		Assert.Equal("/kick Joan rest", session.Input);
+		Assert.True(session.Undo());
+		Assert.Equal("/kick Jox rest", session.Input);
+		Assert.Equal(8, session.Cursor);
+		Assert.False(session.CanUndo);
+	}
+
+	[Theory]
+	[InlineData(-1, "two", "one")]
+	[InlineData(1, "one", "two")]
+	public void ArrowPreviewThenTabAcceptsPreviewBeforeContinuingCycle(int direction, string preview, string next)
+	{
+		var session = CreateSession(new StubControl(), new StubCompletion(_ => [new CommandSuggestion("one"), new CommandSuggestion("two")], _ => null));
+		session.Open();
+		session.SetInput("/give @s ");
+
+		Assert.True(session.MoveSelection(direction));
+		Assert.Equal("/give @s " + preview, session.Input);
+		Assert.True(session.CycleCompletion());
+		Assert.Equal("/give @s " + preview, session.Input);
+		Assert.True(session.CycleCompletion());
+		Assert.Equal("/give @s " + next, session.Input);
 	}
 
 	[Fact]
@@ -397,28 +460,40 @@ public class ConsoleInputSessionTests
 	}
 
 	[Fact]
-	public void InsertText_ReplacesSelection()
+	public void InsertText_PasteReplacesSelectionAsOneLineWithoutSubmitting()
 	{
-		var session = CreateSession(new StubControl(), new StubCompletion(_ => [], _ => null));
+		var control = new StubControl();
+		var session = CreateSession(control, new StubCompletion(_ => [], _ => null));
 		session.Open();
-		session.SetInput("hello", cursor: 5);
-		session.SetSelection(0, 5);
+		session.SetInput("say hello!");
+		session.SetSelection(4, 9);
 
-		session.InsertText("bye");
+		session.InsertText("a\r\nb\tc\rd\ne");
 
-		Assert.Equal("bye", session.Input);
+		Assert.Equal("say a b c d e!", session.Input);
+		Assert.Equal(session.Input.Length - 1, session.Cursor);
 		Assert.False(session.HasSelection);
+		Assert.Empty(control.Executed);
+		Assert.True(session.Undo());
+		Assert.Equal("say hello!", session.Input);
 	}
 
 	[Fact]
-	public void DeleteSelection_RemovesRange()
+	public void DeleteSelection_ThenUndoRestoresCutTextAndActiveCursor()
 	{
 		var session = CreateSession(new StubControl(), new StubCompletion(_ => [], _ => null));
 		session.Open();
 		session.SetInput("hello world", cursor: 5);
-		session.SetSelection(0, 5);
+		session.MoveCursorLeft(extendSelection: true);
+		session.MoveHome(extendSelection: true);
 
+		Assert.Equal("hello", session.SelectedText);
 		Assert.True(session.DeleteSelection());
+		Assert.Equal(" world", session.Input);
+		Assert.True(session.Undo());
+		Assert.Equal("hello world", session.Input);
+		Assert.Equal(0, session.Cursor);
+		Assert.True(session.Redo());
 		Assert.Equal(" world", session.Input);
 	}
 
@@ -444,6 +519,19 @@ public class ConsoleInputSessionTests
 
 		Assert.True(session.CycleCompletion());
 		Assert.Equal("/kick \"John Doe\" rest", session.Input);
+	}
+
+	[Fact]
+	public void AcceptSuggestion_CompletesAKeyWithoutDuplicatingTheColonOrDroppingOtherFields()
+	{
+		const string completed = "cu:waterbottle{Condition:";
+		var session = CreateSession(new StubControl(), new StubCompletion(_ => [], _ => null));
+		session.Open();
+		session.SetInput("/give @s cu:waterbottle{Conxx:1f,Favourited:true} 2", cursor: "/give @s cu:waterbottle{Con".Length);
+
+		Assert.True(session.AcceptSuggestion(new CommandSuggestion(completed, Verbatim: true)));
+		Assert.Equal("/give @s " + completed + "1f,Favourited:true} 2", session.Input);
+		Assert.Equal("/give @s ".Length + completed.Length, session.Cursor);
 	}
 
 	[Fact]
@@ -482,6 +570,7 @@ public class ConsoleInputSessionTests
 		internal List<string> Executed { get; } = [];
 
 		public IReadOnlyList<ConsoleLine> Lines => [];
+		public IReadOnlyList<ConsoleLine> Activity => [];
 
 		public bool TryExecute(string input)
 		{

@@ -117,12 +117,15 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 
 		_log.LogInformation("[TrapEvent] kind={Kind} pos=({X:F1},{Y:F1}) origin={Origin}.",
 			kind, position.x, position.y, _session.Role == SessionRole.Host ? "HostApply" : "Report");
-		_world.SendEntityEvent(new EntityEventMsg
+		if (!_world.SendEntityEvent(new EntityEventMsg
 		{
 			Kind = kind,
 			Position = new NetVector2Msg(position.x, position.y),
 			Extra = extra,
-		}, _session.Role == SessionRole.Host ? ReadDestroyedTrapHealth(kind, position) : null);
+		}))
+		{
+			_log.LogWarning("[TrapEvent] local {Kind} at {Position} already ran but was not published.", kind, position);
+		}
 	}
 
 	/// <summary>
@@ -143,7 +146,11 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 			var health = ReadDestroyedTrapHealth(msg.Kind, new Vector2(pos.X, pos.Y));
 			_log.LogInformation("[TrapDropFlush] kind={Kind} pos=({X:F1},{Y:F1}) drops={Count}.",
 				msg.Kind, pos.X, pos.Y, msg.Drops.Count);
-			_world.SendEntityEvent(msg, health);
+			if (!_world.SendEntityEvent(msg, health))
+			{
+				_log.LogWarning("[TrapDropFlush] local {Kind} at ({X:F1},{Y:F1}) already ran but was not published with its {Count} drop(s).",
+					msg.Kind, pos.X, pos.Y, msg.Drops.Count);
+			}
 		}
 	}
 
@@ -164,30 +171,21 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 		var pos = msg.Position.ToNetVector2();
 		if (_session.Role == SessionRole.Host)
 		{
-			// The host applies the event to its own world first (the
-			// TrapEffectApplier — destroy the host's copy, explode with the
-			// trap's parameters; the building damage rides the CreateExplosion
-			// diff) and relays afterwards. NOT inside RemoteApply: the host's
-			// consequences must flow out (the crater rides the SetBlock relay).
-			_log.LogInformation("[TrapEvent] kind={Kind} pos=({X:F1},{Y:F1}) origin=HostApply from {Sender}.",
+			_log.LogInformation("[TrapEvent] kind={Kind} pos=({X:F1},{Y:F1}) origin=Report from {Sender}.",
 				msg.Kind, pos.X, pos.Y, sender);
 
-			IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null;
-			// The trap entity's own table, read BEFORE the apply: the applier kills it
-			// as a remote death and its own next Update destroys the component, so this
-			// is the only moment its prefab data exists. The lookup is the applier's own
-			// position-keyed rule (the nearest building within its 3-unit tolerance), not
-			// a collider query: the event position is the trap's transform, and another
-			// collider standing on that point must not shadow it. Only a destructive kind
-			// can carry drops at all, so the other kinds skip the scene lookup. The entity
-			// is handed to the scope too: an explosion damages it as well, and the same
-			// table must not reach the bound twice (one row = one roll).
 			var position = new Vector2(pos.X, pos.Y);
-			var trapEntity = TrapDamageProfiles.IsDestructive(msg.Kind) ? TrapEffectApplier.FindTrap<BuildingEntity>(position) : null;
-			var trapRows = trapEntity != null ? GameBuildingDropTable.ForEntity(trapEntity) : []; // Unity object — ==
-			IReadOnlyList<TrapDropEntryMsg>? acceptedDrops;
-			using (var scope = TrapBuildingHealthScope.Begin(trapEntity, _log))
+			var destructive = TrapDamageProfiles.IsDestructive(msg.Kind);
+			IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null;
+			IReadOnlyList<DropBound> bounds = [];
+			if (destructive)
 			{
+				// Only this family needs a pre-commit native apply. Read the trap's own
+				// table before it dies; exclude that same entity from the scope's rows.
+				// Native damage and independent terrain messages cannot be rolled back.
+				var trapEntity = TrapEffectApplier.FindTrap<BuildingEntity>(position);
+				var trapRows = trapEntity != null ? GameBuildingDropTable.ForEntity(trapEntity) : []; // Unity object — ==
+				using var scope = TrapBuildingHealthScope.Begin(trapEntity, _log);
 				_applier.ApplyEvent(msg.Kind, position, msg.Extra);
 
 				// A mine this blast drove below its firing line would chain on its OWN OnDestroy, after this scope has
@@ -200,33 +198,22 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 					additionalHealth = [.. scope.Entries];
 				}
 
-				// The report's drops are bounded against what THIS host's own application
-				// touched — its blast's damaged entities (captured in the scope while they
-				// still existed) plus the trap entity — never against the reporter's claim.
-				// Judged before the kernel batch and the relay, so a refused drop is never
-				// materialized and never relayed; the reporter is answered by name.
-				var bounds = trapRows.Count == 0 ? scope.DropRows : [.. trapRows, .. scope.DropRows];
-				acceptedDrops = _dropBound.Bound(sender, msg.Kind, position, bounds, msg.Drops);
+				if (msg.Drops is { Count: > 0 })
+				{
+					bounds = [.. trapRows, .. scope.DropRows];
+				}
 			}
 
+			// The judge also answers claims on kinds that cannot carry drops.
+			var acceptedDrops = _dropBound.Bound(sender, msg.Kind, position, bounds, msg.Drops);
 			msg.Drops = acceptedDrops is null ? [] : [.. acceptedDrops];
-
-			// Record the whole trigger as one atomic kernel batch: one-shot
-			// consumptions are position-keyed for the late-joiner snapshot,
-			// and stateful edges move the kernel trap state machine for both
-			// host-local and guest-reported events. For destructive trap
-			// kinds the entity's post-trigger zero health also rides the same
-			// batch, together with any explosion-diff building health captured
-			// in the scope. Repeatable visual-only events carry no kernel fact.
-			var health = ReadDestroyedTrapHealth(msg.Kind, new Vector2(pos.X, pos.Y));
-			_world.ReportTrapEvent(msg.Kind, pos.X, pos.Y, msg.Extra, health, additionalHealth, msg.Drops, sender);
-			_world.BroadcastEntityEvent(sender, msg);
-
-			// The guest's local drop objects do not exist on the host (the
-			// host's copy is killed as a remote death by the applier above);
-			// the kernel batch provides the authoritative item facts, while
-			// the event's Drops carries the transient initial presentation.
-			_itemApplication.ApplyTrapDropPresentation(msg.Drops);
+			if (!TrapEventRelay.TryRelay(_world, sender, msg,
+				() => _applier.ApplyEvent(msg.Kind, position, msg.Extra), _itemApplication.ApplyTrapDropPresentation,
+				ReadDestroyedTrapHealth(msg.Kind, position), additionalHealth))
+			{
+				_log.LogWarning("[TrapEvent] {Kind} at {Position} from {Sender} refused; no relay or drop presentation. Native host effect already ran: {PreApplied}.",
+					msg.Kind, position, sender, destructive);
+			}
 		}
 		else
 		{

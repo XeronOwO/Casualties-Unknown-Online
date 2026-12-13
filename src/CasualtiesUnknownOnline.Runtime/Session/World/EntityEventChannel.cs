@@ -35,13 +35,8 @@ public sealed class EntityEventChannel(ISessionControl session, PacketSender sen
 	public void FireEntityEventReceived(ulong sender, EntityEventMsg msg) => EntityEventReceived?.Invoke(sender, msg);
 
 	/// <summary>
-	/// Report a locally-triggered entity event (a trap fired on this side, local
-	/// compute): guest → host as a report (the host applies the event to its own
-	/// world — the mine destroys the host's copy and rolls the host-side drops —
-	/// and relays), host → broadcast to all synced members. The host branch
-	/// also records ONE-SHOT consumptions for the late-joiner snapshot before
-	/// broadcasting (the host is not in its own presence table, so its own
-	/// broadcast never returns through EntityEventHandler).
+	/// A guest reports a local trigger to the host. The host broadcasts its own
+	/// triggers only after accepting all of their facts, including any drops.
 	/// </summary>
 	public bool SendEntityEvent(EntityEventMsg msg, float? buildingHealth = null)
 	{
@@ -66,7 +61,7 @@ public sealed class EntityEventChannel(ISessionControl session, PacketSender sen
 			// host-triggered consumptions (mine, spike, mimic, ...). The
 			// composite also advances the trap state machine in the same batch.
 			var committed = _trapState.ReportBatch(msg.Kind, msg.Position.X, msg.Position.Y, msg.Extra, buildingHealth, null, msg.Drops, _session.LocalSteamId, msg.CreationKey, msg.ExactPlacement);
-			if (msg.Kind == EntityEventKind.FanBladesChanged && !committed)
+			if (!committed)
 			{
 				return false;
 			}
@@ -289,7 +284,7 @@ public sealed class EntityEventChannel(ISessionControl session, PacketSender sen
 	/// state-machine transition (when the kind has a state profile), and an
 	/// optional destroyed-building health observation together.
 	/// </summary>
-	public void ReportTrapEvent(EntityEventKind kind, float x, float y, byte extra, float? buildingHealth = null, IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null, IReadOnlyList<TrapDropEntryMsg>? drops = null, ulong? dropActor = null) => _trapState.ReportBatch(kind, x, y, extra, buildingHealth, additionalHealth, drops, dropActor);
+	public bool ReportTrapEvent(EntityEventKind kind, float x, float y, byte extra, float? buildingHealth = null, IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null, IReadOnlyList<TrapDropEntryMsg>? drops = null, ulong? dropActor = null) => _trapState.ReportBatch(kind, x, y, extra, buildingHealth, additionalHealth, drops, dropActor);
 
 	/// <summary>Host only: a new world layer is generating — the consumptions start empty again.</summary>
 	public void ResetConsumptions() => _trapConsumption.Reset();

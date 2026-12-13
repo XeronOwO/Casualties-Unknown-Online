@@ -30,11 +30,11 @@ internal static class ItemDataQueryParser
 {
 	internal const string Usage = "/data get [<selector> | slot <n> | cursor | id <n>] [<path>]";
 
-	private const string IdKeyword = "id";
+	internal const string IdKeyword = "id";
 
-	private const string SlotKeyword = "slot";
+	internal const string SlotKeyword = "slot";
 
-	private const string CursorKeyword = "cursor";
+	internal const string CursorKeyword = "cursor";
 
 	/// <summary>Parses the tokens that follow the verb, or reports why they are not a target. The whole list must be the target.</summary>
 	internal static bool TryParse(IReadOnlyList<string> target, out ItemDataQuery query, out string? error)

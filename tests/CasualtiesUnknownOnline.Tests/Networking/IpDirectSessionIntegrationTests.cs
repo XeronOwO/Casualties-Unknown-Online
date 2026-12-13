@@ -20,6 +20,7 @@ namespace CasualtiesUnknownOnline.Tests.Networking;
 /// deliberately not initialized; only IP-direct is active.
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(LoopbackCollection.Name)]
 public class IpDirectSessionIntegrationTests : IDisposable
 {
 	private const ulong HostId = IpDirectTransport.HostPeerId;

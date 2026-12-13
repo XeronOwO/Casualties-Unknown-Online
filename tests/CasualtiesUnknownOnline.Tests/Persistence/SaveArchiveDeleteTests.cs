@@ -43,6 +43,20 @@ public sealed class SaveArchiveDeleteTests
 	}
 
 	[Fact]
+	public void DeleteBackup_TheNewestSavePointIsProtectedEvenWhenOlderOnesExist()
+	{
+		var fixture = SaveTestRepository.Create("delete-newest");
+		var directory = fixture.Workspace.BackupsDirectory(fixture.WorldId);
+		Directory.CreateDirectory(directory);
+		File.WriteAllBytes(Path.Combine(directory, FirstSavePoint), []);
+		File.WriteAllBytes(Path.Combine(directory, SecondSavePoint), []);
+
+		Assert.False(fixture.Repository.DeleteBackup(fixture.WorldId, SecondSavePoint, out var refusal));
+		Assert.Contains("newest save point", refusal);
+		Assert.Equal(2, fixture.Repository.ListBackups(fixture.WorldId).Count);
+	}
+
+	[Fact]
 	public void DeleteBackup_RemovesTheNamedArchiveAndKeepsTheRest()
 	{
 		var fixture = SaveTestRepository.Create("delete-one");
@@ -51,12 +65,12 @@ public sealed class SaveArchiveDeleteTests
 		File.WriteAllBytes(Path.Combine(directory, FirstSavePoint), []);
 		File.WriteAllBytes(Path.Combine(directory, SecondSavePoint), []);
 
-		var deleted = fixture.Repository.DeleteBackup(fixture.WorldId, SecondSavePoint, out var refusal);
+		var deleted = fixture.Repository.DeleteBackup(fixture.WorldId, FirstSavePoint, out var refusal);
 
 		Assert.True(deleted, refusal);
 		var remaining = fixture.Repository.ListBackups(fixture.WorldId);
 		Assert.Single(remaining);
-		Assert.Equal(FirstSavePoint, remaining[0].FileName);
+		Assert.Equal(SecondSavePoint, remaining[0].FileName);
 	}
 
 	[Fact]

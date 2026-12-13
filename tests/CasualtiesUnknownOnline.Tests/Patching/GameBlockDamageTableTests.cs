@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.Serialization;
+using System.Runtime.CompilerServices;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -20,9 +20,7 @@ namespace CasualtiesUnknownOnline.Tests.Patching;
 /// over a real <c>List&lt;BlockDamage&gt;</c> and the per-row decision rules
 /// (air, damage range, the game's own 128-entry cap) against the real block
 /// health table. What is NOT verifiable here, and is named as such:
-/// - the world READS inside the apply loop: <c>WorldGeneration.GetBlock</c> calls
-///   <c>Math.Clamp(long,long,long)</c>, a netstandard-2.1 API the net48 test host
-///   does not have, so the loop itself only runs in-game;
+/// - the world reads inside the apply loop (<c>WorldGeneration.GetBlock</c>);
 /// - everything driven by <c>Object.FindObjectsOfType</c> (the keypad and geyser
 ///   tables) and the crack-sprite refresh (<c>BlockDamage.UpdateSprite</c> creates
 ///   a GameObject) — those are exercised by the live guest path, and the restored
@@ -116,7 +114,7 @@ public class GameBlockDamageTableTests
 	private static object CreateWorld(int width, int height, ushort block)
 	{
 		var worldType = WorldType();
-		var world = FormatterServices.GetUninitializedObject(worldType);
+		var world = RuntimeHelpers.GetUninitializedObject(worldType);
 		worldType.GetField("width", BindingFlags.Public | BindingFlags.Instance)!.SetValue(world, (uint)width);
 		worldType.GetField("height", BindingFlags.Public | BindingFlags.Instance)!.SetValue(world, (uint)height);
 

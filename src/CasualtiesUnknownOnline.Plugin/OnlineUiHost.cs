@@ -54,7 +54,7 @@ internal sealed class OnlineUiHost
 	private readonly ICommandControl _commands;
 	private readonly ILocationPingControl _locationPings;
 	private readonly ITimeSource _time;
-	private readonly IModUiControl _modUiControl;
+	private readonly ModUiDrawing _modUi;
 	private readonly ILocalizationService _localization;
 	private readonly ISessionNotices _notices;
 	private readonly HostRulesConfigEditor _rulesEditor;
@@ -134,7 +134,7 @@ internal sealed class OnlineUiHost
 		_commands = services.GetRequiredService<ICommandControl>();
 		_locationPings = services.GetRequiredService<ILocationPingControl>();
 		_time = services.GetRequiredService<ITimeSource>();
-		_modUiControl = services.GetRequiredService<IModUiControl>();
+		_modUi = new ModUiDrawing(services.GetRequiredService<IModUiControl>(), e => _log.LogError(e, "Mod UI window threw while drawing."));
 		_localization = services.GetRequiredService<ILocalizationService>();
 		_notices = services.GetRequiredService<ISessionNotices>();
 		_rulesEditor = services.GetRequiredService<HostRulesConfigEditor>();
@@ -240,22 +240,14 @@ internal sealed class OnlineUiHost
 			services.GetRequiredService<ILogger<LocationPingInputHandler>>());
 	}
 
-	/// <summary>
-	/// The frame-time half of the presentation: the console and quick-panel hotkeys,
-	/// the location-ping input, and the native input modal the game's own pause input
-	/// must not see while a CUO surface owns the frame.
-	/// </summary>
+	/// <summary>Routes CUO hotkeys and keeps the game's input guard in sync with the active surface.</summary>
 	internal void Update()
 	{
-		// `/` opens the standalone command console directly in game, pre-filled with its command prefix; Enter
-		// opens the SAME surface with an empty field, which is ordinary chat. Both are claimed only while no CUO
-		// surface is up: the Online UI window and the quick panel carry input fields of their own, and claiming
-		// Enter there would submit THEIR line instead of opening chat. A text field the GAME owns cannot be asked
-		// from this layer (only the adapter may touch the game's UI types), so that case is named in the ticket
-		// rather than guessed at here.
+		// Only an editing mod field owns the keyboard. A read-only mod window must not disable chat.
 		if (!_onlineUi.IsCommandConsoleOpen
 			&& !_onlineUi.IsWindowVisible
 			&& !_onlineUi.IsQuickPanelVisible
+			&& !_modUi.HasTextFocus
 			&& _inputBlocker?.IsTheGamesOwnTextInputFocused != true)
 		{
 			if (Input.GetKeyDown(KeyCode.Slash))
@@ -270,20 +262,20 @@ internal sealed class OnlineUiHost
 		}
 		// The game's own IMGUI field can take the Return before the console's OnGUI handler sees it (measured
 		// 2026-11-13), so the empty-line close reads the same key here as the opener above does.
-		if (_onlineUi.IsCommandConsoleEmpty && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
+		// GetKeyDown stays true for the entire frame. The Return that opened chat cannot also close it.
+		else if (_onlineUi.IsCommandConsoleEmpty && string.IsNullOrEmpty(Input.compositionString)
+			&& (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)))
 		{
 			_onlineUi.CloseCommandConsole();
 		}
 
-		_locationPingInput.TryHandle();
+		if (!_modUi.PointerOverWindow)
+		{
+			_locationPingInput.TryHandle();
+		}
 
-		// The command console, Online UI window, and quick panel can all close
-		// on ESC inside OnGUI, while the game's native pause input runs in
-		// Update. Depending on Unity event ordering, this Update may observe a
-		// surface as already closed in the same frame the ESC is still active.
-		// Keep the modal guard active for that first closed frame so
-		// PlayerCamera.HandleInput cannot see the same ESC and open the pause
-		// menu; the next frame clears it.
+		// An ESC consumed by OnGUI can still reach PlayerCamera.HandleInput in Update on the same frame.
+		// Keep the modal guard through that one closing frame regardless of callback order.
 		var consoleOpen = _onlineUi.IsCommandConsoleOpen;
 		var windowVisible = _onlineUi.IsWindowVisible;
 		var quickPanelVisible = _onlineUi.IsQuickPanelVisible;
@@ -299,19 +291,19 @@ internal sealed class OnlineUiHost
 		// Escape closes it without also toggling the game's pause.
 		if (_inputBlocker is { } inputBlocker)
 		{
-			inputBlocker.SetOnlineUiModal(windowVisible || consoleOpen || escCloseFrame);
+			inputBlocker.SetOnlineUiModal(windowVisible || consoleOpen || escCloseFrame || _modUi.HasTextFocus);
 			// The console is an ESC-closing surface too: Escape closes it, so the game's TogglePause must not also run on that press.
 			inputBlocker.SetOnlineUiEscapeSurfaceVisible(quickPanelVisible || consoleOpen);
 		}
 
-		if (!_onlineUi.IsCommandConsoleOpen && HotkeyPressed(_quickPanelKey))
+		if (!_onlineUi.IsCommandConsoleOpen && !_modUi.HasTextFocus && HotkeyPressed(_quickPanelKey))
 		{
 			_onlineUi.ToggleQuickPanel();
 		}
 
 		// The free camera's key entry, beside the card's toggle: the mode owns the capability, this only asks.
 		// Ignored while the console or the modal window owns the keyboard, so typing a command never moves the view.
-		if (!_onlineUi.IsCommandConsoleOpen && !_onlineUi.IsWindowVisible && HotkeyPressed(_freeFlyKey))
+		if (!_onlineUi.IsCommandConsoleOpen && !_onlineUi.IsWindowVisible && !_modUi.HasTextFocus && HotkeyPressed(_freeFlyKey))
 		{
 			if (_spectator is { IsSpectator: true, IsWatching: true } spectator)
 			{
@@ -555,14 +547,12 @@ internal sealed class OnlineUiHost
 			world));
 	}
 
-	/// <summary>
-	/// The IMGUI pass: the start gate owns the frame while it holds the player,
-	/// otherwise the Online UI draws and every mod window follows it.
-	/// </summary>
+	/// <summary>The gate and CUO's own input surfaces take priority over mod windows.</summary>
 	internal void Draw()
 	{
 		if (_gateState is { IsWaitingForReady: true } gate)
 		{
+			_modUi.Hide();
 			// The wait line goes on the game's OWN loading text when that surface exists (the line the player is
 			// already looking at); the overlay is the fallback for a screen without it, so the two never draw the
 			// same sentence twice.
@@ -574,8 +564,8 @@ internal sealed class OnlineUiHost
 			return; // the HUD is hidden behind the gate
 		}
 
+		_modUi.DrawAll(IsModalSurfaceOpen || _onlineUi.IsQuickPanelVisible);
 		_onlineUi.Draw(_context ??= BuildContext());
-		ModUiDrawing.DrawAll(_modUiControl, e => _log.LogError(e, "Mod UI window threw while drawing."));
 	}
 
 	/// <summary>Gets the IMGUI window out of the way when a native remote surface opened.</summary>

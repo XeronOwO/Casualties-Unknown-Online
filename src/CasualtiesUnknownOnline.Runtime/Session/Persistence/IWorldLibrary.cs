@@ -26,6 +26,9 @@ public interface IWorldLibrary
 	/// <summary>False when this composition root has no world repository (a Runtime-only build, or one that opted out).</summary>
 	bool IsEnabled { get; }
 
+	/// <summary>Whether the current role can manage local saves. Offline players and hosts can; guests can only browse.</summary>
+	bool CanManage { get; }
+
 	/// <summary>
 	/// The configured backup ceiling: how many backup archives a world keeps. The page shows it
 	/// so the player never has to read the config file to know what the retention does.

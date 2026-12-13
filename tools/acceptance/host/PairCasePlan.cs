@@ -6,10 +6,11 @@ internal sealed record PairCasePlan(string[] A, string[] B, string[] Deferred, d
 {
 	// CharacterChoice establishes the unchipped world and CharacterSoloLock ends it.
 	// Keeping the intervening cases together also keeps the final lab out of later fixtures.
-	private static readonly HashSet<string> UnchippedWorld = new(StringComparer.Ordinal)
-	{
+	private static readonly HashSet<string> UnchippedWorld =
+	[
+		with(StringComparer.Ordinal),
 		"character-choice", "late-layer-switches", "pod-team-wait", "last-layer-gate", "character-solo-lock",
-	};
+	];
 
 	internal static PairCasePlan Balance(string report, string[] eligible, string[] deferred)
 	{

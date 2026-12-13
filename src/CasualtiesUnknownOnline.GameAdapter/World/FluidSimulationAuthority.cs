@@ -82,10 +82,8 @@ internal sealed class FluidSimulationAuthority(
 		var width = (int)world.width;
 		var height = (int)world.height;
 		var bands = new HashSet<(int ChunkX, int ChunkY, int Band)>();
-		foreach (var pair in anchors)
+		foreach (var anchor in anchors.Values)
 		{
-			var anchor = pair.Value; // net48: KeyValuePair has no Deconstruct
-
 			var y0 = Mathf.Clamp(anchor.y + _simIndex - 64, 1, height - 3);
 			if (!bands.Add((anchor.x >> 7, anchor.y >> 7, y0 / BandHeight)))
 			{
@@ -281,10 +279,8 @@ internal sealed class FluidSimulationAuthority(
 			AdaptiveStreamId.FluidRegionFullStream,
 			guestIds);
 
-		foreach (var pair in anchors)
+		foreach (var (id, anchor) in anchors)
 		{
-			var id = pair.Key;
-			var anchor = pair.Value; // net48: KeyValuePair has no Deconstruct
 			if (id == _session.LocalSteamId)
 			{
 				continue; // the host's own viewport is not streamed to itself (Steam has no self-connection — thousands of failed sends and direction drops)

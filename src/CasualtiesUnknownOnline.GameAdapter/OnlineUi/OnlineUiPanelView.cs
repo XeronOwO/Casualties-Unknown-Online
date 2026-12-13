@@ -72,9 +72,7 @@ internal sealed class OnlineUiPanelView
 
 	/// <summary>The panel's frame tint, laid over the game's own sprite so the shape is the game's and the
 	/// surface is CUO's — the pair the window's frame uses.</summary>
-	private static readonly Color PanelTint = new(0.035f, 0.045f, 0.06f, 0.97f);
-
-	private static readonly Color TitleTint = new(0.07f, 0.09f, 0.12f, 0.98f);
+	private static readonly Color PanelTint = OnlineUiControlFactory.Gray(OnlineUiWindowLayout.PanelShade);
 
 	private readonly Action<OnlineUiIntent> _report;
 	private readonly OnlineUiIntentKind _hoverEntered;
@@ -178,10 +176,7 @@ internal sealed class OnlineUiPanelView
 
 		var titleBar = OnlineUiSurfaceParts.CreateRect("Title Bar", root.transform, typeof(Image), typeof(LayoutElement));
 		var titleImage = titleBar.GetComponent<Image>();
-		titleImage.sprite = sprite;
-		titleImage.type = imageType;
-		titleImage.pixelsPerUnitMultiplier = pixelsPerUnit;
-		titleImage.color = TitleTint;
+		titleImage.color = OnlineUiControlFactory.Gray(OnlineUiWindowLayout.HeadingShade);
 		titleImage.raycastTarget = true;
 		var titleLayout = titleBar.GetComponent<LayoutElement>();
 		titleLayout.minHeight = TitleHeight;
@@ -396,7 +391,7 @@ internal sealed class OnlineUiPanelView
 			// An empty row is the panel's room: one line with nothing in it but the room the model asked for —
 			// the same rows the window's pages use, so a panel's blocks breathe like a page's. A model that
 			// names no room keeps the panel's own gap.
-			_structureDirty |= row.EnsureLines(_root.transform, 1);
+			_structureDirty |= row.EnsureLines(_root.transform, 1, model);
 			row.SetGap(0, model.Gap > 0f ? model.Gap : GapHeight);
 			_structureDirty |= row.DestroyElementsFrom(0);
 			_widths[rowIndex] = [];
@@ -423,8 +418,7 @@ internal sealed class OnlineUiPanelView
 		row.Owners = owners;
 		_widths[rowIndex] = widths;
 		var lineCount = lines[lines.Length - 1] + 1;
-		_structureDirty |= row.EnsureLines(_root.transform, lineCount);
-		row.SetIndent(model.Indent);
+		_structureDirty |= row.EnsureLines(_root.transform, lineCount, model);
 		for (var index = 0; index < lineCount; index++)
 		{
 			row.SetGap(index, -1f);

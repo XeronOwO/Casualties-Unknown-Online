@@ -39,6 +39,22 @@ context.ConsoleCommands.Register(new ConsoleCommandDefinition(
 - **补全器看得到前面已经输入的内容**：`ICompletionContext.Arguments` 是已接受的参数，所以第 N 个参数可以依赖第 N-1 个。
 - **`hintKey`** 是候选旁边那句灰字的键，必须归**你的模组**所有（见下一节）。
 
+### 分步补全一个结构化参数
+
+如果选中的只是前缀，给它设置 `CommandCompletion.ResetCycle`（实验性），下次按 Tab 就会根据新内容查询候选。补全器每次都要返回完整的参数文本。最终值保留默认设置，方便玩家用 Tab 在几个值之间切换。
+
+```csharp
+var state = new ConsoleCommandParameter("state", new DelegateCompleter(ctx => ctx.Partial switch
+{
+    "" => [new CommandCompletion("{", verbatim: true) { ResetCycle = true }],
+    "{" => [new CommandCompletion("{Mode:", verbatim: true) { ResetCycle = true }],
+    "{Mode:" => [new CommandCompletion("{Mode:calm}"), new CommandCompletion("{Mode:rough}")],
+    _ => [],
+}));
+```
+
+在命令定义里传入 `parameters: [state]`。从空参数开始连续按 Tab，依次得到 `{`、`{Mode:`、`{Mode:calm}` 和 `{Mode:rough}`。`verbatim` 只控制是否原样插入，与 `ResetCycle` 相互独立。
+
 ## 配方二：在主机上执行、用读者语言回答
 
 ```csharp

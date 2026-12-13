@@ -122,8 +122,12 @@ public sealed class OnlineUiWindowSurfacePinTests
 			ClosesThroughTheSharedId(Plugin("OnlineUiWindow.cs"), Adapter("OnlineUiWindowView.cs")),
 			"the close button is chrome (the surface builds it) and its meaning is an action (the plugin registers it) — both halves must address the same id");
 
+	[Fact]
+	public void ATabSwitchResetsTheSharedScrollOnce() => Assert.True(ResetsScrollOnSwitch(Adapter("OnlineUiWindowView.cs")));
+
 	public static TheoryData<string, string, string, string, string> Mutations => new()
 	{
+		{ nameof(ATabSwitchResetsTheSharedScrollOnce), "adapter/OnlineUiWindowView.cs", "tabs[index].Selected && _activeTab != tabs[index].Id", "tabs[index].Selected", "a scroll view forced back to the top every frame" },
 		{ nameof(TheWindowsControlsAreTheGamesOwnRowPrefabs), "adapter/OnlineUiControlFactory.cs", "\"Special/GameSettingBool\"", "\"Special/GameSettingNonexistent\"", "a hand-built checkbox instead of the game's row" },
 		{ nameof(TheWindowsControlsAreTheGamesOwnRowPrefabs), "adapter/OnlineUiWindowView.cs", "OnlineUiControlFactory.ReadRowTemplate(root.transform, out var typography", "OnlineUiControlFactory.ReadNoTemplate(out var typography", "a frame whose art and typography are guessed" },
 		{ nameof(TheWindowIsShownOnlyWhileTheFrameCarriesAModel), "adapter/OnlineUiSurfaceHost.cs", "_window.SetVisible(frame.Window is not null);", "_window.SetVisible(true);", "a window that never closes" },
@@ -166,6 +170,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 
 	private static Func<string, bool> Matcher(string pin) => pin switch
 	{
+		nameof(ATabSwitchResetsTheSharedScrollOnce) => ResetsScrollOnSwitch,
 		// Two mutation rows point at this pin — one for the factory, one for the window view — while the
 		// matcher has two slots, so the broken source is routed by the type it declares: feeding a mutated
 		// window view into the factory slot would make the row pass on the wrong clause instead of the one it
@@ -197,6 +202,10 @@ public sealed class OnlineUiWindowSurfacePinTests
 		nameof(TheCloseControlIsTheShellsAndItsMeaningIsThePlugins) => broken => ClosesThroughTheSharedId(broken, Adapter("OnlineUiWindowView.cs")),
 		_ => throw new InvalidOperationException($"no matcher is registered for the pin `{pin}`"),
 	};
+
+	private static bool ResetsScrollOnSwitch(string source) => Flatten(source).Contains(
+		"if (tabs[index].Selected && _activeTab != tabs[index].Id) { _activeTab = tabs[index].Id; _scrollbar.Scroll?.StopMovement(); _content.anchoredPosition = Vector2.zero; }",
+		StringComparison.Ordinal);
 
 	/// <summary>The game's own row prefabs, one per kind, and the frame's art read from the same family — the
 	/// reader moved into the factory in S5, because a panel reads the same template for its own frame.</summary>
@@ -398,14 +407,14 @@ public sealed class OnlineUiWindowSurfacePinTests
 		};
 	}
 
-	private static string Plugin(string fileName) => ReadNormalised(Path.Combine(PluginDirectory, fileName));
+	internal static string Plugin(string fileName) => ReadNormalised(Path.Combine(PluginDirectory, fileName));
 
 	private static string Adapter(string fileName) => ReadNormalised(Path.Combine(GameAdapterDirectory, "OnlineUi", fileName));
 
 	/// <summary>Comments cut and whitespace collapsed, so indentation and line endings cannot decide a
 	/// pin; the file is read with its line endings normalised for the same reason (<c>dotnet format</c>
 	/// rewrites the tree to CRLF).</summary>
-	private static string Flatten(string source) =>
+	internal static string Flatten(string source) =>
 		string.Join(" ", StripComments(source).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
 	private static string StripComments(string source)

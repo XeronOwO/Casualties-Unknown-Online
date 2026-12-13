@@ -51,6 +51,14 @@ public class CommandSelectorFilterTests
 	}
 
 	[Fact]
+	public void Nearest_UsesExecutorPositionEvenWhenDistanceExcludesExecutor()
+	{
+		var executor = Local with { Position = new NetVector2(22f, 0f) };
+		var matches = CommandSelectorResolver.Resolve("@p[distance=1..]", [executor, Alice, Bob]);
+		Assert.Equal(Bob.SteamId, Assert.Single(matches));
+	}
+
+	[Fact]
 	public void TypeFilter_MatchesPlayersOnly()
 	{
 		var filter = CommandSelectorFilter.None with { Type = "player" };

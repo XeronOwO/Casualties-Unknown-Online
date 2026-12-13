@@ -43,13 +43,11 @@ public sealed class PacketDispatcher : ICuoService
 				throw new InvalidOperationException(
 					$"Packet handler {handler.GetType().Name} is registered for {msg}, which is not in NetMessageRegistry.");
 			}
-			// Dictionary.TryAdd is netstandard2.1+ — net48 needs the two-step form.
-			if (_routes.ContainsKey(msg))
+
+			if (!_routes.TryAdd(msg, handler))
 			{
 				throw new InvalidOperationException($"Duplicate packet handler for {msg}.");
 			}
-
-			_routes.Add(msg, handler);
 		}
 
 		receiver.MessageArrived += OnMessageArrived;

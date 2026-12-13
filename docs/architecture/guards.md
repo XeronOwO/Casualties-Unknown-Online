@@ -111,8 +111,8 @@ that the checker still refuses what it must. The declared table is
 change.
 
 Application-layer replication addendum:
-`KernelReplicationLayerBoundaryTests` (Tests project — the normative gates project targets net8.0
-and cannot load the net48 layer) pins the stage-3 move and the legacy-wire-dto slice: every moved
+`KernelReplicationLayerBoundaryTests` in the behavioural suite inspects the compiled assemblies
+and pins the stage-3 move and the legacy-wire-dto slice: every moved
 kernel-replication type — including the kernel <-> wire vocabulary (`KernelWireMapper`,
 `KernelPlayerInteractionWireMapper`, `KernelEnemyCombatWireMapper`, `KernelLimbWireMapper`,
 `KernelComponentWireMapper`, `ItemSpawnWireMapper`) — is declared in the Application assembly, the

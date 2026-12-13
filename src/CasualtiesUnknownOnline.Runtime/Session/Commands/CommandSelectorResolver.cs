@@ -74,7 +74,7 @@ public static class CommandSelectorResolver
 		// than "the nearest player, if it happens to be far enough". The old order made every filtered @p/@r answer empty as
 		// soon as the executor stood nearest, which is the shape that hid the executor in the first place.
 		var eligible = targets.Where(t => filter.Matches(t, origin)).ToList();
-		var candidates = SelectBase(typeToken, eligible);
+		var candidates = SelectBase(typeToken, eligible, origin ?? NetVector2.Zero);
 		if (candidates.Count == 0)
 		{
 			return [];
@@ -90,7 +90,7 @@ public static class CommandSelectorResolver
 		return [.. sorted.Select(t => t.SteamId)];
 	}
 
-	private static IReadOnlyList<Target> SelectBase(string typeToken, IReadOnlyList<Target> targets)
+	private static IReadOnlyList<Target> SelectBase(string typeToken, IReadOnlyList<Target> targets, NetVector2 origin)
 	{
 		return typeToken.ToLowerInvariant() switch
 		{
@@ -100,21 +100,19 @@ public static class CommandSelectorResolver
 			"a" => targets,
 			"e" => targets,
 			"s" => [.. targets.Where(t => t.IsLocal)],
-			"p" => Nearest(targets),
+			"p" => Nearest(targets, origin),
 			"r" => RandomOf(targets),
 			_ => [],
 		};
 	}
 
-	private static IReadOnlyList<Target> Nearest(IReadOnlyList<Target> targets)
+	private static IReadOnlyList<Target> Nearest(IReadOnlyList<Target> targets, NetVector2 origin)
 	{
 		if (targets.Count == 0)
 		{
 			return [];
 		}
 
-		var local = targets.FirstOrDefault(t => t.IsLocal);
-		var origin = local.IsLocal ? local.Position : NetVector2.Zero;
 		var nearest = targets
 			.OrderBy(t => DistanceSquared(origin, t.Position))
 			.First();

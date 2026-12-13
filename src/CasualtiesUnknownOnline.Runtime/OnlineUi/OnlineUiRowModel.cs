@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
 
@@ -28,6 +29,23 @@ public readonly record struct OnlineUiRowModel(IReadOnlyList<OnlineUiElementMode
 	/// to the right edge, measured 2026-11-08).
 	/// </summary>
 	public OnlineUiRowModel WithIndent(float indent) => this with { Indent = indent };
+
+	/// <summary>Keep a paired setting's action on its name line. The adapter reconciles views by index:
+	/// reserve that slot even without the button so the first slider movement cannot destroy the slider.</summary>
+	public OnlineUiRowModel WithSettingAction(OnlineUiElementModel? action)
+	{
+		if (Elements.Count > 1 && Elements[1].NewLine)
+		{
+			return this with
+			{
+				Elements = [Elements[0] with { Style = OnlineUiTextStyle.Setting }, action ?? OnlineUiElementModel.Label(""), .. Elements.Skip(1)],
+			};
+		}
+
+		return action is { } button
+			? this with { Elements = [.. Elements, OnlineUiElementModel.Label(""), button] }
+			: this;
+	}
 
 	/// <summary>A row holding nothing but room: <paramref name="gap"/> canvas units of it. The page's vertical
 	/// rhythm is written with these, from the layout's own scale rather than from a drawer's taste.</summary>

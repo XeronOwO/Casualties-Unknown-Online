@@ -62,11 +62,51 @@ public static class OnlineUiWindowLayout
 	/// — so a floor nobody declared is this, not zero.</summary>
 	public const float MinimumControlWidth = 120f;
 
+	// Neutral fills under the game's untinted frame and native controls. These are sRGB byte values.
+	public const byte PanelShade = 23;
+	public const byte SettingShade = 50;
+	public const byte HeadingShade = 66;
+
+	/// <summary>A band belongs to the logical row, including both lines of a paired setting.
+	/// Standalone buttons already have the game's own frame; prose and gaps stay unboxed.</summary>
+	public static byte? RowShade(OnlineUiRowModel row)
+	{
+		var hasLabel = false;
+		var hasAction = false;
+		for (var index = 0; index < row.Elements.Count; index++)
+		{
+			var element = row.Elements[index];
+			if (element.Style is OnlineUiTextStyle.Section or OnlineUiTextStyle.Title)
+			{
+				return HeadingShade;
+			}
+
+			if (element.Style == OnlineUiTextStyle.Setting)
+			{
+				return SettingShade;
+			}
+
+			switch (element.Kind)
+			{
+				case OnlineUiElementKind.Label:
+					hasLabel = true;
+					break;
+				case OnlineUiElementKind.Button:
+				case OnlineUiElementKind.ColorSwatch:
+					hasAction = true;
+					break;
+				default:
+					return SettingShade;
+			}
+		}
+
+		return hasLabel && hasAction ? SettingShade : null;
+	}
+
 	/// <summary>
 	/// The colour a control that holds a value — a dropdown, a text field — is filled with, as the four channels
 	/// the Runtime can carry (it references no engine type; the adapter turns them into the engine's own colour).
-	/// The edge drawn inside it is the game's own nine-slice sprite left UNTINTED, exactly as the window's frame
-	/// keeps its border.
+	/// The adapter draws a single hairline inside it.
 	///
 	/// <para>
 	/// The user settled this on 2026-10-01: the game's own rows bring a box of their own (a dropdown's white
@@ -75,13 +115,13 @@ public static class OnlineUiWindowLayout
 	/// same one.
 	/// </para>
 	/// </summary>
-	public const float ControlFillR = 0.035f;
+	public const float ControlFillR = 0.05f;
 
 	/// <inheritdoc cref="ControlFillR"/>
-	public const float ControlFillG = 0.045f;
+	public const float ControlFillG = ControlFillR;
 
 	/// <inheritdoc cref="ControlFillR"/>
-	public const float ControlFillB = 0.06f;
+	public const float ControlFillB = ControlFillR;
 
 	/// <inheritdoc cref="ControlFillR"/>
 	public const float ControlFillA = 0.97f;

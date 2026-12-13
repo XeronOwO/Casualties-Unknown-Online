@@ -18,7 +18,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.HostRules;
 /// </para>
 ///
 /// <para>
-/// The answer today is <see cref="Audience.Members"/> for all seventeen, and the reason
+/// The answer today is <see cref="Audience.Members"/> for every rule, and the reason
 /// is the member's own Admin page: its read-only branch renders every rule
 /// (<c>OnlineUiAdminDrawer</c>), so a rule's value IS read on a member's screen. Three
 /// of them are read by behaviour as well — <see cref="HostRuleId.RemoteBackpackAccess"/>
@@ -40,7 +40,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.HostRules;
 /// `layer_complete_living_share` was first declared host-only: "玩法和他人相关的规则要支持作弊修改,只有真的只影响主机
 /// 本地、不影响玩法的才例外".
 /// </para>
-/// /// </summary>
+/// </summary>
 public static class HostRuleCensus
 {
 	/// <summary>Whether a rule's value reaches a member's client at all.</summary>
@@ -62,9 +62,8 @@ public static class HostRuleCensus
 
 	/// <summary>
 	/// One census row: the rule, its audience, its value shape (with a numeric rule's range), the
-	/// console name a player types, and the localization key its label uses. The member's read-only
-	/// Admin summary, the numeric row's slider bounds and the console's <c>/gamerule</c> verb all
-	/// read it; the host's Admin rows stay explicit because each one binds its own setter.
+	/// console name a player types, and the localization key its label uses. Both Admin views and
+	/// the console's <c>/gamerule</c> verb read it.
 	/// <see cref="ConservativeValue"/> is a named set's DECLARED FALLBACK: the value an unrecognised
 	/// config text becomes, never the open level, and — for parity — the documented default (warn)
 	/// rather than the strictest level (require). The plugin puts it FIRST in the config entry's
@@ -82,7 +81,7 @@ public static class HostRuleCensus
 		ValueRange? Range = null,
 		string? ConservativeValue = null);
 
-	/// <summary>The census, in the order the Admin page renders it.</summary>
+	/// <summary>Command completion order and the order within each Admin group.</summary>
 	public static IReadOnlyList<Row> Rows { get; } =
 	[
 		new(HostRuleId.PvpEnabled, Audience.Members, HostRuleKind.Boolean, "pvp_enabled", "admin.rule_pvp"),

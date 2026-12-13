@@ -1,7 +1,9 @@
+using System;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace CasualtiesUnknownOnline.GameAdapter.OnlineUi;
 
@@ -16,10 +18,12 @@ namespace CasualtiesUnknownOnline.GameAdapter.OnlineUi;
 internal sealed class DragUseCuePresenter : IDragUseCuePresenter
 {
 	private const float CursorOffset = 22f;
-	private const float LabelWidth = 520f;
-	private const float LabelHeight = 48f;
+	private const float Margin = 8f;
+	private const float MaxWidth = 380f;
 
+	private RectTransform? _frame;
 	private TextMeshProUGUI? _label;
+	private Vector2 _preferred;
 
 	public void Show(string text, float screenX, float screenY)
 	{
@@ -34,29 +38,40 @@ internal sealed class DragUseCuePresenter : IDragUseCuePresenter
 			return;
 		}
 
-		_label!.text = text;
-		if (!_label.gameObject.activeSelf)
+		var frame = _frame!;
+		if (!frame.gameObject.activeSelf)
 		{
-			_label.gameObject.SetActive(true);
+			frame.gameObject.SetActive(true);
 		}
 
-		// The canvas' own scale: screen pixels are canvas units times the scale factor, so the point is divided
-		// by it. Unity screen points have the origin at the BOTTOM-LEFT, the same convention as the canvas, so
-		// the point needs no flip; the label sits up-right of the cursor and is clamped so a cursor at the edge
-		// still leaves it on screen.
+		if (_label!.text != text)
+		{
+			_label.text = text;
+			_preferred = _label.GetPreferredValues(text);
+		}
+
 		var scale = ParentCanvasScale();
-		var width = LabelWidth * scale;
-		var height = LabelHeight * scale;
-		var x = Mathf.Clamp(screenX + CursorOffset, 0f, Mathf.Max(0f, Screen.width - width));
-		var y = Mathf.Clamp(screenY + CursorOffset, 0f, Mathf.Max(0f, Screen.height - height));
-		_label.rectTransform.anchoredPosition = new Vector2(x / scale, y / scale);
+		var horizontal = Place(screenX / scale, Screen.width / scale, Math.Min(MaxWidth, Mathf.Ceil(_preferred.x) + 24f));
+		var vertical = Place(screenY / scale, Screen.height / scale, Mathf.Ceil(_preferred.y) + 12f);
+		frame.sizeDelta = new Vector2(horizontal.Size, vertical.Size);
+		frame.anchoredPosition = new Vector2(horizontal.Start, vertical.Start);
+	}
+
+	// Use canvas units for the offset as well as the label. Flip before clamping so the cursor stays clear.
+	internal static (float Start, float Size) Place(float cursor, float extent, float preferred)
+	{
+		var margin = Math.Min(Margin, extent / 2f);
+		var size = Math.Min(extent - 2f * margin, preferred);
+		var last = extent - margin - size;
+		var start = cursor + CursorOffset <= last ? cursor + CursorOffset : cursor - CursorOffset - size;
+		return (Math.Max(margin, Math.Min(last, start)), size);
 	}
 
 	public void Hide()
 	{
-		if (_label != null)
+		if (_frame != null && _frame.gameObject.activeSelf)
 		{
-			_label.gameObject.SetActive(false);
+			_frame.gameObject.SetActive(false);
 		}
 	}
 
@@ -68,7 +83,7 @@ internal sealed class DragUseCuePresenter : IDragUseCuePresenter
 
 	private bool Ensure()
 	{
-		if (_label != null && _label.transform.parent != null)
+		if (_label != null && _frame != null && _frame.parent != null)
 		{
 			return true;
 		}
@@ -82,17 +97,23 @@ internal sealed class DragUseCuePresenter : IDragUseCuePresenter
 			return false;
 		}
 
-		OnlineUiControlFactory.ReadRowTemplate(parent, out var typography, out _, out _, out _);
-		var label = OnlineUiSurfaceParts.CreateLabel("CUO Drag Use Cue Label", parent, typography, OnlineUiTextStyle.Default);
+		OnlineUiControlFactory.ReadRowTemplate(parent, out var typography, out var sprite, out var imageType, out var pixelsPerUnit);
+		var frame = OnlineUiSurfaceParts.CreateRect("CUO Drag Cue", parent, typeof(Image), typeof(CanvasGroup));
+		frame.anchorMin = frame.anchorMax = frame.pivot = Vector2.zero;
+		frame.GetComponent<CanvasGroup>().blocksRaycasts = false;
+		frame.GetComponent<Image>().raycastTarget = false;
+		OnlineUiControlFactory.MakeFrame(frame.gameObject, sprite, imageType, pixelsPerUnit,
+			OnlineUiControlFactory.Gray(OnlineUiWindowLayout.SettingShade));
+		var label = OnlineUiSurfaceParts.CreateLabel("CUO Drag Use Cue Label", frame, typography, OnlineUiTextStyle.Default);
 		label.raycastTarget = false;
-		label.alignment = TextAlignmentOptions.BottomLeft;
-		var rect = label.rectTransform;
-		rect.anchorMin = Vector2.zero;
-		rect.anchorMax = Vector2.zero;
-		rect.pivot = Vector2.zero;
-		rect.sizeDelta = new Vector2(LabelWidth, LabelHeight);
+		label.richText = false;
+		label.parseCtrlCharacters = false;
+		label.enableWordWrapping = false;
+		label.overflowMode = TextOverflowModes.Ellipsis;
+		label.alignment = TextAlignmentOptions.Center;
+		OnlineUiSurfaceParts.Stretch(label.rectTransform, 10f, 10f, 4f, 4f);
+		_frame = frame;
 		_label = label;
-		_label.gameObject.SetActive(false);
 		return true;
 	}
 }

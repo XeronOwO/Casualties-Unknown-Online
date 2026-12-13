@@ -1,0 +1,76 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using CasualtiesUnknownOnline.Runtime.Configuration;
+using CasualtiesUnknownOnline.Runtime.Session.HostRules;
+
+namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
+
+/// <summary>Admin groups only affect display order. The census still owns membership and command order.</summary>
+public static class OnlineUiHostRules
+{
+	public sealed record Group(string Name, IReadOnlyList<HostRuleCensus.Row> Rows)
+	{
+		public int ChangedCount(HostRuleSet current)
+		{
+			var count = 0;
+			for (var index = 0; index < Rows.Count; index++)
+			{
+				if (IsChanged(current, Rows[index]))
+				{
+					count++;
+				}
+			}
+
+			return count;
+		}
+	}
+
+	// A fresh configuration, not this user's previous lobby or the fallback for malformed config text.
+	public static HostRuleSet Defaults { get; } = HostRuleSet.FromOptions(new HostRulesOptions(), new RespawnOptions());
+
+	private static readonly IReadOnlyList<Group> HostGroups = GroupRows(HostRuleCensus.Rows);
+	private static readonly IReadOnlyList<Group> MemberGroups = GroupRows(HostRuleCensus.MemberRows);
+
+	public static IReadOnlyList<Group> Groups(bool isHost) => isHost ? HostGroups : MemberGroups;
+
+	internal static IReadOnlyList<Group> GroupRows(IEnumerable<HostRuleCensus.Row> rows) =>
+		[.. rows.GroupBy(row => Category(row.Id)).OrderBy(group => group.Key.Order)
+			.Select(group => new Group(group.Key.Name, [.. group]))];
+
+	private static (int Order, string Name) Category(HostRuleId id) => id switch
+	{
+		HostRuleId.AllowLateJoin or HostRuleId.AllowMemberCheatVerbs or HostRuleId.NativeBindingParity => (0, "access"),
+		HostRuleId.PvpEnabled or HostRuleId.RemoteBackpackAccess or HostRuleId.PiggybackWeightMultiplier
+			or HostRuleId.AllowPush or HostRuleId.AllowAlwaysCarry => (1, "players"),
+		HostRuleId.AutoContinue or HostRuleId.WidenRunSettings or HostRuleId.RadiationLineStopsAboveTheFloor
+			or HostRuleId.LayerCompleteLivingShare => (2, "world"),
+		HostRuleId.SaveInventory or HostRuleId.ReviveFromTrader or HostRuleId.ReviveOnNextLevel or HostRuleId.Permadeath => (3, "respawn"),
+		_ => throw new ArgumentOutOfRangeException(nameof(id), id, "host rule has no Admin group"),
+	};
+
+	// Compare actual values, not the two-place text shown beside a slider.
+	public static bool IsChanged(HostRuleSet current, HostRuleCensus.Row row) => row.Kind switch
+	{
+		HostRuleKind.Boolean => current.Boolean(row.Id) != Defaults.Boolean(row.Id),
+		HostRuleKind.Number => !current.Number(row.Id).Equals(Defaults.Number(row.Id)),
+		HostRuleKind.Parity => current.Parity(row.Id) != Defaults.Parity(row.Id),
+		HostRuleKind.Access => current.Access(row.Id) != Defaults.Access(row.Id),
+		_ => throw new ArgumentOutOfRangeException(nameof(row), row.Kind, "host rule has no value shape"),
+	};
+	/// <summary>Keep the usual two places unless rounding would hide the difference from the default.</summary>
+	public static string NumberText(HostRuleCensus.Row row, float value)
+	{
+		var baseline = Defaults.Number(row.Id);
+		var text = value.ToString("F2", CultureInfo.InvariantCulture);
+		return !value.Equals(baseline) && text == baseline.ToString("F2", CultureInfo.InvariantCulture)
+			? HostRuleValueText.FormatNumber(value)
+			: text;
+	}
+
+	/// <summary>Recheck the role when the queued action arrives. A reset writes only the chosen entry.</summary>
+	public static bool TryReset(IHostRulesEditor? editor, bool isHost, HostRuleSet current, HostRuleCensus.Row row) =>
+		isHost && editor is not null && IsChanged(current, row)
+		&& editor.TrySet(row.Id, HostRuleValueText.Describe(Defaults, row), out _);
+}

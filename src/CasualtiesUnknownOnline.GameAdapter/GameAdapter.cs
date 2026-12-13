@@ -258,6 +258,8 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 
 	bool IDragUseCueState.Showing => _domains.DragUseCue.Showing;
 
+	DragCueAction IDragUseCueState.Action => _domains.DragUseCue.Action;
+
 	ulong IDragUseCueState.TargetSteamId => _domains.DragUseCue.TargetSteamId;
 
 	bool IStartGateState.IsWaitingForReady => _domains.Gate.WaitingForReady;

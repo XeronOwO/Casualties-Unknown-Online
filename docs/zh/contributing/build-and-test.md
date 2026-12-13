@@ -5,7 +5,8 @@
 ---
 
 **读完这一页**，你能构建整个解决方案、只跑能抓到这次改动的最小测试范围、把插件部署进自己的游戏，并在出错时找到该看的日志。
-前置条件是有一份开发用的检出（[搭好开发环境](../start/set-up-dev-environment.md)），以及能编译 `net48` 的 .NET SDK。
+先[搭好开发环境](../start/set-up-dev-environment.md)，建议使用 .NET 11 SDK 编译仓库里的 C# 语法。
+独立测试和工具需要 .NET 10 运行时，验收宿主还需要对应的 Windows 桌面运行时。
 
 ## 要跑的命令
 
@@ -60,11 +61,20 @@ dotnet format CasualtiesUnknownOnline.slnx     # 格式化,提交前必跑
 
 ## 目标框架与包
 
-- 目标框架 `net48`，`LangVersion = preview`，开启可空，警告即错误。
+- `src/` 下的 15 个工程都面向 `netstandard2.1`，包括游戏进程内的验收驱动。编译时由 SDK 提供引用程序集，
+  运行时由 BepInEx 5 在游戏自带的 Mono 上加载插件。
+- `tests/` 和 `tools/` 下共有 5 个独立工程。Windows 验收宿主面向 `net10.0-windows`，其余面向 `net10.0`。
+  这些工程的产物不放进插件目录。
 - NuGet 源：nuget.org、nuget.bepinex.dev、nuget.samboy.dev。
-- `Microsoft.Extensions` 停留在 3.1.x —— 这是能在 `net48` 上跑的最后一条线
-  （`SourceShapeGateTests.MicrosoftExtensionsPinnedToNet48CompatibleLine`）。
-- 游戏程序集有版权：只有 Game Adapter 工程可以引用它们，`references/` 不进 git，按需放入。
+- CUO 和模组共用 `Microsoft.Extensions`，因此仍固定为 `3.1.32`，模组不要另带一份。
+  `SourceShapeGateTests.GameAndToolTargetsAndSharedModDependencies` 会检查各工程的目标框架和共享依赖版本。
+- 编译用的 HarmonyX `2.9.0` 由 NuGet 提供，游戏运行时使用 BepInEx 自带的 `0Harmony.dll`。
+  不要把它或 `netstandard.dll` 复制到插件目录或[本地引用目录](../../../references/README.md)。
+- 游戏程序集不进 git。框架内只有 Game Adapter 能绑定游戏私有类型。
+- 已有模组请引用新版 Abstractions，改用 `netstandard2.1` 重新编译，尤其是传递二进制 `ModValue` 的模组。
+  Mono 会把 `mscorlib` 和 `System.Memory` 提供的 `ReadOnlyMemory<byte>` 视为不同类型。
+- 更新依赖并构建后，运行 `./tools/mono-smoke/Run.ps1 -GameDir "<游戏目录>"`。它会在独立进程中使用游戏自带的
+  Mono 检查待部署文件，不会启动游戏。
 
 ## 部署进自己的游戏
 
@@ -96,17 +106,9 @@ powershell -ExecutionPolicy Bypass -File tools/verify-deploy.ps1 -GameDir "<game
 - 某个工程编译失败时，它的消费者会继续对着上一次成功的 DLL 编译，看起来就像“新类型不存在”。
   先看构建输出，再怀疑消费者。
 - `dotnet format` 会重写文件。复核窗口期工作区是冻结的，别在里面跑它；任何外部工具动过文件后，编辑前都要重新读一遍。
-- **`dotnet test` 可能什么都没跑却报成功。** `net48` 的测试宿主用 `LoadFrom` 加载适配器和它旁边的程序集，而
-  .NET Framework 拒绝加载任何带「来自 Internet」标记的文件 —— 这个标记是 Windows 给下载来的文件加上的
-  `Zone.Identifier` 备用数据流（文件属性里的「解除锁定」删的就是它），任何文件复制都会把它一并带上；运行时会因此把该文件
-  当成远程文件，加载直接失败（`0x80131515`，「尝试从一个网络位置加载程序集」）。这一次运行只会打印「未能从文件
-  `xunit.runner.visualstudio.testadapter.dll` 加载扩展」和「没有可用测试」，然后**退出码是 `0`**，实际只跑了门禁工程。
-  测试工程里的 `ClearDownloadMarkFromOutput` 目标会在每次构建后清掉整个输出目录上的这个数据流，清不掉就让构建失败；
-  所以只有手工拼出来的、或从别处继承下来的输出目录才会中招 —— 遇到时先
-  `Get-ChildItem <输出目录> -Recurse -File | Unblock-File`，再重新构建。**看摘要，别看退出码**：门禁工程是几百个用例，
-  整套测试是几千个。
-- 这个标记最常见的来源是 `references/` 里那些不进 git 的游戏程序集：只要它是下载来的或从别的机器拷过来的，就会带着标记
-  流进每一个复制它的输出目录，所以那里也要清（`Get-ChildItem references -File | Unblock-File`）。
+- 契约测试提示缺少游戏或 Unity 程序集时，先对照游戏版本检查 `references/`，再重新构建。
+  缺少 `Newtonsoft.Json` 等测试依赖时应还原 NuGet 包，不要拿游戏 `Managed` 目录里的 DLL 替代。
+  跑完全量测试，记得核对两个测试工程的摘要。
 - 这套测试里没有任何东西是一次游戏会话。测试全绿只能证明逻辑；两台真实客户端的画面对比是提交之后由智能体执行的[验收运行](../../acceptance/workflow.md)
   （[搭好开发环境](../start/set-up-dev-environment.md)）。
 

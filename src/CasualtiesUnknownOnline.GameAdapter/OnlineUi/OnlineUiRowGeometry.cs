@@ -61,7 +61,12 @@ internal static class OnlineUiRowGeometry
 			return;
 		}
 
-		OnlineUiBoxGeometry.LayOutInterior(control, controlWidth);
+		// A toggle's box and checkmark are functional graphics. The value-field pass
+		// would erase the native box and shrink its checkmark to the text inset.
+		if (control.GetComponent<Toggle>() == null)
+		{
+			OnlineUiBoxGeometry.LayOutInterior(control, controlWidth);
+		}
 	}
 
 	/// <summary>
@@ -230,13 +235,8 @@ internal static class OnlineUiRowGeometry
 			row,
 			trailingRoom: ownsItsLine ? 0 : (int)RowPadding);
 
-		// The row's OWN art is the game's screen decoration: a grey frame it draws around every row of its own
-		// full-width settings screen, which reads on a page as a box around every row (the user's report of
-		// 2026-10-15: "the light grey box in the background is still there"). An element that is a row of a page
-		// is a CONTAINER CUO arranges, not a control, so its drawing goes and the page's own fill shows through;
-		// its rect and its raycast stay, because a click inside the window must still land on CUO's surface. The
-		// element that IS its own control never reaches this method, so a button, a tab, a colour block and the
-		// launcher keep the game's art.
+		// Each line already carries the full-width row fill. Keep the prefab's hit area, not a
+		// second grey box whose width varies with the control.
 		OnlineUiBoxGeometry.HidePrefabBoxArt((RectTransform)row.transform);
 
 		if (label != null)

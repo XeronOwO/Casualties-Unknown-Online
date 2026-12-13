@@ -28,7 +28,7 @@ internal static class GameAssemblyHost
 		"UnityEngine.UI.dll", "UnityEngine.InputLegacyModule.dll",
 		"UnityEngine.AudioModule.dll", "UnityEngine.IMGUIModule.dll",
 		"UnityEngine.Physics2DModule.dll", "UnityEngine.AnimationModule.dll",
-		"UnityEngine.TilemapModule.dll", "UnityEngine.ParticleSystemModule.dll",
+		"UnityEngine.GridModule.dll", "UnityEngine.TilemapModule.dll", "UnityEngine.ParticleSystemModule.dll",
 		"0Harmony.dll", "CasualtiesUnknownOnline.GameAdapter.dll",
 	];
 

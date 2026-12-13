@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using UnityEngine.EventSystems;
+
 namespace CasualtiesUnknownOnline.GameAdapter;
 
 /// <summary>
@@ -15,5 +18,5 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 internal interface IDragUseCuePatchPort
 {
 	/// <summary>Recompute the gesture's cue from the frame's dragged item; a null item clears it.</summary>
-	void UpdateDragUseCue(Item? dragItem);
+	void UpdateDragUseCue(Item? dragItem, List<RaycastResult> uiCasts);
 }

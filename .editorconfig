@@ -54,7 +54,7 @@ dotnet_diagnostic.IDE0011.severity = error
 dotnet_diagnostic.IDE0017.severity = error
 # Use collection expressions everywhere a collection initialization can be simplified
 dotnet_diagnostic.IDE0300.severity = error
-# Collection expressions (C# 12, compiles fine on net48): simplify initializers
+# Collection expressions: simplify initializers
 dotnet_diagnostic.IDE0301.severity = error
 # Prefer collection initializers over repeated Add calls
 dotnet_diagnostic.IDE0028.severity = error
@@ -70,13 +70,13 @@ dotnet_diagnostic.IDE0031.severity = none
 # never report it, so an editorconfig severity would be dead config.
 # Constructors use block bodies, not expression bodies
 dotnet_diagnostic.IDE0021.severity = error
-# Prefer primary constructors (C# 12, pure compile-time on net48)
+# Prefer primary constructors
 dotnet_diagnostic.IDE0290.severity = error
 # Prefer readonly fields
 dotnet_diagnostic.IDE0044.severity = error
 # Remove unread private members (2026-08-08) — dead fields must not survive
 dotnet_diagnostic.IDE0052.severity = error
-# Prefer collection expressions (C# 12, pure compile-time on net48)
+# Prefer collection expressions
 dotnet_diagnostic.IDE0305.severity = error
 # Prefer switch expressions over switch statements / if-else chains (2026-08-08)
 csharp_style_prefer_switch_expression = true:error

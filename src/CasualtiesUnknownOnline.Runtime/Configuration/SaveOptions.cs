@@ -50,11 +50,8 @@ public sealed class SaveOptions
 	public int BackupRetentionCount { get; set; } = DefaultBackupRetentionCount;
 
 	/// <summary>The configured interval as a duration, clamped to <see cref="MinAutosaveIntervalMinutes"/>..<see cref="MaxAutosaveIntervalMinutes"/>.</summary>
-	public TimeSpan AutosaveInterval => TimeSpan.FromMinutes(Clamp(AutosaveIntervalMinutes, MinAutosaveIntervalMinutes, MaxAutosaveIntervalMinutes));
+	public TimeSpan AutosaveInterval => TimeSpan.FromMinutes(Math.Clamp(AutosaveIntervalMinutes, MinAutosaveIntervalMinutes, MaxAutosaveIntervalMinutes));
 
 	/// <summary>The configured retention, clamped to <see cref="MinBackupRetentionCount"/>..<see cref="MaxBackupRetentionCount"/>.</summary>
-	public int Retention => Clamp(BackupRetentionCount, MinBackupRetentionCount, MaxBackupRetentionCount);
-
-	// net48 has no Math.Clamp; the two bounds are all this type needs.
-	private static int Clamp(int value, int min, int max) => value < min ? min : value > max ? max : value;
+	public int Retention => Math.Clamp(BackupRetentionCount, MinBackupRetentionCount, MaxBackupRetentionCount);
 }

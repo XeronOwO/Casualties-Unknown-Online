@@ -5,7 +5,7 @@ The in-game command surface every player uses to run commands, answer the host a
 ## What the player does
 
 Presses the open key to show the surface, types a command or a chat line, reads the suggestions as they narrow, accepts a
-completion with Tab, submits with Enter, walks the history, and closes the surface with Escape or with the open key again.
+completion with Tab, submits with Enter, walks the history, and closes with Escape or Enter on an empty line.
 The player expects the surface to behave as the chat prompt of the game it is modelled on: an empty line submits nothing
 and closes the surface, a line with text runs as a command or goes out as chat, and the list of candidates appears while
 typing rather than only after Tab.
@@ -21,17 +21,31 @@ this one. The overlay owns its own input line, its own history and its own compl
 - The surface is bottom-anchored, translucent, and leaves the world visible behind its history.
 - While it is open the full history is shown, with no fading; fading belongs to the transient notices that appear when
   the surface is closed.
-- Enter runs the line if it holds text; an empty line closes the surface.
+- Enter opens plain chat and `/` opens a command. The opening key is consumed once. A subsequent Enter runs the
+  line if it holds text, or closes the surface if it is empty or whitespace. IME composition owns its own keys.
 - Tab accepts the current candidate; the candidate list is live while typing, so `/` immediately offers the command
   vocabulary and typing narrows it.
+- `/give` and `/summon item` accept an item id. A bare id or display-name prefix can find a candidate, but Tab
+  inserts its full `namespace:path`. `cu:` names the game's own entries. A mod's namespace names an item only
+  while that mod's definition occupies the game table entry. SNBT completion uses the same check as execution.
+- If a mod registers an existing vanilla id, the vanilla item keeps both its bare id and its `cu:` address.
+  If two mods claim the same non-vanilla item key, neither address is offered and typing the bare id cannot
+  select a winner by load order. These rules do not apply to non-item prefabs in `/summon`.
 - Escape closes the surface and must not reach the game's own pause handling.
 - The line is a single line with its own cursor and selection; the cursor sits where the next character goes.
+- Up and Down recall submitted lines when no list is active. Ctrl+Up and Ctrl+Down recall only commands.
+  Moving beyond the newest entry restores the draft and caret. Consecutive duplicates count once.
+- `/history` prints only commands, without triggering closed notices. `/history clear` clears input recall
+  (including the local file); `/clear` clears both output tabs, not input recall. `/?` and `/list` are aliases of
+  `/help` and `/players`. See [overlay](../surfaces/command-overlay.md) for display and storage limits.
 
 ## Refusals and answers
 
 A command's answer is a line in the console, in the reading player's language. A command that refuses names why. Two
 families of answer exist, and both are localized by the client that reads them: the answer the host decided (it travels
 as a key plus its values) and the answer the console itself decided (the line never left the client).
+An unknown namespace, a mod address with no matching injection or an ambiguous mod item key is refused with
+`item.answer.refused_unknown_definition`, naming the original input. No item is created.
 
 ## Who judges
 
@@ -43,24 +57,30 @@ shows the answer it is given.
 
 A command that acts on the session travels to the host and its answer travels back. A chat line travels to the other
 players and is shown by each of them in their own surface.
+The item command checks the address before passing the bare game-table key to item creation. Replicated items
+and saves keep that same bare key; the namespace is not part of their stored identity.
 
 ## What the player sees and hears
 
-The candidates appear under the input line as they type; the answer appears in the history with the surface still open; a
+The candidates appear above the input line as they type; the answer appears in the history with the surface still open; a
 refusal is one line, never a silent no-op.
 
 ## Records
 
 `../../architecture/surfaces.md` (console row), `../../decisions/active.md` 228 (the `/` overlay is the only command and
-chat surface), 264 and 269 (the `/data` and `/gamerule` families follow Minecraft's template), rule 17 of the root
-`AGENTS.md` (a command's shape follows Minecraft's current template). Accepted:
+chat surface), 264 and 269 (the `/data` and `/gamerule` families follow Minecraft's template).
+The [namespaced id contract](../../backlog/done/id-system-namespaced-ids.md) D6 states that the "bare id remains
+the game-table key". Its case 18 allows both conflicting addresses to resolve in the registration catalog, not
+to create both items. `Runtime/Session/Content/ModContentResourceLocationSource.cs` (`OwnsItemAddress`) and
+`Runtime/Session/Commands/ItemDefinitionId.cs` (`TryResolve`) enforce that distinction for commands. See
+`GameAdapterItemInjectionContractTests` and `CommandConsoleWorldSummonTests`.
+`Runtime/Session/Commands/ConsoleInputSession.cs` (`SubmitOrClose`, `WalkHistory`) and `ConsoleHistory.cs`
+(`CanSave`) govern input. `ConsoleInputSessionTests`, `ConsoleHistoryTests` and `ItemCompletionFlowTests` cover
+empty Enter, command recall, and completion through to parsing. Accepted:
 `../../backlog/done/in-game-command-console-interactive.md` (batch `20261018-t`), which fixes the surface's look, its
 live suggestions, its no-fade history and the Escape interception.
 
 ## Gaps
 
-- An empty Enter currently leaves the surface open; recorded in
-  `../../backlog/done/console-enter-on-empty-does-not-close.md`.
-- The candidate list's visibility and the cursor's alignment with the text are regressions against the accepted design;
-  recorded in `../../backlog/review/console-completion-shows-no-suggestions.md` and
-  `done/console-caret-misaligned-with-text.md`.
+- Confirm native input timing, IME confirmation and hit targets in a running client. The pure editor tests
+  cannot verify the order in which Unity delivers events to the game and the overlay.

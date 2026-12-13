@@ -55,6 +55,9 @@ public class DragUseCueGateTests
 
 		Assert.Contains("ReadRowTemplate", presenter, StringComparison.Ordinal);
 		Assert.Contains("CreateLabel", presenter, StringComparison.Ordinal);
+		Assert.Contains("MakeFrame", presenter, StringComparison.Ordinal);
+		Assert.Contains("blocksRaycasts = false", presenter, StringComparison.Ordinal);
+		Assert.Contains("label.richText = false", presenter, StringComparison.Ordinal);
 		Assert.DoesNotContain("GUI.", presenter, StringComparison.Ordinal);
 		Assert.DoesNotContain("GUIStyle", presenter, StringComparison.Ordinal);
 	}
@@ -79,10 +82,10 @@ public class DragUseCueGateTests
 			"domains.DragUseCue.Clear();",
 			SourceScan.MethodBody(binding, "private void OnSessionEnded()"),
 			StringComparison.Ordinal);
-		Assert.Contains(
-			"Input.GetKey(KeyBinds.GetBind(\"iteminteract\"))",
-			SourceScan.MethodBody(tracker, "internal void Update(Item? dragItem)"),
-			StringComparison.Ordinal);
+		var update = SourceScan.MethodBody(tracker, "internal void Update(Item? dragItem, List<RaycastResult> uiCasts)");
+		Assert.Contains("Input.GetKey(KeyBinds.GetBind(\"iteminteract\"))", update, StringComparison.Ordinal);
+		Assert.Contains("!RemoteDragProxyQuery.IsProxy(dragItem)", update, StringComparison.Ordinal);
+		Assert.True(Before(update, "DragGiveTargetResolver.Resolve(dragItem, camera, uiCasts)", "DragUseCenter.IsUnderPointer(camera)"));
 	}
 
 	/// <summary>

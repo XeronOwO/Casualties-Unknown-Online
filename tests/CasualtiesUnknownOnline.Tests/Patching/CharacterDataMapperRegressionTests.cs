@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.Serialization;
+using System.Runtime.CompilerServices;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using Xunit;
 
@@ -17,7 +17,7 @@ namespace CasualtiesUnknownOnline.Tests.Patching;
 /// <c>GameAdapter.Update</c> before the start-gate release restores movement.
 /// The adapter config must ignore Components (and the capture-only fields) so
 /// the map compiles; this test calls the real config and maps a real game
-/// <see cref="Limb"/> object through Mapster.
+/// <c>Limb</c> object through Mapster.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class CharacterDataMapperRegressionTests
@@ -32,7 +32,7 @@ public sealed class CharacterDataMapperRegressionTests
 		var mapper = Activator.CreateInstance(MapperType)!;
 		InvokeConfigure();
 
-		var limb = FormatterServices.GetUninitializedObject(LimbType);
+		var limb = RuntimeHelpers.GetUninitializedObject(LimbType);
 		var map = MapperType.GetMethods()
 			.Single(m => m.Name == "Map"
 				&& m.IsGenericMethodDefinition
@@ -50,7 +50,7 @@ public sealed class CharacterDataMapperRegressionTests
 		var mapper = Activator.CreateInstance(MapperType)!;
 		InvokeConfigure();
 
-		var limb = FormatterServices.GetUninitializedObject(LimbType);
+		var limb = RuntimeHelpers.GetUninitializedObject(LimbType);
 		var map = MapperType.GetMethods()
 			.Single(m => m.Name == "Map"
 				&& m.IsGenericMethodDefinition
@@ -75,7 +75,7 @@ public sealed class CharacterDataMapperRegressionTests
 		var mapper = Activator.CreateInstance(MapperType)!;
 		InvokeConfigure();
 
-		var limb = FormatterServices.GetUninitializedObject(LimbType);
+		var limb = RuntimeHelpers.GetUninitializedObject(LimbType);
 		var map = MapperType.GetMethods()
 			.Single(m => m.Name == "Map"
 				&& m.IsGenericMethodDefinition

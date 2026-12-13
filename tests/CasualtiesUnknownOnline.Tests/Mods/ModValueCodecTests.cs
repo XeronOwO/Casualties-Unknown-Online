@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
@@ -42,6 +43,17 @@ public class ModValueCodecTests
 		RoundTrips(ModValue.Text("text with \"quotes\", \ttabs and ☃ an emoji"));
 		RoundTrips(ModValue.Binary(new byte[0]));
 		RoundTrips(ModValue.Binary(new byte[] { 0, 1, 2, 255 }));
+	}
+
+	[Fact]
+	public void DecodedBinaryOwnsItsBytesWhenTheFrameIsReused()
+	{
+		var value = ModValue.Binary(new byte[] { 0, 1, 2, 255 });
+		var frame = Encode(value);
+		Assert.Equal(new byte[] { 5, 4, 0, 0, 0, 0, 1, 2, 255 }, frame);
+		Assert.True(ModValueCodec.TryDecode(frame, Rail, out var decoded, out var refusal), refusal);
+		Array.Clear(frame);
+		Assert.Equal(value, decoded);
 	}
 
 	[Fact]

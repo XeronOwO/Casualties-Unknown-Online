@@ -19,7 +19,7 @@ public class ModServiceDiCycleContractTests
 	[Fact]
 	public void GameAdapter_DoesNotDependOnModService_AndUsesStatusStore()
 	{
-		var adapter = GameAssemblyHost.Adapter.GetType("CasualtiesUnknownOnline.GameAdapter.GameAdapter", throwOnError: true);
+		var adapter = GameAssemblyHost.Adapter.GetType("CasualtiesUnknownOnline.GameAdapter.GameAdapter", throwOnError: true)!;
 		var constructor = adapter.GetConstructors(BindingFlags.Instance | BindingFlags.Public)
 			.SingleOrDefault()
 			?? throw new InvalidOperationException("GameAdapter has no public constructor.");

@@ -292,8 +292,8 @@ member.
 JSON is written with `System.Text.Json` (Runtime-owned package), UTF-8 without BOM, indented,
 keys in a stable order, floats round-trip safe. Enum-valued fields (an item location kind, a trap
 phase) are written as numbers; the format's own enumerations (cut kind, checksum policy) use their
-documented spellings. Compression is ZIP (deflate); no extra runtime package is needed because
-`System.IO.Compression` ships with net48.
+documented spellings. Compression is ZIP (deflate) via the .NET Standard 2.1
+`System.IO.Compression` APIs, provided at runtime by the game's Mono.
 
 ## 4. Cut phases
 
@@ -674,8 +674,8 @@ are then written onto that fresh copy. The seams are fixed and different on purp
 Verification boundary: the codec, the routing per row kind, the tables' caps and the replay
 lifecycle are machine-verified in the Runtime suites; the parts that read the live game tables
 (the keypad/geyser scans, the crack-sprite refresh) and the per-cell result of a replayed diff are
-verified in-game — an adapter-level reflection host can read the real game list but cannot run
-`GetBlock` (it calls a netstandard-2.1 API the test host lacks) or `Object.FindObjectsOfType`.
+verified in-game. A .NET 10 reflection host can read a managed game list but has no live world
+for `GetBlock` and no Unity scene for `Object.FindObjectsOfType`.
 
 ### 6.2 Version and build gating
 

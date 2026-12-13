@@ -30,6 +30,27 @@ not one of those six is a different surface, not a new tab.
   test switch: the first build interpolated the catalog's English titles, so the Chinese line
   carried "Medical treatment, wounds and the remote medical view" verbatim; the ids-and-keys split is the fix.
 - The window has no page for the console: the command surface is its own overlay, and the window does not duplicate it.
+- **A setting reads across its full row.** The window, quick panel and player menu keep the game's frame, type,
+  checkbox and dropdown arrow. Sections and settings sit on distinct neutral grey bands; text-only hints, spacing
+  and rows of buttons have no extra box. A paired slider's name and value use the same shade. The band takes no
+  clicks. `OnlineUiWindowLayout.RowShade` chooses the shade; `OnlineUiWindowRowView.ApplyBand` draws it behind
+  the row. The fill cannot be a tinted copy of the border: the [sprite reading](../../backlog/done/online-ui-art-and-controls-overhaul.md)
+  found that the body of `uiBlockNano` is "opaque BLACK".
+- The first frame of a different tab starts at its top. The shared scroll view keeps its position while the same
+  page updates; `OnlineUiWindowView.ApplyTabs` stops motion only when the selected tab id changes.
+- **Admin shows four permanent groups:** access and permissions, player interactions, run and layer settings,
+  death and respawn. Each header counts changed settings among the rows the reader can see. The comparison is
+  against a fresh install, never the previous lobby, the reader's local configuration or the fallback for a
+  malformed value. `Runtime/OnlineUi/OnlineUiHostRules.cs` uses `HostRuleSet.FromOptions(new HostRulesOptions(), new RespawnOptions())`
+  and compares numbers before rounding. If rounding would hide a difference, both views display the exact
+  value instead. Grouping does not reorder command completion.
+- The active host sees **Reset** only beside a changed rule. It writes that rule alone through the same
+  `HostRulesConfigEditor.TrySet` as an edit. For a numeric setting the button occupies a slot next to the
+  name. `OnlineUiRowModel.WithSettingAction` keeps the slider and field at stable indices when the button
+  appears, because `OnlineUiViewSource.Sync` rebuilds a slot whose control identity changes. Members see the
+  announced value and, when different, its default on a read-only grey band. Until the first announcement
+  `Plugin/OnlineUiAdminDrawer.cs` reads `ctx.AnnouncedRules.Current` and shows `admin.waiting` if absent.
+  PvP and auto-continue are marked inactive: `Runtime/Configuration/HostRulesOptions.cs` calls them reserved.
 - A page shows the facts it owns and offers the controls that apply to them; a control whose action does not apply is not
   offered rather than offered and refused.
 - The window's pointer handling never blocks the game's own input outside its own rect, and its own controls are reachable
@@ -52,7 +73,19 @@ not one of those six is a different surface, not a new tab.
   run" are the player's, not a console's: the first click arms, the second confirms with the thing named (kind · time · size,
   never a file name); the newest save point and the run in play are refused, and the refusal is shown on the status line.
   The library's verbs are `IWorldLibrary.TryDeleteBackup` / `TryDeleteWorld`; the repository resolves a save point by name
-  inside that world's own folder and a run by its validated id — a caller string never becomes a path.
+  inside that world's own folder and a run by its validated id — a caller string never becomes a path. The [delete rule](../../backlog/done/save-backups-overwhelm-the-archive.md)
+  says "the last save point and the newest one are refused". `WorldRepository.DeleteBackup` checks the current order
+  on disk even if the window was showing an older list.
+- The Worlds tab shows save points once, immediately under the expanded run. An archive row offers restore and,
+  except on the newest recovery copy, delete. Only one action
+  awaits confirmation: `OnlineUiWindowState.PendingWorldAction` identifies the operation, run and archive. Changing
+  the expanded run, reloading, leaving the tab or closing the window cancels it. `OnlineUiWorldsDrawer.ReadBackups`
+  reads sizes with the listing, not on each draw.
+- **Guests can browse local worlds and save points without writing to disk.** The window and `WorldLibraryService`
+  both use `IWorldLibrary.CanManage`: only hosts and offline players can change the Continue target or retention,
+  restore a save point, or delete a save point or run. Becoming a guest clears a pending confirmation. The restore
+  pump checks the role again and discards a queued request if it is no longer allowed. Guest listings and Continue
+  lookups skip `WorldCatalog`'s index repair; hosts and offline players keep the normal recovery path.
 - **A page's nested block steps in as a row fact, not as spaces in a label.** `OnlineUiRowModel.Indent` is the model's own
   field and the adapter draws it as one layout spacer at the head of the row's first line: a label takes the row's
   remaining width, so a label-as-spacer pushes the line's neighbours to the right edge (measured 2026-11-08 on the save
@@ -66,6 +99,7 @@ not one of those six is a different surface, not a new tab.
 |---|---|
 | a REQUIRED capability's patch did not install (a game update broke a vanilla system) | the Home page's red line: "CUO cannot start multiplayer: this game update broke {0}. Everything else in the game still runs.", naming the systems |
 | an action needs the host and this player is not the host | the control is absent or the answer names the missing permission |
+| a guest opens Worlds | `worlds.host_only`: "Only the host manages worlds; a guest never writes a world archive." |
 | the session ended while the window was open | the window reports the session's state |
 
 ## Who judges
@@ -87,4 +121,4 @@ Decision 228 (the window has no console page), decision 230 (CUO's own guard nev
 
 ## Gaps
 
-- The page list and each page's exact contents are not recorded here yet.
+- Visual checks of row contrast, Chinese/English text wrapping and native pointer targets require the running game.

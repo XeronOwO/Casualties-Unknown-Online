@@ -113,11 +113,8 @@ internal sealed class BlockBreakArbitration
 	/// </summary>
 	internal Verdict TryAccept(ulong sender, int cellX, int cellY, bool cellIsAir, bool generationVerified, ushort standingBlock, out ushort destroyedBlock, out IReadOnlyList<DropBound> buildingRows)
 	{
-		if (_recentBroken.TryGetValue((sender, cellX, cellY), out var recorded))
+		if (_recentBroken.Remove((sender, cellX, cellY), out var recorded))
 		{
-			// Consumed: TryGetValue + Remove rather than Remove(key, out value) —
-			// that overload is netstandard-2.1, and this tree targets net48.
-			_recentBroken.Remove((sender, cellX, cellY));
 			destroyedBlock = recorded.DestroyedBlock;
 			buildingRows = recorded.BuildingRows;
 			return Verdict.Fresh;

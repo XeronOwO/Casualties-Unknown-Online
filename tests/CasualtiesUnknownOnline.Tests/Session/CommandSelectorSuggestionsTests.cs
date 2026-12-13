@@ -39,6 +39,24 @@ public class CommandSelectorSuggestionsTests
 	}
 
 	[Fact]
+	public void AdditionalFilters_PreserveEarlierValuesAndOfferOnlyUnusedKeys()
+	{
+		var suggestions = CommandSelectorSuggestions.Suggest("@a[type=player,limit=1, ");
+		Assert.Equal(3, suggestions.Count);
+		Assert.Contains(suggestions, s => s.Text == "@a[type=player,limit=1, sort=" && s.DisplayText == "sort=" && s.ResetCycle);
+		Assert.DoesNotContain(suggestions, s => s.DisplayText is "type=" or "limit=");
+	}
+
+	[Fact]
+	public void ValidSecondFilter_OffersCloseAndContinue()
+	{
+		var suggestions = CommandSelectorSuggestions.Suggest("@a[type=player,sort=nearest");
+		Assert.Equal("@a[type=player,sort=nearest]", suggestions[0].Text);
+		Assert.Contains(suggestions, s => s.DisplayText == ",");
+		Assert.Empty(CommandSelectorSuggestions.Suggest("@a[type=player,limit=0"));
+	}
+
+	[Fact]
 	public void SortValueSuggestions_AreFullSelectorPrefixes()
 	{
 		var suggestions = CommandSelectorSuggestions.Suggest("@a[sort=n");

@@ -22,13 +22,13 @@ Mods → Mod Framework API → Multiplayer Runtime → Game Adapter → BepInEx 
 
 ## Build
 
-Requires .NET SDK (see [`AGENTS.md`](AGENTS.md)).
+Use the .NET 11 SDK and .NET 10 Desktop Runtime on Windows. Populate [the local references](references/README.md) before the first build.
 
 ```bash
 dotnet build CasualtiesUnknownOnline.slnx
 ```
 
-The game plugin targets `net48` for BepInEx 5 and the game's Mono runtime. Some test and acceptance projects target .NET 8. Use `tools/deploy.ps1` to deploy the plugin and `tools/package-release.ps1` to build the player ZIP.
+Game projects target `netstandard2.1` and run under BepInEx 5 on the game's own Mono runtime. Only the standalone tests and tools run on .NET 10. Players do not need the SDK. Use `tools/deploy.ps1` to deploy the plugin and `tools/package-release.ps1` to build the player ZIP.
 
 ## Install (players)
 

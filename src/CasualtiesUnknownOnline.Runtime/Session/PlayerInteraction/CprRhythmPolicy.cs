@@ -211,6 +211,5 @@ public static class CprRhythmPolicy
 	public static bool RestartsTheHeart(float pressureAfter, float pressureCeiling) =>
 		pressureAfter >= Math.Min(RestartPressure, pressureCeiling);
 
-	/// <summary>net48 has no <c>Math.Clamp</c>; the rule's own bounds are all [0, 1] fractions.</summary>
-	private static float Clamp01(float value) => value < 0f ? 0f : value > 1f ? 1f : value;
+	private static float Clamp01(float value) => Math.Clamp(value, 0f, 1f);
 }

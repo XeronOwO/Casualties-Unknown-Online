@@ -101,12 +101,10 @@ artifacts/                                     # 门禁与工具产物,不进 gi
   在任何 `CasualtiesUnknownOnline.*` 命名空间里，裸写 `Application` 会绑到它而不是 `UnityEngine.Application`，
   表现为 `CS0234: … does not contain 'persistentDataPath'`。在那些调用点给 Unity 类型起个别名
   （`using UnityApplication = UnityEngine.Application;`）。
-- 每个 `net48` 工程都要有自己的一份 `System.Runtime.CompilerServices.IsExternalInit` 垫片，
-  才能用 `init` 访问器和位置记录；没有它的工程用了 `record` 会报 `CS0518`，哪怕隔壁工程用的是同一个语言特性。
-- 在测试宿主里，方法体中出现 `Component.transform`、`GetComponent`、`Physics2D` 或 `AddComponent` 的方法必然抛
-  `SecurityException`；纯字段读是可测的。对游戏对象的访问要走被测的那道适配器（Game Adapter）接缝，不要写在测试方法里。
-- 测试工程不引用 Game Adapter，所以那里的编译问题可能被一次全绿的测试运行盖住：完整跑一遍 `dotnet build`
-  才是“整棵树能编译”的证据。
+- `netstandard2.1` 工程要用 `init` 访问器或位置记录，得在本工程补上内部类型
+  `System.Runtime.CompilerServices.IsExternalInit`，否则会报 `CS0518`。独立的 .NET 10 工程自带这个类型，无需补充。
+- .NET 10 测试宿主可以反射 Game Adapter、读取托管字段，但不能执行 Unity 的 `Component.transform`、
+  `GetComponent`、`Physics2D` 或 `AddComponent` 等原生操作。这些操作留在适配器里，实际效果进游戏验证。
 
 ## 怎么确认成了
 

@@ -57,7 +57,7 @@ internal sealed class SaveSalvagePass(ILogger log)
 		JsonDocument document;
 		try
 		{
-			document = JsonDocument.Parse(file.Bytes);
+			document = SaveArchiveJson.Parse(file.Bytes);
 		}
 		catch (JsonException ex)
 		{

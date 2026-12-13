@@ -54,7 +54,13 @@ internal static class PlayerCameraHandleWhileDraggingPatch
 			return true;
 		}
 
-		if (RemoteBackpackView.ClosingBody is { } closing)
+		if (__instance.radialOpen)
+		{
+			// A quick second Tab opens the local ring before the remote shrink animation has finished.
+			RemoteBackpackView.EndCloseAnchor();
+			__instance.radialCircle.enabled = true;
+		}
+		else if (RemoteBackpackView.ClosingBody is { } closing)
 		{
 			AnchorRadialToTheFocusedClone(__instance, closing);
 
@@ -64,10 +70,6 @@ internal static class PlayerCameraHandleWhileDraggingPatch
 			{
 				RemoteBackpackView.EndCloseAnchor();
 			}
-		}
-		else if (__instance.radialOpen)
-		{
-			__instance.radialCircle.enabled = true;
 		}
 
 		__state = SnapshotFavourites(uiCasts);
@@ -239,8 +241,7 @@ internal static class PlayerCameraHandleWhileDraggingPatch
 	/// <summary>
 	/// The game anchors the radial menu to the local body; with a remote backpack
 	/// open the ring belongs to the focused clone, so the menu follows that clone's
-	/// screen position and the use/wear circle stays hidden. The native body still
-	/// runs and still colours that circle — only where it sits is CUO's.
+	/// screen position within the viewport. The native body still paints the use/wear circle.
 	/// </summary>
 	private static void AnchorRadialToTheFocusedClone(PlayerCamera camera, Body focused) =>
 		RemoteBackpackView.AnchorRadialToFocus(camera, focused);

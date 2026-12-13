@@ -295,7 +295,7 @@ internal static partial class Program
 	/// The row's own log mark, kept for the failure artefact. The row writes it right after it marks
 	/// both logs; a row that never marked has no entry, which the saver reports as unknown.
 	/// </summary>
-	private static readonly Dictionary<string, (long Host, long Member)> RowLogMarks = new(StringComparer.Ordinal);
+	private static readonly Dictionary<string, (long Host, long Member)> RowLogMarks = [with(StringComparer.Ordinal)];
 
 	private static Task TrySaveFailureLogsAsync(
 		SessionDriver session,
@@ -569,7 +569,7 @@ internal static partial class Program
 				connect.Elapsed.TotalMilliseconds,
 				setup,
 				caseMs,
-				context?.Readings ?? new Dictionary<string, string>(StringComparer.Ordinal),
+				context?.Readings ?? [with(StringComparer.Ordinal)],
 				context?.Notes ?? [],
 				hostLogs,
 				memberLogs,
@@ -801,7 +801,7 @@ internal sealed class CaseContext(Options options, string outputDirectory, Drive
 
 	public List<string> Notes { get; } = [];
 
-	public Dictionary<string, string> Readings { get; } = new(StringComparer.Ordinal);
+	public Dictionary<string, string> Readings { get; } = [with(StringComparer.Ordinal)];
 
 	public string MemberId =>
 		_memberId ?? throw new InvalidOperationException("the case needs --member (the id the host shows for the member)");
@@ -1123,8 +1123,9 @@ internal abstract class AcceptanceCase
 	/// one place so the list is auditable; a row overrides <see cref="LeavesTheRunChanged"/> when it
 	/// changes the run for a different reason.
 	/// </summary>
-	private static readonly HashSet<string> RunChangingRows = new(StringComparer.Ordinal)
-	{
+	private static readonly HashSet<string> RunChangingRows =
+	[
+		with(StringComparer.Ordinal),
 		"save-continue",
 		"save-write-interrupted",
 		"save-continue-reentry",
@@ -1138,7 +1139,7 @@ internal abstract class AcceptanceCase
 		"role-clearing",
 		"last-layer-gate",
 		"layer-panel",
-	};
+	];
 
 	/// <summary>
 	/// What the case costs the suite. <see cref="CaseCost.InRun"/> cases verify inside one world and

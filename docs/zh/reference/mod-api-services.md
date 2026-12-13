@@ -130,6 +130,10 @@ if (context.NativeApi.CanAccess)
 - **新增一个操作**：代价是在 `IModNativeApi` 上加一个类型化方法、在运行时到 Game Adapter 的接缝上补上对应的那一条、在 `ModNativeApiOperations` 里加一个常量，并让 Game Adapter 的 `IsRegistered` 认得这个 id —— 最后这一条是 `CanInvoke` 说实话的前提。这是刻意的 —— 让一个操作出现在模组作者面前的是那份被审阅过的契约形状，不是一个字符串；在新签名被审阅并记进 `docs/contracts/abstractions-api-baseline.txt` 之前，契约门禁会一直红着。
 - **策略边界**：第一片刻意只读。写入／原生变更类操作要等到有具体消费者、且它的同步与权威边界设计出来之后才注册 —— 这就是那道逃生口策略的明示决定：只开精选白名单，永不开放反射。
 
+## 控制台参数补全
+
+`IArgumentCompleter` 为一个参数返回一组 `CommandCompletion` 候选。默认情况下，Tab 在这组候选里循环。如果某个候选会引出一组新选项，例如复合参数中的键，就为它设置 `ResetCycle = true`（实验性）。下一次查询时，`ICompletionContext.Partial` 就是刚插入的前缀。完整示例见[写一条控制台命令](../how-to/write-console-commands.md)。
+
 ## 资源补全
 
 `IModResourceCompletion`（`context.ResourceCompletion`）让模组为控制台的资源位置参数（`CommandArgumentKind.ResourceLocation`）注册自己的补全阶段。它是控制台补全扩展点在模组接口面上的化身：一个阶段收到 `ResourceLocationEntry`（规范 id、内容类别，以及归属来源的显示名），只回答一个问题 —— 这条条目匹配这个前缀吗？

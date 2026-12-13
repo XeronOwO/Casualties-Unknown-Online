@@ -4,7 +4,7 @@ The design corpus was audited against tickets (`README.md`) and then against the
 is the other axis of that second audit: the CODE is walked block by block, so nothing is missed by only reading the pages.
 
 A **block** is one directory of production code (a project root, or a subdirectory; `Runtime/Session` and
-`GameState/Domains` are split one level deeper because they are the largest areas), giving 77 blocks over 2,550 files. Every
+`GameState/Domains` are split one level deeper because they are the largest areas). Every
 `src/**/*.cs` file outside an `obj/` directory belongs to exactly one block, and `CodeSweepCoverageGateTests` fails when a
 file matches no block, when a block's declared count is wrong, or when a status is not one of the three below — so this table
 cannot drift away from the tree.
@@ -65,21 +65,21 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Configuration` | 17 | read |
 | `CasualtiesUnknownOnline.Runtime/Data` | 18 | read |
 | `CasualtiesUnknownOnline.Runtime/Diagnostics` | 3 | read |
-| `CasualtiesUnknownOnline.Runtime/GameAdapter` | 57 | read |
+| `CasualtiesUnknownOnline.Runtime/GameAdapter` | 58 | read |
 | `CasualtiesUnknownOnline.Runtime/Localization` | 4 | read |
 | `CasualtiesUnknownOnline.Runtime/Logging` | 3 | read |
 | `CasualtiesUnknownOnline.Runtime/Networking` | 16 | read |
-| `CasualtiesUnknownOnline.Runtime/OnlineUi` | 55 | read |
+| `CasualtiesUnknownOnline.Runtime/OnlineUi` | 57 | read |
 | `CasualtiesUnknownOnline.Runtime/Patching` | 3 | read |
-| `CasualtiesUnknownOnline.Runtime/Persistence` | 66 | read |
+| `CasualtiesUnknownOnline.Runtime/Persistence` | 67 | read |
 | `CasualtiesUnknownOnline.Runtime/Protocol` | 11 | read |
 | `CasualtiesUnknownOnline.Runtime/Protocol/Messages` | 165 | read |
 | `CasualtiesUnknownOnline.Runtime/Session` | 52 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/AdaptiveSync` | 12 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/CharacterData` | 45 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Chat` | 4 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/Commands` | 80 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/Content` | 7 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/Commands` | 86 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/Content` | 8 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/EntitySync` | 46 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/HandlerContexts` | 24 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Handlers` | 117 | read |
@@ -92,7 +92,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction` | 141 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/ProjectionHealth` | 4 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Tutorial` | 2 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/World` | 132 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/World` | 133 | read |
 | `CasualtiesUnknownOnline.Runtime/Steam` | 5 | read |
 | `CasualtiesUnknownOnline.Runtime/Time` | 2 | read |
 | `CasualtiesUnknownOnline.Runtime/World` | 1 | read |

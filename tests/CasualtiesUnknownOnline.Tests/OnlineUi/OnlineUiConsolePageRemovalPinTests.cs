@@ -285,12 +285,21 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 	/// </summary>
 	private static readonly string[] ExpectedUiKeys =
 	[
+		"console.activity.draw",
+		"console.activity.drink",
+		"console.activity.empty",
+		"console.activity.heal",
+		"console.activity.returned",
+		"console.activity.topical",
+		"console.activity.transfer",
+		"console.activity.wear",
 		"console.answer.deaths.host_only",
 		"console.answer.deaths.no_report",
 		"console.answer.deaths.other",
 		"console.answer.deaths.self",
 		"console.answer.session_facts",
 		"console.chat.not_sent",
+		"console.chat.self",
 		"console.cmd.ban.desc",
 		"console.cmd.ban.usage",
 		"console.cmd.clear.desc",
@@ -311,6 +320,8 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		"console.cmd.heal.usage",
 		"console.cmd.help.desc",
 		"console.cmd.help.usage",
+		"console.cmd.history.desc",
+		"console.cmd.history.usage",
 		"console.cmd.kick.desc",
 		"console.cmd.kick.usage",
 		"console.cmd.kill.desc",
@@ -340,12 +351,19 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		"console.hint.no_match",
 		"console.hint.unknown_command",
 		"console.hint.usage",
+		"console.history.cleared",
+		"console.history.empty",
+		"console.history.write_failed",
 		"console.overlay.empty",
 		"console.ready",
 		"console.session_ended",
 		"console.suggest.banned_steamid",
 		"console.suggest.banned_steamid_hex",
 		"console.suggest.body_slot",
+		"console.suggest.data.get",
+		"console.suggest.data.merge",
+		"console.suggest.data.modify",
+		"console.suggest.data.remove",
 		"console.suggest.filter_by",
 		"console.suggest.gamemode_value",
 		"console.suggest.item_state",
@@ -364,10 +382,17 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 		"console.suggest.resource",
 		"console.suggest.rule_current",
 		"console.suggest.rule_value",
+		"console.suggest.selector.all",
+		"console.suggest.selector.entities",
+		"console.suggest.selector.nearest",
+		"console.suggest.selector.random",
+		"console.suggest.selector.self",
 		"console.suggest.steamid",
 		"console.suggest.steamid_hex",
 		"console.suggest.summon_position",
 		"console.suggest.value",
+		"console.tab.activity",
+		"console.tab.chat",
 		"tab.admin",
 		"tab.home",
 		"tab.network",
@@ -428,10 +453,12 @@ public sealed class OnlineUiConsolePageRemovalPinTests
 	private static string[] ReferencedUiKeys(string referencedSource)
 	{
 		var flattened = Flatten(referencedSource);
+		var activity = Regex.Match(flattened, @"\bstring ActivityKey\(GameEvent entry\)\s*\{(?<body>.*?)\};", RegexOptions.Singleline);
 		return
 		[
 			.. AnswerWithKeyPattern.Matches(flattened).Cast<Match>().Select(match => match.Groups[1].Value)
 				.Concat(ReferencedKeyPattern.Matches(flattened).Cast<Match>().Select(match => match.Groups[1].Value))
+				.Concat(Regex.Matches(activity.Groups["body"].Value, @"""(console\.activity\.\w+)""").Cast<Match>().Select(match => match.Groups[1].Value))
 				.Distinct()
 				.OrderBy(key => key, StringComparer.Ordinal),
 		];

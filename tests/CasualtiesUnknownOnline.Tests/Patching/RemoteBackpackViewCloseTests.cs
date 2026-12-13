@@ -1,6 +1,6 @@
 using System;
 using System.Reflection;
-using System.Runtime.Serialization;
+using System.Runtime.CompilerServices;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Patching;
@@ -26,7 +26,7 @@ public class RemoteBackpackViewCloseTests
 			throwOnError: true)!;
 		var cameraType = GameAssemblyHost.Game.GetType("PlayerCamera", throwOnError: true)!;
 
-		var camera = FormatterServices.GetUninitializedObject(cameraType);
+		var camera = RuntimeHelpers.GetUninitializedObject(cameraType);
 		var mainField = cameraType.GetField("main", BindingFlags.Public | BindingFlags.Static)
 			?? throw new InvalidOperationException("PlayerCamera.main not found.");
 		var radialField = cameraType.GetField("radialOpen", BindingFlags.Public | BindingFlags.Instance)

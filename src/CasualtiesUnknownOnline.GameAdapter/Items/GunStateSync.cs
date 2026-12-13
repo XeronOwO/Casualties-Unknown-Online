@@ -23,7 +23,7 @@ internal sealed class GunStateSync(ItemUseSync itemUseSync, ILogger<GunStateSync
 {
 	private readonly ItemUseSync _itemUseSync = itemUseSync;
 	private readonly ILogger<GunStateSync> _log = log;
-	private readonly ConditionalWeakTable<GunScript, Snapshot> _last = new();
+	private readonly ConditionalWeakTable<GunScript, Snapshot> _last = [];
 
 	/// <summary>
 	/// Called by the GunScript patches after any native gun-state transition

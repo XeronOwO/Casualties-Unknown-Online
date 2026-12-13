@@ -22,6 +22,12 @@ docs/                                      # architecture, decisions, backlog, f
 AGENTS.local.md                            # gitignored local notes; never commit
 ```
 
+**Targets and dependencies.** Use the .NET 11 SDK. `src/` targets `netstandard2.1` for
+BepInEx 5 on the game's Mono, including the in-process acceptance driver. Tests and tools target
+`net10.0` (`net10.0-windows` for the acceptance host). The SDK provides .NET Standard references;
+NuGet supplies HarmonyX `2.9.0` at compile time and BepInEx supplies it in-game. `Microsoft.Extensions`
+stays at `3.1.32` for shared mod contracts. See [local references](../../references/README.md).
+
 **Project direction (declared, gate-enforced).** `GameState`, `Protocol` and `Abstractions` are the
 bottom and reference no other project; `Application` is the only path up from the kernel and may
 reference `GameState` and `Protocol` only; the `Runtime` reaches the kernel through `Application`
@@ -210,9 +216,7 @@ plug-in or in its own mod, apply the four-layer rule in
   `logMessageReceived`) at the Unity call sites. Alias the Unity type under a non-colliding name
   (`using UnityApplication = UnityEngine.Application;`) and update those call sites; `Plugin.cs` is
   the file that carries it today.
-- Each net48 project needs its OWN `System.Runtime.CompilerServices.IsExternalInit` shim for
-  `init`-only accessors and positional records (`GameState`, `Runtime` and `Application` each carry
-  one). A new project that uses a `record`/`init` without it fails with `CS0518: predefined type
-  'System.Runtime.CompilerServices.IsExternalInit' is not defined` even though a sibling project uses
-  the same language feature.
+- A `netstandard2.1` project using `init` or positional records needs a project-local internal
+  `System.Runtime.CompilerServices.IsExternalInit` shim to avoid `CS0518`. Do not add it to the
+  standalone .NET 10 projects.
 

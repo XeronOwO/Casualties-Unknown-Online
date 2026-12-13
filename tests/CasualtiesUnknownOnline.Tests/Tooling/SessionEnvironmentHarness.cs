@@ -43,8 +43,7 @@ internal static class SessionEnvironmentHarness
 
 	/// <summary>
 	/// Finds the host project above the test output and makes sure its executable exists (builds once when
-	/// the developer has not built it). The host is net8 and the tests are net48, so it is always a child
-	/// process, never a reference.
+	/// the developer has not built it). The Windows-only host runs as a separate process.
 	/// </summary>
 	private static string FindHostExecutable()
 	{
@@ -75,7 +74,7 @@ internal static class SessionEnvironmentHarness
 	{
 		foreach (var configuration in new[] { "Debug", "Release" })
 		{
-			var candidate = Path.Combine(projectDirectory, "bin", configuration, "net8.0-windows", "CasualtiesUnknownOnline.AcceptanceHost.exe");
+			var candidate = Path.Combine(projectDirectory, "bin", configuration, "net10.0-windows", "CasualtiesUnknownOnline.AcceptanceHost.exe");
 			if (File.Exists(candidate))
 			{
 				return candidate;

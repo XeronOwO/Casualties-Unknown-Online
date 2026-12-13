@@ -5,6 +5,7 @@ using CasualtiesUnknownOnline.GameAdapter;
 using AdapterType = CasualtiesUnknownOnline.GameAdapter.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Diagnostics;
+using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -316,6 +317,9 @@ internal static class PluginDependencyRegistrar
 		}
 
 		var profileDirectory = Path.Combine(configDirectory, "CasualtiesUnknownOnline.Profiles");
+		services.AddSingleton(p => new ConsoleHistoryFile(
+			Path.Combine(configDirectory, "CasualtiesUnknownOnline.command-history.txt"),
+			p.GetRequiredService<ILogger<ConsoleHistoryFile>>()));
 		services.AddSingleton(p => new ConfigurationProfileStore(
 			config,
 			profileDirectory,

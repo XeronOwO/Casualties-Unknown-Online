@@ -5,11 +5,8 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// <summary>
 /// The displayed backpack's centre is the USE/WEAR target (user ruling 2026-10-23). The hit test is the native
 /// GEOMETRY — the guard the game's own <c>PlayerCamera.TryPerformRadialAction</c> applies to the pointer: the ring
-/// has finished opening and the pointer is inside the centre circle. The native hit TAG cannot be the gate here:
-/// CUO's remote view hides the tagged graphic (<c>RemoteBackpackView.AnchorRadialToFocus</c> disables
-/// <c>radialCircle</c>), so a UI raycast can never reach it while a displayed backpack is open — the very context
-/// this test exists for. The disabled component's transform and rect are still live, and the native centre TEXT
-/// (<c>radialText</c>, "drag here to use") stays visible, which is the affordance the player reads.
+/// has finished opening and the pointer is inside the centre circle. The visible graphic is not a hit test:
+/// its rectangular raycast bounds also include the corners outside the circle.
 /// </summary>
 internal static class DragUseCenter
 {

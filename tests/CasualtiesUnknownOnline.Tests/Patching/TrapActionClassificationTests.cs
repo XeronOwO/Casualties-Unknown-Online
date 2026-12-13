@@ -1,6 +1,6 @@
 using System;
 using System.Reflection;
-using System.Runtime.Serialization;
+using System.Runtime.CompilerServices;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Xunit;
 
@@ -56,6 +56,31 @@ public sealed class TrapActionClassificationTests
 	public void HeatAction_OnACopyWithNoHeater_AnswersNotApplicable() =>
 		Assert.Equal(TrapActionOutcome.NotApplicable, InvokeAction("ApplyHeat", "LifepodController", (byte)1));
 
+	[Theory]
+	[InlineData(false, 0)]
+	[InlineData(true, 1)]
+	public void MedStation_AlwaysRestoresSpentAppearance_OnlyLiveTriggerSoundsAndHeals(bool liveEvent, int expectedEffects)
+	{
+		var type = GameAssemblyHost.Game.GetType("MedStationScript", throwOnError: true)!;
+		var station = RuntimeHelpers.GetUninitializedObject(type);
+		var didHeal = type.GetField("didHeal", BindingFlags.Instance | BindingFlags.NonPublic)!;
+		var consume = FindAction("ConsumeMedStation");
+		var appearances = 0;
+		var effects = 0;
+		// Drive the real station latch, substituting only the two Unity-bound callbacks.
+		Action<object> backgroundify = _ => appearances++;
+		Action<object> soundAndHeal = _ => effects++;
+		TrapActionOutcome Apply(bool live) =>
+			(TrapActionOutcome)consume.Invoke(null, [station, live, backgroundify, soundAndHeal])!;
+
+		Assert.Equal(TrapActionOutcome.Applied, Apply(liveEvent));
+		Assert.True((bool)didHeal.GetValue(station)!);
+		Assert.Equal(TrapActionOutcome.AlreadyInState, Apply(true));
+		Assert.Equal(TrapActionOutcome.AlreadyInState, Apply(false));
+		Assert.Equal(1, appearances);
+		Assert.Equal(expectedEffects, effects);
+	}
+
 	/// <summary>The EMP and shy rows name their effect's <c>activated</c> latch — the
 	/// trigger patches observe exactly that rise (<c>TrapCrystalPatch.EmpTryEMPPostfix</c>,
 	/// <c>ShyTouchedPrefix/Postfix</c>) — and a crystal whose rolled effect list carries
@@ -101,7 +126,7 @@ public sealed class TrapActionClassificationTests
 
 		return (TrapActionOutcome)target!.Invoke(
 			null,
-			[FormatterServices.GetUninitializedObject(behaviour!), effectTypeName])!;
+			[RuntimeHelpers.GetUninitializedObject(behaviour!), effectTypeName])!;
 	}
 
 	/// <summary>
@@ -120,7 +145,7 @@ public sealed class TrapActionClassificationTests
 
 		var target = FindAction(method);
 		var args = new object[extraArgs.Length + 1];
-		args[0] = FormatterServices.GetUninitializedObject(componentType!);
+		args[0] = RuntimeHelpers.GetUninitializedObject(componentType!);
 		extraArgs.CopyTo(args, 1);
 		return (TrapActionOutcome)target.Invoke(null, args)!;
 	}

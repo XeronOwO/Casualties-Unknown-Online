@@ -119,37 +119,19 @@ public class ItemStateCompletionTests
 	}
 
 	[Fact]
-	public void SetCompletion_WalksTheRootExactlyAsMergeDoes()
+	public void SetIsAModifyOperation_NotAStandaloneVerb()
 	{
-		// /data set writes the whole state, so its value completes against the root: before this the verb was missing from the state
-		// source, which left one of the three write verbs typed blind.
 		var (host, _) = CreateSession();
-		var battery = new CharacterItemMsg
-		{
-			InstanceId = Battery,
-			ItemId = FakeItemState.LargeBattery,
-			SlotIndex = 1,
-			Condition = 1f,
-			Components =
-			[
-				new ComponentStateMsg
-				{
-					TypeName = FakeItemState.BatteryItem,
-					Fields =
-					[
-						new ComponentFieldMsg { Name = FakeItemState.Charge, Kind = 1, FloatValue = 0.75f },
-						new ComponentFieldMsg { Name = FakeItemState.On, Kind = 3, BoolValue = true },
-					],
-				},
-			],
-		};
+		var battery = FakeItemState.Definition(FakeItemState.LargeBattery)!;
+		battery.InstanceId = Battery;
+		battery.SlotIndex = 1;
 		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
 		Assert.True(kernel.TrySpawnCarried(HostId, battery.InstanceId, battery.ItemId, battery, out _, out _));
 
 		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
-		var suggestions = completion.Suggest($"/data set id {Battery} {{Components:{{BatteryItem:{{cha");
-
-		Assert.Contains(suggestions, candidate => candidate.Text == "{Components:{BatteryItem:{charge:");
+		Assert.Empty(completion.Suggest($"/data set id {Battery} {{Components:{{BatteryItem:{{cha"));
+		Assert.Contains(completion.Suggest($"/data modify id {Battery} Components.BatteryItem set {{cha"), candidate => candidate.Text == "{charge:");
+		Assert.Contains(completion.Suggest($"/data get id {Battery} Components.Batt"), candidate => candidate.Text == "Components.BatteryItem");
 	}
 
 	[Fact]
@@ -233,8 +215,7 @@ public class ItemStateCompletionTests
 		Assert.Equal("cu:waterbottle{", namespaced.Text);
 
 		var afterTheId = completion.Suggest("/give @p waterbottle ");
-		var opened = Assert.Single(afterTheId, candidate => candidate.Text == "{");
-		Assert.True(opened.Verbatim, "the brace is inserted as typed");
+		Assert.DoesNotContain(afterTheId, candidate => candidate.Text == "{");
 		Assert.Contains(afterTheId, candidate => candidate.Text == "slot");
 	}
 

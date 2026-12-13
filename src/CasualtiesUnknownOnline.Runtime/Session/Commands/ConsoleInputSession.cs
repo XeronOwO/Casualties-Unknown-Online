@@ -4,33 +4,19 @@ using System.Linq;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
-/// <summary>
-/// The Unity-independent input state machine for the in-game command console.
-/// It owns open/close, history navigation, completion cycling, submission and
-/// undo/redo; text/cursor/selection editing is delegated to
-/// <see cref="ConsoleInputEditor"/>.
-/// </summary>
-public sealed class ConsoleInputSession(ICommandControl control, ICommandCompletionSource completion)
+/// <summary>Local editing, submitted history and the one suggestion list shared by keys and pointer.</summary>
+public sealed class ConsoleInputSession(ICommandControl control, ICommandCompletionSource completion, ConsoleHistory? history = null)
 {
-	private const string OpenPrefix = "/";
-
-	private readonly ICommandControl _control = control;
-	private readonly ICommandCompletionSource _completion = completion;
 	private readonly ConsoleInputEditor _editor = new();
 	private readonly ConsoleEditHistory _editHistory = new();
-	private readonly List<string> _history = [];
-
-	private bool _open;
-	private string _draft = "";
+	private readonly ConsoleHistory _history = history ?? new ConsoleHistory();
+	private (string Text, int Cursor) _draft;
 	private int _historyIndex = -1;
+	private IReadOnlyList<CommandSuggestion> _cycle = [];
+	private (string Text, int Cursor) _cycleOrigin;
+	private bool _preview;
 
-	// True while the input shows a line reached with the history keys: the live list stays out of the way,
-	// so the next arrow walks history instead of a list the player never asked for (2026-11-08).
-	private bool _historyJump;
-	private IReadOnlyList<CommandSuggestion> _completionCandidates = [];
-	private int _completionIndex = -1;
-
-	public bool IsOpen => _open;
+	public bool IsOpen { get; private set; }
 
 	public string Input => _editor.Input;
 
@@ -44,351 +30,151 @@ public sealed class ConsoleInputSession(ICommandControl control, ICommandComplet
 
 	public string SelectedText => _editor.SelectedText;
 
-	public IReadOnlyList<CommandSuggestion> CompletionSuggestions => _completionCandidates;
-
-	/// <summary>The Minecraft-style live suggestion view: recomputed from the
-	/// current input every access, independent of the Tab-cycling candidate
-	/// list. The overlay shows this list while typing so pressing `/` or a
-	/// command prefix immediately presents candidates without requiring Tab.</summary>
-	public IReadOnlyList<CommandSuggestion> LiveSuggestions => _open
-		? _completion.Suggest(_editor.Input)
-		: [];
-
-	/// <summary>The list the overlay draws and the arrows walk: the explicit completion list, never the live
-	/// list a history line would produce — otherwise a history jump puts a list under the arrows (2026-11-08).</summary>
-	public IReadOnlyList<CommandSuggestion> DisplaySuggestions => _historyJump
-		? []
-		: _completionCandidates.Count > 0
-			? _completionCandidates
-			: LiveSuggestions;
-
-	/// <summary>Which row of <see cref="DisplaySuggestions"/> the keys are on, or <c>-1</c> when nothing is selected yet.</summary>
-	public int SelectedSuggestionIndex => _completionCandidates.Count > 0 ? _completionIndex : -1;
-
-	/// <summary>
-	/// Moves the highlight inside the drawn list and previews the highlighted candidate in the field. The first move ADOPTS the list that is already on screen,
-	/// so the arrows never start a cycle over a set the player was not looking at; a move wraps at both ends.
-	/// </summary>
-	public bool MoveSelection(int delta)
-	{
-		if (!_open)
-		{
-			return false;
-		}
-
-		var drawn = DisplaySuggestions;
-		if (drawn.Count == 0)
-		{
-			return false;
-		}
-
-		if (_completionCandidates.Count == 0)
-		{
-			CaptureUndo();
-			_completionCandidates = [.. drawn];
-			_completionIndex = 0;
-		}
-		else
-		{
-			var count = _completionCandidates.Count;
-			_completionIndex = ((_completionIndex + delta) % count + count) % count;
-		}
-
-		var chosen = _completionCandidates[_completionIndex];
-		var completed = ReplaceCurrentToken(_editor.Input, _editor.Cursor, chosen.Text, chosen.Verbatim);
-		_editor.SetInput(completed, completed.Length);
-		return true;
-	}
-
-	public IReadOnlyList<string> CompletionCandidates => [.. _completionCandidates.Select(c => c.Text)];
-
-	public CommandHint? Hint => _open ? _completion.GetHint(_editor.Input) : null;
-
-	public IReadOnlyList<string> History => _history;
+	public IReadOnlyList<string> History => _history.Entries;
 
 	public bool CanUndo => _editHistory.CanUndo;
 
 	public bool CanRedo => _editHistory.CanRedo;
 
-	/// <summary>
-	/// Open the input. <paramref name="plainChat"/> opens it EMPTY for ordinary chat instead of pre-filling the
-	/// command prefix, which is the only difference between the two openers: a line that begins with the prefix
-	/// is still a command, so the mode decides what is typed FOR the player, never what the surface can do.
-	/// </summary>
+	public IReadOnlyList<CommandSuggestion> CompletionSuggestions => _cycle;
+
+	public IReadOnlyList<string> CompletionCandidates => [.. _cycle.Select(c => c.Text)];
+
+	public int SelectedSuggestionIndex { get; private set; } = -1;
+
+	private string Prefix => Input.Substring(0, Cursor);
+
+	public IReadOnlyList<CommandSuggestion> LiveSuggestions => IsOpen ? completion.Suggest(Prefix) : [];
+
+	// A recalled command must not steal the next history arrow. Tab or an edit resumes completion.
+	public IReadOnlyList<CommandSuggestion> DisplaySuggestions => _historyIndex >= 0 || HasSelection
+		? [] : _cycle.Count > 0 ? _cycle : LiveSuggestions;
+
+	public CommandHint? Hint => IsOpen && !HasSelection && _historyIndex < 0 ? completion.GetHint(Prefix) : null;
+
 	public void Open(bool plainChat = false)
 	{
-		if (_open)
+		if (IsOpen)
 		{
 			return;
 		}
 
-		_open = true;
-		_editor.SetInput(plainChat ? string.Empty : OpenPrefix);
-		_historyIndex = -1;
-		_historyJump = false;
-		_draft = "";
-		ClearUndoRedo();
-		ResetCompletions();
+		IsOpen = true;
+		SetInput(plainChat ? string.Empty : "/");
 	}
 
 	public void Close()
 	{
-		if (!_open)
-		{
-			return;
-		}
-
-		_open = false;
-		_editor.SetInput("");
-		_historyIndex = -1;
-		_historyJump = false;
-		_draft = "";
-		ClearUndoRedo();
-		ResetCompletions();
+		IsOpen = false;
+		SetInput("");
+		_editHistory.Clear();
 	}
 
 	public void SetInput(string value, int? cursor = null)
 	{
 		_editor.SetInput(value, cursor);
-		_historyJump = false;
+		_historyIndex = -1;
+		_draft = default;
 		ResetCompletions();
 	}
 
-	public void SetCursor(int position)
-	{
-		if (_open)
-		{
-			_editor.SetCursor(position);
-		}
-	}
+	public void SetCursor(int position) => Navigate(() => _editor.SetCursor(position));
 
-	public void SelectAll()
-	{
-		if (_open)
-		{
-			_editor.SelectAll();
-		}
-	}
+	public void SelectAll() => Navigate(_editor.SelectAll);
 
-	public void SetSelection(int start, int end)
-	{
-		if (_open)
-		{
-			_editor.SetSelection(start, end);
-		}
-	}
+	public void SetSelection(int start, int end) => Navigate(() => _editor.SetSelection(start, end));
 
-	public bool DeleteSelection()
-	{
-		if (!_open)
-		{
-			return false;
-		}
+	public void MoveCursorLeft(bool extendSelection = false) => Navigate(() => _editor.MoveCursorLeft(extendSelection));
 
-		var deleted = _editor.DeleteSelection();
-		if (deleted)
+	public void MoveCursorRight(bool extendSelection = false) => Navigate(() => _editor.MoveCursorRight(extendSelection));
+
+	public void MoveWordLeft() => Navigate(_editor.MoveWordLeft);
+
+	public void MoveWordRight() => Navigate(_editor.MoveWordRight);
+
+	public void MoveHome(bool extendSelection = false) => Navigate(() => _editor.MoveHome(extendSelection));
+
+	public void MoveEnd(bool extendSelection = false) => Navigate(() => _editor.MoveEnd(extendSelection));
+
+	private void Navigate(Action move)
+	{
+		if (IsOpen)
 		{
+			move();
 			ResetCompletions();
 		}
-
-		return deleted;
 	}
 
 	public void InsertChar(char c)
 	{
-		if (!_open || char.IsControl(c))
+		if (IsOpen && !char.IsControl(c))
 		{
-			return;
+			BeginEdit();
+			_editor.InsertChar(c);
 		}
-
-		_historyJump = false;
-
-		CaptureUndo();
-		_editor.InsertChar(c);
-		ResetCompletions();
 	}
 
 	public void InsertText(string text)
 	{
-		if (!_open || string.IsNullOrEmpty(text))
+		if (!IsOpen || string.IsNullOrEmpty(text))
 		{
 			return;
 		}
 
-		CaptureUndo();
-		_editor.InsertText(text);
+		// Paste stays a single editable line; clipboard line breaks never become extra submissions.
+		var singleLine = text.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ').Replace('\t', ' ');
+		BeginEdit();
+		_editor.InsertText(singleLine);
+	}
+
+	public bool DeleteSelection() => DeleteIf(HasSelection, _editor.DeleteSelection);
+
+	public bool Backspace() => DeleteIf(HasSelection || Cursor > 0, _editor.Backspace);
+
+	public bool Delete() => DeleteIf(HasSelection || Cursor < Input.Length, _editor.Delete);
+
+	public bool BackspaceWord() => DeleteIf(HasSelection || Cursor > 0, _editor.BackspaceWord);
+
+	public bool DeleteWord() => DeleteIf(HasSelection || Cursor < Input.Length, _editor.DeleteWord);
+
+	private bool DeleteIf(bool possible, Func<bool> delete)
+	{
+		if (!IsOpen || !possible)
+		{
+			return false;
+		}
+
+		BeginEdit();
+		return delete();
+	}
+
+	private void BeginEdit()
+	{
+		_editHistory.Capture(Input, Cursor);
+		_historyIndex = -1;
 		ResetCompletions();
 	}
 
-	public bool Backspace()
-	{
-		if (!_open)
-		{
-			return false;
-		}
-
-		CaptureUndo();
-		var changed = _editor.Backspace();
-		if (changed)
-		{
-			ResetCompletions();
-		}
-
-		return changed;
-	}
-
-	public bool Delete()
-	{
-		if (!_open)
-		{
-			return false;
-		}
-
-		CaptureUndo();
-		var changed = _editor.Delete();
-		if (changed)
-		{
-			ResetCompletions();
-		}
-
-		return changed;
-	}
-
-	public void MoveCursorLeft(bool extendSelection = false)
-	{
-		if (_open)
-		{
-			_editor.MoveCursorLeft(extendSelection);
-		}
-	}
-
-	public void MoveCursorRight(bool extendSelection = false)
-	{
-		if (_open)
-		{
-			_editor.MoveCursorRight(extendSelection);
-		}
-	}
-
-	public void MoveWordLeft()
-	{
-		if (_open)
-		{
-			_editor.MoveWordLeft();
-		}
-	}
-
-	public void MoveWordRight()
-	{
-		if (_open)
-		{
-			_editor.MoveWordRight();
-		}
-	}
-
-	public bool BackspaceWord()
-	{
-		if (!_open)
-		{
-			return false;
-		}
-
-		CaptureUndo();
-		var changed = _editor.BackspaceWord();
-		if (changed)
-		{
-			ResetCompletions();
-		}
-
-		return changed;
-	}
-
-	public bool DeleteWord()
-	{
-		if (!_open)
-		{
-			return false;
-		}
-
-		CaptureUndo();
-		var changed = _editor.DeleteWord();
-		if (changed)
-		{
-			ResetCompletions();
-		}
-
-		return changed;
-	}
-
-	public void MoveHome(bool extendSelection = false)
-	{
-		if (_open)
-		{
-			_editor.MoveHome(extendSelection);
-		}
-	}
-
-	public void MoveEnd(bool extendSelection = false)
-	{
-		if (_open)
-		{
-			_editor.MoveEnd(extendSelection);
-		}
-	}
-
-	/// <summary>
-	/// Executes the current non-empty line and records it in history. The
-	/// console stays open after submission so the player can issue another
-	/// command; Escape closes it.
-	/// </summary>
 	public bool Submit()
 	{
-		if (!_open)
+		var text = Input.Trim();
+		if (!IsOpen || text.Length == 0)
 		{
 			return false;
 		}
 
-		var text = _editor.Input.Trim();
-		if (text.Length == 0)
-		{
-			return false;
-		}
-
-		_control.TryExecute(text);
-		AddHistory(text);
-		_editor.SetInput("");
-		_historyIndex = -1;
-		_draft = "";
-		ClearUndoRedo();
-		ResetCompletions();
+		control.TryExecute(text);
+		_history.Record(text);
+		SetInput("");
+		_editHistory.Clear();
 		return true;
 	}
 
-	/// <summary>
-	/// Enter's own rule, the one Minecraft's chat window follows: a line with text EXECUTES and the window stays open so another
-	/// command can follow, while an empty line (or one holding only spaces) CLOSES the input — the player does not reach for the chat
-	/// key again to dismiss an empty prompt (user report 2026-10-25: "the console is empty, so why does Enter not close it?"). Returns whether
-	/// the key was consumed.
-	/// </summary>
-	public bool SubmitOrClose()
-	{
-		if (!_open)
-		{
-			return false;
-		}
-
-		if (_editor.Input.Trim().Length == 0)
-		{
-			Close();
-			return true;
-		}
-
-		return Submit();
-	}
+	public bool SubmitOrClose() => string.IsNullOrWhiteSpace(Input) ? Escape() : Submit();
 
 	public bool Escape()
 	{
-		if (!_open)
+		if (!IsOpen)
 		{
 			return false;
 		}
@@ -397,101 +183,85 @@ public sealed class ConsoleInputSession(ICommandControl control, ICommandComplet
 		return true;
 	}
 
-	public bool PreviousHistory()
+	public bool PreviousHistory() => WalkHistory(-1, false);
+
+	public bool NextHistory() => WalkHistory(1, false);
+
+	public bool PreviousCommand() => WalkHistory(-1, true);
+
+	public bool NextCommand() => WalkHistory(1, true);
+
+	private bool WalkHistory(int direction, bool commandsOnly)
 	{
-		if (!_open || _history.Count == 0)
+		if (!IsOpen || (_historyIndex < 0 && direction > 0))
 		{
 			return false;
 		}
 
-		if (_historyIndex == -1)
+		var index = (_historyIndex < 0 ? History.Count : _historyIndex) + direction;
+		while (commandsOnly && index >= 0 && index < History.Count && History[index][0] != '/')
 		{
-			_draft = _editor.Input;
-			_historyIndex = _history.Count - 1;
+			index += direction;
 		}
-		else if (_historyIndex > 0)
-		{
-			_historyIndex--;
-		}
-		else
+
+		if (index < 0)
 		{
 			return false;
 		}
 
-		_editor.SetInput(_history[_historyIndex]);
-		_historyJump = true;
+		if (index >= History.Count)
+		{
+			SetInput(_draft.Text, _draft.Cursor);
+			return true;
+		}
+
+		if (_historyIndex < 0)
+		{
+			_draft = (Input, Cursor);
+		}
+
+		_historyIndex = index;
+		_editor.SetInput(History[index]);
 		ResetCompletions();
 		return true;
 	}
 
-	public bool NextHistory()
+	public bool MoveSelection(int delta) => Choose(delta, preview: true);
+
+	public bool CycleCompletion() => Choose(1, preview: false);
+
+	public bool CycleCompletionBackwards() => Choose(-1, preview: false);
+
+	private bool Choose(int delta, bool preview)
 	{
-		if (!_open || _historyIndex < 0)
+		if (!IsOpen || HasSelection)
 		{
 			return false;
 		}
 
-		_historyIndex++;
-		if (_historyIndex >= _history.Count)
+		if (_cycle.Count == 0)
 		{
-			_historyIndex = -1;
-			_editor.SetInput(_draft);
-			_draft = "";
-			_historyJump = false;
-		}
-		else
-		{
-			_editor.SetInput(_history[_historyIndex]);
-			_historyJump = true;
-		}
-
-		ResetCompletions();
-		return true;
-	}
-
-	/// <summary>
-	/// Cycles through the current completion candidates. The first Tab picks the
-	/// first candidate; subsequent Tabs cycle through the same candidate list
-	/// until the user types or changes the line.
-	/// </summary>
-	public bool CycleCompletion()
-	{
-		if (!_open)
-		{
-			return false;
-		}
-
-		var input = _editor.Input;
-		var candidates = _completion.Suggest(input);
-		if (candidates.Count == 0)
-		{
-			ResetCompletions();
-			return false;
-		}
-
-		CaptureUndo();
-
-		if (_completionCandidates.Count == 0)
-		{
-			_completionCandidates = candidates;
-			_completionIndex = 0;
-		}
-		else
-		{
-			_completionIndex++;
-			if (_completionIndex >= _completionCandidates.Count)
+			var candidates = preview ? DisplaySuggestions : LiveSuggestions;
+			if (candidates.Count == 0)
 			{
-				_completionIndex = 0;
+				return false;
 			}
+
+			BeginEdit();
+			_cycleOrigin = (Input, Cursor);
+			_cycle = candidates;
+			SelectedSuggestionIndex = delta < 0 ? candidates.Count - 1 : 0;
+		}
+		else if (preview || !_preview)
+		{
+			var count = _cycle.Count;
+			SelectedSuggestionIndex = ((SelectedSuggestionIndex + delta) % count + count) % count;
 		}
 
-		var chosen = _completionCandidates[_completionIndex];
-		var completed = ReplaceCurrentToken(input, _editor.Cursor, chosen.Text, chosen.Verbatim);
-		_editor.SetInput(completed, completed.Length);
-
-		// A suggestion that ENDS the grammatical position (the opening brace of a state, a key and its colon) hands the list back to a fresh computation, so the NEXT Tab
-		// completes what the new text expects instead of walking the list the old position had (user correction 2026-10-31).
-		if (chosen.ResetCycle)
+		var chosen = _cycle[SelectedSuggestionIndex];
+		Apply(_cycleOrigin, chosen);
+		_preview = preview;
+		if (!preview && chosen.ResetCycle)
 		{
 			ResetCompletions();
 		}
@@ -499,99 +269,68 @@ public sealed class ConsoleInputSession(ICommandControl control, ICommandComplet
 		return true;
 	}
 
-	/// <summary>Applies a specific suggestion chosen from the rendered list.</summary>
 	public bool AcceptSuggestion(CommandSuggestion suggestion)
 	{
-		if (!_open)
+		if (!IsOpen)
 		{
 			return false;
 		}
 
-		CaptureUndo();
-		var input = _editor.Input;
-		var completed = ReplaceCurrentToken(input, _editor.Cursor, suggestion.Text, suggestion.Verbatim);
-		_editor.SetInput(completed, completed.Length);
+		var origin = _cycle.Count > 0 ? _cycleOrigin : (Input, Cursor);
+		if (_cycle.Count == 0)
+		{
+			BeginEdit();
+		}
+
+		Apply(origin, suggestion);
 		ResetCompletions();
 		return true;
 	}
 
-	/// <summary>Reverts the most recent editing operation.</summary>
+	private void Apply((string Text, int Cursor) origin, CommandSuggestion suggestion)
+	{
+		var edit = ConsoleCompletionEdit.For(origin.Text, origin.Cursor, suggestion);
+		_editor.SetInput(edit.Text, edit.Cursor);
+	}
+
+	public string PreviewSuffix(CommandSuggestion suggestion)
+	{
+		if (HasSelection || Cursor != Input.Length || _cycle.Count > 0 || !IsOpen)
+		{
+			return "";
+		}
+
+		var edit = ConsoleCompletionEdit.For(Input, Cursor, suggestion);
+		return edit.Text.StartsWith(Input, StringComparison.OrdinalIgnoreCase) ? edit.Text.Substring(Cursor) : "";
+	}
+
 	public bool Undo()
 	{
-		if (!_open)
+		if (!IsOpen || !_editHistory.TryUndo(Input, Cursor, out var input, out var cursor))
 		{
 			return false;
 		}
 
-		if (!_editHistory.TryUndo(_editor.Input, _editor.Cursor, out var input, out var cursor))
-		{
-			return false;
-		}
-
-		RestoreState(input, cursor);
+		SetInput(input, cursor);
 		return true;
 	}
 
-	/// <summary>Reapplies the most recently undone editing operation.</summary>
 	public bool Redo()
 	{
-		if (!_open)
+		if (!IsOpen || !_editHistory.TryRedo(Input, Cursor, out var input, out var cursor))
 		{
 			return false;
 		}
 
-		if (!_editHistory.TryRedo(_editor.Input, _editor.Cursor, out var input, out var cursor))
-		{
-			return false;
-		}
-
-		RestoreState(input, cursor);
+		SetInput(input, cursor);
 		return true;
-	}
-
-	private void AddHistory(string text)
-	{
-		_history.Add(text);
-		if (_history.Count > 64)
-		{
-			_history.RemoveAt(0);
-		}
 	}
 
 	private void ResetCompletions()
 	{
-		_completionCandidates = [];
-		_completionIndex = -1;
-	}
-
-	private void CaptureUndo() => _editHistory.Capture(_editor.Input, _editor.Cursor);
-
-	private void RestoreState(string input, int cursor)
-	{
-		_editor.RestoreState(input, cursor);
-		ResetCompletions();
-	}
-
-	private void ClearUndoRedo() => _editHistory.Clear();
-
-	private static string ReplaceCurrentToken(string input, int cursor, string candidate, bool verbatim)
-	{
-		var token = CommandLineTokenizer.TokenAtCursor(input, cursor);
-		var isCommandToken = token.Start == 0
-			&& input.Length > 0
-			&& input[0] == '/'
-			&& token.Text.StartsWith("/", StringComparison.Ordinal);
-		var replacement = verbatim
-			? candidate
-			: isCommandToken
-				? candidate.StartsWith("/", StringComparison.Ordinal) ? candidate : "/" + candidate
-				: CommandLineTokenizer.QuoteIfNeeded(candidate);
-
-		if (token.Length == 0)
-		{
-			return input.Insert(token.Start, replacement);
-		}
-
-		return input.Substring(0, token.Start) + replacement + input.Substring(token.Start + token.Length);
+		_cycle = [];
+		_cycleOrigin = default;
+		SelectedSuggestionIndex = -1;
+		_preview = false;
 	}
 }

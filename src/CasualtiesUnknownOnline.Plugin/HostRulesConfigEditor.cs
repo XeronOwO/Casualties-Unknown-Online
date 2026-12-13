@@ -1,7 +1,6 @@
 using System;
 using System.Globalization;
 using BepInEx.Configuration;
-using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 
 namespace CasualtiesUnknownOnline;
@@ -71,40 +70,8 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 		_allowAlwaysCarry = allowAlwaysCarry;
 	}
 
-	internal void SetPvpEnabled(bool value) => Set(_pvp, value);
-
-	internal void SetAutoContinue(bool value) => Set(_autoContinue, value);
-
-	internal void SetAllowLateJoin(bool value) => Set(_allowLateJoin, value);
-
-	internal void SetRemoteBackpackAccess(RemoteBackpackAccess value) => Set(_remoteBackpackAccess, RemoteBackpackAccessText.Format(value));
-
-	internal void SetAllowMemberCheatVerbs(bool value) => Set(_allowMemberCheatVerbs, value);
-
-	internal void SetWidenRunSettings(bool value) => Set(_widenRunSettings, value);
-
-	internal void SetPiggybackWeightMultiplier(double value) => Set(_piggybackWeight, value);
-
-	internal void SetNativeBindingParity(NativeBindingParity value) => Set(_nativeBindingParity, NativeBindingParityText.Format(value));
-
-	internal void SetPermadeath(bool value) => Set(_permadeath, value);
-
-	internal void SetReviveFromTrader(bool value) => Set(_reviveFromTrader, value);
-
-	internal void SetReviveOnNextLevel(bool value) => Set(_reviveOnNextLevel, value);
-
-	internal void SetKeepInventory(bool value) => Set(_keepInventory, value);
-
-	internal void SetRadiationLineStopsAboveTheFloor(bool value) => Set(_radiationLineStopsAboveTheFloor, value);
-
-	internal void SetLayerCompleteLivingShare(double value) => Set(_layerCompleteLivingShare, value);
-
-	internal void SetAllowPush(bool value) => Set(_allowPush, value);
-
-	internal void SetAllowAlwaysCarry(bool value) => Set(_allowAlwaysCarry, value);
-
 	/// <summary>
-	/// The console's write seam, keyed by the rule the census classifies. The value is re-read with the
+	/// The shared Admin and console writer, keyed by the rule the census classifies. The value is re-read with the
 	/// Runtime's own value grammar before anything is written: this seam is public to the composition,
 	/// so it must not trust its caller, and the check is what makes "the canonical text" a property of
 	/// the write rather than a convention. A rule added to <see cref="HostRuleId"/> needs its entry in

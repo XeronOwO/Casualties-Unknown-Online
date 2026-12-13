@@ -8,9 +8,7 @@ namespace CasualtiesUnknownOnline.Runtime.Persistence;
 /// <summary>
 /// SHA-256 helpers for the manifest's integrity list. The digest is the
 /// lowercase hex the format stores (§3.2), computed over the exact bytes on
-/// disk — the same bytes the backup archive holds. (net48 has no
-/// <c>SHA256.HashData</c>/<c>Convert.ToHexString</c>; the manual forms below are
-/// what this TFM provides.)
+/// disk — the same bytes the backup archive holds.
 /// </summary>
 internal static class SaveArchiveChecksum
 {

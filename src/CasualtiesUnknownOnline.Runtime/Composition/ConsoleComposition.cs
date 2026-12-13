@@ -12,10 +12,8 @@ namespace CasualtiesUnknownOnline.Runtime.Composition;
 /// <summary>
 /// The in-game command console: the local slash-command chain, the chat UI surface
 /// it rides, and the Unity-free input state machine (history, completion cycling,
-/// ESC/Enter) the standalone overlay shares. It sends no wire message and owns no
-/// packet handler — the chat path is its only transport — so it registers as one
-/// local surface, after the content vocabulary whose catalog its resource
-/// arguments complete from.
+/// ESC/Enter) the standalone overlay shares. Chat and host-relayed commands
+/// use their own transports; the editor and its history are local.
 /// </summary>
 internal static class ConsoleComposition
 {
@@ -23,6 +21,8 @@ internal static class ConsoleComposition
 	internal static void AddConsole(IServiceCollection services)
 	{
 		services.AddSingleton<ConsoleCommandRegistry>();
+		services.AddSingleton<ConsoleHistory>();
+		services.AddSingleton<ConsoleActivityLog>();
 		// The local scene the item-data write verb reads and writes. The Game Adapter
 		// REPLACES this with the real one where an adapter is loaded; without it the
 		// verb answers "this client holds no such item" instead of pretending the

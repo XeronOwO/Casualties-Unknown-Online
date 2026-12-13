@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using HarmonyLib;
+using UnityEngine;
 using UnityEngine.EventSystems;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
@@ -146,42 +147,43 @@ internal static class PlayerCameraDragUsePatch
 			ClassifyNoOp(__instance, dragItem, uiCasts));
 		__state.ProxyWindow = true;
 
-		// THE NATIVE BODY MUST RUN HERE. The window does not classify the release on its own: it CAPTURES what the native body does
-		// (`RemoteDragIntentCapture.CaptureDropItem`/`CapturePickUp`/`CaptureUseItem`/… ARE the intents), so an earlier attempt that cleared the drag to
-		// stop the proxy being mutated removed the very calls the window records — every proxied release then answered "produced no intent —
-		// unclassified native gesture" (measured 2026-10-26 on the centre-use rows). The mutation the user saw (a proxy dropped away: "dragged it out of
-		// the bag and it was gone") therefore has to be stopped where the DROP IS REPORTED, not by keeping the drag away from the body.
-
-		// A release that landed in the WORLD is the take-and-drop the player performed, and the native body cannot record it: its `DropItem` step is
-		// gated on the body HOLDING the item, which a display proxy never is (measured 2026-10-27 with the virtual pointer: the outside release
-		// produced no intent at all, so a proxy could be dragged out of the ring and never dropped). The Finalizer records the drop itself, after the
-		// body ran and only for this destination, so a release on a slot or on the centre is untouched.
-		__state.ProxyItemId = itemId;
-		__state.WorldRelease = !AnyInvButtonUnderPointer(uiCasts) && !DragUseCenter.IsUnderPointer(__instance);
+		// Keep dragItem intact: only the native dispatch knows which UI target consumed the release.
 		return true;
+	}
+
+	// The diagnostic prefix on this method can be disabled. This hook belongs to the required Items capability.
+	[HarmonyPatch(typeof(PlayerCamera), "TryPerformWorldActions")]
+	internal static class ProxyWorldReleasePatch
+	{
+		private static void Postfix(PlayerCamera __instance, bool __runOriginal)
+		{
+			var window = RemoteDragIntentWindow.Current;
+			if (!__runOriginal || !window.IsOpen || !RemoteDragProxyQuery.IsProxy(__instance.dragItem))
+			{
+				return;
+			}
+
+			// The clone renderer parents held items to slots, worn items to limbs and contents to containers.
+			var item = __instance.dragItem;
+			var parent = item.transform.parent;
+			window.CompleteWorldActions(RemoteDragProxyQuery.InstanceId(item), parent != null && parent.GetComponent<InventorySlot>() != null,
+				__instance.woundView == null || __instance.woundView.activeSelf, Vector2.Distance(Input.mousePosition, __instance.clickPos));
+		}
 	}
 
 	private static void Finalizer(PlayerCamera __instance, ReleaseState __state)
 	{
 		if (__state.ProxyWindow)
 		{
-			// The world release the native body cannot record: the drop the owner's own item must receive, captured here so `Close()` turns it into the
-			// `DropItem` intent (the same kind a real `Body.DropItem` on a held item produces).
-			if (__state.WorldRelease && __state.ProxyItemId != 0)
-			{
-				RemoteDragIntentWindow.Current.CaptureDropItem(__state.ProxyItemId);
-			}
-
-			PatchBridge.Impl?.EmitRemoteDragIntents(RemoteDragIntentWindow.Current.Close());
+			var outcome = RemoteDragIntentWindow.Current.Close();
+			PatchBridge.Impl?.EmitRemoteDragIntents(outcome);
 			return;
 		}
 
 		if (__state.Center)
 		{
 			// Keep the displayed backpack open after a centre use/wear (the vanilla single-player ring stays open).
-			// The native body just ran its "release with no drag left" branch, which only keeps the ring while a UI
-			// graphic is under the pointer — and the centre graphic is HIDDEN in the remote view, so it cleared
-			// radialOpen. Re-assert the ring here, before the stale path can close the focus on the next frame.
+			// A consumed release skips the native tail. Preserve focus for another action on the same player.
 			__instance.radialOpen = true;
 			return;
 		}
@@ -207,12 +209,6 @@ internal static class PlayerCameraDragUsePatch
 		internal bool AutoOpened;
 		internal bool Give;
 		internal bool Center;
-
-		/// <summary>The dragged proxy's authoritative id, for the world-release drop the Finalizer records.</summary>
-		internal ulong ProxyItemId;
-
-		/// <summary>TRUE when the release landed in the WORLD: no slot button under the pointer and not the centre circle.</summary>
-		internal bool WorldRelease;
 	}
 
 	/// <summary>
@@ -221,27 +217,8 @@ internal static class PlayerCameraDragUsePatch
 	/// none of these: R1 — the proxy released back onto its own inventory button
 	/// (<c>PlayerCamera.cs:1536</c>); R7 — a wearable that cannot be held, where
 	/// the native branch answers with its own alert (<c>:1609</c>); R14 — the
-	/// craft button, local UI on the viewer (<c>:1673</c>).
+	/// craft and item customizer buttons, local UI on the viewer (<c>1.0.2 PlayerCamera.cs:1831-1843</c>).
 	/// </summary>
-	private static bool AnyInvButtonUnderPointer(List<RaycastResult>? uiCasts)
-	{
-		if (uiCasts is null)
-		{
-			return false;
-		}
-
-		foreach (var raycastResult in uiCasts)
-		{
-			var button = raycastResult.gameObject.GetComponent<InvButton>();
-			if (button != null && button.Overlaps(uiCasts)) // Unity object — ==; the native gate (`PlayerCamera.cs:1532`)
-			{
-				return true;
-			}
-		}
-
-		return false;
-	}
-
 	private static RemoteDragNoOp ClassifyNoOp(PlayerCamera camera, Item dragItem, List<RaycastResult>? uiCasts)
 	{
 		if (uiCasts is null)
@@ -251,7 +228,7 @@ internal static class PlayerCameraDragUsePatch
 
 		foreach (var raycastResult in uiCasts)
 		{
-			if (raycastResult.gameObject == camera.craftButton) // Unity object — ==
+			if (raycastResult.gameObject == camera.craftButton || raycastResult.gameObject == camera.customizeOpenObject) // Unity objects — ==
 			{
 				return RemoteDragNoOp.LocalUiOnly;
 			}

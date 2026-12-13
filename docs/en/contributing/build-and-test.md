@@ -7,7 +7,8 @@
 **After this page** you can build the solution, run the smallest test subset that can catch your
 change, deploy the plugin into your own game, and open the log that explains a failure. You need a
 development checkout ([Set up a development environment](../start/set-up-dev-environment.md)) and a
-.NET SDK able to target `net48`.
+.NET 11 SDK for the C# syntax in this tree. Tests and tools run on .NET 10, including the
+Windows Desktop runtime for the acceptance host.
 
 ## The commands
 
@@ -75,12 +76,21 @@ rules. They are binding, not preferences:
 
 ## Target and packages
 
-- Target framework `net48`, `LangVersion = preview`, nullable enabled, warnings as errors.
+- All 15 projects under `src/`, including the in-game acceptance driver, target `netstandard2.1`.
+  The SDK supplies the reference assemblies. BepInEx 5 loads the plugin on the game's Mono runtime.
+- The five standalone projects under `tests/` and `tools/` target `net10.0`, except the Windows
+  acceptance host (`net10.0-windows`). None of those outputs belongs in the plugin directory.
 - NuGet sources: nuget.org, nuget.bepinex.dev, nuget.samboy.dev.
-- `Microsoft.Extensions` stays on the 3.1.x line, the last one that works on `net48`
-  (`SourceShapeGateTests.MicrosoftExtensionsPinnedToNet48CompatibleLine`).
-- Game assemblies are copyrighted: only the Game Adapter project may reference them, and
-  `references/` is gitignored and populated on demand.
+- `Microsoft.Extensions` stays at `3.1.32` because mods share those assemblies with CUO. Do not ship
+  another copy with a mod. `SourceShapeGateTests.GameAndToolTargetsAndSharedModDependencies`
+  guards the target split and the shared dependency versions.
+- NuGet provides HarmonyX `2.9.0` for compilation. In the game, BepInEx owns `0Harmony.dll`.
+  Do not copy that DLL or `netstandard.dll` into the plugin or [local references](../../../references/README.md).
+- Game assemblies stay out of git. Within the framework, only the Game Adapter may bind private game types.
+- Rebuild existing mods for `netstandard2.1` against the new Abstractions, especially if they pass binary
+  `ModValue` data. On Mono, `ReadOnlyMemory<byte>` from `mscorlib` and `System.Memory` are distinct types.
+- After changing packages, run `./tools/mono-smoke/Run.ps1 -GameDir "<game-dir>"` after the build.
+  It checks the deployment set on the game's Mono in an isolated process without launching the game.
 
 ## Deploy into your own game
 
@@ -116,20 +126,9 @@ The full lookup — the shape of a line, what to search for and the triage order
   exactly like a new type being invisible. Check the build output before suspecting the consumer.
 - `dotnet format` rewrites files. Never run it inside a review window over a frozen tree, and re-read
   a file after any external tool has touched it.
-- **`dotnet test` can report success while running nothing.** The `net48` test host loads the adapter and
-  the assemblies beside it with `LoadFrom`, and .NET Framework refuses any file that carries the
-  Mark-of-the-Web — a `Zone.Identifier` alternate data stream that Windows attaches to a downloaded file,
-  that every file copy preserves, and that makes the runtime treat the file as remote and fail the load
-  with `0x80131515` ("attempting to load an assembly from a network location"). All the run then says is
-  that it could not load the extension from `xunit.runner.visualstudio.testadapter.dll` and that the test
-  assembly holds no available tests, and it exits `0` having run the gate project alone.
-  `ClearDownloadMarkFromOutput` in the test project clears that stream from its whole output after every
-  build and fails the build if one survives, so the trap only reaches you through a hand-made or inherited
-  output; for that, `Get-ChildItem <output-dir> -Recurse -File | Unblock-File`, then rebuild. **Read the
-  summary, not the exit code**: the gate project is a few hundred cases, the full suite is thousands.
-  The usual source of the mark is the gitignored game assemblies in `references/` — a copy that arrived by
-  download or machine transfer carries it into every output that copies it, so clear it there too
-  (`Get-ChildItem references -File | Unblock-File`).
+- If contract tests report missing game or Unity assemblies, check `references/` against the game
+  build and rebuild. Restore NuGet packages for missing test dependencies such as `Newtonsoft.Json`;
+  do not substitute DLLs from the game's Managed folder. Check both test summaries after a full run.
 - Nothing in this suite is a game session. Green tests prove the logic; two real clients on screen are
   the [agent's acceptance run](../../acceptance/workflow.md), a separate step after the commit
   ([Set up a development environment](../start/set-up-dev-environment.md)).

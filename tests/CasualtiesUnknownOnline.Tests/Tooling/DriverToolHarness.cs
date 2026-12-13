@@ -102,7 +102,7 @@ internal static class DriverToolHarness
 		var directory = new DirectoryInfo(AppContext.BaseDirectory);
 		while (directory != null)
 		{
-			var candidate = Path.Combine(directory.FullName, "tests", "CasualtiesUnknownOnline.AcceptanceSuite", "bin", "Debug", "net8.0", "CasualtiesUnknownOnline.AcceptanceSuite.dll");
+			var candidate = Path.Combine(directory.FullName, "tests", "CasualtiesUnknownOnline.AcceptanceSuite", "bin", "Debug", "net10.0", "CasualtiesUnknownOnline.AcceptanceSuite.dll");
 			if (File.Exists(candidate))
 			{
 				return candidate;

@@ -50,7 +50,7 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 				ApplyState<ScrapEaterScript>(position, kind, e => TrapStateActions.ApplyScrapEater(e, extra));
 				break;
 			case EntityEventKind.MedStationHealed:
-				ApplyState<MedStationScript>(position, kind, TrapStateActions.ApplyMedStation);
+				ApplyState<MedStationScript>(position, kind, station => TrapStateActions.ApplyMedStation(station, liveEvent: true));
 				break;
 			case EntityEventKind.BatteryInserted:
 				ApplyState<BatteryRecharger>(position, kind, TrapStateActions.ApplyBattery);

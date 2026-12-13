@@ -132,6 +132,31 @@ internal sealed partial class RemoteDragIntentCapture
 	internal bool CapturesContinuousCallsFor(ulong itemInstanceId) =>
 		_kind == RemoteDragWindowKind.WhileDragging && itemInstanceId != 0 && itemInstanceId == DraggedItemId;
 
+	/// <summary>
+	/// A slotted proxy can fail the native HoldingItem check, e.g. after switching back to the viewer's ring.
+	/// Supply only that missing W2 call after PlayerCamera.TryPerformWorldActions ran, never from a UI hit test.
+	/// </summary>
+	internal void CompleteWorldActions(ulong itemInstanceId, bool fromSlot, bool woundViewOpen, float pointerDistance)
+	{
+		if (!IsOpen || _kind != RemoteDragWindowKind.Release || itemInstanceId == 0 || itemInstanceId != DraggedItemId
+			|| _heldItemDropped || _containerMoves.HasCalls || _intents.Count != 0 || _refusals.Count != 0 || _noOp != RemoteDragNoOp.None)
+		{
+			return;
+		}
+
+		// The game's threshold is strictly greater than ten screen pixels, including for wearable drops.
+		if (woundViewOpen || pointerDistance <= 10f || float.IsNaN(pointerDistance) || float.IsInfinity(pointerDistance))
+		{
+			_noOp = RemoteDragNoOp.LocalUiOnly;
+			return;
+		}
+
+		if (fromSlot)
+		{
+			CaptureDropItem(itemInstanceId);
+		}
+	}
+
 	/// <summary><c>Body.DropItem(item)</c>: the held item leaves the body (R9's first step or W2).</summary>
 	internal void CaptureDropItem(ulong itemInstanceId)
 	{
@@ -141,9 +166,8 @@ internal sealed partial class RemoteDragIntentCapture
 			return;
 		}
 
-		// R9 drops the held item before picking it up again in another slot; the
-		// drop is only a real release when no slot pick-up follows in the same
-		// bracket. Deferred, absorbed by CapturePickUp.
+		// R9 and W4 can name a final slot or container after dropping the held item.
+		// Defer until the whole release identifies its destination.
 		_heldItemDropped = true;
 	}
 
@@ -294,7 +318,7 @@ internal sealed partial class RemoteDragIntentCapture
 	{
 		_containerMoves.AppendIntents(_intents);
 
-		if (_heldItemDropped && !_slotPickUpSeen)
+		if (_heldItemDropped && !_slotPickUpSeen && _intents.Count == 0 && _refusals.Count == 0)
 		{
 			Add(RemoteInventoryIntentKind.DropItem, DraggedItemId, 0, -1, 0, -1);
 		}

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Session.Content;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using Microsoft.Extensions.Logging;
 
@@ -28,6 +29,7 @@ internal sealed class ItemGiveCommands(
 	IPlayerInteractionControl playerInteraction,
 	CheatVerbGate cheatVerbs,
 	ItemDataTargets targets,
+	ModContentResourceLocationSource items,
 	ILogger log) : IConsoleCommandGroup
 {
 	private readonly IPlayerInteractionControl _playerInteraction = playerInteraction;
@@ -59,6 +61,11 @@ internal sealed class ItemGiveCommands(
 			return refusal;
 		}
 
+		if (!ItemDefinitionId.TryResolve(request.DefinitionId, items, out var definitionId))
+		{
+			return ItemDefinitionId.Unknown(request.DefinitionId);
+		}
+
 		var owners = _targets.ResolveOwners(request.Selector, out var ownerRefusal);
 		if (ownerRefusal is not null)
 		{
@@ -72,6 +79,6 @@ internal sealed class ItemGiveCommands(
 			return ConsoleAnswer.Refused($"That selector matched {owners.Count} bodies of {ItemDataTargets.Owners(owners)} — /give names ONE body, so name one player: @p, a selector with [limit=1], or the player's id.", "give.answer.refused_many_bodies", owners.Count.ToString(CultureInfo.InvariantCulture), ItemDataTargets.Owners(owners));
 		}
 
-		return _playerInteraction.GiveItem(owners[0], request.DefinitionId, request.Slot, request.StateText);
+		return _playerInteraction.GiveItem(owners[0], definitionId, request.Slot, request.StateText);
 	}
 }

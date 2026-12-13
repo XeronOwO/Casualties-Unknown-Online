@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net48</TargetFramework>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>CasualtiesUnknownOnline.Runtime</AssemblyName>
     <Product>Casualties Unknown: Online Runtime</Product>
     <Version>0.1.0</Version>
@@ -35,8 +36,7 @@
   </ItemGroup>
 
   <!--
-    Microsoft.Extensions 3.1.x — the net48-compatible line (architecture
-    blueprint §5); mods never ship their own. BepInEx.Core only for the
+    Microsoft.Extensions is shared with mods. BepInEx.Core only for the
     ManualLogSource bridge.
   -->
   <ItemGroup>
@@ -48,24 +48,7 @@
     <PackageReference Include="System.Text.Json" />
   </ItemGroup>
 
-  <!--
-    net48 keeps System.IO.Compression out of the default reference set, so the
-    ZIP archive of the save format must be referenced explicitly. Private=True
-    copies the framework's own copy beside the plugin, which is what the
-    deployed-plugin dependency set expects.
-  -->
-  <ItemGroup>
-    <Reference Include="System.IO.Compression">
-      <HintPath>$(FrameworkPathOverride)\System.IO.Compression.dll</HintPath>
-      <Private>True</Private>
-    </Reference>
-  </ItemGroup>
-
-  <!--
-    Steamworks.NET 2025.163.0 — gitignored, copied from the KrokMP install
-    (see references/README.md). Latest NuGet releases are netstandard2.1-only,
-    incompatible with net452; direct reference sidesteps the TFM check.
-  -->
+  <!-- Paired with the x64 native Steam library by the deployment tools. -->
   <ItemGroup>
     <Reference Include="Steamworks.NET">
       <HintPath>..\..\references\Steamworks.NET.dll</HintPath>
@@ -78,9 +61,5 @@
          LocalizationJson. English is the fallback language (see LocalizationCatalog). -->
     <EmbeddedResource Include="Localization\en.json" />
     <EmbeddedResource Include="Localization\zh.json" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(TargetFramework.TrimEnd(`0123456789`))' == 'net'">
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
   </ItemGroup>
 </Project>

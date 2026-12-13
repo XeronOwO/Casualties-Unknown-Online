@@ -42,10 +42,15 @@ internal sealed class WorldCatalog(string root, ILogger log, Func<DateTime> utcN
 	/// The world list, driven by disk: worlds found on disk are always listed,
 	/// entries whose folder is gone are dropped with a warning, and a missing or
 	/// unreadable <c>index.json</c> makes the list fall back to the folders
-	/// themselves. The index is rewritten when it disagreed with disk.
+	/// themselves. Read-only callers neither create the root nor repair the index.
 	/// </summary>
-	internal IReadOnlyList<WorldIndex.WorldEntry> ListWorlds()
+	internal IReadOnlyList<WorldIndex.WorldEntry> ListWorlds(bool repairIndex)
 	{
+		if (!repairIndex)
+		{
+			return Directory.Exists(_root) ? [.. ScanWorldFolders().Select(ToEntry)] : [];
+		}
+
 		if (!TryEnsureDirectory(_root, out _))
 		{
 			// The pointer, the picker and the Continue entry all read this list: an

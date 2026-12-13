@@ -138,5 +138,5 @@ public static class HostRuleValueText
 	};
 
 	/// <summary>The invariant round-trip form: what the parser reads back as the same number.</summary>
-	private static string FormatNumber(float value) => value.ToString("R", CultureInfo.InvariantCulture);
+	public static string FormatNumber(float value) => value.ToString("R", CultureInfo.InvariantCulture);
 }

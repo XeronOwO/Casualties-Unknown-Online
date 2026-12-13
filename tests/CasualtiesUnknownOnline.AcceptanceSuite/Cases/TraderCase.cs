@@ -77,7 +77,7 @@ internal sealed class TraderCase : AcceptanceCase
 		for (var poll = 0; poll < 8; poll++)
 		{
 			var carried = await context.RecipeAsync("trade-drive", cancellationToken, ("mode", "carried"), ("index", "0"), ("type", type)).ConfigureAwait(false);
-			acquired = ItemIds(carried, "ids").Except(beforeIds).ToArray();
+			acquired = [.. ItemIds(carried, "ids").Except(beforeIds)];
 			if (acquired.Length != 0)
 			{
 				context.Read("purchased item on the buyer", carried);
@@ -99,7 +99,7 @@ internal sealed class TraderCase : AcceptanceCase
 	private static string[] ItemIds(JsonElement? reading, string property) =>
 		reading is { ValueKind: JsonValueKind.Object } element && element.TryGetProperty(property, out var values)
 			&& values.ValueKind == JsonValueKind.Array
-			? values.EnumerateArray().Select(value => value.GetString()!).ToArray()
+			? [.. values.EnumerateArray().Select(value => value.GetString()!)]
 			: throw new AssertionException($"the reading has no item IDs '{property}': {Raw(reading)}");
 
 	private static bool Boolean(JsonElement? reading, string property) =>

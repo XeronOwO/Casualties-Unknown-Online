@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
+using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.OnlineUi;
@@ -238,7 +238,7 @@ public sealed class OnlineUiLayoutDetailPinTests
 
 	/// <summary>
 	/// A page's own line of text keeps the room every row's label keeps from its row's edge: the room is the
-	/// row's own (<see cref="OnlineUiRowGeometry.RowPadding"/>, declared by the type that owns a row's geometry)
+	/// row's own (<c>OnlineUiRowGeometry.RowPadding</c>, declared by the type that owns a row's geometry)
 	/// and it is written as a text MARGIN — the label's box is the line the wrap gave it, so a width written
 	/// instead would move the label off that line.
 	/// </summary>
@@ -273,7 +273,7 @@ public sealed class OnlineUiLayoutDetailPinTests
 
 	/// <summary>The row's own label and control are placed by CUO's group at the width CUO declares, and the
 	/// control's insides are laid out one rect at a time — never measured from content that stretches inside the
-	/// box. Which of the two inside-rules runs is the control's own: a box (<see cref="OnlineUiBoxGeometry"/>)
+	/// box. Which of the two inside-rules runs is the control's own: a box (<c>OnlineUiBoxGeometry</c>)
 	/// or a slider's own reading, whose parts are the GAME'S (<see cref="OnlineUiSliderInteriorPinTests"/> holds
 	/// that family).</summary>
 	private static bool TheRowInsideIsLaidOutByCuo(string controlSource, string geometrySource, string boxSource)

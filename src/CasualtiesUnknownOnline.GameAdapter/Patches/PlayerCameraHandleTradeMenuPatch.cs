@@ -14,5 +14,5 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 internal static class PlayerCameraHandleTradeMenuPatch
 {
 	private static bool Prefix(PlayerCamera __instance) =>
-		!RemoteBackpackView.IsOpen || __instance.tradeMenu.activeSelf;
+		__instance.tradeMenu.activeSelf || (!RemoteBackpackView.IsOpen && (__instance.radialOpen || RemoteBackpackView.ClosingBody == null));
 }

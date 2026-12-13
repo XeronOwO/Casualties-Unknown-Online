@@ -5,7 +5,7 @@ using System.Collections.Generic;
 /// <summary>
 /// One console command's answer: the text to print (null or empty = nothing to print) plus whether it is a refusal.
 /// A handler returns this instead of a bare string, so a refusal can never be printed as a success by forgetting to
-/// mark it. A plain struct rather than a record: this assembly targets .NET Framework 4.8 and carries no
+/// mark it. A plain struct rather than a record: this assembly targets .NET Standard 2.1 and carries no
 /// <c>IsExternalInit</c> polyfill.
 ///
 /// <para>

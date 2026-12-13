@@ -42,10 +42,11 @@ public sealed class OnlineUiLauncherFadeTests
 			ReadSource(overlay).Contains(call, StringComparison.Ordinal),
 			$"{overlay} no longer draws its frame through `{call}` — a themed surface that stops using the blended frame is the defect this census exists for");
 
-		// The overlay is drawn from FOUR methods (the history panel, the closed-console notifications,
-		// the suggestion list and the tooltip), so the census counts them: losing one of the four would
-		// leave the representative row above intact.
-		Assert.Equal(4, CountOf(ReadSource(overlay), call));
+		// Input, transcript, completions, contextual hint and individual fading notification rows.
+		var source = ReadSource(overlay);
+		Assert.Equal(5, CountOf(source, "OnlineUiTheme.DrawOverlayBackground("));
+		Assert.Contains("OnlineUiTheme.DrawOverlayBackground(rect, alpha);", source, StringComparison.Ordinal);
+		Assert.Contains("DrawLine(rect, text, line.Kind, alpha);", source, StringComparison.Ordinal);
 
 		// The flag's spelling, not one spelling of it: `false` with any spacing is the defect.
 		Assert.DoesNotMatch(@"StretchToFill,\s*false", ReadThemeSource());
@@ -71,8 +72,8 @@ public sealed class OnlineUiLauncherFadeTests
 	{
 		var theme = ReadThemeSource();
 		var broken = theme.Replace(
-			"ScaleMode.StretchToFill, true, 0f, OverlayPanel",
-			"ScaleMode.StretchToFill, false, 0f, OverlayPanel");
+			"ScaleMode.StretchToFill, true, 0f, color",
+			"ScaleMode.StretchToFill, false, 0f, color");
 
 		Assert.True(
 			theme != broken,
@@ -86,7 +87,7 @@ public sealed class OnlineUiLauncherFadeTests
 	public void TheThemePinRejectsASecondRectangle()
 	{
 		var theme = ReadThemeSource();
-		const string call = "GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, OverlayPanel, 0f, 0f);";
+		const string call = "GUI.DrawTexture(rect, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, color, 0f, 0f);";
 		var broken = theme.Replace(call, call + "\n\t\t" + call);
 
 		Assert.True(
@@ -239,7 +240,7 @@ public sealed class OnlineUiLauncherFadeTests
 	/// <summary>
 	/// The theme half: the ONE rectangle this theme still paints — the console overlay's background — must
 	/// hand its own palette colour to the draw and ASK FOR BLENDING, because the palette's alpha
-	/// (OverlayPanel 0.58) is dead on a draw that does not: the explicit-colour <c>DrawTexture</c> overload
+	/// is dead on a draw that does not: the explicit-colour <c>DrawTexture</c> overload
 	/// hands the flag to the native draw verbatim. The draw count is a CEILING as well as a census: one is
 	/// every rectangle this theme paints, so a second draw (a panel or a launcher regrown in IMGUI, under
 	/// any name) cannot appear unnoticed.
@@ -249,7 +250,8 @@ public sealed class OnlineUiLauncherFadeTests
 		var overlay = Flatten(ExtractMember(themeSource, "internal static void DrawOverlayBackground("));
 		var theme = Flatten(themeSource);
 
-		return overlay.Contains("ScaleMode.StretchToFill, true, 0f, OverlayPanel", StringComparison.Ordinal)
+		return overlay.Contains("var color = OverlayPanel; color.a *= alpha;", StringComparison.Ordinal)
+			&& overlay.Contains("ScaleMode.StretchToFill, true, 0f, color", StringComparison.Ordinal)
 			&& !overlay.Contains("StretchToFill, false,", StringComparison.Ordinal)
 			&& CountOf(theme, "GUI.DrawTexture(") == 1
 			&& !theme.Contains("DrawFrame(", StringComparison.Ordinal);

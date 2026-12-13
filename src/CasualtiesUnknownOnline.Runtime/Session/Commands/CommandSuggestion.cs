@@ -28,6 +28,11 @@ public sealed record CommandSuggestion(
 	/// </summary>
 	public bool ResetCycle { get; init; }
 
+	/// <summary>Short label for a structured edit. The editor still inserts the whole token.</summary>
+	public string? DisplayText { get; init; }
+
+	internal bool IsDataPath { get; init; }
+
 	/// <summary>
 	/// The command's own one-line description and, when the author shipped one, its catalogue key. The console prefers a catalogue sentence
 	/// for the built-in verbs; for a mod's own verb these are what the row can show, and without them that row would be blank (user report

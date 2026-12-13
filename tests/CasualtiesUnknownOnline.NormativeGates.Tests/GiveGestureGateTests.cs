@@ -107,8 +107,8 @@ public class GiveGestureGateTests
 	}
 
 	/// <summary>
-	/// The centre hit test must NOT depend on the tagged Graphic: CUO's remote view hides the `RadialCenter` circle
-	/// (`AnchorRadialToFocus` disables it), so a UI raycast can never reach it while a displayed backpack is open.
+	/// The centre hit test must NOT depend on the tagged Graphic: the remote view formerly hid the circle,
+	/// and the graphic's rectangular bounds do not establish the native circular hit.
 	/// The native guard's GEOMETRY is the judgment (ring open, pointer inside the centre circle); the batch
 	/// `20261023-e` review found the tag-gated version could never fire.
 	/// </summary>

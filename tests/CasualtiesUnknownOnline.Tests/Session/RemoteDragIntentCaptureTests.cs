@@ -99,6 +99,7 @@ public class RemoteDragIntentCaptureTests
 	{
 		var window = Open();
 		window.CaptureDropWearable(Item);
+		window.CompleteWorldActions(Item, true, false, 60f);
 
 		var outcome = window.Close();
 
@@ -137,6 +138,7 @@ public class RemoteDragIntentCaptureTests
 	{
 		var window = Open();
 		window.CaptureContainerUnload(Item, Container);
+		window.CompleteWorldActions(Item, false, false, 60f);
 
 		var outcome = window.Close();
 

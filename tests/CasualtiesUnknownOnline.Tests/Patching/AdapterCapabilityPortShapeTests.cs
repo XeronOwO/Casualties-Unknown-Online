@@ -31,7 +31,7 @@ public class AdapterCapabilityPortShapeTests
 		(typeof(IAdapterCapabilityQuery), ["CapabilityReport", "RefusedCapabilityIds"]),
 		(typeof(IWorldPresenceQuery), ["IsInWorldOrGenerating"]),
 		(typeof(IStartGateState), ["IsWaitingForReady", "WaitingText", "WaitingTextIsOnTheNativeScreen"]),
-		(typeof(IDragUseCueState), ["Showing", "TargetSteamId"]),
+		(typeof(IDragUseCueState), ["Action", "Showing", "TargetSteamId"]),
 		(typeof(ITraderRecruitRequest), ["TryRequestTraderRecruit"]),
 		(typeof(INativeInputBlocker), ["IsTheGamesOwnTextInputFocused", "SetOnlineUiEscapeSurfaceVisible", "SetOnlineUiModal"]),
 		(typeof(IRemoteInventoryPresentation), ["OpenRemoteBackpack"]),
@@ -86,7 +86,7 @@ public class AdapterCapabilityPortShapeTests
 	/// </summary>
 	[Fact]
 	public void Composition_CarriesExactlyThePinnedMemberCount() =>
-		Assert.Equal(36, Ports.Sum(entry => DeclaredMembers(entry.Port).Length));
+		Assert.Equal(37, Ports.Sum(entry => DeclaredMembers(entry.Port).Length));
 
 	[Fact]
 	public void NoMemberName_IsSharedByTwoPorts()

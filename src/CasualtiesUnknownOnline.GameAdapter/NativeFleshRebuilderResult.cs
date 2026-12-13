@@ -16,7 +16,7 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// Only the patient's current native head receives the committed effect.</summary>
 internal sealed class NativeFleshRebuilderResult(IWorldControl world, ISessionControl session, PlayerDeathCounter deaths)
 {
-	private static readonly ConditionalWeakTable<Body, AppliedTreatment> Applied = new();
+	private static readonly ConditionalWeakTable<Body, AppliedTreatment> Applied = [];
 
 	internal static ulong LastApplied(Body body) => Applied.TryGetValue(body, out var value) ? value.Id : 0;
 

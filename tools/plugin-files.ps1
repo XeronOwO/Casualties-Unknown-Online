@@ -1,0 +1,89 @@
+#Requires -Version 5.1
+# Shared by the release ZIP, loose deployment and single-file packer. Never glob
+# bin/: incremental builds can leave unrelated or superseded assemblies there.
+function Get-CuoProjectOutput([string]$Project, [string]$Configuration = 'Debug') {
+    Join-Path (Split-Path -Parent $PSScriptRoot) "src\CasualtiesUnknownOnline.$Project\bin\$Configuration\netstandard2.1"
+}
+
+function Get-CuoRequiredFile([string]$Directory, [string]$Name) {
+    $path = Join-Path $Directory $Name
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "Missing required file: $path" }
+    (Get-Item -LiteralPath $path).FullName
+}
+
+function Get-CuoPluginFiles {
+    param([string]$Configuration = 'Debug', [string]$PluginOut, [switch]$Acceptance)
+
+    if (-not $PluginOut) { $PluginOut = Get-CuoProjectOutput 'Plugin' $Configuration }
+    $manifest = Get-CuoRequiredFile $PluginOut 'CasualtiesUnknownOnline.deps.json'
+    $deps = Get-Content -LiteralPath $manifest -Raw -Encoding UTF8 | ConvertFrom-Json
+    $target = $deps.runtimeTarget.name
+    if ($target -notin @('.NETStandard,Version=v2.1', '.NETStandard,Version=v2.1/') -or -not $deps.targets.$target) {
+        throw "Expected a netstandard2.1 plugin dependency manifest: $manifest"
+    }
+
+    # Stop at host-owned dependencies. In particular, MonoMod's private graph
+    # belongs to BepInEx, even if NuGet copied those assemblies to bin/.
+    $external = '^(BepInEx|0Harmony|HarmonyX|Mono\.Cecil|MonoMod|Unity|Assembly-CSharp)'
+    $libraries = $deps.targets.$target
+    $pending = [Collections.Generic.Queue[string]]::new()
+    $visited = [Collections.Generic.HashSet[string]]::new()
+    foreach ($key in $libraries.PSObject.Properties.Name -like 'CasualtiesUnknownOnline/*') {
+        $pending.Enqueue($key)
+    }
+    $files = @{}
+    while ($pending.Count) {
+        $key = $pending.Dequeue()
+        if (-not $visited.Add($key) -or $key -match $external) { continue }
+        $library = $libraries.$key
+        if (-not $library) { throw "Missing dependency $key in $manifest" }
+        foreach ($dependency in $library.dependencies.PSObject.Properties) {
+            $pending.Enqueue("$($dependency.Name)/$($dependency.Value)")
+        }
+        foreach ($asset in $library.runtime.PSObject.Properties) {
+            $name = [IO.Path]::GetFileName($asset.Name)
+            if ($name -notlike '*.dll' -or $name -match $external -or $name -in @(
+                'mscorlib.dll', 'netstandard.dll', 'System.dll', 'System.Core.dll', 'System.Runtime.dll',
+                'System.IO.Compression.dll', 'System.ComponentModel.Annotations.dll', 'Newtonsoft.Json.dll',
+                'Steamworks.NET.dll', 'steam_api64.dll'
+            )) { continue }
+            $files.Add($name, (Get-CuoRequiredFile $PluginOut $name))
+        }
+    }
+    foreach ($name in @('CasualtiesUnknownOnline.dll', 'CasualtiesUnknownOnline.Runtime.dll',
+        'CasualtiesUnknownOnline.GameAdapter.dll', 'CasualtiesUnknownOnline.Abstractions.dll',
+        'CasualtiesUnknownOnline.Application.dll', 'CasualtiesUnknownOnline.GameState.dll',
+        'CasualtiesUnknownOnline.Protocol.dll')) {
+        if (-not $files.ContainsKey($name)) { throw "Missing $name in $manifest" }
+    }
+
+    $references = Join-Path (Split-Path -Parent $PSScriptRoot) 'references'
+    foreach ($name in @('Steamworks.NET.dll', 'steam_api64.dll')) {
+        $files.Add($name, (Get-CuoRequiredFile $references $name))
+    }
+    if ($Acceptance) {
+        $name = 'CasualtiesUnknownOnline.Acceptance.dll'
+        $files.Add($name, (Get-CuoRequiredFile (Get-CuoProjectOutput 'Acceptance' $Configuration) $name))
+    }
+    return $files
+}
+
+function Get-CuoModFiles($Mod, [string]$Configuration = 'Debug') {
+    $directory = Get-CuoProjectOutput $Mod.Project $Configuration
+    $files = @{}
+    foreach ($name in $Mod.Assemblies) {
+        $files.Add($name, (Get-CuoRequiredFile $directory $name))
+    }
+    return $files
+}
+
+function Assert-CuoStreamHash([IO.Stream]$Stream, [string]$Source) {
+    try {
+        $actual = (Get-FileHash -InputStream $Stream -Algorithm SHA256).Hash
+        if ($actual -ne (Get-FileHash -LiteralPath $Source -Algorithm SHA256).Hash) {
+            throw "Content does not match $Source"
+        }
+    } finally {
+        $Stream.Dispose()
+    }
+}

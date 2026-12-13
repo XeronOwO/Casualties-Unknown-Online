@@ -33,6 +33,8 @@ internal static class OnlineUiControlFactory
 	/// around itself, so the sprite's edge — the game's border — stays visible.</summary>
 	internal const float FrameBorder = 2f;
 
+	internal static Color Gray(byte shade) => new Color32(shade, shade, shade, 255);
+
 	/// <summary>
 	/// The object one element is drawn on, ready for a layout group: the game's own row prefab for the
 	/// kind when the game ships one, the placeholder otherwise. <paramref name="UsedPrefab"/> says which of
@@ -260,10 +262,8 @@ internal static class OnlineUiControlFactory
 		// row: it is asked to stay out of that layout.
 		var layout = go.AddComponent<LayoutElement>();
 		layout.ignoreLayout = true;
+		// uiBlockNano has an opaque black centre. Tinting another copy would leave the fill black.
 		var image = go.GetComponent<Image>();
-		image.sprite = sprite;
-		image.type = imageType;
-		image.pixelsPerUnitMultiplier = pixelsPerUnit;
 		image.color = fill;
 		// The frame itself carries the raycast (the window's pointer census and its click-through guard ask
 		// its rect); a fill on top of it must not answer a second time.

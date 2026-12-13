@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using ProtoBuf;
 
@@ -23,9 +24,5 @@ public static class NetPacket
 	}
 
 	/// <summary>Deserializes the payload of a received frame (skips the msgId byte).</summary>
-	public static T DecodePayload<T>(byte[] frame)
-	{
-		using var stream = new MemoryStream(frame, 1, frame.Length - 1);
-		return Serializer.Deserialize<T>(stream);
-	}
+	public static T DecodePayload<T>(byte[] frame) => Serializer.Deserialize<T>(frame.AsMemory(1));
 }

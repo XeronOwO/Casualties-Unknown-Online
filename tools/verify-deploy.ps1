@@ -1,19 +1,12 @@
+#Requires -Version 5.1
 <#
 .SYNOPSIS
-Verifies that the deployed CUO plugin folder matches the build output of the current tree.
+Verifies the installed CUO plugin against this configuration's deployment inputs.
 
 .DESCRIPTION
-Every file in <game>/BepInEx/plugins/CasualtiesUnknownOnline/ is compared against the hash SET of
-all bin\<Configuration>\net48 copies in the repo — never against "the first same-named DLL".
-Package-restore artifacts land in several projects' bin folders and some of them are years stale
-(measured 2026-09-14: comparing against the first recursive hit reported four false mismatches out
-of 34 files). The repo build is not byte-reproducible across runs either, so this compares the
-deployment against THIS tree's build output: run tools/deploy.ps1 first.
-
-Native payloads that are not build output (steam_api64.dll, copied from references/ by deploy.ps1)
-are allowed misses; any other miss fails the check (exit 1), because the game would then be running
-a DLL this tree did not produce. The deployed plugin DLL's embedded ProductVersion (+<sha>) is
-printed so the delivered artifact can be matched to the delivery commit.
+Checks each DLL by name and SHA-256 against its owning project's output, or references/ for Steam.
+The acceptance channel is optional. Standalone developer mods are checked in their own folders.
+Run tools/deploy.ps1 first; copies from other projects, configurations or frameworks are not substitutes.
 
 .PARAMETER GameDir
 Path to the game installation whose deployed plugin folder is verified.
@@ -22,9 +15,8 @@ Path to the game installation whose deployed plugin folder is verified.
 Build configuration to compare against. Default: Debug.
 
 .PARAMETER Packed
-Verifies a SINGLE-FILE deployment instead: the deployed `CasualtiesUnknownOnline.dll` must carry its managed
-dependencies as `Packed.<name>.dll` manifest resources, and every one of those resources must hash to a file this
-tree's build output produced. The native `steam_api64.dll` is the one allowed loose file.
+Checks the packed plugin, its original module identity, every embedded managed dependency and the
+loose native Steam runtime. Standalone mods are outside the single-file deployment.
 
 .EXAMPLE
 ./tools/verify-deploy.ps1 -GameDir "<game-dir>"
@@ -35,144 +27,73 @@ tree's build output produced. The native `steam_api64.dll` is the one allowed lo
 param(
     [Parameter(Mandatory = $true)]
     [string]$GameDir,
-    [string]$Configuration = "Debug",
+    [string]$Configuration = 'Debug',
     [switch]$Packed
 )
 
-$ErrorActionPreference = "Stop"
-# tools/verify-deploy.ps1 — the repo root is one level up.
-$RepoRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'plugin-files.ps1')
 
 if (-not (Test-Path -LiteralPath $GameDir -PathType Container)) {
-    Write-Error "Game directory '$GameDir' does not exist."
-    exit 1
+    throw "Game directory '$GameDir' does not exist."
+}
+if ($GameDir -match 'sandbox') {
+    throw "GameDir '$GameDir' looks like a sandbox path. Verify the real game directory only."
 }
 
-# Mirrors the guard in tools/deploy.ps1: a sandbox path is a redirection layer over the host game
-# directory, so verifying it would report on the wrong copy.
-if ($GameDir -match "sandbox") {
-    Write-Error "GameDir '$GameDir' looks like a sandbox path. Verify the real game directory only."
-    exit 1
-}
-
-$deployDir = Join-Path $GameDir "BepInEx\plugins\CasualtiesUnknownOnline"
-if (-not (Test-Path -LiteralPath $deployDir -PathType Container)) {
-    Write-Error "Deployed plugin folder '$deployDir' does not exist. Run tools/deploy.ps1 first."
-    exit 1
-}
-
-# Hash set of every bin\<Configuration>\net48 copy in the repo.
-$buildHashes = New-Object System.Collections.Generic.HashSet[string]
-$buildFiles = 0
-$binPattern = "\\bin\\$([regex]::Escape($Configuration))\\net48$"
-foreach ($top in @("src", "tests")) {
-    $topDir = Join-Path $RepoRoot $top
-    if (-not (Test-Path -LiteralPath $topDir)) {
-        continue
+function Assert-InstalledFiles([string]$Directory, [hashtable]$Expected) {
+    $installed = @(Get-ChildItem -LiteralPath $Directory -File -Filter '*.dll')
+    $unexpected = @($installed | Where-Object { -not $Expected.ContainsKey($_.Name) })
+    if ($unexpected.Count) { throw "Unexpected DLLs in ${Directory}: $($unexpected.Name -join ', ')" }
+    foreach ($name in $Expected.Keys) {
+        $path = Get-CuoRequiredFile $Directory $name
+        Assert-CuoStreamHash ([IO.File]::OpenRead($path)) $Expected[$name]
     }
-
-    Get-ChildItem -LiteralPath $topDir -Recurse -Directory -Filter "net48" -ErrorAction SilentlyContinue |
-        Where-Object { $_.FullName -match $binPattern } |
-        ForEach-Object {
-            Get-ChildItem -LiteralPath $_.FullName -File | ForEach-Object {
-                $buildFiles++
-                [void]$buildHashes.Add((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash)
-            }
-        }
+    Write-Host "Verified $($installed.Count) DLL(s) in $Directory"
 }
 
-if ($buildFiles -eq 0) {
-    Write-Error "No bin\$Configuration\net48 build output found under src/ or tests/. Build the solution (or run tools/deploy.ps1) first."
-    exit 1
-}
-
-# Legitimately not build output: native payloads deploy.ps1 copies from references/.
-$allowedMisses = @("steam_api64.dll")
-
-$deployed = Get-ChildItem -LiteralPath $deployDir -File
-$misses = @()
-foreach ($file in $deployed) {
-    $hash = (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash
-    if (-not $buildHashes.Contains($hash)) {
-        $misses += $file.Name
-    }
-}
-
-$unexpected = @($misses | Where-Object { $allowedMisses -notcontains $_ })
-
-Write-Host "build output:     $buildFiles file(s), $($buildHashes.Count) unique hash(es)"
-Write-Host "deployed:         $($deployed.Count) file(s), $($deployed.Count - $misses.Count) matched this tree"
-if ($misses.Count -gt 0) {
-    Write-Host "not build output: $($misses -join ', ')"
-}
-
-$pluginDll = Join-Path $deployDir "CasualtiesUnknownOnline.dll"
-if (-not (Test-Path -LiteralPath $pluginDll)) {
-    Write-Error "CasualtiesUnknownOnline.dll is not in the deployed folder."
-    exit 1
-}
-
+$deployDir = Join-Path $GameDir 'BepInEx\plugins\CasualtiesUnknownOnline'
+$pluginDll = Get-CuoRequiredFile $deployDir 'CasualtiesUnknownOnline.dll'
+$acceptance = -not $Packed -and (Test-Path -LiteralPath (Join-Path $deployDir 'CasualtiesUnknownOnline.Acceptance.dll') -PathType Leaf)
+$files = Get-CuoPluginFiles -Configuration $Configuration -Acceptance:$acceptance
 if ($Packed) {
-    # The single-file deployment's identity: the artifact's own embedded resources must each hash to a file this
-    # tree's build produced, and nothing else may sit beside it except the native Steam runtime.
-    $allowedLoose = @("CasualtiesUnknownOnline.dll", "steam_api64.dll")
-    $unexpectedLoose = @($deployed | Where-Object { $allowedLoose -notcontains $_.Name })
-    if ($unexpectedLoose.Count -gt 0) {
-        Write-Error "Deployment mismatch (packed): $($unexpectedLoose.Name -join ', ') do not belong to the single-file deployment."
-        exit 1
+    $packOut = Join-Path (Get-CuoProjectOutput 'Plugin' $Configuration) 'packed'
+    Assert-InstalledFiles $deployDir @{
+        'CasualtiesUnknownOnline.dll' = Get-CuoRequiredFile $packOut 'CasualtiesUnknownOnline.dll'
+        'steam_api64.dll' = $files['steam_api64.dll']
     }
 
-    $cecil = Join-Path $GameDir "BepInEx\core\Mono.Cecil.dll"
-    if (-not (Test-Path -LiteralPath $cecil)) {
-        Write-Error "Mono.Cecil is missing from the game's BepInEx core: $cecil"
-        exit 1
-    }
-    Add-Type -Path $cecil
-    $packedAssembly = [Mono.Cecil.AssemblyDefinition]::ReadAssembly($pluginDll)
+    Add-Type -Path (Get-CuoRequiredFile $GameDir 'BepInEx\core\Mono.Cecil.dll')
+    $original = [Mono.Cecil.AssemblyDefinition]::ReadAssembly($files['CasualtiesUnknownOnline.dll'])
     try {
-        $resources = @($packedAssembly.MainModule.Resources | Where-Object { $_.Name -like "Packed.*.dll" })
-        if ($resources.Count -lt 20) {
-            Write-Error "Deployment mismatch (packed): the deployed artifact carries only $($resources.Count) embedded assemblies."
-            exit 1
-        }
-        $sha = [System.Security.Cryptography.SHA256]::Create()
-        $mismatched = @()
-        foreach ($resource in $resources) {
-            $stream = $resource.GetResourceStream()
-            if ($stream -eq $null) {
-                $mismatched += "$($resource.Name) (no stream)"
-                continue
-            }
-            try {
-                $hashBytes = $sha.ComputeHash($stream)
-                $hash = -join ($hashBytes | ForEach-Object { $_.ToString("X2") })
-                if (-not $buildHashes.Contains($hash)) {
-                    $mismatched += $resource.Name
-                }
-            } finally {
-                $stream.Dispose()
-            }
-        }
-        $sha.Dispose()
-        Write-Host "packed artifact:  $($resources.Count) embedded assemblies, $($resources.Count - $mismatched.Count) from this tree's build output"
-        Write-Host "delivered artifact: $((Get-Item -LiteralPath $pluginDll).VersionInfo.ProductVersion)"
-        if ($mismatched.Count -gt 0) {
-            Write-Error "Deployment mismatch (packed): $($mismatched -join ', ') are not this tree's build output. Commit first, then re-run tools/deploy.ps1 -Packed."
-            exit 1
-        }
-        Write-Host "Deployment matches this tree's build output (packed)."
-        exit 0
+        $moduleId = $original.MainModule.Mvid
     } finally {
-        $packedAssembly.Dispose()
+        $original.Dispose()
+    }
+    $files.Remove('CasualtiesUnknownOnline.dll')
+    $files.Remove('steam_api64.dll')
+    $assembly = [Mono.Cecil.AssemblyDefinition]::ReadAssembly($pluginDll)
+    try {
+        if ($assembly.MainModule.Mvid -ne $moduleId) { throw 'Packed plugin is from a different build.' }
+        $resources = @($assembly.MainModule.Resources | Where-Object { $_.Name -like 'Packed.*.dll' })
+        foreach ($resource in $resources) {
+            $name = $resource.Name.Substring('Packed.'.Length)
+            if (-not $files.ContainsKey($name)) { throw "Unexpected packed resource: $($resource.Name)" }
+            Assert-CuoStreamHash $resource.GetResourceStream() $files[$name]
+            $files.Remove($name)
+        }
+        if ($files.Count) { throw "Missing packed assemblies: $($files.Keys -join ', ')" }
+        Write-Host "packed artifact: $($resources.Count) embedded assemblies verified"
+    } finally {
+        $assembly.Dispose()
+    }
+} else {
+    Assert-InstalledFiles $deployDir $files
+    foreach ($mod in (& (Join-Path $PSScriptRoot 'bundled-mods.ps1') | Where-Object { $_.Deploy })) {
+        $modDir = Join-Path $GameDir "BepInEx\plugins\$($mod.Folder)"
+        Assert-InstalledFiles $modDir (Get-CuoModFiles $mod $Configuration)
     }
 }
 
 Write-Host "delivered artifact: $((Get-Item -LiteralPath $pluginDll).VersionInfo.ProductVersion)"
-
-if ($unexpected.Count -gt 0) {
-    Write-Error "Deployment mismatch: $($unexpected -join ', ') do not match this tree's build output. Commit first, then re-run tools/deploy.ps1."
-    exit 1
-}
-
 Write-Host "Deployment matches this tree's build output."
-exit 0

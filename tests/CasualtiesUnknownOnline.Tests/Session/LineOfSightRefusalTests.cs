@@ -3,7 +3,9 @@ using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
+using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
 using static CasualtiesUnknownOnline.Tests.Session.PlayerInteractionTestSession;
 
@@ -70,12 +72,48 @@ public class LineOfSightRefusalTests
 		characters.SaveHostCharacterData(SnapshotWithLimbs(HostId, conscious: true));
 		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true, WaterBottle(42)));
 
-		guest.Services.GetRequiredService<IPlayerInteractionControl>()
-			.SendUseRequest(HostId, 42);
+		Assert.False(guest.Services.GetRequiredService<IPlayerInteractionControl>().SendUseRequest(HostId, 42));
 
 		Assert.DoesNotContain(KernelEvents(received), e => e.Kind == WireEventKind.PlayerItemUseResult);
 		Assert.Contains(characters.GetSavedCharacter(GuestId)!.Items, i => i.InstanceId == 42);
 	}
+
+	[Fact]
+	public void Give_ChecksTheReceiverEvenWhenTheGiverCanSeeTheirOwnItem()
+	{
+		var (host, guest, _) = CreateSession(s => s.Replace(
+			ServiceDescriptor.Singleton<IPlayerInteractionVisibility>(new SelfOnlyVisibility())));
+		var received = CaptureHostMessages(host);
+		Assert.False(guest.Services.GetRequiredService<IPlayerInteractionControl>().SendRemoteInventoryIntent(GiveToHost()));
+		Assert.DoesNotContain(NetMsg.RemoteInventoryIntentRequest, received);
+	}
+
+	[Fact]
+	public void FailedTransport_DoesNotReportAReleasedGestureAsDispatched()
+	{
+		var (host, guest, _) = CreateSession();
+		var received = CaptureHostMessages(host);
+		var interactions = guest.Services.GetRequiredService<IPlayerInteractionControl>();
+		guest.Transport.Network.SetFaults(GuestId, HostId, new LinkFaults { Down = true });
+		Assert.False(interactions.SendUseRequest(HostId, 42));
+		Assert.False(interactions.SendRemoteInventoryIntent(GiveToHost()));
+		Assert.DoesNotContain(NetMsg.PlayerItemUseRequest, received);
+		Assert.DoesNotContain(NetMsg.RemoteInventoryIntentRequest, received);
+	}
+
+	private sealed class SelfOnlyVisibility : IPlayerInteractionVisibility
+	{
+		public bool HasLineOfSight(ulong observerSteamId, ulong targetSteamId) => observerSteamId == targetSteamId;
+	}
+
+	private static RemoteInventoryIntentMsg GiveToHost() => new()
+	{
+		Kind = RemoteInventoryIntentKind.GiveToBody,
+		OwnerSteamId = GuestId,
+		TargetBodySteamId = HostId,
+		TargetSlotIndex = 1,
+		ItemInstanceId = 42,
+	};
 
 	[Fact]
 	public void Push_BlockedByLineOfSight_IsRefused()

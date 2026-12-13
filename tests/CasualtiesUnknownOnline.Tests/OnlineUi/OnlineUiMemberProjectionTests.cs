@@ -854,9 +854,7 @@ public sealed class OnlineUiMemberProjectionTests
 		{
 		}
 
-		public void SendRemoteInventoryIntent(RemoteInventoryIntentMsg msg)
-		{
-		}
+		public bool SendRemoteInventoryIntent(RemoteInventoryIntentMsg msg) => false;
 
 		public void HandleRemoteInventoryIntentRequest(ulong sender, RemoteInventoryIntentMsg msg)
 		{
@@ -1006,9 +1004,7 @@ public sealed class OnlineUiMemberProjectionTests
 			remove { }
 		}
 
-		public void SendUseRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, float doseMl = 0f)
-		{
-		}
+		public bool SendUseRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, float doseMl = 0f) => false;
 
 		public void HandleUseRequest(ulong sender, PlayerItemUseRequestMsg msg)
 		{

@@ -1,3 +1,5 @@
+using CasualtiesUnknownOnline.GameAdapter.Patches;
+
 namespace CasualtiesUnknownOnline.GameAdapter;
 
 /// <summary>
@@ -9,9 +11,9 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 internal static class GiveGestureModePolicy
 {
 	/// <summary>The pure decision: own UI wins over a displayed backpack, and a displayed backpack wins over the world.</summary>
-	internal static GiveGestureMode Decide(bool ownUiOpen, bool remoteViewOpen)
+	internal static GiveGestureMode Decide(bool ownUiOpen, bool remoteViewOpen, bool containerOpen = false, bool proxyContainer = false)
 	{
-		if (ownUiOpen)
+		if (ownUiOpen || (containerOpen && !(remoteViewOpen && proxyContainer)))
 		{
 			return GiveGestureMode.OwnUi;
 		}
@@ -33,9 +35,11 @@ internal static class GiveGestureModePolicy
 		// A displayed backpack already implies radialOpen; the ring open WITHOUT that focus is the player's own.
 		var ownRing = camera.radialOpen && !remoteView;
 		var ownPanel = (camera.woundView != null && camera.woundView.activeSelf) // Unity objects — ==
-			|| (camera.containerMenu != null && camera.containerMenu.activeSelf)
 			|| (camera.craftingPanel != null && camera.craftingPanel.activeSelf)
 			|| (camera.tradeMenu != null && camera.tradeMenu.activeSelf);
-		return Decide(ownRing || ownPanel, remoteView);
+		var containerOpen = camera.containerMenu != null && camera.containerMenu.activeSelf;
+		// A remote re-render may destroy the old container before the panel has rebound to its replacement.
+		return Decide(ownRing || ownPanel, remoteView, containerOpen,
+			containerOpen && (camera.currentContainer == null || RemoteDragProxyQuery.IsProxy(camera.currentContainer)));
 	}
 }

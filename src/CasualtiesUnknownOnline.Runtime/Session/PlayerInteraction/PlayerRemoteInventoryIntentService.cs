@@ -67,13 +67,13 @@ internal sealed class PlayerRemoteInventoryIntentService(
 	public void Dispose() => liquids.Dispose();
 
 	/// <summary>Viewer side: report one intent captured from the local drag release.</summary>
-	public void SendRemoteInventoryIntent(RemoteInventoryIntentMsg msg)
+	public bool SendRemoteInventoryIntent(RemoteInventoryIntentMsg msg)
 	{
 		if (!_session.SessionActive || !_session.LocalInWorld)
 		{
 			_log.LogDebug("[RemoteIntent] {Kind} not sent: the local player is not in a live session world (active {Active}, in world {InWorld}).",
 				msg.Kind, _session.SessionActive, _session.LocalInWorld);
-			return;
+			return false;
 		}
 
 		// The owner answers a host query about its OWN inventory, not a new gesture.
@@ -81,25 +81,24 @@ internal sealed class PlayerRemoteInventoryIntentService(
 		{
 			if (!liquids.TrackAnswer(msg))
 			{
-				return;
+				return false;
 			}
 		}
-		// The actor's own client judges whether the target is visible from its
-		// own view; the host never judges a peer's sight from streamed positions.
-		else if (!_visibility.HasLineOfSight(_session.LocalSteamId, msg.OwnerSteamId))
+		else
 		{
-			_log.LogInformation("[RemoteIntent] refused locally {Kind}: {Requester} cannot see {Owner} on this client.",
-				msg.Kind, _session.LocalSteamId, msg.OwnerSteamId);
-			return;
+			// Check the other player from the actor's own view. A giver owns the source item.
+			var target = msg.Kind == RemoteInventoryIntentKind.GiveToBody ? msg.TargetBodySteamId : msg.OwnerSteamId;
+			if (!_visibility.HasLineOfSight(_session.LocalSteamId, target))
+			{
+				_log.LogInformation("[RemoteIntent] refused locally {Kind}: {Requester} cannot see {Target} on this client.",
+					msg.Kind, _session.LocalSteamId, target);
+				return false;
+			}
 		}
 
-		if (_session.Role == SessionRole.Host)
-		{
-			HandleRemoteInventoryIntentRequest(_session.LocalSteamId, msg);
-			return;
-		}
-
-		_sender.Send(_session.HostSteamId, NetMsg.RemoteInventoryIntentRequest, msg);
+		return _session.Role == SessionRole.Host
+			? HandleRemoteInventoryIntentRequest(_session.LocalSteamId, msg)
+			: _sender.TrySend(_session.HostSteamId, NetMsg.RemoteInventoryIntentRequest, msg);
 	}
 
 	/// <summary>
@@ -125,17 +124,17 @@ internal sealed class PlayerRemoteInventoryIntentService(
 	}
 
 	/// <summary>Host only: a native inventory intent arrived — the guest→host wire and the host's own client share this path.</summary>
-	public void HandleRemoteInventoryIntentRequest(ulong requester, RemoteInventoryIntentMsg msg)
+	public bool HandleRemoteInventoryIntentRequest(ulong requester, RemoteInventoryIntentMsg msg)
 	{
 		if (_session.Role != SessionRole.Host || !_session.SessionActive || !_session.LocalInWorld)
 		{
-			return;
+			return false;
 		}
 
 		if (msg.LiquidQueryId != 0)
 		{
 			liquids.Answer(requester, msg);
-			return;
+			return true;
 		}
 
 		var owner = msg.OwnerSteamId;
@@ -146,17 +145,25 @@ internal sealed class PlayerRemoteInventoryIntentService(
 		// guard by direction rather than dropping it keeps the rule it exists for — a client may not name itself as
 		// the owner of an item it does not carry — while letting the mirror direction through.
 		var ownerIsTheSender = msg.Kind == RemoteInventoryIntentKind.GiveToBody;
-		if (owner == 0 || msg.ItemInstanceId == 0 || (!ownerIsTheSender && owner == requester))
+		if (owner == 0 || msg.ItemInstanceId == 0 || ownerIsTheSender != (owner == requester))
 		{
 			_log.LogWarning("[RemoteIntent] refused {Kind}: invalid owner/requester/item ({Owner}/{Requester}/{Item}).",
 				msg.Kind, owner, requester, msg.ItemInstanceId);
-			return;
+			return false;
+		}
+
+		// Both carried and ground items need one unambiguous destination before either can be forwarded.
+		if (ownerIsTheSender && (msg.TargetBodySteamId == 0 || msg.TargetBodySteamId == requester
+			|| (msg.TargetSlotIndex >= 0) == (msg.TargetContainerInstanceId != 0) || msg.TargetContainerInstanceId == msg.ItemInstanceId))
+		{
+			Refuse(msg, requester, $"invalid give destination: player {msg.TargetBodySteamId}, slot {msg.TargetSlotIndex}, container {msg.TargetContainerInstanceId}.");
+			return false;
 		}
 
 		if (!RemoteBackpackAccessPolicy.MayOpen(_hostRules.RemoteBackpackAccess))
 		{
 			Refuse(msg, requester, "host rule RemoteBackpackAccess=deny forbids all remote inventory manipulation.");
-			return;
+			return false;
 		}
 
 		// Both ends of the move have to be in the world: for the take direction that is the item's owner and the
@@ -166,14 +173,14 @@ internal sealed class PlayerRemoteInventoryIntentService(
 			|| (ownerIsTheSender && !_characters.IsInWorld(msg.TargetBodySteamId)))
 		{
 			Refuse(msg, requester, $"{owner}, {requester} or the destination body {msg.TargetBodySteamId} is not in-world.");
-			return;
+			return false;
 		}
 
 		var source = _characters.GetCharacterData(owner);
 		if (source is null)
 		{
 			Refuse(msg, requester, $"no character snapshot for {owner}.");
-			return;
+			return false;
 		}
 
 		// The rule judges the OTHER player — the one whose inventory is touched. For the take direction
@@ -191,7 +198,7 @@ internal sealed class PlayerRemoteInventoryIntentService(
 		{
 			Refuse(msg, requester,
 				$"{watched} {RemoteBackpackAccessPolicy.DescribeState(watchedHealth is not null, watchedHealth?.Conscious ?? false, watchedHealth?.Alive ?? false)}; host rule RemoteBackpackAccess=unconscious_or_dead allows operating only an unconscious or dead player's backpack.");
-			return;
+			return false;
 		}
 
 		// The ownership fact, not the inventory contents: the item must still be
@@ -208,24 +215,24 @@ internal sealed class PlayerRemoteInventoryIntentService(
 			if (msg.Kind == RemoteInventoryIntentKind.GiveToBody && _take.IsWorldItem(msg.ItemInstanceId))
 			{
 				ForwardWorldPickupToDestination(msg);
-				return;
+				return true;
 			}
 
 			Refuse(msg, requester, $"{owner} has no item instance {msg.ItemInstanceId}.");
-			return;
+			return false;
 		}
 
 		if (!TryValidateOperands(msg, source, original, requester, out var refusal))
 		{
 			Refuse(msg, requester, refusal);
-			return;
+			return false;
 		}
 
 		var pour = RemoteLiquidTransferPlan.IsPour(msg.Kind);
 		if (pour && !liquids.CanAsk(msg, source, original))
 		{
 			Refuse(msg, requester, "both items must be liquid containers of this owner, with no outstanding pour.");
-			return;
+			return false;
 		}
 
 		if (!_arbitration.TryAdmit(requester, msg.ItemInstanceId, _time.NowMs, out var holder, pour ? msg.TargetItemInstanceId : 0))
@@ -244,7 +251,7 @@ internal sealed class PlayerRemoteInventoryIntentService(
 					msg.Kind, msg.ItemInstanceId, holder);
 			}
 
-			return;
+			return false;
 		}
 
 		if (msg.Kind.IsContinuousGesture())
@@ -294,6 +301,8 @@ internal sealed class PlayerRemoteInventoryIntentService(
 				Forward(owner, msg);
 				break;
 		}
+
+		return true;
 	}
 
 	/// <summary>The owner's own client replays the call; a remote owner receives the forwarded intent.</summary>
@@ -379,44 +388,7 @@ internal sealed class PlayerRemoteInventoryIntentService(
 				refusal = string.Empty;
 				return true;
 			case RemoteInventoryIntentKind.GiveToBody:
-				// The same hand-over read the other way round: the owner IS the requester (checked above, where the
-				// item must be one of the owner's carried items) and the destination is the OTHER player. A
-				// destination equal to the requester is a hand-over to oneself, refused here observably, the same
-				// way the take direction refuses a third body.
-				if (msg.TargetBodySteamId == 0 || msg.TargetBodySteamId == requester)
-				{
-					refusal = $"destination body {msg.TargetBodySteamId} is the requester {requester} itself.";
-					return false;
-				}
-
-				// The destination is ONE operand, and the user's ruling names both shapes of it: a ring slot of the
-				// displayed backpack puts the item on that body, and an ITEM shown in it puts the item INTO that
-				// container. Naming both is refused rather than letting one of them silently win. Whether the named
-				// item really is a container, and whether it has room, is the RECEIVING client's native decision.
-				if (msg.TargetSlotIndex >= 0 && msg.TargetContainerInstanceId != 0)
-				{
-					refusal = $"ambiguous destination: slot {msg.TargetSlotIndex} and container {msg.TargetContainerInstanceId} were both named.";
-					return false;
-				}
-
-				if (msg.TargetSlotIndex < 0 && msg.TargetContainerInstanceId == 0)
-				{
-					refusal = "no destination: neither a body slot nor a container was named.";
-					return false;
-				}
-
-				// The same self-containment rule the container moves already enforce, kept with the other operand
-				// checks rather than in the data path: it needs nothing but the message.
-				if (msg.TargetContainerInstanceId != 0 && msg.TargetContainerInstanceId == msg.ItemInstanceId)
-				{
-					refusal = $"target container {msg.TargetContainerInstanceId} is the item being given.";
-					return false;
-				}
-
-				// A slot that does not exist is NOT refused here: a give's destination is the RECEIVING client's own
-				// answer (the placement question), and whether that slot is free is its resolution — the host never
-				// substitutes for it. A container the receiver does not carry IS refused there, by name, against the
-				// receiver's own snapshot — this static check cannot see that snapshot.
+				// The destination shape was checked before looking up the source. The receiver decides fit.
 				refusal = string.Empty;
 				return true;
 			case RemoteInventoryIntentKind.ApplyToLimb:

@@ -306,8 +306,8 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 
 	public void ReportRemoteDragUnresolved(Item dragItem) => _remoteDragIntents.ReportUnresolved(dragItem);
 
-	public bool ReportLocalReleaseOntoProxy(Item dragItem, ulong targetOwnerSteamId, string target, ulong targetItemInstanceId, int targetSlotIndex) =>
-		_remoteDragIntents.ReportLocalReleaseOntoProxy(dragItem, targetOwnerSteamId, target, targetItemInstanceId, targetSlotIndex);
+	public bool ReportLocalReleaseOntoProxy(Item dragItem, DragGiveTarget target) =>
+		_remoteDragIntents.ReportLocalReleaseOntoProxy(dragItem, target);
 
 	public void EmitRemoteDragIntents(RemoteDragOutcome outcome) => _remoteDragIntents.Emit(outcome);
 

@@ -83,17 +83,17 @@ internal sealed class PlayerItemUseService : ISessionReset, IDisposable
 	public event Action<PlayerItemUseResultMsg>? UseReceived;
 
 	/// <summary>Online UI entry: the local player uses one carried non-injectable consumable on another player (0 = host auto-select).</summary>
-	public void SendUseRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, float doseMl = 0f)
+	public bool SendUseRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, float doseMl = 0f)
 	{
 		if (!_session.SessionActive || !_session.LocalInWorld)
 		{
-			return;
+			return false;
 		}
 
 		if (!_visibility.HasLineOfSight(_session.LocalSteamId, targetSteamId))
 		{
 			_log.LogInformation("[ItemUse] refused locally: {User} cannot see {Target} on this client.", _session.LocalSteamId, targetSteamId);
-			return;
+			return false;
 		}
 
 		var msg = new PlayerItemUseRequestMsg
@@ -104,22 +104,17 @@ internal sealed class PlayerItemUseService : ISessionReset, IDisposable
 			DoseMl = doseMl,
 		};
 
-		if (_session.Role == SessionRole.Host)
-		{
-			HandleUseRequest(_session.LocalSteamId, msg);
-		}
-		else
-		{
-			_sender.Send(_session.HostSteamId, NetMsg.PlayerItemUseRequest, msg);
-		}
+		return _session.Role == SessionRole.Host
+			? HandleUseRequest(_session.LocalSteamId, msg)
+			: _sender.TrySend(_session.HostSteamId, NetMsg.PlayerItemUseRequest, msg);
 	}
 
 	/// <summary>Host only: a use request arrived — the guest→host wire and the host's own UI share this path.</summary>
-	public void HandleUseRequest(ulong sender, PlayerItemUseRequestMsg msg)
+	public bool HandleUseRequest(ulong sender, PlayerItemUseRequestMsg msg)
 	{
 		if (_session.Role != SessionRole.Host || !_session.SessionActive || !_session.LocalInWorld)
 		{
-			return;
+			return false;
 		}
 
 		_log.LogInformation(
@@ -130,14 +125,17 @@ internal sealed class PlayerItemUseService : ISessionReset, IDisposable
 		var target = msg.TargetSteamId;
 		if (user == target || user == 0 || target == 0)
 		{
-			return;
+			return false;
 		}
 
 		var refusal = _execution.TryExecute(user, target, msg.ItemInstanceId, msg.LimbIndex, msg.DoseMl, EntryOf(msg.LimbIndex), requireUserConscious: true);
 		if (refusal is { } reason)
 		{
 			NotifyRefused(user, target, msg.ItemInstanceId, reason);
+			return false;
 		}
+
+		return true;
 	}
 
 	/// <summary>

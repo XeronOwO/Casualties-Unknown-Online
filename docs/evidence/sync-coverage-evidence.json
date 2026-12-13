@@ -4254,7 +4254,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerRemoteInventoryIntentService.cs",
 
-      "quote": "_sender.Send(_session.HostSteamId, NetMsg.RemoteInventoryIntentRequest, msg);"
+      "quote": ": _sender.TrySend(_session.HostSteamId, NetMsg.RemoteInventoryIntentRequest, msg);"
 
     },
 
@@ -8742,7 +8742,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerItemUseService.cs",
 
-      "quote": "_sender.Send(_session.HostSteamId, NetMsg.PlayerItemUseRequest, msg);"
+      "quote": ": _sender.TrySend(_session.HostSteamId, NetMsg.PlayerItemUseRequest, msg);"
 
     },
 

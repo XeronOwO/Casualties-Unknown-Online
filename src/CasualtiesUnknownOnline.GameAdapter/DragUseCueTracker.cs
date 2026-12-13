@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameAdapter.Patches;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
-using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -34,7 +33,7 @@ internal sealed class DragUseCueTracker(GameAdapterDomains domains) : IDragUseCu
 		}
 
 		var owner = RemoteBackpackView.FocusedSteamId;
-		if (owner == 0 || owner == domains.Session.LocalSteamId)
+		if (owner == 0 || owner == domains.Session.LocalSteamId || !domains.Session.IsRemoteInWorld(owner))
 		{
 			return;
 		}
@@ -42,13 +41,9 @@ internal sealed class DragUseCueTracker(GameAdapterDomains domains) : IDragUseCu
 		// The first overlapping slot wins even when its graphic extends inside the use circle.
 		if (DragGiveTargetResolver.Resolve(dragItem, camera, uiCasts) is { } slot)
 		{
-			if (slot.OwnerSteamId == owner)
-			{
-				_cue = DragUseCuePolicy.Decide(owner, RemoteBackpackView.IsReadOnly,
-					OperationTrace.IdOf(dragItem) != 0 && (slot.TargetItemInstanceId != 0 || slot.TargetSlotIndex >= 0),
-					slot.TargetItemInstanceId != 0 ? DragCueAction.Store : DragCueAction.Give);
-			}
-
+			var give = DragUseCuePolicy.ForGive(domains, OperationTrace.IdOf(dragItem), slot);
+			_cue = DragUseCuePolicy.Preview(give, camera.body, dragItem);
+			ResetCenter(camera);
 			return;
 		}
 
@@ -57,19 +52,18 @@ internal sealed class DragUseCueTracker(GameAdapterDomains domains) : IDragUseCu
 			return;
 		}
 
-		var family = LocalUseItemEligibility.FamilyOf(dragItem, ItemUseEntry.Inventory, domains.LimbUseSemantics,
-			domains.ConsumeSemantics, domains.WearSemantics, domains.SolidFoodSemantics);
-		var medical = family == ItemUseFamily.None && LocalUseItemEligibility.IsMedicalLimbUseItem(
-			dragItem, domains.LimbUseSemantics, domains.SolidFoodSemantics);
-		_cue = DragUseCuePolicy.Decide(owner, RemoteBackpackView.IsReadOnly, OperationTrace.IdOf(dragItem) != 0,
-			DragUseCuePolicy.Center(family, dragItem.condition, medical));
-
-		// Native hover treats every usable item as a local use. It resets both fields on the next drag frame.
-		if (Action is DragCueAction.ReadOnly or DragCueAction.Unbound or DragCueAction.Unavailable or DragCueAction.Medical)
+		_cue = DragUseCuePolicy.Preview(DragUseCuePolicy.ForCenter(domains, camera, dragItem), camera.body, dragItem);
+		if (!_cue.CanUse)
 		{
-			camera.radialCircle.color = new Color(0f, 0f, 0f, 0.66f);
-			camera.radialText.text = Locale.GetOther("inventory");
+			ResetCenter(camera);
 		}
+	}
+
+	// Native hover advertises a local use even underneath a container panel. It resets both fields next frame.
+	private static void ResetCenter(PlayerCamera camera)
+	{
+		camera.radialCircle.color = new Color(0f, 0f, 0f, 0.66f);
+		camera.radialText.text = Locale.GetOther("inventory");
 	}
 
 	internal void Clear() => _cue = DragUseCue.Hidden;

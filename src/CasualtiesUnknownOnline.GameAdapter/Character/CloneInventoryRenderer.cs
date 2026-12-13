@@ -13,8 +13,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Character;
 /// The remote clones' inventory rendering: each slot of a clone shows the
 /// carried item's prefab, and each worn item (negative SlotIndex — limb-encoded)
 /// renders on the matching limb (mouth/hat/back…, the game parents them there
-/// too, Body.cs:1508). Pure display — physics off, non-interactive, no instance
-/// id. Every render is re-created from the owner's character snapshot: matching
+/// too, Body.cs:1508). Pure display with a remote identity, never a world item.
+/// Every render is re-created from the owner's character snapshot: matching
 /// items stay (their component state is refreshed — the 1 Hz rebuild used to
 /// recreate every clone every second and strobe the light), changed ones swap,
 /// the emptied disappear. Called by the clone renderer when a clone appears and
@@ -56,11 +56,6 @@ internal sealed class CloneInventoryRenderer(ILogger<CloneInventoryRenderer> log
 	}
 
 	/// <summary>
-	/// Which item belongs in one of the owner's slots — the authority's answer first, the snapshot's own field as the fallback. The rule
-	/// lives in <see cref="CloneItemSelection"/> so this renderer keeps rendering.
-	/// </summary>
-
-	/// <summary>
 	/// Materialize one snapshot item into a render parent. Slot parents are
 	/// fully cleared (a slot only ever holds items); limb parents keep the
 	/// game's own children (bones/decorations) and clear only our previous
@@ -84,9 +79,7 @@ internal sealed class CloneInventoryRenderer(ILogger<CloneInventoryRenderer> log
 			// same item id from being mistaken for the slot/worn item and
 			// destroyed as a "stray"; on limbs we additionally require the CUO
 			// render marker so the game's own limb children are never matched.
-			var matches = wearLimb == null
-				? FindDirectSlotMatches(parent, wanted.ItemId)
-				: FindDirectLimbMatches(parent, wanted.ItemId);
+			var matches = FindDirectMatches(parent, wanted, wearLimb != null);
 			if (matches.Length > 0)
 			{
 				// Keep the first; destroy any further copies — the reason the
@@ -260,13 +253,20 @@ internal sealed class CloneInventoryRenderer(ILogger<CloneInventoryRenderer> log
 		RestoreRemoteContents(item, wanted.Contents, ownerSteamId);
 	}
 
-	private static Item[] FindDirectSlotMatches(Transform parent, string itemId)
+	private static Item[] FindDirectMatches(Transform parent, CharacterItemMsg wanted, bool worn)
 	{
 		var matches = new List<Item>();
 		for (var i = 0; i < parent.childCount; i++)
 		{
 			var child = parent.GetChild(i).GetComponent<Item>();
-			if (child != null && child.id == itemId) // Unity object — ==
+			if (child == null || (worn && child.GetComponent<RemoteCloneRender>() == null))
+			{
+				continue;
+			}
+
+			// A panel or a held drag can still point to this object. Never retag it as a different instance.
+			var marker = child.GetComponent<RemoteInventoryItemId>();
+			if (CanReuseProxy(child.id, marker != null ? marker.Id : 0, wanted))
 			{
 				matches.Add(child);
 			}
@@ -275,23 +275,8 @@ internal sealed class CloneInventoryRenderer(ILogger<CloneInventoryRenderer> log
 		return [.. matches];
 	}
 
-	private static Item[] FindDirectLimbMatches(Transform parent, string itemId)
-	{
-		var matches = new List<Item>();
-		for (var i = 0; i < parent.childCount; i++)
-		{
-			var child = parent.GetChild(i);
-			var item = child.GetComponent<Item>();
-			if (item != null
-				&& item.id == itemId
-				&& item.GetComponent<RemoteCloneRender>() != null) // Unity objects — ==
-			{
-				matches.Add(item);
-			}
-		}
-
-		return [.. matches];
-	}
+	internal static bool CanReuseProxy(string itemId, ulong instanceId, CharacterItemMsg wanted) =>
+		itemId == wanted.ItemId && (instanceId == 0 || instanceId == wanted.InstanceId);
 
 	/// <summary>
 	/// Rebuilds a remote clone container's child items from the snapshot's

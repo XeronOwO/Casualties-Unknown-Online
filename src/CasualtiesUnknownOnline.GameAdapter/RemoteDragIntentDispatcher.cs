@@ -30,101 +30,44 @@ internal sealed class RemoteDragIntentDispatcher(GameAdapterDomains domains)
 	internal void ReportUnresolved(Item? dragItem)
 	{
 		RemoteBackpackView.EndProxyDrag();
-		domains.Log.LogWarning("[RemoteIntent] refused the release of {Item}: the display proxy carries no authoritative instance id/owner — the drag is cancelled before the native body can mutate it.",
+		domains.BackpackNotice.Show(domains.Localization.T("remote_backpack.not_synced"));
+		domains.Log.LogWarning("[RemoteIntent] refused the release of {Item}: the source or destination no longer has a valid proxy identity.",
 			dragItem != null ? dragItem.id : "null"); // Unity object — ==
 	}
 
-	/// <summary>
-	/// REFUSED, and the reason is measured rather than argued. The give's first native step for a ground item would be the game's own
-	/// pickup (the drag starts on a world item — `PlayerCamera`'s press branch takes the `Item` under the pointer), and this method did
-	/// exactly that: pick the item up into the giver's body and then send the give. On the machine it SWALLOWED the item (the user's
-	/// 2026-10-25 reading: the drag reacts, and the item is gone), because the pickup report and the give request race across the wire and
-	/// the receiving side ends up with neither the item nor its row. So the gesture is refused by name and the ticket
-	/// `give-from-the-ground-swallows-the-item.md` carries the finding; a ground item must be picked up by the player first, which is the
-	/// native two-step and never loses it.
-	/// </summary>
-	private bool CarryForGive(Item? dragItem, ulong itemId)
-	{
-		// An item this body ALREADY carries needs no carrying: the data says whose it is, and asking it is what keeps the give's
-		// classification from depending on how the gesture happened to start. Before this answer the method refused EVERY release as a
-		// ground item — the refusal below logged "ground item" for a waterbottle the body had just picked up natively
-		// (`.acceptance/batch-givesound`, 2026-10-25 20:05:43.645) — which made a cross-player give impossible and is why the give's own
-		// sound never played: the intent never left this client.
-		if (domains.Items.OwnsCarriedItem(domains.Session.LocalSteamId, itemId))
-		{
-			return true;
-		}
-
-		// A WORLD item is a legal hand-over, and this method no longer refuses it: the gesture names the item and the destination it was released over,
-		// the HOST answers "the item is lying in the world" and forwards a PickUpToSlot to the receiving player, whose own client runs the game's native
-		// pickup on the synced world object it already holds. One move, no intermediate slot inside this body, no payload on the wire — the design the
-		// user froze on 2026-10-25 ("a drag has a destination").
-		return dragItem != null; // Unity object — ==
-	}
-
-	/// <summary>
-	/// A release of this client's OWN item onto another player's displayed inventory. When it can be classified it
-	/// becomes the give-direction intent — the mirror of the take direction, where the item's owner is the ACTOR
-	/// and the destination body is the other player — and when it cannot, the release keeps its refusal and the line
-	/// that names why, which is what the acceptance table reads. It answers whether the intent went out, because the
-	/// release bracket keeps the drag-opened backpack only for a give that actually happened.
-	///
-	/// <para>
-	/// Both branches exist because the native body must not run either way: the container branch would load THIS
-	/// client's item into the other player's display proxy and leave it to the clone rebuild (the reported loss),
-	/// and a body slot of the clone would have driven the native slot sequence against the LOCAL body with the
-	/// clone's own slot index.
-	/// </para>
-	/// </summary>
-	internal bool ReportLocalReleaseOntoProxy(Item? dragItem, ulong targetOwnerSteamId, string target, ulong targetItemInstanceId, int targetSlotIndex)
+	/// <summary>The host decides custody for both world and carried items. Never pick up an item as an intermediate step.</summary>
+	internal bool ReportLocalReleaseOntoProxy(Item dragItem, DragGiveTarget target)
 	{
 		var local = domains.Session.LocalSteamId;
-
-		// A view-only pack takes no hand-over either: "view only" means every operation,
-		// including giving into it. The gesture is refused before the wire, with the same
-		// red line the take direction gets.
-		if (RemoteBackpackView.IsReadOnly)
-		{
-			domains.Log.LogInformation("[RemoteIntent] refused the give of this client's own item {Item} onto {Owner}'s backpack: host rule RemoteBackpackAccess=unconscious_or_dead makes it view only.",
-				dragItem != null ? dragItem.id : "null", // Unity object — ==
-				targetOwnerSteamId);
-			domains.BackpackNotice.Show(domains.Localization.T("remote_backpack.gesture_refused"));
-			return false;
-		}
-
-		// The giver's own identity comes from the item's OWN component, never from the display-proxy marker: this
-		// branch exists precisely because the dragged item is not a proxy. An item with no identity cannot be named
-		// on the wire, and 0 is this family's own "unbound, never operable" answer.
-		var itemId = dragItem != null ? OperationTrace.IdOf(dragItem) : 0; // Unity object — ==
-		if (itemId == 0 || targetOwnerSteamId == 0 || targetOwnerSteamId == local)
-		{
-			domains.Log.LogWarning("[RemoteIntent] refused the release of this client's own item {Item} onto {Target} (owner {Owner}): it cannot be named to that player — the drag is cancelled before the native body can act on the displayed inventory, and the item stays where it is.",
-				dragItem != null ? dragItem.id : "null", // Unity object — ==
-				target,
-				targetOwnerSteamId);
-			return false;
-		}
-
-		// A ground item is a legal drag start (PlayerCamera's press branch takes the Item under the pointer), and handing one over needs it
-		// in this body first: the same two steps the player would perform by hand, run for them in one gesture.
-		if (!CarryForGive(dragItem, itemId))
+		var owner = RemoteBackpackView.FocusedSteamId;
+		var camera = PlayerCamera.main;
+		if (!domains.Session.SessionActive || !domains.Session.LocalInWorld || !RemoteBackpackView.IsOpen
+			|| owner == local || !domains.Session.IsRemoteInWorld(owner) || camera == null || camera.body == null)
 		{
 			return false;
 		}
 
-		// The two destinations are mutually exclusive operands: a pointer on an item means "into that container",
-		// and a pointer on a ring slot means "onto that body slot".
-		var intent = new RemoteDragIntent
+		var itemId = OperationTrace.IdOf(dragItem);
+		var cue = DragUseCuePolicy.ForGive(domains, itemId, target);
+		if (!cue.CanGive)
+		{
+			DragUseCuePolicy.Refuse(domains, cue.Action);
+			return false;
+		}
+
+		if (!camera.body.DoPickupCheck(dragItem, false))
+		{
+			return false;
+		}
+
+		return Send(new RemoteDragIntent
 		{
 			Kind = RemoteInventoryIntentKind.GiveToBody,
 			ItemInstanceId = itemId,
-			TargetBodySteamId = targetOwnerSteamId,
-			TargetSlotIndex = targetSlotIndex,
-			TargetContainerInstanceId = targetItemInstanceId,
-		};
-
-		Send(intent, local);
-		return true;
+			TargetBodySteamId = owner,
+			TargetSlotIndex = target.TargetSlotIndex,
+			TargetContainerInstanceId = target.ContainerId,
+		}, local);
 	}
 
 	internal void ReportGestureNotCarried(string gesture) =>
@@ -215,7 +158,7 @@ internal sealed class RemoteDragIntentDispatcher(GameAdapterDomains domains)
 	/// the release seam passes its own for the give direction — where the item belongs to the ACTOR rather than to
 	/// the player the gesture pointed at.
 	/// </summary>
-	private void Send(RemoteDragIntent intent, ulong ownerSteamId)
+	private bool Send(RemoteDragIntent intent, ulong ownerSteamId)
 	{
 		var msg = new RemoteInventoryIntentMsg
 		{
@@ -244,7 +187,7 @@ internal sealed class RemoteDragIntentDispatcher(GameAdapterDomains domains)
 				msg.Kind, msg.ItemInstanceId, msg.OwnerSteamId, msg.TargetContainerInstanceId, msg.TargetSlotIndex, msg.TargetBodySteamId, msg.TargetLimbIndex, msg.TargetItemInstanceId, msg.TargetTraderPosition is { } trader ? $"({trader.X}, {trader.Y})" : "none");
 		}
 
-		domains.PlayerInteraction.SendRemoteInventoryIntent(msg);
+		return domains.PlayerInteraction.SendRemoteInventoryIntent(msg);
 	}
 
 	/// <summary>

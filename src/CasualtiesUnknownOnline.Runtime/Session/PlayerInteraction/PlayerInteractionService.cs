@@ -170,7 +170,7 @@ public sealed class PlayerInteractionService : IPlayerInteractionControl, ISessi
 	public void HandleTakeRequest(ulong sender, PlayerInventoryTakeRequestMsg msg) =>
 		_take.HandleTakeRequest(sender, msg);
 
-	public void SendRemoteInventoryIntent(RemoteInventoryIntentMsg msg) =>
+	public bool SendRemoteInventoryIntent(RemoteInventoryIntentMsg msg) =>
 		_remoteInventory.SendRemoteInventoryIntent(msg);
 
 	public void HandleRemoteInventoryIntentRequest(ulong sender, RemoteInventoryIntentMsg msg) =>
@@ -240,7 +240,7 @@ public sealed class PlayerInteractionService : IPlayerInteractionControl, ISessi
 	public void FireHealReceived(PlayerHealResultMsg msg) =>
 		_heal.FireHealReceived(msg);
 
-	public void SendUseRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, float doseMl = 0f) =>
+	public bool SendUseRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, float doseMl = 0f) =>
 		_itemUse.SendUseRequest(targetSteamId, itemInstanceId, targetLimbIndex, doseMl);
 
 	public void HandleUseRequest(ulong sender, PlayerItemUseRequestMsg msg) =>

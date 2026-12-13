@@ -10,6 +10,73 @@ namespace CasualtiesUnknownOnline.Tests.Gate;
 public class DragUseCuePolicyTests
 {
 	private const ulong Target = 2002;
+	private const ulong Source = 48;
+
+	[Theory]
+	[InlineData(0, 0, true, DragCueAction.Give, true)]
+	[InlineData(0, 2, false, DragCueAction.HandOnly, false)]
+	[InlineData(27, -1, true, DragCueAction.Store, true)]
+	[InlineData(27, -1, false, DragCueAction.CannotStore, false)]
+	[InlineData(27, 0, true, DragCueAction.Unbound, false)]
+	[InlineData(0, -1, true, DragCueAction.Unbound, false)]
+	[InlineData(27, -2, true, DragCueAction.Unbound, false)]
+	[InlineData(48, -1, true, DragCueAction.Unbound, false)]
+	public void GiveRequiresOneFittingDestination(int container, int slot, bool fits, DragCueAction expected, bool canSend)
+	{
+		var hit = new DragGiveTarget(Target, (ulong)container, slot, fits);
+		var cue = DragUseCuePolicy.Give(Target, false, Source, hit, world: true);
+		Assert.Equal(expected, cue.Action);
+		Assert.Equal(canSend, cue.CanGive);
+		Assert.False(cue.CanUse);
+	}
+
+	[Fact]
+	public void StaleProxyCannotGiveToThePreviousOwnerOrFallThroughToUse()
+	{
+		var hit = new DragGiveTarget(Target, ContainerId: 27);
+		var stale = DragUseCuePolicy.Give(Target + 1, false, Source, hit, false);
+		Assert.Equal(Target + 1, stale.TargetSteamId);
+		Assert.Equal(DragCueAction.Unbound, stale.Action);
+		Assert.False(stale.CanGive);
+		Assert.False(stale.CanUse);
+		Assert.Equal(DragCueAction.Unbound, DragUseCuePolicy.Give(Target, false, 0, hit, false).Action);
+		Assert.Equal(DragCueAction.ReadOnly, DragUseCuePolicy.Give(Target, true, 0, hit, false).Action);
+	}
+
+	[Theory]
+	[InlineData(true, true, DragCueAction.Occupied)]
+	[InlineData(false, false, DragCueAction.HandOnly)]
+	public void OnlyACarriedItemMaySeekAnotherSlot(bool occupied, bool fits, DragCueAction groundRefusal)
+	{
+		var hit = new DragGiveTarget(Target, TargetSlotIndex: 0, Fits: fits, Occupied: occupied);
+		var carried = DragUseCuePolicy.Give(Target, false, Source, hit, world: false);
+		Assert.Equal(DragCueAction.FindFreeSlot, carried.Action);
+		Assert.True(carried.CanGive);
+		var ground = DragUseCuePolicy.Give(Target, false, Source, hit, world: true);
+		Assert.Equal(groundRefusal, ground.Action);
+		Assert.False(ground.CanGive);
+		var container = new DragGiveTarget(Target, ContainerId: 27, Fits: false);
+		Assert.False(DragUseCuePolicy.Give(Target, false, Source, container, false).CanGive);
+	}
+
+	[Theory]
+	[InlineData(ItemUseFamily.Injection, false)]
+	[InlineData(ItemUseFamily.LimbTool, false)]
+	[InlineData(ItemUseFamily.Topical, false)]
+	[InlineData(ItemUseFamily.Wear, true)]
+	[InlineData(ItemUseFamily.Drink, true)]
+	[InlineData(ItemUseFamily.SolidFood, true)]
+	[InlineData(ItemUseFamily.BloodDraw, true)]
+	public void OnlyAnEnabledInventoryActionCanSendFromTheCenter(ItemUseFamily family, bool enabled)
+	{
+		var action = DragUseCuePolicy.Center(family, 1f, false);
+		Assert.Equal(enabled, DragUseCuePolicy.Decide(Target, false, true, action).CanUse);
+		Assert.False(DragUseCuePolicy.Decide(Target, true, true, action).CanUse);
+		Assert.False(DragUseCuePolicy.Decide(Target, false, false, action).CanUse);
+		var blocked = DragUseCuePolicy.Center(family, 1f, false, blocked: true);
+		Assert.Equal(DragCueAction.Unavailable, blocked);
+		Assert.False(DragUseCuePolicy.Decide(Target, false, true, blocked).CanUse);
+	}
 
 	[Fact]
 	public void OnlyAHeldLocalItemOnTheDisplayedBackpackCanPreview()

@@ -21,9 +21,9 @@ internal static class RemoteBackpackView
 	private static ulong _focusedSteamId;
 	private static string _focusedName = "";
 	private static Vector2 _smoothPosition;
-	private static bool _containerRefreshPending;
-	private static int _containerRefreshDueFrame = -1;
+	private static int? _containerRefreshDueFrame;
 	private static ulong _openContainerInstanceId;
+	private static bool _rebindingContainer;
 	private static bool _readOnly;
 	private static bool _readOnlyDrag;
 	private static bool _autoOpened;
@@ -107,6 +107,17 @@ internal static class RemoteBackpackView
 
 	internal static void Open(Body body, ulong steamId, string displayName, bool readOnly)
 	{
+		if (_focusedSteamId != steamId)
+		{
+			var camera = PlayerCamera.main;
+			if (camera.currentContainer != null && camera.currentContainer.GetComponent<RemoteCloneRender>() != null)
+			{
+				camera.CloseContainer();
+			}
+
+			ForgetContainer();
+		}
+
 		EndCloseAnchor();
 		_focusedBody = body;
 		_focusedSteamId = steamId;
@@ -117,8 +128,6 @@ internal static class RemoteBackpackView
 		_readOnly = readOnly;
 		_readOnlyDrag = false;
 		_autoOpened = false;
-		_panelItemIds.Clear();
-		_panelSeeded = false;
 		PlayerCamera.main.radialOpen = true;
 	}
 
@@ -156,13 +165,9 @@ internal static class RemoteBackpackView
 		_focusedSteamId = 0;
 		_focusedName = "";
 		_closingBody = closing;
-		_openContainerInstanceId = 0;
-		_containerRefreshPending = false;
-		_containerRefreshDueFrame = -1;
+		ForgetContainer();
 		_readOnly = false;
 		_autoOpened = false;
-		_panelItemIds.Clear();
-		_panelSeeded = false;
 
 		// Closing the focus also exits the native radial-open state. This keeps
 		// the remote backpack and remote medical views mutually exclusive: if the
@@ -231,20 +236,36 @@ internal static class RemoteBackpackView
 	{
 		if (IsOpen && PlayerCamera.main != null && PlayerCamera.main.currentContainer != null) // Unity objects — ==
 		{
-			_containerRefreshPending = true;
-			_containerRefreshDueFrame = Time.frameCount + 1;
+			_containerRefreshDueFrame ??= Time.frameCount + 1;
 		}
+	}
+
+	private static void ForgetContainer()
+	{
+		_openContainerInstanceId = 0;
+		_rebindingContainer = false;
+		_containerRefreshDueFrame = null;
+		_panelItemIds.Clear();
+		_panelSeeded = false;
 	}
 
 	internal static void TrackOpenRemoteContainer(Container container)
 	{
-		if (container == null) // Unity object — ==
+		ForgetContainer();
+		var marker = container != null ? container.GetComponent<RemoteInventoryItemId>() : null;
+		if (marker != null && marker.OwnerSteamId == FocusedSteamId)
 		{
-			return;
+			_openContainerInstanceId = marker.Id;
 		}
+	}
 
-		var marker = container.GetComponent<RemoteInventoryItemId>();
-		_openContainerInstanceId = marker != null ? marker.Id : 0; // Unity object — ==
+	internal static bool MatchesPanel(ulong focusedOwner, ulong trackedId, ulong owner, ulong id, bool rebinding) =>
+		!rebinding && focusedOwner != 0 && focusedOwner == owner && trackedId != 0 && trackedId == id;
+
+	internal static bool IsPanelTarget(Container? container)
+	{
+		var marker = container != null ? container.GetComponent<RemoteInventoryItemId>() : null;
+		return marker != null && MatchesPanel(FocusedSteamId, _openContainerInstanceId, marker.OwnerSteamId, marker.Id, _rebindingContainer);
 	}
 
 	/// <summary>
@@ -277,7 +298,7 @@ internal static class RemoteBackpackView
 
 		if (isTracked || isCurrent || containsOpen)
 		{
-			_containerRefreshPending = true;
+			_rebindingContainer = true;
 			_containerRefreshDueFrame = Time.frameCount + 1;
 		}
 	}
@@ -311,44 +332,38 @@ internal static class RemoteBackpackView
 
 	internal static void UpdatePendingContainerRefresh()
 	{
-		if (!_containerRefreshPending || Time.frameCount < _containerRefreshDueFrame)
+		if (_containerRefreshDueFrame is not { } due || Time.frameCount < due)
 		{
 			return;
 		}
 
-		_containerRefreshPending = false;
-		_containerRefreshDueFrame = -1;
-		if (!IsOpen || PlayerCamera.main == null) // Unity objects — ==
-		{
-			return;
-		}
-
-		// A periodic render may have destroyed and recreated the whole container
-		// proxy (a slot move/rehome). The native window still points at the old
-		// destroyed object; use the tracked authoritative instance id to re-bind
-		// it to the clone's current container proxy before repopulating.
+		_containerRefreshDueFrame = null;
+		var camera = PlayerCamera.main;
 		var focused = FocusedBody;
-		if (focused == null) // Unity object — ==
+		if (!IsOpen || camera == null || focused == null || !camera.containerMenu.activeSelf
+			|| (camera.currentContainer != null && camera.currentContainer.GetComponent<RemoteCloneRender>() == null))
 		{
+			ForgetContainer();
 			return;
 		}
 
-		var container = PlayerCamera.main.currentContainer;
-		if (container == null || !container.transform.IsChildOf(focused.transform)) // Unity objects — ==
+		// Unity has now destroyed the previous proxies. A same-model bag in the old slot is not this bag.
+		_rebindingContainer = false;
+		var container = camera.currentContainer;
+		if (container == null || !IsPanelTarget(container) || !container.transform.IsChildOf(focused.transform))
 		{
 			container = FindTrackedRemoteContainer();
-			if (container != null) // Unity object — ==
+			if (container == null)
 			{
-				PlayerCamera.main.currentContainer = container;
+				ForgetContainer();
+				camera.CloseContainer();
+				return;
 			}
+
+			camera.currentContainer = container;
 		}
 
-		if (container == null) // Unity object — ==
-		{
-			return;
-		}
-
-		PlayerCamera.main.RepopulateContainer();
+		camera.RepopulateContainer();
 	}
 
 	/// <summary>
@@ -368,7 +383,7 @@ internal static class RemoteBackpackView
 			return;
 		}
 
-		if (camera.currentContainer == null || camera.containerUnloadButtons.Count == 0)
+		if (!IsPanelTarget(camera.currentContainer) || camera.containerUnloadButtons.Count == 0)
 		{
 			return;
 		}
@@ -429,13 +444,7 @@ internal static class RemoteBackpackView
 
 		foreach (var container in FocusedBody.GetComponentsInChildren<Container>(true))
 		{
-			if (container == null) // Unity object — ==
-			{
-				continue;
-			}
-
-			var marker = container.GetComponent<RemoteInventoryItemId>();
-			if (marker != null && marker.Id == _openContainerInstanceId) // Unity object — ==
+			if (IsPanelTarget(container))
 			{
 				return container;
 			}

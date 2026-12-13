@@ -1,5 +1,6 @@
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
@@ -224,12 +225,14 @@ internal sealed class CrossPlayerDragUse(GameAdapterDomains domains)
 		}
 
 		_openedFor = target;
+		_openedForWasDisplayed = false;
 		var displayName = domains.Session.TryGetMember(target, out var member) ? member.DisplayName : "";
 		if (!domains.RemoteBackpack.Open(target, displayName))
 		{
 			return;
 		}
 
+		_openedForWasDisplayed = true;
 		RemoteBackpackView.MarkAutoOpened();
 		if (PlayerCamera.main is { } camera) // Unity object — ==
 		{
@@ -289,36 +292,21 @@ internal sealed class CrossPlayerDragUse(GameAdapterDomains domains)
 		}
 
 		var targetSteamId = RemoteBackpackView.FocusedSteamId;
-		if (targetSteamId == 0)
+		var camera = PlayerCamera.main;
+		if (targetSteamId == 0 || targetSteamId == domains.Session.LocalSteamId || !domains.Session.IsRemoteInWorld(targetSteamId)
+			|| !RemoteBackpackView.IsOpen || camera == null)
 		{
 			return false;
 		}
 
-		// The access contract says a view-only pack refuses EVERY operation, use and wear included
-		// (`RemoteBackpackAccess`: "every operation (take, move, drop, use, give) is refused"); the give path gets
-		// that from its intent, the centre use asks here.
-		if (RemoteBackpackView.IsReadOnly)
+		var cue = DragUseCuePolicy.ForCenter(domains, camera, dragItem);
+		if (!cue.CanUse)
 		{
-			domains.Log.LogWarning(
-				"[DragUse] refused the use of {ItemId} on {Target}: the displayed backpack is view only.",
-				dragItem.id, targetSteamId);
+			DragUseCuePolicy.Refuse(domains, cue.Action);
 			return false;
 		}
 
-		var family = LocalUseItemEligibility.FamilyOf(dragItem, ItemUseEntry.Inventory, domains.LimbUseSemantics,
-			domains.ConsumeSemantics, domains.WearSemantics, domains.SolidFoodSemantics);
-		if (!LocalUseItemEligibility.CanUseInInventory(dragItem.condition, family))
-		{
-			return false;
-		}
-
-		var instanceId = dragItem.GetComponent<ItemInstanceId>();
-		if (instanceId == null || instanceId.Id == 0) // Unity object — ==
-		{
-			return false;
-		}
-
-		if (Camera.main == null) // Unity object — ==
+		if (!localBody.DoPickupCheck(dragItem, false))
 		{
 			return false;
 		}
@@ -327,27 +315,24 @@ internal sealed class CrossPlayerDragUse(GameAdapterDomains domains)
 		// the authoritative bag and donor, never by running DrawBlood on a clone.
 		// Injection is refused here and topical belongs to the wound view (decision 246).
 		var doseMl = 0f;
-		switch (family)
+		if (cue.Action == DragCueAction.Drink)
 		{
-			case ItemUseFamily.Drink:
-				var drinker = ResolveDrinkBody(targetSteamId);
-				if (drinker == null // Unity object — ==
-					|| !RemoteDrinkUseHandler.TryMeasure(dragItem, drinker, domains.ConsumeSemantics, domains.Log, out doseMl))
-				{
-					domains.Log.LogWarning("[DragUse] refused: {ItemId} could not measure a drink dose for {Target}.",
-						dragItem.id, targetSteamId);
-					return true;
-				}
-
-				break;
-			default:
-				// No operator-side measurement for the other inventory families.
-				break;
+			var drinker = ResolveDrinkBody(targetSteamId);
+			if (drinker == null || !RemoteDrinkUseHandler.TryMeasure(dragItem, drinker, domains.ConsumeSemantics, domains.Log, out doseMl))
+			{
+				DragUseCuePolicy.Refuse(domains, DragCueAction.Unavailable);
+				return false;
+			}
 		}
 
-		domains.PlayerInteraction.SendUseRequest(targetSteamId, instanceId.Id, doseMl: doseMl);
-		domains.Log.LogInformation("[DragUse] used {ItemId} on {Target} (instance {Instance}).",
-			dragItem.id, targetSteamId, instanceId.Id);
+		var instanceId = OperationTrace.IdOf(dragItem);
+		if (!domains.PlayerInteraction.SendUseRequest(targetSteamId, instanceId, doseMl: doseMl))
+		{
+			return false;
+		}
+
+		domains.Log.LogInformation("[DragUse] requested {ItemId} on {Target} (instance {Instance}).",
+			dragItem.id, targetSteamId, instanceId);
 		return true;
 	}
 

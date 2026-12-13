@@ -25,7 +25,8 @@ public interface IPlayerInteractionControl
 	void HandleTakeRequest(ulong sender, PlayerInventoryTakeRequestMsg msg);
 
 	/// <summary>Any role: report one native inventory intent captured from the local drag release — guest → host on the wire, host handles locally.</summary>
-	void SendRemoteInventoryIntent(RemoteInventoryIntentMsg msg);
+	/// <returns>True when dispatched, not a promise that the receiver has room.</returns>
+	bool SendRemoteInventoryIntent(RemoteInventoryIntentMsg msg);
 
 	/// <summary>Host only: a native inventory intent arrived (from the wire or the host's own client).</summary>
 	void HandleRemoteInventoryIntentRequest(ulong sender, RemoteInventoryIntentMsg msg);
@@ -133,7 +134,8 @@ public interface IPlayerInteractionControl
 	/// the item's own native action — a topical limb application or a drink; 0 for
 	/// every family the host computes for itself and for a family this path refuses.
 	/// </summary>
-	void SendUseRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, float doseMl = 0f);
+	/// <returns>False on local refusal or send failure. A guest still awaits the host's verdict.</returns>
+	bool SendUseRequest(ulong targetSteamId, ulong itemInstanceId = 0, int targetLimbIndex = -1, float doseMl = 0f);
 
 	/// <summary>Host only: a consumable-use request arrived (from the wire or the host's own UI).</summary>
 	void HandleUseRequest(ulong sender, PlayerItemUseRequestMsg msg);

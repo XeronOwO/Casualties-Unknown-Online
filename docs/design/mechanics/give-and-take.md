@@ -22,16 +22,10 @@ then give) was rejected on the machine twice: it swallowed the item, and once th
 arbitrary slot the pickup had chosen** — the user's "the items ended up in the host's backpack, in completely wrong positions". A destination the
 player did not choose is never a place to put their item, not even for one frame.
 
-Until the direct transfer lands, the gesture is refused by name and the finding is
-`docs/backlog/done/give-from-the-ground-swallows-the-item.md`; the player picks the item up first, which is the native two-step and never loses it.
-
-**Which of the two a release is, is decided by the DATA, not by how the gesture started.** The release asks the authority whether this
-body's own row carries the item (`IItemControl.OwnsCarriedItem` → `ItemKernelAuthority.OwnsCarriedItem` → `ItemCustodyRows.OwnsCarried`):
-carried means the give is legal whatever the pointer was over, and not-carried means the named world-item refusal above. That rule replaced
-a classifier that had answered "world item" for every release — a 2026-10-25 session showed a waterbottle that had just been picked up
-natively and was sitting in the giver's own slot refused as a ground item (`.acceptance/batch-givesound`, `[RemoteIntent] refused the release
-of the ground item waterbottle(Clone)`), which made every give impossible and was reported by the player as the missing transfer sound.
-The refusal is never a fallback for "not sure": an unclassifiable release keeps it, and a release that IS carried never takes it.
+The host decides custody in `Runtime/Session/PlayerInteraction/PlayerRemoteInventoryIntentService.cs`.
+If the giver does not carry the item, only `GiveToBody` with `_take.IsWorldItem(msg.ItemInstanceId)` can reach
+`ForwardWorldPickupToDestination(msg)`. The receiver runs the native pickup. An unknown item stays put.
+See the [ground hand-over record](../../backlog/done/give-from-the-ground-swallows-the-item.md).
 
 ## What the game itself does
 
@@ -48,26 +42,19 @@ that consumes it says the ring's CENTRE is the use/wear target).
 | 5 | `TryPickupFromUI` (`:1396-1418`): an `ItemLabel`, or an `InvButton` whose `Overlaps` is true — a pure distance test into the ring's annulus, `152 < d/uiScale ≤ 281` (`InvButton.cs:31`) | nothing; a batch must stage `Input.mousePosition` or `Overlaps` sees the real pointer |
 | 6 | `HandleReleaseDragging` (`:1456-1497`): pickup check → `TryPerformUIActions` (inventory → radial → special, `:1500-1518`) → else the world action | CUO decides which of ITS destinations the release means (`PlayerCameraDragUsePatch` → `GiveGestureModePolicy`: own UI, then a displayed backpack, then the world) |
 | 7 | The displayed backpack's CENTRE is the use/wear of the player it displays (user ruling 2026-10-23, cited at `:83` of this page) | `PlayerCameraDragUsePatch` runs the use on the DISPLAYED player instead of the giver |
-| 8 | A slot under the pointer receives the item (a give) | CUO routes a give into the peer's authoritative inventory; an occupied slot follows the native release rule |
+| 8 | A slot under the pointer requests a give | The receiver resolves placement for a carried item; a ground pickup must fit the requested slot |
 
-**Two features share the same release, and only one can own it.** CUO opens the peer's backpack mid-drag (`CrossPlayerDragUse.AutoOpenFor` →
-`RemoteBackpackView.Open`) so an item can be dropped into it, and the same release is what the 2026-10-25 ruling makes a FEED ("the other player has to eat
-it out of my hand"). They do not conflict in the CODE — the centre is the use, a slot is the give — but they conflict in the PLAYER'S aim: a release on the
-body lands on the centre graphic (use) only when the ring is closed or the centre is not under the pointer, and otherwise on a slot (give). Which of the two
-the gesture should mean is a product decision, not a code fact; it is recorded on the `cross-player-eat-skips-native-steps` ticket.
+**One release, one destination.** Body overlap can open a teammate's pack. A hit on the displayed slot or container takes
+priority over centre use. Only a release outside both keeps the game's world action. The [drag cue](../surfaces/drag-cue.md)
+and release use the same checks. A rejected hit never falls through to self-use or a drop.
 
 Both directions are the game's own custody operations: an item moves into another holder through the game's container and
 pickup path (`Container.LoadItem` for a container, the body's own pickup for a slot), and leaves one through the
 container's unload path. The transfer's sound, the container's refresh and the item's own presentation are produced by
 that path, not by the gesture.
 
-**The sound is the game's own call, made on the moving player's client.** The native release that loads an item into a
-backpack runs `container.UnloadItem` → `container.LoadItem` → `this.PlayBackpackSound()` (`PlayerCamera.cs:1557-1570`), and
-`PlayBackpackSound` is `Sound.Play("backpack" + Random.Range(1, 3).ToString(), …)` (`PlayerCamera.cs:44`). A cross-player
-give is that same release with somebody else's backpack as the destination, so the giver's client makes the same call when
-the item really leaves its body (`src/CasualtiesUnknownOnline.GameAdapter/PlayerInteractionApply.cs`: "The game's own move
-sound: natively this release is UnloadItem + LoadItem + PlayBackpackSound, and a cross-player give is the same action with
-somebody else's backpack").
+`PlayerCamera.cs:1642` plays the release click. A container load can also play `PlayBackpackSound()`
+(`PlayerCamera.cs:1746-1748,1826-1828`); the giver does not add a cloth sound for a slot-to-slot move.
 
 ## Rules and states
 
@@ -76,11 +63,16 @@ somebody else's backpack").
   drag before the body ran — an attempt to stop a proxy being mutated — removed those calls, and every proxied release answered "produced no intent"
   (measured 2026-10-26, then reverted). Only the owner drops the real item. See the
   [remote backpack drop record](../../backlog/done/drop-out-of-a-remote-backpack-keeps-the-item.md).
-- **A local item released onto the other player's DISPLAY PROXY is refused, not landed.** The accepted reading is that "the
-  release is refused at the release seam before the native body runs — the owner's probe names the target as the other
-  player's display proxy and reads its contents unchanged (`castContentsBefore: 0` → `castContentsAfter: 0`,
-  `childInCast: false`), one `[RemoteIntent]` line names the item and the target, the owner's item tree is byte-identical to
-  the pre-gesture one", and the local control still runs the native move.
+- **A local drag never mutates a display proxy.** In `GameAdapter/DragGiveTargetResolver.cs`, an ordinary item in
+  a remote container must still belong to the displayed bag (`parent != camera.currentContainer` rejects the hit). Its `InvButton` is not a body
+  slot (`InvButton.cs:26,181-187`). A container is itself a destination, so a nested bag cannot redirect the item
+  into the parent if the native stacking rule forbids the move. A body slot can be empty. A stale proxy or
+  missing container identity consumes the gesture without sending it.
+- **An open bag follows its instance.** The native panel holds `currentContainer` and child `refItem` references
+  (`PlayerCamera.cs:3081,3131-3142`). `CloneInventoryRenderer.CanReuseProxy` never retags a bound object as a
+  different instance. When two identical bags trade places, `RemoteBackpackView` finds the opened ID on the
+  same owner after the old proxies disappear. If it is gone, only the container panel closes. During that
+  refresh, a release on the old panel neither gives nor drops an item, even when dragging a teammate's proxy.
 - **The gesture's context is one pure decision, re-read every frame.** `src/CasualtiesUnknownOnline.GameAdapter/GiveGestureModePolicy.cs`
   decides three modes — own UI wins over a displayed backpack, and a displayed backpack wins over the world — reading them
   from the game's own state every frame rather than from the last input that changed it, "because the native while-dragging
@@ -127,7 +119,11 @@ somebody else's backpack").
 | Condition | The player reads |
 |---|---|
 | the pack is view-only | the backpack notice's own "gesture refused" line |
-| the item has no identity, or the target is not a member | the gesture is refused with no wire traffic |
+| identity missing or wrong owner on the hit | `remote_backpack.not_synced` |
+| occupied or incompatible slot for a ground pickup | `remote_backpack.occupied` or `remote_backpack.hand_only` |
+| incompatible container | `remote_backpack.cannot_store` |
+| wound-only action or unsupported centre use | `remote_backpack.medical` or `remote_backpack.cannot_use` |
+| source out of reach or blocked | native `alertitemfar` or `alertitemblocked` (`Body.cs:1449-1460`) |
 | the destination is gone or full | the answer names the destination that no longer holds |
 | the host rule forbids remote inventory manipulation | the host's rule name |
 
@@ -147,10 +143,12 @@ the [empty-space drop record](../../backlog/done/drop-out-of-a-remote-backpack-k
 supplies a single `DropItem` only for the same slotted proxy with the wound view closed, a drag **over** 10 screen pixels and no captured
 action, refusal or deliberate no-op. A captured container move or wearable drop never gets an extra held-item drop.
 
-**A give into an OCCUPIED slot follows the native slot-release rule: the aimed slot's occupant drops into the world and the given item takes the
-slot.** A receiver whose body is full is not a refusal case — the player aimed at a slot, and the game's own rule for an occupied slot is to displace
-the occupant (user ruling 2026-10-27, after a full body was measured keeping both items: the given chunk in slot 0 and the displaced lantern's row
-`World`). The design's earlier "refuse when there is no room" guess is superseded.
+**Occupied slots.** A carried hand-over asks `GameAdapter/Items/RemotePlacementResolver.cs` for
+`LocalBodyPlacement.FirstAcceptingSlot(body, probe, requestedSlot)`. If the requested slot is occupied or incompatible,
+the receiver checks other free slots in index order. No acceptable slot means refusal. The answer fixes the exact
+placement. A ground pickup instead uses `body.PickUpItem(item, targetSlot, false)` in `GameAdapter/RemoteIntentApplier.cs`.
+Neither path drops the occupant. A named container never falls back to a body slot.
+
 **A release names ONE destination, and the applier reads that one value.** A hand-over's destination is either a body slot or a container — never
 both, never neither — and the receiver's placement branch consumes the SAME value the sender's release named. The rule exists because the two operands
 travelled separately and one branch read only the slot: a ground item dropped into a teammate's trashbag landed in their body instead, because the
@@ -180,5 +178,5 @@ sound and the container's refresh accompany it.
 
 ## Gaps
 
-- The transfer's own sound is not yet reproduced; recorded in `../../backlog/done/give-into-backpack-plays-no-sound.md`.
+- Check the click and slot animation against a rejected destination and a live container refresh on two clients.
 - A take that lands in the taker's own backpack container (rather than a body slot) has no dedicated page yet.

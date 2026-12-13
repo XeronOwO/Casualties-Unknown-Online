@@ -1,6 +1,9 @@
 using System;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using CasualtiesUnknownOnline.GameAdapter;
+using CasualtiesUnknownOnline.GameAdapter.Character;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Patching;
@@ -18,6 +21,30 @@ namespace CasualtiesUnknownOnline.Tests.Patching;
 [Trait("Category", "Integration")]
 public class RemoteBackpackViewCloseTests
 {
+	[Fact]
+	public void IdenticalBagsSwapSlots_PanelFollowsTheOpenedInstanceNotThePrefab()
+	{
+		const ulong owner = 8, openBag = 29, otherBag = 30;
+		var wanted = new CharacterItemMsg { ItemId = "trashbag", InstanceId = otherBag };
+		Assert.True(CloneInventoryRenderer.CanReuseProxy("trashbag", otherBag, wanted));
+		Assert.True(CloneInventoryRenderer.CanReuseProxy("trashbag", 0, wanted));
+		Assert.False(CloneInventoryRenderer.CanReuseProxy("trashbag", openBag, wanted));
+		Assert.False(CloneInventoryRenderer.CanReuseProxy("another-bag", otherBag, wanted));
+
+		Assert.False(RemoteBackpackView.MatchesPanel(owner, openBag, owner, openBag, rebinding: true));
+		Assert.False(RemoteBackpackView.MatchesPanel(owner, openBag, owner, otherBag, rebinding: false));
+		Assert.True(RemoteBackpackView.MatchesPanel(owner, openBag, owner, openBag, rebinding: false));
+	}
+
+	[Theory]
+	[InlineData(7, 0, 7, 0)]
+	[InlineData(7, 0, 7, 31)]
+	[InlineData(7, 31, 7, 0)]
+	[InlineData(8, 31, 7, 31)]
+	[InlineData(0, 31, 0, 31)]
+	public void MissingOrStalePanelIdentity_NeverEnablesRelease(ulong focused, ulong opened, ulong owner, ulong candidate) =>
+		Assert.False(RemoteBackpackView.MatchesPanel(focused, opened, owner, candidate, rebinding: false));
+
 	[Fact]
 	public void Close_WithoutRemoteFocus_DoesNotCloseTheNativeLocalRadial()
 	{

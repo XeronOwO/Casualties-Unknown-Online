@@ -133,12 +133,17 @@ public class GiveGestureGateTests
 		var cross = RepositoryPaths.ReadText("src/CasualtiesUnknownOnline.GameAdapter/CrossPlayerDragUse.cs");
 		Assert.Contains("TryUseOnDisplayed(", cross, StringComparison.Ordinal);
 		Assert.Contains("RemoteBackpackView.FocusedSteamId", cross, StringComparison.Ordinal);
-		Assert.Contains("RemoteBackpackView.IsReadOnly", cross, StringComparison.Ordinal);
+		Assert.Contains("DragUseCuePolicy.ForCenter(domains, camera, dragItem)", cross, StringComparison.Ordinal);
+		Assert.True(OrderHolds(cross, "if (!cue.CanUse)", "SendUseRequest("));
+		var policy = RepositoryPaths.ReadText("src/CasualtiesUnknownOnline.GameAdapter/Items/DragUseCuePolicy.cs");
+		Assert.Contains("RemoteBackpackView.IsReadOnly", policy, StringComparison.Ordinal);
+		Assert.Contains("camera.blockItemUsage", policy, StringComparison.Ordinal);
 		Assert.Contains("!IsTargetInRange", cross, StringComparison.Ordinal);
 
 		var mode = RepositoryPaths.ReadText("src/CasualtiesUnknownOnline.GameAdapter/GiveGestureModePolicy.cs");
 		Assert.Contains("woundView.activeSelf", mode, StringComparison.Ordinal);
 		Assert.Contains("containerMenu.activeSelf", mode, StringComparison.Ordinal);
+		Assert.Contains("RemoteDragProxyQuery.IsProxy(camera.currentContainer)", mode, StringComparison.Ordinal);
 		Assert.Contains("craftingPanel.activeSelf", mode, StringComparison.Ordinal);
 		Assert.Contains("tradeMenu.activeSelf", mode, StringComparison.Ordinal);
 	}
@@ -157,6 +162,31 @@ public class GiveGestureGateTests
 
 		Assert.Contains("__state.Give = giveBridge.ReportLocalReleaseOntoProxy(", source, StringComparison.Ordinal);
 		Assert.Contains("__state.AutoOpened && !__state.Give", source, StringComparison.Ordinal);
+		Assert.True(OrderHolds(source, "if (__state.Give)", "OnlineUi.SlotPop.Play("));
+		var give = RepositoryPaths.ReadText("src/CasualtiesUnknownOnline.GameAdapter/RemoteDragIntentDispatcher.cs");
+		var tracker = RepositoryPaths.ReadText(CueTrackerFile);
+		Assert.Contains("DragUseCuePolicy.ForGive(", tracker, StringComparison.Ordinal);
+		Assert.Contains("DragUseCuePolicy.ForCenter(", tracker, StringComparison.Ordinal);
+		Assert.True(OrderHolds(give, "DragUseCuePolicy.ForGive(", "if (!cue.CanGive)"));
+		Assert.True(OrderHolds(give, "if (!cue.CanGive)", "DoPickupCheck(dragItem, false)"));
+		Assert.True(OrderHolds(give, "DoPickupCheck(dragItem, false)", "Send(new RemoteDragIntent"));
+	}
+
+	[Fact]
+	public void RebindingTheOpenBagProtectsBothKindsOfRelease()
+	{
+		const string adapter = "src/CasualtiesUnknownOnline.GameAdapter/";
+		var view = RepositoryPaths.ReadText(adapter + "RemoteBackpackView.cs");
+		var resolver = RepositoryPaths.ReadText(adapter + "DragGiveTargetResolver.cs");
+		var release = RepositoryPaths.ReadText(ReleasePatchFile);
+		var renderer = RepositoryPaths.ReadText(adapter + "Character/CloneInventoryRenderer.cs");
+		Assert.Contains("if (CanReuseProxy(child.id,", renderer, StringComparison.Ordinal);
+		Assert.Contains("_rebindingContainer = true;", view, StringComparison.Ordinal);
+		Assert.Contains("if (IsPanelTarget(container))", view, StringComparison.Ordinal);
+		Assert.True(OrderHolds(view, "container = FindTrackedRemoteContainer();", "camera.RepopulateContainer();"));
+		Assert.True(OrderHolds(resolver, "if (StalePanelHit(camera, hit))", "ContainerHit(dragItem,"));
+		Assert.Contains("!RemoteBackpackView.IsPanelTarget(camera.currentContainer)", resolver, StringComparison.Ordinal);
+		Assert.True(OrderHolds(release, "DragGiveTargetResolver.OverStalePanel(", "RemoteDragIntentWindow.Current.Open("));
 	}
 
 	[Fact]

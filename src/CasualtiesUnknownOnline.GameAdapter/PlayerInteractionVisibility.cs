@@ -54,7 +54,7 @@ public sealed class PlayerInteractionVisibility(
 				return true;
 			}
 
-			_log.LogInformation(
+			_log.LogDebug(
 				"[Visibility] blocked {Observer} → {Target} by ground at ({HitX:F1},{HitY:F1}).",
 				observerSteamId, targetSteamId, hit.point.x, hit.point.y);
 			return false;

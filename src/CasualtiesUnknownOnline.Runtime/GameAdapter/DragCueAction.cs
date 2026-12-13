@@ -14,4 +14,10 @@ public enum DragCueAction
 	ReadOnly,
 	Unbound,
 	Unavailable,
+	Unreachable,
+	OutOfSight,
+	HandOnly,
+	CannotStore,
+	FindFreeSlot,
+	Occupied,
 }

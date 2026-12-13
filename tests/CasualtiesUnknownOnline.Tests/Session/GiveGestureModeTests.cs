@@ -18,4 +18,13 @@ public class GiveGestureModeTests
 	[InlineData(false, false, "World")] // nothing of the player's own is open
 	public void TheContext_IsOwnUiThenTheDisplayedBackpackThenTheWorld(bool ownUiOpen, bool remoteViewOpen, string expected) =>
 		Assert.Equal(expected, GiveGestureModePolicy.Decide(ownUiOpen, remoteViewOpen).ToString());
+
+	[Fact]
+	public void OnlyTheDisplayedBackpacksContainerIsARemotePanel()
+	{
+		Assert.Equal(GiveGestureMode.DisplayedBackpack, GiveGestureModePolicy.Decide(false, true, true, true));
+		Assert.Equal(GiveGestureMode.OwnUi, GiveGestureModePolicy.Decide(false, true, true, false));
+		Assert.Equal(GiveGestureMode.OwnUi, GiveGestureModePolicy.Decide(true, true, true, true));
+		Assert.Equal(GiveGestureMode.OwnUi, GiveGestureModePolicy.Decide(false, false, true, true));
+	}
 }

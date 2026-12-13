@@ -82,15 +82,15 @@ public class RemoteBackpackContractTests
 		// that happened — a refused give closes the view it opened.
 		Assert.Equal(typeof(bool), ontoProxy!.ReturnType);
 		var ontoProxyParameters = ontoProxy.GetParameters();
-		Assert.Equal(5, ontoProxyParameters.Length);
+		Assert.Equal(2, ontoProxyParameters.Length);
 		Assert.Equal("Item", ontoProxyParameters[0].ParameterType.Name);
-		Assert.Equal(typeof(ulong), ontoProxyParameters[1].ParameterType);
-		Assert.Equal(typeof(string), ontoProxyParameters[2].ParameterType);
-
-		// The two destinations a give-direction intent can name: the item shown where the pointer landed, and the
-		// ring slot it hit. Exactly one of them is set, and the caller resolves both from what the pointer was on.
-		Assert.Equal(typeof(ulong), ontoProxyParameters[3].ParameterType);
-		Assert.Equal(typeof(int), ontoProxyParameters[4].ParameterType);
+		var target = ontoProxyParameters[1].ParameterType;
+		Assert.Equal("DragGiveTarget", target.Name);
+		Assert.Equal(typeof(ulong), target.GetProperty("OwnerSteamId")?.PropertyType);
+		Assert.Equal(typeof(ulong), target.GetProperty("ContainerId")?.PropertyType);
+		Assert.Equal(typeof(int), target.GetProperty("TargetSlotIndex")?.PropertyType);
+		Assert.Equal(typeof(bool), target.GetProperty("Fits")?.PropertyType);
+		Assert.Equal(typeof(bool), target.GetProperty("Occupied")?.PropertyType);
 
 		var notCarried = remoteBridge.GetMethod("ReportRemoteGestureNotCarried");
 		Assert.NotNull(notCarried);

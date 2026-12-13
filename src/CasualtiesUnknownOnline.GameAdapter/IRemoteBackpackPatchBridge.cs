@@ -26,24 +26,10 @@ internal interface IRemoteBackpackPatchBridge
 	void ReportRemoteDragUnresolved(Item dragItem);
 
 	/// <summary>
-	/// A LOCAL dragged item was released onto another player's displayed inventory: the
-	/// ring and the container window render the focused clone, so the target the native
-	/// release body resolved belongs to that player. The release is cancelled before the
-	/// native body runs — reported, never a silent no-op, and never a native operation
-	/// on another player's inventory. <paramref name="targetOwnerSteamId"/> is resolved
-	/// by the caller and is printed as it was resolved.
-	///
-	/// <para>
-	/// It either becomes a give-direction intent or keeps the refusal line. It answers whether the intent
-	/// actually went out: the caller clears the drag either way (the native body must not run on a display
-	/// proxy at all), and the release bracket reads the answer to decide whether the drag-opened backpack
-	/// stays — a REFUSED give produced no give, so its view closes. <paramref name="targetItemInstanceId"/>
-	/// is the item shown where the pointer landed (0 for a body slot) and
-	/// <paramref name="targetSlotIndex"/> is the ring slot that was hit (-1 when the pointer was on a
-	/// container); exactly one of the two is set.
-	/// </para>
+	/// A local item hit a displayed inventory. The release is consumed even on refusal;
+	/// only a sent request keeps the drag-opened backpack and plays the placement feedback.
 	/// </summary>
-	bool ReportLocalReleaseOntoProxy(Item dragItem, ulong targetOwnerSteamId, string target, ulong targetItemInstanceId, int targetSlotIndex);
+	bool ReportLocalReleaseOntoProxy(Item dragItem, DragGiveTarget target);
 
 	/// <summary>
 	/// One closed release bracket: log the native calls this stage could not

@@ -70,33 +70,26 @@ internal static class PlayerCameraDragUsePatch
 				// point is also inside the player's detection range (user ruling 2026-10-22). The target
 				// resolution is the ONE shared with the cue, so the label and the release cannot name different
 				// players.
-				if (PatchBridge.Impl is { } giveBridge)
+				if (DragGiveTargetResolver.Resolve(dragItem, __instance, uiCasts) is { } target)
 				{
-					var proxyTarget = DragGiveTargetResolver.Resolve(dragItem, __instance, uiCasts);
-					if (proxyTarget is { } target)
+					if (PatchBridge.Impl is { } giveBridge)
 					{
-						// The answer says whether the intent actually went out: a refused give (a view-only pack, an
-						// item with no authoritative id) must not keep the drag-opened backpack open.
-						__state.Give = giveBridge.ReportLocalReleaseOntoProxy(dragItem, target.OwnerSteamId, target.Description, target.TargetItemInstanceId, target.TargetSlotIndex);
+						__state.Give = giveBridge.ReportLocalReleaseOntoProxy(dragItem, target);
+					}
 
-						// The native drop's slot pop: `PlayerCamera.cs:1559-1569` writes `Vector3.one * 1.5f` on the hit
-						// slot when the container can hold the item. This branch returns before that body runs, so the
-						// slot the accepted intent landed in replays the same scale here.
-						if (__state.Give && target.Slot != null)
+					if (__state.Give)
+					{
+						if (target.Slot != null)
 						{
 							OnlineUi.SlotPop.Play(target.Slot);
 							RemoteBackpackView.Trace?.Invoke("[SlotPop] popped the given slot.");
 						}
 
-						// The release's own click, which the skipped native body would have played: `HandleReleaseDragging` ends with
-						// `this.PlayUISound(PlayerCamera.UISoundType.Click, 1f)` (`PlayerCamera.cs:1495`), and that tail is what the player hears when an
-						// item lands in a slot. The give branch returns before the native body runs, so without this call the placement is silent — the
-						// user's report ("dragging an item into a slot has no placement sound", 2026-10-25). It is the game's own call and clip, not a
-						// stand-in.
 						__instance.PlayUISound(PlayerCamera.UISoundType.Click, 1f);
-						ClearDrag(__instance);
-						return false;
 					}
+
+					ClearDrag(__instance);
+					return false;
 				}
 
 				// The displayed backpack's CENTRE is the use/wear target (user ruling 2026-10-23): the detection
@@ -104,11 +97,13 @@ internal static class PlayerCameraDragUsePatch
 				// native centre would otherwise use or wear it on the GIVER.
 				if (DragUseCenter.IsUnderPointer(__instance))
 				{
-					PatchBridge.Impl?.TryHandleDraggedItemUseOnRemote(dragItem, __instance.body);
+					var sent = PatchBridge.Impl?.TryHandleDraggedItemUseOnRemote(dragItem, __instance.body);
 					__state.Center = true;
+					if (sent == true)
+					{
+						__instance.PlayUISound(PlayerCamera.UISoundType.Click, 1f);
+					}
 
-					// The same release tail the native body would have run (see the give branch above): a consumed release keeps the click.
-					__instance.PlayUISound(PlayerCamera.UISoundType.Click, 1f);
 					ClearDrag(__instance);
 					return false;
 				}
@@ -123,7 +118,8 @@ internal static class PlayerCameraDragUsePatch
 
 		var itemId = RemoteDragProxyQuery.InstanceId(dragItem);
 		var owner = RemoteDragProxyQuery.OwnerSteamId(dragItem);
-		if (itemId == 0 || owner == 0)
+		if (itemId == 0 || owner == 0 || (GiveGestureModePolicy.Read(__instance) == GiveGestureMode.DisplayedBackpack
+			&& DragGiveTargetResolver.OverStalePanel(__instance, uiCasts)))
 		{
 			// Fail closed: the native body would mutate the display proxy. This is
 			// the case the deleted release-cancel policy guarded (the duplicate

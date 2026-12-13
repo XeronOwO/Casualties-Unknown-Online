@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -140,6 +141,39 @@ public class RemoteIntentRequestTests
 
 		Assert.DoesNotContain(received, r => r.Msg == NetMsg.RemoteInventoryIntent);
 		Assert.Contains(characters.GetHostCharacterData()!.Items, i => i.InstanceId == 42);
+	}
+
+	[Fact]
+	public void GroundGive_OnlyForwardsOneDestinationFromTheActualGiver()
+	{
+		var (host, guest, received) = CreateSession();
+		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
+		characters.SaveHostCharacterData(Snapshot(HostId, conscious: true));
+		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true));
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.True(kernel.TrySpawn(HostId, new ItemIdentity(42, "rock"), ItemLocation.World(1, 1), Item(42, "rock"), out _, out _));
+		var giver = host.Services.GetRequiredService<IPlayerInteractionControl>();
+		var msg = new RemoteInventoryIntentMsg
+		{
+			Kind = RemoteInventoryIntentKind.GiveToBody,
+			OwnerSteamId = HostId,
+			ItemInstanceId = 42,
+			TargetBodySteamId = GuestId,
+			TargetSlotIndex = 1,
+			TargetContainerInstanceId = 28,
+		};
+		Assert.False(giver.SendRemoteInventoryIntent(msg));
+		msg.TargetContainerInstanceId = 0;
+		msg.OwnerSteamId = GuestId;
+		Assert.False(giver.SendRemoteInventoryIntent(msg));
+		Assert.DoesNotContain(received, r => r.Msg == NetMsg.RemoteInventoryIntent);
+		msg.OwnerSteamId = HostId;
+		Assert.True(giver.SendRemoteInventoryIntent(msg));
+		var packet = Assert.Single(received, r => r.Msg == NetMsg.RemoteInventoryIntent);
+		var pickup = NetPacket.DecodePayload<RemoteInventoryIntentMsg>(packet.Frame);
+		Assert.Equal(RemoteInventoryIntentKind.PickUpToSlot, pickup.Kind);
+		Assert.Equal(1, pickup.TargetSlotIndex);
+		Assert.True(kernel.IsWorldItem(42));
 	}
 
 	[Fact]

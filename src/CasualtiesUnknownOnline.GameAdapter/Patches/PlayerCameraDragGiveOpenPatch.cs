@@ -1,4 +1,7 @@
+using System.Collections.Generic;
 using HarmonyLib;
+using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
@@ -30,18 +33,24 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 [HarmonyPatch(typeof(PlayerCamera), "HandleWhileDragging")]
 internal static class PlayerCameraDragGiveOpenPatch
 {
-	private static void Prefix(PlayerCamera __instance)
+	private static void Prefix(PlayerCamera __instance, List<RaycastResult> uiCasts)
 	{
-		if (GiveGestureModePolicy.Read(__instance) == GiveGestureMode.OwnUi)
+		var mode = GiveGestureModePolicy.Read(__instance);
+		var held = __instance.dragItem != null && Input.GetKey(KeyBinds.GetBind("iteminteract"));
+		if (mode == GiveGestureMode.OwnUi || !held)
 		{
-			// The own UI is not a cross-player surface, but the drag's selection must still END here: a drag that
-			// stops with the own ring/panel open never reaches the item branch below again, and the next gesture
-			// must start from a clean selection (AutoOpenFor(null) is the one place that resets it).
-			if (__instance.dragItem == null) // Unity object — ==
+			if (!held)
 			{
 				PatchBridge.Impl?.AutoOpenRemoteBackpackForDrag(null);
 			}
 
+			return;
+		}
+
+		// Do not switch owners because a player moved behind the slot or the open container.
+		if (mode == GiveGestureMode.DisplayedBackpack
+			&& ((__instance.containerMenu != null && __instance.containerMenu.activeSelf) || DragGiveTargetResolver.OverSlot(uiCasts)))
+		{
 			return;
 		}
 

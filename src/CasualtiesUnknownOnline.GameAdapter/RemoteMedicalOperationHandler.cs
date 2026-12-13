@@ -203,7 +203,11 @@ internal sealed class RemoteMedicalOperationHandler
 		// so the request is the whole gesture and the clip is the delegate's own —
 		// DispatchedNative is what keeps this table from replaying a second copy of it.
 		var native = LimbToolAdmission.IsLimbTool(_domains.LimbUseSemantics, _domains.SolidFoodSemantics, dragItem.id);
-		_domains.PlayerInteraction.SendUseRequest(target, itemInstanceId, limbIndex);
+		if (!_domains.PlayerInteraction.SendUseRequest(target, itemInstanceId, limbIndex))
+		{
+			return LimbUseDispatch.Refused;
+		}
+
 		_domains.Log.LogInformation("[MedicalView] requested use of {Target} limb {Limb} with {ItemId} (id {InstanceId}).",
 			target, limbIndex, dragItem.id, itemInstanceId);
 		return native ? LimbUseDispatch.DispatchedNative : LimbUseDispatch.Dispatched;
@@ -235,7 +239,11 @@ internal sealed class RemoteMedicalOperationHandler
 			return false;
 		}
 
-		_domains.PlayerInteraction.SendUseRequest(target, itemInstanceId, limbIndex, doseMl);
+		if (!_domains.PlayerInteraction.SendUseRequest(target, itemInstanceId, limbIndex, doseMl))
+		{
+			return false;
+		}
+
 		_domains.Log.LogInformation(
 			"[MedicalView] measured {Dose:F2} ml from {ItemId}'s own native limb action for {Target} limb {Limb} (id {InstanceId}).",
 			doseMl, dragItem.id, target, limbIndex, itemInstanceId);

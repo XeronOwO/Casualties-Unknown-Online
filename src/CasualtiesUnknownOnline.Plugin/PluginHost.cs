@@ -344,6 +344,12 @@ internal sealed class PluginHost : MonoBehaviour
 			DragCueAction.ReadOnly => "cue.read_only",
 			DragCueAction.Unbound => "cue.unbound",
 			DragCueAction.Unavailable => "cue.unavailable",
+			DragCueAction.Unreachable => "cue.unreachable",
+			DragCueAction.OutOfSight => "cue.out_of_sight",
+			DragCueAction.HandOnly => "cue.hand_only",
+			DragCueAction.CannotStore => "cue.cannot_store",
+			DragCueAction.FindFreeSlot => "cue.find_free_slot",
+			DragCueAction.Occupied => "cue.occupied",
 			_ => "cue.use_on",
 		};
 	}

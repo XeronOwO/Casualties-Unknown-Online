@@ -26,57 +26,117 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// </summary>
 internal static class DragGiveTargetResolver
 {
-	/// <summary>The give target the pointer is on, or null when the pointer is not on the displayed inventory.</summary>
+	internal static bool OverSlot(List<RaycastResult> uiCasts) => FirstHit(uiCasts).Button != null;
+
+	private static (InvButton? Button, bool Background) FirstHit(List<RaycastResult> uiCasts)
+	{
+		foreach (var hit in uiCasts)
+		{
+			if (hit.gameObject.TryGetComponent<InvButton>(out var button) && button.Overlaps(uiCasts))
+			{
+				return (button, false);
+			}
+
+			if (hit.gameObject.CompareTag("ContainerBack"))
+			{
+				return (null, true);
+			}
+		}
+
+		return default;
+	}
+
+	// A destroyed container can leave its buttons in the native raycast list for one frame. A stale hit
+	// must consume both kinds of release, including a proxy whose native fallback would drop it.
+	internal static bool OverStalePanel(PlayerCamera camera, List<RaycastResult> uiCasts) =>
+		camera.containerMenu != null && camera.containerMenu.activeSelf && StalePanelHit(camera, FirstHit(uiCasts));
+
+	private static bool StalePanelHit(PlayerCamera camera, (InvButton? Button, bool Background) hit)
+	{
+		var button = hit.Button;
+		if (button == null)
+		{
+			return hit.Background && !RemoteBackpackView.IsPanelTarget(camera.currentContainer);
+		}
+
+		if (button.isBody || button.transform.parent != camera.contPopulate.transform)
+		{
+			return false;
+		}
+
+		var item = button.refItem;
+		return !RemoteBackpackView.IsPanelTarget(camera.currentContainer) || item == null
+			|| !item.TryGetParentContainer(out var parent) || parent != camera.currentContainer;
+	}
+
+	/// <summary>Null means no inventory hit. An unbound hit must consume the release.</summary>
 	internal static DragGiveTarget? Resolve(Item? dragItem, PlayerCamera? camera, List<RaycastResult>? uiCasts)
 	{
-		if (dragItem == null || uiCasts is null || uiCasts.Count == 0) // Unity object — ==
+		if (dragItem == null || camera == null || uiCasts is null || uiCasts.Count == 0)
 		{
 			return null;
 		}
 
-		foreach (var raycastResult in uiCasts)
+		var hit = FirstHit(uiCasts);
+		if (StalePanelHit(camera, hit))
 		{
-			var button = raycastResult.gameObject.GetComponent<InvButton>();
-			if (button != null && button.Overlaps(uiCasts)) // Unity object — ==; the native gate (PlayerCamera.cs:1532)
-			{
-				var item = button.GetItem();
-				if (item != null && RemoteDragProxyQuery.IsProxy(item)) // Unity objects — ==
-				{
-					// What the pointer hit decides the OPERAND, and this is the only side that can tell: the
-					// item shown here is a real object with (or without) a Container component, while the
-					// host's snapshot of the other player carries no such flag. An item that really is a
-					// container is named as the destination; anything else is not a container, so the release
-					// means that RING SLOT — naming a container the host would then have to nest into a plain
-					// item is what left the host's ledger stating a location the receiver never used.
-					var container = item.GetComponent<Container>();
-					return container != null // Unity object — ==
-						? new DragGiveTarget(RemoteDragProxyQuery.OwnerSteamId(item), $"display proxy container item {item.id}", TargetItemInstanceId: RemoteDragProxyQuery.InstanceId(item), Slot: button.transform)
-						: new DragGiveTarget(RemoteDragProxyQuery.OwnerSteamId(item), $"display proxy item {item.id} in slot {button.slot}", TargetSlotIndex: button.slot, Slot: button.transform);
-				}
+			return new DragGiveTarget(0);
+		}
 
-				if (button.isBody && RemoteBackpackView.IsOpen)
-				{
-					// A body slot the ring reads from the clone: the item shown there is a proxy (handled
-					// above), and an EMPTY one still names the clone's slot index, which is what the native
-					// body would act on.
-					return new DragGiveTarget(RemoteBackpackView.FocusedSteamId, $"slot {button.slot} of the displayed inventory", TargetSlotIndex: button.slot, Slot: button.transform);
-				}
+		var button = hit.Button;
+		if (button == null)
+		{
+			return hit.Background ? ContainerHit(dragItem, camera.currentContainer) : null;
+		}
+
+		var focused = RemoteBackpackView.FocusedBody;
+		if (focused == null || button.slot >= focused.slots.Length)
+		{
+			return new DragGiveTarget(0);
+		}
+
+		var item = button.GetItem();
+		if (item != null)
+		{
+			if (!RemoteDragProxyQuery.IsProxy(item) || RemoteDragProxyQuery.OwnerSteamId(item) != RemoteBackpackView.FocusedSteamId)
+			{
+				return new DragGiveTarget(0);
 			}
 
-			if (raycastResult.gameObject.CompareTag("ContainerBack"))
+			if (item.TryGetComponent<Container>(out var bag))
 			{
-				var openContainer = camera != null ? camera.currentContainer : null; // Unity object — ==
-				if (openContainer != null) // Unity object — ==; the native gate (PlayerCamera.cs:1666)
-				{
-					var containerItem = openContainer!.GetComponent<Item>();
-					if (containerItem != null && RemoteDragProxyQuery.IsProxy(containerItem)) // Unity objects — ==
-					{
-						return new DragGiveTarget(RemoteDragProxyQuery.OwnerSteamId(containerItem), $"display proxy container {containerItem.id}", TargetItemInstanceId: RemoteDragProxyQuery.InstanceId(containerItem));
-					}
-				}
+				return ContainerHit(dragItem, bag) with { Slot = button.transform };
 			}
 		}
 
-		return null;
+		if (button.isBody)
+		{
+			var fits = !dragItem.Stats.onlyHoldInHands || focused.slots[button.slot].isHand;
+			var occupied = item != null;
+			return new DragGiveTarget(RemoteBackpackView.FocusedSteamId, TargetSlotIndex: button.slot, Fits: fits, Occupied: occupied)
+			{
+				Slot = !occupied && fits ? button.transform : null,
+			};
+		}
+
+		// ContainerItem buttons name contents, not body slots. Wearable buttons belong to a separate strip.
+		return button.transform.parent == camera.contPopulate.transform
+			? ContainerHit(dragItem, camera.currentContainer)
+			: new DragGiveTarget(0);
+	}
+
+	private static DragGiveTarget ContainerHit(Item dragItem, Container? container)
+	{
+		if (container == null || !RemoteDragProxyQuery.IsProxy(container))
+		{
+			return new DragGiveTarget(0);
+		}
+
+		var item = container.GetComponent<Item>();
+		// Container.LoadItem rejects a loaded source or nested destination before testing tag and weight limits.
+		var fits = item != null && !item.TryGetParentContainer(out _)
+			&& (dragItem.container == null || dragItem.container.GetHoldingWeight() <= 0f)
+			&& container.CanHoldItem(dragItem);
+		return new DragGiveTarget(RemoteDragProxyQuery.OwnerSteamId(item), RemoteDragProxyQuery.InstanceId(item), Fits: fits);
 	}
 }

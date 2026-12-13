@@ -38,6 +38,7 @@ public sealed class AcceptancePlugin : BaseUnityPlugin
 		// last here, so an exception in an earlier install once left every recipe unable to name a game type
 		// (measured 2026-11-22: an AmbiguousMatchException on a two-overload method produced CS0103 in every recipe).
 		Try("the sound recorder", () => SoundPlayRecorder.Install(_harmony!));
+		Try("the native spawn recorder", () => SpawnRecorder.Install(_harmony!));
 		Try("the block writer", () => BlockWriteRecorder.Install(_harmony!));
 		Try("the facial probe", () => FacialBodyProbe.Install(_harmony!));
 		Try("the remote view seam", () => RemoteViewRedPatch.Install(_harmony!));

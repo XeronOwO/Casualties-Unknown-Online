@@ -111,7 +111,7 @@ internal static class AdapterCapabilityCatalog
 				// use/wear calls are captured like every other mutation.
 				typeof(PlayerCameraDragUsePatch), typeof(PlayerCameraDragUseCuePatch), typeof(PlayerCameraDragGiveOpenPatch),
 				typeof(PlayerCameraUpdateWearablesPatch), typeof(PlayerCameraHandleWhileDraggingPatch), typeof(PlayerCameraRadialActionProbePatch),
-				typeof(RemoteBackpackContainerViewportPatch),
+				typeof(RemoteBackpackContainerViewportPatch), typeof(NanoTechScannerPatches),
 				typeof(RemoteDragMutationPatches.RemoteDragContainerLoadPatch), typeof(RemoteDragMutationPatches.RemoteDragContainerUnloadPatch),
 				typeof(RemoteDragMutationPatches.RemoteDragLiquidDrainPatch),
 				typeof(RemoteDragMutationPatches.RemoteDragBodyPickUpPatch), typeof(RemoteDragMutationPatches.RemoteDragBodySwapSlotsPatch),

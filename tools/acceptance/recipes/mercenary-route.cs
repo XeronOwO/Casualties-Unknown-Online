@@ -1,7 +1,7 @@
 // recipe: mercenary-route
 // args: mode=s
 // serves: mercenary-route
-// returns: ok, depth, ready, known, cost, xp, pinned, panel, active, baseline, winner, modifier, held, remote, indicator
+// returns: ok, depth, ready, known, cost, xp, pinned, panel, active, baseline, winner, modifier, held, remote, indicator, chipCount, chipId, chipX, chipY, pointed
 // Only the native eligibility flag is staged. Never change PlayerPrefs or directly apply the recipe or route.
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
@@ -21,6 +21,22 @@
 		body.UseItem(scanner);
 	}
 	if (mode == "close" && camera.craftingPanel.activeSelf) camera.OpenCraftScreen();
+	var chipCount = 0;
+	var chipId = "0";
+	var chipX = 0f;
+	var chipY = 0f;
+	var pointed = false;
+	if (world.biomeDepth == 1) {
+		foreach (var chip in UnityEngine.Object.FindObjectsOfType<Item>()) {
+			if (chip.id != "regenerationchip" || chip.transform.parent != null) continue;
+			chipCount++;
+			var id = chip.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
+			if (id != null) chipId = id.Id.ToString();
+			chipX = chip.transform.position.x;
+			chipY = chip.transform.position.y;
+			pointed = camera.chipHeight.HasValue && (camera.chipHeight.Value - new UnityEngine.Vector2(chipX, chipY)).sqrMagnitude < 0.01f;
+		}
+	}
 	var remote = false;
 	foreach (var proxy in UnityEngine.Object.FindObjectsOfType<NanoTechScanner>()) {
 		if (proxy.GetComponent("RemoteCloneRender") != null && proxy.transform.parent != null && proxy.transform.parent.GetComponent<InventorySlot>() != null) remote = true;
@@ -33,7 +49,7 @@
 			pinned = camera.pinnedRecipe == Recipes.recipes.IndexOf(recipe), panel = camera.craftingPanel.activeSelf,
 			active = world.isMercRun && run.MercenaryActive, baseline = run.IsMercRun,
 			winner = run.MercenaryActivator.ToString(), modifier = run.Modifier == null ? "none" : run.Modifier.Index.ToString(),
-			held, remote, indicator = camera.techScannerHeld });
+			held, remote, indicator = camera.techScannerHeld, chipCount, chipId, chipX, chipY, pointed });
 	}
 	return "{\"ok\":false,\"error\":\"no-recipe\"}";
 }))()

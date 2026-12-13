@@ -25,14 +25,14 @@ internal sealed class MercenaryRouteCase : AcceptanceCase
 		var item = await context.MemberRecipeAsync("item-provide", cancellationToken,
 			("mode", "create"), ("type", "nanotechscanner")).ConfigureAwait(false);
 		Require(Flag(item, "onBody"), "could not carry the scanner: " + item);
-		var before = await WaitAsync(false, "host viewing the guest scanner", s => Flag(s, "remote")).ConfigureAwait(false);
-		var guest = await WaitAsync(true, "guest holding the scanner", s => Flag(s, "held") && Flag(s, "indicator")).ConfigureAwait(false);
+		var before = await WaitAsync(false, "viewing the guest scanner", s => Flag(s, "remote")).ConfigureAwait(false);
+		var guest = await WaitAsync(true, "holding the scanner", s => Flag(s, "held") && Flag(s, "indicator")).ConfigureAwait(false);
 		Require(!Flag(before, "indicator") && !Flag(before, "active") && !Flag(guest, "active") && Text(guest, "depth") == "0",
 			"a remote scanner controlled the host HUD or the run was already active");
 		var use = await ProbeAsync(true, "use").ConfigureAwait(false);
 		Require(Flag(use, "ok"), "scanner use failed: " + use);
-		var host = await WaitAsync(false, "host after activation", Activated).ConfigureAwait(false);
-		var winner = await WaitAsync(true, "guest after activation", s => Activated(s) && Flag(s, "panel")).ConfigureAwait(false);
+		var host = await WaitAsync(false, "after activation", Activated).ConfigureAwait(false);
+		var winner = await WaitAsync(true, "after activation", s => Activated(s) && Flag(s, "panel")).ConfigureAwait(false);
 		Require(!Flag(host, "indicator") && !Flag(host, "panel") && !Flag(host, "pinned") && Xp(host) == Xp(before)
 			&& Flag(winner, "pinned") && Xp(winner) > Xp(guest), "scanner UI or experience went to the wrong client");
 		var repeat = await ProbeAsync(true, "use").ConfigureAwait(false);
@@ -50,11 +50,13 @@ internal sealed class MercenaryRouteCase : AcceptanceCase
 		}
 		var descent = await context.RecipeAsync("stage-layer-descent", cancellationToken, ("depth", "0")).ConfigureAwait(false);
 		Require(Flag(descent, "ok"), "descent did not start: " + descent);
-		foreach (var remote in new[] { false, true })
-		{
-			await WaitAsync(remote, "first chip layer", s => Text(s, "depth") == "1" && Flag(s, "baseline")
-				&& Flag(s, "active") && Flag(s, "known") && Text(s, "winner") == "").ConfigureAwait(false);
-		}
+		var chips = await Task.WhenAll(ChipAsync(false), ChipAsync(true)).ConfigureAwait(false);
+		Require(Text(chips[0], "chipId") == Text(chips[1], "chipId") && Text(chips[0], "chipX") == Text(chips[1], "chipX")
+			&& Text(chips[0], "chipY") == Text(chips[1], "chipY"), "the two clients disagree on the shared chip");
+
+		Task<JsonElement?> ChipAsync(bool remote) => WaitAsync(remote, "first chip layer", s => Text(s, "depth") == "1" && Flag(s, "baseline")
+			&& Flag(s, "active") && Flag(s, "known") && Text(s, "winner") == "" && Text(s, "chipCount") == "1"
+			&& Text(s, "chipId") is not ("0" or "") && Flag(s, "pointed"));
 
 		bool Activated(JsonElement? state) => Flag(state, "active") && !Flag(state, "baseline") && Flag(state, "known")
 			&& Text(state, "depth") == "0" && Text(state, "cost") == "18" && Text(state, "winner") == member;

@@ -10,8 +10,7 @@
 	if (world == null || !world.worldExists || world.generatingWorld || body == null) {
 		return "{\"ok\":false,\"error\":\"no-settled-world-body\"}";
 	}
-	var heights = typeof(CasualtiesUnknownOnline.GameAdapter.GameAdapter).Assembly
-		.GetType("CasualtiesUnknownOnline.GameAdapter.WorldGen.GeneratedTrapHeight");
+	var heights = System.Type.GetType("CasualtiesUnknownOnline.Acceptance.SpawnRecorder, CasualtiesUnknownOnline.Acceptance", true);
 	var height = heights?.GetMethod("SpawnY", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)
 		?.Invoke(null, new object[] { body });
 	if (!(height is float)) { return "{\"ok\":false,\"error\":\"no-generated-spawn-height\"}"; }

@@ -40,7 +40,7 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 	/// absence IS the consumed state (a runtime-staged or player-placed mine never
 	/// returns in the regenerated layer; 2026-11-17 reading, see the design page).
 	/// </summary>
-	internal bool Replay(EntityEventKind kind, Vector2 position, byte extra, float elapsedSeconds = 0f, bool liveEvent = true)
+	internal bool Replay(EntityEventKind kind, Vector2 position, byte extra, float elapsedSeconds = 0f, bool liveEvent = true, bool exactPlacement = false)
 	{
 		switch (kind)
 		{
@@ -56,12 +56,11 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 				return ReplayState<LifepodController>(position, kind, TrapStateActions.ApplyShower);
 			case EntityEventKind.BioTerminalUnlocked:
 				return ReplayState<BioTerminalScript>(position, kind, TrapStateActions.ApplyBioTerminal);
-			case EntityEventKind.ScrapEaterProgress:
-				return ReplayState<ScrapEaterScript>(position, kind, e => TrapStateActions.ApplyScrapEater(e, extra));
 			case EntityEventKind.MedStationHealed:
 				return ReplayState<MedStationScript>(position, kind, station => TrapStateActions.ApplyMedStation(station, liveEvent));
 			case EntityEventKind.BatteryInserted:
-				return ReplayState<BatteryRecharger>(position, kind, TrapStateActions.ApplyBattery);
+				return ReplayState(position, kind, TrapStateActions.ApplyBattery,
+					() => BatteryChargerSync.Find(position.x, position.y, exactPlacement));
 			case EntityEventKind.SpikeStabbed:
 				return ReplaySpike(position, elapsedSeconds);
 			case EntityEventKind.BearTrapClamped:
@@ -140,9 +139,9 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 	/// carry the fact at all is REFUSED; the decision itself is
 	/// <see cref="TrapActionVerdict"/>, so the adapter only reports what it
 	/// observed.</summary>
-	private bool ReplayState<T>(Vector2 position, EntityEventKind kind, Func<T, TrapActionOutcome> action) where T : Component
+	private bool ReplayState<T>(Vector2 position, EntityEventKind kind, Func<T, TrapActionOutcome> action, Func<T?>? lookup = null) where T : Component
 	{
-		var entity = TrapEffectApplier.FindTrap<T>(position);
+		var entity = lookup is null ? TrapEffectApplier.FindTrap<T>(position) : lookup();
 		if (entity == null) // Unity object — ==
 		{
 			LogGoneWithNearest<T>(kind, position);

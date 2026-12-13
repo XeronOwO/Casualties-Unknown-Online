@@ -59,8 +59,9 @@ public class EntityEventArchivesTests
 		// The fan uses the host's atomic state/item batch instead of the generic local-apply relay.
 		// WorldEntityProjectionTests exercises this dedicated route.
 		// The stock drone mount is a layout key with no generic replay action.
-		// The ordinary pod's fact and payment also have a dedicated atomic path.
-		EntityEventKind[] dedicated = [EntityEventKind.FanBladesChanged, EntityEventKind.LaserDroneMounted, EntityEventKind.DrillPodRepaired];
+		// The pod, scrap eater and charger use dedicated host transactions, not generic local-apply reports.
+		EntityEventKind[] dedicated = [EntityEventKind.FanBladesChanged, EntityEventKind.LaserDroneMounted,
+			EntityEventKind.DrillPodRepaired, EntityEventKind.ScrapEaterProgress, EntityEventKind.BatteryInserted];
 		var missing = EntityEventArchives.AllKinds.Except(sharded).Except(dedicated).ToList();
 		Assert.All(dedicated, kind => Assert.DoesNotContain(kind, sharded));
 		Assert.True(missing.Count == 0,

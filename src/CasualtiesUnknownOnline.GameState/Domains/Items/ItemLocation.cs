@@ -20,6 +20,9 @@ public readonly record struct ItemLocation(
 	/// <summary>The limb index of a location that names no limb — every family but Applied.</summary>
 	public const int NoLimb = -1;
 
+	/// <summary>Only a standalone world item can occupy a charger. A relocation ends the binding.</summary>
+	public BatterySocket? Socket { get; init; }
+
 	public static ItemLocation World(float x, float y, ulong parentItemId = 0) =>
 		new(ItemLocationKind.World, default, parentItemId, NoLimb, x, y);
 

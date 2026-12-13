@@ -24,7 +24,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Application/Kernel` | 32 | read |
 | `CasualtiesUnknownOnline.BulkTransfer.Core` | 7 | read |
 | `CasualtiesUnknownOnline.BulkTransfer.Core/Audio` | 1 | read |
-| `CasualtiesUnknownOnline.GameAdapter` | 91 | read |
+| `CasualtiesUnknownOnline.GameAdapter` | 93 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Capabilities` | 7 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Character` | 105 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Content` | 36 | read |
@@ -35,12 +35,12 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.GameAdapter/Patches` | 188 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Run` | 37 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Tutorial` | 3 | read |
-| `CasualtiesUnknownOnline.GameAdapter/World` | 83 | read |
+| `CasualtiesUnknownOnline.GameAdapter/World` | 87 | read |
 | `CasualtiesUnknownOnline.GameAdapter/WorldGen` | 20 | read |
 | `CasualtiesUnknownOnline.GameState` | 20 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/Entities` | 19 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/Fluids` | 8 | read |
-| `CasualtiesUnknownOnline.GameState/Domains/Items` | 36 | read |
+| `CasualtiesUnknownOnline.GameState/Domains/Items` | 37 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/Players` | 26 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/World` | 13 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/WorldEntities` | 19 | read |
@@ -92,7 +92,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction` | 141 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/ProjectionHealth` | 4 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Tutorial` | 2 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/World` | 133 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/World` | 135 | read |
 | `CasualtiesUnknownOnline.Runtime/Steam` | 5 | read |
 | `CasualtiesUnknownOnline.Runtime/Time` | 2 | read |
 | `CasualtiesUnknownOnline.Runtime/World` | 1 | read |
@@ -104,7 +104,7 @@ cannot drift away from the tree.
    the code does not do, record the verdict in `code.md` (`page-wrong`, `code-drift` or `needs-decision`).
 3. Record the block's findings as `code.md` rows naming the block, and set the block's status here.
 
-Progress: **all 76 blocks read, 2,293 production files in scope**, with the findings in `code.md`. A second pass (every block
+Progress: **all 76 blocks read, 2,304 production files in scope**, with the findings in `code.md`. A second pass (every block
 `swept`: each behaviour it holds traced to a page or a ticket) is the next stage, and the native audit (`native.md`) runs
 beside it once the user opens that scope.
 

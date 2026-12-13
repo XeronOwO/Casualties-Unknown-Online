@@ -80,6 +80,18 @@ public static class KernelEnemyCombatWireMapper
 			wire.Shock,
 			wire.EyePanicTime);
 
+	internal static GameCommand FromWireCommand(WireCommand command, OperationId operation, ActorId actor, RunEpoch epoch, AuthorityKind authority)
+	{
+		var payload = command.EnemyCombat ?? throw new InvalidOperationException($"{command.Kind} command lacks enemy combat payload");
+		return command.Kind switch
+		{
+			WireCommandKind.RecordEnemyBite => FromWireBiteCommand(payload, operation, actor, epoch, authority),
+			WireCommandKind.RecordEnemyLunge => FromWireLungeCommand(payload, operation, actor, epoch, authority),
+			WireCommandKind.RecordEnemyEffect => FromWireEffectCommand(payload, operation, actor, epoch, authority),
+			_ => throw new ArgumentOutOfRangeException(nameof(command.Kind), command.Kind, "unknown enemy combat command kind"),
+		};
+	}
+
 	public static RecordEnemyBiteCommand FromWireBiteCommand(
 		WireEnemyCombat wire,
 		OperationId operation,

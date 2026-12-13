@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameState;
-using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -21,6 +20,7 @@ internal sealed class DrillPodRepairSync(IWorldControl world, ISessionControl se
 {
 	private const string PodId = "drillpod";
 	private const string KitId = "drillrepairkit";
+	private readonly MechanismPaymentProjection _payment = new(EntityEventKind.DrillPodRepaired, KitId, session, clones, items);
 	private static readonly AccessTools.FieldRef<DrillPod, bool> Working = AccessTools.FieldRefAccess<DrillPod, bool>("working");
 	private readonly HashSet<EntityPosition> _pending = [];
 	private WorldReportGeneration? _pendingGeneration;
@@ -31,14 +31,14 @@ internal sealed class DrillPodRepairSync(IWorldControl world, ISessionControl se
 	{
 		authority.BatchCommitted += OnCommitted;
 		authority.BatchApplied += OnCommitted;
-		authority.CheckpointRestored += OnCheckpointRestored;
+		authority.CheckpointRestored += _payment.OnCheckpointRestored;
 	}
 
 	internal void Unbind()
 	{
 		authority.BatchCommitted -= OnCommitted;
 		authority.BatchApplied -= OnCommitted;
-		authority.CheckpointRestored -= OnCheckpointRestored;
+		authority.CheckpointRestored -= _payment.OnCheckpointRestored;
 		Reset();
 	}
 
@@ -137,63 +137,10 @@ internal sealed class DrillPodRepairSync(IWorldControl world, ISessionControl se
 
 	private void OnCommitted(CommittedBatch batch)
 	{
-		TrapStateChangedEvent? repair = null;
-		ItemDestroyedEvent? payment = null;
-		foreach (var fact in batch.Events)
+		if (_payment.Apply(batch) is { } repair)
 		{
-			if (fact is TrapStateChangedEvent { Kind: (int)EntityEventKind.DrillPodRepaired } repaired)
-			{
-				repair = repaired;
-			}
-			else if (fact is ItemDestroyedEvent { Kind: TerminalKind.Consumed, Identity.DefinitionId: KitId } consumed)
-			{
-				payment = consumed;
-			}
+			Project(repair.Position, playSound: true);
 		}
-
-		if (repair is null || payment is null)
-		{
-			return;
-		}
-
-		var payer = batch.Actor.Value;
-		var paidId = payment.Identity.InstanceId;
-		clones.RetireCarriedItem(payer, paidId);
-		RetirePayment(paidId);
-		Project(repair.Position, playSound: true);
-	}
-
-	private void OnCheckpointRestored(GameCheckpoint checkpoint)
-	{
-		if (session.Role != SessionRole.Guest)
-		{
-			return;
-		}
-
-		// A following guest can keep its body during generation, so payment does not
-		// depend on native pod readiness. A fresh body uses the filtered handback.
-
-		foreach (var row in checkpoint.Items)
-		{
-			if (row.Identity.DefinitionId == KitId && row.Location.Kind == ItemLocationKind.Terminal)
-			{
-				clones.RemoveCarriedItem(row.Identity.InstanceId);
-				RetirePayment(row.Identity.InstanceId);
-			}
-		}
-	}
-
-	private void RetirePayment(ulong paidId)
-	{
-		var camera = PlayerCamera.main;
-		if (camera != null && camera.body != null) // Unity objects can outlive the native instance.
-		{
-			PlayerInventoryPlacement.RemoveCarriedItemFromLocalBody(camera.body, paidId);
-		}
-
-		// The payer can move or drop the object while the host's reply is in flight.
-		// Retire its local world/standing incarnation by the same exact id, if present.
-		items.RetireCommittedWorldCopy(paidId);
 	}
 
 	internal bool Restore(EntityEventMsg fact) => ReadAddress(fact) is { } address && Project(address, playSound: false);

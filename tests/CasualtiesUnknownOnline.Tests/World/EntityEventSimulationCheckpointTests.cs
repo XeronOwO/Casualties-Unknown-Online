@@ -25,15 +25,15 @@ public class EntityEventSimulationCheckpointTests
 		var g1Consumed = new List<IReadOnlyList<EntityEventMsg>>();
 		w.G1.Services.GetRequiredService<WorldEntityKernelProjection>().TrapSnapshotProjected += list => g1Consumed.Add(list);
 
-		// The same one-shot entity progresses (ScrapEaterProgress carries the %).
-		w.HostChannel.ReportTrapConsumed(EntityEventKind.ScrapEaterProgress, 30f, 40f, extra: 25);
-		w.HostChannel.ReportTrapConsumed(EntityEventKind.ScrapEaterProgress, 30f, 40f, extra: 50); // overwrites
+		// A corrected one-shot report replaces the earlier payload at that position.
+		w.HostChannel.ReportTrapConsumed(EntityEventKind.BioTerminalUnlocked, 30f, 40f, extra: 25);
+		w.HostChannel.ReportTrapConsumed(EntityEventKind.BioTerminalUnlocked, 30f, 40f, extra: 50);
 		w.SendCheckpoint(w.G1);
 
 		Assert.True(g1Consumed.Count == 1, "the snapshot must arrive");
 		Assert.True(g1Consumed[0].Count == 1, $"one consumed entity, got {g1Consumed[0].Count}");
-		Assert.True(g1Consumed[0][0].Kind == EntityEventKind.ScrapEaterProgress && g1Consumed[0][0].Extra == 50,
-			"the latest consumption (progress 50) is what the late joiner replays");
+		Assert.True(g1Consumed[0][0].Kind == EntityEventKind.BioTerminalUnlocked && g1Consumed[0][0].Extra == 50,
+			"the latest consumption is what the late joiner replays");
 	}
 
 	[Fact]

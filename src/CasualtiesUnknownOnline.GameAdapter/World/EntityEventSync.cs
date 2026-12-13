@@ -18,7 +18,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// sides, so the trap's transform position IS its identity (same pattern as
 /// the building-entity damage/open events).
 /// </summary>
-internal sealed class EntityEventSync(IWorldControl world, ISessionControl session, TrapEffectApplier applier, TrapVisualReplay replay, WorldEntityKernelProjection kernelProjection, TrapDropPendingState pendingDrops, ItemApplication itemApplication, TrapDropBoundJudge dropBound, FanBladeSync fanBlades, DrillPodRepairSync drillPodRepair, ILogger<EntityEventSync> log)
+internal sealed class EntityEventSync(IWorldControl world, ISessionControl session, TrapEffectApplier applier, TrapVisualReplay replay, WorldEntityKernelProjection kernelProjection, TrapDropPendingState pendingDrops, ItemApplication itemApplication, TrapDropBoundJudge dropBound, FanBladeSync fanBlades, DrillPodRepairSync drillPodRepair, ScrapEaterSync scrapEater, BatteryChargerSync chargers, ILogger<EntityEventSync> log)
 {
 	private readonly IWorldControl _world = world;
 	private readonly ISessionControl _session = session;
@@ -34,6 +34,8 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 	internal void BindToSession()
 	{
 		drillPodRepair.Bind();
+		scrapEater.Bind();
+		chargers.Bind();
 		_world.EntityEventReceived += OnRemoteEntityEvent;
 		_kernelProjection.TrapSnapshotProjected += OnTrapSnapshotProjected;
 	}
@@ -41,6 +43,8 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 	internal void Unbind()
 	{
 		drillPodRepair.Unbind();
+		scrapEater.Unbind();
+		chargers.Unbind();
 		_world.EntityEventReceived -= OnRemoteEntityEvent;
 		_kernelProjection.TrapSnapshotProjected -= OnTrapSnapshotProjected;
 		ResetPendingTrapSnapshot();
@@ -70,12 +74,17 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 
 	internal void ApplyPendingTrapSnapshot(bool enteringWorld)
 	{
-		if (_pendingTrapSnapshot is not { } pending)
+		if ((_pendingTrapSnapshot is null && !scrapEater.WaitingForWorld) || enteringWorld || !CanApplyTrapSnapshot())
 		{
 			return;
 		}
 
-		if (enteringWorld || !CanApplyTrapSnapshot())
+		if (scrapEater.WaitingForWorld)
+		{
+			scrapEater.OnWorldReady();
+		}
+
+		if (_pendingTrapSnapshot is not { } pending)
 		{
 			return;
 		}
@@ -156,6 +165,18 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 
 	private void OnRemoteEntityEvent(ulong sender, EntityEventMsg msg)
 	{
+		if (msg.Kind == EntityEventKind.ScrapEaterProgress)
+		{
+			scrapEater.Receive(sender, msg);
+			return;
+		}
+
+		if (msg.Kind == EntityEventKind.BatteryInserted)
+		{
+			chargers.Receive(sender, msg);
+			return;
+		}
+
 		if (msg.Kind == EntityEventKind.DrillPodRepaired)
 		{
 			drillPodRepair.Receive(sender, msg);
@@ -255,6 +276,11 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 				consumed,
 				msg =>
 				{
+					if (msg.Kind == EntityEventKind.ScrapEaterProgress)
+					{
+						return scrapEater.Restore(msg);
+					}
+
 					if (msg.Kind == EntityEventKind.DrillPodRepaired)
 					{
 						return drillPodRepair.Restore(msg);
@@ -266,7 +292,7 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 					}
 
 					var pos = msg.Position.ToNetVector2();
-					if (_replay.Replay(msg.Kind, new Vector2(pos.X, pos.Y), msg.Extra, msg.ElapsedSeconds, liveEvent: false))
+					if (_replay.Replay(msg.Kind, new Vector2(pos.X, pos.Y), msg.Extra, msg.ElapsedSeconds, liveEvent: false, exactPlacement: msg.ExactPlacement))
 					{
 						return true;
 					}

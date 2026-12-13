@@ -27,7 +27,6 @@ internal static class EntityEventProfiles
 		EntityEventKind.LifepodShowerActivated,
 		EntityEventKind.BioTerminalUnlocked,
 		EntityEventKind.MedStationHealed,
-		EntityEventKind.ScrapEaterProgress,
 		EntityEventKind.BatteryInserted,
 		EntityEventKind.CrystalUnstableExploded,
 		EntityEventKind.CrystalMetamorphicTriggered,

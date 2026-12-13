@@ -355,9 +355,9 @@ public class RepositoryGateTests
 	[Fact]
 	public void EntityEventDispatch_AllKindsCoveredInEveryTable()
 	{
-		const string dedicatedKind = "FanBladesChanged";
+		string[] dedicatedKinds = ["FanBladesChanged", "DrillPodRepaired", "ScrapEaterProgress"];
 		const string layoutOnlyKind = "LaserDroneMounted";
-		const string paidKind = "DrillPodRepaired";
+		const string charger = "BatteryInserted";
 		const string dedicatedDispatch = "src/CasualtiesUnknownOnline.GameAdapter/World/EntityEventSync.cs";
 		string[] dispatchFiles =
 		[
@@ -371,12 +371,16 @@ public class RepositoryGateTests
 
 		var failures = new List<string>();
 		var dedicatedReferences = EntityEventKindReference.Matches(File.ReadAllText(RepositoryPaths.File(dedicatedDispatch)));
-		foreach (var kind in new[] { dedicatedKind, paidKind })
+		foreach (var kind in dedicatedKinds)
 		{
 			if (!enumMembers.Contains(kind) || dedicatedReferences.Count(match => match.Groups[1].Value == kind) < 2)
 			{
 				failures.Add($"EntityEventKind.{kind} must dispatch live messages and checkpoint replay in {dedicatedDispatch}.");
 			}
+		}
+		if (!enumMembers.Contains(charger) || !dedicatedReferences.Any(match => match.Groups[1].Value == charger))
+		{
+			failures.Add($"EntityEventKind.{charger} must dispatch live intents in {dedicatedDispatch}.");
 		}
 		foreach (var relative in dispatchFiles)
 		{
@@ -393,10 +397,16 @@ public class RepositoryGateTests
 
 			foreach (var member in enumMembers)
 			{
-				var usesLayoutOnlyTable = (member == layoutOnlyKind || member == paidKind) && relative != dispatchFiles[0];
-				if (member != dedicatedKind && !usesLayoutOnlyTable && !referenced.Contains(member))
+				var dedicated = dedicatedKinds.Contains(member, StringComparer.Ordinal);
+				var usesLayoutOnlyTable = (member == layoutOnlyKind || dedicated) && relative != dispatchFiles[0];
+				var usesDedicatedChargeIntent = member == charger && relative == dispatchFiles[1];
+				if (!usesLayoutOnlyTable && !usesDedicatedChargeIntent && !referenced.Contains(member))
 				{
 					failures.Add($"{relative}: EntityEventKind.{member} is not dispatched (silent default drop / never scanned)");
+				}
+				if ((dedicated && usesLayoutOnlyTable || usesDedicatedChargeIntent) && referenced.Contains(member))
+				{
+					failures.Add($"{relative}: EntityEventKind.{member} bypasses its dedicated transaction.");
 				}
 			}
 

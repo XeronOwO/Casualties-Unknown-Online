@@ -55,7 +55,7 @@ internal static class EntityEventBehaviorData
 		EntityEventKind.BearTrapReleased,
 	];
 
-	/// <summary>Machine/station entities: geyser, cannon, turrets, cave ticks, shuttle, lifepods, terminals, scrap eater, med station, battery.</summary>
+	/// <summary>Machines using the generic event relay; paid mechanisms and charger intents use dedicated tests.</summary>
 	internal static readonly IReadOnlyList<EntityEventKind> Machine =
 	[
 		EntityEventKind.GeyserActivated,
@@ -67,9 +67,7 @@ internal static class EntityEventBehaviorData
 		EntityEventKind.LifepodHeatChanged,
 		EntityEventKind.LifepodShowerActivated,
 		EntityEventKind.BioTerminalUnlocked,
-		EntityEventKind.ScrapEaterProgress,
 		EntityEventKind.MedStationHealed,
-		EntityEventKind.BatteryInserted,
 	];
 
 	/// <summary>The three domain shards — a partition of the archive.</summary>

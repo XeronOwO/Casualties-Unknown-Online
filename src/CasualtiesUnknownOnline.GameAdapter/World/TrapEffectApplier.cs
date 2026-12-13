@@ -46,14 +46,8 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 			case EntityEventKind.BioTerminalUnlocked:
 				ApplyState<BioTerminalScript>(position, kind, TrapStateActions.ApplyBioTerminal);
 				break;
-			case EntityEventKind.ScrapEaterProgress:
-				ApplyState<ScrapEaterScript>(position, kind, e => TrapStateActions.ApplyScrapEater(e, extra));
-				break;
 			case EntityEventKind.MedStationHealed:
 				ApplyState<MedStationScript>(position, kind, station => TrapStateActions.ApplyMedStation(station, liveEvent: true));
-				break;
-			case EntityEventKind.BatteryInserted:
-				ApplyState<BatteryRecharger>(position, kind, TrapStateActions.ApplyBattery);
 				break;
 			case EntityEventKind.SpikeStabbed:
 				ApplyState<SpikeStabberScript>(position, kind, TrapStateActions.ApplySpike);

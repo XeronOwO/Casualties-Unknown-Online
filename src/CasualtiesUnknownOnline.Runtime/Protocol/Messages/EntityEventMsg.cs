@@ -28,8 +28,8 @@ public sealed class EntityEventMsg
 	public NetVector2Msg Position { get; set; } = new();
 
 	/// <summary>
-	/// Kind-specific data. LifepodHeatChanged = heatState 0/1/2, ScrapEaterProgress
-	/// = the progress %, BatteryInserted = the slot. The geyser's liquid type
+	/// Kind-specific data. LifepodHeatChanged = heatState 0/1/2.
+	/// The geyser's liquid type
 	/// used to ride here but is now a generation-time initial condition
 	/// (GeyserStateSnapshot, #128). 0 when the kind carries nothing.
 	/// </summary>
@@ -70,4 +70,20 @@ public sealed class EntityEventMsg
 	/// <summary>Guest-to-host ordinary drill pod repair intent. Never a live result.</summary>
 	[ProtoMember(9)]
 	public ulong RepairKitId { get; set; }
+
+	/// <summary>Guest intent only. The host reads condition from the exact carried scrap.</summary>
+	[ProtoMember(10)]
+	public ulong ScrapItemId { get; set; }
+
+	/// <summary>Guest insertion intent. Only the host chooses a free socket and commits the first gift.</summary>
+	[ProtoMember(11)]
+	public ulong BatteryItemId { get; set; }
+
+	/// <summary>Reject an old insert even after the player takes the same battery back.</summary>
+	[ProtoMember(12)]
+	public ulong BatteryRevision { get; set; }
+
+	/// <summary>Local checkpoint projection only. The paid amount travels in the kernel fact.</summary>
+	[ProtoIgnore]
+	public float ScrapAmount { get; set; }
 }

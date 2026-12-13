@@ -167,9 +167,9 @@ host applies, relays, and each receiver replays.
 | Entity | Sync | Path |
 |---|---|---|
 | BioTerminalScript (blood unlock) | covered | `BioTerminalUnlocked` |
-| ScrapEaterScript | covered | `ScrapEaterProgress`, with progress in the extra data |
+| ScrapEaterScript | covered | `ScrapEaterProgress`: the host consumes one scrap item and adds its full condition in one batch. Restoring progress and unlocked doors is silent. |
 | MedStationScript | covered | `MedStationHealed` |
-| BatteryRecharger | covered | `BatteryInserted`; the charge itself rides the item domain's condition |
+| BatteryRecharger | covered | The host assigns one of two slots. The first insertion spawns one MP3. If automatic pickup fails, it stays on the ground. Rejoining restores slots and charge without repeating the gift. |
 
 **Trade**
 

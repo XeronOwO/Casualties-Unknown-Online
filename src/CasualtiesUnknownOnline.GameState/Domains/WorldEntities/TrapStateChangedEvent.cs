@@ -8,4 +8,7 @@ public sealed record TrapStateChangedEvent(
 	int Kind,
 	TrapPhase Phase,
 	byte Extra,
-	long TransitionedAtMs) : WorldEntityEvent;
+	long TransitionedAtMs) : WorldEntityEvent
+{
+	public float PaidAmount { get; init; }
+}

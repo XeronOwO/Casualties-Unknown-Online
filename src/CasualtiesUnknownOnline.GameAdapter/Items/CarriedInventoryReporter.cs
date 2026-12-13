@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Character;
+using CasualtiesUnknownOnline.GameState;
+using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
@@ -128,6 +130,64 @@ internal sealed class CarriedInventoryReporter(
 
 			_items.SendCarriedInventory(CaptureItems());
 		}
+	}
+
+	/// <summary>First use may precede the inventory pump. An allocated id is not a registered item.</summary>
+	internal ulong EnsureRegistered(Item item, ItemKernelAuthority kernel)
+	{
+		if (!_session.SessionActive || _restore.HasPending || _restore.WipePending || ItemWorldSync.IsDisplayProxy(item))
+		{
+			return 0;
+		}
+
+		var id = _ids.EnsureId(item);
+		return id == 0 || kernel.FindItem(id) is not null ? id : RegisterForUse(id, CaptureItems(), _session, _items, kernel);
+	}
+
+	internal static ulong RegisterForUse(ulong id, IReadOnlyList<CharacterItemMsg> carried, ISessionControl session,
+		IItemControl items, ItemKernelAuthority kernel)
+	{
+		if (id == 0 || !session.SessionActive)
+		{
+			return 0;
+		}
+
+		// Native use selects a surface item or a direct child, never a deeper descendant.
+		foreach (var root in carried)
+		{
+			var selected = root.InstanceId == id ? root : root.Contents.Find(child => child.InstanceId == id);
+			if (selected is null || root.InstanceId == 0)
+			{
+				continue;
+			}
+
+			if (session.Role == SessionRole.Guest)
+			{
+				// The absolute set and the following interaction use the same reliable channel.
+				items.SendCarriedInventory(carried);
+				return id;
+			}
+
+			// A host's scheduled registration is one-shot. Add missing rows only: a full
+			// container sync could overwrite the condition or location of an unrelated sibling.
+			var owner = session.LocalSteamId;
+			if (session.Role != SessionRole.Host || (kernel.FindItem(root.InstanceId) is null
+				&& !kernel.TrySpawnCarried(owner, root.InstanceId, root.ItemId, root, out _, out _))
+				|| kernel.FindItem(root.InstanceId)?.Location != ItemLocation.Carried(new ActorId(owner)))
+			{
+				return 0;
+			}
+
+			if (root.InstanceId != id && kernel.FindItem(id) is null
+				&& !kernel.TrySpawn(owner, new ItemIdentity(id, selected.ItemId), ItemLocation.Contained(new ActorId(owner), root.InstanceId), selected, out _, out _))
+			{
+				return 0;
+			}
+
+			return id;
+		}
+
+		return 0;
 	}
 
 	private List<CharacterItemMsg> CaptureItems()

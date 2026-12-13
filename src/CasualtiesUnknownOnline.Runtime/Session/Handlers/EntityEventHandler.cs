@@ -23,7 +23,13 @@ public sealed class EntityEventHandler(ILogger<EntityEventHandler> log)
 			return; // The mount is carried by the layout snapshot.
 		}
 
-		if (msg.Kind == EntityEventKind.DrillPodRepaired)
+		if (msg.Kind == EntityEventKind.BatteryInserted)
+		{
+			ctx.World.FireEntityEventReceived(sender, msg);
+			return;
+		}
+
+		if (msg.Kind is EntityEventKind.DrillPodRepaired or EntityEventKind.ScrapEaterProgress)
 		{
 			ctx.World.FireEntityEventReceived(sender, msg); // Dedicated intent validation; never generic apply/relay.
 			return;

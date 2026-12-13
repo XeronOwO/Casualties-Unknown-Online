@@ -1,0 +1,33 @@
+# Battery charger slots
+
+- Priority: High
+- Status: Review
+
+## Design
+
+`BatteryRecharger.OnUse` in 1.0.2 inserts the held battery into the first free
+target. Reporting only the first MP3 gift omitted both item-to-joint bindings.
+The host must admit the exact carried battery before any client releases it.
+
+`BatteryChargerAuthority.TryInsert` validates the item and allocates the slot.
+On first use, `CarriedInventoryReporter` registers a missing hand item before
+the intent. The host still requires the matching owner and revision.
+`EntityEventMsg` tags 11 and 12 identify the battery and its observed revision.
+`WireItemLocation` tags 7 and 8 identify the station and slot in the committed
+move, checkpoint and mid-layer save. The first move also consumes the gift
+and spawns a battery-free MP3 with a host-assigned ID. The inserter attempts
+native pickup once. A missed batch leaves the same item in the world.
+See [docs/design/mechanics/item-use.md](../../design/mechanics/item-use.md) and
+[sync coverage E2](../../evidence/sync-coverage-matrix.md).
+
+## Verification
+
+Check `BatteryChargerTests` and the native field contracts. Two-client evidence
+is still needed: insert depleted batteries as guest then host, compare both
+instance IDs, joint anchors and increasing charge, and try a third battery.
+Take the first out, rejoin and Continue. Only slot 1 should remain attached.
+Race for the last slot and verify the loser keeps its battery. Count exactly
+one MP3 for the first inserter and no new gifts or insert sounds on restore.
+Repeat with a full inventory and with the inserter disconnected before pickup:
+the same MP3 should remain on the ground. Also move the submitted battery to
+a bag before the commit arrives and check that the joint uses the same item.

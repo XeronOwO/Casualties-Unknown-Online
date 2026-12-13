@@ -1,0 +1,124 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using CasualtiesUnknownOnline.GameState;
+using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
+using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Time;
+
+namespace CasualtiesUnknownOnline.Runtime.Session.World;
+
+/// <summary>The item location owns occupancy. Only the first-gift latch outlives the battery.</summary>
+public sealed class BatteryChargerAuthority(ISessionControl session, ItemKernelAuthority kernel, ITimeSource time, Func<ulong> allocateId)
+{
+	// BatteryRecharger.OnUse calls UnloadBattery(true). Persist that state even when the live recipient is gone.
+	private static readonly ItemData EmptyPlayer = ItemData.Empty with
+	{
+		Components =
+		[
+			new ItemComponentState("BatteryItem",
+			[
+				new ItemComponentField("batteryType", ItemComponentFieldKind.String, 0f, 0, false, "", []),
+				new ItemComponentField("maxCharge", ItemComponentFieldKind.Float, 0f, 0, false, "", []),
+				new ItemComponentField("batteryWasFavourited", ItemComponentFieldKind.Bool, 0f, 0, false, "", []),
+			]),
+		],
+	};
+
+	public static bool ValidIntent(EntityEventMsg msg) => msg.Kind == EntityEventKind.BatteryInserted
+		&& msg.BatteryItemId != 0 && msg.BatteryRevision != 0 && msg.Generation is not null
+		&& msg.ExactPlacement && msg.Position is { } pos && float.IsFinite(pos.X) && float.IsFinite(pos.Y)
+		&& msg.Extra == 0 && msg.Drops is { Count: 0 } && msg.CreationKey is null
+		&& msg.RepairKitId == 0 && msg.ScrapItemId == 0 && msg.ScrapAmount == 0f && msg.ElapsedSeconds == 0;
+
+	/// <summary>A guest's first carried registration precedes the intent on the same reliable channel.</summary>
+	public ulong RegisteredRevision(ulong id)
+	{
+		if (id == 0 || !session.SessionActive)
+		{
+			return 0;
+		}
+
+		if (kernel.FindItem(id) is not { } row)
+		{
+			return session.Role == SessionRole.Guest ? 1ul : 0ul;
+		}
+
+		return row.Location == ItemLocation.Carried(new ActorId(session.LocalSteamId)) ? row.Revision : 0;
+	}
+
+	public bool TryInsert(ulong sender, EntityEventMsg msg, NetVector2 left, NetVector2 right, Predicate<string> isBattery)
+	{
+		var actor = new ActorId(sender);
+		if (session.Role != SessionRole.Host || sender == 0 || !ValidIntent(msg)
+			|| kernel.FindItem(msg.BatteryItemId) is not { } item || item.Revision != msg.BatteryRevision
+			|| item.Location != ItemLocation.Carried(actor) || !isBattery(item.Identity.DefinitionId))
+		{
+			return false;
+		}
+
+		var x = msg.Position.X;
+		var y = msg.Position.Y;
+		var occupied = 0;
+		foreach (var row in kernel.QueryItems().Values)
+		{
+			if (row.Location.Socket is { } bound && bound.X == x && bound.Y == y)
+			{
+				occupied |= 1 << bound.Slot;
+			}
+		}
+
+		var slot = occupied == 1 ? 1 : 0;
+		var target = slot == 0 ? left : right;
+		if (occupied == 3 || !float.IsFinite(target.X) || !float.IsFinite(target.Y))
+		{
+			return false;
+		}
+
+		var epoch = kernel.CurrentRunEpoch;
+		var location = ItemLocation.World(target.X, target.Y) with { Socket = new BatterySocket(x, y, slot) };
+		var commands = new List<GameCommand>
+		{
+			new DropItemCommand(kernel.NextOperationId(), actor, epoch, AuthorityKind.HostOnly, msg.BatteryItemId,
+				location, item.Revision, item.Data with { SlotIndex = -1 }),
+		};
+		var station = EntityPosition.FromPlacement(x, y);
+		// Pre-slot saves recorded only the containing cell. Do not issue their gift again.
+		if (kernel.QueryWorldEntities()?.Consumptions.Any(c => c.Kind == (int)EntityEventKind.BatteryInserted
+			&& (c.Position == station || c.Position == EntityPosition.FromWorld(x, y))) != true)
+		{
+			var giftId = allocateId();
+			if (giftId == 0)
+			{
+				return false;
+			}
+
+			commands.Add(new RecordTrapConsumedCommand(kernel.NextOperationId(), actor, epoch, AuthorityKind.HostOnly,
+				station, (int)EntityEventKind.BatteryInserted, (byte)slot, time.NowMs));
+			commands.Add(new SpawnItemCommand(kernel.NextOperationId(), actor, epoch, AuthorityKind.HostOnly,
+				new ItemIdentity(giftId, "mp3player"), ItemLocation.World(x, y), 0, EmptyPlayer));
+		}
+
+		var batch = new CompositeGameCommand(kernel.NextOperationId(), actor, epoch, AuthorityKind.HostOnly, commands);
+		return kernel.TryExecuteCommand(batch, sender, out _, out _);
+	}
+
+	/// <summary>Commit native progress at percentage boundaries and full charge, never one batch per frame.</summary>
+	public bool RecordCharge(ulong id, BatterySocket socket, float charge)
+	{
+		if (session.Role != SessionRole.Host || !float.IsFinite(charge) || charge is < 0 or > 1
+			|| kernel.FindItem(id) is not { } item || item.Location.Socket != socket
+			|| (int)(charge * 100) == (int)(item.Data.Condition * 100))
+		{
+			return false;
+		}
+
+		var host = session.LocalSteamId;
+		var update = new UpdateItemStateCommand(kernel.NextOperationId(), new ActorId(host), kernel.CurrentRunEpoch,
+			AuthorityKind.HostOnly, id, item.Data with { Condition = charge }, item.Revision);
+		return kernel.TryExecuteCommand(update, host, out _, out _);
+	}
+}

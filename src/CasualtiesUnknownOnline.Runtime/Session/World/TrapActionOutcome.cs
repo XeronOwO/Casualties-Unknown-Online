@@ -21,7 +21,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// divergence never reached the player's restore report.
 ///
 /// What a row's fact IS decides the verdict, and the trigger patch is the evidence:
-/// a patch that reports the entity's own one-shot latch (`didHeal`, `scrapAmount`,
+/// a patch that reports the entity's own one-shot latch (`didHeal`,
 /// an `activated` flag) names a state the action must WRITE — and every crystal action
 /// mirrors its effect's latch for exactly that reason (a replay that skipped it left the
 /// peer's copy armed, so its own player could re-trigger the effect and roll a second set

@@ -75,7 +75,8 @@ internal static class TrapEntityScan
 			// The geyser type table also includes inactive chunks. Layout authority
 			// must see the same set or it can remove a guest's valid saved geyser.
 			var includeInactive = row.Component == typeof(GeyserScript) || row.Component == typeof(FanTrap)
-				|| row.Component == typeof(LaserDroneScript) || row.Component == typeof(DrillPod);
+				|| row.Component == typeof(LaserDroneScript) || row.Component == typeof(DrillPod) || row.Component == typeof(ScrapEaterScript)
+				|| row.Component == typeof(BatteryRecharger);
 			foreach (var found in Object.FindObjectsOfType(row.Component, includeInactive))
 			{
 				var component = (Component)found;
@@ -86,7 +87,7 @@ internal static class TrapEntityScan
 
 				var position = (Vector2)component.transform.position;
 				var creationKey = RuntimeEntityCreation.TryReadOnEntityOf(component, out var key) ? key.ToKeyMsg() : null;
-				if (component is FanTrap or LaserDroneScript or DrillPod)
+				if (component is FanTrap or LaserDroneScript or DrillPod or ScrapEaterScript)
 				{
 					// The runtime creation stream owns created copies of these stock mounts.
 					if (creationKey is not null || !component.TryGetComponent<BuildingEntity>(out var building))

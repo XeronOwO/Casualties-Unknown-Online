@@ -95,4 +95,7 @@ public sealed class WireEvent
 
 	[ProtoMember(29)]
 	public float AngularVelocity { get; set; }
+
+	[ProtoMember(30)]
+	public float TrapPaidAmount { get; set; }
 }

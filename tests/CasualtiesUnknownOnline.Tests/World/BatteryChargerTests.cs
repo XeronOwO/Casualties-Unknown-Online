@@ -1,0 +1,243 @@
+using System;
+using CasualtiesUnknownOnline.Application.Kernel;
+using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.GameState;
+using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
+using CasualtiesUnknownOnline.Protocol.Wire;
+using CasualtiesUnknownOnline.Runtime.Persistence;
+using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Session.World;
+using CasualtiesUnknownOnline.Runtime.Time;
+using CasualtiesUnknownOnline.Tests.Fakes;
+using CasualtiesUnknownOnline.Tests.Session;
+using Microsoft.Extensions.DependencyInjection;
+using ProtoBuf;
+using Xunit;
+
+namespace CasualtiesUnknownOnline.Tests.World;
+
+public class BatteryChargerTests
+{
+	private const ulong Host = 1001;
+	private const ulong Guest = 2001;
+	private static readonly BatterySocket Left = new(5.25f, 7.5f, 0);
+	private static readonly BatterySocket Right = Left with { Slot = 1 };
+
+	private static (BatteryChargerAuthority Charger, ItemKernelAuthority Kernel) Create(ulong firstId = 100)
+	{
+		var (_, host, _) = HandshakeTests.CreateHostAndGuest();
+		host.Steam.FireLobbyCreated(9001);
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		var charger = new BatteryChargerAuthority(host.Session, kernel, host.Services.GetRequiredService<ITimeSource>(), () => firstId++);
+		Assert.True(kernel.TrySpawnCarried(Guest, 11, "smallbattery", new() { Condition = 0.1f }, out _, out _));
+		Assert.True(kernel.TrySpawnCarried(Host, 12, "smallbattery", new() { Condition = 0.2f }, out _, out _));
+		Assert.True(kernel.TrySpawnCarried(Guest, 13, "smallbattery", new(), out _, out _));
+		return (charger, kernel);
+	}
+
+	private static EntityEventMsg Request(ulong battery) => new()
+	{
+		Kind = EntityEventKind.BatteryInserted,
+		Position = new NetVector2Msg(Left.X, Left.Y),
+		ExactPlacement = true,
+		Generation = new WorldGenerationMsg { RunEpoch = 1, LayerIndex = 2 },
+		BatteryItemId = battery,
+		BatteryRevision = 1,
+	};
+
+	private static bool Insert(BatteryChargerAuthority charger, ulong sender, EntityEventMsg request) =>
+		charger.TryInsert(sender, request, new NetVector2(5f, 7f), new NetVector2(5.5f, 7f), id => id == "smallbattery");
+
+	[Fact]
+	public void GuestFirstRegistration_ReachesTheHostBeforeTheSameClickDeposit()
+	{
+		using var world = ItemSimWorld.Create();
+		var kernel = world.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		var host = new BatteryChargerAuthority(world.Host.Session, kernel, world.Host.Clock, () => 100);
+		var guestKernel = world.G1.Services.GetRequiredService<ItemKernelAuthority>();
+		var guest = new BatteryChargerAuthority(world.G1.Session, guestKernel, world.G1.Clock, () => 0);
+		Assert.Equal(0ul, host.RegisteredRevision(11));
+		Assert.False(Insert(host, Guest, Request(11)));
+		world.Host.Services.GetRequiredService<IWorldControl>().EntityEventReceived += (sender, msg) => Insert(host, sender, msg);
+		var carried = new CharacterItemMsg { InstanceId = 11, ItemId = "smallbattery", SlotIndex = 0 };
+		var id = CarriedInventoryReporter.RegisterForUse(11, [carried], world.G1.Session, world.G1.Services.GetRequiredService<IItemControl>(), guestKernel);
+		var request = Request(id);
+		request.BatteryRevision = guest.RegisteredRevision(11);
+		Assert.Equal(1ul, request.BatteryRevision);
+		Assert.True(world.G1.Services.GetRequiredService<IWorldControl>().SendEntityEvent(request));
+		world.Driver.TickUntil(() => kernel.FindItem(11)?.Location.Socket == Left, maxMs: 1000);
+		Assert.Equal(0ul, host.RegisteredRevision(11));
+		Assert.Equal("mp3player", kernel.FindItem(100)!.Value.Identity.DefinitionId);
+	}
+
+	[Fact]
+	public void HostFirstRegistration_OnlyTheSelectedHandItemIsAdded()
+	{
+		using var world = ItemSimWorld.Create();
+		var kernel = world.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		var charger = new BatteryChargerAuthority(world.Host.Session, kernel, world.Host.Clock, () => 100);
+		var battery = new CharacterItemMsg { InstanceId = 11, ItemId = "smallbattery", SlotIndex = 0, Condition = 0.3f };
+		var other = new CharacterItemMsg { InstanceId = 12, ItemId = "bandage", SlotIndex = 1 };
+		var id = CarriedInventoryReporter.RegisterForUse(11, [battery, other], world.Host.Session, world.Items, kernel);
+		Assert.Equal(11ul, id);
+		Assert.Equal(1ul, charger.RegisteredRevision(id));
+		Assert.True(Insert(charger, Host, Request(id)));
+		Assert.Equal(Left, kernel.FindItem(id)!.Value.Location.Socket);
+		Assert.Equal(0.3f, kernel.FindItem(id)!.Value.Data.Condition);
+		Assert.Null(kernel.FindItem(12));
+	}
+
+	[Fact]
+	public void GuestThenHost_CommitOneGiftAndTwoDistinctSlots_ThirdKeepsItsBattery()
+	{
+		var (charger, kernel) = Create();
+		CommittedBatch? committed = null;
+		kernel.BatchCommitted += batch => committed = batch;
+		var request = Serializer.DeepClone(Request(11));
+		Assert.True(Insert(charger, Guest, request));
+		var first = KernelWireMapper.FromWireBatch(Serializer.DeepClone(KernelWireMapper.ToWireBatch(committed!)), new RunEpoch(1));
+		Assert.Equal(Guest, first.Actor.Value);
+		Assert.Collection(first.Events,
+			e => Assert.Equal(Left, Assert.IsType<ItemRelocatedEvent>(e).NewLocation.Socket),
+			e => Assert.Equal(EntityPosition.FromPlacement(Left.X, Left.Y), Assert.IsType<TrapConsumedEvent>(e).Position),
+			e => Assert.Equal(new ItemIdentity(100, "mp3player"), Assert.IsType<ItemSpawnedEvent>(e).Identity));
+		Assert.False(Insert(charger, Guest, request));
+		Assert.True(Insert(charger, Host, Request(12)));
+		Assert.Equal(Right, Assert.IsType<ItemRelocatedEvent>(Assert.Single(committed!.Events)).NewLocation.Socket);
+		var revision = kernel.CurrentGlobalRevision;
+		Assert.False(Insert(charger, Guest, Request(13)));
+		Assert.Equal(revision, kernel.CurrentGlobalRevision);
+		Assert.Equal(ItemLocation.Carried(new ActorId(Guest)), kernel.FindItem(13)!.Value.Location);
+		Assert.Single(kernel.QueryWorldEntities()!.Consumptions);
+	}
+
+	[Fact]
+	public void GiftAllocationConflictDoesNotClaimTheSlotOrConsumeTheFirstGift()
+	{
+		var (charger, kernel) = Create(firstId: 13);
+		var revision = kernel.CurrentGlobalRevision;
+		Assert.False(Insert(charger, Guest, Request(11)));
+		Assert.Equal(revision, kernel.CurrentGlobalRevision);
+		Assert.Equal(ItemLocation.Carried(new ActorId(Guest)), kernel.FindItem(11)!.Value.Location);
+		Assert.True(Insert(charger, Host, Request(12)));
+		Assert.Equal(Left, kernel.FindItem(12)!.Value.Location.Socket);
+		Assert.Equal("mp3player", kernel.FindItem(14)!.Value.Identity.DefinitionId);
+	}
+
+	[Fact]
+	public void InvalidOrDuplicateSocketInCheckpointDoesNotReplaceTheLiveWorld()
+	{
+		var (charger, kernel) = Create();
+		Assert.True(Insert(charger, Guest, Request(11)));
+		var saved = kernel.CreateCheckpoint();
+		var left = kernel.FindItem(11)!.Value;
+		var duplicate = kernel.FindItem(12)!.Value with { Location = left.Location };
+		Assert.False(kernel.Restore(saved with { Items = [left, duplicate] }).Success);
+		Assert.False(kernel.Restore(saved with { Items = [left with { Location = left.Location with { Y = float.NaN } }] }).Success);
+		Assert.Equal(Left, kernel.FindItem(11)!.Value.Location.Socket);
+		Assert.Equal(ItemLocation.Carried(new ActorId(Host)), kernel.FindItem(12)!.Value.Location);
+		Assert.Equal(0ul, kernel.RestoreSequence);
+	}
+
+	[Fact]
+	public void PickupFreesOnlyItsOwnSocket_ChargeAndLoneSecondBatterySurviveRestore()
+	{
+		var (charger, kernel) = Create();
+		Assert.True(Insert(charger, Guest, Request(11)));
+		Assert.True(Insert(charger, Host, Request(12)));
+		Assert.False(charger.RecordCharge(12, Left, 0.5f));
+		Assert.False(charger.RecordCharge(12, Right, float.NaN));
+		Assert.False(charger.RecordCharge(12, Right, 0.201f));
+		Assert.True(charger.RecordCharge(12, Right, 0.51234f));
+		Assert.True(kernel.TryPickup(Guest, 11, new ActorId(Guest), out _, out _));
+		Assert.False(charger.RecordCharge(11, Left, 0.9f));
+		Assert.False(Insert(charger, Guest, Request(11)));
+
+		var checkpoint = kernel.CreateCheckpoint();
+		var bytes = SaveArchiveJson.Serialize(KernelWireMapper.ToWireItem(kernel.FindItem(12)!.Value));
+		var row = KernelWireMapper.FromWireItem(SaveArchiveJson.Deserialize<WireItem>(bytes)!);
+		Assert.Equal(Right, row.Location.Socket);
+		Assert.Equal(0.51234f, row.Data.Condition);
+		var (restored, other) = Create();
+		Assert.True(other.Restore(checkpoint).Success);
+		var gift = other.FindItem(100)!.Value;
+		Assert.Equal(ItemLocation.World(Left.X, Left.Y), gift.Location);
+		var battery = Assert.Single(gift.Data.Components);
+		Assert.Equal("BatteryItem", battery.TypeName);
+		Assert.Contains(battery.Fields, f => f.Name == "batteryType" && f.StringValue == "");
+		Assert.Null(other.FindItem(11)!.Value.Location.Socket);
+		Assert.Equal(Right, other.FindItem(12)!.Value.Location.Socket);
+		Assert.True(Insert(restored, Guest, Request(13)));
+		Assert.Single(other.QueryItems().Values, row => row.Identity.DefinitionId == "mp3player");
+		Assert.Equal(Left, other.FindItem(13)!.Value.Location.Socket);
+		Assert.Single(other.QueryWorldEntities()!.Consumptions);
+		Assert.True(other.TryResetWorldItems(Host, out _, out _));
+		Assert.Null(other.FindItem(13));
+		Assert.Null(other.FindItem(12));
+	}
+
+	[Fact]
+	public void ForgedRequestsCannotSpendAnotherPlayersItemOrSelectASlot()
+	{
+		var (charger, kernel) = Create();
+		Assert.True(kernel.TrySpawnCarried(Guest, 21, "scrapmetal", new(), out _, out _));
+		var revision = kernel.CurrentGlobalRevision;
+		Assert.False(Insert(charger, Host, Request(11)));
+		Assert.False(Insert(charger, Guest, Request(21)));
+		var request = Request(11);
+		request.Extra = 1;
+		Assert.False(Insert(charger, Guest, request));
+		request.Extra = 0;
+		request.ScrapAmount = 1;
+		Assert.False(Insert(charger, Guest, request));
+		request.ScrapAmount = 0;
+		request.Position.X = float.NaN;
+		Assert.False(Insert(charger, Guest, request));
+		var forged = ItemLocation.World(5f, 7f) with { Socket = Left };
+		Assert.False(kernel.TryDrop(Guest, 11, forged, null, out _, out _));
+		var wire = new WireCommand { Kind = WireCommandKind.ItemDrop, Location = KernelWireMapper.ToWireLocation(forged) };
+		Assert.Throws<InvalidOperationException>(() => KernelWireMapper.FromWireCommand(wire, new EnvelopeHeader { SenderId = Guest }));
+		Assert.Equal(revision, kernel.CurrentGlobalRevision);
+	}
+
+	[Fact]
+	public void TwoChargersInOneCellHaveIndependentSlotsAndGifts()
+	{
+		var (charger, kernel) = Create();
+		Assert.True(Insert(charger, Guest, Request(11)));
+		var request = Request(12);
+		request.Position.X += 0.25f;
+		Assert.True(Insert(charger, Host, request));
+		Assert.Equal(Left with { X = request.Position.X }, kernel.FindItem(12)!.Value.Location.Socket);
+		Assert.Equal(2, kernel.QueryWorldEntities()!.Consumptions.Count);
+	}
+
+	[Fact]
+	public void NearbyStationCannotStandInForTheChargersExactPlacement()
+	{
+		var host = new TrapLayoutEntryMsg { Kind = EntityEventKind.BatteryInserted, X = Left.X, Y = Left.Y };
+		var nearby = new TrapLayoutEntryMsg { Kind = EntityEventKind.BatteryInserted, X = Left.X + 0.25f, Y = Left.Y };
+		var plan = TrapLayoutAlign.Align([host], [nearby]);
+		Assert.Same(host, Assert.Single(plan.ToSpawn));
+		Assert.Equal(0, Assert.Single(plan.ToDestroy));
+	}
+
+	[Fact]
+	public void SnapshotRejectsIncompleteOrMisplacedBindings()
+	{
+		var wire = KernelWireMapper.ToWireLocation(ItemLocation.World(5f, 7f) with { Socket = Left });
+		wire.ChargerSlot = null;
+		Assert.Throws<InvalidOperationException>(() => KernelWireMapper.FromWireLocation(wire));
+		wire.ChargerSlot = 2;
+		Assert.Throws<InvalidOperationException>(() => KernelWireMapper.FromWireLocation(wire));
+		wire.ChargerSlot = 0;
+		wire.ParentItemId = 23;
+		Assert.Throws<InvalidOperationException>(() => KernelWireMapper.FromWireLocation(wire));
+		wire.ParentItemId = 0;
+		wire.Kind = WireItemLocationKind.Carried;
+		Assert.Throws<InvalidOperationException>(() => KernelWireMapper.FromWireLocation(wire));
+	}
+}

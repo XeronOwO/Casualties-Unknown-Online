@@ -233,20 +233,39 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 	{
 		var now = _time.NowMs;
 		var traps = new List<EntityEventMsg>();
+		var exactScrapCells = new HashSet<EntityPosition>();
+		foreach (var fact in state.TrapStates)
+		{
+			if (fact.Kind == (int)ScrapPayment.Kind && fact.Position.Placement is not null)
+			{
+				exactScrapCells.Add(new EntityPosition(fact.Position.X, fact.Position.Y));
+			}
+		}
+
 		foreach (var consumption in state.Consumptions)
 		{
+			if (consumption.Kind == (int)ScrapPayment.Kind && (exactScrapCells.Contains(consumption.Position)
+				|| state.TrapStates.Any(fact => fact.Kind == consumption.Kind && fact.Position == consumption.Position)))
+			{
+				continue; // Legacy consumption. Prefer the state row, especially after the first precise payment.
+			}
+
 			traps.Add(new EntityEventMsg
 			{
 				Kind = (EntityEventKind)consumption.Kind,
 				Extra = consumption.Extra,
-				Position = new NetVector2Msg(consumption.Position.CenterX, consumption.Position.CenterY),
+				Position = consumption.Position.Placement is { } station
+					? new NetVector2Msg(station.X, station.Y)
+					: new NetVector2Msg(consumption.Position.CenterX, consumption.Position.CenterY),
+				ExactPlacement = consumption.Position.Placement is not null,
 				ElapsedSeconds = (now - consumption.TriggeredAtMs) / 1000f,
 			});
 		}
 
 		foreach (var trapState in state.TrapStates)
 		{
-			if (!IsProjectableTrapState(trapState))
+			if (!IsProjectableTrapState(trapState)
+				|| (trapState.Kind == (int)ScrapPayment.Kind && exactScrapCells.Contains(trapState.Position)))
 			{
 				continue;
 			}
@@ -255,6 +274,7 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 			{
 				Kind = (EntityEventKind)trapState.Kind,
 				Extra = trapState.Extra,
+				ScrapAmount = trapState.PaidAmount,
 				Position = trapState.Position.Placement is { } placement
 					? new NetVector2Msg(placement.X, placement.Y)
 					: new NetVector2Msg(trapState.Position.CenterX, trapState.Position.CenterY),

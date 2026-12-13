@@ -18,19 +18,18 @@ players and mods alike. The owner approved this direction on December 13,
    guest browsing and independent mod windows have regression coverage. Check
    IME, pointer hit areas, scaling, window dragging and focus together in game.
    Include the [co-op log, drag cues and room rules](#multiplayer-interaction-review).
-2. **Next: shared interactions.** Make the host commit each scrap payment
-   and the resulting progress together, then track charger slot ownership.
-   Check both in a two-client session. Rejection and restore guards are in
-   place; see [cases and remaining limitations](#shared-interaction-risks).
-   For player inventory work, start with [remote liquid transfer](#game-102-follow-up).
-3. **Extension points.** Share command syntax across parsing, suggestions,
-   usage and mod registration. Add private messaging and replies with explicit
+2. **Shared interactions.** Scrap payments and charger slots are now committed
+   by the host. [Both require two-client checks](#shared-interaction-risks).
+   Next: [remote liquid transfer](#game-102-follow-up).
+3. **Extension points.** Help and suggestions now share localized command
+   metadata. Share syntax across parsing, suggestions and mod registration.
+   Add private messaging and replies with explicit
    recipients. Offer native layout controls to mods without requiring a new
    window implementation. See [Mod API follow-up](#mod-api-follow-up).
 
 ## Runtime migration
 
-December 13 working tree based on `260f085bf` (uncommitted): all 15 `src/`
+December 13 migration `ebb1977af`: all 15 `src/`
 projects target `netstandard2.1`. Tests and standalone tools target .NET 10.
 Use the .NET 11 SDK and .NET 10 Desktop Runtime for development. Rebuild mods
 against the new Abstractions, especially callers passing binary `ModValue`
@@ -304,25 +303,13 @@ are proposed checks, not reproduced multiplayer failures. The [entity matrix](..
 marks both machines `covered`; the named events do not establish full parity.
 Source paths below start at `src/CasualtiesUnknownOnline.`.
 
-1. **Scrap payment.** Native `ScrapEaterScript.OnUse` adds `item.condition`
-   toward `1.5f`. `GameAdapter/Patches/TrapScrapEaterPatch.cs` (`Postfix`)
-   truncates the total to a byte percentage. `GameAdapter/World/TrapStateActions.cs`
-   (`ApplyScrapEater`) turns 66% back into 0.99. Have the host feed 1.0,
-   wait for the guest's gauge update, then feed 0.5 on the guest. The predicted
-   total is 1.49. Check payment and door state on both clients; repeat with
-   concurrent feeds.
-   Commit each item debit with its full-precision contribution on the host;
-   derive percentages only for display. See `TryRepairDrillPod` in
-   `Runtime/Session/World/TrapStateRegistry.cs` for atomic payment.
-2. **Charger slots.** Native `BatteryRecharger.OnUse` binds two `items` to
-   joints; `Update` charges and releases those instances. `Postfix` in
-   `GameAdapter/Patches/TrapBatteryRechargerPatch.cs` reports only the first gift.
-   `ApplyBattery` in `TrapStateActions.cs` clears `firstTime` and plays sound;
-   `GameAdapter/Items/ItemPositionAuthority.cs` (`RefreshWorldItemStates`)
-   samples condition, not occupancy. Insert a depleted battery as guest, then
-   another as host. Compare slot IDs and increasing charge on both clients,
-   remove one and rejoin. Have the host commit station, slot and item identity
-   on insert/remove, award once and reconstruct bindings on join and Continue.
+1. **[Scrap payment](../backlog/review/scrap-eater-payment.md).** Check the
+   two owners paying 1 and 0.5, including a save between payments. The host
+   consumes the item and records precise progress in one batch. Rejoin includes
+   dynamic machines; Continue restores generated mounts only.
+2. **[Charger slots](../backlog/review/battery-charger-slots.md).** Check both
+   joints, removal, rejoin, Continue and contention for the last slot. The
+   first gift is a single host-created item even if native pickup fails.
 3. **Rejected events: guarded.** `Runtime/Session/World/EntityEventChannel.cs`
    and `TrapEventRelay.cs` require a successful batch before relay and drop
    presentation. A guest's non-destructive event also waits for commit before

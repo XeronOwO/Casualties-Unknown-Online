@@ -1,29 +1,21 @@
-using CasualtiesUnknownOnline.Runtime.Protocol;
 using HarmonyLib;
-using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
-/// Scrap eater → ScrapEaterProgress: every successful feed (scrapAmount rose —
-/// the metal item was consumed) reports the progress % (0-100; 100 = the
-/// unlock ran). The feed itself is item-domain (the scrap metal is a world
-/// item); the event carries the progress so the peers' copies show the same
-/// gauge and unlock the same doors.
+/// In a session let the host commit the whole payment before changing the item or the machine.
 /// </summary>
-[HarmonyPatch(typeof(ScrapEaterScript), "OnUse")]
 internal static class TrapScrapEaterPatch
 {
-	private static void Prefix(ScrapEaterScript __instance, out float __state) => __state = __instance.scrapAmount;
-
-	private static void Postfix(ScrapEaterScript __instance, float __state)
+	[HarmonyPatch(typeof(ScrapEaterScript), nameof(ScrapEaterScript.OnUse))]
+	internal static class UsePatch
 	{
-		if (__instance.scrapAmount <= __state)
-		{
-			return; // nothing was fed (deny path)
-		}
+		private static bool Prefix(ScrapEaterScript __instance) => PatchBridge.ScrapEater?.HandleScrapPayment(__instance) != true;
+	}
 
-		var progress = (byte)Mathf.Clamp(__instance.scrapAmount / ScrapEaterScript.target * 100f, 0f, 100f);
-		PatchBridge.Impl?.OnTrapTriggered(EntityEventKind.ScrapEaterProgress, __instance.transform.position, progress);
+	[HarmonyPatch(typeof(ScrapEaterScript), "Start")]
+	internal static class StartPatch
+	{
+		private static void Postfix(ScrapEaterScript __instance) => PatchBridge.ScrapEater?.OnScrapEaterStarted(__instance);
 	}
 }

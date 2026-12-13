@@ -167,37 +167,22 @@ internal static class TrapStateActions
 		return TrapActionOutcome.Applied;
 	}
 
-	/// <summary>Scrap eater fed: write the progress (the Update writes the
-	/// description from scrapAmount every frame); at 100 % run the unlock
-	/// (Backgroundify + the 2 m doors + beep — ScrapEaterScript.cs:27-39).
-	/// A PROGRESS event always applies (every feed reports the new gauge);
-	/// the unlock part is idempotent (Backgroundify re-runs are no-ops).
-	///
-	/// The gauge IS the fact this row carries — the trigger patch reports every
-	/// successful feed with the progress it reached (TrapScrapEaterPatch.cs:21-27),
-	/// and the kernel row is overwritten by the next feed — and `scrapAmount` is a
-	/// plain field this action always writes, so the verdict stays APPLIED when the
-	/// entity's own building is missing: the 100 % unlock is a CONSEQUENCE of the
-	/// gauge, and a null `build` would already be throwing in the game's own
-	/// ScrapEaterScript.Update (ScrapEaterScript.cs:16) on that copy. (The bio
-	/// terminal's row is the opposite case: its patch reports the unlock itself, so
-	/// there the missing building refuses the row.)</summary>
-	internal static TrapActionOutcome ApplyScrapEater(ScrapEaterScript eater, byte progress)
+	/// <summary>Only ScrapEaterScript.Update rounds for display. Restore the door silently even before Start.</summary>
+	internal static void ApplyScrapEater(ScrapEaterScript eater, float amount, bool liveEvent)
 	{
-		eater.scrapAmount = progress / 100f * ScrapEaterScript.target;
-		if (progress < 100)
+		var wasLocked = eater.scrapAmount < ScrapEaterScript.target;
+		eater.scrapAmount = amount;
+		if (amount < ScrapEaterScript.target)
 		{
-			return TrapActionOutcome.Applied;
+			return;
 		}
 
-		if (eater.build != null) // Unity object — ==
-		{
-			eater.build.Backgroundify();
-		}
-
-		Sound.Play("beep", eater.transform.position, false, true, null, 1f, 1f, false, false);
+		eater.GetComponent<BuildingEntity>().Backgroundify();
 		BackgroundifyNearbyDoors(eater.transform.position, 2f);
-		return TrapActionOutcome.Applied;
+		if (liveEvent && wasLocked)
+		{
+			Sound.Play("beep", eater.transform.position, false, true, null, 1f, 1f, false, false);
+		}
 	}
 
 	/// <summary>TrapMedStationPatch reports the didHeal latch. A checkpoint restores
@@ -244,10 +229,7 @@ internal static class TrapStateActions
 		}
 	}
 
-	/// <summary>Battery charger used: consume the firstTime mp3 gift and replay
-	/// the insert sound (the insert itself rides the item domain — the battery
-	/// IS a world item, its position/condition sync there; only the one-shot
-	/// gift and the sound need the event).</summary>
+	/// <summary>Restore the consumed gift silently. Only a live committed move plays sound.</summary>
 	internal static TrapActionOutcome ApplyBattery(BatteryRecharger recharger)
 	{
 		if (!Traverse.Create(recharger).Field("firstTime").GetValue<bool>())
@@ -256,7 +238,6 @@ internal static class TrapStateActions
 		}
 
 		Traverse.Create(recharger).Field("firstTime").SetValue(false);
-		Sound.Play("batteryinsert", recharger.transform.position, false, true, null, 1f, 1f, false, false);
 		return TrapActionOutcome.Applied;
 	}
 

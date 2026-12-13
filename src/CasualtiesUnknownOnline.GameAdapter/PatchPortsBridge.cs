@@ -21,7 +21,7 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// aggregate keeps the frozen <see cref="IPatchBridge"/> surface, and <see cref="PatchBridge"/>
 /// resolves each port by casting this object. Every member is a one-line forward to its domain.
 /// </summary>
-internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService steam) : IFluidPatchPort, ILayerAdvancePatchPort, IItemCategoryPatchPort, IWearablePatchPort, IDragUseCuePatchPort, ISpectatorPatchPort, ISaveCutPatchPort, ILayerPanelPatchPort, ICharacterUnlockPatchPort, IRunEndingPatchPort, IWorldItemSimulationPatchPort, IFanBladePatchPort, ILaserDronePatchPort, ICeilingTurretPatchPort, ISteamCallbackPatchPort
+internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService steam) : IFluidPatchPort, ILayerAdvancePatchPort, IItemCategoryPatchPort, IWearablePatchPort, IDragUseCuePatchPort, ISpectatorPatchPort, ISaveCutPatchPort, ILayerPanelPatchPort, ICharacterUnlockPatchPort, IRunEndingPatchPort, IWorldItemSimulationPatchPort, IFanBladePatchPort, IScrapEaterPatchPort, IBatteryChargerPatchPort, ILaserDronePatchPort, ICeilingTurretPatchPort, ISteamCallbackPatchPort
 {
 	public bool RedirectEnding(WorldGeneration scene, RunEnding candidate, ref IEnumerator result) => domains.EndingPlayback.Redirect(scene, candidate, ref result);
 
@@ -42,6 +42,17 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 	public void OnFanStarted(FanTrap fan) => domains.FanBlades.OnStarted(fan);
 
 	public bool HandleFanBladeBreak(FanTrap fan, int bladeIndex) => domains.FanBlades.HandleBreak(fan, bladeIndex);
+
+	public bool HandleScrapPayment(ScrapEaterScript eater) => domains.ScrapEater.HandleUse(eater);
+
+	public void OnScrapEaterStarted(ScrapEaterScript eater) => domains.ScrapEater.OnStarted(eater);
+
+	public bool HandleBatteryInsert(BatteryRecharger charger) => domains.BatteryCharger.HandleUse(charger);
+
+	public void ReconcileBatterySlots(BatteryRecharger charger) => domains.BatteryCharger.Reconcile(charger);
+
+	public void RecordBatteryCharge(BatteryRecharger charger) => domains.BatteryCharger.RecordCharge(charger);
+
 	public Vector3 SelectLaserDroneTarget(Vector3 dronePosition, Vector3 localPosition, float range) =>
 		domains.EnemyCombat.SelectTargetPosition(dronePosition, localPosition, range);
 	public (Vector2 Position, Vector2 Velocity, bool CanFire)? ResolveCeilingTurretAim(CeilingTurret turret) =>

@@ -23,8 +23,7 @@ public class EntityEventSnapshotExtraCrystalTests
 		var consumed = new List<IReadOnlyList<EntityEventMsg>>();
 		w.G1.Services.GetRequiredService<WorldEntityKernelProjection>().TrapSnapshotProjected += list => consumed.Add(list);
 
-		// The same one-shot entity progresses (ScrapEaterProgress's %-carrying
-		// reports — the registry is the fact source, later writes overwrite).
+		// A corrected report replaces the previous payload at this position.
 		w.HostChannel.ReportTrapConsumed(kind, 30f, 40f, extra: 25);
 		w.HostChannel.ReportTrapConsumed(kind, 30f, 40f, extra: 50);
 		w.SendCheckpoint(w.G1);

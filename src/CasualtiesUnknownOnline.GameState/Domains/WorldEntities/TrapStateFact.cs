@@ -11,4 +11,8 @@ public sealed record TrapStateFact(
 	int Kind,
 	TrapPhase Phase,
 	byte Extra,
-	long TransitionedAtMs);
+	long TransitionedAtMs)
+{
+	/// <summary>The cumulative payment, in native condition units. Extra is not a rounded copy.</summary>
+	public float PaidAmount { get; init; }
+}

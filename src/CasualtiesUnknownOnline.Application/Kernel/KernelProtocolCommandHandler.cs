@@ -49,6 +49,12 @@ internal sealed class KernelProtocolCommandHandler(
 
 	public void Handle(ulong sender, CommandEnvelope envelope)
 	{
+		if (KernelWireMapper.ClaimsBatterySocket(envelope.Command.Location))
+		{
+			SendCommandRejected(sender, envelope.Command, RejectionReason.NotAuthorized);
+			return;
+		}
+
 		// THE CARRY-REGISTRATION HEAL — an explicit EXCEPTION to this invariant, not
 		// a use of it. The reporter's own carried container may never have been
 		// registered at all (a swallowed CarriedInventory report — see
@@ -500,86 +506,18 @@ internal sealed class KernelProtocolCommandHandler(
 		_sender.Send(targetSteamId, frame);
 	}
 
-	private GameCommand ResolveCommandRevision(GameCommand command)
-	{
-		switch (command)
+	private GameCommand ResolveCommandRevision(GameCommand command) =>
+		command switch
 		{
-			case PickUpItemCommand c:
-				{
-					var current = FindRevision(c.InstanceId);
-					if (current is not null)
-					{
-						return c with { ExpectedRevision = current.Value.Revision };
-					}
-
-					break;
-				}
-			case DropItemCommand c:
-				{
-					var current = FindRevision(c.InstanceId);
-					if (current is not null)
-					{
-						return c with { ExpectedRevision = current.Value.Revision };
-					}
-
-					break;
-				}
-			case DestroyItemCommand c:
-				{
-					var current = FindRevision(c.InstanceId);
-					if (current is not null)
-					{
-						return c with { ExpectedRevision = current.Value.Revision };
-					}
-
-					break;
-				}
-			case UpdateItemStateCommand c:
-				{
-					var current = FindRevision(c.InstanceId);
-					if (current is not null)
-					{
-						return c with { ExpectedRevision = current.Value.Revision };
-					}
-
-					break;
-				}
-			case TransferItemCommand c:
-				{
-					var current = FindRevision(c.InstanceId);
-					if (current is not null)
-					{
-						return c with { ExpectedRevision = current.Value.Revision };
-					}
-
-					break;
-				}
-			case ApplyLimbItemCommand c:
-				{
-					var current = FindRevision(c.InstanceId);
-					if (current is not null)
-					{
-						return c with { ExpectedRevision = current.Value.Revision };
-					}
-
-					break;
-				}
-			case RemoveLimbItemCommand c:
-				{
-					var current = FindRevision(c.InstanceId);
-					if (current is not null)
-					{
-						return c with { ExpectedRevision = current.Value.Revision };
-					}
-
-					break;
-				}
-		}
-
-		return command;
-	}
-
-	private ItemState? FindRevision(ulong itemId) => _items.FindItem(itemId);
+			PickUpItemCommand c when _items.FindItem(c.InstanceId) is { } item => c with { ExpectedRevision = item.Revision },
+			DropItemCommand c when _items.FindItem(c.InstanceId) is { } item => c with { ExpectedRevision = item.Revision },
+			DestroyItemCommand c when _items.FindItem(c.InstanceId) is { } item => c with { ExpectedRevision = item.Revision },
+			UpdateItemStateCommand c when _items.FindItem(c.InstanceId) is { } item => c with { ExpectedRevision = item.Revision },
+			TransferItemCommand c when _items.FindItem(c.InstanceId) is { } item => c with { ExpectedRevision = item.Revision },
+			ApplyLimbItemCommand c when _items.FindItem(c.InstanceId) is { } item => c with { ExpectedRevision = item.Revision },
+			RemoveLimbItemCommand c when _items.FindItem(c.InstanceId) is { } item => c with { ExpectedRevision = item.Revision },
+			_ => command,
+		};
 
 	private ItemData ToKernelData(WireItemIdentity identity, WireItemData? data)
 	{

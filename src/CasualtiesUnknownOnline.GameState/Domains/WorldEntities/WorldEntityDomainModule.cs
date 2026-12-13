@@ -104,10 +104,29 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 				$"trap {command.Kind} at ({command.Position.X},{command.Position.Y}) already has its first state");
 		}
 
-		if (current is not null && !IsLegalTrapTransition(current.Phase, command.Phase))
+		var phase = command.Phase;
+		var paid = current?.PaidAmount ?? 0f;
+		if (command.Payment is { } payment)
+		{
+			var previous = current?.PaidAmount ?? payment.LegacyAmount;
+			paid = previous + payment.Contribution;
+			if (current?.Phase == TrapPhase.Disabled || !(previous >= 0f && previous < payment.Target && payment.Contribution > 0f && paid > previous)
+				|| float.IsInfinity(payment.Target) || float.IsInfinity(paid))
+			{
+				return DomainDecision.Reject(RejectionReason.InvalidTransition, "invalid payment or already paid in full");
+			}
+
+			phase = paid >= payment.Target ? TrapPhase.Disabled : TrapPhase.Triggered;
+		}
+		else if (paid > 0f)
+		{
+			return DomainDecision.Reject(RejectionReason.Conflict, "a paid mechanism requires a payment");
+		}
+
+		if (current is not null && !IsLegalTrapTransition(current.Phase, phase))
 		{
 			return DomainDecision.Reject(RejectionReason.InvalidTransition,
-				$"trap {command.Kind} at ({command.Position.X},{command.Position.Y}) cannot transition from {current.Phase} to {command.Phase}");
+				$"trap {command.Kind} at ({command.Position.X},{command.Position.Y}) cannot transition from {current.Phase} to {phase}");
 		}
 
 		if (current is null && entities.TrapStates.Count >= MaxTrapStates)
@@ -119,9 +138,10 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 		return DomainDecision.Accept(new TrapStateChangedEvent(
 			command.Position,
 			command.Kind,
-			command.Phase,
+			phase,
 			command.Extra,
-			command.TransitionedAtMs));
+			command.TransitionedAtMs)
+		{ PaidAmount = paid });
 	}
 
 	private static bool IsLegalTrapTransition(TrapPhase current, TrapPhase next) =>
@@ -158,7 +178,8 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 				trapState.Kind,
 				trapState.Phase,
 				trapState.Extra,
-				trapState.TransitionedAtMs)),
+				trapState.TransitionedAtMs)
+			{ PaidAmount = trapState.PaidAmount }),
 			WorldEntitiesResetEvent => WorldEntityState.Empty,
 			_ => throw new InvalidOperationException($"unknown world-entity event {@event.GetType().Name}"),
 		};
@@ -190,6 +211,11 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 		var states = new HashSet<(EntityPosition Position, int Kind)>();
 		foreach (var trapState in entities.TrapStates)
 		{
+			if (float.IsNaN(trapState.PaidAmount) || float.IsInfinity(trapState.PaidAmount) || trapState.PaidAmount < 0f)
+			{
+				throw new InvalidOperationException($"trap {trapState.Kind} has invalid paid amount {trapState.PaidAmount}");
+			}
+
 			if (trapState.Kind <= 0)
 			{
 				throw new InvalidOperationException($"trap state at ({trapState.Position.X},{trapState.Position.Y}) has invalid kind {trapState.Kind}");

@@ -22,4 +22,7 @@ public sealed class WireTrapState
 
 	[ProtoMember(5)]
 	public long TransitionedAtMs { get; set; }
+
+	[ProtoMember(6)]
+	public float PaidAmount { get; set; }
 }

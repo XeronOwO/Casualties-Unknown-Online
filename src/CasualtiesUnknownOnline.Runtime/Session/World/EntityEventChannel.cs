@@ -45,6 +45,18 @@ public sealed class EntityEventChannel(ISessionControl session, PacketSender sen
 			return false;
 		}
 
+		if (msg.Kind == EntityEventKind.BatteryInserted)
+		{
+			return _session.Role == SessionRole.Guest && BatteryChargerAuthority.ValidIntent(msg)
+				&& _sender.TrySend(_session.HostSteamId, NetMsg.EntityEvent, msg);
+		}
+
+		if (msg.Kind == EntityEventKind.ScrapEaterProgress)
+		{
+			return _session.Role == SessionRole.Guest && ScrapPayment.ReadIntent(msg) is not null
+				&& _sender.TrySend(_session.HostSteamId, NetMsg.EntityEvent, msg);
+		}
+
 		if (msg.Kind == EntityEventKind.DrillPodRepaired)
 		{
 			return _session.Role == SessionRole.Guest && msg.RepairKitId != 0

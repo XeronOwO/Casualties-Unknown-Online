@@ -140,6 +140,8 @@ internal sealed class GameAdapterDomains
 	internal readonly EntityEventSync EntityEventSync;
 	internal readonly FanBladeSync FanBlades;
 	internal readonly DrillPodRepairSync DrillPodRepair;
+	internal readonly ScrapEaterSync ScrapEater;
+	internal readonly BatteryChargerSync BatteryCharger;
 	internal readonly DynamiteExplosionSync DynamiteExplosionSync;
 	internal readonly EntitySpawnSync EntitySpawnSync;
 	internal readonly LabGuardDoorSync LabGuardDoors;
@@ -397,6 +399,8 @@ internal sealed class GameAdapterDomains
 		var trapDropBound = new TrapDropBoundJudge(items, loggerFactory.CreateLogger<TrapDropBoundJudge>());
 		FanBlades = new FanBladeSync(world, session, ItemIds, loggerFactory.CreateLogger<FanBladeSync>());
 		DrillPodRepair = new DrillPodRepairSync(world, session, trapState, itemKernel, ItemIds, FactTable, ItemApplication, loggerFactory.CreateLogger<DrillPodRepairSync>());
+		ScrapEater = new ScrapEaterSync(world, session, trapState, itemKernel, CarriedInventoryReporter, FactTable, ItemApplication, loggerFactory.CreateLogger<ScrapEaterSync>());
+		BatteryCharger = new BatteryChargerSync(world, session, itemKernel, new BatteryChargerAuthority(session, itemKernel, time, itemIds.AllocateId), FactTable, CarriedInventoryReporter);
 		EntityEventSync = new EntityEventSync(world, session,
 			new TrapEffectApplier(loggerFactory.CreateLogger<TrapEffectApplier>()),
 			trapVisualReplay,
@@ -406,6 +410,8 @@ internal sealed class GameAdapterDomains
 			trapDropBound,
 			FanBlades,
 			DrillPodRepair,
+			ScrapEater,
+			BatteryCharger,
 			loggerFactory.CreateLogger<EntityEventSync>());
 		var restoredWorldFactSink = new GameRestoredWorldFactSink(
 			BlockBreakSync,

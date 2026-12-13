@@ -554,6 +554,9 @@ member|EntityEventMsg|6|RuntimeEntityKeyMsg|single
 member|EntityEventMsg|7|WorldGenerationMsg|single
 member|EntityEventMsg|8|bool|single
 member|EntityEventMsg|9|uint64|single
+member|EntityEventMsg|10|uint64|single
+member|EntityEventMsg|11|uint64|single
+member|EntityEventMsg|12|uint64|single
 member|EntitySpawnedMsg|1|string|single
 member|EntitySpawnedMsg|2|NetVector2Msg|single
 member|EntitySpawnedMsg|3|float|single

@@ -33,4 +33,11 @@ public sealed class WireItemLocation
 	/// </summary>
 	[ProtoMember(6)]
 	public int? LimbIndex { get; set; }
+
+	/// <summary>Host-assigned pair on world rows only. Zero is a real slot.</summary>
+	[ProtoMember(7)]
+	public WireVector2? Charger { get; set; }
+
+	[ProtoMember(8)]
+	public int? ChargerSlot { get; set; }
 }

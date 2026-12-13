@@ -66,7 +66,7 @@ public sealed class TrapStateRegistry(
 	/// </summary>
 	public bool ReportBatch(EntityEventKind kind, float x, float y, byte extra, float? buildingHealth = null, IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null, IReadOnlyList<TrapDropEntryMsg>? drops = null, ulong? dropActor = null, RuntimeEntityKeyMsg? creationKey = null, bool exactPlacement = false)
 	{
-		if (_session.Role != SessionRole.Host)
+		if (_session.Role != SessionRole.Host || kind == ScrapPayment.Kind)
 		{
 			return false;
 		}
@@ -210,6 +210,32 @@ public sealed class TrapStateRegistry(
 		// the composite reach the host's external/projection path and are both
 		// broadcast and materialized locally.
 		return _kernelAuthority.TryExecuteCommand(composite, _session.LocalSteamId, out _, out _);
+	}
+
+	/// <summary>Only the host chooses the contribution, from the same item revision the composite spends.</summary>
+	internal bool TryFeedScrap(ulong payer, EntityPosition address, ulong scrapId, float target, bool uniqueLegacyCell)
+	{
+		if (_session.Role != SessionRole.Host || payer == 0 || scrapId == 0 || !ScrapPayment.IsExact(address)
+			|| _kernelAuthority.FindItem(scrapId) is not { } item
+			|| (item.Location.Kind == ItemLocationKind.Contained
+				&& _kernelAuthority.FindItem(item.Location.ParentItemId) is not { Location.Kind: ItemLocationKind.Carried }))
+		{
+			return false;
+		}
+
+		var actor = new ActorId(payer);
+		var epoch = _kernelAuthority.CurrentRunEpoch;
+		var legacy = uniqueLegacyCell && address.Placement is not null
+			? ScrapPayment.LegacyPercent(_kernelAuthority.QueryWorldEntities(), new EntityPosition(address.X, address.Y))
+			: 0;
+		var feed = new RecordTrapStateCommand(_kernelAuthority.NextOperationId(), actor, epoch, AuthorityKind.HostOnly,
+			address, (int)ScrapPayment.Kind, TrapPhase.Triggered, 0, _time.NowMs)
+		{ Payment = (item.Data.Condition, target, legacy / 100f * target) };
+		var spend = new DestroyItemCommand(_kernelAuthority.NextOperationId(), actor, epoch, AuthorityKind.HostOnly,
+			scrapId, TerminalKind.Consumed, item.Revision)
+		{ RequiredCarriedItem = (actor, ScrapPayment.Material) };
+		var command = new CompositeGameCommand(_kernelAuthority.NextOperationId(), actor, epoch, AuthorityKind.HostOnly, [feed, spend]);
+		return _kernelAuthority.TryExecuteCommand(command, payer, out _, out _);
 	}
 
 	/// <summary>Commit one pod repair and its exact carried payment; the batch actor is the payer.</summary>

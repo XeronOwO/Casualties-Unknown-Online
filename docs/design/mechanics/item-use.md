@@ -49,6 +49,15 @@ real state" rule: `Item.totalWeight` is `Stats.weight`, or `Lerp(0.1f, Stats.wei
 `change / (maxCharge * 0.01f)` from the condition — so one "unit" of the drain API is one per cent of the battery's capacity, and
 an item with no battery (`hasBattery` false, i.e. an empty `batteryType`) refuses every drain and reports zero charge.
 
+**A charging battery remains a world item.** In multiplayer `BatteryRecharger.OnUse` sends an intent naming the
+exact station, carried item, revision and layer. The host selects the first free native target. The item's world
+location records the station and slot. The first move also consumes the gift and spawns one MP3 without a battery.
+Only the first live inserter attempts native pickup. If that fails or they miss the batch, the same MP3 remains
+in the world. Pickup, destruction or changing layer frees a battery binding. A checkpoint or mid-layer Continue rebuilds
+the two joints by item ID, including a lone second battery, without replaying gifts or sounds. The original
+`BatteryRecharger.Update` advances condition; the host records the full float when it crosses a percentage boundary.
+The [two-client check](../../backlog/review/battery-charger-slots.md) covers joint placement and competing deposits.
+
 **Using an item can be REFUSED by the body's happiness, and one of those refusals is a roll.**
 `Body.allowUseItem` (`Body.cs:233-240`) is `totalHappiness > -20f || Random.value >= depressionChanceCurve.Evaluate(totalHappiness)`
 — below minus twenty the game rolls against a depression curve, so the same gesture can fail twice in a row and succeed on the

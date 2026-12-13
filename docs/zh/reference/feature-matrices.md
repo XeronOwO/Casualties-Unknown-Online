@@ -146,9 +146,9 @@ tools/entity-features.ps1 validate | list | get <entity> [feature] | set <entity
 | 实体 | 同步 | 路径 |
 |---|---|---|
 | BioTerminalScript（血液解锁） | 已覆盖 | `BioTerminalUnlocked` |
-| ScrapEaterScript | 已覆盖 | `ScrapEaterProgress`，附加数据里带进度 |
+| ScrapEaterScript | 已覆盖 | `ScrapEaterProgress`：房主在同一批次中扣除整件废金属，按其全部耐久累加进度。恢复进度和门的解锁状态时不重播提示音。 |
 | MedStationScript | 已覆盖 | `MedStationHealed` |
-| BatteryRecharger | 已覆盖 | `BatteryInserted`；电量本身走物品领域的状况 |
+| BatteryRecharger | 已覆盖 | 主机把电池放进两个槽位中的首个空槽。首次插入会生成一台 MP3 播放器，自动拾取失败时留在地上。重新加入时恢复槽位和电量，不再赠送。 |
 
 **交易**
 

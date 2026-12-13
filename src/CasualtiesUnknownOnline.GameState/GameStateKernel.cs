@@ -224,6 +224,15 @@ public sealed class GameStateKernel(RunEpoch runEpoch) : IGameStateKernel
 				$"checkpoint carries a non-finite rarity multiplier (loot {run.LootRarityMultiplier}, trap {run.TrapRarityMultiplier})");
 		}
 
+		HashSet<BatterySocket>? sockets = null;
+		foreach (var item in checkpoint.Items)
+		{
+			if (!BatterySocket.TryClaim(item.Location, ref sockets))
+			{
+				return RestoreResult.Failed($"checkpoint item {item.Identity.InstanceId} has an invalid or duplicate charger slot");
+			}
+		}
+
 		_store.Restore(checkpoint);
 		return RestoreResult.Ok();
 	}

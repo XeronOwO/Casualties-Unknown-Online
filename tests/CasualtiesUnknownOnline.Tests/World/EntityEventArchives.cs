@@ -41,7 +41,7 @@ internal static class EntityEventArchives
 		(EntityEventKind.LifepodHeatChanged, false), // heat state toggles
 		(EntityEventKind.LifepodShowerActivated, true), // one-shot activated
 		(EntityEventKind.BioTerminalUnlocked, true), // one-shot unlock
-		(EntityEventKind.ScrapEaterProgress, true), // one-shot at 100
+		(EntityEventKind.ScrapEaterProgress, false), // exact cumulative payment, not a generic consumption
 		(EntityEventKind.MedStationHealed, true), // one-shot heal
 		(EntityEventKind.BatteryInserted, true), // one-shot firstTime consumption
 		(EntityEventKind.CrystalUnstableExploded, true), // destroyed by its own explosion — one-shot

@@ -64,6 +64,8 @@ public static class KernelWireMapper
 			Owner = location.Owner.Value,
 			ParentItemId = location.ParentItemId,
 			LimbIndex = location.Kind == ItemLocationKind.Applied ? location.LimbIndex : null,
+			Charger = location.Socket is { } socket ? new WireVector2 { X = socket.X, Y = socket.Y } : null,
+			ChargerSlot = location.Socket?.Slot,
 			X = location.X,
 			Y = location.Y,
 		};
@@ -263,8 +265,25 @@ public static class KernelWireMapper
 	public static ItemIdentity FromWireIdentity(WireItemIdentity identity) =>
 		new(identity.InstanceId, identity.DefinitionId);
 
-	public static ItemLocation FromWireLocation(WireItemLocation location) =>
-		location.Kind switch
+	internal static bool ClaimsBatterySocket(WireItemLocation? location) =>
+		location is { Charger: not null } or { ChargerSlot: not null };
+
+	public static ItemLocation FromWireLocation(WireItemLocation location)
+	{
+		if (ClaimsBatterySocket(location))
+		{
+			if (location.Kind != WireItemLocationKind.World || location.ParentItemId != 0
+				|| !float.IsFinite(location.X) || !float.IsFinite(location.Y)
+				|| location.Charger is not { } charger || location.ChargerSlot is not { } slot
+				|| !new BatterySocket(charger.X, charger.Y, slot).Valid)
+			{
+				throw new InvalidOperationException("Invalid world battery binding.");
+			}
+
+			return ItemLocation.World(location.X, location.Y) with { Socket = new BatterySocket(charger.X, charger.Y, slot) };
+		}
+
+		return location.Kind switch
 		{
 			WireItemLocationKind.World => ItemLocation.World(location.X, location.Y, location.ParentItemId),
 			WireItemLocationKind.Carried => ItemLocation.Carried(new ActorId(location.Owner)),
@@ -273,6 +292,7 @@ public static class KernelWireMapper
 			WireItemLocationKind.Terminal => ItemLocation.Terminal(),
 			_ => throw new ArgumentOutOfRangeException(nameof(location), location.Kind, "unknown wire item location kind"),
 		};
+	}
 
 	/// <summary>
 	/// An applied location states WHICH limb, and the wire cannot default it: limb
@@ -385,6 +405,11 @@ public static class KernelWireMapper
 
 	public static GameCommand FromWireCommand(WireCommand command, EnvelopeHeader header)
 	{
+		if (ClaimsBatterySocket(command.Location))
+		{
+			throw new InvalidOperationException("A client command cannot assign a charger slot.");
+		}
+
 		var operation = new OperationId(header.OperationId);
 		var actor = new ActorId(header.SenderId);
 		var epoch = new RunEpoch(header.RunEpoch);
@@ -543,24 +568,8 @@ public static class KernelWireMapper
 				authority,
 				command.CarrierSteamId,
 				command.CarriedSteamId),
-			WireCommandKind.RecordEnemyBite => KernelEnemyCombatWireMapper.FromWireBiteCommand(
-				command.EnemyCombat ?? throw new InvalidOperationException("RecordEnemyBite command lacks enemy combat payload"),
-				operation,
-				actor,
-				epoch,
-				authority),
-			WireCommandKind.RecordEnemyLunge => KernelEnemyCombatWireMapper.FromWireLungeCommand(
-				command.EnemyCombat ?? throw new InvalidOperationException("RecordEnemyLunge command lacks enemy combat payload"),
-				operation,
-				actor,
-				epoch,
-				authority),
-			WireCommandKind.RecordEnemyEffect => KernelEnemyCombatWireMapper.FromWireEffectCommand(
-				command.EnemyCombat ?? throw new InvalidOperationException("RecordEnemyEffect command lacks enemy combat payload"),
-				operation,
-				actor,
-				epoch,
-				authority),
+			WireCommandKind.RecordEnemyBite or WireCommandKind.RecordEnemyLunge or WireCommandKind.RecordEnemyEffect =>
+				KernelEnemyCombatWireMapper.FromWireCommand(command, operation, actor, epoch, authority),
 			WireCommandKind.UpsertEnemy => new UpsertEnemyCommand(
 				operation,
 				actor,

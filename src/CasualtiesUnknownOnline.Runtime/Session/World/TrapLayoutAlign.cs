@@ -37,7 +37,8 @@ internal static class TrapLayoutAlign
 
 				var dx = localLayout[i].X - host.X;
 				var dy = localLayout[i].Y - host.Y;
-				if (host.Kind is EntityEventKind.FanBladesChanged or EntityEventKind.LaserDroneMounted or EntityEventKind.DrillPodRepaired)
+				if (host.Kind is EntityEventKind.FanBladesChanged or EntityEventKind.LaserDroneMounted or EntityEventKind.DrillPodRepaired
+					or EntityEventKind.ScrapEaterProgress or EntityEventKind.BatteryInserted)
 				{
 					// Mounted health and blade facts address the exact native placement.
 					if (dx == 0f && dy == 0f)

@@ -156,10 +156,15 @@ public static class KernelDomainWireMapper
 			Phase = (int)fact.Phase,
 			Extra = fact.Extra,
 			TransitionedAtMs = fact.TransitionedAtMs,
+			PaidAmount = fact.PaidAmount,
 		};
 
 	public static TrapStateFact FromWireTrapStateFact(WireTrapState fact) =>
-		new(FromWireEntityPosition(fact.Position), fact.Kind, (TrapPhase)fact.Phase, fact.Extra, fact.TransitionedAtMs);
+		new(FromWireEntityPosition(fact.Position), fact.Kind, (TrapPhase)fact.Phase, fact.Extra, fact.TransitionedAtMs)
+		{ PaidAmount = ReadPaidAmount(fact.PaidAmount) };
+
+	private static float ReadPaidAmount(float amount) => amount >= 0f && !float.IsInfinity(amount)
+		? amount : throw new InvalidOperationException("Invalid trap payment.");
 
 	public static WirePlayerState ToWirePlayerState(PlayerState state) =>
 		new()
@@ -307,6 +312,7 @@ public static class KernelDomainWireMapper
 			Extra = state.Extra,
 			TriggeredAtMs = state.TransitionedAtMs,
 			TrapPhase = (int)state.Phase,
+			TrapPaidAmount = state.PaidAmount,
 		};
 
 	public static TrapStateChangedEvent FromWireTrapStateEvent(WireEvent @event) =>
@@ -315,7 +321,8 @@ public static class KernelDomainWireMapper
 			@event.EntityKind,
 			(TrapPhase)@event.TrapPhase,
 			@event.Extra,
-			@event.TriggeredAtMs);
+			@event.TriggeredAtMs)
+		{ PaidAmount = ReadPaidAmount(@event.TrapPaidAmount) };
 
 	public static RecordTrapStateCommand FromWireRecordTrapStateCommand(
 		WireCommand command,

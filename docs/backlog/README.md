@@ -22,9 +22,7 @@ todo/  →  in-progress/  →  review/  →  done/
   the length budget, a row whose priority disagrees with its ticket, a ticket missing from
   the index, or one listed under the wrong section fails the build.
 - Status is the parent folder, not a field in the file (the file repeats it for readability).
-- Keep the expected result, evidence and any remaining work in the ticket.
-  Use a run sheet if it helps record work that spans sessions. Close its
-  remaining items before marking the ticket done.
+- Keep expected results, evidence and open work in the ticket. Finish any run sheet before marking it done.
 - Choose verification by scope using the [working agreement](../../AGENTS.md).
   Use [live acceptance](../acceptance/AGENTS.md) for outcomes that require
   the game. Compatible cases can share a session. Keep items awaiting
@@ -49,6 +47,11 @@ todo/  →  in-progress/  →  review/  →  done/
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 
 ## Ticket index
+
+### Review
+
+- [Battery charger slots](review/battery-charger-slots.md) — **High** — the host binds each battery and awards the first gift once.
+- [Scrap eater payment](review/scrap-eater-payment.md) — **High** — each contribution consumes the exact item and advances the shared machine.
 
 ### Future
 

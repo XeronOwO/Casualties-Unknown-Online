@@ -18,4 +18,7 @@ public sealed record RecordTrapStateCommand(
 {
 	/// <summary>A paid first transition may not write a fact this entity already has.</summary>
 	public bool RequiresAbsentFact { get; init; }
+
+	/// <summary>Host-only debit paired with a carried item's destruction. The previous total is read inside the transaction.</summary>
+	public (float Contribution, float Target, float LegacyAmount)? Payment { get; init; }
 }

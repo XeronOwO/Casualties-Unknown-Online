@@ -93,6 +93,13 @@ snapshots retain that entry on a surviving block, including its position in the 
   is an immutable snapshot of four lists — trap consumptions, building-entity health, opened entities and trap states — and a
   trap's one-shot consumption is the shape `TrapConsumptionFact` (position, an opaque kind, kind-specific `Extra`, and the
   trigger time), which is also the row a re-report can be matched against.
+- **Scrap is a payment, not a one-shot trigger.** In `reversing/release-1.0.2/Assembly-CSharp/ScrapEaterScript.cs:16,21-39,45-48`,
+  `FindByIdThorough` picks one `scrapmetal` from the local body or a carried container (`Body.cs:589-633,670-682`). The
+  game adds its entire condition, consumes the piece even on overpayment, and rounds only the displayed percentage.
+  At the native target (normally 1.5) the machine and reinforced doors within two metres become background and a beep
+  plays. In co-op the host commits the precise amount and item debit together. Rejoin and Continue restore the amount
+  and doors silently. A legacy percentage supplies the starting amount only for a single generated machine in its cell;
+  once an exact record exists, the older row cannot overwrite it. The missing fraction of an old save is unknowable.
 - **Placing a block is heard too.** A placed block's own sound reaches the others, not only the placer: the accepted record
   closes the case where "the host's … block place sound" was not synced to the guest.
 - **The party hears the hits and the break.** A block's hit and break sounds are replayed to the others as they happen; the accepted reading judged "five hits, the break, the reverse direction, the third peer and the two-player cell" for that family.- **The fallback's first resend is a flat 60 s.** A pending report that has not been acknowledged is re-sent on a fixed cadence, and the accepted measurement is precise: "entry-phase re-report 5.04 s, the acknowledged control 57 ms with no duplicate, the steady re-report 60.06 s", with the runtime-entity and backwards-clock cases pinned by named tests.
@@ -106,6 +113,7 @@ snapshots retain that entry on a surviving block, including its position in the 
 | a break report for a cell another player already broke | the second report is refused by the host; the cell is already gone |
 | a damage report for a cell beyond the cap | the game's own eviction applies; nothing is refused to the player |
 | the kernel refuses a live mechanism batch | no shared event or new drop presentation; the host logs the refusal, with no player-facing message |
+| the scrap is missing, spent or held by another player, or the machine is already paid | no debit, gauge change or beep; a competing finisher keeps their scrap |
 
 ## Who judges
 
@@ -163,6 +171,15 @@ chunk — which is why CUO carries a world-blood spawn as a WORLD message and no
 Damage reports from the client that hit the block, the host's table rows (with the game's own order) to a joining client,
 and a break's drop.
 
+A scrap request names the current generation, exact generated mount or runtime creation key, and `EntityEventMsg.ScrapItemId`
+(tag 10). Only the host reads the item's condition. `WireEvent.TrapPaidAmount` (tag 30) travels with the item consumption
+in a single batch; `WireTrapState.PaidAmount` (tag 6) preserves the total in checkpoints. Only generated mounts also
+survive Continue: runtime creations belong to the active session. The consumed scrap remains spent in both cases.
+
+A first use of scrap or a battery can precede the scheduled carried-inventory report. `CarriedInventoryReporter.EnsureRegistered`
+checks the local kernel first. When the row is missing, a guest sends the current carried set before the intent on the same
+reliable channel. The host adds only missing rows for its own selected item and direct parent. An intent alone never creates an item.
+
 ## What the player sees and hears
 
 Cracks that deepen with damage, the block breaking with its own sound and drop, and the same holes for every player.
@@ -183,6 +200,10 @@ The host-local gate is `EntityEventChannel.SendEntityEvent` (`if (!committed)`).
 `src/CasualtiesUnknownOnline.Runtime/Session/World/TrapEventRelay.cs` checks `if (!world.ReportTrapEvent` before
 `world.BroadcastEntityEvent(sender, msg);`. `EntityEventSimulationRelayTests` exercises both paths with real kernel
 decisions and simulated native effects.
+
+`src/CasualtiesUnknownOnline.Runtime/Session/World/TrapStateRegistry.cs` requires
+`RequiredCarriedItem = (actor, ScrapPayment.Material)` on the same revision used to calculate the contribution.
+See the [scrap payment checks](../../backlog/review/scrap-eater-payment.md) for the remaining live cases.
 
 ## Gaps
 

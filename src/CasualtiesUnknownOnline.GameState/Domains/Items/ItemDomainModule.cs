@@ -78,8 +78,14 @@ internal sealed class ItemDomainModule : IDomainModule
 
 	public void AssertInvariants(KernelReadModel state)
 	{
+		HashSet<BatterySocket>? sockets = null;
 		foreach (var item in state.Items.Values)
 		{
+			if (!BatterySocket.TryClaim(item.Location, ref sockets))
+			{
+				throw new InvalidOperationException($"item {item.Identity.InstanceId} has an invalid or duplicate charger slot");
+			}
+
 			if (item.Revision == 0)
 			{
 				throw new InvalidOperationException($"item {item.Identity.InstanceId} has revision 0");
@@ -129,6 +135,11 @@ internal sealed class ItemDomainModule : IDomainModule
 
 	private static DomainDecision DecideSpawn(SpawnItemCommand command, KernelReadModel state)
 	{
+		if (command.Location.Socket is not null)
+		{
+			return DomainDecision.Reject(RejectionReason.InvalidTransition, "a charger accepts an existing battery only");
+		}
+
 		if (command.Location.Kind == ItemLocationKind.Terminal)
 		{
 			return DomainDecision.Reject(RejectionReason.InvalidTransition, "an item cannot spawn directly into Terminal");
@@ -244,6 +255,14 @@ internal sealed class ItemDomainModule : IDomainModule
 		if (command.NewLocation.Kind is not (ItemLocationKind.World or ItemLocationKind.Contained))
 		{
 			return DomainDecision.Reject(RejectionReason.InvalidTransition, $"drop target must be World or Contained");
+		}
+
+		if (command.NewLocation.Socket is { } socket && (command.Authority != AuthorityKind.HostOnly
+			|| item.Value.Location != ItemLocation.Carried(command.Actor) || !socket.Valid
+			|| command.NewLocation.Kind != ItemLocationKind.World || command.NewLocation.ParentItemId != 0
+			|| state.Items.Values.Any(other => other.Location.Socket == socket)))
+		{
+			return DomainDecision.Reject(RejectionReason.InvalidTransition, "charger slot unavailable or invalid deposit");
 		}
 
 		if (command.NewLocation.Kind == ItemLocationKind.Contained)

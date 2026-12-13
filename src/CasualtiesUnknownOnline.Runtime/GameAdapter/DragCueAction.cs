@@ -18,6 +18,6 @@ public enum DragCueAction
 	OutOfSight,
 	HandOnly,
 	CannotStore,
-	FindFreeSlot,
-	Occupied,
+	CannotHold,
+	Replace,
 }

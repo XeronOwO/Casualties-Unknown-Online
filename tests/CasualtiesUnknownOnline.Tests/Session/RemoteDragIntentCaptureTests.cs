@@ -58,7 +58,7 @@ public class RemoteDragIntentCaptureTests
 	public void SlotRelease_AfterTheViewClosed_IsATransferToTheRequester()
 	{
 		var window = Open(ownerRing: false);
-		window.CapturePickUp(Item, 1);
+		window.CapturePickUp(Item, 1, localOccupantId: 0);
 
 		var outcome = window.Close();
 
@@ -66,6 +66,7 @@ public class RemoteDragIntentCaptureTests
 		Assert.Equal(RemoteInventoryIntentKind.TransferToBody, intent.Kind);
 		Assert.Equal(1, intent.TargetSlotIndex);
 		Assert.Equal(Local, intent.TargetBodySteamId);
+		Assert.Equal(0UL, intent.TargetItemInstanceId);
 	}
 
 	[Fact]
@@ -494,7 +495,7 @@ public class RemoteDragIntentCaptureTests
 		Assert.Equal(0UL, window.DraggedItemId);
 
 		window.Open(Item, Owner, Local, destinationIsOwnerBody: false, noOp: RemoteDragNoOp.None);
-		window.CapturePickUp(Item, 0);
+		window.CapturePickUp(Item, 0, localOccupantId: 0);
 
 		var outcome = window.Close();
 		var intent = Assert.Single(outcome.Intents);

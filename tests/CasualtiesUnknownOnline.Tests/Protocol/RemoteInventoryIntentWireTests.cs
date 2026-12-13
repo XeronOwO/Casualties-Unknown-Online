@@ -32,6 +32,27 @@ public class RemoteInventoryIntentWireTests
 	}
 
 	[Theory]
+	[InlineData(0, 0UL, 0UL)]
+	[InlineData(0, ulong.MaxValue, 0UL)]
+	[InlineData(3, 42UL, 0UL)]
+	[InlineData(-1, 0UL, 8UL)]
+	public void PlacementQuery_PreservesTheFirstHandAndItsOccupant(int slot, ulong occupantId, ulong containerId)
+	{
+		var frame = NetPacket.Encode(NetMsg.PlayerPlacementQuery, new PlayerPlacementQueryMsg
+		{
+			QueryId = 7,
+			RequestedSlot = slot,
+			RequestedContainerInstanceId = containerId,
+			OccupantId = occupantId,
+		});
+
+		var decoded = NetPacket.DecodePayload<PlayerPlacementQueryMsg>(frame);
+		Assert.Equal(slot, decoded.RequestedSlot);
+		Assert.Equal(occupantId, decoded.OccupantId);
+		Assert.Equal(containerId, decoded.RequestedContainerInstanceId);
+	}
+
+	[Theory]
 	[InlineData(0)]
 	[InlineData(3)]
 	[InlineData(-1)]

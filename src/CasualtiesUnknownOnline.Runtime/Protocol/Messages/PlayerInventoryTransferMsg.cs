@@ -64,4 +64,8 @@ public sealed class PlayerInventoryTransferMsg
 	/// </summary>
 	[ProtoMember(7)]
 	public bool Returned { get; set; }
+
+	/// <summary>The instance in the destination slot at release. Zero means an empty slot or no slot.</summary>
+	[ProtoMember(8)]
+	public ulong OccupantId { get; set; }
 }

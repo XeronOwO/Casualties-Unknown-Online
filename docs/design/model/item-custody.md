@@ -189,9 +189,11 @@ The holder's client writes its own side of an item's state and the host arbitrat
 
 - the **requester's client** decides which native gesture happened and what the intent is, from its own view; it never mutates a display proxy
   and never predicts the owner's item state;
-- the **host** decides only what is genuinely its own: the session permission, membership, the ownership fact and first-writer-wins arbitration
-  between competing intents. It never models inventory contents, never edits a clone of the owner's character data, and never judges reach or a
-  body from stale positions;
+- the **host** checks permission, membership and ownership and arbitrates competing intents. For a manual
+  [give or take](../mechanics/give-and-take.md) it checks the selected slot and occupant against the saved
+  inventory. [InventoryTransferSettlement.cs](../../../src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/InventoryTransferSettlement.cs)
+  calls `StoreCommittedCharacter` for both players when the transfer commits. Reach and slot compatibility
+  depend on the clients' live views.
 - the **owner's client** performs the operation — the native call on the real objects, with the real guards, animations and sounds — and reports
   the authoritative result.
 
@@ -210,9 +212,10 @@ Animations, sounds and models never travel as facts: each client derives them fr
 **An intent travels as the native call it replays, never as a CUO taxonomy and never as a mirrored result**: the call's identity plus its
 operands, keyed by authoritative instance ids. The vocabulary is the native call set — move into a container and take out of one, pick up to a
 slot, swap slots, drop, drop a wearable, use, wear, combine, load and unload a battery, drain, apply to a limb, hand to a trader, the
-container-children loop, and the two-sided cross-player transfer. Two members are one intent each only because the native world has no
-cross-player call: `TransferToBody` and `GiveToBody` are the native release on one side and the native pickup on the other, with the host deciding
-the item id first-writer-wins between them.
+container-children loop, and the two-sided cross-player transfer. `TransferToBody` and `GiveToBody` both name the
+observed occupant when the operator picks a slot. The receiver reports the displaced item's native drop under
+its own ID. The incoming item changes hands once. Only two direct slots of one body use `SwapSlots`
+(`reversing/release-1.0.2/Assembly-CSharp/PlayerCamera.cs:1767-1783`, `Body.cs:1380-1422`).
 
 **The classification is the game's own.** CUO intercepts the native gesture's MUTATION CALLS inside a call bracket that spans exactly one native
 invocation, not the dispatch and not a table of its own: the game's ordering, its predicates and its early exits all execute, and only the mutation

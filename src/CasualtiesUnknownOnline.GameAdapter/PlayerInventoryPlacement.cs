@@ -99,12 +99,7 @@ internal sealed class PlayerInventoryPlacement(GameAdapterDomains domains)
 	}
 
 	/// <summary>
-	/// A transferred item enters a container. The container's own rules are the final judge: when it refuses, the
-	/// item falls back to a slot on this body with one Warning naming the container's reason — the older ruling for
-	/// a handed-over item ("the receiver's own rules refuse it and one observable line is written"). Since the give's
-	/// OUTCOME landed, the ruling that governs this race arm is the 2026-10-22 one: this method answers where the
-	/// item really landed, the receiving client reports that place, and a place that is not the answered one sends
-	/// the item back to the giver — so the fallback is no longer a silent local answer.
+	/// Manual releases fail if the selected container refuses the item. Automatic deliveries can fall back to a slot.
 	///
 	/// <para>
 	/// The fallback PLACES the object the restore materialized, never a second one:
@@ -128,6 +123,11 @@ internal sealed class PlayerInventoryPlacement(GameAdapterDomains domains)
 		{
 			// Nothing was materialized, so the fallback must create the item itself.
 			var why = parent == null ? "the parent is not on the local body" : "the target is not a container";
+			if (suppressUnplacedEnd)
+			{
+				return LocalPlacement.NotPlaced(why);
+			}
+
 			_domains.Log.LogWarning("[PlayerInteraction] {ItemId} (id {InstanceId}) not placed into container {ParentId} ({Why}) — falling back to a slot.",
 				item.ItemId, item.InstanceId, parentItemId, why);
 			return FallBackToSlot(body, item, why, suppressUnplacedEnd);
@@ -152,6 +152,12 @@ internal sealed class PlayerInventoryPlacement(GameAdapterDomains domains)
 		}
 
 		var refusal = restored.Refusal ?? "the container's own rules refused it";
+		if (suppressUnplacedEnd)
+		{
+			DiscardUnplaceableItem(item, materialized, true);
+			return LocalPlacement.NotPlaced(refusal);
+		}
+
 		_domains.Log.LogWarning("[PlayerInteraction] {ItemId} (id {InstanceId}) not placed into container {ParentId} ({Why}) — falling back to a slot.",
 			item.ItemId, item.InstanceId, parentItemId, refusal);
 
@@ -175,7 +181,47 @@ internal sealed class PlayerInventoryPlacement(GameAdapterDomains domains)
 	/// </summary>
 	private static void PlayContainerMoveSound() => ContainerMoveFeedback.Play();
 
-	/// <summary>A transferred item enters a body slot: the one the transfer named when it is free, else the first free one.</summary>
+	/// <summary>Replay the native release of an item the receiver did not already hold.</summary>
+	internal LocalPlacement PlaceReleasedItem(Body body, CharacterItemMsg item, ulong occupantId)
+	{
+		if (ItemStateCodec.MaterializeItem(item, body.transform.position) is not { } created)
+		{
+			return LocalPlacement.NotPlaced("the item could not be created on this client");
+		}
+
+		var slot = item.SlotIndex;
+		if (!RemotePlacementResolver.CanPlaceInSlot(body, created, slot, occupantId) || !body.DoPickupCheck(created, true))
+		{
+			DiscardUnplaceableItem(item, created, true);
+			return LocalPlacement.NotPlaced("the selected slot changed or cannot accept this item");
+		}
+
+		var occupant = body.GetItem(slot);
+		if (occupant != null)
+		{
+			// The transfer already accounts for the incoming item. Only the native drop needs a new fact.
+			using (CallContext.Enter(CallContext.Origin.RemoteIntentApply))
+			{
+				body.DropItem(occupant);
+			}
+		}
+
+		body.PickUpItem(created, slot, false);
+		if (body.GetItem(slot) == created)
+		{
+			return LocalPlacement.InSlot(slot);
+		}
+
+		if (occupant != null && !body.HoldingItem(slot) && occupant.transform.parent == null)
+		{
+			body.PickUpItem(occupant, slot, true);
+		}
+
+		DiscardUnplaceableItem(item, created, true);
+		return LocalPlacement.NotPlaced("the native pickup refused the selected slot");
+	}
+
+	/// <summary>Automatic deliveries prefer the named slot and can use another free one.</summary>
 	internal LocalPlacement AddCarriedItemToLocalBody(Body body, CharacterItemMsg item, bool suppressUnplacedEnd = false)
 	{
 		if (ItemStateCodec.MaterializeItem(item, body.transform.position) is not { } created)
@@ -228,7 +274,10 @@ internal sealed class PlayerInventoryPlacement(GameAdapterDomains domains)
 			item.ItemId, item.InstanceId);
 		if (suppressUnplacedEnd)
 		{
-			placed.gameObject.AddComponent<UnplacedGiveItemOrigin>();
+			foreach (var part in placed.GetComponentsInChildren<Item>(true))
+			{
+				part.gameObject.AddComponent<UnplacedGiveItemOrigin>();
+			}
 		}
 
 		Object.Destroy(placed.gameObject);
@@ -260,7 +309,11 @@ internal sealed class PlayerInventoryPlacement(GameAdapterDomains domains)
 			// new owner was refused as an invalid transition and its row left the inventory — the report "gave an item, rearranged it on that
 			// player, and the item was swallowed" (host log 2026-10-25 18:02:00: OnItemDestroyed committed for the item the give had just moved,
 			// then the owner's ItemUpdateState refused with InvalidTransition four hundred milliseconds later).
-			id.Id = 0;
+			// A transferred bag and its contents all survive the end-of-frame destroy.
+			foreach (var part in item.GetComponentsInChildren<ItemInstanceId>(true))
+			{
+				part.Id = 0;
+			}
 
 			// Detach before Destroy. Object.Destroy is deferred to the end of
 			// the frame; if a nested container child is left parented, the

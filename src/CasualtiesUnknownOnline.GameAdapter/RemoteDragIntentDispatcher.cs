@@ -67,6 +67,7 @@ internal sealed class RemoteDragIntentDispatcher(GameAdapterDomains domains)
 			TargetBodySteamId = owner,
 			TargetSlotIndex = target.TargetSlotIndex,
 			TargetContainerInstanceId = target.ContainerId,
+			TargetItemInstanceId = target.OccupantId,
 		}, local);
 	}
 

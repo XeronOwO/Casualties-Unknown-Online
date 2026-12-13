@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter;
@@ -10,8 +11,8 @@ internal readonly record struct DragGiveTarget(
 	ulong OwnerSteamId,
 	ulong ContainerId = 0,
 	int TargetSlotIndex = -1,
-	bool Fits = true,
-	bool Occupied = false)
+	ulong OccupantId = 0,
+	DragCueAction? Refusal = null)
 {
 	internal Transform? Slot { get; init; }
 }

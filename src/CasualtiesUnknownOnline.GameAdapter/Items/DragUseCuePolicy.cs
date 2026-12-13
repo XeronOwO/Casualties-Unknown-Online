@@ -19,22 +19,17 @@ internal static class DragUseCuePolicy
 	}
 
 	internal static DragUseCue ForGive(GameAdapterDomains domains, ulong source, DragGiveTarget hit) =>
-		CheckSight(domains, Give(RemoteBackpackView.FocusedSteamId, RemoteBackpackView.IsReadOnly, source, hit,
-			hit.TargetSlotIndex >= 0 && (hit.Occupied || !hit.Fits) && domains.Items.IsWorldItemRegistered(source)));
+		CheckSight(domains, Give(RemoteBackpackView.FocusedSteamId, RemoteBackpackView.IsReadOnly, source, hit));
 
-	internal static DragUseCue Give(ulong displayed, bool readOnly, ulong source, DragGiveTarget hit, bool world)
+	internal static DragUseCue Give(ulong displayed, bool readOnly, ulong source, DragGiveTarget hit)
 	{
-		var container = hit.ContainerId != 0;
-		var bound = source != 0 && displayed == hit.OwnerSteamId
-			&& (container ? hit.TargetSlotIndex == -1 && hit.ContainerId != source : hit.TargetSlotIndex >= 0);
-		// Carried hand-overs ask FirstAcceptingSlot. A ground pickup can only use the requested slot.
-		var action = hit switch
+		var bound = source != 0 && displayed == hit.OwnerSteamId && source != hit.OccupantId
+			&& (hit.ContainerId != 0 ? hit.TargetSlotIndex == -1 && hit.ContainerId != source && hit.OccupantId == 0 : hit.TargetSlotIndex >= 0);
+		var action = hit.Refusal ?? hit switch
 		{
-			{ ContainerId: not 0 } => hit.Fits ? DragCueAction.Store : DragCueAction.CannotStore,
-			{ Occupied: false, Fits: true } => DragCueAction.Give,
-			_ when !world => DragCueAction.FindFreeSlot,
-			{ Occupied: true } => DragCueAction.Occupied,
-			_ => DragCueAction.HandOnly,
+			{ ContainerId: not 0 } => DragCueAction.Store,
+			{ OccupantId: 0 } => DragCueAction.Give,
+			_ => DragCueAction.Replace,
 		};
 		return Decide(displayed, readOnly, bound, action);
 	}
@@ -92,7 +87,7 @@ internal static class DragUseCuePolicy
 			DragCueAction.OutOfSight => domains.Localization.T("remote_backpack.out_of_sight"),
 			DragCueAction.Medical => domains.Localization.T("remote_backpack.medical"),
 			DragCueAction.HandOnly => domains.Localization.T("remote_backpack.hand_only"),
-			DragCueAction.Occupied => domains.Localization.T("remote_backpack.occupied"),
+			DragCueAction.CannotHold => domains.Localization.T("remote_backpack.cannot_hold"),
 			DragCueAction.CannotStore => domains.Localization.T("remote_backpack.cannot_store"),
 			_ => domains.Localization.T("remote_backpack.cannot_use"),
 		};

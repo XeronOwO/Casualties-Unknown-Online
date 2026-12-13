@@ -99,7 +99,8 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 					// A RETURN comes home: any slot on this body is acceptable, and a body that accepts none must
 					// not consume the item — it falls at this client's feet, the user's ruling being that the item
 					// ends with the giver, never that a full body destroys it.
-					if (msg.Returned && _placementResolver is not null && !_placementResolver.Resolve(item, item.SlotIndex, 0).Accepted)
+					if (msg.Returned && msg.TargetParentItemId == 0 && _placementResolver is not null
+						&& !_placementResolver.Resolve(item, item.SlotIndex, 0, 0, returning: true).Accepted)
 					{
 						domains.Log.LogWarning(
 							"[PlayerInteraction] {ItemId} (id {InstanceId}) came back to a body with no room — dropping it at this client's feet.",
@@ -108,16 +109,19 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 						return;
 					}
 
-					// The give's OUTCOME, owed for every give: the host wrote the row from the destination this
-					// client answered, so this client may not substitute — a live body that can no longer take that
-					// exact place reports that it placed NOTHING, and the host returns the row to the giver. Any
-					// other place the placement really used is reported too, so a fallback cannot pass as the
-					// answered destination: the host compares the place with its own row.
-					var placed = msg.ExactDestination && !CanTakeExactDestination(item, msg, out var exactRefusal)
-						? RefusePlacement(item, exactRefusal)
-						: PlaceCarriedItem(body, item, msg.TargetParentItemId, msg.ExactDestination);
+					// Slot releases validate the real materialized item immediately before the native drop.
+					var placed = msg.ExactDestination && msg.TargetParentItemId == 0
+						? _placement.PlaceReleasedItem(body, item, msg.OccupantId)
+						: msg.ExactDestination && !CanTakeExactDestination(item, msg, out var exactRefusal)
+							? LocalPlacement.NotPlaced(exactRefusal)
+							: PlaceCarriedItem(body, item, msg.TargetParentItemId, msg.ExactDestination);
 					if (msg.ExactDestination)
 					{
+						if (!placed.Applied)
+						{
+							AlertLocalPlayer("interaction.alert.transfer_refused", item.ItemId);
+						}
+
 						outcomeItemId = item.InstanceId;
 						outcome = placed;
 					}
@@ -127,29 +131,16 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 			}
 		}
 
-		if (changed)
+		if (changed && !domains.ItemWorldSync.HasPendingDropReport)
 		{
 			domains.CharacterDataSync.ReportInventoryChanged(body);
 		}
 
-		// AFTER the re-report, deliberately: the character report states the body's own items at the places they are
-		// in now, and a host that returned the row on the outcome must not then re-learn the item as this body's from
-		// a report that was already in flight. The outcome is a comparison against the host's own row, so it can
-		// follow the snapshot it describes.
+		// A pending native drop defers the snapshot until its velocity settles. Its placement outcome is ready now.
 		if (outcomeItemId is { } announced && outcome is { } result)
 		{
 			domains.PlayerInteraction.SendPlacementOutcome(announced, result.Applied, result.Slot, result.ContainerInstanceId, result.Reason);
 		}
-	}
-
-	/// <summary>Log the refusal and answer the not-applied outcome — this client creates nothing, so the row goes home.</summary>
-	private LocalPlacement RefusePlacement(CharacterItemMsg item, string reason)
-	{
-		domains.Log.LogWarning(
-			"[PlayerInteraction] {ItemId} (id {InstanceId}) cannot take the answered destination: {Reason} — reporting that nothing was placed instead of substituting.",
-			item.ItemId, item.InstanceId, reason);
-		AlertLocalPlayer("interaction.alert.transfer_refused", item.ItemId);
-		return LocalPlacement.NotPlaced(reason);
 	}
 
 	/// <summary>
@@ -169,12 +160,7 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 	}
 
 	/// <summary>
-	/// Put a handed-over item into the destination the transfer named — a container, or a body slot. One policy for
-	/// both directions of a container destination: the container's own rules on this client decide, and a refusal
-	/// falls back to a slot here. A drop is NOT the answer for a handed-over item — the host has already recorded
-	/// its id as carried, so the spawn report a drop needs is refused by the kernel and the object would be swept.
-	/// <paramref name="suppressUnplacedEnd"/> is the give's own arm: only there does an outcome follow, so only
-	/// there may an unplaceable item's destroy stay unreported (the host is about to return it).
+	/// Automatic deliveries can use a free slot. A manual container release reports a refusal for return.
 	/// </summary>
 	private LocalPlacement PlaceCarriedItem(Body body, CharacterItemMsg item, ulong parentItemId, bool suppressUnplacedEnd) =>
 		parentItemId != 0
@@ -182,9 +168,7 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 			: _placement.AddCarriedItemToLocalBody(body, item, suppressUnplacedEnd);
 
 	/// <summary>
-	/// Whether this client's live body can still take the exact destination it answered. It asks the same
-	/// adapter port the answer came from — one resolution, so the answer and this check cannot drift — and a
-	/// resolution that names a DIFFERENT slot is a refusal here: the host's row already states the answered place.
+	/// Check the named container again before restoring the incoming item into it.
 	/// </summary>
 	private bool CanTakeExactDestination(CharacterItemMsg item, PlayerInventoryTransferMsg msg, out string reason)
 	{
@@ -194,10 +178,8 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 			return true;
 		}
 
-		var answer = _placementResolver.Resolve(item, item.SlotIndex, msg.TargetParentItemId);
-		var accepted = msg.TargetParentItemId != 0
-			? answer.Accepted && answer.ContainerId == msg.TargetParentItemId
-			: answer.Accepted && answer.Slot == item.SlotIndex;
+		var answer = _placementResolver.Resolve(item, item.SlotIndex, msg.TargetParentItemId, msg.OccupantId);
+		var accepted = answer.Accepted && answer.ContainerId == msg.TargetParentItemId;
 		if (!accepted)
 		{
 			reason = string.IsNullOrWhiteSpace(answer.Reason)

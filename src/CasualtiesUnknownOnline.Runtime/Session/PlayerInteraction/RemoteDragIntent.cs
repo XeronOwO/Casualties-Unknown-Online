@@ -18,7 +18,7 @@ internal readonly record struct RemoteDragIntent(
 	/// The second item operand of the two-item kinds
 	/// (<see cref="RemoteInventoryIntentKind.CombineItems"/> and liquid transfers — the receiver — and
 	/// <see cref="RemoteInventoryIntentKind.LoadBattery"/> — the receiving item);
-	/// 0 for every kind that takes one item only.
+	/// for a cross-player slot release, the occupant at release (zero for an empty slot).
 	/// </summary>
 	internal ulong TargetItemInstanceId { get; init; }
 

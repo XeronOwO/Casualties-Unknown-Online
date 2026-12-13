@@ -28,6 +28,7 @@ internal sealed class PlayerInventoryTakeService(
 	IPlayerInteractionVisibility visibility,
 	ItemKernelAuthority kernelAuthority,
 	PlayerInteractionResultAuthority resultAuthority,
+	InventoryTransferSettlement settlement,
 	IItemContainerFit containerFit,
 	ILogger log)
 {
@@ -89,39 +90,18 @@ internal sealed class PlayerInventoryTakeService(
 	/// the access rule still is.
 	/// </summary>
 	public void HandleRemoteBackpackTake(ulong requester, ulong owner, ulong itemId) =>
-		HandleTakeCore(requester, owner, itemId, allowConsciousSource: true, requestedSlot: -1);
+		HandleTakeCore(requester, owner, itemId, allowConsciousSource: true);
 
-	/// <summary>
-	/// Host-only native-intent half of <c>TransferToBody</c>: the requester's
-	/// own R9 slot release becomes one custody transfer whose destination slot
-	/// is the slot that release named. The destination body's occupying item is
-	/// dropped by the destination's own native apply (R9's first step), so the
-	/// host names the slot and falls back to the first free one — observably —
-	/// only when the named slot cannot take the item.
-	/// </summary>
-	public string? HandleRemoteBackpackTransferToBody(ulong requester, ulong owner, ulong itemId, int targetSlot) =>
-		HandleTakeCore(requester, owner, itemId, allowConsciousSource: true, requestedSlot: targetSlot);
-
-	/// <summary>
-	/// Host-only native-intent half of <c>GiveToBody</c> — the same custody transfer as
-	/// <see cref="HandleRemoteBackpackTransferToBody"/> with the two ends swapped: the item belongs to the player who
-	/// is giving it away, and it lands on the other player's body at the destination THAT client answered (the
-	/// give's placement answer), or is refused by name when that destination no longer holds. Running the one
-	/// core the other direction is what makes the two halves agree about custody rather than merely resemble each
-	/// other.
-	/// </summary>
-	public string? HandleRemoteGiveToBody(ulong giver, ulong receiver, ulong itemId, int targetSlot, ulong targetContainerId, bool exactDestination = false) =>
-		HandleTakeCore(sender: receiver, owner: giver, itemId, allowConsciousSource: true, requestedSlot: targetSlot, requestedContainerId: targetContainerId, watchedIsDestination: true, exactDestination: exactDestination);
+	/// <summary>The remote player is the recipient for a give and the source for a take.</summary>
+	internal string? HandleManualTransfer(RemoteInventoryIntentMsg msg) =>
+		HandleTakeCore(msg.TargetBodySteamId, msg.OwnerSteamId, msg.ItemInstanceId, allowConsciousSource: true, msg);
 
 	private string? HandleTakeCore(
 		ulong sender,
 		ulong owner,
 		ulong itemId,
 		bool allowConsciousSource,
-		int requestedSlot = -1,
-		ulong requestedContainerId = 0,
-		bool watchedIsDestination = false,
-		bool exactDestination = false)
+		RemoteInventoryIntentMsg? release = null)
 	{
 		if (_session.Role != SessionRole.Host || !_session.SessionActive || !_session.LocalInWorld)
 		{
@@ -156,6 +136,7 @@ internal sealed class PlayerInventoryTakeService(
 		// the RECEIVER for a give (the item belongs to the giver, so the destination is the other side).
 		// The middle value refuses a conscious/alive target and fails closed when its health is unknown; the
 		// actor's own client already refused the same gesture locally, and this is the host's verdict.
+		var watchedIsDestination = release?.Kind == RemoteInventoryIntentKind.GiveToBody;
 		var watched = watchedIsDestination ? to : from;
 		var watchedHealth = (watchedIsDestination ? target : source).Health;
 		if (!RemoteBackpackAccessPolicy.MayOperate(
@@ -186,7 +167,7 @@ internal sealed class PlayerInventoryTakeService(
 			return $"{from} has no item instance {itemId}.";
 		}
 
-		if (original.SlotIndex < 0)
+		if (original.SlotIndex < 0 && source.Items.Exists(i => i.InstanceId == itemId))
 		{
 			// Worn items are excluded in this slice — the character restore path
 			// handles them separately and the Online UI only offers slot items.
@@ -195,6 +176,10 @@ internal sealed class PlayerInventoryTakeService(
 
 		var newTarget = PlayerCharacterAccess.CloneCharacter(target);
 		var transferred = PlayerCharacterAccess.CloneItem(original);
+		var requestedSlot = release?.TargetSlotIndex ?? -1;
+		var requestedContainerId = release?.TargetContainerInstanceId ?? 0;
+		var occupantId = release?.TargetItemInstanceId ?? 0;
+		var exactDestination = release is not null;
 
 		// The destination is ONE operand: a ring slot names a body slot, and an ITEM shown in the receiver's
 		// inventory names that container. A container destination lands INSIDE that item's Contents, and the
@@ -213,55 +198,28 @@ internal sealed class PlayerInventoryTakeService(
 		}
 		else
 		{
-			// The give direction records the destination the RECEIVING client answered — never a substitution of
-			// the host's own, which is the drift this path exists to end. The take direction keeps its landed
-			// substitution rule.
-			var targetSlot = exactDestination
-				? ItemDestinationResolver.ExactDestinationSlot(target, requestedSlot)
-				: _destinations.ResolveDestinationSlot(target, to, requestedSlot);
-			if (targetSlot < 0)
+			if (exactDestination && !ItemDestinationResolver.MatchesSlot(target, requestedSlot, occupantId))
 			{
-				return exactDestination
-					? $"{to} can no longer take the item at slot {requestedSlot} (the destination changed after its placement answer)."
-					: $"{to} has no empty inventory slot.";
+				return $"{to}'s slot {requestedSlot} changed after the placement check.";
 			}
 
-			transferred.SlotIndex = targetSlot; // exact mode: the ANSWERED slot, or the give is refused; the recipient's immediate re-report confirms it
+			var targetSlot = exactDestination ? requestedSlot : PlayerCharacterAccess.FirstEmptySlot(target);
+			if (targetSlot < 0)
+			{
+				return $"{to} has no empty inventory slot.";
+			}
+
+			// The recipient's native DropItem supplies the world position, velocity and final item state.
+			if (occupantId != 0)
+			{
+				newTarget.Items.RemoveAll(i => i.SlotIndex == targetSlot && i.InstanceId == occupantId);
+			}
+
+			transferred.SlotIndex = targetSlot;
 			newTarget.Items.Add(transferred);
 		}
 
-		_characters.SaveCharacterData(from, newSource);
-		_characters.SaveCharacterData(to, newTarget);
-
-		// Guest ownership records drive use/slot/drop arbitration and the
-		// reconnect restore merge — move the entry with the transfer. A CONTAINER destination makes that entry
-		// state "in a container" (-1) rather than a slot: the snapshot's own convention is the parent's slot, but
-		// the transfer table and the kernel read -1 as "carried, no slot of its own", and an entry that claimed a
-		// slot would put the item in that slot on every clone and in the kernel's own item view — the container and
-		// its child competing for one slot.
-		var ledger = requestedContainerId != 0 ? PlayerCharacterAccess.CloneItem(transferred) : transferred;
-		if (requestedContainerId != 0)
-		{
-			ledger.SlotIndex = -1;
-		}
-
-		if (from != _session.LocalSteamId)
-		{
-			_items.RemoveTransferredItem(from, itemId);
-		}
-
-		if (to != _session.LocalSteamId)
-		{
-			_items.AdoptTransferredItem(to, itemId, ledger);
-		}
-		else
-		{
-			CommitCarriedToHost(itemId, ledger);
-		}
-
-		_log.LogInformation("[Take] {To} takes {ItemId} (id {InstanceId}) from {From} (remote-backpack allowConscious={AllowConscious}, container {ContainerId}).",
-			to, original.ItemId, itemId, from, allowConsciousSource, requestedContainerId);
-		PublishTransfer(new PlayerInventoryTransferMsg
+		var transfer = new PlayerInventoryTransferMsg
 		{
 			FromSteamId = from,
 			ToSteamId = to,
@@ -269,8 +227,16 @@ internal sealed class PlayerInventoryTakeService(
 			TargetParentItemId = requestedContainerId,
 			Destination = requestedContainerId != 0 ? PlayerInventoryDestination.Container : PlayerInventoryDestination.BodySlot,
 			ExactDestination = exactDestination,
-		});
+			OccupantId = occupantId,
+		};
+		var occupant = occupantId == 0 ? null : target.Items.Find(i => i.InstanceId == occupantId);
+		if (!settlement.TryCommit(transfer, newSource, newTarget, occupant))
+		{
+			return "the inventory changed before the transfer could be committed.";
+		}
 
+		_log.LogInformation("[Take] {To} takes {ItemId} (id {InstanceId}) from {From} (remote-backpack allowConscious={AllowConscious}, container {ContainerId}).",
+			to, original.ItemId, itemId, from, allowConsciousSource, requestedContainerId);
 		return null; // applied
 	}
 
@@ -466,7 +432,7 @@ internal sealed class PlayerInventoryTakeService(
 	}
 
 	/// <summary>The placement a log line names: a body slot, or the container's id.</summary>
-	internal void CommitCarriedToHost(ulong itemId, CharacterItemMsg item)
+	private void CommitCarriedToHost(ulong itemId, CharacterItemMsg item)
 	{
 		var current = _kernelAuthority.FindItem(itemId);
 		if (current is null)

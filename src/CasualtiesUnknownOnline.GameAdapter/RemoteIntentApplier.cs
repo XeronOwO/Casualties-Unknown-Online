@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameAdapter.Items;
@@ -50,6 +51,12 @@ internal sealed class RemoteIntentApplier(GameAdapterDomains domains)
 			return;
 		}
 
+		if (msg.ItemInstanceId == 0)
+		{
+			_log.LogWarning("[RemoteIntent] {Kind} refused: unbound item.", msg.Kind);
+			return;
+		}
+
 		var body = domains.Run.LocalBody;
 		if (body == null) // Unity object — ==
 		{
@@ -57,24 +64,14 @@ internal sealed class RemoteIntentApplier(GameAdapterDomains domains)
 			return;
 		}
 
-		var item = CarriedItemLocator.FindById(body, msg.ItemInstanceId);
-
-		// A ground item is not in any body — that is the point of the one-move hand-over: the receiving player's client picks up the WORLD object it
-		// already holds, so the game's own pickup runs here with its own guards, sound and puff. Resolving it through the scene (the same lookup
-		// `ItemApplication` uses to apply a world row) keeps this applier's rule intact: it acts on a real object, never on a stand-in.
-		if (item == null && msg.Kind == RemoteInventoryIntentKind.PickUpToSlot) // Unity objects — ==
+		// A forwarded ground give names the receiver. A bare slot gesture belongs to that body's inventory.
+		// SlotOf cannot distinguish them: the native method returns zero for an absent item.
+		var worldPickup = msg.Kind == RemoteInventoryIntentKind.PickUpToSlot && msg.TargetBodySteamId != 0;
+		var item = worldPickup ? ItemApplication.FindWorldItem(msg.ItemInstanceId) : CarriedItemLocator.FindById(body, msg.ItemInstanceId);
+		if (item == null || (worldPickup && (msg.TargetBodySteamId != msg.OwnerSteamId
+			|| !ItemWorldSync.IsStandaloneWorldItem(item) || !domains.Items.IsWorldItemRegistered(msg.ItemInstanceId))))
 		{
-			item = ItemApplication.FindWorldItem(msg.ItemInstanceId);
-			if (item != null) // Unity object — ==
-			{
-				_log.LogInformation("[RemoteIntent] PickUpToSlot resolved item {Item} from the WORLD (the giver's hand-over); the local body picks it up itself.",
-					msg.ItemInstanceId);
-			}
-		}
-
-		if (item == null) // Unity object — ==
-		{
-			_log.LogWarning("[RemoteIntent] {Kind} refused: item {Item} is not carried by the local body and is not a world item.",
+			_log.LogWarning("[RemoteIntent] {Kind} refused: item {Item} is no longer at the requested source.",
 				msg.Kind, msg.ItemInstanceId);
 			return;
 		}
@@ -140,10 +137,7 @@ internal sealed class RemoteIntentApplier(GameAdapterDomains domains)
 					ApplySwapSlots(body, item, msg.TargetSlotIndex);
 					break;
 				case RemoteInventoryIntentKind.PickUpToSlot:
-					// The destination is ONE value, read here and nowhere else: a message names either a body slot or a container, and the world
-					// hand-over used to lose the container half because this call passed only the slot (a ground item aimed at a teammate's trashbag
-					// landed in their body instead — user report, 2026-10-26). Passing both operands is what makes that impossible to lose again.
-					ApplyPickUpToSlot(body, item, msg.TargetSlotIndex, msg.TargetContainerInstanceId);
+					ApplyPickUpToSlot(body, item, msg);
 					break;
 				default:
 					_log.LogWarning("[RemoteIntent] {Kind} is not executable on the owner's body.", msg.Kind);
@@ -244,84 +238,57 @@ internal sealed class RemoteIntentApplier(GameAdapterDomains domains)
 	}
 
 	/// <summary>
-	/// R9's slot release on the owner's body, in the native order
-	/// (<c>PlayerCamera.cs:1614-1629</c>): the held item leaves its slot, the item
-	/// occupying the destination slot leaves its own when it is held, and then
-	/// <c>Body.PickUpItem(item, slot, false)</c> runs with the native guards — a
-	/// full container, a blocked slot or <c>onlyHoldInHands</c> is the native
-	/// refusal, never forced through. The step list itself is
-	/// <see cref="RemoteIntentSlotRelease"/>, which is covered without a scene.
+	/// Native slot release (1.0.2 PlayerCamera.cs:1767-1782). Only two direct slots of the same
+	/// body swap. A world hand-over can drop only the occupant the giver saw on release.
 	/// </summary>
-	private void ApplyPickUpToSlot(Body body, Item item, int targetSlot, ulong containerInstanceId)
+	private void ApplyPickUpToSlot(Body body, Item item, RemoteInventoryIntentMsg msg)
 	{
-		// The receiver's half of the giver's release must make the SAME noise as the native slot-to-slot move, which is none of its own: `Body.PickUpItem`
-		// plays `PlayBackpackSound` only when the item's parent is a container (`Body.cs:1393-1397`), and a native slot move has no container parent. An
-		// item that arrives through CUO still hangs inside whatever temporary container materialized it, so the native call played the cloth sound for a
-		// cross-player give — the user's report, 2026-10-25: "the give adds the container sound; only the slot-placement click should be there".
-		// Detaching first is the native ORDER (`UnloadItem` then place) and `Container.UnloadItem` plays nothing, so the receiver is silent and the
-		// giver's own release keeps its click.
-		if (item.TryGetParentContainer(out var parentContainer))
+		var world = msg.TargetBodySteamId != 0;
+		var targetSlot = msg.TargetSlotIndex;
+		if (msg.TargetContainerInstanceId != 0)
 		{
-			parentContainer.UnloadItem(item, null);
-		}
-
-		// A CONTAINER destination is the whole gesture when the release named one: the player dropped the item INTO a bag, and a bag is not a body slot.
-		// The one destination value decides here, so the container half can no longer be lost on the way (user report, 2026-10-26: a ground item aimed at
-		// a teammate's trashbag landed in their body, because only the slot operand was read).
-		if (containerInstanceId != 0)
-		{
-			_containers.MoveInto(body, item, containerInstanceId);
-			return;
-		}
-
-		// A WORLD item (the ground hand-over) is not held and no slot is emptied for it: the game's own pickup decides, with its own guards, its own
-		// sound and its own puff. Running the slot-release plan here would drop an occupant the player never aimed at, which is the invented-destination
-		// defect the ticket names, so the world case is answered by name instead.
-		if (body.SlotOf(item) < 0)
-		{
-			// The branch is worth one line before it decides: a world hand-over that the receiver
-			// already counts as body-held takes the slot-release path instead, and nothing else in the
-			// row says which branch ran (2026-11-28: the success line never printed in the batch shape).
-			_log.LogInformation("[RemoteIntent] hand-over entry: item {Item} slotOf {SlotOf} target {Slot} parent {Parent}.",
-				item.id, body.SlotOf(item), targetSlot,
-				item.transform.parent == null ? "(no parent)" : item.transform.parent.name);
-			if (targetSlot < 0 || targetSlot >= body.slots.Length)
+			if (world && msg.SlotSelection == 0 && msg.TargetItemInstanceId == 0)
 			{
-				_log.LogWarning("[RemoteIntent] hand-over refused: slot {Slot} is outside the local body ({Slots} slots).", targetSlot, body.slots.Length);
-				return;
-			}
-
-			// The hand-over is one move from the world to this destination (give-and-take.md), but the object still lies where the
-			// giver's drop left it — on a floor without support under the pair that can be metres away. The native pickup measures
-			// THAT ground position against the receiver's body, so a receiver standing beside the giver refused a hand-over both
-			// players could see (measured 2026-11-26: distance 93.1 for an item 96 units below the pair). Bring the object to the
-			// receiver first; the pickup's other native guards (slot bounds, holding, onlyHoldInHands) still decide, and a refusal
-			// puts the object back where it was so nothing is moved that did not leave the world.
-			var standingPosition = item.transform.position;
-			item.transform.position = body.transform.position;
-			body.PickUpItem(item, targetSlot, false);
-			if (body.GetItem(targetSlot) != item) // Unity objects — ==
-			{
-				item.transform.position = standingPosition;
-				_log.LogWarning("[RemoteIntent] hand-over refused by the game's own pickup: item {Item} did not go into slot {Slot} (the destination cannot take it).",
-					item.GetInstanceID(), targetSlot);
-			}
-			else
-			{
-				// The receiver's own follow table must stop treating this id as a world row once the
-				// object sits in a slot; the parent it lands under is the fact that decides it (2026-11-28:
-				// the guest replayed this pick-up, then ItemPositionFollow snapped the same id for seconds).
-				_log.LogInformation("[RemoteIntent] hand-over into slot {Slot}: item {Item} now sits under {Parent}.",
-					targetSlot, item.id, item.transform.parent == null ? "(no parent)" : item.transform.parent.name);
+				_containers.MoveInto(body, item, msg.TargetContainerInstanceId);
 			}
 
 			return;
 		}
 
-		var steps = RemoteIntentSlotRelease.Plan(body.slots.Length, targetSlot, body.HoldingItem(item), body.HoldingItem(targetSlot));
-		if (steps.Count == 0)
+		if (!IsValidSlot(body, targetSlot) || body.slots[targetSlot] == null)
 		{
 			_log.LogWarning("[RemoteIntent] slot release refused: slot {Slot} is outside the owner's body.", targetSlot);
+			return;
+		}
+
+		var slot = body.slots[targetSlot];
+		var occupant = body.GetItem(targetSlot);
+		var held = body.HoldingItem(item);
+		var occupied = body.HoldingItem(targetSlot);
+		var steps = PlanPickup(msg, body.slots.Length, held, occupied, occupant != null ? OperationTrace.IdOf(occupant) : 0, slot.canPickUp);
+		if (steps.Count == 0 || occupant == item || (occupied && occupant == null)
+			|| DragGiveTargetResolver.SlotRefusal(item, slot) is not null
+			|| (occupant != null && DragGiveTargetResolver.HasPriorityInteraction(body, item, occupant)))
+		{
+			_log.LogWarning("[RemoteIntent] pickup refused: slot {Slot} changed or cannot take item {Item}.", targetSlot, msg.ItemInstanceId);
+			return;
+		}
+
+		// The source may have fallen away in transit. Stage it at the receiver for the native reach check.
+		// A carried child stays in its bag until PickUpItem itself accepts it and calls UnloadItem.
+		var originalPosition = item.transform.position;
+		if (world)
+		{
+			item.transform.position = body.transform.position;
+		}
+
+		if (!body.DoPickupCheck(item, true))
+		{
+			if (world)
+			{
+				item.transform.position = originalPosition;
+			}
+
 			return;
 		}
 
@@ -350,12 +317,47 @@ internal sealed class RemoteIntentApplier(GameAdapterDomains domains)
 
 		if (body.GetItem(targetSlot) != item) // Unity objects — ==
 		{
+			if (world)
+			{
+				item.transform.position = originalPosition;
+			}
+
+			if (!held && occupant != null && !body.HoldingItem(targetSlot) && occupant.transform.parent == null)
+			{
+				body.PickUpItem(occupant, targetSlot, false);
+			}
+
 			_log.LogWarning("[RemoteIntent] slot release refused by the native rule: item {Item} did not land in slot {Slot} (slot not pickable, hand-only item, or the slot was taken).",
 				item.id, targetSlot);
 			return;
 		}
 
 		_log.LogInformation("[RemoteIntent] item {Item} now holds the owner's slot {Slot}.", item.id, targetSlot);
+	}
+
+	internal static IReadOnlyList<RemoteIntentStep> PlanPickup(RemoteInventoryIntentMsg msg, int slotCount,
+		bool held, bool occupied, ulong occupantId, bool canPickUp)
+	{
+		if (msg.ItemInstanceId == 0 || msg.TargetContainerInstanceId != 0)
+		{
+			return [];
+		}
+
+		if (msg.TargetBodySteamId != 0)
+		{
+			if (msg.TargetBodySteamId != msg.OwnerSteamId || held || occupied != (occupantId != 0)
+				|| occupantId == msg.ItemInstanceId || occupantId != msg.TargetItemInstanceId)
+			{
+				return [];
+			}
+		}
+		else if (msg.TargetItemInstanceId != 0)
+		{
+			return [];
+		}
+
+		// Only SwapSlots bypasses the native pickup gate. Every other plan could drop the old item first.
+		return canPickUp || (held && occupied) ? RemoteIntentSlotRelease.Plan(slotCount, msg.TargetSlotIndex, held, occupied) : [];
 	}
 
 	private static bool IsValidSlot(Body body, int slot) =>

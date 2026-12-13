@@ -16,50 +16,49 @@ or release without it, choose an amount in the native picker and confirm. `itemi
 
 ## What the game itself does
 
-The game's drag has three phases, and the classification lives in the release's **hit-test dispatch**, not in a table (`PlayerCamera.cs`):
+The game dispatches the drag in three phases. All line references below use `reversing/release-1.0.2/Assembly-CSharp/`.
 
 ```text
-GetKeyDown(iteminteract) -> HandleStartDragging      (PlayerCamera.cs:1357)
-GetKeyUp(iteminteract)   -> HandleReleaseDragging    (PlayerCamera.cs:1361)
-every frame              -> HandleWhileDragging      (PlayerCamera.cs:1363)
+GetKeyDown(iteminteract) -> HandleStartDragging      (PlayerCamera.cs:1509-1511)
+GetKeyUp(iteminteract)   -> HandleReleaseDragging    (PlayerCamera.cs:1513-1515)
+every frame              -> HandleWhileDragging      (PlayerCamera.cs:1517)
 ```
 
-**Drag start** decides only what is being dragged and mutates nothing: a hovered inventory label (`:1405`, `this.dragItem = itemLabel.refItem`), a
-hovered inventory button that passes its own overlap filter (`:1411`, `this.dragItem = invButton.GetItem()`), a world item (`:1437`), a player
-collider (which opens the radial instead), or a usable object in range (`:1449`).
+**Drag start** selects a hovered label (`:1561`, `this.dragItem = itemLabel.refItem`), an overlapping inventory button
+(`:1567`, `this.dragItem = invButton.GetItem()`) or a world item (`:1593`). A player collider opens the ring. A usable
+object in range receives `OnUse` (`:1596-1605`).
 
-**While dragging** two operations are CONTINUOUS, not release branches: the water container's drain over the drain object (every frame,
-`:1729`) and the favourite bind over an inventory button (`:1745`, which writes the HOVERED item's field, not the dragged one).
+**While dragging**, the water container drains over the drain object each frame (`:1892-1895`). The favourite bind writes
+the hovered item's field on key down (`:1908-1915`).
 
-**Release** walks the UI raycasts in order and stops at the first hit that answers "consumed": `DoPickupCheck(dragItem, false)` (`:1467`), then
-`TryPerformUIActions` (`:1500`) → `TryPerformInventoryAction` (`:1529`), `TryPerformRadialAction` (`:1636`), `TryPerformSpecialUIAction` (`:1654`),
-then the world fallbacks (`:1686`). Every branch:
+**Release** runs `DoPickupCheck(dragItem, false)` (`:1621`). `TryPerformUIActions` (`:1651-1666`) tests inventory,
+radial and special actions for each hit in order. Only an unconsumed release reaches `TryPerformWorldActions` (`:1626-1630`).
 
 | # | Native condition | Native call | Anchor |
 |---|---|---|---|
-| R1 | the hit's `InvButton` holds the dragged item | nothing — consumed | `:1536` |
-| R2 | hit item has a battery, dragged item has tag `tool` | `hitItem.battery.UnloadBattery(false)` | `:1543` |
-| R3 | hit item has a battery, dragged item has tag `battery` | `hitItem.battery.LoadBattery(dragItem)` | `:1548` |
-| R4 | hit item is a `Container` | `container.UnloadItem(dragItem, null)` then `container.LoadItem(dragItem)` | `:1567` |
-| R5 | hit item is a `Container`, `expanddesc` held, hit is not the dragged item | the same pair for every direct child that `CanHoldItem` | `:1585` |
-| R6 | `body.CanCombine(hitItem, dragItem)` | `body.CombineItems(hitItem, dragItem)` | `:1600` |
-| R7 | hit is a body slot, the item is wearable and not `wearableCanBeHeld` | native alert only, consumed | `:1609` |
-| R8 | hit is a body slot, both are held items | `body.SwapSlots(hitSlot, body.SlotOf(dragItem))` | `:1614` |
-| R9 | hit is a body slot, otherwise | `body.DropItem` / `PickUpItem(dragItem, hitSlot, false)` | `:1621` |
-| R10 | hit is tagged `RadialCenter`, the radial is open, the pointer is inside | `body.WearWearable` or `body.UseItem`, consumed | `:1640` |
-| R11 | hit carries a `WoundViewLimb` | `ApplyWoundItem` → `useLimbAction` / `ApplyToLimb` | `:1658`, `:739`, `:750` |
-| R12 | hit is tagged `TradeThing`, a trader is open | `currentTrader.GiveItem(dragItem)` | `:1661` |
-| R13 | hit is tagged `ContainerBack`, a container window is open | the container pair again | `:1666` |
-| R14 | hit is the craft button | `OpenCraftScreen()` + `SeeRecipesWithItem(dragItem)` | `:1673` |
-| W1 | nothing consumed, the item's parent is a `Container` | `container.UnloadItem(dragItem, null)` | `:1689` |
-| W2 | nothing consumed, held, wound view closed, pointer moved > 10 px | `body.DropItem(dragItem)` | `:1694` |
-| W3 | same, the item is worn by the body | `body.DropWearable(dragItem)` | `:1698` |
-| W4 | same, a world `Container` under the pointer, the item is not a container | the container pair | `:1704` |
+| R1 | the hit's `InvButton` holds the dragged item | consumed without a move | `:1687-1690` |
+| R2 | hit item has a battery, dragged item has tag `tool` | `item.battery.UnloadBattery(false)` | `:1696` |
+| R3 | hit item has a battery, dragged item has tag `battery` | `item.battery.LoadBattery(this.dragItem)` | `:1701` |
+| R4 | hit item is a `Container`, R5 does not apply | `container.UnloadItem(this.dragItem, null)` then `container.LoadItem(this.dragItem)` | `:1746-1748` |
+| R5 | hit item is a `Container`, `expanddesc` held, hit differs from the dragged item | unload and load every direct child that passes `CanHoldItem` | `:1708-1737` |
+| R6 | `this.body.CanCombine(item, this.dragItem)` | `this.body.CombineItems(item, this.dragItem)` | `:1753-1756` |
+| R7 | hit is a body slot, the wearable cannot be held | `alertpickupwearable`, consumed | `:1762-1765` |
+| R8 | the same character holds both items directly in body slots | `this.body.SwapSlots(invButton.slot, this.body.SlotOf(this.dragItem))` | `:1767-1770` |
+| R9 | any other body slot hit | drop the dragged item if held, drop the slot occupant if present, then `this.body.PickUpItem(this.dragItem, invButton.slot, false)` | `:1772-1783` |
+| R10 | hit is tagged `RadialCenter`, the radial is open, the pointer is inside | unless blocked, `WearWearable` and `UseItem` each run for their flag | `:1790-1809` |
+| R11 | hit carries a `WoundViewLimb` | `ApplyWoundItem` then `useLimbAction` or `ApplyToLimb` | `:1816`, `:886`, `:892` |
+| R12 | hit is tagged `TradeThing`, a trader is open | `currentTrader.GiveItem(dragItem)` | `:1821` |
+| R13 | hit is tagged `ContainerBack`, a container window is open | the container pair again | `:1826-1828` |
+| R14 | item customizer or craft button | `OpenItemCustomizer` or `SeeRecipesWithItem` after opening the craft screen if needed | `:1831-1843` |
+| W1 | the item's parent is a `Container` | `container.UnloadItem(this.dragItem, null)` | `:1854` |
+| W2 | directly held, wound view closed, pointer moved > 10 px | `this.body.DropItem(this.dragItem)` | `:1859` |
+| W3 | wearable on the body, pointer moved > 10 px | `this.body.DropWearable(this.dragItem)` | `:1863` |
+| W4 | a world `Container` under the pointer, the item is not a container | the container pair | `:1870-1871` |
 
-**The guards live inside the callees and read the local scene**, which is why the owner must execute: `Container.CanHoldItem` (weight and tag
-restriction, `Container.cs:110`), `Container.LoadItem` (refuses a nested container that still holds something, a container inside a container,
-itself, and requires `CanHoldItem` plus a distance below 10 units, `:116`), `Container.UnloadItem` (`:154`), `Body.DoPickupCheck` (`Body.cs:1356`),
-`Body.PickUpItem` (`:1388`, which also unloads the parent container and plays the backpack sound), `Body.SwapSlots` (`:1413`).
+**The owner executes the native guards.** `Container.cs:128-172` checks weight, tags, stacking and distance before
+loading. `Body.cs:1380-1422` checks direct slot children in `HoldingItem`. A child of a bag takes R9 even when the
+same character holds the bag. `DoPickupCheck` and `PickUpItem` (`:1435-1489`) check reach and slot compatibility
+before unloading the child. `SwapSlots` (`:1492-1508`) runs only for R8 and still respects `onlyHoldInHands`.
 
 **R6 with two liquid containers** in 1.0.2: `Body.cs:1344-1353` requires `waterContainerItem.SpaceLeft > 0f && it1.id != "craftingbottle"`.
 The quick branch calls `CombineLiquids` with the receiver's free space. Otherwise `LiquidTransfer.cs:19-39` displays `Mathf.RoundToInt(this.ml)`
@@ -83,9 +82,9 @@ each liquid to the receiver, unloads the receiver if it now exceeds the bag's li
   a CUO taxonomy and never a mirrored result. The members are the calls above: move into a container, take out of one, the container-children
   loop, pick up to a slot, swap slots, drop, drop a wearable, use, wear, combine, load a battery, unload a battery, drain (carrying the AMOUNT
   the frame removed, never the viewer's stack list), apply to a limb, hand to a trader (position-keyed, because the owner has no trader open).
-- **Two pairs are the same intent read from both ends.** The cross-player transfer has no single native call: `TransferToBody` is the native
-  release on the owner's side plus the native pickup on the destination side, and `GiveToBody` is the same pair read from the giver's end; the
-  host decides the item id first-writer-wins between them.
+- **A manual [give or take](give-and-take.md) follows R9 in both directions.** `GiveToBody` names the teammate's
+  slot and `TransferToBody` names the operator's slot. In either case the receiver alone drops the observed occupant
+  on an accepted replacement. No other slot is eligible. R1 through R7 still take priority over displacement.
 - **The unload/load pair on the SAME container is one move**; an unload with no matching load on its own container is a take into the world. The
   merge is per container on purpose: a take-out of one container followed by a move into a DIFFERENT one is two intents, because the native code
   never makes the take-out conditional on the second container accepting.
@@ -107,8 +106,8 @@ each liquid to the receiver, unloads the receiver if it now exceeds the bag's li
 - A full receiver or `craftingbottle` cannot receive a pour. A malformed amount, viewer-supplied contents or a generic combine request for
   two liquid containers fails admission. A busy pair, empty source, expired query or stale answer cannot change either bottle. The host logs
   expired and rejected answers; these do not produce a second message to the operator.
-- A world item released onto a displayed backpack keeps its named refusal (`give-and-take.md`): the hand-over is stated to name an item the giver
-  carries.
+- A ground give requires a world item known to the host. The receiver's `PickUpToSlot` uses the named slot and
+  observed occupant or the named container. An unknown item or a changed destination leaves both items in place.
 - A destination body that is neither the owner nor the requester is refused by the host with one logged line — that is how cross-player
   remote-to-remote handoff stays out of scope without becoming a silent no-op.
 
@@ -122,6 +121,9 @@ the three roles' boundaries are stated on `../model/item-custody.md`.
 
 The intent (the native call identity plus operands) and the authoritative result. The requester never mutates a display proxy, and the owner never
 executes an intent the session did not admit.
+
+For a cross-player slot release `TargetItemInstanceId` names the occupant at release, or zero for an empty slot.
+The [placement query and result](give-and-take.md#what-travels) carry that ID as `OccupantId` for a carried item.
 
 For a pour, the operator names the owner, source and receiver. `QuickTransferLiquid` carries zero as the amount; `TransferLiquid` carries
 the selection in mL. Only the queried owner supplies both pre-pour stack lists. The host matches the reply to the pending pair within two

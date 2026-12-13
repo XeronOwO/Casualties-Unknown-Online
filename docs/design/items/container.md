@@ -34,7 +34,12 @@ container, so it can be carried, dropped, given and looked inside while it holds
 - A container with something inside cannot be handed over as "just the container"; the design decides per item whether it
   may be emptied first or refused.
 - A view-only pack accepts no change in either direction.
-- **Taking a child into a slot updates both locations.** The accepted reading for release onto an occupied and an empty ring slot is "zero `[CharSync] divergence` on every client, the bag reading one child fewer on the owner's tree, the host's kernel record and the third client's proxy tree, with the child in the destination slot".
+- **Taking a child into a slot updates both locations.** The bag loses one child and the child takes the selected slot.
+  `Body.HoldingItem` checks only direct slots (`reversing/release-1.0.2/Assembly-CSharp/Body.cs:1380-1422`). A bag's
+  child therefore follows [R9](../mechanics/remote-inventory-entries.md) even on its own character. An ordinary occupant
+  drops to the ground on success. It never enters the source bag. A refused pickup leaves the child inside the bag.
+  The [container event record](../../backlog/done/container-content-event-gap-on-repick.md) reports "the bag reading one
+  child fewer on the owner's tree, the host's kernel record and the third client's proxy tree".
 - **The host tracks each child under its container.** A child stays there until a move commits. The previous defect was "Guest carried container contents periodically appear as world drops on the host view".
 - **Two departures in one frame both commit.** A pending report is never overwritten by a same-frame second one: the accepted reading is "its two departures register out of ONE frame and BOTH commit, BOTH children reach the host's world table" with no `InvalidTransition` in the session.
 - **A container move is reported as an event, not left to a snapshot.** The accepted record's shape is "the owner's client reporting the TARGET root's contents fact once per child and both viewers at zero divergence" — a viewer learns of a move from the event that carries it, because a snapshot alone would leave a stale child on one client.

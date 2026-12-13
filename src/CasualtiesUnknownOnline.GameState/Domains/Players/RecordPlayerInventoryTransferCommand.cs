@@ -17,4 +17,5 @@ public sealed record RecordPlayerInventoryTransferCommand(
 	ulong TargetParentItemId = 0,
 	PlayerInventoryDestination Destination = PlayerInventoryDestination.BodySlot,
 	bool ExactDestination = false,
-	bool Returned = false) : GameCommand(OperationId, Actor, RunEpoch, Authority, []);
+	bool Returned = false,
+	ulong OccupantId = 0) : GameCommand(OperationId, Actor, RunEpoch, Authority, []);

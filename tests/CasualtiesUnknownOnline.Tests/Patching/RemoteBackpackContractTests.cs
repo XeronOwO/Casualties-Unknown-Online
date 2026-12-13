@@ -89,8 +89,8 @@ public class RemoteBackpackContractTests
 		Assert.Equal(typeof(ulong), target.GetProperty("OwnerSteamId")?.PropertyType);
 		Assert.Equal(typeof(ulong), target.GetProperty("ContainerId")?.PropertyType);
 		Assert.Equal(typeof(int), target.GetProperty("TargetSlotIndex")?.PropertyType);
-		Assert.Equal(typeof(bool), target.GetProperty("Fits")?.PropertyType);
-		Assert.Equal(typeof(bool), target.GetProperty("Occupied")?.PropertyType);
+		Assert.Equal(typeof(ulong), target.GetProperty("OccupantId")?.PropertyType);
+		Assert.Equal(typeof(DragCueAction?), target.GetProperty("Refusal")?.PropertyType);
 
 		var notCarried = remoteBridge.GetMethod("ReportRemoteGestureNotCarried");
 		Assert.NotNull(notCarried);

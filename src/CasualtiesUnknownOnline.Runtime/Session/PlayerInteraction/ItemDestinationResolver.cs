@@ -6,9 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 
 /// <summary>
-/// Where a custody transfer's item lands in the RECEIVER's inventory: the slot the native release named, the first free one when that is taken, the candidate
-/// order of the ladder's container rungs, and the by-id lookup a container hand-over names. The rules are the receiving client's own answers, read against its
-/// snapshot; nothing here decides authority or chooses which rung to try.
+/// Checks a manual destination against a character snapshot and resolves automatic deliveries.
 /// </summary>
 /// <remarks>
 /// Its own type because these rules change for reasons the take ladder does not (a slot rule, an ordering, a substitution policy), and because the give path and
@@ -16,7 +14,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 /// </remarks>
 internal sealed class ItemDestinationResolver(ILogger log)
 {
-	/// <summary>The destination slot of a custody transfer: the slot the native release named when the recipient's own report shows it free, otherwise the first free slot, with the substitution logged — the item must never be lost to an unusable slot.</summary>
+	/// <summary>A created item prefers the requested slot and can use another free one.</summary>
 	internal int ResolveDestinationSlot(CharacterDataMsg target, ulong recipient, int requestedSlot, string logTag = "[Take]")
 	{
 		var count = target.SlotCount > 0 ? target.SlotCount : 3;
@@ -49,27 +47,32 @@ internal sealed class ItemDestinationResolver(ILogger log)
 		return fallback;
 	}
 
-	/// <summary>
-	/// The slot the receiving client ANSWERED, or -1 when it is no longer free. The give path never substitutes on its own: the host records the receiver's
-	/// resolution, and a destination that changed between the answer and the commit is refused before any custody moves, so the item stays with the giver.
-	/// </summary>
-	internal static int ExactDestinationSlot(CharacterDataMsg target, int answeredSlot)
+	/// <summary>Only a direct slot occupant can be displaced. A child shares its bag's slot number.</summary>
+	internal static bool MatchesSlot(CharacterDataMsg target, int slot, ulong occupantId)
 	{
 		var count = target.SlotCount > 0 ? target.SlotCount : 3;
-		if (answeredSlot < 0 || answeredSlot >= count)
+		if (!RemoteIntentSlotRelease.IsValidSlot(count, slot))
 		{
-			return -1;
+			return false;
 		}
 
+		var found = false;
 		foreach (var item in target.Items)
 		{
-			if (item.SlotIndex == answeredSlot)
+			if (item.SlotIndex != slot)
 			{
-				return -1;
+				continue;
 			}
+
+			if (found || occupantId == 0 || item.InstanceId != occupantId)
+			{
+				return false;
+			}
+
+			found = true;
 		}
 
-		return answeredSlot;
+		return found == (occupantId != 0);
 	}
 
 	/// <summary>
@@ -102,8 +105,12 @@ internal sealed class ItemDestinationResolver(ILogger log)
 	/// One item in a character snapshot, found by instance id anywhere in the tree — the destination of a container hand-over is named by id alone, and whether
 	/// that item really is a container is the RECEIVING client's native decision, not this snapshot's.
 	/// </summary>
-	internal static CharacterItemMsg? FindCarriedItem(List<CharacterItemMsg> items, ulong instanceId)
+	internal static CharacterItemMsg? FindCarriedItem(List<CharacterItemMsg> items, ulong instanceId) =>
+		FindCarriedItem(items, instanceId, out _);
+
+	internal static CharacterItemMsg? FindCarriedItem(List<CharacterItemMsg> items, ulong instanceId, out ulong parentId)
 	{
+		parentId = 0;
 		foreach (var item in items)
 		{
 			if (item.InstanceId == instanceId)
@@ -111,8 +118,9 @@ internal sealed class ItemDestinationResolver(ILogger log)
 				return item;
 			}
 
-			if (FindCarriedItem(item.Contents, instanceId) is { } nested)
+			if (FindCarriedItem(item.Contents, instanceId, out var parent) is { } nested)
 			{
+				parentId = parent != 0 ? parent : item.InstanceId;
 				return nested;
 			}
 		}

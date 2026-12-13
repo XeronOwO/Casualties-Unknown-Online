@@ -13,7 +13,7 @@ internal sealed class PermissivePlacementResolver : IRemotePlacementResolver
 {
 	internal static readonly PermissivePlacementResolver Instance = new();
 
-	public RemotePlacementResolution Resolve(CharacterItemMsg item, int requestedSlot, ulong requestedContainerInstanceId) =>
+	public RemotePlacementResolution Resolve(CharacterItemMsg item, int requestedSlot, ulong requestedContainerInstanceId, ulong occupantId, bool returning = false) =>
 		requestedContainerInstanceId != 0
 			? RemotePlacementResolution.IntoContainer(requestedContainerInstanceId)
 			: RemotePlacementResolution.ToSlot(requestedSlot);

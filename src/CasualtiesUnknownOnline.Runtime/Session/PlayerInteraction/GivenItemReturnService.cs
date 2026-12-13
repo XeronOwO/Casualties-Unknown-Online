@@ -1,118 +1,85 @@
+using CasualtiesUnknownOnline.GameState;
+using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.Players;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
-using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 
-/// <summary>
-/// The give's RETURN half (<c>done/placement-outcome-never-returns.md</c>): the receiving client answered a
-/// destination, the host committed it, and the receiver's own placement then did something else — it placed nothing,
-/// or placed the item somewhere other than the place the answer named. The receiver reports that outcome; this
-/// service moves the row back to the giver in both snapshots and publishes the return transfer, so the item ends
-/// where the user's 2026-10-22 ruling asks it to stay — with the giver. The return carries the
-/// <see cref="PlayerInventoryTransferMsg.Returned"/> flag, so the giver's client drops the item at its feet rather
-/// than destroying it when its own live body has no room.
-/// <para>
-/// Its own class rather than another arm of <see cref="PlayerInventoryTakeService"/>: the take core is the forward
-/// custody (validation, the two snapshots, the destination rungs) and it is already at its size limit, while this
-/// is one narrow reversal with its own failure answer. Both go through the kernel's transfer record, so a return
-/// is a transfer like any other and the two sides converge from it. The tree walking and the free-slot search are
-/// the take core's own helpers — one implementation of each, not a second copy.
-/// </para>
-/// </summary>
+/// <summary>Undo a committed release that the receiving body could no longer apply.</summary>
 internal sealed class GivenItemReturnService(
-	ISessionControl session,
-	IItemControl items,
-	PlayerCharacterAccess characters,
-	PlayerInventoryTakeService take,
-	PlayerInteractionResultAuthority resultAuthority,
-	ILogger log)
+	ISessionControl session, PlayerCharacterAccess characters, ItemKernelAuthority kernel, InventoryTransferSettlement settlement)
 {
-	private readonly ISessionControl _session = session;
-	private readonly IItemControl _items = items;
-	private readonly PlayerCharacterAccess _characters = characters;
-	private readonly PlayerInventoryTakeService _take = take;
-	private readonly PlayerInteractionResultAuthority _resultAuthority = resultAuthority;
-	private readonly ILogger _log = log;
+	internal sealed record ReturnAddress(int Slot, ulong ContainerId, CharacterItemMsg? Occupant);
 
-	/// <summary>
-	/// Host only: move one handed-over item back from the receiver to the giver and publish the return. A return
-	/// the host cannot make (the item is gone, or the giver has no free slot) is answered with its reason; the
-	/// caller logs it, and the return does not run. The item is never destroyed by this path: when the giver's
-	/// own body has no room, the return flag makes that client drop it at its feet.
-	/// </summary>
-	internal string? Return(ulong receiver, ulong giver, ulong itemId)
+	internal ReturnAddress Remember(RemoteInventoryIntentMsg msg)
 	{
-		if (_session.Role != SessionRole.Host || !_session.SessionActive)
+		var source = characters.GetCharacterData(msg.OwnerSteamId);
+		ulong parentId = 0;
+		var item = source is null ? null : ItemDestinationResolver.FindCarriedItem(source.Items, msg.ItemInstanceId, out parentId);
+		var occupant = msg.TargetItemInstanceId == 0 ? null : characters.GetCharacterData(msg.TargetBodySteamId)?.Items
+			.Find(i => i.InstanceId == msg.TargetItemInstanceId && i.SlotIndex == msg.TargetSlotIndex);
+		return new ReturnAddress(item?.SlotIndex ?? -1, parentId, occupant is null ? null : PlayerCharacterAccess.CloneItem(occupant));
+	}
+
+	internal string? Return(ulong receiver, ulong giver, ulong itemId, ReturnAddress origin)
+	{
+		if (session.Role != SessionRole.Host || !session.SessionActive)
 		{
 			return "the return is not a host action in this session.";
 		}
 
-		var fromData = _characters.GetCharacterData(receiver);
-		var toData = _characters.GetCharacterData(giver);
+		var fromData = characters.GetCharacterData(receiver);
+		var toData = characters.GetCharacterData(giver);
 		if (fromData is null || toData is null)
 		{
 			return "the return names a player the host no longer holds.";
 		}
 
-		var newFrom = PlayerCharacterAccess.CloneCharacter(fromData);
-		var newTo = PlayerCharacterAccess.CloneCharacter(toData);
-		if (!PlayerInventoryTakeService.TryFindAndRemove(newFrom.Items, itemId, out var item))
+		var from = PlayerCharacterAccess.CloneCharacter(fromData);
+		var to = PlayerCharacterAccess.CloneCharacter(toData);
+		if (!PlayerInventoryTakeService.TryFindAndRemove(from.Items, itemId, out var item))
 		{
 			return $"{receiver} no longer holds item {itemId}, so there is nothing to return.";
 		}
 
-		var slot = PlayerCharacterAccess.FirstEmptySlot(newTo);
-		if (slot < 0)
+		// The snapshot reserved the destination before the live pickup. A real drop or a newer slot
+		// report takes precedence over the occupant the operator saw at release.
+		if (origin.Occupant is { } old && ItemDestinationResolver.MatchesSlot(from, old.SlotIndex, 0)
+			&& ItemDestinationResolver.FindCarriedItem(from.Items, old.InstanceId) is null
+			&& kernel.FindItem(old.InstanceId) is { } row && row.Location == ItemLocation.Carried(new ActorId(receiver))
+			&& row.Data.SlotIndex == old.SlotIndex)
 		{
-			return $"{giver} has no free slot to return item {itemId} to.";
+			from.Items.Add(old);
 		}
 
-		var returned = PlayerCharacterAccess.CloneItem(item);
-		returned.SlotIndex = slot;
-		newTo.Items.Add(returned);
-
-		_characters.SaveCharacterData(receiver, newFrom);
-		_characters.SaveCharacterData(giver, newTo);
-
-		var ledger = PlayerCharacterAccess.CloneItem(returned);
-		if (receiver != _session.LocalSteamId)
+		var parent = origin.ContainerId == 0 ? null : ItemDestinationResolver.FindCarriedItem(to.Items, origin.ContainerId);
+		if (parent is not null)
 		{
-			_items.RemoveTransferredItem(receiver, itemId);
-		}
-
-		if (giver != _session.LocalSteamId)
-		{
-			_items.AdoptTransferredItem(giver, itemId, ledger);
+			item.SlotIndex = parent.SlotIndex;
+			parent.Contents.Add(item);
 		}
 		else
 		{
-			_take.CommitCarriedToHost(itemId, ledger);
+			item.SlotIndex = origin.ContainerId == 0 && ItemDestinationResolver.MatchesSlot(to, origin.Slot, 0)
+				? origin.Slot : PlayerCharacterAccess.FirstEmptySlot(to);
+			if (item.SlotIndex < 0)
+			{
+				return $"{giver} has no free slot to return item {itemId} to.";
+			}
+
+			to.Items.Add(item);
 		}
 
-		_log.LogWarning("[Placement] returned {ItemId} (id {InstanceId}) to {Giver}: {Receiver}'s placement did not match the row this host wrote.",
-			item.ItemId, itemId, giver, receiver);
-		PublishReturn(receiver, giver, returned);
-		return null;
-	}
-
-	private void PublishReturn(ulong receiver, ulong giver, CharacterItemMsg returned)
-	{
-		if (!_resultAuthority.TryRecordPlayerInventoryTransfer(
-			_session.LocalSteamId,
-			receiver,
-			giver,
-			PlayerInteractionKernelCodec.FromCharacterItem(returned),
-			targetParentItemId: 0,
-			PlayerInventoryDestination.BodySlot,
-			exactDestination: false,
-			returned: true,
-			out _,
-			out var rejection))
+		var transfer = new PlayerInventoryTransferMsg
 		{
-			_log.LogWarning("[Placement] kernel rejected the return {From} -> {To}: {Reason} ({Message}).",
-				receiver, giver, rejection!.Reason, rejection.Message);
-		}
+			FromSteamId = receiver,
+			ToSteamId = giver,
+			Item = item,
+			Returned = true,
+			TargetParentItemId = parent?.InstanceId ?? 0,
+			Destination = parent is null ? PlayerInventoryDestination.BodySlot : PlayerInventoryDestination.Container,
+		};
+		return settlement.TryCommit(transfer, from, to) ? null : "custody changed before the item could be returned.";
 	}
 }

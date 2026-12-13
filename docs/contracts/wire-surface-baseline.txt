@@ -868,6 +868,7 @@ member|PlayerInventoryTransferMsg|4|uint64|single
 member|PlayerInventoryTransferMsg|5|PlayerInventoryDestination|single
 member|PlayerInventoryTransferMsg|6|bool|single
 member|PlayerInventoryTransferMsg|7|bool|single
+member|PlayerInventoryTransferMsg|8|uint64|single
 member|PlayerItemActionOutcomeMsg|1|uint64|single
 member|PlayerItemActionOutcomeMsg|2|float|single
 member|PlayerItemActionOutcomeMsg|3|bool|single
@@ -924,6 +925,7 @@ member|PlayerPlacementQueryMsg|1|uint64|single
 member|PlayerPlacementQueryMsg|2|CharacterItemMsg|single
 member|PlayerPlacementQueryMsg|3|int32|single
 member|PlayerPlacementQueryMsg|4|uint64|single
+member|PlayerPlacementQueryMsg|5|uint64|single
 member|PlayerPushRequestMsg|1|uint64|single
 member|PlayerPushResultMsg|1|uint64|single
 member|PlayerPushResultMsg|2|uint64|single

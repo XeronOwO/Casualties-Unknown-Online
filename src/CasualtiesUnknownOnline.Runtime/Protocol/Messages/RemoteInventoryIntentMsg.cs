@@ -119,8 +119,8 @@ public sealed class RemoteInventoryIntentMsg
 	/// branch read for <see cref="RemoteInventoryIntentKind.CombineItems"/>
 	/// (<c>Body.CombineItems(target, item)</c>, where the target is the receiver)
 	/// and the receiving item of both liquid transfers and
-	/// <see cref="RemoteInventoryIntentKind.LoadBattery"/>. 0 when the kind takes
-	/// one item only.
+	/// <see cref="RemoteInventoryIntentKind.LoadBattery"/>. A cross-player slot release names the
+	/// occupant seen under the pointer. Zero requires an empty slot at every check.
 	/// </summary>
 	[ProtoMember(9)]
 	public ulong TargetItemInstanceId { get; set; }

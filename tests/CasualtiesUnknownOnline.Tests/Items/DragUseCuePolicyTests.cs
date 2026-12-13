@@ -13,18 +13,18 @@ public class DragUseCuePolicyTests
 	private const ulong Source = 48;
 
 	[Theory]
-	[InlineData(0, 0, true, DragCueAction.Give, true)]
-	[InlineData(0, 2, false, DragCueAction.HandOnly, false)]
-	[InlineData(27, -1, true, DragCueAction.Store, true)]
-	[InlineData(27, -1, false, DragCueAction.CannotStore, false)]
-	[InlineData(27, 0, true, DragCueAction.Unbound, false)]
-	[InlineData(0, -1, true, DragCueAction.Unbound, false)]
-	[InlineData(27, -2, true, DragCueAction.Unbound, false)]
-	[InlineData(48, -1, true, DragCueAction.Unbound, false)]
-	public void GiveRequiresOneFittingDestination(int container, int slot, bool fits, DragCueAction expected, bool canSend)
+	[InlineData(0, 0, 0, DragCueAction.Give, true)]
+	[InlineData(0, 2, 36, DragCueAction.Replace, true)]
+	[InlineData(27, -1, 0, DragCueAction.Store, true)]
+	[InlineData(27, -1, 36, DragCueAction.Unbound, false)]
+	[InlineData(27, 0, 0, DragCueAction.Unbound, false)]
+	[InlineData(0, -1, 0, DragCueAction.Unbound, false)]
+	[InlineData(0, 1, 48, DragCueAction.Unbound, false)]
+	[InlineData(48, -1, 0, DragCueAction.Unbound, false)]
+	public void GiveRequiresOneBoundDestination(int container, int slot, int occupant, DragCueAction expected, bool canSend)
 	{
-		var hit = new DragGiveTarget(Target, (ulong)container, slot, fits);
-		var cue = DragUseCuePolicy.Give(Target, false, Source, hit, world: true);
+		var hit = new DragGiveTarget(Target, (ulong)container, slot, (ulong)occupant);
+		var cue = DragUseCuePolicy.Give(Target, false, Source, hit);
 		Assert.Equal(expected, cue.Action);
 		Assert.Equal(canSend, cue.CanGive);
 		Assert.False(cue.CanUse);
@@ -34,29 +34,22 @@ public class DragUseCuePolicyTests
 	public void StaleProxyCannotGiveToThePreviousOwnerOrFallThroughToUse()
 	{
 		var hit = new DragGiveTarget(Target, ContainerId: 27);
-		var stale = DragUseCuePolicy.Give(Target + 1, false, Source, hit, false);
+		var stale = DragUseCuePolicy.Give(Target + 1, false, Source, hit);
 		Assert.Equal(Target + 1, stale.TargetSteamId);
 		Assert.Equal(DragCueAction.Unbound, stale.Action);
 		Assert.False(stale.CanGive);
 		Assert.False(stale.CanUse);
-		Assert.Equal(DragCueAction.Unbound, DragUseCuePolicy.Give(Target, false, 0, hit, false).Action);
-		Assert.Equal(DragCueAction.ReadOnly, DragUseCuePolicy.Give(Target, true, 0, hit, false).Action);
+		Assert.Equal(DragCueAction.Unbound, DragUseCuePolicy.Give(Target, false, 0, hit).Action);
+		Assert.Equal(DragCueAction.ReadOnly, DragUseCuePolicy.Give(Target, true, 0, hit).Action);
 	}
 
-	[Theory]
-	[InlineData(true, true, DragCueAction.Occupied)]
-	[InlineData(false, false, DragCueAction.HandOnly)]
-	public void OnlyACarriedItemMaySeekAnotherSlot(bool occupied, bool fits, DragCueAction groundRefusal)
+	[Fact]
+	public void ARefusedContainerCannotBecomeASlotReplacement()
 	{
-		var hit = new DragGiveTarget(Target, TargetSlotIndex: 0, Fits: fits, Occupied: occupied);
-		var carried = DragUseCuePolicy.Give(Target, false, Source, hit, world: false);
-		Assert.Equal(DragCueAction.FindFreeSlot, carried.Action);
-		Assert.True(carried.CanGive);
-		var ground = DragUseCuePolicy.Give(Target, false, Source, hit, world: true);
-		Assert.Equal(groundRefusal, ground.Action);
-		Assert.False(ground.CanGive);
-		var container = new DragGiveTarget(Target, ContainerId: 27, Fits: false);
-		Assert.False(DragUseCuePolicy.Give(Target, false, Source, container, false).CanGive);
+		var container = new DragGiveTarget(Target, ContainerId: 27, Refusal: DragCueAction.CannotStore);
+		var cue = DragUseCuePolicy.Give(Target, false, Source, container);
+		Assert.Equal(DragCueAction.CannotStore, cue.Action);
+		Assert.False(cue.CanGive);
 	}
 
 	[Theory]

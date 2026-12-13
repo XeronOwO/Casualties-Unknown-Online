@@ -169,4 +169,8 @@ public sealed class WirePlayerInteraction
 
 	[ProtoMember(31)]
 	public WireFleshRebuilderUse? FleshRebuilder { get; set; }
+
+	/// <summary>The transfer's destination slot occupant at release. Zero means an empty slot or no slot.</summary>
+	[ProtoMember(32)]
+	public ulong OccupantId { get; set; }
 }

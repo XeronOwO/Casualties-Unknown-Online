@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Patches;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using UnityEngine.EventSystems;
 
 namespace CasualtiesUnknownOnline.GameAdapter;
@@ -90,20 +91,22 @@ internal static class DragGiveTargetResolver
 		}
 
 		var focused = RemoteBackpackView.FocusedBody;
-		if (focused == null || button.slot >= focused.slots.Length)
+		if (focused == null || camera.body == null
+			|| (button.isBody && (button.slot >= focused.slots.Length || focused.slots[button.slot] == null)))
 		{
 			return new DragGiveTarget(0);
 		}
 
 		var item = button.GetItem();
+		var occupantId = RemoteDragProxyQuery.InstanceId(item);
 		if (item != null)
 		{
-			if (!RemoteDragProxyQuery.IsProxy(item) || RemoteDragProxyQuery.OwnerSteamId(item) != RemoteBackpackView.FocusedSteamId)
+			if (occupantId == 0 || !RemoteDragProxyQuery.IsProxy(item) || RemoteDragProxyQuery.OwnerSteamId(item) != RemoteBackpackView.FocusedSteamId)
 			{
 				return new DragGiveTarget(0);
 			}
 
-			if (item.TryGetComponent<Container>(out var bag))
+			if (item.TryGetComponent<Container>(out var bag) && !HasBatteryAction(dragItem, item))
 			{
 				return ContainerHit(dragItem, bag) with { Slot = button.transform };
 			}
@@ -111,11 +114,17 @@ internal static class DragGiveTargetResolver
 
 		if (button.isBody)
 		{
-			var fits = !dragItem.Stats.onlyHoldInHands || focused.slots[button.slot].isHand;
-			var occupied = item != null;
-			return new DragGiveTarget(RemoteBackpackView.FocusedSteamId, TargetSlotIndex: button.slot, Fits: fits, Occupied: occupied)
+			if (focused.HoldingItem(button.slot) != (item != null))
 			{
-				Slot = !occupied && fits ? button.transform : null,
+				return new DragGiveTarget(0);
+			}
+
+			var refusal = item != null && HasPriorityInteraction(camera.body, dragItem, item)
+				? DragCueAction.Unavailable
+				: SlotRefusal(dragItem, focused.slots[button.slot]);
+			return new DragGiveTarget(RemoteBackpackView.FocusedSteamId, TargetSlotIndex: button.slot, OccupantId: occupantId, Refusal: refusal)
+			{
+				Slot = button.transform,
 			};
 		}
 
@@ -124,6 +133,19 @@ internal static class DragGiveTargetResolver
 			? ContainerHit(dragItem, camera.currentContainer)
 			: new DragGiveTarget(0);
 	}
+
+	// TryPerformInventoryAction consumes these pairs before it can reach the slot swap/drop branch.
+	internal static bool HasPriorityInteraction(Body body, Item source, Item target) =>
+		HasBatteryAction(source, target) || target.TryGetComponent<Container>(out _) || body.CanCombine(target, source);
+
+	private static bool HasBatteryAction(Item source, Item target) =>
+		target.battery != null && (source.Stats.HasTag("tool") || source.Stats.HasTag("battery"));
+
+	internal static DragCueAction? SlotRefusal(Item item, InventorySlot slot) =>
+		SlotRefusal(item.Stats.wearable, item.Stats.wearableCanBeHeld, item.Stats.onlyHoldInHands, slot.isHand);
+
+	internal static DragCueAction? SlotRefusal(bool wearable, bool wearableCanBeHeld, bool handOnly, bool handSlot) =>
+		wearable && !wearableCanBeHeld ? DragCueAction.CannotHold : handOnly && !handSlot ? DragCueAction.HandOnly : null;
 
 	private static DragGiveTarget ContainerHit(Item dragItem, Container? container)
 	{
@@ -137,6 +159,7 @@ internal static class DragGiveTargetResolver
 		var fits = item != null && !item.TryGetParentContainer(out _)
 			&& (dragItem.container == null || dragItem.container.GetHoldingWeight() <= 0f)
 			&& container.CanHoldItem(dragItem);
-		return new DragGiveTarget(RemoteDragProxyQuery.OwnerSteamId(item), RemoteDragProxyQuery.InstanceId(item), Fits: fits);
+		return new DragGiveTarget(RemoteDragProxyQuery.OwnerSteamId(item), RemoteDragProxyQuery.InstanceId(item),
+			Refusal: fits ? null : DragCueAction.CannotStore);
 	}
 }

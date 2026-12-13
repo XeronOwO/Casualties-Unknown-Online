@@ -38,6 +38,7 @@ internal sealed partial class RemoteDragIntentCapture
 
 	private bool _heldItemDropped;
 	private bool _slotPickUpSeen;
+	private (int Slot, ulong ItemId)? _localSlotDrop;
 	private RemoteDragNoOp _noOp;
 	private RemoteDragWindowKind _kind;
 
@@ -87,6 +88,7 @@ internal sealed partial class RemoteDragIntentCapture
 		_containerMoves.Reset(draggedItemId, Refuse);
 		_heldItemDropped = false;
 		_slotPickUpSeen = false;
+		_localSlotDrop = null;
 		DraggedItemId = draggedItemId;
 		OwnerSteamId = ownerSteamId;
 		LocalSteamId = localSteamId;
@@ -139,7 +141,7 @@ internal sealed partial class RemoteDragIntentCapture
 	internal void CompleteWorldActions(ulong itemInstanceId, bool fromSlot, bool woundViewOpen, float pointerDistance)
 	{
 		if (!IsOpen || _kind != RemoteDragWindowKind.Release || itemInstanceId == 0 || itemInstanceId != DraggedItemId
-			|| _heldItemDropped || _containerMoves.HasCalls || _intents.Count != 0 || _refusals.Count != 0 || _noOp != RemoteDragNoOp.None)
+			|| _heldItemDropped || _localSlotDrop.HasValue || _containerMoves.HasCalls || _intents.Count != 0 || _refusals.Count != 0 || _noOp != RemoteDragNoOp.None)
 		{
 			return;
 		}
@@ -196,12 +198,31 @@ internal sealed partial class RemoteDragIntentCapture
 		Add(RemoteInventoryIntentKind.SwapSlots, itemInstanceId, 0, targetSlot, 0, -1);
 	}
 
-	/// <summary><c>Body.PickUpItem(item, slot, false)</c>: R9's slot release, on the owner's body or the requester's.</summary>
-	internal void CapturePickUp(ulong itemInstanceId, int targetSlot)
+	/// <summary>R9 calls DropItem(int) before PickUpItem for an occupied slot. Keep the local occupant in place until approval.</summary>
+	internal bool TryCaptureLocalSlotDrop(ulong draggedItemId, int slot, ulong? occupantId)
 	{
-		if (itemInstanceId != DraggedItemId)
+		if (!IsOpen || _kind != RemoteDragWindowKind.Release || DestinationIsOwnerBody || draggedItemId == 0
+			|| draggedItemId != DraggedItemId || _slotPickUpSeen || _heldItemDropped || _intents.Count != 0 || _containerMoves.HasCalls)
 		{
-			Refuse($"slot pick-up of item {itemInstanceId}, which is not the dragged proxy");
+			return false;
+		}
+
+		if (_localSlotDrop.HasValue || slot < 0 || occupantId is null or 0 || occupantId == DraggedItemId)
+		{
+			Refuse($"ambiguous or unbound local occupant in slot {slot}");
+			return true;
+		}
+
+		_localSlotDrop = (slot, occupantId.Value);
+		return true;
+	}
+
+	/// <summary>R9's slot release. A local occupant must still match the intercepted drop. Zero means empty, null means unresolved.</summary>
+	internal void CapturePickUp(ulong itemInstanceId, int targetSlot, ulong? localOccupantId = null)
+	{
+		if (itemInstanceId != DraggedItemId || _slotPickUpSeen)
+		{
+			Refuse($"unexpected slot pick-up of item {itemInstanceId}");
 			return;
 		}
 
@@ -212,7 +233,19 @@ internal sealed partial class RemoteDragIntentCapture
 			return;
 		}
 
-		Add(RemoteInventoryIntentKind.TransferToBody, itemInstanceId, 0, targetSlot, LocalSteamId, -1);
+		if (_refusals.Count != 0)
+		{
+			return;
+		}
+
+		var expected = _localSlotDrop ?? (Slot: targetSlot, ItemId: 0UL);
+		if (targetSlot < 0 || expected.Slot != targetSlot || expected.ItemId != localOccupantId || LocalSteamId == 0)
+		{
+			Refuse($"unresolved or changed transfer destination in local slot {targetSlot}");
+			return;
+		}
+
+		Add(RemoteInventoryIntentKind.TransferToBody, itemInstanceId, 0, targetSlot, LocalSteamId, -1, targetItemInstanceId: expected.ItemId);
 	}
 
 	/// <summary>
@@ -305,6 +338,7 @@ internal sealed partial class RemoteDragIntentCapture
 		_containerMoves.Reset(0, Refuse);
 		_heldItemDropped = false;
 		_slotPickUpSeen = false;
+		_localSlotDrop = null;
 		_noOp = RemoteDragNoOp.None;
 		IsOpen = false;
 		DraggedItemId = 0;
@@ -317,6 +351,10 @@ internal sealed partial class RemoteDragIntentCapture
 	private void AppendReleaseIntents()
 	{
 		_containerMoves.AppendIntents(_intents);
+		if (_localSlotDrop is { } pending && !_slotPickUpSeen && _refusals.Count == 0)
+		{
+			Refuse($"no pick-up followed the intercepted drop in local slot {pending.Slot}");
+		}
 
 		if (_heldItemDropped && !_slotPickUpSeen && _intents.Count == 0 && _refusals.Count == 0)
 		{

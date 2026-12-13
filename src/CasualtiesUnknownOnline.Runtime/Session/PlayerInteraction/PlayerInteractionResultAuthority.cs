@@ -26,7 +26,8 @@ internal sealed class PlayerInteractionResultAuthority(ItemKernelAuthority kerne
 		bool exactDestination,
 		bool returned,
 		out CommittedBatch? batch,
-		out Rejection? rejection) =>
+		out Rejection? rejection,
+		ulong occupantId = 0) =>
 		TryExecute(
 			new RecordPlayerInventoryTransferCommand(
 				_kernelAuthority.NextOperationId(),
@@ -39,7 +40,8 @@ internal sealed class PlayerInteractionResultAuthority(ItemKernelAuthority kerne
 				targetParentItemId,
 				destination,
 				exactDestination,
-				returned),
+				returned,
+				occupantId),
 			actor,
 			"record-player-inventory-transfer",
 			out batch,

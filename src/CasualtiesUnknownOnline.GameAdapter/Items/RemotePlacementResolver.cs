@@ -9,8 +9,8 @@ using Object = UnityEngine.Object;
 namespace CasualtiesUnknownOnline.GameAdapter.Items;
 
 /// <summary>
-/// The receiving client's own placement answer, asked BEFORE the item exists here: a free body slot by the
-/// game's own pickup gate (<see cref="LocalBodyPlacement.WouldAccept"/>), or a container's own rules
+/// The receiving client's own placement answer, asked before the item exists here. A manual release
+/// names one body slot and its occupant (<see cref="CanPlaceInSlot"/>), or a container's own rules
 /// (<c>Container.CanHoldItem</c> plus the two refusals <c>Container.LoadItem</c> adds after it: an item that is
 /// itself a container with holdings, and a destination container that is itself nested). It is the answer the
 /// give's custody waits for, so it mirrors the placement's own sequence — the probe carries the item's real
@@ -31,7 +31,26 @@ namespace CasualtiesUnknownOnline.GameAdapter.Items;
 /// </summary>
 internal sealed class RemotePlacementResolver(ILogger<RemotePlacementResolver> log) : IRemotePlacementResolver
 {
-	public RemotePlacementResolution Resolve(CharacterItemMsg item, int requestedSlot, ulong requestedContainerInstanceId)
+	internal static bool CanPlaceInSlot(Body body, Item item, int slot, ulong occupantId)
+	{
+		if (slot < 0 || slot >= body.slots.Length || body.slots[slot] == null || !body.slots[slot].canPickUp
+			|| DragGiveTargetResolver.SlotRefusal(item, body.slots[slot]) is not null)
+		{
+			return false;
+		}
+
+		if (!body.HoldingItem(slot))
+		{
+			return occupantId == 0;
+		}
+
+		var occupant = body.GetItem(slot);
+		return occupantId != 0 && occupant != null && OperationTrace.IdOf(occupant) == occupantId
+			&& !DragGiveTargetResolver.HasPriorityInteraction(body, item, occupant);
+	}
+
+	public RemotePlacementResolution Resolve(CharacterItemMsg item, int requestedSlot, ulong requestedContainerInstanceId,
+		ulong occupantId, bool returning = false)
 	{
 		var body = PlayerCamera.main != null ? PlayerCamera.main.body : null; // Unity object — ==
 		if (body == null) // Unity object — ==
@@ -60,6 +79,11 @@ internal sealed class RemotePlacementResolver(ILogger<RemotePlacementResolver> l
 
 			if (requestedContainerInstanceId != 0)
 			{
+				if (occupantId != 0)
+				{
+					return RemotePlacementResolution.Refused("a container destination cannot displace a slot occupant.");
+				}
+
 				var parent = CarriedItemLocator.FindById(body, requestedContainerInstanceId);
 				var container = parent == null ? null : parent.GetComponent<Container>(); // Unity objects — ==
 				if (container == null) // Unity object — ==
@@ -87,6 +111,13 @@ internal sealed class RemotePlacementResolver(ILogger<RemotePlacementResolver> l
 				}
 
 				return RemotePlacementResolution.IntoContainer(requestedContainerInstanceId);
+			}
+
+			if (!returning)
+			{
+				return CanPlaceInSlot(body, probe, requestedSlot, occupantId)
+					? RemotePlacementResolution.ToSlot(requestedSlot)
+					: RemotePlacementResolution.Refused($"slot {requestedSlot} changed or cannot accept {item.ItemId}.");
 			}
 
 			var slot = LocalBodyPlacement.FirstAcceptingSlot(body, probe, requestedSlot);

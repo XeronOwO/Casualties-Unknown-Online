@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.GameAdapter;
 
 /// <summary>
-/// Puts an already-materialized item into a slot THIS body accepts, verifying every attempt by
+/// Places unaddressed deliveries, returns and restored items, verifying every attempt by
 /// reading the slot back: the game's own placement refuses a native <c>onlyHoldInHands</c> item
 /// outside a hand slot EVEN with <c>force</c> (Body.cs:1390), so a placement that trusts the call can
 /// log a slot the item never entered. The item's own requested slot is a preference; every other
@@ -33,10 +33,7 @@ internal static class LocalBodyPlacement
 		TryPlaceInBodySlot(body, item, placed, log, source, out placedSlot);
 
 	/// <summary>
-	/// The first slot this body WOULD accept the item in, the requested one first — asked without placing
-	/// anything. The give's placement answer runs before the item exists on this client, and the host records
-	/// what this returns, so the answer and the placement must be the same rule: <see cref="WouldAccept"/> is
-	/// that rule, and the placement loop below builds its candidates from it.
+	/// A failed delivery returning to its sender can use a free slot if its original one is now taken.
 	/// </summary>
 	internal static int FirstAcceptingSlot(Body body, Item probe, int requestedSlot)
 	{

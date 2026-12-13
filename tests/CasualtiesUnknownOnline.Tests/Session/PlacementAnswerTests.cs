@@ -32,20 +32,15 @@ public class PlacementAnswerTests
 
 		internal int Calls { get; private set; }
 
-		public RemotePlacementResolution Resolve(CharacterItemMsg item, int requestedSlot, ulong requestedContainerInstanceId)
+		public RemotePlacementResolution Resolve(CharacterItemMsg item, int requestedSlot, ulong requestedContainerInstanceId, ulong occupantId, bool returning = false)
 		{
 			Calls++;
 			return Resolution;
 		}
 	}
 
-	/// <summary>
-	/// The host gives one of its own items to a guest. The guest's answer names a DIFFERENT slot than the release
-	/// did (a substitution the receiving rules made), and the host's row must state the answered slot: the defect
-	/// the ticket was filed for was the host recording its own pick instead.
-	/// </summary>
 	[Fact]
-	public void TheAnsweredSlot_IsTheSlotTheHostRecords()
+	public void AReceiverCannotRedirectAManualReleaseToAnotherEmptySlot()
 	{
 		var resolver = new FixedPlacementResolver { Resolution = RemotePlacementResolution.ToSlot(2) };
 		var (host, guest, received) = CreateSession(s => s.AddSingleton<IRemotePlacementResolver>(resolver));
@@ -54,12 +49,13 @@ public class PlacementAnswerTests
 		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true));
 
 		host.Services.GetRequiredService<IPlayerInteractionControl>()
-			.SendRemoteInventoryIntent(Give(HostId, 42, GuestId));
+			.SendRemoteInventoryIntent(Give(HostId, 42, GuestId, slot: 0));
 
 		Assert.Equal(1, resolver.Calls);
 		Assert.Contains(received, r => r.Msg == NetMsg.PlayerPlacementQuery);
-		Assert.DoesNotContain(characters.GetHostCharacterData()!.Items, i => i.InstanceId == 42);
-		Assert.Contains(characters.GetSavedCharacter(GuestId)!.Items, i => i.InstanceId == 42 && i.SlotIndex == 2);
+		Assert.Contains(characters.GetHostCharacterData()!.Items, i => i.InstanceId == 42);
+		Assert.Empty(characters.GetSavedCharacter(GuestId)!.Items);
+		Assert.Empty(TransferResults(received));
 	}
 
 	/// <summary>
@@ -406,6 +402,24 @@ public class PlacementAnswerTests
 		Assert.True(line.Length < 400, $"the host's line kept {line.Length} characters of a member-authored reason");
 	}
 
+	[Theory]
+	[InlineData(0UL)]
+	[InlineData(ulong.MaxValue)]
+	public void TransferToFirstHand_PreservesTheReleaseOccupantAcrossTheKernelWire(ulong occupantId)
+	{
+		var (host, _, received) = CreateSession();
+		var authority = new PlayerInteractionResultAuthority(host.Services.GetRequiredService<ItemKernelAuthority>());
+		var item = PlayerInteractionKernelCodec.FromCharacterItem(Item(42, slot: 0));
+
+		Assert.True(authority.TryRecordPlayerInventoryTransfer(HostId, HostId, GuestId, item,
+			0, PlayerInventoryDestination.BodySlot, true, false, out _, out _, occupantId));
+
+		var transfer = TransferResult(received);
+		Assert.Equal(0, transfer.Item!.SlotIndex);
+		Assert.Equal(42UL, transfer.Item.InstanceId);
+		Assert.Equal(occupantId, transfer.OccupantId);
+	}
+
 	[Fact]
 	public void WorldDrop_ProjectsTheLabelAndSwatchToTheRecipient()
 	{
@@ -422,6 +436,7 @@ public class PlacementAnswerTests
 
 		Assert.NotNull(drop);
 		Assert.Equal(PlayerInventoryDestination.Drop, drop.Destination);
+		Assert.Equal(0UL, drop.OccupantId);
 		Assert.Equal(42UL, drop.Item!.InstanceId);
 		Assert.Equal("Reserve", drop.Item.Label);
 		Assert.Equal(7, drop.Item.ColorSwatch);
@@ -455,7 +470,7 @@ public class PlacementAnswerTests
 	}
 
 	/// <summary>One give intent as the giver's own release produces it: an owner, the item, the destination body and one operand.</summary>
-	private static RemoteInventoryIntentMsg Give(ulong owner, ulong itemId, ulong receiver, int slot = 0, ulong container = 0) => new()
+	private static RemoteInventoryIntentMsg Give(ulong owner, ulong itemId, ulong receiver, int slot = 2, ulong container = 0) => new()
 	{
 		Kind = RemoteInventoryIntentKind.GiveToBody,
 		OwnerSteamId = owner,

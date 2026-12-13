@@ -134,8 +134,9 @@ public sealed class PlayerInteractionService : IPlayerInteractionControl, ISessi
 
 		var access = new PlayerCharacterAccess(session, characters);
 		var resultAuthority = new PlayerInteractionResultAuthority(kernelAuthority);
-		_take = new PlayerInventoryTakeService(session, sender, access, items, hostRules, visibility, kernelAuthority, resultAuthority, itemContainerFit, log);
-		var givenReturn = new GivenItemReturnService(session, items, access, _take, resultAuthority, log);
+		var settlement = new InventoryTransferSettlement(session, kernelAuthority, characterStore, items);
+		_take = new PlayerInventoryTakeService(session, sender, access, items, hostRules, visibility, kernelAuthority, resultAuthority, settlement, itemContainerFit, log);
+		var givenReturn = new GivenItemReturnService(session, access, kernelAuthority, settlement);
 		_placement = new RemotePlacementService(session, sender, _take, givenReturn, placementResolver, time, log);
 		session.SessionEnded += ResetSessionState;
 		_give = new PlayerItemGiveService(session, sender, _take, itemCreation, itemStateLanguage, memberCommandRules, localization, log);

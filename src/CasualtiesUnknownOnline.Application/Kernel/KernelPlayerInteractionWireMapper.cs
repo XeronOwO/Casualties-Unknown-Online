@@ -27,6 +27,7 @@ public static class KernelPlayerInteractionWireMapper
 			Destination = (int)e.Destination,
 			ExactDestination = e.ExactDestination,
 			Returned = e.Returned,
+			OccupantId = e.OccupantId,
 		};
 
 	public static WirePlayerInteraction ToWire(PlayerHealResultEvent e) =>
@@ -99,7 +100,8 @@ public static class KernelPlayerInteractionWireMapper
 				? (PlayerInventoryDestination)p.Destination
 				: PlayerInventoryDestination.BodySlot,
 			p.ExactDestination,
-			p.Returned);
+			p.Returned,
+			p.OccupantId);
 
 	public static PlayerHealResultEvent FromWireHealResult(WirePlayerInteraction p) =>
 		new(

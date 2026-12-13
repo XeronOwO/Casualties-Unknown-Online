@@ -10,6 +10,8 @@ namespace CasualtiesUnknownOnline.GameState.Domains.Players;
 /// drop) instead of choosing one of its own. <see cref="ExactDestination"/> marks the destination as the
 /// ANSWERED one (the give's receiver resolved it), so the receiving client may not substitute another slot or
 /// container: it reports the failure and the host returns the row.
+/// <see cref="OccupantId"/> identifies the item in the destination slot at release, or zero for an empty slot
+/// or a transfer without a slot.
 /// </summary>
 public sealed record PlayerInventoryTransferEvent(
 	ulong FromSteamId,
@@ -18,4 +20,5 @@ public sealed record PlayerInventoryTransferEvent(
 	ulong TargetParentItemId = 0,
 	PlayerInventoryDestination Destination = PlayerInventoryDestination.BodySlot,
 	bool ExactDestination = false,
-	bool Returned = false) : PlayerEvent;
+	bool Returned = false,
+	ulong OccupantId = 0) : PlayerEvent;

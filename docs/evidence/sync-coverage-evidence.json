@@ -4036,9 +4036,9 @@
 
       "row": "P7",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerInventoryTakeService.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/InventoryTransferSettlement.cs",
 
-      "quote": "_items.AdoptTransferredItem(to, itemId, ledger);"
+      "quote": "items.RegisterTransferredItem(to, id, ledger);"
 
     },
 
@@ -4326,7 +4326,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerRemoteInventoryIntentService.cs",
 
-      "quote": "_take.HandleRemoteBackpackTransferToBody(requester, owner, msg.ItemInstanceId, msg.TargetSlotIndex);"
+      "quote": "return _placement.BeginGive(requester, msg, original);"
 
     },
 
@@ -8680,9 +8680,9 @@
 
       "row": "P7",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerInventoryTakeService.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/InventoryTransferSettlement.cs",
 
-      "quote": "_characters.SaveCharacterData(from, newSource);"
+      "quote": "store.StoreCommittedCharacter(from, source);"
 
     },
 
@@ -13591,7 +13591,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/RemotePlacementService.cs",
 
-      "quote": "_sender.Send(receiver, NetMsg.PlayerPlacementQuery, new PlayerPlacementQueryMsg"
+      "quote": "_sender.TrySend(receiver, NetMsg.PlayerPlacementQuery, new PlayerPlacementQueryMsg"
 
     },
 
@@ -13627,7 +13627,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerInventoryTakeService.cs",
 
-      "quote": "ExactDestinationSlot(target, requestedSlot)"
+      "quote": "ItemDestinationResolver.MatchesSlot(target, requestedSlot, occupantId)"
 
     },
 

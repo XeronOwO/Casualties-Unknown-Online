@@ -201,6 +201,16 @@ internal sealed class PlayerRemoteInventoryIntentService(
 			return false;
 		}
 
+		var transfer = msg.Kind is RemoteInventoryIntentKind.GiveToBody or RemoteInventoryIntentKind.TransferToBody;
+		if (transfer && (msg.TargetItemInstanceId == msg.ItemInstanceId
+			|| (msg.TargetSlotIndex < 0 && msg.TargetItemInstanceId != 0)
+			|| (msg.TargetSlotIndex >= 0 && (_characters.GetCharacterData(msg.TargetBodySteamId) is not { } destination
+				|| !ItemDestinationResolver.MatchesSlot(destination, msg.TargetSlotIndex, msg.TargetItemInstanceId)))))
+		{
+			Refuse(msg, requester, "the destination slot or its occupant changed before release.");
+			return false;
+		}
+
 		// The ownership fact, not the inventory contents: the item must still be
 		// reported as one of the owner's carried items. Where it sits inside that
 		// tree is the owner's business, and the owner's native guard re-reads the
@@ -214,6 +224,11 @@ internal sealed class PlayerRemoteInventoryIntentService(
 			// payload on the wire, and the row moves once (World → Carried(receiver)) from the receiver's own pickup report.
 			if (msg.Kind == RemoteInventoryIntentKind.GiveToBody && _take.IsWorldItem(msg.ItemInstanceId))
 			{
+				if (!_arbitration.TryAdmit(requester, msg.ItemInstanceId, _time.NowMs, out _, msg.TargetItemInstanceId))
+				{
+					return false;
+				}
+
 				ForwardWorldPickupToDestination(msg);
 				return true;
 			}
@@ -235,7 +250,7 @@ internal sealed class PlayerRemoteInventoryIntentService(
 			return false;
 		}
 
-		if (!_arbitration.TryAdmit(requester, msg.ItemInstanceId, _time.NowMs, out var holder, pour ? msg.TargetItemInstanceId : 0))
+		if (!_arbitration.TryAdmit(requester, msg.ItemInstanceId, _time.NowMs, out var holder, pour || transfer ? msg.TargetItemInstanceId : 0))
 		{
 			// A competing continuous intent would write this line on every frame it is
 			// held, so it keeps the frequency rule too: Debug for a continuous kind,
@@ -271,25 +286,13 @@ internal sealed class PlayerRemoteInventoryIntentService(
 
 		switch (msg.Kind)
 		{
-			// The two intents with no single native call behind them keep their
-			// landed host-authoritative paths: the cross-player custody transfer
-			// moves the item fact between the two character snapshots and tells
-			// both participants to apply their half, and the limb application
-			// consumes the owner's item for the requester's own body.
+			case RemoteInventoryIntentKind.TransferToBody when msg.TargetSlotIndex < 0:
+				_take.HandleRemoteBackpackTake(requester, owner, msg.ItemInstanceId);
+				break;
+			// Both manual directions ask the receiving body to confirm the exact release.
 			case RemoteInventoryIntentKind.TransferToBody:
-				_take.HandleRemoteBackpackTransferToBody(requester, owner, msg.ItemInstanceId, msg.TargetSlotIndex);
-				break;
-
-			// The same custody transfer read the other way round: the item belongs to the REQUESTER, who is giving
-			// it away, and the destination body is the other player's. It runs the identical host path with the two
-			// ends swapped, so both directions of one hand-over agree about custody by construction.
-			// The give direction is answered before custody moves (the user's 2026-10-22 ruling): the receiving
-			// client resolves the placement with its own rules and the host commits the destination THAT client
-			// named, so an item the destination cannot take never leaves the giver. The placement service owns
-			// the question, the answer and the refusal; this service has already validated everything it can.
 			case RemoteInventoryIntentKind.GiveToBody:
-				_placement.BeginGive(requester, msg, original);
-				break;
+				return _placement.BeginGive(requester, msg, original);
 			case RemoteInventoryIntentKind.ApplyToLimb:
 				_itemUse.HandleRemoteHeldItemUse(requester, owner, msg.ItemInstanceId, msg.TargetLimbIndex, msg.Amount);
 				break;
@@ -361,7 +364,8 @@ internal sealed class PlayerRemoteInventoryIntentService(
 			case RemoteInventoryIntentKind.PickUpToSlot:
 			case RemoteInventoryIntentKind.SwapSlots:
 				var slotCount = owner.SlotCount > 0 ? owner.SlotCount : 3;
-				if (msg.TargetSlotIndex < 0 || msg.TargetSlotIndex >= slotCount)
+				if (msg.TargetSlotIndex < 0 || msg.TargetSlotIndex >= slotCount || msg.TargetBodySteamId != 0
+					|| msg.TargetItemInstanceId != 0 || msg.TargetContainerInstanceId != 0)
 				{
 					refusal = $"target slot {msg.TargetSlotIndex} is outside the {slotCount}-slot inventory of the owner.";
 					return false;
@@ -379,7 +383,7 @@ internal sealed class PlayerRemoteInventoryIntentService(
 					return false;
 				}
 
-				if (msg.TargetSlotIndex < -1)
+				if (msg.TargetSlotIndex < -1 || msg.TargetContainerInstanceId != 0)
 				{
 					refusal = $"invalid destination slot {msg.TargetSlotIndex}.";
 					return false;
@@ -497,6 +501,7 @@ internal sealed class PlayerRemoteInventoryIntentService(
 			ItemInstanceId = msg.ItemInstanceId,
 			TargetSlotIndex = msg.TargetSlotIndex,
 			TargetContainerInstanceId = msg.TargetContainerInstanceId,
+			TargetItemInstanceId = msg.TargetItemInstanceId,
 			TargetBodySteamId = destination,
 		};
 

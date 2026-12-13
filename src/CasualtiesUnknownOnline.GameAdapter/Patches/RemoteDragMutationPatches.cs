@@ -140,7 +140,7 @@ internal static class RemoteDragMutationPatches
 	[HarmonyPatch(typeof(Body), "PickUpItem")]
 	internal static class RemoteDragBodyPickUpPatch
 	{
-		private static bool Prefix(Item item, int slot)
+		private static bool Prefix(Body __instance, Item item, int slot)
 		{
 			var window = RemoteDragIntentWindow.Current;
 			if (!window.IsOpen || !RemoteDragProxyQuery.IsProxy(item))
@@ -148,9 +148,34 @@ internal static class RemoteDragMutationPatches
 				return true;
 			}
 
-			window.CapturePickUp(RemoteDragProxyQuery.InstanceId(item), slot);
+			if (!window.DestinationIsOwnerBody && (!CaptureScopeGuard.IsLocalAction()
+				|| !CaptureScopeGuard.IsLocalPlayerBody(__instance) || item != PlayerCamera.main.dragItem))
+			{
+				window.Refuse($"proxy pick-up outside the local release in slot {slot}");
+				return false;
+			}
+
+			window.CapturePickUp(RemoteDragProxyQuery.InstanceId(item), slot, window.DestinationIsOwnerBody ? null : LocalOccupantId(__instance, slot));
 			return false;
 		}
+	}
+
+	// HoldingItem(slot) only counts children. A child without a live bound item cannot stand for an empty slot.
+	private static ulong? LocalOccupantId(Body body, int slot)
+	{
+		if (slot < 0 || slot >= body.slots.Length || body.slots[slot] == null)
+		{
+			return null;
+		}
+
+		if (!body.HoldingItem(slot))
+		{
+			return 0;
+		}
+
+		var occupant = body.GetItem(slot);
+		var id = occupant != null && !RemoteDragProxyQuery.IsProxy(occupant) ? OperationTrace.IdOf(occupant) : 0;
+		return id == 0 ? null : id;
 	}
 
 	/// <summary>
@@ -202,18 +227,33 @@ internal static class RemoteDragMutationPatches
 	}
 
 	/// <summary>
-	/// <c>Body.DropItem(int)</c> inside the release window with the ring on the
-	/// owner's body: R9's occupying-slot step, resolved against the body the ring
-	/// shows. The intent's owner-side execution performs it there, so the call is
-	/// absorbed instead of dropping an item of the requester's own body.
+	/// The owner handles R9 on its own ring. Back on the viewer's ring the local drop
+	/// and the following proxy pick-up identify one transfer to an occupied slot.
 	/// </summary>
 	[HarmonyPatch(typeof(Body), "DropItem", [typeof(int)])]
 	internal static class RemoteDragBodyDropSlotPatch
 	{
-		private static bool Prefix()
+		private static bool Prefix(Body __instance, int slot)
 		{
 			var window = RemoteDragIntentWindow.Current;
-			return !(window.IsOpen && window.DestinationIsOwnerBody);
+			if (!window.IsOpen)
+			{
+				return true;
+			}
+
+			if (window.DestinationIsOwnerBody)
+			{
+				return false;
+			}
+
+			if (!CaptureScopeGuard.IsLocalAction() || !CaptureScopeGuard.IsLocalPlayerBody(__instance))
+			{
+				return true;
+			}
+
+			var dragged = PlayerCamera.main.dragItem;
+			return !RemoteDragProxyQuery.IsProxy(dragged)
+				|| !window.TryCaptureLocalSlotDrop(RemoteDragProxyQuery.InstanceId(dragged), slot, LocalOccupantId(__instance, slot));
 		}
 	}
 

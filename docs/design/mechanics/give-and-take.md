@@ -4,65 +4,63 @@ Handing an item to a teammate, and taking one from their displayed backpack.
 
 ## What the player does
 
-Opens a teammate's backpack by dragging an item onto them (or through the member menu), then either releases an item of
-their own over a slot or a container inside that pack (a GIVE), or drags an item out of the pack into their own inventory
-(a TAKE). The player expects the item to change hands exactly once: it leaves the giver's inventory and appears in the
-receiver's, in the place the player aimed at, with the container it was aimed inside if it was aimed inside one.
+Open a teammate's backpack through the member menu or by dragging an item over them. To **give**, release
+an item from your inventory or the ground over their slot or container. To **take**, drag an item out of
+their backpack, bring up your own ring while holding the drag and release over one of your slots. Releasing
+on an ordinary slot while the teammate's ring is still open rearranges their inventory.
 
-**The drag may start on an item lying in the world.** The game's own press branch takes the item under the pointer from the
-`Item` layer FIRST and makes it the dragged item — `PlayerCamera.TryPickupFromWorld` (`PlayerCamera.cs:1423`, `:1423-1441`:
-`Physics2D.OverlapPoint(…, LayerMask.GetMask(new string[] { "Item" }))` → `if (collider2D.TryGetComponent<Item>(ref item)) { this.dragItem = item; return; }`),
-with the body/limb layers and the descriptor/ground layers as the fallbacks and `this.dragItem = invButton.GetItem()`
-(`:1413`) / `this.dragItem = itemLabel.refItem` (`:1407`) as the OTHER two entrances.
-
-A world item is therefore a legal drag start, and its HAND-OVER has an explicit DESTINATION — the slot or container the player aimed at on the
-teammate. That is the whole design input (user ruling 2026-10-25): the transfer is one move from the world to that destination, NOT a pickup into
-some slot of the giver's body followed by a second move. The intermediate step a first implementation tried (pick it up into the first free slot,
-then give) was rejected on the machine twice: it swallowed the item, and once the give was refused the item stayed in the giver's body **at the
-arbitrary slot the pickup had chosen** — the user's "the items ended up in the host's backpack, in completely wrong positions". A destination the
-player did not choose is never a place to put their item, not even for one frame.
-
-The host decides custody in `Runtime/Session/PlayerInteraction/PlayerRemoteInventoryIntentService.cs`.
-If the giver does not carry the item, only `GiveToBody` with `_take.IsWorldItem(msg.ItemInstanceId)` can reach
-`ForwardWorldPickupToDestination(msg)`. The receiver runs the native pickup. An unknown item stays put.
-See the [ground hand-over record](../../backlog/done/give-from-the-ground-swallows-the-item.md).
+**The selected slot is final.** If an ordinary item already occupies it, a successful give or take drops
+that item at the receiver's feet. This applies even with another slot free. Only two items already in
+direct slots of the same character can swap places.
 
 ## What the game itself does
 
-**The gesture chain, end to end, read before any behaviour is judged.** One gesture carries every destination, so the whole chain is written here once
-instead of being inferred from a diagnostic's field name (the 2026-10-28 lesson: `DisplayedBackpack` was read as "put it in the backpack" while the branch
-that consumes it says the ring's CENTRE is the use/wear target).
+In `reversing/release-1.0.2/Assembly-CSharp/`, `PlayerCamera.cs:1080-1083,1507-1538` toggles the ring on
+`toggleinventory` and starts or releases the drag on `iteminteract`. A conscious character with `allowUseItem`
+can drag the item on a label, a button passing `Overlaps`, or the ground (`this.dragItem = item` at `:1593`).
+The game checks the UI before the world on both press and release (`:1550-1595,1621-1630,1651-1666`).
+The ring buttons use `num <= 281f && num > 152f` in `InvButton.cs:31-38`.
 
-| # | The game does (native, quoted) | What CUO adds or changes |
-|---|---|---|
-| 1 | `PlayerCamera.Update` → `HandleInput` (`PlayerCamera.cs:1327`), which returns at once while the GAME's console is open (`:845-848`) | nothing |
-| 2 | `Input.GetKeyDown(KeyBinds.GetBind("toggleinventory"))` flips `radialOpen` (`:933`) — the ring is a TOGGLE, one DOWN per flip | the acceptance channel stages that key; a batch must READ the state, not count presses |
-| 3 | `HandleDragging` (`:1355-1363`): DOWN `iteminteract` → `HandleStartDragging`, UP → `HandleReleaseDragging` | CUO's modal suppresses the whole of `HandleInput` by design (`PlayerCameraHandleInputPatch`), so no key reaches the game while its window is open |
-| 4 | `HandleStartDragging` (`:1367-1393`): conscious, `allowUseItem`, then `TryPickupFromUI`, else `TryPickupFromWorld` | nothing |
-| 5 | `TryPickupFromUI` (`:1396-1418`): an `ItemLabel`, or an `InvButton` whose `Overlaps` is true — a pure distance test into the ring's annulus, `152 < d/uiScale ≤ 281` (`InvButton.cs:31`) | nothing; a batch must stage `Input.mousePosition` or `Overlaps` sees the real pointer |
-| 6 | `HandleReleaseDragging` (`:1456-1497`): pickup check → `TryPerformUIActions` (inventory → radial → special, `:1500-1518`) → else the world action | CUO decides which of ITS destinations the release means (`PlayerCameraDragUsePatch` → `GiveGestureModePolicy`: own UI, then a displayed backpack, then the world) |
-| 7 | The displayed backpack's CENTRE is the use/wear of the player it displays (user ruling 2026-10-23, cited at `:83` of this page) | `PlayerCameraDragUsePatch` runs the use on the DISPLAYED player instead of the giver |
-| 8 | A slot under the pointer requests a give | The receiver resolves placement for a carried item; a ground pickup must fit the requested slot |
+The [inventory entry table](remote-inventory-entries.md) gives the full order. In `PlayerCamera.cs:1687-1766`
+the same item, battery actions, container loading, combining and the alert for wearables that cannot be held all precede
+ordinary slot placement. A higher-priority interaction that cannot run across players consumes the release
+without displacing the target.
+
+`PlayerCamera.cs:1767-1783` calls `SwapSlots` only when `this.body.HoldingItem(invButton.slot)` and
+`this.body.HoldingItem(this.dragItem)` both hold. `Body.cs:1380-1422` checks each slot's direct child. A hand or a
+backpack slot counts. An item inside a bag, on the ground or on another character fails that test. `SlotOf`
+returns `0` for a missing item, so the slot number alone cannot establish that the character holds it.
+
+| Source of the dragged item | Result at an ordinary occupied slot after the checks pass |
+|---|---|
+| Another direct slot on this same character | `SwapSlots` moves the two items into each other's slots. |
+| A bag on this character | The old item drops. `PickUpItem` unloads the child into the selected slot. The bag loses one child. |
+| Another character, giving or taking | The receiver drops the old item and picks up the incoming item in that slot. Nothing goes back into the source slot or bag. |
+| The ground | The receiver drops the old item and picks up the world item directly. The giver never carries it. |
+
+An empty slot needs no displacement. A normal pickup requires `canPickUp`, reach and a compatible slot.
+`Body.cs:1467-1508` checks `!item.Stats.onlyHoldInHands || this.slots[slot].isHand` even for the forced
+pickups in a swap. Only an accepted pickup unloads a child from its parent container.
 
 **One release, one destination.** Body overlap can open a teammate's pack. A hit on the displayed slot or container takes
 priority over centre use. Only a release outside both keeps the game's world action. The [drag cue](../surfaces/drag-cue.md)
 and release use the same checks. A rejected hit never falls through to self-use or a drop.
 
-Both directions are the game's own custody operations: an item moves into another holder through the game's container and
-pickup path (`Container.LoadItem` for a container, the body's own pickup for a slot), and leaves one through the
-container's unload path. The transfer's sound, the container's refresh and the item's own presentation are produced by
-that path, not by the gesture.
-
 `PlayerCamera.cs:1642` plays the release click. A container load can also play `PlayBackpackSound()`
-(`PlayerCamera.cs:1746-1748,1826-1828`); the giver does not add a cloth sound for a slot-to-slot move.
+(`PlayerCamera.cs:1746-1748,1826-1828`). The giver adds no cloth sound for a slot-to-slot move.
 
 ## Rules and states
 
-- **A proxied drag's intents ARE the native body's own calls, so the body must run.** The release window does not classify a gesture on its own:
-  `RemoteDragIntentCapture` records what the native body did (`CaptureDropItem`, `CapturePickUp`, `CaptureUseItem`, `CaptureWearItem`, …). Clearing the
-  drag before the body ran — an attempt to stop a proxy being mutated — removed those calls, and every proxied release answered "produced no intent"
-  (measured 2026-10-26, then reverted). Only the owner drops the real item. See the
-  [remote backpack drop record](../../backlog/done/drop-out-of-a-remote-backpack-keeps-the-item.md).
+- **A release names one destination.** A give targets a body slot or a container. A manual take targets
+  the operator's own body slot. A blocked slot, an incompatible item or a full container ends the attempt.
+  Neither drag direction searches for another slot. Automatic delivery, including the `/give` command's
+  [choice of a free slot, container or world drop](../../backlog/done/give-item-to-a-player-command.md),
+  follows its own rules.
+- **A take waits for approval before dropping anything.** The game runs its release checks on the proxy.
+  [RemoteDragIntentCapture.cs](../../../src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/RemoteDragIntentCapture.cs)
+  records the pending `DropItem(int)` in `TryCaptureLocalSlotDrop`. `CapturePickUp` requires the same
+  slot and occupant before sending one `TransferToBody` request. Closing a read-only backpack during the
+  drag still leaves the local occupant in place.
 - **A local drag never mutates a display proxy.** In `GameAdapter/DragGiveTargetResolver.cs`, an ordinary item in
   a remote container must still belong to the displayed bag (`parent != camera.currentContainer` rejects the hit). Its `InvButton` is not a body
   slot (`InvButton.cs:26,181-187`). A container is itself a destination, so a nested bag cannot redirect the item
@@ -73,41 +71,15 @@ that path, not by the gesture.
   different instance. When two identical bags trade places, `RemoteBackpackView` finds the opened ID on the
   same owner after the old proxies disappear. If it is gone, only the container panel closes. During that
   refresh, a release on the old panel neither gives nor drops an item, even when dragging a teammate's proxy.
-- **The gesture's context is one pure decision, re-read every frame.** `src/CasualtiesUnknownOnline.GameAdapter/GiveGestureModePolicy.cs`
-  decides three modes — own UI wins over a displayed backpack, and a displayed backpack wins over the world — reading them
-  from the game's own state every frame rather than from the last input that changed it, "because the native while-dragging
-  body forces the ring open when the cursor crosses a body collider, so a mode inferred from 'the player pressed Tab' would
-  be wrong the moment the native path changes it".
-- **The destination is a LADDER, and its rung travels with the transfer.** The user's 2026-10-17 ruling gives the order the
-  code implements: `src/CasualtiesUnknownOnline.GameState/Domains/Players/PlayerInventoryDestination.cs` declares `BodySlot`
-  (the default, "every transfer that names no container"), `Container` (a container the recipient carries or wears) and `Drop`
-  ("a world drop at the recipient's own position — the last rung, when no slot and no container"), and the chosen rung
-  "travels with the transfer fact so the receiving client applies the rung the host chose instead of re-deciding it".
-- **A transfer between two bags never becomes a world item.** `TransferItemCommand` is its own command because "a carried
-  item changes owner without leaving the carried location (a cross-player transfer from one bag to another). This is not a
-  pickup/drop: the item never enters World" — so a transfer is one custody change, not a drop followed by a pickup.
-- The two destinations are mutually exclusive: a release over an ITEM means "into that container", a release over a slot
-  ring means "onto that body slot".
-- **The displayed backpack's ring shows its USE CIRCLE, and the release on that circle is R10.** The remote view draws the focused clone's own
-  native ring — body slots around it and the inner use circle — because the highlight a player reads is `radialCircle.color`, which only the
-  game's own while-dragging body sets (`PlayerCamera.cs:1791-1800`, when the pointer is on the `RadialCenter` tag AND the ring is open AND the
-  pointer is inside the circle). Hiding the component therefore hid the affordance and removed the tag from every UI raycast at once, and the
-  release fell through to the world drop: the user's 2026-10-25 report ("dragging the flashlight to the central use area showed no circular
-  highlight, and the item fell out") is that pair. The rule: the ring including its circle is the game's, the centre release is R10's
-  (`PlayerCamera.cs:1640`), and the intent it becomes is the owner's replay.
-- A pack that is view-only accepts neither direction, and the gesture is refused before anything is sent.
-- An item without an authoritative identity cannot be named, and the gesture is refused instead of transferring "the
-  first match".
-- A destination that no longer holds when the host applies the transfer is refused by name; the item stays where it was.
-- **A refused inventory intent comes back as an answer, not as silence.** `InventoryIntentRefusedHandler` states the defect
-  it closed: "before this arrived, a refused gesture was indistinguishable from a gesture that silently did nothing … the
-  client had already written its positive capture line, and every refusal lived in the host's log" — and the rule it serves
-  is the family's own: "a report the receiving side contradicts is answered, [so both sides end] up agreeing".
-- **The answer names where the item WENT, not where it was aimed.** The host's ledger keeps the destination it was told and
-  must be corrected by the placement outcome: the recorded defect is "The host's ledger keeps the destination it was told,
-  not where the item went", with rows read on the machine and its 60 ms window judged by the user's ruling because it
-  cannot be produced by hand.
-- A container that cannot hold the item (weight, kind) refuses it by name.
+- **The player's own UI comes first.** [GiveGestureModePolicy.cs](../../../src/CasualtiesUnknownOnline.GameAdapter/GiveGestureModePolicy.cs)
+  checks `OwnUi`, `DisplayedBackpack` and `World` in that order each frame. A body under the pointer can open
+  the ring even when the player never pressed the inventory key.
+- **The incoming item changes hands once.** The host removes the exact instance from the source's item tree.
+  A child can come from a carried or worn bag. Its parent's slot in the snapshot does not make the child
+  worn or directly held. A worn item itself remains ineligible. The incoming carried item never passes
+  through the world. Only the displaced item becomes a world drop.
+- **The centre acts on the displayed character.** The ring's `radialCircle.color` highlights use or wear
+  (`PlayerCamera.cs:1957-1982`). Releasing there follows R10 (`:1790-1809`) on that character.
 - **A trade is priced from the item's own value, and the trader's multiplier is a curve over reputation.**
   `ItemInfo.GetValue` (`ItemInfo.cs:28-50`) is "`value * condition`", scaled by remaining rounds for ammo and by the item's
   liquids ("`amount * 0.001f * valuePerLiter`", capped at `50f`); `DefaultValue()` caps a default liquid stack at `1.5f`; and
@@ -116,24 +88,22 @@ that path, not by the gesture.
 
 ## Refusals
 
-| Condition | The player reads |
+| Condition | Feedback |
 |---|---|
-| the pack is view-only | the backpack notice's own "gesture refused" line |
+| the pack is view-only | `remote_backpack.gesture_refused` |
 | identity missing or wrong owner on the hit | `remote_backpack.not_synced` |
-| occupied or incompatible slot for a ground pickup | `remote_backpack.occupied` or `remote_backpack.hand_only` |
+| the item requires a hand or the wearable cannot be held | `remote_backpack.hand_only` or `remote_backpack.cannot_hold` on a give, native `alertpickupwearable` for R7 |
+| a battery action or combination takes priority over a cross-player slot give | `remote_backpack.cannot_use` |
 | incompatible container | `remote_backpack.cannot_store` |
 | wound-only action or unsupported centre use | `remote_backpack.medical` or `remote_backpack.cannot_use` |
 | source out of reach or blocked | native `alertitemfar` or `alertitemblocked` (`Body.cs:1449-1460`) |
-| the destination is gone or full | the answer names the destination that no longer holds |
-| the host rule forbids remote inventory manipulation | the host's rule name |
+| the other player is out of sight | `remote_backpack.out_of_sight` |
+| the host refuses the selected destination or access | `InventoryIntentRefused` with the reason in the requester's log |
+| the receiver cannot apply a committed placement | `interaction.alert.transfer_refused` on the receiver |
 
-Each of these reaches the player as a sentence in their own language; the wire carries the key, never prose.
-
-**A body slot on the wire is `slot + 1`; 0 means "no slot".** protobuf-net omits a 0-valued int, so a plain `int Slot` field cannot name slot 0 at
-all — and slot 0 is a legal destination. The placement answer and the placement outcome both carry the encoded value; the host decodes `- 1` before it
-compares or commits. The defect this removes: a give whose receiver answered "slot 0" arrived as the field's default, the host read it as "accepted
-without naming a slot or a container", and the hand-over was refused by name while nothing moved (measured 2026-10-26 with the in-process release; the
-same trap `CharacterDataMsg.HandSlot` documents).
+Local give notices come from `DragUseCuePolicy.Refuse` in `GameAdapter/Items/DragUseCuePolicy.cs`. A guest's
+[refusal handler](../../../src/CasualtiesUnknownOnline.Runtime/Session/Handlers/InventoryIntentRefusedHandler.cs)
+logs `msg.Reason` from the host. A rejection before approval leaves both items where they were.
 
 **Only the native world branch can supply a missing drop.** In `reversing/release-1.0.2/Assembly-CSharp/PlayerCamera.cs:1626-1630,1812-1873`,
 `TryPerformUIActions` consumes releases onto the trader, a container background, a wound or a local UI control before `TryPerformWorldActions`.
@@ -143,25 +113,42 @@ the [empty-space drop record](../../backlog/done/drop-out-of-a-remote-backpack-k
 supplies a single `DropItem` only for the same slotted proxy with the wound view closed, a drag **over** 10 screen pixels and no captured
 action, refusal or deliberate no-op. A captured container move or wearable drop never gets an extra held-item drop.
 
-**Occupied slots.** A carried hand-over asks `GameAdapter/Items/RemotePlacementResolver.cs` for
-`LocalBodyPlacement.FirstAcceptingSlot(body, probe, requestedSlot)`. If the requested slot is occupied or incompatible,
-the receiver checks other free slots in index order. No acceptable slot means refusal. The answer fixes the exact
-placement. A ground pickup instead uses `body.PickUpItem(item, targetSlot, false)` in `GameAdapter/RemoteIntentApplier.cs`.
-Neither path drops the occupant. A named container never falls back to a body slot.
-
-**A release names ONE destination, and the applier reads that one value.** A hand-over's destination is either a body slot or a container — never
-both, never neither — and the receiver's placement branch consumes the SAME value the sender's release named. The rule exists because the two operands
-travelled separately and one branch read only the slot: a ground item dropped into a teammate's trashbag landed in their body instead, because the
-world-item branch of `RemoteIntentApplier.ApplyPickUpToSlot` never looked at the container operand (user report, 2026-10-26). Every placement branch
-now takes both operands and answers the container first (`ApplyMoveIntoContainer`, the game's own `CanHoldItem` guard), so a destination cannot be
-silently replaced by another.
 ## Who judges
 
-The host applies the custody change, because custody is a host fact. The receiving client then materialises the item in
-its own inventory and shows it; the giving client removes it from its own. A member's request travels to the host and the
-host's answer travels back, so a refusal is visible on the side that asked.
+The operator names the destination and its occupant at release. The host checks access, custody and the
+destination. For a carried item, [RemotePlacementService.cs](../../../src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/RemotePlacementService.cs)
+asks the receiver to confirm the exact slot or container in either direction. `Commit` rejects a different
+answer. `PlayerInventoryTakeService.HandleTakeCore` rechecks `ItemDestinationResolver.MatchesSlot` before
+[InventoryTransferSettlement.cs](../../../src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/InventoryTransferSettlement.cs)
+publishes the custody change and transfer together.
+
+The receiver rechecks the live slot with `RemotePlacementResolver.CanPlaceInSlot` before
+[PlayerInventoryPlacement.cs](../../../src/CasualtiesUnknownOnline.GameAdapter/PlayerInventoryPlacement.cs)
+runs `PlaceReleasedItem`. An empty slot becoming occupied, an occupant leaving or another identical item
+replacing it invalidates the release. The receiver alone calls `DropItem` and reports the old item's state
+and world position. The receiver also reports where the incoming item landed. A conflicting outcome starts
+the [return to the original owner](../../backlog/done/placement-outcome-never-returns.md).
+
+[GivenItemReturnService.cs](../../../src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/GivenItemReturnService.cs)
+stores the original container or body slot and the observed occupant in `ReturnAddress`. A failed placement
+returns the incoming item to its original location first. Only when that location is unavailable can an
+automatic return choose another place. The host restores a missing occupant to an empty slot only if the
+kernel still places that item there. A confirmed world drop or a newer slot assignment takes precedence.
+
+For a ground give, `Runtime/Session/PlayerInteraction/PlayerRemoteInventoryIntentService.cs` requires
+`_take.IsWorldItem(msg.ItemInstanceId)` before `ForwardWorldPickupToDestination(msg)`. The receiver's
+[RemoteIntentApplier.cs](../../../src/CasualtiesUnknownOnline.GameAdapter/RemoteIntentApplier.cs) checks the
+observed occupant in `PlanPickup` or loads the named container. The receiver's native pickup report moves
+the item out of the world. An unknown source stays put.
 
 ## What travels
+
+`GiveToBody` and a manual `TransferToBody` carry the selected slot and `TargetItemInstanceId`. A ground
+give forwards both on `PickUpToSlot`. For a carried item the [placement query](../../../src/CasualtiesUnknownOnline.Runtime/Protocol/Messages/PlayerPlacementQueryMsg.cs)
+and [transfer event](../../../src/CasualtiesUnknownOnline.GameState/Domains/Players/PlayerInventoryTransferEvent.cs)
+call that instance `OccupantId`. Zero on a slot means the slot was empty at release. A container destination
+has a parent ID, no body slot and zero occupant. The intent, query, answer and outcome encode a body slot as
+`slot + 1`, so `1` selects the first hand and `0` means no slot.
 
 Each transfer names the players, the item instance and its destination. The recipient gets the item's label and colour
 swatch, including those of every child. A return or a world drop uses the same fields. The recipient does not recalculate
@@ -176,15 +163,21 @@ owner's customization on an existing snapshot item and takes the transferred sta
 
 ## What the player sees and hears
 
-The item leaves the giver's hands and appears in the receiver's pack or slot. The transfer is the game's own, so its
-sound and the container's refresh accompany it.
+The [drag cue](../surfaces/drag-cue.md) warns the giver before replacing an item. On success, the incoming
+item appears in the chosen slot and the old one appears on the ground at the receiver. A bag that supplied
+the incoming item shows one fewer child.
 
 ## Records
 
-`../../architecture/surfaces.md` (inventory give/take row), `../model/item-custody.md`, decisions 155 and 156. Accepted:
-`../../backlog/done/local-item-into-remote-display.md`, `done/remote-backpack-access-policy.md`.
+The [ground hand-over ruling](../../backlog/done/give-from-the-ground-swallows-the-item.md) specifies
+“the aimed slot's occupant drops into the world”. Its full-body example places a plastic chunk in slot 0
+and leaves the lantern in `World`. [ManualSlotTransferTests.cs](../../../tests/CasualtiesUnknownOnline.Tests/Session/ManualSlotTransferTests.cs)
+specifies `OccupiedSlot_OnlyTheReceiverDropsTheOldItem` for both directions. See also the
+[access rule](../../backlog/done/remote-backpack-access-policy.md) and [item custody](../model/item-custody.md).
 
 ## Gaps
 
-- Check the click and slot animation against a rejected destination and a live container refresh on two clients.
-- A take that lands in the taker's own backpack container (rather than a body slot) has no dedicated page yet.
+- Check both directions with two clients, including an occupied first hand, another free slot and a full
+  inventory. Verify the old item's ID and position after the drop and the source bag's contents after a take.
+- Change the occupant during the request and verify that the replacement stays put. Compare the click and
+  slot animation for a local refusal and a later refusal from the receiver.

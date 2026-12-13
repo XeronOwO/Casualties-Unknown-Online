@@ -44,6 +44,12 @@ public class GiveGestureGateTests
 		// placed the item somewhere else has to say so, or the host's comparison would always agree.
 		Assert.Contains("outcome = placed", source, StringComparison.Ordinal);
 		Assert.Contains("PlaceCarriedItem(body, item, msg.TargetParentItemId, msg.ExactDestination)", source, StringComparison.Ordinal);
+		Assert.Contains("_placement.PlaceReleasedItem(body, item, msg.OccupantId)", source, StringComparison.Ordinal);
+		var release = SourceScan.MethodBody(RepositoryPaths.ReadText("src/CasualtiesUnknownOnline.GameAdapter/PlayerInventoryPlacement.cs"), "internal LocalPlacement PlaceReleasedItem(");
+		Assert.True(OrderHolds(release, "CanPlaceInSlot(", "body.DropItem(occupant)"));
+		Assert.True(OrderHolds(release, "CallContext.Origin.RemoteIntentApply", "body.DropItem(occupant)"));
+		Assert.True(OrderHolds(release, "body.DropItem(occupant)", "body.PickUpItem(created, slot, false)"));
+		Assert.DoesNotContain("TryPlaceInBodySlot(", release, StringComparison.Ordinal);
 
 		// The one destroy the give's outcome makes safe: an unplaceable handed-over item is discarded WITHOUT
 		// claiming its id ended, because the host is about to return that id to the giver. The marker is only
@@ -170,6 +176,7 @@ public class GiveGestureGateTests
 		Assert.True(OrderHolds(give, "DragUseCuePolicy.ForGive(", "if (!cue.CanGive)"));
 		Assert.True(OrderHolds(give, "if (!cue.CanGive)", "DoPickupCheck(dragItem, false)"));
 		Assert.True(OrderHolds(give, "DoPickupCheck(dragItem, false)", "Send(new RemoteDragIntent"));
+		Assert.Contains("TargetItemInstanceId = target.OccupantId", give, StringComparison.Ordinal);
 	}
 
 	[Fact]

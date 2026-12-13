@@ -268,7 +268,7 @@ public class PatchBridgePortShapeGateTests
 			"HandleMercenaryScanner",
 			"LabGuardDoorRenderProgress",
 			"RedirectEnding",
-			"UpdateGuestEnding",
+			"UpdateEnding",
 		]),
 		("IWorldItemSimulationPatchPort", AdapterDir + "IWorldItemSimulationPatchPort.cs", false,
 		[

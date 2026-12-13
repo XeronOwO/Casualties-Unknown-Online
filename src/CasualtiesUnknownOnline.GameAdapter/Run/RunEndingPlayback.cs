@@ -11,7 +11,7 @@ using ILogger = Microsoft.Extensions.Logging.ILogger;
 namespace CasualtiesUnknownOnline.GameAdapter.Run;
 
 /// <summary>Starts the native surface cutscene once for the current generated layer.</summary>
-internal sealed class RunEndingPlayback(ISessionControl session, IWorldControl world, ILogger log)
+internal sealed class RunEndingPlayback(ISessionControl session, IWorldControl world, SurfaceExit exit, ILogger log)
 {
 	private static readonly AccessTools.FieldRef<WorldGeneration, Coroutine> NativeCoroutine =
 		AccessTools.FieldRefAccess<WorldGeneration, Coroutine>("cutsceneCoroutine");
@@ -40,27 +40,38 @@ internal sealed class RunEndingPlayback(ISessionControl session, IWorldControl w
 			return true;
 		}
 
-		var choice = world.DecideRunEnding(candidate);
+		var choice = world.DecideRunEnding(exit.Choose(candidate));
 		result = choice == RunEnding.None ? Empty() : CreateNative(scene, choice);
 		return false;
 	}
 
-	internal void UpdateGuest(WorldGeneration scene)
+	internal void Update(WorldGeneration scene)
 	{
-		if (!IsGuest || _played == scene || scene.biomeDepth != 10 || !scene.worldExists
+		if (_played == scene || scene.biomeDepth != 10 || !scene.worldExists || scene.generatingWorld
+			|| scene.biomeOverride == WorldGeneration.OverrideSceneType.Tutorial || !session.SessionActive
 			|| !HarmonyTraverse.HasLiveWorld || HarmonyTraverse.IsRegenerating())
 		{
 			return;
 		}
 
 		var choice = world.CurrentRunEnding;
+		if (choice == RunEnding.None && session.Role == SessionRole.Host && !scene.savePanel.activeSelf
+			&& PlayerCamera.main.body != null && !PlayerCamera.main.body.alive && exit.LivingMemberReached(scene.halfHeight - 5f))
+		{
+			// A spectator's own body can never trigger the native check.
+			choice = world.DecideRunEnding(exit.Choose(RunEnding.SurfaceBreach));
+		}
 		if (choice == RunEnding.None)
 		{
 			return;
 		}
 
-		_guestCoroutine = scene.StartCoroutine(CreateNative(scene, choice));
-		NativeCoroutine(scene) = _guestCoroutine;
+		var playback = scene.StartCoroutine(CreateNative(scene, choice));
+		NativeCoroutine(scene) = playback;
+		if (IsGuest)
+		{
+			_guestCoroutine = playback;
+		}
 	}
 
 	internal bool HandleDescent(WorldGeneration scene)

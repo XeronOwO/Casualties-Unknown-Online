@@ -29,7 +29,7 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 
 	public float LabGuardDoorRenderProgress(GuardSpawner door) => domains.LabGuardDoors.OpenProgressForRendering(door);
 
-	public void UpdateGuestEnding(WorldGeneration scene) => domains.EndingPlayback.UpdateGuest(scene);
+	public void UpdateEnding(WorldGeneration scene) => domains.EndingPlayback.Update(scene);
 
 	public bool HandleEndingDescent(WorldGeneration scene) => domains.EndingPlayback.HandleDescent(scene);
 	public bool HandleMercenaryScanner(Body body, Item item) => domains.MercenaryRun.Handle(body, item);

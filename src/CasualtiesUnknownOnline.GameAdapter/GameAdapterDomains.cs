@@ -466,7 +466,7 @@ internal sealed class GameAdapterDomains
 		WorldParams = new WorldParamsService(world, NativeWorldFacts, RunClockFacts, loggerFactory.CreateLogger<WorldParamsService>());
 		MenuReturn = new RunMenuReturnCoordinator(loggerFactory.CreateLogger<RunMenuReturnCoordinator>());
 		Run = new RunCoordinator(session, world, entities, CharacterDataSync, GuestMenu, WorldParams, arbitration, playerInteraction, worldSaves, items, restoreAudit, StartingSupplies, MenuReturn, LayerAdvance, DescentBody, loggerFactory.CreateLogger<RunCoordinator>());
-		EndingPlayback = new RunEndingPlayback(session, world, loggerFactory.CreateLogger<RunEndingPlayback>());
+		EndingPlayback = new RunEndingPlayback(session, world, new SurfaceExit(session, entities, remoteVitals, itemKernel), loggerFactory.CreateLogger<RunEndingPlayback>());
 		// Built after the run: the spectator camera reads the run's own local body, this client's clone
 		// renderer and the rule surface, and the run is constructed here.
 		Spectator = new SpectatorCameraService(Run, Renderer, session, entities, Localization, world, remoteVitals, loggerFactory.CreateLogger<SpectatorCameraService>());

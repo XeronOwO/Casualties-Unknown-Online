@@ -4,8 +4,8 @@ using CasualtiesUnknownOnline.Runtime.Persistence;
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
 /// <summary>
-/// The host's native run values, read together at the instant of a cut. The
-/// mercenary run can start during play, after the layer was generated.
+/// The host's native run values, read together at the instant of a cut.
+/// The checkpoint owns the mercenary route and its activation on the live layer.
 /// <see cref="Failure"/> follows <see cref="NativeWorldFactCapture"/>: a reader
 /// that met no live world (or no recipe table) reports that instead of returning
 /// zeros, because zero and empty are REAL values a restore would write onto the

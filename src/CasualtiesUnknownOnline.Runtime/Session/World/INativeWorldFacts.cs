@@ -106,9 +106,7 @@ public interface INativeWorldFacts
 	IReadOnlyList<int>? CaptureUnlockedRecipeIndexes();
 
 	/// <summary>
-	/// Capture the live rarity multipliers, run clock, mercenary flag, recipe
-	/// unlocks and layer timer at the same instant. The host may have activated
-	/// the mercenary run since the generation baseline was captured.
+	/// Capture the live rarity multipliers, run clock, recipe unlocks and layer timer together.
 	///
 	/// Separate from <see cref="Capture"/> because it is safe at every seam — it
 	/// rolls no random value — so the layer-end cut carries them too (a cut that
@@ -135,7 +133,7 @@ public interface INativeWorldFacts
 	void ApplyCutRunFields(float savedRunTime, float? layerTimeSpent);
 
 	/// <summary>
-	/// Host only: stage the recipe table and the host's mercenary flag together.
+	/// Host only: stage the recipe table and the checkpoint's mercenary status together.
 	/// The flag may have changed after generation and reveals the scarf recipe. The game
 	/// rebuilds <c>Recipes.recipes</c> in <c>WorldGeneration.Awake</c> and CUO's
 	/// mod-content provider appends the custom recipes on a LATER Update frame

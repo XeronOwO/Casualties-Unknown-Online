@@ -1,7 +1,7 @@
 // recipe: surface-ending
 // args: mode=s
 // serves: ending
-// returns: ok, depth, frame, arrivalFrame, bodyInstance, aboveExit, savePanel, alive, scarf, coroutine, active, textVisible, artworkVisible, endScreenActive, ending
+// returns: ok, depth, frame, arrivalFrame, bodyInstance, aboveExit, savePanel, alive, scarf, remoteScarf, coroutine, active, textVisible, artworkVisible, endScreenActive, ending
 //
 // Stages the body's arrival at the native surface threshold and reads the live cutscene.
 // WorldGeneration.Update still checks the body and selects the native branch.
@@ -17,6 +17,15 @@
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
 	var control = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.World.IWorldControl)) as CasualtiesUnknownOnline.Runtime.Session.World.IWorldControl;
 	var ending = control.CurrentRunEnding;
+	var kernel = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority)) as CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority;
+	var session = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.ISessionControl)) as CasualtiesUnknownOnline.Runtime.Session.ISessionControl;
+	var remoteScarf = false;
+	foreach (var row in kernel.QueryItems().Values) {
+		if (row.Identity.DefinitionId == "mercscarf" && row.Location.Kind.ToString() == "Carried" && row.Location.Owner.Value != session.LocalSteamId) {
+			remoteScarf = true;
+			break;
+		}
+	}
 	var artworkVisible = world.cutsceneUnder.gameObject.activeSelf;
 	if (mode == "advance" && world.cutsceneActive) {
 		if (ScrollableText.textExists) { ScrollableText.ForceClose(); }
@@ -43,6 +52,7 @@
 		+ ",\"savePanel\":" + (world.savePanel.activeSelf ? "true" : "false")
 		+ ",\"alive\":" + (body.alive ? "true" : "false")
 		+ ",\"scarf\":" + (hasScarf ? "true" : "false")
+		+ ",\"remoteScarf\":" + (remoteScarf ? "true" : "false")
 		+ ",\"coroutine\":" + (coroutine ? "true" : "false")
 		+ ",\"active\":" + (active ? "true" : "false")
 		+ ",\"textVisible\":" + (ScrollableText.textExists ? "true" : "false")

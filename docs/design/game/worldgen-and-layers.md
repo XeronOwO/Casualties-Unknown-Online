@@ -57,6 +57,13 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
 - At `biomeDepth == 10` the trigger flips to `position.y > halfHeight - 5f` (`:1138`).
 - With `mercscarf` in the body (`FindByIdThorough("mercscarf")`) the run ends in `MercEnding()` (`:1147`); otherwise the
   `SurfaceBreachCutscene()` plays and then `RegenerateWorld(false)` (`:1205`) — the lab, not the credits.
+- CUO keeps one shared set of six chip sites. The crafter spends the native materials and rolls their own
+  intelligence check (`Recipes.cs:4267-4307`, `Recipe.TryMake`, `RecipeResult.SpawnResult`). Failure consumes the
+  ingredients and leaves the ordinary exit available. The scanner alone never grants a Merc ending.
+- When the host reaches the exit, any living player in this world can supply the scarf. Held and worn items and
+  their direct contents count (`Body.cs:589-633`). A dropped scarf or an absent player's inventory cannot qualify.
+  A dead host can observe a living member cross the same threshold. The host commits one branch before playback.
+  Everyone follows that branch, including on Continue. Lab outcomes after the breach stay local.
 - `biomeDepth == 9` is excluded from the bottom trigger (`:1138`). The Heart and the cargo pod govern progression out of that layer. The surface breach from depth 10 generates the lab at depth 11.
 - The `WRONGWAY` achievement fires on jumping at the top of any layer 0-9 (`:1165`).
 

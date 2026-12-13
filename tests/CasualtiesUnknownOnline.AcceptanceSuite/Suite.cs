@@ -1780,6 +1780,7 @@ internal static class CaseRegistry
 		new RemoteBackpackRefreshCase(),
 		new RemoteBackpackNestedCase(),
 		new CargoPodCase(),
+		new MercenaryRouteCase(),
 		new EndingCase(),
 		new EndlessHeartCase(),
 		// The three rows that shape the pair are last, in this order: a lossy profile would change every

@@ -28,7 +28,7 @@ public sealed class NativeWorldFacts(ILogger<NativeWorldFacts> log) : INativeWor
 	private List<BlockDamageEntryMsg>? _pendingBlockDamages;
 
 	/// <summary>
-	/// The host's live mercenary flag waits with the recipe table. Generating the
+	/// The checkpoint's live mercenary status waits with the recipe table. Generating the
 	/// layer requires the original flag, and mod recipes arrive after Awake.
 	/// </summary>
 	private (List<SaveRecipeUnlockRow> Rows, bool IsMercRun)? _pendingRecipes;

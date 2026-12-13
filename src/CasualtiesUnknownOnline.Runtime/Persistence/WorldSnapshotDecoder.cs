@@ -165,12 +165,8 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 	/// <summary>
 	/// One row of <c>run.json</c>. The kernel baseline is what makes the snapshot
 	/// usable at all — without it the layer cannot be reproduced, which is a
-	/// refusal rather than a salvage. The native row (clock, mercenary run and
-	/// recipe unlocks) is optional by construction: a snapshot written before
-	/// this row existed does not carry it, and the restore NAMES that instead of
-	/// letting the world continue with a clock that restarts at zero and every
-	/// recipe re-locked (§6). A malformed native row is skipped by itself, which
-	/// leaves exactly the same named gap.
+	/// refusal rather than a salvage. The native clock and recipe unlocks are a
+	/// separate row. Report an absent or malformed row as a gap during restore.
 	/// </summary>
 	private void DecodeRun(JsonElement entry, SalvageSession session, string id)
 	{
@@ -418,8 +414,8 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 		&& number.TryGetSingle(out var value) && !float.IsInfinity(value);
 
 	/// <summary>
-	/// Check the required fields on the JSON itself. A missing clock, mercenary flag
-	/// or recipe list would deserialize to a valid-looking zero, false or empty list.
+	/// A missing clock or recipe list would deserialize to a valid-looking zero
+	/// or empty list. Check the required fields on the JSON itself.
 	/// The optional layer timer is nullable and keeps its absence at a layer boundary.
 	/// </summary>
 	private static bool CarriesItsOwnPayload(JsonElement entry, SaveRunRow row) => row.Kind switch

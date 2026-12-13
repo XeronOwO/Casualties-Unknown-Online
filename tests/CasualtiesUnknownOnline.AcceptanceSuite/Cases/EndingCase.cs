@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
-/// <summary>Exercises both native surface branches with opposite inventory and arrival orders.</summary>
+/// <summary>Exercises both native surface branches with no scarf and a guest carrying the only scarf.</summary>
 internal sealed class EndingCase : AcceptanceCase
 {
 	public override string Name => "ending";
@@ -13,12 +13,12 @@ internal sealed class EndingCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		await CheckBranchAsync(context, hostScarf: false, guestFirst: false, cancellationToken).ConfigureAwait(false);
+		await CheckBranchAsync(context, guestScarf: false, guestFirst: false, cancellationToken).ConfigureAwait(false);
 		await FollowBreachToLabAsync(context, cancellationToken).ConfigureAwait(false);
 		await CheckLocalLabOutcomeAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Note(await context.Session.RestartRunAsync(cancellationToken).ConfigureAwait(false));
 		await StartingSuppliesCase.CheckMemberKitAsync(context, cancellationToken).ConfigureAwait(false);
-		await CheckBranchAsync(context, hostScarf: true, guestFirst: true, cancellationToken).ConfigureAwait(false);
+		await CheckBranchAsync(context, guestScarf: true, guestFirst: true, cancellationToken).ConfigureAwait(false);
 		await Task.WhenAll(FinishMercAsync(context, false, cancellationToken), FinishMercAsync(context, true, cancellationToken)).ConfigureAwait(false);
 		await context.Session.ActionAsync(context.Session.HostUrl, "leave-world", cancellationToken).ConfigureAwait(false);
 		var exits = await Task.WhenAll(
@@ -27,9 +27,9 @@ internal sealed class EndingCase : AcceptanceCase
 		Require(exits.All(exited => exited), "the finished Merc run did not return both clients to the menu");
 	}
 
-	private static async Task CheckBranchAsync(CaseContext context, bool hostScarf, bool guestFirst, CancellationToken cancellationToken)
+	private static async Task CheckBranchAsync(CaseContext context, bool guestScarf, bool guestFirst, CancellationToken cancellationToken)
 	{
-		var expected = hostScarf ? "Merc" : "SurfaceBreach";
+		var expected = guestScarf ? "Merc" : "SurfaceBreach";
 		await LayerStaging.LeaveEndingLabAsync(context, cancellationToken).ConfigureAwait(false);
 		await WaitForPlayablePairAsync(context, cancellationToken).ConfigureAwait(false);
 		var descent = await context.RecipeAsync("stage-layer-descent", cancellationToken, ("depth", "9")).ConfigureAwait(false);
@@ -43,15 +43,21 @@ internal sealed class EndingCase : AcceptanceCase
 		}
 		await WaitForPlayablePairAsync(context, cancellationToken).ConfigureAwait(false);
 
-		var scarf = await Recipe(context, member: !hostScarf, "item-provide", cancellationToken,
-			("type", "mercscarf"), ("mode", "create")).ConfigureAwait(false);
-		context.Read(expected + " scarf grant", scarf);
-		var hostBefore = await Read(context, member: false, cancellationToken).ConfigureAwait(false);
+		if (guestScarf)
+		{
+			var scarf = await Recipe(context, true, "item-provide", cancellationToken,
+				("type", "mercscarf"), ("mode", "create")).ConfigureAwait(false);
+			context.Read(expected + " guest scarf grant", scarf);
+			Require(Flag(scarf, "onBody"), "the guest could not pick up the scarf: " + scarf);
+		}
+		var hostBefore = await WaitAsync(() => Read(context, false, cancellationToken),
+			state => Flag(state, "ok") && Flag(state, "remoteScarf") == guestScarf,
+			TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
 		var guestBefore = await Read(context, member: true, cancellationToken).ConfigureAwait(false);
 		context.Read(expected + " host before", hostBefore);
 		context.Read(expected + " guest before", guestBefore);
-		Require(Flag(hostBefore, "scarf") == hostScarf && Flag(guestBefore, "scarf") != hostScarf
-			&& !Flag(hostBefore, "aboveExit") && !Flag(guestBefore, "aboveExit"), "the two bodies do not have opposite scarf choices below the exit");
+		Require(!Flag(hostBefore, "scarf") && Flag(guestBefore, "scarf") == guestScarf && Flag(hostBefore, "remoteScarf") == guestScarf
+			&& !Flag(hostBefore, "aboveExit") && !Flag(guestBefore, "aboveExit"), "the party inventory was not settled below the exit");
 
 		if (guestFirst)
 		{
@@ -104,7 +110,7 @@ internal sealed class EndingCase : AcceptanceCase
 		using var stream = archive.GetEntry("run.json")!.Open();
 		using var run = JsonDocument.Parse(stream);
 		var row = run.RootElement.EnumerateArray().Single(entry => Text(entry, "kind") == "run").GetProperty("run");
-		Require(Number(row, "biomeDepth") == 10 && Number(row, "ending") == (hostScarf ? 2 : 1), "saved ending did not match the host's choice");
+		Require(Number(row, "biomeDepth") == 10 && Number(row, "ending") == (guestScarf ? 2 : 1), "saved ending did not match the party inventory");
 		context.Read(expected + " archived run", row);
 	}
 

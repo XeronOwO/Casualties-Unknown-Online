@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Mods;
@@ -16,6 +17,7 @@ internal sealed class ModConsoleCommandAdapter(
 	ConsoleCommandRegistry registry,
 	ModManifest manifest,
 	SessionService session,
+	IEntitySyncControl entities,
 	ILogger log) : IModConsoleCommands
 {
 	private readonly HashSet<string> _registered = [with(StringComparer.OrdinalIgnoreCase)];
@@ -117,12 +119,16 @@ internal sealed class ModConsoleCommandAdapter(
 		var typed = args.Count > 0 ? args[0] : "/" + command.Name;
 		var typedWord = typed.StartsWith("/", StringComparison.Ordinal) ? typed.Substring(1) : typed;
 		var alias = string.Equals(typedWord, command.Name, StringComparison.OrdinalIgnoreCase) ? null : typedWord;
+		var executor = requester ?? session.LocalSteamId;
+		var targets = session.SessionActive && ModPermissionGate.HasPermission(manifest, ModPermission.ReadGameState)
+			? CommandPlayerTargets.Read(session, entities, executor) : [];
 		return command.Invoke(new CommandInvocation(
 			command.Name,
 			alias,
 			[.. args.Skip(1)],
 			session.LocalSteamId,
-			requester ?? session.LocalSteamId,
+			executor,
+			targets,
 			ModSessionSnapshot.Capture(session)));
 	}
 
@@ -132,6 +138,7 @@ internal sealed class ModConsoleCommandAdapter(
 		IReadOnlyList<string> arguments,
 		ulong localSteamId,
 		ulong requesterSteamId,
+		IReadOnlyList<CommandSelectorResolver.Target> targets,
 		ISessionInfo session) : ICommandInvocation
 	{
 		public string Name { get; } = name;
@@ -143,6 +150,8 @@ internal sealed class ModConsoleCommandAdapter(
 		public ulong LocalSteamId { get; } = localSteamId;
 
 		public ulong RequesterSteamId { get; } = requesterSteamId;
+
+		public IReadOnlyList<ulong> ResolvePlayers(string selector) => CommandSelectorResolver.Resolve(selector, targets);
 
 		public ISessionInfo Session { get; } = session;
 	}

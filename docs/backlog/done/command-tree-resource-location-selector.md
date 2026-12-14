@@ -26,3 +26,15 @@ Landed the second console completion slice:
   entity table.
 
 Selfcheck: `docs/evidence/selfchecks/ui/command-console-selfcheck.md`.
+
+## Selector rows on Steam build 27388784
+
+`coop-parity-20261215-ah` used two boxed IP clients on `0.1.0+5d5075d30fed353c3cae8caa6673e61a7c18dd92`.
+The four cases passed in 51.3 s including 27.1 s shared setup. `settings-page` took 5.0 / 0.6 s total / setup,
+`console-completion` 5.8 / 0.5, `console-heal` 5.6 / 0.8 and `sample-mod` 5.9 / 0.8. Both clients logged zero
+warnings and errors in each case window.
+
+Frame 040 on both clients shows four sort choices above the prompt with the native buttons clear. Each
+renderer returned Chinese descriptions for `nearest`, `furthest`, `random` and `arbitrary`. Both clients
+accepted `nearest` then `]`, leaving `/data get @a[sort=nearest]`. Both IME anchors coincided with the
+bottom of the input at y=584.78, with 14 pixels between the prompt and the native controls.

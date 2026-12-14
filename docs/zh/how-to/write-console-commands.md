@@ -77,6 +77,12 @@ var state = CommandArgument.Value("state", completer: new DelegateCompleter(ctx 
 
 传入 `syntax: [new CommandSyntax(state)]` 后，连续按 Tab 会先得到 `{`、`{Mode:`，再在两个完整值间切换。结构是否合法，仍由处理函数判断。
 
+## 解析玩家选择器
+
+用 `CommandArgument.Value("target", CommandArgumentKind.Selector)` 声明需要补全的参数。模组声明 `ModPermission.ReadGameState` 后，处理函数可以用 `var ids = ctx.ResolvePlayers(ctx.Arguments[0]);` 解析第一个参数。解析使用命令开始执行时在场的角色。对于 `HostRelayed` 命令，主机以发起人的位置为基准。`@s` 选中发起人，`@p[distance=1..]` 选中距离发起人至少一个单位的最近玩家。
+
+发起人不在场、缺少权限、选择器无效或无人匹配时，结果为空列表。执行操作前先检查人数。随机选择会在每次调用时重新抽取，同一次操作要复用第一次的结果。选中玩家不会授予修改其状态的权限。
+
 ## 让客机用自己的语言显示主机回复
 
 两端都要注册语言表。示例把[英文](../../../src/CasualtiesUnknownOnline.ModExample/Localization/en.json)和[中文](../../../src/CasualtiesUnknownOnline.ModExample/Localization/zh.json)两个 JSON 文件嵌入程序集，由 [SampleCatalogues.cs](../../../src/CasualtiesUnknownOnline.ModExample/SampleCatalogues.cs) 读取。以下用模组 ID `cuo.example` 直接注册同一条回复：

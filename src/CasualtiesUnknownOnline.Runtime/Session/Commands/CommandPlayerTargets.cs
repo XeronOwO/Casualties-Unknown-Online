@@ -15,21 +15,30 @@ internal static class CommandPlayerTargets
 	internal static IReadOnlyList<ulong> Resolve(ISessionControl session, IEntitySyncControl entities, string? selector) =>
 		CommandSelectorResolver.Resolve(selector, Read(session, entities));
 
-	internal static IReadOnlyList<CommandSelectorResolver.Target> Read(ISessionControl session, IEntitySyncControl entities)
+	internal static IReadOnlyList<CommandSelectorResolver.Target> Read(ISessionControl session, IEntitySyncControl entities,
+		ulong? requester = null)
 	{
-		var targets = new List<CommandSelectorResolver.Target>
+		var executor = requester ?? session.LocalSteamId;
+		var targets = new List<CommandSelectorResolver.Target>();
+		if (session.LocalInWorld)
 		{
-			new(session.LocalSteamId, true, entities.LocalPlayer.Position, session.LocalDisplayName),
-		};
+			targets.Add(new(session.LocalSteamId, executor == session.LocalSteamId, entities.LocalPlayer.Position, session.LocalDisplayName));
+		}
 
 		var remotePlayers = entities.RemotePlayers;
 		for (var i = 0; i < remotePlayers.Count; i++)
 		{
 			var remote = remotePlayers[i];
-			var name = session.TryGetMember(remote.SteamId, out var member) ? member.DisplayName : null;
-			targets.Add(new(remote.SteamId, false, remote.Position, name));
+			if (!session.TryGetMember(remote.SteamId, out var member) || !member.InWorld)
+			{
+				continue;
+			}
+
+			var self = remote.SteamId == executor;
+			// Keep the requester first when two bodies occupy the same position.
+			targets.Insert(self ? 0 : targets.Count, new(remote.SteamId, self, remote.Position, member.DisplayName));
 		}
 
-		return targets;
+		return targets.Count > 0 && targets[0].IsExecutor ? targets : [];
 	}
 }

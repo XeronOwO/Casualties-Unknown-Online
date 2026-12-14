@@ -104,7 +104,7 @@ thread, every stage exception-isolated. `IModContext` is what `Bind` receives:
 | `Network` | the mod message channel (the [anonymous tunnel](glossary.md) form). |
 | `Packets` | [declared packets](glossary.md): a mod-owned message id with its own policy and chain (**experimental**). |
 | `Commands` | host-authoritative commands. |
-| `ConsoleCommands` | [Slash commands](../how-to/write-console-commands.md) use `ConsoleCommandDefinition` for names, aliases, syntax, completion, permission and scope. `Local` runs here. `HostRelayed` runs on the host's copy of the same mod and returns a directed reply. `ICommandInvocation.LocalSteamId` identifies the executing peer, `RequesterSteamId` the caller. |
+| `ConsoleCommands` | [Slash commands](../how-to/write-console-commands.md) use `ConsoleCommandDefinition` for names, aliases, syntax, completion, permission and scope. `Local` runs here. `HostRelayed` runs on the host's copy of the same mod and returns a directed reply. `ICommandInvocation.LocalSteamId` identifies the executing peer and `RequesterSteamId` the caller. `ResolvePlayers(selector)` requires `ReadGameState` and returns player IDs relative to the caller. |
 | `Localisation` | `RegisterCatalog(language, json)` accepts flat tables under the mod's namespace and preserves built-in entries. `Format(key, args)` renders local UI text in the reader's language, falling back to English and then the key. |
 | `State` | host-persistent per-mod state. |
 | `Data` | runtime scope-declared per-mod data. |

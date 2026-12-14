@@ -4,6 +4,7 @@ using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Tests.Fakes;
+using CasualtiesUnknownOnline.Tests.Session;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -18,6 +19,62 @@ public class ModCommandSyntaxTests
 
 	private static IModConsoleCommands Commands(TestNode node) =>
 		node.Services.GetRequiredService<ModService>().LoadedMods.OfType<TestCommandMod>().Single().Context!.ConsoleCommands;
+
+	private static IModConsoleCommands ReaderCommands(TestNode node) =>
+		node.Services.GetRequiredService<ModService>().LoadedMods.OfType<TestReadGameStateMod>().Single().Context!.ConsoleCommands;
+
+	[Fact]
+	public void RelayedSelectorsUseTheRequestersBodyAtInvocationAndNeverFallBackToTheHost()
+	{
+		var (host, guest) = CommandConsoleTestSession.CreateSession();
+		CommandConsoleTestSession.SeedHostEntities(host, GuestId, 8);
+		_ = host.Services.GetRequiredService<ICommandControl>();
+		var console = guest.Services.GetRequiredService<ICommandControl>();
+		var calls = new List<ICommandInvocation>();
+		var definition = new ConsoleCommandDefinition("cwho", "Read selector", invocation =>
+		{
+			calls.Add(invocation);
+			return ConsoleAnswer.Silent;
+		}, scope: CommandScope.HostRelayed, syntax: [new(CommandArgument.Value("who", CommandArgumentKind.Selector))]);
+		Assert.True(ReaderCommands(host).Register(definition));
+		Assert.True(ReaderCommands(guest).Register(definition));
+		Assert.True(console.TryExecute("/cwho @s"));
+		var call = Assert.Single(calls);
+		Assert.Equal(HostId, call.LocalSteamId);
+		Assert.Equal(GuestId, call.RequesterSteamId);
+		Assert.Equal([GuestId], call.ResolvePlayers(call.Arguments[0]));
+		Assert.Equal([GuestId], call.ResolvePlayers("@a[distance=..1]"));
+		Assert.Equal([HostId], call.ResolvePlayers("@p[distance=5..10]"));
+		Assert.Equal([GuestId, HostId], call.ResolvePlayers("@a[sort=nearest]"));
+		Assert.Empty(call.ResolvePlayers("@a[distance=NaN]"));
+
+		host.Session.Members.Single(member => member.SteamId == GuestId).InWorld = false;
+		Assert.True(console.TryExecute("/cwho @a"));
+		Assert.Equal(2, calls.Count);
+		Assert.Empty(calls[1].ResolvePlayers("@a"));
+		Assert.Empty(calls[1].ResolvePlayers("@s"));
+		Assert.Equal([GuestId], call.ResolvePlayers("@s"));
+	}
+
+	[Fact]
+	public void LocalSelectorUsesTheLocalPlayerAndRequiresReadPermission()
+	{
+		var (host, _) = CommandConsoleTestSession.CreateSession();
+		var console = host.Services.GetRequiredService<ICommandControl>();
+		var calls = new List<IReadOnlyList<ulong>>();
+		ConsoleCommandDefinition Define(string name) => new(name, "Read selector", invocation =>
+		{
+			calls.Add(invocation.ResolvePlayers(invocation.Arguments[0]));
+			return ConsoleAnswer.Silent;
+		}, syntax: [new(CommandArgument.Value("who", CommandArgumentKind.Selector))]);
+		Assert.True(ReaderCommands(host).Register(Define("cread")));
+		Assert.True(Commands(host).Register(Define("cnoread")));
+		Assert.True(console.TryExecute("/cread @s"));
+		Assert.True(console.TryExecute("/cnoread @s"));
+		Assert.Equal(2, calls.Count);
+		Assert.Equal([HostId], calls[0]);
+		Assert.Empty(calls[1]);
+	}
 
 	[Fact]
 	public void AlternativesMergeCommonPrefixesAndRejectTheSameInvalidWordsOnSubmit()

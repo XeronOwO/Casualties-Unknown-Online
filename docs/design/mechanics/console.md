@@ -29,6 +29,9 @@ this one. The overlay owns its own input line, its own history and its own compl
   `name` identifies the owner of that ID. A quoted name can contain commas, brackets and escaped quotes.
   A distance is a finite nonnegative number or an inclusive range with at least one bound. A reversed
   range or a malformed filter selects nobody. `CommandSelectorFilterTests` covers these rules.
+- `ICommandInvocation.ResolvePlayers` reads an invocation snapshot under `ReadGameState`. On a relayed
+  command the requester is the origin and `@s` target. A requester without a body has no targets.
+  `ModCommandSyntaxTests` covers local permission checks, relay, distances and departure.
 - `/give` and `/summon item` accept an item id. A bare id or display-name prefix can find a candidate, but Tab
   inserts its full `namespace:path`. `cu:` names the game's own entries. A mod's namespace names an item only
   while that mod's definition occupies the game table entry. SNBT completion uses the same check as execution.

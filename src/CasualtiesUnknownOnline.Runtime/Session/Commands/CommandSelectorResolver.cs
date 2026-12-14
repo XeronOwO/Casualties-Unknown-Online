@@ -27,7 +27,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 public static class CommandSelectorResolver
 {
 	/// <summary>One selectable player entity in the resolver's input surface.</summary>
-	public readonly record struct Target(ulong SteamId, bool IsLocal, NetVector2 Position, string? DisplayName = null);
+	public readonly record struct Target(ulong SteamId, bool IsExecutor, NetVector2 Position, string? DisplayName = null);
 
 	/// <summary>Expands a selector token to matching SteamIds, or an empty list for an unknown/no-match selector.</summary>
 	public static IReadOnlyList<ulong> Resolve(string? selector, IReadOnlyList<Target> targets)
@@ -66,8 +66,8 @@ public static class CommandSelectorResolver
 			return [];
 		}
 
-		var local = targets.FirstOrDefault(t => t.IsLocal);
-		var origin = local.IsLocal ? (NetVector2?)local.Position : null;
+		var executor = targets.FirstOrDefault(t => t.IsExecutor);
+		var origin = executor.IsExecutor ? (NetVector2?)executor.Position : null;
 
 		// THE FILTER COMES FIRST, then the base selector — Minecraft's own order: a bracketed filter narrows the candidate
 		// set the selector then picks from, so `@p[distance=1..]` is "the nearest player who is NOT standing on me" rather
@@ -99,7 +99,7 @@ public static class CommandSelectorResolver
 			// is the executor — and @r is one of everyone.
 			"a" => targets,
 			"e" => targets,
-			"s" => [.. targets.Where(t => t.IsLocal)],
+			"s" => [.. targets.Where(t => t.IsExecutor)],
 			"p" => Nearest(targets, origin),
 			"r" => RandomOf(targets),
 			_ => [],

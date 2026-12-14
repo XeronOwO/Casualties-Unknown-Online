@@ -129,6 +129,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.Arguments|
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.LocalSteamId|property|-> ulong { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.Name|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.RequesterSteamId|property|-> ulong { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.ResolvePlayers(string selector)|method|-> IReadOnlyList<ulong>
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICommandInvocation.Session|property|-> ISessionInfo { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICompletionContext.Arguments|property|-> IReadOnlyList<string> { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ICompletionContext.CommandName|property|-> string { get; }

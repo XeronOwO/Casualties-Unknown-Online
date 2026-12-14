@@ -77,6 +77,12 @@ var state = CommandArgument.Value("state", completer: new DelegateCompleter(ctx 
 
 With `syntax: [new CommandSyntax(state)]`, Tab advances through `{` and `{Mode:` before cycling between the two final values. The handler still needs to validate the structure.
 
+## Resolve a player selector
+
+Declare `CommandArgument.Value("target", CommandArgumentKind.Selector)` for completion. To resolve the first argument in the handler, declare `ModPermission.ReadGameState` and call `var ids = ctx.ResolvePlayers(ctx.Arguments[0]);`. This reads the player bodies present when the command began. For a `HostRelayed` command the host uses the requesting player's position. `@s` selects that player and `@p[distance=1..]` selects the nearest player at least one unit away.
+
+An absent requester, missing permission, invalid selector or no match yields an empty list. Check the count before acting. Keep the result of a random selection for the entire operation. Each call draws again. Selecting a player grants no permission to change their state.
+
 ## Answer a guest in their language
 
 Register the catalogues on both sides. The sample embeds [English](../../../src/CasualtiesUnknownOnline.ModExample/Localization/en.json) and [Chinese](../../../src/CasualtiesUnknownOnline.ModExample/Localization/zh.json) JSON and reads them in [SampleCatalogues.cs](../../../src/CasualtiesUnknownOnline.ModExample/SampleCatalogues.cs). Here is the same host reply with inline catalogues for mod ID `cuo.example`:

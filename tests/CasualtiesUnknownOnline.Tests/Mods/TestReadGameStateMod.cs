@@ -11,7 +11,7 @@ namespace CasualtiesUnknownOnline.Tests.Mods;
 /// </summary>
 [CuoMod("test.gamestate", "Test GameState", "1.0.0",
 	NetworkMode = NetworkMode.Synchronized,
-	Permissions = ModPermission.ReadGameState)]
+	Permissions = ModPermission.ReadGameState | ModPermission.RegisterLocalCommand)]
 public sealed class TestReadGameStateMod : ICuoMod
 {
 	public IModContext? Context { get; private set; }

@@ -27,6 +27,15 @@ public interface ICommandInvocation
 	/// </summary>
 	ulong RequesterSteamId { get; }
 
+	/// <summary>
+	/// Resolves one player selector against the bodies present at invocation. Self and distances use
+	/// the requester, including on the host. Requires <see cref="ModPermission.ReadGameState"/>.
+	/// Returns no IDs for an absent requester, missing permission, invalid input or no matches.
+	/// Keep the result when using random selection more than once.
+	/// </summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	IReadOnlyList<ulong> ResolvePlayers(string selector);
+
 	/// <summary>The session state at execution time.</summary>
 	ISessionInfo Session { get; }
 }

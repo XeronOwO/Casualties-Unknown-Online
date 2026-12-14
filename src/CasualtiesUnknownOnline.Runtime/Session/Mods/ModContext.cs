@@ -5,6 +5,7 @@ using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
 
@@ -31,6 +32,7 @@ internal sealed class ModContext(
 	ModBuildingRuntimeStore buildingRuntime,
 	ModCommandService commands,
 	ConsoleCommandRegistry consoleCommands,
+	IEntitySyncControl entities,
 	RemoteVitalsService remoteVitals,
 	RemoteInventoryService remoteInventory,
 	IKernelItemFacts itemFacts,
@@ -54,7 +56,7 @@ internal sealed class ModContext(
 	private readonly ModNetworkAdapter _network = new(channel, manifest, frameworkLog);
 	private readonly ModPacketsAdapter _packets = new(channel, manifest, sessionService, frameworkLog);
 	private readonly ModCommandService.ModCommandAdapter _commands = commands.CreateAdapter(manifest);
-	private readonly ModConsoleCommandAdapter _consoleCommands = new(consoleCommands, manifest, sessionService, frameworkLog);
+	private readonly ModConsoleCommandAdapter _consoleCommands = new(consoleCommands, manifest, sessionService, entities, frameworkLog);
 	private readonly IModState _state = stateStore.CreateStateAdapter(manifest, sessionService);
 	private readonly IModData _data = dataStore.CreateDataAdapter(manifest, sessionService);
 	private readonly IModStatusRuntime _statusRuntime = statusStore.CreateStatusAdapter(manifest, sessionService);

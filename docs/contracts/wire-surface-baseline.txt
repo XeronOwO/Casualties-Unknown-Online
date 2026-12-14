@@ -593,6 +593,7 @@ member|EntitySpawnedMsg|13|GuardSpawnSettingsMsg|single
 member|FluidInteractionMsg|1|uint32|single
 member|FluidInteractionMsg|2|int32|single
 member|FluidInteractionMsg|3|int32|single
+member|FluidInteractionMsg|4|uint32|single
 member|FluidPresentationMsg|1|uint32|single
 member|FluidPresentationMsg|2|int32|single
 member|FluidPresentationMsg|3|int32|single

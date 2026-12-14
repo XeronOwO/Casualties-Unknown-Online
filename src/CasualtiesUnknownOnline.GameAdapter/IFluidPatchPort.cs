@@ -31,7 +31,7 @@ internal interface IFluidPatchPort
 	void OnFluidFixedUpdate();
 
 	/// <summary>The local player drank (DrinkLiquid ran with the full local effect) — report the consumed cell (guest → host; host → broadcast).</summary>
-	void OnFluidDrinkReported(Vector2Int pos);
+	void OnFluidDrinkReported(Vector2Int pos, byte liquid);
 
 	/// <summary>
 	/// <c>FluidManager.RenderFluids</c> is about to render. Returns true when

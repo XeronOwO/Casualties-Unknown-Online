@@ -3,6 +3,7 @@ using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Tests.Fakes;
@@ -257,22 +258,41 @@ public class EntityEventSimulationRelayTests
 	}
 
 	[Fact]
-	public void FluidInteraction_RelayedExcludingSource()
+	public void FluidInteraction_RelaysOnlyAfterTheGridOwnerAcceptsAndExcludesSource()
 	{
-		var w = EntityEventSimWorld.Create();
+		using var w = EntityEventSimWorld.Create();
+		var host = w.Host.Services.GetRequiredService<IWorldControl>();
+		var guest = w.G1.Services.GetRequiredService<IWorldControl>();
+		Assert.True(((ISessionControl)w.Host.Session).TryGetMember(w.G1.SteamId, out var member));
 		var drinks = new List<FluidInteractionMsg>();
+		var reports = new List<FluidInteractionMsg>();
+		var echoes = new List<FluidInteractionMsg>();
+		host.FluidInteractionReceived += (_, msg) => reports.Add(msg);
+		guest.FluidInteractionReceived += (_, msg) => echoes.Add(msg);
 		w.G2.Services.GetRequiredService<IWorldControl>().FluidInteractionReceived += (_, msg) => drinks.Add(msg);
 
-		w.G1.Services.GetRequiredService<IWorldControl>().SendFluidInteraction(new FluidInteractionMsg
+		var request = new FluidInteractionMsg
 		{
 			Kind = FluidInteractionMsg.KindDrink,
 			X = 2,
 			Y = 3,
-		});
+			Liquid = 7,
+		};
+		member.InWorld = false;
+		guest.SendFluidInteraction(request);
+		member.InWorld = true;
+		guest.SendFluidInteraction(new FluidInteractionMsg { Kind = 99, Liquid = 7 });
+		guest.SendFluidInteraction(new FluidInteractionMsg { Kind = FluidInteractionMsg.KindDrink });
+		Assert.Empty(reports);
+		guest.SendFluidInteraction(request);
+		Assert.Equal(7, Assert.Single(reports).Liquid);
+		Assert.Empty(drinks);
 
-		// The relay is the FluidInteractionHandler's own (source excluded).
-		Assert.True(drinks.Count == 1, $"the other guest gets the drink, got {drinks.Count}");
-		Assert.True(drinks[0].X == 2 && drinks[0].Y == 3, "the cell rides through");
+		host.FluidInteractionReceived += host.BroadcastFluidInteraction;
+		guest.SendFluidInteraction(request);
+		var accepted = Assert.Single(drinks);
+		Assert.Equal((2, 3, (byte)7), (accepted.X, accepted.Y, accepted.Liquid));
+		Assert.Empty(echoes);
 	}
 
 	[Fact]

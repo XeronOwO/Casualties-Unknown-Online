@@ -1,22 +1,17 @@
 // recipe: world-drink
-// args: liquid=n
-// serves: unhooked-item-and-body-sound-families
-// returns: ok, liquid, cellX, cellY, error, detail
-//
-// Puts a liquid into the cell the local body stands in and drinks it through the game's own
-// FluidManager.DrinkLiquid, the scope the world-drink family reports from. `liquid` is the game's own
-// type: 1 groundwater, 2 lumalgae, 3 oil, 4 sap, 5 water (its own "drink" call), 6 refuse (the
-// refusal branch). One call per invocation; the run repeats it per branch.
+// args: mode=s x=n y=n liquid=n
+// requires: world-drink
+// serves: world-drink
+// returns: ok, x, y, before, after, sent, received, type, applied
 ((System.Func<string>)(() => {
-	var liquid = {{n:liquid}};
-	var world = WorldGeneration.world;
-	var fluids = FluidManager.main;
-	var body = PlayerCamera.main != null ? PlayerCamera.main.body : null;
-	if (world == null || fluids == null || body == null) { return "{\"ok\":false,\"error\":\"no-world-or-body\"}"; }
-	var cell = world.WorldToBlockPos(body.transform.position);
-	fluids.SetLiquid(cell.x, cell.y, (byte)liquid);
-	fluids.DrinkLiquid(cell, body);
-	return "{\"ok\":true,\"liquid\":" + ((int)liquid).ToString(System.Globalization.CultureInfo.InvariantCulture)
-		+ ",\"cellX\":" + cell.x.ToString(System.Globalization.CultureInfo.InvariantCulture)
-		+ ",\"cellY\":" + cell.y.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}";
+	var assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
+	for (var i = assemblies.Length - 1; i >= 0; i--) {
+		System.Type[] types;
+		try { types = assemblies[i].GetTypes(); } catch { continue; }
+		foreach (var type in types) {
+			if (type.Name == "AcceptanceWorldDrink") return (string)type.GetMethod("Run").Invoke(null,
+				new object[] { {{s:mode}}, (int){{n:x}}, (int){{n:y}}, (int){{n:liquid}} });
+		}
+	}
+	return "{\"ok\":false,\"error\":\"missing-probe\"}";
 }))()

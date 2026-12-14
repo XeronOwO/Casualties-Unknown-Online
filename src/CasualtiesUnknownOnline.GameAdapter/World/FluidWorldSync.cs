@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.GameAdapter.Content;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.AdaptiveSync;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
@@ -22,14 +23,14 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// </summary>
 internal sealed class FluidWorldSync(
 	IWorldControl world, ISessionControl session, IEntitySyncControl entities,
-	AdaptiveStreamRateService adaptiveRates, ILoggerFactory loggerFactory)
+	AdaptiveStreamRateService adaptiveRates, GameAdapterLiquidTileContentProvider liquidTiles, ILoggerFactory loggerFactory)
 {
 	private readonly IWorldControl _world = world;
 	private readonly FluidSimulationAuthority _authority = new(world, session, entities, adaptiveRates, loggerFactory.CreateLogger<FluidSimulationAuthority>());
 	private readonly FluidRegionKernelSync _regionKernel = new(world, session, loggerFactory.CreateLogger<FluidRegionKernelSync>());
 	private readonly FluidRegionApplication _application = new(loggerFactory.CreateLogger<FluidRegionApplication>());
 	private readonly FluidPresentationApplication _presentation = new(loggerFactory.CreateLogger<FluidPresentationApplication>());
-	private readonly FluidInteractionSync _interaction = new(world, session, loggerFactory.CreateLogger<FluidInteractionSync>());
+	private readonly FluidInteractionSync _interaction = new(world, session, liquidTiles, loggerFactory.CreateLogger<FluidInteractionSync>());
 	private readonly FluidKernelViewSync _kernelView = new(world, loggerFactory.CreateLogger<FluidKernelViewSync>());
 
 	// The generator owns the entire grid through the final fade, modifier draw and spawn cleanup.
@@ -88,5 +89,5 @@ internal sealed class FluidWorldSync(
 
 	/// <summary>The local player drank (DrinkLiquid ran with the full local
 	/// effect) — report the consumed cell (guest → host; host → broadcast).</summary>
-	internal void OnDrinkReported(Vector2Int pos) => _interaction.OnDrinkReported(pos);
+	internal void OnDrinkReported(Vector2Int pos, byte liquid) => _interaction.OnDrinkReported(pos, liquid);
 }

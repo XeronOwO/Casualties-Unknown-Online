@@ -13,18 +13,27 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 [HarmonyPatch(typeof(FluidManager), "DrinkLiquid")]
 internal static class FluidDrinkPatch
 {
-	private static void Postfix(FluidManager __instance, Vector2Int pos, Body body)
+	// Observe the cell before a custom liquid prefix can consume it and skip native code.
+	[HarmonyPriority(Priority.First)]
+	private static void Prefix(FluidManager __instance, Vector2Int pos, Body body, out byte __state)
 	{
-		if (PatchBridge.Fluid is not { } fluid || PatchBridge.Impl is not { IsSessionActive: true })
-		{
-			return; // solo, or no fluid port bound — nothing to report
-		}
-
-		if (PlayerCamera.main == null || body != PlayerCamera.main.body) // Unity objects — ==
+		__state = 0;
+		if (PatchBridge.Impl is not { IsSessionActive: true } || !CaptureScopeGuard.IsLocalPlayerBody(body)
+			|| (uint)pos.x >= (uint)__instance.fluid.GetLength(0) || (uint)pos.y >= (uint)__instance.fluid.GetLength(1))
 		{
 			return;
 		}
 
-		fluid.OnFluidDrinkReported(pos);
+		__state = __instance.fluid[pos.x, pos.y];
+	}
+
+	private static void Postfix(FluidManager __instance, Vector2Int pos, byte __state)
+	{
+		if (__state == 0 || __instance.fluid[pos.x, pos.y] != 0 || PatchBridge.Fluid is not { } fluid)
+		{
+			return;
+		}
+
+		fluid.OnFluidDrinkReported(pos, __state);
 	}
 }

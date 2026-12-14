@@ -1,13 +1,12 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
 /// <summary>
-/// The world's drink family, read on the host's own body: the game's own
-/// <c>FluidManager.DrinkLiquid</c> path accepts the types a player drinks (water) and refuses the
-/// refuse type by name. A row from the items domain of the sweep (the "unhooked item and body sound
-/// families" the recipe serves); read on the release build over the suite's own IP-direct run.
+/// Drive the game's DrinkLiquid on both bodies. Observe the sender's actual grid
+/// change and the receiver's grid immediately after the reliable message arrives.
 /// </summary>
 internal sealed class DrinkCase : AcceptanceCase
 {
@@ -15,24 +14,77 @@ internal sealed class DrinkCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);
+		var token = cancellationToken;
+		await Task.WhenAll(context.WaitForHostBodyAsync(token), context.WaitForMemberBodyAsync(token));
+		await Task.WhenAll(DeclareAsync(context.Session.HostUrl), DeclareAsync(context.Session.MemberUrl));
+		var x = 0;
+		var y = 0;
+		try
+		{
+			var anchor = await RunAsync(false, "begin", 0, token);
+			x = anchor.GetProperty("x").GetInt32();
+			y = anchor.GetProperty("y").GetInt32();
+			await RunAsync(true, "begin", 0, token);
+			foreach (var guest in new[] { false, true })
+			{
+				await CheckAsync(guest, 6, 6);
+				await CheckAsync(guest, 0, 0);
+				await CheckAsync(guest, 5, 5);
+			}
 
-		// The drink branch: the cell under the body gets a liquid and the game's own drink call takes
-		// it. 5 is the game's own water, the type a player drinks.
-		var drunk = await context.RecipeAsync("world-drink", cancellationToken, ("liquid", "5")).ConfigureAwait(false);
-		context.Read("drink-water", drunk);
-		Require(Boolean(drunk, "ok") == true, "the game refused a drink of its own water: " + Raw(drunk));
-		Require(Integer(drunk, "liquid") == 5, "the drink answered a different liquid: " + Raw(drunk));
+			await CheckAsync(true, 5, 6);
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			await Task.WhenAll(RunAsync(false, "stop", 0, cleanup.Token), RunAsync(true, "stop", 0, cleanup.Token));
+		}
 
-		// The refuse type: the game's own drink call still takes any liquid type (measured 2026-11-13:
-		// `{"ok":true,"liquid":6,…}`), so this row does not assert a refusal — the refusal a player sees
-		// lives in the body's reaction to the drink, not in this call. Recorded as a reading beside the
-		// water branch so the case does not invent a rule the game does not have.
-		var refuse = await context.RecipeAsync("world-drink", cancellationToken, ("liquid", "6")).ConfigureAwait(false);
-		context.Read("drink-refuse", refuse);
+		async Task DeclareAsync(string url)
+		{
+			var reply = await context.Session.ActionAsync(url, "declare", token, ("-Declare", Name));
+			Require(Boolean(reply, "declared") == true, "missing drink probe " + reply);
+		}
+
+		async Task<JsonElement> RunAsync(bool guest, string mode, int liquid, CancellationToken ct)
+		{
+			var args = new (string, string)[] { ("mode", mode), ("liquid", liquid.ToString(CultureInfo.InvariantCulture)),
+				("x", x.ToString(CultureInfo.InvariantCulture)), ("y", y.ToString(CultureInfo.InvariantCulture)) };
+			var result = guest ? await context.MemberRecipeAsync(Name, ct, args) : await context.RecipeAsync(Name, ct, args);
+			Require(Boolean(result, "ok") == true, $"drink probe {mode} failed {result}");
+			return result!.Value;
+		}
+
+		async Task CheckAsync(bool guest, int liquid, int remoteLiquid)
+		{
+			var label = $"{(guest ? "guest" : "host")} drink {liquid} peer {remoteLiquid}";
+			var consumed = liquid == 5;
+			await RunAsync(!guest, "stage", remoteLiquid, token);
+			var own = await RunAsync(guest, "drink", liquid, token);
+			context.Read(label, own);
+			Require(Integer(own, "before") == liquid && Integer(own, "after") == (consumed ? 0 : liquid)
+				&& Integer(own, "sent") == (consumed ? 1 : 0), $"{label} unexpected local result {own}");
+			if (!consumed)
+			{
+				return;
+			}
+
+			using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(150));
+			var watch = Stopwatch.StartNew();
+			JsonElement peer;
+			do
+			{
+				peer = await RunAsync(!guest, "read", 0, token);
+				if (Integer(peer, "received") > 0)
+				{
+					break;
+				}
+			} while (watch.Elapsed < TimeSpan.FromSeconds(8) && await tick.WaitForNextTickAsync(token));
+			context.Read(label + " received", peer);
+			Require(Integer(peer, "received") == 1 && Integer(peer, "type") == liquid
+				&& Integer(peer, "applied") == (liquid == remoteLiquid ? 0 : remoteLiquid), $"{label} unexpected receiver result {peer}");
+		}
 	}
-
-	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";
 
 	private static bool? Boolean(JsonElement? reading, string property) =>
 		reading is { ValueKind: JsonValueKind.Object } element

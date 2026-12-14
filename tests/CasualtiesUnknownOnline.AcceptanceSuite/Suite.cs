@@ -1695,7 +1695,7 @@ internal static class CaseRegistry
 		new TraderCase(),
 		new TraderBackpackCase(),
 		new RemoteTradeCase(),
-		new DrinkCase(), // the drink family: water is drunk through the game's own path, the refuse type is refused
+		new DrinkCase(), // native consumption, retained cells and stale guest reports
 		// (a row the sweep lists under the unhooked item families).
 		new LayerPanelCase(),
 		new LayerArrivalCase(),

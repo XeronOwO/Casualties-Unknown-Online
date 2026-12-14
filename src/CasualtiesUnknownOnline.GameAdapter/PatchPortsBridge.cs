@@ -77,7 +77,7 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 
 	public void OnFluidFixedUpdate() => domains.FluidSync.OnFluidFixedUpdate();
 
-	public void OnFluidDrinkReported(Vector2Int pos) => domains.FluidSync.OnDrinkReported(pos);
+	public void OnFluidDrinkReported(Vector2Int pos, byte liquid) => domains.FluidSync.OnDrinkReported(pos, liquid);
 
 	public bool TryRenderCustomLiquids(FluidManager manager) =>
 		domains.LiquidTileRender.TryRender(manager);

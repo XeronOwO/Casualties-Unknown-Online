@@ -108,8 +108,8 @@ public class LiquidTileContentProviderTests
 
 	/// <summary>
 	/// The fluid grid's own defaults, and where they live. A declaration may leave
-	/// the liquid id, the fill liquid, the flood-fill budget, the visual base and
-	/// the consume-on-drink flag out or out of range, and the grid is built from
+	/// the liquid id, the fill liquid, the flood-fill budget and the visual base
+	/// out or out of range, and the grid is built from
 	/// the values CUO supplies for them — but the author's object is a contract the
 	/// framework READS, and an implementation may compute its members, so the
 	/// defaults belong on the provider's own view and never on the declaration.
@@ -135,12 +135,66 @@ public class LiquidTileContentProviderTests
 		Assert.Equal("raw.tile", Member(view, "FillLiquidId"));
 		Assert.Equal(1, (int)Member(view, "MaxFloodFill")!);
 		Assert.Equal(1, (int)Member(view, "VisualLiquidByte")!);
-		Assert.True((bool)Member(view, "ConsumeOnDrink")!);
+		Assert.False((bool)Member(view, "ConsumeOnDrink")!);
 
 		Assert.Equal("", declaration.LiquidId);
 		Assert.Equal("", declaration.FillLiquidId);
 		Assert.Equal(0, declaration.MaxFloodFill);
 		Assert.Equal(0, declaration.VisualLiquidByte);
 		Assert.False(declaration.ConsumeOnDrink);
+	}
+
+	[Fact]
+	public void FirstLookup_ReservesNativeAndOccupiedBytesAndReleasesOnlyOwnedMappings()
+	{
+		var registry = (Dictionary<int, string>)GameAssemblyHost.Game.GetType("FluidManager")!
+			.GetField("WorldFluidToLiquidID")!.GetValue(null)!;
+		var provider = CreateProvider();
+		var prepare = ProviderType.GetMethod("TryPrepareForWorldGen", BindingFlags.NonPublic | BindingFlags.Instance)!;
+		byte Prepare(string id)
+		{
+			object?[] args = [id, null];
+			Assert.True((bool)prepare.Invoke(provider, args)!);
+			return (byte)args[1]!;
+		}
+
+		var first = ValidTile("alpha");
+		first.VisualLiquidByte = 7;
+		first.ConsumeOnDrink = false;
+		Assert.True(TryBind(provider, ValidTile("zebra")));
+		Assert.True(TryBind(provider, first));
+		Assert.Equal("redsludge", registry[7]);
+		Assert.DoesNotContain(8, registry.Keys);
+		Assert.DoesNotContain(10, registry.Keys);
+		registry.Add(9, "occupied");
+		try
+		{
+			Assert.Equal(10, Prepare("zebra"));
+			Assert.Equal(8, Prepare("alpha"));
+			Assert.Equal("redsludge", registry[7]);
+			Assert.Equal("water", registry[8]);
+			Assert.Equal("occupied", registry[9]);
+			var visual = ProviderType.GetMethod("TryGetVisualIndex", BindingFlags.NonPublic | BindingFlags.Instance)!;
+			object?[] args = [(byte)8, null];
+			Assert.True((bool)visual.Invoke(provider, args)!);
+			Assert.Equal(6, (int)args[1]!);
+			var consumes = ProviderType.GetMethod("ConsumesCellOnDrink", BindingFlags.NonPublic | BindingFlags.Instance)!;
+			for (byte cell = 0; cell <= 9; cell++)
+			{
+				Assert.Equal(cell is 1 or 2 or 4 or 5 or 7, (bool)consumes.Invoke(provider, [cell])!);
+			}
+
+			registry[10] = "replaced";
+			((IDisposable)provider).Dispose();
+			Assert.DoesNotContain(8, registry.Keys);
+			Assert.Equal("replaced", registry[10]);
+			Assert.Equal("occupied", registry[9]);
+		}
+		finally
+		{
+			((IDisposable)provider).Dispose();
+			registry.Remove(9);
+			registry.Remove(10);
+		}
 	}
 }

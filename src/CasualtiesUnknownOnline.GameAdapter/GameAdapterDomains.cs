@@ -434,7 +434,7 @@ internal sealed class GameAdapterDomains
 		// The run clock base and the layer timer are this process's own statics: the domain
 		// that owns sending them to members and taking a member's own is one small class.
 		RunClockFacts = new RunClockFactsSync(world, NativeWorldFacts, loggerFactory.CreateLogger<RunClockFactsSync>());
-		FluidSync = new FluidWorldSync(world, session, entities, adaptiveRates, loggerFactory);
+		FluidSync = new FluidWorldSync(world, session, entities, adaptiveRates, liquidTileContent, loggerFactory);
 		TradeSync = new TradeStateSync(world, session, items, new TradeExecutor(items, ItemWorldSync, loggerFactory.CreateLogger<TradeExecutor>()), adaptiveRates, loggerFactory.CreateLogger<TradeStateSync>());
 		TraderSwingSync = new TraderSwingSync(world, session, loggerFactory.CreateLogger<TraderSwingSync>());
 		TraderRecruit = new TraderRecruitCoordinator(session, world, characterData, CharacterDataSync, respawnOptions, items, ItemIds, loggerFactory.CreateLogger<TraderRecruitCoordinator>());

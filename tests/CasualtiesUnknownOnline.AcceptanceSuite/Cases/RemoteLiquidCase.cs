@@ -17,11 +17,40 @@ internal sealed class RemoteLiquidCase : AcceptanceCase
 		var soundErrors = new List<string>();
 		await using var fixture = new RemoteInventoryFixture(context);
 		await fixture.PrepareAsync(Name, cancellationToken);
+		await HoverAsync(guest, host, cancellationToken);
+		await HoverAsync(host, guest, cancellationToken);
 		await PourAsync(host, guest, fixture.GuestId, fixture.GuestId, "host in guest bag");
 		await PourAsync(guest, host, fixture.HostId, fixture.HostId, "guest in host bag");
 		await PourAsync(host, guest, fixture.HostId, fixture.GuestId, "host");
 		await PourAsync(guest, host, fixture.GuestId, fixture.HostId, "guest");
 		Require(soundErrors.Count == 0, string.Join(", ", soundErrors));
+
+		async Task HoverAsync(string viewer, string owner, CancellationToken token)
+		{
+			await Task.WhenAll(fixture.ClearAsync(viewer, token), fixture.ClearAsync(owner, token));
+			var id = "0";
+			var created = await BottleAsync(owner, "fractional");
+			id = Text(created, "id");
+			await fixture.GestureAsync(viewer, "open", token);
+			var local = await BottleAsync(owner, "owner-hover");
+			var remote = await UntilAsync(() => BottleAsync(viewer, "remote-hover"),
+				row => row.GetProperty("visible").GetBoolean() && Number(row, "total") > 0, "remote hover " + id, token);
+			context.Read("owner hover " + id, local);
+			context.Read("remote hover " + id, remote);
+			foreach (var reading in new[] { local, remote })
+			{
+				var description = Text(reading, "description");
+				var capacity = MathF.Round(Number(created, "capacity")).ToString(CultureInfo.InvariantCulture);
+				Require(Math.Abs(Number(reading, "water") - 17.9f) < 0.001f && Math.Abs(Number(reading, "milk") - 7.8f) < 0.001f
+					&& Math.Abs(Number(reading, "total") - 25.7f) < 0.001f && description.Contains($">26/{capacity}mL", StringComparison.Ordinal)
+					&& description.Contains(" (17mL)", StringComparison.Ordinal) && description.Contains(" (7mL)", StringComparison.Ordinal),
+					"fractional liquid hover " + reading);
+			}
+
+			await fixture.GestureAsync(viewer, "close", token);
+			Task<JsonElement> BottleAsync(string url, string mode) => fixture.ReadAsync(url, "remote-liquid", token,
+				("mode", mode), ("source", id), ("target", "0"));
+		}
 
 		async Task PourAsync(string viewer, string owner, string fromId, string toId, string role)
 		{

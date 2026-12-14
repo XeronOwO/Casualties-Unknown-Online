@@ -11,7 +11,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Content;
 /// <summary>
 /// Binds <see cref="IModLiquidTileDefinition"/> declarations from shared-content mods
 /// into the vanilla world-fluid grid. Each definition receives a deterministic
-/// custom world-fluid byte (starting at 7, allocated in stable id order), is
+/// custom world-fluid byte (starting at 8, allocated in stable id order), is
 /// mapped through <c>FluidManager.WorldFluidToLiquidID</c>, and serves the
 /// GameAdapter projection surfaces (water info, display colour/name, body
 /// touch, drink and custom rendering). Static content is local-only: no wire,
@@ -20,13 +20,14 @@ namespace CasualtiesUnknownOnline.GameAdapter.Content;
 public sealed class GameAdapterLiquidTileContentProvider(
 	ILogger<GameAdapterLiquidTileContentProvider> log) : IContentBindingProvider, ICuoService
 {
-	private const byte FirstCustomWorldByte = 7;
+	private const byte FirstCustomWorldByte = 8;
 
 	private readonly ILogger<GameAdapterLiquidTileContentProvider> _log = log;
 	private readonly Dictionary<string, IModLiquidTileDefinition> _definitions = [];
 	private readonly Dictionary<string, byte> _worldBytesById = [];
 	private readonly Dictionary<byte, string> _idsByWorldByte = [];
 	private readonly HashSet<string> _failedIds = [];
+	private Language? _localized;
 	private bool _summaryLogged;
 
 	/// <inheritdoc />
@@ -66,6 +67,7 @@ public sealed class GameAdapterLiquidTileContentProvider(
 		}
 
 		_definitions.Add(id, bound);
+		_localized = null;
 		_log.LogInformation(
 			"[LiquidTileContent] accepted {ModId}/{Id} (schema {SchemaVersion}); world-byte allocation waits for the fluid manager.",
 			registration.ModId, id, registration.Definition.SchemaVersion);
@@ -82,8 +84,7 @@ public sealed class GameAdapterLiquidTileContentProvider(
 
 	public void Update()
 	{
-		var fluid = FluidManager.main;
-		if (fluid == null) // Unity object — ==
+		if (_definitions.Count == 0 || FluidManager.main == null) // Unity object — ==
 		{
 			return;
 		}
@@ -95,11 +96,23 @@ public sealed class GameAdapterLiquidTileContentProvider(
 
 	public void Stop()
 	{
+		foreach (var pair in _idsByWorldByte)
+		{
+			if (FluidManager.WorldFluidToLiquidID.TryGetValue(pair.Key, out var current)
+				&& current == _definitions[pair.Value].FillLiquidId)
+			{
+				FluidManager.WorldFluidToLiquidID.Remove(pair.Key);
+			}
+		}
+
+		_worldBytesById.Clear();
+		_idsByWorldByte.Clear();
+		_failedIds.Clear();
+		_localized = null;
+		_summaryLogged = false;
 	}
 
-	public void Dispose()
-	{
-	}
+	public void Dispose() => Stop();
 
 	/// <summary>True when at least one liquid-tile definition is bound.</summary>
 	internal bool HasAny() => _definitions.Count > 0;
@@ -146,25 +159,13 @@ public sealed class GameAdapterLiquidTileContentProvider(
 	internal bool TryPrepareForWorldGen(string id, out byte worldByte)
 	{
 		worldByte = 0;
-		if (!_definitions.TryGetValue(id, out var definition))
+		if (!_definitions.ContainsKey(id))
 		{
 			return false;
 		}
 
-		if (_failedIds.Contains(id))
-		{
-			return false;
-		}
-
-		if (!_worldBytesById.TryGetValue(id, out worldByte))
-		{
-			if (!TryAllocateWorldByte(id, definition, out worldByte))
-			{
-				return false;
-			}
-		}
-
-		return true;
+		EnsureAllMappings();
+		return _worldBytesById.TryGetValue(id, out worldByte);
 	}
 
 	/// <summary>WaterInfo values for a custom world-fluid byte.</summary>
@@ -238,7 +239,7 @@ public sealed class GameAdapterLiquidTileContentProvider(
 			return false;
 		}
 
-		particleIndex = Mathf.Clamp(definition.VisualLiquidByte - 1, 0, 5);
+		particleIndex = definition.VisualLiquidByte - 1;
 		return true;
 	}
 
@@ -259,42 +260,47 @@ public sealed class GameAdapterLiquidTileContentProvider(
 		return Liquids.Registry.TryGetValue(definition.LiquidId, out liquidType!);
 	}
 
-	private bool TryAllocateWorldByte(string id, IModLiquidTileDefinition definition, out byte worldByte)
+	// Native DrinkLiquid leaves oil and magma in place. Custom cells require a usable drink effect.
+	internal bool ConsumesCellOnDrink(byte worldByte) =>
+		worldByte is 1 or 2 or 4 or 5 or 7
+		|| (TryGetDefinitionByWorldByte(worldByte, out var definition) && definition.ConsumeOnDrink
+			&& TryGetDrinkLiquid(worldByte, out var type) && type.onDrink is not null);
+
+	private void AllocateWorldByte(string id, IModLiquidTileDefinition definition)
 	{
 		for (var candidate = FirstCustomWorldByte; candidate < byte.MaxValue; candidate++)
 		{
-			if (_idsByWorldByte.ContainsKey(candidate))
+			if (_idsByWorldByte.ContainsKey(candidate) || FluidManager.WorldFluidToLiquidID.ContainsKey(candidate))
 			{
 				continue;
 			}
 
 			_worldBytesById.Add(id, candidate);
 			_idsByWorldByte.Add(candidate, id);
-			FluidManager.WorldFluidToLiquidID[candidate] = definition.FillLiquidId;
-			worldByte = candidate;
+			FluidManager.WorldFluidToLiquidID.Add(candidate, definition.FillLiquidId);
 			_log.LogDebug("[LiquidTileContent] allocated world byte {WorldByte} for {Id}.", candidate, id);
-			return true;
+			return;
 		}
 
 		_failedIds.Add(id);
-		worldByte = 0;
 		_log.LogError("[LiquidTileContent] {Id} could not allocate a custom world-fluid byte.", id);
-		return false;
 	}
 
 	private void EnsureAllMappings()
 	{
+		if (_worldBytesById.Count + _failedIds.Count == _definitions.Count)
+		{
+			return;
+		}
+
 		foreach (var pair in _definitions.OrderBy(p => p.Key, StringComparer.Ordinal))
 		{
-			if (_worldBytesById.ContainsKey(pair.Key))
+			if (_worldBytesById.ContainsKey(pair.Key) || _failedIds.Contains(pair.Key))
 			{
 				continue;
 			}
 
-			if (!TryAllocateWorldByte(pair.Key, pair.Value, out _))
-			{
-				_log.LogWarning("[LiquidTileContent] {Id} could not be mapped — no world byte available.", pair.Key);
-			}
+			AllocateWorldByte(pair.Key, pair.Value);
 		}
 	}
 
@@ -305,11 +311,12 @@ public sealed class GameAdapterLiquidTileContentProvider(
 			Locale.LoadLanguage();
 		}
 
-		if (Locale.currentLang is null)
+		if (Locale.currentLang is null || ReferenceEquals(_localized, Locale.currentLang))
 		{
 			return;
 		}
 
+		_localized = Locale.currentLang;
 		foreach (var pair in _definitions)
 		{
 			if (!string.IsNullOrWhiteSpace(pair.Value.DisplayName))
@@ -342,24 +349,15 @@ public sealed class GameAdapterLiquidTileContentProvider(
 	/// members — so they live on a <see cref="NormalizedLiquidTileDefinition"/>
 	/// view that every reader then asks.
 	/// </summary>
-	private NormalizedLiquidTileDefinition Normalize(string id, IModLiquidTileDefinition declaration)
+	private static NormalizedLiquidTileDefinition Normalize(string id, IModLiquidTileDefinition declaration)
 	{
 		var liquidId = string.IsNullOrWhiteSpace(declaration.LiquidId) ? id : declaration.LiquidId;
 		var fillLiquidId = string.IsNullOrWhiteSpace(declaration.FillLiquidId) ? liquidId : declaration.FillLiquidId;
 		var maxFloodFill = declaration.MaxFloodFill <= 0 ? 1 : declaration.MaxFloodFill;
-		var visualLiquidByte = declaration.VisualLiquidByte is < 1 or > 6 ? 1 : declaration.VisualLiquidByte;
-
-		var consumeOnDrink = declaration.ConsumeOnDrink;
-		if (!consumeOnDrink)
-		{
-			_log.LogWarning(
-				"[LiquidTileContent] {Id} requested ConsumeOnDrink=false; CUO's FluidInteraction drink path always consumes the cell, so the value is normalized to true.",
-				id);
-			consumeOnDrink = true;
-		}
+		var visualLiquidByte = declaration.VisualLiquidByte is < 1 or >= FirstCustomWorldByte ? 1 : declaration.VisualLiquidByte;
 
 		return new NormalizedLiquidTileDefinition(
-			declaration, liquidId, fillLiquidId, maxFloodFill, visualLiquidByte, consumeOnDrink);
+			declaration, liquidId, fillLiquidId, maxFloodFill, visualLiquidByte, declaration.ConsumeOnDrink);
 	}
 
 	private bool TryValidateDefinition(string id, IModLiquidTileDefinition definition)
@@ -398,9 +396,6 @@ public sealed class GameAdapterLiquidTileContentProvider(
 			return false;
 		}
 
-		// MaxFloodFill and ConsumeOnDrink are settled by Normalize above, so there is
-		// nothing left to refuse here: the view this method receives already carries
-		// a positive flood-fill budget and the always-consume drink rule.
 		return true;
 	}
 

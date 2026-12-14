@@ -5,11 +5,8 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.Runtime.Session.Handlers;
 
 /// <summary>
-/// A fluid interaction (a consumed cell — drinking) arrived, star semantics:
-/// the host executes it on its own grid (the cell non-empty → clear → relay;
-/// already empty → ignore — every side is consistent) and relays to the other
-/// members (the source excluded, it already applied locally). Guest: the
-/// host's relay — clear the cell (idempotent).
+/// Only a live guest can report consumption. The grid owner decides whether
+/// the report actually changed the world and warrants a relay.
 /// </summary>
 [PacketHandler(NetMsg.FluidInteraction, NetMessageDirection.Bidirectional)]
 public sealed class FluidInteractionHandler(ILogger<FluidInteractionHandler> log) : PacketHandlerBase<FluidInteractionMsg, IWorldSessionHandlerContext>
@@ -18,12 +15,25 @@ public sealed class FluidInteractionHandler(ILogger<FluidInteractionHandler> log
 
 	protected override void Handle(ulong sender, FluidInteractionMsg msg, IWorldSessionHandlerContext ctx)
 	{
-		ctx.World.FireFluidInteractionReceived(sender, msg);
-		if (ctx.Session.Role == SessionRole.Host)
+		if (msg.Kind != FluidInteractionMsg.KindDrink || msg.Liquid == 0 || msg.X < 0 || msg.Y < 0)
 		{
-			ctx.Session.BroadcastExcept(sender, NetMsg.FluidInteraction, msg);
+			return;
 		}
 
-		_log.LogInformation("[Fluid] drink at=({X},{Y}) kind={Kind} from {Sender}.", msg.X, msg.Y, msg.Kind, sender);
+		var session = ctx.Session;
+		if (session.Role == SessionRole.Host)
+		{
+			if (!session.TryGetMember(sender, out var member) || !member.Handshaken || !member.InWorld)
+			{
+				return;
+			}
+		}
+		else if (session.Role != SessionRole.Guest || sender != session.HostSteamId)
+		{
+			return;
+		}
+
+		_log.LogDebug("[Fluid] drink at=({X},{Y}) liquid={Liquid} from {Sender}.", msg.X, msg.Y, msg.Liquid, sender);
+		ctx.World.FireFluidInteractionReceived(sender, msg);
 	}
 }

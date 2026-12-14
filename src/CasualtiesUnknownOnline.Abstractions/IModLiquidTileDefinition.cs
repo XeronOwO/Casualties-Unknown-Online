@@ -73,7 +73,7 @@ public interface IModLiquidTileDefinition : IModContentDefinition
 
 	/// <summary>
 	/// Vanilla world-fluid byte used as the visual base (1 = water, 2 = algae,
-	/// 3 = oil, 4 = sap, 5 = dirty water, 6 = magma). Custom tiles are rendered
+	/// 3 = oil, 4 = sap, 5 = dirty water, 6 = magma, 7 = red sludge). Custom tiles are rendered
 	/// with that base particle prefab and their own tint.
 	/// </summary>
 	int VisualLiquidByte { get; }

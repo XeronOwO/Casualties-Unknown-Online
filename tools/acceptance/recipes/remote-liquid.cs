@@ -1,7 +1,7 @@
 // recipe: remote-liquid
 // args: mode=s source=s target=s
 // serves: remote-liquid
-// returns: ok, id, slot, capacity, x, y, picker, ml, label, bottles, error
+// returns: ok, id, slot, capacity, x, y, picker, ml, label, bottles, visible, water, milk, total, description, error
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
 	var source = ulong.Parse({{s:source}});
@@ -9,20 +9,54 @@
 	var camera = PlayerCamera.main;
 	if (camera == null || camera.body == null) return "{\"ok\":false,\"error\":\"no-body\"}";
 	var body = camera.body;
-	if (mode == "source" || mode == "target") {
+	if (mode == "source" || mode == "target" || mode == "fractional") {
 		var slot = body.handSlot;
 		if (body.HoldingItem(slot)) return "{\"ok\":false,\"error\":\"hand-not-empty\"}";
 		var bottle = Utils.Create("waterbottle", body.transform.position, 0f).GetComponent<Item>();
 		var contents = bottle.GetComponent<WaterContainerItem>();
 		var capacity = contents.Capacity;
 		contents.DrainAll();
-		contents.AddLiquid("water", capacity * (mode == "source" ? 0.75f : 0.5f));
-		if (mode == "source") contents.AddLiquid("milk", capacity * 0.25f);
+		if (mode == "fractional") {
+			contents.AddLiquid("water", 17.9f);
+			contents.AddLiquid("milk", 7.8f);
+		} else {
+			contents.AddLiquid("water", capacity * (mode == "source" ? 0.75f : 0.5f));
+			if (mode == "source") contents.AddLiquid("milk", capacity * 0.25f);
+		}
 		body.PickUpItem(bottle, slot, true);
 		var marker = bottle.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
 		var id = marker == null ? "0" : marker.Id.ToString();
 		return System.Text.Json.JsonSerializer.Serialize(new { ok = id != "0" && body.HoldingItem(bottle) && capacity > 0f, id, slot, capacity,
 			x = UnityEngine.Screen.width / 2, y = UnityEngine.Screen.height / 2 });
+	}
+	if (mode == "owner-hover" || mode == "remote-hover") {
+		Item shown = null;
+		if (mode == "owner-hover") {
+			CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId.TryFindItem(source, out shown);
+			if (shown != null && !body.HoldingItem(shown)) shown = null;
+		} else {
+			var adapter = typeof(CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId).Assembly;
+			var marker = adapter.GetType("CasualtiesUnknownOnline.GameAdapter.Character.RemoteInventoryItemId", true);
+			var field = marker.GetField("Id", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+			foreach (var button in UnityEngine.Object.FindObjectsOfType<InvButton>()) {
+				if (button.refItem == null || button.itemImg == null || !button.itemImg.enabled) continue;
+				var identity = button.refItem.GetComponent(marker);
+				if (identity == null || (ulong)field.GetValue(identity) != source) continue;
+				shown = button.refItem;
+				break;
+			}
+		}
+		var live = shown == null ? null : shown.GetComponent<WaterContainerItem>();
+		if (live == null) return "{\"ok\":true,\"visible\":false}";
+		var description = PlayerCamera.ItemHoverDescription(shown).Item2;
+		var water = 0f;
+		var milk = 0f;
+		foreach (var part in live.stack) {
+			if (part.liquidId == "water") water += part.amount;
+			if (part.liquidId == "milk") milk += part.amount;
+		}
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, visible = true, water, milk,
+			total = live.CurrentTotal, capacity = live.Capacity, description });
 	}
 	var picker = LiquidTransfer.instance;
 	if (mode == "half" || mode == "finish") {

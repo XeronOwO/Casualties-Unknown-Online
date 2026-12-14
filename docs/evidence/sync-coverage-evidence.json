@@ -1132,9 +1132,9 @@
 
       "row": "F2",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Handlers/FluidInteractionHandler.cs",
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/World/FluidInteractionSync.cs",
 
-      "quote": "ctx.Session.BroadcastExcept(sender, NetMsg.FluidInteraction, msg);"
+      "quote": "_world.BroadcastFluidInteraction(sender, msg);"
 
     },
 
@@ -7746,7 +7746,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Patches/FluidDrinkPatch.cs",
 
-      "quote": "private static void Postfix(FluidManager __instance, Vector2Int pos, Body body)"
+      "quote": "private static void Postfix(FluidManager __instance, Vector2Int pos, byte __state)"
 
     },
 
@@ -7758,7 +7758,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/FluidInteractionSync.cs",
 
-      "quote": "internal void OnDrinkReported(Vector2Int pos)"
+      "quote": "internal void OnDrinkReported(Vector2Int pos, byte liquid)"
 
     },
 
@@ -7806,7 +7806,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/FluidInteractionSync.cs",
 
-      "quote": "/// it already applied locally). The bath-soiled water (LiquidAffect's"
+      "quote": "/// and covers bath-soiled water (LiquidAffect's SetLiquid(5))."
 
     },
 
@@ -7818,7 +7818,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/FluidInteractionSync.cs",
 
-      "quote": "if (fluid.fluid[x, y] == 0)"
+      "quote": "if (fluid.fluid[x, y] != msg.Liquid || !liquidTiles.ConsumesCellOnDrink(msg.Liquid))"
 
     },
 

@@ -10,6 +10,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Acceptance;
 internal static class CueInputPatch
 {
 	internal static string Install(Harmony harmony) => string.Join(" | ",
+		Patch(harmony, typeof(PlayerCamera), "HandleWhileDragging"),
 		Patch(harmony, AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.DragUseCueTracker"), "Update"),
 		Patch(harmony, AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.DragGiveTargetResolver"), "Interaction"),
 		Patch(harmony, AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.Patches.RemoteLiquidTransferPanel"), "Capture"),

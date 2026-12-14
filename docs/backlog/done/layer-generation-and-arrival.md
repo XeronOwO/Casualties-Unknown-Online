@@ -12,6 +12,21 @@ Each side uses the height at native placement when distributing traps. The
 
 ## Two-client verification
 
+On game `27388784`, `coop-parity-20261215-al` ran CUO `0.1.0+7c2d1617d172f75e00a1d3bbfbed8a7cd06d7d92`.
+The two boxed IP clients took 27.7 s to set up. Times below include case setup. The log columns count warnings/errors.
+
+| Case | Total / setup | Host | Guest | Reading |
+| --- | --- | --- | --- | --- |
+| `mercenary-route` | 81.9 / 18.2 s | 266/0 | 260/0 | Guest activation took XP from 420 to 670. The host stayed at 420. Continue preserved both values and both read cost 18. |
+| `ending` | 81.9 / 18.2 s | 26/0 | 12/0 | The host won the simultaneous activation. Only the guest wore the scarf. Both clients reached the Merc screen. |
+| `layer-arrival` | 111.5 / 34.8 s | 273/0 | 519/0 | Depth 1 rejoin agreed on 364 ground ids (`3830D9775126634F`), with no missing, duplicate or unknown item. |
+| `machine-continue` | 173.8 / 118.2 s | 5/0 | 9/0 | Both restored 352 ground ids (`D4DEF00DE31D5941`) and battery `837527496334` in socket 1, at 0.8390 and 0.8388 charge. |
+
+Both scanners pointed at the same locked chip `20237885898753`. The guest still saw the marker after the
+host dropped its scanner. The host picked up the chip at 06:59:36.341. By 06:59:36.490 both clients reported
+zero loose chips and no indicator, icon, marker or tracked target. The machine case rebuilt its session after
+the interrupted menu entry in [the regression run](1.0-regression-sweep.md#december-15-repeat-and-recovery).
+
 Boxed runs on 2026-12-14 used offline clients and left desktop Steam untouched. `team-route-20261214-b` (game `26666273`, CUO `0.1.0+5e3adb3c14e0021ad6cba43f650d275cd23c8874`) passed `mercenary-route` and `ending`. `team-route-20261214-c` (CUO `0.1.0+5fde2765bc5e1ac655928feae652e7ed55542ff1`) passed `mercenary-route` and third-client private chat in both directions, Chinese rendering and empty-Enter close. The scanner cases found one identical locked chip on both clients and both native markers pointed to it.
 
 On CUO `0.1.0+0ccff0c7ec9ca7748576253de22017b51f019589`, `team-route-20261214-d` passed `pod-team-wait`. The scanner case starts its own world and passed after that case in `team-route-20261214-f`. The reviewed `host-after-pickup` and `guest-after-pickup` frames from `team-route-20261214-e` show the host holding the chip and the guest holding the scanner. Neither shows a marker at the right edge. A CUO window covers the centre, so these frames only establish the visible edge.

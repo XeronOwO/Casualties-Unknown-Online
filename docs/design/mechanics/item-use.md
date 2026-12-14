@@ -58,7 +58,9 @@ Only the first live inserter attempts native pickup. If that fails or they miss 
 in the world. Pickup, destruction or changing layer frees a battery binding. A checkpoint or mid-layer Continue rebuilds
 the two joints by item ID, including a lone second battery, without replaying gifts or sounds. A station created
 after checkpoint replay reads the gift claim at its exact position on start, even when both slots are empty. The original
-`BatteryRecharger.Update` advances condition; the host records the full float when it crosses a percentage boundary.
+`BatteryRecharger.Update` advances condition. The host records the full float when it crosses a percentage boundary.
+While the socket owns the battery, late character reports and reconnect restores omit its ID even inside a bag.
+Each joint starts from the latest committed charge, including updates that arrived before the scene item existed.
 The [two-client check](../../backlog/review/battery-charger-slots.md) covers joint placement and competing deposits.
 
 **Using an item can be REFUSED by the body's happiness, and one of those refusals is a roll.**

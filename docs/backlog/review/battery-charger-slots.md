@@ -60,6 +60,13 @@ only battery `1524713390081` in slot 1, one empty MP3 `1520418422785` carried by
 replayed sound. Reinserting `1529008357377` produced one sound on each client. Both agreed on
 the two joints and the same single MP3.
 
+In `coop-parity-20261214-v`, game `26666273`, CUO `0.1.0+3c2c66d122b5c5d27fc4231478eaf352af5d0ce5`,
+`battery-charger-gift` failed in 50.1 s including 24.0 s setup after 45.8 s shared setup. Host and guest logged
+6/0 and 43/0 warnings/errors. The guest left before receiving the insertion. MP3 `1468878815233` stayed
+on the ground with no replayed sound. The guest restored battery `25304189178` from a stale character report
+as well as the world checkpoint. Its scene showed 24.5% while the host showed 100%. The second setup
+could not place the submitted battery in the selected wearable.
+
 Check Continue on a generated charger with only slot 1 attached.
 Repeat with a full inventory and with the inserter disconnected before pickup:
 the same MP3 should remain on the ground. Also move the submitted battery to

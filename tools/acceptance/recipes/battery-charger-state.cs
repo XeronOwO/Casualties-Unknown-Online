@@ -1,7 +1,7 @@
 // recipe: battery-charger-state
 // args: x=n y=n baseline=s tracked=s
-// serves: battery-charger
-// returns: ok, ready, slots, joints, charge, sockets, firstTime, players, gifts, giftId, giftOwner, empty, kind, owner, held, plays
+// serves: battery-charger, battery-charger-gift
+// returns: ok, ready, slots, joints, charge, sockets, firstTime, players, gifts, giftId, giftOwner, empty, ground, full, kind, owner, held, plays, copies, committed
 ((System.Func<string>)(() => {
 	var pos = new UnityEngine.Vector2((float)({{n:x}}), (float)({{n:y}}));
 	var baseline = new System.Collections.Generic.HashSet<string>({{s:baseline}}.Split(','));
@@ -38,6 +38,7 @@
 	var giftId = "0";
 	var giftOwner = "0";
 	var empty = false;
+	var ground = false;
 	foreach (var row in kernel.QueryItems().Values) {
 		var socket = row.Location.Socket;
 		if (socket.HasValue && socket.Value.X == pos.x && socket.Value.Y == pos.y) {
@@ -53,10 +54,17 @@
 		giftId = key;
 		giftOwner = row.Location.Owner.Value.ToString();
 		Item player;
-		if (CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId.TryFindItem(row.Identity.InstanceId, out player))
+		if (CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId.TryFindItem(row.Identity.InstanceId, out player)) {
 			empty = body.HoldingItem(player) && player.battery != null && !player.battery.hasBattery;
+			ground = row.Location.Kind.ToString() == "World" && player.transform.parent == null && player.battery != null && !player.battery.hasBattery;
+		}
 	}
 	var location = kernel.FindItem(tracked);
+	var committed = location.HasValue ? location.Value.Data.Condition : 0f;
+	var copies = 0;
+	if (tracked != 0) foreach (var marker in UnityEngine.Object.FindObjectsOfType<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>(true)) {
+		if (marker.Id == tracked && marker.GetComponent<Item>() != null) copies++;
+	}
 	var kind = location.HasValue ? location.Value.Location.Kind.ToString() : "unknown";
 	var owner = location.HasValue ? location.Value.Location.Owner.Value.ToString() : "0";
 	Item hand;
@@ -66,5 +74,5 @@
 	var plays = (int)recorder.GetMethod("CountAt", flags).Invoke(null, new object[] { "batteryinsert", pos });
 	var armed = (bool)recorder.GetProperty("Enabled", flags).GetValue(null, null);
 	return System.Text.Json.JsonSerializer.Serialize(new { ok = armed, ready = true, slots, joints, charge, sockets, firstTime,
-		players = string.Join(",", players), gifts, giftId, giftOwner, empty, kind, owner, held, plays });
+		players = string.Join(",", players), gifts, giftId, giftOwner, empty, ground, full = body.FirstEmptySlot() == null, kind, owner, held, plays, copies, committed });
 }))()

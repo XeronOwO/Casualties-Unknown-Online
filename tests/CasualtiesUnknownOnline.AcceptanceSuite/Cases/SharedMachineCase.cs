@@ -28,7 +28,7 @@ internal abstract class SharedMachineCase(string prefab) : AcceptanceCase
 		}
 	}
 
-	private Task RecordAsync(CaseContext context, string mode, CancellationToken token) => Task.WhenAll(
+	protected Task RecordAsync(CaseContext context, string mode, CancellationToken token) => Task.WhenAll(
 		context.RecipeAsync("sound-log", token, ("mode", mode), ("match", prefab)),
 		context.MemberRecipeAsync("sound-log", token, ("mode", mode), ("match", prefab)));
 
@@ -60,7 +60,7 @@ internal abstract class SharedMachineCase(string prefab) : AcceptanceCase
 		await CheckHandAsync(context, station, guest, context.MemberId, "guest ready", token).ConfigureAwait(false);
 		try
 		{
-			await DelayAsync("1800", token).ConfigureAwait(false);
+			await DelayAsync(context, "1800", token).ConfigureAwait(false);
 			var first = await ActionAsync(context, false, station, "compete", amount, false, token).ConfigureAwait(false);
 			var second = await ActionAsync(context, true, station, "compete", amount, false, token).ConfigureAwait(false);
 			Require(Text(first, "id") == host && Text(second, "id") == guest
@@ -71,17 +71,17 @@ internal abstract class SharedMachineCase(string prefab) : AcceptanceCase
 		{
 			// Keep queued reliable messages in order until the guest has applied the result.
 			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-			await DelayAsync("0", cleanup.Token).ConfigureAwait(false);
+			await DelayAsync(context, "0", cleanup.Token).ConfigureAwait(false);
 		}
 
 		return new Contenders(host, guest);
+	}
 
-		async Task DelayAsync(string delay, CancellationToken deadline)
-		{
-			var result = await context.RecipeAsync("net-conditions", deadline, ("mode", "set"), ("latencyMs", delay), ("jitterMs", "0"), ("lossPercent", "0")).ConfigureAwait(false);
-			context.Read("host delay " + delay, result);
-			Require(Flag(result, "ok") && Text(result, "latencyMs") == delay, "cannot set the machine race delay");
-		}
+	protected static async Task DelayAsync(CaseContext context, string delay, CancellationToken deadline)
+	{
+		var result = await context.RecipeAsync("net-conditions", deadline, ("mode", "set"), ("latencyMs", delay), ("jitterMs", "0"), ("lossPercent", "0")).ConfigureAwait(false);
+		context.Read("host delay " + delay, result);
+		Require(Flag(result, "ok") && Text(result, "latencyMs") == delay, "cannot set the machine race delay");
 	}
 
 	protected Task CheckHandAsync(CaseContext context, Station station, string id, string owner, string step, CancellationToken token) =>

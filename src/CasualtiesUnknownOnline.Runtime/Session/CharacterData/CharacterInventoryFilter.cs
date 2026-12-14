@@ -5,7 +5,7 @@ using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 
-/// <summary>Late snapshots cannot revive spent items. Reconnect also excludes items now held by another player.</summary>
+/// <summary>Late snapshots cannot reclaim spent or socketed items. Reconnect also excludes items held by another player.</summary>
 internal static class CharacterInventoryFilter
 {
 	internal static void RemoveRetired(List<CharacterItemMsg> items, Func<ulong, ItemState?> find,
@@ -14,7 +14,7 @@ internal static class CharacterInventoryFilter
 		for (var index = items.Count - 1; index >= 0; index--)
 		{
 			var item = items[index];
-			if (item.InstanceId != 0 && find(item.InstanceId) is { } row && (row.Location.Kind == ItemLocationKind.Terminal
+			if (item.InstanceId != 0 && find(item.InstanceId) is { } row && (row.Location.Kind == ItemLocationKind.Terminal || row.Location.Socket.HasValue
 				|| (restoringOwner is { } owner && HeldByAnother(row, owner, find))))
 			{
 				items.RemoveAt(index);

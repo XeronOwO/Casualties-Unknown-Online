@@ -68,7 +68,7 @@ public sealed class CharacterReconnectRestore(
 		CharacterInventoryFilter.RemoveRetired(data.Items, _items.FindJudgedItem, steamId, dropped);
 		if (dropped.Count > 0)
 		{
-			_log.LogInformation("[Character] the restore of {Peer} omits {Count} item(s) the kernel records as terminal or another owner's: {Items}.",
+			_log.LogInformation("[Character] the restore of {Peer} omits {Count} spent, socketed or transferred item(s): {Items}.",
 				steamId, dropped.Count, string.Join(", ", dropped));
 		}
 	}

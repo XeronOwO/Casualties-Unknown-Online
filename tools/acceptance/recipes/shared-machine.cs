@@ -1,6 +1,6 @@
 // recipe: shared-machine
 // args: mode=s machine=s x=n y=n amount=n bag=n tracked=s
-// serves: battery-charger, scrap-eater
+// serves: battery-charger, battery-charger-gift, scrap-eater
 // returns: ok, x, y, id, nested, amount, remaining, ready, held, owner, error
 // Only the host stages buildings. The operator uses a held item or a direct child of a carried bag.
 ((System.Func<string>)(() => {
@@ -55,6 +55,24 @@
 		var hand = body.GetItem(body.handSlot);
 		var marker = hand == null ? null : hand.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
 		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, ready = carried, owner, held = marker != null && marker.Id == tracked });
+	}
+	if (mode == "stow" || mode == "fill") {
+		var hand = body.GetItem(body.handSlot);
+		if (!charger || hand == null || hand.id != material) return "{\"ok\":false,\"error\":\"wrong-hand\"}";
+		var idToStow = hand.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>().Id;
+		if (mode == "stow") {
+			var pouch = Utils.Create("trashbag", body.transform.position, 0f).GetComponent<Item>();
+			body.PickUpItem(pouch, 1 - body.handSlot, true);
+			if (!body.HoldingItem(pouch) || !pouch.container.CanHoldItem(hand)) return "{\"ok\":false,\"error\":\"cannot-stow\"}";
+			pouch.container.LoadItem(hand);
+			return System.Text.Json.JsonSerializer.Serialize(new { ok = hand.transform.parent == pouch.transform, id = idToStow.ToString(), nested = true });
+		}
+		body.DropItem(hand);
+		for (var slot = 0; slot < body.slots.Length; slot++) {
+			if (body.HoldingItem(slot)) continue;
+			body.PickUpItem(Utils.Create("bandage", body.transform.position, 0f).GetComponent<Item>(), slot, true);
+		}
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = !body.HoldingItem(hand) && body.FirstEmptySlot() == null, id = idToStow.ToString() });
 	}
 	if (mode == "compete") {
 		var hand = body.GetItem(body.handSlot);

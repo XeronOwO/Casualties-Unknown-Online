@@ -8,6 +8,7 @@ using CasualtiesUnknownOnline.Protocol.Wire;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Runtime.Time;
@@ -201,6 +202,26 @@ public class BatteryChargerTests
 		Assert.Single(other.QueryItems().Values, row => row.Identity.DefinitionId == "mp3player");
 		Assert.True(other.TryResetWorldEntities(Host, out _, out _));
 		Assert.False(restored.GiftClaimed(Left.X, Left.Y));
+	}
+
+	[Fact]
+	public void LateInventoryAndReconnectCannotReclaimAChargingBatteryEvenInsideABag()
+	{
+		var (charger, kernel) = Create();
+		Assert.True(Insert(charger, Guest, Request(11)));
+		var cell = new CharacterItemMsg { InstanceId = 11, ItemId = "smallbattery", SlotIndex = 0 };
+		var bag = new CharacterItemMsg { ItemId = "trashbag", Contents = [cell] };
+		var inventory = new CharacterDataMsg { Items = [bag] };
+		CharacterInventoryFilter.RemoveRetired(inventory.Items, kernel.FindItem);
+		Assert.Empty(Assert.Single(inventory.Items).Contents);
+
+		inventory.Items.Add(cell);
+		CharacterInventoryFilter.RemoveRetired(inventory.Items, kernel.FindItem, Guest);
+		Assert.Same(bag, Assert.Single(inventory.Items));
+		Assert.True(kernel.TryPickup(Guest, 11, new ActorId(Guest), out _, out _));
+		inventory.Items.Add(cell);
+		CharacterInventoryFilter.RemoveRetired(inventory.Items, kernel.FindItem, Guest);
+		Assert.Contains(cell, inventory.Items);
 	}
 
 	[Fact]

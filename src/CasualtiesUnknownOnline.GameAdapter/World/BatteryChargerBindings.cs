@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using HarmonyLib;
 using UnityEngine;
@@ -40,7 +41,7 @@ internal sealed class BatteryChargerBindings
 		}
 	}
 
-	internal void Reconcile(BatteryRecharger charger)
+	internal void Reconcile(BatteryRecharger charger, ItemKernelAuthority kernel)
 	{
 		var items = Items(charger);
 		var joints = Joints(charger);
@@ -81,6 +82,11 @@ internal sealed class BatteryChargerBindings
 			}
 
 			_awaitingAttachment.Remove(id);
+			// A checkpoint may have been followed by charge updates before the scene item existed.
+			if (kernel.FindItem(id) is { } row && row.Location.Socket == socket)
+			{
+				item.condition = row.Data.Condition;
+			}
 			joints[slot] = Attach(charger, item, slot);
 			items[slot] = item;
 		}

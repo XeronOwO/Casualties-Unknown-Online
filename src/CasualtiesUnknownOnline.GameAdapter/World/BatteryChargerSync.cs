@@ -135,7 +135,7 @@ internal sealed class BatteryChargerSync(IWorldControl world, ISessionControl se
 			return;
 		}
 
-		_bindings.Reconcile(charger);
+		_bindings.Reconcile(charger, kernel);
 		if (_autoPickup.Count == 0)
 		{
 			return;

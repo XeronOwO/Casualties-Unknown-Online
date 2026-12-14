@@ -1811,6 +1811,7 @@ internal static class CaseRegistry
 		new RemoteContainerTransferCase(),
 		new CargoPodCase(),
 		new BatteryChargerCase(),
+		new BatteryChargerGiftCase(),
 		new ScrapEaterCase(),
 		new MercenaryRouteCase(),
 		new EndingCase(),

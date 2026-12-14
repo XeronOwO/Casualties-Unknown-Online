@@ -314,7 +314,6 @@ internal sealed class OnlineUiHost
 		// per interval, and stops for good once it has a complete reading (see the Runtime policy).
 		_nativeFacts.Update(_time.NowMs);
 
-		_onlineUi.IpDirectActive = _router.IsIpDirectActive;
 		// The switch is a client-local config, read every frame so a change takes effect without a restart: the camera
 		// decides what to mirror, this only says whether it may.
 		if (_spectator is { } spectatorControl)
@@ -331,12 +330,10 @@ internal sealed class OnlineUiHost
 			_lobby.LastError = _ipActions.LastError;
 		}
 
-		var ctx = _context = BuildContext();
-
-		// S2a's live surface, and S2b's window family on it: what the player did on the game's own
-		// controls first (so a click this frame is already reflected in the caption and the model
-		// below), then this frame's state — the window's model is built with the actions that answer it.
+		// Joining can switch transport and role together. Sample both after applying the click so the
+		// first status line and the window describe the same session.
 		DrainSurfaceIntents();
+		var ctx = _context = BuildContext();
 		PushSurfaceFrame(ctx);
 	}
 

@@ -308,7 +308,7 @@ public sealed class OnlineUiSurfacePinTests
 	{
 		var flat = Flatten(hostSource);
 
-		return flat.Contains("DrainSurfaceIntents(); PushSurfaceFrame(ctx);", StringComparison.Ordinal)
+		return flat.Contains("DrainSurfaceIntents(); var ctx = _context = BuildContext(); PushSurfaceFrame(ctx);", StringComparison.Ordinal)
 			&& flat.Contains(
 				"var surfaces = _onlineUi.BuildSurfaces(ctx); var world = _gateState is { IsWaitingForReady: true } || _onlineUi.IsCommandConsoleOpen ? OnlineUiWorldOverlay.None : _onlineUi.BuildWorldOverlay(ctx); _surface.Push(new OnlineUiFrame( label, _launcherFade.Evaluate(_time.NowMs, _launcherHovered), surfaces.Window, surfaces.QuickPanel, surfaces.ContextMenu, world));",
 				StringComparison.Ordinal)

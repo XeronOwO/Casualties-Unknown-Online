@@ -55,9 +55,6 @@ internal sealed class OnlineUiOverlay
 	/// <summary>Full CUO config template store (saved named BepInEx profiles).</summary>
 	internal ConfigurationProfileStore? Profiles;
 
-	/// <summary>Set by the plugin each frame; true while the router is on the IP-direct path.</summary>
-	internal bool IpDirectActive;
-
 	/// <summary>Set by the host: drains one pending session-liveness notice into the status line
 	/// (a member dropped for a refusing link, a host gone silent); null when the composition has none.</summary>
 	internal Action? DrainSessionNotices;

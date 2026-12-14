@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 
@@ -72,26 +73,9 @@ internal sealed class SpectatorPresentationCase : AcceptanceCase
 			// The spectator's own keys must not move the body being watched, and the screen must follow that body
 			// instead: the member walks a step, and the spectator's camera has to end up near the member's body
 			// (PlayerCamera follows the body it holds), while the host's own body stays where it was.
-			var hostBefore = await context.RecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
-			var watchedBefore = await context.MemberRecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
-			var hostDown = await context.RecipeAsync("stage-bind", cancellationToken, ("bind", "right"), ("action", "down")).ConfigureAwait(false);
-			Require(Boolean(hostDown, "ok"), "the host's own walk key could not be staged down: " + Raw(hostDown));
-			await Task.Delay(TimeSpan.FromMilliseconds(700), cancellationToken).ConfigureAwait(false);
-			var hostUp = await context.RecipeAsync("stage-bind", cancellationToken, ("bind", "right"), ("action", "up")).ConfigureAwait(false);
-			Require(Boolean(hostUp, "ok"), "the host's own walk key could not be staged up: " + Raw(hostUp));
-			var watchedAfterHostKeys = await context.MemberRecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
-			var watchedDrift = Math.Abs(Number(watchedAfterHostKeys, "posX") - Number(watchedBefore, "posX"));
-			Require(watchedDrift < 0.5, $"the watched body moved {watchedDrift:0.00} while only the spectator's key was held");
-			var hostAfter = await context.RecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
-			context.Read("host while watching", hostAfter);
-
-			var walked = await WalkTheMemberAsync(context, cancellationToken).ConfigureAwait(false);
-			context.Read("watched after its own walk", walked);
-			var followed = await WaitForCameraNearBodyAsync(context, cancellationToken).ConfigureAwait(false);
-			context.Read("camera after the walk", followed);
-			var toBodyX = Math.Abs(Number(followed, "cameraX") - Number(followed, "woundX"));
-			var toBodyY = Math.Abs(Number(followed, "cameraY") - Number(followed, "woundY"));
-			Require(toBodyX <= 6 && toBodyY <= 6, $"the spectator's camera sits {toBodyX:0.00},{toBodyY:0.00} from the body it holds");
+			var atRest = await WaitForRestAsync(context, cancellationToken).ConfigureAwait(false);
+			await CheckSpectatorInputAsync(context, atRest, cancellationToken).ConfigureAwait(false);
+			await CheckCameraFollowAsync(context, atRest, cancellationToken).ConfigureAwait(false);
 
 			// Sound: the watched member eats while the host is spectating; the remote replay must be counted by the
 			// gate that silenced the local body's own audio family.
@@ -149,36 +133,106 @@ internal sealed class SpectatorPresentationCase : AcceptanceCase
 		}
 	}
 
-	private static async Task<JsonElement?> WalkTheMemberAsync(CaseContext context, CancellationToken cancellationToken)
+	private static async Task<JsonElement?> WaitForRestAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		// The member is watching nothing: it is a player walking its own body with its own key. The spectator's
-		// camera must follow that body, which is the player-visible statement this part of the row makes.
-		var down = await context.MemberRecipeAsync("stage-bind", cancellationToken, ("bind", "right"), ("action", "down")).ConfigureAwait(false);
-		Require(Boolean(down, "ok"), "the member's walk key could not be staged down: " + Raw(down));
-		await Task.Delay(TimeSpan.FromMilliseconds(1200), cancellationToken).ConfigureAwait(false);
-		var up = await context.MemberRecipeAsync("stage-bind", cancellationToken, ("bind", "right"), ("action", "up")).ConfigureAwait(false);
-		Require(Boolean(up, "ok"), "the member's walk key could not be staged up: " + Raw(up));
-		await Task.Delay(TimeSpan.FromMilliseconds(300), cancellationToken).ConfigureAwait(false);
-		return await context.MemberRecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
-	}
-
-	private static async Task<JsonElement?> WaitForCameraNearBodyAsync(CaseContext context, CancellationToken cancellationToken)
-	{
+		// A wound or an earlier placement can leave the member falling or sliding away from the host.
 		JsonElement? last = null;
-		for (var attempt = 0; attempt < 12; attempt++)
+		var stable = 0;
+		var clock = Stopwatch.StartNew();
+		using var poll = new PeriodicTimer(TimeSpan.FromMilliseconds(180));
+		while (clock.Elapsed < TimeSpan.FromSeconds(10) && await poll.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
 		{
-			last = await context.RecipeAsync("spectator-read", cancellationToken).ConfigureAwait(false);
-			var x = Math.Abs(Number(last, "cameraX") - Number(last, "woundX"));
-			var y = Math.Abs(Number(last, "cameraY") - Number(last, "woundY"));
-			if (x <= 6 && y <= 6)
+			last = await context.MemberRecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
+			var resting = Boolean(last, "ok") && Text(last, "grounded") == "true" && Number(last, "moveX") == 0
+				&& Math.Abs(Number(last, "velX")) < 0.1 && Math.Abs(Number(last, "velY")) < 0.1;
+			stable = resting ? stable + 1 : 0;
+			if (stable >= 3)
 			{
+				context.Read("watched at rest before spectator input", last);
 				return last;
 			}
+		}
 
+		throw new AssertionException("the watched body never settled before the input check: " + Raw(last));
+	}
+
+	private static async Task CheckSpectatorInputAsync(CaseContext context, JsonElement? atRest, CancellationToken cancellationToken)
+	{
+		try
+		{
+			var down = await context.RecipeAsync("stage-bind", cancellationToken, ("bind", "right"), ("action", "down")).ConfigureAwait(false);
+			Require(Boolean(down, "ok") && Boolean(down, "answered"), "the spectator key was not held: " + Raw(down));
+			var held = Stopwatch.StartNew();
+			using var poll = new PeriodicTimer(TimeSpan.FromMilliseconds(180));
+			do
+			{
+				await poll.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false);
+				var host = await context.RecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
+				var member = await context.MemberRecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
+				context.Read("spectator holding right", host);
+				context.Read("watched during spectator input", member);
+				Require(Boolean(host, "ok") && Text(host, "spectator") == "true" && Number(host, "moveX") == 0,
+					"the spectator drove its own body: " + Raw(host));
+				Require(Boolean(member, "ok") && Number(member, "moveX") == 0, "the watched body received spectator input: " + Raw(member));
+				var drift = Math.Abs(Number(member, "posX") - Number(atRest, "posX"));
+				Require(drift < 0.5, $"the resting member moved {drift:0.00} while only the spectator held right: " + Raw(member));
+			}
+			while (held.Elapsed < TimeSpan.FromMilliseconds(700));
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+			var up = await context.RecipeAsync("stage-bind", cleanup.Token, ("bind", "right"), ("action", "up")).ConfigureAwait(false);
+			Require(Boolean(up, "ok") && !Boolean(up, "answered"), "the spectator key was not released: " + Raw(up));
+		}
+	}
+
+	private static async Task CheckCameraFollowAsync(CaseContext context, JsonElement? atRest, CancellationToken cancellationToken)
+	{
+		var origin = Number(atRest, "posX");
+		try
+		{
+			var down = await context.MemberRecipeAsync("stage-bind", cancellationToken, ("bind", "right"), ("action", "down")).ConfigureAwait(false);
+			Require(Boolean(down, "ok") && Boolean(down, "answered"), "the member key was not held: " + Raw(down));
+			await Task.Delay(TimeSpan.FromMilliseconds(1200), cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+			var up = await context.MemberRecipeAsync("stage-bind", cleanup.Token, ("bind", "right"), ("action", "up")).ConfigureAwait(false);
+			Require(Boolean(up, "ok") && !Boolean(up, "answered"), "the member key was not released: " + Raw(up));
+		}
+
+		var member = await context.MemberRecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
+		context.Read("watched after its own walk", member);
+		Require(Boolean(member, "ok"), "missing watched body after the walk: " + Raw(member));
+		if (Math.Abs(Number(member, "posX") - origin) < 1)
+		{
+			// A wall can stop the walk. Move the target away from it so a stationary camera cannot pass.
+			var placed = await context.MemberRecipeAsync("body-place", cancellationToken,
+				("x", (origin - 4).ToString(CultureInfo.InvariantCulture)), ("y", Number(member, "posY").ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
+			context.Read("blocked member placed for camera tracking", placed);
+			Require(Boolean(placed, "ok"), "could not place the watched member: " + Raw(placed));
+		}
+
+		JsonElement? view = null;
+		for (var attempt = 0; attempt < 16; attempt++)
+		{
+			member = await context.MemberRecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
+			view = await context.RecipeAsync("spectator-read", cancellationToken).ConfigureAwait(false);
+			if (Boolean(member, "ok") && Boolean(view, "gateActive") && Boolean(view, "hudBodyIsWound")
+				&& Math.Abs(Number(member, "posX") - origin) >= 1 && Math.Abs(Number(view, "cameraX") - origin) >= 1
+				&& Math.Abs(Number(view, "woundX") - Number(member, "posX")) <= 1.5 && Math.Abs(Number(view, "woundY") - Number(member, "posY")) <= 1.5
+				&& Math.Abs(Number(view, "cameraX") - Number(view, "woundX")) <= 6 && Math.Abs(Number(view, "cameraY") - Number(view, "woundY")) <= 6)
+			{
+				context.Read("watched at camera sample", member);
+				context.Read("camera after the walk", view);
+				return;
+			}
 			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
 		}
 
-		return last;
+		throw new AssertionException("camera did not follow the moving member: " + Raw(view) + ", member " + Raw(member));
 	}
 
 	private static async Task SeedWatchedPainAsync(CaseContext context, CancellationToken cancellationToken)

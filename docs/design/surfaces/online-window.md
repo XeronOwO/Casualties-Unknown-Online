@@ -55,6 +55,9 @@ not one of those six is a different surface, not a new tab.
   offered rather than offered and refused.
 - The window's pointer handling never blocks the game's own input outside its own rect, and its own controls are reachable
   while the world is being played.
+- Opening a modal clears the local body's movement direction while native camera input is suspended. Releasing a
+  key in settings leaves the character at rest on close. Physics still owns velocity and knockback.
+- The status line reads the transport and role together after a click. Joining an IP host must never announce a Steam lobby.
 - **The window may be dragged almost anywhere, but its TITLE BAR must stay grabbable.**
   `src/CasualtiesUnknownOnline.Runtime/OnlineUi/OnlineUiWindowDrag.cs` gives the constraint and the defect behind it: "the one
   grab target is its TITLE BAR, not the frame at large", and the earlier rule that kept "a strip of the frame on the canvas

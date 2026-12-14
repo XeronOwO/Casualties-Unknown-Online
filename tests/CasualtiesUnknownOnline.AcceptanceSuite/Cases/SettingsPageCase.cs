@@ -14,8 +14,29 @@ internal sealed class SettingsPageCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		await context.Session.ActionAsync(context.Session.HostUrl, "open-window", cancellationToken).ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken).ConfigureAwait(false);
+		await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);
+		await context.Session.CloseWindowAsync(context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
+		var bind = await context.RecipeAsync("keybind-read", cancellationToken, ("action", "up")).ConfigureAwait(false);
+		context.Read("keybind", bind);
+		Require(Boolean(bind, "ok") && bind!.Value.GetProperty("bind").GetString() is not (null or "" or "None"),
+			"the game's upward movement is unbound: " + bind);
+		try
+		{
+			var down = await context.RecipeAsync("stage-bind", cancellationToken, ("bind", "up"), ("action", "down")).ConfigureAwait(false);
+			Require(Boolean(down, "answered") && down!.Value.GetProperty("key").GetString() == bind!.Value.GetProperty("bind").GetString(),
+				"could not hold the game's upward movement key: " + down);
+			await CheckDirectionAsync(context, false, 1, "before opening settings", cancellationToken).ConfigureAwait(false);
+			await context.Session.ActionAsync(context.Session.HostUrl, "open-window", cancellationToken).ConfigureAwait(false);
+			await context.Session.WaitUntilAsync(context.Session.HostUrl, s => Boolean(s, "windowVisible"), TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+			var up = await context.RecipeAsync("stage-bind", cleanup.Token, ("bind", "up"), ("action", "up")).ConfigureAwait(false);
+			Require(Boolean(up, "ok") && !Boolean(up, "answered"), "the upward movement key did not release: " + up);
+		}
+
+		await CheckDirectionAsync(context, true, 0, "after releasing the key inside the window", cancellationToken).ConfigureAwait(false);
 		await context.Session.ActionAsync(context.Session.HostUrl, "click", cancellationToken, ("-Control", "tab.preferences")).ConfigureAwait(false);
 
 		var state = await context.Session
@@ -31,14 +52,27 @@ internal sealed class SettingsPageCase : AcceptanceCase
 		context.Note($"dump text nodes: {rows}");
 		Require(rows >= 10, $"the preferences page drew only {rows} text nodes");
 
-		// The page's own key binding read answers for the action rows the page draws.
-		var bind = await context.RecipeAsync("keybind-read", cancellationToken, ("action", "interact"));
-		context.Read("keybind", bind);
-		Require(Boolean(bind, "ok"), "the key binding read failed: " + (bind?.GetRawText() ?? "null"));
+		await context.Session.CloseWindowAsync(context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
+		await CheckDirectionAsync(context, false, 0, "after closing settings", cancellationToken).ConfigureAwait(false);
+	}
 
-		await context.RecipeAsync("virtual-key", cancellationToken, ("key", "Escape"), ("down", "1")).ConfigureAwait(false);
-		await context.RecipeAsync("virtual-key", cancellationToken, ("key", "Escape"), ("down", "0")).ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(400), cancellationToken).ConfigureAwait(false);
+	private static async Task CheckDirectionAsync(CaseContext context, bool modal, int moveY, string phase, CancellationToken cancellationToken)
+	{
+		JsonElement? motion = null;
+		using var poll = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+		for (var sample = 0; sample < 12; sample++)
+		{
+			await poll.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false);
+			motion = await context.RecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
+			if (Boolean(motion, "ok") && motion!.Value.GetProperty("modal").GetString() == (modal ? "true" : "false")
+				&& motion.Value.GetProperty("moveY").GetDouble() == moveY)
+			{
+				context.Read(phase, motion);
+				return;
+			}
+		}
+
+		throw new AssertionException($"expected moveY={moveY}, modal={modal} {phase}, got {motion}");
 	}
 
 	private static int Count(string text, string needle)

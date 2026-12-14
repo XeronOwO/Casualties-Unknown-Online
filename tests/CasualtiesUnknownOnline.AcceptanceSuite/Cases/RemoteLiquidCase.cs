@@ -93,11 +93,22 @@ internal sealed class RemoteLiquidCase : AcceptanceCase
 			await CheckSoundsAsync("manual and quick", 2).ConfigureAwait(false);
 			if (viewer == guest)
 			{
+				var before = await InventoryAsync("before rejoin").ConfigureAwait(false);
 				await ResetSoundsAsync().ConfigureAwait(false);
 				await context.RejoinMemberAsync(token).ConfigureAwait(false);
 				fromId = context.MemberId;
 				await CheckAsync("rejoined", 0.5f).ConfigureAwait(false);
 				await CheckSoundsAsync("rejoined", 0).ConfigureAwait(false);
+				var after = await InventoryAsync("after rejoin").ConfigureAwait(false);
+				Require(before.SequenceEqual(after), $"rejoin changed inventory [{string.Join(",", before)}] to [{string.Join(",", after)}]");
+			}
+
+			async Task<string[]> InventoryAsync(string step)
+			{
+				var reading = await ReadAsync(guest, "container-read", token, ("mode", "local"), ("guest", "")).ConfigureAwait(false);
+				context.Read("guest inventory " + step, reading);
+				return [.. reading.GetProperty("items").EnumerateArray().Select(item =>
+					$"{Text(item, "slot")}:{Text(item, "type")}:{Text(item, "id")}").Order(StringComparer.Ordinal)];
 			}
 
 			Task ResetSoundsAsync() => Task.WhenAll(SoundAsync(viewer, "start", token), SoundAsync(owner, "start", token));

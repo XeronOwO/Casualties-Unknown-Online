@@ -24,6 +24,13 @@ transcript and recent matches. All three saw the public control once and only th
 The case took 42.4 s including 2.5 s setup. The report counted warnings/errors of 3/0 for the host
 and 0/0 for the first guest. It did not count the second guest's log separately.
 
+`console-completion` passed on two offline clients in `coop-parity-20261214-j`, game `26666273`,
+CUO `0.1.0+9ec21dd0e40609121d48b9bfeda1c7142ed59e04`. At 1280 by 720 both prompts cleared the
+craft and health controls by 14 px. The network readout ended 5.3 px before the launcher and the
+depth label began 47.2 px after it. `host-052` shows the five bundled example commands in Chinese.
+The descriptions matched the completion list. The case took 4.9 s including 0.6 s setup after
+37.2 s shared setup. Both clients logged zero warnings and errors.
+
 Check the overlay visually with three live clients. Complete a name, confirm Chinese text with
 IME, check labels, fading and scrollback, and try sending after a disconnect.
 Check pointer hit areas and focus after scaling and closing the overlay.

@@ -32,8 +32,7 @@ public class StartingSupplyPolicyTests
 	[InlineData(1, 1)]
 	[InlineData(2, 4)]
 	public void PlanFor_MatchesTheGamesOwnSettingTable(int setting, int expectedCount) =>
-		// RunSettings.cs:53 — the dropdown is none/light/full, and the game's grant
-		// (WorldGeneration.cs:1899-1913) hands one item for light and four for full.
+		// WorldGeneration.cs:2576-2590 hands one item for light and four for full.
 		Assert.Equal(expectedCount, Probe.PlanFor(setting).Count);
 
 	[Fact]
@@ -48,7 +47,7 @@ public class StartingSupplyPolicyTests
 	[Fact]
 	public void PlanFor_Full_IsTheGamesFourItemsInTheGamesSlots()
 	{
-		// The ids and slots are the game's own (WorldGeneration.cs:1904-1907), which is
+		// The ids and slots are the game's own (WorldGeneration.cs:2581-2584), which is
 		// what makes a CUO-supplied player and a natively-supplied player carry the same
 		// inventory. A "better" ordering here would silently diverge the two paths.
 		Assert.Equal(
@@ -105,30 +104,15 @@ public class StartingSupplyPolicyTests
 
 	[Fact]
 	public void NativeGrantCovers_TheRunsFirstLayer_IsTrue() =>
-		// WorldGeneration.cs:1891 verbatim: totalTraveled <= 0 && biomeOverride == None
-		// && debugStartDepth == 0. On that layer the game itself hands the supplies out,
-		// so CUO handing them out again is the duplicate this rule exists to prevent.
 		Assert.True(Probe.NativeGrantCovers(Baseline(Full)));
 
 	[Fact]
 	public void NativeGrantCovers_ARestoredStartingLayer_IsStillTrue() =>
-		// The S4.3 adversarial review's BLOCKER, pinned. A CUO continue lets the native
-		// PreRunScript.LoadRun run (PreRunScriptLoadRunPatch), which loads the scene and walks
-		// WorldGeneration.GenerateWorld → WorldPlacePlayer, while CUO blocks
-		// SaveSystem.TryLoadGame — the only thing that ever wrote a non-zero totalTraveled on
-		// a load. So a restored run frozen on its starting layer reaches the game's grant with
-		// the archive's own totalTraveled == 0 and the game DOES hand the supplies out.
-		//
-		// The rule's first version carried an extra "unless the generation came from an
-		// archive" clause, which flipped exactly this case to Granted: the native grant had
-		// just filled the slots, Body.PickUpItem refused every one of them silently, and a
-		// second set of items was left on the ground as world items. No Runtime fact may be
-		// allowed back into this condition — it is the game's own.
-		Assert.True(Probe.NativeGrantCovers(Baseline(Full)));
+		Assert.True(Probe.NativeGrantCovers(Baseline(Full, totalTraveled: 120, loadedRun: true)));
 
 	[Fact]
 	public void NativeGrantCovers_AfterTheFirstLayer_IsFalse() =>
-		Assert.False(Probe.NativeGrantCovers(Baseline(Full, totalTraveled: 120)));
+		Assert.False(Probe.NativeGrantCovers(Baseline(Full, totalTraveled: 120, biomeDepth: 1)));
 
 	[Fact]
 	public void NativeGrantCovers_TheTutorial_IsFalse() =>
@@ -138,23 +122,15 @@ public class StartingSupplyPolicyTests
 		Assert.False(Probe.NativeGrantCovers(Baseline(Full, biomeOverride: 1)));
 
 	[Fact]
+	public void NativeGrantCovers_DistanceResetAtTheSurface_IsFalse() =>
+		Assert.False(Probe.NativeGrantCovers(Baseline(Full, totalTraveled: 0, biomeDepth: 10)));
+
+	[Fact]
 	public void NativeGrantCovers_ARunStartedAtADebugDepth_IsFalse() =>
-		// The third clause of the game's own test (WorldGeneration.cs:1891), mirrored because the
-		// field exists — NOT because it can currently be non-zero: game code declares
-		// debugStartDepth (:4258) and reads it three times (:247, :257, :1891) but never writes it.
-		// A run at a debug depth would not be the run's first layer, so the game would hand out
-		// nothing and CUO would have to supply rather than report AlreadyOwned.
-		Assert.False(Probe.NativeGrantCovers(Baseline(Full, debugStartDepth: 2)));
+		Assert.False(Probe.NativeGrantCovers(Baseline(Full, totalTraveled: 0, biomeDepth: 2)));
 
 	[Fact]
 	public void NativeGrantCovers_AStoredRun_IsTrueBecauseTheGameDoesNotReadLoadedRun() =>
-		// LoadedRun is deliberately NOT part of the condition, and this row pins WHY rather than
-		// asserting a preference: WorldGeneration.cs:1891 does not read it (PreRunScript.cs:302
-		// writes it; Body.cs:1768 and PlayerCamera.cs:726 are its only readers, both for fresh-vital
-		// rolls), and a native LOAD sets totalTraveled from the save (SaveSystem.cs:434) — so a
-		// stored run frozen at its starting layer still satisfies the position clauses and the
-		// game's grant still fires. An !LoadedRun clause would read that as "not covered" and answer
-		// with a second set of items, which is the bug this rule exists to prevent.
 		Assert.True(Probe.NativeGrantCovers(Baseline(Full, loadedRun: true)));
 
 	[Fact]
@@ -312,7 +288,6 @@ public class StartingSupplyPolicyTests
 		int totalTraveled = 0,
 		byte biomeOverride = 0,
 		byte biomeDepth = 0,
-		int debugStartDepth = 0,
 		bool loadedRun = false) =>
 		new()
 		{
@@ -320,7 +295,6 @@ public class StartingSupplyPolicyTests
 			BiomeOverride = biomeOverride,
 			BiomeDepth = biomeDepth,
 			TotalTraveled = totalTraveled,
-			DebugStartDepth = (byte)debugStartDepth,
 			LoadedRun = loadedRun,
 			RunSettings = settings,
 		};

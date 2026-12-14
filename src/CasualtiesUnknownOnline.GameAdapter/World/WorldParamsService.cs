@@ -90,10 +90,6 @@ internal sealed class WorldParamsService(
 			BiomeOverride = isTutorial ? (byte)WorldGeneration.OverrideSceneType.Tutorial : (byte)WorldGeneration.OverrideSceneType.None,
 			BiomeDepth = 0,
 			TotalTraveled = 0,
-			// The debug console's starting depth is READ, not assumed: it is the third clause
-			// of the game's own first-layer test (`WorldGeneration.cs:1891`), so a run the
-			// player started at a debug depth must not read as the run's first layer.
-			DebugStartDepth = (byte)HarmonyTraverse.ReadDebugStartDepth(),
 		});
 		_entryParamsCaptured = true;
 		_log.LogInformation("Captured world params at run-start entry ({StateBytes} bytes, {SettingCount} settings, tutorial: {Tutorial}).",
@@ -206,7 +202,6 @@ internal sealed class WorldParamsService(
 		var biomeOverride = (byte)HarmonyTraverse.ReadBiomeOverride();
 		var biomeDepth = (byte)HarmonyTraverse.ReadBiomeDepth();
 		var totalTraveled = HarmonyTraverse.ReadTotalTraveled();
-		var debugStartDepth = (byte)HarmonyTraverse.ReadDebugStartDepth();
 
 		// The rarity multipliers are world-defining inputs like the fields above:
 		// the layer's loot/trap distribution is scaled by them, and the game has
@@ -237,7 +232,6 @@ internal sealed class WorldParamsService(
 			TotalTraveled = totalTraveled,
 			EndlessLoops = world != null ? world.endlessLoops : 0, // Unity object — ==
 			IsMercRun = _world.Decisions.Run?.MercenaryActive == true || (world != null && world.isMercRun),
-			DebugStartDepth = debugStartDepth,
 			LootRarityMultiplier = lootRarity,
 			TrapRarityMultiplier = trapRarity,
 			// LoadedRun: no backing game field (PreRunScript.LoadRun is the
@@ -334,13 +328,6 @@ internal sealed class WorldParamsService(
 
 			world.endlessLoops = parameters.EndlessLoops;
 		}
-
-		// DebugStartDepth is deliberately NOT written back: the game never writes that field
-		// (`WorldGeneration.cs:4258` is its declaration and `:247`/`:257`/`:1891` are its only
-		// readers), so it is a scene-serialized constant, and the kernel baseline does not carry it
-		// between peers — writing the local default here would only mask the value the game will
-		// actually use. The clause it belongs to is the HOST's to evaluate (see
-		// StartingSupplyPolicy.NativeGrantCovers).
 
 		// The generation boundary's rarity multipliers: the host captured them from
 		// the world it just generated with, and the guest must generate the SAME

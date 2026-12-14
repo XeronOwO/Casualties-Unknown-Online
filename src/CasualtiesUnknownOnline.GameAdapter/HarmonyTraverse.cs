@@ -181,14 +181,4 @@ internal static class HarmonyTraverse
 	public static int ReadTotalTraveled() => FieldOfWorld("totalTraveled")?.GetValue<int>() ?? 0;
 
 	public static void WriteTotalTraveled(int value) => FieldOfWorld("totalTraveled")?.SetValue(value);
-
-	/// <summary>
-	/// The game's own <c>debugStartDepth</c> (WorldGeneration.cs:4258) — the third clause of the
-	/// game's first-layer test (<c>WorldGeneration.cs:1891</c>), which the starting supplies'
-	/// coverage mirrors. Game code never writes the field (three read sites, no writer), so this
-	/// reads whatever the scene serialized; a world with no live instance yet reads 0, the game's
-	/// own default. Read-only on purpose: see <c>StartingSupplyPolicy.NativeGrantCovers</c> for why
-	/// it is not carried to the peers either.
-	/// </summary>
-	public static int ReadDebugStartDepth() => FieldOfWorld("debugStartDepth")?.GetValue<int>() ?? 0;
 }

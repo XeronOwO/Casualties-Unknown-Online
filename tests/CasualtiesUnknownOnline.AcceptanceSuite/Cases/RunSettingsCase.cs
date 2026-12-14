@@ -26,6 +26,7 @@ internal sealed class RunSettingsCase : AcceptanceCase
 
 		normal["endless"] = bool.TrueString;
 		context.Note(await context.Session.StartFreshRunAsync(cancellationToken, "desolate", endless: true).ConfigureAwait(false));
+		await StartingSuppliesCase.CheckMemberKitAsync(context, cancellationToken).ConfigureAwait(false);
 		foreach (var key in Sample)
 		{
 			var host = await context.RecipeAsync("run-setting-read", cancellationToken, ("key", key)).ConfigureAwait(false);

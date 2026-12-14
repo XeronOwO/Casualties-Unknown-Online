@@ -26,7 +26,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.BulkTransfer.Core/Audio` | 1 | read |
 | `CasualtiesUnknownOnline.GameAdapter` | 95 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Capabilities` | 7 | read |
-| `CasualtiesUnknownOnline.GameAdapter/Character` | 105 | read |
+| `CasualtiesUnknownOnline.GameAdapter/Character` | 104 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Content` | 36 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Items` | 77 | read |
 | `CasualtiesUnknownOnline.GameAdapter/ModEffects` | 7 | read |

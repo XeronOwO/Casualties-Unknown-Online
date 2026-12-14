@@ -56,9 +56,6 @@ internal sealed class CharacterDataSync(
 	/// <summary>The local favourite marks this client's own character record carries (its own responsibility, split out when this coordinator reached the architecture line's watchlist).</summary>
 	private readonly LocalFavouriteMarkSync _favouriteMarks = new(mapper, nativeSystem, log);
 
-	/// <summary>The game's own starting-supply table, granted to a member whose body outlived its world (2026-11-28 `full-49`: the member's bag stayed empty after every rebuild).</summary>
-	private readonly LocalStartingSupplies _startingSupplies = new(session, log);
-
 	/// <summary>The heal-writer probe's window: while this is ahead of the clock, the pump reads the abdomen once a second. Measured 2026-11-29: the map lands at 100 and a later writer still leaves 63.9.</summary>
 	private int _healProbeUntil;
 
@@ -344,8 +341,6 @@ internal sealed class CharacterDataSync(
 			OwnerState.ResetInjury();
 			return;
 		}
-
-		_startingSupplies.Tick(localBody);
 
 		// The heal-writer probe: a heal's value must stay on the body; read the abdomen once a
 		// second for five seconds so the log names the second a later writer changes it.

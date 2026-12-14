@@ -21,10 +21,18 @@ cancelled without spending, confirmed 125 mL and quick-poured the last 125 mL th
 The receiver held 437.5 mL water and 62.5 mL milk at weight 1.25. The source retained
 187.5 mL water and 62.5 mL milk at weight 0.675. Each client's kernel matched the holders.
 Only the operator saw the picker. Frames `host-048` and `guest-055` showed the tooltip
-over the amount and a nameplate over the dial. The network readout and chat also overlapped
-the hand slot and health controls. Check the layout again with the same gesture.
+over the amount and a nameplate over the dial.
 
-Check losing access during selection, both bottles in a shared bag, sound and reconnect.
+On game `26666273`, `coop-parity-20261214-i` with CUO `0.1.0+1464500e868f52be19f088481f1704d37c103479`
+recorded two `waterpour` clips on each receiver and none on either operator. Both directions passed
+in `coop-parity-20261214-j` with CUO `0.1.0+9ec21dd0e40609121d48b9bfeda1c7142ed59e04`.
+Each client heard two pours, one per commit. Cancellation, revocation with 125 mL selected and
+rejoin were silent. Revocation closed the picker and backpack without spending. The two bottles
+kept their identities, contents, fill levels and weights after rejoin. The dial remained readable
+in `guest-093`. The case took 65.8 s including 27.4 s setup after 37.2 s shared setup.
+Host and guest logged 33/0 and 19/0 warnings/errors. Both inventory projections converged.
+The guest log also showed four extra starting supplies after restoring one bottle. Compare the
+entire inventory on rejoin. Check two bottles in one shared bag separately.
 
 `CrossPlayerPairTests`, `CrossPlayerBatteryTests` and `ContainerChildTransferTests` cover both
 directions in simulation. In game, insert a starred cell, unload it with a tool and reinsert it.

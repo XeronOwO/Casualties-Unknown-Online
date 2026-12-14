@@ -10,18 +10,12 @@ namespace CasualtiesUnknownOnline.GameAdapter.Character;
 /// decision and the item/slot plan come out, so every branch the live game can reach is
 /// verifiable without a Unity scene.
 ///
-/// The game's own grant is the reference implementation and the reason this exists:
-/// <c>WorldGeneration.WorldPlacePlayer</c> hands the supplies out inside generation and
-/// ONLY on the run's first layer (<c>WorldGeneration.cs:1891</c> —
-/// <c>totalTraveled &lt;= 0 &amp;&amp; biomeOverride == None &amp;&amp; debugStartDepth == 0</c>),
-/// so every later entry into the run — and every restored world, whose generation never
-/// goes through that branch with a fresh body — otherwise gets nothing at all. The same
-/// setting, the same content ids and the same slots are reproduced here so a player
-/// supplied by either path ends up with one inventory, not two flavours of one.
+/// The game supplies the first layer. A new player joining later gets the same items
+/// at the same slots. A restored character keeps the inventory from the save.
 /// </summary>
 internal static class StartingSupplyPolicy
 {
-	/// <summary>The run setting the game reads at <c>WorldGeneration.cs:1899</c>.</summary>
+	/// <summary>The run setting the game reads at <c>WorldGeneration.cs:2576</c>.</summary>
 	internal const string SettingName = "startingsupplies";
 
 	/// <summary>The game's own words for the setting's values (<c>RunSettings.cs:53</c>), in value order.</summary>
@@ -63,7 +57,7 @@ internal static class StartingSupplyPolicy
 
 	/// <summary>
 	/// One item of the plan: the content id the game's own grant creates
-	/// (<c>Utils.Create</c> ids, <c>WorldGeneration.cs:1904-1912</c>) and the slot it is
+	/// (<c>Utils.Create</c> ids, <c>WorldGeneration.cs:2581-2589</c>) and the slot it is
 	/// placed into. The slot numbers are the game's own, so a player supplied here and a
 	/// player supplied by the native grant carry the same items in the same places.
 	/// </summary>
@@ -122,55 +116,12 @@ internal static class StartingSupplyPolicy
 	}
 
 	/// <summary>
-	/// True = the game's own grant covers this generation, so CUO must not supply on top of it:
-	/// the game's own condition, clause for clause, and NOTHING more
-	/// (<c>WorldGeneration.cs:1891</c> — <c>totalTraveled &lt;= 0 &amp;&amp; biomeOverride == None
-	/// &amp;&amp; debugStartDepth == 0</c>), read off the generation baseline.
-	///
-	/// It is deliberately the whole condition. The tempting extra clause — "unless this generation
-	/// came from an archive" — is WRONG, and the S4.3 adversarial review proved it: a CUO continue
-	/// lets the native <c>PreRunScript.LoadRun</c> run (<c>PreRunScriptLoadRunPatch</c>), which
-	/// loads the scene, and the CUO patch blocks <c>SaveSystem.TryLoadGame</c> — the ONLY thing that
-	/// ever wrote a non-zero <c>totalTraveled</c> on a load (<c>SaveSystem.cs:433-434</c>). So on a
-	/// restored run frozen on its starting layer the live field is the archive's own
-	/// <c>totalTraveled == 0</c> (written by <c>WorldParamsService.Apply</c> before generation) and
-	/// the game's grant DOES fire — for the host and for a following guest alike, because both walk
-	/// the same <c>GenerateWorld</c> → <c>WorldPlacePlayer</c> path. Flipping this to "not covered"
-	/// therefore handed a SECOND set of items to a player whose slots the native grant had just
-	/// filled: <c>PickUpItem</c> refuses every occupied slot silently and the new items were left on
-	/// the ground as world items.
-	///
-	/// Neither clause here may be replaced by a Runtime fact, because the game evaluates its own
-	/// condition against its own live fields inside <c>WorldPlacePlayer</c>; a fact the game does not
-	/// read can only make the two answers disagree. The two comments that describe the native handout
-	/// happening on a restore (<c>CharacterDataSync</c>'s "the game hands out the starting supplies
-	/// inside generation" and <c>CharacterRestoreApplier</c>'s "the game's starting supplies … are
-	/// already on the body when a restore runs") are the same fact seen from the live side.
-	///
-	/// <c>DebugStartDepth</c> is carried on the baseline for the HOST's benefit and is a mirror of a
-	/// clause that cannot currently fire: <c>WorldGeneration.debugStartDepth</c> is declared
-	/// (<c>:4258</c>) and read in three places (<c>:247</c>, <c>:257</c>, <c>:1891</c>) but NEVER
-	/// written by code, so it is whatever the scene serialized — in practice 0. It is READ rather
-	/// than assumed so that the mirror stays the game's condition if that ever changes, and its
-	/// value therefore reaches the verdict by way of the adapter's own read, not by way of the
-	/// kernel baseline (which does not carry it): if it ever became non-zero, the HOST would say
-	/// "not covered" — the safe direction, since that is the client the debug console runs on.
-	///
-	/// <c>LoadedRun</c> is deliberately NOT part of the condition. The game's guard does not read it
-	/// (<c>PreRunScript.cs:302</c> writes it, <c>Body.cs:1768</c> and <c>PlayerCamera.cs:726</c> are
-	/// its only readers, both for fresh-vital rolls), and it cannot stand in for the game's own
-	/// reasoning: a native load sets <c>totalTraveled</c> from the save (<c>SaveSystem.cs:434</c>), so
-	/// a stored run frozen at its starting layer would still satisfy the position clauses and the
-	/// native grant would still fire — which an <c>!LoadedRun</c> clause would read as "not covered"
-	/// and answer with a second set of items. Under CUO it is always false anyway (the Runtime has no
-	/// source for it and the native load is blocked), so the clause was both unreachable and, if it
-	/// ever became reachable, pointed the wrong way.
+	/// WorldGeneration.WorldPlacePlayer (1.0.2, lines 2568-2590) reads the current biome
+	/// and scene override. Distance can reset on a later layer. Continue also runs this grant
+	/// before applying a saved character, whose empty slots must remain empty.
 	/// </summary>
 	internal static bool NativeGrantCovers(WorldStartParams? baseline) =>
-		baseline is not null
-		&& baseline.TotalTraveled <= 0
-		&& baseline.BiomeOverride == 0
-		&& baseline.DebugStartDepth == 0;
+		baseline is { BiomeOverride: 0, BiomeDepth: 0 };
 
 	/// <summary>
 	/// The whole decision. <paramref name="restoredAtEntry"/> is the world's answer to "is

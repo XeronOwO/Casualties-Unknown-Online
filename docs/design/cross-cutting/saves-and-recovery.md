@@ -185,7 +185,12 @@ come back where they were when the cut was taken.
 
 ## Values the archive must carry
 
-Three values have each been their own ticket, which is why they are stated here together: the layer time accounting (the timer is carried and restored, read on the fixed seam), the run clock base (a player who joins mid-run receives the archived base), and a new player's starting supplies (a player the world has no character for is supplied as a NEW player, with the grant announced before its use). Each of them is a value that silently disappeared before its ticket, so a restore that drops one is the same defect returning.
+The archive carries the layer timer and run clock base. A mid-run joiner receives the same clock base.
+
+`StartingSupplyCoordinator` decides once per body after the entry group identifies the character.
+In 1.0.2 `WorldPlacePlayer` supplies the ordinary depth-zero layer. CUO supplies a new character who
+joins on a later layer using the run setting and native slots. A saved character keeps its entire
+inventory, including empty slots. Emptying a bag or replacing the world object cannot trigger a grant.
 
 The player facts a cut carries are the DURABLE ones and only those: `src/CasualtiesUnknownOnline.GameState/Domains/Players/PlayerState.cs` holds alive/conscious, the carry relation, the limb and body latches, and the skills, while "high-frequency movement fields remain a stream" — and `PlayerSkillsState.cs` says why skills belong there: "they change through permanent progression or run rules (respawn keep/reset), so they belong to the player domain and ride checkpoint/wire/save like the other durable player facts".
 

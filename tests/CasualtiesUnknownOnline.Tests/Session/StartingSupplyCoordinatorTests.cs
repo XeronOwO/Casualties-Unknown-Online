@@ -259,7 +259,7 @@ public class StartingSupplyCoordinatorTests
 	public void Update_AFreshRun_ReportsAlreadyOwnedInsteadOfGranting()
 	{
 		// The run's first layer of a run started HERE: the game's own grant hands the
-		// supplies out inside generation (WorldGeneration.cs:1891), so CUO must not add a
+		// supplies out inside generation (WorldGeneration.cs:2568), so CUO must not add a
 		// second set. The player still gets an account — that is the line, not a duplicate.
 		using var fixture = new Fixture();
 		fixture.BeginFreshRun(Supplies(2), totalTraveled: 0);
@@ -278,7 +278,7 @@ public class StartingSupplyCoordinatorTests
 		// game's first-layer test fails, so nothing has supplied them and they are a new
 		// player here — the other half of the acceptance row.
 		using var fixture = new Fixture();
-		fixture.BeginFreshRun(Supplies(1), totalTraveled: 4200);
+		fixture.BeginFreshRun(Supplies(1), totalTraveled: 4200, biomeDepth: 3);
 
 		fixture.Coordinator().Update();
 
@@ -289,14 +289,14 @@ public class StartingSupplyCoordinatorTests
 	}
 
 	[Theory]
-	[InlineData(1, 4200, StartingSupplyGrantReport.Disposition.Granted)]
+	[InlineData(1, 10, StartingSupplyGrantReport.Disposition.Granted)]
 	[InlineData(2, 0, StartingSupplyGrantReport.Disposition.AlreadyOwned)]
 	[InlineData(0, 0, StartingSupplyGrantReport.Disposition.Disabled)]
-	public void Update_NewCharacterStartsAtZeroRegardlessOfSupplies(int supplies, int totalTraveled, StartingSupplyGrantReport.Disposition outcome)
+	public void Update_NewCharacterStartsAtZeroRegardlessOfSupplies(int supplies, byte biomeDepth, StartingSupplyGrantReport.Disposition outcome)
 	{
 		using var fixture = new Fixture();
 		fixture.Deaths.SetCount(2);
-		fixture.BeginFreshRun(Supplies(supplies), totalTraveled);
+		fixture.BeginFreshRun(Supplies(supplies), totalTraveled: 0, biomeDepth: biomeDepth);
 		var coordinator = fixture.Coordinator(SessionRole.Guest);
 		coordinator.Bind();
 		coordinator.Update();
@@ -521,11 +521,8 @@ public class StartingSupplyCoordinatorTests
 		/// into <see cref="IWorldControl.WorldParams"/> — which is the input the decision reads.
 		///
 		/// The archive's run carries the run's <c>startingsupplies</c> setting and NO character:
-		/// the player continuing it is the one S4.3 is about. <paramref name="totalTraveled"/> and
-		/// <paramref name="biomeDepth"/> are the restored run's own position, because they decide
-		/// whether the game's own grant covers this generation (see
-		/// <c>StartingSupplyPolicy.NativeGrantCovers</c>) — 0 is a run still on its starting
-		/// layer, where the game supplies everyone itself.
+		/// the player continuing it is new. The game supplies the ordinary zero-depth layer
+		/// even when the archive records a nonzero distance.
 		/// </summary>
 		internal void RestoreWorld(Dictionary<string, object> settings, int totalTraveled = 4200, byte biomeDepth = 3)
 		{
@@ -554,10 +551,10 @@ public class StartingSupplyCoordinatorTests
 		}
 
 		/// <summary>A fresh run's generation: the host clicked start and the run's first layer is being built.</summary>
-		internal void BeginFreshRun(Dictionary<string, object> settings, int totalTraveled, int debugStartDepth = 0)
+		internal void BeginFreshRun(Dictionary<string, object> settings, int totalTraveled, byte biomeDepth = 0)
 		{
 			Assert.True(Save.TryBeginRun(isTutorial: false));
-			var run = Run(settings, totalTraveled, biomeDepth: 0);
+			var run = Run(settings, totalTraveled, biomeDepth);
 			Assert.True(Kernel.TryStartRun(HostId, run, out _, out _));
 			World.WorldParams = new WorldStartParams
 			{
@@ -565,7 +562,6 @@ public class StartingSupplyCoordinatorTests
 				BiomeOverride = run.BiomeOverride,
 				BiomeDepth = run.BiomeDepth,
 				TotalTraveled = totalTraveled,
-				DebugStartDepth = (byte)debugStartDepth,
 				RunSettings = settings,
 			};
 		}

@@ -183,11 +183,13 @@ public class SessionControlConvergenceTests
 		w.Driver.Tick(100);
 
 		Assert.True(entities.EntitySyncActive, "the roster repair must activate the guest's own entity");
+		Assert.DoesNotContain(w.G1.Session.Members, member => member.SteamId == w.G1.SteamId);
 		Assert.Equal(1, joins);
 
 		// A repeat repair carries the SAME identity and is absorbed — no second join.
 		w.Host.Services.GetRequiredService<WorldEntryFanout>().SendInSessionRepair(w.G1.SteamId);
 		w.Driver.Tick(100);
+		Assert.DoesNotContain(w.G1.Session.Members, member => member.SteamId == w.G1.SteamId);
 		Assert.Equal(1, joins);
 	}
 

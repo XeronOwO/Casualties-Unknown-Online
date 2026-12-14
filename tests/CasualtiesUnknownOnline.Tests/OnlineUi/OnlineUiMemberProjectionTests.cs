@@ -37,6 +37,21 @@ public sealed class OnlineUiMemberProjectionTests
 	}
 
 	[Fact]
+	public void LocalWorldStateComesFromTheSessionAndInventoryCountsRespectSight()
+	{
+		var rows = Build([Local, Remote, Other],
+			[Presence(Remote, true, true), Presence(Other, true, true)], null,
+			localInWorld: true, sessionActive: true, hasLineOfSight: id => id == Remote,
+			getInventory: _ => RemoteInventorySnapshot.From(new CharacterDataMsg()));
+
+		Assert.True(rows[0].InWorld);
+		Assert.True(rows[0].Handshaken);
+		Assert.Null(rows[0].ItemCount);
+		Assert.Equal(0, rows[1].ItemCount);
+		Assert.Null(rows[2].ItemCount);
+	}
+
+	[Fact]
 	public void HostCanKickAndBanNonLocalHandshakenMembers()
 	{
 		var rows = Build(

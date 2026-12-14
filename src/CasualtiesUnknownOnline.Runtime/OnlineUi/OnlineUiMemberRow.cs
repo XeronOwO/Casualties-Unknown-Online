@@ -36,9 +36,9 @@ public sealed class OnlineUiMemberRow
 
 	public float RttMs { get; init; } = -1f;
 
-	public string? VitalsText { get; init; }
+	public RemoteVitalsSnapshot? Vitals { get; init; }
 
-	public string? InventoryText { get; init; }
+	public int? ItemCount { get; init; }
 
 	/// <summary>True when the local player is currently carrying this member.</summary>
 	public bool IsCarryingThis { get; init; }

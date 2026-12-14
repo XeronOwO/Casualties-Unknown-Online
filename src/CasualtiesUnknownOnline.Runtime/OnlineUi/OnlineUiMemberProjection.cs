@@ -54,9 +54,9 @@ public static class OnlineUiMemberProjection
 		foreach (var memberId in lobbyMembers)
 		{
 			memberMap.TryGetValue(memberId, out var member);
-			var vitals = member is { InWorld: true } ? getVitals(memberId) : null;
-			var inventory = member is { InWorld: true } ? getInventory(memberId) : null;
 			var isLocal = memberId == localSteamId;
+			var vitals = !isLocal && member is { InWorld: true } ? getVitals(memberId) : null;
+			var inventory = !isLocal && member is { InWorld: true } ? getInventory(memberId) : null;
 			var canSee = isLocal || (member is { InWorld: true }
 				&& localInWorld
 				&& (hasLineOfSight?.Invoke(memberId) ?? true));
@@ -150,11 +150,11 @@ public static class OnlineUiMemberProjection
 				Color = getColor?.Invoke(memberId) ?? PlayerColorResolver.Resolve(memberId),
 				IsHost = memberId == lobbyOwner,
 				IsLocal = isLocal,
-				Handshaken = member?.Handshaken ?? false,
-				InWorld = member?.InWorld ?? false,
-				RttMs = member?.RttMs ?? -1f,
-				VitalsText = vitals?.ToShortString(),
-				InventoryText = inventory?.ToShortString(),
+				Handshaken = isLocal ? sessionActive : member?.Handshaken ?? false,
+				InWorld = isLocal ? localInWorld : member?.InWorld ?? false,
+				RttMs = isLocal ? -1f : member?.RttMs ?? -1f,
+				Vitals = vitals,
+				ItemCount = canSee ? inventory?.Count : null,
 				IsCarryingThis = isCarryingThis,
 				CanSee = canSee,
 				CanCarry = canCarry,

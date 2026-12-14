@@ -22,7 +22,8 @@ public sealed class PlayerJoinHandler : PacketHandlerBase<PlayerJoinMsg, IEntity
 		// Store the roster display name and selected color on the presence table
 		// so IP-direct UIs can render the custom name without a Steam persona
 		// lookup and every peer can show the owner's chosen marker color.
-		if (msg.GuestSteamId != 0)
+		// A self-activation assigns our entity ID. Only other players belong in remote presence.
+		if (msg.GuestSteamId != 0 && msg.GuestSteamId != ctx.Session.LocalSteamId)
 		{
 			var member = ctx.Session.GetOrCreateMember(msg.GuestSteamId);
 			if (!string.IsNullOrWhiteSpace(msg.DisplayName))

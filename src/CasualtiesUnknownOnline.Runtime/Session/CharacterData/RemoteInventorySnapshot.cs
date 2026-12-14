@@ -56,7 +56,4 @@ public sealed class RemoteInventorySnapshot
 			item.Condition,
 			item.Favourited,
 			[.. item.Contents.Select(Project)]);
-
-	/// <summary>Compact status-line text for the member list.</summary>
-	public string ToShortString() => Count == 0 ? "no items" : $"{Count} item(s)";
 }

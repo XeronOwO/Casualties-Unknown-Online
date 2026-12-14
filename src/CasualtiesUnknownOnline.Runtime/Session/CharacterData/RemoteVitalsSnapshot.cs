@@ -1,4 +1,5 @@
 using System;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.CharacterData;
@@ -84,8 +85,8 @@ public sealed class RemoteVitalsSnapshot
 	/// stamina. Values are rounded to integers so the nameplate stays readable at
 	/// 10 px.
 	/// </summary>
-	public string ToShortString() =>
-		$"HP {Round(BrainHealth)} H {Round(Hunger)} T {Round(Thirst)} St {Round(Stamina)}";
+	public string ToShortString(ILocalizationService localization) =>
+		localization.Format("member.status_vitals", Round(BrainHealth), Round(Hunger), Round(Thirst), Round(Stamina));
 
 	private static int Round(float value) => (int)Math.Round(value, MidpointRounding.AwayFromZero);
 }

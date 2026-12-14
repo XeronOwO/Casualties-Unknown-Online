@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -537,26 +538,50 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		}
 	});
 
-	/// <summary>The box keeps its own plug-in copy; the desktop deploy never reaches inside the sandbox.</summary>
+	private sealed record BundledMod(string Folder, bool Deploy, string[] Assemblies);
+
+	/// <summary>Copy the active deployment into the box before BepInEx can discover a shadow assembly.</summary>
 	private void SyncPlugins((string Name, string Url, bool Boxed, string Root, string? Box) client)
 	{
-		var desktop = Path.Combine(_options.GameDir, "BepInEx", "plugins", "CasualtiesUnknownOnline");
-		var boxed = Path.Combine(client.Root, "BepInEx", "plugins", "CasualtiesUnknownOnline");
-		if (!Directory.Exists(desktop) || string.Equals(Path.GetFullPath(client.Root).TrimEnd('\\'), Path.GetFullPath(_options.GameDir).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase))
+		const string core = "CasualtiesUnknownOnline";
+		var desktop = Path.GetFullPath(Path.Combine(_options.GameDir, "BepInEx", "plugins"));
+		var boxed = Path.GetFullPath(Path.Combine(client.Root, "BepInEx", "plugins"));
+		if (string.Equals(desktop, boxed, StringComparison.OrdinalIgnoreCase))
 		{
 			return;
 		}
 
-		Directory.CreateDirectory(boxed);
-		foreach (var file in Directory.EnumerateFiles(desktop, "*", SearchOption.AllDirectories))
+		var manifest = Path.Combine(RepoPaths.RepositoryRoot(), "tools", "bundled-mods.json");
+		var mods = JsonSerializer.Deserialize<BundledMod[]>(File.ReadAllText(manifest)) ?? throw new InvalidDataException(manifest);
+		var assemblies = mods.Where(mod => mod.Deploy).SelectMany(mod => mod.Assemblies.Select(name => Path.Combine(mod.Folder, name))).ToArray();
+		var files = Directory.EnumerateFiles(Path.Combine(desktop, core), "*", SearchOption.AllDirectories)
+			.Select(file => Path.GetRelativePath(desktop, file)).Concat(assemblies).ToArray();
+		foreach (var relative in files)
 		{
-			var relative = Path.GetRelativePath(desktop, file);
+			var source = Path.Combine(desktop, relative);
 			var destination = Path.Combine(boxed, relative);
 			Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-			File.Copy(file, destination, overwrite: true);
+			File.Copy(source, destination, overwrite: true);
+			using var original = File.OpenRead(source);
+			using var copy = File.OpenRead(destination);
+			if (!SHA256.HashData(original).AsSpan().SequenceEqual(SHA256.HashData(copy)))
+			{
+				throw new IOException($"{client.Name} plug-in hash mismatch for {relative}.");
+			}
 		}
 
-		Log($"{client.Name} plugins synced from the desktop build");
+		// A packaged copy in the core folder can win discovery over the separately deployed mod.
+		foreach (var relative in assemblies)
+		{
+			var shadow = Path.Combine(boxed, core, Path.GetFileName(relative));
+			if (File.Exists(shadow))
+			{
+				File.Move(shadow, $"{shadow}.{Guid.NewGuid():N}.disabled");
+				Log($"{client.Name} disabled duplicate {core}/{Path.GetFileName(relative)}");
+			}
+		}
+
+		Log($"{client.Name} verified {files.Length} plug-in files including {assemblies.Length} bundled mod assemblies against the desktop build");
 	}
 
 	private void EnsureBoxSteam(string box)

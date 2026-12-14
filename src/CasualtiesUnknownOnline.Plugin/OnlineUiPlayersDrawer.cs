@@ -16,7 +16,6 @@ internal static class OnlineUiPlayersDrawer
 	internal static void Build(OnlineUiContext ctx, OnlineUiPageBuilder page)
 	{
 		var steam = ctx.Steam;
-		var session = ctx.Session;
 		if (!ctx.IpDirectActive && steam.CurrentLobbyId == 0)
 		{
 			page.Muted(ctx.T("players.not_in_session"));
@@ -24,7 +23,6 @@ internal static class OnlineUiPlayersDrawer
 		}
 
 		page.Section(ctx.T("players.section"));
-		page.Muted(session.LocalInWorld ? ctx.T("players.local_in_world") : ctx.T("players.local_menu"));
 
 		var rows = OnlineUiMemberListDrawer.BuildRows(ctx);
 		OnlineUiMemberListDrawer.Build(ctx, page, rows);

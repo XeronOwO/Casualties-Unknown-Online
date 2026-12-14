@@ -24,7 +24,9 @@ internal sealed class SampleModCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		await Task.WhenAll(CheckPanelAsync(context, false, cancellationToken), CheckPanelAsync(context, true, cancellationToken)).ConfigureAwait(false);
+		var panels = await Task.WhenAll(CheckPanelAsync(context, false, cancellationToken), CheckPanelAsync(context, true, cancellationToken)).ConfigureAwait(false);
+		context.Read("host example panel", panels[0]);
+		context.Read("guest example panel", panels[1]);
 
 		// A reused world can leave the host injured. Stage the wound before putting the
 		// test items in hand, since the native impact can make the body drop them.
@@ -77,7 +79,7 @@ internal sealed class SampleModCase : AcceptanceCase
 		context.Note("the example mod's item, its registry entry and its limb action are live inside a CUO session");
 	}
 
-	private static async Task CheckPanelAsync(CaseContext context, bool guest, CancellationToken token)
+	private static async Task<JsonElement?> CheckPanelAsync(CaseContext context, bool guest, CancellationToken token)
 	{
 		var url = guest ? context.Session.MemberUrl : context.Session.HostUrl;
 		var before = await context.Session.ActionAsync(url, "state", token).ConfigureAwait(false);
@@ -92,8 +94,8 @@ internal sealed class SampleModCase : AcceptanceCase
 			Require(Text(state, "page") == "Mods", "the native Mods page did not open: " + state);
 			var panel = guest ? await context.MemberRecipeAsync("sample-panel", token, ("role", "guest"), ("host", hostId)).ConfigureAwait(false)
 				: await context.RecipeAsync("sample-panel", token, ("role", "host"), ("host", hostId)).ConfigureAwait(false);
-			context.Read((guest ? "guest" : "host") + " example panel", panel);
 			Require(Boolean(panel, "ok"), "expected the current room on the Mods page without a floating example window: " + panel);
+			return panel;
 		}
 		finally
 		{

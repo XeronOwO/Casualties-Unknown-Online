@@ -127,9 +127,9 @@ powershell -ExecutionPolicy Bypass -File tools/verify-deploy.ps1 -GameDir "<game
 
 `verify-deploy.ps1` prints the deployed plugin's `ProductVersion` with its `+<sha>`; that value is the
 artifact identity the record carries. A build that passed without the latest artifacts running is not
-acceptance. Before a sandboxed client starts, apply the shadow rule in `AGENTS.local.md`: a sandbox
-copy that is older than the physical one runs old code, and the shadow files are removed file by file
-(never recursively).
+acceptance. The launcher copies CUO and the deployment entries from `tools/bundled-mods.json` into
+each idle sandbox and checks their desktop hashes. It logs and renames duplicate mod assemblies in
+the sandbox's CUO folder with a `.disabled` suffix. Check other sandbox shadows separately.
 
 - **One install, one build, both clients.** `-GameDir` names the install the boxed clients mirror
   (`AGENTS.local.md`); each boxed client loads the desktop tree's plug-in copied into its own copy of

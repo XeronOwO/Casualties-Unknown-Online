@@ -89,7 +89,7 @@ if ($Packed) {
     }
 } else {
     Assert-InstalledFiles $deployDir $files
-    foreach ($mod in (& (Join-Path $PSScriptRoot 'bundled-mods.ps1') | Where-Object { $_.Deploy })) {
+    foreach ($mod in (Get-CuoBundledMods | Where-Object { $_.Deploy })) {
         $modDir = Join-Path $GameDir "BepInEx\plugins\$($mod.Folder)"
         Assert-InstalledFiles $modDir (Get-CuoModFiles $mod $Configuration)
     }

@@ -110,7 +110,7 @@ if ($Packed) {
     }
 } else {
     $pluginFiles = Get-CuoPluginFiles -Acceptance:$Acceptance
-    foreach ($mod in (& (Join-Path $PSScriptRoot 'bundled-mods.ps1') | Where-Object { $_.Deploy })) {
+    foreach ($mod in (Get-CuoBundledMods | Where-Object { $_.Deploy })) {
         $satelliteFiles[$mod.Folder] = Get-CuoModFiles $mod
     }
 }

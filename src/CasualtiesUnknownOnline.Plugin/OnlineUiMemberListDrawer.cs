@@ -80,14 +80,10 @@ internal static class OnlineUiMemberListDrawer
 	/// <summary>The card's status line: handshake, world state, RTT, vitals, inventory and the flags.</summary>
 	internal static string Status(OnlineUiContext ctx, OnlineUiMemberRow row)
 	{
-		var state = ctx.T(row.Handshaken ? "member.status_handshake" : "member.status_no_handshake");
-		if (row.InWorld)
+		var state = ctx.T(row.InWorld ? "member.status_in_world" : "member.status_menu");
+		if (!row.IsLocal)
 		{
-			state += ", " + ctx.T("member.status_in_world");
-		}
-		else
-		{
-			state += ", " + ctx.T("member.status_menu");
+			state = ctx.T(row.Handshaken ? "member.status_handshake" : "member.status_no_handshake") + ", " + state;
 		}
 
 		if (row.RttMs >= 0f)
@@ -95,14 +91,14 @@ internal static class OnlineUiMemberListDrawer
 			state += $", {row.RttMs:F0} ms";
 		}
 
-		if (!string.IsNullOrEmpty(row.VitalsText))
+		if (row.Vitals is { } vitals)
 		{
-			state += $" — {row.VitalsText}";
+			state += "   |   " + vitals.ToShortString(ctx.Localization);
 		}
 
-		if (row.CanSee && !string.IsNullOrEmpty(row.InventoryText))
+		if (row.ItemCount is { } count)
 		{
-			state += $" — {row.InventoryText}";
+			state += "   |   " + ctx.F("member.status_items", count);
 		}
 
 		if (row.IsDead)

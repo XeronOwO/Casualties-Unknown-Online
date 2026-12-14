@@ -68,6 +68,10 @@ function Get-CuoPluginFiles {
     return $files
 }
 
+function Get-CuoBundledMods {
+    Get-Content -LiteralPath (Join-Path $PSScriptRoot 'bundled-mods.json') -Raw | ConvertFrom-Json | ForEach-Object { $_ }
+}
+
 function Get-CuoModFiles($Mod, [string]$Configuration = 'Debug') {
     $directory = Get-CuoProjectOutput $Mod.Project $Configuration
     $files = @{}

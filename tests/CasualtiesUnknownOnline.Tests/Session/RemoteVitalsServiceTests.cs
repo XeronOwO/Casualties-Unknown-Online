@@ -1,3 +1,5 @@
+using CasualtiesUnknownOnline.Runtime.Configuration;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
@@ -170,7 +172,11 @@ public class RemoteVitalsServiceTests
 		Assert.Equal(-3.5f, snapshot.Hunger);
 		Assert.Equal(120.6f, snapshot.Thirst);
 		Assert.Equal(45.4f, snapshot.Stamina);
-		Assert.Equal("HP 64 H -4 T 121 St 45", snapshot.ToShortString());
+		var language = new MutableOptionsMonitor<LocalizationOptions>(new LocalizationOptions { Language = "en" });
+		var localization = new LocalizationService(language);
+		Assert.Equal("HP 64  Hunger -4  Thirst 121  Stamina 45", snapshot.ToShortString(localization));
+		language.Set(new LocalizationOptions { Language = "zh" });
+		Assert.Equal("脑部 64  饱食 -4  水分 121  体力 45", snapshot.ToShortString(localization));
 	}
 
 	[Fact]

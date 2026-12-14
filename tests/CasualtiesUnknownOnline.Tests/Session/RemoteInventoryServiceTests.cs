@@ -167,13 +167,12 @@ public class RemoteInventoryServiceTests
 	}
 
 	[Fact]
-	public void Snapshot_ProjectsItemsAndFormats()
+	public void Snapshot_CountsOnlyTopLevelItems()
 	{
 		Assert.Null(RemoteInventorySnapshot.From(null));
 
 		var empty = RemoteInventorySnapshot.From(Snapshot(0))!;
 		Assert.Equal(0, empty.Count);
-		Assert.Equal("no items", empty.ToShortString());
 
 		var nonEmpty = RemoteInventorySnapshot.From(Snapshot(
 			0,
@@ -181,7 +180,6 @@ public class RemoteInventoryServiceTests
 			Item("backpack", 1, contentsCount: 2),
 			Item("hat", -2)))!;
 		Assert.Equal(3, nonEmpty.Count);
-		Assert.Equal("3 item(s)", nonEmpty.ToShortString());
 	}
 
 	[Fact]

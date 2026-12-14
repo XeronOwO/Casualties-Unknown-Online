@@ -54,7 +54,7 @@ if ($LASTEXITCODE -ne 0) {
 $pluginFiles = Get-CuoPluginFiles -Configuration $Configuration
 
 # The same manifest supplies the private assemblies for developer deployment.
-$mods = if ($WithMods) { & (Join-Path $PSScriptRoot 'bundled-mods.ps1') | Where-Object { $_.Release } }
+$mods = if ($WithMods) { Get-CuoBundledMods | Where-Object { $_.Release } }
 foreach ($mod in $mods) {
     $pluginFiles += Get-CuoModFiles $mod $Configuration
 }

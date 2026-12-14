@@ -135,6 +135,11 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 			return;
 		}
 
+		if (relay.AlreadyConsumed(kind, position.x, position.y))
+		{
+			return;
+		}
+
 		_log.LogInformation("[TrapEvent] kind={Kind} pos=({X:F1},{Y:F1}) origin={Origin}.",
 			kind, position.x, position.y, _session.Role == SessionRole.Host ? "HostApply" : "Report");
 		if (!_world.SendEntityEvent(new EntityEventMsg

@@ -29,6 +29,10 @@ public sealed class TrapStateRegistry(
 	private readonly ITimeSource _time = time;
 	private readonly ILogger<TrapStateRegistry> _log = log;
 
+	internal bool AlreadyConsumed(EntityEventKind kind, EntityPosition cell) =>
+		_session.Role == SessionRole.Host && EntityEventProfiles.IsOneShotConsumption(kind)
+		&& _kernelAuthority.QueryWorldEntities()?.HasConsumption(cell, (int)kind) == true;
+
 	internal bool CanObserveDestruction(EntityEventKind kind, EntityPosition cell) =>
 		_session.Role == SessionRole.Host && TrapStateProfiles.Map(kind) is { } next
 		&& (_kernelAuthority.QueryWorldEntities() ?? WorldEntityState.Empty).CanTriggerOnce(cell, (int)kind, next);

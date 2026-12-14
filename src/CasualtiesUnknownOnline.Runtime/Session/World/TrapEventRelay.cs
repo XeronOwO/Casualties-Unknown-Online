@@ -40,6 +40,8 @@ internal sealed class TrapEventRelay(IWorldControl world, TrapStateRegistry stat
 		return _played.Add((kind, EntityPosition.FromWorld(x, y)));
 	}
 
+	internal bool AlreadyConsumed(EntityEventKind kind, float x, float y) => state.AlreadyConsumed(kind, EntityPosition.FromWorld(x, y));
+
 	internal bool IsCurrent(ulong sender, EntityEventMsg msg)
 	{
 		var current = world.CurrentGeneration;
@@ -57,6 +59,14 @@ internal sealed class TrapEventRelay(IWorldControl world, TrapStateRegistry stat
 
 		var destructive = TrapDamageProfiles.IsDestructive(msg.Kind);
 		var cell = EntityPosition.FromWorld(msg.Position.X, msg.Position.Y);
+		// A joining client's native simulation can fire the same mechanism before the snapshot is projected.
+		// Destructive events still need the drop-claim checks below.
+		if (!destructive && state.AlreadyConsumed(msg.Kind, cell))
+		{
+			RejectUncommitted(items, sender, msg.Drops);
+			return false;
+		}
+
 		if (destructive && (pending.Contains(msg.Kind, cell, msg.Generation) || !state.CanObserveDestruction(msg.Kind, cell)
 			|| !FreshClaims(msg.Drops)))
 		{

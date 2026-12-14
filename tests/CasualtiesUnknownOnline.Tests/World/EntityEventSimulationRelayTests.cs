@@ -198,6 +198,28 @@ public class EntityEventSimulationRelayTests
 	}
 
 	[Fact]
+	public void JoinReplay_SkipsObservationOfAnAlreadyRecordedMechanism()
+	{
+		using var w = EntityEventSimWorld.Create();
+		var services = w.Host.Services;
+		var world = services.GetRequiredService<IWorldControl>();
+		var relay = new TrapEventRelay(world, services.GetRequiredService<TrapStateRegistry>(),
+			services.GetRequiredService<IItemControl>(), new(), NullLogger.Instance);
+		const EntityEventKind kind = EntityEventKind.SpikeStabbed;
+		w.Trigger(w.Host, kind, 10, 20);
+		Assert.True(relay.AlreadyConsumed(kind, 10.1f, 20));
+		Assert.False(relay.AlreadyConsumed(kind, 11, 20));
+		Assert.False(relay.AlreadyConsumed(EntityEventKind.JumpPadLaunched, 10, 20));
+		var report = new EntityEventMsg { Kind = kind, Position = new(10.1f, 20), Generation = world.CurrentGeneration };
+		Assert.False(relay.TryRelay(w.G1.SteamId, report, () => Assert.Fail("duplicate playback"), () =>
+		{
+			Assert.Fail("duplicate observation");
+			return default;
+		}));
+		Assert.Single(w.G2Events);
+	}
+
+	[Fact]
 	public void LivePlaybackIsLocalToOneKindCellLayerAndSession()
 	{
 		using var w = EntityEventSimWorld.Create();

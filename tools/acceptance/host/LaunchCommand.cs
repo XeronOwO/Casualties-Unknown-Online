@@ -17,7 +17,7 @@ internal static class LaunchCommand
 
 	public static int Run(string[] args)
 	{
-		PairRunCommand.RefuseWhileManaged();
+		PairRunCommand.CheckCoordinator(tiledGroup: false);
 		var options = Resolve(args);
 		if (options.Owned)
 		{

@@ -93,11 +93,11 @@ internal sealed class WindowQuiet : IDisposable
 		return GetProp(process.MainWindowHandle, Accepted) != 0;
 	}
 
-	internal static void Release(Process process, WindowTile? tile, bool requireBottom = false)
+	internal static void Release(Process process, WindowTile? tile)
 	{
 		process.Refresh();
 		var window = process.MainWindowHandle;
-		if ((requireBottom || tile is not null) && (window == 0 || GetProp(window, ShownAtBottom) == 0))
+		if (window == 0 || GetProp(window, Accepted) == 0 || GetProp(window, ShownAtBottom) == 0)
 		{
 			throw new InvalidOperationException($"Acceptance PID {process.Id} has no verified first bottom placement.");
 		}
@@ -111,13 +111,10 @@ internal sealed class WindowQuiet : IDisposable
 			}
 		}
 
-		if (window != 0 && GetProp(window, Accepted) != 0)
+		RemoveProp(window, Starting);
+		if (GetProp(window, Starting) != 0)
 		{
-			RemoveProp(window, Starting);
-			if (GetProp(window, Starting) != 0)
-			{
-				throw new InvalidOperationException($"Could not release the startup window of acceptance PID {process.Id}.");
-			}
+			throw new InvalidOperationException($"Could not release the startup window of acceptance PID {process.Id}.");
 		}
 	}
 

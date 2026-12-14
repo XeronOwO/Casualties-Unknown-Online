@@ -11,7 +11,7 @@ namespace CasualtiesUnknownOnline.AcceptanceHost;
 internal static class RunCommand
 {
 	private const string Usage =
-		"run --game-dir <install> [--out <dir>] [--suite <names|core|all>] [--fresh] [--parallel-setup] [--no-launch] [--reuse] " +
+		"run --game-dir <install> [--out <dir>] [--suite <names|core|all>] [--fresh] [--parallel-setup] [--owned|--no-launch|--reuse] " +
 		"[--delay-between-cases <s>] [--all] [--pids <file>] " +
 		"[--steam-exe <exe>] [--sandboxie <start.exe>] [--guest-box <box>] [--guest-root <install>] " +
 		"[--alt-box <box>] [--alt-root <install>] [--host-url <ws>] [--guest-url <ws>] [--alt-url <ws>] " +
@@ -28,10 +28,8 @@ internal static class RunCommand
 		var pidsPath = arguments.Optional("pids") ?? Path.Combine(outDir, "pids.json");
 		var gameDir = arguments.Required("game-dir");
 		var owned = arguments.Optional("owned") is not null;
-		if (!owned)
-		{
-			PairRunCommand.RefuseWhileManaged();
-		}
+		var tileStart = arguments.Optional("tile-start");
+		PairRunCommand.CheckCoordinator(owned && tileStart is not null);
 
 		var stopFile = owned ? arguments.Optional("stop-file") : null;
 		var ipPort = arguments.OptionalNumber("ip-port", 7777);
@@ -100,7 +98,7 @@ internal static class RunCommand
 			if (owned)
 			{
 				launchArgs.AddRange(["--owned", "--ready-timeout", "60"]);
-				if (arguments.Optional("tile-start") is { } tileStart)
+				if (tileStart is not null)
 				{
 					launchArgs.AddRange(["--tile-start", tileStart]);
 				}

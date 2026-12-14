@@ -31,8 +31,7 @@ keeps release verification open. Select focused cases to diagnose a particular c
 dotnet run --project tools/acceptance/host -- run --game-dir "<game-dir>" --out "<run-dir>" --fresh --suite core
 ```
 
-Use `--suite all` for milestone sweeps while the suite takes more than eight
-minutes. A full sweep runs every registered case and records its verdicts.
+Use `--suite all` to run every registered case at milestones while a full sweep takes more than eight minutes.
 
 A focused run can supply missing evidence for a ticket in any status. Its remaining rows determine the ticket's status.
 
@@ -42,6 +41,7 @@ row table first and records it, so the verdict cannot be reverse-engineered from
 
 Keep cases that share a world or save in one group by default. Start two-pair runs from an idle game with a fresh output directory.
 For a standalone boxed host, pass `--host-box` and its Sandboxie drive view as `--host-root` to locate host logs and scratch saves.
+Use `run --owned` for a fresh pair that should close automatically after the suite. The standalone launcher installs the startup hook before dispatching either game. Only tiled `run-pairs` workers share their coordinator's hook. Check `launch.log` for each client's verified first bottom placement and process ID. A missing marker fails startup.
 
 ```powershell
 dotnet run --project tools/acceptance/host -- run-pairs --game-dir "<game-dir>" --out "<new-dir>" --suite-a starting-supplies,run-end --suite-b block-reconcile,late-join

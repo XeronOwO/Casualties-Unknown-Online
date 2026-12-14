@@ -86,8 +86,8 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			throw new CommandFailure(2, "Sandboxie service SbieSvc is not running or its status could not be read. Start or verify it separately; acceptance never requests elevation.");
 		}
 
-		// The two-pair coordinator installs one hook for both groups before launching either.
-		using var quiet = _options.Owned ? null : WindowQuiet.Install();
+		// Only tiled groups share run-pairs' hook. A standalone --owned run also needs quiet startup.
+		using var quiet = _tiles is null ? WindowQuiet.Install() : null;
 
 		if (_options.Restart)
 		{
@@ -186,21 +186,19 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 
 		foreach (var client in _clients)
 		{
-			var process = _ownedProcesses.GetValueOrDefault(client.Name) ?? Candidates(client).FirstOrDefault();
-			var requireBottom = _options.SteamLobbyId is not null;
-			if (requireBottom && (process is null || process.Id != Endpoints.ListeningProcessId(client.Url)))
+			var listener = Endpoints.ListeningProcessId(client.Url);
+			var process = _ownedProcesses.GetValueOrDefault(client.Name) ?? Candidates(client).FirstOrDefault(candidate => candidate.Id == listener);
+			if (process is null || process.Id != listener)
 			{
-				throw new CommandFailure(7, "The boxed Steam guest does not own its driver endpoint.");
+				throw new CommandFailure(7, $"The {client.Name} game does not own its driver endpoint.");
 			}
 
-			if (process is not null)
+			var tile = TileFor(client.Name);
+			WindowQuiet.Release(process, tile);
+			Log($"{client.Name} PID {process.Id} first bottom placement verified");
+			if (tile is { } observed)
 			{
-				var tile = TileFor(client.Name);
-				WindowQuiet.Release(process, tile, requireBottom);
-				if (tile is { } observed)
-				{
-					Log($"{client.Name} window verified {observed.Left},{observed.Top} {observed.Width}x{observed.Height}");
-				}
+				Log($"{client.Name} window verified {observed.Left},{observed.Top} {observed.Width}x{observed.Height}");
 			}
 		}
 

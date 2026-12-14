@@ -160,15 +160,23 @@ internal static class PairRunCommand
 		}
 	}
 
-	internal static void RefuseWhileManaged()
+	internal static void CheckCoordinator(bool tiledGroup)
 	{
 		using var mutex = new Mutex(false, MachineMutex);
 		if (!TryAcquire(mutex))
 		{
+			if (tiledGroup)
+			{
+				return;
+			}
 			throw new CommandFailure(2, "The managed acceptance run owns the game clients.");
 		}
 
 		mutex.ReleaseMutex();
+		if (tiledGroup)
+		{
+			throw new CommandFailure(64, "A tiled group requires the run-pairs coordinator and its startup hook.");
+		}
 	}
 
 	private static bool TryAcquire(Mutex mutex)

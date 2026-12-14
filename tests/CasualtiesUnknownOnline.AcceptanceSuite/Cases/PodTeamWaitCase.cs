@@ -102,8 +102,9 @@ internal sealed class PodTeamWaitCase : AcceptanceCase
 				"the host did not accept the same pod with both riders at opposite edges");
 			attemptsFinished = true;
 
+			// The body is pinned outside the pod. A low ceiling can force crouching there even with the key released.
 			bool IdlePod(JsonElement? row) => Bool(row, "ok") && Int(row, "podInstance") == podId && Int(row, "nearbyPods") == 1 && Bool(row, "working")
-				&& !Bool(row, "crouching") && !Bool(row, "latched") && !Bool(row, "doPod") && Number(row, "held") == 0;
+				&& !Bool(row, "latched") && !Bool(row, "doPod") && Number(row, "held") == 0;
 
 			async Task StageMemberAsync(double offset, string label)
 			{

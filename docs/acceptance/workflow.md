@@ -140,10 +140,11 @@ the sandbox's CUO folder with a `.disabled` suffix. Check other sandbox shadows 
 
 ## 5. The two-client session
 
-One session serves the whole batch: the plan's setups run in order, and each ticket's evidence is
-collected while its scenario is up.
+Run the setups in order in one session and collect each scenario's evidence while it is live.
 
 - The **host** runs on desktop or in the selected sandbox. Core and full selections drive IP direct.
+- To trace generation differences, launch with `CUO_ACCEPTANCE_BLOCK_TRACE=1`. The acceptance plugin
+  writes the first `SetBlock` call chain per cell at `y >= 900` to the BepInEx log.
 - The launcher seeds a separate CUO configuration per role under `saves.config` beside the suite's
   `saves` directory. A relaunch reuses that role's copy. Command history, profiles, mod state and bans
   stay with the copy. `-cuo-acceptance` suppresses native settings saves and achievement unlocks.

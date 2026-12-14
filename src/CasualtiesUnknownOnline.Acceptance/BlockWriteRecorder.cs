@@ -1,8 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using BepInEx.Logging;
 using HarmonyLib;
 using UnityEngine;
-using UDebug = UnityEngine.Debug;
 
 namespace CasualtiesUnknownOnline.Acceptance;
 
@@ -16,13 +17,19 @@ internal static class BlockWriteRecorder
 {
 	private const int DeepBand = 900;
 	private static readonly HashSet<Vector2Int> Seen = [];
+	private static readonly ManualLogSource Logger = BepInEx.Logging.Logger.CreateLogSource("CUO Acceptance Blocks");
 
 	internal static void Install(Harmony harmony)
 	{
+		if (Environment.GetEnvironmentVariable("CUO_ACCEPTANCE_BLOCK_TRACE") != "1")
+		{
+			return;
+		}
+
 		var target = AccessTools.Method(typeof(WorldGeneration), nameof(WorldGeneration.SetBlock), [typeof(Vector2Int), typeof(ushort)]);
 		if (target == null)
 		{
-			UDebug.LogWarning("[SetBlock] the acceptance recorder found no SetBlock(Vector2Int, ushort) to patch; the band write stays unread.");
+			Logger.LogWarning("[SetBlock] the acceptance recorder found no SetBlock(Vector2Int, ushort) to patch.");
 			return;
 		}
 
@@ -40,9 +47,8 @@ internal static class BlockWriteRecorder
 		var trace = new StackTrace(2, false);
 		var camera = PlayerCamera.main;
 		var at = camera != null && camera.body != null ? camera.body.transform.position : Vector3.zero;
-		// This is a normal generation write, not a warning: the recorder's purpose is a call chain, and the batch's
-		// warning budget must stay meaningful. Warning here made one world generation look like 4,891 anomalies.
-		UDebug.Log(
+		// The game draws Unity's log over the HUD. Keep the diagnostic in the BepInEx file.
+		Logger.LogInfo(
 			$"[SetBlock] {pos.x},{pos.y} -> {block} at {at.x:0.0},{at.y:0.0} from {Name(trace, 0)} < {Name(trace, 1)} < {Name(trace, 2)} < {Name(trace, 3)}.");
 	}
 

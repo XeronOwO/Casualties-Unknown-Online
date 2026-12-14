@@ -65,13 +65,13 @@ internal sealed class CloneProbeCase : AcceptanceCase
 
 		Require(memberBeforeX is not null && memberAfterX is not null && Math.Abs(memberAfterX.Value - memberBeforeX.Value) >= 1.0,
 			"the member's own body did not walk while its right key was held: before " + Raw(memberBefore) + ", after " + Raw(walked));
-		var memberAfterY = Number(walked, "posY");
-		Require(before is not null && memberAfterY is not null, "missing clone start or member destination: " + Raw(placed) + "; " + Raw(walked));
-		var (caughtUp, moved) = await WaitForCloneToFollowAsync(
-			context, before!.Value, memberBeforeX!.Value, memberAfterX!.Value, memberAfterY!.Value, cancellationToken).ConfigureAwait(false);
+		Require(before is not null, "missing clone start: " + Raw(placed));
+		var (caughtUp, moved, member) = await WaitForCloneToFollowAsync(
+			context, before!.Value, memberBeforeX!.Value, cancellationToken).ConfigureAwait(false);
 		context.Read("host clone after the walk", moved);
-		Require(caughtUp, "the host clone did not follow the member to its destination: before x " + before + ", after " + Raw(moved) + "; member " + Raw(walked));
-		context.Note($"clone x {before} -> {Number(moved, "x")} while the member walked");
+		context.Read("member at the same sample", member);
+		Require(caughtUp, "the host clone did not follow the member to its destination: before x " + before + ", after " + Raw(moved) + "; member " + Raw(member));
+		context.Note($"clone x {before} -> {Number(moved, "x")}, member x {memberBeforeX} -> {Number(member, "posX")}");
 	}
 
 	// The clone must stand where the member's own body says it stands; the row waits for the display to catch up rather
@@ -102,34 +102,60 @@ internal sealed class CloneProbeCase : AcceptanceCase
 
 	private static async Task<JsonElement?> WalkMemberAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		var down = await context.MemberRecipeAsync("stage-bind", cancellationToken, ("bind", "right"), ("action", "down")).ConfigureAwait(false);
-		Require(Boolean(down, "ok"), "the member's walk key could not be staged down: " + Raw(down));
-		await Task.Delay(TimeSpan.FromMilliseconds(900), cancellationToken).ConfigureAwait(false);
-		var up = await context.MemberRecipeAsync("stage-bind", cancellationToken, ("bind", "right"), ("action", "up")).ConfigureAwait(false);
-		Require(Boolean(up, "ok"), "the member's walk key could not be staged up: " + Raw(up));
+		try
+		{
+			var down = await context.MemberRecipeAsync("stage-bind", cancellationToken, ("bind", "right"), ("action", "down")).ConfigureAwait(false);
+			Require(Boolean(down, "ok"), "the member's walk key could not be staged down: " + Raw(down));
+			await Task.Delay(TimeSpan.FromMilliseconds(900), cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+			var up = await context.MemberRecipeAsync("stage-bind", cleanup.Token, ("bind", "right"), ("action", "up")).ConfigureAwait(false);
+			Require(Boolean(up, "ok"), "the member's walk key could not be staged up: " + Raw(up));
+		}
+
 		return await context.MemberRecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);
 	}
 
-	private static async Task<(bool CaughtUp, JsonElement? Last)> WaitForCloneToFollowAsync(
-		CaseContext context, double cloneBeforeX, double memberBeforeX, double memberAfterX, double memberAfterY, CancellationToken cancellationToken)
+	private static async Task<(bool CaughtUp, JsonElement? Clone, JsonElement? Member)> WaitForCloneToFollowAsync(
+		CaseContext context, double cloneBeforeX, double memberBeforeX, CancellationToken cancellationToken)
 	{
-		var travel = memberAfterX - memberBeforeX;
 		JsonElement? last = null;
+		JsonElement? member = null;
+		var matches = 0;
 		for (var attempt = 0; attempt < 20; attempt += 1)
 		{
-			last = await context.RecipeAsync("remote-clone-probe", cancellationToken, ("mode", "where")).ConfigureAwait(false);
-			if (Number(last, "x") is { } x && Number(last, "y") is { } y
-				&& (x - cloneBeforeX) * Math.Sign(travel) >= Math.Abs(travel) * 0.5
-				&& Math.Abs(x - memberAfterX) <= PlacementTolerance && Math.Abs(y - memberAfterY) <= PlacementTolerance)
+			// Physics can move the member again after the key release or placement. Compare live pairs on consecutive samples.
+			var pair = await Task.WhenAll(
+				context.RecipeAsync("remote-clone-probe", cancellationToken, ("mode", "where")),
+				context.MemberRecipeAsync("body-motion", cancellationToken)).ConfigureAwait(false);
+			last = pair[0];
+			member = pair[1];
+			if (Followed(cloneBeforeX, memberBeforeX, last, member))
 			{
-				return (true, last);
+				if (++matches == 2)
+				{
+					return (true, last, member);
+				}
+			}
+			else
+			{
+				matches = 0;
 			}
 
 			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
 		}
 
-		return (false, last);
+		return (false, last, member);
 	}
+
+	internal static bool Followed(double cloneBeforeX, double memberBeforeX, JsonElement? clone, JsonElement? member) =>
+		Number(clone, "x") is { } x && Number(clone, "y") is { } y
+		&& Number(member, "posX") is { } memberX && Number(member, "posY") is { } memberY
+		&& Math.Abs(memberX - memberBeforeX) >= 1.0
+		&& (x - cloneBeforeX) / (memberX - memberBeforeX) >= 0.5
+		&& Math.Abs(x - memberX) <= PlacementTolerance && Math.Abs(y - memberY) <= PlacementTolerance;
 
 	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";
 

@@ -22,10 +22,11 @@ internal sealed class ItemCustodyProjection(IItemControl items, ILogger<ItemCust
 	private float _nextAt;
 	private bool _reportedClean;
 
-	internal void Tick(ISessionControl session, bool enteringWorld)
+	internal void Tick(ISessionControl session, bool worldItemsPending)
 	{
-		if (enteringWorld || !session.LocalInWorld)
+		if (worldItemsPending || !session.LocalInWorld)
 		{
+			_nextAt = 0;
 			_reportedClean = false;
 			return;
 		}

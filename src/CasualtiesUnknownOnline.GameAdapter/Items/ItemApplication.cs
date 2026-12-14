@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -25,18 +26,21 @@ internal sealed class ItemApplication
 	private readonly ItemCookReplayApplier _cookReplay;
 	private readonly RemoteItemSceneOps _scene;
 	private readonly StandingItemMaterializer _standing;
+	private readonly Func<bool> _worldItemsPending;
 
 	internal ItemApplication(
 		IItemControl items,
 		IWorldControl world,
 		ISessionControl session,
 		StandingItemMaterializer standing,
+		Func<bool> worldItemsPending,
 		ILogger<ItemApplication> log)
 	{
 		_items = items;
 		_world = world;
 		_log = log;
 		_standing = standing;
+		_worldItemsPending = worldItemsPending;
 		_scene = new RemoteItemSceneOps(session, standing, items, log);
 		_cookReplay = new ItemCookReplayApplier(this, standing, session, log);
 	}
@@ -194,6 +198,12 @@ internal sealed class ItemApplication
 			var target = FindWorldItem(item.InstanceId);
 			if (target == null) // Unity object — ==
 			{
+				// The scene can exist before the checkpoint creates the socket's battery. Attachment reads its latest charge.
+				if (_worldItemsPending() && _items.FindJudgedItem(item.InstanceId)?.Location.Socket is not null)
+				{
+					return;
+				}
+
 				_log.LogWarning("[ItemCorrection] {Type} (Instance {InstanceId}) not found locally — ignored.", item.ItemId, item.InstanceId);
 				return;
 			}

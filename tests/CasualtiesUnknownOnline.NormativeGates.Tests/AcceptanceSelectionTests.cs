@@ -9,6 +9,21 @@ namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 public sealed class AcceptanceSelectionTests
 {
 	[Theory]
+	[InlineData(12.088, 484.615, 12.088, true)]
+	[InlineData(12.088, 484.615, 13.58585, false)]
+	[InlineData(10.591, 484.615, 12.088, false)]
+	[InlineData(10.49, 484.615, 11.6, false)]
+	[InlineData(12.088, 482.615, 12.088, false)]
+	[InlineData(11.111, 484.615, 11.111, false)]
+	[InlineData(9.091, 484.615, 8.091, true)]
+	public void CloneFollowsCurrentMemberDisplacement(double x, double y, double posX, bool expected)
+	{
+		var clone = JsonSerializer.SerializeToElement(new { x, y });
+		var member = JsonSerializer.SerializeToElement(new { posX, posY = 484.615 });
+		Assert.Equal(expected, CloneProbeCase.Followed(10.591, 10.59113, clone, member));
+	}
+
+	[Theory]
 	[InlineData("console.answer.deaths.other", "Guest 1 在本局中已经死亡 0 次。", "0", 0)]
 	[InlineData("console.answer.deaths.other", "Guest 1 has died 2 time(s) in this run.", "2", 2)]
 	[InlineData("console.answer.deaths.other", "Guest 1 has died 20 time(s) in this run.", "2", -1)]

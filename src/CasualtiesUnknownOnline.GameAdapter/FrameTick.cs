@@ -132,7 +132,7 @@ internal sealed class FrameTick(
 			domains.Renderer.Update(localBody);
 		}
 		// Sample only after this frame's ground items, inventories and remote bodies have landed.
-		domains.ItemCustody.Tick(domains.Session, domains.Run.IsEnteringWorld);
+		domains.ItemCustody.Tick(domains.Session, domains.WorldItemsPending);
 
 		// A carried local body follows the remote carrier's RENDER clone. The
 		// renderer must run first so the carrier clone has already received this

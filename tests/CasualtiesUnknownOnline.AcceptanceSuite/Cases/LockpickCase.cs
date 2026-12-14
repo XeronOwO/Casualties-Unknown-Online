@@ -5,10 +5,8 @@ using System.Text.Json;
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
 /// <summary>
-/// The lockpick minigame completes through the game's own entry: the host opens the nearest lockable,
-/// aims the hand at the picked angle, holds the attack key, and the game's own completion sound is the
-/// reading. The pointer-to-hand mapping depends on the window's scale, so the case calibrates the
-/// mapping with two probes before it aims.
+/// Checks that the game's own interaction starts the minigame. Turn progress and the completion
+/// sound are observations because staged pointer input depends on the window's scale and focus.
 /// </summary>
 internal sealed class LockpickCase : AcceptanceCase
 {
@@ -25,6 +23,30 @@ internal sealed class LockpickCase : AcceptanceCase
 	// the registry places it before the cases that open containers for their own readings.
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		var before = await context.RecipeAsync("minigame-live", cancellationToken).ConfigureAwait(false);
+		Require(Boolean(before, "ok") && StringValue(before, "kind") is "none" or "", "a minigame was already open: " + Raw(before));
+		try
+		{
+			await ProbeAsync(context, cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+			var live = await context.RecipeAsync("minigame-live", cleanup.Token).ConfigureAwait(false);
+			Require(Boolean(live, "ok"), "could not read the host minigame: " + Raw(live));
+			if (StringValue(live, "kind") == "LockpingMinigame")
+			{
+				var ended = await context.RecipeAsync("minigame-end", cleanup.Token).ConfigureAwait(false);
+				var after = await context.RecipeAsync("minigame-live", cleanup.Token).ConfigureAwait(false);
+				context.Read("host after lockpick cleanup", after);
+				Require(Boolean(ended, "ok") && Boolean(after, "ok") && StringValue(after, "kind") is "none" or "",
+					"the host minigame did not close: " + Raw(ended) + " | " + Raw(after));
+			}
+		}
+	}
+
+	private static async Task ProbeAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		// The player walks up to a locked door and uses it; the game's own entry (`Openable.OnUse`, `Openable.cs:8-31`)
 		// decides whether a minigame starts and which pick it hands the lock. Nothing here constructs the minigame.
@@ -254,7 +276,8 @@ internal sealed class LockpickCase : AcceptanceCase
 		finally
 		{
 			// Never leave the attack key down: the next case would read a held button.
-			await context.RecipeAsync("lockpick-hold", cancellationToken, ("x", hold.X), ("y", hold.Y), ("mode", "release")).ConfigureAwait(false);
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+			await context.RecipeAsync("lockpick-hold", cleanup.Token, ("x", hold.X), ("y", hold.Y), ("mode", "release")).ConfigureAwait(false);
 		}
 
 		var sounds = await context.RecipeAsync("sound-log", cancellationToken, ("mode", "read"), ("match", "")).ConfigureAwait(false);

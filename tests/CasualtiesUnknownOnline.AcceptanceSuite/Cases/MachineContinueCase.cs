@@ -54,6 +54,7 @@ internal sealed class MachineContinueCase() : SharedMachineCase("rechargingstati
 			await UnpinAsync();
 		}
 		var ground = await GroundAsync("ground at save");
+		var missingBefore = await MissingBatteryCountAsync();
 		await SaveContinueCycle.SaveAsync(context, token);
 		await RecordAsync(context, "start", token);
 		context.Note(await SaveContinueCycle.ContinueWithMemberAtMenuAsync(context, token));
@@ -67,6 +68,9 @@ internal sealed class MachineContinueCase() : SharedMachineCase("rechargingstati
 			await MoveAsync(charger);
 			var restored = await BatteryAsync("continued second socket", "0", right, 0);
 			Require(restored.All(s => s.GetProperty("charge")[1].GetSingle() + 0.01f >= before), "charge lost while restoring");
+			var missingAfter = await MissingBatteryCountAsync();
+			context.Note($"guest missing battery corrections for {right} during Continue: {missingAfter - missingBefore}");
+			Require(missingAfter == missingBefore, "the guest reported a missing socket battery during Continue");
 			await MoveAsync(eater);
 			await ProgressAsync("continued partial payment", first, 1);
 			var next = await UseAsync(context, eater, true, "0.5", token);
@@ -76,6 +80,13 @@ internal sealed class MachineContinueCase() : SharedMachineCase("rechargingstati
 		finally
 		{
 			await UnpinAsync();
+		}
+
+		async Task<int> MissingBatteryCountAsync()
+		{
+			var log = await context.MemberLogTailAsync($"(Instance {right}) not found locally", 1, token);
+			return int.TryParse(Text(log, "count"), out var count) && count >= 0
+				? count : throw new AssertionException("could not read the guest's item corrections: " + log);
 		}
 
 		Task<JsonElement[]> LocateAsync() => BothAsync(context, "medical building", "machine-sites", [], (_, _) => true, token, 65);

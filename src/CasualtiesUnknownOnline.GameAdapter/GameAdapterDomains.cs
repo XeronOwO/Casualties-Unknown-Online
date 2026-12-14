@@ -124,6 +124,8 @@ internal sealed class GameAdapterDomains
 	internal readonly RunClockFactsSync RunClockFacts;
 	internal readonly LifePodPresentation LifePod;
 	internal readonly RunCoordinator Run;
+	// A generated guest still needs the host's item checkpoint before its scene can be audited.
+	internal bool WorldItemsPending => Run.IsEnteringWorld || Run.GuestWaitingForReady;
 	internal readonly SaveCutSeam SaveCutSeam;
 	internal readonly WorldParamsService WorldParams;
 	internal readonly StartGateCoordinator Gate;
@@ -351,7 +353,7 @@ internal sealed class GameAdapterDomains
 		// the carried fact table's second consumer beside the clone renderer. Built before the item
 		// application and the reconcile, which route their drop / destroy / landing edges into it.
 		StandingMaterializer = new StandingItemMaterializer(session, items, FactTable, loggerFactory.CreateLogger<StandingItemMaterializer>());
-		ItemApplication = new ItemApplication(items, world, session, StandingMaterializer, loggerFactory.CreateLogger<ItemApplication>());
+		ItemApplication = new ItemApplication(items, world, session, StandingMaterializer, () => WorldItemsPending, loggerFactory.CreateLogger<ItemApplication>());
 		FleshRebuilder = new NativeFleshRebuilderResult(world, session, playerDeaths);
 		ItemReconcile = new ItemReconcile(items, ItemApplication, StandingMaterializer, DropGuard, loggerFactory.CreateLogger<ItemReconcile>());
 		OperationTrace = new OperationTrace(loggerFactory.CreateLogger<OperationTrace>());

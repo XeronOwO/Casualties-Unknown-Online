@@ -14,6 +14,8 @@ internal static class HarmonyTraverse
 {
 	private static readonly AccessTools.FieldRef<WorldGeneration, bool> InstantiatingWorld =
 		AccessTools.FieldRefAccess<WorldGeneration, bool>("instantiatingWorld");
+	private static readonly AccessTools.FieldRef<WorldGeneration, bool> DoingRegen =
+		AccessTools.FieldRefAccess<WorldGeneration, bool>("doingRegen");
 
 	private static readonly AccessTools.FieldRef<PreRunScript, bool> StartedLoading =
 		AccessTools.FieldRefAccess<PreRunScript, bool>("startedLoading");
@@ -97,8 +99,7 @@ internal static class HarmonyTraverse
 			return false;
 		}
 
-		var regen = Traverse.Create(WorldGeneration.world).Field("doingRegen");
-		return regen.FieldExists() && regen.GetValue<bool>();
+		return DoingRegen(WorldGeneration.world);
 	}
 
 	/// <summary>

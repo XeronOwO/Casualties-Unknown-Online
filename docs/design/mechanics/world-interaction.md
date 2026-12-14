@@ -48,6 +48,10 @@ snapshots retain that entry on a surviving block, including its position in the 
   — a multi-member pass over every member's viewport, so the water flows around the guests too), the guests render the streamed
   regions and never simulate (a per-side step would consume the PUBLIC random stream differently on each side and drift
   forever). Solo (no session): the original per-side step runs unchanged."
+  During a networked transition the generator owns the grid through the native modifier draw and spawn cleanup.
+  Per-frame container filling and the trader's render-time drain wait for a live world, as do simulation,
+  viewport updates, pushes and drinking reports. Each layer starts with fresh viewport baselines.
+  A returning member receives a full region once their position is available in the world.
 - **An earthquake is a timed world event with the game's own numbers.** `WorldGeneration.cs:241` starts with
   `earthquakeDelay = Random.Range(240f, 1000f)`; after one fires the next delay is
   `Random.Range(600f, 1750f) * GetRunSettingFloat("timebetweenearthquakes")` and the quake lasts `Random.Range(3f, 25f)`; while it

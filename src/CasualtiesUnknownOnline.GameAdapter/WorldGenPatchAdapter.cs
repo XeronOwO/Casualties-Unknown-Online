@@ -27,6 +27,7 @@ internal sealed class WorldGenPatchAdapter(GameAdapterDomains domains) : IWorldG
 		PistonPatches.Reset();
 		WorldGenerationPanelVisibilityPatch.Reset();
 		domains.Run.OnWorldGenerate();
+		domains.FluidSync.ResetLayer();
 		domains.EndingPlayback.ResetLayer();
 		domains.MercenaryRun.ResetLayer();
 		// Every enemy id and match hint names the layer being left: the roster state starts empty on BOTH roles, and the host holds snapshots until its new capture is complete.

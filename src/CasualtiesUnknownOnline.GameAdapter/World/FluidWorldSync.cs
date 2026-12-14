@@ -32,6 +32,9 @@ internal sealed class FluidWorldSync(
 	private readonly FluidInteractionSync _interaction = new(world, session, loggerFactory.CreateLogger<FluidInteractionSync>());
 	private readonly FluidKernelViewSync _kernelView = new(world, loggerFactory.CreateLogger<FluidKernelViewSync>());
 
+	// The generator owns the entire grid through the final fade, modifier draw and spawn cleanup.
+	internal static bool Ready => HarmonyTraverse.HasLiveWorld && WorldGeneration.world.worldExists && !HarmonyTraverse.IsRegenerating();
+
 	internal void BindToSession()
 	{
 		_world.FluidRegionReceived += _application.Apply;
@@ -54,14 +57,31 @@ internal sealed class FluidWorldSync(
 		_regionKernel.ResetSessionState();
 	}
 
+	internal void ResetLayer()
+	{
+		_authority.ResetLayer();
+		_regionKernel.ResetSessionState();
+	}
+
 	/// <summary>Per physical frame: the host drives the multi-member simulation
 	/// (guest: the authority's role guard makes this a no-op — the guest's grid
 	/// only ever changes through the streamed regions and the local drink).</summary>
-	internal void OnFluidFixedUpdate() => _authority.Step();
+	internal void OnFluidFixedUpdate()
+	{
+		if (Ready)
+		{
+			_authority.Step();
+		}
+	}
 
 	/// <summary>Per frame: the host streams the members' viewports and periodically commits the coarse kernel region checkpoint (no-op on guest).</summary>
 	internal void Update()
 	{
+		if (!Ready)
+		{
+			return;
+		}
+
 		_authority.Update();
 		_regionKernel.Update();
 	}

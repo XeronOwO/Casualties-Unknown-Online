@@ -45,7 +45,8 @@ internal static class TraderPatches
 		// the native render callback (including local trader selection).
 		private static void WriteFluidCell(byte[,] fluid, int x, int y, byte value)
 		{
-			if ((uint)x < (uint)fluid.GetLength(0) && (uint)y < (uint)fluid.GetLength(1))
+			if ((uint)x < (uint)fluid.GetLength(0) && (uint)y < (uint)fluid.GetLength(1)
+				&& (PatchBridge.Impl is not { IsSessionActive: true } || FluidWorldSync.Ready))
 			{
 				fluid[x, y] = value;
 			}

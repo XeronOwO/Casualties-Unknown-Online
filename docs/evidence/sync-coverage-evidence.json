@@ -7686,7 +7686,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/FluidSimulationAuthority.cs",
 
-      "quote": "if (view.Center != anchor)"
+      "quote": "if (!_views.TryGetValue(id, out var view) || view.Center != anchor)"
 
     },
 

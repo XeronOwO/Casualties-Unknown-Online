@@ -21,7 +21,7 @@ internal sealed class FluidRegionApplication(ILogger<FluidRegionApplication> log
 	{
 		var fluid = FluidManager.main;
 		var world = WorldGeneration.world;
-		if (fluid == null || world == null) // Unity objects — == (no world yet — the region is dropped, the next one covers it)
+		if (fluid == null || !FluidWorldSync.Ready) // The next full viewport covers updates missed during generation.
 		{
 			return;
 		}

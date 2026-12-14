@@ -30,7 +30,7 @@ internal sealed class FluidInteractionSync(IWorldControl world, ISessionControl 
 	/// one message; the type is read from the host's grid, the authority).</summary>
 	internal void OnDrinkReported(Vector2Int pos)
 	{
-		if (!_session.SessionActive)
+		if (!_session.SessionActive || !FluidWorldSync.Ready)
 		{
 			return;
 		}
@@ -46,7 +46,7 @@ internal sealed class FluidInteractionSync(IWorldControl world, ISessionControl 
 
 	private void OnFluidInteraction(ulong sender, FluidInteractionMsg msg)
 	{
-		if (msg.Kind != FluidInteractionMsg.KindDrink)
+		if (msg.Kind != FluidInteractionMsg.KindDrink || !_session.SessionActive || !FluidWorldSync.Ready)
 		{
 			return;
 		}
@@ -55,14 +55,13 @@ internal sealed class FluidInteractionSync(IWorldControl world, ISessionControl 
 		// the streamed copy — clearing is idempotent on both (the cell already
 		// empty = a duplicate event).
 		var fluid = FluidManager.main;
-		var world = WorldGeneration.world;
-		if (fluid == null || world == null) // Unity objects — ==
+		var x = msg.X;
+		var y = msg.Y;
+		if (fluid == null || (uint)x >= (uint)fluid.fluid.GetLength(0) || (uint)y >= (uint)fluid.fluid.GetLength(1))
 		{
 			return;
 		}
 
-		var x = Mathf.Clamp(msg.X, 0, (int)world.width - 1);
-		var y = Mathf.Clamp(msg.Y, 0, (int)world.height - 1);
 		if (fluid.fluid[x, y] == 0)
 		{
 			return; // already empty — a duplicate event (the first one cleared it everywhere)

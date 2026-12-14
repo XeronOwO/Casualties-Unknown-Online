@@ -73,7 +73,7 @@ internal static class AdapterCapabilityCatalog
 				// which takes a CUO cut instead of writing the game's native save.
 				typeof(WorldGenerationContinueRunPatch), typeof(WorldGenerationRegenerateWorldPatch), typeof(WorldGenerationSaveAndExitPatch), typeof(WorldGenerationPanelVisibilityPatch),
 				typeof(DrillPodUpdatePatch), typeof(DrillPodOnUsePatch), typeof(CargoDrillPodUsePatch), typeof(BlueHeartCutscenePatch), typeof(BlueHeartCanStartCutscenePatch),
-				typeof(ExplosionBuildingSyncPatch), typeof(FluidSimulationPatch), typeof(FluidDrinkPatch),
+				typeof(ExplosionBuildingSyncPatch), typeof(FluidSimulationPatch), typeof(FluidAutoFillPatch), typeof(FluidDrinkPatch),
 				typeof(BuildingEntityCheckDamagePatch), typeof(BuildingEntityStartPatch), typeof(LabGuardDoorPatches), typeof(OilPipePatch), typeof(LifepodPumpPatch),
 				typeof(OpenablePatches), typeof(LockpingSoundPatches),
 				// The host rule that parks the radiation line above the layer floor: the line is world state,

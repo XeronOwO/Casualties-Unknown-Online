@@ -23,7 +23,7 @@ internal sealed class FluidPresentationApplication(ILogger<FluidPresentationAppl
 	internal void Apply(FluidPresentationMsg msg)
 	{
 		var world = WorldGeneration.world;
-		if (world == null) // Unity object — == (no world yet — drop the transient, the next one covers it)
+		if (!FluidWorldSync.Ready)
 		{
 			return;
 		}

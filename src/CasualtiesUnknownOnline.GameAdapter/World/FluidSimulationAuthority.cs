@@ -271,6 +271,10 @@ internal sealed class FluidSimulationAuthority(
 		}
 
 		var anchors = MemberAnchors(world);
+		foreach (var id in _views.Keys.Where(id => !anchors.ContainsKey(id)).ToArray())
+		{
+			_views.Remove(id);
+		}
 		var guestIds = anchors.Keys.Where(id => id != _session.LocalSteamId).ToList();
 		var diffIntervalMs = _adaptiveRates.GetSendIntervalMs(
 			AdaptiveStreamId.FluidRegionDiffStream,
@@ -286,14 +290,10 @@ internal sealed class FluidSimulationAuthority(
 				continue; // the host's own viewport is not streamed to itself (Steam has no self-connection — thousands of failed sends and direction drops)
 			}
 
-			if (!_views.TryGetValue(id, out var view))
+			if (!_views.TryGetValue(id, out var view) || view.Center != anchor)
 			{
-				view = new MemberView();
+				view ??= new MemberView();
 				_views[id] = view;
-			}
-
-			if (view.Center != anchor)
-			{
 				view.Center = anchor;
 				SyncRegion(id, view, 0, 0, ViewWidth, ViewHeight, fullViewport: true); // the diff baseline was for the old center — full viewport
 				continue;
@@ -323,13 +323,18 @@ internal sealed class FluidSimulationAuthority(
 
 	internal void ResetSessionState()
 	{
+		ResetLayer();
+		_seq = 0;
+	}
+
+	internal void ResetLayer()
+	{
 		_views.Clear();
 		_simIndex = 0;
 		_tileCooldown = 0;
 		_waterMoveCount = 0;
 		_nextDiff = 0;
 		_nextFull = 0;
-		_seq = 0;
 	}
 
 	/// <summary>Every member's current block position: the host's own body plus
@@ -345,7 +350,7 @@ internal sealed class FluidSimulationAuthority(
 
 		foreach (var member in _session.Members)
 		{
-			if (member.SteamId == _session.LocalSteamId)
+			if (member.SteamId == _session.LocalSteamId || !member.InWorld)
 			{
 				continue;
 			}

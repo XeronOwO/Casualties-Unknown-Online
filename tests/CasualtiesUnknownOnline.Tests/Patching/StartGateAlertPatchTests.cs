@@ -93,6 +93,43 @@ public class StartGateAlertPatchTests
 	}
 
 	[Fact]
+	public void Description_StartsTheNativeDelayOnReleaseAndExpiresWithItsLayer()
+	{
+		var queue = NewQueue();
+		var playing = false;
+		var starts = 0;
+		var shown = 0;
+		var nativeDelay = new object();
+		var current = Wrap();
+		Assert.True(current.MoveNext());
+		Assert.Null(current.Current);
+		Assert.Equal(0, starts);
+		playing = true;
+		Assert.True(current.MoveNext());
+		Assert.Same(nativeDelay, current.Current);
+		Assert.False(current.MoveNext());
+		Assert.Equal(1, shown);
+
+		var delayed = Wrap();
+		var unstarted = Wrap();
+		Assert.True(delayed.MoveNext());
+		Queue.GetMethod("Clear", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(queue, null);
+		Assert.False(delayed.MoveNext());
+		Assert.False(unstarted.MoveNext());
+		Assert.Equal(2, starts);
+		Assert.Equal(1, shown);
+
+		IEnumerator Wrap() => (IEnumerator)Queue.GetMethod("DelayUntilPlaying", BindingFlags.Instance | BindingFlags.NonPublic)!
+			.Invoke(queue, [Native(), (Func<bool>)(() => playing)])!;
+		IEnumerator Native()
+		{
+			starts++;
+			yield return nativeDelay;
+			shown++;
+		}
+	}
+
+	[Fact]
 	public void Prefix_SkipsOnlyWhenTheBridgeDefers_AndRunsWithoutASession()
 	{
 		var prefix = Patch.GetMethod("Prefix", BindingFlags.Static | BindingFlags.NonPublic)

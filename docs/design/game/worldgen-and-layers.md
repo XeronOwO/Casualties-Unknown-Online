@@ -36,6 +36,8 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
   request missing history after 5 seconds and leave on a superseded layer or a 60-second timeout. Continue
   reads the same draw. Native `Initialize`, `active`, the translated banner, liquid cleanup, depth-5 fog and
   `this.biomeDepth == 9 || this.specialLightEnable` run in their original order (`:4999-5114`).
+  The six-second modifier description delay starts when the title can be seen. A new layer or session
+  end cancels the pending description, even when the camera survives the descent.
   The [layer generation checks](../../backlog/review/layer-generation-and-arrival.md) cover entry and replay.
 - `WorldParamsService` resets layer tables once, when it captures a new run or descent. Continue
   reuses the restored tables. Capturing the generated block baseline leaves all published items,

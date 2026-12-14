@@ -13,7 +13,8 @@ public static class AcceptanceLayerArrival
 	static bool holding, host, empty, armed, correctLight, correctTitle, light;
 	static int polls, finishes, titles, placed, removed, active, index, flooded, depth, chance;
 	static string terrain, liquids, random, atFade;
-	static int bands;
+	static int bands, descriptions, stale;
+	static float titleTime, descriptionDelay;
 	static object originalChance;
 	static Func<Item, bool> ground, display;
 
@@ -106,11 +107,22 @@ public static class AcceptanceLayerArrival
 
 	public static void Alert(PlayerCamera __instance, string text, bool important, bool __runOriginal)
 	{
-		if (!armed || !__runOriginal || !important || WorldGeneration.world == null) return;
+		if (!armed || !__runOriginal || WorldGeneration.world == null) return;
 		var world = WorldGeneration.world;
+		if (!important) {
+			if (!text.StartsWith("<color=\"orange\">", StringComparison.Ordinal)) return;
+			foreach (var modifier in LayerModifier.availableModifiers) {
+				if (text != "<color=\"orange\">" + Locale.GetOther("layermodifier" + modifier.modifierIndex + "dsc") + "</color>") continue;
+				if (!modifier.active || titles != 1) stale++;
+				else { descriptions++; descriptionDelay = Time.realtimeSinceStartup - titleTime; }
+				break;
+			}
+			return;
+		}
 		var prefix = Locale.GetOther("layer") + " " + (world.biomeDepth + 1) + "\n";
 		if (!text.StartsWith(prefix, StringComparison.Ordinal)) return;
 		titles++;
+		titleTime = Time.realtimeSinceStartup;
 		foreach (var modifier in LayerModifier.availableModifiers) {
 			if (modifier.active) prefix += "<color=\"orange\">" + Locale.GetOther("layermodifier" + modifier.modifierIndex) + "</color> ";
 		}
@@ -138,7 +150,8 @@ public static class AcceptanceLayerArrival
 			polls = finishes = titles = active = flooded = removed = placed = 0;
 			depth = chance = index = -1;
 			light = correctLight = correctTitle = false;
-			bands = 0;
+			bands = stale = descriptions = 0;
+			titleTime = descriptionDelay = 0f;
 			random = terrain = liquids = atFade = "";
 			armed = true;
 		} else if (mode == "clear") {
@@ -153,6 +166,7 @@ public static class AcceptanceLayerArrival
 			+ ",\"correctLight\":" + (correctLight ? "true" : "false") + ",\"depth\":" + depth + ",\"chance\":" + chance
 			+ ",\"active\":" + active + ",\"index\":" + index + ",\"flooded\":" + flooded + ",\"placed\":" + placed + ",\"removed\":" + removed
 			+ ",\"bands\":" + bands + ",\"atFade\":\"" + atFade + "\""
+			+ ",\"descriptions\":" + descriptions + ",\"stale\":" + stale + ",\"delayMs\":" + Mathf.RoundToInt(descriptionDelay * 1000f)
 			+ ",\"pending\":" + (holding && empty ? Unclaimed(false) : -1) + ",\"terrain\":\"" + terrain + "\",\"liquids\":\"" + liquids + "\",\"random\":\"" + random + "\"}";
 	}
 }

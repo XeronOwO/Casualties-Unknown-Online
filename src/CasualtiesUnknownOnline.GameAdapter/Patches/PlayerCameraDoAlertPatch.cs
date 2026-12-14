@@ -1,3 +1,5 @@
+using System.Collections;
+using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
@@ -17,4 +19,12 @@ internal static class PlayerCameraDoAlertPatch
 {
 	private static bool Prefix(string text, bool important) =>
 		PatchBridge.Impl?.TryDeferStartGateAlert(text, important) != true;
+
+	[HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.DoAlertDelayed))]
+	internal static class LayerDescriptionPatch
+	{
+		private static IEnumerator Postfix(IEnumerator __result) =>
+			WorldGenRandomIsolation.IsActive && PatchBridge.Impl is { IsSessionActive: true } bridge
+				? bridge.WorldGen.WrapLayerDescription(__result) : __result;
+	}
 }

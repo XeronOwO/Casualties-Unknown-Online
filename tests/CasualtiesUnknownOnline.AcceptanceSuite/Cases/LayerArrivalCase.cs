@@ -44,6 +44,7 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 
 		async Task DescendAsync(int depth, bool empty)
 		{
+			await Task.WhenAll(context.Session.CloseWindowAsync(context.Session.HostUrl, token), context.Session.CloseWindowAsync(context.Session.MemberUrl, token));
 			await Task.WhenAll(DriveAsync(false, empty ? "host-empty" : "host-hit", token), DriveAsync(true, "guest", token));
 			var started = await context.RecipeAsync("stage-layer-descent", token, ("depth", (depth - 1).ToString(CultureInfo.InvariantCulture)));
 			Require(Flag(started, "ok"), "could not descend " + started);
@@ -58,6 +59,11 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 			var arrived = await WaitAsync($"depth {depth} arrival", Finished);
 			Check(arrived);
 			await WaitAsync("ground on arrival", GroundMatches, ground: true);
+			if (!empty)
+			{
+				arrived = await WaitAsync("modifier description", (a, b) => Number(a, "descriptions") > 0 && Number(b, "descriptions") > 0);
+				Require(arrived.All(s => Number(s, "descriptions") == 1 && Number(s, "delayMs") >= 5900), "description overlapped the layer title");
+			}
 			await DriveAsync(true, "guest", token);
 			await context.RejoinMemberAsync(token);
 			var late = await WaitAsync($"depth {depth} rejoin", Finished);
@@ -75,6 +81,7 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 					&& Flag(s, "correctTitle") && Flag(s, "correctLight") && Number(s, "flooded") == 0
 					&& Number(s, "chance") == (empty ? 0 : 100) && Number(s, "active") == (empty ? 0 : 1)), "native layer result differs from the preset");
 				Require(pair.All(s => Number(s, "bands") == 0), "fluid simulation ran during generation");
+				Require(pair.All(s => Number(s, "stale") == 0 && (!empty || Number(s, "descriptions") == 0)), "a description outlived its layer");
 				foreach (var key in new[] { "index", "light", "terrain", "atFade", "liquids", "random" })
 				{
 					Require(pair[0].GetProperty(key).ToString() == pair[1].GetProperty(key).ToString(), "generated " + key + " differs");

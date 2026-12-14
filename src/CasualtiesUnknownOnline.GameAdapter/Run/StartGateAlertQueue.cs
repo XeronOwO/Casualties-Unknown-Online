@@ -1,3 +1,5 @@
+using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -13,6 +15,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Run;
 internal sealed class StartGateAlertQueue
 {
 	private readonly Queue<StartGateAlert> _pending = new();
+	private int _layer;
 
 	internal bool HasPending => _pending.Count > 0;
 
@@ -32,5 +35,25 @@ internal sealed class StartGateAlertQueue
 		return pending;
 	}
 
-	internal void Clear() => _pending.Clear();
+	// Capture the layer when the native coroutine is created, before its first MoveNext.
+	internal IEnumerator DelayUntilPlaying(IEnumerator native, Func<bool> playing) => Drive(native, playing, _layer);
+
+	private IEnumerator Drive(IEnumerator native, Func<bool> playing, int layer)
+	{
+		while (layer == _layer && !playing())
+		{
+			yield return null;
+		}
+
+		while (layer == _layer && playing() && native.MoveNext())
+		{
+			yield return native.Current;
+		}
+	}
+
+	internal void Clear()
+	{
+		_layer++;
+		_pending.Clear();
+	}
 }

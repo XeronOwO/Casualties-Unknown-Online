@@ -21,6 +21,7 @@ internal sealed class WorldGenPatchAdapter(GameAdapterDomains domains) : IWorldG
 	public LayerModifierDecision.Status PollModifierDraw() => domains.LayerModifierSync.Poll();
 	public LayerModifierDraw ResolveModifierDraw(LayerModifierDraw native) => domains.LayerModifierSync.Resolve(native);
 	public void OnWorldGenerated() => domains.GenItemAuthority.SchedulePublish();
+	public IEnumerator WrapLayerDescription(IEnumerator native) => domains.Gate.WrapLayerDescription(native);
 
 	public void OnWorldGenerate()
 	{

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -61,6 +62,7 @@ internal sealed class StartGateCoordinator(
 	/// </summary>
 	internal void AttachKeepLoading()
 	{
+		_alerts.Clear();
 		if (WorldGeneration.world == null) // Unity object — ==
 		{
 			return;
@@ -140,6 +142,9 @@ internal sealed class StartGateCoordinator(
 		_log.LogInformation("[Gate] deferring alert '{Alert}' until the gate release.", text);
 		return _alerts.TryDefer(text, important);
 	}
+
+	internal IEnumerator WrapLayerDescription(IEnumerator native) =>
+		_alerts.DelayUntilPlaying(native, () => _session.SessionActive && _run.IsPlaying && !_run.IsStartGateAlertWindow && !HarmonyTraverse.IsRegenerating());
 
 	/// <summary>Session ended — the queued popups belong to the dead run and must not replay into the next lobby.</summary>
 	internal void ResetSessionState() => _alerts.Clear();

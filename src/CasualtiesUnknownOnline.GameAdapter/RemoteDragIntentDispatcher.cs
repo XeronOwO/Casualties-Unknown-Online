@@ -201,6 +201,9 @@ internal sealed class RemoteDragIntentDispatcher(GameAdapterDomains domains)
 	}
 
 	private void Send(RemoteDragIntent intent, RemoteDragOutcome outcome) => Send(intent, outcome.OwnerSteamId);
+	internal static bool NeedsInventoryReport(RemoteDragIntent intent, ulong owner, ulong local, bool dropPending) =>
+		!dropPending && !intent.Kind.IsContinuousGesture() && local != 0 && owner != 0 && intent.TargetBodySteamId != 0
+		&& owner != intent.TargetBodySteamId && (owner == local || intent.TargetBodySteamId == local);
 
 	/// <summary>
 	/// One intent on the wire, from its owner. The window carries the owner for the drag-classified intents, and
@@ -234,6 +237,13 @@ internal sealed class RemoteDragIntentDispatcher(GameAdapterDomains domains)
 		{
 			domains.Log.LogInformation("[RemoteIntent] {Kind} captured for item {Item} of {Owner} (container {Container}, slot {Slot}, body {Body}, limb {Limb}, target item {TargetItem}, trader {Trader}).",
 				msg.Kind, msg.ItemInstanceId, msg.OwnerSteamId, msg.TargetContainerInstanceId, msg.TargetSlotIndex, msg.TargetBodySteamId, msg.TargetLimbIndex, msg.TargetItemInstanceId, msg.TargetTraderPosition is { } trader ? $"({trader.X}, {trader.Y})" : "none");
+		}
+
+		// A pickup registers custody before the next character snapshot contains the item. The host
+		// validates both inventories, so send our current one on the same reliable channel first.
+		if (NeedsInventoryReport(intent, ownerSteamId, LocalSteamId, domains.ItemWorldSync.HasPendingDropReport))
+		{
+			domains.CharacterDataSync.ReportInventoryChanged(domains.Run.LocalBody);
 		}
 
 		return domains.PlayerInteraction.SendRemoteInventoryIntent(msg);

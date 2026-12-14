@@ -91,6 +91,9 @@ each liquid to the receiver, unloads the receiver if it now exceeds the bag's li
 - **The unload/load pair on the SAME container is one move**; an unload with no matching load on its own container is a take into the world. The
   merge is per container on purpose: a take-out of one container followed by a move into a DIFFERENT one is two intents, because the native code
   never makes the take-out conditional on the second container accepting.
+- **Cross-player releases publish the operator's inventory before the request.** A pickup can already have a custody row
+  while the host's last character snapshot still lacks the tool or cell. The snapshot travels ahead of the discrete request
+  on the reliable channel. An outstanding drop keeps its existing event-before-snapshot order.
 - **R2 and R3 use the device's socket.** The tool stays with its owner. The device owner runs `UnloadBattery(false)` and native
   auto-pickup. Insertion checks the battery type, rated capacity and empty socket. A discharged cell still occupies the socket.
   The host consumes the cell and records its type, charge and favourite flag on the device in one operation (`BatteryItem.cs:87-130`).

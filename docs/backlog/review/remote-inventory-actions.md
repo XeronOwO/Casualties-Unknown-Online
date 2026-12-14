@@ -48,6 +48,13 @@ pour and a quick 125 mL pour. The owner's live amounts, fill, weights and parent
 kernels. Each client heard one pour per commit and none on cancellation or revocation. The
 cross-body cases also passed, including rejoin with only bottle `39468127474` in slot 0.
 
+`coop-parity-20261214-r`, game `26666273`, CUO `0.1.0+27b2fefef028773bf7b6cb3f748b3e8d6e487351`,
+used 43.9 s shared setup. `remote-liquid` passed in 112.2 s including 38.1 s setup, with host 35/0
+and guest 27/0 warnings/errors. `remote-item-pair` failed in 27.0 s including 3.0 s setup, with
+11/0 and 3/0. The guest combined two bandages and installed starred cell `64456357444` at 37.5%.
+Both clients played one insertion sound. Both kernels then showed wrench `68751324740` carried
+by the guest. The host refused the removal 125 ms before its character snapshot gained the wrench.
+
 `CrossPlayerPairTests`, `CrossPlayerBatteryTests` and `ContainerChildTransferTests` cover both
 directions in simulation. In game, insert a starred cell, unload it with a tool and reinsert it.
 Check charge and identity after reconnect. Combine two partial items in different inventories.

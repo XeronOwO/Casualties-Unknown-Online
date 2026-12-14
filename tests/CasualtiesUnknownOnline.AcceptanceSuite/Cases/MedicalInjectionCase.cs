@@ -1,22 +1,13 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
 /// <summary>
-/// The injection row of batch 1: a fentanyl injection started by the doctor's own release on the
-/// member's remote medical view lands on the member's body — the effect is the game's own
-/// `WaterContainerItem.Inject`, which for fentanyl raises the body's `Painkillers.opiateAmount`
-/// by `ml * 0.1 * 420` (reversing/release-1.0.2/Assembly-CSharp/Liquids.cs:388-400).
-///
-/// The chain, read before the fixture: the release on the remote view
-/// (`remote-medical-release`, the same path the doctor's drag uses) starts CUO's medical
-/// operation (adapter `GameAdapterBridge.TryDivertRemoteInjection` → the operation session);
-/// the game's syringe increments reach the operation as updates, and its end commits the ml;
-/// the drained amounts travel to the target, whose own client runs the native `Inject`
-/// (MedicalOperationInjectionApplier's own summary). The row stages the start with the player's
-/// gesture and supplies the increments the minigame would send, which is a declared fixture
-/// substitution — the effect is still applied by the member's own client.
+/// The operator releases each syringe on the guest's wound chart. The fixture supplies the minigame's
+/// dose increments. The guest applies the native effects of the drained mixture, first an immediate
+/// opiate increase and then a timed radwater effect. The doctor should receive no radiation.
 /// </summary>
 internal sealed class MedicalInjectionCase : AcceptanceCase
 {
@@ -58,9 +49,7 @@ internal sealed class MedicalInjectionCase : AcceptanceCase
 		context.Read("medical-open", opened);
 		Require(Boolean(opened, "opened"), "the member's medical view did not open: " + Raw(opened));
 
-		var logStart = LogLength(context.HostLogPath);
-		var operation = await ReleaseUntilStartedAsync(context, limb, logStart, cancellationToken).ConfigureAwait(false);
-		Require(operation > 0, "the release did not start a medical operation on the host");
+		await InjectAsync(context, "fentanyl", limb, cancellationToken).ConfigureAwait(false);
 
 		// The game's syringe is a 100 ml container holding 90 ml water and 10 ml fentanyl
 		// (Item.cs:1269-1284), and the minigame injects `mult * 100f` ml of the mixture. Twenty
@@ -68,23 +57,14 @@ internal sealed class MedicalInjectionCase : AcceptanceCase
 		// per millilitre (Liquids.cs:392-400): about 84. The dose is driven as two ten-millilitre
 		// increments, which is the protocol call the minigame makes.
 		const double expectedRise = 84;
-		var injected = await context.RecipeAsync("medical-inject", cancellationToken,
-			("op", Text(operation)), ("ml", "10"), ("count", "2")).ConfigureAwait(false);
-		context.Read("medical-inject", injected);
-		Require(Boolean(injected, "ok"), "the operation could not be driven: " + Raw(injected));
-
 		JsonElement? after = null;
 		var afterOpiate = beforeOpiate;
-		var committed = string.Empty;
 		for (var attempt = 0; attempt < 60; attempt++)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 			after = await context.MemberRecipeAsync("body-effects", cancellationToken).ConfigureAwait(false);
 			afterOpiate = Number(after, "opiate");
-			// The host's console log is written through a buffered channel: the commit line can land
-			// a moment after the value does (measured 2026-11-18), so both are polled together.
-			committed = FindLine(context.HostLogPath, "operation " + Text(operation) + " committed");
-			if (afterOpiate - beforeOpiate >= expectedRise * 0.8 && committed.Length > 0)
+			if (afterOpiate - beforeOpiate >= expectedRise * 0.8)
 			{
 				break;
 			}
@@ -93,14 +73,74 @@ internal sealed class MedicalInjectionCase : AcceptanceCase
 		}
 
 		context.Read("member-effects-after", after);
-		context.Note("host commit line: " + committed);
-
-		Require(committed.Length > 0, "the host never committed the operation: " + Text(operation));
 		Require(afterOpiate - beforeOpiate >= expectedRise * 0.6,
 			"the member's body did not take the injection: opiate " + NumberText(beforeOpiate) + " -> " + NumberText(afterOpiate));
 		Require(afterOpiate - beforeOpiate <= expectedRise * 1.4,
 			"the member's body took more than the delivered dose: opiate " + NumberText(beforeOpiate) + " -> " + NumberText(afterOpiate));
 		context.Note("the member received the injection: opiate " + NumberText(beforeOpiate) + " -> " + NumberText(afterOpiate));
+		await CheckRadwaterAsync(context, memberId, limb, cancellationToken).ConfigureAwait(false);
+	}
+
+	private static async Task CheckRadwaterAsync(CaseContext context, string member, int limb, CancellationToken token)
+	{
+		var closed = await context.RecipeAsync("close-wound-view", token);
+		Require(Boolean(closed, "ok") && !Boolean(closed, "woundView"), "the previous chart did not close: " + Raw(closed));
+		await context.ClearBodyAsync(token);
+		var provided = await context.RecipeAsync("item-provide", token, ("type", "syringe"), ("mode", "create"));
+		Require(Boolean(provided, "ok"), "could not provide the empty syringe: " + Raw(provided));
+		var id = await CheckSyringeAsync(20);
+		var before = await EffectsAsync("before");
+		Require(before.All(s => Number(s, "radwaterTime") == 0), "pre-existing radwater effect");
+		var opened = await context.RecipeAsync("medical-open", token, ("steamId", member), ("name", ""));
+		Require(Boolean(opened, "opened"), "the second chart did not open: " + Raw(opened));
+		await InjectAsync(context, "syringe", limb, token);
+		var after = await EffectsAsync("after", Number(before[1], "radiation"));
+		Require(Number(after[1], "radiation") - Number(before[1], "radiation") >= 1 && Number(after[1], "radwaterTime") > 0,
+			"the guest did not receive the native timed radiation effect");
+		Require(Number(after[0], "radwaterTime") == 0 && Math.Abs(Number(after[0], "radiation") - Number(before[0], "radiation")) <= 0.05,
+			"the operator received the patient's radiation effect");
+		Require(id == await CheckSyringeAsync(0), "the syringe changed during treatment");
+
+		async Task<JsonElement?[]> EffectsAsync(string phase, double? baseline = null)
+		{
+			var clock = Stopwatch.StartNew();
+			JsonElement?[] pair;
+			do
+			{
+				pair = await Task.WhenAll(context.RecipeAsync("body-effects", token), context.MemberRecipeAsync("body-effects", token));
+				if (baseline is null || Number(pair[1], "radiation") - baseline.Value >= 1)
+				{
+					break;
+				}
+				await Task.Delay(200, token);
+			} while (clock.Elapsed < TimeSpan.FromSeconds(8));
+			context.Read("operator radwater " + phase, pair[0]);
+			context.Read("patient radwater " + phase, pair[1]);
+			return pair;
+		}
+
+		async Task<string> CheckSyringeAsync(int amount)
+		{
+			var mode = amount > 0 ? "fill" : "read";
+			var clock = Stopwatch.StartNew();
+			JsonElement? state;
+			do
+			{
+				state = await context.RecipeAsync("medical-radwater", token, ("mode", mode));
+				Require(Boolean(state, "ok"), "syringe unavailable: " + Raw(state));
+				if (state is { } row && row.TryGetProperty("id", out var identity))
+				{
+					mode = "read";
+					if (Boolean(state, "ready") && Number(state, "native") == amount && Number(state, "judged") == amount)
+					{
+						context.Read($"radwater {amount} ml", state);
+						return identity.ToString();
+					}
+				}
+				await Task.Delay(200, token);
+			} while (clock.Elapsed < TimeSpan.FromSeconds(12));
+			throw new AssertionException($"syringe and committed row did not reach {amount} ml: {Raw(state)}");
+		}
 	}
 
 	/// <summary>Picks an intact, non-head, non-vital limb from the member's own reading.</summary>
@@ -128,57 +168,39 @@ internal sealed class MedicalInjectionCase : AcceptanceCase
 	/// the refusal named the instance and the next attempt started the operation). The row retries
 	/// the same player gesture instead of staging the start itself.
 	/// </summary>
-	private static async Task<ulong> ReleaseUntilStartedAsync(CaseContext context, int limb, long logStart, CancellationToken cancellationToken)
+	private static async Task InjectAsync(CaseContext context, string item, int limb, CancellationToken cancellationToken)
 	{
+		var mark = AcceptanceLog.Mark(context.HostLogPath);
+		const string prefix = "[MedicalOps] started operation ";
 		for (var attempt = 0; attempt < 5; attempt++)
 		{
-			var released = await context.RecipeAsync("remote-medical-release", cancellationToken, ("item", "fentanyl"), ("limb", Text(limb))).ConfigureAwait(false);
-			context.Read("release-" + Text(attempt), released);
+			var released = await context.RecipeAsync("remote-medical-release", cancellationToken, ("item", item), ("limb", Text(limb))).ConfigureAwait(false);
+			context.Read(item + " release-" + Text(attempt), released);
 			Require(Boolean(released, "ok"), "the release of the syringe answered not-ok: " + Raw(released));
 
-			var operation = await WaitForStartedOperationAsync(context, logStart, cancellationToken, 32).ConfigureAwait(false);
-			if (operation > 0)
+			var line = await AcceptanceLog.WaitAsync(context.HostLogPath, mark, prefix, TimeSpan.FromSeconds(8), cancellationToken);
+			if (line is null)
 			{
-				return operation;
+				continue;
 			}
 
-			await Task.Delay(1000, cancellationToken).ConfigureAwait(false);
+			var start = line.IndexOf(prefix, StringComparison.Ordinal) + prefix.Length;
+			var end = line.IndexOf(':', start);
+			Require(end > start && line.Contains($"item {item} (id ", StringComparison.Ordinal), "unexpected medical operation: " + line);
+			var operation = ulong.Parse(line[start..end], CultureInfo.InvariantCulture);
+			var injected = await context.RecipeAsync("medical-inject", cancellationToken,
+				("op", Text(operation)), ("ml", "10"), ("count", "2"));
+			context.Read(item + " dose", injected);
+			Require(Boolean(injected, "ok") && Number(injected, "total") == 20, "could not drive the dose: " + Raw(injected));
+			var committed = await AcceptanceLog.WaitAsync(context.HostLogPath, mark,
+				$"[MedicalOps] operation {operation} ended with ", TimeSpan.FromSeconds(10), cancellationToken);
+			Require(committed?.Replace(',', '.').Contains("ended with 20.00 ml committed", StringComparison.Ordinal) == true,
+				"the host did not commit both increments: " + committed);
+			context.Note(item + " host commit " + committed);
+			return;
 		}
 
-		return 0;
-	}
-
-	/// <summary>Waits for the host's own "[MedicalOps] started operation {id}" line written after the release.</summary>
-	private static async Task<ulong> WaitForStartedOperationAsync(CaseContext context, long logStart, CancellationToken cancellationToken, int attempts)
-	{
-		for (var attempt = 0; attempt < attempts; attempt++)
-		{
-			cancellationToken.ThrowIfCancellationRequested();
-			var text = ReadLog(context.HostLogPath);
-			if (text.Length > logStart)
-			{
-				var tailText = text[(int)Math.Min(logStart, text.Length)..];
-				var index = tailText.LastIndexOf("started operation ", StringComparison.Ordinal);
-				if (index >= 0)
-				{
-					var start = index + "started operation ".Length;
-					var end = start;
-					while (end < tailText.Length && char.IsDigit(tailText[end]))
-					{
-						end++;
-					}
-
-					if (end > start && ulong.TryParse(tailText[start..end], NumberStyles.Integer, CultureInfo.InvariantCulture, out var id))
-					{
-						return id;
-					}
-				}
-			}
-
-			await Task.Delay(250, cancellationToken).ConfigureAwait(false);
-		}
-
-		return 0;
+		throw new AssertionException("the release did not start a medical operation for " + item);
 	}
 
 	/// <summary>The host's roster names the member the suite joined.</summary>
@@ -204,35 +226,6 @@ internal sealed class MedicalInjectionCase : AcceptanceCase
 		reading is { ValueKind: JsonValueKind.Object } value && value.TryGetProperty("limbs", out var limbs) && limbs.ValueKind == JsonValueKind.Array
 			? limbs.EnumerateArray()
 			: [];
-
-	// Character count, not UTF-8 bytes; ReadLog shares the game's write handle (measured 2026-11-28).
-	private static long LogLength(string path) => ReadLog(path).Length;
-
-	private static string ReadLog(string path)
-	{
-		if (!File.Exists(path))
-		{
-			return string.Empty;
-		}
-
-		using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-		using var reader = new StreamReader(stream);
-		return reader.ReadToEnd();
-	}
-
-	private static string FindLine(string path, string needle)
-	{
-		var text = ReadLog(path);
-		var index = text.LastIndexOf(needle, StringComparison.Ordinal);
-		if (index < 0)
-		{
-			return string.Empty;
-		}
-
-		var start = text.LastIndexOf('\n', index) + 1;
-		var end = text.IndexOf('\n', index);
-		return end < 0 ? text[start..] : text[start..end];
-	}
 
 	private static double Number(JsonElement? reading, string property) =>
 		reading is { ValueKind: JsonValueKind.Object } value && value.TryGetProperty(property, out var propertyValue) && propertyValue.ValueKind == JsonValueKind.Number

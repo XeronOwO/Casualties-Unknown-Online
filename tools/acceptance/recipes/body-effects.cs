@@ -1,6 +1,6 @@
 // recipe: body-effects
 // args: none
-// returns: ok, opiate, consciousness, bloodVolume, alive, conscious, thirst, sickness, temperature, error
+// returns: ok, opiate, radiation, radwaterTime, consciousness, bloodVolume, alive, conscious, thirst, sickness, temperature, error
 //
 // Reads the LOCAL body's own effect values: the `Painkillers` component's `opiateAmount`
 // (what fentanyl's `onHealthUse` raises — Liquids.cs:392-399, `ml * 0.1 * 420`) plus the
@@ -17,6 +17,8 @@
 	var sb = new System.Text.StringBuilder();
 	sb.Append("{\"ok\":true");
 	sb.Append(",\"opiate\":").Append(opiate.ToString("0.###", inv));
+	sb.Append(",\"radiation\":").Append(body.radiationSickness.ToString("R", inv));
+	sb.Append(",\"radwaterTime\":").Append(CoUtils.instance.DurationOf("radwater").ToString("R", inv));
 	sb.Append(",\"consciousness\":").Append(body.consciousness.ToString("0.###", inv));
 	sb.Append(",\"bloodVolume\":").Append(body.bloodVolume.ToString("0.###", inv));
 	sb.Append(",\"alive\":").Append(body.alive ? "true" : "false");

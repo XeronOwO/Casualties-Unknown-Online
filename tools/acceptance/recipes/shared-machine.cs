@@ -1,7 +1,7 @@
 // recipe: shared-machine
 // args: mode=s machine=s x=n y=n amount=n bag=n tracked=s
 // serves: battery-charger, battery-charger-gift, scrap-eater, machine-continue
-// returns: ok, x, y, id, nested, amount, remaining, ready, held, owner, error
+// returns: ok, x, y, sites, id, nested, amount, remaining, ready, held, owner, error
 // Only the host stages buildings. The operator uses a held item or a direct child of a carried bag.
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
@@ -13,16 +13,26 @@
 	var body = PlayerCamera.main == null ? null : PlayerCamera.main.body;
 	if (body == null) return "{\"ok\":false,\"error\":\"no-body\"}";
 	var charger = machine == "rechargingstation";
+	if (mode == "sites") {
+		var occupied = new System.Collections.Generic.HashSet<UnityEngine.Vector2>();
+		foreach (var previous in UnityEngine.Object.FindObjectsOfType<BatteryRecharger>(true)) occupied.Add(previous.transform.position);
+		var origin = (UnityEngine.Vector2)body.transform.position;
+		var ground = UnityEngine.LayerMask.GetMask("Ground");
+		var sites = new System.Collections.Generic.List<string>();
+		foreach (var dy in new int[] { 0, 1, -1, 2, -2 }) {
+			foreach (var dx in new int[] { 0, -1, 1, -2, 2, -3, 3 }) {
+				var candidate = pos + new UnityEngine.Vector2(dx, dy);
+				if (occupied.Contains(candidate) || UnityEngine.Vector2.Distance(origin, candidate) > 5f) continue;
+				if (UnityEngine.Physics2D.OverlapBox(candidate, new UnityEngine.Vector2(2f, 1.6f), 0f, ground)) continue;
+				if (UnityEngine.Physics2D.Linecast(origin, candidate, ground)) continue;
+				sites.Add(System.FormattableString.Invariant($"{candidate.x:R},{candidate.y:R}"));
+			}
+		}
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, sites });
+	}
 	if (mode == "stage") {
 		var session = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.ISessionControl)) as CasualtiesUnknownOnline.Runtime.Session.ISessionControl;
 		if (session.Role.ToString() != "Host") return "{\"ok\":false,\"error\":\"host-only\"}";
-		pos.x = UnityEngine.Mathf.Floor(body.transform.position.x) + pos.x + 0.125f;
-		pos.y = UnityEngine.Mathf.Floor(body.transform.position.y) + pos.y + 0.125f;
-		if (charger) {
-			var occupied = new System.Collections.Generic.HashSet<UnityEngine.Vector2>();
-			foreach (var previous in UnityEngine.Object.FindObjectsOfType<BatteryRecharger>(true)) occupied.Add(previous.transform.position);
-			while (occupied.Contains(pos)) pos.x += 0.25f;
-		}
 		var created = Utils.Create(machine, pos, 0f);
 		if (created == null || created.GetComponent<BuildingEntity>() == null) return "{\"ok\":false,\"error\":\"missing-building\"}";
 		if (!charger) {

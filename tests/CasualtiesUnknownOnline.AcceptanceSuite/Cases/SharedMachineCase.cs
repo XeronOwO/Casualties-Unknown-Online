@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
@@ -81,8 +82,24 @@ internal abstract class SharedMachineCase(string prefab) : AcceptanceCase
 		var cleared = await Task.WhenAll(context.RecipeAsync("clear-carried", token, ("slots", "6")),
 			context.MemberRecipeAsync("clear-carried", token, ("slots", "6"))).ConfigureAwait(false);
 		Require(cleared.All(s => Flag(s, "ok")), "could not clear the operators' hands");
-		var staged = await ActionAsync(context, false, new Station(offset, "2"), "stage", "0", false, token).ConfigureAwait(false);
+		var body = await context.RecipeAsync("body-motion", token);
+		Require(Flag(body, "ok"), "could not locate the host body");
+		var x = Math.Floor(body!.Value.GetProperty("posX").GetDouble()) + int.Parse(offset, CultureInfo.InvariantCulture) + 0.125;
+		var y = Math.Floor(body.Value.GetProperty("posY").GetDouble()) + 2.125;
+		var site = new Station(x.ToString(CultureInfo.InvariantCulture), y.ToString(CultureInfo.InvariantCulture));
+		if (prefab == "rechargingstation")
+		{
+			// Native pickup checks sight to the battery. The two players can see each other but stand behind a wall from the requested socket.
+			var pair = await Task.WhenAll(ActionAsync(context, false, site, "sites", "0", false, token), ActionAsync(context, true, site, "sites", "0", false, token));
+			var common = Sites(pair[0]).Intersect(Sites(pair[1])).FirstOrDefault();
+			Require(common is not null, "no common unobstructed charger site");
+			var coordinates = common!.Split(',');
+			site = new Station(coordinates[0], coordinates[1]);
+		}
+		var staged = await ActionAsync(context, false, site, "stage", "0", false, token).ConfigureAwait(false);
 		return new Station(Text(staged, "x"), Text(staged, "y"));
+
+		static IEnumerable<string> Sites(JsonElement? reading) => reading!.Value.GetProperty("sites").EnumerateArray().Select(s => s.GetString()!);
 	}
 
 	protected async Task<string> UseAsync(CaseContext context, Station position, bool guest, string amount, CancellationToken token,

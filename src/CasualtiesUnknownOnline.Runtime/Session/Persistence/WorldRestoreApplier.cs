@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using CasualtiesUnknownOnline.GameState;
-using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
@@ -279,7 +277,7 @@ internal sealed class WorldRestoreApplier(
 		// checkpoint: a later claim must find those ids free.
 		var archiveIpKeys = new ArchivedIpCharacterKeys(decode.UsableCharacters);
 		var characterPlan = binder.Plan(decode.UsableCharacters, archiveIpKeys);
-		var prepared = WithoutUnclaimedCharacterRows(checkpoint, characterPlan);
+		var prepared = characterPlan.BindInventory(checkpoint, log);
 		var kind = content.Manifest.Kind;
 		if (enemyRoster is not null)
 		{
@@ -472,51 +470,6 @@ internal sealed class WorldRestoreApplier(
 					character.PlayerKey, stale.X, stale.Y);
 			}
 		}
-	}
-
-	/// <summary>
-	/// The checkpoint without the carried rows of the characters no present peer claims. The
-	/// ids are collected recursively (a container's contents travel with it) by the same rule
-	/// <see cref="RestoredItemIds"/> applies when it seeds the id counters — the seed itself
-	/// stays over the FULL checkpoint, because a later claim must find those ids free.
-	/// </summary>
-	private GameCheckpoint WithoutUnclaimedCharacterRows(GameCheckpoint checkpoint, WorldCharacterClaimPlan plan)
-	{
-		if (plan.Unclaimed.Count == 0)
-		{
-			return checkpoint;
-		}
-
-		var ids = new List<ulong>();
-		foreach (var character in plan.Unclaimed)
-		{
-			RestoredItemIds.Collect(character.Character.Items, ids);
-		}
-
-		if (ids.Count == 0)
-		{
-			return checkpoint;
-		}
-
-		var unclaimed = new HashSet<ulong>(ids);
-		var kept = new List<ItemState>(checkpoint.Items.Count);
-		foreach (var row in checkpoint.Items)
-		{
-			if (!unclaimed.Contains(row.Identity.InstanceId))
-			{
-				kept.Add(row);
-			}
-		}
-
-		if (kept.Count == checkpoint.Items.Count)
-		{
-			return checkpoint;
-		}
-
-		log.LogInformation(
-			"The restore withheld {Rows} carried row(s) of {Characters} character(s) without a present claimant.",
-			checkpoint.Items.Count - kept.Count, plan.Unclaimed.Count);
-		return checkpoint with { Items = kept };
 	}
 
 	/// <summary>

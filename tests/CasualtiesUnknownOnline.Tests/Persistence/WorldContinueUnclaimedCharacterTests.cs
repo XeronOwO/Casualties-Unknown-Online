@@ -1,3 +1,5 @@
+using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Xunit;
 
@@ -16,6 +18,46 @@ public class WorldContinueUnclaimedCharacterTests
 	private const ulong GuestId = 2002UL;
 	private const ulong HostItemId = 100UL;
 	private const ulong GuestItemId = 200UL;
+
+	[Fact]
+	public void TransportRoundTrip_RebindsBothInventoriesBeforeTheNextCut()
+	{
+		using var steam = WorldSaveFixture.Create("owner-steam");
+		steam.Session.AddMember(GuestId, "Guest");
+		Assert.True(steam.Service.TryBeginRun(isTutorial: false));
+		Assert.True(steam.Kernel.TryStartRun(HostId, WorldSaveCaptureTests.Run(layerIndex: 0), out _, out _));
+		var host = WorldSaveCaptureTests.Character(HostItemId, "bag");
+		host.Items[0].Contents = [new CharacterItemMsg { InstanceId = 101, ItemId = "water", Condition = 0.5f }];
+		var guest = WorldSaveCaptureTests.Character(GuestItemId, "rope");
+		steam.Characters.SaveCharacterData(GuestId, guest);
+		Assert.True(steam.Kernel.TrySpawnCarried(HostId, HostItemId, "bag", host.Items[0], out _, out _));
+		Assert.True(steam.Kernel.TrySyncContainerFacts(HostId, host.Items[0], out _, out _));
+		Assert.True(steam.Kernel.TrySpawnCarried(GuestId, GuestItemId, "rope", guest.Items[0], out _, out _));
+		Assert.True(WorldSaveCaptureTests.MenuReturnCut(steam, host).Captured);
+		Assert.True(steam.Repository.Repository.SetLastOpenedWorld(steam.WorldId));
+
+		using var ip = WorldSaveFixture.Create("owner-ip", ipDirect: true, hostId: 1, repository: steam.Repository);
+		ip.Session.AddMember(2, "Guest");
+		Assert.True(ip.Service.TryContinue(out var first), first.Summary);
+		AssertOwners(ip, 1, 2);
+		Assert.True(WorldSaveCaptureTests.MenuReturnCut(ip, first.LocalCharacter).Captured);
+		Assert.True(ip.Repository.Repository.SetLastOpenedWorld(ip.WorldId));
+
+		using var back = steam.Restart("owner-back");
+		back.Session.AddMember(GuestId, "Guest");
+		Assert.True(back.Service.TryContinue(out var second), second.Summary);
+		AssertOwners(back, HostId, GuestId);
+		Assert.Equal(101ul, Assert.Single(Assert.Single(second.LocalCharacter!.Items).Contents).InstanceId);
+		Assert.Equal(GuestItemId, Assert.Single(back.Characters.GetSavedCharacter(GuestId)!.Items).InstanceId);
+	}
+
+	private static void AssertOwners(WorldSaveFixture fixture, ulong host, ulong guest)
+	{
+		var rows = fixture.Kernel.QueryItems();
+		Assert.Equal(ItemLocation.Carried(new(host)), rows[HostItemId].Location);
+		Assert.Equal(ItemLocation.Contained(new(host), HostItemId), rows[101].Location);
+		Assert.Equal(ItemLocation.Carried(new(guest)), rows[GuestItemId].Location);
+	}
 
 	[Fact]
 	public void Continue_DropsTheCarriedRowsOfACharacterNoPresentPeerClaims()

@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
-/// <summary>Each player pours into the other's bottle while the receiver holds the opposite modifier.</summary>
+/// <summary>Pour within a teammate's bag and across bodies while the owner holds the opposite modifier.</summary>
 internal sealed class RemoteLiquidCase : AcceptanceCase
 {
 	public override string Name => "remote-liquid";
@@ -25,6 +25,8 @@ internal sealed class RemoteLiquidCase : AcceptanceCase
 		try
 		{
 			await RuleAsync("allow", cancellationToken).ConfigureAwait(false);
+			await PourAsync(host, guest, guestId, guestId, "host in guest bag").ConfigureAwait(false);
+			await PourAsync(guest, host, hostId, hostId, "guest in host bag").ConfigureAwait(false);
 			await PourAsync(host, guest, hostId, guestId, "host").ConfigureAwait(false);
 			await PourAsync(guest, host, guestId, hostId, "guest").ConfigureAwait(false);
 			Require(soundErrors.Count == 0, string.Join(", ", soundErrors));
@@ -52,20 +54,26 @@ internal sealed class RemoteLiquidCase : AcceptanceCase
 		async Task PourAsync(string viewer, string owner, string fromId, string toId, string role)
 		{
 			var token = cancellationToken;
+			var sameBag = fromId == toId;
+			var bag = "0";
 			var source = "0";
 			var target = "0";
 			await Task.WhenAll(ClearAsync(viewer), ClearAsync(owner)).ConfigureAwait(false);
-			var pair = await Task.WhenAll(BottleAsync(viewer, "source"), BottleAsync(owner, "target")).ConfigureAwait(false);
+			var pair = sameBag ? await FillBagAsync().ConfigureAwait(false)
+				: await Task.WhenAll(BottleAsync(viewer, "source"), BottleAsync(owner, "target")).ConfigureAwait(false);
 			source = Text(pair[0], "id");
 			target = Text(pair[1], "id");
 			var capacity = Number(pair[0], "capacity");
 			Require(source != target && capacity > 0 && capacity == Number(pair[1], "capacity"), "invalid bottle pair");
-			var slot = "local" + Text(pair[0], "slot");
+			var slot = sameBag ? source : "local" + Text(pair[0], "slot");
 			await ReadAsync(viewer, "virtual-input", token, ("mode", "move"), ("x", Text(pair[0], "x")), ("y", Text(pair[0], "y")), ("button", "0")).ConfigureAwait(false);
 			await Task.WhenAll(KeyAsync(viewer, "expanddesc", false), KeyAsync(owner, "expanddesc", true)).ConfigureAwait(false);
-			await CheckAsync("before", 0).ConfigureAwait(false);
+			if (!sameBag)
+			{
+				await CheckAsync("before", 0).ConfigureAwait(false);
+			}
 			await ResetSoundsAsync().ConfigureAwait(false);
-			await GestureAsync(viewer, "open", token).ConfigureAwait(false);
+			await OpenAsync().ConfigureAwait(false);
 			await ReleaseAsync("cancel").ConfigureAwait(false);
 			await CheckAsync("picker", 0, 0.5f).ConfigureAwait(false);
 			await KeyAsync(viewer, "iteminteract", true).ConfigureAwait(false);
@@ -79,7 +87,7 @@ internal sealed class RemoteLiquidCase : AcceptanceCase
 			await UntilAsync(() => GestureAsync(viewer, "list", token), s => !s.GetProperty("viewOpen").GetBoolean(), "backpack stayed open", token).ConfigureAwait(false);
 			await CheckSoundsAsync("cancelled and revoked", 0).ConfigureAwait(false);
 			await RuleAsync("allow", token).ConfigureAwait(false);
-			await GestureAsync(viewer, "open", token).ConfigureAwait(false);
+			await OpenAsync().ConfigureAwait(false);
 			await ReleaseAsync("manual").ConfigureAwait(false);
 			await BottleAsync(viewer, "half").ConfigureAwait(false);
 			await CheckAsync("half selected", 0, 0.25f).ConfigureAwait(false);
@@ -91,7 +99,7 @@ internal sealed class RemoteLiquidCase : AcceptanceCase
 			await KeyAsync(viewer, "expanddesc", false).ConfigureAwait(false);
 			await GestureAsync(viewer, "close", token).ConfigureAwait(false);
 			await CheckSoundsAsync("manual and quick", 2).ConfigureAwait(false);
-			if (viewer == guest)
+			if (viewer == guest && !sameBag)
 			{
 				var before = await InventoryAsync("before rejoin").ConfigureAwait(false);
 				await ResetSoundsAsync().ConfigureAwait(false);
@@ -101,6 +109,41 @@ internal sealed class RemoteLiquidCase : AcceptanceCase
 				await CheckSoundsAsync("rejoined", 0).ConfigureAwait(false);
 				var after = await InventoryAsync("after rejoin").ConfigureAwait(false);
 				Require(before.SequenceEqual(after), $"rejoin changed inventory [{string.Join(",", before)}] to [{string.Join(",", after)}]");
+			}
+
+			async Task<JsonElement[]> FillBagAsync()
+			{
+				var first = await BottleAsync(owner, "source").ConfigureAwait(false);
+				var provided = await ReadAsync(owner, "item-provide", token, ("mode", "create"), ("type", "duffelbag")).ConfigureAwait(false);
+				bag = Text(provided, "instanceId");
+				Require(bag is not ("" or "0") && provided.GetProperty("onBody").GetBoolean(), "missing bag " + provided);
+				await LoadAsync(first).ConfigureAwait(false);
+				var second = await BottleAsync(owner, "target").ConfigureAwait(false);
+				await LoadAsync(second).ConfigureAwait(false);
+				return [first, second];
+
+				Task<JsonElement> LoadAsync(JsonElement item) => ReadAsync(owner, "remote-view-items", token,
+					("mode", "load"), ("target", toId), ("container", bag), ("item", Text(item, "id")));
+			}
+
+			async Task OpenAsync()
+			{
+				await GestureAsync(viewer, "open", token).ConfigureAwait(false);
+				if (!sameBag)
+				{
+					return;
+				}
+
+				await UntilAsync(() => ViewAsync("open"), state => Text(state, "ok") == bool.TrueString, "bag missing " + bag, token).ConfigureAwait(false);
+				var window = await UntilAsync(() => ViewAsync("read"), state => Text(state, "container") == bag
+					&& Number(state, "scale") >= 0.98f && state.GetProperty("compact").GetBoolean()
+					&& state.GetProperty("window").EnumerateArray().Select(item => item.GetString()).SequenceEqual([source, target]),
+					"bag slots " + bag, token).ConfigureAwait(false);
+				context.Read(role + " visible bottles", window);
+
+				async Task<JsonElement> ViewAsync(string mode) => await context.Session.RecipeAtAsync(viewer, "remote-view-items",
+					new Dictionary<string, string> { ["mode"] = mode, ["target"] = toId, ["container"] = bag, ["item"] = "0" }, token).ConfigureAwait(false)
+					?? throw new AssertionException("missing bag view");
 			}
 
 			async Task<string[]> InventoryAsync(string step)
@@ -151,6 +194,7 @@ internal sealed class RemoteLiquidCase : AcceptanceCase
 				var result = await GestureAsync(viewer, "release", token, slot, index).ConfigureAwait(false);
 				context.Read(role + " release " + step, result);
 				Require(Text(result, "calls") == "none" && Text(result, "castItemId") == target && Text(result, "castItemOwner") == toId
+					&& (!sameBag || (Text(result, "itemId") == source && Text(result, "itemOwner") == fromId && result.GetProperty("itemParentContainer").GetBoolean()))
 					&& result.GetProperty("castOverlaps").GetBoolean(), "release missed the displayed bottle " + result);
 
 				bool IsTarget(JsonElement button) => Text(button, "itemId") == target && Text(button, "itemOwner") == toId && button.GetProperty("active").GetBoolean();
@@ -173,12 +217,13 @@ internal sealed class RemoteLiquidCase : AcceptanceCase
 						var bottles = row.GetProperty("bottles");
 						return row.GetProperty("picker").GetBoolean() == picker && (!picker || (Near(row, "ml", selected)
 							&& Text(row, "label") == $">{MathF.Round(capacity * selected).ToString(CultureInfo.InvariantCulture)}mL"))
-							&& bottles.GetArrayLength() == 2 && Bottle(bottles[0], fromId, actor, 0.75f * (1 - moved), 0.25f * (1 - moved))
+							&& bottles.GetArrayLength() == 2 && Bottle(bottles[0], fromId, sameBag ? !actor : actor, 0.75f * (1 - moved), 0.25f * (1 - moved))
 							&& Bottle(bottles[1], toId, !actor, 0.5f + 0.75f * moved, 0.25f * moved);
 					}
 				}
 
-				bool Bottle(JsonElement item, string holder, bool held, float water, float milk) => Text(item, "kind") == "Carried"
+				bool Bottle(JsonElement item, string holder, bool held, float water, float milk) => Text(item, "kind") == (sameBag ? "Contained" : "Carried")
+					&& Text(item, "parent") == bag && (!held || Text(item, "liveParent") == bag)
 					&& Text(item, "owner") == holder && item.GetProperty("held").GetBoolean() == held && Near(item, "water", water) && Near(item, "milk", milk)
 					&& Math.Abs(Number(item, "fill") - water - milk) < 0.001f
 					&& (!held || (Near(item, "liveWater", water) && Near(item, "liveMilk", milk) && Near(item, "total", water + milk)

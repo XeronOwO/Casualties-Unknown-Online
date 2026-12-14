@@ -289,6 +289,7 @@ public class PatchBridgePortShapeGateTests
 		("IBatteryChargerPatchPort", AdapterDir + "IBatteryChargerPatchPort.cs", false,
 		[
 			"HandleBatteryInsert",
+			"OnBatteryChargerStarted",
 			"ReconcileBatterySlots",
 			"RecordBatteryCharge",
 			"RecordDeviceBattery",

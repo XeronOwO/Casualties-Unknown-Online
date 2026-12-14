@@ -8,6 +8,12 @@ internal static class TrapBatteryRechargerPatch
 {
 	private static bool Prefix(BatteryRecharger __instance) => PatchBridge.BatteryCharger?.HandleBatteryInsert(__instance) != true;
 
+	[HarmonyPatch(typeof(BatteryRecharger), "Start")]
+	internal static class StartPatch
+	{
+		private static void Postfix(BatteryRecharger __instance) => PatchBridge.BatteryCharger?.OnBatteryChargerStarted(__instance);
+	}
+
 	[HarmonyPatch(typeof(BatteryRecharger), "Update")]
 	internal static class ChargePatch
 	{

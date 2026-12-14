@@ -22,6 +22,7 @@ The following boxed runs used the same game build. Log pairs below count warning
 - `coop-parity-20261214-b`, CUO `0.1.0+f6ae5388d6a2dcdfb132ea0a57f9d8a0fb354a1e`, paid 40.8 s shared setup. `mercenary-route` passed in 107.6 s including 28.2 s setup, host 332/0 and guest 288/0. `ending` stopped before crafting in 61.2 s, host 13/0 and guest 47/0. All eight ingredient IDs reached the guest on the surface but the native pickup check measured 10.5 to 11.4 units for some of them. The case now attempts the craft beside the scanner on the starting floor.
 - `coop-parity-20261214-c`, CUO `0.1.0+db8e19f5fbc239e70789735935b97b43bda8fda9`, used 39.9 s shared setup. `ending` passed in 81.5 s including 18.1 s setup, host 38/0 and guest 113/0. The separate `sample-mod` check found the guest loading an older example assembly from the sandbox.
 - `coop-parity-20261214-k`, CUO `0.1.0+0beaead27b3b9a02d8413ebb9fa379f6f186ec2d`, used 45.9 s shared setup. `ending` passed in 96.4 s including 22.8 s setup, host 32/0 and guest 21/0. After a guest reconnect and a new run, the in-game restart gave exactly four supplies in slots 1, 3, 4 and 5. Both clients reached the Merc screen with only the guest wearing the scarf.
+- `coop-parity-20261214-l`, CUO `0.1.0+597fbaaa73ba77189304eefe8eb66e3702f56f8d`, used 46.4 s shared setup. `run-settings` passed in 39.2 s with no extra setup, host 7/0 and guest 3/0. On Desolate both clients read `startingsupplies=0` and the guest carried zero items.
 
 | Class | Setup | Expected result |
 | --- | --- | --- |

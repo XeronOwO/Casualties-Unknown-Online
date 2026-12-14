@@ -2,6 +2,8 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 
 internal interface IBatteryChargerPatchPort
 {
+	void OnBatteryChargerStarted(BatteryRecharger charger);
+
 	bool HandleBatteryInsert(BatteryRecharger charger);
 
 	void ReconcileBatterySlots(BatteryRecharger charger);

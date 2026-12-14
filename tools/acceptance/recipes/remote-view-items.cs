@@ -1,6 +1,6 @@
 // recipe: remote-view-items
 // args: mode=s target=s container=s item=s
-// serves: remote-backpack-refresh
+// serves: remote-backpack-refresh, remote-liquid
 // returns: ok, open, focused, container, panel, scale, buttons, compact, window, contents, error
 // The owner loads / unloads known instances through native Container calls. The member opens
 // that bag once through PlayerCamera.OpenContainer and reads only its visible unload buttons.

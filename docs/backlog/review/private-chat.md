@@ -31,6 +31,12 @@ depth label began 47.2 px after it. `host-052` shows the five bundled example co
 The descriptions matched the completion list. The case took 4.9 s including 0.6 s setup after
 37.2 s shared setup. Both clients logged zero warnings and errors.
 
+`coop-parity-20261214-l`, game `26666273`, CUO `0.1.0+597fbaaa73ba77189304eefe8eb66e3702f56f8d`,
+passed `console-completion` in 8.8 s including 1.0 s setup after 46.4 s shared setup. Neither client
+logged warnings or errors. Both prompts cleared the native buttons by 14 px. `host-059` shows the
+three canonical access tokens alongside the Chinese labels used by Admin. Accepting the middle
+choice inserted `/gamerule remote_backpack_access unconscious_or_dead` without executing it.
+
 Check the overlay visually with three live clients. Complete a name, confirm Chinese text with
 IME, check labels, fading and scrollback, and try sending after a disconnect.
 Check pointer hit areas and focus after scaling and closing the overlay.

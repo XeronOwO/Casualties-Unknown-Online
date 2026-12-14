@@ -18,10 +18,15 @@ internal sealed class ScrapEaterCase() : SharedMachineCase("scrapeater")
 				await RejoinAsync(context, token).ConfigureAwait(false);
 				await CheckAsync("restored partial", first, 1f, 67, 1).ConfigureAwait(false);
 			}
-			var second = await UseAsync(context, station, !guestFirst, guestFirst ? "0.5" : "1", token).ConfigureAwait(false);
+			var race = guestFirst ? await CompeteAsync(context, station, "0.5", 0.5f, token).ConfigureAwait(false) : null;
+			var second = race?.Winner ?? await UseAsync(context, station, true, "1", token).ConfigureAwait(false);
 			Require(first != second, "two payments used the same scrap instance");
 			await CheckAsync("paid", first + "," + second, 1.5f, 100, 2, "1").ConfigureAwait(false);
-			if (!guestFirst)
+			if (race is not null)
+			{
+				await CheckHandAsync(context, station, race.Retained, context.MemberId, "lost payment race", token).ConfigureAwait(false);
+			}
+			else
 			{
 				await RejoinAsync(context, token).ConfigureAwait(false);
 				await CheckAsync("restored paid", first + "," + second, 1.5f, 100, 2).ConfigureAwait(false);

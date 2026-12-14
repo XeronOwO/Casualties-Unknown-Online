@@ -44,7 +44,8 @@
 			if (part.LiquidId == "milk") milk += part.Amount;
 		}
 		Item scene;
-		var held = CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId.TryFindItem(itemId, out scene) && body.HoldingItem(scene);
+		var held = CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId.TryFindItem(itemId, out scene) && scene.GetComponentInParent<Body>() == body;
+		var bag = held && scene.transform.parent != null ? scene.transform.parent.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>() : null;
 		var live = held ? scene.GetComponent<WaterContainerItem>() : null;
 		var liveWater = 0f;
 		var liveMilk = 0f;
@@ -53,6 +54,7 @@
 			if (part.liquidId == "milk") liveMilk += part.amount;
 		}
 		bottles.Add(new { id = itemId.ToString(), owner = row.Value.Location.Owner.Value.ToString(), kind = row.Value.Location.Kind.ToString(),
+			parent = row.Value.Location.ParentItemId.ToString(), liveParent = bag == null ? "0" : bag.Id.ToString(),
 			water, milk, held, liveWater, liveMilk, fill = row.Value.Data.Condition, liveFill = held ? scene.condition : 0f,
 			weight = held ? scene.totalWeight : 0f, fullWeight = held ? scene.Stats.weight : 0f, total = live == null ? 0f : live.CurrentTotal });
 	}

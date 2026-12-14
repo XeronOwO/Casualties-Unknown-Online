@@ -43,6 +43,16 @@ internal sealed class BatteryChargerSync(IWorldControl world, ISessionControl se
 		_bindings.Clear();
 	}
 
+	internal void OnStarted(BatteryRecharger charger)
+	{
+		// Runtime creations can arrive after the last entry replay. Starting a station never replays the reward.
+		var pos = charger.transform.position;
+		if (Ready && authority.GiftClaimed(pos.x, pos.y) && Find(pos.x, pos.y) == charger)
+		{
+			TrapStateActions.ApplyBattery(charger);
+		}
+	}
+
 	internal bool HandleUse(BatteryRecharger charger)
 	{
 		authority.CancelPickup();

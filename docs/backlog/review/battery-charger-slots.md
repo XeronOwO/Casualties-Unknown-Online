@@ -45,8 +45,14 @@ slot full, the same first battery and empty MP3 `1443109011457` carried by the r
 and no repeated sounds or gifts. `item-restings` passed in 6.9 s including 0.8 s setup with
 0/0 on both. `give-container-sound` passed in 9.9 s including 2.2 s setup with 4/0 and 0/0.
 
-Check Continue on a generated charger with only slot 1 attached. Race for the last slot and
-verify the loser keeps its battery. Count one MP3 and no new gifts or sounds on restore.
+`coop-parity-20261214-n`, game `26666273`, CUO `0.1.0+597fbaaa73ba77189304eefe8eb66e3702f56f8d`,
+used 37.7 s shared setup. `battery-charger` failed in 58.5 s including 21.1 s setup, host 26/0 and
+guest 40/0 warnings/errors. With 1800 ms outbound latency on the host, both saw one free socket.
+Only `1640677507073` attached and the guest kept `26747654108`. On rejoin the guest's last gift
+replay preceded station creation by 33 ms. Both clients saw one MP3, no replayed sound and only
+slot 1 occupied, but the guest's native `firstTime` was true.
+
+Check Continue on a generated charger with only slot 1 attached.
 Repeat with a full inventory and with the inserter disconnected before pickup:
 the same MP3 should remain on the ground. Also move the submitted battery to
 a bag before the commit arrives and check that the joint uses the same item.

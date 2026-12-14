@@ -18,9 +18,11 @@ internal sealed class BatteryChargerCase() : SharedMachineCase("rechargingstatio
 		var first = await CheckAsync("guest insertion", left, "0", left, "1").ConfigureAwait(false);
 		gift = Text(first[0], "giftId");
 		Require(gift == Text(first[1], "giftId") && gift != "0", "the two clients received different MP3s");
-		var right = await UseAsync(context, station, false, "0.2", token).ConfigureAwait(false);
+		var race = await CompeteAsync(context, station, "0.2", 1f, token).ConfigureAwait(false);
+		var right = race.Winner;
 		Require(right != left, "the same battery filled two sockets");
-		var full = await CheckAsync("host insertion", left, right, right, "2").ConfigureAwait(false);
+		var full = await CheckAsync("host filled the last socket", left, right, right, "2").ConfigureAwait(false);
+		await CheckHandAsync(context, station, race.Retained, context.MemberId, "lost socket race", token).ConfigureAwait(false);
 		var third = await UseAsync(context, station, false, "0.3", token).ConfigureAwait(false);
 		var host = Text(await context.Session.ActionAsync(context.Session.HostUrl, "state", token).ConfigureAwait(false), "steamId");
 		await CheckAsync("full charger refused a third battery", left, right, third, "2", host, full).ConfigureAwait(false);
@@ -31,6 +33,9 @@ internal sealed class BatteryChargerCase() : SharedMachineCase("rechargingstatio
 		var restored = await CheckAsync("rejoined with only the second battery attached", "0", right, left, "0", context.MemberId).ConfigureAwait(false);
 		Require(restored.All(s => s.GetProperty("charge")[1].GetSingle() >= remaining[0].GetProperty("charge")[1].GetSingle() - 0.01f),
 			"the remaining battery lost charge across the checkpoint");
+		var retry = await UseAsync(context, station, false, "0.3", token, mode: "compete").ConfigureAwait(false);
+		Require(retry == third, "the host's unused battery changed before reuse");
+		await CheckAsync("refilled first socket with the original gift still unique", third, right, third, "1").ConfigureAwait(false);
 
 		Task<JsonElement[]> CheckAsync(string step, string a, string b, string tracked, string plays, string? owner = null, JsonElement[]? previous = null) =>
 			BothAsync(context, step, "battery-charger-state", [("x", station.X), ("y", station.Y), ("baseline", baseline), ("tracked", tracked)],

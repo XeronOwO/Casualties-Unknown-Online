@@ -71,6 +71,26 @@ public sealed class BatteryChargerAuthority(ISessionControl session, ItemKernelA
 		&& msg.Extra == 0 && msg.Drops is { Count: 0 } && msg.CreationKey is null
 		&& msg.RepairKitId == 0 && msg.ScrapItemId == 0 && msg.ScrapAmount == 0f && msg.ElapsedSeconds == 0;
 
+	/// <summary>A station can appear after checkpoint replay, including after both batteries were removed.</summary>
+	public bool GiftClaimed(float x, float y)
+	{
+		if (kernel.QueryWorldEntities() is not { } entities)
+		{
+			return false;
+		}
+
+		foreach (var fact in entities.Consumptions)
+		{
+			if (fact.Kind == (int)EntityEventKind.BatteryInserted && fact.Position.Placement == (x, y)
+				&& EntityEventProfiles.ValidConsumption(fact))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	/// <summary>A guest's first carried registration precedes the intent on the same reliable channel.</summary>
 	public ulong RegisteredRevision(ulong id)
 	{

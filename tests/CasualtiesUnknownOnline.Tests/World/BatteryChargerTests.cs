@@ -187,6 +187,23 @@ public class BatteryChargerTests
 	}
 
 	[Fact]
+	public void LateStationReadsTheExactGiftClaimEvenWithEmptySockets()
+	{
+		var (charger, kernel) = Create();
+		Assert.False(charger.GiftClaimed(Left.X, Left.Y));
+		Assert.True(Insert(charger, Guest, Request(11)));
+		Assert.True(kernel.TryPickup(Guest, 11, new ActorId(Guest), out _, out _));
+		var (restored, other) = Create();
+		Assert.True(other.Restore(kernel.CreateCheckpoint()).Success);
+		Assert.True(restored.GiftClaimed(Left.X, Left.Y));
+		Assert.False(restored.GiftClaimed(Left.X + 0.25f, Left.Y));
+		Assert.True(Insert(restored, Guest, Request(13)));
+		Assert.Single(other.QueryItems().Values, row => row.Identity.DefinitionId == "mp3player");
+		Assert.True(other.TryResetWorldEntities(Host, out _, out _));
+		Assert.False(restored.GiftClaimed(Left.X, Left.Y));
+	}
+
+	[Fact]
 	public void PickupFreesOnlyItsOwnSocket_ChargeAndLoneSecondBatterySurviveRestore()
 	{
 		var (charger, kernel) = Create();

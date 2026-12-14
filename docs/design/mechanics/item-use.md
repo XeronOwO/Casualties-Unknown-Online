@@ -56,7 +56,8 @@ The host selects the first free native target. The item's world
 location records the station and slot. The first move also consumes the gift and spawns one MP3 without a battery.
 Only the first live inserter attempts native pickup. If that fails or they miss the batch, the same MP3 remains
 in the world. Pickup, destruction or changing layer frees a battery binding. A checkpoint or mid-layer Continue rebuilds
-the two joints by item ID, including a lone second battery, without replaying gifts or sounds. The original
+the two joints by item ID, including a lone second battery, without replaying gifts or sounds. A station created
+after checkpoint replay reads the gift claim at its exact position on start, even when both slots are empty. The original
 `BatteryRecharger.Update` advances condition; the host records the full float when it crosses a percentage boundary.
 The [two-client check](../../backlog/review/battery-charger-slots.md) covers joint placement and competing deposits.
 

@@ -1,13 +1,14 @@
 // recipe: shared-machine
-// args: mode=s machine=s x=n y=n amount=n bag=n
+// args: mode=s machine=s x=n y=n amount=n bag=n tracked=s
 // serves: battery-charger, scrap-eater
-// returns: ok, x, y, id, nested, amount, error
+// returns: ok, x, y, id, nested, amount, remaining, ready, held, owner, error
 // Only the host stages buildings. The operator uses a held item or a direct child of a carried bag.
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
 	var machine = {{s:machine}};
 	var pos = new UnityEngine.Vector2((float)({{n:x}}), (float)({{n:y}}));
 	var amount = (float)({{n:amount}});
+	var tracked = ulong.Parse({{s:tracked}});
 	var nested = (int)({{n:bag}}) == 1;
 	var body = PlayerCamera.main == null ? null : PlayerCamera.main.body;
 	if (body == null) return "{\"ok\":false,\"error\":\"no-body\"}";
@@ -44,8 +45,36 @@
 		}
 		return System.Text.Json.JsonSerializer.Serialize(new { ok = body.HoldingItem(first), id = taking.ToString(), distance = UnityEngine.Vector2.Distance(body.transform.position, pos) });
 	}
-	if (mode != "use" || body.HoldingItem(body.handSlot)) return "{\"ok\":false,\"error\":\"need-free-hand\"}";
 	var material = charger ? "smallbattery" : "scrapmetal";
+	if (mode == "check") {
+		var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
+		var kernel = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority)) as CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority;
+		var row = kernel.FindItem(tracked);
+		var carried = row.HasValue && row.Value.Location.Kind.ToString() == "Carried" && row.Value.Identity.DefinitionId == material;
+		var owner = carried ? row.Value.Location.Owner.Value.ToString() : "0";
+		var hand = body.GetItem(body.handSlot);
+		var marker = hand == null ? null : hand.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, ready = carried, owner, held = marker != null && marker.Id == tracked });
+	}
+	if (mode == "compete") {
+		var hand = body.GetItem(body.handSlot);
+		if (hand == null || hand.id != material) return "{\"ok\":false,\"error\":\"wrong-hand\"}";
+		var competing = hand.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>().Id;
+		float remaining = 0f;
+		if (charger) {
+			var stationScript = station.GetComponent<BatteryRecharger>();
+			var slots = (Item[])typeof(BatteryRecharger).GetField("items", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(stationScript);
+			foreach (var slot in slots) if (slot == null) remaining++;
+			stationScript.OnUse();
+		} else {
+			var eater = station.GetComponent<ScrapEaterScript>();
+			remaining = ScrapEaterScript.target - eater.scrapAmount;
+			eater.OnUse();
+		}
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = competing != 0, id = competing.ToString(), remaining });
+	}
+	if (mode == "prepare" && body.HoldingItem(body.handSlot) && !body.HoldingItem(1 - body.handSlot)) PlayerCamera.main.SwitchHands();
+	if ((mode != "use" && mode != "prepare") || body.HoldingItem(body.handSlot)) return "{\"ok\":false,\"error\":\"need-free-hand\"}";
 	var item = Utils.Create(material, body.transform.position, 0f).GetComponent<Item>();
 	item.condition = amount;
 	body.PickUpItem(item, body.handSlot, true);
@@ -66,8 +95,10 @@
 	if (!body.FindByIdThorough(material, out selected) || selected != item) return "{\"ok\":false,\"error\":\"wrong-material\"}";
 	var identity = item.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
 	var id = identity == null ? 0UL : identity.Id;
-	if (charger) station.GetComponent<BatteryRecharger>().OnUse();
-	else station.GetComponent<ScrapEaterScript>().OnUse();
+	if (mode == "use") {
+		if (charger) station.GetComponent<BatteryRecharger>().OnUse();
+		else station.GetComponent<ScrapEaterScript>().OnUse();
+	}
 	if (id == 0 && item != null) {
 		identity = item.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
 		if (identity != null) id = identity.Id;

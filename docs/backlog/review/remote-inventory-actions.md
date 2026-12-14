@@ -38,7 +38,15 @@ used 45.9 s shared setup. `starting-supplies` passed in 4.3 s including 0.8 s se
 The guest had four native items in slots 1, 3, 4 and 5. `remote-liquid` passed in 71.7 s including
 29.7 s setup, host 29/0 and guest 18/0. The guest's entire inventory before and after reconnect
 was bottle `28922442112` in slot 0 with 187.5 mL water and 62.5 mL milk. Both clients retained
-the same source and receiver. Check two bottles in one shared bag separately.
+the same source and receiver.
+
+`coop-parity-20261214-m` on game `26666273`, CUO `0.1.0+597fbaaa73ba77189304eefe8eb66e3702f56f8d`,
+passed `remote-liquid` in 94.0 s including 31.8 s setup after 37.7 s shared setup. Host and guest
+logged 33/0 and 23/0 warnings/errors. Each operated the two visible slots of the other's duffel
+bag. Both bottles stayed in their original bag through cancellation, revocation, a manual 125 mL
+pour and a quick 125 mL pour. The owner's live amounts, fill, weights and parent matched both
+kernels. Each client heard one pour per commit and none on cancellation or revocation. The
+cross-body cases also passed, including rejoin with only bottle `39468127474` in slot 0.
 
 `CrossPlayerPairTests`, `CrossPlayerBatteryTests` and `ContainerChildTransferTests` cover both
 directions in simulation. In game, insert a starred cell, unload it with a tool and reinsert it.

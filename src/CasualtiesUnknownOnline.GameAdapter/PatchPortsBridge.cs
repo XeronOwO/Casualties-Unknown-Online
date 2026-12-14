@@ -48,6 +48,8 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 
 	public void OnScrapEaterStarted(ScrapEaterScript eater) => domains.ScrapEater.OnStarted(eater);
 
+	public void OnBatteryChargerStarted(BatteryRecharger charger) => domains.BatteryCharger.OnStarted(charger);
+
 	public bool HandleBatteryInsert(BatteryRecharger charger) => domains.BatteryCharger.HandleUse(charger);
 
 	public void ReconcileBatterySlots(BatteryRecharger charger) => domains.BatteryCharger.Reconcile(charger);

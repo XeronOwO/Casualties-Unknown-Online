@@ -45,6 +45,11 @@ ID and a closed door. The host completed the payment. On the second machine, rej
 100% preserved both spent IDs and the open door. Neither rejoin replayed the beep or affected
 the adjacent machine in the same cell.
 
+`coop-parity-20261214-n`, game `26666273`, CUO `0.1.0+597fbaaa73ba77189304eefe8eb66e3702f56f8d`,
+used 37.7 s shared setup. `scrap-eater` passed in 89.7 s including 48.6 s setup, host 27/0 and
+guest 29/0 warnings/errors. With 1800 ms outbound latency on the host both operators saw 0.5
+remaining. The host spent `1649267441665` and the guest still held `59726664154`. Both saw
+100%, two spent IDs, one beep, an open door and an unchanged adjacent machine.
+
 Check for silence on Continue. Save after the first payment at a generated machine and
-finish after loading. Race two pieces for the last 0.5: only one should leave
-its owner's inventory. A second machine in the same cell must stay unchanged.
+finish after loading.

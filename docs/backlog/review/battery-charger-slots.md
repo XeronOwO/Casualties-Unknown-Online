@@ -67,6 +67,13 @@ on the ground with no replayed sound. The guest restored battery `25304189178` f
 as well as the world checkpoint. Its scene showed 24.5% while the host showed 100%. The second setup
 could not place the submitted battery in the selected wearable.
 
+`coop-parity-20261214-w`, game `26666273`, CUO `0.1.0+1c8bcf247e2861b394c36f7ae965261ff3023faf`,
+used 42.3 s shared setup. `battery-charger-gift` failed in 61.5 s including 23.8 s setup. Host and guest
+logged 16/0 and 53/0 warnings/errors. After rejoin both saw just one battery `24063386158` at 100%,
+one empty MP3 `1516123455489` on the ground and no sound. On the second machine the guest stowed
+`29777111562` after host insertion but before receipt. The delayed container report detached it.
+Both clients recorded a contained item with no scene instance and heard two sounds.
+
 Check Continue on a generated charger with only slot 1 attached.
 Repeat with a full inventory and with the inserter disconnected before pickup:
 the same MP3 should remain on the ground. Also move the submitted battery to

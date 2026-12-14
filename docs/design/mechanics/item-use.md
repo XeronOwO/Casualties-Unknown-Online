@@ -60,6 +60,7 @@ the two joints by item ID, including a lone second battery, without replaying gi
 after checkpoint replay reads the gift claim at its exact position on start, even when both slots are empty. The original
 `BatteryRecharger.Update` advances condition. The host records the full float when it crosses a percentage boundary.
 While the socket owns the battery, late character reports and reconnect restores omit its ID even inside a bag.
+A drop or container report cannot remove a charging battery. Moving it into a bag first commits its pickup.
 Each joint starts from the latest committed charge, including updates that arrived before the scene item existed.
 The [two-client check](../../backlog/review/battery-charger-slots.md) covers joint placement and competing deposits.
 

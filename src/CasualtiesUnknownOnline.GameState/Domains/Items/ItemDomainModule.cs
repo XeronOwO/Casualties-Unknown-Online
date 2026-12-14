@@ -241,6 +241,10 @@ internal sealed class ItemDomainModule : IDomainModule
 		{
 			return DomainDecision.Reject(RejectionReason.InvalidTransition, $"terminal item {command.InstanceId} cannot be dropped");
 		}
+		if (item.Value.Location.Socket.HasValue)
+		{
+			return DomainDecision.Reject(RejectionReason.Conflict, $"battery {command.InstanceId} must leave the charger through pickup before a drop");
+		}
 
 		if (LimbItemLocationRules.RefuseInventoryGesture(command.InstanceId, item.Value.Location, "dropped") is { } refusal)
 		{
@@ -438,6 +442,13 @@ internal sealed class ItemDomainModule : IDomainModule
 			{
 				return DomainDecision.Reject(RejectionReason.InvalidTransition,
 					$"terminal child {child.InstanceId} cannot re-enter container {parentId}");
+			}
+			// A carried-tree report can arrive after its operator's deposit. A real move from
+			// the world to a bag first commits the native pickup, which releases the socket.
+			if (current.Value.Location.Socket.HasValue)
+			{
+				return DomainDecision.Reject(RejectionReason.Conflict,
+					$"battery {child.InstanceId} is still charging and cannot enter container {parentId}");
 			}
 
 			var sameParent = current.Value.Location.Kind == ItemLocationKind.Contained

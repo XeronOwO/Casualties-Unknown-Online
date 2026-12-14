@@ -205,6 +205,30 @@ public class BatteryChargerTests
 	}
 
 	[Fact]
+	public void DelayedBagAndDropReportsCannotDetachTheBatteryBeforePickup()
+	{
+		var (charger, kernel) = Create();
+		Assert.True(Insert(charger, Guest, Request(11)));
+		var charged = kernel.FindItem(11);
+		var bag = new CharacterItemMsg
+		{
+			InstanceId = 14,
+			ItemId = "trashbag",
+			Contents = [new CharacterItemMsg { InstanceId = 11, ItemId = "smallbattery" }],
+		};
+		Assert.False(kernel.TrySyncContainerFacts(Guest, bag, out _, out var refused));
+		Assert.Equal(RejectionReason.Conflict, refused!.Reason);
+		Assert.Null(kernel.FindItem(14));
+		Assert.False(kernel.TryDrop(Guest, 11, ItemLocation.World(6, 7), null, out _, out var drop));
+		Assert.Equal(RejectionReason.Conflict, drop!.Reason);
+		Assert.Equal(charged, kernel.FindItem(11));
+
+		Assert.True(kernel.TryPickup(Guest, 11, new ActorId(Guest), out _, out _));
+		Assert.True(kernel.TrySyncContainerFacts(Guest, bag, out _, out _));
+		Assert.Equal(ItemLocation.Contained(new ActorId(Guest), 14), kernel.FindItem(11)!.Value.Location);
+	}
+
+	[Fact]
 	public void LateInventoryAndReconnectCannotReclaimAChargingBatteryEvenInsideABag()
 	{
 		var (charger, kernel) = Create();

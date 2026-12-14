@@ -373,11 +373,11 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 	/// Host/solo: a new layer is generating — the world-item table starts empty. The
 	/// one exception is the generation a restore drives: there the restored item set
 	/// IS this layer's table, so clearing it would leave the host with an empty table
-	/// for the whole layer (the suppressed publish does not rebuild it, and an empty
-	/// table also skips the periodic keyframe).
+	/// for the whole layer (the suppressed publish does not rebuild it).
 	/// </summary>
 	public void ResetItems()
 	{
+		_snapshots.BeginGeneration();
 		if (RestoredWorldItemsPending)
 		{
 			_log.LogInformation("[Restore] generation reset skipped: the restored item set IS this layer's world table ({Count} item(s)).", _worldTable.Items.Count);
@@ -395,8 +395,14 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 
 	public IReadOnlyList<WorldItem> ReadRestoredWorldItems() => _restoredWorldItems.Read();
 
-	public void CompleteRestoredWorldItems(int applied, IReadOnlyList<string> refused) =>
+	public void CompleteRestoredWorldItems(int applied, IReadOnlyList<string> refused)
+	{
+		if (RestoredWorldItemsPending && refused.Count == 0)
+		{
+			_snapshots.CompleteGeneration();
+		}
 		_restoredWorldItems.Complete(applied, refused);
+	}
 
 	public void CancelRestoredWorldItems(string reason) => _restoredWorldItems.Cancel(reason);
 
@@ -420,6 +426,7 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 			return;
 		}
 
+		_snapshots.BeginGeneration();
 		_kernelProjectionWiring.ApplyWorldTableOnly(batch!);
 		_log.LogInformation("[LayerReset] dropped the previous layer's world-rooted items; {Remaining} item record(s) remain (carried items cross the boundary).",
 			_kernelAuthority.QueryItems().Count);
@@ -427,6 +434,7 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 
 	public void ResetSessionState()
 	{
+		_snapshots.BeginGeneration();
 		CancelRestoredWorldItems("the session ended before the generation reconcile ran");
 		_projection.Clear();
 		_arbitration.ResetSessionState();
@@ -448,7 +456,7 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 
 	public void PublishGeneratedItems(IReadOnlyList<WorldItem> entries)
 	{
-		if (_session.Role == SessionRole.Guest || entries.Count == 0)
+		if (_session.Role == SessionRole.Guest)
 		{
 			return;
 		}
@@ -486,7 +494,8 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 			}
 		}
 
-		// Deliberately a handshaken broadcast: a still-generating member must receive it (held receiver-side); the menu case is gated there.
+		_snapshots.CompleteGeneration();
+		// Loading members hold this census until their local generation finishes.
 		_kernelProtocol.BroadcastItemStateStream(
 			[.. entries.Select(WireItemStateMapper.ToWire)],
 			WirePayloadType.WorldItemsSnapshotStream,

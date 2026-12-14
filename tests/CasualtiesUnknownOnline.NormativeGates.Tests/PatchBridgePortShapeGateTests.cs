@@ -308,6 +308,7 @@ public class PatchBridgePortShapeGateTests
 			"OnCustomTileBroken",
 			"OnCustomTileOreGeneration",
 			"OnWorldGenerate",
+			"OnWorldGenerated",
 			"PollModifierDraw",
 			"ResolveModifierDraw",
 			"WrapStructureWorldGen",

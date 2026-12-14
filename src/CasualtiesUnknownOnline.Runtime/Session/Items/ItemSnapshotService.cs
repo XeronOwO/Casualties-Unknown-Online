@@ -20,6 +20,12 @@ public sealed class ItemSnapshotService(
 	private readonly Func<IReadOnlyCollection<WorldItem>> _worldItems = worldItems;
 	private readonly IKernelProtocolControl _kernelProtocol = kernelProtocol;
 	private readonly ILogger _log = log;
+	private bool _generationPending = true;
+
+	// Reset and restore temporarily expose a table that is still being built. Once complete, even
+	// an empty table is authoritative and must clear the guest's local generation or stale last item.
+	internal void BeginGeneration() => _generationPending = true;
+	internal void CompleteGeneration() => _generationPending = false;
 
 	public event Action<IReadOnlyList<WorldItem>>? ItemSnapshotReceived;
 
@@ -36,7 +42,7 @@ public sealed class ItemSnapshotService(
 
 	public void SendItemSnapshot(ulong targetSteamId)
 	{
-		if (_session.Role != SessionRole.Host || _worldItems().Count == 0)
+		if (_session.Role != SessionRole.Host || _generationPending)
 		{
 			return;
 		}
@@ -58,7 +64,7 @@ public sealed class ItemSnapshotService(
 	/// </summary>
 	public void SendPeriodicItemSnapshot()
 	{
-		if (_session.Role != SessionRole.Host || _worldItems().Count == 0 || !_session.SessionActive)
+		if (_session.Role != SessionRole.Host || _generationPending || !_session.SessionActive)
 		{
 			return;
 		}

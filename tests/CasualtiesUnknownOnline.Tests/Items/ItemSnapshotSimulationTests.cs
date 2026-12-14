@@ -16,17 +16,25 @@ namespace CasualtiesUnknownOnline.Tests.Items;
 /// The world-item snapshot surface (host → guest): the full-table snapshot on
 /// world entry (the late joiner / reconnect receives the authoritative table),
 /// the periodic unreliable keyframe (the drift self-heal), and the
-/// generation-time item publish (ground + starting supplies, one broadcast).
+/// generation-time ground-item broadcast.
 /// </summary>
 [Trait("Category", "Integration")]
 public class ItemSnapshotSimulationTests
 {
 	private static CharacterItemMsg Item(string id) => new() { ItemId = id, Condition = 1f };
 
+	private static ItemSimWorld CompletedLayer()
+	{
+		var world = ItemSimWorld.Create();
+		world.Items.PublishGeneratedItems([]);
+		world.Driver.Tick(50);
+		return world;
+	}
+
 	[Fact]
 	public void WorldEntrySnapshot_CarriesEveryWorldItem()
 	{
-		using var w = ItemSimWorld.Create();
+		using var w = CompletedLayer();
 		w.Spawn(w.G1, 100, Item("ore"));
 		w.Spawn(w.G1, 200, Item("water"));
 
@@ -43,23 +51,42 @@ public class ItemSnapshotSimulationTests
 	}
 
 	[Fact]
-	public void WorldEntrySnapshot_EmptyTable_SendsNothing()
+	public void WorldEntrySnapshot_CompletedEmptyLayer_ClearsOnlyTheJoiningMember()
 	{
 		using var w = ItemSimWorld.Create();
+		w.Items.ResetItems();
+		w.Items.PublishGeneratedItems([]);
 
 		var received = new List<IReadOnlyList<WorldItem>>();
 		w.G1.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => received.Add(items);
+		var other = new List<IReadOnlyList<WorldItem>>();
+		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += other.Add;
 
-		w.Host.Services.GetRequiredService<IItemControl>().SendItemSnapshot(w.G1.SteamId);
+		w.Items.SendItemSnapshot(w.G1.SteamId);
 		w.Driver.Tick(50);
 
-		Assert.True(received.Count == 0, $"an empty table sends no snapshot, got {received.Count}");
+		Assert.Empty(Assert.Single(received));
+		Assert.Empty(other);
+	}
+
+	[Fact]
+	public void GenerationSnapshot_CompletedEmptyLayer_ReachesStillLoadingMember()
+	{
+		using var w = ItemSimWorld.Create();
+		w.SetInWorld(w.G2, false);
+		var received = new List<IReadOnlyList<WorldItem>>();
+		w.G2.Services.GetRequiredService<IItemControl>().WorldItemsSnapshotReceived += received.Add;
+		w.Items.ResetItems();
+		w.Items.PublishGeneratedItems([]);
+		w.Driver.Tick(50);
+
+		Assert.Empty(Assert.Single(received));
 	}
 
 	[Fact]
 	public void PeriodicSnapshot_ReachesEveryInWorldMember()
 	{
-		using var w = ItemSimWorld.Create();
+		using var w = CompletedLayer();
 		w.Spawn(w.G1, 100, Item("ore"));
 		w.SetInWorld(w.G1, true);
 		w.SetInWorld(w.G2, true);
@@ -79,7 +106,7 @@ public class ItemSnapshotSimulationTests
 	[Fact]
 	public void PeriodicSnapshot_SkipsMemberReportedInMenu()
 	{
-		using var w = ItemSimWorld.Create();
+		using var w = CompletedLayer();
 		w.Spawn(w.G1, 100, Item("ore"));
 		w.SetInWorld(w.G1, true);
 		w.SetInWorld(w.G2, false);
@@ -99,7 +126,7 @@ public class ItemSnapshotSimulationTests
 	[Fact]
 	public void PeriodicSnapshot_AllMembersOutOfWorld_SendsNothing()
 	{
-		using var w = ItemSimWorld.Create();
+		using var w = CompletedLayer();
 		w.Spawn(w.G1, 100, Item("ore"));
 		w.SetInWorld(w.G1, false);
 		w.SetInWorld(w.G2, false);
@@ -115,24 +142,44 @@ public class ItemSnapshotSimulationTests
 	}
 
 	[Fact]
-	public void PeriodicSnapshot_EmptyTable_SendsNothing()
+	public void EmptyLayer_HealsOnlyAfterGenerationAndStopsOnNextReset()
 	{
 		using var w = ItemSimWorld.Create();
-
+		w.SetInWorld(w.G1, true);
+		w.SetInWorld(w.G2, false);
 		var snapshots = new List<IReadOnlyList<WorldItem>>();
-		w.G1.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => snapshots.Add(items);
-		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => snapshots.Add(items);
+		w.G1.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += snapshots.Add;
+		var menu = new List<IReadOnlyList<WorldItem>>();
+		w.G2.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += menu.Add;
 
-		w.Host.Services.GetRequiredService<IItemControl>().SendPeriodicItemSnapshot();
+		w.Items.SendItemSnapshot(w.G1.SteamId);
+		w.Items.SendPeriodicItemSnapshot();
 		w.Driver.Tick(50);
-
 		Assert.Empty(snapshots);
+
+		w.Items.ResetItems();
+		w.Items.SendItemSnapshot(w.G1.SteamId);
+		w.Items.SendPeriodicItemSnapshot();
+		w.Driver.Tick(50);
+		Assert.Empty(snapshots);
+
+		w.Items.PublishGeneratedItems([]);
+		w.Items.SendPeriodicItemSnapshot();
+		w.Driver.Tick(50);
+		Assert.Empty(Assert.Single(snapshots));
+
+		w.Items.ResetItems();
+		w.Items.SendPeriodicItemSnapshot();
+		w.Items.SendItemSnapshot(w.G1.SteamId);
+		w.Driver.Tick(50);
+		Assert.Single(snapshots);
+		Assert.Empty(menu);
 	}
 
 	[Fact]
 	public void PeriodicSnapshot_CarriesTopLevelComponentAndLiquidState()
 	{
-		using var w = ItemSimWorld.Create();
+		using var w = CompletedLayer();
 		w.Spawn(w.G1, 100, new CharacterItemMsg
 		{
 			ItemId = "waterbottle",

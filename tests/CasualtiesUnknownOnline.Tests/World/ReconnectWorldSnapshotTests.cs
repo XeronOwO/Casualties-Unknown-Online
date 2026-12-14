@@ -85,6 +85,7 @@ public class ReconnectWorldSnapshotTests
 		using var w = ItemSimWorld.Create(services => services.AddSingleton<INativeWorldFacts>(native));
 
 		// Populate every world-state table the snapshots carry.
+		w.Items.PublishGeneratedItems([]);
 		var hostWorld = w.Host.Services.GetRequiredService<IWorldControl>();
 		hostWorld.ReportTrapLayout(EntityEventKind.SpikeStabbed, -13f, 466.8f, "spikestabber");
 		hostWorld.ReportTrapConsumed(EntityEventKind.MineExploded, 10f, 20f, extra: 0);

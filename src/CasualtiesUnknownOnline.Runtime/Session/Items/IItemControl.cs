@@ -190,10 +190,10 @@ public interface IItemControl : IRestoredWorldItemSource
 	/// <summary>Host only: refuse a reported break's drops (the break was already applied — first-writer-wins) — the reporter destroys its local drops.</summary>
 	void SendItemReject(ulong targetSteamId, ulong itemId, ItemRejectMsg.Reason reason);
 
-	/// <summary>Guest side: reconcile the world-item snapshot. The modifier index and initialization state ride along.</summary>
+	/// <summary>Guest side: reconcile the complete world-item table, including an empty layer.</summary>
 	void FireItemSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items);
 
-	/// <summary>Guest side: bind generated copies to the host's ids and reconcile missing or extra items. The modifier index and initialization state ride along.</summary>
+	/// <summary>Guest side: bind generated copies to the host's ids and reconcile missing or extra items.</summary>
 	void FireWorldItemsSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items);
 
 	/// <summary>Guest side: the host's physics moved items — surface them for the local follow.</summary>
@@ -307,7 +307,7 @@ public interface IItemControl : IRestoredWorldItemSource
 	/// <summary>Host only: a new world layer is generating — the table starts empty again. The generation a restore drives is the one exception: its restored item set IS the layer's table, so an armed reconcile keeps it.</summary>
 	void ResetItems();
 
-	/// <summary>Host only: the generation finished — register the generation-time items (host-assigned ids, ground + starting supplies) into the table and broadcast them as one snapshot (the guests bind their local copies or materialize the host's version). Suppressed while a restore's item reconcile is pending (see below): the restored ids are the truth, not freshly assigned ones.</summary>
+	/// <summary>Host only: register generated ground items and publish the completed set, even if empty. A pending restore owns its own ids.</summary>
 	void PublishGeneratedItems(IReadOnlyList<WorldItem> entries);
 
 	// ===== Restored world items (mid-run restore) =====

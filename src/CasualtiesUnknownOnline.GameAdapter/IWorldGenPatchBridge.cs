@@ -19,6 +19,7 @@ internal interface IWorldGenPatchBridge
 {
 	/// <summary>The host: capture the world-start parameters and publish them as the generation baseline; the guest: apply the host's.</summary>
 	void OnWorldGenerate();
+	void OnWorldGenerated();
 	LayerModifierDecision.Status PollModifierDraw();
 	LayerModifierDraw ResolveModifierDraw(LayerModifierDraw native);
 

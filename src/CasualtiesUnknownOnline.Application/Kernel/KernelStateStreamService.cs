@@ -66,7 +66,7 @@ internal sealed class KernelStateStreamService(
 
 	public void SendItemStateStreamTo(ulong targetSteamId, IReadOnlyList<WireWorldItemState> items, WirePayloadType payloadType, bool reliable = true)
 	{
-		if (!_session.IsHost || !_session.SessionActive || items.Count == 0 || targetSteamId == 0)
+		if (!_session.IsHost || !_session.SessionActive || targetSteamId == 0)
 		{
 			return;
 		}
@@ -77,7 +77,7 @@ internal sealed class KernelStateStreamService(
 
 	public void BroadcastItemStateStream(IReadOnlyList<WireWorldItemState> items, WirePayloadType payloadType, bool reliable = false)
 	{
-		if (!_session.IsHost || !_session.SessionActive || items.Count == 0)
+		if (!_session.IsHost || !_session.SessionActive)
 		{
 			return;
 		}
@@ -88,7 +88,7 @@ internal sealed class KernelStateStreamService(
 
 	public void BroadcastItemStateStreamTo(IEnumerable<ulong> targets, IReadOnlyList<WireWorldItemState> items, WirePayloadType payloadType, bool reliable = false)
 	{
-		if (!_session.IsHost || !_session.SessionActive || items.Count == 0)
+		if (!_session.IsHost || !_session.SessionActive)
 		{
 			return;
 		}

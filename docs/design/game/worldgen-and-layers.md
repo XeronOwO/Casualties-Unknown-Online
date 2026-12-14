@@ -37,6 +37,11 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
   reads the same draw. Native `Initialize`, `active`, the translated banner, liquid cleanup, depth-5 fog and
   `this.biomeDepth == 9 || this.specialLightEnable` run in their original order (`:4999-5114`).
   The [layer generation checks](../../backlog/review/layer-generation-and-arrival.md) cover entry and replay.
+- `WorldGenRandomIsolation.Drive` calls `OnWorldGenerated()` when `FinishWorldGeneration` completes.
+  `GeneratedItemAuthority` counts ground items on the next update, after loot creation.
+  Clearing the old layer and creating chunks also toggle the loading flag. Neither publishes
+  a census. Zero rows after completion tell the guest to remove unclaimed local ground items. Carried
+  starting supplies belong to each body. A restored layer uses its archived ground table.
 
 ## Descent (the bottom edge)
 

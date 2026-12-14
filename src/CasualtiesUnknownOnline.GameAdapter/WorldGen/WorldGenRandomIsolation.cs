@@ -99,6 +99,7 @@ internal static class WorldGenRandomIsolation
 	/// </summary>
 	private static IEnumerator Drive(IEnumerator sub, IPatchBridge adapter, bool resetFirst)
 	{
+		var finishing = sub.GetType().Name.Contains("FinishWorldGeneration");
 		if (resetFirst)
 		{
 			// First MoveNext of the TOP-level drive: reset the stream
@@ -158,7 +159,7 @@ internal static class WorldGenRandomIsolation
 				// The final fade follows mini-barrel placement. Resume from exactly that RNG position.
 				var state = Random.state;
 				yield return current;
-				if (sub.GetType().Name.Contains("FinishWorldGeneration"))
+				if (finishing)
 				{
 					LayerModifierDecision.Status status;
 					while ((status = adapter.WorldGen.PollModifierDraw()) == LayerModifierDecision.Status.Waiting)
@@ -182,6 +183,12 @@ internal static class WorldGenRandomIsolation
 			Save();
 			yield return current;
 			Restore();
+		}
+
+		// Clear and chunk setup also toggle generatingWorld. Only a completed finish owns a ground census.
+		if (finishing)
+		{
+			adapter.WorldGen.OnWorldGenerated();
 		}
 	}
 

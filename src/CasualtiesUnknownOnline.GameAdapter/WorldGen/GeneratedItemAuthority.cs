@@ -12,8 +12,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.WorldGen;
 /// world generation finishes, the host assigns an instance id to every
 /// generation-time item — the ground items (bandages, corpse loot, oil pipes,
 /// … — created inside WorldPlaceEntities / CorpseScript.Start, which the
-/// IsGenerating guard keeps out of the item domain) AND the starting supplies
-/// in its own backpack — then registers them in the authoritative table and
+/// IsGenerating guard keeps out of the item domain), registers them in the authoritative table and
 /// broadcasts the full set as one snapshot. The guests bind their local copies
 /// to the host's ids or materialize the host's version; a divergent local copy
 /// is destroyed. Without this, every side allocates its own id when a
@@ -45,41 +44,20 @@ internal sealed class GeneratedItemAuthority(
 	private readonly GeneratedItemReconcile _reconcile = reconcile;
 	private readonly ILogger<GeneratedItemAuthority> _log = log;
 
-	private bool _generating; // last frame's IsGenerating — the falling edge is the generation-finished moment
-	private bool _publishPending; // one frame after the edge: every Start has run (corpse loot spawns in Start) — safe to enumerate
+	private WorldGeneration? _finishedWorld;
 
-	/// <summary>
-	/// Pump: detect the generation-finished falling edge and publish one frame
-	/// later. The extra frame matters: corpse loot spawns in CorpseScript.Start,
-	/// which runs a frame after the corpse instantiation while the generation
-	/// coroutine is suspended in FinishWorldGeneration's darken wait — the edge
-	/// (generatingWorld = false) fires after the fade, and one more frame makes
-	/// the enumeration immune to start-order jitter. The layer-switch Clear
-	/// phase (generatingWorld flips once more) produces an empty publish, which
-	/// is filtered below.
-	/// </summary>
+	// FinishWorldGeneration resumes after the fade. The next Update includes loot created in Start.
+	internal void SchedulePublish() => _finishedWorld = WorldGeneration.world;
+
 	internal void Update()
 	{
-		var generating = HarmonyTraverse.IsGenerating();
-		if (generating)
-		{
-			_generating = true;
-			return;
-		}
-
-		if (_generating)
-		{
-			_generating = false;
-			_publishPending = true;
-			return;
-		}
-
-		if (!_publishPending)
+		var world = _finishedWorld;
+		_finishedWorld = null;
+		if (world == null || world != WorldGeneration.world || !HarmonyTraverse.HasLiveWorld)
 		{
 			return;
 		}
 
-		_publishPending = false;
 		Publish();
 	}
 
@@ -97,7 +75,6 @@ internal sealed class GeneratedItemAuthority(
 		}
 
 		var entries = new List<WorldItem>();
-		var ground = 0;
 
 		// Ground items: every standalone world item without an id is a
 		// generation-time item (runtime drops/throws got ids the moment they
@@ -131,16 +108,10 @@ internal sealed class GeneratedItemAuthority(
 			}
 
 			entries.Add(BuildEntry(item, slotIndex: -1));
-			ground++;
-		}
-
-		if (entries.Count == 0)
-		{
-			return; // the Clear edge (a layer switch clears before generating) — nothing to publish
 		}
 
 		_items.PublishGeneratedItems(entries);
-		_log.LogInformation("[GenItems] host published {Ground} ground items.", ground);
+		_log.LogInformation("[GenItems] host published {Ground} ground items.", entries.Count);
 	}
 
 	/// <summary>

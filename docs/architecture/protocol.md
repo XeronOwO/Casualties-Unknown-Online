@@ -233,10 +233,13 @@ The save path is a projection of the authoritative checkpoint:
 - `WireRunState.EndlessLoops` (12) carries the native Blue Heart loop count at generation.
   `IsMercRun` (13) is the host's route when this layer was generated. Chip distribution and the
   modifier pool use that value on entry, Continue and reconnect.
-- `WireStateStream.LayerModifierIndex` (6) carries the native index plus one on item snapshots.
-  `LayerModifierRandomState` (7) holds the random state after the draw, immediately before any effects.
-  Index zero with a state means the draw produced no modifier. Without a state the projection has no result.
-  Guests use an early result at the native draw. A matching result after generation never reapplies effects.
+- `LayerModifierDecided` commits the host's draw in `WireRunState.ModifierIndex` (14) and
+  `ModifierInitializationState` (15). A miss has index -1 and the random state immediately after
+  the roll. An absent index means no decision. Guests resume at the native draw once per generation.
+  `MercenaryActivator` (16) identifies the scanner winner on this layer.
+- A completed ground census travels reliably as `WorldItemsSnapshotStream` to handshaken guests.
+  `ItemSnapshotStream` carries the current table reliably on entry and periodically to in-world peers.
+  Both can contain zero items. A loading host withholds the table until generation or restore finishes.
 - `WorldParamsService.CaptureAtBoundary` reads the live loot and trap rarity multipliers once per layer.
   The run baseline carries both so every peer generates with the same distribution (decision 169).
 - `WorldSnapshotEncoder`/`WorldSnapshotDecoder` map `GameCheckpoint` to and from

@@ -409,7 +409,8 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 			ItemMovesReceived?.Invoke(envelope.Stream.ItemMoves);
 		}
 
-		if (envelope.Stream.ItemStates.Count > 0)
+		// An empty census is a complete snapshot. Other streams with no item rows leave the ground alone.
+		if (envelope.Header.PayloadType is WirePayloadType.ItemSnapshotStream or WirePayloadType.WorldItemsSnapshotStream)
 		{
 			ItemStateStreamReceived?.Invoke(envelope.Header.PayloadType, envelope.Stream);
 		}

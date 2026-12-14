@@ -123,6 +123,30 @@ public sealed class RestoredWorldItemContractTests
 	}
 
 	[Fact]
+	public void EmptyRestore_SendsNoPartialTableAndReconcilesAfterCompletion()
+	{
+		using var w = ItemSimWorld.Create();
+		var kernel = Kernel(w.Host);
+		Assert.True(kernel.Restore(kernel.CreateCheckpoint()).Success);
+		Assert.True(w.Items.RestoredWorldItemsPending);
+		w.Items.ResetItems();
+		var received = new List<IReadOnlyList<WorldItem>>();
+		var guest = w.G1.Services.GetRequiredService<IItemControl>();
+		guest.ItemSnapshotReceived += received.Add;
+		guest.WorldItemsSnapshotReceived += received.Add;
+
+		w.Items.PublishGeneratedItems([]);
+		w.Items.SendItemSnapshot(w.G1.SteamId);
+		w.Driver.Tick(50);
+		Assert.Empty(received);
+
+		w.Items.CompleteRestoredWorldItems(0, []);
+		w.Items.SendItemSnapshot(w.G1.SteamId);
+		w.Driver.Tick(50);
+		Assert.Empty(Assert.Single(received));
+	}
+
+	[Fact]
 	public void TheRestoreGeneration_KeepsTheRestoredWorldTable()
 	{
 		// The generation a restore drives is NOT a new layer: the restored set IS that

@@ -1710,7 +1710,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/ItemSnapshotService.cs",
 
-      "quote": "if (_session.Role != SessionRole.Host || _worldItems().Count == 0 || !_session.SessionActive)"
+      "quote": "if (_session.Role != SessionRole.Host || _generationPending || !_session.SessionActive)"
 
     },
 

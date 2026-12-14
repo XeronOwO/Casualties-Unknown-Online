@@ -37,6 +37,9 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
   reads the same draw. Native `Initialize`, `active`, the translated banner, liquid cleanup, depth-5 fog and
   `this.biomeDepth == 9 || this.specialLightEnable` run in their original order (`:4999-5114`).
   The [layer generation checks](../../backlog/review/layer-generation-and-arrival.md) cover entry and replay.
+- `WorldParamsService` resets layer tables once, when it captures a new run or descent. Continue
+  reuses the restored tables. Capturing the generated block baseline leaves all published items,
+  traps and enemy rows intact, including rows registered earlier in the same frame.
 - `WorldGenRandomIsolation.Drive` calls `OnWorldGenerated()` when `FinishWorldGeneration` completes.
   `GeneratedItemAuthority` counts ground items on the next update, after loot creation.
   Clearing the old layer and creating chunks also toggle the loading flag. Neither publishes

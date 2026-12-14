@@ -63,11 +63,8 @@ internal sealed class WorldParamsService(
 	/// </summary>
 	internal void CaptureAtEntry(bool isTutorial)
 	{
-		_world.ResetDamagedBlocks(); // the new run's damage table starts empty again
-									 // The layer this handover belonged to is gone: a native restore still waiting
-									 // for a world-entry seam that will never come must NOT be replayed into the
-									 // world this new run generates (the restore path bypasses this method, so an
-									 // armed restore is never cancelled here by mistake).
+		_world.ResetForNewLayer();
+		// A fresh run supersedes any native restore still waiting for the previous scene.
 		_nativeWorldFacts.CancelPendingRestore();
 
 		var randomState = RandomStateSerializer.Serialize(Random.state);
@@ -189,9 +186,7 @@ internal sealed class WorldParamsService(
 	/// <summary>Host side: capture + publish the world params at the GenerateWorld boundary (layer switches, solo, load-run — the entry capture does not apply).</summary>
 	internal void CaptureAtBoundary()
 	{
-		// Host side: a new world (or layer) is generating — the damage table
-		// starts empty again; mutations during generation are the baseline.
-		_world.ResetDamagedBlocks();
+		_world.ResetForNewLayer();
 		// Same rule as the entry capture: this boundary replaces the layer the
 		// waiting native values belong to (the restore path bypasses this method, so
 		// an armed restore is never cancelled here by mistake).

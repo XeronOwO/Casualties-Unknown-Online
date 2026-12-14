@@ -530,7 +530,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void RemoveBlockState(int x, int y) => _messages.RemoveBlockState(x, y);
 
-	public void ResetDamagedBlocks() => _layerTables.Reset();
+	public void ResetForNewLayer() => _layerTables.Reset();
 
 	public void SendBlockStateSnapshot(ulong targetSteamId) => _messages.SendBlockStateSnapshot(targetSteamId);
 

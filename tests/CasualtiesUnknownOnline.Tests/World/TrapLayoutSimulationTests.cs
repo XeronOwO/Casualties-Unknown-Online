@@ -94,7 +94,7 @@ public class TrapLayoutSimulationTests
 		using var w = ItemSimWorld.Create();
 		w.Host.Services.GetRequiredService<IWorldControl>().ReportTrapLayout(EntityEventKind.SpikeStabbed, 1f, 2f, "spikestabber");
 
-		w.Host.Services.GetRequiredService<IWorldControl>().ResetDamagedBlocks(); // a new layer is generating — all three world tables reset together
+		w.Host.Services.GetRequiredService<IWorldControl>().ResetForNewLayer();
 
 		var received = new List<IReadOnlyList<TrapLayoutEntryMsg>>();
 		w.G1.Services.GetRequiredService<IWorldControl>().TrapLayoutReceived += received.Add;

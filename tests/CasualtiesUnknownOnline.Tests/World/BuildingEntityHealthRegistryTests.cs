@@ -103,7 +103,7 @@ public class BuildingEntityHealthRegistryTests
 		w.G1.Services.GetRequiredService<WorldEntityKernelProjection>().BuildingHealthProjected += list => received.Add(list);
 
 		hostWorld.ReportBuildingEntityHealth(10f, 20f, 25f);
-		hostWorld.ResetDamagedBlocks(); // a new world layer is generating — the table's lifecycle
+		hostWorld.ResetForNewLayer();
 
 		w.SendCheckpoint(w.G1);
 

@@ -15,6 +15,7 @@ internal sealed class MachineContinueCase() : SharedMachineCase("rechargingstati
 		var started = await context.RecipeAsync("stage-layer-descent", token, ("depth", "1"));
 		Require(Flag(started, "ok"), "could not descend to medical buildings " + started);
 		var sites = await LocateAsync();
+		await GroundAsync("generated ground");
 		var charger = new Station(Text(sites[0], "chargerX"), Text(sites[0], "chargerY"));
 		var eater = new Station(Text(sites[0], "eaterX"), Text(sites[0], "eaterY"), "scrapeater");
 		var baseline = "";
@@ -47,11 +48,13 @@ internal sealed class MachineContinueCase() : SharedMachineCase("rechargingstati
 		{
 			await UnpinAsync();
 		}
+		var ground = await GroundAsync("ground at save");
 		await SaveContinueCycle.SaveAsync(context, token);
 		await RecordAsync(context, "start", token);
 		context.Note(await SaveContinueCycle.ContinueWithMemberAtMenuAsync(context, token));
 		context.Note(await context.Session.EnsureMemberAsync(token));
 		sites = await LocateAsync();
+		await GroundAsync("ground after Continue", ground);
 		try
 		{
 			await MoveAsync(charger);
@@ -69,6 +72,15 @@ internal sealed class MachineContinueCase() : SharedMachineCase("rechargingstati
 		}
 
 		Task<JsonElement[]> LocateAsync() => BothAsync(context, "medical building", "machine-sites", [], (_, _) => true, token, 65);
+		async Task<string> GroundAsync(string step, string? expected = null)
+		{
+			var pair = await BothAsync(context, step, "ground-census", [], (s, _) => s.GetProperty("count").GetInt32() > 0
+				&& Text(s, "missing") == "0" && Text(s, "duplicate") == "0" && Text(s, "unknown") == "0"
+				&& (expected == null || Text(s, "fingerprint") == expected), token);
+			Require(Text(pair[0], "fingerprint") == Text(pair[1], "fingerprint"), "ground identity differs at " + step);
+			return Text(pair[0], "fingerprint");
+		}
+
 		Task MoveAsync(Station station) => MoveBodiesAsync("place", station.X, station.Y, token);
 		async Task UnpinAsync()
 		{

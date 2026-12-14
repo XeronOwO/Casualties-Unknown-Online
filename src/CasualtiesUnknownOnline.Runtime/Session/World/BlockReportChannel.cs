@@ -309,7 +309,7 @@ internal sealed class BlockReportChannel(
 	/// Guest: a new world/layer baseline was applied — every pending report
 	/// belongs to the previous world and must not be arbitrated into the new
 	/// one. Called from the guest's world-params apply boundary (the adapter's
-	/// WorldParamsService), symmetric to the host's ResetDamagedBlocks at the
+	/// WorldParamsService), symmetric to the host's ResetForNewLayer at the
 	/// generation boundary. The world-entry completion marker deliberately does
 	/// NOT clear the table: a reconnect-while-in-world keeps the guest's local
 	/// mutations, and re-reporting them is exactly the recovery.

@@ -508,7 +508,8 @@ internal sealed partial class WorldEventSync(
 		}
 		else
 		{
-			_world.ResetDamagedBlocks();
+			// WorldParamsService already retired the previous layer. This frame can also contain
+			// the new ground census, trap layout and enemy roster. Capturing blocks must preserve them.
 			_log.LogInformation("Captured world baseline ({Width}x{Height}) — the damage table now diffs against it.",
 				_baseline.GetLength(0), _baseline.GetLength(1));
 		}

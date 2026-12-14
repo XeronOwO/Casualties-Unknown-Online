@@ -496,7 +496,7 @@ public class WorldSnapshotWorldFactsTests
 		// A new LAYER still resets only the per-layer tables: the radiation line is
 		// run state the layer boundary never touched, and applying a cut with no
 		// radiation row does clear it (the restore replaces the whole fact set).
-		control.ResetDamagedBlocks();
+		control.ResetForNewLayer();
 		Assert.Empty(facts.CaptureBlockStates());
 		Assert.NotNull(facts.CaptureRadiationLine());
 
@@ -552,7 +552,7 @@ public class WorldSnapshotWorldFactsTests
 		// went with the reset, so a later generation must not be handed them.
 		facts.ApplyFacts([new BlockStateEntryMsg { X = 7, Y = 8, Block = 0 }], radiationLine: null, restoreSequence: 1);
 		Assert.True(facts.HasPendingLiveReplay);
-		control.ResetDamagedBlocks();
+		control.ResetForNewLayer();
 		Assert.False(facts.HasPendingLiveReplay);
 		Assert.Empty(facts.CaptureBlockStates());
 	}

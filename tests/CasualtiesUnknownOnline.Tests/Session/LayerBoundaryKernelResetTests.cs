@@ -40,7 +40,7 @@ public class LayerBoundaryKernelResetTests
 		Assert.True(kernel.TryUpdateFluidRegion(
 			HostId, new FluidRegionState(1, 2, 7, 1, 50), out _, out _));
 
-		world.ResetDamagedBlocks();
+		world.ResetForNewLayer();
 
 		Assert.Empty(kernel.QueryEnemies()!.Enemies);
 		Assert.Empty(kernel.QueryFluids()!.Regions);
@@ -75,7 +75,7 @@ public class LayerBoundaryKernelResetTests
 			}
 		};
 
-		world.ResetDamagedBlocks();
+		world.ResetForNewLayer();
 
 		Assert.Equal(0, enemyResets);
 		Assert.Empty(kernel.QueryFluids()!.Regions); // the fluid half still ran
@@ -103,7 +103,7 @@ public class LayerBoundaryKernelResetTests
 		Assert.True(kernel.TryUpsertEnemy(
 			HostId, new EnemyState(liveId, "shadecrawler", 4f, false, false), out _, out _));
 
-		world.ResetDamagedBlocks();
+		world.ResetForNewLayer();
 
 		Assert.Empty(kernel.QueryEnemies()!.Enemies);
 		Assert.Equal(removedId, Assert.Single(kernel.QueryEnemies()!.Removed));
@@ -122,7 +122,7 @@ public class LayerBoundaryKernelResetTests
 		Assert.True(kernel.TryUpdatePlayerStatus(
 			HostId, new PlayerState(HostId, Alive: true, Conscious: true), out _, out _));
 
-		world.ResetDamagedBlocks();
+		world.ResetForNewLayer();
 
 		Assert.Single(kernel.QueryPlayers()!.Players);
 	}
@@ -144,7 +144,7 @@ public class LayerBoundaryKernelResetTests
 		Assert.True(guestKernel.TryUpdateFluidRegion(
 			HostId, new FluidRegionState(1, 2, 7, 1, 50), out _, out _));
 
-		guestWorld.ResetDamagedBlocks();
+		guestWorld.ResetForNewLayer();
 
 		Assert.Single(guestKernel.QueryEnemies()!.Enemies);
 		Assert.Single(guestKernel.QueryFluids()!.Regions);

@@ -34,7 +34,7 @@ public class WorldLayerItemResetTests
 		SpawnWorldItem(kernel, 100, 5f, 5f);
 		Assert.NotNull(kernel.FindItem(100)); // precondition: the old layer holds the item
 
-		w.Host.Services.GetRequiredService<IWorldControl>().ResetDamagedBlocks(); // a new layer is generating
+		w.Host.Services.GetRequiredService<IWorldControl>().ResetForNewLayer();
 
 		Assert.Null(kernel.FindItem(100));
 	}
@@ -53,7 +53,7 @@ public class WorldLayerItemResetTests
 			out _,
 			out _));
 
-		w.Host.Services.GetRequiredService<IWorldControl>().ResetDamagedBlocks();
+		w.Host.Services.GetRequiredService<IWorldControl>().ResetForNewLayer();
 
 		Assert.Null(kernel.FindItem(100));
 		Assert.Null(kernel.FindItem(101)); // the child is world-rooted through its container
@@ -74,7 +74,7 @@ public class WorldLayerItemResetTests
 			out _));
 		SpawnWorldItem(kernel, 200, 7f, 7f);
 
-		w.Host.Services.GetRequiredService<IWorldControl>().ResetDamagedBlocks();
+		w.Host.Services.GetRequiredService<IWorldControl>().ResetForNewLayer();
 
 		Assert.NotNull(kernel.FindItem(100)); // carried across the boundary
 		Assert.NotNull(kernel.FindItem(101)); // and so are its contents
@@ -91,7 +91,7 @@ public class WorldLayerItemResetTests
 		w.Driver.Tick(50);
 		Assert.NotNull(guestKernel.FindItem(100)); // precondition: the guest applied the layer item
 
-		w.Host.Services.GetRequiredService<IWorldControl>().ResetDamagedBlocks();
+		w.Host.Services.GetRequiredService<IWorldControl>().ResetForNewLayer();
 		w.Driver.Tick(50);
 
 		Assert.Null(hostKernel.FindItem(100));
@@ -103,8 +103,8 @@ public class WorldLayerItemResetTests
 	{
 		using var w = ItemSimWorld.Create();
 
-		w.Host.Services.GetRequiredService<IWorldControl>().ResetDamagedBlocks();
-		w.Host.Services.GetRequiredService<IWorldControl>().ResetDamagedBlocks();
+		w.Host.Services.GetRequiredService<IWorldControl>().ResetForNewLayer();
+		w.Host.Services.GetRequiredService<IWorldControl>().ResetForNewLayer();
 
 		Assert.Empty(Kernel(w.Host).QueryItems().Values.Where(item => item.Location.Kind == ItemLocationKind.World));
 	}

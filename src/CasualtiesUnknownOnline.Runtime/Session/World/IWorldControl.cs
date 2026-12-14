@@ -252,8 +252,8 @@ public interface IWorldControl : IWorldSocialControl
 	/// <summary>Host only: a block was restored to its generated baseline — drop it from the damage table.</summary>
 	void RemoveBlockState(int x, int y);
 
-	/// <summary>Host only: a new world layer is generating — the damage table starts empty again.</summary>
-	void ResetDamagedBlocks();
+	/// <summary>Retire the previous layer once, before capturing a fresh run or descent. Continue keeps its restored tables.</summary>
+	void ResetForNewLayer();
 
 	/// <summary>Host only: send the full damage table to one member (on its world entry).</summary>
 	void SendBlockStateSnapshot(ulong targetSteamId);

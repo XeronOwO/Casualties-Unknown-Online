@@ -24,7 +24,13 @@ Runtime-created machines follow the session checkpoint only. Continue restores
 generated mounts and keeps the spent items consumed in both cases.
 See [sync coverage E2](../../evidence/sync-coverage-matrix.md).
 
-Still needs a two-client game check. Have the guest pay 1 from a bag and the
+`coop-parity-20261214-d` on game `26666273`, CUO `0.1.0+1f7390742476c80ec89b49fd044abe4837ba9d4c`,
+used 41.3 s shared setup. `scrap-eater` took 21.7 s including 3.0 s setup.
+Host and guest recorded 5/0 and 0/0 warnings/errors. Both clients saw 67% then 100%, two spent IDs,
+the door opening and no change at the second machine. The sound check failed because it recorded
+both calls in the native string-to-clip chain. The recorder now measures the clip dispatch.
+
+Repeat the two-client game check. Have the guest pay 1 from a bag and the
 host pay 0.5, then swap roles. Compare the two paid IDs, the gauge and nearby
 reinforced doors on both sides. Expect no sound on partial payment, one beep
 on completion and none on rejoin or Continue. Save after the first payment and

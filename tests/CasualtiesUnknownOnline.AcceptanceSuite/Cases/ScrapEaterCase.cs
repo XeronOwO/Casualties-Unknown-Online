@@ -1,0 +1,32 @@
+namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
+
+internal sealed class ScrapEaterCase() : SharedMachineCase("scrapeater")
+{
+	public override string Name => "scrap-eater";
+	public override bool LeavesTheRunChanged => true;
+
+	protected override async Task ExerciseAsync(CaseContext context, CancellationToken token)
+	{
+		foreach (var guestFirst in new[] { true, false })
+		{
+			var station = await StageAsync(context, guestFirst ? "-4" : "4", token).ConfigureAwait(false);
+			await CheckAsync("unpaid", "", 0f, 0, 0).ConfigureAwait(false);
+			var first = await UseAsync(context, station, guestFirst, guestFirst ? "1" : "0.5", token, bag: true).ConfigureAwait(false);
+			await CheckAsync("partial", first, guestFirst ? 1f : 0.5f, guestFirst ? 67 : 33, 1).ConfigureAwait(false);
+			var second = await UseAsync(context, station, !guestFirst, guestFirst ? "0.5" : "1", token).ConfigureAwait(false);
+			Require(first != second, "two payments used the same scrap instance");
+			await CheckAsync("paid", first + "," + second, 1.5f, 100, 2).ConfigureAwait(false);
+
+			Task CheckAsync(string step, string ids, float amount, int percent, int count)
+			{
+				var state = count == 2 ? "open" : "closed";
+				return BothAsync(context, (guestFirst ? "guest first " : "host first ") + step, "scrap-eater-state",
+					[("x", station.X), ("y", station.Y), ("payments", ids)],
+					(s, _) => s.GetProperty("amount").GetSingle() == amount && s.GetProperty("sibling").GetSingle() == 0f
+						&& Flag(s, "gauge") && s.GetProperty("percent").GetInt32() == percent && s.GetProperty("terminal").GetInt32() == count
+						&& Text(s, "present") == "0" && Text(s, "machine") == state && Text(s, "door") == state && Text(s, "otherMachine") == "closed"
+						&& Text(s, "plays") == (count == 2 ? "1" : "0"), token);
+			}
+		}
+	}
+}

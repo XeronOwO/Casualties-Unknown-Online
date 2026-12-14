@@ -30,7 +30,12 @@ public sealed class PlayerColorUpdateHandler(ILogger<PlayerColorUpdateHandler> l
 				return;
 			}
 
-			session.GetOrCreateMember(sender).SelectedColor = color;
+			if (!session.TryGetMember(sender, out var guest) || !guest.Handshaken)
+			{
+				return;
+			}
+
+			guest.SelectedColor = color;
 			session.BroadcastExcept(sender, NetMsg.PlayerColorUpdate, new PlayerColorUpdateMsg
 			{
 				SteamId = sender,
@@ -41,10 +46,12 @@ public sealed class PlayerColorUpdateHandler(ILogger<PlayerColorUpdateHandler> l
 			return;
 		}
 
-		if (session.Role == SessionRole.Guest && sender == session.HostSteamId && memberId == sender)
+		// The host relays the original owner's ID. A late colour cannot recreate a departed member.
+		if (session.Role == SessionRole.Guest && sender == session.HostSteamId && memberId != session.LocalSteamId
+			&& session.TryGetMember(memberId, out var member))
 		{
-			session.GetOrCreateMember(sender).SelectedColor = color;
-			_log.LogInformation("Host player color updated (selected: {Selected}).", msg.HasColor);
+			member.SelectedColor = color;
+			_log.LogInformation("Player color updated for {Member} (selected: {Selected}).", memberId, msg.HasColor);
 		}
 	}
 }

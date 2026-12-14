@@ -184,6 +184,12 @@ public sealed class GuestCommandReconciliation : ICuoService, IDisposable, IKern
 		}
 	}
 
+	/// <summary>The unconfirmed pickup that placed this item in the guest's hand.</summary>
+	internal ulong? PendingPickupOperation(ulong itemId) =>
+		_pending.TryGetValue(itemId, out var queue)
+			? queue.FindLast(report => report.Kind is WireCommandKind.ItemPickup or WireCommandKind.ItemContainerTakeOut)?.OperationId
+			: null;
+
 	/// <summary>One item's outstanding reports, oldest first (the test surface for the queue's ordering).</summary>
 	internal IReadOnlyList<WireCommandKind> PendingKindsFor(ulong itemId) =>
 		_pending.TryGetValue(itemId, out var queue)

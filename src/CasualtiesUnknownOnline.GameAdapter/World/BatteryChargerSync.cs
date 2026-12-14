@@ -14,7 +14,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 
 /// <summary>Only the host admits an insertion. Live committed facts drive the native one-shot effects.</summary>
 internal sealed class BatteryChargerSync(IWorldControl world, ISessionControl session, ItemKernelAuthority kernel,
-	BatteryChargerAuthority authority, CloneFactTable clones, CarriedInventoryReporter carried)
+	BatteryChargerAuthority authority, CloneFactTable clones, CarriedInventoryReporter carried, GuestCommandReconciliation guestCommands)
 {
 	private readonly BatteryChargerBindings _bindings = new();
 	private readonly Dictionary<(float X, float Y), ulong> _autoPickup = [];
@@ -38,12 +38,14 @@ internal sealed class BatteryChargerSync(IWorldControl world, ISessionControl se
 
 	internal void Reset()
 	{
+		authority.CancelPickup();
 		_autoPickup.Clear();
 		_bindings.Clear();
 	}
 
 	internal bool HandleUse(BatteryRecharger charger)
 	{
+		authority.CancelPickup();
 		if (!session.SessionActive)
 		{
 			return false;
@@ -61,23 +63,27 @@ internal sealed class BatteryChargerSync(IWorldControl world, ISessionControl se
 			return true;
 		}
 
-		var id = carried.EnsureRegistered(item, kernel);
-		var revision = authority.RegisteredRevision(id);
-		if (revision == 0)
-		{
-			return true;
-		}
-
 		var pos = charger.transform.position;
 		var request = new EntityEventMsg
 		{
 			Kind = EntityEventKind.BatteryInserted,
-			BatteryItemId = id,
-			BatteryRevision = revision,
+			BatteryItemId = ItemInstanceId.Read(item),
 			Generation = generation,
 			Position = new NetVector2Msg(pos.x, pos.y),
 			ExactPlacement = true,
 		};
+		if (session.Role == SessionRole.Guest && guestCommands.PendingPickupOperation(request.BatteryItemId) is { } operation)
+		{
+			authority.WaitForPickup(operation, request);
+			return true;
+		}
+
+		request.BatteryItemId = carried.EnsureRegistered(item, kernel);
+		request.BatteryRevision = authority.RegisteredRevision(request.BatteryItemId);
+		if (request.BatteryRevision == 0)
+		{
+			return true;
+		}
 		if (session.Role == SessionRole.Host)
 		{
 			Receive(session.LocalSteamId, request);
@@ -159,6 +165,18 @@ internal sealed class BatteryChargerSync(IWorldControl world, ISessionControl se
 
 	private void OnCommitted(CommittedBatch batch)
 	{
+		if (authority.Awaits(batch))
+		{
+			var body = Ready && PlayerCamera.main != null ? PlayerCamera.main.body : null;
+			var item = body != null ? body.GetItem(body.handSlot) : null;
+			var held = item != null && item.Stats is BatteryInfo ? ItemInstanceId.Read(item) : 0;
+			if (authority.CompletePickup(batch, held, world.CurrentGeneration) is { } request
+				&& Find(request.Position.X, request.Position.Y) != null)
+			{
+				world.SendEntityEvent(request);
+			}
+		}
+
 		BatterySocket? inserted = null;
 		ulong gift = 0;
 		foreach (var fact in batch.Events)

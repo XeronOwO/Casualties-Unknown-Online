@@ -241,6 +241,7 @@ internal sealed class GameAdapterDomains
 		ItemIdAllocator itemIds,
 		PlayerDeathCounter playerDeaths,
 		TrapStateRegistry trapState,
+		GuestCommandReconciliation guestCommands,
 		ItemKernelAuthority itemKernel)
 	{
 		Session = session;
@@ -401,7 +402,7 @@ internal sealed class GameAdapterDomains
 		FanBlades = new FanBladeSync(world, session, ItemIds, loggerFactory.CreateLogger<FanBladeSync>());
 		DrillPodRepair = new DrillPodRepairSync(world, session, trapState, itemKernel, ItemIds, FactTable, ItemApplication, loggerFactory.CreateLogger<DrillPodRepairSync>());
 		ScrapEater = new ScrapEaterSync(world, session, trapState, itemKernel, CarriedInventoryReporter, FactTable, ItemApplication, loggerFactory.CreateLogger<ScrapEaterSync>());
-		BatteryCharger = new BatteryChargerSync(world, session, itemKernel, new BatteryChargerAuthority(session, itemKernel, time, itemIds.AllocateId), FactTable, CarriedInventoryReporter);
+		BatteryCharger = new BatteryChargerSync(world, session, itemKernel, new BatteryChargerAuthority(session, itemKernel, time, itemIds.AllocateId), FactTable, CarriedInventoryReporter, guestCommands);
 		EntityEventSync = new EntityEventSync(world, session,
 			new TrapEffectApplier(loggerFactory.CreateLogger<TrapEffectApplier>()),
 			trapVisualReplay,

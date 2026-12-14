@@ -153,6 +153,30 @@ public class SessionServiceTests
 	}
 
 	[Fact]
+	public void GuestColorAndResetReachAnotherGuestWithoutChangingTheHostOrAddingSelf()
+	{
+		using var world = ItemSimWorld.Create();
+		world.Host.Session.ReportSceneState(SceneStateType.InWorld, "level1");
+		world.G1.Session.ReportSceneState(SceneStateType.InWorld, "level1");
+		world.G2.Session.ReportSceneState(SceneStateType.InWorld, "level1");
+		world.Driver.TickUntil(() => world.G2.Session.Members.Any(m => m.SteamId == world.G1.SteamId && m.InWorld), maxMs: 5000);
+		var roster = world.G2.Session.Members;
+		var peer = roster.Single(m => m.SteamId == world.G1.SteamId);
+		var host = roster.Single(m => m.SteamId == world.Host.SteamId);
+		var color = new PlayerColorValue(0.2f, 0.3f, 0.4f, 0.5f);
+		world.G1.Session.ReportLocalPlayerColor(color);
+		world.Driver.TickUntil(() => world.ReceivedCount(world.G2, NetMsg.PlayerColorUpdate) >= 1, maxMs: 2000);
+
+		Assert.Equal(color.ToNetColorRgba(), peer.SelectedColor);
+		Assert.Null(host.SelectedColor);
+		Assert.DoesNotContain(roster, m => m.SteamId == world.G2.SteamId);
+		Assert.Equal(0, world.ReceivedCount(world.G1, NetMsg.PlayerColorUpdate));
+		world.G1.Session.ReportLocalPlayerColor(null);
+		world.Driver.TickUntil(() => world.ReceivedCount(world.G2, NetMsg.PlayerColorUpdate) >= 2, maxMs: 2000);
+		Assert.Null(peer.SelectedColor);
+	}
+
+	[Fact]
 	public void ReportLocalPlayerColor_HostUpdateReachesGuestRoster()
 	{
 		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);

@@ -13,6 +13,44 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// <summary>The item location owns occupancy. Only the first-gift latch outlives the battery.</summary>
 public sealed class BatteryChargerAuthority(ISessionControl session, ItemKernelAuthority kernel, ITimeSource time, Func<ulong> allocateId)
 {
+	private (ulong Operation, EntityEventMsg Request)? _pending;
+
+	internal void CancelPickup() => _pending = null;
+
+	internal void WaitForPickup(ulong operation, EntityEventMsg request) => _pending = (operation, request);
+
+	internal bool Awaits(CommittedBatch batch) => _pending?.Operation == batch.OperationId.Value;
+
+	// The initial spawn and the pickup are different revisions. Only the matching pickup can supply the hand revision.
+	internal EntityEventMsg? CompletePickup(CommittedBatch batch, ulong heldId, WorldGenerationMsg? current)
+	{
+		if (_pending is not { } pending || batch.OperationId.Value != pending.Operation)
+		{
+			return null;
+		}
+
+		_pending = null;
+		var request = pending.Request;
+		if (session.Role != SessionRole.Guest || !session.SessionActive || batch.Actor.Value != session.LocalSteamId
+			|| heldId == 0 || request.BatteryItemId != heldId || current == null
+			|| WorldReportGeneration.Relate(new WorldReportGeneration(current.RunEpoch, current.LayerIndex), request.Generation) != WorldGenerationRelation.Current)
+		{
+			return null;
+		}
+
+		foreach (var fact in batch.Events)
+		{
+			if (fact is ItemRelocatedEvent moved && moved.Identity.InstanceId == heldId
+				&& moved.NewLocation == ItemLocation.Carried(batch.Actor) && moved.NewRevision == RegisteredRevision(heldId))
+			{
+				request.BatteryRevision = moved.NewRevision;
+				return request;
+			}
+		}
+
+		return null;
+	}
+
 	// BatteryRecharger.OnUse calls UnloadBattery(true). Persist that state even when the live recipient is gone.
 	private static readonly ItemData EmptyPlayer = ItemData.Empty with
 	{

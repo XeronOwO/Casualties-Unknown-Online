@@ -13,9 +13,8 @@ namespace CasualtiesUnknownOnline.Acceptance;
 /// <para>
 /// A one-shot is invisible to a sampler: <c>audio-recent</c> can only answer a clip that happens to be mid-play when it is
 /// asked, and an impact that lands between two driver round trips is missed no matter how long the fall is (measured
-/// 2026-11-02: a 20-unit fall sampled eight times answered nothing on either client). This records the CALL instead —
-/// <c>Sound.Play(string, …)</c> is the entry every native one-shot goes through, and its clip name is the same name the
-/// sound tickets judge by.
+/// 2026-11-02: a 20-unit fall sampled eight times answered nothing on either client). Both native entry points
+/// dispatch through the AudioClip overload, where each call represents one playback.
 /// </para>
 ///
 /// <para>
@@ -111,30 +110,18 @@ internal static class SoundPlayRecorder
 	}
 
 	/// <summary>
-	/// Applies both overload patches explicitly. Nested attribute classes are NOT reached by
-	/// <c>Harmony.PatchAll(typeof(...))</c> — it scans the type it is given, and a nested type is a different type — which is
-	/// why the first version logged "the recorder is armed" and recorded nothing (measured 2026-11-02: two clients answered
-	/// count=0 for a menu click that certainly plays a sound).
+	/// Sound.Play(string, ...) resolves the clip and calls this overload. Counting both doubles every named sound.
 	/// </summary>
 	internal static void Install(Harmony harmony)
 	{
-		var byName = AccessTools.Method(typeof(Sound), nameof(Sound.Play),
-			[typeof(string), typeof(Vector2), typeof(bool), typeof(bool), typeof(Transform), typeof(float), typeof(float), typeof(bool), typeof(bool)]);
 		var byClip = AccessTools.Method(typeof(Sound), nameof(Sound.Play),
 			[typeof(AudioClip), typeof(Vector2), typeof(bool), typeof(bool), typeof(Transform), typeof(float), typeof(float), typeof(bool), typeof(bool)]);
-		if (byName == null || byClip == null)
+		if (byClip == null)
 		{
-			throw new InvalidOperationException("Sound.Play's overloads are not on this build: name=" + (byName != null) + " clip=" + (byClip != null));
+			throw new InvalidOperationException("Sound.Play(AudioClip, ...) is missing on this build.");
 		}
 
-		harmony.Patch(byName, prefix: new HarmonyMethod(typeof(SoundPlayRecorder), nameof(PrefixClipName)));
 		harmony.Patch(byClip, prefix: new HarmonyMethod(typeof(SoundPlayRecorder), nameof(PrefixClip)));
-	}
-
-	private static void PrefixClipName(string clip, Vector2 pos)
-	{
-		RawCalls++;
-		Record(clip, pos);
 	}
 
 	private static void PrefixClip(AudioClip clip, Vector2 pos)

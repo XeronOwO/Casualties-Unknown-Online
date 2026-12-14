@@ -324,7 +324,7 @@ and four failures. All managed games exited and desktop preferences matched.
 | Case | Observed failure |
 | --- | --- |
 | `world-census` | Host 1,862 buildings and member 1,863. The visible difference was one additional `climbingropeextended` on the member. |
-| `sample-mod` | The sample dressing stopped a 0.423 bleed and reduced condition to 0.9. The case wrongly demanded a 0.5 change or rapid skin restoration. |
+| `sample-mod` | `coop-parity-20261214-d` on game `26666273`, CUO `0.1.0+1f7390742476c80ec89b49fd044abe4837ba9d4c` passed in 9.2 s including 1.0 s setup after 41.3 s shared setup. Warnings/errors were 0/0 on host and 2/0 on guest. Both verified 39 files and showed one Chinese room label in Mods with no floating example window. `guest-039` shows one local row in world, localized vitals and item count. `host-040` shows the host label. The sample dressing stopped a 10.811 bleed and reduced condition to 0.9. |
 | `ending` | The host started lab generation at depth 11. A retry checkpoint projected the departing generation into the guest while it waited, and the guest started generation at depth 10. |
 | `host-rule-toggles` | The local carry visibility gate refused the gesture before the host's rule could be tested. |
 

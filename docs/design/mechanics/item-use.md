@@ -50,7 +50,9 @@ real state" rule: `Item.totalWeight` is `Stats.weight`, or `Lerp(0.1f, Stats.wei
 an item with no battery (`hasBattery` false, i.e. an empty `batteryType`) refuses every drain and reports zero charge.
 
 **A charging battery remains a world item.** In multiplayer `BatteryRecharger.OnUse` sends an intent naming the
-exact station, carried item, revision and layer. The host selects the first free native target. The item's world
+exact station, carried item, revision and layer. A guest who uses the charger during a pending pickup waits for
+that operation's committed revision. The same item must still be in hand on the same layer when it arrives.
+The host selects the first free native target. The item's world
 location records the station and slot. The first move also consumes the gift and spawns one MP3 without a battery.
 Only the first live inserter attempts native pickup. If that fails or they miss the batch, the same MP3 remains
 in the world. Pickup, destruction or changing layer frees a battery binding. A checkpoint or mid-layer Continue rebuilds

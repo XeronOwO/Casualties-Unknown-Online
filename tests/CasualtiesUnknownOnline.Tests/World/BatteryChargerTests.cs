@@ -74,6 +74,50 @@ public class BatteryChargerTests
 	}
 
 	[Fact]
+	public void SameFramePickupAndInsertionUseOnlyTheConfirmedPickupRevision()
+	{
+		using var world = ItemSimWorld.Create();
+		var kernel = world.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		var host = new BatteryChargerAuthority(world.Host.Session, kernel, world.Host.Clock, () => 100);
+		var guestKernel = world.G1.Services.GetRequiredService<ItemKernelAuthority>();
+		var guest = new BatteryChargerAuthority(world.G1.Session, guestKernel, world.G1.Clock, () => 0);
+		var pending = world.G1.Services.GetRequiredService<GuestCommandReconciliation>();
+		world.Driver.Network.SetFaults(Host, Guest, new LinkFaults { DelayMs = 100 });
+		var battery = new CharacterItemMsg { InstanceId = 42, ItemId = "smallbattery", Condition = 0.1f };
+		world.Spawn(world.G1, 42, battery);
+		world.Pickup(world.G1, 42, battery);
+		var operation = Assert.IsType<ulong>(pending.PendingPickupOperation(42));
+		Assert.Null(guestKernel.FindItem(42));
+		var request = Request(42);
+		guest.WaitForPickup(operation, request);
+		CommittedBatch? pickup = null;
+		guestKernel.BatchApplied += batch =>
+		{
+			if (guest.Awaits(batch))
+			{
+				pickup = batch;
+			}
+		};
+		world.Driver.TickUntil(() => pickup != null, maxMs: 2000);
+		Assert.NotNull(pickup);
+		Assert.Null(pending.PendingPickupOperation(42));
+		Assert.False(Insert(host, Guest, request));
+		var confirmed = guest.CompletePickup(pickup, 42, request.Generation);
+		Assert.Same(request, confirmed);
+		Assert.Equal(2ul, request.BatteryRevision);
+		Assert.Null(guest.CompletePickup(pickup, 42, request.Generation));
+		Assert.True(Insert(host, Guest, request));
+		Assert.Equal(Left, kernel.FindItem(42)!.Value.Location.Socket);
+
+		guest.WaitForPickup(operation, Request(42));
+		Assert.Null(guest.CompletePickup(pickup, 43, request.Generation));
+		Assert.False(guest.Awaits(pickup));
+		guest.WaitForPickup(operation, Request(42));
+		Assert.Null(guest.CompletePickup(pickup, 42, new WorldGenerationMsg { RunEpoch = 1, LayerIndex = 3 }));
+		Assert.False(guest.Awaits(pickup));
+	}
+
+	[Fact]
 	public void HostFirstRegistration_OnlyTheSelectedHandItemIsAdded()
 	{
 		using var world = ItemSimWorld.Create();

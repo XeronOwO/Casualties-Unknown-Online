@@ -22,6 +22,13 @@ See [docs/design/mechanics/item-use.md](../../design/mechanics/item-use.md) and
 
 ## Verification
 
+`coop-parity-20261214-d` on game `26666273`, CUO `0.1.0+1f7390742476c80ec89b49fd044abe4837ba9d4c`,
+used 41.3 s shared setup. `battery-charger` failed in 22.1 s including 3.5 s setup.
+Host and guest recorded 4/0 and 0/0 warnings/errors. The guest picked up and used the battery in
+one frame. Both clients retained it in the guest's hand with empty sockets. The host received
+the insert after spawn and pickup had advanced the item to revision 2. `BatteryChargerTests`
+exercises the matching pickup acknowledgement and a hand or layer change before it arrives.
+
 Check `BatteryChargerTests` and the native field contracts. Two-client evidence
 is still needed: insert depleted batteries as guest then host, compare both
 instance IDs, joint anchors and increasing charge, and try a third battery.

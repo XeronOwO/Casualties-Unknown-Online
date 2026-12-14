@@ -1,7 +1,7 @@
 # Layer generation and arrival
 
 - Priority: High
-- Status: Review
+- Status: Done
 
 ## Design
 
@@ -33,4 +33,21 @@ The following boxed runs used the same game build. Log pairs below count warning
 | Machine | Guest crafts the scarf recipe at INT 16 using host-created shared materials | PASS in `coop-parity-20261214-c`. The native roll was 0.414878547 against a 50% failure chance. Both clients counted eight terminal IDs, no remaining ingredients and no scarf, including after the trip to the surface. The host chose Surface Breach. |
 | Machine and visual | Guest scanner activation, same-layer Continue, shared-chip pickup | PASS in `coop-parity-20261214-b`. Only the guest got scanner XP and the recipe panel. Both retained the recipe and cost across Continue, then tracked chip `3491808411649` at `(-194.389191,297.075012)`. Host pickup cleared the chip, tracked target and marker on both clients. |
 | Machine | Both players use a scanner before the host decision reaches the guest | PASS in `coop-parity-20261215-c` on game `26666273`, CUO `0.1.0+a57b50f8eadf1dc4174b5af44b81e6f1112fd26b`. Shared setup took 29.9 s. `ending` took 85.4 s including 18.2 s setup, host 31/0 and guest 21/0. Both unlocked the recipe at INT 18. The host alone opened and pinned it and gained 250 XP. The guest stayed at 420 XP. The guest's raw scanner flag went false while carrying a scanner, so check the actual image on a layer with a target. |
-| Machine and visual | Guest finishes first, then joins late. Repeat on a miss and with no ground items | Both sides see the native title, light, terrain and liquids once. The native draw uses the same RNG continuation. |
+| Machine and visual | Guest finishes first, then joins late. Repeat on a miss and with no ground items | PASS in `coop-parity-20261215-x`. Both sides displayed the native title once and agreed on lighting, terrain, liquids and random state at entry and rejoin. |
+
+## Arrival and recovery evidence
+
+`coop-parity-20261215-x` used two boxed IP clients, game `27388784` and CUO `0.1.0+a96937b08fa9d214d5c29131c444a6f9b4c8ce20`. Shared setup took 2.4 s. Each duration includes the indicated case setup. Log counts are warnings/errors for host and guest.
+
+| Case | Total / setup | Host | Guest | Observation |
+| --- | --- | --- | --- | --- |
+| `layer-arrival` | 113.0 / 32.6 s | 301/0 | 546/0 | The guest waited for the host twice. Both rejoined layers matched. |
+| `run-settings` | 21.8 / 0 s | 6/0 | 1/0 | Both read `eldercount=4` and `allowlayerendmovement=False` on Desolate with Endless. |
+| `pod-team-wait` | 26.6 / 0.6 s | 1/0 | 1/0 | Both found 131 cacti at depth 2, hash `0BC2D5E6A163E71D`, no spawn overlap. This measures layout only. |
+| `machine-continue` | 46.3 / 14.3 s | 26/0 | 47/0 | The real Continue button set `loadedRun=true` with no native file selected. Both clients retained 182 ground items, hash `DAF04F97D56911A8`, and the occupied charger socket. |
+
+At depth 1 both `host-032` and `guest-032` show the unobscured native title `Layer 2` and `Stable Deeper gravel lands`. The modifier description appeared once, 6030 and 6044 ms after release. Terrain `029C284EFD5F7620`, liquids `78BEB9435B46F3DE`, random state `95663641772354F39605DCFB1BB93D96` and 332 ground identities `C3AF3A00A90F8376` agreed on arrival and rejoin.
+
+At depth 2 the draw missed. Both clients recorded zero stale descriptions, terrain `59592A179AE1414D`, liquids `4D3F225526188752` and random state `5572FCF0994D97F8F89BFC8211FA01CF`. The host removed 337 ground items. The guest generated 337 on arrival and 332 on rejoin. Both final ground lists were empty each time. Neither side ran fluid bands during generation.
+
+Earlier probes on `26666273` reproduced two races. `coop-parity-20261215-m` registered 181 items then lost the list on a second baseline capture. In `-n` the 201 restored items acquired an extra drop at `(96,619)`. `-o` on `0.1.0+082e1b9484a42c1bdc3c3f704f34b7aaa1c4d0c9` restored 365/365 on both clients (`41CE8EC7DE2A4F55`). In `-r` identical placement diverged after 32 host simulation bands. `-s` traced separate container drains and `-u` traced a pump during generation. `-v` on `0.1.0+8478ee282bcd557f7d0271eb1bb02ec635f9b476` matched the flooded draw and 310 ground identities, but a pending description could survive a descent. The next run `-w` hit a new game build during startup. The measurements above cover the resulting fixes.

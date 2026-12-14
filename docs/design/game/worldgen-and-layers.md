@@ -38,7 +38,7 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
   `this.biomeDepth == 9 || this.specialLightEnable` run in their original order (`:4999-5114`).
   The six-second modifier description delay starts when the title can be seen. A new layer or session
   end cancels the pending description, even when the camera survives the descent.
-  The [layer generation checks](../../backlog/review/layer-generation-and-arrival.md) cover entry and replay.
+  The [layer generation checks](../../backlog/done/layer-generation-and-arrival.md) cover entry and replay.
 - `WorldParamsService` resets layer tables once, when it captures a new run or descent. Continue
   reuses the restored tables. Capturing the generated block baseline leaves all published items,
   traps and enemy rows intact, including rows registered earlier in the same frame.

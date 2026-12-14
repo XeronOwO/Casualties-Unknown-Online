@@ -1,8 +1,10 @@
-# Casualties Unknown 1.0.2 adaptation audit
-
-Use this audit to pick the next development slice and qualify release claims.
+# Casualties Unknown adaptation audit
 
 ## Baseline
+
+The installed game and reference on 2026-12-15 are Steam build `27388784`, `Assembly-CSharp.dll` SHA-256 `5f6c7bb747cd1f7d65756caf41eca3ac9162f8cf956ddf8dcb59a09464911773`. The [two-client run](../backlog/done/layer-generation-and-arrival.md#arrival-and-recovery-evidence) covers layer generation, settings, the pod and Continue on this build. Earlier package qualifications apply to their recorded builds.
+
+## 1.0.2 baseline
 
 - Audited CUO revision `d1ffb3e80` on 2026-11-29. The installed game reports Steam build `26666273`. Both its `Assembly-CSharp.dll` and the build reference have SHA-256 `48c7f2296fc4a659faae3b1822884ca5b7ff73d6767ef159e6a6c2bc0b2d38f1`. Assembly version `0.0.0.0` is shared by different builds.
 - A fresh dnSpy decompile from the installed Managed directory matched all 302 C# files in `reversing/release-1.0.2/Assembly-CSharp/` byte for byte. Removing decompiler location comments, blank lines and indentation leaves 37 added files and 148 changed common files from Demo to 1.0, and 18 changed files with no additions or removals from 1.0 to 1.0.2. The comparison excludes `AssemblyInfo.cs`. These are file-level deltas. Each gameplay finding below follows a native entry point.
@@ -54,10 +56,10 @@ The 18 changed files from 1.0 to 1.0.2 route to four slices. Progression and gen
 
 Two-client coverage on 1.0.2
 
-- [Layer floor](../backlog/review/layer-generation-and-arrival.md) passed both arrival orders, 50% and 100% thresholds, departure, re-entry and native movement under both settings.
+- [Layer floor](../backlog/done/layer-generation-and-arrival.md) passed both arrival orders, 50% and 100% thresholds, departure, re-entry and native movement under both settings.
 - [Inventory](../backlog/done/remote-inventory-actions.md) passed edge centering, a single click per action, a carried bag, crafting exclusion, middle-entry removal, nested opening, teammate focus during trade and a Shift transfer with no space. Check tooltip-only rounding separately.
 - **Repair:** Verify a titanium sheet on a PEO in game. `ProstheticRepair_CommitsOnePatchAndItsNativeCost` covers the 1.9% and 2.15% remainders on opposite sides of the 2% cutoff in simulation.
-- **Generation:** `pod-team-wait` checks both cactus layouts and standing boxes when it reaches depth 2 or 3. [Layer generation and arrival](../backlog/review/layer-generation-and-arrival.md) also covers modifiers and a mid-layer mercenary save.
+- **Generation:** `pod-team-wait` checks both cactus layouts and standing boxes when it reaches depth 2 or 3. [Layer generation and arrival](../backlog/done/layer-generation-and-arrival.md) also covers modifiers and a mid-layer mercenary save.
 
 ## Persistence follow-up
 
@@ -391,7 +393,7 @@ The [runtime frame baseline](runtime-frame-baseline.md) records fullscreen measu
 
 ## Goal and development order
 
-1. Resolve [scanner activation and layer modifiers](../backlog/review/layer-generation-and-arrival.md) before native effects run. Preserve the generation inputs when saving mid-layer.
+1. [Scanner activation and layer modifiers](../backlog/done/layer-generation-and-arrival.md) resolve before native effects run. Mid-layer saves preserve the generation inputs.
 2. Trace the outstanding 1.0.2 routes above. Check every entry point for each confirmed defect, especially shared world writes, item custody and patient effects.
 3. Group [live checks](../backlog/README.md#review) by client count and roles. Retain [save continuity](../backlog/done/1.0-the-rejoined-member-keeps-its-own-id-for-a-seated-item.md) and [placement recovery](../backlog/done/1.0-the-restore-cancels-its-own-wait.md) in regression. Capture client phase timings if generation stalls.
 4. Audit Mod API ownership, command localisation and completion, native UI alignment and input. Fix reproducible defects and record any remaining verification gaps.

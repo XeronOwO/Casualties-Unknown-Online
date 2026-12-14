@@ -47,8 +47,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Review
 
-- [Layer generation and arrival](review/layer-generation-and-arrival.md) **High**. Check shared placement, modifiers and host floor choices.
-
 ### Future
 
 - [A teammate can feed you without asking](future/1.0-cross-player-item-use-has-no-consent.md) — **High** — the target is never asked; parked by the user.
@@ -79,6 +77,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Done
 
+- [Layer generation and arrival](done/layer-generation-and-arrival.md) **High**. Shared placement, modifiers, late arrival and host floor choices.
 - [Private chat](done/private-chat.md) **Medium**. Only the sender and the named recipient see the line.
 - [Battery charger slots](done/battery-charger-slots.md) **High**. The host binds each battery and awards the first gift once.
 - [Scrap eater payment](done/scrap-eater-payment.md) **High**. Each contribution consumes the exact item and advances the shared machine.

@@ -208,7 +208,7 @@ docs/backlog/done/1.0-remote-organic-amputation-native-parity.md | keep | index 
 docs/backlog/done/1.0-remote-loaded-flesh-rebuilder.md | keep | index | docs/backlog/README.md
 docs/backlog/README.md | keep | index | -
 docs/backlog/done/battery-charger-slots.md | keep | index | docs/backlog/README.md
-docs/backlog/review/layer-generation-and-arrival.md | keep | index | docs/backlog/README.md
+docs/backlog/done/layer-generation-and-arrival.md | keep | index | docs/backlog/README.md
 docs/backlog/done/remote-inventory-actions.md | keep | index | docs/backlog/README.md
 docs/backlog/done/scrap-eater-payment.md | keep | index | docs/backlog/README.md
 docs/backlog/resolved/check-architecture-performance.md | keep | index | docs/backlog/README.md

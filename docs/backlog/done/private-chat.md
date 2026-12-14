@@ -1,7 +1,7 @@
 # Private chat
 
 - Priority: Medium
-- Status: Review
+- Status: Done
 
 ## Design
 
@@ -54,5 +54,23 @@ guest completed the other guest's configured display name. The recipient left be
 place, and no echo, recall entry or public line appeared. The launcher reported a separate
 host exit timeout during cleanup. A process check found no remaining game client.
 
-Confirm Chinese text with IME.
-Check pointer hit areas and focus after scaling and closing the overlay.
+## Windows input and scale
+
+The following checks used game `26666273` and an isolated offline client. Each window returned to
+1280 by 720 before exit. In `coop-parity-20261215-i` on `0.1.0+cf5185b64386cf8f86a385d598c2fc4cc5d2da2e`,
+the Pinyin window opened near the top at y=30 while the input row occupied y=674 to 706.
+`coop-parity-20261215-j` on `0.1.0+8b2b969279492f4336c4bef24e9f493328d5144c` verified the candidate
+at the bottom edge of the row (y=529.5 at 960 by 540). Space committed `你` once. Clicks on either
+side moved the caret to 0 and 1 and the candidate anchor from x=33 to 45. The game stayed on its
+opening screen. On frame 118030 IMGUI closed the empty line and Update reopened it with the same key.
+
+`coop-parity-20261215-k` on `0.1.0+748b3de2c44bd30e350508ff56c5d4010d7e8bda` verified Return to open,
+Return to close at 75% scale, and restored input mode `Auto` with the game focused. Clicking the
+Chinese description completed `/hel` to `/help`. Return printed help once and left an empty prompt.
+Keypad Enter closed it. The game restored native input after both closes. No warnings or errors
+occurred during the input checks. These manual checks did not exercise Steam sign-in.
+
+On the same build `coop-parity-20261215-l` passed `console-completion` on two offline clients in
+8.5 s including 1.1 s setup after 47.6 s shared setup. The IME anchors matched the actual row bottoms
+at y=584.78 on both clients, with 14 px of clearance above native controls. Neither client logged
+warnings or errors in that case.

@@ -142,6 +142,7 @@ docs/backlog/done/partial-damage-delta-report-overlap.md | keep | attribution | 
 docs/backlog/done/patch-bridge-domain-ports.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/player-color-head-tags.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/player-list-polish.md | keep | attribution | docs/backlog/README.md
+docs/backlog/done/private-chat.md | keep | index | docs/backlog/README.md
 docs/backlog/done/projection-failure-auto-recovery.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/protocol-frame-validation.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/purge-machine-identifiers-from-history.md | keep | attribution | docs/backlog/README.md
@@ -208,7 +209,6 @@ docs/backlog/done/1.0-remote-loaded-flesh-rebuilder.md | keep | index | docs/bac
 docs/backlog/README.md | keep | index | -
 docs/backlog/done/battery-charger-slots.md | keep | index | docs/backlog/README.md
 docs/backlog/review/layer-generation-and-arrival.md | keep | index | docs/backlog/README.md
-docs/backlog/review/private-chat.md | keep | index | docs/backlog/README.md
 docs/backlog/done/remote-inventory-actions.md | keep | index | docs/backlog/README.md
 docs/backlog/done/scrap-eater-payment.md | keep | index | docs/backlog/README.md
 docs/backlog/resolved/check-architecture-performance.md | keep | index | docs/backlog/README.md

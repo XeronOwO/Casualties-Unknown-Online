@@ -48,7 +48,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 ### Review
 
 - [Layer generation and arrival](review/layer-generation-and-arrival.md) **High**. Check shared placement, modifiers and host floor choices.
-- [Private chat](review/private-chat.md) — **Medium** — only the sender and the named recipient see the line.
 
 ### Future
 
@@ -80,6 +79,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Done
 
+- [Private chat](done/private-chat.md) **Medium**. Only the sender and the named recipient see the line.
 - [Battery charger slots](done/battery-charger-slots.md) **High**. The host binds each battery and awards the first gift once.
 - [Scrap eater payment](done/scrap-eater-payment.md) **High**. Each contribution consumes the exact item and advances the shared machine.
 - [Remote inventory actions](done/remote-inventory-actions.md) **High**. Pour, combine, transfer and trade across two inventories.

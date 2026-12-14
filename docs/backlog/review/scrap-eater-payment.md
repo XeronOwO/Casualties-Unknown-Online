@@ -38,6 +38,13 @@ at completion and only the intended machine and door open. `overlay-sound` passe
 including 8.2 s setup with 0/0 on both. `eat-sound` passed in 7.5 s including 0.8 s setup
 with 1/0 on the host and 0/0 on the guest.
 
-Check for silence on rejoin or Continue. Save after the first payment and
+`coop-parity-20261214-f` on game `26666273`, CUO `0.1.0+8e421cf776c00232f5bc364b8496341b9f9a0f2f`,
+used 46.5 s shared setup. `scrap-eater` passed in 84.4 s including 45.6 s setup.
+Host and guest recorded 47/0 and 25/0 warnings/errors. Rejoining at 67% preserved one spent
+ID and a closed door. The host completed the payment. On the second machine, rejoining at
+100% preserved both spent IDs and the open door. Neither rejoin replayed the beep or affected
+the adjacent machine in the same cell.
+
+Check for silence on Continue. Save after the first payment at a generated machine and
 finish after loading. Race two pieces for the last 0.5: only one should leave
 its owner's inventory. A second machine in the same cell must stay unchanged.

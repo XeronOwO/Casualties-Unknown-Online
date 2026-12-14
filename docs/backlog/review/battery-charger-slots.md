@@ -36,12 +36,17 @@ one sound and one empty MP3. Only the guest kept the battery attached. The host 
 world copy just before its queued pickup deletion ran. `RemoteItemSceneOps.KillRemoteItem` now
 retires the IDs of the whole subtree immediately. Only object destruction waits for native Start.
 
-Check `BatteryChargerTests` and the native field contracts. Two-client evidence
-is still needed: insert depleted batteries as guest then host, compare both
-instance IDs, joint anchors and increasing charge, and try a third battery.
-Take the first out, rejoin and Continue. Only slot 1 should remain attached.
-Race for the last slot and verify the loser keeps its battery. Count exactly
-one MP3 for the first inserter and no new gifts or insert sounds on restore.
+`coop-parity-20261214-f` on game `26666273`, CUO `0.1.0+8e421cf776c00232f5bc364b8496341b9f9a0f2f`,
+used 46.5 s shared setup. `battery-charger` passed in 56.3 s including 25.7 s setup.
+Host and guest recorded 25/0 and 42/0 warnings/errors. Both attached guest battery `60736906653`
+and host battery `1447403978753` at the correct anchors and saw both charges increase. The host
+kept the third battery. Taking the first left the second in slot 1. After rejoin both saw that
+slot full, the same first battery and empty MP3 `1443109011457` carried by the returning guest,
+and no repeated sounds or gifts. `item-restings` passed in 6.9 s including 0.8 s setup with
+0/0 on both. `give-container-sound` passed in 9.9 s including 2.2 s setup with 4/0 and 0/0.
+
+Check Continue on a generated charger with only slot 1 attached. Race for the last slot and
+verify the loser keeps its battery. Count one MP3 and no new gifts or sounds on restore.
 Repeat with a full inventory and with the inserter disconnected before pickup:
 the same MP3 should remain on the ground. Also move the submitted battery to
 a bag before the commit arrives and check that the joint uses the same item.

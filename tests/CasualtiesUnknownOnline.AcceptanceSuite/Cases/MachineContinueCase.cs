@@ -16,6 +16,11 @@ internal sealed class MachineContinueCase() : SharedMachineCase("rechargingstati
 		Require(Flag(started, "ok"), "could not descend to medical buildings " + started);
 		var sites = await LocateAsync();
 		await GroundAsync("generated ground");
+		var supports = await BothAsync(context, "supports", "support-drop", SupportArgs("find", "0", "0", "0"), (_, _) => true, token);
+		var shared = Cells(supports[0]).Intersect(Cells(supports[1])).Take(2).ToArray();
+		Require(shared.Length == 2, "need two common generated support cells");
+		var hostDrop = await BreakSupportAsync(shared[0], "0.3125", guest: false);
+		var guestDrop = await BreakSupportAsync(shared[1], "0.6875", guest: true);
 		var charger = new Station(Text(sites[0], "chargerX"), Text(sites[0], "chargerY"));
 		var eater = new Station(Text(sites[0], "eaterX"), Text(sites[0], "eaterY"), "scrapeater");
 		var baseline = "";
@@ -54,6 +59,8 @@ internal sealed class MachineContinueCase() : SharedMachineCase("rechargingstati
 		context.Note(await SaveContinueCycle.ContinueWithMemberAtMenuAsync(context, token));
 		context.Note(await context.Session.EnsureMemberAsync(token));
 		sites = await LocateAsync();
+		await CheckDropAsync(shared[0], "0.3125", hostDrop);
+		await CheckDropAsync(shared[1], "0.6875", guestDrop);
 		await GroundAsync("ground after Continue", ground);
 		try
 		{
@@ -72,6 +79,38 @@ internal sealed class MachineContinueCase() : SharedMachineCase("rechargingstati
 		}
 
 		Task<JsonElement[]> LocateAsync() => BothAsync(context, "medical building", "machine-sites", [], (_, _) => true, token, 65);
+		static IEnumerable<string> Cells(JsonElement state) => state.GetProperty("cells").EnumerateArray().Select(c => c.GetString()!).Where(c => c.Length > 0);
+		static (string, string)[] SupportArgs(string mode, string x, string y, string condition) => [("mode", mode), ("x", x), ("y", y), ("condition", condition)];
+
+		async Task<string> BreakSupportAsync(string support, string condition, bool guest)
+		{
+			var cell = support.Split(',');
+			await BothAsync(context, "arm " + support, "support-drop", SupportArgs("arm", cell[0], cell[1], condition),
+				(s, _) => Flag(s, "standing") && Text(s, "copies") == "0", token);
+			await DamageAsync(!guest, "1");
+			await BothAsync(context, "partial " + support, "support-drop", SupportArgs("read", cell[0], cell[1], condition),
+				(s, _) => Flag(s, "standing") && Flag(s, "damaged") && Text(s, "buildings") == "1" && Text(s, "copies") == "0", token);
+			await DamageAsync(guest, "1000");
+			return await CheckDropAsync(support, condition, null);
+
+			async Task DamageAsync(bool member, string damage)
+			{
+				(string, string)[] args = [("x", cell[0]), ("y", cell[1]), ("dmg", damage)];
+				var hit = member ? await context.MemberRecipeAsync("block-break-at", token, args) : await context.RecipeAsync("block-break-at", token, args);
+				Require(Flag(hit, "ok"), "support damage " + hit);
+			}
+		}
+
+		async Task<string> CheckDropAsync(string support, string condition, string? expected)
+		{
+			var cell = support.Split(',');
+			var pair = await BothAsync(context, (expected == null ? "broken " : "restored ") + support, "support-drop", SupportArgs("read", cell[0], cell[1], condition),
+				(s, _) => !Flag(s, "standing") && Text(s, "buildings") == "0" && Text(s, "copies") == "1" && Text(s, "id") != "0"
+					&& (expected == null || Text(s, "id") == expected), token);
+			Require(Text(pair[0], "id") == Text(pair[1], "id"), "support loss produced different drops " + support);
+			return Text(pair[0], "id");
+		}
+
 		async Task<string> GroundAsync(string step, string? expected = null)
 		{
 			var pair = await BothAsync(context, step, "ground-census", [], (s, _) => s.GetProperty("count").GetInt32() > 0

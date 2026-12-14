@@ -119,15 +119,10 @@ internal sealed class BlockBreakRemoteApply(
 						return;
 					}
 
-					// The support loss is marked BEFORE the drops are judged, because
-					// the entities that lose a support block here are destroyed by
-					// their own next Update: this call is the host's only chance to
-					// read their drop tables. On the recorded shapes it finds them
-					// already marked and captures nothing (the air write took their
-					// rows); on the standing shape no air write ever landed here, so
-					// this mark is what captures them.
-					var liveBuildingRows = _buildingEntities.MarkSupportLossRemote(cell);
-					var buildingRows = recordedBuildingRows.Count > 0 ? recordedBuildingRows : liveBuildingRows;
+					// A lost air write still has its buildings here. Capture their tables before SetBlock
+					// can invoke CheckSeating. A repeated report must keep its original bounds.
+					var buildingRows = verdict == Verdict.LostAirWrite
+						? _buildingEntities.MarkSupportLossRemote(cell) : recordedBuildingRows;
 					_arbitration.RecordAccepted(sender, cell.x, cell.y, Time.unscaledTime, destroyedBlock, buildingRows);
 					AcceptBreak(
 						sender, cell, dmg, metalBonus,
@@ -177,7 +172,6 @@ internal sealed class BlockBreakRemoteApply(
 				_world.BlockReports.AnswerBreakDrops(cell.x, cell.y, drops, buildingDrops);
 			}
 
-			_buildingEntities.MarkSupportLossRemote(cell);
 			if (blockIsAir)
 			{
 				if (drops is { Count: > 0 })
@@ -194,6 +188,10 @@ internal sealed class BlockBreakRemoteApply(
 			}
 
 			world.DamageBlock(cell, dmg, true, metalBonus, true);
+			if (world.GetBlock(cell) == 0)
+			{
+				_buildingEntities.MarkSupportLossRemote(cell);
+			}
 			if (drops is { Count: > 0 })
 			{
 				_items.FireBlockDropsReceived(sender, drops);

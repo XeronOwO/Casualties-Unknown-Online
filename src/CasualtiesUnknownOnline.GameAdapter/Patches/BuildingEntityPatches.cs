@@ -43,10 +43,17 @@ internal static class BuildingEntityCheckDamagePatch
 		// The release calls CheckDamage synchronously from the health setter.
 		PatchBridge.Impl?.OnBuildingEntityDestroyed(__instance);
 		TrapBuildingHealthScope.MarkDyingCopy(__instance);
-		if (__instance.GetComponent<RemoteEntityDeath>() != null) // Unity object — ==
+		// SetBlock invokes CheckSeating via ChunkUpdated before it returns. A marker added by the
+		// caller after the write can only cover a later OnBecameVisible, never this synchronous death.
+		var replayedSupportLoss = __instance.requireGround && CallContext.IsReplayedRemoteFact
+			&& WorldGeneration.world != null && WorldGeneration.world.GetBlock(__instance.blockPlacedOn) == 0;
+		if (replayedSupportLoss || __instance.GetComponent<RemoteEntityDeath>() != null) // Unity object — ==
 		{
 			DeathStarted(__instance) = true;
-			ReplayDestructionVisuals(__instance);
+			if (!CallContext.IsWithin(CallContext.Origin.BlockSnapshot))
+			{
+				ReplayDestructionVisuals(__instance);
+			}
 			Object.Destroy(__instance.gameObject);
 			return false;
 		}

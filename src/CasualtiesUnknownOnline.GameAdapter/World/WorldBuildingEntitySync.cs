@@ -383,11 +383,8 @@ internal sealed class WorldBuildingEntitySync(
 	/// building-death drops ride that side's <see cref="BlockDamagedMsg"/>.
 	/// <para>
 	/// The RETURN is what lets the HOST bound those reported drops. The table is
-	/// per-prefab Inspector data on a live component and the entity is destroyed by
-	/// its own next <c>Update</c>, so this call — made while the entity still
-	/// exists, from whichever path first learns the support block is gone — is the
-	/// capture point; the caller records what it returns beside the break it belongs
-	/// to.
+	/// per-prefab Inspector data on a live component. Capture before SetBlock invokes
+	/// CheckSeating. A marker also covers buildings that check on becoming visible.
 	/// </para>
 	/// <para>
 	/// The table is read for EVERY building standing on the cell, marked or not, and

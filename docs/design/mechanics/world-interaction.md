@@ -89,6 +89,12 @@ snapshots retain that entry on a surviving block, including its position in the 
   "the report must lie inside the destroyed thing's own table", the rule is one-sided ("a MISSING drop is the reporter's own
   loss and is never refused, while an ADDED one is the injection this exists to stop"), and both message shapes — a block
   break's drops and the building-death drops that ride the same report — go through one rule rather than two matchers.
+- **Support loss belongs to the side that broke the block.** In 1.0.2, `WorldGeneration.SetBlock` invokes
+  `ChunkUpdated` synchronously (`WorldGeneration.cs:774-779,1583-1599,1757-1761`). Its `CheckSeating` callback
+  sets health to zero and rolls drops before the write returns (`BuildingEntity.cs:16-22,80-155,183-189`).
+  The host reads the supported buildings' drop tables before applying a reported air write. A live replay
+  shows the break once. A block snapshot restores the result silently. Partial damage leaves future local
+  drops eligible. The `machine-continue` case compares ground identities before and after restoring the layer.
 - **The world-entity table is four facts, not one.** `src/CasualtiesUnknownOnline.GameState/Domains/WorldEntities/WorldEntityState.cs`
   is an immutable snapshot of four lists — trap consumptions, building-entity health, opened entities and trap states — and a
   trap's one-shot consumption is the shape `TrapConsumptionFact` (position, an opaque kind, kind-specific `Extra`, and the

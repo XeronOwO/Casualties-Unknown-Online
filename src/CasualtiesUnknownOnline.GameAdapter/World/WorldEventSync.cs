@@ -351,19 +351,14 @@ internal sealed partial class WorldEventSync(
 					return;
 				}
 
+				// CheckSeating can destroy the supported building during the write itself.
+				var buildingRows = block == 0 ? _buildingEntities.MarkSupportLossRemote(pos) : [];
 				RemoteBlockWrite.Apply(WorldGeneration.world, pos, block, playerBreak, _log);
 				_blockBreaks.ForgetBlockDamageAccounting(pos);
 				_world.ReportBlockState(x, y, block); // the mutation is a world difference too
 				_world.BroadcastBlockPlaced(0, x, y, block, playerBreak); // everyone, the reporter included — the echo is its acknowledgement (same-value SetBlock is idempotent); the break claim rides the relay so peers downstream present it too
 				if (block == 0)
 				{
-					// A player break (its BlockDamaged report follows) — or a
-					// quake/environment write (expires unused in BlockBreakSync).
-					// The dying buildings' own drop tables are read HERE: those
-					// entities are destroyed by their own next Update, so this is the
-					// only moment their tables exist. They ride the same record as the
-					// destroyed block, which is what later judges the report's drops.
-					var buildingRows = _buildingEntities.MarkSupportLossRemote(pos);
 					_blockBreaks.OnBlockAirWrite(pos);
 					_blockBreaks.OnRemoteAirWriteApplied(sender, pos, standingBlock, buildingRows);
 				}

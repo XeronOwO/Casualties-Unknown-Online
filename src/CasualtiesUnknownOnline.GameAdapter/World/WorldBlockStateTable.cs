@@ -43,19 +43,19 @@ internal static class WorldBlockStateTable
 
 		var written = 0;
 		using (CallContext.Enter(CallContext.Origin.RemoteApply))
+		using (CallContext.Enter(CallContext.Origin.BlockSnapshot))
 		{
 			var thrown = ContainedRowLoop.RunContained(
 				blocks,
 				block =>
 				{
 					var pos = new Vector2Int(block.X, block.Y);
-					var changed = world.GetBlock(pos) != block.Block;
-					world.SetBlock(pos, block.Block);
-					if (!changed)
+					if (world.GetBlock(pos) == block.Block)
 					{
-						return; // already the row's value: not a write, so it is not counted as one
+						return; // Even same-value writes would invoke every CheckSeating listener in the chunk.
 					}
 
+					world.SetBlock(pos, block.Block);
 					if (block.Block == 0)
 					{
 						// A direct SetBlock(0) leaves the game's own BlockDamage entry

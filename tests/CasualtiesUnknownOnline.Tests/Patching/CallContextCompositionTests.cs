@@ -59,6 +59,24 @@ public class CallContextCompositionTests
 			+ "(ticket container-move-snapshot-only-sync).");
 
 	[Fact]
+	public void BlockSnapshot_IsAReplayOnlyForTheDurationOfTheWrite()
+	{
+		var replay = RequireReplayQuery();
+		var within = RequireIsWithin();
+		using (EnterScope("RemoteApply"))
+		{
+			using (EnterScope("BlockSnapshot"))
+			{
+				Assert.True((bool)replay.GetValue(null)!);
+				Assert.True((bool)within.Invoke(null, [OriginValue("BlockSnapshot")])!);
+			}
+			Assert.False((bool)within.Invoke(null, [OriginValue("BlockSnapshot")])!);
+			Assert.True((bool)replay.GetValue(null)!);
+		}
+		Assert.False((bool)replay.GetValue(null)!);
+	}
+
+	[Fact]
 	public void Current_StillAnswersTheInnermostOrigin()
 	{
 		using (EnterScope("RemoteApply"))

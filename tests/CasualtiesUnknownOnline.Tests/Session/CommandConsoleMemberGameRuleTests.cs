@@ -121,6 +121,15 @@ public class CommandConsoleMemberGameRuleTests
 	}
 
 	[Fact]
+	public void ClosedSwitchNamesTheCommandInTheMembersLanguage()
+	{
+		var (host, guest, _, _, _) = CreateSession(switchOpen: false, grant: true, guestLanguage: "zh");
+		var requests = RecordRequests(host);
+		Assert.Equal("房主未开放作弊指令，成员无法使用 /gamerule。", Run(guest, "/gamerule remote_backpack_access allow"));
+		Assert.DoesNotContain(NetMsg.HostRuleChangeRequest, requests);
+	}
+
+	[Fact]
 	public void Member_WhenTheAnnouncedSwitchIsClosed_IsRefusedLocallyWithoutARequest()
 	{
 		var (host, guest, hostEditor, _, _) = CreateSession(switchOpen: false, grant: true);
@@ -129,7 +138,7 @@ public class CommandConsoleMemberGameRuleTests
 		var answer = Run(guest, "/gamerule remote_backpack_access unconscious_or_dead");
 
 		Assert.Contains("Refused locally", answer);
-		Assert.Contains("AllowMemberCheatVerbs", answer);
+		Assert.Contains("cannot use /gamerule", answer);
 		Assert.DoesNotContain(NetMsg.HostRuleChangeRequest, requests);
 		Assert.Empty(hostEditor.Applied);
 	}

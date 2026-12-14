@@ -31,8 +31,14 @@ rejoin were silent. Revocation closed the picker and backpack without spending. 
 kept their identities, contents, fill levels and weights after rejoin. The dial remained readable
 in `guest-093`. The case took 65.8 s including 27.4 s setup after 37.2 s shared setup.
 Host and guest logged 33/0 and 19/0 warnings/errors. Both inventory projections converged.
-The guest log also showed four extra starting supplies after restoring one bottle. Compare the
-entire inventory on rejoin. Check two bottles in one shared bag separately.
+The guest log also showed four extra starting supplies after restoring one bottle.
+
+`coop-parity-20261214-k` on game `26666273`, CUO `0.1.0+0beaead27b3b9a02d8413ebb9fa379f6f186ec2d`,
+used 45.9 s shared setup. `starting-supplies` passed in 4.3 s including 0.8 s setup, both logs 0/0.
+The guest had four native items in slots 1, 3, 4 and 5. `remote-liquid` passed in 71.7 s including
+29.7 s setup, host 29/0 and guest 18/0. The guest's entire inventory before and after reconnect
+was bottle `28922442112` in slot 0 with 187.5 mL water and 62.5 mL milk. Both clients retained
+the same source and receiver. Check two bottles in one shared bag separately.
 
 `CrossPlayerPairTests`, `CrossPlayerBatteryTests` and `ContainerChildTransferTests` cover both
 directions in simulation. In game, insert a starred cell, unload it with a tool and reinsert it.

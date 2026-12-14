@@ -79,9 +79,23 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 			var side = member ? "guest" : "host";
 			try
 			{
-				var menu = await context.Session.ActionAsync(url, "console-ui", cancellationToken, ("-Text", "/hel"));
+				var rule = !member && names.Contains("gamerule");
+				var menu = await context.Session.ActionAsync(url, "console-ui", cancellationToken, ("-Text", rule ? "/gamerule remote_backpack_access " : "/hel"));
 				Require(Boolean(menu, "opened"), side + " did not open the command prompt");
 				await CheckLayoutAsync("read", "console");
+				if (rule)
+				{
+					Require(StringValue(menu, "suggestionList").Split('|').Contains("unconscious_or_dead"),
+						"the rule menu lost its command tokens: " + Raw(menu));
+					await context.Session.ActionAsync(url, "console-ui", cancellationToken, ("-Text", "/gamerule remote_backpack_access un"));
+					var accepted = await context.Session.ActionAsync(url, "console-accept", cancellationToken);
+					Require(StringValue(accepted, "input").TrimEnd() == "/gamerule remote_backpack_access unconscious_or_dead",
+						"the rule menu did not insert the canonical value: " + Raw(accepted));
+					lock (context.Readings)
+					{
+						context.Read("rule completion", accepted);
+					}
+				}
 			}
 			finally
 			{

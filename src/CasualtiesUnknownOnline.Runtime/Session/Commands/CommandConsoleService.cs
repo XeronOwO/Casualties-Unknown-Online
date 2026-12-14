@@ -463,9 +463,8 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		if (!_hostRuleValues.AllowMemberCheatVerbs)
 		{
 			return ConsoleAnswer.Refused(
-				"Refused: the host's cheat switch is off, so no member may run a cheat verb. Nothing was done here.",
-				"cheat.refused.switch_closed",
-				HostRuleId.AllowMemberCheatVerbs.ToString());
+				$"The host's cheat switch is off, so members cannot use /{command}.",
+				"cheat.refused.switch_closed", command);
 		}
 
 		return _cheatRoster.IsGranted(member)

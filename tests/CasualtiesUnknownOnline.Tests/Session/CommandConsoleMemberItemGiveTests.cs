@@ -113,7 +113,7 @@ public class CommandConsoleMemberItemGiveTests
 		var answer = Run(guest, "/give @a[name=1001] bandage");
 
 		Assert.Contains("Refused locally", answer);
-		Assert.Contains("AllowMemberCheatVerbs", answer);
+		Assert.Contains("cannot use /give", answer);
 		Assert.Empty(creation.Created);
 		Assert.Empty(Characters(host).GetHostCharacterData()?.Items ?? []);
 	}

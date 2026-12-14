@@ -1,5 +1,7 @@
 using System;
+using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
+using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 
 namespace CasualtiesUnknownOnline;
 
@@ -38,14 +40,31 @@ internal static class CommandSuggestionHintText
 		CommandSuggestionHint.JsonTemplate => ctx.T("console.suggest.json_template"),
 		CommandSuggestionHint.SummonPosition => ctx.T("console.suggest.summon_position"),
 		CommandSuggestionHint.BodySlot => ctx.T("console.suggest.body_slot"),
-		CommandSuggestionHint.GamemodeValue => ctx.T("console.suggest.gamemode_value"),
-		CommandSuggestionHint.HostRuleCurrent => ctx.F("console.suggest.rule_current", suggestion.Args[0] ?? string.Empty),
-		CommandSuggestionHint.HostRuleValue => ctx.F("console.suggest.rule_value", suggestion.Args[0] ?? string.Empty),
+		CommandSuggestionHint.GamemodeValue => suggestion.Text switch
+		{
+			"survivor" => ctx.T("console.suggest.gamemode_survivor"),
+			"spectator" => ctx.T("console.suggest.gamemode_spectator"),
+			_ => null,
+		},
+		CommandSuggestionHint.HostRuleCurrent or CommandSuggestionHint.HostRuleValue => Rule(ctx, suggestion),
 		CommandSuggestionHint.ResourceLocation => ResourceLocation(ctx, suggestion),
 		CommandSuggestionHint.ItemState => ctx.T("console.suggest.item_state"),
 		CommandSuggestionHint.KeyedText => Keyed(ctx, suggestion),
 		_ => null,
 	};
+
+	private static string? Rule(OnlineUiContext ctx, CommandSuggestion suggestion)
+	{
+		var current = suggestion.Hint == CommandSuggestionHint.HostRuleCurrent;
+		if (suggestion.Args is not [string other] || HostRuleCensus.Find(current ? suggestion.Text : other) is not { } row)
+		{
+			return null;
+		}
+
+		var label = ctx.T(row.LabelKey);
+		var value = OnlineUiHostRules.ValueLabel(ctx.Localization, row, current ? other : suggestion.Text);
+		return current ? ctx.F("console.suggest.rule_current", label, value) : ctx.F("console.suggest.rule_value", label, value);
+	}
 
 	/// <summary>
 	/// A content-id candidate's row: the reader's own name for the content, and what kind it is (`cu:waterbottle` + "bottled water (item)"). The id itself is the

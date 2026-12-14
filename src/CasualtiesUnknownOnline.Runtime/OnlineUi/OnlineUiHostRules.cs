@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Configuration;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 
 namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
@@ -34,6 +35,20 @@ public static class OnlineUiHostRules
 	private static readonly IReadOnlyList<Group> MemberGroups = GroupRows(HostRuleCensus.MemberRows);
 
 	public static IReadOnlyList<Group> Groups(bool isHost) => isHost ? HostGroups : MemberGroups;
+
+	/// <summary>Admin and command hints share labels. The editor always keeps the original token.</summary>
+	public static string ValueLabel(ILocalizationService language, HostRuleCensus.Row row, string value) => (row.Kind, value) switch
+	{
+		(HostRuleKind.Boolean, "true") => language.T("admin.rule_enabled"),
+		(HostRuleKind.Boolean, "false") => language.T("admin.rule_disabled"),
+		(HostRuleKind.Access, "allow") => language.T("admin.access_allow"),
+		(HostRuleKind.Access, "unconscious_or_dead") => language.T("admin.access_unconscious_or_dead"),
+		(HostRuleKind.Access, "deny") => language.T("admin.access_deny"),
+		(HostRuleKind.Parity, "allow") => language.T("admin.parity_allow"),
+		(HostRuleKind.Parity, "warn") => language.T("admin.parity_warn"),
+		(HostRuleKind.Parity, "require") => language.T("admin.parity_require"),
+		_ => value,
+	};
 
 	internal static IReadOnlyList<Group> GroupRows(IEnumerable<HostRuleCensus.Row> rows) =>
 		[.. rows.GroupBy(row => Category(row.Id)).OrderBy(group => group.Key.Order)

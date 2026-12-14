@@ -69,7 +69,7 @@ public class CommandConsoleMemberHealResetTests
 		var answer = Run(guest, "/heal @a[name=1001]");
 
 		Assert.Contains("Refused locally", answer);
-		Assert.Contains("AllowMemberCheatVerbs", answer);
+		Assert.Contains("cannot use /heal", answer);
 		Assert.Equal(0, reset.Resets);
 		Assert.DoesNotContain(NetMsg.HealResetRequest, requests);
 	}

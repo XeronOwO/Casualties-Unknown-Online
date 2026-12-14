@@ -156,9 +156,8 @@ internal sealed class CheatVerbGate(
 			return new Verdict(
 				Ground.SwitchClosed,
 				ConsoleAnswer.Refused(
-					$"Refused locally: the host's cheat switch ({HostRuleId.AllowMemberCheatVerbs}) is off, so no member may run a cheat verb (the host announces its rules to this client). Nothing was done here.",
-					"cheat.refused.switch_closed",
-					HostRuleId.AllowMemberCheatVerbs.ToString()));
+					$"Refused locally. The host's cheat switch is off, so members cannot use /{verb}.",
+					"cheat.refused.switch_closed", verb));
 		}
 
 		if (_announced.Refuses(_session.LocalSteamId))

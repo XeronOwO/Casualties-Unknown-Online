@@ -111,7 +111,7 @@ public class CommandConsoleMemberItemDataTests
 		Pump(host, guest);
 
 		Assert.Contains("Refused locally", answer);
-		Assert.Contains("AllowMemberCheatVerbs", answer);
+		Assert.Contains("cannot use /data", answer);
 		Assert.Equal(0.5f, local.Held(Backpack)!.Condition);
 		Assert.Equal(0.5f, Kernel(host).FindItem(Backpack)!.Value.Data.Condition);
 		Assert.Empty(RefusalLines(guest));

@@ -115,7 +115,7 @@ public class CommandConsoleMemberWorldSummonTests
 		var answer = Run(guest, "/summon beartrap player");
 
 		Assert.Contains("Refused locally", answer);
-		Assert.Contains("AllowMemberCheatVerbs", answer);
+		Assert.Contains("cannot use /summon", answer);
 		Assert.DoesNotContain(NetMsg.WorldSummonRequest, requests);
 		Assert.Null(summons.Member.LastAnchor); // the gate ran before any scene work
 		Assert.Equal(0, Registry(host).Count);

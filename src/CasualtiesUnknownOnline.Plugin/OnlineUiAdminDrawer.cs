@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
@@ -122,9 +123,9 @@ internal static class OnlineUiAdminDrawer
 			case HostRuleKind.Parity:
 			case HostRuleKind.Access:
 				var choices = HostRuleValueText.Choices(row);
-				var parity = row.Kind == HostRuleKind.Parity;
-				page.Dropdown(key, label, parity ? ParityLabels(ctx) : AccessLabels(ctx),
-					parity ? (int)current.Parity(row.Id) : (int)current.Access(row.Id),
+				var labels = choices.Select(value => OnlineUiHostRules.ValueLabel(ctx.Localization, row, value)).ToArray();
+				page.Dropdown(key, label, labels,
+					row.Kind == HostRuleKind.Parity ? (int)current.Parity(row.Id) : (int)current.Access(row.Id),
 					index =>
 					{
 						if (index >= 0 && index < choices.Count)
@@ -138,24 +139,20 @@ internal static class OnlineUiAdminDrawer
 		}
 	}
 
-	private static string ReadOnlyValue(OnlineUiContext ctx, HostRuleSet set, HostRuleCensus.Row row) => row.Kind switch
+	private static string ReadOnlyValue(OnlineUiContext ctx, HostRuleSet set, HostRuleCensus.Row row)
 	{
-		HostRuleKind.Number => OnlineUiHostRules.NumberText(row, set.Number(row.Id)),
-		HostRuleKind.Parity => ParityLabels(ctx)[(int)set.Parity(row.Id)],
-		HostRuleKind.Access => AccessLabels(ctx)[(int)set.Access(row.Id)],
-		_ => TwoTone(ctx, set.Boolean(row.Id)),
-	};
+		if (row.Kind == HostRuleKind.Number)
+		{
+			return OnlineUiHostRules.NumberText(row, set.Number(row.Id));
+		}
 
-	private static string TwoTone(OnlineUiContext ctx, bool value)
-	{
-		var text = ctx.T(value ? "admin.rule_enabled" : "admin.rule_disabled");
-		var color = value ? OnlineUiTheme.Positive : OnlineUiTheme.Muted;
+		var text = OnlineUiHostRules.ValueLabel(ctx.Localization, row, HostRuleValueText.Describe(set, row));
+		if (row.Kind != HostRuleKind.Boolean)
+		{
+			return text;
+		}
+
+		var color = set.Boolean(row.Id) ? OnlineUiTheme.Positive : OnlineUiTheme.Muted;
 		return $"<color=#{ColorUtility.ToHtmlStringRGBA(color)}>{text}</color>";
 	}
-
-	private static string[] ParityLabels(OnlineUiContext ctx) =>
-		[ctx.T("admin.parity_allow"), ctx.T("admin.parity_warn"), ctx.T("admin.parity_require")];
-
-	private static string[] AccessLabels(OnlineUiContext ctx) =>
-		[ctx.T("admin.access_allow"), ctx.T("admin.access_unconscious_or_dead"), ctx.T("admin.access_deny")];
 }

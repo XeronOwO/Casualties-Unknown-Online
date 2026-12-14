@@ -30,15 +30,13 @@ Selectors name players: `@a` every player including the executor, `@s` the execu
 random, `@e` the player-entity alias; each takes bracket filters (`type`, `name`, `distance`, `limit`, `sort`). A
 selector that matches several players where one is required refuses and names the count.
 
-Two rules about how the code says it, both worth stating because the design and the current build differ on one of them:
+`CommandSelectorResolver` filters eligible players before selection, then applies sorting and the limit. An unknown
+filter key fails parsing. `/heal @a` includes the executor. `@p` can select the executor at distance zero, while
+`@p[distance=1..]` selects the nearest player at least one unit away.
 
-- **A filter's unknown key fails the parse rather than widening.** `CommandSelectorFilter` records it: "unknown keys fail the
-  parse so a typo does not silently expand to everyone" — the same fail-closed rule the host rules follow.
-- **The current build's selector resolver targets remote peers, and the design does not.** `CommandSelectorResolver` says
-  "`@s` selects the local body; the other selectors target remote peers because the co-op interaction commands act on the
-  player you are helping", which is why `/heal @a` skips the player who runs it. The design above is Minecraft's meaning
-  (with the executor included); the difference is the open ticket `../../backlog/todo/selectors-exclude-the-executor.md`, and
-  it is recorded rather than re-decided here.
+Mod commands use `ICommandInvocation.ResolvePlayers` with `ModPermission.ReadGameState`. In a `HostRelayed`
+command the requesting member remains the executor for `@s` and the origin for distance checks. An absent
+requester, missing permission, invalid selector or empty match returns no IDs.
 
 **One data language.** An item's own state is written as SNBT text, and the two commands that speak it are `/data` and
 `/give` — the ticket's own summary is that "the language and the two commands that speak it" landed together, judged on the
@@ -151,8 +149,9 @@ The answer appears in the console history as one line; a refusal names the rule 
 
 Decisions 228 (the console is the only command surface), 263 (host rules), 264 (`/data`'s data language), 269
 (`/gamerule`'s shape), and root rule 17 (Minecraft's current template). Accepted:
-`../../backlog/done/in-game-command-console-interactive.md`, `done/remote-backpack-access-policy.md`. Open:
-`../../backlog/todo/selectors-exclude-the-executor.md`.
+[Interactive console](../../backlog/done/in-game-command-console-interactive.md),
+[backpack policy](../../backlog/done/remote-backpack-access-policy.md) and
+[selector scope](../../backlog/done/selectors-exclude-the-executor.md).
 
 ## Gaps
 

@@ -113,6 +113,13 @@ come back where they were when the cut was taken.
   digest links the two keys even when the display names differ. A matching installation
   still needs its original config identity. Older records without a digest can match
   through the legacy unambiguous display-name rule.
+- **The inventory follows the character claim.** Before kernel restore, `WorldCharacterClaimPlan.BindInventory`
+  walks each saved inventory tree and binds its `Carried` and `Contained` rows by item instance ID to the
+  present claimant. Parent IDs, revisions and item data survive. Replacing an old actor ID everywhere could
+  move unrelated items when a peer ID is reused. Rows without a unique present claimant stay out of the live
+  checkpoint. Unclaimed characters retain their reserved item IDs for late entry. The
+  [Steam round trip](../../backlog/done/1.0-transport-handover-identity.md#steam-and-ip-on-build-27388784)
+  checks both players through two successive saves.
 - **A member pulled back into a restored world receives its character BEFORE the entry instruction.** The continue binds the
   archive's characters to the present peers (`WorldRestoreApplier.cs:342-343`), and the entry instruction is what starts a
   following member's regeneration; that member's fresh body reports the starting supplies within a second, and the report

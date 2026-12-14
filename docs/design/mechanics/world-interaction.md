@@ -35,6 +35,9 @@ snapshots retain that entry on a surviving block, including its position in the 
 - A late joiner receives the host's cells IN THE GAME'S ORDER, not a dictionary's: the earlier snapshot's order "was not the
   game's order at all", and a receiver that applied rows until its own cap refused them held "a different set from the
   host's newest-128 in almost every case".
+- **Cactus contact follows the game's cooldown.** The adapter excludes remote render bodies before native
+  collision handling. A drop in cactus health triggers one silent building damage report for the observed
+  loss and one sound event. Continued contact during the cooldown produces neither.
 - **A trap has five phases, and the kernel records the TRANSITIONS rather than owning the mechanism.**
   `src/CasualtiesUnknownOnline.GameState/Domains/WorldEntities/TrapPhase.cs` declares `Armed = 1`, `Warning = 2`,
   `Triggered = 3`, `Cooldown = 4`, `Disabled = 5`, and its own summary says "the kernel records observed transitions; the game

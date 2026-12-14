@@ -10,7 +10,7 @@ namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 /// the host-side drops — and relays), host → guest as a broadcast relay (the
 /// source excluded — it already applied locally). The same channel also
 /// carries damage sources that must NOT replay the per-entity hitSound (cactus
-/// self-damage from CactusScript.OnCollisionEnter2D — the trigger side plays
+/// self-damage from CactusScript.OnCollisionStay2D — the trigger side plays
 /// only the player-local gore sound); <see cref="PlayHitSound"/> keeps that
 /// distinction explicit instead of burying it in receiver-side component
 /// checks. <see cref="PlayHitFlash"/> marks the one-shot red HitFlash that

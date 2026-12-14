@@ -54,6 +54,7 @@ if ($GameDir -match "sandbox") {
     exit 1
 }
 
+Assert-CuoGameAssembly $GameDir
 $gameProc = Get-Process -Name CasualtiesUnknown -ErrorAction SilentlyContinue
 if ($gameProc) {
     Write-Error "The game is running (PID $($gameProc.Id -join ', ')). Close it before deploying."

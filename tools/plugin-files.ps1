@@ -11,6 +11,17 @@ function Get-CuoRequiredFile([string]$Directory, [string]$Name) {
     (Get-Item -LiteralPath $path).FullName
 }
 
+function Assert-CuoGameAssembly([string]$GameDir) {
+    $references = Join-Path (Split-Path -Parent $PSScriptRoot) 'references'
+    $reference = Get-CuoRequiredFile $references 'Assembly-CSharp.dll'
+    $installed = Get-CuoRequiredFile $GameDir 'CasualtiesUnknown_Data\Managed\Assembly-CSharp.dll'
+    $expected = (Get-FileHash -LiteralPath $reference -Algorithm SHA256).Hash
+    $actual = (Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash
+    if ($actual -ne $expected) {
+        throw "Game assembly mismatch. Installed SHA-256 $actual, reference $expected. Follow docs/development/game-update-runbook.md before deploying."
+    }
+}
+
 function Get-CuoPluginFiles {
     param([string]$Configuration = 'Debug', [string]$PluginOut, [switch]$Acceptance)
 

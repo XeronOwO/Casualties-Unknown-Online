@@ -11,6 +11,9 @@ and it references none, so it can never become a plugin runtime dependency.
 
 ## 0. Before you start
 
+Deployment, verification and live acceptance compare `Assembly-CSharp.dll` to `references/` by SHA-256.
+The launcher also checks each selected sandbox's shadow copy when one exists.
+
 - **Keep the previous build's DLLs.** Snapshot it before `references/` is
   overwritten — the previous side cannot be reconstructed afterwards.
 - Refresh `references/` with the new build's DLLs (`references/README.md`

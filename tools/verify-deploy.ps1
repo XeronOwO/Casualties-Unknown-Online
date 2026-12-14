@@ -52,6 +52,7 @@ function Assert-InstalledFiles([string]$Directory, [hashtable]$Expected) {
     Write-Host "Verified $($installed.Count) DLL(s) in $Directory"
 }
 
+Assert-CuoGameAssembly $GameDir
 $deployDir = Join-Path $GameDir 'BepInEx\plugins\CasualtiesUnknownOnline'
 $pluginDll = Get-CuoRequiredFile $deployDir 'CasualtiesUnknownOnline.dll'
 $acceptance = -not $Packed -and (Test-Path -LiteralPath (Join-Path $deployDir 'CasualtiesUnknownOnline.Acceptance.dll') -PathType Leaf)

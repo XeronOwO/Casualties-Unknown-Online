@@ -129,9 +129,12 @@ internal static class PreflightCommand
 				missing.Add("BepInEx");
 			}
 
+			var gameIssue = GameAssemblyIssue(repoRoot, gameDir);
 			results.Add(missing.Count > 0
 				? new Row("game", "missing", "game-dir is missing " + string.Join(", ", missing))
-				: new Row("game", "present", "game install, doorstop and BepInEx resolve"));
+				: gameIssue is not null
+					? new Row("game", "blocked", gameIssue)
+					: new Row("game", "present", "game assembly matches references, doorstop and BepInEx resolve"));
 		}
 
 		// deploy (advisory: the workflow's build/deploy step fixes it)
@@ -416,6 +419,24 @@ internal static class PreflightCommand
 	}
 
 	private static string? HeadSha(string repoRoot) => RunProcess("git", ["-C", repoRoot, "rev-parse", "HEAD"], repoRoot, out var output) ? output.Trim() : null;
+
+	internal static string? GameAssemblyIssue(string repoRoot, string gameDir, string? boxRoot = null)
+	{
+		const string name = "Assembly-CSharp.dll";
+		var reference = Path.Combine(repoRoot, "references", name);
+		var relative = Path.Combine("CasualtiesUnknown_Data", "Managed", name);
+		var file = boxRoot is not null && File.Exists(Path.Combine(boxRoot, relative))
+			? Path.Combine(boxRoot, relative) : Path.Combine(gameDir, relative);
+		if (!File.Exists(reference) || !File.Exists(file))
+		{
+			return $"Missing game assembly {(!File.Exists(reference) ? reference : file)}";
+		}
+
+		using var expected = File.OpenRead(reference);
+		using var installed = File.OpenRead(file);
+		return System.Security.Cryptography.SHA256.HashData(expected).AsSpan().SequenceEqual(System.Security.Cryptography.SHA256.HashData(installed))
+			? null : $"{file} differs from references. Follow docs/development/game-update-runbook.md before launching.";
+	}
 
 	private static string? InstallAppId(string gameDir)
 	{

@@ -156,7 +156,7 @@ internal sealed class GuestMenuGuard(
 				// The button that opens the start screen (scene-wired
 				// SetActive on runSettingsScreen) and the world entries.
 				if ((target is GameObject go && go == pre.runSettingsScreen)
-					|| (target is PreRunScript && method is "StartRun" or "LoadRun" or "StartTutorial"))
+					|| (target is PreRunScript && method is "StartRun" or "ToggleSaveMenu" or "LoadRun" or "StartTutorial"))
 				{
 					_blockedButtons.Add(btn);
 					break;

@@ -22,10 +22,10 @@ the same way (`:115`).
 
 ## The native save
 
-`SaveSystem` writes one file, `save.sv`, under `Application.persistentDataPath` (`SaveSystem.cs:222`), zipped
-(`:521-539`). `HasSave()` is just the file's existence (`:226-228`); `TryLoadGame` reads and parses it (`:232-253`) and
-a corrupt file is reported, not repaired (`:253`). The file is a single world's snapshot for the game's own
-single-player flow; deleting it is a plain `File.Delete` (`:511`).
+On build `27388784`, `SaveSystem.SaveGame` writes a compressed GUID-named `.sv` file under
+`Application.persistentDataPath` (`SaveSystem.cs:222`). The menu lists these files by modification time and
+parses each file (`PreRunScript.cs:87-141`). `LoadRun` selects a file and character (`:144-161`).
+`SaveSystem.TryLoadGame` parses the selected file and deletes it on success (`SaveSystem.cs:232-259,513-514`).
 
 The file stores the character, the world and the run's own values that the game's save path reads (the character's
 body/limbs, the building and item state, the run settings). It is not a versioned archive and the game offers no
@@ -39,8 +39,11 @@ the getters and `worldgen-and-layers.md` for the multipliers).
 
 ## What the mod must respect
 
-- The native save is the game's own single-player file; CUO never writes it and never deletes it. A CUO session reads
-  the world through its own archive.
+- CUO skips `RefreshSaves` file enumeration and retains the game's localized Continue button. That button restores
+  the selected CUO archive and its owner's character. The native scene transition receives an empty file path.
+  `SaveSystemTryLoadGamePatch` applies the archive facts without reading or deleting a single-player save.
+- `saveandquit` keeps the native cheat check and final-layer refusal (`ConsoleScript.cs:713-724`).
+  `ConsoleSaveAndQuitPatch` requests the CUO menu return at the live depth. Only the owner saves the world.
 - A console command's local effect is judged by the client that ran it; a report that the game's own rates cannot
   produce is refused by the host (the limb plausibility bound).
 - The cheat roster is the host's policy: the host announces who may use cheat-shaped commands, and a member without
@@ -48,5 +51,5 @@ the getters and `worldgen-and-layers.md` for the multipliers).
 
 ## Not covered here
 
-- The compressing format's schema (the JSON inside `save.sv`) and every field the game reads: not mapped field by field.
+- The compressed `.sv` schema is outside the scope of the CUO archive.
 - The console's autocompletion and history behaviour: mapped in the mod's own ticket, not here.

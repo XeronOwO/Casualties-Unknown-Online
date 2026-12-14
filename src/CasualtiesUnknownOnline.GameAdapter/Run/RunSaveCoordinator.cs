@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -118,8 +119,7 @@ internal sealed class RunSaveCoordinator(
 	/// restores the world the repository resolves as "the selected one" — kernel
 	/// checkpoint first, characters second — and marks the generation boundary to
 	/// replay the RESTORED run baseline instead of capturing a new one. False
-	/// blocks the original LoadRun: falling through would read the native
-	/// <c>save.sv</c> and regenerate a layer the snapshot never named (decision 165).
+	/// blocks the scene transition when restore fails (decision 165).
 	/// </summary>
 	internal bool OnContinueRequested()
 	{
@@ -172,6 +172,12 @@ internal sealed class RunSaveCoordinator(
 			"Continuing CUO world {WorldId}: this client's own character record arrived {Presence}.",
 			outcome.WorldId,
 			outcome.LocalCharacter is null ? "absent" : "present");
+		var restoredCharacter = CharacterIndex.FromWire(outcome.LocalCharacter?.Character ?? 0);
+		if (restoredCharacter != CharacterIndex.Unknown)
+		{
+			PreRunScript.characterSelected = restoredCharacter;
+		}
+
 		QueueLocalCharacter(outcome.LocalCharacter);
 
 		// Debug: this click's account is already logged ONCE, by the restore applier

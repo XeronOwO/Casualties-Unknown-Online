@@ -411,8 +411,7 @@ internal static class TrapStateActions
 		return TrapActionOutcome.Applied;
 	}
 
-	/// <summary>Cactus hit: the gore sound (the cactus's own self-damage stays
-	/// local, a recorded small divergence).</summary>
+	/// <summary>Replay the gore sound. Building damage travels separately.</summary>
 	internal static TrapActionOutcome ApplyCactus(CactusScript cactus)
 	{
 		Sound.Play($"gore{Random.Range(1, 6)}", cactus.transform.position, false, true, null, 1f, 1f, false, false);

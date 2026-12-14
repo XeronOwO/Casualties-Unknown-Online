@@ -67,6 +67,14 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 
 		RejectElevationCompatibilityLayer();
 		BuildClientList();
+		foreach (var client in _clients)
+		{
+			if (PreflightCommand.GameAssemblyIssue(RepoPaths.RepositoryRoot(), _options.GameDir, client.Boxed ? client.Root : null) is { } issue)
+			{
+				throw new CommandFailure(2, $"{client.Name} game check failed. {issue}");
+			}
+		}
+
 		if (_options.SteamLobbyId is not null && (ServiceState("SbieSvc") != "RUNNING"
 			|| BoxProcesses(_options.GuestBox, "steam").Count == 0 || BoxGameProcesses(_options.GuestBox).Count != 0
 			|| Endpoints.IsOpen(_options.GuestUrl)))

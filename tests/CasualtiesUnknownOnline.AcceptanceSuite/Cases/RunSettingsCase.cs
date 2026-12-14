@@ -7,7 +7,7 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 internal sealed class RunSettingsCase : AcceptanceCase
 {
 	private static readonly string[] Sample =
-		["endless", "baselootdensity", "basetrapdensity", "ambientlight", "timelimit", "startingsupplies", "temperatureoffset", "allowlayerendmovement"];
+		["endless", "baselootdensity", "basetrapdensity", "ambientlight", "timelimit", "startingsupplies", "temperatureoffset", "allowlayerendmovement", "eldercount"];
 
 	public override string Name => "run-settings";
 

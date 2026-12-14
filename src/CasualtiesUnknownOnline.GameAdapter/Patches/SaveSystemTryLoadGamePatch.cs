@@ -3,9 +3,9 @@ using HarmonyLib;
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
-/// Decision 165: CUO never reads the native <c>save.sv</c>. A continue is
+/// Decision 165: CUO never reads a native save. A continue is
 /// restored from the CUO world archive, and the game's own
-/// <c>SaveSystem.TryLoadGame</c> — which parses <c>save.sv</c>, applies the body
+/// <c>SaveSystem.TryLoadGame</c> — which parses the selected file, applies the body
 /// by reflection and rewrites <c>biomeDepth</c> — must therefore never run.
 ///
 /// The prefix does NOT touch <c>SaveSystem.loadedRun</c>: the game's own
@@ -32,7 +32,7 @@ internal static class SaveSystemTryLoadGamePatch
 		var bridge = PatchBridge.Impl;
 		if (bridge is null)
 		{
-			return true; // no CUO in this process: the game loads its own save.sv
+			return true;
 		}
 
 		bridge.OnNativeSaveSlot();

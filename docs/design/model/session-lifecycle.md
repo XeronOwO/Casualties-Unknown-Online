@@ -22,8 +22,8 @@ rejoined party to find the same world, the same items and the same progress.
   use. `IpDirectActions.CanCreateHost` keeps the transport and Steam-session checks and, for a live world, asks
   `LobbySwitchGuard.CanCreateLobby` (the rule the Steam lobby create already applied to a solo player in a world); a
   sessioned world still refuses a second create, and a join still refuses while a world runs because a join re-keys the
-  player's identity. The save stays CUO's own: `PreRunScriptLoadRunPatch` blocks the native `LoadRun`, so a live world is
-  always a CUO continue that published a run baseline. Reading 2026-11-17 (case `host-after-continue`): host
+  player's identity. `PreRunScriptLoadRunPatch` requires a CUO baseline before the native scene transition and
+  passes an empty single-player save path. Reading 2026-11-17 (case `host-after-continue`): host
   `role=Host, inWorld=true, runId=2`, member `role=Guest, inWorld=true, runId=2`, host log `IP-direct hosting opened over
   the solo world that is already running.`; ticket
   [host-cannot-host-after-continue.md](../../backlog/done/host-cannot-host-after-continue.md).

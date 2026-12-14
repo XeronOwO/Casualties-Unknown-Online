@@ -1,4 +1,3 @@
-using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using UnityEngine;
 using HarmonyLib;
@@ -6,39 +5,48 @@ using HarmonyLib;
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
-/// Cactus → CactusHit (repeatable): a body bumped it (CactusScript.cs — gore
-/// sound + the local body's knock/damage; the cactus takes 30 self-damage).
-/// The event replays the gore sound; the self-damage now rides the existing
-/// BuildingEntityDamaged channel as a SILENT damage report (playHitSound =
-/// false — the trigger side never plays the entity's hitSound, only the
-/// player-local gore sound), so the peers' cactus health and death stay in
-/// sync. Remote clone bodies are excluded: only a real local body can be the
-/// trigger.
+/// Native collision handling owns the cooldown and the player's injury. Only a
+/// real health loss produces a silent building report and a gore sound event.
 /// </summary>
-[HarmonyPatch(typeof(CactusScript), "OnCollisionEnter2D")]
+[HarmonyPatch(typeof(CactusScript), "OnCollisionStay2D")]
 internal static class TrapCactusPatch
 {
-	/// <summary>The cactus self-damage per body bump — CactusScript.cs:15 (<c>base.GetComponent&lt;BuildingEntity&gt;().health -= 30f</c>).</summary>
-	private const float SelfDamagePerHit = 30f;
-
-	private static void Postfix(CactusScript __instance, Collision2D collision)
+	private static bool Prefix(CactusScript __instance, Collision2D collision, out float? __state)
 	{
-		if (collision.gameObject.GetComponentInParent<RemoteBodyDriver>() != null)
+		__state = null;
+		if (PatchBridge.Impl is not { IsSessionActive: true } || !Utils.GetBody(collision.gameObject, out var body))
 		{
-			return; // a render clone's collision is not a real trigger
+			return true;
 		}
 
-		if (!collision.gameObject.TryGetComponent<Body>(out _))
+		if (!CaptureScopeGuard.IsOwnBody(body))
 		{
-			return; // only the body branch has a visible effect
+			return false;
 		}
 
 		var entity = __instance.GetComponent<BuildingEntity>();
 		if (entity != null) // Unity object — ==
 		{
-			PatchBridge.Impl?.OnBuildingEntityDamaged(entity, SelfDamagePerHit, playHitSound: false);
+			__state = entity.health;
 		}
 
+		return true;
+	}
+
+	private static void Postfix(CactusScript __instance, float? __state)
+	{
+		if (__state is not { } before)
+		{
+			return;
+		}
+
+		var entity = __instance.GetComponent<BuildingEntity>();
+		if (entity == null || !(before > entity.health)) // Unity object — ==
+		{
+			return;
+		}
+
+		PatchBridge.Impl?.OnBuildingEntityDamaged(entity, before - entity.health, playHitSound: false);
 		PatchBridge.Impl?.OnTrapTriggered(EntityEventKind.CactusHit, __instance.transform.position, 0);
 	}
 }

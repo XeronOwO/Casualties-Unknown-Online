@@ -496,10 +496,20 @@
 		var saveTimeText = findField(preRun, "saveTimeText");
 		var buttonLabel = saveTimeText == null ? "" : System.Convert.ToString(findProperty(saveTimeText, "text"));
 
-		var loadRun = findMethodWith(preRun, "LoadRun", 0);
-		if (loadRun == null) { return fail(escape, "no-load-run", "PreRunScript.LoadRun was not found"); }
-		try { loadRun.Invoke(preRun, null); }
+		if (!buttonInteractable) { return fail(escape, "continue-disabled", "the native Continue button is unavailable"); }
+		var onClick = findProperty(loadButton, "onClick");
+		var click = onClick == null ? null : findMethodWith(onClick, "Invoke", 0);
+		if (click == null) { return fail(escape, "no-continue-click", "the native Continue button has no click event"); }
+		try { click.Invoke(onClick, null); }
 		catch (System.Exception exception) { return fail(escape, "continue-failed", unwrap(exception)); }
+		var saveType = preRunType.Assembly.GetType("SaveSystem", true);
+		var selectedPath = System.Convert.ToString(saveType.GetField("runToLoad", staticFlags).GetValue(null));
+		var continuing = System.Convert.ToBoolean(saveType.GetField("loadedRun", staticFlags).GetValue(null));
+		if (!continuing || !string.IsNullOrEmpty(selectedPath)) {
+			return fail(escape, "continue-state", "Continue must start a CUO restore without selecting a single-player file");
+		}
+		putRaw(fields, escape, "nativeFileSelected", "false");
+		putRaw(fields, escape, "loadedRun", "true");
 		putRaw(fields, escape, "ok", "true");
 		putText(fields, escape, "command", command);
 		putRaw(fields, escape, "buttonOffered", buttonOffered ? "true" : "false");

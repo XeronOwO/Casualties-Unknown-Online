@@ -13,11 +13,21 @@ internal sealed class ScrapEaterCase() : SharedMachineCase("scrapeater")
 			await CheckAsync("unpaid", "", 0f, 0, 0).ConfigureAwait(false);
 			var first = await UseAsync(context, station, guestFirst, guestFirst ? "1" : "0.5", token, bag: true).ConfigureAwait(false);
 			await CheckAsync("partial", first, guestFirst ? 1f : 0.5f, guestFirst ? 67 : 33, 1).ConfigureAwait(false);
+			if (guestFirst)
+			{
+				await RejoinAsync(context, token).ConfigureAwait(false);
+				await CheckAsync("restored partial", first, 1f, 67, 1).ConfigureAwait(false);
+			}
 			var second = await UseAsync(context, station, !guestFirst, guestFirst ? "0.5" : "1", token).ConfigureAwait(false);
 			Require(first != second, "two payments used the same scrap instance");
-			await CheckAsync("paid", first + "," + second, 1.5f, 100, 2).ConfigureAwait(false);
+			await CheckAsync("paid", first + "," + second, 1.5f, 100, 2, "1").ConfigureAwait(false);
+			if (!guestFirst)
+			{
+				await RejoinAsync(context, token).ConfigureAwait(false);
+				await CheckAsync("restored paid", first + "," + second, 1.5f, 100, 2).ConfigureAwait(false);
+			}
 
-			Task CheckAsync(string step, string ids, float amount, int percent, int count)
+			Task CheckAsync(string step, string ids, float amount, int percent, int count, string plays = "0")
 			{
 				var state = count == 2 ? "open" : "closed";
 				return BothAsync(context, (guestFirst ? "guest first " : "host first ") + step, "scrap-eater-state",
@@ -25,7 +35,7 @@ internal sealed class ScrapEaterCase() : SharedMachineCase("scrapeater")
 					(s, _) => s.GetProperty("amount").GetSingle() == amount && s.GetProperty("sibling").GetSingle() == 0f
 						&& Flag(s, "gauge") && s.GetProperty("percent").GetInt32() == percent && s.GetProperty("terminal").GetInt32() == count
 						&& Text(s, "present") == "0" && Text(s, "machine") == state && Text(s, "door") == state && Text(s, "otherMachine") == "closed"
-						&& Text(s, "plays") == (count == 2 ? "1" : "0"), token);
+						&& Text(s, "plays") == plays, token);
 			}
 		}
 	}

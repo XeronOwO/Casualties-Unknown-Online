@@ -18,18 +18,34 @@ internal abstract class SharedMachineCase(string prefab) : AcceptanceCase
 			allowCloseWithoutSight: false, requireMemberSight: true).ConfigureAwait(false));
 		try
 		{
-			await RecordAsync("start", cancellationToken).ConfigureAwait(false);
+			await RecordAsync(context, "start", cancellationToken).ConfigureAwait(false);
 			await ExerciseAsync(context, cancellationToken).ConfigureAwait(false);
 		}
 		finally
 		{
 			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(12));
-			await RecordAsync("stop", cleanup.Token).ConfigureAwait(false);
+			await RecordAsync(context, "stop", cleanup.Token).ConfigureAwait(false);
 		}
+	}
 
-		Task RecordAsync(string mode, CancellationToken token) => Task.WhenAll(
-			context.RecipeAsync("sound-log", token, ("mode", mode), ("match", prefab)),
-			context.MemberRecipeAsync("sound-log", token, ("mode", mode), ("match", prefab)));
+	private Task RecordAsync(CaseContext context, string mode, CancellationToken token) => Task.WhenAll(
+		context.RecipeAsync("sound-log", token, ("mode", mode), ("match", prefab)),
+		context.MemberRecipeAsync("sound-log", token, ("mode", mode), ("match", prefab)));
+
+	protected async Task RejoinAsync(CaseContext context, CancellationToken token)
+	{
+		var before = await context.Session.ReadCaseWorldAsync(token).ConfigureAwait(false);
+		Require(before.RunId != 0 && before.MemberId == context.MemberId, "the original pair left the run");
+		await RecordAsync(context, "start", token).ConfigureAwait(false);
+		await context.Session.LeaveMemberSessionAndWorldAsync(token).ConfigureAwait(false);
+		var remaining = await context.Session.WaitForMemberRemovedAsync(context.MemberId, token).ConfigureAwait(false);
+		Require(remaining is { Length: 0 }, "the host did not see the member leave");
+		context.Note(await context.Session.EnsureMemberAsync(token).ConfigureAwait(false));
+		await context.WaitForMemberBodyAsync(token).ConfigureAwait(false);
+		var after = await context.Session.ReadCaseWorldAsync(token).ConfigureAwait(false);
+		Require(before.RunId == after.RunId, "the host changed runs during rejoin");
+		context.UseMember(after.MemberId ?? throw new AssertionException("missing guest after rejoin"));
+		context.Note($"{prefab} in run {after.RunId} rejoined by {context.MemberId}");
 	}
 
 	protected abstract Task ExerciseAsync(CaseContext context, CancellationToken token);

@@ -28,6 +28,8 @@ public sealed class ItemInstanceId : MonoBehaviour
 	private ulong _id;
 	private Item? _item;
 
+	internal int? RemoteSpawnFrame { get; set; }
+
 	/// <summary>
 	/// Zero the instance ids of an item object and everything it carries, so the DEFERRED
 	/// <c>Object.Destroy</c> that follows cannot be reported as a player destroy. The object goes;

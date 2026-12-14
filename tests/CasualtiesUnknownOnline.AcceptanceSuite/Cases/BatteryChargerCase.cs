@@ -26,12 +26,16 @@ internal sealed class BatteryChargerCase() : SharedMachineCase("rechargingstatio
 		await CheckAsync("full charger refused a third battery", left, right, third, "2", host, full).ConfigureAwait(false);
 		var taken = await UseAsync(context, station, true, "0", token, mode: "take").ConfigureAwait(false);
 		Require(taken == left, "the guest took a different battery");
-		await CheckAsync("guest took the first battery", "0", right, left, "3", context.MemberId).ConfigureAwait(false);
+		var remaining = await CheckAsync("guest took the first battery", "0", right, left, "3", context.MemberId).ConfigureAwait(false);
+		await RejoinAsync(context, token).ConfigureAwait(false);
+		var restored = await CheckAsync("rejoined with only the second battery attached", "0", right, left, "0", context.MemberId).ConfigureAwait(false);
+		Require(restored.All(s => s.GetProperty("charge")[1].GetSingle() >= remaining[0].GetProperty("charge")[1].GetSingle() - 0.01f),
+			"the remaining battery lost charge across the checkpoint");
 
 		Task<JsonElement[]> CheckAsync(string step, string a, string b, string tracked, string plays, string? owner = null, JsonElement[]? previous = null) =>
 			BothAsync(context, step, "battery-charger-state", [("x", station.X), ("y", station.Y), ("baseline", baseline), ("tracked", tracked)],
 				(s, guest) => Flag(s, "joints") && Text(s, "plays") == plays && Matches(s, "slots", a, b) && Matches(s, "sockets", a, b)
-					&& (plays == "0" ? Flag(s, "firstTime") : !Flag(s, "firstTime") && Text(s, "gifts") == "1"
+					&& (tracked == "0" ? Flag(s, "firstTime") : !Flag(s, "firstTime") && Text(s, "gifts") == "1"
 						&& Text(s, "giftOwner") == context.MemberId && (!guest || Flag(s, "empty")) && (gift == "" || gift == Text(s, "giftId")))
 					&& (owner is null || Text(s, "kind") == "Carried" && Text(s, "owner") == owner && Flag(s, "held") == (guest == (owner == context.MemberId)))
 					&& (previous is null || Enumerable.Range(0, 2).All(i => s.GetProperty("charge")[i].GetSingle() > previous[guest ? 1 : 0].GetProperty("charge")[i].GetSingle())), token);

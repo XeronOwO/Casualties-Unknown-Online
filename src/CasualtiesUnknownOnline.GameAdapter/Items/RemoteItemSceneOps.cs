@@ -27,7 +27,6 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 	private readonly StandingItemMaterializer _standing = standing;
 	private readonly IItemControl _items = items;
 	private readonly Logger _log = log;
-	private readonly Dictionary<Item, int> _materializedFrame = [];
 
 	/// <summary>How close a generation-time object must sit to an authority row's reported position to count as that row's copy.</summary>
 	internal const float AdoptTolerance = 1.5f;
@@ -47,32 +46,26 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 	/// just received).</summary>
 	internal void KillRemoteItem(Item item)
 	{
-		// A kill in the same frame as the materialization destroys before
-		// Start ran (observed: FreshItemDrop.OnDestroy NRE on the guest — the
-		// outline is created in Start). Defer one frame; the next frame the
-		// id is zeroed and the object destroyed with its components complete.
-		if (_materializedFrame.TryGetValue(item, out var frame) && frame == Time.frameCount)
+		// A drop can return this id before the coroutine resumes. Retire the entire
+		// copy now, keeping its zeroed markers so Start cannot report a new spawn.
+		ItemInstanceId.ZeroSubtree(item);
+		var marker = item.GetComponent<ItemInstanceId>();
+		if (marker != null && marker.RemoteSpawnFrame == Time.frameCount)
 		{
+			// FreshItemDrop.OnDestroy needs the outline created in Start.
 			item.StartCoroutine(KillNextFrame(item));
 			return;
 		}
 
-		KillNow(item);
-	}
-
-	private void KillNow(Item item)
-	{
-		_materializedFrame.Remove(item);
-		ItemInstanceId.ZeroSubtree(item);
 		Object.Destroy(item.gameObject);
 	}
 
-	private IEnumerator KillNextFrame(Item item)
+	private static IEnumerator KillNextFrame(Item item)
 	{
 		yield return null;
 		if (item != null) // Unity object — ==
 		{
-			KillNow(item);
+			Object.Destroy(item.gameObject);
 		}
 	}
 
@@ -392,7 +385,9 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 		item.favourited = w.Item.Favourited;
 		item.label = w.Item.Label ?? "";
 		item.colorSwatch = w.Item.ColorSwatch;
-		item.gameObject.AddComponent<ItemInstanceId>().Id = w.ItemId;
+		var marker = item.gameObject.AddComponent<ItemInstanceId>();
+		marker.Id = w.ItemId;
+		marker.RemoteSpawnFrame = Time.frameCount;
 		ItemStateCodec.RestoreLiquids(item, w.Item.Liquids);
 		ItemStateCodec.RestoreComponentStates(item, w.Item.Components);
 		ItemStateCodec.RestoreContents(item, w.Item.Contents);
@@ -401,10 +396,6 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 		{
 			item.gameObject.AddComponent<FreshItemDrop>(); // the glowing floating pickup effect (self-destroys when the setting is off)
 		}
-
-		// A same-frame remote kill would destroy before Start ran (the
-		// FreshItemDrop NRE) — KillRemoteItem defers one frame via this entry.
-		_materializedFrame[item] = Time.frameCount;
 
 		if (w.ParentItemId != 0)
 		{

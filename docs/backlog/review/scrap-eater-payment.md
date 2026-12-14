@@ -30,9 +30,14 @@ Host and guest recorded 5/0 and 0/0 warnings/errors. Both clients saw 67% then 1
 the door opening and no change at the second machine. The sound check failed because it recorded
 both calls in the native string-to-clip chain. The recorder now measures the clip dispatch.
 
-Repeat the two-client game check. Have the guest pay 1 from a bag and the
-host pay 0.5, then swap roles. Compare the two paid IDs, the gauge and nearby
-reinforced doors on both sides. Expect no sound on partial payment, one beep
-on completion and none on rejoin or Continue. Save after the first payment and
+`coop-parity-20261214-e` on game `26666273`, CUO `0.1.0+27cc630ead251f857d638f79ea96999275e036da`,
+used 40.9 s shared setup. `scrap-eater` passed in 10.3 s including 2.7 s setup.
+Host and guest recorded 6/0 and 2/0 warnings/errors. In both orders the first payment came
+from a bag. Both saw 67% or 33% then 100%, two spent IDs, no remaining objects, one beep
+at completion and only the intended machine and door open. `overlay-sound` passed in 15.2 s
+including 8.2 s setup with 0/0 on both. `eat-sound` passed in 7.5 s including 0.8 s setup
+with 1/0 on the host and 0/0 on the guest.
+
+Check for silence on rejoin or Continue. Save after the first payment and
 finish after loading. Race two pieces for the last 0.5: only one should leave
 its owner's inventory. A second machine in the same cell must stay unchanged.

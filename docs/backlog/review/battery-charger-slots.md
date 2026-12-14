@@ -29,6 +29,13 @@ one frame. Both clients retained it in the guest's hand with empty sockets. The 
 the insert after spawn and pickup had advanced the item to revision 2. `BatteryChargerTests`
 exercises the matching pickup acknowledgement and a hand or layer change before it arrives.
 
+`coop-parity-20261214-e` on game `26666273`, CUO `0.1.0+27cc630ead251f857d638f79ea96999275e036da`,
+used 40.9 s shared setup. `battery-charger` failed in 23.2 s including 2.8 s setup.
+Host and guest recorded 13/0 and 0/0 warnings/errors. Both saw the guest insert ID `45391170616`,
+one sound and one empty MP3. Only the guest kept the battery attached. The host re-placed the
+world copy just before its queued pickup deletion ran. `RemoteItemSceneOps.KillRemoteItem` now
+retires the IDs of the whole subtree immediately. Only object destruction waits for native Start.
+
 Check `BatteryChargerTests` and the native field contracts. Two-client evidence
 is still needed: insert depleted batteries as guest then host, compare both
 instance IDs, joint anchors and increasing charge, and try a third battery.

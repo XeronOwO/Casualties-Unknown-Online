@@ -24,6 +24,20 @@ internal static class CommandSuggestionHintText
 		CommandSuggestionHint.DataMerge => ctx.T("console.suggest.data.merge"),
 		CommandSuggestionHint.DataModify => ctx.T("console.suggest.data.modify"),
 		CommandSuggestionHint.DataRemove => ctx.T("console.suggest.data.remove"),
+		CommandSuggestionHint.DataWord => suggestion.Text switch
+		{
+			"cursor" => ctx.T("console.suggest.data.cursor"),
+			"slot" => ctx.T("console.suggest.data.slot"),
+			"id" => ctx.T("console.suggest.data.id"),
+			"set" => ctx.T("console.suggest.data.set"),
+			"merge" => ctx.T("console.suggest.data.merge_fields"),
+			"append" => ctx.T("console.suggest.data.append"),
+			"prepend" => ctx.T("console.suggest.data.prepend"),
+			"insert" => ctx.T("console.suggest.data.insert"),
+			_ => null,
+		},
+		CommandSuggestionHint.DataInsertBefore => ctx.T("console.suggest.data.insert_before"),
+		CommandSuggestionHint.DataInsertEnd => ctx.T("console.suggest.data.append"),
 		CommandSuggestionHint.SelectorAllPlayers => ctx.T("console.suggest.selector.all"),
 		CommandSuggestionHint.SelectorAllEntities => ctx.T("console.suggest.selector.entities"),
 		CommandSuggestionHint.SelectorNearestPlayer => ctx.T("console.suggest.selector.nearest"),
@@ -39,7 +53,13 @@ internal static class CommandSuggestionHintText
 		CommandSuggestionHint.SelectorNext => ctx.T("console.suggest.selector.next"),
 		CommandSuggestionHint.JsonEmpty => ctx.T("console.suggest.json_empty"),
 		CommandSuggestionHint.JsonTemplate => ctx.T("console.suggest.json_template"),
-		CommandSuggestionHint.SummonPosition => ctx.T("console.suggest.summon_position"),
+		CommandSuggestionHint.SummonPosition => suggestion.Text switch
+		{
+			"cursor" => ctx.T("console.suggest.summon.cursor"),
+			"player" => ctx.T("console.suggest.summon.player"),
+			"random" => ctx.T("console.suggest.summon.random"),
+			_ => null,
+		},
 		CommandSuggestionHint.BodySlot => ctx.T("console.suggest.body_slot"),
 		CommandSuggestionHint.GamemodeValue => suggestion.Text switch
 		{

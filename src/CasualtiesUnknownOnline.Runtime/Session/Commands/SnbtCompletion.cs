@@ -12,6 +12,17 @@ internal static class SnbtCompletion
 	// Overlay inherits nested fields; merge inherits only the current compound; replacement inherits nothing.
 	internal enum Mode { Overlay, Merge, Replace }
 
+	internal static SnbtCompletionFragment KeyFragment(string text, ItemStateKeyShape key) =>
+		new SnbtCompletionFragment(text, key.HintKey ?? key.Shape switch
+		{
+			ItemStateScalarShape { Kind: ItemStateValueKind.Float or ItemStateValueKind.NonNegativeFloat } => "item.hint.number",
+			ItemStateScalarShape { Kind: ItemStateValueKind.Integer } => "item.hint.integer",
+			ItemStateScalarShape { Kind: ItemStateValueKind.Bool } => "item.hint.boolean",
+			ItemStateScalarShape { Kind: ItemStateValueKind.String } => "item.hint.string",
+			ItemStateListShape { Element: ItemStateScalarShape { Kind: ItemStateValueKind.String } } => "item.hint.strings",
+			_ => null,
+		});
+
 	internal static bool TryFragments(string text, ItemStateShape root, out string prefix, out IReadOnlyList<SnbtCompletionFragment> fragments, Mode mode = Mode.Overlay)
 	{
 		prefix = "";
@@ -233,17 +244,6 @@ internal static class SnbtCompletion
 
 			return keys;
 		}
-
-		private static SnbtCompletionFragment KeyFragment(string text, ItemStateKeyShape key) =>
-			new SnbtCompletionFragment(text, key.HintKey ?? key.Shape switch
-			{
-				ItemStateScalarShape { Kind: ItemStateValueKind.Float } => "item.hint.number",
-				ItemStateScalarShape { Kind: ItemStateValueKind.Integer } => "item.hint.integer",
-				ItemStateScalarShape { Kind: ItemStateValueKind.Bool } => "item.hint.boolean",
-				ItemStateScalarShape { Kind: ItemStateValueKind.String } => "item.hint.string",
-				ItemStateListShape { Element: ItemStateScalarShape { Kind: ItemStateValueKind.String } } => "item.hint.strings",
-				_ => null,
-			});
 
 		internal IReadOnlyList<SnbtCompletionFragment> AfterValue()
 		{

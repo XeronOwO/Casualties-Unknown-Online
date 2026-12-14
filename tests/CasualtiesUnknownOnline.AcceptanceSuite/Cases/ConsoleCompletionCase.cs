@@ -97,6 +97,25 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 					}
 				}
 
+				await context.Session.ActionAsync(url, "console-ui", cancellationToken, ("-Text", "/data get "));
+				var targets = await LayoutAsync("hints", cancellationToken);
+				lock (context.Readings)
+				{
+					context.Read(side + " data targets", targets);
+				}
+
+				Require(Boolean(targets, "ok") && targets!.Value.GetProperty("labels").EnumerateArray().Take(3).Select(l => l.GetString())
+					.SequenceEqual(["cursor", "slot", "id"]), side + " lost the item targets: " + Raw(targets));
+				var meanings = targets!.Value.GetProperty("descriptions").EnumerateArray().Take(3).Select(d => d.GetString()).ToArray();
+				Require(meanings.Length == 3 && meanings.All(d => !string.IsNullOrWhiteSpace(d) && !d.StartsWith("console.", StringComparison.Ordinal)),
+					side + " has incomplete item target hints: " + Raw(targets));
+				if (StringValue(targets, "language") == "zh")
+				{
+					Require(meanings.SequenceEqual(["鼠标指向的物品", "按物品栏槽位选择，从 0 开始", "按物品实例 ID 选择"]), side + " showed untranslated item targets: " + Raw(targets));
+				}
+
+				var cursor = await context.Session.ActionAsync(url, "console-accept", cancellationToken);
+				Require(StringValue(cursor, "input").TrimEnd() == "/data get cursor", side + " inserted the item hint: " + Raw(cursor));
 				await context.Session.ActionAsync(url, "console-ui", cancellationToken, ("-Text", "/data get @a[sort="));
 				var hints = await LayoutAsync("hints", cancellationToken);
 				lock (context.Readings)

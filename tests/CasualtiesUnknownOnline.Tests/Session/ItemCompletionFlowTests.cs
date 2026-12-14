@@ -293,9 +293,18 @@ public class ItemCompletionFlowTests
 		Assert.True(kernel.TrySpawnCarried(HostId, bottle.InstanceId, bottle.ItemId, bottle, out _, out _));
 		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
 		string[] Words(string args) => [.. completion.Suggest("/data " + args).Select(s => s.Text)];
+		CommandSuggestion Choice(string args, string word) => Assert.Single(completion.Suggest("/data " + args), s => s.Text == word);
 
-		Assert.Contains("cursor", Words("get "));
-		Assert.Contains("slot", Words("get @s "));
+		Assert.NotEqual(CommandSuggestionHint.None, Choice("get ", "cursor").Hint);
+		Assert.NotEqual(CommandSuggestionHint.None, Choice("get @s ", "slot").Hint);
+		Assert.NotEqual(CommandSuggestionHint.None, Choice("get i", "id").Hint);
+		Assert.NotEqual(CommandSuggestionHint.None, Choice("modify id 4101 Liquids[0] ", "merge").Hint);
+		Assert.All(completion.Suggest("/data modify id 4101 Liquids "), s => Assert.NotEqual(CommandSuggestionHint.None, s.Hint));
+		Assert.NotEqual(Choice("modify id 4101 Liquids insert ", "0").Hint, Choice("modify id 4101 Liquids insert ", "1").Hint);
+		Assert.Equal("item.hint.liquids", Assert.Single(Choice("get id 4101 L", "Liquids").Args));
+		var amount = Choice("get id 4101 Liquids.[-1].A", "Liquids.[-1].Amount");
+		Assert.Equal(CommandSuggestionHint.KeyedText, amount.Hint);
+		Assert.Equal("item.hint.amount", Assert.Single(amount.Args));
 		Assert.Contains("Liquids[0]", Words("get id 4101 Liquids["));
 		Assert.Equal("[0]", Assert.Single(completion.Suggest("/data get id 4101 Liquids[")).DisplayText);
 		Assert.Equal("[-1]", Assert.Single(completion.Suggest("/data remove id 4101 Liquids.[-")).DisplayText);

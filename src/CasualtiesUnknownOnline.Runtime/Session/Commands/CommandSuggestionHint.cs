@@ -71,6 +71,12 @@ public enum CommandSuggestionHint
 	/// <summary>The <c>/data</c> verb "remove": remove one path from an item's recorded state.</summary>
 	DataRemove,
 
+	/// <summary>A target or path operation in the item data grammar.</summary>
+	DataWord,
+
+	DataInsertBefore,
+	DataInsertEnd,
+
 	/// <summary>The selector <c>@a</c>: all players.</summary>
 	SelectorAllPlayers,
 

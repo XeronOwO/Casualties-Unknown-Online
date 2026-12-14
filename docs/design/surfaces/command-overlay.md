@@ -104,6 +104,10 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
   same player rows as execution. Choosing `name=` offers the local player and remote bodies. Duplicate
   and numeric names show their IDs and insert a decimal ID. Tab on a quoted name or sort value offers
   `]` and, while unused keys remain, `,`. See `CommandConsoleCompletionTests` and `CommandSelectorSuggestionsTests`.
+- `/data` targets and operations have localized descriptions. List insertions distinguish placing an
+  element before an existing entry from appending it. Path completion takes keys and indices from the
+  actual document and shows the same field hints as SNBT entry when the schema describes them.
+  `/summon` identifies the pointer, player and random layer positions separately.
 - A notice shown while the overlay is closed fades; while it is open, the history does not.
 - The open panel and closed notices use the same resolution scale: `CommandConsoleOverlay.Draw` fits a 1280 × 720
   logical viewport inside the current render size. Text, hit targets and layout scale together. The input renderer

@@ -119,7 +119,7 @@ internal sealed class ItemStateCompletion(
 
 		if (args.Count == next)
 		{
-			return ItemDataPathCompletion.Suggest(document, text, verb == RemoveOperation);
+			return ItemDataPathCompletion.Suggest(document, text, verb == RemoveOperation, _language.DescribeSchema(row.Data)?.Root);
 		}
 
 		if (verb != ModifyOperation || !NbtPathParser.TryParse(args[next], out var path, out _) || path.IsRoot
@@ -150,9 +150,9 @@ internal sealed class ItemStateCompletion(
 			if (args.Count == next)
 			{
 				return [.. Enumerable.Range(0, list.Items.Count + 1)
-					.Select(i => i.ToString(CultureInfo.InvariantCulture))
-					.Where(index => index.StartsWith(text, StringComparison.Ordinal))
-					.Select(index => new CommandSuggestion(index))];
+					.Select(i => new CommandSuggestion(i.ToString(CultureInfo.InvariantCulture),
+						i == list.Items.Count ? CommandSuggestionHint.DataInsertEnd : CommandSuggestionHint.DataInsertBefore))
+					.Where(index => index.Text.StartsWith(text, StringComparison.Ordinal))];
 			}
 
 			if (!int.TryParse(args[next++], NumberStyles.Integer, CultureInfo.InvariantCulture, out var index) || index < 0 || index > list.Items.Count)
@@ -176,7 +176,7 @@ internal sealed class ItemStateCompletion(
 	}
 
 	private static IReadOnlyList<CommandSuggestion> Words(string text, params string[] words) =>
-		[.. words.Where(word => word.StartsWith(text, StringComparison.OrdinalIgnoreCase)).Select(word => new CommandSuggestion(word))];
+		[.. words.Where(word => word.StartsWith(text, StringComparison.OrdinalIgnoreCase)).Select(word => new CommandSuggestion(word, CommandSuggestionHint.DataWord))];
 
 	private static ItemStateShape? ShapeAt(ItemStateShape? shape, NbtPath path)
 	{

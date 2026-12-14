@@ -1698,6 +1698,7 @@ internal static class CaseRegistry
 		new DrinkCase(), // the drink family: water is drunk through the game's own path, the refuse type is refused
 		// (a row the sweep lists under the unhooked item families).
 		new LayerPanelCase(),
+		new LayerArrivalCase(),
 		new WorldCensusCase(),
 		// Un-parked 2026-11-18: the 2026-11-13 park was the recipe's own product sprite throwing inside
 		// RefreshRecipeList (the crafting-screen ticket, fixed 2026-11-14 with a placeholder prefab).

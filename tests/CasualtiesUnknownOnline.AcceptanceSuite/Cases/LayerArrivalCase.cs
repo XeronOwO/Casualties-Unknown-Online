@@ -1,0 +1,124 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.Json;
+
+namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
+
+/// <summary>Reach the guest's actual modifier wait before the host finishes, then enter the same layer from the menu.</summary>
+internal sealed class LayerArrivalCase : AcceptanceCase
+{
+	public override string Name => "layer-arrival";
+	public override CaseCost Cost => CaseCost.NewWorld;
+	public override bool StartsOwnWorld => true;
+	public override bool LeavesTheRunChanged => true;
+
+	public override async Task RunAsync(CaseContext context, CancellationToken token)
+	{
+		Require(!string.IsNullOrEmpty(context.SaveRoot), "layer fixture needs isolated saves");
+		context.Note(await context.Session.StartFreshRunAsync(token));
+		context.UseMember(await context.Session.SingleMemberIdAsync(token) ?? throw new AssertionException("missing guest"));
+		await Task.WhenAll(DeclareAsync(context.Session.HostUrl), DeclareAsync(context.Session.MemberUrl));
+		try
+		{
+			await DescendAsync(1, false);
+			await DescendAsync(2, true);
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+			await Task.WhenAll(DriveAsync(false, "stop", cleanup.Token), DriveAsync(true, "stop", cleanup.Token));
+		}
+
+		async Task DeclareAsync(string url)
+		{
+			var reply = await context.Session.ActionAsync(url, "declare", token, ("-Declare", Name));
+			Require(Flag(reply, "declared"), "missing layer probe " + reply);
+		}
+
+		async Task<JsonElement> DriveAsync(bool guest, string mode, CancellationToken ct)
+		{
+			var result = guest ? await context.MemberRecipeAsync(Name, ct, ("mode", mode)) : await context.RecipeAsync(Name, ct, ("mode", mode));
+			Require(Flag(result, "ok"), $"layer probe {mode} failed {result}");
+			return result!.Value;
+		}
+
+		async Task DescendAsync(int depth, bool empty)
+		{
+			await Task.WhenAll(DriveAsync(false, empty ? "host-empty" : "host-hit", token), DriveAsync(true, "guest", token));
+			var started = await context.RecipeAsync("stage-layer-descent", token, ("depth", (depth - 1).ToString(CultureInfo.InvariantCulture)));
+			Require(Flag(started, "ok"), "could not descend " + started);
+			var held = await WaitAsync($"depth {depth} waiting", (host, guest) => Flag(host, "holding") && Number(guest, "polls") >= 2);
+			Require(held.All(s => Number(s, "finishes") == 0 && Number(s, "titles") == 0), "a client finished before the host draw");
+			if (empty)
+			{
+				await DriveAsync(false, "clear", token);
+				await WaitAsync("cleared host ground", (host, _) => Number(host, "removed") > 0 && Number(host, "pending") == 0);
+			}
+			await DriveAsync(false, "release", token);
+			var arrived = await WaitAsync($"depth {depth} arrival", Finished);
+			Check(arrived);
+			await WaitAsync("ground on arrival", GroundMatches, ground: true);
+			await DriveAsync(true, "guest", token);
+			await context.RejoinMemberAsync(token);
+			var late = await WaitAsync($"depth {depth} rejoin", Finished);
+			Check(late);
+			Require(arrived[0].GetRawText() == late[0].GetRawText(), "the host repeated generation or its banner on rejoin");
+			await WaitAsync("ground on rejoin", GroundMatches, ground: true);
+
+			static bool Finished(JsonElement a, JsonElement b) => Number(a, "titles") > 0 && Number(b, "titles") > 0;
+			bool GroundMatches(JsonElement a, JsonElement b) => Clean(a) && Clean(b) && a.GetProperty("fingerprint").GetString() == b.GetProperty("fingerprint").GetString();
+			bool Clean(JsonElement s) => Flag(s, "ready") && (Number(s, "count") == 0) == empty && Number(s, "missing") == 0
+				&& Number(s, "unknown") == 0 && Number(s, "duplicate") == 0;
+			void Check(JsonElement[] pair)
+			{
+				Require(pair.All(s => Number(s, "depth") == depth && Number(s, "finishes") == 1 && Number(s, "titles") == 1
+					&& Flag(s, "correctTitle") && Flag(s, "correctLight") && Number(s, "flooded") == 0
+					&& Number(s, "chance") == (empty ? 0 : 100) && Number(s, "active") == (empty ? 0 : 1)), "native layer result differs from the preset");
+				Require(pair.All(s => Number(s, "bands") == 0), "fluid simulation ran during generation");
+				foreach (var key in new[] { "index", "light", "terrain", "atFade", "liquids", "random" })
+				{
+					Require(pair[0].GetProperty(key).ToString() == pair[1].GetProperty(key).ToString(), "generated " + key + " differs");
+				}
+				Require(!empty || (Number(pair[0], "placed") == 0 && Number(pair[1], "placed") > 0), "empty fixture did not exercise guest-only generation");
+			}
+		}
+
+		async Task<JsonElement[]> WaitAsync(string step, Func<JsonElement, JsonElement, bool> matches, bool ground = false)
+		{
+			var watch = Stopwatch.StartNew();
+			using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
+			JsonElement[] pair;
+			do
+			{
+				pair = await Task.WhenAll(ReadAsync(false), ReadAsync(true));
+				if (matches(pair[0], pair[1]))
+				{
+					context.Read("host " + step, pair[0]);
+					context.Read("guest " + step, pair[1]);
+					return pair;
+				}
+			} while (watch.Elapsed < TimeSpan.FromSeconds(45) && await tick.WaitForNextTickAsync(token));
+			throw new AssertionException($"{step} timed out. Host {pair[0]} Guest {pair[1]}");
+
+			async Task<JsonElement> ReadAsync(bool guest)
+			{
+				if (!ground)
+				{
+					return await DriveAsync(guest, "read", token);
+				}
+				var result = guest ? await context.MemberRecipeAsync("ground-census", token) : await context.RecipeAsync("ground-census", token);
+				return result ?? throw new AssertionException("no ground reading");
+			}
+		}
+	}
+
+	private static int Number(JsonElement state, string key) => state.GetProperty(key).GetInt32();
+	private static bool Flag(JsonElement? state, string key) => state is { ValueKind: JsonValueKind.Object } row && row.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.True;
+	private static void Require(bool condition, string message)
+	{
+		if (!condition)
+		{
+			throw new AssertionException(message);
+		}
+	}
+}

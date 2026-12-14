@@ -24,6 +24,8 @@ internal sealed class SampleModCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
+		await Task.WhenAll(CheckPanelAsync(context, false, cancellationToken), CheckPanelAsync(context, true, cancellationToken)).ConfigureAwait(false);
+
 		// A reused world can leave the host injured. Stage the wound before putting the
 		// test items in hand, since the native impact can make the body drop them.
 		var healed = await context.Session.ActionAsync(
@@ -73,6 +75,37 @@ internal sealed class SampleModCase : AcceptanceCase
 			"the mod's items are not in the body's bag after the grants: " + Raw(items));
 
 		context.Note("the example mod's item, its registry entry and its limb action are live inside a CUO session");
+	}
+
+	private static async Task CheckPanelAsync(CaseContext context, bool guest, CancellationToken token)
+	{
+		var url = guest ? context.Session.MemberUrl : context.Session.HostUrl;
+		var before = await context.Session.ActionAsync(url, "state", token).ConfigureAwait(false);
+		var hostId = Text(before, "hostId");
+		Require(Boolean(before, "active") && hostId is not ("" or "0"), "the example needs a connected room");
+		var previous = Text(before, "page");
+		await context.Session.ActionAsync(url, "open-window", token).ConfigureAwait(false);
+		try
+		{
+			await context.Session.ActionAsync(url, "click", token, ("-Control", "tab.mods")).ConfigureAwait(false);
+			var state = await context.Session.WaitUntilAsync(url, s => Text(s, "page") == "Mods", TimeSpan.FromSeconds(5), token).ConfigureAwait(false);
+			Require(Text(state, "page") == "Mods", "the native Mods page did not open: " + state);
+			var panel = guest ? await context.MemberRecipeAsync("sample-panel", token, ("role", "guest"), ("host", hostId)).ConfigureAwait(false)
+				: await context.RecipeAsync("sample-panel", token, ("role", "host"), ("host", hostId)).ConfigureAwait(false);
+			context.Read((guest ? "guest" : "host") + " example panel", panel);
+			Require(Boolean(panel, "ok"), "expected the current room on the Mods page without a floating example window: " + panel);
+		}
+		finally
+		{
+			if (previous.Length > 0 && previous != "Mods")
+			{
+				await context.Session.ActionAsync(url, "click", token, ("-Control", "tab." + previous.ToLowerInvariant())).ConfigureAwait(false);
+			}
+			if (!Boolean(before, "windowVisible"))
+			{
+				await context.Session.ActionAsync(url, "close-window", token).ConfigureAwait(false);
+			}
+		}
 	}
 
 	private static float? ReadBleed(JsonElement? reading, int index)

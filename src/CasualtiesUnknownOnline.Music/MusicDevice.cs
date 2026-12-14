@@ -17,6 +17,7 @@ internal sealed class MusicDevice : IDisposable
 	private GameObject? _host;
 	private AudioSource? _source;
 	private AudioClip? _clip;
+	private bool _shared;
 
 	/// <summary>Decode a WAV file from disk and play it. Returns null on success, or the reason it did not play.</summary>
 	internal string? PlayFile(string path, float volume = 1f)
@@ -36,14 +37,14 @@ internal sealed class MusicDevice : IDisposable
 			return $"the file could not be read: {exception.GetType().Name}: {exception.Message}";
 		}
 
-		return PlayBytes(Path.GetFileName(path), bytes, volume);
+		return PlayBytes(Path.GetFileName(path), bytes, volume, shared: false);
 	}
 
 	/// <summary>
 	/// Decode WAV bytes and play them from <paramref name="offsetSeconds"/> (a shared start that has already
 	/// passed starts where the group is, not at zero). Returns null on success, or the reason it did not play.
 	/// </summary>
-	internal string? PlayBytes(string name, byte[] bytes, float volume = 1f, double offsetSeconds = 0)
+	internal string? PlayBytes(string name, byte[] bytes, float volume = 1f, double offsetSeconds = 0, bool shared = true)
 	{
 		var wav = WavFile.Decode(bytes);
 		if (!wav.Decoded)
@@ -65,6 +66,7 @@ internal sealed class MusicDevice : IDisposable
 		}
 
 		_source!.clip = _clip;
+		_shared = shared;
 		_source.volume = Mathf.Clamp01(volume);
 		_source.Play();
 		if (offsetSeconds > 0.01d && offsetSeconds < wav.Seconds)
@@ -85,9 +87,18 @@ internal sealed class MusicDevice : IDisposable
 	/// <summary>The playing clip's length in seconds (0 when nothing plays).</summary>
 	internal float Length => _source != null && _source.clip != null ? _source.clip.length : 0f;
 
+	internal void StopShared()
+	{
+		if (_shared)
+		{
+			Stop();
+		}
+	}
+
 	/// <summary>Stop and release the clip.</summary>
 	internal void Stop()
 	{
+		_shared = false;
 		if (_source != null)
 		{
 			_source.Stop();

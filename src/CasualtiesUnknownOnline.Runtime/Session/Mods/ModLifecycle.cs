@@ -158,8 +158,6 @@ internal sealed class ModLifecycle(
 	/// <summary>The framework-wide content view: the store owns the entries, so this is the same set every other reader sees.</summary>
 	internal IReadOnlyList<ModContentRegistration> Entries => _contentStore.Entries;
 
-	internal ISessionInfo BuildSessionSnapshot() => ModSessionSnapshot.Capture(_session);
-
 	// ---- Discovery + lifecycle ----
 
 	private void DiscoverAndLoad()
@@ -186,7 +184,6 @@ internal sealed class ModLifecycle(
 					d.Manifest,
 					_loggerFactory.CreateLogger($"Mod:{d.Manifest.Id}"),
 					_log,
-					BuildSessionSnapshot(),
 					_session,
 					_channel,
 					_stateStore,

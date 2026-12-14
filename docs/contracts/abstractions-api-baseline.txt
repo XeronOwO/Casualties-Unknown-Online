@@ -484,6 +484,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModLiquidTileDefinition.Visu
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModLiquidTileDefinition.VisualLiquidByte|property|-> int { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModLiquidTileDefinition.VisualMode|property|-> ModLiquidTileVisualMode { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModLiquidTileDefinition.WetnessPerSecond|property|-> float { get; }
+member|Stable|CasualtiesUnknownOnline.Abstractions.IModLocalisation.Format(string key, params object?[] args)|method|-> string
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModLocalisation.RegisterCatalog(string language, string json)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModMoodleAnimation.FramePaths|property|-> List<string> { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModMoodleAnimation.FramesPerSecond|property|-> float { get; }

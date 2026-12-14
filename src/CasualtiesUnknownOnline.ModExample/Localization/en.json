@@ -1,4 +1,7 @@
 {
+  "cuo.example.session.offline": "No active room",
+  "cuo.example.session.host": "You are hosting ({0})",
+  "cuo.example.session.guest": "Connected to host {0}",
   "cuo.example.hostecho.answer": "the host answered {0}: {1}",
   "cuo.example.cmd.exampledress.usage": "/exampledress red|green|blue <size>",
   "cuo.example.dress.ok": "dressed the example in {0} ({1})"

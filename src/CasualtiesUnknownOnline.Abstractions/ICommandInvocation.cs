@@ -27,6 +27,6 @@ public interface ICommandInvocation
 	/// </summary>
 	ulong RequesterSteamId { get; }
 
-	/// <summary>The session state at execution time (not the bind-time snapshot).</summary>
+	/// <summary>The session state at execution time.</summary>
 	ISessionInfo Session { get; }
 }

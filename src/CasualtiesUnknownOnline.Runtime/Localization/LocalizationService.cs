@@ -115,6 +115,11 @@ public sealed class LocalizationService : ILocalizationService
 			return text;
 		}
 
+		if (_modCatalogs.TryGetValue("en", out var englishMods) && englishMods.TryGetValue(key, out var fallback))
+		{
+			return fallback;
+		}
+
 		if (LocalizationCatalog.English.TryGetValue(key, out var english))
 		{
 			return english;

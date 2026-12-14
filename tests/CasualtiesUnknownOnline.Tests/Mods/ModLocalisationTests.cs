@@ -1,4 +1,5 @@
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Tests.Fakes;
@@ -31,6 +32,20 @@ public class ModLocalisationTests
 
 		Assert.Equal("the answer for you", string.Format(localisation.T("cuo.sample.answer"), "you"));
 		Assert.Contains(localisation.SupportedLanguages, language => language == "zh");
+	}
+
+	[Fact]
+	public void LocalUiFollowsLanguageChangesAndFallsBackToTheModsEnglishCatalogue()
+	{
+		var monitor = new MutableOptionsMonitor<LocalizationOptions>(new LocalizationOptions());
+		var adapter = Adapter("cuo.sample", new LocalizationService(monitor));
+		Assert.True(adapter.RegisterCatalog("en", """{ "cuo.sample.room": "Room {0}", "cuo.sample.offline": "Offline" }"""));
+		Assert.True(adapter.RegisterCatalog("zh", """{ "cuo.sample.room": "房间 {0}" }"""));
+		Assert.Equal("Room 5", adapter.Format("cuo.sample.room", 5));
+		monitor.Set(new LocalizationOptions { Language = "zh" });
+		Assert.Equal("房间 5", adapter.Format("cuo.sample.room", 5));
+		Assert.Equal("Offline", adapter.Format("cuo.sample.offline"));
+		Assert.Equal("cuo.sample.missing", adapter.Format("cuo.sample.missing"));
 	}
 
 	[Fact]

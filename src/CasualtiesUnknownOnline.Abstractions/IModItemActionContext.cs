@@ -30,8 +30,7 @@ public interface IModItemActionContext
 
 	/// <summary>
 	/// The Steam id of the player whose body the action was performed on — always
-	/// the LOCAL player, and read live at the moment of the call rather than from
-	/// the bind-time session snapshot. It is 0 while the local identity is not
+	/// the local player at the moment of the call. It is 0 while the local identity is not
 	/// established yet (a not-yet-activated IP-direct transport), which is the same
 	/// value <see cref="ISessionInfo.LocalSteamId"/> carries then.
 	/// </summary>

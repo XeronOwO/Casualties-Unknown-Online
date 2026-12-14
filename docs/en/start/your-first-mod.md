@@ -55,9 +55,9 @@ ExampleConsoleCommands.Register(context);
 | `context.Network` and `context.Packets` | send and receive mod messages and declared packets |
 | `context.Commands` | host commands called from code with `TryExecute`, such as `echo` and `whoami` |
 | `context.ConsoleCommands` | slash commands such as `/exampledress` (local) and `/examplehost` (host-relayed) |
-| `context.Localisation` | register the language catalogues used to display answers |
-| `context.Ui` | a panel inside the CUO interface |
-| `context.Session` | a snapshot of the session at bind time |
+| `context.Localisation` | register catalogues and format text in the player's language |
+| `context.Ui` | the sample shows the current room under **Online → Mods** |
+| `context.Session` | read inside each callback to capture the current room |
 | events | `PlayerJoined`, `PlayerLeft`, `SessionEnded` |
 
 ## The lifecycle

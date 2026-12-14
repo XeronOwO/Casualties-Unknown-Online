@@ -22,7 +22,7 @@ public interface IModCommandContext
 	/// <summary>The member that requested the command (the host's own SteamId for a host-local call).</summary>
 	ulong RequesterSteamId { get; }
 
-	/// <summary>The session state AT EXECUTION TIME (not the bind-time snapshot — a command may run in a later session).</summary>
+	/// <summary>The session state at execution time.</summary>
 	ISessionInfo Session { get; }
 
 	/// <summary>The mod-scoped logger (the mod id source).</summary>

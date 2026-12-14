@@ -28,7 +28,7 @@ every frame:      Update
 shutdown:         Stop  ->  Dispose        (reverse load order)
 ```
 
-`Bind` 是模组唯一一次拿到上下文的机会：一份会话快照、消息通道、它自己的日志器，以及它声明了权限的那些接口面。`Bind`、`Initialize`、`Start` 都在发现那一帧跑完；从那以后，模组的 `Update` 每帧在主线程上被驱动。关闭时按加载的逆序走，所以最后加载的模组最先停。
+模组在 `Bind` 里拿到上下文，通过它使用消息通道、自己的日志器和获准使用的服务。每次读取 `context.Session` 都能得到当前房间的快照。`Bind`、`Initialize`、`Start` 都在发现那一帧跑完，之后每帧在主线程调用 `Update`。关闭时按加载的逆序停止模组。
 
 ## 模组拿到的是什么
 

@@ -531,7 +531,7 @@ internal sealed class ModCommandService(
 		private sealed record PendingCommand(string Name, long DeadlineMs, Action<IModCommandResult> Callback);
 	}
 
-	/// <summary>The execution-time command context (the bind-time session snapshot would be stale).</summary>
+	/// <summary>The command context holds one session snapshot for this invocation.</summary>
 	private sealed class ModCommandContext : IModCommandContext
 	{
 		internal ModCommandContext(string name, IReadOnlyList<string> arguments, ulong requester,

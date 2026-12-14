@@ -21,6 +21,8 @@ internal sealed class ModLocalisationAdapter(
 	ILocalizationService localisation,
 	ILogger log) : IModLocalisation
 {
+	public string Format(string key, params object?[] args) => args.Length == 0 ? localisation.T(key) : localisation.Format(key, args);
+
 	public bool RegisterCatalog(string language, string json)
 	{
 		if (string.IsNullOrWhiteSpace(language) || string.IsNullOrWhiteSpace(json))

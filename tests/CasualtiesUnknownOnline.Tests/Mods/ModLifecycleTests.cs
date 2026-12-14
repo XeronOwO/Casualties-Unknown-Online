@@ -12,8 +12,7 @@ namespace CasualtiesUnknownOnline.Tests.Mods;
 /// The mod lifecycle over the real session stack: the first-frame discovery
 /// runs Bind → Initialize → Start in that same frame (Update from then on),
 /// every stage is exception-isolated (a throwing mod never kills the pump),
-/// and the context's Session is a SNAPSHOT taken at bind time — covering the
-/// host lobbies created before discovery, which have no SessionActivated event.
+/// and a mod can read the current session even if discovery preceded the lobby.
 /// </summary>
 [Trait("Category", "Integration")]
 public class ModLifecycleTests
@@ -92,6 +91,8 @@ public class ModLifecycleTests
 		Assert.Equal(HostId, session.HostSteamId);
 		guest.Update();
 		Assert.True(guest.Session.SessionActive);
+		Assert.True(EchoOf(guest).Context!.Session.SessionActive);
+		Assert.False(session.SessionActive);
 	}
 
 	[Fact]
@@ -115,12 +116,30 @@ public class ModLifecycleTests
 	}
 
 	[Fact]
-	public void GuestOutsideSession_SnapshotShowsInactive()
+	public void SessionReadsFollowLobbyChangesAndPreviouslyReadSnapshotsStayStable()
 	{
 		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
-		// CreatePair's discovery frame ran before the lobby — inactive snapshot.
-		var session = EchoOf(guest).Context!.Session;
-		Assert.False(session.SessionActive);
+		var context = EchoOf(host).Context!;
+		var room = context.Session;
+		Assert.True(room.SessionActive && room.IsHost);
+		Assert.Equal(HostId, room.HostSteamId);
+		Assert.Equal([GuestId], room.MemberSteamIds);
+		Assert.False(EchoOf(guest).Context!.Session.IsHost);
+
+		host.Session.EndSession();
+		Assert.False(context.Session.SessionActive);
+		Assert.True(context.Session.IsHost);
+		Assert.Equal(0UL, context.Session.HostSteamId);
+		Assert.Empty(context.Session.MemberSteamIds);
+		Assert.True(room.SessionActive && room.IsHost);
+		Assert.Equal([GuestId], room.MemberSteamIds);
+
+		host.Steam.FireLobbyLeft(LobbyId);
+		Assert.False(context.Session.IsHost);
+		host.Steam.LobbyMembers = [HostId];
+		host.Steam.FireLobbyCreated(LobbyId + 1);
+		Assert.True(context.Session.IsHost);
+		Assert.Empty(context.Session.MemberSteamIds);
 	}
 
 	[Fact]

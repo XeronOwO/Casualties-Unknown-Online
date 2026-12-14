@@ -3,9 +3,8 @@ using System.Collections.Generic;
 namespace CasualtiesUnknownOnline.Abstractions;
 
 /// <summary>
-/// A read-only snapshot of the session at the moment the mod was bound (see
-/// <see cref="IModContext.Session"/> — it does NOT stay live; re-read events
-/// for increments). SteamIds are ulong per the Steam 64-bit id space.
+/// A read-only session snapshot. Read <see cref="IModContext.Session"/> again
+/// for current state. Commands and completions retain their own snapshot.
 /// </summary>
 public interface ISessionInfo
 {

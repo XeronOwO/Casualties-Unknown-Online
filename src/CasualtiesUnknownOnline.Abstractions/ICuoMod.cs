@@ -4,8 +4,8 @@ namespace CasualtiesUnknownOnline.Abstractions;
 /// A CUO mod's contract. The framework discovers the mod via its
 /// <see cref="CuoModAttribute"/> (first update frame — BepInEx loads plugins
 /// one by one, so the framework's own Awake would miss plugins loaded after
-/// it), instantiates it, calls <see cref="Bind"/> (the context — snapshot of
-/// the session + message channel + logger + events), then drives the standard
+/// it), instantiates it, calls <see cref="Bind"/> with the mod context,
+/// then drives the standard
 /// ICuoService lifecycle: Initialize → Start → Update (every frame, Unity
 /// main thread) → Stop → Dispose. The first-frame discovery runs all four
 /// first stages (Bind/Initialize/Start) in the same frame; a mod crashing in

@@ -11,10 +11,8 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.Runtime.Session.Mods;
 
 /// <summary>
-/// One mod's framework surface. The session is a snapshot at bind time (the
-/// host never fires SessionActivated and pre-discovery events are lost — the
-/// snapshot is the only reliable "current state"); the events are the
-/// increments after that. Network routes through the mod's own id.
+/// One mod's framework surface. Mods bind once and may span several rooms.
+/// Each session read captures the current room. Network routes through the mod's own id.
 ///
 /// Every per-mod adapter is a type of its own (<see cref="ModNetworkAdapter"/>,
 /// <see cref="ModPacketsAdapter"/>, <see cref="ModContentAdapter"/>, …): this
@@ -25,7 +23,6 @@ internal sealed class ModContext(
 	ModManifest manifest,
 	ILogger logger,
 	ILogger frameworkLog,
-	ISessionInfo session,
 	SessionService sessionService,
 	ModChannel channel,
 	ModStateStore stateStore,
@@ -127,7 +124,7 @@ internal sealed class ModContext(
 
 	public IModNativeApi NativeApi => _nativeApi;
 
-	public ISessionInfo Session { get; } = session;
+	public ISessionInfo Session => ModSessionSnapshot.Capture(_sessionService);
 
 	public event Action? SessionActivated;
 

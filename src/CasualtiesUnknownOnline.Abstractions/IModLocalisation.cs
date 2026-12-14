@@ -10,6 +10,9 @@ namespace CasualtiesUnknownOnline.Abstractions;
 /// </remarks>
 public interface IModLocalisation
 {
+	/// <summary>Look up a sentence in the local player's current language and fill its placeholders.</summary>
+	string Format(string key, params object?[] args);
+
 	/// <summary>
 	/// Registers (or extends) one language table, in the built-in flat JSON format (<c>{ "key": "sentence {0}", … }</c>). A malformed catalogue, or one whose
 	/// keys are outside this mod's namespace, is refused as a whole and reported in the framework log; a second call for the same language merges the new

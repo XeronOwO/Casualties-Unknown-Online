@@ -1,4 +1,7 @@
 {
+  "cuo.example.session.offline": "尚未加入房间",
+  "cuo.example.session.host": "你是房主（{0}）",
+  "cuo.example.session.guest": "已连接到房主（{0}）",
   "cuo.example.hostecho.answer": "主机回答 {0}：{1}",
   "cuo.example.cmd.exampledress.usage": "/exampledress red|green|blue <尺寸>",
   "cuo.example.dress.ok": "给示例换上了 {0}（{1}）"

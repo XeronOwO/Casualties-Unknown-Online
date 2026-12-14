@@ -139,7 +139,9 @@ public sealed class ExampleMod : ICuoMod
 		context.Network.MessageReceived += (sender, value) =>
 		{
 			context.Logger.LogInformation("[Example] echo from {Sender}: {Value}", sender, value);
-			if (context.Session.IsHost)
+			var session = context.Session;
+			// The host also receives its own broadcast.
+			if (session.IsHost && sender != session.LocalSteamId)
 			{
 				context.Network.Broadcast(ModValue.Map(("echo", value)));
 			}
@@ -167,16 +169,19 @@ public sealed class ExampleMod : ICuoMod
 		// The console half lives in ExampleConsoleCommands: the host-relayed echo, the packet echo and the weight dial.
 		ExampleConsoleCommands.Register(context);
 
-		context.Ui.Register("example", "CUO Example", window =>
+		context.Ui.RegisterLayout("example", "CUO Example", page =>
 		{
-			window.Label($"session active: {context.Session.SessionActive}");
-			window.Label($"host: {context.Session.HostSteamId}");
+			var session = context.Session;
+			page.Label(!session.SessionActive
+				? context.Localisation.Format("cuo.example.session.offline")
+				: context.Localisation.Format(session.IsHost ? "cuo.example.session.host" : "cuo.example.session.guest", session.HostSteamId));
 		});
 		context.PlayerJoined += id => context.Logger.LogInformation("[Example] player {Id} joined.", id);
 		context.PlayerLeft += id => context.Logger.LogInformation("[Example] player {Id} left.", id);
 		context.SessionEnded += () => context.Logger.LogInformation("[Example] session ended.");
+		var initial = context.Session;
 		context.Logger.LogInformation("[Example] bound (session active: {Active}, host: {Host}).",
-			context.Session.SessionActive, context.Session.HostSteamId);
+			initial.SessionActive, initial.HostSteamId);
 	}
 
 	/// <summary>

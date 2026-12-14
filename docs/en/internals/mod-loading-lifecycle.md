@@ -46,8 +46,8 @@ every frame:      Update
 shutdown:         Stop  ->  Dispose        (reverse load order)
 ```
 
-`Bind` is the mod's one chance to receive its context: a session snapshot, the message channel, its own
-logger, and the API surfaces it declared permissions for. `Bind`, `Initialize` and `Start` all run in
+`Bind` gives the mod a context with the message channel, its logger and the services it has permission to use.
+Each read of `context.Session` captures the current room. `Bind`, `Initialize` and `Start` all run in
 the discovery frame; from then on the mod's `Update` is pumped every frame on the Unity main thread.
 Shutdown walks the loaded list backwards, so the mod loaded last stops first.
 

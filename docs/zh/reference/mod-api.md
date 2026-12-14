@@ -62,13 +62,13 @@ public sealed class MyMod : ICuoMod   // ICuoService lifecycle + Bind
 
 | 成员 | 语义 |
 |---|---|
-| `Session` | **绑定时刻的快照**，不是实时视图 —— 主机永远不会触发 `SessionActivated`（它在大厅创建时就激活了），发现之前触发的事件也已经丢了。这份快照是唯一可靠的「当前状态」；`MemberSteamIds` 是成员集合，本机自己是 `LocalSteamId`。 |
+| `Session` | 每次读取都得到当前房间的快照。一次回调用同一份，下次回调再读。`MemberSteamIds` 列出其他成员，`LocalSteamId` 标识本机。先检查 `SessionActive` 再看 `IsHost`，因为临时断线时房主仍可能拥有 Steam 大厅。 |
 | `Logger` | 模组自己的日志器，行里带模组 id（`[Mod:<id>]`）。 |
 | `Network` | 模组消息通道，即[匿名通道](glossary.md)（anonymous tunnel）那一种形式。 |
 | `Packets` | [声明数据包](glossary.md)（declared packet）：模组自己拥有的消息 id，带自己的发送方与投递策略和自己的[处理链](glossary.md)（packet chain），实验性。 |
 | `Commands` | 主机权威命令。 |
 | `ConsoleCommands` | 用 `ConsoleCommandDefinition` 声明[斜杠命令](../how-to/write-console-commands.md)的名称、别名、语法、补全、权限和作用域。`Local` 在本机执行，`HostRelayed` 由主机上的同一模组执行，结果只回复发起人。`ICommandInvocation.LocalSteamId` 是执行端的玩家 ID，`RequesterSteamId` 是发起人的 ID。 |
-| `Localisation` | 模组自己的句子：`RegisterCatalog(language, json)`，用与内置表相同的扁平格式；每个键必须在本模组命名空间下，且永远不会覆盖框架自己的句子。 |
+| `Localisation` | `RegisterCatalog(language, json)` 注册扁平语言表，键须在本模组命名空间下，框架内置文本保持不变。`Format(key, args)` 按本机语言生成界面文字，缺少翻译时依次回退到英文和键名。 |
 | `State` | 主机持久化的模组状态。 |
 | `Data` | 运行时按作用域声明的模组数据。 |
 | `StatusRuntime` | 运行时的逐玩家／逐肢体模组状态值。 |

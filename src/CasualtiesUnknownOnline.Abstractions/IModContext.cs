@@ -5,13 +5,9 @@ namespace CasualtiesUnknownOnline.Abstractions;
 
 /// <summary>
 /// The framework surface a mod operates on — injected once via
-/// <see cref="ICuoMod.Bind"/> at discovery, before Initialize. The session is
-/// exposed as a SNAPSHOT (<see cref="Session"/> reflects the state at bind
-/// time; the events below are the increments after that): the framework's own
-/// session events fire before a mod is even discovered (host lobby creation,
-/// a guest joining before the first frame), and the host side never fires
-/// SessionActivated at all — the snapshot is the only reliable "current state"
-/// a mod gets.
+/// <see cref="ICuoMod.Bind"/> at discovery, before Initialize. Read
+/// <see cref="Session"/> inside each callback that needs current room facts.
+/// Events that happened before discovery are not replayed.
 ///
 /// Event semantics (first-round contract): SessionActivated = the first
 /// handshake completed (host side: never fired — read the snapshot);
@@ -40,7 +36,7 @@ public interface IModContext
 	[ApiStability(ApiStabilityLevel.Experimental)]
 	IModPackets Packets { get; }
 
-	/// <summary>The session state at bind time (a snapshot, not a live view).</summary>
+	/// <summary>Each read captures the current session. The returned snapshot stays fixed across room changes.</summary>
 	ISessionInfo Session { get; }
 
 	/// <summary>Host-authoritative commands — the handler always runs on the host's copy of the mod.</summary>

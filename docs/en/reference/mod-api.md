@@ -99,13 +99,13 @@ thread, every stage exception-isolated. `IModContext` is what `Bind` receives:
 
 | Member | Semantics |
 |---|---|
-| `Session` | a **snapshot at bind time**, not a live view — the host never fires `SessionActivated` (it activated at lobby creation) and events fired before discovery are lost. The snapshot is the only reliable "current state"; `MemberSteamIds` is the peer member set and the local peer is `LocalSteamId`. |
+| `Session` | Each read captures the current room. Keep one snapshot for a callback, then read again for the next callback. `MemberSteamIds` lists peers and `LocalSteamId` identifies this client. Check `SessionActive` before `IsHost` because a disconnected host can still own the Steam lobby. |
 | `Logger` | mod-scoped logger; its lines carry the mod id (`[Mod:<id>]`). |
 | `Network` | the mod message channel (the [anonymous tunnel](glossary.md) form). |
 | `Packets` | [declared packets](glossary.md): a mod-owned message id with its own policy and chain (**experimental**). |
 | `Commands` | host-authoritative commands. |
 | `ConsoleCommands` | [Slash commands](../how-to/write-console-commands.md) use `ConsoleCommandDefinition` for names, aliases, syntax, completion, permission and scope. `Local` runs here. `HostRelayed` runs on the host's copy of the same mod and returns a directed reply. `ICommandInvocation.LocalSteamId` identifies the executing peer, `RequesterSteamId` the caller. |
-| `Localisation` | the mod's own sentences: `RegisterCatalog(language, json)` in the built-in flat format, every key under the mod's own namespace, and never overwriting a framework entry. |
+| `Localisation` | `RegisterCatalog(language, json)` accepts flat tables under the mod's namespace and preserves built-in entries. `Format(key, args)` renders local UI text in the reader's language, falling back to English and then the key. |
 | `State` | host-persistent per-mod state. |
 | `Data` | runtime scope-declared per-mod data. |
 | `StatusRuntime` | runtime per-player/per-limb mod status values. |

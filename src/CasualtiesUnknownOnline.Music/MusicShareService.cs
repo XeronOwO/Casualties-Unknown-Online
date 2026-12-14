@@ -44,7 +44,6 @@ internal sealed class MusicShareService
 
 	private readonly IModContext _context;
 	private readonly MusicDevice _device;
-	private readonly HashSet<ulong> _peers = [];
 	private readonly Dictionary<int, HashSet<ulong>> _ackedBy = [];
 
 	/// <summary>
@@ -69,8 +68,6 @@ internal sealed class MusicShareService
 	private BulkReceiver? _receiver;
 	private byte[]? _received;
 	private double _receiveDeadlineAt;
-	private readonly ulong _localId;
-	private bool _guest;
 
 	/// <summary>The host's re-serve cache: the last complete, verified transfer, so a late joiner can catch up.</summary>
 	private string _cacheTransfer = string.Empty;
@@ -92,28 +89,11 @@ internal sealed class MusicShareService
 	{
 		_context = context;
 		_device = device;
-		_localId = context.Session.LocalSteamId;
-		// The session snapshot is BIND time, before any session exists: the live role is learned from the event
-		// the host never fires (SessionActivated fires on a guest's first handshake).
-		context.SessionActivated += () => _guest = true;
-		foreach (var member in context.Session.MemberSteamIds)
-		{
-			_peers.Add(member);
-		}
-
-		context.PlayerJoined += member =>
-		{
-			if (member == _localId)
-			{
-				return;
-			}
-
-			_peers.Add(member);
-			ServeLateJoiner(member);
-		};
+		context.SessionEnded += EndSession;
+		context.PlayerJoined += ServeLateJoiner;
 		context.PlayerLeft += member =>
 		{
-			_peers.Remove(member);
+			_pendingServe.Remove(member);
 			_catchUp.Remove(member);
 		};
 	}
@@ -174,11 +154,7 @@ internal sealed class MusicShareService
 		_file = bytes;
 		_sender = new BulkSender(_transfer, bytes, ChunkBytes);
 		_ackedBy.Clear();
-		_sharePeers.Clear();
-		foreach (var peer in _peers)
-		{
-			_sharePeers.Add(peer);
-		}
+		_sharePeers.UnionWith(_context.Session.MemberSteamIds);
 
 		_startTicks = DateTime.UtcNow.AddSeconds(StartDelaySeconds).Ticks;
 		_nextSendAt = Time.realtimeSinceStartupAsDouble;
@@ -201,12 +177,24 @@ internal sealed class MusicShareService
 	/// runs the chain and relays it to the other members (delivery <c>EveryOtherMember</c>).
 	/// </summary>
 	private bool Send(string packetId, ModValue value) =>
-		_guest
-			? _context.Packets.SendToHost(packetId, value)
-			: _context.Packets.Broadcast(packetId, value);
+		_context.Session.IsHost
+			? _context.Packets.Broadcast(packetId, value)
+			: _context.Packets.SendToHost(packetId, value);
 
 	/// <summary>Stop sharing or receiving and stop the local playback.</summary>
 	internal void Stop()
+	{
+		ClearTransfer();
+		_device.Stop();
+	}
+
+	private void EndSession()
+	{
+		ClearTransfer();
+		_device.StopShared();
+	}
+
+	private void ClearTransfer()
 	{
 		if (_sender is not null)
 		{
@@ -217,11 +205,14 @@ internal sealed class MusicShareService
 		_receiver = null;
 		_file = null;
 		_received = null;
+		_pendingBytes = null;
+		_pendingTicks = long.MaxValue;
+		_cacheBytes = null;
+		_cacheStartTicks = long.MaxValue;
 		_ackedBy.Clear();
 		_sharePeers.Clear();
 		_catchUp.Clear();
 		_pendingServe.Clear();
-		_device.Stop();
 	}
 
 	/// <summary>
@@ -230,7 +221,8 @@ internal sealed class MusicShareService
 	/// </summary>
 	private void ServeLateJoiner(ulong member)
 	{
-		if (_guest || _sharePeers.Contains(member))
+		var session = _context.Session;
+		if (!session.IsHost || member == session.LocalSteamId || _sharePeers.Contains(member))
 		{
 			return;
 		}
@@ -346,7 +338,7 @@ internal sealed class MusicShareService
 	/// <summary>Remember the last complete transfer so a late joiner can be served (the host is the only server).</summary>
 	private void Cache(string transfer, string name, byte[]? bytes, long startTicks, int chunkBytes)
 	{
-		if (bytes is null || _guest)
+		if (bytes is null || !_context.Session.IsHost)
 		{
 			return;
 		}

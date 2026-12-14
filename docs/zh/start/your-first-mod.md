@@ -53,9 +53,9 @@ ExampleConsoleCommands.Register(context);
 | `context.Network` 和 `context.Packets` | 收发模组消息与声明数据包 |
 | `context.Commands` | 在代码里用 `TryExecute` 调用主机命令，例如 `echo` 和 `whoami` |
 | `context.ConsoleCommands` | 注册斜杠命令，例如本地执行的 `/exampledress` 和发往主机的 `/examplehost` |
-| `context.Localisation` | 注册显示回复所用的语言表 |
-| `context.Ui` | 在 CUO 界面里放一个面板 |
-| `context.Session` | 绑定时的会话快照 |
+| `context.Localisation` | 注册语言表，按玩家的语言生成文本 |
+| `context.Ui` | 示例模组在「联机 → 模组」里显示当前房间状态 |
+| `context.Session` | 在每次回调里读取当前房间的快照 |
 | 事件 | `PlayerJoined`、`PlayerLeft`、`SessionEnded` |
 
 ## 生命周期

@@ -36,7 +36,7 @@ internal sealed class ScrapEaterCase() : SharedMachineCase("scrapeater")
 			{
 				var state = count == 2 ? "open" : "closed";
 				return BothAsync(context, (guestFirst ? "guest first " : "host first ") + step, "scrap-eater-state",
-					[("x", station.X), ("y", station.Y), ("payments", ids)],
+					[("x", station.X), ("y", station.Y), ("payments", ids), ("layout", "adjacent")],
 					(s, _) => s.GetProperty("amount").GetSingle() == amount && s.GetProperty("sibling").GetSingle() == 0f
 						&& Flag(s, "gauge") && s.GetProperty("percent").GetInt32() == percent && s.GetProperty("terminal").GetInt32() == count
 						&& Text(s, "present") == "0" && Text(s, "machine") == state && Text(s, "door") == state && Text(s, "otherMachine") == "closed"

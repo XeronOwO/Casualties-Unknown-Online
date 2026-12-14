@@ -47,11 +47,8 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Review
 
-- [Battery charger slots](review/battery-charger-slots.md) — **High** — the host binds each battery and awards the first gift once.
 - [Layer generation and arrival](review/layer-generation-and-arrival.md) **High**. Check shared placement, modifiers and host floor choices.
 - [Private chat](review/private-chat.md) — **Medium** — only the sender and the named recipient see the line.
-- [Remote inventory actions](review/remote-inventory-actions.md) **High**. Check pouring, combining, battery actions and Shift transfers across two inventories.
-- [Scrap eater payment](review/scrap-eater-payment.md) — **High** — each contribution consumes the exact item and advances the shared machine.
 
 ### Future
 
@@ -83,6 +80,9 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Done
 
+- [Battery charger slots](done/battery-charger-slots.md) **High**. The host binds each battery and awards the first gift once.
+- [Scrap eater payment](done/scrap-eater-payment.md) **High**. Each contribution consumes the exact item and advances the shared machine.
+- [Remote inventory actions](done/remote-inventory-actions.md) **High**. Pour, combine, transfer and trade across two inventories.
 - [Loaded flesh rebuilder treats teammates](done/1.0-remote-loaded-flesh-rebuilder.md) — **High** — exact load pays for head treatment.
 - [Remote organic amputation follows retail limb rules](done/1.0-remote-organic-amputation-native-parity.md) — **High** — healthy cuts and prosthesis fitting.
 - [Stock buildings diverge after descent](done/1.0-stock-buildings-diverge-after-descent.md) — **High** — peers get different layouts.

@@ -1,7 +1,7 @@
 # Scrap eater payment
 
 - Priority: High
-- Status: Review
+- Status: Done
 
 ## Design
 
@@ -51,5 +51,8 @@ guest 29/0 warnings/errors. With 1800 ms outbound latency on the host both opera
 remaining. The host spent `1649267441665` and the guest still held `59726664154`. Both saw
 100%, two spent IDs, one beep, an open door and an unchanged adjacent machine.
 
-Check for silence on Continue. Save after the first payment at a generated machine and
-finish after loading.
+`machine-continue` passed in `coop-parity-20261215-h` on game `26666273`, CUO
+`0.1.0+d542e2148a0b78716fe2b9e5df5eb02e64e73233`. Shared setup took 51.1 s. The case took
+80.3 s including 25.2 s setup, host 45/0 and guest 78/0 warnings/errors. Both restored the
+generated machine at `(199,456)` with one spent ID, 67%, a closed door and no beep. The guest
+paid 0.5 more. Both sides reported two spent IDs, 100%, the same door open and one beep each.

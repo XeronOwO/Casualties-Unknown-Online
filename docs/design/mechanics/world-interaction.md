@@ -209,7 +209,7 @@ Accepted: `../../backlog/done/block-break-first-writer-wins.md` (the dual-side r
 
 `src/CasualtiesUnknownOnline.Runtime/Session/World/TrapStateRegistry.cs` requires
 `RequiredCarriedItem = (actor, ScrapPayment.Material)` on the same revision used to calculate the contribution.
-See the [scrap payment checks](../../backlog/review/scrap-eater-payment.md) for the remaining live cases.
+The [scrap payment checks](../../backlog/done/scrap-eater-payment.md) cover competing payments, reconnect and Continue.
 
 ## Gaps
 

@@ -1,7 +1,7 @@
 # Remote inventory actions
 
 - Priority: High
-- Status: Review
+- Status: Done
 
 ## Design
 
@@ -83,8 +83,10 @@ entering an open empty bag animates once.
 
 Both directions of [nested bag navigation](../../design/items/container.md#top-edge-reachability) passed in `coop-parity-20261214-b`.
 
-Separately, focus a teammate during trade in both host and member roles. Check hover, favourite and click against the
-same docked slot. Release a local item over an empty slot, a wearable and the teammate's open bag. Expect an unavailable
-cue, one denial per release and unchanged items on both clients. Check that the trader still accepts local items and
-permitted teammate items when its target is in front. Switch focus and revoke access with a bag open. The previous
-bag must close and the wearable buttons must match the displayed body.
+`coop-parity-20261215-g`, game `26666273`, CUO `0.1.0+d542e2148a0b78716fe2b9e5df5eb02e64e73233`, used 43.9 s shared setup.
+[`remote-trade`](../../../tests/CasualtiesUnknownOnline.AcceptanceSuite/Cases/RemoteTradeCase.cs) passed in 49.5 s
+including 0.9 s setup, host 6/0 and guest 3/0 warnings/errors. Each operator hovered, starred and opened the same
+docked bag. The owner's star and swatch stayed unchanged. Empty slot, earmuffs and bag contents each showed the
+unavailable cue, played one denial and kept both inventories unchanged. Revoking access closed the bag and restored
+the viewer's wearable buttons while trade stayed open. Both clients confirmed shared credit 10, 20, 30 and 40
+after each operator sold a teammate's bandage and then their own.

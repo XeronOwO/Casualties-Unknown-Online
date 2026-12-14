@@ -1,6 +1,6 @@
 // recipe: battery-charger-state
 // args: x=n y=n baseline=s tracked=s
-// serves: battery-charger, battery-charger-gift
+// serves: battery-charger, battery-charger-gift, machine-continue
 // returns: ok, ready, slots, joints, charge, sockets, firstTime, players, gifts, giftId, giftOwner, empty, ground, full, kind, owner, held, plays, copies, committed
 ((System.Func<string>)(() => {
 	var pos = new UnityEngine.Vector2((float)({{n:x}}), (float)({{n:y}}));

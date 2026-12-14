@@ -55,7 +55,7 @@ The 18 changed files from 1.0 to 1.0.2 route to four slices. Progression and gen
 Two-client coverage on 1.0.2
 
 - [Layer floor](../backlog/review/layer-generation-and-arrival.md) passed both arrival orders, 50% and 100% thresholds, departure, re-entry and native movement under both settings.
-- [Inventory](../backlog/review/remote-inventory-actions.md) passed edge centering, a single click per action, a carried bag, crafting exclusion, middle-entry removal and nested opening. Check teammate focus during trade, an empty Shift transfer and tooltip-only rounding separately.
+- [Inventory](../backlog/done/remote-inventory-actions.md) passed edge centering, a single click per action, a carried bag, crafting exclusion, middle-entry removal, nested opening, teammate focus during trade and a Shift transfer with no space. Check tooltip-only rounding separately.
 - **Repair:** Verify a titanium sheet on a PEO in game. `ProstheticRepair_CommitsOnePatchAndItsNativeCost` covers the 1.9% and 2.15% remainders on opposite sides of the 2% cutoff in simulation.
 - **Generation:** `pod-team-wait` checks both cactus layouts and standing boxes when it reaches depth 2 or 3. [Layer generation and arrival](../backlog/review/layer-generation-and-arrival.md) also covers modifiers and a mid-layer mercenary save.
 

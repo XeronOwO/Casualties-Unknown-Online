@@ -1827,6 +1827,7 @@ internal static class CaseRegistry
 		new BatteryChargerCase(),
 		new BatteryChargerGiftCase(),
 		new ScrapEaterCase(),
+		new MachineContinueCase(),
 		new MercenaryRouteCase(),
 		new EndingCase(),
 		new EndlessHeartCase(),

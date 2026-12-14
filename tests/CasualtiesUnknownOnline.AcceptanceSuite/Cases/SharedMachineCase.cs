@@ -28,7 +28,7 @@ internal abstract class SharedMachineCase(string prefab) : AcceptanceCase
 		}
 	}
 
-	private Task RecordAsync(CaseContext context, string mode, CancellationToken token) => Task.WhenAll(
+	protected Task RecordAsync(CaseContext context, string mode, CancellationToken token) => Task.WhenAll(
 		context.RecipeAsync("sound-log", token, ("mode", mode), ("match", prefab)),
 		context.MemberRecipeAsync("sound-log", token, ("mode", mode), ("match", prefab)));
 
@@ -40,7 +40,7 @@ internal abstract class SharedMachineCase(string prefab) : AcceptanceCase
 
 	protected abstract Task ExerciseAsync(CaseContext context, CancellationToken token);
 
-	protected sealed record Station(string X, string Y);
+	protected sealed record Station(string X, string Y, string? Machine = null);
 	protected sealed record Contenders(string Winner, string Retained);
 
 	// Delay the host's projection so both native OnUse calls observe the same remaining capacity.
@@ -96,15 +96,16 @@ internal abstract class SharedMachineCase(string prefab) : AcceptanceCase
 
 	private async Task<JsonElement?> ActionAsync(CaseContext context, bool guest, Station position, string mode, string amount, bool bag, CancellationToken token)
 	{
-		(string, string)[] args = [("machine", prefab), ("mode", mode), ("tracked", "0"), ("x", position.X), ("y", position.Y), ("amount", amount), ("bag", bag ? "1" : "0")];
+		var machine = position.Machine ?? prefab;
+		(string, string)[] args = [("machine", machine), ("mode", mode), ("tracked", "0"), ("x", position.X), ("y", position.Y), ("amount", amount), ("bag", bag ? "1" : "0")];
 		var result = await (guest ? context.MemberRecipeAsync("shared-machine", token, args) : context.RecipeAsync("shared-machine", token, args)).ConfigureAwait(false);
-		context.Read($"{(guest ? "guest" : "host")} {mode} {prefab} at {position.X} for {amount}", result);
-		Require(Flag(result, "ok"), $"{prefab} {mode} failed: {result}");
+		context.Read($"{(guest ? "guest" : "host")} {mode} {machine} at {position.X} for {amount}", result);
+		Require(Flag(result, "ok"), $"{machine} {mode} failed: {result}");
 		return result;
 	}
 
 	protected static async Task<JsonElement[]> BothAsync(CaseContext context, string step, string recipe, (string, string)[] args,
-		Func<JsonElement, bool, bool> matches, CancellationToken token)
+		Func<JsonElement, bool, bool> matches, CancellationToken token, int timeoutSeconds = 12)
 	{
 		var clock = Stopwatch.StartNew();
 		using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
@@ -118,7 +119,7 @@ internal abstract class SharedMachineCase(string prefab) : AcceptanceCase
 				context.Read("guest " + step, pair[1]);
 				return [pair[0]!.Value, pair[1]!.Value];
 			}
-		} while (clock.Elapsed < TimeSpan.FromSeconds(12) && await timer.WaitForNextTickAsync(token).ConfigureAwait(false));
+		} while (clock.Elapsed < TimeSpan.FromSeconds(timeoutSeconds) && await timer.WaitForNextTickAsync(token).ConfigureAwait(false));
 		throw new AssertionException($"{step} did not settle. Host {pair[0]} Guest {pair[1]}");
 	}
 

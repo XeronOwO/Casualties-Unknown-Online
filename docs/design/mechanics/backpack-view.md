@@ -80,8 +80,10 @@ The [anchor rule](../../../src/CasualtiesUnknownOnline.GameAdapter/Patches/Playe
 uses `trading || (!focused && (radialOpen || !closing))` to select the native position.
 Hover and release share [`BlockedTradeSlot`](../../../src/CasualtiesUnknownOnline.GameAdapter/DragGiveTargetResolver.cs).
 
+[Teammate focus during trade](../../backlog/done/remote-inventory-actions.md#trade-and-layer-edges) keeps the ring docked.
+Both players can inspect and mark the displayed bag. Revoking access closes it and restores the viewer's wearables.
+
 ## Gaps
 
-- [Teammate focus during trade](../../backlog/review/remote-inventory-actions.md#trade-and-layer-edges) still needs a two-client run.
-  The remote panel still needs coverage at the other viewport edges and extreme UI sizes.
+- The remote panel still needs coverage at the other viewport edges and extreme UI sizes.
 - Which keys open and close the pack, and whether the same keys work while an item is dragged, is not recorded here yet.

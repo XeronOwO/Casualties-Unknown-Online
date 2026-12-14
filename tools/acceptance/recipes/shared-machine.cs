@@ -1,6 +1,6 @@
 // recipe: shared-machine
 // args: mode=s machine=s x=n y=n amount=n bag=n tracked=s
-// serves: battery-charger, battery-charger-gift, scrap-eater
+// serves: battery-charger, battery-charger-gift, scrap-eater, machine-continue
 // returns: ok, x, y, id, nested, amount, remaining, ready, held, owner, error
 // Only the host stages buildings. The operator uses a held item or a direct child of a carried bag.
 ((System.Func<string>)(() => {

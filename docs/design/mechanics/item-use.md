@@ -62,7 +62,7 @@ after checkpoint replay reads the gift claim at its exact position on start, eve
 While the socket owns the battery, late character reports and reconnect restores omit its ID even inside a bag.
 A drop or container report cannot remove a charging battery. Moving it into a bag first commits its pickup.
 Each joint starts from the latest committed charge, including updates that arrived before the scene item existed.
-The [two-client check](../../backlog/review/battery-charger-slots.md) covers joint placement and competing deposits.
+The [two-client checks](../../backlog/done/battery-charger-slots.md) cover joint placement, competing deposits and Continue.
 
 **Using an item can be REFUSED by the body's happiness, and one of those refusals is a roll.**
 `Body.allowUseItem` (`Body.cs:233-240`) is `totalHappiness > -20f || Random.value >= depressionChanceCurve.Evaluate(totalHappiness)`

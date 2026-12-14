@@ -1,7 +1,7 @@
 # Battery charger slots
 
 - Priority: High
-- Status: Review
+- Status: Done
 
 ## Design
 
@@ -83,4 +83,9 @@ Stowing `52885135719` during the delay left one copy on the joint and one empty 
 Dropping `61475070311` and filling every slot during the delay left one copy on the joint and
 one empty MP3 on the ground. Both delayed insertions played once per client.
 
-Check Continue on a generated charger with only slot 1 attached.
+`machine-continue` passed in `coop-parity-20261215-h` on game `26666273`, CUO
+`0.1.0+d542e2148a0b78716fe2b9e5df5eb02e64e73233`. Shared setup took 51.1 s. The case took
+80.3 s including 25.2 s setup, host 45/0 and guest 78/0 warnings/errors. At a generated medical
+building both clients restored slot 0 empty and exactly one copy of `32123868549` on the joint
+in slot 1. Both reported committed charge 0.9203, the same MP3 `3255585210369`, a spent gift
+and zero insertion sounds after Continue.

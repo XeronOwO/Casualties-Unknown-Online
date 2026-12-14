@@ -73,25 +73,30 @@ internal static class WorldGenPlacementProbePatch
 		}
 	}
 
-	private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+	// WorldPlaceEntities also places some objects directly. A physics step between PlaceBody
+	// and MoveNext can shift the first ray and the random draws that follow it on rejoin.
+	[HarmonyPatch(typeof(WorldGeneration), "WorldPlaceEntities", MethodType.Enumerator)]
+	internal static class DirectPlacementPatch
 	{
-		var overlap = AccessTools.Method(typeof(Physics2D), nameof(Physics2D.OverlapPoint), [typeof(Vector2), typeof(int)]);
-		var raycast = AccessTools.Method(typeof(Physics2D), nameof(Physics2D.Raycast), [typeof(Vector2), typeof(Vector2), typeof(float), typeof(int)]);
-		var traceOverlap = AccessTools.Method(typeof(WorldGenPlacementProbePatch), nameof(TraceOverlap));
-		var traceRaycast = AccessTools.Method(typeof(WorldGenPlacementProbePatch), nameof(TraceRaycast));
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
+			UseSpawnHeight(instructions, expected: 7);
+	}
+
+	private static IEnumerable<CodeInstruction> UseSpawnHeight(IEnumerable<CodeInstruction> instructions, int expected)
+	{
 		var body = AccessTools.PropertyGetter(typeof(WorldGeneration), "body");
+		var cameraBody = AccessTools.Field(typeof(PlayerCamera), nameof(PlayerCamera.body));
 		var transform = AccessTools.PropertyGetter(typeof(Component), nameof(Component.transform));
 		var position = AccessTools.PropertyGetter(typeof(Transform), nameof(Transform.position));
 		var y = AccessTools.Field(typeof(Vector3), nameof(Vector3.y));
 		var readHeight = AccessTools.Method(typeof(GeneratedTrapHeight), nameof(GeneratedTrapHeight.Read));
-		var markDistributedEntity = AccessTools.Method(typeof(WorldGenPlacementProbePatch), nameof(MarkDistributedEntity));
 		var code = instructions.ToList();
 		var heightSites = 0;
-		var instantiateSites = 0;
 		for (var index = 0; index < code.Count; index++)
 		{
 			var instruction = code[index];
-			if (instruction.Calls(body) && index + 3 < code.Count
+			yield return instruction;
+			if ((instruction.Calls(body) || instruction.LoadsField(cameraBody)) && index + 3 < code.Count
 				&& code[index + 1].Calls(transform) && code[index + 2].Calls(position)
 				&& Equals(code[index + 3].operand, y))
 			{
@@ -100,13 +105,27 @@ internal static class WorldGenPlacementProbePatch
 					throw new InvalidOperationException("Unexpected branch boundary at the native trap height read.");
 				}
 
-				yield return instruction;
 				yield return new CodeInstruction(OpCodes.Call, readHeight);
 				heightSites++;
 				index += 3;
-				continue;
 			}
+		}
+		if (heightSites != expected)
+		{
+			throw new InvalidOperationException($"Expected {expected} native placement height reads, found {heightSites}.");
+		}
+	}
 
+	private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+	{
+		var overlap = AccessTools.Method(typeof(Physics2D), nameof(Physics2D.OverlapPoint), [typeof(Vector2), typeof(int)]);
+		var raycast = AccessTools.Method(typeof(Physics2D), nameof(Physics2D.Raycast), [typeof(Vector2), typeof(Vector2), typeof(float), typeof(int)]);
+		var traceOverlap = AccessTools.Method(typeof(WorldGenPlacementProbePatch), nameof(TraceOverlap));
+		var traceRaycast = AccessTools.Method(typeof(WorldGenPlacementProbePatch), nameof(TraceRaycast));
+		var markDistributedEntity = AccessTools.Method(typeof(WorldGenPlacementProbePatch), nameof(MarkDistributedEntity));
+		var instantiateSites = 0;
+		foreach (var instruction in UseSpawnHeight(instructions, expected: 1))
+		{
 			if (instruction.Calls(overlap))
 			{
 				instruction.operand = traceOverlap;
@@ -126,9 +145,9 @@ internal static class WorldGenPlacementProbePatch
 			}
 		}
 
-		if (heightSites != 1 || instantiateSites != 1)
+		if (instantiateSites != 1)
 		{
-			throw new InvalidOperationException($"Expected one native trap height read and placement instantiate, found {heightSites} and {instantiateSites}.");
+			throw new InvalidOperationException($"Expected one native placement instantiate, found {instantiateSites}.");
 		}
 	}
 

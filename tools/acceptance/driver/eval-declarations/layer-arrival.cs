@@ -12,7 +12,7 @@ public static class AcceptanceLayerArrival
 	static Harmony hooks;
 	static bool holding, host, empty, armed, correctLight, correctTitle, light;
 	static int polls, finishes, titles, placed, removed, active, index, flooded, depth, chance;
-	static string terrain, liquids, random, atFade;
+	static string terrain, liquids, placement, random, atFade;
 	static int bands, descriptions, stale;
 	static float titleTime, descriptionDelay;
 	static object originalChance;
@@ -35,6 +35,8 @@ public static class AcceptanceLayerArrival
 		ground = (Func<Item, bool>)AccessTools.Method(sync, "IsStandaloneWorldItem").CreateDelegate(typeof(Func<Item, bool>));
 		display = (Func<Item, bool>)AccessTools.Method(sync, "IsDisplayProxy").CreateDelegate(typeof(Func<Item, bool>));
 		hooks = new Harmony("cuo.acceptance.layer-arrival");
+		var move = AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(WorldGeneration), "WorldPlaceEntities"));
+		hooks.Patch(move, postfix: new HarmonyMethod(typeof(AcceptanceLayerArrival).GetMethod("Placement")));
 		Observe(Adapter("World.FluidSimulationAuthority"), "SimulateBand", "Band");
 		Observe(typeof(WorldGeneration), "DistributeMiniBarrels", "AtFade");
 		var poll = AccessTools.Method(Adapter("WorldGenPatchAdapter"), "PollModifierDraw");
@@ -46,6 +48,17 @@ public static class AcceptanceLayerArrival
 	public static void Band()
 	{
 		if (armed && finishes == 0 && WorldGeneration.world.generatingWorld) bands++;
+	}
+
+	// A later host draw can make the final random streams match even when entity placement diverged.
+	public static void Placement(bool __result)
+	{
+		if (armed && !__result) placement = RandomState();
+	}
+
+	static string RandomState()
+	{
+		return (string)AccessTools.Method(Adapter("WorldGen.WorldGenRandomIsolation"), "StateHex").Invoke(null, null);
 	}
 
 	public static void AtFade()
@@ -82,7 +95,7 @@ public static class AcceptanceLayerArrival
 		var world = WorldGeneration.world;
 		depth = world.biomeDepth;
 		chance = (int)WorldGeneration.GetRunSettingFloat("layermodifierchance");
-		random = (string)AccessTools.Method(Adapter("WorldGen.WorldGenRandomIsolation"), "StateHex").Invoke(null, null);
+		random = RandomState();
 		placed = Unclaimed(false);
 		light = ((Behaviour)WWMRLight.inst.light).enabled;
 		correctLight = light == (depth == 9 || world.specialLightEnable);
@@ -152,7 +165,7 @@ public static class AcceptanceLayerArrival
 			light = correctLight = correctTitle = false;
 			bands = stale = descriptions = 0;
 			titleTime = descriptionDelay = 0f;
-			random = terrain = liquids = atFade = "";
+			random = placement = terrain = liquids = atFade = "";
 			armed = true;
 		} else if (mode == "clear") {
 			if (!holding || !empty || !host || !WorldGeneration.world.generatingWorld) return "{\"ok\":false,\"error\":\"outside-empty-fixture\"}";
@@ -165,7 +178,7 @@ public static class AcceptanceLayerArrival
 			+ ",\"titles\":" + titles + ",\"correctTitle\":" + (correctTitle ? "true" : "false") + ",\"light\":" + (light ? "true" : "false")
 			+ ",\"correctLight\":" + (correctLight ? "true" : "false") + ",\"depth\":" + depth + ",\"chance\":" + chance
 			+ ",\"active\":" + active + ",\"index\":" + index + ",\"flooded\":" + flooded + ",\"placed\":" + placed + ",\"removed\":" + removed
-			+ ",\"bands\":" + bands + ",\"atFade\":\"" + atFade + "\""
+			+ ",\"bands\":" + bands + ",\"atFade\":\"" + atFade + "\",\"placement\":\"" + placement + "\""
 			+ ",\"descriptions\":" + descriptions + ",\"stale\":" + stale + ",\"delayMs\":" + Mathf.RoundToInt(descriptionDelay * 1000f)
 			+ ",\"pending\":" + (holding && empty ? Unclaimed(false) : -1) + ",\"terrain\":\"" + terrain + "\",\"liquids\":\"" + liquids + "\",\"random\":\"" + random + "\"}";
 	}

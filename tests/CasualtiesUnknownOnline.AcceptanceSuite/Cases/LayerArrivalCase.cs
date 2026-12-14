@@ -82,7 +82,8 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 					&& Number(s, "chance") == (empty ? 0 : 100) && Number(s, "active") == (empty ? 0 : 1)), "native layer result differs from the preset");
 				Require(pair.All(s => Number(s, "bands") == 0), "fluid simulation ran during generation");
 				Require(pair.All(s => Number(s, "stale") == 0 && (!empty || Number(s, "descriptions") == 0)), "a description outlived its layer");
-				foreach (var key in new[] { "index", "light", "terrain", "atFade", "liquids", "random" })
+				Require(pair.All(s => s.GetProperty("placement").GetString() is { Length: 32 }), "missing entity placement random state");
+				foreach (var key in new[] { "index", "light", "terrain", "placement", "atFade", "liquids", "random" })
 				{
 					Require(pair[0].GetProperty(key).ToString() == pair[1].GetProperty(key).ToString(), "generated " + key + " differs");
 				}

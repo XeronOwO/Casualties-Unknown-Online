@@ -148,7 +148,7 @@ internal static class PatchInventory
 				target = sameName.Length == 1 ? sameName[0] : null;
 			}
 
-			if (target == null || !mine.Contains(target))
+			if (target == null || InstalledMethod(info, target) is not { } installed || !mine.Contains(installed))
 			{
 				missing.Add(Failure(type, $"{type.Name} → {declaring.Name}.{info.methodName}"));
 				continue;
@@ -165,6 +165,10 @@ internal static class PatchInventory
 
 		return missing;
 	}
+
+	// Harmony installs an iterator patch on MoveNext. The game contract still describes the declaration.
+	internal static MethodInfo? InstalledMethod(HarmonyMethod info, MethodInfo declaration) =>
+		info.methodType == MethodType.Enumerator ? AccessTools.EnumeratorMoveNext(declaration) : declaration;
 
 	private static PatchVerificationFailure Failure(Type patchClass, string detail) =>
 		new(patchClass.Name, patchClass.FullName ?? patchClass.Name, detail, blocksInstall: true);

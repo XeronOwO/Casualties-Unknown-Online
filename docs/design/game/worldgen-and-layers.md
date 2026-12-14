@@ -24,6 +24,11 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
   recorded when `Body.PlaceBody` settled that body. At depths 2 and 3
   the cactus uses this trap check and rises `2.1f` with a `0.3f` deviation (`:2088-2093`). Loading a saved
   position never moves the spawn reference or relocates the returning character.
+- Direct placements also use that first height. Build `27388784` reads it seven times in
+  `WorldGeneration.cs:2134,2150,2154,2250,2312,2330,2465` inside `WorldPlaceEntities`.
+  The native margins remain five units at six sites and 100 at the other. The
+  [placement checks](../../backlog/done/1.0-stock-buildings-diverge-after-descent.md) compare the random
+  state at the end of this stage, before a shared modifier draw can hide a difference.
 - The route changes chip placement (`WorldGeneration.cs:1944-1984`, `!this.isMercRun && Random.value > 0.25f`).
   The [run row](../../architecture/save-archive-format.md) records the generation route and the player who activated
   a scanner during this layer. The client checks native eligibility at depth zero. The host checks the layer, settings

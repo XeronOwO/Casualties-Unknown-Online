@@ -2,7 +2,7 @@
 // args: mode=s
 // requires: layer-arrival
 // serves: layer-arrival
-// returns: ok, holding, polls, finishes, titles, correctTitle, light, correctLight, depth, chance, active, index, flooded, placed, removed, pending, bands, atFade, descriptions, stale, delayMs, terrain, liquids, random
+// returns: ok, holding, polls, finishes, titles, correctTitle, light, correctLight, depth, chance, active, index, flooded, placed, removed, pending, bands, atFade, placement, descriptions, stale, delayMs, terrain, liquids, random
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
 	var assemblies = System.AppDomain.CurrentDomain.GetAssemblies();

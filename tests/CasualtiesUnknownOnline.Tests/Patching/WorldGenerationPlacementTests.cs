@@ -54,6 +54,34 @@ public sealed class WorldGenerationPlacementTests
 	}
 
 	[Fact]
+	public void Inventory_VerifiesTheInstalledIteratorAndOrdinaryPlacementMethods()
+	{
+		var installed = Adapter("Patches.PatchInventory").GetMethod("InstalledMethod", Static)!;
+		var placement = Adapter("Patches.WorldGenPlacementProbePatch");
+		var direct = Adapter("Patches.WorldGenPlacementProbePatch+DirectPlacementPatch");
+		var distribute = AccessTools.Method(typeof(NativeWorld), nameof(NativeWorld.DistributeEntities));
+		var iterator = AccessTools.Method(typeof(NativeWorld), "WorldPlaceEntities");
+		Assert.Equal(distribute, installed.Invoke(null, [placement.GetCustomAttribute<HarmonyPatch>()!.info, distribute]));
+		Assert.Equal(AccessTools.EnumeratorMoveNext(iterator), installed.Invoke(null, [direct.GetCustomAttribute<HarmonyPatch>()!.info, iterator]));
+	}
+
+	[Fact]
+	public void DirectPlacement_UsesTheSameSpawnHeightAcrossEveryBiomeAndRetainsNativeMargins()
+	{
+		var iterator = AccessTools.Method(typeof(NativeWorld), "WorldPlaceEntities");
+		var moveNext = AccessTools.EnumeratorMoveNext(iterator);
+		var code = Transpile(moveNext, Adapter("Patches.WorldGenPlacementProbePatch+DirectPlacementPatch"));
+		var margins = new List<float>();
+		foreach (var read in code.Where(op => op.Calls(Height.GetMethod("Read", Static))))
+		{
+			var index = code.IndexOf(read);
+			margins.Add(Assert.IsType<float>(code[index + 1].operand));
+			Assert.Equal(OpCodes.Sub, code[index + 2].opcode);
+		}
+		Assert.Equal([5f, 5f, 5f, 100f, 5f, 5f, 5f], margins);
+	}
+
+	[Fact]
 	public void Placement_RetainsOnlyTheFirstPlacementDuringThisGeneration()
 	{
 		var body = (Body)RuntimeHelpers.GetUninitializedObject(typeof(Body));
@@ -83,11 +111,13 @@ public sealed class WorldGenerationPlacementTests
 
 	private static Type Adapter(string name) => GameAssemblyHost.Adapter.GetType("CasualtiesUnknownOnline.GameAdapter." + name, true)!;
 
-	private static List<CodeInstruction> Transpile(string methodName, Type patch)
+	private static List<CodeInstruction> Transpile(string methodName, Type patch) =>
+		Transpile(typeof(NativeWorld).GetMethod(methodName)!, patch);
+
+	private static List<CodeInstruction> Transpile(MethodInfo method, Type patch)
 	{
-		var method = typeof(NativeWorld).GetMethod(methodName)!;
 		var generator = new DynamicMethod(method.Name, method.ReturnType,
-			[typeof(NativeWorld), .. method.GetParameters().Select(p => p.ParameterType)]).GetILGenerator();
+			[method.DeclaringType!, .. method.GetParameters().Select(p => p.ParameterType)]).GetILGenerator();
 		var instructions = PatchProcessor.GetOriginalInstructions(method, generator);
 		var transpiler = patch.GetMethod("Transpiler", Static)!;
 		return ((IEnumerable<CodeInstruction>)transpiler.Invoke(null, patch == Draw ? [instructions, generator] : [instructions])!).ToList();

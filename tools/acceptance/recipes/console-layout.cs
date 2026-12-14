@@ -1,7 +1,7 @@
 // recipe: console-layout
 // args: mode=s
 // serves: console-completion
-// returns: ok, opened, promptBottom, controlTop, networkRight, launcherLeft, launcherRight, depthLeft, error
+// returns: ok, opened, promptBottom, controlTop, networkRight, launcherLeft, launcherRight, depthLeft, input, cursor, focused, ime, composition, candidateX, candidateY, left, right, top, bottom, scale, error
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
 	var editor = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.Commands.ConsoleInputSession)) as CasualtiesUnknownOnline.Runtime.Session.Commands.ConsoleInputSession;
@@ -26,8 +26,17 @@
 	}
 	var overlay = System.Type.GetType("CasualtiesUnknownOnline.CommandConsoleOverlay, CasualtiesUnknownOnline", true);
 	var prompt = (UnityEngine.Rect)overlay.GetProperty("LastInputTextRect", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetValue(null, null);
-	var camera = PlayerCamera.main;
 	var scale = UnityEngine.Mathf.Min(UnityEngine.Screen.width / 1280f, UnityEngine.Screen.height / 720f);
+	var candidate = UnityEngine.Input.compositionCursorPos;
+	if (mode == "input") {
+		return System.Text.Json.JsonSerializer.Serialize(new {
+			ok = true, opened = editor.IsOpen, input = editor.Input, cursor = editor.Cursor, focused = UnityEngine.Application.isFocused,
+			ime = UnityEngine.Input.imeCompositionMode.ToString(), composition = UnityEngine.Input.compositionString,
+			candidateX = candidate.x, candidateY = candidate.y, scale,
+			left = prompt.xMin * scale, right = prompt.xMax * scale, top = prompt.yMin * scale, bottom = prompt.yMax * scale
+		});
+	}
+	var camera = PlayerCamera.main;
 	var promptBottom = UnityEngine.Screen.height - prompt.yMax * scale;
 	var controlTop = 0f;
 	foreach (var control in new UnityEngine.Transform[] { camera.woundButton.transform, camera.craftButton.transform }) {
@@ -35,6 +44,8 @@
 		((UnityEngine.RectTransform)control).GetWorldCorners(corners);
 		controlTop = UnityEngine.Mathf.Max(controlTop, corners[1].y);
 	}
-	var ok = editor.IsOpen && hud == null && prompt.height > 0 && controlTop > 0 && promptBottom > controlTop;
-	return System.Text.Json.JsonSerializer.Serialize(new { ok, opened = editor.IsOpen, promptBottom, controlTop });
+	var bottom = prompt.yMax * scale;
+	var anchored = candidate.x >= prompt.xMin * scale && candidate.x <= prompt.xMax * scale && UnityEngine.Mathf.Abs(candidate.y - bottom) <= 1f;
+	var ok = editor.IsOpen && hud == null && prompt.height > 0 && controlTop > 0 && promptBottom > controlTop && anchored;
+	return System.Text.Json.JsonSerializer.Serialize(new { ok, opened = editor.IsOpen, promptBottom, controlTop, bottom, candidateX = candidate.x, candidateY = candidate.y });
 }))()

@@ -149,9 +149,8 @@ internal sealed class CommandConsoleInputRenderer
 			return;
 		}
 
-		// Translate the displayed (possibly scrolled) caret through the same matrix as the text.
-		var screen = GUI.matrix.MultiplyPoint3x4(new Vector3(caretX, rect.center.y, 0f));
-		Input.compositionCursorPos = new Vector2(screen.x, Screen.height - screen.y);
+		// IMGUI and the IME both measure from the top left. Anchor below the scrolled caret.
+		Input.compositionCursorPos = GUI.matrix.MultiplyPoint3x4(new Vector3(caretX, rect.yMax, 0f));
 	}
 
 	private static void DrawSelectionBackground(float height, ConsoleInputSession session, float scroll)

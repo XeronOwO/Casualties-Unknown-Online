@@ -49,6 +49,8 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
 - Recent messages and the open prompt sit above the native health and crafting buttons. The adapter
   measures the active controls in screen pixels, and the overlay converts that height into its own
   logical units. With no controls visible, the bottom margin is the only inset.
+- The IME candidate anchor follows the visible caret at the bottom edge of the input line. Both
+  IMGUI and the IME measure screen pixels from the upper left after the overlay applies its scale.
 - Update and OnGUI share the IME composition state. On the frame when composition ends, committed
   characters enter the draft and the confirmation or cancellation key stays with the IME. The same
   rule keeps the active text field in a mod window focused during confirmation.

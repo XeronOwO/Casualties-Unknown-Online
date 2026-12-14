@@ -41,7 +41,7 @@ row table first and records it, so the verdict cannot be reverse-engineered from
 
 Keep cases that share a world or save in one group by default. Start two-pair runs from an idle game with a fresh output directory.
 For a standalone boxed host, pass `--host-box` and its Sandboxie drive view as `--host-root` to locate host logs and scratch saves.
-Use `run --owned` for a fresh pair that should close automatically after the suite. The standalone launcher installs the startup hook before dispatching either game. Only tiled `run-pairs` workers share their coordinator's hook. Check `launch.log` for each client's verified first bottom placement and process ID. A missing marker fails startup.
+Use `run --owned` to start fresh clients and close them automatically after the suite. Standalone runs include the third client for `two-member` cases and record its PID for frame capture. The launcher installs the startup hook before dispatching any game. Each tiled `run-pairs` worker uses two clients and shares its coordinator's hook. Check `launch.log` for each client's verified first bottom placement and process ID. A missing marker fails startup.
 
 ```powershell
 dotnet run --project tools/acceptance/host -- run-pairs --game-dir "<game-dir>" --out "<new-dir>" --suite-a starting-supplies,run-end --suite-b block-reconcile,late-join

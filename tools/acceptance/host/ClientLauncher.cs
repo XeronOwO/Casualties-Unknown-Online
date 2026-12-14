@@ -60,9 +60,9 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 
 	public bool Launch(Func<bool>? stopping = null)
 	{
-		if (_options.Owned && (_options.Restart || _options.All || _options.Only is not null))
+		if (_options.Owned && (_options.Restart || _options.Only is not null))
 		{
-			throw new InvalidOperationException("A managed group launches a fresh pair.");
+			throw new InvalidOperationException("A managed group launches all its clients fresh.");
 		}
 
 		RejectElevationCompatibilityLayer();
@@ -73,13 +73,13 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		{
 			throw new CommandFailure(2, "Steam cold launch needs a running sandbox and boxed Steam client, and an idle boxed game and driver endpoint.");
 		}
-		if (_options.TileStart is 0 or 2 && _options.Owned)
+		if (_options.TileStart is 0 or 2 && _options.Owned && _clients.Count == 2)
 		{
 			_tiles = WindowTile.ReadPrimary();
 		}
 		else if (_options.TileStart != -1)
 		{
-			throw new InvalidOperationException("A tiled launch needs a managed group and a row starting at tile 0 or 2.");
+			throw new InvalidOperationException("A tiled launch needs a managed pair and a row starting at tile 0 or 2.");
 		}
 
 		if (_clients.Any(candidate => candidate.Boxed) && ServiceState("SbieSvc") != "RUNNING")
@@ -642,15 +642,14 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			host = new { pid = hostPid, url = _options.HostUrl, gameDir = hostRoot, root = hostRoot, box = _options.HostBox },
 			guest = new
 			{
-				pids = _options.Owned ? [_ownedProcesses["guest"].Id] : BoxGameProcesses(_options.GuestBox).Select(process => process.Id).ToArray(),
+				pids = BoxPids("guest", _options.GuestBox),
 				url = _options.GuestUrl,
 				root = _options.GuestRoot,
 				box = _options.GuestBox,
 			},
 			alt = new
 			{
-				pids = _options.Owned || string.IsNullOrWhiteSpace(_options.AltBox)
-					? [] : BoxGameProcesses(_options.AltBox).Select(process => process.Id).ToArray(),
+				pids = BoxPids("alt", _options.AltBox),
 				url = _options.AltUrl,
 				root = _options.AltRoot,
 				box = _options.AltBox,
@@ -659,6 +658,16 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(_options.PidsPath))!);
 		File.WriteAllText(_options.PidsPath, JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true }));
 		Log($"pids written (host pid {hostPid?.ToString() ?? "missing"})");
+
+		int[] BoxPids(string name, string box)
+		{
+			if (_options.Owned)
+			{
+				return _ownedProcesses.TryGetValue(name, out var process) ? [process.Id] : [];
+			}
+
+			return string.IsNullOrWhiteSpace(box) ? [] : [.. BoxGameProcesses(box).Select(process => process.Id)];
+		}
 	}
 
 	private List<Process> Candidates((string Name, string Url, bool Boxed, string Root, string? Box) client) =>
@@ -699,11 +708,22 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 	private void CloseOwnedClients()
 	{
 		var failures = new List<Exception>();
+		var closing = new List<(string Name, Process Process)>();
 		foreach (var client in _clients.Where(client => _ownedStarts.ContainsKey(client.Name) || _ownedProcesses.ContainsKey(client.Name)))
 		{
+			Process? process = null;
 			try
 			{
-				CloseOwnedClient(client);
+				process = _ownedProcesses.GetValueOrDefault(client.Name) ?? OwnedCandidate(client);
+				if (process is not null && !process.HasExited)
+				{
+					closing.Add((client.Name, process));
+					process.CloseMainWindow();
+				}
+			}
+			catch (InvalidOperationException) when (process is { HasExited: true })
+			{
+				// The client exited between the ownership check and the close request.
 			}
 			catch (Exception exception)
 			{
@@ -712,31 +732,33 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			}
 		}
 
+		// Give every client a chance to leave the shared world before waiting on any one of them.
+		foreach (var (name, process) in closing)
+		{
+			try
+			{
+				if (!process.WaitForExit(10_000))
+				{
+					Log($"managed {name} PID {process.Id} did not close gracefully, terminating");
+					process.Kill();
+					if (!process.WaitForExit(15_000))
+					{
+						throw new InvalidOperationException($"The managed {name} PID {process.Id} did not exit.");
+					}
+				}
+				Log($"closed managed {name} PID {process.Id}");
+			}
+			catch (Exception exception)
+			{
+				failures.Add(exception);
+				Log($"managed {name} cleanup failed: {exception.Message}");
+			}
+		}
+
 		if (failures.Count > 0)
 		{
 			throw new AggregateException("Managed clients did not all close.", failures);
 		}
-	}
-
-	private void CloseOwnedClient((string Name, string Url, bool Boxed, string Root, string? Box) client)
-	{
-		var process = _ownedProcesses.GetValueOrDefault(client.Name) ?? OwnedCandidate(client);
-		if (process is null || process.HasExited)
-		{
-			return;
-		}
-
-		process.CloseMainWindow();
-		if (!process.WaitForExit(5_000))
-		{
-			process.Kill();
-			if (!process.WaitForExit(5_000))
-			{
-				throw new InvalidOperationException($"The managed {client.Name} PID {process.Id} did not exit.");
-			}
-		}
-
-		Log($"closed managed {client.Name} PID {process.Id}");
 	}
 
 	private void ApplySaveRoot()

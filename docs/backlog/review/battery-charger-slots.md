@@ -52,6 +52,14 @@ Only `1640677507073` attached and the guest kept `26747654108`. On rejoin the gu
 replay preceded station creation by 33 ms. Both clients saw one MP3, no replayed sound and only
 slot 1 occupied, but the guest's native `firstTime` was true.
 
+`coop-parity-20261214-o`, game `26666273`, CUO `0.1.0+aeae8bcce1cf6139f1adcd69c02ede3721d7a220`,
+used 33.3 s shared setup. `battery-charger` passed in 45.0 s including 19.4 s setup. Host and guest
+recorded 21/0 and 48/0 warnings/errors. The guest retained battery `27557098241` in the race.
+On rejoin the last replay preceded station creation by 25 ms. Both clients saw `firstTime=false`,
+only battery `1524713390081` in slot 1, one empty MP3 `1520418422785` carried by the guest and no
+replayed sound. Reinserting `1529008357377` produced one sound on each client. Both agreed on
+the two joints and the same single MP3.
+
 Check Continue on a generated charger with only slot 1 attached.
 Repeat with a full inventory and with the inserter disconnected before pickup:
 the same MP3 should remain on the ground. Also move the submitted battery to

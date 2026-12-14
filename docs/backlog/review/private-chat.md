@@ -37,6 +37,22 @@ logged warnings or errors. Both prompts cleared the native buttons by 14 px. `ho
 three canonical access tokens alongside the Chinese labels used by Admin. Accepting the middle
 choice inserted `/gamerule remote_backpack_access unconscious_or_dead` without executing it.
 
-Check the overlay visually with three live clients. Complete a name, confirm Chinese text with
-IME, check labels, fading and scrollback, and try sending after a disconnect.
+`coop-parity-20261214-p`, game `26666273`, CUO `0.1.0+aeae8bcce1cf6139f1adcd69c02ede3721d7a220`,
+passed `two-member-private-chat` in 58.2 s including 1.6 s setup after 49.0 s shared setup.
+Host, first and second guest logged 2/0, 0/0 and 16/0 warnings/errors. Frame 073 on all three
+shows both addressed lines only on the guests. The first guest saw opacity 1 at 0.66 s,
+0.742 at 9.29 s and 0 at 13.02 s. Frames 081 and 084 show the fade. Opening history retained
+one copy. Up and Ctrl+Up recalled the public line and `/help` respectively. Both returned to
+the draft at caret 2. A 24 px arrival moved the offset from 246 to 270 with one unread line.
+Paging back cleared the count and preserved the caret. All three first placements were verified
+and all three managed clients closed on exit.
+
+`coop-parity-20261214-q` on the same build passed the chat case in 99.0 s including 1.5 s setup
+after 53.2 s shared setup. Host and guests logged 1/0, 1/0 and 19/0 warnings/errors. The first
+guest completed the other guest's configured display name. The recipient left before a new
+`/msg` was submitted. The sender saw `console.chat.unavailable`, the draft and caret stayed in
+place, and no echo, recall entry or public line appeared. The launcher reported a separate
+host exit timeout during cleanup. A process check found no remaining game client.
+
+Confirm Chinese text with IME.
 Check pointer hit areas and focus after scaling and closing the overlay.

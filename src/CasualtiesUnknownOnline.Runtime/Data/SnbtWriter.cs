@@ -116,15 +116,22 @@ public static class SnbtWriter
 		builder.Append(key);
 	}
 
-	private static void AppendQuoted(StringBuilder builder, string text)
+	internal static string Quote(string text, char delimiter)
 	{
-		builder.Append('"');
+		var builder = new StringBuilder();
+		AppendQuoted(builder, text, delimiter);
+		return builder.ToString();
+	}
+
+	private static void AppendQuoted(StringBuilder builder, string text, char delimiter = '"')
+	{
+		builder.Append(delimiter);
 		foreach (var c in text)
 		{
 			switch (c)
 			{
-				case '"':
-					builder.Append("\\\"");
+				case '"' or '\'' when c == delimiter:
+					builder.Append('\\').Append(c);
 					break;
 				case '\\':
 					builder.Append("\\\\");
@@ -158,7 +165,7 @@ public static class SnbtWriter
 			}
 		}
 
-		builder.Append('"');
+		builder.Append(delimiter);
 	}
 
 	private static bool IsBareChar(char c) => char.IsLetterOrDigit(c) || c is '_' or '-' or '.' or '+';

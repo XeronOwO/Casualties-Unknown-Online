@@ -76,9 +76,11 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
 - `/give` takes an attached state, `/summon item` a separate one, optionally after a position. `/data` reads
   actual paths and list indices, and suggests operations according to the target value's shape. The list shows
   the current path step, including any untyped parent names needed to distinguish removal targets. Selecting
-  it inserts the full path. SNBT keys, quoted values, commas and closing delimiters use the schema for
-  the current position. Field descriptions
-  are localized separately from the inserted key. Numeric completion follows the saved field's range:
+  it inserts the full path. A quoted component keeps its single or double quotes and any completed
+  escape sequences. A bare prefix can match a dotted name, including a parent of a removable list
+  element. Editing a step preserves its descendants. SNBT keys, quoted values, commas and closing
+  delimiters use the schema for the current position. Field descriptions are localized separately
+  from the inserted key. Numeric completion follows the saved field's range:
   finite single-precision values, nonnegative condition and liquid amounts, and 32-bit integer literals.
   A `/data` path error names the position and correction. A quoted SNBT string keeps its quotes when bound.
 - **The standard this console is held to is Minecraft's command system, not "a line that runs".** Five properties decide whether it is mature, and each is

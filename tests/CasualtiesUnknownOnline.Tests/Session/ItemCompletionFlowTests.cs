@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Data;
@@ -242,6 +243,45 @@ public class ItemCompletionFlowTests
 		var field = Assert.Single(ItemDataPathCompletion.Suggest(document, component.Text + ".en", false));
 		Assert.Equal("enabled", field.DisplayText);
 		Assert.True(NbtPathParser.TryParse(field.Text, out var path, out _));
+		Assert.True(SnbtTree.TryResolve(document, path, out var value, out _));
+		Assert.Equal(new SnbtBool(true), value);
+	}
+
+	[Fact]
+	public void QuotedPathsPreserveTheTypedDelimiterAndResolveTheChosenField()
+	{
+		Assert.True(SnbtParser.TryParse("{Components:{\"Worker's.Device\":{enabled:true}}}", out var document, out _));
+		var component = Assert.Single(ItemDataPathCompletion.Suggest(document, "Components.'Wor", false));
+		Assert.Equal("Components.'Worker\\'s.Device'", component.Text);
+		var field = Assert.Single(ItemDataPathCompletion.Suggest(document, component.Text + ".'en", false));
+		Assert.Equal("'enabled'", field.DisplayText);
+		Assert.True(NbtPathParser.TryParse(field.Text, out var path, out _));
+		Assert.True(SnbtTree.TryResolve(document, path, out var value, out _));
+		Assert.Equal(new SnbtBool(true), value);
+	}
+
+	[Fact]
+	public void CompletingInsideAQuotedComponentKeepsItsDescendants()
+	{
+		Assert.True(SnbtParser.TryParse("{Components:{'Example.Device':{enabled:true}}}", out var document, out _));
+		const string prefix = "/data get id 4101 ";
+		const string partial = "Components.'Exam";
+		var component = Assert.Single(ItemDataPathCompletion.Suggest(document, partial, false));
+		var edit = ConsoleCompletionEdit.For(prefix + partial + "ple.Old'.enabled", prefix.Length + partial.Length, component);
+		Assert.Equal(prefix + "Components.'Example.Device'.enabled", edit.Text);
+		Assert.Equal(edit.Text.IndexOf(".enabled", StringComparison.Ordinal), edit.Cursor);
+	}
+
+	[Theory]
+	[InlineData("Components.Exam", "Components.\"Example.Device\".values[0]")]
+	[InlineData("Components.'Example.Device'.va", "Components.'Example.Device'.values[0]")]
+	[InlineData("Components.'Example\\x2eDevice'.va", "Components.'Example\\x2eDevice'.values[0]")]
+	public void RemoveFindsListElementsUnderQuotedComponents(string input, string expected)
+	{
+		Assert.True(SnbtParser.TryParse("{Components:{'Example.Device':{values:[true]}}}", out var document, out _));
+		var choice = Assert.Single(ItemDataPathCompletion.Suggest(document, input, true));
+		Assert.Equal(expected, choice.Text);
+		Assert.True(NbtPathParser.TryParse(choice.Text, out var path, out _));
 		Assert.True(SnbtTree.TryResolve(document, path, out var value, out _));
 		Assert.Equal(new SnbtBool(true), value);
 	}

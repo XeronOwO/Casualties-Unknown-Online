@@ -19,12 +19,7 @@ internal readonly record struct ConsoleCompletionEdit(string Text, int Cursor)
 		{
 			var token = CommandLineTokenizer.TokenAtCursor(text, cursor);
 			end = token.Start + token.Length;
-			if (token.Text.IndexOf('{') >= 0 || token.Text.StartsWith("@", StringComparison.Ordinal))
-			{
-				var separators = partial.Text.IndexOf('{') < 0 ? "{}[],=" : "{}[],:=";
-				end = FragmentEnd(text, token.Start, cursor, end, separators, replacement);
-			}
-			else if (suggestion.IsDataPath)
+			if (suggestion.IsDataPath)
 			{
 				// A path step can replace an existing index or child, but not its descendants.
 				var start = cursor;
@@ -35,6 +30,11 @@ internal readonly record struct ConsoleCompletionEdit(string Text, int Cursor)
 				}
 
 				end = FragmentEnd(text, token.Start, start, end, "[].", replacement);
+			}
+			else if (token.Text.IndexOf('{') >= 0 || token.Text.StartsWith("@", StringComparison.Ordinal))
+			{
+				var separators = partial.Text.IndexOf('{') < 0 ? "{}[],=" : "{}[],:=";
+				end = FragmentEnd(text, token.Start, cursor, end, separators, replacement);
 			}
 		}
 

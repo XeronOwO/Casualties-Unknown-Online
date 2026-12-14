@@ -10,6 +10,7 @@ public class ConsoleCompletionEditTests
 	[InlineData("Liquids[|0].Amount", "Liquids[1]", ".Amount")]
 	[InlineData("Liquids[0]|.Amount", "Liquids[0].LiquidId", "")]
 	[InlineData("Liq|uids[0].Amount", "Liquids", "[0].Amount")]
+	[InlineData("Components.'Br|ace{2}'.enabled", "Components.'Brace{1}'", ".enabled")]
 	public void PathsKeepTheirDescendants(string marked, string candidate, string tail) =>
 		Check(marked, new CommandSuggestion(candidate, Verbatim: true) { IsDataPath = true }, tail);
 

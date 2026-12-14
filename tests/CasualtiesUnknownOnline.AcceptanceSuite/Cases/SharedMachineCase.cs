@@ -9,6 +9,9 @@ internal abstract class SharedMachineCase(string prefab) : AcceptanceCase
 {
 	public override CaseLeftovers Leaves => CaseLeftovers.Hands | CaseLeftovers.Bag | CaseLeftovers.Position;
 
+	public override Task PrepareWorldAsync(CaseContext context, CancellationToken cancellationToken) =>
+		LayerStaging.LeaveEndingLabAsync(context, cancellationToken, includeCargoLayer: true);
+
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		context.UseMember(await context.Session.SingleMemberIdAsync(cancellationToken).ConfigureAwait(false)

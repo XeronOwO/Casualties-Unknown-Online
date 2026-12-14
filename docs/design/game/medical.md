@@ -90,6 +90,12 @@ authoritative readings for syringe `1675037245441` went from 20 to 0 ml.
 Both radiation readings started at zero. The patient first showed 0.350 with 13.0 s on the native effect,
 then 1.287 with 10.0 s left. The operator stayed at zero radiation with no timer.
 
+On Steam build `27388784`, CUO `0.1.0+7c2d1617d172f75e00a1d3bbfbed8a7cd06d7d92`, the two boxed IP
+clients repeated both injections in `coop-parity-20261215-al`. The guest's opiate reading rose from
+0 to 83.884. The host then used radwater syringe `13460427505665`. Its native and authoritative
+volumes both went from 20 to 0 ml. The guest reached 1.294 radiation with 10.0 s left while the host
+stayed at zero radiation and zero time. The case stages the dose increments after the chart drop.
+
 ## Teammate blood draw in 1.0.2
 
 The native inventory use for `bloodbag` and `bloodbaghuman` calls `Item.DrawBlood`

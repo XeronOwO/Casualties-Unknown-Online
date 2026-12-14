@@ -2,7 +2,7 @@
 // args: mode=s outer=s inner=s sibling=s wanted=s zoom=n
 // serves: remote-backpack-nested
 // returns: ok, carried, nested, siblingInside, innerCount, conscious, focused, readOnly, radial, panel,
-//          container, owner, drag, slots, weight, x, y, hit, zoom, error
+//          container, owner, drag, slots, weight, x, y, hit, offset, zoom, error
 // Fixture setup uses native LoadItem and sets the test camera for centred and top-edge controls.
 // The interaction still uses the real radial, raycasts, dragged object and native unload buttons.
 ((System.Func<string>)(() => {
@@ -113,7 +113,7 @@
 			radialScale = cam.radialMenu.localScale.x, frame = UnityEngine.Time.frameCount, dt = UnityEngine.Time.unscaledDeltaTime,
 			cameraEnabled = cam.isActiveAndEnabled });
 	}
-	if (mode == "point" || mode == "hit") {
+	if (mode == "hit") {
 		if (UnityEngine.EventSystems.EventSystem.current == null || !cam.radialOpen || cam.radialMenu.localScale.x < 0.98f
 			|| (current != null && cam.containerMenu.transform.localScale.x < 0.98f))
 			return System.Text.Json.JsonSerializer.Serialize(new {
@@ -135,11 +135,8 @@
 			}
 			return "0";
 		});
-		if (mode == "hit") {
-			var pointer = UnityEngine.Input.mousePosition;
-			return System.Text.Json.JsonSerializer.Serialize(new { ok = true, hit = firstHit(pointer, true),
-				frame = UnityEngine.Time.frameCount, x = pointer.x, y = pointer.y, drag = idOf(cam.dragItem) });
-		}
+		var pointer = (UnityEngine.Vector2)UnityEngine.Input.mousePosition;
+		var hitId = firstHit(pointer, true);
 		var candidates = current != null && wanted != outerId.ToString()
 			? cam.containerMenu.GetComponentsInChildren<InvButton>(false) : cam.radialMenu.GetComponentsInChildren<InvButton>(false);
 		foreach (var button in candidates) {
@@ -150,7 +147,8 @@
 			var root = canvas.rootCanvas;
 			var screen = UnityEngine.RectTransformUtility.WorldToScreenPoint(root.renderMode == UnityEngine.RenderMode.ScreenSpaceOverlay ? null : root.worldCamera, rect.TransformPoint(rect.rect.center));
 			if (screen.x > 0 && screen.x < UnityEngine.Screen.width && screen.y > 0 && screen.y < UnityEngine.Screen.height && firstHit(screen, false) == wanted)
-				return System.Text.Json.JsonSerializer.Serialize(new { ok = true, x = screen.x, y = screen.y });
+				return System.Text.Json.JsonSerializer.Serialize(new { ok = true, hit = hitId, frame = UnityEngine.Time.frameCount,
+					x = screen.x, y = screen.y, offset = UnityEngine.Vector2.Distance(pointer, screen), drag = idOf(cam.dragItem) });
 		}
 		return "{\"ok\":false,\"error\":\"no-visible-native-hit\"}";
 	}

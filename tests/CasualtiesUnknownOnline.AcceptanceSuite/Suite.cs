@@ -464,6 +464,7 @@ internal static partial class Program
 					previousCase,
 					rulesBaseline,
 					acceptanceCase.NeedsDiggableGround).ConfigureAwait(false));
+				await acceptanceCase.PrepareWorldAsync(context, caseToken).ConfigureAwait(false);
 				var (runId, liveMember) = await caseSession.ReadCaseWorldAsync(caseToken).ConfigureAwait(false);
 				if (runId == 0)
 				{
@@ -1151,6 +1152,9 @@ internal abstract class AcceptanceCase
 
 	/// <summary>The case arranges its own world and can start with both clients at the menu.</summary>
 	public virtual bool StartsOwnWorld => false;
+
+	/// <summary>Finish any scene-specific setup before the suite records the run and member that must survive the case.</summary>
+	public virtual Task PrepareWorldAsync(CaseContext context, CancellationToken cancellationToken) => Task.CompletedTask;
 
 	/// <summary>
 	/// True when the row leaves the run itself changed — it continued a save, restarted the host, ended

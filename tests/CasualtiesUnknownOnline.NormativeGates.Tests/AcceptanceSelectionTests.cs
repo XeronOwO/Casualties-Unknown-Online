@@ -36,6 +36,17 @@ public sealed class AcceptanceSelectionTests
 	}
 
 	[Theory]
+	[InlineData("inner", "0", 5.9, true)]
+	[InlineData("inner", "0", 20.5, false)]
+	[InlineData("sibling", "0", 0, false)]
+	[InlineData("inner", "sibling", 0, false)]
+	public void RemotePackWaitsForTheMovingSlotToReachThePointer(string hit, string drag, double offset, bool expected)
+	{
+		var frame = JsonSerializer.SerializeToElement(new { ok = true, hit, drag, offset });
+		Assert.Equal(expected, RemoteBackpackNestedCase.CenteredHit(frame, "inner"));
+	}
+
+	[Theory]
 	[InlineData(527.33, true, true)]
 	[InlineData(605.85, true, false)]
 	[InlineData(360, true, false)]

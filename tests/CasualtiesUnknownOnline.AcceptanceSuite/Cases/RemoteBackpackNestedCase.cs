@@ -166,21 +166,21 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 				var hit = await AwaitAsync(async () =>
 				{
 					var atPointer = await ProbeAsync(viewer, "hit", items, cancellationToken, wanted).ConfigureAwait(false);
-					if (Text(atPointer, "hit") == wanted && Text(atPointer, "drag") == "0")
+					// Moving the pointer pans the native camera. The remote ring and its child slots follow that pan.
+					if (CenteredHit(atPointer, wanted))
 					{
 						return atPointer;
 					}
 
 					aimedFrame = null;
-					var point = await ProbeAsync(viewer, "point", items, cancellationToken, wanted).ConfigureAwait(false);
-					if (True(point, "ok"))
+					if (True(atPointer, "ok"))
 					{
-						await AimAsync(viewer, point, cancellationToken).ConfigureAwait(false);
+						await AimAsync(viewer, atPointer, cancellationToken).ConfigureAwait(false);
 					}
 					return atPointer;
 				}, reading =>
 				{
-					if (Text(reading, "hit") != wanted || Text(reading, "drag") != "0"
+					if (!CenteredHit(reading, wanted)
 						|| !int.TryParse(Text(reading, "frame"), CultureInfo.InvariantCulture, out var frame))
 					{
 						return false;
@@ -189,6 +189,7 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 					aimedFrame ??= frame;
 					return frame > aimedFrame;
 				}, $"no stable native pointer hit for {step} ({wanted})", cancellationToken).ConfigureAwait(false);
+				context.Read(role + " aimed at " + step, hit);
 				await StageBindAsync(viewer, "iteminteract", "down", cancellationToken).ConfigureAwait(false);
 				try
 				{
@@ -266,6 +267,11 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 	}
 
 	private sealed record Items(string Outer, string Inner, string Sibling);
+
+	internal static bool CenteredHit(JsonElement? reading, string wanted) => True(reading, "ok")
+		&& Text(reading, "hit") == wanted && Text(reading, "drag") == "0"
+		&& Property(reading, "offset") is { ValueKind: JsonValueKind.Number } offset && offset.GetDouble() is >= 0 and <= 6;
+
 	internal static bool TopEdgeReachable(JsonElement? state)
 	{
 		if (!True(state, "contained") || Property(state, "edge").GetSingle() is < 0.77f or > 0.91f)

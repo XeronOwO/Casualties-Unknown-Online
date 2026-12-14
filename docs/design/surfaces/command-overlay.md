@@ -100,6 +100,10 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
   doubles as the reworked chat UI". Host-relayed commands are described below.
 - Escape closes the overlay and must not reach the game's pause handling: the defect it was fixed from is "pressing ESC while the console is open still triggered the game's" own pause path, and the accepted reading is that all three expected behaviours pass on the deployed artifact.
 - Completion covers three vocabularies: the command tree, the resource ids (a player types an id by its name and the namespaced id is offered — `done/command-id-name-completion.md`) and a selector's bracket filters, which are completed bracket-aware (`done/command-tree-resource-location-selector.md`).
+- A selector row shows the token beside a localized explanation. `CommandSelectorSuggestions` reads the
+  same player rows as execution. Choosing `name=` offers the local player and remote bodies. Duplicate
+  and numeric names show their IDs and insert a decimal ID. Tab on a quoted name or sort value offers
+  `]` and, while unused keys remain, `,`. See `CommandConsoleCompletionTests` and `CommandSelectorSuggestionsTests`.
 - A notice shown while the overlay is closed fades; while it is open, the history does not.
 - The open panel and closed notices use the same resolution scale: `CommandConsoleOverlay.Draw` fits a 1280 × 720
   logical viewport inside the current render size. Text, hit targets and layout scale together. The input renderer
@@ -182,4 +186,6 @@ current host. A ten-second timeout ends the wait without repeating an action the
 
 ## Gaps
 
-- Verify pointer coordinates, IME and scaling against a deployed build after the layout changes.
+- [Pinyin and pointer checks](../../backlog/done/private-chat.md#windows-input-and-scale) cover the
+  Windows input method and the scaled hit area. The [scale readings](../../evidence/acceptance/native-start-and-console-scale-20261212.md)
+  cover the resolutions recorded there. Mixed-DPI monitor changes during composition remain unmeasured.

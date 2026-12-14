@@ -219,6 +219,11 @@ public static class CommandLineTokenizer
 			return value;
 		}
 
+		return Quote(value);
+	}
+
+	internal static string Quote(string value)
+	{
 		var builder = new StringBuilder(value.Length + 2);
 		builder.Append('"');
 		foreach (var c in value)
@@ -259,7 +264,7 @@ public static class CommandLineTokenizer
 		return depth != 0;
 	}
 
-	private static string Unquote(string text, bool hadQuote)
+	internal static string Unquote(string text, bool hadQuote = true)
 	{
 		if (!hadQuote || text.Length < 2)
 		{

@@ -16,7 +16,8 @@ internal sealed class ItemStateCompletion(
 	IKernelItemFacts items,
 	IItemStateLanguage language,
 	ItemDataTargets targets,
-	ModContentResourceLocationSource modContent)
+	ModContentResourceLocationSource modContent,
+	CommandSelectorSuggestions selectors)
 {
 	private readonly IKernelItemFacts _items = items;
 	private readonly IItemStateLanguage _language = language;
@@ -81,7 +82,7 @@ internal sealed class ItemStateCompletion(
 		if (at == 2)
 		{
 			return [.. Words(text, ItemDataQueryParser.CursorKeyword, ItemDataQueryParser.SlotKeyword, ItemDataQueryParser.IdKeyword),
-				.. CommandSelectorSuggestions.Suggest(text)];
+				.. selectors.Suggest(text)];
 		}
 
 		// Parse the finished tokens only. The active token is either a target suffix, a path, an operation or a value.

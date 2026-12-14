@@ -96,6 +96,28 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 						context.Read("rule completion", accepted);
 					}
 				}
+
+				await context.Session.ActionAsync(url, "console-ui", cancellationToken, ("-Text", "/data get @a[sort="));
+				var hints = await LayoutAsync("hints", cancellationToken);
+				lock (context.Readings)
+				{
+					context.Read(side + " selector hints", hints);
+				}
+
+				Require(Boolean(hints, "ok") && hints!.Value.GetProperty("labels").EnumerateArray().Select(l => l.GetString())
+					.SequenceEqual(["nearest", "furthest", "random", "arbitrary"]), side + " lost the selector choices: " + Raw(hints));
+				var descriptions = hints!.Value.GetProperty("descriptions").EnumerateArray().Select(d => d.GetString()).ToArray();
+				Require(descriptions.Length == 4 && descriptions.All(d => !string.IsNullOrWhiteSpace(d) && !d.StartsWith("console.", StringComparison.Ordinal)),
+					side + " has incomplete selector translations: " + Raw(hints));
+				if (StringValue(hints, "language") == "zh")
+				{
+					Require(descriptions.SequenceEqual(["从近到远", "从远到近", "随机排列", "保留原有顺序"]), side + " showed untranslated sort hints: " + Raw(hints));
+				}
+
+				var sorted = await context.Session.ActionAsync(url, "console-accept", cancellationToken);
+				Require(StringValue(sorted, "input") == "/data get @a[sort=nearest", side + " inserted the description: " + Raw(sorted));
+				var closed = await context.Session.ActionAsync(url, "console-accept", cancellationToken);
+				Require(StringValue(closed, "input") == "/data get @a[sort=nearest]", side + " failed to close the selector: " + Raw(closed));
 			}
 			finally
 			{

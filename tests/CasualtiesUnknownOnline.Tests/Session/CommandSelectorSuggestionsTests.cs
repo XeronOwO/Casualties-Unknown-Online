@@ -5,10 +5,12 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 
 public class CommandSelectorSuggestionsTests
 {
+	private static readonly CommandSelectorSuggestions Selectors = new(() => []);
+
 	[Fact]
 	public void BaseSelectorSuggestions_IncludeAllSelectorsForAtPrefix()
 	{
-		var suggestions = CommandSelectorSuggestions.Suggest("@");
+		var suggestions = Selectors.Suggest("@");
 
 		Assert.Contains(suggestions, s => s.Text == "@a");
 		Assert.Contains(suggestions, s => s.Text == "@p");
@@ -20,7 +22,7 @@ public class CommandSelectorSuggestionsTests
 	[Fact]
 	public void FilterKeySuggestions_AreFullSelectorPrefixes()
 	{
-		var suggestions = CommandSelectorSuggestions.Suggest("@a[");
+		var suggestions = Selectors.Suggest("@a[");
 
 		Assert.Contains(suggestions, s => s.Text == "@a[type=");
 		Assert.Contains(suggestions, s => s.Text == "@a[name=");
@@ -32,7 +34,7 @@ public class CommandSelectorSuggestionsTests
 	[Fact]
 	public void TypeValueSuggestions_AreFullSelectorPrefixes()
 	{
-		var suggestions = CommandSelectorSuggestions.Suggest("@a[type=");
+		var suggestions = Selectors.Suggest("@a[type=");
 
 		Assert.Contains(suggestions, s => s.Text == "@a[type=player");
 		Assert.Contains(suggestions, s => s.Text == "@a[type=cu:player");
@@ -41,7 +43,7 @@ public class CommandSelectorSuggestionsTests
 	[Fact]
 	public void AdditionalFilters_PreserveEarlierValuesAndOfferOnlyUnusedKeys()
 	{
-		var suggestions = CommandSelectorSuggestions.Suggest("@a[type=player,limit=1, ");
+		var suggestions = Selectors.Suggest("@a[type=player,limit=1, ");
 		Assert.Equal(3, suggestions.Count);
 		Assert.Contains(suggestions, s => s.Text == "@a[type=player,limit=1, sort=" && s.DisplayText == "sort=" && s.ResetCycle);
 		Assert.DoesNotContain(suggestions, s => s.DisplayText is "type=" or "limit=");
@@ -50,17 +52,49 @@ public class CommandSelectorSuggestionsTests
 	[Fact]
 	public void ValidSecondFilter_OffersCloseAndContinue()
 	{
-		var suggestions = CommandSelectorSuggestions.Suggest("@a[type=player,sort=nearest");
+		var suggestions = Selectors.Suggest("@a[type=player,sort=nearest");
 		Assert.Equal("@a[type=player,sort=nearest]", suggestions[0].Text);
 		Assert.Contains(suggestions, s => s.DisplayText == ",");
-		Assert.Empty(CommandSelectorSuggestions.Suggest("@a[type=player,limit=0"));
+		Assert.Empty(Selectors.Suggest("@a[type=player,limit=0"));
 	}
 
 	[Fact]
 	public void SortValueSuggestions_AreFullSelectorPrefixes()
 	{
-		var suggestions = CommandSelectorSuggestions.Suggest("@a[sort=n");
+		var suggestions = Selectors.Suggest("@a[sort=n");
 
 		Assert.Contains(suggestions, s => s.Text == "@a[sort=nearest");
+	}
+
+	[Fact]
+	public void CompletionPreservesQuotedDelimitersAndSpacing()
+	{
+		var suggestions = Selectors.Suggest("@a[name=\"A, ]\", SORT = n");
+		Assert.Equal("@a[name=\"A, ]\", SORT = nearest", Assert.Single(suggestions).Text);
+		Assert.Equal("]", Selectors.Suggest("@a[TYPE = \"PLAYER\"")[0].DisplayText);
+		Assert.Empty(Selectors.Suggest("@a[name=\"A,"));
+		Assert.Empty(Selectors.Suggest("@a[distance=NaN"));
+		Assert.Empty(Selectors.Suggest("@a[sort=nearest,sort="));
+	}
+
+	[Fact]
+	public void SameAndNumericNamesCompleteToDistinctResolvableIds()
+	{
+		CommandSelectorResolver.Target[] targets = [new(1, true, default, "Kim"), new(2, false, default, " kim "), new(3, false, default, "1")];
+		var selectors = new CommandSelectorSuggestions(() => targets);
+		var suggestions = selectors.Suggest("@a[name=K");
+		Assert.Equal(2, suggestions.Count);
+		Assert.Equal("Kim (1)", suggestions[0].DisplayText);
+		Assert.Equal("kim (2)", suggestions[1].DisplayText);
+		Assert.Equal([1UL], CommandSelectorResolver.Resolve(suggestions[0].Text + "]", targets));
+		Assert.Equal([2UL], CommandSelectorResolver.Resolve(suggestions[1].Text + "]", targets));
+		Assert.Contains(selectors.Suggest("@a[name="), s => s.Text == "@a[name=3" && s.DisplayText == "1 (3)");
+	}
+
+	[Fact]
+	public void CompletedSelectorOffersNoMoreFiltersWhenAllAreUsed()
+	{
+		var close = Assert.Single(Selectors.Suggest("@a[type=player,name=Lee,sort=random,limit=1,distance=1..10"));
+		Assert.Equal(CommandSuggestionHint.SelectorClose, close.Hint);
 	}
 }

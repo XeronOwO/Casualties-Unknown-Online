@@ -35,6 +35,9 @@ public enum CommandSuggestionHint
 	/// <summary>A selector value: <c>Args[0]</c> is the key, <c>Args[1]</c> the value.</summary>
 	FilterValue,
 
+	SelectorClose,
+	SelectorNext,
+
 	/// <summary>An empty JSON object.</summary>
 	JsonEmpty,
 

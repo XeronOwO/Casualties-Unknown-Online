@@ -27,6 +27,8 @@ internal sealed class FakeSessionControl : ISessionControl
 
 	public ulong LocalSteamId { get; set; } = 1UL;
 
+	public string LocalDisplayName { get; set; } = "";
+
 	public bool LocalInWorld { get; set; } = true;
 
 	public SceneStateType LocalSceneState { get; set; } = SceneStateType.InWorld;

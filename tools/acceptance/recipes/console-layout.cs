@@ -1,7 +1,7 @@
 // recipe: console-layout
 // args: mode=s
 // serves: console-completion
-// returns: ok, opened, promptBottom, controlTop, networkRight, launcherLeft, launcherRight, depthLeft, input, cursor, focused, ime, composition, candidateX, candidateY, left, right, top, bottom, scale, error
+// returns: ok, opened, promptBottom, controlTop, networkRight, launcherLeft, launcherRight, depthLeft, input, cursor, focused, ime, composition, candidateX, candidateY, left, right, top, bottom, scale, language, labels, descriptions, error
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
 	var editor = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.Commands.ConsoleInputSession)) as CasualtiesUnknownOnline.Runtime.Session.Commands.ConsoleInputSession;
@@ -25,6 +25,21 @@
 		return System.Text.Json.JsonSerializer.Serialize(new { ok = clear, networkRight, launcherLeft, launcherRight, depthLeft });
 	}
 	var overlay = System.Type.GetType("CasualtiesUnknownOnline.CommandConsoleOverlay, CasualtiesUnknownOnline", true);
+	if (mode == "hints") {
+		var locale = (CasualtiesUnknownOnline.Runtime.Localization.ILocalizationService)CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Localization.ILocalizationService));
+		var flags = System.Reflection.BindingFlags.NonPublic;
+		var contextType = overlay.Assembly.GetType("CasualtiesUnknownOnline.OnlineUiContext", true);
+		var context = System.Activator.CreateInstance(contextType, true);
+		contextType.GetField("Localization", flags | System.Reflection.BindingFlags.Instance).SetValue(context, locale);
+		var describe = overlay.Assembly.GetType("CasualtiesUnknownOnline.CommandSuggestionHintText", true).GetMethod("Of", flags | System.Reflection.BindingFlags.Static);
+		var labels = new System.Collections.Generic.List<string>();
+		var descriptions = new System.Collections.Generic.List<string>();
+		foreach (var row in editor.DisplaySuggestions) {
+			labels.Add(row.DisplayText ?? row.Text);
+			descriptions.Add((string)describe.Invoke(null, new object[] { context, row }));
+		}
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = editor.IsOpen, language = locale.Language, labels, descriptions });
+	}
 	var prompt = (UnityEngine.Rect)overlay.GetProperty("LastInputTextRect", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static).GetValue(null, null);
 	var scale = UnityEngine.Mathf.Min(UnityEngine.Screen.width / 1280f, UnityEngine.Screen.height / 720f);
 	var candidate = UnityEngine.Input.compositionCursorPos;

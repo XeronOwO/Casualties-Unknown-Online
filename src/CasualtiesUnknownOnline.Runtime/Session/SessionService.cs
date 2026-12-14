@@ -133,6 +133,8 @@ public sealed class SessionService : ICuoService, ISessionControl, IKernelSessio
 	/// <summary>Our own SteamId (read-only query surface, like Role/HostSteamId).</summary>
 	public ulong LocalSteamId => _steam.LocalSteamId;
 
+	public string LocalDisplayName => _steam.GetPersonaName(LocalSteamId);
+
 	/// <summary>The member presence table (read-only; the table itself is owned internally).</summary>
 	public IEnumerable<MemberPresenceTable.MemberPresence> Members => _presence.Members;
 

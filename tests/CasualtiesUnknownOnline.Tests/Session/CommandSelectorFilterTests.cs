@@ -42,6 +42,28 @@ public class CommandSelectorFilterTests
 	public void Parser_RejectsMalformedPair() =>
 		Assert.False(CommandSelectorFilterParser.TryParse("typeplayer", out _));
 
+	[Theory]
+	[InlineData("distance=NaN")]
+	[InlineData("distance=..Infinity")]
+	[InlineData("distance=NaN..10")]
+	[InlineData("distance=..")]
+	[InlineData("distance=10..2")]
+	[InlineData("name=Alice,name=Bob")]
+	[InlineData("name=Alice,NAME=Bob")]
+	[InlineData("name=\"Alice,limit=1")]
+	[InlineData("name=")]
+	public void InvalidFilterCannotSilentlySelectPlayers(string text) =>
+		Assert.False(CommandSelectorFilterParser.TryParse(text, out _));
+
+	[Fact]
+	public void QuotedNamePreservesDelimitersAndEscapes()
+	{
+		var target = Alice with { DisplayName = "Kim, \"Lee\" ]=\\" };
+		Assert.Equal([Alice.SteamId], CommandSelectorResolver.Resolve(
+			"@a[name=\"Kim, \\\"Lee\\\" ]=\\\\\", sort=nearest]", [Local, target, Bob]));
+		Assert.Equal([Alice.SteamId], CommandSelectorResolver.Resolve("@a[name='A,B']", [Alice with { DisplayName = "A,B" }]));
+	}
+
 	[Fact]
 	public void Parser_RejectsInvalidDistanceAndLimit()
 	{

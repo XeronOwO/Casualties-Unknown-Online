@@ -89,3 +89,24 @@ one empty MP3 on the ground. Both delayed insertions played once per client.
 building both clients restored slot 0 empty and exactly one copy of `32123868549` on the joint
 in slot 1. Both reported committed charge 0.9203, the same MP3 `3255585210369`, a spent gift
 and zero insertion sounds after Continue.
+
+## Steam build 27388784
+
+On 2026-12-15 the guest received charge corrections before the station existed during generation.
+The adapter keeps the committed kernel charge available to the joint at attachment. Per-frame custody
+checks wait for a live world and sample the owners whose bodies belong in that scene once per second.
+
+`coop-parity-20261215-ag` used `0.1.0+4a682f591a17d529aa274176b54abc63e9224e24` on two boxed IP clients.
+All four cases passed in 253.9 s including 28.0 s shared setup. The last columns count warnings/errors.
+
+| Case | Total / setup | Host | Guest |
+| --- | --- | --- | --- |
+| `battery-charger` | 40.8 / 17.1 s | 9/0 | 6/0 |
+| `battery-charger-gift` | 46.3 / 19.7 s | 24/0 | 11/0 |
+| `scrap-eater` | 81.5 / 39.9 s | 18/0 | 19/0 |
+| `machine-continue` | 54.9 / 17.1 s | 11/0 | 13/0 |
+
+After Continue, both clients had slot 0 empty, battery `162797049174` in slot 1, one MP3 `3070901616641`
+and a spent gift. The guest still logged one missing battery correction at 04:52:25.500. The object
+appeared 145 ms later and the next correction applied at 04:52:25.660. The guest reported zero custody
+mismatches by 04:52:26.733. Both clients showed the partially paid door at 67%.

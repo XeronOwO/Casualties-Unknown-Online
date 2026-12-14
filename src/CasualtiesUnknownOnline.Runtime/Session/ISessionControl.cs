@@ -21,6 +21,8 @@ public interface ISessionControl
 
 	ulong LocalSteamId { get; }
 
+	string LocalDisplayName { get; }
+
 	bool LocalInWorld { get; }
 
 	SceneStateType LocalSceneState { get; }

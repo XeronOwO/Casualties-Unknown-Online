@@ -44,6 +44,7 @@ internal sealed class CommandConsoleCompletion(
 	IKernelItemFacts kernelItems,
 	IItemStateLanguage itemStateLanguage,
 	ItemDataTargets targets,
+	CommandSelectorSuggestions selectors,
 	IHostRules hostRules,
 	ILogger log,
 	ILocalizationService? language)
@@ -60,7 +61,7 @@ internal sealed class CommandConsoleCompletion(
 	private readonly IResourceLocationCatalog _resourceLocations = resourceLocations;
 	private readonly ConsoleCommandAuthority _authority = authority;
 	private readonly CheatVerbGate _cheatVerbs = cheatVerbs;
-	private readonly ItemStateCompletion _itemState = new(kernelItems, itemStateLanguage, targets, modContent);
+	private readonly ItemStateCompletion _itemState = new(kernelItems, itemStateLanguage, targets, modContent, selectors);
 	private readonly ArgumentWordCompletion _argumentWords = new(modContent);
 	private readonly HostRuleCompletion _hostRules = new(hostRules);
 	private readonly ILogger _log = log;
@@ -159,7 +160,7 @@ internal sealed class CommandConsoleCompletion(
 			var hasSelector = tokens.Count > 1 && tokens[1].Unquoted.StartsWith("@", StringComparison.Ordinal);
 			if (argumentIndex == 1 && hasSelector)
 			{
-				return CommandSelectorSuggestions.Suggest(prefix);
+				return selectors.Suggest(prefix);
 			}
 
 			if (argumentIndex != (hasSelector ? 2 : 1) || prefix.IndexOf('{') >= 0)
@@ -169,7 +170,7 @@ internal sealed class CommandConsoleCompletion(
 
 			var items = SuggestResourceLocations(prefix, entry => entry.Kind == ModContentKind.Item
 				&& !ItemGiveParser.IsItemTargetKeyword(entry.Id.Path, entry.Id));
-			return argumentIndex == 1 && prefix.Length == 0 ? [.. CommandSelectorSuggestions.Suggest(prefix), .. items] : items;
+			return argumentIndex == 1 && prefix.Length == 0 ? [.. selectors.Suggest(prefix), .. items] : items;
 		}
 
 		if (string.Equals(command.Name, "summon", StringComparison.OrdinalIgnoreCase))
@@ -305,7 +306,7 @@ internal sealed class CommandConsoleCompletion(
 		CommandArgumentKind.PlayerOrSteamId when command?.Name == "deaths" && _session.Role != SessionRole.Host => [],
 		CommandArgumentKind.PlayerOrSteamId => CommandSuggestions.Members(_session, prefix),
 		CommandArgumentKind.SteamId => CommandSuggestions.BannedSteamIds(_bans, prefix),
-		CommandArgumentKind.Selector => CommandSelectorSuggestions.Suggest(prefix),
+		CommandArgumentKind.Selector => selectors.Suggest(prefix),
 		CommandArgumentKind.Json => [.. JsonSuggestions.Where(s => s.Text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))],
 		CommandArgumentKind.ResourceLocation => SuggestResourceLocations(prefix),
 		_ => [],

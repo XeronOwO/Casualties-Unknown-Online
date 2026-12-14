@@ -1,3 +1,4 @@
+using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Session.Content;
@@ -175,6 +176,36 @@ public class CommandConsoleCompletionTests
 
 		Assert.Equal("console.hint.usage", hint!.Key);
 		Assert.Contains("/heal <selector>", hint.Args[0] as string);
+	}
+
+	[Theory]
+	[InlineData("/give ")]
+	[InlineData("/data get ")]
+	[InlineData("/heal ")]
+	public void SelectorCompletesTheSameQuotedPlayerThatExecutionFinds(string command)
+	{
+		var (host, _) = CreateSession();
+		SeedHostEntities(host, GuestId, 3);
+		host.Session.Members.Single(m => m.SteamId == GuestId).DisplayName = "Kim, [Lee]";
+		var editor = host.Services.GetRequiredService<ConsoleInputSession>();
+		editor.Open();
+		editor.SetInput(command + "@a[name=Ki");
+		Assert.True(editor.CycleCompletion());
+		Assert.Equal(command + "@a[name=\"Kim, [Lee]\"", editor.Input);
+		Assert.True(editor.CycleCompletion());
+		Assert.Equal(command + "@a[name=\"Kim, [Lee]\"]", editor.Input);
+		var token = CommandLineTokenizer.Tokenize(editor.Input)[^1];
+		Assert.Equal([GuestId], host.Services.GetRequiredService<ItemDataTargets>().ResolveOwners(token.Text, out _));
+	}
+
+	[Fact]
+	public void LocalPersonaIsSelectableWithoutARemoteRosterRow()
+	{
+		var (host, _) = CreateSession();
+		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
+		var choice = Assert.Single(completion.Suggest("/heal @a[name=player-100"));
+		Assert.Equal("player-1001", choice.DisplayText);
+		Assert.Equal([HostId], host.Services.GetRequiredService<ItemDataTargets>().ResolveOwners(choice.Text + "]", out _));
 	}
 
 	[Fact]

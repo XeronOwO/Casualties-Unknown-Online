@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -9,7 +10,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// the full current token, so every returned suggestion is a full selector
 /// prefix (for example <c>@a[type=player</c>) rather than a bare key/value.
 /// </summary>
-internal static class CommandSelectorSuggestions
+internal sealed class CommandSelectorSuggestions(Func<IReadOnlyList<CommandSelectorResolver.Target>> players)
 {
 	private static readonly CommandSuggestion[] BaseSelectors =
 	[
@@ -22,7 +23,7 @@ internal static class CommandSelectorSuggestions
 
 	private static readonly string[] FilterKeys = ["type", "name", "distance", "limit", "sort"];
 
-	public static IReadOnlyList<CommandSuggestion> Suggest(string prefix)
+	public IReadOnlyList<CommandSuggestion> Suggest(string prefix)
 	{
 		// An EMPTY prefix is the state a player is in the instant they type the space after the verb, and it asks for the choices:
 		// returning nothing there is what made the suggestion list vanish exactly when it became useful (the reported "I typed a command and saw
@@ -43,48 +44,52 @@ internal static class CommandSelectorSuggestions
 			return [.. BaseSelectors.Where(s => s.Text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))];
 		}
 
-		if (open != 2 || prefix.IndexOf(']') >= 0 || !BaseSelectors.Any(s => prefix.StartsWith(s.Text, StringComparison.OrdinalIgnoreCase)))
+		if (open != 2 || !BaseSelectors.Any(s => prefix.StartsWith(s.Text, StringComparison.OrdinalIgnoreCase)))
 		{
 			return [];
 		}
 
 		var inner = prefix.Substring(open + 1);
-		var start = inner.LastIndexOf(',') + 1;
-		var segment = inner.Substring(start).TrimStart();
-		var basePrefix = prefix.Substring(0, prefix.Length - segment.Length);
-		var previous = inner.Substring(0, start);
-		if (!CommandSelectorFilterParser.TryParse(previous, out _))
+		if (!CommandSelectorFilterParser.TryRead(inner, true, out var previous, out var start))
 		{
 			return [];
 		}
 
+		var segment = inner.Substring(start).TrimStart();
 		var equals = segment.IndexOf('=');
 		if (equals < 0)
 		{
-			return SuggestKeys(basePrefix, prefix, previous);
+			return SuggestKeys(prefix.Substring(0, prefix.Length - segment.Length), prefix, previous);
 		}
 
 		var key = segment.Substring(0, equals).Trim().ToLowerInvariant();
-		var value = segment.Substring(equals + 1);
-		var result = SuggestValues(basePrefix, prefix, key);
-		if (value.Trim().Length > 0 && CommandSelectorFilterParser.TryParse(inner, out _)
-			&& (key != "type" || value is "player" or "cu:player"))
+		if (previous.Has(key))
 		{
-			result.Insert(0, new CommandSuggestion(prefix + "]", Verbatim: true) { ResetCycle = true, DisplayText = "]" });
-			result.Add(new CommandSuggestion(prefix + ",", Verbatim: true) { ResetCycle = true, DisplayText = "," });
+			return [];
+		}
+
+		var value = segment.Substring(equals + 1).TrimStart();
+		var beforeValue = prefix.Substring(0, prefix.Length - value.Length);
+		var result = key == "name" ? SuggestPlayers(beforeValue, value) : SuggestValues(beforeValue, prefix, key);
+		if (result.Count == 0 && CommandSelectorFilterParser.TryParse(inner, out var filter))
+		{
+			result.Add(new CommandSuggestion(prefix + "]", CommandSuggestionHint.SelectorClose, true) { ResetCycle = true, DisplayText = "]" });
+			if (FilterKeys.Any(k => !filter.Has(k)))
+			{
+				result.Add(new CommandSuggestion(prefix + ",", CommandSuggestionHint.SelectorNext, true) { ResetCycle = true, DisplayText = "," });
+			}
 		}
 
 		return result;
 	}
 
-	private static IReadOnlyList<CommandSuggestion> SuggestKeys(string basePrefix, string prefix, string previous)
+	private static IReadOnlyList<CommandSuggestion> SuggestKeys(string basePrefix, string prefix, CommandSelectorFilter previous)
 	{
 		var result = new List<CommandSuggestion>();
-		var used = previous.Split(',').Select(pair => pair.Split('=')[0].Trim()).ToArray();
 		foreach (var key in FilterKeys)
 		{
 			var candidate = basePrefix + key + "=";
-			if (!used.Contains(key, StringComparer.OrdinalIgnoreCase) && candidate.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+			if (!previous.Has(key) && candidate.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
 			{
 				result.Add(new CommandSuggestion(candidate, CommandSuggestionHint.FilterBy, true, key) { ResetCycle = true, DisplayText = key + "=" });
 			}
@@ -106,11 +111,44 @@ internal static class CommandSelectorSuggestions
 		var result = new List<CommandSuggestion>();
 		foreach (var candidateValue in values)
 		{
-			var candidate = basePrefix + key + "=" + candidateValue;
+			var candidate = basePrefix + candidateValue;
 			if (candidate.Length > prefix.Length && candidate.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
 			{
 				result.Add(new CommandSuggestion(candidate, CommandSuggestionHint.FilterValue, true, key, candidateValue) { ResetCycle = true, DisplayText = candidateValue });
 			}
+		}
+
+		return result;
+	}
+
+	private List<CommandSuggestion> SuggestPlayers(string beforeValue, string value)
+	{
+		var query = new CommandLineTokenizer.Token(value, 0, value.Length, value.Length > 0 && value[0] is '"' or '\'').CompletionValue;
+		var result = new List<CommandSuggestion>();
+		var targets = players();
+		foreach (var player in targets)
+		{
+			var name = player.DisplayName?.Trim() ?? string.Empty;
+			var id = player.SteamId.ToString(CultureInfo.InvariantCulture);
+			var byName = name.Length > 0 && name.StartsWith(query, StringComparison.OrdinalIgnoreCase);
+			var useName = byName && !CommandMemberTargets.TryParseSteamId(name, out _)
+				&& !targets.Any(other => other.SteamId != player.SteamId && string.Equals(name, other.DisplayName?.Trim(), StringComparison.OrdinalIgnoreCase));
+			if (!byName && !id.StartsWith(query, StringComparison.Ordinal))
+			{
+				continue;
+			}
+
+			var inserted = useName ? CommandLineTokenizer.Quote(name) : id;
+			if (string.Equals(value, inserted, StringComparison.OrdinalIgnoreCase))
+			{
+				return [];
+			}
+
+			result.Add(new CommandSuggestion(beforeValue + inserted, useName ? CommandSuggestionHint.MemberName : CommandSuggestionHint.SteamId, true)
+			{
+				ResetCycle = true,
+				DisplayText = useName ? name : name.Length == 0 || name == id ? id : $"{name} ({id})",
+			});
 		}
 
 		return result;

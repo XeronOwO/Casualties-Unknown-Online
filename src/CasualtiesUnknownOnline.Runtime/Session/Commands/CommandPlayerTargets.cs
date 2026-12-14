@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Globalization;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -13,38 +12,24 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 internal static class CommandPlayerTargets
 {
 	/// <summary>Expands a selector token; an empty list means no player matched (the caller reports it).</summary>
-	internal static IReadOnlyList<ulong> Resolve(ISessionControl session, IEntitySyncControl entities, string? selector)
+	internal static IReadOnlyList<ulong> Resolve(ISessionControl session, IEntitySyncControl entities, string? selector) =>
+		CommandSelectorResolver.Resolve(selector, Read(session, entities));
+
+	internal static IReadOnlyList<CommandSelectorResolver.Target> Read(ISessionControl session, IEntitySyncControl entities)
 	{
 		var targets = new List<CommandSelectorResolver.Target>
 		{
-			new(session.LocalSteamId, true, entities.LocalPlayer.Position, DisplayName(session, session.LocalSteamId)),
+			new(session.LocalSteamId, true, entities.LocalPlayer.Position, session.LocalDisplayName),
 		};
 
 		var remotePlayers = entities.RemotePlayers;
 		for (var i = 0; i < remotePlayers.Count; i++)
 		{
 			var remote = remotePlayers[i];
-			targets.Add(new(remote.SteamId, false, remote.Position, DisplayName(session, remote.SteamId)));
+			var name = session.TryGetMember(remote.SteamId, out var member) ? member.DisplayName : null;
+			targets.Add(new(remote.SteamId, false, remote.Position, name));
 		}
 
-		return CommandSelectorResolver.Resolve(selector, targets);
-	}
-
-	private static string? DisplayName(ISessionControl session, ulong steamId)
-	{
-		foreach (var member in session.Members)
-		{
-			if (member.SteamId == steamId)
-			{
-				// A member whose persona has not arrived yet is still NAMEABLE: the steam id is the one identifier the
-				// session always holds, so `@a[name=7656…]` answers the same on every client instead of matching nothing
-				// (and it is what an operator reads in the roster line when the persona is missing).
-				return string.IsNullOrWhiteSpace(member.DisplayName)
-					? steamId.ToString(CultureInfo.InvariantCulture)
-					: member.DisplayName;
-			}
-		}
-
-		return steamId.ToString(CultureInfo.InvariantCulture);
+		return targets;
 	}
 }

@@ -34,8 +34,9 @@ internal static class CommandSuggestionHintText
 		CommandSuggestionHint.SteamIdHex => ctx.T("console.suggest.steamid_hex"),
 		CommandSuggestionHint.BannedSteamId => ctx.T("console.suggest.banned_steamid"),
 		CommandSuggestionHint.BannedSteamIdHex => ctx.T("console.suggest.banned_steamid_hex"),
-		CommandSuggestionHint.FilterBy => ctx.F("console.suggest.filter_by", suggestion.Args[0] ?? string.Empty),
-		CommandSuggestionHint.FilterValue => ctx.F("console.suggest.value", suggestion.Args[0] ?? string.Empty, suggestion.Args[1] ?? string.Empty),
+		CommandSuggestionHint.FilterBy or CommandSuggestionHint.FilterValue => SelectorHint(ctx, suggestion.Args),
+		CommandSuggestionHint.SelectorClose => ctx.T("console.suggest.selector.close"),
+		CommandSuggestionHint.SelectorNext => ctx.T("console.suggest.selector.next"),
 		CommandSuggestionHint.JsonEmpty => ctx.T("console.suggest.json_empty"),
 		CommandSuggestionHint.JsonTemplate => ctx.T("console.suggest.json_template"),
 		CommandSuggestionHint.SummonPosition => ctx.T("console.suggest.summon_position"),
@@ -82,6 +83,22 @@ internal static class CommandSuggestionHintText
 		var kindLabel = KindLabel(ctx, kind);
 		return string.IsNullOrWhiteSpace(kindLabel) ? name : ctx.F("console.suggest.resource", name, kindLabel);
 	}
+
+	private static string? SelectorHint(OnlineUiContext ctx, object?[] args) => args switch
+	{
+		["type"] => ctx.T("console.suggest.filter.type"),
+		["name"] => ctx.T("console.suggest.filter.name"),
+		["distance"] => ctx.T("console.suggest.filter.distance"),
+		["limit"] => ctx.T("console.suggest.filter.limit"),
+		["sort"] => ctx.T("console.suggest.filter.sort"),
+		["type", "player" or "cu:player"] => ctx.T("console.suggest.filter.player"),
+		["limit", "1"] => ctx.T("console.suggest.filter.one"),
+		["sort", "nearest"] => ctx.T("console.suggest.sort.nearest"),
+		["sort", "furthest"] => ctx.T("console.suggest.sort.furthest"),
+		["sort", "random"] => ctx.T("console.suggest.sort.random"),
+		["sort", "arbitrary"] => ctx.T("console.suggest.sort.arbitrary"),
+		_ => null,
+	};
 
 	/// <summary>
 	/// One content kind in the reader's language. A kind a mod invented has no catalogue entry, and then the raw tag is shown — the row says what it can, and

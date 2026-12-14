@@ -25,6 +25,10 @@ this one. The overlay owns its own input line, its own history and its own compl
   line if it holds text, or closes the surface if it is empty or whitespace. IME composition owns its own keys.
 - Tab accepts the current candidate; the candidate list is live while typing, so `/` immediately offers the command
   vocabulary and typing narrows it.
+- Selector filters support `type`, `name`, `distance`, `limit` and `sort`, each at most once. A decimal
+  `name` identifies the owner of that ID. A quoted name can contain commas, brackets and escaped quotes.
+  A distance is a finite nonnegative number or an inclusive range with at least one bound. A reversed
+  range or a malformed filter selects nobody. `CommandSelectorFilterTests` covers these rules.
 - `/give` and `/summon item` accept an item id. A bare id or display-name prefix can find a candidate, but Tab
   inserts its full `namespace:path`. `cu:` names the game's own entries. A mod's namespace names an item only
   while that mod's definition occupies the game table entry. SNBT completion uses the same check as execution.
@@ -97,5 +101,5 @@ live suggestions, its no-fade history and the Escape interception.
 
 ## Gaps
 
-- Confirm native input timing, IME confirmation and hit targets in a running client. The pure editor tests
-  cannot verify the order in which Unity delivers events to the game and the overlay.
+- The [Windows input checks](../../backlog/done/private-chat.md#windows-input-and-scale) cover Pinyin,
+  empty Return, keypad Enter and a click on the description. Other input methods remain unmeasured.

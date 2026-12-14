@@ -9,79 +9,99 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// </summary>
 internal static class CommandSelectorFilterParser
 {
-	public static bool TryParse(string? text, out CommandSelectorFilter filter)
+	public static bool TryParse(string? text, out CommandSelectorFilter filter) =>
+		TryRead(text ?? string.Empty, false, out filter, out _);
+
+	// Execution consumes every pair. Completion leaves the pair under the caret unfinished.
+	internal static bool TryRead(string text, bool completing, out CommandSelectorFilter filter, out int start)
 	{
 		filter = CommandSelectorFilter.None;
-		if (string.IsNullOrWhiteSpace(text))
+		start = 0;
+		var quote = '\0';
+		for (var i = 0; i < text.Length; i++)
 		{
-			return true;
-		}
-
-		foreach (var rawPair in text!.Split(','))
-		{
-			var pair = rawPair.Trim();
-			if (pair.Length == 0)
+			var c = text[i];
+			if (quote != '\0')
 			{
+				if (c == '\\')
+				{
+					i++;
+				}
+				else if (c == quote)
+				{
+					quote = '\0';
+				}
 				continue;
 			}
 
-			var equals = pair.IndexOf('=');
-			if (equals <= 0)
+			if (c is '"' or '\'')
+			{
+				quote = c;
+			}
+			else if (c is '[' or ']' or '{' or '}' or '(' or ')' or '\\')
 			{
 				return false;
 			}
-
-			var key = pair.Substring(0, equals).Trim().ToLowerInvariant();
-			var value = Unquote(pair.Substring(equals + 1).Trim());
-			switch (key)
+			else if (c == ',')
 			{
-				case "type":
-					filter = filter with { Type = value };
-					break;
-				case "name":
-					filter = filter with { Name = value };
-					break;
-				case "distance":
-					if (!TryParseDistance(value, out var min, out var max))
-					{
-						return false;
-					}
-
-					filter = filter with { DistanceMin = min, DistanceMax = max };
-					break;
-				case "limit":
-					if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var limit) || limit <= 0)
-					{
-						return false;
-					}
-
-					filter = filter with { Limit = limit };
-					break;
-				case "sort":
-					if (!TryParseSort(value, out var sort))
-					{
-						return false;
-					}
-
-					filter = filter with { Sort = sort };
-					break;
-				default:
+				if (!TryApply(text.Substring(start, i - start), ref filter))
+				{
 					return false;
+				}
+				start = i + 1;
 			}
 		}
 
-		return true;
+		return completing || string.IsNullOrWhiteSpace(text) || (quote == '\0' && TryApply(text.Substring(start), ref filter));
+	}
+
+	private static bool TryApply(string pair, ref CommandSelectorFilter filter)
+	{
+		var equals = pair.IndexOf('=');
+		if (equals <= 0)
+		{
+			return false;
+		}
+
+		var key = pair.Substring(0, equals).Trim().ToLowerInvariant();
+		var raw = pair.Substring(equals + 1).Trim();
+		var value = CommandLineTokenizer.Unquote(raw);
+		if (value.Length == 0 || filter.Has(key))
+		{
+			return false;
+		}
+
+		switch (key)
+		{
+			case "type" when CommandSelectorFilter.IsTypeMatch(value):
+				filter = filter with { Type = value };
+				return true;
+			case "name":
+				filter = filter with { Name = value };
+				return true;
+			case "distance" when TryParseDistance(value, out var min, out var max):
+				filter = filter with { DistanceMin = min, DistanceMax = max };
+				return true;
+			case "limit" when int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var limit) && limit > 0:
+				filter = filter with { Limit = limit };
+				return true;
+			case "sort" when TryParseSort(value, out var sort):
+				filter = filter with { Sort = sort };
+				return true;
+			default:
+				return false;
+		}
 	}
 
 	private static bool TryParseDistance(string value, out float? min, out float? max)
 	{
 		min = null;
 		max = null;
-		var range = value.Replace(" ", string.Empty);
+		var range = value.Trim();
 		var separator = range.IndexOf("..", StringComparison.Ordinal);
 		if (separator < 0)
 		{
-			if (!float.TryParse(range, NumberStyles.Float, CultureInfo.InvariantCulture, out var exact) || exact < 0f)
+			if (!TryBound(range, out var exact))
 			{
 				return false;
 			}
@@ -91,22 +111,27 @@ internal static class CommandSelectorFilterParser
 			return true;
 		}
 
-		var minText = range.Substring(0, separator);
-		var maxText = range.Substring(separator + 2);
-		if (minText.Length > 0 && (!float.TryParse(minText, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsedMin) || parsedMin < 0f))
+		var minText = range.Substring(0, separator).Trim();
+		var maxText = range.Substring(separator + 2).Trim();
+		var lower = 0f;
+		if ((minText.Length == 0 && maxText.Length == 0) || (minText.Length > 0 && !TryBound(minText, out lower)))
 		{
 			return false;
 		}
 
-		if (maxText.Length > 0 && (!float.TryParse(maxText, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsedMax) || parsedMax < 0f))
+		min = lower;
+		if (maxText.Length == 0)
 		{
-			return false;
+			return true;
 		}
 
-		min = minText.Length == 0 ? 0f : float.Parse(minText, CultureInfo.InvariantCulture);
-		max = maxText.Length == 0 ? null : float.Parse(maxText, CultureInfo.InvariantCulture);
-		return true;
+		var valid = TryBound(maxText, out var upper) && upper >= lower;
+		max = upper;
+		return valid;
 	}
+
+	private static bool TryBound(string text, out float bound) =>
+		float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out bound) && float.IsFinite(bound) && bound >= 0;
 
 	private static bool TryParseSort(string value, out SelectorSort sort)
 	{
@@ -128,15 +153,5 @@ internal static class CommandSelectorFilterParser
 				sort = SelectorSort.None;
 				return false;
 		}
-	}
-
-	private static string Unquote(string value)
-	{
-		if (value.Length >= 2 && value[0] == '"' && value[value.Length - 1] == '"')
-		{
-			return value.Substring(1, value.Length - 2);
-		}
-
-		return value;
 	}
 }

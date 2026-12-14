@@ -146,7 +146,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		// the contextual sources and asks the same authority predicate the dispatcher and /help use.
 		_completion = new CommandConsoleCompletion(
 			_commands, session, hostBans, resourceLocations, modContent, _authority, _cheatVerbs,
-			kernelItems, itemStateLanguage, targets, hostRuleSurface, log, localization);
+			kernelItems, itemStateLanguage, targets, new(() => CommandPlayerTargets.Read(session, entities)), hostRuleSurface, log, localization);
 		AddKeyedLine("console.ready", "CUO command console ready. Type /help for available commands, or just type to chat.", ConsoleLineKind.Info);
 	}
 

@@ -19,6 +19,15 @@ internal sealed record CommandSelectorFilter(
 	SelectorSort Sort)
 {
 	public static CommandSelectorFilter None { get; } = new(null, null, null, null, null, SelectorSort.None);
+	internal bool Has(string key) => key switch
+	{
+		"type" => Type is not null,
+		"name" => Name is not null,
+		"distance" => DistanceMin is not null,
+		"limit" => Limit is not null,
+		"sort" => Sort != SelectorSort.None,
+		_ => false,
+	};
 
 	public bool Matches(CommandSelectorResolver.Target target, NetVector2? origin)
 	{
@@ -27,12 +36,9 @@ internal sealed record CommandSelectorFilter(
 			return false;
 		}
 
-		// A player is nameable by their persona OR by the steam id the session always holds: the id is the one identifier
-		// that exists before any persona arrives, so `@a[name=7656…]` answers on every client instead of matching nothing
-		// (Minecraft has no such fallback because its names always exist; here they may not).
-		if (Name is not null
-			&& !string.Equals(target.DisplayName?.Trim(), Name, StringComparison.OrdinalIgnoreCase)
-			&& !string.Equals(target.SteamId.ToString(CultureInfo.InvariantCulture), Name, StringComparison.OrdinalIgnoreCase))
+		// An ID must select only its owner, even if another player uses that number as their name.
+		if (Name is not null && (ulong.TryParse(Name, NumberStyles.None, CultureInfo.InvariantCulture, out var id)
+			? target.SteamId != id : !string.Equals(target.DisplayName?.Trim(), Name, StringComparison.OrdinalIgnoreCase)))
 		{
 			return false;
 		}
@@ -52,7 +58,7 @@ internal sealed record CommandSelectorFilter(
 		return true;
 	}
 
-	private static bool IsTypeMatch(string type) =>
+	internal static bool IsTypeMatch(string type) =>
 		string.Equals(type, "player", StringComparison.OrdinalIgnoreCase)
 			|| string.Equals(type, $"{ContentId.BuiltInNamespace}:player", StringComparison.OrdinalIgnoreCase);
 

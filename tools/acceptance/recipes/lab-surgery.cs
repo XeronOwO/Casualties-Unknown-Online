@@ -63,6 +63,7 @@
 	return System.Text.Json.JsonSerializer.Serialize(new {
 		ok = true, bodyId = body.GetInstanceID(), bodyX = body.transform.position.x, bodyY = body.transform.position.y,
 		escape = lab.doingEscape, cargo = body.hasCargo, timer = lab.doTimer, ready = lab.canStartSurgery,
+		darkening = GlobalDark.main != null && GlobalDark.main.IsDarkening(),
 		doorUnlocked = !lab.surgeryDoor.forceDisable,
 		announced = lab.announcerUi != null && !string.IsNullOrEmpty(lab.announcerUi.text),
 		escapeClock = (float)typeof(EndLabScript).GetField("timeSinceEscape", fields).GetValue(lab),

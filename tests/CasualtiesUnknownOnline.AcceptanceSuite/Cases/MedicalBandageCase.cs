@@ -194,9 +194,25 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 		}
 		finally
 		{
-			await context.MemberRecipeAsync(
-				"bandage-hand", cancellationToken, ("mode", "stop"), ("radius", "0"), ("step", "0"))
-				.ConfigureAwait(false);
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			try
+			{
+				await context.MemberRecipeAsync(
+					"bandage-hand", cleanup.Token, ("mode", "stop"), ("radius", "0"), ("step", "0"))
+					.ConfigureAwait(false);
+			}
+			finally
+			{
+				// A successful wrap leaves the roll open for another pass until the player exits.
+				var current = await context.MemberRecipeAsync("minigame-live", cleanup.Token).ConfigureAwait(false);
+				if (Text(current, "kind") == "BandageMinigame")
+				{
+					await context.MemberRecipeAsync("minigame-end", cleanup.Token).ConfigureAwait(false);
+					current = await context.MemberRecipeAsync("minigame-live", cleanup.Token).ConfigureAwait(false);
+				}
+				context.Read("member minigame after bandage exit", current);
+				Require(Boolean(current, "ok") && Text(current, "kind") == "none", "bandage exit failed: " + Raw(current));
+			}
 		}
 
 		context.Read("minigame after the wrap", wrap);

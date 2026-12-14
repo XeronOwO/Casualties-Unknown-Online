@@ -1,6 +1,6 @@
 // recipe: wound-limb-points
 // args: none
-// returns: ok, count, limbs (limb:screenX:screenY|...), error, detail
+// returns: ok, count, limbs (limb:screenX:screenY|...), settled, selected, error, detail
 //
 // Where the game's own wound view puts each limb target, in GUI coordinates (origin top-left, the way a frame reads), so a batch can move the staged
 // pointer onto the limb it means to treat instead of guessing at the diagram.
@@ -33,5 +33,9 @@
 		count++;
 	}
 
-	return "{\"ok\":true,\"count\":" + count.ToString(inv) + ",\"limbs\":\"" + text + "\"}";
+	var owner = PlayerCamera.main;
+	var settled = owner != null && owner.woundView.activeInHierarchy && owner.woundView.transform.localScale.y >= 0.999f;
+	var selected = owner == null || owner.selectedLimb == null ? -1 : System.Array.IndexOf(owner.body.limbs, owner.selectedLimb);
+	return "{\"ok\":true,\"count\":" + count.ToString(inv) + ",\"limbs\":\"" + text + "\",\"settled\":"
+		+ (settled ? "true" : "false") + ",\"selected\":" + selected + "}";
 }))()

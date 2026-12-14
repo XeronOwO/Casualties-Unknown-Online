@@ -67,6 +67,9 @@
 		names += (i == 0 ? "" : "|") + (g == null ? "null" : g.name);
 	}
 	var held = camera.dragItem;
+	var firstLimb = casts.Count > 0 ? casts[0].gameObject.GetComponent<WoundViewLimb>() : null;
+	var limb = camera.selectedLimb == null ? -1 : System.Array.IndexOf(camera.body.limbs, camera.selectedLimb);
+	var ready = camera.body.conscious && camera.body.aboveMedicalCutoff;
 	var heldName = held == null ? "none" : held.name;
 	var release = typeof(PlayerCamera).GetMethod("HandleReleaseDragging", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
 	if (release == null) { return "{\"ok\":false,\"error\":\"no-handle-release\"}"; }
@@ -77,6 +80,8 @@
 		+ ",\"casts\":\"" + names + "\",\"hadItem\":\"" + heldName
 		+ "\",\"after\":\"" + (after == null ? "none" : after.name) + "\""
 		+ ",\"mode\":\"" + mode + "\""
+		+ ",\"hitLimb\":" + (firstLimb == null ? -1 : firstLimb.limb) + ",\"selectedLimb\":" + limb
+		+ ",\"medicalReady\":" + (ready ? "true" : "false")
 		+ ",\"backpackOpen\":\"" + backpackOpen + "\""
 		+ ",\"focusedSteamId\":\"" + focused + "\""
 		+ ",\"centreUnderPointer\":\"" + centreUnderPointer + "\""

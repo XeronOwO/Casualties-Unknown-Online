@@ -604,11 +604,15 @@
 		try { applied = console.TryExecute(text); }
 		catch (System.Exception exception) { return fail(escape, "console-failed", unwrap(exception)); }
 		var lines = console.Lines;
-		var lastLine = lines.Count == 0 ? "" : lines[lines.Count - 1].Text;
+		var last = lines.Count == 0 ? null : lines[lines.Count - 1];
 		putRaw(fields, escape, "ok", "true");
 		putText(fields, escape, "command", command);
 		putRaw(fields, escape, "applied", applied ? "true" : "false");
-		putText(fields, escape, "lastLine", lastLine ?? "");
+		putText(fields, escape, "lastLine", last == null ? "" : last.Text);
+		putText(fields, escape, "lastKey", last == null ? "" : last.Key);
+		var lineArgs = new System.Collections.Generic.List<string>();
+		if (last != null && last.Args != null) { lineArgs.AddRange(last.Args); }
+		putRaw(fields, escape, "lastArgs", quoteList(escape, lineArgs));
 		return finish(fields);
 	}
 

@@ -1,6 +1,6 @@
 // recipe: spectator-read
 // args: none
-// returns: ok, cameraBody, cameraPain, woundBody, woundPain, woundBodyIsCamera, hudBodyIsWound, gateActive,
+// returns: ok, spectator, watching, cameraBody, cameraPain, woundBody, woundPain, woundBodyIsCamera, hudBodyIsWound, gateActive,
 //          woundLimb3Prosthetic, woundLimb3Item, woundLimb5Pain, woundLimb5Skin, cameraLimb4Prosthetic, shaderPain, shaderBlood,
 //          shaderLowOxy, shaderBrainDamage, shaderBloodloss, shaderBlur, shaderDistort,
 //          blackAmount, sleepFill, sleepFillAlpha, ecgActive, vignetteAlpha, consciousnessFadeAlpha,
@@ -16,6 +16,9 @@
 	if (camera == null || camera.body == null) { return "{\"ok\":false,\"error\":\"no-camera\"}"; }
 	var view = WoundView.view;
 	if (view == null || view.body == null) { return "{\"ok\":false,\"error\":\"no-wound-view\"}"; }
+	var control = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services?.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.World.ISpectatorControl))
+		as CasualtiesUnknownOnline.Runtime.Session.World.ISpectatorControl;
+	if (control == null) { return "{\"ok\":false,\"error\":\"no-spectator-control\"}"; }
 
 	var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
 	var staticFlags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
@@ -59,6 +62,8 @@
 		+ ",\"woundBodyIsCamera\":" + (wound == camera.body ? "true" : "false")
 		+ ",\"hudBodyIsWound\":" + (hud != null && hud == wound ? "true" : "false")
 		+ ",\"gateActive\":" + (gateActive ? "true" : "false")
+		+ ",\"spectator\":" + (control.IsSpectator ? "true" : "false")
+		+ ",\"watching\":\"" + control.WatchingSteamId.ToString(inv) + "\""
 		+ ",\"woundLimb3Prosthetic\":" + (limb != null && limb.prostheticInfo.hasProsthetic ? "true" : "false")
 		+ ",\"woundLimb3Item\":\"" + (limb != null && limb.prostheticInfo.itemId != null ? limb.prostheticInfo.itemId.Replace("\"", "'") : "") + "\""
 		+ ",\"woundLimb5Pain\":" + (woundPainLimb != null ? woundPainLimb.pain.ToString("0.###", inv) : "-1")

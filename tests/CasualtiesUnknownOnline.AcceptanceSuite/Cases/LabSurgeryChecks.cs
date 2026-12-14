@@ -19,8 +19,13 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 			85, sampleIntervalMs: 850).ConfigureAwait(false);
 		Require(Flag(announcement, "announced"), "the native escape announcement did not appear", announcement);
 		context.Read("guest escape announcement", announcement);
-		await ReadAsync("entrance").ConfigureAwait(false);
-		await WaitAsync(state => Flag(state, "timer"), "the native entrance did not load the surgery room").ConfigureAwait(false);
+		var entrance = await ReadAsync("entrance").ConfigureAwait(false);
+		context.Read("guest surgery entrance", entrance);
+		// The game waits for GlobalDark to finish before moving the body into the surgery room.
+		var room = await WaitAsync(state => Flag(state, "timer") || Flag(state, "brainDying"),
+			"the native entrance did not load the surgery room", seconds: 35).ConfigureAwait(false);
+		Require(Flag(room, "timer"), "the patient died during the entrance transition", room);
+		context.Read("guest surgery room", room);
 		await ReadAsync("anesthesia").ConfigureAwait(false);
 		await WaitAsync(state => Flag(state, "ready"), "the surgery device did not become usable").ConfigureAwait(false);
 

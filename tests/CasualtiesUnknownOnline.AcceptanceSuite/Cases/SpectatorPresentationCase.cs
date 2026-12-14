@@ -135,7 +135,8 @@ internal sealed class SpectatorPresentationCase : AcceptanceCase
 
 			var stopped = await context.RecipeAsync("spectator-read", cancellationToken).ConfigureAwait(false);
 			context.Read("spectator gate after release", stopped);
-			Require(!Boolean(stopped, "gateActive"), "the spectator gate stayed active after the watch ended: " + Raw(stopped));
+			Require(Boolean(stopped, "ok") && !Boolean(stopped, "gateActive") && !Boolean(stopped, "spectator") && Text(stopped, "watching") == "0",
+				"the spectator did not return to their own body: " + Raw(stopped));
 		}
 		finally
 		{
@@ -212,8 +213,9 @@ internal sealed class SpectatorPresentationCase : AcceptanceCase
 		var mode = await context.Session.ActionAsync(host, "console", cancellationToken, ("-Text", "/gamemode spectator")).ConfigureAwait(false);
 		context.Read("gamemode spectator", mode);
 		Require(Boolean(mode, "applied"), "/gamemode spectator was refused: " + Raw(mode));
-		var modeLine = Text(mode, "lastLine");
-		Require(modeLine.Contains("Spectator mode", StringComparison.Ordinal), "/gamemode spectator did not report the mode: " + modeLine);
+		var entered = await context.RecipeAsync("spectator-read", cancellationToken).ConfigureAwait(false);
+		Require(Boolean(entered, "spectator") && !string.IsNullOrWhiteSpace(Text(mode, "lastLine")),
+			"/gamemode spectator did not enter and report the mode: " + Raw(entered));
 
 		// The console selector vocabulary is Minecraft's: a bare id matches nothing. The member's display
 		// name may be absent, so name the SteamId the session always holds.
@@ -221,7 +223,9 @@ internal sealed class SpectatorPresentationCase : AcceptanceCase
 		context.Read("spectate", watch);
 		Require(Boolean(watch, "applied"), "/spectate was refused: " + Raw(watch));
 		var watchLine = Text(watch, "lastLine");
-		Require(watchLine.Contains(memberId, StringComparison.Ordinal), "/spectate did not report the watched player: " + watchLine);
+		var watching = await context.RecipeAsync("spectator-read", cancellationToken).ConfigureAwait(false);
+		Require(Text(watching, "watching") == memberId && watchLine.Contains(memberId, StringComparison.Ordinal),
+			"/spectate did not watch and report the selected member: " + Raw(watching));
 	}
 
 	private static async Task<JsonElement?> WaitForPresentationAsync(CaseContext context, CancellationToken cancellationToken)

@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
@@ -41,9 +40,8 @@ internal sealed class NetConditionsCase : AcceptanceCase
 		await context.StartFreshBodyAsync(cancellationToken).ConfigureAwait(false);
 		var memberId = await SingleMemberAsync(context, cancellationToken).ConfigureAwait(false);
 		context.UseMember(memberId);
-		var baseline = await HostDeathsAsync(context, memberId, 0, cancellationToken).ConfigureAwait(false);
-		var previousDeaths = DeathCount(baseline);
-		Require(previousDeaths == 0, "the fresh member did not start with zero deaths: " + baseline);
+		var previousDeaths = await PlayerDeathsCase.HostDeathsAsync(context, memberId, 0, cancellationToken).ConfigureAwait(false);
+		Require(previousDeaths == 0, "the fresh member did not start with zero deaths: " + previousDeaths);
 		var body = await context.MemberRecipeAsync("body-read", cancellationToken).ConfigureAwait(false);
 		Require(IsTrue(body, "ok") && body is { } state && state.TryGetProperty("localBody", out var localBody)
 			&& IsTrue(localBody, "alive"), "the member was not alive before shaping the link: " + Raw(body));
@@ -65,9 +63,9 @@ internal sealed class NetConditionsCase : AcceptanceCase
 			// character (reliable by default); the host's answer about that member reads the report.
 			var killedAt = Stopwatch.GetTimestamp();
 			await KillMemberAsync(context, cancellationToken).ConfigureAwait(false);
-			var hostCount = await HostDeathsAsync(context, memberId, expectedDeaths, cancellationToken).ConfigureAwait(false);
+			var hostCount = await PlayerDeathsCase.HostDeathsAsync(context, memberId, expectedDeaths, cancellationToken).ConfigureAwait(false);
 			var crossedMs = (long)Stopwatch.GetElapsedTime(killedAt).TotalMilliseconds;
-			Require(DeathCount(hostCount) == expectedDeaths, $"the host did not advance the death count from {previousDeaths} to {expectedDeaths} over the lossy link: {hostCount}");
+			Require(hostCount == expectedDeaths, $"the host did not advance the death count from {previousDeaths} to {expectedDeaths} over the lossy link: {hostCount}");
 
 			// The link is slow, not instant: a death that landed before half the one-way latency never
 			// crossed the shaped link at all, and one that took longer than eight seconds did not
@@ -115,23 +113,6 @@ internal sealed class NetConditionsCase : AcceptanceCase
 			"the network profile was not cleared: " + Raw(answer));
 	}
 
-	private static async Task<string> HostDeathsAsync(CaseContext context, string memberId, int deaths, CancellationToken cancellationToken)
-	{
-		var line = string.Empty;
-		for (var wait = 0; wait < 40; wait++)
-		{
-			line = await ConsoleAsync(context, context.Session.HostUrl, "/deaths " + memberId, cancellationToken).ConfigureAwait(false);
-			if (DeathCount(line) == deaths)
-			{
-				return line;
-			}
-
-			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-		}
-
-		return line;
-	}
-
 	private static async Task KillMemberAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		JsonElement? last = null;
@@ -163,14 +144,6 @@ internal sealed class NetConditionsCase : AcceptanceCase
 		Require(false, "the member's body never reported the staged death: " + Raw(last));
 	}
 
-	private static async Task<string> ConsoleAsync(CaseContext context, string url, string text, CancellationToken cancellationToken)
-	{
-		var answer = await context.Session.ActionAsync(url, "console", cancellationToken, ("-Text", text)).ConfigureAwait(false);
-		context.Read("console " + text, answer);
-		Require(IsTrue(answer, "applied"), "the console refused '" + text + "': " + Raw(answer));
-		return Text(answer, "lastLine") ?? string.Empty;
-	}
-
 	private static async Task<string> SingleMemberAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		for (var wait = 0; wait < 20; wait++)
@@ -189,10 +162,6 @@ internal sealed class NetConditionsCase : AcceptanceCase
 		return string.Empty;
 	}
 
-	private static int DeathCount(string line) =>
-		int.TryParse(Regex.Match(line, @"(?<count>[0-9]+) time\(s\) in this run\.$").Groups["count"].Value,
-			NumberStyles.None, CultureInfo.InvariantCulture, out var count) ? count : -1;
-
 	private static int Number(JsonElement? reading, string property) =>
 		reading is { ValueKind: JsonValueKind.Object } element
 		&& element.TryGetProperty(property, out var value)
@@ -204,13 +173,6 @@ internal sealed class NetConditionsCase : AcceptanceCase
 		reading is { ValueKind: JsonValueKind.Object } element
 		&& element.TryGetProperty(property, out var value)
 		&& value.ValueKind == JsonValueKind.True;
-
-	private static string? Text(JsonElement? reading, string property) =>
-		reading is { ValueKind: JsonValueKind.Object } element
-		&& element.TryGetProperty(property, out var value)
-		&& value.ValueKind == JsonValueKind.String
-			? value.GetString()
-			: null;
 
 	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";
 

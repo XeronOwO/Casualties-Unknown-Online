@@ -9,6 +9,18 @@ namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 public sealed class AcceptanceSelectionTests
 {
 	[Theory]
+	[InlineData("console.answer.deaths.other", "Guest 1 在本局中已经死亡 0 次。", "0", 0)]
+	[InlineData("console.answer.deaths.other", "Guest 1 has died 2 time(s) in this run.", "2", 2)]
+	[InlineData("console.answer.deaths.other", "Guest 1 has died 20 time(s) in this run.", "2", -1)]
+	[InlineData("console.answer.deaths.no_report", "Guest 1 has not reported a character yet.", "1", -1)]
+	public void DeathReportsReadTheLocalizedCountArgumentAndCheckItsDisplay(string lastKey, string lastLine, string count, int expected)
+	{
+		var line = JsonSerializer.SerializeToElement(new { lastKey, lastLine, lastArgs = new[] { "Guest 1", count } });
+		Assert.Equal(expected, PlayerDeathsCase.DeathCount(line, own: false));
+		Assert.Equal(-1, PlayerDeathsCase.DeathCount(line, own: true));
+	}
+
+	[Theory]
 	[InlineData(527.33, true, true)]
 	[InlineData(605.85, true, false)]
 	[InlineData(360, true, false)]

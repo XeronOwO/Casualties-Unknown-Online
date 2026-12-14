@@ -38,9 +38,9 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 
 		// Row 3: the character this run spawned has not died. Both sides answer zero.
 		var memberZero = await ConsoleAsync(context, context.Session.MemberUrl, "/deaths", cancellationToken).ConfigureAwait(false);
-		Require(ShowsDeaths(memberZero, 0), "a fresh character did not start at zero deaths: " + memberZero);
+		Require(memberZero == 0, "a fresh character did not start at zero deaths: " + memberZero);
 		var hostZero = await ConsoleAsync(context, context.Session.HostUrl, "/deaths", cancellationToken).ConfigureAwait(false);
-		Require(ShowsDeaths(hostZero, 0), "the host's fresh character did not start at zero deaths: " + hostZero);
+		Require(hostZero == 0, "the host's fresh character did not start at zero deaths: " + hostZero);
 
 		// Row 1, first death.
 		await SetMemberAliveAsync(context, alive: false, cancellationToken).ConfigureAwait(false);
@@ -48,7 +48,7 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 		context.Read("the member's own body after the fatal brain damage", deadBody);
 		Require(!Boolean(deadBody, "alive"), "the game's own body is still alive, so no death happened to count: " + Raw(deadBody));
 		var first = await ConsoleAsync(context, context.Session.MemberUrl, "/deaths", cancellationToken).ConfigureAwait(false);
-		Require(ShowsDeaths(first, 1), "the member's first death was not counted: " + first);
+		Require(first == 1, "the member's first death was not counted: " + first);
 
 		// This game has no revive: a body killed by brain damage stays dead, so the player's
 		// second death is a second character, not a second death of this one. The count is read
@@ -57,7 +57,7 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 		// Row 1's other half: the host reads the same count from the member's own report. The report is
 		// throttled(1 Hz), so the host's answer is polled to the count rather than demanded instantly.
 		var hostView = await HostDeathsAsync(context, memberId, 1, cancellationToken).ConfigureAwait(false);
-		Require(ShowsDeaths(hostView, 1), "the host did not read the member's death from its report: " + hostView);
+		Require(hostView == 1, "the host did not read the member's death from its report: " + hostView);
 
 		// Row 2: the count is a fact of the character, so a cut carries it.
 		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
@@ -74,9 +74,9 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 		// The restored body receives its character record after the entry instruction. Wait for the
 		// count on both sides after the member enters the world.
 		var afterContinue = await MemberDeathsAsync(context, 1, cancellationToken).ConfigureAwait(false);
-		Require(ShowsDeaths(afterContinue, 1), "the death count did not survive the save/continue: " + afterContinue);
+		Require(afterContinue == 1, "the death count did not survive the save/continue: " + afterContinue);
 		var hostAfterContinue = await HostDeathsAsync(context, memberId, 1, cancellationToken).ConfigureAwait(false);
-		Require(ShowsDeaths(hostAfterContinue, 1), "the host read a different count after the continue: " + hostAfterContinue);
+		Require(hostAfterContinue == 1, "the host read a different count after the continue: " + hostAfterContinue);
 	}
 
 	private static async Task WaitForDeathReceiptAsync(CaseContext context, CancellationToken cancellationToken)
@@ -98,13 +98,13 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 	}
 
 	/// <summary>The member's own answer, polled to <paramref name="deaths"/> (the restore applies a few frames after the join).</summary>
-	private static async Task<string> MemberDeathsAsync(CaseContext context, int deaths, CancellationToken cancellationToken)
+	private static async Task<int> MemberDeathsAsync(CaseContext context, int deaths, CancellationToken cancellationToken)
 	{
-		var last = string.Empty;
+		var last = -1;
 		for (var wait = 0; wait < 40; wait++)
 		{
 			last = await ConsoleAsync(context, context.Session.MemberUrl, "/deaths", cancellationToken).ConfigureAwait(false);
-			if (ShowsDeaths(last, deaths))
+			if (last == deaths)
 			{
 				return last;
 			}
@@ -119,13 +119,13 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 	/// The host's answer about one member, polled until it names <paramref name="deaths"/>: the count reaches
 	/// the host in the member's throttled character report, so the first answer can still be the older count.
 	/// </summary>
-	private static async Task<string> HostDeathsAsync(CaseContext context, string memberId, int deaths, CancellationToken cancellationToken)
+	internal static async Task<int> HostDeathsAsync(CaseContext context, string memberId, int deaths, CancellationToken cancellationToken)
 	{
-		var last = string.Empty;
+		var last = -1;
 		for (var wait = 0; wait < 40; wait++)
 		{
 			last = await ConsoleAsync(context, context.Session.HostUrl, "/deaths " + memberId, cancellationToken).ConfigureAwait(false);
-			if (ShowsDeaths(last, deaths))
+			if (last == deaths)
 			{
 				return last;
 			}
@@ -163,8 +163,20 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 	/// death sentence for this run, whatever language it renders in), so the number is the signal and the
 	/// surrounding words are not asserted.
 	/// </summary>
-	private static bool ShowsDeaths(string line, int count) =>
-		Regex.IsMatch(line, "(?<![0-9])" + count.ToString(CultureInfo.InvariantCulture) + "(?![0-9])");
+	internal static int DeathCount(JsonElement? answer, bool own)
+	{
+		var index = own ? 0 : 1;
+		if (answer is not { ValueKind: JsonValueKind.Object } row
+			|| Text(row, "lastKey") != (own ? "console.answer.deaths.self" : "console.answer.deaths.other")
+			|| !row.TryGetProperty("lastArgs", out var args) || args.ValueKind != JsonValueKind.Array || args.GetArrayLength() != index + 1
+			|| args[index].ValueKind != JsonValueKind.String || !int.TryParse(args[index].GetString(), NumberStyles.None, CultureInfo.InvariantCulture, out var count))
+		{
+			return -1;
+		}
+
+		var line = Text(row, "lastLine") ?? string.Empty;
+		return Regex.IsMatch(line, "(?<![0-9])" + count.ToString(CultureInfo.InvariantCulture) + "(?![0-9])") ? count : -1;
+	}
 
 	/// <summary>
 	/// Drive the member's own body through the game's <c>Body.brainHealth</c> field — the value
@@ -205,13 +217,12 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 		Require(false, "the member's body never read alive=" + alive.ToString(CultureInfo.InvariantCulture) + ": " + Raw(last));
 	}
 
-	/// <summary>Run one console line and return its answer line (the driver's console action reports the last line).</summary>
-	private static async Task<string> ConsoleAsync(CaseContext context, string url, string text, CancellationToken cancellationToken)
+	private static async Task<int> ConsoleAsync(CaseContext context, string url, string text, CancellationToken cancellationToken)
 	{
 		var answer = await context.Session.ActionAsync(url, "console", cancellationToken, ("-Text", text)).ConfigureAwait(false);
 		context.Read("console " + text, answer);
 		Require(Boolean(answer, "applied"), "the console refused '" + text + "': " + Raw(answer));
-		return Text(answer, "lastLine") ?? string.Empty;
+		return DeathCount(answer, text == "/deaths");
 	}
 
 	private static bool Boolean(JsonElement? reading, string property) =>

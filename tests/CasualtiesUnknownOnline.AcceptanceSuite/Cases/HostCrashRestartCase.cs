@@ -185,7 +185,7 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 	private static async Task<int> ReadMemberBaselineCountAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		var log = await context.MemberLogTailAsync("Captured world baseline", 1, cancellationToken).ConfigureAwait(false);
-		if (!Boolean(log, "ok") || !int.TryParse(Text(log, "count"), out var count))
+		if (Text(log, "ok") != "true" || !int.TryParse(Text(log, "count"), out var count))
 		{
 			throw new InvalidOperationException("the member's world baseline log could not be read: " + Raw(log));
 		}

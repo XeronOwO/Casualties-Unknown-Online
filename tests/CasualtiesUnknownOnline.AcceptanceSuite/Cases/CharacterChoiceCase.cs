@@ -22,7 +22,37 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 
 	public override bool StartsOwnWorld => true;
 
-	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
+	public override Task RunAsync(CaseContext context, CancellationToken cancellationToken) =>
+		WithLockedCharactersAsync(context, CheckPickerAsync, cancellationToken);
+
+	internal static Task RunSoloLockAsync(CaseContext context, CancellationToken cancellationToken) =>
+		WithLockedCharactersAsync(context, CheckSoloLockAsync, cancellationToken);
+
+	private static async Task WithLockedCharactersAsync(CaseContext context, Func<CaseContext, CancellationToken, Task> check, CancellationToken token)
+	{
+		Require(!string.IsNullOrWhiteSpace(context.SaveRoot), "character checks require an isolated run");
+		try
+		{
+			await StageAsync("lock", token).ConfigureAwait(false);
+			await check(context, token).ConfigureAwait(false);
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+			await StageAsync("restore", cleanup.Token).ConfigureAwait(false);
+		}
+
+		async Task StageAsync(string mode, CancellationToken ct)
+		{
+			var held = await Task.WhenAll(context.RecipeAsync("character-locks", ct, ("mode", mode)),
+				context.MemberRecipeAsync("character-locks", ct, ("mode", mode))).ConfigureAwait(false);
+			context.Read("host unlocks " + mode, held[0]);
+			context.Read("member unlocks " + mode, held[1]);
+			Require(held.All(row => Boolean(row, "ok") == true), "character unlocks failed to " + mode);
+		}
+	}
+
+	private static async Task CheckPickerAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		var hostBefore = await context.RecipeAsync("character-read", cancellationToken).ConfigureAwait(false);
 		var memberBefore = await context.MemberRecipeAsync("character-read", cancellationToken).ConfigureAwait(false);
@@ -122,7 +152,7 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 	/// The ending and the outside solo picker run after the shared unchipped world has served the
 	/// late-layer, pod and last-layer rows. The ending ends that world, so this is the last row in it.
 	/// </summary>
-	internal static async Task RunSoloLockAsync(CaseContext context, CancellationToken cancellationToken)
+	private static async Task CheckSoloLockAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		var hostBefore = await context.RecipeAsync("character-read", cancellationToken).ConfigureAwait(false);
 		var memberBefore = await context.MemberRecipeAsync("character-read", cancellationToken).ConfigureAwait(false);

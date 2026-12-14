@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 
@@ -65,7 +66,8 @@ internal sealed class RealDragCase : AcceptanceCase
 		var height = NumberValue(screen, "height");
 		Require(height > 0f, "the screen height was not readable: " + Raw(screen));
 
-		var points = await context.RecipeAsync("wound-limb-points", cancellationToken).ConfigureAwait(false);
+		// HandleWoundView opens the diagram from 1% height. Its limb rects overlap until it expands.
+		var points = await WaitForChartAsync(false).ConfigureAwait(false);
 		context.Read("limb-points", points);
 		var point = LimbPoint(points, limb: 2);
 		Require(point.X > 0f && point.Y > 0f, "the wound view did not report the limb's own rect: " + Raw(points));
@@ -73,44 +75,72 @@ internal sealed class RealDragCase : AcceptanceCase
 		var gameX = point.X.ToString("0", CultureInfo.InvariantCulture);
 		var gameY = (height - point.Y).ToString("0", CultureInfo.InvariantCulture);
 
-		var started = await context.RecipeAsync("drag-start", cancellationToken, ("type", "bandage")).ConfigureAwait(false);
-		context.Read("drag-start", started);
-		Require(Boolean(started, "ok"), "the game's drag gesture could not pick the bandage up: " + Raw(started));
-
-		var moved = await context.RecipeAsync("virtual-input", cancellationToken, ("mode", "move"), ("x", gameX), ("y", gameY), ("button", "0")).ConfigureAwait(false);
-		Require(Boolean(moved, "ok"), "the staged pointer did not move onto the limb: " + Raw(moved));
-
-		var released = await context.RecipeAsync("drag-release", cancellationToken, ("x", gameX), ("y", gameY)).ConfigureAwait(false);
-		context.Read("drag-release", released);
-		Require(Boolean(released, "ok"), "the release was not answered: " + Raw(released));
-		Require(Text(released, "hadItem").Length > 0, "the release path did not see a dragged item: " + Raw(released));
-
-		// The treatment itself: the game opened the bandage minigame from the wound view. A release that only
-		// dropped the item on the ground reports a world mode and leaves no minigame.
-		string? minigame = null;
-		for (var attempt = 0; attempt < 20 && minigame is null; attempt++)
-		{
-			var live = await context.RecipeAsync("minigame-live", cancellationToken).ConfigureAwait(false);
-			var kind = Text(live, "kind");
-			if (Boolean(live, "hasMain") && string.Equals(kind, "BandageMinigame", StringComparison.Ordinal))
-			{
-				minigame = kind;
-				context.Read("minigame", live);
-			}
-			else
-			{
-				await Task.Delay(TimeSpan.FromMilliseconds(150), cancellationToken).ConfigureAwait(false);
-			}
-		}
-
-		// Cancel the treatment and close the view so the shared pair returns to its normal surface.
 		try
 		{
-			await context.RecipeAsync("virtual-key", cancellationToken, ("key", "Escape"), ("down", "1")).ConfigureAwait(false);
-			await context.RecipeAsync("virtual-key", cancellationToken, ("key", "Escape"), ("down", "0")).ConfigureAwait(false);
+			await DropAsync().ConfigureAwait(false);
 		}
 		finally
 		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			await context.RecipeAsync("virtual-input", cleanup.Token, ("mode", "uninstall"), ("x", "0"), ("y", "0"), ("button", "0")).ConfigureAwait(false);
+			var active = await context.RecipeAsync("minigame-live", cleanup.Token).ConfigureAwait(false);
+			if (Text(active, "kind") == "BandageMinigame")
+			{
+				await context.RecipeAsync("minigame-end", cleanup.Token).ConfigureAwait(false);
+			}
+			await context.RecipeAsync("close-wound-view", cleanup.Token).ConfigureAwait(false);
+		}
+
+		async Task<JsonElement?> WaitForChartAsync(bool hovered)
+		{
+			using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+			var clock = Stopwatch.StartNew();
+			JsonElement? chart;
+			do
+			{
+				chart = await context.RecipeAsync("wound-limb-points", cancellationToken).ConfigureAwait(false);
+				if (Boolean(chart, "settled") && (!hovered || NumberValue(chart, "selected") == 2))
+				{
+					return chart;
+				}
+			} while (clock.Elapsed.TotalSeconds < 5 && await tick.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+			throw new AssertionException("wound chart did not settle on the target: " + Raw(chart));
+		}
+
+		async Task DropAsync()
+		{
+			var started = await context.RecipeAsync("drag-start", cancellationToken, ("type", "bandage")).ConfigureAwait(false);
+			context.Read("drag-start", started);
+			Require(Boolean(started, "ok"), "the game's drag gesture could not pick the bandage up: " + Raw(started));
+
+			var moved = await context.RecipeAsync("virtual-input", cancellationToken, ("mode", "move"), ("x", gameX), ("y", gameY), ("button", "0")).ConfigureAwait(false);
+			Require(Boolean(moved, "ok"), "the staged pointer did not move onto the limb: " + Raw(moved));
+			await WaitForChartAsync(true).ConfigureAwait(false);
+
+			var released = await context.RecipeAsync("drag-release", cancellationToken, ("x", gameX), ("y", gameY)).ConfigureAwait(false);
+			context.Read("drag-release", released);
+			Require(Boolean(released, "ok"), "the release was not answered: " + Raw(released));
+			Require(Text(released, "hadItem") is not ("" or "none") && NumberValue(released, "hitLimb") == 2
+				&& NumberValue(released, "selectedLimb") == 2, "the bandage missed the selected limb: " + Raw(released));
+
+			// The treatment itself: the game opened the bandage minigame from the wound view. A release that only
+			// dropped the item on the ground reports a world mode and leaves no minigame.
+			string? minigame = null;
+			for (var attempt = 0; attempt < 20 && minigame is null; attempt++)
+			{
+				var live = await context.RecipeAsync("minigame-live", cancellationToken).ConfigureAwait(false);
+				var kind = Text(live, "kind");
+				if (Boolean(live, "hasMain") && string.Equals(kind, "BandageMinigame", StringComparison.Ordinal))
+				{
+					minigame = kind;
+					context.Read("minigame", live);
+				}
+				else
+				{
+					await Task.Delay(TimeSpan.FromMilliseconds(150), cancellationToken).ConfigureAwait(false);
+				}
+			}
+
 			Require(minigame is not null, "the drag onto the wound view did not start the bandage treatment: " + Raw(released));
 		}
 	}

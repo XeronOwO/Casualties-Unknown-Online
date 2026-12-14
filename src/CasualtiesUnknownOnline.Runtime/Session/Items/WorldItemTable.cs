@@ -1,15 +1,11 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.Items;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Items;
 
 /// <summary>
-/// The authoritative world-item table: instance id → item. Recorded on the
-/// host and in solo play (Role != Guest — a solo-turned-lobby host keeps its
-/// table so a late joiner sees the same world), broadcast only while the
-/// session is active. The table state belongs here (user rule: state belongs
-/// to its owner) — ItemService owns the sync semantics (arbitration, reports,
-/// broadcasts) and talks to the table through these narrow operations.
-/// Split out of ItemService when the 600-line gate demanded it.
+/// Ground items indexed by instance id. The host publishes its table to late joiners.
+/// Guests project the same rows during replay, including while their scene loads.
 /// </summary>
 internal sealed class WorldItemTable
 {
@@ -17,6 +13,22 @@ internal sealed class WorldItemTable
 
 	/// <summary>Read-only view — the snapshot service and the arbitration iterate it.</summary>
 	internal IReadOnlyDictionary<ulong, WorldItem> Items => _items;
+
+	/// <summary>Replay decides which objects still belong on the ground. The projection also retains spawn motion.</summary>
+	internal IReadOnlyList<WorldItem> ReadGround(IReadOnlyDictionary<ulong, ItemState> rows)
+	{
+		var ground = new List<WorldItem>(_items.Count);
+		foreach (var row in rows.Values)
+		{
+			if (row.Location.Kind == ItemLocationKind.World)
+			{
+				ground.Add(_items.TryGetValue(row.Identity.InstanceId, out var projected)
+					? projected : KernelBatchItemProjection.ToWorldItem(row));
+			}
+		}
+
+		return ground;
+	}
 
 	/// <summary>Register or overwrite (a drop report re-positions an entry).</summary>
 	internal void Set(ulong itemId, WorldItem item) => _items[itemId] = item;

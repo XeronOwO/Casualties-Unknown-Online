@@ -50,8 +50,11 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
 - `WorldGenRandomIsolation.Drive` calls `OnWorldGenerated()` when `FinishWorldGeneration` completes.
   `GeneratedItemAuthority` counts ground items on the next update, after loot creation.
   Clearing the old layer and creating chunks also toggle the loading flag. Neither publishes
-  a census. Zero rows after completion tell the guest to remove unclaimed local ground items. Carried
-  starting supplies belong to each body. A restored layer uses its archived ground table.
+  a census. Guests hold the census and its base revision until the first live frame. If replay has
+  advanced past that revision, current world rows determine membership and the projection supplies
+  motion. Otherwise the published census stands. An empty set clears unclaimed local ground items.
+  Both adopted and newly created containers take their children from contained rows. Carried starting
+  supplies belong to each body. A restored layer uses its archived ground table.
 
 ## Descent (the bottom edge)
 

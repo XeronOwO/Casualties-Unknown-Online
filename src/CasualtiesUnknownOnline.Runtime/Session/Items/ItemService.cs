@@ -164,7 +164,7 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 		remove => _snapshots.ItemSnapshotReceived -= value;
 	}
 
-	public event Action<IReadOnlyList<WorldItem>>? WorldItemsSnapshotReceived
+	public event Action<IReadOnlyList<WorldItem>, ulong>? WorldItemsSnapshotReceived
 	{
 		add => _snapshots.WorldItemsSnapshotReceived += value;
 		remove => _snapshots.WorldItemsSnapshotReceived -= value;
@@ -269,9 +269,6 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 
 	public void FireItemSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items) =>
 		_messageFlow.FireItemSnapshotReceived(sender, items);
-
-	public void FireWorldItemsSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items) =>
-		_messageFlow.FireWorldItemsSnapshotReceived(sender, items);
 
 	// ===== Host-authoritative position stream =====
 
@@ -453,6 +450,9 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 	}
 
 	// ===== Generation-time items =====
+
+	public IReadOnlyList<WorldItem> ResolveGeneratedItems(IReadOnlyList<WorldItem> census, ulong baseRevision) =>
+		_kernelAuthority.CurrentGlobalRevision <= baseRevision ? census : _worldTable.ReadGround(_kernelAuthority.QueryItems());
 
 	public void PublishGeneratedItems(IReadOnlyList<WorldItem> entries)
 	{

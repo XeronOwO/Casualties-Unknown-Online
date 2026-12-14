@@ -133,7 +133,7 @@ public sealed class RestoredWorldItemContractTests
 		var received = new List<IReadOnlyList<WorldItem>>();
 		var guest = w.G1.Services.GetRequiredService<IItemControl>();
 		guest.ItemSnapshotReceived += received.Add;
-		guest.WorldItemsSnapshotReceived += received.Add;
+		guest.WorldItemsSnapshotReceived += (items, _) => received.Add(items);
 
 		w.Items.PublishGeneratedItems([]);
 		w.Items.SendItemSnapshot(w.G1.SteamId);

@@ -45,7 +45,7 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 		async Task DescendAsync(int depth, bool empty)
 		{
 			await Task.WhenAll(context.Session.CloseWindowAsync(context.Session.HostUrl, token), context.Session.CloseWindowAsync(context.Session.MemberUrl, token));
-			await Task.WhenAll(DriveAsync(false, empty ? "host-empty" : "host-hit", token), DriveAsync(true, "guest", token));
+			await Task.WhenAll(DriveAsync(false, empty ? "host-empty" : "host-hit", token), DriveAsync(true, empty ? "guest" : "slow-guest", token));
 			var started = await context.RecipeAsync("stage-layer-descent", token, ("depth", (depth - 1).ToString(CultureInfo.InvariantCulture)));
 			Require(Flag(started, "ok"), "could not descend " + started);
 			var held = await WaitAsync($"depth {depth} waiting", (host, guest) => Flag(host, "holding") && Number(guest, "polls") >= 2);
@@ -56,6 +56,16 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 				await WaitAsync("cleared host ground", (host, _) => Number(host, "removed") > 0 && Number(host, "pending") == 0);
 			}
 			await DriveAsync(false, "release", token);
+			if (!empty)
+			{
+				var pending = await WaitAsync("guest holding ground census", (host, guest) => Number(host, "finishes") == 1
+					&& Flag(guest, "holding") && guest.GetProperty("retired").GetString() != "0");
+				await DriveAsync(false, "retire-" + pending[1].GetProperty("retired").GetString(), token);
+				await WaitAsync("retired before guest landing", (host, guest) => Flag(host, "terminal") && Flag(guest, "terminal") && Flag(guest, "holding"));
+				await DriveAsync(true, "release", token);
+				var first = await WaitAsync("first guest landing", (_, guest) => Flag(guest, "landed"));
+				Require(!Flag(first[1], "resurrected"), "the held census put a retired ground item back into the scene");
+			}
 			var arrived = await WaitAsync($"depth {depth} arrival", Finished);
 			Check(arrived);
 			await WaitAsync("ground on arrival", GroundMatches, ground: true);

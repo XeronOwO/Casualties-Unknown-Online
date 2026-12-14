@@ -153,8 +153,8 @@ internal sealed class GeneratedItemAuthority(
 
 	/// <summary>
 	/// A generated CONTAINER's contents are items of this world and must be nameable like any other: the
-	/// snapshot carries them inside the parent's <c>Contents</c> (they are never published as separate
-	/// entries), and the host's kernel keeps one row per item, so an id-less child is an item no report can
+	/// local capture carries them inside the parent's <c>Contents</c>. The kernel publishes one contained
+	/// row per child alongside the ground census, so an id-less child is an item no report can
 	/// address — a give from inside a generated container would name nothing and be refused by the give
 	/// bound. Stamped here, at the one place a generation-time item is published; the guests bind or
 	/// materialize the same ids from the snapshot (<c>ItemStateCodec.RestoreContent</c> attaches a non-zero

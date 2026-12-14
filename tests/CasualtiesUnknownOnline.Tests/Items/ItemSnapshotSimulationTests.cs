@@ -75,7 +75,7 @@ public class ItemSnapshotSimulationTests
 		using var w = ItemSimWorld.Create();
 		w.SetInWorld(w.G2, false);
 		var received = new List<IReadOnlyList<WorldItem>>();
-		w.G2.Services.GetRequiredService<IItemControl>().WorldItemsSnapshotReceived += received.Add;
+		w.G2.Services.GetRequiredService<IItemControl>().WorldItemsSnapshotReceived += (items, _) => received.Add(items);
 		w.Items.ResetItems();
 		w.Items.PublishGeneratedItems([]);
 		w.Driver.Tick(50);
@@ -246,7 +246,7 @@ public class ItemSnapshotSimulationTests
 		using var w = ItemSimWorld.Create();
 
 		var received = new List<IReadOnlyList<WorldItem>>();
-		w.G1.Services.GetRequiredService<IItemControl>().WorldItemsSnapshotReceived += entries => received.Add([.. entries]);
+		w.G1.Services.GetRequiredService<IItemControl>().WorldItemsSnapshotReceived += (entries, _) => received.Add([.. entries]);
 		w.Host.Services.GetRequiredService<IItemControl>().PublishGeneratedItems(
 		[
 			new WorldItem(1, Item("ore"), new NetVector2(0, 0), new NetVector2(0, 0), 0, 0f, false),
@@ -271,7 +271,7 @@ public class ItemSnapshotSimulationTests
 		w.SetInWorld(w.G2, false);
 
 		var received = new List<IReadOnlyList<WorldItem>>();
-		w.G2.Services.GetRequiredService<IItemControl>().WorldItemsSnapshotReceived += entries => received.Add(entries);
+		w.G2.Services.GetRequiredService<IItemControl>().WorldItemsSnapshotReceived += (entries, _) => received.Add(entries);
 
 		w.Host.Services.GetRequiredService<IItemControl>().PublishGeneratedItems(
 		[
@@ -280,6 +280,64 @@ public class ItemSnapshotSimulationTests
 		w.Driver.Tick(50);
 
 		Assert.Single(received);
+	}
+
+	[Fact]
+	public void GenerationSnapshot_LandingUsesGroundMembershipAfterReplayAdvances()
+	{
+		using var w = ItemSimWorld.Create();
+		w.SetInWorld(w.G2, false);
+		var guest = w.G2.Services.GetRequiredService<IItemControl>();
+		var received = new List<(IReadOnlyList<WorldItem> Items, ulong Revision)>();
+		guest.WorldItemsSnapshotReceived += (items, revision) => received.Add((items, revision));
+		var bag = Item("trashbag");
+		bag.InstanceId = 4;
+		bag.Contents.Add(new CharacterItemMsg { InstanceId = 41, ItemId = "bandage", Condition = 1f });
+		w.Items.PublishGeneratedItems([
+			new WorldItem(1, Item("ore"), default, default, 0, 0, false),
+			new WorldItem(2, Item("water"), default, default, 0, 0, false),
+			new WorldItem(3, Item("medkit"), default, default, 0, 0, false),
+			new WorldItem(4, bag, new NetVector2(5, 6), new NetVector2(1, 2), 0, 48, true, AngularVelocity: 12),
+		]);
+		w.Driver.Tick(50);
+		var (census, revision) = Assert.Single(received);
+		Assert.NotEqual(0UL, revision);
+		Assert.Equal(4, census.Count);
+
+		w.Items.SendItemDestroyed(1);
+		w.Pickup(w.G1, 2);
+		w.Pickup(w.G1, 3);
+		w.Driver.Tick(50);
+		w.Drop(w.G1, 3, Item("medkit"));
+		w.Spawn(w.G1, 5, Item("ore"));
+		w.Driver.Tick(50);
+
+		var landed = guest.ResolveGeneratedItems(census, revision).ToDictionary(i => i.ItemId);
+		Assert.Equal(new ulong[] { 3, 4, 5 }, landed.Keys.OrderBy(id => id));
+		Assert.Equal(new NetVector2(10, 10), landed[3].Pos);
+		Assert.Equal(new NetVector2(1, 2), landed[4].Vel);
+		Assert.Equal(48f, landed[4].Rotation);
+		Assert.Equal(12f, landed[4].AngularVelocity);
+		Assert.True(landed[4].FreshItemDrop);
+		Assert.Equal(ItemLocationKind.Contained, guest.QueryJudgedItems()[41].Location.Kind);
+		Assert.Single(received);
+	}
+
+	[Fact]
+	public void GenerationSnapshot_AheadOfReplayStandsUntilTheLastGroundRowIsRetired()
+	{
+		using var w = ItemSimWorld.Create();
+		var guest = w.G2.Services.GetRequiredService<IItemControl>();
+		var received = new List<(IReadOnlyList<WorldItem> Items, ulong Revision)>();
+		guest.WorldItemsSnapshotReceived += (items, revision) => received.Add((items, revision));
+		w.Items.PublishGeneratedItems([new WorldItem(1, Item("ore"), default, default, 0, 0, false)]);
+		w.Driver.Tick(50);
+		var (census, revision) = Assert.Single(received);
+		Assert.Same(census, guest.ResolveGeneratedItems(census, revision));
+		w.Items.SendItemDestroyed(1);
+		w.Driver.Tick(50);
+		Assert.Empty(guest.ResolveGeneratedItems(census, revision));
+		Assert.Same(census, guest.ResolveGeneratedItems(census, revision + 2));
 	}
 
 	[Fact]

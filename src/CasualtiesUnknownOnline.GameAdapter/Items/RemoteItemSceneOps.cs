@@ -521,6 +521,7 @@ internal sealed class RemoteItemSceneOps(ISessionControl session, StandingItemMa
 			existing.transform.eulerAngles = new Vector3(0f, 0f, w.Rotation);
 			existing.rb.velocity = new Vector2(w.Vel.X, w.Vel.Y);
 			existing.rb.angularVelocity = w.AngularVelocity;
+			MaterializeRowContents(existing, w);
 
 			_log.LogInformation("[ItemBind] bound existing {Type} at ({X:F1}, {Y:F1}) to id {ItemId} (no materialization).",
 				w.Item.ItemId, w.Pos.X, w.Pos.Y, w.ItemId);

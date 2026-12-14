@@ -193,9 +193,6 @@ public interface IItemControl : IRestoredWorldItemSource
 	/// <summary>Guest side: reconcile the complete world-item table, including an empty layer.</summary>
 	void FireItemSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items);
 
-	/// <summary>Guest side: bind generated copies to the host's ids and reconcile missing or extra items.</summary>
-	void FireWorldItemsSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items);
-
 	/// <summary>Guest side: the host's physics moved items — surface them for the local follow.</summary>
 	void FireItemMoveReceived(IReadOnlyList<WireItemMoveEntry> items);
 
@@ -310,6 +307,9 @@ public interface IItemControl : IRestoredWorldItemSource
 	/// <summary>Host only: register generated ground items and publish the completed set, even if empty. A pending restore owns its own ids.</summary>
 	void PublishGeneratedItems(IReadOnlyList<WorldItem> entries);
 
+	/// <summary>Guest side: resolve the held census against any commits replayed while the layer was loading.</summary>
+	IReadOnlyList<WorldItem> ResolveGeneratedItems(IReadOnlyList<WorldItem> census, ulong baseRevision);
+
 	// ===== Restored world items (mid-run restore) =====
 	// The "a restored set is waiting" flag lives on IRestoredWorldItemSource — the
 	// world-entry gate reads the same member, so the gate and the reconcile can never
@@ -369,8 +369,8 @@ public interface IItemControl : IRestoredWorldItemSource
 	/// <summary>The authoritative snapshot arrived — reconcile the local world items against it.</summary>
 	event Action<IReadOnlyList<WorldItem>>? ItemSnapshotReceived;
 
-	/// <summary>The host's generation-time item snapshot arrived — the adapter binds local copies / materializes / destroys the host-unknown ones.</summary>
-	event Action<IReadOnlyList<WorldItem>>? WorldItemsSnapshotReceived;
+	/// <summary>The host's ground census and the kernel revision at which it was captured.</summary>
+	event Action<IReadOnlyList<WorldItem>, ulong>? WorldItemsSnapshotReceived;
 
 	/// <summary>Guest side: the host's authoritative item state arrived (our action-report evidence diverged) — the adapter applies it (materialize missing contents, fix state, fix slot).</summary>
 	event Action<CharacterItemMsg>? ItemCorrectionReceived;

@@ -29,7 +29,7 @@ public sealed class ItemSnapshotService(
 
 	public event Action<IReadOnlyList<WorldItem>>? ItemSnapshotReceived;
 
-	public event Action<IReadOnlyList<WorldItem>>? WorldItemsSnapshotReceived;
+	public event Action<IReadOnlyList<WorldItem>, ulong>? WorldItemsSnapshotReceived;
 
 	public void FireItemSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items)
 	{
@@ -37,8 +37,8 @@ public sealed class ItemSnapshotService(
 		ItemSnapshotReceived?.Invoke(items);
 	}
 
-	public void FireWorldItemsSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items)
-		=> WorldItemsSnapshotReceived?.Invoke(items);
+	internal void FireWorldItemsSnapshotReceived(IReadOnlyList<WorldItem> items, ulong revision)
+		=> WorldItemsSnapshotReceived?.Invoke(items, revision);
 
 	public void SendItemSnapshot(ulong targetSteamId)
 	{

@@ -6,11 +6,15 @@ using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
 using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.GameState.Domains.Items;
 
 public static class AcceptanceLayerArrival
 {
 	static Harmony hooks;
 	static bool holding, host, empty, armed, correctLight, correctTitle, light;
+	static bool slowGuest, landed, resurrected;
+	static ulong retired;
 	static int polls, finishes, titles, placed, removed, active, index, flooded, depth, chance;
 	static string terrain, liquids, placement, random, atFade;
 	static int bands, descriptions, stale;
@@ -42,7 +46,37 @@ public static class AcceptanceLayerArrival
 		var poll = AccessTools.Method(Adapter("WorldGenPatchAdapter"), "PollModifierDraw");
 		hooks.Patch(poll, postfix: new HarmonyMethod(typeof(AcceptanceLayerArrival).GetMethod("Poll").MakeGenericMethod(poll.ReturnType)));
 		Observe(Adapter("WorldGenPatchAdapter"), "OnWorldGenerated", "Finish");
+		Observe(Adapter("WorldGen.GeneratedItemApplication"), "OnWorldItemsSnapshot", "Census");
+		Observe(Adapter("WorldGen.GeneratedItemReconcile"), "Apply", "Landing");
 		Observe(typeof(PlayerCamera), "DoAlert", "Alert");
+	}
+
+	public static void Census(IReadOnlyList<WorldItem> __0)
+	{
+		if (!armed || !slowGuest || !holding || retired != 0) return;
+		var parents = new HashSet<ulong>();
+		foreach (var row in Kernel().QueryItems().Values) {
+			if (row.Location.Kind == ItemLocationKind.Contained) parents.Add(row.Location.ParentItemId);
+		}
+		foreach (var entry in __0) {
+			if (entry.ParentItemId == 0 && !parents.Contains(entry.ItemId)) {
+				retired = entry.ItemId;
+				return;
+			}
+		}
+	}
+
+	static ItemKernelAuthority Kernel()
+	{
+		return (ItemKernelAuthority)CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services.GetService(typeof(ItemKernelAuthority));
+	}
+
+	public static void Landing()
+	{
+		if (!armed || !slowGuest || retired == 0 || landed) return;
+		landed = true;
+		Item item;
+		resurrected = ItemInstanceId.TryFindItem(retired, out item) && item != null && ground(item) && !display(item);
 	}
 
 	public static void Band()
@@ -67,12 +101,12 @@ public static class AcceptanceLayerArrival
 		var hash = 14695981039346656037UL;
 		foreach (var cell in FluidManager.main.fluid) hash = unchecked((hash ^ cell) * 1099511628211UL);
 		atFade = hash.ToString("X16");
-		holding = host;
+		holding = host || slowGuest;
 	}
 
 	public static void Poll<T>(ref T __result) where T : struct
 	{
-		// Delay only the host's Ready response. The guest polls its actual decision and the draw stays native.
+		// Delay the selected client's Ready response. Both decisions and the draw stay native.
 		if (armed) polls++;
 		if (holding && __result.ToString() == "Ready") __result = (T)Enum.Parse(typeof(T), "Waiting");
 	}
@@ -151,9 +185,12 @@ public static class AcceptanceLayerArrival
 			hooks = null;
 			if (originalChance != null && WorldGeneration.runSettings != null) WorldGeneration.runSettings["layermodifierchance"] = originalChance;
 			originalChance = null;
-		} else if (mode == "host-hit" || mode == "host-empty" || mode == "guest") {
+		} else if (mode == "host-hit" || mode == "host-empty" || mode == "guest" || mode == "slow-guest") {
 			Start();
-			host = mode != "guest";
+			slowGuest = mode == "slow-guest";
+			host = mode == "host-hit" || mode == "host-empty";
+			retired = 0;
+			landed = resurrected = false;
 			empty = mode == "host-empty";
 			if (originalChance == null) originalChance = WorldGeneration.runSettings["layermodifierchance"];
 			if (host) {
@@ -167,6 +204,13 @@ public static class AcceptanceLayerArrival
 			titleTime = descriptionDelay = 0f;
 			random = placement = terrain = liquids = atFade = "";
 			armed = true;
+		} else if (mode.StartsWith("retire-")) {
+			Item item;
+			if (!host || !armed || empty || finishes == 0 || WorldGeneration.world.generatingWorld
+				|| !ulong.TryParse(mode.Substring(7), out retired) || retired == 0
+				|| !ItemInstanceId.TryFindItem(retired, out item) || item == null || !ground(item) || display(item))
+				return "{\"ok\":false,\"error\":\"not-published-ground\"}";
+			UnityEngine.Object.Destroy(item.gameObject);
 		} else if (mode == "clear") {
 			if (!holding || !empty || !host || !WorldGeneration.world.generatingWorld) return "{\"ok\":false,\"error\":\"outside-empty-fixture\"}";
 			removed += Unclaimed(true);
@@ -174,7 +218,9 @@ public static class AcceptanceLayerArrival
 			if (!holding) return "{\"ok\":false,\"error\":\"not-held\"}";
 			holding = false;
 		}
+		var terminal = retired != 0 && Kernel().FindItem(retired)?.Location.Kind == ItemLocationKind.Terminal;
 		return "{\"ok\":true,\"holding\":" + (holding ? "true" : "false") + ",\"polls\":" + polls + ",\"finishes\":" + finishes
+			+ ",\"retired\":\"" + retired + "\",\"terminal\":" + (terminal ? "true" : "false") + ",\"landed\":" + (landed ? "true" : "false") + ",\"resurrected\":" + (resurrected ? "true" : "false")
 			+ ",\"titles\":" + titles + ",\"correctTitle\":" + (correctTitle ? "true" : "false") + ",\"light\":" + (light ? "true" : "false")
 			+ ",\"correctLight\":" + (correctLight ? "true" : "false") + ",\"depth\":" + depth + ",\"chance\":" + chance
 			+ ",\"active\":" + active + ",\"index\":" + index + ",\"flooded\":" + flooded + ",\"placed\":" + placed + ",\"removed\":" + removed

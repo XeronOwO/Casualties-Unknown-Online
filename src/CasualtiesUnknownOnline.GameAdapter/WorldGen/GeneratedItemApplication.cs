@@ -33,7 +33,8 @@ internal sealed class GeneratedItemApplication(
 	private readonly ILogger<GeneratedItemApplication> _log = log;
 
 	/// <summary>The host's latest snapshot, held until the local generation finished. A layer switch's newer snapshot replaces an older one — the pending list is always the current layer's.</summary>
-	private List<WorldItem>? _pending;
+	private IReadOnlyList<WorldItem>? _pending;
+	private ulong _baseRevision;
 
 	internal void BindToSession() => _items.WorldItemsSnapshotReceived += OnWorldItemsSnapshot;
 
@@ -43,7 +44,11 @@ internal sealed class GeneratedItemApplication(
 		_pending = null; // a snapshot held from the previous session must not land in the next one
 	}
 
-	private void OnWorldItemsSnapshot(IReadOnlyList<WorldItem> items) => _pending = [.. items];
+	private void OnWorldItemsSnapshot(IReadOnlyList<WorldItem> items, ulong baseRevision)
+	{
+		_pending = items;
+		_baseRevision = baseRevision;
+	}
 
 	/// <summary>Pump: apply the held snapshot once the local generation finished.
 	/// The snapshot is held while the local generation runs AND while a run entry
@@ -73,7 +78,8 @@ internal sealed class GeneratedItemApplication(
 			return;
 		}
 
-		var pending = _pending;
+		// Pickups, destruction and new drops can commit between reception and this first live frame.
+		var pending = _items.ResolveGeneratedItems(_pending, _baseRevision);
 		_pending = null;
 		var outcome = _reconcile.Apply(pending);
 		_log.LogInformation("[GenItems] applied {Count} entries: {Bound} bound, {Materialized} materialized — destroyed {Destroyed} host-unknown locals.",

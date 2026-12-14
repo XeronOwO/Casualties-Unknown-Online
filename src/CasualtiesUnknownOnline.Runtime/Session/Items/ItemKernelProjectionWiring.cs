@@ -58,7 +58,7 @@ internal sealed class ItemKernelProjectionWiring : IDisposable
 			kernelAuthority,
 			log,
 			items => snapshots.FireItemSnapshotReceived(session.HostSteamId, items),
-			items => snapshots.FireWorldItemsSnapshotReceived(session.HostSteamId, items));
+			snapshots.FireWorldItemsSnapshotReceived);
 
 		kernelAuthority.ExternalBatchCommitted += OnExternalBatchCommitted;
 		kernelAuthority.BatchApplied += OnBatchApplied;

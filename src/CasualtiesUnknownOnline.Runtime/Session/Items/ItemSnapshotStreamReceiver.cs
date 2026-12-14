@@ -18,13 +18,13 @@ internal sealed class ItemSnapshotStreamReceiver(
 	ItemKernelAuthority authority,
 	ILogger log,
 	Action<IReadOnlyList<WorldItem>> onItemSnapshot,
-	Action<IReadOnlyList<WorldItem>> onWorldItemsSnapshot)
+	Action<IReadOnlyList<WorldItem>, ulong> onWorldItemsSnapshot)
 {
 	private readonly ISessionControl _session = session;
 	private readonly ItemKernelAuthority _authority = authority;
 	private readonly ILogger _log = log;
 	private readonly Action<IReadOnlyList<WorldItem>> _onItemSnapshot = onItemSnapshot;
-	private readonly Action<IReadOnlyList<WorldItem>> _onWorldItemsSnapshot = onWorldItemsSnapshot;
+	private readonly Action<IReadOnlyList<WorldItem>, ulong> _onWorldItemsSnapshot = onWorldItemsSnapshot;
 	private uint _lastItemSnapshotSeq;
 	private uint _lastWorldItemsSnapshotSeq;
 
@@ -51,7 +51,7 @@ internal sealed class ItemSnapshotStreamReceiver(
 					return;
 				}
 
-				_onWorldItemsSnapshot([.. stream.ItemStates.Select(WireItemStateMapper.ToWorldItem)]);
+				_onWorldItemsSnapshot([.. stream.ItemStates.Select(WireItemStateMapper.ToWorldItem)], stream.BaseGlobalRevision);
 				break;
 		}
 	}

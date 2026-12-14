@@ -409,9 +409,6 @@ internal sealed class ItemMessageFlowService(
 	public void FireItemSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items)
 		=> _snapshots.FireItemSnapshotReceived(sender, items);
 
-	public void FireWorldItemsSnapshotReceived(ulong sender, IReadOnlyList<WorldItem> items)
-		=> _snapshots.FireWorldItemsSnapshotReceived(sender, items);
-
 	// ===== World-item impact presentations (one-shot: the authority's landing) =====
 
 	/// <summary>An authority's world-item impact arrived — the receiver replays the presentation on its own world.</summary>

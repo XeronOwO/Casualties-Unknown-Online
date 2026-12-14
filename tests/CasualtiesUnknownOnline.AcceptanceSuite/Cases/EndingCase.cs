@@ -14,7 +14,7 @@ internal sealed class EndingCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		await MercenaryRouteCase.StartAndActivateAsync(context, cancellationToken).ConfigureAwait(false);
+		await MercenaryRouteCase.StartAndActivateAsync(context, cancellationToken, compete: true).ConfigureAwait(false);
 		await CheckBranchAsync(context, guestScarf: false, guestFirst: false, cancellationToken).ConfigureAwait(false);
 		await FollowBreachToLabAsync(context, cancellationToken).ConfigureAwait(false);
 		await CheckLocalLabOutcomeAsync(context, cancellationToken).ConfigureAwait(false);

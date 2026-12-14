@@ -809,6 +809,19 @@ internal sealed class CaseContext(Options options, string outputDirectory, Drive
 	/// <summary>Takes the member the host currently reports (a restart gives it a new session id).</summary>
 	public void UseMember(string memberId) => _memberId = memberId;
 
+	// Zero drains queued reliable messages in order. Clear the fixture only after the peers have converged.
+	public async Task SetHostDelayAsync(string? delay, CancellationToken token)
+	{
+		var result = await RecipeAsync("net-conditions", token, ("mode", delay == null ? "clear" : "set"),
+			("latencyMs", delay ?? "0"), ("jitterMs", "0"), ("lossPercent", "0"));
+		Read("host delay " + (delay ?? "off"), result);
+		if (result is not { } state || !state.GetProperty("ok").GetBoolean() || state.GetProperty("enabled").GetBoolean() != (delay != null)
+			|| state.GetProperty("latencyMs").ToString() != (delay ?? "0"))
+		{
+			throw new AssertionException("cannot configure host latency: " + result);
+		}
+	}
+
 	public async Task RejoinMemberAsync(CancellationToken token)
 	{
 		var before = await Session.ReadCaseWorldAsync(token).ConfigureAwait(false);

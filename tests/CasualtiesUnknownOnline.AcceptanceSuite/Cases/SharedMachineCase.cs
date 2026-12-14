@@ -24,11 +24,11 @@ internal abstract class SharedMachineCase(string prefab) : AcceptanceCase
 		finally
 		{
 			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(12));
-			await Task.WhenAll(RecordAsync(context, "stop", cleanup.Token), ClearDelayAsync(context, cleanup.Token)).ConfigureAwait(false);
+			await Task.WhenAll(RecordAsync(context, "stop", cleanup.Token), context.SetHostDelayAsync(null, cleanup.Token)).ConfigureAwait(false);
 		}
 	}
 
-	protected Task RecordAsync(CaseContext context, string mode, CancellationToken token) => Task.WhenAll(
+	private Task RecordAsync(CaseContext context, string mode, CancellationToken token) => Task.WhenAll(
 		context.RecipeAsync("sound-log", token, ("mode", mode), ("match", prefab)),
 		context.MemberRecipeAsync("sound-log", token, ("mode", mode), ("match", prefab)));
 
@@ -43,12 +43,6 @@ internal abstract class SharedMachineCase(string prefab) : AcceptanceCase
 	protected sealed record Station(string X, string Y);
 	protected sealed record Contenders(string Winner, string Retained);
 
-	private static async Task ClearDelayAsync(CaseContext context, CancellationToken token)
-	{
-		var result = await context.RecipeAsync("net-conditions", token, ("mode", "clear"), ("latencyMs", "0"), ("jitterMs", "0"), ("lossPercent", "0")).ConfigureAwait(false);
-		Require(Flag(result, "ok") && !Flag(result, "enabled"), "cannot clear the machine race delay");
-	}
-
 	// Delay the host's projection so both native OnUse calls observe the same remaining capacity.
 	protected async Task<Contenders> CompeteAsync(CaseContext context, Station station, string amount, float remaining, CancellationToken token)
 	{
@@ -60,7 +54,7 @@ internal abstract class SharedMachineCase(string prefab) : AcceptanceCase
 		await CheckHandAsync(context, station, guest, context.MemberId, "guest ready", token).ConfigureAwait(false);
 		try
 		{
-			await DelayAsync(context, "1800", token).ConfigureAwait(false);
+			await context.SetHostDelayAsync("1800", token).ConfigureAwait(false);
 			var first = await ActionAsync(context, false, station, "compete", amount, false, token).ConfigureAwait(false);
 			var second = await ActionAsync(context, true, station, "compete", amount, false, token).ConfigureAwait(false);
 			Require(Text(first, "id") == host && Text(second, "id") == guest
@@ -71,17 +65,10 @@ internal abstract class SharedMachineCase(string prefab) : AcceptanceCase
 		{
 			// Keep queued reliable messages in order until the guest has applied the result.
 			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(8));
-			await DelayAsync(context, "0", cleanup.Token).ConfigureAwait(false);
+			await context.SetHostDelayAsync("0", cleanup.Token).ConfigureAwait(false);
 		}
 
 		return new Contenders(host, guest);
-	}
-
-	protected static async Task DelayAsync(CaseContext context, string delay, CancellationToken deadline)
-	{
-		var result = await context.RecipeAsync("net-conditions", deadline, ("mode", "set"), ("latencyMs", delay), ("jitterMs", "0"), ("lossPercent", "0")).ConfigureAwait(false);
-		context.Read("host delay " + delay, result);
-		Require(Flag(result, "ok") && Text(result, "latencyMs") == delay, "cannot set the machine race delay");
 	}
 
 	protected Task CheckHandAsync(CaseContext context, Station station, string id, string owner, string step, CancellationToken token) =>

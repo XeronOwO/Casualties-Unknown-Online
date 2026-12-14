@@ -1,7 +1,7 @@
 // recipe: mercenary-route
 // args: mode=s
 // serves: mercenary-route
-// returns: ok, depth, ready, known, cost, xp, pinned, panel, active, baseline, winner, modifier, held, remote, indicator, chipCount, chipId, chipX, chipY, pointed, marker, locked, tracked, bodyInstance
+// returns: ok, depth, ready, known, cost, xp, pinned, panel, active, baseline, winner, modifier, held, remote, indicator, icon, loose, chipCount, chipId, chipX, chipY, pointed, marker, locked, tracked, bodyInstance
 // Only the native eligibility flag is staged. Never change PlayerPrefs or directly apply the recipe or route.
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
@@ -14,11 +14,12 @@
 	var run = kernel.QueryRun();
 	if (run == null) return "{\"ok\":false,\"error\":\"no-run\"}";
 	Item scanner;
-	var held = body.FindByIdThorough("nanotechscanner", out scanner);
+	var held = body.FindByIdThorough("nanotechscanner", out scanner) && body.HoldingItem(scanner);
 	if (mode == "use") {
 		if (!held || world.biomeDepth != 0) return "{\"ok\":false,\"error\":\"no-scanner-at-start\"}";
 		if (!world.isMercRun) world.canStartMercRun = true;
 		body.UseItem(scanner);
+		run = kernel.QueryRun();
 	}
 	if (mode == "close" && camera.craftingPanel.activeSelf) camera.OpenCraftScreen();
 	var chipCount = 0;
@@ -42,7 +43,9 @@
 		}
 	}
 	var remote = false;
+	var loose = 0;
 	foreach (var proxy in UnityEngine.Object.FindObjectsOfType<NanoTechScanner>()) {
+		if (proxy.transform.parent == null) loose++;
 		if (proxy.GetComponent("RemoteCloneRender") != null && proxy.transform.parent != null && proxy.transform.parent.GetComponent<InventorySlot>() != null) remote = true;
 	}
 	foreach (var recipe in Recipes.recipes) {
@@ -53,7 +56,8 @@
 			pinned = camera.pinnedRecipe == Recipes.recipes.IndexOf(recipe), panel = camera.craftingPanel.activeSelf,
 			active = world.isMercRun && run.MercenaryActive, baseline = run.IsMercRun,
 			winner = run.MercenaryActivator.ToString(), modifier = run.Modifier == null ? "none" : run.Modifier.Index.ToString(),
-			bodyInstance = body.GetInstanceID(), held, remote, indicator = camera.techScannerHeld, chipCount, chipId, chipX, chipY, pointed, marker = camera.chipHeight.HasValue, locked, tracked });
+			bodyInstance = body.GetInstanceID(), held, remote, indicator = camera.techScannerHeld, icon = camera.chipIndicatorImage.enabled, loose,
+			chipCount, chipId, chipX, chipY, pointed, marker = camera.chipHeight.HasValue, locked, tracked });
 	}
 	return "{\"ok\":false,\"error\":\"no-recipe\"}";
 }))()

@@ -11,7 +11,7 @@ internal sealed class MercenaryRouteCase : AcceptanceCase
 	public override bool StartsOwnWorld => true;
 	public override bool LeavesTheRunChanged => true;
 
-	internal static async Task<JsonElement?> StartAndActivateAsync(CaseContext context, CancellationToken cancellationToken)
+	internal static async Task<JsonElement?> StartAndActivateAsync(CaseContext context, CancellationToken cancellationToken, bool compete = false)
 	{
 		context.Note(await context.Session.StartFreshRunAsync(cancellationToken).ConfigureAwait(false));
 		var member = await context.Session.SingleMemberIdAsync(cancellationToken).ConfigureAwait(false)
@@ -30,6 +30,10 @@ internal sealed class MercenaryRouteCase : AcceptanceCase
 		var guest = await WaitAsync(context, true, "holding the scanner", s => Flag(s, "held") && Flag(s, "indicator"), cancellationToken).ConfigureAwait(false);
 		Require(!Flag(before, "indicator") && !Flag(before, "active") && !Flag(guest, "active") && Text(guest, "depth") == "0",
 			"a remote scanner controlled the host HUD or the run was already active");
+		if (compete)
+		{
+			return await CompeteAsync(context, guest, cancellationToken);
+		}
 		var use = await GuestAsync("use").ConfigureAwait(false);
 		Require(Flag(use, "ok"), "scanner use failed: " + use);
 		var host = await WaitAsync(context, false, "after activation", s => Activated(s, member), cancellationToken).ConfigureAwait(false);
@@ -42,6 +46,40 @@ internal sealed class MercenaryRouteCase : AcceptanceCase
 		return host;
 
 		Task<JsonElement?> GuestAsync(string mode) => context.MemberRecipeAsync("mercenary-route", cancellationToken, ("mode", mode));
+	}
+
+	private static async Task<JsonElement?> CompeteAsync(CaseContext context, JsonElement? guest, CancellationToken token)
+	{
+		var hostId = Text(await context.Session.ActionAsync(context.Session.HostUrl, "state", token), "steamId");
+		var clear = await context.RecipeAsync("clear-carried", token, ("slots", "6"));
+		Require(Flag(clear, "ok"), "cannot clear host slots");
+		var item = await context.RecipeAsync("item-provide", token, ("mode", "create"), ("type", "nanotechscanner"));
+		Require(Flag(item, "onBody"), "cannot carry host scanner");
+		var before = await WaitAsync(context, false, "holding both scanners", s => Flag(s, "held") && Flag(s, "indicator"), token);
+		try
+		{
+			await context.SetHostDelayAsync("1800", token);
+			var first = await context.RecipeAsync("mercenary-route", token, ("mode", "use"));
+			var second = await context.MemberRecipeAsync("mercenary-route", token, ("mode", "use"));
+			context.Read("host scanner use", first);
+			context.Read("guest scanner use before host decision arrived", second);
+			Require(Flag(first, "ok") && Flag(second, "ok") && !Flag(second, "active") && !Flag(second, "known")
+				&& Xp(second) == Xp(guest), "both scanner activations must start on the locked route");
+			await context.SetHostDelayAsync("0", token);
+			var host = await WaitAsync(context, false, "won scanner race", s => Activated(s, hostId) && Flag(s, "panel"), token);
+			var other = await WaitAsync(context, true, "shared scanner unlock", s => Activated(s, hostId), token);
+			Require(Flag(host, "pinned") && Xp(host) > Xp(before) && !Flag(other, "panel") && !Flag(other, "pinned")
+				&& Xp(other) == Xp(guest), "scanner competition awarded the wrong player");
+			var repeat = await context.MemberRecipeAsync("mercenary-route", token, ("mode", "use"));
+			Require(Activated(repeat, hostId) && Xp(repeat) == Xp(guest) && !Flag(repeat, "panel"), "second scanner repeated the unlock");
+			return host;
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+			await context.SetHostDelayAsync(null, cleanup.Token);
+			await context.RecipeAsync("mercenary-route", cleanup.Token, ("mode", "close"));
+		}
 	}
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
@@ -64,6 +102,7 @@ internal sealed class MercenaryRouteCase : AcceptanceCase
 			&& Text(chips[0], "chipY") == Text(chips[1], "chipY")
 			&& Flag(chips[0], "marker") && Flag(chips[1], "marker") && Flag(chips[0], "tracked") && Flag(chips[1], "tracked")
 			&& Flag(chips[0], "locked") && Flag(chips[1], "locked"), "the two clients disagree on the shared chip or native scanner target");
+		await CheckScannerIconsAsync(context, cancellationToken).ConfigureAwait(false);
 
 		var placed = await context.RecipeAsync("drill-pod-body", cancellationToken, ("mode", "place"),
 			("x", Text(chips[0], "chipX")), ("y", Text(chips[0], "chipY")), ("bodyInstance", Text(chips[0], "bodyInstance"))).ConfigureAwait(false);
@@ -86,11 +125,27 @@ internal sealed class MercenaryRouteCase : AcceptanceCase
 		Require(markers.All(state => !Flag(state, "marker") && !Flag(state, "pointed") && !Flag(state, "tracked")),
 			"one client retained the native scanner target after the shared chip was picked up: " + string.Join(" | ", markers.Select(s => s!.Value.ToString())));
 
-		Task<JsonElement?> WaitForMarkerClear(bool remote) => WaitAsync(context, remote, "scanner marker clear", s => Text(s, "depth") == "1" && Text(s, "chipCount") == "0" && !Flag(s, "marker") && !Flag(s, "pointed") && !Flag(s, "tracked"), cancellationToken);
+		Task<JsonElement?> WaitForMarkerClear(bool remote) => WaitAsync(context, remote, "scanner marker clear", s => Text(s, "depth") == "1" && Text(s, "chipCount") == "0" && !Flag(s, "marker") && !Flag(s, "pointed") && !Flag(s, "tracked") && !Flag(s, "icon"), cancellationToken);
 
 		Task<JsonElement?> ChipAsync(bool remote) => WaitAsync(context, remote, "first chip layer", s => Text(s, "depth") == "1" && Flag(s, "baseline")
 			&& Flag(s, "active") && Flag(s, "known") && Text(s, "winner") == "" && Text(s, "chipCount") == "1"
-			&& Text(s, "chipId") is not ("0" or "") && Flag(s, "pointed"), cancellationToken);
+			&& Text(s, "chipId") is not ("0" or "") && Flag(s, "pointed") && Flag(s, "held") == remote && Flag(s, "icon") == remote, cancellationToken);
+	}
+
+	private static async Task CheckScannerIconsAsync(CaseContext context, CancellationToken token)
+	{
+		var second = await context.RecipeAsync("item-provide", token, ("mode", "create"), ("type", "nanotechscanner"));
+		Require(Flag(second, "onBody"), "host could not carry a second scanner: " + second);
+		await Task.WhenAll(BothHeld(false), BothHeld(true));
+		var drop = await context.RecipeAsync("item-provide", token, ("mode", "drop"), ("type", "nanotechscanner"));
+		Require(Flag(drop, "dropped"), "host could not drop the second scanner: " + drop);
+		await Task.WhenAll(HostDropped(false), HostDropped(true));
+
+		Task<JsonElement?> BothHeld(bool guest) => WaitAsync(context, guest, "both scanner icons visible",
+			s => Flag(s, "held") && Flag(s, "remote") && Flag(s, "pointed") && Flag(s, "icon"), token);
+		Task<JsonElement?> HostDropped(bool guest) => WaitAsync(context, guest, "host scanner on ground",
+			s => Text(s, "loose") is not ("0" or "") && Flag(s, "pointed") && Flag(s, "remote") == !guest
+				&& Flag(s, "held") == guest && Flag(s, "icon") == guest, token);
 	}
 
 	private static bool Activated(JsonElement? state, string member) => Flag(state, "active") && !Flag(state, "baseline") && Flag(state, "known")

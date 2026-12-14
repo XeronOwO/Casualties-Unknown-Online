@@ -18,6 +18,11 @@
 		if (session.Role.ToString() != "Host") return "{\"ok\":false,\"error\":\"host-only\"}";
 		pos.x = UnityEngine.Mathf.Floor(body.transform.position.x) + pos.x + 0.125f;
 		pos.y = UnityEngine.Mathf.Floor(body.transform.position.y) + pos.y + 0.125f;
+		if (charger) {
+			var occupied = new System.Collections.Generic.HashSet<UnityEngine.Vector2>();
+			foreach (var previous in UnityEngine.Object.FindObjectsOfType<BatteryRecharger>(true)) occupied.Add(previous.transform.position);
+			while (occupied.Contains(pos)) pos.x += 0.25f;
+		}
 		var created = Utils.Create(machine, pos, 0f);
 		if (created == null || created.GetComponent<BuildingEntity>() == null) return "{\"ok\":false,\"error\":\"missing-building\"}";
 		if (!charger) {

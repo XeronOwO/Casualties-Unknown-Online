@@ -25,7 +25,7 @@ internal sealed class BatteryChargerGiftCase() : SharedMachineCase("rechargingst
 			Require(baseline.Split(',').Order().SequenceEqual(Text(initial[1], "players").Split(',').Order()), "MP3 baseline mismatch");
 			id = await UseAsync(context, station, true, "0.2", token, mode: "prepare");
 			await CheckHandAsync(context, station, id, context.MemberId, "guest ready", token);
-			await DelayAsync(context, disconnect ? "5000" : "1800", token);
+			await context.SetHostDelayAsync(disconnect ? "5000" : "1800", token);
 			Require(await UseAsync(context, station, true, "0.2", token, mode: "compete") == id, "inserter changed battery");
 			var host = await RemoteInventoryFixture.UntilAsync(async () => await context.RecipeAsync("battery-charger-state", token, Arguments())
 				?? throw new AssertionException("missing host charger state"),
@@ -35,7 +35,7 @@ internal sealed class BatteryChargerGiftCase() : SharedMachineCase("rechargingst
 			var pending = await context.MemberRecipeAsync("battery-charger-state", token, Arguments());
 			context.Read("guest before receipt", pending);
 			Require(Flag(pending, "held") && Flag(pending, "firstTime") && Text(pending, "gifts") == "0", "guest already received insertion");
-			await DelayAsync(context, "0", token);
+			await context.SetHostDelayAsync("0", token);
 			if (disconnect)
 			{
 				await RejoinAsync(context, token);
@@ -47,6 +47,7 @@ internal sealed class BatteryChargerGiftCase() : SharedMachineCase("rechargingst
 
 			var result = await BothAsync(context, "gift after " + action, "battery-charger-state", Arguments(),
 				(s, guest) => Landed(s, disconnect ? "0" : "1") && Text(s, "giftId") == gift && Text(s, "copies") == "1"
+					&& s.GetProperty("committed").GetSingle() > 0.2f && Math.Abs(Charge(s) - s.GetProperty("committed").GetSingle()) < 0.03f
 					&& (action == "stow" ? Text(s, "giftOwner") == context.MemberId && (!guest || Flag(s, "empty"))
 						: Flag(s, "ground") && (!guest || disconnect || Flag(s, "full"))), token);
 			Require(Math.Abs(Charge(result[0]) - Charge(result[1])) < 0.05f, "charger readings disagree after " + action);

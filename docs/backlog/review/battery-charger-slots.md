@@ -74,7 +74,13 @@ one empty MP3 `1516123455489` on the ground and no sound. On the second machine 
 `29777111562` after host insertion but before receipt. The delayed container report detached it.
 Both clients recorded a contained item with no scene instance and heard two sounds.
 
+`coop-parity-20261215-b`, game `26666273`, CUO `0.1.0+a57b50f8eadf1dc4174b5af44b81e6f1112fd26b`,
+used 42.4 s shared setup. `battery-charger` passed in 52.8 s including 23.0 s setup with 25/0 and
+41/0 host and guest warnings/errors. `battery-charger-gift` passed in 52.8 s including 24.4 s setup
+with 17/0 and 50/0. The stations at x=2.125 and 2.375 used distinct sockets and gifts. On rejoin
+each client saw one copy of `49253232693` at 100%, one empty MP3 on the ground and no sound.
+Stowing `52885135719` during the delay left one copy on the joint and one empty MP3 in hand.
+Dropping `61475070311` and filling every slot during the delay left one copy on the joint and
+one empty MP3 on the ground. Both delayed insertions played once per client.
+
 Check Continue on a generated charger with only slot 1 attached.
-Repeat with a full inventory and with the inserter disconnected before pickup:
-the same MP3 should remain on the ground. Also move the submitted battery to
-a bag before the commit arrives and check that the joint uses the same item.

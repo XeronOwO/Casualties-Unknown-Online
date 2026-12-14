@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Diagnostics;
 using CasualtiesUnknownOnline.Runtime.Session;
 using Microsoft.Extensions.Logging;
@@ -76,10 +75,6 @@ internal sealed class FrameTick(
 			domains.ItemWorldSync.ResetDestroySuppression();
 		}
 
-		// The custody projection (shadow mode): the kernel's rows against this client's objects, once a second, changing nothing. Stage 1 of
-		// docs/backlog/todo/item-custody-single-authority.md — a running session with `mismatches=0` is what lets the readers be switched.
-		domains.ItemCustody.Tick(domains.Session.LocalSteamId, [.. domains.Session.Members.Select(member => member.SteamId)]);
-
 		_lastLocalBody = localBody;
 		using (latency.Measure("StartGate"))
 		{
@@ -136,6 +131,8 @@ internal sealed class FrameTick(
 		{
 			domains.Renderer.Update(localBody);
 		}
+		// Sample only after this frame's ground items, inventories and remote bodies have landed.
+		domains.ItemCustody.Tick(domains.Session, domains.Run.IsEnteringWorld);
 
 		// A carried local body follows the remote carrier's RENDER clone. The
 		// renderer must run first so the carrier clone has already received this

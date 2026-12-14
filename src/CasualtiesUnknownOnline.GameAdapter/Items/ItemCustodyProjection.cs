@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
@@ -8,21 +10,8 @@ using UnityEngine;
 namespace CasualtiesUnknownOnline.GameAdapter.Items;
 
 /// <summary>
-/// The custody projection, in SHADOW mode: it computes what the kernel's rows say this client should be showing, compares that with the
-/// objects actually in the scene, and logs every disagreement — it changes nothing yet. The comparison itself is
-/// <see cref="ItemCustodyComparison"/> (pure, covered without a game); this class is only the wiring that feeds it, because that is the half
-/// that must be proven on a running session before any reader is switched to it.
-///
-/// <para>
-/// Why it exists: the adapter's five stores of "where is it" disagree, and every item loss of 2026-10-25 was one of those disagreements. The
-/// kernel already answers the question once (`ItemState.Location`), so the projection asks it and nothing else. Stage 1 of
-/// `docs/backlog/todo/item-custody-single-authority.md` is this shadow pass; stage 2 switches the readers and stage 3 makes the mutations
-/// issue commands.
-/// </para>
-///
-/// <para>
-/// It is throttled to one comparison per second: a mismatch is a state, not an event, and a per-frame line would bury it.
-/// </para>
+/// Samples the live scene once a second. <see cref="ItemCustodyComparison"/> reports discrepancies
+/// between scene objects and the kernel's custody rows without changing either side.
 /// </summary>
 internal sealed class ItemCustodyProjection(IItemControl items, ILogger<ItemCustodyProjection> log)
 {
@@ -33,8 +22,14 @@ internal sealed class ItemCustodyProjection(IItemControl items, ILogger<ItemCust
 	private float _nextAt;
 	private bool _reportedClean;
 
-	internal void Tick(ulong localSteamId, IReadOnlyCollection<ulong>? presentOwners = null)
+	internal void Tick(ISessionControl session, bool enteringWorld)
 	{
+		if (enteringWorld || !session.LocalInWorld)
+		{
+			_reportedClean = false;
+			return;
+		}
+
 		var now = Time.realtimeSinceStartup;
 		if (now < _nextAt)
 		{
@@ -42,6 +37,11 @@ internal sealed class ItemCustodyProjection(IItemControl items, ILogger<ItemCust
 		}
 
 		_nextAt = now + IntervalSeconds;
+		if (!HarmonyTraverse.HasLiveWorld || HarmonyTraverse.IsRegenerating())
+		{
+			_reportedClean = false;
+			return;
+		}
 
 		var rows = _items.QueryJudgedItems();
 		if (rows.Count == 0)
@@ -53,7 +53,9 @@ internal sealed class ItemCustodyProjection(IItemControl items, ILogger<ItemCust
 		}
 
 		var objects = LocalObjects();
-		var mismatches = ItemCustodyComparison.Compare(rows, objects, localSteamId, presentOwners);
+		// A guest renders the other guests too, even though only the host handshakes with them.
+		var mismatches = ItemCustodyComparison.Compare(rows, objects, session.LocalSteamId,
+			[.. session.Members.Where(member => member.InWorld).Select(member => member.SteamId)]);
 		if (mismatches.Count == 0)
 		{
 			if (!_reportedClean)

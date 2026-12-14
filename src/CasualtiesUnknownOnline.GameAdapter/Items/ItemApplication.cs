@@ -182,6 +182,13 @@ internal sealed class ItemApplication
 	/// </summary>
 	private void OnItemCorrection(CharacterItemMsg item)
 	{
+		// A rejoining guest receives committed socket charge before the scene exists. The joint
+		// reads the latest kernel value on attachment, so there is no scene object to update yet.
+		if (!HarmonyTraverse.HasLiveWorld && _items.FindJudgedItem(item.InstanceId)?.Location.Socket is not null)
+		{
+			return;
+		}
+
 		using (CallContext.Enter(CallContext.Origin.RemoteApply))
 		{
 			var target = FindWorldItem(item.InstanceId);

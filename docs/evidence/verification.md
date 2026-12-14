@@ -14,7 +14,7 @@ should be traceable to a source path, a test, or a self-check fact sheet.
 | Architecture | `SourceShapeGateTests.Architecture_OneTopLevelTypePerFileAndAggregateLimits` passes, including the former Phase E guard ports |
 | Event and entity checks | `RepositoryGateTests` covers event replay and entity event dispatch |
 
-See the [release adaptation audit](../development/release-baseline-audit.md) for the installation hash, live coverage and unverified formal-version routes. For the December 12 repair ZIP, see [native opening settings and command overlay scale](acceptance/native-start-and-console-scale-20261212.md).
+The [release adaptation audit](../development/release-baseline-audit.md) records the installation hash and coverage limits. See the [two- and three-client IP results](../backlog/done/1.0-regression-sweep.md#steam-build-27388784) for Steam build `27388784` and [native opening settings and command overlay scale](acceptance/native-start-and-console-scale-20261212.md) for the December 12 repair ZIP.
 
 ### Deferred world objects on Continue
 

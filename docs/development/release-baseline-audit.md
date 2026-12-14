@@ -2,7 +2,7 @@
 
 ## Baseline
 
-The installed game and reference on 2026-12-15 are Steam build `27388784`, `Assembly-CSharp.dll` SHA-256 `5f6c7bb747cd1f7d65756caf41eca3ac9162f8cf956ddf8dcb59a09464911773`. The [two-client run](../backlog/done/layer-generation-and-arrival.md#arrival-and-recovery-evidence) covers layer generation, settings, the pod and Continue on this build. Earlier package qualifications apply to their recorded builds.
+The installed game and reference on 2026-12-15 are Steam build `27388784`, `Assembly-CSharp.dll` SHA-256 `5f6c7bb747cd1f7d65756caf41eca3ac9162f8cf956ddf8dcb59a09464911773`. See [layer generation and recovery](../backlog/done/layer-generation-and-arrival.md#arrival-and-recovery-evidence) and the [84 IP cases](../backlog/done/1.0-regression-sweep.md#steam-build-27388784) for builds, repeats and per-client evidence. Earlier package qualifications apply to their recorded builds.
 
 ## 1.0.2 baseline
 

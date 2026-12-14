@@ -117,7 +117,7 @@ internal static class SoundPlayPatch
 	// The receiving body plays the original cue when it commits the pair. A sound replay
 	// enters RemoteApply alone, and nested placement and reorder sounds keep their own scope.
 	internal static bool IsOwnerPairSound(string clip) =>
-		CallContext.Current == CallContext.Origin.RemoteIntentApply && clip is "waterpour" or "combine";
+		CallContext.Current == CallContext.Origin.RemoteIntentApply && clip is "waterpour" or "combine" or "batteryinsert";
 
 	private static void Postfix() => SoundCaptureContext.ClearSkipAudioClipCapture();
 }

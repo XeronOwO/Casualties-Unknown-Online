@@ -188,12 +188,9 @@ internal static class CallContext
 		/// <see cref="CharacterItemUse"/> instead.</summary>
 		CharacterWorldDrink,
 
-		/// <summary>Inside <c>Body.CombineLiquids</c> — the transfer UI's finish
-		/// (LiquidTransfer.cs:38) plays <c>"waterpour"</c> there and opens no
-		/// scope of its own. The other two inventory gestures need none: SwitchHands
-		/// / SwapSlots already run inside <see cref="InternalReorder"/> and
-		/// CombineItems inside <see cref="Craft"/>, whose origins the capture map
-		/// classifies.</summary>
+		/// <summary>Local liquid transfers and device battery changes. SwitchHands and
+		/// SwapSlots already run inside <see cref="InternalReorder"/> and CombineItems
+		/// inside <see cref="Craft"/>.</summary>
 		CharacterInventoryGesture,
 
 		/// <summary>Inside a local body's own one-shot coroutine — the Vomiter

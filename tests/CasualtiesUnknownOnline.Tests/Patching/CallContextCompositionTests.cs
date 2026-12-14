@@ -213,7 +213,6 @@ public class CallContextCompositionTests
 		}
 	}
 
-	/// <summary>Invoke the out-parameter query and answer what it published (null when the cell is absent or the scope is closed).</summary>
 	[Fact]
 	public void OnlyTheReceivingBodyReportsCommittedPairSounds()
 	{
@@ -223,10 +222,12 @@ public class CallContextCompositionTests
 		using (EnterScope("RemoteApply"))
 		{
 			Assert.False(capture("waterpour"));
+			Assert.False(capture("batteryinsert"));
 			using (EnterScope("RemoteIntentApply"))
 			{
 				Assert.True(capture("waterpour"));
 				Assert.True(capture("combine"));
+				Assert.True(capture("batteryinsert"));
 				Assert.False(capture("switch"));
 				Assert.False(capture("drop"));
 				using (EnterScope("InternalReorder"))
@@ -236,6 +237,7 @@ public class CallContextCompositionTests
 				using (EnterScope("RemoteApply"))
 				{
 					Assert.False(capture("waterpour"));
+					Assert.False(capture("batteryinsert"));
 				}
 			}
 			Assert.False(capture("combine"));

@@ -66,8 +66,8 @@ public static class CharacterSoundPolicy
 		WorldDrink = 15,
 
 		/// <summary>Inside an inventory-internal gesture: SwitchHands / SwapSlots
-		/// (<c>"switch"</c>), CombineItems (<c>"combine"</c>) and CombineLiquids
-		/// (<c>"waterpour"</c>).</summary>
+		/// (<c>"switch"</c>), CombineItems (<c>"combine"</c>), CombineLiquids
+		/// (<c>"waterpour"</c>) and device battery changes (<c>"batteryinsert"</c>).</summary>
 		InventoryGesture = 16,
 
 		/// <summary>Inside a local body's own one-shot coroutine — vomit, nap
@@ -113,7 +113,7 @@ public static class CharacterSoundPolicy
 			Origin.Burp => clip == "burp" ? CharacterSoundKind.Consume : null,
 			Origin.Medical => IsMedicalClip(clip) ? CharacterSoundKind.Medical : null,
 			Origin.WorldDrink => clip is "drink" or "pills" ? CharacterSoundKind.Drink : null,
-			Origin.InventoryGesture => clip is "switch" or "waterpour" or "combine" ? CharacterSoundKind.Gesture : null,
+			Origin.InventoryGesture => clip is "switch" or "waterpour" or "combine" or "batteryinsert" ? CharacterSoundKind.Gesture : null,
 			Origin.BodySound => clip is "stretch" or "dogshake" or "vomit1" or "vomit2" ? CharacterSoundKind.BodySound : null,
 			_ => null,
 		};

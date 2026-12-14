@@ -237,7 +237,7 @@ public class CharacterSoundPolicyTests
 	[Fact]
 	public void GestureScope_ClassifiesTheInventoryGesturesOnly()
 	{
-		foreach (var clip in new[] { "switch", "waterpour", "combine" })
+		foreach (var clip in new[] { "switch", "waterpour", "combine", "batteryinsert" })
 		{
 			Assert.Equal(CharacterSoundKind.Gesture,
 				CharacterSoundPolicy.Classify(CharacterSoundPolicy.Origin.InventoryGesture, clip));

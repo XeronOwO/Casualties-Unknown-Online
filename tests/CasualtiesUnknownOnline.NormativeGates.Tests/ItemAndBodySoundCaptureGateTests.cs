@@ -204,11 +204,11 @@ public class ItemAndBodySoundCaptureGateTests
 		("IsIngestClip", ["crystalenemylaugh", "drink", "eatCrunch", "eatFlesh", "glass", "pills"]),
 		("IsItemUseFeedbackClip", ["centrifuge", "combine", "drop", "error", "flashlighttoggle"]),
 		("Origin.WorldDrink", ["drink", "pills"]),
-		("Origin.InventoryGesture", ["combine", "switch", "waterpour"]),
+		("Origin.InventoryGesture", ["batteryinsert", "combine", "switch", "waterpour"]),
 		("Origin.BodySound", ["dogshake", "stretch", "vomit1", "vomit2"]),
 	];
 
-	/// <summary>The census floor — a pin emptied alongside its policy would otherwise pass by checking nothing (the pinned census holds 37 clips).</summary>
+	/// <summary>The census floor prevents an emptied policy and pin from passing together.</summary>
 	private const int MinimumCensusedClips = 33;
 
 	/// <summary>
@@ -259,6 +259,10 @@ public class ItemAndBodySoundCaptureGateTests
 			AnchorsOn(patch, "Body", "CombineLiquids"),
 			"the gesture capture must bind Body.CombineLiquids — the transfer UI's finish, where \"waterpour\" plays");
 		Assert.Contains("CallContext.Origin.CharacterInventoryGesture", patch, StringComparison.Ordinal);
+		var devices = RepositoryPaths.ReadText("src/CasualtiesUnknownOnline.GameAdapter/Patches/RemoteDragMutationPatches.cs");
+		Assert.True(AnchorsOn(devices, "BatteryItem", "LoadBattery"));
+		Assert.True(AnchorsOn(devices, "BatteryItem", "UnloadBattery"));
+		Assert.Contains("CallContext.Enter(CallContext.Origin.CharacterInventoryGesture)", devices, StringComparison.Ordinal);
 
 		// The other two gestures ride scopes that already exist for other reasons.
 		// No second, nested scope may be opened inside them: nesting a capture

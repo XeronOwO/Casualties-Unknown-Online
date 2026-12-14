@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -358,9 +359,9 @@ internal static class RemoteDragMutationPatches
 	[HarmonyPatch(typeof(BatteryItem), "LoadBattery")]
 	internal static class RemoteDragBatteryLoadPatch
 	{
-		private static bool Prefix(BatteryItem __instance, Item battery, out bool __state)
+		private static bool Prefix(BatteryItem __instance, Item battery, out DeviceState __state)
 		{
-			__state = __instance.hasBattery;
+			__state = DeviceState.Capture(__instance);
 			var window = RemoteDragIntentWindow.Current;
 			if (!window.IsOpen
 				|| (!RemoteDragProxyQuery.IsProxy(battery) && !RemoteDragProxyQuery.IsProxy(__instance)))
@@ -377,7 +378,9 @@ internal static class RemoteDragMutationPatches
 			return false;
 		}
 
-		private static void Postfix(BatteryItem __instance, bool __state) => ReportDeviceChange(__instance, __state);
+		private static void Postfix(BatteryItem __instance, DeviceState __state) => ReportDeviceChange(__instance, __state.Loaded);
+
+		private static void Finalizer(DeviceState __state) => __state.Sound?.Dispose();
 	}
 
 	/// <summary>
@@ -390,9 +393,9 @@ internal static class RemoteDragMutationPatches
 	[HarmonyPatch(typeof(BatteryItem), "UnloadBattery")]
 	internal static class RemoteDragBatteryUnloadPatch
 	{
-		private static bool Prefix(BatteryItem __instance, out bool __state)
+		private static bool Prefix(BatteryItem __instance, out DeviceState __state)
 		{
-			__state = __instance.hasBattery;
+			__state = DeviceState.Capture(__instance);
 			var window = RemoteDragIntentWindow.Current;
 			if (!window.IsOpen || !RemoteDragProxyQuery.IsProxy(__instance))
 			{
@@ -406,7 +409,17 @@ internal static class RemoteDragMutationPatches
 			return false;
 		}
 
-		private static void Postfix(BatteryItem __instance, bool __state) => ReportDeviceChange(__instance, __state);
+		private static void Postfix(BatteryItem __instance, DeviceState __state) => ReportDeviceChange(__instance, __state.Loaded);
+
+		private static void Finalizer(DeviceState __state) => __state.Sound?.Dispose();
+	}
+
+	private readonly record struct DeviceState(bool Loaded, IDisposable? Sound)
+	{
+		// The remote owner already has a RemoteIntentApply scope. Only a local drag needs a gesture scope.
+		internal static DeviceState Capture(BatteryItem device) => new(device.hasBattery,
+			CaptureScopeGuard.IsLocalAction() && CaptureScopeGuard.IsLocalPlayerBody(device.GetComponentInParent<Body>())
+				? CallContext.Enter(CallContext.Origin.CharacterInventoryGesture) : null);
 	}
 
 	// A character snapshot alone leaves the item's socket stale for the next insertion.

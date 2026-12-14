@@ -1,0 +1,147 @@
+using System.Text.Json;
+using static CasualtiesUnknownOnline.AcceptanceSuite.Cases.RemoteInventoryFixture;
+
+namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
+
+/// <summary>Drag a partial bandage and a starred battery across bodies, then unload and reuse the cell.</summary>
+internal sealed class RemoteItemPairCase : AcceptanceCase
+{
+	public override string Name => "remote-item-pair";
+	public override CaseLeftovers Leaves => CaseLeftovers.Bag | CaseLeftovers.Hands | CaseLeftovers.Position | CaseLeftovers.Rules;
+
+	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		var token = cancellationToken;
+		var host = context.Session.HostUrl;
+		var guest = context.Session.MemberUrl;
+		await using var fixture = new RemoteInventoryFixture(context);
+		await fixture.PrepareAsync(Name, token);
+		var errors = new List<string>();
+		await RunPairAsync(guest, host, "guest");
+		await RunPairAsync(host, guest, "host");
+		Require(errors.Count == 0, string.Join(", ", errors));
+
+		async Task RunPairAsync(string viewer, string owner, string role)
+		{
+			var from = viewer == host ? fixture.HostId : fixture.GuestId;
+			var to = owner == host ? fixture.HostId : fixture.GuestId;
+			var bandages = await StageAsync("source", "target");
+			var source = Text(bandages[0], "id");
+			var target = Text(bandages[1], "id");
+			await VerifyAsync("before merge", [source, target], row =>
+				Carried(row, source, from, "bandage", 0.75f, bandages[0]) && Carried(row, target, to, "bandage", 0.5f, bandages[1]));
+			await ReleaseAsync("combine", "local" + Text(bandages[0], "slot"));
+			await VerifyAsync("after merge", [source, target], row =>
+				Carried(row, source, from, "bandage", 0.25f, bandages[0]) && Carried(row, target, to, "bandage", 1f, bandages[1]));
+			await SoundsAsync("combined", "combine", 1);
+			await fixture.GestureAsync(viewer, "close", token);
+
+			var pair = await StageAsync("smallbattery", "flashlight");
+			source = Text(pair[0], "id");
+			target = Text(pair[1], "id");
+			await VerifyAsync("empty", [source, target], row => Cell(row, source, from) && Device(row, false));
+			await ReleaseAsync("insert", "local" + Text(pair[0], "slot"));
+			await VerifyAsync("charged", [source, target], row => Terminal(row, source) && Device(row, true) && Cells(row).Length == 0);
+			await SoundsAsync("inserted", "batteryinsert", 1);
+			var tool = await ItemAsync(viewer, "wrench");
+			var wrench = Text(tool, "id");
+			await VerifyAsync("tool ready", [wrench], Tool);
+			await ReleaseAsync("remove", "local" + Text(tool, "slot"));
+			var unloaded = await UntilAsync(() => ItemAsync(owner, "read", target), row =>
+				Device(row, false) && Cells(row) is [not "0"], role + " ejected cell", token);
+			var ejected = Cells(unloaded).Single();
+			Require(ejected != source, "the consumed battery must not be revived");
+			await VerifyAsync("unloaded", [source, target, wrench, ejected], row =>
+				Terminal(row, source) && Tool(row) && Device(row, false) && Cell(row, ejected, to));
+			await SoundsAsync("removed", "batteryinsert", 2);
+			await ReleaseAsync("reinsert", ejected);
+			await VerifyAsync("reinserted", [source, target, wrench, ejected], Complete);
+			await SoundsAsync("reinserted", "batteryinsert", 3);
+			await fixture.GestureAsync(viewer, "close", token);
+			if (owner == guest)
+			{
+				await ResetSoundsAsync();
+				await context.RejoinMemberAsync(token);
+				to = fixture.GuestId;
+				await VerifyAsync("rejoined", [target, wrench], row => Tool(row) && Device(row, true) && Cells(row).Length == 0);
+				await SoundsAsync("rejoined", "batteryinsert", 0);
+			}
+
+			bool Tool(JsonElement row) => Carried(row, wrench, from, "wrench", 1f, tool);
+			bool Complete(JsonElement row) => Terminal(row, source) && Terminal(row, ejected) && Device(row, true) && Tool(row) && Cells(row).Length == 0;
+			bool Device(JsonElement row, bool loaded)
+			{
+				var device = Item(row, target);
+				var cell = loaded ? "smallbattery" : "";
+				var capacity = loaded ? 50f : 0f;
+				return Carried(row, target, to, "flashlight", loaded ? 0.375f : 0f, pair[1])
+					&& Text(device, "cell") == cell && Number(device, "capacity") == capacity && device.GetProperty("starred").GetBoolean() == loaded
+					&& (!device.GetProperty("local").GetBoolean() || (Text(device, "liveCell") == cell && Number(device, "liveCapacity") == capacity
+						&& device.GetProperty("liveStarred").GetBoolean() == loaded));
+			}
+
+			async Task<JsonElement[]> StageAsync(string left, string right)
+			{
+				await Task.WhenAll(fixture.ClearAsync(viewer, token), fixture.ClearAsync(owner, token));
+				var start = await Task.WhenAll(ItemAsync(viewer, left), ItemAsync(owner, right));
+				await fixture.ReadAsync(viewer, "virtual-input", token, ("mode", "move"), ("x", Text(start[0], "x")), ("y", Text(start[0], "y")), ("button", "0"));
+				await ResetSoundsAsync();
+				await fixture.GestureAsync(viewer, "open", token);
+				return start;
+			}
+
+			Task ReleaseAsync(string step, string slot) => fixture.ReleaseAsync(viewer, slot, target, to, role + " " + step, token);
+
+			async Task VerifyAsync(string step, string[] ids, Func<JsonElement, bool> matches)
+			{
+				var keys = string.Join(',', ids);
+				var pairReadings = await Task.WhenAll(ObserveAsync(viewer, from), ObserveAsync(owner, to));
+				context.Read(role + " " + step + " operator", pairReadings[0]);
+				context.Read(role + " " + step + " receiver", pairReadings[1]);
+
+				Task<JsonElement> ObserveAsync(string url, string peer) => UntilAsync(() => ItemAsync(url, "read", keys),
+					row => row.GetProperty("rows").GetArrayLength() == ids.Length && matches(row)
+						&& row.GetProperty("rows").EnumerateArray().All(item => item.GetProperty("local").GetBoolean() == (Text(item, "owner") == peer && Text(item, "place") == "Carried")),
+					role + " " + step + (url == viewer ? " operator" : " receiver"), token);
+			}
+
+			async Task SoundsAsync(string step, string clip, int expected)
+			{
+				var sounds = await Task.WhenAll(SoundAsync(viewer, "read", clip), SoundAsync(owner, "read", clip));
+				for (var i = 0; i < sounds.Length; i++)
+				{
+					var label = role + " " + step + (i == 0 ? " operator sound" : " receiver sound");
+					context.Read(label, sounds[i]);
+					var actual = Text(sounds[i], "line").Count(c => c == '@');
+					if (actual != expected)
+					{
+						errors.Add($"{label} heard {actual}, expected {expected}");
+					}
+				}
+			}
+		}
+
+		Task ResetSoundsAsync() => Task.WhenAll(SoundAsync(host, "start", ""), SoundAsync(guest, "start", ""));
+		Task<JsonElement> SoundAsync(string url, string mode, string clip) => fixture.ReadAsync(url, "sound-log", token, ("mode", mode), ("match", clip));
+		Task<JsonElement> ItemAsync(string url, string mode, string ids = "") => fixture.ReadAsync(url, "remote-pair", token, ("mode", mode), ("ids", ids));
+	}
+
+	private static string[] Cells(JsonElement row) => [.. row.GetProperty("cells").EnumerateArray().Select(cell => cell.GetString()!)];
+	private static JsonElement Item(JsonElement row, string key) => row.GetProperty("rows").EnumerateArray().Single(item => Text(item, "id") == key);
+	private static bool Terminal(JsonElement row, string key) => Text(Item(row, key), "place") == "Terminal";
+
+	private static bool Carried(JsonElement row, string key, string owner, string type, float condition, JsonElement? before = null)
+	{
+		var item = Item(row, key);
+		return Text(item, "place") == "Carried" && Text(item, "owner") == owner && Text(item, "type") == type
+			&& Math.Abs(Number(item, "fill") - condition) < 0.001f && (!item.GetProperty("local").GetBoolean()
+				|| (Math.Abs(Number(item, "liveFill") - condition) < 0.001f && (before == null || Text(item, "at") == Text(before.Value, "slot"))));
+	}
+
+	private static bool Cell(JsonElement row, string key, string owner)
+	{
+		var item = Item(row, key);
+		return Carried(row, key, owner, "smallbattery", 0.375f) && item.GetProperty("favourite").GetBoolean()
+			&& (item.GetProperty("local").GetBoolean() ? item.GetProperty("liveFavourite").GetBoolean() && Cells(row).SequenceEqual([key]) : Cells(row).Length == 0);
+	}
+}

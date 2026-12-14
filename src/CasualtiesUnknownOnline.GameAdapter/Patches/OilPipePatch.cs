@@ -1,22 +1,13 @@
+using CasualtiesUnknownOnline.GameAdapter.World;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
-/// Oil pipe (guest session): the oil production writes the fluid grid — the
-/// HOST's grid is the authority (its own pipe writes; the stream carries the
-/// result to the guests). Host/solo: original behaviour.
+/// Oil pipes write the finished host grid. The stream carries their output to guests.
 /// </summary>
 [HarmonyPatch(typeof(OilPipeScript), "Update")]
 internal static class OilPipePatch
 {
-	private static bool Prefix()
-	{
-		if (PatchBridge.Impl is { } bridge && bridge.IsSessionActive && !bridge.IsHostMode)
-		{
-			return false; // guest — the host's grid is the fluid authority
-		}
-
-		return true;
-	}
+	private static bool Prefix() => PatchBridge.Impl is not { IsSessionActive: true } bridge || (bridge.IsHostMode && FluidWorldSync.Ready);
 }

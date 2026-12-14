@@ -34,10 +34,10 @@ public static class AcceptanceLayerArrival
 		ground = (Func<Item, bool>)AccessTools.Method(sync, "IsStandaloneWorldItem").CreateDelegate(typeof(Func<Item, bool>));
 		display = (Func<Item, bool>)AccessTools.Method(sync, "IsDisplayProxy").CreateDelegate(typeof(Func<Item, bool>));
 		hooks = new Harmony("cuo.acceptance.layer-arrival");
-		Observe(typeof(GlobalDark), "Update", "Hold");
 		Observe(Adapter("World.FluidSimulationAuthority"), "SimulateBand", "Band");
 		Observe(typeof(WorldGeneration), "DistributeMiniBarrels", "AtFade");
-		Observe(Adapter("WorldGenPatchAdapter"), "PollModifierDraw", "Poll");
+		var poll = AccessTools.Method(Adapter("WorldGenPatchAdapter"), "PollModifierDraw");
+		hooks.Patch(poll, postfix: new HarmonyMethod(typeof(AcceptanceLayerArrival).GetMethod("Poll").MakeGenericMethod(poll.ReturnType)));
 		Observe(Adapter("WorldGenPatchAdapter"), "OnWorldGenerated", "Finish");
 		Observe(typeof(PlayerCamera), "DoAlert", "Alert");
 	}
@@ -47,26 +47,20 @@ public static class AcceptanceLayerArrival
 		if (armed && finishes == 0 && WorldGeneration.world.generatingWorld) bands++;
 	}
 
-	public static void Hold()
-	{
-		// Another scene callback may release stayDark. Keep the native wait pending until the guest polls.
-		if (holding) GlobalDark.main.Darken();
-	}
-
 	public static void AtFade()
 	{
 		if (!armed) return;
 		var hash = 14695981039346656037UL;
 		foreach (var cell in FluidManager.main.fluid) hash = unchecked((hash ^ cell) * 1099511628211UL);
 		atFade = hash.ToString("X16");
-		if (!host) return;
-		holding = true;
-		GlobalDark.main.SetStayDark(true);
+		holding = host;
 	}
 
-	public static void Poll()
+	public static void Poll<T>(ref T __result) where T : struct
 	{
+		// Delay only the host's Ready response. The guest polls its actual decision and the draw stays native.
 		if (armed) polls++;
+		if (holding && __result.ToString() == "Ready") __result = (T)Enum.Parse(typeof(T), "Waiting");
 	}
 
 	static int Unclaimed(bool clear)
@@ -123,17 +117,11 @@ public static class AcceptanceLayerArrival
 		correctTitle = text == prefix + world.biomeTitles[world.biomeDepth] && __instance.alertText.text == text;
 	}
 
-	static void Release()
-	{
-		if (holding && GlobalDark.main != null) GlobalDark.main.SetStayDark(false);
-		holding = false;
-	}
-
 	public static string Run(string mode)
 	{
 		if (mode == "stop") {
 			armed = false;
-			Release();
+			holding = false;
 			if (hooks != null) hooks.UnpatchSelf();
 			hooks = null;
 			if (originalChance != null && WorldGeneration.runSettings != null) WorldGeneration.runSettings["layermodifierchance"] = originalChance;
@@ -158,7 +146,7 @@ public static class AcceptanceLayerArrival
 			removed += Unclaimed(true);
 		} else if (mode == "release") {
 			if (!holding) return "{\"ok\":false,\"error\":\"not-held\"}";
-			Release();
+			holding = false;
 		}
 		return "{\"ok\":true,\"holding\":" + (holding ? "true" : "false") + ",\"polls\":" + polls + ",\"finishes\":" + finishes
 			+ ",\"titles\":" + titles + ",\"correctTitle\":" + (correctTitle ? "true" : "false") + ",\"light\":" + (light ? "true" : "false")

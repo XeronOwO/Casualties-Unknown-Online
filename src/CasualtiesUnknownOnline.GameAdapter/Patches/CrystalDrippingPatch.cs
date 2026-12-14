@@ -1,3 +1,5 @@
+using CasualtiesUnknownOnline.GameAdapter.World;
+
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
@@ -6,17 +8,9 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// is INTERNAL to the game assembly, so this Prefix is installed dynamically
 /// beside CrystalFragile/CrystalElectric (the InstallDynamicPatches pattern);
 /// only its Update is intercepted — the Start visual (the 0.7 x scale) runs
-/// untouched. Host/solo: original behaviour.
+/// untouched. The host starts dripping once the generator releases the grid.
 /// </summary>
 internal static class CrystalDrippingPatch
 {
-	internal static bool Prefix()
-	{
-		if (PatchBridge.Impl is { } bridge && bridge.IsSessionActive && !bridge.IsHostMode)
-		{
-			return false; // guest — the host's grid is the fluid authority
-		}
-
-		return true;
-	}
+	internal static bool Prefix() => PatchBridge.Impl is not { IsSessionActive: true } bridge || (bridge.IsHostMode && FluidWorldSync.Ready);
 }

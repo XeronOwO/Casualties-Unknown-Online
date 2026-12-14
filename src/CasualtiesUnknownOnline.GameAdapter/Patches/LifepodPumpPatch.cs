@@ -1,27 +1,34 @@
 using System.Collections;
-using System.Linq;
+using CasualtiesUnknownOnline.GameAdapter.World;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
-/// Life-pod pump (guest session): the pump's grid writes are the host's — the
-/// coroutine is replaced with a no-op (an IEnumerator Prefix that returns
-/// false hands back an EMPTY enumerator; StartCoroutine must not receive null).
-/// Host/solo: original behaviour.
+/// PumpLoop starts in Start, while the generator can still be placing entities.
+/// Advance its native delays and transfers only on a host with a finished grid.
 /// </summary>
 [HarmonyPatch(typeof(LifepodPump), "PumpLoop")]
 internal static class LifepodPumpPatch
 {
-	private static bool Prefix(out IEnumerator __result)
-	{
-		if (PatchBridge.Impl is { } bridge && bridge.IsSessionActive && !bridge.IsHostMode)
-		{
-			__result = Enumerable.Empty<object>().GetEnumerator(); // a no-op coroutine — the writes are the host's
-			return false;
-		}
+	private static IEnumerator Postfix(IEnumerator __result) =>
+		PatchBridge.Impl is { IsSessionActive: true } ? RunOnHost(__result) : __result;
 
-		__result = null!;
-		return true;
+	private static IEnumerator RunOnHost(IEnumerator pump)
+	{
+		while (PatchBridge.Impl is { IsSessionActive: true, IsHostMode: true })
+		{
+			if (!FluidWorldSync.Ready)
+			{
+				yield return null;
+				continue;
+			}
+
+			if (!pump.MoveNext())
+			{
+				yield break;
+			}
+			yield return pump.Current;
+		}
 	}
 }

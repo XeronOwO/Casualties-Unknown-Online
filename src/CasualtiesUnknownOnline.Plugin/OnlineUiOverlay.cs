@@ -195,6 +195,8 @@ internal sealed class OnlineUiOverlay
 
 	internal bool IsCommandConsoleOpen => _commandOverlay.IsOpen;
 
+	internal bool TryClaimChatEnter() => _commandOverlay.TryClaimEnter();
+
 	internal void UpdateCommandConsoleIme(bool enterPressed) => _commandOverlay.UpdateIme(enterPressed);
 
 	/// <summary>Opens the standalone command console and closes every other CUO surface so the input state is modal. <paramref name="plainChat"/> is the Enter opener: the same surface with an empty field.</summary>

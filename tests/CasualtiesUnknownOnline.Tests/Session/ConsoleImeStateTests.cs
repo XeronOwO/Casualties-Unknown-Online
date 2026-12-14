@@ -80,6 +80,37 @@ public class ConsoleImeStateTests
 	}
 
 	[Fact]
+	public void GuiClosesFirst_UpdateCannotReopenWithTheSameReturn()
+	{
+		var state = new ConsoleImeState();
+		Assert.True(state.TryClaimEnter(20));
+		state.Clear();
+		Assert.False(state.TryClaimEnter(20));
+		Assert.True(state.TryClaimEnter(21));
+	}
+
+	[Fact]
+	public void GuiSubmitsFirst_UpdateCannotCloseTheClearedLine()
+	{
+		var state = new ConsoleImeState();
+		Assert.True(state.TryClaimEnter(20));
+		Assert.False(state.ShouldCloseOnEnter(20, ""));
+		Assert.True(state.ShouldCloseOnEnter(21, ""));
+	}
+
+	[Fact]
+	public void UpdateOpensFirst_GuiIgnoresOpenerAndCanSubmitTheNextLine()
+	{
+		var state = new ConsoleImeState();
+		Assert.True(state.TryClaimEnter(20));
+		state.Clear();
+		Assert.False(state.TryClaimEnter(20));
+		Assert.False(state.ShouldCloseOnEnter(21, "draft"));
+		Assert.True(state.TryClaimEnter(21));
+		Assert.False(state.TryClaimEnter(21));
+	}
+
+	[Fact]
 	public void CompositionEndsInsideOnGui_EscapeCancelsOnlyTheCandidate()
 	{
 		var state = new ConsoleImeState();

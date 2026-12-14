@@ -31,8 +31,7 @@ internal sealed class CommandConsoleOverlay
 	private float _historyHeight;
 	private float _pageHeight;
 	private Vector2? _lastPointer;
-	private int _openedFrame = -1;
-	private KeyCode _opener;
+	private int _slashFrame = -1;
 	private IMECompositionMode _previousImeMode;
 
 	internal CommandConsoleOverlay(ConsoleInputSession session, ILogger<CommandConsoleOverlay> log)
@@ -43,6 +42,8 @@ internal sealed class CommandConsoleOverlay
 	}
 
 	internal bool IsOpen => _session.IsOpen;
+
+	internal bool TryClaimEnter() => _ime.TryClaimEnter(Time.frameCount);
 
 	internal void UpdateIme(bool enterPressed)
 	{
@@ -75,9 +76,8 @@ internal sealed class CommandConsoleOverlay
 		_showActivity = false;
 		_chat.Follow();
 		_ime.Clear();
-		_openedFrame = Time.frameCount;
-		_opener = plainChat ? KeyCode.Return : KeyCode.Slash;
-		_log.LogDebug("Command console opened by {Key}.", _opener);
+		_slashFrame = plainChat ? -1 : Time.frameCount;
+		_log.LogDebug("Command console opened by {Key}.", plainChat ? KeyCode.Return : KeyCode.Slash);
 	}
 
 	internal void Close() => _session.Close();
@@ -418,10 +418,10 @@ internal sealed class CommandConsoleOverlay
 
 		var enter = evt.keyCode is KeyCode.Return or KeyCode.KeypadEnter;
 		var frame = Time.frameCount;
-		var opening = frame == _openedFrame && (_opener == KeyCode.Return ? enter : evt.keyCode == KeyCode.Slash || evt.character == '/');
-		if (!opening && !_ime.ConsumesKey(frame, enter || evt.keyCode == KeyCode.Escape))
+		var opening = frame == _slashFrame && (evt.keyCode == KeyCode.Slash || evt.character == '/');
+		if (enter)
 		{
-			if (enter)
+			if (TryClaimEnter())
 			{
 				_session.SubmitOrClose();
 				if (IsOpen)
@@ -430,10 +430,10 @@ internal sealed class CommandConsoleOverlay
 					_chat.Follow();
 				}
 			}
-			else
-			{
-				Edit(evt);
-			}
+		}
+		else if (!opening && !_ime.ConsumesKey(frame, evt.keyCode == KeyCode.Escape))
+		{
+			Edit(evt);
 		}
 
 		evt.Use();

@@ -256,15 +256,13 @@ internal sealed class OnlineUiHost
 			{
 				_onlineUi.OpenCommandConsole();
 			}
-			else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+			else if ((Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) && _onlineUi.TryClaimChatEnter())
 			{
 				_log.LogInformation("CUO console opened as plain chat: the player pressed Enter with no CUO surface up.");
 				_onlineUi.OpenCommandConsole(plainChat: true);
 			}
 		}
-		// The game's own IMGUI field can take the Return before the console's OnGUI handler sees it (measured
-		// 2026-11-13), so the empty-line close reads the same key here as the opener above does.
-		// GetKeyDown stays true for the entire frame. The Return that opened chat cannot also close it.
+		// A native field can consume the IMGUI event. The empty-line fallback shares the same key claim.
 		else if (_onlineUi.IsCommandConsoleOpen)
 		{
 			_onlineUi.UpdateCommandConsoleIme(Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter));

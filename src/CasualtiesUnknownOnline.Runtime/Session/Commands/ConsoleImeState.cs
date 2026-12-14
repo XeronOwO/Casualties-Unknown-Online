@@ -6,6 +6,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 public sealed class ConsoleImeState
 {
 	private int? _endedFrame;
+	private int? _enterFrame;
 
 	/// <summary>The current composition string, or empty when no IME composition is active.</summary>
 	public string Composition { get; private set; } = "";
@@ -27,7 +28,19 @@ public sealed class ConsoleImeState
 	// Committed text still has to reach the editor in that same frame.
 	public bool ConsumesKey(int frame, bool enterOrEscape) => IsComposing || (enterOrEscape && _endedFrame == frame);
 
-	public bool ShouldCloseOnEnter(int frame, string line) => !ConsumesKey(frame, enterOrEscape: true) && string.IsNullOrWhiteSpace(line);
+	// IMGUI can deliver Return before Update polls it. The claim survives a close or open in Clear().
+	public bool TryClaimEnter(int frame)
+	{
+		if (_enterFrame == frame || ConsumesKey(frame, enterOrEscape: true))
+		{
+			return false;
+		}
+
+		_enterFrame = frame;
+		return true;
+	}
+
+	public bool ShouldCloseOnEnter(int frame, string line) => string.IsNullOrWhiteSpace(line) && TryClaimEnter(frame);
 
 	public void Clear()
 	{

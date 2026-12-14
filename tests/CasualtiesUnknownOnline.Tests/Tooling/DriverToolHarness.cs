@@ -67,12 +67,6 @@ internal static class DriverToolHarness
 				case "-Text":
 					translated.Add("--text");
 					continue;
-				case "-LobbyId":
-					translated.Add("--lobby");
-					continue;
-				case "-Page":
-					translated.Add("--page");
-					continue;
 				case "-Recipe":
 					translated.Add("--recipe");
 					continue;

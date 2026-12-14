@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using HarmonyLib;
+using Steamworks;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.Acceptance;
@@ -33,6 +34,17 @@ internal static class LaunchSettings
 		harmony.Patch(AccessTools.Method(typeof(Settings), nameof(Settings.ApplyAll)),
 			prefix: new HarmonyMethod(typeof(LaunchSettings), nameof(OverrideLoadedSettings)));
 		log($"[Acceptance] windowed launch profile installed, output volume={AudioListener.volume.ToString(CultureInfo.InvariantCulture)}, settings and achievement writes disabled.");
+
+		// Keep the Online UI and the real Steam callbacks in the test, without listing a test room publicly.
+		harmony.Patch(AccessTools.Method(typeof(SteamMatchmaking), nameof(SteamMatchmaking.CreateLobby)),
+			prefix: new HarmonyMethod(typeof(LaunchSettings), nameof(RestrictLobby)));
+		log("[Acceptance] Steam lobby creation limited to two players, friends only.");
+	}
+
+	private static void RestrictLobby(ref ELobbyType __0, ref int __1)
+	{
+		__0 = ELobbyType.k_ELobbyTypeFriendsOnly;
+		__1 = 2;
 	}
 
 	private static int ReadDimension(string[] args, string name)

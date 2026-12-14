@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Tooling;
@@ -21,10 +23,14 @@ public class DriverToolTests
 		var run = DriverToolHarness.Run("-ListActions");
 
 		Assert.Equal(0, run.ExitCode);
-		foreach (var action in new[] { "ping", "state", "open-window", "close-window", "goto-page", "click", "set-text", "create-lobby", "join-lobby", "start-run", "continue-run", "leave-world", "console", "quit", "recipe", "declare" })
-		{
-			Assert.True(run.Output.Contains(action, StringComparison.Ordinal), $"the vocabulary does not name '{action}':{Environment.NewLine}{run.Output}");
-		}
+		var template = File.ReadAllText(Path.Combine(RepositoryRoot(), "tools", "acceptance", "driver", "InProcessDriver.cs"));
+		var supported = Regex.Matches(template, "command\\s*==\\s*\"([a-z-]+)\"")
+			.Select(match => match.Groups[1].Value).Distinct().Append("recipe").Append("declare").Order(StringComparer.Ordinal);
+		var line = Assert.Single(run.Output.Split('\n'), row => row.StartsWith("actions: ", StringComparison.Ordinal));
+		var listed = line["actions: ".Length..].Trim().Split(", ");
+		Assert.Contains("state", listed);
+		Assert.Contains("click", listed);
+		Assert.Equal(supported, listed.Order(StringComparer.Ordinal));
 	}
 
 	[Fact]

@@ -32,6 +32,10 @@
       <HintPath>..\..\references\Assembly-CSharp.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Steamworks.NET">
+      <HintPath>..\..\references\Steamworks.NET.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="UnityEngine">
       <HintPath>..\..\references\UnityEngine.dll</HintPath>
       <Private>False</Private>

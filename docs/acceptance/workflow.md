@@ -152,24 +152,22 @@ collected while its scenario is up.
 - The **third client** uses `sandbox-alt` and `hotrepl-alt-url` to join the same lobby through Online UI.
   Mark third-peer cases `blocked` when this client is unavailable.
 - Both connect through the game's own Online UI. A Steam interoperability check is opt-in and needs
-  two signed-in Steam accounts that own the game. See the [handover check](../backlog/done/1.0-transport-handover-identity.md#opt-in-steam-verification).
+  two signed-in Steam accounts that own the game and can join each other's friends-only rooms.
+  `-cuo-acceptance` limits Steam rooms to two friends. Confirm the restriction in the host startup log
+  before selecting Create in the Online UI. See the [handover check](../backlog/done/1.0-transport-handover-identity.md#opt-in-steam-verification).
   `dotnet run --project tools/acceptance/host -- launch` reuses responding acceptance clients, leaves Steam
   running, syncs the desktop plug-in to each box before launch and waits for every endpoint.
   Run `host-crash-restart` separately without `--owned` so the suite can relaunch the host after its planned exit.
   Every machine value is a parameter; a value left out comes from the gitignored local facts file, and a
   value in neither place is a named error. `--only host|guest|alt` narrows the run; `--restart` replaces
   the named clients instead of reusing them.
-- **The lobby join is not the session.** The join's own answer reads `role: Guest` while the member's
-  session is still inactive — no handshake has completed, the host has no member yet, and a host-only
-  console verb is refused in that state ("Permission denied: this command is host-only", the host's own
-  role arriving only with `create-lobby`). Anything a row reads on the join's answer is a reading of
-  nothing: the batch takes `create-lobby` before anything that needs the host role, and gives the session
-  its own bounded wait — the member's own session/announcement reading is what says it exists — before the
-  first row's step.
+- For Steam, open `tab.home` and select `home.transport.steam`. Click `home.create_lobby` on the host.
+  On the guest, set `home.lobby_id` and click `home.join`. Wait for an active session on both clients
+  and the guest in the host's `handshakenMembers`. The guest role can appear before the handshake.
 - Probes and actuation use the in-process evaluator at `hotrepl-host-url` / `hotrepl-guest-url`:
   reading live state, forcing a setup, or asserting that a message was handled. The vocabulary lives in
   the suite's own action client — `CasualtiesUnknownOnline.AcceptanceSuite.exe drive --url <ws> --action …`
-  — with `state`, `open-window`, `goto-page`, `click`, `set-text`, `create-lobby`, `join-lobby`,
+  — with `state`, `open-window`, `click`, `set-text`, `close-window`,
   `start-run`, `continue-run`, `leave-world`, `console`, `quit`; it reproduces a setup through the Online
   UI's own registered controls, the game's own run entries and the CUO console, never through OS-level
   keyboard or mouse. Gameplay states that vocabulary cannot reach — a carry relation, a forced body state,

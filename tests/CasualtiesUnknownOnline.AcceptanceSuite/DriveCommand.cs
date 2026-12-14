@@ -13,14 +13,15 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite;
 internal static class DriveCommand
 {
 	private const string Usage =
-		"drive --url <ws> --action <action> [--control <id>] [--text <text>] [--lobby <id>] [--page <page>] "
+		"drive --url <ws> --action <action> [--control <id>] [--text <text>] [--argument <value>] "
 		+ "[--recipe <name>] [--arg k=v]... [--declare <name>] [--json <path>] [--timeout-ms <n>]";
 
 	private static readonly string[] Actions =
 	[
-		"ping", "state", "open-window", "close-window", "goto-page", "click", "set-text", "create-lobby", "join-lobby", "start-run",
-		"continue-run", "leave-world", "console", "console-ui", "console-accept", "console-arrow", "quit", "wait-log",
-		"wait-state", "log-tail", "recipe", "declare", "select-character",
+		"ping", "state", "open-window", "close-window", "click", "set-text", "start-run", "continue-run", "leave-world",
+		"leave-world-intent", "pick-character", "select-character", "console", "console-ui", "console-accept", "console-arrow",
+		"block-force", "block-reconcile-now", "minigame-frames", "pid", "log-path", "log-tail", "log-offset", "log-since",
+		"quit", "recipe", "declare",
 	];
 
 	public static async Task<int> RunAsync(string[] args)
@@ -75,8 +76,6 @@ internal static class DriveCommand
 			: 30_000;
 		var control = values.GetValueOrDefault("control");
 		var text = values.GetValueOrDefault("text");
-		var lobby = values.GetValueOrDefault("lobby");
-		var page = values.GetValueOrDefault("page");
 		var declaration = values.GetValueOrDefault("declare");
 		var recipe = values.GetValueOrDefault("recipe");
 
@@ -123,22 +122,12 @@ internal static class DriveCommand
 					extra.Add(("-Text", text));
 				}
 
-				if (lobby is not null)
-				{
-					extra.Add(("-LobbyId", lobby));
-				}
-
 				// The log-tail filter: the driver matches its own lines on this text, and the default
 				// (empty) returns the last lines whatever they say (measured 2026-11-26: `--argument`
 				// reached this dictionary and was never handed to the action).
 				if (values.TryGetValue("argument", out var match) && !string.IsNullOrEmpty(match))
 				{
 					extra.Add(("-Argument", match));
-				}
-
-				if (page is not null)
-				{
-					extra.Add(("-Page", page));
 				}
 
 				answer = await session.ActionAsync(url, action, cancellation.Token, [.. extra]).ConfigureAwait(false);

@@ -20,6 +20,9 @@ namespace CasualtiesUnknownOnline.GameAdapter.Run;
 /// </summary>
 internal static class ReentryPolicy
 {
+	internal static bool LostMenuStart(int? startingMenuId, int currentMenuId, bool loading, bool worldActive) =>
+		startingMenuId.HasValue && startingMenuId.Value != currentMenuId && !loading && !worldActive;
+
 	internal static ReentryDecision Decide(SessionRole role, bool sessionActive, bool hostHasLiveWorld, bool runBaselinePublished)
 	{
 		if (role != SessionRole.Host || !sessionActive)

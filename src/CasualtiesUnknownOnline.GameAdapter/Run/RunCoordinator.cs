@@ -203,9 +203,9 @@ internal sealed class RunCoordinator(
 		Descent.UpdateSettle();
 		UpdateSceneState();
 		_startGateJoin.Update();
-		if (_phase == RunPhase.JoinPending)
+		if (_session.Role == SessionRole.Guest)
 		{
-			Join.TryStart();
+			Join.Update();
 		}
 
 		if (_localBody != null) // Unity object — == (is null misses scene-reload-destroyed)

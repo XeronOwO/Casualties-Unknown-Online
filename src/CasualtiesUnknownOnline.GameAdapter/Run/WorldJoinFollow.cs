@@ -26,6 +26,7 @@ internal sealed class WorldJoinFollow(
 	ILogger log)
 {
 	private bool joinIsTutorial;
+	private int? startingMenuId;
 
 	/// <summary>
 	/// How long a join may sit waiting for the menu`s pre-run script before the instruction is dropped. The gate waits for an object a
@@ -92,7 +93,34 @@ internal sealed class WorldJoinFollow(
 		TryStart();
 	}
 
-	internal void TryStart()
+	internal void Update()
+	{
+		switch (phase())
+		{
+			case RunPhase.JoinPending:
+				TryStart();
+				break;
+			case RunPhase.Starting:
+				CheckStartingMenu();
+				break;
+		}
+	}
+
+	private void CheckStartingMenu()
+	{
+		// A pending return to the menu can destroy the object hosting WaitLoad during its fade.
+		// Only the existing re-entry window may request another invitation from the host.
+		var menu = PreRunScript.instance;
+		if (menu != null && ReentryPolicy.LostMenuStart(startingMenuId, menu.GetInstanceID(),
+			HarmonyTraverse.HasStartedLoading(menu), inWorld() || HarmonyTraverse.HasWorld || HarmonyTraverse.IsGenerating()))
+		{
+			startingMenuId = null;
+			setIdle();
+			log.LogWarning("World join interrupted by a replacement menu before generation. Ready for a fresh invitation.");
+		}
+	}
+
+	private void TryStart()
 	{
 		if (inWorld())
 		{
@@ -203,6 +231,7 @@ internal sealed class WorldJoinFollow(
 			return;
 		}
 
+		startingMenuId = menu.GetInstanceID();
 		setStarting();
 		log.LogInformation("World join received — starting {Run} to follow.", joinIsTutorial ? "the tutorial" : "a run");
 		if (!joinIsTutorial)

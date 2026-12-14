@@ -31,6 +31,18 @@ public class ReentryPolicyTests
 			.ToString()!;
 
 	[Theory]
+	[InlineData(9, 10, false, false, true)]
+	[InlineData(null, 10, false, false, false)]
+	[InlineData(9, 9, false, false, false)]
+	[InlineData(9, 10, true, false, false)]
+	[InlineData(9, 10, false, true, false)]
+	public void OnlyAnIdleReplacementMenuReleasesThePendingGuestStart(int? started, int current, bool loading, bool worldActive, bool expected)
+	{
+		var lostStart = Policy.GetMethod("LostMenuStart", BindingFlags.Static | BindingFlags.NonPublic)!;
+		Assert.Equal(expected, (bool)lostStart.Invoke(null, [started, current, loading, worldActive])!);
+	}
+
+	[Theory]
 	[InlineData(SessionRole.Host, true, true, true, "Invite")]              // the host's world is up and it holds the run baseline the entry promises
 	[InlineData(SessionRole.Host, true, false, true, "NoLiveWorld")]        // entering or regenerating: the member's window asks again
 	[InlineData(SessionRole.Host, true, true, false, "InviteWithoutBaseline")] // the entry is sent; the instruction says no baseline follows

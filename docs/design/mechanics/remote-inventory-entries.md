@@ -174,7 +174,7 @@ The [P10 evidence](../../evidence/sync-coverage-evidence.json) ties the two writ
 
 ## Gaps
 
-- [Two-client checks](../../backlog/review/remote-inventory-actions.md) remain for the picker, sound, weight, device and container actions in both directions.
+- [Two-client checks](../../backlog/review/remote-inventory-actions.md) cover the picker, sound, weight, device and container actions in both directions.
 - The table is the `PlayerCamera` drag pipeline; the medical panel's and the craft screen's own mutation calls were audited against the same
   capture seam (stage 3) and are recorded as audit results rather than as coverage.
 - `UIUtil.IsPointerOverContextMenu` exists in the build and no code calls it or sets its tag, so that half of the context-menu family has no

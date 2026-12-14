@@ -1808,6 +1808,7 @@ internal static class CaseRegistry
 		new RemoteBackpackNestedCase(),
 		new RemoteLiquidCase(),
 		new RemoteItemPairCase(),
+		new RemoteContainerTransferCase(),
 		new CargoPodCase(),
 		new BatteryChargerCase(),
 		new ScrapEaterCase(),

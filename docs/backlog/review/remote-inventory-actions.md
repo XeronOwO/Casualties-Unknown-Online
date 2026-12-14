@@ -55,12 +55,21 @@ and guest 27/0 warnings/errors. `remote-item-pair` failed in 27.0 s including 3.
 Both clients played one insertion sound. Both kernels then showed wrench `68751324740` carried
 by the guest. The host refused the removal 125 ms before its character snapshot gained the wrench.
 
-`CrossPlayerPairTests`, `CrossPlayerBatteryTests` and `ContainerChildTransferTests` cover both
-directions in simulation. In game, insert a starred cell, unload it with a tool and reinsert it.
-Check charge and identity after reconnect. Combine two partial items in different inventories.
-Try a bag with room for some, all or none of the direct children. Neither bag should drop.
-Listen for one load sound on success and none when nothing fits. `remote-backpack-refresh`
-checks that the first item entering an open empty bag animates once.
+`coop-parity-20261214-s`, game `26666273`, CUO `0.1.0+ae8beb6cc5e4ea1e8e690465a0099f30454638bd`,
+passed `remote-item-pair` in 65.8 s including 28.3 s setup after 39.8 s shared setup. Host and guest
+logged 36/0 and 20/0 warnings/errors. Both roles merged 75% and 50% bandages into 25% and 100%
+in place, installed a starred cell, used a newly acquired wrench and reinserted the new cell.
+Each client heard one combine and three battery sounds per direction. Guest flashlight `41466637984`
+kept its 37.5% starred cell after rejoin with no loose copy and no replayed sound.
+
+`coop-parity-20261214-u` on the same game and CUO build passed `remote-container-transfer`
+in 22.2 s including 0.8 s setup after 46.3 s shared setup. Host and guest logged 7/0 and 4/0
+warnings/errors. In both directions two full bandages moved into an empty duffel. A duffel
+holding four accepted only the first, then refused the remaining one on the next release.
+Both bags stayed in their original slots. Both kernels and the native child lists agreed on
+each ID and parent. Only the receiver heard a backpack sound, once per successful release.
+Neither side heard it when full. `remote-backpack-refresh` checks that the first item
+entering an open empty bag animates once.
 
 ### Trade and layer edges
 

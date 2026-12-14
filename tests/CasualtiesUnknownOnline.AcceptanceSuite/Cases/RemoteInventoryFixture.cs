@@ -60,7 +60,7 @@ internal sealed class RemoteInventoryFixture(CaseContext context) : IAsyncDispos
 		await UntilAsync(() => ReadAsync(Guest, "host-rules-read", token), s => Text(s, "remoteBackpackAccess") == value, "backpack rule", token);
 	}
 
-	internal async Task ReleaseAsync(string viewer, string slot, string target, string owner, string label, CancellationToken token, bool requireBag = false)
+	internal async Task<JsonElement> ReleaseAsync(string viewer, string slot, string target, string owner, string label, CancellationToken token, bool requireBag = false)
 	{
 		var state = await UntilAsync(() => GestureAsync(viewer, "list", token), s =>
 			s.GetProperty("viewOpen").GetBoolean() && s.GetProperty("buttons").EnumerateArray().Any(IsTarget)
@@ -73,6 +73,7 @@ internal sealed class RemoteInventoryFixture(CaseContext context) : IAsyncDispos
 			&& (slot.StartsWith("local", StringComparison.Ordinal) || (Text(result, "itemId") == slot && Text(result, "itemOwner") == owner))
 			&& (!requireBag || result.GetProperty("itemParentContainer").GetBoolean())
 			&& result.GetProperty("castOverlaps").GetBoolean(), "release missed the displayed target " + result);
+		return result;
 
 		bool IsTarget(JsonElement button) => Text(button, "itemId") == target && Text(button, "itemOwner") == owner && button.GetProperty("active").GetBoolean();
 	}

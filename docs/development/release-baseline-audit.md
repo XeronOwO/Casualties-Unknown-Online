@@ -52,10 +52,10 @@ The 37 added Demo-to-1.0 files are accounted for in the following review groups.
 
 The 18 changed files from 1.0 to 1.0.2 route to four slices. Progression and generation cover `BlueHeart`, `CrystalTeleport`, `RunSettings` and `WorldGeneration`. Combat and population cover `GuardScript`, `GuardSpawner` and `TurretScript`. Item and medical edges cover `Body`, `GunScript`, `Item`, `LiquidAffect`, `Liquids`, `ProsthesisRepairMinigame` and `RecipeResult`. Presentation and interaction cover `NanoTechScanner`, `PlayerCamera`, `Settings` and `TraderScript`. The gun and direct-pour state fixes already exist.
 
-Pending two-client checks on 1.0.2:
+Two-client coverage on 1.0.2
 
-- **Layer floor:** `layer-panel` and `run-settings` cover host and guest arrival order, 50% and 100% thresholds, departure, re-entry and native movement under both settings.
-- **Inventory:** `trader-backpack` checks edge centering, a single click per action, a carried bag and crafting exclusion. Check teammate focus during trade, middle-entry removal, an empty Shift transfer and tooltip-only rounding separately.
+- [Layer floor](../backlog/review/layer-generation-and-arrival.md) passed both arrival orders, 50% and 100% thresholds, departure, re-entry and native movement under both settings.
+- [Inventory](../backlog/review/remote-inventory-actions.md) passed edge centering, a single click per action, a carried bag, crafting exclusion, middle-entry removal and nested opening. Check teammate focus during trade, an empty Shift transfer and tooltip-only rounding separately.
 - **Repair:** Verify a titanium sheet on a PEO in game. `ProstheticRepair_CommitsOnePatchAndItsNativeCost` covers the 1.9% and 2.15% remainders on opposite sides of the 2% cutoff in simulation.
 - **Generation:** `pod-team-wait` checks both cactus layouts and standing boxes when it reaches depth 2 or 3. [Layer generation and arrival](../backlog/review/layer-generation-and-arrival.md) also covers modifiers and a mid-layer mercenary save.
 

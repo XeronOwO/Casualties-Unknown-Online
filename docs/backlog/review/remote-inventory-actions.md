@@ -28,14 +28,14 @@ checks that the first item entering an open empty bag animates once.
 ### Trade and layer edges
 
 `GiveGestureModeTests` covers the [backpack positioning and release rules](../../design/mechanics/backpack-view.md#rules-and-states).
-The following two-client checks are pending.
+`coop-parity-20261214-a` used two offline sandboxes on game `26666273`, CUO `0.1.0+7fc2230700440ae567bb4b62e41465e371b171a2` with 45.5 s shared setup. Times include case setup. Log counts are warnings/errors.
 
-The [`trader-backpack` case](../../../tests/CasualtiesUnknownOnline.AcceptanceSuite/Cases/TraderBackpackCase.cs) records sound on both clients.
-The host clicks the trader and then a carried bag using `iteminteract`. Expect one local click after the first action,
-two in total after the second, and no clicks or trade menu on the member. Check the bag and bandage instance IDs,
-the close button and the return to the docked ring. Crafting must stay closed in both trade views and open after trade.
-At the layer floor, the visible local ring should be within one pixel of screen centre while the visible body's projection
-is more than ten pixels off centre.
+| Case | Host and guest observations | Time and logs |
+| --- | --- | --- |
+| [`trader-backpack`](../../../tests/CasualtiesUnknownOnline.AcceptanceSuite/Cases/TraderBackpackCase.cs) PASS | One host click on trade, two total after opening bag `1455993913345` with bandage `1460288880641`. Guest saw no trade and heard zero clicks. Native close restored the docked ring. Crafting opened only after leaving trade. Floor ring offset was 0 px with the body 323.64 px off centre. | 12.3 s, setup 1.0 s. Host 89/0, guest 5/0. |
+| `remote-backpack-refresh` PASS | The open guest view grew from zero to three entries. Removing middle item `3680786972673` left two adjacent slots. Reordering swapped the surviving IDs. | 17.7 s, setup 0.8 s. Host 0/0, guest 4/0. |
+
+Both directions of [nested bag navigation](../../design/items/container.md#top-edge-reachability) passed in `coop-parity-20261214-b`.
 
 Separately, focus a teammate during trade in both host and member roles. Check hover, favourite and click against the
 same docked slot. Release a local item over an empty slot, a wearable and the teammate's open bag. Expect an unavailable

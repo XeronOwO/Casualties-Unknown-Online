@@ -16,12 +16,13 @@ three simulated nodes, name completion, failed sends, draft recovery, malformed
 frames and history isolation. `ConsoleUnicodeInputTests` covers selection,
 deletion, paste and undo at text-element boundaries.
 
-Run `two-member-private-chat` with three clients. The machine checks cover
-completion from a partial ID, `/tell` and `/w` in opposite directions, one
-copy per participant and closing on empty Enter. All three clients must see
-the public control. Only its author can recall it. Neither private marker
-may appear in input recall or in the host's transcript or recent chat.
-The report records counts, direction and input checks.
+`two-member-private-chat` passed with three offline clients in `team-route-20261214-c` on 2026-12-14,
+game `26666273`, CUO `0.1.0+5fde2765bc5e1ac655928feae652e7ed55542ff1`. Partial ID completion,
+`/tell` and `/w` in opposite directions, Chinese text and empty Enter close passed.
+Each participant had one labelled copy, with zero private lines in recall. The host had zero
+transcript and recent matches. All three saw the public control once and only the author recalled it.
+The case took 42.4 s including 2.5 s setup. The report counted warnings/errors of 3/0 for the host
+and 0/0 for the first guest. It did not count the second guest's log separately.
 
 Check the overlay visually with three live clients. Complete a name, confirm Chinese text with
 IME, check labels, fading and scrollback, and try sending after a disconnect.

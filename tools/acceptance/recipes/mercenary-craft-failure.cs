@@ -16,7 +16,7 @@
 		if (row != null && row.result != null && row.result.id == "mercscarf") { recipe = row; break; }
 	}
 	if (recipe == null) { return "{\"ok\":false,\"error\":\"no-mercscarf-recipe\"}"; }
-	if (!recipe.specialKnown || recipe.INT != 18) return System.Text.Json.JsonSerializer.Serialize(new { ok = false, error = "recipe-locked", recipeInt = recipe.INT });
+	if (mode != "after" && (!recipe.specialKnown || recipe.INT != 18)) return System.Text.Json.JsonSerializer.Serialize(new { ok = false, error = "recipe-locked", recipeInt = recipe.INT });
 	if (mode == "stage") {
 		var spawned = 0;
 		var ingredients = new System.Collections.Generic.List<string>();
@@ -63,8 +63,20 @@
 	}
 	var ids = string.Join(",", matched);
 	var ready = matched.Count == recipe.items.Count && (expected.Length == 0 || ids == expected);
-	if (mode == "inspect" || !ready) return System.Text.Json.JsonSerializer.Serialize(new {
-		ok = true, mode, recipeInt = recipe.INT, ingredientCount = recipe.items.Count, materialsAvailable = materials != null, ready, ids });
+	if (mode == "inspect" || !ready) {
+		var details = new System.Collections.Generic.List<object>();
+		if (!ready && expected.Length > 0) foreach (var token in expected.Split(',')) {
+			var id = ulong.Parse(token);
+			var row = kernel.FindItem(id);
+			Item scene;
+			var found = CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId.TryFindItem(id, out scene) && scene != null;
+			details.Add(new { id = token, location = row.HasValue ? row.Value.Location.Kind.ToString() : "missing",
+				name = found ? scene.id : "missing", condition = found ? scene.condition : -1f,
+				distance = found ? UnityEngine.Vector2.Distance(body.transform.position, scene.transform.position) : -1f });
+		}
+		return System.Text.Json.JsonSerializer.Serialize(new {
+			ok = true, mode, recipeInt = recipe.INT, ingredientCount = recipe.items.Count, materialsAvailable = materials != null, ready, ids, details });
+	}
 	if (mode != "fail") { return "{\"ok\":false,\"error\":\"bad-mode\"}"; }
 	var oldInt = body.skills.INT;
 	var oldExp = body.skills.expINT;

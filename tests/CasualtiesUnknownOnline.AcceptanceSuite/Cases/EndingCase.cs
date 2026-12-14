@@ -33,6 +33,8 @@ internal sealed class EndingCase : AcceptanceCase
 	{
 		var expected = guestScarf ? "Merc" : "SurfaceBreach";
 		await WaitForPlayablePairAsync(context, cancellationToken).ConfigureAwait(false);
+		// Stage shared ingredients on the starting floor. The surface entrance separates bodies and loose items.
+		var spent = guestScarf ? null : await CheckMercenaryCraftFailureAsync(context, cancellationToken).ConfigureAwait(false);
 		var descent = await context.RecipeAsync("stage-layer-descent", cancellationToken, ("depth", "9")).ConfigureAwait(false);
 		Require(Flag(descent, "ok"), "native descent to the surface did not start: " + descent);
 		foreach (var member in new[] { false, true })
@@ -51,9 +53,15 @@ internal sealed class EndingCase : AcceptanceCase
 			context.Read(expected + " guest scarf grant", scarf);
 			Require(Flag(scarf, "onBody"), "the guest could not pick up the scarf: " + scarf);
 		}
-		else
+		else if (spent is not null)
 		{
-			await CheckMercenaryCraftFailureAsync(context, cancellationToken).ConfigureAwait(false);
+			foreach (var guest in new[] { false, true })
+			{
+				var check = await Recipe(context, guest, "mercenary-craft-failure", cancellationToken, ("mode", "after"), ("ids", spent)).ConfigureAwait(false);
+				context.Read((guest ? "guest" : "host") + " surface after failed craft", check);
+				Require(Flag(check, "ok") && Number(check, "remaining") == 0 && Number(check, "scarves") == 0,
+					"spent ingredients or a scarf appeared on the surface: " + check);
+			}
 		}
 		var hostBefore = await WaitAsync(() => Read(context, false, cancellationToken),
 			state => Flag(state, "ok") && Flag(state, "remoteScarf") == guestScarf,
@@ -168,10 +176,8 @@ internal sealed class EndingCase : AcceptanceCase
 		}
 	}
 
-	private static async Task CheckMercenaryCraftFailureAsync(CaseContext context, CancellationToken cancellationToken)
+	private static async Task<string> CheckMercenaryCraftFailureAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		context.Note(await context.Session.BringTheMemberBesideTheHostAsync("surface crafting", cancellationToken,
-			allowCloseWithoutSight: false, requireMemberSight: true).ConfigureAwait(false));
 		Task<JsonElement?> Probe(bool guest, string mode, string ids = "") =>
 			Recipe(context, guest, "mercenary-craft-failure", cancellationToken, ("mode", mode), ("ids", ids));
 
@@ -210,6 +216,7 @@ internal sealed class EndingCase : AcceptanceCase
 		context.Read("host materials after guest craft report", after[0]);
 		context.Read("guest materials after failed craft", after[1]);
 		Require(after.All(Consumed), $"expected eight terminal items and no scarf on both clients: host={after[0]}, guest={after[1]}");
+		return ids;
 	}
 
 	private static async Task CheckLocalLabOutcomeAsync(CaseContext context, CancellationToken token)

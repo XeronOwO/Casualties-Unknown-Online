@@ -75,13 +75,13 @@ The bag's `PlayBackpackSound()` (`:3074-3077`) is separate. Closing the bag rest
 `../../backlog/done/remote-backpack-access-policy.md`, `done/local-item-into-remote-display.md`,
 `done/tab-backpack-open-close-immediately.md`. [The two-client nested-bag check](../items/container.md#viewing-a-teammates-nested-bag)
 covers a supported empty inner bag. [The top-edge check](../items/container.md#top-edge-reachability)
-verified that the container panel stays reachable while the ring remains anchored to the teammate.
+verified that the panel and the ring stay reachable when the ring has to move inward.
 The [anchor rule](../../../src/CasualtiesUnknownOnline.GameAdapter/Patches/PlayerCameraHandleTradeMenuPatch.cs)
 uses `trading || (!focused && (radialOpen || !closing))` to select the native position.
 Hover and release share [`BlockedTradeSlot`](../../../src/CasualtiesUnknownOnline.GameAdapter/DragGiveTargetResolver.cs).
 
 ## Gaps
 
-- [Trade and layer-edge checks](../../backlog/review/remote-inventory-actions.md#trade-and-layer-edges) await two live clients.
+- [Teammate focus during trade](../../backlog/review/remote-inventory-actions.md#trade-and-layer-edges) still needs a two-client run.
   The remote panel still needs coverage at the other viewport edges and extreme UI sizes.
 - Which keys open and close the pack, and whether the same keys work while an item is dragged, is not recorded here yet.

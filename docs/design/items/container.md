@@ -183,8 +183,9 @@ already reachable in `nested-09`.
 
 The [viewport patch](../../../src/CasualtiesUnknownOnline.GameAdapter/Patches/RemoteBackpackContainerViewportPatch.cs)
 fits the remote container panel after native layout, including its header and
-slots. It leaves the ring anchored on the teammate and does not change selection,
-close, trade or custody rules. If the content cannot fit, the header side takes
+slots. [The remote ring](../../../src/CasualtiesUnknownOnline.GameAdapter/RemoteBackpackView.cs) follows the teammate
+until the hit area reaches the edge. `VisibleAxis` keeps `289f` scaled units clear where space allows.
+If the content cannot fit, the header side takes
 priority. The local backpack does not use this patch.
 
 On game build `26666273` and Debug `0.1.0+daf3ef56b282a198dc0e476292b6b402a68578d9`,
@@ -200,6 +201,11 @@ local and remote clicks for both viewers: at ring and teammate Y 591.85, remote
 slots were at Y 642.08–688.08 and the header at Y 688.08–720.00. Both captures
 also show the optional CUO Example overlay. Both runs closed their own clients
 and left Steam, display and the checked native files unchanged.
+
+On the same game build, `coop-parity-20261214-b` on 2026-12-14 used CUO `0.1.0+f6ae5388d6a2dcdfb132ea0a57f9d8a0fb354a1e`.
+After 40.8 s shared setup, `remote-backpack-nested` passed in 68.1 s including 0.8 s setup. Both viewers
+projected the teammate at Y 589.85 and the ring at Y 527.33. The visible panel spanned Y 642.08 to 720.00
+on both screens. Both opened the exact nested slot and closed without changing ownership. Each had one warning and zero errors.
 
 ## Gaps
 

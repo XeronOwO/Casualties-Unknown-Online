@@ -41,7 +41,7 @@ internal static class ExampleConsoleCommands
 
 		context.ConsoleCommands.Register(new ConsoleCommandDefinition(
 			"exampleweight", "Set the weight the attribute-declared Example Dressing reports", SetDeclaredWeightFromConsole,
-			syntax: [new(CommandArgument.Value("weight", CommandArgumentKind.Number, new FixedChoiceCompleter("0.5", "1")))],
+			syntax: [new(CommandArgument.Value("weight", CommandArgumentKind.Number, new FixedChoiceCompleter("0.5", "1"), "cuo.example.weight.hint"))],
 			aliases: ["eweight"], usage: "/exampleweight <weight>"));
 
 		// Each colour determines both the sizes offered and the sizes accepted.
@@ -85,23 +85,24 @@ internal static class ExampleConsoleCommands
 
 		return sent
 			? ctx.Session.IsHost
-				? ConsoleAnswer.Ok($"broadcast \"{text}\" to the other members")
-				: ConsoleAnswer.Ok($"reported \"{text}\" — the host and the other members run the chain")
-			: ConsoleAnswer.Refused("the send was refused locally — see the log");
+				? ConsoleAnswer.Ok($"Sent \"{text}\" to the other members.", "cuo.example.echo.broadcast", text)
+				: ConsoleAnswer.Ok($"Sent \"{text}\" via the host.", "cuo.example.echo.sent", text)
+			: ConsoleAnswer.Refused("Could not send the message. See the log.", "cuo.example.echo.refused");
 	}
 
 	private static ConsoleAnswer SetDeclaredWeightFromConsole(ICommandInvocation ctx)
 	{
 		if (ctx.Arguments.Count == 0
 			|| !float.TryParse(ctx.Arguments[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var weight)
-			|| weight < 0f)
+			|| !float.IsFinite(weight) || weight < 0f)
 		{
-			return ConsoleAnswer.Refused("usage: /exampleweight <weight>");
+			return ConsoleAnswer.Refused("Enter a finite, nonnegative weight.", "cuo.example.weight.invalid");
 		}
 
 		DeclaredWeight = weight;
 		s_context!.Logger.LogInformation(
 			"[Example] the declared dressing now reports weight {Weight}; the next item-table rebuild carries it.", weight);
-		return ConsoleAnswer.Ok($"the declared dressing reports weight {weight} from the next item-table rebuild");
+		return ConsoleAnswer.Ok($"The dressing will weigh {weight} after the item table reloads.",
+			"cuo.example.weight.set", weight.ToString(CultureInfo.InvariantCulture));
 	}
 }

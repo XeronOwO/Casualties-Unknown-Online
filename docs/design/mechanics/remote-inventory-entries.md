@@ -105,6 +105,8 @@ each liquid to the receiver, unloads the receiver if it now exceeds the bag's li
 - **One pour changes both bottles or neither.** The host reserves both ids together and asks each owner for their live contents without pouring.
   It limits the transfer to the available liquid, the free capacity and, for a manual pour, the selection. One commit updates both mixtures
   and fill levels. The saved inventory keeps their positions and customizations, including when both bottles are in one bag.
+- The receiving body reports the native `waterpour` or `combine` sound when it applies the pair. Each peer plays it once.
+  Selecting an amount, cancelling, losing access and rejoining are silent.
 
 ## Refusals
 

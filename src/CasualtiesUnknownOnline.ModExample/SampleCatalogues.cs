@@ -16,11 +16,11 @@ internal static class SampleCatalogues
 	/// <summary>The languages this sample speaks. A new language is a new file plus a line here — the same shape the framework's own tables use.</summary>
 	private static readonly string[] Languages = ["en", "zh"];
 
-	internal static void Register(IModContext context)
+	internal static void Register(IModContext context, string folder = "Localization")
 	{
 		foreach (var language in Languages)
 		{
-			var name = $"{typeof(SampleCatalogues).Namespace}.Localization.{language}.json";
+			var name = $"{typeof(SampleCatalogues).Namespace}.{folder}.{language}.json";
 			using var stream = typeof(SampleCatalogues).Assembly.GetManifestResourceStream(name);
 			if (stream is null)
 			{

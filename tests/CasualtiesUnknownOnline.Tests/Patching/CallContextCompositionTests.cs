@@ -214,6 +214,34 @@ public class CallContextCompositionTests
 	}
 
 	/// <summary>Invoke the out-parameter query and answer what it published (null when the cell is absent or the scope is closed).</summary>
+	[Fact]
+	public void OnlyTheReceivingBodyReportsCommittedPairSounds()
+	{
+		var patch = GameAssemblyHost.Adapter.GetType("CasualtiesUnknownOnline.GameAdapter.Patches.SoundPlayPatch", throwOnError: true)!;
+		var capture = patch.GetMethod("IsOwnerPairSound", BindingFlags.NonPublic | BindingFlags.Static)!.CreateDelegate<Func<string, bool>>();
+		Assert.False(capture("waterpour"));
+		using (EnterScope("RemoteApply"))
+		{
+			Assert.False(capture("waterpour"));
+			using (EnterScope("RemoteIntentApply"))
+			{
+				Assert.True(capture("waterpour"));
+				Assert.True(capture("combine"));
+				Assert.False(capture("switch"));
+				Assert.False(capture("drop"));
+				using (EnterScope("InternalReorder"))
+				{
+					Assert.False(capture("combine"));
+				}
+				using (EnterScope("RemoteApply"))
+				{
+					Assert.False(capture("waterpour"));
+				}
+			}
+			Assert.False(capture("combine"));
+		}
+	}
+
 	private static bool PublishedCell(MethodInfo query, out object? cell)
 	{
 		var arguments = new object?[] { null };

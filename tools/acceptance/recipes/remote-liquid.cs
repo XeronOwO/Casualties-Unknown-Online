@@ -53,7 +53,8 @@
 			if (part.liquidId == "milk") liveMilk += part.amount;
 		}
 		bottles.Add(new { id = itemId.ToString(), owner = row.Value.Location.Owner.Value.ToString(), kind = row.Value.Location.Kind.ToString(),
-			water, milk, held, liveWater, liveMilk, weight = held ? scene.totalWeight : 0f, total = live == null ? 0f : live.CurrentTotal });
+			water, milk, held, liveWater, liveMilk, fill = row.Value.Data.Condition, liveFill = held ? scene.condition : 0f,
+			weight = held ? scene.totalWeight : 0f, fullWeight = held ? scene.Stats.weight : 0f, total = live == null ? 0f : live.CurrentTotal });
 	}
 	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, picker = picker != null, ml = picker == null ? 0f : picker.ml,
 		label = picker == null ? "" : picker.amountText.text, bottles });

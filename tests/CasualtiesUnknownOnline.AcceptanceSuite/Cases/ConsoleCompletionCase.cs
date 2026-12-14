@@ -65,6 +65,11 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 		Require(Boolean(known, "ok"), "the console did not answer its own help: " + Raw(known));
 		Require(Boolean(known, "accepted"), "the console refused its own help command: " + Raw(known));
 		Require(Count(known, "lines") > Count(unknown, "lines"), "the help command wrote nothing into the console's buffer: " + Raw(known));
+		var examples = registry!.Value.GetProperty("examples");
+		var expected = names.Count(name => name is "examplehost" or "exampleecho" or "exampleweight" or "exampledress" or "machineuse");
+		Require(examples.GetArrayLength() == expected && examples.EnumerateArray().All(text =>
+			StringValue(known, "last").Contains(text.GetString()!, StringComparison.Ordinal)),
+			"example command completions and /help did not share the active catalogue: " + Raw(registry));
 
 		await Task.WhenAll(MeasureAsync(false), MeasureAsync(true));
 
@@ -76,23 +81,30 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 			{
 				var menu = await context.Session.ActionAsync(url, "console-ui", cancellationToken, ("-Text", "/hel"));
 				Require(Boolean(menu, "opened"), side + " did not open the command prompt");
-				using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
-				var watch = Stopwatch.StartNew();
-				JsonElement? result;
-				do
-				{
-					result = await LayoutAsync("read", cancellationToken);
-				} while (!Boolean(result, "ok") && watch.Elapsed < TimeSpan.FromSeconds(8) && await timer.WaitForNextTickAsync(cancellationToken));
-				Require(Boolean(result, "ok"), side + " HUD collision: " + Raw(result));
-				lock (context.Readings)
-				{
-					context.Read(side + " console layout", result);
-				}
+				await CheckLayoutAsync("read", "console");
 			}
 			finally
 			{
 				using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(6));
 				Require(Boolean(await LayoutAsync("close", cleanup.Token), "ok"), side + " could not close the command prompt");
+			}
+
+			await CheckLayoutAsync("hud", "network");
+
+			async Task CheckLayoutAsync(string mode, string label)
+			{
+				using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
+				var watch = Stopwatch.StartNew();
+				JsonElement? result;
+				do
+				{
+					result = await LayoutAsync(mode, cancellationToken);
+				} while (!Boolean(result, "ok") && watch.Elapsed < TimeSpan.FromSeconds(8) && await timer.WaitForNextTickAsync(cancellationToken));
+				Require(Boolean(result, "ok"), side + " " + label + " layout failed: " + Raw(result));
+				lock (context.Readings)
+				{
+					context.Read(side + " " + label + " layout", result);
+				}
 			}
 
 			Task<JsonElement?> LayoutAsync(string mode, CancellationToken token) => member

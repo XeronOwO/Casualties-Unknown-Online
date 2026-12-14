@@ -148,7 +148,7 @@ public sealed class OnlineUiSurfacePinTests
 
 		Assert.True(
 			TheLauncherIsTheGamesRowAtTheLaunchersRect(view),
-			"the launcher must be the game's own button-row prefab, anchored top-right at the rect the IMGUI launcher occupied (a right and top margin of 12, 158 by 34)");
+			"the launcher must use the game's 158 by 34 button row and leave the right-hand depth scale clear");
 	}
 
 	[Fact]
@@ -381,7 +381,8 @@ public sealed class OnlineUiSurfacePinTests
 			&& flat.Contains("rect.anchorMin = new Vector2(1f, 1f);", StringComparison.Ordinal)
 			&& flat.Contains("rect.anchorMax = new Vector2(1f, 1f);", StringComparison.Ordinal)
 			&& flat.Contains("rect.pivot = new Vector2(1f, 1f);", StringComparison.Ordinal)
-			&& flat.Contains("rect.anchoredPosition = new Vector2(-RightMargin, -TopMargin);", StringComparison.Ordinal)
+			&& flat.Contains("rect.anchoredPosition = new Vector2(-RightInset, -TopMargin);", StringComparison.Ordinal)
+			&& flat.Contains("PlayerCamera.main.depthMeter != null ? DepthMeterWidth : 0f", StringComparison.Ordinal)
 			&& flat.Contains("rect.sizeDelta = new Vector2(Width, Height);", StringComparison.Ordinal)
 			&& flat.Contains("internal const float RightMargin = 12f;", StringComparison.Ordinal)
 			&& flat.Contains("internal const float TopMargin = 12f;", StringComparison.Ordinal)

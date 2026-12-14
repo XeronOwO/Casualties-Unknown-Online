@@ -17,9 +17,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.OnlineUi;
 /// Reusing the game's prefab is what makes the control read as the game: the background sprite, its
 /// <c>Image.type</c> and pixels-per-unit multiplier, the 9-slice and the caption's font asset are all
 /// serialised in that prefab, so nothing here has to guess them (and nothing has to wait for the probe's
-/// reading either). The rect is the one the IMGUI launcher occupied — a right margin of
-/// <see cref="RightMargin"/>, a top margin of <see cref="TopMargin"/>, <see cref="Width"/> by
-/// <see cref="Height"/> — expressed as a top-right anchor, so it stays where the player last saw it.
+/// reading either). The launcher and network labels share the game's canvas and leave the depth
+/// scale clear even when the player's depth marker is at the very top.
 /// </para>
 ///
 /// <para>
@@ -37,6 +36,8 @@ internal sealed class OnlineUiLauncherView
 	internal const string PrefabPath = "Special/GameSettingLanguage";
 
 	internal const float RightMargin = 12f;
+	private const float DepthMeterWidth = 120f;
+	internal static float RightInset => RightMargin + (PlayerCamera.main != null && PlayerCamera.main.depthMeter != null ? DepthMeterWidth : 0f);
 	internal const float TopMargin = 12f;
 	internal const float Width = 158f;
 	internal const float Height = 34f;
@@ -82,7 +83,7 @@ internal sealed class OnlineUiLauncherView
 		rect.anchorMin = new Vector2(1f, 1f);
 		rect.anchorMax = new Vector2(1f, 1f);
 		rect.pivot = new Vector2(1f, 1f);
-		rect.anchoredPosition = new Vector2(-RightMargin, -TopMargin);
+		rect.anchoredPosition = new Vector2(-RightInset, -TopMargin);
 		rect.sizeDelta = new Vector2(Width, Height);
 		rect.localScale = Vector3.one;
 

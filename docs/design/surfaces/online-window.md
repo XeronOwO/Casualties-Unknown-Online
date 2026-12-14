@@ -60,6 +60,8 @@ not one of those six is a different surface, not a new tab.
   grab target is its TITLE BAR, not the frame at large", and the earlier rule that kept "a strip of the frame on the canvas
   on every side … at the top edge was the wi[ndow's] bottom: the title bar ended 411 screen pixels (616 canvas units) above
   the canvas and the window could not be grabbed again".
+- **Keep the depth scale clear.** The launcher and network readout share the top-right anchor. On the game canvas
+  they reserve a fixed strip for the moving depth indicator. Opening chat hides the world readout and leaves the launcher in place.
 - **The launcher fades because the player stopped using it, and the fade is a pure function of (now, hovered).**
   `OnlineUiLauncherFade.cs`: the top-right launcher "is opaque while the player is using it and settles to a translucent floor
   after an idle window, so an untouched launcher stops covering the play area", and the rule "derives the alpha from (now,

@@ -157,7 +157,7 @@ internal sealed class OnlineUiWorldOverlayView
 
 		OnlineUiControlFactory.ReadRowTemplate(root.transform, out var typography, out _, out _, out _);
 
-		const float right = OnlineUiLauncherView.RightMargin + OnlineUiLauncherView.Width + HudMargin;
+		var right = OnlineUiLauncherView.RightInset + OnlineUiLauncherView.Width + HudMargin;
 		const float top = OnlineUiLauncherView.TopMargin + (OnlineUiLauncherView.Height - HudRowHeight) / 2f;
 		var hud = OnlineUiWorldOverlayParts.CreateHudLabel("Network HUD", root.transform, typography, new Vector2(-right, -top), new Vector2(HudWidth, HudRowHeight));
 		var status = OnlineUiWorldOverlayParts.CreateHudLabel("Session Status", root.transform, typography, new Vector2(-right, -(top + HudRowHeight)), new Vector2(HudWidth, HudRowHeight));

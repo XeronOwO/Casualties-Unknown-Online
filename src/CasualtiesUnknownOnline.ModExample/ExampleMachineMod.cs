@@ -52,6 +52,7 @@ public sealed class ExampleMachineMod : ICuoMod
 	public void Bind(IModContext context)
 	{
 		_context = context;
+		SampleCatalogues.Register(context, "Localization.Machine");
 
 		context.Packets.Register(new ModPacket(UsePacket, ModPacketSender.GuestOnly, ModPacketDelivery.HostOnly,
 			new ModPacketHandler(ModPacketStage.Validate, ctx =>
@@ -123,18 +124,18 @@ public sealed class ExampleMachineMod : ICuoMod
 		if (!int.TryParse(ctx.Arguments.Count > 0 ? ctx.Arguments[0] : string.Empty, out var delta)
 			|| delta is < 1 or > MaxStep)
 		{
-			return ConsoleAnswer.Refused($"usage: /machineuse <1-{MaxStep}>");
+			return ConsoleAnswer.Refused($"usage: /machineuse <1-{MaxStep}>", "cuo.example.machine.invalid", MaxStep.ToString());
 		}
 
 		if (ctx.Session.IsHost)
 		{
 			// The declaration is the reason, not a hand-written check: a use is a
 			// member's report, so the host's own copy may not start it.
-			return ConsoleAnswer.Refused($"{UsePacket} is a member's report — run this on a guest.");
+			return ConsoleAnswer.Refused("Only a guest can report a machine use.", "cuo.example.machine.guestOnly");
 		}
 
 		return _context!.Packets.SendToHost(UsePacket, ModValue.Integer(delta))
-			? ConsoleAnswer.Ok($"machine use {delta} reported to the host (local charge {_charge}).")
-			: ConsoleAnswer.Refused("the use was refused locally — see the log");
+			? ConsoleAnswer.Ok($"Reported {delta} to the host (local charge {_charge}).", "cuo.example.machine.sent", delta.ToString(), _charge.ToString())
+			: ConsoleAnswer.Refused("Could not report the use. See the log.", "cuo.example.machine.refused");
 	}
 }

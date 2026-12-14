@@ -1,0 +1,8 @@
+{
+  "cuo.example.machine.cmd.machineuse.desc": "Report a charge increase to the host from a guest.",
+  "cuo.example.machine.cmd.machineuse.usage": "/machineuse <1-10>",
+  "cuo.example.machine.invalid": "Enter a charge increase from 1 to {0}.",
+  "cuo.example.machine.guestOnly": "Only a guest can report a machine use.",
+  "cuo.example.machine.sent": "Reported an increase of {0} to the host. Local charge is {1}.",
+  "cuo.example.machine.refused": "Could not report the use. See the log."
+}

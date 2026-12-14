@@ -73,7 +73,7 @@ internal static class SoundPlayPatch
 			return false; // deferred until the start gate releases
 		}
 
-		if (!CallContext.IsWithin(CallContext.Origin.RemoteApply))
+		if (!CallContext.IsWithin(CallContext.Origin.RemoteApply) || IsOwnerPairSound(clip))
 		{
 			var origin = CallContext.Current switch
 			{
@@ -98,6 +98,7 @@ internal static class SoundPlayPatch
 				CallContext.Origin.CharacterMedicalUse => CharacterSoundPolicy.Origin.Medical,
 				CallContext.Origin.CharacterWorldDrink => CharacterSoundPolicy.Origin.WorldDrink,
 				CallContext.Origin.CharacterInventoryGesture => CharacterSoundPolicy.Origin.InventoryGesture,
+				CallContext.Origin.RemoteIntentApply => CharacterSoundPolicy.Origin.InventoryGesture,
 				CallContext.Origin.CharacterBodySound => CharacterSoundPolicy.Origin.BodySound,
 				CallContext.Origin.InternalReorder => CharacterSoundPolicy.Origin.InventoryGesture,
 				CallContext.Origin.Craft => CharacterSoundPolicy.Origin.InventoryGesture,
@@ -112,6 +113,11 @@ internal static class SoundPlayPatch
 
 		return true;
 	}
+
+	// The receiving body plays the original cue when it commits the pair. A sound replay
+	// enters RemoteApply alone, and nested placement and reorder sounds keep their own scope.
+	internal static bool IsOwnerPairSound(string clip) =>
+		CallContext.Current == CallContext.Origin.RemoteIntentApply && clip is "waterpour" or "combine";
 
 	private static void Postfix() => SoundCaptureContext.ClearSkipAudioClipCapture();
 }

@@ -16,6 +16,8 @@ internal sealed class RemoteLiquidCase : AcceptanceCase
 		var guest = context.Session.MemberUrl;
 		var hostId = Text(await context.Session.ActionAsync(host, "state", cancellationToken).ConfigureAwait(false), "steamId");
 		var guestId = await context.Session.SingleMemberIdAsync(cancellationToken).ConfigureAwait(false) ?? throw new AssertionException("missing guest");
+		context.UseMember(guestId);
+		var soundErrors = new List<string>();
 		context.Note(await context.Session.BringTheMemberBesideTheHostAsync(Name, cancellationToken,
 			allowCloseWithoutSight: false, requireMemberSight: true).ConfigureAwait(false));
 		var original = Text(await ReadAsync(host, "host-rules-read", cancellationToken).ConfigureAwait(false), "remoteBackpackAccess");
@@ -25,6 +27,7 @@ internal sealed class RemoteLiquidCase : AcceptanceCase
 			await RuleAsync("allow", cancellationToken).ConfigureAwait(false);
 			await PourAsync(host, guest, hostId, guestId, "host").ConfigureAwait(false);
 			await PourAsync(guest, host, guestId, hostId, "guest").ConfigureAwait(false);
+			Require(soundErrors.Count == 0, string.Join(", ", soundErrors));
 		}
 		finally
 		{
@@ -40,6 +43,7 @@ internal sealed class RemoteLiquidCase : AcceptanceCase
 
 			async Task CloseAsync(string url)
 			{
+				await SoundAsync(url, "stop", cleanup.Token).ConfigureAwait(false);
 				await GestureAsync(url, "close", cleanup.Token).ConfigureAwait(false);
 				await ReadAsync(url, "virtual-input", cleanup.Token, ("mode", "uninstall"), ("x", "0"), ("y", "0"), ("button", "0")).ConfigureAwait(false);
 			}
@@ -60,12 +64,22 @@ internal sealed class RemoteLiquidCase : AcceptanceCase
 			await ReadAsync(viewer, "virtual-input", token, ("mode", "move"), ("x", Text(pair[0], "x")), ("y", Text(pair[0], "y")), ("button", "0")).ConfigureAwait(false);
 			await Task.WhenAll(KeyAsync(viewer, "expanddesc", false), KeyAsync(owner, "expanddesc", true)).ConfigureAwait(false);
 			await CheckAsync("before", 0).ConfigureAwait(false);
+			await ResetSoundsAsync().ConfigureAwait(false);
 			await GestureAsync(viewer, "open", token).ConfigureAwait(false);
 			await ReleaseAsync("cancel").ConfigureAwait(false);
 			await CheckAsync("picker", 0, 0.5f).ConfigureAwait(false);
 			await KeyAsync(viewer, "iteminteract", true).ConfigureAwait(false);
 			await CheckAsync("cancelled", 0).ConfigureAwait(false);
 			await KeyAsync(viewer, "iteminteract", false).ConfigureAwait(false);
+			await ReleaseAsync("revoke").ConfigureAwait(false);
+			await BottleAsync(viewer, "half").ConfigureAwait(false);
+			await CheckAsync("waiting for permission change", 0, 0.25f).ConfigureAwait(false);
+			await RuleAsync("deny", token).ConfigureAwait(false);
+			await CheckAsync("revoked", 0).ConfigureAwait(false);
+			await UntilAsync(() => GestureAsync(viewer, "list", token), s => !s.GetProperty("viewOpen").GetBoolean(), "backpack stayed open", token).ConfigureAwait(false);
+			await CheckSoundsAsync("cancelled and revoked", 0).ConfigureAwait(false);
+			await RuleAsync("allow", token).ConfigureAwait(false);
+			await GestureAsync(viewer, "open", token).ConfigureAwait(false);
 			await ReleaseAsync("manual").ConfigureAwait(false);
 			await BottleAsync(viewer, "half").ConfigureAwait(false);
 			await CheckAsync("half selected", 0, 0.25f).ConfigureAwait(false);
@@ -76,6 +90,32 @@ internal sealed class RemoteLiquidCase : AcceptanceCase
 			await CheckAsync("full", 0.5f).ConfigureAwait(false);
 			await KeyAsync(viewer, "expanddesc", false).ConfigureAwait(false);
 			await GestureAsync(viewer, "close", token).ConfigureAwait(false);
+			await CheckSoundsAsync("manual and quick", 2).ConfigureAwait(false);
+			if (viewer == guest)
+			{
+				await ResetSoundsAsync().ConfigureAwait(false);
+				await context.RejoinMemberAsync(token).ConfigureAwait(false);
+				fromId = context.MemberId;
+				await CheckAsync("rejoined", 0.5f).ConfigureAwait(false);
+				await CheckSoundsAsync("rejoined", 0).ConfigureAwait(false);
+			}
+
+			Task ResetSoundsAsync() => Task.WhenAll(SoundAsync(viewer, "start", token), SoundAsync(owner, "start", token));
+
+			async Task CheckSoundsAsync(string step, int count)
+			{
+				var sounds = await Task.WhenAll(SoundAsync(viewer, "read", token), SoundAsync(owner, "read", token)).ConfigureAwait(false);
+				for (var i = 0; i < sounds.Length; i++)
+				{
+					var label = role + " " + step + (i == 0 ? " operator sound" : " receiver sound");
+					context.Read(label, sounds[i]);
+					var actual = Text(sounds[i], "line").Split('@').Length - 1;
+					if (actual != count)
+					{
+						soundErrors.Add($"{label} heard {actual}, expected {count}");
+					}
+				}
+			}
 
 			async Task ClearAsync(string url)
 			{
@@ -129,10 +169,16 @@ internal sealed class RemoteLiquidCase : AcceptanceCase
 
 				bool Bottle(JsonElement item, string holder, bool held, float water, float milk) => Text(item, "kind") == "Carried"
 					&& Text(item, "owner") == holder && item.GetProperty("held").GetBoolean() == held && Near(item, "water", water) && Near(item, "milk", milk)
-					&& (!held || (Near(item, "liveWater", water) && Near(item, "liveMilk", milk) && Near(item, "total", water + milk)));
+					&& Math.Abs(Number(item, "fill") - water - milk) < 0.001f
+					&& (!held || (Near(item, "liveWater", water) && Near(item, "liveMilk", milk) && Near(item, "total", water + milk)
+						&& Math.Abs(Number(item, "liveFill") - water - milk) < 0.001f
+						&& Math.Abs(Number(item, "weight") - 0.1f - (Number(item, "fullWeight") - 0.1f) * (water + milk)) < 0.001f));
 				bool Near(JsonElement row, string key, float ratio) => Math.Abs(Number(row, key) - capacity * ratio) < 0.01f;
 			}
 		}
+
+		Task<JsonElement> SoundAsync(string url, string mode, CancellationToken token) =>
+			ReadAsync(url, "sound-log", token, ("mode", mode), ("match", "waterpour"));
 
 		async Task RuleAsync(string value, CancellationToken token)
 		{

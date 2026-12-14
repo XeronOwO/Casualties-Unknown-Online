@@ -809,6 +809,33 @@ internal sealed class CaseContext(Options options, string outputDirectory, Drive
 	/// <summary>Takes the member the host currently reports (a restart gives it a new session id).</summary>
 	public void UseMember(string memberId) => _memberId = memberId;
 
+	public async Task RejoinMemberAsync(CancellationToken token)
+	{
+		var before = await Session.ReadCaseWorldAsync(token).ConfigureAwait(false);
+		if (before.RunId == 0 || before.MemberId != MemberId)
+		{
+			throw new AssertionException("the original pair left the run");
+		}
+
+		await Session.LeaveMemberSessionAndWorldAsync(token).ConfigureAwait(false);
+		var remaining = await Session.WaitForMemberRemovedAsync(MemberId, token).ConfigureAwait(false);
+		if (remaining is not { Length: 0 })
+		{
+			throw new AssertionException("the host did not see the member leave");
+		}
+
+		Note(await Session.EnsureMemberAsync(token).ConfigureAwait(false));
+		await WaitForMemberBodyAsync(token).ConfigureAwait(false);
+		var after = await Session.ReadCaseWorldAsync(token).ConfigureAwait(false);
+		if (before.RunId != after.RunId)
+		{
+			throw new AssertionException("the host changed runs during rejoin");
+		}
+
+		UseMember(after.MemberId ?? throw new AssertionException("missing guest after rejoin"));
+		Note($"run {after.RunId} rejoined by {MemberId}");
+	}
+
 	public async Task<DriverClient> MemberAsync(CancellationToken cancellationToken)
 	{
 		if (_member is null)

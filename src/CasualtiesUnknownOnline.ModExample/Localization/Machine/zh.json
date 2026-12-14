@@ -1,0 +1,8 @@
+{
+  "cuo.example.machine.cmd.machineuse.desc": "客机向房主报告示例机器增加的电量。",
+  "cuo.example.machine.cmd.machineuse.usage": "/machineuse <1-10>",
+  "cuo.example.machine.invalid": "增加的电量必须在 1 到 {0} 之间。",
+  "cuo.example.machine.guestOnly": "只有客机可以报告示例机器的使用情况。",
+  "cuo.example.machine.sent": "已向房主报告电量增加 {0}，本地电量为 {1}。",
+  "cuo.example.machine.refused": "未能向房主报告使用情况，请查看日志。"
+}

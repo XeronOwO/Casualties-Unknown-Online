@@ -1,6 +1,6 @@
 // recipe: console-registry
 // args: none
-// returns: ok, commands, lines, names, language, description, help, expectedRefusal, nbt, canGive
+// returns: ok, commands, lines, names, language, description, help, expectedRefusal, nbt, canGive, examples
 // Check the permission-filtered service used by the overlay, including an actual item-state completion.
 ((System.Func<string>)(() => {
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
@@ -9,6 +9,15 @@
 	var locale = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Localization.ILocalizationService)) as CasualtiesUnknownOnline.Runtime.Localization.ILocalizationService;
 	var names = new System.Collections.Generic.List<string>();
 	foreach (var command in source.Commands) names.Add(command.Name);
+	var examples = new System.Collections.Generic.List<string>();
+	foreach (var name in new string[] { "examplehost", "exampleecho", "exampleweight", "exampledress", "machineuse" }) {
+		if (!names.Contains(name)) continue;
+		var key = (name == "machineuse" ? "cuo.example.machine" : "cuo.example") + ".cmd." + name + ".desc";
+		var text = locale.T(key);
+		foreach (var suggestion in source.Suggest("/" + name)) {
+			if (suggestion.Text == name && suggestion.Description == text && text != key && !string.IsNullOrEmpty(text)) examples.Add(text);
+		}
+	}
 	var description = "";
 	foreach (var suggestion in source.Suggest("/hel")) {
 		if (suggestion.Text == "help") description = suggestion.Description;
@@ -20,5 +29,5 @@
 	return System.Text.Json.JsonSerializer.Serialize(new {
 		ok = true, commands = names.Count, lines = console.Lines.Count, names = string.Join(",", names), language = locale.Language,
 		description, help = locale.T("console.cmd.help.desc"), expectedRefusal = locale.Format("console.command.unknown", "zzz-not-a-command"),
-		nbt, canGive = names.Contains("give") });
+		nbt, canGive = names.Contains("give"), examples });
 }))()

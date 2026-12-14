@@ -7,9 +7,9 @@ using Steamworks;
 namespace CasualtiesUnknownOnline.Runtime.Steam;
 
 /// <summary>
-/// Owns the Steam client API lifecycle for CUO. The game itself has no Steam
-/// integration (verified by reversing Assembly-CSharp: no SteamAPI usage), so
-/// CUO is the sole initializer — no duplicate-init conflicts to worry about.
+/// Owns CUO's Steamworks binding. The game's SteamManager also initializes Steam
+/// for achievements. SteamCallbackPumpPatch gives CUO the shared callback queue
+/// while its dispatcher is initialized.
 /// </summary>
 /// <remarks>
 /// Steam APIs are encapsulated here; consumers only see <see cref="ulong"/>

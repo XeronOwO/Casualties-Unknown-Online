@@ -5,6 +5,7 @@ using BepInEx.Configuration;
 using BepInEx.Logging;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime;
+using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Diagnostics;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Localization;
@@ -66,11 +67,12 @@ internal sealed class PluginHost : MonoBehaviour
 	/// <summary>The BepInEx entry hands its logger and config in before anything else runs.</summary>
 	internal void Initialize(ManualLogSource logger, ConfigFile config)
 	{
-		_config = config;
 		NativeLibraryPreloader.Preload(logger);
 
 		try
 		{
+			_config = ClientConfiguration.Open(config, Environment.GetEnvironmentVariable("CUO_CONFIG_ROOT"));
+			var configRoot = Path.GetDirectoryName(_config.ConfigFilePath)!;
 			// DI owns construction; BepInEx/Unity own the lifecycle. The host
 			// forwards lifecycle notifications into ICuoService (architecture.md 5.5).
 			// The Game Adapter registers itself last so it resolves last (it binds
@@ -79,11 +81,8 @@ internal sealed class PluginHost : MonoBehaviour
 				Logger,
 				Path.Combine(Paths.BepInExRootPath, "logs"),
 				legacyLogPath: Path.Combine(Paths.BepInExRootPath, "CUO.log"),
-				// The host's per-mod state saves persist under BepInEx/config;
-				modStateFile: Path.Combine(Paths.ConfigPath, "CasualtiesUnknownOnline.mod-state.bin"),
-				// The host's ban list persists in the same config directory;
-				// it is written only by the host's HostBanService.
-				hostBanFile: Path.Combine(Paths.ConfigPath, "CasualtiesUnknownOnline.host-bans.bin"),
+				modStateFile: Path.Combine(configRoot, "CasualtiesUnknownOnline.mod-state.bin"),
+				hostBanFile: Path.Combine(configRoot, "CasualtiesUnknownOnline.host-bans.bin"),
 				// The CUO world archive lives under the game's persistent-data root,
 				// never in the install folder and never in save.sv (decisions 164/165).
 				// An acceptance batch points CUO_SAVE_ROOT at its own directory: test worlds

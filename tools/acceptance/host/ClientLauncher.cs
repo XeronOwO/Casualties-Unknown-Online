@@ -350,6 +350,11 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 	private void StartDetached(ProcessStartInfo start, string name, bool desktop = false)
 	{
 		DetachStandardHandles();
+		// Each child inherits its own profile. A relaunch of the same role keeps its identity and settings.
+		var profiles = _options.SaveRoot is { Length: > 0 } root
+			? Path.TrimEndingDirectorySeparator(Path.GetFullPath(root)) + ".config"
+			: Path.Combine(Path.GetFullPath(_options.OutDir), "config");
+		Environment.SetEnvironmentVariable("CUO_CONFIG_ROOT", Path.Combine(profiles, name));
 		var commandLine = "\"" + start.FileName + "\"" + (string.IsNullOrWhiteSpace(start.Arguments) ? string.Empty : " " + start.Arguments);
 		// An empty current directory is not "leave it alone": `CreateProcess` refuses the whole call with
 		// ERROR_INVALID_NAME (123). The boxed client passes no working directory, which is how its start failed.

@@ -16,6 +16,35 @@ namespace CasualtiesUnknownOnline.Tests.Configuration;
 public sealed class ConfigurationProfileStoreTests
 {
 	[Fact]
+	public void SeparateClientProfiles_SeedOnceAndKeepChangesOutOfTheInstall()
+	{
+		var root = CreateRoot();
+		try
+		{
+			var installed = CreateConfig(root);
+			installed.Bind("IpDirect", "ClientIdentity", "initial", "identity");
+			installed.Bind("UI", "Language", "zh", "lang");
+			installed.Save();
+			var original = File.ReadAllBytes(installed.ConfigFilePath);
+			Assert.Same(installed, ClientConfiguration.Open(installed, null));
+			var host = Path.Combine(root, "host");
+			var config = ClientConfiguration.Open(installed, host);
+			Assert.Equal("initial", config.Bind("IpDirect", "ClientIdentity", "", "identity").Value);
+			config.Bind("UI", "Language", "", "lang").Value = "en";
+			config.Save();
+			var restarted = ClientConfiguration.Open(installed, host);
+			var guest = ClientConfiguration.Open(installed, Path.Combine(root, "guest"));
+			Assert.Equal("en", restarted.Bind("UI", "Language", "", "lang").Value);
+			Assert.Equal("zh", guest.Bind("UI", "Language", "", "lang").Value);
+			Assert.Equal(original, File.ReadAllBytes(installed.ConfigFilePath));
+		}
+		finally
+		{
+			Cleanup(root);
+		}
+	}
+
+	[Fact]
 	public void SaveCurrent_ThenApply_RestoresAllBoundEntries()
 	{
 		var root = CreateRoot();

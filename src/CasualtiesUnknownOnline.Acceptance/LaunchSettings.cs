@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CasualtiesUnknownOnline.Acceptance;
 
-/// <summary>Applies the acceptance display and audio profile inside the launched process.</summary>
+/// <summary>Applies a temporary display and audio profile and suppresses writes to the player's Steam achievements.</summary>
 internal static class LaunchSettings
 {
 	private static int _width;
@@ -26,11 +26,13 @@ internal static class LaunchSettings
 		AudioListener.volume = 0;
 		harmony.Patch(AccessTools.Method(typeof(Settings), nameof(Settings.SaveSettings)),
 			prefix: new HarmonyMethod(typeof(LaunchSettings), nameof(SkipSave)));
+		harmony.Patch(AccessTools.Method(typeof(SteamManager), nameof(SteamManager.TryUnlockAchievement)),
+			prefix: new HarmonyMethod(typeof(LaunchSettings), nameof(SkipSave)));
 		harmony.Patch(AccessTools.Method(typeof(Settings), nameof(Settings.DefaultSettings)),
 			postfix: new HarmonyMethod(typeof(LaunchSettings), nameof(OverrideDefaults)));
 		harmony.Patch(AccessTools.Method(typeof(Settings), nameof(Settings.ApplyAll)),
 			prefix: new HarmonyMethod(typeof(LaunchSettings), nameof(OverrideLoadedSettings)));
-		log($"[Acceptance] windowed launch profile installed, output volume={AudioListener.volume.ToString(CultureInfo.InvariantCulture)}.");
+		log($"[Acceptance] windowed launch profile installed, output volume={AudioListener.volume.ToString(CultureInfo.InvariantCulture)}, settings and achievement writes disabled.");
 	}
 
 	private static int ReadDimension(string[] args, string name)

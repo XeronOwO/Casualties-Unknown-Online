@@ -143,19 +143,19 @@ the sandbox's CUO folder with a `.disabled` suffix. Check other sandbox shadows 
 One session serves the whole batch: the plan's setups run in order, and each ticket's evidence is
 collected while its scenario is up.
 
-- The **host** runs from the desktop install or an explicitly selected sandbox. The launcher starts
-  the game directly. Core and full selections drive IP direct.
+- The **host** runs on desktop or in the selected sandbox. Core and full selections drive IP direct.
+- The launcher seeds a separate CUO configuration per role under `saves.config` beside the suite's
+  `saves` directory. A relaunch reuses that role's copy. Command history, profiles, mod state and bans
+  stay with the copy. `-cuo-acceptance` suppresses native settings saves and achievement unlocks.
+  The desktop watcher restores Unity display, locale and native progress values after the process exits.
 - The **guest** runs in the Sandboxie sandbox named by `sandbox-guest-root`, started after the deploy.
-- The **third client**, when the `sandbox-alt` capability is present, runs in the alternate Sandboxie
-  sandbox and joins the same lobby through the same Online UI; it supplies the third-peer view and is
-  driven through `hotrepl-alt-url`. When the capability is absent, every third-peer row is `blocked`,
-  never guessed from the two participant views.
+- The **third client** uses `sandbox-alt` and `hotrepl-alt-url` to join the same lobby through Online UI.
+  Mark third-peer cases `blocked` when this client is unavailable.
 - Both connect through the game's own Online UI. A Steam interoperability check is opt-in and needs
   two signed-in Steam accounts that own the game. See the [handover check](../backlog/done/1.0-transport-handover-identity.md#opt-in-steam-verification).
-  To start both clients, use `dotnet run --project tools/acceptance/host -- launch` (the port of the
-  deleted `launch-clients.ps1`): it reuses a client whose driver endpoint already answers (never starts a
-  second), leaves existing Steam clients alone, syncs the desktop plug-in into a box before launch
-  and waits once for every endpoint.
+  `dotnet run --project tools/acceptance/host -- launch` reuses responding acceptance clients, leaves Steam
+  running, syncs the desktop plug-in to each box before launch and waits for every endpoint.
+  Run `host-crash-restart` separately without `--owned` so the suite can relaunch the host after its planned exit.
   Every machine value is a parameter; a value left out comes from the gitignored local facts file, and a
   value in neither place is a named error. `--only host|guest|alt` narrows the run; `--restart` replaces
   the named clients instead of reusing them.

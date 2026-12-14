@@ -62,7 +62,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.RecursiveCrafting.Core/Crafting` | 8 | read |
 | `CasualtiesUnknownOnline.Runtime` | 3 | read |
 | `CasualtiesUnknownOnline.Runtime/Composition` | 12 | read |
-| `CasualtiesUnknownOnline.Runtime/Configuration` | 17 | read |
+| `CasualtiesUnknownOnline.Runtime/Configuration` | 18 | read |
 | `CasualtiesUnknownOnline.Runtime/Data` | 20 | read |
 | `CasualtiesUnknownOnline.Runtime/Diagnostics` | 3 | read |
 | `CasualtiesUnknownOnline.Runtime/GameAdapter` | 58 | read |
@@ -104,7 +104,7 @@ cannot drift away from the tree.
    the code does not do, record the verdict in `code.md` (`page-wrong`, `code-drift` or `needs-decision`).
 3. Record the block's findings as `code.md` rows naming the block, and set the block's status here.
 
-Progress: **all 76 blocks read, 2,305 production files in scope**, with the findings in `code.md`. A second pass (every block
+Progress: **all 76 blocks read, 2,306 production files in scope**, with the findings in `code.md`. A second pass (every block
 `swept`: each behaviour it holds traced to a page or a ticket) is the next stage, and the native audit (`native.md`) runs
 beside it once the user opens that scope.
 

@@ -6,14 +6,15 @@ using Microsoft.Win32;
 
 namespace CasualtiesUnknownOnline.AcceptanceHost;
 
-/// <summary>Restores Unity's native display preferences after the desktop acceptance process exits.</summary>
+/// <summary>Restores display, language and game progress after the desktop acceptance process exits.</summary>
 internal static class DesktopDisplayPreferences
 {
 	private const string WatchCommand = "watch-desktop-display";
 	private static readonly string Journal = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
 		"CasualtiesUnknownOnline", "Acceptance", "desktop-display.json");
 
-	private sealed record Receipt(int Pid, long Started, string RegistryPath, Dictionary<string, int> Preferences);
+	private sealed record Receipt(int Pid, long Started, string RegistryPath, Dictionary<string, int> Preferences,
+		Dictionary<string, byte[]> Languages);
 
 	internal static Process StartWatcher(string gameDir, Process game)
 	{
@@ -40,7 +41,8 @@ internal static class DesktopDisplayPreferences
 			var path = $@"Software\{identity[0]}\{identity[1]}";
 			using var key = Registry.CurrentUser.OpenSubKey(path);
 			var receipt = new Receipt(game.Id, game.StartTime.ToFileTimeUtc(), path,
-				DisplayValues(key).ToDictionary(name => name, name => (int)key!.GetValue(name)!));
+				IntegerValues(key).ToDictionary(name => name, name => (int)key!.GetValue(name)!),
+				Languages(key).ToDictionary(name => name, name => (byte[])key!.GetValue(name)!));
 			Directory.CreateDirectory(Path.GetDirectoryName(Journal)!);
 			var pending = Journal + ".pending";
 			File.WriteAllText(pending, JsonSerializer.Serialize(receipt));
@@ -86,27 +88,51 @@ internal static class DesktopDisplayPreferences
 		? JsonSerializer.Deserialize<Receipt>(File.ReadAllText(Journal)) ?? throw new InvalidDataException("The desktop display journal is empty.")
 		: null;
 
-	private static IEnumerable<string> DisplayValues(RegistryKey? key) => key is null ? [] : key.GetValueNames().Where(name =>
-		(name.StartsWith("Screenmanager ", StringComparison.OrdinalIgnoreCase) || name.StartsWith("UnitySelectMonitor_", StringComparison.OrdinalIgnoreCase))
-		&& key.GetValueKind(name) == RegistryValueKind.DWord);
+	// Unity appends _h<hash> to PlayerPrefs names. Other mods share this registry key.
+	private static IEnumerable<string> IntegerValues(RegistryKey? key) => key is null ? [] : key.GetValueNames().Where(name =>
+		key.GetValueKind(name) == RegistryValueKind.DWord && (name.StartsWith("Screenmanager ", StringComparison.OrdinalIgnoreCase)
+			|| name.StartsWith("UnitySelectMonitor_", StringComparison.OrdinalIgnoreCase) || IsProgress(name)));
+
+	private static bool IsProgress(string name)
+	{
+		var hash = name.LastIndexOf("_h", StringComparison.Ordinal);
+		if (hash < 1 || !uint.TryParse(name.AsSpan(hash + 2), NumberStyles.None, CultureInfo.InvariantCulture, out _))
+		{
+			return false;
+		}
+		var id = name[..hash];
+		return id is "lastchar" or "deathcount" or "deepestlayer" or "didbasiccourse" or "tutorial" or "didbiopod"
+			or "didescape" or "didmerc" or "pdaIndex" or "pdaSeed" || Indexed("wonchar") || Indexed("tutcomplete");
+
+		bool Indexed(string prefix) => id.StartsWith(prefix, StringComparison.Ordinal)
+			&& uint.TryParse(id.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out _);
+	}
+
+	private static IEnumerable<string> Languages(RegistryKey? key) => key is null ? [] : key.GetValueNames().Where(name =>
+		name.StartsWith("locale_h", StringComparison.Ordinal) && uint.TryParse(name.AsSpan("locale_h".Length), NumberStyles.None,
+			CultureInfo.InvariantCulture, out _) && key.GetValueKind(name) == RegistryValueKind.Binary);
 
 	private static void Restore(Receipt receipt)
 	{
 		using var key = Registry.CurrentUser.OpenSubKey(receipt.RegistryPath, writable: true);
 		if (key is not null)
 		{
-			foreach (var name in DisplayValues(key).Where(name => !receipt.Preferences.ContainsKey(name)))
+			foreach (var name in IntegerValues(key).Except(receipt.Preferences.Keys).Concat(Languages(key).Except(receipt.Languages.Keys)))
 			{
 				key.DeleteValue(name, throwOnMissingValue: false);
 			}
 		}
 
-		if (receipt.Preferences.Count != 0)
+		if (receipt.Preferences.Count != 0 || receipt.Languages.Count != 0)
 		{
 			using var writable = key is null ? Registry.CurrentUser.CreateSubKey(receipt.RegistryPath) : null;
 			foreach (var (name, value) in receipt.Preferences)
 			{
 				(key ?? writable!).SetValue(name, value, RegistryValueKind.DWord);
+			}
+			foreach (var (name, value) in receipt.Languages)
+			{
+				(key ?? writable!).SetValue(name, value, RegistryValueKind.Binary);
 			}
 		}
 

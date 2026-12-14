@@ -6,8 +6,19 @@ Cited from the 1.0 decompile (`reversing/release-1.0/Assembly-CSharp/`).
 
 `FluidManager` owns the world's liquid cells: a simulation range around the player (`FluidManager.cs:27`, `:68`), a fill
 per cell (`StartFill(pos, fill, max)`, `:130`), emptying (`:176`) and swapping two cells (`:188`). Liquids are stored as
-a byte fill level per cell, not as objects; the renderer draws the cells. A fluid's effect on a body is applied where the
+a byte identifying the liquid in each cell. The renderer draws the cells. A fluid's effect on a body is applied where the
 body stands in it (`LiquidAffect.cs`).
+
+On game `27388784`, `FluidManager.cs:288-334,476-487` uses 0 for an empty cell. Drinking consumes
+groundwater (1), lumalgae (2), sap (4), dirty water (5) and red sludge (7). Oil (3) and magma (6)
+remain in place. CUO reports a drink only when a nonempty cell becomes empty. The receiver checks
+the liquid type before clearing that cell. Registered tiles start at 8 and honor `ConsumeOnDrink`.
+
+`coop-parity-20261215-y` used CUO `0.1.0+c50131312f0416743728483814e337c042cc3e6a` on that build.
+After 27.8 s shared setup, `world-drink` passed in 4.1 s including 0.5 s setup, with zero warnings
+and errors on either client. At (8, 8) outside the simulation area, each operator consumed type 5
+once and the other client cleared it once. Empty and magma cells emitted no report. When the
+guest drank type 5 over the host's type 6, the host received one report and retained the magma.
 
 ## The liquid registry
 

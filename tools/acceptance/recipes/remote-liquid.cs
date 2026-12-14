@@ -39,10 +39,12 @@
 			var marker = adapter.GetType("CasualtiesUnknownOnline.GameAdapter.Character.RemoteInventoryItemId", true);
 			var field = marker.GetField("Id", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
 			foreach (var button in UnityEngine.Object.FindObjectsOfType<InvButton>()) {
-				if (button.refItem == null || button.itemImg == null || !button.itemImg.enabled) continue;
-				var identity = button.refItem.GetComponent(marker);
+				if (button.itemImg == null || !button.itemImg.enabled) continue;
+				var displayed = button.GetItem();
+				if (displayed == null) continue;
+				var identity = displayed.GetComponent(marker);
 				if (identity == null || (ulong)field.GetValue(identity) != source) continue;
-				shown = button.refItem;
+				shown = displayed;
 				break;
 			}
 		}

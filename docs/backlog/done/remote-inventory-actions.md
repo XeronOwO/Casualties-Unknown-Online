@@ -90,3 +90,13 @@ docked bag. The owner's star and swatch stayed unchanged. Empty slot, earmuffs a
 unavailable cue, played one denial and kept both inventories unchanged. Revoking access closed the bag and restored
 the viewer's wearable buttons while trade stayed open. Both clients confirmed shared credit 10, 20, 30 and 40
 after each operator sold a teammate's bandage and then their own.
+
+### Liquid amounts on hover
+
+`coop-parity-20261215-z` used game `27388784`, CUO `0.1.0+c50131312f0416743728483814e337c042cc3e6a`
+and 27.4 s shared setup. `remote-liquid` passed in 78.4 s including 22.8 s setup. Host and guest
+logged 28 and 17 warnings respectively and zero errors. Both players took turns viewing a bottle
+in the other's hand. Reading each active slot through `InvButton.GetItem()` and the native hover
+formatter gave `26/500mL Clean water (17mL), Milk (7mL)` on both clients. `PlayerCamera.cs:1270-1300`
+rounds the 25.7 mL total and floors the 17.9 and 7.8 mL components. Stored amounts stayed unchanged.
+The same run covered cancellation, revoked access, manual and Shift pours, and reconnect.

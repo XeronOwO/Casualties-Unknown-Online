@@ -222,6 +222,14 @@ Each accepted patch spends the material once and updates the patient's selected 
 The [remote repair record](../../backlog/done/1.0-remote-prosthetic-repair.md) verifies
 both operator roles, both sides of the material cutoff and either participant leaving.
 
+[`medical-peo`](../../../tests/CasualtiesUnknownOnline.AcceptanceSuite/Cases/MedicalPeoCase.cs) passed
+on game `27388784`, CUO `0.1.0+c50131312f0416743728483814e337c042cc3e6a` in `coop-parity-20261215-aa`.
+Shared setup took 2.3 s and the case took 30.3 s with no case setup. Host and guest logged 3 and 4
+warnings respectively and zero errors. Each operator dropped a titanium sheet on the teammate's
+wound chart and placed one native patch on a 20-hole PEO (`Item.cs:888-901`). Limb 3 went from
+70 to 75 muscle health in both directions. The host's 11.75% sheet reached the 1.9% remainder
+and disappeared. The guest's 12% sheet stayed in hand at 2.15%. Both replicas agreed on each item.
+
 ### Prosthesis after Continue
 
 On Debug `8bdad1345`, the host fitted a native peg on limb 3 and saved at muscle health 72.

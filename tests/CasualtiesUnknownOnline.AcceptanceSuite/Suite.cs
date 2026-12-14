@@ -1775,6 +1775,7 @@ internal static class CaseRegistry
 		// increments commit, and the member's own client runs the game's native Inject (fentanyl's
 		// Painkillers effect is the readable value).
 		new MedicalInjectionCase(),
+		new MedicalPeoCase(),
 		new MedicalBloodDrawCase(),
 			// The CPR controls read at the end: the operator's panel, both channels over a real
 			// operation, and the patient's own restart and oxygen. A run of presses costs a few seconds

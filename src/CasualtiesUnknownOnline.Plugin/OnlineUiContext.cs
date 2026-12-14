@@ -76,6 +76,8 @@ internal sealed class OnlineUiContext
 	/// <summary>The world-presence fact the Worlds page gates its armed restore on; null when the composition has no adapter.</summary>
 	internal IWorldPresenceQuery? WorldPresence;
 
+	internal float LowerLeftHudHeight;
+
 	/// <summary>The game's own pointer question: is a world item under the pointer (the press belongs to the game's pickup, not to CUO's menu)?</summary>
 	internal IWorldItemPointerQuery? WorldItemPointer;
 

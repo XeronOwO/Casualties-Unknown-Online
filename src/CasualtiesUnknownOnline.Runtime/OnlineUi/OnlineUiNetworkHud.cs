@@ -3,8 +3,7 @@ namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
 /// <summary>
 /// The network readout for one frame (ticket online-ui-art-and-controls-overhaul, S6): the live round-trip
 /// time and, when there is one to show, the latest session event. It is the one Online UI surface that is
-/// not attached to anything in the world — a readout in the canvas's top-left corner, where the game's own
-/// hand-held item is not.
+/// independent of world coordinates. It sits beside the launcher, clear of the native hand slot.
 ///
 /// <para>
 /// Both lines travel composed and with their colour, because both are the plugin's: the labels are

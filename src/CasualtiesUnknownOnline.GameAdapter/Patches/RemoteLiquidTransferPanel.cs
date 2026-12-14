@@ -1,4 +1,5 @@
 using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.GameAdapter.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using UnityEngine;
@@ -11,6 +12,62 @@ internal sealed class RemoteLiquidTransferPanel : MonoBehaviour
 	private RemoteDragIntent _intent;
 	private ulong _owner;
 	private bool _finished;
+
+	internal static bool OverlapsPicker(RectTransform label)
+	{
+		var picker = LiquidTransfer.instance;
+		return picker != null && picker.TryGetComponent<RemoteLiquidTransferPanel>(out var panel)
+			&& panel.PickerBounds(picker).Overlaps(NativeHudLayout.Bounds(label));
+	}
+
+	private Rect PickerBounds(LiquidTransfer picker)
+	{
+		var dial = NativeHudLayout.Bounds(picker.amountBar.rectTransform);
+		var amount = NativeHudLayout.Bounds(picker.amountText.rectTransform);
+		var radius = Mathf.Max(dial.width, dial.height) * 0.5f + 10f * PlayerCamera.uiScale;
+		var center = transform.position;
+		return Rect.MinMaxRect(center.x - radius, Mathf.Min(center.y - radius, amount.yMin), center.x + radius, center.y + radius);
+	}
+
+	// GlobalDark restores the pointer-relative position every Update. Move only the tooltip,
+	// leaving the native dial and the point it uses to calculate the selected amount in place.
+	private void LateUpdate()
+	{
+		var picker = LiquidTransfer.instance;
+		var ui = GlobalDark.main;
+		if (_finished || picker == null || picker.gameObject != gameObject || ui == null || !ui.tooltipRect.gameObject.activeInHierarchy)
+		{
+			return;
+		}
+
+		var name = NativeHudLayout.Bounds(ui.hoverNameBackground);
+		var description = NativeHudLayout.Bounds(ui.hoverDescriptionBackground);
+		var tip = Rect.MinMaxRect(Mathf.Min(name.xMin, description.xMin), Mathf.Min(name.yMin, description.yMin),
+			Mathf.Max(name.xMax, description.xMax), Mathf.Max(name.yMax, description.yMax));
+		var dial = PickerBounds(picker);
+		if (!dial.Overlaps(tip))
+		{
+			return;
+		}
+
+		var gap = 8f * PlayerCamera.uiScale;
+		var dx = ClearAxis(tip.xMin, tip.xMax, dial.xMin, dial.xMax, Screen.width, gap);
+		var dy = dx != 0 ? 0f : ClearAxis(tip.yMin, tip.yMax, dial.yMin, dial.yMax, Screen.height, gap);
+		ui.tooltipRect.position += new Vector3(dx, dy, 0f);
+	}
+
+	internal static float ClearAxis(float start, float end, float low, float high, float viewport, float gap)
+	{
+		var after = high + gap - start;
+		var before = low - gap - end;
+		var fitsBefore = start + before >= gap;
+		if (end + after <= viewport - gap && (!fitsBefore || after <= -before))
+		{
+			return after;
+		}
+
+		return fitsBefore ? before : 0f;
+	}
 
 	internal static void Capture(RemoteDragIntentCapture window, Item target, Item source)
 	{

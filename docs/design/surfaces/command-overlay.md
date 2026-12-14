@@ -46,6 +46,9 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
 
 - Two openers: `/` opens the overlay as a command line, Return opens it as plain chat with an empty field.
 - An empty Enter closes the overlay; a non-empty Enter submits the line.
+- Recent messages and the open prompt sit above the native health and crafting buttons. The adapter
+  measures the active controls in screen pixels, and the overlay converts that height into its own
+  logical units. With no controls visible, the bottom margin is the only inset.
 - Update and OnGUI share the IME composition state. On the frame when composition ends, committed
   characters enter the draft and the confirmation or cancellation key stays with the IME. The same
   rule keeps the active text field in a mod window focused during confirmation.

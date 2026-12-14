@@ -386,6 +386,7 @@ internal sealed class OnlineUiHost
 		Profiles = _profiles,
 		AnchorQuery = _anchorQuery,
 		WorldPresence = _worldPresence,
+		LowerLeftHudHeight = _surface?.LowerLeftHudHeight ?? 0f,
 		CapabilityQuery = _capabilityQuery,
 		WorldItemPointer = _worldItemPointer,
 		WorldLibrary = _worldLibrary,

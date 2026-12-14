@@ -149,7 +149,7 @@ capability report), `IWorldPresenceQuery`, `IStartGateState`, `IDragUseCueState`
 `ITraderRecruitRequest`, `INativeInputBlocker`, `IRemoteInventoryPresentation`,
 `IRemoteMedicalPresentation`, `ISpectatorControl`, `IPlayerAnchorQuery`, `IJoinFlowPresentation` (the
 direct-join intent), `ICarryPresentationPump` (the late-frame carry pin), `IOnlineUiNativeFactsQuery` (the
-Online UI's native-facts probe), `IOnlineUiSurface` (the Online UI's live surface), `ILocalBodyReset` (the
+Online UI's native-facts probe), `IOnlineUiSurface` (the live surface and native lower-left HUD height), `ILocalBodyReset` (the
 console's body heal) and `ILocalBodyKill` (the console's body kill) — so a consumer
 resolves the port whose capability it uses, a version adapter implements per capability, and a test double
 implements only the

@@ -103,7 +103,7 @@ internal sealed class CommandConsoleOverlay
 		try
 		{
 			GUI.matrix = previous * Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-			DrawScaled(ctx, Screen.height / scale - Margin);
+			DrawScaled(ctx, (Screen.height - ctx.LowerLeftHudHeight) / scale - Margin);
 		}
 		finally
 		{

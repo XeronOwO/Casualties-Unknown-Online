@@ -22,6 +22,9 @@ namespace CasualtiesUnknownOnline.Runtime.GameAdapter;
 /// </summary>
 public interface IOnlineUiSurface
 {
+	/// <summary>Height in screen pixels occupied by the native controls in the lower left.</summary>
+	float LowerLeftHudHeight { get; }
+
 	/// <summary>Shows one frame's state; a frame that cannot be shown yet is dropped, not queued.</summary>
 	void Push(OnlineUiFrame frame);
 

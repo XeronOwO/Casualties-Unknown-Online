@@ -18,8 +18,7 @@ internal static class OnlineUiWorldOverlayParts
 	internal static Vector2 Centre(float x, float y, float width, float height) =>
 		new(x + (width * 0.5f), y + (height * 0.5f));
 
-	/// <summary>The readout's own labels: anchored to the top-left corner of the canvas, left-aligned, and
-	/// never a raycast target — the overlay takes no input.</summary>
+	/// <summary>The network readout shares the launcher's right anchor and takes no input.</summary>
 	internal static TextMeshProUGUI CreateHudLabel(
 		string name,
 		Transform parent,
@@ -27,11 +26,9 @@ internal static class OnlineUiWorldOverlayParts
 		Vector2 anchoredPosition,
 		Vector2 size)
 	{
-		var label = CreateLabel(name, parent, typography, TextAlignmentOptions.MidlineLeft);
+		var label = CreateLabel(name, parent, typography, TextAlignmentOptions.MidlineRight);
 		var rect = (RectTransform)label.transform;
-		rect.anchorMin = new Vector2(0f, 1f);
-		rect.anchorMax = new Vector2(0f, 1f);
-		rect.pivot = new Vector2(0f, 1f);
+		rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.one;
 		rect.anchoredPosition = anchoredPosition;
 		rect.sizeDelta = size;
 		label.fontSize = typography.SizeOf(OnlineUiTextStyle.Muted);
@@ -40,9 +37,7 @@ internal static class OnlineUiWorldOverlayParts
 	}
 
 	/// <summary>
-	/// A bottom-centre label: the spectator's strip about the player they are watching. The HUD labels anchor to
-	/// the top-left because that is where the game's own readout sits; this one belongs on the bottom edge, so it
-	/// anchors and pivots there instead of reusing the top-left position.
+	/// The spectator strip sits at the bottom centre, clear of the native status icons.
 	/// </summary>
 	internal static TextMeshProUGUI CreateBottomLabel(
 		string name,

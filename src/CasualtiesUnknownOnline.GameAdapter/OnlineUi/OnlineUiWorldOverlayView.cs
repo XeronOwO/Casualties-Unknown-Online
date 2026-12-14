@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameAdapter.Patches;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using Microsoft.Extensions.Logging;
 using TMPro;
@@ -87,8 +88,7 @@ internal sealed class OnlineUiWorldOverlayView
 	/// <summary>The gap between the ping's mark and the pinger's name under it.</summary>
 	internal const float PingLabelOffsetY = 22f;
 
-	/// <summary>The network readout: the canvas's top-left corner, one line per row, with no background of
-	/// its own (the game shows the hand-held item there — the reason the IMGUI HUD drew text only).</summary>
+	/// <summary>The gap between the network readout and the launcher.</summary>
 	internal const float HudMargin = 8f;
 
 	internal const float HudRowHeight = 20f;
@@ -157,8 +157,10 @@ internal sealed class OnlineUiWorldOverlayView
 
 		OnlineUiControlFactory.ReadRowTemplate(root.transform, out var typography, out _, out _, out _);
 
-		var hud = OnlineUiWorldOverlayParts.CreateHudLabel("Network HUD", root.transform, typography, new Vector2(HudMargin, -HudMargin), new Vector2(HudWidth, HudRowHeight));
-		var status = OnlineUiWorldOverlayParts.CreateHudLabel("Session Status", root.transform, typography, new Vector2(HudMargin, -(HudMargin + HudRowHeight)), new Vector2(HudWidth, HudRowHeight));
+		const float right = OnlineUiLauncherView.RightMargin + OnlineUiLauncherView.Width + HudMargin;
+		const float top = OnlineUiLauncherView.TopMargin + (OnlineUiLauncherView.Height - HudRowHeight) / 2f;
+		var hud = OnlineUiWorldOverlayParts.CreateHudLabel("Network HUD", root.transform, typography, new Vector2(-right, -top), new Vector2(HudWidth, HudRowHeight));
+		var status = OnlineUiWorldOverlayParts.CreateHudLabel("Session Status", root.transform, typography, new Vector2(-right, -(top + HudRowHeight)), new Vector2(HudWidth, HudRowHeight));
 		status.gameObject.SetActive(false);
 		// The watched player's vitals while spectating: bottom-centre, clear of the game's own bottom-left icons.
 		var spectacle = OnlineUiWorldOverlayParts.CreateBottomLabel("Spectator Strip", root.transform, typography, HudMargin, new Vector2(SpectatorStripWidth, HudRowHeight));
@@ -537,7 +539,11 @@ internal sealed class OnlineUiWorldOverlayView
 
 		internal void PlaceGlyph(Vector2 centre, Vector2 size, Rect bounds) => Place(_glyph, centre, size, bounds);
 
-		internal void PlaceLabel(Vector2 centre, Vector2 size, Rect bounds) => Place(_label, centre, size, bounds);
+		internal void PlaceLabel(Vector2 centre, Vector2 size, Rect bounds)
+		{
+			Place(_label, centre, size, bounds);
+			_label.enabled = !RemoteLiquidTransferPanel.OverlapsPicker(_label.rectTransform);
+		}
 
 		/// <summary>A label's own box: the centre it is centered on, its size, and where that centre is in
 		/// the layer's local space (the bounds' Y grows UP, the geometry rules' Y grows down).</summary>

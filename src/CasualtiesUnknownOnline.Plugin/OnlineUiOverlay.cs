@@ -389,9 +389,7 @@ internal sealed class OnlineUiOverlay
 			return null;
 		}
 
-		// Minimal top-left readout: no background panel (the game shows the
-		// hand-held item there), only the live RTT plus the latest delayed
-		// session event. Full details are in the Online UI window.
+		// The readout beside the launcher shows live RTT and the latest delayed session event.
 		var rtt = ctx.Session.LastRttMs >= 0f ? $"{ctx.Session.LastRttMs:F0} ms" : ctx.T("common.pending");
 		var elapsed = Time.realtimeSinceStartup - _statusSetTime;
 		string? status = null;

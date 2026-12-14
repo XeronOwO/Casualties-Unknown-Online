@@ -391,6 +391,8 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 	/// </summary>
 	void IOnlineUiSurface.Push(OnlineUiFrame frame) => _onlineUiSurface.Push(frame);
 
+	float IOnlineUiSurface.LowerLeftHudHeight => NativeHudLayout.LowerLeftHeight();
+
 	bool IOnlineUiSurface.TryDequeueIntent(out OnlineUiIntent intent) => _onlineUiSurface.TryDequeueIntent(out intent);
 
 	// ---- Mod runtime boundaries (Phase 4 Mod API) ----

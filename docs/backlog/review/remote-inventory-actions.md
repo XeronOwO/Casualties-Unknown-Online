@@ -13,10 +13,18 @@ Shift transfers direct children in order through the receiving body's placement 
 ## Verification
 
 `RemoteLiquidTransferTests` cover the paired commit, stale answers, changing
-custody and invalid stacks. In two live clients, swap host and guest roles
-with opposite Shift states. Check that only the operator gets the picker,
-quick transfer respects available space, and cancel or losing access spends
-nothing. Check mixed liquids, a shared bag, a bottle on each body, weight, sound and reconnect.
+custody and invalid stacks. `coop-parity-20261214-g` on game `26666273`, CUO
+`0.1.0+4e7b6e383bf48547840332e0df6a981a0584e078`, used 34.1 s shared setup.
+`remote-liquid` passed in 15.0 s including 0.6 s setup. Host and guest logged 4/0 and 1/0
+warnings/errors. With one bottle on each body and opposite Shift states, both operators
+cancelled without spending, confirmed 125 mL and quick-poured the last 125 mL that fit.
+The receiver held 437.5 mL water and 62.5 mL milk at weight 1.25. The source retained
+187.5 mL water and 62.5 mL milk at weight 0.675. Each client's kernel matched the holders.
+Only the operator saw the picker. Frames `host-048` and `guest-055` showed the tooltip
+over the amount and a nameplate over the dial. The network readout and chat also overlapped
+the hand slot and health controls. Check the layout again with the same gesture.
+
+Check losing access during selection, both bottles in a shared bag, sound and reconnect.
 
 `CrossPlayerPairTests`, `CrossPlayerBatteryTests` and `ContainerChildTransferTests` cover both
 directions in simulation. In game, insert a starred cell, unload it with a tool and reinsert it.

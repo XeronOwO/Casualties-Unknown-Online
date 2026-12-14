@@ -2,6 +2,7 @@ using System;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Localization;
+using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
@@ -97,7 +98,10 @@ internal sealed class OnlineUiContext
 
 	internal Func<bool>? LeaveLobby;
 
-	internal bool IpDirectActive;
+	internal CuoNetworkRouter Network = null!;
+
+	// A join can complete between Update and the first IMGUI pass. Sample the transport as late as Session.Role.
+	internal bool IpDirectActive => Network.IsIpDirectActive;
 
 	internal IpDirectConfigEditor? IpConfig;
 

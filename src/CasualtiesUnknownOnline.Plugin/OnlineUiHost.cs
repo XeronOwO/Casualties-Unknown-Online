@@ -396,7 +396,7 @@ internal sealed class OnlineUiHost
 		IpConfig = _onlineUi.IpConfig,
 		ColorConfig = _onlineUi.ColorConfig,
 		ChangePlayerColor = _onlineUi.ChangePlayerColor,
-		IpDirectActive = _router.IsIpDirectActive,
+		Network = _router,
 		TakeItem = _onlineUi.TakeItem,
 		OpenRemoteBackpack = _onlineUi.OpenRemoteBackpack,
 		OpenRemoteMedical = _onlineUi.OpenRemoteMedical,

@@ -278,6 +278,13 @@ public sealed class OnlineUiSurfacePinTests
 	}
 
 	[Fact]
+	public void StatusReadsTheLiveTransportEvenWhenJoinFinishesBetweenUpdateAndDraw()
+	{
+		Assert.Contains("Network = _router,", Flatten(PluginSource("OnlineUiHost.cs")), StringComparison.Ordinal);
+		Assert.Contains("bool IpDirectActive => Network.IsIpDirectActive;", Flatten(PluginSource("OnlineUiContext.cs")), StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void TheImguiLauncherMatcher_FlagsTheRemovedDrawAndIgnoresAMention()
 	{
 		var theme = PluginSource("OnlineUiTheme.cs");

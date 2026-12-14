@@ -37,6 +37,37 @@ The following boxed runs used the same game build. Log pairs below count warning
 
 ## Arrival and recovery evidence
 
+### Guest landing after a host removal
+
+On game `27388784`, two boxed IP clients held the guest at the native modifier draw. The host destroyed
+one published item. Both kernels recorded its terminal state before the guest resumed. A probe at the
+return of `GeneratedItemReconcile.Apply` read the live object before the periodic snapshot could run.
+
+`coop-parity-20261215-ai` on `0.1.0+c5e8dd8bcb09f36fe6a157c6a9916bc49ce27ab5` failed that check.
+The guest landed 374 entries and removed the extra item `1657857376257` 57 ms later. The case took
+37.8 s with 0 s setup, inside a 41.7 s run with 2.6 s shared setup. Host and guest logged 257/0 and
+259/0 warnings/errors.
+
+`coop-parity-20261215-aj` on `0.1.0+ced926a3916424438abaded48935c3c8a60f8ecc` passed all five cases
+in 212.4 s with 27.0 s shared setup. Case totals include setup. The log columns count warnings/errors.
+
+| Case | Total / setup | Host | Guest | Observation |
+| --- | --- | --- | --- | --- |
+| `layer-arrival` | 111.0 / 34.5 s | 270/0 | 525/0 | Item `3096671420417` stayed absent at first landing. Both clients had 330 ground ids (`4F1F71275815A64B`) on arrival and rejoin. |
+| `world-fingerprint` | 3.1 / 0.6 s | 0/0 | 0/0 | Both clients read air at the mined cell and matched terrain. |
+| `machine-continue` | 56.8 / 19.5 s | 10/0 | 12/0 | Continue preserved 343 ground ids (`2003657DDE860AC6`) and battery `71406006336` in the second socket on both clients. |
+| `console-completion` | 5.7 / 0.6 s | 0/0 | 0/0 | Both Chinese clients completed the sort value and closed the selector. |
+| `sample-mod` | 6.5 / 0.6 s | 0/0 | 0/0 | Both clients showed the current session role in the mod panel. |
+
+The two `031` frames show the same native layer title. The description followed once after 6,013 and
+6,086 ms. At depth 2 the host cleared 358 items. The guest generated 358 and then 363 on rejoin. Both
+landed empty each time. Unity sprite tiling accounted for 256 host and 512 guest warnings. The guest
+logged two early battery corrections on Continue, before the socket was visible. The two final socket
+readings agree. The fixture exercises removal directly. Pickup, redrop and a new spawn while waiting
+are covered by `ItemSnapshotSimulationTests`.
+
+### Generation and modifier coverage
+
 `coop-parity-20261215-x` used two boxed IP clients, game `27388784` and CUO `0.1.0+a96937b08fa9d214d5c29131c444a6f9b4c8ce20`. Shared setup took 2.4 s. Each duration includes the indicated case setup. Log counts are warnings/errors for host and guest.
 
 | Case | Total / setup | Host | Guest | Observation |

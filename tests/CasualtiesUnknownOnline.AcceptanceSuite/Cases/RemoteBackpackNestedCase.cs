@@ -68,9 +68,8 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 					reading => Property(reading, "edge") is { ValueKind: JsonValueKind.Number } edge && edge.GetSingle() is >= 0.77f and <= 0.91f,
 					"the focused teammate did not settle near the top edge", cancellationToken).ConfigureAwait(false);
 				await ReadSelectionAsync(items.Outer, outerSlots, "edge outer", readOnly: false).ConfigureAwait(false);
-				var fitted = await ProbeAsync(viewer, "viewport", items, cancellationToken).ConfigureAwait(false);
-				Require(True(fitted, "contained") && Math.Abs(Property(fitted, "anchorY").GetSingle() - Property(fitted, "targetY").GetSingle()) < 12f,
-					"the native content is out of frame or the ring left its teammate: " + Raw(fitted));
+				var fitted = await AwaitAsync(() => ProbeAsync(viewer, "viewport", items, cancellationToken), TopEdgeReachable,
+					"the container or the radial slots left the viewport, or the ring moved farther than necessary", cancellationToken).ConfigureAwait(false);
 				context.Read(role + " top-edge viewport", fitted);
 				await ReadSelectionAsync(items.Inner, [], "edge inner", readOnly: false).ConfigureAwait(false);
 				await CloseViewAsync(viewer, items, cancellationToken).ConfigureAwait(false);
@@ -267,6 +266,22 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 	}
 
 	private sealed record Items(string Outer, string Inner, string Sibling);
+	internal static bool TopEdgeReachable(JsonElement? state)
+	{
+		if (!True(state, "contained") || Property(state, "edge").GetSingle() is < 0.77f or > 0.91f)
+		{
+			return false;
+		}
+
+		// InvButton.Overlaps accepts the outer 281 UI units. The pack keeps eight more units clear.
+		var scale = Property(state, "uiScale").GetSingle();
+		var height = Property(state, "height").GetSingle();
+		var y = Property(state, "anchorY").GetSingle();
+		var target = Property(state, "targetY").GetSingle();
+		var radius = 281f * scale;
+		var expected = Math.Min(target, Math.Max(height / 2f, height - 289f * scale));
+		return scale > 0 && y >= radius - 1f && y + radius <= height + 1f && Math.Abs(y - expected) < 2f;
+	}
 
 	private static bool HasNativeFixture(JsonElement? reading) => True(reading, "ok") && True(reading, "carried")
 		&& True(reading, "nested") && True(reading, "siblingInside") && True(reading, "conscious") && Text(reading, "innerCount") == "0";

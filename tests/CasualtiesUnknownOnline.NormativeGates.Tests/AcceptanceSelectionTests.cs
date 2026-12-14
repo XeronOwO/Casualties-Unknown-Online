@@ -9,6 +9,17 @@ namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 public sealed class AcceptanceSelectionTests
 {
 	[Theory]
+	[InlineData(527.33, true, true)]
+	[InlineData(605.85, true, false)]
+	[InlineData(360, true, false)]
+	[InlineData(527.33, false, false)]
+	public void RemotePackKeepsTheRingAndContainerReachable(double anchorY, bool contained, bool expected)
+	{
+		var frame = JsonSerializer.SerializeToElement(new { edge = 0.84145, height = 720, uiScale = 2d / 3, targetY = 605.85, anchorY, contained });
+		Assert.Equal(expected, RemoteBackpackNestedCase.TopEdgeReachable(frame));
+	}
+
+	[Theory]
 	[InlineData(1, 1, 1, 1, 0, "console.chat.incoming", true)]
 	[InlineData(0, 0, 0, 0, 0, "", true)]
 	[InlineData(0, 0, 0, 0, 0, "console.chat.incoming", false)]

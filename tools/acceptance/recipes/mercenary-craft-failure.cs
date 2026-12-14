@@ -1,12 +1,13 @@
 // recipe: mercenary-craft-failure
-// args: mode=s
+// args: mode=s ids=s
 // serves: ending
-// returns: ok, mode, recipeInt, ingredientCount, spawned, materialsAvailable, crafterInt, roll, crafted, scarf, scarfCount, ready
+// returns: ok, mode, recipeInt, ingredientCount, spawned, materialsAvailable, crafterInt, roll, scarf, scarfCountBefore, scarfCountAfter, ready, ids, remaining, terminal, scarves
 //
 // Stages the scarf recipe's ingredients as shared world items, inspects them from the local crafter,
 // or runs Recipe.TryMake at INT 16 with a seeded native no-product roll.
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
+	var expected = {{s:ids}};
 	var body = PlayerCamera.main != null ? PlayerCamera.main.body : null;
 	if (body == null || WorldGeneration.world == null) { return "{\"ok\":false,\"error\":\"no-world-body\"}"; }
 	Recipe recipe = null;
@@ -15,9 +16,10 @@
 		if (row != null && row.result != null && row.result.id == "mercscarf") { recipe = row; break; }
 	}
 	if (recipe == null) { return "{\"ok\":false,\"error\":\"no-mercscarf-recipe\"}"; }
+	if (!recipe.specialKnown || recipe.INT != 18) return System.Text.Json.JsonSerializer.Serialize(new { ok = false, error = "recipe-locked", recipeInt = recipe.INT });
 	if (mode == "stage") {
 		var spawned = 0;
-		var names = new System.Text.StringBuilder();
+		var ingredients = new System.Collections.Generic.List<string>();
 		for (var i = 0; i < recipe.items.Count; i++) {
 			var ingredient = recipe.items[i];
 			if (ingredient == null || !ingredient.specific || ingredient.isLiquid || string.IsNullOrEmpty(ingredient.specificId)) {
@@ -29,25 +31,41 @@
 			var item = gameObject.GetComponent<Item>();
 			if (item == null) { return "{\"ok\":false,\"error\":\"ingredient-item-missing\"}"; }
 			item.condition = System.Math.Max(item.condition, ingredient.minimumCondition);
-			if (spawned > 0) { names.Append(','); }
-			names.Append(item.id);
+			ingredients.Add(item.id);
 			spawned++;
 		}
-		var available = recipe.GetItemsForRecipe() != null;
-		return "{\"ok\":true,\"mode\":\"stage\",\"recipeInt\":" + recipe.INT
-			+ ",\"ingredientCount\":" + recipe.items.Count + ",\"spawned\":" + spawned
-			+ ",\"materialsAvailable\":" + (available ? "true" : "false")
-			+ ",\"ingredients\":[\"" + names.ToString().Replace(",", "\",\"") + "\"]}";
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, mode, recipeInt = recipe.INT,
+			ingredientCount = recipe.items.Count, spawned, ingredients, materialsAvailable = recipe.GetItemsForRecipe() != null });
 	}
-	if (mode == "inspect") {
-		var materials = recipe.GetItemsForRecipe();
-		return "{\"ok\":true,\"mode\":\"inspect\",\"recipeInt\":" + recipe.INT
-			+ ",\"ingredientCount\":" + recipe.items.Count
-			+ ",\"materialsAvailable\":" + (materials != null ? "true" : "false")
-			+ ",\"ready\":" + (materials != null ? "true" : "false") + "}";
+	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
+	var kernel = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority)) as CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority;
+	var materials = recipe.GetItemsForRecipe();
+	if (mode == "after") {
+		var remaining = 0;
+		var terminal = 0;
+		var scarves = 0;
+		foreach (var token in expected.Split(',')) {
+			var id = ulong.Parse(token);
+			Item scene;
+			if (CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId.TryFindItem(id, out scene)) remaining++;
+			var row = kernel.FindItem(id);
+			if (row.HasValue && row.Value.Location.Kind == CasualtiesUnknownOnline.GameState.Domains.Items.ItemLocationKind.Terminal) terminal++;
+		}
+		foreach (var item in UnityEngine.Object.FindObjectsOfType<Item>(true)) if (item.id == "mercscarf") scarves++;
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, mode, remaining, terminal, scarves, materialsAvailable = materials != null });
 	}
+	var matched = new System.Collections.Generic.List<string>();
+	if (materials != null) foreach (var material in materials) {
+		var instance = material.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
+		if (instance == null || instance.Id == 0 || material.transform.parent != null) continue;
+		var row = kernel.FindItem(instance.Id);
+		if (row.HasValue && row.Value.Location.Kind == CasualtiesUnknownOnline.GameState.Domains.Items.ItemLocationKind.World) matched.Add(instance.Id.ToString());
+	}
+	var ids = string.Join(",", matched);
+	var ready = matched.Count == recipe.items.Count && (expected.Length == 0 || ids == expected);
+	if (mode == "inspect" || !ready) return System.Text.Json.JsonSerializer.Serialize(new {
+		ok = true, mode, recipeInt = recipe.INT, ingredientCount = recipe.items.Count, materialsAvailable = materials != null, ready, ids });
 	if (mode != "fail") { return "{\"ok\":false,\"error\":\"bad-mode\"}"; }
-	if (recipe.GetItemsForRecipe() == null) { return "{\"ok\":false,\"error\":\"materials-unavailable\"}"; }
 	var oldInt = body.skills.INT;
 	var oldExp = body.skills.expINT;
 	var oldHappiness = body.happiness;
@@ -84,8 +102,6 @@
 		recipe.hasMadeBefore = oldMadeBefore;
 		UnityEngine.Random.state = oldRandom;
 	}
-	return "{\"ok\":true,\"mode\":\"fail\",\"recipeInt\":" + recipe.INT + ",\"crafterInt\":16"
-		+ ",\"seed\":" + seed + ",\"roll\":" + roll.ToString(System.Globalization.CultureInfo.InvariantCulture)
-		+ ",\"crafted\":" + (crafted ? "true" : "false") + ",\"scarf\":" + (crafted ? "true" : "false")
-		+ ",\"scarfCountBefore\":" + scarfCountBefore + ",\"scarfCountAfter\":" + scarfCountAfter + "}";
+	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, mode, recipeInt = recipe.INT, crafterInt = 16,
+		seed, roll, scarf = crafted, scarfCountBefore, scarfCountAfter });
 }))()

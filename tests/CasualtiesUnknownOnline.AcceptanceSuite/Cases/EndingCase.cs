@@ -9,10 +9,12 @@ internal sealed class EndingCase : AcceptanceCase
 {
 	public override string Name => "ending";
 	public override CaseCost Cost => CaseCost.NewWorld;
+	public override bool StartsOwnWorld => true;
 	public override bool LeavesTheRunChanged => true;
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
+		await MercenaryRouteCase.StartAndActivateAsync(context, cancellationToken).ConfigureAwait(false);
 		await CheckBranchAsync(context, guestScarf: false, guestFirst: false, cancellationToken).ConfigureAwait(false);
 		await FollowBreachToLabAsync(context, cancellationToken).ConfigureAwait(false);
 		await CheckLocalLabOutcomeAsync(context, cancellationToken).ConfigureAwait(false);
@@ -30,7 +32,6 @@ internal sealed class EndingCase : AcceptanceCase
 	private static async Task CheckBranchAsync(CaseContext context, bool guestScarf, bool guestFirst, CancellationToken cancellationToken)
 	{
 		var expected = guestScarf ? "Merc" : "SurfaceBreach";
-		await LayerStaging.LeaveEndingLabAsync(context, cancellationToken).ConfigureAwait(false);
 		await WaitForPlayablePairAsync(context, cancellationToken).ConfigureAwait(false);
 		var descent = await context.RecipeAsync("stage-layer-descent", cancellationToken, ("depth", "9")).ConfigureAwait(false);
 		Require(Flag(descent, "ok"), "native descent to the surface did not start: " + descent);
@@ -169,47 +170,46 @@ internal sealed class EndingCase : AcceptanceCase
 
 	private static async Task CheckMercenaryCraftFailureAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		var staged = await context.RecipeAsync("mercenary-craft-failure", cancellationToken, ("mode", "stage")).ConfigureAwait(false);
+		context.Note(await context.Session.BringTheMemberBesideTheHostAsync("surface crafting", cancellationToken,
+			allowCloseWithoutSight: false, requireMemberSight: true).ConfigureAwait(false));
+		Task<JsonElement?> Probe(bool guest, string mode, string ids = "") =>
+			Recipe(context, guest, "mercenary-craft-failure", cancellationToken, ("mode", mode), ("ids", ids));
+
+		var staged = await Probe(false, "stage").ConfigureAwait(false);
 		context.Read("mercenary recipe materials staged", staged);
 		Require(Flag(staged, "ok") && Number(staged, "recipeInt") == 18 && Number(staged, "ingredientCount") == 8
 			&& Number(staged, "spawned") == 8,
 			"the live mercenary recipe did not stage its eight native ingredients: " + staged);
 
-		var hostReady = await WaitAsync(
-			() => Recipe(context, false, "mercenary-craft-failure", cancellationToken, ("mode", "inspect")),
-			state => Flag(state, "materialsAvailable"), TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
+		var hostReady = await WaitAsync(() => Probe(false, "inspect"), state => Flag(state, "ready"),
+			TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
 		context.Read("host sees the complete native recipe", hostReady);
-		Require(Flag(hostReady, "ok") && Flag(hostReady, "ready"), "the host could not find its staged recipe materials: " + hostReady);
+		var ids = Text(hostReady, "ids");
+		Require(Flag(hostReady, "ok") && Flag(hostReady, "ready") && ids.Split(',').Distinct().Count() == 8,
+			"the host could not identify eight distinct world items: " + hostReady);
 
-		var visibleToGuest = await WaitAsync(
-			() => Recipe(context, true, "mercenary-craft-failure", cancellationToken, ("mode", "inspect")),
-			state => Flag(state, "materialsAvailable"), TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
+		var visibleToGuest = await WaitAsync(() => Probe(true, "inspect", ids), state => Flag(state, "ready"),
+			TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
 		context.Read("guest sees the complete native recipe", visibleToGuest);
 		Require(Flag(visibleToGuest, "ok") && Number(visibleToGuest, "recipeInt") == 18
 			&& Number(visibleToGuest, "ingredientCount") == 8 && Flag(visibleToGuest, "ready"),
 			"the guest could not craft from the host's synchronized ingredients: " + visibleToGuest);
 
-		var craft = await context.MemberRecipeAsync("mercenary-craft-failure", cancellationToken, ("mode", "fail")).ConfigureAwait(false);
+		var craft = await Probe(true, "fail", ids).ConfigureAwait(false);
 		context.Read("guest native INT-16 craft", craft);
 		Require(Flag(craft, "ok") && Number(craft, "crafterInt") == 16 && Number(craft, "recipeInt") == 18
-			&& Decimal(craft, "roll") >= 0 && Decimal(craft, "roll") < 0.5 && !Flag(craft, "crafted") && !Flag(craft, "scarf")
-			&& Number(craft, "scarfCountAfter") == Number(craft, "scarfCountBefore"),
+			&& Value(craft, "roll") is { ValueKind: JsonValueKind.Number } roll && roll.GetDouble() is >= 0 and < 0.5
+			&& !Flag(craft, "scarf")
+			&& Number(craft, "scarfCountBefore") == 0 && Number(craft, "scarfCountAfter") == 0,
 			"the native low-INT attempt did not take its no-product failure branch: " + craft);
 
-		var after = await Task.WhenAll(
-			WaitAsync(() => context.MemberRecipeAsync("mercenary-craft-failure", cancellationToken, ("mode", "inspect")),
-				state => Flag(state, "ok") && !Flag(state, "materialsAvailable"), TimeSpan.FromSeconds(5), cancellationToken),
-			WaitAsync(() => context.RecipeAsync("mercenary-craft-failure", cancellationToken, ("mode", "inspect")),
-				state => Flag(state, "ok") && !Flag(state, "materialsAvailable"), TimeSpan.FromSeconds(5), cancellationToken)).ConfigureAwait(false);
-		var guestAfter = after[0];
-		context.Read("guest materials after failed craft", guestAfter);
-		Require(Flag(guestAfter, "ok") && !Flag(guestAfter, "materialsAvailable"),
-			"the failed native attempt did not consume its recipe materials on the guest: " + guestAfter);
-
-		var hostAfter = after[1];
-		context.Read("host materials after guest craft report", hostAfter);
-		Require(Flag(hostAfter, "ok") && !Flag(hostAfter, "materialsAvailable"),
-			"the host retained materials consumed by the guest's failed craft: " + hostAfter);
+		static bool Consumed(JsonElement? state) => Flag(state, "ok") && !Flag(state, "materialsAvailable")
+			&& Number(state, "remaining") == 0 && Number(state, "terminal") == 8 && Number(state, "scarves") == 0;
+		var after = await Task.WhenAll(new[] { false, true }.Select(guest => WaitAsync(() => Probe(guest, "after", ids),
+			Consumed, TimeSpan.FromSeconds(15), cancellationToken))).ConfigureAwait(false);
+		context.Read("host materials after guest craft report", after[0]);
+		context.Read("guest materials after failed craft", after[1]);
+		Require(after.All(Consumed), $"expected eight terminal items and no scarf on both clients: host={after[0]}, guest={after[1]}");
 	}
 
 	private static async Task CheckLocalLabOutcomeAsync(CaseContext context, CancellationToken token)
@@ -300,9 +300,6 @@ internal sealed class EndingCase : AcceptanceCase
 	private static string Text(JsonElement? state, string field) => Value(state, field).ToString();
 
 	private static int Number(JsonElement? state, string field) => int.TryParse(Text(state, field), out var value) ? value : -1;
-
-	private static double Decimal(JsonElement? state, string field) => double.TryParse(Text(state, field),
-		System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : double.NaN;
 
 	private static JsonElement Value(JsonElement? state, string field) =>
 		state is { ValueKind: JsonValueKind.Object } row && row.TryGetProperty(field, out var value) ? value : default;

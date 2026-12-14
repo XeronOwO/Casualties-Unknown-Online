@@ -92,7 +92,7 @@
 				if (slot != null && slot.activeInHierarchy) read((UnityEngine.RectTransform)slot.transform);
 		}
 		return System.Text.Json.JsonSerializer.Serialize(new {
-			ok = true, edge = screen.y / UnityEngine.Screen.height, anchorY = cam.radialMenu.position.y,
+			ok = true, edge = screen.y / UnityEngine.Screen.height, anchorY = cam.radialMenu.position.y, uiScale = PlayerCamera.uiScale,
 			targetY = screen.y, width = UnityEngine.Screen.width, height = UnityEngine.Screen.height,
 			content = visible ? bounds : null, contained = visible && bounds[0] >= -1f && bounds[1] >= -1f
 				&& bounds[2] <= UnityEngine.Screen.width + 1f && bounds[3] <= UnityEngine.Screen.height + 1f });

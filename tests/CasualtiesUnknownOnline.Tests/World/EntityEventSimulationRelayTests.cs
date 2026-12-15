@@ -310,6 +310,28 @@ public class EntityEventSimulationRelayTests
 	}
 
 	[Fact]
+	public void LoosePadLaunch_ComesOnlyFromHostPhysicsAndCarriesNoLoot()
+	{
+		using var w = EntityEventSimWorld.Create();
+		var guest = w.G1.Services.GetRequiredService<IWorldControl>();
+		const EntityEventKind kind = EntityEventKind.JumpPadLaunched;
+		var msg = new EntityEventMsg { Kind = kind, Generation = guest.CurrentGeneration!, Extra = 1, Position = new NetVector2Msg(10, 20) };
+		Assert.False(guest.SendEntityEvent(msg));
+		w.HostChannel.FireEntityEventReceived(w.G1.SteamId, msg);
+		var withDrops = BreakCrystal(10, 712);
+		withDrops.Kind = kind;
+		withDrops.Extra = 0;
+		withDrops.Generation = guest.CurrentGeneration!;
+		w.HostChannel.FireEntityEventReceived(w.G1.SteamId, withDrops);
+		w.Trigger(w.Host, kind, 10, 20, extra: 2);
+		Assert.Empty(w.G2Events);
+		Assert.Equal(0, w.HostExecutionsOf(kind));
+		w.Trigger(w.Host, kind, 10, 20, extra: 1);
+		Assert.Equal(1, Assert.Single(w.G1Events).Extra);
+		Assert.Equal(1, Assert.Single(w.G2Events).Extra);
+	}
+
+	[Fact]
 	public void GuestTrigger_RelayedToOtherGuest_SourceExcluded()
 	{
 		var w = EntityEventSimWorld.Create();

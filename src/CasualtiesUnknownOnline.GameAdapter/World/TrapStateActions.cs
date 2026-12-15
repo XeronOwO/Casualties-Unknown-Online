@@ -400,6 +400,7 @@ internal static class TrapStateActions
 		}
 
 		coil.cooldown = 30f;
+		CoilCooldown.StartFor(coil);
 		if (coil.part != null) // Unity object
 		{
 			coil.part.Stop();
@@ -418,8 +419,8 @@ internal static class TrapStateActions
 		return TrapActionOutcome.Applied;
 	}
 
-	/// <summary>Jump pad launch: light flash + jumppad sound + shake.</summary>
-	internal static TrapActionOutcome ApplyJumpPad(JumpPadScript pad)
+	/// <summary>Both launches flash and play the sound. Only a limb launch shakes the camera.</summary>
+	internal static TrapActionOutcome ApplyJumpPad(JumpPadScript pad, bool limb)
 	{
 		if (!JumpPadReady(pad))
 		{
@@ -429,7 +430,10 @@ internal static class TrapStateActions
 		JumpPadCooldown(pad) = 15f;
 		SetLightIntensity(pad, 1f);
 		Sound.Play("jumppad", pad.transform.position, false, true, null, 1f, 1f, false, false);
-		PlayerCamera.main.shaker.Shake(70f);
+		if (limb)
+		{
+			PlayerCamera.main.shaker.Shake(70f);
+		}
 		return TrapActionOutcome.Applied;
 	}
 

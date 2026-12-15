@@ -1804,6 +1804,7 @@ internal static class CaseRegistry
 			new TrapContactCase("cactus", "CactusHit"),
 			new TrapContactCase("barbedwirefence", "BarbedFenceHit"),
 			new TrapContactCase("jumppad", "JumpPadLaunched"),
+			new TrapContactCase("jumppad", "JumpPadLaunched", looseObject: true),
 			new TrapContactCase("crystalsmall", "CrystalElectricShocked"),
 			// The block-placement sound: the host places metal scrap through the game's own use path and the
 			// member's recorder must carry the scrapmetal clip. The audible half of the 2026-09-06 report had

@@ -22,9 +22,8 @@ public sealed class EntityEventMsg
 
 	/// <summary>
 	/// Kind-specific data. LifepodHeatChanged = heatState 0/1/2.
-	/// The geyser's liquid type
-	/// used to ride here but is now a generation-time initial condition
-	/// (GeyserStateSnapshot, #128). 0 when the kind carries nothing.
+	/// JumpPadLaunched = limb 0 or loose object 1 (host only).
+	/// 0 when the kind carries nothing.
 	/// </summary>
 	[ProtoMember(3)]
 	public byte Extra { get; set; }

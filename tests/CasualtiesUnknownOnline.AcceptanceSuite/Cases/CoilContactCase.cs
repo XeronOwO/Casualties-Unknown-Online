@@ -40,10 +40,41 @@ internal sealed class CoilContactCase : AcceptanceCase
 			{
 				throw new AssertionException($"coil cooldown or owner effects diverged, host received {reports}, applied {hits} {remote}");
 			}
+			await Task.WhenAll(ReadAsync(false, "away"), ReadAsync(true, "watch"));
+			var rearmed = await Task.WhenAll(RearmAsync(false, remote), RearmAsync(true, local));
+			context.Read("offscreen host after native interval", rearmed[0]);
+			context.Read("visible guest after native interval", rearmed[1]);
+			if (rearmed.Any(r => Number(r, "cooldown") > 0 || !r.GetProperty("emitting").GetBoolean())
+				|| rearmed[0].GetProperty("visible").GetBoolean() || !rearmed[1].GetProperty("visible").GetBoolean())
+			{
+				throw new AssertionException("coil failed to rearm with cameras apart");
+			}
 		}
 		finally
 		{
 			await Task.WhenAll(ReadAsync(true, "cleanup"), ReadAsync(false, "cleanup"));
+		}
+
+		async Task<JsonElement> RearmAsync(bool guest, JsonElement start)
+		{
+			var deadline = Number(start, "clock") + Number(start, "cooldown");
+			using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(650));
+			var watch = Stopwatch.StartNew();
+			var observed = false;
+			do
+			{
+				var row = await ReadAsync(guest, "read");
+				var elapsed = Number(row, "clock") - deadline;
+				if (elapsed is > -25 and < -5 && row.GetProperty("visible").GetBoolean() == guest && Number(row, "cooldown") > 0)
+				{
+					observed = true;
+				}
+				if (elapsed >= 0.5f && observed)
+				{
+					return row;
+				}
+			} while (watch.Elapsed < TimeSpan.FromSeconds(70) && await timer.WaitForNextTickAsync(token));
+			throw new AssertionException("missing camera or cooldown interval for " + (guest ? "guest" : "host"));
 		}
 
 		async Task<JsonElement> ReadyAsync(bool guest, string id)

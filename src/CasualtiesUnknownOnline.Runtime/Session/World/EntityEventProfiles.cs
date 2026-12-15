@@ -47,6 +47,9 @@ internal static class EntityEventProfiles
 
 	internal static bool IsOneShotConsumption(EntityEventKind kind) => OneShotConsumptions.Contains(kind);
 
+	internal static bool ValidLaunch(EntityEventMsg msg, bool host) => msg.Kind != EntityEventKind.JumpPadLaunched
+		|| (msg.Drops.Count == 0 && (msg.Extra == 0 || (host && msg.Extra == 1)));
+
 	// Generated crystals can overlap inside one cell. A later checkpoint must still address the original crystal.
 	internal static EntityPosition TriggerPosition(EntityEventKind kind, float x, float y) =>
 		kind == EntityEventKind.CrystalFragileBroken ? EntityPosition.FromPlacement(x, y) : EntityPosition.FromWorld(x, y);

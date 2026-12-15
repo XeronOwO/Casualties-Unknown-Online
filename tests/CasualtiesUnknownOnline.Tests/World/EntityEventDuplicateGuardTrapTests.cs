@@ -19,8 +19,8 @@ public class EntityEventDuplicateGuardTrapTests
 
 		var hostOwned = kind == EntityEventKind.MineExploded;
 		var source = hostOwned ? w.Host : w.G1;
-		w.Trigger(source, kind, 10f, 20f, extra: 7);
-		w.Trigger(source, kind, 10f, 20f, extra: 7); // a retransmit
+		w.Trigger(source, kind, 10f, 20f);
+		w.Trigger(source, kind, 10f, 20f); // a retransmit
 
 		var accepted = EntityEventArchives.IsOneShot(kind) || kind == EntityEventKind.MinePressed ? 1 : 2;
 		Assert.Equal(hostOwned ? 0 : accepted, w.HostExecutions.Value);

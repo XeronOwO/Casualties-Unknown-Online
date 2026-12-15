@@ -69,8 +69,10 @@ snapshots retain that entry on a surviving block, including its position in the 
   item spawn.
 - **One activation starts one cooldown.** On build `27388784` a coil and an electric crystal each
   wait 30 seconds before the next shock. The coil stops its particles, the crystal keeps its Tesla
-  effect. A limb launch starts the jump pad's 15-second blink. A fence's 10-second cooldown gates
-  the sound while each limb still receives its own injury. Native updates rearm each live copy.
+  effect. Each live coil runs its native cooldown once per frame while rendered or near a remote
+  player. A limb launch and a loose object both start the jump pad's 15-second blink. Only the
+  limb launch shakes the camera. The host simulates the loose object's motion. A fence's
+  10-second cooldown gates the sound while each limb still receives its own injury.
   Cactus spines and the half-second touch interval stay local. Both copies lose 10 building health
   per hit. See the [contact checks](../../backlog/in-progress/retail-multiplayer-audit.md#retail-contacts).
 - **An interactable's reach is the object's own data.** `UsableObject` (`UsableObject.cs:24-27`) carries `rangeMultiplier`

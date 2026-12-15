@@ -24,7 +24,7 @@ public class EntityEventTriggerRelayTrapTests
 		w.G2.Services.GetRequiredService<WorldEntityKernelProjection>().TrapSnapshotProjected += list => consumed.Add(list);
 
 		var hostOwned = kind == EntityEventKind.MineExploded;
-		w.Trigger(hostOwned ? w.Host : w.G1, kind, 10f, 20f, extra: 7);
+		w.Trigger(hostOwned ? w.Host : w.G1, kind, 10f, 20f);
 
 		Assert.Equal(hostOwned ? 0 : 1, w.HostExecutions.Value);
 		Assert.True(w.G2Events.Count == 1, $"{kind}: the other guest must get exactly one relay, got {w.G2Events.Count}");

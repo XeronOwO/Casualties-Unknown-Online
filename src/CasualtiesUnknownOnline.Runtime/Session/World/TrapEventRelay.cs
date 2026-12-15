@@ -60,7 +60,7 @@ internal sealed class TrapEventRelay(IWorldControl world, TrapStateRegistry stat
 		var destructive = TrapDamageProfiles.IsDestructive(msg.Kind);
 		var position = EntityEventProfiles.TriggerPosition(msg.Kind, msg.Position.X, msg.Position.Y);
 		// Guests report contact. The host's native timer and destruction callbacks own the outcome.
-		if (msg.Kind == EntityEventKind.MineExploded || (msg.Kind == EntityEventKind.MinePressed
+		if (!EntityEventProfiles.ValidLaunch(msg, host: false) || msg.Kind == EntityEventKind.MineExploded || (msg.Kind == EntityEventKind.MinePressed
 			&& (!canPress || msg.Drops.Count != 0 || state.AlreadyConsumed(EntityEventKind.MineExploded, position)
 				|| pending.Contains(EntityEventKind.MineExploded, position, msg.Generation))))
 		{

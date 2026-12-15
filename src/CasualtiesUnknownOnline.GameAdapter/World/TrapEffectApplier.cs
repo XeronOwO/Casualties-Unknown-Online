@@ -83,7 +83,7 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 				ApplyState<CactusScript>(position, kind, TrapStateActions.ApplyCactus);
 				break;
 			case EntityEventKind.JumpPadLaunched:
-				ApplyState<JumpPadScript>(position, kind, TrapStateActions.ApplyJumpPad);
+				ApplyState<JumpPadScript>(position, kind, pad => TrapStateActions.ApplyJumpPad(pad, limb: extra == 0));
 				break;
 			case EntityEventKind.BananaPlantSlip:
 				ApplyState<BananaPlantSlip>(position, kind, TrapStateActions.ApplyBananaSlip);

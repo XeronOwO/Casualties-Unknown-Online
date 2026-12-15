@@ -6,31 +6,40 @@ using HarmonyLib;
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
-/// Jump pad → JumpPadLaunched (repeatable — the 15 s cooldown is the game's
-/// own gate): a limb landed and the pad launched it (JumpPadScript.cs — light
-/// flash + jumppad sound + shake; the launch itself hits the triggering side's
-/// limbs). The event replays the visible state.
+/// The body owner resolves a limb launch. Only host physics launches loose
+/// objects, whose motion already travels on the ordinary world stream.
 /// </summary>
 [HarmonyPatch(typeof(JumpPadScript), "OnCollisionEnter2D")]
 internal static class TrapJumpPadPatch
 {
-	private static bool Prefix(JumpPadScript __instance, Collision2D collision, out bool __state)
+	private static bool Prefix(JumpPadScript __instance, Collision2D collision, out byte? __state)
 	{
-		__state = false;
-		if (PatchBridge.Impl is not { IsSessionActive: true } || !collision.gameObject.TryGetComponent<Limb>(out var limb))
+		__state = null;
+		if (PatchBridge.Impl is not { IsSessionActive: true } session || !TrapStateActions.JumpPadReady(__instance))
 		{
 			return true;
 		}
 
-		__state = TrapStateActions.JumpPadReady(__instance);
-		return CaptureScopeGuard.IsOwnBody(limb.body);
+		if (collision.gameObject.TryGetComponent<Body>(out var body))
+		{
+			return CaptureScopeGuard.IsOwnBody(body); // Native ragdoll only. The subsequent limb collision launches.
+		}
+
+		if (collision.gameObject.TryGetComponent<Limb>(out var limb))
+		{
+			__state = 0;
+			return CaptureScopeGuard.IsOwnBody(limb.body);
+		}
+
+		__state = 1;
+		return session.IsHostMode;
 	}
 
-	private static void Postfix(JumpPadScript __instance, bool __state, bool __runOriginal)
+	private static void Postfix(JumpPadScript __instance, byte? __state, bool __runOriginal)
 	{
-		if (__runOriginal && __state && !TrapStateActions.JumpPadReady(__instance))
+		if (__runOriginal && __state is byte launch && !TrapStateActions.JumpPadReady(__instance))
 		{
-			PatchBridge.Impl?.OnTrapTriggered(EntityEventKind.JumpPadLaunched, __instance.transform.position, 0);
+			PatchBridge.Impl?.OnTrapTriggered(EntityEventKind.JumpPadLaunched, __instance.transform.position, launch);
 		}
 	}
 }

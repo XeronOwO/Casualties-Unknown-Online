@@ -46,7 +46,8 @@ public sealed class EntityEventChannel(ISessionControl session, PacketSender sen
 	/// </summary>
 	public bool SendEntityEvent(EntityEventMsg msg, float? buildingHealth = null)
 	{
-		if (!_session.SessionActive || (msg.Kind == EntityEventKind.MineExploded && _session.Role != SessionRole.Host))
+		if (!_session.SessionActive || (msg.Kind == EntityEventKind.MineExploded && _session.Role != SessionRole.Host)
+			|| !EntityEventProfiles.ValidLaunch(msg, _session.Role == SessionRole.Host))
 		{
 			return false;
 		}

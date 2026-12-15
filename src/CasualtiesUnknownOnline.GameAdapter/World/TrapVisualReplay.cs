@@ -92,7 +92,7 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 			case EntityEventKind.CactusHit:
 				return ReplayState<CactusScript>(position, kind, TrapStateActions.ApplyCactus);
 			case EntityEventKind.JumpPadLaunched:
-				return ReplayState<JumpPadScript>(position, kind, TrapStateActions.ApplyJumpPad);
+				return ReplayState<JumpPadScript>(position, kind, pad => TrapStateActions.ApplyJumpPad(pad, limb: extra == 0));
 			case EntityEventKind.BananaPlantSlip:
 				return ReplayState<BananaPlantSlip>(position, kind, TrapStateActions.ApplyBananaSlip);
 			case EntityEventKind.CrystalElectricShocked:

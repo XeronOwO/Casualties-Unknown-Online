@@ -3,9 +3,9 @@ using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
-internal sealed class TrapContactCase(string prefab, string kind) : AcceptanceCase
+internal sealed class TrapContactCase(string prefab, string kind, bool looseObject = false) : AcceptanceCase
 {
-	public override string Name => prefab == "crystalsmall" ? "electric-crystal-contact" : prefab + "-contact";
+	public override string Name => looseObject ? "jumppad-object" : prefab == "crystalsmall" ? "electric-crystal-contact" : prefab + "-contact";
 	public override CaseCost Cost => CaseCost.NewWorld;
 	public override CaseLeftovers Leaves => CaseLeftovers.Body | CaseLeftovers.Position;
 
@@ -26,6 +26,11 @@ internal sealed class TrapContactCase(string prefab, string kind) : AcceptanceCa
 			context.Read(prefab + " guest ready", before);
 			context.Read(prefab + " host ready", peer);
 			Require(Number(before, "pieces") == 0 && Number(before, "health") == Number(peer, "health"), "initial state", before);
+			if (looseObject)
+			{
+				await CheckObjectAsync(context, key, token);
+				return;
+			}
 			await ContactAsync(before, peer);
 			if (prefab == "cactus")
 			{
@@ -112,6 +117,58 @@ internal sealed class TrapContactCase(string prefab, string kind) : AcceptanceCa
 				}
 			} while (watch.Elapsed < TimeSpan.FromSeconds(6) && await timer.WaitForNextTickAsync(token));
 			throw new AssertionException($"{prefab} {(guest ? "guest" : "host")} state timeout {row}");
+		}
+	}
+
+	private static async Task CheckObjectAsync(CaseContext context, string key, CancellationToken token)
+	{
+		const string probe = "jumppad-object";
+		var id = "";
+		await Task.WhenAll(DeclareAsync(context.Session.HostUrl), DeclareAsync(context.Session.MemberUrl));
+		try
+		{
+			await Task.WhenAll(ReadAsync(false, "arm", token), ReadAsync(true, "arm", token));
+			await ReadAsync(false, "drop", token);
+			var watch = Stopwatch.StartNew();
+			using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(150));
+			JsonElement[] pair;
+			do
+			{
+				pair = await Task.WhenAll(ReadAsync(false, "read", token), ReadAsync(true, "read", token));
+				id = pair[0].GetProperty("identity").GetString()!;
+				if (pair.All(r => Number(r, "cooldown") > 0 && Number(r, "height") > 1 && Number(r, "plays") > 0))
+				{
+					break;
+				}
+			} while (watch.Elapsed < TimeSpan.FromSeconds(6) && await timer.WaitForNextTickAsync(token));
+			context.Read("host item contact", pair[0]);
+			context.Read("guest item replay", pair[1]);
+			Require(id is not ("" or "0") && pair[1].GetProperty("identity").GetString() == id
+				&& Number(pair[0], "collisions") >= 1 && Number(pair[0], "launched") == 1, "host launch", pair[0]);
+			Require(Number(pair[1], "launched") == 0 && Number(pair[1], "collisions") == 0 && pair.All(r => Number(r, "cooldown") is > 0 and <= 15
+				&& Number(r, "plays") == 1 && Number(r, "shakes") == 0 && Number(r, "height") > 1), "pad replay or motion", pair[1]);
+			await GroundCensus.CheckPairAsync(context, "after loose launch", token);
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			await Task.WhenAll(ReadAsync(false, "stop", cleanup.Token), ReadAsync(true, "stop", cleanup.Token));
+		}
+
+		async Task DeclareAsync(string url)
+		{
+			var reply = await context.Session.ActionAsync(url, "declare", token, ("-Declare", probe));
+			if (!reply.TryGetProperty("declared", out var declared) || !declared.GetBoolean())
+			{
+				throw new AssertionException("cannot observe launch " + reply);
+			}
+		}
+
+		async Task<JsonElement> ReadAsync(bool guest, string mode, CancellationToken ct)
+		{
+			var args = new[] { ("mode", mode), ("key", key), ("id", id) };
+			var row = guest ? await context.MemberRecipeAsync(probe, ct, args) : await context.RecipeAsync(probe, ct, args);
+			return row is { } value && value.GetProperty("ok").GetBoolean() ? value : throw new AssertionException(mode + " failed " + row);
 		}
 	}
 

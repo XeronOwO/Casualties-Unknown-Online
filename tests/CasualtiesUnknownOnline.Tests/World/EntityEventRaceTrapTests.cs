@@ -17,8 +17,10 @@ public class EntityEventRaceTrapTests
 	{
 		using var w = EntityEventSimWorld.Create();
 
-		w.Trigger(w.G1, kind, 10.1f, 20.2f, extra: 1);
-		w.Trigger(w.G2, kind, 10.8f, 20.9f, extra: 2);
+		var first = kind == EntityEventKind.JumpPadLaunched ? (byte)0 : (byte)1;
+		var second = kind == EntityEventKind.JumpPadLaunched ? (byte)0 : (byte)2;
+		w.Trigger(w.G1, kind, 10.1f, 20.2f, first);
+		w.Trigger(w.G2, kind, 10.8f, 20.9f, second);
 
 		if (kind == EntityEventKind.MineExploded)
 		{
@@ -33,14 +35,14 @@ public class EntityEventRaceTrapTests
 
 		var oneShot = EntityEventArchives.IsOneShot(kind) || kind == EntityEventKind.MinePressed;
 		Assert.Equal(oneShot ? 1 : 2, w.HostExecutions.Value);
-		Assert.Equal(1, Assert.Single(w.G2Events).Extra);
+		Assert.Equal(first, Assert.Single(w.G2Events).Extra);
 		if (oneShot)
 		{
 			Assert.Empty(w.G1Events);
 		}
 		else
 		{
-			Assert.Equal(2, Assert.Single(w.G1Events).Extra);
+			Assert.Equal(second, Assert.Single(w.G1Events).Extra);
 		}
 	}
 }

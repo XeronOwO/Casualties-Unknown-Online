@@ -22,7 +22,7 @@ CrystalEMPActivated,crystalemp,ok,white flash+Shake200+darken,white flash+Shake2
 BarbedFenceHit,fence(3D) ok,ok,hitSprite transition,ok,10 s sound cooldown; local damage on each contact,covered,
 CoilShocked,zap(3D)+light-flash+Shake,ok,stop charged particles + light flash,ok,30 s cooldown,covered,
 CactusHit,gore at player (DoGoreSound),gore1-5 at cactus (3D),local knockback + spine on empty limb + cactus health-=10,BuildingEntityDamaged silent health relay,0.5 s per local cactus,covered,only the touching player receives an injury; the shared cactus loses health without an extra hit sound
-JumpPadLaunched,jumppad(3D)+light+Shake,ok,light flash + child blink,ok,15 s cooldown on limb launch,covered,
+JumpPadLaunched,jumppad(3D)+light+limb-only Shake,ok,light flash + child blink,ok,15 s cooldown on limb or host object launch,covered,
 BananaPlantSlip,plantslip(3D) ok,ok,none,none,none,covered,
 GrabberGrabbed,EnemyEffectResultEvent body terminal state,n/a (no live EntityEvent),scream bubble + ragdoll via speech/entity-state streams,n/a,layout key only,excluded,kind retained only as the trap-layout identity key; the body effect rides the kernel EnemyEffectResultEvent projection
 ShuttleDoorOpened,shuttleNotice+shuttleOpen(3D at 2s),shuttleNotice replayed on live relay + shuttleOpen via Update natural; late-joiner silent,door-lift anim,ok,activated,covered,shuttleNotice was missing on the guest live-replay path (fixed 2026-08-26); 50pct talk is trigger-side local UI not replayed

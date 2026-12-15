@@ -28,7 +28,7 @@ comparison establish prefab contents, live ownership or asset-only changes.
 
 - [x] Reproduce the native tint and sound on both crystal destruction paths. Check ordinary
   destruction and silent snapshots separately.
-- [ ] Break naturally generated layer 8 crystals from both clients and check identities and loot.
+- [x] Break naturally generated layer 8 crystals from both clients and check identities and loot.
 - [x] Compare flare activation on a previously seen item with the same remote copy.
 - [x] Check an already active flare on a new replica and after Continue.
   `FlareScript.activated` is saveable. `Update` drives decay and light, but the sprite is set by
@@ -55,7 +55,7 @@ comparison establish prefab contents, live ownership or asset-only changes.
   layer Foggy exclusion and the spawn-relative stalactite check against the shared generation.
 - [x] Measure each player's first five seconds after generation. `Limb.GetArmorReduction` adds 10
   while `timeSinceFinishedGeneration < 5f`. The game owns that calculation.
-- [ ] Check standing at the layer boundary and last stand from depth 8 with permanent addiction on the owning client.
+- [x] Check standing at the layer boundary and last stand from depth 8 with permanent addiction on the owning client.
 - [ ] Compare the consumed fraction for hot sauce and ice cream, the cooked flesh use action and
   food handoff. Check spent ingredients and ownership for the closed stone fruit recipe, combined
   tweezers, belt storage, material pouch exclusions and rope/canvas ageing across a save.
@@ -108,6 +108,24 @@ at a cell centre after Continue removed the next crystal 0.131 units away. The h
 The contact case found one host simulation, one guest replay and 272 matching objects but failed
 its immediate log check. The final host log contained one flush for that position. Host/member
 warnings were 5/2, 9/5, 6/3 and 1/0 respectively, with no errors in the four cases.
+
+`retail-audit-20261216-pair-v` ran `645c74756` over IP on `27388784`. Both clients counted
+1,985 crystals and 869 effects. Each invoked the native touch on a different generated target.
+Both saw one break per target, one of each sound and no collateral break on repeated silent restore.
+The two rolls yielded no items. Nonempty loot is covered in simulation. The saved and restored
+ground fingerprint was `270/2DAD39A83D3BF834`. Each side also pressed a mine. Each press had one
+host result and one guest replay, with matching ground counts of 271 then 273. Host/member warnings
+were 8/5 for layer 8, 1/0 for the two presses and 0/0 each for the pad and electric crystal. No errors.
+
+`-w` on the same build triggered 4,353 rejected player or limb updates. The permanent addiction
+challenge can place two players' supplies before either scene report. Every later attempt to add
+one owner then failed validation against the other. `-x` on `9c020ff0c` registered both before
+entry. Both kernels retained both identities at start, arrival and Continue. The native boundary
+test found rock under both players. With the ordinary roll chance at zero on layer 9, the member
+received 300 seconds and 40 units with zero withdrawal. The host recorded only the member's result.
+The save and restore matched `166/668783D2761A8691`. A separate two-Continue test kept the guest
+item ID and owner. Host/member warnings were 24/8, 8/3, 7/2 and 10/2 for layer 9, run settings,
+Continue and repeated re-entry. No rejected player updates or case errors.
 
 ### Native presentation and data
 

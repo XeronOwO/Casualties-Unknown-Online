@@ -64,9 +64,12 @@ public class GameFieldContractTests
 		("SoundCannon", "charging", Kind.Field, typeof(bool), "the charging latch reset on fire (TrapStateActions.ApplySoundCannon)"),
 		("CaveTickSpawner", "started", Kind.Field, typeof(bool), "the nest's one-shot (TrapStateActions.ApplyCaveTicks, TrapCaveTickSpawnerPatch)"),
 		("BearTrap", "activated", Kind.Field, typeof(bool), "the clamp/release latch (TrapStateActions, TrapBearTrapPatch)"),
+		("BarbedFence", "soundPlayCooldown", Kind.Field, typeof(float), "fence contact sound (TrapStateActions, TrapBarbedFencePatch)"),
+		("JumpPadScript", "cooldown", Kind.Field, typeof(float), "limb launch and blink (TrapStateActions, TrapJumpPadPatch)"),
 		("MineScript", "pressed", Kind.Field, typeof(bool), "the mine's press latch edge (TrapMinePressPatch, TrapStateActions.ApplyMinePressed)"),
 		("MineScript", "exploded", Kind.Field, typeof(bool), "the mine's one-shot — set BEFORE the remote death so OnDestroy skips the chain explosion (TrapEffectApplier, TrapMineExplosionPatch)"),
 		// The crystal family (internal types, dynamically patched — object __instance).
+		("CrystalElectric", "cooldown", Kind.Field, typeof(float), "the shared shock cooldown (CrystalStateActions.ApplyCrystalElectric)"),
 		("CrystalUnstable", "timer", Kind.Field, typeof(float), "the 5 s pre-explosion ticking (TrapCrystalPatch.UnstableUpdatePatch)"),
 		("CrystalUnstable", "timerStarted", Kind.Field, typeof(bool), "the ticking's start latch edge (TrapCrystalPatch.UnstableTimerStartPatch, CrystalUnstableAccess.IsTimerStarted)"),
 		("CrystalBehaviour", "light", Kind.Field, null, "the crystal's Light2D — read UNTYPED (CrystalTickingReplay's glow ramp; the type lives in the URP assembly, not the reference graph)"),

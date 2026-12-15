@@ -296,9 +296,10 @@ public class ShrapnelOwnershipSessionTests
 			});
 		}
 
-		g1Ops.SendShrapnelEndRequest(ack.OperationId);
 		var end = Assert.Single(hostEnds);
 		Assert.Equal(MedicalOperationTerminalReason.Completed, end.TerminalReason);
+		g1Ops.SendShrapnelEndRequest(ack.OperationId);
+		Assert.Single(hostEnds);
 
 		var hostLimbs = characters.GetHostCharacterData()!.Limbs;
 		Assert.Equal(0, hostLimbs.Single(l => l.Index == 1).Shrapnel);

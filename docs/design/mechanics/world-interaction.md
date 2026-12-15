@@ -67,6 +67,12 @@ snapshots retain that entry on a surviving block, including its position in the 
   `65f` and pushes a rigid body with `AddForce(Vector2.up * 350f)`. `GeyserScript.cs:30-60` erupts on its own timer and writes
   its liquid into the fluid grid at `y + Random.Range(0, 10)`, which is why a geyser's product is world state rather than an
   item spawn.
+- **One activation starts one cooldown.** On build `27388784` a coil and an electric crystal each
+  wait 30 seconds before the next shock. The coil stops its particles, the crystal keeps its Tesla
+  effect. A limb launch starts the jump pad's 15-second blink. A fence's 10-second cooldown gates
+  the sound while each limb still receives its own injury. Native updates rearm each live copy.
+  Cactus spines and the half-second touch interval stay local. Both copies lose 10 building health
+  per hit. See the [contact checks](../../backlog/in-progress/retail-multiplayer-audit.md#retail-contacts).
 - **An interactable's reach is the object's own data.** `UsableObject` (`UsableObject.cs:24-27`) carries `rangeMultiplier`
   (default `1f`) beside its localisation flag, so a use distance is read from the object rather than assumed by the client.
 - **An open belongs to one container.** The opener completes the native interaction and rolls the drops.

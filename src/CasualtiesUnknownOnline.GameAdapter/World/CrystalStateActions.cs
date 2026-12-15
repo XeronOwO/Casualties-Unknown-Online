@@ -1,4 +1,5 @@
 using CasualtiesUnknownOnline.Runtime.Session.World;
+using HarmonyLib;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.World;
@@ -49,10 +50,27 @@ internal static class CrystalStateActions
 		return TrapActionOutcome.Applied;
 	}
 
-	/// <summary>Electric crystal shock: zap + shake (the ring animation runs on
-	/// the crystal's own Update everywhere).</summary>
+	/// <summary>The effect owns the cooldown for both touch and hit. Its native update rearms it.</summary>
 	internal static TrapActionOutcome ApplyCrystalElectric(CrystalBehaviour crystal)
 	{
+		var effect = CrystalEffectAccess.Find(crystal, "CrystalElectric");
+		if (effect is null)
+		{
+			return TrapActionOutcome.NotApplicable;
+		}
+
+		var cooldown = Traverse.Create(effect).Field("cooldown");
+		if (!cooldown.FieldExists() || cooldown.GetValue() is not float remaining)
+		{
+			return TrapActionOutcome.NotApplicable;
+		}
+
+		if (remaining > 0f)
+		{
+			return TrapActionOutcome.AlreadyInState;
+		}
+
+		cooldown.SetValue(30f);
 		Sound.Play("zap", crystal.transform.position, false, true, null, 1f, 1f, false, false);
 		PlayerCamera.main.shaker.Shake(200f);
 		return TrapActionOutcome.Applied;

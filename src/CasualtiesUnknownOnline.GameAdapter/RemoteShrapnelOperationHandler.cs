@@ -92,14 +92,15 @@ internal sealed class RemoteShrapnelOperationHandler
 
 		if (session.OperationId != 0)
 		{
-			// The native ShrapnelMinigame calls EndMinigame from inside its
-			// Update method, before this minigame's Update Postfix can report
-			// the final removal. Report the currently held piece at the removal
-			// threshold before clearing the session and asking the host to end.
-			ReportFinalHeldRemoval(session);
+			// Native Update ends inside the final lift, before its postfix. The reliable
+			// lift completes the session on the host. An explicit end means leaving early.
+			var finished = ReportFinalHeldRemoval(session);
 			RemoteShrapnelMinigamePatch.ResetLastHeld();
 			_activeShrapnel = null;
-			_shrapnelEndRequestSender?.Invoke(session.OperationId);
+			if (!finished)
+			{
+				_shrapnelEndRequestSender?.Invoke(session.OperationId);
+			}
 			return;
 		}
 
@@ -300,12 +301,12 @@ internal sealed class RemoteShrapnelOperationHandler
 			: new RemoteShrapnelGripSlip(window, limb, pieceIndex, nonce);
 	}
 
-	private static void ReportFinalHeldRemoval(RemoteShrapnelUseSession session)
+	private static bool ReportFinalHeldRemoval(RemoteShrapnelUseSession session)
 	{
 		var minigame = session.Minigame;
 		if (minigame == null)
 		{
-			return;
+			return false;
 		}
 
 		var traverse = Traverse.Create(minigame);
@@ -313,21 +314,22 @@ internal sealed class RemoteShrapnelOperationHandler
 		var held = traverse.Field("currentlyHeld").GetValue<RectTransform>();
 		if (objects is null || held == null)
 		{
-			return;
+			return false;
 		}
 
 		var index = objects.IndexOf(held);
 		if (index < 0)
 		{
-			return;
+			return false;
 		}
 
 		var position = held.anchoredPosition;
 		if (position.y < 35f)
 		{
-			return;
+			return false;
 		}
 
+		var finished = objects.TrueForAll(piece => piece.anchoredPosition.y >= 35f);
 		ReportShrapnelUpdate(new ShrapnelPieceUpdate
 		{
 			PieceIndex = index,
@@ -336,6 +338,7 @@ internal sealed class RemoteShrapnelOperationHandler
 			Grabbed = true,
 			OwnershipChange = true,
 		});
+		return finished;
 	}
 
 	internal static bool IsActiveShrapnelMinigame(ShrapnelMinigame minigame) =>

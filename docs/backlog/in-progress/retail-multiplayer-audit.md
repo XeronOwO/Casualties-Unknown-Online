@@ -33,9 +33,11 @@ comparison establish prefab contents, live ownership or asset-only changes.
 - [ ] Check an already active flare on a new replica and after Continue.
   `FlareScript.activated` is saveable. `Update` drives decay and light, but the sprite is set by
   `Activate` or startup. Compare sprite, remaining condition and light without repeating item use.
-- [ ] Verify shared ground glass removal for shoes, prostheses and bare feet. `GroundGlass` destroys
-  itself in all three paths. Keep skin loss and embedded glass on the affected player. Check the
-  `CactusScript.OnCollisionStay2D` cooldown and spine, including a second touch after extraction.
+- [x] Verify shared ground glass removal for shoes, prostheses and bare feet. Preserve other
+  shards in the same cell and keep the injury on the stepping player.
+- [x] Check cactus contact, native extraction and a second contact after cooldown.
+- [x] Check repeated coil and fence contacts and a limb launch on a jump pad.
+- [ ] Check rearming after one player leaves the camera area, and a loose object's pad contact.
 - [ ] Check wildlife contact with moving traps across host simulation and guest playback. Trace each
   health write and removal once. In the earlier `mine-blast` window both clients emitted damage for
   the same seven cells and each failed to resolve seven incoming events. The guest also had three
@@ -91,7 +93,8 @@ It does not demonstrate a naturally generated crystal's identity or loot across 
 - [ ] Review menus, native frames, scaling, focus, mouse gestures, command completion and Chinese text.
   Check screenshots, drafts, scrolling, empty Enter and input after modal dismissal.
 - [ ] Audit ownership across the adapter, kernel and Mod API. Follow the [enemy decisions](../done/enemy-combat-order-policy-kernel.md)
-  with the three [engineering tasks](../README.md#todo). Keep optional gameplay and Together compatibility low priority.
+  with the three [engineering tasks](../README.md#todo). The [difficulty switches](../todo/retail-difficulty-options.md)
+  are a separate run settings task. Keep Together compatibility low priority.
 - [ ] Measure frame costs, allocations, reflection, network traffic and high object counts. Use the
   same workload for before and after readings. Look for avoidable setup and wait costs in acceptance.
 - [ ] Verify the solution, package and install identity. Run compatible IP groups from one build,
@@ -175,6 +178,48 @@ three pieces until extraction and finished at zero. `world-census`, `block-sync`
 `block-reconcile` passed with 0/0 warnings. `ground-glass` failed with 0/0 warnings. The guest's
 prosthetic lost 10 skin and the contacted copy disappeared. After six seconds the host still had
 both same-cell copies and the contacted creation in its recovery table. No case logged an error.
+
+## Retail contacts
+
+Each `retail-audit-20261215-pair-` group here ran over IP on two isolated copies of retail
+`27388784`. Both clients verified 39 deployed files. Warning pairs below are host/member.
+
+- `e` on `3310e8d68` passed four of five cases in 67.2 s. The census matched 1,993 buildings.
+  `world-census`, `block-sync` and `block-reconcile` had 0/0 warnings and `medical-shrapnel` 5/0.
+  `ground-glass` failed with 0/0 warnings. Its probe missed the single-frame loss of 10 skin.
+  `Limb.Update` converts that loss to 0.5 prosthetic wear and restores the skin on the next update.
+- `f` on the same build passed one of two cases in 40.7 s. The revised glass check passed with
+  0/1 warnings (a carried boot recovery). Guest prosthetic muscle ended at 199.5, host boot
+  condition at 0.99. Bare host and guest lost 39.236 and 37.556 skin, 20 muscle and acquired five
+  pieces each. The other body stayed intact. Only the contacted token disappeared from both scenes
+  and the host's recovery table, for both creators' same-cell pairs. `coil-contact` failed with 0/0
+  warnings. Two guest `Shock` calls in one frame lowered skin from 1,500 to 1,279.069 once. The
+  host played two shocks and still emitted charged particles at cooldown -0.290.
+- `g` on `743d38696` passed six cases in 98.1 s. The host received and applied one shock. Guest
+  skin was 1,286.844 after each call, host skin stayed at 1,500. Both stopped emitting, with 30 s
+  and 29.837 s left respectively. `world-census` (1,874), `block-sync` and `block-reconcile` had
+  0/0 warnings. `medical-shrapnel` had 5/0 including a redundant end after completion, `ground-glass`
+  1/0 (bleed divergence) and `coil-contact` 4/0 (inventory recovery). No case errors in `e` to `g`.
+- `h` on `743d38696` passed two of three in 81.7 s. Two calls to the native fence trigger with
+  separate guest foot colliders injured both feet. Guest skin fell to 1,466.221, host stayed at
+  1,500. Both displayed the hit sprite, with 10 and 8.187 seconds of sound cooldown respectively.
+  A physical guest limb collision launched at vertical speed 65. The host stayed standing at zero
+  vertical speed. The pad cooldowns read 15 and 14.473 seconds. Each event arrived and applied
+  once. A side placement failed to sustain contact with the cactus.
+- `i` on the same build failed the single cactus case in 55.7 s. Landing on top without moving
+  away caused five separate native hits while the observer was sampled. Each sent 10 damage.
+  `j` passed in 51.4 s after moving the guest back on first injury. Guest skin went from 1,500 to
+  1,490 then 1,480.008, staying upright. A virtual hand lifted the spine in the native minigame.
+  The piece count went 1, 0, 1 after recontact. Each touch reported once with 0.472 and 0.476 s
+  remaining. Both copies went from 100 to 90 to 80 health. The host retained 1,500 skin and zero
+  pieces. All `h` through `j` case windows had zero warnings and errors on both clients.
+- `k` on `743d38696` failed both controls in 70.9 s. `medical-shrapnel` recorded 5/0 warnings,
+  including an extra guest end request after the last piece already completed the operation.
+  `electric-crystal-contact` recorded 0/0 warnings. Both staged copies carried one native electric
+  effect. The guest's first touch left 1,373.438 skin and started a 30-second cooldown. The host
+  applied that event once, then its own touch 0.55 s later reduced it to 1,398.824 skin and knocked
+  it down. Neither case logged an error. This tests `Touched` on a known effect, independent of
+  the layer 8 property roll and the crystal's loot.
 
 ## Three-client UI and restore
 

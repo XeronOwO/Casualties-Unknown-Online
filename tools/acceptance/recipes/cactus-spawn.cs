@@ -3,7 +3,7 @@
 // serves: pod-team-wait
 // returns: ok, biomeDepth, frame, spawnY, boxWidth, boxHeight, count, inactive, fingerprint, highestY, overlaps, error
 // Count inactive scene objects too. Hash sorted round-trip coordinate pairs with duplicates preserved.
-// PlaceBody tests the standing box at x=0. Only solid colliders can trigger CactusScript.OnCollisionEnter2D.
+// PlaceBody tests the standing box at x=0. Only solid colliders can trigger CactusScript.OnCollisionStay2D.
 ((System.Func<string>)(() => {
 	var world = WorldGeneration.world;
 	var body = PlayerCamera.main == null ? null : PlayerCamera.main.body;

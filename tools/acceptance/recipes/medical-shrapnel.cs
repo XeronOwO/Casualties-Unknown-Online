@@ -13,7 +13,9 @@
 	var session = handler.GetField("_activeShrapnel", stat).GetValue(null);
 	var operation = session == null ? 0UL : (ulong)session.GetType().GetProperty("OperationId", inst).GetValue(session);
 	var layout = session == null ? null : (System.Collections.ICollection)session.GetType().GetProperty("AuthoritativePieces", inst).GetValue(session);
-	var ready = operation != 0 && mini != null && layout != null && layout.Count > 0;
+	var self = mode == "self-lift" && session == null && mini != null;
+	if (self) mode = "lift";
+	var ready = self || (operation != 0 && mini != null && layout != null && layout.Count > 0);
 	if (!ready) return System.Text.Json.JsonSerializer.Serialize(new { ok = mode == "read", operation, ready, running = mini != null });
 	var fields = typeof(ShrapnelMinigame);
 	var pieces = (System.Collections.Generic.List<UnityEngine.RectTransform>)fields.GetField("objects", inst).GetValue(mini);

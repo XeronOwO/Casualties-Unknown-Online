@@ -79,6 +79,9 @@ internal sealed class MedicalShrapnelCase : AcceptanceCase
 				var completed = await AcceptanceLog.WaitAsync(context.HostLogPath, mark, prefix + "terminal Completed", TimeSpan.FromSeconds(5), token);
 				Require(completed != null && AcceptanceLog.Find(context.HostLogPath, mark, prefix + "break-grasp applied") != null,
 					label + " missing slip or completion for " + prefix);
+				var refused = "[MedicalOps] end refused for unknown/wrong operation " + ready.GetProperty("operation") + " from ";
+				Require(AcceptanceLog.Count(context.HostLogPath, mark, prefix + "terminal ") == 1
+					&& AcceptanceLog.Count(context.HostLogPath, mark, refused) == 0, label + " redundant end for " + prefix);
 				context.Note(completed!);
 			}
 			finally

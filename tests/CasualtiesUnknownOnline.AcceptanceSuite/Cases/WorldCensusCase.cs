@@ -81,8 +81,7 @@ internal sealed class WorldCensusCase : AcceptanceCase
 			}
 
 			var prefab = id.GetString()!;
-			// The native glass-break effect can create a different number of shards on each client.
-			if (prefab != "glassshards" && !counts.TryAdd(prefab, size))
+			if (!counts.TryAdd(prefab, size))
 			{
 				return null;
 			}

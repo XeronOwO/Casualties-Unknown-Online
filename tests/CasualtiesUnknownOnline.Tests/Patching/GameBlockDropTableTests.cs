@@ -35,7 +35,7 @@ public class GameBlockDropTableTests
 		AssertRows(ForVanilla(3), ("scrapmetal", 0.05f, 0.2f));
 		AssertRows(ForVanilla(6), ("scrapmetal", 0.5f, 1f));
 		AssertRows(ForVanilla(10), ("scrapmetal", 0.5f, 1f));
-		AssertRows(ForVanilla(7), ("glassshards", null, null));
+		AssertRows(ForVanilla(25), ("foliage", 0.5f, 1f));
 		AssertRows(ForVanilla(8), ("plasticchunk", null, null));
 		AssertRows(ForVanilla(9), ("plasticchunk", null, null));
 		AssertRows(ForVanilla(34), ("rawcopper", null, null));
@@ -43,23 +43,16 @@ public class GameBlockDropTableTests
 	}
 
 	[Fact]
-	public void ForVanilla_TheWoodArm_IsOneRollOverThreeIds()
+	public void ForVanilla_WoodOnlyAllowsOneScrap()
 	{
-		// Random.Range(0, 3) creates ONE of the three. Spelled as three rows the
-		// table would accept all three from a single break; as one row it accepts
-		// one of them and refuses the second claim.
 		foreach (var block in new ushort[] { 11, 24 })
 		{
 			var rows = ForVanilla(block);
-			var row = Assert.Single(rows);
-			Assert.Equal(["woodscraps", "stick", "woodpanel"], row.ItemIds);
-			Assert.Null(row.MinCondition);
-			Assert.Null(row.MaxCondition);
+			AssertRows(rows, ("woodscraps", null, null));
+			var outcome = DropBoundPolicy.Judge(rows, [Drop("woodpanel"), Drop("stick"), Drop("woodscraps"), Drop("woodscraps")]);
+			Assert.Single(outcome.Accepted);
+			Assert.Equal(3, outcome.Refused.Count);
 		}
-
-		var outcome = DropBoundPolicy.Judge(ForVanilla(11), [Drop("woodscraps"), Drop("stick")]);
-		Assert.Single(outcome.Accepted);
-		Assert.Single(outcome.Refused);
 	}
 
 	[Fact]
@@ -68,12 +61,13 @@ public class GameBlockDropTableTests
 		// The switch's no-loot path: every other vanilla id (and block 27, whose
 		// arm writes water into the cell instead of creating an item), plus the
 		// custom index range, which the game's switch never reaches.
-		foreach (var block in new ushort[] { 0, 1, 2, 4, 5, 12, 13, 23, 25, 26, 27, 28, 33, 36, 64 })
+		foreach (var block in new ushort[] { 0, 1, 2, 4, 5, 7, 12, 13, 23, 26, 27, 28, 33, 36, 64 })
 		{
 			Assert.Empty(ForVanilla(block));
 		}
 
 		Assert.Single(DropBoundPolicy.Judge(ForVanilla(1), [Drop("rawcopper")]).Refused);
+		Assert.Single(DropBoundPolicy.Judge(ForVanilla(7), [Drop("glassshards")]).Refused);
 	}
 
 	[Fact]
@@ -89,11 +83,14 @@ public class GameBlockDropTableTests
 		// which is why the window belongs to the ROW and not to the item id.
 		Assert.Single(DropBoundPolicy.Judge(ForVanilla(6), [Drop("scrapmetal", 0.6f)]).Accepted);
 		Assert.Single(DropBoundPolicy.Judge(ForVanilla(6), [Drop("scrapmetal", 0.2f)]).Refused);
+		Assert.Single(DropBoundPolicy.Judge(ForVanilla(25), [Drop("foliage", 0.5f)]).Accepted);
+		Assert.Single(DropBoundPolicy.Judge(ForVanilla(25), [Drop("foliage", 1f)]).Accepted);
+		Assert.Single(DropBoundPolicy.Judge(ForVanilla(25), [Drop("foliage", 0.2f)]).Refused);
 
 		// No window declared (the arm leaves the item's own default standing): the
 		// condition says nothing, so nothing is refused on it.
-		Assert.Single(DropBoundPolicy.Judge(ForVanilla(7), [Drop("glassshards", 0f)]).Accepted);
-		Assert.Single(DropBoundPolicy.Judge(ForVanilla(7), [Drop("glassshards", 1f)]).Accepted);
+		Assert.Single(DropBoundPolicy.Judge(ForVanilla(8), [Drop("plasticchunk", 0f)]).Accepted);
+		Assert.Single(DropBoundPolicy.Judge(ForVanilla(8), [Drop("plasticchunk", 1f)]).Accepted);
 	}
 
 	[Fact]

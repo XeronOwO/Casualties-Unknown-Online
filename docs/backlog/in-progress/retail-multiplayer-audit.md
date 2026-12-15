@@ -26,10 +26,11 @@ comparison establish prefab contents, live ownership or asset-only changes.
 
 ### Shared effects and state
 
-- [ ] Fix the confirmed remote crystal omission first. `BuildingEntity.CheckDamage` plays a tinted
-  `Special/CrystalBreakParticle` and `crystalshatter` for `specialShatter`. Check both opener
-  directions, ordinary destruction and silent snapshots, with one source of drops.
-- [ ] Check flare activation on a previously seen item, then on a new replica and after Continue.
+- [x] Reproduce the native tint and sound on both crystal destruction paths. Check ordinary
+  destruction and silent snapshots separately.
+- [ ] Break naturally generated layer 8 crystals from both clients and check identities and loot.
+- [x] Compare flare activation on a previously seen item with the same remote copy.
+- [ ] Check an already active flare on a new replica and after Continue.
   `FlareScript.activated` is saveable. `Update` drives decay and light, but the sprite is set by
   `Activate` or startup. Compare sprite, remaining condition and light without repeating item use.
 - [ ] Verify shared ground glass removal for shoes, prostheses and bare feet. `GroundGlass` destroys
@@ -89,8 +90,8 @@ It does not demonstrate a naturally generated crystal's identity or loot across 
   Compare item IDs and owners on reconnect, including a third member where needed.
 - [ ] Review menus, native frames, scaling, focus, mouse gestures, command completion and Chinese text.
   Check screenshots, drafts, scrolling, empty Enter and input after modal dismissal.
-- [ ] Audit ownership across the adapter, kernel and Mod API. Track the four engineering tasks in
-  the [backlog](../README.md#todo). Keep optional gameplay and Together compatibility low priority.
+- [ ] Audit ownership across the adapter, kernel and Mod API. Follow the [enemy decisions](../done/enemy-combat-order-policy-kernel.md)
+  with the three [engineering tasks](../README.md#todo). Keep optional gameplay and Together compatibility low priority.
 - [ ] Measure frame costs, allocations, reflection, network traffic and high object counts. Use the
   same workload for before and after readings. Look for avoidable setup and wait costs in acceptance.
 - [ ] Verify the solution, package and install identity. Run compatible IP groups from one build,
@@ -135,6 +136,36 @@ animals and both saw the selected shadecrawler before removal. Host/member warni
 `enemy-kill`, 6/5 for `late-layer-switches` and 2/1 for `late-join`. All case error counts were zero.
 Unity emitted 256/512 sprite tiling warnings across the client logs. Inspect seven unresolved
 point-addressed damage events per client and the item custody diagnostics independently.
+
+## Retail effects and medical controls
+
+`retail-audit-20261215-pair-c` ran `50eb692ae` on both IP clients with build `27388784`.
+Eleven of twelve cases passed in 238.8 s. Both clients kept the same flare identity and their
+original local copies. Both saw the open sprite, light and decay 1 after activation. Remaining
+conditions were 0.999901 and 0.999920. Each client's staged native and remote shatter produced
+one common particle, one tinted special particle and one sound. Ordinary destruction played only
+the common particle. Restoring a destroyed object played nothing. These checks used a staged
+sprite and flag without a loot roll. The [enemy pair](../done/enemy-combat-order-policy-kernel.md#verification)
+passed. `run-settings` gave `eldercount=4` on both clients under Desolate.
+
+Host/member warnings were 1/0 for `crafting`, 5/0 for `crystal-shatter`, 0/5 for `prosthetic`,
+9/1 for `run-settings`, 10/10 for `save-continue` and zero for `lockpick`, `flare`, `world-census`,
+`craft-panel`, `enemy-pairing`, `enemy-kill` and `medical-shrapnel`. All error counts were zero.
+`medical-shrapnel` failed. Its driver sent positions without a held piece. The host counted three
+removals and no slips. In tests both operator roles could remove a piece after losing their grip.
+
+`retail-audit-20261215-medical-control` used the same pair and build, with a seeded limb and
+virtual hand hits in `ShrapnelMinigame.Update`. A normal host slip left three pieces, took 5.235
+skin and added 11.366 pain on the patient. Lifting each piece produced 2, 1, 0 and `Completed`.
+On an immediate guest slip the operator saw skin loss 4.691 and pain gain 13.314. The patient's
+skin stayed at 100 and pain stayed at zero. Host/member warnings were 3/0 with no errors.
+`BreakGrasp` can run before the first update postfix observes the grab. Report that grab at the
+shared position before the slip and reject unheld coordinates on both send and receive.
+
+The census matched 1,901 buildings and no live shards. The `glassshards` prefab had
+`BuildingEntity` and `GroundGlass` but no `Item`. `WorldGeneration.DamageBlock` (build `27388784`,
+lines 877-963) creates only `woodscraps` on 11 and 24. Block 25 can drop `foliage` at condition
+0.5 to 1. Block 7 can spawn a building and cannot produce an inventory item.
 
 ## Three-client UI and restore
 

@@ -1,6 +1,6 @@
 # Deterministic enemy decisions
 
-- Status: In progress
+- Status: Done
 - Priority: Medium
 - Category: Architecture
 
@@ -31,3 +31,16 @@ the game must produce no second effect. Replay the same facts independent of Uni
 - Verify native enemy pairing and removal on both clients. Distinguish those readings from AI tests.
 - A chase with clear sight produces positional sound. Each observer checks local range and sight
   before changing the music. This notification cannot damage a player or substitute for a bite.
+
+## Verification
+
+`retail-audit-20261215-pair-c` ran revision `50eb692ae` on Steam build `27388784` over IP.
+Both clients matched 117 native identities. The guest saw the selected shadecrawler and counted
+116 after its removal. Both cases had zero warnings and errors on both clients.
+
+The host ran the patched native update on a staged component with the two players eight units apart.
+The 0.0066671-second timer crossed zero and reset to 3. Target error was zero. Both low-health
+retreat projections were positive (11.259 and 18.982). The host's music timer stayed at zero for
+the distant chase and read 5 for the local one. The deterministic tests cover ties, permutations
+and contact decisions. Native binding checks cover the collision gate. The live probe did not
+measure a physical item contact or the guest's audio output.

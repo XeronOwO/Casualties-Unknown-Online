@@ -11,7 +11,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// are different KINDS of table:
 /// <list type="bullet">
 /// <item>the game's own, which is CODE: <c>WorldGeneration.DamageBlock</c>'s
-/// loot switch (<c>reversing/Assembly-CSharp/Assembly-CSharp/WorldGeneration.cs:751-837</c>),
+/// loot switch (<c>WorldGeneration.cs:877-963</c> on build 27388784),
 /// one arm per block id, mirrored here with the ids it names and the condition
 /// window each arm rolls when it rolls one;</item>
 /// <item>a CUO custom tile's, which is AUTHORED DATA:
@@ -20,21 +20,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// index (36 and up — vanilla ids stop at 35).</item>
 /// </list>
 /// <para>
-/// The mirror is deliberately one row per ROLL, not one row per item id: the
-/// wood arm rolls <c>Random.Range(0, 3)</c> and creates exactly one of
-/// woodscraps / stick / woodpanel, so it is one row naming three ids. Every
-/// other arm is a chance-gated single id, so its row is the single id. See
-/// <see cref="DropBound"/> for why the shape matters.
-/// </para>
-/// <para>
-/// A block id that is in NEITHER table is not a gap: the game's switch sends
-/// every id it does not name to the no-loot path, and CUO's custom indices start
-/// above the vanilla range, so "no rows" is the correct bound for both an
-/// unnamed vanilla block (blocks 1, 2, 4, 5, 12…23, 25, 26, 28…33 and 27, whose
-/// arm writes water into the cell instead of creating an item) and a custom
-/// index this side has no definition for. Playing a game build whose switch
-/// moved would show up as a refusal line naming the block id, which is what
-/// makes the mirror diagnosable rather than silent.
+/// Only inventory items belong here. Block 7 can create a GroundGlass building
+/// and block 27 can place water. Neither can authorize an item claim.
 /// </para>
 /// </summary>
 internal static class GameBlockDropTable
@@ -45,12 +32,11 @@ internal static class GameBlockDropTable
 
 	private static readonly IReadOnlyList<DropBound> ScrapMetalHighCondition = [new(["scrapmetal"], 0.5f, 1f)];
 
-	private static readonly IReadOnlyList<DropBound> GlassShards = [new(["glassshards"])];
-
 	private static readonly IReadOnlyList<DropBound> PlasticChunk = [new(["plasticchunk"])];
 
-	/// <summary>Block 11 and block 24: ONE roll over three ids — never three rows (that would accept all three items from a single break).</summary>
-	private static readonly IReadOnlyList<DropBound> Wood = [new(["woodscraps", "stick", "woodpanel"])];
+	private static readonly IReadOnlyList<DropBound> Wood = [new(["woodscraps"])];
+
+	private static readonly IReadOnlyList<DropBound> Foliage = [new(["foliage"], 0.5f, 1f)];
 
 	private static readonly IReadOnlyList<DropBound> RawCopper = [new(["rawcopper"])];
 
@@ -61,9 +47,9 @@ internal static class GameBlockDropTable
 	{
 		3 => ScrapMetalLowCondition,
 		6 or 10 => ScrapMetalHighCondition,
-		7 => GlassShards,
 		8 or 9 => PlasticChunk,
 		11 or 24 => Wood,
+		25 => Foliage,
 		34 => RawCopper,
 		35 => IlmeniteChunk,
 		_ => NoDrops,

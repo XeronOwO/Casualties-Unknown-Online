@@ -98,7 +98,7 @@ internal sealed class ShrapnelOperationSessionService(
 
 	public void SendUpdate(ulong operationId, ShrapnelPieceUpdate update)
 	{
-		if (update.PieceIndex < 0 || update.PieceIndex >= MaxPieces || float.IsNaN(update.X) || float.IsInfinity(update.X) || float.IsNaN(update.Y) || float.IsInfinity(update.Y))
+		if (!ValidReport(update.PieceIndex, update.Grabbed, update.Released, update.BreakGrasp, update.X, update.Y))
 		{
 			return;
 		}
@@ -274,6 +274,12 @@ internal sealed class ShrapnelOperationSessionService(
 		PublishState(shrapnel);
 	}
 
+	// A position without a grasp cannot move a piece. Reject it before the guest's
+	// position buffer can turn it into a held move, and at the authority as well.
+	private static bool ValidReport(int index, bool grabbed, bool released, bool slipped, float x, float y) =>
+		index is >= 0 and < MaxPieces && float.IsFinite(x) && float.IsFinite(y)
+		&& (grabbed ? !released && !slipped : released != slipped);
+
 	public void HandleUpdate(ulong sender, MedicalOperationUpdateMsg msg)
 	{
 		if (_session.Role != SessionRole.Host || !_session.SessionActive)
@@ -287,7 +293,8 @@ internal sealed class ShrapnelOperationSessionService(
 			return;
 		}
 
-		if (msg.PieceIndex < 0 || msg.PieceIndex >= MaxPieces || !shrapnel.Pieces.TryGetValue(msg.PieceIndex, out var piece))
+		if (!ValidReport(msg.PieceIndex, msg.Grabbed, msg.Released, msg.BreakGrasp, msg.X, msg.Y)
+			|| !shrapnel.Pieces.TryGetValue(msg.PieceIndex, out var piece))
 		{
 			return;
 		}
@@ -322,7 +329,7 @@ internal sealed class ShrapnelOperationSessionService(
 			// A held-position report without an ownership transition must not
 			// re-acquire a released piece: only the current owner may keep
 			// moving it, and an owner-less stale move is dropped.
-			if (msg.Grabbed && !msg.OwnershipChange && piece.Owner != sender)
+			if ((msg.Released || !msg.OwnershipChange) && piece.Owner != sender)
 			{
 				return;
 			}

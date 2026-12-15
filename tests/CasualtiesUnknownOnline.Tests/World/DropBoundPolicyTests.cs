@@ -82,9 +82,8 @@ public class DropBoundPolicyTests
 	}
 
 	[Fact]
-	public void TheWoodArm_IsOneRowOverThreeIds_SoOneBreakYieldsOneOfThem()
+	public void AlternativesOnOneRow_CanOnlyBeClaimedOnce()
 	{
-		// The game's wood arm is Random.Range(0, 3) over three ids: it is ONE row.
 		var bounds = new List<DropBound> { new(["woodscraps", "stick", "woodpanel"]) };
 
 		Assert.Single(DropBoundPolicy.Judge(bounds, [Drop("stick")]).Accepted);
@@ -101,10 +100,10 @@ public class DropBoundPolicyTests
 		// The game assigns no condition for these arms (the item's own default
 		// stands), so there is nothing to verify — recorded here as the bound's
 		// deliberate half-open side rather than left implicit.
-		var bounds = new List<DropBound> { new(["glassshards"]) };
+		var bounds = new List<DropBound> { new(["plasticchunk"]) };
 
-		Assert.Single(DropBoundPolicy.Judge(bounds, [Drop("glassshards", 0f)]).Accepted);
-		Assert.Single(DropBoundPolicy.Judge(bounds, [Drop("glassshards", 1f)]).Accepted);
+		Assert.Single(DropBoundPolicy.Judge(bounds, [Drop("plasticchunk", 0f)]).Accepted);
+		Assert.Single(DropBoundPolicy.Judge(bounds, [Drop("plasticchunk", 1f)]).Accepted);
 	}
 
 	[Fact]

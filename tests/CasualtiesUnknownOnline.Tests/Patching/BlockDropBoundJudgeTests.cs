@@ -62,9 +62,7 @@ public class BlockDropBoundJudgeTests
 		guest.Services.GetRequiredService<IItemControl>().ItemRejected += (itemId, _) => rejects.Add(itemId);
 		var judge = CreateJudge(host.Services.GetRequiredService<IItemControl>());
 
-		// Block 11's arm is ONE roll over three ids: a report naming one of them is
-		// ordinary play and must pass untouched.
-		var accepted = Bound(judge, [Drop(31, "woodpanel")], destroyedBlock: 11);
+		var accepted = Bound(judge, [Drop(31, "woodscraps")], destroyedBlock: 11);
 
 		Assert.Equal([31ul], accepted.Select(drop => drop.ItemId));
 		Assert.Empty(rejects);

@@ -227,6 +227,42 @@ public class ShrapnelOwnershipSessionTests
 		Assert.Equal(0UL, finalState.ShrapnelPieces.Single(p => p.PieceIndex == 0).OwnerSteamId);
 	}
 
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void PositionWithNoGrab_CannotRemoveAPieceAfterASlip(bool hostOperates)
+	{
+		var w = CreateThreeNode();
+		var characters = w.Host.Services.GetRequiredService<Runtime.Session.CharacterData.ICharacterDataControl>();
+		characters.SaveHostCharacterData(Snapshot(HostId, conscious: true));
+		var member = Snapshot(Guest1Id, conscious: true);
+		characters.SaveCharacterData(Guest1Id, member);
+		PlayerInteractionTestSession.SeedOwnBody(w.Guest1, member);
+		MarkInWorld(w.Host);
+		MarkInWorld(w.Guest1);
+		var op = hostOperates ? Ops(w.Host) : Ops(w.Guest1);
+		var target = hostOperates ? Guest1Id : HostId;
+		MedicalOperationStartAckMsg? ack = null;
+		op.StartAckReceived += m => ack = m;
+		op.SendShrapnelStartRequest(target, 0, 1);
+		Assert.NotNull(ack);
+		Assert.True(ack.Accepted);
+		var states = new List<MedicalOperationStateMsg>();
+		Ops(w.Host).StateReceived += states.Add;
+		var id = ack.OperationId;
+		op.SendShrapnelUpdate(id, new ShrapnelPieceUpdate { PieceIndex = 0, Y = -100f, Grabbed = true, OwnershipChange = true });
+		op.SendShrapnelUpdate(id, new ShrapnelPieceUpdate { PieceIndex = 0, BreakGrasp = true, GripSlipNonce = 1 });
+		var released = states.Last();
+		Assert.Equal(0UL, released.ShrapnelPieces.Single(p => p.PieceIndex == 0).OwnerSteamId);
+		var sender = hostOperates ? HostId : Guest1Id;
+		Ops(w.Host).HandleUpdate(sender, new MedicalOperationUpdateMsg { OperationId = id, PieceIndex = 0, Y = 60f });
+		op.SendShrapnelUpdate(id, new ShrapnelPieceUpdate { PieceIndex = 0, Y = 60f });
+		Assert.False(states.Last().ShrapnelPieces.Single(p => p.PieceIndex == 0).Removed);
+		Assert.Same(released, states.Last());
+		op.SendShrapnelUpdate(id, new ShrapnelPieceUpdate { PieceIndex = 0, Y = 35f, Grabbed = true, OwnershipChange = true });
+		Assert.True(states.Last().ShrapnelPieces.Single(p => p.PieceIndex == 0).Removed);
+	}
+
 	[Fact]
 	public void AllPiecesRemoved_TerminatesWithCompleted()
 	{

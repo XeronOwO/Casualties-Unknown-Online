@@ -42,7 +42,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 ### In progress
 
 - [Retail multiplayer audit](in-progress/retail-multiplayer-audit.md) — **High** — native parity, session reliability and shared-build verification.
-- [Enemy decisions](in-progress/enemy-combat-order-policy-kernel.md) — **Medium** — deterministic host targeting and item contact.
 
 ### Todo
 
@@ -76,6 +75,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Done
 
+- [Enemy decisions](done/enemy-combat-order-policy-kernel.md) **Medium**. Deterministic host targeting and item contact.
 - [Layer generation and arrival](done/layer-generation-and-arrival.md) **High**. Shared placement, modifiers, late arrival and host floor choices.
 - [Private chat](done/private-chat.md) **Medium**. Only the sender and the named recipient see the line.
 - [Battery charger slots](done/battery-charger-slots.md) **High**. The host binds each battery and awards the first gift once.

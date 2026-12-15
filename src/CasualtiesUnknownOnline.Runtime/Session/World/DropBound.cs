@@ -14,10 +14,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// A row is one ROLL. The game rolls each row at most once — a chance-gated row
 /// (<c>Random.value &lt; 0.5f</c>) produces 0 or 1 item, an ungated one exactly 1
 /// — so a row accounts for at most ONE reported drop. <see cref="ItemIds"/> is
-/// plural because ONE roll can name several outcomes: the wood arm asks
-/// <c>Random.Range(0, 3)</c> and creates woodscraps OR stick OR woodpanel, so
-/// that arm is one row naming three ids, never three rows. Spelled as three
-/// rows it would accept a report claiming all three items from a single break.
+/// plural because a roll may select one of several outcomes. Giving each
+/// alternative its own row would accept all of them from one roll.
 /// </para>
 /// <para>
 /// <see cref="MinCondition"/> / <see cref="MaxCondition"/> carry the condition

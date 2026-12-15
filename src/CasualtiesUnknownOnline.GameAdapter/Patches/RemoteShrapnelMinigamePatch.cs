@@ -30,27 +30,47 @@ internal static class RemoteShrapnelMinigamePatch
 		internal static int _lastHeld = -1;
 		internal static int _removalReportedFor = -1;
 
-		private static void Prefix(ShrapnelMinigame __instance, List<RaycastResult> uiCasts)
+		private static bool Prefix(ShrapnelMinigame __instance, List<RaycastResult> uiCasts)
 		{
 			if (!RemoteMedicalView.IsOpen || !RemoteMedicalOperationHandler.IsActiveShrapnelMinigame(__instance))
 			{
-				return;
+				return true;
+			}
+
+			if (!RemoteShrapnelOperationHandler.HasShrapnelLayout)
+			{
+				return false;
 			}
 
 			var traverse = Traverse.Create(__instance);
 			var objects = traverse.Field("objects").GetValue<List<RectTransform>>();
 			var held = traverse.Field("currentlyHeld").GetValue<RectTransform>();
-			if (objects is null || held == null)
+			if (objects is null)
 			{
-				return;
+				return true;
 			}
 
-			var index = objects.IndexOf(held);
+			var index = held == null ? -1 : objects.IndexOf(held);
 			if (index >= 0 && RemoteMedicalOperationHandler.IsShrapnelPieceOwnedByOther(index))
 			{
 				MinigameBase.main.ForceUngrab();
 				traverse.Field("currentlyHeld").SetValue(null);
 			}
+
+			if (MinigameBase.main.handStartedClicking)
+			{
+				// The first piece in the hit list is the one the native hand would select.
+				foreach (var hit in uiCasts)
+				{
+					var next = objects.IndexOf(hit.gameObject.GetComponent<RectTransform>());
+					if (next >= 0)
+					{
+						return !RemoteMedicalOperationHandler.IsShrapnelPieceOwnedByOther(next);
+					}
+				}
+			}
+
+			return true;
 		}
 
 		private static void Postfix(ShrapnelMinigame __instance, List<RaycastResult> uiCasts)
@@ -122,7 +142,7 @@ internal static class RemoteShrapnelMinigamePatch
 				return;
 			}
 
-			__state = RemoteMedicalOperationHandler.TryBeginGripSlip(__instance);
+			__state = RemoteShrapnelOperationHandler.TryBeginGripSlip(__instance, UpdatePatch._lastHeld);
 		}
 
 		private static void Postfix(RemoteShrapnelGripSlip? __state)
@@ -136,6 +156,7 @@ internal static class RemoteShrapnelMinigamePatch
 			// there, and they are what this client's screen is showing.
 			var values = __state.ReadValues();
 			__state.Close();
+			ResetLastHeld();
 			RemoteMedicalOperationHandler.ReportShrapnelUpdate(new ShrapnelPieceUpdate
 			{
 				PieceIndex = __state.PieceIndex,

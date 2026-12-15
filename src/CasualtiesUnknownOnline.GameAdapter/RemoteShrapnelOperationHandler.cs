@@ -245,7 +245,7 @@ internal sealed class RemoteShrapnelOperationHandler
 	/// <see cref="RemoteShrapnelGripSlip"/>.
 	/// </para>
 	/// </summary>
-	internal static RemoteShrapnelGripSlip? TryBeginGripSlip(ShrapnelMinigame minigame)
+	internal static RemoteShrapnelGripSlip? TryBeginGripSlip(ShrapnelMinigame minigame, int lastHeld)
 	{
 		var session = _activeShrapnel;
 		if (session is null || session.OperationId == 0 || _gripSlipRandom is null)
@@ -271,6 +271,26 @@ internal sealed class RemoteShrapnelOperationHandler
 		if (limb == null) // Unity object — ==
 		{
 			return null;
+		}
+
+		// Update can call BreakGrasp before the first held-frame postfix. Announce
+		// that grab at the shared starting position, before opening the random window.
+		if (lastHeld != pieceIndex)
+		{
+			var piece = session.AuthoritativePieces.Find(p => p.PieceIndex == pieceIndex);
+			if (piece is null || piece.Removed || (piece.OwnerSteamId != 0 && piece.OwnerSteamId != session.LocalSteamId))
+			{
+				return null;
+			}
+
+			ReportShrapnelUpdate(new ShrapnelPieceUpdate
+			{
+				PieceIndex = pieceIndex,
+				X = piece.X,
+				Y = piece.Y,
+				Grabbed = true,
+				OwnershipChange = true,
+			});
 		}
 
 		var nonce = ++session.NextGripSlipNonce;
@@ -320,6 +340,8 @@ internal sealed class RemoteShrapnelOperationHandler
 
 	internal static bool IsActiveShrapnelMinigame(ShrapnelMinigame minigame) =>
 		_activeShrapnel?.Minigame is not null && ReferenceEquals(_activeShrapnel.Minigame, minigame);
+
+	internal static bool HasShrapnelLayout => _activeShrapnel is { OperationId: not 0, AuthoritativePieces.Count: > 0 };
 
 	internal static bool IsShrapnelPieceOwnedByOther(int pieceIndex)
 	{

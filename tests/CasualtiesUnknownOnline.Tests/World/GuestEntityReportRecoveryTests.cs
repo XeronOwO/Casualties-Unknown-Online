@@ -24,8 +24,8 @@ namespace CasualtiesUnknownOnline.Tests.World;
 /// shell (the same pattern as <c>GuestBlockReportRecoveryTests</c>): it records
 /// every report and relays it through the production host branch — the relay
 /// includes the reporter, whose echo is its acknowledgement. The adapter's
-/// materialization (and its 1 m dedup, covered purely by
-/// <see cref="RuntimeEntityMatchTests"/>) needs a live Unity world and is
+/// materialization (with key reuse covered by
+/// <see cref="RuntimeEntityIndexTests"/>) needs a live Unity world and is
 /// verified by the unified dual-client acceptance pass.
 /// </para>
 /// </summary>
@@ -114,7 +114,7 @@ public class GuestEntityReportRecoveryTests
 		Assert.Equal(1, w.ReceivedCount(w.G2, NetMsg.RuntimeEntitySnapshot));
 
 		// Repeating the snapshot never grows the host's table (the receiver's
-		// dedup is the adapter's 1 m match — RuntimeEntityMatchTests).
+		// dedup uses the same creation identity on every replay).
 		hostWorld.SendRuntimeEntitySnapshot(w.G2.SteamId);
 		w.Driver.Tick(33);
 		Assert.Equal(2, g2Creations.Count);

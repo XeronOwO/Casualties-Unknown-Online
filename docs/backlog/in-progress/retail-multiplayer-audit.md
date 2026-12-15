@@ -46,3 +46,30 @@ The same runtime identity on the guest, displaced six units, still had 2,000 hea
 Both clients had zero case errors. The live lookup used a point collider and the restore reduced identity
 to a cell centre. E1 now carries the generation and exact building identity. Check both opener directions,
 the surviving same-cell sibling, the original generated mount after Continue and concurrent drop ownership.
+
+`retail-audit-20261215-pair-a` on `0bb78e4a2` and game `27388784` passed `lockpick`, `role-clearing`
+and `late-join` in 117.9 s of suite time. Both openers reached 1 with zero pain. Both scenes lost only the
+first creation, kept its same-cell sibling at 2,000 and then lost the sibling after the guest's own turn.
+Case warning/error counts (host, guest) were (0/0, 0/0), (3/0, 0/0), (3/0, 2/0). The test entered
+`Openable.OnUse` directly and drove the native hand with virtual input. It did not exercise pointer targeting.
+
+## Repeated entity snapshots
+
+On the same pair, eight one-entry snapshots of an existing crate grew the guest's scene cleanup list from
+2 to 10 in 24.194 ms while there was still one matching object. The allocation counter returned zero even
+for the old allocating path, so it is unavailable on this runtime. Recheck the count, exact identity and
+elapsed time on the same probe. Replaying a spent spike returns `AlreadyInState` before effects run.
+Expected duplicates go to debug logging. Missing targets and unapplied states remain visible.
+
+## Three-client UI and restore
+
+`retail-audit-20261215-ui-a` ran `0bb78e4a2` on three isolated copies of `27388784` over IP.
+All seven cases passed in 249.3 s. `settings-page`, `console-completion`, `worlds-page`,
+`host-rule-toggles` and `two-member-private-chat` recorded 0/0 warnings/errors on the host and
+first member. `run-settings` recorded 3/0 and 1/0. `two-member-continue` recorded 6/0, 15/0
+and 16/0 on the host, member and second member. Their own bandages retained swatches 3, 5 and 7.
+The host saw two distinct owners with one item each and zero orphans. A new line while reading
+history moved the offset from 246 to 270, left one unread and preserved the draft. Returning to
+the latest line cleared the unread count. An offline recipient left the unsent draft intact with no echo.
+Frames showed the settings rows and Chinese descriptions beside literal selector values.
+All three managed clients closed. The pre-existing save and settings hashes matched after exit.

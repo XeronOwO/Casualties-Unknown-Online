@@ -168,7 +168,7 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 				_log.LogInformation("[TrapEvent] replayed {Kind} at {Pos}{Marker}.", kind, position, marker);
 				break;
 			case TrapActionOutcome.AlreadyInState:
-				_log.LogWarning("[TrapEvent] {Kind} at {Pos} already consumed locally — duplicate dropped.", kind, position);
+				_log.LogDebug("[TrapEvent] {Kind} at {Pos} already consumed locally — duplicate dropped.", kind, position);
 				break;
 			default:
 				_log.LogWarning("[TrapEvent] {Kind} at {Pos} cannot be represented on the local entity — the fact is NOT in the world.", kind, position);
@@ -241,7 +241,7 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 
 		if (TrapStateActions.RestoreSpentSpike(spike) == TrapActionOutcome.AlreadyInState)
 		{
-			_log.LogWarning("[TrapEvent] SpikeStabbed at {Pos} already consumed locally — duplicate dropped.", position);
+			_log.LogDebug("[TrapEvent] SpikeStabbed at {Pos} already consumed locally — duplicate dropped.", position);
 			return true;
 		}
 
@@ -291,7 +291,7 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 		var mine = TrapEffectApplier.FindTrap<MineScript>(position);
 		if (mine != null && Traverse.Create(mine).Field("exploded").GetValue<bool>()) // Unity object — ==
 		{
-			_log.LogWarning("[TrapEvent] mine at {Pos} already exploded locally — duplicate dropped.", position);
+			_log.LogDebug("[TrapEvent] mine at {Pos} already exploded locally — duplicate dropped.", position);
 			return true;
 		}
 
@@ -333,7 +333,7 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 		var build = turret != null ? Traverse.Create(turret).Field("build").GetValue<BuildingEntity>() : null; // Unity object — ==
 		if (build != null && build.health < 0.5f) // Unity object — ==
 		{
-			_log.LogWarning("[TrapEvent] turret at {Pos} already dead — duplicate dropped.", position);
+			_log.LogDebug("[TrapEvent] turret at {Pos} already dead — duplicate dropped.", position);
 			return true;
 		}
 
@@ -373,7 +373,7 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 		var crystal = TrapEffectApplier.FindTrap<CrystalBehaviour>(position);
 		if (crystal != null && crystal.build.health < 0.5f) // Unity object — ==
 		{
-			_log.LogWarning("[TrapEvent] unstable crystal at {Pos} already dead — duplicate dropped.", position);
+			_log.LogDebug("[TrapEvent] unstable crystal at {Pos} already dead — duplicate dropped.", position);
 			return true;
 		}
 

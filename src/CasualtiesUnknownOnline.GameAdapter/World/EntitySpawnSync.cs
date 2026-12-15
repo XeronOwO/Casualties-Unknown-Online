@@ -59,7 +59,7 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 	/// The runtime copies this side materialized, including ones received from peers.
 	/// They stay live through the save cut and are cleaned up before the scene unloads.
 	/// </summary>
-	private readonly List<BuildingEntity> _created = [];
+	private readonly RuntimeEntityIndex<BuildingEntity> _created = new();
 	private readonly Dictionary<RuntimeEntityKey, (ulong Sender, EntitySpawnedMsg Message)> _pendingRemoteSpawns = [];
 	private WorldReportGeneration? _pendingRemoteGeneration;
 
@@ -82,7 +82,7 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 	/// </summary>
 	internal void DropTheLocalCreations()
 	{
-		foreach (var entity in _created)
+		foreach (var entity in _created.Copies)
 		{
 			if (entity != null) // Unity object — ==
 			{
@@ -91,6 +91,12 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 			}
 		}
 
+		ForgetScene();
+	}
+
+	// Layer switches also unload native copies, without invoking their damage callbacks.
+	internal void ForgetScene()
+	{
 		_created.Clear();
 		_reportQueue.Clear();
 		_applyQueue.Clear();
@@ -144,7 +150,6 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 	/// </summary>
 	internal void OnRuntimeEntityDestroyed(BuildingEntity entity)
 	{
-		_created.Remove(entity);
 		// The record key is the CREATION identity, and a BuildingEntity's
 		// Rigidbody2D becomes Dynamic while its chunk is visible
 		// (BuildingEntity.cs:54), so a runtime creation can drift before it
@@ -152,7 +157,7 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 		// otherwise the record would never be dropped and the 60 s re-broadcast
 		// would resurrect the dead entity. The token half keeps the death of one
 		// of two same-cell siblings from dropping the other's record.
-		if (RuntimeEntityCreation.TryRead(entity, out var key))
+		if (RuntimeEntityCreation.TryRead(entity, out var key) && _created.Retire(key, entity))
 		{
 			_world.ReportRuntimeEntityDestroyed(key);
 		}
@@ -240,7 +245,7 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 		var pos = entity.transform.position;
 		var key = NextCreationKey(entity.id, pos.x, pos.y);
 		RuntimeEntityCreation.Stamp(entity, key); // the creation key the death hook reports later (the entity may drift)
-		_created.Add(entity); // the leave's cleanup owns this copy (see DropTheLocalCreations)
+		_created.Track(key, entity);
 		if (entity.GetComponentInChildren<GeyserScript>() != null) // Unity object — ==
 		{
 			// The deferred report must carry THIS creation key and position: the
@@ -330,7 +335,7 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 		{
 			var pos = new Vector2(msg.Position.X, msg.Position.Y);
 			var key = RuntimeEntityKey.From(msg);
-			var created = FindExisting(key, msg.Position.X, msg.Position.Y);
+			var created = FindByCreationKey(key);
 			if (created == null) // Unity object — ==
 			{
 				// Utils.Create calls Object.Instantiate directly for a vanilla id
@@ -354,10 +359,10 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 				created.transform.eulerAngles = new Vector3(0f, 0f, msg.Rotation);
 				created.gameObject.AddComponent<SpawnReplayMarker>(); // its Start must not re-report (scope check cannot see it — Start runs later)
 				GuardSpawnSettings.Apply(created, msg.GuardSettings);
+				RuntimeEntityCreation.Stamp(created, key);
 			}
 
-			RuntimeEntityCreation.Stamp(created, key);
-			_created.Add(created); // the leave's cleanup owns this copy (see DropTheLocalCreations)
+			_created.Track(key, created);
 
 			var relay = msg;
 			var openable = created.GetComponent<Openable>();
@@ -550,49 +555,15 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 		});
 	}
 
-	/// <summary>A local copy this creation record binds to: the entity carrying
-	/// the SAME creation key (prefab id + creation cell + creation-instance
-	/// token) anywhere — the record's identity, drift-proof. The judgment is the
-	/// pure <see cref="RuntimeEntityMatch"/>; this scan only supplies the
-	/// candidates. There is no positional fallback: every copy a record can bind
-	/// carries the key (creation stamp, relay/snapshot stamp, the enemy backfill
-	/// key and the trap-layout key), and the old 1 m markerless pass absorbed
-	/// unrelated copies (a generated entity or an unrelated replay) into the
-	/// record, leaving the real creation missing on this side.</summary>
-	private static BuildingEntity? FindExisting(RuntimeEntityKey key, float x, float y)
+	private BuildingEntity? FindByCreationKey(RuntimeEntityKey key)
 	{
-		var entities = Object.FindObjectsOfType<BuildingEntity>();
-		var candidates = new List<RuntimeEntityMatch.Candidate>(entities.Length);
-		foreach (var entity in entities)
-		{
-			var position = entity.transform.position;
-			candidates.Add(new RuntimeEntityMatch.Candidate(
-				entity.id,
-				position.x,
-				position.y,
-				RuntimeEntityCreation.TryRead(entity, out var marker) ? marker : null));
-		}
-
-		var index = RuntimeEntityMatch.FindIndex(candidates, key, x, y);
-		return index < 0 ? null : entities[index];
-	}
-
-	/// <summary>The copy carrying this EXACT creation key — no positional fallback: the deferred geyser report/apply must never bind a sibling.</summary>
-	private static BuildingEntity? FindByCreationKey(RuntimeEntityKey key)
-	{
-		foreach (var entity in Object.FindObjectsOfType<BuildingEntity>())
-		{
-			if (RuntimeEntityCreation.TryRead(entity, out var marker) && marker == key)
-			{
-				return entity;
-			}
-		}
-
-		return null;
+		// A first snapshot can follow a trap-layout or roster spawn, including in an inactive chunk.
+		var copy = _created.Find(key);
+		return copy != null ? copy : RuntimeEntityCreation.Find(key);
 	}
 
 	/// <summary>The geyser child of the copy carrying this creation key — the deferred report/apply must never re-locate by proximity.</summary>
-	private static GeyserScript? FindGeyserByCreationKey(RuntimeEntityKey key)
+	private GeyserScript? FindGeyserByCreationKey(RuntimeEntityKey key)
 	{
 		var entity = FindByCreationKey(key);
 		return entity == null ? null : entity.GetComponentInChildren<GeyserScript>(); // Unity object — ==

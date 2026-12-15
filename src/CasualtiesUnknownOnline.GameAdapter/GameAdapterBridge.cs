@@ -144,6 +144,7 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 	public void OnSceneLoadBegin()
 	{
 		domains.ItemWorldSync.SuppressDestroys();
+		domains.EntitySpawnSync.ForgetScene();
 		// A scene change destroys the PlayerCamera the drag lived on: no while-dragging frame will clear the
 		// cue ever again, so the load does it. The label is drawn by the plugin, which outlives the scene.
 		domains.DragUseCue.Clear();

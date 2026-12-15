@@ -13,6 +13,10 @@
 		var position = game.body.transform.position + Vector3.right * 2f;
 		var created = UnityEngine.Object.Instantiate(prefab, position, Quaternion.identity);
 		var sibling = UnityEngine.Object.Instantiate(prefab, position, Quaternion.identity);
+		foreach (var staged in new[] { created, sibling }) {
+			var body = staged.GetComponent<Rigidbody2D>();
+			if (body != null) { body.constraints = RigidbodyConstraints2D.FreezeAll; }
+		}
 		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, instance = created.GetInstanceID(), sibling = sibling.GetInstanceID() });
 	}
 	var found = 0;
@@ -35,7 +39,9 @@
 	if (mode == "offset") {
 		var rigid = target.GetComponent<Rigidbody2D>();
 		if (rigid != null) { rigid.constraints = RigidbodyConstraints2D.FreezeAll; }
-		target.transform.position += Vector3.right * 6f;
+		var position = target.transform.position;
+		position.x = int.Parse(key.Split('/')[1], System.Globalization.CultureInfo.InvariantCulture) + 6.5f;
+		target.transform.position = position;
 		Physics2D.SyncTransforms();
 	}
 	if (mode == "use") { target.GetComponent<Openable>().OnUse(); }

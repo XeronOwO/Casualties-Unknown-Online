@@ -33,9 +33,22 @@ internal sealed class LockpickCase : AcceptanceCase
 
 		context.Read("host sibling", sibling);
 		await WaitForCrateAsync(context, true, "0", secondKey, 1, cancellationToken).ConfigureAwait(false);
-		await WaitForCrateAsync(context, true, "0", key, 1, cancellationToken).ConfigureAwait(false);
+		var original = await WaitForCrateAsync(context, true, "0", key, 1, cancellationToken).ConfigureAwait(false);
+		var replay = Check(await context.MemberRecipeAsync("crate-replay", cancellationToken, ("key", key)).ConfigureAwait(false));
+		context.Read("member repeated creation", replay);
+		var before = replay.GetProperty("before").GetInt32();
+		if (before < 2 || before != replay.GetProperty("after").GetInt32())
+		{
+			throw new AssertionException("Both crates must stay registered exactly once across snapshot replay.");
+		}
+
 		var member = await CrateAsync(context, true, "offset", "0", key, cancellationToken).ConfigureAwait(false);
 		context.Read("member displaced crate", member);
+		if (member.GetProperty("found").GetInt32() != 1 || member.GetProperty("instance").GetInt32() != original.GetProperty("instance").GetInt32())
+		{
+			throw new AssertionException("Replaying a creation snapshot replaced or duplicated the original crate.");
+		}
+
 		if (Math.Abs(local.GetProperty("x").GetDouble() - member.GetProperty("x").GetDouble()) < 4
 			|| member.GetProperty("health").GetDouble() <= 0)
 		{

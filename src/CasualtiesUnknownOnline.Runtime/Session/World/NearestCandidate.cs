@@ -12,8 +12,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// entity-event appliers use the answer as the entity's IDENTITY — the trap the event applies
 /// to, and (for a destructive event) the table its reported drops are judged against — so a
 /// first hit can apply an event to a sibling and judge a legitimate roll against the wrong
-/// prefab's table. The old 3-unit first hit did exactly that in the runtime-entity geyser case
-/// (<c>RuntimeEntityMatchTests.FindIndex_ADeferredGeyserReportBindsItsOwnCopyNotTheNearestSameCellOne</c>).
+/// prefab's table. Runtime creations such as geysers carry an exact key and use
+/// <see cref="RuntimeEntityIndex{T}"/> even after moving away from their original cell.
 /// </para>
 /// </summary>
 internal static class NearestCandidate

@@ -10204,9 +10204,9 @@
 
       "row": "E3",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/RuntimeEntityMatch.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/RuntimeEntityIndex.cs",
 
-      "quote": "internal static int FindIndex(IReadOnlyList<Candidate> candidates, RuntimeEntityKey key, float x, float y)"
+      "quote": "internal void Track(RuntimeEntityKey key, T copy) => _copies[key] = copy;"
 
     },
 
@@ -10374,7 +10374,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/EntitySpawnSync.cs",
 
-      "quote": "if (RuntimeEntityCreation.TryRead(entity, out var key))"
+      "quote": "if (RuntimeEntityCreation.TryRead(entity, out var key) && _created.Retire(key, entity))"
 
     },
 
@@ -10420,9 +10420,9 @@
 
       "row": "E3",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/RuntimeEntityMatch.cs",
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/World/EntitySpawnSync.cs",
 
-      "quote": "if (candidates[i].CreationKey is { } candidateKey && candidateKey == key)"
+      "quote": "return copy != null ? copy : RuntimeEntityCreation.Find(key);"
 
     },
 

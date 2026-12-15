@@ -27,7 +27,7 @@ internal sealed class FlareCase(bool restore = false) : AcceptanceCase
 			}
 		}
 
-		var initial = await ReadPairAsync(false);
+		var initial = await ReadPairAsync("before use", false);
 		if (restore && Math.Abs(initial[0].GetProperty("condition").GetDouble() - 0.6) > 0.001)
 		{
 			throw new AssertionException("The granted flare did not start at 60% condition.");
@@ -40,7 +40,7 @@ internal sealed class FlareCase(bool restore = false) : AcceptanceCase
 			throw new AssertionException("The native use action did not leave a carried flare.");
 		}
 
-		var lit = await ReadPairAsync(true);
+		var lit = await ReadPairAsync("after use", true);
 		for (var i = 0; i < lit.Length; i++)
 		{
 			if (initial[i].GetProperty("instance").GetInt32() != lit[i].GetProperty("instance").GetInt32()
@@ -77,7 +77,7 @@ internal sealed class FlareCase(bool restore = false) : AcceptanceCase
 			await context.WaitForHostBodyAsync(cancellationToken);
 			context.Note(await context.Session.EnsureMemberAsync(cancellationToken));
 			await context.WaitForMemberBodyAsync(cancellationToken);
-			var reloaded = await ReadPairAsync(true);
+			var reloaded = await ReadPairAsync("after Continue", true);
 			for (var i = 0; i < reloaded.Length; i++)
 			{
 				if (reloaded[i].GetProperty("id").GetString() != id
@@ -101,7 +101,7 @@ internal sealed class FlareCase(bool restore = false) : AcceptanceCase
 				? count : throw new AssertionException("Could not read the guest's remote body creation log: " + log);
 		}
 
-		async Task<JsonElement[]> ReadPairAsync(bool activated)
+		async Task<JsonElement[]> ReadPairAsync(string stage, bool activated)
 		{
 			var timer = Stopwatch.StartNew();
 			using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(200));
@@ -114,13 +114,13 @@ internal sealed class FlareCase(bool restore = false) : AcceptanceCase
 					&& owner.GetProperty("id").GetString() == proxy.GetProperty("id").GetString()
 					&& Math.Abs(owner.GetProperty("condition").GetDouble() - proxy.GetProperty("condition").GetDouble()) < 0.02)
 				{
-					context.Read($"host activated={activated}", owner);
-					context.Read($"member activated={activated}", proxy);
+					context.Read("host flare " + stage, owner);
+					context.Read("member flare " + stage, proxy);
 					return [owner, proxy];
 				}
 			}
 			while (timer.Elapsed < TimeSpan.FromSeconds(7) && await tick.WaitForNextTickAsync(cancellationToken));
-			throw new AssertionException($"Flare activated={activated} did not converge. Host {pair[0]}, member {pair[1]}");
+			throw new AssertionException($"Flare {stage} did not converge. Host {pair[0]}, member {pair[1]}");
 		}
 	}
 

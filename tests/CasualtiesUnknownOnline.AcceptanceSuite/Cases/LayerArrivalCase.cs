@@ -68,7 +68,7 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 			}
 			var arrived = await WaitAsync($"depth {depth} arrival", Finished);
 			Check(arrived);
-			await WaitAsync("ground on arrival", GroundMatches, ground: true);
+			await WaitAsync($"depth {depth} ground on arrival", GroundMatches, ground: true);
 			if (!empty)
 			{
 				arrived = await WaitAsync("modifier description", (a, b) => Number(a, "descriptions") > 0 && Number(b, "descriptions") > 0);
@@ -79,7 +79,7 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 			var late = await WaitAsync($"depth {depth} rejoin", Finished);
 			Check(late);
 			Require(arrived[0].GetRawText() == late[0].GetRawText(), "the host repeated generation or its banner on rejoin");
-			await WaitAsync("ground on rejoin", GroundMatches, ground: true);
+			await WaitAsync($"depth {depth} ground on rejoin", GroundMatches, ground: true);
 
 			static bool Finished(JsonElement a, JsonElement b) => Number(a, "titles") > 0 && Number(b, "titles") > 0;
 			bool GroundMatches(JsonElement a, JsonElement b) => Clean(a) && Clean(b) && a.GetProperty("fingerprint").GetString() == b.GetProperty("fingerprint").GetString();

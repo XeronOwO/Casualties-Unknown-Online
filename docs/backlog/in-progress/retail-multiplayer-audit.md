@@ -256,6 +256,19 @@ verified 39 deployed files. Warning counts are host/member. Errors are noted sep
   host sent another run 2 invitation to the guest who had just left. The guest started loading the
   old world during `character-choice` (3/2) and reported one missing layer decision when the session
   ended. The Continue retry must stop for each member that has already arrived.
+- `p` on `0b214791a` passed all six in 267.4 s with zero case errors on either client.
+  In `layer-arrival` (263/518), both clients finished once per layer and showed one correct title.
+  At depth 1 both drew modifier 13 and matched all 329 ground items on arrival and rejoin. An item
+  removed while the guest was loading stayed absent. At depth 2 the host cleared the ground and
+  both counts stayed zero through rejoin. Unity sprite tiling accounted for 256/512 warnings.
+  Temporary custody mismatches cleared on both clients. `flare-continue` (5/2) kept the guest's
+  body creation count at five through menu return. Both clients restored the same lit flare with
+  its open sprite and decay of 1 at 0.593795 and 0.593922 condition (stored 0.599646).
+  In `remote-removal` (0/0) the guest stayed in the lobby with no body or pending entry. All four
+  subsequent retries for that run had zero recipients. `character-choice` (1/1) and `character-continue`
+  (4/1) restored Milky and Dune on both screens without touching the native slots. `late-layer-switches`
+  (0/0) retained Unchipped. Steam IPC was unavailable at startup, so this run covers IP only.
+  Both managed clients closed and the existing save and configuration hashes matched after exit.
 
 ## Three-client UI and restore
 

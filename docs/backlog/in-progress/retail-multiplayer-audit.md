@@ -48,8 +48,7 @@ comparison establish prefab contents, live ownership or asset-only changes.
 
 - [x] Check both clients' existing native saves before and after CUO play, the loading portrait lock,
   repeated Continue and character selection on both sides of a reconnect.
-- [ ] Check decision 165 with native GUID-named slots from a fresh 1.1.0 run. Each isolated view
-  here had two existing files, `save.sv` and `autosave.sv`. No new single-player run was created.
+- [x] Check decision 165 with native GUID-named slots from a fresh 1.1.0 run.
 - [x] Compare arrival and restore at depths 4, 5 and 7. `run-settings` samples `eldercount`, but
   verify the resulting layer 5 population. Check the layer 6 layout, layer 8 crystal state, first
   layer Foggy exclusion and the spawn-relative stalactite check against the shared generation.
@@ -315,6 +314,15 @@ Each `retail-audit-20261215-pair-` group here ran over IP on two isolated copies
   Neither client reported a case error. Check the timing of bleed and inventory reports separately.
 
 ## Continue and character selection
+
+`retail-audit-20261216-pair-ae` used `b80b2b592` on retail `27388784` over IP. The fixture routed
+the native writer and menu enumerator to a separate directory on each client. In a new run each
+native writer produced two distinct GUID names with readable compressed data. Directory reads
+stayed at the two setup accesses per client through menu return, portrait selection, Continue and
+rejoin. All four name and content hashes survived. Both real filesystem views also kept their
+two existing `.sv` hashes. No native menu row or selected path appeared. `native-slots` passed in
+69.4 s with 6/4 host/member warnings and no errors. This exercises the original writer in a CUO
+run, without opening a standalone single-player session.
 
 The `retail-audit-20261215-pair-` runs below used two isolated IP clients on `27388784`. Each
 verified 39 deployed files. Warning counts are host/member. Errors are noted separately.

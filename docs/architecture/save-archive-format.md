@@ -13,9 +13,9 @@ implements. Where this document and the implementation disagree, the implementat
 A **world** is the unit of identity. It owns one folder archive holding the current state and
 N compressed archive backups — the Minecraft world layout, plus backups.
 
-- The save system is **independent of the native `save.sv`**. CUO never writes `save.sv`, and a
-  restored world never depends on it. The native file format cannot express a mid-run cut, so a
-  coexistence scheme would only create two sources of truth.
+- The save system is **independent of native `.sv` slots**, including GUID-named saves.
+  The menu retains its localized Continue label and skips the native file scan. Continue selects
+  a CUO world with an empty native path. Both save-and-exit entries use the CUO menu return.
 - The **host is the only writer** (`AGENTS.md`: the host is the only save authority). Guests
   hold their own local settings only; they never write a world archive.
 - The **world repository root** is `<CUO data root>/cuo/saves/`, where `<CUO data root>` is the
@@ -725,4 +725,4 @@ for `GetBlock` and no Unity scene for `Object.FindObjectsOfType`.
   migration.
 - No second archive format for backups — backups reuse this package format exactly.
 - No wire-protocol change: this is a local disk/persistence surface.
-- No coexistence with the native `save.sv` (decision 165).
+- CUO leaves the native `.sv` slots untouched (decision 165).

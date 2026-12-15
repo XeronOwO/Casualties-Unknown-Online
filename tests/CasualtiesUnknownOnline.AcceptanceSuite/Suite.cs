@@ -1759,6 +1759,7 @@ internal static class CaseRegistry
 		// game's own unchipped preset and leaves it running for the late-layer rows below.
 		new CharacterChoiceCase(),
 		new CharacterContinueCase(),
+		new NativeSlotCase(),
 		new LateLayerSwitchesCase(), // both clients derive the host's switches in the shared world
 		// The drill pod is the native two-layer trigger: it waits for every living member to stand at
 		// the pod before the host's descent, and refuses (with the missing names) when one is away.

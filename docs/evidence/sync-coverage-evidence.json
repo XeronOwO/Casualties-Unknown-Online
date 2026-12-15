@@ -7230,7 +7230,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/GameBlockDamageTable.cs",
 
-      "quote": "if (damage < 0f || damage >= blockHealth)"
+      "quote": "if (!float.IsFinite(damage) || !float.IsFinite(blockHealth) || damage < 0f || damage >= blockHealth)"
 
     },
 

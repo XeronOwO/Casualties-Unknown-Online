@@ -24,6 +24,8 @@ internal sealed class GuestBlockReportBookkeeping(ILogger<WorldService> log)
 	/// <summary>How many unacknowledged reports are waiting for the host's answer (the fallback pump's work check).</summary>
 	internal int Count => _table.Count;
 
+	internal bool Contains(int x, int y) => _table.Contains(x, y);
+
 	/// <summary>The unacknowledged cells to re-report, in table order — every entry is an independent idempotent report.</summary>
 	internal IReadOnlyList<PendingBlockReport> Entries => _table.Entries;
 

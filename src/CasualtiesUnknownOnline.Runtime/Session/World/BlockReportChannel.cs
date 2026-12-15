@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using Microsoft.Extensions.Logging;
@@ -57,6 +58,18 @@ internal sealed class BlockReportChannel(
 
 	public event Action<IReadOnlyList<BlockDamageEntryMsg>>? BlockDamageSnapshotReceived;
 
+	// A periodic snapshot can predate a local break or placement. Its relay or
+	// correction resolves that cell, while the rest of the snapshot can land now.
+	internal void ApplyBlockSnapshot(IReadOnlyList<DamagedBlock> blocks, WorldGenerationMsg? generation, Action<IReadOnlyList<DamagedBlock>> apply)
+	{
+		if (RelateReportGeneration(generation, "WorldBlockState", _session.HostSteamId) == WorldGenerationRelation.Stale)
+		{
+			return;
+		}
+
+		apply(_guestReports.PendingBlockCount == 0 ? blocks : [.. blocks.Where(b => !_guestReports.IsBlockPending(b.X, b.Y))]);
+	}
+
 	/// <summary>
 	/// Compare a received direct world report's generation stamp with this side's
 	/// own generation. The verdict and its refusal log are the shared
@@ -92,7 +105,8 @@ internal sealed class BlockReportChannel(
 			_guestReports.AnswerDamage(entries);
 		}
 
-		BlockDamageSnapshotReceived?.Invoke(entries);
+		BlockDamageSnapshotReceived?.Invoke(_guestReports.PendingBlockCount == 0
+			? entries : [.. entries.Where(e => !_guestReports.IsBlockPending(e.X, e.Y))]);
 	}
 
 	/// <summary>Host only: send the partial damage the GAME's own list holds (see <see cref="BlockDamageSnapshotSender"/>).</summary>
@@ -432,7 +446,8 @@ internal sealed class BlockReportChannel(
 		var answers = new List<BlockDamageEntryMsg>(entries.Count);
 		foreach (var entry in entries)
 		{
-			answers.Add(new BlockDamageEntryMsg { X = entry.X, Y = entry.Y, Damage = ValueAt(rows, entry.X, entry.Y) });
+			var actual = rows.FirstOrDefault(row => row.X == entry.X && row.Y == entry.Y);
+			answers.Add(actual ?? new BlockDamageEntryMsg { X = entry.X, Y = entry.Y });
 		}
 
 		_sender.Send(sender, NetMsg.BlockDamageSnapshot, new BlockDamageSnapshotMsg { Entries = answers, Generation = _generations.Stamp(), AnswersReport = true });
@@ -440,19 +455,6 @@ internal sealed class BlockReportChannel(
 			sender, entries.Count, unaccounted);
 	}
 
-	/// <summary>This host's own value for one cell — 0 when it holds no row for it (which is a real answer: "no damage here").</summary>
-	private static float ValueAt(IReadOnlyList<BlockDamageEntryMsg> rows, int x, int y)
-	{
-		foreach (var row in rows)
-		{
-			if (row.X == x && row.Y == y)
-			{
-				return row.Damage;
-			}
-		}
-
-		return 0f;
-	}
 	/// <summary>The session that owned these reports is gone: every channel's unacknowledged set dies with it, so the next world cannot inherit the previous one's reports.</summary>
 	internal void ResetPendingReports()
 	{

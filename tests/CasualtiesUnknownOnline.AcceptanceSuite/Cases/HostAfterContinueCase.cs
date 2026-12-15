@@ -37,6 +37,12 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		var before = await context.RecipeAsync("body-marker", cancellationToken, ("label", "HostContinue"), ("swatch", "5")).ConfigureAwait(false);
 		context.Read("host marker before saving", before);
 		Require(Text(before, "count") == "1" && Text(before, "instanceId") is not ("" or "0"), "missing host marker: " + Raw(before));
+		var crack = await context.RecipeAsync("continue-crack", cancellationToken).ConfigureAwait(false);
+		context.Read("host crack without a terrain diff", crack);
+		Require(IsTrue(crack, "ok"), "could not stage a crack: " + Raw(crack));
+		var x = Text(crack, "x");
+		var y = Text(crack, "y");
+		var adjacent = (ReadInt(crack, "x") + 1).ToString(CultureInfo.InvariantCulture);
 		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
 
 		// End the session while both players stand in the world and observe both sides' exit.
@@ -69,6 +75,12 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		Require(Text(inWorld, "role") == "None", "the host's own session opened with the continue, so the row would not test the natural order");
 		var runBefore = ReadInt(inWorld, "runId");
 		Require(runBefore != 0, "the restored world reports no run id: " + Raw(inWorld));
+		var restored = await context.RecipeAsync("block-read-at", cancellationToken, ("x", x), ("y", y)).ConfigureAwait(false);
+		context.Read("solo restored crack", restored);
+		Require(ReadInt(restored, "block") == 1 && ReadInt(restored, "damage") == 30, "lost material or crack: " + Raw(restored));
+		var placed = await context.RecipeAsync("block-set-at", cancellationToken, ("x", adjacent), ("y", y), ("block", "2")).ConfigureAwait(false);
+		context.Read("solo placement before hosting", placed);
+		Require(Text(placed, "blockBefore") == "0" && ReadInt(placed, "blockAfter") == 2, "solo placement failed: " + Raw(placed));
 
 		// The one action the defect refused: open the session over the world that is already running.
 		var logOffset = AcceptanceLog.Mark(context.HostLogPath);
@@ -160,6 +172,12 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		var after = await context.RecipeAsync("body-marker", cancellationToken, ("label", "HostContinue"), ("swatch", "5")).ConfigureAwait(false);
 		context.Read("host marker after the first handshake", after);
 		Require(Text(after, "count") == "1" && Text(after, "instanceId") == Text(before, "instanceId"), "host marker changed: " + Raw(after));
+		var memberCrack = await context.MemberRecipeAsync("block-read-at", cancellationToken, ("x", x), ("y", y)).ConfigureAwait(false);
+		var memberPlacement = await context.MemberRecipeAsync("block-read-at", cancellationToken, ("x", adjacent), ("y", y)).ConfigureAwait(false);
+		context.Read("member restored crack", memberCrack);
+		context.Read("member solo placement", memberPlacement);
+		Require(ReadInt(memberCrack, "block") == 1 && ReadInt(memberCrack, "damage") == 30, "joining member lost the crack: " + Raw(memberCrack));
+		Require(ReadInt(memberPlacement, "block") == 2, "joining member lost the solo placement: " + Raw(memberPlacement));
 		var unknown = AcceptanceLog.Find(context.HostLogPath, logOffset, "references unknown player");
 		Require(unknown is null, "the first handshake left an unbound owner: " + unknown);
 

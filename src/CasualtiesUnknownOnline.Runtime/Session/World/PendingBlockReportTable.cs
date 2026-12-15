@@ -40,6 +40,8 @@ public sealed class PendingBlockReportTable
 
 	public int Cap => _cap;
 
+	internal bool Contains(int x, int y) => _entries.ContainsKey((x, y));
+
 	/// <summary>
 	/// Upsert the cell's pending block — a newer local write at the same cell
 	/// supersedes the older report (the host only needs the current value, and the

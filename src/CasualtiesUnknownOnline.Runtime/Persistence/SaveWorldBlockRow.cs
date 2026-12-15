@@ -37,8 +37,8 @@ public sealed class SaveWorldBlockRow
 		new() { Kind = BlockStateKind, BlockState = new BlockStateEntryMsg { X = x, Y = y, Block = block } };
 
 	/// <summary>One entry of the game's own <c>blockDamages</c> list (see <see cref="NativeBlockDamage"/>).</summary>
-	public static SaveWorldBlockRow OfNativeBlockDamage(int x, int y, float damage) =>
-		new() { Kind = NativeBlockDamageKind, NativeBlockDamage = new BlockDamageEntryMsg { X = x, Y = y, Damage = damage } };
+	public static SaveWorldBlockRow OfNativeBlockDamage(int x, int y, float damage, ushort block) =>
+		new() { Kind = NativeBlockDamageKind, NativeBlockDamage = new BlockDamageEntryMsg { X = x, Y = y, Damage = damage, Block = block } };
 
 	/// <summary>The row's identity for the damage report: its kind and block cell.</summary>
 	public string Describe() => Kind switch

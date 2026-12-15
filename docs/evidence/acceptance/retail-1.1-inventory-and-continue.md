@@ -256,3 +256,84 @@ active transport can have fewer readings than its partner.
 | A guest | 115 | 827 / 2,223 / 3,401 | 10,267 / 37,291 / 59,070 |
 | B host | 185 | 8,917 / 29,398 / 43,108 | 827 / 2,156 / 4,780 |
 | B guest | 147 | 1,108 / 2,304 / 4,857 | 9,488 / 33,231 / 40,346 |
+
+## December 16 regression
+
+All clients below used retail `27388784`. `retail-audit-20261216-full2` ran `707ab35c8` in two
+concurrent IP pairs for 1,946.5 s. A passed 54/60 and B passed 38/42. Neither pair logged the
+geyser overflow or a packet with an illegal direction for role None. The two IP-only clients
+reported Steam unavailable at startup. The corrupt-snapshot case exercised recovery. All four
+clients exited. Ten protected files, 28 preferences and 12,306 save entries matched.
+
+- A guest had 72.297 blood and 75 skin after a healing crystal but reported 17.7 bleed again
+  74 ms later. Returning a negative native bleed value to zero on an intact limb had been
+  classified as an injury. A medical station could also treat nearby observers.
+- The trader, backpack and remote trade cases had no trader on a Desolate roll. A control can
+  start a world with guaranteed stock if both scenes are empty. A disagreement still fails.
+  A slow poll left the cactus guest in contact past the second injury until the cactus broke.
+  The fixture now moves the guest off on the first physics tick that observes an injury.
+- Cargo animation had not advanced five game seconds at the deadline. The charger and gift
+  cases found a partial charge and no common site respectively. The pod wait case missed a
+  refusal. At the last gate the guest advanced 145 frames and 0.483 game seconds in 35.4 wall
+  seconds at time scale one. The underlying slowdown remains unattributed. The tests sample
+  game time and return a rejoining guest near the host. Production time scale is unchanged.
+
+`retail-audit-20261216-pair-at` used `3ab42edc3`. A passed 4/4 in 234.4 s and B passed 7/7 in
+311.3 s. These include all ten failed cases and the medical station. No case errors, illegal
+directions or unknown player references occurred. Warnings are host/member, including 256
+Unity sprite tiling warnings per client in several pod scenes.
+
+| Pair | Cases and warnings |
+|---|---|
+| A | `retail-layer-8` 7/4, `pod-team-wait` 257/256, `last-layer-gate` 6/7, `medical-station` 0/0 |
+| B | `trader` 0/0, `trader-backpack` 1/0, `remote-trade` 4/0, `cactus-contact` 0/0, `cargo-pod` 262/262, `battery-charger` 2/1, `battery-charger-gift` 6/8 |
+
+The host's guest record went from 69.981 to 72.970 blood, 17.987 to 7.974 bleed and 50.000 to
+75.013 skin. The guest saw 69.982 to 72.970, 17.988 to 7.974 and 50.007 to 75.013. Continue
+restored the spent crystal silently. The station showed its beam on both clients for three
+seconds before treating the winner. Guest hunger went from 60 to 79.992, skin from 50 to
+65.029 and bleed from 17.99 to 8.954. The host stood 1.25 units away and retained 60 hunger,
+50.21 skin and zero bleed. Its guest record read 65.032 skin and 8.946 bleed. Both cargo clocks
+reached about 5.05 seconds. Trader ran before Desolate here, so this run did not exercise the
+empty-world fallback.
+
+## Replaying a saved world
+
+`full2` passed `host-after-continue` despite 20 host messages referencing an unknown player.
+Loading an IP world solo under Steam and reopening it over IP changed a carried item's owner
+without updating the roster. The stronger case tracks a marked bandage across both changes
+and checks the receiving member. Claimed characters, contained items, installed limbs and
+applied items follow the same player mapping. An unclaimed body waits for its owner.
+
+`retail-audit-20261216-three` on `3ab42edc3` passed settings, command completion and private chat
+in a four-case run lasting 156.9 s. Frames showed the Chinese menu, settings rows and completion
+list. The fourth case restored only three of four building health records. Two solo replays of
+the same archive reproduced the miss. A generated item's expiry destroyed a `hydreed` while
+generation was still running. A generated object also fired a spike before restore.
+
+`retail-audit-20261216-reprofinal` replayed the same archive on `823d73727`. The host restored
+all four health records and all 367 ground items, binding 318 and materializing 49. It removed
+47 unclaimed generated items. A live sample found the `hydreed` at (-371.169, 131.282) with
+43.63897 health and the jump pad at (-457.252, 120.000) with 326.649. The spike at (-229.201,
+-50.000) remained spent. The host exited and the protected data matched.
+
+`retail-audit-20261216-au` on `823d73727` passed five of six cases in 309.3 s. `crafting-vessel`,
+`trader`, `retail-layer-5`, `two-member-continue` and `two-member-private-chat` recorded 1/2,
+1/0, 9/3, 4/2 and 1/1 host/member warnings with zero case errors. The third client had no
+Steam session and joined over IP. History moved from 246 to 270 when a line arrived, then back
+to zero with the draft intact. The first handshake in `host-after-continue` retained bandage
+`5072356376577` exactly once. The host remapped its owner and neither endpoint logged an
+unknown player. The case failed with 8/2 warnings and two host errors about one missing crack.
+
+The mid-run archive contained 508 block changes and 26 cracks. None of the cracks had an
+explicit material row. On a separate boxed host `retail-audit-20261216-damage` replayed 25/26
+again. The generated grid captured before replay had 25 solid cells at those coordinates.
+Only (413, 679) was air, despite 30 saved damage. Three more cells broke after play resumed.
+The original material of the missing cell cannot be established from that archive.
+
+`retail-audit-20261216-crash` ran `host-crash-restart` separately on `823d73727`. The boxed
+host stopped after saving. The member left the world on disconnect and recorded zero host
+baselines both before and after the loss. The restarted host retained 1,935 objects and block
+8 at (512, 1006), (513, 1006) and (510, 1006). The member returned in 17.2 s with one marked
+item `8981141277`. The case passed in 64.7 s with 3/1 warnings and zero errors. Both clients
+exited. The protected files, preferences and save inventory matched after all three runs.

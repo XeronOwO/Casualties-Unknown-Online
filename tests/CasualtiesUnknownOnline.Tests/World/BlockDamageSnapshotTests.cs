@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using CasualtiesUnknownOnline.Tests.Persistence;
@@ -21,11 +23,81 @@ namespace CasualtiesUnknownOnline.Tests.World;
 public class BlockDamageSnapshotTests
 {
 	[Fact]
+	public void TerrainAndCracksFromAnEarlierLayerAreRefusedTogether()
+	{
+		using var w = ItemSimWorld.Create();
+		WorldGenerationReports.CommitRun(w.G1, layerIndex: 4);
+		var sender = w.Host.Services.GetRequiredService<PacketSender>();
+		var old = WorldGenerationReports.StampOf(w.G1, layerOverride: 3);
+		var guest = w.G1.Services.GetRequiredService<IWorldControl>();
+		var received = new List<BlockDamageEntryMsg>();
+		var blocks = new List<DamagedBlock>();
+		guest.BlockDamageSnapshotReceived += received.AddRange;
+		guest.BlockStateReceived += blocks.AddRange;
+		sender.Send(w.G1.SteamId, NetMsg.WorldBlockState, new BlockStateMsg
+		{
+			Generation = old,
+			Blocks = [new() { X = 10, Y = 20, Block = 23 }],
+		});
+		sender.Send(w.G1.SteamId, NetMsg.BlockDamageSnapshot, new BlockDamageSnapshotMsg
+		{
+			Generation = old,
+			Entries = [new() { X = 413, Y = 679, Block = 23, Damage = 30f }],
+		});
+		Assert.Equal(1, w.ReceivedCount(w.G1, NetMsg.WorldBlockState));
+		Assert.Equal(1, w.ReceivedCount(w.G1, NetMsg.BlockDamageSnapshot));
+		Assert.Empty(received);
+		Assert.Empty(blocks);
+	}
+
+	[Fact]
+	public void SoloTerrainWritesSurviveUntilTheHostOpensTheWorld()
+	{
+		using var w = ItemSimWorld.Create();
+		var control = w.Host.Services.GetRequiredService<IWorldControl>();
+		var facts = w.Host.Services.GetRequiredService<IWorldFactSource>();
+		w.Host.Session.EndSession();
+		control.ReportBlockState(413, 679, 0);
+		control.ReportBlockState(2, 3, 8);
+		Assert.Equal(2, facts.CaptureBlockStates().Count);
+		control.RemoveBlockState(2, 3);
+		Assert.True(Assert.Single(facts.CaptureBlockStates()) is { X: 413, Y: 679, Block: 0 });
+		control.ResetForNewLayer();
+		Assert.Empty(facts.CaptureBlockStates());
+	}
+
+	[Fact]
+	public void Snapshot_LeavesALocallyBrokenCellAloneUntilTheHostAnswersItsWrite()
+	{
+		var native = new FakeNativeWorldFacts();
+		native.SeedBlockDamage(10, 20, 30f);
+		native.SeedBlockDamage(11, 20, 12f);
+		using var w = ItemSimWorld.Create(services => services.AddSingleton<INativeWorldFacts>(native));
+		var host = w.Host.Services.GetRequiredService<IWorldControl>();
+		var guest = w.G1.Services.GetRequiredService<IWorldControl>();
+		var received = new List<BlockDamageEntryMsg>();
+		var blocks = new List<DamagedBlock>();
+		guest.BlockDamageSnapshotReceived += received.AddRange;
+		guest.BlockStateReceived += blocks.AddRange;
+		guest.SendBlockPlacedReport(10, 20, 0, true);
+		host.ReportBlockState(10, 20, 23);
+		host.ReportBlockState(11, 20, 16);
+		host.SendBlockStateSnapshot(w.G1.SteamId);
+		host.SendBlockDamageSnapshot(w.G1.SteamId);
+		Assert.Equal(11, Assert.Single(blocks).X);
+		Assert.Equal(11, Assert.Single(received).X);
+
+		host.SendBlockPlacedCorrection(w.G1.SteamId, 10, 20, 23);
+		host.SendBlockDamageSnapshot(w.G1.SteamId);
+		Assert.Contains(received, row => row.X == 10 && row.Damage == 30f);
+	}
+
+	[Fact]
 	public void Snapshot_CarriesTheNativeTableVerbatim()
 	{
 		var native = new FakeNativeWorldFacts();
 		native.SeedBlockDamage(10, 20, 35f);
-		native.SeedBlockDamage(0, 0, 12f);
+		native.SeedBlockDamage(0, 0, 0f, 23);
 		using var w = ItemSimWorld.Create(services => services.AddSingleton<INativeWorldFacts>(native));
 		var received = new List<IReadOnlyList<BlockDamageEntryMsg>>();
 		w.G1.Services.GetRequiredService<IWorldControl>().BlockDamageSnapshotReceived += list => received.Add(list);
@@ -37,7 +109,7 @@ public class BlockDamageSnapshotTests
 		Assert.Equal(2, rows.Count);
 		Assert.True(rows[0].X == 10 && rows[0].Y == 20 && rows[0].Damage == 35f,
 			$"the first row must be the game's own first row, got {rows[0].X}/{rows[0].Y}/{rows[0].Damage}");
-		Assert.True(rows[1].X == 0 && rows[1].Y == 0 && rows[1].Damage == 12f,
+		Assert.True(rows[1].X == 0 && rows[1].Y == 0 && rows[1].Damage == 0f && rows[1].Block == 23,
 			"the origin cell must survive the wire unchanged");
 		Assert.Contains("capture-block-damages", native.Calls);
 	}

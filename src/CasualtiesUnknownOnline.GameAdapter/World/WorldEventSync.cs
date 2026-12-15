@@ -209,7 +209,14 @@ internal sealed partial class WorldEventSync(
 		// guest, every sender's ledger entry on the host — belonged to the block that
 		// is gone, and a fresh block at the same cell starts from zero. Remote writes
 		// return above and clear on their own path (OnRemoteBlockPlaced).
-		_blockBreaks.ForgetBlockDamageAccounting(pos);
+		if (block == 0)
+		{
+			_blockBreaks.OnBlockAirWrite(pos);
+		}
+		else
+		{
+			_blockBreaks.ForgetBlockDamageAccounting(pos);
+		}
 
 		// Trace only the PLAYER-driven writes: mining and placement (the postfix
 		// verified the write landed — GetBlock == block). Quake/environment
@@ -249,14 +256,6 @@ internal sealed partial class WorldEventSync(
 
 		if (_session.SessionActive)
 		{
-			// An air write ends any partial damage at that cell — a broken
-			// block is the block-state snapshot's semantic, never the
-			// partial-damage snapshot's.
-			if (block == 0)
-			{
-				_blockBreaks.OnBlockAirWrite(pos);
-			}
-
 			// Is this write the block-removal half of a damage ROLL? The native
 			// DamageBlock opens its own call-identity scope around the roll
 			// (WorldGenerationDamageBlockPatch), so a break that ran inside one

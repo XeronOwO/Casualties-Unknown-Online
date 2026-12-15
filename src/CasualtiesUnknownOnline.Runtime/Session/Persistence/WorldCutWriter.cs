@@ -317,7 +317,7 @@ internal sealed class WorldCutWriter(
 
 			foreach (var damage in capture.BlockDamages)
 			{
-				blocks.Add(SaveWorldBlockRow.OfNativeBlockDamage(damage.X, damage.Y, damage.Damage));
+				blocks.Add(SaveWorldBlockRow.OfNativeBlockDamage(damage.X, damage.Y, damage.Damage, damage.Block));
 			}
 
 			// These are DECIDED values (§4): carrying them is the whole point,

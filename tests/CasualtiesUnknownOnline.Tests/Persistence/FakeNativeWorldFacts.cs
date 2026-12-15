@@ -54,8 +54,8 @@ internal sealed class FakeNativeWorldFacts : INativeWorldFacts
 	internal void SeedGeyser(float x, float y, byte liquidType) =>
 		_geysers.Add(new GeyserStateEntryMsg { Position = new NetVector2Msg(x, y), LiquidType = liquidType });
 
-	internal void SeedBlockDamage(int x, int y, float damage) =>
-		_damages.Add(new BlockDamageEntryMsg { X = x, Y = y, Damage = damage });
+	internal void SeedBlockDamage(int x, int y, float damage, ushort block = 1) =>
+		_damages.Add(new BlockDamageEntryMsg { X = x, Y = y, Damage = damage, Block = block });
 
 	/// <summary>Drop the game's own rows WITHOUT arming the restore handover — what the game's own 128-entry eviction or a break does.</summary>
 	internal void ClearBlockDamages() => _damages.Clear();
@@ -90,7 +90,7 @@ internal sealed class FakeNativeWorldFacts : INativeWorldFacts
 		var existing = _damages.FirstOrDefault(d => d.X == x && d.Y == y);
 		if (existing is null)
 		{
-			_damages.Add(new BlockDamageEntryMsg { X = x, Y = y, Damage = damage });
+			SeedBlockDamage(x, y, damage);
 			return;
 		}
 

@@ -50,6 +50,23 @@ public class GameBlockDamageTableTests
 	public void Capture_EmptyList_ReadsNoRow() => Assert.Empty(Capture(CreateWorld(8, 8, block: 1)));
 
 	[Fact]
+	public void Capture_OnlySurvivingCellsHaveCracksAndCoordinatesDoNotClampOntoTheEdge()
+	{
+		var world = CreateWorld(16, 16, block: 23);
+		var blocks = (ushort[,])WorldType().GetField("worldBlocks", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(world)!;
+		blocks[4, 5] = 0;
+		AddDamage(world, 4, 5, 30f);
+		AddDamage(world, -1, 6, 30f);
+		AddDamage(world, 16, 6, 30f);
+		AddDamage(world, 6, 7, 30f);
+
+		var row = Assert.Single(Capture(world));
+		Assert.Equal((6, 7, 30f), (row.X, row.Y, row.Damage));
+		Assert.Equal(23, row.Block);
+		Assert.Equal(4, DamageList(world).Count);
+	}
+
+	[Fact]
 	public void Decide_AppliesASurvivingCellsRowAndANewCellOnlyBelowTheGameCap()
 	{
 		// Block 1 is lightrock — 100 hp (WorldGeneration.cs:323-331).
@@ -67,6 +84,7 @@ public class GameBlockDamageTableTests
 		Assert.Equal("RefuseAir", Decide(damage: 50f, block: 0, health: 0f, tracked: true, count: 0));
 		Assert.Equal("RefuseRange", Decide(damage: 100f, block: 1, health: 100f, tracked: false, count: 0)); // at health — that is a break, not partial damage
 		Assert.Equal("RefuseRange", Decide(damage: -1f, block: 1, health: 100f, tracked: true, count: 0));
+		Assert.Equal("RefuseRange", Decide(damage: float.NaN, block: 1, health: 100f, tracked: true, count: 0));
 	}
 
 	[Fact]

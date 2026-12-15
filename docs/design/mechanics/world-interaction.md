@@ -23,6 +23,17 @@ burrow — are not hooked".
 A hit that deals zero damage can still create a native table entry at the first crack stage. Save restore and join
 snapshots retain that entry on a surviving block, including its position in the eviction order.
 
+The host reads the material for each crack from the live grid. Air and out-of-bounds cells have
+no surviving block. On Continue or entry, the receiver checks the cell, material, health, damage
+and list capacity before repairing a generated tile and setting its absolute damage. This runs
+silently and never rolls drops. An answer with both material and damage zero clears the crack.
+Only a host snapshot can supply material. A guest reports its own damage contribution.
+
+The solo player owns terrain changes between Continue and opening a lobby. Direct air writes
+clear the native crack even in this interval. Block and crack snapshots carry the run and layer.
+While a local break or placement awaits its answer, both snapshots skip that cell. The live
+confirmation or correction resolves it. A layer change or restore clears member comparison data.
+
 ## Rules and states
 
 - **One table, not two.** An earlier CUO registry kept a second list of the same cells with a different capacity and the

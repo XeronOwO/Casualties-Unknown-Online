@@ -407,15 +407,13 @@ internal sealed class BlockBreakSync(
 	/// side's own local damage. Only the save restore replaces the whole list —
 	/// there the restored cut is the whole truth for the table.
 	///
-	/// A ZERO row is the host's authoritative "this cell holds no damage" (the
-	/// answer to an absolute re-report the host's own cap/range rules refused, or
-	/// a cell whose block is gone): the local crack is cleared through the same
-	/// seam an air write uses, never written as a row.
+	/// An answer with no material and no damage clears the local crack. A real
+	/// block can have a zero-damage entry, which still occupies a native slot.
 	/// </summary>
 	internal void OnBlockDamageSnapshot(IReadOnlyList<BlockDamageEntryMsg> entries)
 	{
 		var world = WorldGeneration.world;
-		if (world == null) // Unity object — ==
+		if (world == null || HarmonyTraverse.IsGenerating()) // Unity object — ==
 		{
 			return;
 		}
@@ -424,7 +422,7 @@ internal sealed class BlockBreakSync(
 		var cleared = 0;
 		foreach (var entry in entries)
 		{
-			if (entry.Damage > 0f)
+			if (entry.Block != 0 || entry.Damage != 0f)
 			{
 				rows.Add(entry);
 				continue;

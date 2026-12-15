@@ -391,7 +391,8 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 	private static bool CarriesItsOwnPayload(JsonElement entry, SaveWorldBlockRow row) => row.Kind switch
 	{
 		SaveWorldBlockRow.BlockStateKind => HasAllProperties(entry, "blockState", "x", "y", "block"),
-		SaveWorldBlockRow.NativeBlockDamageKind => HasAllProperties(entry, "nativeBlockDamage", "x", "y", "damage"),
+		SaveWorldBlockRow.NativeBlockDamageKind => row.NativeBlockDamage is { Block: > 0, Damage: >= 0f }
+			&& HasAllProperties(entry, "nativeBlockDamage", "x", "y", "damage", "block"),
 		_ => false,
 	};
 

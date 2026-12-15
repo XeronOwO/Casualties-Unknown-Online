@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -23,9 +24,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// Both live paths go through this one implementation: the late-joiner snapshot
 /// apply on the RECEIVING side (<see cref="BlockBreakSync"/>) and the save
 /// restore (<see cref="NativeWorldFacts"/>). Rows are applied ABSOLUTE per cell
-/// (latest write wins) and validated against the cell's current block, because a
-/// damage row for a cell that is air — or for a damage outside a surviving
-/// block's range — would otherwise create a crack over nothing.
+/// (latest write wins). The host supplies the surviving material because the
+/// generated layer can differ at an otherwise untouched cell after Continue.
 ///
 /// The crack-sprite refresh is the CALLER's (an engine call that creates a
 /// GameObject; the table write itself is pure data), which is also what keeps
@@ -73,7 +73,7 @@ internal static class GameBlockDamageTable
 		}
 
 		// DamageBlock can create a zero-damage entry, including its first crack sprite.
-		if (damage < 0f || damage >= blockHealth)
+		if (!float.IsFinite(damage) || !float.IsFinite(blockHealth) || damage < 0f || damage >= blockHealth)
 		{
 			return Verdict.RefuseRange;
 		}
@@ -81,13 +81,26 @@ internal static class GameBlockDamageTable
 		return alreadyTracked || trackedCount < Cap ? Verdict.Apply : Verdict.RefuseCap;
 	}
 
-	/// <summary>Every entry of the game's own list in the wire shape the save layer and the snapshots use.</summary>
+	/// <summary>Read the material and the crack from the same live world, in native eviction order.</summary>
 	internal static List<BlockDamageEntryMsg> Capture(WorldGeneration world)
 	{
 		var entries = new List<BlockDamageEntryMsg>(world.blockDamages.Count);
+		if (world.blockDamages.Count == 0)
+		{
+			return entries;
+		}
+
+		var blocks = HarmonyTraverse.ReadWorldBlocks(world)
+			?? throw new InvalidOperationException("The live block grid is unavailable while capturing cracks.");
 		foreach (var damage in world.blockDamages)
 		{
-			entries.Add(new BlockDamageEntryMsg { X = damage.pos.x, Y = damage.pos.y, Damage = damage.damage });
+			var pos = damage.pos;
+			if ((uint)pos.x >= blocks.GetLength(0) || (uint)pos.y >= blocks.GetLength(1) || blocks[pos.x, pos.y] == 0)
+			{
+				continue;
+			}
+
+			entries.Add(new BlockDamageEntryMsg { X = pos.x, Y = pos.y, Damage = damage.damage, Block = blocks[pos.x, pos.y] });
 		}
 
 		return entries;
@@ -113,8 +126,16 @@ internal static class GameBlockDamageTable
 			entry =>
 			{
 				var cell = new Vector2Int(entry.X, entry.Y);
-				var block = world.GetBlock(cell);
-				var existing = block == 0 ? null : world.GetBlockDamage(cell);
+				var block = entry.Block;
+				if ((uint)cell.x >= world.width || (uint)cell.y >= world.height || block >= world.tiles.Length
+					|| (block != 0 && world.tiles[block] == null)) // Unity object — ==
+				{
+					refused++;
+					log.LogWarning("{Origin}: no usable cell or material for block {Block} at ({X},{Y}).", origin, block, cell.x, cell.y);
+					return;
+				}
+
+				var existing = world.GetBlockDamage(cell);
 				var blockHealth = block == 0 ? 0f : world.GetBlockInfo(block).health;
 
 				var verdict = Decide(entry.Damage, block, blockHealth, existing is not null, world.blockDamages.Count);
@@ -123,6 +144,18 @@ internal static class GameBlockDamageTable
 					refused++;
 					LogRefusal(log, origin, verdict, entry, cell, blockHealth);
 					return;
+				}
+
+				if (world.GetBlock(cell) != block)
+				{
+					using var remote = CallContext.Enter(CallContext.Origin.RemoteApply);
+					using var snapshot = CallContext.Enter(CallContext.Origin.WorldSnapshot);
+					world.SetBlock(cell, block);
+					if (world.GetBlock(cell) != block)
+					{
+						refused++;
+						return;
+					}
 				}
 
 				if (existing is null)

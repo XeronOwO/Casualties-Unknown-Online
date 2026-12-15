@@ -52,6 +52,8 @@ internal sealed class GuestReportRecovery(
 	/// <summary>How many unacknowledged guest block reports are waiting for the host's answer (the fallback pump's work check).</summary>
 	internal int PendingBlockCount => _blocks.Count;
 
+	internal bool IsBlockPending(int x, int y) => _blocks.Contains(x, y);
+
 	/// <summary>Guest: record the cell BEFORE its live report is sent — a send that never lands is exactly what the fallback exists for. The write's presentation claim (<paramref name="playerBreak"/>) is recorded with it: a re-report is the first time the host may learn of that write, so it must carry the same claim.</summary>
 	internal void ReportBlock(int x, int y, ushort block, bool playerBreak) => _blocks.Report(x, y, block, playerBreak);
 

@@ -274,6 +274,7 @@ member|BannedMsg|1|string|single
 member|BlockDamageEntryMsg|1|int32|single
 member|BlockDamageEntryMsg|2|int32|single
 member|BlockDamageEntryMsg|3|float|single
+member|BlockDamageEntryMsg|4|uint32|single
 member|BlockDamageSnapshotMsg|1|BlockDamageEntryMsg|repeated
 member|BlockDamageSnapshotMsg|2|WorldGenerationMsg|single
 member|BlockDamageSnapshotMsg|3|bool|single
@@ -302,6 +303,7 @@ member|BlockStateEntryMsg|2|int32|single
 member|BlockStateEntryMsg|3|uint32|single
 member|BlockStateEntryMsg|4|bool|single
 member|BlockStateMsg|1|BlockStateEntryMsg|repeated
+member|BlockStateMsg|2|WorldGenerationMsg|single
 member|BuildingEntityDamagedMsg|1|NetVector2Msg|single
 member|BuildingEntityDamagedMsg|2|float|single
 member|BuildingEntityDamagedMsg|3|bool|single

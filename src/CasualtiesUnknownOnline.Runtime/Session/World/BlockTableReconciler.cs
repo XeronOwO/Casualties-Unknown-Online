@@ -50,7 +50,16 @@ internal sealed class BlockTableReconciler
 	{
 		var table = new List<DamagedBlock>(cells);
 		List<(ulong Member, List<BlockStateEntryMsg> Rows)> changed = [];
-		foreach (var member in members)
+		var active = new HashSet<ulong>(members);
+		foreach (var member in new List<ulong>(_baselines.Keys))
+		{
+			if (!active.Contains(member))
+			{
+				Forget(member);
+			}
+		}
+
+		foreach (var member in active)
 		{
 			if (!_baselines.TryGetValue(member, out var baseline))
 			{

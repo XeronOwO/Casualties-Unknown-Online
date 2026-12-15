@@ -121,7 +121,7 @@ public class WorldSnapshotWorldFactsTests
 			blocks:
 			[
 				SaveWorldBlockRow.OfBlockState(3, 4, 0),
-				SaveWorldBlockRow.OfNativeBlockDamage(5, 6, 0.25f),
+				SaveWorldBlockRow.OfNativeBlockDamage(5, 6, 0.25f, 1),
 			],
 			transients:
 			[
@@ -152,7 +152,7 @@ public class WorldSnapshotWorldFactsTests
 		var blocks = new List<SaveWorldBlockRow>
 		{
 			SaveWorldBlockRow.OfBlockState(-3, 4, 65535),
-			SaveWorldBlockRow.OfNativeBlockDamage(7, -8, 0.1f),
+			SaveWorldBlockRow.OfNativeBlockDamage(7, -8, 0.1f, 23),
 		};
 
 		var (decode, salvage) = RoundTrip(blocks: blocks);
@@ -168,6 +168,7 @@ public class WorldSnapshotWorldFactsTests
 
 		var damage = Assert.Single(rows, row => row.Kind == SaveWorldBlockRow.NativeBlockDamageKind);
 		Assert.Equal(0.1f, damage.NativeBlockDamage!.Damage);
+		Assert.Equal(23, damage.NativeBlockDamage.Block);
 	}
 
 	[Fact]
@@ -561,7 +562,7 @@ public class WorldSnapshotWorldFactsTests
 	public void Describe_NamesTheCellOrTheEntityForEveryKind()
 	{
 		Assert.Equal("block-state at (3,4)", SaveWorldBlockRow.OfBlockState(3, 4, 7).Describe());
-		Assert.Equal("native-block-damage at (5,6)", SaveWorldBlockRow.OfNativeBlockDamage(5, 6, 0.5f).Describe());
+		Assert.Equal("native-block-damage at (5,6)", SaveWorldBlockRow.OfNativeBlockDamage(5, 6, 0.5f, 1).Describe());
 		Assert.Equal("<block-mystery>", new SaveWorldBlockRow { Kind = "block-mystery" }.Describe());
 
 		Assert.Equal("keypad at (1,2)", SaveWorldTransientRow.OfKeypad(Keypad(1, 2, "0")).Describe());
@@ -701,7 +702,7 @@ public class WorldSnapshotWorldFactsTests
 			blocks:
 			[
 				SaveWorldBlockRow.OfBlockState(3, 4, 0),
-				SaveWorldBlockRow.OfNativeBlockDamage(5, 6, 0.25f),
+				SaveWorldBlockRow.OfNativeBlockDamage(5, 6, 0.25f, 1),
 			],
 			transients: [SaveWorldTransientRow.OfRadiationLine(Radiation(active: true, timeGone: 7f))]);
 
@@ -813,7 +814,7 @@ public class WorldSnapshotWorldFactsTests
 		var (decode, salvage) = RoundTrip(blocks:
 		[
 			SaveWorldBlockRow.OfBlockState(5, 6, 0),
-			SaveWorldBlockRow.OfNativeBlockDamage(7, 8, 2f),
+			SaveWorldBlockRow.OfNativeBlockDamage(7, 8, 2f, 1),
 		]);
 
 		Assert.NotNull(decode.Checkpoint);
@@ -845,7 +846,7 @@ public class WorldSnapshotWorldFactsTests
 	public void CaptureMidRunFacts_CarriesTheGamesOwnDamageRows()
 	{
 		var native = new FakeNativeWorldFacts();
-		native.SeedBlockDamage(7, 8, 2f);
+		native.SeedBlockDamage(7, 8, 2f, 23);
 		using var fixture = WorldSaveFixture.Create("facts-native-damage", nativeWorldFacts: native);
 		fixture.WorldFacts.SeedBlockState(5, 6, 0);
 
@@ -853,7 +854,8 @@ public class WorldSnapshotWorldFactsTests
 
 		Assert.Equal(2, facts.Blocks.Count);
 		Assert.Equal((5, 6), (Assert.Single(facts.Blocks, row => row.Kind == SaveWorldBlockRow.BlockStateKind).BlockState!.X, 6));
-		Assert.Equal(2f, Assert.Single(facts.Blocks, row => row.Kind == SaveWorldBlockRow.NativeBlockDamageKind).NativeBlockDamage!.Damage);
+		var crack = Assert.Single(facts.Blocks, row => row.Kind == SaveWorldBlockRow.NativeBlockDamageKind).NativeBlockDamage!;
+		Assert.Equal((2f, (ushort)23), (crack.Damage, crack.Block));
 	}
 
 	[Fact]
@@ -862,7 +864,7 @@ public class WorldSnapshotWorldFactsTests
 		using var fixture = WorldSaveFixture.Create("facts-damage-routing");
 		WriteMidRunSnapshot(
 			fixture,
-			blocks: [SaveWorldBlockRow.OfNativeBlockDamage(7, 8, 2f)]);
+			blocks: [SaveWorldBlockRow.OfNativeBlockDamage(7, 8, 2f, 16)]);
 
 		var native = new FakeNativeWorldFacts();
 		using var restarted = WorldSaveFixture.Create(
@@ -876,6 +878,7 @@ public class WorldSnapshotWorldFactsTests
 		// Runtime half of the restore has no damage table to receive it.
 		Assert.Empty(restarted.WorldFacts.Blocks);
 		Assert.Equal((7, 8, 2f), (Assert.Single(native.Damages).X, native.Damages[0].Y, native.Damages[0].Damage));
+		Assert.Equal(16, native.Damages[0].Block);
 		Assert.Contains("apply-block-damages", native.Calls);
 		Assert.DoesNotContain("not restored", outcome.Summary, StringComparison.Ordinal);
 	}
@@ -891,7 +894,7 @@ public class WorldSnapshotWorldFactsTests
 			blocks:
 			[
 				SaveWorldBlockRow.OfBlockState(3, 4, 0),
-				SaveWorldBlockRow.OfNativeBlockDamage(5, 6, 0.5f),
+				SaveWorldBlockRow.OfNativeBlockDamage(5, 6, 0.5f, 1),
 			]);
 
 		using var restarted = fixture.Restart("facts-refused-restart");
@@ -976,7 +979,7 @@ public class WorldSnapshotWorldFactsTests
 		$"{{\n    \"kind\": \"{SaveWorldBlockRow.BlockStateKind}\",\n    \"blockState\": {{\n      \"x\": {x},\n      \"y\": {y},\n      \"block\": {block}\n    }}\n  }}";
 
 	private static string DamageRow(int x, int y, float damage) =>
-		$"{{\n    \"kind\": \"{SaveWorldBlockRow.NativeBlockDamageKind}\",\n    \"nativeBlockDamage\": {{\n      \"x\": {x},\n      \"y\": {y},\n      \"damage\": {damage.ToString(CultureInfo.InvariantCulture)}\n    }}\n  }}";
+		$"{{\n    \"kind\": \"{SaveWorldBlockRow.NativeBlockDamageKind}\",\n    \"nativeBlockDamage\": {{\n      \"x\": {x},\n      \"y\": {y},\n      \"damage\": {damage.ToString(CultureInfo.InvariantCulture)},\n      \"block\": 1\n    }}\n  }}";
 
 	private static string KeypadRow(float x, float y, string code) =>
 		$"{{\n    \"kind\": \"{SaveWorldTransientRow.KeypadKind}\",\n    \"keypad\": {{\n      \"position\": {{\n        \"x\": {x.ToString(CultureInfo.InvariantCulture)},\n        \"y\": {y.ToString(CultureInfo.InvariantCulture)}\n      }},\n      \"code\": \"{code}\"\n    }}\n  }}";

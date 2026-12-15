@@ -275,7 +275,7 @@ public interface IWorldControl : IWorldSocialControl
 
 	event Action<IReadOnlyList<BlockDamageEntryMsg>>? BlockDamageSnapshotReceived;
 
-	void FireBlockStateReceived(IReadOnlyList<DamagedBlock> blocks);
+	void FireBlockStateReceived(IReadOnlyList<DamagedBlock> blocks, WorldGenerationMsg? generation);
 
 	event Action<IReadOnlyList<DamagedBlock>>? BlockStateReceived;
 

@@ -21,6 +21,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 internal sealed class BlockStateChannel(
 	ISessionControl session,
 	PacketSender sender,
+	KernelWorldGenerationSource generations,
 	ILogger log)
 {
 	private readonly ISessionControl _session = session;
@@ -39,7 +40,7 @@ internal sealed class BlockStateChannel(
 
 	public void ReportBlockState(int x, int y, ushort block)
 	{
-		if (_session.Role != SessionRole.Host || !_session.SessionActive)
+		if (_session.Role == SessionRole.Guest)
 		{
 			return;
 		}
@@ -56,7 +57,7 @@ internal sealed class BlockStateChannel(
 
 	public void RemoveBlockState(int x, int y)
 	{
-		if (_session.Role != SessionRole.Host || !_session.SessionActive)
+		if (_session.Role == SessionRole.Guest)
 		{
 			return;
 		}
@@ -73,6 +74,7 @@ internal sealed class BlockStateChannel(
 
 		var msg = new BlockStateMsg
 		{
+			Generation = generations.Stamp(),
 			Blocks = [.. _damagedBlocks.Values.Select(cell => new BlockStateEntryMsg
 			{
 				X = cell.X,
@@ -102,7 +104,7 @@ internal sealed class BlockStateChannel(
 
 		foreach (var (member, rows) in _blockReconciler.Diff(_session.InWorldRemoteSteamIds(), _damagedBlocks.Values))
 		{
-			_sender.Send(member, NetMsg.WorldBlockState, new BlockStateMsg { Blocks = [.. rows] });
+			_sender.Send(member, NetMsg.WorldBlockState, new BlockStateMsg { Blocks = [.. rows], Generation = generations.Stamp() });
 			_log.LogInformation("Reconciled {Count} block row(s) to {Peer}.", rows.Count, member);
 		}
 	}
@@ -136,5 +138,9 @@ internal sealed class BlockStateChannel(
 	}
 
 	/// <summary>Empty the table — a cleared layer or a restore about to write the whole set.</summary>
-	public void Clear() => _damagedBlocks.Clear();
+	public void Clear()
+	{
+		_damagedBlocks.Clear();
+		_blockReconciler.Reset();
+	}
 }

@@ -477,7 +477,8 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public event Action<IReadOnlyList<DamagedBlock>>? BlockStateReceived { add => _messages.BlockStateReceived += value; remove => _messages.BlockStateReceived -= value; }
 
-	public void FireBlockStateReceived(IReadOnlyList<DamagedBlock> blocks) => _messages.FireBlockStateReceived(blocks);
+	public void FireBlockStateReceived(IReadOnlyList<DamagedBlock> blocks, WorldGenerationMsg? generation) =>
+		_blockReports.ApplyBlockSnapshot(blocks, generation, _messages.FireBlockStateReceived);
 
 	public event Action<float, float>? EarthquakeStartReceived { add => _messages.EarthquakeStartReceived += value; remove => _messages.EarthquakeStartReceived -= value; }
 

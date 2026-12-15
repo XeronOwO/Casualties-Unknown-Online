@@ -67,6 +67,16 @@ public sealed class BlockTableReconcilerTests
 	}
 
 	[Fact]
+	public void AReturningMemberGetsAFreshBaselineWhileTheOtherMemberStaysCurrent()
+	{
+		var reconciler = new BlockTableReconciler();
+		var cells = new List<DamagedBlock> { Cell(10, 20, 23) };
+		reconciler.Diff([11ul, 12ul], cells);
+		Assert.Empty(reconciler.Diff([11ul], cells));
+		Assert.Equal(12ul, Assert.Single(reconciler.Diff([11ul, 12ul], cells)).Member);
+	}
+
+	[Fact]
 	public void ResetForgetsEveryBaseline()
 	{
 		var reconciler = new BlockTableReconciler();

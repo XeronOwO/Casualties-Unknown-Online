@@ -64,7 +64,7 @@ internal sealed class WorldStateMessageService(
 	/// </summary>
 	private BlockStateChannel? _blocks;
 
-	private BlockStateChannel Blocks => _blocks ??= new BlockStateChannel(_session, _sender, _log);
+	private BlockStateChannel Blocks => _blocks ??= new BlockStateChannel(_session, _sender, _generations, _log);
 
 	/// <summary>Table cap — a fully-mined world would otherwise grow without bound. Internal so the pending-report table's own cap can be asserted against it.</summary>
 	internal const int MaxDamagedBlocks = BlockStateChannel.MaxDamagedBlocks;

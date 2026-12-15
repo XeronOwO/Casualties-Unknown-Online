@@ -15,4 +15,7 @@ public sealed class BlockStateMsg
 {
 	[ProtoMember(1)]
 	public List<BlockStateEntryMsg> Blocks { get; set; } = [];
+
+	[ProtoMember(2)]
+	public WorldGenerationMsg? Generation { get; set; }
 }

@@ -1,0 +1,34 @@
+using System;
+using System.Globalization;
+using CasualtiesUnknownOnline.Abstractions;
+
+namespace Starter;
+
+[CuoMod("__MOD_ID__", "Item custody", "1.0.0", NetworkMode = NetworkMode.Synchronized,
+    Permissions = ModPermission.RegisterCommand | ModPermission.ReadGameState | ModPermission.ExecuteHostAction)]
+public sealed class StarterMod : ICuoMod
+{
+    public void Bind(IModContext context)
+    {
+        if (!context.Commands.Register(new ModCommand("holder", command =>
+        {
+            if (!command.Session.IsHost || command.Arguments.Count != 1 ||
+                !ulong.TryParse(command.Arguments[0], NumberStyles.None, CultureInfo.InvariantCulture, out var id))
+            {
+                throw new ArgumentException("Expected a single item instance ID on the host.");
+            }
+            return context.GameState.TryGetItem(id, out var item)
+                ? item.OwnerSteamId.ToString(CultureInfo.InvariantCulture)
+                : "unknown";
+        }, isHostAction: true)))
+        {
+            throw new InvalidOperationException("Could not register holder. Check the manifest permissions.");
+        }
+    }
+
+    public void Initialize() { }
+    public void Start() { }
+    public void Update() { }
+    public void Stop() { }
+    public void Dispose() { }
+}

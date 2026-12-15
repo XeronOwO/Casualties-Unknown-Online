@@ -103,6 +103,20 @@ public class ModItemStateTests
 		Assert.Equal(HostId, item.OwnerSteamId);
 		Assert.Equal(61UL, item.ParentItemId);
 		Assert.Equal(-1, item.LimbIndex);
+
+		Assert.True(Kernel(w).TryTransfer(HostId, 61, new ActorId(Guest1Id), null, out _, out _));
+		w.Driver.Tick(33);
+		foreach (var node in new[] { w.Host, w.G1, w.G2 })
+		{
+			Assert.True(GameState(node).TryGetItem(62, out var carried));
+			Assert.Equal(Guest1Id, carried.OwnerSteamId);
+			Assert.Equal(61UL, carried.ParentItemId);
+		}
+		Assert.True(Kernel(w).TryDrop(Guest1Id, 61, ItemLocation.World(4, 8), null, out _, out _));
+		w.Driver.Tick(33);
+		Assert.True(GameState(w.G2).TryGetItem(62, out var grounded));
+		Assert.Equal(0UL, grounded.OwnerSteamId);
+		Assert.Equal(HostId, item.OwnerSteamId);
 	}
 
 	[Fact]

@@ -55,9 +55,9 @@ public sealed class ModRegistry(ILogger<ModRegistry> log) : IModListProvider
 				continue;
 			}
 
-			if (attribute.NetworkMode == NetworkMode.Unspecified)
+			if (attribute.NetworkMode == NetworkMode.Unspecified || !Enum.IsDefined(typeof(NetworkMode), attribute.NetworkMode))
 			{
-				_log.LogWarning("[Mods] {Id} does not declare its NetworkMode (the [CuoMod] NetworkMode parameter) — skipped, a mod must state its network contract.", id);
+				_log.LogWarning("[Mods] {Id} must declare a supported NetworkMode in [CuoMod]. Found {Mode}.", id, attribute.NetworkMode);
 				continue;
 			}
 

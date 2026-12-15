@@ -45,7 +45,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Todo
 
-- [Mod developer tools](todo/phase5-tooling-ecosystem.md) — **Medium** — build and test a mod independently of Unity.
 - [Retail difficulty options](todo/retail-difficulty-options.md) — **Medium** — add difficulty switches to native run settings and presets.
 
 ### Future
@@ -74,6 +73,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Done
 
+- [Mod developer tools](done/phase5-tooling-ecosystem.md) **Medium**. Build and test a mod independently of Unity.
 - [Prediction and reconciliation](done/generic-prediction-runtime.md) **Medium**. Settle exact operations and preserve newer local input.
 - [Member report validation](done/strict-validation-anti-cheat.md) **Medium**. Check the current generation and container ownership.
 - [Filled containers as ingredients](done/filled-container-ingredients.md) **Medium**. Select empty vessels for destructive recipe lines.

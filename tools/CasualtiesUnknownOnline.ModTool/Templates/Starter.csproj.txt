@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>__MOD_ID__</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <OutputPath Condition="'$(GameDir)' != ''">bin/Plugin/$(Configuration)/</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="CasualtiesUnknownOnline.Abstractions" HintPath="lib/CasualtiesUnknownOnline.Abstractions.dll" Private="false" />
+    <Compile Remove="Plugin.cs" Condition="'$(GameDir)' == ''" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(GameDir)' != ''">
+    <Reference Include="BepInEx" HintPath="$(GameDir)/BepInEx/core/BepInEx.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(GameDir)/CasualtiesUnknown_Data/Managed/UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(GameDir)/CasualtiesUnknown_Data/Managed/UnityEngine.CoreModule.dll" Private="false" />
+  </ItemGroup>
+</Project>

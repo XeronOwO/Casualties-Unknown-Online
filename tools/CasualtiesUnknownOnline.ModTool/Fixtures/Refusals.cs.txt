@@ -1,0 +1,28 @@
+using CasualtiesUnknownOnline.Abstractions;
+
+namespace Refusals;
+
+[CuoMod("org.example.absent", "Needs dependency", "1.0.0", NetworkMode = NetworkMode.ClientOnly,
+    Dependencies = new[] { "org.example.missing" })]
+public sealed class Missing : Disabled { }
+
+[CuoMod("org.example.invalid", "Bad version", "broken", NetworkMode = NetworkMode.ClientOnly)]
+public sealed class BadVersion : Disabled { }
+
+[CuoMod("org.example.badcontent", "Check content", "1.0.0", NetworkMode = NetworkMode.Synchronized,
+    Permissions = ModPermission.RegisterContent)]
+public sealed class BadContent : Disabled
+{
+    [ModContent]
+    public sealed class NoContract { }
+}
+
+public abstract class Disabled : ICuoMod
+{
+    public void Bind(IModContext context) { }
+    public void Initialize() { }
+    public void Start() { }
+    public void Update() { }
+    public void Stop() { }
+    public void Dispose() { }
+}

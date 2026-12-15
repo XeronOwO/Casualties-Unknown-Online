@@ -40,7 +40,11 @@ public class ModDiscoveryTests
 		var discovered = CreateRegistry().Discover(TestAssembly);
 
 		Assert.DoesNotContain(discovered, d => d.Manifest.Id == "test.unspecified");
+		Assert.DoesNotContain(discovered, d => d.Manifest.Id == "test.unknownmode");
 	}
+
+	[CuoMod("test.unknownmode", "Unknown Mode", "1.0.0", NetworkMode = (NetworkMode)999)]
+	public sealed class UnknownModeMod : AbstractMod;
 
 	[Fact]
 	public void MissingParameterlessConstructor_Rejected()

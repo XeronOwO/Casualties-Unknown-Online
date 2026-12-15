@@ -97,7 +97,9 @@ internal sealed class ModGameStateAdapter(
 			state.Identity.InstanceId,
 			state.Identity.DefinitionId,
 			Project(state.Location.Kind),
-			state.Location.Owner.Value,
+			state.Location.Kind == ItemLocationKind.Contained
+				? ItemLocationChain.HolderOf(state, itemFacts.FindItem)
+				: state.Location.Owner.Value,
 			state.Location.LimbIndex,
 			state.Location.ParentItemId,
 			state.Location.X,

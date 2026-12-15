@@ -8,6 +8,39 @@
 
 **难度：入门。** 先[搭好开发环境](set-up-dev-environment.md)，打开 `src/CasualtiesUnknownOnline.ModExample/`。
 
+## 在游戏外运行第一个模组
+
+在仓库根目录运行下面的命令，给新工程选一个尚不存在的目录。模板面向 .NET Standard 2.1，
+只引用工程内的 CUO 公共接口副本。工具本身使用 .NET 10。`check`、`custody` 和 `pack` 都会运行模组代码，
+包括第一次更新，请只传入可信的 DLL。
+
+```powershell
+$tool = 'tools/CasualtiesUnknownOnline.ModTool'
+$dir = Join-Path $env:TEMP 'MyFirstMod'
+dotnet run --project $tool -- new $dir org.example.custody
+dotnet build $dir
+$dll = Join-Path $dir 'bin/Debug/netstandard2.1/org.example.custody.dll'
+dotnet run --project $tool --no-build -- check $dll
+dotnet run --project $tool --no-build -- custody $dll org.example.custody
+dotnet run --project $tool --no-build -- api (Join-Path $dir 'api.md')
+```
+
+`check` 用 JSON 输出程序集哈希、已加载的模组清单、注册内容、内容指纹和诊断。依赖其他 CUO 模组时，
+把对应的 DLL 依次加在后面。声明或依赖被拒绝时，退出码非零。`custody` 会调用示例的房主命令。
+未开房时调用应被拒绝。背包由房主携带、交给队友、扔到地上时，包内物品的持有人应依次是 `1001`、
+`2001` 和 `0`。查询未知物品时应返回 `unknown`。原版绑定和真实网络收发仍需进游戏验证。
+
+把 `$game` 设为已装好 BepInEx 的游戏目录，即可编译含插件外壳的版本。请给压缩包选一个新路径。
+
+```powershell
+dotnet build $dir "-p:GameDir=$game"
+$plugin = Join-Path $dir 'bin/Plugin/Debug/netstandard2.1/org.example.custody.dll'
+dotnet run --project $tool --no-build -- pack $plugin (Join-Path $dir 'mod.zip') --plugins (Join-Path $game 'BepInEx/plugins')
+```
+
+可选的插件目录扫描只读取元数据，会检查文件名、程序集名、插件 GUID、CUO 模组 ID 和内容命名空间。
+压缩包里只有 `BepInEx/plugins` 下的目标插件，工具不会修改安装目录。依赖的模组需单独提供。
+
 ## 同一个程序集里的两种职责
 
 `Plugin.cs` 里的**外壳**只负责让 BepInEx 加载程序集。它继承 `BaseUnityPlugin`，带 `[BepInPlugin(...)]` 特性，类体留空：

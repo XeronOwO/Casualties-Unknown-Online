@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/CasualtiesUnknownOnline.Runtime/CasualtiesUnknownOnline.Runtime.csproj" />
+    <PackageReference Include="Mono.Cecil" />
+    <Reference Include="Steamworks.NET" HintPath="../../references/Steamworks.NET.dll" Private="true" />
+    <EmbeddedResource Include="Templates/*.txt" LogicalName="%(Filename)" WithCulture="false" />
+    <EmbeddedResource Include="../../docs/contracts/abstractions-api-baseline.txt" LogicalName="api" />
+  </ItemGroup>
+</Project>

@@ -8,6 +8,41 @@
 
 **Beginner.** Open `src/CasualtiesUnknownOnline.ModExample/` in your [development checkout](set-up-dev-environment.md).
 
+## Try a mod without starting the game
+
+From the repository root, choose a new directory. The starter targets .NET Standard 2.1 and references
+only a local copy of the public CUO API. The tool runs on .NET 10. Use trusted DLLs for `check`, `custody`
+and `pack`. Each runs the mod's own code, including its first update.
+
+```powershell
+$tool = 'tools/CasualtiesUnknownOnline.ModTool'
+$dir = Join-Path $env:TEMP 'MyFirstMod'
+dotnet run --project $tool -- new $dir org.example.custody
+dotnet build $dir
+$dll = Join-Path $dir 'bin/Debug/netstandard2.1/org.example.custody.dll'
+dotnet run --project $tool --no-build -- check $dll
+dotnet run --project $tool --no-build -- custody $dll org.example.custody
+dotnet run --project $tool --no-build -- api (Join-Path $dir 'api.md')
+```
+
+`check` reports assembly hashes, loaded manifests, registered content, its fingerprint and diagnostics
+as JSON. Append the DLLs of required CUO mods as arguments. A rejected declaration or dependency
+produces a nonzero exit code. `custody` runs the starter's host command. It must refuse a call outside a
+session, then report `1001`, `2001` and `0` for an item in a carried, transferred and dropped bag.
+An unknown ID returns `unknown`. Native bindings and actual peer traffic need a game session.
+
+Set `$game` to a BepInEx game install to include the plugin shell. Choose a new ZIP path.
+
+```powershell
+dotnet build $dir "-p:GameDir=$game"
+$plugin = Join-Path $dir 'bin/Plugin/Debug/netstandard2.1/org.example.custody.dll'
+dotnet run --project $tool --no-build -- pack $plugin (Join-Path $dir 'mod.zip') --plugins (Join-Path $game 'BepInEx/plugins')
+```
+
+The optional plugin scan reads metadata only. It checks filenames, assembly names, plugin GUIDs,
+CUO IDs and content namespaces. The ZIP contains just the supplied plugin under `BepInEx/plugins`.
+The tool leaves the installation alone. Supply any required mods separately.
+
 ## Two roles in one assembly
 
 **The shell** in `Plugin.cs` lets BepInEx load the assembly. It derives from `BaseUnityPlugin`, carries

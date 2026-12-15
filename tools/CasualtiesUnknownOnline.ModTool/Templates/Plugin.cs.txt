@@ -1,0 +1,8 @@
+using BepInEx;
+
+namespace Starter;
+
+[BepInPlugin("__MOD_ID__", "Item custody", "1.0.0")]
+public sealed class Plugin : BaseUnityPlugin
+{
+}

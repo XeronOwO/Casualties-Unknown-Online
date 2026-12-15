@@ -9630,7 +9630,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/WorldStartGate.cs",
 
-      "quote": "&& (!m.InWorld || (descentPending?.Contains(m.SteamId) ?? false)))"
+      "quote": "|| (m.Handshaken && descentPending?.Contains(m.SteamId) == true)))"
 
     },
 

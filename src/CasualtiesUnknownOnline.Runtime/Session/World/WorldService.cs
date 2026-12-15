@@ -129,6 +129,8 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public bool StartGateActive => _startGate.Active;
 
+	public bool IsStartGateWaitingFor(ulong steamId) => _startGate.IsWaitingFor(steamId);
+
 	public int StartGateRemainingMs => _startGate.RemainingMs;
 
 	// ---- Guest block-report fallback (audit gap W1) ----

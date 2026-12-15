@@ -464,7 +464,7 @@ internal sealed class CharacterDataSync(
 
 		foreach (var member in _session.Members)
 		{
-			if (!member.Handshaken || member.InWorld)
+			if (!member.AwaitingWorldEntry)
 			{
 				continue;
 			}

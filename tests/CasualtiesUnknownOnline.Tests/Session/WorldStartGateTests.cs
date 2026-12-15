@@ -51,6 +51,66 @@ public class WorldStartGateTests
 		w.Host.Session.ReportSceneState(SceneStateType.InWorld, Scene);
 
 	[Fact]
+	public void ACompletedEntry_StopsAutomaticInvitesForThatMemberOnly()
+	{
+		using var w = ItemSimWorld.Create();
+		var world = w.Host.Services.GetRequiredService<IWorldControl>();
+		WorldGenerationReports.CommitRun(w.Host, layerIndex: 0);
+		world.SetHostRunPending(true);
+		w.G1.Session.ReportSceneState(SceneStateType.InWorld, Scene);
+		w.Driver.Tick(100);
+		w.G1.Session.ReportSceneState(SceneStateType.InMenu, "PreGen");
+		w.Driver.Tick(100);
+		var left = w.ReceivedCount(w.G1, NetMsg.WorldJoin);
+		var loading = w.ReceivedCount(w.G2, NetMsg.WorldJoin);
+
+		// The first guest left before the host finished. The second still needs the retry.
+		world.SetHostRunPending(false);
+		world.SendWorldJoin(isTutorial: false);
+		Assert.True(world.StartStartGate());
+		Assert.False(world.IsStartGateWaitingFor(w.G1.SteamId));
+		Assert.True(world.IsStartGateWaitingFor(w.G2.SteamId));
+		world.SendWorldJoin(isTutorial: false, retry: true);
+		w.Driver.Tick(100);
+		Assert.Equal(left, w.ReceivedCount(w.G1, NetMsg.WorldJoin));
+		Assert.Equal(loading + 2, w.ReceivedCount(w.G2, NetMsg.WorldJoin));
+		w.G2.Session.ReportSceneState(SceneStateType.InWorld, Scene);
+		w.Driver.Tick(100);
+		Assert.False(world.StartGateActive);
+
+		// A requested return and an invitation for a new run remain possible.
+		world.SendWorldJoinTo(w.G1.SteamId);
+		w.Driver.Tick(100);
+		Assert.Equal(left + 1, w.ReceivedCount(w.G1, NetMsg.WorldJoin));
+		world.SetHostRunPending(true);
+		world.SendWorldJoin(isTutorial: false, retry: true);
+		w.Driver.Tick(100);
+		Assert.Equal(left + 2, w.ReceivedCount(w.G1, NetMsg.WorldJoin));
+	}
+
+	[Fact]
+	public void ADescent_RenewsAnInvitationOnlyForPlayersWhoWereStillInTheWorld()
+	{
+		using var w = ItemSimWorld.Create();
+		var world = w.Host.Services.GetRequiredService<IWorldControl>();
+		WorldGenerationReports.CommitRun(w.Host, layerIndex: 0);
+		w.G1.Session.ReportSceneState(SceneStateType.InWorld, Scene);
+		w.G2.Session.ReportSceneState(SceneStateType.InWorld, Scene);
+		w.Driver.Tick(100);
+		w.G1.Session.ReportSceneState(SceneStateType.InMenu, "PreGen");
+		w.Driver.Tick(100);
+		world.SendLayerDescent(twice: false);
+		w.G2.Session.ReportSceneState(SceneStateType.InMenu, "PreGen");
+		w.Driver.Tick(100);
+		var left = w.ReceivedCount(w.G1, NetMsg.WorldJoin);
+		var descending = w.ReceivedCount(w.G2, NetMsg.WorldJoin);
+		world.SendWorldJoin(isTutorial: false, retry: true);
+		w.Driver.Tick(100);
+		Assert.Equal(left, w.ReceivedCount(w.G1, NetMsg.WorldJoin));
+		Assert.Equal(descending + 1, w.ReceivedCount(w.G2, NetMsg.WorldJoin));
+	}
+
+	[Fact]
 	public void RunAlreadyPlayingWhenTheMemberArrived_PassesWithoutAnArmedGate()
 	{
 		using var w = ItemSimWorld.Create();

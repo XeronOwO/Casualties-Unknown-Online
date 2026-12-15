@@ -1,7 +1,7 @@
 // recipe: remote-body-count
 // args: mode=s
 // serves: 1.0-regression-sweep (the removal case)
-// returns: ok, mode, bodyTotal, remoteBodies, remoteNames, error
+// returns: ok, mode, bodyTotal, remoteBodies, remoteNames, members, inWorld, awaitingEntry, error
 //
 // Counts the player bodies in the scene that are not the camera's own. The displayed body of a
 // remote player is an instance of the game's own body type, and the clone marker `remote-clone-probe`
@@ -29,7 +29,18 @@
 		names += ((UnityEngine.Component)candidate).transform.root.name;
 	}
 
+	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
+	var session = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.ISessionControl)) as CasualtiesUnknownOnline.Runtime.Session.ISessionControl;
+	if (session == null) { return "{\"ok\":false,\"error\":\"no-session\"}"; }
+	int members = 0, inWorld = 0, awaitingEntry = 0;
+	foreach (var member in session.Members) {
+		if (!member.Handshaken || member.SteamId == session.LocalSteamId) continue;
+		members++;
+		if (member.InWorld) inWorld++;
+		if (member.AwaitingWorldEntry) awaitingEntry++;
+	}
 	return "{\"ok\":true,\"mode\":" + "\"" + mode + "\""
+		+ ",\"members\":" + members + ",\"inWorld\":" + inWorld + ",\"awaitingEntry\":" + awaitingEntry
 		+ ",\"bodyTotal\":" + bodies.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)
 		+ ",\"remoteBodies\":" + remote.ToString(System.Globalization.CultureInfo.InvariantCulture)
 		+ ",\"remoteNames\":\"" + names + "\"}";

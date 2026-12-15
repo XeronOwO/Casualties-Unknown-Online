@@ -27,6 +27,12 @@ public sealed class MemberPresenceTable
 		public ulong SteamId;
 		public bool Handshaken; // protocol handshake completed
 		public bool InWorld; // in the world (menu/loading = false)
+
+		// A menu report after arrival is a departure. Only a new entry, descent or reconnect
+		// can make this member a candidate for automatic invitations again.
+		internal bool CompletedWorldEntry;
+		public bool AwaitingWorldEntry => Handshaken && !InWorld && !CompletedWorldEntry;
+
 		public NetVector2 ReportedSpawnPos; // position reported when entering the world — the clone anchor
 		public float RttMs = -1f; // per-member ping diagnostics
 

@@ -33,7 +33,7 @@ public interface IWorldControl : IWorldSocialControl
 	/// <summary>Host only: publish the run/layer clocks read off the live world (the generation boundary, and the world-entry edge where a member's own clocks have just been applied). Sent with the world-entry and repair groups.</summary>
 	void PublishRunFacts(RunClockFacts facts);
 
-	/// <summary>Host: tell every synced member to follow the run (the guest enters the world on this instruction).</summary>
+	/// <summary>Host: invite members who have yet to enter this run or their assigned descent.</summary>
 	void SendWorldJoin(bool isTutorial, bool retry = false);
 
 	/// <summary>Host: send a targeted world-join instruction (a reconnecting member's re-entry).</summary>
@@ -209,6 +209,9 @@ public interface IWorldControl : IWorldSocialControl
 
 	/// <summary>Host only: true while the host itself must wait (frozen + overlay).</summary>
 	bool StartGateActive { get; }
+
+	/// <summary>Host only: the gate currently holds a slot for this member.</summary>
+	bool IsStartGateWaitingFor(ulong steamId);
 
 	/// <summary>Host only: seconds left until the gate force-releases (0 when not armed).</summary>
 	int StartGateRemainingMs { get; }

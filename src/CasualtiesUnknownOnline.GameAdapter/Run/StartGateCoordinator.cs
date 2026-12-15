@@ -119,7 +119,8 @@ internal sealed class StartGateCoordinator(
 		_session.Role == SessionRole.Host,
 		_session.LocalSteamId,
 		_session.HostSteamId,
-		[.. _session.Members.Select(member => new SessionWaitMember(member.SteamId, member.Handshaken, member.InWorld, member.DisplayName))],
+		[.. _session.Members.Select(member => new SessionWaitMember(member.SteamId, member.Handshaken, member.InWorld, member.DisplayName,
+			_world.IsStartGateWaitingFor(member.SteamId)))],
 		_session.IsRemoteInWorld(_session.HostSteamId),
 		_world.StartGateRemainingMs / 1000,
 		Environment.TickCount - (int)_run.HostInWorldSinceMs));

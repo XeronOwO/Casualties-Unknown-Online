@@ -53,6 +53,8 @@ internal sealed class RemoteRemovalCase : AcceptanceCase
 
 		context.Read("host clone probe after", after);
 		Require(RemoteBodyCount(after) == 0, "the host still shows the member's copy after it left: " + Raw(after));
+		Require(after is { } roster && roster.GetProperty("members").GetInt32() == 1 && roster.GetProperty("inWorld").GetInt32() == 0
+			&& roster.GetProperty("awaitingEntry").GetInt32() == 0, "the departing guest should remain in the lobby without another invitation: " + Raw(after));
 
 		// The member's own screen must agree: the copy is gone from the host, and the member is out of the world
 		// on its own client too. Without this half, a host that dropped the row while the member still stood in

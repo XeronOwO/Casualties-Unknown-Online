@@ -46,10 +46,10 @@ comparison establish prefab contents, live ownership or asset-only changes.
 
 ### World entry and character state
 
-- [ ] Keep decision 165's CUO worlds separate from native slots. `PreRunScript` enumerates `*.sv`
-  and `SaveSystem` writes GUID names. Check every native slot before and after CUO play, switching
-  character during loading, repeated Continue, reconnect and the selected character on both ends.
-  The three-player restore below covers distinct inventories, not multiple native slots.
+- [x] Check both clients' existing native saves before and after CUO play, the loading portrait lock,
+  repeated Continue and character selection on both sides of a reconnect.
+- [ ] Check decision 165 with native GUID-named slots from a fresh 1.1.0 run. Each isolated view
+  here had two existing files, `save.sv` and `autosave.sv`. No new single-player run was created.
 - [ ] Compare arrival and restore at depths 4, 5 and 7. `run-settings` samples `eldercount`, but
   verify the resulting layer 5 population. Check the layer 6 layout, layer 8 crystal state, first
   layer Foggy exclusion and the spawn-relative stalactite check against the shared generation.
@@ -233,7 +233,7 @@ Each `retail-audit-20261215-pair-` group here ran over IP on two isolated copies
 ## Continue and character selection
 
 The `retail-audit-20261215-pair-` runs below used two isolated IP clients on `27388784`. Each
-verified 39 deployed files. Warning counts are host/member. Neither client logged case errors.
+verified 39 deployed files. Warning counts are host/member. Errors are noted separately.
 
 - `m` on `668c01660` passed all three in 249.8 s. `flare-continue` (7/8) saved a single lit flare
   at 0.599796 condition. The new owner and observer objects retained its ID, open sprite, light
@@ -248,6 +248,14 @@ verified 39 deployed files. Warning counts are host/member. Neither client logge
   its record before starting but spawned as Experiment on both screens. Both native files per
   client retained their name and content hashes throughout, with no native rows or file selected.
   `late-layer-switches` (0/0) retained Unchipped on both clients.
+- `o` on `17d9fe572` passed four of five in 222.8 s. `flare-continue` (6/3) kept the guest's
+  creation count at one through menu return. Neither client logged a broken item update. The
+  restored lights and sprites matched at 0.593340 and 0.593599 condition. `character-continue`
+  (4/1) restored Milky and Dune on both screens, with the native slots unchanged. `late-layer-switches`
+  (0/0) passed. `remote-removal` (0/0) saw the host's clone count go from one to zero, then the
+  host sent another run 2 invitation to the guest who had just left. The guest started loading the
+  old world during `character-choice` (3/2) and reported one missing layer decision when the session
+  ended. The Continue retry must stop for each member that has already arrived.
 
 ## Three-client UI and restore
 

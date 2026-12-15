@@ -25,10 +25,8 @@ internal static class SessionWaitPolicy
 	{
 		if (input.IsHost)
 		{
-			// The gate arms on `Handshaken && !InWorld`, so this roster uses the SAME predicate:
-			// naming a member the gate is not waiting for would put a name on screen next to a
-			// promise that is not true for them.
-			var waiting = Names(input, member => member.SteamId != input.LocalSteamId && member.Handshaken && !member.InWorld);
+			// A menu can mean a voluntary exit. A descent can still show the previous scene.
+			var waiting = Names(input, member => member.WaitingAtGate);
 			return new SessionWaitState(SessionWaitKind.MembersLoading, waiting, Math.Max(0, input.GateRemainingSeconds));
 		}
 

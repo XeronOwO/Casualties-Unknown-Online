@@ -54,9 +54,11 @@ rejoined party to find the same world, the same items and the same progress.
 - **The start gate pauses the world while the party loads together.** The host forces release after 30 s.
   `StartGateCoordinator` pauses world time and keeps the loading screen visible. The camera input and local body physics
   read the live gate. The game's own movement permission stays with the body even if readiness arrives before body tracking.
-- **Continue retries belong to the restored run.** `GameAdapter/Run/StartGateJoinPump.cs` sends the invitation only while
-  a committed baseline exists. The host cancels the Continue window when it ends the run or starts a fresh one. A guest
-  that returns to the menu after the host's exit therefore stays there until the host opens another world.
+- **Continue retries stop for each member on arrival.** `GameAdapter/Run/StartGateJoinPump.cs` retries while the
+  restored run has a committed baseline. Arrival closes that member's automatic invitations and character handovers.
+  A voluntary menu return leaves the player in the lobby. A slow teammate still receives retries. The host's wait
+  text names only the slots the gate holds. A descent renews entry for its participants, a new run for the lobby.
+  Reconnects, explicit re-entry requests and respawns keep their targeted paths. Run end closes the retry window.
 - **A wait may only say what the client can SEE.** `Run/SessionWaitPolicy.cs`: "a wait may only say what the client holding the
   facts can SEE, and the roster it prints must be the set the gate is actually waiting for"; the host owns the gate and its
   countdown, while "a member's row arrives already in-world, so a member waiting on a third player usually has nothing to name,

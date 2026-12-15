@@ -9,8 +9,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Run;
 /// <summary>
 /// Host: while the start gate waits, re-sends the current <c>WorldJoin</c> once a second.
 /// The entry instruction is one-shot; a peer that handshakes while the host's params are not
-/// yet published misses it, and both sides then wait for the 30 s force. The send targets only
-/// handshaken members still out of the world, so a member already loading is not disturbed.
+/// yet published misses it, and both sides then wait for the 30 s force. A member that already
+/// arrived and returned to the menu is no longer waiting for this entry.
 /// Each invitation is preceded by the member's character hand-over: the instruction is the
 /// edge at which the member builds its body, and a body built first replaces the restored
 /// character with the starting supplies (see <see cref="CharacterDataSync.HandOverEnteringMembers"/>).

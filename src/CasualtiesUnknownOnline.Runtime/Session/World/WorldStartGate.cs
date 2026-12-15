@@ -63,6 +63,10 @@ internal sealed class WorldStartGate(ISessionControl session, PacketSender sende
 		// set would hold it for slots that belong to the run being left.
 		_released = false;
 		_armed = null;
+		foreach (var member in _session.Members)
+		{
+			member.CompletedWorldEntry = false;
+		}
 	}
 
 	/// <summary>Host only: a layer descent was announced to these members — the next gate must wait for them even if their presence still reads InWorld, and the PREVIOUS run's release must not pass one of them before this descent's gate arms.</summary>
@@ -70,6 +74,13 @@ internal sealed class WorldStartGate(ISessionControl session, PacketSender sende
 	{
 		_released = false;
 		_descentPending = [.. members];
+		foreach (var id in members)
+		{
+			if (_session.TryGetMember(id, out var member))
+			{
+				member.CompletedWorldEntry = false;
+			}
+		}
 		_log.LogInformation("Start gate expects {Count} member(s) back from the layer descent.", members.Count);
 	}
 
@@ -95,8 +106,8 @@ internal sealed class WorldStartGate(ISessionControl session, PacketSender sende
 		var descentPending = _descentPending;
 		_descentPending = null; // consumed by this arm: from here the armed set is the wait
 		var waiting = _session.Members
-			.Where(m => m.Handshaken && m.SteamId != _session.LocalSteamId
-				&& (!m.InWorld || (descentPending?.Contains(m.SteamId) ?? false)))
+			.Where(m => m.SteamId != _session.LocalSteamId && (m.AwaitingWorldEntry
+				|| (m.Handshaken && descentPending?.Contains(m.SteamId) == true)))
 			.Select(m => m.SteamId).ToHashSet();
 		if (waiting.Count == 0)
 		{
@@ -128,7 +139,12 @@ internal sealed class WorldStartGate(ISessionControl session, PacketSender sende
 			return;
 		}
 
-		// A descenting member that is already back in the new world must not be waited on: its arrival
+		if (_session.TryGetMember(steamId, out var member))
+		{
+			member.CompletedWorldEntry = true;
+		}
+
+		// A descending member that is already back in the new world must not be waited on: its arrival
 		// removes it from the expectation set even when the gate has not armed yet.
 		_descentPending?.Remove(steamId);
 
@@ -215,6 +231,8 @@ internal sealed class WorldStartGate(ISessionControl session, PacketSender sende
 	}
 
 	internal bool Active => _armed is not null;
+
+	internal bool IsWaitingFor(ulong steamId) => _armed?.Contains(steamId) == true;
 
 	internal int RemainingMs => _armed is null
 		? 0

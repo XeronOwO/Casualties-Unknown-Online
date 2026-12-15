@@ -418,7 +418,7 @@ internal sealed class WorldStateMessageService(
 
 
 	/// <summary>
-	/// Host: invite every handshaken member that is not in the world, and — when
+	/// Host: invite every member still awaiting this entry, and — when
 	/// this host holds a run — send the run-baseline checkpoint set right after the
 	/// instruction. Order is the contract's host half: the instruction is what the
 	/// receiver adopts as the identity its checkpoint sets are validated against,
@@ -449,7 +449,7 @@ internal sealed class WorldStateMessageService(
 		var invited = 0;
 		foreach (var member in _session.Members)
 		{
-			if (!member.Handshaken || member.InWorld)
+			if (!member.AwaitingWorldEntry)
 			{
 				continue;
 			}

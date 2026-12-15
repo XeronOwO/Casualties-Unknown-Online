@@ -33,22 +33,20 @@ public class SessionWaitPolicyTests
 	[Fact]
 	public void TheHost_DoesNotNameAPeerWhoseHandshakeHasNotCompleted()
 	{
-		// The gate arms on `Handshaken && !InWorld`: an unconfirmed peer is retrying its handshake,
-		// not loading, and the line promises the group starts together.
 		var state = SessionWaitPolicy.Decide(AsHost(
 			new SessionWaitMember(Member, Handshaken: false, InWorld: false, "Ada"),
-			new SessionWaitMember(3003, Handshaken: true, InWorld: false, "Bo")));
+			new SessionWaitMember(3003, Handshaken: true, InWorld: false, "Bo", WaitingAtGate: true)));
 
 		Assert.Equal(SessionWaitKind.MembersLoading, state.Kind);
 		Assert.Equal(["Bo"], state.WaitingNames);
 	}
 
 	[Fact]
-	public void TheHost_NamesEveryConfirmedPeerThatIsNotInTheWorldYet()
+	public void TheHost_NamesTheDescendingPeerButNotTheOneWhoReturnedToTheMenu()
 	{
 		var state = SessionWaitPolicy.Decide(AsHost(
-			new SessionWaitMember(Member, true, false, "Ada"),
-			new SessionWaitMember(3003, true, true, "Bo")));
+			new SessionWaitMember(Member, true, true, "Ada", WaitingAtGate: true),
+			new SessionWaitMember(3003, true, false, "Bo")));
 
 		Assert.Equal(SessionWaitKind.MembersLoading, state.Kind);
 		Assert.Equal(["Ada"], state.WaitingNames);

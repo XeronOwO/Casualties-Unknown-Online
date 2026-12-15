@@ -20,6 +20,69 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class CrossPlayerPairTests
 {
 	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void JustPickedUpBandage_OnlyReplacesAPreviousOccupantThatLeftTheInventory(bool dropped)
+	{
+		var (host, guest, _) = CreateSession();
+		var store = host.Services.GetRequiredService<ICharacterDataControl>();
+		var from = SeedBag(host, host, Item(42, "bandage"));
+		var to = new List<RemoteInventoryIntentMsg>();
+		Interaction(guest).RemoteInventoryIntentReceived += to.Add;
+		store.SaveCharacterData(GuestId, Snapshot(GuestId, true, Item(52, "wrench")));
+		Assert.True(Kernel(host).TrySpawnCarried(GuestId, 52, "wrench", Item(52, "wrench"), out _, out _));
+		if (dropped)
+		{
+			Assert.True(Kernel(host).TryDrop(GuestId, 52, ItemLocation.World(1, 1), null, out _, out _));
+		}
+		Assert.True(Kernel(host).TrySpawnCarried(GuestId, 43, "bandage", Item(43, "bandage"), out _, out _));
+		Assert.True(Interaction(host).SendRemoteInventoryIntent(Request(host, guest, RemoteInventoryIntentKind.CombineItems)));
+		var a = Assert.Single(from);
+		var b = Assert.Single(to);
+		a.PairReady = b.PairReady = true;
+		a.Condition = 0.75f;
+		b.Condition = 0.5f;
+		Interaction(host).SendRemoteInventoryIntent(a);
+		Interaction(guest).SendRemoteInventoryIntent(b);
+		Assert.Equal(dropped ? 0.25f : 0.75f, SavedChild(host, host).Condition);
+		Assert.Equal(dropped ? 43UL : 52UL, Assert.Single(store.GetSavedCharacter(GuestId)!.Items).InstanceId);
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void MergeBeforeTheNextCharacterReport_UsesTheCommittedBagsAndPreservesUnrelatedSlots(bool hostDrags)
+	{
+		var (host, guest, _) = CreateSession();
+		var store = host.Services.GetRequiredService<ICharacterDataControl>();
+		var from = SeedBag(host, host, Item(42, "bandage"));
+		var to = SeedBag(host, guest, Item(43, "bandage"));
+		store.SaveHostCharacterData(Snapshot(HostId, true, Item(81, "wrench", 1)));
+		store.SaveCharacterData(GuestId, Snapshot(GuestId, true, Item(82, "wrench", 1)));
+		Assert.True(Interaction(hostDrags ? host : guest).SendRemoteInventoryIntent(Request(host, guest, RemoteInventoryIntentKind.CombineItems)));
+		var a = Assert.Single(from);
+		var b = Assert.Single(to);
+		a.PairReady = b.PairReady = true;
+		a.Condition = 0.75f;
+		b.Condition = 0.5f;
+		Interaction(host).SendRemoteInventoryIntent(a);
+		Assert.Single(store.GetHostCharacterData()!.Items);
+		Interaction(guest).SendRemoteInventoryIntent(b);
+		foreach (var (data, tool, bag, amount) in new[]
+		{
+			(store.GetHostCharacterData()!, 81UL, 142UL, 0.25f),
+			(store.GetSavedCharacter(GuestId)!, 82UL, 143UL, 1f),
+		})
+		{
+			Assert.Equal(2, data.Items.Count);
+			Assert.Contains(data.Items, i => i.InstanceId == tool && i.SlotIndex == 1);
+			var child = Assert.Single(data.Items.Single(i => i.InstanceId == bag).Contents);
+			Assert.Equal(amount, child.Condition);
+			Assert.Equal("marked", child.Label);
+		}
+	}
+
+	[Theory]
 	[InlineData(true, true)]
 	[InlineData(true, false)]
 	[InlineData(false, true)]

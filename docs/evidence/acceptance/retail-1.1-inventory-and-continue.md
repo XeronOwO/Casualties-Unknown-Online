@@ -34,6 +34,13 @@ Crafting retired the closed fruit, gave its new open item to the guest and left 
 0.99333334. Continue preserved those IDs, owner, wear and the aged canvas and rope at 0.85 and
 0.75 on both peers. Each log still recorded one stale battery row after reinsertion.
 
+`retail-audit-20261216-pair-am` on `6263065a7` passed `starting-supplies`, `remote-trade`,
+`layer-arrival`, `drop-mid-transfer`, `retail-inventory` and `battery-charger` in a 335.8 second IP run.
+Neither client logged a case error or stale battery row. `remote-item-pair` failed on the host's
+first merge after the guest completed all operations. Both peers still showed 0.75 and 0.5 bandages
+after a valid release over the guest's instance. The host refused the pair before asking its owners.
+Delaying either bag's character report reproduced that refusal in the session tests.
+
 ## Deep layer controls
 
 `retail-audit-20261215-pair-q` and `-r` ran over IP on retail `27388784` with `0b214791a`

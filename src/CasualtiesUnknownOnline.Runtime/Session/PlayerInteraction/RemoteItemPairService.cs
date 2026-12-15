@@ -187,7 +187,7 @@ internal sealed class RemoteItemPairService(ISessionControl session, PlayerChara
 		var source = msg.ItemInstanceId;
 		var target = msg.TargetItemInstanceId;
 		var recipient = msg.TargetBodySteamId == 0 ? msg.OwnerSteamId : msg.TargetBodySteamId;
-		if (!TryFindItem(snapshot.Items, target, out var receiver) || !MayAskOwner(msg.OwnerSteamId, original) || !MayAskOwner(recipient, receiver)
+		if (!TryReadOperand(recipient, snapshot, target, out var receiver)
 			|| _pending.Values.Any(p => p.Source == source || p.Source == target || p.Receiver == source || p.Receiver == target))
 		{
 			return false;
@@ -203,9 +203,25 @@ internal sealed class RemoteItemPairService(ISessionControl session, PlayerChara
 		};
 	}
 
-	// An owner may register a new item before answering. Never adopt an item from a viewer's request.
-	private bool MayAskOwner(ulong owner, CharacterItemMsg item) => kernel.FindItem(item.InstanceId) is null
-		|| Held(owner, item.InstanceId)?.Identity.DefinitionId == item.ItemId;
+	// A pickup can reach both players before the next character report. Only an unregistered grant needs that report.
+	internal bool TryReadOperand(ulong owner, CharacterDataMsg snapshot, ulong id, out CharacterItemMsg item)
+	{
+		if (kernel.FindItem(id) is not { } row)
+		{
+			return TryFindItem(snapshot.Items, id, out item);
+		}
+		item = null!;
+		if (ItemLocationChain.HolderOf(row, kernel.FindItem) != owner)
+		{
+			return false;
+		}
+		if (TryFindItem(snapshot.Items, id, out item))
+		{
+			return item.ItemId == row.Identity.DefinitionId;
+		}
+		item = new KernelItemTree(kernel.QueryItems()).Project(row);
+		return true;
+	}
 
 	internal void Ask(ulong requester, RemoteInventoryIntentMsg msg)
 	{
@@ -263,9 +279,6 @@ internal sealed class RemoteItemPairService(ISessionControl session, PlayerChara
 			|| !RemoteBackpackAccessPolicy.MayOperate(rules.RemoteBackpackAccess, health is not null, health?.Conscious ?? false, health?.Alive ?? false)
 			|| Held(query.Owner, query.Source) is not { } from || from.Revision != Math.Max(1UL, query.FromRevision)
 			|| Held(query.Recipient, query.Receiver) is not { } to || to.Revision != Math.Max(1UL, query.ToRevision)
-			|| !TryFindItem(source.Items, query.Source, out var original) || original.ItemId != from.Identity.DefinitionId
-			|| !TryFindItem(target.Items, query.Receiver, out var receiver) || receiver.ItemId != to.Identity.DefinitionId
-			|| (query.Kind == RemoteInventoryIntentKind.LoadBattery && original.Contents.Count != 0)
 			|| !_settlement.TryCommit(sourceAnswer, targetAnswer, from, to, source, target))
 		{
 			Cancel(msg.PairQueryId, query, "both inventory items could no longer be confirmed.");

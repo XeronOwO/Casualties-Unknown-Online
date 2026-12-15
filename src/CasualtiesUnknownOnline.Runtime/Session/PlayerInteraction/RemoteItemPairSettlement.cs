@@ -59,7 +59,9 @@ internal sealed class RemoteItemPairSettlement(ISessionControl session, Characte
 		var second = source.TargetBodySteamId == 0 ? first : PlayerCharacterAccess.CloneCharacter(targetInventory);
 		var roots = new HashSet<(ulong Holder, CharacterItemMsg Root)>();
 		var receiver = source.TargetBodySteamId == 0 ? actor.Value : source.TargetBodySteamId;
-		if (!Apply(first, actor.Value, from.Identity, remaining, source, roots)
+		KernelItemTree? tree = null;
+		if (!IncludeRoot(first, from, ref tree) || !IncludeRoot(second, to, ref tree)
+			|| !Apply(first, actor.Value, from.Identity, remaining, source, roots)
 			|| !Apply(second, receiver, to.Identity, filled, source, roots))
 		{
 			return false;
@@ -89,6 +91,40 @@ internal sealed class RemoteItemPairSettlement(ISessionControl session, Characte
 		});
 	}
 
+	// Fill a missing tree on the private working copy only. Both operands may live in the same bag.
+	private bool IncludeRoot(CharacterDataMsg snapshot, ItemState operand, ref KernelItemTree? tree)
+	{
+		if (ItemLocationChain.CarriedRootOf(operand, kernel.FindItem) is not { } root)
+		{
+			return false;
+		}
+		var id = root.Identity.InstanceId;
+		var previous = snapshot.Items.Find(item => item.InstanceId == id);
+		if (previous != null && (previous.InstanceId == operand.Identity.InstanceId || TryFindItem(previous.Contents, operand.Identity.InstanceId, out _)))
+		{
+			return true;
+		}
+		var projected = (tree ??= new KernelItemTree(kernel.QueryItems())).Project(root);
+		CarriedItemUseTree.Remove(snapshot.Items, operand.Identity.InstanceId);
+		if (previous != null)
+		{
+			projected.SlotIndex = previous.SlotIndex;
+			snapshot.Items[snapshot.Items.IndexOf(previous)] = projected;
+			return true;
+		}
+		CarriedItemUseTree.Remove(snapshot.Items, id);
+		if (projected.SlotIndex != -1 && snapshot.Items.Find(i => i.SlotIndex == projected.SlotIndex) is { } prior)
+		{
+			if (kernel.FindItem(prior.InstanceId) is not { } old || old.Location == root.Location)
+			{
+				return false;
+			}
+			snapshot.Items.Remove(prior);
+		}
+		snapshot.Items.Add(projected);
+		return true;
+	}
+
 	private static bool Apply(CharacterDataMsg snapshot, ulong holder, ItemIdentity identity, ItemData data,
 		RemoteInventoryIntentMsg request, HashSet<(ulong Holder, CharacterItemMsg Root)> changed)
 	{
@@ -100,8 +136,16 @@ internal sealed class RemoteItemPairSettlement(ISessionControl session, Characte
 				continue;
 			}
 
+			if (item.ItemId != identity.DefinitionId)
+			{
+				return false;
+			}
 			if (request.Kind == RemoteInventoryIntentKind.LoadBattery && identity.InstanceId == request.ItemInstanceId)
 			{
+				if (item.Contents.Count != 0)
+				{
+					return false;
+				}
 				if (item != root)
 				{
 					changed.Add((holder, root));

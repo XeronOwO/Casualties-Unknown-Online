@@ -227,11 +227,10 @@ internal sealed class PlayerRemoteInventoryIntentService(
 			return false;
 		}
 
-		// The ownership fact, not the inventory contents: the item must still be
-		// reported as one of the owner's carried items. Where it sits inside that
-		// tree is the owner's business, and the owner's native guard re-reads the
-		// live scene anyway.
-		if (!TryFindItem(source.Items, msg.ItemInstanceId, out var original))
+		var paired = RemoteLiquidTransferPlan.IsPour(msg.Kind) || msg.Kind is RemoteInventoryIntentKind.CombineItems
+			or RemoteInventoryIntentKind.LoadBattery or RemoteInventoryIntentKind.UnloadBattery;
+		if (!(paired ? pairs.TryReadOperand(owner, source, msg.ItemInstanceId, out var original)
+			: TryFindItem(source.Items, msg.ItemInstanceId, out original)))
 		{
 			// A GROUND item is the one case where the sender legitimately does not carry what it names: the player dragged a world item onto the
 			// teammate, and the item's custody row is `World`. The hand-over stays ONE move — the receiving player's own client picks up the world
@@ -337,8 +336,7 @@ internal sealed class PlayerRemoteInventoryIntentService(
 			|| msg.TargetTraderPosition is not null || (children ? msg.TargetItemInstanceId : msg.TargetContainerInstanceId) != 0
 			|| (RemoteLiquidTransferPlan.IsPour(msg.Kind) ? !RemoteLiquidTransferPlan.ValidAmount(msg.Kind, msg.Amount) : msg.Amount != 0f)
 			|| _characters.GetCharacterData(msg.TargetBodySteamId) is not { } destination
-			|| !TryFindItem(destination.Items, target, out _)
-			|| (!children && !pairs.CanAsk(msg, destination, source))
+			|| !(children ? TryFindItem(destination.Items, target, out _) : pairs.CanAsk(msg, destination, source))
 			|| !_arbitration.TryAdmit(requester, msg.ItemInstanceId, _time.NowMs, out _, target))
 		{
 			Refuse(msg, requester, "invalid or busy inventory pair.");
@@ -504,7 +502,7 @@ internal sealed class PlayerRemoteInventoryIntentService(
 					return false;
 				}
 
-				if (!TryFindItem(owner.Items, msg.TargetItemInstanceId, out var second))
+				if (!pairs.TryReadOperand(msg.OwnerSteamId, owner, msg.TargetItemInstanceId, out var second))
 				{
 					refusal = $"the owner has no item instance {msg.TargetItemInstanceId}.";
 					return false;

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Patches;
 using CasualtiesUnknownOnline.GameState;
+using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -73,6 +74,8 @@ internal sealed class GameAdapterSessionBinding(
 		domains.PlayerInteraction.CarryStateChanged += playerInteraction.OnCarryStateChanged; // cross-player carry: set/clear the local carried-body driver
 		domains.PlayerInteraction.HealReceived += playerInteraction.OnPlayerHealReceived; // cross-player heal: consume the local item and/or apply the target's post-heal state
 		kernel.CheckpointRestored += OnCheckpointRestored;
+		kernel.BatchCommitted += RetireConsumedItems;
+		kernel.BatchApplied += RetireConsumedItems;
 		domains.PlayerInteraction.UseReceived += playerInteraction.OnPlayerItemUseReceived; // cross-player consumable use: consume/update the user's item and/or apply the target's post-use state
 		domains.PlayerInteraction.UseRefused += playerInteraction.OnPlayerItemUseRefused; // the operator's gesture was refused: ring the game's own deny sound
 		domains.PlayerInteraction.RemoteInventoryIntentReceived += remoteInventoryApply.Apply; // native intents replay on the owner's real local body
@@ -139,6 +142,8 @@ internal sealed class GameAdapterSessionBinding(
 		domains.PlayerInteraction.CarryStateChanged -= playerInteraction.OnCarryStateChanged;
 		domains.PlayerInteraction.HealReceived -= playerInteraction.OnPlayerHealReceived;
 		kernel.CheckpointRestored -= OnCheckpointRestored;
+		kernel.BatchCommitted -= RetireConsumedItems;
+		kernel.BatchApplied -= RetireConsumedItems;
 		domains.PlayerInteraction.UseReceived -= playerInteraction.OnPlayerItemUseReceived;
 		domains.PlayerInteraction.UseRefused -= playerInteraction.OnPlayerItemUseRefused;
 		domains.PlayerInteraction.RemoteInventoryIntentReceived -= remoteInventoryApply.Apply;
@@ -217,4 +222,16 @@ internal sealed class GameAdapterSessionBinding(
 	/// (<c>CloneFactTable.WarnOnDivergence</c>).
 	/// </summary>
 	private void OnCarriedItemRetired(ulong owner, ulong itemId) => domains.CharacterDataSync.RetireCarriedItem(owner, itemId);
+
+	// Terminal identities leave every clone, including observers that received no participant result.
+	private void RetireConsumedItems(CommittedBatch batch)
+	{
+		for (var i = 0; i < batch.Events.Count; i++)
+		{
+			if (batch.Events[i] is ItemDestroyedEvent { Kind: TerminalKind.Consumed } destroyed)
+			{
+				domains.CharacterDataSync.RemoveCarriedItem(destroyed.Identity.InstanceId);
+			}
+		}
+	}
 }

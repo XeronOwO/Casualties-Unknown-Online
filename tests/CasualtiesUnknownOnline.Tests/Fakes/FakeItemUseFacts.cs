@@ -15,6 +15,15 @@ namespace CasualtiesUnknownOnline.Tests.Fakes;
 internal sealed class FakeItemUseFacts : IKernelItemUseFacts
 {
 	private readonly Dictionary<string, ItemUsePermission> _permissions = new(StringComparer.Ordinal);
+	private readonly HashSet<string> _decaying = new(StringComparer.Ordinal);
+
+	internal FakeItemUseFacts Decay(params string[] definitions)
+	{
+		_decaying.UnionWith(definitions);
+		return this;
+	}
+
+	public bool DecaysCondition(string definitionId) => _decaying.Contains(definitionId);
 
 	/// <summary>The item's own data says <c>usable</c> is clear: a native use of it cannot have happened.</summary>
 	internal FakeItemUseFacts Forbid(string definitionId) => Set(definitionId, ItemUsePermission.Forbidden);

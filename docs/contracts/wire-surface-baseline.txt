@@ -439,6 +439,7 @@ member|CharacterItemMsg|7|CharacterItemMsg|repeated
 member|CharacterItemMsg|8|LiquidStackMsg|repeated
 member|CharacterItemMsg|9|string|single
 member|CharacterItemMsg|10|int32|single
+member|CharacterItemMsg|11|uint64|single
 member|CharacterLandingVisualMsg|1|uint64|single
 member|CharacterLandingVisualMsg|2|uint32|single
 member|CharacterLandingVisualMsg|3|NetVector2Msg|single

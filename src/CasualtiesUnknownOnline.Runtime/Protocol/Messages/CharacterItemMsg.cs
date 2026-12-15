@@ -47,4 +47,8 @@ public sealed class CharacterItemMsg
 	/// <summary>The player's colour swatch index (the game's own <c>colorSwatch</c>); 0 is the default swatch.</summary>
 	[ProtoMember(10)]
 	public int ColorSwatch { get; set; }
+
+	/// <summary>Item revision observed by the owner for a passive condition loss. Consumed before archive or relay.</summary>
+	[ProtoMember(11)]
+	public ulong ObservedDecayRevision { get; set; }
 }

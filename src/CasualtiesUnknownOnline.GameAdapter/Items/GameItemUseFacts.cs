@@ -30,6 +30,10 @@ internal sealed class GameItemUseFacts(ILogger<GameItemUseFacts> log) : IKernelI
 {
 	private readonly ILogger<GameItemUseFacts> _log = log;
 
+	public bool DecaysCondition(string definitionId) =>
+		!string.IsNullOrEmpty(definitionId) && Item.GlobalItems.TryGetValue(definitionId, out var info)
+		&& info is { rotSpeed: > 0f } && (info.decayInfo & 16) == 0;
+
 	public ItemUsePermission NativeUse(string definitionId)
 	{
 		if (string.IsNullOrEmpty(definitionId) || !Item.GlobalItems.TryGetValue(definitionId, out var info) || info is null)

@@ -4122,7 +4122,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/PlayerHealService.cs",
 
-      "quote": "_characters.SaveCharacterData(healer, newHealerData);"
+      "quote": "if (!_commit.CommitItemAfterUse(healer, consumed, destroyed))"
 
     },
 

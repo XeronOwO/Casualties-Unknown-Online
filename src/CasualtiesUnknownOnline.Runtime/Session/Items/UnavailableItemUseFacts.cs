@@ -23,6 +23,8 @@ public sealed class UnavailableItemUseFacts(ILogger<UnavailableItemUseFacts> log
 	private readonly ILogger<UnavailableItemUseFacts> _log = log;
 	private bool _announced;
 
+	public bool DecaysCondition(string definitionId) => false;
+
 	/// <summary>No registry: no definition has a fact, so every use report is admitted unchecked. Said once, at Information, because it is a build property rather than a report.</summary>
 	public ItemUsePermission NativeUse(string definitionId)
 	{

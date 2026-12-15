@@ -1847,6 +1847,7 @@ internal static class CaseRegistry
 		new RemoteBackpackNestedCase(),
 		new RemoteLiquidCase(),
 		new RetailFoodCase(),
+		new RetailInventoryCase(),
 		new RemoteItemPairCase(),
 		new RemoteContainerTransferCase(),
 		new CargoPodCase(),

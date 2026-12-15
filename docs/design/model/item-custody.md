@@ -11,6 +11,10 @@ for every item mechanic; the mechanic pages cite it.
   acting on "the first match".
 - A catalogue definition (what an item IS) is shared; an item's state (its condition, its liquids, its components, its
   contents) belongs to that instance.
+- The owner measures passive wear with the game's native decay rules. A character report carries the observed row
+  revision when condition falls by at least 0.01 or reaches zero. The host checks the layer, carried root, chain of
+  parents, definition, revision and native decay flag. One batch changes only condition. Liquid volume and battery
+  charge have separate writers. The observation is consumed before relay and has no place in a saved character.
 - **Creation is registered BEFORE the item is operated on.** The user's 2026-09-18 ruling names what it replaced: "the
   500 ms pickup hold is a design smell, not a latency fix", and the invariant it leaves is creation-before-operation — a
   creation is judged first, and a refused creation's later operation is answered rather than applied.

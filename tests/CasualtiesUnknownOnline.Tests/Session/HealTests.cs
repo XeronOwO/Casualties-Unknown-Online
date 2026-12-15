@@ -20,6 +20,43 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class HealTests
 {
 	[Fact]
+	public void Heal_UsesLiveNestedItemBeforeTheNextReportAndCannotSpendItAgain()
+	{
+		var (host, guest, received) = CreateSession();
+		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
+		characters.SaveHostCharacterData(SnapshotWithLimbs(HostId, conscious: false));
+		characters.SaveCharacterData(GuestId, Snapshot(GuestId, true));
+		var bag = Item(41, "bag");
+		bag.Contents.Add(Item(42, "bandage"));
+		bag.Contents.Add(Item(43, "rope"));
+		var items = host.Services.GetRequiredService<ItemArbitration>();
+		items.RegisterCarried(GuestId, [bag]);
+		var control = guest.Services.GetRequiredService<IPlayerInteractionControl>();
+		control.SendHealRequest(HostId, 42);
+		Assert.Equal(43UL, Assert.Single(Assert.Single(characters.GetSavedCharacter(GuestId)!.Items).Contents).InstanceId);
+		Assert.Equal(43UL, Assert.Single(Assert.Single(items.GetTransferredItems(GuestId)).Item.Contents).InstanceId);
+		characters.SaveCharacterData(GuestId, Snapshot(GuestId, true, Item(42, "bandage")));
+		control.SendHealRequest(HostId, 42);
+		Assert.Single(KernelEvents(received), e => e.Kind == WireEventKind.PlayerHealResult);
+		Assert.Equal(30f, characters.GetHostCharacterData()!.Limbs[1].SkinHealAmount);
+	}
+
+	[Fact]
+	public void Heal_StaleSnapshotCannotSpendAnotherPlayersBandage()
+	{
+		var (host, guest, received) = CreateSession();
+		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
+		characters.SaveHostCharacterData(SnapshotWithLimbs(HostId, conscious: false));
+		characters.SaveCharacterData(GuestId, Snapshot(GuestId, true, Item(42, "bandage")));
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.True(kernel.TrySpawnCarried(HostId, 42, "bandage", Item(42, "bandage"), out _, out _));
+		guest.Services.GetRequiredService<IPlayerInteractionControl>().SendHealRequest(HostId, 42);
+		Assert.DoesNotContain(KernelEvents(received), e => e.Kind == WireEventKind.PlayerHealResult);
+		Assert.Equal(HostId, kernel.FindItem(42)!.Value.Location.Owner.Value);
+		Assert.Equal(0f, characters.GetHostCharacterData()!.Limbs[1].SkinHealAmount);
+	}
+
+	[Fact]
 	public void Guest_HealsUnconsciousHost_ConsumesItemAndSendsResult()
 	{
 		var (host, guest, received) = CreateSession();

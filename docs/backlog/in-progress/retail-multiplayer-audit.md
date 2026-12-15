@@ -53,84 +53,12 @@ comparison establish prefab contents, live ownership or asset-only changes.
 - [x] Measure each player's first five seconds after generation. `Limb.GetArmorReduction` adds 10
   while `timeSinceFinishedGeneration < 5f`. The game owns that calculation.
 - [x] Check standing at the layer boundary and last stand from depth 8 with permanent addiction on the owning client.
-- [ ] Compare the consumed fraction for hot sauce and ice cream, the cooked flesh use action and
-  food handoff. Check spent ingredients and ownership for the closed stone fruit recipe, combined
-  tweezers, belt storage, material pouch exclusions and rope/canvas ageing across a save.
+- [x] Compare hot sauce and ice cream by consumed fraction, the cooked flesh handoff and combined tweezers.
+- [ ] Check spent ingredients and ownership for the closed stone fruit recipe, belt storage, material
+  pouch exclusions and rope/canvas ageing across a save.
 
-### Deep layer controls
-
-`retail-audit-20261215-pair-q` and `-r` ran over IP on retail `27388784` with `0b214791a`
-and `54b4025ef` respectively. Both clients finished each tested layer once. Both excluded Foggy
-on entry and lost the native 10-point armor bonus at the first observed tick at or after five seconds.
-Layer 3 had 388 and 395 ordinary stalactites, all below the native limit. Layer 6 matched on both
-clients and after Continue with 158 and 156 ice stalactites and 881 and 867 ground items. Layer 8
-matched with 2,093 and 1,831 shatterable entities, 892 and 743 crystal effects and 269 and 283
-ground items. These runs measured placement and effects, leaving live crystal breaks open.
-
-On layer 5 Desolate, both clients placed four elders. In `-q` the member remade three on entry and
-all four on Continue. The host reused 201 of 205 bodies on restore. In `-r` both clients retained all
-four elders through entry and rejoin, only the host simulated them, and it reused all 216 bodies.
-The initial terrain still diverged after placement. Three guest block hits arrived during generation.
-The save and restore each held 676 item rows. A later foliage drop entered break operation 348,
-then 351, 353 and 355 replaced it before flush. Only 355 closed, leaving one host object without a row.
-Host/member warnings for layers 5, 6 and 8 were 5/2, 521/514 and 11/3 in `-q`, then 29/3,
-529/516 and 11/3 in `-r`, with zero in-case errors. Each layer 6 run included 512 Unity sprite
-tiling warnings per client. `-q` also reproduced a member reporting a replayed mine press despite
-the old case passing. Its crate reader treated the census array as an absent count.
-
-`retail-audit-20261216-pair-s` ran `96be5034d` on the same retail build over IP. On layer 5 the
-two clients agreed on all four original elders, the terrain at placement and completion, and 607
-ground items on arrival. The host saved and restored `610/1BA02F7261FDABAF`. Both clients matched
-all 610 live items on rejoin. A loading probe still caught `SpiderHandler.CheckForBlockDamage`
-once on the guest on arrival and once per side on restore, even though the terrain hashes matched.
-Host/member warnings were 7/2. Block sync, reconciliation and break sound all passed with 0/0
-warnings. Neither side logged an in-case error.
-
-`retail-audit-20261216-pair-t` ran `fa7ecf59f` over IP on `27388784`. Layer 5 passed with zero
-loading hits on both sides on entry and rejoin. Each retained four elders and both matched the terrain.
-The save and first Continue matched `651/116299D5C099E031`. Both live scenes then matched 659 items.
-A spike at (-65.8, 252.0) fired and lost its support. All three scrap drops survived the second Continue.
-The host restored 91 surviving seats but refused the missing spike's earlier activation, one of ten
-world-entity rows. The host-contact leg of `mine-blast` then produced one native result on the host,
-one replay on the guest, one warning sound and one result sound per side and 672 matching items.
-The guest-contact leg lacked a clear site. Host/member warning and error counts were 5/0 and 3/0
-for layer 5, 10/2 and 1/0 for the second Continue and 1/0 and 0/0 for the contact case.
-
-`retail-audit-20261216-pair-u` used `9b555ba42` over IP on `27388784`. Both clients heard one
-spike activation, lost the same seat, matched 668 ground objects and restored without a second
-sound. The host applied six world-entity rows with none refused. Layer 5 and the later Continue
-passed. Layer 8 started with 2,020 crystals, 848 effects and 271 ground objects on each side.
-Each native touch played both sounds once per side and rolled zero drops. Repeated guest replay
-at a cell centre after Continue removed the next crystal 0.131 units away. The host kept it.
-The contact case found one host simulation, one guest replay and 272 matching objects but failed
-its immediate log check. The final host log contained one flush for that position. Host/member
-warnings were 5/2, 9/5, 6/3 and 1/0 respectively, with no errors in the four cases.
-
-`retail-audit-20261216-pair-v` ran `645c74756` over IP on `27388784`. Both clients counted
-1,985 crystals and 869 effects. Each invoked the native touch on a different generated target.
-Both saw one break per target, one of each sound and no collateral break on repeated silent restore.
-The two rolls yielded no items. Nonempty loot is covered in simulation. The saved and restored
-ground fingerprint was `270/2DAD39A83D3BF834`. Each side also pressed a mine. Each press had one
-host result and one guest replay, with matching ground counts of 271 then 273. Host/member warnings
-were 8/5 for layer 8, 1/0 for the two presses and 0/0 each for the pad and electric crystal. No errors.
-
-`-w` on the same build triggered 4,353 rejected player or limb updates. The permanent addiction
-challenge can place two players' supplies before either scene report. Every later attempt to add
-one owner then failed validation against the other. `-x` on `9c020ff0c` registered both before
-entry. Both kernels retained both identities at start, arrival and Continue. The native boundary
-test found rock under both players. With the ordinary roll chance at zero on layer 9, the member
-received 300 seconds and 40 units with zero withdrawal. The host recorded only the member's result.
-The save and restore matched `166/668783D2761A8691`. A separate two-Continue test kept the guest
-item ID and owner. Host/member warnings were 24/8, 8/3, 7/2 and 10/2 for layer 9, run settings,
-Continue and repeated re-entry. No rejected player updates or case errors.
-
-`retail-audit-20261216-pair-ab` ran `e56833e1b` on retail `27388784` over IP. The two challenge
-items kept their original, distinct identities in both kernels and each owner's hand or slots at
-start, layer 9 and Continue. Each owner kept one permanent effect with tolerance 40. All five
-items per player fit the restore without appending any. The member's last stand reached the host
-at 300 seconds with no host roll. Both `starting-supplies` and `retail-layer-9` passed with 0/0
-and 9/5 host/member warnings and no errors. A transient missing carried projection was logged
-while the member rejoined. The final inventory check found no extra grant.
+See the [inventory and generation checks](../../evidence/acceptance/retail-1.1-inventory-and-continue.md)
+for paired readings, comparison builds and failure controls.
 
 ### Native presentation and data
 
@@ -170,6 +98,9 @@ It does not demonstrate a naturally generated crystal's identity or loot across 
   are a separate run settings task. Keep Together compatibility low priority.
 - [ ] Measure frame costs, allocations, reflection, network traffic and high object counts. Use the
   same workload for before and after readings. Look for avoidable setup and wait costs in acceptance.
+  `CarriedProjectionCostTests` uses 1,024 world items and 32 packs with four children each. In a
+  40-pass Debug run, indexing children once per projection brought the average rebuild from 7.761 ms
+  and 179,517 allocated bytes to 0.304 ms and 68,720 bytes. These are isolated rebuilds, not frames.
 - [ ] Verify the solution, package and install identity. Run compatible IP groups from one build,
   including crash recovery and two-member cases. Record failures, retests, coverage gaps and the
   separate Steam invitation path. Keep release ZIP evidence distinct from the acceptance build.
@@ -322,64 +253,5 @@ Each `retail-audit-20261215-pair-` group here ran over IP on two isolated copies
   reports and two bleed discrepancies) and `cactus-contact` 4/0 (inventory snapshot corrections).
   Neither client reported a case error. Check the timing of bleed and inventory reports separately.
 
-## Continue and character selection
-
-`retail-audit-20261216-pair-ae` used `b80b2b592` on retail `27388784` over IP. The fixture routed
-the native writer and menu enumerator to a separate directory on each client. In a new run each
-native writer produced two distinct GUID names with readable compressed data. Directory reads
-stayed at the two setup accesses per client through menu return, portrait selection, Continue and
-rejoin. All four name and content hashes survived. Both real filesystem views also kept their
-two existing `.sv` hashes. No native menu row or selected path appeared. `native-slots` passed in
-69.4 s with 6/4 host/member warnings and no errors. This exercises the original writer in a CUO
-run, without opening a standalone single-player session.
-
-The `retail-audit-20261215-pair-` runs below used two isolated IP clients on `27388784`. Each
-verified 39 deployed files. Warning counts are host/member. Errors are noted separately.
-
-- `m` on `668c01660` passed all three in 249.8 s. `flare-continue` (7/8) saved a single lit flare
-  at 0.599796 condition. The new owner and observer objects retained its ID, open sprite, light
-  and decay of 1 at 0.593223 and 0.593191. `worlds-page` (0/0) named two save points and a limit
-  of ten backups. `save-continue-reentry` (11/14) retained the guest item ID, two marked enemy
-  positions and one removal across two restores. All 93 geysers started. On each menu return
-  the guest built a new host body in `PreGen` and logged six `BrokenItemUpdate` warnings for the
-  flare. The roster still reported the remote in-world after this client's world disappeared.
-- `n` on `668c01660` passed two of three in 97.6 s. `character-choice` (1/1) selected Milky on
-  the host and Dune on the guest. `character-continue` (4/1) switched both picks to Experiment
-  at the menu. The host recovered Milky and ignored a further same-frame pick. The guest received
-  its record before starting but spawned as Experiment on both screens. Both native files per
-  client retained their name and content hashes throughout, with no native rows or file selected.
-  `late-layer-switches` (0/0) retained Unchipped on both clients.
-- `o` on `17d9fe572` passed four of five in 222.8 s. `flare-continue` (6/3) kept the guest's
-  creation count at one through menu return. Neither client logged a broken item update. The
-  restored lights and sprites matched at 0.593340 and 0.593599 condition. `character-continue`
-  (4/1) restored Milky and Dune on both screens, with the native slots unchanged. `late-layer-switches`
-  (0/0) passed. `remote-removal` (0/0) saw the host's clone count go from one to zero, then the
-  host sent another run 2 invitation to the guest who had just left. The guest started loading the
-  old world during `character-choice` (3/2) and reported one missing layer decision when the session
-  ended. The Continue retry must stop for each member that has already arrived.
-- `p` on `0b214791a` passed all six in 267.4 s with zero case errors on either client.
-  In `layer-arrival` (263/518), both clients finished once per layer and showed one correct title.
-  At depth 1 both drew modifier 13 and matched all 329 ground items on arrival and rejoin. An item
-  removed while the guest was loading stayed absent. At depth 2 the host cleared the ground and
-  both counts stayed zero through rejoin. Unity sprite tiling accounted for 256/512 warnings.
-  Temporary custody mismatches cleared on both clients. `flare-continue` (5/2) kept the guest's
-  body creation count at five through menu return. Both clients restored the same lit flare with
-  its open sprite and decay of 1 at 0.593795 and 0.593922 condition (stored 0.599646).
-  In `remote-removal` (0/0) the guest stayed in the lobby with no body or pending entry. All four
-  subsequent retries for that run had zero recipients. `character-choice` (1/1) and `character-continue`
-  (4/1) restored Milky and Dune on both screens without touching the native slots. `late-layer-switches`
-  (0/0) retained Unchipped. Steam IPC was unavailable at startup, so this run covers IP only.
-  Both managed clients closed and the existing save and configuration hashes matched after exit.
-
-## Three-client UI and restore
-
-`retail-audit-20261215-ui-a` ran `0bb78e4a2` on three isolated copies of `27388784` over IP.
-All seven cases passed in 249.3 s. `settings-page`, `console-completion`, `worlds-page`,
-`host-rule-toggles` and `two-member-private-chat` recorded 0/0 warnings/errors on the host and
-first member. `run-settings` recorded 3/0 and 1/0. `two-member-continue` recorded 6/0, 15/0
-and 16/0 on the host, member and second member. Their own bandages retained swatches 3, 5 and 7.
-The host saw two distinct owners with one item each and zero orphans. A new line while reading
-history moved the offset from 246 to 270, left one unread and preserved the draft. Returning to
-the latest line cleared the unread count. An offline recipient left the unsent draft intact with no echo.
-Frames showed the settings rows and Chinese descriptions beside literal selector values.
-All three managed clients closed. The pre-existing save and settings hashes matched after exit.
+The [Continue and three-client checks](../../evidence/acceptance/retail-1.1-inventory-and-continue.md#continue-and-character-selection)
+cover menu return, late join, portraits, slot isolation and command drafts.

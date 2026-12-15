@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Networking;
@@ -26,6 +27,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 
 	/// <summary>The applied item row's durability writer (see <see cref="AppliedItemConditionProjection"/>).</summary>
 	private readonly AppliedItemConditionProjection _appliedItems;
+	private readonly CarriedItemConditionProjection _carriedItems;
 	private readonly CharacterSnapshotArchive _archive;
 	private readonly ItemKernelAuthority _kernelAuthority;
 	private readonly MemberSnapshotFreshness _freshness;
@@ -58,6 +60,8 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		CharacterReconnectRestore restore,
 		AppliedItemConditionProjection appliedItems,
 		ItemKernelAuthority kernelAuthority,
+		ItemArbitration arbitration,
+		IKernelItemUseFacts itemFacts,
 		MemberSnapshotFreshness freshness,
 		ITimeSource time,
 		ITransportIdentity transport)
@@ -67,6 +71,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		_log = log;
 		_playerLimbKernel = playerLimbKernel;
 		_appliedItems = appliedItems;
+		_carriedItems = new(session, kernelAuthority, arbitration, itemFacts);
 		_freshness = freshness;
 		_time = time;
 		_kernelAuthority = kernelAuthority;
@@ -94,6 +99,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 			return;
 		}
 
+		_carriedItems.Stamp(msg.Items);
 		_sender.Send(_session.HostSteamId, NetMsg.CharacterData, msg);
 	}
 
@@ -174,10 +180,11 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		// Preserve can copy a non-finite stored value into this report only if an earlier path
 		// bypassed both guards; the inner save refuses it and THIS return must tell the caller, or
 		// the handler would relay a snapshot the store never kept.
-		CharacterInventoryFilter.RemoveRetired(msg.Items, _kernelAuthority.FindItem);
+		CharacterInventoryFilter.RemoveRetired(msg.Items, _kernelAuthority.FindItem, steamId);
 		var kept = SaveCharacterData(steamId, CharacterDataClone.Of(msg)); // the store owns its copy: the presentation mutates its own (see CharacterDataClone)
 		if (kept)
 		{
+			_carriedItems.Apply(steamId, msg);
 			_freshness.NoteReported(steamId);
 		}
 
@@ -365,6 +372,8 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		_hostData = msg;
 		_playerLimbKernel.SyncFromCharacterData(_session.LocalSteamId, msg);
 		_appliedItems.SyncFromCharacterData(_session.LocalSteamId, msg);
+		_carriedItems.Stamp(msg.Items);
+		_carriedItems.Apply(_session.LocalSteamId, msg);
 		_session.Broadcast(NetMsg.HostCharacterData, msg);
 	}
 

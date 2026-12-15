@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -28,9 +27,8 @@ internal sealed class PlayerHealService(
 	private readonly ISessionControl _session = session;
 	private readonly PacketSender _sender = sender;
 	private readonly PlayerCharacterAccess _characters = characters;
-	private readonly IItemControl _items = items;
+	private readonly PlayerItemUseCommit _commit = new(session, characters, items, kernelAuthority, log);
 	private readonly IPlayerInteractionVisibility _visibility = visibility;
-	private readonly ItemKernelAuthority _kernelAuthority = kernelAuthority;
 	private readonly PlayerInteractionResultAuthority _resultAuthority = resultAuthority;
 	private readonly ILogger _log = log;
 
@@ -115,14 +113,14 @@ internal sealed class PlayerHealService(
 			return;
 		}
 
-		var itemIndex = FindHealItemIndex(healerData, msg.ItemInstanceId);
-		if (itemIndex < 0)
+		var itemId = msg.ItemInstanceId != 0 ? msg.ItemInstanceId : FirstHealItem(healerData);
+		if (itemId == 0 || !_commit.TryResolveCarried(healer, healerData, itemId, out var originalItem)
+			|| !float.IsFinite(originalItem.Condition) || originalItem.Condition <= 0f)
 		{
 			_log.LogWarning("[Heal] refused: {Healer} has no usable medical item (requested {ItemId}).", healer, msg.ItemInstanceId);
 			return;
 		}
 
-		var originalItem = healerData.Items[itemIndex];
 		if (!RemoteHealProfiles.TryGet(originalItem.ItemId, out var profile))
 		{
 			_log.LogWarning("[Heal] refused: {ItemId} is not in the heal-item profile set.", originalItem.ItemId);
@@ -136,43 +134,20 @@ internal sealed class PlayerHealService(
 			return;
 		}
 
-		var newHealerData = PlayerCharacterAccess.CloneCharacter(healerData);
-		var consumed = PlayerCharacterAccess.CloneItem(newHealerData.Items[itemIndex]);
+		var consumed = PlayerCharacterAccess.CloneItem(originalItem);
 		consumed.Condition -= profile.ConditionCost;
 		var destroyed = consumed.Condition <= 0f;
-		if (destroyed)
-		{
-			newHealerData.Items.RemoveAll(i => i.InstanceId == originalItem.InstanceId);
-		}
-		else
-		{
-			newHealerData.Items[itemIndex] = consumed;
-		}
 
 		var newTargetData = PlayerCharacterAccess.CloneCharacter(targetData);
 		var healedLimb = PlayerCharacterAccess.CloneLimb(newTargetData.Limbs[limbIndex]);
 		RemoteHealApplication.Apply(newTargetData.Health!, healedLimb, profile);
 		newTargetData.Limbs[limbIndex] = healedLimb;
 
-		_characters.SaveCharacterData(healer, newHealerData);
+		if (!_commit.CommitItemAfterUse(healer, consumed, destroyed))
+		{
+			return;
+		}
 		_characters.SaveCharacterData(target, newTargetData);
-
-		if (healer != _session.LocalSteamId)
-		{
-			if (destroyed)
-			{
-				_items.RemoveTransferredItem(healer, originalItem.InstanceId);
-				DestroyKernelCarriedItemIfPresent(originalItem.InstanceId);
-			}
-			else
-			{
-				_items.UpdateTransferredItem(healer, originalItem.InstanceId, PlayerCharacterAccess.CloneItem(consumed));
-			}
-		}
-		else
-		{
-			SyncHostItemAfterConsumption(originalItem.InstanceId, consumed, destroyed);
-		}
 
 		_log.LogInformation(
 			"[Heal] {Healer} heals {Target} with {ItemId} (id {InstanceId}) on limb {Limb}; item destroyed={Destroyed}.",
@@ -192,43 +167,6 @@ internal sealed class PlayerHealService(
 
 	/// <summary>Kernel projection path: a heal result event arrived — surface it for the Game Adapter.</summary>
 	public void FireHealReceived(PlayerHealResultMsg msg) => HealReceived?.Invoke(msg);
-
-	/// <summary>Remove a guest-owned item from the kernel when a cross-player heal consumed it.</summary>
-	private void DestroyKernelCarriedItemIfPresent(ulong itemId)
-	{
-		if (_kernelAuthority.FindItem(itemId) is not null)
-		{
-			_kernelAuthority.TryDestroy(_session.LocalSteamId, itemId, TerminalKind.Consumed, out _, out _);
-		}
-	}
-
-	/// <summary>
-	/// Keep the item kernel authoritative when the host is the healer: a consumed
-	/// host item is destroyed when already known to the kernel; a surviving host
-	/// item is spawned/updated with the post-heal condition.
-	/// </summary>
-	private void SyncHostItemAfterConsumption(ulong itemId, CharacterItemMsg consumed, bool destroyed)
-	{
-		var current = _kernelAuthority.FindItem(itemId);
-		if (destroyed)
-		{
-			if (current is not null)
-			{
-				_kernelAuthority.TryDestroy(_session.LocalSteamId, itemId, TerminalKind.Consumed, out _, out _);
-			}
-
-			return;
-		}
-
-		if (current is null)
-		{
-			_kernelAuthority.TrySpawnCarried(_session.LocalSteamId, itemId, consumed.ItemId, consumed, out _, out _);
-		}
-		else
-		{
-			_kernelAuthority.TryUpdateState(_session.LocalSteamId, itemId, consumed, out _, out _);
-		}
-	}
 
 	private void PublishHeal(PlayerHealResultMsg msg)
 	{
@@ -254,29 +192,6 @@ internal sealed class PlayerHealService(
 		}
 	}
 
-	private static int FindHealItemIndex(CharacterDataMsg data, ulong itemInstanceId)
-	{
-		for (var i = 0; i < data.Items.Count; i++)
-		{
-			var item = data.Items[i];
-			if (item.SlotIndex < 0 || item.InstanceId == 0)
-			{
-				continue;
-			}
-
-			if (itemInstanceId != 0)
-			{
-				if (item.InstanceId == itemInstanceId)
-				{
-					return i;
-				}
-			}
-			else if (RemoteHealProfiles.IsHealItem(item.ItemId))
-			{
-				return i;
-			}
-		}
-
-		return -1;
-	}
+	private static ulong FirstHealItem(CharacterDataMsg data) => data.Items.Find(item =>
+		item.SlotIndex >= 0 && item.InstanceId != 0 && RemoteHealProfiles.IsHealItem(item.ItemId))?.InstanceId ?? 0;
 }

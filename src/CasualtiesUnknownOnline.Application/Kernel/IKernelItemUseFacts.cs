@@ -1,8 +1,7 @@
 namespace CasualtiesUnknownOnline.Application.Kernel;
 
 /// <summary>
-/// The game's own item data, as the ADMISSION seam needs one question answered:
-/// may the item this definition names be used natively at all?
+/// Native use permissions and passive wear rules from the local game's item registry.
 ///
 /// <para>
 /// This is the data anchor the native-use report is bounded by. Both native call
@@ -39,4 +38,7 @@ public interface IKernelItemUseFacts
 	/// answer rather than inventing a refusal from a missing fact.
 	/// </summary>
 	ItemUsePermission NativeUse(string definitionId);
+
+	/// <summary>Whether native decay reduces the item's condition directly, independently of charges and liquid volume.</summary>
+	bool DecaysCondition(string definitionId);
 }

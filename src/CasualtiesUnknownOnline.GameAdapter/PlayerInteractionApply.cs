@@ -308,6 +308,7 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 				{
 					if (msg.ItemDestroyed)
 					{
+						PlayerInventoryPlacement.DetachCommittedItem(item);
 						Object.Destroy(item.gameObject);
 						domains.Log.LogInformation("[Heal] local item {ItemId} destroyed by cross-player heal.", msg.ItemInstanceId);
 					}
@@ -389,6 +390,11 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 						// row that was just committed as Applied is overwritten with Terminal and
 						// the limb keeps a component no row names (batch 20261018-u's row I1).
 						item.gameObject.AddComponent<LimbAppliedItemOrigin>();
+						item.transform.SetParent(null);
+					}
+					else
+					{
+						PlayerInventoryPlacement.DetachCommittedItem(item);
 					}
 
 					Object.Destroy(item.gameObject);

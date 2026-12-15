@@ -412,6 +412,25 @@ internal static class ItemStateCodec
 
 			foreach (var field in state.Fields)
 			{
+				// Start has already run for an existing proxy. Only Activate updates the open sprite.
+				if (comp is FlareScript flare && field.Name == nameof(FlareScript.activated) && field.Kind == SaveableFieldKind.Bool)
+				{
+					if (field.BoolValue && !flare.activated)
+					{
+						flare.Activate();
+					}
+					else if (!field.BoolValue && flare.activated)
+					{
+						flare.activated = false;
+						var prefab = ItemPrefabResolver.Load(item.id);
+						if (prefab != null && prefab.TryGetComponent(out SpriteRenderer source) && item.TryGetComponent(out SpriteRenderer targetSprite))
+						{
+							targetSprite.sprite = source.sprite;
+						}
+					}
+					continue;
+				}
+
 				if (comp is CustomItemBehaviour custom
 					&& CustomItemDataState.IsLiquidCentrifugeCooldownField(item.id, field))
 				{

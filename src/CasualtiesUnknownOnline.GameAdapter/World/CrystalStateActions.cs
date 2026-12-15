@@ -40,7 +40,10 @@ internal static class CrystalStateActions
 			return TrapActionOutcome.AlreadyInState; // already consumed — a duplicate event
 		}
 
-		Sound.Play("glass", crystal.transform.position, false, true, null, 1f, 1f, false, false);
+		if (!CallContext.IsWithin(CallContext.Origin.WorldSnapshot))
+		{
+			Sound.Play("glass", crystal.transform.position, false, true, null, 1f, 1f, false, false);
+		}
 		RemoteEntityDeath.Mark(crystal.build, replayAnimalDeath: false);
 		crystal.build.health = 0f;
 		return TrapActionOutcome.Applied;

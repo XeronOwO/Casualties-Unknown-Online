@@ -283,6 +283,7 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 	{
 		_log.LogInformation("[TrapCheckpoint] projected {Count} consumed.", consumed.Count);
 		using (CallContext.Enter(CallContext.Origin.RemoteApply))
+		using (CallContext.Enter(CallContext.Origin.WorldSnapshot))
 		{
 			return ContainedRowLoop.Run(
 				consumed,

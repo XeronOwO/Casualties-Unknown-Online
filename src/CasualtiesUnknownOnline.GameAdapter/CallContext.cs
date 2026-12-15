@@ -56,8 +56,8 @@ internal static class CallContext
 		/// <summary>A remote message is being applied.</summary>
 		RemoteApply,
 
-		/// <summary>Reconstructing an existing block diff on entry. Support loss has no live impact to present.</summary>
-		BlockSnapshot,
+		/// <summary>Reconstructing world state. Already destroyed buildings have no live impact to present.</summary>
+		WorldSnapshot,
 
 		/// <summary>This client is executing a PEER's inventory INTENT on its OWN objects
 		/// (<c>RemoteIntentApplier</c>): the peer asked through the host, the game's own call

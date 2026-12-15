@@ -29,6 +29,7 @@ internal sealed class WorldCensusCase : AcceptanceCase
 				&& host.All(group => member.TryGetValue(group.Key, out var count) && count == group.Value))
 			{
 				context.Read("census", readings[0]);
+				context.Read("member glass", readings[1]?.GetProperty("glass"));
 				context.Note($"both clients hold the same {host.Values.Sum()} building object(s)");
 				return;
 			}

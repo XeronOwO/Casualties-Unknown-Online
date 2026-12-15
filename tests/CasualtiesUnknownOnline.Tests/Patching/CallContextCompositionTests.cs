@@ -59,18 +59,18 @@ public class CallContextCompositionTests
 			+ "(ticket container-move-snapshot-only-sync).");
 
 	[Fact]
-	public void BlockSnapshot_IsAReplayOnlyForTheDurationOfTheWrite()
+	public void WorldSnapshot_IsAReplayOnlyForTheDurationOfTheWrite()
 	{
 		var replay = RequireReplayQuery();
 		var within = RequireIsWithin();
 		using (EnterScope("RemoteApply"))
 		{
-			using (EnterScope("BlockSnapshot"))
+			using (EnterScope("WorldSnapshot"))
 			{
 				Assert.True((bool)replay.GetValue(null)!);
-				Assert.True((bool)within.Invoke(null, [OriginValue("BlockSnapshot")])!);
+				Assert.True((bool)within.Invoke(null, [OriginValue("WorldSnapshot")])!);
 			}
-			Assert.False((bool)within.Invoke(null, [OriginValue("BlockSnapshot")])!);
+			Assert.False((bool)within.Invoke(null, [OriginValue("WorldSnapshot")])!);
 			Assert.True((bool)replay.GetValue(null)!);
 		}
 		Assert.False((bool)replay.GetValue(null)!);

@@ -198,16 +198,16 @@ internal sealed class CloneInventoryRenderer(ILogger<CloneInventoryRenderer> log
 		// exactly the class of bug this call prevents.
 		RemoteItemPresentation.Apply(item, wanted);
 
-		var modeState = item.GetComponent<CustomItemBehaviour>() != null
-			? item.GetComponent<CustomItemBehaviour>().state
-			: 0;
+		var lightOn = item.TryGetComponent(out FlareScript flare)
+			? flare.activated && item.condition > 0f
+			: item.TryGetComponent(out CustomItemBehaviour custom) && custom.state != 0;
 		// Light2D lives in the URP runtime assembly (not referenced here) —
 		// matched by name, same convention as RestoreComponentStates.
 		foreach (var light in obj.GetComponentsInChildren<Behaviour>(true))
 		{
 			if (light.GetType().Name == "Light2D")
 			{
-				light.enabled = modeState != 0;
+				light.enabled = lightOn;
 			}
 		}
 

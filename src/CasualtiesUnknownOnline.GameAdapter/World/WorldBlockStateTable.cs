@@ -43,7 +43,7 @@ internal static class WorldBlockStateTable
 
 		var written = 0;
 		using (CallContext.Enter(CallContext.Origin.RemoteApply))
-		using (CallContext.Enter(CallContext.Origin.BlockSnapshot))
+		using (CallContext.Enter(CallContext.Origin.WorldSnapshot))
 		{
 			var thrown = ContainedRowLoop.RunContained(
 				blocks,

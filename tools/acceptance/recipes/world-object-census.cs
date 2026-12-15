@@ -1,7 +1,7 @@
 // recipe: world-object-census
 // args: none
 // serves: generation-identity-remaining-families rows 1, 4 and 5 (trap materialization / cross-peer agreement)
-// returns: ok, utc, total, groups, error
+// returns: ok, utc, total, groups, glass, error
 //
 // Counts every live BuildingEntity in THIS client's scene, grouped by the prefab id the entity was
 // created from (`BuildingEntity.id`) — the prefab-keyed view a trap-layout verification needs: a stale
@@ -34,6 +34,19 @@
 		if (i > 0) { sb.Append(','); }
 		sb.Append("{\"id\":\"").Append(ids[i]).Append("\",\"count\":").Append(counts[ids[i]].ToString(inv)).Append('}');
 	}
+	var prefab = UnityEngine.Resources.Load<GameObject>("glassshards");
+	var components = new System.Collections.Generic.List<string>();
+	if (prefab != null) {
+		foreach (var component in prefab.GetComponents<UnityEngine.Component>()) {
+			if (component != null) components.Add(component.GetType().Name);
+		}
+	}
+	var shards = UnityEngine.Object.FindObjectsOfType<GroundGlass>(true);
+	var stamped = 0;
+	foreach (var shard in shards) {
+		if (shard.GetComponent<CasualtiesUnknownOnline.GameAdapter.World.RuntimeEntityCreation>() != null) stamped++;
+	}
+	var glass = System.Text.Json.JsonSerializer.Serialize(new { components, total = shards.Length, stamped });
 	return "{\"ok\":true,\"utc\":\"" + System.DateTime.UtcNow.ToString("o") + "\",\"total\":" + all.Length.ToString(inv)
-		+ ",\"groups\":[" + sb.ToString() + "]}";
+		+ ",\"glass\":" + glass + ",\"groups\":[" + sb.ToString() + "]}";
 }))()

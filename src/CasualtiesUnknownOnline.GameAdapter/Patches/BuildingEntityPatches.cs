@@ -50,7 +50,7 @@ internal static class BuildingEntityCheckDamagePatch
 		if (replayedSupportLoss || __instance.GetComponent<RemoteEntityDeath>() != null) // Unity object — ==
 		{
 			DeathStarted(__instance) = true;
-			if (!CallContext.IsWithin(CallContext.Origin.BlockSnapshot))
+			if (!CallContext.IsWithin(CallContext.Origin.WorldSnapshot))
 			{
 				ReplayDestructionVisuals(__instance);
 			}
@@ -77,18 +77,21 @@ internal static class BuildingEntityCheckDamagePatch
 	/// </summary>
 	private static void ReplayDestructionVisuals(BuildingEntity entity)
 	{
-		if (entity.TryGetComponent(out SpriteRenderer spriteRenderer))
+		if (entity.TryGetComponent(out SpriteRenderer spriteRenderer) && spriteRenderer.sprite != null)
 		{
-			var particle = Object.Instantiate(Resources.Load("BuildingBreakParticle"), entity.transform.position, entity.transform.rotation) as GameObject;
-			if (particle != null) // Unity object — ==
+			BuildingEntity.CreateBreakParticle(spriteRenderer);
+			if (entity.specialShatter)
 			{
-				var particleSystem = particle.GetComponent<ParticleSystem>();
-				if (particleSystem != null) // Unity object — ==
+				var prefab = Resources.Load<GameObject>("Special/CrystalBreakParticle");
+				if (prefab != null && Object.Instantiate(prefab, entity.transform.position, entity.transform.rotation)
+					.TryGetComponent(out ParticleSystem particle))
 				{
-					var shape = particleSystem.shape;
-					shape.texture = spriteRenderer.sprite != null ? spriteRenderer.sprite.texture : null; // Unity object — !=
+					var main = particle.main;
+					main.startColor = spriteRenderer.color;
+					var shape = particle.shape;
+					shape.texture = spriteRenderer.sprite.texture;
 					shape.sprite = spriteRenderer.sprite;
-					particleSystem.Play();
+					particle.Play();
 				}
 			}
 		}
@@ -101,5 +104,9 @@ internal static class BuildingEntityCheckDamagePatch
 		}
 
 		Sound.Play("footstep/Rock/11", entity.transform.position, false, true, null, 1f, 1f, false, false);
+		if (entity.specialShatter)
+		{
+			Sound.Play("crystalshatter", entity.transform.position, false, true, null, 1f, 1f, false, false);
+		}
 	}
 }

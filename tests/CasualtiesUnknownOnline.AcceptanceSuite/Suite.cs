@@ -1688,6 +1688,8 @@ internal static class CaseRegistry
 		new MedicalBandageCase(),
 		new ItemRestingsCase(),
 		new ItemCustomizationCase(),
+		new FlareCase(),
+		new CrystalShatterCase(),
 		new GiveItemCase(),
 		new OverlaySoundCase(),
 		new SettingsPageCase(),

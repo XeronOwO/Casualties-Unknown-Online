@@ -29,7 +29,7 @@ internal sealed class WorldBuildingEntitySync(
 	private readonly IWorldControl _world = world;
 	private readonly OperationTrace _trace = trace;
 	private readonly ILogger<WorldEventSync> _log = log;
-	private readonly Dictionary<EntityPosition, (float Health, bool Open)> _pendingHealth = [];
+	private readonly Dictionary<EntityPosition, (float Health, bool Open, bool Snapshot)> _pendingHealth = [];
 	private (ulong Run, int Layer)? _pendingGeneration;
 
 	/// <summary>True while a remote world mutation is being applied — the local-report hooks must stay silent (call identity lives in CallContext, not bools).</summary>
@@ -151,6 +151,7 @@ internal sealed class WorldBuildingEntitySync(
 			&& (!pending.Open || entity.TryGetComponent<Openable>(out _)))
 		{
 			using var scope = CallContext.Enter(CallContext.Origin.RemoteApply);
+			using var snapshot = pending.Snapshot ? CallContext.Enter(CallContext.Origin.WorldSnapshot) : null;
 			SetRemoteHealth(entity, pending.Health / HealthScale(entity), replayAnimalDeath: false);
 		}
 	}
@@ -181,7 +182,8 @@ internal sealed class WorldBuildingEntitySync(
 
 		if (!_pendingHealth.TryGetValue(target, out var previous) || !previous.Open)
 		{
-			_pendingHealth[target] = (health, open);
+			// A late Start must retain the source of the write after the projection scope closes.
+			_pendingHealth[target] = (health, open, CallContext.IsWithin(CallContext.Origin.WorldSnapshot));
 		}
 		return true;
 	}
@@ -271,6 +273,7 @@ internal sealed class WorldBuildingEntitySync(
 
 	internal LiveWorldWriteOutcome OnOpenedEntitiesProjected(IReadOnlyList<OpenedEntityFact> positions)
 	{
+		using var snapshot = CallContext.Enter(CallContext.Origin.WorldSnapshot);
 		var outcome = ContainedRowLoop.Run(
 			positions,
 			fact => ApplyOpen(fact.Position, restoring: true),
@@ -295,6 +298,7 @@ internal sealed class WorldBuildingEntitySync(
 	/// </summary>
 	internal LiveWorldWriteOutcome OnBuildingHealthProjected(IReadOnlyList<BuildingEntityHealthEntryMsg> entries)
 	{
+		using var snapshot = CallContext.Enter(CallContext.Origin.WorldSnapshot);
 		var outcome = ContainedRowLoop.Run(
 			entries,
 			ApplyRemoteBuildingEntityHealth,

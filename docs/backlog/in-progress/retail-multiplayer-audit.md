@@ -12,6 +12,71 @@ Recheck the install before a new run. Preserve native controls, shared-world own
 player's own input and body judgments. Group compatible checks and identify both client builds.
 The [previous sweep](../done/1.0-regression-sweep.md#december-15-repeat-and-recovery) combined three builds.
 
+## Retail 1.1.0 priorities
+
+The installed Unity product version is `1.1.0` on build `27388784`. The December 15 runs below
+already used this version. The comparison used the publisher's notes and matching dnSpyEx exports
+of this assembly and 1.0.2 build `26666273` (SHA-256
+`48C7F2296FC4A659FAAE3B1822884CA5B7FF73D6767EF159E6A6C2BC0B2D38F1`). Excluding comment-only
+differences and the generated script registry, 25 C# files differ. The same adapter resolves 335 of
+336 attribute targets in the installed game DLL. `SceneManager.LoadScene` lives in Unity. The
+contract report flags the native `LoadRun` parameters, which the current prefix already accepts.
+The focused patch, replay and field checks passed 170 tests. Neither these checks nor the assembly
+comparison establish prefab contents, live ownership or asset-only changes.
+
+### Shared effects and state
+
+- [ ] Fix the confirmed remote crystal omission first. `BuildingEntity.CheckDamage` plays a tinted
+  `Special/CrystalBreakParticle` and `crystalshatter` for `specialShatter`. Check both opener
+  directions, ordinary destruction and silent snapshots, with one source of drops.
+- [ ] Check flare activation on a previously seen item, then on a new replica and after Continue.
+  `FlareScript.activated` is saveable. `Update` drives decay and light, but the sprite is set by
+  `Activate` or startup. Compare sprite, remaining condition and light without repeating item use.
+- [ ] Verify shared ground glass removal for shoes, prostheses and bare feet. `GroundGlass` destroys
+  itself in all three paths. Keep skin loss and embedded glass on the affected player. Check the
+  `CactusScript.OnCollisionStay2D` cooldown and spine, including a second touch after extraction.
+- [ ] Check wildlife contact with moving traps across host simulation and guest playback. Trace each
+  health write and removal once. In the earlier `mine-blast` window both clients emitted damage for
+  the same seven cells and each failed to resolve seven incoming events. The guest also had three
+  `TrapDropUnaccounted` refusals. Verify who executed the world effects and who owns each drop.
+
+### World entry and character state
+
+- [ ] Keep decision 165's CUO worlds separate from native slots. `PreRunScript` enumerates `*.sv`
+  and `SaveSystem` writes GUID names. Check every native slot before and after CUO play, switching
+  character during loading, repeated Continue, reconnect and the selected character on both ends.
+  The three-player restore below covers distinct inventories, not multiple native slots.
+- [ ] Compare arrival and restore at depths 4, 5 and 7. `run-settings` samples `eldercount`, but
+  verify the resulting layer 5 population. Check the layer 6 layout, layer 8 crystal state, first
+  layer Foggy exclusion and the spawn-relative stalactite check against the shared generation.
+- [ ] Measure each player's first five seconds after generation. `Limb.GetArmorReduction` adds 10
+  while `timeSinceFinishedGeneration < 5f`. Leave the native calculation in charge. Check standing
+  at the layer boundary and last stand from depth 8 with permanent addiction on the owning client.
+- [ ] Compare the consumed fraction for hot sauce and ice cream, the cooked flesh use action and
+  food handoff. Check spent ingredients and ownership for the closed stone fruit recipe, combined
+  tweezers, belt storage, material pouch exclusions and rope/canvas ageing across a save.
+
+### Native presentation and data
+
+- [ ] Check native crafting container names and swatches, pinned duplicates, rippable examples and
+  dynamic item labels in Chinese. Keep translated suffixes local. Exercise forced Unifont, scrolling,
+  offhand minigame orientation and prosthetic repair at two scales with CUO overlays active.
+- Let the game supply recipe qualities, weight, decay rates, seasonal dates, visibility shader,
+  scenery, sorting, text spacing, credits and content removals. Compare installed resources when a
+  mismatch affects shared play. Do not encode a second content catalogue from the announcement.
+
+### Presentation control
+
+`retail-audit-20261215-110-control` ran `283912c1d` over IP on two copies of build `27388784`.
+Both cases failed with zero warnings or errors on either side. The same carried flare remained
+present on both screens. After native use, both lights came on and both decay multipliers were 1.
+The owner's sprite opened, the member's existing sprite stayed closed. Conditions were 0.9980 on
+both sides to four decimal places. Each process also ran `CheckDamage` on temporary buildings
+with a native crystal sprite and no loot. Native destruction played one tinted crystal particle
+and one matching sound. Remote death played neither. Restoring a destroyed building incorrectly
+played a common break particle. This fixture covers the presentation branch in each process.
+It does not demonstrate a naturally generated crystal's identity or loot across the network.
+
 ## Work and acceptance
 
 - [ ] Compare native interactions, items, medical effects, environmental events and quest outcomes
@@ -57,9 +122,19 @@ Case warning/error counts (host, guest) were (0/0, 0/0), (3/0, 0/0), (3/0, 2/0).
 
 On the same pair, eight one-entry snapshots of an existing crate grew the guest's scene cleanup list from
 2 to 10 in 24.194 ms while there was still one matching object. The allocation counter returned zero even
-for the old allocating path, so it is unavailable on this runtime. Recheck the count, exact identity and
-elapsed time on the same probe. Replaying a spent spike returns `AlreadyInState` before effects run.
+for the old allocating path, so it is unavailable on this runtime. Replaying a spent spike returns
+`AlreadyInState` before effects run.
 Expected duplicates go to debug logging. Missing targets and unapplied states remain visible.
+
+`retail-audit-20261215-pair-b` on `283912c1d` and `27388784` passed seven IP cases in 292.5 s.
+The same eight snapshots took 1.763 ms in this sample. The count stayed at two and the member kept
+the original instance. Both openers completed. Host and guest counted 359 ground items on arrival
+at depth 1 with the same fingerprint and zero missing, duplicate or unknown IDs. They paired 39
+animals and both saw the selected shadecrawler before removal. Host/member warnings were 0/1 for
+`lockpick`, 265/516 for `layer-arrival`, 1/0 for `mine-blast`, 0/0 for both `enemy-pairing` and
+`enemy-kill`, 6/5 for `late-layer-switches` and 2/1 for `late-join`. All case error counts were zero.
+Unity emitted 256/512 sprite tiling warnings across the client logs. Inspect seven unresolved
+point-addressed damage events per client and the item custody diagnostics independently.
 
 ## Three-client UI and restore
 

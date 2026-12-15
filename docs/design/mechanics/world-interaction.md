@@ -69,6 +69,11 @@ snapshots retain that entry on a surviving block, including its position in the 
   item spawn.
 - **An interactable's reach is the object's own data.** `UsableObject` (`UsableObject.cs:24-27`) carries `rangeMultiplier`
   (default `1f`) beside its localisation flag, so a use distance is read from the object rather than assumed by the client.
+- **An open belongs to one container.** The opener completes the native interaction and rolls the drops.
+  The host checks the run and layer and resolves the live openable by its creation key or original prefab
+  and placement. Its first open replaces prior damage. Guest replay suppresses a second drop roll and can
+  wait for the matching building to start. A reconnect keeps both kinds of identity. Continue restores
+  generated placements only, since runtime creations last for the session.
 - **A keypad's code is generated per pad, so it is world state.** `KeypadMinigame.GenerateCode()` picks
   `Random.Range(6, 13)` digits, each `Random.Range(0, 10)` — which is why CUO carries a pad's code as a fact rather than letting
   each client roll one.

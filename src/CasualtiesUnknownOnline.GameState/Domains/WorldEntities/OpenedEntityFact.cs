@@ -1,7 +1,7 @@
 namespace CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 
 /// <summary>
-/// One authoritative opened lockable-entity fact at a world-cell position.
+/// A terminal open of one generated mount or runtime creation.
 /// </summary>
 public sealed record OpenedEntityFact(
 	EntityPosition Position);

@@ -92,7 +92,10 @@ public class WorldSnapshotCodecTests
 			out _));
 		authority.TryUpdatePlayerStatus(Host.Value, new PlayerState(Host.Value, false, false), out _, out _);
 		authority.TryUpdateFluidRegion(Host.Value, new FluidRegionState(1, 2, 7, 1, 50), out _, out _);
-		authority.TryRecordOpenedEntity(Host.Value, new EntityPosition(7, 8), out _, out _);
+		var opened = EntityPosition.FromPlacement(7.125f, 8.75f) with { PrefabId = "containercrate" };
+		Assert.True(authority.TryRecordOpenedEntity(Host.Value, opened, out _, out _));
+		Assert.True(authority.TryRecordOpenedEntity(Host.Value, new EntityPosition(7, 8)
+		{ PrefabId = "containercrate", CreatorId = Host.Value, CreationSequence = 1 }, out _, out _));
 		authority.TryUpsertEnemy(Host.Value, new EnemyState(default, "spider", 4f, false, false), out _, out _);
 
 		var original = authority.CreateCheckpoint();
@@ -117,7 +120,7 @@ public class WorldSnapshotCodecTests
 
 		Assert.Equal(Host.Value, Assert.Single(decoded.Players!.Players).SteamId);
 		Assert.Equal(7, Assert.Single(decoded.Fluids!.Regions).TotalAmount);
-		Assert.Single(decoded.WorldEntities!.OpenedEntities);
+		Assert.Equal(opened, Assert.Single(decoded.WorldEntities!.OpenedEntities).Position);
 		Assert.Equal("spider", Assert.Single(decoded.Enemies!.Enemies).PrefabId);
 	}
 
@@ -464,7 +467,8 @@ public class WorldSnapshotCodecTests
 		WorldCutKind kind,
 		(string Key, CharacterDataMsg Character)[] characters)
 	{
-		var (decode, salvage) = Decode(Encoder().Encode(CutPayload(checkpoint, kind, characters)), checkpoint.RunEpoch.Value, kind);
+		var (decode, salvage) = Decode(Encoder().Encode(CutPayload(checkpoint, kind, characters)), checkpoint.RunEpoch.Value, kind,
+			checked((long)checkpoint.GlobalRevision));
 		Assert.NotNull(decode.Checkpoint);
 		return (decode.Checkpoint!, salvage);
 	}
@@ -473,10 +477,11 @@ public class WorldSnapshotCodecTests
 	internal static (WorldSnapshotDecode Decode, SalvageResult Salvage) Decode(
 		IReadOnlyList<SavePayloadFile> files,
 		ulong runEpoch = RunId,
-		WorldCutKind kind = WorldCutKind.LayerEnd)
+		WorldCutKind kind = WorldCutKind.LayerEnd,
+		long globalRevision = 7)
 	{
 		var test = SaveTestRepository.Create("codec");
-		var meta = SaveTestData.Meta(runEpoch: runEpoch.ToString(CultureInfo.InvariantCulture));
+		var meta = SaveTestData.Meta(runEpoch: runEpoch.ToString(CultureInfo.InvariantCulture), globalRevision: globalRevision);
 		var write = test.Repository.WriteSnapshot(test.WorldId, SaveTestData.Request(test.WorldId, kind, test.Now, meta, [.. files]));
 		Assert.True(write.Success, $"{write.Reason}: {write.Detail}");
 

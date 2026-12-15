@@ -52,6 +52,13 @@ public sealed class SaveWorldEntityRow
 			? fact : throw new InvalidOperationException("Invalid generated mechanism state.");
 	}
 
+	internal OpenedEntityFact ReadOpenedEntity()
+	{
+		var fact = KernelDomainWireMapper.FromWireOpenedEntity(OpenedEntity!);
+		return fact.Position.Placement is not null && fact.Position.IsBuildingAddress()
+			? fact : throw new InvalidOperationException("Invalid generated openable identity.");
+	}
+
 	/// <summary>The row's identity for the damage report: the fact's position, or its kind when it has no position.</summary>
 	public string Describe() => Kind switch
 	{

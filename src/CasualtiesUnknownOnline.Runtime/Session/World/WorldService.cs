@@ -304,7 +304,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	/// <summary>Host only: a new world layer is generating — the accepted runtime-entity creation table starts empty again.</summary>
 	public void ResetRuntimeEntities() => _channels.ResetRuntimeEntities();
 
-	public void ReportOpenedEntity(float x, float y) => _channels.ReportOpenedEntity(x, y);
+	public bool ReportOpenedEntity(EntityPosition target) => _channels.ReportOpenedEntity(target);
 
 	public void ReportBuildingEntityHealth(float x, float y, float health, EntityPosition? target = null) => _channels.ReportBuildingEntityHealth(x, y, health, target);
 
@@ -520,11 +520,11 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void SendBuildingEntityDamaged(NetVector2 pos, float damage, bool playHitSound = true, bool playHitFlash = false, EntityPosition? target = null, float? health = null) => _messages.SendBuildingEntityDamaged(pos, damage, playHitSound, playHitFlash, target, health);
 
-	public event Action<NetVector2>? BuildingEntityOpenedReceived { add => _messages.BuildingEntityOpenedReceived += value; remove => _messages.BuildingEntityOpenedReceived -= value; }
+	public event Func<EntityPosition, bool>? BuildingEntityOpenedReceived { add => _messages.BuildingEntityOpenedReceived += value; remove => _messages.BuildingEntityOpenedReceived -= value; }
 
-	public void FireBuildingEntityOpenedReceived(NetVector2 pos) => _messages.FireBuildingEntityOpenedReceived(pos);
+	public bool FireBuildingEntityOpenedReceived(BuildingEntityOpenedMsg message) => _messages.FireBuildingEntityOpenedReceived(message);
 
-	public void SendBuildingEntityOpened(NetVector2 pos) => _messages.SendBuildingEntityOpened(pos);
+	public void SendBuildingEntityOpened(EntityPosition target) => _messages.SendBuildingEntityOpened(target);
 
 	public void ReportBlockState(int x, int y, ushort block) => _messages.ReportBlockState(x, y, block);
 

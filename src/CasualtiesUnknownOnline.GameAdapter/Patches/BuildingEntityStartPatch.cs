@@ -15,7 +15,7 @@ internal static class BuildingEntityStartPatch
 {
 	private static void Postfix(BuildingEntity __instance)
 	{
-		if (GeneratedBuildingMount.IsMountedPrefab(__instance.id))
+		if (GeneratedBuildingMount.HasStablePlacement(__instance))
 		{
 			GeneratedBuildingMount.PositionOf(__instance);
 		}

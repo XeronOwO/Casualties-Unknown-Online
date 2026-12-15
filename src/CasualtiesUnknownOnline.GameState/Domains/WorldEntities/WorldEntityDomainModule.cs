@@ -7,13 +7,11 @@ namespace CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 
 /// <summary>
 /// WorldEntities domain module: one-shot trap consumptions, building-entity
-/// health, and opened lockable entities. All facts are position-keyed to the
-/// deterministic world-cell identity.
+/// health, and opened lockable entities. Openables retain their exact building identity.
 /// </summary>
 internal sealed class WorldEntityDomainModule : IDomainModule
 {
 	private const int MaxBuildingHealth = 4096;
-	private const int MaxOpenedEntities = 4096;
 
 	public bool CanHandle(GameCommand command) =>
 		command is RecordTrapConsumedCommand
@@ -63,7 +61,8 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 		var health = Math.Max(0f, command.Health);
 		var entities = state.WorldEntities ?? WorldEntityState.Empty;
 		var current = entities.BuildingHealth.FirstOrDefault(h => h.Position == command.Position);
-		if (current is not null && current.Health <= 0f && health > 0f)
+		if ((current is not null && current.Health <= 0f && health > 0f)
+			|| entities.OpenedEntities.Any(o => o.Position == command.Position))
 		{
 			return DomainDecision.Reject(RejectionReason.InvalidTransition,
 				"destroyed building entity cannot accept damage or be revived by a health report");
@@ -81,11 +80,9 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 	private static DomainDecision DecideRecordOpened(RecordOpenedEntityCommand command, KernelReadModel state)
 	{
 		var entities = state.WorldEntities ?? WorldEntityState.Empty;
-		var exists = entities.OpenedEntities.Any(o => o.Position == command.Position);
-		if (!exists && entities.OpenedEntities.Count >= MaxOpenedEntities)
+		if (!entities.CanOpen(command.Position))
 		{
-			return DomainDecision.Reject(RejectionReason.Conflict,
-				"opened-entity table is full");
+			return DomainDecision.Reject(RejectionReason.InvalidTransition, "open requires a distinct live building");
 		}
 
 		return DomainDecision.Accept(new OpenedEntityEvent(command.Position));

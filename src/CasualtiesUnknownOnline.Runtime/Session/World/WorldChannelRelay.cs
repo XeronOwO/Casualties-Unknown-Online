@@ -83,7 +83,7 @@ internal sealed class WorldChannelRelay(
 
 	public void ResetRuntimeEntities() => _runtimeEntityChannel.ResetRuntimeEntities();
 
-	public void ReportOpenedEntity(float x, float y) => _eventChannel.ReportOpenedEntity(x, y);
+	public bool ReportOpenedEntity(EntityPosition target) => _eventChannel.ReportOpenedEntity(target);
 
 	public void ReportBuildingEntityHealth(float x, float y, float health, EntityPosition? target = null) => _eventChannel.ReportBuildingEntityHealth(x, y, health, target);
 

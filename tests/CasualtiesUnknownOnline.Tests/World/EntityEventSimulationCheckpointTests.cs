@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -90,26 +91,28 @@ public class EntityEventSimulationCheckpointTests
 	public void OpenedEntity_CheckpointCarriesEveryDistinctPosition()
 	{
 		var w = EntityEventSimWorld.Create();
-		var g1Opened = new List<IReadOnlyList<NetVector2Msg>>();
+		var g1Opened = new List<IReadOnlyList<OpenedEntityFact>>();
 		w.G1.Services.GetRequiredService<WorldEntityKernelProjection>().OpenedEntitiesProjected += list => g1Opened.Add(list);
 
-		w.HostChannel.ReportOpenedEntity(10.2f, 20.8f);
-		w.HostChannel.ReportOpenedEntity(30f, 40f);
-		w.HostChannel.ReportOpenedEntity(10.7f, 20.1f); // the same cell — idempotent
+		var first = EntityPosition.FromPlacement(10.2f, 20.8f) with { PrefabId = "medcrate" };
+		var second = EntityPosition.FromPlacement(10.7f, 20.1f) with { PrefabId = "medcrate" };
+		Assert.True(w.HostChannel.ReportOpenedEntity(first));
+		Assert.True(w.HostChannel.ReportOpenedEntity(second));
+		Assert.False(w.HostChannel.ReportOpenedEntity(first));
 		w.SendCheckpoint(w.G1);
 
 		Assert.True(g1Opened.Count == 1, "the snapshot must arrive");
-		Assert.True(g1Opened[0].Count == 2, $"two distinct cells, got {g1Opened[0].Count}");
+		Assert.Collection(g1Opened[0], row => Assert.Equal(first, row.Position), row => Assert.Equal(second, row.Position));
 	}
 
 	[Fact]
 	public void OpenedEntity_ResetClears_NewWorldStartsEmpty()
 	{
 		var w = EntityEventSimWorld.Create();
-		w.HostChannel.ReportOpenedEntity(10f, 20f);
+		w.HostChannel.ReportOpenedEntity(EntityPosition.FromPlacement(10f, 20f) with { PrefabId = "medcrate" });
 		w.HostChannel.ResetOpenedEntities(); // a new layer is generating
 
-		var g2Opened = new List<IReadOnlyList<NetVector2Msg>>();
+		var g2Opened = new List<IReadOnlyList<OpenedEntityFact>>();
 		w.G2.Services.GetRequiredService<WorldEntityKernelProjection>().OpenedEntitiesProjected += list => g2Opened.Add(list);
 		w.SendCheckpoint(w.G2);
 

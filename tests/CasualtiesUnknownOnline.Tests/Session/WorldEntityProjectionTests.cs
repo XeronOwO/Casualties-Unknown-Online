@@ -19,6 +19,7 @@ public class WorldEntityProjectionTests
 {
 	private const ulong HostId = 1001;
 	private const ulong LobbyId = 9001;
+	private static readonly EntityPosition Crate = EntityPosition.FromPlacement(3.1f, 4.2f) with { PrefabId = "medcrate" };
 
 	[Fact]
 	public void HostReports_CommitKernelWorldEntities()
@@ -30,7 +31,7 @@ public class WorldEntityProjectionTests
 		var authority = host.Services.GetRequiredService<ItemKernelAuthority>();
 
 		world.ReportTrapConsumed(EntityEventKind.MineExploded, 1.2f, 2.8f, 5);
-		world.ReportOpenedEntity(3.1f, 4.2f);
+		world.ReportOpenedEntity(Crate);
 		world.ReportBuildingEntityHealth(5.1f, 6.2f, 7.5f);
 
 		var state = authority.QueryWorldEntities();
@@ -42,7 +43,7 @@ public class WorldEntityProjectionTests
 		Assert.Equal(5, trap.Extra);
 
 		var opened = Assert.Single(state.OpenedEntities);
-		Assert.Equal(new EntityPosition(3, 4), opened.Position);
+		Assert.Equal(Crate, opened.Position);
 
 		var health = Assert.Single(state.BuildingHealth);
 		Assert.Equal(new EntityPosition(5, 6), health.Position);
@@ -445,12 +446,12 @@ public class WorldEntityProjectionTests
 		var hostWorld = host.Services.GetRequiredService<IWorldControl>();
 		var hostAuthority = host.Services.GetRequiredService<ItemKernelAuthority>();
 		hostWorld.ReportTrapConsumed(EntityEventKind.MineExploded, 1.2f, 2.8f, 5);
-		hostWorld.ReportOpenedEntity(3.1f, 4.2f);
+		hostWorld.ReportOpenedEntity(Crate);
 		hostWorld.ReportBuildingEntityHealth(5.1f, 6.2f, 7.5f);
 
 		var projection = guest.Services.GetRequiredService<WorldEntityKernelProjection>();
 		IReadOnlyList<EntityEventMsg>? traps = null;
-		IReadOnlyList<NetVector2Msg>? opened = null;
+		IReadOnlyList<OpenedEntityFact>? opened = null;
 		IReadOnlyList<BuildingEntityHealthEntryMsg>? health = null;
 		projection.TrapSnapshotProjected += list => traps = list;
 		projection.OpenedEntitiesProjected += list => opened = list;
@@ -461,8 +462,7 @@ public class WorldEntityProjectionTests
 
 		Assert.NotNull(traps);
 		Assert.Equal(5, Assert.Single(traps!).Extra);
-		Assert.Equal(3.5f, Assert.Single(opened!).X);
-		Assert.Equal(4.5f, Assert.Single(opened!).Y);
+		Assert.Equal(Crate, Assert.Single(opened!).Position);
 		Assert.Equal(6.5f, Assert.Single(health!).Y);
 		Assert.Equal(7.5f, Assert.Single(health!).Health);
 	}
@@ -482,13 +482,13 @@ public class WorldEntityProjectionTests
 
 		var hostWorld = host.Services.GetRequiredService<IWorldControl>();
 		hostWorld.ReportTrapConsumed(EntityEventKind.MineExploded, 1.2f, 2.8f, 5);
-		hostWorld.ReportOpenedEntity(3.1f, 4.2f);
+		hostWorld.ReportOpenedEntity(Crate);
 		hostWorld.ReportBuildingEntityHealth(5.1f, 6.2f, 7.5f);
 		var checkpoint = host.Services.GetRequiredService<ItemKernelAuthority>().CreateCheckpoint();
 
 		var guestProjection = guest.Services.GetRequiredService<WorldEntityKernelProjection>();
 		IReadOnlyList<EntityEventMsg>? guestTraps = null;
-		IReadOnlyList<NetVector2Msg>? guestOpened = null;
+		IReadOnlyList<OpenedEntityFact>? guestOpened = null;
 		IReadOnlyList<BuildingEntityHealthEntryMsg>? guestHealth = null;
 		guestProjection.TrapSnapshotProjected += list => guestTraps = list;
 		guestProjection.OpenedEntitiesProjected += list => guestOpened = list;
@@ -509,8 +509,8 @@ public class WorldEntityProjectionTests
 		Assert.Equal(3, pending.Count);
 		Assert.Equal(5, Assert.Single(pending.Traps).Extra);
 		Assert.Equal(Assert.Single(guestTraps!).Extra, Assert.Single(pending.Traps).Extra);
-		Assert.Equal(Assert.Single(guestOpened!).X, Assert.Single(pending.Opened).X);
-		Assert.Equal(Assert.Single(guestOpened!).Y, Assert.Single(pending.Opened).Y);
+		Assert.Equal(Crate, Assert.Single(guestOpened!).Position);
+		Assert.Equal(Crate, Assert.Single(pending.Opened).Position);
 		Assert.Equal(Assert.Single(guestHealth!).X, Assert.Single(pending.Health).X);
 		Assert.Equal(Assert.Single(guestHealth!).Health, Assert.Single(pending.Health).Health);
 	}
@@ -530,7 +530,7 @@ public class WorldEntityProjectionTests
 				new ActorId(HostId),
 				new RunEpoch(1),
 				AuthorityKind.HostOnly,
-				new EntityPosition(3, 4)),
+				Crate),
 			HostId,
 			out _,
 			out _));
@@ -544,7 +544,7 @@ public class WorldEntityProjectionTests
 		Assert.Equal(0, raised);
 		var source = (IRestoredWorldEntitySource)projection;
 		Assert.True(source.HasPendingRestore);
-		Assert.Equal(3.5f, Assert.Single(source.ReadPendingFacts().Opened).X);
+		Assert.Equal(Crate, Assert.Single(source.ReadPendingFacts().Opened).Position);
 	}
 
 	[Fact]
@@ -554,7 +554,7 @@ public class WorldEntityProjectionTests
 		host.Steam.FireLobbyCreated(LobbyId);
 		var world = host.Services.GetRequiredService<IWorldControl>();
 		var authority = host.Services.GetRequiredService<ItemKernelAuthority>();
-		world.ReportOpenedEntity(3.1f, 4.2f);
+		world.ReportOpenedEntity(Crate);
 		var checkpoint = authority.CreateCheckpoint();
 
 		var projection = host.Services.GetRequiredService<WorldEntityKernelProjection>();
@@ -593,7 +593,7 @@ public class WorldEntityProjectionTests
 		// projection subscribes to the kernel's CheckpointRestored in its constructor, so
 		// a first resolve AFTER a restore would never see that restore.
 		var projection = host.Services.GetRequiredService<WorldEntityKernelProjection>();
-		world.ReportOpenedEntity(3.1f, 4.2f);
+		world.ReportOpenedEntity(Crate);
 		Assert.True(authority.Restore(authority.CreateCheckpoint()).Success);
 
 		var source = (IRestoredWorldEntitySource)projection;
@@ -619,7 +619,7 @@ public class WorldEntityProjectionTests
 		var reports = new List<WorldRestoreLiveWriteReport>();
 		audit.Reported += reports.Add;
 
-		world.ReportOpenedEntity(3.1f, 4.2f);
+		world.ReportOpenedEntity(Crate);
 		Assert.True(authority.Restore(authority.CreateCheckpoint()).Success);
 		var source = (IRestoredWorldEntitySource)projection;
 		Assert.True(source.HasPendingRestore);

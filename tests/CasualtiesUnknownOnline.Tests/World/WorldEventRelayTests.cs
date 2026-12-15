@@ -155,6 +155,60 @@ public class WorldEventRelayTests
 	}
 
 	[Fact]
+	public void Open_GuestUsesCreationIdentity_HostCommitsOnceAndOnlyRelaysToObserver()
+	{
+		using var world = ItemSimWorld.Create();
+		var authority = world.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.True(authority.TryStartRun(
+			world.Host.SteamId, new RunState(1UL, [1, 2, 3, 4, 5, 6, 7, 8], 0, 0, 0, false, null, 4), out _, out _));
+		var protocol = world.Host.Services.GetRequiredService<IKernelProtocolControl>();
+		protocol.SendCheckpoint(world.G1.SteamId);
+		protocol.SendCheckpoint(world.G2.SteamId);
+		world.Driver.Tick(100);
+
+		var crate = new EntityPosition(7, 8) { CreatorId = world.Host.SteamId, CreationSequence = 42, PrefabId = "containercrate" };
+		var other = crate with { CreationSequence = 43 };
+		var host = world.Host.Services.GetRequiredService<IWorldControl>();
+		var opener = world.G1.Services.GetRequiredService<IWorldControl>();
+		var observer = world.G2.Services.GetRequiredService<IWorldControl>();
+		var received = new List<EntityPosition>();
+		var checkedTargets = new List<EntityPosition>();
+		host.BuildingEntityOpenedReceived += address =>
+		{
+			checkedTargets.Add(address);
+			return address == crate;
+		};
+		opener.BuildingEntityOpenedReceived += _ => throw new Xunit.Sdk.XunitException("Opener received an echo.");
+		observer.BuildingEntityOpenedReceived += address =>
+		{
+			received.Add(address);
+			return true;
+		};
+		var generation = host.CurrentGeneration!;
+		var report = new BuildingEntityOpenedMsg { Target = KernelDomainWireMapper.ToWireEntityPosition(crate) };
+		Assert.False(host.FireBuildingEntityOpenedReceived(report));
+		report.Generation = new WorldGenerationMsg { RunEpoch = generation.RunEpoch, LayerIndex = generation.LayerIndex + 1 };
+		Assert.False(host.FireBuildingEntityOpenedReceived(report));
+		report.Generation = new WorldGenerationMsg { RunEpoch = generation.RunEpoch + 1, LayerIndex = generation.LayerIndex };
+		Assert.False(observer.FireBuildingEntityOpenedReceived(report));
+		report.Generation = generation;
+		report.Target = KernelDomainWireMapper.ToWireEntityPosition(crate with { Placement = (7f, 8f) });
+		Assert.False(host.FireBuildingEntityOpenedReceived(report));
+		Assert.Empty(checkedTargets);
+
+		opener.SendBuildingEntityOpened(other);
+		opener.SendBuildingEntityOpened(crate);
+		opener.SendBuildingEntityOpened(crate);
+		world.Driver.Tick(100);
+
+		Assert.Equal([other, crate], checkedTargets);
+		Assert.Equal(crate, Assert.Single(received));
+		var state = authority.QueryWorldEntities()!;
+		Assert.Equal(crate, Assert.Single(state.OpenedEntities).Position);
+		Assert.Empty(state.BuildingHealth);
+	}
+
+	[Fact]
 	public void BuildingDamaged_HostBroadcast_ReachesEveryGuest()
 	{
 		using var w = ItemSimWorld.Create();

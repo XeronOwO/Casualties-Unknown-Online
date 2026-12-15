@@ -5,10 +5,7 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.Runtime.Session.Handlers;
 
 /// <summary>
-/// A lockable building entity was opened, star semantics (local compute →
-/// report → arbitrate → fan-out): the host applies the open to its own copy —
-/// which is what rolls the host-side entity drops — and relays to the other
-/// members (the source excluded). Guest: the host's broadcast — apply it.
+/// Only a confirmed open is relayed. The opener already ran the native drop routine.
 /// </summary>
 [PacketHandler(NetMsg.BuildingEntityOpened, NetMessageDirection.Bidirectional)]
 public sealed class BuildingEntityOpenedHandler(ILogger<BuildingEntityOpenedHandler> log)
@@ -18,13 +15,16 @@ public sealed class BuildingEntityOpenedHandler(ILogger<BuildingEntityOpenedHand
 
 	protected override void Handle(ulong sender, BuildingEntityOpenedMsg msg, IWorldSessionHandlerContext ctx)
 	{
-		var pos = msg.Position.ToNetVector2();
-		ctx.World.FireBuildingEntityOpenedReceived(pos);
+		if (!ctx.World.FireBuildingEntityOpenedReceived(msg))
+		{
+			return;
+		}
+
 		if (ctx.Session.Role == SessionRole.Host)
 		{
 			ctx.Session.BroadcastExcept(sender, NetMsg.BuildingEntityOpened, msg);
 		}
 
-		_log.LogInformation("Building entity opened at {Pos} by {Sender}.", msg.Position, sender);
+		_log.LogInformation("Building {Prefab} opened by {Sender}.", msg.Target!.PrefabId, sender);
 	}
 }

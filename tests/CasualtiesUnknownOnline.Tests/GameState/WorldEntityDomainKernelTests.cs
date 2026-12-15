@@ -21,7 +21,8 @@ public class WorldEntityDomainKernelTests
 
 		Assert.True(RecordTrap(kernel, 1, new EntityPosition(1, 2), kind: 1, extra: 7, triggeredAtMs: 100).IsAccepted);
 		Assert.True(RecordHealth(kernel, 2, new EntityPosition(3, 4), 12.5f).IsAccepted);
-		Assert.True(RecordOpened(kernel, 3, new EntityPosition(5, 6)).IsAccepted);
+		var crate = EntityPosition.FromPlacement(5.25f, 6.5f) with { PrefabId = "medcrate" };
+		Assert.True(RecordOpened(kernel, 3, crate).IsAccepted);
 
 		var state = kernel.QueryWorldEntities();
 		Assert.NotNull(state);
@@ -36,7 +37,7 @@ public class WorldEntityDomainKernelTests
 		Assert.Equal(12.5f, health.Health);
 
 		var opened = Assert.Single(state.OpenedEntities);
-		Assert.Equal(new EntityPosition(5, 6), opened.Position);
+		Assert.Equal(crate, opened.Position);
 	}
 
 	[Fact]
@@ -45,7 +46,7 @@ public class WorldEntityDomainKernelTests
 		var kernel = new GameStateKernel(Epoch);
 		Assert.True(RecordTrap(kernel, 1, new EntityPosition(1, 2), 1, 3, 10).IsAccepted);
 		Assert.True(RecordHealth(kernel, 2, new EntityPosition(4, 5), 8f).IsAccepted);
-		Assert.True(RecordOpened(kernel, 3, new EntityPosition(7, 8)).IsAccepted);
+		Assert.True(RecordOpened(kernel, 3, Crate).IsAccepted);
 		Assert.True(RecordTrapState(kernel, 4, new EntityPosition(9, 10), 11, TrapPhase.Armed, 0, 100).IsAccepted);
 
 		var decision = kernel.Execute(
@@ -130,14 +131,25 @@ public class WorldEntityDomainKernelTests
 	}
 
 	[Fact]
-	public void SamePositionOpened_IsIdempotent()
+	public void OpeningReplacesOnlyItsOwnHealthAndCannotBeReplayedOrRevived()
 	{
 		var kernel = new GameStateKernel(Epoch);
-		Assert.True(RecordOpened(kernel, 1, new EntityPosition(1, 2)).IsAccepted);
-		Assert.True(RecordOpened(kernel, 2, new EntityPosition(1, 2)).IsAccepted);
-
-		Assert.Single(kernel.QueryWorldEntities()!.OpenedEntities);
+		var sibling = Crate with { CreationSequence = 2 };
+		Assert.True(RecordHealth(kernel, 1, Crate, 45f).IsAccepted);
+		Assert.True(RecordHealth(kernel, 2, sibling, 63f).IsAccepted);
+		Assert.True(RecordOpened(kernel, 3, Crate).IsAccepted);
+		Assert.False(RecordOpened(kernel, 4, Crate).IsAccepted);
+		Assert.False(RecordHealth(kernel, 5, Crate, 20f).IsAccepted);
+		Assert.False(RecordOpened(kernel, 6, new EntityPosition(7, 8)).IsAccepted);
+		Assert.False(RecordOpened(kernel, 7, sibling with { Placement = (7f, 8f) }).IsAccepted);
+		var state = kernel.QueryWorldEntities()!;
+		Assert.Equal(Crate, Assert.Single(state.OpenedEntities).Position);
+		Assert.Equal(new BuildingEntityHealthFact(sibling, 63f), Assert.Single(state.BuildingHealth));
+		Assert.True(RecordHealth(kernel, 8, sibling, 0f).IsAccepted);
+		Assert.False(RecordOpened(kernel, 9, sibling).IsAccepted);
 	}
+
+	private static readonly EntityPosition Crate = new(7, 8) { PrefabId = "containercrate", CreatorId = Host.Value, CreationSequence = 1 };
 
 	[Fact]
 	public void RecordTrapState_UpdatesKernelWorldEntityState()
@@ -262,7 +274,7 @@ public class WorldEntityDomainKernelTests
 		var kernel = new GameStateKernel(Epoch);
 		Assert.True(RecordTrap(kernel, 1, new EntityPosition(1, 2), 1, 3, 10).IsAccepted);
 		Assert.True(RecordHealth(kernel, 2, new EntityPosition(4, 5), 8f).IsAccepted);
-		Assert.True(RecordOpened(kernel, 3, new EntityPosition(7, 8)).IsAccepted);
+		Assert.True(RecordOpened(kernel, 3, Crate).IsAccepted);
 		Assert.True(RecordTrapState(kernel, 4, new EntityPosition(9, 10), 11, TrapPhase.Warning, 4, 500).IsAccepted);
 
 		var restored = WireCheckpointAssembler.Assemble(WireCheckpointAssembler.Split(kernel.CreateCheckpoint()));
@@ -271,7 +283,7 @@ public class WorldEntityDomainKernelTests
 		Assert.NotNull(state);
 		Assert.Single(state!.Consumptions);
 		Assert.Single(state.BuildingHealth);
-		Assert.Single(state.OpenedEntities);
+		Assert.Equal(Crate, Assert.Single(state.OpenedEntities).Position);
 		Assert.Single(state.TrapStates);
 		Assert.Equal(TrapPhase.Warning, state.TrapStates[0].Phase);
 	}
@@ -285,7 +297,8 @@ public class WorldEntityDomainKernelTests
 			var kernel = new GameStateKernel(Epoch);
 			Assert.True(RecordTrap(kernel, 1, new EntityPosition(1, 2), 1, 3, 10).IsAccepted);
 			Assert.True(RecordHealth(kernel, 2, new EntityPosition(4, 5), 8f).IsAccepted);
-			Assert.True(RecordOpened(kernel, 3, new EntityPosition(7, 8)).IsAccepted);
+			var mount = EntityPosition.FromPlacement(7.125f, 8.5f) with { PrefabId = "medcrate" };
+			Assert.True(RecordOpened(kernel, 3, mount).IsAccepted);
 			Assert.True(RecordTrapState(kernel, 4, new EntityPosition(9, 10), 11, TrapPhase.Cooldown, 5, 600).IsAccepted);
 
 			var loaded = WorldArchiveRoundTrip.ThroughArchive(kernel.CreateCheckpoint());
@@ -294,7 +307,7 @@ public class WorldEntityDomainKernelTests
 			Assert.NotNull(state);
 			Assert.Single(state!.Consumptions);
 			Assert.Single(state.BuildingHealth);
-			Assert.Single(state.OpenedEntities);
+			Assert.Equal(mount, Assert.Single(state.OpenedEntities).Position);
 			Assert.Single(state.TrapStates);
 			Assert.Equal(TrapPhase.Cooldown, state.TrapStates[0].Phase);
 		}

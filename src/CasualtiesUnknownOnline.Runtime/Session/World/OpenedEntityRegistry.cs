@@ -15,20 +15,11 @@ public sealed class OpenedEntityRegistry(
 	private readonly ISessionControl _session = session;
 	private readonly ItemKernelAuthority _kernelAuthority = kernelAuthority;
 
-	/// <summary>Host only: record an opened entity by committing a kernel command.</summary>
-	public void Report(float x, float y)
-	{
-		if (_session.Role != SessionRole.Host)
-		{
-			return;
-		}
+	internal bool CanOpen(EntityPosition target) => (_kernelAuthority.QueryWorldEntities() ?? WorldEntityState.Empty).CanOpen(target);
 
-		_kernelAuthority.TryRecordOpenedEntity(
-			_session.LocalSteamId,
-			EntityPosition.FromWorld(x, y),
-			out _,
-			out _);
-	}
+	/// <summary>Host only: record an opened entity by committing a kernel command.</summary>
+	public bool Report(EntityPosition target) => _session.Role == SessionRole.Host
+		&& _kernelAuthority.TryRecordOpenedEntity(_session.LocalSteamId, target, out _, out _);
 
 	/// <summary>Host only: a new world layer is generating — the kernel table starts empty again.</summary>
 	public void Reset()

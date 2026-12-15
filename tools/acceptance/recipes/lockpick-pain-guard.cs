@@ -1,27 +1,27 @@
 // recipe: lockpick-pain-guard
-// args: x=n y=n baseline=n timeout=n
-// serves: lockpick row (the hand's first pain ends the picking)
-// returns: ok, started, error
-//
-// Presses the attack key through `AcceptanceLockpickPainGuard` and returns at once: the guard's own coroutine watches
-// the body on every frame and releases the key the frame the pain rises above `baseline`. The guard presses instead of
-// this recipe because a round trip is several hundred milliseconds long, and the body pays 20 pain every half second
-// while the pick is stuck.
+// args: mode=s
+// returns: ok, trace, running, pain, baseline, progress, health, error
 ((System.Func<string>)(() => {
-	var inv = System.Globalization.CultureInfo.InvariantCulture;
+	var mode = {{s:mode}};
 	System.Type guard = null;
 	var assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
-	for (var i = 0; i < assemblies.Length && guard == null; i++) {
+	for (var i = assemblies.Length - 1; i >= 0; i--) {
 		System.Type[] types;
 		try { types = assemblies[i].GetTypes(); } catch { continue; }
-		for (var t = 0; t < types.Length; t++) { if (types[t].Name == "AcceptanceLockpickPainGuard") { guard = types[t]; break; } }
+		foreach (var type in types) {
+			if (type.Name == "AcceptanceLockpickPainGuard") { guard = type; break; }
+		}
+		if (guard != null) { break; }
 	}
 	if (guard == null) { return "{\"ok\":false,\"error\":\"no-guard\"}"; }
-	const System.Reflection.BindingFlags Flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
-	var started = guard.GetMethod("Start", Flags).Invoke(null, new object[] {
-		(float){{n:x}}, (float){{n:y}}, (float){{n:baseline}}, (float){{n:timeout}} });
-	if (!string.Equals(started as string, "started", System.StringComparison.Ordinal)) {
-		return "{\"ok\":false,\"error\":\"" + (started as string) + "\"}";
+	if (mode == "start") {
+		var started = (string)guard.GetMethod("Start").Invoke(null, null);
+		if (started != "started") { return System.Text.Json.JsonSerializer.Serialize(new { ok = false, error = started }); }
 	}
-	return "{\"ok\":true,\"started\":\"started\"}";
+	if (mode == "stop") { guard.GetMethod("Stop").Invoke(null, null); }
+	return System.Text.Json.JsonSerializer.Serialize(new {
+		ok = true, trace = guard.GetField("Trace").GetValue(null), running = guard.GetField("Running").GetValue(null),
+		pain = guard.GetField("Pain").GetValue(null), baseline = guard.GetField("Baseline").GetValue(null),
+		progress = guard.GetField("Progress").GetValue(null), health = guard.GetField("Health").GetValue(null)
+	});
 }))()

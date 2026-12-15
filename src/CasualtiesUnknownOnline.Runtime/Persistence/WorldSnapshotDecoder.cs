@@ -311,7 +311,7 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 				SaveWorldEntityRow.BuildingHealthKind when row.BuildingHealth is not null =>
 					_worldEntities.WithBuildingHealth(KernelDomainWireMapper.FromWireBuildingEntityHealth(row.BuildingHealth)),
 				SaveWorldEntityRow.OpenedEntityKind when row.OpenedEntity is not null =>
-					_worldEntities.WithOpened(KernelDomainWireMapper.FromWireOpenedEntity(row.OpenedEntity)),
+					_worldEntities.WithOpened(row.ReadOpenedEntity()),
 				SaveWorldEntityRow.TrapStateKind when row.TrapState is not null =>
 					_worldEntities.WithTrapState(row.ReadTrapState()),
 				_ => throw new InvalidOperationException($"the row declares kind '{row.Kind}' but carries no such fact"),

@@ -25,6 +25,9 @@ public readonly record struct EntityPosition(int X, int Y)
 	public bool IsExact() => Placement is { } point
 		? float.IsFinite(point.X) && float.IsFinite(point.Y) && this == FromPlacement(point.X, point.Y)
 		: CreatorId != 0 && CreationSequence != 0 && !string.IsNullOrEmpty(PrefabId);
+	/// <summary>Generated buildings include the prefab at their original mount. Runtime copies carry a creation key.</summary>
+	public bool IsBuildingAddress() => !string.IsNullOrEmpty(PrefabId) &&
+		(Placement is null ? IsExact() : (this with { PrefabId = null }).IsExact());
 
 	public float CenterX => X + 0.5f;
 

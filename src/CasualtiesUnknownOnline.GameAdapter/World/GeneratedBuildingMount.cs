@@ -11,6 +11,8 @@ internal static class GeneratedBuildingMount
 	private static readonly ConditionalWeakTable<BuildingEntity, Anchor> Anchors = [];
 
 	internal static bool IsMountedPrefab(string id) => id is "fan" or "laserdrone" or "drillpod";
+	internal static bool HasStablePlacement(BuildingEntity building) =>
+		IsMountedPrefab(building.id) || building.TryGetComponent<Openable>(out _);
 
 	internal static Vector2 PositionOf(BuildingEntity building) =>
 		Anchors.GetValue(building, component => new Anchor(component.transform.position)).Position;

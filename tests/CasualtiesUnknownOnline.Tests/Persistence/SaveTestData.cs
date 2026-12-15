@@ -33,7 +33,7 @@ internal static class SaveTestData
 	internal static SavePayloadFile CharacterPayload(string playerKey, string marker) =>
 		Payload(SaveArchiveFormat.CharactersFolderName + "/" + playerKey + ".json", "{\"schemaVersion\":1,\"marker\":\"" + marker + "\"}\n");
 
-	internal static SaveManifestMeta Meta(string displayName = "Test World", string runEpoch = "epoch-1") => new()
+	internal static SaveManifestMeta Meta(string displayName = "Test World", string runEpoch = "epoch-1", long globalRevision = 7) => new()
 	{
 		DisplayName = displayName,
 		GameBuild = "test-build-1",
@@ -41,7 +41,7 @@ internal static class SaveTestData
 		ProtocolVersion = 1,
 		ContentFingerprint = "fingerprint-1",
 		RunEpoch = runEpoch,
-		GlobalRevision = 7,
+		GlobalRevision = globalRevision,
 		LayerIndex = 2,
 		BiomeDepth = 2,
 		PlayerCount = 1,

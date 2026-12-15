@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -860,7 +861,7 @@ public sealed class RestoredWorldFactReplayTests
 				Position = new NetVector2Msg(1.5f, 2.5f),
 			},
 		],
-		[new NetVector2Msg(3.5f, 4.5f)],
+		[new OpenedEntityFact(EntityPosition.FromPlacement(3.5f, 4.5f) with { PrefabId = "medcrate" })],
 		[new BuildingEntityHealthEntryMsg { X = 5.5f, Y = 6.5f, Health = 12f }]);
 
 	private static (RestoredWorldFactReplay Replay, FakeWorldFactSource Facts, FakeNativeWorldFacts Native, FakeRestoredWorldFactSink Sink) Build()

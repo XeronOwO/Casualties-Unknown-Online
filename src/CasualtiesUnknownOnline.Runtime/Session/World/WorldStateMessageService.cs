@@ -296,30 +296,36 @@ internal sealed class WorldStateMessageService(
 	public void FireBuildingEntityDamagedReceived(BuildingEntityDamagedMsg message) =>
 		BuildingEntityDamagedReceived?.Invoke(message);
 
-	public event Action<NetVector2>? BuildingEntityOpenedReceived;
+	public event Func<EntityPosition, bool>? BuildingEntityOpenedReceived;
 
-	public void FireBuildingEntityOpenedReceived(NetVector2 pos)
+	public bool FireBuildingEntityOpenedReceived(BuildingEntityOpenedMsg message)
 	{
-		if (_session.Role == SessionRole.Host)
+		if (!_session.SessionActive || message.Target is null
+			|| WorldReportGeneration.Relate(_generations.Current, message.Generation) != WorldGenerationRelation.Current)
 		{
-			_eventChannel.ReportOpenedEntity(pos.X, pos.Y);
+			return false;
 		}
 
-		BuildingEntityOpenedReceived?.Invoke(pos);
+		var target = KernelDomainWireMapper.FromWireEntityPosition(message.Target);
+		var host = _session.Role == SessionRole.Host;
+		return (host ? _eventChannel.CanOpen(target) : target.IsBuildingAddress())
+			&& BuildingEntityOpenedReceived?.Invoke(target) == true && (!host || _eventChannel.ReportOpenedEntity(target));
 	}
 
-	public void SendBuildingEntityOpened(NetVector2 pos)
+	public void SendBuildingEntityOpened(EntityPosition target)
 	{
-		if (!_session.SessionActive)
+		if (!_session.SessionActive || !target.IsBuildingAddress() || _generations.Stamp() is not { } generation)
 		{
 			return;
 		}
 
-		var msg = new BuildingEntityOpenedMsg { Position = pos.ToNetVector2Msg() };
+		var msg = new BuildingEntityOpenedMsg { Target = KernelDomainWireMapper.ToWireEntityPosition(target), Generation = generation };
 		if (_session.Role == SessionRole.Host)
 		{
-			_eventChannel.ReportOpenedEntity(pos.X, pos.Y);
-			_session.Broadcast(NetMsg.BuildingEntityOpened, msg);
+			if (_eventChannel.ReportOpenedEntity(target))
+			{
+				_session.Broadcast(NetMsg.BuildingEntityOpened, msg);
+			}
 		}
 		else
 		{

@@ -9,15 +9,15 @@ break particle (`BuildingEntity.cs:7-67`). Its `health` is the number the world'
 number the interaction paths read; a building at health 0 is destroyed (the openable marks itself destroyed exactly that
 way, `Openable.cs:12`).
 
-## Openables: two kinds, two gates
+## Openables on build 27388784
 
-`Openable.OnUse` (`Openable.cs:8`) is the whole interaction:
+`Openable.OnUse` chooses between three paths. Each successful path sets the building's health to zero.
 
-- A **lock** checks the player's carried `lockpickingkit` (`Openable.cs:24-25`) and starts `LockpingMinigame` with a
-  precision that scales with the run setting `lockpickprecision` (`:30`); completing it sets the building's health to 0
-  (`:12`), i.e. the container is "opened" by being destroyed.
-- An **instant open** bypasses the minigame (`instantOpen`, `:34`); a keypad openable (`isKeypad`, `:37`) is the
-  keypad path instead.
+- `instantOpen` writes immediately (`Openable.cs:10-13`).
+- `isKeypad` uses the container's code (`Openable.cs:15-22`, `KeypadMinigame.cs:138`).
+- The lock checks for a carried `lockpickingkit` and passes it only at INT 10 or higher. The run setting
+  `lockpickprecision` scales the precision (`Openable.cs:24-30`). The native hand must complete the turn
+  (`LockpingMinigame.cs:120-130`). A partial turn leaves the crate intact.
 
 The census of 1.0's prefabs (230 openables in five container prefabs — medcrate, dropcapsule, containercrate, foodbox,
 lifepodchest) means "openable" is a container property, not a door.

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
-using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
@@ -56,7 +56,7 @@ internal sealed partial class WorldEventSync(
 		_world.BlockDamageSnapshotReceived += _blockBreaks.OnBlockDamageSnapshot;
 		_world.BuildingEntityDamagedReceived += _buildingEntities.OnRemoteBuildingEntityDamaged;
 		_world.CeilingTurretShotReceived += CeilingTurretPatches.Replay;
-		_world.BuildingEntityOpenedReceived += OnRemoteBuildingEntityOpenedRelay;
+		_world.BuildingEntityOpenedReceived += _buildingEntities.OnRemoteBuildingEntityOpened;
 		_world.BlockStateReceived += OnRemoteBlockState;
 		_world.BlockPlacedReceived += OnRemoteBlockPlaced;
 		_world.EarthquakeStartReceived += OnEarthquakeStartReceived;
@@ -73,7 +73,7 @@ internal sealed partial class WorldEventSync(
 		_world.BlockDamageSnapshotReceived -= _blockBreaks.OnBlockDamageSnapshot;
 		_world.BuildingEntityDamagedReceived -= _buildingEntities.OnRemoteBuildingEntityDamaged;
 		_world.CeilingTurretShotReceived -= CeilingTurretPatches.Replay;
-		_world.BuildingEntityOpenedReceived -= OnRemoteBuildingEntityOpenedRelay;
+		_world.BuildingEntityOpenedReceived -= _buildingEntities.OnRemoteBuildingEntityOpened;
 		_world.BlockStateReceived -= OnRemoteBlockState;
 		_world.BlockPlacedReceived -= OnRemoteBlockPlaced;
 		_world.EarthquakeStartReceived -= OnEarthquakeStartReceived;
@@ -91,10 +91,7 @@ internal sealed partial class WorldEventSync(
 	// wrappers keep the event signatures void — and stay the single subscription
 	// identity Bind/Unbind pair up.
 
-	private void OnRemoteBuildingEntityOpenedRelay(NetVector2 pos) =>
-		_buildingEntities.OnRemoteBuildingEntityOpened(pos);
-
-	private void OnOpenedEntitiesProjected(IReadOnlyList<NetVector2Msg> positions) =>
+	private void OnOpenedEntitiesProjected(IReadOnlyList<OpenedEntityFact> positions) =>
 		_buildingEntities.OnOpenedEntitiesProjected(positions);
 
 	private void OnBuildingHealthProjected(IReadOnlyList<BuildingEntityHealthEntryMsg> entries) =>

@@ -29,7 +29,7 @@ internal sealed class WorldBuildingEntitySync(
 	private readonly IWorldControl _world = world;
 	private readonly OperationTrace _trace = trace;
 	private readonly ILogger<WorldEventSync> _log = log;
-	private readonly Dictionary<EntityPosition, float> _pendingHealth = [];
+	private readonly Dictionary<EntityPosition, (float Health, bool Open)> _pendingHealth = [];
 	private (ulong Run, int Layer)? _pendingGeneration;
 
 	/// <summary>True while a remote world mutation is being applied — the local-report hooks must stay silent (call identity lives in CallContext, not bools).</summary>
@@ -147,11 +147,11 @@ internal sealed class WorldBuildingEntitySync(
 		}
 
 		RefreshPendingGeneration();
-		if (BuildingEntityLookup.StableAddress(entity) is { } target && _pendingHealth.TryGetValue(target, out var health))
+		if (BuildingEntityLookup.StableAddress(entity) is { } target && _pendingHealth.Remove(target, out var pending)
+			&& (!pending.Open || entity.TryGetComponent<Openable>(out _)))
 		{
-			_pendingHealth.Remove(target);
 			using var scope = CallContext.Enter(CallContext.Origin.RemoteApply);
-			SetRemoteHealth(entity, health / HealthScale(entity), replayAnimalDeath: false);
+			SetRemoteHealth(entity, pending.Health / HealthScale(entity), replayAnimalDeath: false);
 		}
 	}
 
@@ -171,7 +171,7 @@ internal sealed class WorldBuildingEntitySync(
 		}
 	}
 
-	private bool QueueHealth(EntityPosition target, float health)
+	private bool QueueHealth(EntityPosition target, float health, bool open = false)
 	{
 		RefreshPendingGeneration();
 		if (_session.Role != SessionRole.Guest || _pendingGeneration is null)
@@ -179,7 +179,10 @@ internal sealed class WorldBuildingEntitySync(
 			return false;
 		}
 
-		_pendingHealth[target] = health;
+		if (!_pendingHealth.TryGetValue(target, out var previous) || !previous.Open)
+		{
+			_pendingHealth[target] = (health, open);
+		}
 		return true;
 	}
 
@@ -220,73 +223,58 @@ internal sealed class WorldBuildingEntitySync(
 	}
 
 	/// <summary>
-	/// Called from the Openable/lockpick/keypad patches after a lockable entity
-	/// was opened locally (all three paths write health = 0 directly) — report
-	/// it, position-keyed like the entity damage.
+	/// All three native paths set health to zero. Only the opener rolls the drops.
 	/// </summary>
 	internal void OnBuildingEntityOpened(BuildingEntity entity)
 	{
-		if (IsRemoteApply || !_session.SessionActive)
+		if (IsRemoteApply || !_session.SessionActive || BuildingEntityLookup.StableAddress(entity) is not { } target)
 		{
 			return;
 		}
 
-		var pos = entity.transform.position;
-		_world.SendBuildingEntityOpened(new NetVector2(pos.x, pos.y));
-		_world.ReportBuildingEntityHealth(pos.x, pos.y, entity.health); // an open is health = 0 — the snapshot covers it too
+		_world.SendBuildingEntityOpened(target);
 		_trace.End(_trace.NextOperationId(), 0, "OnBuildingEntityOpened", "Committed(1)", "Open");
 	}
 
-	/// <summary>
-	/// A lockable entity was opened — apply the open (health = 0) to the entity
-	/// at the reported position. Like the damage path, a death applied here is
-	/// REMOTE: the opener's side rolls and reports the drops, this side is
-	/// marked and BuildingEntityCheckDamagePatch only removes the entity.
-	///
-	/// Returns whether the live world had an entity there: a restored cut's rows
-	/// are counted (a missing entity is divergence the restore report names), and
-	/// the live relay ignores the value.
-	/// </summary>
-	internal bool OnRemoteBuildingEntityOpened(NetVector2 pos)
-	{
-		using (CallContext.Enter(CallContext.Origin.RemoteApply))
-		{
-			var hit = Physics2D.OverlapPoint(new Vector2(pos.X, pos.Y));
-			var entity = hit != null ? hit.GetComponent<BuildingEntity>() : null; // Unity object — ==
-			if (entity == null)
-			{
-				// An opened fact whose lockable the regenerated layer does not have is
-				// satisfied, not refused: an opened lockable leaves the live layer (batch
-				// 20261107-v read `entity-probe-at` found:false at the opened position), so
-				// "gone" IS the opened state. The live relay ignores this return; the
-				// restore's account reads it.
-				_log.LogInformation("Building entity open at {Pos} — no entity there (already gone); the opened fact is satisfied.", pos);
-				return true;
-			}
+	internal bool OnRemoteBuildingEntityOpened(EntityPosition target) => ApplyOpen(target, restoring: false);
 
-			RemoteEntityDeath.Mark(entity, replayAnimalDeath: true);
-			entity.health = 0f;
-			_world.ReportBuildingEntityHealth(pos.X, pos.Y, 0f); // host-only — the opened state is part of the late-joiner history
-			return true;
+	private bool ApplyOpen(EntityPosition target, bool restoring)
+	{
+		if (!target.IsBuildingAddress())
+		{
+			return false;
 		}
+
+		var entity = BuildingEntityLookup.ByAddress(target);
+		if (entity == null) // Unity object — ==
+		{
+			// Only a guest can receive a committed open before Start. A missing host target
+			// satisfies a restore but cannot authorize a new guest report.
+			return QueueHealth(target, 0f, open: true) || restoring;
+		}
+
+		if (!entity.TryGetComponent<Openable>(out _))
+		{
+			return false;
+		}
+
+		_pendingHealth.Remove(target);
+		if (entity.health < 0.5f)
+		{
+			return restoring;
+		}
+
+		using var scope = CallContext.Enter(CallContext.Origin.RemoteApply);
+		SetRemoteHealth(entity, 0f, replayAnimalDeath: false);
+		return true;
 	}
 
-	/// <summary>
-	/// The restored checkpoint's opened-entities facts arrived — apply every
-	/// open through the SAME application as the live relay (health = 0 + the
-	/// remote-death mark). Idempotent by construction: an already-open entity's
-	/// health is 0 again. The count is what the restore's live-write account
-	/// names: an entity the regenerated layer does not have is a refused row, and the
-	/// rows run through the Runtime's per-row containment
-	/// (<see cref="ContainedRowLoop"/>), so a row that reaches an engine call this
-	/// copy cannot serve costs ITSELF instead of the rows behind it.
-	/// </summary>
-	internal LiveWorldWriteOutcome OnOpenedEntitiesProjected(IReadOnlyList<NetVector2Msg> positions)
+	internal LiveWorldWriteOutcome OnOpenedEntitiesProjected(IReadOnlyList<OpenedEntityFact> positions)
 	{
 		var outcome = ContainedRowLoop.Run(
 			positions,
-			pos => OnRemoteBuildingEntityOpened(new NetVector2(pos.X, pos.Y)),
-			pos => $"({pos.X:F1},{pos.Y:F1})",
+			fact => ApplyOpen(fact.Position, restoring: true),
+			fact => fact.Position.ToString(),
 			_log,
 			"restored opened-entity");
 

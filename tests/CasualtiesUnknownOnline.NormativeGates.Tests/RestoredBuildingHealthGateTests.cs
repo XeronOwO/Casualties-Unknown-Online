@@ -36,8 +36,11 @@ public sealed class RestoredBuildingHealthGateTests
 	public void AnOpenedFact_WithNoEntity_IsSatisfied()
 	{
 		var text = RepositoryPaths.ReadText(File);
-		var note = text.IndexOf("the opened fact is satisfied", StringComparison.Ordinal);
-		Assert.True(note >= 0, "an opened lockable that leaves the layer is refused again — its gone state IS the opened state");
-		Assert.DoesNotContain("Building entity open at {Pos} — no entity there (moved or already gone)", text, StringComparison.Ordinal);
+		var start = text.IndexOf("private bool ApplyOpen(", StringComparison.Ordinal);
+		var end = text.IndexOf("internal LiveWorldWriteOutcome OnOpenedEntitiesProjected(", start, StringComparison.Ordinal);
+		var apply = text[start..end];
+		Assert.Contains("BuildingEntityLookup.ByAddress(target)", apply, StringComparison.Ordinal);
+		Assert.Contains("return QueueHealth(target, 0f, open: true) || restoring;", apply, StringComparison.Ordinal);
+		Assert.DoesNotContain("OverlapPoint", apply, StringComparison.Ordinal);
 	}
 }

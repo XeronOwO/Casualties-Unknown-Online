@@ -6174,7 +6174,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Patches/OpenablePatches.cs",
 
-      "quote": "PatchBridge.Impl?.OnBuildingEntityOpened(build);"
+      "quote": "PatchBridge.Impl?.OnBuildingEntityOpened(entity);"
 
     },
 
@@ -7422,7 +7422,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameState/Domains/WorldEntities/WorldEntityDomainModule.cs",
 
-      "quote": "if (current is not null && current.Health <= 0f && health > 0f)"
+      "quote": "if ((current is not null && current.Health <= 0f && health > 0f)"
 
     },
 

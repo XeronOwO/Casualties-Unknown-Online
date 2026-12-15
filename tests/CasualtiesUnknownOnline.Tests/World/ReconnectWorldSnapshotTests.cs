@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -89,14 +90,15 @@ public class ReconnectWorldSnapshotTests
 		var hostWorld = w.Host.Services.GetRequiredService<IWorldControl>();
 		hostWorld.ReportTrapLayout(EntityEventKind.SpikeStabbed, -13f, 466.8f, "spikestabber");
 		hostWorld.ReportTrapConsumed(EntityEventKind.MineExploded, 10f, 20f, extra: 0);
-		hostWorld.ReportOpenedEntity(30f, 40f);
+		var crate = new EntityPosition(30, 40) { CreatorId = w.Host.SteamId, CreationSequence = 7, PrefabId = "containercrate" };
+		hostWorld.ReportOpenedEntity(crate);
 		hostWorld.ReportBuildingEntityHealth(50f, 60f, 25f);
 		hostWorld.ReportBlockState(5, 6, 7);
 		w.Spawn(w.G1, 100, new CharacterItemMsg { ItemId = "ore", Condition = 1f });
 		var itemSnapshots = new List<IReadOnlyList<WorldItem>>();
 		w.G1.Services.GetRequiredService<IItemControl>().ItemSnapshotReceived += items => itemSnapshots.Add(items);
 		var trapProjections = new List<IReadOnlyList<EntityEventMsg>>();
-		var openedProjections = new List<IReadOnlyList<NetVector2Msg>>();
+		var openedProjections = new List<IReadOnlyList<OpenedEntityFact>>();
 		var healthProjections = new List<IReadOnlyList<BuildingEntityHealthEntryMsg>>();
 		var g1Projection = w.G1.Services.GetRequiredService<WorldEntityKernelProjection>();
 		g1Projection.TrapSnapshotProjected += list => trapProjections.Add(list);
@@ -121,6 +123,7 @@ public class ReconnectWorldSnapshotTests
 		Assert.True(w.ReceivedCount(w.G1, NetMsg.KernelEnvelope) >= 2, $"reconnect: kernel checkpoint, got {w.ReceivedCount(w.G1, NetMsg.KernelEnvelope)}");
 		Assert.True(trapProjections.Count >= 2, $"reconnect: trap projection, got {trapProjections.Count}");
 		Assert.True(openedProjections.Count >= 2, $"reconnect: opened projection, got {openedProjections.Count}");
+		Assert.All(openedProjections, list => Assert.Equal(crate, Assert.Single(list).Position));
 		Assert.True(healthProjections.Count >= 2, $"reconnect: building health projection, got {healthProjections.Count}");
 		Assert.True(w.ReceivedCount(w.G1, NetMsg.BlockDamageSnapshot) >= 2, $"reconnect: block damage, got {w.ReceivedCount(w.G1, NetMsg.BlockDamageSnapshot)}");
 		Assert.True(w.ReceivedCount(w.G1, NetMsg.WorldBlockState) >= 2, $"reconnect: block state, got {w.ReceivedCount(w.G1, NetMsg.WorldBlockState)}");

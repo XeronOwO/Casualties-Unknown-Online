@@ -313,7 +313,8 @@ member|BuildingEntityHealthEntryMsg|1|float|single
 member|BuildingEntityHealthEntryMsg|2|float|single
 member|BuildingEntityHealthEntryMsg|3|float|single
 member|BuildingEntityHealthEntryMsg|4|WireEntityPosition|single
-member|BuildingEntityOpenedMsg|1|NetVector2Msg|single
+member|BuildingEntityOpenedMsg|1|WireEntityPosition|single
+member|BuildingEntityOpenedMsg|2|WorldGenerationMsg|single
 member|CarriedInventoryMsg|1|CharacterItemMsg|repeated
 member|CeilingTurretShotMsg|1|NetVector2Msg|single
 member|CeilingTurretShotMsg|2|NetVector2Msg|single

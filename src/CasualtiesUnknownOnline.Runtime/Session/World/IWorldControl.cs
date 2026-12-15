@@ -184,18 +184,13 @@ public interface IWorldControl : IWorldSocialControl
 	/// <summary>A building entity was damaged — apply the damage to the entity at Pos. If <c>playHitSound</c> is true the receiver also replays the entity's own hitSound (attack damage); silent damage sources pass false. If <c>playHitFlash</c> is true the receiver also replays the native red HitFlash (Body.Attack only).</summary>
 	event Action<BuildingEntityDamagedMsg>? BuildingEntityDamagedReceived;
 
-	/// <summary>
-	/// Report a locally-opened lockable entity (instant-open/lockpick/keypad —
-	/// all write health = 0 directly): guest → host as a report (the host applies
-	/// the open to its copy, which rolls the host-side drops, and relays), host →
-	/// guest as a broadcast relay.
-	/// </summary>
-	void SendBuildingEntityOpened(NetVector2 pos);
+	/// <summary>Report a native instant, lockpick or keypad open by the original building identity.</summary>
+	void SendBuildingEntityOpened(EntityPosition target);
 
-	void FireBuildingEntityOpenedReceived(NetVector2 pos);
+	bool FireBuildingEntityOpenedReceived(BuildingEntityOpenedMsg message);
 
-	/// <summary>A lockable entity was opened — apply the open (health = 0) to the entity at Pos.</summary>
-	event Action<NetVector2>? BuildingEntityOpenedReceived;
+	/// <summary>The host accepts only a matching live openable. A guest can defer until the building starts.</summary>
+	event Func<EntityPosition, bool>? BuildingEntityOpenedReceived;
 
 	/// <summary>Host only: everyone enters the world together — arm the start gate (waits for every guest's InWorld, or 30 s). Returns whether anyone is being waited on.</summary>
 	bool StartStartGate();
@@ -432,7 +427,7 @@ public interface IWorldControl : IWorldSocialControl
 	void ResetRuntimeEntities();
 
 	/// <summary>Host only: record an opened lockable entity at a world position (a kernel WorldEntities fact).</summary>
-	void ReportOpenedEntity(float x, float y);
+	bool ReportOpenedEntity(EntityPosition target);
 
 	/// <summary>Host only: record a damaged building entity's current health at a world position (a kernel WorldEntities fact).</summary>
 	void ReportBuildingEntityHealth(float x, float y, float health, EntityPosition? target = null);

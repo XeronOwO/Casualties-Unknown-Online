@@ -309,9 +309,10 @@ public sealed class EntityEventChannel(ISessionControl session, PacketSender sen
 	public void ResetConsumptions() => _trapConsumption.Reset();
 
 	// ---- Opened lockable entities (kernel facts) ----
+	internal bool CanOpen(EntityPosition target) => _openedEntities.CanOpen(target);
 
-	/// <summary>Host only: record an opened entity at a world position.</summary>
-	public void ReportOpenedEntity(float x, float y) => _openedEntities.Report(x, y);
+	/// <summary>Host only: record the first open of this specific building.</summary>
+	public bool ReportOpenedEntity(EntityPosition target) => _openedEntities.Report(target);
 
 	/// <summary>Host only: a new world layer is generating — the opens start empty again.</summary>
 	public void ResetOpenedEntities() => _openedEntities.Reset();

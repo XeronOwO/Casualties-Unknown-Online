@@ -88,7 +88,7 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 	public event Action<IReadOnlyList<EntityEventMsg>>? TrapSnapshotProjected;
 
 	/// <summary>Raised when a restored checkpoint carries opened lockable entities.</summary>
-	public event Action<IReadOnlyList<NetVector2Msg>>? OpenedEntitiesProjected;
+	public event Action<IReadOnlyList<OpenedEntityFact>>? OpenedEntitiesProjected;
 
 	/// <summary>Raised when a restored checkpoint carries building-entity health facts.</summary>
 	public event Action<IReadOnlyList<BuildingEntityHealthEntryMsg>>? BuildingHealthProjected;
@@ -277,9 +277,7 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 
 		return new RestoredWorldEntityFacts(
 			traps,
-			state.OpenedEntities.Count == 0
-				? []
-				: [.. state.OpenedEntities.Select(o => new NetVector2Msg(o.Position.CenterX, o.Position.CenterY))],
+			state.OpenedEntities,
 			state.BuildingHealth.Count == 0
 				? []
 				: [

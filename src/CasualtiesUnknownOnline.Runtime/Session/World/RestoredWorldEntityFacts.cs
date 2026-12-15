@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
@@ -17,7 +18,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// </summary>
 public sealed record RestoredWorldEntityFacts(
 	IReadOnlyList<EntityEventMsg> Traps,
-	IReadOnlyList<NetVector2Msg> Opened,
+	IReadOnlyList<OpenedEntityFact> Opened,
 	IReadOnlyList<BuildingEntityHealthEntryMsg> Health)
 {
 	/// <summary>A cut that carried no world-entity fact: the live-world write is a no-op, not a failure.</summary>

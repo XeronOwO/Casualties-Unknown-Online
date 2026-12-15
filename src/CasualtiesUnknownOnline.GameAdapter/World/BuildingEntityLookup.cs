@@ -39,7 +39,7 @@ internal static class BuildingEntityLookup
 			};
 		}
 
-		if (!GeneratedBuildingMount.IsMountedPrefab(entity.id))
+		if (!GeneratedBuildingMount.HasStablePlacement(entity))
 		{
 			return null;
 		}
@@ -60,7 +60,7 @@ internal static class BuildingEntityLookup
 			return RuntimeEntityCreation.Find(new RuntimeEntityKey(prefab, address.X, address.Y, address.CreatorId, address.CreationSequence));
 		}
 
-		if (address.Placement is not { } mount || !GeneratedBuildingMount.IsMountedPrefab(prefab))
+		if (address.Placement is not { } mount || !address.IsBuildingAddress())
 		{
 			return null;
 		}
@@ -68,7 +68,7 @@ internal static class BuildingEntityLookup
 		BuildingEntity? match = null;
 		foreach (var entity in Object.FindObjectsOfType<BuildingEntity>(true))
 		{
-			if (entity.id != prefab || RuntimeEntityCreation.TryRead(entity, out _))
+			if (entity.id != prefab || !GeneratedBuildingMount.HasStablePlacement(entity) || RuntimeEntityCreation.TryRead(entity, out _))
 			{
 				continue;
 			}

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -28,11 +29,11 @@ public class WorldEntrySnapshotTests
 		using var w = ItemSimWorld.Create(services => services.AddSingleton<INativeWorldFacts>(native));
 		var hostWorld = w.Host.Services.GetRequiredService<IWorldControl>();
 		hostWorld.ReportTrapConsumed(EntityEventKind.MineExploded, 10f, 20f, extra: 0);
-		hostWorld.ReportOpenedEntity(30f, 40f);
+		hostWorld.ReportOpenedEntity(EntityPosition.FromPlacement(30f, 40f) with { PrefabId = "medcrate" });
 		hostWorld.ReportBuildingEntityHealth(50f, 60f, 25f);
 
 		var g1Traps = new List<IReadOnlyList<EntityEventMsg>>();
-		var g1Opened = new List<IReadOnlyList<NetVector2Msg>>();
+		var g1Opened = new List<IReadOnlyList<OpenedEntityFact>>();
 		var g1Health = new List<IReadOnlyList<BuildingEntityHealthEntryMsg>>();
 		var g1BlockDamage = new List<IReadOnlyList<BlockDamageEntryMsg>>();
 		var g1Projection = w.G1.Services.GetRequiredService<WorldEntityKernelProjection>();
@@ -90,7 +91,7 @@ public class WorldEntrySnapshotTests
 	{
 		using var w = ItemSimWorld.Create();
 		var g1Traps = new List<IReadOnlyList<EntityEventMsg>>();
-		var g1Opened = new List<IReadOnlyList<NetVector2Msg>>();
+		var g1Opened = new List<IReadOnlyList<OpenedEntityFact>>();
 		var g1Health = new List<IReadOnlyList<BuildingEntityHealthEntryMsg>>();
 		var g1BlockDamage = new List<IReadOnlyList<BlockDamageEntryMsg>>();
 		var g1Projection = w.G1.Services.GetRequiredService<WorldEntityKernelProjection>();

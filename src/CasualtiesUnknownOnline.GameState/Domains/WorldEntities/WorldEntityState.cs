@@ -16,6 +16,11 @@ public sealed record WorldEntityState(
 {
 	public static readonly WorldEntityState Empty = new([], [], [], []);
 	private const int MaxTrapRowsPerTable = 65_536;
+	private const int MaxOpenedEntities = 4096;
+
+	public bool CanOpen(EntityPosition target) => target.IsBuildingAddress() && OpenedEntities.Count < MaxOpenedEntities
+		&& !OpenedEntities.Any(o => o.Position == target)
+		&& !BuildingHealth.Any(h => h.Position == target && h.Health <= 0f);
 
 	public bool HasConsumption(EntityPosition position, int kind) =>
 		Consumptions.Any(c => c.Position == position && c.Kind == kind);
@@ -49,7 +54,7 @@ public sealed record WorldEntityState(
 		};
 
 	public WorldEntityState WithBuildingHealth(BuildingEntityHealthFact fact) =>
-		this with
+		OpenedEntities.Any(o => o.Position == fact.Position) ? this : this with
 		{
 			BuildingHealth = [.. BuildingHealth.Where(h => h.Position != fact.Position), fact],
 		};
@@ -57,7 +62,12 @@ public sealed record WorldEntityState(
 	public WorldEntityState WithOpened(OpenedEntityFact fact) =>
 		OpenedEntities.Any(o => o.Position == fact.Position)
 			? this
-			: this with { OpenedEntities = [.. OpenedEntities, fact] };
+			: this with
+			{
+				OpenedEntities = [.. OpenedEntities, fact],
+				// An open is terminal. A prior partial hit must not revive the crate during restore.
+				BuildingHealth = BuildingHealth.Count == 0 ? BuildingHealth : [.. BuildingHealth.Where(h => h.Position != fact.Position)],
+			};
 
 	public WorldEntityState WithTrapState(TrapStateFact fact) =>
 		this with

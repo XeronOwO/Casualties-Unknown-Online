@@ -11,7 +11,6 @@ using CasualtiesUnknownOnline.GameState.Domains.Fluids;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Persistence;
-using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -418,7 +417,7 @@ public class WorldSnapshotWorldFactsTests
 		Assert.True(fixture.Service.TryBeginRun(isTutorial: false));
 		Assert.True(fixture.Kernel.TryStartRun(1001UL, WorldSaveCaptureTests.Run(layerIndex: 0), out _, out _));
 		Assert.True(fixture.Kernel.TryRecordTrapConsumed(1001UL, new EntityPosition(3, 4), 2, 0, 1234, out _, out _));
-		Assert.True(fixture.Kernel.TryRecordOpenedEntity(1001UL, new EntityPosition(7, 8), out _, out _));
+		Assert.True(fixture.Kernel.TryRecordOpenedEntity(1001UL, EntityPosition.FromPlacement(7f, 8f) with { PrefabId = "medcrate" }, out _, out _));
 
 		Assert.True(fixture.Kernel.TryAdvanceLayer(1001UL, WorldSaveCaptureTests.Run(layerIndex: 1), out _, out _));
 
@@ -516,7 +515,7 @@ public class WorldSnapshotWorldFactsTests
 		var facts = world.Host.Services.GetRequiredService<IWorldFactSource>();
 		var kernel = world.Host.Services.GetRequiredService<ItemKernelAuthority>();
 
-		control.FireBuildingEntityOpenedReceived(new NetVector2(5f, 6f));
+		control.ReportOpenedEntity(EntityPosition.FromPlacement(5f, 6f) with { PrefabId = "medcrate" });
 		Assert.Single(kernel.CreateCheckpoint().WorldEntities!.OpenedEntities);
 
 		// A live table with content, so the restore's reset really has work to do.

@@ -1,12 +1,51 @@
 // recipe: remote-pair
 // args: mode=s ids=s
 // serves: remote-item-pair
-// returns: ok, id, slot, x, y, rows, cells, error
+// returns: ok, id, slot, x, y, rows, cells, state, localized, original, chinese, error
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
 	var ids = {{s:ids}};
 	var body = PlayerCamera.main == null ? null : PlayerCamera.main.body;
 	if (body == null) return "{\"ok\":false,\"error\":\"no-body\"}";
+	if (mode == "toggle" || mode == "owner-label" || mode == "remote-label") {
+		Item shown = null;
+		var key = ulong.Parse(ids);
+		if (mode == "remote-label") {
+			var markerType = typeof(CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId).Assembly.GetType("CasualtiesUnknownOnline.GameAdapter.Character.RemoteInventoryItemId", true);
+			var idField = markerType.GetField("Id", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+			foreach (var button in UnityEngine.Object.FindObjectsOfType<InvButton>()) {
+				if (button.itemImg == null || !button.itemImg.enabled) continue;
+				var displayed = button.GetItem();
+				var marker = displayed == null ? null : displayed.GetComponent(markerType);
+				if (marker != null && (ulong)idField.GetValue(marker) == key) { shown = displayed; break; }
+			}
+		} else {
+			CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId.TryFindItem(key, out shown);
+			if (shown != null && !body.HoldingItem(shown)) shown = null;
+		}
+		if (shown == null || shown.id != "flashlight") return "{\"ok\":true,\"state\":-1}";
+		var custom = shown.GetComponent<CustomItemBehaviour>();
+		if (mode == "toggle") {
+			body.UseItem(shown);
+			return System.Text.Json.JsonSerializer.Serialize(new { ok = true, state = custom.state });
+		}
+		var state = custom.state;
+		var token = new string[] { "itemoff", "itemhighlight", "itemlowlight", "itemstrobe" }[state];
+		var original = shown.fullName;
+		var localized = original.EndsWith(Locale.GetOther(token));
+		if (!localized) return System.Text.Json.JsonSerializer.Serialize(new { ok = true, state, localized, original });
+		var previous = Locale.currentLang;
+		var previousName = Locale.currentLangName;
+		var chinese = "";
+		try {
+			Locale.currentLang = Newtonsoft.Json.JsonConvert.DeserializeObject<Language>(System.IO.File.ReadAllText(UnityEngine.Application.dataPath + "/Lang/zh-CN.json"));
+			Locale.currentLangName = "zh-CN";
+			custom.Update();
+			chinese = shown.fullName;
+			localized = custom.state == state && !string.IsNullOrEmpty(Locale.GetOther(token)) && chinese.EndsWith(Locale.GetOther(token));
+		} finally { Locale.currentLang = previous; Locale.currentLangName = previousName; custom.Update(); }
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, state, localized = localized && shown.fullName == original, original, chinese });
+	}
 	if (mode != "read") {
 		var slot = body.handSlot;
 		if (body.HoldingItem(slot)) return "{\"ok\":false,\"error\":\"occupied-hand\"}";

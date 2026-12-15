@@ -1,7 +1,7 @@
 // recipe: medical-peo
 // args: mode=s limb=n stock=s condition=n
 // serves: medical-peo
-// returns: ok, limb, muscle, holes, chart, stock, held, material, kind, condition, running, operation, patches, filled, error
+// returns: ok, limb, muscle, holes, chart, stock, held, material, kind, condition, running, operation, patches, filled, scale, missed, snapped, error
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
 	var index = (int){{n:limb}};
@@ -40,6 +40,9 @@
 	var operation = 0UL;
 	var patches = -1;
 	var filled = 0;
+	var scale = camera.mainCanvas.scaleFactor;
+	var missed = false;
+	var snapped = false;
 	if (repair != null) {
 		var sessions = adapter.GetType("CasualtiesUnknownOnline.GameAdapter.RemoteOtherUseSessions", true);
 		var session = sessions.GetMethod("RepairSession", stat).Invoke(null, new object[] { repair });
@@ -47,28 +50,43 @@
 		var tiles = (System.Collections.Generic.List<UnityEngine.RectTransform>)repair.GetType().GetField("patches", inst).GetValue(repair);
 		var holes = (System.Collections.Generic.List<UnityEngine.RectTransform>)repair.GetType().GetField("holes", inst).GetValue(repair);
 		patches = tiles.Count;
-		if (mode == "patch" && operation != 0 && tiles.Count == 1 && holes.Count > 0) {
+		if ((mode == "patch-small" || mode == "patch-large") && operation != 0 && tiles.Count == 1 && holes.Count > 0) {
 			var tile = tiles[0];
 			var hole = holes[0];
+			foreach (var other in holes) if (other.position.x > hole.position.x) hole = other;
+			var oldScale = camera.mainCanvas.scaleFactor;
 			var before = holes.Count;
 			var start = game.handStartedClicking;
 			var click = game.handClicking;
 			var end = game.handStoppedClicking;
 			var pos = game.handPos;
 			try {
+				camera.mainCanvas.scaleFactor = mode == "patch-small" ? 0.75f : 1.5f;
+				scale = camera.mainCanvas.scaleFactor;
 				game.handStartedClicking = game.handClicking = true;
 				game.handStoppedClicking = false;
 				game.handPos = tile.anchoredPosition;
 				var hits = new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
 				hits.Add(new UnityEngine.EventSystems.RaycastResult { gameObject = tile.gameObject });
 				repair.Update(hits);
-				game.handStartedClicking = game.handClicking = false;
-				game.handStoppedClicking = true;
-				game.handPos = tile.anchoredPosition + (UnityEngine.Vector2)(tile.parent.InverseTransformPoint(hole.position) - tile.localPosition);
+				game.handStartedClicking = false;
 				hits.Clear();
+				var closeHole = repair.GetType().GetField("closeHole", inst);
+				System.Action<float> move = distance => {
+					var point = hole.position + UnityEngine.Vector3.right * (distance * scale);
+					game.handPos = tile.anchoredPosition + (UnityEngine.Vector2)(tile.parent.InverseTransformPoint(point) - tile.localPosition);
+					repair.Update(hits);
+				};
+				move(31f);
+				missed = closeHole.GetValue(repair) == null && holes.Count == before;
+				move(29f);
+				snapped = closeHole.GetValue(repair) == hole && UnityEngine.Vector3.Distance(tile.position, hole.position) < 0.01f;
+				game.handClicking = false;
+				game.handStoppedClicking = true;
 				repair.Update(hits);
 				filled = before - holes.Count;
 			} finally {
+				camera.mainCanvas.scaleFactor = oldScale;
 				game.handStartedClicking = start;
 				game.handClicking = click;
 				game.handStoppedClicking = end;
@@ -86,5 +104,5 @@
 		muscle = partRead == null ? -1f : partRead.muscleHealth, holes = partRead == null ? 0 : partRead.prostheticInfo.maxHoles,
 		stock = stock.ToString(), held, material = held ? live.condition : -1f,
 		kind = row.HasValue ? row.Value.Location.Kind.ToString() : "missing", condition = row.HasValue ? row.Value.Data.Condition : -1f,
-		running = game != null && game.currentMinigame != null, operation = operation.ToString(), patches, filled });
+		running = game != null && game.currentMinigame != null, operation = operation.ToString(), patches, filled, scale, missed, snapped });
 }))()

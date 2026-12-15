@@ -48,9 +48,10 @@ internal sealed class MedicalPeoCase : AcceptanceCase
 			context.Read(label + " release", release);
 			Require(Text(release, "calls") == "none" && Text(release, "limbLookingAt") == limb, "native release missed " + release);
 			await WaitAsync("minigame", doctor, "read", row => Text(row, "operation") != "0" && Near(row, "patches", 1));
-			var patched = await ProbeAsync(doctor, "patch");
+			var patched = await ProbeAsync(doctor, consumed ? "patch-small" : "patch-large");
 			context.Read(label + " patch", patched);
-			Require(Near(patched, "filled", 1), "native patch missed " + patched);
+			Require(Near(patched, "filled", 1) && Near(patched, "scale", consumed ? 0.75f : 1.5f)
+				&& patched.GetProperty("missed").GetBoolean() && patched.GetProperty("snapped").GetBoolean(), "native snap mismatch " + patched);
 			await Task.WhenAll(
 				WaitAsync("operator result", doctor, "read", row => !row.GetProperty("running").GetBoolean() && Matches(row)
 					&& row.GetProperty("held").GetBoolean() != consumed && (consumed || Near(row, "material", 0.0215f))),

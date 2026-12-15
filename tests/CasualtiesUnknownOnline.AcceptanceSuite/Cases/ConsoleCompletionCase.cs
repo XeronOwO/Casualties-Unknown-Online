@@ -137,6 +137,13 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 				Require(StringValue(sorted, "input") == "/data get @a[sort=nearest", side + " inserted the description: " + Raw(sorted));
 				var closed = await context.Session.ActionAsync(url, "console-accept", cancellationToken);
 				Require(StringValue(closed, "input") == "/data get @a[sort=nearest]", side + " failed to close the selector: " + Raw(closed));
+				var native = member ? await context.MemberRecipeAsync("native-display", cancellationToken)
+					: await context.RecipeAsync("native-display", cancellationToken);
+				lock (context.Readings)
+				{
+					context.Read(side + " native display", native);
+				}
+				Require(Boolean(native, "ok"), side + " native display mismatch " + Raw(native));
 			}
 			finally
 			{

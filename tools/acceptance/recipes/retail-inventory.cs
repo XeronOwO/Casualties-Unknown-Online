@@ -1,7 +1,7 @@
 // recipe: retail-inventory
 // args: mode=s ids=s
 // serves: retail-inventory
-// returns: ok, ids, rows, preview, condensed, example, language, error
+// returns: ok, ids, rows, preview, condensed, example, language, chinese, error
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
 	var ids = {{s:ids}};
@@ -56,7 +56,24 @@
 		var condensed = pin.Contains(label + " <color=#FF0000>(1/2)") && pin.IndexOf(label) == pin.LastIndexOf(label);
 		var rip = Recipes.recipes.Find(r => r.items.Exists(i => !i.specific && i.quality != null && i.quality.id == "rippable"));
 		var example = rip != null && camera.IngredientTextForRecipe(rip, null, false).Contains(Locale.GetOther("craftexample").Replace("<>", label));
-		return System.Text.Json.JsonSerializer.Serialize(new { ok = match, ids, preview, condensed, example, language = Locale.currentLangName, label, pin });
+		var original = Locale.currentLang;
+		var name = Locale.currentLangName;
+		var chinese = false;
+		var zhPin = "";
+		var zhBag = "";
+		var cachedBag = bag.Stats.fullName;
+		try {
+			Locale.currentLang = Newtonsoft.Json.JsonConvert.DeserializeObject<Language>(System.IO.File.ReadAllText(UnityEngine.Application.dataPath + "/Lang/zh-CN.json"));
+			Locale.currentLangName = "zh-CN";
+			bag.Stats.fullName = Locale.GetItem(bag.id);
+			zhBag = bag.fullName;
+			zhPin = camera.IngredientTextForRecipe(repeated, null, true);
+			var canvasName = Locale.GetItem("canvas");
+			chinese = zhBag.Contains("帆布背包") && canvasName == "帆布" && zhPin.Contains(canvasName + " <color=#FF0000>(1/2)")
+				&& zhPin.IndexOf(canvasName) == zhPin.LastIndexOf(canvasName)
+				&& camera.IngredientTextForRecipe(rip, null, false).Contains(Locale.GetOther("craftexample").Replace("<>", canvasName));
+		} finally { bag.Stats.fullName = cachedBag; Locale.currentLang = original; Locale.currentLangName = name; }
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = match, ids, preview, condensed, example, language = Locale.currentLangName, label, pin, chinese, zhBag, zhPin });
 	}
 	if (mode == "store") {
 		var pouch = create("materialpouch");

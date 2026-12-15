@@ -61,24 +61,39 @@ internal sealed class RemoteItemPairCase : AcceptanceCase
 			await ReleaseAsync("reinsert", ejected);
 			await VerifyAsync("reinserted", [source, target, wrench, ejected], Complete);
 			await SoundsAsync("reinserted", "batteryinsert", 3);
+			if (owner == guest)
+			{
+				foreach (var expected in new[] { 1, 2, 3, 0 })
+				{
+					var toggled = await ItemAsync(owner, "toggle", target);
+					Require(Number(toggled, "state") == expected, "flashlight toggle missed " + toggled);
+					var labels = await Task.WhenAll(LabelAsync(owner, "owner-label"), LabelAsync(viewer, "remote-label"));
+					context.Read("owner flashlight " + expected, labels[0]);
+					context.Read("displayed flashlight " + expected, labels[1]);
+
+					Task<JsonElement> LabelAsync(string url, string mode) => UntilAsync(() => ItemAsync(url, mode, target),
+						row => Number(row, "state") == expected && row.GetProperty("localized").GetBoolean(), mode + " " + expected, token);
+				}
+			}
 			await fixture.GestureAsync(viewer, "close", token);
 			if (owner == guest)
 			{
 				await ResetSoundsAsync();
 				await context.RejoinMemberAsync(token);
 				to = fixture.GuestId;
-				await VerifyAsync("rejoined", [target, wrench], row => Tool(row) && Device(row, true) && Cells(row).Length == 0);
+				await VerifyAsync("rejoined", [target, wrench], row => Tool(row) && Device(row, true, true) && Cells(row).Length == 0);
 				await SoundsAsync("rejoined", "batteryinsert", 0);
 			}
 
 			bool Tool(JsonElement row) => Carried(row, wrench, from, "wrench", 1f, tool);
 			bool Complete(JsonElement row) => Terminal(row, source) && Terminal(row, ejected) && Device(row, true) && Tool(row) && Cells(row).Length == 0;
-			bool Device(JsonElement row, bool loaded)
+			bool Device(JsonElement row, bool loaded, bool used = false)
 			{
 				var device = Item(row, target);
 				var cell = loaded ? "smallbattery" : "";
 				var capacity = loaded ? 50f : 0f;
-				return Carried(row, target, to, "flashlight", loaded ? 0.375f : 0f, pair[1])
+				var charge = used ? Number(device, "fill") : loaded ? 0.375f : 0f;
+				return (!used || charge is > 0.365f and <= 0.375f) && Carried(row, target, to, "flashlight", charge, pair[1])
 					&& Text(device, "cell") == cell && Number(device, "capacity") == capacity && device.GetProperty("starred").GetBoolean() == loaded
 					&& (!device.GetProperty("local").GetBoolean() || (Text(device, "liveCell") == cell && Number(device, "liveCapacity") == capacity
 						&& device.GetProperty("liveStarred").GetBoolean() == loaded));

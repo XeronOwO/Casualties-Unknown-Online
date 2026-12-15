@@ -35,7 +35,7 @@ internal sealed class RetailInventoryCase : AcceptanceCase
 		context.UseMember(await MemberAsync());
 		await context.WaitForCustodyAsync(token);
 		await VerifyAsync("restored", true, true);
-		Require(new[] { "preview", "condensed", "example" }.All(key => stage[1].GetProperty(key).GetBoolean()),
+		Require(new[] { "preview", "condensed", "example", "chinese" }.All(key => stage[1].GetProperty(key).GetBoolean()),
 			"native recipe preview, pin or example mismatch " + stage[1]);
 
 		async Task<string> MemberAsync() => await context.Session.SingleMemberIdAsync(token) ?? throw new AssertionException("missing guest");

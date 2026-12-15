@@ -201,6 +201,7 @@ docs/backlog/future/krokmp-candidates.md | keep | index | docs/backlog/README.md
 docs/backlog/future/krokmp-compatibility-adapter.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/phase5-tooling-ecosystem.md | keep | index | docs/backlog/README.md
 docs/backlog/future/pvp.md | keep | index | docs/backlog/README.md
+docs/backlog/todo/retail-difficulty-options.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/strict-validation-anti-cheat.md | keep | index | docs/backlog/README.md
 docs/backlog/done/wire-surface-baseline.md | keep | index | docs/backlog/README.md
 docs/backlog/done/a-limb-component-applied-outside-a-world-throws-every-frame.md | keep | index | docs/backlog/README.md

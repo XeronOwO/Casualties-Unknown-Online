@@ -48,6 +48,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Prediction and reconciliation](todo/generic-prediction-runtime.md) — **Medium** — settle local actions against authoritative outcomes.
 - [Member report validation](todo/strict-validation-anti-cheat.md) — **Medium** — check reports against facts available to the host.
 - [Mod developer tools](todo/phase5-tooling-ecosystem.md) — **Medium** — build and test a mod independently of Unity.
+- [Retail difficulty options](todo/retail-difficulty-options.md) — **Medium** — add difficulty switches to native run settings and presets.
 
 ### Future
 

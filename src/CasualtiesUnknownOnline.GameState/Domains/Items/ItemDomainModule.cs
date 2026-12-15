@@ -252,7 +252,8 @@ internal sealed class ItemDomainModule : IDomainModule
 			return refusal;
 		}
 
-		if (item.Value.Location.Kind == ItemLocationKind.Carried && item.Value.Location.Owner != command.Actor)
+		var holder = ItemLocationChain.HolderOf(item.Value, state.FindItem);
+		if (holder != 0 && holder != command.Actor.Value)
 		{
 			return DomainDecision.Reject(RejectionReason.NotAuthorized, $"item {command.InstanceId} is not owned by the dropping actor");
 		}
@@ -270,17 +271,21 @@ internal sealed class ItemDomainModule : IDomainModule
 			return DomainDecision.Reject(RejectionReason.InvalidTransition, "charger slot unavailable or invalid deposit");
 		}
 
-		if (command.NewLocation.Kind == ItemLocationKind.Contained)
+		if (command.NewLocation.Kind == ItemLocationKind.Contained || command.NewLocation.ParentItemId != 0)
 		{
 			var parent = state.FindItem(command.NewLocation.ParentItemId);
-			if (parent is null)
+			if (parent is null && command.NewLocation.Kind == ItemLocationKind.Contained)
 			{
 				return DomainDecision.Reject(RejectionReason.UnknownAggregate, $"container {command.NewLocation.ParentItemId} does not exist");
 			}
 
-			if (parent.Value.Location.Kind == ItemLocationKind.Terminal)
+			if (parent?.Location.Kind == ItemLocationKind.Terminal)
 			{
 				return DomainDecision.Reject(RejectionReason.InvalidTransition, $"terminal container {command.NewLocation.ParentItemId} cannot accept children");
+			}
+			if (parent is { } target && ItemLocationChain.CarriedRootOf(target, state.FindItem) is { } root && root.Location.Owner != command.Actor)
+			{
+				return DomainDecision.Reject(RejectionReason.NotAuthorized, "drop destination belongs to another player");
 			}
 		}
 

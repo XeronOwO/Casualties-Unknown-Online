@@ -57,10 +57,14 @@ for every item mechanic; the mechanic pages cite it.
 
 ## A client's own result is reconciled
 
-A pickup or a drop a client performed is reconciled against the host's table rather than trusted once: the accepted record
-closed the case where a guest's "local pickup/drop result is not reconciled", and the family it belongs to is the one that
-heals a swallowed report by a bounded re-report. The rule is that an action a client believes it completed is confirmed
-against the holder's table, so a lost message does not leave the two views apart.
+The local game handles input immediately. A discrete item action keeps its original operation ID through
+retries. The host answers a repeated commit only to the sender. A refusal names the operation, item and
+kind. A newer local action keeps its place even if its own verdict arrives first. Only a rejected pickup
+can put an item back at its original coordinates, stored on that live item. Payload corrections leave
+the item in place. A new run clears the window. Descent also retires outstanding ground operations.
+
+The host projects carried sets from the accepted roots after registering their children. A child follows
+its current outermost container. An old holder's stamp cannot authorize a move after a handover.
 
 ## A player's own marks on an item
 

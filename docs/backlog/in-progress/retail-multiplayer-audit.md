@@ -54,7 +54,7 @@ comparison establish prefab contents, live ownership or asset-only changes.
   while `timeSinceFinishedGeneration < 5f`. The game owns that calculation.
 - [x] Check standing at the layer boundary and last stand from depth 8 with permanent addiction on the owning client.
 - [x] Compare hot sauce and ice cream by consumed fraction, the cooked flesh handoff and combined tweezers.
-- [ ] Check spent ingredients and ownership for the closed stone fruit recipe, belt storage, material
+- [x] Check spent ingredients and ownership for the closed stone fruit recipe, belt storage, material
   pouch exclusions and rope/canvas ageing across a save.
 
 See the [inventory and generation checks](../../evidence/acceptance/retail-1.1-inventory-and-continue.md)
@@ -94,7 +94,8 @@ It does not demonstrate a naturally generated crystal's identity or loot across 
 - [ ] Review menus, native frames, scaling, focus, mouse gestures, command completion and Chinese text.
   Check screenshots, drafts, scrolling, empty Enter and input after modal dismissal.
 - [ ] Audit ownership across the adapter, kernel and Mod API. Follow the [enemy decisions](../done/enemy-combat-order-policy-kernel.md)
-  with the three [engineering tasks](../README.md#todo). The [difficulty switches](../todo/retail-difficulty-options.md)
+  with [prediction](../done/generic-prediction-runtime.md), [member reports](../done/strict-validation-anti-cheat.md)
+  and [mod tools](../todo/phase5-tooling-ecosystem.md). The [difficulty switches](../todo/retail-difficulty-options.md)
   are a separate run settings task. Keep Together compatibility low priority.
 - [ ] Measure frame costs, allocations, reflection, network traffic and high object counts. Use the
   same workload for before and after readings. Look for avoidable setup and wait costs in acceptance.

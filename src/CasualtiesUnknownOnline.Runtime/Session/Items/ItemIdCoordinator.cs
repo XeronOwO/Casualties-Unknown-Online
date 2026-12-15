@@ -45,6 +45,7 @@ public sealed class ItemIdCoordinator : IDisposable, ISessionReset, ICarriedRegi
 	private readonly ISessionControl _session;
 	private readonly PacketSender _sender;
 	private readonly ItemArbitration _arbitration;
+	private readonly IKernelCheckpointSource _checkpoints;
 	private readonly ITimeSource _time;
 	private readonly ILogger<ItemIdCoordinator> _log;
 	private readonly MemberSnapshotFreshness _freshness;
@@ -84,11 +85,12 @@ public sealed class ItemIdCoordinator : IDisposable, ISessionReset, ICarriedRegi
 	/// has one consumer for it (<c>ItemIdAllocator.SetWatermark</c>, raise-only).</summary>
 	public event Action<ulong>? ItemIdWatermarkReceived;
 
-	public ItemIdCoordinator(ISessionControl session, PacketSender sender, ItemArbitration arbitration, ITimeSource time, ILogger<ItemIdCoordinator> log, MemberSnapshotFreshness freshness)
+	public ItemIdCoordinator(ISessionControl session, PacketSender sender, ItemArbitration arbitration, ITimeSource time, ILogger<ItemIdCoordinator> log, MemberSnapshotFreshness freshness, IKernelCheckpointSource checkpoints)
 	{
 		_session = session;
 		_sender = sender;
 		_arbitration = arbitration;
+		_checkpoints = checkpoints;
 		_time = time;
 		_log = log;
 		_freshness = freshness;
@@ -321,7 +323,12 @@ public sealed class ItemIdCoordinator : IDisposable, ISessionReset, ICarriedRegi
 			_emptyCaptureWarned = false;
 		}
 
-		_sender.Send(_session.HostSteamId, NetMsg.CarriedInventory, new CarriedInventoryMsg { Items = [.. items] });
+		_sender.Send(_session.HostSteamId, NetMsg.CarriedInventory, new CarriedInventoryMsg
+		{
+			Items = [.. items],
+			RunEpoch = _checkpoints.CurrentRunEpoch.Value,
+			LayerIndex = _checkpoints.CurrentLayerIndex ?? 0,
+		});
 	}
 
 	/// <summary>Guest only: open the carried-registration window — the local generation finished, or the host granted the id watermark (the join/reconnect signal: a rejoined guest does not re-run its world generation, so that grant is its only registration edge).</summary>
@@ -368,10 +375,10 @@ public sealed class ItemIdCoordinator : IDisposable, ISessionReset, ICarriedRegi
 			return;
 		}
 
-		_arbitration.RegisterCarried(sender, items);
+		var accepted = _arbitration.RegisterCarried(sender, items);
 		_freshness.NoteChanged(sender);
 		_judgedCarriedSets.Add(sender);
-		CarriedInventoryReceived?.Invoke(sender, items);
+		CarriedInventoryReceived?.Invoke(sender, accepted);
 	}
 
 	/// <inheritdoc />

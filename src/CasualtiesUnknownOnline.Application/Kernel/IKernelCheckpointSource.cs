@@ -18,4 +18,7 @@ public interface IKernelCheckpointSource
 
 	/// <summary>The run identity this side is serving.</summary>
 	RunEpoch CurrentRunEpoch { get; }
+
+	/// <summary>Committed layer, or no baseline while outside a run.</summary>
+	int? CurrentLayerIndex { get; }
 }

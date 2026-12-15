@@ -18,4 +18,10 @@ public sealed class CarriedInventoryMsg
 	/// <summary>The sender's carried items (full state — condition/components/liquids/contents).</summary>
 	[ProtoMember(1)]
 	public List<CharacterItemMsg> Items { get; set; } = [];
+
+	[ProtoMember(2)]
+	public ulong RunEpoch { get; set; }
+
+	[ProtoMember(3)]
+	public int LayerIndex { get; set; }
 }

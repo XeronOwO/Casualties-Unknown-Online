@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -44,9 +43,6 @@ internal sealed class ItemApplication
 		_scene = new RemoteItemSceneOps(session, standing, items, log);
 		_cookReplay = new ItemCookReplayApplier(this, standing, session, log);
 	}
-
-	/// <summary>Pickup origin cache (id → world position) — the rollback target for a refused pickup (the pickup-start hook fills it).</summary>
-	internal readonly Dictionary<ulong, Vector2> PickupOrigins = [];
 
 	internal void BindToSession()
 	{
@@ -239,11 +235,10 @@ internal sealed class ItemApplication
 	/// </summary>
 	private void OnItemRejected(ulong itemId, ItemRejectMsg.Reason reason)
 	{
-		if (reason == ItemRejectMsg.Reason.TrapDropUnaccounted && _items.FindJudgedItem(itemId) is not null)
+		if (reason == ItemRejectMsg.Reason.NoPickup)
 		{
-			return; // A delayed refusal cannot retire a committed item.
+			return;
 		}
-
 		if (reason == ItemRejectMsg.Reason.BlockAlreadyBroken)
 		{
 			// A refused break drop leaves the outstanding break-drop set whatever
@@ -255,6 +250,11 @@ internal sealed class ItemApplication
 			// remote-apply scope below: the scope silences the scene's local-report
 			// hooks, and this touches no scene.
 			_world.BlockReports.ForgetBreakDrop(itemId);
+		}
+		if (reason is ItemRejectMsg.Reason.TrapDropUnaccounted or ItemRejectMsg.Reason.BlockAlreadyBroken
+			&& _items.FindJudgedItem(itemId) is not null)
+		{
+			return;
 		}
 
 		using (CallContext.Enter(CallContext.Origin.RemoteApply))
@@ -294,10 +294,11 @@ internal sealed class ItemApplication
 			item.rb.simulated = true;
 		}
 
-		if (PickupOrigins.TryGetValue(itemId, out var origin))
+		var marker = item.GetComponent<ItemInstanceId>();
+		if (marker != null && marker.Id == itemId && marker.PickupOrigin is { } origin)
 		{
 			item.transform.position = origin;
-			PickupOrigins.Remove(itemId);
+			marker.PickupOrigin = null;
 		}
 	}
 

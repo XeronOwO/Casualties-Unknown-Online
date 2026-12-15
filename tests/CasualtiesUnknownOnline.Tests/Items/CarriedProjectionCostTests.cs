@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Linq;
+using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -23,7 +24,7 @@ public class CarriedProjectionCostTests(ITestOutputHelper output)
 	{
 		var (host, _) = TestNode.CreatePair(1001, 2001, 9001);
 		var kernel = new ItemKernelAuthority(NullLogger<ItemKernelAuthority>.Instance);
-		var table = new ItemArbitration(host.Services.GetRequiredService<ISessionControl>(), kernel, NullLogger<ItemArbitration>.Instance);
+		var table = new ItemArbitration(host.Services.GetRequiredService<ISessionControl>(), kernel, new RefusedItemCreations(), NullLogger<ItemArbitration>.Instance);
 		for (ulong i = 1; i <= 1024; i++)
 		{
 			kernel.ObserveSpawn(1001, i, "stone", 0, 0);

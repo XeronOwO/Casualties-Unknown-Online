@@ -23,6 +23,29 @@ public class CreationBeforeOperationTests
 	private static CharacterItemMsg Item(ulong instanceId = 0, float condition = 1f) =>
 		new() { InstanceId = instanceId, ItemId = "test_item", Condition = condition };
 
+	[Fact]
+	public void RefusedDropsStayAbsentFromTheLedgerAndTheProjectedCarriedTree()
+	{
+		using var w = ItemSimWorld.Create();
+		w.Items.SendItemReject(w.G1.SteamId, 77, ItemRejectMsg.Reason.BlockAlreadyBroken);
+		w.Items.SendItemReject(w.G1.SteamId, 78, ItemRejectMsg.Reason.TrapDropUnaccounted);
+		w.CarriedSet(w.G2, Item(80));
+		w.Driver.Tick(33);
+		w.Spawn(w.G1, 77, Item(77));
+		var bag = Item(42);
+		bag.Contents.AddRange([Item(78), Item(79), Item(80)]);
+		CharacterItemMsg? projected = null;
+		w.Items.CarriedInventoryReceived += (_, items) => projected = Assert.Single(items);
+		w.CarriedSet(w.G1, Item(77), bag, Item(80));
+		w.Driver.Tick(100);
+		Assert.Null(w.KernelRow(77));
+		Assert.Null(w.KernelRow(78));
+		Assert.True(w.TransferredOf(w.G2, 80));
+		Assert.NotNull(projected);
+		Assert.Equal(42UL, projected.InstanceId);
+		Assert.Equal(79UL, Assert.Single(projected.Contents).InstanceId);
+	}
+
 	/// <summary>
 	/// The carried-set statement is the creation claim for what a member carries: once
 	/// this host has judged it, a use report naming an id it never judged is not a

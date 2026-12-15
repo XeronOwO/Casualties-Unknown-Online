@@ -26,7 +26,6 @@ namespace CasualtiesUnknownOnline.GameAdapter.Items;
 internal sealed class PickupSync(
 	IItemControl items,
 	ISessionControl session,
-	ItemApplication application,
 	ItemDropState dropState,
 	ItemIdAllocator ids,
 	OperationTrace trace,
@@ -35,25 +34,23 @@ internal sealed class PickupSync(
 {
 	private readonly IItemControl _items = items;
 	private readonly ISessionControl _session = session;
-	private readonly ItemApplication _application = application;
 	private readonly ItemDropState _dropState = dropState;
 	private readonly ItemIdAllocator _ids = ids;
 	private readonly OperationTrace _trace = trace;
 	private readonly ItemReportCommitter _reports = reports;
 	private readonly ItemSlotSync _slotSync = slotSync;
 
-	/// <summary>The pickup-start position of the last PickUpItem call — still on the ground HERE, the picked-up hook runs after the re-parent. Id-less generation-time items have no PickupOrigins key — this covers them.</summary>
+	/// <summary>Ground position before the native pickup re-parents the item, including items that still need an id.</summary>
 	private (Item Item, Vector2 Pos)? _lastPickupStart;
 
-	internal void OnPickupStart(Item item)
-	{
-		var idComp = item.GetComponent<ItemInstanceId>();
-		if (idComp != null && _application.PickupOrigins.Count < 256) // Unity object — ==; bounded, oldest overwritten
-		{
-			_application.PickupOrigins[idComp.Id] = item.transform.position;
-		}
+	internal void OnPickupStart(Item item) => _lastPickupStart = (item, item.transform.position);
 
-		_lastPickupStart = (item, item.transform.position); // the ground position, before the pickup re-parents the item
+	private void RememberOrigin(Item item, ItemInstanceId marker)
+	{
+		if (_session.Role == SessionRole.Guest && _lastPickupStart is { } start && start.Item == item)
+		{
+			marker.PickupOrigin = start.Pos;
+		}
 	}
 
 	internal void OnPickedUp(Item item)
@@ -124,6 +121,7 @@ internal sealed class PickupSync(
 						_items.SendItemContainerTakeOut(takeOutId.Id, evidence);
 						break;
 					case ContainerArrivalPolicy.Report.Pickup:
+						RememberOrigin(item, takeOutId);
 						_items.SendItemPickedUp(takeOutId.Id, evidence);
 						break;
 				}
@@ -179,6 +177,7 @@ internal sealed class PickupSync(
 					// table; the reconnect restore needs a real slot or the
 					// item would not restore). SlotOf resolves the slot or the
 					// wear limb (worn items encode -(limbIndex + 2)).
+					RememberOrigin(item, idComp);
 					_items.SendItemPickedUp(idComp.Id, ItemStateCodec.CaptureDigest(item, ItemStateCodec.SlotOf(item)));
 					msgs++;
 
@@ -217,6 +216,7 @@ internal sealed class PickupSync(
 						_items.SendItemSpawned(id, ItemStateCodec.CaptureItem(item, -1),
 							new NetVector2(startPos.x, startPos.y), new NetVector2(0f, 0f),
 							item.transform.eulerAngles.z, false, 0f);
+						RememberOrigin(item, item.GetComponent<ItemInstanceId>());
 						_items.SendItemPickedUp(id, ItemStateCodec.CaptureDigest(item, ItemStateCodec.SlotOf(item)));
 						var msgs = 2;
 						if (_session.Role == SessionRole.Host && _session.SessionActive)

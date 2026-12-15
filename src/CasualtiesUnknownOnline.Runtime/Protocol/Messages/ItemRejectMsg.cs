@@ -28,6 +28,9 @@ public sealed class ItemRejectMsg
 		BlockAlreadyBroken = 2,
 
 		TrapDropUnaccounted = 3,
+
+		/// <summary>The operation was refused without a local pickup to undo.</summary>
+		NoPickup = 4,
 	}
 
 	[ProtoMember(1)]

@@ -24,7 +24,6 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 	: IKernelItemFacts, IKernelCommandExecution, IKernelCheckpointSource, IKernelBatchApplication, ISessionReset
 {
 	private readonly ILogger<ItemKernelAuthority> _log = log;
-	private readonly HashSet<OperationId> _appliedOperations = [];
 	private GameStateKernel _kernel = new(new RunEpoch(1));
 
 	/// <summary>The kernel store owns the run epoch; a restored checkpoint re-identifies the run.</summary>
@@ -37,7 +36,6 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 	{
 		_kernel = new GameStateKernel(new RunEpoch(_kernel.RunEpoch.Value + 1));
 		_nextOperation = 1;
-		_appliedOperations.Clear();
 	}
 
 	/// <summary>Raised after any accepted kernel batch commits. The Phase C protocol service broadcasts this to guests.</summary>
@@ -79,7 +77,6 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 		}
 
 		RestoreSequence++;
-		_appliedOperations.Clear();
 		CheckpointRestored?.Invoke(checkpoint);
 		return result;
 	}
@@ -87,7 +84,7 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 	/// <summary>Replay/guest side: apply an already-committed batch idempotently.</summary>
 	public ApplyResult Apply(CommittedBatch batch)
 	{
-		if (_appliedOperations.Contains(batch.OperationId))
+		if (batch.RunEpoch == _runEpoch && batch.GlobalRevision <= _kernel.GlobalRevision)
 		{
 			return ApplyResult.Ok();
 		}
@@ -98,7 +95,6 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 			return result;
 		}
 
-		_appliedOperations.Add(batch.OperationId);
 		BatchApplied?.Invoke(batch);
 		return result;
 	}
@@ -504,6 +500,8 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 	internal RunEpoch CurrentRunEpoch => _runEpoch;
 
 	RunEpoch IKernelCheckpointSource.CurrentRunEpoch => _runEpoch;
+	int? IKernelCheckpointSource.CurrentLayerIndex => QueryRun()?.LayerIndex;
+	public bool TryGetCommitted(OperationId operation, out CommittedBatch batch) => _kernel.TryGetCommitted(operation, out batch);
 
 	internal OperationId NextOperationId() => NextOperation();
 
@@ -516,17 +514,22 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 	/// </summary>
 	public bool TryExecuteCommand(GameCommand command, ulong actor, out CommittedBatch? batch, out Rejection? rejection)
 	{
+		var previous = CurrentGlobalRevision;
 		if (!TryExecute(command, actor, "wire-command", out batch, out rejection))
 		{
 			return false;
 		}
 
-		ExternalBatchCommitted?.Invoke(batch!);
+		if (batch!.GlobalRevision > previous)
+		{
+			ExternalBatchCommitted?.Invoke(batch);
+		}
 		return true;
 	}
 
 	private bool TryExecute(GameCommand command, ulong actor, string label, out CommittedBatch? batch, out Rejection? rejection, Action? beforePublish = null)
 	{
+		var previous = CurrentGlobalRevision;
 		var decision = _kernel.Execute(command, new CommandContext(_runEpoch, new ActorId(actor)));
 		if (!decision.IsAccepted)
 		{
@@ -539,6 +542,10 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 
 		batch = decision.Batch;
 		rejection = null;
+		if (batch!.GlobalRevision <= previous)
+		{
+			return true;
+		}
 		// Complete the host's paired projection before participants act on the result.
 		beforePublish?.Invoke();
 		BatchCommitted?.Invoke(batch!);

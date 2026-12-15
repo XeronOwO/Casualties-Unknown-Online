@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -20,6 +21,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Items;
 public sealed class ItemArbitration(
 	ISessionControl session,
 	ItemKernelAuthority kernelAuthority,
+	RefusedItemCreations refusedCreations,
 	ILogger<ItemArbitration> log) : ISessionReset
 {
 	private readonly ISessionControl _session = session;
@@ -234,51 +236,37 @@ public sealed class ItemArbitration(
 	/// in the world, or has already terminated is a divergence (or a stale
 	/// capture), never a second registration.
 	/// </summary>
-	public void RegisterCarried(ulong guest, IReadOnlyList<CharacterItemMsg> items)
+	public IReadOnlyList<CharacterItemMsg> RegisterCarried(ulong guest, IReadOnlyList<CharacterItemMsg> items)
 	{
 		if (!_transferred.TryGetValue(guest, out var owned))
 		{
 			_transferred[guest] = owned = [];
 		}
 
-		var registered = 0;
-		var known = 0;
-		var refused = 0;
+		var roots = new HashSet<ulong>();
 		foreach (var item in items)
 		{
-			if (item.InstanceId == 0)
+			if (item.InstanceId == 0 || !roots.Add(item.InstanceId) || !TryAdoptCarried(guest, item))
 			{
-				continue; // unbound — nothing to register
-			}
-
-			if (owned.ContainsKey(item.InstanceId))
-			{
-				known++;
-				AdoptCarriedContents(guest, item);
-				continue; // already registered — the host's entry is the arbitrated record
-			}
-
-			if (!TryAdoptCarried(guest, item))
-			{
-				refused++;
 				continue;
 			}
-
-			owned[item.InstanceId] = new WorldItem(item.InstanceId, item, default, default, 0, 0f, false);
-			registered++;
 			AdoptCarriedContents(guest, item);
 		}
 
-		if (registered > 0)
+		// Each adoption may replace the read model. Project once after the last commit.
+		var accepted = new List<CharacterItemMsg>(roots.Count);
+		KernelItemTree? tree = null;
+		foreach (var id in roots)
 		{
-			_log.LogInformation("Registered {Registered}/{Count} carried items of {Guest} in the transfer table ({Known} already registered, {Refused} refused by the kernel).",
-				registered, items.Count, guest, known, refused);
-			return;
+			if (_kernelAuthority.FindItem(id) is not { } row || row.Location != ItemLocation.Carried(new ActorId(guest)))
+			{
+				continue;
+			}
+			var committed = (tree ??= new KernelItemTree(_kernelAuthority.QueryItems())).Project(row);
+			owned[id] = new WorldItem(id, committed, default, default, 0, 0f, false);
+			accepted.Add(committed);
 		}
-
-		// The steady re-report of an unchanged set is the normal case — Debug.
-		_log.LogDebug("Carried registration of {Guest}: nothing new to register ({Count} reported, {Known} already registered, {Refused} refused by the kernel).",
-			guest, items.Count, known, refused);
+		return accepted;
 	}
 
 	/// <summary>
@@ -327,6 +315,10 @@ public sealed class ItemArbitration(
 		var current = _kernelAuthority.FindItem(item.InstanceId);
 		if (current is null)
 		{
+			if (refusedCreations.TryGet(item.InstanceId, out _))
+			{
+				return false;
+			}
 			if (_kernelAuthority.TrySpawnCarried(guest, item.InstanceId, item.ItemId, item, out _, out var rejection))
 			{
 				return true;
@@ -384,7 +376,11 @@ public sealed class ItemArbitration(
 		var adopted = 0;
 		foreach (var child in parent.Contents)
 		{
-			if (child.InstanceId != 0 && _kernelAuthority.FindItem(child.InstanceId) is null)
+			if (child.InstanceId == 0 || refusedCreations.TryGet(child.InstanceId, out _))
+			{
+				continue;
+			}
+			if (_kernelAuthority.FindItem(child.InstanceId) is null)
 			{
 				if (_kernelAuthority.TrySpawn(
 					guest,
@@ -414,7 +410,7 @@ public sealed class ItemArbitration(
 
 	/// <summary>Whether the kernel records this id as the member's own (carried, contained or installed). A world row has no owner and fails.</summary>
 	private bool OwnsRow(ulong guest, ulong itemId) =>
-		_kernelAuthority.FindItem(itemId) is { } row && row.Location.Owner.Value == guest;
+		_kernelAuthority.FindItem(itemId) is { } row && ItemLocationChain.HolderOf(row, _kernelAuthority.FindItem) == guest;
 
 	// ===== Host-only surface =====
 

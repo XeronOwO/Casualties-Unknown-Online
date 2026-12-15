@@ -45,8 +45,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Todo
 
-- [Prediction and reconciliation](todo/generic-prediction-runtime.md) — **Medium** — settle local actions against authoritative outcomes.
-- [Member report validation](todo/strict-validation-anti-cheat.md) — **Medium** — check reports against facts available to the host.
 - [Mod developer tools](todo/phase5-tooling-ecosystem.md) — **Medium** — build and test a mod independently of Unity.
 - [Retail difficulty options](todo/retail-difficulty-options.md) — **Medium** — add difficulty switches to native run settings and presets.
 
@@ -76,6 +74,8 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Done
 
+- [Prediction and reconciliation](done/generic-prediction-runtime.md) **Medium**. Settle exact operations and preserve newer local input.
+- [Member report validation](done/strict-validation-anti-cheat.md) **Medium**. Check the current generation and container ownership.
 - [Filled containers as ingredients](done/filled-container-ingredients.md) **Medium**. Select empty vessels for destructive recipe lines.
 - [Enemy decisions](done/enemy-combat-order-policy-kernel.md) **Medium**. Deterministic host targeting and item contact.
 - [Layer generation and arrival](done/layer-generation-and-arrival.md) **High**. Shared placement, modifiers, late arrival and host floor choices.

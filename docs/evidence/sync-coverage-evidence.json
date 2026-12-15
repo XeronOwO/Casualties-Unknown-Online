@@ -1914,7 +1914,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Items/PickupSync.cs",
 
-      "quote": "_application.PickupOrigins[idComp.Id] = item.transform.position;"
+      "quote": "marker.PickupOrigin = start.Pos;"
 
     },
 
@@ -2058,7 +2058,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/GuestCommandReconciliation.cs",
 
-      "quote": "queue.Add(new PendingCommand(itemId, operationId, command.Kind, frame, runEpoch, _time.NowMs));"
+      "quote": "_byOperation.Add(operationId, pending);"
 
     },
 
@@ -2070,7 +2070,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/GuestCommandReconciliation.cs",
 
-      "quote": "entry.Value.RemoveAll(pending => pending.RunEpoch != runEpoch);"
+      "quote": "if (pending.RunEpoch != runEpoch || (WireCommandAuthorityPolicy.IsLayerBound(pending.Kind) && pending.LayerIndex != layerIndex))"
 
     },
 
@@ -2106,7 +2106,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/GuestCommandReconciliation.cs",
 
-      "quote": "internal void ClearRejected(WireCommandKind kind, ulong itemId)"
+      "quote": "internal bool ClearRejected(WireCommandKind kind, ulong itemId, ulong operationId)"
 
     },
 
@@ -2118,7 +2118,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/GuestCommandReconciliation.cs",
 
-      "quote": "var index = queue.FindLastIndex(pending => pending.Kind == kind);"
+      "quote": "if (!_byOperation.TryGetValue(operationId, out var pending) || pending.ItemId != itemId || pending.Kind != kind)"
 
     },
 
@@ -2202,7 +2202,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Application/Kernel/KernelProtocolService.cs",
 
-      "quote": "_pendingCommands.ClearRejected(refusedKind, itemId);"
+      "quote": "_pendingCommands.ClearRejected(refusedKind, itemId, envelope.Header.OperationId)"
 
     },
 
@@ -2226,7 +2226,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Items/PickupSync.cs",
 
-      "quote": "_items.SendItemSpawned(id, ItemStateCodec.CaptureItem(item, -1), new NetVector2(startPos.x, startPos.y), new NetVector2(0f, 0f), item.transform.eulerAngles.z, false, 0f); _items.SendItemPickedUp(id, ItemStateCodec.CaptureDigest(item, ItemStateCodec.SlotOf(item)));"
+      "quote": "_items.SendItemSpawned(id, ItemStateCodec.CaptureItem(item, -1), new NetVector2(startPos.x, startPos.y), new NetVector2(0f, 0f), item.transform.eulerAngles.z, false, 0f); RememberOrigin(item, item.GetComponent<ItemInstanceId>()); _items.SendItemPickedUp(id, ItemStateCodec.CaptureDigest(item, ItemStateCodec.SlotOf(item)));"
 
     },
 
@@ -2634,7 +2634,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/ItemArbitration.cs",
 
-      "quote": "if (owned.ContainsKey(item.InstanceId))"
+      "quote": "if (_kernelAuthority.FindItem(id) is not { } row || row.Location != ItemLocation.Carried(new ActorId(guest)))"
 
     },
 
@@ -6870,7 +6870,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/ItemKernelAuthority.cs",
 
-      "quote": "if (_appliedOperations.Contains(batch.OperationId))"
+      "quote": "if (batch.RunEpoch == _runEpoch && batch.GlobalRevision <= _kernel.GlobalRevision)"
 
     },
 

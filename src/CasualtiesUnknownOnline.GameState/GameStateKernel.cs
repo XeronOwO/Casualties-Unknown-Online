@@ -26,17 +26,20 @@ public sealed class GameStateKernel(RunEpoch runEpoch) : IGameStateKernel
 
 	public ulong GlobalRevision => _store.GlobalRevision;
 
+	public bool TryGetCommitted(OperationId operation, out CommittedBatch batch) => _store.Operations.TryGet(operation, out batch);
+
 	public Decision Execute(GameCommand command, CommandContext context)
 	{
-		if (_store.Operations.TryGet(command.OperationId, out var original))
-		{
-			return Decision.Accepted(original);
-		}
-
 		if (command.RunEpoch != _store.RunEpoch || context.RunEpoch != _store.RunEpoch)
 		{
 			return Decision.Rejected(Rejection.Of(RejectionReason.WrongEpoch,
 				$"command epoch {command.RunEpoch.Value} does not match kernel epoch {_store.RunEpoch.Value}"));
+		}
+
+		if (_store.Operations.TryGet(command.OperationId, out var original))
+		{
+			return original.Actor == command.Actor ? Decision.Accepted(original)
+				: Decision.Rejected(Rejection.Of(RejectionReason.Conflict, "operation belongs to another actor"));
 		}
 
 		if (command is CompositeGameCommand composite)
@@ -167,14 +170,18 @@ public sealed class GameStateKernel(RunEpoch runEpoch) : IGameStateKernel
 
 	public ApplyResult Apply(CommittedBatch batch)
 	{
-		if (_store.Operations.TryGet(batch.OperationId, out _))
-		{
-			return ApplyResult.Ok();
-		}
-
 		if (batch.RunEpoch != _store.RunEpoch)
 		{
 			return ApplyResult.Failed($"batch epoch {batch.RunEpoch.Value} does not match kernel epoch {_store.RunEpoch.Value}");
+		}
+
+		if (batch.GlobalRevision <= _store.GlobalRevision)
+		{
+			return ApplyResult.Ok();
+		}
+		if (_store.Operations.TryGet(batch.OperationId, out _))
+		{
+			return ApplyResult.Failed("the same operation cannot occupy a later revision");
 		}
 
 		var working = _store.CreateWorkingCopy();

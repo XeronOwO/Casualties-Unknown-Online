@@ -8,6 +8,7 @@ namespace CasualtiesUnknownOnline.Application.Kernel;
 
 /// <summary>Applies host batches in revision order and requests missing revisions.</summary>
 internal sealed class GuestBatchReceiver(
+	IKernelSessionFacts session,
 	IKernelCheckpointSource checkpoints,
 	IKernelBatchApplication batches,
 	IKernelPendingCommands pendingCommands,
@@ -17,6 +18,18 @@ internal sealed class GuestBatchReceiver(
 	private readonly Dictionary<ulong, CommittedBatch> _pendingBatches = [];
 
 	public void Clear() => _pendingBatches.Clear();
+
+	public void OnCheckpointRestored(GameCheckpoint checkpoint)
+	{
+		foreach (var pair in new List<KeyValuePair<ulong, CommittedBatch>>(_pendingBatches))
+		{
+			if (pair.Value.RunEpoch != checkpoint.RunEpoch || pair.Key <= checkpoint.GlobalRevision)
+			{
+				_pendingBatches.Remove(pair.Key);
+			}
+		}
+		Drain();
+	}
 
 	public void Receive(ulong sender, CommittedBatchEnvelope envelope)
 	{
@@ -44,7 +57,10 @@ internal sealed class GuestBatchReceiver(
 		// This guest's own command has been judged (audit row I5): the window closes at
 		// RECEIPT, before the revision guard below, because the host answers a re-report
 		// with the ORIGINAL batch — a revision this side may already hold.
-		pendingCommands.ClearCommitted(batch.OperationId.Value);
+		if (batch.Actor.Value == session.LocalSteamId)
+		{
+			pendingCommands.ClearCommitted(batch.OperationId.Value);
+		}
 
 		var expected = checkpoints.CurrentGlobalRevision + 1;
 		if (batch.GlobalRevision > expected)
@@ -76,6 +92,11 @@ internal sealed class GuestBatchReceiver(
 		log.LogDebug("Applied kernel batch {Operation} revision {Revision} from {Sender}.",
 			batch.OperationId.Value, batch.GlobalRevision, sender);
 
+		Drain();
+	}
+
+	private void Drain()
+	{
 		while (_pendingBatches.TryGetValue(checkpoints.CurrentGlobalRevision + 1, out var next))
 		{
 			_pendingBatches.Remove(checkpoints.CurrentGlobalRevision + 1);

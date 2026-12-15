@@ -38,6 +38,11 @@ namespace CasualtiesUnknownOnline.Application.Kernel;
 /// </summary>
 public static class WireCommandAuthorityPolicy
 {
+	public static bool IsLayerBound(WireCommandKind kind) => kind is
+		WireCommandKind.ItemSpawn or WireCommandKind.ItemPickup or WireCommandKind.ItemDrop or
+		WireCommandKind.ItemContainerTakeOut or WireCommandKind.ItemUpdateState or
+		WireCommandKind.ItemUse or WireCommandKind.ItemContainerSync;
+
 	/// <summary>
 	/// The authority a member's submission of <paramref name="kind"/> declares.
 	/// Throws for a kind that is not a mapped command: an unclassified kind must

@@ -317,6 +317,8 @@ member|BuildingEntityHealthEntryMsg|4|WireEntityPosition|single
 member|BuildingEntityOpenedMsg|1|WireEntityPosition|single
 member|BuildingEntityOpenedMsg|2|WorldGenerationMsg|single
 member|CarriedInventoryMsg|1|CharacterItemMsg|repeated
+member|CarriedInventoryMsg|2|uint64|single
+member|CarriedInventoryMsg|3|int32|single
 member|CeilingTurretShotMsg|1|NetVector2Msg|single
 member|CeilingTurretShotMsg|2|NetVector2Msg|single
 member|CeilingTurretShotMsg|3|NetVector2Msg|single
@@ -1227,6 +1229,7 @@ enum|MedicalOperationUpdateAction|RepairPatch=8
 enum|Reason|UnknownItem=1
 enum|Reason|BlockAlreadyBroken=2
 enum|Reason|TrapDropUnaccounted=3
+enum|Reason|NoPickup=4
 enum|RemoteInventoryIntentKind|DropItem=1
 enum|RemoteInventoryIntentKind|DropWearable=2
 enum|RemoteInventoryIntentKind|TakeOutOfContainer=3

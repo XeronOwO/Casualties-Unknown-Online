@@ -10,6 +10,9 @@ namespace CasualtiesUnknownOnline.Application.Kernel;
 /// </summary>
 public interface IKernelCommandExecution
 {
+	/// <summary>A repeat is answered directly without replaying projections on the host.</summary>
+	bool TryGetCommitted(OperationId operation, out CommittedBatch batch);
+
 	/// <summary>
 	/// Execute a command as the given actor. False with a rejection when the
 	/// kernel refused it; the committed batch is the kernel's own record of what

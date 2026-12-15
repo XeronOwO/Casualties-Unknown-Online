@@ -12,6 +12,7 @@ public interface IKernelBatchApplication
 {
 	/// <summary>Raised for every batch this side commits — the host's broadcast trigger.</summary>
 	event Action<CommittedBatch>? BatchCommitted;
+	event Action<GameCheckpoint>? CheckpointRestored;
 
 	/// <summary>Apply a committed batch to the local replay kernel.</summary>
 	ApplyResult Apply(CommittedBatch batch);

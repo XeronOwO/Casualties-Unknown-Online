@@ -320,10 +320,7 @@ internal sealed class PlayerInventoryPlacement(GameAdapterDomains domains)
 	// keep Unity's deferred OnDestroy from reporting another operation after RemoteApply exits.
 	internal static void DetachCommittedItem(Item item)
 	{
-		foreach (var part in item.GetComponentsInChildren<ItemInstanceId>(true))
-		{
-			part.Id = 0;
-		}
+		ItemInstanceId.ZeroSubtree(item);
 		item.transform.SetParent(null);
 	}
 }

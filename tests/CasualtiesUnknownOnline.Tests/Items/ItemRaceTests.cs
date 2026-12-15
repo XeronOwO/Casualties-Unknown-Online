@@ -273,7 +273,8 @@ public class ItemRaceTests
 			Assert.True(w.HostTable(id), $"seed {seed}: oracle says {id} is in the world, the host table lacks it");
 		}
 
-		var actualRejects = w.Rejects(w.G1).Select(r => r.ItemId).ToList();
+		// Compare every host verdict. Superseded predictions do not raise a second local rollback.
+		var actualRejects = w.CommandRejections(w.G1).Select(r => r.Identity.InstanceId).ToList();
 		actualRejects.Sort();
 		oracleRejects.Sort();
 		Assert.Equal(oracleRejects, actualRejects);

@@ -111,24 +111,84 @@ public class GuestCommandReconciliationTests
 	[Fact]
 	public void RefusalClosesOnlyTheKindItNames()
 	{
-		// The window's own rule, driven directly rather than through a network arrangement:
-		// a refusal answers ONE kind, so it closes the newest entry OF THAT KIND and leaves
-		// every other report outstanding. The reports of one item are not interchangeable —
-		// the item-scoped pop this replaces spent whichever report happened to be newest,
-		// which is how a swallowed pickup's budget could be paid for a refused console write.
 		using var w = ItemSimWorld.Create();
 		var window = Window(w.G1);
 		var epoch = RunEpochOf(w.G1);
 		window.Track(Report(WireCommandKind.ItemPickup, 42), operationId: 1, Frame(), WirePayloadType.ItemPickupCommand, epoch);
 		window.Track(Report(WireCommandKind.ItemDataWrite, 42), operationId: 2, Frame(), WirePayloadType.ItemDataWriteCommand, epoch);
 
-		window.ClearRejected(WireCommandKind.ItemDataWrite, 42);
+		Assert.True(window.ClearRejected(WireCommandKind.ItemDataWrite, 42, 2));
 
 		Assert.Equal([WireCommandKind.ItemPickup], window.PendingKindsFor(42));
 
-		window.ClearRejected(WireCommandKind.ItemDestroy, 42);
+		Assert.False(window.ClearRejected(WireCommandKind.ItemDestroy, 42, 1));
 
 		Assert.Equal([WireCommandKind.ItemPickup], window.PendingKindsFor(42)); // a verdict for a kind this client never queued closes nothing
+	}
+
+	[Fact]
+	public void OlderRefusalNeverReclaimsAnAcceptedOrPendingPrediction()
+	{
+		using var w = ItemSimWorld.Create();
+		var window = Window(w.G1);
+		var epoch = RunEpochOf(w.G1);
+		foreach (var operation in new ulong[] { 17, 4, 10 })
+		{
+			window.Track(Report(WireCommandKind.ItemPickup, 42), operation, Frame(), WirePayloadType.ItemPickupCommand, epoch);
+		}
+		Assert.False(window.ClearRejected(WireCommandKind.ItemPickup, 42, 17));
+		Assert.False(window.ClearRejected(WireCommandKind.ItemPickup, 41, 10));
+		Assert.Equal(10UL, window.PendingPickupOperation(42));
+		window.ClearCommitted(10);
+		Assert.Null(window.PendingPickupOperation(42));
+		Assert.False(window.ClearRejected(WireCommandKind.ItemPickup, 42, 4));
+		Assert.False(window.ClearRejected(WireCommandKind.ItemPickup, 42, 10));
+		Assert.Equal(0, window.PendingCount);
+	}
+
+	[Fact]
+	public void BurstRetainsCreationAndOnlyTheLatestUse()
+	{
+		using var w = ItemSimWorld.Create();
+		var window = Window(w.G1);
+		var epoch = RunEpochOf(w.G1);
+		window.Track(Report(WireCommandKind.ItemSpawn, 42), 1, Frame(), WirePayloadType.ItemSpawnCommand, epoch);
+		for (ulong i = 2; i <= 4096; ++i)
+		{
+			window.Track(Report(WireCommandKind.ItemUse, 42), i, Frame(), WirePayloadType.ItemUseCommand, epoch);
+		}
+		Assert.Equal(2, window.PendingCount);
+		Assert.False(window.ClearRejected(WireCommandKind.ItemUse, 42, 2));
+		Assert.True(window.ClearRejected(WireCommandKind.ItemUse, 42, 4096));
+		for (ulong i = 4097; i <= 8192; ++i)
+		{
+			window.Track(Report(WireCommandKind.ItemPickup, 42), i, Frame(), WirePayloadType.ItemPickupCommand, epoch);
+		}
+		Assert.Equal(GuestCommandReconciliation.MaxPendingPerItem, window.PendingCount);
+		Assert.Equal(WireCommandKind.ItemSpawn, window.PendingKindsFor(42)[0]);
+		Assert.Equal(8192UL, window.PendingPickupOperation(42));
+	}
+
+	[Fact]
+	public void DelayedCreationCannotAppearAfterDescent()
+	{
+		using var w = ItemSimWorld.Create();
+		WorldGenerationReports.CommitRun(w.Host, 1);
+		w.Driver.Tick(100);
+		var kernel = w.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		w.Driver.Network.SetFaults(w.G1.SteamId, w.Host.SteamId, new LinkFaults { DelayMs = 1000 });
+		w.Spawn(w.G1, 42, Item());
+		var carried = Item();
+		carried.InstanceId = 43;
+		w.CarriedSet(w.G1, carried);
+		Assert.Equal(1, Window(w.G1).PendingCount);
+		Assert.True(kernel.TryAdvanceLayer(w.Host.SteamId, kernel.QueryRun()! with { LayerIndex = 2 }, out _, out _));
+		w.Driver.Tick(200);
+		Assert.Equal(0, Window(w.G1).PendingCount);
+		w.Driver.Tick(6000);
+		Assert.Null(kernel.FindItem(42));
+		Assert.Null(kernel.FindItem(43));
+		Assert.Empty(w.Rejects(w.G1));
 	}
 
 	[Fact]
@@ -467,9 +527,14 @@ public class GuestCommandReconciliationTests
 		// The verdict half of the round trip can be lost too: the guest re-reports a
 		// command the host has already committed, and the host's kernel answers the
 		// repeat with the ORIGINAL decision (one operation id, one commit) and
-		// re-broadcasts that same batch.
+		// sends the original result only to the requesting guest.
 		using var w = ItemSimWorld.Create();
 		SpawnWorldItem(w, 42);
+		var committed = 0;
+		var projected = 0;
+		var authority = w.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		authority.BatchCommitted += _ => committed++;
+		authority.ExternalBatchCommitted += _ => projected++;
 		var before = HostRevision(w);
 		var received = new HostKernelFrames(w.Host, w.G1.SteamId);
 		received.Bind();
@@ -495,6 +560,8 @@ public class GuestCommandReconciliationTests
 		HealKernelChannel(w, w.Host, w.G1);
 		w.Driver.TickUntil(() => Window(w.G1).PendingCount == 0, maxMs: 30_000);
 		Assert.Equal(before + 1, HostRevision(w));
+		Assert.Equal(1, committed);
+		Assert.Equal(1, projected);
 	}
 
 	[Fact]

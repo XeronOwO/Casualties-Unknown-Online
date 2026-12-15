@@ -23,6 +23,7 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 	private readonly IKernelSessionFacts _session;
 	private readonly IKernelFrameSender _sender;
 	private readonly IKernelCheckpointSource _checkpointSource;
+	private readonly IKernelCommandExecution _execution;
 	private readonly IKernelBatchApplication _batches;
 	private readonly RefusedItemCreations _refusedCreations;
 	private readonly IKernelPendingCommands _pendingCommands;
@@ -34,6 +35,7 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 	private readonly GuestCheckpointReceiver _checkpointReceiver;
 	private readonly HashSet<ulong> _staleStreamEpochWarned = [];
 	private long _nextMessageId;
+	private long _nextOperation = (uint)Guid.NewGuid().GetHashCode();
 
 	/// <summary>
 	/// The run epoch of the last committed batch this host sent. A change means the
@@ -90,21 +92,24 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 		_session = session;
 		_sender = sender;
 		_checkpointSource = checkpointSource;
+		_execution = execution;
 		_batches = batches;
 		_refusedCreations = refusedCreations;
 		_pendingCommands = pendingCommands;
 		_log = log;
 		_stateStreams = new KernelStateStreamService(session, sender, checkpointSource, payloadType => CreateHeader(payloadType, 0));
 		_checkpointReceiver = new GuestCheckpointReceiver(checkpointSource, batches, log);
-		_batchReceiver = new GuestBatchReceiver(checkpointSource, batches, pendingCommands, SendCommand, log);
+		_batchReceiver = new GuestBatchReceiver(session, checkpointSource, batches, pendingCommands, SendCommand, log);
 		_commandHandler = new KernelProtocolCommandHandler(session, sender, items, execution, checkpointSource, refusedCreations, gateway, itemDataNormalizer, carriedRegistrations, log);
 		_batches.BatchCommitted += BroadcastCommittedBatch;
+		_batches.CheckpointRestored += _batchReceiver.OnCheckpointRestored;
 		_session.SessionEnded += ResetSessionState;
 	}
 
 	public void Dispose()
 	{
 		_batches.BatchCommitted -= BroadcastCommittedBatch;
+		_batches.CheckpointRestored -= _batchReceiver.OnCheckpointRestored;
 		_session.SessionEnded -= ResetSessionState;
 	}
 
@@ -126,6 +131,7 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 
 		if (runChanged)
 		{
+			_rangeRepeats.Clear();
 			// A new run's first batch is the edge where the journal lost the previous run
 			// (PruneJournalToEpoch above). Announce the new run BEFORE the batch to the
 			// peers that are already in the world: they can apply it now, while a peer
@@ -224,8 +230,12 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 			return;
 		}
 
-		var messageId = (ulong)Interlocked.Increment(ref _nextMessageId);
-		var header = CreateHeader(payloadType, EncodeOperationId(_session.LocalSteamId, messageId));
+		if (WireCommandAuthorityPolicy.IsLayerBound(command.Kind))
+		{
+			command.LayerIndex = _checkpointSource.CurrentLayerIndex ?? 0;
+		}
+		var sequence = (ulong)Interlocked.Increment(ref _nextOperation);
+		var header = CreateHeader(payloadType, EncodeOperationId(_session.LocalSteamId, sequence));
 		var frame = new ProtocolFrame
 		{
 			Kind = EnvelopeKind.Command,
@@ -283,7 +293,7 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 		{
 			HandleHostFrame(sender, frame);
 		}
-		else if (_session.IsGuest)
+		else if (_session.IsGuest && sender == _session.HostSteamId)
 		{
 			HandleGuestFrame(sender, frame);
 		}
@@ -314,6 +324,7 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 		_checkpointReceiver.ResetSessionState();
 		_batchReceiver.Clear();
 		_nextMessageId = 0;
+		_rangeRepeats.Clear();
 		_announcedRunEpoch = 0;
 		_staleStreamEpochWarned.Clear();
 		_stateStreams.Reset();
@@ -370,10 +381,16 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 		var itemId = envelope.Command.Identity.InstanceId;
 		var reason = (RejectionReason)envelope.Command.RejectionReason;
 		var refusedKind = envelope.Command.RefusedKind;
-		// The host judged this item's operation and refused it (audit row I5): the
-		// re-report window for the item closes; the refusal itself reaches the item
-		// domain's rollback path below exactly as it always did.
-		_pendingCommands.ClearRejected(refusedKind, itemId);
+		if (envelope.Header.RunEpoch != CurrentRunEpoch)
+		{
+			return;
+		}
+		// Block and trap drops originate outside the kernel command channel.
+		if (envelope.Header.OperationId == 0 ? refusedKind != WireCommandKind.ItemSpawn
+			: !_pendingCommands.ClearRejected(refusedKind, itemId, envelope.Header.OperationId))
+		{
+			return;
+		}
 		_log.LogWarning("Kernel command rejected by host for item {ItemId}: {RefusedKind} refused ({Reason}).",
 			itemId, refusedKind, reason);
 		CommandRejected?.Invoke(refusedKind, itemId, reason);
@@ -434,6 +451,20 @@ public sealed class KernelProtocolService : IKernelProtocolControl, IDisposable
 		if (envelope.Command.Kind == WireCommandKind.RangeRequest)
 		{
 			HandleRangeRequest(sender, envelope.Command);
+			return;
+		}
+
+		if (WireCommandAuthorityPolicy.IsLayerBound(envelope.Command.Kind)
+			&& envelope.Command.LayerIndex != (_checkpointSource.CurrentLayerIndex ?? 0))
+		{
+			return;
+		}
+		if (_execution.TryGetCommitted(new OperationId(envelope.Header.OperationId), out var original))
+		{
+			if (original.Actor.Value == sender)
+			{
+				SendBatchTo(sender, original);
+			}
 			return;
 		}
 

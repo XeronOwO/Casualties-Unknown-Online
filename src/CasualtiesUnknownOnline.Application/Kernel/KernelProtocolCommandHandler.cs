@@ -49,9 +49,16 @@ internal sealed class KernelProtocolCommandHandler(
 
 	public void Handle(ulong sender, CommandEnvelope envelope)
 	{
-		if (KernelWireMapper.ClaimsBatterySocket(envelope.Command.Location))
+		if (envelope.Command.Kind == WireCommandKind.ItemSpawn && TryRefuseRefusedCreation(sender, envelope))
 		{
-			SendCommandRejected(sender, envelope.Command, RejectionReason.NotAuthorized);
+			return;
+		}
+
+		if (KernelWireMapper.ClaimsBatterySocket(envelope.Command.Location)
+			|| (envelope.Command.Kind == WireCommandKind.ItemSpawn
+				&& envelope.Command.Location is not { Kind: WireItemLocationKind.World, ParentItemId: 0, Owner: 0 }))
+		{
+			SendCommandRejected(sender, envelope, RejectionReason.NotAuthorized);
 			return;
 		}
 
@@ -111,7 +118,7 @@ internal sealed class KernelProtocolCommandHandler(
 
 			_log.LogWarning("Kernel command from {Sender} refused: item {ItemId} was never judged, and that member's carried-set statement already was — a use report is not the creation claim for what a member carries, so the member re-states the set instead.",
 				sender, envelope.Command.Identity.InstanceId);
-			SendCommandRejected(sender, envelope.Command, RejectionReason.UnclaimedItem);
+			SendCommandRejected(sender, envelope, RejectionReason.UnclaimedItem);
 			return;
 		}
 
@@ -135,7 +142,7 @@ internal sealed class KernelProtocolCommandHandler(
 
 			_log.LogInformation("Container take-out from {Sender} names item {ItemId}, which this host never judged — the relocation has nothing to move, and the carried-set statement is what claims the item; answering the reason the statement settles.",
 				sender, envelope.Command.Identity.InstanceId);
-			SendCommandRejected(sender, envelope.Command, RejectionReason.UnclaimedItem);
+			SendCommandRejected(sender, envelope, RejectionReason.UnclaimedItem);
 			return;
 		}
 
@@ -156,7 +163,7 @@ internal sealed class KernelProtocolCommandHandler(
 		{
 			if (admission.AnswersSender && admission.Reason is { } reason)
 			{
-				SendCommandRejected(sender, envelope.Command, reason);
+				SendCommandRejected(sender, envelope, reason);
 			}
 
 			return;
@@ -174,7 +181,7 @@ internal sealed class KernelProtocolCommandHandler(
 
 			_log.LogWarning("Kernel command from {Sender} rejected: {Reason} ({Message}).",
 				sender, rejection!.Reason, rejection.Message);
-			SendCommandRejected(sender, envelope.Command, rejection.Reason);
+			SendCommandRejected(sender, envelope, rejection.Reason);
 		}
 	}
 
@@ -203,13 +210,13 @@ internal sealed class KernelProtocolCommandHandler(
 		{
 			_log.LogWarning("Kernel command from {Sender} refused: the creation of item {ItemId} was refused ({Reason}) — answering the precise reason immediately.",
 				sender, itemId, refusal);
-			SendCommandRejected(sender, envelope.Command, refusal);
+			SendCommandRejected(sender, envelope, refusal);
 			return true;
 		}
 
 		_log.LogError("Protocol violation: {Sender} reported {Kind} on item {ItemId} whose creation this host has never judged. Refused at once — a sender must report an item's creation before any operation on it (creation-before-operation).",
 			sender, kind, itemId);
-		SendCommandRejected(sender, envelope.Command, RejectionReason.UnknownAggregate);
+		SendCommandRejected(sender, envelope, RejectionReason.UnknownAggregate);
 		return true;
 	}
 
@@ -232,7 +239,7 @@ internal sealed class KernelProtocolCommandHandler(
 
 		_log.LogWarning("Kernel {Kind} from {Sender} refused: the creation of item {ItemId} was refused ({Reason}) — answering the precise reason immediately.",
 			envelope.Command.Kind, sender, envelope.Command.Identity.InstanceId, refusal);
-		SendCommandRejected(sender, envelope.Command, refusal);
+		SendCommandRejected(sender, envelope, refusal);
 		return true;
 	}
 
@@ -250,9 +257,8 @@ internal sealed class KernelProtocolCommandHandler(
 	/// row because a destroy report may name world content), each child's DESTINATION (the kernel
 	/// writes <c>child.ParentItemId</c> verbatim, so a listed child could otherwise be hung under
 	/// another member's row), and a known child's own HOME (a child the record holds inside another
-	/// member's container is not this sender's to move). The membership test is the family's own —
-	/// <c>Location.Owner.Value == sender</c> — because a nested container is recorded as CONTAINED
-	/// with that owner, never as carried.
+	/// member's container is not this sender's to move). A nested container follows its root
+	/// even when the individual rows still carry the previous holder's stamp.
 	/// </para>
 	///
 	/// <para>
@@ -268,11 +274,11 @@ internal sealed class KernelProtocolCommandHandler(
 	{
 		var parentId = envelope.Command.Identity.InstanceId;
 		var parent = _items.FindItem(parentId);
-		if (parent is not null && parent.Value.Location.Owner.Value != sender)
+		if (parent is not null && ItemLocationChain.HolderOf(parent.Value, _items.FindItem) != sender)
 		{
 			_log.LogWarning("Container sync from {Sender} refused: container {ItemId} is recorded as {Kind} and is not this member's own row — nothing applied, nothing destroyed, nothing relayed.",
 				sender, parentId, parent.Value.Location.Kind);
-			SendCommandRejected(sender, envelope.Command, RejectionReason.UnclaimedItem);
+			SendCommandRejected(sender, envelope, RejectionReason.UnclaimedItem);
 			return true;
 		}
 
@@ -285,15 +291,20 @@ internal sealed class KernelProtocolCommandHandler(
 			}
 
 			var destination = _items.FindItem(child.ParentItemId);
-			if (destination is not null && destination.Value.Location.Owner.Value != sender)
+			if (destination is not null && ItemLocationChain.HolderOf(destination.Value, _items.FindItem) != sender)
 			{
 				_log.LogWarning("Container sync from {Sender} refused: it lists content item {ItemId} under {ParentId}, which this kernel does not record as that member's own row — nothing created, nothing applied, nothing relayed.",
 					sender, childId, child.ParentItemId);
-				SendCommandRejected(sender, envelope.Command, RejectionReason.UnclaimedItem);
+				SendCommandRejected(sender, envelope, RejectionReason.UnclaimedItem);
 				return true;
 			}
 
 			var current = _items.FindItem(childId);
+			if (current is null && _refusedCreations.TryGet(childId, out var reason))
+			{
+				SendCommandRejected(sender, envelope, reason);
+				return true;
+			}
 			if (current is null)
 			{
 				continue; // created by this very report: the statement arm below judges it
@@ -315,7 +326,7 @@ internal sealed class KernelProtocolCommandHandler(
 			{
 				_log.LogWarning("Container sync from {Sender} refused: it lists content item {ItemId}, which this kernel records inside {HomeId} — another member's container, so it is not this sender's to move. Nothing applied, nothing relayed.",
 					sender, childId, current.Value.Location.ParentItemId);
-				SendCommandRejected(sender, envelope.Command, RejectionReason.UnclaimedItem);
+				SendCommandRejected(sender, envelope, RejectionReason.UnclaimedItem);
 				return true;
 			}
 		}
@@ -329,7 +340,7 @@ internal sealed class KernelProtocolCommandHandler(
 		{
 			_log.LogWarning("Container sync from {Sender} refused: container {ItemId} was never judged, and that member's carried-set statement already was — a container report is not the creation claim for what a member carries, so the member re-states the set instead.",
 				sender, parentId);
-			SendCommandRejected(sender, envelope.Command, RejectionReason.UnclaimedItem);
+			SendCommandRejected(sender, envelope, RejectionReason.UnclaimedItem);
 			return true;
 		}
 
@@ -343,7 +354,7 @@ internal sealed class KernelProtocolCommandHandler(
 
 			_log.LogWarning("Container sync from {Sender} refused: content item {ItemId} of container {ParentId} was never judged, and that member's carried-set statement already was — the statement carries a carried container's contents, so the member re-states the set instead.",
 				sender, childId, parentId);
-			SendCommandRejected(sender, envelope.Command, RejectionReason.UnclaimedItem);
+			SendCommandRejected(sender, envelope, RejectionReason.UnclaimedItem);
 			return true;
 		}
 
@@ -400,6 +411,7 @@ internal sealed class KernelProtocolCommandHandler(
 		{
 			_log.LogWarning("Missing carried update for item {ItemId} from {Sender} was rejected: {Reason} ({Message}).",
 				command.Identity.InstanceId, sender, rejection!.Reason, rejection.Message);
+			SendCommandRejected(sender, envelope, rejection.Reason);
 		}
 	}
 
@@ -435,7 +447,7 @@ internal sealed class KernelProtocolCommandHandler(
 		{
 			if (admission.AnswersSender && admission.Reason is { } reason)
 			{
-				SendCommandRejected(sender, envelope.Command, reason);
+				SendCommandRejected(sender, envelope, reason);
 			}
 
 			return;
@@ -450,6 +462,7 @@ internal sealed class KernelProtocolCommandHandler(
 		{
 			_log.LogWarning("Container sync for {ItemId} from {Sender} rejected: {Reason} ({Message}).",
 				parentId, sender, rejection!.Reason, rejection.Message);
+			SendCommandRejected(sender, envelope, rejection.Reason);
 			return;
 		}
 
@@ -470,7 +483,10 @@ internal sealed class KernelProtocolCommandHandler(
 			Identity = new WireItemIdentity { InstanceId = itemId },
 		}, reason);
 
-	private void SendCommandRejected(ulong targetSteamId, WireCommand original, RejectionReason reason)
+	private void SendCommandRejected(ulong targetSteamId, CommandEnvelope envelope, RejectionReason reason) =>
+		SendCommandRejected(targetSteamId, envelope.Command, reason, envelope.Header.OperationId);
+
+	private void SendCommandRejected(ulong targetSteamId, WireCommand original, RejectionReason reason, ulong operationId = 0)
 	{
 		if (!_session.IsHost || !_session.SessionActive || targetSteamId == 0)
 		{
@@ -488,6 +504,7 @@ internal sealed class KernelProtocolCommandHandler(
 					RunEpoch = _checkpointSource.CurrentRunEpoch.Value,
 					SenderId = _session.LocalSteamId,
 					MessageId = 0,
+					OperationId = operationId,
 					PayloadType = WirePayloadType.CommandRejected,
 				},
 				Command = new WireCommand

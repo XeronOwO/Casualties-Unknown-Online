@@ -1,4 +1,3 @@
-using System.Linq;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
@@ -55,7 +54,9 @@ public class CommandAdmissionIntegrationTests
 		w.Drop(w.G2, 42, Item());
 		w.Driver.Tick(33);
 
-		Assert.True(w.Rejects(w.G2).Any(reject => reject.ItemId == 42), "the kernel's drop refusal still reaches the sender");
+		var refused = Assert.Single(w.Rejects(w.G2));
+		Assert.Equal(42UL, refused.ItemId);
+		Assert.Equal(ItemRejectMsg.Reason.NoPickup, refused.Rejection);
 		Assert.Empty(w.Rejects(w.G1));
 		Assert.True(w.TransferredOf(w.G1, 42), "the refused drop leaves the owner's transfer entry alone");
 	}
@@ -95,7 +96,22 @@ public class CommandAdmissionIntegrationTests
 
 		var reject = Assert.Single(w.Rejects(w.G2));
 		Assert.Equal(4242ul, reject.ItemId);
-		Assert.Equal(ItemRejectMsg.Reason.UnknownItem, reject.Rejection);
+		Assert.Equal(ItemRejectMsg.Reason.NoPickup, reject.Rejection);
+	}
+
+	[Fact]
+	public void GroundCreationCannotAssignAnInventoryOrContainer()
+	{
+		using var w = ItemSimWorld.Create();
+		Report(w.G1, new WireCommand
+		{
+			Kind = WireCommandKind.ItemSpawn,
+			Identity = new WireItemIdentity { InstanceId = 42, DefinitionId = "test_item" },
+			Location = new WireItemLocation { Kind = WireItemLocationKind.Carried, Owner = w.G2.SteamId },
+		}, WirePayloadType.ItemSpawnCommand);
+		w.Driver.Tick(33);
+		Assert.Null(w.KernelRow(42));
+		Assert.Equal(ItemRejectMsg.Reason.NoPickup, Assert.Single(w.Rejects(w.G1)).Rejection);
 	}
 
 	[Fact]
@@ -121,7 +137,8 @@ public class CommandAdmissionIntegrationTests
 
 		// The sender is answered (the refusal rides its own kernel envelope), the
 		// refusal is the seam's own named line, and the host's kernel did not move.
-		Assert.Contains(w.Rejects(w.G2), reject => reject.Rejection == ItemRejectMsg.Reason.UnknownItem);
+		Assert.Equal(WireCommandKind.RecordBuildingEntityHealth, Assert.Single(w.CommandRejections(w.G2)).RefusedKind);
+		Assert.Empty(w.Rejects(w.G2));
 		Assert.True(gatewayLog.HasWarning("a host-only fact is authored by the host's own simulation"),
 			"the refusal must be the SEAM's, not a domain verdict that happens to land the same way");
 		Assert.Equal(revisionBefore, KernelRevision(w));

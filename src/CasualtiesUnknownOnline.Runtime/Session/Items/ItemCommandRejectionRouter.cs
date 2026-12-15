@@ -143,19 +143,10 @@ internal sealed class ItemCommandRejectionRouter(
 			return;
 		}
 
-		if (kind == WireCommandKind.ItemUse && reason == RejectionReason.UseNotPermitted)
+		if (kind is WireCommandKind.ItemUse or WireCommandKind.ItemUpdateState
+			&& reason is not (RejectionReason.BlockAlreadyBroken or RejectionReason.TrapDropUnaccounted))
 		{
-			// The use CLAIM itself was refused — the item's own data says no native use
-			// exists, so no client of this game could have performed it. The use already
-			// ran on this side, so the session's recorded state is written back onto the
-			// local object (ItemStateSettlement); the pickup rollback below would drop an
-			// item this client is holding for a report that is not about a pickup.
-			//
-			// Scoped to THIS reason on purpose: the family's other answers keep their own
-			// settlements — a refused creation's tombstone still reaches the drop-rollback
-			// mapping below (the local copy of a drop the host refused must be destroyed),
-			// and an unclaimed item settles by the carried-set statement above.
-			_log.LogInformation("Kernel command for item {ItemId} rejected ({Reason}) — the use claim was refused; the recorded state is settled back onto the local object.", itemId, reason);
+			// A rejected payload write does not invalidate the pickup that placed it in the hand.
 			_settlement.SettleUse(itemId, reason);
 			return;
 		}
@@ -164,7 +155,8 @@ internal sealed class ItemCommandRejectionRouter(
 		{
 			RejectionReason.BlockAlreadyBroken => ItemRejectMsg.Reason.BlockAlreadyBroken,
 			RejectionReason.TrapDropUnaccounted => ItemRejectMsg.Reason.TrapDropUnaccounted,
-			_ => ItemRejectMsg.Reason.UnknownItem,
+			_ when kind is WireCommandKind.ItemPickup or WireCommandKind.ItemContainerTakeOut => ItemRejectMsg.Reason.UnknownItem,
+			_ => ItemRejectMsg.Reason.NoPickup,
 		};
 		_log.LogWarning("Kernel command for item {ItemId} rejected ({Reason}) — surfacing item reject.", itemId, reason);
 		ItemRejected?.Invoke(itemId, mappedReason);

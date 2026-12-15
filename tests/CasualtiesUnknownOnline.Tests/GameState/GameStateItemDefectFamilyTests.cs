@@ -62,6 +62,22 @@ public class GameStateItemDefectFamilyTests
 	}
 
 	[Fact]
+	public void DropUsesTheCurrentHolderOfBothContainers()
+	{
+		var kernel = new GameStateKernel(Epoch);
+		Assert.True(Spawn(kernel, 1, 42, ItemLocation.Carried(G2)).IsAccepted);
+		Assert.True(Spawn(kernel, 2, 43, ItemLocation.Contained(G1, 42)).IsAccepted);
+		Assert.True(Spawn(kernel, 3, 44, ItemLocation.Contained(G1, 43)).IsAccepted);
+		Assert.True(Spawn(kernel, 4, 45, ItemLocation.Carried(G1)).IsAccepted);
+
+		Assert.Equal(RejectionReason.NotAuthorized, Drop(kernel, 5, 44, G1, ItemLocation.World(1, 2), 1).Rejection!.Reason);
+		Assert.Equal(RejectionReason.NotAuthorized, Drop(kernel, 6, 45, G1, ItemLocation.Contained(G1, 43), 1).Rejection!.Reason);
+		Assert.Equal(RejectionReason.NotAuthorized, Drop(kernel, 7, 45, G1, ItemLocation.World(1, 2, 43), 1).Rejection!.Reason);
+		Assert.True(Drop(kernel, 8, 44, G2, ItemLocation.World(1, 2), 1).IsAccepted);
+		Assert.False(Drop(kernel, 8, 45, G1, ItemLocation.World(0, 0), 1).IsAccepted);
+	}
+
+	[Fact]
 	public void DestroyedItem_CheckpointRestore_StillCannotResurrect()
 	{
 		var kernel = new GameStateKernel(Epoch);

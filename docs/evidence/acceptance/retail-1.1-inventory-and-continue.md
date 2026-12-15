@@ -25,6 +25,15 @@ one pinned canvas count of 1/2 and canvas as a rippable example in English. The 
 to 0.99333 after opening a packed fruit. The local 250-minute canvas and rope aged under accelerated
 native decay, while the host rows stayed full for the entire 12 second check. Continue was not reached.
 
+`retail-audit-20261216-pair-al` on `6db1582f2` passed `retail-food`, `retail-inventory` and
+`remote-item-pair` in 164.0 seconds over IP. Warnings were 0/0, 9/4 and 3/2 respectively, with
+zero case errors. The second destroy was absent. Both peers saw the worn pouch accept scrap metal
+and exclude ammunition. The belt accepted the torch. The guest selected a recipe using a fruit in
+a swatch 3 duffel bag. Its icon and tint matched, and the pin and rippable example matched `-ak`.
+Crafting retired the closed fruit, gave its new open item to the guest and left the wrench at
+0.99333334. Continue preserved those IDs, owner, wear and the aged canvas and rope at 0.85 and
+0.75 on both peers. Each log still recorded one stale battery row after reinsertion.
+
 ## Deep layer controls
 
 `retail-audit-20261215-pair-q` and `-r` ran over IP on retail `27388784` with `0b214791a`

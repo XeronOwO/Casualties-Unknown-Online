@@ -42,7 +42,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 ### In progress
 
 - [Retail multiplayer audit](in-progress/retail-multiplayer-audit.md) — **High** — native parity, session reliability and shared-build verification.
-- [Filled containers as ingredients](in-progress/filled-container-ingredients.md) — **Medium** — select empty vessels for destructive recipe lines.
 
 ### Todo
 
@@ -77,6 +76,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Done
 
+- [Filled containers as ingredients](done/filled-container-ingredients.md) **Medium**. Select empty vessels for destructive recipe lines.
 - [Enemy decisions](done/enemy-combat-order-policy-kernel.md) **Medium**. Deterministic host targeting and item contact.
 - [Layer generation and arrival](done/layer-generation-and-arrival.md) **High**. Shared placement, modifiers, late arrival and host floor choices.
 - [Private chat](done/private-chat.md) **Medium**. Only the sender and the named recipient see the line.

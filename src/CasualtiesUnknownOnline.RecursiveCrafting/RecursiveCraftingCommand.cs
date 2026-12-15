@@ -4,6 +4,7 @@ using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.RecursiveCrafting.Core.Crafting;
 using Microsoft.Extensions.Logging;
+using static CasualtiesUnknownOnline.RecursiveCrafting.RecursiveCraftingGate;
 
 namespace CasualtiesUnknownOnline.RecursiveCrafting;
 
@@ -35,23 +36,32 @@ internal static class RecursiveCraftingCommand
 			var skipped = rows.FirstOrDefault(row => row.Recipe is null
 				&& string.Equals(row.ResultItemId, query, StringComparison.OrdinalIgnoreCase));
 			return ConsoleAnswer.Refused(skipped is not null
-				? $"[Recursive] {query}: not modelled — the recipe has {skipped.SkipReason}."
-				: $"[Recursive] {query}: no recipe produces that item ({supported.Count} of {rows.Count} recipes supported).");
+				? Text("unsupported", "Cannot plan the recipe for {0} yet.", query)
+				: Text("unknown", "No recipe produces {0}.", query));
 		}
 
 		var inventory = GameCraftingTable.ReadInventory();
-		var recipes = supported.Where(recipe => !string.Equals(recipe.Id, target.Id, StringComparison.Ordinal)).ToList();
-		var resolution = CraftChainResolver.Resolve(target, recipes, inventory);
+		var resolution = CraftChainResolver.Resolve(target, supported, inventory);
 		RecursiveCraftingGate.Log?.LogInformation(
 			$"[Recursive] resolved {target.Id} against {inventory.Count} held item(s): {CraftChainReport.Describe(target.Id, resolution)}");
-		return ConsoleAnswer.Ok("[Recursive] " + CraftChainReport.Describe(target.ResultItemId, resolution));
+		var name = Label(target.ResultItemId);
+		return ConsoleAnswer.Ok(resolution.Reachability switch
+		{
+			CraftReachability.Now => Text("now", "You can craft {0} now.", name),
+			CraftReachability.ThroughSteps => Text("chain", "Before crafting {0}, make {1} in order.", name, Steps(resolution)),
+			_ => Text("missing", "Cannot craft {0}. Missing {1}.", name, Label(resolution.Blocker ?? "?")),
+		});
 	}
+
+	internal static string Steps(CraftResolution result) => string.Join(", ", result.Steps.Select((step, index) =>
+		$"{index + 1}. {Label(step.RecipeId.Split('#')[0])}" + (step.Times > 1 ? $" x{step.Times}" : "")));
+
+	private static string Label(string id) => Item.GlobalItems?.ContainsKey(id) == true ? Locale.GetItem(id)
+		: Liquids.Registry?.ContainsKey(id) == true ? Locale.GetOther(id) : id;
 
 	private static string DescribeTable(IReadOnlyList<GameRecipeRow> rows, IReadOnlyList<CraftRecipe> supported)
 	{
-		var skipped = rows.Count - supported.Count;
-		var ids = string.Join(", ", supported.Take(24).Select(recipe => recipe.ResultItemId).Distinct(StringComparer.Ordinal));
-		var suffix = supported.Count > 24 ? ", …" : "";
-		return $"[Recursive] {rows.Count} recipes read ({supported.Count} supported, {skipped} not modelled): {ids}{suffix}. Usage: /craftchain <itemId>.";
+		var ids = string.Join(", ", supported.Select(recipe => recipe.ResultItemId).Distinct(StringComparer.Ordinal).Take(5));
+		return Text("table", "{1} of {0} recipes supported. Use /craftchain <itemId>, for example {2}.", rows.Count, supported.Count, ids);
 	}
 }

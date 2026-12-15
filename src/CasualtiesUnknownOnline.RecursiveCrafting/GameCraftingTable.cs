@@ -7,15 +7,11 @@ namespace CasualtiesUnknownOnline.RecursiveCrafting;
 
 /// <summary>
 /// The game-side reader: the game's own recipe table (<c>Recipes.recipes</c>) and the local body's items
-/// (<c>Body.GetAllItemsThorough</c>) into the Core's model. It knows the two ingredient shapes the read of
-/// <c>RecipeItem</c> documents — a specific id and a crafting quality — and it REFUSES to describe what it
-/// cannot: a liquid line, or a line with neither an id nor a quality, skips that recipe with a named reason
-/// instead of being approximated into a chain that would lie.
+/// (<c>Body.GetAllItemsThorough</c>) into the Core's model. Keep each liquid with its vessel.
 /// </summary>
 internal static class GameCraftingTable
 {
-	/// <summary>A recipe with a liquid ingredient line: the model does not carry liquids yet.</summary>
-	internal const string LiquidSkipReason = "a liquid ingredient line (not modelled yet)";
+	internal const string LiquidSkipReason = "a liquid quality or liquid result";
 
 	/// <summary>A recipe whose line has neither an item id nor a crafting quality.</summary>
 	internal const string EmptyLineSkipReason = "an ingredient line with no item id and no crafting quality";
@@ -72,6 +68,11 @@ internal static class GameCraftingTable
 	/// </summary>
 	private static string? ReadLines(Recipe recipe, List<CraftIngredient> lines)
 	{
+		if (recipe.result.isLiquid || recipe.result.dontDrainResultLiquid)
+		{
+			return LiquidSkipReason;
+		}
+
 		if (recipe.items == null || recipe.items.Count == 0)
 		{
 			return EmptyLineSkipReason;
@@ -86,7 +87,12 @@ internal static class GameCraftingTable
 
 			if (line.isLiquid)
 			{
-				return LiquidSkipReason;
+				if (!line.specific || string.IsNullOrEmpty(line.specificId))
+				{
+					return LiquidSkipReason;
+				}
+				lines.Add(CraftIngredient.Liquid(line.specificId, line.minimumCondition));
+				continue;
 			}
 
 			if (line.specific)
@@ -96,7 +102,8 @@ internal static class GameCraftingTable
 					return EmptyLineSkipReason;
 				}
 
-				lines.Add(new CraftIngredient(line.specificId, amount: 1, quality: null, totalCondition: Math.Max(0f, line.minimumCondition)));
+				lines.Add(new CraftIngredient(line.specificId, totalCondition: Math.Max(0f, line.minimumCondition),
+					destroyItem: line.destroyItem, ignoredId: line.ignoredId, noMaxCondition: line.noMaxCondition));
 				continue;
 			}
 
@@ -105,7 +112,8 @@ internal static class GameCraftingTable
 				return EmptyLineSkipReason;
 			}
 
-			lines.Add(CraftIngredient.OfQuality(line.quality.id, Math.Max(0f, line.minimumCondition), amount: 1));
+			lines.Add(new CraftIngredient(null, quality: line.quality.id, totalCondition: Math.Max(0f, line.minimumCondition),
+				destroyItem: line.destroyItem, qualityAmount: line.quality.amount, ignoredId: line.ignoredId, noMaxCondition: line.noMaxCondition));
 		}
 
 		return null;
@@ -127,18 +135,28 @@ internal static class GameCraftingTable
 
 		foreach (var item in body.GetAllItemsThorough())
 		{
-			if (item == null || item.favourited)
+			if (item == null || item.favourited || (item.container != null && item.container.itemCount > 0))
 			{
 				continue;
 			}
 
-			var tags = item.Stats?.qualities == null
-				? []
-				: item.Stats.qualities
-					.Where(quality => quality != null && !string.IsNullOrEmpty(quality.id))
-					.Select(quality => quality.id)
-					.ToArray();
-			stacks.Add(new CraftStack(item.id, amount: 1, condition: item.condition, tags));
+			var stats = item.Stats;
+			Dictionary<string, float>? strengths = null;
+			if (stats?.qualities is { Count: > 0 } qualities)
+			{
+				strengths = [with(StringComparer.Ordinal)];
+				foreach (var quality in qualities)
+				{
+					if (quality != null && !string.IsNullOrEmpty(quality.id))
+					{
+						strengths[quality.id] = quality.amount;
+					}
+				}
+			}
+			var liquids = item.TryGetComponent<WaterContainerItem>(out var water) && water.stack.Count > 0
+				? water.stack.ToDictionary(part => part.liquidId, part => part.amount, StringComparer.Ordinal) : null;
+			stacks.Add(new CraftStack(item.id, 1, item.condition, strengths?.Keys.ToArray() ?? [],
+				item.battery != null && item.battery.hasBattery, liquids, strengths, stats?.destroyAtZeroCondition == true));
 		}
 
 		return stacks;

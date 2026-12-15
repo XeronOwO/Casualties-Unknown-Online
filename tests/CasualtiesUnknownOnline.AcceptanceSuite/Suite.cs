@@ -1677,6 +1677,7 @@ internal static class CaseRegistry
 		// materials, a lock the run has not picked yet, and the boot log's own capability account. They
 		// sit right after the restart so a single pass still finds that state.
 		new CraftingCase(),
+		new CraftingVesselCase(),
 		new LockpickCase(),
 		// `capability-report` is not a row: the adapter's report is a boot log, and its text, verdict and refusal
 		// rule are covered by `AdapterCapabilityReportTests` in the unit suite. A case that reads our own log with no

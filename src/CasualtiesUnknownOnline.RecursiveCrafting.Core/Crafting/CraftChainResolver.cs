@@ -47,17 +47,20 @@ public static class CraftChainResolver
 			throw new ArgumentNullException(nameof(inventory));
 		}
 
-		var byResult = recipes
-			.Where(recipe => !string.Equals(recipe.Id, target.Id, StringComparison.Ordinal))
+		return ResolveIndexed(target, Index(recipes), inventory);
+	}
+
+	public static Dictionary<string, CraftRecipe[]> Index(IEnumerable<CraftRecipe> recipes) =>
+		recipes
 			.GroupBy(recipe => recipe.ResultItemId, StringComparer.Ordinal)
 			.ToDictionary(
 				group => group.Key,
 				group => group.OrderBy(recipe => recipe.Id, StringComparer.Ordinal).ToArray(),
 				StringComparer.Ordinal);
 
-		var attempt = new Attempt(
-			[.. inventory.Select(stack => new HeldItem(stack.ItemId, stack.Amount, stack.Condition, [.. stack.Qualities]))],
-			[]);
+	public static CraftResolution ResolveIndexed(CraftRecipe target, Dictionary<string, CraftRecipe[]> byResult, IReadOnlyCollection<CraftStack> inventory)
+	{
+		var attempt = new Attempt([.. inventory.Select(stack => new HeldItem(stack))], []);
 		var path = new List<string> { target.Id };
 		var blocker = TrySatisfyAll(target.Ingredients, depth: 0, path, byResult, attempt);
 		if (blocker is not null)
@@ -100,6 +103,11 @@ public static class CraftChainResolver
 		Dictionary<string, CraftRecipe[]> byResult,
 		Attempt attempt)
 	{
+		if (ingredient.LiquidId is { } liquid)
+		{
+			return attempt.Held.Any(item => item.Drain(liquid, ingredient.TotalCondition)) ? null : liquid;
+		}
+
 		var blockerName = ingredient.ItemId ?? ingredient.Quality ?? "?";
 		while (true)
 		{
@@ -108,12 +116,16 @@ public static class CraftChainResolver
 				return null;
 			}
 
-			if (depth >= MaximumDepth || ingredient.ItemId is null || !byResult.TryGetValue(ingredient.ItemId, out var candidates))
+			if (depth >= MaximumDepth || ingredient.ItemId is null || ingredient.NoMaxCondition || ingredient.ItemId == ingredient.IgnoredId
+				|| (!ingredient.DestroyItem && ingredient.TotalCondition > 1f)
+				|| !byResult.TryGetValue(ingredient.ItemId, out var candidates))
 			{
 				return blockerName;
 			}
 
-			if (!TryCraftOne(candidates, depth, path, byResult, attempt))
+			var before = attempt.Held.Where(item => item.Id == ingredient.ItemId && item.Matches(ingredient)).Sum(item => item.Amount);
+			if (!TryCraftOne(candidates, depth, path, byResult, attempt)
+				|| attempt.Held.Where(item => item.Id == ingredient.ItemId && item.Matches(ingredient)).Sum(item => item.Amount) <= before)
 			{
 				return blockerName;
 			}
@@ -142,7 +154,7 @@ public static class CraftChainResolver
 				continue;
 			}
 
-			trial.Held.Add(new HeldItem(candidate.ResultItemId, candidate.ResultAmount, 1f, []));
+			trial.Held.Add(new HeldItem(new CraftStack(candidate.ResultItemId, candidate.ResultAmount, 1f)));
 			trial.Steps.Add(new CraftStep(candidate.Id, 1));
 			attempt.ReplaceWith(trial);
 			return true;
@@ -155,13 +167,23 @@ public static class CraftChainResolver
 	private static bool TryConsume(List<HeldItem> held, CraftIngredient ingredient)
 	{
 		var matches = held
-			.Where(stack => ingredient.ItemId is null || string.Equals(stack.Id, ingredient.ItemId, StringComparison.Ordinal))
-			.Where(stack => ingredient.Quality is null || stack.Qualities.Contains(ingredient.Quality, StringComparer.Ordinal))
+			.Where(stack => stack.Matches(ingredient))
 			.OrderByDescending(stack => stack.Condition)
 			// Deterministic across stacks of equal condition: by id, then the tag list's own first tag.
 			.ThenBy(stack => stack.Id, StringComparer.Ordinal)
-			.ThenBy(stack => stack.Qualities.Length > 0 ? stack.Qualities[0] : string.Empty, StringComparer.Ordinal)
+			.ThenBy(stack => stack.Source.Qualities.FirstOrDefault(), StringComparer.Ordinal)
 			.ToList();
+
+		if (!ingredient.DestroyItem)
+		{
+			var tool = matches.FirstOrDefault(stack => stack.Condition >= ingredient.TotalCondition);
+			if (tool is null)
+			{
+				return false;
+			}
+			tool.Use(ingredient);
+			return true;
+		}
 
 		var plan = new List<(HeldItem Stack, int Take)>();
 		var units = 0;
@@ -200,17 +222,52 @@ public static class CraftChainResolver
 	}
 
 	/// <summary>One mutable held stack; the public model is immutable, this is the resolver's working copy.</summary>
-	private sealed class HeldItem(string id, int amount, float condition, string[] qualities)
+	private sealed class HeldItem(CraftStack source)
 	{
-		internal string Id { get; } = id;
+		internal CraftStack Source { get; } = source;
+		internal string Id => Source.ItemId;
+		internal int Amount { get; set; } = source.Amount;
+		internal float Condition { get; private set; } = source.Condition;
+		private Dictionary<string, float>? _remaining;
 
-		internal int Amount { get; set; } = amount;
+		internal bool Matches(CraftIngredient line)
+		{
+			if (line.DestroyItem && (Source.HasBattery || Source.Liquids is { Count: > 0 })
+				|| line.NoMaxCondition && Condition >= 0.991f || Source.DestroyAtZero && Condition <= 0f
+				|| Id == line.IgnoredId || line.ItemId != null && Id != line.ItemId)
+			{
+				return false;
+			}
+			return line.Quality == null || (Source.QualityAmounts is { } strengths
+				? strengths.TryGetValue(line.Quality, out var strength) && strength >= line.QualityAmount
+				: Source.Qualities.Contains(line.Quality, StringComparer.Ordinal));
+		}
 
-		internal float Condition { get; } = condition;
+		internal void Use(CraftIngredient line)
+		{
+			var wear = line.Quality != null && Source.QualityAmounts != null && Source.QualityAmounts[line.Quality] > 0
+				? line.QualityAmount / Source.QualityAmounts[line.Quality] : line.TotalCondition;
+			Condition = Math.Max(0f, Condition - wear);
+		}
 
-		internal string[] Qualities { get; } = qualities;
+		internal bool Drain(string id, float volume)
+		{
+			var current = _remaining ?? Source.Liquids;
+			if (current == null || !current.TryGetValue(id, out var available) || available < volume)
+			{
+				return false;
+			}
+			_remaining ??= new Dictionary<string, float>(current, StringComparer.Ordinal);
+			_remaining[id] = available - volume < 0.5f ? 0 : available - volume;
+			return true;
+		}
 
-		internal HeldItem Copy() => new(Id, Amount, Condition, [.. Qualities]);
+		internal HeldItem Copy() => new(Source)
+		{
+			Amount = Amount,
+			Condition = Condition,
+			_remaining = _remaining == null ? null : new Dictionary<string, float>(_remaining, StringComparer.Ordinal),
+		};
 	}
 
 	/// <summary>One attempt's working state: what is held and the steps taken so far.</summary>

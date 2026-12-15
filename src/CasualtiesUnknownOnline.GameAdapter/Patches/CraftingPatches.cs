@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using HarmonyLib;
 
@@ -16,34 +19,53 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// </summary>
 internal static class CraftingPatches
 {
+	[HarmonyPatch(typeof(RecipeItem), nameof(RecipeItem.GetMatchingItem))]
+	internal static class IngredientMatchPatch
+	{
+		// Both native recipe scans share this exclusion test. Keep the list untouched:
+		// this same item may supply liquid to the next line of the same recipe.
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var contains = AccessTools.Method(typeof(List<Item>), nameof(List<Item>.Contains));
+			var exclude = AccessTools.Method(typeof(IngredientMatchPatch), nameof(Excluded));
+			var sites = 0;
+			foreach (var instruction in instructions)
+			{
+				if (instruction.Calls(contains))
+				{
+					sites++;
+					instruction.opcode = OpCodes.Ldarg_0;
+					instruction.operand = null;
+					yield return instruction;
+					yield return new CodeInstruction(OpCodes.Call, exclude);
+					continue;
+				}
+				yield return instruction;
+			}
+			if (sites != 1)
+			{
+				throw new InvalidOperationException($"Expected one native ingredient exclusion check, found {sites}.");
+			}
+		}
+
+		private static bool Excluded(List<Item> exclusions, Item item, RecipeItem line) =>
+			exclusions.Contains(item) || CraftingContentsGuard.ShouldExclude(line, item);
+	}
+
+	[HarmonyPatch(typeof(RecipeItem), nameof(RecipeItem.DoesUseItemType))]
+	internal static class IngredientFilterPatch
+	{
+		private static void Postfix(RecipeItem __instance, Item item, ref bool __result) => __result = __result && !CraftingContentsGuard.ShouldExclude(__instance, item);
+	}
+
 	[HarmonyPatch(typeof(Recipe), "TryMake")]
 	internal static class RecipeTryMakePatch
 	{
-		private static bool Prefix(Recipe __instance, out object? __state)
-		{
+		private static void Prefix(Recipe __instance, out object? __state) =>
 			__state = PatchBridge.Impl?.OnCraftBegin(__instance);
-			if (__state is CraftingSync.CraftRefusal)
-			{
-				// The content guard refused the craft — skip the native consume
-				// path and keep the same "not enough/valid materials" feedback.
-				if (PlayerCamera.main != null) // Unity object — ==
-				{
-					PlayerCamera.main.PlayUISound(PlayerCamera.UISoundType.Deny, 1f);
-				}
-
-				return false;
-			}
-
-			return true;
-		}
 
 		private static void Postfix(object? __state)
 		{
-			if (__state is CraftingSync.CraftRefusal)
-			{
-				return; // refused — no terminal state, no inventory-diff re-report
-			}
-
 			PatchBridge.Impl?.OnCraftEnd(__state);
 			// The craft changed the inventory (products consumed/created) — the
 			// character snapshot baseline must re-report. PickUpItem does NOT

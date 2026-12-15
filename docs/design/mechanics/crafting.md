@@ -14,6 +14,14 @@ materials from the crafting body's items and hands the product over.
 
 ## Rules and states
 
+- An ingredient that destroys a solid object skips any candidate holding liquid, a battery or other
+  items. `RecipeItem.GetMatchingItem` continues in native order through carried, nested and nearby
+  items. The list, selected recipe and pin use the same matches. A filled vessel still supplies
+  its liquid or serves as a retained tool. The item filter checks each ingredient separately.
+- The recursive panel and `/craftchain` plan from unfavourited carried items. A named liquid needs
+  enough volume in one vessel. Each branch spends its own copy of the liquid and tool condition.
+  Liquid qualities and liquid outputs still use only native crafting. Each recipe variant has its
+  own panel result, even when several rows make the same item.
 - A craft report RETIRES the materials it consumed. The accepted reading is that "every viewer applied the report's four
   `[CarriedSync] removed …` lines, the host apply line and the third peer's relay line sit in the same window, and **zero**
   `[CharSync] divergence` appears in any of the three 6 s windows" — a material the report consumed is gone from every
@@ -60,6 +68,5 @@ Accepted: `../../backlog/done/craft-carried-fact-retirement.md` (the batch readi
 
 ## Gaps
 
-- The craft surface's own layout and its recipe list are the game's own UI and are not recorded here yet.
 - In two live clients, craft with a material pouch that accepts only part of the output. Check the bag and
   the remaining slots after reconnect. `CraftSyncSimulationTests` covers the host and guest inventory reports.

@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.Abstractions;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.RecursiveCrafting;
@@ -13,5 +14,18 @@ internal static class RecursiveCraftingGate
 {
 	internal static ILogger? Log { get; private set; }
 
-	internal static void Bind(ILogger log) => Log = log;
+	private static IModLocalisation? _language;
+
+	internal static void Bind(IModContext context)
+	{
+		Log = context.Logger;
+		_language = context.Localisation;
+	}
+
+	internal static string Text(string name, string fallback, params object?[] args)
+	{
+		var key = "cuo.recursivecrafting." + name;
+		var text = _language?.Format(key, args);
+		return string.IsNullOrEmpty(text) || text == key ? string.Format(fallback, args) : text!;
+	}
 }

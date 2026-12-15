@@ -8,7 +8,8 @@ namespace CasualtiesUnknownOnline.RecursiveCrafting.Core.Crafting;
 /// a line that asks for one unit at condition 1, because what the line consumes is their remaining condition,
 /// not their count.
 /// </summary>
-public sealed class CraftIngredient(string? itemId, int amount = 1, string? quality = null, float totalCondition = 1f)
+public sealed class CraftIngredient(string? itemId, int amount = 1, string? quality = null, float totalCondition = 1f,
+	bool destroyItem = true, string? liquidId = null, float qualityAmount = 0f, string? ignoredId = null, bool noMaxCondition = false)
 {
 	/// <summary>The game's item id a SPECIFIC line asks for; null for a tag line.</summary>
 	public string? ItemId { get; } = itemId;
@@ -21,6 +22,15 @@ public sealed class CraftIngredient(string? itemId, int amount = 1, string? qual
 
 	/// <summary>The summed remaining condition the consumed units must still carry.</summary>
 	public float TotalCondition { get; } = totalCondition;
+
+	public bool DestroyItem { get; } = destroyItem;
+	public string? LiquidId { get; } = liquidId;
+	public float QualityAmount { get; } = qualityAmount;
+	public string? IgnoredId { get; } = ignoredId;
+	public bool NoMaxCondition { get; } = noMaxCondition;
+
+	/// <summary>One vessel must supply the whole volume.</summary>
+	public static CraftIngredient Liquid(string id, float volume) => new(null, totalCondition: volume, destroyItem: false, liquidId: id);
 
 	/// <summary>A fresh specific line: one unit at full condition.</summary>
 	public static CraftIngredient Fresh(string itemId) => new(itemId);

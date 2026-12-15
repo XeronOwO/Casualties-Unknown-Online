@@ -12,7 +12,7 @@ namespace CasualtiesUnknownOnline.RecursiveCrafting;
 /// </summary>
 [CuoMod("cuo.recursivecrafting", "Recursive Crafting", "0.1.0", NetworkMode = NetworkMode.ClientOnly,
 	Permissions = ModPermission.RegisterLocalCommand,
-	NativeBinding = "Recipe.fullName + Recipe.description getters",
+	NativeBinding = "PlayerCamera.RefreshRecipeList, Recipe.fullName and Recipe.description",
 	Description = "Marks a recipe reachable through other crafts in the game's own recipe panel, with the steps "
 		+ "in its tooltip, and answers /craftchain on the local console with the full chain or the reason.")]
 public sealed class RecursiveCraftingMod : ICuoMod
@@ -20,7 +20,7 @@ public sealed class RecursiveCraftingMod : ICuoMod
 	/// <inheritdoc />
 	public void Bind(IModContext context)
 	{
-		RecursiveCraftingGate.Bind(context.Logger);
+		RecursiveCraftingGate.Bind(context);
 		if (CraftingPanelInstaller.Ensure())
 		{
 			context.Logger.LogInformation("[Recursive] recipe-panel third state installed (name marker + tooltip steps).");
@@ -28,7 +28,14 @@ public sealed class RecursiveCraftingMod : ICuoMod
 		context.Localisation.RegisterCatalog("zh", """
 			{
 			  "cuo.recursivecrafting.cmd.craftchain.desc": "查看物品的合成步骤，或了解无法合成的原因。",
-			  "cuo.recursivecrafting.cmd.craftchain.usage": "/craftchain [物品 ID]"
+			  "cuo.recursivecrafting.cmd.craftchain.usage": "/craftchain [物品 ID]",
+			  "cuo.recursivecrafting.steps": "依次合成 {0}",
+			  "cuo.recursivecrafting.table": "共 {0} 条配方，可推算 {1} 条。输入 /craftchain <物品 ID> 查询，例如 {2}。",
+			  "cuo.recursivecrafting.unsupported": "暂时无法推算 {0} 的配方。",
+			  "cuo.recursivecrafting.unknown": "没有能合成 {0} 的配方。",
+			  "cuo.recursivecrafting.now": "现有材料可以直接合成{0}。",
+			  "cuo.recursivecrafting.chain": "合成{0}前，请先依次合成 {1}。",
+			  "cuo.recursivecrafting.missing": "无法合成{0}，还缺少{1}。"
 			}
 			""");
 		if (context.ConsoleCommands.Register(new ConsoleCommandDefinition(

@@ -1,4 +1,3 @@
-using CasualtiesUnknownOnline.RecursiveCrafting.Core.Crafting;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.RecursiveCrafting;
@@ -11,6 +10,13 @@ namespace CasualtiesUnknownOnline.RecursiveCrafting;
 /// </summary>
 internal static class CraftingPanelPatches
 {
+	[HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.RefreshRecipeList))]
+	internal static class RecipeListPatch
+	{
+		private static void Prefix() => CraftingPanelState.BeginRefresh();
+		private static void Finalizer() => CraftingPanelState.EndRefresh();
+	}
+
 	/// <summary>The row text: <c>PlayerCamera.RefreshRecipeList</c> writes <c>recipe.fullName</c> into it.</summary>
 	[HarmonyPatch(typeof(Recipe), "get_fullName")]
 	internal static class RecipeFullNamePatch
@@ -35,13 +41,13 @@ internal static class CraftingPanelPatches
 				return;
 			}
 
-			var steps = CraftChainReport.DescribeSteps(resolution);
+			var steps = RecursiveCraftingCommand.Steps(resolution);
 			if (steps.Length == 0)
 			{
 				return;
 			}
 
-			__result = (__result ?? string.Empty) + "\n\n" + CraftingPanelState.TooltipLead + steps;
+			__result = (__result ?? string.Empty) + "\n\n" + RecursiveCraftingGate.Text("steps", "Craft in this order: {0}", steps);
 		}
 	}
 }

@@ -31,6 +31,72 @@ public class CraftChainResolverTests
 	private static CraftResolution Resolve(CraftRecipe target, IEnumerable<CraftRecipe> recipes, params CraftStack[] inventory) =>
 		CraftChainResolver.Resolve(target, recipes.ToList(), inventory.ToList());
 
+	private static CraftStack Canteen(float amount) => new("canteen", 1, 1f, ["metal"], false,
+		new Dictionary<string, float> { ["biochem"] = amount });
+
+	[Fact]
+	public void SyringeUsesTheEmptyVesselAndDrainsOnlyTheFilledOne()
+	{
+		var syringe = Recipe("syringe", "syringe", Line("canteen", condition: 0), CraftIngredient.Liquid("biochem", 10));
+		var filled = Canteen(30);
+		var empty = Held("canteen", condition: 0);
+		Assert.Equal("canteen", Resolve(syringe, [], filled).Blocker);
+		Assert.Equal(CraftReachability.Now, Resolve(syringe, [], filled, empty).Reachability);
+		Assert.Equal(CraftReachability.Now, Resolve(syringe, [], empty, filled).Reachability);
+		Assert.Equal(30, filled.Liquids!["biochem"]);
+	}
+
+	[Fact]
+	public void DestructiveQualitiesAndConditionSumsCannotSpendContents()
+	{
+		var target = Recipe("panel", "panel", Tag("metal", 1));
+		var powered = new CraftStack("light", 1, 1f, ["metal"], true, null);
+		Assert.Equal("metal", Resolve(target, [], powered, Canteen(1), Held("plate", 1, 0.5f, "metal")).Blocker);
+		var sub = Recipe("cut", "strip", Line("canteen"));
+		Assert.Equal("strip", Resolve(Recipe("target", "result", Line("strip")), [sub], Canteen(1)).Blocker);
+	}
+
+	[Fact]
+	public void DrainingAnIngredientCannotAlsoReserveItsVesselForDestruction()
+	{
+		var target = Recipe("kit", "kit", CraftIngredient.Liquid("biochem", 10), Line("canteen", condition: 0));
+		Assert.Equal("canteen", Resolve(target, [], Canteen(10)).Blocker);
+	}
+
+	[Fact]
+	public void LiquidIsNeitherPooledAcrossVesselsNorSpentTwiceAcrossSteps()
+	{
+		var drain = CraftIngredient.Liquid("biochem", 10);
+		var sub = Recipe("step", "part", drain);
+		var target = Recipe("kit", "kit", Line("part"), drain);
+		Assert.Equal("biochem", Resolve(sub, [], Canteen(6), Canteen(6)).Blocker);
+		Assert.Equal("biochem", Resolve(target, [sub], Canteen(19)).Blocker);
+		Assert.Equal(CraftReachability.ThroughSteps, Resolve(target, [sub], Canteen(20)).Reachability);
+	}
+
+	[Fact]
+	public void AFailedBranchCannotDepleteTheFollowingAlternative()
+	{
+		var drain = CraftIngredient.Liquid("biochem", 10);
+		var target = Recipe("kit", "kit", drain, Line("part"));
+		var a = Recipe("a", "part", drain, Line("unavailable"));
+		var b = Recipe("b", "part", drain);
+		Assert.Equal("b", Assert.Single(Resolve(target, [a, b], Canteen(20)).Steps).RecipeId);
+	}
+
+	[Fact]
+	public void ReusableToolsRetainTheirContentsAndSpendCondition()
+	{
+		var tool = new CraftIngredient("canteen", totalCondition: 0.5f, destroyItem: false);
+		var target = Recipe("kit", "kit", tool, tool, CraftIngredient.Liquid("biochem", 1));
+		Assert.Equal(CraftReachability.Now, Resolve(target, [], Canteen(20)).Reachability);
+		Assert.Equal("canteen", Resolve(Recipe("kit", "kit", tool, tool, tool), [], Canteen(20)).Blocker);
+		var hammer = new CraftIngredient(null, quality: "hammering", totalCondition: 0, destroyItem: false, qualityAmount: 1);
+		var fruit = Recipe("open", "stonefruitopen", hammer);
+		var weak = new CraftStack("tool", 1, 1, ["hammering"], false, null, new Dictionary<string, float> { ["hammering"] = 0.5f });
+		Assert.Equal("hammering", Resolve(fruit, [], weak).Blocker);
+	}
+
 	[Fact]
 	public void EveryIngredientHeld_IsCraftableNow()
 	{

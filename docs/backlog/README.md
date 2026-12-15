@@ -42,6 +42,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 ### In progress
 
 - [Retail multiplayer audit](in-progress/retail-multiplayer-audit.md) — **High** — native parity, session reliability and shared-build verification.
+- [Filled containers as ingredients](in-progress/filled-container-ingredients.md) — **Medium** — select empty vessels for destructive recipe lines.
 
 ### Todo
 
@@ -49,7 +50,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Member report validation](todo/strict-validation-anti-cheat.md) — **Medium** — check reports against facts available to the host.
 - [Mod developer tools](todo/phase5-tooling-ecosystem.md) — **Medium** — build and test a mod independently of Unity.
 - [Retail difficulty options](todo/retail-difficulty-options.md) — **Medium** — add difficulty switches to native run settings and presets.
-- [Filled containers as crafting ingredients](todo/filled-container-ingredients.md) — **Medium** — skip filled vessels when a recipe consumes the vessel itself.
 
 ### Future
 

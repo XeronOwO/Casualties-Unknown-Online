@@ -127,6 +127,14 @@ The save and restore matched `166/668783D2761A8691`. A separate two-Continue tes
 item ID and owner. Host/member warnings were 24/8, 8/3, 7/2 and 10/2 for layer 9, run settings,
 Continue and repeated re-entry. No rejected player updates or case errors.
 
+`retail-audit-20261216-pair-ab` ran `e56833e1b` on retail `27388784` over IP. The two challenge
+items kept their original, distinct identities in both kernels and each owner's hand or slots at
+start, layer 9 and Continue. Each owner kept one permanent effect with tolerance 40. All five
+items per player fit the restore without appending any. The member's last stand reached the host
+at 300 seconds with no host roll. Both `starting-supplies` and `retail-layer-9` passed with 0/0
+and 9/5 host/member warnings and no errors. A transient missing carried projection was logged
+while the member rejoined. The final inventory check found no extra grant.
+
 ### Native presentation and data
 
 - [ ] Check native crafting container names and swatches, pinned duplicates, rippable examples and

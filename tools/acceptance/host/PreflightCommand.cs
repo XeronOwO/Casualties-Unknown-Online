@@ -202,15 +202,19 @@ internal static class PreflightCommand
 			sandboxProblems.Add("sandbox-guest-root does not resolve");
 		}
 
-		var services = new[] { "SbieSvc", "SbieDrv" }.Count(name => ServiceExists(name));
-		if (services < 2)
+		var service = ClientLauncher.ServiceState("SbieSvc");
+		if (service != "RUNNING")
 		{
-			sandboxProblems.Add($"SbieSvc and SbieDrv: found {services} of the 2 services");
+			sandboxProblems.Add($"SbieSvc is {(service.Length == 0 ? "unavailable" : service)}, a boxed client needs it running");
+		}
+		if (!ServiceExists("SbieDrv"))
+		{
+			sandboxProblems.Add("SbieDrv is unavailable");
 		}
 
 		results.Add(sandboxProblems.Count > 0
 			? new Row("sandboxie", "missing", string.Join("; ", sandboxProblems))
-			: new Row("sandboxie", "present", $"program ({sandboxSource}), guest sandbox root, SbieSvc and SbieDrv resolve"));
+			: new Row("sandboxie", "present", $"program ({sandboxSource}), guest sandbox root and SbieDrv resolve, SbieSvc running"));
 
 		// sandbox-alt (advisory)
 		var altRoot = facts.Optional(string.Empty, "sandbox-alt-root");

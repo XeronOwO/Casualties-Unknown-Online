@@ -799,7 +799,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		}
 	}
 
-	private static string ServiceState(string name)
+	internal static string ServiceState(string name)
 	{
 		try
 		{
@@ -814,9 +814,13 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 				return string.Empty;
 			}
 
-			var output = process.StandardOutput.ReadToEnd();
-			process.WaitForExit(5000);
-			var match = Regex.Match(output, "STATE\\s*:\\s*\\d+\\s+([A-Z]+)", RegexOptions.IgnoreCase);
+			var output = process.StandardOutput.ReadToEndAsync();
+			if (!process.WaitForExit(5000))
+			{
+				process.Kill();
+				return string.Empty;
+			}
+			var match = Regex.Match(output.GetAwaiter().GetResult(), "STATE\\s*:\\s*\\d+\\s+([A-Z]+)", RegexOptions.IgnoreCase);
 			return match.Success ? match.Groups[1].Value.ToUpperInvariant() : string.Empty;
 		}
 		catch (Exception)
@@ -871,10 +875,15 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 				return ids;
 			}
 
-			var output = process.StandardOutput.ReadToEnd();
-			process.StandardError.ReadToEnd();
-			process.WaitForExit(10000);
-			foreach (var line in output.Split('\n'))
+			var output = process.StandardOutput.ReadToEndAsync();
+			var error = process.StandardError.ReadToEndAsync();
+			if (!process.WaitForExit(10000))
+			{
+				process.Kill();
+				throw new TimeoutException("Timed out listing sandbox processes.");
+			}
+			_ = error.GetAwaiter().GetResult();
+			foreach (var line in output.GetAwaiter().GetResult().Split('\n'))
 			{
 				var trimmed = line.Trim();
 				if (int.TryParse(trimmed, out var id) && id != 0)
@@ -911,6 +920,11 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 	private HashSet<int> BoxedGameProcessIds()
 	{
 		var pids = new HashSet<int>();
+		// A desktop-only launch still enumerates boxes to disambiguate image paths.
+		if (ServiceState("SbieSvc") != "RUNNING")
+		{
+			return pids;
+		}
 		// Every box on this machine, not only this group's: a boxed host reports the same real image path as the desktop
 		// one, so a second group's host looked like this group's own and got adopted, then the run died with
 		// -532462766 (measured 2026-11-26 23:00, two groups started side by side).

@@ -418,7 +418,7 @@ internal sealed class GameAdapterDomains
 			DrillPodRepair,
 			ScrapEater,
 			BatteryCharger,
-			new CrystalContactSync(world, session, trapState, itemKernel),
+			new FirstContactSync(world, session, trapState, itemKernel, characterData, Renderer),
 			EntitySpawnSync,
 			loggerFactory.CreateLogger<EntityEventSync>());
 		var restoredWorldFactSink = new GameRestoredWorldFactSink(

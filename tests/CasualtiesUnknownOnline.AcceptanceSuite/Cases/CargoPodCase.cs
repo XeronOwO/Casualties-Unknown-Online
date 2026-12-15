@@ -132,7 +132,7 @@ internal sealed class CargoPodCase : AcceptanceCase
 
 		bool Implanted(JsonElement? row) => HeartBody(row, body) && HasCargo(row) && !Flag(row, "heart") && !Flag(row, "movementLocked")
 			&& Number(row, "skin") <= 40 && Number(row, "pain") >= 25;
-		var implanted = await WaitAsync(() => Heart(context, member, "read", body, token), Implanted, token, seconds: 15).ConfigureAwait(false);
+		var implanted = await WaitAsync(() => Heart(context, member, "read", body, token), Implanted, token).ConfigureAwait(false);
 		context.Read(label + " native cargo and implantation wounds", implanted);
 		Require(Implanted(implanted), label + " did not finish its own implantation with native wounds: " + implanted);
 	}

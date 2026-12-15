@@ -34,7 +34,6 @@ internal static class TrapStateProfiles
 		EntityEventKind.LifepodHeatChanged => TrapPhase.Triggered,
 		EntityEventKind.LifepodShowerActivated => TrapPhase.Triggered,
 		EntityEventKind.BioTerminalUnlocked => TrapPhase.Triggered,
-		EntityEventKind.MedStationHealed => TrapPhase.Triggered,
 		EntityEventKind.CrystalMetamorphicTriggered => TrapPhase.Triggered,
 		EntityEventKind.CrystalEMPActivated => TrapPhase.Triggered,
 		EntityEventKind.CrystalMimicTriggered => TrapPhase.Triggered,

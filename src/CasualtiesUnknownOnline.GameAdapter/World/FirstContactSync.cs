@@ -1,16 +1,21 @@
+using System.Collections;
+using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
+using HarmonyLib;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
 /// <summary>Only the winning contact can heal a body or select a swap partner. Restore has no body effects.</summary>
-internal sealed class CrystalContactSync(IWorldControl world, ISessionControl session, TrapStateRegistry state, ItemKernelAuthority kernel)
+internal sealed class FirstContactSync(IWorldControl world, ISessionControl session, TrapStateRegistry state, ItemKernelAuthority kernel,
+	ICharacterDataControl characters, RemotePlayerRenderer renderer)
 {
 	private bool Ready => session.SessionActive && session.LocalInWorld && HarmonyTraverse.HasLiveWorld
 		&& WorldGeneration.world.worldExists && !HarmonyTraverse.IsRegenerating();
@@ -52,7 +57,7 @@ internal sealed class CrystalContactSync(IWorldControl world, ISessionControl se
 	internal void Receive(ulong sender, EntityEventMsg msg)
 	{
 		if (!Ready || session.Role != SessionRole.Host || !session.TryGetMember(sender, out var peer) || !peer.Handshaken || !peer.InWorld
-			|| !EntityEventProfiles.ValidCrystalContact(msg) || world.CurrentGeneration is not { } current
+			|| !EntityEventProfiles.ValidFirstContact(msg) || world.CurrentGeneration is not { } current
 			|| WorldReportGeneration.Relate(new WorldReportGeneration(current.RunEpoch, current.LayerIndex), msg.Generation) != WorldGenerationRelation.Current)
 		{
 			return;
@@ -63,18 +68,27 @@ internal sealed class CrystalContactSync(IWorldControl world, ISessionControl se
 	private void Commit(ulong actor, EntityEventKind kind, Vector2 mount)
 	{
 		var address = EntityPosition.FromPlacement(mount.x, mount.y);
-		var effect = kind == EntityEventKind.CrystalHealingUsed ? "CrystalHealing" : "CrystalShy";
 		if (state.AlreadyConsumed(kind, address))
 		{
 			return;
 		}
+		if (kind == EntityEventKind.MedStationHealed)
+		{
+			var station = FindStation(mount);
+			if (station != null && !Traverse.Create(station).Field("didHeal").GetValue<bool>())
+			{
+				state.TryUseContact(actor, kind, address, null);
+			}
+			return;
+		}
+		var effect = kind == EntityEventKind.CrystalHealingUsed ? "CrystalHealing" : "CrystalShy";
 		var crystal = CrystalStateActions.Find(mount, effect);
 		if (crystal == null || CrystalEffectAccess.IsActivated(crystal, effect))
 		{
 			return;
 		}
 		var exchange = kind == EntityEventKind.CrystalShySwapped ? SelectExchange(crystal) : null;
-		state.TryUseCrystal(actor, kind, address, exchange);
+		state.TryUseContact(actor, kind, address, exchange);
 	}
 
 	private static CrystalExchange? SelectExchange(CrystalBehaviour crystal)
@@ -99,17 +113,102 @@ internal sealed class CrystalContactSync(IWorldControl world, ISessionControl se
 		foreach (var entry in batch.Events)
 		{
 			if (entry is TrapConsumedEvent { Position.Placement: { } point } fact
-				&& EntityEventProfiles.IsCrystalContact((EntityEventKind)fact.Kind) && Ready)
+				&& EntityEventProfiles.IsFirstContact((EntityEventKind)fact.Kind) && Ready)
 			{
 				using var scope = CallContext.Enter(CallContext.Origin.RemoteApply);
+				if (fact.Kind == (int)EntityEventKind.MedStationHealed)
+				{
+					Treat(new Vector2(point.X, point.Y), batch.Actor.Value);
+					continue;
+				}
 				ApplyContact((EntityEventKind)fact.Kind, new Vector2(point.X, point.Y), fact.Exchange,
 					live: true, recipient: batch.Actor.Value == session.LocalSteamId);
 			}
 		}
 	}
 
-	internal static bool Restore(EntityEventMsg msg) =>
-		ApplyContact(msg.Kind, new Vector2(msg.Position.X, msg.Position.Y), msg.Exchange, live: false, recipient: false);
+	internal static bool Restore(EntityEventMsg msg)
+	{
+		var point = new Vector2(msg.Position.X, msg.Position.Y);
+		if (msg.Kind == EntityEventKind.MedStationHealed)
+		{
+			var station = FindStation(point);
+			return station != null && TrapStateActions.ApplyMedStation(station, false) != TrapActionOutcome.NotApplicable;
+		}
+		return ApplyContact(msg.Kind, point, msg.Exchange, live: false, recipient: false);
+	}
+
+	private static MedStationScript? FindStation(Vector2 point)
+	{
+		foreach (var station in Object.FindObjectsByType<MedStationScript>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+		{
+			if (station.TryGetComponent<BuildingEntity>(out var building) && building.health > 0f
+				&& GeneratedBuildingMount.PositionOf(building).Equals(point))
+			{
+				return station;
+			}
+		}
+		return null;
+	}
+
+	private void Treat(Vector2 point, ulong actor)
+	{
+		var station = FindStation(point);
+		if (station == null || TrapStateActions.ApplyMedStation(station, true) != TrapActionOutcome.Applied || PlayerCamera.main == null)
+		{
+			return;
+		}
+		if (actor == session.LocalSteamId)
+		{
+			var body = PlayerCamera.main.body;
+			if (body != null)
+			{
+				station.StartCoroutine("HealBody", body);
+			}
+		}
+		else if (world.CurrentGeneration is { } generation && session.TryGetMember(actor, out var peer))
+		{
+			// A distant station may be culled on the host. Its player's treatment still runs.
+			PlayerCamera.main.StartCoroutine(ObserveTreatment(station, actor, peer, generation));
+		}
+	}
+
+	private IEnumerator ObserveTreatment(MedStationScript station, ulong actor, MemberPresenceTable.MemberPresence peer, WorldGenerationMsg generation)
+	{
+		var line = station.GetComponent<LineRenderer>();
+		var elapsed = 0f;
+		try
+		{
+			while (station != null && Ready && session.TryGetMember(actor, out var current) && ReferenceEquals(current, peer)
+				&& peer.Handshaken && peer.InWorld && world.CurrentGeneration is { } now
+				&& generation.RunEpoch == now.RunEpoch && generation.LayerIndex == now.LayerIndex)
+			{
+				if (elapsed >= 3f)
+				{
+					if (session.Role == SessionRole.Host)
+					{
+						characters.CompleteStationHealing(actor);
+					}
+					yield break;
+				}
+				if (line != null && renderer.TryGetRemoteBody(actor, out var target) && target != null && target.limbs is { Length: > 1 })
+				{
+					line.enabled = true;
+					line.SetPosition(0, station.transform.position);
+					line.SetPosition(1, target.limbs[1].transform.position);
+				}
+				elapsed += Time.deltaTime;
+				yield return null;
+			}
+		}
+		finally
+		{
+			if (line != null)
+			{
+				line.enabled = false;
+			}
+		}
+	}
 
 	private static bool ApplyContact(EntityEventKind kind, Vector2 point, CrystalExchange? exchange, bool live, bool recipient)
 	{

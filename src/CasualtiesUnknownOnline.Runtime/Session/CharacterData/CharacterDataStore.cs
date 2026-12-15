@@ -241,6 +241,15 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 
 	public CharacterDataMsg? GetSavedCharacter(ulong steamId) => _archive.Find(steamId);
 
+	void ICharacterDataControl.CompleteStationHealing(ulong steamId)
+	{
+		if (_session.Role == SessionRole.Host && steamId != _session.LocalSteamId && _archive.Find(steamId) is { } data)
+		{
+			ContinuousVitals.ApplyStationHealing(data);
+			_freshness.NoteChanged(steamId);
+		}
+	}
+
 	/// <summary>Host: present members whose stored snapshot is older than the next report would make it (see the interface).</summary>
 	public int StaleMemberSnapshots
 	{
@@ -266,10 +275,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 
 	private void OnKernelCheckpointRestored(GameCheckpoint checkpoint) => _archive.ReestablishAdoptions();
 
-	/// <summary>
-	/// The host knows a member's snapshot is stale at commit time. Wait for the next report
-	/// to capture bags or native healing, and apply the values a report cannot write here.
-	/// </summary>
+	// Apply host-owned vitals now and wait for the next owner report to refresh bags and native healing.
 	private void OnBatchCommitted(CommittedBatch batch)
 	{
 		if (_session.Role != SessionRole.Host)

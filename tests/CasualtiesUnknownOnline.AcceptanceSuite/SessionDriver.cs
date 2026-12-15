@@ -182,7 +182,7 @@ internal sealed class SessionDriver(Options options)
 	public long WorldStartLogOffset { get; private set; }
 
 	/// <summary>Starts the run on the host's existing IP session and waits for the host's world.</summary>
-	public async Task<string> StartHostRunAsync(CancellationToken cancellationToken, string preset = "paradise", string enableSetting = "")
+	public async Task<string> StartHostRunAsync(CancellationToken cancellationToken, string preset = "paradise", string enableSetting = "", bool guaranteeTrader = false)
 	{
 		WorldStartLogOffset = await LogOffsetAsync(_options.HostUrl, cancellationToken).ConfigureAwait(false);
 		JsonElement? selection;
@@ -194,6 +194,7 @@ internal sealed class SessionDriver(Options options)
 			{
 				["preset"] = preset,
 				["enable"] = enableSetting,
+				["traders"] = guaranteeTrader ? "1" : "0",
 			}, cancellationToken).ConfigureAwait(false);
 		}
 		while (selection is { } waiting && StringValue(waiting, "error") == "pre-run-menu-not-ready"
@@ -254,7 +255,7 @@ internal sealed class SessionDriver(Options options)
 	/// `.acceptance/poison-1`). The member leaves its session first, which is what makes its next join a first entry; the
 	/// host leaves the world it holds and starts a new one, so the archive is not what the row reads.
 	/// </remarks>
-	public async Task<string> StartFreshRunAsync(CancellationToken cancellationToken, string preset = "paradise", string enableSetting = "")
+	public async Task<string> StartFreshRunAsync(CancellationToken cancellationToken, string preset = "paradise", string enableSetting = "", bool guaranteeTrader = false)
 	{
 		await LeaveMemberSessionAndWorldAsync(cancellationToken).ConfigureAwait(false);
 		var host = await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
@@ -269,7 +270,7 @@ internal sealed class SessionDriver(Options options)
 
 		var hosting = await EnsureHostSessionAsync(cancellationToken).ConfigureAwait(false);
 		var paired = await JoinMemberSessionAsync(cancellationToken).ConfigureAwait(false);
-		var started = await StartHostRunAsync(cancellationToken, preset, enableSetting).ConfigureAwait(false);
+		var started = await StartHostRunAsync(cancellationToken, preset, enableSetting, guaranteeTrader).ConfigureAwait(false);
 		var joined = await WaitMemberWorldAsync(paired, cancellationToken).ConfigureAwait(false);
 		await WaitUntilAsync(_options.HostUrl, state => IsTrue(state, "inWorld") && !IsTrue(state, "gateWaiting"),
 			TimeSpan.FromSeconds(30), cancellationToken).ConfigureAwait(false);

@@ -236,7 +236,7 @@ Continue restored the two persistent effects silently and left the kinetic coold
 No case errors occurred. All four processes exited and the protected data matched.
 
 That guest started at full blood. With an injured character the host retained 70 instead of
-73 after accepting a heal and receiving a stale report. `CrystalContactTests` now checks the
+73 after accepting a heal and receiving a stale report. `FirstContactTests` now checks the
 host's blood and bleed values, the winning guest and a second touch. The native owner still
 reports the other body fields. The live case samples the member's limb and both blood readings.
 

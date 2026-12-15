@@ -27,7 +27,7 @@ public class EntityEventSimulationCheckpointTests
 
 		w.HostChannel.ReportTrapConsumed(EntityEventKind.BioTerminalUnlocked, 30f, 40f, extra: 25);
 		clock.Advance(2_000);
-		w.HostChannel.ReportTrapConsumed(EntityEventKind.MedStationHealed, 30f, 40f, extra: 7);
+		w.HostChannel.ReportTrapConsumed(EntityEventKind.LifepodShowerActivated, 30f, 40f, extra: 7);
 		clock.Advance(1_000);
 		w.HostChannel.ReportTrapConsumed(EntityEventKind.BioTerminalUnlocked, 30.5f, 40.5f, extra: 50);
 		w.SendCheckpoint(w.G1);
@@ -37,9 +37,9 @@ public class EntityEventSimulationCheckpointTests
 		var terminal = Assert.Single(snapshot, row => row.Kind == EntityEventKind.BioTerminalUnlocked);
 		Assert.Equal(25, terminal.Extra);
 		Assert.Equal(3f, terminal.ElapsedSeconds);
-		var station = Assert.Single(snapshot, row => row.Kind == EntityEventKind.MedStationHealed);
-		Assert.Equal(7, station.Extra);
-		Assert.Equal(1f, station.ElapsedSeconds);
+		var shower = Assert.Single(snapshot, row => row.Kind == EntityEventKind.LifepodShowerActivated);
+		Assert.Equal(7, shower.Extra);
+		Assert.Equal(1f, shower.ElapsedSeconds);
 		Assert.Equal(2, w.G1Replays.Value);
 	}
 

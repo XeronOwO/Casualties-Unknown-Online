@@ -81,6 +81,10 @@ public sealed class OnlineUiInputBlockingPinTests
 			"the command console owns the input while it is open, so a launcher click must not open the window behind it — the blocker that used to swallow that click is gone by design");
 
 	[Fact]
+	public void ChatAndNativeControlsDoNotDrawOverOneAnother() =>
+		Assert.True(SeparatesChatAndControls(Plugin("OnlineUiOverlay.cs")));
+
+	[Fact]
 	public void ThePointerFactsDieWithTheSurface() =>
 		Assert.True(
 			RetractsThePointerFacts(Adapter("OnlineUiSurfaceHost.cs")),
@@ -88,6 +92,8 @@ public sealed class OnlineUiInputBlockingPinTests
 
 	public static TheoryData<string, string, string, string, string> Mutations => new()
 	{
+		{ nameof(ChatAndNativeControlsDoNotDrawOverOneAnother), "plugin/OnlineUiOverlay.cs", "_contextMenu.Close();", "", "the player menu remains clickable beneath chat" },
+		{ nameof(ChatAndNativeControlsDoNotDrawOverOneAnother), "plugin/OnlineUiOverlay.cs", "if (!IsWindowVisible)", "if (true)", "fading chat covers the window" },
 		{ nameof(TheGuardNeverBlocksCuosOwnSurface), "adapter-root/OnlineMenuInputGuard.cs", "&& !OnlineUiSurfaceMarker.IsInside(canvas);", "&& true;", "a guard that blocks CUO's own canvas again" },
 		{ nameof(TheGuardNeverBlocksCuosOwnSurface), "adapter-root/OnlineMenuInputGuard.cs", "private int CreateRaycastBlockers()\n\t{\n\t\tvar created = 0;\n\t\tforeach (var canvas in Object.FindObjectsOfType<Canvas>())\n\t\t{\n\t\t\tif (!IsBlockable(canvas))", "private int CreateRaycastBlockers()\n\t{\n\t\tvar created = 0;\n\t\tforeach (var canvas in Object.FindObjectsOfType<Canvas>())\n\t\t{\n\t\t\tif (canvas == null)", "the sweep that stops asking the ownership rule" },
 		{ nameof(TheGuardNeverBlocksCuosOwnSurface), "adapter-root/OnlineMenuInputGuard.cs", "|| OnlineUiSurfaceMarker.IsInside(button)", "|| false", "a modal sweep that disables a control CUO's own surface put there" },
@@ -135,6 +141,7 @@ public sealed class OnlineUiInputBlockingPinTests
 		nameof(TheRetiredRectangleApiIsGoneFromTheSource) => source => NoScopedRectangleApi([source]),
 		nameof(BothWorldInputPathsAskTheCensus) => broken => BothPathsAskTheCensus(broken, Plugin("OnlineUiPlayerContextMenu.cs")),
 		nameof(TheConsoleKeepsTheLauncherFromOpeningASecondSurface) => TheConsoleOwnsTheInput,
+		nameof(ChatAndNativeControlsDoNotDrawOverOneAnother) => SeparatesChatAndControls,
 		nameof(ThePointerFactsDieWithTheSurface) => RetractsThePointerFacts,
 		_ => throw new InvalidOperationException($"no matcher is registered for the pin `{pin}`"),
 	};
@@ -259,6 +266,14 @@ public sealed class OnlineUiInputBlockingPinTests
 		return refusal >= 0
 			&& toggle > refusal
 			&& body.Contains("_log.LogInformation(", StringComparison.Ordinal);
+	}
+
+	private static bool SeparatesChatAndControls(string source)
+	{
+		var open = Flatten(ExtractMember(source, "internal void OpenCommandConsole("));
+		var draw = Flatten(ExtractMember(source, "internal void Draw("));
+		return open.Contains("_window.State.Visible = false; _quickPanel.Close(); _contextMenu.Close(); _commandOverlay.Open(plainChat);", StringComparison.Ordinal)
+			&& draw.Contains("if (!IsWindowVisible) { _commandOverlay.Draw(ctx); }", StringComparison.Ordinal);
 	}
 
 	/// <summary>

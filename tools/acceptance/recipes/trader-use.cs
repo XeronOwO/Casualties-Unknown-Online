@@ -2,7 +2,7 @@
 // args: mode=s
 // serves: the trader row's entry — opening the trade screen through the same call the game's own interact
 //         path ends in (TraderScript.OnUse), on the nearest trader that stocks something
-// returns: ok, menuOpen, menuBefore, name, x, y, distance, itemCount, cheapestIndex, cheapestPrice, valueGiven, detail
+// returns: ok, count, menuOpen, menuBefore, name, x, y, distance, itemCount, cheapestIndex, cheapestPrice, valueGiven, detail
 //
 // The interact key is a pointer path: the game routes it through HandleDragging -> the object under the
 // cursor -> the object's own use call, and this row measured that path failing at a trader standing three
@@ -12,6 +12,10 @@
 ((System.Func<string>)(() => {
 	var inv = System.Globalization.CultureInfo.InvariantCulture;
 	var mode = {{s:mode}};
+	if (mode == "census") {
+		var count = UnityEngine.Object.FindObjectsOfType<TraderScript>(true).Length;
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, count });
+	}
 	var body = PlayerCamera.main != null ? PlayerCamera.main.body : null;
 	if (body == null) { return "{\"ok\":false,\"error\":\"no-local-body\"}"; }
 	var all = UnityEngine.Object.FindObjectsOfType(typeof(TraderScript));

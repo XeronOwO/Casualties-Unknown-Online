@@ -10,6 +10,9 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 /// </summary>
 internal sealed class TraderCase : AcceptanceCase
 {
+	public override Task PrepareWorldAsync(CaseContext context, CancellationToken cancellationToken) =>
+		LayerStaging.EnsureTraderAsync(context, cancellationToken);
+
 	public override string Name => "trader";
 
 	/// <summary>The purchase lands in the buyer's own body through the game's auto-pickup, container or hand slot.</summary>

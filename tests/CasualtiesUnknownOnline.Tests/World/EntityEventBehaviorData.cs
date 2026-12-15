@@ -67,7 +67,6 @@ internal static class EntityEventBehaviorData
 		EntityEventKind.LifepodHeatChanged,
 		EntityEventKind.LifepodShowerActivated,
 		EntityEventKind.BioTerminalUnlocked,
-		EntityEventKind.MedStationHealed,
 	];
 
 	/// <summary>The three domain shards — a partition of the archive.</summary>

@@ -59,7 +59,7 @@ public sealed class TrapActionClassificationTests
 	[Theory]
 	[InlineData(false, 0)]
 	[InlineData(true, 1)]
-	public void MedStation_AlwaysRestoresSpentAppearance_OnlyLiveTriggerSoundsAndHeals(bool liveEvent, int expectedEffects)
+	public void MedStation_AlwaysRestoresSpentAppearance_OnlyLiveTriggerSounds(bool liveEvent, int expectedEffects)
 	{
 		var type = GameAssemblyHost.Game.GetType("MedStationScript", throwOnError: true)!;
 		var station = RuntimeHelpers.GetUninitializedObject(type);
@@ -69,9 +69,9 @@ public sealed class TrapActionClassificationTests
 		var effects = 0;
 		// Drive the real station latch, substituting only the two Unity-bound callbacks.
 		Action<object> backgroundify = _ => appearances++;
-		Action<object> soundAndHeal = _ => effects++;
+		Action<object> sound = _ => effects++;
 		TrapActionOutcome Apply(bool live) =>
-			(TrapActionOutcome)consume.Invoke(null, [station, live, backgroundify, soundAndHeal])!;
+			(TrapActionOutcome)consume.Invoke(null, [station, live, backgroundify, sound])!;
 
 		Assert.Equal(TrapActionOutcome.Applied, Apply(liveEvent));
 		Assert.True((bool)didHeal.GetValue(station)!);

@@ -77,10 +77,11 @@ come back where they were when the cut was taken.
   restore `didHeal = true` and the grey, non-interactive building. Only a
   first live trigger plays `medicalstation` and can start the three-second
   laser and heal, even if the joining player is standing inside the station.
-  In 1.0.2, `MedStationScript.cs:19-42` guards the trigger with `!this.didHeal`;
-  `BuildingEntity.cs:36-49` sets `spriteRenderer.color = Color.gray` and
-  disables the colliders. `GameAdapter/World/EntityEventSync.cs` projects
-  checkpoints with `liveEvent: false`; the station's latch is the saved fact
+  On build `27388784` the entering body's owner reports the exact mount. The host
+  commits one recipient. Only that client starts `MedStationScript.HealBody`.
+  Observers track the recipient with the beam. The host halves the guest's
+  authoritative bleeding at beam completion in the same world and session.
+  `GameAdapter/World/FirstContactSync.cs` restores only the spent latch
   under [decision 175](../../decisions/active.md) ("the entity's own latch or value").
 - **Character identity is transport-scoped, and a member, not the "in world" flag, decides presence.**
   `WorldCharacterBinder.cs`: "Steam keys are `steam-<steamId64>`, IP-direct keys are `name-<sanitized display name>`, and the

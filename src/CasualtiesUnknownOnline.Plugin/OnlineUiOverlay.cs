@@ -206,6 +206,7 @@ internal sealed class OnlineUiOverlay
 
 		_window.State.Visible = false;
 		_quickPanel.Close();
+		_contextMenu.Close();
 		_commandOverlay.Open(plainChat);
 	}
 
@@ -343,7 +344,11 @@ internal sealed class OnlineUiOverlay
 			_quickPanel.HandleInput();
 		}
 
-		_commandOverlay.Draw(ctx);
+		// Closed chat uses IMGUI, which would paint its fading rows over the native window.
+		if (!IsWindowVisible)
+		{
+			_commandOverlay.Draw(ctx);
+		}
 	}
 
 	private void UpdateDelayedStatus(OnlineUiContext ctx)

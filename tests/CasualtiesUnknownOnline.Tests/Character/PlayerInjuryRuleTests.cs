@@ -19,6 +19,15 @@ public class PlayerInjuryRuleTests
 		Assert.False(PlayerInjuryRule.AnyBleedRose([5f, 0f], [4.9f, 0f]));
 
 	[Fact]
+	public void ClampingHealthyLimbsAfterCrystalHealingDoesNotReportTheWholeBodyAsInjured()
+	{
+		Assert.False(PlayerInjuryRule.AnyBleedRose([-10f, -1f, 8f], [0f, -0.5f, 7.99f]));
+		Assert.False(PlayerInjuryRule.AnyBleedRose([-10f], [PlayerInjuryRule.BleedIncreaseEpsilon / 2f]));
+		Assert.True(PlayerInjuryRule.AnyBleedRose([-10f, 8f], [0f, 9f]));
+		Assert.True(PlayerInjuryRule.AnyBleedRose([-10f], [1f]));
+	}
+
+	[Fact]
 	public void FloatNoiseIsNotAnInjury() =>
 		Assert.False(PlayerInjuryRule.AnyBleedRose([5f], [5f + (PlayerInjuryRule.BleedIncreaseEpsilon / 2f)]));
 

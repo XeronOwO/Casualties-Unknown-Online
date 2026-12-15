@@ -162,7 +162,9 @@ Crystal effects use the exact placement after the native height correction and b
 The live pose supplies the drop and blast origin. Checkpoints keep the placement even when the
 two clients animate differently or neighbouring crystals occupy the same cell.
 The host admits the first healing or shy contact at a mount. Only the winning player runs the
-native healing routine. The host reads the first eligible Ground collider in native order for a
+native healing routine. For a guest winner the host moves blood volume a tenth of the way to
+100 and lowers each limb's bleed by ten, with a floor of zero. A native clamp from a negative
+bleed back to zero cannot trigger an injury report. The host reads the first eligible Ground collider for a
 shy swap, including a self match. A miss consumes the latch without a sound. A match records
 both final poses and both mounts, so a later restore can still place a surviving partner. No
 restore repeats a heal, flash, laugh or camera shake. Kinetic launch velocity belongs to the

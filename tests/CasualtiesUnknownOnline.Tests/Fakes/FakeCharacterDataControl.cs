@@ -59,6 +59,8 @@ internal sealed class FakeCharacterDataControl : ICharacterDataControl
 
 	public CharacterDataMsg? GetSavedCharacter(ulong steamId) => _saved.TryGetValue(steamId, out var data) ? data : null;
 
+	public void CompleteStationHealing(ulong steamId) => throw new NotSupportedException();
+
 	/// <summary>A save test never asks the archive for a missing peer; the store never raises it here.</summary>
 	public event Action<ulong>? CharacterDataMissing
 	{

@@ -185,8 +185,7 @@ internal static class TrapStateActions
 		}
 	}
 
-	/// <summary>TrapMedStationPatch reports the didHeal latch. A checkpoint restores
-	/// the spent station, not a new trigger for whoever happens to stand there.</summary>
+	/// <summary>Apply only the spent appearance and live sound. The contact winner owns the treatment.</summary>
 	internal static TrapActionOutcome ApplyMedStation(MedStationScript station, bool liveEvent) =>
 		ConsumeMedStation(station, liveEvent, BackgroundifyMedStation, PlayMedStationEffects);
 
@@ -219,15 +218,8 @@ internal static class TrapStateActions
 		}
 	}
 
-	private static void PlayMedStationEffects(MedStationScript station)
-	{
+	private static void PlayMedStationEffects(MedStationScript station) =>
 		Sound.Play("medicalstation", station.transform.position, false, true, null, 1f, 1f, false, false);
-		var body = PlayerCamera.main != null ? PlayerCamera.main.body : null; // Unity object — ==
-		if (body != null && Vector2.Distance(station.transform.position, body.transform.position) < 2.5f)
-		{
-			station.StartCoroutine(HealAnimation(station, body));
-		}
-	}
 
 	/// <summary>Restore the consumed gift silently. Only a live committed move plays sound.</summary>
 	internal static TrapActionOutcome ApplyBattery(BatteryRecharger recharger)
@@ -530,52 +522,6 @@ internal static class TrapStateActions
 			{
 				entity.Backgroundify();
 			}
-		}
-	}
-
-	/// <summary>The med station's laser-heal coroutine, copied from
-	/// MedStationScript.HealBody (MedStationScript.cs:32-61 — Copy source:
-	/// Assembly-CSharp, reverse-engineering 2026-08-10).</summary>
-	private static IEnumerator HealAnimation(MedStationScript station, Body body)
-	{
-		var line = station.GetComponent<LineRenderer>();
-		var time = 0f;
-		if (line != null) // Unity object — ==
-		{
-			line.enabled = true;
-		}
-
-		while (time < 3f)
-		{
-			time += Time.deltaTime;
-			if (line != null)
-			{
-				line.SetPosition(0, station.transform.position);
-				line.SetPosition(1, body.limbs[1].transform.position);
-			}
-
-			yield return null;
-		}
-
-		body.hunger = Mathf.Max(body.hunger, Mathf.Lerp(body.hunger, 100f, 0.5f));
-		body.thirst = Mathf.Max(body.thirst, Mathf.Lerp(body.thirst, 100f, 0.5f));
-		body.GetComponent<Painkillers>()?.opiateAmount += 30f;
-		body.happiness += 4f;
-		body.sicknessAmount *= 0.5f;
-		body.stamina += 50f;
-		body.energy += 30f;
-		foreach (var limb in body.limbs)
-		{
-			limb.bleedAmount *= 0.5f;
-			limb.muscleHealth = Mathf.Lerp(limb.muscleHealth, 100f, 0.3f);
-			limb.skinHealth = Mathf.Lerp(limb.skinHealth, 100f, 0.3f);
-			limb.boneHealTimer *= 0.5f;
-			limb.dislocationTimer *= 0.5f;
-		}
-
-		if (line != null)
-		{
-			line.enabled = false;
 		}
 	}
 }

@@ -1,5 +1,5 @@
 // recipe: run-preset
-// args: preset=s enable=s
+// args: preset=s enable=s traders=n
 // returns: ok, presetIndex, enabled, startingSupplies, error
 // Selects the native pre-run preset and an optional setting through its actual UI control.
 // Never changes a live world or stores a choice for a later menu. The caller starts from this menu.
@@ -16,6 +16,15 @@
 	foreach (var choice in RunSettings.presets) { if (choice.presetName == preset) { known = true; break; } }
 	if (!known) { return "{\"ok\":false,\"error\":\"unknown-preset\"}"; }
 	menu.ApplyPreset(preset);
+	if ({{n:traders}} != 0) {
+		foreach (var display in menu.runSettingObjects) {
+			if (display != null && display.associated.name == "traderchance") {
+				display.transform.GetChild(1).GetComponent<UnityEngine.UI.Slider>().value = 100f;
+				break;
+			}
+		}
+		if ((float)menu.runSettings["traderchance"] != 100f) return "{\"ok\":false,\"error\":\"trader-slider\"}";
+	}
 	if (enable.Length > 0) {
 		UnityEngine.UI.Toggle toggle = null;
 		foreach (var display in menu.runSettingObjects) {

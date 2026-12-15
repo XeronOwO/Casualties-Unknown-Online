@@ -23,7 +23,9 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
 | hint | the current argument's expectation, where the command family has one |
 
 - When closed, at most five recent notices fit into 180 logical pixels. Text and background hold for eight
-  seconds then fade over five. History-only details never displace a notice.
+  seconds then fade over five. The Online window hides this strip while the clock and history keep
+  advancing. Opening chat dismisses the player menu, quick panel and Online window. History-only
+  details never displace a notice.
 - When open, the output buffer holds 200 messages, not 200 wrapped rows. The wheel over the transcript or
   Page Up/Down moves through measured rows. A new message keeps the reader's place where possible, even
   when the oldest message drops out. The down arrow shows the unread count and returns to the live edge.

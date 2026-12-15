@@ -74,7 +74,7 @@ public sealed class TrapStateRegistry(
 	/// </summary>
 	public bool ReportBatch(EntityEventKind kind, float x, float y, byte extra, float? buildingHealth = null, IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null, IReadOnlyList<TrapDropEntryMsg>? drops = null, ulong? dropActor = null, RuntimeEntityKeyMsg? creationKey = null, bool exactPlacement = false)
 	{
-		if (_session.Role != SessionRole.Host || EntityEventProfiles.IsCrystalContact(kind)
+		if (_session.Role != SessionRole.Host || EntityEventProfiles.IsFirstContact(kind)
 			|| kind is ScrapPayment.Kind or EntityEventKind.BatteryInserted or EntityEventKind.GroundGlassConsumed)
 		{
 			return false;
@@ -193,10 +193,10 @@ public sealed class TrapStateRegistry(
 		return _kernelAuthority.TryExecuteCommand(composite, _session.LocalSteamId, out _, out _);
 	}
 
-	internal bool TryUseCrystal(ulong actor, EntityEventKind kind, EntityPosition mount, CrystalExchange? exchange)
+	internal bool TryUseContact(ulong actor, EntityEventKind kind, EntityPosition mount, CrystalExchange? exchange)
 	{
 		if (_session.Role != SessionRole.Host || actor == 0 || mount.Placement is null || !mount.IsExact()
-			|| kind is not (EntityEventKind.CrystalHealingUsed or EntityEventKind.CrystalShySwapped)
+			|| !EntityEventProfiles.IsFirstContact(kind)
 			|| (exchange != null && (kind != EntityEventKind.CrystalShySwapped || !exchange.IsValid())) || AlreadyConsumed(kind, mount))
 		{
 			return false;

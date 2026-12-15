@@ -1806,6 +1806,7 @@ internal static class CaseRegistry
 			new GroundGlassCase(),
 			new CoilContactCase(),
 			new TrapContactCase("cactus", "CactusHit"),
+			new MedicalStationCase(),
 			new TrapContactCase("barbedwirefence", "BarbedFenceHit"),
 			new TrapContactCase("jumppad", "JumpPadLaunched"),
 			new TrapContactCase("jumppad", "JumpPadLaunched", looseObject: true),

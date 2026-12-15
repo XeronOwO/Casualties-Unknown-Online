@@ -356,7 +356,7 @@ public class RepositoryGateTests
 	public void EntityEventDispatch_AllKindsCoveredInEveryTable()
 	{
 		const string runtimeOnly = "GroundGlassConsumed";
-		string[] contacts = ["CrystalHealingUsed", "CrystalShySwapped"];
+		string[] contacts = ["CrystalHealingUsed", "CrystalShySwapped", "MedStationHealed"];
 		string[] dedicatedKinds = ["FanBladesChanged", "DrillPodRepaired", "ScrapEaterProgress", runtimeOnly, .. contacts];
 		const string layoutOnlyKind = "LaserDroneMounted";
 		string[] intents = ["BatteryInserted", "MinePressed"];
@@ -375,19 +375,19 @@ public class RepositoryGateTests
 		var failures = new List<string>();
 		var dispatch = File.ReadAllText(RepositoryPaths.File(dedicatedDispatch));
 		var dedicatedReferences = EntityEventKindReference.Matches(dispatch);
-		var contactCode = File.ReadAllText(RepositoryPaths.File("src/CasualtiesUnknownOnline.GameAdapter/World/CrystalContactSync.cs"));
+		var contactCode = File.ReadAllText(RepositoryPaths.File("src/CasualtiesUnknownOnline.GameAdapter/World/FirstContactSync.cs"));
 		var profiles = File.ReadAllText(RepositoryPaths.File("src/CasualtiesUnknownOnline.Runtime/Session/World/EntityEventProfiles.cs"));
-		var contactProfile = profiles.Split("bool IsCrystalContact(", StringSplitOptions.None).Last().Split(';')[0];
+		var contactProfile = profiles.Split("bool IsFirstContact(", StringSplitOptions.None).Last().Split(';')[0];
 		foreach (var kind in dedicatedKinds)
 		{
 			if (contacts.Contains(kind))
 			{
 				if (!enumMembers.Contains(kind) || !contactProfile.Contains("EntityEventKind." + kind, StringComparison.Ordinal)
 					|| !contactCode.Contains("EntityEventKind." + kind, StringComparison.Ordinal)
-					|| !dispatch.Contains("crystals.Touch(", StringComparison.Ordinal) || !dispatch.Contains("crystals.Receive(", StringComparison.Ordinal)
-					|| !dispatch.Contains("CrystalContactSync.Restore(", StringComparison.Ordinal))
+					|| !dispatch.Contains("contacts.Touch(", StringComparison.Ordinal) || !dispatch.Contains("contacts.Receive(", StringComparison.Ordinal)
+					|| !dispatch.Contains("FirstContactSync.Restore(", StringComparison.Ordinal))
 				{
-					failures.Add($"{kind} must dispatch contact, receipt and restore through CrystalContactSync.");
+					failures.Add($"{kind} must dispatch contact, receipt and restore through FirstContactSync.");
 				}
 				continue;
 			}

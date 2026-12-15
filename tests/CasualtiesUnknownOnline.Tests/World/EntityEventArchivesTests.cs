@@ -61,7 +61,7 @@ public class EntityEventArchivesTests
 		// The stock drone mount is a layout key with no generic replay action.
 		// The pod, scrap eater and charger use dedicated host transactions, not generic local-apply reports.
 		EntityEventKind[] dedicated = [EntityEventKind.FanBladesChanged, EntityEventKind.LaserDroneMounted,
-			EntityEventKind.CrystalHealingUsed, EntityEventKind.CrystalShySwapped,
+			EntityEventKind.CrystalHealingUsed, EntityEventKind.CrystalShySwapped, EntityEventKind.MedStationHealed,
 			EntityEventKind.DrillPodRepaired, EntityEventKind.ScrapEaterProgress, EntityEventKind.BatteryInserted, EntityEventKind.GroundGlassConsumed];
 		var missing = EntityEventArchives.AllKinds.Except(sharded).Except(dedicated).ToList();
 		Assert.All(dedicated, kind => Assert.DoesNotContain(kind, sharded));

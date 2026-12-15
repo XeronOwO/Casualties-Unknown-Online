@@ -28,7 +28,7 @@ public class EntityEventSimulationRelayTests
 		using var w = EntityEventSimWorld.Create();
 		var kernel = w.Host.Services.GetRequiredService<ItemKernelAuthority>();
 		var world = w.Host.Services.GetRequiredService<IWorldControl>();
-		const EntityEventKind kind = EntityEventKind.MedStationHealed;
+		const EntityEventKind kind = EntityEventKind.BioTerminalUnlocked;
 		// A terminal phase makes the normal Triggered edge illegal. The preceding
 		// consumption in the same composite must not leak into the checkpoint.
 		Assert.True(kernel.TryExecuteCommand(new RecordTrapStateCommand(
@@ -44,7 +44,7 @@ public class EntityEventSimulationRelayTests
 		Assert.Equal(revision, kernel.CurrentGlobalRevision);
 		Assert.Empty(kernel.QueryWorldEntities()!.Consumptions);
 
-		// A different station commits before its native host effect runs.
+		// A different terminal commits before its native host effect runs.
 		ulong? appliedAt = null;
 		w.HostExecuted += _ => appliedAt = kernel.CurrentGlobalRevision;
 		w.Trigger(w.G1, kind, 11, 20);

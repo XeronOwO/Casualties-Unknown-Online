@@ -57,9 +57,9 @@ public sealed class EntityEventChannel(ISessionControl session, PacketSender sen
 			return buildingHealth is null && creations.TryConsumeGroundGlass(msg);
 		}
 
-		if (EntityEventProfiles.IsCrystalContact(msg.Kind))
+		if (EntityEventProfiles.IsFirstContact(msg.Kind))
 		{
-			return _session.Role == SessionRole.Guest && EntityEventProfiles.ValidCrystalContact(msg)
+			return _session.Role == SessionRole.Guest && EntityEventProfiles.ValidFirstContact(msg)
 				&& _sender.TrySend(_session.HostSteamId, NetMsg.EntityEvent, msg);
 		}
 

@@ -71,6 +71,13 @@
 				part.rb.WakeUp();
 			}
 		} else {
+			var assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
+			System.Type watcher = null;
+			for (var i = assemblies.Length - 1; i >= 0 && watcher == null; i--) {
+				try { watcher = System.Array.Find(assemblies[i].GetTypes(), t => t.Name == "AcceptanceCactusDeparture"); } catch { continue; }
+			}
+			if (watcher == null) return "{\"ok\":false,\"error\":\"no-cactus-departure\"}";
+			watcher.GetMethod("Arm").Invoke(null, new object[] { body, build });
 			var standing = body.GetComponent<BoxCollider2D>().bounds;
 			// Gravity keeps the standing collider on the surface for the native Stay callback.
 			body.rb.position += new Vector2(box.center.x - standing.center.x, box.max.y - standing.min.y + 0.08f);
@@ -95,11 +102,6 @@
 		skin += part.skinHealth;
 		pieces += part.shrapnel;
 		velocity = Mathf.Max(velocity, part.rb.velocity.y);
-	}
-	if (mode == "leave-on-hit" && pieces > 0) {
-		body.rb.position = (Vector2)build.transform.position + Vector2.left * 7f;
-		body.rb.velocity = Vector2.zero;
-		Physics2D.SyncTransforms();
 	}
 	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, found, key, health = build.health, cooldown, pieces, skin, footHits, body.standing,
 		hitSprite = fence != null && fence.GetComponent<SpriteRenderer>().sprite == fence.hitSprite, velocity,

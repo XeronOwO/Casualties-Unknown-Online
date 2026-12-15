@@ -10,6 +10,8 @@ internal sealed class BatteryChargerGiftCase() : SharedMachineCase("rechargingst
 	protected override async Task ExerciseAsync(CaseContext context, CancellationToken token)
 	{
 		await CheckGiftAsync("leave", "2");
+		context.Note(await context.Session.BringTheMemberBesideTheHostAsync(Name, token,
+			allowCloseWithoutSight: false, requireMemberSight: true));
 		await CheckGiftAsync("stow", "-2");
 		await CheckGiftAsync("fill", "3");
 

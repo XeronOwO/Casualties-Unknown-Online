@@ -56,8 +56,6 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 				return ReplayState<LifepodController>(position, kind, TrapStateActions.ApplyShower);
 			case EntityEventKind.BioTerminalUnlocked:
 				return ReplayState<BioTerminalScript>(position, kind, TrapStateActions.ApplyBioTerminal);
-			case EntityEventKind.MedStationHealed:
-				return ReplayState<MedStationScript>(position, kind, station => TrapStateActions.ApplyMedStation(station, liveEvent));
 			case EntityEventKind.BatteryInserted:
 				return exactPlacement && ReplayState(position, kind, TrapStateActions.ApplyBattery,
 					() => BatteryChargerSync.Find(position.x, position.y));

@@ -13,6 +13,14 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 	{
 		await context.WaitForHostBodyAsync(token);
 		await context.WaitForMemberBodyAsync(token);
+		if (prefab == "cactus")
+		{
+			var reply = await context.Session.ActionAsync(context.Session.MemberUrl, "declare", token, ("-Declare", "cactus-departure"));
+			if (!reply.TryGetProperty("declared", out var declared) || !declared.GetBoolean())
+			{
+				throw new AssertionException("cannot arm cactus departure " + reply);
+			}
+		}
 		var key = "";
 		var instance = "0";
 		var stage = await ProbeAsync(true, "stage");
@@ -57,7 +65,7 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 			context.Read(prefab + " guest touch", action);
 			var result = prefab switch
 			{
-				"cactus" => await UntilAsync(true, row => Number(row, "pieces") > 0, "leave-on-hit"),
+				"cactus" => await UntilAsync(true, row => Number(row, "pieces") > 0 && Math.Abs(Number(row, "x") - Number(row, "bx")) > 4f),
 				"jumppad" => await UntilAsync(true, row => Number(row, "cooldown") > 0),
 				_ => action,
 			};
@@ -103,14 +111,14 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 			return row is { } result && result.GetProperty("ok").GetBoolean() ? result : throw new AssertionException(prefab + " " + mode + " failed " + row);
 		}
 
-		async Task<JsonElement> UntilAsync(bool guest, Func<JsonElement, bool> matches, string mode = "read")
+		async Task<JsonElement> UntilAsync(bool guest, Func<JsonElement, bool> matches)
 		{
 			var watch = Stopwatch.StartNew();
 			using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
 			JsonElement row;
 			do
 			{
-				row = await ProbeAsync(guest, mode);
+				row = await ProbeAsync(guest, "read");
 				if (Number(row, "found") == 1 && matches(row))
 				{
 					return row;

@@ -71,6 +71,9 @@ public interface ICharacterDataControl
 	/// <summary>Host: the latest report per SteamID (clone inventory rendering on body creation).</summary>
 	CharacterDataMsg? GetSavedCharacter(ulong steamId);
 
+	/// <summary>Complete the host-owned part of the winning guest's live medical station treatment.</summary>
+	void CompleteStationHealing(ulong steamId);
+
 	/// <summary>
 	/// Host: how many present members the store's snapshot for is older than their next report would
 	/// make it. A cut that writes such a row writes facts from before the member's last change (measured

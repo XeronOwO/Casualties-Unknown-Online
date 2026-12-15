@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.CharacterData;
@@ -23,7 +24,9 @@ internal static class PlayerInjuryRule
 	{
 		for (var i = 0; i < baseline.Count && i < current.Count; i++)
 		{
-			if (current[i] > baseline[i] + BleedIncreaseEpsilon)
+			// CrystalHealing subtracts ten even on intact limbs. The native clamp back to
+			// zero must not send the other limbs' pre-heal values as a fresh injury.
+			if (current[i] > Math.Max(0f, baseline[i]) + BleedIncreaseEpsilon)
 			{
 				return true;
 			}

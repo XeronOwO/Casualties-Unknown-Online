@@ -15,6 +15,15 @@ internal static class ContinuousVitals
 	/// <summary>The disagreement a stored value must exceed before it counts as an authoritative write.</summary>
 	internal const float AuthorityEpsilon = 0.0005f;
 
+	internal static void ApplyStationHealing(CharacterDataMsg data)
+	{
+		foreach (var limb in data.Limbs)
+		{
+			limb.BleedAmount *= 0.5f;
+		}
+		data.LocalRevision++;
+	}
+
 	// Mirror the host-owned part of CrystalHealing.Touched for the remote winner only.
 	internal static void ApplyCrystalHealing(CharacterDataMsg data)
 	{

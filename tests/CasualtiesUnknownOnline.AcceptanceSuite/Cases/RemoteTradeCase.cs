@@ -6,6 +6,9 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 /// <summary>Trade while looking at a teammate's docked inventory, in both directions.</summary>
 internal sealed class RemoteTradeCase : AcceptanceCase
 {
+	public override Task PrepareWorldAsync(CaseContext context, CancellationToken cancellationToken) =>
+		LayerStaging.EnsureTraderAsync(context, cancellationToken);
+
 	public override string Name => "remote-trade";
 	public override CaseLeftovers Leaves => CaseLeftovers.Bag | CaseLeftovers.Hands | CaseLeftovers.Position | CaseLeftovers.Rules;
 

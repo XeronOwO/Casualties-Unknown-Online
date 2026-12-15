@@ -22,7 +22,7 @@ public sealed class TrapConsumptionRegistry(
 	public void Report(EntityEventKind kind, float x, float y, byte extra)
 	{
 		if (_session.Role != SessionRole.Host || !EntityEventProfiles.IsOneShotConsumption(kind)
-			|| EntityEventProfiles.IsCrystalContact(kind) || kind is EntityEventKind.BatteryInserted or EntityEventKind.GroundGlassConsumed)
+			|| EntityEventProfiles.IsFirstContact(kind) || kind is EntityEventKind.BatteryInserted or EntityEventKind.GroundGlassConsumed)
 		{
 			return;
 		}

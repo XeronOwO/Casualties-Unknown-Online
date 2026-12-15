@@ -6,6 +6,9 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 /// <summary>Use a real trader and a carried container through the native interaction bind.</summary>
 internal sealed class TraderBackpackCase : AcceptanceCase
 {
+	public override Task PrepareWorldAsync(CaseContext context, CancellationToken cancellationToken) =>
+		LayerStaging.EnsureTraderAsync(context, cancellationToken);
+
 	public override string Name => "trader-backpack";
 
 	public override CaseLeftovers Leaves => CaseLeftovers.Bag | CaseLeftovers.Hands | CaseLeftovers.Position;

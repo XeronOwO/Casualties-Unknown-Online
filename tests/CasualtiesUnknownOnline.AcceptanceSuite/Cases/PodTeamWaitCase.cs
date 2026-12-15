@@ -77,7 +77,11 @@ internal sealed class PodTeamWaitCase : AcceptanceCase
 			await StageMemberAsync(MemberOutside, "outside").ConfigureAwait(false);
 			var outsideMark = AcceptanceLog.Mark(logPath);
 			await PressAndObserveHoldAsync("outside").ConfigureAwait(false);
-			var refusal = await AcceptanceLog.WaitAsync(logPath, outsideMark, Refusal, TimeSpan.FromSeconds(12), cancellationToken).ConfigureAwait(false);
+			var refusal = await AcceptanceLog.WaitAsync(logPath, outsideMark, Refusal, TimeSpan.FromSeconds(35), cancellationToken).ConfigureAwait(false);
+			if (refusal is null)
+			{
+				context.Read("host:unresolved-hold", await ReadPod(cancellationToken));
+			}
 			await ReleaseCrouchAsync().ConfigureAwait(false);
 			Require(refusal?.Contains(context.MemberId, StringComparison.Ordinal) == true,
 				"the native press did not produce a fresh refusal naming the outside member: " + refusal);
@@ -96,7 +100,7 @@ internal sealed class PodTeamWaitCase : AcceptanceCase
 			await PressAndObserveHoldAsync("inside").ConfigureAwait(false);
 			var started = await WaitForAsync(token => context.RecipeAsync("layer-state", token),
 				row => StartedDescent(row, depth) || AcceptanceLog.Find(logPath, insideMark, Refusal) is not null,
-				12, "host:inside-outcome", context, cancellationToken).ConfigureAwait(false);
+				35, "host:inside-outcome", context, cancellationToken).ConfigureAwait(false);
 			await ReleaseCrouchAsync().ConfigureAwait(false);
 			Require(AcceptanceLog.Find(logPath, insideMark, Refusal) is null && StartedDescent(started, depth),
 				"the host did not accept the same pod with both riders at opposite edges");

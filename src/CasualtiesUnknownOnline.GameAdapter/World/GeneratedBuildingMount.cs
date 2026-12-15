@@ -12,7 +12,9 @@ internal static class GeneratedBuildingMount
 
 	internal static bool IsMountedPrefab(string id) => id is "fan" or "laserdrone" or "drillpod";
 	internal static bool HasStablePlacement(BuildingEntity building) =>
-		IsMountedPrefab(building.id) || building.id == "sawblade" || building.TryGetComponent<Openable>(out _);
+		!string.IsNullOrEmpty(building.id) && (IsMountedPrefab(building.id) || building.id == "sawblade"
+			|| building.TryGetComponent<Openable>(out _)
+			|| (building.requireGround && !building.animal && !building.TryGetComponent<CrystalBehaviour>(out _)));
 
 	internal static Vector2 PositionOf(BuildingEntity building) =>
 		Anchors.GetValue(building, component => new Anchor(component.transform.position)).Position;

@@ -67,7 +67,7 @@ internal sealed class WorldBuildingEntitySync(
 
 	/// <summary>
 	/// A building entity was damaged. Resolve its stable address when supplied,
-	/// or use the native point lookup for older and unkeyed reports. A death
+	/// or use the native point lookup for an unmounted target. A death
 	/// applied here is a remote
 	/// death: the attacker's side rolls and reports the drops (local compute —
 	/// the entity's health is written on both sides, so both reach zero; only
@@ -422,7 +422,7 @@ internal sealed class WorldBuildingEntitySync(
 			return [];
 		}
 
-		foreach (var building in Object.FindObjectsOfType<BuildingEntity>())
+		foreach (var building in Object.FindObjectsByType<BuildingEntity>(FindObjectsInactive.Include, FindObjectsSortMode.None))
 		{
 			if (!building.requireGround || building.blockPlacedOn != blockCell) // Unity object — ==
 			{

@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using Microsoft.Extensions.Logging;
@@ -26,16 +27,17 @@ public sealed class BuildingEntityDamagedHandler(ILogger<BuildingEntityDamagedHa
 		{
 			return;
 		}
-		if (msg.Target is not null &&
-			(ctx.World.CurrentGeneration is not { } current || msg.Generation is not { } reported
+		if (ctx.World.CurrentGeneration is not { } current || msg.Generation is not { } reported
 			|| current.RunEpoch != reported.RunEpoch || current.LayerIndex != reported.LayerIndex
-			|| msg.Damage <= 0f || float.IsNaN(msg.Damage) || float.IsInfinity(msg.Damage)
-			|| (!host && (msg.Health is not { } health || health < 0f || float.IsNaN(health) || float.IsInfinity(health)))))
+			|| !float.IsFinite(msg.Position.X) || !float.IsFinite(msg.Position.Y)
+			|| msg.Damage <= 0f || !float.IsFinite(msg.Damage)
+			|| (msg.Target is { } target && !KernelDomainWireMapper.FromWireEntityPosition(target).IsBuildingAddress())
+			|| (!host && msg.Target is not null && (msg.Health is not { } health || health < 0f || !float.IsFinite(health))))
 		{
 			return;
 		}
 
-		if (host)
+		if (host || msg.Target is null)
 		{
 			msg.Health = null;
 		}

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -99,6 +100,11 @@ internal sealed class StartGateJoinPump(ISessionControl session, IWorldControl w
 
 	private void InviteWaitingMembers(bool retry)
 	{
+		if (retry && !session.Members.Any(member => member.AwaitingWorldEntry))
+		{
+			return;
+		}
+
 		characterData.HandOverEnteringMembers();
 		world.SendWorldJoin(world.WorldParams?.IsTutorial ?? false, retry);
 	}

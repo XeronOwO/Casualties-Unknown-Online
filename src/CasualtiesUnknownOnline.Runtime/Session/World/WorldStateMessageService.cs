@@ -337,7 +337,7 @@ internal sealed class WorldStateMessageService(
 
 	public void SendBuildingEntityDamaged(NetVector2 pos, float damage, bool playHitSound = true, bool playHitFlash = false, EntityPosition? target = null, float? health = null, SawContact contact = SawContact.None)
 	{
-		if (!_session.SessionActive)
+		if (!_session.SessionActive || _generations.Stamp() is not { } generation)
 		{
 			return;
 		}
@@ -350,7 +350,7 @@ internal sealed class WorldStateMessageService(
 			PlayHitFlash = playHitFlash,
 			Contact = contact,
 			Target = target is { } identity ? KernelDomainWireMapper.ToWireEntityPosition(identity) : null,
-			Generation = target is null ? null : _generations.Stamp(),
+			Generation = generation,
 			Health = target is not null && _session.Role == SessionRole.Host ? health : null,
 		};
 		if (_session.Role == SessionRole.Host)
@@ -419,18 +419,10 @@ internal sealed class WorldStateMessageService(
 	/// <summary>The drift backstop: the channel sends each in-world member only the rows that changed.</summary>
 	public void ReconcileBlockTable(long nowMs) => Blocks.ReconcileBlockTable(nowMs);
 
-
 	/// <summary>
-	/// Host: invite every member still awaiting this entry, and — when
-	/// this host holds a run — send the run-baseline checkpoint set right after the
-	/// instruction. Order is the contract's host half: the instruction is what the
-	/// receiver adopts as the identity its checkpoint sets are validated against,
-	/// so a set that arrived BEFORE it would be refused whenever the run epoch
-	/// changed (the handshake path can send its entry group first only because a
-	/// peer that was announced nothing adopts the first set). The receiver half is
-	/// the hold: the instruction tells it to keep its generation from consuming
-	/// randomness until the announced set restores, because its own params may be a
-	/// previous run's.
+	/// Announce the run before sending its checkpoint. A waiting guest adopts this epoch
+	/// and holds generation until the promised baseline arrives. If the invitation could
+	/// not be queued, the next retry must start with the invitation again.
 	/// </summary>
 	public void SendWorldJoin(bool isTutorial, ulong runEpoch, bool retry)
 	{
@@ -451,12 +443,11 @@ internal sealed class WorldStateMessageService(
 		var invited = 0;
 		foreach (var member in _session.Members)
 		{
-			if (!member.AwaitingWorldEntry)
+			if (!member.AwaitingWorldEntry || !_sender.TrySend(member.SteamId, NetMsg.WorldJoin, msg))
 			{
 				continue;
 			}
 
-			_sender.Send(member.SteamId, NetMsg.WorldJoin, msg);
 			if (baselineFollows)
 			{
 				_kernelProtocol.SendCheckpoint(member.SteamId, entryRetry: retry);
@@ -465,8 +456,11 @@ internal sealed class WorldStateMessageService(
 			invited++;
 		}
 
-		_log.LogInformation("World join sent to {Members} member(s) (tutorial: {Tutorial}, run {Epoch}, baseline follows: {Baseline}).",
-			invited, isTutorial, runEpoch, baselineFollows);
+		if (invited > 0)
+		{
+			_log.LogInformation("World join sent to {Members} member(s) (tutorial: {Tutorial}, run {Epoch}, baseline follows: {Baseline}).",
+				invited, isTutorial, runEpoch, baselineFollows);
+		}
 	}
 
 	public void SendWorldJoinTo(ulong steamId, ulong runEpoch)
@@ -488,7 +482,10 @@ internal sealed class WorldStateMessageService(
 			playerStatus.EnsureEntryRoster(steamId);
 		}
 		var tutorial = WorldParams?.IsTutorial ?? false;
-		_sender.Send(steamId, NetMsg.WorldJoin, new WorldJoinMsg { IsTutorial = tutorial, RunEpoch = runEpoch, RunBaselineFollows = baselineFollows });
+		if (!_sender.TrySend(steamId, NetMsg.WorldJoin, new WorldJoinMsg { IsTutorial = tutorial, RunEpoch = runEpoch, RunBaselineFollows = baselineFollows }))
+		{
+			return;
+		}
 		if (baselineFollows)
 		{
 			_kernelProtocol.SendCheckpoint(steamId);

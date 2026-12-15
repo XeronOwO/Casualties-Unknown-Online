@@ -159,7 +159,7 @@ internal static class AdapterCapabilityCatalog
 			[
 				typeof(TrapBioTerminalPatch), typeof(TrapBatteryRechargerPatch), typeof(TrapBarbedFencePatch),
 				typeof(TrapBananaSlipPatch), typeof(TrapLifepodButtonPatch), typeof(TrapJumpPadPatch),
-				typeof(TrapGrabberPlantPatch), typeof(TrapGeyserPatch), typeof(TrapCoilPatch),
+				typeof(TrapGrabberPlantPatch), typeof(TrapGeyserPatch), typeof(GeyserFluidPatch), typeof(TrapCoilPatch),
 				typeof(TrapCaveTickSpawnerPatch), typeof(TrapShuttleDoorPatch), typeof(TrapSoundCannonPatch),
 				typeof(TrapScrapEaterPatch), typeof(TrapMinePressPatch), typeof(TrapSpikeStabberPatch),
 				typeof(TrapCactusPatch), typeof(TrapStalactitePatch), typeof(TrapMedStationPatch),

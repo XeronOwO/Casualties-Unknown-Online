@@ -61,7 +61,7 @@ internal static class BuildingEntityLookup
 		}
 
 		BuildingEntity? match = null;
-		foreach (var entity in Object.FindObjectsOfType<BuildingEntity>(true))
+		foreach (var entity in Object.FindObjectsByType<BuildingEntity>(FindObjectsInactive.Include, FindObjectsSortMode.None))
 		{
 			if (entity.id != prefab || !GeneratedBuildingMount.HasStablePlacement(entity) || RuntimeEntityCreation.TryRead(entity, out _))
 			{

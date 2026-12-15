@@ -100,6 +100,7 @@ public class WorldEventRelayTests
 	public void BuildingDamaged_GuestReport_RelayedToOtherGuest_SourceExcluded()
 	{
 		using var w = ItemSimWorld.Create();
+		StartSharedLayer(w);
 		var hostDamages = new List<(float X, float Y, float Damage, bool PlayHitSound, bool PlayHitFlash)>();
 		var g1Damages = new List<(float X, float Y, float Damage, bool PlayHitSound, bool PlayHitFlash)>();
 		var g2Damages = new List<(float X, float Y, float Damage, bool PlayHitSound, bool PlayHitFlash)>();
@@ -121,16 +122,50 @@ public class WorldEventRelayTests
 		Assert.True(g1Damages.Count == 0, $"the source already applied locally — no echo, got {g1Damages.Count}");
 	}
 
-	[Fact]
-	public void Sawblade_OnlyHostSimulatesWorldHits_AndOwnerGetsSilentWearCorrection()
+	private static void StartSharedLayer(ItemSimWorld world)
 	{
-		using var world = ItemSimWorld.Create();
 		var authority = world.Host.Services.GetRequiredService<ItemKernelAuthority>();
 		Assert.True(authority.TryStartRun(world.Host.SteamId, new RunState(1UL, [1, 2, 3, 4, 5, 6, 7, 8], 0, 0, 0, false, null, 4), out _, out _));
 		var protocol = world.Host.Services.GetRequiredService<IKernelProtocolControl>();
 		protocol.SendCheckpoint(world.G1.SteamId);
 		protocol.SendCheckpoint(world.G2.SteamId);
 		world.Driver.Tick(100);
+	}
+
+	[Fact]
+	public void PositionOnlyBuildingDamage_RequiresCurrentLayerAndFiniteInput()
+	{
+		using var world = ItemSimWorld.Create();
+		StartSharedLayer(world);
+		var host = world.Host.Services.GetRequiredService<IWorldControl>();
+		var observer = world.G2.Services.GetRequiredService<IWorldControl>();
+		var current = host.CurrentGeneration!;
+		var reports = new List<BuildingEntityDamagedMsg>();
+		host.BuildingEntityDamagedReceived += reports.Add;
+		observer.BuildingEntityDamagedReceived += reports.Add;
+		var sender = world.G1.Services.GetRequiredService<PacketSender>();
+		var hit = new BuildingEntityDamagedMsg { Damage = 1f };
+		void Report() => sender.Send(world.Host.SteamId, NetMsg.BuildingEntityDamaged, hit);
+		Report();
+		hit.Generation = new() { RunEpoch = current.RunEpoch, LayerIndex = current.LayerIndex + 1 };
+		Report();
+		hit.Generation.LayerIndex = current.LayerIndex;
+		hit.Damage = -1f;
+		Report();
+		hit.Damage = float.NaN;
+		Report();
+		hit.Damage = 1f;
+		hit.Position.X = float.PositiveInfinity;
+		Report();
+		world.Driver.Tick(50);
+		Assert.Empty(reports);
+	}
+
+	[Fact]
+	public void Sawblade_OnlyHostSimulatesWorldHits_AndOwnerGetsSilentWearCorrection()
+	{
+		using var world = ItemSimWorld.Create();
+		StartSharedLayer(world);
 
 		var blade = EntityPosition.FromPlacement(2.5f, 8.5f) with { PrefabId = "sawblade" };
 		var pos = new NetVector2(7f, 8f);
@@ -182,13 +217,7 @@ public class WorldEventRelayTests
 	public void BuildingDamaged_KeyedRequest_RelaysHostHealthIncludingZero()
 	{
 		using var world = ItemSimWorld.Create();
-		var authority = world.Host.Services.GetRequiredService<ItemKernelAuthority>();
-		Assert.True(authority.TryStartRun(
-			world.Host.SteamId, new RunState(1UL, [1, 2, 3, 4, 5, 6, 7, 8], 0, 0, 0, false, null, 4), out _, out _));
-		var protocol = world.Host.Services.GetRequiredService<IKernelProtocolControl>();
-		protocol.SendCheckpoint(world.G1.SteamId);
-		protocol.SendCheckpoint(world.G2.SteamId);
-		world.Driver.Tick(100);
+		StartSharedLayer(world);
 
 		var target = new EntityPosition(7, 8) { CreatorId = world.Host.SteamId, CreationSequence = 42, PrefabId = "fan" };
 		var host = world.Host.Services.GetRequiredService<IWorldControl>();
@@ -269,6 +298,7 @@ public class WorldEventRelayTests
 	public void BuildingDamaged_HostBroadcast_ReachesEveryGuest()
 	{
 		using var w = ItemSimWorld.Create();
+		StartSharedLayer(w);
 		var g1Damages = new List<(float X, float Y, float Damage, bool PlayHitSound, bool PlayHitFlash)>();
 		var g2Damages = new List<(float X, float Y, float Damage, bool PlayHitSound, bool PlayHitFlash)>();
 		w.G1.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += msg => g1Damages.Add((msg.Position.X, msg.Position.Y, msg.Damage, msg.PlayHitSound, msg.PlayHitFlash));
@@ -287,6 +317,7 @@ public class WorldEventRelayTests
 	public void BuildingDamaged_HitFlashFlag_RidesThroughRelay()
 	{
 		using var w = ItemSimWorld.Create();
+		StartSharedLayer(w);
 		var hostDamages = new List<(float X, float Y, float Damage, bool PlayHitSound, bool PlayHitFlash)>();
 		var g2Damages = new List<(float X, float Y, float Damage, bool PlayHitSound, bool PlayHitFlash)>();
 		w.Host.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += msg => hostDamages.Add((msg.Position.X, msg.Position.Y, msg.Damage, msg.PlayHitSound, msg.PlayHitFlash));
@@ -308,6 +339,7 @@ public class WorldEventRelayTests
 	public void BuildingDamaged_SilentDamageFlag_RidesThroughRelay()
 	{
 		using var w = ItemSimWorld.Create();
+		StartSharedLayer(w);
 		var hostDamages = new List<(float X, float Y, float Damage, bool PlayHitSound, bool PlayHitFlash)>();
 		var g2Damages = new List<(float X, float Y, float Damage, bool PlayHitSound, bool PlayHitFlash)>();
 		w.Host.Services.GetRequiredService<IWorldControl>().BuildingEntityDamagedReceived += msg => hostDamages.Add((msg.Position.X, msg.Position.Y, msg.Damage, msg.PlayHitSound, msg.PlayHitFlash));

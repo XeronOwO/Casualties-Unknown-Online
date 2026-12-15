@@ -4,7 +4,9 @@ using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Session.NetworkTraffic;
 using CasualtiesUnknownOnline.Runtime.Session.World;
+using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -25,6 +27,30 @@ public class ReenterBaselineAdoptionTests
 	private const ulong HostId = 1001;
 	private const ulong GuestId = 2001;
 	private const ulong LobbyId = 9001;
+
+	[Fact]
+	public void FailedEntry_OnlyAttemptsTheInvitation_ThenRetriesTheWholePairWhenConnected()
+	{
+		var (network, host, guest) = HandshakeTests.CreateHostAndGuest();
+		host.Steam.FireLobbyCreated(LobbyId);
+		host.Steam.LobbyMembers = [HostId, GuestId];
+		guest.Steam.FireLobbyEntered(LobbyId);
+		var world = host.Services.GetRequiredService<IWorldControl>();
+		world.PublishWorldParams(new WorldStartParams { RandomState = [1, 2, 3] });
+		world.SendWorldJoin(isTutorial: false);
+		var authority = guest.Services.GetRequiredService<ItemKernelAuthority>();
+		var before = authority.RestoreSequence;
+		var traffic = host.Services.GetRequiredService<NetworkTrafficMonitor>();
+		var failures = traffic.CurrentWindow.FailedSendCount;
+		network.SetFaults(HostId, GuestId, new LinkFaults { Down = true });
+		world.SendWorldJoin(isTutorial: false, retry: true);
+		world.SendWorldJoinTo(GuestId);
+		Assert.Equal(failures + 2, traffic.CurrentWindow.FailedSendCount);
+		Assert.Equal(before, authority.RestoreSequence);
+		network.ClearFaults(HostId, GuestId);
+		world.SendWorldJoinTo(GuestId);
+		Assert.Equal(before + 1, authority.RestoreSequence);
+	}
 
 	[Fact]
 	public void WorldJoinRetry_ReusesAnAppliedBaselineUntilTheGuestAcceptsAnEntry()

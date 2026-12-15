@@ -1,7 +1,7 @@
-# KrokMP compatibility adapter
+# Together compatibility adapter
 
 - Status: Future
 - Priority: Low
 - Category: Future / compatibility
 
-Reserved; only after native Mod API stabilizes and real migration demand exists.
+Consider an adapter for Together (formerly KrokMP) when there is a concrete migration need.

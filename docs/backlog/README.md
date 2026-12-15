@@ -45,18 +45,19 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ## Ticket index
 
-### Review
+### Todo
+
+- [Enemy decisions](todo/enemy-combat-order-policy-kernel.md) — **Medium** — deterministic host targeting and item contact.
+- [Prediction and reconciliation](todo/generic-prediction-runtime.md) — **Medium** — settle local actions against authoritative outcomes.
+- [Member report validation](todo/strict-validation-anti-cheat.md) — **Medium** — check reports against facts available to the host.
+- [Mod developer tools](todo/phase5-tooling-ecosystem.md) — **Medium** — build and test a mod independently of Unity.
 
 ### Future
 
-- [A teammate can feed you without asking](future/1.0-cross-player-item-use-has-no-consent.md) — **High** — the target is never asked; parked by the user.
+- [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
 - [PVP](future/pvp.md) — **Low** — deferred until PvE is stable.
-- [KrokMP lower-priority candidates](future/krokmp-candidates.md) — **Low** — voice and vote-kick.
-- [EnemyCombatOrderPolicy follow-up](future/enemy-combat-order-policy-kernel.md) — **Low** — the kernel-process follow-up.
-- [Generic Prediction Runtime](future/generic-prediction-runtime.md) — **Low** — the future prediction architecture.
-- [Strict validation / anti-cheat](future/strict-validation-anti-cheat.md) — **Low** — hardening beyond the MVP scope.
-- [Phase 5 tooling & ecosystem](future/phase5-tooling-ecosystem.md) — **Low** — the tooling/ecosystem phase.
-- [KrokMP compatibility adapter](future/krokmp-compatibility-adapter.md) — **Low** — the compatibility adapter.
+- [Optional multiplayer features](future/krokmp-candidates.md) — **Low** — voice and vote-kick.
+- [Together compatibility](future/krokmp-compatibility-adapter.md) — **Low** — compatibility adapter for Together.
 - [Adapter-shell verification harness](future/adapter-shell-verification-harness.md) — **Low** — keeps the live-game half.
 
 ### Resolved

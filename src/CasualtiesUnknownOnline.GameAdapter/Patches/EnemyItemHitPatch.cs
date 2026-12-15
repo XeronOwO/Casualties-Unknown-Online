@@ -1,21 +1,52 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection.Emit;
+using CasualtiesUnknownOnline.GameState.Domains.Entities;
 using HarmonyLib;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
-/// <summary>
-/// Item-vs-enemy hit reporting: <see cref="SpiderHandler.OnCollisionEnter2D"/>
-/// completed on the HOST side (the guest freeze prefix already skips the
-/// original on frozen copies). The game's native item branch only runs within
-/// 50 units of the local body; the bridge generalizes that proximity to the
-/// in-world player set and relays the health damage through the existing
-/// BuildingEntityDamaged event so every guest's frozen copy keeps the same
-/// health/death/drop semantics as any other player-vs-entity hit. This is a
-/// thin postfix — all decision/application state lives in EnemyCombatDirector.
-/// </summary>
+/// <summary>Extend the native proximity check and observe only its item health write.</summary>
 [HarmonyPatch(typeof(SpiderHandler), "OnCollisionEnter2D")]
 internal static class EnemyItemHitPatch
 {
-	private static void Postfix(SpiderHandler __instance, Collision2D collision) =>
-		PatchBridge.Impl?.OnEnemyItemCollision(__instance, collision);
+	private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+	{
+		var code = instructions.ToList();
+		var distance = AccessTools.Method(typeof(Vector2), nameof(Vector2.Distance));
+		var setter = AccessTools.PropertySetter(typeof(BuildingEntity), nameof(BuildingEntity.health));
+		var query = code.FindIndex(op => op.Calls(distance));
+		var writes = code.FindAll(op => op.Calls(setter));
+		// The other health write is fall damage, before the native item branch.
+		if (query < 0 || query + 1 >= code.Count || !code[query + 1].LoadsConstant(EnemyCombatPolicy.ItemContactRange)
+			|| code.Count(op => op.Calls(distance)) != 1 || writes.Count != 2
+			|| code.IndexOf(writes[0]) >= query || code.IndexOf(writes[1]) <= query)
+		{
+			throw new InvalidOperationException("The native enemy item contact branch changed.");
+		}
+
+		code[query].operand = AccessTools.Method(typeof(EnemyItemHitPatch), nameof(PlayerDistance));
+		writes[1].opcode = OpCodes.Call;
+		writes[1].operand = AccessTools.Method(typeof(EnemyItemHitPatch), nameof(ApplyItemHealth));
+		return code;
+	}
+
+	private static float PlayerDistance(Vector2 origin, Vector2 local)
+	{
+		var distance = Vector2.Distance(origin, local);
+		return PatchBridge.Impl is { IsSessionActive: true, IsHostMode: true } && PatchBridge.EnemyCombat is { } combat
+			? combat.ItemContactDistance(origin, distance) : distance;
+	}
+
+	private static void ApplyItemHealth(BuildingEntity entity, float health)
+	{
+		var before = entity.health;
+		entity.health = health;
+		if (PatchBridge.Impl is { IsSessionActive: true, IsHostMode: true } bridge && before > entity.health)
+		{
+			bridge.OnBuildingEntityDamaged(entity, before - entity.health, playHitSound: false);
+		}
+	}
 }

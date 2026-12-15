@@ -15,6 +15,11 @@ the host's, and every other client holds them as projections.
 
 ## Rules and states
 
+- **Targeting and contact are separate.** In build `27388784`, `SpiderHandler.cs:65-104` subtracts
+  `Time.deltaTime` before `if (this.moveTime <= 0f)` and uses one overlap for both chase and retreat.
+  The [host decision](../../backlog/in-progress/enemy-combat-order-policy-kernel.md) keeps "the native local result
+  winning ties". A nearer member can supply the point without adding a physical collider to the remote body.
+
 - **Spawn classification.** An enemy the world generates is classified by the host as a runtime spawn, so the party
   materialises the same enemy instead of a contained failure: the accepted record was found when "both sandboxed clients
   logged 176 contained materialization failures at world entry while the host logged none".

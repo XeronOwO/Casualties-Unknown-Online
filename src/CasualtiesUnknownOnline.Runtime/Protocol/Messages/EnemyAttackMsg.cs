@@ -4,7 +4,7 @@ namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 /// <summary>
 /// Host → every in-world guest: the host-authoritative enemy simulation
-/// performed an attack (a spider bite or a crystal lunge).
+/// began a visible chase or performed an attack. A chase has presentation only.
 ///
 /// This is an ANNOUNCEMENT, not a verdict. The host owns the enemy's action and
 /// its timing; whether that action connected with a player's body is judged by

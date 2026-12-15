@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
@@ -38,6 +39,72 @@ internal sealed class EnemyPairingCase : AcceptanceCase
 		if (mismatch is not null)
 		{
 			throw new AssertionException(mismatch);
+		}
+
+		await CheckTargetingAsync(context, cancellationToken);
+	}
+
+	private static async Task CheckTargetingAsync(CaseContext context, CancellationToken token)
+	{
+		Task<JsonElement?> Body(string mode, string x, string y, string id, CancellationToken ct) =>
+			context.MemberRecipeAsync("drill-pod-body", ct, ("mode", mode), ("x", x), ("y", y), ("bodyInstance", id));
+		var original = await Body("read", "0", "0", "0", token);
+		if (original is not { } body || !body.GetProperty("ok").GetBoolean() || !body.GetProperty("alive").GetBoolean()
+			|| !body.GetProperty("simulated").GetBoolean())
+		{
+			throw new AssertionException("AI probe requires a live member body with physics enabled.");
+		}
+
+		var id = body.GetProperty("bodyInstance").GetRawText();
+		var x = body.GetProperty("x");
+		var y = body.GetProperty("y").GetRawText();
+		var offset = (x.GetDouble() + 8).ToString(CultureInfo.InvariantCulture);
+		try
+		{
+			var moved = await Body("place", offset, y, id, token);
+			if (moved is not { } at || !at.GetProperty("ok").GetBoolean() || at.GetProperty("simulated").GetBoolean())
+			{
+				throw new AssertionException("Could not isolate the remote target from the host's colliders.");
+			}
+
+			using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(180));
+			var deadline = Stopwatch.StartNew();
+			JsonElement? result;
+			do
+			{
+				result = await context.RecipeAsync("enemy-target", token, ("x", offset), ("y", y));
+				if (result is { } row && row.GetProperty("ok").GetBoolean())
+				{
+					context.Read("host native chase and retreat", row);
+					if (row.GetProperty("initialTime").GetDouble() <= 0 || row.GetProperty("resetTime").GetDouble() != 3
+						|| row.GetProperty("error").GetDouble() > 0.05 || row.GetProperty("retreat").GetDouble() < 9.99
+						|| row.GetProperty("expiredRetreat").GetDouble() < 9.99
+						|| row.GetProperty("distantMusic").GetDouble() != 0 || row.GetProperty("localMusic").GetDouble() != 5)
+					{
+						throw new AssertionException("The native movement decision missed the streamed member or lost retreat. " + row);
+					}
+					return;
+				}
+			}
+			while (deadline.Elapsed < TimeSpan.FromSeconds(8) && await tick.WaitForNextTickAsync(token));
+			throw new AssertionException("Could not stage a guest-only target. " + result);
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(6));
+			try
+			{
+				var back = await Body("place", x.GetRawText(), y, id, cleanup.Token);
+				if (back is not { } position || !position.GetProperty("ok").GetBoolean())
+				{
+					throw new AssertionException("Could not restore the member position. " + back);
+				}
+			}
+			finally
+			{
+				using var release = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+				await Body("unpin", "0", "0", id, release.Token);
+			}
 		}
 	}
 

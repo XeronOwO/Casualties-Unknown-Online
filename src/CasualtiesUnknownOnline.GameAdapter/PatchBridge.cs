@@ -44,6 +44,7 @@ internal static class PatchBridge
 	public static IBatteryChargerPatchPort? BatteryCharger => _ports as IBatteryChargerPatchPort;
 
 	public static ILaserDronePatchPort? LaserDrone => _ports as ILaserDronePatchPort;
+	public static IEnemyCombatPatchPort? EnemyCombat => _ports as IEnemyCombatPatchPort;
 	public static ICeilingTurretPatchPort? CeilingTurret => _ports as ICeilingTurretPatchPort;
 
 	public static ISteamCallbackPatchPort? SteamCallbacks => _ports as ISteamCallbackPatchPort;

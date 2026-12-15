@@ -8982,7 +8982,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Character/EnemyCombatDirector.cs",
 
-      "quote": "BiteCooldownField.SetValue(spider, spider.biteCoolToSet);"
+      "quote": "BiteCooldown(spider) = spider.biteCoolToSet;"
 
     },
 

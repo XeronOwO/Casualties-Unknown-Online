@@ -42,10 +42,10 @@ See [review-block triage](../development/review-triage.md) for open verification
 ### In progress
 
 - [Retail multiplayer audit](in-progress/retail-multiplayer-audit.md) — **High** — native parity, session reliability and shared-build verification.
+- [Enemy decisions](in-progress/enemy-combat-order-policy-kernel.md) — **Medium** — deterministic host targeting and item contact.
 
 ### Todo
 
-- [Enemy decisions](todo/enemy-combat-order-policy-kernel.md) — **Medium** — deterministic host targeting and item contact.
 - [Prediction and reconciliation](todo/generic-prediction-runtime.md) — **Medium** — settle local actions against authoritative outcomes.
 - [Member report validation](todo/strict-validation-anti-cheat.md) — **Medium** — check reports against facts available to the host.
 - [Mod developer tools](todo/phase5-tooling-ecosystem.md) — **Medium** — build and test a mod independently of Unity.

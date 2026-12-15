@@ -21,7 +21,7 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// aggregate keeps the frozen <see cref="IPatchBridge"/> surface, and <see cref="PatchBridge"/>
 /// resolves each port by casting this object. Every member is a one-line forward to its domain.
 /// </summary>
-internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService steam) : IFluidPatchPort, ILayerAdvancePatchPort, IItemCategoryPatchPort, IWearablePatchPort, IDragUseCuePatchPort, ISpectatorPatchPort, ISaveCutPatchPort, ILayerPanelPatchPort, ICharacterUnlockPatchPort, IRunEndingPatchPort, IWorldItemSimulationPatchPort, IFanBladePatchPort, IScrapEaterPatchPort, IBatteryChargerPatchPort, ILaserDronePatchPort, ICeilingTurretPatchPort, ISteamCallbackPatchPort
+internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService steam) : IFluidPatchPort, ILayerAdvancePatchPort, IItemCategoryPatchPort, IWearablePatchPort, IDragUseCuePatchPort, ISpectatorPatchPort, ISaveCutPatchPort, ILayerPanelPatchPort, ICharacterUnlockPatchPort, IRunEndingPatchPort, IWorldItemSimulationPatchPort, IFanBladePatchPort, IScrapEaterPatchPort, IBatteryChargerPatchPort, ILaserDronePatchPort, ICeilingTurretPatchPort, ISteamCallbackPatchPort, IEnemyCombatPatchPort
 {
 	public bool RedirectEnding(WorldGeneration scene, RunEnding candidate, ref IEnumerator result) => domains.EndingPlayback.Redirect(scene, candidate, ref result);
 
@@ -57,6 +57,15 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 	public void RecordBatteryCharge(BatteryRecharger charger) => domains.BatteryCharger.RecordCharge(charger);
 
 	public void RecordDeviceBattery(Item device) => domains.CarriedInventoryReporter.RecordDeviceBattery(device, domains.ItemKernel);
+
+	public Vector3? ResolveSpiderTarget(Vector2 origin, float radius, Vector3? nativeHit) =>
+		domains.EnemyCombat.ResolveSpiderTarget(origin, radius, nativeHit);
+	public void OnSpiderChase(SpiderHandler spider) => domains.EnemyCombat.OnSpiderChase(spider);
+	public float ItemContactDistance(Vector2 origin, float localDistance) => domains.EnemyCombat.ItemContactDistance(origin, localDistance);
+	public void OnEnemyBite(Limb limb) => domains.EnemySync.ReportEnemyBite(limb);
+	public void OnCrystalEnemyBodyResolved(CrystalEnemy enemy, ref Body body) => domains.EnemyCombat.ResolveCrystalTargetBody(enemy, ref body);
+	public object? OnCrystalLungeBegin(CrystalEnemy enemy) => domains.EnemyCombat.OnCrystalLungeBegin(enemy);
+	public void OnCrystalLungeEnd(object? state) => domains.EnemyCombat.OnCrystalLungeEnd(state);
 
 	public Vector3 SelectLaserDroneTarget(Vector3 dronePosition, Vector3 localPosition, float range) =>
 		domains.EnemyCombat.SelectTargetPosition(dronePosition, localPosition, range);

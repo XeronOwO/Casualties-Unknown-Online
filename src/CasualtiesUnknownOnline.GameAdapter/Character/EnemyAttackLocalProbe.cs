@@ -18,6 +18,27 @@ internal static class EnemyAttackLocalProbe
 	/// <summary>The game's own ground layer — CrystalEnemy.Lunge stops the crystal at the first hit on it (CrystalEnemy.cs:156).</summary>
 	private const int GroundLayer = 6;
 
+	/// <summary>Only real local colliders take part in the game's sight check. Render clones have none.</summary>
+	internal static void PlayVisibleChaseMusic(SpiderHandler spider)
+	{
+		var origin = (Vector2)spider.transform.position;
+		var hit = Physics2D.OverlapCircle(origin, spider.seeDistance, LayerMask.GetMask("Body", "Limb"));
+		if (hit == null)
+		{
+			return;
+		}
+
+		foreach (var obstacle in Physics2D.LinecastAll(origin, hit.transform.position, 1 << GroundLayer))
+		{
+			if (obstacle.transform != spider.transform)
+			{
+				return;
+			}
+		}
+
+		spider.PlayThreatMusic();
+	}
+
 	/// <summary>
 	/// The local limb the announced spider bite reaches on this client, or -1.
 	/// Contact is the collider overlap the game's own collision callback requires,

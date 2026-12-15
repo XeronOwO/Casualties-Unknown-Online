@@ -1,6 +1,6 @@
 # Deterministic enemy decisions
 
-- Status: Todo
+- Status: In progress
 - Priority: Medium
 - Category: Architecture
 
@@ -19,3 +19,15 @@ The adapter supplies native observations and applies effects. Each affected play
 
 Check ties, input ordering, missing players and native range boundaries. A hit already handled by
 the game must produce no second effect. Replay the same facts independent of Unity and transport.
+
+## Acceptance
+
+- Select the same player under permutations, with the native local result winning ties. Exclude
+  absent bodies for crystal targeting and non-finite readings for all targets.
+- Compare the game assembly's query and both uses of its result. A positive timer crossing zero
+  must reach the in-world target, and the native retreat must still turn away at low health.
+- Keep the original contact gates, sounds, bounce, stun and health write. Only the distance test
+  admits remote players. Relay an actual item health loss once and leave fall damage alone.
+- Verify native enemy pairing and removal on both clients. Distinguish those readings from AI tests.
+- A chase with clear sight produces positional sound. Each observer checks local range and sight
+  before changing the music. This notification cannot damage a player or substitute for a bite.

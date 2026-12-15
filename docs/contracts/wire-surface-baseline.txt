@@ -1138,6 +1138,7 @@ enum|CraftOperationKind|Combine=1
 enum|CraftOperationKind|LiquidTransfer=2
 enum|EnemyAttackKind|SpiderBite=1
 enum|EnemyAttackKind|CrystalLunge=2
+enum|EnemyAttackKind|SpiderChase=3
 enum|EnemyEffectKind|ElderHorrorTick=1
 enum|EnemyEffectKind|ElderHorrorDefeat=2
 enum|EnemyEffectKind|XalorisSepticTick=3

@@ -64,6 +64,16 @@ internal sealed class EnemyCombatReplay(
 
 		switch (msg.Kind)
 		{
+			case EnemyAttackKind.SpiderChase:
+				if (entity.GetComponentInChildren<SpiderHandler>() is { } spider)
+				{
+					EnemyAttackLocalProbe.PlayVisibleChaseMusic(spider);
+					if (spider.attackSounds is { Count: > 0 })
+					{
+						Sound.Play(spider.attackSounds.PickRandom(), spider.transform.position, false, true, null, 1f, 1f, false, false);
+					}
+				}
+				break;
 			case EnemyAttackKind.SpiderBite:
 				JudgeSpiderBite(entity, enemyId, msg.AttackSeq);
 				break;

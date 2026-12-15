@@ -445,31 +445,6 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 
 	public void OnSpeechReported(Talker talker, string text) => domains.SpeechSync.OnSpeechReported(talker, text);
 
-	public void OnEnemyBite(Limb limb) => domains.EnemySync.ReportEnemyBite(limb);
-
-	public void OnSpiderTargetDecided(SpiderHandler spider) => domains.EnemyCombat.OnSpiderTargetDecided(spider);
-
-	public void OnCrystalEnemyBodyResolved(CrystalEnemy enemy, ref Body body) => domains.EnemyCombat.ResolveCrystalTargetBody(enemy, ref body);
-
-	public object? OnCrystalLungeBegin(CrystalEnemy enemy) => domains.EnemyCombat.OnCrystalLungeBegin(enemy);
-
-	public void OnCrystalLungeEnd(object? state) => domains.EnemyCombat.OnCrystalLungeEnd(state);
-
-	public float? OnEnemyItemCollision(SpiderHandler spider, Collision2D collision)
-	{
-		var damage = domains.EnemyCombat.OnEnemyItemCollision(spider, collision);
-		if (damage is { } healthDamage)
-		{
-			var entity = spider.GetComponentInParent<BuildingEntity>();
-			if (entity != null) // Unity object — ==
-			{
-				domains.WorldEventSync.OnBuildingEntityDamaged(entity, healthDamage, playHitSound: false);
-			}
-		}
-
-		return damage;
-	}
-
 	public void OnElderHorrorTick(Body body) => domains.EnemyProximity.ReportElderHorrorTick(body);
 
 	public void OnElderHorrorDefeat(Body body) => domains.EnemyProximity.ReportElderHorrorDefeat(body);

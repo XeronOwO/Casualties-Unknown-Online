@@ -39,6 +39,6 @@ internal static class EnemyBitePatches
 			return; // a remote render clone — its damage is never synced
 		}
 
-		PatchBridge.Impl?.OnEnemyBite(limb);
+		PatchBridge.EnemyCombat?.OnEnemyBite(limb);
 	}
 }

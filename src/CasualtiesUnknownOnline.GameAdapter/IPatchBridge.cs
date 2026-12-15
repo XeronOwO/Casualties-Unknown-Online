@@ -427,42 +427,11 @@ internal interface IPatchBridge
 	/// member).</summary>
 	void OnSpeechReported(Talker talker, string text);
 
-	/// <summary>An enemy bit the LOCAL player (SpiderHandler.DamageLimb ran on the
-	/// local body) — capture the post-bite limb/body state and report it (guest →
-	/// host) or broadcast it (host) as the dedicated EnemyBite event.</summary>
-	void OnEnemyBite(Limb limb);
-
 	/// <summary>A limb latch changed on the LOCAL body (BreakBone/MendBone/
 	/// Dislocate/UnDislocate/Dismember — the patch verified the write) — report
 	/// the body's full post-event terminal state (guest → host) or broadcast it
 	/// (host) as the dedicated LimbStateEvent event.</summary>
 	void OnLimbStateEvent(Limb limb);
-
-	/// <summary>A spider just recomputed its move target (host side) — the combat director replaces the single-player OverlapCircle result with the nearest in-world player.</summary>
-	void OnSpiderTargetDecided(SpiderHandler spider);
-
-	/// <summary>CrystalEnemy.body getter resolved (host side) — the combat director may replace the local body with the nearest remote player body.</summary>
-	void OnCrystalEnemyBodyResolved(CrystalEnemy enemy, ref Body body);
-
-	/// <summary>
-	/// CrystalEnemy.Lunge is starting (host side). Returns a Harmony __state for
-	/// the local-victim case (the pre-lunge limb trace — the postfix verifies
-	/// the actual limb write and then reports EnemyLungeMsg), or null when the
-	/// host ordered a remote victim / no victim is along the ray.
-	/// </summary>
-	object? OnCrystalLungeBegin(CrystalEnemy enemy);
-
-	/// <summary>CrystalEnemy.Lunge just finished (host side) — verify the native hit on the local body and report the post-lunge terminal state when the limb diff confirms it.</summary>
-	void OnCrystalLungeEnd(object? state);
-
-	/// <summary>
-	/// SpiderHandler.OnCollisionEnter2D completed (host side) — an item hit an
-	/// animal. The native branch only runs within 50 units of the local body;
-	/// this entry generalizes to the in-world player set, applies the missing
-	/// host-side effects when native skipped, and returns the health damage to
-	/// relay through the existing BuildingEntityDamaged event.
-	/// </summary>
-	float? OnEnemyItemCollision(SpiderHandler spider, Collision2D collision);
 
 	/// <summary>ElderThornbackBehaviour.Update ran its 1 s proximity tick on the local body — report the post-tick terminal state.</summary>
 	void OnElderHorrorTick(Body body);

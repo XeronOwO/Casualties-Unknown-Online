@@ -14,4 +14,7 @@ public enum EnemyAttackKind : byte
 
 	/// <summary>CrystalEnemy lunge (CrystalEnemy.Lunge, CrystalEnemy.cs:133-168).</summary>
 	CrystalLunge = 2,
+
+	/// <summary>A native chase with clear sight. Each observer checks local visibility for the music.</summary>
+	SpiderChase = 3,
 }

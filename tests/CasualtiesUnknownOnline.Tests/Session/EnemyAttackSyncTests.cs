@@ -21,13 +21,16 @@ public class EnemyAttackSyncTests
 {
 	private static readonly NetworkEntityId Enemy = new(7, 3, 0);
 
-	[Fact]
-	public void EnemyAttack_RoundTripsTheAnnouncement()
+	[Theory]
+	[InlineData(EnemyAttackKind.CrystalLunge)]
+	[InlineData(EnemyAttackKind.SpiderChase)]
+	[InlineData(EnemyAttackKind.SpiderBite)]
+	public void EnemyAttack_RoundTripsTheAnnouncement(EnemyAttackKind kind)
 	{
 		var source = new EnemyAttackMsg
 		{
 			EnemyId = Enemy.ToNetworkEntityIdMsg(),
-			Kind = EnemyAttackKind.CrystalLunge,
+			Kind = kind,
 			AttackSeq = 7,
 		};
 
@@ -35,7 +38,7 @@ public class EnemyAttackSyncTests
 			NetPacket.Encode(NetMsg.EnemyAttack, source));
 
 		Assert.Equal(Enemy, decoded.EnemyId.ToNetworkEntityId());
-		Assert.Equal(EnemyAttackKind.CrystalLunge, decoded.Kind);
+		Assert.Equal(kind, decoded.Kind);
 		Assert.Equal(7u, decoded.AttackSeq);
 	}
 
@@ -54,7 +57,7 @@ public class EnemyAttackSyncTests
 		w.G1.Services.GetRequiredService<EnemySyncService>().EnemyAttackReceived += msg => firstGuestSeqs.Add(msg.AttackSeq);
 		w.G2.Services.GetRequiredService<EnemySyncService>().EnemyAttackReceived += msg => secondGuestSeqs.Add(msg.AttackSeq);
 
-		hostEnemies.SendEnemyAttack(Enemy, EnemyAttackKind.SpiderBite);
+		hostEnemies.SendEnemyAttack(Enemy, EnemyAttackKind.SpiderChase);
 		hostEnemies.SendEnemyAttack(Enemy, EnemyAttackKind.SpiderBite);
 		hostEnemies.SendEnemyAttack(new NetworkEntityId(7, 4, 0), EnemyAttackKind.CrystalLunge);
 

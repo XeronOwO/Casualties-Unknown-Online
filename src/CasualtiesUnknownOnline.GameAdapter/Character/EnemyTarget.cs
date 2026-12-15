@@ -1,5 +1,4 @@
-using CasualtiesUnknownOnline.Runtime.Protocol;
-using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
+using CasualtiesUnknownOnline.GameState.Domains.Entities;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Character;
@@ -10,7 +9,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Character;
 /// resolution. Split out of <see cref="EnemyCombatDirector"/> as the target
 /// resolver's data carrier.
 /// </summary>
-internal sealed class EnemyTarget(ulong steamId, Vector2 position, Body? body, Vector2 velocity, bool conscious)
+internal readonly struct EnemyTarget(ulong steamId, Vector2 position, Body? body, Vector2 velocity, bool conscious)
 {
 	internal ulong SteamId { get; } = steamId;
 
@@ -20,5 +19,5 @@ internal sealed class EnemyTarget(ulong steamId, Vector2 position, Body? body, V
 	internal Vector2 Velocity { get; } = velocity;
 	internal bool Conscious { get; } = conscious;
 
-	internal EnemyTargetFact ToFact() => new(SteamId, new NetVector2(Position.x, Position.y));
+	internal EnemyTargetFact ToFact(bool local) => new(SteamId, (Position.x, Position.y), local, Body != null);
 }

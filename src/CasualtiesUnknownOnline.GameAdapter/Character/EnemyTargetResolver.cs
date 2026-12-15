@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using System.Linq;
+using CasualtiesUnknownOnline.GameState.Domains.Entities;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using UnityEngine;
@@ -22,6 +22,7 @@ internal sealed class EnemyTargetResolver(
 	private readonly IEntitySyncControl _entities = entities;
 	private readonly RemotePlayerRenderer _renderer = renderer;
 	private readonly List<EnemyTarget> _candidates = [];
+	private readonly List<EnemyTargetFact> _facts = [];
 	private int _candidateFrame = -1;
 
 	internal EnemyTarget? Find(EnemyTargetFact? fact)
@@ -33,7 +34,7 @@ internal sealed class EnemyTargetResolver(
 
 		foreach (var candidate in BuildCandidates())
 		{
-			if (candidate.SteamId == selected.SteamId)
+			if (candidate.SteamId == selected.PlayerId)
 			{
 				return candidate;
 			}
@@ -42,7 +43,11 @@ internal sealed class EnemyTargetResolver(
 		return null;
 	}
 
-	internal IEnumerable<EnemyTargetFact> Facts() => BuildCandidates().Select(c => c.ToFact());
+	internal IReadOnlyList<EnemyTargetFact> Facts()
+	{
+		BuildCandidates();
+		return _facts;
+	}
 
 	internal Body? LocalBody()
 	{
@@ -58,15 +63,16 @@ internal sealed class EnemyTargetResolver(
 		}
 
 		_candidates.Clear();
+		_facts.Clear();
 		var localBody = LocalBody();
 		if (localBody != null) // Unity object — ==
 		{
-			_candidates.Add(new EnemyTarget(
+			Add(new EnemyTarget(
 				_session.LocalSteamId,
-				new Vector2(localBody.transform.position.x, localBody.transform.position.y),
+				localBody.transform.position,
 				localBody,
 				localBody.rb != null ? localBody.rb.velocity : Vector2.zero,
-				localBody.alive && localBody.conscious));
+				localBody.alive && localBody.conscious), local: true);
 		}
 
 		var remotePlayers = _entities.RemotePlayers;
@@ -81,15 +87,21 @@ internal sealed class EnemyTargetResolver(
 			}
 
 			_renderer.TryGetRemoteBody(remote.SteamId, out var remoteBody);
-			_candidates.Add(new EnemyTarget(
+			Add(new EnemyTarget(
 				remote.SteamId,
 				new Vector2(remote.Position.X, remote.Position.Y),
 				remoteBody,
 				new Vector2(remote.Velocity.X, remote.Velocity.Y),
-				remote.Alive && remote.Conscious));
+				remote.Alive && remote.Conscious), local: false);
 		}
 
 		_candidateFrame = Time.frameCount;
 		return _candidates;
+	}
+
+	private void Add(EnemyTarget target, bool local)
+	{
+		_candidates.Add(target);
+		_facts.Add(target.ToFact(local));
 	}
 }

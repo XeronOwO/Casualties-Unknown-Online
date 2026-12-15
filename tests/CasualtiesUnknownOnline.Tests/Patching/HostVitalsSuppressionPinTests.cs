@@ -238,7 +238,10 @@ public class HostVitalsSuppressionPinTests
 		Assert.Contains("ReportOwnerStateEvent(body, \"injury\");", trigger, StringComparison.Ordinal);
 
 		var report = MemberBlock(reporter, "internal void ReportOwnerStateEvent(Body body, string reason)");
-		Assert.Contains("characterData.SendLimbStateEvent(Capture(body));", report, StringComparison.Ordinal);
+		Assert.Contains("Send(body)", report, StringComparison.Ordinal);
+		Assert.Contains("TrySend(Capture(body))", MemberBlock(reporter, "private bool Send(Body body)"), StringComparison.Ordinal);
+		var send = MemberBlock(reporter, "internal bool TrySend(LimbStateEventMsg report)");
+		Assert.Contains("characterData.SendLimbStateEvent(report)", send, StringComparison.Ordinal);
 
 		var source = Stripped(ReadSource("Character", "CharacterDataSync.cs"));
 		var update = MemberBlock(source, "internal void Update(Body? localBody)");
@@ -246,6 +249,7 @@ public class HostVitalsSuppressionPinTests
 		Assert.Contains("OwnerState.ResetInjury();", update, StringComparison.Ordinal);
 		Assert.Contains("_characterData.PlayerVitalsReceived += OnPlayerVitalsReceived;", source, StringComparison.Ordinal);
 		Assert.Contains("_vitals.Apply(msg, OwnerState, RestoreRunner.RestorePending);", source, StringComparison.Ordinal);
+		Assert.Contains("OwnerState.RebaseInjury(body);", MemberBlock(source, "internal void ApplyHealState(Body body,"), StringComparison.Ordinal);
 	}
 
 	[Fact]

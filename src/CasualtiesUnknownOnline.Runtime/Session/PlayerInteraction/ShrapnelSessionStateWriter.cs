@@ -123,7 +123,7 @@ internal sealed class ShrapnelSessionStateWriter(
 		}
 
 		_access.SaveCharacterData(shrapnel.Target, newData);
-		_log.LogWarning("[Shrapnel] session {OperationId} break-grasp applied to {Target} limb {Limb}: skin -{Skin} bleed +{Bleed} pain +{Pain} brain -{Brain}.",
+		_log.LogInformation("[Shrapnel] session {OperationId} break-grasp applied to {Target} limb {Limb}: skin -{Skin} bleed +{Bleed} pain +{Pain} brain -{Brain}.",
 			shrapnel.OperationId, shrapnel.Target, shrapnel.LimbIndex, values.Skin, values.Bleed, values.Pain, values.BrainLoss);
 	}
 
@@ -141,12 +141,11 @@ internal sealed class ShrapnelSessionStateWriter(
 		_access.SaveCharacterData(shrapnel.Target, newData);
 	}
 
-	internal MedicalOperationStateMsg BuildState(ShrapnelOperationSession shrapnel)
-		=> BuildState(shrapnel, shrapnel.Operators.FirstOrDefault());
-
-	internal MedicalOperationStateMsg BuildState(ShrapnelOperationSession shrapnel, ulong recipient)
+	internal MedicalOperationStateMsg BuildState(ShrapnelOperationSession shrapnel, ulong recipient, bool patientChanged, bool joined)
 	{
-		var targetData = _access.GetCharacterData(shrapnel.Target);
+		// A grasp or pointer move changes the shared pieces only. Sending an earlier body here
+		// would overwrite a concurrent injury and trigger an immediate report from the patient.
+		var targetData = patientChanged ? _access.GetCharacterData(shrapnel.Target) : null;
 		var isOperator = shrapnel.Operators.Contains(recipient);
 		var operatorId = isOperator ? recipient : shrapnel.Operators.FirstOrDefault();
 
@@ -155,7 +154,7 @@ internal sealed class ShrapnelSessionStateWriter(
 		if (isOperator && shrapnel.OperatorItems.TryGetValue(recipient, out var itemId))
 		{
 			itemInstanceId = itemId;
-			itemAfter = FindItemAfter(recipient, itemId);
+			itemAfter = joined ? FindItemAfter(recipient, itemId) : null;
 		}
 
 		return new MedicalOperationStateMsg
@@ -181,7 +180,7 @@ internal sealed class ShrapnelSessionStateWriter(
 
 	internal MedicalOperationEndCommittedMsg BuildTerminal(ShrapnelOperationSession shrapnel, MedicalOperationTerminalReason reason)
 	{
-		var targetData = _access.GetCharacterData(shrapnel.Target);
+		var targetData = reason == MedicalOperationTerminalReason.Completed ? _access.GetCharacterData(shrapnel.Target) : null;
 		return new MedicalOperationEndCommittedMsg
 		{
 			OperationId = shrapnel.OperationId,

@@ -65,10 +65,16 @@ public sealed class LimbStateEventHandler(ILogger<LimbStateEventHandler> log) : 
 		}
 		else if (ctx.Session.Role == SessionRole.Host)
 		{
-			if (!ctx.CharacterData.ApplyLimbStateEvent(msg))
+			var accepted = ctx.CharacterData.ApplyLimbStateEvent(msg);
+			// A refusal also settles the event. The owner must resume from the host's retained values.
+			if (ctx.Session.TryGetMember(sender, out var member))
+			{
+				member.JudgedLimbSequence = msg.OwnerSequence;
+			}
+			if (!accepted)
 			{
 				_log.LogWarning("[LimbEvent] refused an implausible owner event from {Sender} for {Owner}; the host's record stays.", sender, msg.OwnerSteamId);
-				PushBackTheRecord(sender, msg.OwnerSteamId, ctx);
+				PushBackTheRecord(sender, msg.OwnerSequence, ctx);
 				return;
 			}
 		}
@@ -94,16 +100,17 @@ public sealed class LimbStateEventHandler(ILogger<LimbStateEventHandler> log) : 
 	/// user's rule requires ("after the periodic report the host corrects the guest's state").
 	/// Directed, not broadcast: only the reporter's screen is wrong.
 	/// </summary>
-	private void PushBackTheRecord(ulong sender, ulong owner, ICharacterSessionHandlerContext ctx)
+	private void PushBackTheRecord(ulong sender, ulong sequence, ICharacterSessionHandlerContext ctx)
 	{
-		if (ctx.CharacterData.GetSavedCharacter(owner) is not { } record)
+		if (ctx.CharacterData.GetSavedCharacter(sender) is not { } record)
 		{
 			return;
 		}
 
 		var correction = new LimbStateEventMsg
 		{
-			OwnerSteamId = owner,
+			OwnerSteamId = sender,
+			OwnerSequence = sequence,
 			Health = record.Health,
 			Limbs = record.Limbs,
 		};

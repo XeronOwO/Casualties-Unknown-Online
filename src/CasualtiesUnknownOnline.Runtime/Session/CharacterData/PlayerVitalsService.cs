@@ -133,6 +133,7 @@ public sealed class PlayerVitalsService : ICuoService, ISessionReset
 
 			if (Capture(member.SteamId, data) is { } row)
 			{
+				row.LimbSequence = member.JudgedLimbSequence;
 				_sender.Send(member.SteamId, NetMsg.PlayerVitals, row, reliable: false);
 			}
 		}

@@ -1,8 +1,12 @@
+using System;
+using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Session;
@@ -82,6 +86,47 @@ public class LimbStateSyncTests
 
 		Assert.Single(decoded.Limbs);
 		Assert.Equal(0, decoded.Limbs[0].Index);
+	}
+
+	[Fact]
+	public void VitalsAcknowledgeTheOwnersJudgedEvent_EvenAfterARefusal()
+	{
+		using var w = ItemSimWorld.Create();
+		var host = w.Host.Services.GetRequiredService<CharacterDataStore>();
+		var owner = w.G1.Services.GetRequiredService<CharacterDataStore>();
+		var reporter = new OwnerStateEventReporter(w.G1.Session, owner, _ => throw new NotSupportedException(),
+			_ => throw new NotSupportedException(), NullLogger.Instance);
+		var first = LimbEvent(w.G1.SteamId);
+		host.SaveCharacterData(w.G1.SteamId, new CharacterDataMsg { Health = new(), Limbs = [new() { Index = 0, SkinHealth = 80, MuscleHealth = 90 }] });
+		Assert.True(reporter.CoversLocalEvent(0));
+		Assert.True(reporter.TrySend(first));
+		Assert.False(reporter.CoversLocalEvent(0));
+		w.Driver.Tick(33);
+		Assert.True(((ISessionControl)w.Host.Session).TryGetMember(w.G1.SteamId, out var member));
+		Assert.Equal(first.OwnerSequence, member.JudgedLimbSequence);
+		Assert.True(reporter.CoversLocalEvent(member.JudgedLimbSequence));
+		Assert.Equal(4f, host.GetSavedCharacter(w.G1.SteamId)!.Limbs[0].BleedAmount);
+
+		LimbStateEventMsg? correction = null;
+		owner.LimbStateEventReceived += (_, msg) => correction = msg;
+		var delayedRow = new PlayerVitalsMsg { SteamId = w.G1.SteamId, LimbSequence = member.JudgedLimbSequence };
+		var second = LimbEvent(w.G1.SteamId);
+		second.Limbs[0].SkinHealth = 180f;
+		Assert.True(reporter.TrySend(second));
+		Assert.False(reporter.CoversLocalEvent(delayedRow.LimbSequence));
+		w.Driver.Tick(33);
+		Assert.Equal(second.OwnerSequence, member.JudgedLimbSequence);
+		Assert.Equal(second.OwnerSequence, correction!.OwnerSequence);
+		Assert.True(reporter.CoversLocalEvent(correction.OwnerSequence));
+		Assert.False(reporter.CoversLocalEvent(delayedRow.LimbSequence));
+		Assert.False(reporter.CoversLocalEvent(0));
+		w.G1.Session.EndSession();
+		Assert.False(reporter.TrySend(LimbEvent(w.G1.SteamId)));
+		Assert.False(reporter.CoversLocalEvent(second.OwnerSequence));
+		reporter.ResetInjury();
+		Assert.True(reporter.CoversLocalEvent(0));
+		Assert.Equal(80f, correction.Limbs[0].SkinHealth);
+		Assert.Equal(1, w.ReceivedCount(w.G2, NetMsg.LimbStateEvent));
 	}
 
 	[Fact]

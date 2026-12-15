@@ -43,6 +43,10 @@ internal sealed class LocalVitalsApplier(ISessionControl session)
 		}
 
 		body.bloodVolume = msg.BloodVolume;
+		if (!restorePending && !ownerState.CoversLocalEvent(msg.LimbSequence))
+		{
+			return;
+		}
 		// The panel's l/m line and the moodles read this derived value; the body's own update
 		// recomputes it from the (host-applied) limb values between rows, so the row only has to
 		// seed it here.

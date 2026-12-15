@@ -709,6 +709,7 @@ member|LimbStateEventMsg|6|WorldGenerationMsg|single
 member|LimbStateEventMsg|7|int32|single
 member|LimbStateEventMsg|8|uint64|single
 member|LimbStateEventMsg|9|CharacterItemMsg|single
+member|LimbStateEventMsg|10|uint64|single
 member|LiquidStackMsg|1|string|single
 member|LiquidStackMsg|2|float|single
 member|LocationPingMsg|1|uint64|single
@@ -944,6 +945,7 @@ member|PlayerVitalsMsg|2|float|single
 member|PlayerVitalsMsg|3|float|single
 member|PlayerVitalsMsg|4|PlayerLimbBleedMsg|repeated
 member|PlayerVitalsMsg|5|string|single
+member|PlayerVitalsMsg|6|uint64|single
 member|PongMsg|1|int64|single
 member|PrivateChatMsg|1|uint64|single
 member|PrivateChatMsg|2|uint64|single

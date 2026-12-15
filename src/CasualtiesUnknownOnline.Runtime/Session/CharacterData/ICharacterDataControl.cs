@@ -155,7 +155,7 @@ public interface ICharacterDataControl
 	void FireLimbStateEventReceived(ulong sender, LimbStateEventMsg msg);
 
 	/// <summary>Report/broadcast a limb-latch event: a guest reports its own limb latch to the host; the host broadcasts its own to every guest. Reliable — the trigger rides the event, never the snapshot.</summary>
-	void SendLimbStateEvent(LimbStateEventMsg msg);
+	bool SendLimbStateEvent(LimbStateEventMsg msg);
 
 	/// <summary>Offer the native self-fit and its exact payment on the reliable owner-limb stream.</summary>
 	bool TrySendProstheticFit(LimbStateEventMsg msg);

@@ -24,6 +24,25 @@ public class PlayerVitalsServiceTests
 	private const ulong GuestId = 2;
 
 	[Fact]
+	public void EveryVitalsRow_CarriesTheMostRecentLimbDecisionForItsOwnMember()
+	{
+		var harness = Create();
+		var guest = new FakeTransport(GuestId, harness.Network);
+		PlayerVitalsMsg? received = null;
+		guest.MessageReceived += (_, data) => received = NetPacket.DecodePayload<PlayerVitalsMsg>(data);
+		harness.Characters.SaveCharacterData(GuestId, Snapshot(90f, 0.2f, 7f));
+		var member = harness.Session.GetOrCreateMember(GuestId);
+		foreach (var sequence in new ulong[] { 0, 11, 12, 12 })
+		{
+			member.JudgedLimbSequence = sequence;
+			received = null;
+			harness.Clock.Advance(100);
+			harness.Tick();
+			Assert.Equal(sequence, received!.LimbSequence);
+		}
+	}
+
+	[Fact]
 	public void TheRow_GoesOutAtTenHertz()
 	{
 		var harness = Create();

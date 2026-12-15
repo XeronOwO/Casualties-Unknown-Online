@@ -420,34 +420,25 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		&& _session.Role == SessionRole.Guest && _sender.TrySend(_session.HostSteamId, NetMsg.LimbStateEvent, msg);
 
 	/// <summary>
-	/// Report/broadcast a limb-latch event: a guest reports its own limb to the
-	/// host; the host broadcasts its own to every handshaken guest (its body is
-	/// already damaged locally). Reliable — a lost event self-heals on the next
-	/// 1 Hz character snapshot, but the trigger rides the event, never the
-	/// snapshot (mirror of EnemySyncService.SendEnemyBite).
+	/// Guests wait for a vitals acknowledgement only when the reliable report was queued.
+	/// The host commits its own limb locally before notifying the other players.
 	/// </summary>
-	public void SendLimbStateEvent(LimbStateEventMsg msg)
+	public bool SendLimbStateEvent(LimbStateEventMsg msg)
 	{
 		if (!_session.SessionActive)
 		{
-			return;
+			return false;
 		}
 
 		if (_session.Role == SessionRole.Host)
 		{
 			_playerLimbKernel.SyncFromLimbEvent(msg);
-		}
-
-		if (_session.Role == SessionRole.Host)
-		{
 			_sender.SendToAll(
 				_session.Members.Where(m => m.Handshaken && m.SteamId != _session.LocalSteamId).Select(m => m.SteamId),
 				NetMsg.LimbStateEvent, msg, reliable: true);
+			return true;
 		}
-		else
-		{
-			_sender.Send(_session.HostSteamId, NetMsg.LimbStateEvent, msg);
-		}
+		return _session.Role == SessionRole.Guest && _sender.TrySend(_session.HostSteamId, NetMsg.LimbStateEvent, msg);
 	}
 
 	/// <summary>
@@ -567,8 +558,6 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 
 	void ICharacterDataControl.FireLimbStateEventReceived(ulong sender, LimbStateEventMsg msg) =>
 		LimbStateEventReceived?.Invoke(sender, msg);
-
-	void ICharacterDataControl.SendLimbStateEvent(LimbStateEventMsg msg) => SendLimbStateEvent(msg);
 
 	bool ICharacterDataControl.TrySendHealResetApplied(HealResetAppliedMsg msg) => TrySendHealResetApplied(msg);
 

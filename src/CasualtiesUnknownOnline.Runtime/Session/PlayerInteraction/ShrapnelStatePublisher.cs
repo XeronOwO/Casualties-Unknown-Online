@@ -21,15 +21,18 @@ internal sealed class ShrapnelStatePublisher(
 	private readonly PacketSender _sender = sender;
 	private readonly ShrapnelSessionStateWriter _writer = writer;
 
-	internal void Publish(ShrapnelOperationSession shrapnel, Action<MedicalOperationStateMsg>? fireState)
+	internal void Publish(ShrapnelOperationSession shrapnel, Action<MedicalOperationStateMsg>? fireState, bool patientChanged, ulong joined)
 	{
-		fireState?.Invoke(_writer.BuildState(shrapnel, _session.LocalSteamId));
+		fireState?.Invoke(For(_session.LocalSteamId));
 		foreach (var member in _session.Members.Where(m => m.Handshaken && m.SteamId != _session.LocalSteamId))
 		{
 			_sender.Send(
 				member.SteamId,
 				NetMsg.MedicalOperationState,
-				_writer.BuildState(shrapnel, member.SteamId));
+				For(member.SteamId));
 		}
+
+		MedicalOperationStateMsg For(ulong recipient) =>
+			_writer.BuildState(shrapnel, recipient, patientChanged, recipient == joined);
 	}
 }

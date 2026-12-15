@@ -48,6 +48,8 @@ public class ShrapnelOperationApplicationTests
 
 		var state = Assert.Single(states);
 		Assert.Equal(Guest1Id, state.ShrapnelPieces.Single(p => p.PieceIndex == 0).OwnerSteamId);
+		Assert.Null(state.TargetHealth);
+		Assert.Empty(state.TargetLimbs);
 	}
 
 	[Fact]
@@ -84,6 +86,8 @@ public class ShrapnelOperationApplicationTests
 		var shrapnelStates = states.Where(m => m.ShrapnelPieces.Count > 0).ToList();
 		Assert.NotEmpty(shrapnelStates);
 		Assert.All(shrapnelStates, m => Assert.Equal(MedicalOperationKind.Shrapnel, m.Kind));
+		Assert.NotNull(Assert.Single(shrapnelStates, m => m.TargetLimbs.Count > 0).TargetHealth);
+		Assert.Null(Assert.Single(ends).TargetHealth);
 		Assert.Equal(MedicalOperationKind.Shrapnel, Assert.Single(ends).Kind);
 	}
 
@@ -246,7 +250,9 @@ public class ShrapnelOperationApplicationTests
 		Assert.NotNull(second);
 		Assert.True(second!.Accepted);
 
-		var g1State = g1States.Last(m => m.ShrapnelPieces.Count > 0);
+		var g1State = Assert.Single(g1States, m => m.ItemAfter is not null);
+		Assert.Null(g1States[^1].ItemAfter);
+		Assert.All(g1States, m => Assert.Null(m.TargetHealth));
 		Assert.Equal(42UL, g1State.ItemInstanceId);
 		Assert.NotNull(g1State.ItemAfter);
 		Assert.True(Math.Abs(g1State.ItemAfter!.Condition - 0.99f) < 0.001f);

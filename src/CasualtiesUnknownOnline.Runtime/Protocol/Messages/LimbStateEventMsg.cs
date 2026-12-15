@@ -55,4 +55,7 @@ public sealed class LimbStateEventMsg
 	[ProtoMember(8)] public ulong FitAttempt { get; set; }
 
 	[ProtoMember(9)] public CharacterItemMsg? RefusedFitItem { get; set; }
+
+	/// <summary>Owner's reliable limb event. The host includes the last judged sequence in its vitals rows.</summary>
+	[ProtoMember(10)] public ulong OwnerSequence { get; set; }
 }

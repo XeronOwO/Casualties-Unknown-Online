@@ -55,4 +55,7 @@ public sealed class PlayerVitalsMsg
 	/// </summary>
 	[ProtoMember(5)]
 	public string RefusedField { get; set; } = "";
+
+	/// <summary>Last reliable limb event judged before the host sampled this player's bleeding.</summary>
+	[ProtoMember(6)] public ulong LimbSequence { get; set; }
 }

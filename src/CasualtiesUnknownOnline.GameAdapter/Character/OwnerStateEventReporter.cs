@@ -24,6 +24,10 @@ internal sealed class OwnerStateEventReporter(
 {
 	private Body? _injuryBody; // Unity object — ==
 	private float[] _injuryBleedBaseline = [];
+	private float[] _scratch = [];
+	private ulong _nextSequence;
+	private ulong _sentSequence;
+	private bool _retryInjury;
 
 	/// <summary>
 	/// The local body's limb latch changed (BreakBone/MendBone/Dislocate/UnDislocate/Dismember — the patch verified the write): capture the body's FULL post-event
@@ -52,8 +56,10 @@ internal sealed class OwnerStateEventReporter(
 		{
 			if (body.limbs[i] == limb) // Unity objects — ==
 			{
-				characterData.SendLimbStateEvent(Capture(body));
-				log.LogInformation("[LimbEvent] reported local limb {Limb}.", i);
+				if (Send(body))
+				{
+					log.LogInformation("[LimbEvent] reported local limb {Limb}.", i);
+				}
 				return;
 			}
 		}
@@ -74,9 +80,33 @@ internal sealed class OwnerStateEventReporter(
 			return;
 		}
 
-		characterData.SendLimbStateEvent(Capture(body));
-		log.LogInformation("[LimbEvent] reported local owner state ({Reason}).", reason);
+		if (Send(body))
+		{
+			log.LogInformation("[LimbEvent] reported local owner state ({Reason}).", reason);
+		}
 	}
+
+	private bool Send(Body body)
+	{
+		RebaseInjury(body);
+		return TrySend(Capture(body));
+	}
+
+	internal bool TrySend(LimbStateEventMsg report)
+	{
+		report.OwnerSequence = ++_nextSequence;
+		_retryInjury = !characterData.SendLimbStateEvent(report);
+		if (_retryInjury)
+		{
+			return false;
+		}
+		_sentSequence = report.OwnerSequence;
+		return true;
+	}
+
+	// Old unreliable rows can arrive even after the first matching row. Keep the sequence until
+	// another reliable event or a new body, including when the host refused the change.
+	internal bool CoversLocalEvent(ulong sequence) => !_retryInjury && (_sentSequence == 0 || sequence == _sentSequence);
 
 	/// <summary>Report a local bleed rise on the frame pump or before a host write can erase it.</summary>
 	internal void ReportInjury(Body body)
@@ -84,7 +114,7 @@ internal sealed class OwnerStateEventReporter(
 		var previous = _injuryBleedBaseline;
 		var comparable = ReferenceEquals(_injuryBody, body) && previous.Length == body.limbs.Length;
 		RebaseInjury(body);
-		if (comparable && PlayerInjuryRule.AnyBleedRose(previous, _injuryBleedBaseline))
+		if (comparable && (_retryInjury || PlayerInjuryRule.AnyBleedRose(previous, _injuryBleedBaseline)))
 		{
 			ReportOwnerStateEvent(body, "injury");
 		}
@@ -94,18 +124,28 @@ internal sealed class OwnerStateEventReporter(
 	internal void RebaseInjury(Body body)
 	{
 		var limbs = body.limbs;
-		var current = new float[limbs.Length];
+		if (!ReferenceEquals(_injuryBody, body) || _injuryBleedBaseline.Length != limbs.Length)
+		{
+			ResetInjury();
+		}
+		var current = _scratch.Length == limbs.Length ? _scratch : new float[limbs.Length];
 		for (var i = 0; i < limbs.Length; i++)
 		{
 			current[i] = limbs[i].bleedAmount;
 		}
 
 		_injuryBody = body;
+		_scratch = _injuryBleedBaseline;
 		_injuryBleedBaseline = current;
 	}
 
 	/// <summary>Drop the baseline across a restore or body/session exit.</summary>
-	internal void ResetInjury() => _injuryBody = null;
+	internal void ResetInjury()
+	{
+		_injuryBody = null;
+		_sentSequence = 0;
+		_retryInjury = false;
+	}
 
 	private LimbStateEventMsg Capture(Body body) =>
 		new()

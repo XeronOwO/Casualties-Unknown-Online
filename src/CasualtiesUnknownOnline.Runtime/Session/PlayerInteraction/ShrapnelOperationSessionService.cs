@@ -271,7 +271,7 @@ internal sealed class ShrapnelOperationSessionService(
 			Kind = MedicalOperationKind.Shrapnel,
 		}, sender);
 
-		PublishState(shrapnel);
+		PublishState(shrapnel, joined: sender);
 	}
 
 	// A position without a grasp cannot move a piece. Reject it before the guest's
@@ -362,7 +362,10 @@ internal sealed class ShrapnelOperationSessionService(
 
 		shrapnel.LastUpdateMs = now;
 		shrapnel.Sequence++;
-		_writer.UpdateAuthoritativeLimb(shrapnel);
+		if (piece.Removed)
+		{
+			_writer.UpdateAuthoritativeLimb(shrapnel);
+		}
 
 		if (shrapnel.AllPiecesRemoved)
 		{
@@ -370,7 +373,7 @@ internal sealed class ShrapnelOperationSessionService(
 			return;
 		}
 
-		PublishState(shrapnel);
+		PublishState(shrapnel, patientChanged: msg.BreakGrasp || piece.Removed);
 	}
 
 	public void HandleEndRequest(ulong sender, MedicalOperationEndRequestMsg msg)
@@ -506,8 +509,8 @@ internal sealed class ShrapnelOperationSessionService(
 		PublishState(shrapnel);
 	}
 
-	private void PublishState(ShrapnelOperationSession shrapnel) =>
-		_statePublisher.Publish(shrapnel, StateReceived);
+	private void PublishState(ShrapnelOperationSession shrapnel, bool patientChanged = false, ulong joined = 0) =>
+		_statePublisher.Publish(shrapnel, StateReceived, patientChanged, joined);
 
 	private void Terminate(ShrapnelOperationSession shrapnel, MedicalOperationTerminalReason reason)
 	{

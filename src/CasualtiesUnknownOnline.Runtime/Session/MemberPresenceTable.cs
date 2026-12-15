@@ -27,6 +27,7 @@ public sealed class MemberPresenceTable
 		public ulong SteamId;
 		public bool Handshaken; // protocol handshake completed
 		public bool InWorld; // in the world (menu/loading = false)
+		internal ulong JudgedLimbSequence;
 
 		// A menu report after arrival is a departure. Only a new entry, descent or reconnect
 		// can make this member a candidate for automatic invitations again.

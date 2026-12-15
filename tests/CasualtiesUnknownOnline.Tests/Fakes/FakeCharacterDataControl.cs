@@ -104,7 +104,7 @@ internal sealed class FakeCharacterDataControl : ICharacterDataControl
 
 	void ICharacterDataControl.FireLimbStateEventReceived(ulong sender, LimbStateEventMsg msg) => throw new NotSupportedException("the save tests never fire");
 
-	void ICharacterDataControl.SendLimbStateEvent(LimbStateEventMsg msg) => throw new NotSupportedException("the save tests never send");
+	bool ICharacterDataControl.SendLimbStateEvent(LimbStateEventMsg msg) => throw new NotSupportedException("the save tests never send");
 
 	bool ICharacterDataControl.TrySendProstheticFit(LimbStateEventMsg msg) => throw new NotSupportedException("the save tests never send");
 

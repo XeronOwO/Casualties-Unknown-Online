@@ -65,6 +65,68 @@ public static class AcceptanceRetailCrystals
 		var parts = key.Split(',');
 		return new Vector2(float.Parse(parts[0], inv), float.Parse(parts[1], inv));
 	}
+	static List<CrystalEffect> Effects(CrystalBehaviour crystal) {
+		return (List<CrystalEffect>)AccessTools.Field(typeof(CrystalBehaviour), "effects").GetValue(crystal);
+	}
+	static bool Stationary(CrystalBehaviour crystal) {
+		return !Effects(crystal).Exists(e => e.GetType().Name == "CrystalHealing" || e.GetType().Name == "CrystalKinetic" || e.GetType().Name == "CrystalUnstable");
+	}
+	static string Site(BuildingEntity[] all, string name) {
+		foreach (var entity in all) {
+			if (!entity.specialShatter || entity.health < 0.5f || !entity.gameObject.activeInHierarchy) continue;
+			var crystal = entity.GetComponent<CrystalBehaviour>();
+			if (crystal == null || Effects(crystal) == null || !Effects(crystal).Exists(e => e.GetType().Name == name)) continue;
+			var key = Key(Anchor(entity));
+			if (name != "CrystalShy") return JsonSerializer.Serialize(new { ok = true, key });
+			if (!Stationary(crystal)) continue;
+			foreach (var hit in Physics2D.OverlapCircleAll(crystal.transform.position, 64f, LayerMask.GetMask("Ground"))) {
+				var partner = hit.GetComponent<CrystalBehaviour>();
+				if (partner == null) continue;
+				if (partner == crystal || partner.build == null || partner.build.health < 0.5f || !Stationary(partner)) break;
+				return JsonSerializer.Serialize(new { ok = true, key = key + "@" + Key(Anchor(partner.build)) });
+			}
+		}
+		return JsonSerializer.Serialize(new { ok = false, missing = name });
+	}
+	static int Plays(string clip) {
+		return ((System.Collections.IList)AccessTools.Method(recorder, "Since").Invoke(null, new object[] { clip })).Count;
+	}
+	static string Contact(BuildingEntity[] all, string mode, string key, string name) {
+		var parts = key.Split('@');
+		var a = Parse(parts[0]);
+		var b = parts.Length == 2 ? Parse(parts[1]) : a;
+		var entity = Array.Find(all, e => e.specialShatter && At(Anchor(e), a));
+		var other = Array.Find(all, e => e.specialShatter && At(Anchor(e), b));
+		if (entity == null || other == null) return JsonSerializer.Serialize(new { ok = false, key });
+		var crystal = entity.GetComponent<CrystalBehaviour>();
+		var effect = Effects(crystal).Find(e => e.GetType().Name == name);
+		if (effect == null) return JsonSerializer.Serialize(new { ok = false, name });
+		var body = PlayerCamera.main.body;
+		if (mode == "prepare" || mode == "displace") {
+			AccessTools.Method(recorder, "Start").Invoke(null, null);
+			if (name == "CrystalHealing") body.hunger = 60f;
+			if (mode == "displace" && name == "CrystalShy") {
+				other.transform.position += Vector3.right * 0.25f;
+				other.transform.Rotate(0f, 0f, 25f);
+			}
+		}
+		var speed = 0f;
+		if (mode == "contact") {
+			var old = body.rb.velocity;
+			effect.Touched(body.gameObject);
+			if (name == "CrystalKinetic") {
+				speed = body.standing ? body.rb.velocity.magnitude : body.limbs[0].rb.velocity.magnitude;
+				body.SetVelocity(old);
+			}
+		}
+		var busy = name == "CrystalKinetic" ? (float)AccessTools.Field(effect.GetType(), "cooldown").GetValue(effect) > 0f
+			: (bool)AccessTools.Field(effect.GetType(), "activated").GetValue(effect);
+		var clip = name == "CrystalKinetic" ? "mushroombounce" : name == "CrystalHealing" ? "crystalheal" : "observerlaugh";
+		var angle = Mathf.RoundToInt(entity.transform.eulerAngles.z * 100f) % 36000;
+		var otherAngle = Mathf.RoundToInt(other.transform.eulerAngles.z * 100f) % 36000;
+		return JsonSerializer.Serialize(new { ok = true, name, busy, sound = Plays(clip), speed, hunger = body.hunger,
+			black = crystal.sprite.color.maxColorComponent < 0.01f, here = Key(entity.transform.position), there = Key(other.transform.position), angle, otherAngle });
+	}
 	public static string Run(string mode, string key, string wanted) {
 		if (mode == "stop") {
 			if (hooks != null) hooks.UnpatchSelf();
@@ -75,6 +137,8 @@ public static class AcceptanceRetailCrystals
 			return "{\"ok\":true}";
 		}
 		var all = Object.FindObjectsByType<BuildingEntity>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+		if (mode == "site") return Site(all, wanted);
+		if (mode == "prepare" || mode == "displace" || mode == "contact" || mode == "status") return Contact(all, mode, key, wanted);
 		if (mode == "choose") return Choose(all, key);
 		var target = Parse(key);
 		if (mode == "arm" || mode == "restore") point = target;

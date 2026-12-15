@@ -356,7 +356,8 @@ public class RepositoryGateTests
 	public void EntityEventDispatch_AllKindsCoveredInEveryTable()
 	{
 		const string runtimeOnly = "GroundGlassConsumed";
-		string[] dedicatedKinds = ["FanBladesChanged", "DrillPodRepaired", "ScrapEaterProgress", runtimeOnly];
+		string[] contacts = ["CrystalHealingUsed", "CrystalShySwapped"];
+		string[] dedicatedKinds = ["FanBladesChanged", "DrillPodRepaired", "ScrapEaterProgress", runtimeOnly, .. contacts];
 		const string layoutOnlyKind = "LaserDroneMounted";
 		string[] intents = ["BatteryInserted", "MinePressed"];
 		const string mineResult = "MineExploded";
@@ -372,9 +373,24 @@ public class RepositoryGateTests
 		Assert.True(enumMembers.Count > 0, "no enum members parsed from EntityEventKind.cs");
 
 		var failures = new List<string>();
-		var dedicatedReferences = EntityEventKindReference.Matches(File.ReadAllText(RepositoryPaths.File(dedicatedDispatch)));
+		var dispatch = File.ReadAllText(RepositoryPaths.File(dedicatedDispatch));
+		var dedicatedReferences = EntityEventKindReference.Matches(dispatch);
+		var contactCode = File.ReadAllText(RepositoryPaths.File("src/CasualtiesUnknownOnline.GameAdapter/World/CrystalContactSync.cs"));
+		var profiles = File.ReadAllText(RepositoryPaths.File("src/CasualtiesUnknownOnline.Runtime/Session/World/EntityEventProfiles.cs"));
+		var contactProfile = profiles.Split("bool IsCrystalContact(", StringSplitOptions.None).Last().Split(';')[0];
 		foreach (var kind in dedicatedKinds)
 		{
+			if (contacts.Contains(kind))
+			{
+				if (!enumMembers.Contains(kind) || !contactProfile.Contains("EntityEventKind." + kind, StringComparison.Ordinal)
+					|| !contactCode.Contains("EntityEventKind." + kind, StringComparison.Ordinal)
+					|| !dispatch.Contains("crystals.Touch(", StringComparison.Ordinal) || !dispatch.Contains("crystals.Receive(", StringComparison.Ordinal)
+					|| !dispatch.Contains("CrystalContactSync.Restore(", StringComparison.Ordinal))
+				{
+					failures.Add($"{kind} must dispatch contact, receipt and restore through CrystalContactSync.");
+				}
+				continue;
+			}
 			if (!enumMembers.Contains(kind) || dedicatedReferences.Count(match => match.Groups[1].Value == kind) < 2)
 			{
 				failures.Add($"EntityEventKind.{kind} must dispatch live messages and checkpoint replay in {dedicatedDispatch}.");

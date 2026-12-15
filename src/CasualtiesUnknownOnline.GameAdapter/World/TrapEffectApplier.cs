@@ -111,8 +111,8 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 				// the live laugh.
 				ApplyState<CrystalBehaviour>(position, kind, c => CrystalStateActions.ApplyCrystalMimic(c, playSound: true));
 				break;
-			case EntityEventKind.CrystalShySwapped:
-				ApplyState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalShy);
+			case EntityEventKind.CrystalKineticLaunched:
+				ApplyState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalKinetic);
 				break;
 			case EntityEventKind.CrystalEMPActivated:
 				ApplyState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalEMP);

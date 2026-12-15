@@ -48,6 +48,8 @@ internal static class EntityEventArchives
 		(EntityEventKind.CrystalUnstableTicked, false), // the unstable crystal's ticking START — a transient one-way edge, NOT a durable snapshot consumption (CrystalUnstableExploded is); duplicate suppression is the local CrystalTickingReplay component
 		(EntityEventKind.CrystalMetamorphicTriggered, true), // activated latch — one-shot
 		(EntityEventKind.CrystalShySwapped, true), // activated latch — one-shot
+		(EntityEventKind.CrystalHealingUsed, true),
+		(EntityEventKind.CrystalKineticLaunched, false),
 		(EntityEventKind.CrystalEMPActivated, true), // activated latch — one-shot
 		(EntityEventKind.CrystalMimicTriggered, true), // activated latch — one-shot (the crystalenemy spawns ride EntitySpawned)
 		(EntityEventKind.CrystalTeleportTriggered, false), // repeatable teleport — no latch; the body teleport rides the 20 Hz player stream, this event only replays the shared laugh/flash

@@ -104,7 +104,7 @@ public class AdapterCapabilityCatalogTests
 		var dynamic = contracts.Count(contract => contract.PatchClass.EndsWith(DynamicSuffix, StringComparison.Ordinal));
 
 		Assert.Equal(CountTargets(), attributed);
-		Assert.Equal(9, dynamic);
+		Assert.Equal(11, dynamic);
 		Assert.Equal(CountTargets(), PatchClasses().Count);
 
 		var orphans = contracts
@@ -175,7 +175,7 @@ public class AdapterCapabilityCatalogTests
 
 		Assert.Equal(BuildContracts().Count, report.ContractCount);
 		Assert.Equal(CountTargets(), report.PatchContracts);
-		Assert.Equal(9, report.DynamicContracts);
+		Assert.Equal(11, report.DynamicContracts);
 		Assert.Empty(report.UnmappedFailures);
 		Assert.False(report.RefusesSession);
 		Assert.All(report.Statuses, status => Assert.False(status.Failed, $"{status.Id} reports a failure on an intact tree"));
@@ -233,7 +233,7 @@ public class AdapterCapabilityCatalogTests
 	{
 		var targets = DynamicTargets();
 
-		Assert.Equal(9, targets.Count);
+		Assert.Equal(11, targets.Count);
 		foreach (var target in targets)
 		{
 			var typeName = Property<string>(target, "TypeName");

@@ -7,6 +7,7 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 internal sealed class RetailCrystals(CaseContext context)
 {
 	private readonly List<(string Key, string Neighbours, string Ids)> _samples = [];
+	private readonly Dictionary<string, (string Key, JsonElement Initial)> _contacts = [];
 	private bool _declared;
 
 	internal async Task BreakPairAsync(CancellationToken token)
@@ -46,6 +47,10 @@ internal sealed class RetailCrystals(CaseContext context)
 			_samples.Add((key, neighbours, ids));
 		}
 		await GroundCensus.CheckPairAsync(context, "crystal drops", token);
+		foreach (var name in new[] { "CrystalHealing", "CrystalShy", "CrystalKinetic" })
+		{
+			await ContactAsync(name, token);
+		}
 		await BothAsync("arm", _samples[0].Key, "", token);
 
 		async Task DeclareAsync(string url)
@@ -55,8 +60,61 @@ internal sealed class RetailCrystals(CaseContext context)
 		}
 	}
 
+	private async Task ContactAsync(string name, CancellationToken token)
+	{
+		var key = Text(await ReadAsync(0, "site", "", name, token), "key");
+		var before = await Task.WhenAll(ReadAsync(0, "prepare", key, name, token), ReadAsync(1, "displace", key, name, token));
+		Require(before.All(row => !row.GetProperty("busy").GetBoolean()), $"{name} already activated");
+		if (name == "CrystalShy")
+		{
+			Require(Text(before[0], "there") != Text(before[1], "there"), "shy partner must start at different poses");
+		}
+		_contacts.Add(name, (key, before[0]));
+		var contact = await ReadAsync(1, "contact", key, name, token);
+		var watch = Stopwatch.StartNew();
+		using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(175));
+		JsonElement[] rows;
+		do
+		{
+			rows = await BothAsync("status", key, name, token);
+			if (rows.All(row => row.GetProperty("busy").GetBoolean()))
+			{
+				break;
+			}
+		} while (watch.Elapsed < TimeSpan.FromSeconds(6) && await timer.WaitForNextTickAsync(token));
+		Log(name, rows);
+		Require(rows.All(row => row.GetProperty("busy").GetBoolean() && Number(row, "sound") == 1), $"{name} contact {rows[0]} {rows[1]}");
+		if (name == "CrystalHealing")
+		{
+			Require(rows.All(row => row.GetProperty("black").GetBoolean()) && rows[0].GetProperty("hunger").GetSingle() < 62f
+				&& rows[1].GetProperty("hunger").GetSingle() is > 74f and < 78f, "healing must affect just the first touching body");
+			var repeat = await ReadAsync(0, "contact", key, name, token);
+			Require(Number(repeat, "sound") == 1 && repeat.GetProperty("hunger").GetSingle() < 62f, "already consumed crystal healed twice");
+		}
+		else if (name == "CrystalKinetic")
+		{
+			Require(contact.GetProperty("speed").GetSingle() is > 49.9f and < 50.1f, $"native kinetic speed {contact}");
+		}
+		else
+		{
+			Require(rows.All(row => Swapped(before[0], row)), $"{name} wrong partner {before[0]} {rows[0]} {rows[1]}");
+		}
+	}
+
+	private static bool Swapped(JsonElement first, JsonElement row) => Text(first, "here") == Text(row, "there")
+		&& Text(first, "there") == Text(row, "here") && Number(first, "angle") == Number(row, "otherAngle")
+		&& Number(first, "otherAngle") == Number(row, "angle");
+
 	internal async Task CheckRestoredAsync(CancellationToken token)
 	{
+		foreach (var (name, (key, initial)) in _contacts)
+		{
+			var rows = await BothAsync("status", key, name, token);
+			Log("restored " + name, rows);
+			Require(rows.All(row => Number(row, "sound") == 0 && row.GetProperty("busy").GetBoolean() == (name != "CrystalKinetic")
+				&& (name != "CrystalShy" || Swapped(initial, row)) && (name != "CrystalHealing" || row.GetProperty("black").GetBoolean())),
+				$"{name} restore {rows[0]} {rows[1]}");
+		}
 		foreach (var (key, neighbours, ids) in _samples)
 		{
 			var rows = await BothAsync("restore", key, ids, token);

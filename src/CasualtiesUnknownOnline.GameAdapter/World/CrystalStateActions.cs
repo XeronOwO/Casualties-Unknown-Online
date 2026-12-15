@@ -27,8 +27,6 @@ internal static class CrystalStateActions
 
 	private const string MetamorphicTypeName = "CrystalMetamorphic";
 
-	private const string ShyTypeName = "CrystalShy";
-
 	internal static CrystalBehaviour? Find(Vector2 position, string? effect = null)
 	{
 		foreach (var crystal in Object.FindObjectsByType<CrystalBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
@@ -191,70 +189,31 @@ internal static class CrystalStateActions
 			return outcome; // already consumed (a duplicate) or no metamorphic effect on this copy (not applicable)
 		}
 
-		PlayerCamera.main.StartCoroutine("FlashBrief");
-		Sound.Play("crystalenemylaugh", crystal.transform.position, true, false, null, 1f, 1f, false, false);
+		if (!CallContext.IsWithin(CallContext.Origin.WorldSnapshot))
+		{
+			PlayerCamera.main.StartCoroutine("FlashBrief");
+			Sound.Play("crystalenemylaugh", crystal.transform.position, true, false, null, 1f, 1f, false, false);
+		}
 		RemoteEntityDeath.Mark(crystal.build, replayAnimalDeath: false);
 		crystal.build.health = 0f;
 		return TrapActionOutcome.Applied;
 	}
 
-	/// <summary>Shy crystal swapped: mirror the trigger side's path — the effect's
-	/// `activated` latch, then the scan for the first other crystal within 64 units
-	/// (CrystalShy.cs:17-30) and the swap, the observerlaugh the swap's audible cue.
-	/// The scan order has no formal guarantee, but the crystals are generation-static
-	/// and the world is deterministic (recorded in the entity-features matrix).
-	///
-	/// The LATCH is written FIRST, because the trigger patch observes exactly that rise
-	/// (TrapCrystalPatch.ShyTouchedPrefix/Postfix → ReportCrystal) and the game writes it
-	/// after the scan whatever the scan found (CrystalShy.cs:31): a replay that skipped it
-	/// left this copy ARMED — its own player's next touch swapped again and reported a
-	/// second row — and answered APPLIED for a state it had never written. The latch is
-	/// mirrored through <see cref="CrystalEffectAccess"/> with the mimic's tri-state: a
-	/// duplicate answers ALREADY IN STATE, a crystal carrying no shy effect is NOT
-	/// APPLICABLE.
-	///
-	/// The VERDICT answers the latch — the state the trigger patch reports
-	/// (`TrapCrystalPatch.ShyTouchedPrefix/Postfix`) — so a freshly written latch is
-	/// APPLIED whatever the scan found: a scan that finds no partner is the same no-op the
-	/// GAME's own `Touched` produces on that copy (it also just writes the latch and
-	/// leaves the positions alone), so it is a faithful mirror, not a missing fact. The
-	/// scan itself stays a faithful mirror — the game's own scan can match the crystal's
-	/// own collider, and that is a no-op swap on BOTH sides.
-	///
-	/// The row's POSITION is the one the report patch reads AFTER the swap
-	/// (TrapCrystalPatch.ShyTouchedPostfix → ReportCrystal →
-	/// `crystal.crystal.transform.position`), i.e. the partner's pre-swap position
-	/// unless the scan matched the crystal itself. A replay therefore re-runs the scan
-	/// from there — on a fresh world, on whichever crystal stands at that position —
-	/// and its pairing is decided by the same unspecified `Physics2D.OverlapCircleAll`
-	/// order the game itself carries. Recorded as it stands rather than changed: the
-	/// mirror is faithful, and whether the pair re-swaps can only be settled by the
-	/// dual-client pass, not by a test host without a physics engine.</summary>
-	internal static TrapActionOutcome ApplyCrystalShy(CrystalBehaviour crystal)
+	internal static TrapActionOutcome ApplyCrystalKinetic(CrystalBehaviour crystal)
 	{
-		var outcome = CrystalEffectAccess.TryActivate(crystal, ShyTypeName);
-		if (outcome is not TrapActionOutcome.Applied)
+		var effect = CrystalEffectAccess.Find(crystal, "CrystalKinetic");
+		if (effect is null)
 		{
-			return outcome; // already consumed (a duplicate) or no shy effect on this copy (not applicable)
+			return TrapActionOutcome.NotApplicable;
 		}
-
-		foreach (var collider in Physics2D.OverlapCircleAll(crystal.transform.position, 64f, LayerMask.GetMask("Ground")))
+		var cooldown = Traverse.Create(effect).Field("cooldown");
+		if (cooldown.GetValue<float>() > 0f)
 		{
-			if (collider.GetComponent<CrystalBehaviour>() != null) // Unity object — ==
-			{
-				var target = collider.transform;
-				var self = crystal.transform;
-				var targetPos = target.position;
-				var targetRot = target.rotation;
-				var selfPos = self.position;
-				var selfRot = self.rotation;
-				target.SetPositionAndRotation(selfPos, selfRot);
-				self.SetPositionAndRotation(targetPos, targetRot);
-				Sound.Play("observerlaugh", self.position, true, false, null, 1f, 1f, false, false);
-				break;
-			}
+			return TrapActionOutcome.AlreadyInState;
 		}
-
+		cooldown.SetValue(1f);
+		Sound.Play("mushroombounce", crystal.transform.position, false, true, null, 1f, 1f, false, false);
+		PlayerCamera.main.shaker.Shake(100f);
 		return TrapActionOutcome.Applied;
 	}
 
@@ -279,9 +238,16 @@ internal static class CrystalStateActions
 			return outcome; // already consumed (a duplicate) or no EMP on this copy (not applicable)
 		}
 
-		crystal.SetColor(Color.white);
-		Sound.Play("crystalemp", crystal.transform.position, true, false, null, 1f, 1f, false, false);
-		PlayerCamera.main.shaker.Shake(200f);
+		if (CallContext.IsWithin(CallContext.Origin.WorldSnapshot))
+		{
+			crystal.SetColor(Color.black);
+		}
+		else
+		{
+			crystal.SetColor(Color.white);
+			Sound.Play("crystalemp", crystal.transform.position, true, false, null, 1f, 1f, false, false);
+			PlayerCamera.main.shaker.Shake(200f);
+		}
 		return TrapActionOutcome.Applied;
 	}
 }

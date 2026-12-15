@@ -98,4 +98,7 @@ public sealed class WireEvent
 
 	[ProtoMember(30)]
 	public float TrapPaidAmount { get; set; }
+
+	[ProtoMember(31)]
+	public WireCrystalExchange? Exchange { get; set; }
 }

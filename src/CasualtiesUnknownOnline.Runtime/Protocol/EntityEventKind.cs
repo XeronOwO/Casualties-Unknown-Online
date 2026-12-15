@@ -38,7 +38,7 @@ public enum EntityEventKind : byte
 	BatteryInserted = 25, // BatteryItemId requests insertion; committed item location names the socket, consumption marks the first gift.
 	CrystalUnstableExploded = 26, // unstable crystal: touched → 5 s ticking → explosion + destroyed (CrystalUnstable.cs:40-64; the 5 s pre-explosion ticking is a recorded replay gap, same as the mine's 0.8 s press) — one-shot
 	CrystalMetamorphicTriggered = 27, // metamorphic crystal: touched → FlashBrief + health = 0 + 1..4 drops + laugh (CrystalMetamorphic.cs:16-35); the DROPS are the trigger side's item-domain fact and the entity half (the effect's activated latch + the death as a remote death) is mirrored by the replay — the kind is deliberately NOT in TrapDamageProfiles, so no destroyed-health row rides the trigger batch — one-shot
-	CrystalShySwapped = 28, // shy crystal: touched → swaps positions with the first other crystal in range (CrystalShy.cs:8-33; the swap is a real world-state change) — one-shot
+	CrystalShySwapped = 28, // The first eligible Ground collider can be the crystal itself.
 	CrystalEMPActivated = 29, // EMP crystal: touched → battery drain + white flash + shake (CrystalEMP.cs:14-35; the battery effects ride the item domain, the darkening runs on the crystal's own Update) — one-shot
 	CrystalMimicTriggered = 30, // mimic crystal: touched/attacked → activated latch + observerlaugh + crystalenemy spawns (the enemies ride EntitySpawned + EnemyRuntimeSpawn; this syncs the one-shot latch)
 	CrystalUnstableTicked = 32, // unstable crystal: touched/hit → the 5 s pre-explosion ticking starts (StartTimer: timerStarted=true + crystaltick sound + glow ramp + jitter, CrystalUnstable.cs:31-37/40-64) — transient one-way edge; CrystalUnstableExploded remains the durable consumption
@@ -47,4 +47,6 @@ public enum EntityEventKind : byte
 	LaserDroneMounted = 35, // Layout entry for a stock laser drone's original mount.
 	DrillPodRepaired = 36, // Paid repair of this ordinary pod; also identifies its layout entry.
 	GroundGlassConsumed = 37, // Only the runtime shard disappears. The stepping player owns the contact effects.
+	CrystalHealingUsed = 38,
+	CrystalKineticLaunched = 39,
 }

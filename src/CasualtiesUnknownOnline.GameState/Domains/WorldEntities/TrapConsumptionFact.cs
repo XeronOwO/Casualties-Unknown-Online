@@ -9,4 +9,7 @@ public sealed record TrapConsumptionFact(
 	EntityPosition Position,
 	int Kind,
 	byte Extra,
-	long TriggeredAtMs);
+	long TriggeredAtMs)
+{
+	public CrystalExchange? Exchange { get; init; }
+}

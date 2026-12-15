@@ -74,7 +74,8 @@ public sealed class TrapStateRegistry(
 	/// </summary>
 	public bool ReportBatch(EntityEventKind kind, float x, float y, byte extra, float? buildingHealth = null, IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null, IReadOnlyList<TrapDropEntryMsg>? drops = null, ulong? dropActor = null, RuntimeEntityKeyMsg? creationKey = null, bool exactPlacement = false)
 	{
-		if (_session.Role != SessionRole.Host || kind is ScrapPayment.Kind or EntityEventKind.BatteryInserted or EntityEventKind.GroundGlassConsumed)
+		if (_session.Role != SessionRole.Host || EntityEventProfiles.IsCrystalContact(kind)
+			|| kind is ScrapPayment.Kind or EntityEventKind.BatteryInserted or EntityEventKind.GroundGlassConsumed)
 		{
 			return false;
 		}
@@ -190,6 +191,21 @@ public sealed class TrapStateRegistry(
 		// the composite reach the host's external/projection path and are both
 		// broadcast and materialized locally.
 		return _kernelAuthority.TryExecuteCommand(composite, _session.LocalSteamId, out _, out _);
+	}
+
+	internal bool TryUseCrystal(ulong actor, EntityEventKind kind, EntityPosition mount, CrystalExchange? exchange)
+	{
+		if (_session.Role != SessionRole.Host || actor == 0 || mount.Placement is null || !mount.IsExact()
+			|| kind is not (EntityEventKind.CrystalHealingUsed or EntityEventKind.CrystalShySwapped)
+			|| (exchange != null && (kind != EntityEventKind.CrystalShySwapped || !exchange.IsValid())) || AlreadyConsumed(kind, mount))
+		{
+			return false;
+		}
+
+		var command = new RecordTrapConsumedCommand(_kernelAuthority.NextOperationId(), new ActorId(actor),
+			_kernelAuthority.CurrentRunEpoch, AuthorityKind.HostOnly, mount, (int)kind, 0, _time.NowMs)
+		{ Exchange = exchange };
+		return _kernelAuthority.TryExecuteCommand(command, actor, out _, out _);
 	}
 
 	/// <summary>Only the host chooses the contribution, from the same item revision the composite spends.</summary>

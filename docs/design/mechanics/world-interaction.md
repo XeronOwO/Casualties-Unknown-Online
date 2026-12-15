@@ -161,6 +161,12 @@ before applying the event to observe building health and drop bounds. A pending 
 Crystal effects use the exact placement after the native height correction and before animation.
 The live pose supplies the drop and blast origin. Checkpoints keep the placement even when the
 two clients animate differently or neighbouring crystals occupy the same cell.
+The host admits the first healing or shy contact at a mount. Only the winning player runs the
+native healing routine. The host reads the first eligible Ground collider in native order for a
+shy swap, including a self match. A miss consumes the latch without a sound. A match records
+both final poses and both mounts, so a later restore can still place a surviving partner. No
+restore repeats a heal, flash, laugh or camera shake. Kinetic launch velocity belongs to the
+touching body. The other copies play the bounce and follow the native four-second cooldown.
 Proximity matches a drop to the nearest pending trigger in the same generation.
 Only the committed batch supplies items and their initial motion. Live relays carry the effect without drops, so a
 delayed effect cannot recreate a picked-up item. A guest that already triggered the same one-shot skips the live effect.

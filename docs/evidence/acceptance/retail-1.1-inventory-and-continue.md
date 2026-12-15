@@ -214,6 +214,17 @@ a neighbouring crystal was at (64.23217, 355.936737) and (64.4636, 355.8718) in 
 poses. `retail-layer-8` stopped before the guest touch. All four clients exited and the
 protected files, preferences and saves matched.
 
+`retail-audit-20261216-pair-ar` used `b45f7af70` on game `27388784` in two IP pairs. All eight
+cases passed with no errors. `crystal-shatter`, `retail-layer-8` and `electric-crystal-contact`
+recorded 0/0, 10/4 and 0/0 warnings. Both live fragile targets were displaced in opposite
+directions by 0.25 units on each client. Each produced one glass and one shatter sound locally,
+no items on this roll, and one exact consumption per client. The nearest neighbour at 0.189
+units survived. The 289 ground IDs matched and Continue did not replay either sound.
+`mounted-building`, `battery-charger`, `battery-charger-gift`, `scrap-eater` and `machine-continue`
+recorded 7/5, 2/3, 6/8, 4/3 and 5/2 warnings. No geyser overflow recurred. All clients exited
+and the same protected data matched. The preceding `pair-aq` did not reach a game case. Three
+sandboxed clients failed to load Mono while the sandbox service reported a communication error.
+
 In `layer-arrival`, depth 1 had 2,162 buildings, 396 items and two bodies per scene. The next
 description sample was 562 host frames and 484 guest frames later, about 6.1 s of unscaled game
 time. Depth 2 had 5,979 buildings, 16 items and two bodies before and after rejoining. Total

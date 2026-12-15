@@ -153,8 +153,7 @@ public class PatchContractTests
 		var attributed = GameAssemblyHost.Adapter.GetTypes().Count(t =>
 			t.GetCustomAttributesData().Any(a => a.AttributeType.FullName == "HarmonyLib.HarmonyPatch"));
 
-		Assert.True(contracts.Count == attributed + 9,
-			$"the contract inventory must cover every [HarmonyPatch] class ({attributed}) plus the 9 dynamic patches (InstallDynamicPatches) — got {contracts.Count}");
+		Assert.Equal(attributed + 11, contracts.Count);
 	}
 
 	[Fact]

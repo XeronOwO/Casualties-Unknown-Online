@@ -16,7 +16,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// and call the bridge's OnTrapTriggered. A generated crystal keeps its original
 /// mount as its address even when an effect moves its live transform.
 /// </summary>
-internal sealed class EntityEventSync(IWorldControl world, ISessionControl session, TrapEffectApplier applier, TrapVisualReplay replay, WorldEntityKernelProjection kernelProjection, TrapDropPendingState pendingDrops, TrapEventRelay relay, ItemApplication itemApplication, TrapDropBoundJudge dropBound, FanBladeSync fanBlades, DrillPodRepairSync drillPodRepair, ScrapEaterSync scrapEater, BatteryChargerSync chargers, EntitySpawnSync spawns, ILogger<EntityEventSync> log)
+internal sealed class EntityEventSync(IWorldControl world, ISessionControl session, TrapEffectApplier applier, TrapVisualReplay replay, WorldEntityKernelProjection kernelProjection, TrapDropPendingState pendingDrops, TrapEventRelay relay, ItemApplication itemApplication, TrapDropBoundJudge dropBound, FanBladeSync fanBlades, DrillPodRepairSync drillPodRepair, ScrapEaterSync scrapEater, BatteryChargerSync chargers, CrystalContactSync crystals, EntitySpawnSync spawns, ILogger<EntityEventSync> log)
 {
 	private readonly IWorldControl _world = world;
 	private readonly ISessionControl _session = session;
@@ -34,6 +34,7 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 		drillPodRepair.Bind();
 		scrapEater.Bind();
 		chargers.Bind();
+		crystals.Bind();
 		_world.EntityEventReceived += OnRemoteEntityEvent;
 		_kernelProjection.TrapSnapshotProjected += OnTrapSnapshotProjected;
 	}
@@ -43,6 +44,7 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 		drillPodRepair.Unbind();
 		scrapEater.Unbind();
 		chargers.Unbind();
+		crystals.Unbind();
 		_world.EntityEventReceived -= OnRemoteEntityEvent;
 		_kernelProjection.TrapSnapshotProjected -= OnTrapSnapshotProjected;
 		ResetSessionState();
@@ -115,6 +117,12 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 	{
 		if (CallContext.IsWithin(CallContext.Origin.RemoteApply) || !_session.SessionActive || _world.CurrentGeneration is not { } generation)
 		{
+			return;
+		}
+
+		if (EntityEventProfiles.IsCrystalContact(kind))
+		{
+			crystals.Touch(kind, position, generation);
 			return;
 		}
 
@@ -191,6 +199,12 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 
 	private void OnRemoteEntityEvent(ulong sender, EntityEventMsg msg)
 	{
+		if (EntityEventProfiles.IsCrystalContact(msg.Kind))
+		{
+			crystals.Receive(sender, msg);
+			return;
+		}
+
 		if (msg.Kind == EntityEventKind.GroundGlassConsumed)
 		{
 			spawns.RemoveGroundGlass(msg);
@@ -313,6 +327,11 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 				consumed,
 				msg =>
 				{
+					if (EntityEventProfiles.IsCrystalContact(msg.Kind))
+					{
+						return CrystalContactSync.Restore(msg);
+					}
+
 					if (msg.Kind == EntityEventKind.GroundGlassConsumed)
 					{
 						return spawns.RemoveGroundGlass(msg);

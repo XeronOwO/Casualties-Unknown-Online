@@ -188,12 +188,14 @@ the same crystal type and only the runtime behaviour needs sync.
 | CrystalUnstable | covered | `CrystalUnstableExploded` + `CrystalUnstableTicked` (the pre-explosion ticking is transient, the explosion is the durable consumption) |
 | CrystalMetamorphic | covered | `CrystalMetamorphicTriggered` — death and drops ride the event |
 | CrystalMimic | covered | `CrystalMimicTriggered`; the enemies ride `EntitySpawned` + the runtime-spawn binding |
-| CrystalShy | covered | `CrystalShySwapped` |
+| CrystalShy | covered | `CrystalShySwapped` restores both poses from the host's choice of partner. |
+| CrystalHealing | covered | `CrystalHealingUsed` turns the shared crystal black. Only the first player heals. |
+| CrystalKinetic | covered | `CrystalKineticLaunched` shares the sound and cooldown. Launch velocity belongs to the touching body. |
 | CrystalTeleport | covered | `CrystalTeleportTriggered` plus the 20 Hz player stream for the body teleport |
 | CrystalEMP | covered | `CrystalEMPActivated` |
 | CrystalDripping | covered | the drip writes ride the fluid domain |
-| CrystalBurning, CrystalTemperature, CrystalSeptic, CrystalHealing, CrystalBlinding, CrystalIrradiated | excluded | local body effect |
-| CrystalGravity, CrystalKinetic | excluded | local physics |
+| CrystalBurning, CrystalTemperature, CrystalSeptic, CrystalBlinding, CrystalIrradiated | excluded | local body effect |
+| CrystalGravity | excluded | local physics |
 
 **Fluid world grid**
 

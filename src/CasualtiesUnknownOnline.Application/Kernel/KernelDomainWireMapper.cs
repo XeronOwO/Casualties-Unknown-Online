@@ -135,10 +135,26 @@ public static class KernelDomainWireMapper
 			Kind = fact.Kind,
 			Extra = fact.Extra,
 			TriggeredAtMs = fact.TriggeredAtMs,
+			Exchange = ToWireExchange(fact.Exchange),
 		};
 
 	public static TrapConsumptionFact FromWireTrapConsumption(WireTrapConsumption fact) =>
-		new(FromWireEntityPosition(fact.Position), fact.Kind, fact.Extra, fact.TriggeredAtMs);
+		new(FromWireEntityPosition(fact.Position), fact.Kind, fact.Extra, fact.TriggeredAtMs) { Exchange = FromWireExchange(fact.Exchange) };
+
+	internal static WireCrystalExchange? ToWireExchange(CrystalExchange? swap) => swap is null ? null : new()
+	{
+		Other = ToWireEntityPosition(swap.Other),
+		X = swap.X,
+		Y = swap.Y,
+		Angle = swap.Angle,
+		OtherX = swap.OtherX,
+		OtherY = swap.OtherY,
+		OtherAngle = swap.OtherAngle,
+	};
+
+	internal static CrystalExchange? FromWireExchange(WireCrystalExchange? swap) => swap is null ? null : new(
+		FromWireEntityPosition(swap.Other ?? throw new InvalidOperationException("Missing crystal exchange target.")),
+		swap.X, swap.Y, swap.Angle, swap.OtherX, swap.OtherY, swap.OtherAngle);
 
 	public static WireBuildingEntityHealth ToWireBuildingEntityHealth(BuildingEntityHealthFact fact) =>
 		new()

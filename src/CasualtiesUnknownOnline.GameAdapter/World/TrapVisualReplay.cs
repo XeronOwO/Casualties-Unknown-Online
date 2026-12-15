@@ -110,14 +110,15 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 			case EntityEventKind.CrystalUnstableExploded:
 				return ReplayCrystalUnstableExplosion(position, liveEvent, blastPoint ?? position);
 			case EntityEventKind.CrystalMetamorphicTriggered:
-				return ReplayState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalMetamorphic);
+				var metamorphic = CrystalStateActions.Find(position, "CrystalMetamorphic");
+				return (metamorphic == null && !liveEvent) || ReplayState(position, kind, CrystalStateActions.ApplyCrystalMetamorphic, () => metamorphic);
 			case EntityEventKind.CrystalMimicTriggered:
 				// Live relay: consume the latch + play the original 2D laugh.
 				// Late-joiner snapshot (ElapsedSeconds > 0): latch only — an old
 				// laugh must not fire over the joining player.
-				return ReplayState<CrystalBehaviour>(position, kind, c => CrystalStateActions.ApplyCrystalMimic(c, playSound: elapsedSeconds <= 0f));
-			case EntityEventKind.CrystalShySwapped:
-				return ReplayState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalShy);
+				return ReplayState<CrystalBehaviour>(position, kind, c => CrystalStateActions.ApplyCrystalMimic(c, playSound: liveEvent));
+			case EntityEventKind.CrystalKineticLaunched:
+				return ReplayState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalKinetic);
 			case EntityEventKind.CrystalEMPActivated:
 				return ReplayState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalEMP);
 			case EntityEventKind.CrystalTeleportTriggered:

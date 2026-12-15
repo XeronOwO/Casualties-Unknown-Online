@@ -200,6 +200,8 @@ internal static class TrapEntityScan
 		"CrystalMetamorphic" => [EntityEventKind.CrystalMetamorphicTriggered],
 		"CrystalMimic" => [EntityEventKind.CrystalMimicTriggered],
 		"CrystalShy" => [EntityEventKind.CrystalShySwapped],
+		"CrystalHealing" => [EntityEventKind.CrystalHealingUsed],
+		"CrystalKinetic" => [EntityEventKind.CrystalKineticLaunched],
 		"CrystalEMP" => [EntityEventKind.CrystalEMPActivated],
 		"CrystalTeleport" => [EntityEventKind.CrystalTeleportTriggered],
 		_ => [],

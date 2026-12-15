@@ -32,7 +32,7 @@ internal static class EntityEventBehaviorData
 		EntityEventKind.CrystalUnstableExploded,
 		EntityEventKind.CrystalUnstableTicked,
 		EntityEventKind.CrystalMetamorphicTriggered,
-		EntityEventKind.CrystalShySwapped,
+		EntityEventKind.CrystalKineticLaunched,
 		EntityEventKind.CrystalEMPActivated,
 		EntityEventKind.CrystalMimicTriggered,
 		EntityEventKind.CrystalTeleportTriggered,

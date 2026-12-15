@@ -42,7 +42,13 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 				? "one-shot mechanism already consumed" : "trap consumption table is full");
 		}
 
-		return DomainDecision.Accept(new TrapConsumedEvent(command.Position, command.Kind, command.Extra, command.TriggeredAtMs));
+		if (command.Exchange is { } swap && (!swap.IsValid() || command.Position.Placement is null || !command.Position.IsExact()))
+		{
+			return DomainDecision.Reject(RejectionReason.Conflict, "invalid crystal exchange");
+		}
+
+		return DomainDecision.Accept(new TrapConsumedEvent(command.Position, command.Kind, command.Extra, command.TriggeredAtMs)
+		{ Exchange = command.Exchange });
 	}
 
 	private static DomainDecision DecideRecordHealth(RecordBuildingEntityHealthCommand command, KernelReadModel state)
@@ -147,7 +153,8 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 				consumed.Position,
 				consumed.Kind,
 				consumed.Extra,
-				consumed.TriggeredAtMs)),
+				consumed.TriggeredAtMs)
+			{ Exchange = consumed.Exchange }),
 			BuildingEntityHealthUpdatedEvent health => current.WithBuildingHealth(new BuildingEntityHealthFact(
 				health.Position,
 				health.Health)),
@@ -173,6 +180,10 @@ internal sealed class WorldEntityDomainModule : IDomainModule
 
 		foreach (var consumption in entities.Consumptions)
 		{
+			if (consumption.Exchange is { } swap && (!swap.IsValid() || consumption.Position.Placement is null || !consumption.Position.IsExact()))
+			{
+				throw new InvalidOperationException("Invalid crystal exchange in trap consumption.");
+			}
 			if (consumption.Kind <= 0)
 			{
 				throw new InvalidOperationException($"trap consumption at ({consumption.Position.X},{consumption.Position.Y}) has invalid kind {consumption.Kind}");

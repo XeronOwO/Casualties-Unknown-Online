@@ -28,6 +28,7 @@ internal static class EntityEventProfiles
 		EntityEventKind.CrystalUnstableExploded,
 		EntityEventKind.CrystalMetamorphicTriggered,
 		EntityEventKind.CrystalShySwapped,
+		EntityEventKind.CrystalHealingUsed,
 		EntityEventKind.CrystalEMPActivated,
 		EntityEventKind.CrystalMimicTriggered,
 		EntityEventKind.GroundGlassConsumed,
@@ -46,6 +47,12 @@ internal static class EntityEventProfiles
 	];
 
 	internal static bool IsOneShotConsumption(EntityEventKind kind) => OneShotConsumptions.Contains(kind);
+
+	internal static bool IsCrystalContact(EntityEventKind kind) => kind is EntityEventKind.CrystalHealingUsed or EntityEventKind.CrystalShySwapped;
+
+	internal static bool ValidCrystalContact(EntityEventMsg msg) => IsCrystalContact(msg.Kind) && msg.ExactPlacement
+		&& msg.Generation is not null && msg.Position is { } mount && float.IsFinite(mount.X) && float.IsFinite(mount.Y)
+		&& msg.CreationKey is null && msg.Extra == 0 && msg.Drops.Count == 0 && msg.BlastPoint is null && msg.Exchange is null;
 
 	internal static bool ValidLaunch(EntityEventMsg msg, bool host)
 	{
@@ -67,7 +74,8 @@ internal static class EntityEventProfiles
 	internal static bool IsCrystal(EntityEventKind kind) => kind is EntityEventKind.CrystalFragileBroken
 		or EntityEventKind.CrystalUnstableTicked or EntityEventKind.CrystalUnstableExploded or EntityEventKind.CrystalElectricShocked
 		or EntityEventKind.CrystalMetamorphicTriggered or EntityEventKind.CrystalMimicTriggered or EntityEventKind.CrystalShySwapped
-		or EntityEventKind.CrystalEMPActivated or EntityEventKind.CrystalTeleportTriggered;
+		or EntityEventKind.CrystalEMPActivated or EntityEventKind.CrystalTeleportTriggered
+		or EntityEventKind.CrystalHealingUsed or EntityEventKind.CrystalKineticLaunched;
 
 	// Generated crystals can overlap inside one cell. A later checkpoint must still address the original crystal.
 	internal static EntityPosition TriggerPosition(EntityEventKind kind, float x, float y) =>
@@ -78,6 +86,7 @@ internal static class EntityEventProfiles
 
 	internal static bool ValidConsumption(TrapConsumptionFact fact) => fact.Kind is > 0 and <= byte.MaxValue
 		&& IsOneShotConsumption((EntityEventKind)fact.Kind)
+		&& (fact.Exchange is null || (fact.Kind == (int)EntityEventKind.CrystalShySwapped && fact.Exchange.IsValid()))
 		&& ((EntityEventKind)fact.Kind switch
 		{
 			EntityEventKind.BatteryInserted => fact.Position.Placement is not null && fact.Position.IsExact() && fact.Extra <= 1,

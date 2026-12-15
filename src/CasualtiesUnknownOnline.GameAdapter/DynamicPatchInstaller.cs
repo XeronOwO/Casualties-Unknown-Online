@@ -50,12 +50,16 @@ internal static class DynamicPatchInstaller
 			DynamicPatchTarget.MissingMessageShape.TypeAndMethod, AbortsRemaining: false, "the crystal sync is off", []),
 		new("CrystalMetamorphic", "Touched", false, nameof(TrapCrystalPatch), nameof(TrapCrystalPatch.MetamorphicTouchedPrefix), nameof(TrapCrystalPatch.MetamorphicTouchedPostfix),
 			DynamicPatchTarget.MissingMessageShape.TypeAndMethod, AbortsRemaining: false, "the crystal sync is off", []),
-		new("CrystalShy", "Touched", false, nameof(TrapCrystalPatch), nameof(TrapCrystalPatch.ShyTouchedPrefix), nameof(TrapCrystalPatch.ShyTouchedPostfix),
+		new("CrystalShy", "Touched", false, nameof(TrapCrystalPatch), nameof(TrapCrystalPatch.ShyTouchedPrefix), null,
 			DynamicPatchTarget.MissingMessageShape.TypeAndMethod, AbortsRemaining: false, "the crystal sync is off", []),
 		new("CrystalEMP", "TryEMP", false, nameof(TrapCrystalPatch), nameof(TrapCrystalPatch.EmpTryEMPPrefix), nameof(TrapCrystalPatch.EmpTryEMPPostfix),
 			DynamicPatchTarget.MissingMessageShape.TypeAndMethod, AbortsRemaining: false, "the crystal sync is off", []),
 		new("CrystalUnstable", "StartTimer", true, nameof(TrapCrystalPatch), nameof(TrapCrystalPatch.UnstableTimerStartPrefix), nameof(TrapCrystalPatch.UnstableTimerStartPostfix),
 			DynamicPatchTarget.MissingMessageShape.MethodOnly, AbortsRemaining: false, "the crystal ticking visual sync is off", []),
+		new("CrystalHealing", "Touched", false, nameof(TrapCrystalPatch), nameof(TrapCrystalPatch.HealingTouchedPrefix), null,
+			DynamicPatchTarget.MissingMessageShape.TypeAndMethod, AbortsRemaining: false, "the healing crystal sync is off", []),
+		new("CrystalKinetic", "Touched", false, nameof(TrapCrystalPatch), nameof(TrapCrystalPatch.KineticPrefix), nameof(TrapCrystalPatch.KineticPostfix),
+			DynamicPatchTarget.MissingMessageShape.TypeAndMethod, AbortsRemaining: false, "the kinetic crystal sync is off", []),
 	];
 
 	internal static List<PatchVerificationFailure> Install(Harmony harmony, ILogger log)

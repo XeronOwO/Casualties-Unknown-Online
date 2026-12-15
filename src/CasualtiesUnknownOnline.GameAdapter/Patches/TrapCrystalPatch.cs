@@ -201,19 +201,35 @@ internal static class TrapCrystalPatch
 		ReportCrystal(__instance, EntityEventKind.CrystalMetamorphicTriggered);
 	}
 
-	/// <summary>Shy crystal Touched — the activated latch rose (the position swap
-	/// happened; CrystalShy.cs:8-33).</summary>
-	internal static void ShyTouchedPrefix(object __instance, out bool __state) =>
-		__state = Traverse.Create(__instance).Field("activated").GetValue<bool>();
+	internal static bool ShyTouchedPrefix(CrystalEffect __instance, GameObject touched) =>
+		Contact(__instance, touched, EntityEventKind.CrystalShySwapped);
 
-	internal static void ShyTouchedPostfix(object __instance, bool __state)
+	internal static bool HealingTouchedPrefix(CrystalEffect __instance, GameObject touched) =>
+		Contact(__instance, touched, EntityEventKind.CrystalHealingUsed);
+
+	private static bool Contact(CrystalEffect effect, GameObject touched, EntityEventKind kind)
 	{
-		if (__state || !Traverse.Create(__instance).Field("activated").GetValue<bool>())
+		if (PatchBridge.Impl?.IsSessionActive != true || CallContext.IsWithin(CallContext.Origin.RemoteApply))
 		{
-			return; // not the touch that swapped it
+			return true;
 		}
+		if (Utils.GetBody(touched, out var body) && body != null && body == PlayerCamera.main.body
+			&& (kind != EntityEventKind.CrystalHealingUsed || body.alive)
+			&& !Traverse.Create(effect).Field("activated").GetValue<bool>())
+		{
+			Report(effect.crystal, kind);
+		}
+		return false;
+	}
 
-		ReportCrystal(__instance, EntityEventKind.CrystalShySwapped);
+	internal static void KineticPrefix(float ___cooldown, out bool __state) => __state = ___cooldown <= 0f;
+
+	internal static void KineticPostfix(CrystalEffect __instance, float ___cooldown, bool __state)
+	{
+		if (__state && ___cooldown > 0f)
+		{
+			Report(__instance.crystal, EntityEventKind.CrystalKineticLaunched);
+		}
 	}
 
 	/// <summary>EMP crystal TryEMP — the activated latch rose (the EMP fired;

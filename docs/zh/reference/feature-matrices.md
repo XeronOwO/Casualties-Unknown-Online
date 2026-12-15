@@ -166,12 +166,14 @@ tools/entity-features.ps1 validate | list | get <entity> [feature] | set <entity
 | CrystalUnstable | 已覆盖 | `CrystalUnstableExploded` + `CrystalUnstableTicked`（爆炸前的滴答是瞬态，爆炸才是持久的消耗） |
 | CrystalMetamorphic | 已覆盖 | `CrystalMetamorphicTriggered` —— 死亡与掉落搭该事件 |
 | CrystalMimic | 已覆盖 | `CrystalMimicTriggered`；敌人走 `EntitySpawned` 加运行时生成绑定 |
-| CrystalShy | 已覆盖 | `CrystalShySwapped` |
+| CrystalShy | 已覆盖 | `CrystalShySwapped` 按主机选中的对象恢复两颗水晶的位置和朝向。 |
+| CrystalHealing | 已覆盖 | `CrystalHealingUsed` 让双方看到水晶变黑，只有首位触碰者接受治疗。 |
+| CrystalKinetic | 已覆盖 | `CrystalKineticLaunched` 同步音效和冷却，触碰者本机计算击退速度。 |
 | CrystalTeleport | 已覆盖 | `CrystalTeleportTriggered` 加 20 Hz 玩家流负责身体传送 |
 | CrystalEMP | 已覆盖 | `CrystalEMPActivated` |
 | CrystalDripping | 已覆盖 | 滴落写入走流体领域 |
-| CrystalBurning、CrystalTemperature、CrystalSeptic、CrystalHealing、CrystalBlinding、CrystalIrradiated | 排除 | 本地身体效果 |
-| CrystalGravity、CrystalKinetic | 排除 | 本地物理 |
+| CrystalBurning、CrystalTemperature、CrystalSeptic、CrystalBlinding、CrystalIrradiated | 排除 | 本地身体效果 |
+| CrystalGravity | 排除 | 本地物理 |
 
 **流体世界网格**
 

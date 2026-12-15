@@ -245,6 +245,7 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 			{
 				Kind = (EntityEventKind)consumption.Kind,
 				Extra = consumption.Extra,
+				Exchange = consumption.Exchange,
 				Position = consumption.Position.Placement is { } station
 					? new NetVector2Msg(station.X, station.Y)
 					: new NetVector2Msg(consumption.Position.CenterX, consumption.Position.CenterY),

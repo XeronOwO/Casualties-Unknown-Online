@@ -63,10 +63,7 @@ public class PatchContractRowParityTests
 		Assert.NotEmpty(unseen);
 		Assert.All(unseen, row => Assert.EndsWith("(dynamic)", row.PatchClass, StringComparison.Ordinal));
 
-		// The boundary is pinned by name AND by count: the tool's report, the ticket and
-		// the cycle's self-check all say "nine hand-declared contracts", so a tenth must
-		// fail here rather than quietly make a committed sentence false.
-		Assert.Equal(9, unseen.Count);
+		Assert.Equal(11, unseen.Count);
 	}
 
 	[Fact]

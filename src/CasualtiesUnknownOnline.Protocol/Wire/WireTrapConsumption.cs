@@ -17,4 +17,7 @@ public sealed class WireTrapConsumption
 
 	[ProtoMember(4)]
 	public long TriggeredAtMs { get; set; }
+
+	[ProtoMember(5)]
+	public WireCrystalExchange? Exchange { get; set; }
 }

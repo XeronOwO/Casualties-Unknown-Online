@@ -7,4 +7,7 @@ public sealed record TrapConsumedEvent(
 	EntityPosition Position,
 	int Kind,
 	byte Extra,
-	long TriggeredAtMs) : WorldEntityEvent;
+	long TriggeredAtMs) : WorldEntityEvent
+{
+	public CrystalExchange? Exchange { get; init; }
+}

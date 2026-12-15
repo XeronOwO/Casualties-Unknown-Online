@@ -151,6 +151,7 @@ public static class KernelWireMapper
 				EntityKind = trap.Kind,
 				Extra = trap.Extra,
 				TriggeredAtMs = trap.TriggeredAtMs,
+				Exchange = KernelDomainWireMapper.ToWireExchange(trap.Exchange),
 			},
 			BuildingEntityHealthUpdatedEvent health => new WireEvent
 			{
@@ -358,7 +359,8 @@ public static class KernelWireMapper
 				KernelDomainWireMapper.FromWireEntityPosition(@event.EntityPosition ?? throw new InvalidOperationException("TrapConsumed event lacks position")),
 				@event.EntityKind,
 				@event.Extra,
-				@event.TriggeredAtMs),
+				@event.TriggeredAtMs)
+			{ Exchange = KernelDomainWireMapper.FromWireExchange(@event.Exchange) },
 			WireEventKind.BuildingEntityHealthUpdated => new BuildingEntityHealthUpdatedEvent(
 				KernelDomainWireMapper.FromWireEntityPosition(@event.EntityPosition ?? throw new InvalidOperationException("BuildingEntityHealthUpdated event lacks position")),
 				@event.Health),

@@ -12,4 +12,7 @@ public sealed record RecordTrapConsumedCommand(
 	EntityPosition Position,
 	int Kind,
 	byte Extra,
-	long TriggeredAtMs) : GameCommand(OperationId, Actor, RunEpoch, Authority, []);
+	long TriggeredAtMs) : GameCommand(OperationId, Actor, RunEpoch, Authority, [])
+{
+	public CrystalExchange? Exchange { get; init; }
+}

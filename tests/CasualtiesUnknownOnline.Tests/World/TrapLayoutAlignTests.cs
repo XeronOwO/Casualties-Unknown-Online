@@ -75,12 +75,14 @@ public class TrapLayoutAlignTests
 			$"a different kind never matches (spawn {a.ToSpawn.Count}, destroy {a.ToDestroy.Count})");
 	}
 
-	[Fact]
-	public void FanLayout_ReplacesNearbyMountAndKeepsExactMountInTheSameCell()
+	[Theory]
+	[InlineData(EntityEventKind.FanBladesChanged)]
+	[InlineData(EntityEventKind.CrystalFragileBroken)]
+	public void ExactLayout_ReplacesNearbyObjectAndKeepsExactPlacementInTheSameCell(EntityEventKind kind)
 	{
-		var exact = Entry(EntityEventKind.FanBladesChanged, 10.75f, 20.625f);
-		var missing = Entry(EntityEventKind.FanBladesChanged, 10.25f, 20.625f);
-		var nearby = Entry(EntityEventKind.FanBladesChanged, 10.125f, 20.625f);
+		var exact = Entry(kind, 10.75f, 20.625f);
+		var missing = Entry(kind, 10.25f, 20.625f);
+		var nearby = Entry(kind, 10.125f, 20.625f);
 
 		var alignment = TrapLayoutAlign.Align([exact, missing], [nearby, exact]);
 

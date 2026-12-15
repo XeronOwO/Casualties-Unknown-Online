@@ -24,7 +24,7 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 {
 	private readonly ILogger<TrapEffectApplier> _log = log;
 
-	internal void ApplyEvent(EntityEventKind kind, Vector2 position, byte extra)
+	internal void ApplyEvent(EntityEventKind kind, Vector2 position, byte extra, CrystalBehaviour? fragile = null)
 	{
 		switch (kind)
 		{
@@ -65,7 +65,10 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 				ApplyState<CaveTickSpawner>(position, kind, TrapStateActions.ApplyCaveTicks);
 				break;
 			case EntityEventKind.CrystalFragileBroken:
-				ApplyState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalFragile);
+				if (fragile != null)
+				{
+					CrystalStateActions.ApplyCrystalFragile(fragile);
+				}
 				break;
 			case EntityEventKind.TurretSelfDestructed:
 				ApplyTurretSelfDestructed(position);

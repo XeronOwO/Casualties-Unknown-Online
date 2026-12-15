@@ -56,7 +56,7 @@ public sealed class TrapStateRegistry(
 			new ActorId(_session.LocalSteamId),
 			_kernelAuthority.CurrentRunEpoch,
 			AuthorityKind.HostOnly,
-			EntityPosition.FromWorld(x, y),
+			EntityEventProfiles.TriggerPosition(kind, x, y),
 			(int)kind,
 			phase.Value,
 			extra,
@@ -104,6 +104,7 @@ public sealed class TrapStateRegistry(
 		}
 
 		var commands = new List<GameCommand>();
+		var position = EntityEventProfiles.TriggerPosition(kind, x, y);
 		if (EntityEventProfiles.IsOneShotConsumption(kind))
 		{
 			commands.Add(new RecordTrapConsumedCommand(
@@ -111,7 +112,7 @@ public sealed class TrapStateRegistry(
 				new ActorId(_session.LocalSteamId),
 				_kernelAuthority.CurrentRunEpoch,
 				AuthorityKind.HostOnly,
-				EntityPosition.FromWorld(x, y),
+				position,
 				(int)kind,
 				extra,
 				_time.NowMs));
@@ -120,7 +121,6 @@ public sealed class TrapStateRegistry(
 		var phase = TrapStateProfiles.Map(kind);
 		if (phase is not null)
 		{
-			var position = EntityPosition.FromWorld(x, y);
 			if (kind == EntityEventKind.FanBladesChanged)
 			{
 				if (EntityEventProfiles.ReadExactAddress(kind, x, y, exactPlacement, creationKey) is not { } fan

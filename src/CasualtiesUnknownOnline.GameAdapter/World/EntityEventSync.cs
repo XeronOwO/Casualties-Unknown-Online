@@ -233,7 +233,7 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 			{
 				// A press is transient. Only this live native instance can accept the edge.
 				var mine = TrapEffectApplier.FindTrap<MineScript>(position);
-				relay.TryRelay(sender, msg, () => MineStateActions.ApplyPress(mine!), () => default,
+				relay.TryRelay(sender, msg, () => MineStateActions.ApplyPress(mine!), () => new TrapEventRelay.Observation(),
 					canPress: mine != null && MineStateActions.CanPress(mine));
 				return;
 			}
@@ -251,17 +251,26 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 		}
 	}
 
-	private TrapEventRelay.Observation Observe(ulong sender, EntityEventMsg msg, Vector2 position)
+	private TrapEventRelay.Observation? Observe(ulong sender, EntityEventMsg msg, Vector2 position)
 	{
 		IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null;
 		IReadOnlyList<DropBound> bounds = [];
 		if (TrapDamageProfiles.IsDestructive(msg.Kind))
 		{
 			// Only the primary effect belongs to this reporter. The host simulates any subsequent mine deaths.
-			var trap = TrapEffectApplier.FindTrap<BuildingEntity>(position);
+			CrystalBehaviour? fragile = null;
+			if (msg.Kind == EntityEventKind.CrystalFragileBroken)
+			{
+				fragile = CrystalStateActions.FindFragile(position);
+				if (fragile == null)
+				{
+					return null;
+				}
+			}
+			var trap = fragile != null ? fragile.build : TrapEffectApplier.FindTrap<BuildingEntity>(position);
 			var rows = trap != null ? GameBuildingDropTable.ForEntity(trap) : []; // Unity object — ==
 			using var scope = TrapBuildingHealthScope.Begin(trap, _log);
-			_applier.ApplyEvent(msg.Kind, position, msg.Extra);
+			_applier.ApplyEvent(msg.Kind, position, msg.Extra, fragile);
 			additionalHealth = scope.Entries.Count == 0 ? null : [.. scope.Entries]; // Dispose clears the capture.
 			if (msg.Drops.Count > 0)
 			{
@@ -345,7 +354,8 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 	/// </summary>
 	private float? ReadDestroyedTrapHealth(EntityEventKind kind, Vector2 position)
 	{
-		if (!TrapDamageProfiles.IsDestructive(kind))
+		// The exact crystal consumption is terminal. OverlapPoint could sample a different building in the same cell.
+		if (kind == EntityEventKind.CrystalFragileBroken || !TrapDamageProfiles.IsDestructive(kind))
 		{
 			return null;
 		}

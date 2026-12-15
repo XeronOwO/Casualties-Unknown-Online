@@ -51,11 +51,12 @@ internal sealed class MineBlastCase : AcceptanceCase
 			var before = await ReadUntilAsync(source + " press staged", row => Flag(row, "mineLive") && Flag(row, "crateLive")
 				&& Key(row, "mineKey").Length > 0 && Key(row, "crateKey").Length > 0);
 			Require(Key(before[0], "mineKey") == Key(before[1], "mineKey") && Key(before[0], "crateKey") == Key(before[1], "crateKey"), "creation keys differ");
-			Require(before.All(row => Count(row, "pressSounds") == 0 && Count(row, "resultSounds") == 0 && !Flag(row, "pressedSprite")), "contact preceded the action");
+			Require(before.All(row => Count(row, "committed") == 0 && Count(row, "pressSounds") == 0 && Count(row, "resultSounds") == 0 && !Flag(row, "pressedSprite")), "contact preceded the action");
 			Require(before[guest ? 1 : 0].GetProperty("distance").GetSingle() < 50, "contact outside the native camera range");
 			var mark = AcceptanceLog.Mark(context.HostLogPath);
 			await ProbeAsync(guest, "touch", token);
-			var after = await ReadUntilAsync(source + " press settled", row => !Flag(row, "mineLive") && !Flag(row, "crateLive") && Count(row, "resultSounds") > 0);
+			var after = await ReadUntilAsync(source + " press settled", row => !Flag(row, "mineLive") && !Flag(row, "crateLive")
+				&& Count(row, "resultSounds") > 0 && Count(row, "committed") == 1);
 			for (var i = 0; i < after.Length; i++)
 			{
 				var row = after[i];
@@ -65,9 +66,12 @@ internal sealed class MineBlastCase : AcceptanceCase
 				Require(Flag(row, "pressedSprite") && Count(row, "pressSounds") == 1 && Count(row, "resultSounds") == 1, "presentation mismatch " + row);
 			}
 			await GroundCensus.CheckPairAsync(context, source + " contact ground", token);
-			Require(AcceptanceLog.Count(context.HostLogPath, mark, "[TrapDropFlush] kind=MineExploded") == 1
-				&& AcceptanceLog.Find(context.HostLogPath, mark, "TrapDropUnaccounted", "[TrapEvent] kind=MineExploded") is null,
-				"unexpected drop ownership after " + source + " press");
+			var receipt = $"[TrapDropFlush] kind=MineExploded pos=({x},{y})";
+			var line = await AcceptanceLog.WaitAsync(context.HostLogPath, mark, receipt, TimeSpan.FromSeconds(6), token);
+			var count = AcceptanceLog.Count(context.HostLogPath, mark, receipt);
+			var error = AcceptanceLog.Find(context.HostLogPath, mark, "TrapDropUnaccounted", "[TrapEvent] kind=MineExploded");
+			context.Note($"{source} press, {count} receipts at ({x},{y}), last receipt {line ?? "missing"}");
+			Require(count == 1 && error is null, $"{source} press, {count} receipts, unexpected reports {error ?? "none"}");
 		}
 
 		async Task<JsonElement[]> ReadUntilAsync(string step, Func<JsonElement, bool> done)

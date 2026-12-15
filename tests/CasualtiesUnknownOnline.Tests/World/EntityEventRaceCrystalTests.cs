@@ -18,7 +18,7 @@ public class EntityEventRaceCrystalTests
 		using var w = EntityEventSimWorld.Create();
 
 		w.Trigger(w.G1, kind, 10.1f, 20.2f, extra: 1);
-		w.Trigger(w.G2, kind, 10.8f, 20.9f, extra: 2);
+		w.Trigger(w.G2, kind, 10.1f, 20.2f, extra: 2);
 
 		var oneShot = EntityEventArchives.IsOneShot(kind);
 		Assert.Equal(oneShot ? 1 : 2, w.HostExecutions.Value);

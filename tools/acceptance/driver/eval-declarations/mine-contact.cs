@@ -5,6 +5,7 @@ using System;
 using System.Text.Json;
 using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using HarmonyLib;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -40,7 +41,7 @@ public static class AcceptanceMineContact
 		__instance.requireGround = false;
 		__instance.ignoreBodyOptimize = true;
 		var rb = __instance.GetComponent<Rigidbody2D>();
-		if (rb != null) rb.bodyType = RigidbodyType2D.Static;
+		if (rb != null) rb.bodyType = RigidbodyType2D.Kinematic;
 		if (__instance == crate) __instance.health = 1f;
 	}
 	public static void Tick() {
@@ -121,8 +122,13 @@ public static class AcceptanceMineContact
 		}
 		if (mine != null) mineKey = Key(mine);
 		if (crate != null) crateKey = Key(crate);
+		var committed = 0;
+		var kernel = (ItemKernelAuthority)CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services.GetService(typeof(ItemKernelAuthority));
+		foreach (var row in kernel.QueryWorldEntities().Consumptions) {
+			if (row.Kind == (int)EntityEventKind.MineExploded && row.Position.X == Mathf.FloorToInt(point.x) && row.Position.Y == Mathf.FloorToInt(point.y)) committed++;
+		}
 		return JsonSerializer.Serialize(new { ok = true, mineKey, crateKey, mineLive = mine != null, crateLive = crate != null,
-			presses, results, native, replay, collisions, pressedSprite, pressSounds = Count("mine", point),
+			presses, results, native, replay, committed, collisions, pressedSprite, pressSounds = Count("mine", point),
 			resultSounds = Count("explosion", Vector2.zero), distance = Vector2.Distance(point, PlayerCamera.main.body.transform.position) });
 	}
 }

@@ -47,6 +47,10 @@ internal static class EntityEventProfiles
 
 	internal static bool IsOneShotConsumption(EntityEventKind kind) => OneShotConsumptions.Contains(kind);
 
+	// Generated crystals can overlap inside one cell. A later checkpoint must still address the original crystal.
+	internal static EntityPosition TriggerPosition(EntityEventKind kind, float x, float y) =>
+		kind == EntityEventKind.CrystalFragileBroken ? EntityPosition.FromPlacement(x, y) : EntityPosition.FromWorld(x, y);
+
 	/// <summary>True for repeatable trap-state events that must not be snapshotted/projected as durable state.</summary>
 	internal static bool IsTransientTrapState(EntityEventKind kind) => TransientTrapStates.Contains(kind);
 
@@ -55,6 +59,7 @@ internal static class EntityEventProfiles
 		&& ((EntityEventKind)fact.Kind switch
 		{
 			EntityEventKind.BatteryInserted => fact.Position.Placement is not null && fact.Position.IsExact() && fact.Extra <= 1,
+			EntityEventKind.CrystalFragileBroken => fact.Position.Placement is not null && fact.Position.IsExact(),
 			EntityEventKind.GroundGlassConsumed => fact.Position.PrefabId == "glassshards" && fact.Position.IsExact() && fact.Extra == 0,
 			_ => true,
 		});

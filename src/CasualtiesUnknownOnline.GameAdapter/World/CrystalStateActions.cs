@@ -29,6 +29,20 @@ internal static class CrystalStateActions
 
 	private const string ShyTypeName = "CrystalShy";
 
+	internal static CrystalBehaviour? FindFragile(Vector2 position)
+	{
+		foreach (var crystal in Object.FindObjectsByType<CrystalBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+		{
+			var point = crystal.transform.position;
+			if (point.x == position.x && point.y == position.y && crystal.build != null && crystal.build.health >= 0.5f
+				&& CrystalEffectAccess.Find(crystal, "CrystalFragile") is not null)
+			{
+				return crystal;
+			}
+		}
+		return null;
+	}
+
 	/// <summary>Fragile crystal: consume the break — glass sound + health = 0 as a
 	/// REMOTE death (the drops rolled on the triggering side). The position key
 	/// already located the crystal (CrystalEffect is a plain class, not a

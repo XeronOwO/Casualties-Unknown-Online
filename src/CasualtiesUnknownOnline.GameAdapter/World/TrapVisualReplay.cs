@@ -76,7 +76,13 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 			case EntityEventKind.CaveTicksSpawned:
 				return ReplayState<CaveTickSpawner>(position, kind, TrapStateActions.ApplyCaveTicks);
 			case EntityEventKind.CrystalFragileBroken:
-				return ReplayState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalFragile);
+				// The layout or an earlier checkpoint can already have removed this placement.
+				var crystal = CrystalStateActions.FindFragile(position);
+				if (crystal == null && !liveEvent)
+				{
+					return true;
+				}
+				return ReplayState(position, kind, CrystalStateActions.ApplyCrystalFragile, () => crystal);
 			case EntityEventKind.TurretSelfDestructed:
 				return ReplayTurretSelfDestructed(position, liveEvent);
 			case EntityEventKind.BarbedFenceHit:

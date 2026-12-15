@@ -1,4 +1,3 @@
-using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Time;
@@ -30,7 +29,7 @@ public sealed class TrapConsumptionRegistry(
 
 		_kernelAuthority.TryRecordTrapConsumed(
 			_session.LocalSteamId,
-			EntityPosition.FromWorld(x, y),
+			EntityEventProfiles.TriggerPosition(kind, x, y),
 			(int)kind,
 			extra,
 			_time.NowMs,

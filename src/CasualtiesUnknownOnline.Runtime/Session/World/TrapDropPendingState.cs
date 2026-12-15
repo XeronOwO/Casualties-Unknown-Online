@@ -53,14 +53,14 @@ internal sealed class TrapDropPendingState
 
 	internal int Count => _pending.Count;
 
-	internal bool Contains(EntityEventKind kind, EntityPosition cell, WorldGenerationMsg? generation) =>
-		_pending.Any(p => p.Kind == kind && EntityPosition.FromWorld(p.X, p.Y) == cell
+	internal bool Contains(EntityEventKind kind, EntityPosition position, WorldGenerationMsg? generation) =>
+		_pending.Any(p => p.Kind == kind && EntityEventProfiles.TriggerPosition(kind, p.X, p.Y) == position
 			&& WorldReportGeneration.Relate(p.Generation, generation) == WorldGenerationRelation.Current);
 
 	internal void Enter(EntityEventKind kind, float x, float y, byte extra, int startFrame, WorldGenerationMsg generation)
 	{
 		// Proximity associates a drop with its source, never two sources with each other.
-		if (Contains(kind, EntityPosition.FromWorld(x, y), generation))
+		if (Contains(kind, EntityEventProfiles.TriggerPosition(kind, x, y), generation))
 		{
 			return;
 		}

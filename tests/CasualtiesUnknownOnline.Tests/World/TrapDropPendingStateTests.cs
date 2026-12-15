@@ -27,14 +27,16 @@ public class TrapDropPendingStateTests
 		Assert.Equal(1, state.Count);
 	}
 
-	[Fact]
-	public void AdjacentTriggersHaveIndependentDropsEvenInsideTheMatchingRadius()
+	[Theory]
+	[InlineData(-0.2f, 0.2f)]
+	[InlineData(0.125f, 0.875f)]
+	public void AdjacentTriggersHaveIndependentDropsEvenInsideTheMatchingRadius(float leftX, float rightX)
 	{
 		var pending = new TrapDropPendingState();
-		pending.Enter(EntityEventKind.CrystalFragileBroken, -0.2f, 0, 0, 1, _generation);
-		pending.Enter(EntityEventKind.CrystalFragileBroken, 0.2f, 0, 0, 1, _generation);
-		Assert.True(pending.TryAddDrop(NewDrop(7, 0.1f, 0), _generation));
-		Assert.True(pending.TryAddDrop(NewDrop(8, -0.1f, 0), _generation));
+		pending.Enter(EntityEventKind.CrystalFragileBroken, leftX, 0, 0, 1, _generation);
+		pending.Enter(EntityEventKind.CrystalFragileBroken, rightX, 0, 0, 1, _generation);
+		Assert.True(pending.TryAddDrop(NewDrop(7, rightX - 0.1f, 0), _generation));
+		Assert.True(pending.TryAddDrop(NewDrop(8, leftX + 0.1f, 0), _generation));
 		Assert.True(pending.TryFlush(3, out var events));
 		Assert.Collection(events, left => Assert.Equal(8ul, Assert.Single(left.Drops).ItemId),
 			right => Assert.Equal(7ul, Assert.Single(right.Drops).ItemId));

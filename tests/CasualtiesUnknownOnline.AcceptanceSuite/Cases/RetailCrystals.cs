@@ -37,7 +37,7 @@ internal sealed class RetailCrystals(CaseContext context)
 				ids = Text(pair[source], "ids");
 				var count = Number(pair[source], "spawned");
 				settled = count >= minimum && CountIds(ids) == count && pair.All(row => Number(row, "live") == 0
-					&& Number(row, "consumed") == 1 && Number(row, "matched") == count);
+					&& Number(row, "exact") == 1 && Number(row, "matched") == count);
 			} while (!settled && watch.Elapsed < TimeSpan.FromSeconds(12) && await timer.WaitForNextTickAsync(token));
 			Log(label, pair);
 			Require(settled && pair.All(row => Text(row, "neighbours") == neighbours && Number(row, "glass") == 1
@@ -60,7 +60,7 @@ internal sealed class RetailCrystals(CaseContext context)
 		{
 			var rows = await BothAsync("restore", key, ids, token);
 			Log("restored crystal " + key, rows);
-			Require(rows.All(row => Number(row, "live") == 0 && Number(row, "consumed") == 1 && Number(row, "matched") == CountIds(ids)
+			Require(rows.All(row => Number(row, "live") == 0 && Number(row, "exact") == 1 && Number(row, "matched") == CountIds(ids)
 				&& Text(row, "neighbours") == neighbours && Number(row, "glass") == 0 && Number(row, "shatter") == 0),
 				$"crystal restore {rows[0]} {rows[1]}");
 		}

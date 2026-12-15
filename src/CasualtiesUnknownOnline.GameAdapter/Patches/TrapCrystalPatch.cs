@@ -70,9 +70,12 @@ internal static class TrapCrystalPatch
 		}
 	}
 
-	internal static void Postfix(object __instance)
+	internal static void FragileTouchedPrefix(object __instance, out bool __state) =>
+		__state = __instance is CrystalEffect crystal && crystal.crystal.build.health >= 0.5f;
+
+	internal static void FragileTouchedPostfix(object __instance, bool __state)
 	{
-		if (__instance is not CrystalEffect crystal)
+		if (!__state || __instance is not CrystalEffect crystal)
 		{
 			return;
 		}

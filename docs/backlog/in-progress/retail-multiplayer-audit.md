@@ -99,6 +99,16 @@ one replay on the guest, one warning sound and one result sound per side and 672
 The guest-contact leg lacked a clear site. Host/member warning and error counts were 5/0 and 3/0
 for layer 5, 10/2 and 1/0 for the second Continue and 1/0 and 0/0 for the contact case.
 
+`retail-audit-20261216-pair-u` used `9b555ba42` over IP on `27388784`. Both clients heard one
+spike activation, lost the same seat, matched 668 ground objects and restored without a second
+sound. The host applied six world-entity rows with none refused. Layer 5 and the later Continue
+passed. Layer 8 started with 2,020 crystals, 848 effects and 271 ground objects on each side.
+Each native touch played both sounds once per side and rolled zero drops. Repeated guest replay
+at a cell centre after Continue removed the next crystal 0.131 units away. The host kept it.
+The contact case found one host simulation, one guest replay and 272 matching objects but failed
+its immediate log check. The final host log contained one flush for that position. Host/member
+warnings were 5/2, 9/5, 6/3 and 1/0 respectively, with no errors in the four cases.
+
 ### Native presentation and data
 
 - [ ] Check native crafting container names and swatches, pinned duplicates, rippable examples and

@@ -61,7 +61,7 @@ public class EntityEventSimulationRelayTests
 		var guest = w.G1.Services.GetRequiredService<IWorldControl>();
 		Assert.True(kernel.TryExecuteCommand(new RecordTrapStateCommand(
 			kernel.NextOperationId(), new ActorId(w.Host.SteamId), kernel.CurrentRunEpoch, AuthorityKind.HostOnly,
-			new EntityPosition(10, 20), (int)EntityEventKind.CrystalFragileBroken, TrapPhase.Disabled, 0, 0), w.Host.SteamId, out _, out _));
+			EntityPosition.FromPlacement(10, 20), (int)EntityEventKind.CrystalFragileBroken, TrapPhase.Disabled, 0, 0), w.Host.SteamId, out _, out _));
 		var revision = kernel.CurrentGlobalRevision;
 		var refused = new List<ulong>();
 		w.G1.Services.GetRequiredService<IItemControl>().ItemRejected += (id, _) => refused.Add(id);
@@ -113,7 +113,58 @@ public class EntityEventSimulationRelayTests
 	}
 
 	[Fact]
-	public void SameCellRace_DoesNotTombstoneTheWinnerOrCreateTheOtherRoll()
+	public void TwoFragileCrystalsInOneCell_KeepSeparatePlacementsAndDrops()
+	{
+		using var w = EntityEventSimWorld.Create();
+		var guest = w.G1.Services.GetRequiredService<IWorldControl>();
+		Assert.True(guest.SendEntityEvent(BreakCrystal(10.125f, 501)));
+		Assert.True(guest.SendEntityEvent(BreakCrystal(10.875f, 502)));
+		Assert.Equal(2, w.HostExecutions.Value);
+		w.SendCheckpoint(w.G2);
+		w.SendCheckpoint(w.G2);
+		Assert.Equal(2, w.G2Replays.Value);
+		Assert.Equal(2, w.Snapshots(w.G2).Count);
+		Assert.All(w.Snapshots(w.G2), rows =>
+		{
+			Assert.Equal(2, rows.Count);
+			Assert.Contains(rows, row => row.ExactPlacement && row.Position.X == 10.125f && row.Position.Y == 20);
+			Assert.Contains(rows, row => row.ExactPlacement && row.Position.X == 10.875f && row.Position.Y == 20);
+		});
+		foreach (var node in new[] { w.Host, w.G1, w.G2 })
+		{
+			var state = node.Services.GetRequiredService<ItemKernelAuthority>().QueryWorldEntities()!;
+			var items = node.Services.GetRequiredService<IItemControl>();
+			foreach (var x in new[] { 10.125f, 10.875f })
+			{
+				var point = EntityPosition.FromPlacement(x, 20);
+				Assert.Contains(state.Consumptions, fact => fact.Position == point);
+				Assert.Contains(state.TrapStates, fact => fact.Position == point);
+			}
+			Assert.NotNull(items.FindJudgedItem(501));
+			Assert.NotNull(items.FindJudgedItem(502));
+		}
+	}
+
+	[Fact]
+	public void AbsentFragileCrystal_CannotCommitADropOrConsumeAnotherPlacement()
+	{
+		using var w = EntityEventSimWorld.Create();
+		var host = w.Host.Services;
+		var world = host.GetRequiredService<IWorldControl>();
+		var relay = new TrapEventRelay(world, host.GetRequiredService<TrapStateRegistry>(),
+			host.GetRequiredService<IItemControl>(), new(), NullLogger.Instance);
+		var refused = new List<ulong>();
+		w.G1.Services.GetRequiredService<IItemControl>().ItemRejected += (id, _) => refused.Add(id);
+		var msg = BreakCrystal(10.125f, 503);
+		msg.Generation = world.CurrentGeneration;
+		Assert.False(relay.TryRelay(w.G1.SteamId, msg, () => Assert.Fail("unexpected playback"), () => null));
+		Assert.Equal(503ul, Assert.Single(refused));
+		Assert.Empty(w.G2Events);
+		Assert.Empty((host.GetRequiredService<ItemKernelAuthority>().QueryWorldEntities() ?? WorldEntityState.Empty).Consumptions);
+	}
+
+	[Fact]
+	public void SameCrystalRace_DoesNotTombstoneTheWinnerOrCreateTheOtherRoll()
 	{
 		using var w = EntityEventSimWorld.Create();
 		var kernel = w.Host.Services.GetRequiredService<ItemKernelAuthority>();
@@ -126,7 +177,7 @@ public class EntityEventSimulationRelayTests
 		Assert.True(first.SendEntityEvent(trigger));
 		var revision = kernel.CurrentGlobalRevision;
 		Assert.True(first.SendEntityEvent(trigger));
-		Assert.True(second.SendEntityEvent(BreakCrystal(10.4f, 502)));
+		Assert.True(second.SendEntityEvent(BreakCrystal(10, 502)));
 		Assert.Equal((502ul, ItemRejectMsg.Reason.TrapDropUnaccounted), Assert.Single(refused));
 		Assert.Equal(1, w.HostExecutions.Value);
 		Assert.Equal(revision, kernel.CurrentGlobalRevision);
@@ -141,7 +192,7 @@ public class EntityEventSimulationRelayTests
 	}
 
 	[Fact]
-	public void PendingHostTriggerReservesOnlyItsCellAndItsGeneration()
+	public void PendingHostTriggerReservesOnlyItsPlacementAndItsGeneration()
 	{
 		using var w = EntityEventSimWorld.Create();
 		var host = w.Host.Services.GetRequiredService<IWorldControl>();
@@ -152,7 +203,7 @@ public class EntityEventSimulationRelayTests
 		Assert.True(guest.SendEntityEvent(BreakCrystal(10, 601)));
 		Assert.Equal(601ul, Assert.Single(refused));
 		Assert.Equal(0, w.HostExecutions.Value);
-		Assert.True(guest.SendEntityEvent(BreakCrystal(11, 602)));
+		Assert.True(guest.SendEntityEvent(BreakCrystal(10.75f, 602)));
 		Assert.Equal(1, w.HostExecutions.Value);
 		Assert.True(w.Pending.TryFlush(102, out var pending));
 		Assert.True(host.SendEntityEvent(Assert.Single(pending)));
@@ -220,7 +271,7 @@ public class EntityEventSimulationRelayTests
 	}
 
 	[Fact]
-	public void LivePlaybackIsLocalToOneKindCellLayerAndSession()
+	public void LivePlaybackIsLocalToOneKindPlacementLayerAndSession()
 	{
 		using var w = EntityEventSimWorld.Create();
 		var services = w.G1.Services;
@@ -230,7 +281,8 @@ public class EntityEventSimulationRelayTests
 		var generation = world.CurrentGeneration!;
 		const EntityEventKind kind = EntityEventKind.CrystalFragileBroken;
 		Assert.True(relay.BeginEffect(generation, kind, 10, 20));
-		Assert.False(relay.BeginEffect(generation, kind, 10.1f, 20));
+		Assert.False(relay.BeginEffect(generation, kind, 10, 20));
+		Assert.True(relay.BeginEffect(generation, kind, 10.1f, 20));
 		Assert.True(relay.BeginEffect(generation, kind, 11, 20));
 		Assert.True(relay.BeginEffect(generation, EntityEventKind.MedStationHealed, 10, 20));
 		Assert.True(relay.BeginEffect(generation, EntityEventKind.JumpPadLaunched, 10, 20));

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameState.Domains.World;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Protocol;
@@ -227,7 +228,7 @@ internal sealed class EntityEventSimWorld : IDisposable
 				{
 					Apply();
 				}
-				return default;
+				return new TrapEventRelay.Observation();
 			}, canPress: !pressed.Contains(cell));
 		};
 
@@ -259,7 +260,7 @@ internal sealed class EntityEventSimWorld : IDisposable
 	{
 		var world = guest.Services.GetRequiredService<IWorldControl>();
 		var projection = guest.Services.GetRequiredService<WorldEntityKernelProjection>();
-		var guard = new HashSet<(EntityEventKind Kind, int X, int Y)>();
+		var guard = new HashSet<(EntityEventKind Kind, EntityPosition Position)>();
 		world.EntityEventReceived += (_, msg) => ReplayOnce(msg, guard, surface);
 		projection.TrapSnapshotProjected += consumed =>
 		{
@@ -282,10 +283,10 @@ internal sealed class EntityEventSimWorld : IDisposable
 		};
 	}
 
-	private static void ReplayOnce(EntityEventMsg msg, HashSet<(EntityEventKind Kind, int X, int Y)> guard, NodeSurface surface)
+	private static void ReplayOnce(EntityEventMsg msg, HashSet<(EntityEventKind Kind, EntityPosition Position)> guard, NodeSurface surface)
 	{
-		var key = ((int)Math.Floor(msg.Position.X), (int)Math.Floor(msg.Position.Y));
-		if (EntityEventProfiles.IsOneShotConsumption(msg.Kind) && !guard.Add((msg.Kind, key.Item1, key.Item2)))
+		var key = EntityEventProfiles.TriggerPosition(msg.Kind, msg.Position.X, msg.Position.Y);
+		if (EntityEventProfiles.IsOneShotConsumption(msg.Kind) && !guard.Add((msg.Kind, key)))
 		{
 			return; // duplicate — the receiving-side replay guard drops it
 		}

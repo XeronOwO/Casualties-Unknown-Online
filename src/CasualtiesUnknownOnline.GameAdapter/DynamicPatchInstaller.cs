@@ -38,7 +38,7 @@ internal static class DynamicPatchInstaller
 	/// </summary>
 	internal static IReadOnlyList<DynamicPatchTarget> Targets { get; } =
 	[
-		new("CrystalFragile", "Touched", false, nameof(TrapCrystalPatch), null, nameof(TrapCrystalPatch.Postfix),
+		new("CrystalFragile", "Touched", false, nameof(TrapCrystalPatch), nameof(TrapCrystalPatch.FragileTouchedPrefix), nameof(TrapCrystalPatch.FragileTouchedPostfix),
 			DynamicPatchTarget.MissingMessageShape.ByResolution, AbortsRemaining: true, "the fragile-crystal break sync is off", []),
 		new("CrystalElectric", "Shock", false, nameof(TrapCrystalPatch), null, nameof(TrapCrystalPatch.ElectricShockPostfix),
 			DynamicPatchTarget.MissingMessageShape.ByResolution, AbortsRemaining: true, "the electric-crystal shock sync is off", []),

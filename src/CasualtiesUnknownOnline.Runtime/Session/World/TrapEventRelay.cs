@@ -12,7 +12,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 internal sealed class TrapEventRelay(IWorldControl world, TrapStateRegistry state, IItemControl items, TrapDropPendingState pending, ILogger log)
 {
 	internal readonly record struct Observation(float? Health, IReadOnlyList<BuildingEntityHealthEntryMsg>? AdditionalHealth);
-	private readonly HashSet<(EntityEventKind Kind, EntityPosition Cell)> _played = [];
+	private readonly HashSet<(EntityEventKind Kind, EntityPosition Position)> _played = [];
 	private WorldReportGeneration? _generation;
 
 	internal void Reset()
@@ -37,10 +37,10 @@ internal sealed class TrapEventRelay(IWorldControl world, TrapStateRegistry stat
 			_generation = current;
 		}
 
-		return _played.Add((kind, EntityPosition.FromWorld(x, y)));
+		return _played.Add((kind, EntityEventProfiles.TriggerPosition(kind, x, y)));
 	}
 
-	internal bool AlreadyConsumed(EntityEventKind kind, float x, float y) => state.AlreadyConsumed(kind, EntityPosition.FromWorld(x, y));
+	internal bool AlreadyConsumed(EntityEventKind kind, float x, float y) => state.AlreadyConsumed(kind, EntityEventProfiles.TriggerPosition(kind, x, y));
 
 	internal bool IsCurrent(ulong sender, EntityEventMsg msg)
 	{
@@ -49,7 +49,7 @@ internal sealed class TrapEventRelay(IWorldControl world, TrapStateRegistry stat
 			new WorldReportGeneration(current.RunEpoch, current.LayerIndex), "entity event", sender, log) == WorldGenerationRelation.Current;
 	}
 
-	internal bool TryRelay(ulong sender, EntityEventMsg msg, Action apply, Func<Observation> observe, bool canPress = false)
+	internal bool TryRelay(ulong sender, EntityEventMsg msg, Action apply, Func<Observation?> observe, bool canPress = false)
 	{
 		if (!IsCurrent(sender, msg))
 		{
@@ -58,11 +58,11 @@ internal sealed class TrapEventRelay(IWorldControl world, TrapStateRegistry stat
 		}
 
 		var destructive = TrapDamageProfiles.IsDestructive(msg.Kind);
-		var cell = EntityPosition.FromWorld(msg.Position.X, msg.Position.Y);
+		var position = EntityEventProfiles.TriggerPosition(msg.Kind, msg.Position.X, msg.Position.Y);
 		// Guests report contact. The host's native timer and destruction callbacks own the outcome.
 		if (msg.Kind == EntityEventKind.MineExploded || (msg.Kind == EntityEventKind.MinePressed
-			&& (!canPress || msg.Drops.Count != 0 || state.AlreadyConsumed(EntityEventKind.MineExploded, cell)
-				|| pending.Contains(EntityEventKind.MineExploded, cell, msg.Generation))))
+			&& (!canPress || msg.Drops.Count != 0 || state.AlreadyConsumed(EntityEventKind.MineExploded, position)
+				|| pending.Contains(EntityEventKind.MineExploded, position, msg.Generation))))
 		{
 			RejectUncommitted(items, sender, msg.Drops);
 			return false;
@@ -70,13 +70,13 @@ internal sealed class TrapEventRelay(IWorldControl world, TrapStateRegistry stat
 
 		// A joining client's native simulation can fire the same mechanism before the snapshot is projected.
 		// Destructive events still need the drop-claim checks below.
-		if (!destructive && state.AlreadyConsumed(msg.Kind, cell))
+		if (!destructive && state.AlreadyConsumed(msg.Kind, position))
 		{
 			RejectUncommitted(items, sender, msg.Drops);
 			return false;
 		}
 
-		if (destructive && (pending.Contains(msg.Kind, cell, msg.Generation) || !state.CanObserveDestruction(msg.Kind, cell)
+		if (destructive && (pending.Contains(msg.Kind, position, msg.Generation) || !state.CanObserveDestruction(msg.Kind, position)
 			|| !FreshClaims(msg.Drops)))
 		{
 			RejectUncommitted(items, sender, msg.Drops);
@@ -84,7 +84,11 @@ internal sealed class TrapEventRelay(IWorldControl world, TrapStateRegistry stat
 		}
 
 		// Observation may remove and answer claims the host's own drop tables cannot produce.
-		var result = observe();
+		if (observe() is not { } result)
+		{
+			RejectUncommitted(items, sender, msg.Drops);
+			return false;
+		}
 		if (!world.ReportTrapEvent(msg.Kind, msg.Position.X, msg.Position.Y, msg.Extra,
 			result.Health, result.AdditionalHealth, msg.Drops, sender))
 		{

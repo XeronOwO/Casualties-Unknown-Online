@@ -44,9 +44,9 @@ internal static class TrapLayoutAlign
 					continue;
 				}
 				if (host.Kind is EntityEventKind.FanBladesChanged or EntityEventKind.LaserDroneMounted or EntityEventKind.DrillPodRepaired
-					or EntityEventKind.ScrapEaterProgress or EntityEventKind.BatteryInserted)
+					or EntityEventKind.ScrapEaterProgress or EntityEventKind.BatteryInserted or EntityEventKind.CrystalFragileBroken)
 				{
-					// Mounted health and blade facts address the exact native placement.
+					// A nearby survivor cannot replace a missing placement.
 					if (dx == 0f && dy == 0f)
 					{
 						best = i;

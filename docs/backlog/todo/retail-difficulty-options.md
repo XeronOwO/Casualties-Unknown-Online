@@ -8,6 +8,12 @@ Add individual difficulty switches to the native run settings and presets. Keep 
 materially alter danger recognition, survival, uncertainty or the cost of failure. The owner will
 review the proposed switches and preset assignments below before implementation.
 
+## Design
+
+`docs/design/game/ui-and-settings.md` describes how presets supply the native settings table.
+Follow `docs/design/model/authority-and-judgement.md` when applying it. The host controls the
+shared environment and each player resolves the effects on their own body and screen.
+
 ## Work
 
 - [ ] Confirm the selected rules, preset assignments and mode-specific exceptions.

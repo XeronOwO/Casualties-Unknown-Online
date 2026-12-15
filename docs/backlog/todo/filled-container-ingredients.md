@@ -9,6 +9,12 @@ ingredient pool. For example, a flask of biochemical fluid must not count as a f
 syringe. `CraftingContentsGuard.ShouldRefuse` currently checks the selected ingredients at
 consumption time. Rejecting the whole craft then can also hide a usable empty flask.
 
+## Design
+
+`docs/design/game/crafting.md` describes the native ingredient and consumption rules.
+Under `docs/design/mechanics/crafting.md` the crafter selects the materials, the game shows
+missing ingredients and the host retires only the items actually consumed.
+
 ## Work
 
 - [ ] Filter candidates before counting, matching or reserving ingredients. Use the same rule

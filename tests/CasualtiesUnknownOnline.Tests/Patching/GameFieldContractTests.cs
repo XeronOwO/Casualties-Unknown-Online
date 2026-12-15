@@ -44,6 +44,7 @@ public class GameFieldContractTests
 		("TurretScript", "didShoot", Kind.Field, typeof(bool), "the reload latch (TrapStateActions)"),
 		("TurretScript", "didBeep", Kind.Field, typeof(bool), "the discovery-branch latch (TrapStateActions)"),
 		("TurretScript", "explodeCount", Kind.Field, typeof(float), "the self-destruct accumulation (TrapTurretPatch.SelfDestructPatch)"),
+		("CustomItemBehaviour", "item", Kind.Field, "Item", "the native object whose expiry can change the scene (CustomItemExpiryPatch)"),
 		("TurretScript", "build", Kind.Field, "BuildingEntity", "the building ref — health kill + collider disable (TrapEffectApplier, TrapVisualReplay)"),
 		("FanTrap", "spr", Kind.Field, "UnityEngine.SpriteRenderer", "whether Unity will run the visible fan's render callback (FanTrapPatches)"),
 		("FanTrap", "speedMult", Kind.Field, typeof(float), "whether an offscreen fan has usable blades (FanTrapPatches)"),

@@ -21,25 +21,30 @@ internal static class ItemPatches
 	[HarmonyPatch(typeof(CustomItemBehaviour), nameof(CustomItemBehaviour.Update))]
 	internal static class CustomItemExpiryPatch
 	{
-		private static bool Prefix(Item ___item)
+		private static readonly AccessTools.FieldRef<CustomItemBehaviour, Item> NativeItem =
+			AccessTools.FieldRefAccess<CustomItemBehaviour, Item>("item");
+
+		private static bool Prefix(CustomItemBehaviour __instance)
 		{
-			if (___item == null || !NonAuthoritativeItemImpactPolicy.CanExpire(___item.id, ___item.condition)
+			var item = NativeItem(__instance);
+			if (item == null || !NonAuthoritativeItemImpactPolicy.CanExpire(item.id, item.condition)
+				|| (item.id == "gravbag" && !item.battery.hasBattery)
 				|| PatchBridge.Impl is not { } session)
 			{
 				return true;
 			}
 
-			if (!HarmonyTraverse.HasLiveWorld || session.IsWaitingForReady || ItemWorldSync.IsDisplayProxy(___item) || StandingItems.Is(___item))
+			if (!HarmonyTraverse.HasLiveWorld || session.IsWaitingForReady || ItemWorldSync.IsDisplayProxy(item) || StandingItems.Is(item))
 			{
 				return false;
 			}
 
-			if (!ItemWorldSync.IsWorldItem(___item))
+			if (!ItemWorldSync.IsWorldItem(item))
 			{
 				return true;
 			}
 			// A discarded generated copy can still receive Update before Unity's deferred Destroy.
-			return (!session.IsSessionActive || session.IsHostMode) && ___item.GetComponentInParent<ItemInstanceId>() is { Id: > 0 };
+			return (!session.IsSessionActive || session.IsHostMode) && item.GetComponentInParent<ItemInstanceId>() is { Id: > 0 };
 		}
 	}
 

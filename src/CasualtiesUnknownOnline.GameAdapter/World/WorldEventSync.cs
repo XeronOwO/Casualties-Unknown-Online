@@ -98,8 +98,8 @@ internal sealed partial class WorldEventSync(
 		_buildingEntities.OnBuildingHealthProjected(entries);
 
 	/// <summary>Building-entity patch entry: report a local damage write (delegated to the building-entity sync).</summary>
-	internal void OnBuildingEntityDamaged(BuildingEntity entity, float damage, bool playHitSound = true, bool playHitFlash = false) =>
-		_buildingEntities.OnBuildingEntityDamaged(entity, damage, playHitSound, playHitFlash);
+	internal void OnBuildingEntityDamaged(BuildingEntity entity, float damage, bool playHitSound, bool playHitFlash, SawContact contact) =>
+		_buildingEntities.OnBuildingEntityDamaged(entity, damage, playHitSound, playHitFlash, contact);
 
 	/// <summary>Building-entity patch entry: report a local open write (delegated to the building-entity sync).</summary>
 	internal void OnBuildingEntityOpened(BuildingEntity entity) =>

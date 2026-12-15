@@ -6186,7 +6186,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/WorldBuildingEntitySync.cs",
 
-      "quote": "_world.SendBuildingEntityDamaged(new NetVector2(pos.x, pos.y), reportedDamage, playHitSound, playHitFlash, target, health);"
+      "quote": "_world.SendBuildingEntityDamaged(new NetVector2(pos.x, pos.y), reportedDamage, playHitSound, playHitFlash, target, health, contact);"
 
     },
 

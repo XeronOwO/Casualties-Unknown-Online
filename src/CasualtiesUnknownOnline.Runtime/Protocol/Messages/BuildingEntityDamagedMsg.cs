@@ -42,4 +42,7 @@ public sealed class BuildingEntityDamagedMsg
 
 	[ProtoMember(7)]
 	public float? Health { get; set; }
+
+	[ProtoMember(8)]
+	public SawContact Contact { get; set; }
 }

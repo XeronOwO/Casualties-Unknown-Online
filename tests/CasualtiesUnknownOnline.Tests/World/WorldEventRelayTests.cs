@@ -122,6 +122,63 @@ public class WorldEventRelayTests
 	}
 
 	[Fact]
+	public void Sawblade_OnlyHostSimulatesWorldHits_AndOwnerGetsSilentWearCorrection()
+	{
+		using var world = ItemSimWorld.Create();
+		var authority = world.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.True(authority.TryStartRun(world.Host.SteamId, new RunState(1UL, [1, 2, 3, 4, 5, 6, 7, 8], 0, 0, 0, false, null, 4), out _, out _));
+		var protocol = world.Host.Services.GetRequiredService<IKernelProtocolControl>();
+		protocol.SendCheckpoint(world.G1.SteamId);
+		protocol.SendCheckpoint(world.G2.SteamId);
+		world.Driver.Tick(100);
+
+		var blade = EntityPosition.FromPlacement(2.5f, 8.5f) with { PrefabId = "sawblade" };
+		var pos = new NetVector2(7f, 8f);
+		var host = world.Host.Services.GetRequiredService<IWorldControl>();
+		var owner = world.G1.Services.GetRequiredService<IWorldControl>();
+		var observer = world.G2.Services.GetRequiredService<IWorldControl>();
+		var reports = new List<SawContact>();
+		var corrections = new List<BuildingEntityDamagedMsg>();
+		var replays = new List<BuildingEntityDamagedMsg>();
+		owner.BuildingEntityDamagedReceived += corrections.Add;
+		observer.BuildingEntityDamagedReceived += replays.Add;
+		host.BuildingEntityDamagedReceived += report =>
+		{
+			reports.Add(report.Contact);
+			Assert.Null(report.Health);
+			report.Health = 62.675f;
+		};
+
+		owner.SendBuildingEntityDamaged(pos, 80f, false, target: blade, contact: SawContact.World);
+		owner.SendBuildingEntityDamaged(pos, 80f, false, target: blade with { PrefabId = "fan" }, contact: SawContact.Body);
+		owner.SendBuildingEntityDamaged(pos, 80f, false, contact: SawContact.Body);
+		owner.SendBuildingEntityDamaged(pos, 80f, true, target: blade, contact: SawContact.Body);
+		owner.SendBuildingEntityDamaged(pos, 80f, false, target: blade, contact: (SawContact)123);
+		world.Driver.Tick(100);
+		Assert.Empty(reports);
+		Assert.Empty(corrections);
+		Assert.Empty(replays);
+
+		owner.SendBuildingEntityDamaged(pos, 302.5f, false, target: blade, contact: SawContact.Body);
+		world.Driver.Tick(100);
+		Assert.Equal(SawContact.Body, Assert.Single(reports));
+		var correction = Assert.Single(corrections);
+		Assert.Equal(SawContact.None, correction.Contact);
+		Assert.False(correction.PlayHitFlash || correction.PlayHitSound);
+		Assert.Equal(62.675f, correction.Health);
+		Assert.Equal(SawContact.Body, Assert.Single(replays).Contact);
+		Assert.Equal(62.675f, replays[0].Health);
+
+		host.SendBuildingEntityDamaged(pos, 24.6095f, false, target: blade, health: 38.0655f, contact: SawContact.World);
+		world.Driver.Tick(100);
+		Assert.Equal(2, corrections.Count);
+		Assert.Equal(2, replays.Count);
+		Assert.Equal(SawContact.World, corrections[1].Contact);
+		Assert.Equal(SawContact.World, replays[1].Contact);
+		Assert.Equal(blade, KernelDomainWireMapper.FromWireEntityPosition(replays[1].Target!));
+	}
+
+	[Fact]
 	public void BuildingDamaged_KeyedRequest_RelaysHostHealthIncludingZero()
 	{
 		using var world = ItemSimWorld.Create();

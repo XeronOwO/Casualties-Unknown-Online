@@ -309,6 +309,7 @@ member|BuildingEntityDamagedMsg|4|bool|single
 member|BuildingEntityDamagedMsg|5|WireEntityPosition|single
 member|BuildingEntityDamagedMsg|6|WorldGenerationMsg|single
 member|BuildingEntityDamagedMsg|7|float|single
+member|BuildingEntityDamagedMsg|8|SawContact|single
 member|BuildingEntityHealthEntryMsg|1|float|single
 member|BuildingEntityHealthEntryMsg|2|float|single
 member|BuildingEntityHealthEntryMsg|3|float|single
@@ -1246,6 +1247,9 @@ enum|RemoteInventoryIntentKind|QuickTransferLiquid=18
 enum|RemoteInventoryIntentKind|TransferLiquid=19
 enum|RuntimeEntityRejectReason|PrefabUnavailable=1
 enum|RuntimeEntityRejectReason|StaleGeneration=2
+enum|SawContact|None=0
+enum|SawContact|Body=1
+enum|SawContact|World=2
 enum|TraderActionKind|MeetPlayer=1
 enum|TraderActionKind|Purchase=2
 enum|TraderActionKind|GiveItem=3

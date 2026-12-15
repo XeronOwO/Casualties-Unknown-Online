@@ -90,7 +90,7 @@ internal interface IPatchBridge
 	void OnLocalTimeScaleChanged(PlayerCamera.SpeedType speed, bool switchSound, bool force);
 
 	/// <summary>A building entity was damaged (Body.cs:1946 attack, explosion diff, or cactus collision self-damage) — report it (the entity's health is local-only otherwise). <c>playHitSound</c> is true for attack/explosion damage (the receiver replays the entity's own hitSound) and false for silent damage sources such as cactus collision self-damage. <c>playHitFlash</c> is true only for a Body.Attack melee hit (the receiver replays the native red HitFlash).</summary>
-	void OnBuildingEntityDamaged(BuildingEntity entity, float damage, bool playHitSound = true, bool playHitFlash = false);
+	void OnBuildingEntityDamaged(BuildingEntity entity, float damage, bool playHitSound = true, bool playHitFlash = false, SawContact contact = SawContact.None);
 
 	/// <summary>
 	/// The local player swung — <c>Body.Attack</c> (Body.cs:1887, conscious +

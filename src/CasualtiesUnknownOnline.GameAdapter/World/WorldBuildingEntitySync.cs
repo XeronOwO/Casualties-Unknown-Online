@@ -6,6 +6,7 @@ using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.GameAdapter.Items;
+using HarmonyLib;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
 
@@ -44,7 +45,7 @@ internal sealed class WorldBuildingEntitySync(
 	/// <paramref name="playHitFlash"/> is true only for a Body.Attack melee hit;
 	/// the receiver replays the native red HitFlash alongside the hitSound.
 	/// </summary>
-	internal void OnBuildingEntityDamaged(BuildingEntity entity, float damage, bool playHitSound = true, bool playHitFlash = false)
+	internal void OnBuildingEntityDamaged(BuildingEntity entity, float damage, bool playHitSound, bool playHitFlash, SawContact contact)
 	{
 		if (IsRemoteApply || !_session.SessionActive)
 		{
@@ -55,7 +56,7 @@ internal sealed class WorldBuildingEntitySync(
 		var target = BuildingEntityLookup.StableAddress(entity);
 		var health = target is null ? entity.health : ClosedHealth(entity);
 		var reportedDamage = target is null ? damage : damage * HealthScale(entity);
-		_world.SendBuildingEntityDamaged(new NetVector2(pos.x, pos.y), reportedDamage, playHitSound, playHitFlash, target, health);
+		_world.SendBuildingEntityDamaged(new NetVector2(pos.x, pos.y), reportedDamage, playHitSound, playHitFlash, target, health, contact);
 		if (!TrapBuildingHealthScope.TryAdd(entity, pos.x, pos.y, health, target))
 		{
 			_world.ReportBuildingEntityHealth(pos.x, pos.y, health, target);
@@ -99,8 +100,20 @@ internal sealed class WorldBuildingEntitySync(
 		}
 
 		var scale = target is null ? 1f : HealthScale(entity);
-		var health = message.Health is { } committed ? committed / scale : entity.health - message.Damage / scale;
+		var health = message.Health is { } committed ? committed / scale
+			: message.Contact == SawContact.Body ? (entity.health - 10f) * 0.25f
+			: entity.health - message.Damage / scale;
 		SetRemoteHealth(entity, health, replayAnimalDeath: true);
+		if (message.Contact != SawContact.None && entity.TryGetComponent<SawbladeScript>(out var blade))
+		{
+			var body = message.Contact == SawContact.Body;
+			if (body)
+			{
+				SawLimbCooldown(blade) = 0.35f;
+				blade.GetComponent<SpriteRenderer>().sprite = blade.sawBloody;
+			}
+			Sound.Play("Saw", entity.transform.position, body, true, null, 1f, 1f, false, false);
+		}
 		if (message.PlayHitSound)
 		{
 			Sound.Play(entity.hitSound, entity.transform.position, false, true, null, 1f, 1f, false, false);
@@ -117,6 +130,9 @@ internal sealed class WorldBuildingEntitySync(
 		}
 		_world.ReportBuildingEntityHealth(pos.X, pos.Y, reportedHealth, target);
 	}
+
+	private static readonly AccessTools.FieldRef<SawbladeScript, float> SawLimbCooldown =
+		AccessTools.FieldRefAccess<SawbladeScript, float>("limbCooldown");
 
 	private static BuildingEntity? AtLivePosition(NetVector2 position)
 	{

@@ -20,6 +20,12 @@ public sealed class BuildingEntityDamagedHandler(ILogger<BuildingEntityDamagedHa
 	protected override void Handle(ulong sender, BuildingEntityDamagedMsg msg, IWorldSessionHandlerContext ctx)
 	{
 		var host = ctx.Session.Role == SessionRole.Host;
+		if (msg.Contact != SawContact.None &&
+			(msg.Target?.PrefabId != "sawblade" || msg.PlayHitSound || msg.PlayHitFlash
+			|| (msg.Contact != SawContact.Body && (host || msg.Contact != SawContact.World))))
+		{
+			return;
+		}
 		if (msg.Target is not null &&
 			(ctx.World.CurrentGeneration is not { } current || msg.Generation is not { } reported
 			|| current.RunEpoch != reported.RunEpoch || current.LayerIndex != reported.LayerIndex
@@ -38,6 +44,19 @@ public sealed class BuildingEntityDamagedHandler(ILogger<BuildingEntityDamagedHa
 		if (host && (msg.Target is null || msg.Health is not null))
 		{
 			ctx.Session.BroadcastExcept(sender, NetMsg.BuildingEntityDamaged, msg);
+			if (msg.Contact == SawContact.Body)
+			{
+				// A simultaneous impact can change the base for the native multiplicative wear.
+				// Correct the owner without replaying its sound, sprite or cooldown.
+				ctx.Session.SendTo(sender, NetMsg.BuildingEntityDamaged, new BuildingEntityDamagedMsg
+				{
+					Position = msg.Position,
+					Target = msg.Target,
+					Generation = msg.Generation,
+					Damage = msg.Damage,
+					Health = msg.Health,
+				});
+			}
 		}
 
 		_log.LogInformation("Building entity damaged at {Pos} for {Damage} by {Sender}.", msg.Position, msg.Damage, sender);

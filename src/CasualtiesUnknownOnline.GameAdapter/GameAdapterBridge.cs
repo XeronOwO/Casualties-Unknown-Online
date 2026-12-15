@@ -93,9 +93,9 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 	public bool TryDeferStartGateAlert(string text, bool important) => domains.Gate.DeferAlert(text, important);
 
 
-	public void OnBuildingEntityDamaged(BuildingEntity entity, float damage, bool playHitSound, bool playHitFlash)
+	public void OnBuildingEntityDamaged(BuildingEntity entity, float damage, bool playHitSound, bool playHitFlash, SawContact contact)
 	{
-		domains.WorldEventSync.OnBuildingEntityDamaged(entity, damage, playHitSound, playHitFlash);
+		domains.WorldEventSync.OnBuildingEntityDamaged(entity, damage, playHitSound, playHitFlash, contact);
 		domains.EnemySync.RecordLocalAttack(entity, damage); // a guest's local drop on a frozen enemy must not flash-revert on the next batch
 	}
 

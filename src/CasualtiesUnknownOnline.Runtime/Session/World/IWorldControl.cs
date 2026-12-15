@@ -140,7 +140,7 @@ public interface IWorldControl : IWorldSocialControl
 	/// (the receiver replays the native red HitFlash); explosion and silent
 	/// damage sources leave it false.
 	/// </summary>
-	void SendBuildingEntityDamaged(NetVector2 pos, float damage, bool playHitSound = true, bool playHitFlash = false, EntityPosition? target = null, float? health = null);
+	void SendBuildingEntityDamaged(NetVector2 pos, float damage, bool playHitSound = true, bool playHitFlash = false, EntityPosition? target = null, float? health = null, SawContact contact = SawContact.None);
 
 	/// <summary>
 	/// Guest: a block was placed locally — record it as an unacknowledged pending

@@ -24,7 +24,7 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 {
 	private readonly ILogger<TrapEffectApplier> _log = log;
 
-	internal void ApplyEvent(EntityEventKind kind, Vector2 position, byte extra, CrystalBehaviour? fragile = null)
+	internal void ApplyEvent(EntityEventKind kind, Vector2 position, byte extra, CrystalBehaviour? crystal = null, Vector2? blastPoint = null)
 	{
 		switch (kind)
 		{
@@ -65,9 +65,9 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 				ApplyState<CaveTickSpawner>(position, kind, TrapStateActions.ApplyCaveTicks);
 				break;
 			case EntityEventKind.CrystalFragileBroken:
-				if (fragile != null)
+				if (crystal != null)
 				{
-					CrystalStateActions.ApplyCrystalFragile(fragile);
+					CrystalStateActions.ApplyCrystalFragile(crystal);
 				}
 				break;
 			case EntityEventKind.TurretSelfDestructed:
@@ -98,7 +98,7 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 				ApplyState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalUnstableTicked);
 				break;
 			case EntityEventKind.CrystalUnstableExploded:
-				ApplyCrystalUnstableExplosion(position);
+				ApplyCrystalUnstableExplosion(blastPoint ?? position, crystal);
 				break;
 			case EntityEventKind.CrystalMetamorphicTriggered:
 				ApplyState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalMetamorphic);
@@ -181,6 +181,11 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 	/// <see cref="NearestCandidate"/> documents.</summary>
 	internal static T? FindTrap<T>(Vector2 position) where T : Component
 	{
+		if (typeof(T) == typeof(CrystalBehaviour))
+		{
+			return CrystalStateActions.Find(position) as T;
+		}
+
 		var cellBound = typeof(T) == typeof(SpikeStabberScript) || typeof(T) == typeof(MineScript);
 		var traps = Object.FindObjectsOfType<T>(cellBound);
 		var positions = new (float X, float Y)[traps.Length];
@@ -239,9 +244,8 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 	/// 51-61). The health &lt; 0.5 check is the consumption mark (the host's copy
 	/// already exploded — the two-trigger race, or the host touched it itself
 	/// and its 5 s timer ran naturally; the relay still flows).</summary>
-	private void ApplyCrystalUnstableExplosion(Vector2 position)
+	private void ApplyCrystalUnstableExplosion(Vector2 position, CrystalBehaviour? crystal)
 	{
-		var crystal = FindTrap<CrystalBehaviour>(position);
 		if (crystal == null) // Unity object — ==
 		{
 			_log.LogInformation("[TrapEvent] unstable crystal at {Pos} already gone — effect skipped, relay only.", position);

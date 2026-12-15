@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using HarmonyLib;
 using UnityEngine;
@@ -17,6 +18,12 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// </summary>
 internal static class TrapCrystalPatch
 {
+	[HarmonyPatch(typeof(CrystalBehaviour), nameof(CrystalBehaviour.SetUpEffects))]
+	internal static class MountPatch
+	{
+		private static void Prefix(CrystalBehaviour __instance) => GeneratedBuildingMount.BindCrystal(__instance);
+	}
+
 	/// <summary>Electric crystal Shock postfix — installed dynamically with
 	/// Postfix (CrystalElectric is internal too). The zap + shake replay the
 	/// visible state; the electric damage hits the triggering side's body.</summary>
@@ -27,7 +34,7 @@ internal static class TrapCrystalPatch
 			return;
 		}
 
-		PatchBridge.Impl?.OnTrapTriggered(EntityEventKind.CrystalElectricShocked, crystal.crystal.transform.position, 0);
+		Report(crystal.crystal, EntityEventKind.CrystalElectricShocked);
 	}
 
 	/// <summary>Teleport crystal Touched prefix — captures the body's position
@@ -66,7 +73,7 @@ internal static class TrapCrystalPatch
 
 		if (Vector2.Distance(__state, body.transform.position) > 1f)
 		{
-			PatchBridge.Impl?.OnTrapTriggered(EntityEventKind.CrystalTeleportTriggered, crystal.crystal.transform.position, 0);
+			Report(crystal.crystal, EntityEventKind.CrystalTeleportTriggered);
 		}
 	}
 
@@ -85,7 +92,7 @@ internal static class TrapCrystalPatch
 			return; // not broken by this touch (the touch conditions failed)
 		}
 
-		PatchBridge.Impl?.OnTrapTriggered(EntityEventKind.CrystalFragileBroken, crystal.crystal.transform.position, 0);
+		Report(crystal.crystal, EntityEventKind.CrystalFragileBroken);
 	}
 
 	// ---- CrystalMimic (the dispatcher-level latch observation). CrystalMimic
@@ -110,7 +117,7 @@ internal static class TrapCrystalPatch
 				return; // not the touch that activated the mimic (or no mimic on this crystal)
 			}
 
-			PatchBridge.Impl?.OnTrapTriggered(EntityEventKind.CrystalMimicTriggered, __instance.transform.position, 0);
+			Report(__instance, EntityEventKind.CrystalMimicTriggered);
 		}
 	}
 
@@ -129,7 +136,7 @@ internal static class TrapCrystalPatch
 				return; // not the attack that activated the mimic (or no mimic on this crystal)
 			}
 
-			PatchBridge.Impl?.OnTrapTriggered(EntityEventKind.CrystalMimicTriggered, __instance.transform.position, 0);
+			Report(__instance, EntityEventKind.CrystalMimicTriggered);
 		}
 	}
 
@@ -224,7 +231,9 @@ internal static class TrapCrystalPatch
 		ReportCrystal(__instance, EntityEventKind.CrystalEMPActivated);
 	}
 
-	/// <summary>The position-keyed report — the crystal's transform is the identity.</summary>
+	private static void Report(CrystalBehaviour crystal, EntityEventKind kind) => PatchBridge.Impl?.OnTrapTriggered(
+		kind, GeneratedBuildingMount.PositionOf(crystal.build), 0, crystal.transform.position);
+
 	private static void ReportCrystal(object instance, EntityEventKind kind)
 	{
 		if (instance is not CrystalEffect crystal)
@@ -232,6 +241,6 @@ internal static class TrapCrystalPatch
 			return;
 		}
 
-		PatchBridge.Impl?.OnTrapTriggered(kind, crystal.crystal.transform.position, 0);
+		Report(crystal.crystal, kind);
 	}
 }

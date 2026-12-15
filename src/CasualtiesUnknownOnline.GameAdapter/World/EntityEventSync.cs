@@ -13,10 +13,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// The entity-event domain (traps/mechanisms, #123): ONE coordinator owning the
 /// trigger → report → host-apply → relay → replay chain. The Harmony trap
 /// patches are thin adapters — they observe a trap's own trigger transition
-/// and call the bridge's OnTrapTriggered, never any domain logic. Events are
-/// position-keyed: world entities are generated deterministically on both
-/// sides, so the trap's transform position IS its identity (same pattern as
-/// the building-entity damage/open events).
+/// and call the bridge's OnTrapTriggered. A generated crystal keeps its original
+/// mount as its address even when an effect moves its live transform.
 /// </summary>
 internal sealed class EntityEventSync(IWorldControl world, ISessionControl session, TrapEffectApplier applier, TrapVisualReplay replay, WorldEntityKernelProjection kernelProjection, TrapDropPendingState pendingDrops, TrapEventRelay relay, ItemApplication itemApplication, TrapDropBoundJudge dropBound, FanBladeSync fanBlades, DrillPodRepairSync drillPodRepair, ScrapEaterSync scrapEater, BatteryChargerSync chargers, EntitySpawnSync spawns, ILogger<EntityEventSync> log)
 {
@@ -113,7 +111,7 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 	/// applies it to its own world and relays), host → broadcast. A RemoteApply
 	/// replay must never re-report.
 	/// </summary>
-	internal void OnTrapTriggered(EntityEventKind kind, Vector2 position, byte extra)
+	internal void OnTrapTriggered(EntityEventKind kind, Vector2 position, byte extra, Vector2? effectPoint = null)
 	{
 		if (CallContext.IsWithin(CallContext.Origin.RemoteApply) || !_session.SessionActive || _world.CurrentGeneration is not { } generation)
 		{
@@ -129,7 +127,8 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 		{
 			// Wait for the local BuildingEntity.CheckDamage death branch and the
 			// next-frame Item.Start to fold the drops into the same event.
-			_pendingDrops.Enter(kind, position.x, position.y, extra, Time.frameCount, generation);
+			_pendingDrops.Enter(kind, position.x, position.y, extra, Time.frameCount, generation,
+				effectPoint is { } point ? new NetVector2Msg(point.x, point.y) : null);
 			_log.LogInformation("[TrapDropPending] kind={Kind} pos=({X:F1},{Y:F1}) held for drop collection.",
 				kind, position.x, position.y);
 			return;
@@ -246,10 +245,12 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 			using (CallContext.Enter(CallContext.Origin.RemoteApply))
 			{
 				_log.LogInformation("[TrapEvent] kind={Kind} pos=({X:F1},{Y:F1}) origin=Replay.", msg.Kind, pos.X, pos.Y);
-				_replay.Replay(msg.Kind, new Vector2(pos.X, pos.Y), msg.Extra);
+				_replay.Replay(msg.Kind, new Vector2(pos.X, pos.Y), msg.Extra, blastPoint: BlastPoint(msg));
 			}
 		}
 	}
+
+	private static Vector2? BlastPoint(EntityEventMsg msg) => msg.BlastPoint is { } point ? new Vector2(point.X, point.Y) : null;
 
 	private TrapEventRelay.Observation? Observe(ulong sender, EntityEventMsg msg, Vector2 position)
 	{
@@ -258,19 +259,19 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 		if (TrapDamageProfiles.IsDestructive(msg.Kind))
 		{
 			// Only the primary effect belongs to this reporter. The host simulates any subsequent mine deaths.
-			CrystalBehaviour? fragile = null;
-			if (msg.Kind == EntityEventKind.CrystalFragileBroken)
+			CrystalBehaviour? crystal = null;
+			if (msg.Kind is EntityEventKind.CrystalFragileBroken or EntityEventKind.CrystalUnstableExploded)
 			{
-				fragile = CrystalStateActions.FindFragile(position);
-				if (fragile == null)
+				crystal = CrystalStateActions.Find(position, msg.Kind == EntityEventKind.CrystalFragileBroken ? "CrystalFragile" : "CrystalUnstable");
+				if (crystal == null)
 				{
 					return null;
 				}
 			}
-			var trap = fragile != null ? fragile.build : TrapEffectApplier.FindTrap<BuildingEntity>(position);
+			var trap = crystal != null ? crystal.build : TrapEffectApplier.FindTrap<BuildingEntity>(position);
 			var rows = trap != null ? GameBuildingDropTable.ForEntity(trap) : []; // Unity object — ==
 			using var scope = TrapBuildingHealthScope.Begin(trap, _log);
-			_applier.ApplyEvent(msg.Kind, position, msg.Extra, fragile);
+			_applier.ApplyEvent(msg.Kind, position, msg.Extra, crystal, BlastPoint(msg));
 			additionalHealth = scope.Entries.Count == 0 ? null : [.. scope.Entries]; // Dispose clears the capture.
 			if (msg.Drops.Count > 0)
 			{
@@ -355,7 +356,7 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 	private float? ReadDestroyedTrapHealth(EntityEventKind kind, Vector2 position)
 	{
 		// The exact crystal consumption is terminal. OverlapPoint could sample a different building in the same cell.
-		if (kind == EntityEventKind.CrystalFragileBroken || !TrapDamageProfiles.IsDestructive(kind))
+		if (EntityEventProfiles.IsCrystal(kind) || !TrapDamageProfiles.IsDestructive(kind))
 		{
 			return null;
 		}

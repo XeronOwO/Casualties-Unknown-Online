@@ -203,6 +203,17 @@ comparison but exceeded the 40 s session wait on Continue. The second pair passe
 checks but logged `GeyserScript.Update` grid overflows. Those windows counted 263 host and 324 guest errors.
 All four clients exited. Ten protected files, 28 preferences and 12,306 save entries matched.
 
+`retail-audit-20261216-pair-ap` used four isolated local clients on `4f93b1b81` and game
+`27388784`. Pair A passed `mounted-building`, `lockpick`, `medical-bandage` and `medical-shrapnel`.
+At the upper grid edge the host wrote 12 cells and the guest wrote none in 100 frames. Both
+restored the inactive glowplant at 39 health after a hit from 40. A guest opening a food box
+produced one drop and both sides retained the same 391 ground IDs across reconnect. After
+wrapping, bleeding fell from 6.941 to 6.661 on the guest and from 6.935 to 6.647 on the host.
+Pair B passed `mine-blast` and `sawblade-contact`. Of 2,029 layer 8 crystals with 844 effects,
+a neighbouring crystal was at (64.23217, 355.936737) and (64.4636, 355.8718) in the two live
+poses. `retail-layer-8` stopped before the guest touch. All four clients exited and the
+protected files, preferences and saves matched.
+
 In `layer-arrival`, depth 1 had 2,162 buildings, 396 items and two bodies per scene. The next
 description sample was 562 host frames and 484 guest frames later, about 6.1 s of unscaled game
 time. Depth 2 had 5,979 buildings, 16 items and two bodies before and after rejoining. Total

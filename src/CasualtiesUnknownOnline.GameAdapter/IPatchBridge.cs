@@ -122,7 +122,7 @@ internal interface IPatchBridge
 	/// report (guest) or broadcast (host). Position-keyed: the entity's
 	/// transform position.
 	/// </summary>
-	void OnTrapTriggered(EntityEventKind kind, Vector2 position, byte extra);
+	void OnTrapTriggered(EntityEventKind kind, Vector2 position, byte extra, Vector2? effectPoint = null);
 
 	/// <summary>
 	/// A player-lit dynamite item detonated (CustomItemBehaviour.DynamiteExplode)

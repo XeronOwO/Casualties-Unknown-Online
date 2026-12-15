@@ -77,7 +77,7 @@ public class TrapLayoutAlignTests
 
 	[Theory]
 	[InlineData(EntityEventKind.FanBladesChanged)]
-	[InlineData(EntityEventKind.CrystalFragileBroken)]
+	[MemberData(nameof(EntityEventBehaviorData.CrystalKinds), MemberType = typeof(EntityEventBehaviorData))]
 	public void ExactLayout_ReplacesNearbyObjectAndKeepsExactPlacementInTheSameCell(EntityEventKind kind)
 	{
 		var exact = Entry(kind, 10.75f, 20.625f);

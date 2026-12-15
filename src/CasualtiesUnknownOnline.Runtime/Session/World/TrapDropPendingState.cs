@@ -45,6 +45,7 @@ internal sealed class TrapDropPendingState
 		internal int StartFrame { get; }
 
 		internal WorldReportGeneration Generation { get; }
+		internal NetVector2Msg? EffectPoint { get; init; }
 
 		internal List<TrapDropEntryMsg> Drops { get; } = [];
 	}
@@ -57,7 +58,7 @@ internal sealed class TrapDropPendingState
 		_pending.Any(p => p.Kind == kind && EntityEventProfiles.TriggerPosition(kind, p.X, p.Y) == position
 			&& WorldReportGeneration.Relate(p.Generation, generation) == WorldGenerationRelation.Current);
 
-	internal void Enter(EntityEventKind kind, float x, float y, byte extra, int startFrame, WorldGenerationMsg generation)
+	internal void Enter(EntityEventKind kind, float x, float y, byte extra, int startFrame, WorldGenerationMsg generation, NetVector2Msg? effectPoint = null)
 	{
 		// Proximity associates a drop with its source, never two sources with each other.
 		if (Contains(kind, EntityEventProfiles.TriggerPosition(kind, x, y), generation))
@@ -65,7 +66,7 @@ internal sealed class TrapDropPendingState
 			return;
 		}
 
-		_pending.Add(new PendingTrap(kind, x, y, extra, startFrame, new(generation.RunEpoch, generation.LayerIndex)));
+		_pending.Add(new PendingTrap(kind, x, y, extra, startFrame, new(generation.RunEpoch, generation.LayerIndex)) { EffectPoint = effectPoint });
 	}
 
 	/// <summary>Folds one building-death drop into the nearest pending destructive trap; false when no pending trap matches, so the caller keeps the standalone spawn path.</summary>
@@ -80,7 +81,7 @@ internal sealed class TrapDropPendingState
 				continue;
 			}
 
-			var distance = DistanceSq(pending.X, pending.Y, drop.Position.X, drop.Position.Y);
+			var distance = DistanceSq(pending.EffectPoint?.X ?? pending.X, pending.EffectPoint?.Y ?? pending.Y, drop.Position.X, drop.Position.Y);
 			if (distance < bestDistance)
 			{
 				bestDistance = distance;
@@ -135,6 +136,7 @@ internal sealed class TrapDropPendingState
 			{
 				Kind = p.Kind,
 				Position = new NetVector2Msg(p.X, p.Y),
+				BlastPoint = p.Kind == EntityEventKind.CrystalUnstableExploded ? p.EffectPoint : null,
 				Extra = p.Extra,
 				Generation = WorldReportGeneration.Stamp(p.Generation),
 				Drops = p.Drops,

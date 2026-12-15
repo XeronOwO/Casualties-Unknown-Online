@@ -158,7 +158,9 @@ needs no batch and still reaches the other players. The triggering player does n
 
 For destructive triggers the host checks the run and layer, pending local triggers, consumption, phase and item IDs
 before applying the event to observe building health and drop bounds. A pending trigger reserves its kind and cell.
-Fragile crystals use their exact positions so neighbouring crystals in one cell survive a repeated checkpoint.
+Crystal effects use the exact placement after the native height correction and before animation.
+The live pose supplies the drop and blast origin. Checkpoints keep the placement even when the
+two clients animate differently or neighbouring crystals occupy the same cell.
 Proximity matches a drop to the nearest pending trigger in the same generation.
 Only the committed batch supplies items and their initial motion. Live relays carry the effect without drops, so a
 delayed effect cannot recreate a picked-up item. A guest that already triggered the same one-shot skips the live effect.

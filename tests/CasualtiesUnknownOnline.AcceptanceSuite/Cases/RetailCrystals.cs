@@ -22,6 +22,7 @@ internal sealed class RetailCrystals(CaseContext context)
 			var before = await BothAsync("arm", key, "", token);
 			var neighbours = Text(before[0], "neighbours");
 			var minimum = Number(before[source], "guaranteed");
+			Require(Text(before[0], "at") != Text(before[1], "at"), $"{label} needs distinct live positions");
 			Require(before.All(row => Number(row, "live") == 1 && row.GetProperty("fragile").GetBoolean() && Number(row, "consumed") == 0
 				&& Text(row, "prefab") == Text(before[0], "prefab") && Text(row, "neighbours") == neighbours
 				&& Number(row, "shatter") == 0 && Number(row, "glass") == 0), $"{label} before {before[0]} {before[1]}");
@@ -79,7 +80,8 @@ internal sealed class RetailCrystals(CaseContext context)
 
 	private async Task<JsonElement> ReadAsync(int side, string mode, string key, string ids, CancellationToken token)
 	{
-		(string, string)[] args = [("mode", mode), ("key", key), ("wanted", ids)];
+		var wanted = mode == "arm" ? side == 0 ? "left" : "right" : ids;
+		(string, string)[] args = [("mode", mode), ("key", key), ("wanted", wanted)];
 		var row = side == 0 ? await context.RecipeAsync("retail-crystals", token, args) : await context.MemberRecipeAsync("retail-crystals", token, args);
 		Require(row is { } value && value.TryGetProperty("ok", out var ok) && ok.GetBoolean(), $"crystal {side} {mode} {row}");
 		return row!.Value;

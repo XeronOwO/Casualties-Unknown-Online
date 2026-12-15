@@ -47,12 +47,31 @@ internal static class EntityEventProfiles
 
 	internal static bool IsOneShotConsumption(EntityEventKind kind) => OneShotConsumptions.Contains(kind);
 
-	internal static bool ValidLaunch(EntityEventMsg msg, bool host) => msg.Kind != EntityEventKind.JumpPadLaunched
-		|| (msg.Drops.Count == 0 && (msg.Extra == 0 || (host && msg.Extra == 1)));
+	internal static bool ValidLaunch(EntityEventMsg msg, bool host)
+	{
+		if (msg.BlastPoint is { } point)
+		{
+			if (msg.Kind != EntityEventKind.CrystalUnstableExploded || msg.Position is not { } mount)
+			{
+				return false;
+			}
+			// The native five-second countdown jitters the final point by timer * 0.07.
+			var dx = point.X - mount.X;
+			var dy = point.Y - mount.Y;
+			return dx * dx + dy * dy <= 0.5f * 0.5f;
+		}
+		return msg.Kind != EntityEventKind.JumpPadLaunched
+			|| (msg.Drops.Count == 0 && (msg.Extra == 0 || (host && msg.Extra == 1)));
+	}
+
+	internal static bool IsCrystal(EntityEventKind kind) => kind is EntityEventKind.CrystalFragileBroken
+		or EntityEventKind.CrystalUnstableTicked or EntityEventKind.CrystalUnstableExploded or EntityEventKind.CrystalElectricShocked
+		or EntityEventKind.CrystalMetamorphicTriggered or EntityEventKind.CrystalMimicTriggered or EntityEventKind.CrystalShySwapped
+		or EntityEventKind.CrystalEMPActivated or EntityEventKind.CrystalTeleportTriggered;
 
 	// Generated crystals can overlap inside one cell. A later checkpoint must still address the original crystal.
 	internal static EntityPosition TriggerPosition(EntityEventKind kind, float x, float y) =>
-		kind == EntityEventKind.CrystalFragileBroken ? EntityPosition.FromPlacement(x, y) : EntityPosition.FromWorld(x, y);
+		IsCrystal(kind) ? EntityPosition.FromPlacement(x, y) : EntityPosition.FromWorld(x, y);
 
 	/// <summary>True for repeatable trap-state events that must not be snapshotted/projected as durable state.</summary>
 	internal static bool IsTransientTrapState(EntityEventKind kind) => TransientTrapStates.Contains(kind);
@@ -62,7 +81,7 @@ internal static class EntityEventProfiles
 		&& ((EntityEventKind)fact.Kind switch
 		{
 			EntityEventKind.BatteryInserted => fact.Position.Placement is not null && fact.Position.IsExact() && fact.Extra <= 1,
-			EntityEventKind.CrystalFragileBroken => fact.Position.Placement is not null && fact.Position.IsExact(),
+			var kind when IsCrystal(kind) => fact.Position.Placement is not null && fact.Position.IsExact(),
 			EntityEventKind.GroundGlassConsumed => fact.Position.PrefabId == "glassshards" && fact.Position.IsExact() && fact.Extra == 0,
 			_ => true,
 		});

@@ -8,6 +8,25 @@ namespace CasualtiesUnknownOnline.Tests.World;
 public class TrapDropPendingStateTests
 {
 	private readonly WorldGenerationMsg _generation = new() { RunEpoch = 1, LayerIndex = 2 };
+	[Fact]
+	public void ShakingCrystalKeepsItsMountButUsesTheNativeBlastCentreForTheLiveRoll()
+	{
+		var state = new TrapDropPendingState();
+		state.Enter(EntityEventKind.CrystalUnstableExploded, 10.875f, 20f, 0, 10, _generation, new(11.125f, 20));
+		state.Enter(EntityEventKind.CrystalFragileBroken, 11.1f, 20f, 0, 10, _generation, new(10.975f, 20));
+		Assert.True(state.TryAddDrop(NewDrop(51, 11.125f, 20f), _generation));
+		Assert.True(state.TryFlush(12, out var reports));
+		var explosion = Assert.Single(reports, row => row.Kind == EntityEventKind.CrystalUnstableExploded);
+		Assert.Equal(10.875f, explosion.Position.X);
+		Assert.Equal(11.125f, explosion.BlastPoint!.X);
+		Assert.Equal(51UL, Assert.Single(explosion.Drops).ItemId);
+		Assert.Null(Assert.Single(reports, row => row.Kind == EntityEventKind.CrystalFragileBroken).BlastPoint);
+		Assert.True(EntityEventProfiles.ValidLaunch(explosion, host: false));
+		explosion.BlastPoint.X = 14f;
+		Assert.False(EntityEventProfiles.ValidLaunch(explosion, host: false));
+		explosion.BlastPoint.X = float.NaN;
+		Assert.False(EntityEventProfiles.ValidLaunch(explosion, host: false));
+	}
 
 	[Fact]
 	public void TryAddDrop_WithoutPending_ReturnsFalse()

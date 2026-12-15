@@ -13,8 +13,19 @@ internal static class GeneratedBuildingMount
 	internal static bool IsMountedPrefab(string id) => id is "fan" or "laserdrone" or "drillpod";
 	internal static bool HasStablePlacement(BuildingEntity building) =>
 		!string.IsNullOrEmpty(building.id) && (IsMountedPrefab(building.id) || building.id == "sawblade"
-			|| building.TryGetComponent<Openable>(out _)
-			|| (building.requireGround && !building.animal && !building.TryGetComponent<CrystalBehaviour>(out _)));
+			|| building.TryGetComponent<Openable>(out _) || building.specialShatter
+			|| (building.requireGround && !building.animal));
+
+	// GenerationFinished applies the prefab's height offset immediately before SetUpEffects.
+	// Start can run earlier, and several effects animate the transform from the next tick on.
+	internal static void BindCrystal(CrystalBehaviour crystal)
+	{
+		if (crystal.TryGetComponent<BuildingEntity>(out var building))
+		{
+			Anchors.Remove(building);
+			Anchors.Add(building, new Anchor(crystal.transform.position));
+		}
+	}
 
 	internal static Vector2 PositionOf(BuildingEntity building) =>
 		Anchors.GetValue(building, component => new Anchor(component.transform.position)).Position;

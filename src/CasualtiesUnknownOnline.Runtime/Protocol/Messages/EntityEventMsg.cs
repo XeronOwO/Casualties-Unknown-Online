@@ -74,6 +74,9 @@ public sealed class EntityEventMsg
 	/// <summary>Reject an old insert even after the player takes the same battery back.</summary>
 	[ProtoMember(12)]
 	public ulong BatteryRevision { get; set; }
+	/// <summary>Native unstable crystal explosion centre. Position always names the original mount.</summary>
+	[ProtoMember(13)]
+	public NetVector2Msg? BlastPoint { get; set; }
 
 	/// <summary>Local checkpoint projection only. The paid amount travels in the kernel fact.</summary>
 	[ProtoIgnore]

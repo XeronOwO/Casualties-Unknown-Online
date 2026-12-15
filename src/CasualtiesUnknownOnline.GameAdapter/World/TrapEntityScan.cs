@@ -88,7 +88,15 @@ internal static class TrapEntityScan
 
 				var position = (Vector2)component.transform.position;
 				var creationKey = RuntimeEntityCreation.TryReadOnEntityOf(component, out var key) ? key.ToKeyMsg() : null;
-				if (component is FanTrap or LaserDroneScript or DrillPod or ScrapEaterScript)
+				if (component is CrystalBehaviour crystal)
+				{
+					if (!crystal.TryGetComponent<BuildingEntity>(out var mount))
+					{
+						continue;
+					}
+					position = GeneratedBuildingMount.PositionOf(mount);
+				}
+				else if (component is FanTrap or LaserDroneScript or DrillPod or ScrapEaterScript)
 				{
 					// The runtime creation stream owns created copies of these stock mounts.
 					if (creationKey is not null || !component.TryGetComponent<BuildingEntity>(out var building))
@@ -159,12 +167,7 @@ internal static class TrapEntityScan
 	/// crystal rolled contributes its kinds, de-duplicated: a crystal can carry several effects and the alignment
 	/// must not materialize a kind twice. Non-event effects (`CrystalDripping`) contribute nothing.
 	///
-	/// <para>
-	/// The rows are live again as of `trap-layout-crystal-rows-empty.md`'s fix. On the build this was written
-	/// against no prefab carries the component at all (the acceptance record names the probe), so the arm is
-	/// correct but unobservable there; a build that adds the component turns it on without another change, which is
-	/// why the two-client effect-roll agreement that ticket still owes stays its own acceptance row.
-	/// </para>
+	/// Each row shares the mount captured before any crystal effect moved it.
 	/// </summary>
 	private static EntityEventKind[] CrystalKinds(Component component)
 	{

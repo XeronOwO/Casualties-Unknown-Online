@@ -19,6 +19,8 @@ public static class AcceptanceRetailCrystals
 	static Type recorder = AccessTools.TypeByName("CasualtiesUnknownOnline.Acceptance.SoundPlayRecorder");
 	static List<Item> spawned = new List<Item>();
 	static Vector2 point;
+	static readonly Func<BuildingEntity, Vector2> Anchor = (Func<BuildingEntity, Vector2>)AccessTools.Method(
+		AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.World.GeneratedBuildingMount"), "PositionOf").CreateDelegate(typeof(Func<BuildingEntity, Vector2>));
 	static bool observing;
 	static CultureInfo inv = CultureInfo.InvariantCulture;
 	static string Key(Vector2 p) { return p.x.ToString("R", inv) + "," + p.y.ToString("R", inv); }
@@ -40,7 +42,9 @@ public static class AcceptanceRetailCrystals
 			var c = entity.GetComponent<CrystalBehaviour>();
 			if (!entity.specialShatter || entity.health < 0.5f || !entity.gameObject.activeInHierarchy || c == null || Fragile(c) == null
 				|| entity.GetComponent<RuntimeEntityCreation>() != null) continue;
-			Vector2 at = entity.transform.position;
+			var effects = (List<CrystalEffect>)AccessTools.Field(typeof(CrystalBehaviour), "effects").GetValue(c);
+			if (effects.Exists(e => e.GetType().Name == "CrystalHealing" || e.GetType().Name == "CrystalKinetic" || e.GetType().Name == "CrystalUnstable")) continue;
+			Vector2 at = Anchor(entity);
 			if (skip.Length > 0 && Vector2.Distance(at, Parse(skip)) < 10f) continue;
 			var guaranteed = entity.alwaysDrop.Length + entity.guaranteedDropAmount;
 			var potential = guaranteed > 0 ? 2 : (entity.itemsDropOnDestroy.Length > 0 ? 1 : 0);
@@ -48,7 +52,7 @@ public static class AcceptanceRetailCrystals
 			var nearest = float.MaxValue;
 			foreach (var neighbour in all) {
 				if (neighbour == entity || neighbour.GetComponent<CrystalBehaviour>() == null) continue;
-				nearest = Math.Min(nearest, Vector2.Distance(neighbour.transform.position, at));
+				nearest = Math.Min(nearest, Vector2.Distance(Anchor(neighbour), at));
 			}
 			if (nearest <= 0.001f || (potential == reward && nearest >= distance)) continue;
 			best = Key(at);
@@ -73,6 +77,7 @@ public static class AcceptanceRetailCrystals
 		var all = Object.FindObjectsByType<BuildingEntity>(FindObjectsInactive.Include, FindObjectsSortMode.None);
 		if (mode == "choose") return Choose(all, key);
 		var target = Parse(key);
+		if (mode == "arm" || mode == "restore") point = target;
 		var neighbours = new List<string>();
 		var live = 0;
 		CrystalEffect fragile = null;
@@ -80,8 +85,12 @@ public static class AcceptanceRetailCrystals
 		var guaranteed = 0;
 		foreach (var entity in all) {
 			if (!entity.specialShatter || entity.health < 0.5f) continue;
-			Vector2 at = entity.transform.position;
+			Vector2 at = Anchor(entity);
 			if (At(at, target)) {
+				if (mode == "arm") {
+					entity.transform.position += Vector3.right * (wanted == "left" ? -0.25f : 0.25f);
+					point = entity.transform.position;
+				}
 				live++;
 				prefab = entity.id;
 				guaranteed = entity.alwaysDrop.Length + entity.guaranteedDropAmount;
@@ -95,7 +104,6 @@ public static class AcceptanceRetailCrystals
 				hooks = new Harmony("cuo.acceptance.retail-crystals");
 				hooks.Patch(AccessTools.Method(typeof(Item), "Awake"), postfix: new HarmonyMethod(typeof(AcceptanceRetailCrystals).GetMethod("ItemCreated")));
 			}
-			point = target;
 			spawned.Clear();
 			AccessTools.Method(recorder, "Start").Invoke(null, null);
 		}
@@ -112,7 +120,7 @@ public static class AcceptanceRetailCrystals
 		}
 		ids.Sort(StringComparer.Ordinal);
 		var matched = 0;
-		if (wanted.Length > 0) foreach (var pair in wanted.Split('|')) {
+		if (mode != "arm" && wanted.Length > 0) foreach (var pair in wanted.Split('|')) {
 			var parts = pair.Split('/');
 			Item item;
 			if (ItemInstanceId.TryFindItem(ulong.Parse(parts[0], inv), out item) && item.id == parts[1]) matched++;
@@ -127,6 +135,6 @@ public static class AcceptanceRetailCrystals
 		}
 		return JsonSerializer.Serialize(new { ok = true, key, prefab, live, fragile = fragile != null, guaranteed, consumed, exact,
 			neighbours = string.Join("|", neighbours), spawned = spawned.Count, ids = string.Join("|", ids), matched,
-			glass = Count("glass", target), shatter = Count("crystalshatter", target) });
+			at = Key(point), glass = Count("glass", point), shatter = Count("crystalshatter", point) });
 	}
 }

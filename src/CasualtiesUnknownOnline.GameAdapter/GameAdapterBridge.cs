@@ -104,8 +104,8 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 	public void OnBuildingEntityOpened(EntityPosition target, IReadOnlyList<Item> drops) =>
 		domains.WorldEventSync.OnBuildingEntityOpened(target, drops);
 
-	public void OnTrapTriggered(EntityEventKind kind, Vector2 position, byte extra) =>
-		domains.EntityEventSync.OnTrapTriggered(kind, position, extra);
+	public void OnTrapTriggered(EntityEventKind kind, Vector2 position, byte extra, Vector2? effectPoint = null) =>
+		domains.EntityEventSync.OnTrapTriggered(kind, position, extra, effectPoint);
 
 	public void OnDynamiteExploded(ulong itemId, Vector2 position) =>
 		domains.DynamiteExplosionSync.OnLocalExploded(itemId, position);

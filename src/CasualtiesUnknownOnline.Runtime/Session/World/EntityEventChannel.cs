@@ -116,6 +116,7 @@ public sealed class EntityEventChannel(ISessionControl session, PacketSender sen
 	{
 		Kind = msg.Kind,
 		Position = msg.Position,
+		BlastPoint = msg.BlastPoint,
 		Extra = msg.Extra,
 		Generation = msg.Generation,
 		ExactPlacement = msg.ExactPlacement,

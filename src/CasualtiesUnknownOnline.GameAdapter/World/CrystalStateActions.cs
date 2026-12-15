@@ -29,13 +29,17 @@ internal static class CrystalStateActions
 
 	private const string ShyTypeName = "CrystalShy";
 
-	internal static CrystalBehaviour? FindFragile(Vector2 position)
+	internal static CrystalBehaviour? Find(Vector2 position, string? effect = null)
 	{
 		foreach (var crystal in Object.FindObjectsByType<CrystalBehaviour>(FindObjectsInactive.Include, FindObjectsSortMode.None))
 		{
-			var point = crystal.transform.position;
-			if (point.x == position.x && point.y == position.y && crystal.build != null && crystal.build.health >= 0.5f
-				&& CrystalEffectAccess.Find(crystal, "CrystalFragile") is not null)
+			if (crystal.build == null || crystal.build.health < 0.5f)
+			{
+				continue;
+			}
+			var point = GeneratedBuildingMount.PositionOf(crystal.build);
+			if (point.x == position.x && point.y == position.y
+				&& (effect == null || CrystalEffectAccess.Find(crystal, effect) is not null))
 			{
 				return crystal;
 			}

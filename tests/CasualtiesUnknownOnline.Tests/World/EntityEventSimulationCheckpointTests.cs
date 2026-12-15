@@ -47,7 +47,7 @@ public class EntityEventSimulationCheckpointTests
 	public void OneShotConsumption_ResetClears_NewWorldStartsEmpty()
 	{
 		var w = EntityEventSimWorld.Create();
-		w.Trigger(w.G1, EntityEventKind.MineExploded, 10f, 20f);
+		w.Trigger(w.Host, EntityEventKind.MineExploded, 10f, 20f);
 		w.HostChannel.ResetConsumptions(); // a new layer is generating
 
 		var g2Consumed = new List<IReadOnlyList<EntityEventMsg>>();

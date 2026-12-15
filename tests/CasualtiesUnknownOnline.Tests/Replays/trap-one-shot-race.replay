@@ -2,12 +2,12 @@
 # Two reports in the same frame, first delivered by g1. Only the accepted
 # trigger reaches the host executor and g2. Neither the second report nor
 # retransmission can replay the effect on the original reporter.
-@0 event g1 MineExploded 10 20
-@0 event g2 MineExploded 10 20
-@33 expect executed MineExploded 1 within 500
-@33 expect replayed g1 MineExploded 0 within 500
-@33 expect replayed g2 MineExploded 1 within 500
-@33 event g1 MineExploded 10 20
-@66 expect executed MineExploded 1 within 500
-@66 expect replayed g1 MineExploded 0 within 500
-@66 expect replayed g2 MineExploded 1 within 500
+@0 event g1 CrystalFragileBroken 10 20
+@0 event g2 CrystalFragileBroken 10 20
+@33 expect executed CrystalFragileBroken 1 within 500
+@33 expect replayed g1 CrystalFragileBroken 0 within 500
+@33 expect replayed g2 CrystalFragileBroken 1 within 500
+@33 event g1 CrystalFragileBroken 10 20
+@66 expect executed CrystalFragileBroken 1 within 500
+@66 expect replayed g1 CrystalFragileBroken 0 within 500
+@66 expect replayed g2 CrystalFragileBroken 1 within 500

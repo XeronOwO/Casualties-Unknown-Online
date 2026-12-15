@@ -49,7 +49,7 @@ internal sealed class TrapEventRelay(IWorldControl world, TrapStateRegistry stat
 			new WorldReportGeneration(current.RunEpoch, current.LayerIndex), "entity event", sender, log) == WorldGenerationRelation.Current;
 	}
 
-	internal bool TryRelay(ulong sender, EntityEventMsg msg, Action apply, Func<Observation> observe)
+	internal bool TryRelay(ulong sender, EntityEventMsg msg, Action apply, Func<Observation> observe, bool canPress = false)
 	{
 		if (!IsCurrent(sender, msg))
 		{
@@ -59,6 +59,15 @@ internal sealed class TrapEventRelay(IWorldControl world, TrapStateRegistry stat
 
 		var destructive = TrapDamageProfiles.IsDestructive(msg.Kind);
 		var cell = EntityPosition.FromWorld(msg.Position.X, msg.Position.Y);
+		// Guests report contact. The host's native timer and destruction callbacks own the outcome.
+		if (msg.Kind == EntityEventKind.MineExploded || (msg.Kind == EntityEventKind.MinePressed
+			&& (!canPress || msg.Drops.Count != 0 || state.AlreadyConsumed(EntityEventKind.MineExploded, cell)
+				|| pending.Contains(EntityEventKind.MineExploded, cell, msg.Generation))))
+		{
+			RejectUncommitted(items, sender, msg.Drops);
+			return false;
+		}
+
 		// A joining client's native simulation can fire the same mechanism before the snapshot is projected.
 		// Destructive events still need the drop-claim checks below.
 		if (!destructive && state.AlreadyConsumed(msg.Kind, cell))

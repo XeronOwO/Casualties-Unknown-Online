@@ -23,7 +23,7 @@ public class EntityEventResetTrapTests
 		var consumed = new List<IReadOnlyList<EntityEventMsg>>();
 		w.G2.Services.GetRequiredService<WorldEntityKernelProjection>().TrapSnapshotProjected += list => consumed.Add(list);
 
-		w.Trigger(w.G1, kind, 10f, 20f, extra: 7);
+		w.Trigger(kind == EntityEventKind.MineExploded ? w.Host : w.G1, kind, 10f, 20f, extra: 7);
 		w.HostChannel.ResetConsumptions(); // a new layer is generating
 		w.SendCheckpoint(w.G2);
 

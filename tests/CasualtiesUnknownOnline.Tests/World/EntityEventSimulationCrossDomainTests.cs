@@ -24,10 +24,10 @@ public class EntityEventSimulationCrossDomainTests
 	{
 		using var w = EntityEventSimWorld.Create();
 		var kernel = w.Host.Services.GetRequiredService<ItemKernelAuthority>();
-		w.Trigger(w.G1, EntityEventKind.MineExploded, 10f, 20f, extra: 7);
+		w.Trigger(w.G1, EntityEventKind.CrystalFragileBroken, 10f, 20f, extra: 7);
 		var first = Assert.Single(kernel.QueryWorldEntities()!.Consumptions);
 		var revision = kernel.CurrentGlobalRevision;
-		w.Trigger(w.G1, EntityEventKind.MineExploded, 10f, 20f, extra: 8);
+		w.Trigger(w.G1, EntityEventKind.CrystalFragileBroken, 10f, 20f, extra: 8);
 
 		Assert.Equal(revision, kernel.CurrentGlobalRevision);
 		Assert.Equal(first, Assert.Single(kernel.QueryWorldEntities()!.Consumptions));
@@ -105,13 +105,8 @@ public class EntityEventSimulationCrossDomainTests
 	[Fact]
 	public void MineExplosion_CrossDomainMessageStorm_ReachesTheGuest()
 	{
-		// The most complex interaction in the game: ONE mine explosion rides
-		// FOUR sync channels at once. The shell replays the host executor's
-		// side-effect surface (TrapEffectApplier.ApplyMineExplosion's shape):
-		// the crater (SetBlock → the BlockPlaced channel), the drops (the item
-		// domain registers + relays) and the EntityEvent itself — every
-		// consequence must reach the other guest, source excluded.
-		var w = EntityEventSimWorld.Create();
+		// The source already heard the press. Both guests need the host's result.
+		using var w = EntityEventSimWorld.Create();
 		var g2Blocks = new List<(int X, int Y, ushort Block)>();
 		var g2Drops = new List<ulong>();
 		w.G2.Services.GetRequiredService<IWorldControl>().BlockPlacedReceived += (_, x, y, block, _, _) => g2Blocks.Add((x, y, block));
@@ -137,25 +132,18 @@ public class EntityEventSimulationCrossDomainTests
 			}
 		};
 
-		w.HostExecuted += msg =>
-		{
-			if (msg.Kind != EntityEventKind.MineExploded)
-			{
-				return;
-			}
+		w.Trigger(w.G1, EntityEventKind.MinePressed, 10f, 20f);
+		Assert.Equal(1, w.HostExecutionsOf(EntityEventKind.MinePressed));
+		var world = w.Host.Services.GetRequiredService<IWorldControl>();
+		world.BroadcastBlockPlaced(w.Host.SteamId, 10, 11, 42, playerBreak: false);
+		w.Host.Services.GetRequiredService<ItemService>().SendItemSpawned(
+			500, new CharacterItemMsg { ItemId = "dropped_ore", Condition = 1f },
+			new NetVector2(10f, 20f), new NetVector2(1f, 2f), 0f, false, 0f);
+		w.Trigger(w.Host, EntityEventKind.MineExploded, 10f, 20f);
 
-			// The explosion's side effects, exactly the channels the production
-			// executor's consequences ride.
-			var world = w.Host.Services.GetRequiredService<IWorldControl>();
-			world.BroadcastBlockPlaced(w.Host.SteamId, 10, 11, 42, playerBreak: false); // the crater (SetBlock consequence — an environment write, no break claim)
-			w.Host.Services.GetRequiredService<ItemService>().SendItemSpawned(
-				500, new CharacterItemMsg { ItemId = "dropped_ore", Condition = 1f },
-				new NetVector2(10f, 20f), new NetVector2(1f, 2f), 0f, false, 0f); // the drops
-		};
-
-		w.Trigger(w.G1, EntityEventKind.MineExploded, 10f, 20f);
-
-		Assert.True(w.G2Events.Count == 1, $"the EntityEvent relay reaches the other guest, got {w.G2Events.Count}");
+		Assert.Equal(EntityEventKind.MineExploded, Assert.Single(w.G1Events).Kind);
+		Assert.Collection(w.G2Events, first => Assert.Equal(EntityEventKind.MinePressed, first.Kind),
+			second => Assert.Equal(EntityEventKind.MineExploded, second.Kind));
 		Assert.True(g2Blocks.Count == 1 && g2Blocks[0] == (10, 11, (ushort)42),
 			$"the crater rides the BlockPlaced channel, got [{string.Join(",", g2Blocks)}]");
 		Assert.True(g2Drops.Count == 1 && g2Drops[0] == 500,

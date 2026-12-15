@@ -120,10 +120,9 @@ internal sealed class SaveContinueCase : AcceptanceCase
 		context.Read("blast", fired);
 		Require(Boolean(fired, "ok"), "the mine did not fire: " + Raw(fired));
 
-		// A local blast flushes its drops on the host. If the guest trips the
-		// same mine first, the host's handler records its accepted report.
+		// Only the host can commit the outcome, including after a member's press.
 		var blastFact = string.Create(CultureInfo.InvariantCulture, $"kind=MineExploded pos=({mineX.Value:F1},{mineY.Value:F1})");
-		string[] completion = ["[TrapDropFlush] " + blastFact, "[TrapEvent] " + blastFact + " from "];
+		string[] completion = ["[TrapDropFlush] " + blastFact];
 		var flushed = await AcceptanceLog.WaitAsync(context.HostLogPath, trapMark, completion, TimeSpan.FromSeconds(12), cancellationToken).ConfigureAwait(false);
 		Require(flushed is not null, "the host did not record the staged mine explosion before the cut: " + blastFact);
 		context.Note(flushed!);

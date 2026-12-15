@@ -12,8 +12,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// game's private timerStarted/timer latches are deliberately NOT written
 /// (a written timerStarted would make the local CrystalUnstable.Update count
 /// down and explode the crystal naturally, double-applying the world effects
-/// that the CrystalUnstableExploded event already replays — the same rule as
-/// MinePressReplayMarker for the mine's `pressed` latch). The tick sound and
+/// that the CrystalUnstableExploded event already replays). The tick sound and
 /// the transient guard ride alongside: the component's presence IS the
 /// duplicate guard (a second Ticked event for the same crystal drops); the
 /// 5 s clock mirrors the native countdown so the visual ends exactly when the

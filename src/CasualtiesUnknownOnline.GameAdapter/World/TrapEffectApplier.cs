@@ -28,12 +28,6 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 	{
 		switch (kind)
 		{
-			case EntityEventKind.MinePressed:
-				ApplyState<MineScript>(position, kind, TrapStateActions.ApplyMinePressed);
-				break;
-			case EntityEventKind.MineExploded:
-				ApplyMineExplosion(position);
-				break;
 			case EntityEventKind.ShuttleDoorOpened:
 				ApplyState<ShuttleStartOpen>(position, kind, TrapStateActions.ApplyShuttleDoor);
 				break;
@@ -194,37 +188,6 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 
 		var index = NearestCandidate.FindIndex(position.x, position.y, positions, TrapMatchTolerance);
 		return index < 0 ? null : traps[index];
-	}
-
-	private void ApplyMineExplosion(Vector2 position)
-	{
-		var mine = FindTrap<MineScript>(position);
-		if (mine == null) // Unity object — == (already gone — a repeat event, or it died naturally)
-		{
-			_log.LogInformation("[TrapEvent] mine at {Pos} already gone — effect skipped, relay only.", position);
-			return;
-		}
-
-		// The consumption check: the host's copy may have already exploded (the
-		// host tripped the same mine itself — its explosion ran naturally) —
-		// this duplicate report is dropped, only the relay flows.
-		if (Traverse.Create(mine).Field("exploded").GetValue<bool>())
-		{
-			_log.LogWarning("[TrapEvent] mine at {Pos} already exploded locally — duplicate dropped, relay only.", position);
-			return;
-		}
-
-		// exploded = true FIRST: the game's OnDestroy explodes when the mine
-		// died without exploding (MineScript.cs:16-23) — the executor's own
-		// CreateExplosion below IS the explosion; a second one from OnDestroy
-		// would double the blast. RemoteEntityDeath: the guest rolled and
-		// reported the drops, this side only removes the entity.
-		Traverse.Create(mine).Field("exploded").SetValue(true);
-		RemoteEntityDeath.Mark(mine.build, replayAnimalDeath: false);
-		mine.build.health = 0f;
-
-		WorldGeneration.CreateExplosion(new ExplosionParams { position = position + Vector2.up }); // natural consequences: host body damage, crater (rides the SetBlock relay), building damage (rides the CreateExplosion diff)
-		_log.LogInformation("[TrapEvent] host applied mine explosion at {Pos}.", position);
 	}
 
 	/// <summary>The turret self-destructed on the guest's side — repeat it on the

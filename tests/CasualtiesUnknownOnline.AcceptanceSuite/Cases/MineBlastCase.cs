@@ -1,160 +1,98 @@
-using System.Globalization;
+using System.Diagnostics;
 using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
-/// <summary>
-/// A mine the host sets off destroys the crate the staging placed beside it, and the member's own
-/// scene loses the same object: the run's staging places a landmine and a crate on real soil next to
-/// the host, the host presses the mine, and both clients' own object census must lose the crate's own
-/// count. The blast does not carve its own block cell (measured 2026-11-13), so the witness is the
-/// building, not the terrain.
-/// </summary>
+/// <summary>Each side makes a real physics contact. Only one world simulation may remove the two known creations.</summary>
 internal sealed class MineBlastCase : AcceptanceCase
 {
 	public override string Name => "mine-blast";
-
-	/// <summary>The blast wounds the body it goes off beside: limbs, shock, bleeding, and nothing heals it back.</summary>
 	public override CaseLeftovers Leaves => CaseLeftovers.Body;
 
-	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
+	public override async Task RunAsync(CaseContext context, CancellationToken token)
 	{
-		await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);
-		await context.WaitForCustodyAsync(cancellationToken).ConfigureAwait(false);
-
-		var body = await context.RecipeAsync("body-read", cancellationToken).ConfigureAwait(false);
-		var x = NumberIn(body, "localBody", "positionX");
-		var y = NumberIn(body, "localBody", "positionY");
-		Require(x is not null && y is not null, "the host's own position is unknown: " + Raw(body));
-
-		var target = await context.FindBreakableCellAsync((int)Math.Round(x!.Value), (int)Math.Round(y!.Value), cancellationToken).ConfigureAwait(false);
-		Require(target is not null, "no breakable terrain cell was found near the host, so a mine there could not be staged: (" + x + ", " + y + ")");
-		var (cellX, cellY, _) = target!.Value;
-
-		var hostBefore = await CensusAsync(context, false, cancellationToken).ConfigureAwait(false);
-		var memberBefore = await CensusAsync(context, true, cancellationToken).ConfigureAwait(false);
-		context.Read("host census before", hostBefore);
-		context.Read("member census before", memberBefore);
-
-		var staged = await context.RecipeAsync("trap-stage", cancellationToken,
-			("x", cellX.ToString(CultureInfo.InvariantCulture)),
-			("y", cellY.ToString(CultureInfo.InvariantCulture)),
-			("dx", "2"),
-			("crate", "containercrate")).ConfigureAwait(false);
-		context.Read("staged", staged);
-		Require(Boolean(staged, "ok"), "the mine was not staged: " + Raw(staged));
-
-		var mineX = Number(staged, "mineX");
-		var mineY = Number(staged, "mineY");
-		Require(mineX is not null && mineY is not null, "the staged mine names no position: " + Raw(staged));
-
-		// "And I hear it": the member's own machine must play something for the blast. The recorder is armed
-		// with an empty match, so it carries every one-shot the member's client plays; the read before the
-		// blast is the control that keeps an always-noisy machine from passing this on its own.
-		var memberArmed = await context.MemberRecipeAsync("sound-log", cancellationToken, ("mode", "start"), ("match", "")).ConfigureAwait(false);
-		var memberSoundsBefore = Text(memberArmed, "line");
-		context.Read("member sounds before", JsonSerializer.SerializeToElement(new { line = memberSoundsBefore }));
-
-		var fired = await context.RecipeAsync("trap-trigger", cancellationToken,
-			("x", mineX!.Value.ToString("0.##", CultureInfo.InvariantCulture)),
-			("y", mineY!.Value.ToString("0.##", CultureInfo.InvariantCulture))).ConfigureAwait(false);
-		context.Read("trigger", fired);
-		Require(Boolean(fired, "ok"), "the mine did not fire: " + Raw(fired));
-
-		var hostAfter = await PollCrateCountAsync(context, false, CrateCount(hostBefore) + 1, cancellationToken).ConfigureAwait(false);
-		context.Read("host census after", hostAfter);
-		var memberAfter = await PollCrateCountAsync(context, true, CrateCount(memberBefore) + 1, cancellationToken).ConfigureAwait(false);
-		context.Read("member census after", memberAfter);
-
-		Require(CrateCount(hostAfter) < CrateCount(hostBefore) + 1,
-			"the host's own scene kept the staged crate after the blast: before=" + CrateCount(hostBefore) + " after=" + CrateCount(hostAfter));
-		Require(CrateCount(memberAfter) < CrateCount(memberBefore) + 1,
-			"the member's own scene kept the staged crate after the blast: before=" + CrateCount(memberBefore) + " after=" + CrateCount(memberAfter));
-
-		var memberSoundsAfter = Text(await context.MemberRecipeAsync("sound-log", cancellationToken, ("mode", "read"), ("match", "")).ConfigureAwait(false), "line");
-		context.Read("member sounds after", JsonSerializer.SerializeToElement(new { line = memberSoundsAfter }));
-		Require(memberSoundsAfter.Length > memberSoundsBefore.Length,
-			"the member's own machine played nothing for the blast: before '" + memberSoundsBefore + "' after '" + memberSoundsAfter + "'");
-	}
-
-	/// <summary>One string field of a recipe answer, or the empty string.</summary>
-	private static string Text(JsonElement? reading, string property) =>
-		reading is { ValueKind: JsonValueKind.Object } element && element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
-			? value.GetString() ?? string.Empty
-			: string.Empty;
-
-	/// <summary>The crate's own count in a census answer, or -1 when the group is absent.</summary>
-	private static double CrateCount(JsonElement? census)
-	{
-		if (census is not { ValueKind: JsonValueKind.Object } root || !root.TryGetProperty("groups", out var groups))
+		await context.WaitForHostBodyAsync(token);
+		await context.WaitForMemberBodyAsync(token);
+		await context.WaitForCustodyAsync(token);
+		await Task.WhenAll(DeclareAsync(context.Session.HostUrl), DeclareAsync(context.Session.MemberUrl));
+		try
 		{
-			return -1;
+			await ExerciseAsync(false, "36");
+			await ExerciseAsync(true, "-36");
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+			await Task.WhenAll(ProbeAsync(false, "stop", cleanup.Token), ProbeAsync(true, "stop", cleanup.Token));
 		}
 
-		if (groups.ValueKind == JsonValueKind.Object && groups.TryGetProperty("containercrate", out var count) && count.ValueKind == JsonValueKind.Number)
+		async Task DeclareAsync(string url)
 		{
-			return count.GetDouble();
+			var reply = await context.Session.ActionAsync(url, "declare", token, ("-Declare", "mine-contact"));
+			Require(Flag(reply, "declared"), "cannot install contact observations " + reply);
 		}
 
-		if (groups.ValueKind == JsonValueKind.String)
+		async Task<JsonElement> ProbeAsync(bool guest, string mode, CancellationToken ct, string x = "0", string y = "0")
 		{
-			foreach (var entry in (groups.GetString() ?? string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries))
+			(string, string)[] args = [("mode", mode), ("x", x), ("y", y)];
+			var row = guest ? await context.MemberRecipeAsync("mine-contact", ct, args) : await context.RecipeAsync("mine-contact", ct, args);
+			Require(Flag(row, "ok"), $"contact probe {mode} failed (member={guest}) {row}");
+			return row!.Value;
+		}
+
+		async Task ExerciseAsync(bool guest, string offset)
+		{
+			var source = guest ? "guest" : "host";
+			var site = await ProbeAsync(false, "choose", token, offset);
+			var x = site.GetProperty("x").ToString();
+			var y = site.GetProperty("y").ToString();
+			await Task.WhenAll(ProbeAsync(false, "arm", token, x, y), ProbeAsync(true, "arm", token, x, y));
+			await ProbeAsync(false, "stage", token);
+			var before = await ReadUntilAsync(source + " press staged", row => Flag(row, "mineLive") && Flag(row, "crateLive")
+				&& Key(row, "mineKey").Length > 0 && Key(row, "crateKey").Length > 0);
+			Require(Key(before[0], "mineKey") == Key(before[1], "mineKey") && Key(before[0], "crateKey") == Key(before[1], "crateKey"), "creation keys differ");
+			Require(before.All(row => Count(row, "pressSounds") == 0 && Count(row, "resultSounds") == 0 && !Flag(row, "pressedSprite")), "contact preceded the action");
+			Require(before[guest ? 1 : 0].GetProperty("distance").GetSingle() < 50, "contact outside the native camera range");
+			var mark = AcceptanceLog.Mark(context.HostLogPath);
+			await ProbeAsync(guest, "touch", token);
+			var after = await ReadUntilAsync(source + " press settled", row => !Flag(row, "mineLive") && !Flag(row, "crateLive") && Count(row, "resultSounds") > 0);
+			for (var i = 0; i < after.Length; i++)
 			{
-				var parts = entry.Split(':', 2);
-				if (parts.Length == 2 && string.Equals(parts[0], "containercrate", StringComparison.Ordinal)
-					&& double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed))
+				var row = after[i];
+				var contact = (i == 1) == guest;
+				Require(Count(row, "presses") == (contact ? 1 : 0) && (Count(row, "collisions") > 0) == contact, "contact reported on the wrong side " + row);
+				Require(Count(row, "native") == 1 - i && Count(row, "results") == 1 - i && Count(row, "replay") == i, "world effect ownership " + row);
+				Require(Flag(row, "pressedSprite") && Count(row, "pressSounds") == 1 && Count(row, "resultSounds") == 1, "presentation mismatch " + row);
+			}
+			await GroundCensus.CheckPairAsync(context, source + " contact ground", token);
+			Require(AcceptanceLog.Count(context.HostLogPath, mark, "[TrapDropFlush] kind=MineExploded") == 1
+				&& AcceptanceLog.Find(context.HostLogPath, mark, "TrapDropUnaccounted", "[TrapEvent] kind=MineExploded") is null,
+				"unexpected drop ownership after " + source + " press");
+		}
+
+		async Task<JsonElement[]> ReadUntilAsync(string step, Func<JsonElement, bool> done)
+		{
+			var watch = Stopwatch.StartNew();
+			using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
+			JsonElement[] pair;
+			do
+			{
+				pair = await Task.WhenAll(ProbeAsync(false, "read", token), ProbeAsync(true, "read", token));
+				if (pair.All(done))
 				{
-					return parsed;
+					break;
 				}
-			}
+			} while (watch.Elapsed < TimeSpan.FromSeconds(12) && await timer.WaitForNextTickAsync(token));
+			context.Read("host " + step, pair[0]);
+			context.Read("guest " + step, pair[1]);
+			Require(pair.All(done), $"{step} did not settle {pair[0]} {pair[1]}");
+			return pair;
 		}
-
-		return -1;
 	}
 
-	private static async Task<JsonElement?> CensusAsync(CaseContext context, bool member, CancellationToken cancellationToken) =>
-		member
-			? await context.MemberRecipeAsync("world-object-census", cancellationToken).ConfigureAwait(false)
-			: await context.RecipeAsync("world-object-census", cancellationToken).ConfigureAwait(false);
-
-	/// <summary>Poll until the crate's count falls under the staged ceiling (the staging adds one crate).</summary>
-	private static async Task<JsonElement?> PollCrateCountAsync(CaseContext context, bool member, double ceiling, CancellationToken cancellationToken)
-	{
-		JsonElement? last = null;
-		for (var attempt = 0; attempt < 16; attempt++)
-		{
-			last = await CensusAsync(context, member, cancellationToken).ConfigureAwait(false);
-			if (CrateCount(last) < ceiling)
-			{
-				return last;
-			}
-
-			await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
-		}
-
-		return last;
-	}
-
-	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";
-
-	private static bool Boolean(JsonElement? reading, string property) =>
-		reading is { ValueKind: JsonValueKind.Object } element
-		&& element.TryGetProperty(property, out var value)
-		&& (value.ValueKind == JsonValueKind.True || (value.ValueKind == JsonValueKind.String && value.GetString() == "true"));
-
-	private static double? NumberIn(JsonElement? reading, string outer, string property) =>
-		reading is { ValueKind: JsonValueKind.Object } element
-		&& element.TryGetProperty(outer, out var inner) && inner.ValueKind == JsonValueKind.Object
-		&& inner.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Number
-			? value.GetDouble()
-			: null;
-
-	private static double? Number(JsonElement? reading, string property) =>
-		reading is { ValueKind: JsonValueKind.Object } element
-		&& element.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.Number
-			? value.GetDouble()
-			: null;
-
+	private static string Key(JsonElement row, string name) => row.GetProperty(name).GetString() ?? "";
+	private static int Count(JsonElement row, string name) => row.GetProperty(name).GetInt32();
+	private static bool Flag(JsonElement? row, string name) => row is { ValueKind: JsonValueKind.Object } value && value.TryGetProperty(name, out var flag) && flag.ValueKind == JsonValueKind.True;
 	private static void Require(bool condition, string message)
 	{
 		if (!condition)

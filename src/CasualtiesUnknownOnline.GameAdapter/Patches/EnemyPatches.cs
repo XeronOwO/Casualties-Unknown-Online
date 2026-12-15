@@ -37,16 +37,21 @@ internal static class EnemyPatches
 		private static bool Prefix(SpiderHandler __instance) => __instance.GetComponentInParent<RemoteEnemyDriver>() == null;
 	}
 
+	// Colliders can touch newly instantiated chunks before the roster has been bound.
+	private static bool CanCollide(SpiderHandler spider) =>
+		(PatchBridge.Impl?.IsSessionActive != true || !HarmonyTraverse.IsGenerating())
+		&& spider.GetComponentInParent<RemoteEnemyDriver>() == null;
+
 	[HarmonyPatch(typeof(SpiderHandler), "OnCollisionStay2D")]
 	internal static class SpiderHandlerCollisionStayPatch
 	{
-		private static bool Prefix(SpiderHandler __instance) => __instance.GetComponentInParent<RemoteEnemyDriver>() == null;
+		private static bool Prefix(SpiderHandler __instance) => CanCollide(__instance);
 	}
 
 	[HarmonyPatch(typeof(SpiderHandler), "OnCollisionEnter2D")]
 	internal static class SpiderHandlerCollisionEnterPatch
 	{
-		private static bool Prefix(SpiderHandler __instance) => __instance.GetComponentInParent<RemoteEnemyDriver>() == null;
+		private static bool Prefix(SpiderHandler __instance) => CanCollide(__instance);
 	}
 
 	[HarmonyPatch(typeof(CrystalEnemy), "Update")]

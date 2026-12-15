@@ -45,7 +45,7 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 		switch (kind)
 		{
 			case EntityEventKind.MinePressed:
-				return ReplayState<MineScript>(position, kind, TrapStateActions.ApplyMinePressed);
+				return ReplayState<MineScript>(position, kind, MineStateActions.ApplyPress, () => MineStateActions.Find(position));
 			case EntityEventKind.MineExploded:
 				return ReplayMineExplosion(position, liveEvent);
 			case EntityEventKind.ShuttleDoorOpened:
@@ -284,36 +284,24 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 	/// </summary>
 	private bool ReplayMineExplosion(Vector2 position, bool liveEvent)
 	{
-		// The consumption check comes FIRST: the local copy may have already
-		// exploded (the two-trigger race — both guests tripped the same mine;
-		// the local explosion already played AND already hurt the local body;
-		// this duplicate relay must be dropped, never replayed).
-		var mine = TrapEffectApplier.FindTrap<MineScript>(position);
-		if (mine != null && Traverse.Create(mine).Field("exploded").GetValue<bool>()) // Unity object — ==
-		{
-			_log.LogDebug("[TrapEvent] mine at {Pos} already exploded locally — duplicate dropped.", position);
-			return true;
-		}
-
+		// A snapshot can consume the copy before the live presentation arrives.
+		var mine = MineStateActions.Find(position);
 		if (liveEvent)
 		{
-			ReplayExplosion(new ExplosionParams { position = position + Vector2.up });
+			ReplayExplosion(new ExplosionParams { position = position + Vector2.up, dismemberChance = 0.15f });
 		}
 
 		// Absent = consumed. A one-shot trap that the layer does not have cannot be
 		// armed, so the fact is already true in the world (the 2026-11-17 reading: a
 		// runtime-staged mine is not part of the regenerated layer, and refusing its
 		// row failed a world that was correct).
-		if (mine == null) // Unity object — ==
+		if (mine == null || !MineStateActions.MarkConsumed(mine)) // Unity object — ==
 		{
 			_log.LogInformation("[TrapEvent] mine at {Pos} is gone — the consumed state is satisfied.", position);
 			return true;
 		}
 
-		// Consume the entity: exploded = true FIRST (the game's OnDestroy then
-		// skips its chain explosion), killed as a REMOTE death (no drop roll —
-		// the trigger side rolled and reported them).
-		Traverse.Create(mine).Field("exploded").SetValue(true);
+		// The host owns the drop roll, even if a member was first to press it.
 		RemoteEntityDeath.Mark(mine.build, replayAnimalDeath: false);
 		mine.build.health = 0f;
 

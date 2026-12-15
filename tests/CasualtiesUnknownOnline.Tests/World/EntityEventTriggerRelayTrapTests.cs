@@ -23,13 +23,14 @@ public class EntityEventTriggerRelayTrapTests
 		var consumed = new List<IReadOnlyList<EntityEventMsg>>();
 		w.G2.Services.GetRequiredService<WorldEntityKernelProjection>().TrapSnapshotProjected += list => consumed.Add(list);
 
-		w.Trigger(w.G1, kind, 10f, 20f, extra: 7);
+		var hostOwned = kind == EntityEventKind.MineExploded;
+		w.Trigger(hostOwned ? w.Host : w.G1, kind, 10f, 20f, extra: 7);
 
-		Assert.True(w.HostExecutions.Value == 1, $"{kind}: the host must execute once, got {w.HostExecutions.Value}");
+		Assert.Equal(hostOwned ? 0 : 1, w.HostExecutions.Value);
 		Assert.True(w.G2Events.Count == 1, $"{kind}: the other guest must get exactly one relay, got {w.G2Events.Count}");
 		Assert.True(w.G2Events[0].Kind == kind && w.G2Events[0].Position.X == 10f && w.G2Events[0].Position.Y == 20f,
 			$"{kind}: the relay carries kind + position key");
-		Assert.Empty(w.G1Events); // the source never sees its own report back
+		Assert.Equal(hostOwned ? 1 : 0, w.G1Events.Count);
 
 		if (EntityEventArchives.IsOneShot(kind))
 		{

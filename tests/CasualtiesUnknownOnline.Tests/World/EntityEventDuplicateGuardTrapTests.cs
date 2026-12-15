@@ -17,12 +17,14 @@ public class EntityEventDuplicateGuardTrapTests
 	{
 		using var w = EntityEventSimWorld.Create();
 
-		w.Trigger(w.G1, kind, 10f, 20f, extra: 7);
-		w.Trigger(w.G1, kind, 10f, 20f, extra: 7); // a retransmit
+		var hostOwned = kind == EntityEventKind.MineExploded;
+		var source = hostOwned ? w.Host : w.G1;
+		w.Trigger(source, kind, 10f, 20f, extra: 7);
+		w.Trigger(source, kind, 10f, 20f, extra: 7); // a retransmit
 
-		var accepted = EntityEventArchives.IsOneShot(kind) ? 1 : 2;
-		Assert.Equal(accepted, w.HostExecutions.Value);
-		Assert.Empty(w.G1Events);
+		var accepted = EntityEventArchives.IsOneShot(kind) || kind == EntityEventKind.MinePressed ? 1 : 2;
+		Assert.Equal(hostOwned ? 0 : accepted, w.HostExecutions.Value);
+		Assert.Equal(hostOwned ? 1 : 0, w.G1Events.Count);
 		Assert.Equal(accepted, w.G2Events.Count);
 		Assert.Equal(accepted, w.ReplaysOf(w.G2, kind));
 	}

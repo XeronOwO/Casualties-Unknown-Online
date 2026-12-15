@@ -41,6 +41,11 @@ internal static class BuildingEntityCheckDamagePatch
 		}
 
 		// The release calls CheckDamage synchronously from the health setter.
+		if (CallContext.IsWithin(CallContext.Origin.WorldSnapshot) && __instance.TryGetComponent<MineScript>(out var mine))
+		{
+			// OnDestroy runs after the snapshot scope has closed.
+			MineStateActions.MarkConsumed(mine);
+		}
 		PatchBridge.Impl?.OnBuildingEntityDestroyed(__instance);
 		TrapBuildingHealthScope.MarkDyingCopy(__instance);
 		// SetBlock invokes CheckSeating via ChunkUpdated before it returns. A marker added by the

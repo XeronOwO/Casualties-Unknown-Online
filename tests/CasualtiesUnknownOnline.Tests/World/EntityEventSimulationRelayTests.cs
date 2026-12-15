@@ -261,13 +261,39 @@ public class EntityEventSimulationRelayTests
 	public void GuestTrigger_RelayedToOtherGuest_SourceExcluded()
 	{
 		var w = EntityEventSimWorld.Create();
-		w.Trigger(w.G1, EntityEventKind.MineExploded, 10f, 20f);
+		w.Trigger(w.G1, EntityEventKind.MinePressed, 10f, 20f);
 
 		Assert.True(w.G2Events.Count == 1,
 			$"the other guest must get exactly one copy, got {w.G2Events.Count} (host executed {w.HostExecutions.Value} time(s))");
-		Assert.True(w.G2Events[0].Kind == EntityEventKind.MineExploded, "the relay carries the event");
+		Assert.True(w.G2Events[0].Kind == EntityEventKind.MinePressed, "the relay carries the event");
 		Assert.True(w.G2Events[0].Position.X == 10f && w.G2Events[0].Position.Y == 20f, "the position key rides through");
 		Assert.Empty(w.G1Events);
+	}
+
+	[Fact]
+	public void MemberCanOnlyPressLiveMineWithoutDropClaims()
+	{
+		using var w = EntityEventSimWorld.Create();
+		var rejected = new List<ulong>();
+		w.G1.Services.GetRequiredService<IItemControl>().ItemRejected += (id, _) => rejected.Add(id);
+		var guest = w.G1.Services.GetRequiredService<IWorldControl>();
+		var result = BreakCrystal(10, 711);
+		result.Kind = EntityEventKind.MineExploded;
+		result.Generation = guest.CurrentGeneration!;
+		Assert.False(guest.SendEntityEvent(result));
+		w.HostChannel.FireEntityEventReceived(w.G1.SteamId, result);
+		var press = BreakCrystal(10, 712);
+		press.Kind = EntityEventKind.MinePressed;
+		Assert.True(guest.SendEntityEvent(press));
+		Assert.Equal(new ulong[] { 711, 712 }, rejected);
+		Assert.Empty(w.G2Events);
+
+		w.Trigger(w.Host, EntityEventKind.MineExploded, 10f, 20f);
+		w.Trigger(w.G1, EntityEventKind.MinePressed, 10f, 20f);
+		Assert.Equal(0, w.HostExecutions.Value);
+		Assert.Equal(EntityEventKind.MineExploded, Assert.Single(w.G2Events).Kind);
+		w.Trigger(w.G1, EntityEventKind.MinePressed, 11f, 20f);
+		Assert.Equal(1, w.HostExecutions.Value);
 	}
 
 	[Fact]

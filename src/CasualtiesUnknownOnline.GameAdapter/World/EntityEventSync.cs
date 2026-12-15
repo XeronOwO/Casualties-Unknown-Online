@@ -229,6 +229,15 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 				msg.Kind, pos.X, pos.Y, sender);
 
 			var position = new Vector2(pos.X, pos.Y);
+			if (msg.Kind == EntityEventKind.MinePressed)
+			{
+				// A press is transient. Only this live native instance can accept the edge.
+				var mine = MineStateActions.Find(position);
+				relay.TryRelay(sender, msg, () => MineStateActions.ApplyPress(mine!), () => default,
+					canPress: mine != null && MineStateActions.CanPress(mine));
+				return;
+			}
+
 			relay.TryRelay(sender, msg, () => _applier.ApplyEvent(msg.Kind, position, msg.Extra),
 				() => Observe(sender, msg, position));
 		}
@@ -248,12 +257,11 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 		IReadOnlyList<DropBound> bounds = [];
 		if (TrapDamageProfiles.IsDestructive(msg.Kind))
 		{
-			// The host needs its own observations. Include chained deaths before the scope closes.
+			// Only the primary effect belongs to this reporter. The host simulates any subsequent mine deaths.
 			var trap = TrapEffectApplier.FindTrap<BuildingEntity>(position);
 			var rows = trap != null ? GameBuildingDropTable.ForEntity(trap) : []; // Unity object — ==
 			using var scope = TrapBuildingHealthScope.Begin(trap, _log);
 			_applier.ApplyEvent(msg.Kind, position, msg.Extra);
-			_ = ChainedBlastReplay.Replay(scope.Damaged, _log);
 			additionalHealth = scope.Entries.Count == 0 ? null : [.. scope.Entries]; // Dispose clears the capture.
 			if (msg.Drops.Count > 0)
 			{

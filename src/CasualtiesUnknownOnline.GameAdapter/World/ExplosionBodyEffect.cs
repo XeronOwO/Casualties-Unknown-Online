@@ -4,27 +4,16 @@ using UnityEngine;
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
 /// <summary>
-/// The explosion's REAL-BODY effect segment on the replay side (guest). The
-/// host's own explosion hits the host's real body directly (the game's own
-/// code); a replayed explosion (the trigger happened on another side) must hit
-/// the replaying side's real body the same way — standing next to a mine
-/// someone else detonated MUST hurt. Copied verbatim from the game's limb
-/// segment (WorldGeneration.CreateExplosion, WorldGeneration.cs:4018-4069 —
-/// the Ground linecast occlusion 4020 and every damage roll included) and the
-/// local-audio segment (3971-3981). The parameters are the shared compile-time
-/// constants, so both sides roll the same distribution; the rolls themselves
-/// are local — the results travel as character state via the 1 Hz
-/// CharacterData report (local compute, remote verify/sync).
-/// Copy source: Assembly-CSharp, reverse-engineering 2026-08-10.
+/// Only the local body and audio segments of WorldGeneration.CreateExplosion
+/// (retail 27388784). The host already applied the shared world changes.
 /// </summary>
 internal static class ExplosionBodyEffect
 {
 	internal static void ApplyToLocalBodies(ExplosionParams param)
 	{
-		// The local-audio segment (WorldGeneration.cs:3971-3981): the player
-		// near the blast hears it — tinnitus, eye panic, consciousness, hearing.
-		if (PlayerCamera.main != null // Unity object — ==
-			&& Vector2.Distance(param.position, PlayerCamera.main.body.transform.position) < param.range * 2.5f)
+		if (PlayerCamera.main != null && PlayerCamera.main.body != null
+			&& Vector2.Distance(param.position, PlayerCamera.main.body.transform.position) < param.range * 2.5f
+			&& !PlayerCamera.main.body.HasHearingProtection())
 		{
 			Sound.Play("tinnitus", Vector2.zero, true, false, null, 1f, 1f, true, true);
 			var body = PlayerCamera.main.body;
@@ -52,8 +41,7 @@ internal static class ExplosionBodyEffect
 			}
 		}
 
-		// The limb segment (WorldGeneration.cs:4018-4069), Ground-occlusion
-		// included: a limb behind solid ground is safe.
+		// The native linecast applies to each contact, before the final per-body roll.
 		foreach (var limb in limbs)
 		{
 			if (Physics2D.Linecast(param.position, limb.transform.position, LayerMask.GetMask("Ground")))
@@ -114,6 +102,16 @@ internal static class ExplosionBodyEffect
 				{
 					limb.body.RemoveEye();
 				}
+			}
+		}
+
+		if (limbs.Count > 0 && Random.value < param.dismemberChance)
+		{
+			var candidates = limbs[0].body.limbs;
+			var selected = candidates[Random.Range(3, candidates.Length)];
+			if (!selected.dismembered)
+			{
+				selected.Dismember();
 			}
 		}
 	}

@@ -50,7 +50,7 @@ public class EntityEventSimulationTransientTests
 		w.G1.Services.GetRequiredService<WorldEntityKernelProjection>().TrapSnapshotProjected += list => consumed.Add(list);
 
 		w.Trigger(w.G1, EntityEventKind.MinePressed, 10f, 20f);
-		w.Trigger(w.G1, EntityEventKind.MineExploded, 10f, 20f);
+		w.Trigger(w.Host, EntityEventKind.MineExploded, 10f, 20f);
 		w.SendCheckpoint(w.G1);
 
 		Assert.True(consumed.Count == 1 && consumed[0].Count == 1,

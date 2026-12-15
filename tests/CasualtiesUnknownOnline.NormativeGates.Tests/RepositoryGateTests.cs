@@ -358,7 +358,8 @@ public class RepositoryGateTests
 		const string runtimeOnly = "GroundGlassConsumed";
 		string[] dedicatedKinds = ["FanBladesChanged", "DrillPodRepaired", "ScrapEaterProgress", runtimeOnly];
 		const string layoutOnlyKind = "LaserDroneMounted";
-		const string charger = "BatteryInserted";
+		string[] intents = ["BatteryInserted", "MinePressed"];
+		const string mineResult = "MineExploded";
 		const string dedicatedDispatch = "src/CasualtiesUnknownOnline.GameAdapter/World/EntityEventSync.cs";
 		string[] dispatchFiles =
 		[
@@ -379,9 +380,18 @@ public class RepositoryGateTests
 				failures.Add($"EntityEventKind.{kind} must dispatch live messages and checkpoint replay in {dedicatedDispatch}.");
 			}
 		}
-		if (!enumMembers.Contains(charger) || !dedicatedReferences.Any(match => match.Groups[1].Value == charger))
+		foreach (var intent in intents)
 		{
-			failures.Add($"EntityEventKind.{charger} must dispatch live intents in {dedicatedDispatch}.");
+			if (!enumMembers.Contains(intent) || !dedicatedReferences.Any(match => match.Groups[1].Value == intent))
+			{
+				failures.Add($"EntityEventKind.{intent} must dispatch live intents in {dedicatedDispatch}.");
+			}
+		}
+		const string minePatch = "src/CasualtiesUnknownOnline.GameAdapter/Patches/TrapMineExplosionPatch.cs";
+		if (!enumMembers.Contains(mineResult) || EntityEventKindReference.Matches(File.ReadAllText(RepositoryPaths.File(minePatch)))
+			.Count(match => match.Groups[1].Value == mineResult) != 2)
+		{
+			failures.Add($"{minePatch} must report the host's timer and destruction outcomes.");
 		}
 		foreach (var relative in dispatchFiles)
 		{
@@ -400,12 +410,12 @@ public class RepositoryGateTests
 			{
 				var dedicated = dedicatedKinds.Contains(member, StringComparer.Ordinal);
 				var usesLayoutOnlyTable = (member == layoutOnlyKind || dedicated) && (member == runtimeOnly || relative != dispatchFiles[0]);
-				var usesDedicatedChargeIntent = member == charger && relative == dispatchFiles[1];
-				if (!usesLayoutOnlyTable && !usesDedicatedChargeIntent && !referenced.Contains(member))
+				var outsideHostExecutor = (intents.Contains(member, StringComparer.Ordinal) || member == mineResult) && relative == dispatchFiles[1];
+				if (!usesLayoutOnlyTable && !outsideHostExecutor && !referenced.Contains(member))
 				{
 					failures.Add($"{relative}: EntityEventKind.{member} is not dispatched (silent default drop / never scanned)");
 				}
-				if ((dedicated && usesLayoutOnlyTable || usesDedicatedChargeIntent) && referenced.Contains(member))
+				if ((dedicated && usesLayoutOnlyTable || outsideHostExecutor) && referenced.Contains(member))
 				{
 					failures.Add($"{relative}: EntityEventKind.{member} bypasses its dedicated transaction.");
 				}

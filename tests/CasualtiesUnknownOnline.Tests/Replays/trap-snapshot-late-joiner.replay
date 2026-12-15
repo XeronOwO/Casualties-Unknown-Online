@@ -8,9 +8,9 @@
 # duplicates, which is exactly the idempotency the design relies on); the
 # duplicate checkpoint resend must NOT re-consume.
 # Mechanism: KernelEnvelope (NetMsg 122) + WorldEntityKernelProjection.
-@0 event g1 MineExploded 10 20
+@0 event host MineExploded 10 20
 @0 event g1 BioTerminalUnlocked 30 40
-@33 expect executed MineExploded 1 within 500
+@33 expect replayed g1 MineExploded 1 within 500
 @33 expect executed BioTerminalUnlocked 1 within 500
 @33 checkpoint g2
 @66 expect replayed g2 MineExploded 1 within 500

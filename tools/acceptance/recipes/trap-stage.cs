@@ -3,10 +3,7 @@
 // serves: host-blast-rolls-a-second-drop-set (its two acceptance rows need a mine beside a droppable building)
 // returns: ok, x, y, mineX, mineY, crateX, crateY, mineFound, crateFound, error, detail
 //
-// Places the two entities the blast rows need, from the GAME'S OWN prefabs: a `landmine` (the destructive carrier a
-// member can report) and a crate the caller names (a prefab whose drop table is not empty — `containercrate` has no drops,
-// read on the machine). `dx` is the horizontal distance between them; the caller passes the host body's own position,
-// which the world generator treats as a floor reference.
+// The save case needs a native world change before the cut. The host creates both prefabs.
 //
 // The placement is the run's STAGING, not a gameplay entry: no CUO control places a mine, which is exactly why the
 // ticket's rows could not be read on a layer that generated none.

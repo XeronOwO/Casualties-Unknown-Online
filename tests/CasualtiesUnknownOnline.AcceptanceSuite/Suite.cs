@@ -1739,7 +1739,7 @@ internal static class CaseRegistry
 		new WorldFingerprintCase("world-fingerprint-after-mutation"), // probe another native cell after both directions of block sync
 		new BlockIdleDriftCase(), // the two tables agree and stay agreed while neither body moves (the divergence probe)
 		new BlockReconcileCase(), // a host write whose live message was lost reaches the member on the 60 s reconcile
-		new MineBlastCase(), // a mine the host fires destroys a building on the member's own copy
+		new MineBlastCase(), // host and member contact against the same runtime creations
 		// save-continue leaves the world and restores it: it goes after every case that only needs
 		// the world the suite already owns.
 		new EnemyPairingCase(), // parked 2026-11-12: the member adopted the host's 47 rows with 22

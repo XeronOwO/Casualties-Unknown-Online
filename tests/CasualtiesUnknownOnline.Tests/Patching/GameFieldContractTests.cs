@@ -66,8 +66,8 @@ public class GameFieldContractTests
 		("BearTrap", "activated", Kind.Field, typeof(bool), "the clamp/release latch (TrapStateActions, TrapBearTrapPatch)"),
 		("BarbedFence", "soundPlayCooldown", Kind.Field, typeof(float), "fence contact sound (TrapStateActions, TrapBarbedFencePatch)"),
 		("JumpPadScript", "cooldown", Kind.Field, typeof(float), "limb launch and blink (TrapStateActions, TrapJumpPadPatch)"),
-		("MineScript", "pressed", Kind.Field, typeof(bool), "the mine's press latch edge (TrapMinePressPatch, TrapStateActions.ApplyMinePressed)"),
-		("MineScript", "exploded", Kind.Field, typeof(bool), "the mine's one-shot — set BEFORE the remote death so OnDestroy skips the chain explosion (TrapEffectApplier, TrapMineExplosionPatch)"),
+		("MineScript", "pressed", Kind.Field, typeof(bool), "the mine's press latch edge (TrapMinePressPatch, MineStateActions.ApplyPress)"),
+		("MineScript", "exploded", Kind.Field, typeof(bool), "the mine's consumption latch (MineStateActions, TrapMineExplosionPatch)"),
 		// The crystal family (internal types, dynamically patched — object __instance).
 		("CrystalElectric", "cooldown", Kind.Field, typeof(float), "the shared shock cooldown (CrystalStateActions.ApplyCrystalElectric)"),
 		("CrystalUnstable", "timer", Kind.Field, typeof(float), "the 5 s pre-explosion ticking (TrapCrystalPatch.UnstableUpdatePatch)"),

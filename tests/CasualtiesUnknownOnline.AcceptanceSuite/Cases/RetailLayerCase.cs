@@ -31,12 +31,12 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 			}
 			await DescendAsync(depth);
 			var arrived = await ObserveAsync("arrival", depth);
-			await GroundAsync("arrival ground");
+			await GroundCensus.CheckPairAsync(context, "arrival ground", token);
 			await ProbeAsync("arm", token);
 			context.Note(await SaveContinueCycle.ContinueWithMemberAtMenuAsync(context, token));
 			context.Note(await context.Session.EnsureMemberAsync(token));
 			var restored = await ObserveAsync("restored", depth);
-			await GroundAsync("restored ground");
+			await GroundCensus.CheckPairAsync(context, "restored ground", token);
 			var saved = restored[0].GetProperty("savedItems").GetString();
 			Check(!string.IsNullOrEmpty(saved) && !saved.StartsWith("0/", StringComparison.Ordinal)
 				&& saved == restored[0].GetProperty("restoredItems").GetString(), "ground identities changed during Continue");
@@ -106,26 +106,6 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 			}
 			Compare(pair[0], pair[1], step);
 			return pair;
-		}
-
-		async Task GroundAsync(string step)
-		{
-			var watch = Stopwatch.StartNew();
-			using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(350));
-			JsonElement?[] pair;
-			do
-			{
-				pair = await Task.WhenAll(context.RecipeAsync("ground-census", token), context.MemberRecipeAsync("ground-census", token));
-				if (pair.All(s => s is { } row && Flag(row, "ready") && Number(row, "count") > 0 && Number(row, "missing") == 0
-					&& Number(row, "duplicate") == 0 && Number(row, "unknown") == 0)
-					&& pair[0]!.Value.GetProperty("fingerprint").GetString() == pair[1]!.Value.GetProperty("fingerprint").GetString())
-				{
-					context.Read("host " + step, pair[0]);
-					context.Read("guest " + step, pair[1]);
-					return;
-				}
-			} while (watch.Elapsed < TimeSpan.FromSeconds(15) && await timer.WaitForNextTickAsync(token));
-			throw new AssertionException($"{step} did not settle {pair[0]} {pair[1]}");
 		}
 
 		void Check(bool success, string reason)

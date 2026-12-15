@@ -202,14 +202,20 @@ internal sealed class EntityEventSimWorld : IDisposable
 		world.SendCheckpoint(g2);
 		var relay = new TrapEventRelay(hostWorld, host.Services.GetRequiredService<TrapStateRegistry>(),
 			host.Services.GetRequiredService<IItemControl>(), world.Pending, NullLogger.Instance);
+		var pressed = new HashSet<(int X, int Y)>();
 
 		g1.Services.GetRequiredService<IWorldControl>().EntityEventReceived += (_, msg) => world._g1Surface.Events.Add(msg);
 		g2.Services.GetRequiredService<IWorldControl>().EntityEventReceived += (_, msg) => world._g2Surface.Events.Add(msg);
 
 		hostWorld.EntityEventReceived += (sender, msg) =>
 		{
+			var cell = ((int)Math.Floor(msg.Position.X), (int)Math.Floor(msg.Position.Y));
 			void Apply()
 			{
+				if (msg.Kind == EntityEventKind.MinePressed)
+				{
+					pressed.Add(cell);
+				}
 				hostExecutions.Value++;
 				hostExecutionsByKind[msg.Kind] = CountOf(hostExecutionsByKind, msg.Kind) + 1;
 				world.HostExecuted?.Invoke(msg);
@@ -222,7 +228,7 @@ internal sealed class EntityEventSimWorld : IDisposable
 					Apply();
 				}
 				return default;
-			});
+			}, canPress: !pressed.Contains(cell));
 		};
 
 		// The production EntitySpawnSync shell: the host creates its copy and

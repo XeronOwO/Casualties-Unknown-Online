@@ -81,6 +81,14 @@ Host/member warnings for layers 5, 6 and 8 were 5/2, 521/514 and 11/3 in `-q`, t
 tiling warnings per client. `-q` also reproduced a member reporting a replayed mine press despite
 the old case passing. Its crate reader treated the census array as an absent count.
 
+`retail-audit-20261216-pair-s` ran `96be5034d` on the same retail build over IP. On layer 5 the
+two clients agreed on all four original elders, the terrain at placement and completion, and 607
+ground items on arrival. The host saved and restored `610/1BA02F7261FDABAF`. Both clients matched
+all 610 live items on rejoin. A loading probe still caught `SpiderHandler.CheckForBlockDamage`
+once on the guest on arrival and once per side on restore, even though the terrain hashes matched.
+Host/member warnings were 7/2. Block sync, reconciliation and break sound all passed with 0/0
+warnings. Neither side logged an in-case error.
+
 ### Native presentation and data
 
 - [ ] Check native crafting container names and swatches, pinned duplicates, rippable examples and

@@ -20,8 +20,8 @@ internal static class MedicationComponentPolicy
 		amount == 0f && currentAmount == 0f ? MedicationComponentPresence.Absent : MedicationComponentPresence.Active;
 
 	internal static MedicationComponentPresence ForPainkillers(
-		float opiateAmount, float opiateTolerance, float opiateReception, float antagonistAmount, float actualOpiateReception) =>
-		opiateAmount == 0f
+		float opiateAmount, float opiateTolerance, float opiateReception, float antagonistAmount, float actualOpiateReception, bool permanent = false) =>
+		!permanent && opiateAmount == 0f
 			&& opiateTolerance == 0f
 			&& opiateReception == 0f
 			&& antagonistAmount == 0f

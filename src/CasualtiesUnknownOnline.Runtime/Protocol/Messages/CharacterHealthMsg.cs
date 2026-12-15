@@ -318,5 +318,8 @@ public sealed class CharacterHealthMsg
 	[ProtoMember(83)]
 	public ulong AppliedRebuilderTreatment { get; set; }
 
+	[ProtoMember(84)]
+	public bool PermanentAddiction { get; set; }
+
 	internal CharacterHealthMsg Copy() => (CharacterHealthMsg)MemberwiseClone();
 }

@@ -427,6 +427,7 @@ member|CharacterHealthMsg|80|float|single
 member|CharacterHealthMsg|81|float|single
 member|CharacterHealthMsg|82|bool|single
 member|CharacterHealthMsg|83|uint64|single
+member|CharacterHealthMsg|84|bool|single
 member|CharacterItemMsg|1|uint64|single
 member|CharacterItemMsg|2|string|single
 member|CharacterItemMsg|3|float|single

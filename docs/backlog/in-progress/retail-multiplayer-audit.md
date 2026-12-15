@@ -38,7 +38,7 @@ comparison establish prefab contents, live ownership or asset-only changes.
 - [x] Check cactus contact, native extraction and a second contact after cooldown.
 - [x] Check repeated coil and fence contacts and a limb launch on a jump pad.
 - [x] Check an immediate second touch on the host after a member triggers the same electric crystal.
-- [ ] Check rearming after one player leaves the camera area, and a loose object's pad contact.
+- [x] Check rearming after one player leaves the camera area, and a loose object's pad contact.
 - [ ] Check wildlife contact with moving traps across host simulation and guest playback. Trace each
   health write and removal once. In the earlier `mine-blast` window both clients emitted damage for
   the same seven cells and each failed to resolve seven incoming events. The guest also had three
@@ -248,6 +248,15 @@ prosthetic lost 10 skin and the contacted copy disappeared. After six seconds th
 both same-cell copies and the contacted creation in its recovery table. No case logged an error.
 
 ## Retail contacts
+
+`retail-audit-20261216-pair-y` on `9c020ff0c` left the offscreen host coil at 29.47 seconds
+when the member's had rearmed. A loose bandage rose 17.38 units on both sides but only the host
+heard the launch and entered cooldown. On `6c63dfeac`, `-z` rearmed both coils after 30 seconds
+with the host camera still away. Only the member took damage. The fence, limb launch and electric
+crystal passed. Host/member warnings were 1/0, 2/0, 0/0 and 0/0. The object probe could not find
+its declared type. `-aa` used the same IP build with the corrected probe. Both launches passed
+without warnings. The loose bandage had one native host launch, one sound on each side, no shake,
+matching IDs and 353 matching ground items. All three pairs ran on `27388784` with no case errors.
 
 Each `retail-audit-20261215-pair-` group here ran over IP on two isolated copies of retail
 `27388784`. Both clients verified 39 deployed files. Warning pairs below are host/member.

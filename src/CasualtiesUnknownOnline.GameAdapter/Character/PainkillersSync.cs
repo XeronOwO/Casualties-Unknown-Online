@@ -28,6 +28,7 @@ internal static class PainkillersSync
 		health.OpiateReception = painkillers.opiateReception;
 		health.AntagonistAmount = painkillers.antagonistAmount;
 		health.ActualOpiateReception = painkillers.actualOpiateReception;
+		health.PermanentAddiction = painkillers.permanent;
 	}
 
 	/// <summary>
@@ -61,7 +62,8 @@ internal static class PainkillersSync
 			health.OpiateTolerance,
 			health.OpiateReception,
 			health.AntagonistAmount,
-			health.ActualOpiateReception);
+			health.ActualOpiateReception,
+			health.PermanentAddiction);
 
 		var painkillers = body.GetComponent<Painkillers>();
 		if (presence == MedicationComponentPresence.Absent)
@@ -84,5 +86,6 @@ internal static class PainkillersSync
 		painkillers.opiateReception = health.OpiateReception;
 		painkillers.antagonistAmount = health.AntagonistAmount;
 		painkillers.actualOpiateReception = health.ActualOpiateReception;
+		painkillers.permanent = health.PermanentAddiction;
 	}
 }

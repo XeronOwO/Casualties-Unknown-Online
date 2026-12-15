@@ -16,6 +16,7 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 	{
 		Require(!string.IsNullOrEmpty(context.SaveRoot), "layer checks need isolated saves");
 		var differences = new List<string>();
+		string? hostItem = null, memberItem = null;
 		var startMark = AcceptanceLog.Mark(context.HostLogPath);
 		var crystals = depth == 7 ? new RetailCrystals(context) : null;
 		var spike = depth == 4 ? new RetailSpike(context) : null;
@@ -184,6 +185,12 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 				var health = await Task.WhenAll(HealthAsync(false, "read"), HealthAsync(true, "read"));
 				context.Read("host challenge " + step, health[0]);
 				context.Read("guest challenge " + step, health[1]);
+				hostItem ??= health[0].GetProperty("held").GetString();
+				memberItem ??= health[1].GetProperty("held").GetString();
+				Check(!string.IsNullOrEmpty(hostItem) && !string.IsNullOrEmpty(memberItem) && hostItem != memberItem
+					&& health[0].GetProperty("held").GetString() == hostItem && health[1].GetProperty("held").GetString() == memberItem
+					&& health.All(row => Number(row, "carried") == 2 && row.GetProperty("hostItem").GetString() == hostItem
+						&& row.GetProperty("memberItem").GetString() == memberItem), step + " challenge item identity or count");
 				Check(health.All(row => Flag(row, "hostKnown") && Flag(row, "memberKnown")), step + " player roster");
 				Check(health.All(row => Flag(row, "enabled") && Flag(row, "permanent") && Number(row, "components") == 1
 					&& Number(row, "tolerance") >= 40 && !Flag(row, "rolled")), step + " permanent addiction");

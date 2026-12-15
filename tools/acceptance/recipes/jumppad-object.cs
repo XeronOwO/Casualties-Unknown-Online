@@ -5,8 +5,11 @@
 ((System.Func<string>)(() => {
 	var assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
 	for (var i = assemblies.Length - 1; i >= 0; i--) {
-		var type = assemblies[i].GetType("AcceptancePadContact", false);
-		if (type != null) return (string)type.GetMethod("Run").Invoke(null, new object[] { {{s:mode}}, {{s:key}}, {{s:id}} });
+		System.Type[] types;
+		try { types = assemblies[i].GetTypes(); } catch { continue; }
+		foreach (var type in types) {
+			if (type.Name == "AcceptancePadContact") return (string)type.GetMethod("Run").Invoke(null, new object[] { {{s:mode}}, {{s:key}}, {{s:id}} });
+		}
 	}
 	return "{\"ok\":false,\"error\":\"missing-probe\"}";
 }))()

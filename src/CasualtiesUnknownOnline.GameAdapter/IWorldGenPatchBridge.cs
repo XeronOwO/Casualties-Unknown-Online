@@ -17,6 +17,9 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// </remarks>
 internal interface IWorldGenPatchBridge
 {
+	/// <summary>A queued owner snapshot supplies the body and its inventory on this entry.</summary>
+	bool RestoringCharacter { get; }
+
 	/// <summary>The host: capture the world-start parameters and publish them as the generation baseline; the guest: apply the host's.</summary>
 	void OnWorldGenerate();
 	void OnWorldGenerated();

@@ -18,6 +18,8 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// </remarks>
 internal sealed class WorldGenPatchAdapter(GameAdapterDomains domains) : IWorldGenPatchBridge
 {
+	public bool RestoringCharacter => domains.CharacterDataSync.RestorePending;
+
 	public LayerModifierDecision.Status PollModifierDraw() => domains.LayerModifierSync.Poll();
 	public LayerModifierDraw ResolveModifierDraw(LayerModifierDraw native) => domains.LayerModifierSync.Resolve(native);
 	public void OnWorldGenerated() => domains.GenItemAuthority.SchedulePublish();

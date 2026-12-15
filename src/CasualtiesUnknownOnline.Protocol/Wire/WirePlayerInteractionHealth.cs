@@ -239,4 +239,7 @@ public sealed class WirePlayerInteractionHealth
 
 	[ProtoMember(77)]
 	public bool MindwipeScriptActive { get; set; }
+
+	[ProtoMember(78)]
+	public bool PermanentAddiction { get; set; }
 }

@@ -1,4 +1,9 @@
+using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameAdapter.Character;
+using CasualtiesUnknownOnline.GameState.Domains.Players;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
+using ProtoBuf;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Character;
@@ -46,10 +51,23 @@ public class MedicationComponentPolicyTests
 	[Fact]
 	public void PainkillersAreAbsentOnlyWhenEveryFieldIsClear()
 	{
-		// Five fields, and tolerance/reception outlive the opiate itself — a body with only
-		// tolerance left still has the component.
+		Assert.Equal(MedicationComponentPresence.Active, MedicationComponentPolicy.ForPainkillers(0f, 0f, 0f, 0f, 0f, permanent: true));
 		Assert.Equal(MedicationComponentPresence.Absent, MedicationComponentPolicy.ForPainkillers(0f, 0f, 0f, 0f, 0f));
 		Assert.Equal(MedicationComponentPresence.Active, MedicationComponentPolicy.ForPainkillers(0f, 30f, 0f, 0f, 0f));
 		Assert.Equal(MedicationComponentPresence.Active, MedicationComponentPolicy.ForPainkillers(1f, 0f, 0f, 0f, 0f));
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void CharacterAndTreatmentPreservePermanentFlagIndependentlyOfTolerance(bool permanent)
+	{
+		var owner = Serializer.DeepClone(new CharacterHealthMsg { OpiateTolerance = 40, PermanentAddiction = permanent });
+		var treatment = new PlayerHealResultEvent(1, 2, 3, true, 0, 0, PlayerInteractionKernelCodec.FromCharacterHealth(owner), []);
+		var wire = Serializer.DeepClone(KernelPlayerInteractionWireMapper.ToWire(treatment));
+		var result = KernelPlayerInteractionWireMapper.FromWireHealResult(wire);
+		var restored = PlayerInteractionKernelCodec.ToCharacterHealth(result.Health!);
+		Assert.Equal(permanent, restored.PermanentAddiction);
+		Assert.Equal(40, restored.OpiateTolerance);
 	}
 }

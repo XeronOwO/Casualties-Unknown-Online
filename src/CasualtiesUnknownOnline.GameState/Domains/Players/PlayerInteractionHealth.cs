@@ -152,6 +152,8 @@ public sealed record PlayerInteractionHealth
 
 	public float ActualOpiateReception { get; init; }
 
+	public bool PermanentAddiction { get; init; }
+
 	public float SleepingPillsAmount { get; init; }
 
 	public float AntidepressantsAmount { get; init; }

@@ -1,7 +1,7 @@
 // recipe: retail-challenge
 // args: mode=s member=s
 // serves: retail-layer-9
-// returns: ok, enabled, permanent, components, tolerance, amount, reception, actual, rolled, time, memberRolled, memberTime, memberAmount, hostKnown, memberKnown, hostResult, memberResult, edge, rock, grounded
+// returns: ok, enabled, permanent, components, tolerance, amount, reception, actual, rolled, time, memberRolled, memberTime, memberAmount, hostKnown, memberKnown, hostResult, memberResult, edge, rock, grounded, carried, held, hostItem, memberItem
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
 	var member = ulong.Parse({{s:member}});
@@ -87,7 +87,24 @@
 		if (player.SteamId == member) { memberKnown = true; memberResult = success; }
 	}
 	var pain = body.GetComponent<Painkillers>();
+	var held = "";
+	var carried = 0;
+	var hostItem = "";
+	var memberItem = "";
+	for (int i = 0; i < body.slots.Length; i++) {
+		var item = body.GetItem(i);
+		if (item == null || item.id != "heroin") continue;
+		var stamp = item.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
+		held += "/" + (stamp == null ? "none" : stamp.Id.ToString());
+	}
+	foreach (var row in kernel.QueryItems().Values) {
+		if (row.Identity.DefinitionId != "heroin" || row.Location.Kind != CasualtiesUnknownOnline.GameState.Domains.Items.ItemLocationKind.Carried) continue;
+		carried++;
+		if (row.Location.Owner.Value == session.HostSteamId) hostItem += "/" + row.Identity.InstanceId;
+		if (row.Location.Owner.Value == member) memberItem += "/" + row.Identity.InstanceId;
+	}
 	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, enabled = WorldGeneration.GetRunSettingBool("permanentaddiction"),
+		carried, held, hostItem, memberItem,
 		permanent = pain != null && pain.permanent, components = body.GetComponents<Painkillers>().Length,
 		tolerance = pain == null ? 0f : pain.opiateTolerance, amount = pain == null ? 0f : pain.opiateAmount,
 		reception = pain == null ? 0f : pain.opiateReception, actual = pain == null ? 0f : pain.actualOpiateReception,

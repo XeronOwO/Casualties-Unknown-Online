@@ -311,6 +311,7 @@ public class PatchBridgePortShapeGateTests
 			"OnWorldGenerated",
 			"PollModifierDraw",
 			"ResolveModifierDraw",
+			"RestoringCharacter",
 			"WrapLayerDescription",
 			"WrapStructureWorldGen",
 		]),

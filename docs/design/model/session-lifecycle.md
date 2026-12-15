@@ -38,6 +38,10 @@ rejoined party to find the same world, the same items and the same progress.
   items in several inventories before the first scene report. The first checkpoint includes the host
   and all invited members. Targeted invitations and mid-generation handshakes register the joining
   owner after character handback. Repeated invitations preserve existing health and carry state.
+- **An archived character keeps its challenge state.** The permanent addiction setting grants an
+  item to a new character. A queued restore supplies the saved inventory and the component's
+  permanent flag instead. This applies to a first-layer Continue as well as a later rejoin.
+  Treatment results preserve the same flag independently of tolerance.
 - **The host starts with the current choices in the game's own pre-run menu.** Retail `PreRunScript.cs:400-416`
   assigns `WorldGeneration.runSettings = runSettings;`. `GameAdapter/World/WorldParamsService.cs` captures the menu
   table for the host's world-start parameters, so members generate from the host's choices. A legacy `[Session] RunPreset`

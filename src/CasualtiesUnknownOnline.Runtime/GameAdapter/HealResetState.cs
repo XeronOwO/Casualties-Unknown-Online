@@ -286,6 +286,7 @@ public static class HealResetState
 		health.OpiateReception = OpiateReception;
 		health.AntagonistAmount = AntagonistAmount;
 		health.ActualOpiateReception = ActualOpiateReception;
+		health.PermanentAddiction = false;
 		health.SleepingPillsAmount = SleepingPillsAmount;
 		health.AntidepressantsAmount = AntidepressantsAmount;
 		health.AntidepressantsCurrentAmount = AntidepressantsCurrentAmount;

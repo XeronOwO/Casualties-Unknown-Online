@@ -62,7 +62,7 @@ internal static class AdapterCapabilityCatalog
 			"World generation, blocks, fluids and world objects",
 			AdapterCapabilityKind.Required,
 			[
-				typeof(WorldGenerationGenerateWorldPatch), typeof(WorldGenerationUpdatePatch), typeof(WorldGenerationGenerateOresPatch),
+				typeof(WorldGenerationChallengePatch), typeof(WorldGenerationGenerateWorldPatch), typeof(WorldGenerationUpdatePatch), typeof(WorldGenerationGenerateOresPatch),
 				typeof(WorldGenerationPlaceCrystalsPatch), typeof(WorldGenerationGetBlockInfoPatch), typeof(WorldGenerationSetBlockPatch),
 				typeof(WorldGenerationDamageBlockPatch), typeof(WorldGenerationStructureDistributionPatch), typeof(GeneratedStructureBodiesPatch),
 				// The native spawn height is a generation input, not the later physics pose.

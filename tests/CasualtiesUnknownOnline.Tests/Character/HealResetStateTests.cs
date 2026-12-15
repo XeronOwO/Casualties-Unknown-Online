@@ -278,6 +278,7 @@ public class HealResetStateTests
 		var health = new CharacterHealthMsg
 		{
 			OpiateAmount = 4f,
+			PermanentAddiction = true,
 			OpiateTolerance = 3f,
 			SleepingPillsAmount = 2f,
 			AntidepressantsAmount = 5f,
@@ -288,7 +289,7 @@ public class HealResetStateTests
 		HealResetState.ApplyTo(health, []);
 
 		Assert.Equal(MedicationComponentPresence.Absent, MedicationComponentPolicy.ForPainkillers(
-			health.OpiateAmount, health.OpiateTolerance, health.OpiateReception, health.AntagonistAmount, health.ActualOpiateReception));
+			health.OpiateAmount, health.OpiateTolerance, health.OpiateReception, health.AntagonistAmount, health.ActualOpiateReception, health.PermanentAddiction));
 		Assert.Equal(MedicationComponentPresence.Absent, MedicationComponentPolicy.ForSleepingPills(health.SleepingPillsAmount));
 		Assert.Equal(MedicationComponentPresence.Absent, MedicationComponentPolicy.ForAntidepressants(health.AntidepressantsAmount, health.AntidepressantsCurrentAmount));
 		Assert.Equal(MedicationComponentPresence.Absent, MedicationComponentPolicy.ForMindwipe(health.MindwipeScriptPresent, health.MindwipeScriptActive));

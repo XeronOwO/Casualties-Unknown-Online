@@ -266,6 +266,7 @@ public sealed class SessionService : ICuoService, ISessionControl, IKernelSessio
 
 	/// <summary>Raised when this side makes a local scene report (see <see cref="ISessionControl.LocalSceneReported"/>).</summary>
 	public event Action<SceneStateType>? LocalSceneReported;
+	public event Action? HostOpened;
 
 	/// <summary>
 	/// Guest only (the readiness window calls this): re-send the last absolute scene
@@ -390,6 +391,7 @@ public sealed class SessionService : ICuoService, ISessionControl, IKernelSessio
 		// pollution), and a guest joining later would generate from the captured
 		// state and get a different world.
 		SessionActive = true;
+		HostOpened?.Invoke();
 		_log.LogInformation("Session role: Host (lobby {LobbyId})", lobbyId);
 	}
 
@@ -431,6 +433,7 @@ public sealed class SessionService : ICuoService, ISessionControl, IKernelSessio
 			_identity.Role = SessionRole.Host;
 			_identity.HostSteamId = owner;
 			SessionActive = true;
+			HostOpened?.Invoke();
 			_log.LogInformation("Session role: Host (own lobby {LobbyId})", lobbyId);
 			return;
 		}

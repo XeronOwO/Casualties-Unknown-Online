@@ -1,4 +1,5 @@
 using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.GameState.Domains.Players;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Xunit;
@@ -30,9 +31,14 @@ public class WorldContinueUnclaimedCharacterTests
 		host.Items[0].Contents = [new CharacterItemMsg { InstanceId = 101, ItemId = "water", Condition = 0.5f }];
 		var guest = WorldSaveCaptureTests.Character(GuestItemId, "rope");
 		steam.Characters.SaveCharacterData(GuestId, guest);
+		Assert.True(steam.Kernel.TryUpdatePlayerStatus(HostId, new PlayerState(HostId, true, true), out _, out _));
+		Assert.True(steam.Kernel.TryUpdatePlayerStatus(HostId, new PlayerState(GuestId, true, true), out _, out _));
 		Assert.True(steam.Kernel.TrySpawnCarried(HostId, HostItemId, "bag", host.Items[0], out _, out _));
 		Assert.True(steam.Kernel.TrySyncContainerFacts(HostId, host.Items[0], out _, out _));
 		Assert.True(steam.Kernel.TrySpawnCarried(GuestId, GuestItemId, "rope", guest.Items[0], out _, out _));
+		steam.Kernel.ObserveCarriedSpawn(GuestId, 301, "splint");
+		Assert.True(steam.Kernel.TryApplyLimb(GuestId, 301, new(GuestId), 3, null, out _, out _));
+		Assert.True(steam.Kernel.TrySetPlayerCarry(HostId, HostId, GuestId, out _, out _));
 		Assert.True(WorldSaveCaptureTests.MenuReturnCut(steam, host).Captured);
 		Assert.True(steam.Repository.Repository.SetLastOpenedWorld(steam.WorldId));
 
@@ -40,6 +46,7 @@ public class WorldContinueUnclaimedCharacterTests
 		ip.Session.AddMember(2, "Guest");
 		Assert.True(ip.Service.TryContinue(out var first), first.Summary);
 		AssertOwners(ip, 1, 2);
+		Assert.True(ip.Kernel.TryUpdatePlayerStatus(1, new PlayerState(3, true, true), out _, out _));
 		Assert.True(WorldSaveCaptureTests.MenuReturnCut(ip, first.LocalCharacter).Captured);
 		Assert.True(ip.Repository.Repository.SetLastOpenedWorld(ip.WorldId));
 
@@ -57,6 +64,10 @@ public class WorldContinueUnclaimedCharacterTests
 		Assert.Equal(ItemLocation.Carried(new(host)), rows[HostItemId].Location);
 		Assert.Equal(ItemLocation.Contained(new(host), HostItemId), rows[101].Location);
 		Assert.Equal(ItemLocation.Carried(new(guest)), rows[GuestItemId].Location);
+		Assert.Equal(ItemLocation.Applied(new(guest), 3), rows[301].Location);
+		var players = fixture.Kernel.QueryPlayers()!.Players;
+		Assert.Contains(players, p => p.SteamId == host && p.CarrierOfSteamId == guest);
+		Assert.Contains(players, p => p.SteamId == guest && p.CarriedBySteamId == host);
 	}
 
 	[Fact]

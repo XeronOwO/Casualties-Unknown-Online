@@ -27,8 +27,16 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		// The save gives Continue a world to restore; the case does not assume the pair's world is
-		// already CUO's own.
+		await context.ClearBodyAsync(cancellationToken).ConfigureAwait(false);
+		var provided = await context.RecipeAsync("item-provide", cancellationToken, ("type", "bandage"), ("mode", "create")).ConfigureAwait(false);
+		Require(IsTrue(provided, "ok"), "the host needs a carried item: " + Raw(provided));
+		var marked = await context.RecipeAsync("item-customize-native", cancellationToken, ("slot", Text(provided, "slot")),
+			("label", "HostContinue"), ("swatch", "5")).ConfigureAwait(false);
+		Require(IsTrue(marked, "ok"), "the host could not mark the item: " + Raw(marked));
+		await context.WaitForCustodyAsync(cancellationToken).ConfigureAwait(false);
+		var before = await context.RecipeAsync("body-marker", cancellationToken, ("label", "HostContinue"), ("swatch", "5")).ConfigureAwait(false);
+		context.Read("host marker before saving", before);
+		Require(Text(before, "count") == "1" && Text(before, "instanceId") is not ("" or "0"), "missing host marker: " + Raw(before));
 		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
 
 		// End the session while both players stand in the world and observe both sides' exit.
@@ -148,6 +156,12 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 
 		context.Notes.Add("roster after the join: " + string.Join(", ", roster));
 		Require(roster.Length > 0, "the host's roster does not name the member it just accepted");
+		await context.WaitForCustodyAsync(cancellationToken).ConfigureAwait(false);
+		var after = await context.RecipeAsync("body-marker", cancellationToken, ("label", "HostContinue"), ("swatch", "5")).ConfigureAwait(false);
+		context.Read("host marker after the first handshake", after);
+		Require(Text(after, "count") == "1" && Text(after, "instanceId") == Text(before, "instanceId"), "host marker changed: " + Raw(after));
+		var unknown = AcceptanceLog.Find(context.HostLogPath, logOffset, "references unknown player");
+		Require(unknown is null, "the first handshake left an unbound owner: " + unknown);
 
 		// A5: the member that joined a session opened over a running world must not be left
 		// with a ghost role when that session ends, and the next run must accept it again on

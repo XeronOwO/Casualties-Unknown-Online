@@ -320,35 +320,7 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 			return 0;
 		}
 
-		var moved = 0;
-		foreach (var item in _kernelAuthority.QueryItems().Values.ToList())
-		{
-			var location = item.Location;
-			if (location.Owner.Value != oldOwner
-				|| location.Kind is not (ItemLocationKind.Carried or ItemLocationKind.Contained or ItemLocationKind.Applied))
-			{
-				continue;
-			}
-
-			if (_kernelAuthority.TryReassignOwner(_session.LocalSteamId, item.Identity.InstanceId,
-					new ActorId(oldOwner), new ActorId(newOwner), out _, out var rejection))
-			{
-				moved++;
-			}
-			else
-			{
-				_log.LogWarning("Could not re-key item {ItemId} from {OldOwner} to {NewOwner}: {Reason} {Message}",
-					item.Identity.InstanceId, oldOwner, newOwner, rejection?.Reason, rejection?.Message);
-			}
-		}
-
-		if (moved > 0)
-		{
-			_arbitration.RebuildCarriedTableFromKernel();
-		}
-
-		_log.LogInformation("Re-keyed {Moved} item row(s) from the old transport id {OldOwner} to the new one {NewOwner}.",
-			moved, oldOwner, newOwner);
+		_kernelAuthority.TryReassignOwner(_session.LocalSteamId, oldOwner, newOwner, _arbitration.RebuildCarriedTableFromKernel, out var moved);
 		return moved;
 	}
 

@@ -365,6 +365,8 @@ public class WorldSaveContinueTests
 			Assert.True(original.Kernel.TrySpawn(
 				HostId, new ItemIdentity(rope.InstanceId, rope.ItemId), ItemLocation.Carried(new ActorId(2002)), rope, out _, out _));
 			original.Characters.SaveCharacterData(2002, guestCharacter);
+			original.Kernel.ObserveCarriedSpawn(2002, 201, "splint");
+			Assert.True(original.Kernel.TryApplyLimb(2002, 201, new(2002), 2, null, out _, out _));
 			Assert.True(original.Service.TryRequestCut(WorldCutReason.MenuReturn, out var refusal), refusal);
 			var cut = Assert.IsType<WorldCutReport>(
 				original.Service.TryCaptureArmedCut(WorldSaveCaptureTests.Character(100, "bag"), frame: 0));
@@ -380,6 +382,8 @@ public class WorldSaveContinueTests
 		var saves = host.Services.GetRequiredService<IWorldSaveControl>();
 		Assert.True(saves.TryContinue(out var outcome), outcome.Summary);
 		Assert.Equal(savedGuestKey, Assert.Single(saves.PendingCharacters).PlayerKey);
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.Null(kernel.FindItem(201));
 		host.Services.GetRequiredService<IWorldControl>().WorldParams = new WorldStartParams();
 		host.Session.ReportSceneState(SceneStateType.InWorld, "SampleScene");
 		transportIdentity.IsIpDirect = joinsOverIp;
@@ -407,6 +411,7 @@ public class WorldSaveContinueTests
 		var recoveredRope = Assert.Single(recovered.Items);
 		Assert.Equal(200UL, recoveredRope.InstanceId);
 		Assert.Equal("Return rope", recoveredRope.Label);
+		Assert.Equal(ItemLocation.Applied(new(guestId), 2), kernel.QueryItems()[201].Location);
 		Assert.NotNull(recovered.Position);
 		Assert.Equal((40f, -12f), (recovered.Position.X, recovered.Position.Y));
 		Assert.Empty(saves.PendingCharacters);

@@ -251,7 +251,12 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 		var clientIdentityDigest = entry.TryGetProperty(SaveArchiveFormat.CharacterClientIdentityDigestProperty, out var digest)
 			? digest.ValueKind == JsonValueKind.String ? digest.GetString() : string.Empty
 			: null;
-		_characters.Add(new SavedCharacter(playerKey, character, displayName) { ClientIdentityDigest = clientIdentityDigest });
+		_characters.Add(new SavedCharacter(playerKey, character, displayName)
+		{
+			ClientIdentityDigest = clientIdentityDigest,
+			OwnerPeerId = entry.TryGetProperty(SaveArchiveFormat.CharacterOwnerProperty, out var owner)
+				&& owner.ValueKind == JsonValueKind.Number && owner.TryGetUInt64(out var value) ? value : 0
+		});
 	}
 
 	private void DecodeEnemyRow(JsonElement entry, SalvageSession session, string id)

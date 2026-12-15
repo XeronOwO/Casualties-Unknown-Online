@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Entities;
@@ -323,32 +324,53 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 	}
 
 	/// <summary>
-	/// The same player reconnected under a new transport id: re-key every item row
-	/// the kernel holds for <paramref name="oldOwner"/> — carried, contained,
-	/// applied — to <paramref name="newOwner"/> without changing its placement.
-	/// Host only: the transport id is a host-known session fact. A row whose
-	/// relocation is refused keeps the old owner and is named by the caller.
+	/// Publish a whole ownership tree and its destination roster entry at one revision.
 	/// </summary>
-	public bool TryReassignOwner(ulong actor, ulong itemId, ActorId oldOwner, ActorId newOwner, out CommittedBatch? batch, out Rejection? rejection)
+	internal bool TryReassignOwner(ulong actor, ulong oldOwner, ulong newOwner, Action rebuild, out int moved)
 	{
-		var current = _kernel.FindItem(itemId);
-		if (current is null)
+		moved = 0;
+		if (oldOwner == 0 || newOwner == 0 || oldOwner == newOwner)
 		{
-			rejection = Rejection.Of(RejectionReason.UnknownAggregate, $"item {itemId} does not exist");
-			batch = null;
 			return false;
 		}
 
-		var command = new ReassignItemOwnerCommand(
-			NextOperation(),
-			new ActorId(actor),
-			_runEpoch,
-			AuthorityKind.HostOnly,
-			itemId,
-			oldOwner,
-			newOwner,
-			current.Value.Revision);
-		return TryExecute(command, actor, "reassign-owner", out batch, out rejection);
+		var host = new ActorId(actor);
+		var commands = new List<GameCommand>();
+		var players = QueryPlayers()?.Players;
+		if (actor != newOwner && players?.Any(p => p.SteamId == actor) != true)
+		{
+			commands.Add(new UpdatePlayerStatusCommand(NextOperation(), host, _runEpoch, AuthorityKind.HostOnly, new(actor, true, true)));
+		}
+		if (players?.Any(p => p.SteamId == newOwner) != true)
+		{
+			var source = players?.FirstOrDefault(p => p.SteamId == oldOwner);
+			var destination = source is null ? new PlayerState(newOwner, true, true)
+				: source.WithCarry(null, null) with { SteamId = newOwner };
+			commands.Add(new UpdatePlayerStatusCommand(NextOperation(), host, _runEpoch, AuthorityKind.HostOnly, destination));
+		}
+
+		var rosterCount = commands.Count;
+		foreach (var row in QueryItems().Values)
+		{
+			if (row.Location.Owner.Value == oldOwner && row.Location.Kind is ItemLocationKind.Carried or ItemLocationKind.Contained or ItemLocationKind.Applied)
+			{
+				commands.Add(new ReassignItemOwnerCommand(NextOperation(), host, _runEpoch, AuthorityKind.HostOnly,
+					row.Identity.InstanceId, new(oldOwner), new(newOwner), row.Revision));
+			}
+		}
+		if (commands.Count == 0)
+		{
+			return true;
+		}
+
+		var command = new CompositeGameCommand(NextOperation(), host, _runEpoch, AuthorityKind.HostOnly, commands);
+		if (!TryExecute(command, actor, "reassign-owner", out _, out _, rebuild))
+		{
+			return false;
+		}
+		moved = commands.Count - rosterCount;
+		_log.LogInformation("Re-keyed {Moved} item row(s) from transport {OldOwner} to {NewOwner}.", moved, oldOwner, newOwner);
+		return true;
 	}
 
 	/// <summary>

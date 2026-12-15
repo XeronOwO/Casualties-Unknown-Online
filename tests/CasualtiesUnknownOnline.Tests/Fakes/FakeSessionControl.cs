@@ -65,6 +65,8 @@ internal sealed class FakeSessionControl : ISessionControl
 	}
 
 	public event Action<SceneStateType>? LocalSceneReported;
+	public event Action? HostOpened;
+	public void FireHostOpened() => HostOpened?.Invoke();
 
 	public bool ResendSceneState() => throw new NotSupportedException("the save tests never re-report a scene state");
 

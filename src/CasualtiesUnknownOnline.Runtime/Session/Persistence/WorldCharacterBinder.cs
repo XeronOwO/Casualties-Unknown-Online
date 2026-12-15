@@ -82,6 +82,7 @@ internal sealed class WorldCharacterBinder(
 
 			collected.Add(new SavedCharacter(key, data, peer.DisplayName)
 			{
+				OwnerPeerId = peer.PeerId,
 				ClientIdentityDigest = PlayerKey.ClientIdentityDigest(peer.ClientIdentity)
 			});
 		}

@@ -32,6 +32,8 @@ internal sealed class ItemKernelProjectionWiring : IDisposable
 	private readonly ItemArbitration _arbitration;
 	private readonly IKernelProtocolControl _kernelProtocol;
 	private readonly Action<IReadOnlyList<WireItemMoveEntry>> _fireItemMoves;
+	private RunEpoch _ownerEpoch;
+	private ulong _localRunOwner;
 
 	internal ItemKernelProjectionWiring(
 		ISessionControl session,
@@ -63,6 +65,8 @@ internal sealed class ItemKernelProjectionWiring : IDisposable
 		kernelAuthority.ExternalBatchCommitted += OnExternalBatchCommitted;
 		kernelAuthority.BatchApplied += OnBatchApplied;
 		kernelAuthority.CheckpointRestored += OnCheckpointRestored;
+		session.LocalSceneReported += OnLocalSceneReported;
+		session.HostOpened += OnHostOpened;
 		kernelProtocol.ItemStateStreamReceived += OnItemStateStreamReceived;
 		kernelProtocol.ItemMovesReceived += OnItemMovesReceived;
 		projectionHealth.Register(new ProjectionDomain("items", RebuildProjection, () => kernelAuthority.CurrentGlobalRevision));
@@ -73,6 +77,8 @@ internal sealed class ItemKernelProjectionWiring : IDisposable
 		_kernelAuthority.ExternalBatchCommitted -= OnExternalBatchCommitted;
 		_kernelAuthority.BatchApplied -= OnBatchApplied;
 		_kernelAuthority.CheckpointRestored -= OnCheckpointRestored;
+		_session.LocalSceneReported -= OnLocalSceneReported;
+		_session.HostOpened -= OnHostOpened;
 		_kernelProtocol.ItemStateStreamReceived -= OnItemStateStreamReceived;
 		_kernelProtocol.ItemMovesReceived -= OnItemMovesReceived;
 	}
@@ -117,8 +123,32 @@ internal sealed class ItemKernelProjectionWiring : IDisposable
 		});
 	}
 
+	private void OnLocalSceneReported(SceneStateType state)
+	{
+		if (state == SceneStateType.InWorld && _session.Role != SessionRole.Guest
+			&& (_localRunOwner == 0 || _ownerEpoch != _kernelAuthority.CurrentRunEpoch))
+		{
+			_ownerEpoch = _kernelAuthority.CurrentRunEpoch;
+			_localRunOwner = _session.LocalSteamId;
+		}
+	}
+
+	private void OnHostOpened()
+	{
+		// A solo Continue can already have a live body when IP hosting replaces its Steam identity.
+		var owner = _session.LocalSteamId;
+		if (_session.LocalInWorld && _ownerEpoch == _kernelAuthority.CurrentRunEpoch
+			&& _localRunOwner != 0 && owner != 0 && owner != _localRunOwner
+			&& _kernelAuthority.TryReassignOwner(owner, _localRunOwner, owner, _arbitration.RebuildCarriedTableFromKernel, out _))
+		{
+			_localRunOwner = owner;
+		}
+	}
+
 	private void OnCheckpointRestored(GameCheckpoint checkpoint)
 	{
+		_ownerEpoch = checkpoint.RunEpoch;
+		_localRunOwner = _session.Role == SessionRole.Guest ? 0 : _session.LocalSteamId;
 		if (_session.Role != SessionRole.Guest)
 		{
 			// Host/solo: the archive's world items ARE this world's item set — the layer

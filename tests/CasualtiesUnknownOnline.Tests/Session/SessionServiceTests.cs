@@ -1,8 +1,14 @@
 using System.Linq;
+using CasualtiesUnknownOnline.GameState;
+using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.GameState.Domains.Players;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Session;
@@ -19,6 +25,41 @@ public class SessionServiceTests
 	private const ulong HostId = 1001;
 	private const ulong GuestId = 2001;
 	private const ulong LobbyId = 9001;
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void HostAfterSoloContinue_RekeysTheWholeBodyBeforeFirstHandshake(bool created)
+	{
+		var (_, host, _) = HandshakeTests.CreateHostAndGuest();
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		var bag = new CharacterItemMsg { InstanceId = 201, ItemId = "bag", Contents = [new() { InstanceId = 202, ItemId = "water", Condition = 0.5f }] };
+		Assert.True(kernel.TrySpawnCarried(HostId, 201, "bag", bag, out _, out _));
+		Assert.True(kernel.TrySyncContainerFacts(HostId, bag, out _, out _));
+		Assert.True(kernel.TrySpawnCarried(HostId, 203, "splint", new() { InstanceId = 203, ItemId = "splint" }, out _, out _));
+		Assert.True(kernel.TryApplyLimb(HostId, 203, new ActorId(HostId), 1, null, out _, out _));
+		var restored = kernel.CreateCheckpoint() with { Players = new PlayerStateTable([new PlayerState(1, true, true)]) };
+		Assert.True(kernel.Restore(restored).Success);
+		host.Session.ReportSceneState(SceneStateType.InWorld, "level1");
+		var replay = new GameStateKernel(restored.RunEpoch);
+		Assert.True(replay.Restore(restored).Success);
+		kernel.BatchCommitted += batch => Assert.True(replay.Apply(batch).Success);
+
+		host.Steam.LocalSteamId = 1;
+		host.Steam.LobbyOwner = 1;
+		if (created)
+		{
+			host.Steam.FireLobbyCreated(LobbyId);
+		}
+		host.Steam.FireLobbyEntered(LobbyId);
+
+		Assert.Equal(restored.GlobalRevision + 1, kernel.CurrentGlobalRevision);
+		Assert.Equal(ItemLocation.Carried(new(1)), kernel.QueryItems()[201].Location);
+		Assert.Equal(ItemLocation.Contained(new(1), 201), kernel.QueryItems()[202].Location);
+		Assert.Equal(1ul, kernel.QueryItems()[203].Location.Owner.Value);
+		Assert.True(kernel.TryUpdatePlayerStatus(1, new PlayerState(GuestId, true, true), out _, out _));
+		Assert.Equal(kernel.QueryItems(), replay.QueryItems());
+	}
 
 	[Fact]
 	public void LobbyEntered_GuestRole_HostFromLobbyOwner()

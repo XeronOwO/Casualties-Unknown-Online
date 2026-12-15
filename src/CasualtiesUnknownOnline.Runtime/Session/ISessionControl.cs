@@ -53,6 +53,9 @@ public interface ISessionControl
 	/// peer answers inside the send call).</summary>
 	event Action<SceneStateType>? LocalSceneReported;
 
+	/// <summary>The local lobby owner is known, before any peer can request the first checkpoint.</summary>
+	event Action? HostOpened;
+
 	/// <summary>Guest: re-send the last absolute scene report — the readiness window's
 	/// re-assert (the same state, never a delta), so a report the lazy P2P session
 	/// swallowed still reaches the host. Returns whether the report actually left the

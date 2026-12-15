@@ -118,7 +118,11 @@ come back where they were when the cut was taken.
   walks each saved inventory tree and binds its `Carried` and `Contained` rows by item instance ID to the
   present claimant. Parent IDs, revisions and item data survive. Replacing an old actor ID everywhere could
   move unrelated items when a peer ID is reused. Rows without a unique present claimant stay out of the live
-  checkpoint. Unclaimed characters retain their reserved item IDs for late entry. The
+  checkpoint. A character's `ownerPeerId` links a resolved claim to that cut's player row, carry links
+  and installed limb items. It cannot grant a claim. A pending character keeps its body and installed
+  items outside the live tables until admitted, with the original item IDs reserved. Opening a room
+  over a solo run rekeys the local inventory tree and installed items in one host batch before the first
+  handshake. The same atomic transfer applies to a returning member with a new connection ID. The
   [Steam round trip](../../backlog/done/1.0-transport-handover-identity.md#steam-and-ip-on-build-27388784)
   checks both players through two successive saves.
 - **A member pulled back into a restored world receives its character BEFORE the entry instruction.** The continue binds the

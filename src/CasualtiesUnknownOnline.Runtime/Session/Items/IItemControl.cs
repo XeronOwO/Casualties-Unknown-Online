@@ -248,8 +248,7 @@ public interface IItemControl : IRestoredWorldItemSource
 	/// Host only: the same player reconnected under a new transport id — move every
 	/// item row the kernel keys by <paramref name="oldOwner"/> (carried, contained,
 	/// applied) to <paramref name="newOwner"/>, preserving each row's placement, and
-	/// rebuild the transfer table for the new owner. Returns the rows moved; a row
-	/// whose relocation is refused stays with the old owner and is named in the log.
+	/// rebuild the transfer table for the new owner. A refusal leaves the entire tree intact.
 	/// </summary>
 	int ReassignOwner(ulong oldOwner, ulong newOwner);
 

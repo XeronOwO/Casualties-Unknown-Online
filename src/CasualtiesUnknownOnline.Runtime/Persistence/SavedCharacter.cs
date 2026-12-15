@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.GameState.Domains.Players;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Persistence;
@@ -10,4 +13,8 @@ namespace CasualtiesUnknownOnline.Runtime.Persistence;
 public sealed record SavedCharacter(string PlayerKey, CharacterDataMsg Character, string? DisplayName = null)
 {
 	internal string? ClientIdentityDigest { get; init; }
+	// Links an already resolved claim to the same cut's terminal facts. Never used as a credential.
+	internal ulong OwnerPeerId { get; init; }
+	internal PlayerState? PendingPlayer { get; init; }
+	internal IReadOnlyList<ItemState> PendingApplied { get; init; } = [];
 }

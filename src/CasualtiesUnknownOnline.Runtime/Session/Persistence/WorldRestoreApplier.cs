@@ -157,8 +157,12 @@ internal sealed class WorldRestoreApplier(
 		IReadOnlyList<SavedCharacter> unclaimed,
 		ulong peerId,
 		ICollection<ulong> peersWithCharacter,
-		ArchivedIpCharacterKeys? archive) =>
-		binder.ClaimAfterTheCut(unclaimed, peerId, peersWithCharacter, archive);
+		ArchivedIpCharacterKeys? archive)
+	{
+		var character = binder.ClaimAfterTheCut(unclaimed, peerId, peersWithCharacter, archive);
+		return character is not null && WorldCharacterClaimPlan.RestorePendingBody(kernel, _layerActor(), character, peerId)
+			? character : null;
+	}
 
 	/// <summary>Applies the resolved archive or refuses when no CUO world is openable.</summary>
 	internal Result TryApply(string? worldId)
@@ -277,7 +281,7 @@ internal sealed class WorldRestoreApplier(
 		// checkpoint: a later claim must find those ids free.
 		var archiveIpKeys = new ArchivedIpCharacterKeys(decode.UsableCharacters);
 		var characterPlan = binder.Plan(decode.UsableCharacters, archiveIpKeys);
-		var prepared = characterPlan.BindInventory(checkpoint, log);
+		var prepared = characterPlan.BindInventory(checkpoint, log, out var pending);
 		var kind = content.Manifest.Kind;
 		if (enemyRoster is not null)
 		{
@@ -443,7 +447,7 @@ internal sealed class WorldRestoreApplier(
 			new WorldContinueOutcome(true, worldId, summary, salvage, bound.LocalCharacter),
 			worldId,
 			content.Manifest.DisplayName,
-			characterPlan.Space == PlayerKeySpace.Unknown ? [] : characterPlan.Unclaimed,
+			characterPlan.Space == PlayerKeySpace.Unknown ? [] : pending,
 			archiveIpKeys,
 			details);
 	}

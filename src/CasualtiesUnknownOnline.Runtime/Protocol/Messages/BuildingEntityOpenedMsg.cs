@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.Protocol.Wire;
 using ProtoBuf;
 
@@ -14,4 +15,8 @@ public sealed class BuildingEntityOpenedMsg
 
 	[ProtoMember(2)]
 	public WorldGenerationMsg? Generation { get; set; }
+
+	/// <summary>Opener to host only. The committed item batch delivers the winning roll.</summary>
+	[ProtoMember(3)]
+	public List<TrapDropEntryMsg> Drops { get; set; } = [];
 }

@@ -185,9 +185,12 @@ public interface IWorldControl : IWorldSocialControl
 	event Action<BuildingEntityDamagedMsg>? BuildingEntityDamagedReceived;
 
 	/// <summary>Report a native instant, lockpick or keypad open by the original building identity.</summary>
-	void SendBuildingEntityOpened(EntityPosition target);
+	bool SendBuildingEntityOpened(EntityPosition target, IReadOnlyList<TrapDropEntryMsg> drops);
 
-	bool FireBuildingEntityOpenedReceived(BuildingEntityOpenedMsg message);
+	bool FireBuildingEntityOpenedReceived(ulong opener, BuildingEntityOpenedMsg message);
+
+	/// <summary>The host checks the live container and its native drop table before committing the open.</summary>
+	event Func<EntityPosition, IReadOnlyList<TrapDropEntryMsg>, bool>? BuildingOpenRequested;
 
 	/// <summary>The host accepts only a matching live openable. A guest can defer until the building starts.</summary>
 	event Func<EntityPosition, bool>? BuildingEntityOpenedReceived;

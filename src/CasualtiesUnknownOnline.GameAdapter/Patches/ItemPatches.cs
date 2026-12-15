@@ -73,6 +73,7 @@ internal static class ItemPatches
 			var origin = __instance.gameObject.AddComponent<BuildingDeathDropOrigin>();
 			origin.SpawnPosition = __instance.transform.position;
 			origin.SupportCell = supportCell;
+			OpenablePatches.ObserveDrop(__instance);
 		}
 	}
 

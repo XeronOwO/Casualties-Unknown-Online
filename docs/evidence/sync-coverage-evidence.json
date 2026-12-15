@@ -3702,7 +3702,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/CharacterData/CharacterDataStore.cs",
 
-      "quote": "_sender.Send(_session.HostSteamId, NetMsg.LimbStateEvent, msg);"
+      "quote": "return _session.Role == SessionRole.Guest && _sender.TrySend(_session.HostSteamId, NetMsg.LimbStateEvent, msg);"
 
     },
 
@@ -3726,7 +3726,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/CharacterData/CharacterDataStore.cs",
 
-      "quote": "/// already damaged locally). Reliable — a lost event self-heals on the next"
+      "quote": "/// Guests wait for a vitals acknowledgement only when the reliable report was queued."
 
     },
 
@@ -6174,7 +6174,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Patches/OpenablePatches.cs",
 
-      "quote": "PatchBridge.Impl?.OnBuildingEntityOpened(entity);"
+      "quote": "bridge.OnBuildingEntityOpened(target, drops);"
 
     },
 
@@ -8502,7 +8502,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/CharacterData/CharacterDataStore.cs",
 
-      "quote": "public void SendLimbStateEvent(LimbStateEventMsg msg)"
+      "quote": "public bool SendLimbStateEvent(LimbStateEventMsg msg)"
 
     },
 

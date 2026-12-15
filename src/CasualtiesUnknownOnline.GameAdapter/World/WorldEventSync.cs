@@ -56,6 +56,7 @@ internal sealed partial class WorldEventSync(
 		_world.BlockDamageSnapshotReceived += _blockBreaks.OnBlockDamageSnapshot;
 		_world.BuildingEntityDamagedReceived += _buildingEntities.OnRemoteBuildingEntityDamaged;
 		_world.CeilingTurretShotReceived += CeilingTurretPatches.Replay;
+		_world.BuildingOpenRequested += WorldBuildingEntitySync.CanOpen;
 		_world.BuildingEntityOpenedReceived += _buildingEntities.OnRemoteBuildingEntityOpened;
 		_world.BlockStateReceived += OnRemoteBlockState;
 		_world.BlockPlacedReceived += OnRemoteBlockPlaced;
@@ -73,6 +74,7 @@ internal sealed partial class WorldEventSync(
 		_world.BlockDamageSnapshotReceived -= _blockBreaks.OnBlockDamageSnapshot;
 		_world.BuildingEntityDamagedReceived -= _buildingEntities.OnRemoteBuildingEntityDamaged;
 		_world.CeilingTurretShotReceived -= CeilingTurretPatches.Replay;
+		_world.BuildingOpenRequested -= WorldBuildingEntitySync.CanOpen;
 		_world.BuildingEntityOpenedReceived -= _buildingEntities.OnRemoteBuildingEntityOpened;
 		_world.BlockStateReceived -= OnRemoteBlockState;
 		_world.BlockPlacedReceived -= OnRemoteBlockPlaced;
@@ -102,8 +104,8 @@ internal sealed partial class WorldEventSync(
 		_buildingEntities.OnBuildingEntityDamaged(entity, damage, playHitSound, playHitFlash, contact);
 
 	/// <summary>Building-entity patch entry: report a local open write (delegated to the building-entity sync).</summary>
-	internal void OnBuildingEntityOpened(BuildingEntity entity) =>
-		_buildingEntities.OnBuildingEntityOpened(entity);
+	internal void OnBuildingEntityOpened(EntityPosition target, IReadOnlyList<Item> drops) =>
+		_buildingEntities.OnBuildingEntityOpened(target, drops);
 
 	internal void OnBuildingStarted(BuildingEntity entity) => _buildingEntities.OnBuildingStarted(entity);
 

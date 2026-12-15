@@ -385,7 +385,7 @@ internal sealed class GameAdapterDomains
 		CarriedInventoryReporter = new CarriedInventoryReporter(items, ItemIds, session, localRestore);
 		MercenaryRun = new(session, world.Decisions, itemKernel, CarriedInventoryReporter, time, items);
 		MineScriptPatches.ShouldShieldItems = () => Session.Role == SessionRole.Guest; // a locally simulated item must not trip a mine on the guest side (the trigger checks only !isKinematic)
-		var buildingEntities = new WorldBuildingEntitySync(session, world, OperationTrace, loggerFactory.CreateLogger<WorldEventSync>());
+		var buildingEntities = new WorldBuildingEntitySync(session, world, itemIds, ItemApplication, OperationTrace, loggerFactory.CreateLogger<WorldEventSync>());
 		var dropBoundJudge = new BlockDropBoundJudge(items, tileContent, loggerFactory.CreateLogger<BlockDropBoundJudge>());
 		BlockBreakSync = new BlockBreakSync(session, world, items, blockBreakState, buildingEntities, dropBoundJudge, OperationTrace, loggerFactory.CreateLogger<BlockBreakSync>());
 		// The restored-world replay is wired BEFORE the world-event domain: the

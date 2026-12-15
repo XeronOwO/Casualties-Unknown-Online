@@ -55,6 +55,10 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 				cancellationToken)
 			.ConfigureAwait(false);
 		Require(SessionDriver.StateTrue(memberState, "inWorld"), "the member is not in the world to be bandaged");
+		var patient = Text(memberState, "steamId");
+		Require(patient.Length > 0, "missing patient identity");
+		Task<JsonElement?> ReadHostAsync(string index) => context.RecipeAsync("limb-read", cancellationToken,
+			("source", "saved"), ("limb", index), ("target", patient));
 
 		// The limb layout belongs to the body, and a destroyed or vital limb cannot carry the row: the head is
 		// index 0 on the measured body, a previous run's body put the torso at another index, and a limb already
@@ -99,12 +103,26 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 				("infection", "0"))
 				.ConfigureAwait(false);
 			context.Read("wound-seed on limb " + index, seeded);
-			if (!Boolean(seeded, "ok"))
+			if (!Boolean(seeded, "ok") || Number(seeded, "bleedAmount") <= 0.25 || Number(seeded, "skinHealth") < 20)
 			{
 				continue;
 			}
 
-			var afterSeed = await ReadLimbAsync(context, index, cancellationToken).ConfigureAwait(false);
+			var start = Stopwatch.StartNew();
+			using var sample = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+			JsonElement? afterSeed, onHost;
+			bool agreed;
+			do
+			{
+				var pair = await Task.WhenAll(ReadLimbAsync(context, index, cancellationToken), ReadHostAsync(index));
+				(afterSeed, onHost) = (pair[0], pair[1]);
+				agreed = Boolean(afterSeed, "ok") && Boolean(onHost, "ok")
+					&& Math.Abs(Number(onHost, "skinHealth") - Number(seeded, "skinHealth")) < 1
+					&& Number(onHost, "bleedAmount") > 0.25 && Number(afterSeed, "bleedAmount") > 0.25
+					&& Math.Abs(Number(afterSeed, "bleedAmount") - Number(onHost, "bleedAmount")) < 0.25;
+			} while (!agreed && start.Elapsed < TimeSpan.FromSeconds(5) && await sample.WaitForNextTickAsync(cancellationToken));
+			context.Read("host wound before wrap", onHost);
+			Require(agreed, "host and patient did not agree on the seeded wound: " + Raw(onHost) + " / " + Raw(afterSeed));
 			var bleed = Number(afterSeed, "bleedAmount");
 			// Skip nearly severed limbs and wounds with too little bleeding to measure a reduction.
 			if (!Boolean(afterSeed, "ok") || !(bleed > 0.25) || Number(afterSeed, "skinHealth") < 20 || Number(afterSeed, "bandageSlowAmount") > 0)
@@ -163,6 +181,7 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 			"the bandage minigame is not open: " + Raw(live));
 
 		JsonElement? wrap = null;
+		JsonElement? treatedOnHost = null;
 		var after = wounded;
 		try
 		{
@@ -183,10 +202,14 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 					wrap = await context.MemberRecipeAsync("minigame-live", cancellationToken).ConfigureAwait(false);
 				}
 
-				after = await ReadLimbAsync(context, limb, cancellationToken).ConfigureAwait(false);
-				if (Boolean(wrap, "didWrap") && Treated(after, bleedBefore))
+				if (Boolean(wrap, "didWrap"))
 				{
-					break;
+					var pair = await Task.WhenAll(ReadLimbAsync(context, limb, cancellationToken), ReadHostAsync(limb));
+					(after, treatedOnHost) = (pair[0], pair[1]);
+					if (Treated(after, bleedBefore) && Treated(treatedOnHost, bleedBefore))
+					{
+						break;
+					}
 				}
 			}
 			while (deadline.Elapsed < TimeSpan.FromSeconds(20)
@@ -217,8 +240,10 @@ internal sealed class MedicalBandageCase : AcceptanceCase
 
 		context.Read("minigame after the wrap", wrap);
 		context.Read("limb after the bandage", after);
+		context.Read("host limb after the bandage", treatedOnHost);
 		Require(Boolean(wrap, "didWrap"), "the minigame did not record a completed wrap: " + Raw(wrap));
 		Require(Treated(after, bleedBefore), "the wrapped limb did not gain a bandage effect and reduce bleeding: " + Raw(after));
+		Require(Treated(treatedOnHost, bleedBefore), "the host did not retain the wrap and reduced bleeding: " + Raw(treatedOnHost));
 	}
 
 	private static bool Treated(JsonElement? limb, double bleedBefore) => Boolean(limb, "ok")

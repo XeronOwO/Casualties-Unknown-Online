@@ -321,7 +321,7 @@ public sealed class EntityEventChannel(ISessionControl session, PacketSender sen
 	public void ResetConsumptions() => _trapConsumption.Reset();
 
 	// ---- Opened lockable entities (kernel facts) ----
-	internal bool CanOpen(EntityPosition target) => _openedEntities.CanOpen(target);
+	internal OpenedEntityRegistry Opened => _openedEntities;
 
 	/// <summary>Host only: record the first open of this specific building.</summary>
 	public bool ReportOpenedEntity(EntityPosition target) => _openedEntities.Report(target);

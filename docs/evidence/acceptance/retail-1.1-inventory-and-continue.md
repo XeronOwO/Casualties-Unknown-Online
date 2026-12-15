@@ -192,3 +192,30 @@ history moved the offset from 246 to 270, left one unread and preserved the draf
 the latest line cleared the unread count. An offline recipient left the unsent draft intact with no echo.
 Frames showed the settings rows and Chinese descriptions beside literal selector values.
 All three managed clients closed. The pre-existing save and settings hashes matched after exit.
+
+## Load and traffic
+
+`retail-audit-20261216-full` used `d4d5303de` and game `27388784` in two concurrent IP pairs.
+The first pair passed 57 of 59. `medical-bandage` sampled the patient before host convergence.
+An older vital report could also overwrite a newer wound. `retail-layer-8` passed the crystal
+comparison but exceeded the 40 s session wait on Continue. The second pair passed 38 of 42.
+`battery-charger`, `battery-charger-gift`, `scrap-eater` and `machine-continue` reached their
+checks but logged `GeyserScript.Update` grid overflows. Those windows counted 263 host and 324 guest errors.
+All four clients exited. Ten protected files, 28 preferences and 12,306 save entries matched.
+
+In `layer-arrival`, depth 1 had 2,162 buildings, 396 items and two bodies per scene. The next
+description sample was 562 host frames and 484 guest frames later, about 6.1 s of unscaled game
+time. Depth 2 had 5,979 buildings, 16 items and two bodies before and after rejoining. Total
+objects went from 8,903 to 8,823 and 8,926 to 8,837 respectively. Managed memory changed from
+373 to 433 MB and 360 to 285 MB over 36 s. These point readings cannot establish long-term growth.
+
+`NetworkTraffic` samples cover the entire group including generation and menus. Each cell reports
+the upper median, nearest-rank 95th percentile and maximum in bytes per second. A client with no
+active transport can have fewer readings than its partner.
+
+| Client | Windows | Send | Receive |
+|---|---:|---:|---:|
+| A host | 148 | 9,792 / 33,575 / 51,978 | 536 / 2,026 / 3,399 |
+| A guest | 115 | 827 / 2,223 / 3,401 | 10,267 / 37,291 / 59,070 |
+| B host | 185 | 8,917 / 29,398 / 43,108 | 827 / 2,156 / 4,780 |
+| B guest | 147 | 1,108 / 2,304 / 4,857 | 9,488 / 33,231 / 40,346 |

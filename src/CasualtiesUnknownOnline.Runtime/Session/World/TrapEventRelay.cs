@@ -5,6 +5,7 @@ using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
+using static CasualtiesUnknownOnline.Runtime.Session.World.BuildingDropClaims;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
@@ -77,7 +78,7 @@ internal sealed class TrapEventRelay(IWorldControl world, TrapStateRegistry stat
 		}
 
 		if (destructive && (pending.Contains(msg.Kind, position, msg.Generation) || !state.CanObserveDestruction(msg.Kind, position)
-			|| !FreshClaims(msg.Drops)))
+			|| !AreFresh(items, msg.Drops)))
 		{
 			RejectUncommitted(items, sender, msg.Drops);
 			return false;
@@ -105,37 +106,5 @@ internal sealed class TrapEventRelay(IWorldControl world, TrapStateRegistry stat
 
 		world.BroadcastEntityEvent(sender, msg);
 		return true;
-	}
-
-	private bool FreshClaims(IReadOnlyList<TrapDropEntryMsg> drops)
-	{
-		HashSet<ulong>? seen = drops.Count > 1 ? [] : null;
-		foreach (var drop in drops)
-		{
-			if (drop.ItemId == 0 || seen?.Add(drop.ItemId) == false || items.FindJudgedItem(drop.ItemId) is not null
-				|| drop.Item is not { } item || string.IsNullOrWhiteSpace(item.ItemId)
-				|| (item.InstanceId != 0 && item.InstanceId != drop.ItemId) || !float.IsFinite(item.Condition)
-				|| !float.IsFinite(drop.Position.X) || !float.IsFinite(drop.Position.Y)
-				|| !float.IsFinite(drop.Velocity.X) || !float.IsFinite(drop.Velocity.Y)
-				|| !float.IsFinite(drop.Rotation) || !float.IsFinite(drop.AngularVelocity))
-			{
-				return false;
-			}
-		}
-
-		return true;
-	}
-
-	internal static void RejectUncommitted(IItemControl items, ulong sender, IReadOnlyList<TrapDropEntryMsg> drops)
-	{
-		HashSet<ulong>? seen = drops.Count > 1 ? [] : null;
-		foreach (var drop in drops)
-		{
-			// A retransmission can name the winning item even after pickup. Never tombstone it.
-			if (drop.ItemId != 0 && seen?.Add(drop.ItemId) != false && items.FindJudgedItem(drop.ItemId) is null)
-			{
-				items.SendItemReject(sender, drop.ItemId, ItemRejectMsg.Reason.TrapDropUnaccounted);
-			}
-		}
 	}
 }

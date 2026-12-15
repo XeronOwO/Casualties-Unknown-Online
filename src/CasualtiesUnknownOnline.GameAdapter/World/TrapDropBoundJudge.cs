@@ -65,7 +65,7 @@ internal sealed class TrapDropBoundJudge(IItemControl items, ILogger<TrapDropBou
 
 		if (!TrapDamageProfiles.IsDestructive(kind))
 		{
-			TrapEventRelay.RejectUncommitted(_items, sender, drops);
+			BuildingDropClaims.RejectUncommitted(_items, sender, drops);
 
 			_log.LogWarning(
 				"[TrapDrop] {Sender}'s {Kind} at ({X:F1},{Y:F1}) claimed {Count} drop(s), but that kind is outside the building-death carrier's profile — refused by name ({Refused}); nothing materialized, nothing relayed.",
@@ -79,7 +79,7 @@ internal sealed class TrapDropBoundJudge(IItemControl items, ILogger<TrapDropBou
 			return drops;
 		}
 
-		TrapEventRelay.RejectUncommitted(_items, sender, outcome.Refused);
+		BuildingDropClaims.RejectUncommitted(_items, sender, outcome.Refused);
 
 		if (bounds.Count == 0)
 		{

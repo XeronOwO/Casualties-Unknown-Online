@@ -1,3 +1,7 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection.Emit;
+using CasualtiesUnknownOnline.GameAdapter.World;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
@@ -8,40 +12,59 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// </summary>
 internal static class OpenablePatches
 {
-	private static BuildingEntity? Live(BuildingEntity? entity) => entity != null && entity.health > 0f ? entity : null;
+	private static List<Item>? _rolling;
 
-	private static void ReportOpened(BuildingEntity? entity)
+	internal static void ObserveDrop(Item item) => _rolling?.Add(item);
+
+	internal static IEnumerable<CodeInstruction> RedirectOpen(IEnumerable<CodeInstruction> instructions)
 	{
-		if (entity != null && entity.health == 0f)
+		var code = instructions.ToList();
+		var setter = AccessTools.PropertySetter(typeof(BuildingEntity), nameof(BuildingEntity.health));
+		var write = code.Single(op => op.Calls(setter));
+		write.opcode = OpCodes.Call;
+		write.operand = AccessTools.Method(typeof(OpenablePatches), nameof(Open));
+		return code;
+	}
+
+	private static void Open(BuildingEntity entity, float health)
+	{
+		if (health != 0f || entity.health < 0.5f || entity.indestructible || CallContext.IsReplayedRemoteFact
+			|| PatchBridge.Impl is not { IsSessionActive: true } bridge || BuildingEntityLookup.StableAddress(entity) is not { } target)
 		{
-			PatchBridge.Impl?.OnBuildingEntityOpened(entity);
+			entity.health = health;
+			return;
 		}
+
+		// Awake identifies the copies. Their condition, velocity and floating flag are final
+		// only after CheckDamage returns, still before any Item.Start can announce a spawn.
+		var previous = _rolling;
+		var drops = _rolling = [];
+		try
+		{
+			entity.health = health;
+		}
+		finally
+		{
+			_rolling = previous;
+		}
+		bridge.OnBuildingEntityOpened(target, drops);
 	}
 
 	[HarmonyPatch(typeof(Openable), "OnUse")]
 	internal static class OpenableOnUsePatch
 	{
-		private static void Prefix(Openable __instance, out BuildingEntity? __state) =>
-			__state = Live(__instance.GetComponent<BuildingEntity>());
-
-		private static void Postfix(BuildingEntity? __state) => ReportOpened(__state);
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) => RedirectOpen(instructions);
 	}
 
 	[HarmonyPatch(typeof(LockpingMinigame), "Update")]
 	internal static class LockpingMinigamePatch
 	{
-		private static void Prefix(LockpingMinigame __instance, out BuildingEntity? __state) =>
-			__state = Live(__instance.toDestroy);
-
-		private static void Postfix(BuildingEntity? __state) => ReportOpened(__state);
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) => RedirectOpen(instructions);
 	}
 
 	[HarmonyPatch(typeof(KeypadMinigame), "Update")]
 	internal static class KeypadMinigamePatch
 	{
-		private static void Prefix(KeypadMinigame __instance, out BuildingEntity? __state) =>
-			__state = Live(__instance.toDestroy);
-
-		private static void Postfix(BuildingEntity? __state) => ReportOpened(__state);
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) => RedirectOpen(instructions);
 	}
 }

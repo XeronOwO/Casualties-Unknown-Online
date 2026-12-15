@@ -1761,6 +1761,7 @@ internal static class CaseRegistry
 		new CharacterChoiceCase(),
 		new CharacterContinueCase(),
 		new NativeSlotCase(),
+		new MountedBuildingCase(),
 		new LateLayerSwitchesCase(), // both clients derive the host's switches in the shared world
 		// The drill pod is the native two-layer trigger: it waits for every living member to stand at
 		// the pod before the host's descent, and refuses (with the missing names) when one is away.

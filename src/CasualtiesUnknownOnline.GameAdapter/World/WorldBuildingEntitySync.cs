@@ -23,6 +23,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 internal sealed class WorldBuildingEntitySync(
 	ISessionControl session,
 	IWorldControl world,
+	ItemIdAllocator itemIds,
+	ItemApplication itemApplication,
 	OperationTrace trace,
 	ILogger<WorldEventSync> log)
 {
@@ -243,15 +245,39 @@ internal sealed class WorldBuildingEntitySync(
 	/// <summary>
 	/// All three native paths set health to zero. Only the opener rolls the drops.
 	/// </summary>
-	internal void OnBuildingEntityOpened(BuildingEntity entity)
+	internal void OnBuildingEntityOpened(EntityPosition target, IReadOnlyList<Item> items)
 	{
-		if (IsRemoteApply || !_session.SessionActive || BuildingEntityLookup.StableAddress(entity) is not { } target)
+		var drops = new List<TrapDropEntryMsg>(items.Count);
+		foreach (var item in items)
 		{
-			return;
+			if (item == null || item.transform.parent != null)
+			{
+				continue;
+			}
+			var id = itemIds.EnsureId(item);
+			if (id != 0)
+			{
+				item.GetComponent<ItemInstanceId>().RemoteSpawnFrame = Time.frameCount;
+				drops.Add(item.GetComponent<BuildingDeathDropOrigin>().Capture(item, id, item.GetComponent<FreshItemDrop>() != null));
+			}
 		}
 
-		_world.SendBuildingEntityOpened(target);
-		_trace.End(_trace.NextOperationId(), 0, "OnBuildingEntityOpened", "Committed(1)", "Open");
+		var accepted = _world.SendBuildingEntityOpened(target, drops);
+		if (!accepted)
+		{
+			foreach (var drop in drops)
+			{
+				itemApplication.DiscardUncommittedDrop(drop.ItemId);
+			}
+		}
+		_trace.End(_trace.NextOperationId(), 0, "OnBuildingEntityOpened", accepted ? "Submitted" : "Rejected", "Open");
+	}
+
+	internal static bool CanOpen(EntityPosition target, IReadOnlyList<TrapDropEntryMsg> drops)
+	{
+		var entity = BuildingEntityLookup.ByAddress(target);
+		return entity != null && entity.health >= 0.5f && !entity.indestructible && entity.TryGetComponent<Openable>(out _)
+			&& (drops.Count == 0 || !DropBoundPolicy.JudgeBuildingDrops(GameBuildingDropTable.ForEntity(entity), drops).AnyRefused);
 	}
 
 	internal bool OnRemoteBuildingEntityOpened(EntityPosition target) => ApplyOpen(target, restoring: false);

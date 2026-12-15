@@ -295,16 +295,7 @@ internal sealed class ItemWorldSync(
 		var provenance = ItemDropProvenanceClassifier.Classify(dropOrigin != null, buildingDrop != null);
 		if (provenance == ItemDropProvenance.BuildingDeathDrop)
 		{
-			var trapDrop = new TrapDropEntryMsg
-			{
-				ItemId = itemId,
-				Item = ItemStateCodec.CaptureItem(item, -1),
-				Position = new NetVector2(buildingDrop!.SpawnPosition.x, buildingDrop.SpawnPosition.y).ToNetVector2Msg(),
-				Velocity = new NetVector2(item.rb.velocity.x, item.rb.velocity.y).ToNetVector2Msg(),
-				Rotation = item.transform.eulerAngles.z,
-				FreshItemDrop = fresh,
-				AngularVelocity = item.rb.angularVelocity,
-			};
+			var trapDrop = buildingDrop!.Capture(item, itemId, fresh);
 
 			// A destructive trap is pending on this side — the drop rides the
 			// trap event so the host commits trigger + drops as ONE atomic

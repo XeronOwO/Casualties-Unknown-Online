@@ -99,11 +99,14 @@ It does not demonstrate a naturally generated crystal's identity or loot across 
   with [prediction](../done/generic-prediction-runtime.md), [member reports](../done/strict-validation-anti-cheat.md)
   and [mod tools](../done/phase5-tooling-ecosystem.md). The [difficulty switches](../todo/retail-difficulty-options.md)
   are a separate run settings task. Keep Together compatibility low priority.
-- [ ] Measure frame costs, allocations, reflection, network traffic and high object counts. Use the
+- [x] Measure frame costs, allocations, reflection, network traffic and high object counts. Use the
   same workload for before and after readings. Look for avoidable setup and wait costs in acceptance.
   `CarriedProjectionCostTests` uses 1,024 world items and 32 packs with four children each. In a
   40-pass Debug run, indexing children once per projection brought the average rebuild from 7.761 ms
   and 179,517 allocated bytes to 0.304 ms and 68,720 bytes. These are isolated rebuilds, not frames.
+  Resolving fields on 1,024 components over 40 Debug passes took 1.832 ms and 335,883 bytes
+  per pass via reflection and 0.018 ms with no measured allocation from cached metadata. See
+  [live load and traffic](../../evidence/acceptance/retail-1.1-inventory-and-continue.md#load-and-traffic).
 - [ ] Verify the solution, package and install identity. Run compatible IP groups from one build,
   including crash recovery and two-member cases. Record failures, retests, coverage gaps and the
   separate Steam invitation path. Keep release ZIP evidence distinct from the acceptance build.

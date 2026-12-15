@@ -244,13 +244,8 @@ public class WorldEventRelayTests
 	public void Open_GuestUsesCreationIdentity_HostCommitsOnceAndOnlyRelaysToObserver()
 	{
 		using var world = ItemSimWorld.Create();
+		StartSharedLayer(world);
 		var authority = world.Host.Services.GetRequiredService<ItemKernelAuthority>();
-		Assert.True(authority.TryStartRun(
-			world.Host.SteamId, new RunState(1UL, [1, 2, 3, 4, 5, 6, 7, 8], 0, 0, 0, false, null, 4), out _, out _));
-		var protocol = world.Host.Services.GetRequiredService<IKernelProtocolControl>();
-		protocol.SendCheckpoint(world.G1.SteamId);
-		protocol.SendCheckpoint(world.G2.SteamId);
-		world.Driver.Tick(100);
 
 		var crate = new EntityPosition(7, 8) { CreatorId = world.Host.SteamId, CreationSequence = 42, PrefabId = "containercrate" };
 		var other = crate with { CreationSequence = 43 };
@@ -259,7 +254,7 @@ public class WorldEventRelayTests
 		var observer = world.G2.Services.GetRequiredService<IWorldControl>();
 		var received = new List<EntityPosition>();
 		var checkedTargets = new List<EntityPosition>();
-		host.BuildingEntityOpenedReceived += address =>
+		host.BuildingOpenRequested += (address, _) =>
 		{
 			checkedTargets.Add(address);
 			return address == crate;
@@ -272,19 +267,19 @@ public class WorldEventRelayTests
 		};
 		var generation = host.CurrentGeneration!;
 		var report = new BuildingEntityOpenedMsg { Target = KernelDomainWireMapper.ToWireEntityPosition(crate) };
-		Assert.False(host.FireBuildingEntityOpenedReceived(report));
+		Assert.False(host.FireBuildingEntityOpenedReceived(world.G1.SteamId, report));
 		report.Generation = new WorldGenerationMsg { RunEpoch = generation.RunEpoch, LayerIndex = generation.LayerIndex + 1 };
-		Assert.False(host.FireBuildingEntityOpenedReceived(report));
+		Assert.False(host.FireBuildingEntityOpenedReceived(world.G1.SteamId, report));
 		report.Generation = new WorldGenerationMsg { RunEpoch = generation.RunEpoch + 1, LayerIndex = generation.LayerIndex };
-		Assert.False(observer.FireBuildingEntityOpenedReceived(report));
+		Assert.False(observer.FireBuildingEntityOpenedReceived(world.Host.SteamId, report));
 		report.Generation = generation;
 		report.Target = KernelDomainWireMapper.ToWireEntityPosition(crate with { Placement = (7f, 8f) });
-		Assert.False(host.FireBuildingEntityOpenedReceived(report));
+		Assert.False(host.FireBuildingEntityOpenedReceived(world.G1.SteamId, report));
 		Assert.Empty(checkedTargets);
 
-		opener.SendBuildingEntityOpened(other);
-		opener.SendBuildingEntityOpened(crate);
-		opener.SendBuildingEntityOpened(crate);
+		opener.SendBuildingEntityOpened(other, []);
+		opener.SendBuildingEntityOpened(crate, []);
+		opener.SendBuildingEntityOpened(crate, []);
 		world.Driver.Tick(100);
 
 		Assert.Equal([other, crate], checkedTargets);
@@ -292,6 +287,56 @@ public class WorldEventRelayTests
 		var state = authority.QueryWorldEntities()!;
 		Assert.Equal(crate, Assert.Single(state.OpenedEntities).Position);
 		Assert.Empty(state.BuildingHealth);
+	}
+
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public void Open_OnlyTheWinningRollSurvivesSimultaneousOpensAndRedelivery(bool hostWins)
+	{
+		using var world = ItemSimWorld.Create();
+		StartSharedLayer(world);
+		var crate = EntityPosition.FromPlacement(2.15f, 4.75f) with { PrefabId = "medcrate" };
+		var authority = world.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		var host = world.Host.Services.GetRequiredService<IWorldControl>();
+		var opener = (hostWins ? world.Host : world.G1).Services.GetRequiredService<IWorldControl>();
+		var other = world.G2.Services.GetRequiredService<IWorldControl>();
+		var removed = 0;
+		host.BuildingOpenRequested += (target, drops) => target == crate && drops.Count == 1;
+		host.BuildingEntityOpenedReceived += target =>
+		{
+			Assert.Equal(crate, target);
+			Assert.True(world.HostTable(6101));
+			removed++;
+			return true;
+		};
+		other.BuildingEntityOpenedReceived += _ => true;
+		static TrapDropEntryMsg Roll(ulong id) => new()
+		{
+			ItemId = id,
+			Item = new() { ItemId = "bandage", InstanceId = id, Condition = 0.8f },
+			Position = new(2.15f, 4.75f),
+			Velocity = new(-3f, 2f),
+			Rotation = 14f,
+			FreshItemDrop = true,
+		};
+		other.SendBuildingEntityOpened(crate, [Roll(6099), Roll(6100)]);
+		Assert.Empty((authority.QueryWorldEntities() ?? WorldEntityState.Empty).OpenedEntities);
+		Assert.Equal(0, removed);
+		var revision = authority.CurrentGlobalRevision;
+		Assert.True(opener.SendBuildingEntityOpened(crate, [Roll(6101)]));
+		other.SendBuildingEntityOpened(crate, [Roll(6102)]);
+		opener.SendBuildingEntityOpened(crate, [Roll(6101)]);
+		world.Driver.Tick(50);
+		Assert.Equal(revision + 1, authority.CurrentGlobalRevision);
+		Assert.Equal(crate, Assert.Single(authority.QueryWorldEntities()!.OpenedEntities).Position);
+		Assert.Equal(hostWins ? 0 : 1, removed);
+		Assert.True(world.HostTable(6101));
+		Assert.False(world.HostTable(6102));
+		Assert.Equal(1, world.SpawnedEvents(world.G1));
+		Assert.Equal(1, world.SpawnedEvents(world.G2));
+		Assert.Empty(world.Rejects(world.G1));
+		Assert.Equal([6099UL, 6100UL, 6102UL], world.Rejects(world.G2).ConvertAll(reject => reject.ItemId));
 	}
 
 	[Fact]

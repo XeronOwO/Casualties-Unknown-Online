@@ -83,12 +83,12 @@ internal static class SaveContinueCycle
 		Require(IsTrue(continued, "ok"), "the Continue button refused the action: " + continued.GetRawText());
 		var restored = await AcceptanceLog.WaitAsync(context.HostLogPath, mark, "Continue restored world", TimeSpan.FromSeconds(40), cancellationToken).ConfigureAwait(false) ?? string.Empty;
 		Require(restored.Length > 0, "the continue never restored the world");
-		// Native presence also reports the generation scene as in-world. A new
-		// member joins only after the host reports live gameplay.
+		// A busy layer can spend over 40 s in native generation with both pairs running.
+		// Its scene reports inWorld before the session can accept a returning member.
 		var state = await context.Session.WaitUntilAsync(
 			context.Session.HostUrl,
 			reading => IsTrue(reading, "sessionInWorld"),
-			TimeSpan.FromSeconds(40),
+			TimeSpan.FromSeconds(75),
 			cancellationToken).ConfigureAwait(false);
 		Require(IsTrue(state, "sessionInWorld"), "the host did not enter the restored world: " + state.GetRawText());
 		return restored;

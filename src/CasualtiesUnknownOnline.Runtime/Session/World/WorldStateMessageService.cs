@@ -10,13 +10,9 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
 /// <summary>
-/// The world block/building/state message-flow surface. It owns the
-/// block-difference table, the radiation-line snapshot source, world-start
-/// parameters and the message/event plumbing for world joins, block damage,
-/// building-entity damage/open, earthquakes, keypads/geysers and block-state
-/// backfill. The guest's pending-block-report RECOVERY STATE lives in
-/// <see cref="GuestBlockReportBookkeeping"/> (this type only sends and answers
-/// reports), and the start-gate lifecycle stays in <see cref="WorldService"/>.
+/// World entry, state backfill and block and building messages. Pending block
+/// reports live in <see cref="GuestBlockReportBookkeeping"/>. The start gate
+/// belongs to <see cref="WorldService"/>.
 /// </summary>
 internal sealed class WorldStateMessageService(
 	ISessionControl session,
@@ -299,8 +295,9 @@ internal sealed class WorldStateMessageService(
 		BuildingEntityDamagedReceived?.Invoke(message);
 
 	public event Func<EntityPosition, bool>? BuildingEntityOpenedReceived;
+	public event Func<EntityPosition, IReadOnlyList<TrapDropEntryMsg>, bool>? BuildingOpenRequested;
 
-	public bool FireBuildingEntityOpenedReceived(BuildingEntityOpenedMsg message)
+	public bool FireBuildingEntityOpenedReceived(ulong opener, BuildingEntityOpenedMsg message)
 	{
 		if (!_session.SessionActive || message.Target is null
 			|| WorldReportGeneration.Relate(_generations.Current, message.Generation) != WorldGenerationRelation.Current)
@@ -309,30 +306,37 @@ internal sealed class WorldStateMessageService(
 		}
 
 		var target = KernelDomainWireMapper.FromWireEntityPosition(message.Target);
-		var host = _session.Role == SessionRole.Host;
-		return (host ? _eventChannel.CanOpen(target) : target.IsBuildingAddress())
-			&& BuildingEntityOpenedReceived?.Invoke(target) == true && (!host || _eventChannel.ReportOpenedEntity(target));
+		if (_session.Role != SessionRole.Host)
+		{
+			return target.IsBuildingAddress() && BuildingEntityOpenedReceived?.Invoke(target) == true;
+		}
+		if (!_eventChannel.Opened.TryOpen(opener, target, message.Drops, BuildingOpenRequested))
+		{
+			return false;
+		}
+		BuildingEntityOpenedReceived?.Invoke(target);
+		return true;
 	}
 
-	public void SendBuildingEntityOpened(EntityPosition target)
+	public bool SendBuildingEntityOpened(EntityPosition target, IReadOnlyList<TrapDropEntryMsg> drops)
 	{
 		if (!_session.SessionActive || !target.IsBuildingAddress() || _generations.Stamp() is not { } generation)
 		{
-			return;
+			return false;
 		}
 
 		var msg = new BuildingEntityOpenedMsg { Target = KernelDomainWireMapper.ToWireEntityPosition(target), Generation = generation };
-		if (_session.Role == SessionRole.Host)
+		if (_session.Role == SessionRole.Guest)
 		{
-			if (_eventChannel.ReportOpenedEntity(target))
-			{
-				_session.Broadcast(NetMsg.BuildingEntityOpened, msg);
-			}
+			msg.Drops.AddRange(drops);
+			return _sender.TrySend(_session.HostSteamId, NetMsg.BuildingEntityOpened, msg);
 		}
-		else
+		if (!_eventChannel.Opened.TryOpen(_session.LocalSteamId, target, drops, null))
 		{
-			_sender.Send(_session.HostSteamId, NetMsg.BuildingEntityOpened, msg);
+			return false;
 		}
+		_session.Broadcast(NetMsg.BuildingEntityOpened, msg);
+		return true;
 	}
 
 	public void SendBuildingEntityDamaged(NetVector2 pos, float damage, bool playHitSound = true, bool playHitFlash = false, EntityPosition? target = null, float? health = null, SawContact contact = SawContact.None)

@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Items;
@@ -25,4 +26,15 @@ internal sealed class BuildingDeathDropOrigin : MonoBehaviour
 	/// support at the REPORT's cell.
 	/// </summary>
 	public Vector2Int? SupportCell;
+
+	internal TrapDropEntryMsg Capture(Item item, ulong id, bool fresh) => new()
+	{
+		ItemId = id,
+		Item = ItemStateCodec.CaptureItem(item, -1),
+		Position = new(SpawnPosition.x, SpawnPosition.y),
+		Velocity = new(item.rb.velocity.x, item.rb.velocity.y),
+		Rotation = item.transform.eulerAngles.z,
+		FreshItemDrop = fresh,
+		AngularVelocity = item.rb.angularVelocity,
+	};
 }

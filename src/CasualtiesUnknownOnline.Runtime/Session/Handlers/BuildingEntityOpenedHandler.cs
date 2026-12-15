@@ -15,14 +15,14 @@ public sealed class BuildingEntityOpenedHandler(ILogger<BuildingEntityOpenedHand
 
 	protected override void Handle(ulong sender, BuildingEntityOpenedMsg msg, IWorldSessionHandlerContext ctx)
 	{
-		if (!ctx.World.FireBuildingEntityOpenedReceived(msg))
+		if (!ctx.World.FireBuildingEntityOpenedReceived(sender, msg))
 		{
 			return;
 		}
 
 		if (ctx.Session.Role == SessionRole.Host)
 		{
-			ctx.Session.BroadcastExcept(sender, NetMsg.BuildingEntityOpened, msg);
+			ctx.Session.BroadcastExcept(sender, NetMsg.BuildingEntityOpened, new BuildingEntityOpenedMsg { Target = msg.Target, Generation = msg.Generation });
 		}
 
 		_log.LogInformation("Building {Prefab} opened by {Sender}.", msg.Target!.PrefabId, sender);

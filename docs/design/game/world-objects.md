@@ -19,6 +19,12 @@ way, `Openable.cs:12`).
   `lockpickprecision` scales the precision (`Openable.cs:24-30`). The native hand must complete the turn
   (`LockpingMinigame.cs:120-130`). A partial turn leaves the crate intact.
 
+The setter calls `BuildingEntity.CheckDamage` synchronously. Its random, guaranteed and unconditional
+drops have their final condition and motion when the setter returns, before the next `Item.Start`.
+
+`GeyserScript.Update` shakes the parent during a rumble, then picks a vertical offset from 0 to 9
+on each active frame. The native fluid array can end before the selected row at the top of the layer.
+
 The census of 1.0's prefabs (230 openables in five container prefabs — medcrate, dropcapsule, containercrate, foodbox,
 lifepodchest) means "openable" is a container property, not a door.
 

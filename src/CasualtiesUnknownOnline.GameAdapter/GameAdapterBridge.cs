@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Text;
@@ -5,6 +6,7 @@ using CasualtiesUnknownOnline.GameAdapter.Content;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameAdapter.Patches;
 using CasualtiesUnknownOnline.GameAdapter.World;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -99,8 +101,8 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 		domains.EnemySync.RecordLocalAttack(entity, damage); // a guest's local drop on a frozen enemy must not flash-revert on the next batch
 	}
 
-	public void OnBuildingEntityOpened(BuildingEntity entity) =>
-		domains.WorldEventSync.OnBuildingEntityOpened(entity);
+	public void OnBuildingEntityOpened(EntityPosition target, IReadOnlyList<Item> drops) =>
+		domains.WorldEventSync.OnBuildingEntityOpened(target, drops);
 
 	public void OnTrapTriggered(EntityEventKind kind, Vector2 position, byte extra) =>
 		domains.EntityEventSync.OnTrapTriggered(kind, position, extra);

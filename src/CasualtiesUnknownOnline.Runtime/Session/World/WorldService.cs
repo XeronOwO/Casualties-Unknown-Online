@@ -508,10 +508,6 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void SendBlockPlacedCorrection(ulong targetSteamId, int x, int y, ushort block) => _blockReports.SendBlockPlacedCorrection(targetSteamId, x, y, block);
 
-	// The guest report-recovery surface (the three channels of the W1/W2 family)
-	// lives in the WorldService.ReportRecovery partial — it is one cohesive block
-	// of adapter-facing pass-throughs, and this file is at the 600-line gate.
-
 	/// <summary>Host only: a guest's absolute partial-damage report arrived (with its world/layer stamp) — merge it through the native port and answer every reported cell authoritatively, unless it belongs to another generation.</summary>
 	public void HandleBlockDamageReport(ulong sender, IReadOnlyList<BlockDamageEntryMsg> entries, WorldGenerationMsg? generation) => _blockReports.HandleBlockDamageReport(sender, entries, generation);
 
@@ -523,9 +519,11 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public event Func<EntityPosition, bool>? BuildingEntityOpenedReceived { add => _messages.BuildingEntityOpenedReceived += value; remove => _messages.BuildingEntityOpenedReceived -= value; }
 
-	public bool FireBuildingEntityOpenedReceived(BuildingEntityOpenedMsg message) => _messages.FireBuildingEntityOpenedReceived(message);
+	public event Func<EntityPosition, IReadOnlyList<TrapDropEntryMsg>, bool>? BuildingOpenRequested { add => _messages.BuildingOpenRequested += value; remove => _messages.BuildingOpenRequested -= value; }
 
-	public void SendBuildingEntityOpened(EntityPosition target) => _messages.SendBuildingEntityOpened(target);
+	public bool FireBuildingEntityOpenedReceived(ulong opener, BuildingEntityOpenedMsg message) => _messages.FireBuildingEntityOpenedReceived(opener, message);
+
+	public bool SendBuildingEntityOpened(EntityPosition target, IReadOnlyList<TrapDropEntryMsg> drops) => _messages.SendBuildingEntityOpened(target, drops);
 
 	public void ReportBlockState(int x, int y, ushort block) => _messages.ReportBlockState(x, y, block);
 

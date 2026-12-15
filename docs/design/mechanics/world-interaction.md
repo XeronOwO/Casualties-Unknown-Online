@@ -66,7 +66,8 @@ snapshots retain that entry on a surviving block, including its position in the 
   `Random.Range(50f, 70f)` with a `0.5f`-per-second recharge, and `JumpPadScript.cs:35-44` sets the limb's vertical velocity to
   `65f` and pushes a rigid body with `AddForce(Vector2.up * 350f)`. `GeyserScript.cs:30-60` erupts on its own timer and writes
   its liquid into the fluid grid at `y + Random.Range(0, 10)`, which is why a geyser's product is world state rather than an
-  item spawn.
+  item spawn. Only the fluid authority writes the result. An offset outside the array produces
+  no cell change. Each client keeps the native activation, shake and random draw.
 - **One activation starts one cooldown.** On build `27388784` a coil and an electric crystal each
   wait 30 seconds before the next shock. The coil stops its particles, the crystal keeps its Tesla
   effect. Each live coil runs its native cooldown once per frame while rendered or near a remote
@@ -79,7 +80,9 @@ snapshots retain that entry on a surviving block, including its position in the 
   (default `1f`) beside its localisation flag, so a use distance is read from the object rather than assumed by the client.
 - **An open belongs to one container.** The opener completes the native interaction and rolls the drops.
   The host checks the run and layer and resolves the live openable by its creation key or original prefab
-  and placement. Its first open replaces prior damage. Guest replay suppresses a second drop roll and can
+  and placement. It checks the native drop table and commits the first open and all its new item IDs
+  together. That open replaces prior damage. A competing roll loses only its uncommitted IDs.
+  Guest replay suppresses a second drop roll and can
   wait for the matching building to start. A reconnect keeps both kinds of identity. Continue restores
   generated placements only, since runtime creations last for the session.
 - **A keypad's code is generated per pad, so it is world state.** `KeypadMinigame.GenerateCode()` picks

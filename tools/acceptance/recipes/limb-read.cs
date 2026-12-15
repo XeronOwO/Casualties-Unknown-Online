@@ -1,7 +1,7 @@
 // recipe: limb-read
 // args: source=s limb=n target=s
 // serves: medical-state-names-no-kind, cross-player-item-use-random-determinism, heal-cheat-command-state-reset
-// returns: ok, source, limb, skinHealth, bleedAmount, bandageSlowAmount (live only), pain, muscleHealth, shrapnel, hasShrapnel, splinted,
+// returns: ok, source, limb, skinHealth, bleedAmount, bandageSlowAmount, pain, muscleHealth, shrapnel, hasShrapnel, splinted,
 //          dislocated, dismembered, isHead, isVital, distanceToHeart, hasBody, components, error, detail
 //
 // Reads ONE limb through the surface a row names, so a run compares what each side actually holds
@@ -114,6 +114,7 @@
 		if (row == null) { return "{\"ok\":false,\"error\":\"no-such-limb\",\"detail\":\"limb " + limbIndex + " of " + data.Limbs.Count + "\"}"; }
 		skin = row.SkinHealth;
 		bleed = row.BleedAmount;
+		bandageSlowAmount = row.BandageSlowAmount;
 		pain = row.Pain;
 		muscle = row.MuscleHealth;
 		shrapnel = row.Shrapnel;

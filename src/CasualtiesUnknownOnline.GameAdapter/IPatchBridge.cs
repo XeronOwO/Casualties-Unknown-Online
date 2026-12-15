@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using UnityEngine;
@@ -112,7 +114,7 @@ internal interface IPatchBridge
 	void OnAttackAnim(string prefab, Vector2 direction, bool isRight, Vector2 position);
 
 	/// <summary>A lockable entity was opened (health = 0 write path — Openable/lockpick/keypad) — report it.</summary>
-	void OnBuildingEntityOpened(BuildingEntity entity);
+	void OnBuildingEntityOpened(EntityPosition target, IReadOnlyList<Item> drops);
 
 	/// <summary>
 	/// A trap/mechanism event fired (the trap's own trigger transition — the

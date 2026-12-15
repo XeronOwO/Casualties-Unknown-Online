@@ -172,24 +172,7 @@ public sealed class TrapStateRegistry(
 
 		if (drops is not null)
 		{
-			var actor = dropActor ?? _session.LocalSteamId;
-			foreach (var drop in drops)
-			{
-				commands.Add(new SpawnItemCommand(
-					_kernelAuthority.NextOperationId(),
-					new ActorId(actor),
-					_kernelAuthority.CurrentRunEpoch,
-					AuthorityKind.OwnerPredictedHostValidated,
-					new ItemIdentity(drop.ItemId, drop.Item.ItemId),
-					ItemLocation.World(drop.Position.X, drop.Position.Y),
-					0,
-					ItemKernelAuthority.ToKernelData(drop.Item),
-					drop.Velocity.X,
-					drop.Velocity.Y,
-					drop.Rotation,
-					drop.FreshItemDrop,
-					drop.AngularVelocity));
-			}
+			BuildingDropClaims.AddSpawns(_kernelAuthority, commands, dropActor ?? _session.LocalSteamId, drops);
 		}
 
 		if (commands.Count == 0)

@@ -54,6 +54,7 @@ internal static class EntityEventArchives
 		(EntityEventKind.FanBladesChanged, false), // monotonic two-blade state; its own batch ties one new blade to one scrap
 		(EntityEventKind.LaserDroneMounted, false), // layout only; live health has its own channel
 		(EntityEventKind.DrillPodRepaired, false), // dedicated atomic repair, not a generic consumption
+		(EntityEventKind.GroundGlassConsumed, true), // one consumption per runtime creation
 	];
 
 	/// <summary>

@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
@@ -57,6 +59,131 @@ public class RuntimeEntityGenerationIdentityTests
 
 	private static int PendingCreations(TestNode guest) =>
 		guest.Services.GetRequiredService<RuntimeEntityChannel>().PendingEntityReportCount;
+	private static IWorldControl World(TestNode node) => node.Services.GetRequiredService<IWorldControl>();
+
+	private static void EnterLayer(ItemSimWorld w)
+	{
+		foreach (var node in new[] { w.Host, w.G1, w.G2 })
+		{
+			WorldGenerationReports.CommitRun(node, layerIndex: 4);
+			node.Session.ReportSceneState(SceneStateType.InWorld, "Lab");
+		}
+		w.Driver.Tick(33);
+	}
+
+	private static EntityEventMsg Contact(EntitySpawnedMsg shard) => new()
+	{
+		Kind = EntityEventKind.GroundGlassConsumed,
+		Position = shard.Position,
+		CreationKey = RuntimeEntityKey.From(shard).ToKeyMsg(),
+		Generation = shard.Generation,
+	};
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void GlassContact_OnlyRetiresTheExactCreation_AndItsCheckpointRejectsLateSpawns(bool member)
+	{
+		using var w = ItemSimWorld.Create();
+		EnterLayer(w);
+		var host = World(w.Host);
+		var first = Creation("glassshards", -2.4f, 21.1f, w.Host.SteamId, 1);
+		var second = Creation("glassshards", -2.3f, 21.5f, w.Host.SteamId, 2);
+		host.SendEntitySpawned(first);
+		host.SendEntitySpawned(second);
+		w.Driver.Tick(33);
+		var source = member ? World(w.G1) : host;
+		var received = new List<RuntimeEntityKey>();
+		World(w.G2).EntityEventReceived += (_, message) => received.Add(RuntimeEntityKey.FromKeyMsg(message.CreationKey!));
+		Assert.True(source.SendEntityEvent(Contact(first)));
+		w.Driver.Tick(33);
+		host.FireEntityEventReceived(w.G1.SteamId, Contact(first));
+		w.Driver.Tick(33);
+		Assert.Equal(RuntimeEntityKey.From(first), Assert.Single(received));
+		var kernel = w.Host.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.Equal(RuntimeEntityKey.From(first).ToPosition(), Assert.Single(kernel.QueryWorldEntities()!.Consumptions).Position);
+		var registry = w.Host.Services.GetRequiredService<RuntimeEntityRegistry>();
+		Assert.Equal(RuntimeEntityKey.From(second), RuntimeEntityKey.From(Assert.Single(registry.Entries)));
+		var late = new List<EntitySpawnedMsg>();
+		host.EntitySpawnedReceived += (_, msg) => late.Add(msg);
+		host.FireEntitySpawnedReceived(w.G1.SteamId, first);
+		var projection = w.G2.Services.GetRequiredService<WorldEntityKernelProjection>();
+		IReadOnlyList<EntityEventMsg>? restored = null;
+		projection.TrapSnapshotProjected += rows => restored = rows;
+		Assert.True(w.G2.Services.GetRequiredService<ItemKernelAuthority>().Restore(kernel.CreateCheckpoint()).Success);
+		Assert.Equal(RuntimeEntityKey.From(first), RuntimeEntityKey.FromKeyMsg(Assert.Single(restored!).CreationKey!));
+		World(w.G2).EntitySpawnedReceived += (_, msg) => late.Add(msg);
+		World(w.G2).FireRuntimeEntitySnapshotReceived(w.Host.SteamId, new() { Generation = first.Generation, Entries = [first, second] });
+		Assert.Same(second, Assert.Single(late));
+	}
+
+	[Fact]
+	public void GlassContact_RejectsUnattributedOrStaleReportsAndOtherTargets()
+	{
+		using var w = ItemSimWorld.Create();
+		EnterLayer(w);
+		var host = World(w.Host);
+		var valid = Creation("glassshards", 6, 10, w.Host.SteamId, 1);
+		var other = Creation("keypad", 6, 10, w.Host.SteamId, 1);
+		host.SendEntitySpawned(valid);
+		host.SendEntitySpawned(other);
+		var unexpected = new List<EntityEventMsg>();
+		host.EntityEventReceived += (_, msg) => unexpected.Add(msg);
+		World(w.G1).EntityEventReceived += (_, msg) => unexpected.Add(msg);
+		World(w.G1).FireEntityEventReceived(w.G2.SteamId, Contact(valid));
+		host.FireEntityEventReceived(999, Contact(valid));
+		host.FireEntityEventReceived(w.G1.SteamId, Contact(other));
+		foreach (var change in new Action<EntityEventMsg>[]
+		{
+			msg => msg.Generation = null,
+			msg => msg.Generation = WorldGenerationReports.StampOf(w.Host, layerOverride: 3),
+			msg => msg.CreationKey = null,
+			msg => msg.CreationKey!.CreationSequence = 0,
+			msg => msg.CreationKey!.CreationSequence = 7,
+			msg => msg.CreationKey!.CreatorSteamId = w.G1.SteamId,
+			msg => msg.Position = new(6, 11),
+			msg => msg.ExactPlacement = true,
+			msg => msg.Drops.Add(new()),
+			msg => msg.Extra = 1,
+			msg => msg.RepairKitId = 1,
+		})
+		{
+			var msg = Contact(valid);
+			change(msg);
+			host.FireEntityEventReceived(w.G1.SteamId, msg);
+		}
+		Assert.Empty(unexpected);
+		Assert.Equal(2, w.Host.Services.GetRequiredService<RuntimeEntityRegistry>().Count);
+		Assert.False(host.ReportTrapEvent(EntityEventKind.GroundGlassConsumed, 6, 10, 0));
+		Assert.True(host.SendEntityEvent(Contact(valid)));
+	}
+
+	[Fact]
+	public void GlassContact_AnEchoOrSnapshotAfterTheLocalCollisionRepairsALostReportWithoutRespawning()
+	{
+		using var w = ItemSimWorld.Create();
+		EnterLayer(w);
+		InstallHostExecutor(w);
+		var guest = World(w.G1);
+		var shard = Creation("glassshards", 6, 10, w.G1.SteamId, 4);
+		var materialized = new List<EntitySpawnedMsg>();
+		guest.EntitySpawnedReceived += (_, msg) => materialized.Add(msg);
+		w.Driver.Network.SetFaults(w.Host.SteamId, w.G1.SteamId, new LinkFaults { Down = true });
+		guest.SendEntitySpawned(shard);
+		w.Driver.Tick(33);
+		Assert.Equal(1, PendingCreations(w.G1));
+		w.Driver.Network.ClearFaults(w.Host.SteamId, w.G1.SteamId);
+		w.Driver.Network.SetFaults(w.G1.SteamId, w.Host.SteamId, new LinkFaults { Down = true });
+		guest.SendEntityEvent(Contact(shard));
+		w.Driver.Tick(33);
+		Assert.Equal(0, PendingCreations(w.G1));
+		Assert.Equal(1, w.Host.Services.GetRequiredService<RuntimeEntityRegistry>().Count);
+		w.Driver.Network.ClearFaults(w.G1.SteamId, w.Host.SteamId);
+		World(w.Host).SendRuntimeEntitySnapshot(w.G1.SteamId);
+		w.Driver.Tick(33);
+		Assert.Empty(materialized);
+		Assert.Equal(0, w.Host.Services.GetRequiredService<RuntimeEntityRegistry>().Count);
+	}
 
 	private static List<RuntimeEntityKey> ListenForRejections(TestNode guest)
 	{

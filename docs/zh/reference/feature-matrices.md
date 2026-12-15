@@ -120,6 +120,7 @@ tools/entity-features.ps1 validate | list | get <entity> [feature] | set <entity
 | BarbedFence | 已覆盖 | `BarbedFenceHit` |
 | CoilScript | 已覆盖 | `CoilShocked` |
 | CactusScript | 已覆盖 | `CactusHit` 加一次静默的 `BuildingEntityDamaged` 转发 |
+| GroundGlass | 已覆盖 | `GroundGlassConsumed` 按创建标识移除踩中的那一片。只有踩到它的玩家会受伤或损耗鞋子耐久。 |
 | JumpPadScript | 已覆盖 | `JumpPadLaunched` |
 | StalactiteDropper | 已覆盖 | `StalactiteDropped` |
 | GeyserScript | 已覆盖 | `GeyserActivated`；液体类型走 `GeyserStateSnapshot` |

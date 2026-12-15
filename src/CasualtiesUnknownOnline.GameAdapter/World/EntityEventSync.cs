@@ -18,7 +18,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// sides, so the trap's transform position IS its identity (same pattern as
 /// the building-entity damage/open events).
 /// </summary>
-internal sealed class EntityEventSync(IWorldControl world, ISessionControl session, TrapEffectApplier applier, TrapVisualReplay replay, WorldEntityKernelProjection kernelProjection, TrapDropPendingState pendingDrops, TrapEventRelay relay, ItemApplication itemApplication, TrapDropBoundJudge dropBound, FanBladeSync fanBlades, DrillPodRepairSync drillPodRepair, ScrapEaterSync scrapEater, BatteryChargerSync chargers, ILogger<EntityEventSync> log)
+internal sealed class EntityEventSync(IWorldControl world, ISessionControl session, TrapEffectApplier applier, TrapVisualReplay replay, WorldEntityKernelProjection kernelProjection, TrapDropPendingState pendingDrops, TrapEventRelay relay, ItemApplication itemApplication, TrapDropBoundJudge dropBound, FanBladeSync fanBlades, DrillPodRepairSync drillPodRepair, ScrapEaterSync scrapEater, BatteryChargerSync chargers, EntitySpawnSync spawns, ILogger<EntityEventSync> log)
 {
 	private readonly IWorldControl _world = world;
 	private readonly ISessionControl _session = session;
@@ -192,6 +192,12 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 
 	private void OnRemoteEntityEvent(ulong sender, EntityEventMsg msg)
 	{
+		if (msg.Kind == EntityEventKind.GroundGlassConsumed)
+		{
+			spawns.RemoveGroundGlass(msg);
+			return;
+		}
+
 		if (msg.Kind == EntityEventKind.ScrapEaterProgress)
 		{
 			scrapEater.Receive(sender, msg);
@@ -289,6 +295,11 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 				consumed,
 				msg =>
 				{
+					if (msg.Kind == EntityEventKind.GroundGlassConsumed)
+					{
+						return spawns.RemoveGroundGlass(msg);
+					}
+
 					if (msg.Kind == EntityEventKind.ScrapEaterProgress)
 					{
 						return scrapEater.Restore(msg);

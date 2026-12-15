@@ -31,12 +31,7 @@ internal static class BuildingEntityLookup
 	{
 		if (RuntimeEntityCreation.TryRead(entity, out var key) && key.CreationSequence != 0)
 		{
-			return new EntityPosition(key.X, key.Y)
-			{
-				PrefabId = key.Id,
-				CreatorId = key.CreatorSteamId,
-				CreationSequence = key.CreationSequence,
-			};
+			return key.ToPosition();
 		}
 
 		if (!GeneratedBuildingMount.HasStablePlacement(entity))

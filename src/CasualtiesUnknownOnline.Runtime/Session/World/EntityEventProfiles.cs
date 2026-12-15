@@ -30,6 +30,7 @@ internal static class EntityEventProfiles
 		EntityEventKind.CrystalShySwapped,
 		EntityEventKind.CrystalEMPActivated,
 		EntityEventKind.CrystalMimicTriggered,
+		EntityEventKind.GroundGlassConsumed,
 	];
 
 	/// <summary>
@@ -51,8 +52,12 @@ internal static class EntityEventProfiles
 
 	internal static bool ValidConsumption(TrapConsumptionFact fact) => fact.Kind is > 0 and <= byte.MaxValue
 		&& IsOneShotConsumption((EntityEventKind)fact.Kind)
-		&& (fact.Kind != (int)EntityEventKind.BatteryInserted
-			|| (fact.Position.Placement is not null && fact.Position.IsExact() && fact.Extra <= 1));
+		&& ((EntityEventKind)fact.Kind switch
+		{
+			EntityEventKind.BatteryInserted => fact.Position.Placement is not null && fact.Position.IsExact() && fact.Extra <= 1,
+			EntityEventKind.GroundGlassConsumed => fact.Position.PrefabId == "glassshards" && fact.Position.IsExact() && fact.Extra == 0,
+			_ => true,
+		});
 
 	internal static EntityPosition? ReadExactAddress(EntityEventMsg row) => row.Position is { } position
 		? ReadExactAddress(row.Kind, position.X, position.Y, row.ExactPlacement, row.CreationKey) : null;

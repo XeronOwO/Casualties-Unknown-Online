@@ -355,7 +355,8 @@ public class RepositoryGateTests
 	[Fact]
 	public void EntityEventDispatch_AllKindsCoveredInEveryTable()
 	{
-		string[] dedicatedKinds = ["FanBladesChanged", "DrillPodRepaired", "ScrapEaterProgress"];
+		const string runtimeOnly = "GroundGlassConsumed";
+		string[] dedicatedKinds = ["FanBladesChanged", "DrillPodRepaired", "ScrapEaterProgress", runtimeOnly];
 		const string layoutOnlyKind = "LaserDroneMounted";
 		const string charger = "BatteryInserted";
 		const string dedicatedDispatch = "src/CasualtiesUnknownOnline.GameAdapter/World/EntityEventSync.cs";
@@ -398,7 +399,7 @@ public class RepositoryGateTests
 			foreach (var member in enumMembers)
 			{
 				var dedicated = dedicatedKinds.Contains(member, StringComparer.Ordinal);
-				var usesLayoutOnlyTable = (member == layoutOnlyKind || dedicated) && relative != dispatchFiles[0];
+				var usesLayoutOnlyTable = (member == layoutOnlyKind || dedicated) && (member == runtimeOnly || relative != dispatchFiles[0]);
 				var usesDedicatedChargeIntent = member == charger && relative == dispatchFiles[1];
 				if (!usesLayoutOnlyTable && !usesDedicatedChargeIntent && !referenced.Contains(member))
 				{

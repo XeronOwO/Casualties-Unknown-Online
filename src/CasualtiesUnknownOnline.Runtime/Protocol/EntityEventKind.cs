@@ -46,4 +46,5 @@ public enum EntityEventKind : byte
 	FanBladesChanged = 34, // Extra is the observed blade on a request and the complete broken-blade mask on a host commit.
 	LaserDroneMounted = 35, // Layout entry for a stock laser drone's original mount.
 	DrillPodRepaired = 36, // Paid repair of this ordinary pod; also identifies its layout entry.
+	GroundGlassConsumed = 37, // Only the runtime shard disappears. The stepping player owns the contact effects.
 }

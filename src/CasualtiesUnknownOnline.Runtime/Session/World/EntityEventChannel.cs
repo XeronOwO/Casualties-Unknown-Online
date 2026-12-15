@@ -17,7 +17,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// The runtime entity-CREATION channel (report/relay plus its E3 recovery) is
 /// its own responsibility in <see cref="RuntimeEntityChannel"/>.
 /// </summary>
-public sealed class EntityEventChannel(ISessionControl session, PacketSender sender, TrapConsumptionRegistry trapConsumption, TrapStateRegistry trapState, OpenedEntityRegistry openedEntities, BuildingEntityHealthRegistry buildingEntityHealth, TrapLayoutRegistry trapLayout)
+public sealed class EntityEventChannel(ISessionControl session, PacketSender sender, TrapConsumptionRegistry trapConsumption, TrapStateRegistry trapState, OpenedEntityRegistry openedEntities, BuildingEntityHealthRegistry buildingEntityHealth, TrapLayoutRegistry trapLayout, RuntimeEntityChannel creations)
 {
 	private readonly ISessionControl _session = session;
 	private readonly PacketSender _sender = sender;
@@ -32,7 +32,13 @@ public sealed class EntityEventChannel(ISessionControl session, PacketSender sen
 	/// <summary>An entity event arrived — the receiver applies it (host: to its own world; guest: replay).</summary>
 	public event Action<ulong, EntityEventMsg>? EntityEventReceived;
 
-	public void FireEntityEventReceived(ulong sender, EntityEventMsg msg) => EntityEventReceived?.Invoke(sender, msg);
+	public void FireEntityEventReceived(ulong sender, EntityEventMsg msg)
+	{
+		if (msg.Kind != EntityEventKind.GroundGlassConsumed || creations.TryConsumeGroundGlass(msg, sender))
+		{
+			EntityEventReceived?.Invoke(sender, msg);
+		}
+	}
 
 	/// <summary>
 	/// A guest reports a local trigger to the host. The host broadcasts its own
@@ -43,6 +49,11 @@ public sealed class EntityEventChannel(ISessionControl session, PacketSender sen
 		if (!_session.SessionActive)
 		{
 			return false;
+		}
+
+		if (msg.Kind == EntityEventKind.GroundGlassConsumed)
+		{
+			return buildingHealth is null && creations.TryConsumeGroundGlass(msg);
 		}
 
 		if (msg.Kind == EntityEventKind.BatteryInserted)

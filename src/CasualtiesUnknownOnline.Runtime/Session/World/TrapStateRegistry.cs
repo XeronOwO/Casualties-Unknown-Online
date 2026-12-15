@@ -74,7 +74,7 @@ public sealed class TrapStateRegistry(
 	/// </summary>
 	public bool ReportBatch(EntityEventKind kind, float x, float y, byte extra, float? buildingHealth = null, IReadOnlyList<BuildingEntityHealthEntryMsg>? additionalHealth = null, IReadOnlyList<TrapDropEntryMsg>? drops = null, ulong? dropActor = null, RuntimeEntityKeyMsg? creationKey = null, bool exactPlacement = false)
 	{
-		if (_session.Role != SessionRole.Host || kind is ScrapPayment.Kind or EntityEventKind.BatteryInserted)
+		if (_session.Role != SessionRole.Host || kind is ScrapPayment.Kind or EntityEventKind.BatteryInserted or EntityEventKind.GroundGlassConsumed)
 		{
 			return false;
 		}

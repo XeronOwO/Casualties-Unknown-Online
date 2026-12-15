@@ -61,6 +61,8 @@ public sealed class RuntimeEntityRegistry(ISessionControl session, PacketSender 
 
 	public int Cap => _cap;
 
+	internal bool HasCreation(RuntimeEntityKey key) => _entities.ContainsKey(key);
+
 	/// <summary>The table's TOTAL bound across the materializable entries and the animal acknowledgement keys — both ride the same snapshot.</summary>
 	private int TotalCount => _entities.Count + _acceptedAnimals.Count;
 

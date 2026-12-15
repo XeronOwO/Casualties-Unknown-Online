@@ -405,6 +405,7 @@ internal sealed class GameAdapterDomains
 		DrillPodRepair = new DrillPodRepairSync(world, session, trapState, itemKernel, ItemIds, FactTable, ItemApplication, loggerFactory.CreateLogger<DrillPodRepairSync>());
 		ScrapEater = new ScrapEaterSync(world, session, trapState, itemKernel, CarriedInventoryReporter, FactTable, ItemApplication, loggerFactory.CreateLogger<ScrapEaterSync>());
 		BatteryCharger = new BatteryChargerSync(world, session, itemKernel, new BatteryChargerAuthority(session, itemKernel, time, itemIds.AllocateId), FactTable, CarriedInventoryReporter, guestCommands);
+		EntitySpawnSync = new EntitySpawnSync(world, session, loggerFactory.CreateLogger<EntitySpawnSync>());
 		EntityEventSync = new EntityEventSync(world, session,
 			new TrapEffectApplier(loggerFactory.CreateLogger<TrapEffectApplier>()),
 			trapVisualReplay,
@@ -417,6 +418,7 @@ internal sealed class GameAdapterDomains
 			DrillPodRepair,
 			ScrapEater,
 			BatteryCharger,
+			EntitySpawnSync,
 			loggerFactory.CreateLogger<EntityEventSync>());
 		var restoredWorldFactSink = new GameRestoredWorldFactSink(
 			BlockBreakSync,
@@ -428,7 +430,6 @@ internal sealed class GameAdapterDomains
 		WorldEventSync = new WorldEventSync(session, world, BlockBreakSync, buildingEntities, RestoredWorldFactReplay, OperationTrace, worldEntityKernel, worldBackfill, loggerFactory.CreateLogger<WorldEventSync>(), enemies.Persistence);
 		DynamiteExplosionSync = new DynamiteExplosionSync(world, session, trapVisualReplay,
 			loggerFactory.CreateLogger<DynamiteExplosionSync>());
-		EntitySpawnSync = new EntitySpawnSync(world, session, loggerFactory.CreateLogger<EntitySpawnSync>());
 		LabGuardDoors = new LabGuardDoorSync(world, session, loggerFactory.CreateLogger<LabGuardDoorSync>());
 		WorldItemSimulation = new WorldItemSimulation(session, entities, ItemUseSync);
 		GeyserStateSync = new GeyserStateSync(world, session, loggerFactory.CreateLogger<GeyserStateSync>());

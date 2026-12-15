@@ -164,8 +164,17 @@ shared position before the slip and reject unheld coordinates on both send and r
 
 The census matched 1,901 buildings and no live shards. The `glassshards` prefab had
 `BuildingEntity` and `GroundGlass` but no `Item`. `WorldGeneration.DamageBlock` (build `27388784`,
-lines 877-963) creates only `woodscraps` on 11 and 24. Block 25 can drop `foliage` at condition
-0.5 to 1. Block 7 can spawn a building and cannot produce an inventory item.
+lines 877-963) sets the drop bounds. Block 25 can drop `foliage` at condition 0.5 to 1.
+Block 7 can spawn a building and cannot produce an inventory item.
+
+`retail-audit-20261215-pair-d` used `fdb7b350a` and the new ground-glass probe on two isolated
+IP clients running `27388784`. Four of five cases passed in 87.2 s. `medical-shrapnel` passed
+with 4/0 host/member warnings. The host slip left the guest at 94.765 skin and 11.366 pain.
+The same-frame guest slip reached the host at 95.309 skin and 13.314 pain. Each patient retained
+three pieces until extraction and finished at zero. `world-census`, `block-sync` and
+`block-reconcile` passed with 0/0 warnings. `ground-glass` failed with 0/0 warnings. The guest's
+prosthetic lost 10 skin and the contacted copy disappeared. After six seconds the host still had
+both same-cell copies and the contacted creation in its recovery table. No case logged an error.
 
 ## Three-client UI and restore
 

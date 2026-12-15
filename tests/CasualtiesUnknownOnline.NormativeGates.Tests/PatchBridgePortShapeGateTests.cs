@@ -275,6 +275,10 @@ public class PatchBridgePortShapeGateTests
 			"HandleFanBladeBreak",
 			"OnFanStarted",
 		]),
+		("IGroundGlassPatchPort", AdapterDir + "IGroundGlassPatchPort.cs", false,
+		[
+			"OnGroundGlassConsumed",
+		]),
 		("IScrapEaterPatchPort", AdapterDir + "IScrapEaterPatchPort.cs", false,
 		[
 			"HandleScrapPayment",
@@ -334,6 +338,7 @@ public class PatchBridgePortShapeGateTests
 		"Ending",
 		"EnemyCombat",
 		"FanBlades",
+		"GroundGlass",
 		"Fluid",
 		"Impl",
 		"ItemCategory",
@@ -390,6 +395,7 @@ public class PatchBridgePortShapeGateTests
 		"IRunEndingPatchPort",
 		"IWorldItemSimulationPatchPort",
 		"IFanBladePatchPort",
+		"IGroundGlassPatchPort",
 		"IScrapEaterPatchPort",
 		"IBatteryChargerPatchPort",
 		"ILaserDronePatchPort",

@@ -1179,6 +1179,7 @@ enum|EntityEventKind|CrystalTeleportTriggered=33
 enum|EntityEventKind|FanBladesChanged=34
 enum|EntityEventKind|LaserDroneMounted=35
 enum|EntityEventKind|DrillPodRepaired=36
+enum|EntityEventKind|GroundGlassConsumed=37
 enum|HandshakeDimension|Unknown=0
 enum|HandshakeDimension|Protocol=1
 enum|HandshakeDimension|GameBuild=2

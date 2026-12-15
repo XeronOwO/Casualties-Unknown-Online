@@ -249,6 +249,7 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 					? new NetVector2Msg(station.X, station.Y)
 					: new NetVector2Msg(consumption.Position.CenterX, consumption.Position.CenterY),
 				ExactPlacement = consumption.Position.Placement is not null,
+				CreationKey = CreationKey(consumption.Position),
 				ElapsedSeconds = (now - consumption.TriggeredAtMs) / 1000f,
 			});
 		}
@@ -270,10 +271,12 @@ public sealed class WorldEntityKernelProjection : IRestoredWorldEntitySource, IS
 					: new NetVector2Msg(trapState.Position.CenterX, trapState.Position.CenterY),
 				ExactPlacement = trapState.Position.Placement is not null,
 				ElapsedSeconds = (now - trapState.TransitionedAtMs) / 1000f,
-				CreationKey = trapState.Position.CreationSequence == 0 ? null : new RuntimeEntityKey(trapState.Position.PrefabId!,
-					trapState.Position.X, trapState.Position.Y, trapState.Position.CreatorId, trapState.Position.CreationSequence).ToKeyMsg(),
+				CreationKey = CreationKey(trapState.Position),
 			});
 		}
+
+		static RuntimeEntityKeyMsg? CreationKey(EntityPosition position) => position.CreationSequence == 0 ? null :
+			new RuntimeEntityKey(position.PrefabId!, position.X, position.Y, position.CreatorId, position.CreationSequence).ToKeyMsg();
 
 		return new RestoredWorldEntityFacts(
 			traps,

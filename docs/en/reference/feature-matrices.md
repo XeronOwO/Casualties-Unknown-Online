@@ -141,6 +141,7 @@ host applies, relays, and each receiver replays.
 | BarbedFence | covered | `BarbedFenceHit` |
 | CoilScript | covered | `CoilShocked` |
 | CactusScript | covered | `CactusHit` plus a silent `BuildingEntityDamaged` relay |
+| GroundGlass | covered | `GroundGlassConsumed` removes one shard by creation key. Only the player who stepped on it takes injury or footwear wear. |
 | JumpPadScript | covered | `JumpPadLaunched` |
 | StalactiteDropper | covered | `StalactiteDropped` |
 | GeyserScript | covered | `GeyserActivated`; the liquid type rides `GeyserStateSnapshot` |

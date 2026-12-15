@@ -1,4 +1,5 @@
 using System;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
@@ -20,6 +21,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// </summary>
 public readonly record struct RuntimeEntityKey(string Id, int X, int Y, ulong CreatorSteamId, uint CreationSequence)
 {
+	internal EntityPosition ToPosition() => new(X, Y) { PrefabId = Id, CreatorId = CreatorSteamId, CreationSequence = CreationSequence };
+
 	/// <summary>The key of a creation record (its own creation position and token).</summary>
 	internal static RuntimeEntityKey From(EntitySpawnedMsg msg) =>
 		new(msg.Id, (int)Math.Floor(msg.Position.X), (int)Math.Floor(msg.Position.Y), msg.CreatorSteamId, msg.CreationSequence);

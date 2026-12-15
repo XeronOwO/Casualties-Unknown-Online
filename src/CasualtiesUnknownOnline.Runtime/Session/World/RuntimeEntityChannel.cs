@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Time;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
@@ -38,7 +40,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// reporter through the existing rejection path so its pending re-report ends.
 /// </para>
 /// </summary>
-public sealed class RuntimeEntityChannel(ISessionControl session, PacketSender sender, RuntimeEntityRegistry runtimeEntities, ItemKernelAuthority kernelAuthority, ILogger<RuntimeEntityChannel> log) : IDisposable
+public sealed class RuntimeEntityChannel(ISessionControl session, PacketSender sender, RuntimeEntityRegistry runtimeEntities, ItemKernelAuthority kernelAuthority, ITimeSource time, ILogger<RuntimeEntityChannel> log) : IDisposable
 {
 	/// <summary>Fallback windows after which a still-unanswered creation is reported as stalled (once — the entry keeps retrying).</summary>
 	internal const int StallWarnAttempts = 10;
@@ -68,6 +70,7 @@ public sealed class RuntimeEntityChannel(ISessionControl session, PacketSender s
 	/// when the local copy dies.
 	/// </summary>
 	private readonly PendingEntityReportTable _pendingEntityReports = new();
+	private readonly HashSet<RuntimeEntityKey> _pendingGlass = [];
 
 	/// <summary>The guest re-report cadence for <see cref="_pendingEntityReports"/> (shared policy with the block table).</summary>
 	private readonly PendingReportFallback _entityReportFallback = new(session);
@@ -89,6 +92,76 @@ public sealed class RuntimeEntityChannel(ISessionControl session, PacketSender s
 
 	/// <summary>How many unacknowledged guest creations are waiting for the host's answer (the fallback pump's work check and the tests' seam).</summary>
 	internal int PendingEntityReportCount => _pendingEntityReports.Count;
+
+	internal bool TryConsumeGroundGlass(EntityEventMsg msg, ulong? reporter = null)
+	{
+		if (!_session.SessionActive || msg.Kind != EntityEventKind.GroundGlassConsumed
+			|| WorldReportGeneration.Relate(_generations.Current, msg.Generation) != WorldGenerationRelation.Current
+			|| msg.CreationKey is not { Id: "glassshards" } token || EntityEventProfiles.ReadExactAddress(msg) is not { } address
+			|| msg.Extra != 0 || msg.Drops is not { Count: 0 } || msg.ElapsedSeconds != 0 || msg.RepairKitId != 0
+			|| msg.ScrapItemId != 0 || msg.ScrapAmount != 0 || msg.BatteryItemId != 0 || msg.BatteryRevision != 0)
+		{
+			return false;
+		}
+
+		var key = RuntimeEntityKey.FromKeyMsg(token);
+		if (_session.Role == SessionRole.Host)
+		{
+			if (!_session.LocalInWorld || (reporter is { } peer && !_session.IsRemoteInWorld(peer))
+				|| !_runtimeEntities.HasCreation(key) || !kernelAuthority.TryRecordTrapConsumed(_session.LocalSteamId,
+					address, (int)msg.Kind, 0, time.NowMs, out _, out _))
+			{
+				return false;
+			}
+
+			_runtimeEntities.Remove(key);
+			_session.BroadcastExcept(reporter ?? _session.LocalSteamId, NetMsg.EntityEvent, msg);
+			return true;
+		}
+
+		if (_session.Role != SessionRole.Guest || (reporter is { } source ? source != _session.HostSteamId : !_session.LocalInWorld))
+		{
+			return false;
+		}
+
+		ReportRuntimeEntityDestroyed(key);
+		if (reporter.HasValue)
+		{
+			return true;
+		}
+
+		// The local collision may precede the echo of this guest's own creation.
+		_pendingGlass.Add(key);
+		return _sender.TrySend(_session.HostSteamId, NetMsg.EntityEvent, msg);
+	}
+
+	private bool GlassAlreadyGone(EntitySpawnedMsg msg)
+	{
+		if (msg.Id != "glassshards")
+		{
+			return false;
+		}
+		var key = RuntimeEntityKey.From(msg);
+		if (kernelAuthority.QueryWorldEntities()?.HasConsumption(key.ToPosition(), (int)EntityEventKind.GroundGlassConsumed) == true)
+		{
+			_pendingGlass.Remove(key);
+			return true;
+		}
+
+		if (!_pendingGlass.Contains(key))
+		{
+			return false;
+		}
+		// A creation still present in the host's absolute table also repairs a lost contact report.
+		TryConsumeGroundGlass(new EntityEventMsg
+		{
+			Kind = EntityEventKind.GroundGlassConsumed,
+			Position = new(key.X, key.Y),
+			CreationKey = key.ToKeyMsg(),
+			Generation = _generations.Stamp(),
+		});
+		return true;
+	}
 
 	public void FireEntitySpawnedReceived(ulong sender, EntitySpawnedMsg msg)
 	{
@@ -119,7 +192,10 @@ public sealed class RuntimeEntityChannel(ISessionControl session, PacketSender s
 				msg.Id, msg.Position.X, msg.Position.Y, _pendingEntityReports.Count);
 		}
 
-		EntitySpawnedReceived?.Invoke(sender, msg);
+		if (!GlassAlreadyGone(msg))
+		{
+			EntitySpawnedReceived?.Invoke(sender, msg);
+		}
 	}
 
 	/// <summary>
@@ -365,6 +441,10 @@ public sealed class RuntimeEntityChannel(ISessionControl session, PacketSender s
 			return;
 		}
 
+		if (key.Id == "glassshards")
+		{
+			_pendingGlass.Remove(key);
+		}
 		if (_pendingEntityReports.Remove(key))
 		{
 			if (_pendingEntityReports.Count == 0)
@@ -431,6 +511,7 @@ public sealed class RuntimeEntityChannel(ISessionControl session, PacketSender s
 	/// </summary>
 	public void ResetPendingEntityReports()
 	{
+		_pendingGlass.Clear();
 		if (_pendingEntityReports.Count > 0)
 		{
 			_log.LogInformation("[EntitySpawn] world baseline replaced — cleared {Count} pending creation report(s) from the previous world.",

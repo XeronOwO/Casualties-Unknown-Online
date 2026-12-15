@@ -1792,6 +1792,7 @@ internal static class CaseRegistry
 			// (seed-shrapnel count 0) until 2026-11-18, so its "remaining" was its own erase; it now reads
 			// through limb-read and the piece count is a fact.
 			new MedicalShrapnelCase(),
+			new GroundGlassCase(),
 			// The block-placement sound: the host places metal scrap through the game's own use path and the
 			// member's recorder must carry the scrapmetal clip. The audible half of the 2026-09-06 report had
 			// no device until 2026-11-19, so this is the row that reads it.

@@ -55,10 +55,7 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 	/// <summary>Received geyser creations awaiting their own copy's Start before the carried type is applied.</summary>
 	private readonly List<(RuntimeEntityKey Key, Vector2 Pos, byte Type, int AtFrame)> _applyQueue = [];
 
-	/// <summary>
-	/// The runtime copies this side materialized, including ones received from peers.
-	/// They stay live through the save cut and are cleaned up before the scene unloads.
-	/// </summary>
+	// Includes remote copies. Keep these until the scene unloads, including through the save cut.
 	private readonly RuntimeEntityIndex<BuildingEntity> _created = new();
 	private readonly Dictionary<RuntimeEntityKey, (ulong Sender, EntitySpawnedMsg Message)> _pendingRemoteSpawns = [];
 	private WorldReportGeneration? _pendingRemoteGeneration;
@@ -115,12 +112,51 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 		_pendingRemoteSpawns.Clear();
 	}
 
+	internal void OnGroundGlassConsumed(BuildingEntity entity)
+	{
+		if (!RuntimeEntityCreation.TryRead(entity, out var key) || key.Id != "glassshards"
+			|| !ReferenceEquals(_created.Find(key), entity) || !_created.Retire(key, entity))
+		{
+			return;
+		}
+
+		if (!_world.SendEntityEvent(new EntityEventMsg
+		{
+			Kind = EntityEventKind.GroundGlassConsumed,
+			Position = new(key.X, key.Y),
+			CreationKey = key.ToKeyMsg(),
+		}))
+		{
+			_log.LogWarning("[EntitySpawn] local glass contact at {Key} could not be published.", key);
+		}
+	}
+
+	internal bool RemoveGroundGlass(EntityEventMsg msg)
+	{
+		if (msg.CreationKey is not { Id: "glassshards" } token || EntityEventProfiles.ReadExactAddress(msg) is null)
+		{
+			return false;
+		}
+
+		var key = RuntimeEntityKey.FromKeyMsg(token);
+		_pendingRemoteSpawns.Remove(key);
+		_world.ReportRuntimeEntityDestroyed(key);
+		var entity = _created.Find(key);
+		if (entity == null) // Unity object, including a shard already absent at entry.
+		{
+			return true;
+		}
+		if (!entity.TryGetComponent<GroundGlass>(out _) || !_created.Retire(key, entity))
+		{
+			return false;
+		}
+		entity.gameObject.SetActive(false);
+		Object.Destroy(entity.gameObject);
+		return true;
+	}
+
 	/// <summary>
-	/// Create a runtime world-entity prefab on behalf of a mod and leave the
-	/// normal <see cref="BuildingEntity"/> Start report to replicate it to the
-	/// peers. Returns false (and destroys the created object when it is not a
-	/// BuildingEntity) so a mod can never create a local-only orphan through
-	/// this surface.
+	/// A mod spawn uses the same BuildingEntity.Start report as a native creation.
 	/// </summary>
 	internal bool TrySpawnFromMod(string prefabId, float x, float y, float rotation)
 	{
@@ -141,22 +177,11 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 	}
 
 	/// <summary>
-	/// Patch-bridge entry: a BuildingEntity's health reached the death
-	/// threshold (the single death funnel in BuildingEntity.CheckDamage). The world
-	/// domain drops the creation's accepted record (host) or unacknowledged
-	/// report (guest) so the runtime-entity backfill never re-materializes a
-	/// dead entity. Generated entities carry no marker — they never entered
-	/// either table, so this is a no-op for them.
+	/// BuildingEntity.CheckDamage removes the accepted record or pending report of a runtime copy.
 	/// </summary>
 	internal void OnRuntimeEntityDestroyed(BuildingEntity entity)
 	{
-		// The record key is the CREATION identity, and a BuildingEntity's
-		// Rigidbody2D becomes Dynamic while its chunk is visible
-		// (BuildingEntity.cs:54), so a runtime creation can drift before it
-		// dies. Report the stamped creation key, never transform.position —
-		// otherwise the record would never be dropped and the 60 s re-broadcast
-		// would resurrect the dead entity. The token half keeps the death of one
-		// of two same-cell siblings from dropping the other's record.
+		// A dynamic entity may cross cells before it dies. Its creation key also separates same-cell siblings.
 		if (RuntimeEntityCreation.TryRead(entity, out var key) && _created.Retire(key, entity))
 		{
 			_world.ReportRuntimeEntityDestroyed(key);
@@ -164,15 +189,7 @@ internal sealed class EntitySpawnSync(IWorldControl world, ISessionControl sessi
 	}
 
 	/// <summary>
-	/// The host rejected a creation this side reported (decision 161) — nobody
-	/// keeps an entity the host cannot own. The local copy is located by its
-	/// STAMPED creation key (never by position: the round trip takes time and the
-	/// copy may have moved, been pushed or been used), then handed to the same
-	/// death funnel every other remote death uses — the remote-death marker plus a
-	/// health below the death threshold, so the game's own
-	/// <c>BuildingEntity.CheckDamage</c> removes it WITHOUT rolling a second drop set
-	/// (a rejected creation has no side that owns its drops). The creation record
-	/// is dropped in the same step, so no snapshot or re-report can resurrect it.
+	/// A rejected creation (decision 161) goes through remote death so it cannot roll loot.
 	/// </summary>
 	internal void OnRuntimeEntityRejected(RuntimeEntityKey key, RuntimeEntityRejectReason reason)
 	{

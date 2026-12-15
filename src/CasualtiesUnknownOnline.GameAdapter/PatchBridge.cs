@@ -38,6 +38,7 @@ internal static class PatchBridge
 	public static IWorldItemSimulationPatchPort? WorldItemSimulation => _ports as IWorldItemSimulationPatchPort;
 
 	public static IFanBladePatchPort? FanBlades => _ports as IFanBladePatchPort;
+	public static IGroundGlassPatchPort? GroundGlass => _ports as IGroundGlassPatchPort;
 
 	public static IScrapEaterPatchPort? ScrapEater => _ports as IScrapEaterPatchPort;
 

@@ -48,7 +48,7 @@ public sealed class EntityEventMsg
 	[ProtoMember(5)]
 	public List<TrapDropEntryMsg> Drops { get; set; } = [];
 
-	/// <summary>The stable creation key for a runtime fan.</summary>
+	/// <summary>The original identity of a runtime entity, even after it moves.</summary>
 	[ProtoMember(6)]
 	public RuntimeEntityKeyMsg? CreationKey { get; set; }
 

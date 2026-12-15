@@ -22,7 +22,8 @@ public sealed class TrapConsumptionRegistry(
 	/// <summary>Host only: record a one-shot consumption by committing a kernel command.</summary>
 	public void Report(EntityEventKind kind, float x, float y, byte extra)
 	{
-		if (_session.Role != SessionRole.Host || !EntityEventProfiles.IsOneShotConsumption(kind) || kind == EntityEventKind.BatteryInserted)
+		if (_session.Role != SessionRole.Host || !EntityEventProfiles.IsOneShotConsumption(kind)
+			|| kind is EntityEventKind.BatteryInserted or EntityEventKind.GroundGlassConsumed)
 		{
 			return;
 		}

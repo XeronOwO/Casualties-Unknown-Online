@@ -5,6 +5,7 @@
 "BarbedFence","trap","trigger","hitSprite","no","yes","no","hitSprite/fence sound","covered","BarbedFenceHit"
 "CoilScript","trap","collide","cooldown","no","yes","no","zap sound/light/shake","covered","CoilShocked"
 "CactusScript","trap","collide","health","no","yes","no","gore sound + self-damage health","covered","CactusHit + BuildingEntityDamaged silent"
+"GroundGlass","trap","collide","runtime creation key","yes","yes","yes","remove the exact shard without contact effects","covered","GroundGlassConsumed + runtime creation registry"
 "JumpPadScript","trap","collide","cooldown","no","no","no","light blink/jumppad sound","covered","JumpPadLaunched"
 "StalactiteDropper","trap","trigger/detect","dropped","yes","yes","no","fall/DamagingCrate","covered","StalactiteDropped"
 "GeyserScript","trap","trigger","rumbleTime/liquidType","no","no","yes","rumble/liquid eruption","covered","GeyserActivated"

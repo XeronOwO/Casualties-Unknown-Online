@@ -11,7 +11,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.WorldGen;
 internal static class GeneratedElders
 {
 	private static readonly ConditionalWeakTable<BuildingEntity, NetVector2Msg> Origins = [];
-	private static readonly List<(BuildingEntity Entity, Rigidbody2D Body)> Held = [];
+	private static readonly List<(BuildingEntity Entity, Rigidbody2D Body, bool Simulated)> Held = [];
 
 	internal static void Placed(Object instance)
 	{
@@ -25,8 +25,10 @@ internal static class GeneratedElders
 		if (PatchBridge.Impl is { IsSessionActive: true } && root.TryGetComponent<Rigidbody2D>(out var body) && body.bodyType == RigidbodyType2D.Dynamic)
 		{
 			// Native SpiderHandler skips both movement and target selection for static bodies.
+			// A static collider can still receive OnCollisionStay2D from a moving neighbour.
+			Held.Add((entity, body, body.simulated));
+			body.simulated = false;
 			body.bodyType = RigidbodyType2D.Static;
-			Held.Add((entity, body));
 		}
 	}
 
@@ -34,7 +36,7 @@ internal static class GeneratedElders
 
 	internal static void Release(bool guest)
 	{
-		foreach (var (entity, body) in Held)
+		foreach (var (entity, body, simulated) in Held)
 		{
 			if (body == null || entity == null)
 			{
@@ -49,6 +51,7 @@ internal static class GeneratedElders
 			{
 				body.bodyType = RigidbodyType2D.Dynamic;
 			}
+			body.simulated = simulated;
 		}
 		Held.Clear();
 	}

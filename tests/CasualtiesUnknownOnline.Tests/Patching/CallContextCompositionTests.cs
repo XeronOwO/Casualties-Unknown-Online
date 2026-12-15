@@ -182,6 +182,30 @@ public class CallContextCompositionTests
 		Assert.False(Replayed(isReplayed));
 	}
 
+	[Fact]
+	public void NestedDamageScopes_RetainTheOriginalCellOnlyWhileInnermost()
+	{
+		const BindingFlags flags = BindingFlags.Static | BindingFlags.NonPublic;
+		var enter = CallContext.GetMethod("EnterBlockDamage", flags)!;
+		var property = CallContext.GetProperty("BlockDamageCell", flags)!;
+		var cell = GameAssemblyHost.ResolveType("UnityEngine.Vector2Int")!;
+		var first = Activator.CreateInstance(cell, 0, 0);
+		var second = Activator.CreateInstance(cell, 7, 8);
+		using ((IDisposable)enter.Invoke(null, [first])!)
+		{
+			using ((IDisposable)enter.Invoke(null, [second])!)
+			{
+				Assert.Equal(second, property.GetValue(null));
+			}
+			using (EnterScope("DamageBlockOrigin"))
+			{
+				Assert.Null(property.GetValue(null));
+			}
+			Assert.Equal(first, property.GetValue(null));
+		}
+		Assert.Null(property.GetValue(null));
+	}
+
 	/// <summary>
 	/// The building-death scope's payload: the cell the dying building stood on, which is what pairs
 	/// its drops with a break. A drop carries no identity of its own and the host judges a report's

@@ -14,4 +14,5 @@ namespace CasualtiesUnknownOnline.GameAdapter.Items;
 internal sealed class DropOrigin : MonoBehaviour
 {
 	public Vector2 SpawnPosition;
+	public Vector2Int Cell;
 }

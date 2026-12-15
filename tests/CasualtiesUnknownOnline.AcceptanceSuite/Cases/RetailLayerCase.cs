@@ -31,13 +31,15 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 			}
 			await DescendAsync(depth);
 			var arrived = await ObserveAsync("arrival", depth);
-			var ground = await GroundAsync("arrival ground");
+			await GroundAsync("arrival ground");
 			await ProbeAsync("arm", token);
 			context.Note(await SaveContinueCycle.ContinueWithMemberAtMenuAsync(context, token));
 			context.Note(await context.Session.EnsureMemberAsync(token));
 			var restored = await ObserveAsync("restored", depth);
-			var current = await GroundAsync("restored ground");
-			Check(ground == current, "ground changed during Continue");
+			await GroundAsync("restored ground");
+			var saved = restored[0].GetProperty("savedItems").GetString();
+			Check(!string.IsNullOrEmpty(saved) && !saved.StartsWith("0/", StringComparison.Ordinal)
+				&& saved == restored[0].GetProperty("restoredItems").GetString(), "ground identities changed during Continue");
 			Compare(arrived[0], restored[0], "Continue");
 			Require(differences.Count == 0, string.Join(", ", differences));
 		}
@@ -96,6 +98,7 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 				Check(pair.All(s => Number(s, "elders") == Number(s, "expected") && Number(s, "expected") == 4), step + " Desolate elder population");
 				Check(pair.All(s => Number(s, "retained") == 4 && Number(s, "elderStarts") == 4), step + " original elder instances");
 				Check(Number(pair[0], "dynamicBodies") == 4 && Number(pair[1], "dynamicBodies") == 0, step + " elder simulation ownership");
+				Check(pair.All(s => Number(s, "generationDamage") == 0), step + " damage before generation completed");
 			}
 			if (target == 7)
 			{
@@ -105,7 +108,7 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 			return pair;
 		}
 
-		async Task<string> GroundAsync(string step)
+		async Task GroundAsync(string step)
 		{
 			var watch = Stopwatch.StartNew();
 			using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(350));
@@ -119,7 +122,7 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 				{
 					context.Read("host " + step, pair[0]);
 					context.Read("guest " + step, pair[1]);
-					return pair[0]!.Value.GetProperty("fingerprint").GetString()!;
+					return;
 				}
 			} while (watch.Elapsed < TimeSpan.FromSeconds(15) && await timer.WaitForNextTickAsync(token));
 			throw new AssertionException($"{step} did not settle {pair[0]} {pair[1]}");

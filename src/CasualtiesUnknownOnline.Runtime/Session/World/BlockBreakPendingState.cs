@@ -15,34 +15,33 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// </summary>
 internal sealed class BlockBreakPendingState
 {
-	/// <summary>The lifecycle of one break report.</summary>
-	internal enum Phase
+	internal sealed record Break(int CellX, int CellY, float Dmg, bool MetalBonus, long Op, int Frame)
 	{
-		/// <summary>No break report in flight.</summary>
-		Idle,
-
-		/// <summary>A block broke locally; the report waits one frame for the drops' Item.Start to fold in.</summary>
-		Broken,
+		internal List<BlockDropEntryMsg> Drops { get; } = [];
+		internal List<TrapDropEntryMsg> BuildingDrops { get; } = [];
 	}
 
-	private (int CellX, int CellY, float Dmg, bool MetalBonus, int Frame, long Op, List<BlockDropEntryMsg> Drops, List<TrapDropEntryMsg> BuildingDrops)? _pending;
+	private readonly Queue<Break> _pending = new();
+	private readonly Dictionary<(int X, int Y), Break> _byCell = [];
 
-	internal Phase Current => _pending is null ? Phase.Idle : Phase.Broken;
+	internal int Count => _pending.Count;
 
-	/// <summary>Idle → Broken: the block broke locally — hold the report until the drops are collected. The CELL is the key the report itself carries (protocol 32), resolved here while the world still exists; the op id links the pending state to its operation trace, and MetalBonus preserves the source's metallic-block multiplier.</summary>
-	internal void EnterBreak(int cellX, int cellY, float dmg, bool metalBonus, long op, int currentFrame) =>
-		_pending = (cellX, cellY, dmg, metalBonus, currentFrame, op, [], []);
-
-	/// <summary>Broken → stays Broken: one drop's Item.Start ran — fold it in. False when no break is pending (the drop then falls back to a standalone spawn report).</summary>
-	internal bool TryAddDrop(BlockDropEntryMsg drop)
+	internal void EnterBreak(int cellX, int cellY, float dmg, bool metalBonus, long op, int currentFrame)
 	{
-		if (_pending is not { } pending)
+		var report = new Break(cellX, cellY, dmg, metalBonus, op, currentFrame);
+		_pending.Enqueue(report);
+		_byCell[(cellX, cellY)] = report;
+	}
+
+	/// <summary>Use the cell from DamageBlock, even if the item has moved before Start.</summary>
+	internal bool TryAddDrop(BlockDropEntryMsg drop, int cellX, int cellY)
+	{
+		if (!_byCell.TryGetValue((cellX, cellY), out var pending))
 		{
 			return false;
 		}
 
 		pending.Drops.Add(drop);
-		_pending = pending;
 		return true;
 	}
 
@@ -57,52 +56,54 @@ internal sealed class BlockBreakPendingState
 	/// the drop then falls back to a standalone spawn report.</summary>
 	internal bool TryAddBuildingDrop(TrapDropEntryMsg drop, int supportCellX, int supportCellY)
 	{
-		if (_pending is not { } pending || pending.CellX != supportCellX || pending.CellY != supportCellY)
+		if (!_byCell.TryGetValue((supportCellX, supportCellY), out var pending))
 		{
 			return false;
 		}
 
 		pending.BuildingDrops.Add(drop);
-		_pending = pending;
 		return true;
 	}
 
 	/// <summary>
-	/// Broken → Idle (frame-end flush) or stays Broken. A same-frame flush is
+	/// Reports leave in native break order. A same-frame flush is
 	/// refused: the drops' Item.Start only runs the frame AFTER the break —
 	/// flushing early would send the break with half its drops (the rest would
 	/// then report as standalone spawns and split the verdict).
 	/// </summary>
-	internal bool TryFlush(int currentFrame, out (int CellX, int CellY, float Dmg, bool MetalBonus, long Op, List<BlockDropEntryMsg> Drops, List<TrapDropEntryMsg> BuildingDrops) flushed)
+	internal bool TryFlush(int currentFrame, out Break flushed)
 	{
-		if (_pending is not { } pending)
+		if (_pending.Count == 0 || currentFrame <= _pending.Peek().Frame)
 		{
-			flushed = default;
+			flushed = null!;
 			return false;
 		}
 
-		if (currentFrame <= pending.Frame)
-		{
-			flushed = default;
-			return false;
-		}
-
-		_pending = null;
-		flushed = (pending.CellX, pending.CellY, pending.Dmg, pending.MetalBonus, pending.Op, pending.Drops, pending.BuildingDrops);
+		flushed = RemoveFirst();
 		return true;
 	}
 
-	/// <summary>Broken → Idle: the world was left (scene switch / session end) — the broken block's drops are gone with it. Returns the op id so the trace stays balanced.</summary>
+	/// <summary>Return each cancelled operation to the trace on exit or descent.</summary>
 	internal bool TryReset(out long op)
 	{
-		if (_pending is not { } pending)
+		if (_pending.Count == 0)
 		{
 			op = 0;
 			return false;
 		}
 
-		op = pending.Op;
-		_pending = null;
+		op = RemoveFirst().Op;
 		return true;
+	}
+
+	private Break RemoveFirst()
+	{
+		var report = _pending.Dequeue();
+		var cell = (report.CellX, report.CellY);
+		if (ReferenceEquals(_byCell[cell], report))
+		{
+			_byCell.Remove(cell);
+		}
+		return report;
 	}
 }

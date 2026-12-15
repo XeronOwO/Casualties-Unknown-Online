@@ -364,7 +364,7 @@ internal sealed class ItemWorldSync(
 				Rotation = item.transform.eulerAngles.z,
 				FreshItemDrop = fresh,
 				AngularVelocity = item.rb.angularVelocity,
-			}))
+			}, dropOrigin.Cell.x, dropOrigin.Cell.y))
 			{
 				_trace.End(op, itemId, "OnItemInstantiated", "Committed", "DropCaptured");
 				return;

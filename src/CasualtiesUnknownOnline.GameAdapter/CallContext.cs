@@ -211,10 +211,8 @@ internal static class CallContext
 	private static readonly Origin[] Stack = new Origin[MaxDepth];
 
 	/// <summary>
-	/// The cell a <see cref="Origin.BuildingDeathDrop"/> scope was entered with, held at the same
-	/// index as its origin — null when the dying building does not depend on its ground (that death
-	/// is nobody's break). Only <see cref="EnterBuildingDeathDrop"/> writes here, so a slot whose
-	/// origin is not that one is never read.
+	/// Each block roll or building death publishes its own cell at the same depth as its origin.
+	/// A free-standing building has no support cell.
 	/// </summary>
 	private static readonly Vector2Int?[] Cells = new Vector2Int?[MaxDepth];
 	private static int _depth;
@@ -305,6 +303,7 @@ internal static class CallContext
 			return NoScope.Instance;
 		}
 
+		Cells[_depth] = null;
 		Stack[_depth++] = origin;
 		return new Scope(_epoch);
 	}
@@ -318,13 +317,19 @@ internal static class CallContext
 	/// the breaker would destroy an item it really rolled. Published on the scope rather than in a
 	/// static beside it so the frame-boundary release (<see cref="EndFrame"/>) covers it too.
 	/// </summary>
-	internal static IDisposable EnterBuildingDeathDrop(Vector2Int? supportCell)
+	internal static IDisposable EnterBuildingDeathDrop(Vector2Int? supportCell) => EnterCell(Origin.BuildingDeathDrop, supportCell);
+
+	internal static IDisposable EnterBlockDamage(Vector2Int cell) => EnterCell(Origin.DamageBlockOrigin, cell);
+
+	internal static Vector2Int? BlockDamageCell => Current == Origin.DamageBlockOrigin ? Cells[_depth - 1] : null;
+
+	private static IDisposable EnterCell(Origin origin, Vector2Int? cell)
 	{
 		var enclosingDepth = _depth;
-		var scope = Enter(Origin.BuildingDeathDrop);
+		var scope = Enter(origin);
 		if (_depth == enclosingDepth + 1) // the scope was accepted: a depth-bound refusal pushes nothing, so that slot still belongs to the enclosing scope
 		{
-			Cells[_depth - 1] = supportCell;
+			Cells[_depth - 1] = cell;
 		}
 
 		return scope;

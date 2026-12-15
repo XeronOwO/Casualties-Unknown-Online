@@ -60,6 +60,27 @@ comparison establish prefab contents, live ownership or asset-only changes.
   food handoff. Check spent ingredients and ownership for the closed stone fruit recipe, combined
   tweezers, belt storage, material pouch exclusions and rope/canvas ageing across a save.
 
+### Deep layer controls
+
+`retail-audit-20261215-pair-q` and `-r` ran over IP on retail `27388784` with `0b214791a`
+and `54b4025ef` respectively. Both clients finished each tested layer once. Both excluded Foggy
+on entry and lost the native 10-point armor bonus at the first observed tick at or after five seconds.
+Layer 3 had 388 and 395 ordinary stalactites, all below the native limit. Layer 6 matched on both
+clients and after Continue with 158 and 156 ice stalactites and 881 and 867 ground items. Layer 8
+matched with 2,093 and 1,831 shatterable entities, 892 and 743 crystal effects and 269 and 283
+ground items. These runs measured placement and effects, leaving live crystal breaks open.
+
+On layer 5 Desolate, both clients placed four elders. In `-q` the member remade three on entry and
+all four on Continue. The host reused 201 of 205 bodies on restore. In `-r` both clients retained all
+four elders through entry and rejoin, only the host simulated them, and it reused all 216 bodies.
+The initial terrain still diverged after placement. Three guest block hits arrived during generation.
+The save and restore each held 676 item rows. A later foliage drop entered break operation 348,
+then 351, 353 and 355 replaced it before flush. Only 355 closed, leaving one host object without a row.
+Host/member warnings for layers 5, 6 and 8 were 5/2, 521/514 and 11/3 in `-q`, then 29/3,
+529/516 and 11/3 in `-r`, with zero in-case errors. Each layer 6 run included 512 Unity sprite
+tiling warnings per client. `-q` also reproduced a member reporting a replayed mine press despite
+the old case passing. Its crate reader treated the census array as an absent count.
+
 ### Native presentation and data
 
 - [ ] Check native crafting container names and swatches, pinned duplicates, rippable examples and

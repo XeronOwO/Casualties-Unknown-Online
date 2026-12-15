@@ -49,13 +49,13 @@ internal static class WorldGenerationDamageBlockPatch
 			__instance.GetBlock(pos),
 			__instance.GetBlockDamage(pos)?.damage ?? 0f,
 			isLocalAction,
-			CallContext.Enter(CallContext.Origin.DamageBlockOrigin));
+			CallContext.EnterBlockDamage(pos));
 		return true;
 	}
 
 	private static void Postfix(DamageBlockState? __state, float dmg, bool bonusMetal, bool ignoreLoot)
 	{
-		if (__state is null || !__state.IsLocalAction)
+		if (__state is null || !__state.IsLocalAction || __state.OriginalBlock == 0)
 		{
 			return; // a remote apply: the peers already have this damage, and the local-report hook stays silent
 		}

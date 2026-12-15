@@ -222,7 +222,7 @@ internal sealed class SaveCutSeam(
 	/// </summary>
 	private IReadOnlyList<WorldTransientCount> LiveTransients() =>
 	[
-		new(WorldTransientPolicy.BlockBreakPendingKey, _breakPending.Current == BlockBreakPendingState.Phase.Idle ? 0 : 1),
+		new(WorldTransientPolicy.BlockBreakPendingKey, _breakPending.Count),
 		new(WorldTransientPolicy.TrapDropHoldKey, _trapDrops.Count),
 		new(WorldTransientPolicy.DropFlushKey, _itemDrops.HasReportOwed ? 1 : 0),
 	];

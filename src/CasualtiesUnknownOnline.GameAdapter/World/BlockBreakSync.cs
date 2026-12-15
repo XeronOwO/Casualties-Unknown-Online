@@ -203,11 +203,14 @@ internal sealed class BlockBreakSync(
 	/// </summary>
 	internal void FlushPendingBlockBreak()
 	{
-		if (!_breakState.TryFlush(Time.frameCount, out var flushed))
+		while (_breakState.TryFlush(Time.frameCount, out var flushed))
 		{
-			return;
+			PublishBreak(flushed);
 		}
+	}
 
+	private void PublishBreak(BlockBreakPendingState.Break flushed)
+	{
 		var hasDrops = flushed.Drops.Count > 0 || flushed.BuildingDrops.Count > 0;
 		var world = WorldGeneration.world;
 		if (_session.Role != SessionRole.Guest)
@@ -256,7 +259,7 @@ internal sealed class BlockBreakSync(
 			_deferredReports.Clear();
 		}
 
-		if (_breakState.TryReset(out var op))
+		while (_breakState.TryReset(out var op))
 		{
 			_trace.End(op, 0, "ResetPending", "Cancelled", "WorldLeft");
 		}

@@ -41,7 +41,7 @@ public class BlockBreakPendingStateTests
 
 		state.EnterBreak(5, -3, 40f, true, Op, BreakFrame);
 
-		Assert.Equal(BlockBreakPendingState.Phase.Broken, state.Current);
+		Assert.Equal(1, state.Count);
 	}
 
 	[Fact]
@@ -52,7 +52,7 @@ public class BlockBreakPendingStateTests
 
 		// The drops' Item.Start runs NEXT frame — flushing now sends half the drops.
 		Assert.False(state.TryFlush(BreakFrame, out _));
-		Assert.True(state.Current == BlockBreakPendingState.Phase.Broken, "the break is still pending");
+		Assert.Equal(1, state.Count);
 	}
 
 	[Fact]
@@ -60,8 +60,8 @@ public class BlockBreakPendingStateTests
 	{
 		var state = new BlockBreakPendingState();
 		state.EnterBreak(5, -3, 40f, true, Op, BreakFrame);
-		Assert.True(state.TryAddDrop(Drop(1)));
-		Assert.True(state.TryAddDrop(Drop(2)));
+		Assert.True(state.TryAddDrop(Drop(1), 5, -3));
+		Assert.True(state.TryAddDrop(Drop(2), 5, -3));
 
 		Assert.True(state.TryFlush(BreakFrame + 1, out var flushed));
 		Assert.Equal(5, flushed.CellX);
@@ -70,7 +70,7 @@ public class BlockBreakPendingStateTests
 		Assert.True(flushed.MetalBonus, "the bonus-metal flag must survive the pending hold");
 		Assert.Equal(Op, flushed.Op);
 		Assert.Equal(2, flushed.Drops.Count);
-		Assert.Equal(BlockBreakPendingState.Phase.Idle, state.Current);
+		Assert.Equal(0, state.Count);
 	}
 
 	[Fact]
@@ -97,7 +97,7 @@ public class BlockBreakPendingStateTests
 		var state = new BlockBreakPendingState();
 
 		// The drop falls back to a standalone spawn report.
-		Assert.False(state.TryAddDrop(Drop(1)));
+		Assert.False(state.TryAddDrop(Drop(1), 5, -3));
 	}
 
 	[Fact]
@@ -106,8 +106,8 @@ public class BlockBreakPendingStateTests
 		var state = new BlockBreakPendingState();
 		state.EnterBreak(5, -3, 40f, true, Op, BreakFrame);
 
-		Assert.True(state.TryAddDrop(Drop(1)));
-		Assert.True(state.TryAddDrop(Drop(2)));
+		Assert.True(state.TryAddDrop(Drop(1), 5, -3));
+		Assert.True(state.TryAddDrop(Drop(2), 5, -3));
 
 		state.TryFlush(BreakFrame + 1, out var flushed);
 		Assert.Equal(2, flushed.Drops.Count);
@@ -177,7 +177,7 @@ public class BlockBreakPendingStateTests
 
 		Assert.True(state.TryReset(out var resetOp));
 		Assert.Equal(Op, resetOp);
-		Assert.Equal(BlockBreakPendingState.Phase.Idle, state.Current);
+		Assert.Equal(0, state.Count);
 	}
 
 	[Fact]
@@ -189,17 +189,65 @@ public class BlockBreakPendingStateTests
 	}
 
 	[Fact]
-	public void EnterBreak_OverwritesPreviousPending()
+	public void ConsecutiveFrames_PublishOnlyMatureReportsWithTheirOwnDrops()
 	{
 		var state = new BlockBreakPendingState();
 		state.EnterBreak(1, 1, 10f, false, 11, BreakFrame);
+		Assert.True(state.TryAddBuildingDrop(BuildingDrop(7), 1, 1));
 		state.EnterBreak(2, 2, 20f, true, Op, BreakFrame + 1);
+		Assert.True(state.TryAddDrop(Drop(8), 1, 1));
+		Assert.True(state.TryAddDrop(Drop(9), 2, 2));
+		Assert.False(state.TryAddDrop(Drop(10), 1, 2));
+		Assert.Equal(2, state.Count);
+		Assert.True(state.TryFlush(BreakFrame + 1, out var first));
+		Assert.Equal(11, first.Op);
+		Assert.Equal(7ul, Assert.Single(first.BuildingDrops).ItemId);
+		Assert.Equal(8ul, Assert.Single(first.Drops).ItemId);
+		Assert.False(state.TryFlush(BreakFrame + 1, out _));
 
-		state.TryFlush(BreakFrame + 2, out var flushed);
+		Assert.True(state.TryFlush(BreakFrame + 2, out var flushed));
 		Assert.Equal(2, flushed.CellX);
 		Assert.Equal(20f, flushed.Dmg);
-		Assert.True(flushed.MetalBonus, "the overwrite carries its own bonus flag");
+		Assert.True(flushed.MetalBonus);
+		Assert.Equal(9ul, Assert.Single(flushed.Drops).ItemId);
+		Assert.Empty(flushed.BuildingDrops);
 		Assert.Equal(Op, flushed.Op);
+		Assert.Equal(0, state.Count);
+	}
+
+	[Fact]
+	public void SameFrameBurrow_RetainsAllSupportDropsAndResetsAllCells()
+	{
+		var state = new BlockBreakPendingState();
+		for (var i = 0; i < 4; i++)
+		{
+			state.EnterBreak(3, i, 10f, false, Op + i, BreakFrame);
+		}
+		Assert.True(state.TryAddBuildingDrop(BuildingDrop(12), 3, 1));
+		Assert.True(state.TryAddBuildingDrop(BuildingDrop(11), 3, 0));
+		Assert.True(state.TryFlush(BreakFrame + 1, out var first));
+		Assert.True(state.TryFlush(BreakFrame + 1, out var second));
+		Assert.Equal(11ul, Assert.Single(first.BuildingDrops).ItemId);
+		Assert.Equal(12ul, Assert.Single(second.BuildingDrops).ItemId);
+		Assert.True(state.TryReset(out var third));
+		Assert.True(state.TryReset(out var fourth));
+		Assert.Equal(Op + 2, third);
+		Assert.Equal(Op + 3, fourth);
+		Assert.False(state.TryAddBuildingDrop(BuildingDrop(13), 3, 2));
+		Assert.False(state.TryFlush(BreakFrame + 2, out _));
+	}
+
+	[Fact]
+	public void ReplacedCell_RetiringFirstBreakKeepsTheNewBreakAddressable()
+	{
+		var state = new BlockBreakPendingState();
+		state.EnterBreak(0, 0, 1, false, Op, BreakFrame);
+		state.EnterBreak(0, 0, 2, true, Op + 1, BreakFrame + 1);
+		Assert.True(state.TryFlush(BreakFrame + 1, out var old));
+		Assert.True(state.TryAddDrop(Drop(1), 0, 0));
+		Assert.True(state.TryFlush(BreakFrame + 2, out var current));
+		Assert.Empty(old.Drops);
+		Assert.Equal(1ul, Assert.Single(current.Drops).ItemId);
 	}
 
 	[Fact]
@@ -207,14 +255,14 @@ public class BlockBreakPendingStateTests
 	{
 		var state = new BlockBreakPendingState();
 		state.EnterBreak(5, -3, 40f, true, Op, BreakFrame);
-		Assert.True(state.TryAddDrop(Drop(1)));
+		Assert.True(state.TryAddDrop(Drop(1), 5, -3));
 		Assert.True(state.TryFlush(BreakFrame + 1, out var flushed));
 		Assert.Single(flushed.Drops);
-		Assert.Equal(BlockBreakPendingState.Phase.Idle, state.Current);
+		Assert.Equal(0, state.Count);
 
 		// A new break starts clean.
 		state.EnterBreak(9, 9, 50f, false, Op + 1, BreakFrame + 2);
-		Assert.Equal(BlockBreakPendingState.Phase.Broken, state.Current);
+		Assert.Equal(1, state.Count);
 		Assert.True(state.TryReset(out var resetOp));
 		Assert.Equal(Op + 1, resetOp);
 	}

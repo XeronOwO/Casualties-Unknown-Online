@@ -19,7 +19,7 @@ internal static class UtilsCreateDropPatch
 {
 	private static void Postfix(GameObject? __result, Vector2 pos)
 	{
-		if (__result == null || CallContext.Current != CallContext.Origin.DamageBlockOrigin)
+		if (__result == null || CallContext.BlockDamageCell is not { } cell)
 		{
 			return;
 		}
@@ -28,7 +28,9 @@ internal static class UtilsCreateDropPatch
 		// (the break dust) have no Item component and must not be marked.
 		if (__result.GetComponent<Item>() != null) // Unity object — ==
 		{
-			__result.AddComponent<DropOrigin>().SpawnPosition = pos;
+			var origin = __result.AddComponent<DropOrigin>();
+			origin.SpawnPosition = pos;
+			origin.Cell = cell;
 		}
 	}
 }

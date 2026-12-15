@@ -178,7 +178,8 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 	/// <see cref="NearestCandidate"/> documents.</summary>
 	internal static T? FindTrap<T>(Vector2 position) where T : Component
 	{
-		var traps = Object.FindObjectsOfType<T>();
+		var cellBound = typeof(T) == typeof(SpikeStabberScript) || typeof(T) == typeof(MineScript);
+		var traps = Object.FindObjectsOfType<T>(cellBound);
 		var positions = new (float X, float Y)[traps.Length];
 		for (var i = 0; i < traps.Length; i++)
 		{
@@ -186,7 +187,7 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 			positions[i] = (point.x, point.y);
 		}
 
-		var index = NearestCandidate.FindIndex(position.x, position.y, positions, TrapMatchTolerance);
+		var index = NearestCandidate.FindIndex(position.x, position.y, positions, TrapMatchTolerance, sameCell: cellBound);
 		return index < 0 ? null : traps[index];
 	}
 

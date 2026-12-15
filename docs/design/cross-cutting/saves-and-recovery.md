@@ -160,7 +160,9 @@ come back where they were when the cut was taken.
 - **Continue restores stock trap placements before their per-object state.**
   Mid-run cuts carry `generated-geysers` and `generated-spikes` layouts with root
   positions and support cells. The spike layout also keeps rotation and the native spent
-  flag. Continue reconciles the stock roots before applying world-entity facts.
+  flag. Continue reconciles the stock roots before applying world-entity facts. After a
+  successful layout restore only surviving spent seats receive the corresponding spike
+  history. A removed spike can leave a trigger record and drops after losing its support.
   An empty layout removes the regenerated stock roots of its kind. A cut without the
   layout uses the regenerated positions. Runtime-spawned entities keep their own replay path.
 - **A saved geyser type survives the object's own start.** `GeyserStateTable.Capture`

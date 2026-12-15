@@ -29,18 +29,21 @@ public class TrapLayoutAlignTests
 			$"identical layouts keep everything (spawn {a.ToSpawn.Count}, destroy {a.ToDestroy.Count})");
 	}
 
-	[Fact]
-	public void SubUnitDrift_WithinTheRadius_Keeps()
+	[Theory]
+	[InlineData(EntityEventKind.SpikeStabbed)]
+	[InlineData(EntityEventKind.MinePressed)]
+	[InlineData(EntityEventKind.MineExploded)]
+	public void CellBoundTriggers_KeepOnlyCopiesAddressableByTheSameCell(EntityEventKind kind)
 	{
-		// The position key is cell-quantized (the report rounds to the cell
-		// centre) — a 2.9-unit drift still resolves to the same entity.
-		var host = new[] { Entry(EntityEventKind.SpikeStabbed, 10f, 20f) };
-		var local = new[] { Entry(EntityEventKind.SpikeStabbed, 12.5f, 21.4f) };
-
-		var a = TrapLayoutAlign.Align(host, local);
-
-		Assert.True(a.ToSpawn.Count == 0 && a.ToDestroy.Count == 0,
-			$"a within-radius drift keeps the entity (spawn {a.ToSpawn.Count}, destroy {a.ToDestroy.Count})");
+		var host = Entry(kind, -65.1f, 252.1f);
+		var neighbour = Entry(kind, -64.99f, 252.1f);
+		var sameCell = Entry(kind, -65.8f, 252.9f);
+		var a = TrapLayoutAlign.Align([host], [neighbour, sameCell]);
+		Assert.Empty(a.ToSpawn);
+		Assert.Equal(0, Assert.Single(a.ToDestroy));
+		var missing = TrapLayoutAlign.Align([host], [neighbour]);
+		Assert.Same(host, Assert.Single(missing.ToSpawn));
+		Assert.Equal(0, Assert.Single(missing.ToDestroy));
 	}
 
 	[Fact]

@@ -251,7 +251,12 @@ internal sealed class RestoredWorldFactReplay(
 		{
 			try
 			{
-				entities = _sink.ApplyWorldEntities(_worldEntities!.ReadPendingFacts());
+				var pending = _worldEntities!.ReadPendingFacts();
+				if (spikeLayoutApplied && restore.GeneratedSpikes is { } seats)
+				{
+					pending = pending.WithRestoredSpikes(seats);
+				}
+				entities = _sink.ApplyWorldEntities(pending);
 			}
 			catch (Exception ex)
 			{

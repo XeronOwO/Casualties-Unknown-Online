@@ -78,10 +78,17 @@ public static class AcceptanceMineContact
 		}
 		if (mode == "choose") {
 			Vector2 origin = PlayerCamera.main.body.transform.position;
-			for (int dy = 6; dy >= -16; dy -= 2) {
-				var p = new Vector2(Mathf.Floor(origin.x) + x + 0.5f, Mathf.Floor(origin.y) + dy + 0.5f);
-				if (Physics2D.OverlapCircle(p + 1.5f * Vector2.right, 3.25f) != null) continue;
-				return JsonSerializer.Serialize(new { ok = true, x = p.x, y = p.y });
+			var world = WorldGeneration.world;
+			for (int radius = 36; radius >= 16; radius -= 2) {
+				for (int i = 0; i < 72; i++) {
+					var angle = (i % 2 == 0 ? i : -i) * Mathf.PI / 72f;
+					var offset = new Vector2(Mathf.Sign(x) * Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+					var p = new Vector2(Mathf.Floor(origin.x + offset.x) + 0.5f, Mathf.Floor(origin.y + offset.y) + 0.5f);
+					if (Mathf.Abs(p.x) > world.halfWidth - 14 || Mathf.Abs(p.y) > world.halfHeight - 14 || (point - p).sqrMagnitude < 225f) continue;
+					if (Physics2D.OverlapCircle(p, 1.1f) != null || Physics2D.OverlapCircle(p + 3f * Vector2.right, 1.1f) != null) continue;
+					if (world.GetBlock(world.WorldToBlockPos(p)) != 0 || world.GetBlock(world.WorldToBlockPos(p + 3f * Vector2.right)) != 0) continue;
+					return JsonSerializer.Serialize(new { ok = true, x = p.x, y = p.y });
+				}
 			}
 			return "{\"ok\":false,\"error\":\"no-clear-space\"}";
 		}

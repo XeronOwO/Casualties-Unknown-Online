@@ -76,7 +76,7 @@ internal static class TrapEntityScan
 			// must see the same set or it can remove a guest's valid saved geyser.
 			var includeInactive = row.Component == typeof(GeyserScript) || row.Component == typeof(FanTrap)
 				|| row.Component == typeof(LaserDroneScript) || row.Component == typeof(DrillPod) || row.Component == typeof(ScrapEaterScript)
-				|| row.Component == typeof(BatteryRecharger);
+				|| row.Component == typeof(BatteryRecharger) || row.Component == typeof(SpikeStabberScript) || row.Component == typeof(MineScript);
 			foreach (var found in Object.FindObjectsOfType(row.Component, includeInactive))
 			{
 				var component = (Component)found;

@@ -50,12 +50,12 @@ comparison establish prefab contents, live ownership or asset-only changes.
   repeated Continue and character selection on both sides of a reconnect.
 - [ ] Check decision 165 with native GUID-named slots from a fresh 1.1.0 run. Each isolated view
   here had two existing files, `save.sv` and `autosave.sv`. No new single-player run was created.
-- [ ] Compare arrival and restore at depths 4, 5 and 7. `run-settings` samples `eldercount`, but
+- [x] Compare arrival and restore at depths 4, 5 and 7. `run-settings` samples `eldercount`, but
   verify the resulting layer 5 population. Check the layer 6 layout, layer 8 crystal state, first
   layer Foggy exclusion and the spawn-relative stalactite check against the shared generation.
-- [ ] Measure each player's first five seconds after generation. `Limb.GetArmorReduction` adds 10
-  while `timeSinceFinishedGeneration < 5f`. Leave the native calculation in charge. Check standing
-  at the layer boundary and last stand from depth 8 with permanent addiction on the owning client.
+- [x] Measure each player's first five seconds after generation. `Limb.GetArmorReduction` adds 10
+  while `timeSinceFinishedGeneration < 5f`. The game owns that calculation.
+- [ ] Check standing at the layer boundary and last stand from depth 8 with permanent addiction on the owning client.
 - [ ] Compare the consumed fraction for hot sauce and ice cream, the cooked flesh use action and
   food handoff. Check spent ingredients and ownership for the closed stone fruit recipe, combined
   tweezers, belt storage, material pouch exclusions and rope/canvas ageing across a save.
@@ -88,6 +88,16 @@ all 610 live items on rejoin. A loading probe still caught `SpiderHandler.CheckF
 once on the guest on arrival and once per side on restore, even though the terrain hashes matched.
 Host/member warnings were 7/2. Block sync, reconciliation and break sound all passed with 0/0
 warnings. Neither side logged an in-case error.
+
+`retail-audit-20261216-pair-t` ran `fa7ecf59f` over IP on `27388784`. Layer 5 passed with zero
+loading hits on both sides on entry and rejoin. Each retained four elders and both matched the terrain.
+The save and first Continue matched `651/116299D5C099E031`. Both live scenes then matched 659 items.
+A spike at (-65.8, 252.0) fired and lost its support. All three scrap drops survived the second Continue.
+The host restored 91 surviving seats but refused the missing spike's earlier activation, one of ten
+world-entity rows. The host-contact leg of `mine-blast` then produced one native result on the host,
+one replay on the guest, one warning sound and one result sound per side and 672 matching items.
+The guest-contact leg lacked a clear site. Host/member warning and error counts were 5/0 and 3/0
+for layer 5, 10/2 and 1/0 for the second Continue and 1/0 and 0/0 for the contact case.
 
 ### Native presentation and data
 

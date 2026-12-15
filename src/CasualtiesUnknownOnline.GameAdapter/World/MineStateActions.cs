@@ -1,8 +1,6 @@
-using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using HarmonyLib;
 using UnityEngine;
-using Object = UnityEngine.Object;
 
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
@@ -14,26 +12,6 @@ internal static class MineStateActions
 	internal static bool IsPressed(MineScript mine) => Pressed(mine);
 	internal static bool IsExploded(MineScript mine) => Exploded(mine);
 	internal static bool CanPress(MineScript mine) => !Pressed(mine) && !Exploded(mine) && mine.build.health >= ChainedBlastPolicy.FiringLine;
-
-	// Live positions and snapshot cell centres name the same cell. Never consume a neighbouring mine.
-	internal static MineScript? Find(Vector2 position)
-	{
-		var cell = EntityPosition.FromWorld(position.x, position.y);
-		MineScript? closest = null;
-		var distance = float.PositiveInfinity;
-		foreach (var mine in Object.FindObjectsOfType<MineScript>())
-		{
-			Vector2 point = mine.transform.position;
-			var candidate = (point - position).sqrMagnitude;
-			if (candidate < distance && EntityPosition.FromWorld(point.x, point.y) == cell)
-			{
-				closest = mine;
-				distance = candidate;
-			}
-		}
-
-		return closest;
-	}
 
 	internal static bool MarkConsumed(MineScript mine)
 	{

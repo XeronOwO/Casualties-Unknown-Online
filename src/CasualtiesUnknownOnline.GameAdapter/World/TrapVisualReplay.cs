@@ -45,7 +45,7 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 		switch (kind)
 		{
 			case EntityEventKind.MinePressed:
-				return ReplayState<MineScript>(position, kind, MineStateActions.ApplyPress, () => MineStateActions.Find(position));
+				return ReplayState<MineScript>(position, kind, MineStateActions.ApplyPress);
 			case EntityEventKind.MineExploded:
 				return ReplayMineExplosion(position, liveEvent);
 			case EntityEventKind.ShuttleDoorOpened:
@@ -62,7 +62,7 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 				return exactPlacement && ReplayState(position, kind, TrapStateActions.ApplyBattery,
 					() => BatteryChargerSync.Find(position.x, position.y));
 			case EntityEventKind.SpikeStabbed:
-				return ReplaySpike(position, elapsedSeconds);
+				return ReplayState<SpikeStabberScript>(position, kind, liveEvent ? TrapStateActions.ApplySpike : TrapStateActions.RestoreSpentSpike);
 			case EntityEventKind.BearTrapClamped:
 				return ReplayState<BearTrap>(position, kind, TrapStateActions.ApplyBearTrapClamped);
 			case EntityEventKind.BearTrapReleased:
@@ -222,34 +222,6 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 	}
 
 	/// <summary>
-	/// The spike's replay: activated + the stab animation jumped to its END
-	/// (the host's spike stabbed long ago — re-running Stab() would play the
-	/// sound and the animation over the late joiner's head). The stab-hit
-	/// sprite (CheckStab's victim sprite) is NOT restored — the snapshot
-	/// carries no hit record; the spike still reads as spent.
-	/// Returns whether the spike exists (an already-stabbed copy already carries
-	/// the state).
-	/// </summary>
-	private bool ReplaySpike(Vector2 position, float elapsedSeconds)
-	{
-		var spike = TrapEffectApplier.FindTrap<SpikeStabberScript>(position);
-		if (spike == null) // Unity object — ==
-		{
-			LogGoneWithNearest<SpikeStabberScript>(EntityEventKind.SpikeStabbed, position);
-			return false;
-		}
-
-		if (TrapStateActions.RestoreSpentSpike(spike) == TrapActionOutcome.AlreadyInState)
-		{
-			_log.LogDebug("[TrapEvent] SpikeStabbed at {Pos} already consumed locally — duplicate dropped.", position);
-			return true;
-		}
-
-		_log.LogInformation("[TrapEvent] replayed SpikeStabbed at {Pos} at elapsed {Elapsed:F1} s.", position, elapsedSeconds);
-		return true;
-	}
-
-	/// <summary>
 	/// A snapshot's position key found NO entity of the expected kind — the
 	/// regenerated world has no such trap there (generation divergence: the
 	/// trap layout is per-side random) or the entity is gone. Report the
@@ -285,7 +257,7 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 	private bool ReplayMineExplosion(Vector2 position, bool liveEvent)
 	{
 		// A snapshot can consume the copy before the live presentation arrives.
-		var mine = MineStateActions.Find(position);
+		var mine = TrapEffectApplier.FindTrap<MineScript>(position);
 		if (liveEvent)
 		{
 			ReplayExplosion(new ExplosionParams { position = position + Vector2.up, dismemberChance = 0.15f });

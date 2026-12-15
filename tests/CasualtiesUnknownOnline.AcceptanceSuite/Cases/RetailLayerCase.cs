@@ -16,6 +16,8 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 	{
 		Require(!string.IsNullOrEmpty(context.SaveRoot), "layer checks need isolated saves");
 		var differences = new List<string>();
+		var crystals = depth == 7 ? new RetailCrystals(context) : null;
+		var spike = depth == 4 ? new RetailSpike(context) : null;
 		await Task.WhenAll(DeclareAsync(context.Session.HostUrl), DeclareAsync(context.Session.MemberUrl));
 		try
 		{
@@ -32,11 +34,32 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 			await DescendAsync(depth);
 			var arrived = await ObserveAsync("arrival", depth);
 			await GroundCensus.CheckPairAsync(context, "arrival ground", token);
+			if (spike != null)
+			{
+				await spike.TriggerAndRemoveAsync(token);
+			}
+			if (crystals != null)
+			{
+				await crystals.BreakPairAsync(token);
+			}
 			await ProbeAsync("arm", token);
+			var restoreMark = AcceptanceLog.Mark(context.HostLogPath);
 			context.Note(await SaveContinueCycle.ContinueWithMemberAtMenuAsync(context, token));
 			context.Note(await context.Session.EnsureMemberAsync(token));
 			var restored = await ObserveAsync("restored", depth);
 			await GroundCensus.CheckPairAsync(context, "restored ground", token);
+			var audit = AcceptanceLog.Find(context.HostLogPath, restoreMark, "[SaveFacts] restored the live world");
+			context.Note(audit ?? "no restore audit");
+			Check(audit?.Contains("/ 0 refused world-entity row(s)", StringComparison.Ordinal) == true
+				&& audit.Contains("0 row(s) not taken", StringComparison.Ordinal), "incomplete restore audit");
+			if (spike != null)
+			{
+				await spike.CheckRestoredAsync(token);
+			}
+			if (crystals != null)
+			{
+				await crystals.CheckRestoredAsync(token);
+			}
 			var saved = restored[0].GetProperty("savedItems").GetString();
 			Check(!string.IsNullOrEmpty(saved) && !saved.StartsWith("0/", StringComparison.Ordinal)
 				&& saved == restored[0].GetProperty("restoredItems").GetString(), "ground identities changed during Continue");
@@ -47,6 +70,14 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 		{
 			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(15));
 			await ProbeAsync("stop", cleanup.Token);
+			if (spike != null)
+			{
+				await spike.StopAsync(cleanup.Token);
+			}
+			if (crystals != null)
+			{
+				await crystals.StopAsync(cleanup.Token);
+			}
 		}
 
 		async Task DeclareAsync(string url)

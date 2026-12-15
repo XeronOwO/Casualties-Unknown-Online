@@ -519,6 +519,43 @@ public sealed class RestoredWorldFactReplayTests
 	}
 
 	[Fact]
+	public void InstalledLayoutRetiresOnlySpentSpikesThatLostTheirSeat()
+	{
+		var spent = new EntityEventMsg { Kind = EntityEventKind.SpikeStabbed, Position = new(-65.5f, 252.5f) };
+		var beside = new EntityEventMsg { Kind = EntityEventKind.SpikeStabbed, Position = new(-64.5f, 252.5f) };
+		var other = new EntityEventMsg { Kind = EntityEventKind.MineExploded, Position = spent.Position };
+		var facts = new RestoredWorldEntityFacts([spent, beside, other], [], []);
+		var placement = new SaveGeneratedSpikePlacement(-64.9f, 252f, 0, 447, 763, Spent: true);
+		Assert.Equal([beside, other], facts.WithRestoredSpikes([placement]).Traps);
+		Assert.Same(other, Assert.Single(facts.WithRestoredSpikes([placement with { Spent = false }]).Traps));
+		Assert.Same(other, Assert.Single(facts.WithRestoredSpikes([]).Traps));
+		Assert.Equal(3, facts.Count);
+	}
+
+	[Theory]
+	[InlineData(false, false)]
+	[InlineData(true, false)]
+	[InlineData(true, true)]
+	public void SpikeHistoryIsSupersededOnlyAfterLayoutSuccess(bool hasLayout, bool refused)
+	{
+		var native = new FakeNativeWorldFacts();
+		var sink = new FakeRestoredWorldFactSink { RejectSpikeLayout = refused };
+		var spent = new EntityEventMsg { Kind = EntityEventKind.SpikeStabbed, Position = new(-65.5f, 252.5f) };
+		var other = new EntityEventMsg { Kind = EntityEventKind.BioTerminalUnlocked, Position = new(12f, 30f) };
+		var entities = new FakeRestoredWorldEntitySource { Armed = true, Sequence = Attempt, Facts = new([spent, other], [], []) };
+		var replay = new RestoredWorldFactReplay(new FakeWorldFactSource(), native, sink,
+			new RecordingLogger<RestoredWorldFactReplay>(), worldEntities: entities);
+		if (hasLayout)
+		{
+			native.ApplyGeneratedSpikes([]);
+		}
+		replay.ApplyIfPending();
+		var applied = Assert.Single(sink.WrittenWorldEntities).Traps;
+		Assert.Same(other, applied[^1]);
+		Assert.Equal(hasLayout && !refused ? 1 : 2, applied.Count);
+	}
+
+	[Fact]
 	public void ApplyIfPending_RestoresSpikePlacementBeforeItsConsumedState()
 	{
 		var facts = new FakeWorldFactSource();

@@ -186,12 +186,13 @@ internal sealed class FakeRestoredWorldFactSink : IRestoredWorldFactSink
 	}
 
 	internal IReadOnlyList<SaveGeneratedSpikePlacement>? RestoredSpikeLayout { get; private set; }
+	internal bool RejectSpikeLayout { get; set; }
 
 	public bool ApplyGeneratedSpikes(IReadOnlyList<SaveGeneratedSpikePlacement> placements)
 	{
 		Calls.Add("apply-spike-layout");
 		RestoredSpikeLayout = [.. placements];
-		return true;
+		return !RejectSpikeLayout;
 	}
 
 	public LiveWorldWriteOutcome ApplyTraders(IReadOnlyList<SaveTraderState> traders)

@@ -1,5 +1,8 @@
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
+using CasualtiesUnknownOnline.Runtime.Persistence;
+using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
@@ -26,4 +29,16 @@ public sealed record RestoredWorldEntityFacts(
 
 	/// <summary>How many rows the three lists hold together — the count the restore report names.</summary>
 	public int Count => Traps.Count + Opened.Count + Health.Count;
+
+	// A spike can fire and later lose its support. Once the saved layout has been installed,
+	// replay only the spent states of surviving seats. The remaining history stays in the kernel.
+	internal RestoredWorldEntityFacts WithRestoredSpikes(IReadOnlyList<SaveGeneratedSpikePlacement> layout)
+	{
+		var seats = new HashSet<EntityPosition>(layout.Where(s => s.Spent).Select(s => EntityPosition.FromWorld(s.X, s.Y)));
+		return this with
+		{
+			Traps = [.. Traps.Where(row => row.Kind != EntityEventKind.SpikeStabbed || row.CreationKey is not null
+				|| seats.Contains(EntityPosition.FromWorld(row.Position.X, row.Position.Y)))],
+		};
+	}
 }

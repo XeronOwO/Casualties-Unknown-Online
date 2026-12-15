@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
@@ -24,8 +25,9 @@ internal static class NearestCandidate
 	/// rule the appliers' <c>Distance(...) &lt; tolerance</c> has always used; a tie keeps the
 	/// earlier candidate, so one scene answers the same index twice.
 	/// </summary>
-	internal static int FindIndex(float x, float y, IReadOnlyList<(float X, float Y)> candidates, float tolerance)
+	internal static int FindIndex(float x, float y, IReadOnlyList<(float X, float Y)> candidates, float tolerance, bool sameCell = false)
 	{
+		var cell = EntityPosition.FromWorld(x, y);
 		var best = -1;
 		var bestSquared = tolerance * tolerance;
 		for (var i = 0; i < candidates.Count; i++)
@@ -33,7 +35,7 @@ internal static class NearestCandidate
 			var dx = candidates[i].X - x;
 			var dy = candidates[i].Y - y;
 			var squared = (dx * dx) + (dy * dy);
-			if (squared < bestSquared)
+			if (squared < bestSquared && (!sameCell || EntityPosition.FromWorld(candidates[i].X, candidates[i].Y) == cell))
 			{
 				bestSquared = squared;
 				best = i;

@@ -21,6 +21,13 @@ public class NearestCandidateTests
 		Assert.Equal(1, NearestCandidate.FindIndex(2.8f, 0f, TwoCandidates, 3f));
 
 	[Fact]
+	public void CellBoundEventCannotMoveToANeighbourWhenItsOriginalIsGone()
+	{
+		Assert.Equal(-1, NearestCandidate.FindIndex(-65.5f, 252.5f, [(-64.99f, 252.5f)], 3f, sameCell: true));
+		Assert.Equal(1, NearestCandidate.FindIndex(-65.5f, 252.5f, [(-64.99f, 252.5f), (-65.8f, 252f)], 3f, sameCell: true));
+	}
+
+	[Fact]
 	public void FindIndex_NoneInsideTheTolerance_ReturnsMinusOne() =>
 		Assert.Equal(-1, NearestCandidate.FindIndex(10f, 0f, TwoCandidates, 3f));
 

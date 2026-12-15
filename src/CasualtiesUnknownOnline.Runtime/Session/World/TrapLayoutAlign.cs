@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using System;
@@ -37,6 +38,11 @@ internal static class TrapLayoutAlign
 
 				var dx = localLayout[i].X - host.X;
 				var dy = localLayout[i].Y - host.Y;
+				if (host.Kind is EntityEventKind.MinePressed or EntityEventKind.MineExploded or EntityEventKind.SpikeStabbed
+					&& EntityPosition.FromWorld(host.X, host.Y) != EntityPosition.FromWorld(localLayout[i].X, localLayout[i].Y))
+				{
+					continue;
+				}
 				if (host.Kind is EntityEventKind.FanBladesChanged or EntityEventKind.LaserDroneMounted or EntityEventKind.DrillPodRepaired
 					or EntityEventKind.ScrapEaterProgress or EntityEventKind.BatteryInserted)
 				{

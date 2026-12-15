@@ -232,7 +232,7 @@ internal sealed class EntityEventSync(IWorldControl world, ISessionControl sessi
 			if (msg.Kind == EntityEventKind.MinePressed)
 			{
 				// A press is transient. Only this live native instance can accept the edge.
-				var mine = MineStateActions.Find(position);
+				var mine = TrapEffectApplier.FindTrap<MineScript>(position);
 				relay.TryRelay(sender, msg, () => MineStateActions.ApplyPress(mine!), () => default,
 					canPress: mine != null && MineStateActions.CanPress(mine));
 				return;

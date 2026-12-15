@@ -390,12 +390,24 @@ internal static class TrapStateActions
 		return TrapActionOutcome.Applied;
 	}
 
-	// ---- Visual family (repeatable — the game's own cooldown gates are the
-	// checks; a duplicate application is a harmless re-sound/re-sprite) ----
+	// Native updates own the countdown and rearming on each copy.
+	private static readonly AccessTools.FieldRef<BarbedFence, float> FenceCooldown =
+		AccessTools.FieldRefAccess<BarbedFence, float>("soundPlayCooldown");
+	private static readonly AccessTools.FieldRef<JumpPadScript, float> JumpPadCooldown =
+		AccessTools.FieldRefAccess<JumpPadScript, float>("cooldown");
+
+	internal static bool FenceReady(BarbedFence fence) => FenceCooldown(fence) <= 0f;
+	internal static bool JumpPadReady(JumpPadScript pad) => JumpPadCooldown(pad) <= 0f;
 
 	/// <summary>Barbed fence hit: hitSprite + fence sound.</summary>
 	internal static TrapActionOutcome ApplyBarbedFence(BarbedFence fence)
 	{
+		if (!FenceReady(fence))
+		{
+			return TrapActionOutcome.AlreadyInState;
+		}
+
+		FenceCooldown(fence) = 10f;
 		fence.GetComponent<SpriteRenderer>().sprite = fence.hitSprite;
 		Sound.Play("fence", fence.transform.position, false, true, null, 1f, 1f, false, false);
 		return TrapActionOutcome.Applied;
@@ -405,6 +417,17 @@ internal static class TrapStateActions
 	/// own) + shake.</summary>
 	internal static TrapActionOutcome ApplyCoil(CoilScript coil)
 	{
+		if (coil.cooldown > 0f)
+		{
+			return TrapActionOutcome.AlreadyInState;
+		}
+
+		coil.cooldown = 30f;
+		if (coil.part != null) // Unity object
+		{
+			coil.part.Stop();
+		}
+
 		SetLightIntensity(coil, 1f);
 		Sound.Play("zap", coil.transform.position, false, true, null, 1f, 1f, false, false);
 		PlayerCamera.main.shaker.Shake(200f);
@@ -421,6 +444,12 @@ internal static class TrapStateActions
 	/// <summary>Jump pad launch: light flash + jumppad sound + shake.</summary>
 	internal static TrapActionOutcome ApplyJumpPad(JumpPadScript pad)
 	{
+		if (!JumpPadReady(pad))
+		{
+			return TrapActionOutcome.AlreadyInState;
+		}
+
+		JumpPadCooldown(pad) = 15f;
 		SetLightIntensity(pad, 1f);
 		Sound.Play("jumppad", pad.transform.position, false, true, null, 1f, 1f, false, false);
 		PlayerCamera.main.shaker.Shake(70f);

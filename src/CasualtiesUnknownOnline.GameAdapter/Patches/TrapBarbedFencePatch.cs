@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using UnityEngine;
 using HarmonyLib;
@@ -13,13 +14,23 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 [HarmonyPatch(typeof(BarbedFence), "OnTriggerEnter2D")]
 internal static class TrapBarbedFencePatch
 {
-	private static void Postfix(BarbedFence __instance, Collider2D collision)
+	private static bool Prefix(BarbedFence __instance, Collider2D collision, out bool __state)
 	{
-		if (!collision.TryGetComponent<Limb>(out _))
+		__state = false;
+		if (PatchBridge.Impl is not { IsSessionActive: true } || !collision.TryGetComponent<Limb>(out var limb))
 		{
-			return; // only the limb branch has a visible state
+			return true;
 		}
 
-		PatchBridge.Impl?.OnTrapTriggered(EntityEventKind.BarbedFenceHit, __instance.transform.position, 0);
+		__state = TrapStateActions.FenceReady(__instance);
+		return CaptureScopeGuard.IsOwnBody(limb.body);
+	}
+
+	private static void Postfix(BarbedFence __instance, bool __state, bool __runOriginal)
+	{
+		if (__runOriginal && __state && !TrapStateActions.FenceReady(__instance))
+		{
+			PatchBridge.Impl?.OnTrapTriggered(EntityEventKind.BarbedFenceHit, __instance.transform.position, 0);
+		}
 	}
 }

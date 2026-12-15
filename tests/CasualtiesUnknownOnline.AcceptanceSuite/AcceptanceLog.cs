@@ -17,14 +17,18 @@ internal static class AcceptanceLog
 		}
 	}
 
-	public static string? Find(string path, long mark, params string[] needles)
+	public static string? Find(string path, long mark, params string[] needles) => Scan(path, mark, needles).Last;
+
+	public static int Count(string path, long mark, string needle) => Scan(path, mark, [needle]).Count;
+
+	private static (string? Last, int Count) Scan(string path, long mark, string[] needles)
 	{
 		try
 		{
 			using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
 			if (mark >= stream.Length)
 			{
-				return null;
+				return default;
 			}
 
 			var startsInsideLine = false;
@@ -39,6 +43,7 @@ internal static class AcceptanceLog
 			var start = startsInsideLine ? text.IndexOf('\n') + 1 : 0;
 			var complete = text.AsSpan(start, text.LastIndexOf('\n') + 1 - start);
 			string? found = null;
+			var count = 0;
 			foreach (var line in complete.EnumerateLines())
 			{
 				foreach (var needle in needles)
@@ -46,16 +51,17 @@ internal static class AcceptanceLog
 					if (line.Contains(needle.AsSpan(), StringComparison.Ordinal))
 					{
 						found = line.ToString();
+						count++;
 						break;
 					}
 				}
 			}
 
-			return found;
+			return (found, count);
 		}
 		catch (IOException)
 		{
-			return null; // A file being created or rotated can be read on its next notification.
+			return default; // A file being created or rotated can be read on its next notification.
 		}
 	}
 

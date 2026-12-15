@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using UnityEngine;
 using HarmonyLib;
@@ -13,13 +14,23 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 [HarmonyPatch(typeof(JumpPadScript), "OnCollisionEnter2D")]
 internal static class TrapJumpPadPatch
 {
-	private static void Postfix(JumpPadScript __instance, Collision2D collision)
+	private static bool Prefix(JumpPadScript __instance, Collision2D collision, out bool __state)
 	{
-		if (!collision.gameObject.TryGetComponent<Limb>(out _))
+		__state = false;
+		if (PatchBridge.Impl is not { IsSessionActive: true } || !collision.gameObject.TryGetComponent<Limb>(out var limb))
 		{
-			return; // only the limb branch has a visible state (the body branch only ragdolls)
+			return true;
 		}
 
-		PatchBridge.Impl?.OnTrapTriggered(EntityEventKind.JumpPadLaunched, __instance.transform.position, 0);
+		__state = TrapStateActions.JumpPadReady(__instance);
+		return CaptureScopeGuard.IsOwnBody(limb.body);
+	}
+
+	private static void Postfix(JumpPadScript __instance, bool __state, bool __runOriginal)
+	{
+		if (__runOriginal && __state && !TrapStateActions.JumpPadReady(__instance))
+		{
+			PatchBridge.Impl?.OnTrapTriggered(EntityEventKind.JumpPadLaunched, __instance.transform.position, 0);
+		}
 	}
 }

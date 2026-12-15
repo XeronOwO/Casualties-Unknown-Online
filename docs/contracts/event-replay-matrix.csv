@@ -19,10 +19,10 @@ CrystalMimicTriggered,observerlaugh 2D (CrystalMimic.cs:29/43 args),observerlaug
 CrystalShySwapped,observerlaugh,ok,position swap,re-scan swap,activated latch,covered,scan order has no formal guarantee (generation-static crystals)
 CrystalTeleportTriggered,observerlaugh 2D (CrystalTeleport.cs:27),observerlaugh 2D (live relay),FlashBrief (trigger side),FlashBrief (relay),none (repeatable),covered,body teleport rides the 20 Hz player stream; no latch and no late-joiner replay
 CrystalEMPActivated,crystalemp,ok,white flash+Shake200+darken,white flash+Shake200 (darken runs natural),activated latch,covered,battery drain rides the item domain
-BarbedFenceHit,fence(3D) ok,ok,hitSprite transition,ok,none (instant),covered,
-CoilShocked,zap(3D)+light-flash+Shake,ok,light flash,SetLightIntensity ok,cooldown gate,covered,
+BarbedFenceHit,fence(3D) ok,ok,hitSprite transition,ok,10 s sound cooldown; local damage on each contact,covered,
+CoilShocked,zap(3D)+light-flash+Shake,ok,stop charged particles + light flash,ok,30 s cooldown,covered,
 CactusHit,gore at player (DoGoreSound),gore1-5 at cactus (3D),player-knockback (local) + cactus self-damage (health-=30),none + BuildingEntityDamaged silent health relay,none,covered,sound position differs per-side semantics; self-damage rides BuildingEntityDamagedMsg.PlayHitSound=false (ProtocolVersion 21) so peers' cactus health/death stay in sync without replaying the entity hitSound
-JumpPadLaunched,jumppad(3D)+light+Shake,ok,light flash,ok,cooldown gate,covered,
+JumpPadLaunched,jumppad(3D)+light+Shake,ok,light flash + child blink,ok,15 s cooldown on limb launch,covered,
 BananaPlantSlip,plantslip(3D) ok,ok,none,none,none,covered,
 GrabberGrabbed,EnemyEffectResultEvent body terminal state,n/a (no live EntityEvent),scream bubble + ragdoll via speech/entity-state streams,n/a,layout key only,excluded,kind retained only as the trap-layout identity key; the body effect rides the kernel EnemyEffectResultEvent projection
 ShuttleDoorOpened,shuttleNotice+shuttleOpen(3D at 2s),shuttleNotice replayed on live relay + shuttleOpen via Update natural; late-joiner silent,door-lift anim,ok,activated,covered,shuttleNotice was missing on the guest live-replay path (fixed 2026-08-26); 50pct talk is trigger-side local UI not replayed

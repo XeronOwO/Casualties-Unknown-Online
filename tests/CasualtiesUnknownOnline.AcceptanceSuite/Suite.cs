@@ -1793,6 +1793,7 @@ internal static class CaseRegistry
 			// through limb-read and the piece count is a fact.
 			new MedicalShrapnelCase(),
 			new GroundGlassCase(),
+			new CoilContactCase(),
 			// The block-placement sound: the host places metal scrap through the game's own use path and the
 			// member's recorder must carry the scrapmetal clip. The audible half of the 2026-09-06 report had
 			// no device until 2026-11-19, so this is the row that reads it.

@@ -62,7 +62,9 @@ internal sealed class GroundGlassCase : AcceptanceCase
 				throw new AssertionException(label + " gear did not settle " + before);
 			}
 			context.Read(label + " touch", await ProbeAsync(guest, "touch", key));
-			var local = await WaitAsync(guest, key, row => Number(row, "found") == 0);
+			// Limb.Update converts the prosthesis's ten skin points to half a muscle point.
+			var local = await WaitAsync(guest, key, row => Number(row, "found") == 0
+				&& (gear != "prosthetic" || Math.Abs(Number(before, "skin") - Number(row, "skin")) < 0.1f));
 			context.Read(label + " local", local);
 			var skin = Number(before, "skin") - Number(local, "skin");
 			var muscle = Number(before, "muscle") - Number(local, "muscle");
@@ -72,7 +74,7 @@ internal sealed class GroundGlassCase : AcceptanceCase
 			{
 				"boots" => condition > 0 && Math.Abs(condition - 0.1f * Number(before, "wearMultiplier")) < 0.0001f
 					&& Math.Abs(skin) < 0.1f && Math.Abs(muscle) < 0.1f && pieces == 0,
-				"prosthetic" => Math.Abs(skin - 10f) < 0.1f && Math.Abs(muscle) < 0.1f && pieces == 0,
+				"prosthetic" => Math.Abs(skin) < 0.1f && Math.Abs(muscle - 0.5f) < 0.001f && pieces == 0,
 				_ => skin is >= 24.9f and <= 40.1f && Math.Abs(muscle - 20f) < 0.1f && pieces == 5,
 			};
 			if (!expected)
@@ -83,7 +85,8 @@ internal sealed class GroundGlassCase : AcceptanceCase
 			context.Read(label + " host settled", result[0]);
 			context.Read(label + " guest settled", result[1]);
 			var peer = result[guest ? 0 : 1];
-			if (Number(peer, "pieces") != Number(observer, "pieces") || Math.Abs(Number(peer, "skin") - Number(observer, "skin")) > 0.2f)
+			if (Number(peer, "pieces") != Number(observer, "pieces") || Math.Abs(Number(peer, "skin") - Number(observer, "skin")) > 0.2f
+				|| Math.Abs(Number(peer, "muscle") - Number(observer, "muscle")) > 0.2f)
 			{
 				throw new AssertionException(label + " injured the observer " + peer);
 			}

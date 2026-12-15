@@ -25,6 +25,9 @@ public sealed class AcceptanceLogTests
 			File.AppendAllText(path, " current world\r\n");
 
 			Assert.Equal("saved current world", await waiting);
+			Assert.Equal(1, AcceptanceLog.Count(path, mark, "saved"));
+			File.AppendAllText(path, "saved again\nsaved incomplete");
+			Assert.Equal(2, AcceptanceLog.Count(path, mark, "saved"));
 		}
 		finally
 		{

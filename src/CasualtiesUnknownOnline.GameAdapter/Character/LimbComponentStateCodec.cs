@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using UnityEngine;
@@ -259,33 +258,28 @@ internal static class LimbComponentStateCodec
 	{
 		foreach (var field in fields)
 		{
-			var target = component.GetType().GetField(
-				field.Name,
-				BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-			if (target is null || target.IsStatic || target.IsInitOnly)
+			switch (component, field.Name, field.Kind)
 			{
-				continue;
-			}
-
-			switch (field.Kind)
-			{
-				case SaveableFieldKind.Float:
-					target.SetValue(component, field.FloatValue);
+				case (SplintLimb splint, nameof(SplintLimb.condition), SaveableFieldKind.Float):
+					splint.condition = field.FloatValue;
 					break;
-				case SaveableFieldKind.Int:
-					target.SetValue(component, field.IntValue);
+				case (SplintLimb splint, nameof(SplintLimb.conditionLossMinute), SaveableFieldKind.Float):
+					splint.conditionLossMinute = field.FloatValue;
 					break;
-				case SaveableFieldKind.Bool:
-					target.SetValue(component, field.BoolValue);
+				case (SplintLimb splint, nameof(SplintLimb.item), SaveableFieldKind.String):
+					splint.item = field.StringValue;
 					break;
-				case SaveableFieldKind.String:
-					target.SetValue(component, field.StringValue);
+				case (TourniquetScript tourniquet, nameof(TourniquetScript.condition), SaveableFieldKind.Float):
+					tourniquet.condition = field.FloatValue;
 					break;
-				case SaveableFieldKind.StringList:
-					target.SetValue(component, field.StringList);
+				case (TourniquetScript tourniquet, nameof(TourniquetScript.timeApplied), SaveableFieldKind.Float):
+					tourniquet.timeApplied = field.FloatValue;
 					break;
-				case SaveableFieldKind.Enum:
-					target.SetValue(component, Enum.ToObject(target.FieldType, field.IntValue));
+				case (ChilledLimb chilled, nameof(ChilledLimb.timeLeft), SaveableFieldKind.Float):
+					chilled.timeLeft = field.FloatValue;
+					break;
+				case (ChilledLimb chilled, nameof(ChilledLimb.maxTime), SaveableFieldKind.Float):
+					chilled.maxTime = field.FloatValue;
 					break;
 			}
 		}

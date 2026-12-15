@@ -1,18 +1,15 @@
 using System;
-using System.Collections;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Patching;
 
 /// <summary>
-/// Game-update guard for the GrapplingHook visual-state sync added in the
-/// known-state-gap cleanup: the codec's explicit multiplayer-state table must
-/// keep declaring the three grapple booleans, and the game assembly must keep
-/// them as private bool fields. A game update that renames or retypes one
-/// silently drops the fired/hookLatched/pulling state — this test fails before
-/// it reaches the runtime.
+/// Grapple presentation needs the three native private flags to survive a snapshot round trip.
 /// </summary>
 [Trait("Category", "Integration")]
 public class GrapplingHookComponentSyncContractTests
@@ -20,23 +17,25 @@ public class GrapplingHookComponentSyncContractTests
 	private static readonly string[] GrappleFields = ["fired", "hookLatched", "pulling"];
 
 	[Fact]
-	public void CodecTable_DeclaresAllGrappleVisualStateFields()
+	public void Codec_RoundTripsAllGrappleVisualStateFields()
 	{
-		var codec = GameAssemblyHost.Adapter.GetType(
-			"CasualtiesUnknownOnline.GameAdapter.Items.ItemStateCodec",
-			throwOnError: true)!;
-		var tableField = codec.GetField("MultiplayerStateFields",
-			BindingFlags.Static | BindingFlags.NonPublic)
-			?? throw new InvalidOperationException("ItemStateCodec.MultiplayerStateFields not found.");
-		var table = (IDictionary)tableField.GetValue(null)!;
-
-		Assert.True(table.Contains("GrapplingHook"),
-			"ItemStateCodec must declare GrapplingHook in MultiplayerStateFields.");
-		var declared = ((IEnumerable)table["GrapplingHook"]!)
-			.Cast<string>()
-			.OrderBy(x => x, StringComparer.Ordinal)
-			.ToArray();
-		Assert.Equal(GrappleFields, declared);
+		var type = GameAssemblyHost.Game.GetType("GrapplingHook", throwOnError: true)!;
+		var plan = ItemComponentFields.For(type);
+		var source = RuntimeHelpers.GetUninitializedObject(type);
+		var display = RuntimeHelpers.GetUninitializedObject(type);
+		foreach (var name in GrappleFields)
+		{
+			var field = type.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!;
+			field.SetValue(source, true);
+			var message = plan.Capture(source).Single(f => f.Name == name);
+			Assert.Equal(SaveableFieldKind.Bool, message.Kind);
+			Assert.True(message.BoolValue);
+			plan.Restore(display, message);
+			Assert.True((bool)field.GetValue(display)!);
+			field.SetValue(source, false);
+			plan.Restore(display, plan.Capture(source).Single(f => f.Name == name));
+			Assert.False((bool)field.GetValue(display)!);
+		}
 	}
 
 	[Fact]

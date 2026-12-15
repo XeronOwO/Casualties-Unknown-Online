@@ -62,9 +62,11 @@ for paired readings, comparison builds and failure controls.
 
 ### Native presentation and data
 
-- [ ] Check native crafting container names and swatches, pinned duplicates, rippable examples and
+- [x] Check native crafting container names and swatches, pinned duplicates, rippable examples and
   dynamic item labels in Chinese. Keep translated suffixes local. Exercise forced Unifont, scrolling,
   offhand minigame orientation and prosthetic repair at two scales with CUO overlays active.
+  The [paired checks](../../evidence/acceptance/retail-1.1-inventory-and-continue.md#carried-items)
+  include the installed Chinese table, native scrolling and four owner and display suffixes.
 - Let the game supply recipe qualities, weight, decay rates, seasonal dates, visibility shader,
   scenery, sorting, text spacing, credits and content removals. Compare installed resources when a
   mismatch affects shared play. Do not encode a second content catalogue from the announcement.

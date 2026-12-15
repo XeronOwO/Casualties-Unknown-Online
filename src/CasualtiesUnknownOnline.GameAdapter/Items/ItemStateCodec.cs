@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
@@ -178,17 +177,6 @@ internal static class ItemStateCodec
 		})];
 	}
 
-	/// <summary>Native component state carried by CUO beyond the stock save fields.</summary>
-	private static readonly Dictionary<string, HashSet<string>> MultiplayerStateFields =
-		new(StringComparer.Ordinal)
-		{
-			["GrapplingHook"] = ["fired", "hookLatched", "pulling"],
-			[nameof(BoughtItem)] = [nameof(BoughtItem.time)],
-		};
-
-	private static bool IsMultiplayerStateField(string typeName, string fieldName) =>
-		MultiplayerStateFields.TryGetValue(typeName, out var fields) && fields.Contains(fieldName);
-
 	/// <summary>Snapshots every [Saveable] component's simple-typed state —
 	/// the wire form of the official save's per-item component dictionaries —
 	/// plus the state whitelist: components the official save does not persist
@@ -201,63 +189,18 @@ internal static class ItemStateCodec
 		var states = new List<ComponentStateMsg>();
 		foreach (var comp in item.GetComponents<Component>())
 		{
-			if (comp is WaterContainerItem) // Unity object — ==
-			{
-				continue; // handled by CaptureLiquids
-			}
-
-			// The state whitelist: components the official save does not persist
-			// but multiplayer syncs (CustomItemBehaviour.state — flashlight
-			// modes; GrapplingHook — the grapple presentation state). The field
-			// rules below only admit public simple-typed fields, plus the
-			// explicitly declared GrapplingHook booleans — private fields that
-			// are not marked for the official save but ARE the multiplayer
-			// visual state (a fired hook's sprite must not stay local-only).
-			if (comp.GetType().GetCustomAttribute<Saveable>(inherit: false) is null
-				&& comp is not CustomItemBehaviour
-				&& !MultiplayerStateFields.ContainsKey(comp.GetType().Name))
+			if (comp == null) // Unity object — ==
 			{
 				continue;
 			}
 
-			var fields = new List<ComponentFieldMsg>();
-			foreach (var field in comp.GetType().GetFields(
-				BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
+			var plan = ItemComponentFields.For(comp.GetType());
+			if (!plan.Included)
 			{
-				if (field.IsStatic || field.IsInitOnly)
-				{
-					continue;
-				}
-
-				// Private state must be explicitly marked for serialization
-				// (the Unity serializer's rule, which the game relies on) —
-				// unless this is one of the explicitly declared multiplayer
-				// state fields (GrapplingHook's private bools).
-				if (!field.IsPublic && field.GetCustomAttribute<SerializeField>() is null
-					&& !IsMultiplayerStateField(comp.GetType().Name, field.Name))
-				{
-					continue;
-				}
-
-				var kind = SaveableFieldKind.Of(field.FieldType);
-				if (kind == SaveableFieldKind.Unsupported)
-				{
-					continue; // unsupported kind (Unity references, custom types)
-				}
-
-				var value = field.GetValue(comp);
-				fields.Add(new ComponentFieldMsg
-				{
-					Name = field.Name,
-					Kind = kind,
-					FloatValue = kind == SaveableFieldKind.Float ? (float)value! : 0f,
-					IntValue = kind is SaveableFieldKind.Int or SaveableFieldKind.Enum ? Convert.ToInt32(value) : 0, // enum — boxed enums unbox via Convert, never (int)value
-					BoolValue = kind == SaveableFieldKind.Bool && (bool)value!,
-					StringValue = kind == SaveableFieldKind.String ? (string)value! : "",
-					StringList = kind == SaveableFieldKind.StringList ? (List<string>)value! : [],
-				});
+				continue;
 			}
 
+			var fields = plan.Capture(comp);
 			if (comp is CustomItemBehaviour custom)
 			{
 				// CustomItemBehaviour.data is object[] — not a generic saveable
@@ -388,28 +331,43 @@ internal static class ItemStateCodec
 
 	internal static void RestoreComponentStates(Item item, List<ComponentStateMsg> states)
 	{
+		if (states.Count == 0)
+		{
+			return;
+		}
+		var components = item.GetComponents<Component>();
 		foreach (var state in states)
 		{
-			// Matched by type name: the capture side stores the component's
-			// simple name, restore finds the component with that name.
-			var comp = item.GetComponents<Component>()
-				.FirstOrDefault(c => c.GetType().Name == state.TypeName);
 			if (state.TypeName == nameof(BoughtItem))
 			{
 				var remaining = state.Fields.Find(field => field.Name == nameof(BoughtItem.time) && field.Kind == SaveableFieldKind.Float);
 				if (remaining is not null && remaining.FloatValue > 0f && remaining.FloatValue <= 300f)
 				{
-					var bought = comp as BoughtItem ?? item.gameObject.AddComponent<BoughtItem>();
+					if (!item.TryGetComponent<BoughtItem>(out var bought))
+					{
+						bought = item.gameObject.AddComponent<BoughtItem>();
+					}
 					bought.time = Mathf.Min(bought.time, remaining.FloatValue);
 				}
 				continue;
 			}
-			if (comp == null) // Unity object — == (FirstOrDefault on destroyed)
+
+			Component? comp = null;
+			foreach (var candidate in components)
+			{
+				if (candidate != null && candidate.GetType().Name == state.TypeName) // Unity object — ==
+				{
+					comp = candidate;
+					break;
+				}
+			}
+			if (comp == null) // Unity object — ==
 			{
 				_log?.LogWarning("Restore: component {Type} not found on {Item} — its state is skipped.", state.TypeName, item.id);
 				continue;
 			}
 
+			var plan = ItemComponentFields.For(comp.GetType());
 			foreach (var field in state.Fields)
 			{
 				// Start has already run for an existing proxy. Only Activate updates the open sprite.
@@ -462,34 +420,7 @@ internal static class ItemStateCodec
 					continue;
 				}
 
-				var target = comp.GetType().GetField(field.Name,
-					BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-				if (target is null || target.IsStatic || target.IsInitOnly)
-				{
-					continue;
-				}
-
-				switch (field.Kind)
-				{
-					case 1:
-						target.SetValue(comp, field.FloatValue);
-						break;
-					case 2:
-						target.SetValue(comp, field.IntValue);
-						break;
-					case 3:
-						target.SetValue(comp, field.BoolValue);
-						break;
-					case 4:
-						target.SetValue(comp, field.StringValue);
-						break;
-					case 5:
-						target.SetValue(comp, field.StringList);
-						break;
-					case 6: // enum — the wire stored its underlying int; box it back to the field's type
-						target.SetValue(comp, Enum.ToObject(target.FieldType, field.IntValue));
-						break;
-				}
+				plan.Restore(comp, field);
 			}
 		}
 	}

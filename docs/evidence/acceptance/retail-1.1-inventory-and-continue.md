@@ -41,6 +41,21 @@ first merge after the guest completed all operations. Both peers still showed 0.
 after a valid release over the guest's instance. The host refused the pair before asking its owners.
 Delaying either bag's character report reproduced that refusal in the session tests.
 
+`retail-audit-20261216-pair-an` on `8c5641fb8` passed all seven IP cases in 351.5 seconds.
+`console-completion`, `medical-peo`, `remote-backpack-nested`, `remote-liquid`, `retail-inventory`,
+`remote-item-pair` and `remote-container-transfer` recorded 0/0, 3/1, 0/1, 5/3, 9/3, 5/2 and 4/3
+host/member warnings and zero case errors. Both transfer directions now combined the actual pair.
+The guest's recipe preview matched the bag sprite and swatch. With the installed Chinese language
+table temporarily selected it showed `帆布背包`, one `帆布 (1/2)` line and the canvas example.
+Both copies of the same flashlight showed the local suffixes `高`, `低`, `爆闪` and `关闭` at 37%.
+The base name had already been cached in English. This exercise changed the suffix in memory and
+restored the locale, it did not test a fresh Chinese launch.
+
+Both clients used the forced native Unifont path, scrolled and skipped native text and kept the
+chat draft. The offhand minigame hand rotated about 100 degrees with opposite blade and grasp
+directions. Native prosthetic repair missed at 31 units and snapped at 29 on scales 0.75 and 1.5.
+Patient muscle went from 70 to 75. A 0.1175 sheet was spent, and a 0.12 sheet retained 0.0215.
+
 ## Deep layer controls
 
 `retail-audit-20261215-pair-q` and `-r` ran over IP on retail `27388784` with `0b214791a`

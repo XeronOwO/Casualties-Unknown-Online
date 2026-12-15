@@ -20,6 +20,7 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 		await Task.WhenAll(DeclareAsync(context.Session.HostUrl), DeclareAsync(context.Session.MemberUrl));
 		try
 		{
+			await SampleAsync("initial");
 			await DescendAsync(1, false);
 			await DescendAsync(2, true);
 		}
@@ -27,6 +28,14 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 		{
 			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(15));
 			await Task.WhenAll(DriveAsync(false, "stop", cleanup.Token), DriveAsync(true, "stop", cleanup.Token));
+		}
+
+		async Task SampleAsync(string step)
+		{
+			var pair = await Task.WhenAll(context.RecipeAsync("world-load", token), context.MemberRecipeAsync("world-load", token));
+			context.Read(step + " load host", pair[0]);
+			context.Read(step + " load guest", pair[1]);
+			Require(pair.All(r => Flag(r, "ok") && Number(r!.Value, "objects") > 0), "missing scene census at " + step);
 		}
 
 		async Task DeclareAsync(string url)
@@ -69,10 +78,12 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 			var arrived = await WaitAsync($"depth {depth} arrival", Finished);
 			Check(arrived);
 			await WaitAsync($"depth {depth} ground on arrival", GroundMatches, ground: true);
+			await SampleAsync($"depth {depth} arrived");
 			if (!empty)
 			{
 				arrived = await WaitAsync("modifier description", (a, b) => Number(a, "descriptions") > 0 && Number(b, "descriptions") > 0);
 				Require(arrived.All(s => Number(s, "descriptions") == 1 && Number(s, "delayMs") >= 5900), "description overlapped the layer title");
+				await SampleAsync($"depth {depth} description");
 			}
 			await DriveAsync(true, "guest", token);
 			await context.RejoinMemberAsync(token);
@@ -80,6 +91,7 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 			Check(late);
 			Require(arrived[0].GetRawText() == late[0].GetRawText(), "the host repeated generation or its banner on rejoin");
 			await WaitAsync($"depth {depth} ground on rejoin", GroundMatches, ground: true);
+			await SampleAsync($"depth {depth} rejoined");
 
 			static bool Finished(JsonElement a, JsonElement b) => Number(a, "titles") > 0 && Number(b, "titles") > 0;
 			bool GroundMatches(JsonElement a, JsonElement b) => Clean(a) && Clean(b) && a.GetProperty("fingerprint").GetString() == b.GetProperty("fingerprint").GetString();

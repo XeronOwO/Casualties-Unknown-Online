@@ -10,4 +10,7 @@ public sealed record PickUpItemCommand(
 	AuthorityKind Authority,
 	ulong InstanceId,
 	ActorId NewOwner,
-	ulong ExpectedRevision) : GameCommand(OperationId, Actor, RunEpoch, Authority, [new ExpectedRevision(InstanceId, ExpectedRevision)]);
+	ulong ExpectedRevision) : GameCommand(OperationId, Actor, RunEpoch, Authority, [new ExpectedRevision(InstanceId, ExpectedRevision)])
+{
+	public int? LandingSlot { get; init; }
+}

@@ -10,12 +10,12 @@
 	if (mode != "read") {
 		var slot = body.handSlot;
 		if (body.HoldingItem(slot)) return "{\"ok\":false,\"error\":\"occupied-hand\"}";
-		var kind = mode == "source" || mode == "target" ? "bandage" : mode;
-		if (kind != "bandage" && kind != "flashlight" && kind != "wrench" && kind != "smallbattery") return "{\"ok\":false}";
+		var kind = mode.Split('-')[0];
+		if (kind != "bandage" && kind != "tweezers" && kind != "flashlight" && kind != "wrench" && kind != "smallbattery") return "{\"ok\":false}";
 		var item = Utils.Create(kind, body.transform.position, 0f).GetComponent<Item>();
 		if (kind == "flashlight") item.GetComponent<BatteryItem>().UnloadBattery(true);
 		if (kind == "smallbattery") { item.condition = 0.375f; item.favourited = true; }
-		if (kind == "bandage") item.condition = mode == "source" ? 0.75f : 0.5f;
+		if (kind == "bandage" || kind == "tweezers") item.condition = mode.EndsWith("-source") ? 0.75f : 0.5f;
 		body.PickUpItem(item, slot, true);
 		var marker = item.GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
 		var id = marker == null ? "0" : marker.Id.ToString();

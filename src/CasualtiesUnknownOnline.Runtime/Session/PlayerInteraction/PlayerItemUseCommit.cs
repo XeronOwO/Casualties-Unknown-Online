@@ -6,231 +6,183 @@ using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 
-/// <summary>
-/// Where a cross-player use's post-item state LANDS — the commit side of
-/// <see cref="PlayerItemUseService"/>, split out at the architecture line gate.
-/// Every family that changes the item under a use ends here (the wearables it
-/// placed, the topical and drink families' committed drain, and the solid-food
-/// family's outcome report), so none of them can drift from the others:
-/// <list type="bullet">
-/// <item>the item's OWNER's authoritative character snapshot, which is what the
-/// host restores from and what the peers' clones are rendered from;</item>
-/// <item>a GUEST owner's transfer table — the record the host arbitrates future
-/// reports against and merges back on a reconnect;</item>
-/// <item>the kernel, when the OWNER is the host (its local object is the fact,
-/// so the kernel record is what follows it).</item>
-/// </list>
-/// </summary>
+/// <summary>Commit a teammate gesture to the item ledger and refresh the same inventory tree for character saves and reconnects.</summary>
 internal sealed class PlayerItemUseCommit(
 	ISessionControl session,
 	PlayerCharacterAccess characters,
 	IItemControl items,
-	ItemKernelAuthority kernelAuthority,
+	ItemKernelAuthority kernel,
 	ILogger log)
 {
-	private readonly ISessionControl _session = session;
-	private readonly PlayerCharacterAccess _characters = characters;
-	private readonly IItemControl _items = items;
-	private readonly ItemKernelAuthority _kernelAuthority = kernelAuthority;
-	private readonly ILogger _log = log;
+	internal ItemState? FindAuthoritativeItem(ulong itemId) => kernel.FindItem(itemId);
 
-	/// <summary>
-	/// Both halves in the order the one-shot chain has always used them, for the
-	/// caller that has nothing to write in between (the cross-player eat, whose
-	/// outcome carries no target-side state at all).
-	/// </summary>
-	internal void CommitItemAfterUse(ulong owner, ulong itemInstanceId, CharacterItemMsg newItem, bool destroyed, bool movedToTheTarget)
+	/// <summary>Pickup and handover can precede the next character report. Only an unregistered initial grant needs the snapshot.</summary>
+	internal bool TryResolveCarried(ulong owner, CharacterDataMsg snapshot, ulong itemId, out CharacterItemMsg item)
 	{
-		SaveOwnerSnapshot(owner, itemInstanceId, newItem, destroyed);
-		SyncItemRecord(owner, itemInstanceId, newItem, destroyed, movedToTheTarget);
-	}
-
-	/// <summary>Refresh both character snapshots after the paired draw is accepted and before it is published.</summary>
-	internal void SaveBloodDraw(ulong owner, ulong donor, CharacterDataMsg ownerAfter, CharacterDataMsg donorAfter, ulong bagId, CharacterItemMsg filled)
-	{
-		_characters.SaveCharacterData(owner, ownerAfter);
-		_characters.SaveCharacterData(donor, donorAfter);
-		if (owner == _session.LocalSteamId)
+		if (kernel.FindItem(itemId) is not { } current)
 		{
-			return;
+			return CarriedItemUseTree.TryFind(snapshot.Items, itemId, out item);
 		}
 
-		// The kernel already holds the filled bag. Refresh only the derived root
-		// that could override it on reconnect, including a bag inside a pack.
-		foreach (var entry in _items.GetTransferredItems(owner))
+		item = null!;
+		if (ItemLocationChain.HolderOf(current, kernel.FindItem) != owner)
 		{
-			var root = PlayerCharacterAccess.CloneItem(entry.Item);
-			if (root.InstanceId == bagId)
-			{
-				_items.RegisterTransferredItem(owner, bagId, PlayerCharacterAccess.CloneItem(filled));
-				break;
-			}
+			return false;
+		}
 
-			if (CarriedItemUseTree.Replace(root.Contents, bagId, PlayerCharacterAccess.CloneItem(filled)))
+		var slot = current.Data.SlotIndex;
+		if (current.Location.Kind == ItemLocationKind.Carried)
+		{
+			if (slot == -1 && snapshot.Items.Find(i => i.InstanceId == itemId) is { } listed)
 			{
-				_items.RegisterTransferredItem(owner, root.InstanceId, root);
-				break;
+				slot = listed.SlotIndex;
+			}
+			// Worn roots are not offered. A child may be inside a worn pack and have no slot of its own.
+			if (slot < 0)
+			{
+				return false;
 			}
 		}
+
+		item = new KernelItemTree(kernel.QueryItems()).Project(current);
+		item.SlotIndex = slot;
+		return true;
 	}
 
-	internal ItemState? FindAuthoritativeItem(ulong itemId) => _kernelAuthority.FindItem(itemId);
-
-	/// <summary>Save the operator's item separately so the one-shot chain can save the target before syncing the item record.</summary>
-	internal void SaveOwnerSnapshot(ulong owner, ulong itemInstanceId, CharacterItemMsg newItem, bool destroyed)
+	internal void SaveBloodDraw(ulong owner, ulong donor, CharacterDataMsg donorAfter, ulong bagId)
 	{
-		if (_characters.GetCharacterData(owner) is not { } ownerData)
+		RefreshInventory(owner, bagId, RootId(bagId));
+		characters.SaveCharacterData(donor, donorAfter);
+	}
+
+	internal bool CommitItemAfterUse(ulong owner, CharacterItemMsg item, bool destroyed)
+	{
+		var id = item.InstanceId;
+		var rootId = RootId(id);
+		if (kernel.FindItem(id) is { } current)
 		{
-			_log.LogWarning("[ItemUse] cannot commit item {ItemId} — no character snapshot for {Owner}.", itemInstanceId, owner);
+			if (ItemLocationChain.HolderOf(current, kernel.FindItem) != owner)
+			{
+				return false;
+			}
+
+			var committed = destroyed
+				? kernel.TryDestroy(session.LocalSteamId, id, TerminalKind.Consumed, out _, out _)
+				: UpdateItem(current, item);
+			if (!committed)
+			{
+				return false;
+			}
+		}
+		else if (!destroyed && !kernel.TrySpawnCarried(owner, id, item.ItemId, item, out _, out _))
+		{
+			return false;
+		}
+		RefreshInventory(owner, id, rootId);
+		return true;
+	}
+
+	private bool UpdateItem(ItemState current, CharacterItemMsg item)
+	{
+		var host = session.LocalSteamId;
+		var update = new UpdateItemStateCommand(kernel.NextOperationId(), new ActorId(host), kernel.CurrentRunEpoch,
+			AuthorityKind.HostOnly, item.InstanceId, ItemKernelAuthority.ToKernelData(item), current.Revision)
+		{
+			ReplacementDefinition = current.Identity.DefinitionId == item.ItemId ? null : item.ItemId,
+		};
+		return kernel.TryExecuteHostCommand(update, host, "cross-player-use", out _, out _);
+	}
+
+	internal bool CommitWornItem(ulong owner, ulong target, CharacterItemMsg worn)
+	{
+		var id = worn.InstanceId;
+		var rootId = RootId(id);
+		var current = kernel.FindItem(id);
+		if (current is { } known && ItemLocationChain.HolderOf(known, kernel.FindItem) != owner)
+		{
+			return false;
+		}
+		var committed = current?.Location.Kind switch
+		{
+			null => kernel.TrySpawnCarried(target, id, worn.ItemId, worn, out _, out _),
+			ItemLocationKind.Contained => kernel.TryPickup(session.LocalSteamId, id, new ActorId(target), out _, out _, worn.SlotIndex),
+			_ => kernel.TryTransfer(session.LocalSteamId, id, new ActorId(target), worn, out _, out _),
+		};
+		if (!committed)
+		{
+			return false;
+		}
+		RefreshInventory(owner, id, rootId);
+		RefreshInventory(target, id, id);
+		return true;
+	}
+
+	internal bool CommitItemAppliedToLimb(ulong owner, ulong itemId, ulong appliedOwner, int limbIndex, CharacterItemMsg item)
+	{
+		var rootId = RootId(itemId);
+		if (kernel.FindItem(itemId) is null)
+		{
+			log.LogWarning("[ItemUse] Applied item {ItemId} had no registered row to relocate to limb {Limb} of {Target}.", itemId, limbIndex, appliedOwner);
+		}
+		else if (!kernel.TryApplyLimb(session.LocalSteamId, itemId, new ActorId(appliedOwner), limbIndex, item, out _, out _))
+		{
+			return false;
+		}
+		RefreshInventory(owner, itemId, rootId);
+		return true;
+	}
+
+	private ulong RootId(ulong id) => kernel.FindItem(id) is { } current
+		? ItemLocationChain.CarriedRootOf(current, kernel.FindItem)?.Identity.InstanceId ?? id
+		: id;
+
+	// Capture the root id before a move or consumption. Rebuild after it so no old child or sibling can be restored.
+	private void RefreshInventory(ulong owner, ulong itemId, ulong rootId)
+	{
+		if (characters.GetCharacterData(owner) is not { } saved)
+		{
+			log.LogWarning("[ItemUse] Missing snapshot for {Owner} while projecting {ItemId}.", owner, itemId);
 			return;
 		}
-
-		var newOwnerData = PlayerCharacterAccess.CloneCharacter(ownerData);
-		if (destroyed)
+		var snapshot = PlayerCharacterAccess.CloneCharacter(saved);
+		var guest = owner != session.LocalSteamId;
+		if (itemId != rootId)
 		{
-			CarriedItemUseTree.Remove(newOwnerData.Items, itemInstanceId);
-		}
-		else
-		{
-			CarriedItemUseTree.Replace(newOwnerData.Items, itemInstanceId, newItem);
-		}
-
-		_characters.SaveCharacterData(owner, newOwnerData);
-	}
-
-	/// <summary>
-	/// The item's own record: the guest transfer table (the host arbitrates future
-	/// reports against it) or the kernel (the host is the owner). <paramref name="movedToTheTarget"/>
-	/// marks the one family whose use MOVES the item instead of consuming it (a
-	/// wearable the target now wears): its owner-side record is removed like a
-	/// consumed item's, but the kernel must not be told the item was consumed.
-	/// </summary>
-	internal void SyncItemRecord(ulong owner, ulong itemInstanceId, CharacterItemMsg newItem, bool destroyed, bool movedToTheTarget)
-	{
-		if (owner != _session.LocalSteamId)
-		{
-			if (destroyed)
+			CarriedItemUseTree.Remove(snapshot.Items, itemId);
+			if (guest)
 			{
-				_items.RemoveTransferredItem(owner, itemInstanceId);
-				if (!movedToTheTarget)
-				{
-					DestroyKernelCarriedItemIfPresent(itemInstanceId);
-				}
+				items.RemoveTransferredItem(owner, itemId);
+			}
+		}
+		if (kernel.FindItem(rootId) is { } root && root.Location.Kind == ItemLocationKind.Carried && root.Location.Owner.Value == owner)
+		{
+			var projected = new KernelItemTree(kernel.QueryItems()).Project(root);
+			var index = snapshot.Items.FindIndex(i => i.InstanceId == rootId);
+			if (index >= 0)
+			{
+				snapshot.Items[index] = projected;
 			}
 			else
 			{
-				_items.UpdateTransferredItem(owner, itemInstanceId, PlayerCharacterAccess.CloneItem(newItem));
+				CarriedItemUseTree.Remove(snapshot.Items, rootId);
+				if (projected.SlotIndex < -1 || (projected.SlotIndex >= 0 && !snapshot.Items.Exists(i => i.SlotIndex == projected.SlotIndex)))
+				{
+					snapshot.Items.Add(projected);
+				}
 			}
-
-			return;
-		}
-
-		SyncHostItemAfterUse(itemInstanceId, newItem, destroyed);
-	}
-
-	/// <summary>
-	/// The form-preserving half of the limb-tool family: the affected side ran a limb
-	/// action that turned the offered item into the limb's installed component. The item
-	/// LEAVES its owner's inventory exactly as a consumed one does — the native apply
-	/// destroyed the carried object — but its kernel row RELOCATES onto the limb instead
-	/// of going terminal, which is the ruling this family implements: one id, one item,
-	/// now on a limb.
-	/// </summary>
-	internal void CommitItemAppliedToLimb(ulong owner, ulong itemInstanceId, ulong appliedOwner, int limbIndex, CharacterItemMsg newItem)
-	{
-		SaveOwnerSnapshot(owner, itemInstanceId, newItem, destroyed: true);
-		SyncItemRecordAsApplied(owner, itemInstanceId, appliedOwner, limbIndex, newItem);
-	}
-
-	/// <summary>
-	/// The item's own record for an apply, on the same two halves as every other
-	/// commit: the owner's transfer-table row goes (the item is not carried any more,
-	/// and the absolute carried registration must not resurrect it as carried), and the
-	/// kernel relocates. An id the kernel never judged is named rather than relocated —
-	/// there is no row to move, and inventing one is what the applied family's own
-	/// spawn refusal exists to prevent.
-	/// </summary>
-	private void SyncItemRecordAsApplied(ulong owner, ulong itemInstanceId, ulong appliedOwner, int limbIndex, CharacterItemMsg newItem)
-	{
-		if (owner != _session.LocalSteamId)
-		{
-			_items.RemoveTransferredItem(owner, itemInstanceId);
-		}
-
-		if (_kernelAuthority.FindItem(itemInstanceId) is null)
-		{
-			_log.LogWarning(
-				"[ItemUse] item {ItemId} was applied to limb {Limb} of {Target}, but the kernel never judged that id — no row was relocated; the limb component and the item row now disagree.",
-				itemInstanceId, limbIndex, appliedOwner);
-			return;
-		}
-
-		if (!_kernelAuthority.TryApplyLimb(_session.LocalSteamId, itemInstanceId, new ActorId(appliedOwner), limbIndex, newItem, out _, out var rejection))
-		{
-			_log.LogWarning(
-				"[ItemUse] the kernel refused to apply item {ItemId} to limb {Limb} of {Target}: {Reason} ({Message}).",
-				itemInstanceId, limbIndex, appliedOwner, rejection?.Reason, rejection?.Message);
-		}
-	}
-
-	/// <summary>
-	/// Make the kernel own a wearable that crossed to the host target. Guest
-	/// targets go through the transfer-table adopt path; the host has no
-	/// transfer-table row, so this keeps the item kernel authoritative when the
-	/// host becomes the owner.
-	/// </summary>
-	internal void CommitWornItemToHost(ulong itemId, CharacterItemMsg item)
-	{
-		var current = _kernelAuthority.FindItem(itemId);
-		if (current is null)
-		{
-			_kernelAuthority.TrySpawnCarried(_session.LocalSteamId, itemId, item.ItemId, item, out _, out _);
-			return;
-		}
-
-		_kernelAuthority.TryTransfer(
-			_session.LocalSteamId,
-			itemId,
-			new ActorId(_session.LocalSteamId),
-			item,
-			out _,
-			out _);
-	}
-
-	/// <summary>Remove a guest-owned item from the kernel when a cross-player use consumed it (non-wearable).</summary>
-	private void DestroyKernelCarriedItemIfPresent(ulong itemId)
-	{
-		if (_kernelAuthority.FindItem(itemId) is not null)
-		{
-			_kernelAuthority.TryDestroy(_session.LocalSteamId, itemId, TerminalKind.Consumed, out _, out _);
-		}
-	}
-
-	/// <summary>
-	/// Keep the item kernel authoritative when the host is the owner: a destroyed
-	/// host item is removed from the kernel when known; a surviving host item is
-	/// spawned/updated with the post-use state.
-	/// </summary>
-	private void SyncHostItemAfterUse(ulong itemId, CharacterItemMsg item, bool destroyed)
-	{
-		var current = _kernelAuthority.FindItem(itemId);
-		if (destroyed)
-		{
-			if (current is not null)
+			if (guest)
 			{
-				_kernelAuthority.TryDestroy(_session.LocalSteamId, itemId, TerminalKind.Consumed, out _, out _);
+				items.RegisterTransferredItem(owner, rootId, PlayerCharacterAccess.CloneItem(projected));
 			}
-
-			return;
-		}
-
-		if (current is null)
-		{
-			_kernelAuthority.TrySpawnCarried(_session.LocalSteamId, itemId, item.ItemId, item, out _, out _);
 		}
 		else
 		{
-			_kernelAuthority.TryUpdateState(_session.LocalSteamId, itemId, item, out _, out _);
+			CarriedItemUseTree.Remove(snapshot.Items, rootId);
+			if (guest)
+			{
+				items.RemoveTransferredItem(owner, rootId);
+			}
 		}
+		characters.SaveCharacterData(owner, snapshot);
 	}
 }

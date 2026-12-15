@@ -84,7 +84,9 @@ public sealed class ItemArbitration(
 	public void RebuildCarriedTableFromKernel()
 	{
 		var rebuilt = new Dictionary<ulong, Dictionary<ulong, WorldItem>>();
-		foreach (var item in _kernelAuthority.QueryItems().Values)
+		var rows = _kernelAuthority.QueryItems();
+		KernelItemTree? tree = null;
+		foreach (var item in rows.Values)
 		{
 			if (item.Location.Kind != ItemLocationKind.Carried)
 			{
@@ -99,7 +101,7 @@ public sealed class ItemArbitration(
 
 			owned[item.Identity.InstanceId] = new WorldItem(
 				item.Identity.InstanceId,
-				BuildFullCharacterItem(item.Identity.InstanceId),
+				(tree ??= new KernelItemTree(rows)).Project(item),
 				default,
 				default,
 				0,
@@ -501,24 +503,7 @@ public sealed class ItemArbitration(
 			return new CharacterItemMsg { InstanceId = itemId };
 		}
 
-		var msg = ItemKernelAuthority.ToCharacterItem(current.Value);
-		msg.Contents = BuildCharacterContents(itemId);
-		return msg;
-	}
-
-	private List<CharacterItemMsg> BuildCharacterContents(ulong parentItemId)
-	{
-		var contents = new List<CharacterItemMsg>();
-		foreach (var child in _kernelAuthority.QueryItems().Values
-			.Where(i => i.Location.Kind == ItemLocationKind.Contained && i.Location.ParentItemId == parentItemId)
-			.OrderBy(i => i.Identity.InstanceId))
-		{
-			var childMsg = ItemKernelAuthority.ToCharacterItem(child);
-			childMsg.Contents = BuildCharacterContents(child.Identity.InstanceId);
-			contents.Add(childMsg);
-		}
-
-		return contents;
+		return new KernelItemTree(_kernelAuthority.QueryItems()).Project(current.Value);
 	}
 
 	// ===== Evidence check (still used by pure verdict tests) =====

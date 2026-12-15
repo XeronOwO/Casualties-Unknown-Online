@@ -40,17 +40,9 @@ internal static class NativeSolidFoodEat
 	/// use action ran. Every refusal is logged by name, because a silent no-op
 	/// after a host-admitted use is the one outcome nobody could diagnose.
 	/// </summary>
-	internal static bool Apply(Body body, ulong itemInstanceId, GameAdapterDomains domains) =>
-		Apply(body, itemInstanceId, domains, out _);
-
-	/// <summary>
-	/// The same call, with the delegate's own REPLACEMENT observation handed back: the definition and condition of the
-	/// object the action left in the item's place, when it replaced the item rather than only consuming it. The owner's
-	/// client is the only side that can show it (the item is the owner's), so the caller reports it as the outcome.
-	/// </summary>
-	internal static bool Apply(Body body, ulong itemInstanceId, GameAdapterDomains domains, out SolidFoodReplacement replacement)
+	internal static bool Apply(Body body, ulong itemInstanceId, GameAdapterDomains domains)
 	{
-		replacement = SolidFoodReplacement.None;
+		var replacement = SolidFoodReplacement.None;
 
 		if (itemInstanceId == 0)
 		{
@@ -105,6 +97,8 @@ internal static class NativeSolidFoodEat
 		// and the custody tables are never told anything (the user's ruling — "eat from my hand" — and its
 		// reason, that a full inventory must still be feedable).
 		var arrangedSlot = -1;
+		var definition = item.id;
+		var destroyAtZero = item.Stats.destroyAtZeroCondition;
 		var originalParent = item.transform.parent;
 		var originalPosition = item.transform.position;
 		var movedForTheDelegate = false;
@@ -160,17 +154,15 @@ internal static class NativeSolidFoodEat
 				? null
 				: ItemReplacementObservation.Created ?? ReadReplacement(body, arrangedSlot, item);
 
-			// The window closes as soon as the result is read: a creation the NEXT eat (or anything else) makes must not be swallowed.
-			ItemReplacementObservation.Disarm();
-
 			domains.Log.LogInformation(
 				"[ItemUse] ran the game's own eat of {Type} (id {ItemId}) on the local body{Hand}.",
-				item.id,
+				definition,
 				itemInstanceId,
 				carriedByEater ? string.Empty : $" out of the giver's hand (arranged into slot {arrangedSlot})");
 		}
 		finally
 		{
+			ItemReplacementObservation.Disarm();
 			// The delegate may have consumed, dropped or replaced the item; only put back what is still
 			// the same live object sitting in the slot we arranged, so a destroyed or re-parented item
 			// cannot be yanked out of wherever the game's own step put it. The full-body fallback moved the
@@ -199,7 +191,7 @@ internal static class NativeSolidFoodEat
 			replacement = new SolidFoodReplacement(replacementObject.id, replacementObject.condition);
 			domains.Log.LogInformation(
 				"[ItemUse] the eat of {Type} (id {ItemId}) replaced the item with {Replacement} (condition {Condition:F2}); the owner's own item becomes it in place.",
-				item.id,
+				definition,
 				itemInstanceId,
 				replacement.ItemId,
 				replacement.Condition);
@@ -213,6 +205,8 @@ internal static class NativeSolidFoodEat
 			Object.Destroy(replacementObject.gameObject);
 		}
 
+		var remaining = item == null ? 0f : item.condition; // Unity object — ==
+		domains.ItemUseSync.ReportMeal(itemInstanceId, definition, remaining, destroyAtZero && remaining <= 0f, replacement);
 		return true;
 	}
 

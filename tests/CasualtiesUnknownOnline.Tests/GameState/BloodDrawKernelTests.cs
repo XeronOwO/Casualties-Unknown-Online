@@ -12,10 +12,12 @@ public sealed class BloodDrawKernelTests
 	private static readonly ActorId Host = new(1001);
 
 	[Theory]
-	[InlineData(1ul, 2001ul, true)]
-	[InlineData(0ul, 2001ul, false)]
-	[InlineData(1ul, 2002ul, false)]
-	public void BloodDrawCommitsBagAndDonorTogetherAndRoundTrips(ulong bagRevision, ulong owner, bool accepted)
+	[InlineData(1ul, 2001ul, true, false)]
+	[InlineData(0ul, 2001ul, false, false)]
+	[InlineData(1ul, 2002ul, false, false)]
+	[InlineData(1ul, 2001ul, true, true)]
+	[InlineData(1ul, 2002ul, false, true)]
+	public void BloodDrawCommitsBagAndDonorTogetherAndRoundTrips(ulong bagRevision, ulong owner, bool accepted, bool packed)
 	{
 		var kernel = new GameStateKernel(Epoch);
 		var context = new CommandContext(Epoch, Host);
@@ -27,6 +29,12 @@ public sealed class BloodDrawKernelTests
 			new PlayerState(2001, true, true)), context).IsAccepted);
 		Assert.True(kernel.Execute(new UpdatePlayerStatusCommand(new OperationId(11), Host, Epoch, authority,
 			new PlayerState(2002, true, false)), context).IsAccepted);
+		if (packed)
+		{
+			Assert.True(kernel.Execute(new SpawnItemCommand(new OperationId(3), Host, Epoch, authority,
+				new ItemIdentity(10, "pack"), location, 0, ItemData.Empty), context).IsAccepted);
+			location = ItemLocation.Contained(new ActorId(owner == 2001ul ? 2002ul : 2001ul), 10);
+		}
 		Assert.True(kernel.Execute(new SpawnItemCommand(new OperationId(1), Host, Epoch, authority,
 			id, location, 0, before), context).IsAccepted);
 

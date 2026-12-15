@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Protocol.Wire;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -21,6 +22,117 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 [Trait("Category", "Integration")]
 public class ItemUseTests
 {
+	[Fact]
+	public void UsingAPackedDrink_FollowsTheWornPackAcrossHandover_AndKeepsItsSiblings()
+	{
+		var (host, guest, received) = CreateSession();
+		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		var items = host.Services.GetRequiredService<IItemControl>();
+		characters.SaveHostCharacterData(Snapshot(HostId, conscious: true));
+		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true));
+		var bag = Item(10, "bag", slot: -5);
+		Assert.True(kernel.TrySpawnCarried(HostId, 10, bag.ItemId, bag, out _, out _));
+		var water = WaterBottle(42);
+		water.SlotIndex = -1;
+		var pocket = ItemLocation.Contained(new ActorId(HostId), 10);
+		Assert.True(kernel.TrySpawn(HostId, new ItemIdentity(42, water.ItemId), pocket, water, out _, out _));
+		Assert.True(kernel.TrySpawn(HostId, new ItemIdentity(43, "exposedcore"), pocket, Item(43, "exposedcore", -1), out _, out _));
+		items.AdoptTransferredItem(GuestId, 10, bag);
+		var user = guest.Services.GetRequiredService<IPlayerInteractionControl>();
+		user.SendUseRequest(HostId, 42, doseMl: 100f);
+		Assert.Equal(400f, Assert.Single(Assert.Single(UseResults(received)).ItemAfter!.Liquids).Amount);
+		Assert.Equal(2, Assert.Single(characters.GetSavedCharacter(GuestId)!.Items).Contents.Count);
+		user.SendUseRequest(HostId, 43);
+		host.Services.GetRequiredService<IPlayerInteractionControl>().SendItemActionOutcome(43, 0f, consumed: true);
+		Assert.Equal(ItemLocationKind.Terminal, kernel.FindItem(43)!.Value.Location.Kind);
+		Assert.Equal(400f, Assert.Single(kernel.FindItem(42)!.Value.Data.Liquids).Amount);
+		foreach (var root in new[] { Assert.Single(characters.GetSavedCharacter(GuestId)!.Items), Assert.Single(items.GetTransferredItems(GuestId)).Item })
+		{
+			Assert.Equal(-5, root.SlotIndex);
+			Assert.Equal(400f, Assert.Single(Assert.Single(root.Contents).Liquids).Amount);
+		}
+	}
+
+	[Fact]
+	public void TakenOutDrink_IsNotRestoredToItsPreviousContainerByALateSnapshot()
+	{
+		var (host, guest, received) = CreateSession();
+		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		var pack = Item(10, "bag", slot: 0);
+		pack.Contents.Add(WaterBottle(42));
+		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true, pack));
+		characters.SaveHostCharacterData(Snapshot(HostId, conscious: true));
+		var water = WaterBottle(42);
+		water.SlotIndex = 1;
+		Assert.True(kernel.TrySpawnCarried(GuestId, 42, water.ItemId, water, out _, out _));
+		guest.Services.GetRequiredService<IPlayerInteractionControl>().SendUseRequest(HostId, 42, doseMl: 100f);
+		Assert.Single(UseResults(received));
+		var saved = characters.GetSavedCharacter(GuestId)!.Items;
+		Assert.Empty(saved.Single(i => i.InstanceId == 10).Contents);
+		Assert.Equal(1, saved.Single(i => i.InstanceId == 42).SlotIndex);
+	}
+
+	[Fact]
+	public void FreshPickup_CanBeOfferedBeforeCharacterSnapshot_AndAnOldSnapshotCannotRefillIt()
+	{
+		var (host, guest, received) = CreateSession();
+		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		characters.SaveHostCharacterData(Snapshot(HostId, conscious: true));
+		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true));
+		var water = WaterBottle(42);
+		water.SlotIndex = 1;
+		Assert.True(kernel.TrySpawnCarried(GuestId, 42, water.ItemId, water, out _, out _));
+
+		var user = guest.Services.GetRequiredService<IPlayerInteractionControl>();
+		user.SendUseRequest(HostId, 42, doseMl: 100f);
+		Assert.Equal(400f, Assert.Single(Assert.Single(UseResults(received)).ItemAfter!.Liquids).Amount);
+		Assert.Equal(1, Assert.Single(characters.GetSavedCharacter(GuestId)!.Items).SlotIndex);
+		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true, water));
+		user.SendUseRequest(HostId, 42, doseMl: 100f);
+		Assert.Equal(300f, Assert.Single(kernel.FindItem(42)!.Value.Data.Liquids).Amount);
+		Assert.Equal(300f, Assert.Single(Assert.Single(characters.GetSavedCharacter(GuestId)!.Items).Liquids).Amount);
+		Assert.Equal(300f, Assert.Single(Assert.Single(host.Services.GetRequiredService<IItemControl>().GetTransferredItems(GuestId)).Item.Liquids).Amount);
+	}
+
+	[Theory]
+	[InlineData(42UL)]
+	[InlineData(0UL)]
+	public void OldOwnerCannotUseAnItemAfterHandover(ulong requested)
+	{
+		var (host, guest, received) = CreateSession();
+		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		var water = WaterBottle(42);
+		characters.SaveHostCharacterData(Snapshot(HostId, conscious: true));
+		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true, water));
+		Assert.True(kernel.TrySpawnCarried(HostId, 42, water.ItemId, water, out _, out _));
+		guest.Services.GetRequiredService<IPlayerInteractionControl>().SendUseRequest(HostId, requested, doseMl: 100f);
+		Assert.Empty(UseResults(received));
+		Assert.Equal(500f, Assert.Single(kernel.FindItem(42)!.Value.Data.Liquids).Amount);
+	}
+
+	[Fact]
+	public void HandoverDuringMeal_CannotChargeTheNewHolderForTheOldOffer()
+	{
+		var (host, guest, received) = CreateSession();
+		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		var bread = Item(77, "bread", slot: 0);
+		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true, bread));
+		characters.SaveHostCharacterData(Snapshot(HostId, conscious: true));
+		Assert.True(kernel.TrySpawnCarried(GuestId, 77, bread.ItemId, bread, out _, out _));
+		guest.Services.GetRequiredService<IPlayerInteractionControl>().SendUseRequest(HostId, 77);
+		Assert.True(Assert.Single(UseResults(received)).TargetEatsTheItem);
+		Assert.True(kernel.TryTransfer(GuestId, 77, new ActorId(HostId), bread, out _, out _));
+		host.Services.GetRequiredService<IPlayerInteractionControl>().SendItemActionOutcome(77, 0f, consumed: true);
+		Assert.Single(UseResults(received));
+		Assert.Equal(HostId, kernel.FindItem(77)!.Value.Location.Owner.Value);
+		Assert.Equal(bread.Condition, kernel.FindItem(77)!.Value.Data.Condition);
+	}
+
 	[Fact]
 	public void Guest_UsesAnalgesicGauzeOnHost_AddsOpiateComponentAndSendsResult()
 	{
@@ -241,26 +353,28 @@ public class ItemUseTests
 	}
 
 	[Fact]
-	public void TheReplacementOutcome_IsTheAdmissionsOneFollowUp()
+	public void TheReplacementOutcome_RenamesOneRegisteredItemOnBothPeers()
 	{
-		// The eating client sees the object its delegate created only AFTER the delegate returns, so a use that REPLACES the item reports the state in
-		// one message and the replacement definition in a second. The grant is consumed by the first, so without the one allowed follow-up the second
-		// was refused by name and the owner's row kept its old definition, then died with its zeroed condition (measured 2026-10-26, the peel).
 		var (host, guest, received) = CreateSession();
 		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
-		characters.SaveHostCharacterData(Snapshot(HostId, conscious: true, Item(77, "stonefruitclosed", slot: 0)));
+		var fruit = Item(77, "stonefruitclosed", slot: 0);
+		characters.SaveHostCharacterData(Snapshot(HostId, conscious: true, fruit));
+		Assert.True(host.Services.GetRequiredService<ItemKernelAuthority>().TrySpawnCarried(HostId, 77, fruit.ItemId, fruit, out _, out _));
 		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true));
 
 		host.Services.GetRequiredService<IPlayerInteractionControl>()
 			.SendUseRequest(GuestId, 77);
 		var eater = guest.Services.GetRequiredService<IPlayerInteractionControl>();
-		eater.SendItemActionOutcome(77, 0f, consumed: false);
 		eater.SendItemActionOutcome(77, 0f, consumed: false, replacementItemId: "stonefruitopen", replacementCondition: 1f);
 
 		Assert.Equal("stonefruitopen", characters.GetHostCharacterData()!.Items.Single(i => i.InstanceId == 77).ItemId);
 		Assert.True(Math.Abs(characters.GetHostCharacterData()!.Items.Single(i => i.InstanceId == 77).Condition - 1f) < 0.001f);
 
-		// A THIRD report has nothing left to take: the follow-up is one, not a second admission.
+		foreach (var authority in new[] { host.Services.GetRequiredService<ItemKernelAuthority>(), guest.Services.GetRequiredService<ItemKernelAuthority>() })
+		{
+			Assert.Equal("stonefruitopen", authority.FindItem(77)!.Value.Identity.DefinitionId);
+		}
+		// The replacement and remaining condition settle together. A duplicate must not change either.
 		eater.SendItemActionOutcome(77, 0f, consumed: false, replacementItemId: "stonefruitopen", replacementCondition: 0.5f);
 		Assert.True(Math.Abs(characters.GetHostCharacterData()!.Items.Single(i => i.InstanceId == 77).Condition - 1f) < 0.001f);
 	}
@@ -280,6 +394,7 @@ public class ItemUseTests
 			.SendUseRequest(GuestId, 77);
 		var eater = guest.Services.GetRequiredService<IPlayerInteractionControl>();
 		eater.SendItemActionOutcome(77, 0.41f, consumed: false);
+		eater.SendItemActionOutcome(77, 0f, consumed: false, replacementItemId: "stonefruitopen", replacementCondition: 1f);
 		eater.SendItemActionOutcome(77, 0.1f, consumed: false);
 
 		Assert.Equal(2, UseResults(received).Count);

@@ -43,6 +43,32 @@ public class ItemArbitrationFlowTests
 		guest.Services.GetRequiredService<IItemControl>().SendItemPickedUp(itemId, evidence);
 
 	[Fact]
+	public void Pickup_ProjectsOnlyTheNativeSlotFromThePickupReport()
+	{
+		var (host, guest) = CreateSession();
+		var carried = new List<CharacterItemMsg>();
+		guest.Services.GetRequiredService<IItemControl>().ItemCarriedSyncReceived += (_, fact, known) =>
+		{
+			if (known)
+			{
+				carried.Add(fact);
+			}
+		};
+		var original = Item(0.375f);
+		original.SlotIndex = -1;
+		original.Label = "mine";
+		SpawnItem(guest, 42, original);
+		var evidence = Item(1f);
+		evidence.SlotIndex = 2;
+		ReportPickup(guest, 42, evidence);
+		var fact = Assert.Single(carried);
+		Assert.Equal(2, fact.SlotIndex);
+		Assert.Equal(0.375f, fact.Condition);
+		Assert.Equal("mine", fact.Label);
+		Assert.Equal(2, host.Services.GetRequiredService<ItemKernelAuthority>().FindItem(42)!.Value.Data.SlotIndex);
+	}
+
+	[Fact]
 	public void Pickup_ConsistentEvidence_SurfacesCarriedFactWithoutReject()
 	{
 		var (_, guest) = CreateSession();

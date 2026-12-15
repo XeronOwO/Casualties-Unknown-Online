@@ -3,7 +3,7 @@ using static CasualtiesUnknownOnline.AcceptanceSuite.Cases.RemoteInventoryFixtur
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
-/// <summary>Drag a partial bandage and a starred battery across bodies, then unload and reuse the cell.</summary>
+/// <summary>Combine partial stacks and move a starred battery across bodies, then unload and reuse the cell.</summary>
 internal sealed class RemoteItemPairCase : AcceptanceCase
 {
 	public override string Name => "remote-item-pair";
@@ -25,16 +25,20 @@ internal sealed class RemoteItemPairCase : AcceptanceCase
 		{
 			var from = viewer == host ? fixture.HostId : fixture.GuestId;
 			var to = owner == host ? fixture.HostId : fixture.GuestId;
-			var bandages = await StageAsync("source", "target");
-			var source = Text(bandages[0], "id");
-			var target = Text(bandages[1], "id");
-			await VerifyAsync("before merge", [source, target], row =>
-				Carried(row, source, from, "bandage", 0.75f, bandages[0]) && Carried(row, target, to, "bandage", 0.5f, bandages[1]));
-			await ReleaseAsync("combine", "local" + Text(bandages[0], "slot"));
-			await VerifyAsync("after merge", [source, target], row =>
-				Carried(row, source, from, "bandage", 0.25f, bandages[0]) && Carried(row, target, to, "bandage", 1f, bandages[1]));
-			await SoundsAsync("combined", "combine", 1);
-			await fixture.GestureAsync(viewer, "close", token);
+			string source, target;
+			foreach (var kind in new[] { "bandage", "tweezers" })
+			{
+				var stacks = await StageAsync(kind + "-source", kind + "-target");
+				source = Text(stacks[0], "id");
+				target = Text(stacks[1], "id");
+				await VerifyAsync(kind + " before merge", [source, target], row =>
+					Carried(row, source, from, kind, 0.75f, stacks[0]) && Carried(row, target, to, kind, 0.5f, stacks[1]));
+				await ReleaseAsync(kind + " combine", "local" + Text(stacks[0], "slot"));
+				await VerifyAsync(kind + " after merge", [source, target], row =>
+					Carried(row, source, from, kind, 0.25f, stacks[0]) && Carried(row, target, to, kind, 1f, stacks[1]));
+				await SoundsAsync(kind + " combined", "combine", 1);
+				await fixture.GestureAsync(viewer, "close", token);
+			}
 
 			var pair = await StageAsync("smallbattery", "flashlight");
 			source = Text(pair[0], "id");

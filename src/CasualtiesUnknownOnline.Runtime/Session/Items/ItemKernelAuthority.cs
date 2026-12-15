@@ -187,7 +187,7 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 
 	// ===== Location transitions =====
 
-	public bool TryPickup(ulong actor, ulong itemId, ActorId newOwner, out CommittedBatch? batch, out Rejection? rejection)
+	public bool TryPickup(ulong actor, ulong itemId, ActorId newOwner, out CommittedBatch? batch, out Rejection? rejection, int? landingSlot = null)
 	{
 		var current = _kernel.FindItem(itemId);
 		if (current is null)
@@ -204,7 +204,8 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 			AuthorityKind.OwnerPredictedHostValidated,
 			itemId,
 			newOwner,
-			current.Value.Revision);
+			current.Value.Revision)
+		{ LandingSlot = landingSlot };
 		return TryExecute(command, actor, "pickup", out batch, out rejection);
 	}
 

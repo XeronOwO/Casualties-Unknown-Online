@@ -74,34 +74,23 @@ public static class ItemLocationChain
 	/// kernel records the child's owner only at creation and does not re-stamp it when the container changes
 	/// hands or a generation-time container is picked up, while the CHAIN always names who holds the root.
 	/// </summary>
-	public static ulong HolderOf(ItemState item, Func<ulong, ItemState?> find)
+	public static ulong HolderOf(ItemState item, Func<ulong, ItemState?> find) =>
+		CarriedRootOf(item, find)?.Location.Owner.Value ?? 0;
+
+	/// <summary>Resolve the outermost carried item, including a worn pack. Broken or cyclic chains have no holder.</summary>
+	public static ItemState? CarriedRootOf(ItemState item, Func<ulong, ItemState?> find)
 	{
 		var current = item;
-		var visited = new HashSet<ulong> { item.Identity.InstanceId };
-		while (true)
+		HashSet<ulong>? visited = null;
+		while (current.Location.Kind == ItemLocationKind.Contained)
 		{
-			switch (current.Location.Kind)
+			if (!(visited ??= []).Add(current.Identity.InstanceId) || find(current.Location.ParentItemId) is not { } parent)
 			{
-				case ItemLocationKind.Carried:
-					return current.Location.Owner.Value;
-				case ItemLocationKind.Contained:
-					if (!visited.Add(current.Location.ParentItemId))
-					{
-						return 0;
-					}
-
-					var parent = find(current.Location.ParentItemId);
-					if (parent is null)
-					{
-						return 0;
-					}
-
-					current = parent.Value;
-					continue;
-				default:
-					return 0;
+				return null;
 			}
+			current = parent;
 		}
+		return current.Location.Kind == ItemLocationKind.Carried ? current : null;
 	}
 
 	/// <summary>Whether the item's parent chain reaches <paramref name="ancestorId"/>.</summary>

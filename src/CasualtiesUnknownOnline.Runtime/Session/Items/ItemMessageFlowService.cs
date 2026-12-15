@@ -86,7 +86,7 @@ internal sealed class ItemMessageFlowService(
 		_pendingCreations.SettleBeforeOperation(); // the host judges an operation only after the item's creation — settle the deferred creation reports first
 		if (_session.Role != SessionRole.Guest)
 		{
-			_projection.ApplyPickup(_session.LocalSteamId, itemId);
+			_projection.ApplyPickup(_session.LocalSteamId, itemId, evidence?.SlotIndex);
 		}
 
 		if (!_session.SessionActive)
@@ -102,6 +102,7 @@ internal sealed class ItemMessageFlowService(
 			{
 				Kind = WireCommandKind.ItemPickup,
 				Identity = WireIdentity(itemId, evidence?.ItemId ?? ""),
+				Data = evidence is null ? null : new WireItemData { SlotIndex = evidence.SlotIndex },
 				NewOwner = _session.LocalSteamId,
 				ExpectedRevision = 0,
 			}, WirePayloadType.ItemPickupCommand);
@@ -126,7 +127,7 @@ internal sealed class ItemMessageFlowService(
 		_pendingCreations.SettleBeforeOperation();
 		if (_session.Role != SessionRole.Guest)
 		{
-			_projection.ApplyPickup(_session.LocalSteamId, itemId);
+			_projection.ApplyPickup(_session.LocalSteamId, itemId, evidence?.SlotIndex);
 		}
 
 		if (!_session.SessionActive)
@@ -142,6 +143,7 @@ internal sealed class ItemMessageFlowService(
 			{
 				Kind = WireCommandKind.ItemContainerTakeOut,
 				Identity = WireIdentity(itemId, evidence?.ItemId ?? ""),
+				Data = evidence is null ? null : new WireItemData { SlotIndex = evidence.SlotIndex },
 				NewOwner = _session.LocalSteamId,
 				ExpectedRevision = 0,
 			}, WirePayloadType.ItemContainerTakeOutCommand);

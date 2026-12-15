@@ -504,18 +504,7 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 		// back through the eater's report to the host, which hands it to the item's owner.
 		if (msg.TargetSteamId == domains.Session.LocalSteamId && msg.TargetEatsTheItem)
 		{
-			// The replacement the delegate made is reported with the eater's outcome, because only this client saw
-			// the object and only the item's OWNER can show it: the game's peel replaces the definition in place.
-			changed |= NativeSolidFoodEat.Apply(body, msg.ItemInstanceId, domains, out var replacement);
-			if (replacement.IsReplacement)
-			{
-				domains.PlayerInteraction.SendItemActionOutcome(
-					msg.ItemInstanceId,
-					0f,
-					consumed: false,
-					replacementItemId: replacement.ItemId,
-					replacementCondition: replacement.Condition);
-			}
+			changed |= NativeSolidFoodEat.Apply(body, msg.ItemInstanceId, domains);
 		}
 
 		// The limb tool is the eat's sibling and the last of the migration's five

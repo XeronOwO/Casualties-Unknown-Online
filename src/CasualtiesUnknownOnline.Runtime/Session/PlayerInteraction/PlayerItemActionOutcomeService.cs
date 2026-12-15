@@ -26,11 +26,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 /// <para>
 /// Which family a report belongs to is the ITEM's own data on this host, asked in
 /// the family chain's order: the solid-food verdict first (it is asked first there
-/// too), then the limb-tool predicate. The one thing a report decides for itself is
-/// the limb-tool family's consumption — the delegate that turns an item into a limb
-/// component destroys the object, and only the side that ran it can see that — while
-/// the eat's consumption stays the verdict the host read BEFORE admitting the eat,
-/// because that report is issued from inside the game's own use call.
+/// too), then the limb-tool predicate. The affected side reports the final condition,
+/// native exhaustion, replacement or installation after the delegate returns.
 /// </para>
 /// </summary>
 internal sealed class PlayerItemActionOutcomeService(
@@ -76,53 +73,36 @@ internal sealed class PlayerItemActionOutcomeService(
 	/// </summary>
 	internal PlayerItemUseResultMsg? HandleOutcome(ulong sender, PlayerItemActionOutcomeMsg msg)
 	{
-		var followUp = false;
-		ulong owner;
-		int appliedLimbIndex;
-		string admittedDefinition;
 		if (msg.ItemInstanceId == 0
-			|| !_uses.TryTake(sender, msg.ItemInstanceId, out owner, out appliedLimbIndex, out admittedDefinition))
+			|| !_uses.TryTake(sender, msg.ItemInstanceId, out var owner, out var appliedLimbIndex, out var admittedDefinition))
 		{
-			// The ONE follow-up an admission allows: the eating client sees the object its delegate created only after the delegate returns, so its
-			// replacement definition travels in a SECOND message for the same pair. Without this the first report consumed the grant and the
-			// replacement was refused by name, which is why the owner's row kept its old definition and was destroyed as an ordinary consumed item
-			// (measured 2026-10-26). A follow-up MUST carry a replacement — anything else is a second write without an admission.
-			if (msg.ItemInstanceId == 0
-				|| string.IsNullOrEmpty(msg.ReplacementItemId)
-				|| !_uses.TryTakeFollowUp(sender, msg.ItemInstanceId, out owner, out admittedDefinition))
-			{
-				_log.LogWarning("[ItemUse] refused the affected-side outcome from {Actor} for item {ItemId}: no admitted cross-player use of that item is in flight.",
-					sender, msg.ItemInstanceId);
-				return null;
-			}
-
-			followUp = true;
-			appliedLimbIndex = -1;
+			_log.LogWarning("[ItemUse] No outstanding use by {Actor} for item {ItemId}.", sender, msg.ItemInstanceId);
+			return null;
 		}
 
 		if (_characters.GetCharacterData(owner) is not { } ownerData
-			|| !CarriedItemUseTree.TryFind(ownerData.Items, msg.ItemInstanceId, out var originalItem))
+			|| !_commit.TryResolveCarried(owner, ownerData, msg.ItemInstanceId, out var originalItem)
+			|| originalItem.ItemId != admittedDefinition)
 		{
 			_log.LogWarning("[ItemUse] the affected-side outcome from {Actor} names item {ItemId}, which {Owner} no longer carries — nothing committed.",
 				sender, msg.ItemInstanceId, owner);
 			return null;
 		}
 
-		// The ADMITTED definition decides the shape, never the definition the row names now: a replacing action renames the row in one of its two
-		// reports, and classifying the other one by the new name read it as an ordinary eat — which is how the pre-swap condition came back and
-		// destroyed the owner's item after the replacement had already landed (measured 2026-10-27). The admission is the only place that knows what
-		// the item WAS, so it is asked first; a report from an admission recorded before the definition travelled falls back to the row.
-		var admittedItemId = string.IsNullOrEmpty(admittedDefinition) ? originalItem.ItemId : admittedDefinition;
-		var verdict = SolidFoodAdmission.Classify(_solidFoodSemantics, admittedItemId);
+		var verdict = SolidFoodAdmission.Classify(_solidFoodSemantics, admittedDefinition);
+		var replacing = !string.IsNullOrEmpty(msg.ReplacementItemId);
+		if (!float.IsFinite(msg.Condition) || (replacing && (verdict is not (SolidFoodVerdict.Replaces or SolidFoodVerdict.EatsAndReplaces)
+			|| msg.Consumed || !float.IsFinite(msg.ReplacementCondition) || msg.ReplacementCondition <= 0f
+			|| string.IsNullOrWhiteSpace(msg.ReplacementItemId) || msg.ReplacementItemId == admittedDefinition)))
+		{
+			_log.LogWarning("[ItemUse] Invalid outcome for {Item} ({ItemId}).", admittedDefinition, msg.ItemInstanceId);
+			return null;
+		}
 		bool destroyed;
 		string family;
 		if (verdict != SolidFoodVerdict.NotSolidFood)
 		{
-			// What the use did to the item OBJECT is the item's own known shape for this
-			// family, not something the report could say: the delegate that destroys the
-			// item has already destroyed the eater's copy by the time a report could carry
-			// it, and the delegate that hands over a replacement was refused at admission.
-			destroyed = verdict == SolidFoodVerdict.EatsAndDestroys;
+			destroyed = verdict == SolidFoodVerdict.EatsAndDestroys || (msg.Consumed && msg.Condition <= 0f);
 			family = "ate";
 		}
 		else if (LimbToolAdmission.IsLimbTool(_limbSemantics, _solidFoodSemantics, originalItem.ItemId))
@@ -143,27 +123,13 @@ internal sealed class PlayerItemActionOutcomeService(
 
 		var newItem = PlayerCharacterAccess.CloneItem(originalItem);
 
-		// A REPLACING action's state report is NOT authoritative for the condition: the delegate zeroes the condition of the object it is about to
-		// swap, so that number describes the item BEFORE its replacement, and applying it destroys the owner's object before the follow-up can make
-		// it the opened fruit (measured 2026-10-26: `replaced … in place` landed and was then overwritten by `condition set to 0.00`, and the game
-		// destroyed the item). The follow-up's own condition is what the row takes; the state report contributes nothing for this family.
-		var replacing = verdict == SolidFoodVerdict.Replaces;
-		if (!replacing)
+		newItem.Condition = msg.Condition;
+		if (replacing)
 		{
-			newItem.Condition = msg.Condition;
-		}
-
-		// The action REPLACED the definition in place (the peel's opened fruit). Only the client that ran the
-		// delegate could see the object it instantiated, and only the owner's own client can show it, so the
-		// definition travels here and the row keeps its slot and its identity: the player's view of the result is
-		// "the item in my hand became the peeled one", which is the vanilla peel's own visible shape.
-		if (!string.IsNullOrEmpty(msg.ReplacementItemId))
-		{
-			newItem.ItemId = msg.ReplacementItemId;
+			newItem.ItemId = msg.ReplacementItemId!;
 			newItem.Condition = msg.ReplacementCondition;
-			_log.LogInformation("[ItemUse] {Actor} replaced {ItemId} (id {InstanceId}) of {Owner} with {Replacement} in place{FollowUp}.",
-				sender, originalItem.ItemId, originalItem.InstanceId, owner, msg.ReplacementItemId,
-				followUp ? " (the admission's one follow-up report)" : string.Empty);
+			_log.LogInformation("[ItemUse] {Actor} replaced {ItemId} (id {InstanceId}) of {Owner} with {Replacement} in place.",
+				sender, originalItem.ItemId, originalItem.InstanceId, owner, msg.ReplacementItemId);
 		}
 
 		if (msg.BecameLimbComponent)
@@ -192,7 +158,10 @@ internal sealed class PlayerItemActionOutcomeService(
 				return null;
 			}
 
-			_commit.CommitItemAppliedToLimb(owner, originalItem.InstanceId, sender, appliedLimbIndex, newItem);
+			if (!_commit.CommitItemAppliedToLimb(owner, originalItem.InstanceId, sender, appliedLimbIndex, newItem))
+			{
+				return null;
+			}
 			_log.LogInformation("[ItemUse] {Actor} installed {ItemId} (id {InstanceId}) of {Owner} on limb {Limb} — the item keeps its id and now lives on that limb.",
 				sender, originalItem.ItemId, originalItem.InstanceId, owner, appliedLimbIndex);
 			return new PlayerItemUseResultMsg
@@ -212,7 +181,10 @@ internal sealed class PlayerItemActionOutcomeService(
 			};
 		}
 
-		_commit.CommitItemAfterUse(owner, originalItem.InstanceId, newItem, destroyed, movedToTheTarget: false);
+		if (!_commit.CommitItemAfterUse(owner, newItem, destroyed))
+		{
+			return null;
+		}
 		_log.LogInformation("[ItemUse] {Actor} {Family} {ItemId} (id {InstanceId}) of {Owner}; condition {Condition:F2}{Consumed}.",
 			sender, family, originalItem.ItemId, originalItem.InstanceId, owner, msg.Condition,
 			destroyed ? ", consumed by its own action" : "");

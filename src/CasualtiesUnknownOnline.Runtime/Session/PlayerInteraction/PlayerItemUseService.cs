@@ -67,7 +67,7 @@ internal sealed class PlayerItemUseService : ISessionReset, IDisposable
 		var commit = new PlayerItemUseCommit(session, characters, items, kernelAuthority, log);
 		_outcomes = new PlayerItemActionOutcomeService(characters, limbUseSemantics, solidFoodSemantics, commit, log);
 		_execution = new PlayerItemUseExecution(
-			session, characters, items, hostRules, visibility, resultAuthority, commit, _outcomes,
+			session, characters, hostRules, visibility, resultAuthority, commit, _outcomes,
 			limbUseSemantics, consumeSemantics, wearSemantics, solidFoodSemantics, localization, log,
 			rebuilder, bodyChecks, NotifyRefused);
 	}

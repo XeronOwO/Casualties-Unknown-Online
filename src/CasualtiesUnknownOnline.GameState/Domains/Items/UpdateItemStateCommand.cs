@@ -13,4 +13,8 @@ public sealed record UpdateItemStateCommand(
 	AuthorityKind Authority,
 	ulong InstanceId,
 	ItemData NewData,
-	ulong ExpectedRevision) : GameCommand(OperationId, Actor, RunEpoch, Authority, [new ExpectedRevision(InstanceId, ExpectedRevision)]);
+	ulong ExpectedRevision) : GameCommand(OperationId, Actor, RunEpoch, Authority, [new ExpectedRevision(InstanceId, ExpectedRevision)])
+{
+	/// <summary>A host-settled native action can change the definition in place. Wire state reports never set this.</summary>
+	public string? ReplacementDefinition { get; init; }
+}

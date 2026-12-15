@@ -39,10 +39,8 @@ comparison establish prefab contents, live ownership or asset-only changes.
 - [x] Check repeated coil and fence contacts and a limb launch on a jump pad.
 - [x] Check an immediate second touch on the host after a member triggers the same electric crystal.
 - [x] Check rearming after one player leaves the camera area, and a loose object's pad contact.
-- [ ] Check wildlife contact with moving traps across host simulation and guest playback. Trace each
-  health write and removal once. In the earlier `mine-blast` window both clients emitted damage for
-  the same seven cells and each failed to resolve seven incoming events. The guest also had three
-  `TrapDropUnaccounted` refusals. Verify who executed the world effects and who owns each drop.
+- [x] Check wildlife contact with moving traps across host simulation and guest playback. Trace
+  health writes, removal and the ground ledger alongside the mine ownership checks below.
 
 ### World entry and character state
 
@@ -255,6 +253,17 @@ prosthetic lost 10 skin and the contacted copy disappeared. After six seconds th
 both same-cell copies and the contacted creation in its recovery table. No case logged an error.
 
 ## Retail contacts
+
+`retail-audit-20261216-pair-af` on `b80b2b592` moved a runtime blade into a bound shade on
+the member only. Native entry and stay both decreased the copy's health. Roster refresh hid both
+writes by restoring 120 HP, but the member retained wear 260.7 instead of 400 and played a sound.
+In `-ag` on `2f786b7b7`, both member physics callbacks fired with zero native writes or sounds.
+Two host contacts took the shade from 120 to 40 and then removed it on both sides. Only the host
+ran the death routine. Both blades went from 400 to 260.7 to 168.762 with two sounds apiece, and
+both clients counted the same 145 ground ids without omissions or duplicates. `mine-blast` passed
+in the same IP run. Warning/error counts were 5/0 and 1/0 for the blade and 0/0 and 1/0 for mines.
+The test uses the native colliders with staged motion. Body contact correction is covered in the
+three-peer relay test. Native limb presentation and loose-item contact need separate live evidence.
 
 `retail-audit-20261216-pair-y` on `9c020ff0c` left the offscreen host coil at 29.47 seconds
 when the member's had rearmed. A loose bandage rose 17.38 units on both sides but only the host

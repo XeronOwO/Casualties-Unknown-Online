@@ -6,7 +6,6 @@ using CasualtiesUnknownOnline.GameState.Domains.Players;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
-using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
@@ -36,7 +35,6 @@ namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 internal sealed class PlayerItemUseExecution(
 	ISessionControl session,
 	PlayerCharacterAccess characters,
-	IItemControl items,
 	IHostRules hostRules,
 	IPlayerInteractionVisibility visibility,
 	PlayerInteractionResultAuthority resultAuthority,
@@ -54,7 +52,6 @@ internal sealed class PlayerItemUseExecution(
 {
 	private readonly ISessionControl _session = session;
 	private readonly PlayerCharacterAccess _characters = characters;
-	private readonly IItemControl _items = items;
 	private readonly PlayerInteractionResultAuthority _resultAuthority = resultAuthority;
 	private readonly PlayerItemUseCommit _commit = commit;
 	private readonly PlayerItemActionOutcomeService _outcomes = outcomes;
@@ -125,7 +122,7 @@ internal sealed class PlayerItemUseExecution(
 		CharacterItemMsg? originalItem;
 		if (itemInstanceId != 0)
 		{
-			if (!CarriedItemUseTree.TryFind(userData.Items, itemInstanceId, out originalItem))
+			if (!_commit.TryResolveCarried(user, userData, itemInstanceId, out originalItem))
 			{
 				_log.LogWarning("[ItemUse] refused: {User} has no usable consumable (requested {ItemId}).", user, itemInstanceId);
 				return RefuseItemUse("refusal.not_carrying_the_item");
@@ -134,7 +131,7 @@ internal sealed class PlayerItemUseExecution(
 		else
 		{
 			originalItem = CarriedItemUseTree.FindFirstUsable(userData.Items, entry, _limbUseSemantics, _consumeSemantics, _wearSemantics, _solidFoodSemantics);
-			if (originalItem is null)
+			if (originalItem is null || !_commit.TryResolveCarried(user, userData, originalItem.InstanceId, out originalItem))
 			{
 				_log.LogWarning("[ItemUse] refused: {User} has no usable consumable to auto-select.", user);
 				return RefuseItemUse("refusal.nothing_usable");
@@ -196,11 +193,10 @@ internal sealed class PlayerItemUseExecution(
 
 		if (family == ItemUseFamily.BloodDraw)
 		{
-			return TryDrawBlood(user, target, userData, targetData, originalItem);
+			return TryDrawBlood(user, target, targetData, originalItem);
 		}
 
 		var newItem = PlayerCharacterAccess.CloneItem(originalItem);
-		var newTargetData = PlayerCharacterAccess.CloneCharacter(targetData);
 		var destroyed = false;
 		CharacterItemMsg? wornItem = null;
 		List<LiquidStackMsg>? appliedDose = null;
@@ -222,13 +218,12 @@ internal sealed class PlayerItemUseExecution(
 				return RefuseItemUse("refusal.garment_has_no_place");
 			}
 
-			if (!RemoteWearApplication.TryCreateWornItem(_wearSemantics, wearLimbIndex, wearSlotId, newTargetData.Limbs, newTargetData.Items, originalItem, out wornItem))
+			if (!RemoteWearApplication.TryCreateWornItem(_wearSemantics, wearLimbIndex, wearSlotId, targetData.Limbs, targetData.Items, originalItem, out wornItem))
 			{
 				_log.LogWarning("[ItemUse] refused: {ItemId} (id {InstanceId}) cannot be placed on {Target} — target limb missing/dismembered or wear slot already occupied.", originalItem.ItemId, originalItem.InstanceId, target);
 				return RefuseItemUse("refusal.slot_unavailable");
 			}
 
-			newTargetData.Items.Add(wornItem);
 			destroyed = true; // the acting player's local item is removed; the wire carries WornItem for the target side
 			_log.LogInformation("[ItemUse] {User} wears {ItemId} (id {InstanceId}) on {Target}; slot {Slot}.", user, originalItem.ItemId, originalItem.InstanceId, target, wornItem.SlotIndex);
 		}
@@ -367,34 +362,12 @@ internal sealed class PlayerItemUseExecution(
 			return RefuseItemUse("refusal.cannot_be_used_this_way");
 		}
 
-		// The order is the chain's own and is load-bearing: the owner's snapshot, then the
-		// target's, then the item's own record — which is why the commit is asked in two
-		// halves here instead of one call (the cross-player eat, which has no target-side
-		// state to write, uses the one-call entry).
-		_commit.SaveOwnerSnapshot(user, originalItem.InstanceId, newItem, destroyed);
-		if (appliedDose is null && drinkDose is null)
+		var committed = wornItem is not null
+			? _commit.CommitWornItem(user, target, wornItem)
+			: _commit.CommitItemAfterUse(user, newItem, destroyed);
+		if (!committed)
 		{
-			// No target state is written for either migrated family: their effect
-			// runs on the affected side, and re-saving the untouched clone here
-			// would only claim the host had computed something.
-			_characters.SaveCharacterData(target, newTargetData);
-		}
-
-		_commit.SyncItemRecord(user, originalItem.InstanceId, newItem, destroyed, movedToTheTarget: wornItem is not null);
-
-		// A wearable transfer moves the item into the target's ownership. For a
-		// guest target the transfer table must learn the item so reconnect
-		// restore and arbitration see it as the target's own carried fact.
-		if (wornItem is not null)
-		{
-			if (target != _session.LocalSteamId)
-			{
-				_items.AdoptTransferredItem(target, originalItem.InstanceId, PlayerCharacterAccess.CloneItem(wornItem));
-			}
-			else
-			{
-				_commit.CommitWornItemToHost(originalItem.InstanceId, wornItem);
-			}
+			return RefuseItemUse("refusal.not_carrying_the_item");
 		}
 
 		_log.LogInformation(
@@ -416,8 +389,8 @@ internal sealed class PlayerItemUseExecution(
 			ItemDestroyed = destroyed,
 			ItemAfter = destroyed ? null : PlayerCharacterAccess.CloneItem(newItem),
 			WornItem = wornItem,
-			Health = targetAppliesLocally ? null : newTargetData.Health,
-			Limbs = targetAppliesLocally ? [] : [.. newTargetData.Limbs],
+			Health = targetAppliesLocally ? null : targetData.Health,
+			Limbs = targetAppliesLocally ? [] : [.. targetData.Limbs],
 			AppliedDose = appliedDose ?? [],
 			DrinkDose = drinkDose ?? [],
 			LimbIndex = limbIndex,
@@ -425,7 +398,7 @@ internal sealed class PlayerItemUseExecution(
 		return null;
 	}
 
-	private RefusalReason? TryDrawBlood(ulong user, ulong donor, CharacterDataMsg ownerData, CharacterDataMsg donorData, CharacterItemMsg offered)
+	private RefusalReason? TryDrawBlood(ulong user, ulong donor, CharacterDataMsg donorData, CharacterItemMsg offered)
 	{
 		var donorHealth = donorData.Health!; // common admission requires a living target
 		if (!RemoteBackpackAccessPolicy.MayOperate(hostRules.RemoteBackpackAccess, true, donorHealth.Conscious, donorHealth.Alive))
@@ -439,8 +412,7 @@ internal sealed class PlayerItemUseExecution(
 		}
 
 		if (_commit.FindAuthoritativeItem(offered.InstanceId) is not { } bag
-			|| bag.Identity.DefinitionId != offered.ItemId || bag.Location.Owner.Value != user
-			|| bag.Location.Kind is not (ItemLocationKind.Carried or ItemLocationKind.Contained))
+			|| bag.Identity.DefinitionId != offered.ItemId)
 		{
 			return RefuseItemUse("refusal.not_carrying_the_item");
 		}
@@ -452,17 +424,12 @@ internal sealed class PlayerItemUseExecution(
 			return RefuseItemUse("refusal.blood_draw_unavailable");
 		}
 
-		var filled = PlayerCharacterAccess.CloneItem(offered);
-		filled.Condition = fill.Condition;
-		filled.Liquids = [.. fill.Liquids.Select(l => new LiquidStackMsg { LiquidId = l.LiquidId, Amount = l.Amount })];
-		var ownerAfter = PlayerCharacterAccess.CloneCharacter(ownerData);
 		var donorAfter = PlayerCharacterAccess.CloneCharacter(donorData);
-		CarriedItemUseTree.Replace(ownerAfter.Items, bag.Identity.InstanceId, filled);
 		donorAfter.Health!.BloodVolume = bloodAfter;
 		var bagResult = new PlayerInteractionItem(bag.Identity, fill);
 
 		if (!_resultAuthority.TryCommitBloodDraw(_session.LocalSteamId, user, donor, bagResult, bag.Revision, bloodAfter,
-			() => _commit.SaveBloodDraw(user, donor, ownerAfter, donorAfter, bag.Identity.InstanceId, filled)))
+			() => _commit.SaveBloodDraw(user, donor, donorAfter, bag.Identity.InstanceId)))
 		{
 			return RefuseItemUse("refusal.blood_draw_unavailable");
 		}

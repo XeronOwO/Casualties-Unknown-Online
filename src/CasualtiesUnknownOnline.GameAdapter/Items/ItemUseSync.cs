@@ -55,8 +55,24 @@ internal sealed class ItemUseSync(
 	/// </summary>
 	internal void OnItemStateChanged(Item item) => Report(item, claimsNativeUse: false);
 
+	/// <summary>The meal's one report leaves after the native delegate and replacement observation have both finished.</summary>
+	internal void ReportMeal(ulong itemId, string definition, float condition, bool spent, SolidFoodReplacement replacement)
+	{
+		if (SolidFoodAdmission.IsFeedable(_solidFoodSemantics, definition))
+		{
+			_playerInteraction.SendItemActionOutcome(itemId, condition, consumed: spent && !replacement.IsReplacement,
+				replacementItemId: replacement.ItemId, replacementCondition: replacement.Condition);
+		}
+	}
+
 	private void Report(Item item, bool claimsNativeUse)
 	{
+		// A standing copy belongs to the giver. The use hook runs before the meal can read any replacement.
+		if (StandingItems.Is(item) || CallContext.IsWithin(CallContext.Origin.ItemReplacementCreation))
+		{
+			return;
+		}
+
 		var idComp = item.GetComponent<ItemInstanceId>();
 		if (idComp == null || idComp.Id == 0) // Unity object — ==; unbound items have no table entry to arbitrate
 		{
@@ -75,33 +91,6 @@ internal sealed class ItemUseSync(
 			}
 
 			idComp = item.GetComponent<ItemInstanceId>();
-		}
-
-		// A STANDING item object is the local incarnation of another member's carried item, so this
-		// side's copy is not the fact and NEITHER branch below may take it: the world branch would
-		// publish a correction for an id the projection holds no row for (a carried row is not a
-		// world row), and the carried branch would publish another member's item as THIS side's own
-		// fact. A use of one is the cross-player eat (the host admitted it, and the one grant it
-		// issued is what this report settles): what the item became goes to the host, which commits
-		// it onto the item's OWNER and hands it to that owner's own item through the ordinary result.
-		// The family's own gate keeps this route to that case — this hook also reports a gun's state
-		// (GunStateSync), and a standing gun is not a food and never runs its own use here.
-		if (StandingItems.Is(item))
-		{
-			if (SolidFoodAdmission.IsFeedable(_solidFoodSemantics, item.id))
-			{
-				// Consumed is false: this report is issued from inside the eat's own use
-				// call, so a delegate that destroys the item has not destroyed it yet —
-				// the host keeps its own verdict for that half.
-				_playerInteraction.SendItemActionOutcome(idComp!.Id, item.condition, consumed: false);
-				_log.LogInformation("[ItemUsed] {Type} (id {ItemId}) is a standing item object — the eat's outcome reported to the host for its owner.", item.id, idComp.Id);
-			}
-			else
-			{
-				_log.LogDebug("[ItemUsed] {Type} (id {ItemId}) is a standing item object that is not a solid food — nothing reported.", item.id, idComp!.Id);
-			}
-
-			return;
 		}
 
 		if (_session.Role == SessionRole.Host && _session.SessionActive)

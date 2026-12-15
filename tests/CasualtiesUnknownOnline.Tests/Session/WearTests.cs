@@ -1,4 +1,5 @@
 using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.Protocol.Wire;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -17,6 +18,29 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 [Trait("Category", "Integration")]
 public class WearTests
 {
+	[Fact]
+	public void PackedHelmetMovesDirectlyToTarget_AndCannotBeOfferedAgainWhileWorn()
+	{
+		var (host, guest, received) = CreateSession();
+		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
+		var items = host.Services.GetRequiredService<IItemControl>();
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		characters.SaveHostCharacterData(SnapshotWithLimbs(HostId, conscious: true));
+		characters.SaveCharacterData(GuestId, SnapshotWithLimbs(GuestId, conscious: true));
+		var bag = Item(10, "bag", slot: -5);
+		var helmet = Item(42, "bikehelmet", slot: -1);
+		bag.Contents.Add(helmet);
+		items.AdoptTransferredItem(GuestId, 10, bag);
+		Assert.True(kernel.TrySpawn(GuestId, new ItemIdentity(42, helmet.ItemId), ItemLocation.Contained(new ActorId(GuestId), 10), helmet, out _, out _));
+		guest.Services.GetRequiredService<IPlayerInteractionControl>().SendUseRequest(HostId, 42);
+		Assert.Equal(-2, Assert.Single(UseResults(received)).WornItem!.SlotIndex);
+		Assert.Equal(HostId, kernel.FindItem(42)!.Value.Location.Owner.Value);
+		Assert.Equal(-2, kernel.FindItem(42)!.Value.Data.SlotIndex);
+		Assert.Empty(Assert.Single(items.GetTransferredItems(GuestId)).Item.Contents);
+		host.Services.GetRequiredService<IPlayerInteractionControl>().SendUseRequest(GuestId, 42);
+		Assert.Single(UseResults(received));
+	}
+
 	[Fact]
 	public void Guest_WearsHelmetOnHost_MovesItemAndSendsWornResult()
 	{

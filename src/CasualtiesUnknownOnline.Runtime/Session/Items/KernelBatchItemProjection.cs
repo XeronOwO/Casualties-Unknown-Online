@@ -37,12 +37,13 @@ internal sealed class KernelBatchItemProjection(
 
 	public void Apply(CommittedBatch batch)
 	{
+		KernelItemTree? tree = null;
 		foreach (var @event in batch.Events)
 		{
-			ApplyKernelEventToProjection(@event);
+			ApplyKernelEventToProjection(@event, ref tree);
 		}
 
-		EmitCarriedFactsForBatch(batch.Events);
+		EmitCarriedFactsForBatch(batch.Events, tree);
 	}
 
 	/// <summary>
@@ -158,13 +159,12 @@ internal sealed class KernelBatchItemProjection(
 			return;
 		}
 
-		foreach (var root in _authority.QueryItems().Values.Where(i => i.Location.Kind == ItemLocationKind.Carried))
+		var rows = _authority.QueryItems();
+		var tree = new KernelItemTree(rows);
+		foreach (var root in rows.Values.Where(i => i.Location.Kind == ItemLocationKind.Carried))
 		{
-			var fact = BuildFullItem(root.Identity.InstanceId);
-			if (fact is not null)
-			{
-				_onCarriedSync(root.Location.Owner.Value, fact, fact.SlotIndex != -1);
-			}
+			var fact = tree.Project(root);
+			_onCarriedSync(root.Location.Owner.Value, fact, fact.SlotIndex != -1);
 		}
 	}
 
@@ -210,7 +210,7 @@ internal sealed class KernelBatchItemProjection(
 		}
 	}
 
-	private void ApplyKernelEventToProjection(GameEvent @event)
+	private void ApplyKernelEventToProjection(GameEvent @event, ref KernelItemTree? tree)
 	{
 		switch (@event)
 		{
@@ -224,7 +224,7 @@ internal sealed class KernelBatchItemProjection(
 				ApplyDestroyedToProjection(destroyed);
 				break;
 			case ItemDataUpdatedEvent updated:
-				ApplyDataUpdatedToProjection(updated);
+				ApplyDataUpdatedToProjection(updated, ref tree);
 				break;
 			case WorldItemsResetEvent:
 				_worldTable.Clear();
@@ -283,7 +283,7 @@ internal sealed class KernelBatchItemProjection(
 		}
 	}
 
-	private void ApplyDataUpdatedToProjection(ItemDataUpdatedEvent updated)
+	private void ApplyDataUpdatedToProjection(ItemDataUpdatedEvent updated, ref KernelItemTree? tree)
 	{
 		if (!_worldTable.TryGetValue(updated.Identity.InstanceId, out var existing))
 		{
@@ -298,10 +298,10 @@ internal sealed class KernelBatchItemProjection(
 
 		var item = ItemKernelAuthority.ToCharacterItem(current.Value);
 		_worldTable.Set(existing.ItemId, existing with { Item = item });
-		_onCorrection?.Invoke(BuildFullItem(updated.Identity.InstanceId) ?? item);
+		_onCorrection?.Invoke((tree ??= new KernelItemTree(_authority.QueryItems())).Project(current.Value));
 	}
 
-	private void EmitCarriedFactsForBatch(IReadOnlyList<GameEvent> events)
+	private void EmitCarriedFactsForBatch(IReadOnlyList<GameEvent> events, KernelItemTree? tree)
 	{
 		if (_onCarriedSync is null)
 		{
@@ -324,10 +324,9 @@ internal sealed class KernelBatchItemProjection(
 				continue;
 			}
 
-			var root = FindCarriedRoot(id);
-			if (root.HasValue)
+			if (_authority.FindItem(id) is { } row && ItemLocationChain.CarriedRootOf(row, _authority.FindItem) is { } root)
 			{
-				roots.Add(root.Value);
+				roots.Add(root.Identity.InstanceId);
 			}
 		}
 
@@ -339,86 +338,9 @@ internal sealed class KernelBatchItemProjection(
 				continue;
 			}
 
-			var fact = BuildFullItem(rootId);
-			if (fact is null)
-			{
-				continue;
-			}
-
+			var fact = (tree ??= new KernelItemTree(_authority.QueryItems())).Project(root.Value);
 			_onCarriedSync(root.Value.Location.Owner.Value, fact, fact.SlotIndex != -1);
 		}
-	}
-
-	private ulong? FindCarriedRoot(ulong itemId)
-	{
-		var current = _authority.FindItem(itemId);
-		if (current is null)
-		{
-			return null;
-		}
-
-		if (current.Value.Location.Kind == ItemLocationKind.Carried)
-		{
-			return itemId;
-		}
-
-		if (current.Value.Location.Kind != ItemLocationKind.Contained)
-		{
-			return null;
-		}
-
-		var visited = new HashSet<ulong>();
-		var cursor = current.Value.Location.ParentItemId;
-		while (cursor != 0 && visited.Add(cursor))
-		{
-			var parent = _authority.FindItem(cursor);
-			if (parent is null)
-			{
-				return null;
-			}
-
-			if (parent.Value.Location.Kind == ItemLocationKind.Carried)
-			{
-				return cursor;
-			}
-
-			if (parent.Value.Location.Kind != ItemLocationKind.Contained)
-			{
-				return null;
-			}
-
-			cursor = parent.Value.Location.ParentItemId;
-		}
-
-		return null;
-	}
-
-	private CharacterItemMsg? BuildFullItem(ulong rootId)
-	{
-		var root = _authority.FindItem(rootId);
-		if (root is null)
-		{
-			return null;
-		}
-
-		var msg = ItemKernelAuthority.ToCharacterItem(root.Value);
-		msg.Contents = BuildContents(rootId);
-		return msg;
-	}
-
-	private List<CharacterItemMsg> BuildContents(ulong parentId)
-	{
-		var list = new List<CharacterItemMsg>();
-		foreach (var child in _authority.QueryItems().Values
-			.Where(i => i.Location.Kind == ItemLocationKind.Contained && i.Location.ParentItemId == parentId)
-			.OrderBy(i => i.Identity.InstanceId))
-		{
-			var childMsg = ItemKernelAuthority.ToCharacterItem(child);
-			childMsg.Contents = BuildContents(child.Identity.InstanceId);
-			list.Add(childMsg);
-		}
-
-		return list;
 	}
 
 	internal static WorldItem ToWorldItem(ItemState state)

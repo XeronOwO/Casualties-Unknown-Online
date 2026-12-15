@@ -40,7 +40,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.GameState` | 20 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/Entities` | 21 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/Fluids` | 8 | read |
-| `CasualtiesUnknownOnline.GameState/Domains/Items` | 37 | read |
+| `CasualtiesUnknownOnline.GameState/Domains/Items` | 38 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/Players` | 26 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/World` | 18 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/WorldEntities` | 19 | read |
@@ -84,7 +84,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Session/HandlerContexts` | 24 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Handlers` | 118 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/HostRules` | 16 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/Items` | 66 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/Items` | 67 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Mods` | 92 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/NetworkTraffic` | 7 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Permissions` | 5 | read |
@@ -104,7 +104,7 @@ cannot drift away from the tree.
    the code does not do, record the verdict in `code.md` (`page-wrong`, `code-drift` or `needs-decision`).
 3. Record the block's findings as `code.md` rows naming the block, and set the block's status here.
 
-Progress: **all 76 blocks read, 2,310 production files in scope**, with the findings in `code.md`. A second pass (every block
+Progress: **all 76 blocks read, 2,312 production files in scope**, with the findings in `code.md`. A second pass (every block
 `swept`: each behaviour it holds traced to a page or a ticket) is the next stage, and the native audit (`native.md`) runs
 beside it once the user opens that scope.
 

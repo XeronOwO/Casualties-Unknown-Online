@@ -427,7 +427,8 @@ public static class KernelWireMapper
 				authority,
 				identity.InstanceId,
 				new ActorId(command.NewOwner),
-				command.ExpectedRevision),
+				command.ExpectedRevision)
+			{ LandingSlot = command.Data?.SlotIndex },
 			WireCommandKind.ItemDrop => new DropItemCommand(
 				operation,
 				actor,

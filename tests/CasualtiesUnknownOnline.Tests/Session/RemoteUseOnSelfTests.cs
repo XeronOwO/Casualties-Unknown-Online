@@ -73,7 +73,7 @@ public class RemoteUseOnSelfTests
 	{
 		var (host, guest, received) = CreateSession();
 		var characters = host.Services.GetRequiredService<ICharacterDataControl>();
-		var items = host.Services.GetRequiredService<IItemControl>();
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
 		characters.SaveHostCharacterData(SnapshotWithLimbs(HostId, conscious: true));
 		var water = WaterBottle(42);
 		var backpack = new CharacterItemMsg
@@ -84,7 +84,7 @@ public class RemoteUseOnSelfTests
 			Contents = [water],
 		};
 		characters.SaveCharacterData(GuestId, Snapshot(GuestId, conscious: true, backpack));
-		items.AdoptTransferredItem(GuestId, 42, water);
+		Assert.True(kernel.TrySyncContainerFacts(GuestId, backpack, out _, out _));
 
 		host.Services.GetRequiredService<IPlayerInteractionControl>()
 			.SendRemoteInventoryIntent(new RemoteInventoryIntentMsg
@@ -104,6 +104,7 @@ public class RemoteUseOnSelfTests
 		var saved = characters.GetSavedCharacter(GuestId)!.Items.Single(i => i.InstanceId == 500);
 		var nested = Assert.Single(saved.Contents);
 		Assert.Equal(42UL, nested.InstanceId);
+		Assert.Equal(500UL, kernel.FindItem(42)!.Value.Location.ParentItemId);
 		Assert.True(Math.Abs(nested.Liquids.Single(l => l.LiquidId == "water").Amount - 400f) < 0.001f);
 	}
 

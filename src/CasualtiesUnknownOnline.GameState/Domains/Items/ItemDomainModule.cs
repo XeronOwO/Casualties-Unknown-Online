@@ -35,7 +35,7 @@ internal sealed class ItemDomainModule : IDomainModule
 			DropItemCommand drop => DecideDrop(drop, state),
 			DestroyItemCommand destroy => DecideDestroy(destroy, state),
 			SpendFleshRebuilderLoadCommand spend => FleshRebuilderLoadRules.Decide(spend, state),
-			UpdateItemStateCommand update => DecideUpdate(update, state),
+			UpdateItemStateCommand update => ItemStateUpdateRules.Decide(update, state),
 			TransferItemCommand transfer => DecideTransfer(transfer, state),
 			ReassignItemOwnerCommand reassign => ItemOwnerReassignmentRules.Decide(reassign, state),
 			ApplyLimbItemCommand apply => LimbItemLocationRules.DecideApply(apply, state),
@@ -226,7 +226,8 @@ internal sealed class ItemDomainModule : IDomainModule
 			item.Value.Revision,
 			item.Value.Revision + 1,
 			item.Value.Location,
-			ItemLocation.Carried(command.NewOwner)));
+			ItemLocation.Carried(command.NewOwner),
+			command.LandingSlot is int slot && slot != -1 ? item.Value.Data with { SlotIndex = slot } : null));
 	}
 
 	private static DomainDecision DecideDrop(DropItemCommand command, KernelReadModel state)
@@ -330,33 +331,6 @@ internal sealed class ItemDomainModule : IDomainModule
 			item.Value.Revision + 1,
 			ItemLocation.Terminal(),
 			command.TerminalKind));
-	}
-
-	private static DomainDecision DecideUpdate(UpdateItemStateCommand command, KernelReadModel state)
-	{
-		var item = state.FindItem(command.InstanceId);
-		if (item is null)
-		{
-			return DomainDecision.Reject(RejectionReason.UnknownAggregate, $"item {command.InstanceId} does not exist");
-		}
-
-		if (item.Value.Location.Kind == ItemLocationKind.Terminal)
-		{
-			return DomainDecision.Reject(RejectionReason.InvalidTransition, $"terminal item {command.InstanceId} cannot update payload");
-		}
-
-		if (item.Value.Revision != command.ExpectedRevision)
-		{
-			return DomainDecision.Reject(RejectionReason.WrongRevision,
-				$"item {command.InstanceId} revision {item.Value.Revision} does not match expected {command.ExpectedRevision}");
-		}
-
-		return DomainDecision.Accept(new ItemDataUpdatedEvent(
-			item.Value.Identity,
-			item.Value.Revision,
-			item.Value.Revision + 1,
-			item.Value.Data,
-			command.NewData));
 	}
 
 	private static DomainDecision DecideTransfer(TransferItemCommand command, KernelReadModel state)

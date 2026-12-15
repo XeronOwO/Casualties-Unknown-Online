@@ -82,7 +82,7 @@ internal sealed class PlayerDomainModule : IDomainModule
 		}
 
 		if (state.FindItem(c.ItemInstanceId) is not { } bag || bag.Identity != filled.Identity
-			|| bag.Location.Owner.Value != c.UserSteamId || bag.Location.Kind is not (ItemLocationKind.Carried or ItemLocationKind.Contained))
+			|| ItemLocationChain.HolderOf(bag, state.FindItem) != c.UserSteamId)
 		{
 			return DomainDecision.Reject(RejectionReason.InvalidTransition, "blood draw bag is no longer carried by the operator");
 		}

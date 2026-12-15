@@ -28,9 +28,9 @@ internal sealed class ItemProjection(ItemKernelAuthority authority, WorldItemTab
 		return true;
 	}
 
-	public bool ApplyPickup(ulong actor, ulong itemId)
+	public bool ApplyPickup(ulong actor, ulong itemId, int? landingSlot = null)
 	{
-		if (!_authority.TryPickup(actor, itemId, new ActorId(actor), out _, out _))
+		if (!_authority.TryPickup(actor, itemId, new ActorId(actor), out _, out _, landingSlot))
 		{
 			return false;
 		}

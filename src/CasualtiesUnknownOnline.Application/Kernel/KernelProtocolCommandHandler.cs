@@ -121,8 +121,8 @@ internal sealed class KernelProtocolCommandHandler(
 		// statement IS the creation claim for what a member carries) rather than with the
 		// protocol-violation answer below, and deliberately WITHOUT the state report's
 		// accept-first heal: a relocation that creates its own target would be the creation
-		// claim this kind does not carry — its payload is an identity and an owner, with no
-		// data to state a row from. The distinction is not cosmetic either: the member's
+		// claim this kind does not carry. The landing slot only locates an existing item.
+		// The distinction is not cosmetic either: the member's
 		// statement is a CADENCE (sync-coverage row I8), so an item that entered a container
 		// since the last one legitimately has no judged creation yet.
 		if (envelope.Command.Kind == WireCommandKind.ItemContainerTakeOut

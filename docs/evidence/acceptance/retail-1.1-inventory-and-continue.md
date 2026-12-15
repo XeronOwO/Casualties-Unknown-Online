@@ -225,6 +225,21 @@ recorded 7/5, 2/3, 6/8, 4/3 and 5/2 warnings. No geyser overflow recurred. All c
 and the same protected data matched. The preceding `pair-aq` did not reach a game case. Three
 sandboxed clients failed to load Mono while the sandbox service reported a communication error.
 
+`retail-audit-20261216-pair-as` used `173866c99` on `27388784`. `retail-layer-8` passed in
+139.8 s with 7/4 warnings. The healing crystal went black on both screens. Guest hunger rose
+from 60 to 76.242 and remained 59.990 on the host after a second touch. The shy crystal chose
+the host's first native hit despite a guest offset of 0.25 units and 25 degrees. Both exchanged
+poses matched, including rotations of 263.74 and 80.69 degrees. Kinetic speed was 50 on the
+guest and cooldown started on both copies. All three contacts produced one sound per client.
+Continue restored the two persistent effects silently and left the kinetic cooldown clear.
+`lockpick`, `medical-bandage` and `medical-shrapnel` passed with 0/0, 1/0 and 0/0 warnings.
+No case errors occurred. All four processes exited and the protected data matched.
+
+That guest started at full blood. With an injured character the host retained 70 instead of
+73 after accepting a heal and receiving a stale report. `CrystalContactTests` now checks the
+host's blood and bleed values, the winning guest and a second touch. The native owner still
+reports the other body fields. The live case samples the member's limb and both blood readings.
+
 In `layer-arrival`, depth 1 had 2,162 buildings, 396 items and two bodies per scene. The next
 description sample was 562 host frames and 484 guest frames later, about 6.1 s of unscaled game
 time. Depth 2 had 5,979 buildings, 16 items and two bodies before and after rejoining. Total

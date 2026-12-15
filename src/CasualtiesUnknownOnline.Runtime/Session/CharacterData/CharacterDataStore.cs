@@ -4,6 +4,7 @@ using System.Linq;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
+using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -81,7 +82,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		// cut knew. The member keeps its current one, so the adopted row has to be put back after every
 		// restore or its carried items end up owned by a player the peers never hear about.
 		kernelAuthority.CheckpointRestored += OnKernelCheckpointRestored;
-		kernelAuthority.BatchCommitted += OnCarriedBatchCommitted;
+		kernelAuthority.BatchCommitted += OnBatchCommitted;
 		_eventMerges = new CharacterEventMerges(_archive.FindOrClaim, playerLimbKernel, log, RebuilderReports,
 			() => new KernelWorldGenerationSource(_kernelAuthority).Current);
 		_visuals = new CharacterVisualPublisher(session, sender);
@@ -233,7 +234,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 	{
 		_session.SessionEnded -= ResetSessionState;
 		_kernelAuthority.CheckpointRestored -= OnKernelCheckpointRestored;
-		_kernelAuthority.BatchCommitted -= OnCarriedBatchCommitted;
+		_kernelAuthority.BatchCommitted -= OnBatchCommitted;
 	}
 
 	internal void SendSavedCharacter(ulong steamId, bool runEntry = false) => _archive.SendSavedCharacter(steamId, runEntry);
@@ -266,13 +267,10 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 	private void OnKernelCheckpointRestored(GameCheckpoint checkpoint) => _archive.ReestablishAdoptions();
 
 	/// <summary>
-	/// Host: a batch the kernel committed moved a member's carried set, so the snapshot the cut would
-	/// write is now older than the member's own bags. The cut defers on this mark until the member's next
-	/// character report clears it (see <see cref="MemberSnapshotFreshness"/>). The kernel is the signal
-	/// because it is the fact the host already judged — a pickup never sends the guest's own carried report,
-	/// which is why keying the wait on that report left the cut writing a row it knew was old.
+	/// The host knows a member's snapshot is stale at commit time. Wait for the next report
+	/// to capture bags or native healing, and apply the values a report cannot write here.
 	/// </summary>
-	private void OnCarriedBatchCommitted(CommittedBatch batch)
+	private void OnBatchCommitted(CommittedBatch batch)
 	{
 		if (_session.Role != SessionRole.Host)
 		{
@@ -281,6 +279,12 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 
 		foreach (var committed in batch.Events)
 		{
+			if (committed is TrapConsumedEvent { Kind: (int)EntityEventKind.CrystalHealingUsed }
+				&& batch.Actor.Value != _session.LocalSteamId && _archive.Find(batch.Actor.Value) is { } data)
+			{
+				ContinuousVitals.ApplyCrystalHealing(data);
+				_freshness.NoteChanged(batch.Actor.Value);
+			}
 			if (CarriedOwner(committed) is { } owner)
 			{
 				_freshness.NoteChanged(owner);

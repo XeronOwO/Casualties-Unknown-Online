@@ -8,6 +8,7 @@ using System.Text.Json;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using HarmonyLib;
 using UnityEngine;
@@ -42,8 +43,7 @@ public static class AcceptanceRetailCrystals
 			var c = entity.GetComponent<CrystalBehaviour>();
 			if (!entity.specialShatter || entity.health < 0.5f || !entity.gameObject.activeInHierarchy || c == null || Fragile(c) == null
 				|| entity.GetComponent<RuntimeEntityCreation>() != null) continue;
-			var effects = (List<CrystalEffect>)AccessTools.Field(typeof(CrystalBehaviour), "effects").GetValue(c);
-			if (effects.Exists(e => e.GetType().Name == "CrystalHealing" || e.GetType().Name == "CrystalKinetic" || e.GetType().Name == "CrystalUnstable")) continue;
+			if (!Stationary(c)) continue;
 			Vector2 at = Anchor(entity);
 			if (skip.Length > 0 && Vector2.Distance(at, Parse(skip)) < 10f) continue;
 			var guaranteed = entity.alwaysDrop.Length + entity.guaranteedDropAmount;
@@ -105,6 +105,10 @@ public static class AcceptanceRetailCrystals
 		if (mode == "prepare" || mode == "displace") {
 			AccessTools.Method(recorder, "Start").Invoke(null, null);
 			if (name == "CrystalHealing") body.hunger = 60f;
+			if (mode == "displace" && name == "CrystalHealing") {
+				body.limbs[4].skinHealth = 50f;
+				body.limbs[4].bleedAmount = 18f;
+			}
 			if (mode == "displace" && name == "CrystalShy") {
 				other.transform.position += Vector3.right * 0.25f;
 				other.transform.Rotate(0f, 0f, 25f);
@@ -127,7 +131,20 @@ public static class AcceptanceRetailCrystals
 		return JsonSerializer.Serialize(new { ok = true, name, busy, sound = Plays(clip), speed, hunger = body.hunger,
 			black = crystal.sprite.color.maxColorComponent < 0.01f, here = Key(entity.transform.position), there = Key(other.transform.position), angle, otherAngle });
 	}
+	static string Vitals(string mode, string key) {
+		if (key == "local") {
+			var body = PlayerCamera.main.body;
+			var limb = body.limbs[4];
+			return JsonSerializer.Serialize(new { ok = true, blood = body.bloodVolume, bleed = limb.bleedAmount, skin = limb.skinHealth });
+		}
+		var store = (CharacterDataStore)CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services.GetService(typeof(CharacterDataStore));
+		var data = store.GetSavedCharacter(ulong.Parse(key, inv));
+		var row = data.Limbs.Find(x => x.Index == 4);
+		if (mode == "seedVitals" && row.SkinHealth < 55f && row.BleedAmount > 15f) data.Health.BloodVolume = 70f;
+		return JsonSerializer.Serialize(new { ok = true, blood = data.Health.BloodVolume, bleed = row.BleedAmount, skin = row.SkinHealth });
+	}
 	public static string Run(string mode, string key, string wanted) {
+		if (mode == "seedVitals" || mode == "vitals") return Vitals(mode, key);
 		if (mode == "stop") {
 			if (hooks != null) hooks.UnpatchSelf();
 			hooks = null;

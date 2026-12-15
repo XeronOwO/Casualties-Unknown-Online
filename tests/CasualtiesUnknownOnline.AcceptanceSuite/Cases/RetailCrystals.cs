@@ -70,6 +70,10 @@ internal sealed class RetailCrystals(CaseContext context)
 			Require(Text(before[0], "there") != Text(before[1], "there"), "shy partner must start at different poses");
 		}
 		_contacts.Add(name, (key, before[0]));
+		if (name == "CrystalHealing")
+		{
+			await CheckVitalsAsync(false, token);
+		}
 		var contact = await ReadAsync(1, "contact", key, name, token);
 		var watch = Stopwatch.StartNew();
 		using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(175));
@@ -90,6 +94,7 @@ internal sealed class RetailCrystals(CaseContext context)
 				&& rows[1].GetProperty("hunger").GetSingle() is > 74f and < 78f, "healing must affect just the first touching body");
 			var repeat = await ReadAsync(0, "contact", key, name, token);
 			Require(Number(repeat, "sound") == 1 && repeat.GetProperty("hunger").GetSingle() < 62f, "already consumed crystal healed twice");
+			await CheckVitalsAsync(true, token);
 		}
 		else if (name == "CrystalKinetic")
 		{
@@ -98,6 +103,35 @@ internal sealed class RetailCrystals(CaseContext context)
 		else
 		{
 			Require(rows.All(row => Swapped(before[0], row)), $"{name} wrong partner {before[0]} {rows[0]} {rows[1]}");
+		}
+	}
+
+	private async Task CheckVitalsAsync(bool healed, CancellationToken token)
+	{
+		var watch = Stopwatch.StartNew();
+		using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(175));
+		var seed = !healed;
+		JsonElement[] rows;
+		do
+		{
+			rows = await Task.WhenAll(ReadAsync(0, seed ? "seedVitals" : "vitals", context.MemberId, "", token),
+				ReadAsync(1, "vitals", "local", "", token));
+			seed &= rows[0].GetProperty("blood").GetSingle() != 70f;
+			if (rows.All(Matches))
+			{
+				Log(healed ? "healed vitals" : "injured vitals", rows);
+				return;
+			}
+		} while (watch.Elapsed < TimeSpan.FromSeconds(8) && await timer.WaitForNextTickAsync(token));
+		throw new AssertionException($"crystal vitals healed={healed} {rows[0]} {rows[1]}");
+
+		bool Matches(JsonElement row)
+		{
+			var blood = row.GetProperty("blood").GetSingle();
+			var bleed = row.GetProperty("bleed").GetSingle();
+			var skin = row.GetProperty("skin").GetSingle();
+			return healed ? blood is > 71f and < 74f && bleed is > 0f and < 9f && skin is > 73f and < 78f
+				: blood is > 69f and < 71f && bleed is > 15f and <= 18f && skin is >= 50f and < 55f;
 		}
 	}
 

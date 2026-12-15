@@ -5,6 +5,7 @@ using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Tests.Persistence;
@@ -21,6 +22,32 @@ public sealed class CrystalContactTests
 	private static readonly EntityPosition Mount = EntityPosition.FromPlacement(6.125f, -2.25f);
 	private static readonly EntityPosition Partner = EntityPosition.FromPlacement(6.875f, -2.25f);
 	private static readonly CrystalExchange Swap = new(Partner, 6.8f, -2.2f, 175f, 6.1f, -2.3f, 21f);
+	[Fact]
+	public void HealingAdvancesOnlyTheWinningGuestsContinuousVitalsOnce()
+	{
+		using var w = EntityEventSimWorld.Create();
+		var state = w.Host.Services.GetRequiredService<TrapStateRegistry>();
+		var store = w.Host.Services.GetRequiredService<CharacterDataStore>();
+		static CharacterDataMsg Injured() => new()
+		{
+			Health = new() { BloodVolume = 70f },
+			Limbs = [new() { Index = 0, BleedAmount = 18f, SkinHealth = 50f }, new() { Index = 1, BleedAmount = 1f }]
+		};
+		var guest = w.G1.SteamId;
+		store.SeedSavedCharacter(guest, Injured(), null);
+		store.SeedSavedCharacter(w.G2.SteamId, Injured(), null);
+		Assert.True(state.TryUseCrystal(guest, Healing, Mount, null));
+		Assert.False(state.TryUseCrystal(guest, Healing, Mount, null));
+		Assert.False(state.TryUseCrystal(w.G2.SteamId, Healing, Mount, null));
+		Assert.True(state.TryUseCrystal(w.G2.SteamId, Shy, Mount, null));
+		Assert.True(store.SaveReportedCharacterData(guest, Injured()));
+		var after = store.GetSavedCharacter(guest)!;
+		Assert.Equal(73f, after.Health!.BloodVolume);
+		Assert.Equal(8f, after.Limbs[0].BleedAmount);
+		Assert.Equal(0f, after.Limbs[1].BleedAmount);
+		Assert.Equal(50f, after.Limbs[0].SkinHealth);
+		Assert.Equal(70f, store.GetSavedCharacter(w.G2.SteamId)!.Health!.BloodVolume);
+	}
 
 	[Theory]
 	[InlineData(true)]

@@ -28,7 +28,7 @@ public sealed class MemberSnapshotFreshness(Func<int>? clock = null)
 	private readonly Dictionary<ulong, int> _reported = [];
 	private readonly Dictionary<ulong, int> _changed = [];
 
-	/// <summary>Host: the member's carried set moved (its own carried-inventory report arrived), so the character snapshot no longer matches what the member holds.</summary>
+	/// <summary>The host committed a change whose local effects still need a character report.</summary>
 	public void NoteChanged(ulong steamId) => _changed[steamId] = _now();
 
 	/// <summary>Host: the member's report arrived at this instant (the store kept it as the snapshot).</summary>
@@ -46,7 +46,7 @@ public sealed class MemberSnapshotFreshness(Func<int>? clock = null)
 	}
 
 	/// <summary>
-	/// True when the member's carried set moved after the snapshot that the cut would write, and the
+	/// True when a change occurred after the snapshot that the cut would write, and the
 	/// member is still reporting (so waiting for the next report is a wait, not a stall).
 	/// </summary>
 	public bool IsStale(ulong steamId)

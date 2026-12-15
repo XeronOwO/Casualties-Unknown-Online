@@ -33,6 +33,19 @@
 	var parts = site.Split(',');
 	var cell = new Vector2Int(int.Parse(parts[0], inv), int.Parse(parts[1], inv));
 	var target = new Vector2(float.Parse(parts[2], inv), float.Parse(parts[3], inv));
+	if (mode == "guest-contact") {
+		if (count != 1 || (bool)latch.GetValue(current)) return "{\"ok\":false,\"error\":\"missing-ready-spike\"}";
+		var copy = UnityEngine.Object.Instantiate(UnityEngine.Resources.Load<GameObject>("bandage"), target, Quaternion.identity);
+		try {
+			var item = copy.GetComponent<Item>();
+			var collider = copy.GetComponent<Collider2D>();
+			copy.GetComponent<Rigidbody2D>().bodyType = RigidbodyType2D.Dynamic;
+			item.SetCondition(0.8f);
+			var touch = typeof(SpikeStabberScript).GetMethod("OnTriggerEnter2D", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+			touch.Invoke(current, new object[] { collider });
+			if (collider == null || item.condition != 0.8f || (bool)latch.GetValue(current)) return "{\"ok\":false,\"error\":\"guest-consumed-spike\"}";
+		} finally { UnityEngine.Object.Destroy(copy); }
+	}
 	if (mode == "fire") {
 		if (count != 1 || (bool)latch.GetValue(current)) return "{\"ok\":false,\"error\":\"missing-ready-spike\"}";
 		current.Stab();

@@ -16,6 +16,33 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// </summary>
 internal static class ItemPatches
 {
+	// These two expiry branches create new world facts. During Continue the generated
+	// object may be discarded as soon as the saved ground inventory is applied.
+	[HarmonyPatch(typeof(CustomItemBehaviour), nameof(CustomItemBehaviour.Update))]
+	internal static class CustomItemExpiryPatch
+	{
+		private static bool Prefix(Item ___item)
+		{
+			if (___item == null || !NonAuthoritativeItemImpactPolicy.CanExpire(___item.id, ___item.condition)
+				|| PatchBridge.Impl is not { } session)
+			{
+				return true;
+			}
+
+			if (!HarmonyTraverse.HasLiveWorld || session.IsWaitingForReady || ItemWorldSync.IsDisplayProxy(___item) || StandingItems.Is(___item))
+			{
+				return false;
+			}
+
+			if (!ItemWorldSync.IsWorldItem(___item))
+			{
+				return true;
+			}
+			// A discarded generated copy can still receive Update before Unity's deferred Destroy.
+			return (!session.IsSessionActive || session.IsHostMode) && ___item.GetComponentInParent<ItemInstanceId>() is { Id: > 0 };
+		}
+	}
+
 	[HarmonyPatch(typeof(Item), "Update")]
 	internal static class ItemUpdateVisibilityPatch
 	{

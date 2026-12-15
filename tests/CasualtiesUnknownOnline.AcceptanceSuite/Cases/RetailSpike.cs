@@ -13,6 +13,7 @@ internal sealed class RetailSpike(CaseContext context)
 		_site = Sites(sites[0]).Intersect(Sites(sites[1])).Order(StringComparer.Ordinal).FirstOrDefault()
 			?? throw new AssertionException("no common generated spike with intact support");
 		await PairAsync("arm", token);
+		context.Read("guest loose copy left the spike armed", await ReadAsync(true, "guest-contact", token));
 		await ReadAsync(false, "fire", token);
 		await ObserveAsync("live", row => row.GetProperty("spent").GetBoolean() && row.GetProperty("standing").GetBoolean()
 			&& row.GetProperty("count").GetInt32() == 1 && row.GetProperty("plays").GetInt32() == 1, token);

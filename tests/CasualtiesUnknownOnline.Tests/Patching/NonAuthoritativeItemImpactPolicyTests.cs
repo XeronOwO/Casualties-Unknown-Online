@@ -21,6 +21,16 @@ public class NonAuthoritativeItemImpactPolicyTests
 		"CasualtiesUnknownOnline.GameAdapter.Items.NonAuthoritativeItemImpactPolicy",
 		throwOnError: true)!;
 
+	[Theory]
+	[InlineData("gravbag", 0.005f, true)]
+	[InlineData("gravbag", 0.0051f, false)]
+	[InlineData("exposedcore", 0f, true)]
+	[InlineData("exposedcore", 0.001f, false)]
+	[InlineData("flashlight", 0f, false)]
+	public void CustomItemExpiry_OnlyInterceptsTheNativeExpiryBranches(string definition, float condition, bool expected) =>
+		Assert.Equal(expected, (bool)Policy.GetMethod("CanExpire", BindingFlags.Static | BindingFlags.NonPublic)!
+			.Invoke(null, [definition, condition])!);
+
 	private static bool ShouldSuppress(bool isSessionActive, bool isHostMode, bool isStandaloneWorldItem) =>
 		(bool)Policy.GetMethod("ShouldSuppress",
 			BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)!

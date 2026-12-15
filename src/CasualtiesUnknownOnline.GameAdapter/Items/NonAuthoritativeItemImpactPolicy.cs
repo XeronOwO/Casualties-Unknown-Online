@@ -11,6 +11,13 @@ namespace CasualtiesUnknownOnline.GameAdapter.Items;
 /// </summary>
 internal static class NonAuthoritativeItemImpactPolicy
 {
+	internal static bool CanExpire(string definition, float condition) => definition switch
+	{
+		"gravbag" => condition <= 0.005f,
+		"exposedcore" => condition <= 0f,
+		_ => false,
+	};
+
 	internal static bool ShouldSuppress(bool isSessionActive, bool isHostMode, bool isStandaloneWorldItem) =>
 		isSessionActive && !isHostMode && isStandaloneWorldItem;
 

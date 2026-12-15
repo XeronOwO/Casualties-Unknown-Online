@@ -18,6 +18,11 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
 
 ## Placement and layer modifiers in 1.0.2
 
+- Build `27388784` can tick `CustomItemBehaviour.Update` and `SpikeStabberScript.OnTriggerEnter2D`
+  during the generation fade. A generated gravity bag or exposed core can expire only once its world
+  item has an identity and the scene is ready. The host owns ground effects, including spike contact
+  by a loose object. A player's own client handles contact by that body and expiry in its inventory.
+  Regenerated copies discarded on Continue never get to change a building before its health is restored.
 - `reversing/release-1.0.2/Assembly-CSharp/WorldGeneration.cs:1935-1937,2567` places the local body before
   distributing entities. Each client holds generated ground bodies in position through placement. A trap uses
   `this.body.transform.position.y - 5f` as the upper limit of the downward ray (`:1738-1754`). CUO uses the height

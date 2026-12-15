@@ -18,6 +18,39 @@ public class PacketTrafficMonitorTests
 	private const ulong LobbyId = 9001;
 
 	[Fact]
+	public void LeavingLobby_DropsLateFramesBeforeDispatchAndBeforeTheNextSessionTrafficWindow()
+	{
+		var transport = new FakeTransport(GuestId, new FakeNetwork());
+		var session = new FakeSessionControl { Role = SessionRole.None, SessionActive = false };
+		var monitor = new NetworkTrafficMonitor(new FakeClock(), NullLogger<NetworkTrafficMonitor>.Instance);
+		var log = new RecordingLogger<PacketReceiver>();
+		using var receiver = new PacketReceiver(transport, session, monitor, log);
+		var delivered = 0;
+		receiver.MessageArrived += (_, _) => delivered++;
+
+		foreach (var message in NetMessageRegistry.All.Keys)
+		{
+			transport.Deliver(HostId, [(byte)message]);
+		}
+
+		Assert.Equal(0, delivered);
+		Assert.Empty(log.Entries);
+		Assert.Equal(0, monitor.CurrentWindow.ReceiveCount);
+		Assert.False(monitor.TryGetLastReceiveMs(HostId, out _));
+		Assert.All(NetMessageRegistry.All.Values, message => Assert.False(message.IsValidFor(SessionRole.None)));
+
+		// The lobby identity is restored before the guest's handshake becomes active.
+		session.Role = SessionRole.Guest;
+		transport.Deliver(HostId, [(byte)NetMsg.Ping]);
+		transport.Deliver(HostId, [(byte)NetMsg.KernelEnvelope]);
+		transport.Deliver(HostId, [200]);
+		Assert.Equal(2, delivered);
+		Assert.True(log.HasWarning("unregistered message id"));
+		Assert.Equal(3, monitor.CurrentWindow.ReceiveCount);
+		Assert.True(monitor.TryGetLastReceiveMs(HostId, out _));
+	}
+
+	[Fact]
 	public void RequestPing_RecordsSendOnHostAndReceiveOnGuest()
 	{
 		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);

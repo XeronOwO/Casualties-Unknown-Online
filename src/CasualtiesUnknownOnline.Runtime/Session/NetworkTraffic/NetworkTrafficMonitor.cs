@@ -45,7 +45,7 @@ public sealed class NetworkTrafficMonitor(ITimeSource time, ILogger<NetworkTraff
 	/// validation, so a misdirected or malformed frame still proves the link is alive.
 	/// A zero-length frame is the one shape that never reaches this map: the receiver
 	/// drops it before reporting. The guest's host-silence watchdog reads this; false
-	/// means nothing arrived in this session.</summary>
+	/// means nothing arrived in this session. Traffic drained without a lobby role is excluded.</summary>
 	internal bool TryGetLastReceiveMs(ulong steamId, out long receivedAtMs) =>
 		_lastReceiveMs.TryGetValue(steamId, out receivedAtMs);
 

@@ -161,6 +161,7 @@ public sealed class CuoNetworkRouter : INetworkTransport, ISteamService, ITransp
 		_ipDirectSteam.LobbyEntered -= OnIpLobbyEntered;
 		_ipDirectSteam.LobbyLeft -= OnIpLobbyLeft;
 		_ipDirectTransport.MessageReceived -= OnIpMessage;
+		_ipDirectTransport.PeerDisconnected -= OnIpPeerDisconnected;
 	}
 
 	/// <summary>The active IP-direct connection to one peer ended: the transport stopped reading

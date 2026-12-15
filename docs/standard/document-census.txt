@@ -194,6 +194,7 @@ docs/backlog/done/world-time-local-initiation.md | keep | attribution | docs/bac
 docs/backlog/done/world-time-manual-acceleration.md | keep | attribution | docs/backlog/README.md
 docs/backlog/future/adapter-shell-verification-harness.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/enemy-combat-order-policy-kernel.md | keep | index | docs/backlog/README.md
+docs/backlog/in-progress/retail-multiplayer-audit.md | keep | index | docs/backlog/README.md
 docs/backlog/todo/generic-prediction-runtime.md | keep | index | docs/backlog/README.md
 docs/backlog/done/handshake-identity-and-refusal-report.md | keep | index | docs/backlog/README.md
 docs/backlog/future/krokmp-candidates.md | keep | index | docs/backlog/README.md

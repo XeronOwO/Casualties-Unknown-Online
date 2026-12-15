@@ -14,6 +14,9 @@ rejoined party to find the same world, the same items and the same progress.
 - The lobby is a membership: who is present, whose Steam identity, and which host rule set applies. Membership and the
   world are two different facts — joining the lobby does not place a body in the world, and re-entering a world is done
   from the running client, never by restarting it.
+- Without a lobby role the receiver ignores late frames before dispatch and traffic accounting. A guest retrying
+  inside the same lobby keeps its role and can still receive the handshake. See `SessionRole`, `PacketReceiver`
+  and the [Steam reconnect reading](../../backlog/done/1.0-transport-handover-identity.md#steam-and-ip-on-build-27388784).
 - **A guest ends its session only when the host is really gone.** A lobby member list is a SAMPLE: Steam fills it a moment after a join and can hand back a stale snapshot between two updates, so one reading that omits the host is not evidence of anything. The guest ends the session after `HostMissingChecks` consecutive readings agree (and an EMPTY list never counts), because ending it is irreversible — `SessionActive` re-arms only on `OnLobbyCreated`, so a false positive leaves the guest retrying handshakes into a session it already dropped while the host still holds the lobby (measured 2026-10-28: the guest logged "Host left the lobby — ending session" during a session whose host was running and whose start gate had already released).
 - The run is the host's world. A member's character is restored by the client that can apply it, on a continue, from the
   stored keys the present peers claim.

@@ -4,6 +4,10 @@
 - Priority: Medium
 - Category: Session / consistency
 
+## Design
+
+`docs/design/model/authority-and-judgement.md` assigns each report to the side that can observe it.
+
 Keep the [existing checks](../done/validation-and-source-checks.md) for sender, command authority,
 ownership, native drop tables and `ItemInfo.usable`. Use the [report inventory](../../architecture/member-report-validation.md)
 to distinguish shared facts from observations that only a player can make.

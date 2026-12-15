@@ -17,7 +17,7 @@ public readonly record struct NetMessageMetadata(NetMsg Msg, NetMessageDirection
 	{
 		NetMessageDirection.GuestToHost => role == SessionRole.Host,
 		NetMessageDirection.HostToGuest => role == SessionRole.Guest,
-		NetMessageDirection.Bidirectional => true,
+		NetMessageDirection.Bidirectional => role is SessionRole.Host or SessionRole.Guest,
 		_ => false,
 	};
 }

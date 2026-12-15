@@ -35,7 +35,10 @@ public sealed class PacketReceiver : IDisposable
 
 	private void OnTransportMessage(ulong sender, byte[] frame)
 	{
-		if (frame.Length < 1)
+		// Steam can finish draining an old lobby after teardown reset the traffic window.
+		// A same-lobby retry still has a role, even before the new handshake is active.
+		var role = _session.Role;
+		if (frame.Length < 1 || role == SessionRole.None)
 		{
 			return;
 		}
@@ -49,10 +52,10 @@ public sealed class PacketReceiver : IDisposable
 			return;
 		}
 
-		if (!metadata.IsValidFor(_session.Role))
+		if (!metadata.IsValidFor(role))
 		{
 			_log.LogWarning("Dropping {Msg} from {Sender}: illegal direction for role {Role}.",
-				msgId, sender, _session.Role);
+				msgId, sender, role);
 			return;
 		}
 

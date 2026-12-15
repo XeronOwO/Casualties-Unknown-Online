@@ -11,16 +11,10 @@ todo/  →  in-progress/  →  review/  →  done/
 ```
 
 - **One ticket = one file.**
-- **The index below is a table of pointers, not a second summary.** A row is
-  `- [Title](path) — **Priority** — one clause`: the clause says what the ticket IS, never
-  its history, and every fact (decision, date, count, stage progress, verdict) lives in the
-  ticket. The section is its status. `review/` holds changes awaiting verification
-  or a required external capability.
-- A row's priority is the ticket's own `- Priority:` field (first token), and a ticket that
-  declares none — the closed records — gets no priority in its row.
-  `BacklogIntegrityGateTests` keeps the rows from drifting back into summaries: a row over
-  the length budget, a row whose priority disagrees with its ticket, a ticket missing from
-  the index, or one listed under the wrong section fails the build.
+- Each index row links a ticket, repeats its priority and names the work in one clause.
+  Keep decisions, dates, results and remaining work in the ticket.
+- Use the first token of `- Priority:` and omit it for tickets without that field.
+  `BacklogIntegrityGateTests` checks row length, priority, coverage and placement.
 - Status is the parent folder, not a field in the file (the file repeats it for readability).
 - Keep expected results, evidence and open work in the ticket. Finish any run sheet before marking it done.
 - Choose verification by scope using the [working agreement](../../AGENTS.md).
@@ -44,6 +38,10 @@ todo/  →  in-progress/  →  review/  →  done/
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 
 ## Ticket index
+
+### In progress
+
+- [Retail multiplayer audit](in-progress/retail-multiplayer-audit.md) — **High** — native parity, session reliability and shared-build verification.
 
 ### Todo
 

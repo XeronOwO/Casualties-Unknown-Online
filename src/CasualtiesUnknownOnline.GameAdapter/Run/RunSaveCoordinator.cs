@@ -75,12 +75,13 @@ internal sealed class RunSaveCoordinator(
 		_parameters.CancelRestorePending();
 		if (_session.Role == SessionRole.Guest)
 		{
-			// A guest reaches this method by FOLLOWING the host's WorldJoin: the peer hand-over
-			// that entry sent is exactly the restore this follow is for, so only the restore its
-			// OWN run queued is void (LocalCharacterRestore.CancelOwnRunRestore). Cancelling
-			// everything here dropped the continued character and let the fresh body's starting
-			// supplies replace it — the 2026-11-17 follow reading.
-			_characterData.CancelOwnRunRestore();
+			// The host sends a returning guest's record before WorldJoin. Restoring its stats
+			// and items later cannot change the prefab PlayerCamera has already spawned.
+			var character = _characterData.PrepareGuestEntry();
+			if (!isTutorial)
+			{
+				SelectRestoredCharacter(character);
+			}
 		}
 		else
 		{
@@ -112,6 +113,15 @@ internal sealed class RunSaveCoordinator(
 		// The tutorial is refused by the save layer itself (no archive for a
 		// tutorial entry, and the previous run's identity is released there).
 		_saves.TryBeginRun(isTutorial);
+	}
+
+	private static void SelectRestoredCharacter(int wire)
+	{
+		var character = CharacterIndex.FromWire(wire);
+		if (character != CharacterIndex.Unknown)
+		{
+			PreRunScript.characterSelected = character;
+		}
 	}
 
 	/// <summary>
@@ -172,12 +182,7 @@ internal sealed class RunSaveCoordinator(
 			"Continuing CUO world {WorldId}: this client's own character record arrived {Presence}.",
 			outcome.WorldId,
 			outcome.LocalCharacter is null ? "absent" : "present");
-		var restoredCharacter = CharacterIndex.FromWire(outcome.LocalCharacter?.Character ?? 0);
-		if (restoredCharacter != CharacterIndex.Unknown)
-		{
-			PreRunScript.characterSelected = restoredCharacter;
-		}
-
+		SelectRestoredCharacter(outcome.LocalCharacter?.Character ?? 0);
 		QueueLocalCharacter(outcome.LocalCharacter);
 
 		// Debug: this click's account is already logged ONCE, by the restore applier

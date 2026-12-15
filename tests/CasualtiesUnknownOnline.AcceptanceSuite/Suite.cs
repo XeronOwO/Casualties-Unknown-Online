@@ -1170,6 +1170,7 @@ internal abstract class AcceptanceCase
 	private static readonly HashSet<string> RunChangingRows =
 	[
 		with(StringComparer.Ordinal),
+		"flare-continue",
 		"save-continue",
 		"save-write-interrupted",
 		"save-continue-reentry",
@@ -1723,6 +1724,7 @@ internal static class CaseRegistry
 		// the member's own limb after the host's `/heal @a`.
 		// own limb stays partial in an aged session; the reading is on the suite ticket.
 		new EatSoundCase(), // a host's own eat plays on the member's machine
+		new FlareCase(restore: true),
 		// The save/continue row takes its cut after a real trap blast (the blast is staged inside the
 		// case): the 2026-11-15 merged run showed that a world damaged before the save is where the
 		// restore's world-entity rows go missing, so the reading belongs to the row that saves.
@@ -1751,6 +1753,7 @@ internal static class CaseRegistry
 		// The session picker unlocks all three portraits; the host starts this shared world with the
 		// game's own unchipped preset and leaves it running for the late-layer rows below.
 		new CharacterChoiceCase(),
+		new CharacterContinueCase(),
 		new LateLayerSwitchesCase(), // both clients derive the host's switches in the shared world
 		// The drill pod is the native two-layer trigger: it waits for every living member to stand at
 		// the pod before the host's descent, and refuses (with the missing names) when one is away.

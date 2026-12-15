@@ -92,7 +92,7 @@ internal sealed class RemotePlayerRenderer(
 	{
 		// == null on Unity clones — a scene reload destroys the clone and
 		// reference-comparison would miss it (the lazy ensure rebuilds it).
-		if (_remoteClones.TryGetValue(steamId, out var clone) && clone != null
+		if (HarmonyTraverse.HasWorld && _remoteClones.TryGetValue(steamId, out var clone) && clone != null
 			&& _characterData.CloneData.TryGetValue(steamId, out var data))
 		{
 			_characterData.ApplyCloneInventory(clone, data, steamId);
@@ -139,52 +139,63 @@ internal sealed class RemotePlayerRenderer(
 		return false;
 	}
 
-	/// <summary>Session/entity ended — destroy every render clone.</summary>
+	private static void DestroyClone(Body clone)
+	{
+		if (clone != null) // Unity may have already unloaded the body or its parent.
+		{
+			// A character prefab owns its body and items under one root. A local body copy can stand alone.
+			var parent = clone.transform.parent;
+			Object.Destroy(parent != null ? parent.gameObject : clone.gameObject);
+		}
+	}
+
+	private void RemoveClone(ulong steamId)
+	{
+		if (_remoteClones.Remove(steamId, out var clone))
+		{
+			_cloneCharacters.Remove(steamId);
+			DestroyClone(clone);
+		}
+	}
+
+	/// <summary>Session or local world ended. Destroy every render clone.</summary>
 	internal void DestroyAllClones()
 	{
 		// The runs that outlive the session report their size before the window is
 		// forgotten: this is the storm's own case (its condition never resolved).
 		FlushCloneFailures();
 
-		// == null on the Unity clones (is null would miss scene-reload-destroyed objects).
 		foreach (var clone in _remoteClones.Values)
 		{
-			if (clone != null)
-			{
-				// Same parent guard as the removal path: a clone whose parent is already gone still
-				// answers `clone != null`, and dereferencing the missing parent throws out of the
-				// teardown (measured 2026-11-13 on the removal path; this site shares the shape).
-				var parent = clone.transform.parent;
-				Object.Destroy(parent != null ? parent.gameObject : clone.gameObject);
-			}
+			DestroyClone(clone);
 		}
 
 		_remoteClones.Clear();
+		_cloneCharacters.Clear();
 	}
 
 	/// <summary>Pump: lazy per-member clone ensure + state application + local-carrier follow + 1 Hz diagnostics.</summary>
 	internal void Update(Body? localBody)
 	{
-		// Lazy per-member ensure: a roster join can arrive before the member's
-		// world exists (the menu scene has no "Experiment" template), and members
-		// can join mid-session — retrying every frame absorbs all ordering races.
+		// A remote can still report being in-world after this viewer has reached the menu.
+		// Its prefab remains loadable there, but its carried items require a local world.
+		if (!HarmonyTraverse.HasWorld)
+		{
+			if (_remoteClones.Count != 0)
+			{
+				DestroyAllClones();
+			}
+
+			return;
+		}
+
 		var remotePlayers = _entities.RemotePlayers;
 		for (var i = 0; i < remotePlayers.Count; i++)
 		{
 			var remote = remotePlayers[i];
 			if (!_session.IsRemoteInWorld(remote.SteamId))
 			{
-				// A clone whose member is no longer in the world is an orphan: its body keeps the
-				// game's own item clones parented under its inventory slots, and with no world those
-				// items throw from Item.Update every frame (measured 2026-11-14: the menu client
-				// carried four such items under Character_1). Drop it, cache included.
-				if (_remoteClones.TryGetValue(remote.SteamId, out var orphan) && orphan != null)
-				{
-					Object.Destroy(orphan);
-					_remoteClones.Remove(remote.SteamId);
-					_cloneCharacters.Remove(remote.SteamId);
-				}
-
+				RemoveClone(remote.SteamId);
 				continue; // in a menu/loading — no clone
 			}
 
@@ -197,11 +208,7 @@ internal sealed class RemotePlayerRenderer(
 			if (_remoteClones.TryGetValue(remote.SteamId, out var existing) && existing != null
 				&& _cloneCharacters.TryGetValue(remote.SteamId, out var built) && built != character)
 			{
-				// Destroy the body's whole GameObject: the host-vitals driver sits on it, and
-				// destroying only the Body component left the driver running with a destroyed
-				// body (measured 2026-11-15: one NullReferenceException per fixed step).
-				Object.Destroy(existing.gameObject);
-				_remoteClones.Remove(remote.SteamId);
+				RemoveClone(remote.SteamId);
 			}
 
 			// == null on Unity objects — a scene reload destroys the clone and
@@ -241,9 +248,7 @@ internal sealed class RemotePlayerRenderer(
 			// without a live body is no clone: drop it and let the next frame rebuild.
 			if (clone.GetComponentInChildren<Body>() == null) // Unity object — == (is null misses destroyed)
 			{
-				Object.Destroy(clone.gameObject);
-				_remoteClones.Remove(remote.SteamId);
-				_cloneCharacters.Remove(remote.SteamId);
+				RemoveClone(remote.SteamId);
 				continue;
 			}
 
@@ -445,21 +450,7 @@ internal sealed class RemotePlayerRenderer(
 			// end here — and with them their windows, so a failure that comes back
 			// when it re-enters reports its first line instead of being refused.
 			EndCloneFailureRuns(steamId);
-		}
-
-		if (!inWorld && _remoteClones.TryGetValue(steamId, out var clone)) // Unity object — ==
-		{
-			// Drop the entry before destroying anything: a throw between the two would leave a clone
-			// the renderer believes in, and every later tick would retry the removal. The parent can be
-			// gone already (the scene change that precedes a removal destroys it first), and a clone
-			// whose parent is gone still answers `clone != null` — the Unity null check covers the
-			// clone, not its parent (measured 2026-11-13: the host threw here on every removal).
-			_remoteClones.Remove(steamId);
-			if (clone != null)
-			{
-				var parent = clone.transform.parent;
-				Object.Destroy(parent != null ? parent.gameObject : clone.gameObject);
-			}
+			RemoveClone(steamId);
 		}
 
 		_log.LogInformation(inWorld

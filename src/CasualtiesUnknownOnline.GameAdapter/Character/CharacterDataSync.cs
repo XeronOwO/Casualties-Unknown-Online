@@ -521,8 +521,8 @@ internal sealed class CharacterDataSync(
 	/// <summary>A run THIS client starts on its own is taking over: everything queued from an earlier one goes (see <see cref="LocalCharacterRestore.CancelAllLocalRestores"/>).</summary>
 	internal void CancelAllLocalRestores() => RestoreRunner.CancelAllLocalRestores();
 
-	/// <summary>This client follows a run someone else announced: only the restore its OWN run queued goes (see <see cref="LocalCharacterRestore.CancelOwnRunRestore"/>).</summary>
-	internal void CancelOwnRunRestore() => RestoreRunner.CancelOwnRunRestore();
+	/// <summary>Discard an abandoned local run and get the host's saved character for this guest's spawn.</summary>
+	internal int PrepareGuestEntry() => RestoreRunner.PrepareGuestEntry();
 
 	/// <summary>Apply only the pending restore's position — the body's first frame, before the scene report (see <see cref="LocalCharacterRestore.ApplyPendingPositionOnly"/>).</summary>
 	internal void ApplyPendingPositionOnly(Body body) => RestoreRunner.ApplyPendingPositionOnly(body);

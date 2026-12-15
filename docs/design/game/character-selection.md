@@ -1,4 +1,4 @@
-# Character selection and the solo unlock store (1.0)
+# Character selection and the solo unlock store (1.1.0)
 
 This page records the game's own character-picker rules and the boundary CUO puts around them in a multiplayer session.
 It is the design page for the picker; the run-start gate and the character wire are separate mechanisms.
@@ -13,20 +13,18 @@ locks must be exactly where they were.
 
 ## What the game runs
 
-- **The unlock store is `PlayerPrefs`, and the key is `wonchar<character-1>`.** The first character has no key; the
-  second is gated by `wonchar0`, the third by `wonchar1` (`reversing/release-1.0/Assembly-CSharp/PreRunScript.cs:56-61`).
-  `PreRunScript.Awake` reads each key and sets the portrait button's `interactable` to false when the key is zero.
-- **The tooltip is added at Start.** The same key decides whether the locked portrait gets the unlock tooltip
-  (`PreRunScript.cs:164-172`).
-- **The portrait is dimmed every frame.** `PreRunScript.HandleCharacterSelect` checks the key again and lerps a locked
-  portrait toward gray; the selected portrait gets the white highlight (`PreRunScript.cs:244-267`).
-- **Selection itself is not gated.** `PreRunScript.SelectCharacter` writes `PreRunScript.characterSelected` and refreshes
-  the text; it does not read the unlock key (`PreRunScript.cs:270-275`). The button's `interactable` flag is the gate.
-- **The choice becomes the body at spawn.** `PlayerCamera.SpawnCharacter` stores the choice as `lastchar` and spawns the
-  prefab for that index (`PlayerCamera.cs:799-800`); the index table is `CharacterIndex` (0 Experiment, 1 Milky, 2 Dune).
-- **A won run writes the unlock.** `WorldGeneration.SetGameWon` writes `wonchar<charType>` and unlocks the character
-  achievement (`WorldGeneration.cs:1358-1362`). It is called by the ending paths, including `EscapeEnding`
-  (`WorldGeneration.cs:1352`).
+The native references below use Steam build `27388784`.
+
+- `PreRunScript.Awake` resets the choice to 0. The first portrait needs no key. The next two read
+  `wonchar0` and `wonchar1` from `PlayerPrefs` and disable the button when the key is zero (`PreRunScript.cs:56-61`).
+- The same keys determine the unlock tooltip at startup and gray tint each frame. The selected portrait gets
+  the white highlight (`PreRunScript.cs:218-226,298-319`).
+- `SelectCharacter` relies on the button for unlocks. It ignores a portrait click once `startedLoading` is set,
+  including in the frame that starts Continue (`PreRunScript.cs:324-333`).
+- `PlayerCamera.Awake` stores `characterSelected` as `lastchar` and passes it to `SpawnCharacter`
+  (`PlayerCamera.cs:851-852`). `CharacterIndex` maps 0 to Experiment, 1 to Milky and 2 to Dune.
+- `WorldGeneration.SetGameWon` writes `wonchar<charType>` and unlocks the character achievement
+  (`WorldGeneration.cs:1365-1369`).
 
 ## CUO's rule
 
@@ -38,7 +36,10 @@ locks must be exactly where they were.
 - **The boundary is the character unlock, not every preference.** `lastchar` is a selection preference, and the ending
   flags (`didbiopod`, `didescape`, `didmerc`) are run/ending progression; this rule does not claim them. The store keys
   this page protects are `wonchar0` and `wonchar1`.
-- **The wire does not change.** The chosen index already rides the character snapshot (`CharacterDataMsg.Character`).
+- **Restore the character before spawn.** `RunSaveCoordinator` uses the host's own record on Continue and
+  the guest's queued record when following `WorldJoin`. `CharacterDataMsg.Character` stores the index plus one.
+  A missing or unknown value preserves the current pick. The later body restore applies stats and equipment
+  after the prefab has already been chosen. A peer's display snapshot never changes the local choice.
 
 ## What the player sees
 
@@ -54,6 +55,8 @@ locks must be exactly where they were.
 2. The other client's copy renders the chosen character.
 3. The `wonchar0`/`wonchar1` values before and after a session win are identical.
 4. Outside a session, a character without the unlock remains unselectable.
+5. Change both picks at the menu, click Continue and try a different portrait in the same frame. Each player
+   recovers their saved character on both screens. Native save files stay untouched.
 
 ## Acceptance evidence (2026-11-15)
 

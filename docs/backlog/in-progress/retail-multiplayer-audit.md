@@ -30,13 +30,14 @@ comparison establish prefab contents, live ownership or asset-only changes.
   destruction and silent snapshots separately.
 - [ ] Break naturally generated layer 8 crystals from both clients and check identities and loot.
 - [x] Compare flare activation on a previously seen item with the same remote copy.
-- [ ] Check an already active flare on a new replica and after Continue.
+- [x] Check an already active flare on a new replica and after Continue.
   `FlareScript.activated` is saveable. `Update` drives decay and light, but the sprite is set by
   `Activate` or startup. Compare sprite, remaining condition and light without repeating item use.
 - [x] Verify shared ground glass removal for shoes, prostheses and bare feet. Preserve other
   shards in the same cell and keep the injury on the stepping player.
 - [x] Check cactus contact, native extraction and a second contact after cooldown.
 - [x] Check repeated coil and fence contacts and a limb launch on a jump pad.
+- [x] Check an immediate second touch on the host after a member triggers the same electric crystal.
 - [ ] Check rearming after one player leaves the camera area, and a loose object's pad contact.
 - [ ] Check wildlife contact with moving traps across host simulation and guest playback. Trace each
   health write and removal once. In the earlier `mine-blast` window both clients emitted damage for
@@ -220,6 +221,33 @@ Each `retail-audit-20261215-pair-` group here ran over IP on two isolated copies
   applied that event once, then its own touch 0.55 s later reduced it to 1,398.824 skin and knocked
   it down. Neither case logged an error. This tests `Touched` on a known effect, independent of
   the layer 8 property roll and the crystal's loot.
+- `l` on `668c01660` passed all nine in 115.6 s. Each operator removed three pieces after a slip.
+  Each session completed once with no refused end. The electric crystal event arrived and applied
+  once. Guest skin fell to 1,385.172 and both copies reported 30 seconds of cooldown. The host's
+  immediate touch left it standing with 1,500 skin. `crystal-shatter`, `world-census` (1,944),
+  `ground-glass`, `coil-contact`, `barbedwirefence-contact`, `jumppad-contact` and
+  `electric-crystal-contact` recorded 0/0 warnings. `medical-shrapnel` recorded 4/0 (two slip
+  reports and two bleed discrepancies) and `cactus-contact` 4/0 (inventory snapshot corrections).
+  Neither client reported a case error. Check the timing of bleed and inventory reports separately.
+
+## Continue and character selection
+
+The `retail-audit-20261215-pair-` runs below used two isolated IP clients on `27388784`. Each
+verified 39 deployed files. Warning counts are host/member. Neither client logged case errors.
+
+- `m` on `668c01660` passed all three in 249.8 s. `flare-continue` (7/8) saved a single lit flare
+  at 0.599796 condition. The new owner and observer objects retained its ID, open sprite, light
+  and decay of 1 at 0.593223 and 0.593191. `worlds-page` (0/0) named two save points and a limit
+  of ten backups. `save-continue-reentry` (11/14) retained the guest item ID, two marked enemy
+  positions and one removal across two restores. All 93 geysers started. On each menu return
+  the guest built a new host body in `PreGen` and logged six `BrokenItemUpdate` warnings for the
+  flare. The roster still reported the remote in-world after this client's world disappeared.
+- `n` on `668c01660` passed two of three in 97.6 s. `character-choice` (1/1) selected Milky on
+  the host and Dune on the guest. `character-continue` (4/1) switched both picks to Experiment
+  at the menu. The host recovered Milky and ignored a further same-frame pick. The guest received
+  its record before starting but spawned as Experiment on both screens. Both native files per
+  client retained their name and content hashes throughout, with no native rows or file selected.
+  `late-layer-switches` (0/0) retained Unchipped on both clients.
 
 ## Three-client UI and restore
 

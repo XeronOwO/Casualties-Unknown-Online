@@ -508,6 +508,14 @@
 		if (!continuing || !string.IsNullOrEmpty(selectedPath)) {
 			return fail(escape, "continue-state", "Continue must start a CUO restore without selecting a single-player file");
 		}
+		if (argument == "check-character-lock") {
+			// Attempt the portrait change in the click's own frame, before the menu can unload.
+			var field = preRunType.GetField("characterSelected", staticFlags);
+			var choice = (int)field.GetValue(null);
+			findMethodWith(preRun, "SelectCharacter", 1).Invoke(preRun, new object[] { choice == 0 ? 1 : 0 });
+			if ((int)field.GetValue(null) != choice) { return fail(escape, "character-changed", "a portrait replaced the loading character"); }
+			putRaw(fields, escape, "lockedCharacter", choice.ToString(System.Globalization.CultureInfo.InvariantCulture));
+		}
 		putRaw(fields, escape, "nativeFileSelected", "false");
 		putRaw(fields, escape, "loadedRun", "true");
 		putRaw(fields, escape, "ok", "true");

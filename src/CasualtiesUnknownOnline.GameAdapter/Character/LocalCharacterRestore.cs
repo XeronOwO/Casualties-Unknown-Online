@@ -99,16 +99,16 @@ internal sealed class LocalCharacterRestore(
 	/// This client is FOLLOWING a run someone else announced: the restore its OWN run queued
 	/// cannot reach a body any more and goes; a PEER's hand-over is exactly the restore this
 	/// follow is for and stays (the host sends it before the announce, on the same reliable
-	/// ordered channel). See <see cref="LocalCharacterRestoreQueue"/>.
+	/// ordered channel). Return its character for native spawn, before the two-frame body restore.
 	/// </summary>
-	internal void CancelOwnRunRestore()
+	internal int PrepareGuestEntry()
 	{
-		if (!restore.CancelOwnRun())
+		if (restore.CancelOwnRun())
 		{
-			return;
+			log.LogInformation("Cancelled the character restore queued by this client's own run: that run never reached a body.");
 		}
 
-		log.LogInformation("Cancelled the character restore queued by this client's own run: that run never reached a body.");
+		return restore.WipePending ? 0 : restore.Pending?.Character ?? 0;
 	}
 
 	/// <summary>Pump entry used by the run coordinator: applies a pending host restore once the local body exists.</summary>

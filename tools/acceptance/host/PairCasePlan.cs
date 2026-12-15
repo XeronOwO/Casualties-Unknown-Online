@@ -9,7 +9,7 @@ internal sealed record PairCasePlan(string[] A, string[] B, string[] Deferred, d
 	private static readonly HashSet<string> UnchippedWorld =
 	[
 		with(StringComparer.Ordinal),
-		"character-choice", "late-layer-switches", "pod-team-wait", "last-layer-gate", "character-solo-lock",
+		"character-choice", "character-continue", "late-layer-switches", "pod-team-wait", "last-layer-gate", "character-solo-lock",
 	];
 
 	internal static PairCasePlan Balance(string report, string[] eligible, string[] deferred)

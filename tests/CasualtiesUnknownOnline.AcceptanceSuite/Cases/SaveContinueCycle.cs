@@ -74,11 +74,13 @@ internal static class SaveContinueCycle
 	/// <summary>
 	/// Clicks Continue from the menu and waits for the restored world to enter live gameplay.
 	/// </summary>
-	public static async Task<string> ContinueOnlyAsync(CaseContext context, CancellationToken cancellationToken)
+	public static async Task<string> ContinueOnlyAsync(CaseContext context, CancellationToken cancellationToken, bool checkCharacterLock = false)
 	{
 		var mark = AcceptanceLog.Mark(context.HostLogPath);
-		var continued = await context.Session.ActionAsync(context.Session.HostUrl, "continue-run", cancellationToken).ConfigureAwait(false);
+		var continued = await context.Session.ActionAsync(context.Session.HostUrl, "continue-run", cancellationToken,
+			("-Argument", checkCharacterLock ? "check-character-lock" : "")).ConfigureAwait(false);
 		context.Read("continue", continued);
+		Require(IsTrue(continued, "ok"), "the Continue button refused the action: " + continued.GetRawText());
 		var restored = await AcceptanceLog.WaitAsync(context.HostLogPath, mark, "Continue restored world", TimeSpan.FromSeconds(40), cancellationToken).ConfigureAwait(false) ?? string.Empty;
 		Require(restored.Length > 0, "the continue never restored the world");
 		// Native presence also reports the generation scene as in-world. A new

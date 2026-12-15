@@ -16,6 +16,26 @@ public sealed class PlayerKernelStatusProjection(
 	private readonly ItemKernelAuthority _kernelAuthority = kernelAuthority;
 	private readonly ISessionControl _session = session;
 
+	// Native generation may pick up challenge items for multiple players before
+	// the first scene report. Every owner must exist when the first checkpoint leaves.
+	internal void EnsureEntryRoster(ulong? target = null)
+	{
+		Ensure(_session.LocalSteamId);
+		if (target is ulong peer)
+		{
+			Ensure(peer);
+			return;
+		}
+
+		foreach (var member in _session.Members)
+		{
+			if (member.AwaitingWorldEntry)
+			{
+				Ensure(member.SteamId);
+			}
+		}
+	}
+
 	/// <summary>
 	/// Ensure the player has a kernel roster row. This is the identity/presence
 	/// floor for the player domain: carry and other cross-player relations may

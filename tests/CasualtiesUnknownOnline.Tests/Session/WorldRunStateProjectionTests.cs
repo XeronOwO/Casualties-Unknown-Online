@@ -1,4 +1,6 @@
 using CasualtiesUnknownOnline.GameState.Domains.World;
+using CasualtiesUnknownOnline.GameState.Domains.Players;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Protocol.Wire;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -14,6 +16,63 @@ public class WorldRunStateProjectionTests
 {
 	private const ulong HostId = 1001;
 	private const ulong LobbyId = 9001;
+
+	[Theory]
+	[InlineData("invite")]
+	[InlineData("targeted")]
+	[InlineData("handshake")]
+	public void StartingItemsBeforeSceneEntry_HaveBothOwnersAndAllowLaterStatusUpdates(string entry)
+	{
+		const ulong guestId = 2001;
+		var (_, host, guest) = HandshakeTests.CreateHostAndGuest();
+		using (host)
+		using (guest)
+		{
+			host.Steam.FireLobbyCreated(LobbyId);
+			host.Steam.LobbyMembers = [HostId, guestId];
+			var world = host.Services.GetRequiredService<IWorldControl>();
+			var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+			var status = host.Services.GetRequiredService<PlayerKernelStatusProjection>();
+			if (entry != "handshake")
+			{
+				guest.Steam.FireLobbyEntered(LobbyId);
+			}
+			world.ResetRunState();
+			world.PublishWorldParams(new WorldStartParams { RandomState = [1, 2, 3] });
+			world.SetHostRunPending(true);
+			if (entry == "handshake")
+			{
+				guest.Steam.FireLobbyEntered(LobbyId);
+			}
+			else if (entry == "targeted")
+			{
+				world.SendWorldJoinTo(guestId);
+			}
+			else
+			{
+				world.SendWorldJoin(false);
+			}
+			// WorldGeneration.Start auto-picks each client's challenge item before either scene reports InWorld.
+			foreach (var owner in new[] { HostId, guestId })
+			{
+				kernel.ObserveSpawn(owner, owner, "heroin", 0, 0);
+				kernel.ObservePickup(owner, owner);
+				Assert.True(kernel.OwnsCarriedItem(owner, owner));
+			}
+			status.Sync(HostId, true, false);
+			status.Sync(guestId, false, false);
+			var players = kernel.QueryPlayers() ?? PlayerStateTable.Empty;
+			Assert.Contains(players.Players, player => player.SteamId == HostId && player.Alive && !player.Conscious);
+			Assert.Contains(players.Players, player => player.SteamId == guestId && !player.Alive && !player.Conscious);
+			var revision = kernel.CurrentGlobalRevision;
+			world.SendWorldJoin(false, retry: true);
+			Assert.Equal(revision, kernel.CurrentGlobalRevision);
+			var replica = guest.Services.GetRequiredService<ItemKernelAuthority>();
+			Assert.True(replica.OwnsCarriedItem(HostId, HostId));
+			Assert.True(replica.OwnsCarriedItem(guestId, guestId));
+			Assert.Contains(replica.QueryPlayers()!.Players, player => player.SteamId == guestId && !player.Alive);
+		}
+	}
 
 	[Fact]
 	public void HostPublishWorldParams_CommitsKernelRunState()

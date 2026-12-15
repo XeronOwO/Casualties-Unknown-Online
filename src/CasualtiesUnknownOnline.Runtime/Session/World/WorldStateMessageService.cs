@@ -4,6 +4,7 @@ using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using Microsoft.Extensions.Logging;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
@@ -24,6 +25,7 @@ internal sealed class WorldStateMessageService(
 	EntityEventChannel eventChannel,
 	KernelWorldGenerationSource generations,
 	IKernelProtocolControl kernelProtocol,
+	PlayerKernelStatusProjection playerStatus,
 	INativeWorldFacts? nativeWorldFacts = null) : ISessionReset
 {
 	private readonly ISessionControl _session = session;
@@ -436,15 +438,14 @@ internal sealed class WorldStateMessageService(
 			return;
 		}
 
-		// The baseline promise is the kernel's own answer: a run exists to deliver
-		// (a fresh start commits it at the click, a restore re-identifies it), so the
-		// invite carries it. Nothing is promised before a run exists — there is no
-		// baseline to send.
+		// Only promise a baseline after the kernel has started or restored a run.
 		var baselineFollows = _generations.Current is not null;
+		if (baselineFollows)
+		{
+			playerStatus.EnsureEntryRoster();
+		}
 
-		// The run identity rides the instruction: it is the edge at which a NEW run
-		// legitimately begins, and the member validates every checkpoint set it is
-		// about to receive against it (the baseline set follows this instruction).
+		// Send the new run identity before its checkpoint so the member can validate it.
 		var msg = new WorldJoinMsg { IsTutorial = isTutorial, RunEpoch = runEpoch, RunBaselineFollows = baselineFollows };
 		var invited = 0;
 		foreach (var member in _session.Members)
@@ -481,6 +482,10 @@ internal sealed class WorldStateMessageService(
 		}
 
 		var baselineFollows = _generations.Current is not null;
+		if (baselineFollows)
+		{
+			playerStatus.EnsureEntryRoster(steamId);
+		}
 		var tutorial = WorldParams?.IsTutorial ?? false;
 		_sender.Send(steamId, NetMsg.WorldJoin, new WorldJoinMsg { IsTutorial = tutorial, RunEpoch = runEpoch, RunBaselineFollows = baselineFollows });
 		if (baselineFollows)

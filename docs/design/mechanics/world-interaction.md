@@ -152,8 +152,9 @@ guest report the host applies ordinary mechanisms only after acceptance. A visua
 needs no batch and still reaches the other players. The triggering player does not receive a second copy.
 
 For destructive triggers the host checks the run and layer, pending local triggers, consumption, phase and item IDs
-before applying the event to observe building health and drop bounds. A pending trigger reserves only its own kind
-and cell. Proximity matches a drop to the nearest pending trigger in the same generation, not one trigger to another.
+before applying the event to observe building health and drop bounds. A pending trigger reserves its kind and cell.
+Fragile crystals use their exact positions so neighbouring crystals in one cell survive a repeated checkpoint.
+Proximity matches a drop to the nearest pending trigger in the same generation.
 Only the committed batch supplies items and their initial motion. Live relays carry the effect without drops, so a
 delayed effect cannot recreate a picked-up item. A guest that already triggered the same one-shot skips the live effect.
 

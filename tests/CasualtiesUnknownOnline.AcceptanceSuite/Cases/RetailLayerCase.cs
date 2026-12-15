@@ -16,13 +16,15 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 	{
 		Require(!string.IsNullOrEmpty(context.SaveRoot), "layer checks need isolated saves");
 		var differences = new List<string>();
+		var startMark = AcceptanceLog.Mark(context.HostLogPath);
 		var crystals = depth == 7 ? new RetailCrystals(context) : null;
 		var spike = depth == 4 ? new RetailSpike(context) : null;
 		await Task.WhenAll(DeclareAsync(context.Session.HostUrl), DeclareAsync(context.Session.MemberUrl));
 		try
 		{
 			await ProbeAsync("arm", token);
-			context.Note(await context.Session.StartFreshRunAsync(token, depth == 4 ? "desolate" : "paradise"));
+			context.Note(await context.Session.StartFreshRunAsync(token, depth == 4 ? "desolate" : "paradise",
+				enableSetting: depth == 8 ? "permanentaddiction" : ""));
 			context.UseMember(await context.Session.SingleMemberIdAsync(token) ?? throw new AssertionException("missing member"));
 			var first = await ObserveAsync("start", 0);
 			Check(first.All(s => Flag(s, "fogExcluded") && !Flag(s, "hidden")), "first-layer modifier exclusion");
@@ -46,12 +48,14 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 			var restoreMark = AcceptanceLog.Mark(context.HostLogPath);
 			context.Note(await SaveContinueCycle.ContinueWithMemberAtMenuAsync(context, token));
 			context.Note(await context.Session.EnsureMemberAsync(token));
+			context.UseMember(await context.Session.SingleMemberIdAsync(token) ?? throw new AssertionException("missing rejoined member"));
 			var restored = await ObserveAsync("restored", depth);
 			await GroundCensus.CheckPairAsync(context, "restored ground", token);
 			var audit = AcceptanceLog.Find(context.HostLogPath, restoreMark, "[SaveFacts] restored the live world");
 			context.Note(audit ?? "no restore audit");
-			Check(audit?.Contains("/ 0 refused world-entity row(s)", StringComparison.Ordinal) == true
-				&& audit.Contains("0 row(s) not taken", StringComparison.Ordinal), "incomplete restore audit");
+			Check(audit?.EndsWith(", 0 row(s) not taken, restore complete.", StringComparison.Ordinal) == true
+				&& (audit.Contains("/ 0 refused world-entity row(s)", StringComparison.Ordinal)
+					|| (crystals == null && spike == null && audit.Contains("not carried world-entity row(s)", StringComparison.Ordinal))), "incomplete restore audit");
 			if (spike != null)
 			{
 				await spike.CheckRestoredAsync(token);
@@ -64,6 +68,12 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 			Check(!string.IsNullOrEmpty(saved) && !saved.StartsWith("0/", StringComparison.Ordinal)
 				&& saved == restored[0].GetProperty("restoredItems").GetString(), "ground identities changed during Continue");
 			Compare(arrived[0], restored[0], "Continue");
+			if (depth == 8)
+			{
+				await CheckLastStandAsync();
+			}
+			Check(AcceptanceLog.Find(context.HostLogPath, startMark, "references unknown player", "[PlayerLimbKernel] rejected") is null,
+				"player projection rejected during entry or restore");
 			Require(differences.Count == 0, string.Join(", ", differences));
 		}
 		finally
@@ -78,6 +88,40 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 			{
 				await crystals.StopAsync(cleanup.Token);
 			}
+		}
+
+		async Task<JsonElement> HealthAsync(bool guest, string mode)
+		{
+			var args = new[] { ("mode", mode), ("member", context.MemberId) };
+			var row = guest ? await context.MemberRecipeAsync("retail-challenge", token, args) : await context.RecipeAsync("retail-challenge", token, args);
+			Require(Flag(row, "ok"), $"challenge {mode} failed {row}");
+			return row!.Value;
+		}
+
+		async Task CheckLastStandAsync()
+		{
+			var edges = await Task.WhenAll(HealthAsync(false, "edge"), HealthAsync(true, "edge"));
+			context.Read("host map edge", edges[0]);
+			context.Read("guest map edge", edges[1]);
+			Check(edges.All(row => Flag(row, "edge") && Flag(row, "grounded") && Flag(row, "rock")), "native map edge");
+			var local = await HealthAsync(true, "roll");
+			context.Read("guest native last stand", local);
+			Check(Flag(local, "rolled") && Number(local, "time") == 300 && Number(local, "amount") == 40
+				&& Number(local, "reception") == 0 && Number(local, "actual") == 0, "last stand on owner");
+			var watch = Stopwatch.StartNew();
+			using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
+			JsonElement host;
+			do
+			{
+				host = await HealthAsync(false, "saved");
+				if (Flag(host, "memberRolled") && Number(host, "memberTime") > 0 && Flag(host, "memberResult"))
+				{
+					break;
+				}
+			} while (watch.Elapsed < TimeSpan.FromSeconds(12) && await timer.WaitForNextTickAsync(token));
+			context.Read("host after guest roll", host);
+			Check(!Flag(host, "rolled") && Flag(host, "memberRolled") && Number(host, "memberTime") > 0
+				&& Number(host, "memberAmount") is > 35 and <= 40 && Flag(host, "memberResult") && !Flag(host, "hostResult"), "owner result on host");
 		}
 
 		async Task DeclareAsync(string url)
@@ -134,6 +178,15 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 			if (target == 7)
 			{
 				Check(pair.All(s => Number(s, "crystals") > 0 && Number(s, "effects") > 0), step + " crystal population");
+			}
+			if (depth == 8)
+			{
+				var health = await Task.WhenAll(HealthAsync(false, "read"), HealthAsync(true, "read"));
+				context.Read("host challenge " + step, health[0]);
+				context.Read("guest challenge " + step, health[1]);
+				Check(health.All(row => Flag(row, "hostKnown") && Flag(row, "memberKnown")), step + " player roster");
+				Check(health.All(row => Flag(row, "enabled") && Flag(row, "permanent") && Number(row, "components") == 1
+					&& Number(row, "tolerance") >= 40 && !Flag(row, "rolled")), step + " permanent addiction");
 			}
 			Compare(pair[0], pair[1], step);
 			return pair;

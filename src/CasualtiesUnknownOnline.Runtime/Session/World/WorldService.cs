@@ -6,6 +6,7 @@ using CasualtiesUnknownOnline.GameState.Domains.Fluids;
 using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.ProjectionHealth;
 using CasualtiesUnknownOnline.Runtime.Time;
@@ -79,6 +80,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		INativeWorldFacts? nativeWorldFacts,
 		IKernelProtocolControl kernelProtocol,
 		ItemKernelAuthority kernelAuthority,
+		PlayerKernelStatusProjection playerStatus,
 		IWorldItemLayerReset itemLayerReset,
 		FluidKernelProjection fluidKernel,
 		FluidKernelReadProjection fluidKernelRead,
@@ -88,13 +90,10 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		Decisions = new(session, kernelAuthority, kernelProtocol, time);
 		_channels = new WorldChannelRelay(eventChannel, runtimeEntityChannel, tradeChannel, speechChannel, locationPingChannel, spectatorNoticeChannel);
 
-		// The message surface is this facade's own collaborator, not a DI singleton:
-		// the world-fact lifecycle (which the save layer resolves) is built over the
-		// SAME instance, so both see one set of tables.
-		_messages = new WorldStateMessageService(session, sender, log, eventChannel, new KernelWorldGenerationSource(kernelAuthority), kernelProtocol, nativeWorldFacts);
+		// WorldFactLifecycle shares this instance so saves read the live tables.
+		_messages = new WorldStateMessageService(session, sender, log, eventChannel, new KernelWorldGenerationSource(kernelAuthority), kernelProtocol, playerStatus, nativeWorldFacts);
 		_log = log;
-		// The two edges a member can learn a new run on: the entry instruction, and a checkpoint set that
-		// adopts a run with no instruction in front of it (the continued run answers on the second one).
+		// A continued run can arrive by checkpoint before any entry instruction.
 		kernelProtocol.RunAdoptedWithoutInstruction += FireEntryNamesAnotherRun;
 		_blockReports = new BlockReportChannel(session, sender, nativeWorldFacts, new KernelWorldGenerationSource(kernelAuthority), log);
 		_facts = new WorldFactLifecycle(_messages, log);
@@ -552,8 +551,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void FireRadiationLineStateReceived(RadiationLineStateMsg state) => _messages.FireRadiationLineStateReceived(state);
 
-	// The host's own kernel run epoch stamps the instruction: the member is told which
-	// run it is entering, and it refuses checkpoint sets that belong to another one.
+	// The epoch lets the joining member refuse checkpoints from another run.
 	public void SendWorldJoin(bool isTutorial, bool retry = false) => _messages.SendWorldJoin(isTutorial, _kernelAuthority.CurrentRunEpoch.Value, retry);
 
 	public void SendWorldJoinTo(ulong steamId) => _messages.SendWorldJoinTo(steamId, _kernelAuthority.CurrentRunEpoch.Value);

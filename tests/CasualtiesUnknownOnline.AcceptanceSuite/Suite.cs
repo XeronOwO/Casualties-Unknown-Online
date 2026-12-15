@@ -1709,6 +1709,7 @@ internal static class CaseRegistry
 		new RetailLayerCase(4),
 		new RetailLayerCase(5),
 		new RetailLayerCase(7),
+		new RetailLayerCase(8),
 		new WorldCensusCase(),
 		// Un-parked 2026-11-18: the 2026-11-13 park was the recipe's own product sprite throwing inside
 		// RefreshRecipeList (the crafting-screen ticket, fixed 2026-11-14 with a placeholder prefab).

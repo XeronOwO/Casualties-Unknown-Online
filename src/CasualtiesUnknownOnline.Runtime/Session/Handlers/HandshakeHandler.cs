@@ -1,6 +1,7 @@
 using System;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -12,7 +13,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Handlers;
 
 /// <summary>Guest → host: identity negotiation (protocol, builds, save schema, mods) + member creation.</summary>
 [PacketHandler(NetMsg.Handshake, NetMessageDirection.GuestToHost)]
-public sealed class HandshakeHandler(PacketSender sender, ILogger<HandshakeHandler> log, WorldEntryFanout worldEntryFanout, IHostRules hostRules, IHostBanService hostBans, ISteamService steam, IKernelProtocolControl kernelProtocol, IModContentFingerprints contentFingerprints, ILocalPeerIdentity identity) : PacketHandlerBase<HandshakeMsg, IHandshakeHandlerContext>
+public sealed class HandshakeHandler(PacketSender sender, ILogger<HandshakeHandler> log, WorldEntryFanout worldEntryFanout, IHostRules hostRules, IHostBanService hostBans, ISteamService steam, IKernelProtocolControl kernelProtocol, IModContentFingerprints contentFingerprints, ILocalPeerIdentity identity, PlayerKernelStatusProjection playerStatus) : PacketHandlerBase<HandshakeMsg, IHandshakeHandlerContext>
 {
 	private readonly PacketSender _sender = sender;
 	private readonly ILogger<HandshakeHandler> _log = log;
@@ -154,6 +155,11 @@ public sealed class HandshakeHandler(PacketSender sender, ILogger<HandshakeHandl
 		// Admission is recorded, so the member can claim an archived character now.
 		// Hand back before the ack or WorldJoin can trigger a fresh body and its first report.
 		ctx.CharacterData.SendSavedCharacter(sender, runEntry: ctx.World.HostRunPending);
+		var entering = session.LocalSceneState == SceneStateType.InWorld || ctx.World.HostRunPending;
+		if (ctx.World.WorldParams is not null && (entering || member.InWorld))
+		{
+			playerStatus.EnsureEntryRoster(sender);
+		}
 
 		// A member (re)entering while already InWorld never fires the
 		// SceneStateHandler InWorld edge — its scene state was restored here
@@ -213,7 +219,7 @@ public sealed class HandshakeHandler(PacketSender sender, ILogger<HandshakeHandl
 			// identity — which is why the instruction promises no baseline set
 			// behind it (RunBaselineFollows stays false): the baseline is
 			// already in hand, and the member must not hold its generation.
-			if (session.LocalSceneState == SceneStateType.InWorld || ctx.World.HostRunPending)
+			if (entering)
 			{
 				_sender.Send(sender, NetMsg.WorldJoin, new WorldJoinMsg { IsTutorial = worldParams.IsTutorial, RunEpoch = _kernelProtocol.CurrentRunEpoch, RunBaselineFollows = false });
 			}

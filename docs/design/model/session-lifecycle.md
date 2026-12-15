@@ -34,6 +34,10 @@ rejoined party to find the same world, the same items and the same progress.
   `startedLoading` is true. Start and Continue also show the native tutorial warning and return when
   `PlayerPrefs.GetInt("didbasiccourse") == 0`; Tutorial remains available. A refused host entry neither opens nor restores a
   CUO run, and a guest follows only when its own menu starts loading. See the [native refusal readings](../../evidence/verification.md#native-tutorial-refusal-and-run-entry).
+- **The host registers owners before inviting them into a run.** Native generation can put challenge
+  items in several inventories before the first scene report. The first checkpoint includes the host
+  and all invited members. Targeted invitations and mid-generation handshakes register the joining
+  owner after character handback. Repeated invitations preserve existing health and carry state.
 - **The host starts with the current choices in the game's own pre-run menu.** Retail `PreRunScript.cs:400-416`
   assigns `WorldGeneration.runSettings = runSettings;`. `GameAdapter/World/WorldParamsService.cs` captures the menu
   table for the host's world-start parameters, so members generate from the host's choices. A legacy `[Session] RunPreset`

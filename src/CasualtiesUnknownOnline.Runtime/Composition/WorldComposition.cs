@@ -1,6 +1,7 @@
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.ProjectionHealth;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -73,6 +74,7 @@ internal static class WorldComposition
 			p.GetService<INativeWorldFacts>(),
 			p.GetRequiredService<IKernelProtocolControl>(),
 			p.GetRequiredService<ItemKernelAuthority>(),
+			p.GetRequiredService<PlayerKernelStatusProjection>(),
 			p.GetRequiredService<IWorldItemLayerReset>(),
 			p.GetRequiredService<FluidKernelProjection>(),
 			p.GetRequiredService<FluidKernelReadProjection>(),

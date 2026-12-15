@@ -1,7 +1,7 @@
 // recipe: retail-layer
 // args: mode=s
 // requires: retail-layer
-// serves: retail-layer-5, retail-layer-6, retail-layer-8
+// serves: retail-layer-5, retail-layer-6, retail-layer-8, retail-layer-9
 ((System.Func<string>)(() => {
 	var assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
 	for (var i = assemblies.Length - 1; i >= 0; i--) {

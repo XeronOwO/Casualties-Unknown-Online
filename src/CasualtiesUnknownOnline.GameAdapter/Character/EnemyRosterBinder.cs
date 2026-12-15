@@ -90,7 +90,7 @@ internal sealed class EnemyRosterBinder(
 			copies.Add(new EnemyRosterAdoption.LocalCopy(
 				candidates.Count,
 				entity.id == "trader" ? prefabOf(entity) : entity.id,
-				TraderLocator.RosterMatchPosition(entity),
+				EnemyAnimalScan.RosterMatchPosition(entity),
 				key));
 			candidates.Add(entity);
 		}

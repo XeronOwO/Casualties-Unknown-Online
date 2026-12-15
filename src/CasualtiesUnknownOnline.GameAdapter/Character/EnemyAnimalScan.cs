@@ -1,5 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.GameAdapter.World;
+using CasualtiesUnknownOnline.GameAdapter.WorldGen;
+using CasualtiesUnknownOnline.Runtime.Protocol;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -19,6 +22,23 @@ namespace CasualtiesUnknownOnline.GameAdapter.Character;
 /// </summary>
 internal static class EnemyAnimalScan
 {
+	/// <summary>Moving traders and burrowing elders retain their placement hint through capture, adoption and restore.</summary>
+	internal static NetVector2 RosterMatchPosition(BuildingEntity entity)
+	{
+		if (GeneratedElders.OriginOf(entity) is { } origin)
+		{
+			return origin.ToNetVector2();
+		}
+
+		if (entity.TryGetComponent<TraderScript>(out var trader))
+		{
+			return TraderLocator.OriginOf(trader).ToNetVector2();
+		}
+
+		var current = entity.transform.position;
+		return new NetVector2(current.x, current.y);
+	}
+
 	/// <summary>Every animal in the scene right now. One frame's scan, never a long-lived list: the game destroys and creates these objects freely. Sort the animals only to preserve the previous instance-id order.</summary>
 	internal static List<BuildingEntity> InScene() =>
 		[..

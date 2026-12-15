@@ -78,8 +78,70 @@ internal static class WorldGenPlacementProbePatch
 	[HarmonyPatch(typeof(WorldGeneration), "WorldPlaceEntities", MethodType.Enumerator)]
 	internal static class DirectPlacementPatch
 	{
-		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
-			UseSpawnHeight(instructions, expected: 7);
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var placed = AccessTools.Method(typeof(GeneratedElders), nameof(GeneratedElders.Placed));
+			var elder = false;
+			var sites = 0;
+			foreach (var instruction in UseSpawnHeight(instructions, expected: 7))
+			{
+				yield return instruction;
+				if (instruction.opcode == OpCodes.Ldstr)
+				{
+					elder = Equals(instruction.operand, "thornbackelder");
+				}
+				else if (elder && instruction.operand is MethodInfo method && method.DeclaringType == typeof(Object)
+					&& method.Name == nameof(Object.Instantiate) && method.ReturnType == typeof(Object))
+				{
+					elder = false;
+					sites++;
+					yield return new CodeInstruction(OpCodes.Dup);
+					yield return new CodeInstruction(OpCodes.Call, placed);
+				}
+			}
+			if (sites != 1)
+			{
+				throw new InvalidOperationException($"Expected one elder placement, found {sites}.");
+			}
+		}
+	}
+
+	[HarmonyPatch(typeof(ElderThornbackBehaviour), "Start")]
+	internal static class ElderStartPatch
+	{
+		// Keep the native component and material setup. Only the original spawn owns the excavation.
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var circle = AccessTools.Method(typeof(WorldGeneration), nameof(WorldGeneration.GenerateBlockCircle));
+			var clear = AccessTools.Method(typeof(ElderStartPatch), nameof(ClearSpawn));
+			var sites = 0;
+			foreach (var instruction in instructions)
+			{
+				if (instruction.Calls(circle))
+				{
+					sites++;
+					yield return new CodeInstruction(OpCodes.Ldarg_0).MoveLabelsFrom(instruction);
+					yield return new CodeInstruction(OpCodes.Call, clear);
+				}
+				else
+				{
+					yield return instruction;
+				}
+			}
+			if (sites != 1)
+			{
+				throw new InvalidOperationException($"Expected one elder excavation, found {sites}.");
+			}
+		}
+
+		private static void ClearSpawn(WorldGeneration world, Vector2 at, int size, ushort block, float chance, float end,
+			bool update, bool force, bool ignoreInfinirock, ElderThornbackBehaviour elder)
+		{
+			if (!elder.TryGetComponent<SpawnReplayMarker>(out _))
+			{
+				world.GenerateBlockCircle(at, size, block, chance, end, update, force, ignoreInfinirock);
+			}
+		}
 	}
 
 	private static IEnumerable<CodeInstruction> UseSpawnHeight(IEnumerable<CodeInstruction> instructions, int expected)

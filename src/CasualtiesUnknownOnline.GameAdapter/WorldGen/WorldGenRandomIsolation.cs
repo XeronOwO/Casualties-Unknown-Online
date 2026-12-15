@@ -248,6 +248,7 @@ internal static class WorldGenRandomIsolation
 			}
 			finally
 			{
+				GeneratedElders.Release(completed && adapter.IsSessionActive && !adapter.IsHostMode);
 				GeneratedStructureBodies.Release();
 				GeneratedTrapHeight.End();
 				IsActive = false;

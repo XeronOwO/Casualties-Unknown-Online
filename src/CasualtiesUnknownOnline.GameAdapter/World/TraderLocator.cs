@@ -20,18 +20,6 @@ internal static class TraderLocator
 
 	internal static (float X, float Y) Key(NetVector2Msg position) => (position.X, position.Y);
 
-	/// <summary>The roster must retain a generated trader when its transform has moved.</summary>
-	internal static NetVector2 RosterMatchPosition(BuildingEntity entity)
-	{
-		if (entity.TryGetComponent<TraderScript>(out var trader))
-		{
-			return OriginOf(trader).ToNetVector2();
-		}
-
-		var current = entity.transform.position;
-		return new NetVector2(current.x, current.y);
-	}
-
 	/// <summary>A roster copy can be created at the trader's current position.</summary>
 	internal static void AdoptRosterOrigin(BuildingEntity entity, NetVector2 position)
 	{

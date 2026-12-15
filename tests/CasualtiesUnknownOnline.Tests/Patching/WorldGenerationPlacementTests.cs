@@ -82,6 +82,26 @@ public sealed class WorldGenerationPlacementTests
 	}
 
 	[Fact]
+	public void ElderPlacement_CapturesOnlyTheNativeSpawnAndGuardsOnlyItsExcavation()
+	{
+		var iterator = AccessTools.EnumeratorMoveNext(AccessTools.Method(typeof(NativeWorld), "WorldPlaceEntities"));
+		var placement = Transpile(iterator, Adapter("Patches.WorldGenPlacementProbePatch+DirectPlacementPatch"));
+		var placed = Assert.Single(placement.Where(op => op.Calls(Adapter("WorldGen.GeneratedElders").GetMethod("Placed", Static))));
+		var at = placement.IndexOf(placed);
+		Assert.Equal(OpCodes.Dup, placement[at - 1].opcode);
+		Assert.Equal("Instantiate", ((MethodInfo)placement[at - 2].operand).Name);
+		Assert.Equal("thornbackelder", placement.Take(at).Last(op => op.opcode == OpCodes.Ldstr).operand);
+		Assert.Equal(OpCodes.Pop, placement[at + 1].opcode);
+
+		var patch = Adapter("Patches.WorldGenPlacementProbePatch+ElderStartPatch");
+		var start = Transpile(AccessTools.Method(typeof(GameRef::ElderThornbackBehaviour), "Start"), patch);
+		var guarded = Assert.Single(start.Where(op => op.Calls(patch.GetMethod("ClearSpawn", Static))));
+		Assert.Equal(OpCodes.Ldarg_0, start[start.IndexOf(guarded) - 1].opcode);
+		Assert.Contains(start.Take(start.IndexOf(guarded)), op => op.operand is MethodInfo { Name: "set_sharedMaterial" });
+		Assert.DoesNotContain(start, op => op.Calls(typeof(NativeWorld).GetMethod("GenerateBlockCircle")));
+	}
+
+	[Fact]
 	public void Placement_RetainsOnlyTheFirstPlacementDuringThisGeneration()
 	{
 		var body = (Body)RuntimeHelpers.GetUninitializedObject(typeof(Body));

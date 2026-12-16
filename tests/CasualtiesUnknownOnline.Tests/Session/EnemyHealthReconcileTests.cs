@@ -14,9 +14,31 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class EnemyHealthReconcileTests
 {
 	[Fact]
+	public void FirstBatchAlreadyIncludesTheFirstHit_OnlyOneDropIsDisplayed()
+	{
+		var reconcile = new EnemyHealthReconcile(120f);
+		reconcile.RecordLocalDamage(7f);
+
+		Assert.Equal(113f, reconcile.Reconcile(113f));
+		Assert.Equal(113f, reconcile.Reconcile(113f));
+		Assert.Equal(33f, reconcile.Reconcile(33f));
+	}
+
+	[Fact]
+	public void FirstBatchIncludesOnlyOneOfTwoHits_TheOtherRemainsPredicted()
+	{
+		var reconcile = new EnemyHealthReconcile(120f);
+		reconcile.RecordLocalDamage(7f);
+		reconcile.RecordLocalDamage(4f);
+
+		Assert.Equal(109f, reconcile.Reconcile(113f));
+		Assert.Equal(109f, reconcile.Reconcile(109f));
+	}
+
+	[Fact]
 	public void LocalDamage_IsPreservedAcrossTheBatch()
 	{
-		var reconcile = new EnemyHealthReconcile();
+		var reconcile = new EnemyHealthReconcile(100f);
 
 		reconcile.RecordLocalDamage(10f);
 		var display = reconcile.Reconcile(100f); // host still at 100 — the report is in flight
@@ -27,7 +49,7 @@ public class EnemyHealthReconcileTests
 	[Fact]
 	public void HostHealthDrop_ClearsThePending()
 	{
-		var reconcile = new EnemyHealthReconcile();
+		var reconcile = new EnemyHealthReconcile(100f);
 
 		reconcile.RecordLocalDamage(10f);
 		reconcile.Reconcile(100f); // baseline
@@ -39,7 +61,7 @@ public class EnemyHealthReconcileTests
 	[Fact]
 	public void MultipleLocalAttacks_Accumulate()
 	{
-		var reconcile = new EnemyHealthReconcile();
+		var reconcile = new EnemyHealthReconcile(100f);
 
 		reconcile.RecordLocalDamage(10f);
 		reconcile.RecordLocalDamage(5f);
@@ -51,7 +73,7 @@ public class EnemyHealthReconcileTests
 	[Fact]
 	public void HostDropFromAnotherSource_ConvergesToHostHealth()
 	{
-		var reconcile = new EnemyHealthReconcile();
+		var reconcile = new EnemyHealthReconcile(100f);
 
 		reconcile.RecordLocalDamage(10f);
 		reconcile.Reconcile(100f); // baseline
@@ -64,7 +86,7 @@ public class EnemyHealthReconcileTests
 	[Fact]
 	public void HostHealthIncrease_KeepsThePending()
 	{
-		var reconcile = new EnemyHealthReconcile();
+		var reconcile = new EnemyHealthReconcile(100f);
 
 		reconcile.RecordLocalDamage(10f);
 		reconcile.Reconcile(100f); // baseline
@@ -76,7 +98,7 @@ public class EnemyHealthReconcileTests
 	[Fact]
 	public void EnemyDeath_ClearsPendingAndDisplaysZero()
 	{
-		var reconcile = new EnemyHealthReconcile();
+		var reconcile = new EnemyHealthReconcile(10f);
 
 		reconcile.RecordLocalDamage(10f);
 		reconcile.Reconcile(10f); // baseline — the enemy is already near death

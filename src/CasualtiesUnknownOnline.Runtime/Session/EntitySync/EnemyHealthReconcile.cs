@@ -14,11 +14,11 @@ namespace CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 /// display is always host health minus whatever is still pending. No Unity
 /// references; the Game Adapter calls it per frozen enemy.
 /// </summary>
-internal sealed class EnemyHealthReconcile
+internal sealed class EnemyHealthReconcile(float initialHostHealth)
 {
 	private float _pendingDamage;
-	private bool _hasBaseline;
-	private float _lastHostHealth;
+	// The very next batch can already include the first hit.
+	private float _lastHostHealth = initialHostHealth;
 
 	/// <summary>Record one local attack's damage (not yet reflected in the host's stream).</summary>
 	internal void RecordLocalDamage(float damage) => _pendingDamage += damage;
@@ -31,17 +31,13 @@ internal sealed class EnemyHealthReconcile
 	/// </summary>
 	internal float Reconcile(float hostHealth)
 	{
-		if (_hasBaseline)
+		var drop = _lastHostHealth - hostHealth;
+		if (drop > 0f)
 		{
-			var drop = _lastHostHealth - hostHealth;
-			if (drop > 0f)
-			{
-				_pendingDamage = Math.Max(0f, _pendingDamage - drop);
-			}
+			_pendingDamage = Math.Max(0f, _pendingDamage - drop);
 		}
 
 		_lastHostHealth = hostHealth;
-		_hasBaseline = true;
 		return hostHealth - _pendingDamage;
 	}
 }

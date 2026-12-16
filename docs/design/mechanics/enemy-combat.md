@@ -84,7 +84,9 @@ The animal's position never becomes a building health record.
 
 ## What the player sees and hears
 
-The same enemies for the party, the game's own combat presentation, and damage that matches what the victim saw.
+The attacker immediately sees the local health drop. The guest tracks it from the last known
+host health before the first hit. A drop in the next update can already include that hit, even
+when no older update arrived in between. Only the outstanding damage stays on the display.
 
 ## Records
 

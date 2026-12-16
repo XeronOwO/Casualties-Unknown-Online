@@ -16,6 +16,7 @@ public static class AcceptanceSawblade
 	static int contacts, entries, stays, ticks, deaths, decreases;
 	static bool hold;
 	static float previous;
+	static readonly System.Collections.Generic.List<float> healthSteps = new System.Collections.Generic.List<float>();
 	static Type recorder = AccessTools.TypeByName("CasualtiesUnknownOnline.Acceptance.SoundPlayRecorder");
 	static string RosterId() {
 		if (animal == null) return null;
@@ -55,11 +56,14 @@ public static class AcceptanceSawblade
 		rb.bodyType = RigidbodyType2D.Static;
 		if (__instance == animal) {
 			__instance.health = previous = 120f;
+			healthSteps.Clear();
+			healthSteps.Add(previous);
 			__instance.GetComponent<SpiderHandler>().stunTime = 1000f;
 		}
 	}
 	public static void Damage(BuildingEntity __instance) {
 		if (__instance != animal) return;
+		if (__instance.health != previous) healthSteps.Add(__instance.health);
 		if (__instance.health < previous) decreases++;
 		previous = __instance.health;
 	}
@@ -144,6 +148,6 @@ public static class AcceptanceSawblade
 		if (animal != null) animalKey = Key(animal);
 		return JsonSerializer.Serialize(new { ok = true, bladeKey, animalKey, rosterId = RosterId(), bladeId = blade == null ? null : blade.id,
 			wear = blade == null ? -1f : blade.health, health = animal == null ? -1f : animal.health,
-			contacts, entries, stays, ticks, deaths, decreases, sounds = ((System.Collections.IList)AccessTools.Method(recorder, "Since").Invoke(null, new object[] { "Saw" })).Count });
+			contacts, entries, stays, ticks, deaths, decreases, healthSteps, sounds = ((System.Collections.IList)AccessTools.Method(recorder, "Since").Invoke(null, new object[] { "Saw" })).Count });
 	}
 }

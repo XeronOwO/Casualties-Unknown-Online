@@ -166,6 +166,14 @@ binding. Other clients play the confirmed effects and take live health from the 
 The building tables and their proximity checks exclude animals. An animal can still contribute
 its native drops to a trap event. A missing binding never falls back to the body at that point.
 
+On `e7ca7842c`, `retail-audit-20261216-pair-az` passed 23 of 24 cases. The member reported
+seven damage with its copy at the blade, four units from the host copy. The blade stayed at
+400. Both peers saw 113 then 33 health, but the member counted three decreases. In `-be`,
+recording every change showed 120, 113, 106 on the member against 120, 113 on the host.
+Neither peer ran the member's local collision. The first batch after a hit already included
+its damage. Initializing the prediction from that batch charged the same seven twice. The
+guest now starts from the last known host health at the time of the attack.
+
 ## Retail effects and medical controls
 
 `retail-audit-20261215-pair-c` ran `50eb692ae` on both IP clients with build `27388784`.

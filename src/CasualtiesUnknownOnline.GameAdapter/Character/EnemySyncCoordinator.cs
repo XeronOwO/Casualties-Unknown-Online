@@ -514,7 +514,7 @@ internal sealed class EnemySyncCoordinator
 			return;
 		}
 
-		_presentation.RecordLocalDamage(id, damage);
+		_presentation.RecordLocalDamage(id, damage, _enemies.GetEnemy(id)?.Health ?? entity.health + damage);
 	}
 
 	// ---- Host-ordered enemy attacks / bites: delegated to EnemyCombatReplay ----

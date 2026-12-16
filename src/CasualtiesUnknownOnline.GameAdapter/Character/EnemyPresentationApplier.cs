@@ -74,11 +74,11 @@ internal sealed class EnemyPresentationApplier(ILogger<EnemySyncCoordinator> log
 	/// health dropped before the report reaches the host): record the damage as
 	/// pending so the next host batch does not revert it.
 	/// </summary>
-	internal void RecordLocalDamage(NetworkEntityId id, float damage)
+	internal void RecordLocalDamage(NetworkEntityId id, float damage, float hostHealth)
 	{
 		if (!_healthReconcile.TryGetValue(id, out var reconcile))
 		{
-			reconcile = new EnemyHealthReconcile();
+			reconcile = new EnemyHealthReconcile(hostHealth);
 			_healthReconcile[id] = reconcile;
 		}
 

@@ -75,7 +75,7 @@ Accepted: `../../backlog/done/craft-carried-fact-retirement.md` (the batch readi
 In `retail-inventory` on December 16, 2026 (`742882a57`, run `bl`), the host made two scrap tubes.
 Both peers recorded one in the worn pouch and one in body slot 2. The same instances and native
 slot survived Continue and reconnect. The cutter retained 0.8 condition. See the
-[retained materials checks](../../backlog/in-progress/retail-multiplayer-audit.md#retained-materials).
+[retained materials checks](../../backlog/done/retail-multiplayer-audit.md#retained-materials).
 
 ## Gaps
 

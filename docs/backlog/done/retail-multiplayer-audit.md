@@ -1,6 +1,6 @@
 # Retail multiplayer audit
 
-- Status: In progress
+- Status: Done
 - Priority: High
 - Category: Native parity and multiplayer verification
 
@@ -11,6 +11,7 @@ The installed Steam build on December 15 is `27388784`. Its `Assembly-CSharp.dll
 Recheck the install before a new run. Preserve native controls, shared-world ownership and each
 player's own input and body judgments. Group compatible checks and identify both client builds.
 The [previous sweep](../done/1.0-regression-sweep.md#december-15-repeat-and-recovery) combined three builds.
+The closeout is recorded in the [December 17 acceptance record](../../evidence/acceptance/retail-multiplayer-audit-20261217.md).
 
 ## Retail 1.1.0 priorities
 
@@ -107,9 +108,13 @@ It does not demonstrate a naturally generated crystal's identity or loot across 
   Resolving fields on 1,024 components over 40 Debug passes took 1.832 ms and 335,883 bytes
   per pass via reflection and 0.018 ms with no measured allocation from cached metadata. See
   [live load and traffic](../../evidence/acceptance/retail-1.1-inventory-and-continue.md#load-and-traffic).
-- [ ] Verify the solution, package and install identity. Run compatible IP groups from one build,
+- [x] Verify the solution, package and install identity. Run compatible IP groups from one build,
   including crash recovery and two-member cases. Record failures, retests, coverage gaps and the
   separate Steam invitation path. Keep release ZIP evidence distinct from the acceptance build.
+
+The [closeout record](../../evidence/acceptance/retail-multiplayer-audit-20261217.md) names the 106-case
+matrix, the three failed-row retests, the three-player and crash checks, the separate Steam run, and
+the distinct release/acceptance artifact identities.
 
 ## Inventory controls
 
@@ -155,8 +160,12 @@ The IP control on `fb0d4d1a5` used build `27388784` on both clients. In `retail-
 the host reached native progress 1 with zero pain and zero remaining health. Its crate disappeared.
 The same runtime identity on the guest, displaced six units, still had 2,000 health after eight seconds.
 Both clients had zero case errors. The live lookup used a point collider and the restore reduced identity
-to a cell centre. E1 now carries the generation and exact building identity. Check both opener directions,
-the surviving same-cell sibling, the original generated mount after Continue and concurrent drop ownership.
+to a cell centre. E1 now carries the generation and exact building identity. The December 17 `lockpick`
+case passed with each client opening a distinct same-cell creation while both peers retained the untouched
+sibling. `mounted-building` checked the generated mount and openable contents before and after Continue;
+`drop-mid-transfer` kept the item on the host through a lost acknowledgement and member rejoin. These
+cases do not claim pointer-targeting coverage: the lockpick fixture invokes the native open call and drives
+the native hand. See the [closeout record](../../evidence/acceptance/retail-multiplayer-audit-20261217.md).
 
 `retail-audit-20261215-pair-a` on `0bb78e4a2` and game `27388784` passed `lockpick`, `role-clearing`
 and `late-join` in 117.9 s of suite time. Both openers reached 1 with zero pain. Both scenes lost only the

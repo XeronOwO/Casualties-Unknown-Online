@@ -86,7 +86,7 @@ confirmation or correction resolves it. A layer change or restore clears member 
   limb launch shakes the camera. The host simulates the loose object's motion. A fence's
   10-second cooldown gates the sound while each limb still receives its own injury.
   Cactus spines and the half-second touch interval stay local. Both copies lose 10 building health
-  per hit. See the [contact checks](../../backlog/in-progress/retail-multiplayer-audit.md#retail-contacts).
+  per hit. See the [contact checks](../../backlog/done/retail-multiplayer-audit.md#retail-contacts).
 - **An interactable's reach is the object's own data.** `UsableObject` (`UsableObject.cs:24-27`) carries `rangeMultiplier`
   (default `1f`) beside its localisation flag, so a use distance is read from the object rather than assumed by the client.
 - **An open belongs to one container.** The opener completes the native interaction and rolls the drops.

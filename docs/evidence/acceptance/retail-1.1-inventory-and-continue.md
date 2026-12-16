@@ -1,6 +1,6 @@
 # Retail 1.1.0 inventory, generation and Continue
 
-The [retail audit](../../backlog/in-progress/retail-multiplayer-audit.md) identifies the game assembly.
+The [retail audit](../../backlog/done/retail-multiplayer-audit.md) identifies the game assembly.
 The case names and build IDs below identify the CUO versions used on each pair.
 
 ## Carried items

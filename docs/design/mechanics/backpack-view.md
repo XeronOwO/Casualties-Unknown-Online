@@ -85,7 +85,7 @@ Both players can inspect and mark the displayed bag. Revoking access closes it a
 
 With no drag in progress, the native `toggleinventory` binding closed the ring, cleared teammate
 focus and removed the nested panel and slots for both viewers at the center and top edge. See the
-[input readings](../../backlog/in-progress/retail-multiplayer-audit.md#inventory-controls).
+[input readings](../../backlog/done/retail-multiplayer-audit.md#inventory-controls).
 
 ## Gaps
 

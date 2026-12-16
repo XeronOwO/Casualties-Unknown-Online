@@ -41,8 +41,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### In progress
 
-- [Retail multiplayer audit](in-progress/retail-multiplayer-audit.md) — **High** — native parity, session reliability and shared-build verification.
-
 ### Todo
 
 - [Retail difficulty options](todo/retail-difficulty-options.md) — **Medium** — add difficulty switches to native run settings and presets.
@@ -73,6 +71,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Done
 
+- [Retail multiplayer audit](done/retail-multiplayer-audit.md) — **High** — 106-case retail parity and session audit.
 - [Mod developer tools](done/phase5-tooling-ecosystem.md) **Medium**. Build and test a mod independently of Unity.
 - [Prediction and reconciliation](done/generic-prediction-runtime.md) **Medium**. Settle exact operations and preserve newer local input.
 - [Member report validation](done/strict-validation-anti-cheat.md) **Medium**. Check the current generation and container ownership.

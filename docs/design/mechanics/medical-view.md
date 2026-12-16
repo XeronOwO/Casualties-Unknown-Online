@@ -149,7 +149,7 @@ For shrapnel, the operator sends the grab before a slip even if both happen in o
 (`ShrapnelMinigame.cs:88-133`, build `27388784`). The host checks who holds the piece and derives
 the damage once. A slip releases the piece in place. Only a held piece reaching the removal line
 leaves the limb. The final lift completes the shared operation on the host. An operator who exits
-with pieces remaining sends a separate leave request. See the [two-client control](../../backlog/in-progress/retail-multiplayer-audit.md#retail-effects-and-medical-controls).
+with pieces remaining sends a separate leave request. See the [two-client control](../../backlog/done/retail-multiplayer-audit.md#retail-effects-and-medical-controls).
 
 ## What the player sees and hears
 

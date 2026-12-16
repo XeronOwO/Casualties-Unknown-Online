@@ -234,17 +234,35 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 
 		async Task CloseViewAsync(string url, Items items, CancellationToken token)
 		{
-			context.Read((url == host ? "host" : "member") + " before inventory close", await ProbeAsync(url, "read", items, token).ConfigureAwait(false));
-			await StageBindAsync(url, "toggleinventory", "down", token).ConfigureAwait(false);
+			var role = url == host ? "host" : "member";
+			context.Read(role + " before inventory close", await ProbeAsync(url, "read", items, token).ConfigureAwait(false));
+			context.Read(role + " input before inventory close", await InputStateAsync(url, token).ConfigureAwait(false));
 			try
 			{
-				context.Read((url == host ? "host" : "member") + " native close",
+				var staged = await RecipeAsync(url, "stage-bind", token, ("bind", "toggleinventory"), ("action", "down")).ConfigureAwait(false);
+				context.Read(role + " staged inventory bind", staged);
+				Require(True(staged, "ok") && True(staged, "answered"), "could not stage toggleinventory down");
+				context.Read(role + " input after inventory bind", await InputStateAsync(url, token).ConfigureAwait(false));
+				context.Read(role + " native close",
 					await AwaitAsync(() => ProbeAsync(url, "read", items, token), Closed, "the inventory bind did not close the remote panel", token).ConfigureAwait(false));
+			}
+			catch (AssertionException)
+			{
+				context.Read(role + " input after close failure", await InputStateAsync(url, token).ConfigureAwait(false));
+				throw;
 			}
 			finally
 			{
-				await StageBindAsync(url, "toggleinventory", "up", token).ConfigureAwait(false);
+				using var release = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+				await StageBindAsync(url, "toggleinventory", "up", release.Token).ConfigureAwait(false);
 			}
+		}
+
+		async Task<JsonElement?> InputStateAsync(string url, CancellationToken token)
+		{
+			var reading = await RecipeAsync(url, "native-input-state", token).ConfigureAwait(false);
+			Require(True(reading, "ok"), "could not inspect the inventory bind: " + Raw(reading));
+			return reading;
 		}
 
 		async Task ClickAsync(string url, string control, CancellationToken token) =>

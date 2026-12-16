@@ -1,7 +1,7 @@
 // recipe: remote-liquid
 // args: mode=s source=s target=s
 // serves: remote-liquid
-// returns: ok, id, slot, capacity, x, y, picker, ml, label, bottles, visible, water, milk, total, description, error
+// returns: ok, id, slot, capacity, x, y, picker, ml, label, bottles, visible, water, milk, total, description, intelligence, minimum, warning, error
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
 	var source = ulong.Parse({{s:source}});
@@ -51,6 +51,8 @@
 		var live = shown == null ? null : shown.GetComponent<WaterContainerItem>();
 		if (live == null) return "{\"ok\":true,\"visible\":false}";
 		var description = PlayerCamera.ItemHoverDescription(shown).Item2;
+		var minimum = shown.Stats.rec.min;
+		var warning = Locale.GetOther("unknownobjectwarning").Replace("<>", minimum.ToString());
 		var water = 0f;
 		var milk = 0f;
 		foreach (var part in live.stack) {
@@ -58,7 +60,7 @@
 			if (part.liquidId == "milk") milk += part.amount;
 		}
 		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, visible = true, water, milk,
-			total = live.CurrentTotal, capacity = live.Capacity, description });
+			total = live.CurrentTotal, capacity = live.Capacity, description, intelligence = body.skills.INT, minimum, warning });
 	}
 	var picker = LiquidTransfer.instance;
 	if (mode == "half" || mode == "finish") {

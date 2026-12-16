@@ -4,7 +4,8 @@
 //         host-severe-sleepiness-posture-desync, host-fall-injury-mouth-expression-desync,
 //         carried-player-idle-sit-suppression, carrier-sit-when-carrying,
 //         mod-item-declaration-parity (the recognition gate an item asks for is `min <= skills.INT`,
-//         so a row about it puts the reading body below the gate)
+//         so a row about it puts the reading body below the gate),
+//         remote-liquid (checks each reader on both sides of the native recognition threshold)
 // returns: ok, consciousness, energy, brainHealth, badSleepAmount, idleTime, intelligence, heartRate, bloodPressure, legSpeedMult, alive, conscious
 //
 // Forces the local body's own simulation inputs — the fields the game itself reads every frame — so a

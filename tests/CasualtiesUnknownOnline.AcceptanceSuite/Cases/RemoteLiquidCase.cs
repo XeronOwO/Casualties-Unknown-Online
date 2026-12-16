@@ -28,29 +28,80 @@ internal sealed class RemoteLiquidCase : AcceptanceCase
 		async Task HoverAsync(string viewer, string owner, CancellationToken token)
 		{
 			await Task.WhenAll(fixture.ClearAsync(viewer, token), fixture.ClearAsync(owner, token));
-			var id = "0";
-			var created = await BottleAsync(owner, "fractional");
-			id = Text(created, "id");
+			var created = await fixture.ReadAsync(owner, "remote-liquid", token,
+				("mode", "fractional"), ("source", "0"), ("target", "0"));
+			var id = Text(created, "id");
+			var capacity = MathF.Round(Number(created, "capacity")).ToString(CultureInfo.InvariantCulture);
+			var original = await Task.WhenAll(IntelligenceAsync(owner, -1, token), IntelligenceAsync(viewer, -1, token));
+			context.Note($"Bottle {id} initial INT owner={original[0]} viewer={original[1]}");
 			await fixture.GestureAsync(viewer, "open", token);
-			var local = await BottleAsync(owner, "owner-hover");
-			var remote = await UntilAsync(() => BottleAsync(viewer, "remote-hover"),
-				row => row.GetProperty("visible").GetBoolean() && Number(row, "total") > 0, "remote hover " + id, token);
-			context.Read("owner hover " + id, local);
-			context.Read("remote hover " + id, remote);
-			foreach (var reading in new[] { local, remote })
+			try
 			{
-				var description = Text(reading, "description");
-				var capacity = MathF.Round(Number(created, "capacity")).ToString(CultureInfo.InvariantCulture);
-				Require(Math.Abs(Number(reading, "water") - 17.9f) < 0.001f && Math.Abs(Number(reading, "milk") - 7.8f) < 0.001f
-					&& Math.Abs(Number(reading, "total") - 25.7f) < 0.001f && description.Contains($">26/{capacity}mL", StringComparison.Ordinal)
-					&& description.Contains(" (17mL)", StringComparison.Ordinal) && description.Contains(" (7mL)", StringComparison.Ordinal),
-					"fractional liquid hover " + reading);
+				// The two readers must disagree on the same bottle, in both directions.
+				await CheckPairAsync(ownerInt: 2, viewerInt: 1);
+				await CheckPairAsync(ownerInt: 1, viewerInt: 2);
+			}
+			finally
+			{
+				using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+				var restored = await Task.WhenAll(IntelligenceAsync(owner, original[0], cleanup.Token),
+					IntelligenceAsync(viewer, original[1], cleanup.Token));
+				Require(restored.SequenceEqual(original), "failed to restore intelligence after hover " + id);
 			}
 
 			await fixture.GestureAsync(viewer, "close", token);
 			Task<JsonElement> BottleAsync(string url, string mode) => fixture.ReadAsync(url, "remote-liquid", token,
 				("mode", mode), ("source", id), ("target", "0"));
+
+			async Task CheckPairAsync(int ownerInt, int viewerInt)
+			{
+				await Task.WhenAll(IntelligenceAsync(owner, ownerInt, token), IntelligenceAsync(viewer, viewerInt, token));
+				var local = await BottleAsync(owner, "owner-hover");
+				var remote = await UntilAsync(() => BottleAsync(viewer, "remote-hover"),
+					row => row.GetProperty("visible").GetBoolean() && Number(row, "total") > 0, "remote hover " + id, token);
+				context.Read("owner hover " + id, local);
+				context.Read("remote hover " + id, remote);
+				CheckRecognition(local, ownerInt, "owner");
+				CheckRecognition(remote, viewerInt, "viewer");
+			}
+
+			void CheckRecognition(JsonElement reading, int intelligence, string role)
+			{
+				Require(Number(reading, "intelligence") == intelligence && Number(reading, "minimum") == 2,
+					role + " unexpected native recognition inputs " + reading);
+				Require(Math.Abs(Number(reading, "water") - 17.9f) < 0.001f
+					&& Math.Abs(Number(reading, "milk") - 7.8f) < 0.001f
+					&& Math.Abs(Number(reading, "total") - 25.7f) < 0.001f,
+					role + " fractional liquid amounts " + reading);
+				var description = Text(reading, "description");
+				var warning = Text(reading, "warning");
+				Require(warning.Length > 0 && description.Contains(warning, StringComparison.Ordinal) == (intelligence < 2),
+					role + " incorrect native recognition warning " + reading);
+				if (intelligence < 2)
+				{
+					Require(!description.Contains("mL", StringComparison.Ordinal), role + " revealed liquid amounts " + reading);
+					return;
+				}
+
+				Require(description.Contains($">26/{capacity}mL", StringComparison.Ordinal)
+					&& description.Contains(" (17mL)", StringComparison.Ordinal)
+					&& description.Contains(" (7mL)", StringComparison.Ordinal),
+					role + " fractional liquid tooltip " + reading);
+			}
 		}
+
+		async Task<int> IntelligenceAsync(string url, int intelligence, CancellationToken token)
+		{
+			var body = await fixture.ReadAsync(url, "body-force", token, BodyForce(intelligence));
+			return body.GetProperty("intelligence").GetInt32();
+		}
+
+		static (string Key, string Value)[] BodyForce(int intelligence) =>
+		[
+			("sleep", "-1"), ("consciousness", "-1"), ("energy", "-1"), ("brainHealth", "-1"),
+			("badSleepAmount", "-1"), ("idleTime", "-1"), ("intelligence", intelligence.ToString(CultureInfo.InvariantCulture)),
+			("heartRate", "-1"), ("bloodPressure", "-1"), ("bloodOxygen", "-1"), ("strength", "-1"),
+		];
 
 		async Task PourAsync(string viewer, string owner, string fromId, string toId, string role)
 		{

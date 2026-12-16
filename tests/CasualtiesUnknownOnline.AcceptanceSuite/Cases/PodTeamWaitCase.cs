@@ -116,7 +116,8 @@ internal sealed class PodTeamWaitCase : AcceptanceCase
 				await WaitForAsync(token => context.RecipeAsync("pod-members", token),
 					row => Value(row, "members") is { ValueKind: JsonValueKind.Array } remote
 						&& remote.EnumerateArray().Any(member => Value(member, "steamId").GetString() == context.MemberId
-							&& Near(member, x + offset, y - 0.5)),
+							&& Math.Abs(Number(member, "x") - (x + offset)) < 0.15
+							&& Math.Abs(Number(member, "y") - (y - 0.5)) < 1.1),
 					8, "host:member-copy-" + label, context, cancellationToken).ConfigureAwait(false);
 			}
 

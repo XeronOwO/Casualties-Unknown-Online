@@ -15,27 +15,34 @@ internal sealed class CraftingVesselCase : AcceptanceCase
 		context.Note(await context.Session.StartFreshRunAsync(token, "desolate"));
 		context.UseMember(await context.Session.SingleMemberIdAsync(token) ?? throw new AssertionException("missing member"));
 		await context.WaitForCustodyAsync(token);
+		await CraftAsync(context, hostCrafter: false, token);
+		await CraftAsync(context, hostCrafter: true, token);
+	}
+
+	private static async Task CraftAsync(CaseContext context, bool hostCrafter, CancellationToken token)
+	{
+		var actor = hostCrafter ? "host bag" : "guest hand";
 		var ids = "";
-		var initial = await ReadAsync(false, "stage");
-		context.Read("guest vessel matching", initial);
+		var initial = await ReadAsync(hostCrafter, "stage");
+		context.Read(actor + " vessel matching", initial);
 		ids = initial.GetProperty("ids").GetString()!;
 		if (!initial.GetProperty("matched").GetBoolean())
 		{
 			throw new AssertionException("native ingredient match, highlight or pin disagrees " + initial);
 		}
 		await CheckPairAsync("before");
-		var result = await ReadAsync(false, "make");
-		context.Read("guest syringe", result);
+		var result = await ReadAsync(hostCrafter, "make");
+		context.Read(actor + " syringe", result);
 		ids += "," + result.GetProperty("product").GetString();
 		await CheckPairAsync("after");
 
 		async Task<JsonElement> ReadAsync(bool host, string mode)
 		{
-			var args = new[] { ("mode", mode), ("ids", ids) };
+			var args = new[] { ("mode", mode), ("ids", ids), ("source", hostCrafter ? "bag" : "hand") };
 			var state = host ? await context.RecipeAsync("craft-vessel", token, args) : await context.MemberRecipeAsync("craft-vessel", token, args);
 			if (state is not { ValueKind: JsonValueKind.Object } row || !row.TryGetProperty("ok", out var ok) || !ok.GetBoolean())
 			{
-				throw new AssertionException($"{mode} failed {state}");
+				throw new AssertionException($"{actor} {mode} failed {state}");
 			}
 			return row;
 		}
@@ -48,14 +55,14 @@ internal sealed class CraftingVesselCase : AcceptanceCase
 			do
 			{
 				pair = await Task.WhenAll(ReadAsync(true, mode), ReadAsync(false, mode));
-				if (pair.All(row => row.GetProperty("ready").GetBoolean()) && pair[1].GetProperty("local").GetBoolean())
+				if (pair.All(row => row.GetProperty("ready").GetBoolean()) && pair[hostCrafter ? 0 : 1].GetProperty("local").GetBoolean())
 				{
-					context.Read("host " + mode, pair[0]);
-					context.Read("guest " + mode, pair[1]);
+					context.Read($"{actor} {mode} on host", pair[0]);
+					context.Read($"{actor} {mode} on guest", pair[1]);
 					return;
 				}
 			} while (watch.Elapsed < TimeSpan.FromSeconds(12) && await timer.WaitForNextTickAsync(token));
-			throw new AssertionException($"{mode} host {pair[0]} guest {pair[1]}");
+			throw new AssertionException($"{actor} {mode} host {pair[0]} guest {pair[1]}");
 		}
 	}
 }

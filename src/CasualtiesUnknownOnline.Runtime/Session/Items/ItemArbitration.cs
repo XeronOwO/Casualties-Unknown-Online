@@ -156,36 +156,34 @@ public sealed class ItemArbitration(
 	}
 
 	/// <summary>
-	/// Host only: adopt an action-report evidence over the transfer-table entry
-	/// — the shared shape of the use path and the crafting domain's Changed
-	/// entries (a craft/combine changes the item's state by definition, so
-	/// comparing would correct the operation back; the sender is the fact source
-	/// for its own inventory). Returns the adopted authoritative item (null when
-	/// untracked — no entry to arbitrate against).
+	/// Commit a retained ingredient and record the outer root for the final projection.
+	/// A child can still name a former owner after its bag changed hands.
 	/// </summary>
-	public CharacterItemMsg? AdoptEvidence(ulong guest, ulong itemId, CharacterItemMsg evidence, string origin)
+	private void AdoptCraftChange(ulong owner, CharacterItemMsg evidence, HashSet<ulong> roots)
 	{
-		if (!_transferred.TryGetValue(guest, out var owned) || !owned.TryGetValue(itemId, out var entry))
+		var id = evidence.InstanceId;
+		if (_kernelAuthority.FindItem(id) is not { } row)
 		{
-			// Not tracked: no entry to arbitrate against — the item predates
-			// the transfer table (e.g. the reconnect restore has not merged
-			// yet). Log and leave; the character-data snapshot path still
-			// carries the state.
-			_log.LogWarning("Item {Origin} {ItemId} from {Guest} — no transfer-table entry, not arbitrated.", origin, itemId, guest);
-			return null;
+			// A digest only names its children. Their full registration belongs to the inventory report.
+			if (id != 0 && evidence.SlotIndex != -1 && TryAdoptCarried(owner, evidence))
+			{
+				roots.Add(id);
+			}
+			return;
 		}
-
-		_kernelAuthority.TryUpdateState(guest, itemId, evidence, out _, out _);
-
-		entry.Item.Condition = evidence.Condition;
-		entry.Item.Favourited = evidence.Favourited;
-		entry.Item.Label = evidence.Label;
-		entry.Item.ColorSwatch = evidence.ColorSwatch;
-		entry.Item.Liquids = evidence.Liquids;
-		entry.Item.Components = evidence.Components;
-
-		_log.LogInformation("Item {ItemId} {Origin} by {Guest}.", itemId, origin, guest);
-		return entry.Item;
+		if (ItemLocationChain.CarriedRootOf(row, _kernelAuthority.FindItem) is not { } root || root.Location.Owner.Value != owner)
+		{
+			return;
+		}
+		// A reported landing can fill a missing slot, never move an already placed item.
+		if (row.Location.Kind == ItemLocationKind.Contained || row.Data.SlotIndex != -1)
+		{
+			evidence.SlotIndex = row.Data.SlotIndex;
+		}
+		if (_kernelAuthority.TryUpdateState(owner, id, evidence, out _, out _))
+		{
+			roots.Add(root.Identity.InstanceId);
+		}
 	}
 
 	/// <summary>Guest side: the host's authoritative item state arrived — surface it for the adapter to apply.</summary>
@@ -238,12 +236,13 @@ public sealed class ItemArbitration(
 	/// </summary>
 	public IReadOnlyList<CharacterItemMsg> RegisterCarried(ulong guest, IReadOnlyList<CharacterItemMsg> items)
 	{
-		if (!_transferred.TryGetValue(guest, out var owned))
-		{
-			_transferred[guest] = owned = [];
-		}
-
 		var roots = new HashSet<ulong>();
+		RegisterRoots(guest, items, roots);
+		return ProjectCarried(guest, roots);
+	}
+
+	private void RegisterRoots(ulong guest, IReadOnlyList<CharacterItemMsg> items, HashSet<ulong> roots)
+	{
 		foreach (var item in items)
 		{
 			if (item.InstanceId == 0 || !roots.Add(item.InstanceId) || !TryAdoptCarried(guest, item))
@@ -252,7 +251,14 @@ public sealed class ItemArbitration(
 			}
 			AdoptCarriedContents(guest, item);
 		}
+	}
 
+	private List<CharacterItemMsg> ProjectCarried(ulong guest, HashSet<ulong> roots)
+	{
+		if (!_transferred.TryGetValue(guest, out var owned))
+		{
+			_transferred[guest] = owned = [];
+		}
 		// Each adoption may replace the read model. Project once after the last commit.
 		var accepted = new List<CharacterItemMsg>(roots.Count);
 		KernelItemTree? tree = null;
@@ -270,34 +276,28 @@ public sealed class ItemArbitration(
 	}
 
 	/// <summary>
-	/// A product may have entered an existing pouch. Register only missing rows,
-	/// then relay the committed tree so late reports cannot undo a sibling's move.
+	/// Commit the operation before projecting each affected pack once. Only product
+	/// destinations belong in the relay. Peers already project the changed rows.
 	/// </summary>
-	internal List<CharacterItemMsg> RegisterCraftProducts(ulong owner, List<CharacterItemMsg> products, HashSet<ulong> sourcePouches)
+	internal List<CharacterItemMsg> CommitCraftInventory(ulong owner, CraftReportMsg report, HashSet<ulong> roots)
 	{
-		var roots = new HashSet<ulong>();
-		var accepted = new List<CharacterItemMsg>(products.Count);
-		foreach (var root in products)
+		foreach (var entry in report.Entries)
 		{
-			var id = root.InstanceId;
-			if (id == 0 || !roots.Add(id) || !TryAdoptCarried(owner, root))
+			if (entry.Disposition == CraftEntryDisposition.Changed && entry.ApplyKind == CraftApplyKind.None)
 			{
-				continue;
+				AdoptCraftChange(owner, entry.Item, roots);
 			}
-
-			AdoptCarriedContents(owner, root);
-			var committed = BuildFullCharacterItem(id);
-			RegisterTransferredItem(owner, id, committed);
-			accepted.Add(committed);
 		}
-
-		// Reconnect also needs the updated source when the result landed elsewhere.
-		foreach (var id in sourcePouches.Except(roots).Where(id => _kernelAuthority.OwnsCarriedItem(owner, id)))
+		if (report.Products.Count == 0)
 		{
-			RegisterTransferredItem(owner, id, BuildFullCharacterItem(id));
+			return roots.Count == 0 ? [] : ProjectCarried(owner, roots);
 		}
-
-		return accepted;
+		var destinations = new HashSet<ulong>();
+		RegisterRoots(owner, report.Products, destinations);
+		roots.UnionWith(destinations);
+		var affected = ProjectCarried(owner, roots);
+		report.Products = affected.FindAll(item => destinations.Contains(item.InstanceId));
+		return affected;
 	}
 
 	/// <summary>
@@ -490,17 +490,6 @@ public sealed class ItemArbitration(
 
 	public IReadOnlyList<WorldItem> GetTransferredItems(ulong steamId)
 		=> _transferred.TryGetValue(steamId, out var owned) ? [.. owned.Values] : [];
-
-	private CharacterItemMsg BuildFullCharacterItem(ulong itemId)
-	{
-		var current = _kernelAuthority.FindItem(itemId);
-		if (current is null)
-		{
-			return new CharacterItemMsg { InstanceId = itemId };
-		}
-
-		return new KernelItemTree(_kernelAuthority.QueryItems()).Project(current.Value);
-	}
 
 	// ===== Evidence check (still used by pure verdict tests) =====
 

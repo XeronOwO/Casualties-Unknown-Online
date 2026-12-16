@@ -70,8 +70,7 @@ public class CraftReportJudgeTests
 	[Fact]
 	public void Changed_UntrackedItem_ClassifiesAdoptChange()
 	{
-		// The apply's untracked fallback registers the report as the fact
-		// (the use-path philosophy) — the classification itself is the same.
+		// The inventory commit checks the landing slot and holder after classification.
 		var verdicts = Classify(new CraftReportMsg { Entries = [Changed(42)] });
 
 		Assert.Single(verdicts);

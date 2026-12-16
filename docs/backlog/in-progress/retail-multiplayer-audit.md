@@ -174,6 +174,22 @@ Neither peer ran the member's local collision. The first batch after a hit alrea
 its damage. Initializing the prediction from that batch charged the same seven twice. The
 guest now starts from the last known host health at the time of the attack.
 
+`retail-audit-20261216-pair-bf` on `0450abab0` passed 24/24 in 304.1 s. The two IP pairs
+recorded 18/0 and 8/0, then 17/0 and 7/0 host and member warnings/errors. Both copies showed
+120, 113, 33. Only the host ran the death routine. Both counted two sounds, blade wear 168.762
+and 141 ground items with fingerprint `8C67235FE16FAB7F`. No repeat damage appeared.
+
+## Retained materials
+
+After `crafting-vessel` in both `-az` and `-bf`, the host saw the guest's same surviving canteen
+go from slot -1 to 0 three times, once per carried registration. The case had only checked the
+20 mL left and the owner. A state digest without a slot replaced the known slot in the kernel.
+Repeated registration projected -1 back to the host's view until the next character snapshot.
+The native owner never moved the vessel. In simulation the host's own and a nested guest vessel
+also kept the original 30 mL, and a stale transfer entry could change a pack's former contents.
+The [crafting rule](../../design/mechanics/crafting.md#rules-and-states) applies the final state
+through the current holder. The live check also reads the slot on both peers and the native owner.
+
 ## Retail effects and medical controls
 
 `retail-audit-20261215-pair-c` ran `50eb692ae` on both IP clients with build `27388784`.

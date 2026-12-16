@@ -21,13 +21,9 @@ namespace CasualtiesUnknownOnline.GameAdapter.Items;
 /// </para>
 ///
 /// <para>
-/// WHERE IT CAN BE FOOLED, AND WHY THAT IS STILL SAFE. An in-place FIELD write to an element the fact table
-/// already stores keeps every reference in place, and two host-side writers do exactly that:
-/// <c>ItemArbitration.AdoptEvidence</c> rewrites the condition/liquids/components of a transfer-table entry
-/// (registered un-copied, and that same instance is what <c>CarriedInventoryHandler</c> hands the clone
-/// table when it fires the carried inventory), and <c>TransferTableRestoreMerge.TakeState</c> writes the
-/// authoritative state onto the nodes of a stored snapshot (which <c>CharacterDataHandler</c> saves and then
-/// fires, so the clone table stored that instance). Neither makes this an unbounded gate, because the
+/// An in-place field write keeps every reference. <c>TransferTableRestoreMerge.TakeState</c> writes
+/// onto the nodes of a stored snapshot. A craft instead publishes a newly projected inventory root.
+/// An in-place restore has a bounded delay because the
 /// owner's own 1 Hz character report is deserialized FRESH: <c>ApplySnapshot</c> replaces the whole message
 /// and its list every second, the comparison fails on the list instance alone, and the full digest reconcile
 /// runs — a missed in-place write is therefore corrected within one interval at worst. That is the safety

@@ -38,6 +38,10 @@ materials from the crafting body's items and hands the product over.
   Multiple new materials in the worn pouch share one tree. A separate product in a body slot has its own root.
   The host retires consumed ingredients first, then registers missing items and rebuilds each affected tree
   from the kernel. A late report cannot move a sibling back into a bag or restore a spent ingredient.
+- `ItemArbitration.CommitCraftInventory` resolves retained materials through the current holder of
+  the outer pack. Both crafters update the actual liquid and condition. The host refreshes each
+  affected inventory root once after the operation. A state report with slot `-1` preserves a known
+  slot. An unregistered material needs a native slot or wear position to establish a carried root.
 
 ## Refusals
 

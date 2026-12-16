@@ -1,10 +1,13 @@
 // recipe: craft-vessel
-// args: mode=s ids=s
+// args: mode=s ids=s source=s
 // serves: crafting-vessel
-// returns: ok, matched, ids, product, ready, local, amount, empty, error
+// returns: ok, matched, ids, product, ready, local, amount, sourceSlot, sourceKind, bagSlot, owner, empty, productHeld, error
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
 	var ids = {{s:ids}};
+	var nested = {{s:source}} == "bag";
+	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
+	var session = (CasualtiesUnknownOnline.Runtime.Session.ISessionControl)services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.ISessionControl));
 	var camera = PlayerCamera.main;
 	var body = camera == null ? null : camera.body;
 	if (body == null) return "{\"ok\":false,\"error\":\"no-body\"}";
@@ -45,13 +48,14 @@
 		var refilled = line.GetMatchingItem(items, excluded) == null;
 		var bag = give("duffelbag", 3);
 		var spare = give("canteen", 4);
-		if (!bag.container.CanHoldItem(spare)) return "{\"ok\":false,\"error\":\"cannot-load\"}";
-		bag.container.LoadItem(spare);
+		var packed = nested ? filled : spare;
+		if (!bag.container.CanHoldItem(packed)) return "{\"ok\":false,\"error\":\"cannot-load\"}";
+		bag.container.LoadItem(packed);
 		var both = recipe.GetItemsForRecipe();
-		var mixed = both != null && both[0] == spare && both[3] == filled && spare.transform.parent == bag.transform;
+		var mixed = both != null && both[0] == spare && both[3] == filled && packed.transform.parent == bag.transform;
 		items.Insert(0, spare);
 		var reversed = line.GetMatchingItem(items, excluded) == spare && excluded.Count == 0;
-		ids = key(filled) + "," + key(spare) + "," + key(bag);
+		ids = key(filled) + "," + key(spare) + "," + key(bag) + "," + session.LocalSteamId;
 		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, ids, absent, hints, reusable, drained, refilled, mixed, reversed,
 			matched = absent && hints && reusable && drained && refilled && mixed && reversed });
 	}
@@ -64,24 +68,35 @@
 		var syringe = body.GetAllItemsThorough().Find(i => i.id == "syringe");
 		return System.Text.Json.JsonSerializer.Serialize(new { ok = syringe != null, product = syringe == null ? "" : key(syringe) });
 	}
-	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
 	var kernel = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority)) as CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority;
+	var owner = ulong.Parse(parts[3]);
+	var bagId = ulong.Parse(parts[2]);
 	var source = kernel.FindItem(ulong.Parse(parts[0]));
 	var second = kernel.FindItem(ulong.Parse(parts[1]));
-	var bagRow = kernel.FindItem(ulong.Parse(parts[2]));
+	var bagRow = kernel.FindItem(bagId);
 	var amount = 0f;
 	if (source.HasValue) foreach (var liquid in source.Value.Data.Liquids) if (liquid.LiquidId == "biochem") amount += liquid.Amount;
 	var empty = second.HasValue ? second.Value.Location.Kind.ToString() : "missing";
 	var after = mode == "after";
 	var expected = after ? 20f : 30f;
-	var output = after ? kernel.FindItem(ulong.Parse(parts[3])) : source;
-	var productHeld = output.HasValue && output.Value.Location.Kind.ToString() == "Carried";
-	var ready = source.HasValue && source.Value.Location.Kind.ToString() == "Carried" && System.Math.Abs(amount - expected) < 0.01f
-		&& bagRow.HasValue && bagRow.Value.Location.Kind.ToString() == "Carried" && productHeld
-		&& (after ? empty == "Terminal" : empty == "Contained" && second.Value.Location.ParentItemId == ulong.Parse(parts[2]));
+	var output = after ? kernel.FindItem(ulong.Parse(parts[4])) : null;
+	var productHeld = output.HasValue && output.Value.Identity.DefinitionId == "syringe" && output.Value.Location.Kind.ToString() == "Carried" && output.Value.Location.Owner.Value == owner;
+	var sourceSlot = source.HasValue ? source.Value.Data.SlotIndex : -1;
+	var sourceKind = source.HasValue ? source.Value.Location.Kind.ToString() : "missing";
+	var bagSlot = bagRow.HasValue ? bagRow.Value.Data.SlotIndex : -1;
+	var sourcePlaced = source.HasValue && (nested ? sourceKind == "Contained" && source.Value.Location.ParentItemId == bagId
+		: sourceKind == "Carried" && source.Value.Location.Owner.Value == owner && sourceSlot == 0);
+	var sparePlaced = second.HasValue && (nested ? empty == "Carried" && second.Value.Location.Owner.Value == owner && second.Value.Data.SlotIndex == 4
+		: empty == "Contained" && second.Value.Location.ParentItemId == bagId);
+	var ready = sourcePlaced && System.Math.Abs(amount - expected) < 0.01f && bagSlot == 3 && bagRow.HasValue
+		&& bagRow.Value.Location.Kind.ToString() == "Carried" && bagRow.Value.Location.Owner.Value == owner
+		&& (after ? empty == "Terminal" && productHeld : sparePlaced);
 	var inventory = body.GetAllItemsThorough();
 	var vessel = inventory.Find(i => i.id == "canteen" && key(i) == parts[0]);
-	var local = vessel != null && System.Math.Abs(vessel.GetComponent<WaterContainerItem>().AmountOf("biochem") - expected) < 0.01f
-		&& inventory.Exists(i => i.id == "canteen" && key(i) == parts[1]) != after && (!after || inventory.Exists(i => i.id == "syringe" && key(i) == parts[3]));
-	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, ready, local, amount, empty, productHeld });
+	var pack = body.GetItem(3);
+	var local = session.LocalSteamId == owner && pack != null && key(pack) == parts[2] && vessel != null
+		&& (nested ? vessel.transform.parent == pack.transform : body.GetItem(0) == vessel)
+		&& System.Math.Abs(vessel.GetComponent<WaterContainerItem>().AmountOf("biochem") - expected) < 0.01f
+		&& inventory.Exists(i => i.id == "canteen" && key(i) == parts[1]) != after && (!after || inventory.Exists(i => i.id == "syringe" && key(i) == parts[4]));
+	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, ready, local, amount, sourceSlot, sourceKind, bagSlot, owner, empty, productHeld });
 }))()

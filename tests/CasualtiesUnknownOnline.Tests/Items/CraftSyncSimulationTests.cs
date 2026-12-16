@@ -203,6 +203,80 @@ public class CraftSyncSimulationTests
 	}
 
 	[Fact]
+	public void GuestCraft_StaleTransferCannotChangeAnotherHoldersContents()
+	{
+		using var w = ItemSimWorld.Create();
+		var holder = new ActorId(w.G2.SteamId);
+		var former = new ActorId(w.G1.SteamId);
+		var pack = Product(51, "duffelbag");
+		var vessel = Product(52, "canteen");
+		Assert.True(w.StageKernelRow(holder.Value, 51, pack.ItemId, ItemLocation.Carried(holder), pack));
+		Assert.True(w.StageKernelRow(former.Value, 52, vessel.ItemId, ItemLocation.Contained(former, 51), vessel));
+		w.Items.RegisterTransferredItem(former.Value, 52, vessel);
+		var changed = Changed(52, 0.25f);
+		changed.Item.ItemId = vessel.ItemId;
+		w.Craft(w.G1, new CraftReportMsg { Entries = [changed] });
+		w.Driver.Tick(33);
+		Assert.Equal(1f, w.KernelRow(52)!.Value.Data.Condition);
+		Assert.DoesNotContain(w.CarriedEvents(w.G2), e => e.Owner == former.Value);
+	}
+
+	[Theory]
+	[InlineData(true, false)]
+	[InlineData(false, false)]
+	[InlineData(true, true)]
+	[InlineData(false, true)]
+	public void Craft_DrainedVesselRetainsItsSlotAndUpdatesItsWholeTree(bool asHost, bool nested)
+	{
+		using var w = ItemSimWorld.Create();
+		var crafter = asHost ? w.Host : w.G1;
+		var craft = crafter.Services.GetRequiredService<ICraftControl>();
+		var vessel = Product(42, "canteen");
+		vessel.SlotIndex = nested ? -6 : 0;
+		vessel.Liquids = [new() { LiquidId = "biochem", Amount = 30f }];
+		var root = vessel;
+		if (nested)
+		{
+			root = Product(43, "duffelbag");
+			root.SlotIndex = -6;
+			root.Contents = [vessel, Product(44, "bandage")];
+		}
+		craft.ReportCraft(new CraftReportMsg { Products = [root] });
+		w.Driver.Tick(33);
+		var visible = new List<CharacterItemMsg>();
+		w.Host.Services.GetRequiredService<IItemControl>().ItemCarriedSyncReceived += (_, item, _) => visible.Add(item);
+		var digest = Product(42, "canteen");
+		digest.SlotIndex = -1;
+		digest.Liquids = [new() { LiquidId = "biochem", Amount = 20f }];
+		craft.ReportCraft(new CraftReportMsg { Entries = [new() { Item = digest, Disposition = CraftEntryDisposition.Changed }] });
+		w.Driver.Tick(33);
+
+		var row = w.KernelRow(42)!.Value;
+		Assert.Equal(20f, Assert.Single(row.Data.Liquids).Amount);
+		Assert.Equal(vessel.SlotIndex, row.Data.SlotIndex);
+		Assert.Equal(nested ? ItemLocationKind.Contained : ItemLocationKind.Carried, row.Location.Kind);
+		if (!asHost)
+		{
+			CheckRoot(Assert.Single(visible));
+			w.CarriedSet(crafter, root);
+			w.Driver.Tick(33);
+		}
+		CheckRoot(Assert.Single(w.Items.GetTransferredItems(crafter.SteamId)).Item);
+		CheckRoot(w.CarriedEvents(w.G2).Last(e => e.Owner == crafter.SteamId).Item);
+
+		void CheckRoot(CharacterItemMsg actual)
+		{
+			Assert.Equal(root.InstanceId, actual.InstanceId);
+			Assert.Equal(root.SlotIndex, actual.SlotIndex);
+			if (nested)
+			{
+				Assert.Equal([42UL, 44UL], actual.Contents.Select(i => i.InstanceId));
+			}
+			Assert.Equal(20f, Assert.Single((nested ? actual.Contents[0] : actual).Liquids).Amount);
+		}
+	}
+
+	[Fact]
 	public void GuestCraft_Products_RegisteredInTransferTable()
 	{
 		using var w = ItemSimWorld.Create();

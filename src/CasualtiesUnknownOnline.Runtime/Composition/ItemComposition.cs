@@ -27,7 +27,7 @@ internal static class ItemComposition
 		services.AddSingleton<ProjectionHealthCoordinator>();
 		services.AddSingleton<ICuoService>(p => p.GetRequiredService<ProjectionHealthCoordinator>());
 		// ItemArbitration is DI-registered so the crafting domain composes the
-		// same transfer table (RemoveTransferred/AdoptEvidence/RegisterCarried).
+		// same transfer table as carried registration and reconnect.
 		services.AddSingleton<ItemArbitration>();
 	}
 

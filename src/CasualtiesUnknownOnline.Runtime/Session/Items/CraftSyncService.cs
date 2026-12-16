@@ -97,15 +97,16 @@ public sealed class CraftSyncService(
 			return;
 		}
 
-		// Save the source pouch before destroying the row severs its parent link.
+		// Capture the outer pack before consuming a nested ingredient severs its parent link.
 		var sourcePouches = new HashSet<ulong>();
 		foreach (var entry in msg.Entries)
 		{
 			entry.ApplyKind = CraftApplyKind.None;
 			if (entry.Disposition == CraftEntryDisposition.Destroyed
-				&& _kernelAuthority.FindItem(entry.Item.InstanceId) is { Location.Kind: ItemLocationKind.Contained } child)
+				&& _kernelAuthority.FindItem(entry.Item.InstanceId) is { Location.Kind: ItemLocationKind.Contained } child
+				&& ItemLocationChain.CarriedRootOf(child, _kernelAuthority.FindItem) is { } root && root.Location.Owner.Value == sender)
 			{
-				sourcePouches.Add(child.Location.ParentItemId);
+				sourcePouches.Add(root.Identity.InstanceId);
 			}
 		}
 
@@ -132,7 +133,7 @@ public sealed class CraftSyncService(
 						entry.ApplyKind = CraftApplyKind.CarriedRetire; // the guests retire the HOST's clone fact row through the stamped route
 					}
 
-					continue; // carried — the scene owns the object, nothing else to align here
+					continue;
 				}
 
 				if (entry.Disposition == CraftEntryDisposition.Destroyed)
@@ -152,15 +153,12 @@ public sealed class CraftSyncService(
 			ApplyGuestReport(sender, msg);
 		}
 
-		if (msg.Products.Count > 0 || sourcePouches.Count > 0)
+		var affected = _arbitration.CommitCraftInventory(sender, msg, sourcePouches);
+		if (!ownReport)
 		{
-			msg.Products = _arbitration.RegisterCraftProducts(sender, msg.Products, sourcePouches);
-			if (!ownReport)
+			foreach (var root in affected)
 			{
-				foreach (var root in msg.Products)
-				{
-					_items.PublishCarriedSyncLocal(sender, root);
-				}
+				_items.PublishCarriedSyncLocal(sender, root);
 			}
 		}
 
@@ -218,15 +216,7 @@ public sealed class CraftSyncService(
 					entry.ApplyKind = CraftApplyKind.WorldCorrection;
 					break;
 				case CraftVerdict.AdoptChange:
-					// The sender is the fact source for its own inventory (the
-					// use-path philosophy — a craft changes the item's state by
-					// definition). Untracked (the carried-inventory report in
-					// flight or lost) — the report IS the fact: register it.
-					if (_arbitration.AdoptEvidence(sender, id, entry.Item, "crafted") == null)
-					{
-						_arbitration.RegisterCarried(sender, [entry.Item]);
-					}
-
+					// CommitCraftInventory handles both crafters after retirements.
 					break;
 			}
 		}

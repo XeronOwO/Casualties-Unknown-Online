@@ -87,7 +87,7 @@ public class ItemArbitrationFlowTests
 	}
 
 	[Fact]
-	public void AdoptEvidence_KeepsCustomizationInTheTransferredItemAndKernel()
+	public void AdoptCraftChange_KeepsCustomizationInTheTransferredItemAndKernel()
 	{
 		var (host, guest) = CreateSession();
 		var arbitration = host.Services.GetRequiredService<ItemArbitration>();
@@ -98,14 +98,64 @@ public class ItemArbitrationFlowTests
 		evidence.Label = "Water";
 		evidence.ColorSwatch = 4;
 
-		var adopted = arbitration.AdoptEvidence(GuestId, 42, evidence, "crafted");
+		guest.Services.GetRequiredService<ICraftControl>().ReportCraft(new CraftReportMsg
+		{
+			Entries = [new() { Item = evidence, Disposition = CraftEntryDisposition.Changed }],
+		});
+		var adopted = Assert.Single(arbitration.GetTransferredItems(GuestId)).Item;
 
-		Assert.NotNull(adopted);
 		Assert.Equal("Water", adopted.Label);
 		Assert.Equal(4, adopted.ColorSwatch);
 		var row = host.Services.GetRequiredService<ItemKernelAuthority>().FindItem(42)!.Value;
 		Assert.Equal("Water", row.Data.Label);
 		Assert.Equal(4, row.Data.ColorSwatch);
+	}
+
+	[Fact]
+	public void CraftBeforeRegistration_OnlyAReportedLandingCreatesACarriedRoot()
+	{
+		var (host, guest) = CreateSession();
+		var carried = new CharacterItemMsg { InstanceId = 51, ItemId = "canteen", SlotIndex = 0, Condition = 0.8f };
+		var unknown = new CharacterItemMsg { InstanceId = 52, ItemId = "canteen", SlotIndex = -1 };
+		guest.Services.GetRequiredService<ICraftControl>().ReportCraft(new CraftReportMsg
+		{
+			Entries = [new() { Item = carried, Disposition = CraftEntryDisposition.Changed },
+				new() { Item = unknown, Disposition = CraftEntryDisposition.Changed }],
+		});
+		var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+		Assert.Equal(0, kernel.FindItem(51)!.Value.Data.SlotIndex);
+		Assert.Equal(0.8f, kernel.FindItem(51)!.Value.Data.Condition);
+		Assert.Null(kernel.FindItem(52));
+		Assert.Equal(51UL, Assert.Single(host.Services.GetRequiredService<ItemArbitration>().GetTransferredItems(GuestId)).ItemId);
+	}
+
+	[Fact]
+	public void LiquidTransferInsideOneBag_PublishesOneCompletedTreeToTheHost()
+	{
+		var (host, guest) = CreateSession();
+		static CharacterItemMsg Water(ulong id, float amount) => new()
+		{
+			InstanceId = id,
+			ItemId = "canteen",
+			SlotIndex = -1,
+			Liquids = [new() { LiquidId = "water", Amount = amount }],
+		};
+		var bag = new CharacterItemMsg { InstanceId = 53, ItemId = "duffelbag", SlotIndex = 2, Contents = [Water(54, 30), Water(55, 10)] };
+		guest.Services.GetRequiredService<IItemControl>().SendCarriedInventory([bag]);
+		var visible = new List<CharacterItemMsg>();
+		host.Services.GetRequiredService<IItemControl>().ItemCarriedSyncReceived += (_, root, _) => visible.Add(root);
+		guest.Services.GetRequiredService<ICraftControl>().ReportCraft(new CraftReportMsg
+		{
+			Kind = CraftOperationKind.LiquidTransfer,
+			Entries = [new() { Item = Water(54, 15), Disposition = CraftEntryDisposition.Changed },
+				new() { Item = Water(55, 25), Disposition = CraftEntryDisposition.Changed }],
+		});
+		var pack = Assert.Single(visible);
+		Assert.Equal(53UL, pack.InstanceId);
+		Assert.Equal(2, pack.SlotIndex);
+		Assert.Collection(pack.Contents,
+			first => Assert.Equal(15f, Assert.Single(first.Liquids).Amount),
+			second => Assert.Equal(25f, Assert.Single(second.Liquids).Amount));
 	}
 
 	[Fact]

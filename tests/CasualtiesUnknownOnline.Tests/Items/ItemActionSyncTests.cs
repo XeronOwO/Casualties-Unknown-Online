@@ -76,6 +76,39 @@ public class ItemActionSyncTests
 	}
 
 	[Fact]
+	public void StateOnlyReportsKeepKnownSlotsAndExplicitMovesStillApply()
+	{
+		using var w = ItemSimWorld.Create();
+		var original = Item();
+		original.InstanceId = 42;
+		original.SlotIndex = 3;
+		w.CarriedSet(w.G1, original);
+		w.Driver.Tick(33);
+
+		var digest = Item(0.5f);
+		digest.SlotIndex = -1;
+		w.Use(w.G1, 42, digest);
+		w.Driver.Tick(33);
+		Assert.Equal(3, w.KernelRow(42)!.Value.Data.SlotIndex);
+		Assert.Equal(3, w.CarriedEvents(w.G2).Last().Item.SlotIndex);
+
+		var actions = w.G1.Services.GetRequiredService<IItemControl>();
+		var worn = Item(0.5f);
+		worn.SlotIndex = -6;
+		actions.SendItemSlot(42, -6, worn);
+		w.Driver.Tick(33);
+		actions.SendItemState(42, digest);
+		w.Driver.Tick(33);
+		Assert.Equal(-6, w.KernelRow(42)!.Value.Data.SlotIndex);
+		Assert.Equal(-6, Assert.Single(w.Items.GetTransferredItems(w.G1.SteamId)).Item.SlotIndex);
+
+		actions.SendItemSlot(42, 0, Item(0.5f));
+		w.Driver.Tick(33);
+		Assert.Equal(0, w.KernelRow(42)!.Value.Data.SlotIndex);
+		Assert.Empty(w.CommandRejections(w.G1));
+	}
+
+	[Fact]
 	public void HostWorldItemUse_CorrectsBothGuests()
 	{
 		using var w = ItemSimWorld.Create();

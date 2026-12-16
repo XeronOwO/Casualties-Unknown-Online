@@ -8178,7 +8178,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/CraftSyncService.cs",
 
-      "quote": "msg.Products = _arbitration.RegisterCraftProducts(sender, msg.Products, sourcePouches);"
+      "quote": "var affected = _arbitration.CommitCraftInventory(sender, msg, sourcePouches);"
 
     },
 

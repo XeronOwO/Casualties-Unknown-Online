@@ -16,7 +16,7 @@ namespace CasualtiesUnknownOnline.Tests.Items;
 /// The tree is what makes the cost argument hold, so both directions are pinned: every shape the fact table
 /// really produces (a replaced element, an added or removed one, a changed or added nested content, a rebuilt
 /// list) must FAIL the comparison — erring towards a reconcile — and the one shape it cannot see (an in-place
-/// field write to a stored element, which two host-side writers do) is pinned as the known blind spot with
+/// field write to a stored element) is pinned as the known blind spot with
 /// the fresh 1 Hz snapshot named as the safety net that bounds it to one interval.
 /// </para>
 /// </summary>
@@ -113,8 +113,7 @@ public class StandingItemFingerprintTests
 		var items = new List<CharacterItemMsg> { Row(101) };
 		var fingerprint = Of.Invoke(null, [items])!;
 
-		// The known blind spot, pinned on purpose: two host-side writers (ItemArbitration.AdoptEvidence and
-		// TransferTableRestoreMerge.TakeState) rewrite fields of a transferred/restored message that the fact
+		// TransferTableRestoreMerge.TakeState rewrites fields of a restored message that the fact
 		// table stores without copying. The gate cannot see that — and does not have to, because the owner's
 		// own 1 Hz report is deserialized fresh and replaces the message and its list every second, so the
 		// full reconcile runs within one interval. A change that stops replacing the snapshot instance would

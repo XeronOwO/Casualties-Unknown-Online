@@ -128,7 +128,7 @@ internal sealed class CraftingSync(
 					entries.Add(new CraftEntryMsg
 					{
 						Disposition = CraftEntryDisposition.Changed,
-						Item = ItemStateCodec.CaptureDigest(material),
+						Item = CaptureChange(material),
 					});
 				}
 			}
@@ -153,7 +153,7 @@ internal sealed class CraftingSync(
 					entries.Add(new CraftEntryMsg
 					{
 						Disposition = CraftEntryDisposition.Changed,
-						Item = ItemStateCodec.CaptureDigest(containerItem),
+						Item = CaptureChange(containerItem),
 					});
 				}
 			}
@@ -251,8 +251,8 @@ internal sealed class CraftingSync(
 
 				CommitReport(state.Op, CraftOperationKind.LiquidTransfer,
 					[
-						new CraftEntryMsg { Disposition = CraftEntryDisposition.Changed, Item = ItemStateCodec.CaptureDigest(state.Target) },
-						new CraftEntryMsg { Disposition = CraftEntryDisposition.Changed, Item = ItemStateCodec.CaptureDigest(state.Dragged) },
+						new CraftEntryMsg { Disposition = CraftEntryDisposition.Changed, Item = CaptureChange(state.Target) },
+						new CraftEntryMsg { Disposition = CraftEntryDisposition.Changed, Item = CaptureChange(state.Dragged) },
 					], [], "CombineLiquidsDirect");
 				return;
 			}
@@ -277,7 +277,7 @@ internal sealed class CraftingSync(
 				new()
 				{
 					Disposition = CraftEntryDisposition.Changed,
-					Item = ItemStateCodec.CaptureDigest(state.Target),
+					Item = CaptureChange(state.Target),
 				},
 			};
 			if (state.Branch is CombineBranch.GunLoad or CombineBranch.AmmoLoad)
@@ -293,7 +293,7 @@ internal sealed class CraftingSync(
 					entries.Add(new CraftEntryMsg
 					{
 						Disposition = CraftEntryDisposition.Changed,
-						Item = ItemStateCodec.CaptureDigest(state.Dragged),
+						Item = CaptureChange(state.Dragged),
 					});
 				}
 				else
@@ -312,7 +312,7 @@ internal sealed class CraftingSync(
 				entries.Add(new CraftEntryMsg
 				{
 					Disposition = CraftEntryDisposition.Changed,
-					Item = ItemStateCodec.CaptureDigest(state.Dragged),
+					Item = CaptureChange(state.Dragged),
 				});
 			}
 
@@ -384,8 +384,8 @@ internal sealed class CraftingSync(
 		_trace.Begin(op, OperationTrace.IdOf(toItem), "CraftReport", "LiquidTransfer");
 		var entries = new List<CraftEntryMsg>
 		{
-			new() { Disposition = CraftEntryDisposition.Changed, Item = ItemStateCodec.CaptureDigest(toItem) },
-			new() { Disposition = CraftEntryDisposition.Changed, Item = ItemStateCodec.CaptureDigest(fromItem) },
+			new() { Disposition = CraftEntryDisposition.Changed, Item = CaptureChange(toItem) },
+			new() { Disposition = CraftEntryDisposition.Changed, Item = CaptureChange(fromItem) },
 		};
 		_reports.CommitReport(0, op, "CraftReport", ItemReportCommitter.CommitStatus.Committed,
 			() =>
@@ -406,6 +406,8 @@ internal sealed class CraftingSync(
 			_craft.SendRecipeUnlock(blueprint.recipeIndex);
 		}
 	}
+
+	private static CharacterItemMsg CaptureChange(Item item) => ItemStateCodec.CaptureDigest(item, ItemStateCodec.SlotOf(item));
 
 	private void CommitReport(long op, CraftOperationKind kind, List<CraftEntryMsg> entries, List<CharacterItemMsg> products, params string[] events)
 	{

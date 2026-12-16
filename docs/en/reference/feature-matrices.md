@@ -84,15 +84,15 @@ blindfold, the roselight intensity). Nothing has to travel for them.
 
 ## Crafting: operations, not per-entry writes
 
-The crafting family syncs as **operations**: one operation is one `CraftReport` (`NetMsg` 76) carrying
-its complete terminal state — the consumed or changed materials plus the products. The host classifies
-each entry against its world and transfer tables, applies the whole report and relays it with the
-source excluded; it is never decomposed into per-entry broadcasts.
+Each `CraftReport` (`NetMsg` 76) describes one operation and its consumed materials, changed items
+and products. The host checks the world and the current holder of each pack, applies the report
+and relays it to the other players. Retained tools and vessels keep their slots. A liquid transfer
+updates both amounts even when both vessels are in the same bag.
 
 | Surface | How it reports, and what commits |
 |---|---|
 | `Recipe.TryMake` (the crafting menu) | Materials come from the inventory and reachable floor items within 10 m. A recipe that consumes the object skips items holding liquids, batteries or other items and keeps looking for an empty one. Liquid ingredients and reusable tools remain eligible. The menu and pin show missing materials before crafting. A failed match sends no report. A liquid product merged into an existing vessel updates that vessel. The 1 Hz character snapshot carries the first-craft bonus and injuries on failure. |
-| `Body.CombineItems` (drag-combine) | Gun/mag and mag/round loads destroy the dragged item, whose end-of-frame `OnDestroy` rides the destroy-claim set; the condition merge changes both items; a refused load or a full-condition no-op commits nothing. The water branch opens the interactive liquid-transfer UI instead, and reports nothing until the transfer finishes (cancel changes nothing). |
+| `Body.CombineItems` (drag-combine) | The report records which items the game consumed and the final state of each retained item. A refused combination or a full-condition merge sends no change. Dragging one liquid container onto another opens the transfer panel. Confirming reports both amounts, and cancelling leaves them unchanged. Holding the expanded-description key (Shift by default) transfers the liquid and reports both amounts immediately. |
 | Blueprint use | The blueprint's own destruction rides the existing use digest; the unlock rides `RecipeUnlock` (`NetMsg` 77), applied to the per-process static table on every side. The native "learned recipe" popup also replays on the other sides for a new unlock, and is suppressed on the acting side. The one-shot report has an absolute set beside it: `RecipeUnlockSnapshot` (`NetMsg` 139) sends the host's live unlocked indices on world entry and the 60 s repair group, and a guest re-reports its own set until the host's set carries it — a backfill applies silently, because a catch-up is not a learn. |
 | Enum component fields (codec kind 6) | `GunScript.roundInChamber` and the ammo/firing-mode enums ride the component digest as the underlying int. The gun's live state was already covered through the public bool/int fields; the enum was silently dropped before this round, and `CraftCodecContractTests` now guards the kind table. |
 

@@ -33,6 +33,12 @@ internal static class ItemStateUpdateRules
 			}
 			identity = identity with { DefinitionId = replacement };
 		}
-		return DomainDecision.Accept(new ItemDataUpdatedEvent(identity, item.Revision, item.Revision + 1, item.Data, command.NewData));
+		// A use digest can omit the slot. Leaving the inventory is a location transition.
+		var next = command.NewData;
+		if (next.SlotIndex == -1 && item.Location.Kind is ItemLocationKind.Carried or ItemLocationKind.Contained)
+		{
+			next = next with { SlotIndex = item.Data.SlotIndex };
+		}
+		return DomainDecision.Accept(new ItemDataUpdatedEvent(identity, item.Revision, item.Revision + 1, item.Data, next));
 	}
 }

@@ -10,10 +10,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Items;
 /// decides the removal; Changed → world vs carried decides the adopt path.
 /// Extracted so the classification is testable without a network (切离方法论);
 /// the apply (CraftSyncService) composes the verdicts. Unbound ids (0) are
-/// skipped — nothing to arbitrate. Host-only: the guests' tables are empty,
-/// their relay apply is positional (Destroyed → the host's stamp decides scene
-/// removal vs. the clone fact table's retirement, stamped WorldCorrection →
-/// scene correction).
+/// skipped — nothing to arbitrate. Only the host classifies materials. Guests
+/// use its carried retirement stamp to remove the correct clone's entry.
 /// </summary>
 internal static class CraftReportJudge
 {

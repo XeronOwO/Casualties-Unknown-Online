@@ -26,7 +26,10 @@ materials from the crafting body's items and hands the product over.
   `[CarriedSync] removed …` lines, the host apply line and the third peer's relay line sit in the same window, and **zero**
   `[CharSync] divergence` appears in any of the three 6 s windows" — a material the report consumed is gone from every
   client's view of that body, not only the crafter's.
-- The removal is an event, not a snapshot: a viewer learns that a material left from the report that carries it.
+- A viewer retires a carried material on the host's `CarriedRetire` stamp. For a floor material,
+  `CraftSyncService` commits the removal or condition change once through the host's item service.
+  `KernelBatchItemProjection` updates each guest's scene from that commit. An early or repeated
+  craft relay cannot remove the floor item or replay wear, even when the recipe produces nothing.
 - **A heater conversion is the game's own predicate and its own arithmetic.**
   `src/CasualtiesUnknownOnline.GameAdapter/Items/HeaterCookRule.cs` mirrors `Heater.cs:41-49` and states both: the game's
   predicate is `cooker && Stats.HasTag("meat") && id != "steak"`, and the created steak's condition is

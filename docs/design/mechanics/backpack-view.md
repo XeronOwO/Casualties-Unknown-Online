@@ -83,7 +83,11 @@ Hover and release share [`BlockedTradeSlot`](../../../src/CasualtiesUnknownOnlin
 [Teammate focus during trade](../../backlog/done/remote-inventory-actions.md#trade-and-layer-edges) keeps the ring docked.
 Both players can inspect and mark the displayed bag. Revoking access closes it and restores the viewer's wearables.
 
+With no drag in progress, the native `toggleinventory` binding closed the ring, cleared teammate
+focus and removed the nested panel and slots for both viewers at the center and top edge. See the
+[input readings](../../backlog/in-progress/retail-multiplayer-audit.md#inventory-controls).
+
 ## Gaps
 
 - The remote panel still needs coverage at the other viewport edges and extreme UI sizes.
-- Which keys open and close the pack, and whether the same keys work while an item is dragged, is not recorded here yet.
+- Opening by key and closing while dragging still need separate readings.

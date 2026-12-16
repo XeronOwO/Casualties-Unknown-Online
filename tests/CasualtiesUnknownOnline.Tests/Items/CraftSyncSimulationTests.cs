@@ -72,8 +72,7 @@ public class CraftSyncSimulationTests
 		// The craft report IS the destruction event for a carried row: both apply
 		// halves retire the row, addressed by the owner the host attributed it to, so
 		// the next 1 Hz character snapshot is not the first thing that announces the
-		// disappearance. The relay's receivers cannot classify for themselves (their
-		// tables are empty), so their retirement rides the host's CarriedRetire stamp.
+		// disappearance. The host's CarriedRetire stamp identifies the affected row.
 		using var w = ItemSimWorld.Create();
 		w.Spawn(w.G1, 42, WorldItem(42));
 		w.Pickup(w.G1, 42, WorldItem(42));
@@ -114,12 +113,9 @@ public class CraftSyncSimulationTests
 	}
 
 	[Fact]
-	public void GuestCraft_FloorMaterialDestroyed_DoesNotRetireAFactRowAndTheRelayStillRemovesTheSceneCopy()
+	public void GuestCraft_FloorMaterialDestroyed_RemovesTheSceneCopyWithoutRetiringACarriedRow()
 	{
-		// The other side of the same distinction: a WORLD row has no clone fact-table
-		// entry, and the relay's receivers act on their scene instead. A retirement
-		// fired here would be a no-op at best; a scene removal skipped here would leave
-		// the item standing on every viewer.
+		// The committed world removal has no corresponding row on the crafter's clone.
 		using var w = ItemSimWorld.Create();
 		w.Spawn(w.G1, 42, WorldItem(42));
 		var hostRetired = new List<(ulong Owner, ulong ItemId)>();
@@ -133,7 +129,7 @@ public class CraftSyncSimulationTests
 		Assert.False(w.HostTable(42));
 		Assert.Empty(hostRetired);
 		Assert.Empty(relayRetired);
-		Assert.Contains(42ul, w.DestroyedIds(w.G2)); // the stamped WorldDestroy route still removes the guest's scene copy
+		Assert.Equal(42ul, Assert.Single(w.DestroyedIds(w.G2)));
 	}
 
 	[Fact]
@@ -434,6 +430,8 @@ public class CraftSyncSimulationTests
 		w.Spawn(w.G1, 42, WorldItem(42));
 		var corrections = new List<CharacterItemMsg>();
 		w.Host.Services.GetRequiredService<IItemControl>().ItemCorrectionReceived += corrections.Add;
+		var observer = new List<CharacterItemMsg>();
+		w.G2.Services.GetRequiredService<IItemControl>().ItemCorrectionReceived += observer.Add;
 
 		w.Craft(w.G1, new CraftReportMsg { Entries = [Changed(42, 0.6f)] });
 		w.Driver.Tick(33);
@@ -441,6 +439,9 @@ public class CraftSyncSimulationTests
 		var correction = Assert.Single(corrections);
 		Assert.Equal(42ul, correction.InstanceId);
 		Assert.Equal(0.6f, correction.Condition);
+		var observed = Assert.Single(observer);
+		Assert.Equal(42ul, observed.InstanceId);
+		Assert.Equal(0.6f, observed.Condition);
 		Assert.True(w.HostTable(42), "the world item stays in the table (its condition changed, it was not consumed)");
 	}
 
@@ -525,7 +526,7 @@ public class CraftSyncSimulationTests
 		w.Driver.Tick(33);
 
 		Assert.False(w.HostTable(42), "the host's own craft removes the consumed floor material from its own table");
-		Assert.Contains(42ul, w.DestroyedIds(w.G2)); // the own branch's WorldDestroy stamp still removes the guests' scene copy
+		Assert.Equal(42ul, Assert.Single(w.DestroyedIds(w.G2)));
 		Assert.Equal(1, w.ReceivedCount(w.G1, NetMsg.CraftReport));
 		Assert.Equal(1, w.ReceivedCount(w.G2, NetMsg.CraftReport));
 	}

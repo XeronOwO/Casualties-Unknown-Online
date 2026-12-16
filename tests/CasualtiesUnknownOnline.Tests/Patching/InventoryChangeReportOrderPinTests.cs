@@ -194,10 +194,7 @@ public class InventoryChangeReportOrderPinTests
 	}
 
 	/// <summary>
-	/// Both halves of the apply retire the carried row the report destroyed: the host's own apply of a member's
-	/// report, and every relay receiver's positional apply. The relay cannot classify for itself (its tables are
-	/// empty), so the host stamps the routed kind — WorldDestroy for a scene copy, CarriedRetire for the sender's
-	/// fact row — and an unattributable destroy stays None (no action anywhere).
+	/// The host and observers retire the same carried row. Only the committed batch changes a guest's world copies.
 	/// </summary>
 	[Fact]
 	public void BothCraftApplyPaths_RetireTheCarriedRowTheReportDestroyed()
@@ -213,13 +210,12 @@ public class InventoryChangeReportOrderPinTests
 		var relayApply = MemberBody(craft, "private void ApplyRelayed(CraftReportMsg msg)");
 		Assert.Contains("CraftApplyKind.CarriedRetire", relayApply, StringComparison.Ordinal);
 		Assert.Contains("RetireCarriedLocal(msg.OwnerSteamId, id)", relayApply, StringComparison.Ordinal);
-		Assert.Contains("RemoveWorldItemLocal(", relayApply, StringComparison.Ordinal);
+		Assert.DoesNotContain("RemoveWorldItemLocal(", relayApply, StringComparison.Ordinal);
+		Assert.DoesNotContain("FireCorrectionLocal(", relayApply, StringComparison.Ordinal);
 	}
 
 	/// <summary>
-	/// The host's OWN craft: its world destroys are stamped for the guests' scene copies (a deleted stamp leaves a
-	/// destroyed floor item standing on every viewer), its carried destroys are stamped for the guests' fact rows,
-	/// and the host's own authority row is retired (the in-craft destroy claim keeps the ordinary report off it).
+	/// The host classifies its own entries and retires its own carried rows during the craft.
 	/// </summary>
 	[Fact]
 	public void TheHostOwnCraft_StampsBothDestroyRoutesAndRetiresItsKernelRow()

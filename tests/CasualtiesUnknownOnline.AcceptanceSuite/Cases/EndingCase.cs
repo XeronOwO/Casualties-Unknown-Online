@@ -201,6 +201,7 @@ internal sealed class EndingCase : AcceptanceCase
 			&& Number(visibleToGuest, "ingredientCount") == 8 && Flag(visibleToGuest, "ready"),
 			"the guest could not craft from the host's synchronized ingredients: " + visibleToGuest);
 
+		var mark = AcceptanceLog.Mark(context.HostLogPath);
 		var craft = await Probe(true, "fail", ids).ConfigureAwait(false);
 		context.Read("guest native INT-16 craft", craft);
 		Require(Flag(craft, "ok") && Number(craft, "crafterInt") == 16 && Number(craft, "recipeInt") == 18
@@ -216,6 +217,11 @@ internal sealed class EndingCase : AcceptanceCase
 		context.Read("host materials after guest craft report", after[0]);
 		context.Read("guest materials after failed craft", after[1]);
 		Require(after.All(Consumed), $"expected eight terminal items and no scarf on both clients: host={after[0]}, guest={after[1]}");
+		var applied = await AcceptanceLog.WaitAsync(context.HostLogPath, mark, "8 entries, 0 product roots received.",
+			TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
+		Require(applied != null, "host did not log the failed craft report");
+		var rejected = AcceptanceLog.Find(context.HostLogPath, mark, "Item kernel authority destroy rejected");
+		Require(rejected == null, "host rejected a material destruction during the failed craft: " + rejected);
 		return ids;
 	}
 

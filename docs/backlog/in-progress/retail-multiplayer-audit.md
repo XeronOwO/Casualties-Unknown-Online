@@ -111,6 +111,30 @@ It does not demonstrate a naturally generated crystal's identity or loot across 
   including crash recovery and two-member cases. Record failures, retests, coverage gaps and the
   separate Steam invitation path. Keep release ZIP evidence distinct from the acceptance build.
 
+## Inventory controls
+
+`retail-audit-20261216-pair-bc` passed 22 of 24 IP cases on `27388784` and `c5960e645`.
+The host ring stayed open for 22 s after `toggleinventory`. That run had no frame-level input
+trace. The guest saw the native INT 2 requirement instead of liquid amounts. In `ending` the host
+also rejected eight duplicate destructions immediately before logging eight materials and zero
+products. Both peers had eight terminal rows. `CraftWorldProjectionTests` reproduced the extra
+command and repeated scene notifications, including a third peer observing a failed craft.
+
+`retail-audit-20261217-pair-a` used the same installed build and revised probes. All 18 cases
+passed in 363.4 s with zero case errors. Warning pairs below are host/member.
+
+- `remote-backpack-nested` (76.9 s, 0/0) recorded Tab down at host frames 6599 and 6705 and
+  member frames 10212 and 10348. Each viewer's key-down answers advanced from 6 to 7 and 11 to 12.
+  `HandleInput` ran twice across each sample. Pause and the Online modal were off. Both center and
+  top-edge closes cleared focus, ring, panel and slots. The earlier timeout remains unexplained.
+- `remote-liquid` (132.0 s, 2/1) started with host/member INT 12/0. Swapping 1 and 2 in both
+  ownership directions produced eight native English readings. Only INT 2 showed 26/500 mL and
+  the two components at 17 and 7 mL. The probe restored both scores. Manual and quick pours
+  produced two sounds per client. Cancel, denial and rejoin added none.
+- `retail-layer-9` (94.6 s, 8/3) kept one permanent effect at tolerance 40 per player through
+  arrival and restore. Both clients kept 185 ground items with fingerprint `94F69E821772D639`.
+  `save-continue` (54.1 s, 5/2) and both character cases passed in the same group.
+
 ## Session boundary
 
 The packet receiver admitted bidirectional frames without a lobby and repopulated cleared traffic

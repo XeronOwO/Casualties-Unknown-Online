@@ -158,6 +158,11 @@ Only the operator sees the amount picker. Across two inventories each client app
 checks weight and plays the pour sound. A single owner runs `CombineLiquids` once if both live bottles still match the
 answer. If their contents have changed in transit, the owner applies the committed amounts without a second drain, weight check or sound.
 
+`PlayerCamera.ItemHoverDescription` checks the viewer's own `Recognition` threshold. For the
+[mixed bottle](../../backlog/in-progress/retail-multiplayer-audit.md#inventory-controls), INT 1
+shows the native warning and hides the amounts. INT 2 reveals the same amounts on either display,
+independent of the owner's score.
+
 ## Records
 
 The stage decisions 218, 219, 220 and 221; decision 258 for the favourite mark; decision 263 for `RemoteBackpackAccess`; decision 240 for the

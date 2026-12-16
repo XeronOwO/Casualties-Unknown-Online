@@ -14,15 +14,14 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Items;
 /// operation's complete terminal state arrives as ONE CraftReportMsg — the
 /// consumed/changed materials and the products. The host classifies each entry
 /// against its tables (CraftReportJudge), applies per verdict, stamps the
-/// relay routing (OwnerSteamId + per-entry ApplyKind — the guests' tables are
-/// empty, so they apply positionally) and relays the WHOLE report (source
+/// relay routing (OwnerSteamId + per-entry ApplyKind) and relays the WHOLE report (source
 /// excluded — never decomposed into per-entry broadcasts). Accept-with-adopt,
 /// never reject: the sender's consumption is irreversible, so untracked
 /// entries are skipped with a warning (anti-cheat out of scope). A Destroyed
 /// entry IS the destruction event for a carried row: the apply retires that
 /// owner's clone fact-table row (host and relay receiver alike, and the host's
-/// own craft retires its kernel row); a destroyed world row is stamped
-/// WorldDestroy for the relay's scene removal. Event-driven, no pump.
+/// own craft retires its kernel row). Guests project world items from the
+/// committed kernel batch, independently of the report's arrival order.
 ///
 /// The recipe-unlock SET is this domain's absolute fact (sync-coverage audit
 /// I6). The unlock is irreversible on the side that spent the blueprint and the
@@ -139,12 +138,12 @@ public sealed class CraftSyncService(
 				if (entry.Disposition == CraftEntryDisposition.Destroyed)
 				{
 					_items.RemoveWorldItemLocal(id);
-					entry.ApplyKind = CraftApplyKind.WorldDestroy; // the guests' copies leave their scene through the stamped route
+					entry.ApplyKind = CraftApplyKind.WorldDestroy;
 				}
 				else
 				{
 					_items.UpdateWorldItemState(id, entry.Item);
-					entry.ApplyKind = CraftApplyKind.WorldCorrection; // the guests' copies adopt through the relay
+					entry.ApplyKind = CraftApplyKind.WorldCorrection;
 				}
 			}
 		}
@@ -203,8 +202,7 @@ public sealed class CraftSyncService(
 			{
 				case CraftVerdict.WorldDestroy:
 					_items.RemoveWorldItemLocal(id);
-					_kernelAuthority.TryDestroy(sender, id, TerminalKind.Destroyed, out _, out _);
-					entry.ApplyKind = CraftApplyKind.WorldDestroy; // the guests' copies leave their scene through the stamped route, never the fact table's
+					entry.ApplyKind = CraftApplyKind.WorldDestroy;
 					break;
 				case CraftVerdict.TransferredRemove:
 				case CraftVerdict.UnknownSkip:
@@ -225,10 +223,10 @@ public sealed class CraftSyncService(
 			msg.Kind, sender, msg.Entries.Count, msg.Products.Count);
 	}
 
-	/// <summary>Guest side: the host's relay applies positionally — the guests' tables are empty, so the routing rides the host's stamps.</summary>
+	/// <summary>The relay owns clone inventory changes. KernelBatchItemProjection owns world copies.</summary>
 	private void ApplyRelayed(CraftReportMsg msg)
 	{
-		var worldDestroys = 0;
+		var worldEntries = 0;
 		var carriedRetires = 0;
 		var skipped = 0;
 		foreach (var entry in msg.Entries)
@@ -239,30 +237,18 @@ public sealed class CraftSyncService(
 				continue;
 			}
 
-			if (entry.Disposition == CraftEntryDisposition.Destroyed)
+			if (entry.ApplyKind is CraftApplyKind.WorldDestroy or CraftApplyKind.WorldCorrection)
 			{
-				switch (entry.ApplyKind)
-				{
-					case CraftApplyKind.WorldDestroy:
-						_items.RemoveWorldItemLocal(id); // stamped by the host: a world row — its scene copy goes
-						worldDestroys++;
-						break;
-					case CraftApplyKind.CarriedRetire:
-						// Stamped by the host with the owner it attributed the id to: retire THAT owner's clone
-						// fact-table row, never a scene copy and never anybody else's row.
-						_items.RetireCarriedLocal(msg.OwnerSteamId, id);
-						carriedRetires++;
-						break;
-					default:
-						// Unstamped: the host found no record that the id was the sender's — the receivers have
-						// no tables to classify with either, so they act on nothing.
-						skipped++;
-						break;
-				}
+				worldEntries++;
 			}
-			else if (entry.ApplyKind == CraftApplyKind.WorldCorrection)
+			else if (entry.Disposition == CraftEntryDisposition.Destroyed && entry.ApplyKind == CraftApplyKind.CarriedRetire)
 			{
-				_items.FireCorrectionLocal(entry.Item);
+				_items.RetireCarriedLocal(msg.OwnerSteamId, id);
+				carriedRetires++;
+			}
+			else if (entry.Disposition == CraftEntryDisposition.Destroyed)
+			{
+				skipped++;
 			}
 		}
 
@@ -271,8 +257,8 @@ public sealed class CraftSyncService(
 			_items.PublishCarriedSyncLocal(msg.OwnerSteamId, product); // the crafter's clone gains the product
 		}
 
-		_log.LogInformation("[Crafting] {Kind} relay of {Sender}: {WorldDestroys} world destroy(s), {CarriedRetires} carried retirement(s), {Skipped} skipped entry/entries, {Products} product(s) applied.",
-			msg.Kind, msg.OwnerSteamId, worldDestroys, carriedRetires, skipped, msg.Products.Count);
+		_log.LogInformation("[Crafting] {Kind} relay of {Sender}: {WorldEntries} world entries handled by the kernel, {CarriedRetires} carried retirement(s), {Skipped} skipped entry/entries, {Products} product(s) applied.",
+			msg.Kind, msg.OwnerSteamId, worldEntries, carriedRetires, skipped, msg.Products.Count);
 	}
 
 	public void SendRecipeUnlock(int recipeIndex)

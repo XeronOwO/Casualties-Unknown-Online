@@ -190,6 +190,28 @@ also kept the original 30 mL, and a stale transfer entry could change a pack's f
 The [crafting rule](../../design/mechanics/crafting.md#rules-and-states) applies the final state
 through the current holder. The live check also reads the slot on both peers and the native owner.
 
+On `742882a57`, `-bg` passed 24/24 in 344.9 s. In `crafting-vessel` (39.3 s, 3/1 warnings,
+zero errors) each vessel went from 30 to 20 mL. Both clients kept the guest's canteen in slot 0
+and the host's in a pack in slot 3. Each product went to its crafter. Neither vessel moved in the
+following 20 seconds. The launcher cancelled `-ba` on a pause. The independent `-bl` run passed
+both cases in 170.1 s. `retail-inventory` (90.6 s, 8/4 warnings) kept tube 674309865473 in pouch
+622770257921 and tube 670014898177 in slot 2 across Continue on both peers. `layer-arrival`
+(150.8 s, 262/517 warnings) also passed. Neither case logged an error.
+
+## Remote body lifetime
+
+In `-bg` the host still removed a lantern from a former connection's display cache 179 seconds
+after departure. A separate `/heal` stored 100 blood and zero bleeding, but the display first
+learned of the mended limb from a snapshot. Another report still claimed 98.38 blood and a limb
+bleed of 12.19. Four regressions reproduced stale clone ownership, reapplication of old bleeding,
+the missing display event and a pending heal after `/kill`.
+
+Member removal drops the display cache and pending instruction. The archive keeps the character.
+Only a successful heal instruction awaits a reset result. Once accepted, the body updates the host
+and the other members through the limb event. Each display copies the settled values and keeps
+the inventory. Vitals rows carry the accepted reset ID. The owner ignores earlier rows even after
+confirmation. A failed send budget, instruction expiry or body exit releases an unconfirmed wait.
+
 ## Retail effects and medical controls
 
 `retail-audit-20261215-pair-c` ran `50eb692ae` on both IP clients with build `27388784`.
@@ -297,7 +319,8 @@ Each `retail-audit-20261215-pair-` group here ran over IP on two isolated copies
   `ground-glass`, `coil-contact`, `barbedwirefence-contact`, `jumppad-contact` and
   `electric-crystal-contact` recorded 0/0 warnings. `medical-shrapnel` recorded 4/0 (two slip
   reports and two bleed discrepancies) and `cactus-contact` 4/0 (inventory snapshot corrections).
-  Neither client reported a case error. Check the timing of bleed and inventory reports separately.
+  Neither client reported a case error. See [remote body lifetime](#remote-body-lifetime) and
+  [retained materials](#retained-materials) for the follow-up checks.
 
 The [Continue and three-client checks](../../evidence/acceptance/retail-1.1-inventory-and-continue.md#continue-and-character-selection)
 cover menu return, late join, portraits, slot isolation and command drafts.

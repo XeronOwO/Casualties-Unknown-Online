@@ -50,6 +50,7 @@ public sealed class RemoteCharacterPresentationStore : IDisposable, ISessionRese
 			() => _revision));
 		_characterData.CharacterDataReceived += OnCharacterDataReceived;
 		_characterData.HostCharacterDataReceived += OnHostCharacterDataReceived;
+		_characterData.LimbStateEventReceived += OnLimbStateEventReceived;
 		_session.RemoteSceneChanged += OnRemoteSceneChanged;
 		_session.SessionEnded += ResetSessionState;
 	}
@@ -96,6 +97,21 @@ public sealed class RemoteCharacterPresentationStore : IDisposable, ISessionRese
 		Update(host, data);
 	}
 
+	private void OnLimbStateEventReceived(ulong sender, LimbStateEventMsg msg)
+	{
+		if (msg.FitDecision != 0 || !_sources.TryGetValue(msg.OwnerSteamId, out var previous))
+		{
+			return;
+		}
+		var nextRevision = unchecked(_revision + 1);
+		_projectionHealth.Run("remote-character-presentation", nextRevision, () =>
+		{
+			var source = CharacterDataClone.Of(previous);
+			RemoteCharacterPresentation.ApplyBody(source, msg);
+			Publish(msg.OwnerSteamId, source, nextRevision);
+		});
+	}
+
 	private void OnRemoteSceneChanged(ulong steamId, bool inWorld)
 	{
 		if (!inWorld)
@@ -118,12 +134,16 @@ public sealed class RemoteCharacterPresentationStore : IDisposable, ISessionRese
 			// mix of old derived values with a new source object. The store
 			// treats each report as a full character-data snapshot, matching the
 			// production capture path.
-			var source = Serializer.DeepClone(data);
-			_sources[steamId] = source;
-			_presentations[steamId] = RemoteCharacterPresentation.State.From(source);
-			_revision = nextRevision;
-			_log.LogDebug("[RemotePresentation] cached {SteamId} at revision {Revision}.", steamId, nextRevision);
+			Publish(steamId, Serializer.DeepClone(data), nextRevision);
 		});
+	}
+
+	private void Publish(ulong steamId, CharacterDataMsg source, ulong revision)
+	{
+		_sources[steamId] = source;
+		_presentations[steamId] = RemoteCharacterPresentation.State.From(source);
+		_revision = revision;
+		_log.LogDebug("[RemotePresentation] cached {SteamId} at revision {Revision}.", steamId, revision);
 	}
 
 	private void Remove(ulong steamId)
@@ -169,6 +189,7 @@ public sealed class RemoteCharacterPresentationStore : IDisposable, ISessionRese
 	{
 		_characterData.CharacterDataReceived -= OnCharacterDataReceived;
 		_characterData.HostCharacterDataReceived -= OnHostCharacterDataReceived;
+		_characterData.LimbStateEventReceived -= OnLimbStateEventReceived;
 		_session.RemoteSceneChanged -= OnRemoteSceneChanged;
 		_session.SessionEnded -= ResetSessionState;
 	}

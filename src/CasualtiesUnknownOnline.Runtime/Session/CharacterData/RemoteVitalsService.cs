@@ -32,6 +32,7 @@ public sealed class RemoteVitalsService : IDisposable, ISessionReset
 		_log = log;
 		_characterData.CharacterDataReceived += OnCharacterDataReceived;
 		_characterData.HostCharacterDataReceived += OnHostCharacterDataReceived;
+		_characterData.LimbStateEventReceived += OnLimbStateEventReceived;
 		_session.RemoteSceneChanged += OnRemoteSceneChanged;
 		_session.SessionEnded += ResetSessionState;
 	}
@@ -99,6 +100,14 @@ public sealed class RemoteVitalsService : IDisposable, ISessionReset
 		Update(host, data);
 	}
 
+	private void OnLimbStateEventReceived(ulong sender, LimbStateEventMsg msg)
+	{
+		if (msg.OwnerSteamId != 0 && msg.OwnerSteamId != _session.LocalSteamId && msg.Health is not null && msg.Limbs.Count > 0)
+		{
+			Update(msg.OwnerSteamId, new CharacterDataMsg { Health = msg.Health, Limbs = msg.Limbs });
+		}
+	}
+
 	private void OnRemoteSceneChanged(ulong steamId, bool inWorld)
 	{
 		// A remote left the world: drop its cached entry so a re-enter can
@@ -128,6 +137,7 @@ public sealed class RemoteVitalsService : IDisposable, ISessionReset
 	{
 		_characterData.CharacterDataReceived -= OnCharacterDataReceived;
 		_characterData.HostCharacterDataReceived -= OnHostCharacterDataReceived;
+		_characterData.LimbStateEventReceived -= OnLimbStateEventReceived;
 		_session.RemoteSceneChanged -= OnRemoteSceneChanged;
 		_session.SessionEnded -= ResetSessionState;
 	}

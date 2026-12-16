@@ -248,6 +248,61 @@ public class CommandConsoleHealResetTests
 		Assert.Equal(0, reset.Resets);
 		Assert.DoesNotContain(guest.Services.GetRequiredService<ICommandControl>().Lines,
 			line => line.Text.Contains("reset"));
+		Assert.Equal(0, host.Services.GetRequiredService<PlayerHealResetService>().PendingInstructionCount);
+	}
+
+	[Fact]
+	public void AConfirmedResetGoesToTheOtherGuestOnceWithItsInventoryIntact()
+	{
+		var reset = new FakeLocalBodyReset();
+		using var world = ItemSimWorld.Create(services => services.Replace(ServiceDescriptor.Singleton<ILocalBodyReset>(reset)));
+		MarkInWorld(world.Host);
+		world.SetInWorld(world.G1, true);
+		SeedMember(world.Host, conscious: true);
+		var view = world.G2.Services.GetRequiredService<RemoteCharacterPresentationStore>();
+		var before = Snapshot(GuestId, true, new CharacterItemMsg { ItemId = "cloth", InstanceId = 81 });
+		before.Health!.BloodVolume = 53;
+		Characters(world.G2).FireCharacterDataReceived(HostId, before);
+		Assert.True(view.TryGet(GuestId, out var previous));
+		world.Host.Services.GetRequiredService<IHealResetControl>().Apply([GuestId], BodyOperation.Heal);
+		world.Driver.Tick(33);
+		Assert.NotNull(reset.LastInstructionId);
+		SendApplied(world.G1, world.Host, reset.LastInstructionId!.Value);
+		world.Driver.Tick(33);
+		Assert.Equal(0, world.ReceivedCount(world.G1, NetMsg.LimbStateEvent));
+		Assert.Equal(1, world.ReceivedCount(world.G2, NetMsg.LimbStateEvent));
+		Assert.True(view.TryGet(GuestId, out var shown));
+		Assert.Equal(100f, shown.Health!.BloodVolume);
+		Assert.Equal(53f, previous.Health!.BloodVolume);
+		Assert.Equal(81UL, Assert.Single(shown.Items).InstanceId);
+	}
+
+	[Fact]
+	public void OnlyAnAcceptedResetPublishesTheBodyAndItDoesNotAliasTheArchive()
+	{
+		var (host, guest, reset) = CreateHealSession();
+		SeedMember(host, conscious: true);
+		var events = new List<LimbStateEventMsg>();
+		var vitals = host.Services.GetRequiredService<RemoteVitalsService>();
+		Characters(host).LimbStateEventReceived += (_, body) => events.Add(body);
+		Run(host, "/heal @p[distance=1..]");
+		var id = reset.LastInstructionId!.Value;
+		SendApplied(guest, host, id + 1);
+		Assert.Empty(events);
+		Assert.True(((ISessionControl)host.Session).TryGetMember(GuestId, out var member));
+		Assert.Equal(0UL, member.HealInstructionId);
+		SendApplied(guest, host, id);
+		SendApplied(guest, host, id);
+		Assert.Equal(id, member.HealInstructionId);
+		var shown = Assert.Single(events);
+		Assert.Equal(GuestId, shown.OwnerSteamId);
+		Assert.True(vitals.TryGetMedical(GuestId, out var medical));
+		Assert.Equal(100f, medical.BloodVolume);
+		shown.Health!.BloodVolume = 5;
+		shown.Limbs[0].BleedAmount = 12;
+		var saved = Characters(host).GetSavedCharacter(GuestId)!;
+		Assert.Equal(100f, saved.Health!.BloodVolume);
+		Assert.Equal(0f, saved.Limbs[0].BleedAmount);
 	}
 
 	/// <summary>

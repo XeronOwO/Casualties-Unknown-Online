@@ -58,6 +58,8 @@ internal sealed class SaveContinueCase : AcceptanceCase
 			cancellationToken).ConfigureAwait(false);
 		Require(HasLabeledItem(memberSeesHostBefore, "HostColor", 3), "the member's displayed copy does not carry the host's colour: " + Raw(memberSeesHostBefore));
 		context.Read("host sees member colour", hostSeesMemberBefore);
+		var previousMember = context.MemberId;
+		Require(StringValue(hostSeesMemberBefore, "owners").Split(',').Contains(previousMember), "missing current member in the host's clone cache");
 		context.Read("member sees host colour", memberSeesHostBefore);
 
 		// Both colours must be in the cut the save writes, so the archive is read against a cut taken
@@ -235,6 +237,9 @@ internal sealed class SaveContinueCase : AcceptanceCase
 			cancellationToken).ConfigureAwait(false);
 		Require(HasLabeledItem(memberSeesHostAfter, "HostColor", 3), "the host's colour did not survive the save/continue: " + Raw(memberSeesHostAfter));
 		context.Read("host sees member colour after continue", hostSeesMemberAfter);
+		var owners = StringValue(hostSeesMemberAfter, "owners").Split(',');
+		Require(owners.Contains(context.MemberId) && (context.MemberId == previousMember || !owners.Contains(previousMember)),
+			"the clone cache retained a departed member or missed the new one: " + Raw(hostSeesMemberAfter));
 		context.Read("member sees host colour after continue", memberSeesHostAfter);
 
 		// Force the geysers' Start only after both colours were read: its eruption is a world event

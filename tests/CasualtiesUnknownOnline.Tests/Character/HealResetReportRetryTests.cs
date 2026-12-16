@@ -1,5 +1,6 @@
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
+using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -14,6 +15,34 @@ namespace CasualtiesUnknownOnline.Tests.Character;
 /// </summary>
 public class HealResetReportRetryTests
 {
+	[Fact]
+	public void OnlyRowsAfterTheLatestResetCanWriteBloodEvenAfterConfirmation()
+	{
+		var retry = new HealResetReportRetry(new FakeCharacterDataControl(), new FakeClock(), new RecordingLogger<HealResetReportRetry>());
+		Assert.True(retry.CoversReset(0));
+		retry.Report(Applied());
+		Assert.False(retry.CoversReset(0));
+		var next = Applied();
+		next.InstructionId++;
+		retry.Report(next);
+		Assert.False(retry.CoversReset(3));
+		Assert.True(retry.CoversReset(4));
+		Assert.False(retry.CoversReset(3));
+		Assert.True(retry.CoversReset(4));
+		retry.Clear();
+		Assert.True(retry.CoversReset(0));
+	}
+
+	[Fact]
+	public void MissingConfirmation_ReleasesTheBodyAtInstructionExpiry()
+	{
+		var clock = new FakeClock();
+		var retry = new HealResetReportRetry(new FakeCharacterDataControl(), clock, new RecordingLogger<HealResetReportRetry>());
+		retry.Report(Applied());
+		clock.Advance(PlayerHealResetService.InstructionTimeoutMs + 1);
+		Assert.True(retry.CoversReset(0));
+	}
+
 	[Fact]
 	public void A_SuppressedReport_IsRetriedOnTheCadenceAndStopsWhenAccepted()
 	{
@@ -61,6 +90,7 @@ public class HealResetReportRetryTests
 
 		Assert.Equal(HealResetReportRetry.MaxAttempts, characters.AppliedResetSends.Count);
 		Assert.True(log.HasError("not accepted after"));
+		Assert.True(retry.CoversReset(0));
 
 		clock.Advance(10_000);
 		retry.Tick();

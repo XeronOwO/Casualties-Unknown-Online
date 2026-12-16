@@ -35,10 +35,12 @@ public class PlayerVitalsServiceTests
 		foreach (var sequence in new ulong[] { 0, 11, 12, 12 })
 		{
 			member.JudgedLimbSequence = sequence;
+			member.HealInstructionId = sequence + 3;
 			received = null;
 			harness.Clock.Advance(100);
 			harness.Tick();
 			Assert.Equal(sequence, received!.LimbSequence);
+			Assert.Equal(sequence + 3, received.HealInstructionId);
 		}
 	}
 

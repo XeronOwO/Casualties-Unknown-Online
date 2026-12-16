@@ -328,7 +328,7 @@ internal sealed class GameAdapterDomains
 		// The console /heal verb's body half: the full reset applied to this client's own body and
 		// re-reported. It is the adapter's port because only this side has the live Body and the
 		// character-snapshot capture; the Runtime's verb asks for it through ILocalBodyReset.
-		LocalBodyReset = new LocalBodyReset(CharacterDataSync, healResetReports, loggerFactory.CreateLogger<LocalBodyReset>());
+		LocalBodyReset = new LocalBodyReset(CharacterDataSync, loggerFactory.CreateLogger<LocalBodyReset>());
 		// The console /kill verb's body half: zero brain health on this client's own body — the whole
 		// of the game's own kill verb — and the re-report that makes the host and the peers agree.
 		LocalBodyKill = new LocalBodyKill(CharacterDataSync, loggerFactory.CreateLogger<LocalBodyKill>());

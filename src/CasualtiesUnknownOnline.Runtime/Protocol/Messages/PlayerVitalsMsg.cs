@@ -58,4 +58,7 @@ public sealed class PlayerVitalsMsg
 
 	/// <summary>Last reliable limb event judged before the host sampled this player's bleeding.</summary>
 	[ProtoMember(6)] public ulong LimbSequence { get; set; }
+
+	/// <summary>The latest reset the host has applied to this member's body.</summary>
+	[ProtoMember(7)] public ulong HealInstructionId { get; set; }
 }

@@ -1,6 +1,4 @@
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
-using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
-using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -35,7 +33,6 @@ namespace CasualtiesUnknownOnline.GameAdapter.Character;
 /// </summary>
 internal sealed class LocalBodyReset(
 	CharacterDataSync characterDataSync,
-	HealResetReportRetry healResetReports,
 	ILogger<LocalBodyReset> log) : ILocalBodyReset
 {
 	private readonly CharacterDataSync _characterDataSync = characterDataSync;
@@ -114,18 +111,7 @@ internal sealed class LocalBodyReset(
 			// reset's own blood volume/bleeds before the plain report arrives there, or the report
 			// filter would preserve the pre-reset values the event is meant to replace. The retry owns
 			// the send: the transport may suppress it locally, and nothing else can repair these values.
-			if (instructionId is { } hostInstructionId)
-			{
-				healResetReports.Report(new HealResetAppliedMsg
-				{
-					InstructionId = hostInstructionId,
-					// The POST-reset body, not the table: every field the reset did not name keeps its
-					// live value, and the structural effects are already applied.
-					Health = _characterDataSync.CaptureHealth(body),
-					Limbs = [.. _characterDataSync.CaptureLimbs(body)],
-				});
-			}
-
+			_characterDataSync.ReportHealReset(body, instructionId);
 			_characterDataSync.ReportInventoryChanged(body);
 			log.LogInformation(
 				"[HealReset] local body reset: wasDead={WasDead}, restoredLimbs={Limbs}, hollowCleared={Hollow}, bodyId={BodyId}, cameraId={CameraId}.",

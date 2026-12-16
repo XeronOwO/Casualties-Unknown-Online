@@ -36,6 +36,9 @@ internal sealed class CloneFactTable(ILogger log)
 	/// <summary>Session ended: the fact table is session-scoped — stale owners/items must never render into the next lobby's clones.</summary>
 	internal void Clear() => _cloneData.Clear();
 
+	// The archive survives a reconnect. A clone belongs only to its current connection.
+	internal void ForgetOwner(ulong owner) => _cloneData.Remove(owner);
+
 	/// <summary>
 	/// A carried item's authoritative fact changed (host broadcast — a use
 	/// flipped its state, a slot move re-homed it, a pickup brought it in):
@@ -439,12 +442,7 @@ internal sealed class CloneFactTable(ILogger log)
 		CloneSnapshotUpdated?.Invoke(owner);
 	}
 
-	/// <summary>
-	/// A limb-latch event arrived (the dedicated event — never the 1 Hz
-	/// snapshot): update the owner's fact-table limb + body entry (full
-	/// terminal state, exact rebuild) and re-render its clone. An owner with
-	/// no snapshot yet is skipped — the next snapshot carries it.
-	/// </summary>
+	/// <summary>Show the host's settled state without applying injury rules a second time.</summary>
 	internal void ApplyLimbStateEvent(ulong owner, LimbStateEventMsg msg)
 	{
 		if (!_cloneData.TryGetValue(owner, out var data))
@@ -453,8 +451,7 @@ internal sealed class CloneFactTable(ILogger log)
 			return;
 		}
 
-		EnemyTerminalStateApplier.ApplyLimbState(data, msg);
-		HeadMouthRule.Refresh(data);
+		RemoteCharacterPresentation.ApplyBody(data, msg);
 		_log.LogInformation("[LimbEvent] applied {Limbs} limbs to {Owner}.", msg.Limbs.Count, owner);
 		CloneSnapshotUpdated?.Invoke(owner);
 	}

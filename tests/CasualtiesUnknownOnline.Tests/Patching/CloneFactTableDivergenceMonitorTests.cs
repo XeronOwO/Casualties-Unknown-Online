@@ -35,6 +35,51 @@ public class CloneFactTableDivergenceMonitorTests
 	private const ulong MaterialId = 1147077248964;
 
 	[Fact]
+	public void ReconnectedOwner_DoesNotLeaveAnOldCloneForTheSameInventory()
+	{
+		var table = CreateTable(new RecordingLoggerFactory());
+		var saved = Snapshot(TopLevel(MaterialId, "cloth"));
+		Invoke(table, "ApplySnapshot", Owner, saved);
+		Invoke(table, "ApplySnapshot", Owner + 1, Snapshot(TopLevel(DogFoodId, "dogfood")));
+		Invoke(table, "ForgetOwner", Owner);
+		Invoke(table, "ApplySnapshot", Owner + 2, Snapshot(TopLevel(MaterialId, "cloth")));
+		Invoke(table, "RemoveCarriedItem", MaterialId);
+
+		var clones = CloneData(table);
+		Assert.DoesNotContain(Owner, clones.Keys);
+		Assert.Single(saved.Items);
+		Assert.Equal(DogFoodId, Assert.Single(clones[Owner + 1].Items).InstanceId);
+		Assert.Empty(clones[Owner + 2].Items);
+	}
+
+	[Fact]
+	public void ConfirmedTerminalState_ReplacesOldBleedingWithoutChangingTheEventOrTheBag()
+	{
+		var table = CreateTable(new RecordingLoggerFactory());
+		var before = Snapshot(TopLevel(MaterialId, "cloth"));
+		before.Health = new CharacterHealthMsg { BloodVolume = 80, TotalBleedSpeed = 1 };
+		before.Limbs = [new CharacterLimbMsg { Index = 2, Broken = true, BleedAmount = 12 }];
+		Invoke(table, "ApplySnapshot", Owner, before);
+		var terminal = new LimbStateEventMsg
+		{
+			OwnerSteamId = Owner,
+			Health = new CharacterHealthMsg { BloodVolume = 100 },
+			Limbs = [new CharacterLimbMsg { Index = 2 }],
+		};
+		Invoke(table, "ApplyLimbStateEvent", Owner, terminal);
+		var shown = CloneData(table)[Owner];
+		Assert.Equal(100f, shown.Health!.BloodVolume);
+		Assert.Equal(0f, shown.Health.TotalBleedSpeed);
+		Assert.False(shown.Limbs[0].Broken);
+		Assert.Equal(0f, shown.Limbs[0].BleedAmount);
+		Assert.Equal(MaterialId, Assert.Single(shown.Items).InstanceId);
+		shown.Limbs[0].BleedAmount = 5;
+		shown.Health.BloodVolume = 70;
+		Assert.Equal(0f, terminal.Limbs[0].BleedAmount);
+		Assert.Equal(100f, terminal.Health.BloodVolume);
+	}
+
+	[Fact]
 	public void ACarriedRowRetiredByItsReport_LeavesTheNextSnapshotUnwarned()
 	{
 		// The craft report's apply publishes CarriedItemRetired(owner, id), and the session binding routes

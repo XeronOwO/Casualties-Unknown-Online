@@ -13409,9 +13409,9 @@
 
       "row": "I13",
 
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/Character/LocalBodyReset.cs",
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/Character/CharacterDataSync.cs",
 
-      "quote": "healResetReports.Report(new HealResetAppliedMsg"
+      "quote": "_healResetReports.Report(new HealResetAppliedMsg"
 
     },
 

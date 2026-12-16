@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.CharacterData;
@@ -19,6 +20,21 @@ namespace CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 /// </summary>
 internal static class RemoteCharacterPresentation
 {
+	// The host already settled the blood values. A display must neither raise the bleed
+	// back to its old value nor write its own animation changes into the stored body.
+	internal static void ApplyBody(CharacterDataMsg data, LimbStateEventMsg msg)
+	{
+		if (msg.Health is not null)
+		{
+			data.Health = msg.Health.Copy();
+		}
+		if (msg.Limbs.Count > 0)
+		{
+			data.Limbs = [.. msg.Limbs.Select(CharacterDataClone.Limb)];
+		}
+		HeadMouthRule.Refresh(data);
+	}
+
 	/// <summary>
 	/// Face presentation: the body-level latches, the FacialExpression child
 	/// component fields, the face-driving vitals and the owner's exact mouth

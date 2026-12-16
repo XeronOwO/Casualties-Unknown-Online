@@ -32,8 +32,7 @@ materials from the crafting body's items and hands the product over.
   predicate is `cooker && Stats.HasTag("meat") && id != "steak"`, and the created steak's condition is
   `item.condition * 0.3f`. The rule file exists so the decision is testable without the game running; the patch is only the
   adapter around it.
-- A recipe whose materials are not all carried is refused by the game's own rules; the refusal reaches the player on their
-  own client.
+- The native menu can use nearby materials. Recursive planning only spends ingredients the player carries.
 - `CraftingSync.CaptureProductRoots` groups products by their actual destination after `Body.AutoPickUpItem`.
   Multiple new materials in the worn pouch share one tree. A separate product in a body slot has its own root.
   The host retires consumed ingredients first, then registers missing items and rebuilds each affected tree
@@ -57,8 +56,8 @@ applies the same removals and the same product.
 
 ## What travels
 
-`CraftReportMsg.Entries` identifies each changed or consumed material. `Products` carries the affected
-inventory roots with their slots and contents. The host also refreshes a pouch that lost its last ingredient
+`CraftReportMsg.Entries` identifies each changed or consumed material. `Products` carries each destination
+inventory root with its slot and contents. The host also refreshes a pouch that lost its last ingredient
 when the product landed elsewhere. Products on the floor use the world-item path.
 
 ## What the player sees and hears
@@ -70,7 +69,11 @@ own craft presentation.
 
 Accepted: `../../backlog/done/craft-carried-fact-retirement.md` (the batch reading quoted above).
 
+In `retail-inventory` on December 16, 2026 (`742882a57`, run `bl`), the host made two scrap tubes.
+Both peers recorded one in the worn pouch and one in body slot 2. The same instances and native
+slot survived Continue and reconnect. The cutter retained 0.8 condition. See the
+[retained materials checks](../../backlog/in-progress/retail-multiplayer-audit.md#retained-materials).
+
 ## Gaps
 
-- In two live clients, craft with a material pouch that accepts only part of the output. Check the bag and
-  the remaining slots after reconnect. `CraftSyncSimulationTests` covers the host and guest inventory reports.
+The live split-output case uses a host crafter. `CraftSyncSimulationTests` also covers guest reports.

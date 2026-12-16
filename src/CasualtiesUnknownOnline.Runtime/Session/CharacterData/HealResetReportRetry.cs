@@ -1,4 +1,5 @@
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using CasualtiesUnknownOnline.Runtime.Time;
 using Microsoft.Extensions.Logging;
 
@@ -38,13 +39,40 @@ internal sealed class HealResetReportRetry(
 	private HealResetAppliedMsg? _pending;
 	private int _attempts;
 	private long _nextAttemptMs;
+	private ulong _awaiting;
+	private ulong _confirmed;
+	private long _reportedAt;
+
+	// A reliable reset can cross an older unreliable row, even after the first new row.
+	// Keep the last confirmation for this body, but never wait beyond the host's deadline.
+	internal bool CoversReset(ulong instructionId)
+	{
+		if (_awaiting != 0 && instructionId < _awaiting)
+		{
+			var elapsed = _time.NowMs - _reportedAt;
+			if (elapsed is >= 0 and <= PlayerHealResetService.InstructionTimeoutMs)
+			{
+				return false;
+			}
+			_log.LogWarning("[HealReset] no confirmation for instruction {InstructionId}; resuming host vitals.", _awaiting);
+			_awaiting = 0;
+		}
+		if (instructionId < _confirmed)
+		{
+			return false;
+		}
+		_confirmed = instructionId;
+		_awaiting = 0;
+		return true;
+	}
 
 	/// <summary>Queue one applied reset result and offer it now; a frame the transport did not accept stays pending for <see cref="Tick"/>.</summary>
 	public void Report(HealResetAppliedMsg msg)
 	{
 		_pending = msg;
 		_attempts = 0;
-		_nextAttemptMs = _time.NowMs;
+		_awaiting = msg.InstructionId;
+		_reportedAt = _nextAttemptMs = _time.NowMs;
 		TrySend();
 	}
 
@@ -78,6 +106,8 @@ internal sealed class HealResetReportRetry(
 	/// </summary>
 	public void Clear()
 	{
+		_awaiting = 0;
+		_confirmed = 0;
 		if (_pending is null)
 		{
 			return;
@@ -104,6 +134,7 @@ internal sealed class HealResetReportRetry(
 		_nextAttemptMs = _time.NowMs + RetryIntervalMs;
 		if (_attempts >= MaxAttempts)
 		{
+			_awaiting = 0;
 			_log.LogError("[HealReset] the applied reset report (instruction {InstructionId}) was not accepted after {Attempts} attempts; the host keeps its previous values until the next reset.",
 				msg.InstructionId, _attempts);
 			_pending = null;

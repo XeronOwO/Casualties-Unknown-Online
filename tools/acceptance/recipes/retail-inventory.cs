@@ -1,7 +1,7 @@
 // recipe: retail-inventory
 // args: mode=s ids=s
 // serves: retail-inventory
-// returns: ok, ids, rows, preview, condensed, example, language, chinese, error
+// returns: ok, ids, rows, preview, condensed, example, language, chinese, tool, slot, error
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
 	var ids = {{s:ids}};
@@ -18,6 +18,7 @@
 		return item;
 	};
 	var recipe = Recipes.recipes.Find(r => r.result.id == "stonefruitopen");
+	var tubes = Recipes.recipes.Find(r => r.result.id == "scraptube" && r.result.amount == 2 && r.items[0].specificId == "scrapcube");
 	if (mode == "stage" || mode == "store") {
 		for (var slot = 0; slot < 5; slot++) if (body.HoldingItem(slot)) return "{\"ok\":false,\"error\":\"occupied-slot\"}";
 	}
@@ -87,13 +88,44 @@
 		var torch = create("torch");
 		body.AutoPickUpItem(torch);
 		belt.container.LoadItem(torch);
-		ids = key(pouch) + "," + key(material) + "," + key(excluded) + "," + key(belt) + "," + key(torch);
 		var worn = body.GetWearableBySlotID("thighback") == pouch && body.GetWearableBySlotID("belt") == belt;
 		var sorted = material.transform.parent == pouch.transform && body.HoldingItem(excluded) && excluded.Stats.HasTag("bullet");
 		var stored = torch.transform.parent == belt.transform;
-		return System.Text.Json.JsonSerializer.Serialize(new { ok = worn && sorted && stored, worn, sorted, stored, ids });
+		// Leave space for one of the two products without changing the pouch capacity.
+		var unit = Item.GlobalItems["scraptube"].weight;
+		var free = pouch.container.maxWeight - pouch.container.GetHoldingWeight();
+		for (var n = 0; free >= 2f * unit && n < 32; n++) {
+			var filler = create("scrapmetal");
+			filler.condition = UnityEngine.Mathf.InverseLerp(0.1f, filler.Stats.weight, free - 1.5f * unit);
+			body.AutoPickUpItem(filler);
+			if (filler.transform.parent != pouch.transform) return "{\"ok\":false,\"error\":\"filler-rejected\"}";
+			free = pouch.container.maxWeight - pouch.container.GetHoldingWeight();
+		}
+		var cube = create("scrapcube");
+		var cutter = create("makeshiftdiggingtool");
+		body.PickUpItem(cube, 4, true);
+		body.PickUpItem(cutter, 1, true);
+		var chosen = tubes.GetItemsForRecipe();
+		var split = free >= unit && free < 2f * unit && chosen != null && chosen[0] == cube && chosen[1] == cutter;
+		ids = key(pouch) + "," + key(material) + "," + key(excluded) + "," + key(belt) + "," + key(torch) + "," + key(cube) + "," + key(cutter);
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = worn && sorted && stored && split, worn, sorted, stored, free, unit, split, ids });
 	}
 	var inventory = body.GetAllItemsThorough();
+	if (mode == "split") {
+		var parts = ids.Split(',');
+		var chosen = tubes.GetItemsForRecipe();
+		if (chosen == null || key(chosen[0]) != parts[5] || key(chosen[1]) != parts[6]) return "{\"ok\":false,\"error\":\"tube-match-changed\"}";
+		var old = body.skills.INT;
+		try { body.skills.INT = tubes.INT; tubes.TryMake(); } finally { body.skills.INT = old; }
+		var products = body.GetAllItemsThorough().FindAll(i => i.id == "scraptube" && !inventory.Contains(i));
+		var pouch = body.GetWearableBySlotID("thighback");
+		var packed = products.Find(i => i.transform.parent == pouch.transform);
+		var loose = products.Find(i => body.HoldingItem(i));
+		var slot = -1;
+		for (var n = 0; n < body.slots.Length; n++) if (loose != null && body.GetItem(n) == loose) slot = n;
+		ids = key(packed) + "," + key(loose);
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = products.Count == 2 && packed != null && slot >= 0, ids, slot, tool = chosen[1].condition });
+	}
 	if (mode == "age") {
 		var torch = inventory.Find(i => key(i) == ids.Split(',')[4]);
 		if (torch == null) return "{\"ok\":false,\"error\":\"missing-torch\"}";
@@ -129,12 +161,14 @@
 	foreach (var id in ids.Split(',')) {
 		var row = kernel.FindItem(ulong.Parse(id));
 		var live = inventory.Find(i => key(i) == id);
+		var slot = -1;
+		for (var n = 0; live != null && n < body.slots.Length; n++) if (body.GetItem(n) == live) slot = n;
 		Container parent = null;
 		if (live != null) live.TryGetParentContainer(out parent);
 		rows.Add(new { id, type = row.HasValue ? row.Value.Identity.DefinitionId : "", kind = row.HasValue ? row.Value.Location.Kind.ToString() : "missing",
 			owner = row.HasValue ? row.Value.Location.Owner.Value.ToString() : "", parent = row.HasValue ? row.Value.Location.ParentItemId.ToString() : "0",
 			fill = row.HasValue ? row.Value.Data.Condition : 0f, swatch = row.HasValue ? row.Value.Data.ColorSwatch : 0,
-			local = live != null, actual = live == null ? "" : live.id, amount = live == null ? 0f : live.condition,
+			local = live != null, slot, recordedSlot = row.HasValue ? row.Value.Data.SlotIndex : -1, actual = live == null ? "" : live.id, amount = live == null ? 0f : live.condition,
 			bag = parent == null ? "0" : key(parent.GetComponent<Item>()), colour = live == null ? 0 : live.colorSwatch });
 	}
 	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, rows });

@@ -134,6 +134,7 @@ internal sealed class CharacterDataSync(
 
 	internal void BindToSession()
 	{
+		_session.MemberRemoved += OnMemberRemoved;
 		_characterData.CharacterDataReceived += OnCharacterDataReceived;
 		_characterData.HostCharacterDataReceived += OnHostCharacterDataReceived;
 		_characterData.LimbStateEventReceived += OnLimbStateEventReceived;
@@ -155,6 +156,7 @@ internal sealed class CharacterDataSync(
 
 	internal void Unbind()
 	{
+		_session.MemberRemoved -= OnMemberRemoved;
 		NativeProstheticFitReport.Offer = null;
 		NativeProstheticFitReport.Waiting = null;
 		NativeProstheticFitReport.CaptureBefore = null;
@@ -164,7 +166,34 @@ internal sealed class CharacterDataSync(
 		_characterData.PlayerVitalsReceived -= OnPlayerVitalsReceived;
 	}
 
-	private void OnPlayerVitalsReceived(PlayerVitalsMsg msg) => _vitals.Apply(msg, OwnerState, RestoreRunner.RestorePending);
+	private void OnMemberRemoved(ulong owner) => _factTable.ForgetOwner(owner);
+
+	private void OnPlayerVitalsReceived(PlayerVitalsMsg msg)
+	{
+		if (_healResetReports.CoversReset(msg.HealInstructionId))
+		{
+			_vitals.Apply(msg, OwnerState, RestoreRunner.RestorePending);
+		}
+	}
+
+	internal void ReportHealReset(Body body, ulong? instructionId)
+	{
+		var health = CaptureHealth(body);
+		var limbs = CaptureLimbs(body);
+		if (instructionId is { } id)
+		{
+			_healResetReports.Report(new HealResetAppliedMsg { InstructionId = id, Health = health, Limbs = [.. limbs] });
+		}
+		else if (_session.Role == SessionRole.Host)
+		{
+			_characterData.SendLimbStateEvent(new LimbStateEventMsg
+			{
+				OwnerSteamId = _session.LocalSteamId,
+				Health = health,
+				Limbs = [.. limbs],
+			});
+		}
+	}
 
 	/// <summary>A limb-latch event arrived (report or relay) — update the owner's fact-table entry and re-render its clone (the dedicated event is the trigger; the 1 Hz snapshot is the fallback).</summary>
 	private void OnLimbStateEventReceived(ulong sender, LimbStateEventMsg msg)

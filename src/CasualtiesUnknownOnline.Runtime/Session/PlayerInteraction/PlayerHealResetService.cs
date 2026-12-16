@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
@@ -62,7 +63,7 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 	/// answer that has not arrived within the bound; the event normally arrives in the same command's
 	/// round trip, and no latency value is ever an input to whether a result is accepted.
 	/// </summary>
-	private const int InstructionTimeoutMs = 30_000;
+	internal const int InstructionTimeoutMs = 30_000;
 
 	private readonly ISessionControl _session;
 	private readonly PacketSender _sender;
@@ -103,6 +104,7 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 		_applier = new BodyVerbApplier(sender, _access, localReset, localKill, _answers, log);
 		_log = log;
 		session.SessionEnded += ResetSessionState;
+		session.MemberRemoved += ForgetInstruction;
 	}
 
 	private readonly record struct PendingReset(ulong InstructionId, long IssuedMs);
@@ -250,6 +252,20 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 		}
 
 		_pending.Remove(sender);
+		if (_session.TryGetMember(sender, out var member))
+		{
+			member.HealInstructionId = msg.InstructionId;
+		}
+
+		// Only the validated result belongs on the ordinary reliable presentation path.
+		var body = new LimbStateEventMsg
+		{
+			OwnerSteamId = sender,
+			Health = msg.Health!.Copy(),
+			Limbs = [.. msg.Limbs.Select(CharacterDataClone.Limb)],
+		};
+		_session.BroadcastExcept(sender, NetMsg.LimbStateEvent, body);
+		_characters.FireLimbStateEventReceived(sender, body);
 
 		_log.LogInformation("[HealReset] {Sender} applied the reset for instruction {InstructionId}.",
 			sender, msg.InstructionId);
@@ -329,9 +345,13 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 			applied &= instructed.Ok;
 			parts.Add(instructed.Line);
 			keyedParts.AddRange(instructed.Parts);
-			if (instructed.Ok)
+			if (instructed.Ok && operation == BodyOperation.Heal)
 			{
 				_pending[target] = new PendingReset(instructionId, nowMs);
+			}
+			else if (instructed.Ok)
+			{
+				ForgetInstruction(target);
 			}
 		}
 
@@ -384,7 +404,13 @@ internal sealed class PlayerHealResetService : IHealResetControl, ISessionReset,
 		}
 	}
 
-	public void Dispose() => _session.SessionEnded -= ResetSessionState;
+	private void ForgetInstruction(ulong owner) => _pending.Remove(owner);
+
+	public void Dispose()
+	{
+		_session.MemberRemoved -= ForgetInstruction;
+		_session.SessionEnded -= ResetSessionState;
+	}
 
 	/// <summary>
 	/// Deduplicate a request's target list, drop the zero id, and preserve the caller's order: a

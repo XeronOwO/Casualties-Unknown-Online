@@ -236,13 +236,38 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 		{
 			var role = url == host ? "host" : "member";
 			context.Read(role + " before inventory close", await ProbeAsync(url, "read", items, token).ConfigureAwait(false));
-			context.Read(role + " input before inventory close", await InputStateAsync(url, token).ConfigureAwait(false));
+			var consoleBefore = await InputStateAsync(url, token).ConfigureAwait(false);
+			context.Read(role + " console before inventory close", consoleBefore);
+			if (True(consoleBefore, "console"))
+			{
+				var consoleDown = await RecipeAsync(url, "stage-bind", token, ("bind", "console"), ("action", "down")).ConfigureAwait(false);
+				context.Read(role + " staged console close", consoleDown);
+				Require(True(consoleDown, "ok") && True(consoleDown, "answered"), "could not stage the native console bind");
+				try
+				{
+					var consoleClosed = await AwaitAsync(() => InputStateAsync(url, token),
+						reading => IsBoolean(reading, "console", false), "the native console bind did not close the console", token).ConfigureAwait(false);
+					context.Read(role + " console closed by native bind", consoleClosed);
+				}
+				finally
+				{
+					using var release = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+					await StageBindAsync(url, "console", "up", release.Token).ConfigureAwait(false);
+				}
+			}
+
+			var inputBefore = await InputStateAsync(url, token).ConfigureAwait(false);
+			context.Read(role + " input before inventory close", inputBefore);
+			var keyDownAnswersBefore = Property(inputBefore, "keyDownAnswers").GetInt32();
 			try
 			{
 				var staged = await RecipeAsync(url, "stage-bind", token, ("bind", "toggleinventory"), ("action", "down")).ConfigureAwait(false);
 				context.Read(role + " staged inventory bind", staged);
 				Require(True(staged, "ok") && True(staged, "answered"), "could not stage toggleinventory down");
-				context.Read(role + " input after inventory bind", await InputStateAsync(url, token).ConfigureAwait(false));
+				var inputAfter = await InputStateAsync(url, token).ConfigureAwait(false);
+				context.Read(role + " input after inventory bind", inputAfter);
+				Require(Property(inputAfter, "keyDownAnswers").GetInt32() > keyDownAnswersBefore,
+					"toggleinventory did not reach PlayerCamera.HandleInput");
 				context.Read(role + " native close",
 					await AwaitAsync(() => ProbeAsync(url, "read", items, token), Closed, "the inventory bind did not close the remote panel", token).ConfigureAwait(false));
 			}

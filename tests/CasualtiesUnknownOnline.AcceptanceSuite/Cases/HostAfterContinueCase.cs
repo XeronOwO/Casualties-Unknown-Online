@@ -75,6 +75,10 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		Require(Text(inWorld, "role") == "None", "the host's own session opened with the continue, so the row would not test the natural order");
 		var runBefore = ReadInt(inWorld, "runId");
 		Require(runBefore != 0, "the restored world reports no run id: " + Raw(inWorld));
+		var soloBody = await context.RecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
+		context.Read("host body after solo continue", soloBody);
+		var soloMarker = await context.RecipeAsync("body-marker", cancellationToken, ("label", "HostContinue"), ("swatch", "5")).ConfigureAwait(false);
+		context.Read("host marker after solo continue", soloMarker);
 		var restored = await context.RecipeAsync("block-read-at", cancellationToken, ("x", x), ("y", y)).ConfigureAwait(false);
 		context.Read("solo restored crack", restored);
 		Require(ReadInt(restored, "block") == 1 && ReadInt(restored, "damage") == 30, "lost material or crack: " + Raw(restored));
@@ -97,6 +101,8 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		Require(Text(hostHosting, "role") == "Host", "ip.create_host did not open a session over the running world: " + Raw(hostHosting));
 		Require(IsTrue(hostHosting, "inWorld"), "opening the session moved the host out of its world: " + Raw(hostHosting));
 		Require(ReadInt(hostHosting, "runId") == runBefore, "opening the session replaced the running world: run " + ReadInt(hostHosting, "runId").ToString(CultureInfo.InvariantCulture) + " instead of " + runBefore.ToString(CultureInfo.InvariantCulture));
+		var hostingMarker = await context.RecipeAsync("body-marker", cancellationToken, ("label", "HostContinue"), ("swatch", "5")).ConfigureAwait(false);
+		context.Read("host marker after opening session", hostingMarker);
 
 		// The member joins the running world. The host's own log is the readable side here: the
 		// member's log path resolves inside its sandbox, so a suite-side read of that path opens a
@@ -130,6 +136,10 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		Require(IsTrue(member, "inWorld"), "the member joined the session but never entered the host's world: " + Raw(member));
 		Require(ReadInt(member, "runId") == runBefore, "the member entered run " + ReadInt(member, "runId").ToString(CultureInfo.InvariantCulture) + " instead of the host's running run " + runBefore.ToString(CultureInfo.InvariantCulture));
 		Require(!IsTrue(member, "gateWaiting"), "the member is still held at the start gate: " + Raw(member));
+		var joinedBody = await context.RecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
+		context.Read("host body after member entered", joinedBody);
+		var joinedMarker = await context.RecipeAsync("body-marker", cancellationToken, ("label", "HostContinue"), ("swatch", "5")).ConfigureAwait(false);
+		context.Read("host marker after member entered", joinedMarker);
 
 		// The instruction that seats the member is sent through three of the product's own paths, and only two of
 		// them log a line: the broadcast that announces a run to everyone waiting ("World join sent to N member(s)")
@@ -169,6 +179,8 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		context.Notes.Add("roster after the join: " + string.Join(", ", roster));
 		Require(roster.Length > 0, "the host's roster does not name the member it just accepted");
 		await context.WaitForCustodyAsync(cancellationToken).ConfigureAwait(false);
+		var settledBody = await context.RecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
+		context.Read("host body after custody wait", settledBody);
 		var after = await context.RecipeAsync("body-marker", cancellationToken, ("label", "HostContinue"), ("swatch", "5")).ConfigureAwait(false);
 		context.Read("host marker after the first handshake", after);
 		Require(Text(after, "count") == "1" && Text(after, "instanceId") == Text(before, "instanceId"), "host marker changed: " + Raw(after));

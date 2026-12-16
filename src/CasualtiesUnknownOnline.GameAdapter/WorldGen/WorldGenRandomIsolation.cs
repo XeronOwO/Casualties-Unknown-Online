@@ -166,7 +166,7 @@ internal static class WorldGenRandomIsolation
 					{
 						yield return null;
 					}
-					if (status == LayerModifierDecision.Status.Aborted)
+					if (status is LayerModifierDecision.Status.Cancelled or LayerModifierDecision.Status.Aborted)
 					{
 						if (PlayerCamera.main != null)
 						{

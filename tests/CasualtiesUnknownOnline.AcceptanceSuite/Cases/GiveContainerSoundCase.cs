@@ -44,7 +44,8 @@ internal sealed class GiveContainerSoundCase : AcceptanceCase
 		var containerId = Text(bagItem, "instanceId");
 		Require(Boolean(bagItem, "onBody") && containerId.Length > 0 && containerId != "0",
 			"the member's trash bag was not registered: " + Raw(bagItem));
-		context.Note(await context.Session.BringTheMemberBesideTheHostAsync("the container give", cancellationToken).ConfigureAwait(false));
+		context.Note(await context.Session.BringTheMemberBesideTheHostAsync("the container give", cancellationToken,
+			allowCloseWithoutSight: false).ConfigureAwait(false));
 
 		// Both recorders are armed before the gesture: the clip belongs to the move itself, and the
 		// native rule plays it on the client whose container the item leaves or enters.

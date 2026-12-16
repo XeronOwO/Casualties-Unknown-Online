@@ -48,12 +48,15 @@ public static class AcceptanceLockpickPainGuard
 
 	static IEnumerator Watch(MinigameBase game, LockpingMinigame pick, MethodInfo move, MethodInfo press, int id)
 	{
-		var end = Time.realtimeSinceStartup + 12f;
+		var end = Time.realtimeSinceStartup + 45f;
+		var stalled = Time.realtimeSinceStartup + 12f;
 		var angle = pick.correctAngle * Mathf.Deg2Rad;
 		var goal = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * 220f;
 		try {
-			while (id == attempt && game != null && game.body != null && Time.realtimeSinceStartup < end) {
+			while (id == attempt && game != null && game.body != null && Time.realtimeSinceStartup < end && Time.realtimeSinceStartup < stalled) {
 				Pain = game.body.averagePain;
+				// The native turn uses scaled game time. A slow but advancing turn is still live.
+				if (pick.lockProgress > Progress) { stalled = Time.realtimeSinceStartup + 12f; }
 				Progress = pick.lockProgress;
 				Health = pick.toDestroy == null ? 0f : pick.toDestroy.health;
 				if (game.currentMinigame != pick) { Trace = "closed"; yield break; }
@@ -66,6 +69,7 @@ public static class AcceptanceLockpickPainGuard
 						&& game.handVelocity.sqrMagnitude < 0.05f && !game.handStoppedClicking) {
 						press.Invoke(null, new object[] { attack });
 						Trace = "holding";
+						stalled = Time.realtimeSinceStartup + 12f;
 					}
 				}
 				yield return null;

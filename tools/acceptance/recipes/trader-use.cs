@@ -12,6 +12,7 @@
 ((System.Func<string>)(() => {
 	var inv = System.Globalization.CultureInfo.InvariantCulture;
 	var mode = {{s:mode}};
+	var alternate = mode == "place-alt";
 	if (mode == "census") {
 		var count = UnityEngine.Object.FindObjectsOfType<TraderScript>(true).Length;
 		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, count });
@@ -35,25 +36,51 @@
 	var from = (UnityEngine.Vector2)body.transform.position;
 	var foot = UnityEngine.Physics2D.Linecast(from, origin, ground);
 	var clear = !foot || UnityEngine.Physics2D.OverlapPoint(origin, ground) != null;
-	if (mode == "place") {
-		if (best < 6f && clear) {
+	if (mode == "place" || alternate) {
+		if (!alternate && best < 6f && clear) {
 			return "{\"ok\":true,\"distance\":" + best.ToString(inv) + ",\"moved\":false}";
 		}
-		// Fixture only: find a walkable spot in the native interaction radius.
-		// Do not move the trader or bypass the pickup checks.
-		var choices = new[] { -2f, 2f, -3.5f, 3.5f, -1f, 1f };
-		for (var i = 0; i < choices.Length; i++) {
-			var above = origin + new UnityEngine.Vector2(choices[i], 2f);
-			var seat = UnityEngine.Physics2D.Raycast(above, UnityEngine.Vector2.down, 5f, ground);
-			if (!seat) { continue; }
-			var position = seat.point + UnityEngine.Vector2.up * 1.2f;
-			if (UnityEngine.Vector2.Distance(position, origin) >= 5f
-				|| UnityEngine.Physics2D.OverlapCircle(position, 0.35f, ground) != null
-				|| (UnityEngine.Physics2D.Linecast(position, origin, ground) && UnityEngine.Physics2D.OverlapPoint(origin, ground) == null)) { continue; }
-			body.transform.position = new UnityEngine.Vector3(position.x, position.y, body.transform.position.z);
+		// The generated trader can be far from the spawn point. Search each usable trader's nearby ground,
+		// then stage only the acceptance player's body; all trade actions remain native.
+		var offsets = alternate
+			? new[] { -3.5f, -2.5f, -1.5f, 1.5f, 2.5f, 3.5f, 4.5f, -4.5f }
+			: new[] { -4.5f, -3.5f, -2.5f, -1.5f, 1.5f, 2.5f, 3.5f, 4.5f };
+		var heights = new[] { 2f, 4f, 6f, 8f, 10f, 12f };
+		TraderScript reachable = null;
+		var reachableFromBody = float.MaxValue;
+		var reachablePosition = UnityEngine.Vector2.zero;
+		for (var i = 0; i < all.Length; i++) {
+			var candidate = all[i] as TraderScript;
+			if (candidate == null || candidate.hostile || candidate.items == null || candidate.items.Count == 0) { continue; }
+			var build = candidate.GetComponent<BuildingEntity>();
+			if (build == null || build.health <= 200f) { continue; }
+			var candidateOrigin = (UnityEngine.Vector2)candidate.transform.position;
+			var candidateFromBody = UnityEngine.Vector2.Distance(candidateOrigin, from);
+			if (candidateFromBody >= reachableFromBody) { continue; }
+			for (var j = 0; j < offsets.Length; j++) {
+				for (var k = 0; k < heights.Length; k++) {
+					var above = candidateOrigin + new UnityEngine.Vector2(offsets[j], heights[k]);
+					var seat = UnityEngine.Physics2D.Raycast(above, UnityEngine.Vector2.down, 24f, ground);
+					if (!seat) { continue; }
+					var position = seat.point + UnityEngine.Vector2.up * 1.2f;
+					if (UnityEngine.Vector2.Distance(position, candidateOrigin) >= 5f
+						|| UnityEngine.Physics2D.OverlapCircle(position, 0.35f, ground) != null
+						|| (UnityEngine.Physics2D.Linecast(position, candidateOrigin, ground) && UnityEngine.Physics2D.OverlapPoint(candidateOrigin, ground) == null)) { continue; }
+					reachable = candidate;
+					reachableFromBody = candidateFromBody;
+					reachablePosition = position;
+					break;
+				}
+				if (reachable == candidate) { break; }
+			}
+		}
+		if (reachable != null) {
+			nearest = reachable;
+			origin = (UnityEngine.Vector2)nearest.transform.position;
+			body.transform.position = new UnityEngine.Vector3(reachablePosition.x, reachablePosition.y, body.transform.position.z);
 			UnityEngine.Physics2D.SyncTransforms();
-			return "{\"ok\":true,\"x\":" + position.x.ToString(inv) + ",\"y\":" + position.y.ToString(inv)
-				+ ",\"distance\":" + UnityEngine.Vector2.Distance(position, origin).ToString(inv) + "}";
+			return "{\"ok\":true,\"x\":" + reachablePosition.x.ToString(inv) + ",\"y\":" + reachablePosition.y.ToString(inv)
+				+ ",\"distance\":" + UnityEngine.Vector2.Distance(reachablePosition, origin).ToString(inv) + ",\"moved\":true}";
 		}
 		return "{\"ok\":false,\"error\":\"no-clear-standing-point\",\"distance\":" + best.ToString(inv) + "}";
 	}

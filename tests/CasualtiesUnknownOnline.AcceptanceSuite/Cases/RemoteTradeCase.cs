@@ -18,7 +18,11 @@ internal sealed class RemoteTradeCase : AcceptanceCase
 		var host = context.Session.HostUrl;
 		var guest = context.Session.MemberUrl;
 		await using var fixture = new RemoteInventoryFixture(context);
-		await fixture.ReadAsync(host, "trader-use", token, ("mode", "place"));
+		var hostPlaced = await fixture.ReadAsync(host, "trader-use", token, ("mode", "place"));
+		Require(Yes(hostPlaced, "ok") && Number(hostPlaced, "distance") < 6, "host could not reach a native trader: " + hostPlaced);
+		var guestMode = Yes(hostPlaced, "moved") ? "place-alt" : "place";
+		var guestPlaced = await fixture.ReadAsync(guest, "trader-use", token, ("mode", guestMode));
+		Require(Yes(guestPlaced, "ok") && Number(guestPlaced, "distance") < 6, "guest could not reach a native trader: " + guestPlaced);
 		await fixture.PrepareAsync(Name, token);
 		var worn = new Dictionary<string, string>();
 		foreach (var url in new[] { host, guest })

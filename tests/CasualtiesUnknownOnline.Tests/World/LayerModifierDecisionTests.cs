@@ -85,6 +85,21 @@ public class LayerModifierDecisionTests
 	}
 
 	[Fact]
+	public void GuestDisconnect_CancelsItsGenerationBarrierWithoutTreatingTheExitAsAnOnlineFailure()
+	{
+		using var w = ItemSimWorld.Create();
+		var world = World(w.Host);
+		world.PublishWorldParams(Start());
+		w.Driver.Tick(50);
+		var decision = World(w.G1).Decisions.BeginGeneration();
+		Assert.Equal(Status.Waiting, decision.Poll());
+
+		w.G1.Session.EndSession();
+
+		Assert.Equal(Status.Cancelled, decision.Poll());
+	}
+
+	[Fact]
 	public void Scanner_RequiresTheActualItemAndCommitsOnceAcrossBothMembers()
 	{
 		using var w = ItemSimWorld.Create();

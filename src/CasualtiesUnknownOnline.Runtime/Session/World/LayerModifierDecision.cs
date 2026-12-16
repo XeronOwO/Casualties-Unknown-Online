@@ -11,11 +11,15 @@ internal sealed class LayerModifierDecision(RunDecisionService decisions, bool g
 	private long? _waitStart;
 	private bool _requested;
 
-	internal enum Status { Ready, Waiting, Aborted }
+	internal enum Status { Ready, Waiting, Cancelled, Aborted }
 	internal LayerModifierDraw? Recorded { get; private set; }
 
 	internal Status Poll()
 	{
+		if (guest && !decisions.SessionActive)
+		{
+			return Status.Cancelled;
+		}
 		if (_generation is null || _generation != decisions.Generation || decisions.Run is not { } run)
 		{
 			return Status.Aborted;

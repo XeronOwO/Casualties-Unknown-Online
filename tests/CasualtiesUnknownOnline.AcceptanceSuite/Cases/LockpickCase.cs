@@ -89,7 +89,7 @@ internal sealed class LockpickCase : AcceptanceCase
 			var turn = await RunAsync("lockpick-pain-guard", cancellationToken, ("mode", "start")).ConfigureAwait(false);
 			var watch = Stopwatch.StartNew();
 			using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(150));
-			while (turn.GetProperty("running").GetBoolean() && watch.Elapsed < TimeSpan.FromSeconds(15)
+			while (turn.GetProperty("running").GetBoolean() && watch.Elapsed < TimeSpan.FromSeconds(50)
 				&& await tick.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false))
 			{
 				turn = await RunAsync("lockpick-pain-guard", cancellationToken, ("mode", "read")).ConfigureAwait(false);

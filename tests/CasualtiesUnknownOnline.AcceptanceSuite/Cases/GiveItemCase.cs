@@ -114,7 +114,8 @@ internal sealed class GiveItemCase : AcceptanceCase
 
 	private static async Task<string> GiveAsync(CaseContext context, int slot, string type, string occupant, CancellationToken cancellationToken)
 	{
-		context.Note(await context.Session.BringTheMemberBesideTheHostAsync("the give of " + type, cancellationToken).ConfigureAwait(false));
+		context.Note(await context.Session.BringTheMemberBesideTheHostAsync("the give of " + type, cancellationToken,
+			allowCloseWithoutSight: false).ConfigureAwait(false));
 		var mark = AcceptanceLog.Mark(context.HostLogPath);
 		var dropped = await context.RecipeAsync("item-drop", cancellationToken, ("type", type), ("height", "1")).ConfigureAwait(false);
 		Require(Boolean(dropped, "created"), "the ground item was not created: " + Raw(dropped));

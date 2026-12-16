@@ -28,6 +28,7 @@ public sealed class RunDecisionService
 
 	internal WorldReportGeneration? Generation => _generation.Current;
 	internal RunState? Run => _kernel.QueryRun();
+	internal bool SessionActive => _session.SessionActive;
 	internal LayerModifierDecision BeginGeneration() => new(this, _session.Role == SessionRole.Guest, _time);
 
 	internal LayerModifierDraw? CommitDraw(WorldReportGeneration generation, LayerModifierDraw draw)

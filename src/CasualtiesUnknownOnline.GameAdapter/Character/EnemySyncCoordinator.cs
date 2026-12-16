@@ -226,7 +226,7 @@ internal sealed class EnemySyncCoordinator
 		EnemyRosterBinder.DestroyCopy(entity);
 	}
 
-	/// <summary>Host side: the id of one captured enemy (the combat director resolves the EnemyAttack sender id).</summary>
+	/// <summary>The id assigned by the host, shared by its simulation and the bound guest copy.</summary>
 	internal bool TryGetHostEnemyId(BuildingEntity entity, out NetworkEntityId id) =>
 		_bindings.TryGetId(entity, out id);
 
@@ -259,7 +259,7 @@ internal sealed class EnemySyncCoordinator
 		_log.LogInformation("[Enemy] guest dropped its enemy bindings: the host reset the roster for a new layer.");
 	}
 
-	private BuildingEntity? FindEntityById(NetworkEntityId id) => _bindings.Find(id);
+	internal BuildingEntity? FindEntityById(NetworkEntityId id) => _bindings.Find(id);
 
 	/// <summary>
 	/// The game's settled-world verdict — one expression for the capture gate, the

@@ -1,6 +1,6 @@
 // eval declaration: jumppad-object
 // declares: AcceptancePadContact
-// serves: jumppad-object
+// serves: jumppad-object, jumppad-contact
 using System;
 using System.Text.Json;
 using CasualtiesUnknownOnline.GameAdapter.Items;
@@ -14,15 +14,30 @@ public static class AcceptancePadContact
 	static Harmony hooks;
 	static JumpPadScript pad;
 	static Item item;
-	static int launched, shakes, collisions;
+	static int launched, shakes, callbacks, readyContacts, impulses, limbLaunches;
+	static float minLaunchVelocity;
 	static Type recorder = Type.GetType("CasualtiesUnknownOnline.Acceptance.SoundPlayRecorder, CasualtiesUnknownOnline.Acceptance", true);
 
 	public static void Shake(float amount) { if (amount == 70f) shakes++; }
 	public static void Trigger(EntityEventKind kind, Vector2 position) {
 		if (kind == EntityEventKind.JumpPadLaunched && pad != null && Vector2.Distance(position, pad.transform.position) < 0.01f) launched++;
 	}
-	public static void Collision(JumpPadScript __instance, Collision2D collision, bool __runOriginal) {
-		if (__runOriginal && __instance == pad && collision.gameObject.GetComponent<Item>() != null) collisions++;
+	public static void BeforeCollision(JumpPadScript __instance, Collision2D collision, float ___cooldown, out bool __state) {
+		__state = __instance == pad && !__instance.disabled && ___cooldown <= 0f && collision.rigidbody && !collision.rigidbody.isKinematic;
+	}
+	public static void Collision(JumpPadScript __instance, Collision2D collision, bool __runOriginal, bool __state, float ___cooldown) {
+		if (!__runOriginal || __instance != pad) return;
+		if (collision.gameObject.GetComponent<Item>() != null) {
+			callbacks++;
+			if (__state) readyContacts++;
+			if (__state && ___cooldown > 0f) impulses++;
+		}
+		var limb = collision.gameObject.GetComponent<Limb>();
+		if (!__state || ___cooldown <= 0f || limb == null) return;
+		// Read the native impulse before another physics step can put the body into the ceiling.
+		limbLaunches++;
+		minLaunchVelocity = float.MaxValue;
+		foreach (var part in limb.body.limbs) minLaunchVelocity = Mathf.Min(minLaunchVelocity, part.rb.velocity.y);
 	}
 	public static string Run(string mode, string key, string id) {
 		if (mode == "stop") {
@@ -38,11 +53,13 @@ public static class AcceptancePadContact
 				if (key == stamp.Id + "/" + stamp.CreatorSteamId + "/" + stamp.CreationSequence) pad = stamp.GetComponent<JumpPadScript>();
 			}
 			if (pad == null) return "{\"ok\":false,\"error\":\"no-pad\"}";
-			launched = shakes = collisions = 0;
+			launched = shakes = callbacks = readyContacts = impulses = limbLaunches = 0;
+			minLaunchVelocity = 0f;
 			hooks = new Harmony("cuo.acceptance.pad-object");
 			var type = typeof(AcceptancePadContact);
 			hooks.Patch(AccessTools.Method(typeof(Shaker), "Shake"), prefix: new HarmonyMethod(type.GetMethod("Shake")));
-			hooks.Patch(AccessTools.Method(typeof(JumpPadScript), "OnCollisionEnter2D"), postfix: new HarmonyMethod(type.GetMethod("Collision")));
+			hooks.Patch(AccessTools.Method(typeof(JumpPadScript), "OnCollisionEnter2D"),
+				prefix: new HarmonyMethod(type.GetMethod("BeforeCollision")), postfix: new HarmonyMethod(type.GetMethod("Collision")));
 			var sync = typeof(RuntimeEntityCreation).Assembly.GetType("CasualtiesUnknownOnline.GameAdapter.World.EntityEventSync", true);
 			hooks.Patch(AccessTools.Method(sync, "OnTrapTriggered"), prefix: new HarmonyMethod(type.GetMethod("Trigger")));
 			AccessTools.Method(recorder, "Start").Invoke(null, null);
@@ -64,7 +81,7 @@ public static class AcceptancePadContact
 		var tag = item == null ? null : item.GetComponent<ItemInstanceId>();
 		var cooldown = (float)AccessTools.Field(typeof(JumpPadScript), "cooldown").GetValue(pad);
 		var plays = (int)AccessTools.Method(recorder, "CountAt").Invoke(null, new object[] { "jumppad", (Vector2)pad.transform.position });
-		return JsonSerializer.Serialize(new { ok = true, launched, shakes, collisions, plays, cooldown,
+		return JsonSerializer.Serialize(new { ok = true, launched, shakes, callbacks, readyContacts, impulses, limbLaunches, minLaunchVelocity, plays, cooldown,
 			identity = tag == null ? "" : tag.Id.ToString(), height = item == null ? 0f : item.transform.position.y - box.max.y });
 	}
 }

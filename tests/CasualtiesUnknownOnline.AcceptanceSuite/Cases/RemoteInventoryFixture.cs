@@ -32,11 +32,19 @@ internal sealed class RemoteInventoryFixture(CaseContext context) : IAsyncDispos
 		using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(15));
 		try
 		{
-			await Task.WhenAll(CloseAsync(Host), CloseAsync(Guest));
+			try
+			{
+				await Task.WhenAll(CloseAsync(Host), CloseAsync(Guest));
+			}
+			finally
+			{
+				using var restore = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+				await RuleAsync(_original, restore.Token);
+			}
 		}
-		finally
+		catch (OperationCanceledException timeout)
 		{
-			await RuleAsync(_original, cleanup.Token);
+			throw new DriverTimeoutException("The remote inventory fixture timed out closing the gesture or restoring the backpack rule.", timeout);
 		}
 
 		async Task CloseAsync(string url)

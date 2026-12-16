@@ -21,6 +21,11 @@ public sealed class BuildingEntityDamagedHandler(ILogger<BuildingEntityDamagedHa
 	protected override void Handle(ulong sender, BuildingEntityDamagedMsg msg, IWorldSessionHandlerContext ctx)
 	{
 		var host = ctx.Session.Role == SessionRole.Host;
+		var identified = msg.Target is not null || msg.EnemyId is not null;
+		if (msg.EnemyId is { } enemy && (enemy.Epoch == 0 || msg.Target is not null || msg.Contact != SawContact.None))
+		{
+			return;
+		}
 		if (msg.Contact != SawContact.None &&
 			(msg.Target?.PrefabId != "sawblade" || msg.PlayHitSound || msg.PlayHitFlash
 			|| (msg.Contact != SawContact.Body && (host || msg.Contact != SawContact.World))))
@@ -32,18 +37,18 @@ public sealed class BuildingEntityDamagedHandler(ILogger<BuildingEntityDamagedHa
 			|| !float.IsFinite(msg.Position.X) || !float.IsFinite(msg.Position.Y)
 			|| msg.Damage <= 0f || !float.IsFinite(msg.Damage)
 			|| (msg.Target is { } target && !KernelDomainWireMapper.FromWireEntityPosition(target).IsBuildingAddress())
-			|| (!host && msg.Target is not null && (msg.Health is not { } health || health < 0f || !float.IsFinite(health))))
+			|| (!host && identified && (msg.Health is not { } health || health < 0f || !float.IsFinite(health))))
 		{
 			return;
 		}
 
-		if (host || msg.Target is null)
+		if (host || !identified)
 		{
 			msg.Health = null;
 		}
 
 		ctx.World.FireBuildingEntityDamagedReceived(msg);
-		if (host && (msg.Target is null || msg.Health is not null))
+		if (host && (!identified || msg.Health is not null))
 		{
 			ctx.Session.BroadcastExcept(sender, NetMsg.BuildingEntityDamaged, msg);
 			if (msg.Contact == SawContact.Body)

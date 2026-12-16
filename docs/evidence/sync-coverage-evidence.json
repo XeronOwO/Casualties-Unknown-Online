@@ -6,7 +6,7 @@
 
   "note": "Collector evidence (cluster) + inline matrix-ref anchors (cluster=inline). Every ref is a full path plus the quoted source text; SyncCoverageGateTests verifies every quote is still present in the file it names. Line numbers are deliberately not recorded: they drift with every edit above them and would have to be re-pointed by hand.",
 
-  "count": 1152,
+  "count": 1153,
 
   "entries": [
 
@@ -6187,6 +6187,18 @@
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/WorldBuildingEntitySync.cs",
 
       "quote": "_world.SendBuildingEntityDamaged(new NetVector2(pos.x, pos.y), reportedDamage, playHitSound, playHitFlash, target, health, contact);"
+
+    },
+
+    {
+
+      "cluster": "world-entities",
+
+      "row": "E1",
+
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/World/WorldBuildingEntitySync.cs",
+
+      "quote": "var animal = enemies.FindEntityById(enemyId.ToNetworkEntityId());"
 
     },
 

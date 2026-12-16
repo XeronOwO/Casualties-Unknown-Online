@@ -337,3 +337,20 @@ baselines both before and after the loss. The restarted host retained 1,935 obje
 8 at (512, 1006), (513, 1006) and (510, 1006). The member returned in 17.2 s with one marked
 item `8981141277`. The case passed in 64.7 s with 3/1 warnings and zero errors. Both clients
 exited. The protected files, preferences and save inventory matched after all three runs.
+
+## December 16 shared build
+
+The `retail-audit-20261216-pair-*` runs below used retail `27388784` with acceptance artifact
+`0.1.0+c1aa71d39a6d09e526092aaaca898bb54e211776`. Each pair used a separate IP session and save
+root. A ran on the desktop and the licensed sandbox. B ran in two IP-only sandboxes where Steam
+initialization failed at launch. These startup messages precede the case windows.
+
+`av` completed all nine core cases and fourteen related cases in 369.4 s. `host-after-continue`
+took 57.9 s with 7/2 host/member warnings and zero errors. At (24, 1000) the fixture set material
+1 directly on an air cell and applied 30 damage. The saved `nativeBlockDamage` had `block: 1`
+and `damage: 30`, with no `block-state` for that cell. All 268 terrain rows were accepted. Three
+already matched the regenerated grid, so `WorldBlockStateTable` wrote 265. All 38 cracks applied.
+The host read 1 and 30 after solo Continue, placed material 2 at (25, 1000) and opened the world.
+The joining member read the same crack and the adjacent 2. One temporary missing carried object
+during restore cleared on the next comparison. Bandage `6446745911297` appeared once before the
+save and once after the first handshake. No unknown player reference appeared on either client.

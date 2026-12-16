@@ -29,6 +29,11 @@ internal static class BuildingEntityLookup
 
 	internal static EntityPosition? StableAddress(BuildingEntity entity)
 	{
+		if (entity.animal)
+		{
+			return null;
+		}
+
 		if (RuntimeEntityCreation.TryRead(entity, out var key) && key.CreationSequence != 0)
 		{
 			return key.ToPosition();
@@ -52,7 +57,8 @@ internal static class BuildingEntityLookup
 
 		if (address.CreationSequence != 0)
 		{
-			return RuntimeEntityCreation.Find(new RuntimeEntityKey(prefab, address.X, address.Y, address.CreatorId, address.CreationSequence));
+			var created = RuntimeEntityCreation.Find(new RuntimeEntityKey(prefab, address.X, address.Y, address.CreatorId, address.CreationSequence));
+			return created != null && !created.animal ? created : null; // Unity object — ==
 		}
 
 		if (address.Placement is not { } mount || !address.IsBuildingAddress())
@@ -63,7 +69,7 @@ internal static class BuildingEntityLookup
 		BuildingEntity? match = null;
 		foreach (var entity in Object.FindObjectsByType<BuildingEntity>(FindObjectsInactive.Include, FindObjectsSortMode.None))
 		{
-			if (entity.id != prefab || !GeneratedBuildingMount.HasStablePlacement(entity) || RuntimeEntityCreation.TryRead(entity, out _))
+			if (entity.animal || entity.id != prefab || !GeneratedBuildingMount.HasStablePlacement(entity) || RuntimeEntityCreation.TryRead(entity, out _))
 			{
 				continue;
 			}
@@ -86,7 +92,7 @@ internal static class BuildingEntityLookup
 	internal static BuildingEntity? At(float x, float y)
 	{
 		var point = new Vector2(x, y);
-		if (Physics2D.OverlapPoint(point) is { } hit && hit.GetComponent<BuildingEntity>() is { } onThePoint)
+		if (Physics2D.OverlapPoint(point) is { } hit && hit.GetComponent<BuildingEntity>() is { animal: false } onThePoint)
 		{
 			return onThePoint;
 		}
@@ -95,6 +101,10 @@ internal static class BuildingEntityLookup
 		var best = Tolerance * Tolerance;
 		foreach (var candidate in Object.FindObjectsOfType<BuildingEntity>(true))
 		{
+			if (candidate.animal)
+			{
+				continue;
+			}
 			var offset = (Vector2)candidate.transform.position - point;
 			var distance = offset.sqrMagnitude;
 			if (distance <= best)
@@ -125,6 +135,10 @@ internal static class BuildingEntityLookup
 		var limit = radius * radius;
 		foreach (var candidate in Object.FindObjectsOfType<BuildingEntity>(true))
 		{
+			if (candidate.animal)
+			{
+				continue;
+			}
 			var offset = (Vector2)candidate.transform.position - point;
 			if (offset.sqrMagnitude <= limit)
 			{
@@ -148,6 +162,10 @@ internal static class BuildingEntityLookup
 		var best = float.MaxValue;
 		foreach (var candidate in Object.FindObjectsOfType<BuildingEntity>(true))
 		{
+			if (candidate.animal)
+			{
+				continue;
+			}
 			var offset = (Vector2)candidate.transform.position - point;
 			var distance = offset.sqrMagnitude;
 			if (distance < best)

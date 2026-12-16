@@ -23,22 +23,28 @@ internal sealed class SawbladeContactCase : AcceptanceCase
 			var y = site.GetProperty("y").ToString();
 			await Task.WhenAll(ProbeAsync(false, "arm", token, x, y), ProbeAsync(true, "arm", token, x, y));
 			await ProbeAsync(false, "stage", token);
-			var before = await ReadAsync("staged", p => p.All(r => Endurance(r) > 0 && Health(r) == 120f && r.GetProperty("bladeKey").GetString() != null));
-			foreach (var key in new[] { "bladeKey", "animalKey" })
+			var before = await ReadAsync("staged", p => p.All(r => Endurance(r) > 0 && Health(r) == 120f
+				&& r.GetProperty("bladeKey").GetString() != null && r.GetProperty("rosterId").GetString() != null));
+			foreach (var key in new[] { "bladeKey", "animalKey", "rosterId" })
 			{
 				Require(before[0].GetProperty(key).GetString() == before[1].GetProperty(key).GetString(), "different creations " + key);
 			}
 			var expected = Endurance(before[0]);
+			await ProbeAsync(true, "offset-hit", token);
+			var displaced = await ReadAsync("displaced target", p => p.All(r => Health(r) == 113f));
+			Require(displaced.All(r => Count(r, "decreases") == 1 && Endurance(r) == expected
+				&& r.GetProperty("rosterId").GetString() == before[0].GetProperty("rosterId").GetString()), "wrong target at the reported point");
 			await ProbeAsync(true, "hold", token);
 			var local = await ReadAsync("guest overlap", p => Count(p[1], "contacts") > 0 && Count(p[1], "stays") > 0);
-			Require(local.All(r => Count(r, "entries") + Count(r, "ticks") + Count(r, "decreases") + Count(r, "sounds") == 0 && Endurance(r) == expected), "guest ran world contact " + local[1]);
+			Require(local.All(r => Count(r, "entries") + Count(r, "ticks") + Count(r, "sounds") == 0
+				&& Count(r, "decreases") == 1 && Health(r) == 113f && Endurance(r) == expected), "guest ran world contact " + local[1]);
 			for (var hit = 1; hit <= 2; hit++)
 			{
 				expected = (expected - 5f) * 0.66f;
 				await ProbeAsync(false, "touch", token);
-				var after = await ReadAsync("host hit " + hit, p => p.All(r => Math.Abs(Endurance(r) - expected) < 0.01f && Health(r) == (hit == 1 ? 40f : -1f) && Count(r, "sounds") >= hit));
-				Require(Count(after[0], "entries") == hit && Count(after[0], "decreases") == hit && Count(after[0], "deaths") == hit - 1, "host damage " + after[0]);
-				Require(Count(after[1], "entries") == 0 && Count(after[1], "ticks") == 0 && Count(after[1], "decreases") <= hit && Count(after[1], "deaths") <= hit - 1, "guest damage " + after[1]);
+				var after = await ReadAsync("host hit " + hit, p => p.All(r => Math.Abs(Endurance(r) - expected) < 0.01f && Health(r) == (hit == 1 ? 33f : -1f) && Count(r, "sounds") >= hit));
+				Require(Count(after[0], "entries") == hit && Count(after[0], "decreases") == hit + 1 && Count(after[0], "deaths") == hit - 1, "host damage " + after[0]);
+				Require(Count(after[1], "entries") == 0 && Count(after[1], "ticks") == 0 && Count(after[1], "decreases") <= hit + 1 && Count(after[1], "deaths") <= hit - 1, "guest damage " + after[1]);
 				Require(after.All(r => Count(r, "sounds") == hit), "duplicate sound");
 			}
 			await GroundCensus.CheckPairAsync(context, "wildlife drops", token);

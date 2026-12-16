@@ -165,11 +165,17 @@ null, when nothing was recorded: the decoder tells "the cut recorded no layer ti
 recorded one" by the property's presence, and the restore then keeps the game's own timer and names
 the gap.
 
-`world-blocks.json` is the in-layer block diff, and its rows carry `kind` (`block-state` |
-`native-block-damage`) with the row's wire payload: `blockState` is `{x, y, block}` — a block whose
-id differs from the generated baseline, mined, destroyed, built or reverted — and
-`nativeBlockDamage` is `{x, y, damage}` — the accumulated damage of a block that has NOT broken yet.
-The cell is the identity of every fact, so no offset or instance id is stored.
+`world-blocks.json` holds two independent facts per cell, keyed by `kind`, `x` and `y`.
+
+| Kind | Payload | Meaning |
+|---|---|---|
+| `block-state` | `blockState {x, y, block, supportLossSettled}` | Material after a write, including air. `WorldFactRestore` marks restored cells settled so a later guest cannot repeat the loss of building support. |
+| `native-block-damage` | `nativeBlockDamage {x, y, damage, block}` | Material and accumulated damage on a surviving block. The material must be positive. The game can retain an entry with zero damage. |
+
+A cracked cell can have no `block-state` row. The adapter reads its material from the live grid
+when saving and restores that material silently if regeneration produced a different block.
+The decoder skips a damaged-cell row with missing fields, air or negative damage.
+
 `world-transients.json` carries the transient set the cut captured, keyed by `kind`: `keypad`
 carries `{position, code}` and `geyser` carries `{position, liquidType}` — both DECIDED values that
 must be carried and never re-rolled — and `radiation-line` carries `{active, timeGone}`. The
@@ -198,21 +204,10 @@ a killed enemy never comes back). A `layer-end` restore therefore also runs the 
 resets; the mechanism and its red/green pair for the live path are in
 `docs/backlog/done/save-mid-run-consistent-cut.md`, and decision 174 records the rule.
 
-The game's own `WorldGeneration.world.blockDamages` list is the ONLY partial-damage table there is:
-CUO keeps no registry beside it, and the partial block damage has no Runtime half in the fact port
-either. Its rows carry their own kind — `native-block-damage` — because only the Game Adapter can
-read and write that list, and the bound it obeys is the game's own: 128 entries with the game's own
-oldest-first eviction (`WorldGeneration.cs:732-737`). The late-joiner snapshot is read from the same
-list at send time, so a member's set fits its own identically-bounded list by construction — the two
-bounded sets that used to disagree about which cells they held are gone, because there is only one
-set. Reading the native tables is all-or-nothing and can FAIL: they exist only while a generated
-world object does, so a reader that met no world reports that instead of an empty list, and the cut
-is REFUSED rather than writing a snapshot whose damage table would read back as "no cracks"
-(`NativeWorldFactCapture`). A build that predates this writes a `block-damage` kind for the CUO
-registry that no longer exists: the reader treats it as an unknown kind and SKIPS it by name (§6),
-while the same archive's `native-block-damage` rows still restore. An older archive therefore
-degrades in a named way rather than being refused, which is why the manifest `schemaVersion` did not
-move.
+The Game Adapter reads the same `WorldGeneration.world.blockDamages` list for saves and late
+joins. The game evicts the oldest row at 128 entries (`WorldGeneration.cs:732-737`). If the world
+object is unavailable, `NativeWorldFactCapture` reports a failed read and the save stops. An
+empty list is valid only when the adapter actually read the world.
 
 `characters/<playerKey>.json` holds one player character per file (an entry array of one), in the
 native `SaveInfo` shape plus CUO extensions. The optional `clientIdentityDigest` contains a
@@ -517,7 +512,7 @@ the scene loads, so the kernel checkpoint and the Runtime-owned world-fact table
 click, the game regenerates the saved layer from the restored run baseline, and the in-layer facts
 are then written onto that fresh copy. The seams are fixed and different on purpose:
 
-- **Runtime world facts** (the block diff, CUO's partial damage, the radiation line) are in the
+- **Runtime world facts** (the block diff and the radiation line) are in the
   Runtime tables at the click — a level-end cut carries none of them, so a layer-end restore leaves
   the normal layer lifecycle alone. A cut that DID carry one marks a **pending live-world replay**;
   the adapter's world-entry hook (the host's first frame after the generation completed, the same

@@ -5,6 +5,7 @@ using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.World;
+using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using HarmonyLib;
 using Microsoft.Extensions.Logging;
@@ -23,6 +24,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 internal sealed class WorldBuildingEntitySync(
 	ISessionControl session,
 	IWorldControl world,
+	EnemySyncCoordinator enemies,
 	ItemIdAllocator itemIds,
 	ItemApplication itemApplication,
 	OperationTrace trace,
@@ -55,6 +57,18 @@ internal sealed class WorldBuildingEntitySync(
 		}
 
 		var pos = entity.transform.position;
+		if (entity.animal)
+		{
+			// Health belongs to the roster even when the native object also has a creation stamp.
+			TrapBuildingHealthScope.CollectDrops(entity);
+			if (enemies.TryGetHostEnemyId(entity, out var id))
+			{
+				_world.SendBuildingEntityDamaged(new NetVector2(pos.x, pos.y), damage, playHitSound, playHitFlash,
+					health: ClosedHealth(entity), enemyId: id);
+			}
+			return;
+		}
+
 		var target = BuildingEntityLookup.StableAddress(entity);
 		var health = target is null ? entity.health : ClosedHealth(entity);
 		var reportedDamage = target is null ? damage : damage * HealthScale(entity);
@@ -84,7 +98,31 @@ internal sealed class WorldBuildingEntitySync(
 		var pos = message.Position.ToNetVector2();
 		var target = message.Target is { } wire ? KernelDomainWireMapper.FromWireEntityPosition(wire) : (EntityPosition?)null;
 		using var scope = CallContext.Enter(CallContext.Origin.RemoteApply);
+		if (message.EnemyId is { } enemyId)
+		{
+			var animal = enemies.FindEntityById(enemyId.ToNetworkEntityId());
+			if (animal == null || !animal.animal || animal.health < 0.5f) // Unity object — ==
+			{
+				return;
+			}
+			if (_session.Role == SessionRole.Host)
+			{
+				SetRemoteHealth(animal, animal.health - message.Damage, replayAnimalDeath: true);
+				message.Health = ClosedHealth(animal);
+			}
+			else if (message.Health == 0f)
+			{
+				// The state stream owns live health. A lethal event may arrive before roster removal.
+				SetRemoteHealth(animal, 0f, replayAnimalDeath: true);
+			}
+			ReplayHit(animal, message);
+			return;
+		}
 		var entity = target is { } identity ? BuildingEntityLookup.ByAddress(identity) : AtLivePosition(pos);
+		if (entity != null && entity.animal) // Unity object — ==
+		{
+			return;
+		}
 		if (entity == null) // Unity object — ==
 		{
 			if (target is { } pending && message.Health is { } expected && QueueHealth(pending, expected))
@@ -116,6 +154,18 @@ internal sealed class WorldBuildingEntitySync(
 			}
 			Sound.Play("Saw", entity.transform.position, body, true, null, 1f, 1f, false, false);
 		}
+		ReplayHit(entity, message);
+
+		var reportedHealth = target is null ? entity.health : ClosedHealth(entity);
+		if (_session.Role == SessionRole.Host && target is not null)
+		{
+			message.Health = reportedHealth;
+		}
+		_world.ReportBuildingEntityHealth(pos.X, pos.Y, reportedHealth, target);
+	}
+
+	private void ReplayHit(BuildingEntity entity, BuildingEntityDamagedMsg message)
+	{
 		if (message.PlayHitSound)
 		{
 			Sound.Play(entity.hitSound, entity.transform.position, false, true, null, 1f, 1f, false, false);
@@ -124,13 +174,6 @@ internal sealed class WorldBuildingEntitySync(
 		{
 			ReplayHitFlash(entity);
 		}
-
-		var reportedHealth = target is null ? entity.health : ClosedHealth(entity);
-		if (_session.Role == SessionRole.Host && target is not null)
-		{
-			message.Health = reportedHealth;
-		}
-		_world.ReportBuildingEntityHealth(pos.X, pos.Y, reportedHealth, target);
 	}
 
 	private static readonly AccessTools.FieldRef<SawbladeScript, float> SawLimbCooldown =
@@ -159,7 +202,7 @@ internal sealed class WorldBuildingEntitySync(
 
 	internal void OnBuildingStarted(BuildingEntity entity)
 	{
-		if (_pendingHealth.Count == 0)
+		if (_pendingHealth.Count == 0 || entity.animal)
 		{
 			return;
 		}

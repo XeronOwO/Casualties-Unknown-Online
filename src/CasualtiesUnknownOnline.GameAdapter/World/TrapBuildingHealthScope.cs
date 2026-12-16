@@ -86,12 +86,16 @@ internal sealed class TrapBuildingHealthScope : IDisposable
 			Health = health,
 			Target = target is { } address ? KernelDomainWireMapper.ToWireEntityPosition(address) : null,
 		});
-		if (!ReferenceEquals(entity, _current._dropTableReadBeforeApply))
-		{
-			_current._dropRows.AddRange(GameBuildingDropTable.ForEntity(entity));
-		}
-
+		CollectDrops(entity);
 		return true;
+	}
+
+	internal static void CollectDrops(BuildingEntity entity)
+	{
+		if (_current is { } scope && !ReferenceEquals(entity, scope._dropTableReadBeforeApply))
+		{
+			scope._dropRows.AddRange(GameBuildingDropTable.ForEntity(entity));
+		}
 	}
 
 	internal static void MarkDyingCopy(BuildingEntity entity)

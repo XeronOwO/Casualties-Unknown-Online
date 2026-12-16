@@ -385,7 +385,8 @@ internal sealed class GameAdapterDomains
 		CarriedInventoryReporter = new CarriedInventoryReporter(items, ItemIds, session, localRestore);
 		MercenaryRun = new(session, world.Decisions, itemKernel, CarriedInventoryReporter, time, items);
 		MineScriptPatches.ShouldShieldItems = () => Session.Role == SessionRole.Guest; // a locally simulated item must not trip a mine on the guest side (the trigger checks only !isKinematic)
-		var buildingEntities = new WorldBuildingEntitySync(session, world, itemIds, ItemApplication, OperationTrace, loggerFactory.CreateLogger<WorldEventSync>());
+		EnemySync = new EnemySyncCoordinator(session, enemies, mapper, CharacterDataSync, loggerFactory.CreateLogger<EnemySyncCoordinator>());
+		var buildingEntities = new WorldBuildingEntitySync(session, world, EnemySync, itemIds, ItemApplication, OperationTrace, loggerFactory.CreateLogger<WorldEventSync>());
 		var dropBoundJudge = new BlockDropBoundJudge(items, tileContent, loggerFactory.CreateLogger<BlockDropBoundJudge>());
 		BlockBreakSync = new BlockBreakSync(session, world, items, blockBreakState, buildingEntities, dropBoundJudge, OperationTrace, loggerFactory.CreateLogger<BlockBreakSync>());
 		// The restored-world replay is wired BEFORE the world-event domain: the
@@ -453,7 +454,6 @@ internal sealed class GameAdapterDomains
 		CraftingSync = new CraftingSync(craft, ItemIds, itemReports, OperationTrace, loggerFactory.CreateLogger<CraftingSync>());
 		RecipeUnlockApply = new RecipeUnlockApply(craft, loggerFactory.CreateLogger<RecipeUnlockApply>());
 		HeaterCookSync = new HeaterCookSync(items, ItemIds, itemReports, OperationTrace, loggerFactory.CreateLogger<HeaterCookSync>());
-		EnemySync = new EnemySyncCoordinator(session, enemies, mapper, CharacterDataSync, loggerFactory.CreateLogger<EnemySyncCoordinator>());
 		EnemyCombat = new EnemyCombatDirector(session, entities, enemies, EnemySync, Renderer, loggerFactory.CreateLogger<EnemyCombatDirector>());
 		EnemyProximity = new EnemyProximitySync(session, enemies, CharacterDataSync, loggerFactory.CreateLogger<EnemyProximitySync>());
 		TutorialClawSync = new TutorialClawSync(tutorialClaw, session, loggerFactory.CreateLogger<TutorialClawSync>());

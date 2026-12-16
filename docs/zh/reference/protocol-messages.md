@@ -154,11 +154,11 @@ Host: start normal Batch/Stream
 | id | 消息 | 方向 | 它带什么 |
 |---|---|---|---|
 | 40 | `BlockDamaged` | 上报加转发 | 方块的局部损伤 |
-| 136 | `BlockDamageReport` | 客机 → 主机 | 该发送方对「主机还没记上的格子」累计的损伤量；主机按格回自己的值 |
-| 41 | `WorldBlockState` | 主机 → 客机 | 世界加入时的完整方块状态（损伤表）快照 |
-| 89 | `BlockDamageSnapshot` | 主机 → 客机 | 当前的局部方块损伤（世界加入与每 60 秒重发） |
+| 136 | `BlockDamageReport` | 客机 → 主机 | 客机逐格上报自己造成、尚未确认的累计损伤。方块材质由主机决定。 |
+| 41 | `WorldBlockState` | 主机 → 客机 | 当前层的地形变更。入场时发送全部变更，之后对账时只发有变化的格子。 |
+| 89 | `BlockDamageSnapshot` | 主机 → 客机 | 每个受损方块的材质和损伤量。入场时发送，每 60 秒重发，也用于单独答复上报的客机。答复中两项均为零才清除裂纹。 |
 | 42 | `BlockPlaced` | 上报加转发 | 一次方块写入；上报方收到自己的回声即为确认 |
-| 51 | `BuildingEntityDamaged` | 上报加转发 | 建筑实体受损 |
+| 51 | `BuildingEntityDamaged` | 上报加转发 | 伤害和命中效果。移动目标按主机名册里的 ID 识别，建筑按创建记录、生成位置或命中点识别。 |
 | 52 | `BuildingEntityOpened` | 上报加转发 | 某个箱子／锁被打开 |
 | 55 | `EarthquakeStart` | 主机 → 客机 | 地震开始（带时长）；客机抑制自己那份独立地震 |
 | 57 | `KeypadCode` | 主机 → 客机 | 键盘锁密码，由主机在世界加入时生成 |

@@ -45,4 +45,8 @@ public sealed class BuildingEntityDamagedMsg
 
 	[ProtoMember(8)]
 	public SawContact Contact { get; set; }
+
+	/// <summary>A moving animal's roster identity. Mutually exclusive with a building address.</summary>
+	[ProtoMember(9)]
+	public NetworkEntityIdMsg? EnemyId { get; set; }
 }

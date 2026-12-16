@@ -4,6 +4,7 @@ using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Tests.Fakes;
@@ -159,6 +160,47 @@ public class WorldEventRelayTests
 		Report();
 		world.Driver.Tick(50);
 		Assert.Empty(reports);
+	}
+
+	[Fact]
+	public void MovingTargetDamage_OnlyRelaysAnIdentifiedHitConfirmedByTheHost()
+	{
+		using var world = ItemSimWorld.Create();
+		StartSharedLayer(world);
+		var host = world.Host.Services.GetRequiredService<IWorldControl>();
+		var owner = world.G1.Services.GetRequiredService<IWorldControl>();
+		var observer = world.G2.Services.GetRequiredService<IWorldControl>();
+		var seen = new List<BuildingEntityDamagedMsg>();
+		var reported = new List<BuildingEntityDamagedMsg>();
+		var target = new NetworkEntityId(77, 0, 2);
+		var position = new NetVector2(1f, 5f);
+		host.BuildingEntityDamagedReceived += hit =>
+		{
+			reported.Add(hit);
+			Assert.Null(hit.Health);
+			if (hit.EnemyId?.ToNetworkEntityId() == target)
+			{
+				hit.Health = 13f;
+			}
+		};
+		owner.BuildingEntityDamagedReceived += seen.Add;
+		observer.BuildingEntityDamagedReceived += seen.Add;
+		owner.SendBuildingEntityDamaged(position, 3, enemyId: default(NetworkEntityId));
+		owner.SendBuildingEntityDamaged(position, 3, target: EntityPosition.FromPlacement(1f, 5f) with { PrefabId = "fan" }, enemyId: target);
+		owner.SendBuildingEntityDamaged(position, 3, enemyId: new NetworkEntityId(77, 0, 1));
+		owner.SendBuildingEntityDamaged(position, 3, playHitFlash: true, health: 1, enemyId: target);
+		world.Driver.Tick(100);
+		Assert.Equal(2, reported.Count);
+		var relay = Assert.Single(seen);
+		Assert.Equal(target, relay.EnemyId!.ToNetworkEntityId());
+		Assert.True(relay.PlayHitFlash);
+		Assert.Equal(13f, relay.Health);
+		host.SendBuildingEntityDamaged(position, 1, enemyId: target);
+		host.SendBuildingEntityDamaged(position, 1, enemyId: target, health: float.NaN);
+		host.SendBuildingEntityDamaged(position, 1, enemyId: target, health: 0f);
+		world.Driver.Tick(100);
+		Assert.Equal(3, seen.Count);
+		Assert.All(seen.GetRange(1, 2), hit => Assert.Equal(0f, hit.Health));
 	}
 
 	[Fact]

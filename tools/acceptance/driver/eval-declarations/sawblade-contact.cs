@@ -17,6 +17,25 @@ public static class AcceptanceSawblade
 	static bool hold;
 	static float previous;
 	static Type recorder = AccessTools.TypeByName("CasualtiesUnknownOnline.Acceptance.SoundPlayRecorder");
+	static string RosterId() {
+		if (animal == null) return null;
+		var adapter = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services.GetService(typeof(CasualtiesUnknownOnline.GameAdapter.GameAdapter));
+		var domains = AccessTools.Field(adapter.GetType(), "_domains").GetValue(adapter);
+		var sync = AccessTools.Field(domains.GetType(), "EnemySync").GetValue(domains);
+		var args = new object[] { animal, null };
+		return (bool)AccessTools.Method(sync.GetType(), "TryGetHostEnemyId").Invoke(sync, args) ? args[1].ToString() : null;
+	}
+	static void ReportDisplacedHit() {
+		// The remote copy is four units behind. Its reported point is occupied by the blade on the host.
+		var original = animal.transform.position;
+		try {
+			animal.transform.position = blade.GetComponent<Collider2D>().bounds.center;
+			var bridge = AccessTools.Property(typeof(RuntimeEntityCreation).Assembly.GetType("CasualtiesUnknownOnline.GameAdapter.PatchBridge", true), "Impl").GetValue(null);
+			animal.health -= 7f;
+			AccessTools.Method(bridge.GetType(), "OnBuildingEntityDamaged").Invoke(bridge,
+				new object[] { animal, 7f, false, true, CasualtiesUnknownOnline.Runtime.Protocol.Messages.SawContact.None });
+		} finally { animal.transform.position = original; }
+	}
 	static Vector2 Seat() { return point + 4f * Vector2.right; }
 	static string Key(BuildingEntity e) {
 		var stamp = e.GetComponent<RuntimeEntityCreation>();
@@ -109,6 +128,7 @@ public static class AcceptanceSawblade
 			Utils.Create("sawblade", point, 0f);
 			Utils.Create("shadecrawler", Seat(), 0f);
 		}
+		if (mode == "offset-hit") ReportDisplacedHit();
 		if (mode == "touch" || mode == "hold") {
 			hold = mode == "hold";
 			var rb = blade.GetComponent<Rigidbody2D>();
@@ -122,7 +142,7 @@ public static class AcceptanceSawblade
 		}
 		if (blade != null) bladeKey = Key(blade);
 		if (animal != null) animalKey = Key(animal);
-		return JsonSerializer.Serialize(new { ok = true, bladeKey, animalKey, bladeId = blade == null ? null : blade.id,
+		return JsonSerializer.Serialize(new { ok = true, bladeKey, animalKey, rosterId = RosterId(), bladeId = blade == null ? null : blade.id,
 			wear = blade == null ? -1f : blade.health, health = animal == null ? -1f : animal.health,
 			contacts, entries, stays, ticks, deaths, decreases, sounds = ((System.Collections.IList)AccessTools.Method(recorder, "Since").Invoke(null, new object[] { "Saw" })).Count });
 	}

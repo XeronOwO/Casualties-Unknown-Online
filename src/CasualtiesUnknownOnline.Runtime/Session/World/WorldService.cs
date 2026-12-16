@@ -516,7 +516,8 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void FireBuildingEntityDamagedReceived(BuildingEntityDamagedMsg message) => _messages.FireBuildingEntityDamagedReceived(message);
 
-	public void SendBuildingEntityDamaged(NetVector2 pos, float damage, bool playHitSound = true, bool playHitFlash = false, EntityPosition? target = null, float? health = null, SawContact contact = SawContact.None) => _messages.SendBuildingEntityDamaged(pos, damage, playHitSound, playHitFlash, target, health, contact);
+	public void SendBuildingEntityDamaged(NetVector2 pos, float damage, bool playHitSound = true, bool playHitFlash = false, EntityPosition? target = null, float? health = null, SawContact contact = SawContact.None, NetworkEntityId? enemyId = null) =>
+		_messages.SendBuildingEntityDamaged(pos, damage, playHitSound, playHitFlash, target, health, contact, enemyId);
 
 	public event Func<EntityPosition, bool>? BuildingEntityOpenedReceived { add => _messages.BuildingEntityOpenedReceived += value; remove => _messages.BuildingEntityOpenedReceived -= value; }
 

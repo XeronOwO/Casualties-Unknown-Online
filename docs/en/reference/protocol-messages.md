@@ -209,11 +209,11 @@ source of truth; the identifier is what code uses and the id is what the wire ca
 | Id | Message | Direction | What it carries |
 |---|---|---|---|
 | 40 | `BlockDamaged` | guest → host report, host → guest relay | partial block damage |
-| 136 | `BlockDamageReport` | guest → host | this sender's cumulative damage contribution for cells the host has not accounted for; the host answers with its own value per cell |
-| 41 | `WorldBlockState` | host → guest | full block-state (damage table) snapshot on world entry |
-| 89 | `BlockDamageSnapshot` | host → guest | current partial block damage (world entry and 60 s resend) |
+| 136 | `BlockDamageReport` | guest → host | the sender's cumulative damage per outstanding cell. Only the host supplies the material. |
+| 41 | `WorldBlockState` | host → guest | changes to terrain in the current layer, in full on entry and by changed cell during reconciliation |
+| 89 | `BlockDamageSnapshot` | host → guest | material and damage per cracked cell on entry, every 60 s and in replies to the sender. A reply with both values zero clears the crack. |
 | 42 | `BlockPlaced` | report plus relay | a block write; the reporter's own echo acknowledges it |
-| 51 | `BuildingEntityDamaged` | report plus relay | damage to a building entity |
+| 51 | `BuildingEntityDamaged` | report plus relay | damage and hit effects. A moving target uses its host roster ID. A building uses its creation, placement or hit point. |
 | 52 | `BuildingEntityOpened` | report plus relay | a crate/lock was opened |
 | 55 | `EarthquakeStart` | host → guest | an earthquake began (duration); guests suppress their own quake |
 | 57 | `KeypadCode` | host → guest | the keypad codes, generated host-side at world entry |

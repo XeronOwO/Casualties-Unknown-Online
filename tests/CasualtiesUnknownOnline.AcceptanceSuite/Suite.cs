@@ -540,14 +540,15 @@ internal static partial class Program
 				startedUtc,
 				DateTimeOffset.UtcNow);
 		}
-		catch (Exception exception) when (exception is not OperationCanceledException || caseDeadline.IsCancellationRequested)
+		// Each case owns its deadlines, including shorter cancellation tokens used by fixture cleanup.
+		catch (Exception exception)
 		{
 			connect.Stop();
 			run.Stop();
 			var setup = context?.Session.SetupMilliseconds ?? 0;
 			var caseMs = Math.Max(0, run.Elapsed.TotalMilliseconds - setup);
 			timeline.Step(exception.Message);
-			var unresponsive = options.NoRelaunch && (caseDeadline.IsCancellationRequested || exception is DriverTimeoutException or TimeoutException or ClientEndedException)
+			var unresponsive = options.NoRelaunch && (caseDeadline.IsCancellationRequested || exception is OperationCanceledException or DriverTimeoutException or TimeoutException or ClientEndedException)
 				? await CheckManagedClientsAsync(context?.Session ?? new SessionDriver(options), options).ConfigureAwait(false)
 				: [];
 			var (hostLogs, memberLogs, logProblem) = unresponsive.Length > 0
@@ -557,6 +558,8 @@ internal static partial class Program
 				: await ReadLogsAsync(context.Session, options, hostMark, memberMark, markProblem).ConfigureAwait(false);
 			var detail = caseDeadline.IsCancellationRequested
 				? $"the case exceeded its {caseBudget.TotalSeconds:F0} s budget and stopped"
+				: exception is OperationCanceledException
+				? $"an operation within the case was cancelled before the case deadline: {exception.Message}"
 				: exception is DriverException or AssertionException or TimeoutException
 				? exception.Message
 				: exception.GetType().Name + ": " + exception.Message;

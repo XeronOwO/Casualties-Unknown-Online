@@ -76,6 +76,12 @@ affected side decides, the host orders.
 
 The enemy's existence and state from the host; a hit's notification with its per-enemy sequence; the resulting body state.
 
+For a player or environmental hit on an enemy, the [retail audit](../../backlog/in-progress/retail-multiplayer-audit.md#repeated-entity-snapshots)
+requires that “Moving targets use their host roster ID.” The host resolves the exact binding in
+the current layer before relaying the hit. Observers play the effects once and read surviving
+health from the state stream. A lethal event can remove the copy before the roster removal arrives.
+The animal's position never becomes a building health record.
+
 ## What the player sees and hears
 
 The same enemies for the party, the game's own combat presentation, and damage that matches what the victim saw.

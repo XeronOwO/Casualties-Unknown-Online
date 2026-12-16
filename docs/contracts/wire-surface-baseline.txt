@@ -312,6 +312,7 @@ member|BuildingEntityDamagedMsg|5|WireEntityPosition|single
 member|BuildingEntityDamagedMsg|6|WorldGenerationMsg|single
 member|BuildingEntityDamagedMsg|7|float|single
 member|BuildingEntityDamagedMsg|8|SawContact|single
+member|BuildingEntityDamagedMsg|9|NetworkEntityIdMsg|single
 member|BuildingEntityHealthEntryMsg|1|float|single
 member|BuildingEntityHealthEntryMsg|2|float|single
 member|BuildingEntityHealthEntryMsg|3|float|single

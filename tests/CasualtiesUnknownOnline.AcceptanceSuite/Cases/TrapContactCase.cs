@@ -34,9 +34,9 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 			context.Read(prefab + " guest ready", before);
 			context.Read(prefab + " host ready", peer);
 			Require(Number(before, "pieces") == 0 && Number(before, "health") == Number(peer, "health"), "initial state", before);
-			if (looseObject)
+			if (prefab == "jumppad")
 			{
-				await CheckObjectAsync(context, key, token);
+				await CheckPadAsync(context, key, looseObject ? null : () => ContactAsync(before, peer), token);
 				return;
 			}
 			await ContactAsync(before, peer);
@@ -98,8 +98,7 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 						&& result.GetProperty("hitSprite").GetBoolean() && remote.GetProperty("hitSprite").GetBoolean(), "fence injury or sprite", result);
 					break;
 				case "jumppad":
-					Require(Number(result, "cooldown") <= 15 && Number(remote, "cooldown") <= 15 && Number(result, "velocity") > 0,
-						"limb launch", result);
+					Require(Number(result, "cooldown") <= 15 && Number(remote, "cooldown") <= 15, "limb cooldown", result);
 					break;
 			}
 		}
@@ -128,7 +127,7 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 		}
 	}
 
-	private static async Task CheckObjectAsync(CaseContext context, string key, CancellationToken token)
+	private static async Task CheckPadAsync(CaseContext context, string key, Func<Task>? touch, CancellationToken token)
 	{
 		const string probe = "jumppad-object";
 		var id = "";
@@ -136,6 +135,23 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 		try
 		{
 			await Task.WhenAll(ReadAsync(false, "arm", token), ReadAsync(true, "arm", token));
+			if (touch is not null)
+			{
+				await touch();
+				var limbs = await Task.WhenAll(ReadAsync(false, "read", token), ReadAsync(true, "read", token));
+				context.Read("host limb replay", limbs[0]);
+				context.Read("guest limb contact", limbs[1]);
+				Require(Number(limbs[1], "limbLaunches") == 1 && Number(limbs[1], "launched") == 1
+					&& Number(limbs[1], "minLaunchVelocity") == 65, "native limb launch", limbs[1]);
+				Require(Number(limbs[0], "limbLaunches") == 0 && Number(limbs[0], "launched") == 0, "observer launch", limbs[0]);
+				foreach (var side in limbs)
+				{
+					Require(Number(side, "plays") == 1 && Number(side, "shakes") == 1 && Number(side, "impulses") == 0,
+						"limb presentation", side);
+				}
+				return;
+			}
+
 			await ReadAsync(false, "drop", token);
 			var watch = Stopwatch.StartNew();
 			using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(150));
@@ -152,9 +168,15 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 			context.Read("host item contact", pair[0]);
 			context.Read("guest item replay", pair[1]);
 			Require(id is not ("" or "0") && pair[1].GetProperty("identity").GetString() == id
-				&& Number(pair[0], "collisions") >= 1 && Number(pair[0], "launched") == 1, "host launch", pair[0]);
-			Require(Number(pair[1], "launched") == 0 && Number(pair[1], "collisions") == 0 && pair.All(r => Number(r, "cooldown") is > 0 and <= 15
-				&& Number(r, "plays") == 1 && Number(r, "shakes") == 0 && Number(r, "height") > 1), "pad replay or motion", pair[1]);
+				&& Number(pair[0], "readyContacts") == 1 && Number(pair[0], "impulses") == 1 && Number(pair[0], "launched") == 1,
+				"host launch", pair[0]);
+			Require(Number(pair[1], "launched") == 0 && Number(pair[1], "readyContacts") == 0 && Number(pair[1], "impulses") == 0,
+				"guest item launch", pair[1]);
+			foreach (var side in pair)
+			{
+				Require(Number(side, "cooldown") is > 0 and <= 15 && Number(side, "limbLaunches") == 0
+					&& Number(side, "plays") == 1 && Number(side, "shakes") == 0 && Number(side, "height") > 1, "pad replay or motion", side);
+			}
 			await GroundCensus.CheckPairAsync(context, "after loose launch", token);
 		}
 		finally

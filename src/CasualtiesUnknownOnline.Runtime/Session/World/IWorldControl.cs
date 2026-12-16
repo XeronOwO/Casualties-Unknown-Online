@@ -5,6 +5,7 @@ using CasualtiesUnknownOnline.GameState.Domains.Fluids;
 using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
@@ -140,7 +141,7 @@ public interface IWorldControl : IWorldSocialControl
 	/// (the receiver replays the native red HitFlash); explosion and silent
 	/// damage sources leave it false.
 	/// </summary>
-	void SendBuildingEntityDamaged(NetVector2 pos, float damage, bool playHitSound = true, bool playHitFlash = false, EntityPosition? target = null, float? health = null, SawContact contact = SawContact.None);
+	void SendBuildingEntityDamaged(NetVector2 pos, float damage, bool playHitSound = true, bool playHitFlash = false, EntityPosition? target = null, float? health = null, SawContact contact = SawContact.None, NetworkEntityId? enemyId = null);
 
 	/// <summary>
 	/// Guest: a block was placed locally — record it as an unacknowledged pending

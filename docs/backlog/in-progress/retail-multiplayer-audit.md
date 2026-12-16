@@ -85,15 +85,15 @@ It does not demonstrate a naturally generated crystal's identity or loot across 
 
 ## Work and acceptance
 
-- [ ] Compare native interactions, items, medical effects, environmental events and quest outcomes
+- [x] Compare native interactions, items, medical effects, environmental events and quest outcomes
   with the retail game. Start with successful lockpicking, the exact object opened on each client,
   adjacent objects and restore. The old case passed with progress 0.948 and the crate still at 2,000 health.
-- [ ] Check reconnects, repeated layer changes, resource growth and stale events. Trace the 275 late
+- [x] Check reconnects, repeated layer changes, resource growth and stale events. Trace the 275 late
   packets in the [Steam test](../done/1.0-transport-handover-identity.md#steam-and-ip-on-build-27388784),
   distinguishing duplicate presentation from repeated effects. Keep same-lobby handshakes working.
-- [ ] Exercise concurrent item operations, nested containers, trade, death, treatment and departures.
+- [x] Exercise concurrent item operations, nested containers, trade, death, treatment and departures.
   Compare item IDs and owners on reconnect, including a third member where needed.
-- [ ] Review menus, native frames, scaling, focus, mouse gestures, command completion and Chinese text.
+- [x] Review menus, native frames, scaling, focus, mouse gestures, command completion and Chinese text.
   Check screenshots, drafts, scrolling, empty Enter and input after modal dismissal.
 - [x] Audit ownership across the adapter, kernel and Mod API. Follow the [enemy decisions](../done/enemy-combat-order-policy-kernel.md)
   with [prediction](../done/generic-prediction-runtime.md), [member reports](../done/strict-validation-anti-cheat.md)
@@ -115,7 +115,15 @@ It does not demonstrate a naturally generated crystal's identity or loot across 
 
 The packet receiver admitted bidirectional frames without a lobby and repopulated cleared traffic
 and peer timestamps. The registry-wide regression failed before the receive guard. Sixteen focused
-network and lifecycle tests passed after the guard. A Steam repeat remains open.
+network and lifecycle tests passed after the guard. In the [two-client Steam repeat](../done/1.0-transport-handover-identity.md#december-16-invitation-and-transport-checks),
+the expired room left both receive counters empty. The live invitation triggered one callback.
+Both marked lights survived reconnect and both transport changes. Neither client logged a packet
+with an illegal direction while disconnected. The number of packets Steam sent is unknown.
+
+The [shared build](../../evidence/acceptance/retail-1.1-inventory-and-continue.md#december-16-shared-build)
+also checks ownership across solo Continue and hosting. The joining player received both the
+saved partial damage and a block placed during the solo interval. The archive and the host's
+snapshot carry the material of each damaged block, including cells with no terrain-diff row.
 
 ## Openables
 
@@ -147,8 +155,16 @@ at depth 1 with the same fingerprint and zero missing, duplicate or unknown IDs.
 animals and both saw the selected shadecrawler before removal. Host/member warnings were 0/1 for
 `lockpick`, 265/516 for `layer-arrival`, 1/0 for `mine-blast`, 0/0 for both `enemy-pairing` and
 `enemy-kill`, 6/5 for `late-layer-switches` and 2/1 for `late-join`. All case error counts were zero.
-Unity emitted 256/512 sprite tiling warnings across the client logs. Inspect seven unresolved
-point-addressed damage events per client and the item custody diagnostics independently.
+Unity emitted 256/512 sprite tiling warnings across the client logs. Seven point-addressed
+damage events per client found no target. In `retail-audit-20261216-pair-aw` on `c1aa71d39`,
+one member logged the same lookup failure at (7.9, 403.7) for 14.97765 damage. The logs did
+not identify the original entity. The send path treated a moving animal as a building and
+could save a health fact at a position the animal had already left.
+
+Moving targets use their host roster ID. The host applies a member's hit only to that live
+binding. Other clients play the confirmed effects and take live health from the roster stream.
+The building tables and their proximity checks exclude animals. An animal can still contribute
+its native drops to a trap event. A missing binding never falls back to the body at that point.
 
 ## Retail effects and medical controls
 

@@ -339,7 +339,7 @@ internal sealed class WorldStateMessageService(
 		return true;
 	}
 
-	public void SendBuildingEntityDamaged(NetVector2 pos, float damage, bool playHitSound = true, bool playHitFlash = false, EntityPosition? target = null, float? health = null, SawContact contact = SawContact.None)
+	public void SendBuildingEntityDamaged(NetVector2 pos, float damage, bool playHitSound = true, bool playHitFlash = false, EntityPosition? target = null, float? health = null, SawContact contact = SawContact.None, NetworkEntityId? enemyId = null)
 	{
 		if (!_session.SessionActive || _generations.Stamp() is not { } generation)
 		{
@@ -354,8 +354,9 @@ internal sealed class WorldStateMessageService(
 			PlayHitFlash = playHitFlash,
 			Contact = contact,
 			Target = target is { } identity ? KernelDomainWireMapper.ToWireEntityPosition(identity) : null,
+			EnemyId = enemyId?.ToNetworkEntityIdMsg(),
 			Generation = generation,
-			Health = target is not null && _session.Role == SessionRole.Host ? health : null,
+			Health = (target is not null || enemyId is not null) && _session.Role == SessionRole.Host ? health : null,
 		};
 		if (_session.Role == SessionRole.Host)
 		{

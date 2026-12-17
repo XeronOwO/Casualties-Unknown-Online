@@ -102,6 +102,37 @@ public class ItemIdCoordinatorTests
 	}
 
 	[Fact]
+	public void FirstOfflineAllocationSkipsUnboundZeroWithoutReusingItsSuccessor()
+	{
+		ulong next = 0;
+		Assert.Equal(InstanceId(1, 0), ItemInstanceIds.TakeNext(ref next, 0));
+		Assert.Equal(InstanceId(2, 0), ItemInstanceIds.TakeNext(ref next, 0));
+		Assert.Equal(3UL, next);
+		next = 0;
+		Assert.Equal(InstanceId(0, HostAccount), ItemInstanceIds.TakeNext(ref next, HostAccount));
+	}
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(67)]
+	public void OpeningIpAfterSoloContinue_ResumesTheRestoredIpSpace(int counter)
+	{
+		using var w = ItemSimWorld.Create();
+		var session = new FakeSessionControl { LocalSteamId = 0, Role = SessionRole.None, SessionActive = false };
+		using var ids = ActivatorUtilities.CreateInstance<ItemIdCoordinator>(w.Host.Services, session);
+		var resumes = new List<ulong>();
+		ids.ItemIdWatermarkReceived += resumes.Add;
+		ids.ResumeRestoredIds([InstanceId((ulong)counter, 1), InstanceId(99, Guest1Account)]);
+		Assert.Empty(resumes);
+		ids.ResetSessionState();
+		session.LocalSteamId = 1;
+		session.Role = SessionRole.Host;
+		session.SessionActive = true;
+		session.FireHostOpened();
+		Assert.Equal([(ulong)counter], resumes);
+	}
+
+	[Fact]
 	public void AContinuedWorld_ResumesTheLocalAllocator_AboveTheIdsTheArchiveReissued()
 	{
 		var saves = NewSavesRoot();

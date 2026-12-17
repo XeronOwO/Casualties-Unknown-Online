@@ -10,7 +10,11 @@ rejoined party to find the same world, the same items and the same progress.
 
 ## Rules and states
 
-- **Closing the room is a safe exit.** A host closing the room ends the session for the party cleanly rather than dropping them into a broken world: the case has its own record (a "close-room safe exit" selfcheck) and belongs to this page's lifecycle rules.
+- **Closing a live room saves before disconnecting.** For both Steam and direct IP, `RunMenuReturnRequest` holds
+  the host's disconnect while `SaveCutSeam` takes the menu-return save. A deferred save keeps the room alive.
+  After the native menu request and run-end notification, disconnect once. A separate teardown cancels the
+  callback. Leaving as a guest or closing a lobby outside a world does not request a host save. The
+  `host-after-continue` case changes terrain *after* a manual save and checks the change on solo Continue and rejoin.
 - The lobby is a membership: who is present, whose Steam identity, and which host rule set applies. Membership and the
   world are two different facts — joining the lobby does not place a body in the world, and re-entering a world is done
   from the running client, never by restarting it.
@@ -20,6 +24,9 @@ rejoined party to find the same world, the same items and the same progress.
 - **A guest ends its session only when the host is really gone.** A lobby member list is a SAMPLE: Steam fills it a moment after a join and can hand back a stale snapshot between two updates, so one reading that omits the host is not evidence of anything. The guest ends the session after `HostMissingChecks` consecutive readings agree (and an EMPTY list never counts), because ending it is irreversible — `SessionActive` re-arms only on `OnLobbyCreated`, so a false positive leaves the guest retrying handshakes into a session it already dropped while the host still holds the lobby (measured 2026-10-28: the guest logged "Host left the lobby — ending session" during a session whose host was running and whose start gate had already released).
 - The run is the host's world. A member's character is restored by the client that can apply it, on a continue, from the
   stored keys the present peers claim.
+- Solo play without a Steam account uses the configured IP name and local host peer for inventory and save
+  claims. `CuoNetworkRouter` does not open a room or report Steam as initialized. Peer zero denotes no
+  claimant; restoring a body as that peer would withhold its own carried items from the world ledger.
 - **A host may open the room over the world it already continued.** The natural order — Continue, then host — is allowed:
   with no session there is nothing to re-key, and the world's archive was claimed in the same key space the session will
   use. `IpDirectActions.CanCreateHost` keeps the transport and Steam-session checks and, for a live world, asks

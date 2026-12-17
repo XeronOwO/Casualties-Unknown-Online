@@ -183,12 +183,15 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 			return CrystalStateActions.Find(position) as T;
 		}
 
-		var cellBound = typeof(T) == typeof(SpikeStabberScript) || typeof(T) == typeof(MineScript);
-		var traps = Object.FindObjectsOfType<T>(cellBound);
+		var includeInactive = typeof(T) == typeof(SpikeStabberScript) || typeof(T) == typeof(MineScript);
+		var cellBound = includeInactive || typeof(T) == typeof(StalactiteDropper);
+		var traps = Object.FindObjectsOfType<T>(includeInactive);
 		var positions = new (float X, float Y)[traps.Length];
 		for (var i = 0; i < traps.Length; i++)
 		{
-			var point = traps[i].transform.position;
+			var point = traps[i] is StalactiteDropper dropper
+				? GeneratedBuildingMount.PositionOf(dropper.GetComponent<BuildingEntity>())
+				: (Vector2)traps[i].transform.position;
 			positions[i] = (point.x, point.y);
 		}
 

@@ -5,6 +5,7 @@ using BepInEx.Logging;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime;
 using CasualtiesUnknownOnline.Runtime.Networking;
+using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Content;
 using CasualtiesUnknownOnline.Runtime.Session.Handlers;
 using CasualtiesUnknownOnline.Tests.Fakes;
@@ -96,6 +97,24 @@ public class CuoServiceOrderTests
 			ExpectedResourceSourceOrder.SequenceEqual(order, StringComparer.Ordinal),
 			"the IResourceLocationSource order moved: " + string.Join(", ", order));
 		Assert.NotEmpty(services.GetServices<IPacketHandler>());
+	}
+
+	[Fact]
+	public void OfflineSoloHasOneSaveAndInventoryOwnerWithoutOpeningARoom()
+	{
+		using var services = BuildComposition();
+		var router = services.GetRequiredService<CuoNetworkRouter>();
+		router.IpDirectSteam.SetDisplayName("Local player");
+		var identity = services.GetRequiredService<ITransportIdentity>();
+		var session = services.GetRequiredService<ISessionControl>();
+		Assert.False(router.IsInitialized);
+		Assert.False(router.IsActive);
+		Assert.False(router.IsIpDirectActive);
+		Assert.Equal(SessionRole.None, session.Role);
+		Assert.Equal(IpDirectTransport.HostPeerId, session.LocalSteamId);
+		Assert.Equal(session.LocalSteamId, identity.LocalPeerId);
+		Assert.True(identity.IsIpDirect);
+		Assert.Equal("Local player", identity.LocalDisplayName);
 	}
 
 	[Fact]

@@ -37,6 +37,10 @@ for every item mechanic; the mechanic pages cite it.
   `src/CasualtiesUnknownOnline.Runtime/Session/Items/ItemIdCoordinator.cs` — the code that owns the space — is exact: "ids
   are (counter << 32) | account-low … the space is per ACCOUNT (`ItemInstanceIds`: the owner half is the account id's low 32
   bits, so it never equals the full SteamId)", and so a per-space watermark is all the coordination needed.
+- **Zero means unbound.** `ItemInstanceIds.TakeNext` skips the all-zero pair on the first offline allocation.
+  A counter of zero with a nonzero account is valid. When a solo Continue becomes a hosted game,
+  `ItemIdCoordinator` resumes the selected account's counter above any IDs restored for it, even if the
+  solo process started without a Steam identity.
 - **A rejoined client's counter is resumed, not restarted.** The coordinator keeps "per-guest counter watermarks (guest to
   host reports, host to guest grants on handshake completion)" because "a crashed-and-rejoined guest's counter restarts from
   zero and would reuse ids the host's tables still hold". The registration itself travels as "an ABSOLUTE set and repeated on

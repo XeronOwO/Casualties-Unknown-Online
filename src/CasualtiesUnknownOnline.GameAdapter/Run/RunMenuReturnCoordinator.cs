@@ -1,3 +1,4 @@
+using System;
 using System.Diagnostics;
 using CasualtiesUnknownOnline.Runtime.Session;
 using Microsoft.Extensions.Logging;
@@ -9,11 +10,10 @@ namespace CasualtiesUnknownOnline.GameAdapter.Run;
 /// Owns the deferred menu return: the record that "the world is about to be
 /// left" and the one place the scene load is actually performed.
 ///
-/// Two kinds of caller ask for it, and both run outside the pump — which is why
-/// the leave is deferred at all: a session teardown event (inside a Steam/UI
-/// callback) and the game's own <c>PlayerCamera.ToMainMenu</c>, the single funnel
-/// every deliberate "leave the world" action goes through (the pause quit, the
-/// console's <c>saveandquit</c>, the tutorial exit). The second one is what gives
+/// The host's close-room command, a session teardown event and the game's own
+/// <c>PlayerCamera.ToMainMenu</c> all run outside the pump. Closing a live room
+/// also defers the disconnect itself so the save can still read the host's run.
+/// The native leave (pause quit, console <c>saveandquit</c>, tutorial exit) gives
 /// SOLO play a menu-exit trigger: it has no session teardown to ride, and letting
 /// the scene load run would destroy the world before the cut could read it.
 ///
@@ -70,6 +70,17 @@ internal sealed class RunMenuReturnCoordinator(ILogger log)
 	/// <summary>Who asked for the pending return (the seam's staleness rule depends on it).</summary>
 	internal RunMenuReturnOrigin Origin => _request.Origin;
 
+	internal bool TryDeferRoomClose(SessionRole role, Func<bool> disconnect) =>
+		_request.TryDeferRoomClose(role, HarmonyTraverse.HasLiveWorld, disconnect);
+
+	internal void Complete()
+	{
+		if (!_request.Complete())
+		{
+			_log.LogWarning("Could not disconnect after returning to the menu.");
+		}
+	}
+
 	/// <summary>
 	/// Record the intent to leave the world (never load a scene here). Called from
 	/// a session-teardown event and from the scene-load interception of a
@@ -82,12 +93,12 @@ internal sealed class RunMenuReturnCoordinator(ILogger log)
 	internal void Request(SessionRole role, RunMenuReturnOrigin origin, bool inWorld)
 	{
 		var mode = RunMenuReturnPolicy.Decide(role, inWorld);
+		_request.Request(mode, origin);
 		if (mode == RunMenuReturnMode.None)
 		{
 			return;
 		}
 
-		_request.Request(mode, origin);
 		if (mode == RunMenuReturnMode.SaveAndMenu)
 		{
 			_log.LogInformation("In the world with the save authority — cutting the run into the CUO world archive and returning to the main menu on the next pump.");

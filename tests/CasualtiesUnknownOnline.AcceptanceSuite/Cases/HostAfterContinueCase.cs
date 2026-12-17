@@ -37,15 +37,18 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		var before = await context.RecipeAsync("body-marker", cancellationToken, ("label", "HostContinue"), ("swatch", "5")).ConfigureAwait(false);
 		context.Read("host marker before saving", before);
 		Require(Text(before, "count") == "1" && Text(before, "instanceId") is not ("" or "0"), "missing host marker: " + Raw(before));
+		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
+
+		// Only closing the room can persist this change. A successful /save must not mask a lost exit save.
 		var crack = await context.RecipeAsync("continue-crack", cancellationToken).ConfigureAwait(false);
-		context.Read("host crack without a terrain diff", crack);
+		context.Read("host crack after the command save, without a terrain diff", crack);
 		Require(IsTrue(crack, "ok"), "could not stage a crack: " + Raw(crack));
 		var x = Text(crack, "x");
 		var y = Text(crack, "y");
 		var adjacent = (ReadInt(crack, "x") + 1).ToString(CultureInfo.InvariantCulture);
-		await SaveContinueCycle.SaveAsync(context, cancellationToken).ConfigureAwait(false);
 
 		// End the session while both players stand in the world and observe both sides' exit.
+		var closeMark = AcceptanceLog.Mark(context.HostLogPath);
 		await EndSessionAsync(context, cancellationToken).ConfigureAwait(false);
 		var hostLeft = await WaitForStateAsync(
 			context.Session,
@@ -79,9 +82,13 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		context.Read("host body after solo continue", soloBody);
 		var soloMarker = await context.RecipeAsync("body-marker", cancellationToken, ("label", "HostContinue"), ("swatch", "5")).ConfigureAwait(false);
 		context.Read("host marker after solo continue", soloMarker);
+		Require(Text(soloMarker, "count") == "1" && Text(soloMarker, "instanceId") == Text(before, "instanceId"), "solo Continue lost the saved marker: " + Raw(soloMarker));
 		var restored = await context.RecipeAsync("block-read-at", cancellationToken, ("x", x), ("y", y)).ConfigureAwait(false);
 		context.Read("solo restored crack", restored);
 		Require(ReadInt(restored, "block") == 1 && ReadInt(restored, "damage") == 30, "lost material or crack: " + Raw(restored));
+		var closeSave = AcceptanceLog.Find(context.HostLogPath, closeMark, "Cut MenuReturn committed");
+		Require(closeSave is not null, "closing the room did not commit the exit save");
+		context.Note("host exit save: " + closeSave);
 		var placed = await context.RecipeAsync("block-set-at", cancellationToken, ("x", adjacent), ("y", y), ("block", "2")).ConfigureAwait(false);
 		context.Read("solo placement before hosting", placed);
 		Require(Text(placed, "blockBefore") == "0" && ReadInt(placed, "blockAfter") == 2, "solo placement failed: " + Raw(placed));

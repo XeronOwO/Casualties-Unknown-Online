@@ -12,7 +12,7 @@ namespace CasualtiesUnknownOnline.Runtime.GameAdapter;
 /// This interface DECLARES NO MEMBER OF ITS OWN — it is the composition of the
 /// capability ports, and every consumer resolves the port whose capability it
 /// actually uses (<see cref="IGameIntegrationLifecycle"/>,
-/// <see cref="IAdapterCapabilityQuery"/>, <see cref="IWorldPresenceQuery"/>,
+/// <see cref="IAdapterCapabilityQuery"/>, <see cref="IWorldPresenceQuery"/>, <see cref="IHostRoomClose"/>,
 /// <see cref="IStartGateState"/>, <see cref="IDragUseCueState"/>,
 /// <see cref="ITraderRecruitRequest"/>, <see cref="INativeInputBlocker"/>,
 /// <see cref="IRemoteInventoryPresentation"/>,
@@ -39,6 +39,7 @@ public interface IGameAdapter :
 	IGameIntegrationLifecycle,
 	IAdapterCapabilityQuery,
 	IWorldPresenceQuery,
+	IHostRoomClose,
 	IStartGateState,
 	IDragUseCueState,
 	ITraderRecruitRequest,

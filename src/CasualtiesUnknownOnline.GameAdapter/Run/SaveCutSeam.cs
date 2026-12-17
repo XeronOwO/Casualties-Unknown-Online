@@ -171,13 +171,14 @@ internal sealed class SaveCutSeam(
 		// armed, so the leave is retried instead of being consumed.
 		if (_menuReturn.Leave())
 		{
-			_menuReturn.Clear();
 			if (mode == RunMenuReturnMode.SaveAndMenu)
 			{
 				// Only an authoritative leave can end the shared run. A guest's old scene
 				// has no authority even if the transport role changed before this pump.
 				_run.PublishRunEndIfHost();
 			}
+
+			_menuReturn.Complete();
 		}
 
 		return true;

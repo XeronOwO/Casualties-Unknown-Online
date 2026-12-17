@@ -30,6 +30,7 @@ public class AdapterCapabilityPortShapeTests
 		(typeof(IGameIntegrationLifecycle), ["BeginServiceUpdate", "EndServiceUpdate", "OnApplicationQuit"]),
 		(typeof(IAdapterCapabilityQuery), ["CapabilityReport", "RefusedCapabilityIds"]),
 		(typeof(IWorldPresenceQuery), ["IsInWorldOrGenerating"]),
+		(typeof(IHostRoomClose), ["TryDeferRoomClose"]),
 		(typeof(IStartGateState), ["IsWaitingForReady", "WaitingText", "WaitingTextIsOnTheNativeScreen"]),
 		(typeof(IDragUseCueState), ["Action", "Showing", "TargetSteamId"]),
 		(typeof(ITraderRecruitRequest), ["TryRequestTraderRecruit"]),
@@ -86,7 +87,7 @@ public class AdapterCapabilityPortShapeTests
 	/// </summary>
 	[Fact]
 	public void Composition_CarriesExactlyThePinnedMemberCount() =>
-		Assert.Equal(38, Ports.Sum(entry => DeclaredMembers(entry.Port).Length));
+		Assert.Equal(39, Ports.Sum(entry => DeclaredMembers(entry.Port).Length));
 
 	[Fact]
 	public void NoMemberName_IsSharedByTwoPorts()

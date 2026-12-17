@@ -52,6 +52,9 @@ confirmation or correction resolves it. A layer change or restore clears member 
 - **Stalactites enter play with the generated layout.** During multiplayer generation, including the fade
   on Continue, `StalactiteDropper.OnCollisionEnter2D` cannot drop or shatter a spike before layout capture.
   Native collisions resume when generation finishes. Solo collisions and the live drop trigger are unchanged.
+  `TrapStalactitePatch` records the original ceiling mount at `Drop`, before gravity moves the body. Layout and
+  replay match that cell through `GeneratedBuildingMount.PositionOf`, even on solo Continue. A fallen spike
+  cannot stand in for a missing neighbour, and a second drop on the same spike is a no-op.
 - **A trap has five phases, and the kernel records the TRANSITIONS rather than owning the mechanism.**
   `src/CasualtiesUnknownOnline.GameState/Domains/WorldEntities/TrapPhase.cs` declares `Armed = 1`, `Warning = 2`,
   `Triggered = 3`, `Cooldown = 4`, `Disabled = 5`, and its own summary says "the kernel records observed transitions; the game

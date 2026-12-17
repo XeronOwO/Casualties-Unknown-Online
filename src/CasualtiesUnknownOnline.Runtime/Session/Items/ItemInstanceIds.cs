@@ -25,6 +25,13 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Items;
 /// </summary>
 internal static class ItemInstanceIds
 {
+	internal static ulong TakeNext(ref ulong nextCounter, ulong accountId)
+	{
+		// Offline solo play can have no account. Zero denotes an unbound item, never a row.
+		var id = Compose(nextCounter++, accountId);
+		return id == 0 ? Compose(nextCounter++, accountId) : id;
+	}
+
 	/// <summary>One allocation's id: the allocating side's counter and its id space.</summary>
 	internal static ulong Compose(ulong counter, ulong accountId) => (counter << 32) | SpaceOf(accountId);
 

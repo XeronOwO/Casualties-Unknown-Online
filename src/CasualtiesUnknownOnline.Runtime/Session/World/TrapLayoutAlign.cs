@@ -38,7 +38,7 @@ internal static class TrapLayoutAlign
 
 				var dx = localLayout[i].X - host.X;
 				var dy = localLayout[i].Y - host.Y;
-				if (host.Kind is EntityEventKind.MinePressed or EntityEventKind.MineExploded or EntityEventKind.SpikeStabbed
+				if (host.Kind is EntityEventKind.MinePressed or EntityEventKind.MineExploded or EntityEventKind.SpikeStabbed or EntityEventKind.StalactiteDropped
 					&& EntityPosition.FromWorld(host.X, host.Y) != EntityPosition.FromWorld(localLayout[i].X, localLayout[i].Y))
 				{
 					continue;

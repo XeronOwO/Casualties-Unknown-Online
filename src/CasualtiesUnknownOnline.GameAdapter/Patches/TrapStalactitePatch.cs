@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using HarmonyLib;
@@ -13,8 +14,12 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 [HarmonyPatch(typeof(StalactiteDropper), "Drop")]
 internal static class TrapStalactitePatch
 {
-	private static void Postfix(StalactiteDropper __instance) =>
-		PatchBridge.Impl?.OnTrapTriggered(EntityEventKind.StalactiteDropped, __instance.transform.position, 0);
+	private static void Postfix(StalactiteDropper __instance)
+	{
+		// Drop enables gravity. Remember the ceiling seat before the first physics step, even on solo Continue.
+		var seat = GeneratedBuildingMount.PositionOf(__instance.GetComponent<BuildingEntity>());
+		PatchBridge.Impl?.OnTrapTriggered(EntityEventKind.StalactiteDropped, seat, 0);
+	}
 
 	// A collision during the generation fade can shatter a saved ice spike before layout capture.
 	[HarmonyPatch(typeof(StalactiteDropper), "OnCollisionEnter2D")]

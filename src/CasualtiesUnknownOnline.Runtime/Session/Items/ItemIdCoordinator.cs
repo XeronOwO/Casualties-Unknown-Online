@@ -98,6 +98,16 @@ public sealed class ItemIdCoordinator : IDisposable, ISessionReset, ICarriedRegi
 		// reconnect (the presence table is stable across reconnects, so the
 		// event re-fires; the recorded watermark is the resume point).
 		session.MemberAdded += OnMemberAdded;
+		session.HostOpened += OnHostOpened;
+	}
+
+	private void OnHostOpened()
+	{
+		// Solo Continue can issue ids before opening a room selects the IP host's id space.
+		if (_watermarks.TryGetValue(ItemInstanceIds.SpaceOf(_session.LocalSteamId), out var counter))
+		{
+			ItemIdWatermarkReceived?.Invoke(counter);
+		}
 	}
 
 	private void OnMemberAdded(ulong steamId)
@@ -110,7 +120,11 @@ public sealed class ItemIdCoordinator : IDisposable, ISessionReset, ICarriedRegi
 	}
 
 	/// <inheritdoc />
-	public void Dispose() => _session.MemberAdded -= OnMemberAdded;
+	public void Dispose()
+	{
+		_session.MemberAdded -= OnMemberAdded;
+		_session.HostOpened -= OnHostOpened;
+	}
 
 	/// <summary>Guest only: an item-instance id was allocated locally — report the counter high-water mark (the host grants it back on a reconnect).</summary>
 	public void SendItemIdWatermark(ulong counter)
@@ -207,8 +221,7 @@ public sealed class ItemIdCoordinator : IDisposable, ISessionReset, ICarriedRegi
 				continue;
 			}
 
-			var recorded = _watermarks.TryGetValue(owner, out var w) ? w : 0;
-			if (counter <= recorded)
+			if (_watermarks.TryGetValue(owner, out var recorded) && counter <= recorded)
 			{
 				continue; // this member's own reports already reached higher — nothing to resume
 			}

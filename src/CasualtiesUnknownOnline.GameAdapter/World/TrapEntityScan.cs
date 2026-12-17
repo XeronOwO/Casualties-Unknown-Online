@@ -88,7 +88,7 @@ internal static class TrapEntityScan
 
 				var position = (Vector2)component.transform.position;
 				var creationKey = RuntimeEntityCreation.TryReadOnEntityOf(component, out var key) ? key.ToKeyMsg() : null;
-				if (component is CrystalBehaviour or MedStationScript)
+				if (component is CrystalBehaviour or MedStationScript or StalactiteDropper)
 				{
 					if (!component.TryGetComponent<BuildingEntity>(out var mount))
 					{

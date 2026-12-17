@@ -48,8 +48,12 @@ public sealed class CuoNetworkRouter : INetworkTransport, ISteamService, ITransp
 
 	// ---- ITransportIdentity (§2: which key space a save is written in) ----
 
+	// Solo play still needs an inventory owner. Zero means no claimant; use the same
+	// local identity as an IP host without activating a transport or a lobby.
+	private bool SoloWithoutAccount => _ipDirectActive ? !_ipDirectSteam.IsActive : !_steamService.IsInitialized;
+
 	/// <inheritdoc />
-	bool ITransportIdentity.IsIpDirect => _ipDirectActive;
+	bool ITransportIdentity.IsIpDirect => _ipDirectActive || SoloWithoutAccount;
 
 	/// <inheritdoc />
 	ulong ITransportIdentity.LocalPeerId => LocalSteamId;
@@ -89,13 +93,15 @@ public sealed class CuoNetworkRouter : INetworkTransport, ISteamService, ITransp
 
 	public bool EndsWithTheSession => _ipDirectActive || _steamService.EndsWithTheSession;
 
-	public ulong LocalSteamId => _ipDirectActive ? _ipDirectSteam.LocalSteamId : _steamService.LocalSteamId;
+	public ulong LocalSteamId => SoloWithoutAccount ? IpDirectTransport.HostPeerId
+		: _ipDirectActive ? _ipDirectSteam.LocalSteamId : _steamService.LocalSteamId;
 
 	public ulong GetLobbyOwner() => _ipDirectActive ? _ipDirectSteam.GetLobbyOwner() : _steamService.GetLobbyOwner();
 
 	public ulong[] GetLobbyMembers() => _ipDirectActive ? _ipDirectSteam.GetLobbyMembers() : _steamService.GetLobbyMembers();
 
 	public string GetPersonaName(ulong steamId) =>
+		SoloWithoutAccount && steamId == IpDirectTransport.HostPeerId ? _ipDirectSteam.LocalDisplayName :
 		_ipDirectActive ? _ipDirectSteam.GetPersonaName(steamId) : _steamService.GetPersonaName(steamId);
 
 	// Both transports use this installation's configured client identity.

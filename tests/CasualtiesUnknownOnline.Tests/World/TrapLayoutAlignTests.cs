@@ -31,6 +31,7 @@ public class TrapLayoutAlignTests
 
 	[Theory]
 	[InlineData(EntityEventKind.SpikeStabbed)]
+	[InlineData(EntityEventKind.StalactiteDropped)]
 	[InlineData(EntityEventKind.MinePressed)]
 	[InlineData(EntityEventKind.MineExploded)]
 	public void CellBoundTriggers_KeepOnlyCopiesAddressableByTheSameCell(EntityEventKind kind)

@@ -271,6 +271,9 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 
 	bool IWorldPresenceQuery.IsInWorldOrGenerating => _domains.Run.IsInWorldOrGenerating;
 
+	bool IHostRoomClose.TryDeferRoomClose(Func<bool> disconnect) =>
+		_domains.Session.SessionActive && _domains.MenuReturn.TryDeferRoomClose(_domains.Session.Role, disconnect);
+
 	/// <summary>
 	/// The game's own first question on a right-press: is a world ITEM under the pointer? The native call is <c>Physics2D.OverlapPoint</c> on the
 	/// <c>Item</c> layer (<c>PlayerCamera.TryPickupFromWorld</c>, <c>PlayerCamera.cs:1423-1441</c>). The pointer arrives in GUI coordinates (the plug-in's

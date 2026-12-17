@@ -191,6 +191,8 @@ internal sealed class OnlineUiHost
 			_worldPresence,
 			_localization,
 			services.GetRequiredService<ILogger<IpDirectActions>>());
+		var roomClose = services.GetService<IHostRoomClose>();
+		Func<bool> LeaveWithSave(Func<bool> disconnect) => () => roomClose?.TryDeferRoomClose(disconnect) == true || disconnect();
 		_onlineUi = new OnlineUiOverlay(
 			services.GetRequiredService<ConsoleInputSession>(),
 			services.GetRequiredService<ILoggerFactory>())
@@ -199,10 +201,10 @@ internal sealed class OnlineUiHost
 			// — one lobby-switch policy (_lobby), two entry points.
 			JoinLobby = _lobby.TryJoin,
 			CreateLobby = _lobby.TryCreate,
-			LeaveLobby = _lobby.TryLeave,
+			LeaveLobby = LeaveWithSave(_lobby.TryLeave),
 			CreateIpHost = _ipActions.CreateHost,
 			JoinIp = _ipActions.Join,
-			LeaveIp = _ipActions.Leave,
+			LeaveIp = LeaveWithSave(_ipActions.Leave),
 			IpConfig = ipConfig,
 			ColorConfig = colorConfig,
 			ChangePlayerColor = color =>

@@ -46,7 +46,7 @@ public sealed class ItemIdAllocator(ISessionControl session, IItemControl items,
 
 	private ulong Next()
 	{
-		var id = ItemInstanceIds.Compose(_nextItemId++, _session.LocalSteamId);
+		var id = ItemInstanceIds.TakeNext(ref _nextItemId, _session.LocalSteamId);
 		// The counter advanced — report the high-water mark (guest side; the
 		// host's own allocations need no report — it IS the watermark
 		// authority). SendItemIdWatermark guards on role + session active.

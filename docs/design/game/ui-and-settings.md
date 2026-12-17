@@ -17,6 +17,17 @@ A run's settings are a dictionary of named values, seeded from a preset:
   (`Body.cs:3130`), `timebetweenearthquakes` (`WorldGeneration.cs:1003`), `lockpickprecision` (`Openable.cs:30`),
   `nosleeprestrictions` (`Body.cs:39`).
 
+### Extra challenges in CUO (1.1.0)
+
+The [difficulty decision](../../backlog/done/retail-difficulty-options.md) follows the owner's rule:
+“难 -> 简单 留开关，正常更新内容不管”. A checked box adds the named challenge; an unchecked one uses
+retail behavior. Only Desolate checks all seven. Unchipped and Endless each override three of the
+52 stock settings in Tough (`normal`, `RunSettings.cs:222-395` in build 27388784). Applying a preset
+starts with `normal` before applying overrides (`PreRunScript.cs:259-280`). A manual edit selects Custom;
+the game's own label and tooltip describe the effect (`RunSettingDisplay.cs:38-65`). A world stores
+the host's resolved choices, not a preset name. The host draws layer effects; each player uses the
+same rules for their own warnings and injuries, including after Continue or a late join.
+
 ## The game's windows
 
 - `PlayerCamera` owns the game's panels: `craftingPanel` (the craft window), `WoundView` (the limb window), the

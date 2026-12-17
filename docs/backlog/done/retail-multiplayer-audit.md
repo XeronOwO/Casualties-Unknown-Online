@@ -98,8 +98,8 @@ It does not demonstrate a naturally generated crystal's identity or loot across 
   Check screenshots, drafts, scrolling, empty Enter and input after modal dismissal.
 - [x] Audit ownership across the adapter, kernel and Mod API. Follow the [enemy decisions](../done/enemy-combat-order-policy-kernel.md)
   with [prediction](../done/generic-prediction-runtime.md), [member reports](../done/strict-validation-anti-cheat.md)
-  and [mod tools](../done/phase5-tooling-ecosystem.md). The [difficulty switches](../in-progress/retail-difficulty-options.md)
-  are a separate run settings task. Keep Together compatibility low priority.
+  and [mod tools](../done/phase5-tooling-ecosystem.md). The separate [difficulty switches](../done/retail-difficulty-options.md)
+  task is now complete. Keep Together compatibility low priority.
 - [x] Measure frame costs, allocations, reflection, network traffic and high object counts. Use the
   same workload for before and after readings. Look for avoidable setup and wait costs in acceptance.
   `CarriedProjectionCostTests` uses 1,024 world items and 32 packs with four children each. In a

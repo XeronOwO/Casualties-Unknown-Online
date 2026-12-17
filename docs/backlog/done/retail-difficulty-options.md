@@ -1,6 +1,6 @@
 # Retail difficulty options
 
-- Status: In progress
+- Status: Done
 - Priority: Medium
 - Category: Run settings
 
@@ -19,7 +19,7 @@ shared environment and each player resolves the effects on their own body and sc
 - [x] Confirm preset assignments against the native preset values.
 - [x] Add the selected switches to the native custom panel with English and Chinese text.
 - [x] Apply the resolved settings to shared world generation and each player's native decisions.
-- [ ] Verify preset switching, manual overrides, host and guest views, Continue and late join.
+- [x] Verify preset switching, manual overrides, host and guest views, Continue and late join.
 
 ## Comparison boundary
 
@@ -110,7 +110,8 @@ for a plain-language explanation in English and Chinese, including important lim
 knowledge of earlier builds. A preset fills the rows once.
 Manual edits remain in effect until the next explicit preset selection. Keep the stock menu layout.
 
-Desolate checks all seven. Normal, Relaxed, Paradise, Unchipped and Endless check none.
+Desolate checks all seven. The native `normal` preset (shown as **Tough** in English), Relaxed,
+Paradise, Unchipped and Endless check none.
 The owner's criterion (2026-12-17): “我同意你的荒凉全开。不过有个疑问，未植入芯片和无尽时，它的主要参数更偏向哪个预设难度？如果更偏向荒凉，应当也打开”.
 In build 27388784 both special presets retain 49 of Normal's 52 values. Unchipped sets its mode,
 300 minutes and no supplies (the timed radiation check also excludes Unchipped). Endless sets its
@@ -123,3 +124,61 @@ and manual edits to Continue. A host starting without opening the menu must reso
 values in `WorldParamsService.CaptureAtEntry`. Save and distribute the resolved values. Rejoining
 clients must receive those values before generation or any body decision. The host owns the world
 roll, each owner applies its native body effects once, and observers only render the result.
+
+## Acceptance
+
+Two-client IP runs on 2026-12-17 used retail 1.1.0, build 27388784 (assembly hash above), and
+`0.1.0+1bb8ee98aaac0c067446f71abdab7c2f2efd2b0b` on both clients. These were focused cases,
+not another full Steam audit. The solution built cleanly, 7,775 tests and 887 gates passed and
+format verification exited successfully. `RunChallengeTests` checks preset changes, both language
+tables, the native rule gates and cleanup. `OrganicAmputationResultTests` checks exposure and
+completion against the host's rules, including rejection of the wrong bleeding values.
+
+`challenges-20261217-a` through `-e` had 4.5, 2.9, 3.2, 4.7 and 3.6 s shared setup respectively.
+Passing case times below include case setup, not shared setup. Warning counts are host/guest;
+all case windows, including failed attempts, had zero errors. The offline guest's Steam startup
+errors preceded the IP cases.
+
+| Batch and case | Seconds | Warnings | Reading |
+|---|---:|---:|---|
+| A `run-settings` | 34.7 | 1/1 | Desolate plus a manual Endless mode setting kept `1111111` on both clients. The cannon charged without the real arrow (timer 0); a direct warning still set 5. One fixed saw stroke advanced 0.005, and the 50 ml callback removed 40 venom. |
+| A `sawblade-contact`, B repeat | 27.6, 26.2 | 5/1, 3/1 | Contact passed on both runs, including the Desolate world preceding the retail cactus case. |
+| A `medical-injection`, `barbedwirefence-contact`, `jumppad-contact` | 23.2, 8.8, 9.4 | 3/0, 0/0, 0/0 | Standard injection and contact regressions, not a remote antivenom test. |
+| B `cactus-contact` | 37.9 | 0/0 | Retail guest stayed standing. Spine count went 1, 0 after extraction, then 1 on re-entry; cactus health went 100, 90, 80. Each hit reached the host once. |
+| C `retail-layer-5` | 115.0 | 6/3 | Both saw one spike activation and then its removal. Both saw zero copies and zero new plays after Continue. Saved and immediately restored ground IDs matched (653); both later counted 654. |
+| C `retail-layer-9`, `retail-layer-9-desolate` | 95.4, 78.5 | 8/5, 8/2 | Both clients recognized both players and their two distinct held IDs throughout. Saved and immediately restored ground ID sets matched (157 and 96); after rejoin both counted 156 and 95 respectively, with no missing, duplicate or unknown drops. At zero chance the ordinary guest got 300 s and 40 opiate; Desolate recorded an attempt without revival. |
+| E `extra-challenges` | 93.3 | 7/5 | Both native menus made nine preset selections across six presets. Scripted toggle changes selected Custom and all seven labels returned tooltip text. Only concealment was on (`0100000`) before and after Continue and rejoin, despite selecting Desolate in between. Both saw a 5 s real cue, 0.007 progress and 60 venom removed. |
+
+In A the Desolate guest fell, took about 30 shock and lost 10 skin health without a spine.
+Cactus health went from 100 to 70 and stayed there through a second reading 1.39 s later.
+The host received and applied one hit and remained unhurt. The separate retail spine case failed
+in A because it inherited Desolate. It now checks the rule and starts a fresh retail run if needed.
+
+The concealed-trap probe reads the live stock jump-pad sprite order and independently renders the
+actual jump-pad and bush sprites using the game's renderer on each client. Before and after Continue,
+both copies retained the same generated pad identity. Its checked order was 249 below the cover at
+250, while retail is 251 above it. In E the bush won 394/395 and 401/401 overlap pixels before
+Continue (host and guest), then 385/385 and 391/403. Retail order exposed the pad at every sample.
+This is an isolated two-sprite comparison, not a full-scene capture of every trap or nested blade.
+
+The first two probes misclassified the clear colour or required exact equality across render passes.
+C measured a staged mine below the bush on both clients but failed looking for it after Continue:
+the session's runtime creation table is reset. D followed a generated pad instead, exposing a blank
+sample on rejoin and blended edges. The final probe waits for at least 64 distinguishable pixels,
+checks the order change and requires 95% agreement in both renders; it never waits out a wrong order.
+
+## Verification limits
+
+The local version comparison establishes differences between Demo 7.0.1, release 1.0.2 and 1.1.0;
+it does not identify an exact 1.0.1 ship date. Live challenge-menu reads were English on both clients;
+Chinese strings and named-language selection passed the code tests but were not read from the live
+menu in this batch. No naturally generated fog roll was observed; rule-pool tests and the layer
+probes establish eligibility without forcing an event. The live medical probe measured one saw
+stroke and the registered injection callback, not a completed assisted/self amputation or a real
+antivenom item-use animation. Existing result/receipt and patch tests cover the shared surgery
+calculation, but not those full procedures end to end.
+
+The probe called the native tooltip lookup with label hits and the warning method directly; it did
+not move a physical pointer or induce a hallucination. Warnings included example content, disconnects,
+stale epochs and item projections during entry. Layer 5 also logged a bounded wait for two block
+reports and a replay against the already removed spike. Neither client recreated it.

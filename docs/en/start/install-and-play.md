@@ -37,6 +37,12 @@ of `BepInEx/plugins/` to disable each one. The single-file assembly does not emb
 
 ## Host a session
 
+Before starting a run, the host can adjust **Extra challenges** in the game's custom settings.
+Check a box to make the run harder or leave it unchecked to use the current game's rule. Hover
+over a name to see what changes. **Desolate** checks all seven; every other preset, including
+Unchipped and Endless, leaves them off. Pick a preset before making individual changes, since
+selecting a preset resets the boxes. Continuing a run or joining it later uses that world's choices.
+
 The host starts the game and plays as usual — the world already open becomes the shared world. Open
 the CUO online panel, create a Steam lobby and start the session. Friends see and join you through
 that lobby, so keep it open while you play.

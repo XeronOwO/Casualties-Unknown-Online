@@ -41,8 +41,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### In progress
 
-- [Retail difficulty options](in-progress/retail-difficulty-options.md) — **Medium** — add difficulty switches to native run settings and presets.
-
 ### Todo
 
 ### Future
@@ -71,6 +69,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Done
 
+- [Retail difficulty options](done/retail-difficulty-options.md) — **Medium** — add seven optional challenges to native run settings with Desolate defaults.
 - [Retail multiplayer audit](done/retail-multiplayer-audit.md) — **High** — 106-case retail parity and session audit.
 - [Mod developer tools](done/phase5-tooling-ecosystem.md) **Medium**. Build and test a mod independently of Unity.
 - [Prediction and reconciliation](done/generic-prediction-runtime.md) **Medium**. Settle exact operations and preserve newer local input.

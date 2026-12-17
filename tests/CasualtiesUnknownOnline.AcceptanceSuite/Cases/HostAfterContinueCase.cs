@@ -153,8 +153,8 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		// traffic line read `Send WorldJoin`).
 		var joinSent = AcceptanceLog.Find(context.HostLogPath, logOffset, "World join sent to", "targeted world join to");
 		var createLine = AcceptanceLog.Find(context.HostLogPath, logOffset, "IP-direct hosting opened over the solo world");
-		context.Notes.Add("the host logged the adoption: " + (createLine ?? "NO LINE"));
-		context.Notes.Add(joinSent is null
+		context.Note("the host logged the adoption: " + (createLine ?? "NO LINE"));
+		context.Note(joinSent is null
 			? "host sent the entry instruction: no line (the handshake path answers without one); the member's run id and world entry carry the claim"
 			: "host sent the entry instruction: " + joinSent);
 		var hostRun = await context.Session.ActionAsync(context.Session.HostUrl, "state", cancellationToken).ConfigureAwait(false);
@@ -176,7 +176,7 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 			await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
 		}
 
-		context.Notes.Add("roster after the join: " + string.Join(", ", roster));
+		context.Note("roster after the join: " + string.Join(", ", roster));
 		Require(roster.Length > 0, "the host's roster does not name the member it just accepted");
 		await context.WaitForCustodyAsync(cancellationToken).ConfigureAwait(false);
 		var settledBody = await context.RecipeAsync("body-items", cancellationToken).ConfigureAwait(false);

@@ -451,14 +451,14 @@ internal static partial class Program
 				var processLeftovers = leftovers & (CaseLeftovers.Rules | CaseLeftovers.Clock);
 				if (processLeftovers != CaseLeftovers.None)
 				{
-					context.Notes.Add(await caseSession.RollBackAsync(previousCase, processLeftovers, rulesBaseline, caseToken).ConfigureAwait(false));
+					context.Note(await caseSession.RollBackAsync(previousCase, processLeftovers, rulesBaseline, caseToken).ConfigureAwait(false));
 				}
 
 				timeline.Step("the case starts its own world");
 			}
 			else
 			{
-				context.Notes.Add(await caseSession.EnsureLiveWorldAsync(
+				context.Note(await caseSession.EnsureLiveWorldAsync(
 					caseToken,
 					leftovers,
 					previousCase,
@@ -573,7 +573,7 @@ internal static partial class Program
 				connect.Elapsed.TotalMilliseconds,
 				setup,
 				caseMs,
-				context?.Readings ?? [with(StringComparer.Ordinal)],
+				context?.Readings ?? new Dictionary<string, string>(StringComparer.Ordinal),
 				context?.Notes ?? [],
 				hostLogs,
 				memberLogs,
@@ -771,6 +771,8 @@ internal sealed class CaseContext(Options options, string outputDirectory, Drive
 {
 	private readonly Options _options = options;
 	private readonly Timeline _timeline = timeline;
+	private readonly Dictionary<string, string> _readings = [with(StringComparer.Ordinal)];
+	private readonly List<string> _notes = [];
 	private DriverClient? _member;
 	private string? _memberId = options.MemberId;
 
@@ -803,9 +805,9 @@ internal sealed class CaseContext(Options options, string outputDirectory, Drive
 
 	public string? PidsPath => _options.PidsPath;
 
-	public List<string> Notes { get; } = [];
+	public IReadOnlyList<string> Notes => _notes;
 
-	public Dictionary<string, string> Readings { get; } = [with(StringComparer.Ordinal)];
+	public IReadOnlyDictionary<string, string> Readings => _readings;
 
 	public string MemberId =>
 		_memberId ?? throw new InvalidOperationException("the case needs --member (the id the host shows for the member)");
@@ -1035,14 +1037,26 @@ internal sealed class CaseContext(Options options, string outputDirectory, Drive
 
 	public void Read(string key, JsonElement? reading)
 	{
-		Readings[key] = reading is { } value ? value.GetRawText() : "null";
-		Notes.Add($"{key} = {Readings[key]}");
-		_timeline.Step($"{key} = {Readings[key]}");
+		var text = reading?.GetRawText() ?? "null";
+		// Host and member probes finish concurrently. Keep each result and its timeline entry together.
+		lock (_readings)
+		{
+			_readings[key] = text;
+			AppendNote($"{key} = {text}");
+		}
 	}
 
 	public void Note(string text)
 	{
-		Notes.Add(text);
+		lock (_readings)
+		{
+			AppendNote(text);
+		}
+	}
+
+	private void AppendNote(string text)
+	{
+		_notes.Add(text);
 		_timeline.Step(text);
 	}
 

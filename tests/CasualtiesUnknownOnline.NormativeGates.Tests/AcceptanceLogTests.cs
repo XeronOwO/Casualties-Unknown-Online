@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using CasualtiesUnknownOnline.AcceptanceSuite;
@@ -9,6 +10,44 @@ namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 
 public sealed class AcceptanceLogTests
 {
+	[Fact]
+	public async Task ConcurrentClientReadingsKeepTheirValuesAndTimelineOrder()
+	{
+		var path = Path.GetTempFileName();
+		try
+		{
+			var options = new Options();
+			using var timeline = new Timeline(path);
+			await using var host = new DriverClient(options.HostUrl);
+			await using var context = new CaseContext(options, Path.GetTempPath(), host, new SessionDriver(options), timeline);
+			const int count = 128;
+			Parallel.For(0, count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, index =>
+			{
+				context.Read($"probe {index}", JsonSerializer.SerializeToElement(index));
+				context.Note($"done {index}");
+			});
+
+			Assert.Equal(count, context.Readings.Count);
+			Assert.Equal(2 * count, context.Notes.Count);
+			Assert.Equal(context.Notes.Count, timeline.Lines.Count);
+			for (var i = 0; i < count; i++)
+			{
+				Assert.Equal($"{i}", context.Readings[$"probe {i}"]);
+				Assert.Contains($"probe {i} = {i}", context.Notes);
+				Assert.Contains($"done {i}", context.Notes);
+			}
+
+			for (var i = 0; i < context.Notes.Count; i++)
+			{
+				Assert.EndsWith(" " + context.Notes[i], timeline.Lines[i]);
+			}
+		}
+		finally
+		{
+			File.Delete(path);
+		}
+	}
+
 	[Fact]
 	public async Task WaitsForACompleteNewLineAfterTheByteMark()
 	{

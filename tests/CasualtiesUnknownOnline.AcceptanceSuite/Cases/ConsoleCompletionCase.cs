@@ -91,18 +91,12 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 					var accepted = await context.Session.ActionAsync(url, "console-accept", cancellationToken);
 					Require(StringValue(accepted, "input").TrimEnd() == "/gamerule remote_backpack_access unconscious_or_dead",
 						"the rule menu did not insert the canonical value: " + Raw(accepted));
-					lock (context.Readings)
-					{
-						context.Read("rule completion", accepted);
-					}
+					context.Read("rule completion", accepted);
 				}
 
 				await context.Session.ActionAsync(url, "console-ui", cancellationToken, ("-Text", "/data get "));
 				var targets = await LayoutAsync("hints", cancellationToken);
-				lock (context.Readings)
-				{
-					context.Read(side + " data targets", targets);
-				}
+				context.Read(side + " data targets", targets);
 
 				Require(Boolean(targets, "ok") && targets!.Value.GetProperty("labels").EnumerateArray().Take(3).Select(l => l.GetString())
 					.SequenceEqual(["cursor", "slot", "id"]), side + " lost the item targets: " + Raw(targets));
@@ -118,10 +112,7 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 				Require(StringValue(cursor, "input").TrimEnd() == "/data get cursor", side + " inserted the item hint: " + Raw(cursor));
 				await context.Session.ActionAsync(url, "console-ui", cancellationToken, ("-Text", "/data get @a[sort="));
 				var hints = await LayoutAsync("hints", cancellationToken);
-				lock (context.Readings)
-				{
-					context.Read(side + " selector hints", hints);
-				}
+				context.Read(side + " selector hints", hints);
 
 				Require(Boolean(hints, "ok") && hints!.Value.GetProperty("labels").EnumerateArray().Select(l => l.GetString())
 					.SequenceEqual(["nearest", "furthest", "random", "arbitrary"]), side + " lost the selector choices: " + Raw(hints));
@@ -139,10 +130,7 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 				Require(StringValue(closed, "input") == "/data get @a[sort=nearest]", side + " failed to close the selector: " + Raw(closed));
 				var native = member ? await context.MemberRecipeAsync("native-display", cancellationToken)
 					: await context.RecipeAsync("native-display", cancellationToken);
-				lock (context.Readings)
-				{
-					context.Read(side + " native display", native);
-				}
+				context.Read(side + " native display", native);
 				Require(Boolean(native, "ok"), side + " native display mismatch " + Raw(native));
 			}
 			finally
@@ -163,10 +151,7 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 					result = await LayoutAsync(mode, cancellationToken);
 				} while (!Boolean(result, "ok") && watch.Elapsed < TimeSpan.FromSeconds(8) && await timer.WaitForNextTickAsync(cancellationToken));
 				Require(Boolean(result, "ok"), side + " " + label + " layout failed: " + Raw(result));
-				lock (context.Readings)
-				{
-					context.Read(side + " " + label + " layout", result);
-				}
+				context.Read(side + " " + label + " layout", result);
 			}
 
 			Task<JsonElement?> LayoutAsync(string mode, CancellationToken token) => member

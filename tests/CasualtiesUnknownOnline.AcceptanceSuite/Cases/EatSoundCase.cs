@@ -59,7 +59,7 @@ internal sealed class EatSoundCase : AcceptanceCase
 		context.Read("host use", used);
 		if (slot is null)
 		{
-			context.Notes.Add("the provided snack did not name its slot; the use reads the hand's own item");
+			context.Note("the provided snack did not name its slot; the use reads the hand's own item");
 		}
 
 		// The action's sound is a reliable message, not a synchronous return: the host's use answer can

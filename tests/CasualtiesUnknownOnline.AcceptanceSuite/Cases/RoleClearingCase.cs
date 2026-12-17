@@ -123,7 +123,7 @@ internal sealed class RoleClearingCase : AcceptanceCase
 		Require(runMember == runSecond,
 			"the member entered a different run than the host's second session: host '" + runSecond + "', member '" + runMember + "'");
 		context.Note("the pair moved from run " + runBefore + " to run " + runSecond);
-		context.Notes.Add("the member recreated by the fixture: " + context.Session.MemberRelaunches.ToString(CultureInfo.InvariantCulture));
+		context.Note("the member recreated by the fixture: " + context.Session.MemberRelaunches.ToString(CultureInfo.InvariantCulture));
 	}
 
 	private static string Text(JsonElement? reading, string property) =>

@@ -7,10 +7,10 @@ should be traceable to a source path, a test, or a self-check fact sheet.
 
 | Item | Value |
 |---|---|
-| Test suite | **6,800 main tests and 837 normative gates passed** on 2026-11-30 at `776013bd3`. Earlier timing is in [`test-parallelization.md`](test-parallelization.md). |
+| Test suite | **7,780 main tests and 888 normative gates passed** at `465d8b565` after the test-only input fix for the [December 17 private playtest](acceptance/private-playtest-20261217.md). Earlier timing is in [`test-parallelization.md`](test-parallelization.md). |
 | Test feedback tiers | The `Integration` trait marks full-stack, game-assembly and socket tests. `TestClassSizeGateTests` caps a class at 40 xUnit cases or data rows. |
-| Build | Debug and Release builds succeeded with two existing `MSB3270` warnings for the AMD64 Steamworks.NET reference. |
-| Format | Whole-solution `dotnet format --verify-no-changes --no-restore` passed at `776013bd3`. |
+| Build | Debug and Release builds for `aa7c0ea2e` succeeded with zero warnings and errors. |
+| Format | Whole-solution `dotnet format --verify-no-changes --no-restore` passed at `465d8b565` with one workspace-load warning. |
 | Architecture | `SourceShapeGateTests.Architecture_OneTopLevelTypePerFileAndAggregateLimits` passes, including the former Phase E guard ports |
 | Event and entity checks | `RepositoryGateTests` covers event replay and entity event dispatch |
 

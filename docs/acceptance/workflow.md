@@ -41,7 +41,7 @@ row table first and records it, so the verdict cannot be reverse-engineered from
 
 Keep cases that share a world or save in one group by default. Start two-pair runs from an idle game with a fresh output directory.
 For a standalone boxed host, pass `--host-box` and its Sandboxie drive view as `--host-root` to locate host logs and scratch saves.
-Use `run --owned` to start fresh clients and close them automatically after the suite. The host and guest take the top two quarters of the primary work area. A `two-member` case adds the bottom-left window. The standalone launcher installs the startup hook before dispatching any game. Each `run-pairs` worker uses two clients and shares its coordinator's hook. Check `launch.log` for each client's verified first bottom placement, bounds and process ID. A missing marker or incorrect bounds fail startup.
+Use `run --owned` to start fresh clients and close them automatically after the suite. The host and guest take the top two quarters of the primary work area, including when launched separately. A `two-member` case adds the bottom-left window. Reused clients keep their windows. The standalone launcher installs the startup hook before dispatching any game. Each `run-pairs` worker uses two clients and shares its coordinator's hook. Check `launch.log` for each new client's verified first bottom placement, bounds and process ID. A missing marker or incorrect bounds fail startup.
 
 ```powershell
 dotnet run --project tools/acceptance/host -- run-pairs --game-dir "<game-dir>" --out "<new-dir>" --suite-a starting-supplies,run-end --suite-b block-reconcile,late-join
@@ -125,11 +125,12 @@ powershell -ExecutionPolicy Bypass -File tools/deploy.ps1 -GameDir "<game-dir>"
 powershell -ExecutionPolicy Bypass -File tools/verify-deploy.ps1 -GameDir "<game-dir>"
 ```
 
-`verify-deploy.ps1` prints the deployed plugin's `ProductVersion` with its `+<sha>`; that value is the
-artifact identity the record carries. A build that passed without the latest artifacts running is not
-acceptance. The launcher copies CUO and the deployment entries from `tools/bundled-mods.json` into
-each idle sandbox and checks their desktop hashes. It logs and renames duplicate mod assemblies in
-the sandbox's CUO folder with a `.disabled` suffix. Check other sandbox shadows separately.
+Record the installed `ProductVersion` including `+<sha>` from `verify-deploy.ps1`.
+For a candidate, extract one Full ZIP at the game root with a clean plugin folder and verify with
+`tools/verify-deploy.ps1 -GameDir "<game-dir>" -ReleaseZip "<zip>"`. Add the Release acceptance
+channel separately and the example assembly only for `sample-mod`. The launcher copies the ZIP's
+extensions in place. Developer installs use `tools/bundled-mods.json` and disable duplicate core
+copies. Verify hashes and check other sandbox shadows on each client.
 
 - **One install, one build, both clients.** `-GameDir` names the install the boxed clients mirror
   (`AGENTS.local.md`); each boxed client loads the desktop tree's plug-in copied into its own copy of

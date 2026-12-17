@@ -9,7 +9,7 @@ three most common failures mean. A mod author needs the same steps to run a buil
 
 ## What gets installed, and where
 
-CUO is a BepInEx plugin. It does not modify the game installation:
+CUO is a BepInEx plugin. It does not replace the game's executable or its data files:
 
 | What | Where |
 |---|---|
@@ -24,16 +24,21 @@ CUO comes in two forms and they are installed the same way:
 - **The [single-file package](../reference/glossary.md)** — one `CasualtiesUnknownOnline.dll` that carries
   those libraries inside it, plus the native `steam_api64.dll`, which Steam's own wrapper loads from disk.
 
-The release ZIP uses the plugin-folder form. It contains the Steam libraries and can include optional
-extensions as separate DLLs; its `install.txt` lists the extensions in that ZIP and the files to move out
-of `BepInEx/plugins/` to disable each one. The single-file assembly does not embed the extensions.
+The ZIP uses the plugin-folder form. `CUO-install.txt` lists the optional extensions in that ZIP
+and the files to move out of `BepInEx/plugins/` to disable each one.
 
 ## Install
 
-1. Install **BepInEx 5** into the game folder if it is not there yet.
-2. Copy the CUO plugin folder into `BepInEx/plugins/CasualtiesUnknownOnline/`; for the single-file package,
-   copy that one `CasualtiesUnknownOnline.dll` and `steam_api64.dll` into the same folder instead.
-3. Start the game once so BepInEx writes the configuration file, then close it.
+1. On a clean Windows x64 game install, pick **Full-Standard** or **Full-Pinyin**. Pinyin adds
+   [pinyin search](../reference/glossary.md) for Chinese names on your client only.
+2. Close the game. Extract the contents of one ZIP next to `CasualtiesUnknown.exe`. You should see
+   `BepInEx`, `winhttp.dll`, `doorstop_config.ini` and `steam_appid.txt` there, not another ZIP folder.
+3. Start Steam and the game. Open CUO at the main menu.
+
+Already using mods? Back them up first. **Plugins** omits the loader and app ID. Use it only with
+BepInEx 5.4.23.4 x64 and `steam_appid.txt` containing `4576490` already in place. When updating,
+move the old `CasualtiesUnknownOnline` folder out of `BepInEx/plugins/` before extracting.
+Do not stack packages. Everyone needs the same CUO build and matching synchronized mods.
 
 ## Host a session
 
@@ -49,10 +54,9 @@ that lobby, so keep it open while you play.
 
 ## Join a session
 
-A guest starts the game, opens the same panel and joins the host's lobby from the friend list.
+A guest opens CUO from the main menu, enters the host's Steam lobby ID and joins.
 
-Without Steam, the configuration file carries a direct-IP mode under the `IpDirect` section: set
-`JoinAddress` to the host's address and `JoinPort` to the port the host listens on.
+For direct IP, both players select IP in CUO. The host listens on a port; the guest enters the host's address and that port.
 
 ## When it does not work
 

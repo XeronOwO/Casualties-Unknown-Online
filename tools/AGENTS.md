@@ -14,5 +14,6 @@
   evidence. Keep machine values in ignored configuration.
 - Use `tools/clean.ps1` to list old acceptance sets. `-Run <names> -Apply`
   moves the selected completed, uncited runs to a sibling archive directory.
-- `tools/package-release.ps1` builds and verifies an installable ZIP. Use a
-  fresh `-OutputDir` or `-Version` when a package with that name already exists.
+- `tools/package-release.ps1 -BepInExDir <game-dir> -OutputDir <dir>` builds
+  both game-root ZIPs. Select `-Edition Standard|Pinyin` for one version or
+  `-Layout Plugins` to omit the loader and app ID. Never overwrite a tested ZIP.

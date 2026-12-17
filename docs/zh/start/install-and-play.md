@@ -8,7 +8,7 @@
 
 ## 装了什么，装在哪
 
-CUO 是一个 BepInEx 插件，它不改动游戏安装目录：
+CUO 是一个 BepInEx 插件，不替换游戏的可执行文件或数据文件：
 
 | 东西 | 位置 |
 |---|---|
@@ -22,13 +22,15 @@ CUO 有两种形态，装法一样：
 - **插件文件夹** —— `CasualtiesUnknownOnline.dll` 和它需要的库放在一起。
 - **[单文件包](../reference/glossary.md)** —— 只有一个 `CasualtiesUnknownOnline.dll`，那些库都装在里面；另外把原生的 `steam_api64.dll` 放在旁边，Steam 自己的封装要从磁盘加载它。
 
-发布用的 ZIP 装的是插件文件夹，里面有 Steam 所需的库，也可能附带独立的可选扩展 DLL。压缩包里的 `install.txt` 列出这份包附带的扩展，以及停用各扩展时要移出 `BepInEx/plugins/` 的文件。单文件程序集不内嵌这些扩展。
+ZIP 采用插件文件夹形式。包内的 `CUO-install.txt` 列出附带的可选扩展，以及停用各扩展时要移出 `BepInEx/plugins/` 的文件。
 
 ## 安装
 
-1. 如果游戏目录里还没有 **BepInEx 5**，先装上。
-2. 把 CUO 的插件文件夹复制到 `BepInEx/plugins/CasualtiesUnknownOnline/`；用单文件包的话，把那一个 `CasualtiesUnknownOnline.dll` 和 `steam_api64.dll` 放进同一个文件夹。
-3. 启动一次游戏，让 BepInEx 生成配置文件，然后关掉。
+1. 新装游戏的 Windows x64 玩家选择 **Full-Standard**（常规版）或 **Full-Pinyin**（拼音版）。后者额外支持在本机用[拼音搜索](../reference/glossary.md)中文名称。
+2. 退出游戏，把其中一份 ZIP 的内容解压到 `CasualtiesUnknown.exe` 所在目录。确认 `BepInEx`、`winhttp.dll`、`doorstop_config.ini` 和 `steam_appid.txt` 与游戏程序同级，别多套一层文件夹。
+3. 启动 Steam 和游戏，在主菜单打开 CUO。
+
+已有模组请先备份。**Plugins** 只含插件，适合已装 BepInEx 5.4.23.4 x64、且游戏目录已有 `steam_appid.txt`（内容为 `4576490`）的玩家。更新时先将旧的 `CasualtiesUnknownOnline` 文件夹移出 `BepInEx/plugins/`，不要叠加两份包。所有人使用同一版 CUO 和相同的同步模组。
 
 ## 开一次会话
 
@@ -38,9 +40,9 @@ CUO 有两种形态，装法一样：
 
 ## 加入会话
 
-客机（guest）启动游戏，打开同一个面板，在好友列表里加入主机的大厅。
+客机（guest）在主菜单打开 CUO，输入主机的 Steam 大厅 ID，点击加入。
 
-不使用 Steam 的话，配置文件里有 `IpDirect` 段的直连模式：把 `JoinAddress` 设成主机地址，`JoinPort` 设成主机监听的端口。
+使用 IP 直连时，双方都在 CUO 面板选择 IP。主机指定监听端口，客机输入主机地址和同一个端口加入。
 
 ## 不工作时怎么办
 

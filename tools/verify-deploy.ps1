@@ -18,6 +18,10 @@ Build configuration to compare against. Default: Debug.
 Checks the packed plugin, its original module identity, every embedded managed dependency and the
 loose native Steam runtime. Standalone mods are outside the single-file deployment.
 
+.PARAMETER ReleaseZip
+Verify a player ZIP against Release outputs and the installed plugin folder. The optional
+acceptance channel is checked against its own build output, never against the player archive.
+
 .EXAMPLE
 ./tools/verify-deploy.ps1 -GameDir "<game-dir>"
 
@@ -28,11 +32,16 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$GameDir,
     [string]$Configuration = 'Debug',
-    [switch]$Packed
+    [switch]$Packed,
+    [string]$ReleaseZip
 )
 
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'plugin-files.ps1')
+. (Join-Path $PSScriptRoot 'player-package.ps1')
+if ($ReleaseZip) {
+    if ($Packed) { throw 'A release ZIP is not a single-file deployment.' }
+    if (-not $PSBoundParameters.ContainsKey('Configuration')) { $Configuration = 'Release' }
+}
 
 if (-not (Test-Path -LiteralPath $GameDir -PathType Container)) {
     throw "Game directory '$GameDir' does not exist."
@@ -57,7 +66,25 @@ $deployDir = Join-Path $GameDir 'BepInEx\plugins\CasualtiesUnknownOnline'
 $pluginDll = Get-CuoRequiredFile $deployDir 'CasualtiesUnknownOnline.dll'
 $acceptance = -not $Packed -and (Test-Path -LiteralPath (Join-Path $deployDir 'CasualtiesUnknownOnline.Acceptance.dll') -PathType Leaf)
 $files = Get-CuoPluginFiles -Configuration $Configuration -Acceptance:$acceptance
-if ($Packed) {
+if ($ReleaseZip) {
+    $archive = [IO.Compression.ZipFile]::OpenRead((Get-Item -LiteralPath $ReleaseZip).FullName)
+    try {
+        $layout = if ($archive.GetEntry('winhttp.dll')) { 'Full' } else { 'Plugins' }
+        $edition = if ($archive.GetEntry('BepInEx/plugins/CasualtiesUnknownOnline/CasualtiesUnknownOnline.PinyinSearch.dll')) { 'Pinyin' } else { 'Standard' }
+        $package = Get-CuoPlayerPackage $Configuration $edition $layout $GameDir
+        Assert-CuoPlayerZip $archive $package
+    } finally {
+        $archive.Dispose()
+    }
+    $appId = Get-CuoRequiredFile $GameDir 'steam_appid.txt'
+    if ((Get-Content -LiteralPath $appId -Raw).Trim() -ne '4576490') { throw 'Incorrect installed Steam app ID.' }
+    if ($acceptance) {
+        $channel = 'CasualtiesUnknownOnline.Acceptance.dll'
+        $package.Plugins.Add($channel, $files[$channel])
+    }
+    Assert-InstalledFiles $deployDir $package.Plugins
+    Write-Host "Verified $layout $edition against ZIP SHA-256 $((Get-FileHash -LiteralPath $ReleaseZip).Hash)"
+} elseif ($Packed) {
     $packOut = Join-Path (Get-CuoProjectOutput 'Plugin' $Configuration) 'packed'
     Assert-InstalledFiles $deployDir @{
         'CasualtiesUnknownOnline.dll' = Get-CuoRequiredFile $packOut 'CasualtiesUnknownOnline.dll'

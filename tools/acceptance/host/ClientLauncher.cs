@@ -25,7 +25,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 	private readonly Dictionary<string, DateTime> _ownedStarts = [];
 	private readonly Dictionary<string, Process> _ownedProcesses = [];
 	private readonly StreamWriter? _logFile = OpenLog(options.OutDir);
-	private WindowTile[]? _tiles;
+	private readonly Dictionary<string, WindowTile> _tiles = [];
 	private Process? _displayWatcher;
 
 	public IReadOnlyList<(string Name, string Url, bool Boxed, string Root, string? Box)> Clients => _clients;
@@ -84,11 +84,6 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		if (_options.TileStart != -1 && (_options.TileStart is not (0 or 2) || !_options.Owned || _clients.Count != 2))
 		{
 			throw new InvalidOperationException("A coordinator row needs a managed pair and a starting tile of 0 or 2.");
-		}
-		if (_options.Owned)
-		{
-			// A standalone pair must not inherit a player's fullscreen-sized window from Unity.
-			_tiles = WindowTile.ReadPrimary();
 		}
 
 		if (_clients.Any(candidate => candidate.Boxed) && ServiceState("SbieSvc") != "RUNNING")
@@ -318,16 +313,16 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		{
 			arguments += " +connect_lobby " + lobby.ToString(CultureInfo.InvariantCulture);
 		}
-		if (TileFor(client.Name) is not { } tile)
-		{
-			return arguments;
-		}
-
+		// A cold Steam guest and a restarted host launch separately. Keep their role's slot
+		// even when the launcher was given just one client. Never retile a reused window.
+		var slot = client.Name switch { "host" => 0, "guest" => 1, _ => 2 };
+		var tile = WindowTile.ReadPrimary()[Math.Max(0, _options.TileStart) + slot];
+		_tiles[client.Name] = tile;
 		Log($"{client.Name} tile {tile.Left},{tile.Top} {tile.Width}x{tile.Height}");
 		return $"{arguments} {tile.UnityArguments}";
 	}
 
-	private WindowTile? TileFor(string name) => _tiles?[Math.Max(0, _options.TileStart) + _clients.FindIndex(client => client.Name == name)];
+	private WindowTile? TileFor(string name) => _tiles.TryGetValue(name, out var tile) ? tile : null;
 
 	private void RecordManagedStart(string name)
 	{
@@ -552,7 +547,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		}
 	});
 
-	private sealed record BundledMod(string Folder, bool Deploy, string[] Assemblies);
+	private sealed record BundledMod(string Folder, bool Deploy, bool Release, string[] Assemblies);
 
 	/// <summary>Copy the active deployment into the box before BepInEx can discover a shadow assembly.</summary>
 	private void SyncPlugins((string Name, string Url, bool Boxed, string Root, string? Box) client)
@@ -567,7 +562,15 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 
 		var manifest = Path.Combine(RepoPaths.RepositoryRoot(), "tools", "bundled-mods.json");
 		var mods = JsonSerializer.Deserialize<BundledMod[]>(File.ReadAllText(manifest)) ?? throw new InvalidDataException(manifest);
-		var assemblies = mods.Where(mod => mod.Deploy).SelectMany(mod => mod.Assemblies.Select(name => Path.Combine(mod.Folder, name))).ToArray();
+		// The player ZIP carries all its extensions in the core directory. A developer
+		// deployment instead supplies sibling folders and a different set of mods.
+		var packaged = mods.Where(mod => mod.Release && mod.Deploy).SelectMany(mod => mod.Assemblies).ToArray();
+		var inCore = packaged.Count(name => File.Exists(Path.Combine(desktop, core, name)));
+		if (inCore > 0 && inCore != packaged.Length)
+		{
+			throw new InvalidDataException("Incomplete release mod set in the CUO folder. Verify the installed ZIP before launch.");
+		}
+		var assemblies = mods.Where(mod => mod.Deploy && inCore == 0).SelectMany(mod => mod.Assemblies.Select(name => Path.Combine(mod.Folder, name))).ToArray();
 		var files = Directory.EnumerateFiles(Path.Combine(desktop, core), "*", SearchOption.AllDirectories)
 			.Select(file => Path.GetRelativePath(desktop, file)).Concat(assemblies).ToArray();
 		foreach (var relative in files)

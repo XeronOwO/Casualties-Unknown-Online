@@ -2,13 +2,13 @@
 
 **English** | [Chinese](README.zh.md)
 
-A multiplayer mod framework for [*Casualties: Unknown*](https://store.steampowered.com/app/4576490), built on [BepInEx](https://github.com/BepInEx/BepInEx). The adapter targets the 1.0 release; the earlier demo build is no longer a compatibility target.
+A multiplayer mod framework for [*Casualties: Unknown*](https://store.steampowered.com/app/4576490), built on [BepInEx](https://github.com/BepInEx/BepInEx). It targets the retail game, not the demo.
 
 The base game ships without multiplayer. CUO adds Steam-based **Host + Guests** co-op (LAN / friends) by injecting a new multiplayer runtime and reorganizing the local-only game state into a **host-authoritative simulation with guest input/state sync** — in the spirit of Minecraft Forge, but starting with a solid multiplayer core rather than a full mod ecosystem.
 
 ## Status
 
-**Playable co-op candidate for game version 1.0.2.** IP-direct tests cover joining, inventory, crafting, medical treatment, layer transitions, endings and save/continue. Two Steam accounts also installed the candidate ZIP and joined the same world. The [release adaptation audit](docs/development/release-baseline-audit.md) records what was verified and what remains open. See the [documentation map](docs/README.md), [active architecture](docs/architecture/README.md) and [Mod API contract](docs/en/reference/mod-api.md).
+**Private playtesting on game 1.1.0 (Steam build `27388784`).** See the [multiplayer checks](docs/evidence/acceptance/retail-multiplayer-audit-20261217.md) for measured IP and Steam coverage, the [documentation map](docs/README.md), [active architecture](docs/architecture/README.md) and [Mod API contract](docs/en/reference/mod-api.md).
 
 ## Architecture in Brief
 
@@ -32,10 +32,9 @@ Game projects target `netstandard2.1` and run under BepInEx 5 on the game's own 
 
 ## Install (players)
 
-1. Install BepInEx 5.4.23.4 (x64) into the game folder — `winhttp.dll`, `doorstop_config.ini` and the `BepInEx` folder sit next to `CasualtiesUnknown.exe`.
-2. Copy the `CasualtiesUnknownOnline` folder from the release zip into `<game>\BepInEx\plugins\`.
-3. Keep `steam_appid.txt` (containing `4576490`) next to `CasualtiesUnknown.exe` — the game needs it to initialise Steam.
-4. Start the game; the CUO button sits at the top right of the main menu.
+1. On a clean Windows x64 install, choose **Full-Standard** or **Full-Pinyin**. The latter adds local pinyin search for Chinese names.
+2. Close the game. Extract one ZIP beside `CasualtiesUnknown.exe`. Full includes BepInEx 5.4.23.4 and `steam_appid.txt`.
+3. Start the game and open CUO on the main menu. See [Install and play](docs/en/start/install-and-play.md) for updates and existing mod setups.
 
 Two players meet either through a Steam lobby (one hosts, the other joins from the Online UI) or by IP: one hosts on a port and the other joins by address. The IP path skips Steam lobbies; the game itself still initialises Steam on each side.
 

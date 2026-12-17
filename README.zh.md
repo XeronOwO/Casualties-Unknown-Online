@@ -2,13 +2,13 @@
 
 **中文** | [English](README.md)
 
-一款为 [*Casualties: Unknown*](https://store.steampowered.com/app/4576490)打造的多人联机模组框架，构建在 [BepInEx](https://github.com/BepInEx/BepInEx) 之上。适配层面向 1.0 正式版；此前的 demo 构建不再是兼容目标。
+一款为 [*Casualties: Unknown*](https://store.steampowered.com/app/4576490)打造的多人联机模组框架，构建在 [BepInEx](https://github.com/BepInEx/BepInEx) 之上。适配正式版游戏，不支持 Demo。
 
 游戏本体不带联机。CUO 注入一套新的多人运行时，把原本只在本机成立的游戏状态重组为**主机权威模拟 + 客机输入与状态同步**，从而加上基于 Steam 的**主机 + 客机**合作（局域网／好友之间）—— 思路接近 Minecraft Forge，但先做扎实的联机内核，而不是一整套模组生态。
 
 ## 状态
 
-**游戏 1.0.2 的联机可玩候选版。** IP 直连已验证入局、物品、制作、医疗、换层、结局和存档续玩。两个 Steam 账号也已安装候选包并进入同一世界。已验证的场景和待跟进事项见[正式版适配审计](docs/development/release-baseline-audit.md)。项目资料见[文档地图](docs/README.md)、[当前架构](docs/architecture/README.md)和 [Mod API 契约](docs/zh/reference/mod-api.md)。
+**当前为私下试玩阶段，适配游戏 1.1.0（Steam 构建 `27388784`）。** IP 直连与 Steam 的实测范围见[联机验收记录](docs/evidence/acceptance/retail-multiplayer-audit-20261217.md)。项目资料见[文档地图](docs/README.md)、[当前架构](docs/architecture/README.md)和 [Mod API 契约](docs/zh/reference/mod-api.md)。
 
 ## 架构速览
 
@@ -32,10 +32,9 @@ dotnet build CasualtiesUnknownOnline.slnx
 
 ## 安装（玩家）
 
-1. 在游戏目录里安装 BepInEx 5.4.23.4（x64）——`winhttp.dll`、`doorstop_config.ini` 和 `BepInEx` 文件夹与 `CasualtiesUnknown.exe` 同级。
-2. 把发布包里的 `CasualtiesUnknownOnline` 文件夹复制到 `<游戏目录>\BepInEx\plugins\`。
-3. 让 `steam_appid.txt`（内容为 `4576490`）留在 `CasualtiesUnknown.exe` 旁边——游戏要靠它初始化 Steam。
-4. 启动游戏，主菜单右上角就是 CUO 的按钮。
+1. 新装游戏的 Windows x64 玩家选择 **Full-Standard**（常规版）或 **Full-Pinyin**（额外支持在本机用拼音搜索中文名称）。
+2. 退出游戏，将其中一份 ZIP 的内容直接解压到 `CasualtiesUnknown.exe` 所在目录。整合包已含 BepInEx 5.4.23.4 和 `steam_appid.txt`。
+3. 启动游戏，在主菜单打开 CUO。更新或已有其他模组时，请先看[装起来玩](docs/zh/start/install-and-play.md)。
 
 两名玩家可以走 Steam 大厅（一人建房、另一人从联机界面加入），也可以走 IP：一方监听端口，另一方按地址加入。IP 方式不经过 Steam 大厅；游戏本身在两端仍会初始化 Steam。
 

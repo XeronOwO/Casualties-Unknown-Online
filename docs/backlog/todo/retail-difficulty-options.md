@@ -4,9 +4,8 @@
 - Priority: Medium
 - Category: Run settings
 
-Add individual difficulty switches to the native run settings and presets. Keep only changes that
-materially alter danger recognition, survival, uncertainty or the cost of failure. The owner will
-review the proposed switches and preset assignments below before implementation.
+Add individual challenges to the native run settings. The owner's rule (2026-12-17):
+“难 -> 简单 留开关，正常更新内容不管”. Preset assignments are still open. No setting has shipped.
 
 ## Design
 
@@ -16,7 +15,8 @@ shared environment and each player resolves the effects on their own body and sc
 
 ## Work
 
-- [ ] Confirm the selected rules, preset assignments and mode-specific exceptions.
+- [x] Narrow the options to the owner's selections and check which layers lost fog.
+- [ ] Confirm preset assignments. Treat the proposed defaults separately from the selected options.
 - [ ] Add the selected switches to the native custom panel with English and Chinese text.
 - [ ] Apply the resolved settings to shared world generation and each player's native decisions.
 - [ ] Verify preset switching, manual overrides, host and guest views, Continue and late join.
@@ -33,29 +33,31 @@ so a difference between two builds does not establish the exact intermediate pat
 | 1.0.2 | 26666273 | `48C7F2296FC4A659FAAE3B1822884CA5B7FF73D6767EF159E6A6C2BC0B2D38F1` |
 | 1.1.0 | 27388784 | `5F6C7BB747CD1F7D65756CAF41ECA3AC9162F8CF956DDF8DCB59A09464911773` |
 
-## Normal and Desolate candidates
+## Selected challenges
 
-Keep native reaction time and health rules. Each option removes one source of information.
+The numbers refer to the owner's review, not to labels shown in the game. A check always opts into
+the named challenge. An unchecked row always uses the installed game's behavior. Restore the named
+consequence, not an entire version of a mechanic.
 
-| Option | Observed difference and proposed scope | Tradeoff |
+| Choice | Change observed | Scope when checked |
 |---|---|---|
-| Directional warning | Retail `SoundCannon.Update` requests `PlayerCamera.WarnSoundCannon`. Hide the direction cue while retaining the charge sound, five-second charge and separate five-second entry gate. `Body` can also draw a false warning. Apply the same display rule to both. | Hearing becomes more important. Leaving only false warnings would reveal them. |
-| Electrical cues | Retail `CoilScript` plays particles while ready and `CrystalElectric.Start` creates a Tesla effect. Hide the idle cues only. Preserve discharge feedback and the cooldown in `OnWillRenderObject`. | The player must identify the object before contact. Recheck visibility in dark areas. |
-| Medical readings | `WoundView` now shows venom and opiate readings and fills the radiation icon. Retain symptoms and the old icon. Remove the additional quantitative displays on self and assisted examinations. | Treatment involves more uncertainty. Test whether a teammate's view leaks exact values. |
-| Early survival warnings | `MoodleManager` hunger stages moved from 75/50/35/15 to 80/60/40/17.5 before the native multiplier. Thirst went from 75/55/35/20 to 75/60/40/20. Restore the former warning thresholds together. | Less notice of depletion with identical actual consumption. |
+| 01 Real cannon direction | 1.0 added the direction cue to `SoundCannon.Update`. | Hide only the real cannon's cue. Keep charging audio, five-second charge and separate entry gate. Leave the hallucinated sound and direction in `Body` intact. A player who knows the rule can recognize a false arrow. |
+| 05 Concealed hazards | 1.1.0 changed draw order across cover (table below). | Restore the affected overlaps, not trap counts, hitboxes or every object's sorting order. Verify actual cover on both clients, including restored objects. |
+| 06 More fog-prone layers | 1.0 and 1.0.2 allowed fog on layers 1, 2 and 11. Only 1.1.0 flags `FoggyModifier` as hidden there. | Return fog to all three pools. Keep the host's native chance, other exclusions and layer 6's independent fog. Never force fog. |
+| 08 Late last stand | 1.1.0 `Body.TryLastStand` guarantees the roll from depth 8 (layer 9). | Keep using the native happiness roll. Preserve eligibility, attempts, recovery and permanent addiction. |
+| 11 Costlier amputation | 1.0 `AmputationMinigame` increased progress per movement from 0.00005 to 0.00007 and reduced pain/bleeding factors from 0.5/0.5 to 0.4/0.3. Remaining bleeding multiplier fell from 0.5 to 0.3 and trauma relief rose from 20 to 30. | Restore those five values for both self and assisted surgery. Preserve retail eligibility and prostheses. |
+| 12 Weaker antivenom | 1.0 `Liquids` raised venom reduction per 50 ml injected from 40 to 60. | Return to 40 without changing consumption, transfer or drinking. |
+| Extra: cactus knockdown | Through 1.0.2 contact caused knockdown. 1.1.0 embeds a spine instead. | Restore knockdown on contact in place of the new spine. Do not stack the injuries or repeatedly refresh knockdown while touching the same cactus. |
 
-## Additional Desolate candidates
+`WorldGeneration.FinishWorldGeneration` in 1.0 and 1.0.2 calls `ApplyLayerModifiers` at depth 10.
+The restricted pool already covered depths 0, 1 and 10. Fog was eligible in that pool, so layer 11
+lost fog after introduction. Demo only establishes the two early layers.
 
-| Option | Observed difference and proposed scope | Tradeoff |
-|---|---|---|
-| Concealed hazards | Restore the earlier draw relationships in the asset table below. | Cover can hide a threat completely. Test actual overlaps before selecting this default. |
-| First-layer fog | 1.1.0 sets `FoggyModifier(0).hideOnFirstLayer`. Allow fog in the host's first-layer pool at the native modifier chance. Keep the other exclusions. | Visibility can be poor before anyone has supplies. |
-| Arrival protection | 1.1.0 adds 10 to `Limb.GetArmorReduction` for five seconds after generation. Remove only that term. Keep safe spawn geometry, loading and input guards. | Early damage is more expensive. Check a slow joiner can already move when exposed. |
-| Late last stand | 1.1.0 `Body.TryLastStand` guarantees the roll from depth 8 (layer 9). Retain the happiness roll instead. Preserve eligibility, attempt limits and the permanent-addiction fix. | A late mistake can end a run. The earlier reduction of dirt by 50 on success is a separate recovery benefit. |
-| Exhaustion under stress | Retail `Body` floors energy at 10 above 50 current adrenaline and scales stamina recovery by `1 + 0.004 * current adrenaline`. Remove those two benefits. | Collapse during an escape becomes possible. Pressure coefficients also fell from 0.20/0.55 to 0.15/0.35. Their effects run both ways, so leave them separate. |
-| Earlier neurological symptoms | Demo used the below-95 brain health gate. Retail adds effect-specific gates at 93.5, 90, 82 and 80. Earlier onset would affect perception and control. | Preserve `braindamagefx`, blocked input and accessibility choices. |
-| Amputation cost | `AmputationMinigame` increased progress per horizontal movement from 0.00005 to 0.00007 and reduced pain/bleeding factors from 0.5/0.5 to 0.4/0.3. Remaining bleeding multiplier fell from 0.5 to 0.3 and trauma relief rose from 20 to 30. | A longer procedure also compounds loss. Test self and assisted treatment together. Preserve retail limb eligibility and prostheses. |
-| Antivenom effect | `Liquids` changed the venom reduction coefficient from 40 to 60 for the same quantity. | The former value raises resource pressure after poisoning. Keep the same consumption and transfer rules. |
+`CactusScript` used to set shock to 30 on collision entry and lose 30 health. The 1.1.0 stay callback
+can hit every 0.5 seconds and costs the cactus 10 health per hit. Both versions knock the body back,
+add 30 pain and 2 bleeding, and remove 10 skin health. A retained spine impedes natural clotting and
+healing in `Limb`. Test initial contact, sustained contact, separation and re-entry independently.
+Keep safe placement, the victim's authority over injury and a single shared report per actual hit.
 
 ## Asset evidence
 
@@ -84,15 +86,15 @@ prove a visible pixel. Limit changes to the verified pairs to avoid shifting unr
 | 1.0.2 | `81A5F55001875F37D450197151D7B0D3B349E70C47A5ADEB0006F9DC4744DF64` |
 | 1.1.0 | `784192CF84F3CA47C5A11C686A4AFD8917E0FE6693BD7FCDFB5D09C53AF061DC` |
 
-## Separate decisions
+## Outside this change
 
-- Unchipped now reveals fractures and dislocations. Its radiation deadline is disabled in
-  `WorldGeneration.Update` below depth 9. Consider diagnosis and time pressure independently,
-  preserving the mode's ending. Both are irrelevant outside this mode.
+- Keep electrical effects (02), medical readouts (03), hunger and thirst warnings (04), and the
+  five-second arrival armor (07). Keep adrenaline's energy floor and stamina recovery (09) and
+  graduated brain injury symptoms (10). The latter two follow the owner's preference against a toggle.
+- Keep Unchipped's fracture and dislocation indicators, radiation rules and ending.
 - Prosthesis repair tolerance went from 20 pixels in 1.0.2 to 30 times canvas scale in 1.1.0.
   A tighter setting must retain scaling. Compare two resolutions before attributing a difficulty change.
-- 1.1.0 cactus contact trades forced ragdoll for embedded spines. A prosthesis consumes a glass
-  shard with wear but no embedded glass. Both shift costs between injury types. Keep retail for now.
+- Keep prosthetic glass wear without embedding glass.
 - The retail earthquake check includes a 10% instant event. Keep the native interval control.
   Layer 5 already has `eldercount` (Normal 3, Relaxed 2, Paradise 1, Desolate 4).
 - Preserve protections against spawning in liquid, on hazardous terrain, beneath an immediate
@@ -102,13 +104,16 @@ prove a visible pixel. Limit changes to the verified pairs to avoid shifting unr
 
 ## Preset and multiplayer proposal
 
-Use the existing right-hand custom panel with native dividers for warning cues, environment and
-survival. Give each row a short consequence and a visible state. A preset fills the rows once.
+Use one native divider for additional challenges in the right-hand custom panel. Name each row
+after the effect of checking it. Use `RunSettingDisplay.SetAssociated` and its native `UITooltip`
+for a plain-language explanation in English and Chinese, including important limits. Do not require
+knowledge of earlier builds. A preset fills the rows once.
 Manual edits remain in effect until the next explicit preset selection. Keep the stock menu layout.
 
+Proposal only: Desolate checks all seven. Normal, Relaxed, Paradise, Unchipped and Endless check
+none. Testing verifies behavior and visibility; it does not select defaults on the owner's behalf.
 `PreRunScript.ApplyPreset` starts with Normal and overlays a partial dictionary. Write every selected
-option explicitly for every preset, including all off for Relaxed and Paradise. Keep Unchipped and
-Endless at retail until selected separately. Check switching Desolate to Relaxed, Normal to Paradise,
+option explicitly for every preset. Check switching Desolate to Relaxed, Normal to Paradise,
 and manual edits to Continue. A host starting without opening the menu must resolve the same Normal
 values in `WorldParamsService.CaptureAtEntry`. Save and distribute the resolved values. Rejoining
 clients must receive those values before generation or any body decision. The host owns the world

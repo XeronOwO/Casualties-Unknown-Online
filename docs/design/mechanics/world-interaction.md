@@ -57,6 +57,9 @@ confirmation or correction resolves it. A layer change or restore clears member 
   `Triggered = 3`, `Cooldown = 4`, `Disabled = 5`, and its own summary says "the kernel records observed transitions; the game
   adapter remains the source of the actual native transition" — so a phase the party sees is a reported fact, never a CUO
   simulation of the trap.
+- A block drop or a building drop destroyed before the break is sent never enters the shared world.
+  `BlockBreakPendingState.TryDiscardDrop` removes only that instance. The broken cell, the other drops and
+  their order still travel. See the [fifth-layer trace](../../evidence/acceptance/private-playtest-20261217.md#ground-items).
 - **First writer wins.** Two players breaking the same cell do not both get it: the host accepts the first report and
   refuses the second, and the acceptance reading is "two senders broke one cell in both orders and once concurrently; the
   host refused the second report".

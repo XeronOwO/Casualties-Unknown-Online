@@ -69,11 +69,49 @@ public class ItemFollowDecisionTests
 		var machine = new ItemFollowDecision();
 		machine.UpdateTarget(Item, 1f, 2f, 0f, 0f, 0f, 0f);
 
-		// Gap 0.04 ≤ 0.05 — within the settle tolerance, the local rest spot is fine.
+		// The final sub-pixel gap closes without another easing frame.
 		var d = machine.Decide(Item, curX: 0.96f, curY: 2f, deltaTime: 0.016f);
 
 		Assert.Equal(FollowMode.Settled, d.Mode);
 		Assert.False(d.EaseToTarget);
+		Assert.Equal(1f, d.RestPose.X);
+	}
+
+	[Fact]
+	public void SettledStack_RepeatedLocalDisplacementAndRefreshCannotRestartTheEase()
+	{
+		var machine = new ItemFollowDecision();
+		FollowDecision d = default;
+		for (var frame = 0; frame < 120; frame++)
+		{
+			if (frame % 30 == 0)
+			{
+				machine.UpdateTarget(Item, 1f, 2f, 0f, 0f, 1f, 0f);
+			}
+
+			// The guest has no item-on-item support. Its solver displaces the copy every step.
+			d = machine.Decide(Item, 0.3f, 1.6f, 1f / 60f, 350f);
+			if (frame == 0)
+			{
+				Assert.InRange(d.RestPose.X, 0.31f, 0.99f);
+				Assert.InRange(d.RestPose.Rotation, 350.1f, 359.9f);
+			}
+		}
+		Assert.Equal((1f, 2f, 1f), d.RestPose);
+		Assert.False(d.LogDivergence);
+	}
+
+	[Fact]
+	public void SettledRotation_ConvergesAtTheSamePositionAndRestartsAfterMotion()
+	{
+		var machine = new ItemFollowDecision();
+		machine.UpdateTarget(Item, 1f, 2f, 0f, 0f, 180f, 0f);
+		var turn = machine.Decide(Item, 1f, 2f, 0.02f, 170f);
+		Assert.InRange(turn.RestPose.Rotation, 170.1f, 179.9f);
+		machine.UpdateTarget(Item, 4f, 2f, 1f, 0f, 180f, 0f);
+		Assert.Equal(FollowMode.Moving, machine.Decide(Item, 4f, 2f, 0.02f, 180f).Mode);
+		machine.UpdateTarget(Item, 5f, 2f, 0f, 0f, 80f, 0f);
+		Assert.Equal((5f, 2f, 80f), machine.Decide(Item, 5f, 2f, 0.02f, 80f).RestPose);
 	}
 
 	[Fact]

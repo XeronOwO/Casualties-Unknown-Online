@@ -22,7 +22,10 @@ medical view can act on. A revive is the game's own revival of that body.
   "the guest-side world-item follow machine … the id → authoritative-target table the host's 10 Hz stream feeds, and the
   per-frame decision (frozen / ease-to-rest / velocity-sync / hard-snap) computed from the target and the copy's current
   state" — so a dropped item's position is the host's, at that cadence, and the client chooses only how to move its own copy
-  toward it.
+  toward it. Once the host reports rest, the guest closes both the position and rotation gaps from its last
+  displayed pose. Its local physics cannot support one item on another, so starting each correction from the
+  local collision result can leave a bag permanently inside another item. Movement resumes from local physics
+  when the host reports motion again. See the [pile replay](../../evidence/acceptance/private-playtest-20261217.md#ground-items).
 - **A freshly dropped item is protected from the keyframe it predates.** `src/CasualtiesUnknownOnline.GameAdapter/Items/DropProtectionGuard.cs`
   names the loop it prevents: "a fresh item registered AFTER the periodic keyframe was generated is not in it yet — the
   reconcile must not kill it, or the kill → destroy report → table delete → next-keyframe-misses → kill loop eats it forever

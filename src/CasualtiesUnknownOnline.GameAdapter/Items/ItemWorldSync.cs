@@ -442,6 +442,12 @@ internal sealed class ItemWorldSync(
 				return;
 			}
 
+			if (_breakState.TryDiscardDrop(idComp.Id))
+			{
+				_trace.End(op, idComp.Id, "OnItemDestroyed", "Cancelled", "UnsentBreakDrop");
+				return;
+			}
+
 			_reports.CommitReport(idComp.Id, op, "OnItemDestroyed", CommitStatus.Committed,
 				() =>
 				{

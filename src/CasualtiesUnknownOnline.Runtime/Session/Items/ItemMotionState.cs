@@ -25,6 +25,9 @@ internal static class ItemMotionState
 	/// <summary>A settled copy with a residual gap larger than this eases toward the host's spot — the final rest state must converge.</summary>
 	internal const float SettleSnapDistance = 0.05f;
 
+	/// <summary>Close the last fraction of a degree independently of the position gap.</summary>
+	internal const float SettleSnapDegrees = 0.1f;
+
 	/// <summary>The settled ease's convergence rate per second (the Lerp coefficient = clamp01(deltaTime × rate)).</summary>
 	internal const float SettleEaseRate = 12f;
 

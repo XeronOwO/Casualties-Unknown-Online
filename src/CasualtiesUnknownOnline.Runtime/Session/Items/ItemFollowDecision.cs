@@ -17,8 +17,7 @@ internal sealed class ItemFollowDecision
 
 	internal int Count => _targets.Count;
 
-	/// <summary>The tracked item ids (a snapshot — the adapter iterates it and may
-	/// <see cref="Remove"/> while walking, so it must copy).</summary>
+	/// <summary>Live keys. The adapter defers removals until after iteration.</summary>
 	internal IEnumerable<ulong> Keys => _targets.Keys;
 
 	/// <summary>The stream delivered a target — store it and mark the copy
@@ -40,7 +39,11 @@ internal sealed class ItemFollowDecision
 		t.VelY = velY;
 		t.Rot = rot;
 		t.AngVel = angVel;
-		t.Played = true;
+		t.Settled = ItemMotionState.IsSettled(velX * velX + velY * velY, Abs(angVel));
+		if (!t.Settled)
+		{
+			t.RestPose = null;
+		}
 		return isNew;
 	}
 
@@ -52,25 +55,25 @@ internal sealed class ItemFollowDecision
 	internal void Clear() => _targets.Clear();
 
 	/// <summary>
-	/// The frame's decision for one copy: the current position is a game
-	/// inputs (the adapter reads the transform), deltaTime the game's time input.
-	/// A copy with no target or not yet streamed is Frozen — never pumped.
+	/// The adapter supplies the physics pose and the game's delta time. Without
+	/// a stream target the copy stays frozen.
 	/// </summary>
-	internal FollowDecision Decide(ulong itemId, float curX, float curY, float deltaTime)
+	internal FollowDecision Decide(ulong itemId, float curX, float curY, float deltaTime, float curRot = 0f)
 	{
-		if (!_targets.TryGetValue(itemId, out var t) || !t!.Played)
+		if (!_targets.TryGetValue(itemId, out var t))
 		{
 			return default;
 		}
 
-		var dx = t.X - curX;
-		var dy = t.Y - curY;
+		// Only the host can support a stack. Once it rests, ease from the last
+		// displayed pose, not the displacement the guest solver adds every step.
+		var (x, y, rotation) = t!.RestPose ?? (curX, curY, curRot);
+		var dx = t.X - x;
+		var dy = t.Y - y;
 		var dist = Sqrt(dx * dx + dy * dy);
 		var decision = new FollowDecision
 		{
-			Mode = ItemMotionState.IsSettled(t.VelX * t.VelX + t.VelY * t.VelY, Abs(t.AngVel))
-				? FollowMode.Settled
-				: FollowMode.Moving,
+			Mode = t.Settled ? FollowMode.Settled : FollowMode.Moving,
 			Dist = dist,
 			TargetX = t.X,
 			TargetY = t.Y,
@@ -82,13 +85,20 @@ internal sealed class ItemFollowDecision
 
 		if (decision.Mode == FollowMode.Settled)
 		{
-			var ease = dist > ItemMotionState.SettleSnapDistance;
-			var k = ease ? deltaTime * ItemMotionState.SettleEaseRate : 0f;
+			var translate = dist > ItemMotionState.SettleSnapDistance;
+			var angle = (t.Rot - rotation) % 360f;
+			angle = angle > 180f ? angle - 360f : angle < -180f ? angle + 360f : angle;
+			var turn = Abs(angle) > ItemMotionState.SettleSnapDegrees;
+			var k = Math.Clamp(deltaTime * ItemMotionState.SettleEaseRate, 0f, 1f);
+			t.RestPose = (translate && k < 1f ? x + dx * k : t.X,
+				translate && k < 1f ? y + dy * k : t.Y,
+				turn && k < 1f ? rotation + angle * k : t.Rot);
 			decision = decision with
 			{
-				EaseToTarget = ease,
+				EaseToTarget = translate || turn,
 				LogDivergence = dist > ItemMotionState.SettleLogDistance,
-				EaseK = k > 1f ? 1f : (k < 0f ? 0f : k), // clamp01
+				EaseK = k,
+				RestPose = t.RestPose.Value,
 			};
 		}
 		else
@@ -103,8 +113,7 @@ internal sealed class ItemFollowDecision
 
 	private static float Abs(float v) => v < 0f ? -v : v;
 
-	/// <summary>id → the host's authoritative move target; Played=false = still frozen
-	/// (kinematic, no stream yet) — never pumped.</summary>
+	/// <summary>The host target and, only while continuously settled, the guest's last rest pose.</summary>
 	private sealed class FollowTarget
 	{
 		public float X;
@@ -113,6 +122,7 @@ internal sealed class ItemFollowDecision
 		public float VelY;
 		public float Rot;
 		public float AngVel;
-		public bool Played;
+		public bool Settled;
+		public (float X, float Y, float Rotation)? RestPose;
 	}
 }

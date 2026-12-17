@@ -77,6 +77,34 @@ bleeding 18 to 9, skin 50 to 65, and no observer healing.
   the second socket alone with charges 0.9383/0.9393 and both ground counts at 400 with
   identity fingerprint `79D48B74E80D0281`.
 
+## Ground items
+
+The captured scene was `pt17b` `bbB`, `remote-container-transfer`, near 23:31:41 on December 17.
+The suite clears inventory through native drops, then `SessionDriver.RestoreMemberKitAsync` replaces
+missing Paradise supplies before the next case. These are real items in an isolated test save. The
+guest materialized eight nearby ground lanterns at 23:31:05 and dropped a ninth at 23:31:22. The
+23:31:39 custody mismatch concerned a contained bandage and was clear at 23:31:40.842. The original
+screenshot has no per-object frame capture: neither the exact overlap nor two missing GameObjects
+can be established from it.
+
+`pile18a` on `ca775fdf5` restored a copy of the preceding 23:28:41 save. The two IP clients each
+had 7 lanterns, 7 dog foods and 6 trash bags near spawn. After the two kit drops and six duffels,
+the counts were 9, 9, 8 and 6 respectively, with one visible world renderer per ID on both sides.
+At end of frame the guest was up to 1.05 units off the host for a duffel. Relative to the received
+stationary targets, guest frame 49303 still had 0.72 units and 14.86 degrees of error for a duffel
+and 0.29 units for a trash bag. The guest collision matrix omits item support. Interpolating from
+the solver result every frame reintroduced drift, and position tolerance also stopped rotation.
+
+In the 39 archived `pt17b`/`pt17c` client logs (including retries), 106 custody warnings formed 84
+intervals ending in a clean reading, sometimes only in a new world. The one interval explicitly
+naming a missing world object was unrelated to the screenshot. In `baB` after `retail-layer-5`, the
+host captured a `ryebulb` for a support break at 23:15:47.866, destroyed it at .936, then published
+the queued drop at .974. The guest built it at 23:15:48.033. Seven host warnings preceded the save
+and exit. Continue materialized the same ID at 23:16:27.892. The drop had outlived its native object
+because only trap events discarded destroyed, unsent drops. The block queue now does so for both
+block and building drops. The 4,864 Unity tiling warnings were in the background-generation phase
+(`WorldGeneration.CreateBackground`, `WorldGeneration.cs:1877`), not evidence of missing items.
+
 ## Superseded package
 
 `pt17a` reached 104 distinct passes after replay. The unresolved cases were layer 6,

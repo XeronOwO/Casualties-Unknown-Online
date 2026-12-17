@@ -19,6 +19,9 @@ internal readonly struct FollowDecision
 	/// <summary>EaseToTarget: the Lerp coefficient for this frame (clamp01(deltaTime × rate)).</summary>
 	internal float EaseK { get; init; }
 
+	/// <summary>Settled only: the pose to display after this frame's correction.</summary>
+	internal (float X, float Y, float Rotation) RestPose { get; init; }
+
 	/// <summary>Settled mode and the gap exceeds the diagnostic threshold — worth a log line.</summary>
 	internal bool LogDivergence { get; init; }
 

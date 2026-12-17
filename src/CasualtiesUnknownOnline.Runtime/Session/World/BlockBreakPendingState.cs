@@ -65,6 +65,30 @@ internal sealed class BlockBreakPendingState
 		return true;
 	}
 
+	/// <summary>A drop destroyed before publication never entered the world ledger. Keep
+	/// the break itself, including older breaks superseded in the cell index.</summary>
+	internal bool TryDiscardDrop(ulong itemId)
+	{
+		foreach (var pending in _pending)
+		{
+			var index = pending.Drops.FindIndex(drop => drop.ItemId == itemId);
+			if (index >= 0)
+			{
+				pending.Drops.RemoveAt(index);
+				return true;
+			}
+
+			index = pending.BuildingDrops.FindIndex(drop => drop.ItemId == itemId);
+			if (index >= 0)
+			{
+				pending.BuildingDrops.RemoveAt(index);
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	/// <summary>
 	/// Reports leave in native break order. A same-frame flush is
 	/// refused: the drops' Item.Start only runs the frame AFTER the break —

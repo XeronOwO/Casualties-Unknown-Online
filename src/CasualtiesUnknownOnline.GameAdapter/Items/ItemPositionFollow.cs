@@ -102,7 +102,8 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 
 			var transform = item.transform;
 			var position = transform.position;
-			var d = _follow.Decide(key, position.x, position.y, deltaTime);
+			var rotation = transform.eulerAngles.z;
+			var d = _follow.Decide(key, position.x, position.y, deltaTime, rotation);
 			if (d.Mode == FollowMode.Frozen)
 			{
 				continue; // no target — not yet streamed
@@ -111,25 +112,26 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 			var rb = item.rb;
 			if (d.Mode == FollowMode.Settled)
 			{
-				// The host's velocity is zero — the local physics stopped too;
-				// kill any residual drift, then ease the residual gap away (the
-				// 1 Hz settled stream keeps feeding the target until it closes).
-				rb.velocity = Vector2.zero;
-				rb.angularVelocity = 0f;
-				if (d.EaseToTarget)
+				var pose = d.RestPose;
+				if (position.x != pose.X || position.y != pose.Y)
 				{
-					var k = d.EaseK; // ease — no visible jump on a "stationary" item
-					transform.position = Vector3.Lerp(position, new Vector3(d.TargetX, d.TargetY, 0f), k);
-					var rot = Mathf.LerpAngle(transform.eulerAngles.z, d.TargetRot, k);
-					transform.eulerAngles = new Vector3(0f, 0f, rot);
-					if (d.LogDivergence)
-					{
-						ReportDivergence(key, d.Dist);
-					}
-					else
-					{
-						FinishDivergence(key);
-					}
+					transform.position = new Vector3(pose.X, pose.Y, 0f);
+				}
+				if (Mathf.Abs(Mathf.DeltaAngle(rotation, pose.Rotation)) > 0.001f)
+				{
+					transform.eulerAngles = new Vector3(0f, 0f, pose.Rotation);
+				}
+
+				// Sleep leaves pickup queries and the native body type intact. The
+				// next non-zero stream velocity wakes the body for motion again.
+				if (rb.simulated && rb.bodyType == RigidbodyType2D.Dynamic && rb.IsAwake())
+				{
+					rb.Sleep();
+				}
+
+				if (d.LogDivergence)
+				{
+					ReportDivergence(key, d.Dist);
 				}
 				else
 				{

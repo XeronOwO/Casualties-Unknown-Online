@@ -74,6 +74,46 @@ public class BlockBreakPendingStateTests
 	}
 
 	[Fact]
+	public void DestroyBeforeFlush_DiscardsOnlyTheUnsentDropAndKeepsBreakOrder()
+	{
+		var state = new BlockBreakPendingState();
+		state.EnterBreak(5, -3, 40f, true, Op, BreakFrame);
+		Assert.True(state.TryAddDrop(Drop(1), 5, -3));
+		Assert.True(state.TryAddBuildingDrop(BuildingDrop(2), 5, -3));
+		state.EnterBreak(5, -3, 10f, false, Op + 1, BreakFrame);
+		Assert.True(state.TryAddDrop(Drop(3), 5, -3));
+		Assert.True(state.TryAddBuildingDrop(BuildingDrop(4), 5, -3));
+
+		Assert.True(state.TryDiscardDrop(2));
+		Assert.False(state.TryDiscardDrop(2));
+		Assert.True(state.TryDiscardDrop(3));
+		Assert.False(state.TryDiscardDrop(5));
+		Assert.False(state.TryFlush(BreakFrame, out _));
+		Assert.True(state.TryFlush(BreakFrame + 1, out var first));
+		Assert.Equal(Op, first.Op);
+		Assert.Equal(1UL, Assert.Single(first.Drops).ItemId);
+		Assert.Empty(first.BuildingDrops);
+		Assert.True(state.TryFlush(BreakFrame + 1, out var second));
+		Assert.Equal(Op + 1, second.Op);
+		Assert.Empty(second.Drops);
+		Assert.Equal(4UL, Assert.Single(second.BuildingDrops).ItemId);
+		Assert.False(state.TryDiscardDrop(4));
+	}
+
+	[Fact]
+	public void DestroyLastBuildingDrop_StillReportsTheBrokenCell()
+	{
+		var state = new BlockBreakPendingState();
+		state.EnterBreak(5, -3, 40f, true, Op, BreakFrame);
+		Assert.True(state.TryAddBuildingDrop(BuildingDrop(9), 5, -3));
+		Assert.True(state.TryDiscardDrop(9));
+		Assert.True(state.TryFlush(BreakFrame + 1, out var report));
+		Assert.Equal((5, -3), (report.CellX, report.CellY));
+		Assert.Empty(report.BuildingDrops);
+		Assert.Empty(report.Drops);
+	}
+
+	[Fact]
 	public void Flush_Twice_SecondRefused()
 	{
 		var state = new BlockBreakPendingState();

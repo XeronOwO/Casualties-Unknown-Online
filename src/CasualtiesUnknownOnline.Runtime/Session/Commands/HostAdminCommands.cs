@@ -1,6 +1,6 @@
 using System.Collections.Generic;
-using System.Globalization;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Localization;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
@@ -24,7 +24,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// </summary>
 internal sealed class HostAdminCommands(
 	IHostBanService hostBans,
-	ISessionControl session) : IConsoleCommandGroup
+	ISessionControl session,
+	ILocalizationService language) : IConsoleCommandGroup
 {
 	private readonly IHostBanService _hostBans = hostBans;
 	private readonly ISessionControl _session = session;
@@ -41,12 +42,13 @@ internal sealed class HostAdminCommands(
 			return refusal;
 		}
 
+		var name = ConsolePlayerName.Capture(_session, steamId).Label(language);
 		if (!_session.KickMember(steamId, "kicked via console"))
 		{
-			return ConsoleAnswer.Refused($"Could not kick {steamId} — not a removable guest, or already left.", "admin.answer.refused_kick", Id(steamId));
+			return ConsoleAnswer.Refused($"Could not kick {name}.", "admin.answer.refused_kick", name);
 		}
 
-		return ConsoleAnswer.Ok($"Kicked member {steamId}.", "admin.answer.kicked", Id(steamId));
+		return ConsoleAnswer.Ok($"Kicked member {name}.", "admin.answer.kicked", name);
 	}
 
 	[ConsoleCommand("ban", "Host only: ban a member by SteamId or display name.", CommandPermission.HostOnly, "/ban <steamId|displayName>", Syntax = nameof(MemberSyntax))]
@@ -57,12 +59,13 @@ internal sealed class HostAdminCommands(
 			return refusal;
 		}
 
+		var name = ConsolePlayerName.Capture(_session, steamId).Label(language);
 		if (!_hostBans.Ban(steamId, "banned via console"))
 		{
-			return ConsoleAnswer.Refused($"Could not ban {steamId} — not a removable guest, already banned, or not host.", "admin.answer.refused_ban", Id(steamId));
+			return ConsoleAnswer.Refused($"Could not ban {name}.", "admin.answer.refused_ban", name);
 		}
 
-		return ConsoleAnswer.Ok($"Banned member {steamId}.", "admin.answer.banned", Id(steamId));
+		return ConsoleAnswer.Ok($"Banned member {name}.", "admin.answer.banned", name);
 	}
 
 	[ConsoleCommand("unban", "Host only: unban a SteamId.", CommandPermission.HostOnly, "/unban <steamId>", Syntax = nameof(BannedSyntax))]
@@ -70,17 +73,14 @@ internal sealed class HostAdminCommands(
 	{
 		if (!CommandMemberTargets.TryParseSteamId(args[1], out var steamId))
 		{
-			return ConsoleAnswer.Refused($"SteamId '{args[1]}' is not a number.", "admin.answer.refused_not_a_number", args[1]);
+			return ConsoleAnswer.Refused("Choose a player from the ban list.", "admin.answer.refused_not_a_number");
 		}
 
 		if (!_hostBans.Unban(steamId))
 		{
-			return ConsoleAnswer.Refused($"Could not unban {steamId} — not in the ban list.", "admin.answer.refused_unban", Id(steamId));
+			return ConsoleAnswer.Refused("That player is not banned.", "admin.answer.refused_unban");
 		}
 
-		return ConsoleAnswer.Ok($"Unbanned {steamId}.", "admin.answer.unbanned", Id(steamId));
+		return ConsoleAnswer.Ok("Unbanned the selected player.", "admin.answer.unbanned");
 	}
-
-	/// <summary>A Steam id as the catalogue's argument form (invariant digits, so the sentence reads the same on every machine).</summary>
-	private static string Id(ulong steamId) => steamId.ToString(CultureInfo.InvariantCulture);
 }

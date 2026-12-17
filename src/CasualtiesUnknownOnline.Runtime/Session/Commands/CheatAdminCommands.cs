@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session.Permissions;
 using Microsoft.Extensions.Logging;
 
@@ -25,6 +26,7 @@ internal sealed class CheatAdminCommands(
 	ISessionControl session,
 	CheatPermissions permissions,
 	ICheatPermissionAnnouncement announcement,
+	ILocalizationService language,
 	ILogger log) : IConsoleCommandGroup
 {
 	private readonly ISessionControl _session = session;
@@ -77,9 +79,9 @@ internal sealed class CheatAdminCommands(
 		}
 
 		_announcement.AnnounceAll();
-		var label = CommandMemberTargets.Label(_session, steamId);
+		var label = ConsolePlayerName.Capture(_session, steamId).Label(language);
 		_log.LogInformation("[Command] /{Verb} changed the cheat roster: {Member} {Action}; the roster now names {Count} member(s).",
-			verb, label, grant ? "granted" : "revoked", _permissions.Granted.Count);
+			verb, steamId, grant ? "granted" : "revoked", _permissions.Granted.Count);
 		return grant
 			? ConsoleAnswer.Ok($"Granted the cheat verbs to {label}; the roster is announced to every member.", "admin.answer.granted", label)
 			: ConsoleAnswer.Ok($"Revoked the cheat verbs from {label}; the roster is announced to every member.", "admin.answer.revoked", label);

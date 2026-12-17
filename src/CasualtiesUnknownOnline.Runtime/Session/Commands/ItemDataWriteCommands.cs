@@ -53,7 +53,7 @@ internal sealed class ItemDataWriteCommands(
 	private readonly CheatVerbGate _cheatVerbs = cheatVerbs;
 	private readonly ItemDataTargets _targets = targets;
 	private readonly ILocalizationService _localization = localization;
-	private readonly ItemDataRenderer _renderer = new(localization);
+	private readonly ItemDataRenderer _renderer = new(localization, targets.Name);
 
 	internal ConsoleAnswer Merge(IReadOnlyList<string> tokens)
 	{

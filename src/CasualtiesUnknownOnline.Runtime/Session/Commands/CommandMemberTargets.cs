@@ -49,38 +49,12 @@ internal static class CommandMemberTargets
 			if (steamId != 0)
 			{
 				steamId = 0;
-				return ConsoleAnswer.Refused("Several players use that name. Use the ID from /players.", "console.chat.ambiguous");
+				return ConsoleAnswer.Refused("Several players use that name. Select one from the suggestions.", "console.chat.ambiguous");
 			}
 
 			steamId = member.SteamId;
 		}
 
 		return steamId != 0 ? null : ConsoleAnswer.Refused($"Unknown member '{text}'.", "admin.answer.unknown_member", text);
-	}
-
-	internal static string ChatLabel(ISessionControl session, ulong id)
-	{
-		if (session.TryGetMember(id, out var member) && !string.IsNullOrWhiteSpace(member.DisplayName)
-			&& !TryParseSteamId(member.DisplayName.Trim(), out _)
-			&& !Peers(session).Any(p => p.SteamId != id && SameName(p.DisplayName, member.DisplayName.Trim())))
-		{
-			return member.DisplayName.Trim();
-		}
-
-		return Label(session, id);
-	}
-
-	/// <summary>How an answer names one member: the id always, the display name beside it when the session carries one.</summary>
-	internal static string Label(ISessionControl session, ulong steamId)
-	{
-		foreach (var member in session.Members)
-		{
-			if (member.SteamId == steamId && !string.IsNullOrWhiteSpace(member.DisplayName))
-			{
-				return $"{steamId.ToString(CultureInfo.InvariantCulture)} ({member.DisplayName})";
-			}
-		}
-
-		return steamId.ToString(CultureInfo.InvariantCulture);
 	}
 }

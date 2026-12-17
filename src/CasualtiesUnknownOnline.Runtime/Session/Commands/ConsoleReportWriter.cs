@@ -25,7 +25,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// console already holds; nothing here polls and nothing here owns state.
 /// </para>
 /// </remarks>
-internal sealed class ConsoleReportWriter(IConsoleLineSink lines)
+internal sealed class ConsoleReportWriter(IConsoleLineSink lines, ISessionControl session)
 {
 	private Action? _detach;
 
@@ -236,12 +236,12 @@ internal sealed class ConsoleReportWriter(IConsoleLineSink lines)
 	/// </summary>
 	private void OnHealResetApplied(HealResetNotice notice)
 	{
-		var actor = notice.OperatorSteamId.ToString(CultureInfo.InvariantCulture);
+		var actor = ConsolePlayerName.Capture(session, notice.OperatorSteamId);
 		var result = notice.Outcome;
 		if (!result.Applied)
 		{
 			lines.AddKeyedLine("heal.notice.refused", notice.Text, ConsoleLineKind.Error,
-				lookup => [actor, lookup(BodyVerbAnswers.ResetRefusalKey(result))]);
+				lookup => [actor.Render(lookup), lookup(BodyVerbAnswers.ResetRefusalKey(result))]);
 			return;
 		}
 
@@ -260,7 +260,7 @@ internal sealed class ConsoleReportWriter(IConsoleLineSink lines)
 			{
 				details.Add(lookup("heal.answer.clause_hollow_cleared"));
 			}
-			return [actor, details.Count == 0 ? "" : " " + string.Join(" ", details)];
+			return [actor.Render(lookup), details.Count == 0 ? "" : " " + string.Join(" ", details)];
 		});
 	}
 

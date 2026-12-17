@@ -75,8 +75,9 @@ internal sealed class ItemGiveCommands(
 		if (owners.Count > 1)
 		{
 			_log.LogWarning("[Command] /give refused: the selector '{Selector}' matched {Count} bodies ({Owners}).",
-				request.Selector, owners.Count, ItemDataTargets.Owners(owners));
-			return ConsoleAnswer.Refused($"That selector matched {owners.Count} bodies of {ItemDataTargets.Owners(owners)} — /give names ONE body, so name one player: @p, a selector with [limit=1], or the player's id.", "give.answer.refused_many_bodies", owners.Count.ToString(CultureInfo.InvariantCulture), ItemDataTargets.Owners(owners));
+				request.Selector, owners.Count, string.Join(", ", owners));
+			var names = _targets.Owners(owners);
+			return ConsoleAnswer.Refused($"That selector matched {owners.Count} bodies ({names}). Select one player.", "give.answer.refused_many_bodies", owners.Count.ToString(CultureInfo.InvariantCulture), names);
 		}
 
 		return _playerInteraction.GiveItem(owners[0], definitionId, request.Slot, request.StateText);

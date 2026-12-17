@@ -51,7 +51,7 @@ public class CommandConsoleItemGiveTests
 		var answer = Run(host, "/give @p[distance=1..] bandage");
 
 		var item = Assert.Single(creation.Created);
-		Assert.Equal($"Gave bandage (#{item.InstanceId}) to {GuestId} in slot 0.", answer);
+		Assert.Equal($"Gave bandage (#{item.InstanceId}) to player-{GuestId} in slot 0.", answer);
 		var landed = Assert.Single(Characters(host).GetSavedCharacter(GuestId)!.Items);
 		Assert.Equal(item.InstanceId, landed.InstanceId);
 		Assert.Equal("bandage", landed.ItemId);
@@ -71,7 +71,7 @@ public class CommandConsoleItemGiveTests
 		var answer = Run(host, "/give bandage");
 
 		var item = Assert.Single(creation.Created);
-		Assert.Equal($"Gave bandage (#{item.InstanceId}) to {HostId} in slot 0.", answer);
+		Assert.Equal($"Gave bandage (#{item.InstanceId}) to player-{HostId} in slot 0.", answer);
 		var landed = Assert.Single(Characters(host).GetHostCharacterData()!.Items);
 		Assert.Equal(item.InstanceId, landed.InstanceId);
 		Assert.Equal(ItemLocationKind.Carried, Kernel(host).FindItem(item.InstanceId)!.Value.Location.Kind);
@@ -85,7 +85,7 @@ public class CommandConsoleItemGiveTests
 
 		var answer = Run(host, "/give @p[distance=1..] bandage slot 2");
 
-		Assert.Equal($"Gave bandage (#{creation.Created[0].InstanceId}) to {GuestId} in slot 2.", answer);
+		Assert.Equal($"Gave bandage (#{creation.Created[0].InstanceId}) to player-{GuestId} in slot 2.", answer);
 		Assert.Equal(2, Assert.Single(Characters(host).GetSavedCharacter(GuestId)!.Items).SlotIndex);
 	}
 
@@ -98,7 +98,7 @@ public class CommandConsoleItemGiveTests
 
 		var answer = Run(host, "/give @p[distance=1..] bandage slot 2");
 
-		Assert.Equal($"Gave bandage (#{creation.Created[0].InstanceId}) to {GuestId} in slot 0.", answer);
+		Assert.Equal($"Gave bandage (#{creation.Created[0].InstanceId}) to player-{GuestId} in slot 0.", answer);
 		Assert.Contains(Characters(host).GetSavedCharacter(GuestId)!.Items, item => item.InstanceId == 4100 && item.SlotIndex == 2);
 		Assert.Contains(Characters(host).GetSavedCharacter(GuestId)!.Items, item => item.InstanceId == creation.Created[0].InstanceId && item.SlotIndex == 0);
 	}
@@ -122,7 +122,7 @@ public class CommandConsoleItemGiveTests
 
 		var item = Assert.Single(creation.Created);
 		// The answer is the catalogue's own sentence now (`give.answer.dropped`): the rung that settled the item, phrased for the reader.
-		Assert.Equal($"Gave bandage (#{item.InstanceId}) to {GuestId}, dropped at that player's position because nothing accepted it.", answer);
+		Assert.Equal($"Gave bandage (#{item.InstanceId}) to player-{GuestId}, dropped at that player's position because nothing accepted it.", answer);
 		Assert.Equal(3, Characters(host).GetSavedCharacter(GuestId)!.Items.Count);
 		Assert.Empty(Items(host).GetTransferredItems(GuestId));
 		// The host writes no row here: a drop is not a carried item, and the world row is the RECEIVING client's
@@ -172,7 +172,7 @@ public class CommandConsoleItemGiveTests
 		var answer = Run(host, "/give @p[distance=1..] bandage");
 
 		var item = Assert.Single(creation.Created);
-		Assert.Equal($"Gave bandage (#{item.InstanceId}) to {GuestId} inside the carried container backpack (#4100).", answer);
+		Assert.Equal($"Gave bandage (#{item.InstanceId}) to player-{GuestId} inside the carried container backpack (#4100).", answer);
 		var saved = Characters(host).GetSavedCharacter(GuestId)!;
 		var parent = saved.Items.Single(candidate => candidate.InstanceId == 4100);
 		var child = Assert.Single(parent.Contents);

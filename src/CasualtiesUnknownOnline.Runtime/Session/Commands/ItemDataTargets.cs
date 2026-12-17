@@ -1,6 +1,5 @@
 using System.Collections.Generic;
-using System.Globalization;
-using System.Text;
+using System.Linq;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
@@ -81,14 +80,14 @@ internal sealed class ItemDataTargets(
 
 				if (owners[0] != _session.LocalSteamId)
 				{
-					refusal = language.Format("data.target.other_owner", owners[0]);
+					refusal = language.Format("data.target.other_owner", Name(owners[0]));
 					return false;
 				}
 
 				var item = SlotItem(all, owners[0], target.Slot);
 				if (item is null)
 				{
-					refusal = language.Format("data.target.empty_slot", owners[0], target.Slot);
+					refusal = language.Format("data.target.empty_slot", Name(owners[0]), target.Slot);
 					return false;
 				}
 
@@ -190,20 +189,7 @@ internal sealed class ItemDataTargets(
 		return null;
 	}
 
-	/// <summary>A body list as an answer names it, so both halves of the family print it one way.</summary>
-	internal static string Owners(IReadOnlyList<ulong> owners)
-	{
-		var builder = new StringBuilder();
-		foreach (var owner in owners)
-		{
-			if (builder.Length > 0)
-			{
-				builder.Append(", ");
-			}
+	internal string Name(ulong owner) => ConsolePlayerName.Capture(_session, owner).Label(language);
 
-			builder.Append(owner.ToString(CultureInfo.InvariantCulture));
-		}
-
-		return builder.ToString();
-	}
+	internal string Owners(IReadOnlyList<ulong> owners) => string.Join(", ", owners.Select(Name));
 }

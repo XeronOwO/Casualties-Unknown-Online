@@ -50,13 +50,13 @@ internal sealed class ItemDataCommands(
 	private readonly ILogger _log = log;
 	private readonly ItemDataTargets _targets = targets;
 	private readonly ILocalizationService _localization = localization;
-	private readonly ItemDataRenderer _renderer = new(localization);
+	private readonly ItemDataRenderer _renderer = new(localization, targets.Name);
 
 	/// <summary>
 	/// The listing's one sentence, in the reader's language: the key carries the owner and the count, and every item line under
 	/// it is data. Two places print this header (a read with no path and a read with one), so both call this.
 	/// </summary>
-	private string Header(ulong owner, int count) => _localization.Format("data.answer.items_header", owner, count);
+	private string Header(ulong owner, int count) => _localization.Format("data.answer.items_header", _targets.Name(owner), count);
 	private readonly ItemDataWriteCommands _writes = writes;
 
 	[ConsoleCommand("data", "Read or write one item's recorded state as SNBT: get, merge, modify or remove.", CommandPermission.Anyone, ItemDataVerbParser.Usage, CommandArgumentKind.Text)]
@@ -141,8 +141,9 @@ internal sealed class ItemDataCommands(
 		if (owners.Count > 1)
 		{
 			_log.LogWarning("[Command] /data get slot {Slot} refused: the selector '{Selector}' matched {Count} bodies ({Owners}).",
-				query.Slot, query.Selector, owners.Count, ItemDataTargets.Owners(owners));
-			return ConsoleAnswer.Refused(RefuseAmbiguousBody(owners), "data.target.many", owners.Count.ToString(CultureInfo.InvariantCulture), ItemDataTargets.Owners(owners));
+				query.Slot, query.Selector, owners.Count, string.Join(", ", owners));
+			var names = _targets.Owners(owners);
+			return ConsoleAnswer.Refused($"That selector matched {owners.Count} bodies ({names}). Select one player.", "data.target.many", owners.Count.ToString(CultureInfo.InvariantCulture), names);
 		}
 
 		var builder = new StringBuilder();
@@ -169,7 +170,7 @@ internal sealed class ItemDataCommands(
 
 		if (empty.Count > 0)
 		{
-			Append(builder, _localization.Format("data.target.no_slot_item", ItemDataTargets.Owners(empty), query.Slot));
+			Append(builder, _localization.Format("data.target.no_slot_item", _targets.Owners(empty), query.Slot));
 		}
 		_log.LogInformation("[Command] /data get slot {Slot} named {Bodies} body/bodies and read {Items} item(s).",
 			query.Slot, owners.Count, listed);
@@ -271,10 +272,6 @@ internal sealed class ItemDataCommands(
 			: ItemDataRenderer.PathFailure(item, path, _renderer.PathError(issue!));
 	}
 
-	/// <summary>A verb that names ONE item needs one body to name it on; the verdict is taken on the resolved set, at execution.</summary>
-	private static string RefuseAmbiguousBody(IReadOnlyList<ulong> owners) =>
-		$"That selector matched {owners.Count} bodies ({ItemDataTargets.Owners(owners)}) — a slot read names ONE item, so name one body: @p, a selector with [limit=1], or the item's own id.";
-
 	/// <summary>What an empty answer says; the caller's own body has its own sentence (a carried item joins the record on its first report).</summary>
 	private string EmptyBodyAnswer(ItemDataQuery query, IReadOnlyList<ulong> empty) =>
 		query.Selector is null && empty.Count == 1
@@ -316,14 +313,14 @@ internal sealed class ItemDataCommands(
 	}
 
 	/// <summary>A body the target named but that holds no such item is named too, so a partly empty answer is never read as a whole one.</summary>
-	private static void ReportEmpty(StringBuilder builder, IReadOnlyList<ulong> empty, string format)
+	private void ReportEmpty(StringBuilder builder, IReadOnlyList<ulong> empty, string format)
 	{
 		if (empty.Count == 0)
 		{
 			return;
 		}
 
-		Append(builder, string.Format(CultureInfo.InvariantCulture, format, ItemDataTargets.Owners(empty)));
+		Append(builder, string.Format(CultureInfo.InvariantCulture, format, _targets.Owners(empty)));
 	}
 
 	private static List<string> Tail(IReadOnlyList<string> args, int start)

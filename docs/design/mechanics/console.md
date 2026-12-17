@@ -59,6 +59,12 @@ this one. The overlay owns its own input line, its own history and its own compl
 A command's answer is a line in the console, in the reading player's language. A command that refuses names why. Two
 families of answer exist, and both are localized by the client that reads them: the answer the host decided (it travels
 as a key plus its values) and the answer the console itself decided (the line never left the client).
+
+“命令回显要用人能看懂的语言，不要用数字、SteamID 这种看不懂的东西”。 `ConsolePlayerName` resolves player
+fields on the reading client from the local persona or the session roster. History keeps the name at delivery,
+even after a rename or departure. Missing names use a localized role or unknown-player label. Peer IDs remain
+valid for routing, exact target selection and diagnostics. Amounts, slots and item identifiers are not player fields.
+
 An unknown namespace, a mod address with no matching injection or an ambiguous mod item key is refused with
 `item.answer.refused_unknown_definition`, naming the original input. No item is created.
 

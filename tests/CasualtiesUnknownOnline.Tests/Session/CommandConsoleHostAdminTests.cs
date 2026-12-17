@@ -88,10 +88,11 @@ public class CommandConsoleHostAdminTests
 	{
 		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
 		var console = host.Services.GetRequiredService<ICommandControl>();
+		host.Session.Members.Single(m => m.SteamId == GuestId).DisplayName = "River";
 
 		Assert.True(console.TryExecute($"/kick {GuestId}"));
 		Assert.DoesNotContain(host.Session.Members, m => m.SteamId == GuestId);
-		Assert.Contains(console.Lines, l => l.Text.Contains("Kicked member"));
+		Assert.Equal("Kicked member River.", console.Lines[^1].Text);
 	}
 
 	[Fact]
@@ -103,7 +104,7 @@ public class CommandConsoleHostAdminTests
 
 		Assert.True(console.TryExecute($"/ban {GuestId}"));
 		Assert.True(hostBan.IsBanned(GuestId));
-		Assert.Contains(console.Lines, l => l.Text.Contains("Banned member"));
+		Assert.Equal("Banned member player-2001.", console.Lines[^1].Text);
 
 		Assert.True(console.TryExecute($"/unban {GuestId}"));
 		Assert.False(hostBan.IsBanned(GuestId));

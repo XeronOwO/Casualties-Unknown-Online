@@ -105,7 +105,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		_session = session;
 		// The member↔host seam: this side answers what it can run and prints what comes back; the mod domain owns the frames.
 		_consoleRelay = new ConsoleCommandRelay(relayHub, commandRegistry, this, RefuseCheatFor, log);
-		_reports = new ConsoleReportWriter(this);
+		_reports = new ConsoleReportWriter(this, session);
 		relayHub.RunOnHost = _consoleRelay.AnswerOnHost;
 		relayHub.Arrived = (_, outcome) => _consoleRelay.Print(outcome);
 		_playerInteraction = playerInteraction;
@@ -369,16 +369,12 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	private ConsoleAnswer Players(IReadOnlyList<string> _)
 	{
 		var builder = new StringBuilder();
-		builder.Append(_localization?.Format("players.answer.local", _session.LocalSteamId, RoleLabel())
-			?? $"Local: {_session.LocalSteamId} ({_session.Role})");
+		var local = PlayerName(_session.LocalSteamId);
+		builder.Append(_localization?.Format("players.answer.local", local, RoleLabel()) ?? $"Local: {local} ({_session.Role})");
 		foreach (var member in _session.Members)
 		{
 			builder.Append('\n');
-			builder.Append(member.SteamId);
-			if (!string.IsNullOrWhiteSpace(member.DisplayName))
-			{
-				builder.Append(" [").Append(member.DisplayName).Append(']');
-			}
+			builder.Append(PlayerName(member.SteamId));
 
 			var ping = member.RttMs < 0f ? _localization?.T("common.no_ping") ?? "no ping yet" : $"{member.RttMs:F0} ms";
 			builder.Append("  ").Append(_localization?.T(member.Handshaken ? "member.status_handshake" : "member.status_no_handshake") ?? member.Handshaken.ToString());
@@ -404,15 +400,21 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		_ => _localization?.T("common.role_none") ?? "None",
 	};
 
-	[ConsoleCommand("whoami", "Show local role, SteamId and session state.", CommandPermission.Anyone, "/whoami")]
-	private ConsoleAnswer WhoAmI(IReadOnlyList<string> _) =>
-		ConsoleAnswer.Ok($"Role={_session.Role} SteamId={_session.LocalSteamId} Host={_session.HostSteamId} SessionActive={_session.SessionActive}",
-			"console.answer.session_facts", RoleLabel(), _session.LocalSteamId.ToString(CultureInfo.InvariantCulture),
-			_session.HostSteamId.ToString(CultureInfo.InvariantCulture), _localization?.T(_session.SessionActive ? "common.active" : "common.idle") ?? _session.SessionActive.ToString());
+	private string PlayerName(ulong id) => ConsolePlayerName.Capture(_session, id).Label(_localization);
+
+	[ConsoleCommand("whoami", "Show your name, role, host and session state.", CommandPermission.Anyone, "/whoami")]
+	private ConsoleAnswer WhoAmI(IReadOnlyList<string> _)
+	{
+		var local = PlayerName(_session.LocalSteamId);
+		var role = RoleLabel();
+		var host = _session.HostSteamId == 0 ? _localization?.T("common.none") ?? "None" : PlayerName(_session.HostSteamId);
+		var state = _localization?.T(_session.SessionActive ? "common.active" : "common.idle") ?? (_session.SessionActive ? "Active" : "Idle");
+		return ConsoleAnswer.Ok($"{local} ({role})  Host: {host}  Session: {state}", "console.answer.session_facts", role, local, host, state);
+	}
 
 	private void OnPrivateSendFailed(ulong recipient)
 	{
-		var peer = CommandMemberTargets.Label(_session, recipient);
+		var peer = PlayerName(recipient);
 		AddKeyedLine("console.chat.failed", $"Could not deliver your private message to {peer}.", ConsoleLineKind.Error, peer);
 	}
 
@@ -421,7 +423,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		if (line.RecipientSteamId != 0)
 		{
 			var outgoing = line.SenderSteamId == _session.LocalSteamId;
-			var peer = CommandMemberTargets.ChatLabel(_session, outgoing ? line.RecipientSteamId : line.SenderSteamId);
+			var peer = PlayerName(outgoing ? line.RecipientSteamId : line.SenderSteamId);
 			if (outgoing)
 			{
 				AddKeyedLine("console.chat.outgoing", $"[To {peer}] {line.Text}", ConsoleLineKind.Private, peer, line.Text);
@@ -440,7 +442,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 			return;
 		}
 
-		var sender = CommandMemberTargets.ChatLabel(_session, line.SenderSteamId);
+		var sender = PlayerName(line.SenderSteamId);
 		AddKeyedLine("console.chat.public", $"{sender}: {line.Text}", ConsoleLineKind.Info, sender, line.Text);
 	}
 
@@ -527,8 +529,10 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	private void AppendKeyed(string key, string text, ConsoleLineKind kind, bool notifiable, string[] args,
 		ConsoleLineArguments? arguments = null)
 	{
+		arguments ??= ConsolePlayerName.Bind(_session, key, ref args);
 		var line = new ConsoleLine(kind, text, _time.UtcNowTicks, notifiable, key, args.Length == 0 ? null : args) { LocalizedArgs = arguments };
-		Append(_localization is null ? line : line with { Text = line.Render(_localization.T(key), _localization.T) });
+		string Lookup(string term) => _localization?.T(term) ?? (LocalizationCatalog.English.TryGetValue(term, out var value) ? value : term);
+		Append(line with { Text = line.Render(Lookup(key), Lookup) });
 	}
 
 	/// <summary>

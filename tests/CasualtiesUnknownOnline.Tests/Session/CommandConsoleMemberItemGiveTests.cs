@@ -72,7 +72,7 @@ public class CommandConsoleMemberItemGiveTests
 		var answer = Run(guest, "/give @a[name=1001] bandage");
 
 		var item = Assert.Single(creation.Created);
-		Assert.Equal($"Gave bandage (#{item.InstanceId}) to {HostId} in slot 0.", answer);
+		Assert.Equal($"Gave bandage (#{item.InstanceId}) to player-{HostId} in slot 0.", answer);
 		var landed = Assert.Single(Characters(host).GetHostCharacterData()!.Items);
 		Assert.Equal(item.InstanceId, landed.InstanceId);
 		Assert.Equal(ItemLocationKind.Carried, Kernel(host).FindItem(item.InstanceId)!.Value.Location.Kind);
@@ -86,7 +86,7 @@ public class CommandConsoleMemberItemGiveTests
 		var answer = Run(guest, "/give @s bandage");
 
 		var item = Assert.Single(creation.Created);
-		Assert.Contains($"to {GuestId} in slot 0", answer);
+		Assert.Contains($"to player-{GuestId} in slot 0", answer);
 		var landed = Assert.Single(Characters(host).GetSavedCharacter(GuestId)!.Items);
 		Assert.Equal(item.InstanceId, landed.InstanceId);
 	}

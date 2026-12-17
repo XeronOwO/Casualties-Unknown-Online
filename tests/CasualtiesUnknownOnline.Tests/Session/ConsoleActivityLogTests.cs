@@ -24,8 +24,8 @@ public class ConsoleActivityLogTests
 		{
 			var log = node.Services.GetRequiredService<ConsoleActivityLog>();
 			ISessionControl session = node.Session;
-			session.GetOrCreateMember(HostId).DisplayName = "Alex";
-			session.GetOrCreateMember(GuestId).DisplayName = "Sam";
+			node.Steam.Personas[node.SteamId] = node == host ? "Alex" : "Sam";
+			session.GetOrCreateMember(node == host ? GuestId : HostId).DisplayName = node == host ? "Sam" : "Alex";
 			log.Record(Batch(1, transfer));
 			log.Record(Batch(2, returned));
 

@@ -76,7 +76,7 @@ public class CheatPermissionReplicationTests
 		{
 			var answer = Run(host, $"/op {GuestId}");
 
-			Assert.Contains($"Granted the cheat verbs to {GuestId}", answer);
+			Assert.Contains($"Granted the cheat verbs to player-{GuestId}", answer);
 			Assert.Contains(GuestId, guest.Services.GetRequiredService<AnnouncedCheatPermissions>().Current ?? []);
 			Assert.False(guest.Services.GetRequiredService<AnnouncedCheatPermissions>().Refuses(GuestId));
 		}
@@ -93,7 +93,7 @@ public class CheatPermissionReplicationTests
 
 			var answer = Run(host, $"/deop {GuestId}");
 
-			Assert.Contains($"Revoked the cheat verbs from {GuestId}", answer);
+			Assert.Contains($"Revoked the cheat verbs from player-{GuestId}", answer);
 			Assert.Empty(guest.Services.GetRequiredService<AnnouncedCheatPermissions>().Current ?? [1]);
 			Assert.True(guest.Services.GetRequiredService<AnnouncedCheatPermissions>().Refuses(GuestId));
 		}

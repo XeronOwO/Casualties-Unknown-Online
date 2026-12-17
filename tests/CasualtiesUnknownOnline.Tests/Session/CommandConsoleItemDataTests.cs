@@ -4,6 +4,7 @@ using System.Linq;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -42,7 +43,7 @@ public class CommandConsoleItemDataTests
 
 		var answer = Run(host, "/data get");
 
-		Assert.Contains("Items recorded for 1001 (2):", answer);
+		Assert.Contains("Items recorded for player-1001 (2):", answer);
 		Assert.Contains("#4101 backpack [slot 1]", answer);
 		Assert.True(
 			answer.IndexOf("#4102", StringComparison.Ordinal) < answer.IndexOf("#4101", StringComparison.Ordinal),
@@ -57,7 +58,7 @@ public class CommandConsoleItemDataTests
 
 		var answer = Run(host, $"/data get id {Backpack}");
 
-		Assert.Contains("#4101 backpack [carried by 1001, slot 1] revision", answer);
+		Assert.Contains("#4101 backpack [carried by player-1001, slot 1] revision", answer);
 		Assert.Contains("Condition:0.8f", answer);
 		Assert.Contains("Favourited:true", answer);
 		Assert.Contains("Liquids:[", answer);
@@ -88,7 +89,7 @@ public class CommandConsoleItemDataTests
 
 		var answer = Run(host, "/data get @a[distance=1..]");
 
-		Assert.Contains("Items recorded for 2001 (1):", answer);
+		Assert.Contains("Items recorded for player-2001 (1):", answer);
 		Assert.Contains("#4201 bandage [slot 2]", answer);
 		Assert.DoesNotContain("#4101", answer);
 	}
@@ -102,7 +103,7 @@ public class CommandConsoleItemDataTests
 
 		var answer = Run(host, $"/data get @a[distance=1..] slot 2");
 
-		Assert.Contains("#4201 bandage [carried by 2001, slot 2]", answer);
+		Assert.Contains("#4201 bandage [carried by player-2001, slot 2]", answer);
 	}
 
 	[Fact]
@@ -133,7 +134,7 @@ public class CommandConsoleItemDataTests
 		var (host, _) = CreateSession();
 		SeedCarried(host, HostId, Backpack, "backpack", slot: 1);
 
-		Assert.Contains("No item is carried by 1001 in slot 7.", Run(host, "/data get slot 7"));
+		Assert.Contains("No item is carried by player-1001 in slot 7.", Run(host, "/data get slot 7"));
 	}
 
 	[Fact]
@@ -150,7 +151,7 @@ public class CommandConsoleItemDataTests
 		var (host, _) = CreateSession();
 		SeedHostEntities(host, GuestId, 5f);
 
-		Assert.Contains("No item is recorded for 2001.", Run(host, "/data get @a[distance=1..]"));
+		Assert.Contains("No item is recorded for player-2001.", Run(host, "/data get @a[distance=1..]"));
 	}
 
 	/// <summary>
@@ -167,7 +168,7 @@ public class CommandConsoleItemDataTests
 
 		var answer = Run(host, "/data get");
 
-		Assert.Contains("No item is recorded for 1001 yet", answer);
+		Assert.Contains("No item is recorded for player-1001 yet", answer);
 		Assert.Contains("first report of it", answer);
 	}
 
@@ -297,7 +298,7 @@ public class CommandConsoleItemDataTests
 
 		var answer = Run(host, $"/data modify id {Backpack} Condition set 0.5f");
 
-		Assert.Contains("is recorded as carried by 1001, slot 1 but this client does not hold it", answer);
+		Assert.Contains("is recorded as carried by player-1001, slot 1 but this client does not hold it", answer);
 	}
 
 	[Fact]
@@ -325,7 +326,7 @@ public class CommandConsoleItemDataTests
 	{
 		var (host, _, _) = CreateSceneSession();
 
-		Assert.Contains("No item is recorded for 1001 in slot 7 yet", Run(host, "/data modify slot 7 Condition set 0.5f"));
+		Assert.Contains("No item is recorded for player-1001 in slot 7 yet", Run(host, "/data modify slot 7 Condition set 0.5f"));
 	}
 
 	[Fact]
@@ -337,7 +338,7 @@ public class CommandConsoleItemDataTests
 
 		var answer = Run(host, "/data modify @a[distance=1..] slot 2 Condition set 0.5f");
 
-		Assert.Contains("is carried by 2001", answer);
+		Assert.Contains("is carried by player-2001", answer);
 		Assert.Contains("holder's own act", answer);
 	}
 
@@ -539,8 +540,8 @@ public class CommandConsoleItemDataTests
 
 		var answer = Run(host, "/data get @a[distance=1..]");
 
-		Assert.Contains("Items recorded for 2001 (1):", answer);
-		Assert.Contains("Items recorded for 2002 (1):", answer);
+		Assert.Contains("Items recorded for player-2001 (1):", answer);
+		Assert.Contains("Items recorded for Mira (1):", answer);
 	}
 
 	private static void AddSecondRemote(TestNode host)
@@ -555,6 +556,7 @@ public class CommandConsoleItemDataTests
 		});
 
 		Assert.NotNull(entities.GetRemotePlayer(SecondGuest));
+		((ISessionControl)host.Session).GetOrCreateMember(SecondGuest).DisplayName = "Mira";
 	}
 
 	[Fact]

@@ -1,6 +1,7 @@
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Localization;
+using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session.Chat;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -22,6 +23,41 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class CommandConsoleDispatchTests
 {
 	[Fact]
+	public void PlayerListAndIdentityUseNamesOnBothSidesOfADirectSession()
+	{
+		const ulong peer = 70123456789012345;
+		var (host, guest) = TestNode.CreatePair(1, peer, LobbyId);
+		host.Steam.Personas[1] = "小满";
+		guest.Steam.Personas[peer] = "Kim";
+		((ISessionControl)host.Session).GetOrCreateMember(peer).DisplayName = "Kim";
+		((ISessionControl)guest.Session).GetOrCreateMember(1).DisplayName = "小满";
+		foreach (var node in new[] { host, guest })
+		{
+			var console = node.Services.GetRequiredService<ICommandControl>();
+			Assert.True(console.TryExecute("/players"));
+			var list = console.Lines[^1].Text;
+			Assert.Contains("小满", list);
+			Assert.Contains("Kim", list);
+			Assert.DoesNotContain("1", list);
+			Assert.True(console.TryExecute("/whoami"));
+			var identity = console.Lines[^1].Text;
+			Assert.Contains("小满", identity);
+			Assert.DoesNotContain("1", identity);
+		}
+	}
+
+	[Fact]
+	public void MissingPlayerNamesUseTheReadersLanguageNotNetworkPlaceholders()
+	{
+		var session = new FakeSessionControl();
+		session.AddMember(42, "player-2A");
+		static string Chinese(string key) => LocalizationCatalog.Chinese[key];
+		Assert.Equal(Chinese("common.role_host"), ConsolePlayerName.Capture(session, 1).Render(Chinese));
+		Assert.Equal(Chinese("ui.unknown_player"), ConsolePlayerName.Capture(session, 42).Render(Chinese));
+		Assert.Equal(Chinese("ui.unknown_player"), ConsolePlayerName.Capture(session, 43).Render(Chinese));
+	}
+
+	[Fact]
 	public void LanguageChangesReachUsageHelpCompletionAndRefusalsWithoutReregistration()
 	{
 		var language = new MutableOptionsMonitor<LocalizationOptions>(new() { Language = "en" });
@@ -42,7 +78,7 @@ public class CommandConsoleDispatchTests
 		Assert.True(console.TryExecute("/kick"));
 		Assert.Equal("用法：" + chinese.Usage, console.Lines.Last().Text);
 		Assert.True(console.TryExecute("/list"));
-		Assert.Contains($"本机：{HostId}（房主）", console.Lines.Last().Text);
+		Assert.Contains($"本机：player-{HostId}（房主）", console.Lines.Last().Text);
 		Assert.True(console.TryExecute("/whoami"));
 		Assert.Contains("房主", console.Lines.Last().Text);
 		language.Set(new() { Language = "en" });

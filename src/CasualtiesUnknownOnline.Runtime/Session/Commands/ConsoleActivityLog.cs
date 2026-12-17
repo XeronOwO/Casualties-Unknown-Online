@@ -129,10 +129,13 @@ internal sealed class ConsoleActivityLog : IDisposable, ISessionReset
 				}
 			}
 
-			var sender = Name(from);
-			var target = Name(to);
-			string[] args = item is null ? [sender, target] : [sender, target, item];
-			_lines.Add(new ConsoleLine(ConsoleLineKind.Info, $"{sender} -> {target}: {item ?? key}", _time.UtcNowTicks, false, key, args));
+			var sender = ConsolePlayerName.Capture(_session, from);
+			var target = ConsolePlayerName.Capture(_session, to);
+			string[] args = item is null ? [sender.Label(null), target.Label(null)] : [sender.Label(null), target.Label(null), item];
+			_lines.Add(new ConsoleLine(ConsoleLineKind.Info, $"{args[0]} -> {args[1]}: {item ?? key}", _time.UtcNowTicks, false, key, args)
+			{
+				LocalizedArgs = lookup => item is null ? [sender.Render(lookup), target.Render(lookup)] : [sender.Render(lookup), target.Render(lookup), item],
+			});
 			if (_lines.Count > Capacity)
 			{
 				_lines.RemoveAt(0);
@@ -154,18 +157,5 @@ internal sealed class ConsoleActivityLog : IDisposable, ISessionReset
 			PlayerItemUseResultEvent { AppliedDose.Count: > 0 } => "console.activity.topical",
 			_ => "",
 		};
-	}
-
-	private string Name(ulong id)
-	{
-		foreach (var member in _session.Members)
-		{
-			if (member.SteamId == id && !string.IsNullOrWhiteSpace(member.DisplayName))
-			{
-				return member.DisplayName.Replace('\n', ' ').Replace('\r', ' ').Replace('\t', ' ');
-			}
-		}
-
-		return $"player-{id:X}";
 	}
 }

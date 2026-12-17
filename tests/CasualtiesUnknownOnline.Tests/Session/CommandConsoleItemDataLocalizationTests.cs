@@ -103,7 +103,7 @@ public class CommandConsoleItemDataLocalizationTests
 	{
 		var (console, local) = Scene();
 		var item = Run(console, "/data get id 4101");
-		Assert.Contains("#4101 waterbottle [由 1001 携带，槽位 1] 版本", item.Text);
+		Assert.Contains("#4101 waterbottle [由 player-1001 携带，槽位 1] 版本", item.Text);
 		Assert.Contains("Liquids:[{LiquidId:\"water\",Amount:250f}]", item.Text);
 		Assert.Contains("#4102 bandage [槽位 2]", Run(console, "/data get").Text);
 

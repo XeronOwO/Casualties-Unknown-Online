@@ -238,7 +238,7 @@ internal sealed class CommandConsoleCompletion(
 			}
 
 			var body = fullLine.Substring(tokens[1].Start + tokens[1].Length).TrimStart();
-			var label = CommandMemberTargets.ChatLabel(_session, target);
+			var label = ConsolePlayerName.Capture(_session, target).Label(language);
 			return LengthHint(body, label) ?? new CommandHint("console.hint.private_to", label);
 		}
 

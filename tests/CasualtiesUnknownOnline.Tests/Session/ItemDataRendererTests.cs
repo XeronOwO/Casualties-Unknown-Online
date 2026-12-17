@@ -21,7 +21,8 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class ItemDataRendererTests
 {
 	private const ulong Owner = 1001;
-	private static readonly ItemDataRenderer English = new(new LocalizationService(new MutableOptionsMonitor<LocalizationOptions>(new() { Language = "en" })));
+	private static readonly ItemDataRenderer English = new(new LocalizationService(new MutableOptionsMonitor<LocalizationOptions>(new() { Language = "en" })),
+		id => id == Owner ? "Alex" : "unknown player");
 
 	[Fact]
 	public void One_RendersTheStateDocument()
@@ -35,7 +36,7 @@ public class ItemDataRendererTests
 
 		var text = English.One(item, FakeItemState.Describe(item.Data), [item]);
 
-		Assert.Contains("#4101 backpack [carried by 1001, slot 1] revision 7", text);
+		Assert.Contains("#4101 backpack [carried by Alex, slot 1] revision 7", text);
 		Assert.Contains(SnbtWriter.Write(FakeItemState.Describe(item.Data)), text);
 		Assert.Contains("Condition:0.8f", text);
 		Assert.Contains("LiquidId:", text);
@@ -130,7 +131,7 @@ public class ItemDataRendererTests
 		var expected = kind switch
 		{
 			ItemLocationKind.World => "world (12.25, -4.5)",
-			ItemLocationKind.Applied => "applied to 1001, limb 2",
+			ItemLocationKind.Applied => "applied to Alex, limb 2",
 			ItemLocationKind.Contained => "inside #4100",
 			_ => "terminal (destroyed or consumed)",
 		};

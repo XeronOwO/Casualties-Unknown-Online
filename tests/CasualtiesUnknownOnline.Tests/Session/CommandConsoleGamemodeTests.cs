@@ -119,7 +119,7 @@ public class CommandConsoleGamemodeTests
 		Assert.False(stub.IsSpectator);
 
 		Assert.True(admin.TryExecute($"/op {GuestId}"));
-		Assert.Contains($"已授予 {GuestId}", admin.Lines[^1].Text);
+		Assert.Contains($"已授予 player-{GuestId}", admin.Lines[^1].Text);
 		Assert.True(admin.TryExecute($"/op {GuestId}"));
 		Assert.Contains("重新同步", admin.Lines[^1].Text);
 		Assert.True(player.TryExecute("/gamemode spectator"));
@@ -128,7 +128,7 @@ public class CommandConsoleGamemodeTests
 		Assert.True(stub.IsSpectator);
 
 		Assert.True(admin.TryExecute($"/deop {GuestId}"));
-		Assert.Contains($"已撤销 {GuestId}", admin.Lines[^1].Text);
+		Assert.Contains($"已撤销 player-{GuestId}", admin.Lines[^1].Text);
 		Assert.True(player.TryExecute("/gamemode survivor"));
 		Assert.Contains("已返回生存模式", player.Lines[^1].Text);
 		Assert.False(stub.IsSpectator);
@@ -145,12 +145,12 @@ public class CommandConsoleGamemodeTests
 		Assert.True(console.TryExecute($"/op {HostId}"));
 		Assert.Contains("主机在联机期间", console.Lines[^1].Text);
 		Assert.True(console.TryExecute("/op 0"));
-		Assert.Contains("不能为 0", console.Lines[^1].Text);
+		Assert.Contains("请指定一名已加入游戏的玩家", console.Lines[^1].Text);
 		Assert.True(console.TryExecute("/op 9999"));
-		Assert.Contains("9999 尚未连接", console.Lines[^1].Text);
+		Assert.Contains("未知玩家 尚未连接", console.Lines[^1].Text);
 		Assert.True(console.TryExecute($"/deop {GuestId}"));
 		Assert.Equal(ConsoleLineKind.Error, console.Lines[^1].Kind);
-		Assert.Contains($"{GuestId} 没有作弊指令权限", console.Lines[^1].Text);
+		Assert.Contains($"player-{GuestId} 没有作弊指令权限", console.Lines[^1].Text);
 
 		var permissions = host.Services.GetRequiredService<CheatPermissions>();
 		Assert.False(permissions.Revoke(GuestId, out var refusal));

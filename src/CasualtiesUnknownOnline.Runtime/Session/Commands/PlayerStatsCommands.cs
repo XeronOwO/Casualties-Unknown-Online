@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 
@@ -22,6 +22,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// </summary>
 internal sealed class PlayerStatsCommands(
 	ISessionControl session,
+	ILocalizationService language,
 	CharacterDataStore characterData,
 	ILocalCharacterCapture localCapture) : IConsoleCommandGroup
 {
@@ -55,7 +56,7 @@ internal sealed class PlayerStatsCommands(
 			return refusal;
 		}
 
-		var displayName = _session.Members.FirstOrDefault(member => member.SteamId == steamId)?.DisplayName ?? args[1];
+		var displayName = ConsolePlayerName.Capture(_session, steamId).Label(language);
 		if (!_characterData.TryGetDeaths(steamId, out var deaths))
 		{
 			return ConsoleAnswer.Refused(

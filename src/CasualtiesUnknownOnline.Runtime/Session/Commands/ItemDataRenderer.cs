@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
@@ -20,7 +21,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// `/data modify` accept.
 /// </para>
 /// </summary>
-internal sealed class ItemDataRenderer(ILocalizationService localization)
+internal sealed class ItemDataRenderer(ILocalizationService localization, Func<ulong, string> playerName)
 {
 	private readonly ILocalizationService _localization = localization;
 
@@ -150,10 +151,10 @@ internal sealed class ItemDataRenderer(ILocalizationService localization)
 	internal string LocationOf(ItemState item) => item.Location.Kind switch
 	{
 		ItemLocationKind.Carried when item.Data.SlotIndex >= 0 =>
-			_localization.Format("data.item.carried_slot", item.Location.Owner.Value, item.Data.SlotIndex),
-		ItemLocationKind.Carried => _localization.Format("data.item.carried_by", item.Location.Owner.Value),
+			_localization.Format("data.item.carried_slot", playerName(item.Location.Owner.Value), item.Data.SlotIndex),
+		ItemLocationKind.Carried => _localization.Format("data.item.carried_by", playerName(item.Location.Owner.Value)),
 		ItemLocationKind.Contained => _localization.Format("data.item.contained", item.Location.ParentItemId),
-		ItemLocationKind.Applied => _localization.Format("data.item.applied", item.Location.Owner.Value, item.Location.LimbIndex),
+		ItemLocationKind.Applied => _localization.Format("data.item.applied", playerName(item.Location.Owner.Value), item.Location.LimbIndex),
 		ItemLocationKind.World => _localization.Format("data.item.world", Number(item.Location.X), Number(item.Location.Y)),
 		ItemLocationKind.Terminal => _localization.T("data.item.terminal"),
 		_ => item.Location.Kind.ToString(),

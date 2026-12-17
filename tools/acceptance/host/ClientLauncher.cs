@@ -81,13 +81,14 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		{
 			throw new CommandFailure(2, "Steam cold launch needs a running sandbox and boxed Steam client, and an idle boxed game and driver endpoint.");
 		}
-		if (_options.TileStart is 0 or 2 && _options.Owned && _clients.Count == 2)
+		if (_options.TileStart != -1 && (_options.TileStart is not (0 or 2) || !_options.Owned || _clients.Count != 2))
 		{
-			_tiles = WindowTile.ReadPrimary();
+			throw new InvalidOperationException("A coordinator row needs a managed pair and a starting tile of 0 or 2.");
 		}
-		else if (_options.TileStart != -1)
+		if (_options.Owned)
 		{
-			throw new InvalidOperationException("A tiled launch needs a managed pair and a row starting at tile 0 or 2.");
+			// A standalone pair must not inherit a player's fullscreen-sized window from Unity.
+			_tiles = WindowTile.ReadPrimary();
 		}
 
 		if (_clients.Any(candidate => candidate.Boxed) && ServiceState("SbieSvc") != "RUNNING")
@@ -95,8 +96,8 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			throw new CommandFailure(2, "Sandboxie service SbieSvc is not running or its status could not be read. Start or verify it separately; acceptance never requests elevation.");
 		}
 
-		// Only tiled groups share run-pairs' hook. A standalone --owned run also needs quiet startup.
-		using var quiet = _tiles is null ? WindowQuiet.Install() : null;
+		// Only run-pairs workers share their coordinator's hook, regardless of window size.
+		using var quiet = _options.TileStart == -1 ? WindowQuiet.Install() : null;
 
 		if (_options.Restart)
 		{
@@ -326,7 +327,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		return $"{arguments} {tile.UnityArguments}";
 	}
 
-	private WindowTile? TileFor(string name) => _tiles?[_options.TileStart + (name == "host" ? 0 : 1)];
+	private WindowTile? TileFor(string name) => _tiles?[Math.Max(0, _options.TileStart) + _clients.FindIndex(client => client.Name == name)];
 
 	private void RecordManagedStart(string name)
 	{

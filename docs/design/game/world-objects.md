@@ -168,6 +168,15 @@ chip as wet and kept it in the world. The trowel moved to `Terminal`. The guest 
 the trowel and retained the same chip. The guest's sampled fluid cell was dry, so this probe
 establishes item custody on both clients and contact on the host.
 
+On build `27388784`, a guest may start simulating a ground item before its first
+`Item.Update` disables a distant chunk. In a ninth-layer Continue, alcohol and popcorn
+fell two cells into lava on the guest while the host still had both in dry cells.
+`LiquidAffectPatches` excludes a guest's standalone copy from the destructive contact
+in `LiquidAffect.FixedUpdate` (`LiquidAffect.cs:86-94`), including cryogenic activation.
+Secret items keep their native contact. The host still simulates damage and destruction.
+When the host is not simulating a chunk, `ItemPositionAuthority` sends rest instead of
+the velocity Unity retains for later use. Resuming the chunk restores live motion.
+
 ## Horizontal pistons in 1.0.2
 
 `PistonScript.cs:11-57` chooses a delay on each client. On extension, a horizontal piston checks the Body layer

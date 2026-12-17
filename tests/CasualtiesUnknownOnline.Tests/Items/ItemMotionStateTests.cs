@@ -1,3 +1,4 @@
+using System;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Xunit;
 
@@ -39,21 +40,22 @@ public class ItemMotionStateTests
 	[Fact]
 	public void Settled_FastVelocity_NotSettled() => Assert.False(ItemMotionState.IsSettled(100f, 0f));
 
-	[Fact]
-	public void Settled_NonSimulatedRigidbody_IsAtRestWhateverItsStaleVelocity()
+	[Theory]
+	[InlineData(0f, -4.4f, 0f)]
+	[InlineData(14.6f, 0f, -0.5f)]
+	[InlineData(0f, 0f, 0.29f)]
+	public void DormantChunk_StreamsRestUntilHostPhysicsResumes(float vx, float vy, float spin)
 	{
-		// Unity keeps a rigidbody's last velocity when simulation stops, so a placed world item can report a large one
-		// forever. Measured 2026-11-02: 355 standalone items in a generated world, only 12 simulated, and 200 of the
-		// rest reporting velocities up to 14.6 units/s — enough to keep the world-item stream at its full rate with
-		// everything lying still.
-		Assert.True(ItemMotionState.IsSettled(215f, 0f, simulated: false));
-		Assert.True(ItemMotionState.IsSettled(0.02f, 0.5f, simulated: false));
-	}
+		var guest = new ItemFollowDecision();
+		var (x, y, w) = ItemMotionState.ForStream(vx, vy, spin, simulated: false);
+		Assert.Equal((0f, 0f, 0f), (x, y, w));
+		Assert.True(ItemMotionState.IsSettled(x * x + y * y, Math.Abs(w)));
+		guest.UpdateTarget(1, 0, 10, x, y, 0, w);
+		Assert.Equal(FollowMode.Settled, guest.Decide(1, 0, 10, 0.02f).Mode);
 
-	[Fact]
-	public void Settled_SimulatedRigidbody_StillUsesTheNoiseFloor()
-	{
-		Assert.True(ItemMotionState.IsSettled(0f, 0f, simulated: true));
-		Assert.False(ItemMotionState.IsSettled(0.02f, 0f, simulated: true));
+		(x, y, w) = ItemMotionState.ForStream(vx, vy, spin, simulated: true);
+		Assert.Equal((vx, vy, spin), (x, y, w));
+		guest.UpdateTarget(1, 0, 10, x, y, 0, w);
+		Assert.Equal(vx == 0f && vy == 0f ? FollowMode.Spinning : FollowMode.Moving, guest.Decide(1, 0, 10, 0.02f).Mode);
 	}
 }

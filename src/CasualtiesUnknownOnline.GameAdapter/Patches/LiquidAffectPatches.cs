@@ -1,21 +1,20 @@
+using CasualtiesUnknownOnline.GameAdapter.Items;
 using HarmonyLib;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
-/// Guest-side world items are kinematic RENDERS (ItemPositionFollow sets
-/// bodyType = Kinematic — the host's physics is the only simulation). The game
+/// Guest-side world items start kinematic until the first host motion sample. The game
 /// assumes every item rigidbody stays Dynamic: LiquidAffect.Start
 /// (LiquidAffect.cs:11) destroys the component when bodyType != Dynamic, and
 /// Item.Update (Item.cs:151) then throws every frame on the dead reference
 /// ("item throws NullReferenceException every frame after the host drops it").
 /// A kinematic render keeps its affect alive but inert: Start is skipped (its
 /// rb/body/limb fields stay uninitialized), FixedUpdate is skipped too (the
-/// liquid logic would run against a kinematic body — its velocity writes are
-/// ignored by the physics engine and would be overwritten by the position
-/// stream anyway, and the liquid-6 Destroy path could diverge on the two
-/// sides' fluid tables). The Kinematic check is safe: the game itself never
+/// liquid logic would run against a kinematic body). Once dynamic, the copy can
+/// predict motion but only the host can lose a ground item to lava.
+/// The Kinematic check is safe: the game itself never
 /// sets Kinematic on an item (every world item spawns Dynamic).
 /// </summary>
 internal static class LiquidAffectPatches
@@ -50,6 +49,9 @@ internal static class LiquidAffectPatches
 		private static readonly AccessTools.FieldRef<LiquidAffect, Body> BodyField =
 			AccessTools.FieldRefAccess<LiquidAffect, Body>("body");
 
+		private static readonly AccessTools.FieldRef<LiquidAffect, Item> ItemField =
+			AccessTools.FieldRefAccess<LiquidAffect, Item>("item");
+
 		private static bool Prefix(LiquidAffect __instance)
 		{
 			// A destroyed item can still receive one last FixedUpdate, and the world/fluid manager can already be
@@ -72,6 +74,18 @@ internal static class LiquidAffectPatches
 			if (limb != null && (limb.body == null || BodyField(__instance) == null)) // Unity objects — ==
 			{
 				return false;
+			}
+
+			// A guest can run several fixed steps before the next pose correction. Native lava
+			// contact would activate a cryogenic core and destroy the real item via OnDestroy.
+			var item = ItemField(__instance);
+			if (item != null && rb.simulated && PatchBridge.Impl is { IsSessionActive: true, IsHostMode: false })
+			{
+				var cell = WorldGeneration.world.WorldToBlockPos(__instance.transform.position);
+				if (FluidManager.main.WaterInfo(cell).Item3 == 6 && !item.Stats.secret && ItemWorldSync.IsStandaloneWorldItem(item))
+				{
+					return false;
+				}
 			}
 
 			return true;

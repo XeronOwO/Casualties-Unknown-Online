@@ -95,27 +95,33 @@ internal sealed class ItemPositionAuthority(
 			// only has to close the residual gap (and catch host-side nudges).
 			// The motion→rest edge forces one immediate tick (the throttle's
 			// first send for a settled id).
-			var settled = ItemMotionState.IsSettled(item.rb.velocity.sqrMagnitude, Mathf.Abs(item.rb.angularVelocity), item.rb.simulated);
+			var (vx, vy, spin) = ReadMotion(item.rb);
+			var settled = ItemMotionState.IsSettled(vx * vx + vy * vy, Mathf.Abs(spin));
 			if (!_throttle.ShouldSend(idComp.Id, settled))
 			{
 				continue;
 			}
 
 			var pos = item.transform.position;
-			var vel = item.rb.velocity;
 			entries.Add(new WireItemMoveEntry
 			{
 				ItemId = idComp.Id,
 				X = pos.x,
 				Y = pos.y,
-				VelX = vel.x,
-				VelY = vel.y,
+				VelX = vx,
+				VelY = vy,
 				Rotation = item.transform.eulerAngles.z,
-				AngularVelocity = item.rb.angularVelocity,
+				AngularVelocity = spin,
 			});
 		}
 
 		_items.SendItemMove(entries);
+	}
+
+	private static (float X, float Y, float Spin) ReadMotion(Rigidbody2D rb)
+	{
+		var velocity = rb.velocity;
+		return ItemMotionState.ForStream(velocity.x, velocity.y, rb.angularVelocity, rb.simulated);
 	}
 
 	/// <summary>Push every world item's live state into the authoritative table
@@ -134,9 +140,10 @@ internal sealed class ItemPositionAuthority(
 				continue;
 			}
 
+			var (vx, vy, _) = ReadMotion(item.rb);
 			_items.RefreshItemState(idComp.Id,
 				new NetVector2(item.transform.position.x, item.transform.position.y),
-				new NetVector2(item.rb.velocity.x, item.rb.velocity.y),
+				new NetVector2(vx, vy),
 				item.transform.eulerAngles.z,
 				item.condition); // decay advances on the host too — the keyframe carries the CURRENT condition or the peers re-align to a stale one
 		}

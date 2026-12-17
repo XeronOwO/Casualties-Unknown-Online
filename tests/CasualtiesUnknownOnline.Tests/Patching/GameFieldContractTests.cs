@@ -117,6 +117,7 @@ public class GameFieldContractTests
 		("Body", "halfSecondCheckTime", Kind.Field, typeof(float), "the host clone's first-pass encumbrance/immunity refresh is forced by HostVitalsBodies.SeedDerivedState"),
 		("Limb", "infectionCheckTime", Kind.Field, typeof(float), "the host clone's limb infection roll is disabled by pinning this private check timer at seed"),
 		("LiquidAffect", "rb", Kind.Field, "UnityEngine.Rigidbody2D", "the one-time backfill when a frozen item goes dynamic (ItemPositionFollow)"),
+		("LiquidAffect", "item", Kind.Field, "Item", "the native lava destruction target on a dynamic guest copy (LiquidAffectPatches)"),
 		("GrabberPlant", "grabBody", Kind.Field, "UnityEngine.Rigidbody2D", "the grab latch (TrapGrabberPlantPatch)"),
 		// The talker domain.
 		("Talker", "currentString", Kind.Field, typeof(string), "the bubble-text latch (TalkerPatch, SpeechSync.Replay)"),

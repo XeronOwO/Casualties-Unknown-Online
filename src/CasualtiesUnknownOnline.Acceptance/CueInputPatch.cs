@@ -5,11 +5,12 @@ using HarmonyLib;
 namespace CasualtiesUnknownOnline.GameAdapter.Acceptance;
 
 /// <summary>
-/// The cue, inventory release and amount picker read their bindings outside PlayerCamera.HandleInput.
+/// The console, cue, inventory release and amount picker read their bindings outside PlayerCamera.HandleInput.
 /// </summary>
 internal static class CueInputPatch
 {
 	internal static string Install(Harmony harmony) => string.Join(" | ",
+		Patch(harmony, typeof(ConsoleScript), "HandleConsoleActiveState"),
 		Patch(harmony, typeof(PlayerCamera), "HandleWhileDragging"),
 		Patch(harmony, AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.DragUseCueTracker"), "Update"),
 		Patch(harmony, AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.DragGiveTargetResolver"), "Interaction"),

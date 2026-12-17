@@ -987,8 +987,16 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 	/// <summary>The game processes that can be the host: the host's image path, never a boxed member.</summary>
 	private List<Process> HostCandidates(string hostExe)
 	{
+		// A parallel worker can launch a boxed game during the box scan. Only classify
+		// processes that already existed when the scan began; both use the same image path.
+		var candidates = GameProcesses().ToArray();
+		if (candidates.Length == 0)
+		{
+			return [];
+		}
+
 		var boxed = BoxedGameProcessIds();
-		return [.. GameProcesses().Where(process => !boxed.Contains(process.Id) && SamePath(process, hostExe))];
+		return [.. candidates.Where(process => !boxed.Contains(process.Id) && SamePath(process, hostExe))];
 	}
 
 	private static bool SamePath(Process process, string path)

@@ -37,14 +37,17 @@
 	var foot = UnityEngine.Physics2D.Linecast(from, origin, ground);
 	var clear = !foot || UnityEngine.Physics2D.OverlapPoint(origin, ground) != null;
 	if (mode == "place" || alternate) {
-		if (!alternate && best < 6f && clear) {
+		if (!alternate && best < 5f && clear && body.grounded && body.rb.velocity.sqrMagnitude < 0.25f) {
 			return "{\"ok\":true,\"distance\":" + best.ToString(inv) + ",\"moved\":false}";
 		}
-		// The generated trader can be far from the spawn point. Search each usable trader's nearby ground,
-		// then stage only the acceptance player's body; all trade actions remain native.
+		// Leave room for the second player and check the whole standing collider. A clear point alone
+		// can put the feet inside a ledge and push the player past the native six-unit limit.
+		var bounds = body.col.bounds;
+		if (bounds.size.y <= 0f) { return "{\"ok\":false,\"error\":\"no-standing-collider\"}"; }
+		var offset = (UnityEngine.Vector2)bounds.center - from;
 		var offsets = alternate
-			? new[] { -3.5f, -2.5f, -1.5f, 1.5f, 2.5f, 3.5f, 4.5f, -4.5f }
-			: new[] { -4.5f, -3.5f, -2.5f, -1.5f, 1.5f, 2.5f, 3.5f, 4.5f };
+			? new[] { -1.5f, -2.5f, -3.5f, 1.5f, 2.5f, 3.5f, 4.5f, -4.5f }
+			: new[] { -2.5f, -3.5f, -1.5f, 2.5f, 1.5f, 3.5f, -4.5f, 4.5f };
 		var heights = new[] { 2f, 4f, 6f, 8f, 10f, 12f };
 		TraderScript reachable = null;
 		var reachableFromBody = float.MaxValue;
@@ -61,10 +64,11 @@
 				for (var k = 0; k < heights.Length; k++) {
 					var above = candidateOrigin + new UnityEngine.Vector2(offsets[j], heights[k]);
 					var seat = UnityEngine.Physics2D.Raycast(above, UnityEngine.Vector2.down, 24f, ground);
-					if (!seat) { continue; }
-					var position = seat.point + UnityEngine.Vector2.up * 1.2f;
+					if (!seat || seat.distance <= 0f || seat.normal.y < 0.95f) { continue; }
+					var center = seat.point + UnityEngine.Vector2.up * (bounds.extents.y + 0.05f);
+					var position = center - offset;
 					if (UnityEngine.Vector2.Distance(position, candidateOrigin) >= 5f
-						|| UnityEngine.Physics2D.OverlapCircle(position, 0.35f, ground) != null
+						|| UnityEngine.Physics2D.OverlapBox(center, bounds.size, 0f, ground) != null
 						|| (UnityEngine.Physics2D.Linecast(position, candidateOrigin, ground) && UnityEngine.Physics2D.OverlapPoint(candidateOrigin, ground) == null)) { continue; }
 					reachable = candidate;
 					reachableFromBody = candidateFromBody;
@@ -78,13 +82,18 @@
 			nearest = reachable;
 			origin = (UnityEngine.Vector2)nearest.transform.position;
 			body.transform.position = new UnityEngine.Vector3(reachablePosition.x, reachablePosition.y, body.transform.position.z);
+			body.rb.position = reachablePosition;
+			body.rb.velocity = UnityEngine.Vector2.zero;
 			UnityEngine.Physics2D.SyncTransforms();
 			return "{\"ok\":true,\"x\":" + reachablePosition.x.ToString(inv) + ",\"y\":" + reachablePosition.y.ToString(inv)
 				+ ",\"distance\":" + UnityEngine.Vector2.Distance(reachablePosition, origin).ToString(inv) + ",\"moved\":true}";
 		}
 		return "{\"ok\":false,\"error\":\"no-clear-standing-point\",\"distance\":" + best.ToString(inv) + "}";
 	}
-	if (best >= 6f || !clear) { return "{\"ok\":false,\"error\":\"not-in-trade-reach\",\"distance\":" + best.ToString(inv) + "}"; }
+	if (best >= 6f || !clear) {
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = false, error = "not-in-trade-reach", distance = best, clear,
+			x = from.x, y = from.y, traderX = origin.x, traderY = origin.y, body.grounded, velocityY = body.rb.velocity.y });
+	}
 	var menuBefore = (PlayerCamera.main.tradeMenu != null && PlayerCamera.main.tradeMenu.activeSelf) ? "true" : "false";
 	// The game opens its trade screen only when the camera already holds a trader
 	// (PlayerCamera.ToggleTradeMenu returns while `currentTrader` is null), and the pointer path that sets that

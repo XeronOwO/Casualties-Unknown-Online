@@ -110,23 +110,30 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 			}
 
 			var rb = item.rb;
-			if (d.Mode == FollowMode.Settled)
+			if (d.Mode is FollowMode.Settled or FollowMode.Spinning)
 			{
 				var pose = d.RestPose;
 				if (position.x != pose.X || position.y != pose.Y)
 				{
 					transform.position = new Vector3(pose.X, pose.Y, 0f);
 				}
-				if (Mathf.Abs(Mathf.DeltaAngle(rotation, pose.Rotation)) > 0.001f)
+				if (d.Mode == FollowMode.Spinning)
 				{
-					transform.eulerAngles = new Vector3(0f, 0f, pose.Rotation);
+					rb.velocity = Vector2.zero;
+					rb.angularVelocity = d.AngVel;
 				}
-
-				// Sleep leaves pickup queries and the native body type intact. The
-				// next non-zero stream velocity wakes the body for motion again.
-				if (rb.simulated && rb.bodyType == RigidbodyType2D.Dynamic && rb.IsAwake())
+				else
 				{
-					rb.Sleep();
+					if (Mathf.Abs(Mathf.DeltaAngle(rotation, pose.Rotation)) > 0.001f)
+					{
+						transform.eulerAngles = new Vector3(0f, 0f, pose.Rotation);
+					}
+
+					// Sleep preserves pickup queries. A non-zero stream velocity wakes the body.
+					if (rb.simulated && rb.bodyType == RigidbodyType2D.Dynamic && rb.IsAwake())
+					{
+						rb.Sleep();
+					}
 				}
 
 				if (d.LogDivergence)

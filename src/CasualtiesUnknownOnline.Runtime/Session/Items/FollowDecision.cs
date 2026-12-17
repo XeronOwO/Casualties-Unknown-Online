@@ -5,8 +5,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Items;
 /// it needs).</summary>
 internal readonly struct FollowDecision
 {
-	/// <summary>Frozen (no stream tick yet — never pumped), Settled (ease the
-	/// residual gap away), Moving (local physics runs from the host's velocity).</summary>
+	/// <summary>Which parts of the pose the guest still simulates.</summary>
 	internal FollowMode Mode { get; init; }
 
 	/// <summary>Moving mode and the divergence exceeds the snap threshold — hard-snap the copy
@@ -19,7 +18,7 @@ internal readonly struct FollowDecision
 	/// <summary>EaseToTarget: the Lerp coefficient for this frame (clamp01(deltaTime × rate)).</summary>
 	internal float EaseK { get; init; }
 
-	/// <summary>Settled only: the pose to display after this frame's correction.</summary>
+	/// <summary>Settled or spinning: the pose to display after this frame's correction.</summary>
 	internal (float X, float Y, float Rotation) RestPose { get; init; }
 
 	/// <summary>Settled mode and the gap exceeds the diagnostic threshold — worth a log line.</summary>

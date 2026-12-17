@@ -46,6 +46,12 @@ internal static class ItemMotionState
 	internal static int DivergenceKeyDistance(float distance) =>
 		(int)Math.Round(distance / DivergenceKeyResolution, MidpointRounding.AwayFromZero);
 
+	/// <summary>Spin needs the full-rate stream but does not release a supported centre to gravity.</summary>
+	internal static FollowMode Classify(float velocitySqrMagnitude, float angularVelocityAbs) =>
+		velocitySqrMagnitude >= SettledVelocitySqr ? FollowMode.Moving
+		: angularVelocityAbs >= SettledAngularVelocity ? FollowMode.Spinning
+		: FollowMode.Settled;
+
 	/// <summary>The settled criterion: velocity below the noise floor AND no spin — used by
 	/// the host's throttle (decides the 1 Hz re-align round) and the guest's follow (decides
 	/// the ease-to-rest mode) alike.</summary>
@@ -60,6 +66,6 @@ internal static class ItemMotionState
 			return true;
 		}
 
-		return velocitySqrMagnitude < SettledVelocitySqr && angularVelocityAbs < SettledAngularVelocity;
+		return Classify(velocitySqrMagnitude, angularVelocityAbs) == FollowMode.Settled;
 	}
 }

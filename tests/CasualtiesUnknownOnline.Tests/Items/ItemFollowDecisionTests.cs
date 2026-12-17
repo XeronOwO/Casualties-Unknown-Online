@@ -102,6 +102,24 @@ public class ItemFollowDecisionTests
 	}
 
 	[Fact]
+	public void AngularMotionAlone_DoesNotReleaseThePositionToLocalGravity()
+	{
+		var machine = new ItemFollowDecision();
+		machine.UpdateTarget(Item, 2f, 3f, 0f, 0f, 10f, 0f);
+		machine.Decide(Item, 2f, 3f, 0.016f, 10f);
+		machine.UpdateTarget(Item, 2f, 3f, -0.01f, 0f, 10f, 0.29f);
+
+		var spin = machine.Decide(Item, 2f, 0.25f, 0.016f, 10.4f);
+
+		Assert.Equal(FollowMode.Spinning, spin.Mode);
+		Assert.Equal((2f, 3f, 10.4f), spin.RestPose);
+		Assert.Equal(0.29f, spin.AngVel);
+		Assert.False(spin.HardSnap);
+		machine.UpdateTarget(Item, 2f, 3f, 0f, 0f, 10.4f, 0f);
+		Assert.Equal(spin.RestPose, machine.Decide(Item, 2f, 2.6f, 0.016f, 10.5f).RestPose);
+	}
+
+	[Fact]
 	public void SettledRotation_ConvergesAtTheSamePositionAndRestartsAfterMotion()
 	{
 		var machine = new ItemFollowDecision();

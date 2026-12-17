@@ -39,8 +39,8 @@ internal sealed class ItemFollowDecision
 		t.VelY = velY;
 		t.Rot = rot;
 		t.AngVel = angVel;
-		t.Settled = ItemMotionState.IsSettled(velX * velX + velY * velY, Abs(angVel));
-		if (!t.Settled)
+		t.Mode = ItemMotionState.Classify(velX * velX + velY * velY, Abs(angVel));
+		if (t.Mode == FollowMode.Moving)
 		{
 			t.RestPose = null;
 		}
@@ -73,7 +73,7 @@ internal sealed class ItemFollowDecision
 		var dist = Sqrt(dx * dx + dy * dy);
 		var decision = new FollowDecision
 		{
-			Mode = t.Settled ? FollowMode.Settled : FollowMode.Moving,
+			Mode = t.Mode,
 			Dist = dist,
 			TargetX = t.X,
 			TargetY = t.Y,
@@ -83,16 +83,18 @@ internal sealed class ItemFollowDecision
 			AngVel = t.AngVel,
 		};
 
-		if (decision.Mode == FollowMode.Settled)
+		if (decision.Mode is FollowMode.Settled or FollowMode.Spinning)
 		{
 			var translate = dist > ItemMotionState.SettleSnapDistance;
 			var angle = (t.Rot - rotation) % 360f;
 			angle = angle > 180f ? angle - 360f : angle < -180f ? angle + 360f : angle;
-			var turn = Abs(angle) > ItemMotionState.SettleSnapDegrees;
+			var turn = t.Mode == FollowMode.Settled && Abs(angle) > ItemMotionState.SettleSnapDegrees;
 			var k = Math.Clamp(deltaTime * ItemMotionState.SettleEaseRate, 0f, 1f);
+			var displayRotation = t.Mode == FollowMode.Spinning ? curRot
+				: turn && k < 1f ? rotation + angle * k : t.Rot;
 			t.RestPose = (translate && k < 1f ? x + dx * k : t.X,
 				translate && k < 1f ? y + dy * k : t.Y,
-				turn && k < 1f ? rotation + angle * k : t.Rot);
+				displayRotation);
 			decision = decision with
 			{
 				EaseToTarget = translate || turn,
@@ -113,7 +115,7 @@ internal sealed class ItemFollowDecision
 
 	private static float Abs(float v) => v < 0f ? -v : v;
 
-	/// <summary>The host target and, only while continuously settled, the guest's last rest pose.</summary>
+	/// <summary>The host target and, while the centre rests, the guest's last displayed pose.</summary>
 	private sealed class FollowTarget
 	{
 		public float X;
@@ -122,7 +124,7 @@ internal sealed class ItemFollowDecision
 		public float VelY;
 		public float Rot;
 		public float AngVel;
-		public bool Settled;
+		public FollowMode Mode;
 		public (float X, float Y, float Rotation)? RestPose;
 	}
 }

@@ -105,6 +105,30 @@ because only trap events discarded destroyed, unsent drops. The block queue now 
 block and building drops. The 4,864 Unity tiling warnings were in the background-generation phase
 (`WorldGeneration.CreateBackground`, `WorldGeneration.cs:1877`), not evidence of missing items.
 
+**December 18, intermediate `pt18a` (`0b5952f31`).** The full Standard and Pinyin ZIPs both
+started on clean game copies. Two IP pairs passed 13 cases in 271.2 s, including 667/667 ground
+identities after layer 5 Continue and 83/83 after layer 9 Desolate Continue, no missing, duplicate
+or unknown identities. The `/save` wait reached its eight-frame bound once. Both labelled bandages
+and swatches were present in the actual archive and visible again after Continue. Two warnings
+about missing spikes followed projection of an already consumed checkpoint, after their original
+triggers. The local layer modifier draw differed twice, but both clients applied draw 3 and the
+same initialization state. No case errors. Four logs contained 12 custody warnings in 10 intervals,
+all followed by a clean sample and none naming a missing world object.
+
+`pile18b` used the same isolated save. All 41 nearby items matched by ID and were visible on
+both clients. In guest frames 13241–13244 all 41 were stationary, with zero position error and
+less than 0.001 degree of rotation error against the received pose. A host impulse woke the same
+guest lantern with velocity (5,14) and spin 60. Another lantern near the pile had velocity
+(-0.01,0) but spin 0.29 degrees/s: its guest copy was 2.14 units low. In an isolated control the
+host held a test lantern's centre stationary with spin 0.29. Guest frames 30252–30256 fell from
+2.27 to 2.75 units below it before the 3-unit snap. Spin alone must not release the centre.
+
+In the same run, native `DamageBlock` broke cell (532,994). A probe supplied two building drops
+and one block drop to the creation hook, then requested native destruction of the `ryebulb` and
+the block drop before the frame ended. Both cancellations were logged at 00:41:09.083. Only the
+control bandage remained in the host and guest scenes and ledgers and in `items.json` at revision
+1016. The cell was air on both. This forced the event order, not the random fifth-layer roll.
+
 ## Superseded package
 
 `pt17a` reached 104 distinct passes after replay. The unresolved cases were layer 6,

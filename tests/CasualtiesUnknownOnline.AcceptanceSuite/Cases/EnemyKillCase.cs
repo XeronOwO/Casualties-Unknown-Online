@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 
@@ -5,9 +6,8 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
 /// <summary>
 /// A host's kill reaches the member's own copy of the world: the host picks a live animal it can hit without
-/// standing in the blast, kills it with the game's own explosion, and the member's own count of animals must fall.
-/// The count is judged as a range (the scene gains and loses animals on its own), so the row proves the removal
-/// arrived, not an exact arithmetic. The enemies domain's cross-client row.
+/// standing in the blast, then kills it with the game's own explosion. The member must lose that exact
+/// network identity and its native instance, and its scene count must fall.
 /// </summary>
 internal sealed class EnemyKillCase : AcceptanceCase
 {
@@ -30,19 +30,22 @@ internal sealed class EnemyKillCase : AcceptanceCase
 		Require(target is not null,
 			"no animal stands beyond the blast's body radius, so the row would hurt the host: " + Raw(scene));
 
-		var memberBefore = await context.MemberRecipeAsync("enemy-count", cancellationToken).ConfigureAwait(false);
-		context.Read("member count before", memberBefore);
-		var before = Number(memberBefore, "count");
-
-		// The friend must be seeing the animal the host is about to kill. Instance ids are per client (a Unity
-		// instance id says nothing on the other machine — measured 2026-11-24: the member has 47 animals, none
-		// with the host's id), so the animal is matched by its prefab and by standing where the host saw it.
-		var targetX = target!.Value.X;
-		var targetY = target.Value.Y;
-		var memberSceneBefore = await context.MemberRecipeAsync("enemy-scene", cancellationToken).ConfigureAwait(false);
-		var seenBefore = HasAnimalNear(memberSceneBefore, target.Value.Id, targetX, targetY, 3.0);
-		context.Read("member saw the target", JsonSerializer.SerializeToElement(new { id = target.Value.Id, x = targetX, y = targetY, seen = seenBefore }));
-		Require(seenBefore, "the member's own scene never carried the animal the host kills (" + target.Value.Id + " at " + targetX + "," + targetY + "): " + Raw(memberSceneBefore));
+		// Positions change between probes. Bridge the two local Unity instances through the host ID.
+		var pair = await Task.WhenAll(
+			context.RecipeAsync("enemy-scene-identities", cancellationToken),
+			context.MemberRecipeAsync("enemy-scene-identities", cancellationToken)).ConfigureAwait(false);
+		var hostTarget = Animals(pair[0]).EnumerateArray().SingleOrDefault(a => a.GetProperty("iid").GetInt32() == target!.Value.Iid);
+		Require(hostTarget.ValueKind == JsonValueKind.Object, "the selected host animal disappeared before the blast");
+		var sharedId = hostTarget.GetProperty("id").GetString();
+		Require(!string.IsNullOrEmpty(sharedId), "the selected host animal has no network identity");
+		var copies = Animals(pair[1]);
+		var before = copies.GetArrayLength();
+		var memberTarget = copies.EnumerateArray().SingleOrDefault(a => a.GetProperty("id").GetString() == sharedId);
+		Require(memberTarget.ValueKind == JsonValueKind.Object && memberTarget.GetProperty("prefab").GetString() == target!.Value.Id,
+			$"the member did not bind the selected host enemy {sharedId} to its native prefab");
+		var memberInstance = memberTarget.GetProperty("iid").GetInt32();
+		context.Read("host target", hostTarget);
+		context.Read("member target", memberTarget);
 
 		// The game's own explosion rolls `structuralDamage * Random.Range(0f, 2f)` once per
 		// blast (WorldGeneration.cs:5449 in the 1.0.2 decompile), so a single 1000-damage blast
@@ -68,46 +71,27 @@ internal sealed class EnemyKillCase : AcceptanceCase
 		context.Note("blasts until the kill: " + blasts + " (health after the last: " + healthAfter + ")");
 		Require(healthAfter is <= 0, "the host's blast did not kill the animal after " + blasts + " blast(s): " + Raw(blast));
 
-		double? after = null;
-		for (var attempt = 0; attempt < 10; attempt++)
+		// An unrelated despawn or an unbound native copy must not satisfy the removal check.
+		var after = before;
+		using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
+		var deadline = Stopwatch.StartNew();
+		do
 		{
-			await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
-			var counted = await context.MemberRecipeAsync("enemy-count", cancellationToken).ConfigureAwait(false);
-			after = Number(counted, "count");
-			if (before is not null && after is not null && after < before)
+			var remaining = Animals(await context.MemberRecipeAsync("enemy-scene-identities", cancellationToken).ConfigureAwait(false));
+			after = remaining.GetArrayLength();
+			if (after < before && !remaining.EnumerateArray().Any(a => a.GetProperty("id").GetString() == sharedId
+				|| a.GetProperty("iid").GetInt32() == memberInstance))
 			{
-				context.Read("member count after", counted);
-				break;
+				context.Note($"member lost {sharedId} and instance {memberInstance}; count {before} -> {after}");
+				return;
 			}
 		}
-
-		Require(before is not null && after is not null && after < before,
-			"the member's animal count did not fall after the host's kill: before=" + before + " after=" + after);
-
-		// The sharp half: the animal the host killed must leave the member's own scene — matched by prefab and
-		// place, since an instance id says nothing on the other machine. A count that fell while a despawn
-		// elsewhere paid for it would pass the range above and fail here.
-		var stillSeen = true;
-		for (var attempt = 0; attempt < 10 && stillSeen; attempt++)
-		{
-			var memberSceneAfter = await context.MemberRecipeAsync("enemy-scene", cancellationToken).ConfigureAwait(false);
-			stillSeen = HasAnimalNear(memberSceneAfter, target.Value.Id, targetX, targetY, 3.0);
-			if (!stillSeen)
-			{
-				context.Read("member scene after", memberSceneAfter);
-			}
-
-			if (stillSeen)
-			{
-				await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken).ConfigureAwait(false);
-			}
-		}
-
-		Require(!stillSeen, "the member's own scene still carries the animal the host killed (" + target.Value.Id + " at " + targetX + "," + targetY + ")");
+		while (deadline.Elapsed < TimeSpan.FromSeconds(10) && await tick.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+		throw new AssertionException($"member removal not confirmed for {sharedId}, instance {memberInstance}; count {before} -> {after}");
 	}
 
 	/// <summary>The nearest animal that stands outside the blast's own body radius.</summary>
-	private static (string Id, int Iid, double Distance, double X, double Y)? PickAnimal(JsonElement? scene)
+	private static (string Id, int Iid, double Distance)? PickAnimal(JsonElement? scene)
 	{
 		if (scene is not { ValueKind: JsonValueKind.Object } root
 			|| !root.TryGetProperty("animals", out var animals)
@@ -116,14 +100,13 @@ internal sealed class EnemyKillCase : AcceptanceCase
 			return null;
 		}
 
-		(string Id, int Iid, double Distance, double X, double Y)? best = null;
+		(string Id, int Iid, double Distance)? best = null;
 		foreach (var animal in animals.EnumerateArray())
 		{
 			if (animal.ValueKind != JsonValueKind.Object
 				|| !animal.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String
 				|| !animal.TryGetProperty("iid", out var iid) || iid.ValueKind != JsonValueKind.Number
-				|| !animal.TryGetProperty("x", out var ax) || ax.ValueKind != JsonValueKind.Number
-				|| !animal.TryGetProperty("y", out var ay) || ay.ValueKind != JsonValueKind.Number
+				|| Number(animal, "health") is not > 0
 				|| !animal.TryGetProperty("bodyDistance", out var distance) || distance.ValueKind != JsonValueKind.Number)
 			{
 				continue;
@@ -145,41 +128,17 @@ internal sealed class EnemyKillCase : AcceptanceCase
 
 			if (best is null || d < best.Value.Distance)
 			{
-				best = (idText, iid.GetInt32(), d, ax.GetDouble(), ay.GetDouble());
+				best = (idText, iid.GetInt32(), d);
 			}
 		}
 
 		return best;
 	}
 
-	/// <summary>Whether a scene answer lists an animal of this prefab standing within `tolerance` of the point.</summary>
-	private static bool HasAnimalNear(JsonElement? scene, string prefab, double x, double y, double tolerance)
+	private static JsonElement Animals(JsonElement? scene)
 	{
-		if (scene is not { ValueKind: JsonValueKind.Object } root
-			|| !root.TryGetProperty("animals", out var animals)
-			|| animals.ValueKind != JsonValueKind.Array)
-		{
-			return false;
-		}
-
-		foreach (var animal in animals.EnumerateArray())
-		{
-			if (animal.ValueKind != JsonValueKind.Object
-				|| !animal.TryGetProperty("id", out var id) || id.ValueKind != JsonValueKind.String
-				|| !string.Equals(id.GetString(), prefab, StringComparison.Ordinal)
-				|| !animal.TryGetProperty("x", out var ax) || ax.ValueKind != JsonValueKind.Number
-				|| !animal.TryGetProperty("y", out var ay) || ay.ValueKind != JsonValueKind.Number)
-			{
-				continue;
-			}
-
-			if (Math.Abs(ax.GetDouble() - x) <= tolerance && Math.Abs(ay.GetDouble() - y) <= tolerance)
-			{
-				return true;
-			}
-		}
-
-		return false;
+		Require(Boolean(scene, "ok"), "enemy bindings unavailable: " + Raw(scene));
+		return scene!.Value.GetProperty("animals");
 	}
 
 	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";

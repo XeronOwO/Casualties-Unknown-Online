@@ -1,8 +1,9 @@
 // recipe: enemy-scene-identities
 // args: none
-// returns: ok, count, animals (host network identity, native prefab and position)
+// returns: ok, count, animals (host network identity, local instance, native prefab and position)
 // Enumerate the native scene first so a missing body or an extra copy is visible.
 ((System.Func<string>)(() => {
+	if (PlayerCamera.main == null || PlayerCamera.main.body == null) { return "{\"ok\":false,\"error\":\"no-local-body\"}"; }
 	const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
 	var adapter = services.GetService(typeof(CasualtiesUnknownOnline.GameAdapter.GameAdapter));
@@ -15,7 +16,7 @@
 		var args = new object[] { animal, null };
 		var id = (bool)idOf.Invoke(sync, args) ? args[1].ToString() : "";
 		var position = animal.transform.position;
-		animals.Add(new { id, prefab = animal.id, x = position.x, y = position.y });
+		animals.Add(new { id, iid = animal.GetInstanceID(), prefab = animal.id, x = position.x, y = position.y });
 	}
 	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, count = animals.Count, animals });
 }))()

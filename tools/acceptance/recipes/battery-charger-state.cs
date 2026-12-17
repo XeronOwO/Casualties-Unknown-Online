@@ -1,7 +1,7 @@
 // recipe: battery-charger-state
 // args: x=n y=n baseline=s tracked=s
 // serves: battery-charger, battery-charger-gift, machine-continue
-// returns: ok, ready, slots, joints, charge, sockets, firstTime, players, gifts, giftId, giftOwner, empty, ground, full, kind, owner, held, plays, copies, committed
+// returns: ok, ready, slots, joints, jointFailure, charge, sockets, firstTime, players, gifts, giftId, giftOwner, empty, ground, full, kind, owner, held, plays, copies, committed
 ((System.Func<string>)(() => {
 	var pos = new UnityEngine.Vector2((float)({{n:x}}), (float)({{n:y}}));
 	var baseline = new System.Collections.Generic.HashSet<string>({{s:baseline}}.Split(','));
@@ -24,14 +24,18 @@
 	var slots = new string[] { "0", "0" };
 	var sockets = new string[] { "0", "0" };
 	var charge = new float[2];
-	var joints = true;
+	var jointFailure = "";
 	for (var i = 0; i < 2; i++) {
-		if (items[i] == null) { if (links[i] != null) joints = false; continue; }
+		if (items[i] == null) { if (links[i] != null) jointFailure += i + ": orphan; "; continue; }
 		var identity = items[i].GetComponent<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>();
 		slots[i] = identity == null ? "missing" : identity.Id.ToString();
 		charge[i] = items[i].condition;
-		if (links[i] == null || links[i].gameObject != items[i].gameObject || links[i].frequency != 20f
-			|| items[i].transform.parent != null || UnityEngine.Vector2.Distance(links[i].connectedAnchor, station.targets[i].position) > 0.001f) joints = false;
+		if (links[i] == null) { jointFailure += i + ": missing; "; continue; }
+		var distance = UnityEngine.Vector2.Distance(links[i].connectedAnchor, station.targets[i].position);
+		if (links[i].gameObject != items[i].gameObject || links[i].frequency != 20f || items[i].transform.parent != null || distance > 0.001f)
+			jointFailure += i + ": same=" + (links[i].gameObject == items[i].gameObject) + " frequency=" + links[i].frequency
+				+ " parent=" + (items[i].transform.parent != null) + " anchor=" + links[i].connectedAnchor.ToString("F5")
+				+ " target=" + station.targets[i].position.ToString("F5") + " distance=" + distance + "; ";
 	}
 	var players = new System.Collections.Generic.List<string>();
 	var gifts = 0;
@@ -73,6 +77,6 @@
 	const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
 	var plays = (int)recorder.GetMethod("CountAt", flags).Invoke(null, new object[] { "batteryinsert", pos });
 	var armed = (bool)recorder.GetProperty("Enabled", flags).GetValue(null, null);
-	return System.Text.Json.JsonSerializer.Serialize(new { ok = armed, ready = true, slots, joints, charge, sockets, firstTime,
+	return System.Text.Json.JsonSerializer.Serialize(new { ok = armed, ready = true, slots, joints = jointFailure.Length == 0, jointFailure, charge, sockets, firstTime,
 		players = string.Join(",", players), gifts, giftId, giftOwner, empty, ground, full = body.FirstEmptySlot() == null, kind, owner, held, plays, copies, committed });
 }))()

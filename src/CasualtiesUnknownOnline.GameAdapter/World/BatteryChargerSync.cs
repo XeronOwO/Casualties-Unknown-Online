@@ -39,6 +39,11 @@ internal sealed class BatteryChargerSync(IWorldControl world, ISessionControl se
 	internal void Reset()
 	{
 		authority.CancelPickup();
+		ClearProjection();
+	}
+
+	private void ClearProjection()
+	{
 		_autoPickup.Clear();
 		_bindings.Clear();
 	}
@@ -162,7 +167,8 @@ internal sealed class BatteryChargerSync(IWorldControl world, ISessionControl se
 
 	private void Restore(GameCheckpoint checkpoint)
 	{
-		Reset();
+		authority.ReconcilePickup(checkpoint, guestCommands);
+		ClearProjection();
 		foreach (var row in checkpoint.Items)
 		{
 			if (row.Location.Socket is { } socket)

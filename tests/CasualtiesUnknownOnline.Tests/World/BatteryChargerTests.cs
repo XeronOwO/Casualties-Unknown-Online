@@ -1,6 +1,7 @@
 using System;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
@@ -116,6 +117,41 @@ public class BatteryChargerTests
 		guest.WaitForPickup(operation, Request(42));
 		Assert.Null(guest.CompletePickup(pickup, 42, new WorldGenerationMsg { RunEpoch = 1, LayerIndex = 3 }));
 		Assert.False(guest.Awaits(pickup));
+	}
+
+	[Fact]
+	public void RepairCheckpointPreservesOnlyTheOutstandingPickupForThisLayer()
+	{
+		using var world = ItemSimWorld.Create();
+		var node = world.G1;
+		var kernel = node.Services.GetRequiredService<ItemKernelAuthority>();
+		var pending = node.Services.GetRequiredService<GuestCommandReconciliation>();
+		var charger = new BatteryChargerAuthority(node.Session, kernel, node.Clock, () => 0);
+		var sync = new BatteryChargerSync(node.Services.GetRequiredService<IWorldControl>(), node.Session, kernel, charger, null!, null!, pending);
+		var before = kernel.CreateCheckpoint();
+		world.Driver.Network.SetFaults(Host, Guest, new LinkFaults { DelayMs = 100 });
+		var battery = new CharacterItemMsg { InstanceId = 42, ItemId = "smallbattery" };
+		world.Spawn(node, 42, battery);
+		world.Pickup(node, 42, battery);
+		var op = Assert.IsType<ulong>(pending.PendingPickupOperation(42));
+		var pickup = new CommittedBatch(new OperationId(op), 2, new ActorId(Guest), AuthorityKind.HostOnly, before.RunEpoch, [], []);
+		var request = Request(42);
+		request.Generation = new WorldGenerationMsg { RunEpoch = before.RunEpoch.Value, LayerIndex = before.Run?.LayerIndex ?? 0 };
+		sync.Bind();
+		charger.WaitForPickup(op, request);
+		Assert.True(kernel.Restore(before).Success);
+		Assert.Equal(op, pending.PendingPickupOperation(42));
+		Assert.True(charger.Awaits(pickup));
+
+		request.Generation.LayerIndex++;
+		Assert.True(kernel.Restore(before).Success);
+		Assert.False(charger.Awaits(pickup));
+		request.Generation.LayerIndex--;
+		charger.WaitForPickup(op, request);
+		pending.ResetSessionState();
+		Assert.True(kernel.Restore(before).Success);
+		Assert.False(charger.Awaits(pickup));
+		sync.Unbind();
 	}
 
 	[Fact]

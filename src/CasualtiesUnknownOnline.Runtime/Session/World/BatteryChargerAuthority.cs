@@ -21,6 +21,22 @@ public sealed class BatteryChargerAuthority(ISessionControl session, ItemKernelA
 
 	internal bool Awaits(CommittedBatch batch) => _pending?.Operation == batch.OperationId.Value;
 
+	// A repair can arrive while the guest's pickup is still on its way to the host.
+	internal void ReconcilePickup(GameCheckpoint checkpoint, GuestCommandReconciliation commands)
+	{
+		if (_pending is not { } pending)
+		{
+			return;
+		}
+
+		var generation = new WorldReportGeneration(checkpoint.RunEpoch.Value, checkpoint.Run?.LayerIndex ?? 0);
+		if (WorldReportGeneration.Relate(generation, pending.Request.Generation) != WorldGenerationRelation.Current
+			|| commands.PendingPickupOperation(pending.Request.BatteryItemId) != pending.Operation)
+		{
+			CancelPickup();
+		}
+	}
+
 	// The initial spawn and the pickup are different revisions. Only the matching pickup can supply the hand revision.
 	internal EntityEventMsg? CompletePickup(CommittedBatch batch, ulong heldId, WorldGenerationMsg? current)
 	{

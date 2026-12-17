@@ -139,7 +139,8 @@ internal sealed class BatteryChargerBindings
 		sprite.sortingOrder = charger.GetComponent<SpriteRenderer>().sortingOrder + 1;
 		var joint = item.gameObject.AddComponent<FixedJoint2D>();
 		joint.frequency = 20f;
-		joint.autoConfigureConnectedAnchor = true;
+		// Keep the native socket as the world anchor when a guest's frozen item resumes physics.
+		joint.autoConfigureConnectedAnchor = false;
 		joint.connectedAnchor = target;
 		return joint;
 	}

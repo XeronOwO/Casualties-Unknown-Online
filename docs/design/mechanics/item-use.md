@@ -51,7 +51,8 @@ an item with no battery (`hasBattery` false, i.e. an empty `batteryType`) refuse
 
 **A charging battery remains a world item.** In multiplayer `BatteryRecharger.OnUse` sends an intent naming the
 exact station, carried item, revision and layer. A guest who uses the charger during a pending pickup waits for
-that operation's committed revision. The same item must still be in hand on the same layer when it arrives.
+that operation's committed revision. A repair checkpoint retains the intent only for that outstanding pickup in
+the same run and layer. The same item must still be in hand on the same layer when the confirmation arrives.
 The host selects the first free native target. The item's world
 location records the station and slot. The first move also consumes the gift and spawns one MP3 without a battery.
 Only the first live inserter attempts native pickup. If that fails or they miss the batch, the same MP3 remains
@@ -62,6 +63,7 @@ after checkpoint replay reads the gift claim at its exact position on start, eve
 While the socket owns the battery, late character reports and reconnect restores omit its ID even inside a bag.
 A drop or container report cannot remove a charging battery. Moving it into a bag first commits its pickup.
 Each joint starts from the latest committed charge, including updates that arrived before the scene item existed.
+Its world anchor stays at the native socket when a guest's item resumes physics after placement or rejoin.
 The [two-client checks](../../backlog/done/battery-charger-slots.md) cover joint placement, competing deposits and Continue.
 
 **Using an item can be REFUSED by the body's happiness, and one of those refusals is a roll.**

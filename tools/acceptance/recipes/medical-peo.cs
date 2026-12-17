@@ -79,12 +79,21 @@
 				};
 				move(31f);
 				missed = closeHole.GetValue(repair) == null && holes.Count == before;
+				// Native Update keeps scanning after a snap, from the position of each hole it reached.
+				var pointAtRelease = hole.position + UnityEngine.Vector3.right * (29f * scale);
+				UnityEngine.RectTransform expected = null;
+				foreach (var candidate in holes) {
+					if (UnityEngine.Vector2.Distance(pointAtRelease, candidate.position) >= 30f * scale) continue;
+					expected = candidate;
+					pointAtRelease = candidate.position;
+				}
 				move(29f);
-				snapped = closeHole.GetValue(repair) == hole && UnityEngine.Vector3.Distance(tile.position, hole.position) < 0.01f;
+				snapped = expected != null && closeHole.GetValue(repair) == expected && UnityEngine.Vector3.Distance(tile.position, expected.position) < 0.01f;
 				game.handClicking = false;
 				game.handStoppedClicking = true;
 				repair.Update(hits);
 				filled = before - holes.Count;
+				snapped = snapped && !holes.Contains(expected);
 			} finally {
 				camera.mainCanvas.scaleFactor = oldScale;
 				game.handStartedClicking = start;

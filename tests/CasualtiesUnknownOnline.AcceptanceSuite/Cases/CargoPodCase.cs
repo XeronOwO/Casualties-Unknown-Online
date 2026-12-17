@@ -94,6 +94,8 @@ internal sealed class CargoPodCase : AcceptanceCase
 			"the implanted host did not return to the same pod: " + hostPod);
 		await WaitForTeamAtPodAsync(context, hostInRange: true, token).ConfigureAwait(false);
 
+		var hostItems = await ReadSlotsAsync(false, "before descent").ConfigureAwait(false);
+		var guestItems = await ReadSlotsAsync(true, "before descent").ConfigureAwait(false);
 		var acceptedBefore = await ReadLogCountAsync(context, context.Session.HostUrl, Accepted, token).ConfigureAwait(false);
 		var startMark = AcceptanceLog.Mark(context.HostLogPath);
 		var used = await Probe(context, true, "use-twice", token).ConfigureAwait(false);
@@ -106,9 +108,20 @@ internal sealed class CargoPodCase : AcceptanceCase
 		var (host, guest) = await CheckCargoAsync(context, "cargo descent", token).ConfigureAwait(false);
 		Require(Number(host, "bodyInstance") == bodies.Host && Number(guest, "bodyInstance") == bodies.Guest,
 			"the shared descent replaced a living player's body");
+		Require(await ReadSlotsAsync(false, "after descent").ConfigureAwait(false) == hostItems, "host slots changed during descent");
+		Require(await ReadSlotsAsync(true, "after descent").ConfigureAwait(false) == guestItems, "guest slots changed during descent");
 		await CheckLayerCutAsync(context, startMark, token).ConfigureAwait(false);
 		var acceptedAfter = await ReadLogCountAsync(context, context.Session.HostUrl, Accepted, token).ConfigureAwait(false);
 		Require(acceptedAfter == acceptedBefore + 1, $"expected one accepted cargo descent, found {acceptedAfter - acceptedBefore}");
+
+		async Task<string> ReadSlotsAsync(bool member, string when)
+		{
+			var slots = member ? await context.MemberRecipeAsync("body-items", token).ConfigureAwait(false)
+				: await context.RecipeAsync("body-items", token).ConfigureAwait(false);
+			context.Read((member ? "guest" : "host") + " slots " + when, slots);
+			Require(Flag(slots, "ok") && Number(slots, "filled") > 0, "no equipped items to follow: " + slots);
+			return Value(slots, "details").GetString()!;
+		}
 	}
 
 	private static async Task ParkAtHeartAsync(CaseContext context, bool member, int body, CancellationToken token)
@@ -135,6 +148,11 @@ internal sealed class CargoPodCase : AcceptanceCase
 		var implanted = await WaitAsync(() => Heart(context, member, "read", body, token), Implanted, token).ConfigureAwait(false);
 		context.Read(label + " native cargo and implantation wounds", implanted);
 		Require(Implanted(implanted), label + " did not finish its own implantation with native wounds: " + implanted);
+
+		// The fixture parks the root only. Never teleport it while the limbs still simulate the implantation fall.
+		var upright = await WaitAsync(() => Probe(context, member, "stand", token), row => Flag(row, "standing"), token, seconds: 15).ConfigureAwait(false);
+		context.Read(label + " recovered before pod placement", upright);
+		Require(Flag(upright, "standing") && HasCargo(upright), label + " could not stand after implantation: " + upright);
 	}
 
 	private static async Task WaitForTeamAtPodAsync(CaseContext context, bool hostInRange, CancellationToken token)

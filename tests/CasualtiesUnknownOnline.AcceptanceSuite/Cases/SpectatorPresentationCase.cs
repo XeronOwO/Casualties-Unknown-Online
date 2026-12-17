@@ -271,14 +271,16 @@ internal sealed class SpectatorPresentationCase : AcceptanceCase
 		Require(Boolean(entered, "spectator") && !string.IsNullOrWhiteSpace(Text(mode, "lastLine")),
 			"/gamemode spectator did not enter and report the mode: " + Raw(entered));
 
-		// The console selector vocabulary is Minecraft's: a bare id matches nothing. The member's display
-		// name may be absent, so name the SteamId the session always holds.
+		// Address the exact peer even when display names collide, but require the human name in the reply.
 		var watch = await context.Session.ActionAsync(host, "console", cancellationToken, ("-Text", "/spectate @a[name=" + memberId + "]")).ConfigureAwait(false);
 		context.Read("spectate", watch);
 		Require(Boolean(watch, "applied"), "/spectate was refused: " + Raw(watch));
 		var watchLine = Text(watch, "lastLine");
 		var watching = await context.RecipeAsync("spectator-read", cancellationToken).ConfigureAwait(false);
-		Require(Text(watching, "watching") == memberId && watchLine.Contains(memberId, StringComparison.Ordinal),
+		var name = Text(watching, "watchingName");
+		Require(Text(watching, "watching") == memberId && !string.IsNullOrWhiteSpace(name)
+			&& Text(watch, "lastKey") == "spectator.answer.watching" && watchLine.Contains(name, StringComparison.Ordinal)
+			&& (name.Contains(memberId, StringComparison.Ordinal) || !watchLine.Contains(memberId, StringComparison.Ordinal)),
 			"/spectate did not watch and report the selected member: " + Raw(watching));
 	}
 

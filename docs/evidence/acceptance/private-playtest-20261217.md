@@ -129,6 +129,36 @@ the block drop before the frame ended. Both cancellations were logged at 00:41:0
 control bandage remained in the host and guest scenes and ledgers and in `items.json` at revision
 1016. The cell was air on both. This forced the event order, not the random fifth-layer roll.
 
+## December 18 controls
+
+`pt18b` (`d5c6750ce`, spin fix) passed 105/108 cases. Concurrent IP pairs az, ba, bb and bc took
+291.1, 552.3, 621.1 and 641.2 s. Three-player, host crash and example suites took 147.7, 112.3
+and 42.5 s. The two errors in `save-write-interrupted` were the expected corruption and fallback.
+`spectator-presentation` still expected a numeric ID despite the correct name and selected peer.
+At 1.5 scale `medical-peo` filled a hole but the assertion ignored sequential snaps in native
+`ProsthesisRepairMinigame.Update`. Corrected tests passed on the same binaries (18.9 and 33.0 s).
+
+`host-after-continue` had two restore errors for one fallen stalactite: 4.6 units from the saved
+cell centre (-500.5,-390.5), outside the three-unit lookup. An isolated copy of that layer 5 save
+(`stal18b`, SHA-256 `8E4D0A44CAF78C5B3AB4AF2866D115908D28D53A0B116182F13267C60E829504`)
+restored before the fall. Both clients initially matched the saved cell. Moving their bodies to
+(-494,-392) activated the chunk. The same living `skullcrusher` fell to (-479.01,-442.99) on
+both. Neither lookup found it among 245 candidates. The same offline Continue withheld the
+host bandage as owner zero and reported the first loose scrap metal as ID zero. The latter row
+stayed unmatched on both sides through exit (340 custody warnings across both client logs).
+
+Three other warnings named a missing run baseline on room close. In the old-build control a
+command save committed at 01:37:55.656, followed by a 30-damage test tile. The host session ended
+at 01:37:58.770. The menu save was refused at .833. Solo Continue returned air at (24,1000).
+
+Of 81 custody warnings in the 23 full-run logs, 65 of 66 intervals resolved before leaving the
+world. The remaining one was a carried host trash bag on `cargo-pod`. In `cargocapture` the
+fixture teleported the parked body while the implantation ragdoll was still active. Frame 5013:
+body y=-499, bag y=-631.97. Frame 5014: grip zero, `InventorySlot.Update` dropped it. The
+`cargostand` control used native `Stand(false)` before placement. Both players retained slots
+1/3/4/5 (trash bag, lantern, dog food, water) through descent; both custody intervals resolved.
+This tests the staged approach, not a player travelling while incapacitated.
+
 ## Superseded package
 
 `pt17a` reached 104 distinct passes after replay. The unresolved cases were layer 6,

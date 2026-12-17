@@ -1,13 +1,14 @@
 // recipe: cargo-pod
 // args: mode=s
 // serves: cargo-pod, medical-chart
-// returns: ok, depth, bodyInstance, alive, cargo, cargoVisible, podInstance, ready, started, inRange, podX, podY, radius, regenerating, error
+// returns: ok, depth, bodyInstance, alive, standing, cargo, cargoVisible, podInstance, ready, started, inRange, podX, podY, radius, regenerating, error
 // Use the generated pod and its real OnUse entry. Medical-chart alone uses the direct implant/remove fixture.
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
 	var world = WorldGeneration.world;
 	var body = PlayerCamera.main != null ? PlayerCamera.main.body : null;
 	if (world == null || body == null) { return "{\"ok\":false,\"error\":\"no-world-body\"}"; }
+	if (mode == "stand" && body.hasCargo && !body.standing) { body.Stand(false); }
 	var pods = UnityEngine.Object.FindObjectsOfType<CargoDrillPod>(true);
 	var pod = pods.Length == 1 ? pods[0] : null;
 	if (mode == "arrive" || mode == "away") {
@@ -38,6 +39,7 @@
 	var position = pod == null ? UnityEngine.Vector3.zero : pod.transform.position;
 	var inv = System.Globalization.CultureInfo.InvariantCulture;
 	return "{\"ok\":true,\"depth\":" + world.biomeDepth + ",\"bodyInstance\":" + body.GetInstanceID()
+		+ ",\"standing\":" + (body.standing ? "true" : "false")
 		+ ",\"alive\":" + (body.alive ? "true" : "false") + ",\"podInstance\":" + (pod == null ? 0 : pod.GetInstanceID())
 		+ ",\"cargo\":" + (body.hasCargo ? "true" : "false")
 		+ ",\"cargoVisible\":" + (body.cargo != null && body.cargo.activeSelf ? "true" : "false")

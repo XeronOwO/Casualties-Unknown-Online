@@ -48,7 +48,7 @@ internal static class VirtualInput
 	private const string HarmonyId = "CasualtiesUnknownOnline.GameAdapter.VirtualInput";
 
 	/// <summary>One button's or key's staged state, with the frame each transition happened in.</summary>
-	private sealed class ButtonState
+	internal sealed class ButtonState
 	{
 		internal bool Held;
 		internal bool DownPending;
@@ -65,6 +65,17 @@ internal static class VirtualInput
 		internal int EdgeFrame = -1;
 		internal int DownFrame = -1;
 		internal int UpFrame = -1;
+
+		internal bool ReadKeyDown(int frame)
+		{
+			if (DownPending)
+			{
+				EdgeFrame = frame;
+				DownPending = false;
+			}
+
+			return EdgeFrame == frame;
+		}
 	}
 
 	private static readonly Dictionary<int, ButtonState> Buttons = [];
@@ -182,8 +193,8 @@ internal static class VirtualInput
 	internal static void ClearButtons() => Buttons.Clear();
 
 	/// <summary>
-	/// Presses one KEY for the game's own reads: HELD from now on, DOWN on the frame the game reads next. Same stamping rule as a button, and for the
-	/// same reason — the eval that stages a press can run after the game's own Update for that frame.
+	/// Presses one KEY for the game's own reads: HELD from now on, DOWN on the frame the game reads next.
+	/// The staging estimate is diagnostic only. It cannot fire a second edge after a same-frame read.
 	///
 	/// <para>
 	/// A press is a PRESS even when the key is already staged as held: the down frame is re-stamped every time. Keeping the original frame (so a repeated
@@ -339,55 +350,10 @@ internal static class VirtualInput
 			return false;
 		}
 
-		// A DOWN edge answers EVERY reader in its frame, the way Unity's own GetKeyDown does. Two consumers
-		// read the same press on this build — the camera's own attack path and the minigame's hand update —
-		// and a first-reader-wins stamp left the second one with nothing (measured 2026-11-18: a staged
-		// press flipped `handClicking` while `handStartedClicking` stayed false for 25,045 key queries, so
-		// the bandage minigame performed zero actions). The edge therefore stays pending through its frame
-		// and is cleared once the frame has passed.
+		// The camera and a minigame may both ask for the same press in one frame.
 		if (query == ButtonQuery.Down)
 		{
-			// A staged KEY's edge belongs to the frame its first reader runs in (see `EdgeFrame`): the channel's own frame count
-			// is not the game's, so the stamp is anchored on the reader and honoured for every caller of that same frame.
-			if (state.EdgeFrame < 0 && state.DownPending)
-			{
-				state.EdgeFrame = UnityTime.frameCount;
-			}
-
-			if (state.EdgeFrame >= 0 && state.EdgeFrame == UnityTime.frameCount)
-			{
-				state.DownPending = false;
-				value = true;
-				return true;
-			}
-
-			if (state.EdgeFrame >= 0 && UnityTime.frameCount > state.EdgeFrame)
-			{
-				state.EdgeFrame = -1;
-				state.DownPending = false;
-			}
-
-			// The pending edge is a one-frame event, so it is dropped the moment the frame it belongs to has passed — a
-			// batch that HOLDS a key (the pause row holds it until the game acts) would otherwise answer "just pressed"
-			// on every frame of the hold, and the game toggled the pause at frame rate (measured 2026-11-23: `paused` read
-			// true while held and false right after the release).
-			if (state.DownPending && UnityTime.frameCount > state.DownFrame)
-			{
-				state.DownPending = false;
-			}
-
-			if (state.DownPending || state.DownFrame == UnityTime.frameCount)
-			{
-				value = true;
-				return true;
-			}
-
-			if (UnityTime.frameCount > state.DownFrame)
-			{
-				state.DownPending = false;
-			}
-
-			value = false;
+			value = state.ReadKeyDown(UnityTime.frameCount);
 			return true;
 		}
 

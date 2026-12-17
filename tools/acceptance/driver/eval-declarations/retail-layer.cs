@@ -1,6 +1,6 @@
 // eval declaration: retail-layer
 // declares: AcceptanceRetailLayer
-// serves: retail-layer-5, retail-layer-6, retail-layer-8, retail-layer-9
+// serves: retail-layer-5, retail-layer-6, retail-layer-8, retail-layer-9, retail-layer-9-desolate
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -16,7 +16,7 @@ public static class AcceptanceRetailLayer
 	static Harmony hooks;
 	static int finishes, depth, modifier, elders, expected, stalactites, unsafeCeilings, crystals, effects;
 	static float start, before, after, earlyArmor, lateArmor, highest, limit, spawnY;
-	static bool hidden, fogExcluded;
+	static bool hidden, fogFlag, fogActive, moreFog;
 	static string terrain, placedTerrain, fixtures, placement;
 	static ElderThornbackBehaviour[] placedElders = new ElderThornbackBehaviour[0];
 	static int elderStarts;
@@ -96,10 +96,12 @@ public static class AcceptanceRetailLayer
 		lateArmor = 0f;
 		modifier = -1;
 		hidden = false;
-		fogExcluded = false;
+		fogFlag = fogActive = false;
+		moreFog = WorldGeneration.GetRunSettingBool("cuomorefoglayers");
 		foreach (var value in LayerModifier.availableModifiers) {
-			if (value is FoggyModifier) fogExcluded = value.hideOnFirstLayer && !value.active;
-			if (value.active) { modifier = value.modifierIndex; hidden |= value.hideOnFirstLayer; }
+			if (value is FoggyModifier) { fogFlag = value.hideOnFirstLayer; fogActive = value.active; }
+			else if (value.active) hidden |= value.hideOnFirstLayer;
+			if (value.active) modifier = value.modifierIndex;
 		}
 		terrain = Terrain();
 		var heights = Type.GetType("CasualtiesUnknownOnline.Acceptance.SpawnRecorder, CasualtiesUnknownOnline.Acceptance", true);
@@ -186,7 +188,7 @@ public static class AcceptanceRetailLayer
 			if (elder.GetComponent<Rigidbody2D>().bodyType == RigidbodyType2D.Dynamic) dynamicBodies++;
 		}
 		return JsonSerializer.Serialize(new { ok = true, finishes, depth, start, before, after, earlyArmor, lateArmor,
-			modifier, hidden, fogExcluded, elders, expected, stalactites, unsafeCeilings, spawnY, highest, limit,
+			modifier, hidden, fogFlag, fogActive, moreFog, elders, expected, stalactites, unsafeCeilings, spawnY, highest, limit,
 			crystals, effects, terrain, fixtures, placement, placedTerrain, retained, elderStarts, dynamicBodies,
 			savedItems, restoredItems, generationDamage, damageSource });
 	}

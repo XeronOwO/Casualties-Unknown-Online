@@ -5,9 +5,9 @@ using System.Text.Json;
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
 /// <summary>Read generation before simulation, then compare the settled floor and a real Continue.</summary>
-internal sealed class RetailLayerCase(int depth) : AcceptanceCase
+internal sealed class RetailLayerCase(int depth, bool noGuarantee = false) : AcceptanceCase
 {
-	public override string Name => $"retail-layer-{depth + 1}";
+	public override string Name => $"retail-layer-{depth + 1}" + (noGuarantee ? "-desolate" : "");
 	public override CaseCost Cost => CaseCost.NewWorld;
 	public override bool StartsOwnWorld => true;
 	public override bool LeavesTheRunChanged => true;
@@ -24,11 +24,13 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 		try
 		{
 			await ProbeAsync("arm", token);
-			context.Note(await context.Session.StartFreshRunAsync(token, depth == 4 ? "desolate" : "paradise",
+			var desolate = depth == 4 || noGuarantee;
+			context.Note(await context.Session.StartFreshRunAsync(token, desolate ? "desolate" : "paradise",
 				enableSetting: depth == 8 ? "permanentaddiction" : ""));
 			context.UseMember(await context.Session.SingleMemberIdAsync(token) ?? throw new AssertionException("missing member"));
 			var first = await ObserveAsync("start", 0);
-			Check(first.All(s => Flag(s, "fogExcluded") && !Flag(s, "hidden")), "first-layer modifier exclusion");
+			Check(first.All(s => Flag(s, "fogFlag") && !Flag(s, "hidden") && Flag(s, "moreFog") == desolate
+				&& (desolate || !Flag(s, "fogActive"))), "first-layer modifier exclusion");
 			if (depth == 4)
 			{
 				await DescendAsync(2);
@@ -107,6 +109,12 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 			Check(edges.All(row => Flag(row, "edge") && Flag(row, "grounded") && Flag(row, "rock")), "native map edge");
 			var local = await HealthAsync(true, "roll");
 			context.Read("guest native last stand", local);
+			if (noGuarantee)
+			{
+				Check(Flag(local, "attempted") && !Flag(local, "rolled") && Number(local, "time") <= 0
+					&& Flag(local, "permanent"), "zero probability still revived the owner");
+				return;
+			}
 			Check(Flag(local, "rolled") && Number(local, "time") == 300 && Number(local, "amount") == 40
 				&& Number(local, "reception") == 0 && Number(local, "actual") == 0, "last stand on owner");
 			var watch = Stopwatch.StartNew();
@@ -192,7 +200,7 @@ internal sealed class RetailLayerCase(int depth) : AcceptanceCase
 					&& health.All(row => Number(row, "carried") == 2 && row.GetProperty("hostItem").GetString() == hostItem
 						&& row.GetProperty("memberItem").GetString() == memberItem), step + " challenge item identity or count");
 				Check(health.All(row => Flag(row, "hostKnown") && Flag(row, "memberKnown")), step + " player roster");
-				Check(health.All(row => Flag(row, "enabled") && Flag(row, "permanent") && Number(row, "components") == 1
+				Check(health.All(row => Flag(row, "noGuarantee") == noGuarantee && Flag(row, "enabled") && Flag(row, "permanent") && Number(row, "components") == 1
 					&& Number(row, "tolerance") >= 40 && !Flag(row, "rolled")), step + " permanent addiction");
 			}
 			Compare(pair[0], pair[1], step);

@@ -9,6 +9,20 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 	public override CaseCost Cost => CaseCost.NewWorld;
 	public override CaseLeftovers Leaves => CaseLeftovers.Body | CaseLeftovers.Position;
 
+	public override async Task PrepareWorldAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		if (prefab != "cactus")
+		{
+			return;
+		}
+		// The sawblade case leaves a Desolate world. Only the retail spine test needs a different rule.
+		var mode = await context.RecipeAsync("run-setting-read", cancellationToken, ("key", "cuocactusknockdown"));
+		if (mode?.GetProperty("value").GetString() == bool.TrueString)
+		{
+			context.Note(await context.Session.StartFreshRunAsync(cancellationToken));
+		}
+	}
+
 	public override Task RunAsync(CaseContext context, CancellationToken token) => CheckAsync(context, false, token);
 
 	internal static Task CheckKnockdownAsync(CaseContext context, CancellationToken token) =>
@@ -18,6 +32,14 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 	{
 		await context.WaitForHostBodyAsync(token);
 		await context.WaitForMemberBodyAsync(token);
+		if (prefab == "cactus")
+		{
+			var mode = await context.MemberRecipeAsync("run-setting-read", token, ("key", "cuocactusknockdown"));
+			if (mode?.GetProperty("value").GetString() != knockdown.ToString())
+			{
+				throw new AssertionException("wrong cactus rule " + mode);
+			}
+		}
 		if (prefab == "cactus" && !knockdown)
 		{
 			var reply = await context.Session.ActionAsync(context.Session.MemberUrl, "declare", token, ("-Declare", "cactus-departure"));

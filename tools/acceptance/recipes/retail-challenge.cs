@@ -1,7 +1,7 @@
 // recipe: retail-challenge
 // args: mode=s member=s
-// serves: retail-layer-9
-// returns: ok, enabled, permanent, components, tolerance, amount, reception, actual, rolled, time, memberRolled, memberTime, memberAmount, hostKnown, memberKnown, hostResult, memberResult, edge, rock, grounded, carried, held, hostItem, memberItem
+// serves: retail-layer-9, retail-layer-9-desolate
+// returns: ok, enabled, noGuarantee, permanent, components, tolerance, amount, reception, actual, attempted, rolled, time, memberRolled, memberTime, memberAmount, hostKnown, memberKnown, hostResult, memberResult, edge, rock, grounded, carried, held, hostItem, memberItem
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
 	var member = ulong.Parse({{s:member}});
@@ -104,6 +104,7 @@
 		if (row.Location.Owner.Value == member) memberItem += "/" + row.Identity.InstanceId;
 	}
 	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, enabled = WorldGeneration.GetRunSettingBool("permanentaddiction"),
+		noGuarantee = WorldGeneration.GetRunSettingBool("cuonolaststandguarantee"), attempted = body.triedRollingLastStand,
 		carried, held, hostItem, memberItem,
 		permanent = pain != null && pain.permanent, components = body.GetComponents<Painkillers>().Length,
 		tolerance = pain == null ? 0f : pain.opiateTolerance, amount = pain == null ? 0f : pain.opiateAmount,

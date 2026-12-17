@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameAdapter.Character;
+using CasualtiesUnknownOnline.GameAdapter.Run;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using MapsterMapper;
 
 namespace CasualtiesUnknownOnline.GameAdapter;
@@ -13,6 +15,7 @@ internal sealed class NativeOrganicAmputation
 	private readonly Body _body;
 	private readonly Limb _limb;
 	private readonly int _index;
+	private readonly AmputationRules _rules = RunChallenges.Amputation;
 	private bool _completed;
 	private float _exposure;
 
@@ -74,12 +77,12 @@ internal sealed class NativeOrganicAmputation
 				neighbour.infected = false;
 				neighbour.infectionAmount = 0f;
 				neighbour.SetDisinfect(300f);
-				neighbour.bleedAmount *= 0.3f;
+				neighbour.bleedAmount *= _rules.Bleed;
 				neighbour.muscleHealth = 100f;
 				neighbour.skinHealth = 66f;
 			}
 
-			_body.traumaAmount -= 30f;
+			_body.traumaAmount -= _rules.TraumaRelief;
 			ApplyDose(afterCut - beforeCut);
 		}
 		finally
@@ -107,9 +110,9 @@ internal sealed class NativeOrganicAmputation
 
 	private void ApplyDose(float dose)
 	{
-		_limb.pain += dose * 0.4f;
+		_limb.pain += dose * _rules.Pain;
 		_limb.skinHealth -= dose;
 		_limb.muscleHealth -= dose;
-		_limb.bleedAmount += dose * 0.3f;
+		_limb.bleedAmount += dose * _rules.Bleed;
 	}
 }

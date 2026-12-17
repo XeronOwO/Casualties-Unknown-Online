@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Reflection.Emit;
+using CasualtiesUnknownOnline.GameAdapter.Run;
 using HarmonyLib;
 using Random = UnityEngine.Random;
 
@@ -17,12 +19,18 @@ internal static class LayerModifierApplyPatch
 		var initialize = AccessTools.Method(typeof(LayerModifier), nameof(LayerModifier.Initialize));
 		var draw = code.FindIndex(op => op.Calls(initialize)) - 2;
 		var miss = code.FindIndex(op => op.opcode == OpCodes.Bge_Un || op.opcode == OpCodes.Bge_Un_S);
+		var filters = code.FindAll(op => op.operand is MethodInfo { Name: nameof(Enumerable.Where) } method
+			&& method.DeclaringType == typeof(Enumerable));
 		if (miss < 0 || draw <= miss || code[draw].opcode != OpCodes.Ldloc_0 || code[draw + 1].opcode != OpCodes.Ldarg_0
 			|| code[^1].opcode != OpCodes.Ret || !code[^1].labels.Contains((Label)code[miss].operand)
-			|| code.Count(op => op.Calls(initialize)) != 1)
+			|| code.Count(op => op.Calls(initialize)) != 1 || filters.Count != 2)
 		{
 			throw new InvalidOperationException("Unexpected native layer modifier draw or initialization.");
 		}
+
+		// The first filter excludes early-layer modifiers, the second excludes Unchipped on merc runs.
+		// Never change the shared modifier instances, even temporarily, during a draw.
+		filters[0].operand = AccessTools.Method(typeof(LayerModifierApplyPatch), nameof(EarlyPool));
 
 		// Local 0 holds the result of all three PickRandom branches. The failed chance also takes
 		// this path with a null candidate. Keep the native Initialize, activation and banner intact.
@@ -39,6 +47,11 @@ internal static class LayerModifierApplyPatch
 		code.InsertRange(0, [new CodeInstruction(OpCodes.Ldnull), new CodeInstruction(OpCodes.Stloc_0)]);
 		return code;
 	}
+
+	private static IEnumerable<LayerModifier> EarlyPool(IEnumerable<LayerModifier> pool, Func<LayerModifier, bool> allowed) =>
+		RunChallenges.Enabled(RunChallenges.MoreFogLayers)
+			? pool.Where(modifier => modifier is FoggyModifier || allowed(modifier))
+			: pool.Where(allowed);
 
 	private static LayerModifier? Resolve(LayerModifier? candidate)
 	{

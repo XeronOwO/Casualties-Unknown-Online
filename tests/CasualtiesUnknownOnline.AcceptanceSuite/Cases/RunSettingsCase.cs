@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
-/// <summary>Start Desolate with the native Endless toggle, then read both generated worlds without mutating them.</summary>
+/// <summary>Check Desolate with the native Endless toggle, then exercise knockdown in that world.</summary>
 internal sealed class RunSettingsCase : AcceptanceCase
 {
 	private static readonly string[] Sample =
@@ -14,6 +14,7 @@ internal sealed class RunSettingsCase : AcceptanceCase
 	public override CaseCost Cost => CaseCost.NewWorld;
 
 	public override bool StartsOwnWorld => true;
+	public override CaseLeftovers Leaves => CaseLeftovers.Body | CaseLeftovers.Position;
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
@@ -27,6 +28,7 @@ internal sealed class RunSettingsCase : AcceptanceCase
 		normal["endless"] = bool.TrueString;
 		context.Note(await context.Session.StartFreshRunAsync(cancellationToken, "desolate", enableSetting: "endless").ConfigureAwait(false));
 		await StartingSuppliesCase.CheckMemberKitAsync(context, cancellationToken).ConfigureAwait(false);
+		await ExtraChallengesCase.CheckPairAsync(context, "desolate + endless", "1111111", cancellationToken);
 		foreach (var key in Sample)
 		{
 			var host = await context.RecipeAsync("run-setting-read", cancellationToken, ("key", key)).ConfigureAwait(false);
@@ -39,6 +41,7 @@ internal sealed class RunSettingsCase : AcceptanceCase
 				throw new AssertionException($"Desolate with Endless expects {key}={expected}; host={host}; member={member}");
 			}
 		}
+		await TrapContactCase.CheckKnockdownAsync(context, cancellationToken);
 	}
 
 	private static async Task<Dictionary<string, string>> ReadPresetAsync(CaseContext context, string name, CancellationToken cancellationToken)

@@ -9,7 +9,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 /// <summary>The bounded receipt of an exact, already authorized patient-native saw completion.</summary>
 internal static class OrganicAmputationResult
 {
-	internal static CharacterDataMsg? MergeExposure(CharacterDataMsg current, int index, IReadOnlyList<CharacterLimbMsg> rows, float dose)
+	internal static CharacterDataMsg? MergeExposure(CharacterDataMsg current, int index, IReadOnlyList<CharacterLimbMsg> rows, float dose, AmputationRules rules)
 	{
 		if (current.Health is not { Alive: true } || index <= 2 || index >= current.Limbs.Count || rows.Count != 1
 			|| rows[0].Index != index || rows[0].Dismembered || rows[0].HasProsthetic || CharacterDataFinite.FirstNonFiniteLimb(rows[0]) is not null
@@ -23,11 +23,11 @@ internal static class OrganicAmputationResult
 		limb.SkinHealth = rows[0].SkinHealth;
 		limb.MuscleHealth = rows[0].MuscleHealth;
 		limb.Pain = rows[0].Pain;
-		limb.BleedAmount += dose * 0.3f;
+		limb.BleedAmount += dose * rules.Bleed;
 		return next;
 	}
 
-	internal static CharacterDataMsg? Merge(CharacterDataMsg current, int index, IReadOnlyList<CharacterLimbMsg> rows, float finalDose)
+	internal static CharacterDataMsg? Merge(CharacterDataMsg current, int index, IReadOnlyList<CharacterLimbMsg> rows, float finalDose, AmputationRules rules)
 	{
 		if (current.Health is not { Alive: true } || index <= 2 || index >= current.Limbs.Count
 			|| float.IsNaN(finalDose) || float.IsInfinity(finalDose) || finalDose < 0f)
@@ -64,7 +64,7 @@ internal static class OrganicAmputationResult
 			{
 				var dose = receipt.Index == index ? finalDose : 0f;
 				if (!receipt.Dismembered || receipt.HasProsthetic || !Near(receipt.SkinHealth, -dose) || !Near(receipt.MuscleHealth, -dose)
-					|| !Near(receipt.BleedAmount, dose * 0.3f))
+					|| !Near(receipt.BleedAmount, dose * rules.Bleed))
 				{
 					return null;
 				}
@@ -78,7 +78,7 @@ internal static class OrganicAmputationResult
 				limb.BleedAmount = receipt.BleedAmount;
 			}
 			else if (neighbours.Contains(receipt.Index) && !receipt.Dismembered && receipt.SkinHealth == 66f
-				&& receipt.MuscleHealth == 100f && Near(receipt.BleedAmount, 30f)
+				&& receipt.MuscleHealth == 100f && Near(receipt.BleedAmount, 100f * rules.Bleed)
 				&& receipt.Pain == 100f && receipt.DisinfectionTime >= 300f)
 			{
 				var limb = next.Limbs[receipt.Index];

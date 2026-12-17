@@ -1,5 +1,10 @@
+using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Character;
+using CasualtiesUnknownOnline.GameAdapter.Run;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
@@ -55,6 +60,23 @@ internal static class HostVitalsSuppressionPatches
 	internal static class BodyTryLastStandPatch
 	{
 		private static bool Prefix() => !HostVitalsPass.IsActive;
+
+		// Only the failed roll reaches this depth check. Keep the roll and recovery in Body.
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var code = instructions.ToList();
+			var depth = AccessTools.Field(typeof(WorldGeneration), nameof(WorldGeneration.biomeDepth));
+			var check = code.FindIndex(op => op.LoadsField(depth));
+			if (check < 0 || check != code.FindLastIndex(op => op.LoadsField(depth)) || !code[check + 1].LoadsConstant(8))
+			{
+				throw new InvalidOperationException("Unexpected native last stand depth check.");
+			}
+			code.Insert(check + 1, new CodeInstruction(OpCodes.Call,
+				AccessTools.Method(typeof(BodyTryLastStandPatch), nameof(GuaranteeDepth))));
+			return code;
+		}
+
+		private static int GuaranteeDepth(int depth) => RunChallenges.Enabled(RunChallenges.NoLastStandGuarantee) ? -1 : depth;
 	}
 
 	/// <summary>

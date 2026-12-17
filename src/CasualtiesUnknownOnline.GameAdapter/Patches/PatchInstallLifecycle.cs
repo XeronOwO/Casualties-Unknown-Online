@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameAdapter.Capabilities;
+using CasualtiesUnknownOnline.GameAdapter.Run;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Patching;
 using HarmonyLib;
@@ -146,6 +147,7 @@ internal sealed class PatchInstallLifecycle
 					missing.Count, string.Join(", ", missing.Select(failure => failure.Detail)));
 			}
 
+			RunChallenges.Register();
 			_log.LogInformation("Game Adapter patches installed and verified ({Count} targets).", PatchInventory.CountTargets());
 			return true;
 		}
@@ -155,8 +157,7 @@ internal sealed class PatchInstallLifecycle
 			// would print an all-OK capability list for a refused install.
 			_log.LogError(ex, "Game Adapter patch install failed.");
 			_capabilities.Record([InstallFailure(ex)]);
-			_harmony?.UnpatchSelf();
-			_harmony = null;
+			Uninstall();
 			return false;
 		}
 	}
@@ -182,6 +183,7 @@ internal sealed class PatchInstallLifecycle
 
 	internal void Uninstall()
 	{
+		RunChallenges.Unregister();
 		_harmony?.UnpatchSelf();
 		_harmony = null;
 	}

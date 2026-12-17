@@ -293,7 +293,7 @@ internal sealed class OtherMedicalOperationSessionService(
 			LastUpdateMs = now,
 			RepairPatchesRemaining = repairPatches,
 			ProstheticCheckId = prostheticCheckId,
-			OrganicCut = generation is not null ? new OrganicAmputationProgress(organicCheckId, generation) : null,
+			OrganicCut = generation is null ? null : new(organicCheckId, generation, AmputationRules.From(kernelAuthority.QueryRun())),
 		};
 
 		_sessions.Add(newSession.OperationId, newSession);

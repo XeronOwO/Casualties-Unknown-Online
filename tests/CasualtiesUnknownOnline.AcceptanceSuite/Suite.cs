@@ -1720,6 +1720,7 @@ internal static class CaseRegistry
 		new CraftPanelCase(),
 		new ProstheticCase(),
 		new RunSettingsCase(),
+		new ExtraChallengesCase(),
 		new TopicalDoseCase(),
 		// The world-entry fingerprint and the post-mutation one are both registered above; the notes
 		// that used to sit here (2026-11-12) were the parked readings of rows now carried by

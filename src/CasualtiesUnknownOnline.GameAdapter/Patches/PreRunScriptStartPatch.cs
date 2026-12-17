@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.GameAdapter.Run;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
@@ -9,6 +10,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 [HarmonyPatch(typeof(PreRunScript), "Start")]
 internal static class PreRunScriptStartPatch
 {
+	private static void Prefix() => RunChallenges.Localize();
+
 	private static void Postfix(PreRunScript __instance)
 	{
 		var bridge = PatchBridge.Impl;

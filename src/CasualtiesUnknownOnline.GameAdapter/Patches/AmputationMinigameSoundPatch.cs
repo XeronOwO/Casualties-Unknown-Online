@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection.Emit;
+using CasualtiesUnknownOnline.GameAdapter.Run;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
@@ -34,6 +36,36 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// </summary>
 internal static class AmputationMinigameSoundPatch
 {
+	[HarmonyPatch(typeof(AmputationMinigame), nameof(AmputationMinigame.PhysicsUpdate))]
+	internal static class ProgressPatch
+	{
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var code = instructions.ToList();
+			Replace(code, 0.00007f, nameof(Progress), 1);
+			return code;
+		}
+	}
+
+	private static float Progress() => RunChallenges.Amputation.Progress;
+	private static float Bleed() => RunChallenges.Amputation.Bleed;
+	private static float Pain() => RunChallenges.Amputation.Pain;
+	private static float TraumaRelief() => RunChallenges.Amputation.TraumaRelief;
+
+	private static void Replace(List<CodeInstruction> code, float original, string method, int count)
+	{
+		var matches = code.FindAll(op => op.opcode == OpCodes.Ldc_R4 && Equals(op.operand, original));
+		if (matches.Count != count)
+		{
+			throw new InvalidOperationException($"Unexpected native saw coefficient for {method}.");
+		}
+		foreach (var op in matches)
+		{
+			op.opcode = OpCodes.Call;
+			op.operand = AccessTools.Method(typeof(AmputationMinigameSoundPatch), method);
+		}
+	}
+
 	[HarmonyPatch(typeof(AmputationMinigame), "Update")]
 	internal static class UpdateSoundPatch
 	{
@@ -56,8 +88,14 @@ internal static class AmputationMinigameSoundPatch
 			RemoteOtherUseSessions.OnSawUpdate(__instance);
 		}
 
-		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator) =>
-			RemoteAmputationDisplay.SeparateDisplayFromTreatment(instructions, generator);
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
+		{
+			var code = RemoteAmputationDisplay.SeparateDisplayFromTreatment(instructions, generator).ToList();
+			Replace(code, 0.3f, nameof(Bleed), 2);
+			Replace(code, 0.4f, nameof(Pain), 1);
+			Replace(code, 30f, nameof(TraumaRelief), 1);
+			return code;
+		}
 	}
 
 	/// <summary>The capture scope and the display-body window, closed together — the capture first, so nothing the restore does can be reported.</summary>

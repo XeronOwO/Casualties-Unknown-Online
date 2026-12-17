@@ -49,7 +49,7 @@ Warning/error counts are host/member within case windows; `Outside` is host/memb
 
 ## Residuals for the user
 
-None for this audit. The independent `retail-difficulty-options` item still requires the owner's preset/rule choice and remains in `todo/`.
+None for this audit. The independent `retail-difficulty-options` settings were outside its scope.
 
 ## Limits
 

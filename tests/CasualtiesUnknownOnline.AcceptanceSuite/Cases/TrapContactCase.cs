@@ -9,11 +9,16 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 	public override CaseCost Cost => CaseCost.NewWorld;
 	public override CaseLeftovers Leaves => CaseLeftovers.Body | CaseLeftovers.Position;
 
-	public override async Task RunAsync(CaseContext context, CancellationToken token)
+	public override Task RunAsync(CaseContext context, CancellationToken token) => CheckAsync(context, false, token);
+
+	internal static Task CheckKnockdownAsync(CaseContext context, CancellationToken token) =>
+		new TrapContactCase("cactus", "CactusHit").CheckAsync(context, true, token);
+
+	private async Task CheckAsync(CaseContext context, bool knockdown, CancellationToken token)
 	{
 		await context.WaitForHostBodyAsync(token);
 		await context.WaitForMemberBodyAsync(token);
-		if (prefab == "cactus")
+		if (prefab == "cactus" && !knockdown)
 		{
 			var reply = await context.Session.ActionAsync(context.Session.MemberUrl, "declare", token, ("-Declare", "cactus-departure"));
 			if (!reply.TryGetProperty("declared", out var declared) || !declared.GetBoolean())
@@ -40,7 +45,7 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 				return;
 			}
 			await ContactAsync(before, peer);
-			if (prefab == "cactus")
+			if (prefab == "cactus" && !knockdown)
 			{
 				await ProbeAsync(true, "extract");
 				var lift = await context.MemberRecipeAsync("medical-shrapnel", token, ("mode", "self-lift"));
@@ -61,10 +66,12 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 		async Task ContactAsync(JsonElement local, JsonElement observer)
 		{
 			var mark = AcceptanceLog.Mark(context.HostLogPath);
-			var action = await ProbeAsync(true, "touch");
+			var action = await ProbeAsync(true, knockdown ? "knock" : "touch");
 			context.Read(prefab + " guest touch", action);
 			var result = prefab switch
 			{
+				"cactus" when knockdown => await UntilAsync(true, row => !row.GetProperty("standing").GetBoolean()
+					&& Number(row, "health") < Number(local, "health")),
 				"cactus" => await UntilAsync(true, row => Number(row, "pieces") > 0 && Math.Abs(Number(row, "x") - Number(row, "bx")) > 4f),
 				"jumppad" => await UntilAsync(true, row => Number(row, "cooldown") > 0),
 				_ => action,
@@ -73,8 +80,15 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 			var receipt = "EntityEventHandler] [TrapEvent] kind=" + kind + " pos=";
 			var received = await AcceptanceLog.WaitAsync(context.HostLogPath, mark, receipt, TimeSpan.FromSeconds(6), token);
 			Require(received != null, "missing host receipt", result);
+			if (knockdown)
+			{
+				// Observe beyond the native Stay cooldown without pulling the body off the cactus.
+				var later = await UntilAsync(true, row => Number(row, "time") > Number(result, "time") + 0.55f);
+				context.Read("guest after knockdown", later);
+				Require(Number(later, "pieces") == 0 && Number(later, "health") == Number(result, "health"), "stacked injury", later);
+			}
 			var remote = prefab == "crystalsmall" ? await ProbeAsync(false, "touch") : await UntilAsync(false, row => prefab == "cactus"
-				? Number(row, "health") == Number(observer, "health") - 10 : Number(row, "cooldown") > 0);
+				? Number(row, "health") == Number(observer, "health") - (knockdown ? 30 : 10) : Number(row, "cooldown") > 0);
 			context.Read(prefab + " host after", remote);
 			var reports = AcceptanceLog.Count(context.HostLogPath, mark, receipt);
 			var applied = AcceptanceLog.Count(context.HostLogPath, mark, "[TrapEvent] host applied " + kind);
@@ -88,6 +102,11 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 				case "crystalsmall":
 					Require(skinLoss > 0 && Number(result, "cooldown") == 30 && Number(remote, "cooldown") is > 0 and <= 30,
 						"electric crystal cooldown", result);
+					break;
+				case "cactus" when knockdown:
+					Require(local.GetProperty("standing").GetBoolean() && Number(result, "shock") > 10
+						&& Number(result, "health") == Number(remote, "health") && Number(result, "pieces") == 0
+						&& Math.Abs(skinLoss - 10f) < 0.2f, "cactus knockdown", result);
 					break;
 				case "cactus":
 					Require(Number(result, "health") == Number(remote, "health") && Number(result, "pieces") == 1

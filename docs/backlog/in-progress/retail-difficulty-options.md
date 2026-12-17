@@ -1,11 +1,11 @@
 # Retail difficulty options
 
-- Status: Todo
+- Status: In progress
 - Priority: Medium
 - Category: Run settings
 
 Add individual challenges to the native run settings. The owner's rule (2026-12-17):
-“难 -> 简单 留开关，正常更新内容不管”. Preset assignments are still open. No setting has shipped.
+“难 -> 简单 留开关，正常更新内容不管”.
 
 ## Design
 
@@ -16,9 +16,9 @@ shared environment and each player resolves the effects on their own body and sc
 ## Work
 
 - [x] Narrow the options to the owner's selections and check which layers lost fog.
-- [ ] Confirm preset assignments. Treat the proposed defaults separately from the selected options.
-- [ ] Add the selected switches to the native custom panel with English and Chinese text.
-- [ ] Apply the resolved settings to shared world generation and each player's native decisions.
+- [x] Confirm preset assignments against the native preset values.
+- [x] Add the selected switches to the native custom panel with English and Chinese text.
+- [x] Apply the resolved settings to shared world generation and each player's native decisions.
 - [ ] Verify preset switching, manual overrides, host and guest views, Continue and late join.
 
 ## Comparison boundary
@@ -102,7 +102,7 @@ prove a visible pixel. Limit changes to the verified pairs to avoid shifting unr
   The 1.0.1 terrain and teleport changes have release-note attribution only. Keep quest progression
   and save recovery safeguards even on Desolate.
 
-## Preset and multiplayer proposal
+## Presets and multiplayer
 
 Use one native divider for additional challenges in the right-hand custom panel. Name each row
 after the effect of checking it. Use `RunSettingDisplay.SetAssociated` and its native `UITooltip`
@@ -110,8 +110,13 @@ for a plain-language explanation in English and Chinese, including important lim
 knowledge of earlier builds. A preset fills the rows once.
 Manual edits remain in effect until the next explicit preset selection. Keep the stock menu layout.
 
-Proposal only: Desolate checks all seven. Normal, Relaxed, Paradise, Unchipped and Endless check
-none. Testing verifies behavior and visibility; it does not select defaults on the owner's behalf.
+Desolate checks all seven. Normal, Relaxed, Paradise, Unchipped and Endless check none.
+The owner's criterion (2026-12-17): “我同意你的荒凉全开。不过有个疑问，未植入芯片和无尽时，它的主要参数更偏向哪个预设难度？如果更偏向荒凉，应当也打开”.
+In build 27388784 both special presets retain 49 of Normal's 52 values. Unchipped sets its mode,
+300 minutes and no supplies (the timed radiation check also excludes Unchipped). Endless sets its
+mode, a 0.95 loot multiplier and a 0.06 trap increment on transition. Both start at 1/1 loot/traps,
+40% modifier chance and 33% trader chance, versus Desolate's 0.4/1.5, 100% and 10%.
+
 `PreRunScript.ApplyPreset` starts with Normal and overlays a partial dictionary. Write every selected
 option explicitly for every preset. Check switching Desolate to Relaxed, Normal to Paradise,
 and manual edits to Continue. A host starting without opening the menu must resolve the same Normal

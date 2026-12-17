@@ -1,6 +1,6 @@
 // recipe: trap-contact
 // args: mode=s prefab=s instance=n key=s
-// returns: ok, found, instance, key, health, cooldown, pieces, skin, standing, hitSprite, velocity, error
+// returns: ok, found, instance, key, health, cooldown, pieces, skin, standing, shock, time, hitSprite, velocity, error
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
 	var prefab = {{s:prefab}};
@@ -58,7 +58,7 @@
 			if (foot.skinHealth < before) footHits++;
 		}
 	}
-	if (mode == "touch" && (pad != null || cactus != null)) {
+	if ((mode == "touch" || mode == "knock") && (pad != null || cactus != null)) {
 		var box = build.GetComponent<BoxCollider2D>().bounds;
 		if (pad != null) {
 			body.Ragdoll();
@@ -71,13 +71,15 @@
 				part.rb.WakeUp();
 			}
 		} else {
-			var assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
-			System.Type watcher = null;
-			for (var i = assemblies.Length - 1; i >= 0 && watcher == null; i--) {
-				try { watcher = System.Array.Find(assemblies[i].GetTypes(), t => t.Name == "AcceptanceCactusDeparture"); } catch { continue; }
+			if (mode == "touch") {
+				var assemblies = System.AppDomain.CurrentDomain.GetAssemblies();
+				System.Type watcher = null;
+				for (var i = assemblies.Length - 1; i >= 0 && watcher == null; i--) {
+					try { watcher = System.Array.Find(assemblies[i].GetTypes(), t => t.Name == "AcceptanceCactusDeparture"); } catch { continue; }
+				}
+				if (watcher == null) return "{\"ok\":false,\"error\":\"no-cactus-departure\"}";
+				watcher.GetMethod("Arm").Invoke(null, new object[] { body, build });
 			}
-			if (watcher == null) return "{\"ok\":false,\"error\":\"no-cactus-departure\"}";
-			watcher.GetMethod("Arm").Invoke(null, new object[] { body, build });
 			var standing = body.GetComponent<BoxCollider2D>().bounds;
 			// Gravity keeps the standing collider on the surface for the native Stay callback.
 			body.rb.position += new Vector2(box.center.x - standing.center.x, box.max.y - standing.min.y + 0.08f);
@@ -104,6 +106,6 @@
 		velocity = Mathf.Max(velocity, part.rb.velocity.y);
 	}
 	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, found, key, health = build.health, cooldown, pieces, skin, footHits, body.standing,
-		hitSprite = fence != null && fence.GetComponent<SpriteRenderer>().sprite == fence.hitSprite, velocity,
+		body.shock, time = Time.time, hitSprite = fence != null && fence.GetComponent<SpriteRenderer>().sprite == fence.hitSprite, velocity,
 		x = build.transform.position.x, y = build.transform.position.y, bx = body.transform.position.x, by = body.transform.position.y });
 }))()

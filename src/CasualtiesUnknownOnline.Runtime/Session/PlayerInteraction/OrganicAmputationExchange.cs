@@ -110,8 +110,8 @@ internal sealed class OrganicAmputationExchange(ISessionControl session, PlayerC
 		var exposure = instruction.OrganicExposure!.Value;
 		var merged = access.GetCharacterData(from) is { } current
 			? instruction.OrganicTerminalExposure is { } terminal
-				? OrganicAmputationResult.Merge(current, operation.LimbIndex, receipt.Limbs, terminal - exposure)
-				: OrganicAmputationResult.MergeExposure(current, operation.LimbIndex, receipt.Limbs, exposure - cut.AppliedExposure)
+				? OrganicAmputationResult.Merge(current, operation.LimbIndex, receipt.Limbs, terminal - exposure, cut.Rules)
+				: OrganicAmputationResult.MergeExposure(current, operation.LimbIndex, receipt.Limbs, exposure - cut.AppliedExposure, cut.Rules)
 			: null;
 		cut.Outstanding = null;
 		if (merged is null)

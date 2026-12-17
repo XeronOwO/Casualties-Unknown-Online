@@ -41,9 +41,9 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### In progress
 
-### Todo
+- [Retail difficulty options](in-progress/retail-difficulty-options.md) — **Medium** — add difficulty switches to native run settings and presets.
 
-- [Retail difficulty options](todo/retail-difficulty-options.md) — **Medium** — add difficulty switches to native run settings and presets.
+### Todo
 
 ### Future
 

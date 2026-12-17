@@ -49,6 +49,9 @@ confirmation or correction resolves it. A layer change or restore clears member 
 - **Cactus contact follows the game's cooldown.** The adapter excludes remote render bodies before native
   collision handling. A drop in cactus health triggers one silent building damage report for the observed
   loss and one sound event. Continued contact during the cooldown produces neither.
+- **Stalactites enter play with the generated layout.** During multiplayer generation, including the fade
+  on Continue, `StalactiteDropper.OnCollisionEnter2D` cannot drop or shatter a spike before layout capture.
+  Native collisions resume when generation finishes. Solo collisions and the live drop trigger are unchanged.
 - **A trap has five phases, and the kernel records the TRANSITIONS rather than owning the mechanism.**
   `src/CasualtiesUnknownOnline.GameState/Domains/WorldEntities/TrapPhase.cs` declares `Armed = 1`, `Warning = 2`,
   `Triggered = 3`, `Cooldown = 4`, `Disabled = 5`, and its own summary says "the kernel records observed transitions; the game

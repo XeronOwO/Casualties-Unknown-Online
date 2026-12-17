@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using HarmonyLib;
 
@@ -14,4 +15,11 @@ internal static class TrapStalactitePatch
 {
 	private static void Postfix(StalactiteDropper __instance) =>
 		PatchBridge.Impl?.OnTrapTriggered(EntityEventKind.StalactiteDropped, __instance.transform.position, 0);
+
+	// A collision during the generation fade can shatter a saved ice spike before layout capture.
+	[HarmonyPatch(typeof(StalactiteDropper), "OnCollisionEnter2D")]
+	internal static class GenerationCollisionPatch
+	{
+		private static bool Prefix() => !WorldGenRandomIsolation.IsActive || PatchBridge.Impl is not { IsSessionActive: true };
+	}
 }

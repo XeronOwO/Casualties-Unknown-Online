@@ -76,15 +76,14 @@ internal sealed class ItemUseSync(
 		var idComp = item.GetComponent<ItemInstanceId>();
 		if (idComp == null || idComp.Id == 0) // Unity object — ==; unbound items have no table entry to arbitrate
 		{
-			// A starting supply may still be id-less — the host assigns lazily
-			// on first domain entry (the id must travel with the fact broadcast
-			// or the receiver cannot match the instance); the guests' supplies
-			// were self-assigned at generation finish (CarriedInventoryReporter).
-			if (_session.Role != SessionRole.Host)
+			// A trap can hit a loose item before the ground census or Item.Start. Both
+			// capture the changed state and skip tagged objects; a correction creates no row.
+			if (_session.Role != SessionRole.Host || ItemWorldSync.IsWorldItem(item))
 			{
 				return;
 			}
 
+			// Only the host's carried starting supplies may need a lazy id here.
 			if (_ids.EnsureId(item) == 0)
 			{
 				return; // still generating — no allocation possible

@@ -69,6 +69,8 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 			{
 				var pending = await WaitAsync("guest holding ground census", (host, guest) => Number(host, "finishes") == 1
 					&& Flag(guest, "holding") && guest.GetProperty("retired").GetString() != "0");
+				Require(!Flag(pending[0], "earlyTag") && Flag(pending[0], "hitPublished"),
+					"a hit before publication bypassed the ground census: " + pending[0]);
 				await DriveAsync(false, "retire-" + pending[1].GetProperty("retired").GetString(), token);
 				await WaitAsync("retired before guest landing", (host, guest) => Flag(host, "terminal") && Flag(guest, "terminal") && Flag(guest, "holding"));
 				await DriveAsync(true, "release", token);

@@ -175,7 +175,8 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 		await Task.WhenAll(DeclareAsync(context.Session.HostUrl), DeclareAsync(context.Session.MemberUrl));
 		try
 		{
-			await Task.WhenAll(ReadAsync(false, "arm", token), ReadAsync(true, "arm", token));
+			var arm = touch is null ? "arm-item" : "arm";
+			await Task.WhenAll(ReadAsync(false, arm, token), ReadAsync(true, arm, token));
 			if (touch is not null)
 			{
 				await touch();
@@ -201,7 +202,7 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 			{
 				pair = await Task.WhenAll(ReadAsync(false, "read", token), ReadAsync(true, "read", token));
 				id = pair[0].GetProperty("identity").GetString()!;
-				if (pair.All(r => Number(r, "cooldown") > 0 && Number(r, "height") > 1 && Number(r, "plays") > 0))
+				if (pair.All(r => Number(r, "cooldown") > 0 && Number(r, "peakHeight") > 1 && Number(r, "plays") > 0))
 				{
 					break;
 				}
@@ -216,7 +217,7 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 			foreach (var side in pair)
 			{
 				Require(Number(side, "cooldown") is > 0 and <= 15 && Number(side, "limbLaunches") == 0
-					&& Number(side, "plays") == 1 && Number(side, "shakes") == 0 && Number(side, "height") > 1, "pad replay or motion", side);
+					&& Number(side, "plays") == 1 && Number(side, "shakes") == 0 && Number(side, "peakHeight") > 1, "pad replay or motion", side);
 			}
 			await GroundCensus.CheckPairAsync(context, "after loose launch", token);
 		}

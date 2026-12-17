@@ -119,7 +119,9 @@ internal sealed class CargoPodCase : AcceptanceCase
 			var slots = member ? await context.MemberRecipeAsync("body-items", token).ConfigureAwait(false)
 				: await context.RecipeAsync("body-items", token).ConfigureAwait(false);
 			context.Read((member ? "guest" : "host") + " slots " + when, slots);
-			Require(Flag(slots, "ok") && Number(slots, "filled") > 0, "no equipped items to follow: " + slots);
+			// A preceding case may have emptied the body. An empty inventory must also survive unchanged.
+			Require(Flag(slots, "ok") && Number(slots, "slots") > 0 && Value(slots, "details").ValueKind == JsonValueKind.String,
+				"unreadable slots: " + slots);
 			return Value(slots, "details").GetString()!;
 		}
 	}

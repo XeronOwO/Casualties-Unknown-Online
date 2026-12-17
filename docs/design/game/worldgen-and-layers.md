@@ -54,6 +54,9 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
   traps and enemy rows intact, including rows registered earlier in the same frame.
 - `WorldGenRandomIsolation.Drive` calls `OnWorldGenerated()` when `FinishWorldGeneration` completes.
   `GeneratedItemAuthority` counts ground items on the next update, after loot creation.
+  A trap can hit a loose item before that count. `ItemUseSync.Report` leaves an unbound world
+  item untagged: the census or `Item.Start` publishes its post-hit condition. A correction
+  alone does not register an item. The `layer-arrival` check forces this ordering.
   Clearing the old layer and creating chunks also toggle the loading flag. Neither publishes
   a census. Guests hold the census and its base revision until the first live frame. If replay has
   advanced past that revision, current world rows determine membership and the projection supplies

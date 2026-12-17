@@ -14,6 +14,7 @@ public static class AcceptanceLayerArrival
 	static Harmony hooks;
 	static bool holding, host, empty, armed, correctLight, correctTitle, light;
 	static bool slowGuest, landed, resurrected;
+	static bool earlyTag, hitPublished;
 	static ulong retired;
 	static int polls, finishes, titles, placed, removed, active, index, flooded, depth, chance;
 	static string terrain, liquids, placement, random, atFade;
@@ -46,9 +47,38 @@ public static class AcceptanceLayerArrival
 		var poll = AccessTools.Method(Adapter("WorldGenPatchAdapter"), "PollModifierDraw");
 		hooks.Patch(poll, postfix: new HarmonyMethod(typeof(AcceptanceLayerArrival).GetMethod("Poll").MakeGenericMethod(poll.ReturnType)));
 		Observe(Adapter("WorldGenPatchAdapter"), "OnWorldGenerated", "Finish");
+		hooks.Patch(AccessTools.Method(Adapter("WorldGen.GeneratedItemAuthority"), "Publish"),
+			prefix: new HarmonyMethod(typeof(AcceptanceLayerArrival).GetMethod("EarlyHit")),
+			postfix: new HarmonyMethod(typeof(AcceptanceLayerArrival).GetMethod("Published")));
 		Observe(Adapter("WorldGen.GeneratedItemApplication"), "OnWorldItemsSnapshot", "Census");
 		Observe(Adapter("WorldGen.GeneratedItemReconcile"), "Apply", "Landing");
 		Observe(typeof(PlayerCamera), "DoAlert", "Alert");
+	}
+
+	// A trap can hit an already placed item before its first ground census.
+	public static void EarlyHit(out Item __state)
+	{
+		__state = null;
+		if (!armed || !host || empty || finishes != 1) return;
+		foreach (var item in Item.allItems) {
+			if (item == null || item.condition <= 0f || item.GetComponent<ItemInstanceId>() != null || !ground(item) || display(item)) continue;
+			__state = item;
+			item.SetCondition(item.condition * 0.75f);
+			var port = AccessTools.Property(Adapter("PatchBridge"), "WorldItemSimulation").GetValue(null, null);
+			AccessTools.Method(port.GetType(), "ReportWorldItemHit").Invoke(port, new object[] { item });
+			earlyTag = item.GetComponent<ItemInstanceId>() != null;
+			break;
+		}
+	}
+
+	public static void Published(Item __state)
+	{
+		if (__state == null) return;
+		var tag = __state.GetComponent<ItemInstanceId>();
+		if (tag == null || tag.Id == 0) return;
+		var row = Kernel().FindItem(tag.Id);
+		hitPublished = row.HasValue && row.Value.Location.Kind == ItemLocationKind.World
+			&& row.Value.Identity.DefinitionId == __state.id && row.Value.Data.Condition == __state.condition;
 	}
 
 	public static void Census(IReadOnlyList<WorldItem> __0)
@@ -190,6 +220,7 @@ public static class AcceptanceLayerArrival
 			slowGuest = mode == "slow-guest";
 			host = mode == "host-hit" || mode == "host-empty";
 			retired = 0;
+			earlyTag = hitPublished = false;
 			landed = resurrected = false;
 			empty = mode == "host-empty";
 			if (originalChance == null) originalChance = WorldGeneration.runSettings["layermodifierchance"];
@@ -220,6 +251,7 @@ public static class AcceptanceLayerArrival
 		}
 		var terminal = retired != 0 && Kernel().FindItem(retired)?.Location.Kind == ItemLocationKind.Terminal;
 		return "{\"ok\":true,\"holding\":" + (holding ? "true" : "false") + ",\"polls\":" + polls + ",\"finishes\":" + finishes
+			+ ",\"earlyTag\":" + (earlyTag ? "true" : "false") + ",\"hitPublished\":" + (hitPublished ? "true" : "false")
 			+ ",\"retired\":\"" + retired + "\",\"terminal\":" + (terminal ? "true" : "false") + ",\"landed\":" + (landed ? "true" : "false") + ",\"resurrected\":" + (resurrected ? "true" : "false")
 			+ ",\"titles\":" + titles + ",\"correctTitle\":" + (correctTitle ? "true" : "false") + ",\"light\":" + (light ? "true" : "false")
 			+ ",\"correctLight\":" + (correctLight ? "true" : "false") + ",\"depth\":" + depth + ",\"chance\":" + chance

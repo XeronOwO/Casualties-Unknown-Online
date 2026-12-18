@@ -143,6 +143,14 @@ internal static class RemoteBodyFactory
 		// → physics re-enabled → limbs falling).
 		body.gameObject.AddComponent<RemoteBodyDriver>();
 
+		// InventorySlot.Update runs independently of Body.Update. Only the owner
+		// drops items on collapse, even before the first snapshot replaces the
+		// template's inventory. Keep Start enabled to assign the slot indices.
+		foreach (var slot in clone.GetComponentsInChildren<InventorySlot>(includeInactive: true))
+		{
+			slot.dropWhenUnconscious = false;
+		}
+
 		// Visual-input fields the clone copies from the template at Instantiate
 		// time are stale (the simulation that would keep them current is skipped
 		// — Body.Update is replaced by the render-only patch). Zero the pose

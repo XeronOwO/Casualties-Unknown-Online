@@ -33,6 +33,13 @@ internal sealed class CloneProbeCase : AcceptanceCase
 		var facing = await context.RecipeAsync("remote-clone-probe", cancellationToken, ("mode", "facing")).ConfigureAwait(false);
 		context.Read("remote-clone-probe-facing", facing);
 		Require(Boolean(facing, "ok"), "the clone's facing probe did not answer ok: " + Raw(facing));
+		var memberView = await context.MemberRecipeAsync("remote-clone-probe", cancellationToken, ("mode", "where")).ConfigureAwait(false);
+		context.Read("member view of the host's slots", memberView);
+		foreach (var view in new[] { facing, memberView })
+		{
+			Require(Number(view, "localAutoDrops") > 0 && Number(view, "cloneAutoDrops") == 0,
+				"only the local body may drop items on collapse: " + Raw(view));
+		}
 
 		// The member walks; the host's picture has to follow. The member's own movement key is held for a moment, the way a
 		// player holds a direction, and the row waits for the picture instead of reading it on one frame. The member's own

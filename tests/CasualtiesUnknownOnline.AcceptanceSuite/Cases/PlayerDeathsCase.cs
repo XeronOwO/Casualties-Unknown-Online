@@ -79,15 +79,22 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 		var hostAfterContinue = await HostDeathsAsync(context, memberId, 1, cancellationToken).ConfigureAwait(false);
 		Require(hostAfterContinue == 1, "the host read a different count after the continue: " + hostAfterContinue);
 		var afterRestore = await UnregisteredDeparturesAsync(context, cancellationToken).ConfigureAwait(false);
-		Require(afterRestore == beforeRestore, "a temporary starting item left the dead member's inventory during restore");
+		Require(afterRestore == beforeRestore,
+			$"an unregistered item left a body during restore (host, member): {beforeRestore} -> {afterRestore}");
 	}
 
-	private static async Task<int> UnregisteredDeparturesAsync(CaseContext context, CancellationToken token)
+	private static async Task<(int Host, int Member)> UnregisteredDeparturesAsync(CaseContext context, CancellationToken token)
 	{
-		var log = await context.MemberLogTailAsync("had no id when it left the inventory", 1, token).ConfigureAwait(false);
-		context.Read("member departures without an item id", log);
-		return Text(log, "ok") == "true" && int.TryParse(Text(log, "count"), out var count) && count >= 0
-			? count : throw new AssertionException("could not read the member's item departure count: " + Raw(log));
+		var counts = await Task.WhenAll(ReadAsync(context.Session.HostUrl, "host"), ReadAsync(context.Session.MemberUrl, "member")).ConfigureAwait(false);
+		return (counts[0], counts[1]);
+
+		async Task<int> ReadAsync(string url, string side)
+		{
+			var log = await context.Session.LogTailAsync(url, "had no id when it left the inventory", 1, token).ConfigureAwait(false);
+			context.Read(side + " departures without an item id", log);
+			return Text(log, "ok") == "true" && int.TryParse(Text(log, "count"), out var count) && count >= 0
+				? count : throw new AssertionException($"could not read the {side}'s item departure count: " + Raw(log));
+		}
 	}
 
 	private static async Task WaitForDeathReceiptAsync(CaseContext context, CancellationToken cancellationToken)

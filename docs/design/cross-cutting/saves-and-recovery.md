@@ -168,6 +168,10 @@ come back where they were when the cut was taken.
   consciousness. `InventorySlot.cs:46-52` (build 27388784) calls `DropItem` on an unconscious body, and
   `Body.cs:1412-1415` checks the slot's child count. Deferred destruction alone would let the temporary hand item
   leave the slot as a new item. The second pass restores the actual kit from the character record.
+- **Only the owner drops items on collapse.** A remote body can inherit the viewer's hand items before the
+  first character snapshot. `RemoteBodyFactory` clears `dropWhenUnconscious` on the clone's slots only.
+  Native `InventorySlot.Start` still sets the indices, but `Update` cannot drop a copied item or a display
+  proxy when the remote body is unconscious. The owner's real drop travels through the usual item report.
 - **A refused restore child falls to the ground, not into nothing.** The accepted record is that the refused child is dropped into the world and reported, read across all three rows — the identity is kept because the item exists in the world rather than being destroyed.
 - **An in-flight restore account releases its arms.** A restore that finishes its account must release the entity and native arms it held rather than leaking them: the family's record ran its four named classes 66/66 with every row re-read as passed.
 - **Continue restores stock trap placements before their per-object state.**

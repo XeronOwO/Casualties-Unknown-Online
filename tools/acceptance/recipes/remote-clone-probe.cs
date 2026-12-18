@@ -1,6 +1,6 @@
 // recipe: remote-clone-probe
 // args: mode=s
-// returns: ok, mode, cloneCount, playerCount, cloneType, cloneCharType, componentCount, components, facing, error, detail
+// returns: ok, mode, cloneCount, playerCount, cloneType, cloneCharType, componentCount, components, facing, cloneAutoDrops, localAutoDrops, error, detail
 //
 // Names the real type behind a remote player's clone and the facing data it carries — the reading the pose/head-orientation ticket
 // stopped at: a `Body` scan found no remote body on either client, so the host's view of the teammate is rendered by something else
@@ -121,12 +121,22 @@
 		}
 	}
 
+	int AutoDropSlots(Body body) {
+		if (body == null || body.slots == null || body.slots.Length == 0) { return -1; }
+		var count = 0;
+		foreach (var slot in body.slots) {
+			if (slot != null && slot.dropWhenUnconscious) { count++; }
+		}
+		return count;
+	}
 	var whereX = clone.transform.position.x;
 	var whereY = clone.transform.position.y;
 	return "{\"ok\":true,\"mode\":\"" + mode + "\",\"cloneCount\":" + found.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)
 		+ ",\"playerCount\":" + playerCount.ToString(System.Globalization.CultureInfo.InvariantCulture)
 		+ ",\"cloneType\":\"" + cloneType.Name + "\",\"cloneCharType\":" + cloneCharType.ToString(System.Globalization.CultureInfo.InvariantCulture)
 		+ ",\"componentCount\":" + components.Length.ToString(System.Globalization.CultureInfo.InvariantCulture)
+		+ ",\"cloneAutoDrops\":" + AutoDropSlots(cloneBody).ToString(System.Globalization.CultureInfo.InvariantCulture)
+		+ ",\"localAutoDrops\":" + AutoDropSlots(PlayerCamera.main.body).ToString(System.Globalization.CultureInfo.InvariantCulture)
 		+ ",\"x\":" + whereX.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
 		+ ",\"y\":" + whereY.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)
 		+ ",\"components\":\"" + names + "\",\"facing\":\"" + facing + "\"}";

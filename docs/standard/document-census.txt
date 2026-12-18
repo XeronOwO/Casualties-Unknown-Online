@@ -198,6 +198,8 @@ docs/backlog/done/retail-multiplayer-audit.md | keep | index | docs/backlog/READ
 docs/evidence/acceptance/retail-1.1-inventory-and-continue.md | keep | claim | docs/backlog/done/retail-multiplayer-audit.md
 docs/evidence/acceptance/retail-multiplayer-audit-20261217.md | keep | claim | docs/backlog/done/retail-multiplayer-audit.md
 docs/evidence/acceptance/private-playtest-20261217.md | keep | claim | docs/evidence/verification.md
+docs/evidence/acceptance/private-playtest-20261218.md | keep | claim | docs/evidence/verification.md
+docs/backlog/review/private-playtest-restore.md | keep | index | docs/backlog/README.md
 docs/backlog/done/filled-container-ingredients.md | keep | index | docs/backlog/README.md
 docs/backlog/done/generic-prediction-runtime.md | keep | index | docs/backlog/README.md
 docs/backlog/done/handshake-identity-and-refusal-report.md | keep | index | docs/backlog/README.md

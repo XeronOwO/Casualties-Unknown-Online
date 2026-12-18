@@ -12,14 +12,12 @@ todo/  →  in-progress/  →  review/  →  done/
 
 - **One ticket = one file.**
 - Each index row links a ticket, repeats its priority and names the work in one clause.
-  Keep decisions, dates, results and remaining work in the ticket.
 - Use the first token of `- Priority:` and omit it for tickets without that field.
   `BacklogIntegrityGateTests` checks row length, priority, coverage and placement.
 - Status is the parent folder, not a field in the file (the file repeats it for readability).
-- Keep expected results, evidence and open work in the ticket. Finish any run sheet before marking it done.
+- Keep decisions, dates, expected results, evidence and open work in the ticket. Finish any run sheet before marking it done.
 - Choose verification by scope using the [working agreement](../../AGENTS.md).
-  Use [live acceptance](../acceptance/AGENTS.md) for game outcomes. Compatible cases can share a session. Keep items awaiting
-  verification in `review/` and document missing capabilities there.
+  Use [live acceptance](../acceptance/AGENTS.md) for game outcomes. Compatible cases can share a session.
 - Move accepted work to `done/`. Return failed or unproven work to `todo/` with `- Status: Todo — Rejected (…)`.
   Keep missing dependencies in `review/` and name the blocker.
 
@@ -42,6 +40,10 @@ See [review-block triage](../development/review-triage.md) for open verification
 ### In progress
 
 ### Todo
+
+### Review
+
+- [Private playtest restore](review/private-playtest-restore.md) — **High** — verify the final package with a second client.
 
 ### Future
 

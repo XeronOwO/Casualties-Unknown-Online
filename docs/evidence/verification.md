@@ -7,10 +7,10 @@ should be traceable to a source path, a test, or a self-check fact sheet.
 
 | Item | Value |
 |---|---|
-| Test suite | **7,780 main tests and 888 normative gates passed** at `465d8b565` after the test-only input fix for the [December 17 private playtest](acceptance/private-playtest-20261217.md). Earlier timing is in [`test-parallelization.md`](test-parallelization.md). |
+| Test suite | **7,802 main tests and 888 normative gates passed** at `a0a109ee0`. See the [December 18 private playtest](acceptance/private-playtest-20261218.md) for the tested ZIPs and coverage limits, the [December 17 controls](acceptance/private-playtest-20261217.md) for earlier reproductions and [test timing](test-parallelization.md) for feedback tiers. |
 | Test feedback tiers | The `Integration` trait marks full-stack, game-assembly and socket tests. `TestClassSizeGateTests` caps a class at 40 xUnit cases or data rows. |
-| Build | Debug and Release builds for `aa7c0ea2e` succeeded with zero warnings and errors. |
-| Format | Whole-solution `dotnet format --verify-no-changes --no-restore` passed at `465d8b565` with one workspace-load warning. |
+| Build | Debug and Release builds for `a0a109ee0` succeeded with zero warnings and errors. |
+| Format | Whole-solution `dotnet format --verify-no-changes --no-restore` passed at `a0a109ee0` with a workspace-load warning. |
 | Architecture | `SourceShapeGateTests.Architecture_OneTopLevelTypePerFileAndAggregateLimits` passes, including the former Phase E guard ports |
 | Event and entity checks | `RepositoryGateTests` covers event replay and entity event dispatch |
 

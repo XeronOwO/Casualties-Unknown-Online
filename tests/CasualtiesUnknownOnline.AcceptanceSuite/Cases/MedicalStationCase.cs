@@ -29,11 +29,12 @@ internal sealed class MedicalStationCase : AcceptanceCase
 			var during = await Task.WhenAll(Wait(false, Beam, "witness beam"), Wait(true, Beam, "patient beam"));
 			Require(during.All(row => Number(row, "hunger") < 62f && Number(row, "skin") < 55f), "treatment preceded the beam");
 			await Read(false, "touch", token);
-			var after = await Task.WhenAll(Wait(false, row => Finished(row) && Number(row, "remoteBleed") is > 6f and < 10f
-				&& Number(row, "remoteSkin") is > 63f and < 69f, "witness after treatment"),
-				Wait(true, row => Finished(row) && Number(row, "hunger") is > 77f and < 82f && Number(row, "bleed") is > 6f and < 10f
-					&& Number(row, "skin") is > 63f and < 69f, "patient after treatment"));
-			Require(Number(after[0], "hunger") < 62f && Number(after[0], "skin") < 55f, "the nearby observer received a treatment");
+			// The host halves bleeding itself, but skin arrives in a report after the patient's native beam ends.
+			await Wait(true, row => Finished(row) && Number(row, "hunger") is > 77f and < 82f && Number(row, "bleed") is > 6f and < 10f
+				&& Number(row, "skin") is > 63f and < 69f, "patient after treatment");
+			var witness = await Wait(false, row => Finished(row) && Number(row, "remoteBleed") is > 6f and < 10f
+				&& Number(row, "remoteSkin") is > 63f and < 69f, "witness after treatment");
+			Require(Number(witness, "hunger") < 62f && Number(witness, "skin") < 55f, "the nearby observer received a treatment");
 		}
 		finally
 		{

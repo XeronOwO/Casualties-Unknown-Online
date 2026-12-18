@@ -36,16 +36,11 @@
 	var crystal = build.GetComponent<CrystalBehaviour>();
 	CrystalEffect electric = null;
 	if (crystal != null) {
-		// Give both staged copies the same effect instead of relying on a layer-eight roll.
 		var field = typeof(CrystalBehaviour).GetField("effects", flags);
 		var effects = (System.Collections.Generic.List<CrystalEffect>)field.GetValue(crystal);
-		if (effects == null || effects.Count == 0) {
-			var type = typeof(CrystalEffect).Assembly.GetType("CrystalElectric", true);
-			electric = (CrystalEffect)System.Activator.CreateInstance(type, true);
-			electric.crystal = crystal;
-			field.SetValue(crystal, new System.Collections.Generic.List<CrystalEffect> { electric });
-			electric.Start();
-		} else electric = effects[0];
+		if (effects == null || effects.Count != 1 || effects[0].GetType().Name != "CrystalElectric")
+			return "{\"ok\":false,\"error\":\"missing-electric-effect\"}";
+		electric = effects[0];
 		if (mode == "touch") electric.Touched(body.gameObject);
 	}
 	var footHits = 0;

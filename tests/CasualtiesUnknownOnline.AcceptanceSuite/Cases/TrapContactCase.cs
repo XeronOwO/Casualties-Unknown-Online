@@ -23,7 +23,41 @@ internal sealed class TrapContactCase(string prefab, string kind, bool looseObje
 		}
 	}
 
-	public override Task RunAsync(CaseContext context, CancellationToken token) => CheckAsync(context, false, token);
+	public override async Task RunAsync(CaseContext context, CancellationToken token)
+	{
+		if (prefab != "crystalsmall")
+		{
+			await CheckAsync(context, false, token);
+			return;
+		}
+
+		const string fixture = "electric-crystal";
+		var peers = new[] { context.Session.HostUrl, context.Session.MemberUrl };
+		await Task.WhenAll(peers.Select(async url =>
+		{
+			var reply = await context.Session.ActionAsync(url, "declare", token, ("-Declare", fixture));
+			Require(reply.TryGetProperty("declared", out var declared) && declared.GetBoolean(), "cannot prepare crystal", reply);
+		}));
+		try
+		{
+			await ConfigureAsync("arm", token);
+			await CheckAsync(context, false, token);
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			await ConfigureAsync("stop", cleanup.Token);
+		}
+
+		Task ConfigureAsync(string mode, CancellationToken ct) => Task.WhenAll(peers.Select(async url =>
+		{
+			var reply = await context.Session.RecipeAtAsync(url, fixture, new Dictionary<string, string> { ["mode"] = mode }, ct);
+			if (reply is not { } row || !row.GetProperty("ok").GetBoolean())
+			{
+				throw new AssertionException("electric crystal " + mode + " failed " + reply);
+			}
+		}));
+	}
 
 	internal static Task CheckKnockdownAsync(CaseContext context, CancellationToken token) =>
 		new TrapContactCase("cactus", "CactusHit").CheckAsync(context, true, token);

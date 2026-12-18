@@ -37,7 +37,7 @@ public sealed class CharacterReconnectRestore(
 	{
 		// The kernel is the authority for terminal player facts; project it over the
 		// snapshot before anything reads the snapshot back into the kernel.
-		_playerKernelRestore.Apply(steamId, data);
+		_playerKernelRestore.Apply(steamId, data, adoptedFrom);
 
 		if (adoptedFrom is { } oldPeer)
 		{

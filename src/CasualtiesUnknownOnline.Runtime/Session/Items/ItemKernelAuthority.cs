@@ -324,12 +324,12 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 	}
 
 	/// <summary>
-	/// Publish a whole ownership tree and its destination roster entry at one revision.
+	/// Replace a connection and move its whole ownership tree at one revision.
 	/// </summary>
 	internal bool TryReassignOwner(ulong actor, ulong oldOwner, ulong newOwner, Action rebuild, out int moved)
 	{
 		moved = 0;
-		if (oldOwner == 0 || newOwner == 0 || oldOwner == newOwner)
+		if (oldOwner == 0 || newOwner == 0 || oldOwner == newOwner || oldOwner == actor)
 		{
 			return false;
 		}
@@ -337,13 +337,13 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 		var host = new ActorId(actor);
 		var commands = new List<GameCommand>();
 		var players = QueryPlayers()?.Players;
+		var source = players?.FirstOrDefault(p => p.SteamId == oldOwner);
 		if (actor != newOwner && players?.Any(p => p.SteamId == actor) != true)
 		{
 			commands.Add(new UpdatePlayerStatusCommand(NextOperation(), host, _runEpoch, AuthorityKind.HostOnly, new(actor, true, true)));
 		}
 		if (players?.Any(p => p.SteamId == newOwner) != true)
 		{
-			var source = players?.FirstOrDefault(p => p.SteamId == oldOwner);
 			var destination = source is null ? new PlayerState(newOwner, true, true)
 				: source.WithCarry(null, null) with { SteamId = newOwner };
 			commands.Add(new UpdatePlayerStatusCommand(NextOperation(), host, _runEpoch, AuthorityKind.HostOnly, destination));
@@ -358,6 +358,11 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 					row.Identity.InstanceId, new(oldOwner), new(newOwner), row.Revision));
 			}
 		}
+		var itemCount = commands.Count - rosterCount;
+		if (source is not null)
+		{
+			commands.Add(new RebindPlayerCommand(NextOperation(), host, _runEpoch, AuthorityKind.HostOnly, oldOwner, newOwner));
+		}
 		if (commands.Count == 0)
 		{
 			return true;
@@ -368,7 +373,7 @@ public sealed class ItemKernelAuthority(ILogger<ItemKernelAuthority> log)
 		{
 			return false;
 		}
-		moved = commands.Count - rosterCount;
+		moved = itemCount;
 		_log.LogInformation("Re-keyed {Moved} item row(s) from transport {OldOwner} to {NewOwner}.", moved, oldOwner, newOwner);
 		return true;
 	}

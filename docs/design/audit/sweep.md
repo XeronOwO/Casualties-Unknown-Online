@@ -41,7 +41,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.GameState/Domains/Entities` | 21 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/Fluids` | 8 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/Items` | 38 | read |
-| `CasualtiesUnknownOnline.GameState/Domains/Players` | 26 | read |
+| `CasualtiesUnknownOnline.GameState/Domains/Players` | 27 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/World` | 18 | read |
 | `CasualtiesUnknownOnline.GameState/Domains/WorldEntities` | 20 | read |
 | `CasualtiesUnknownOnline.GameState/Kernel` | 6 | read |

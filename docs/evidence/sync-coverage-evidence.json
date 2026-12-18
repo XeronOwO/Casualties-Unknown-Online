@@ -6,7 +6,7 @@
 
   "note": "Collector evidence (cluster) + inline matrix-ref anchors (cluster=inline). Every ref is a full path plus the quoted source text; SyncCoverageGateTests verifies every quote is still present in the file it names. Line numbers are deliberately not recorded: they drift with every edit above them and would have to be re-pointed by hand.",
 
-  "count": 1153,
+  "count": 1155,
 
   "entries": [
 
@@ -8358,7 +8358,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/CharacterData/PlayerKernelRestoreProjection.cs",
 
-      "quote": "public void Apply(ulong steamId, CharacterDataMsg data)"
+      "quote": "public void Apply(ulong steamId, CharacterDataMsg data, ulong? adoptedFrom = null)"
 
     },
 
@@ -8370,7 +8370,31 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/CharacterData/CharacterReconnectRestore.cs",
 
-      "quote": "_playerKernelRestore.Apply(steamId, data);"
+      "quote": "_playerKernelRestore.Apply(steamId, data, adoptedFrom);"
+
+    },
+
+    {
+
+      "cluster": "players",
+
+      "row": "P2",
+
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/ItemKernelAuthority.cs",
+
+      "quote": "commands.Add(new RebindPlayerCommand(NextOperation(), host, _runEpoch, AuthorityKind.HostOnly, oldOwner, newOwner));"
+
+    },
+
+    {
+
+      "cluster": "players",
+
+      "row": "P2",
+
+      "file": "src/CasualtiesUnknownOnline.Application/Kernel/KernelWireMapper.cs",
+
+      "quote": "PreviousPlayerSteamId = updated.PreviousSteamId,"
 
     },
 

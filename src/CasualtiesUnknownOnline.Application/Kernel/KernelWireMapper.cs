@@ -173,6 +173,7 @@ public static class KernelWireMapper
 			{
 				Kind = WireEventKind.PlayerStatusUpdated,
 				PlayerState = KernelDomainWireMapper.ToWirePlayerState(updated.State),
+				PreviousPlayerSteamId = updated.PreviousSteamId,
 			},
 			PlayerCarrySetEvent carrySet => new WireEvent
 			{
@@ -369,7 +370,8 @@ public static class KernelWireMapper
 			WireEventKind.WorldEntitiesReset => new WorldEntitiesResetEvent(),
 			WireEventKind.TrapStateChanged => KernelDomainWireMapper.FromWireTrapStateEvent(@event),
 			WireEventKind.PlayerStatusUpdated => new PlayerStatusUpdatedEvent(
-				KernelDomainWireMapper.FromWirePlayerState(@event.PlayerState ?? throw new InvalidOperationException("PlayerStatusUpdated event lacks player state"))),
+				KernelDomainWireMapper.FromWirePlayerState(@event.PlayerState ?? throw new InvalidOperationException("PlayerStatusUpdated event lacks player state")),
+				@event.PreviousPlayerSteamId),
 			WireEventKind.PlayerCarrySet => new PlayerCarrySetEvent(
 				@event.CarrierSteamId,
 				@event.CarriedSteamId),

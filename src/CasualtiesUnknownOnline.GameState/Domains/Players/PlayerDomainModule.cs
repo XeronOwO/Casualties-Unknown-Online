@@ -21,6 +21,7 @@ internal sealed class PlayerDomainModule : IDomainModule
 {
 	public bool CanHandle(GameCommand command) =>
 		command is UpdatePlayerStatusCommand
+			or RebindPlayerCommand
 			or SetPlayerCarryCommand
 			or ClearPlayerCarryCommand
 			or RecordPlayerInventoryTransferCommand
@@ -33,6 +34,7 @@ internal sealed class PlayerDomainModule : IDomainModule
 		command switch
 		{
 			UpdatePlayerStatusCommand c => DomainDecision.Accept(new PlayerStatusUpdatedEvent(c.State)),
+			RebindPlayerCommand c => DecideRebind(c, state),
 			SetPlayerCarryCommand c => DecideSetCarry(c, state),
 			ClearPlayerCarryCommand c => DomainDecision.Accept(new PlayerCarryClearedEvent(c.CarrierSteamId, c.CarriedSteamId)),
 			RecordPlayerInventoryTransferCommand c => DomainDecision.Accept(new PlayerInventoryTransferEvent(
@@ -50,6 +52,32 @@ internal sealed class PlayerDomainModule : IDomainModule
 			RecordPlayerItemUseResultCommand c => DecideItemUse(c, state),
 			_ => DomainDecision.Reject(RejectionReason.UnknownCommand, $"unknown player command {command.GetType().Name}"),
 		};
+
+	private static DomainDecision DecideRebind(RebindPlayerCommand c, KernelReadModel state)
+	{
+		if (c.Authority != AuthorityKind.HostOnly || c.PreviousSteamId == 0 || c.SteamId == 0
+			|| c.PreviousSteamId == c.SteamId || c.PreviousSteamId == c.Actor.Value)
+		{
+			return DomainDecision.Reject(RejectionReason.InvalidTransition, "invalid player connection replacement");
+		}
+		var source = state.Players?.Players.FirstOrDefault(p => p.SteamId == c.PreviousSteamId);
+		if (source is null || state.Players?.Players.Any(p => p.SteamId == c.SteamId) != true)
+		{
+			return DomainDecision.Reject(RejectionReason.UnknownAggregate, "both player connections must be registered");
+		}
+		if (state.Items.Values.Any(item => item.Location.Owner.Value == c.PreviousSteamId))
+		{
+			return DomainDecision.Reject(RejectionReason.Conflict, "previous connection still owns inventory");
+		}
+
+		var replacement = new PlayerStatusUpdatedEvent(source.WithCarry(null, null) with { SteamId = c.SteamId }, c.PreviousSteamId);
+		if (source.CarrierOfSteamId is null && source.CarriedBySteamId is null)
+		{
+			return DomainDecision.Accept(replacement);
+		}
+		var release = new PlayerCarryClearedEvent(source.CarriedBySteamId ?? source.SteamId, source.CarrierOfSteamId ?? source.SteamId);
+		return DomainDecision.Accept(release, replacement);
+	}
 
 	private static DomainDecision DecideItemUse(RecordPlayerItemUseResultCommand c, KernelReadModel state)
 	{
@@ -102,7 +130,7 @@ internal sealed class PlayerDomainModule : IDomainModule
 		var current = state.Players ?? PlayerStateTable.Empty;
 		state.Players = @event switch
 		{
-			PlayerStatusUpdatedEvent updated => current.Upsert(updated.State),
+			PlayerStatusUpdatedEvent updated => current.Upsert(updated.State, updated.PreviousSteamId),
 			PlayerCarrySetEvent carry => ApplyCarry(current, carry.CarrierSteamId, carry.CarriedSteamId),
 			PlayerCarryClearedEvent carry => ClearCarry(current, carry.CarrierSteamId, carry.CarriedSteamId),
 			PlayerInventoryTransferEvent or PlayerHealResultEvent or PlayerItemUseResultEvent => current,

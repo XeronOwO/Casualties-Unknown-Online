@@ -958,6 +958,7 @@ public class CharacterDataStoreTests
 			MarkHostInWorld(host);
 
 			var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
+			Assert.True(kernel.TryUpdatePlayerStatus(HostId, new PlayerState(GuestId, false, false), out _, out _));
 			var batches = new List<CommittedBatch>();
 			kernel.BatchCommitted += batches.Add;
 
@@ -969,6 +970,10 @@ public class CharacterDataStoreTests
 			Assert.True(itemAt >= 0, "the restore must commit the item re-key");
 			Assert.True(playerAt < itemAt,
 				$"a guest replaying the journal must know the player before the item re-key (player batch {playerAt}, item batch {itemAt})");
+			var players = kernel.CreateCheckpoint().Players!.Players;
+			Assert.DoesNotContain(players, p => p.SteamId == GuestId);
+			Assert.False(Assert.Single(players, p => p.SteamId == 3001).Alive);
+			Assert.False(store.GetSavedCharacter(3001)!.Health!.Alive);
 		}
 	}
 

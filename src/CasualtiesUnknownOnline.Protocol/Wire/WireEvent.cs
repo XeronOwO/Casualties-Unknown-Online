@@ -101,4 +101,7 @@ public sealed class WireEvent
 
 	[ProtoMember(31)]
 	public WireCrystalExchange? Exchange { get; set; }
+
+	[ProtoMember(32)]
+	public ulong PreviousPlayerSteamId { get; set; }
 }

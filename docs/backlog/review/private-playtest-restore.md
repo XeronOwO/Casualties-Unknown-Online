@@ -5,10 +5,11 @@
 - Category: Live acceptance
 
 The [December 18 measurements](../../evidence/acceptance/private-playtest-20261218.md)
-separate the multiplayer run on `95fd304d7` from the final package on `a0a109ee0`.
-The final build passed the desktop controls. The second client is blocked: Sandboxie's
-service stopped before dispatch, and the development account cannot start it. This
-is a test dependency, not a request to change a player's installation.
+separate the initial multiplayer run from the later controls. After Sandboxie
+recovered, replaying a dead guest's save revealed a remote clone dropping a copy
+of the local bag. The next run kept all 378 items, but the original two-character
+save contained three player rows. Immediately after the IP reconnect in the
+source run, the host moved four items without retiring the previous player ID.
 
 ## Design
 
@@ -16,7 +17,10 @@ is a test dependency, not a request to change a player's installation.
 visibility check owns ground physics after Continue, why the temporary kit must
 leave the slots before consciousness is restored, and why the owner saves before
 disconnecting. Use the [restore rules](../../design/cross-cutting/saves-and-recovery.md)
-to distinguish a legitimate later drop from a loss on landing.
+to distinguish a legitimate later drop from a loss on landing. Only a confirmed
+connection replacement retires the previous player row. The host commits this
+with the item move; the guest replays both before publishing the new revision.
+Rows without a confirmed replacement remain untouched.
 
 ## Verification
 

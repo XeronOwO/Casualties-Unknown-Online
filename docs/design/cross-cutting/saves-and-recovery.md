@@ -101,6 +101,11 @@ come back where they were when the cut was taken.
   match is allowed only if neither side has a client identity and there is one eligible record; a known identity
   cannot be overridden by a matching name. Steam reconnects use the same account ID rather than adopting another
   account's live character. These checks do not change the archive format.
+- **A connection replacement is one player.** On confirmed IP adoption the host projects the previous connection's
+  terminal facts over the snapshot before registering the replacement. The inventory move and the removal of the
+  previous registration commit together, including for an empty inventory. A carry link to the departed body ends;
+  skills and paid treatment follow the player. Checkpoint replay after the move uses the replacement's facts. The
+  same rule applies when opening IP hosting changes the solo player's ID. A disconnect alone removes no saved player.
 - **A continue restores the run's OWN world, not a stale one.** The recorded defect was "A Continue after a run opens a stale
   world (the layer-mod baseline then diverges)"; the fix moves the pointer to the run's own world at the first committed cut,
   and the acceptance reading is that all three clients "generated from the same decision entry state … and applied the same

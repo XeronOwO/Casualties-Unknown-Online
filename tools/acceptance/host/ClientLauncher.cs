@@ -153,7 +153,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			return false;
 		}
 
-		if (!ready && !_options.Owned && _options.SteamLobbyId is null)
+		if (!ready && !_options.Owned && _options.SteamLobbyId is null && ServiceState("SbieSvc") == "RUNNING")
 		{
 			var restarted = 0;
 			foreach (var client in _clients.Where(c => c.Boxed && !Endpoints.IsOpen(c.Url)))
@@ -683,7 +683,10 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 				return _ownedProcesses.TryGetValue(name, out var process) ? [process.Id] : [];
 			}
 
-			return string.IsNullOrWhiteSpace(box) ? [] : [.. BoxGameProcesses(box).Select(process => process.Id)];
+			// A desktop-only launch can succeed without Sandboxie. Its PID receipt must not
+			// invoke a stopped service's launcher for the two unused boxes.
+			return string.IsNullOrWhiteSpace(box) || ServiceState("SbieSvc") != "RUNNING"
+				? [] : [.. BoxGameProcesses(box).Select(process => process.Id)];
 		}
 	}
 

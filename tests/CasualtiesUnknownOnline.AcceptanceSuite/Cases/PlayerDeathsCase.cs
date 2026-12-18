@@ -64,6 +64,7 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 		await WaitForDeathReceiptAsync(context, cancellationToken).ConfigureAwait(false);
 		await SaveContinueCycle.LeaveWorldAsync(context, cancellationToken).ConfigureAwait(false);
 		await SaveContinueCycle.WaitForSubscribedMemberAtMenuAsync(context, memberId, cancellationToken).ConfigureAwait(false);
+		var beforeRestore = await UnregisteredDeparturesAsync(context, cancellationToken).ConfigureAwait(false);
 		var restored = await SaveContinueCycle.ContinueOnlyAsync(context, cancellationToken).ConfigureAwait(false);
 		context.Read("restored line", JsonSerializer.SerializeToElement(restored));
 
@@ -77,6 +78,16 @@ internal sealed class PlayerDeathsCase : AcceptanceCase
 		Require(afterContinue == 1, "the death count did not survive the save/continue: " + afterContinue);
 		var hostAfterContinue = await HostDeathsAsync(context, memberId, 1, cancellationToken).ConfigureAwait(false);
 		Require(hostAfterContinue == 1, "the host read a different count after the continue: " + hostAfterContinue);
+		var afterRestore = await UnregisteredDeparturesAsync(context, cancellationToken).ConfigureAwait(false);
+		Require(afterRestore == beforeRestore, "a temporary starting item left the dead member's inventory during restore");
+	}
+
+	private static async Task<int> UnregisteredDeparturesAsync(CaseContext context, CancellationToken token)
+	{
+		var log = await context.MemberLogTailAsync("had no id when it left the inventory", 1, token).ConfigureAwait(false);
+		context.Read("member departures without an item id", log);
+		return Text(log, "ok") == "true" && int.TryParse(Text(log, "count"), out var count) && count >= 0
+			? count : throw new AssertionException("could not read the member's item departure count: " + Raw(log));
 	}
 
 	private static async Task WaitForDeathReceiptAsync(CaseContext context, CancellationToken cancellationToken)

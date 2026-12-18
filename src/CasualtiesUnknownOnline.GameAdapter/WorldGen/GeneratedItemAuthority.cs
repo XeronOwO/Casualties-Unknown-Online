@@ -127,7 +127,7 @@ internal sealed class GeneratedItemAuthority(
 	private void ReconcileRestoredItems()
 	{
 		var restored = _items.ReadRestoredWorldItems();
-		var outcome = _reconcile.Apply(restored);
+		var outcome = _reconcile.Apply(restored, restoringCut: true);
 		_items.CompleteRestoredWorldItems(outcome.Applied, outcome.Refused);
 		_log.LogInformation(
 			"[GenItems] restored cut: {Applied} of {Entries} restored item(s) landed ({Bound} bound, {Materialized} materialized), {Destroyed} regenerated leftover(s) destroyed.",

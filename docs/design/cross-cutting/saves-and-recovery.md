@@ -160,6 +160,14 @@ come back where they were when the cut was taken.
   is applied as destroyed; an area that does not exist means the layer has not produced it yet, and the row stays refused, so
   a real loss is still a red. The 2026-11-18 measurement: one refusal in five fresh focused runs, the nearest other building
   9.3 m away. [The ticket](../../backlog/done/1.0-cut-outlives-a-felled-building.md) owns the reading.
+- **Restoring a ground item does not give it a physics step.** On the host or in solo play, both reused and new
+  objects wait for the first native check at their restored position. `Item.cs:147-156` (build 27388784) sets
+  `rb.simulated` from chunk visibility and time scale. `LiquidAffect.cs:29-35` skips unsimulated items. Otherwise
+  a dormant item can fall into lava before the first check. Active players still wake nearby items as usual.
+- **The temporary starting kit is not a death drop.** The restore empties the slots before writing the saved body's
+  consciousness. `InventorySlot.cs:46-52` (build 27388784) calls `DropItem` on an unconscious body, and
+  `Body.cs:1412-1415` checks the slot's child count. Deferred destruction alone would let the temporary hand item
+  leave the slot as a new item. The second pass restores the actual kit from the character record.
 - **A refused restore child falls to the ground, not into nothing.** The accepted record is that the refused child is dropped into the world and reported, read across all three rows — the identity is kept because the item exists in the world rather than being destroyed.
 - **An in-flight restore account releases its arms.** A restore that finishes its account must release the entity and native arms it held rather than leaking them: the family's record ran its four named classes 66/66 with every row re-read as passed.
 - **Continue restores stock trap placements before their per-object state.**

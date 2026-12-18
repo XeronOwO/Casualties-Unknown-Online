@@ -34,7 +34,7 @@ internal sealed class GeneratedItemReconcile(
 	private readonly ItemApplication _itemApplication = itemApplication;
 	private readonly ILogger<GeneratedItemReconcile> _log = log;
 
-	internal GeneratedItemReconcileOutcome Apply(IReadOnlyList<WorldItem> entries)
+	internal GeneratedItemReconcileOutcome Apply(IReadOnlyList<WorldItem> entries, bool restoringCut)
 	{
 		using (WorldItemLandingLookup.EnterReconcile())
 		using (CallContext.Enter(CallContext.Origin.RemoteApply))
@@ -61,8 +61,16 @@ internal sealed class GeneratedItemReconcile(
 					// one. Reporting the intent would name a successful bind as a loss on
 					// every restore, and a genuine refusal could not be told apart from it
 					// (§6).
-					if (ItemApplication.FindWorldItem(entry.ItemId) != null) // Unity object — ==
+					var landed = ItemApplication.FindWorldItem(entry.ItemId);
+					if (landed != null) // Unity object — ==
 					{
+						// FixedUpdate can run before Item.Update checks the restored position's chunk.
+						// Let that first native check enable physics, including near a remote player.
+						if (restoringCut && landed.transform.parent == null)
+						{
+							landed.rb.simulated = false;
+						}
+
 						if (localCopy)
 						{
 							bound++; // the local copy adopts the authority's id (SpawnWorldItem binds, never duplicates)

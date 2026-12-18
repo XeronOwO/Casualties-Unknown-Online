@@ -70,6 +70,8 @@ internal sealed class RetailLayerCase(int depth, bool noGuarantee = false) : Acc
 			var saved = restored[0].GetProperty("savedItems").GetString();
 			Check(!string.IsNullOrEmpty(saved) && !saved.StartsWith("0/", StringComparison.Ordinal)
 				&& saved == restored[0].GetProperty("restoredItems").GetString(), "ground identities changed during Continue");
+			Check(Number(restored[0], "dormantGround") > 0 && Number(restored[0], "earlySimulation") == 0,
+				"expected dormant ground items with physics off at the host's restore boundary");
 			Compare(arrived[0], restored[0], "Continue");
 			if (depth == 8)
 			{

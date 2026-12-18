@@ -55,10 +55,9 @@ internal sealed class CharacterRestoreApplier(
 		// the count is disarmed by the write so the restore's own spawn cannot count as a death.
 		_deaths.SetCount(data.Deaths);
 
-		// Destroy is end-of-frame; the items are re-added on the next frame
-		// (CharacterDataSync's second pass), so the slots are actually empty when
-		// PickUpItem runs — it silently refuses a non-empty slot
-		// (Body.cs:1388) and the item would be stranded.
+		// Empty the slot before restoring consciousness. InventorySlot.Update can drop
+		// a temporary hand item before deferred Destroy and report it as a new spawn.
+		// Keep it inactive while detached so a pending Item.Start cannot do that either.
 		//
 		// The wipe RETIRES the objects through the id-zeroing step every CUO-side removal uses:
 		// the snapshot re-states these ids on the next frame, so this object's end is not a fact
@@ -76,7 +75,8 @@ internal sealed class CharacterRestoreApplier(
 				var item = child.GetComponent<Item>();
 				if (item != null) // Unity object — ==
 				{
-					ItemInstanceId.ZeroSubtree(item);
+					item.gameObject.SetActive(false);
+					PlayerInventoryPlacement.DetachCommittedItem(item);
 				}
 
 				Object.Destroy(child.gameObject);

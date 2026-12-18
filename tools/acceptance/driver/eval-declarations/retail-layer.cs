@@ -22,6 +22,7 @@ public static class AcceptanceRetailLayer
 	static int elderStarts;
 	static string savedItems, restoredItems, damageSource;
 	static int generationDamage;
+	static int dormantGround, earlySimulation;
 
 	static string Ground()
 	{
@@ -42,6 +43,21 @@ public static class AcceptanceRetailLayer
 	}
 
 	public static void Restored(bool __result) { if (__result) restoredItems = Ground(); }
+
+	// A later census cannot see a loss that the host has already committed on both peers.
+	public static void Landed()
+	{
+		var world = WorldGeneration.world;
+		var kernel = (ItemKernelAuthority)CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services.GetService(typeof(ItemKernelAuthority));
+		foreach (var row in kernel.QueryItems().Values) {
+			Item item;
+			if (row.Location.Kind != CasualtiesUnknownOnline.GameState.Domains.Items.ItemLocationKind.World
+				|| !CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId.TryFindItem(row.Identity.InstanceId, out item)
+				|| item.transform.parent != null || world.GetClosestChunkRenderer(world.WorldToBlockPos(item.transform.position)).enabled) continue;
+			dormantGround++;
+			if (item.rb.simulated) earlySimulation++;
+		}
+	}
 
 	public static void Damage(WorldGeneration __instance)
 	{
@@ -164,6 +180,7 @@ public static class AcceptanceRetailLayer
 			placedTerrain = null;
 			savedItems = restoredItems = damageSource = null;
 			generationDamage = 0;
+			dormantGround = earlySimulation = 0;
 			placedElders = new ElderThornbackBehaviour[0];
 			elderStarts = 0;
 			if (hooks == null) {
@@ -173,6 +190,8 @@ public static class AcceptanceRetailLayer
 				hooks.Patch(move, postfix: new HarmonyMethod(typeof(AcceptanceRetailLayer).GetMethod("Placement")));
 				hooks.Patch(AccessTools.Method(typeof(WorldSaveService), "OnCutReported"), postfix: new HarmonyMethod(typeof(AcceptanceRetailLayer).GetMethod("Saved")));
 				hooks.Patch(AccessTools.Method(typeof(WorldSaveService), "TryContinue"), postfix: new HarmonyMethod(typeof(AcceptanceRetailLayer).GetMethod("Restored")));
+				var authority = Type.GetType("CasualtiesUnknownOnline.GameAdapter.WorldGen.GeneratedItemAuthority, CasualtiesUnknownOnline.GameAdapter", true);
+				hooks.Patch(AccessTools.Method(authority, "ReconcileRestoredItems"), postfix: new HarmonyMethod(typeof(AcceptanceRetailLayer).GetMethod("Landed")));
 				var damage = AccessTools.Method(typeof(WorldGeneration), "DamageBlock", new Type[] { typeof(Vector2Int), typeof(float), typeof(bool), typeof(bool), typeof(bool) });
 				hooks.Patch(damage, prefix: new HarmonyMethod(typeof(AcceptanceRetailLayer).GetMethod("Damage")));
 				hooks.Patch(AccessTools.Method(typeof(ElderThornbackBehaviour), "Start"), postfix: new HarmonyMethod(typeof(AcceptanceRetailLayer).GetMethod("ElderStarted")));
@@ -190,6 +209,6 @@ public static class AcceptanceRetailLayer
 		return JsonSerializer.Serialize(new { ok = true, finishes, depth, start, before, after, earlyArmor, lateArmor,
 			modifier, hidden, fogFlag, fogActive, moreFog, elders, expected, stalactites, unsafeCeilings, spawnY, highest, limit,
 			crystals, effects, terrain, fixtures, placement, placedTerrain, retained, elderStarts, dynamicBodies,
-			savedItems, restoredItems, generationDamage, damageSource });
+			savedItems, restoredItems, dormantGround, earlySimulation, generationDamage, damageSource });
 	}
 }

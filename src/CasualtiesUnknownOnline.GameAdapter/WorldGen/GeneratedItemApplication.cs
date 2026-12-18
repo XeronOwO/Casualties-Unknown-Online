@@ -81,7 +81,7 @@ internal sealed class GeneratedItemApplication(
 		// Pickups, destruction and new drops can commit between reception and this first live frame.
 		var pending = _items.ResolveGeneratedItems(_pending, _baseRevision);
 		_pending = null;
-		var outcome = _reconcile.Apply(pending);
+		var outcome = _reconcile.Apply(pending, restoringCut: false);
 		_log.LogInformation("[GenItems] applied {Count} entries: {Bound} bound, {Materialized} materialized — destroyed {Destroyed} host-unknown locals.",
 			outcome.Entries, outcome.Bound, outcome.Materialized, outcome.Destroyed);
 	}

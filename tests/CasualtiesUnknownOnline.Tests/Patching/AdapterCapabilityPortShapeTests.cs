@@ -41,7 +41,7 @@ public class AdapterCapabilityPortShapeTests
 		(typeof(IJoinFlowPresentation), ["PrepareForDirectJoin", "ConfigureIntroCoverPreference"]),
 		(typeof(ICarryPresentationPump), ["PinCarriedPresentation"]),
 		(typeof(IOnlineUiNativeFactsQuery), ["Capture"]),
-		(typeof(IOnlineUiSurface), ["LowerLeftHudHeight", "Push", "TryDequeueIntent"]),
+		(typeof(IOnlineUiSurface), ["LowerLeftHudHeight", "Push", "Tick", "TryDequeueIntent"]),
 		(typeof(ILocalBodyReset), ["Reset"]),
 	(typeof(ILocalBodyKill), ["Kill"]),
 		(typeof(ISpectatorControl), ["EnterSpectatorMode", "ExitSpectatorMode", "IsFreeFly", "IsSpectator", "IsWatching", "MirrorEffects", "StopWatching", "TrySetFreeFly", "TryWatch", "WatchingSteamId"]),
@@ -87,7 +87,7 @@ public class AdapterCapabilityPortShapeTests
 	/// </summary>
 	[Fact]
 	public void Composition_CarriesExactlyThePinnedMemberCount() =>
-		Assert.Equal(39, Ports.Sum(entry => DeclaredMembers(entry.Port).Length));
+		Assert.Equal(40, Ports.Sum(entry => DeclaredMembers(entry.Port).Length));
 
 	[Fact]
 	public void NoMemberName_IsSharedByTwoPorts()

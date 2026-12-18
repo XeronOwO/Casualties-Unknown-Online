@@ -9,10 +9,10 @@ namespace CasualtiesUnknownOnline.Runtime.GameAdapter;
 /// the idle rule derived.
 ///
 /// <para>
-/// The contract is deliberately total, like the probe's: <see cref="Push"/> never throws at the caller's
-/// frame callback, and a frame that arrives before the game has a canvas is dropped — the surface
-/// appears by itself once a canvas exists, and rebuilds if the canvas it was parented under goes away.
-/// Nothing the surface created outlives the adapter.
+/// <see cref="Tick"/> advances the native surface independently of frame construction. <see cref="Push"/>
+/// drops a frame that arrives before the game has a canvas instead of queuing stale UI state. The surface
+/// appears once a canvas exists and rebuilds if the canvas it was parented under goes away. Nothing the
+/// surface created outlives the adapter.
 /// </para>
 ///
 /// <para>
@@ -24,6 +24,9 @@ public interface IOnlineUiSurface
 {
 	/// <summary>Height in screen pixels occupied by the native controls in the lower left.</summary>
 	float LowerLeftHudHeight { get; }
+
+	/// <summary>Runs the native surface lifecycle once, even when the current UI frame cannot be built.</summary>
+	void Tick();
 
 	/// <summary>Shows one frame's state; a frame that cannot be shown yet is dropped, not queued.</summary>
 	void Push(OnlineUiFrame frame);

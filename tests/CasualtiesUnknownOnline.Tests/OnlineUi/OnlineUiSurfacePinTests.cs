@@ -97,6 +97,44 @@ public sealed class OnlineUiSurfacePinTests
 	}
 
 	[Fact]
+	public void TheSurfaceLifecycleIsIndependentOfFrameConstruction()
+	{
+		var host = AdapterSource("OnlineUiSurfaceHost.cs");
+
+		Assert.Contains("internal void Tick() => EnsureSurface();", host, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void TheRuntimeHostOwnsAnIsolatedPersistentUnityLifecycleObject()
+	{
+		var entry = Flatten(PluginSource("Plugin.cs"));
+		var host = Flatten(PluginSource("PluginHost.cs"));
+
+		Assert.Contains("private MonoBehaviour? _host;", entry, StringComparison.Ordinal);
+		Assert.Contains("new GameObject(\"CasualtiesUnknownOnline.PluginHost\")", entry, StringComparison.Ordinal);
+		Assert.Contains("hideFlags = HideFlags.HideAndDontSave", entry, StringComparison.Ordinal);
+		Assert.Contains("DontDestroyOnLoad(hostObject)", entry, StringComparison.Ordinal);
+		Assert.Contains("hostObject.AddComponent<PluginHost>()", entry, StringComparison.Ordinal);
+		Assert.DoesNotContain("gameObject.AddComponent<PluginHost>()", entry, StringComparison.Ordinal);
+		Assert.Contains("PluginHost : MonoBehaviour", host, StringComparison.Ordinal);
+		Assert.Contains("private void Update()", host, StringComparison.Ordinal);
+		Assert.Contains("private void LateUpdate()", host, StringComparison.Ordinal);
+		Assert.Contains("private void OnGUI()", host, StringComparison.Ordinal);
+		Assert.Contains("private void OnApplicationQuit()", host, StringComparison.Ordinal);
+		Assert.Contains("private void OnDisable()", host, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void TheSurfaceTicksBeforeAnyGameServiceCanBlockTheUi()
+	{
+		var host = PluginSource("PluginHost.cs");
+		var update = host.Substring(host.IndexOf("private void Update()", StringComparison.Ordinal));
+
+		Assert.True(update.IndexOf("_onlineUi.TickSurface();", StringComparison.Ordinal)
+			< update.IndexOf("_lifecycle?.BeginServiceUpdate();", StringComparison.Ordinal));
+	}
+
+	[Fact]
 	public void ThePinRejectsASurfaceWithoutARaycaster()
 	{
 		var host = AdapterSource("OnlineUiSurfaceHost.cs");

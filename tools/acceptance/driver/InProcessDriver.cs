@@ -120,21 +120,9 @@
 		}
 	}
 
-	// The BepInEx entry carries no startup fields (the single-file package requires that): the work lives on
-	// the PluginHost component beside it, so walk the ENTRY's own GameObject. FindObjectsOfType does not reach
-	// the plugin's DontDestroyOnLoad object on this runtime (measured: the plugin and its host were both absent
-	// from its answer while GetComponents on the entry's object listed them).
-	var host = (object)null;
-	if (plugin != null) {
-		var pluginComponent = plugin as UnityEngine.Component;
-		if (pluginComponent != null) {
-			var components = pluginComponent.gameObject.GetComponents(typeof(UnityEngine.MonoBehaviour));
-			for (var i = 0; i < components.Length; i++) {
-				var candidate = components[i];
-				if (candidate != null && candidate.GetType().FullName == "CasualtiesUnknownOnline.PluginHost") { host = candidate; break; }
-			}
-		}
-	}
+	// The runtime host owns a private DontDestroyOnLoad GameObject. Read its reference from the
+	// resolver-safe BepInEx entry instead of assuming it shares BepInEx_Manager's GameObject.
+	var host = plugin == null ? null : findField(plugin, "_host");
 	var onlineUiHost = findField(host, "_onlineUi");
 	var overlay = findField(onlineUiHost, "_onlineUi");
 	var window = findProperty(overlay, "Window");

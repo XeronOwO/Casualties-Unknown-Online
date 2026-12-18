@@ -339,6 +339,8 @@ internal sealed class OnlineUiHost
 		PushSurfaceFrame(ctx);
 	}
 
+	internal void TickSurface() => _surface?.Tick();
+
 	/// <summary>
 	/// Drains the runtime's pending session-liveness notice into the delayed status line:
 	/// a member the host dropped because Steam kept refusing every send to it, or a guest

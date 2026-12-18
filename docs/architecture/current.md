@@ -188,13 +188,12 @@ world/run, interaction and mod-content domains keep using the aggregate and migr
 their own work touches them; `PatchBridgePortShapeGateTests` pins the census of every seam and
 `PatchBridgePortContractTests` asserts the same facts on the built adapter.
 
-The entry above it is a host shell (decision 213, `done/plugin-host-shell.md`): `Plugin.cs` is
-BepInEx configuration, Unity lifecycle forwarding and the Steam callbacks, the presentation is
-`OnlineUiHost` (overlay composition, the frame-time input/modal rules, the IMGUI pass), the lobby
-policy is `LobbySwitchActions` (one policy for the Steam callbacks and the UI buttons), registration
-is `PluginDependencyRegistrar` (the BepInEx config bridge and the plugin-side editors) plus
-`GameAdapterComposition`, and the plugin project references NO game assembly —
-`GameAssemblyReferenceGateTests` fails the build if one comes back.
+The entry above it is a host shell (decision 213, amended by 273, `done/plugin-host-shell.md`):
+`Plugin.cs` creates a private persistent Unity object; `PluginHost.cs` owns lifecycle callbacks, config
+and Steam callbacks without sharing BepInEx's manager GameObject. `OnlineUiHost` owns presentation
+(overlay composition, frame-time input/modal rules and IMGUI), `LobbySwitchActions` owns lobby policy,
+`PluginDependencyRegistrar` and `GameAdapterComposition` own registration, and the plugin project still
+references no game assembly (`GameAssemblyReferenceGateTests` holds that boundary).
 
 ## 5. GameStateKernel
 

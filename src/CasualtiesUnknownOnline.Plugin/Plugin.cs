@@ -1,11 +1,13 @@
 using BepInEx;
 using BepInEx.Logging;
+using UnityEngine;
 
 namespace CasualtiesUnknownOnline;
 
 /// <summary>
-/// The BepInEx 5 entry. It owns ONE job now: create the host that runs the plugin, and hand it the logger and
-/// config. The startup itself lives in <see cref="PluginHost"/>, and that split is load-bearing for the
+/// The BepInEx 5 entry. It creates an isolated host object and hands it the logger and config. Runtime
+/// lifecycle callbacks live on that object, not BepInEx's shared manager object, which sibling plugins can mutate.
+/// The startup itself lives in <see cref="PluginHost"/>, and that split is load-bearing for the
 /// single-file package: a type whose FIELDS name packed assemblies cannot be loaded before the resolver
 /// exists, so the entry must name none of them.
 ///
@@ -20,6 +22,7 @@ namespace CasualtiesUnknownOnline;
 public class Plugin : BaseUnityPlugin
 {
 	internal static new ManualLogSource Logger = null!;
+	private MonoBehaviour? _host;
 
 	static Plugin()
 	{
@@ -29,7 +32,18 @@ public class Plugin : BaseUnityPlugin
 	private void Awake()
 	{
 		Logger = base.Logger;
-		var host = gameObject.AddComponent<PluginHost>();
+		if (_host != null)
+		{
+			return;
+		}
+
+		var hostObject = new GameObject("CasualtiesUnknownOnline.PluginHost")
+		{
+			hideFlags = HideFlags.HideAndDontSave,
+		};
+		DontDestroyOnLoad(hostObject);
+		var host = hostObject.AddComponent<PluginHost>();
+		_host = host;
 		host.Initialize(Logger, Config);
 	}
 }

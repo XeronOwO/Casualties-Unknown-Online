@@ -118,8 +118,9 @@ public class AcceptanceDriverGateTests
 	/// when the template legitimately gains a game or plugin reference (22 since the single-file entry split
 	/// made the driver look up the `PluginHost` component by type name instead of reading `Plugin._onlineUi`,
 	/// which added two `UnityEngine.Object.FindObjectsOfType` / `MonoBehaviour` reference sites; 25 after
-	/// `block-force` added three `IWorldControl` reference sites for the live-reconcile fault injection).</summary>
-	private const int UnresolvedReferenceCensus = 25;
+	/// `block-force` added three `IWorldControl` reference sites; 23 after the isolated host exposed one field
+	/// on the resolver-safe entry, removing the probe's two `UnityEngine` component references).</summary>
+	private const int UnresolvedReferenceCensus = 23;
 
 	private static readonly string[] UnresolvedReferenceIds = ["CS0246", "CS0103", "CS0234"];
 

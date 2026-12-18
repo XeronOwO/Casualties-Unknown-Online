@@ -9,7 +9,7 @@ namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 /// was drawn at all (batch `20261022-f` row 9: `showing: true` beside a frame with no label), so the wire is
 /// pinned here on the literal-stripped source:
 /// <list type="number">
-/// <item>the plugin's OnGUI pass calls the draw after the Online UI's own pass;</item>
+/// <item>Unity calls OnGUI on CUO's isolated host component, whose draw pass calls the cue after the Online UI;</item>
 /// <item>the draw returns on the decision before it calls the presenter — a call inside the guard would paint
 /// exactly when the gesture says NOT to, and it hides the label on the way out;</item>
 /// <item>the decision is only trusted inside a live world with no CUO surface up;</item>
@@ -20,7 +20,9 @@ namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 /// </summary>
 public class DragUseCueGateTests
 {
-	private const string PluginFile = "src/CasualtiesUnknownOnline.Plugin/PluginHost.cs";
+	private const string PluginEntryFile = "src/CasualtiesUnknownOnline.Plugin/Plugin.cs";
+
+	private const string PluginHostFile = "src/CasualtiesUnknownOnline.Plugin/PluginHost.cs";
 
 	private const string PresenterFile = "src/CasualtiesUnknownOnline.GameAdapter/OnlineUi/DragUseCuePresenter.cs";
 
@@ -36,13 +38,15 @@ public class DragUseCueGateTests
 	[Fact]
 	public void TheCueDecision_ReachesTheGameStyledSurface()
 	{
-		var plugin = CodeOnly(RepositoryPaths.ReadText(PluginFile));
+		var entry = CodeOnly(RepositoryPaths.ReadText(PluginEntryFile));
+		var plugin = CodeOnly(RepositoryPaths.ReadText(PluginHostFile));
 		var presenter = CodeOnly(RepositoryPaths.ReadText(PresenterFile));
 
-		var onGui = SourceScan.MethodBody(plugin, "private void OnGUI()");
+		Assert.Contains("hostObject.AddComponent<PluginHost>()", entry, StringComparison.Ordinal);
+		var drawFrame = SourceScan.MethodBody(plugin, "private void OnGUI()");
 		Assert.True(
-			Before(onGui, "_onlineUi.Draw();", "DrawDragUseCue();"),
-			"the cue must be drawn from OnGUI, after the Online UI's own pass");
+			Before(drawFrame, "_onlineUi.Draw();", "DrawDragUseCue();"),
+			"the cue must be drawn from the host's OnGUI pass, after the Online UI's own pass");
 
 		var draw = SourceScan.MethodBody(plugin, "private void DrawDragUseCue()");
 		var guard = draw.IndexOf("is not { Showing: true }", StringComparison.Ordinal);

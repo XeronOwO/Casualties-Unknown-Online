@@ -393,7 +393,7 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 	/// hover back. Nothing about the game's objects crosses this seam in either direction.
 	/// </summary>
 	void IOnlineUiSurface.Push(OnlineUiFrame frame) => _onlineUiSurface.Push(frame);
-
+	void IOnlineUiSurface.Tick() => _onlineUiSurface.Tick();
 	float IOnlineUiSurface.LowerLeftHudHeight => NativeHudLayout.LowerLeftHeight();
 
 	bool IOnlineUiSurface.TryDequeueIntent(out OnlineUiIntent intent) => _onlineUiSurface.TryDequeueIntent(out intent);

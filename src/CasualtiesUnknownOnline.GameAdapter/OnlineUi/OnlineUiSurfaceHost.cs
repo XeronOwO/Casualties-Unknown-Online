@@ -68,6 +68,12 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 		_log = log;
 	}
 
+	/// <summary>
+	/// Keeps surface creation independent from frame-model construction. A broken or delayed model update
+	/// must not hide the launcher forever; the native surface has its own lifecycle and keeps retrying.
+	/// </summary>
+	internal void Tick() => EnsureSurface();
+
 	/// <summary>Shows one frame. The frame is dropped when the game has no canvas to hang the surface on
 	/// yet — the surface appears by itself on the first frame that has one.</summary>
 	internal void Push(OnlineUiFrame frame)

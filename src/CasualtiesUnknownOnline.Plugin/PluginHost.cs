@@ -24,8 +24,9 @@ using UnityApplication = UnityEngine.Application;
 namespace CasualtiesUnknownOnline;
 
 /// <summary>
-/// The host the BepInEx entry creates: host configuration, the Unity lifecycle forwarded into the
-/// container's <c>ICuoService</c> pump, and the Steam callbacks on the launch path. It lives in its own type
+/// The host component the BepInEx entry creates on CUO's private persistent Unity object: host configuration,
+/// Unity lifecycle callbacks forwarded into the container's <c>ICuoService</c> pump, and the Steam callbacks
+/// on the launch path. It lives in its own type
 /// so the entry (<see cref="Plugin"/>) carries NO field whose signature names a packed assembly — the
 /// single-file package's own prerequisite, measured on the real client (a packed assembly loads, but a type
 /// whose fields name packed assemblies cannot be instantiated before the resolver exists).
@@ -61,22 +62,31 @@ internal sealed class PluginHost : MonoBehaviour
 	private ConfigEntry<bool> _spectatorMirrorEffects = null!;
 	private ConfigEntry<bool> _skipIntroCover = null!;
 	private ulong? _pendingJoinLobbyId;
+	private bool _startupComplete;
+	private string _startupStage = "created";
+	private int _startupLifecycleFailures;
 
 	private static ManualLogSource Logger => Plugin.Logger;
 
 	/// <summary>The BepInEx entry hands its logger and config in before anything else runs.</summary>
 	internal void Initialize(ManualLogSource logger, ConfigFile config)
 	{
+		_startupStage = "native-library-preload";
+		logger.LogInfo($"CUO startup stage: {_startupStage}.");
 		NativeLibraryPreloader.Preload(logger);
 
 		try
 		{
+			_startupStage = "configuration";
+			logger.LogInfo($"CUO startup stage: {_startupStage}.");
 			_config = ClientConfiguration.Open(config, Environment.GetEnvironmentVariable("CUO_CONFIG_ROOT"));
 			var configRoot = Path.GetDirectoryName(_config.ConfigFilePath)!;
 			// DI owns construction; BepInEx/Unity own the lifecycle. The host
 			// forwards lifecycle notifications into ICuoService (architecture.md 5.5).
 			// The Game Adapter registers itself last so it resolves last (it binds
 			// session events on Initialize).
+			_startupStage = "service-provider";
+			logger.LogInfo($"CUO startup stage: {_startupStage}.");
 			_services = CuoBootstrap.BuildServiceProvider(
 				Logger,
 				Path.Combine(Paths.BepInExRootPath, "logs"),
@@ -90,6 +100,8 @@ internal sealed class PluginHost : MonoBehaviour
 				savesRoot: ResolveSavesRoot(),
 				gameBuild: UnityApplication.version,
 				extraRegistrations: services => PluginDependencyRegistrar.Apply(_config, services));
+			_startupStage = "service-provider-built";
+			logger.LogInfo($"CUO startup stage: {_startupStage}.");
 
 			_log = _services.GetRequiredService<ILogger<Plugin>>();
 			_log.LogInformation("World archive root: {Root}", ResolveSavesRoot());
@@ -127,6 +139,8 @@ internal sealed class PluginHost : MonoBehaviour
 			_skipIntroCover = _config.Bind("Session", "SkipIntroCover", false,
 				"Whether an ordinary launch into the main menu skips the game's content-warning/intro cover. Off by default: the warning stays. A launch through Steam's join-a-friend action shows the cover regardless, and nothing here is sent to other players.");
 
+			_startupStage = "host-wiring";
+			logger.LogInfo($"CUO startup stage: {_startupStage}.");
 			_lobby = new LobbySwitchActions(
 				_steam,
 				_services.GetRequiredService<CuoNetworkRouter>(),
@@ -135,6 +149,8 @@ internal sealed class PluginHost : MonoBehaviour
 				_services.GetRequiredService<ILocalizationService>(),
 				_services.GetRequiredService<ILogger<LobbySwitchActions>>());
 			_onlineUi = new OnlineUiHost(_services, _interactionPanelKey, _spectatorFreeFlyKey, _spectatorMirrorEffects, _lobby);
+			_startupStage = "online-ui-built";
+			logger.LogInfo($"CUO startup stage: {_startupStage}.");
 
 			_cuoServices = [.. _services.GetServices<ICuoService>()];
 
@@ -185,6 +201,8 @@ internal sealed class PluginHost : MonoBehaviour
 			// (which BepInEx's DiskLogListener may not capture) are visible.
 			UnityApplication.logMessageReceived += OnUnityLogMessage;
 
+			_startupStage = "services-initialize";
+			logger.LogInfo($"CUO startup stage: {_startupStage}; services={_cuoServices.Length}.");
 			foreach (var service in _cuoServices)
 			{
 				RunLifecycle(service, "Initialize", s => s.Initialize());
@@ -202,36 +220,50 @@ internal sealed class PluginHost : MonoBehaviour
 				_pendingJoinLobbyId = null;
 			}
 
+			_startupStage = "services-start";
+			logger.LogInfo($"CUO startup stage: {_startupStage}.");
 			foreach (var service in _cuoServices)
 			{
 				RunLifecycle(service, "Start", s => s.Start());
 			}
 
-			_log.LogInformation("Plugin {PluginGuid} is loaded — build {Build}.", MyPluginInfo.PLUGIN_GUID, BuildIdentity.Of(typeof(Plugin).Assembly));
+			_startupComplete = true;
+			_startupStage = _startupLifecycleFailures == 0 ? "complete" : "complete-with-service-errors";
+			_log.LogInformation("CUO startup stage: {Stage}; lifecycleFailures={Count}.", _startupStage, _startupLifecycleFailures);
+			if (_startupLifecycleFailures == 0)
+			{
+				_log.LogInformation("Plugin {PluginGuid} is loaded — build {Build}.", MyPluginInfo.PLUGIN_GUID, BuildIdentity.Of(typeof(Plugin).Assembly));
+			}
+			else
+			{
+				_log.LogWarning("Plugin {PluginGuid} loaded with {Count} service lifecycle failure(s) — CUO startup is partial; inspect earlier errors. Build {Build}.", MyPluginInfo.PLUGIN_GUID, _startupLifecycleFailures, BuildIdentity.Of(typeof(Plugin).Assembly));
+			}
 			if (_capabilityQuery is not null)
 			{
 				_log.LogInformation("Game Adapter: {Report}", _capabilityQuery.CapabilityReport);
 			}
 
-			if (_steam.IsInitialized)
-			{
-				_log.LogInformation("CUO Online UI: Steam lobby controls are available in the top-right Online UI.");
-			}
-			else
+			if (!_steam.IsInitialized)
 			{
 				_log.LogWarning("CUO: Steam not initialized — lobby features unavailable. Use the Online UI to retry.");
 			}
 		}
 		catch (Exception ex)
 		{
-			Logger.LogError($"CUO startup failed: {ex}");
+			_startupComplete = false;
+			Logger.LogError($"CUO startup failed at stage {_startupStage}; the host will remain inert instead of reporting a false healthy load: {ex}");
 		}
 	}
 
-	// The Unity lifecycle half: every stage forwards to the container's services,
-	// which is all this host does with the frame.
+	// This component lives on CUO's own persistent GameObject, separate from the shared BepInEx manager.
 	private void Update()
 	{
+		if (!_startupComplete || _onlineUi is null)
+		{
+			return;
+		}
+
+		_onlineUi.TickSurface();
 		_lifecycle?.BeginServiceUpdate();
 		try
 		{
@@ -272,6 +304,10 @@ internal sealed class PluginHost : MonoBehaviour
 		}
 		catch (Exception ex)
 		{
+			if (stage is "Initialize" or "Start")
+			{
+				_startupLifecycleFailures++;
+			}
 			_log.LogError(ex, "ICuoService.{Stage} failed for {ServiceType}", stage, service.GetType().Name);
 		}
 	}
@@ -300,6 +336,11 @@ internal sealed class PluginHost : MonoBehaviour
 	// surface beside it: the decision belongs to the adapter (IDragUseCueState), the drawing to this layer.
 	private void OnGUI()
 	{
+		if (!_startupComplete || _onlineUi is null)
+		{
+			return;
+		}
+
 		_onlineUi.Draw();
 		DrawDragUseCue();
 	}

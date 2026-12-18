@@ -176,7 +176,7 @@ with the one control that is small enough to be judged on its own. Self-check:
   names the miss.
 - **The Runtime half.** `OnlineUiFrame` (caption + opacity), `OnlineUiIntent`/`OnlineUiIntentKind` (the
   click, the hover flips), `OnlineUiLauncherText` (the `▲`/`▼` marker rule) and the port
-  `IOnlineUiSurface` (`Push` / `TryDequeueIntent`) — plain values, no Unity object crossing the seam, the
+  `IOnlineUiSurface` (`Tick` / `Push` / `TryDequeueIntent`) — plain values, no Unity object crossing the seam, the
   14th port and the 19th member of the adapter composition.
 - **The plugin's half.** `OnlineUiHost` drains the intents (the click calls the overlay's
   `ToggleWindow`, which keeps the Home → Players landing while a session runs) and pushes one frame per
@@ -184,9 +184,7 @@ with the one control that is small enough to be judged on its own. Self-check:
   IMGUI launcher, its theme style and its alpha overload are deleted; the theme now draws only the
   surfaces that have not migrated (the modal window's frame, the quick panel, the context menu, the
   console overlay), and a pin scans the plugin for the IMGUI launcher's own fingerprints growing back.
-- **Not yet proven, by design.** Nothing was deployed and no game ran, so the picture itself — the game's
-  prefab instantiated for real, the click, the hover, the sound, and whether the launcher reads as this
-  game — is the user's run. S2b does not depend on it beyond the mechanism it inherits.
+- **Startup follow-up (2026-12-18).** The owner reports the latest Full Standard and Full Pinyin packages still show no launcher. Their A/B checks found the launcher with the HotRepl main plugin loaded, but not when that DLL was removed; removing Pinyin without HotRepl did not restore it. The current CUO log reaches startup complete and binds the UI surface port, but has no surface-created entry; none of those log lines proves pixels appeared. The prior independent surface tick did not resolve the defect. Local inspection of the installed BepInEx 5.4.23.4 Chainloader shows every plugin component is added to one shared `BepInEx_Manager` GameObject; the local HotRepl source sets `gameObject.hideFlags = HideFlags.HideAndDontSave` in its `Awake`, and the installed `BepInEx.cfg` has `HideManagerGameObject = false`. Therefore HotRepl mutates the shared manager object that also owns CUO, providing a concrete cross-plugin state difference consistent with the A/B. The current source moves CUO's runtime component to its own hidden `DontDestroyOnLoad` GameObject so HotRepl is no longer needed to establish CUO's object lifetime/visibility. This source-level correction is not a verified UI fix; a menu screenshot from its package is still required before closing the issue.
 
 ### Limits recorded with S2a
 

@@ -24,8 +24,9 @@ CUO comes in two forms and they are installed the same way:
 - **The [single-file package](../reference/glossary.md)** — one `CasualtiesUnknownOnline.dll` that carries
   those libraries inside it, plus the native `steam_api64.dll`, which Steam's own wrapper loads from disk.
 
-The ZIP uses the plugin-folder form. `CUO-install.txt` lists the optional extensions in that ZIP
-and the files to move out of `BepInEx/plugins/` to disable each one.
+The ZIP uses the plugin-folder form. It includes `CUO-install.txt` in English and
+`CUO-install.zh-CN.txt` in Simplified Chinese; both list that ZIP's optional extensions and the
+files to move out of `BepInEx/plugins/` to disable each one.
 
 ## Install
 

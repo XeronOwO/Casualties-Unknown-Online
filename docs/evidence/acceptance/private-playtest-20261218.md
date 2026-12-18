@@ -7,37 +7,75 @@ Retail 1.1.0, Steam build `27388784`, Windows x64, `Assembly-CSharp.dll` SHA-256
 See [installation](../../en/start/install-and-play.md) and the
 [original controls](private-playtest-20261217.md#ground-items).
 
-## Private ZIPs
+## Current private packages
 
-`pt18f`, `0.1.0+a0a109ee07f947fd3f2bc2f08111de02be721a0d`. The two final
-archives were rebuilt after testing. Relative paths and SHA-256 digests matched
-**every** extracted entry of the respective test ZIP, not just the main DLL.
+The `Full` Standard and Pinyin archives in
+`artifacts/playtest/friends-20261218-final/` are private friend-test packages,
+not a public release. The package builder was run from a clean signed commit;
+its revision is embedded in both install notes and the plugin build identity.
+Each archive has 56 or 58 entries respectively, including BepInEx 5.4.23.4 x64,
+`steam_appid.txt` (`4576490`), the CUO plugin folder, and separate English
+`CUO-install.txt` and Simplified Chinese `CUO-install.zh-CN.txt`. Standard omits
+Pinyin Search; Pinyin adds only that client-side extension. The builder verifies
+all expected files and hashes before writing the ZIP.
 
-| Full ZIP | Entries | Bytes | Final SHA-256 |
+The two clean package copies reached chainloader completion, verified 351 patch
+targets, reported the session available, and logged no startup warnings or
+errors. No game binaries, user data, acceptance channel, evaluator, or sample mod
+are included. The previous full-package launch measured 5.88 s for Standard and
+6.08 s for Pinyin. Embedded Mono passed 15 checks with compiler
+reference-unification warnings. The localized-notes change does not alter runtime
+code; the final ZIPs were rebuilt with a clean revision stamp.
+
+## Superseded pt18f package
+
+`pt18f`, `0.1.0+a0a109ee07f947fd3f2bc2f08111de02be721a0d`. These older archives
+were rebuilt after testing; relative paths and SHA-256 digests matched every
+entry of their respective test ZIPs. They are retained here only as historical
+evidence, not as the current friend-test download.
+
+| Full ZIP | Entries | Bytes | SHA-256 |
 |---|---:|---:|---|
 | Standard | 55 | 4003487 | `3F2F4E547EAF5041682D489E2FCF145F54AE8A400D80CDBE85EC3647C05C5EAC` |
 | Pinyin | 57 | 4145848 | `A6CD67D52F0BFEC3771D9C89253AE2131F33388F243D07E49F5E5E4121388078` |
 
-Each clean desktop copy ran with the full package alone: BepInEx 5.4.23.4,
-`steam_appid.txt` (`4576490`), CUO, Music Share and Recursive Crafting. Only
-Pinyin enabled Pinyin Search. Standard (37 plugin DLLs) reached chainloader
-completion in 5.88 s and Pinyin (39) in 6.08 s. Both verified 351 patch targets,
-reported session available and logged no startup warnings or errors. No game
-binaries, user data, sample mod, acceptance channel or evaluator are in the ZIPs.
-Embedded Mono passed 15 checks with compiler reference-unification warnings.
-Other live controls used the same player DLLs plus the local test instruments.
-
 ## Scope of confirmation
 
-The **108/108** IP cases below ran on `pt18e`,
-`0.1.0+95fd304d750ebd2c65111fb93ab307bc2a3eb4ba`, not the final ZIPs. The two
-additional defects below were found by comparing against the pre-restore state
-and tracing a warning even though the clients agreed with each other. On `pt18f`
-the sandbox service stopped before boxed launch. Preflight reported 11 present
-and 1 missing. Desktop controls ran independently; the [remaining multiplayer
-checks](../../backlog/review/private-playtest-restore.md) include guest Continue,
-a dead guest and Steam reconnect. Neither single-host checks nor the earlier IP
-matrix establish a final-build WAN session.
+The complete 108-case IP matrix below is historical `pt18e`,
+`0.1.0+95fd304d750ebd2c65111fb93ab307bc2a3eb4ba`. On production build
+`383006c5`, 106 cases passed; two apparent failures were acceptance-fixture
+false negatives. The fixtures were corrected, and both `medical-station` and
+`electric-crystal-contact` passed against the later candidate with clean
+host/member logs. That candidate's production source matches `383006c5`; the
+intervening change was fixture-only.
+
+After Sandboxie service recovery, the final two-client Steam checks completed:
+cold friends-only join, reconnect, Steam-to-IP-to-Steam handoff, expired-lobby
+rejection and joining the replacement lobby. `/heal @a` showed player names,
+not numeric IDs. `/save`, a 30-point tile-damage change and one ordered menu
+return were followed by Continue in a new lobby; the marked items and tile state
+persisted. The Steam client remained running in Steam1 after the game test exited.
+
+The warning audit covered the test logs rather than treating every warning as a
+failure. All 68 item-custody windows in the full-run rollup resolved in the same
+world. Twelve empty carried-item captures occurred during explicit inventory
+reset, transfer or layer transitions; case readings confirmed their intended
+outcomes. The save-write-interrupted case deliberately produced two corrupt
+archive errors. Four exceptions from the earlier crystal fixture did not recur
+after its repair. The Steam pair also logged expected stale-epoch/lobby and
+fresh-test-directory recovery messages; no unresolved state divergence remained.
+
+The friend's earlier screenshot is not fully reconstructed as an identity-by-
+identity visual comparison. The repeated pile came from a transfer fixture that
+deliberately dropped and replaced starting supplies, not a normal new game. In
+the paired `pile18e` census both clients had the same sampled counts and
+positions, including nine dog food and nine lantern objects. Keep the reported
+two-light discrepancy and the trash-bag/food overlap as a visual playtest
+follow-up; this record does not claim that exact screenshot was reproduced.
+
+These checks establish a real friends-only Steam session and package startup,
+not general public-WAN reachability. No tag was moved and no public release was
+created.
 
 The following times are first to last timestamp in the respective `pt18f` client
 log, including startup and exit. W/E counts include startup. The live probes read

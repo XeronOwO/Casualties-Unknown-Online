@@ -22,7 +22,7 @@ CUO 有两种形态，装法一样：
 - **插件文件夹** —— `CasualtiesUnknownOnline.dll` 和它需要的库放在一起。
 - **[单文件包](../reference/glossary.md)** —— 只有一个 `CasualtiesUnknownOnline.dll`，那些库都装在里面；另外把原生的 `steam_api64.dll` 放在旁边，Steam 自己的封装要从磁盘加载它。
 
-ZIP 采用插件文件夹形式。包内的 `CUO-install.txt` 列出附带的可选扩展，以及停用各扩展时要移出 `BepInEx/plugins/` 的文件。
+ZIP 采用插件文件夹形式。包内分别提供英文 `CUO-install.txt` 和简体中文 `CUO-install.zh-CN.txt`，两份说明都会列出该包附带的可选扩展，以及停用各扩展时要移出 `BepInEx/plugins/` 的文件。
 
 ## 安装
 

@@ -38,6 +38,18 @@ function Get-CuoPlayerPackage([string]$Configuration, [string]$Edition, [string]
         foreach ($mod in $mods) { "  $($mod.Folder): $($mod.Assemblies -join ', ')" }
     )
     $text['CUO-install.txt'] = ($note -join "`r`n") + "`r`n"
+    $editionZh = if ($Edition -eq 'Pinyin') { '拼音版' } else { '常规版' }
+    $layoutZh = if ($Layout -eq 'Full') { '完整游戏目录包' } else { '插件更新包' }
+    $noteZh = @(
+        "未知伤亡：联机 | $editionZh | $layoutZh | $version"
+        '《Casualties Unknown》1.1.0（Steam build 27388784），Windows x64'
+        ''
+        (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'player-install.zh-CN.txt') -Raw -Encoding UTF8).TrimEnd()
+        ''
+        '本压缩包包含以下可选扩展：'
+        foreach ($mod in $mods) { "  $($mod.Folder): $($mod.Assemblies -join ', ')" }
+    )
+    $text['CUO-install.zh-CN.txt'] = ($noteZh -join "`r`n") + "`r`n"
     [pscustomobject]@{ Sources = $sources; Text = $text; Plugins = $plugins }
 }
 

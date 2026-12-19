@@ -38,6 +38,10 @@
   `-KeepDays` defaults to 30. A blocked directory needs individual review,
   not blanket removal. Retire disposable installations at the end of each
   task; keep run reports and deciding frames separate from those copies.
+- For disposable PowerShell 7 tool output, dot-source `scratch.ps1` and use
+  `Invoke-CuoScratch 'purpose' { param($dir) ... }`. It creates a unique
+  directory and cleans it on success or failure. Never use a pre-existing
+  directory as scratch. Keep any evidence that needs review outside it.
 - `tools/package-release.ps1 -BepInExDir <game-dir> -OutputDir <dir>` builds
   both game-root ZIPs. Select `-Edition Standard|Pinyin` for one version or
   `-Layout Plugins` to omit the loader and app ID. Never overwrite a tested ZIP.

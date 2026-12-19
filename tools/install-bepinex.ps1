@@ -1,18 +1,16 @@
 #Requires -Version 7.0
+
 <#
 .SYNOPSIS
     Provisions the BepInEx 5 layer a fresh Casualties Unknown 1.0 install lacks.
 
 .DESCRIPTION
-    The release ships no BepInEx: without `winhttp.dll`, `doorstop_config.ini` and
-    `BepInEx/core` the game never loads a plugin, so tools/deploy.ps1 has nowhere to
-    write. This script copies a pinned BepInEx 5.4.23.4 x64 layer into <game-dir>
+    This script copies a BepInEx 5 x64 layer into <game-dir>
     and verifies the files the preloader needs. It never touches the game's own
     files, and it is idempotent: a complete layer is reported and left alone.
 
-    Default source: -SourceDir, else the demo install's layer when present
-    (the demo install is a local copy on this machine), else the pinned release
-    URL with -Download. Nothing here downloads unless asked.
+    Supply -SourceDir or explicitly request the pinned download with -Download.
+    Only files in the newly created download directory are temporary.
 
 .PARAMETER GameDir
     The game install root (the folder holding CasualtiesUnknown.exe).
@@ -25,23 +23,30 @@
     Fetch the pinned BepInEx zip from GitHub when no local layer is found.
 
 .EXAMPLE
-    ./tools/install-bepinex.ps1 -GameDir "<game-dir>"
+    ./tools/install-bepinex.ps1 -GameDir "<game-dir>" -SourceDir "<extracted-layer>"
 
 .EXAMPLE
     ./tools/install-bepinex.ps1 -GameDir "<game-dir>" -Download
 #>
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'Install')]
 param(
-    [Parameter(Mandatory = $true)]
+    [Parameter(Mandatory = $true, ParameterSetName = 'Install', Position = 0)]
     [string]$GameDir,
 
+    [Parameter(ParameterSetName = 'Install', Position = 1)]
     [string]$SourceDir,
 
-    [switch]$Download
+    [Parameter(ParameterSetName = 'Install')]
+    [switch]$Download,
+
+    [Parameter(Mandatory = $true, ParameterSetName = 'Help')]
+    [Alias('h')][switch]$Help
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+if ($Help -or $GameDir -eq '--help') { Get-Help $PSCommandPath -Full; return }
+. (Join-Path $PSScriptRoot 'scratch.ps1')
 
 $pinnedVersion = '5.4.23.4'
 $pinnedUrl = "https://github.com/BepInEx/BepInEx/releases/download/v$pinnedVersion/BepInEx_win_x64_$pinnedVersion.zip"
@@ -84,43 +89,45 @@ if (Test-Layer $game) {
     exit 0
 }
 
-$source = $SourceDir
-
-if ([string]::IsNullOrWhiteSpace($source) -and $Download) {
-    $temp = Join-Path ([System.IO.Path]::GetTempPath()) ("bepinex-$pinnedVersion")
-    if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force }
-    New-Item -ItemType Directory -Path $temp | Out-Null
-    $zip = Join-Path $temp "BepInEx_win_x64_$pinnedVersion.zip"
-    Write-Output "Downloading BepInEx $pinnedVersion from $pinnedUrl"
-    Invoke-WebRequest -Uri $pinnedUrl -OutFile $zip -UseBasicParsing
-    $extract = Join-Path $temp 'extracted'
-    Expand-Archive -LiteralPath $zip -DestinationPath $extract -Force
-    $source = $extract
-}
-
-if ([string]::IsNullOrWhiteSpace($source) -or -not (Test-Layer $source)) {
-    Write-Error @"
+function Install-Layer([string]$Source) {
+    if ([string]::IsNullOrWhiteSpace($Source) -or -not (Test-Layer $Source)) {
+        Write-Error @"
 No BepInEx layer found to copy.
 
 Pass -SourceDir <a game install that has BepInEx, or an extracted BepInEx zip>,
 or -Download to fetch BepInEx $pinnedVersion from GitHub.
 "@
-    exit 2
+        exit 2
+    }
+
+    Write-Output "Installing the BepInEx layer from $Source"
+    foreach ($relative in @('winhttp.dll', 'doorstop_config.ini')) {
+        Copy-Item -LiteralPath (Join-Path $Source $relative) -Destination (Join-Path $game $relative) -Force
+    }
+
+    $targetBepInEx = Join-Path $game 'BepInEx'
+    New-Item -ItemType Directory -Path $targetBepInEx -Force | Out-Null
+    foreach ($folder in @('core', 'patchers', 'plugins')) {
+        $from = Join-Path $Source "BepInEx\$folder"
+        if (-not (Test-Path -LiteralPath $from)) { continue }
+        $to = Join-Path $targetBepInEx $folder
+        New-Item -ItemType Directory -Path $to -Force | Out-Null
+        Copy-Item -Path (Join-Path $from '*') -Destination $to -Recurse -Force
+    }
 }
 
-Write-Output "Installing the BepInEx layer from $source"
-foreach ($relative in @('winhttp.dll', 'doorstop_config.ini')) {
-    Copy-Item -LiteralPath (Join-Path $source $relative) -Destination (Join-Path $game $relative) -Force
-}
-
-$targetBepInEx = Join-Path $game 'BepInEx'
-New-Item -ItemType Directory -Path $targetBepInEx -Force | Out-Null
-foreach ($folder in @('core', 'patchers', 'plugins')) {
-    $from = Join-Path $source "BepInEx\$folder"
-    if (-not (Test-Path -LiteralPath $from)) { continue }
-    $to = Join-Path $targetBepInEx $folder
-    New-Item -ItemType Directory -Path $to -Force | Out-Null
-    Copy-Item -Path (Join-Path $from '*') -Destination $to -Recurse -Force
+if ([string]::IsNullOrWhiteSpace($SourceDir) -and $Download) {
+    Invoke-CuoScratch 'bepinex' {
+        param($temp)
+        $zip = Join-Path $temp "BepInEx_win_x64_$pinnedVersion.zip"
+        Write-Output "Downloading BepInEx $pinnedVersion from $pinnedUrl"
+        Invoke-WebRequest -Uri $pinnedUrl -OutFile $zip -UseBasicParsing
+        $extract = Join-Path $temp 'extracted'
+        Expand-Archive -LiteralPath $zip -DestinationPath $extract
+        Install-Layer $extract
+    }
+} else {
+    Install-Layer $SourceDir
 }
 
 foreach ($relative in $requiredFiles) {

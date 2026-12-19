@@ -1,9 +1,11 @@
 # Repository tools
 
-- Build with `dotnet build CasualtiesUnknownOnline.slnx`. Deploy from a
-  recorded revision with `deploy.ps1 -GameDir <game-dir>` and verify the
-  installed files with `verify-deploy.ps1`. The deploy script checks its target,
-  running game processes and loaded DLLs before writing.
+- Build and deploy the active working tree with `dotnet build
+  CasualtiesUnknownOnline.slnx` and `deploy.ps1 -GameDir <game-dir>`, including
+  when it has uncommitted or untracked changes. Verify the installed files with
+  `verify-deploy.ps1`. The deploy script checks its target, running game
+  processes and loaded DLLs before writing; dirty builds carry a `-dirty`
+  revision marker.
 - Use the [acceptance runbook](../docs/acceptance/workflow.md) for
   `tools/acceptance/host`, its preflight and launch commands, the suite, and the
   in-process driver and recipes. Keep game state changes within the declared

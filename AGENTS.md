@@ -35,7 +35,11 @@ Use Chinese in communication with the project owner and quote their wording
 verbatim. Keep user-owned windows, client processes and saves undisturbed.
 For cleanup, identify the exact paths and confirm they belong to this task.
 Prefer the Recycle Bin for local files. Avoid recursive deletion and complex
-deletion scripts.
+deletion scripts. Put temporary test, acceptance and redirected-output files
+in a task-owned location. Before finishing, inventory those files and remove
+only the exact task-owned artifacts that are no longer needed; never use a
+broad wildcard or delete a directory whose contents and ownership were not
+checked.
 
 ## Game verification
 

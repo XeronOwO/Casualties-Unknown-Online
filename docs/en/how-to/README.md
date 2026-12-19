@@ -16,8 +16,8 @@ traps, and how to check that it worked. Every page assumes you have read [Your f
   that reading is.
 - [Register content](register-content.md) — an item, a recipe, a tile: content the world treats as its
   own.
-- [Save mod data across sessions](save-mod-data-across-sessions.md) — a mod's own small table, written
-  by the host and read back on the next run.
+- [Save mod data across sessions](save-mod-data-across-sessions.md) — persist Mod-owned values across
+  runs or with one world.
 - [Decide which side judges an action](decide-which-side-judges-an-action.md) — whose client decides,
   and what the host keeps.
 - [Write a console command](write-console-commands.md) — the definition a player can find, complete and

@@ -84,7 +84,7 @@ its first use in a page. The exact Chinese rendering of each term is registered 
 - **Native** — the game's own code and behaviour.
 - **World archive** — CUO's save layout: one folder per world, with cuts and backups.
 - **Lease** — the record naming which process is writing a world folder.
-- **Mod state** — the small key/value table a mod keeps in the host's save, so its data survives a restart.
+- **Mod state** — the host-owned per-Mod key/value table in the config folder, shared across worlds and saved across restarts; world-specific values use `IModWorldState` instead.
 - **Content id** — the canonical `namespace:path` address of one registered content definition.
 - **Namespace** — the mod-declared first half of a content id; it is what keeps two mods' ids apart.
 - **Content kind** — the kind a definition is registered under, such as `item`, `recipe` or `tile`.

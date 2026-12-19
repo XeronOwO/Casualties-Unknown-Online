@@ -6,7 +6,7 @@
 
 **After this page** your mod keeps its own small amount of data — settings, unlocks, counters — in the
 host's CUO config file (`BepInEx/config/`), shared across worlds, and reads it back on the next run.
-Read
+It also explains how to save values with one world. Read
 [Declare permissions and host commands](declare-permissions-and-commands.md) first: the write needs a
 flag from it.
 
@@ -18,9 +18,8 @@ so you hand it a value and it stores that value's encoding. What your fields mea
 how they migrate are still yours.
 
 This table is shared across worlds; it does not follow one world, item or entity into a save. Use it for
-mod-owned settings, unlocks and counters, not as a duplicate of facts CUO already owns. CUO does not yet
-provide persistent Mod-owned world/entity state; see the [capability map](../reference/mod-api-capabilities.md)
-for the current boundary.
+mod-owned settings, unlocks and counters, not as a duplicate of facts CUO already owns. To keep a value
+with one world, use the separate `context.WorldState` surface below.
 
 ```csharp
 if (context.State.CanWrite)
@@ -74,11 +73,53 @@ A key is at most 128 characters, a mod holds at most 1024 keys, and a value's en
 64 KiB — plus the data model's own budgets (nesting, entries per list or map, text size). A call
 that breaks a limit returns `false` and logs the path inside the model; nothing is silently truncated.
 
+## Keep data with one world
+
+`context.WorldState` is experimental and belongs to the active CUO world. `TryGet` and every write
+require the host, an active world and `ModPermission.WriteGameState`; guests cannot read the host's
+values. The Mod's schema version applies to its world and item values, and the Mod owns any migration.
+
+```csharp
+if (context.WorldState.CanWrite)
+{
+    context.WorldState.TrySetSchemaVersion(1);
+    context.WorldState.TrySet("ritual", ModValue.Text("complete"));
+    context.WorldState.TryGet("ritual", out var ritual);
+}
+
+if (context.WorldState.CanWrite
+    && context.GameState.CanRead
+    && context.GameState.TryGetPlayer(playerSteamId, out var player)
+    && player.Inventory is { } inventory)
+{
+    foreach (var entry in inventory.Items)
+    {
+        if (entry.InstanceId != 0
+            && context.GameState.TryGetItem(entry.InstanceId, out var item))
+        {
+            context.WorldState.Items.TrySet(item.InstanceId, "quality", ModValue.Integer(3));
+        }
+    }
+}
+```
+
+To obtain an item id from the game-state projection, declare `ReadGameState` and use
+[`IModGameState.TryGetItem`](read-game-state.md). `IModWorldItemData` accepts only CUO's existing
+`IModItemState.InstanceId`; it does not give arbitrary
+world entities a persistent identity. Unknown or terminal items cannot be read or written. The next
+successful archive cut captures world and item values together. A write is not immediately durable,
+and an item omitted from that successful cut does not retain its attached values. Restore isolates bad
+rows from the kernel checkpoint and other Mods' rows. The framework does not automatically synchronize
+these values to guests; use typed network messages or host commands for live sharing.
+
+World-level and item-level values share the 1024-value-per-Mod limit. `WorldState.Keys` and `Count`
+report world-level values only. Key and encoded-value limits still apply.
+
 ## Traps
 
 - **Read the return value.** A refused write is otherwise invisible: `TrySet` answers `bool`.
-- **Do not persist what you can rebuild.** This surface is for data the mod owns; world state belongs
-  to the kernel, and a mod that mirrors it will disagree with the world sooner or later.
+- **Choose the store by ownership.** `State` follows your Mod across worlds; `WorldState` belongs to
+  the active world. Do not copy facts CUO already owns into either table.
 - **Keep the schema version out of your value.** `TrySetSchemaVersion` is stored as metadata the
   framework carries for you; your own migration code reads `SchemaVersion` back on the next run.
 - **A guest that writes a local file is wrong by construction.** The host's copy is the table; a guest
@@ -89,7 +130,8 @@ that breaks a limit returns `false` and logs the path inside the model; nothing 
 On the host, write a key and set a schema version, quit the game completely, start it again and read
 the key back: the value and the version are the ones you wrote. Replace the contents of the file with
 garbage and start again — the log carries a warning and the table starts empty, and the game still
-starts. On a guest, `CanWrite` is false and `TrySet` returns false with a log.
+starts. For `WorldState`, set a value, save the world, continue it and read the value from the restored
+world. On a guest, `CanWrite` is false and a write returns false with a log.
 
 ## Related reading
 
@@ -98,7 +140,7 @@ starts. On a guest, `CanWrite` is false and `TrySet` returns false with a log.
 - [Declare permissions and host commands](declare-permissions-and-commands.md) — `WriteGameState` and host commands
 - [Your first mod](../start/your-first-mod.md) — the lifecycle the reads and writes live in
 - [How a world is saved](../internals/save-archive.md) — the archive this table is stored in
-- [Glossary](../reference/glossary.md) — host, session, world
+- [Read game state](read-game-state.md) — find an existing item instance id
 
 ---
 

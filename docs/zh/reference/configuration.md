@@ -11,7 +11,7 @@
 | 什么 | 在哪 |
 |---|---|
 | 设置文件 | `BepInEx/config/CasualtiesUnknownOnline.cfg` —— BepInEx 按插件 GUID 命名，也就是 `CasualtiesUnknownOnline` |
-| 主机持久化的模组状态 | `BepInEx/config/CasualtiesUnknownOnline.mod-state.bin` |
+| 跨世界模组状态（`IModState`） | `BepInEx/config/CasualtiesUnknownOnline.mod-state.bin` |
 | 主机的封禁名单 | `BepInEx/config/CasualtiesUnknownOnline.host-bans.bin` |
 | [配置档案](glossary.md) | `BepInEx/config/CasualtiesUnknownOnline.Profiles/<name>.profile` |
 

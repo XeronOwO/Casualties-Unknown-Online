@@ -4,13 +4,13 @@
 
 ---
 
-**读完这一页**，你的模组能把自己那点数据 —— 设置、解锁、计数 —— 存进主机那份 CUO 配置文件（`BepInEx/config/`），跨世界共享，并在下一次开局读回来。先读[声明权限与主机命令](declare-permissions-and-commands.md)：写入需要其中那个标志。
+**读完这一页**，你的模组能把自己那点数据 —— 设置、解锁、计数 —— 存进主机那份 CUO 配置文件（`BepInEx/config/`），跨世界共享，并在下一次开局读回来；也会了解如何把数据保存到某个世界。先读[声明权限与主机命令](declare-permissions-and-commands.md)：写入需要其中那个标志。
 
 ## 一张表，一个主人
 
 `context.State` 的作用域就是你的模组 id：你只读写自己那一条，别人的碰不到。值是 `ModValue` —— 框架自己的类型化数据模型（见[模组 API 参考](../reference/mod-api.md)）—— 你交给它一个值，它存下这个值的编码。字段是什么意思、怎么定版本、怎么迁移，仍然归你。
 
-这张表跨世界共用，不会跟着某一个世界、物品或实体进入存档。它适合保存模组自己的设置、解锁和计数，不适合复制 CUO 已经拥有的事实。CUO 目前还没有模组自有的世界/实体持久状态接口；当前边界见[能力图](../reference/mod-api-capabilities.md)。
+这张表跨世界共用，不会跟着某一个世界、物品或实体进入存档。它适合保存模组自己的设置、解锁和计数，不适合复制 CUO 已经拥有的事实。只属于某个世界的数据使用下面单独介绍的 `context.WorldState`。
 
 ```csharp
 if (context.State.CanWrite)
@@ -49,16 +49,48 @@ if (context.State.TryGet("loadout", out var loadout))
 
 键最长 128 个字符，一个模组最多 1024 个键，单个值的编码最大 64 KiB —— 另加数据模型自己的结构上限（嵌套层数、列表／映射的条目数、文本大小）。越过上限的调用返回 `false`，日志会点出模型内部的路径；不会静默截断。
 
+## 让数据跟随某个世界
+
+`context.WorldState` 目前为实验性接口，作用域是当前 CUO 世界。`TryGet` 和所有写入都要求主机、活动的世界和 `ModPermission.WriteGameState`；客机不能读取主机的数据。模组的结构版本同时适用于世界级和物品级数据，迁移仍由模组负责。
+
+```csharp
+if (context.WorldState.CanWrite)
+{
+    context.WorldState.TrySetSchemaVersion(1);
+    context.WorldState.TrySet("ritual", ModValue.Text("complete"));
+    context.WorldState.TryGet("ritual", out var ritual);
+}
+
+if (context.WorldState.CanWrite
+    && context.GameState.CanRead
+    && context.GameState.TryGetPlayer(playerSteamId, out var player)
+    && player.Inventory is { } inventory)
+{
+    foreach (var entry in inventory.Items)
+    {
+        if (entry.InstanceId != 0
+            && context.GameState.TryGetItem(entry.InstanceId, out var item))
+        {
+            context.WorldState.Items.TrySet(item.InstanceId, "quality", ModValue.Integer(3));
+        }
+    }
+}
+```
+
+要从游戏状态投影获取物品 id，请声明 `ReadGameState` 权限并使用 [`IModGameState.TryGetItem`](read-game-state.md)。`IModWorldItemData` 只接受 CUO 已有的 `IModItemState.InstanceId`，不会为任意世界实体创建持久身份。未知物品或终端状态物品不能读写。世界级和物品级数据会一起进入下一次成功的归档切片；写入调用不会立即落盘。某件物品未被纳入该次成功切片时，它附着的数据也不会保留。恢复时，损坏的模组记录会与内核检查点及其他模组记录隔离。框架不会自动向客机同步这些值；实时共享仍须使用类型化网络消息或主机命令。
+
+世界级与物品级数据共用每模组 1024 个值的上限。`WorldState.Keys` 和 `Count` 只统计世界级值；键和编码大小也仍受原有上限约束。
+
 ## 常见坑
 
 - **要看返回值。** 被拒绝的写入否则完全不可见：`TrySet` 返回的是 `bool`。
-- **能重建的东西不要存。** 这一层是给模组自己的数据用的；世界状态归内核，拿这里当镜像迟早会和世界对不上。
+- **按数据归属选存储。** `State` 跨世界跟随模组，`WorldState` 属于当前世界。不要把 CUO 已经拥有的事实复制到任一数据表。
 - **结构版本别塞进值里。** `TrySetSchemaVersion` 记的是框架替你携带的元数据；下一次开局，你自己的迁移代码把 `SchemaVersion` 读回来。
 - **客机自己去写本地文件，从构造上就是错的。** 表在主机那份副本上；客机要配合它，而不是再长出一张。
 
 ## 验证它真的成了
 
-在主机上写一个键并设一个结构版本，完全退出游戏，再启动并把这个键读回来：值和版本都还是你写下的。把文件内容换成乱码再启动 —— 日志里有一行警告，表从空开始，游戏照常启动。在客机上，`CanWrite` 是 false，`TrySet` 返回 false 并写日志。
+在主机上写一个键并设一个结构版本，完全退出游戏，再启动并把这个键读回来：值和版本都还是你写下的。把配置文件内容换成乱码再启动 —— 日志里有一行警告，配置表从空开始，游戏照常启动。验证 `WorldState` 时，写入一个值、保存世界，再继续该世界并读取恢复后的值。在客机上，`CanWrite` 是 false，写入返回 false 并写日志。
 
 ## 相关阅读
 
@@ -67,7 +99,7 @@ if (context.State.TryGet("loadout", out var loadout))
 - [声明权限与主机命令](declare-permissions-and-commands.md) —— `WriteGameState` 与主机命令
 - [你的第一个模组](../start/your-first-mod.md) —— 读写所处的生命周期
 - [世界怎么存档](../internals/save-archive.md) —— 这张表所存进的那套归档
-- [术语表](../reference/glossary.md) —— 主机、会话、世界
+- [读取游戏状态](read-game-state.md) —— 查找已有的物品实例 id
 
 ---
 

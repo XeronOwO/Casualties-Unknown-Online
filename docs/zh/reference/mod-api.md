@@ -47,7 +47,7 @@ public sealed class MyMod : ICuoMod   // ICuoService lifecycle + Bind
 | `RegisterCommand` | 主机命令注册（`IModCommands`） |
 | `RegisterLocalCommand` | 允许通过 `IModConsoleCommands` 在本机注册斜杠命令，`ClientOnly` 和 `Cosmetic` 模组也可声明。使用 `HostRelayed` 时，主机也要注册同一条命令。 |
 | `ExecuteHostAction` | 另外还管住 `ModCommand.IsHostAction` |
-| `WriteGameState` | 主机持久化的模组状态写入（`IModState`） |
+| `WriteGameState` | 主机持久化写入 `IModState`，以及当前世界的实验性 `IModWorldState`／物品数据 |
 | `RegisterContent` | 模组内容注册（`IModContent`） |
 | `ReadGameState` | 只读的游戏状态投影（`IModGameState`） |
 | `SpawnEntity` | 世界实体生成（`IModEntitySpawn`）、世界物品生成（`IModItemSpawn`），以及地块／方块、结构与液体的放置接口面（`IModTilePlacement`、`IModStructurePlacement`、`IModLiquidPlacement`） |
@@ -70,6 +70,7 @@ public sealed class MyMod : ICuoMod   // ICuoService lifecycle + Bind
 | `ConsoleCommands` | 用 `ConsoleCommandDefinition` 声明[斜杠命令](../how-to/write-console-commands.md)的名称、别名、语法、补全、权限和作用域。`Local` 在本机执行，`HostRelayed` 由主机上的同一模组执行，结果只回复发起人。`ICommandInvocation.LocalSteamId` 是执行端的玩家 ID，`RequesterSteamId` 是发起人的 ID。`ResolvePlayers(selector)` 需要 `ReadGameState` 权限，以发起人为基准返回选中的玩家 ID。 |
 | `Localisation` | `RegisterCatalog(language, json)` 注册扁平语言表，键须在本模组命名空间下，框架内置文本保持不变。`Format(key, args)` 按本机语言生成界面文字，缺少翻译时依次回退到英文和键名。 |
 | `State` | 主机持久化的模组状态。 |
+| `WorldState` | 随当前 CUO 世界保存的实验性模组值；物品值使用 CUO 已有的物品 id。 |
 | `Data` | 运行时按作用域声明的模组数据。 |
 | `StatusRuntime` | 运行时的逐玩家／逐肢体模组状态值。 |
 | `MoodleRuntime` | 本地逐状态的心情图标（moodle）表现解析器。 |

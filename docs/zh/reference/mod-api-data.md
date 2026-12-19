@@ -19,10 +19,35 @@ context.State.TrySetSchemaVersion(2);
 - **作用域**：`IModState` 按模组 id 划分 —— 一个模组只能读写自己那一条。值是 `ModValue`（见[值](mod-api-network.md#值)），框架因此能编码它、给它设结构上限、把它写进日志，而字段含义仍然归模组：格式、结构与迁移都是模组自己的事。
 - **存档权只属主机**：`TrySet`／`TrySetSchemaVersion`／`TryRemove`／`TryClear` 需要主机角色**并且**有 `ModPermission.WriteGameState`。客机那份 `CanWrite` 是 false，也读不到主机的表；需要主机状态的同步类模组要通过 `IModNetwork`／`IModCommands` 协调。
 - **持久化**：主机在 `BepInEx/config/CasualtiesUnknownOnline.mod-state.bin` 写一个带版本的 protobuf 文件（临时文件加替换，原子写）。每次写入落盘整张表；内存中的表是进程级的，在发现／`Bind` 之前加载一次。每条记录存的是该值的规范编码。文件不存在视为空表；文件损坏或版本不认识则带一行警告退化成空表；单条值读不回来时，按名字带着原因丢掉它；文件版本 1 存的是模组自己选的字节，整份拒绝而不是重新解释。绝不启动崩溃，也绝不猜着迁移。
-- **世界边界**：这是一张跨世界共用的模组级表，不是附着在世界、物品或实体上的状态。CUO 目前还没有模组自有的世界/实体持久状态接口；见[能力图](mod-api-capabilities.md)。不要用这张全局表复制 CUO 已经拥有的事实。
+- **世界边界**：这张表跨世界共用。要保存只属于当前 CUO 世界的数据，请用 `context.WorldState`；不要用任一存储复制 CUO 已经拥有的事实。
 - **元数据**：文件里带模组 id、模组版本（最后写入方）与模组自己声明的[结构版本](glossary.md)。`SchemaVersion` 默认 1；框架原样存下、不替你迁移。
 - **模组缺失时的策略**：当前未加载的模组，它那条记录原样保留，模组回来时数据还在。
 - **安全栏**：键 ≤128 字符、每个模组 ≤1024 个键、单值的编码 ≤64 KiB，另加数据模型自己的结构上限。越界是拒绝加一行日志，日志会点出模型内部的路径，绝不静默截断。
+
+## 随世界保存的模组数据
+
+`context.WorldState` 把模组数据保存在当前 CUO 世界中，而不是跨世界共用的配置表。该接口目前为实验性。`TryGet`、`TrySet`、`TryRemove`、`TryClear` 和结构版本写入都要求主机、活动的 CUO 世界及 `ModPermission.WriteGameState`；`CanWrite` 会报告当前是否满足这些条件。客机不会收到主机那份表。只有下一次成功完成世界归档切片时，数据才会进入存档；写入调用不会立即落盘，也不会自动发给客机。
+
+```csharp
+if (context.WorldState.CanWrite)
+{
+    context.WorldState.TrySetSchemaVersion(1);
+    context.WorldState.TrySet("ritual", ModValue.Text("complete"));
+    context.WorldState.TryGet("ritual", out var ritual);
+}
+
+// 若要从 GameState 查询该物品 id，请声明 ReadGameState 权限。
+if (context.WorldState.CanWrite
+    && context.GameState.CanRead
+    && context.GameState.TryGetItem(itemInstanceId, out var item))
+{
+    context.WorldState.Items.TrySet(item.InstanceId, "quality", ModValue.Integer(3));
+}
+```
+
+要让设置和进度跨世界跟随模组，使用 `IModState`；只属于当前世界的数据使用 `IModWorldState`。`WorldState.Items` 通过 CUO 已有的物品实例 id（`IModItemState.InstanceId`）附着数据，不支持任意原生对象或世界实体。若要通过[游戏状态投影的 `IModGameState.TryGetItem`](../how-to/read-game-state.md) 查询物品 id，还须声明 `ReadGameState`；物品数据操作需要主机权限。未知物品或已进入终端状态的物品不会提供数据。成功切片时未纳入归档的物品，其附加数据也不会保留。此接口不会创建通用实体身份或组件生命周期。
+
+世界级与物品级数据共用每模组 1024 个值的上限，此外还受现有键和 `ModValue` 编码上限约束。`Keys` 与 `Count` 只统计世界级值。结构版本和迁移由模组负责；CUO 会保存版本号，但不会替模组迁移数据。联机实时共享仍须明确使用现有类型化网络消息或主机命令。
 
 ## 运行时模组数据
 

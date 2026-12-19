@@ -74,7 +74,7 @@ and their live enforcement points:
 | `RegisterCommand` | host command registration (`IModCommands`) |
 | `RegisterLocalCommand` | registers a slash command on this machine (`IModConsoleCommands`); `ClientOnly` and `Cosmetic` mods may register one too. `HostRelayed` requires a matching registration on the host. |
 | `ExecuteHostAction` | additionally gates `ModCommand.IsHostAction` |
-| `WriteGameState` | host-persistent mod-state writes (`IModState`) |
+| `WriteGameState` | host-persistent writes to `IModState` and the active world's experimental `IModWorldState` / item data |
 | `RegisterContent` | mod content registration (`IModContent`) |
 | `ReadGameState` | the read-only game-state projection (`IModGameState`) |
 | `SpawnEntity` | world entity spawn (`IModEntitySpawn`), world item spawn (`IModItemSpawn`), and the tile/block, structure and liquid placement surfaces (`IModTilePlacement`, `IModStructurePlacement`, `IModLiquidPlacement`) |
@@ -107,6 +107,7 @@ thread, every stage exception-isolated. `IModContext` is what `Bind` receives:
 | `ConsoleCommands` | [Slash commands](../how-to/write-console-commands.md) use `ConsoleCommandDefinition` for names, aliases, syntax, completion, permission and scope. `Local` runs here. `HostRelayed` runs on the host's copy of the same mod and returns a directed reply. `ICommandInvocation.LocalSteamId` identifies the executing peer and `RequesterSteamId` the caller. `ResolvePlayers(selector)` requires `ReadGameState` and returns player IDs relative to the caller. |
 | `Localisation` | `RegisterCatalog(language, json)` accepts flat tables under the mod's namespace and preserves built-in entries. `Format(key, args)` renders local UI text in the reader's language, falling back to English and then the key. |
 | `State` | host-persistent per-mod state. |
+| `WorldState` | experimental per-Mod values saved with the active CUO world; item values use existing CUO item ids. |
 | `Data` | runtime scope-declared per-mod data. |
 | `StatusRuntime` | runtime per-player/per-limb mod status values. |
 | `MoodleRuntime` | local per-status moodle-presentation resolvers. |

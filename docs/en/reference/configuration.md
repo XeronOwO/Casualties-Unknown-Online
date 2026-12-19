@@ -14,7 +14,7 @@ in [Logs](logs.md).
 | What | Where |
 |---|---|
 | The settings file | `BepInEx/config/CasualtiesUnknownOnline.cfg` — BepInEx names it after the plugin GUID, `CasualtiesUnknownOnline` |
-| Host-persistent mod state | `BepInEx/config/CasualtiesUnknownOnline.mod-state.bin` |
+| Cross-world Mod state (`IModState`) | `BepInEx/config/CasualtiesUnknownOnline.mod-state.bin` |
 | The host's ban list | `BepInEx/config/CasualtiesUnknownOnline.host-bans.bin` |
 | [Configuration profiles](glossary.md) | `BepInEx/config/CasualtiesUnknownOnline.Profiles/<name>.profile` |
 

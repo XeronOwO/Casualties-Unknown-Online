@@ -25,8 +25,9 @@ would only create two sources of truth. A world is one folder under the game's p
 ## What one cut contains
 
 `live.cuoz` carries a `manifest.json` and one file per domain — `run.json`, `players.json`, `items.json`,
-`world-entities.json`, `enemies.json`, `fluids.json`, `world-blocks.json`, `world-transients.json` —
-plus `characters/<playerKey>.json` per player. Steam keys use `steam-<steamId64>` and IP-direct keys use
+`world-entities.json`, `enemies.json`, `fluids.json`, `world-blocks.json`, `world-transients.json`,
+`mod-state/entries.json` for host-owned Mod values — plus `characters/<playerKey>.json` per player.
+Steam keys use `steam-<steamId64>` and IP-direct keys use
 `name-<display name>`. Each character file can also carry a digest of the client's persistent identity.
 If you change transports using the same client configuration, a unique identity match restores your
 character even when your display name changes. Older records without the digest can still match by
@@ -40,9 +41,11 @@ the body, an item the kernel holds on that body is added (with no slot when the 
 so the restored body's own rules place it), and the cut names what it corrected.
 
 The DTOs are the same shapes a late-joining guest receives, so a restored host holds exactly what a
-join would have given it. A new domain adds a file inside the archive; it never rewrites an existing
-one. And every payload file is a JSON array of entries — the decoder is handed one entry at a time,
-which is the seam the per-entry salvage below runs on.
+join would have given it. Mod values share the same cut as the world and are not sent to guests by
+this archive path. Rows for an unloaded Mod remain available for a later Continue; a malformed Mod
+row is skipped independently. A new domain adds a file inside the archive; it never rewrites an
+existing one. And every payload file is a JSON array of entries — the decoder is handed one entry at a
+time, which is the seam the per-entry salvage below runs on.
 
 ## When a cut may be taken
 

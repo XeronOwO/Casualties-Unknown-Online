@@ -17,11 +17,11 @@ CUO 保有自己的[世界归档](../reference/glossary.md)，从不读写游戏
 
 ## 一次切片里有什么
 
-`live.cuoz` 内有一份 `manifest.json`，每个领域各有一个文件，包括 `run.json`、`players.json`、`items.json`、`world-entities.json`、`enemies.json`、`fluids.json`、`world-blocks.json`、`world-transients.json`。每位玩家还有自己的 `characters/<playerKey>.json`。
+`live.cuoz` 内有一份 `manifest.json`，每个领域各有一个文件，包括 `run.json`、`players.json`、`items.json`、`world-entities.json`、`enemies.json`、`fluids.json`、`world-blocks.json`、`world-transients.json`，以及保存主机持有模组值的 `mod-state/entries.json`。每位玩家还有自己的 `characters/<playerKey>.json`。
 
 Steam 玩家键使用 `steam-<steamId64>`，直连玩家键使用 `name-<显示名>`。角色文件还可以保存客户端持久身份的摘要。保留同一份客户端配置切换传输方式时，只要身份唯一匹配，显示名变了也能恢复原角色。旧档缺少身份摘要时，如果显示名能唯一匹配，仍可恢复角色。
 
-这些 DTO 与中途加入的客机收到的形状一致，所以恢复出来的主机手里握的，正好是当初加入会得到的那些。新领域往归档里加一个文件，绝不改写已有的那个。每个载荷文件的根都是一个 JSON 数组 —— 解码器一次只拿一条，这也正是下面“逐条打捞”所依赖的接缝。
+这些 DTO 与中途加入的客机收到的形状一致，所以恢复出来的主机手里握的，正好是当初加入会得到的那些。模组值与世界在同一次切片中保存，但不会通过这条归档路径发给客机。暂时未加载的模组记录会留给之后继续存档使用；损坏的模组记录会逐条跳过。新领域往归档里加一个文件，绝不改写已有的那个。每个载荷文件的根都是一个 JSON 数组 —— 解码器一次只拿一条，这也正是下面“逐条打捞”所依赖的接缝。
 
 一次切片对每个物品 id 只写一个位置。内核的物品行说明谁持有它、装在什么里面；角色文件说明它占身体的哪个槽位 —— 而成员的角色文件是它最近一次 1 Hz 上报，拾取或丢弃并不会立刻刷新它。落在这一窗口里的切片会在写入前用内核把角色文件对齐：内核放到别处的物品从身体上移除，内核记在该身体上的物品补进来（内核没写槽位就不写槽位，恢复时交给身体自己的规则放置），并把纠正了什么写进报告。
 

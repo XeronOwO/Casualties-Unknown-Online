@@ -31,9 +31,8 @@ context.State.TrySetSchemaVersion(2);
   cannot read back is dropped by name with its reason, and the file's version 1 — which held whatever
   bytes the mod chose — is refused whole rather than reinterpreted. Never a startup crash, never a
   guessed migration.
-- **World boundary**: this is one per-mod table shared across worlds, not state attached to a world,
-  item or entity. CUO does not yet expose persistent Mod-owned world/entity state; see the [capability
-  map](mod-api-capabilities.md). Do not use the global table to mirror facts CUO already owns.
+- **World boundary**: this table is shared across worlds. Use `context.WorldState` for values owned by
+  the active CUO world; do not use either store to mirror facts CUO already owns.
 - **Metadata**: the file carries the mod id, the mod version (last writer) and the mod-declared schema
   version. `SchemaVersion` defaults to 1; the framework stores it verbatim and does not migrate.
 - **Missing-mod policy**: an entry for a mod that is not currently loaded is preserved untouched, so
@@ -41,6 +40,45 @@ context.State.TrySetSchemaVersion(2);
 - **Safety rails**: key ≤128 characters, ≤1024 keys per mod, a value's encoding ≤64 KiB plus the model's
   own structural budgets. Errors are refused with a log naming the path inside the model, never silently
   truncated.
+
+## World-scoped Mod data
+
+`context.WorldState` stores a Mod's values with the active CUO world instead of in the cross-world
+configuration table. It is experimental. `TryGet`, `TrySet`, `TryRemove`, `TryClear` and schema writes
+require the host role, an active CUO world and `ModPermission.WriteGameState`; `CanWrite` reports that
+condition. A guest does not receive the host's table. Values are captured by the next successful world
+archive cut, not written to disk immediately, and are not automatically sent to guests.
+
+```csharp
+if (context.WorldState.CanWrite)
+{
+    context.WorldState.TrySetSchemaVersion(1);
+    context.WorldState.TrySet("ritual", ModValue.Text("complete"));
+    context.WorldState.TryGet("ritual", out var ritual);
+}
+
+// Declare ReadGameState if this id is resolved through GameState.
+if (context.WorldState.CanWrite
+    && context.GameState.CanRead
+    && context.GameState.TryGetItem(itemInstanceId, out var item))
+{
+    context.WorldState.Items.TrySet(item.InstanceId, "quality", ModValue.Integer(3));
+}
+```
+
+Use `IModState` for settings and progress that should follow the Mod across worlds; use
+`IModWorldState` for values that belong only to the selected world. `WorldState.Items` attaches values
+to an existing CUO item instance id (`IModItemState.InstanceId`), not to an arbitrary native object or
+world entity. To resolve the id through [`IModGameState.TryGetItem`](../how-to/read-game-state.md), also
+declare `ReadGameState`; item-data operations require the host permission and reject unknown or
+terminal items.
+Entries for items omitted from a successful archive cut are not retained. CUO does not create a
+general entity identity or component lifecycle through this API.
+
+The world and item values share a limit of 1024 values per Mod, in addition to the existing key and
+`ModValue` encoding limits. `Keys` and `Count` enumerate world-level values only. The Mod owns the
+schema and migration; CUO stores the schema version but does not migrate values. For live multiplayer
+sharing, use the existing typed network or host-command surfaces explicitly.
 
 ## Runtime mod data
 

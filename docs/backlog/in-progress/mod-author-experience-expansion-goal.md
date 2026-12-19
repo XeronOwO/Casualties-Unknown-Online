@@ -4,7 +4,7 @@
 - Priority: High
 - Category: Mod platform / player-facing UI / documentation
 - Source: Owner request (2026-12-18)
-- Related: `../review/online-ui-ergonomics.md`, `../review/mod-api-foundation.md`, `../done/bilingual-mod-author-documentation.md`
+- Related: `../review/online-ui-ergonomics.md`, `../done/mod-api-foundation.md`, `../done/bilingual-mod-author-documentation.md`
 
 ## Goal
 
@@ -13,7 +13,7 @@ Make CUO easier to understand and build on: the Online UI should behave like a p
 ## Work items
 
 - [Online UI ergonomics](../review/online-ui-ergonomics.md): replace confusing control behavior with a consistent interaction model and review the whole surface.
-- [Mod API foundation](../review/mod-api-foundation.md): map the capabilities extensions need to the current contracts, then implement the missing framework-level contracts without implementing another Mod.
+- [Mod API foundation](../done/mod-api-foundation.md): map the capabilities extensions need to the current contracts, then implement the missing framework-level contracts without implementing another Mod.
 - [Bilingual Mod author documentation](../done/bilingual-mod-author-documentation.md): audit every Mod author entry path, pair the required pages and keep the two versions accurate as the API changes.
 
 ## Boundaries

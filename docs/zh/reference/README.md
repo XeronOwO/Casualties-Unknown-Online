@@ -8,6 +8,7 @@
 
 - [术语表](glossary.md) —— 这套文档用到的每个词，用日常语言解释。
 - [模组接口契约](mod-api.md) —— 模组能声明什么、CUO 强制什么，以及每个接口面承诺到什么程度。
+- [模组 API 能力图](mod-api-capabilities.md) —— 扩展任务、当前接口边界和已确认的缺口。
 - [模组通信与会话兼容性](mod-api-network.md)
 - [模组命令、界面与游戏状态](mod-api-services.md)
 - [模组内容注册](mod-api-content.md)

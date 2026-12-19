@@ -9,6 +9,7 @@ states the contract and links to [Internals](../internals/README.md) for the rea
 
 - [Glossary](glossary.md) — every word this documentation uses, in everyday language.
 - [The mod API contract](mod-api.md) — what a mod declares, what CUO enforces, and what each surface promises.
+- [Mod API capability map](mod-api-capabilities.md) — supported extension tasks, current boundaries and confirmed gaps.
 - [Mod networking and session compatibility](mod-api-network.md)
 - [Mod commands, UI and game-state services](mod-api-services.md)
 - [Mod content registration](mod-api-content.md)

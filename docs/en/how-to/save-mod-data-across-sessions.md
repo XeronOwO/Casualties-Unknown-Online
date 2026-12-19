@@ -17,6 +17,11 @@ a `ModValue` — the framework's typed data model (see [the mod API reference](.
 so you hand it a value and it stores that value's encoding. What your fields mean, how they version and
 how they migrate are still yours.
 
+This table is shared across worlds; it does not follow one world, item or entity into a save. Use it for
+mod-owned settings, unlocks and counters, not as a duplicate of facts CUO already owns. CUO does not yet
+provide persistent Mod-owned world/entity state; see the [capability map](../reference/mod-api-capabilities.md)
+for the current boundary.
+
 ```csharp
 if (context.State.CanWrite)
 {

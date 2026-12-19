@@ -89,6 +89,8 @@ public sealed class MyMod : ICuoMod   // ICuoService lifecycle + Bind
 
 ## 按用途查阅接口
 
+要对照查看当前可做的扩展任务和仍存在的缺口，请读[模组 API 能力图](mod-api-capabilities.md)。
+
 - [模组通信与会话兼容性](mod-api-network.md)
 - [模组命令、界面与游戏状态](mod-api-services.md)
 - [模组内容注册](mod-api-content.md)

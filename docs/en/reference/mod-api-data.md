@@ -31,6 +31,9 @@ context.State.TrySetSchemaVersion(2);
   cannot read back is dropped by name with its reason, and the file's version 1 — which held whatever
   bytes the mod chose — is refused whole rather than reinterpreted. Never a startup crash, never a
   guessed migration.
+- **World boundary**: this is one per-mod table shared across worlds, not state attached to a world,
+  item or entity. CUO does not yet expose persistent Mod-owned world/entity state; see the [capability
+  map](mod-api-capabilities.md). Do not use the global table to mirror facts CUO already owns.
 - **Metadata**: the file carries the mod id, the mod version (last writer) and the mod-declared schema
   version. `SchemaVersion` defaults to 1; the framework stores it verbatim and does not migrate.
 - **Missing-mod policy**: an entry for a mod that is not currently loaded is preserved untouched, so

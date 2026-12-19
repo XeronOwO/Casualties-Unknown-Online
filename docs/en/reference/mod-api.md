@@ -126,6 +126,8 @@ thread, every stage exception-isolated. `IModContext` is what `Bind` receives:
 
 ## Find an API contract
 
+For a side-by-side inventory of supported work and open gaps, see the [Mod API capability map](mod-api-capabilities.md).
+
 - [Mod networking and session compatibility](mod-api-network.md)
 - [Mod commands, UI and game-state services](mod-api-services.md)
 - [Mod content registration](mod-api-content.md)

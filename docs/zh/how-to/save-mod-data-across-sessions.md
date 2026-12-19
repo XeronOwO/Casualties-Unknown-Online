@@ -10,6 +10,8 @@
 
 `context.State` 的作用域就是你的模组 id：你只读写自己那一条，别人的碰不到。值是 `ModValue` —— 框架自己的类型化数据模型（见[模组 API 参考](../reference/mod-api.md)）—— 你交给它一个值，它存下这个值的编码。字段是什么意思、怎么定版本、怎么迁移，仍然归你。
 
+这张表跨世界共用，不会跟着某一个世界、物品或实体进入存档。它适合保存模组自己的设置、解锁和计数，不适合复制 CUO 已经拥有的事实。CUO 目前还没有模组自有的世界/实体持久状态接口；当前边界见[能力图](../reference/mod-api-capabilities.md)。
+
 ```csharp
 if (context.State.CanWrite)
 {

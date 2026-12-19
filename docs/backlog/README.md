@@ -11,15 +11,11 @@ todo/  →  in-progress/  →  review/  →  done/
 ```
 
 - **One ticket = one file.**
-- Each index row links a ticket, repeats its priority and names the work in one clause.
-- Use the first token of `- Priority:` and omit it for tickets without that field.
-  `BacklogIntegrityGateTests` checks row length, priority, coverage and placement.
+- Each index row links a ticket, repeats its priority and names the work in one clause; use the first token of `- Priority:` (omit it when absent). `BacklogIntegrityGateTests` checks row length, priority, coverage and placement.
 - Status is the parent folder, not a field in the file (the file repeats it for readability).
-- Keep decisions, dates, expected results, evidence and open work in the ticket. Finish any run sheet before marking it done.
-- Choose verification by scope using the [working agreement](../../AGENTS.md).
-  Use [live acceptance](../acceptance/AGENTS.md) for game outcomes. Compatible cases can share a session.
-- Move accepted work to `done/`. Return failed or unproven work to `todo/` with `- Status: Todo — Rejected (…)`.
-  Keep missing dependencies in `review/` and name the blocker.
+- Keep decisions, dates, expected results, evidence and open work in the ticket; finish its run sheet before marking it done.
+- Choose verification by scope using the [working agreement](../../AGENTS.md) and [live acceptance](../acceptance/AGENTS.md) for game outcomes; compatible cases can share a session.
+- Move accepted work to `done/`; return failed or unproven work to `todo/` with `- Status: Todo — Rejected (…)`. Keep missing dependencies in `review/` and name the blocker.
 
 ## Status folders
 
@@ -39,10 +35,14 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### In progress
 
+- [Mod author experience expansion](in-progress/mod-author-experience-expansion-goal.md) — **High** — coordinated UI, API and author-documentation work.
+
 ### Todo
 
 ### Review
 
+- [Online UI ergonomics](review/online-ui-ergonomics.md) — **High** — real-game capture and interaction evidence remain open.
+- [Mod API foundation](review/mod-api-foundation.md) — **High** — owner approval is needed for the cross-layer persistence design.
 ### Future
 
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
@@ -69,6 +69,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Done
 
+- [Bilingual Mod author documentation](done/bilingual-mod-author-documentation.md) — **High** — complete author guidance in Chinese and English.
 - [Private playtest package](done/private-playtest-restore.md) — **High** — verify two full packages, ninth-layer restore and a friends-only Steam session.
 - [Retail difficulty options](done/retail-difficulty-options.md) — **Medium** — add seven optional challenges to native run settings with Desolate defaults.
 - [Retail multiplayer audit](done/retail-multiplayer-audit.md) — **High** — 106-case retail parity and session audit.

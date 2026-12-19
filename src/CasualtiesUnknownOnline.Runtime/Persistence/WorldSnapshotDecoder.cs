@@ -48,6 +48,7 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 	private readonly List<SavedCharacter> _characters = [];
 	private readonly List<SaveWorldBlockRow> _worldBlocks = [];
 	private readonly List<SaveWorldTransientRow> _worldTransients = [];
+	private readonly WorldSnapshotModStateDecoder _modWorldState = new();
 
 	private WorldEntityState _worldEntities = WorldEntityState.Empty;
 	private RunState? _run;
@@ -97,6 +98,9 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 				return;
 			case SaveArchiveFormat.WorldTransientsFileName:
 				DecodeWorldTransientRow(entry, session, id);
+				return;
+			case SaveArchiveFormat.ModWorldStateFileName:
+				_modWorldState.DecodeEntry(entry, session, id, _currentPath);
 				return;
 			default:
 				session.Skip(id, "not a domain file of this format", path);
@@ -159,7 +163,8 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 			_manifest.WorldId, epoch, (ulong)_manifest.GlobalRevision, _items.Count, _players.Count, _enemies.Count + _removedEnemies.Count, _characters.Count, _worldBlocks.Count, _worldTransients.Count,
 			_nativeRunFields is null ? "absent" : $"present ({_nativeRunFields.Recipes.Count} recipe row(s), clock {_nativeRunFields.SavedRunTime:F1}, layer time {(_nativeRunFields.LayerTimeSpent is { } spent ? spent.ToString("F1") : "absent")})");
 		var placements = _enemyRosterCount == _enemies.Count && _enemyPlacements.Count == _enemies.Count ? _enemyPlacements : null;
-		return new WorldSnapshotDecode(checkpoint, _characters, null, _worldBlocks, _worldTransients, _nativeRunFields, placements);
+		return new WorldSnapshotDecode(
+			checkpoint, _characters, null, _worldBlocks, _worldTransients, _nativeRunFields, placements, _modWorldState.Rows);
 	}
 
 	/// <summary>

@@ -88,8 +88,11 @@ public static class SaveArchiveFormat
 	/// <summary>S3's transient world facts; S2 writes the empty form.</summary>
 	public const string WorldTransientsFileName = "world-transients.json";
 
-	/// <summary>Reserved empty directory for a later stage (§3.4).</summary>
+	/// <summary>Archive directory for Mod-owned world-state rows.</summary>
 	public const string ModStateFolderName = "mod-state";
+
+	/// <summary>Mod-owned values captured in the same consistent cut as the world.</summary>
+	public const string ModWorldStateFileName = ModStateFolderName + "/entries.json";
 
 	/// <summary>Backup stem format: <c>&lt;kind&gt;-&lt;stamp&gt;</c>, e.g. <c>layer-end-20260910-120000</c>.</summary>
 	public const string BackupStampFormat = "yyyyMMdd-HHmmss";

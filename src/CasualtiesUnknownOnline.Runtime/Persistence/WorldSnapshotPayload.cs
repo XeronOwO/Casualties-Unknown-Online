@@ -29,4 +29,5 @@ public sealed record WorldSnapshotPayload(
 	IReadOnlyList<SaveWorldTransientRow>? WorldTransients = null,
 	WorldCutKind Kind = WorldCutKind.LayerEnd,
 	NativeRunFields? RunFields = null,
-	IReadOnlyDictionary<EntityId, SaveEnemyPlacement>? EnemyPlacements = null);
+	IReadOnlyDictionary<EntityId, SaveEnemyPlacement>? EnemyPlacements = null,
+	IReadOnlyList<SaveModWorldStateRow>? ModWorldState = null);

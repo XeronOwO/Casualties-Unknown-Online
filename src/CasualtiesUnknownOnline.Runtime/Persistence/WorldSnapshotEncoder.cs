@@ -74,6 +74,7 @@ public sealed class WorldSnapshotEncoder(ILogger<WorldSnapshotEncoder> log)
 		var fluidRows = FluidRows(checkpoint.Fluids, payload.Kind);
 		var blockRows = RowsFor(payload, payload.WorldBlocks);
 		var transientRows = RowsFor(payload, payload.WorldTransients);
+		var modWorldStateRows = payload.ModWorldState ?? [];
 
 		var files = new List<SavePayloadFile>(12 + payload.Characters.Count)
 		{
@@ -86,6 +87,10 @@ public sealed class WorldSnapshotEncoder(ILogger<WorldSnapshotEncoder> log)
 			Json(SaveArchiveFormat.WorldBlocksFileName, blockRows),
 			Json(SaveArchiveFormat.WorldTransientsFileName, transientRows),
 		};
+		if (payload.ModWorldState is not null)
+		{
+			files.Add(Json(SaveArchiveFormat.ModWorldStateFileName, modWorldStateRows));
+		}
 
 		foreach (var character in payload.Characters)
 		{
@@ -113,6 +118,7 @@ public sealed class WorldSnapshotEncoder(ILogger<WorldSnapshotEncoder> log)
 			payload.Characters.Count,
 			blockRows.Count,
 			transientRows.Count,
+			modWorldStateRows.Count,
 			payload.RunFields is { } fields ? fields.Recipes.Count : null);
 
 		// Debug, not Information: the commit line of the cut these files were encoded for

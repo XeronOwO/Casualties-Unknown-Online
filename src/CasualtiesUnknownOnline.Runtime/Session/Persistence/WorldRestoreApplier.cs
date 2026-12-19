@@ -32,7 +32,8 @@ internal sealed class WorldRestoreApplier(
 	ILogger<WorldRestoreApplier> log,
 	IRestoredWorldEntitySource? worldEntities = null,
 	IRestoredItemIdSeed? restoredIds = null,
-	EnemyRosterPersistence? enemyRoster = null)
+		EnemyRosterPersistence? enemyRoster = null,
+		ModWorldStateStore? modWorldState = null)
 {
 	/// <summary>The world-fact half: which restored row goes back to which table, and what could not be put back.</summary>
 	private readonly WorldFactRestore _factRestore = new(worldFacts, nativeWorldFacts, loggerFactory.CreateLogger<WorldFactRestore>());
@@ -296,6 +297,8 @@ internal sealed class WorldRestoreApplier(
 			return RefuseHolding(Failure.Apply, worldId, refusal, salvage);
 		}
 
+		modWorldState?.ReplaceWorld(worldId, decode.UsableModWorldState);
+
 		enemyRoster?.Stage(prepared, kind, decode.EnemyPlacements, kernel.RestoreSequence);
 
 		// The ids this restore just re-issued, handed to their owner BEFORE anything can
@@ -438,6 +441,7 @@ internal sealed class WorldRestoreApplier(
 			decode.UsableCharacters.Count,
 			decode.UsableWorldBlocks.Count,
 			decode.UsableWorldTransients.Count,
+			decode.UsableModWorldState.Count,
 			decode.UsableNativeRunFields?.Recipes.Count);
 		log.LogInformation(
 			"Continue restored world {WorldId}: {Kind} cut taken at {CutPhase}, revision {Revision}, layer {Layer}, from {Source} ({SourcePath}); {Counts}; {Summary}",

@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
+using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Entities;
 using CasualtiesUnknownOnline.GameState.Domains.Fluids;
@@ -15,6 +16,7 @@ using CasualtiesUnknownOnline.Protocol.Wire;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
+using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -122,6 +124,77 @@ public class WorldSnapshotCodecTests
 		Assert.Equal(7, Assert.Single(decoded.Fluids!.Regions).TotalAmount);
 		Assert.Equal(opened, Assert.Single(decoded.WorldEntities!.OpenedEntities).Position);
 		Assert.Equal("spider", Assert.Single(decoded.Enemies!.Enemies).PrefabId);
+	}
+
+	[Fact]
+	public void ModWorldState_IsEncodedInTheWorldCutAndRestored()
+	{
+		var authority = StartedAuthority();
+		Assert.True(ModValueCodec.TryEncode(ModValue.Text("north"), ModStatePolicy.MaxValueBytes, out var value, out var refusal), refusal);
+		var rows = new[]
+		{
+			new SaveModWorldStateRow { ModId = "test.map", ModVersion = "1.0.0", ModSchemaVersion = 2, Scope = "metadata" },
+			new SaveModWorldStateRow { ModId = "test.map", ModVersion = "1.0.0", ModSchemaVersion = 2, Scope = "world", Key = "zone", Value = value },
+		};
+		var files = Encoder().Encode(Payload(authority) with { ModWorldState = rows });
+
+		Assert.Contains(files, file => file.Path == SaveArchiveFormat.ModWorldStateFileName);
+		var (decode, salvage) = Decode(files);
+
+		Assert.NotNull(decode.Checkpoint);
+		Assert.True(salvage.IsClean, salvage.Report.Describe());
+		Assert.Equal(2, decode.UsableModWorldState.Count);
+		Assert.Equal("metadata", decode.UsableModWorldState[0].Scope);
+		var restored = Assert.Single(decode.UsableModWorldState, row => row.Scope == "world");
+		Assert.Equal("zone", restored.Key);
+		Assert.True(ModValueCodec.TryDecode(restored.Value, ModStatePolicy.MaxValueBytes, out var decodedValue, out refusal), refusal);
+		Assert.Equal(ModValue.Text("north"), decodedValue);
+	}
+
+	[Fact]
+	public void ModWorldState_CorruptAndDuplicateRowsAreSkippedIndividually()
+	{
+		Assert.True(ModValueCodec.TryEncode(ModValue.Integer(7), ModStatePolicy.MaxValueBytes, out var value, out var refusal), refusal);
+		var good = new SaveModWorldStateRow
+		{
+			ModId = "test.map",
+			ModVersion = "1.0.0",
+			ModSchemaVersion = 1,
+			Scope = "world",
+			Key = "kept",
+			Value = value,
+		};
+		var badValue = new SaveModWorldStateRow
+		{
+			ModId = "test.map",
+			ModVersion = "1.0.0",
+			ModSchemaVersion = 1,
+			Scope = "world",
+			Key = "broken",
+			Value = [0xff],
+		};
+		var duplicate = new SaveModWorldStateRow
+		{
+			ModId = "test.map",
+			ModVersion = "1.0.0",
+			ModSchemaVersion = 1,
+			Scope = "world",
+			Key = "kept",
+			Value = value,
+		};
+		var files = new[]
+		{
+			SaveTestData.Payload(SaveArchiveFormat.RunFileName, RunEntry()),
+			new SavePayloadFile(SaveArchiveFormat.ModWorldStateFileName, SaveArchiveJson.Serialize(new[] { good, badValue, duplicate })),
+		};
+
+		var (decode, salvage) = Decode(files);
+
+		Assert.NotNull(decode.Checkpoint);
+		Assert.False(salvage.IsClean, salvage.Report.Describe());
+		Assert.Equal(2, salvage.SkippedEntries.Count);
+		var restored = Assert.Single(decode.UsableModWorldState);
+		Assert.Equal("kept", restored.Key);
 	}
 
 	[Fact]

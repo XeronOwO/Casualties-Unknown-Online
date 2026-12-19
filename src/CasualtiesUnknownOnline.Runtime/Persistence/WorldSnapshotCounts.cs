@@ -30,6 +30,7 @@ internal readonly record struct WorldSnapshotCounts(
 	int Characters,
 	int WorldBlocks,
 	int WorldTransients,
+	int ModWorldStateRows,
 	int? RecipeRows)
 {
 	/// <summary>
@@ -45,6 +46,7 @@ internal readonly record struct WorldSnapshotCounts(
 		int characters,
 		int worldBlocks,
 		int worldTransients,
+		int modWorldStateRows,
 		int? recipeRows)
 	{
 		var entities = checkpoint.WorldEntities;
@@ -57,6 +59,7 @@ internal readonly record struct WorldSnapshotCounts(
 			characters,
 			worldBlocks,
 			worldTransients,
+			modWorldStateRows,
 			recipeRows);
 	}
 
@@ -64,7 +67,7 @@ internal readonly record struct WorldSnapshotCounts(
 	internal string Describe() =>
 		$"{Items} item row(s), {Players} player row(s), {Enemies} enemy row(s), {Fluids} fluid chunk(s), "
 		+ $"{WorldEntities} world-entity row(s), {Characters} character(s), {WorldBlocks} world-block row(s), "
-		+ $"{WorldTransients} transient row(s), native run fields {RunFieldsText()}";
+		+ $"{WorldTransients} transient row(s), {ModWorldStateRows} Mod-state row(s), native run fields {RunFieldsText()}";
 
 	private string RunFieldsText() => RecipeRows is { } recipes ? $"present ({recipes} recipe row(s))" : "absent";
 }

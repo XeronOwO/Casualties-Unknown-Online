@@ -236,6 +236,7 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.StatusTransport|p
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.StructurePlacement|property|-> IModStructurePlacement { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.TilePlacement|property|-> IModTilePlacement { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModContext.Ui|property|-> IModUi { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModContext.WorldState|property|-> IModWorldState { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModCraftingQuality.Amount|property|-> float { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModCraftingQuality.Id|property|-> string { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModData.Count|property|-> int { get; }
@@ -673,6 +674,20 @@ member|Stable|CasualtiesUnknownOnline.Abstractions.IModUiWindow.Button(string te
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModUiWindow.Label(string text)|method|-> void
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModUiWindow.Separator()|method|-> void
 member|Stable|CasualtiesUnknownOnline.Abstractions.IModUiWindow.TextField(string current, int maxLength = 64)|method|-> string
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModWorldItemData.TryClear(ulong itemInstanceId)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModWorldItemData.TryGet(ulong itemInstanceId, string key, out ModValue? value)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModWorldItemData.TryRemove(ulong itemInstanceId, string key)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModWorldItemData.TrySet(ulong itemInstanceId, string key, ModValue value)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModWorldState.CanWrite|property|-> bool { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModWorldState.Count|property|-> int { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModWorldState.Items|property|-> IModWorldItemData { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModWorldState.Keys|property|-> IReadOnlyCollection<string> { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModWorldState.SchemaVersion|property|-> int { get; }
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModWorldState.TryClear()|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModWorldState.TryGet(string key, out ModValue? value)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModWorldState.TryRemove(string key)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModWorldState.TrySet(string key, ModValue value)|method|-> bool
+member|Experimental|CasualtiesUnknownOnline.Abstractions.IModWorldState.TrySetSchemaVersion(int schemaVersion)|method|-> bool
 member|Experimental|CasualtiesUnknownOnline.Abstractions.IResourceLocationMatchStage.Matches(ResourceLocationEntry entry, string prefix)|method|-> bool
 member|Stable|CasualtiesUnknownOnline.Abstractions.ISessionInfo.HostSteamId|property|-> ulong { get; }
 member|Stable|CasualtiesUnknownOnline.Abstractions.ISessionInfo.IsHost|property|-> bool { get; }
@@ -1345,6 +1360,8 @@ type|Stable|CasualtiesUnknownOnline.Abstractions.IModTilePlacement|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModUi|interface|-
 type|Experimental|CasualtiesUnknownOnline.Abstractions.IModUiLayout|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.IModUiWindow|interface|-
+type|Experimental|CasualtiesUnknownOnline.Abstractions.IModWorldItemData|interface|-
+type|Experimental|CasualtiesUnknownOnline.Abstractions.IModWorldState|interface|-
 type|Experimental|CasualtiesUnknownOnline.Abstractions.IResourceLocationMatchStage|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ISessionInfo|interface|-
 type|Stable|CasualtiesUnknownOnline.Abstractions.ModBatteryPreset|enum|-

@@ -117,7 +117,8 @@ internal sealed class WorldSaveFixture : IDisposable
 		ILoggerFactory? loggerFactory = null,
 		Func<DateTime>? utcNow = null,
 		SaveOptions? options = null,
-		EnemyRosterPersistence? enemyRoster = null)
+		EnemyRosterPersistence? enemyRoster = null,
+		ModWorldStateStore? modWorldState = null)
 	{
 		repository ??= SaveTestRepository.Create(label);
 		loggerFactory ??= NullLoggerFactory.Instance;
@@ -147,14 +148,15 @@ internal sealed class WorldSaveFixture : IDisposable
 			audit: audit,
 			items: items,
 			options: monitor,
-			enemyRoster: enemyRoster);
+			enemyRoster: enemyRoster,
+			modWorldState: modWorldState);
 
 		return new WorldSaveFixture(service, repository, kernel, characters, session, worldFacts, content, audit, items, monitor, loggerFactory);
 	}
 
 	/// <summary>A second service over the SAME world repository with a fresh kernel — a host restart. The restore account and the item port are the caller's to supply: a restart is a NEW service, and sharing a stand-in silently would hide that (the suites that pin them compose through <see cref="Create"/>).</summary>
-	internal WorldSaveFixture Restart(string label, bool ipDirect = false, string displayName = "Host", string? ipDirectDisplayName = null, ModContentStore? content = null) =>
-		Create(label, ipDirect, displayName, ipDirectDisplayName, hostId: Session.LocalSteamId, repository: Repository, content: content, loggerFactory: LoggerFactory);
+	internal WorldSaveFixture Restart(string label, bool ipDirect = false, string displayName = "Host", string? ipDirectDisplayName = null, ModContentStore? content = null, ModWorldStateStore? modWorldState = null) =>
+		Create(label, ipDirect, displayName, ipDirectDisplayName, hostId: Session.LocalSteamId, repository: Repository, content: content, loggerFactory: LoggerFactory, modWorldState: modWorldState);
 
 	public void Dispose() => Service.Dispose();
 }

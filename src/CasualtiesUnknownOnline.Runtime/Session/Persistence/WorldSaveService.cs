@@ -53,6 +53,7 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 	private static readonly SaveOptions FallbackOptions = new();
 
 	private readonly WorldRepository? _repository;
+	private readonly ModWorldStateStore? _modWorldState;
 	private readonly ISessionControl _session;
 
 	private readonly ItemKernelAuthority _kernel;
@@ -109,9 +110,11 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 		IRestoredWorldEntitySource? worldEntities = null,
 		IOptionsMonitor<SaveOptions>? options = null,
 		IRestoredItemIdSeed? restoredIds = null,
-		EnemyRosterPersistence? enemyRoster = null)
+		EnemyRosterPersistence? enemyRoster = null,
+		ModWorldStateStore? modWorldState = null)
 	{
 		_repository = repository;
+		_modWorldState = modWorldState;
 		_session = session;
 
 		_kernel = kernel;
@@ -138,7 +141,8 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 			loggerFactory.CreateLogger<WorldRestoreApplier>(),
 			worldEntities,
 			restoredIds,
-			enemyRoster);
+			enemyRoster,
+			modWorldState);
 
 		_claims = new PendingCharacterClaims(_restore, characters, log);
 		var clock = utcNow ?? (() => DateTime.UtcNow);
@@ -154,7 +158,8 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 				loggerFactory.CreateLogger<WorldCutWriter>(),
 				gameBuild ?? string.Empty,
 				clock,
-				enemyRoster);
+				enemyRoster,
+				modWorldState);
 		_trigger = new WorldCutTrigger(
 			session,
 			writer,
@@ -278,6 +283,7 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 			_worldFacts.AppliedRestoreSequence,
 			"the session ended before the world-entry seam wrote the restored world facts");
 		AbandonEmptyWorld("the session ended");
+		_modWorldState?.Clear();
 	}
 
 	/// <summary>
@@ -316,6 +322,8 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 			_log.LogWarning("A guest never writes a world archive; the host is the only save authority (decision 164).");
 			return false;
 		}
+
+		_modWorldState?.Clear();
 
 		// A new run owns the next generation, whatever happens to the folder below:
 		// a request armed for a previous world must never cut this one, and a restore
@@ -368,6 +376,7 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 		}
 
 		_worldId = created.WorldId;
+		_modWorldState?.SelectEmptyWorld(_worldId);
 		_displayName = displayName;
 		_claims.Reset();
 		_worldHasSnapshot = false;
@@ -481,6 +490,7 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 		}
 
 		_worldId = string.Empty;
+		_modWorldState?.Clear();
 		_displayName = string.Empty;
 		if (_repository.DeleteWorld(worldId, out var refusal))
 		{

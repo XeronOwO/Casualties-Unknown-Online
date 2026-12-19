@@ -26,6 +26,8 @@ internal static class ModComposition
 		// null path keeps it in-memory (the test composition default).
 		services.AddSingleton(p => new ModStateFileStore(
 			modStateFile, p.GetRequiredService<ILogger<ModStateFileStore>>()));
+		services.AddSingleton(p => new ModWorldStateStore(
+			p.GetRequiredService<ILogger<ModWorldStateStore>>()));
 		services.AddSingleton<ModRegistry>();
 		// The framework-wide content registry is a leaf of its own: the handshake list
 		// and the save layer read it without resolving ModService (which depends on the

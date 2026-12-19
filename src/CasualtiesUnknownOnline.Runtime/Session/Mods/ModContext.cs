@@ -27,6 +27,7 @@ internal sealed class ModContext(
 	SessionService sessionService,
 	ModChannel channel,
 	ModStateStore stateStore,
+	ModWorldStateStore worldStateStore,
 	ModDataStore dataStore,
 	ModStatusStore statusStore,
 	ModBuildingRuntimeStore buildingRuntime,
@@ -58,6 +59,7 @@ internal sealed class ModContext(
 	private readonly ModCommandService.ModCommandAdapter _commands = commands.CreateAdapter(manifest);
 	private readonly ModConsoleCommandAdapter _consoleCommands = new(consoleCommands, manifest, sessionService, entities, frameworkLog);
 	private readonly IModState _state = stateStore.CreateStateAdapter(manifest, sessionService);
+	private readonly IModWorldState _worldState = worldStateStore.CreateAdapter(manifest, sessionService, itemFacts);
 	private readonly IModData _data = dataStore.CreateDataAdapter(manifest, sessionService);
 	private readonly IModStatusRuntime _statusRuntime = statusStore.CreateStatusAdapter(manifest, sessionService);
 	private readonly IModMoodleRuntime _moodleRuntime = new ModStatusMoodleRuntimeAdapter(statusStore, manifest, frameworkLog);
@@ -91,6 +93,8 @@ internal sealed class ModContext(
 	public IModLocalisation Localisation => _localisation;
 
 	public IModState State => _state;
+
+	public IModWorldState WorldState => _worldState;
 
 	public IModData Data => _data;
 

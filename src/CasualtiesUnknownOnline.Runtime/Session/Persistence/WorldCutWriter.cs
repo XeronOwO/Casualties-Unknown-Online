@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.GameState;
+using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Diagnostics;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Protocol;
@@ -38,7 +40,8 @@ internal sealed class WorldCutWriter(
 	ILogger<WorldCutWriter> log,
 	string gameBuild,
 	Func<DateTime> utcNow,
-	EnemyRosterPersistence? enemyRoster = null)
+	EnemyRosterPersistence? enemyRoster = null,
+	ModWorldStateStore? modWorldState = null)
 {
 	private static readonly bool TimingEnabled = Environment.GetEnvironmentVariable("CUO_SAVE_TIMING") == "1";
 
@@ -51,6 +54,7 @@ internal sealed class WorldCutWriter(
 	private readonly ILogger<WorldCutWriter> _log = log;
 	private readonly string _gameBuild = string.IsNullOrWhiteSpace(gameBuild) ? "unknown" : gameBuild!;
 	private readonly Func<DateTime> _utcNow = utcNow;
+	private readonly ModWorldStateStore? _modWorldState = modWorldState;
 
 	/// <summary>
 	/// The cut kind a trigger produces. A layer advance is the one trigger that
@@ -115,6 +119,11 @@ internal sealed class WorldCutWriter(
 		IReadOnlyList<SavePayloadFile> files;
 		WorldSnapshotCounts counts;
 		SaveManifestMeta meta;
+		var retainedItemIds = checkpoint.Items
+			.Where(item => item.Location.Kind != ItemLocationKind.Terminal
+				&& (request.Kind != WorldCutKind.LayerEnd || item.Location.Kind != ItemLocationKind.World))
+			.Select(item => item.Identity.InstanceId)
+			.ToHashSet();
 		long encodeMs = 0;
 		try
 		{
@@ -130,7 +139,8 @@ internal sealed class WorldCutWriter(
 				facts.Transients,
 				request.Kind,
 				facts.RunFields,
-				request.Kind == WorldCutKind.LayerEnd ? null : enemyRoster?.Capture(checkpoint.Enemies));
+				request.Kind == WorldCutKind.LayerEnd ? null : enemyRoster?.Capture(checkpoint.Enemies),
+				ModWorldState: _modWorldState?.Capture(request.WorldId, retainedItemIds));
 			var encodeClock = Stopwatch.StartNew();
 			var encoded = _encoder.EncodeWithCounts(payload);
 			encodeClock.Stop();
@@ -167,6 +177,8 @@ internal sealed class WorldCutWriter(
 			return WorldCutWriteResult.Refused($"the write transaction failed at {write.Reason} ({write.Detail})",
 				new ConsoleAnswerPart("save.report.write_failed", write.Reason.ToString(), write.Detail));
 		}
+
+		_modWorldState?.PruneItems(request.WorldId, retainedItemIds);
 
 		totalClock.Stop();
 		if (TimingEnabled)

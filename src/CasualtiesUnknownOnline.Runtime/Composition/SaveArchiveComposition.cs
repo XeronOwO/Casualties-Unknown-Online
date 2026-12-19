@@ -98,7 +98,8 @@ internal static class SaveArchiveComposition
 			// retention. The production plugin replaces this monitor with the BepInEx
 			// config-backed one; the default keeps the frozen values of §7.
 			options: p.GetRequiredService<IOptionsMonitor<SaveOptions>>(),
-			enemyRoster: p.GetService<INativeWorldFacts>() is null ? null : p.GetRequiredService<EnemyRosterPersistence>()));
+			enemyRoster: p.GetService<INativeWorldFacts>() is null ? null : p.GetRequiredService<EnemyRosterPersistence>(),
+			modWorldState: p.GetRequiredService<ModWorldStateStore>()));
 		services.AddSingleton<IWorldSaveControl>(p => p.GetRequiredService<WorldSaveService>());
 	}
 }

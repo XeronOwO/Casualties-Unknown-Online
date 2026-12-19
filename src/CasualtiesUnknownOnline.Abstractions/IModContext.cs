@@ -60,6 +60,17 @@ public interface IModContext
 	IModState State { get; }
 
 	/// <summary>
+	/// Mod-owned values saved with the active CUO world. Unlike
+	/// <see cref="State"/>, these values do not follow the host across worlds.
+	/// Writes require <see cref="ModPermission.WriteGameState"/> and are captured
+	/// by the next world archive cut. Item values use <see cref="IModWorldState.Items"/>
+	/// and the existing CUO item instance id. Live sharing remains explicit via
+	/// <see cref="IModNetwork"/> or <see cref="IModCommands"/>.
+	/// </summary>
+	[ApiStability(ApiStabilityLevel.Experimental)]
+	IModWorldState WorldState { get; }
+
+	/// <summary>
 	/// Per-mod runtime data — ephemeral, process-local, scope-declared values.
 	/// Local-only data never crosses the wire; shared and host-authoritative
 	/// data is transport-explicit through <see cref="IModNetwork"/> /

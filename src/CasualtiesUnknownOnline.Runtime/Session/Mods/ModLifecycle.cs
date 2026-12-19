@@ -27,6 +27,7 @@ internal sealed class ModLifecycle(
 	ModCommandService commands,
 	ConsoleCommandRegistry consoleCommands,
 	ModStateStore stateStore,
+	ModWorldStateStore worldStateStore,
 	ModDataStore dataStore,
 	ModStatusStore statusStore,
 	ModBuildingRuntimeStore buildingRuntime,
@@ -58,6 +59,7 @@ internal sealed class ModLifecycle(
 	private readonly ModCommandService _commands = commands;
 	private readonly ConsoleCommandRegistry _consoleCommands = consoleCommands;
 	private readonly ModStateStore _stateStore = stateStore;
+	private readonly ModWorldStateStore _worldStateStore = worldStateStore;
 	private readonly ModDataStore _dataStore = dataStore;
 	private readonly ModStatusStore _statusStore = statusStore;
 	private readonly ModBuildingRuntimeStore _buildingRuntime = buildingRuntime;
@@ -189,6 +191,7 @@ internal sealed class ModLifecycle(
 					_session,
 					_channel,
 					_stateStore,
+					_worldStateStore,
 					_dataStore,
 					_statusStore,
 					_buildingRuntime,

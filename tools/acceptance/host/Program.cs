@@ -20,6 +20,12 @@ internal static class Program
 
 		var command = args[0];
 		var rest = args[1..];
+		if (rest.Any(argument => argument is "-h" or "--help"))
+		{
+			PrintCommandHelp(command);
+			return 0;
+		}
+
 		try
 		{
 			return command switch
@@ -54,6 +60,32 @@ internal static class Program
 	{
 		PrintHelp();
 		return 0;
+	}
+
+	private static void PrintCommandHelp(string command)
+	{
+		var usage = command switch
+		{
+			"env" => "env --game <install> [--mode status|ensure-cuo] [--play-marker <dll>] [--parked-tree <name>] [--process <name>]",
+			"capture" => "capture --out <png> [--process <name>] [--pid <id>] [--attempts <n>] [--delay-ms <n>]",
+			"input" => "input --action click|key|drag|rdrag|move|rpress|rrelease [--process <name>] [--pid <id>] ...",
+			"launch" => LaunchCommand.Usage,
+			"run" => RunCommand.Usage,
+			"run-pairs" => PairRunCommand.Usage,
+			"preflight" => PreflightCommand.Usage,
+			"replay" => ReplayCommand.Usage,
+			"watch-desktop-display" => "watch-desktop-display <pid> <started-filetime> <receipt-path>",
+			"capture-hang-dump" => "capture-hang-dump <pid> <started-filetime> <destination>",
+			_ => null,
+		};
+
+		if (usage is null)
+		{
+			PrintHelp();
+			return;
+		}
+
+		Console.WriteLine($"usage: CasualtiesUnknownOnline.AcceptanceHost {usage}");
 	}
 
 	private static int Unknown(string command)

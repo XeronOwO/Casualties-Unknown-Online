@@ -13,7 +13,7 @@ namespace CasualtiesUnknownOnline.AcceptanceHost;
 /// </summary>
 internal static class PreflightCommand
 {
-	private const string Usage = "preflight [--facts <md>] [--json <path>] [--timeout-ms <ms>]";
+	internal const string Usage = "preflight [--facts <md>] [--json <path>] [--timeout-ms <ms>]";
 
 	private static readonly string[] RequiredIds = ["steam", "game", "sandboxie", "dotnet", "capture", "logs", "artifacts"];
 	private static readonly string[] RequiredFacts = ["game-dir", "game-app-id", "steam-exe", "sandboxie-exe", "sandbox-guest-root", "acceptance-artifacts-dir"];

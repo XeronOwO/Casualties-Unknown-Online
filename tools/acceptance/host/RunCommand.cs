@@ -10,7 +10,7 @@ namespace CasualtiesUnknownOnline.AcceptanceHost;
 /// </summary>
 internal static class RunCommand
 {
-	private const string Usage =
+	internal const string Usage =
 		"run --game-dir <install> [--out <dir>] [--suite <names|core|all>] [--fresh] [--parallel-setup] [--owned|--no-launch|--reuse] " +
 		"[--delay-between-cases <s>] [--all] [--pids <file>] " +
 		"[--steam-exe <exe>] [--sandboxie <start.exe>] [--guest-box <box>] [--guest-root <install>] " +

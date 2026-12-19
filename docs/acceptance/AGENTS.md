@@ -5,6 +5,11 @@ for capabilities and [lessons.md](lessons.md) for known fixture pitfalls.
 Local installation and client configuration live in the ignored
 `AGENTS.local.md` beside this file.
 
+Before running an unfamiliar acceptance-host command, inspect its options with
+`dotnet run --project tools/acceptance/host -- <command> --help`. The host
+handles `-h` and `--help` before dispatch, so command help has no operational
+side effects.
+
 1. Start with the player action, expected result and affected client views.
    Read the native path or design before writing the fixture. A crash,
    reconnect or new world belongs in a case when it is the behavior under test.

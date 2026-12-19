@@ -9,7 +9,7 @@ namespace CasualtiesUnknownOnline.AcceptanceHost;
 /// </summary>
 internal static class LaunchCommand
 {
-	private const string Usage =
+	internal const string Usage =
 		"launch [--facts <md>] [--game-dir <install>] [--out-dir <dir>] [--steam-exe <exe>] [--sandboxie <start.exe>] " +
 		"[--guest-box <box>] [--guest-root <install>] [--alt-box <box>] [--alt-root <install>] " +
 		"[--host-url <ws>] [--guest-url <ws>] [--alt-url <ws>] [--only host|guest|alt] [--all] [--restart] " +

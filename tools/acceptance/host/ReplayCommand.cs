@@ -13,7 +13,7 @@ namespace CasualtiesUnknownOnline.AcceptanceHost;
 /// </summary>
 internal static class ReplayCommand
 {
-	private const string Usage =
+	internal const string Usage =
 		"replay --baseline <report.json> --candidate <report.json> [--case-wall-ms <n>] [--case-wall-percent <n>] " +
 		"[--suite-wall-ms <n>] [--suite-wall-percent <n>]";
 

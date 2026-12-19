@@ -10,7 +10,7 @@ internal static class PairRunCommand
 {
 	private const string MachineMutex = @"Local\CasualtiesUnknownOnline.AcceptancePairs";
 
-	private const string Usage =
+	internal const string Usage =
 		"run-pairs --game-dir <install> --out <new-dir> (--suite-a <names> --suite-b <names> | --balance-from <report.json>) " +
 		"[--facts <md>] [--ip-port-a <port>] [--ip-port-b <port>] [--serial] [--no-build]";
 

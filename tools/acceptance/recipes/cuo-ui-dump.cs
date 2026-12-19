@@ -9,7 +9,7 @@
 //
 // It reads what the user judges on screen as numbers: a colour alpha of 0 is the hidden prefab art, a
 // handle of 0x0 is a slider nobody can grab, and the page's own bar is the node named
-// "CUO Online UI Scrollbar" with its active flag. Numbers are written with the invariant culture, so the
+// "Scrollbar Vertical(Clone)" with its active flag. Numbers are written with the invariant culture, so the
 // answer is JSON a reader can parse on any machine.
 //
 // `span` is the reading the geometry of a page is JUDGED in: `rect` and `pos` are local to each node's own

@@ -112,7 +112,7 @@ public sealed class OnlineUiLayoutDetailPinTests
 		{ nameof(APagesOwnTextKeepsTheRowsRoom), "adapter/OnlineUiControlView.cs", "if (!margin.x.Equals(OnlineUiRowGeometry.RowPadding))", "if (true)", "a margin written every frame, which redraws every label of a steady page" },
 		{ nameof(TheFrameKeepsTheGamesOwnBorder), "adapter/OnlineUiControlFactory.cs", "border.color = Color.white;", "border.color = fill;", "a frame that tints the game's border away" },
 		{ nameof(TheFrameKeepsTheGamesOwnBorder), "adapter/OnlineUiWindowView.cs", "OnlineUiControlFactory.MakeFrame(root, sprite, imageType, pixelsPerUnit, PanelTint);", "// the frame is tinted by hand", "a frame that never lays the fill inside the border" },
-		{ nameof(TheRowsInsideIsCuosGeometry), "adapter/OnlineUiControlView.cs", "OnlineUiRowGeometry.PrepareInternals(dropdown, input, toggle);", "// the game's own row places its own children", "a row left at the rects the game's own settings screen authored for a screen three times this height" },
+		{ nameof(TheRowsInsideIsCuosGeometry), "adapter/OnlineUiControlView.cs", "OnlineUiRowGeometry.PrepareInternals(dropdown, input, toggle, typography.Size);", "// the game's own row places its own children", "a row left at the rects the game's own settings screen authored for a screen three times this height" },
 		{ nameof(TheRowsInsideIsCuosGeometry), "adapter/OnlineUiRowGeometry.cs", "var width = Mathf.Max(controlFloor, DeclaredWidthOf(control));", "var width = controlFloor;", "a control left at the model's floor with the game's own authored width ignored" },
 		{ nameof(TheRowsInsideIsCuosGeometry), "adapter/OnlineUiRowGeometry.cs", "LayOutInterior(control, width, prefabValue);", "// the control's insides are never placed", "a control whose own text area, caret and caption are left where the game's own screen put them" },
 		// A slider is the one control whose own children ARE its reading, and it is handed to its own rule
@@ -295,7 +295,7 @@ public sealed class OnlineUiLayoutDetailPinTests
 			&& box.Contains("private static bool IsContainer(RectTransform child) =>", StringComparison.Ordinal)
 			&& box.Contains("HidePrefabBoxArt(child);", StringComparison.Ordinal)
 			&& flat.Contains("OnlineUiRowGeometry.LayOutPairedRow(_root, _layout, _labelRect, _controlRect, controlWidth, columnWidth, prefabValue);", StringComparison.Ordinal)
-			&& flat.Contains("OnlineUiRowGeometry.PrepareInternals(dropdown, input, toggle);", StringComparison.Ordinal);
+			&& flat.Contains("OnlineUiRowGeometry.PrepareInternals(dropdown, input, toggle, typography.Size);", StringComparison.Ordinal);
 	}
 
 	/// <summary>The row's own prefab art is hidden — the grey frame the game draws around one of its own settings

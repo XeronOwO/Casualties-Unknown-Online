@@ -76,13 +76,19 @@ internal static class OnlineUiRowGeometry
 	/// focus. Their RECTS belong to <see cref="LayOutInterior"/>, which runs every frame beside the control's
 	/// width.
 	/// </summary>
-	internal static void PrepareInternals(TMP_Dropdown? dropdown, TMP_InputField? input, Toggle? toggle)
+	internal static void PrepareInternals(TMP_Dropdown? dropdown, TMP_InputField? input, Toggle? toggle, float fontSize)
 	{
 		if (dropdown != null && dropdown.captionText is { } caption)
 		{
 			// One line, left in the prefab's own alignment: a wrapped value would double the box's height and
 			// push the arrow out of it.
 			caption.enableWordWrapping = false;
+			caption.fontSize = fontSize;
+		}
+
+		if (dropdown?.itemText is { } itemText)
+		{
+			itemText.fontSize = fontSize;
 		}
 
 		if (input?.textComponent is { } text)

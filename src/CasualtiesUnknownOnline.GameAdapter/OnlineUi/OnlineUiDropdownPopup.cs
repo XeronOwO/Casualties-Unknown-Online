@@ -124,6 +124,10 @@ internal sealed class OnlineUiDropdownPopup
 		// dropdown never resizes the list past it, and a zero or negative answer would leave the popup with
 		// no height at all.
 		var maxHeight = template.rect.height > 0f ? template.rect.height : _layer.rect.height;
+		if (!ConfigureScrolling(template))
+		{
+			_log.LogWarning("Online UI dropdown: could not configure scrolling because the item viewport is missing.");
+		}
 
 		var listCanvas = template.GetComponent<Canvas>();
 		listCanvas ??= template.gameObject.AddComponent<Canvas>();
@@ -281,19 +285,102 @@ internal sealed class OnlineUiDropdownPopup
 		}
 
 		var opensAbove = false;
+		var roomBelow = 0f;
+		var roomAbove = 0f;
 		if (owner.GetComponentInParent<Canvas>()?.rootCanvas is { } root
 			&& root.transform is RectTransform canvas
 			&& canvas.rect.height > 0f)
 		{
 			var fieldBottom = canvas.InverseTransformPoint(_corners[0]).y;
 			var fieldTop = canvas.InverseTransformPoint(_corners[1]).y;
-			opensAbove = OnlineUiDropdownPlacement.SideFor(
-				height,
-				fieldBottom - canvas.rect.yMin,
-				canvas.rect.yMax - fieldTop) == OnlineUiDropdownPlacement.OpenSide.Above;
+			roomBelow = Mathf.Max(0f, fieldBottom - canvas.rect.yMin);
+			roomAbove = Mathf.Max(0f, canvas.rect.yMax - fieldTop);
+			opensAbove = OnlineUiDropdownPlacement.SideFor(height, roomBelow, roomAbove)
+				== OnlineUiDropdownPlacement.OpenSide.Above;
+		}
+
+		var roomOnSide = opensAbove ? roomAbove : roomBelow;
+		if (roomOnSide > 0f && height > roomOnSide)
+		{
+			height = roomOnSide;
+			list.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
 		}
 
 		PlaceAt(list, center, opensAbove ? top : bottom, width, height, opensAbove);
+	}
+
+	private static bool ConfigureScrolling(RectTransform template)
+	{
+		var item = template.GetComponentInChildren<Toggle>(includeInactive: true);
+		var content = item != null ? item.transform.parent as RectTransform : null;
+		if (content == null || content == template)
+		{
+			return false;
+		}
+
+		var viewport = content.parent as RectTransform ?? template;
+		var scroll = template.GetComponent<ScrollRect>() ?? template.gameObject.AddComponent<ScrollRect>();
+		var mask = viewport.GetComponent<Mask>();
+		var rectMask = viewport.GetComponent<RectMask2D>();
+		if (mask == null && rectMask == null)
+		{
+			viewport.gameObject.AddComponent<RectMask2D>();
+		}
+
+		var viewportImage = viewport.GetComponent<Image>() ?? viewport.gameObject.AddComponent<Image>();
+		viewportImage.raycastTarget = true;
+
+		var scrollbar = scroll.verticalScrollbar ?? template.GetComponentInChildren<Scrollbar>(includeInactive: true);
+		if (scrollbar == null)
+		{
+			scrollbar = CreateScrollbar(template);
+		}
+
+		scroll.horizontal = false;
+		scroll.vertical = true;
+		scroll.inertia = false;
+		scroll.movementType = ScrollRect.MovementType.Clamped;
+		scroll.scrollSensitivity = 28f;
+		scroll.viewport = viewport;
+		scroll.content = content;
+		scroll.verticalScrollbar = scrollbar;
+		scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
+		scroll.verticalScrollbarSpacing = 2f;
+		return true;
+	}
+
+	private static Scrollbar CreateScrollbar(RectTransform template)
+	{
+		var root = new GameObject("CUO Dropdown Scrollbar", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
+		root.transform.SetParent(template, worldPositionStays: false);
+		var rect = (RectTransform)root.transform;
+		rect.anchorMin = new Vector2(1f, 0f);
+		rect.anchorMax = new Vector2(1f, 1f);
+		rect.pivot = new Vector2(1f, 0.5f);
+		rect.sizeDelta = new Vector2(8f, 0f);
+		rect.anchoredPosition = new Vector2(-2f, 0f);
+
+		var track = root.GetComponent<Image>();
+		track.color = new Color(0.16f, 0.17f, 0.18f, 0.96f);
+		track.raycastTarget = true;
+
+		var handleObject = new GameObject("Handle", typeof(RectTransform), typeof(Image));
+		handleObject.transform.SetParent(root.transform, worldPositionStays: false);
+		var handle = (RectTransform)handleObject.transform;
+		handle.anchorMin = new Vector2(0f, 0f);
+		handle.anchorMax = new Vector2(1f, 1f);
+		handle.offsetMin = new Vector2(1f, 2f);
+		handle.offsetMax = new Vector2(-1f, -2f);
+		var handleImage = handleObject.GetComponent<Image>();
+		handleImage.color = new Color(0.88f, 0.89f, 0.9f, 1f);
+		handleImage.raycastTarget = true;
+
+		var scrollbar = root.GetComponent<Scrollbar>();
+		scrollbar.handleRect = handle;
+		scrollbar.targetGraphic = handleImage;
+		scrollbar.direction = Scrollbar.Direction.BottomToTop;
+		scrollbar.navigation = new Navigation { mode = Navigation.Mode.None };
+		return scrollbar;
 	}
 
 	/// <summary>

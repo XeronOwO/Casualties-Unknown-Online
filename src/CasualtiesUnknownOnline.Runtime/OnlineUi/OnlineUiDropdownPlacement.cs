@@ -19,14 +19,20 @@ public static class OnlineUiDropdownPlacement
 	}
 
 	/// <summary>
-	/// The side a list opens on. Below is the normal side; a list that does not fit between its field and the
-	/// canvas's bottom edge flips above when it does fit between the field and the top, which is the one case a
-	/// player notices. A list that fits on neither side — the field is boxed in — stays below: its first option
-	/// is then still at the field, and a half-covered list is the lesser evil than one whose beginning is off
-	/// the screen. The canvas's edges are the room's own bounds, never a guess at where the player is looking.
+	/// The side a list opens on. Below is the normal side when it fits; otherwise it opens above if that side
+	/// fits, or on whichever side has more room so a clipped list still shows as many choices as possible.
+	/// Ties stay below so the first option remains adjacent to its field. The canvas's edges are the room's own
+	/// bounds, never a guess at where the player is looking.
 	/// </summary>
-	public static OpenSide SideFor(float listHeight, float roomBelow, float roomAbove) =>
-		roomBelow < listHeight && roomAbove >= listHeight ? OpenSide.Above : OpenSide.Below;
+	public static OpenSide SideFor(float listHeight, float roomBelow, float roomAbove)
+	{
+		if (roomBelow >= listHeight || roomBelow >= roomAbove)
+		{
+			return OpenSide.Below;
+		}
+
+		return OpenSide.Above;
+	}
 
 	/// <summary>The anchor x a list's rect is written to: the field's centre in the layer's own normalized
 	/// coordinates. A window dragged partly off the canvas puts the anchor outside <c>0..1</c>, which the

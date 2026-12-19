@@ -25,10 +25,15 @@ public sealed class OnlineUiDropdownPlacementTests
 			OnlineUiDropdownPlacement.OpenSide.Above,
 			OnlineUiDropdownPlacement.SideFor(ListHeight, roomBelow: 100f, roomAbove: 400f));
 
-	/// <summary>A field boxed in by the canvas keeps the side whose first option is still at the field: a
-	/// half-covered list is the lesser evil than one whose beginning is off the screen.</summary>
+	/// <summary>When neither side fits, the list uses the room that allows the most choices to remain visible.</summary>
 	[Fact]
-	public void AListThatFitsOnNeitherSideStaysBelow() =>
+	public void AListThatFitsOnNeitherSideUsesTheLargerSide() =>
+		Assert.Equal(
+			OnlineUiDropdownPlacement.OpenSide.Above,
+			OnlineUiDropdownPlacement.SideFor(ListHeight, roomBelow: 100f, roomAbove: 140f));
+
+	[Fact]
+	public void AListWithEqualInsufficientRoomStaysBelow() =>
 		Assert.Equal(
 			OnlineUiDropdownPlacement.OpenSide.Below,
 			OnlineUiDropdownPlacement.SideFor(ListHeight, roomBelow: 100f, roomAbove: 100f));

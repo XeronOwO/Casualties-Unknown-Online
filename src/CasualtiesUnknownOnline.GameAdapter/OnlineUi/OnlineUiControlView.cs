@@ -190,7 +190,13 @@ internal sealed class OnlineUiControlView
 		// rects: the control's insides are stretched onto the box CUO sizes here (which is what puts a
 		// dropdown's value inside its frame and a field's caret inside its box), and a label that is not a
 		// control stops swallowing clicks meant for the control beside it.
-		OnlineUiRowGeometry.PrepareInternals(dropdown, input, toggle);
+		OnlineUiRowGeometry.PrepareInternals(dropdown, input, toggle, typography.Size);
+		if (dropdown != null)
+		{
+			var interaction = control!.GetComponent<OnlineUiDropdownToggle>()
+				?? control.gameObject.AddComponent<OnlineUiDropdownToggle>();
+			interaction.Bind(dropdown);
+		}
 		if (button is null)
 		{
 			OnlineUiRowGeometry.MakeLabelTransparentToPointer(caption);

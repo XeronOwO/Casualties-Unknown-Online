@@ -31,8 +31,13 @@
   to snapshot the game assemblies and review patch-contract changes.
 - Use `knowledge.ps1 -Query "<topic>"` to find related design, decisions and
   evidence. Keep machine values in ignored configuration.
-- Use `tools/clean.ps1` to list old acceptance sets. `-Run <names> -Apply`
-  moves the selected completed, uncited runs to a sibling archive directory.
+- `./tools/clean.ps1 | Select-Object -First 20` shows the largest acceptance
+  directories, including ones without reports. Check the exact files, local
+  references and Recycle Bin capacity. Preview `-Run <names> -Apply -WhatIf`
+  before sending named completed, uncited runs to the Windows Recycle Bin.
+  `-KeepDays` defaults to 30. A blocked directory needs individual review,
+  not blanket removal. Retire disposable installations at the end of each
+  task; keep run reports and deciding frames separate from those copies.
 - `tools/package-release.ps1 -BepInExDir <game-dir> -OutputDir <dir>` builds
   both game-root ZIPs. Select `-Edition Standard|Pinyin` for one version or
   `-Layout Plugins` to omit the loader and app ID. Never overwrite a tested ZIP.

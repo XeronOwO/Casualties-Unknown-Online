@@ -74,11 +74,11 @@ capability is missing and `1` on its own error.
   loads. Before any build, deploy or launch, the run asks the C# host
   ([`tools/acceptance/host`](../../tools/acceptance/host)): `host env --mode status` reports the machine (each tree
   classified by its own marker DLL, never by a folder name), and `host env --mode ensure-cuo` makes CUO's tree active.
-  It refuses while any game process is running — a running game means its owner is playing — and in that case it kills
-  nothing and moves nothing. The marker names, the process name and the parking name are machine facts
+  An active CUO tree needs no change. A tree swap is refused while any game process is running;
+  nothing is killed or moved. The marker names, the process name and the parking name are machine facts
   (`AGENTS.local.md`).
-- **A game or Steam instance is already running** → do not kill it. Report it and ask. Only processes
-  this run started may be stopped by this run.
+- **Leave other sessions alone.** Send `quit` only to this run's client after matching its launch receipt, start time,
+  driver port owner and box membership. Boxed and desktop clients can report the same executable path.
 
 ## 3. Acceptance plan
 

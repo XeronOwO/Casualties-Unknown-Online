@@ -41,7 +41,7 @@ dotnet test CasualtiesUnknownOnline.slnx
 powershell -ExecutionPolicy Bypass -File tools/deploy.ps1 -GameDir "<游戏目录>"
 ```
 
-必须显式传 `-GameDir`。这个脚本只部署构建产物 DLL 和 Steam 依赖，拒绝沙盒路径，也从不碰 BepInEx 自己的 DLL。部署前先关掉游戏。
+必须显式传 `-GameDir`。脚本只部署构建产物 DLL 和 Steam 依赖，也从不碰 BepInEx 自己的 DLL；它只检查目标安装的游戏进程和已加载 DLL，其他安装正在运行不影响部署。Sandboxie 影子目录需要在部署和校验时都显式传 `-Sandboxed`。这个本地开发模式会保留并报告目录里额外的 DLL，但不会把它们算作本次构建产物，也不能替代正式验收。
 
 ## 相关阅读
 

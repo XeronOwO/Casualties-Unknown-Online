@@ -18,6 +18,9 @@ Build configuration to compare against. Default: Debug.
 Checks the packed plugin, its original module identity, every embedded managed dependency and the
 loose native Steam runtime. Standalone mods are outside the single-file deployment.
 
+.PARAMETER Sandboxed
+Verifies required build files in an explicit Sandboxie shadow root and reports, but does not validate, extra DLLs.
+
 .PARAMETER ReleaseZip
 Verify a player ZIP against Release outputs and the installed plugin folder. The optional
 acceptance channel is checked against its own build output, never against the player archive.
@@ -33,6 +36,7 @@ param(
     [string]$GameDir,
     [string]$Configuration = 'Debug',
     [switch]$Packed,
+    [switch]$Sandboxed,
     [string]$ReleaseZip
 )
 
@@ -46,22 +50,23 @@ if ($ReleaseZip) {
 if (-not (Test-Path -LiteralPath $GameDir -PathType Container)) {
     throw "Game directory '$GameDir' does not exist."
 }
-if ($GameDir -match 'sandbox') {
-    throw "GameDir '$GameDir' looks like a sandbox path. Verify the real game directory only."
-}
+$GameDir = [IO.Path]::GetFullPath($GameDir)
+if ($Sandboxed -and ($Packed -or $ReleaseZip)) { throw 'Sandbox verification is for loose development files only.' }
+$null = Get-CuoSandboxTarget $GameDir -Sandboxed:$Sandboxed
 
-function Assert-InstalledFiles([string]$Directory, [hashtable]$Expected) {
+function Assert-InstalledFiles([string]$Directory, [hashtable]$Expected, [switch]$AllowExtras) {
     $installed = @(Get-ChildItem -LiteralPath $Directory -File -Filter '*.dll')
     $unexpected = @($installed | Where-Object { -not $Expected.ContainsKey($_.Name) })
-    if ($unexpected.Count) { throw "Unexpected DLLs in ${Directory}: $($unexpected.Name -join ', ')" }
+    if ($unexpected.Count -and -not $AllowExtras) { throw "Unexpected DLLs in ${Directory}: $($unexpected.Name -join ', ')" }
     foreach ($name in $Expected.Keys) {
         $path = Get-CuoRequiredFile $Directory $name
         Assert-CuoStreamHash ([IO.File]::OpenRead($path)) $Expected[$name]
     }
-    Write-Host "Verified $($installed.Count) DLL(s) in $Directory"
+    Write-Host "Verified $($Expected.Count) DLL(s) in $Directory"
+    if ($unexpected.Count) { Write-Host "Preserved $($unexpected.Count) additional DLL(s): $($unexpected.Name -join ', ')" }
 }
 
-Assert-CuoGameAssembly $GameDir
+Assert-CuoGameAssembly $GameDir -Sandboxed:$Sandboxed
 $deployDir = Join-Path $GameDir 'BepInEx\plugins\CasualtiesUnknownOnline'
 $pluginDll = Get-CuoRequiredFile $deployDir 'CasualtiesUnknownOnline.dll'
 $acceptance = -not $Packed -and (Test-Path -LiteralPath (Join-Path $deployDir 'CasualtiesUnknownOnline.Acceptance.dll') -PathType Leaf)
@@ -82,14 +87,14 @@ if ($ReleaseZip) {
         $channel = 'CasualtiesUnknownOnline.Acceptance.dll'
         $package.Plugins.Add($channel, $files[$channel])
     }
-    Assert-InstalledFiles $deployDir $package.Plugins
+    Assert-InstalledFiles $deployDir $package.Plugins -AllowExtras:$Sandboxed
     Write-Host "Verified $layout $edition against ZIP SHA-256 $((Get-FileHash -LiteralPath $ReleaseZip).Hash)"
 } elseif ($Packed) {
     $packOut = Join-Path (Get-CuoProjectOutput 'Plugin' $Configuration) 'packed'
     Assert-InstalledFiles $deployDir @{
         'CasualtiesUnknownOnline.dll' = Get-CuoRequiredFile $packOut 'CasualtiesUnknownOnline.dll'
         'steam_api64.dll' = $files['steam_api64.dll']
-    }
+    } -AllowExtras:$Sandboxed
 
     Add-Type -Path (Get-CuoRequiredFile $GameDir 'BepInEx\core\Mono.Cecil.dll')
     $original = [Mono.Cecil.AssemblyDefinition]::ReadAssembly($files['CasualtiesUnknownOnline.dll'])
@@ -116,10 +121,10 @@ if ($ReleaseZip) {
         $assembly.Dispose()
     }
 } else {
-    Assert-InstalledFiles $deployDir $files
+    Assert-InstalledFiles $deployDir $files -AllowExtras:$Sandboxed
     foreach ($mod in (Get-CuoBundledMods | Where-Object { $_.Deploy })) {
         $modDir = Join-Path $GameDir "BepInEx\plugins\$($mod.Folder)"
-        Assert-InstalledFiles $modDir (Get-CuoModFiles $mod $Configuration)
+        Assert-InstalledFiles $modDir (Get-CuoModFiles $mod $Configuration) -AllowExtras:$Sandboxed
     }
 }
 

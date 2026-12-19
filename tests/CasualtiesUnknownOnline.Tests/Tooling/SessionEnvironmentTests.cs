@@ -34,6 +34,20 @@ public class SessionEnvironmentTests
 	}
 
 	[Fact]
+	public void Status_AllowsAnotherInstanceWhenCuoTreeIsAlreadyActive()
+	{
+		using var fixture = Fixture.WithCuoActive();
+
+		var run = Run(fixture, "-Mode", "status", "-GameProcessName", "dotnet");
+
+		Assert.Equal(0, run.ExitCode);
+		Assert.Contains("active=cuo", run.Output);
+		Assert.Contains("game-running=true", run.Output);
+		Assert.Contains("swap-needed=false", run.Output);
+		Assert.Contains("launch=ok", run.Output);
+	}
+
+	[Fact]
 	public void Status_NamesNoTreeWithoutItsMarker()
 	{
 		using var fixture = Fixture.WithTheOwnerPlaying();
@@ -102,10 +116,11 @@ public class SessionEnvironmentTests
 	{
 		using var fixture = Fixture.WithCuoActive();
 
-		var run = Run(fixture, "-Mode", "ensure-cuo", "-GameProcessName", NoSuchProcess);
+		var run = Run(fixture, "-Mode", "ensure-cuo", "-GameProcessName", "dotnet");
 
 		Assert.Equal(0, run.ExitCode);
 		Assert.Contains("action=already-cuo", run.Output);
+		Assert.Contains("game-running=true", run.Output);
 		Assert.True(fixture.MarkerExists("BepInEx-play", Fixture.OtherMarkerPath), "the parked tree stays parked");
 	}
 

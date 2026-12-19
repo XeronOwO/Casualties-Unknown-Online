@@ -3,9 +3,13 @@
 - Build and deploy the active working tree with `dotnet build
   CasualtiesUnknownOnline.slnx` and `deploy.ps1 -GameDir <game-dir>`, including
   when it has uncommitted or untracked changes. Verify the installed files with
-  `verify-deploy.ps1`. The deploy script checks its target, running game
-  processes and loaded DLLs before writing; dirty builds carry a `-dirty`
-  revision marker.
+  `verify-deploy.ps1`. The deploy script checks the selected install's
+  game process and loaded DLLs before writing; unrelated installs do not block it.
+  Pass `-Sandboxed` to target an explicit Sandboxie shadow root, and use the
+  same switch when verifying it. This targets loose builds only. With games running,
+  deployment checks the selected box through Sandboxie rather than trusting its
+  executable path. The normal launcher syncs desktop plugins before boxed startup.
+  Dirty builds carry a `-dirty` revision marker. For live input use `-Acceptance`.
 - Use the [acceptance runbook](../docs/acceptance/workflow.md) for
   `tools/acceptance/host`, its preflight and launch commands, the suite, and the
   in-process driver and recipes. Keep game state changes within the declared
@@ -16,8 +20,13 @@
   it does not capture the desktop or activate the target. Check the title,
   reported DPI/bounds, and image contents before treating a frame as evidence.
   In the tested background Unity window, a successful `PostMessage` mouse call
-  did not advance input; use a proven game-input path when interaction, rather
-  than capture, is needed.
+  did not advance input. For development, launch with `--only host --out-dir <run>
+  --save-root <run>/saves --pids <run>/pids.json` in a fresh directory. Use
+  `acceptance/drive-client.ps1 -RunDir <run> -Role host -Action pid` to check
+  ownership. Use `-Action pointer -X <x> -Y <y>` for a virtual click (origin at
+  bottom left), `-Action recipe -Recipe cuo-ui-scroll -Values x=100,y=100,delta=0`
+  to measure the current view, or `-Action quit` to request an orderly exit.
+  The helper refuses reused clients and stale receipts. Verify exit before redeploying.
 - Use the [game update runbook](../docs/development/game-update-runbook.md)
   to snapshot the game assemblies and review patch-contract changes.
 - Use `knowledge.ps1 -Query "<topic>"` to find related design, decisions and

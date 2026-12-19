@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-Builds the CUO solution and deploys the plugin into the game's BepInEx/plugins/CasualtiesUnknownOnline/ folder.
+Builds the selected CUO plugins and deploys them into the game's BepInEx/plugins/ folder.
 
 .DESCRIPTION
 Deploys the plugin's runtime DLLs (plugin, Runtime, Abstractions, Microsoft.Extensions.*,
 System.*) plus Steamworks.NET.dll and steam_api64.dll from references/ into
-<game>/BepInEx/plugins/CasualtiesUnknownOnline/. Refuses to run while the game is running.
+<game>/BepInEx/plugins/CasualtiesUnknownOnline/. Checks the selected install for a running game or locked plugin DLLs.
 
 .PARAMETER GameDir
 Path to the game installation. If omitted, reads the CUO_GAME_DIR environment variable.
@@ -15,11 +15,20 @@ Deploys the SINGLE-FILE artifact instead of the loose set: the plugin plus every
 one `CasualtiesUnknownOnline.dll` (tools/package-single-file.ps1), with `steam_api64.dll` the only loose file.
 The normal deployment is unchanged when the switch is absent.
 
+.PARAMETER Acceptance
+Includes the separate driver for development input and automated acceptance.
+
+.PARAMETER Sandboxed
+Targets an explicit Sandboxie drive-view shadow root. Only use for local development; extra DLLs are preserved.
+
 .EXAMPLE
 ./tools/deploy.ps1 -GameDir "<game-dir>"
 
 .EXAMPLE
 ./tools/deploy.ps1 -GameDir "<game-dir>" -Packed
+
+.EXAMPLE
+./tools/deploy.ps1 -GameDir "<sandboxie-drive-root>" -Sandboxed
 
 .EXAMPLE
 $env:CUO_GAME_DIR = "<game-dir>"
@@ -28,10 +37,9 @@ $env:CUO_GAME_DIR = "<game-dir>"
 param(
     [string]$GameDir = $env:CUO_GAME_DIR,
     [switch]$Packed,
-    # The batch-only acceptance channel is its own plug-in assembly and is NOT part of a production install: the shipped
-    # mod never references it. Pass this only for an acceptance run; without it the file is not deployed, and a stale copy
-    # from an earlier batch is removed so a "production" install really has none.
-    [switch]$Acceptance
+    # The input driver is a separate plug-in, not a dependency of the shipped mod.
+    [switch]$Acceptance,
+    [switch]$Sandboxed
 )
 
 $ErrorActionPreference = "Stop"
@@ -45,21 +53,42 @@ if ([string]::IsNullOrWhiteSpace($GameDir)) {
     exit 1
 }
 
-# Sandboxie paths (e.g. a sandbox redirection root such as <sandbox-root>) are a redirection layer —
-# the sandbox instance reads through to the host's game directory, so deploying
-# there is both redundant and a way to corrupt the sandbox copy. This guard is
-# the hard gate: deploy to the real game directory only.
-if ($GameDir -match "sandbox") {
-    Write-Error "GameDir '$GameDir' looks like a sandbox path. Sandbox instances read through to the host's game directory — deploy to the real game directory only."
-    exit 1
-}
+$GameDir = [IO.Path]::GetFullPath($GameDir)
+if ($Packed -and ($Sandboxed -or $Acceptance)) { throw 'Packed deployment cannot be combined with -Sandboxed or -Acceptance.' }
+$shadow = Get-CuoSandboxTarget $GameDir -Sandboxed:$Sandboxed
 
-Assert-CuoGameAssembly $GameDir
-$gameProc = Get-Process -Name CasualtiesUnknown -ErrorAction SilentlyContinue
-if ($gameProc) {
-    Write-Error "The game is running (PID $($gameProc.Id -join ', ')). Close it before deploying."
-    exit 1
+Assert-CuoGameAssembly $GameDir -Sandboxed:$Sandboxed
+$targetExe = [IO.Path]::GetFullPath((Join-Path $GameDir 'CasualtiesUnknown.exe'))
+function Assert-GameIdle {
+    $games = @(Get-CimInstance Win32_Process -Filter "Name='CasualtiesUnknown.exe'")
+    if (-not $games.Count) { return }
+    if ($Sandboxed) {
+        # A boxed game can report the physical executable path. Ask Sandboxie about this box only.
+        $service = Get-CimInstance Win32_Service -Filter "Name='SbieSvc'"
+        if ($service.State -ne 'Running' -or $service.PathName -notmatch '^"?([^"\r\n]+?\\SbieSvc\.exe)"?(?:\s|$)') {
+            throw 'Cannot verify the target sandbox while a game is running.'
+        }
+        $start = Get-CuoRequiredFile (Split-Path -Parent $Matches[1]) 'Start.exe'
+        $info = [Diagnostics.ProcessStartInfo]::new($start, "/box:$($shadow.Box) /listpids")
+        $info.UseShellExecute = $false
+        $info.CreateNoWindow = $true
+        $info.RedirectStandardOutput = $true
+        $query = [Diagnostics.Process]::Start($info)
+        try {
+            $output = $query.StandardOutput.ReadToEndAsync()
+            if (-not $query.WaitForExit(10000) -or -not $output.Wait(1000)) { throw 'Sandboxie process query timed out.' }
+            $ids = $output.Result.Trim() -split '\r?\n'
+            if ($query.ExitCode -ne 0 -or ($ids -notmatch '^\s*\d+\s*$').Count) {
+                throw 'Sandboxie did not return a valid process list.'
+            }
+        } finally { $query.Dispose() }
+        $games = @($games | Where-Object { [int]$_.ProcessId -in [int[]]$ids })
+    } else {
+        $games = @($games | Where-Object { -not $_.ExecutablePath -or [IO.Path]::GetFullPath($_.ExecutablePath) -eq $targetExe })
+    }
+    if ($games.Count) { throw "Target install is in use or its owner is unknown (PID $($games.ProcessId -join ', '))." }
 }
+Assert-GameIdle
 
 # Second line of defence: a loaded plugin DLL is held open by the game process,
 # so a locked file in the deploy target is the ground truth that a game
@@ -83,8 +112,15 @@ if ($locked) {
     exit 1
 }
 
-Write-Host "Building solution..."
-dotnet build (Join-Path $RepoRoot "CasualtiesUnknownOnline.slnx") --verbosity quiet -nodeReuse:false -p:UseSharedCompilation=false
+# The desktop display watcher holds AcceptanceHost open while another client is in use.
+# Build only the selected plugins and their project references, not the running tools.
+$mods = @(Get-CuoBundledMods | Where-Object { $_.Deploy })
+$projects = @('Plugin')
+if ($Acceptance) { $projects += 'Acceptance' }
+if (-not $Packed) { $projects += $mods.Project }
+$targets = ($projects | ForEach-Object { 'CasualtiesUnknownOnline_' + $_.Replace('.', '_') }) -join ','
+Write-Host "Building $($projects -join ', ')..."
+dotnet build (Join-Path $RepoRoot 'CasualtiesUnknownOnline.slnx') "-target:$targets" --verbosity quiet -nodeReuse:false -p:UseSharedCompilation=false
 if ($LASTEXITCODE -ne 0) {
     Write-Error "Build failed."
     exit $LASTEXITCODE
@@ -103,11 +139,12 @@ if ($Packed) {
     }
 } else {
     $pluginFiles = Get-CuoPluginFiles -Acceptance:$Acceptance
-    foreach ($mod in (Get-CuoBundledMods | Where-Object { $_.Deploy })) {
+    foreach ($mod in $mods) {
         $satelliteFiles[$mod.Folder] = Get-CuoModFiles $mod
     }
 }
 
+Assert-GameIdle
 New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
 foreach ($name in ($pluginFiles.Keys | Sort-Object)) {
     try {
@@ -119,12 +156,16 @@ foreach ($name in ($pluginFiles.Keys | Sort-Object)) {
     Write-Host "  deployed $name"
 }
 
-# Also remove the batch-only channel when returning to a production install.
+# Also remove the batch-only channel when returning to the standard install.
 $stale = Get-ChildItem -LiteralPath $targetDir -Filter *.dll -File |
     Where-Object { -not $pluginFiles.ContainsKey($_.Name) }
 foreach ($file in $stale) {
-    Remove-Item -LiteralPath $file.FullName -Force
-    Write-Host "  removed stale $($file.Name)"
+    if ($Sandboxed -and $file.Name -ne 'CasualtiesUnknownOnline.Acceptance.dll') {
+        Write-Host "  preserved additional sandbox DLL $($file.Name)"
+    } else {
+        Remove-Item -LiteralPath $file.FullName -Force
+        Write-Host "  removed stale $($file.Name)"
+    }
 }
 
 if ($Packed) {

@@ -47,7 +47,10 @@ powershell -ExecutionPolicy Bypass -File tools/deploy.ps1 -GameDir "<game-dir>"
 ```
 
 Always pass `-GameDir` explicitly. The script deploys only the build output DLLs plus the Steam
-dependency, refuses sandbox paths, and never touches BepInEx's own DLLs. Close the game first.
+dependency and never touches BepInEx's own DLLs. It checks the selected install's running process and
+loaded DLLs; activity in another install does not block it. Sandboxie shadow roots require the explicit
+`-Sandboxed` flag for both deployment and verification. This local-development mode preserves and
+reports extra DLLs without treating them as this build; it is not formal acceptance evidence.
 
 ## Related reading
 

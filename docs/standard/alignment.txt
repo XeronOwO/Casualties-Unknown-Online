@@ -49,7 +49,7 @@ docs/en/reference/protocol-messages.md | 9d15c7c37ea2a396720fab1870cd8f71e627f7b
 docs/en/reference/README.md | df38ef4c1dde64db334501df2e8c7586d7035e26 | docs/zh/reference/README.md | 248bc6d30a2d3a8ed4157c1814b8552998b1553a
 docs/en/start/install-and-play.md | b43518f7e86cc49aaa3eab0bb233a8ec1be829fe | docs/zh/start/install-and-play.md | ac8c5e65b95e6fbb87b997005670f1d6c79aaa76
 docs/en/start/README.md | ca30fc1d1b32f72c146cc78db12850a11130cd4e | docs/zh/start/README.md | 919c5b19dc81461a3e588e12aab37ce9b33e6017
-docs/en/start/set-up-dev-environment.md | 45e9ba5abe9e19430fbdbe2325fba41d0d895385 | docs/zh/start/set-up-dev-environment.md | 1a7915b70e0f422b829c82d1368e609883a69e67
+docs/en/start/set-up-dev-environment.md | 48c65031b53fcc1e1b957a8df2327f94b33f2642 | docs/zh/start/set-up-dev-environment.md | b30508ae5181740ecbc00f1d2422bc08b31099b2
 docs/en/start/what-is-cuo.md | 062db17bb99dfd3bf1e5fec87cccfd081e90df66 | docs/zh/start/what-is-cuo.md | 12631eb9527265097d0943d0d4a431f1c72dba62
 docs/en/start/your-first-mod.md | 42e94ea07c3a03dd8a16b876f8ab5b93bc4ce22b | docs/zh/start/your-first-mod.md | ac7f6b8ca43b0a7df2e2be02875dee305f0968c5
 

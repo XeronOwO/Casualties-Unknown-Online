@@ -11,10 +11,35 @@ function Get-CuoRequiredFile([string]$Directory, [string]$Name) {
     (Get-Item -LiteralPath $path).FullName
 }
 
-function Assert-CuoGameAssembly([string]$GameDir) {
+function Get-CuoSandboxTarget([string]$GameDir, [switch]$Sandboxed) {
+    $path = [IO.Path]::GetFullPath($GameDir)
+    if (-not $Sandboxed) {
+        if ($path -match '[\\/]Sandbox[\\/]' -or $path -match '[\\/]drive[\\/][A-Za-z][\\/]') {
+            throw 'A sandbox drive view requires an explicit -Sandboxed target.'
+        }
+        return
+    }
+    if ($path -notmatch '[\\/]Sandbox[\\/](?<box>[\w-]+)[\\/]drive[\\/](?<drive>[A-Za-z])[\\/](?<relative>.+)$') {
+        throw '-Sandboxed requires a Sandbox/<box>/drive/<letter>/<game> directory.'
+    }
+    $result = [pscustomobject]@{ Box = $Matches.box; HostGameDir = "$($Matches.drive):\$($Matches.relative)" }
+    $directory = Get-Item -LiteralPath $path -ErrorAction Stop
+    while ($directory) {
+        if ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Redirected sandbox path: $directory" }
+        $directory = $directory.Parent
+    }
+    return $result
+}
+
+function Assert-CuoGameAssembly([string]$GameDir, [switch]$Sandboxed) {
     $references = Join-Path (Split-Path -Parent $PSScriptRoot) 'references'
     $reference = Get-CuoRequiredFile $references 'Assembly-CSharp.dll'
-    $installed = Get-CuoRequiredFile $GameDir 'CasualtiesUnknown_Data\Managed\Assembly-CSharp.dll'
+    $installedPath = Join-Path $GameDir 'CasualtiesUnknown_Data\Managed\Assembly-CSharp.dll'
+    if (-not (Test-Path -LiteralPath $installedPath -PathType Leaf) -and $Sandboxed) {
+        $hostGameDir = (Get-CuoSandboxTarget $GameDir -Sandboxed).HostGameDir
+        $installedPath = Join-Path $hostGameDir 'CasualtiesUnknown_Data\Managed\Assembly-CSharp.dll'
+    }
+    $installed = Get-CuoRequiredFile (Split-Path -Parent $installedPath) 'Assembly-CSharp.dll'
     $expected = (Get-FileHash -LiteralPath $reference -Algorithm SHA256).Hash
     $actual = (Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash
     if ($actual -ne $expected) {

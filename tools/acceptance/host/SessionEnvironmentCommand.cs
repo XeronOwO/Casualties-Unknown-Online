@@ -55,7 +55,7 @@ internal static class SessionEnvironmentCommand
 		var swapNeeded = activeKind != "cuo";
 		var parkedFree = !Directory.Exists(Path.Combine(gameDir, parkedTree));
 		var swapPossible = swapNeeded && cuoTrees.Count == 1 && parkedFree;
-		var launch = running || (swapNeeded && !swapPossible) ? "blocked" : "ok";
+		var launch = swapNeeded && (running || !swapPossible) ? "blocked" : "ok";
 
 		Console.WriteLine($"active={activeKind}");
 		Console.WriteLine($"active-path={active}");
@@ -67,7 +67,7 @@ internal static class SessionEnvironmentCommand
 
 		if (mode == "status")
 		{
-			if (running)
+			if (running && swapNeeded)
 			{
 				Console.WriteLine("reason=game-running");
 			}
@@ -83,18 +83,18 @@ internal static class SessionEnvironmentCommand
 			return 0;
 		}
 
-		if (running)
-		{
-			Console.WriteLine("action=refused");
-			Console.WriteLine("reason=game-running");
-			Console.WriteLine("detail=a running game means its owner is playing; no process is killed and no folder is moved");
-			return 2;
-		}
-
 		if (activeKind == "cuo")
 		{
 			Console.WriteLine("action=already-cuo");
 			return 0;
+		}
+
+		if (running)
+		{
+			Console.WriteLine("action=refused");
+			Console.WriteLine("reason=game-running");
+			Console.WriteLine("detail=a running game may be using the tree that would be moved; no process is killed and no folder is moved");
+			return 2;
 		}
 
 		if (cuoTrees.Count != 1)

@@ -52,6 +52,11 @@ Use game state or product events for waits. Record the actual build identity
 and per-client evidence. If a scenario was unverified, say what was missing.
 Use the deployment tools with an explicit game install and verify the installed
 artifact. Get authorization before changing somebody else's running session.
+Deploying the current build to a local game install is a development or
+acceptance step, not a production deployment. Do not assume CUO has a separate
+production version or automatically switch the installed profile after testing.
+Use the acceptance channel when live verification needs its instrumentation;
+package only when the task calls for packaging or release.
 
 ## Where to look
 

@@ -42,8 +42,9 @@ internal static class SessionEnvironmentHarness
 	}
 
 	/// <summary>
-	/// Finds the host project above the test output and makes sure its executable exists (builds once when
-	/// the developer has not built it). The Windows-only host runs as a separate process.
+	/// Finds the host project above the test output and rebuilds its executable once per test process, so
+	/// black-box cases always exercise the current source rather than an older build. The Windows-only host
+	/// runs as a separate process.
 	/// </summary>
 	private static string FindHostExecutable()
 	{
@@ -53,12 +54,6 @@ internal static class SessionEnvironmentHarness
 			var project = Path.Combine(directory.FullName, "tools", "acceptance", "host", "CasualtiesUnknownOnline.AcceptanceHost.csproj");
 			if (File.Exists(project))
 			{
-				var executable = FindBuiltExecutable(Path.GetDirectoryName(project)!);
-				if (executable is not null)
-				{
-					return executable;
-				}
-
 				BuildHost(project);
 				return FindBuiltExecutable(Path.GetDirectoryName(project)!)
 					?? throw new InvalidOperationException($"the acceptance host did not build next to {project}");

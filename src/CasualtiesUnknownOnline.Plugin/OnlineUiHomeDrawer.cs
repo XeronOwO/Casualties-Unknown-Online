@@ -25,8 +25,7 @@ internal static class OnlineUiHomeDrawer
 	private const float JoinButtonWidth = 90f;
 	private const float PortFieldWidth = 80f;
 	private const float NameFieldWidth = 200f;
-	private const float AddressFieldWidth = 180f;
-	private const float JoinPortFieldWidth = 60f;
+	private const float AddressFieldWidth = 300f;
 
 	internal static void Build(OnlineUiContext ctx, OnlineUiPageBuilder page)
 	{
@@ -297,7 +296,9 @@ internal static class OnlineUiHomeDrawer
 						config.SetJoinAddress(text);
 					}
 				},
-				width: AddressFieldWidth),
+				width: AddressFieldWidth));
+
+		page.Row(
 			page.LabelElement(ctx.T("ip.port"), color: OnlineUiTheme.Muted),
 			page.TextFieldElement(
 				"ip.port",
@@ -311,7 +312,7 @@ internal static class OnlineUiHomeDrawer
 						config.SetJoinPort(joinPort);
 					}
 				},
-				width: JoinPortFieldWidth));
+				width: PortFieldWidth));
 
 		page.Button(
 			"ip.join",

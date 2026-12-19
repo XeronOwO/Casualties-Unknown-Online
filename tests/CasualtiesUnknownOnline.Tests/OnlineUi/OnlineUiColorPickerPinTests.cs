@@ -194,7 +194,8 @@ public sealed class OnlineUiColorPickerPinTests
 		var flat = Flatten(drawerSource);
 
 		return flat.Contains("var current = ctx.PlayerColor(ctx.Session.LocalSteamId);", StringComparison.Ordinal)
-			&& flat.Contains("page.ColorSwatchElement(\"\", current, width: PreviewWidth),", StringComparison.Ordinal);
+			&& flat.Contains("page.LabelElement(ColorName(ctx, color.StoredHex, current), alignment: OnlineUiTextAlignment.Trailing), "
+				+ "page.ColorSwatchElement(\"\", current, width: PreviewWidth));", StringComparison.Ordinal);
 	}
 
 	/// <summary>The field shows the colour the player carries now — the canonical hex, live — and a choice

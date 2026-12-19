@@ -74,6 +74,8 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 	/// </summary>
 	internal void Tick() => EnsureSurface();
 
+	internal bool TryDismissOpenDropdown() => _window?.TryDismissOpenDropdown() == true;
+
 	/// <summary>Shows one frame. The frame is dropped when the game has no canvas to hang the surface on
 	/// yet — the surface appears by itself on the first frame that has one.</summary>
 	internal void Push(OnlineUiFrame frame)

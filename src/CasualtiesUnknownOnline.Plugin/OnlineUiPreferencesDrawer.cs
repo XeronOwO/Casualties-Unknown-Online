@@ -24,6 +24,7 @@ namespace CasualtiesUnknownOnline;
 internal static class OnlineUiPreferencesDrawer
 {
 	private const float ChoiceWidth = 150f;
+	private const float LogLevelChoiceWidth = 200f;
 
 	/// <summary>The width of one palette swatch in the colour picker's grid.</summary>
 	private const float SwatchWidth = 88f;
@@ -121,7 +122,7 @@ internal static class OnlineUiPreferencesDrawer
 			LogLevels,
 			current < 0 ? 0 : current,
 			index => logging.Set(LogLevels[index]),
-			width: ChoiceWidth);
+			width: LogLevelChoiceWidth);
 		page.Muted(ctx.T("prefs.log_level_hint"));
 	}
 
@@ -176,8 +177,8 @@ internal static class OnlineUiPreferencesDrawer
 		var current = ctx.PlayerColor(ctx.Session.LocalSteamId);
 		page.Row(
 			page.LabelElement(ctx.T("prefs.player_color_current"), color: OnlineUiTheme.Muted),
-			page.ColorSwatchElement("", current, width: PreviewWidth),
-			page.LabelElement(ColorName(ctx, color.StoredHex, current)));
+			page.LabelElement(ColorName(ctx, color.StoredHex, current), alignment: OnlineUiTextAlignment.Trailing),
+			page.ColorSwatchElement("", current, width: PreviewWidth));
 
 		// The field shows what the player has typed for as long as the edit lasts, and the stored colour when
 		// there is none — a closed window takes its half-typed text with it. What the player types is applied

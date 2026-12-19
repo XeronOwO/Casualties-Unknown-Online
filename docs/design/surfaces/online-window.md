@@ -13,9 +13,9 @@ The player expects the window to show the session as it is, and the controls it 
 A CUO panel drawn on the game's canvas, built from one action table per frame, with one page visible at a time. Its pages
 are the session's own facts, not the world's.
 
-**The pages are a closed list, six of them.** `Plugin/OnlineUiPage.cs` declares `Home`, `Players`, `Network`, `Admin`, `Worlds`
-("the world library: the worlds on disk, their backups, and the restore (decision 198)") and `Preferences` — so a page that is
-not one of those six is a different surface, not a new tab.
+**Six permanent tabs and one conditional tab.** `Plugin/OnlineUiWindow.cs` always builds `Home`, `Players`, `Network`,
+`Admin`, `Worlds` and `Preferences`. `BuildTabs(page, layouts.Count > 0)` also shows `Mods` when an installed Mod
+provides a layout. Losing the last layout switches an open Mods page to Preferences.
 
 ## Rules and states
 
@@ -30,12 +30,11 @@ not one of those six is a different surface, not a new tab.
   test switch: the first build interpolated the catalog's English titles, so the Chinese line
   carried "Medical treatment, wounds and the remote medical view" verbatim; the ids-and-keys split is the fix.
 - The window has no page for the console: the command surface is its own overlay, and the window does not duplicate it.
-- **A setting reads across its full row.** The window, quick panel and player menu keep the game's frame, type,
-  checkbox and dropdown arrow. Sections and settings sit on distinct neutral grey bands; text-only hints, spacing
-  and rows of buttons have no extra box. A paired slider's name and value use the same shade. The band takes no
-  clicks. `OnlineUiWindowLayout.RowShade` chooses the shade; `OnlineUiWindowRowView.ApplyBand` draws it behind
-  the row. The fill cannot be a tinted copy of the border: the [sprite reading](../../backlog/done/online-ui-art-and-controls-overhaul.md)
-  found that the body of `uiBlockNano` is "opaque BLACK".
+- **A setting reads like one of the game's own settings rows.** Only section headings receive a gray fill.
+  Ordinary labels and controls have no row-level fill or frame; each control keeps its own native frame.
+  Labels lead from the left and associated controls or read-only values finish at the row's right inset.
+  Text-only hints, spacing and rows of already-framed buttons stay unboxed. The Runtime shading rule and
+  adapter draw a heading frame without taking pointer input.
 - The first frame of a different tab starts at its top. The shared scroll view keeps its position while the same
   page updates; `OnlineUiWindowView.ApplyTabs` stops motion only when the selected tab id changes.
 - **Admin shows four permanent groups:** access and permissions, player interactions, run and layer settings,
@@ -48,7 +47,7 @@ not one of those six is a different surface, not a new tab.
   `HostRulesConfigEditor.TrySet` as an edit. For a numeric setting the button occupies a slot next to the
   name. `OnlineUiRowModel.WithSettingAction` keeps the slider and field at stable indices when the button
   appears, because `OnlineUiViewSource.Sync` rebuilds a slot whose control identity changes. Members see the
-  announced value and, when different, its default on a read-only grey band. Until the first announcement
+  announced value and, when different, its default on the right of a read-only row. Until the first announcement
   `Plugin/OnlineUiAdminDrawer.cs` reads `ctx.AnnouncedRules.Current` and shows `admin.waiting` if absent.
   PvP and auto-continue are marked inactive: `Runtime/Configuration/HostRulesOptions.cs` calls them reserved.
 - A page shows the facts it owns and offers the controls that apply to them; a control whose action does not apply is not
@@ -70,10 +69,16 @@ not one of those six is a different surface, not a new tab.
   after an idle window, so an untouched launcher stops covering the play area", and the rule "derives the alpha from (now,
   hovered) alone, so every draw pass on the same frame returns the same value: an IMGUI frame draws a Layout pass and a
   Repaint pass, and a rule that accumulated deltas would count the idle time twice and flicker between the passes".
-- **A page that overflows has a scroll affordance whose arithmetic is the design's.** `OnlineUiPageScroll.cs` decides "whether
-  a page needs one at all, how much of the track its handle fills, where the handle stands … and what position a click on the
-  track asks for" — the answer to the user's report that a page "has a part that goes p[ast what is] shown, and I don't see
-  [a scrollbar] on the right".
+- **The viewport owns the frame.** `OnlineUiWindowView` attaches `CreatePageBox(viewport, ...)` to the fixed mask.
+  `OnlineUiSettingsScrollbar` clones the game's vertical bar from `Special/SettingsMenu` and binds it to the page's
+  `ScrollRect`. The page reserves its gutter even when the track is hidden, so showing the bar cannot rewrap the page.
+  The cloned bar drops the fixed vertical handle padding: the fraction of the track covered by the handle is the
+  fraction of content in view. The settings menu itself is never instantiated.
+- **Dropdowns use the game's own settings control.** `SettingsMenu.cs:104-112` calls `Utils.Create("Special/GameSettingDropdown", this.content)`
+  and populates `TMP_Dropdown`. The live prefab has a scroll view but no scrollbar. CUO binds the same settings bar to
+  that view. The template starts at one item so TMP measures the real options. A second click, an outside click or
+  Escape closes the list; Escape closes the window only when there is no list to dismiss. The list follows its
+  field as the page scrolls and closes once the field is completely outside the viewport.
 - **The world pages own the archive's two destructive verbs, and they ask twice.** "Delete this save point" and "Delete this
   run" are the player's, not a console's: the first click arms, the second confirms with the thing named (kind · time · size,
   never a file name); the newest save point and the run in play are refused, and the refusal is shown on the status line.
@@ -121,9 +126,13 @@ A compact window with pages, listing the party and the session's state, opening 
 
 ## Records
 
-Decision 228 (the window has no console page), decision 230 (CUO's own guard never blocks CUO's own surface). Accepted:
-`../../backlog/done/online-ui-art-and-controls-overhaul.md`, `done/online-ui-panels-request-alpha-blend-false.md`.
+Decision 228 (the window has no console page), decision 230 (CUO's own guard never blocks CUO's own surface).
+The [settings review](../../backlog/done/online-ui-ergonomics.md) supersedes the earlier row styling:
+"Only section headings receive a gray row fill." The 2026-12-19 UTC in-game readings there show that the
+native list displays four of seven rows and its handle occupies four sevenths of the track.
+Earlier records: [control art](../../backlog/done/online-ui-art-and-controls-overhaul.md) and
+[panel blending](../../backlog/done/online-ui-panels-request-alpha-blend-false.md).
 
 ## Gaps
 
-- Visual checks of row contrast, Chinese/English text wrapping and native pointer targets require the running game.
+- The main-menu checks cover both languages, not host-only controls in a live session.

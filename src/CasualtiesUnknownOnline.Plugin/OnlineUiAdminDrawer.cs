@@ -73,7 +73,9 @@ internal static class OnlineUiAdminDrawer
 						value = ctx.F("admin.with_default", value, ReadOnlyValue(ctx, OnlineUiHostRules.Defaults, row));
 					}
 
-					page.Row(page.LabelElement(label, OnlineUiTextStyle.Setting), page.LabelElement(value));
+					page.Row(
+						page.LabelElement(label, OnlineUiTextStyle.Setting),
+						page.LabelElement(value, alignment: OnlineUiTextAlignment.Trailing));
 					continue;
 				}
 

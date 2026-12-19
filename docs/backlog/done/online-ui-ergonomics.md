@@ -1,0 +1,66 @@
+# Online UI ergonomics and detail pass
+
+- Status: Done — verified in the game at two window sizes.
+- Priority: High
+- Category: Online UI / usability
+- Source: Owner request (2026-12-18): "整个 UI 的细节问题很多，你要好好检查一遍，顺便在设计上、交互上做些优化，使得更符合人类思维，而非代码思维。"
+- Related: `online-ui-layout-and-input-detail-pass.md`, `online-ui-art-and-controls-overhaul.md`, `../../evidence/selfchecks/ui/online-ui-polish-selfcheck.md`
+
+## Design
+
+- Start from [UI and settings](../../design/game/ui-and-settings.md) and [quick panel](../../design/surfaces/quick-panel.md) (`docs/design/game/ui-and-settings.md`, `docs/design/surfaces/quick-panel.md`): the fixed viewport owns its frame while the page content scrolls inside it.
+
+## Problem
+
+The owner reports several visible interaction defects in the Online UI:
+
+- Clicking an open dropdown field does not close it; choosing an option is the only way to dismiss it.
+- A long option list is cut off. It has no usable scrollbar and the wheel does not reach options below the visible portion.
+- The selected value and popup options use different text sizes.
+- A row with a label and its associated control leaves the control centered instead of aligning it to the row's right edge.
+- A bright border frames the moving content instead of the fixed viewport that clips it.
+- Other spacing, hierarchy, feedback and interaction details need a deliberate whole-surface review.
+
+These are user-facing outcomes, not claims inferred from compilation or log output. Trace each one to the owning control, layout or input path before changing it.
+
+## Intended behavior
+
+- The open field toggles its popup closed when clicked again. Clicking elsewhere, pressing Escape or choosing an option also closes it; opening another field never leaves two active popups.
+- Every option remains reachable when the list is taller than the available space. Pointer-wheel scrolling works over the list, and a visible scrollbar/position cue appears when scrolling is possible. The list opens above or below its field according to the space available and remains attached while the page scrolls or the window moves.
+- The field value, option labels and other controls use a consistent type scale and alignment.
+- In every labeled row, the label stays on the leading edge and expands into remaining space; its associated control aligns to that row's trailing inset. Do not create one fixed label column for the whole page.
+- Only section headings receive a gray row fill. Ordinary setting labels and controls have no extra row background or frame; native controls keep their own frames.
+- The frame belongs to the fixed viewport edge. Scrolling content has no second bright frame around it.
+- Pages use a consistent visual hierarchy, spacing, focus/hover/disabled feedback, dismissal behavior and pointer/keyboard navigation. Controls communicate their state and do not hide choices behind unrelated content.
+- The implementation may replace the current control or layout arrangement when that produces a simpler, more predictable surface. Preserve useful game-native art and interactions where they improve the result.
+
+## Work
+
+1. Reproduce each reported defect on the current build or an isolated control fixture and identify the responsible Unity objects and event handlers.
+2. Review every Online UI page and shared surface at representative screen sizes, checking clipping, text, alignment, scrolling, popup layering, click-through, keyboard behavior and state feedback.
+3. Correct the underlying control/layout ownership instead of adding per-dropdown exceptions.
+4. Add focused behavior tests for popup toggling, outside click, Escape, option selection, scroll reachability, scrollbar visibility, typography parity and viewport framing.
+5. Verify the finished UI in the real game with screenshots and direct pointer/keyboard interaction. Do not enter a world or test multiplayer for this UI pass.
+
+## Done when
+
+- All intended behaviors above pass focused tests.
+- Every Online UI page has been visually reviewed, not just the log-level control.
+- A real-game capture shows the fixed viewport frame and complete dropdown behavior; the longest list can be scrolled to its last option by wheel and scrollbar.
+- The capture and report identify the build and screen context. Build success and logs alone do not close this ticket.
+
+## Findings and changes
+
+- The game's `Special/GameSettingDropdown` already supplied a `TMP_Dropdown` and `ScrollRect`, but the live template had no scrollbar. Its 710.13-unit content height became 760.13 for two 50-unit items. Starting the template at one item makes TMP measure the actual options. Both the page and the popup now use the vertical scrollbar cloned from `Special/SettingsMenu`, without starting another settings menu. The custom page scroll, click and drag code is gone.
+- The bar added a fixed 20 units to its handle and subtracted them from its travel. Removing just that vertical padding on the clone makes the visible handle match the visible fraction. Rounding the 193.4-unit template to four whole rows avoids a partial fourth choice.
+- Calling `Show` on an expanded dropdown did nothing. A second click now dismisses the native list. The overlay handles clicks inside CUO that TMP's lower blocker misses, gives Escape to the list first, and dismisses a list whose field scrolls out of the viewport.
+- The caption was 14 and options auto-sized from 12 to 20. Both now use 20, with space reserved for the arrow. Per-row flexible labels replace the page-wide column. The viewport owns the fixed border; only section headers are shaded.
+
+## Game verification, 2026-12-19 UTC
+
+Development builds of 0.1.0, identified below by source revision and installed Plugin / GameAdapter SHA-256 prefixes. Background captures used the game window at 1280 x 770, 120 DPI, with a second check at 960 x 540. This was an isolated main-menu check, not a multiplayer or in-world run.
+
+- `301765b64-dirty` (`D2F9CE5217BE` / `FF972C8E37BD`): reviewed Home, Players, Network, Admin, Worlds, Preferences and Mods in Chinese and English. Changed the language back to Chinese. Virtual pointer clicks toggled the field, switched fields and dismissed the list outside it. Escape closed only the list. A handle drag reached the bottom independently of Unity wheel events. The two language options occupied 100 units with no visible scrollbar.
+- `7bdbb1363-dirty` (`C194C9A09B19` / `0EBCEA242F3E`): checked the separate IP address and port rows, read-only admin values, and the color preview beside its name on the right. The frame stayed fixed while scrolling. Selected the last log option, None, then restored Information. Dragging the window near the lower edge made the list open above the field. Scrolling the field entirely out of view exposed a detached list, fixed in the next build.
+- `e9842c2b0-dirty` (`892A4677669C` / `6A2668E0A427`): all 39 installed files matched the development build. The list followed a partially scrolled field and closed once the field left the viewport. Scrolling back did not reopen it. The page handle measured 375.53/600 for 600/958.64 visible. The list measured 350 units for seven rows, with 200 visible and a 114.29/200 handle (4/7).
+- At 960 x 540, both captions and all seven labels reported size 20 and no overflow. Wheel events over an item moved the list from 1 to 0.667 to 0, showing None, while the page stayed at 1. A second click closed the list, another reopened it and Escape left the window open. The final run recorded no errors and two unrelated startup warnings (fresh world index and an example liquid without an effect).

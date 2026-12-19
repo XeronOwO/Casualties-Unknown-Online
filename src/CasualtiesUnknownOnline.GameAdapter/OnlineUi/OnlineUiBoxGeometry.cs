@@ -74,24 +74,22 @@ internal static class OnlineUiBoxGeometry
 	/// </summary>
 	internal static void LayOutInterior(RectTransform control, float controlWidth)
 	{
+		// The game's dropdown already has a value box, an arrow and a template. The input-field
+		// pass would hide the arrow and overwrite the template's dimensions before adoption.
+		if (control.GetComponent<TMP_Dropdown>() != null)
+		{
+			return;
+		}
+
 		var interior = OnlineUiControlBox.InteriorWidth(controlWidth, InnerPadding);
 		ApplyBoxStyle(control);
-
-		// A dropdown's TEMPLATE is not part of the box the player sees: it is the object the game's own
-		// dropdown instantiates its option list from, and its authored rect is where that code starts from —
-		// the list's own maximum height and the edge it opens at. Writing the box's insets onto it made the
-		// list a negative-height rect at the window's top edge (batch `20261018-t`); the popup layer owns its
-		// rect instead (<see cref="OnlineUiDropdownPopup"/>).
-		var dropdown = control.GetComponent<TMP_Dropdown>();
-		var template = dropdown?.template;
 
 		// The room a caption keeps clear of: read BEFORE anything is re-placed, because that is where the
 		// game's own prefab still says how wide the art and the boxes beside it were authored to be.
 		var captionRoom = interior;
 		for (var index = 0; index < control.childCount; index++)
 		{
-			if (control.GetChild(index) is RectTransform part && part != template
-				&& (IsContainer(part) || (dropdown != null && IsAccessory(part))))
+			if (control.GetChild(index) is RectTransform part && IsContainer(part))
 			{
 				captionRoom = Mathf.Max(0f, captionRoom - Mathf.Min(AuthoredWidthOf(part), interior));
 			}
@@ -99,7 +97,7 @@ internal static class OnlineUiBoxGeometry
 
 		for (var index = 0; index < control.childCount; index++)
 		{
-			if (control.GetChild(index) is not RectTransform child || child == template)
+			if (control.GetChild(index) is not RectTransform child)
 			{
 				continue;
 			}
@@ -114,10 +112,7 @@ internal static class OnlineUiBoxGeometry
 			var container = IsContainer(child);
 			var authored = AuthoredWidthOf(child);
 			DropLayoutDrivers(child);
-			if (dropdown == null || !IsAccessory(child))
-			{
-				HidePrefabBoxArt(child);
-			}
+			HidePrefabBoxArt(child);
 
 			if (!container && child.GetComponent<TMP_Text>() is { } text)
 			{
@@ -231,11 +226,6 @@ internal static class OnlineUiBoxGeometry
 	/// </summary>
 	private static bool IsContainer(RectTransform child) =>
 		child.childCount > 0 || child.GetComponent<TMP_InputField>() != null;
-
-	// Preserve the dropdown's arrow and keep its width clear of the caption.
-	private static bool IsAccessory(RectTransform child) =>
-		child.childCount == 0 && child.GetComponent<Image>()?.sprite != null
-		&& AuthoredWidthOf(child) is > 0f and < LargestAccessoryWidth;
 
 	/// <summary>
 	/// How wide the game's own prefab authored one of these children, read before CUO re-places any of them: an

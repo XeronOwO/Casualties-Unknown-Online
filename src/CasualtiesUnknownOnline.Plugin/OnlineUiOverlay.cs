@@ -49,6 +49,9 @@ internal sealed class OnlineUiOverlay
 	/// <summary>The local player colour config editor (the stored colour, or automatic).</summary>
 	internal PlayerColorConfigEditor? ColorConfig;
 
+	/// <summary>Dismisses the native surface's open dropdown before Escape closes the whole window.</summary>
+	internal Func<bool>? TryDismissOpenDropdown;
+
 	/// <summary>Invoked when the user picks a local player colour; null returns the marker to automatic.</summary>
 	internal Action<PlayerColorValue?>? ChangePlayerColor;
 
@@ -326,8 +329,16 @@ internal sealed class OnlineUiOverlay
 			&& esc.type == EventType.KeyDown
 			&& esc.keyCode == KeyCode.Escape)
 		{
-			_log.LogInformation("Online UI window ESC consumed; closing window.");
-			CloseWindow();
+			if (TryDismissOpenDropdown?.Invoke() == true)
+			{
+				_log.LogInformation("Online UI dropdown ESC consumed; keeping its window open.");
+			}
+			else
+			{
+				_log.LogInformation("Online UI window ESC consumed; closing window.");
+				CloseWindow();
+			}
+
 			esc.Use();
 		}
 

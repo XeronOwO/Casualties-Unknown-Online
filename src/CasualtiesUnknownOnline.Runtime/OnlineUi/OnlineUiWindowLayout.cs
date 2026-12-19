@@ -67,12 +67,10 @@ public static class OnlineUiWindowLayout
 	public const byte SettingShade = 50;
 	public const byte HeadingShade = 66;
 
-	/// <summary>A band belongs to the logical row, including both lines of a paired setting.
-	/// Standalone buttons already have the game's own frame; prose and gaps stay unboxed.</summary>
+	/// <summary>Only section and page titles receive a row fill. Settings, labels and controls stay unboxed;
+	/// each native control keeps its own frame.</summary>
 	public static byte? RowShade(OnlineUiRowModel row)
 	{
-		var hasLabel = false;
-		var hasAction = false;
 		for (var index = 0; index < row.Elements.Count; index++)
 		{
 			var element = row.Elements[index];
@@ -80,27 +78,9 @@ public static class OnlineUiWindowLayout
 			{
 				return HeadingShade;
 			}
-
-			if (element.Style == OnlineUiTextStyle.Setting)
-			{
-				return SettingShade;
-			}
-
-			switch (element.Kind)
-			{
-				case OnlineUiElementKind.Label:
-					hasLabel = true;
-					break;
-				case OnlineUiElementKind.Button:
-				case OnlineUiElementKind.ColorSwatch:
-					hasAction = true;
-					break;
-				default:
-					return SettingShade;
-			}
 		}
 
-		return hasLabel && hasAction ? SettingShade : null;
+		return null;
 	}
 
 	/// <summary>
@@ -163,7 +143,7 @@ public static class OnlineUiWindowLayout
 	/// <summary>The frame's inner band: the width the title bar, the tab strip and the page's own band share,
 	/// which is the frame minus its padding on both sides. It is NOT the width a page's rows are wrapped at —
 	/// the page's bar rides that band and takes its own room out of the content's half of it
-	/// (<c>OnlineUiPageScroll.GutterWidth</c>, declared for the rows by the adapter's own
+	/// (<c>OnlineUiSettingsScrollbar.GutterWidth</c>, declared for the rows by the adapter's own
 	/// <c>OnlineUiWindowView.ContentWidth</c>) — and it is the width a label is born with when it has no box
 	/// yet.</summary>
 	public const float ContentWidth = Width - (2f * Padding);

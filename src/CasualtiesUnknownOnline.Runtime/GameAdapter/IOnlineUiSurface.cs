@@ -31,6 +31,9 @@ public interface IOnlineUiSurface
 	/// <summary>Shows one frame's state; a frame that cannot be shown yet is dropped, not queued.</summary>
 	void Push(OnlineUiFrame frame);
 
+	/// <summary>Dismisses an open native dropdown before the plugin treats Escape as a window-close command.</summary>
+	bool TryDismissOpenDropdown();
+
 	/// <summary>Takes the oldest queued intent; false when nothing happened since the last call.</summary>
 	bool TryDequeueIntent(out OnlineUiIntent intent);
 }

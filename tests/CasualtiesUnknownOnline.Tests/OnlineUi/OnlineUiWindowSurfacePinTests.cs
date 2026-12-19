@@ -57,7 +57,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 	public void AControlIsWrittenOnlyWhereItChanged() =>
 		Assert.True(
 			WritesOnlyChanges(Adapter("OnlineUiControlFields.cs"), Adapter("OnlineUiControlView.cs")),
-			"a steady window must not dirty the canvas every frame: text, selected state and layout are each written only when they differ");
+			"a steady window must not dirty the canvas every frame: text, alignment, selected state and layout are written only when they differ");
 
 	[Fact]
 	public void ATextFieldIsNotOverwrittenWhileThePlayerTypes() =>
@@ -134,7 +134,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 		{ nameof(TheWindowIsShownOnlyWhileTheFrameCarriesAModel), "adapter/OnlineUiSurfaceHost.cs", "_window.PollPointer(_intents);", "// poll removed", "a window whose pointer fact never reaches the plugin" },
 		{ nameof(TheWindowHangsOnTheSameCanvasAsTheLauncher), "adapter/OnlineUiSurfaceHost.cs", "_window = OnlineUiWindowView.Create(root.transform, _log, ReportIntent);", "_window = null;", "a window that is never built on CUO's canvas" },
 		{ nameof(TheRowsAreWrappedByTheRuntimesOwnRule), "adapter/OnlineUiWindowView.cs", "var lines = OnlineUiRowLayout.LineOf(row.WrapWidths(model, widths), breaks, ContentWidth, LineSpacing);", "new int[widths.Length]", "rows wrapped by no rule at all" },
-		{ nameof(AControlIsWrittenOnlyWhereItChanged), "adapter/OnlineUiControlFields.cs", "if (kindChanged || _text != element.Text)", "if (true)", "a control rewritten every frame" },
+		{ nameof(AControlIsWrittenOnlyWhereItChanged), "adapter/OnlineUiControlFields.cs", "if (kindChanged || _text != element.Text || _textAlignment != element.TextAlignment)", "if (true)", "a control rewritten every frame" },
 		{ nameof(AControlIsWrittenOnlyWhereItChanged), "adapter/OnlineUiControlFields.cs", "dropdown.Hide();", "", "a popup still offering indices from the previous options" },
 		{ nameof(ATextFieldIsNotOverwrittenWhileThePlayerTypes), "adapter/OnlineUiControlFields.cs", "if (!input.isFocused && input.text != element.Value)", "if (input.text != element.Value)", "a field that overwrites the caret while the player types" },
 		{ nameof(EveryInteractiveControlReportsItsOwnId), "adapter/OnlineUiControlView.cs", "OnlineUiIntentKind.ControlToggled, _id, Flag: value", "OnlineUiIntentKind.ControlToggled, \"\", Flag: value", "a toggle whose click cannot be attributed" },
@@ -205,7 +205,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 	};
 
 	private static bool ResetsScrollOnSwitch(string source) => Flatten(source).Contains(
-		"if (tabs[index].Selected && _activeTab != tabs[index].Id) { _activeTab = tabs[index].Id; _scrollbar.Scroll?.StopMovement(); _content.anchoredPosition = Vector2.zero; }",
+		"if (tabs[index].Selected && _activeTab != tabs[index].Id) { _activeTab = tabs[index].Id; _scroll.StopMovement(); _content.anchoredPosition = Vector2.zero; }",
 		StringComparison.Ordinal);
 
 	/// <summary>The game's own row prefabs, one per kind, and the frame's art read from the same family — the
@@ -245,7 +245,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 	{
 		var flat = Flatten(windowSource);
 
-		return flat.Contains("internal const float ContentWidth = Width - (2f * Padding) - OnlineUiPageScroll.GutterWidth;", StringComparison.Ordinal)
+		return flat.Contains("internal const float ContentWidth = Width - (2f * Padding) - OnlineUiSettingsScrollbar.GutterWidth;", StringComparison.Ordinal)
 			&& flat.Contains("var lines = OnlineUiRowLayout.LineOf(row.WrapWidths(model, widths), breaks, ContentWidth, LineSpacing);", StringComparison.Ordinal);
 	}
 
@@ -256,7 +256,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 	{
 		var fields = Flatten(fieldsSource);
 
-		return fields.Contains("if (kindChanged || _text != element.Text)", StringComparison.Ordinal)
+		return fields.Contains("if (kindChanged || _text != element.Text || _textAlignment != element.TextAlignment)", StringComparison.Ordinal)
 			&& fields.Contains("if (kindChanged || _selected != element.Selected)", StringComparison.Ordinal)
 			&& fields.Contains("if (dropdown.IsExpanded) { dropdown.Hide(); } dropdown.ClearOptions();", StringComparison.Ordinal)
 			&& Flatten(viewSource).Contains("if (!_layout.flexibleWidth.Equals(flexible))", StringComparison.Ordinal);

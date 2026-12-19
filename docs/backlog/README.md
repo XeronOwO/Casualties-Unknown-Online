@@ -35,13 +35,10 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### In progress
 
-- [Mod author experience expansion](in-progress/mod-author-experience-expansion-goal.md) — **High** — coordinated UI, API and author-documentation work.
-
 ### Todo
 
 ### Review
 
-- [Online UI ergonomics](review/online-ui-ergonomics.md) — **High** — real-game capture and interaction evidence remain open.
 ### Future
 
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
@@ -68,6 +65,8 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Done
 
+- [Mod author experience expansion](done/mod-author-experience-expansion-goal.md) — **High** — UI, persistence contracts and author guides.
+- [Online UI ergonomics](done/online-ui-ergonomics.md) — **High** — native dropdowns, scrollbars, fixed frame and right-aligned controls.
 - [Bilingual Mod author documentation](done/bilingual-mod-author-documentation.md) — **High** — complete author guidance in Chinese and English.
 - [Mod API foundation](done/mod-api-foundation.md) — **High** — host-owned world and stable item persistence with documented capability boundaries.
 - [Private playtest package](done/private-playtest-restore.md) — **High** — verify two full packages, ninth-layer restore and a friends-only Steam session.

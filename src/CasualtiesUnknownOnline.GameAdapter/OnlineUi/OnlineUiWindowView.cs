@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
+using Microsoft.Extensions.Logging;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -72,11 +73,11 @@ internal sealed class OnlineUiWindowView
 	internal const string CloseCaption = "×";
 
 	/// <summary>The content width the rows are wrapped against: the window minus its padding and minus the room
-	/// the page's bar takes at its trailing edge (<see cref="OnlineUiPageScroll.GutterWidth"/>), which is also
+	/// the page's bar takes at its trailing edge (<see cref="OnlineUiSettingsScrollbar.GutterWidth"/>), which is also
 	/// the viewport's own width. The room is kept whether or not the bar is drawn, so the wrapping that decides
 	/// whether a page overflows cannot change with the answer (the user's first point of 2026-10-15: the value
 	/// box ended 4 units under the bar).</summary>
-	internal const float ContentWidth = Width - (2f * Padding) - OnlineUiPageScroll.GutterWidth;
+	internal const float ContentWidth = Width - (2f * Padding) - OnlineUiSettingsScrollbar.GutterWidth;
 
 	private static readonly Color PanelTint = OnlineUiControlFactory.Gray(OnlineUiWindowLayout.PanelShade);
 
@@ -88,13 +89,12 @@ internal sealed class OnlineUiWindowView
 	private readonly RectTransform _content;
 	private readonly OnlineUiViewSource _views;
 	private readonly OnlineUiDropdownPopup _popup;
-	private readonly OnlineUiPageScrollbar _scrollbar;
+	private readonly ScrollRect _scroll;
+	private readonly Sprite? _rowSprite;
+	private readonly Image.Type _rowImageType;
+	private readonly float _rowPixelsPerUnit;
 	private readonly List<OnlineUiWindowRowView> _rows = [];
 	private readonly List<OnlineUiControlView> _tabs = [];
-
-	/// <summary>The width each element of a row was laid out at, kept per row so the page's column pass can
-	/// lay every element out again without measuring anything twice.</summary>
-	private readonly List<float[]> _widths = [];
 
 	private bool _hovered;
 	private string? _activeTab;
@@ -111,8 +111,11 @@ internal sealed class OnlineUiWindowView
 		RectTransform content,
 		Action<OnlineUiIntent> report,
 		OnlineUiControlTypography typography,
+		Sprite? rowSprite,
+		Image.Type rowImageType,
+		float rowPixelsPerUnit,
 		OnlineUiDropdownPopup popup,
-		OnlineUiPageScrollbar scrollbar)
+		ScrollRect scroll)
 	{
 		_views = new OnlineUiViewSource(log, "Online UI window", typography, report);
 		_root = root;
@@ -122,7 +125,10 @@ internal sealed class OnlineUiWindowView
 		_tabRow = tabRow;
 		_content = content;
 		_popup = popup;
-		_scrollbar = scrollbar;
+		_scroll = scroll;
+		_rowSprite = rowSprite;
+		_rowImageType = rowImageType;
+		_rowPixelsPerUnit = rowPixelsPerUnit;
 	}
 
 	/// <summary>Builds the window under CUO's canvas. It starts hidden: a frame that carries a window model
@@ -219,12 +225,7 @@ internal sealed class OnlineUiWindowView
 		// The page's rows keep clear of the bar's own room, exactly as a page's content does in any browser:
 		// the viewport ends where the bar's room begins, so no row is drawn under the track and a click on the
 		// bar is never a click the control under it also answers (the user's first point of 2026-10-15).
-		OnlineUiSurfaceParts.Stretch(viewport, 0f, OnlineUiPageScroll.GutterWidth, 0f, 0f);
-
-		// The bar rides the PAGE's own band, beside the viewport rather than inside it: the mask clips what
-		// is scrolled, and the one thing that must not scroll away is the bar that says how much is left
-		// (ticket online-ui-paired-controls-and-page-scroll, S4).
-		var scrollbar = OnlineUiPageScrollbar.Create(scroll, sprite, imageType, pixelsPerUnit);
+		OnlineUiSurfaceParts.Stretch(viewport, 0f, OnlineUiSettingsScrollbar.GutterWidth, 0f, 0f);
 
 		// The viewport's own transparent image catches the wheel over empty space, where no row is under
 		// the pointer; the mask is what clips the rows to the viewport.
@@ -255,6 +256,10 @@ internal sealed class OnlineUiWindowView
 		// the class of defect the acceptance pass found there.
 		scrollRect.viewport = viewport;
 		scrollRect.content = content;
+		if (!OnlineUiSettingsScrollbar.Bind(scrollRect, expandViewport: false))
+		{
+			log.LogWarning("Online UI: the settings menu has no vertical scrollbar.");
+		}
 
 		// An open dropdown's list is an overlay: the layer takes the game's templates out of the page's mask
 		// and layout, and sorts above CUO's own canvas, so the options are visible and clickable (S3).
@@ -270,8 +275,11 @@ internal sealed class OnlineUiWindowView
 			content,
 			report,
 			typography,
+			sprite,
+			imageType,
+			pixelsPerUnit,
 			popup,
-			scrollbar);
+			scrollRect);
 		view.SetVisible(false);
 		return view;
 	}
@@ -286,10 +294,17 @@ internal sealed class OnlineUiWindowView
 		}
 	}
 
+	internal bool TryDismissOpenDropdown() => _popup.DismissIfOpen();
+
 	/// <summary>Applies one frame's model: the title, the tab row and the page's rows, each written only
 	/// where it differs from what is already shown.</summary>
 	internal void Apply(OnlineUiWindowModel model)
 	{
+		if (Input.GetMouseButtonDown(0))
+		{
+			_popup.CloseIfOutside(Input.mousePosition);
+		}
+
 		if (_title.text != model.Title)
 		{
 			_title.text = model.Title;
@@ -297,8 +312,7 @@ internal sealed class OnlineUiWindowView
 
 		ApplyTabs(model.Tabs);
 		ApplyRows(model.Rows);
-		_popup.Normalise();
-		_scrollbar.Apply();
+		_popup.Normalise(_scroll.viewport);
 		FitToCanvasIfItChanged();
 
 		if (_structureDirty)
@@ -379,7 +393,7 @@ internal sealed class OnlineUiWindowView
 			{
 				// Every page shares this ScrollRect. Don't carry momentum or an offset across a tab switch.
 				_activeTab = tabs[index].Id;
-				_scrollbar.Scroll?.StopMovement();
+				_scroll.StopMovement();
 				_content.anchoredPosition = Vector2.zero;
 			}
 		}
@@ -395,7 +409,7 @@ internal sealed class OnlineUiWindowView
 		var widths = OnlineUiTabLayout.Widths(natural, minimum, TabStripWidth, LineSpacing);
 		for (var index = 0; index < tabs.Count; index++)
 		{
-			_tabs[index].LayOutRow(tabs[index], widths[index], columnWidth: 0f);
+			_tabs[index].LayOutRow(tabs[index], widths[index]);
 		}
 	}
 
@@ -431,10 +445,8 @@ internal sealed class OnlineUiWindowView
 	private float TabStripWidth => _rect.rect.width > 0f ? _rect.rect.width - (2f * Padding) : ContentWidth;
 
 	/// <summary>
-	/// Applies the page's rows, one row at a time. The control column they share is decided AFTER the models
-	/// are applied and from what the views now show — a name is the one width of this surface that does not
-	/// depend on the box it is drawn in — and it is written back in one extra pass, so the alignment cannot
-	/// feed itself the way a rule that measured a group's own output would.
+	/// Applies each page row once. Its label expands into the row's remaining width, placing the control at
+	/// the same trailing inset regardless of the label's text width.
 	/// </summary>
 	private void ApplyRows(IReadOnlyList<OnlineUiRowModel> rows)
 	{
@@ -442,7 +454,6 @@ internal sealed class OnlineUiWindowView
 		{
 			_rows[_rows.Count - 1].Destroy();
 			_rows.RemoveAt(_rows.Count - 1);
-			_widths.RemoveAt(_widths.Count - 1);
 			_structureDirty = true;
 		}
 
@@ -450,39 +461,21 @@ internal sealed class OnlineUiWindowView
 		{
 			if (index >= _rows.Count)
 			{
-				_rows.Add(new OnlineUiWindowRowView(LineSpacing));
-				_widths.Add([]);
+				_rows.Add(new OnlineUiWindowRowView(LineSpacing, _rowSprite, _rowImageType, _rowPixelsPerUnit));
 				_structureDirty = true;
 			}
 
-			ApplyRow(index, _rows[index], rows[index]);
-		}
-
-		var column = OnlineUiWindowRowView.ColumnWidthOf(rows, NameWidth, ContentWidth);
-		for (var index = 0; index < rows.Count; index++)
-		{
-			_rows[index].AlignToColumn(rows[index].Elements, _widths[index], rows[index].Inline ? 0f : column);
+			ApplyRow(_rows[index], rows[index]);
 		}
 	}
-
-	/// <summary>
-	/// The width one element's NAME needs on this surface: the view the row already holds for it — built
-	/// before this runs, so it carries the game's own font and the text the model put there — measured on its
-	/// label (<see cref="OnlineUiControlView.NameWidthOf"/>). Nothing is built and no box is asked, so the
-	/// column cannot be read back out of the layout it is about to write.
-	/// </summary>
-	private float NameWidth(int rowIndex, int index, OnlineUiElementModel element) =>
-		rowIndex < _rows.Count && index < _rows[rowIndex].Elements.Count
-			? _rows[rowIndex].Elements[index].NameWidthOf(element)
-			: 0f;
 
 	/// <summary>
 	/// One model row on the surface, at its own index in the page: the views, the wrap (the fit and the
 	/// model's own breaks together — <see cref="OnlineUiRowLayout.LineOf(IReadOnlyList{float}, IReadOnlyList{bool}, float, float)"/>),
 	/// the lines that wrap produced, and every element placed on the line it landed on. The widths it
-	/// computed are kept for the page's column pass, which runs once every row of the page has its own.
+	/// computed are used for wrapping and then declared directly on each row.
 	/// </summary>
-	private void ApplyRow(int rowIndex, OnlineUiWindowRowView row, OnlineUiRowModel model)
+	private void ApplyRow(OnlineUiWindowRowView row, OnlineUiRowModel model)
 	{
 		var elements = model.Elements;
 		if (elements.Count == 0)
@@ -493,14 +486,13 @@ internal sealed class OnlineUiWindowView
 			_structureDirty |= row.EnsureLines(_content, 1, model);
 			row.SetGap(0, model.Gap > 0f ? model.Gap : GapHeight);
 			_structureDirty |= row.DestroyElementsFrom(0);
-			_widths[rowIndex] = [];
 			return;
 		}
 
 		// The views come first, and the wrap comes after them: how wide a control is comes from its own
 		// content — the game's font at the game's size decides what a caption needs — so the model's width is
 		// only a floor and the lines are decided from what the controls actually take. The model is applied
-		// before the widths are read because a name is one of the things read here (the page's column).
+		// before widths are read because a named control's text contributes to inline wrapping.
 		_structureDirty |= _views.Sync(row.Elements, elements, _content);
 
 		var widths = new float[elements.Count];
@@ -515,7 +507,6 @@ internal sealed class OnlineUiWindowView
 		var lines = OnlineUiRowLayout.LineOf(row.WrapWidths(model, widths), breaks, ContentWidth, LineSpacing);
 		var owners = OnlineUiRowLayout.LineOwners(breaks, lines);
 		row.Owners = owners;
-		_widths[rowIndex] = widths;
 		var lineCount = lines[lines.Length - 1] + 1;
 		_structureDirty |= row.EnsureLines(_content, lineCount, model);
 		for (var index = 0; index < lineCount; index++)
@@ -542,9 +533,8 @@ internal sealed class OnlineUiWindowView
 			// A row that carries its own label and control (a dropdown, a field, a slider, a toggle) is laid
 			// out by CUO inside: the game's own placement belongs to the game's own screen. The width it takes
 			// on its line is the one just computed — the width CUO declared, never a measurement of the
-			// control's own stretched content. A paired row owns its line and takes the column when the
-			// page's own pass runs.
-			view.LayOutRow(elements[index], widths[index], columnWidth: 0f);
+			// control's own stretched content. A paired row owns its line and expands within that line.
+			view.LayOutRow(elements[index], widths[index]);
 
 			// An open dropdown's list is an overlay, and the window owns the layer it has to live on.
 			view.AdoptPopup(_popup);

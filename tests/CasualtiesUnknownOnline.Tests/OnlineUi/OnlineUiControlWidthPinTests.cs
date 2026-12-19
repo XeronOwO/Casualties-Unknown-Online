@@ -29,6 +29,13 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 public sealed class OnlineUiControlWidthPinTests
 {
 	[Fact]
+	public void JoinAddressAndPortHaveIndependentTrailingEdges()
+	{
+		var home = Flatten(Plugin("OnlineUiHomeDrawer.cs"));
+		Assert.Contains("width: AddressFieldWidth)); page.Row( page.LabelElement(ctx.T(\"ip.port\")", home, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void AControlTakesWhateverItsOwnContentNeeds() =>
 		Assert.True(
 			WidthsFollowTheContent(
@@ -63,12 +70,12 @@ public sealed class OnlineUiControlWidthPinTests
 		{ nameof(AControlTakesWhateverItsOwnContentNeeds), "adapter/OnlineUiControlSizing.cs", "OnlineUiControlBox.CaptionedWidth(element.Width, CaptionTextWidthOrZero(caption), 2f * typographySize)", "element.Width;", "a button sized by the model's hint alone, which is what cut the English captions and ran `Preferences` into its border" },
 		{ nameof(AControlTakesWhateverItsOwnContentNeeds), "adapter/OnlineUiControlSizing.cs", "internal static float PrefabWidth(RectTransform rect)", "internal static float PrefabWidth(string unused)", "a prefab width nobody can read" },
 		{ nameof(AControlTakesWhateverItsOwnContentNeeds), "adapter/OnlineUiWindowView.cs", "widths[index] = row.Elements[index].EffectiveWidth(elements[index]);", "widths[index] = elements[index].Width;", "a wrap asked with the model's hints instead of the declared widths" },
-		{ nameof(AControlTakesWhateverItsOwnContentNeeds), "adapter/OnlineUiWindowView.cs", "view.LayOutRow(elements[index], widths[index], columnWidth: 0f);", "view.LayOutRow(elements[index], elements[index].Width, columnWidth: 0f);", "an element laid out at the model's hint while the wrap was decided from the declared width" },
+		{ nameof(AControlTakesWhateverItsOwnContentNeeds), "adapter/OnlineUiWindowView.cs", "view.LayOutRow(elements[index], widths[index]);", "view.LayOutRow(elements[index], 0f);", "an element laid out at the model's hint while the wrap was decided from the declared width" },
 		{ nameof(AControlOfARowIsAsWideAsTheGameAuthoredIt), "adapter/OnlineUiControlView.cs", "OnlineUiControlSizing.AuthoredChildWidth(controlRect)", "OnlineUiControlSizing.PrefabWidth(_rect)", "a control sized from the element root that contains it — the width the row's own group just wrote" },
 		{ nameof(AControlOfARowIsAsWideAsTheGameAuthoredIt), "adapter/OnlineUiControlSizing.cs", "internal static float AuthoredChildWidth(RectTransform? child)", "internal static float AuthoredChildWidth(string unused)", "a prefab whose authored child width nobody can read" },
 		{ nameof(AControlOfARowIsAsWideAsTheGameAuthoredIt), "adapter/OnlineUiControlSizing.cs", "OnlineUiControlBox.EffectiveWidth(element.Width, authoredControlWidth)", "OnlineUiControlBox.EffectiveWidth(element.Width, 0f)", "a toggle left at the model's floor with the size the game authored for it ignored" },
 		{ nameof(AnElementThatIsItsOwnControlDeclaresItsWidth), "adapter/OnlineUiRowGeometry.cs", "layout.preferredWidth = controlWidth;", "// the element keeps the width its own group measured,", "a colour block as wide as its own padding — 88 declared, 18 rendered" },
-		{ nameof(ATabStripFitsItsOwnBand), "adapter/OnlineUiWindowView.cs", "_tabs[index].LayOutRow(tabs[index], widths[index], columnWidth: 0f);", "_tabs[index].LayOutRow(tabs[index], _tabs[index].EffectiveWidth(tabs[index]), columnWidth: 0f);", "a strip that lays every tab out at the width it asked for instead of the width the Runtime rule gave it" },
+		{ nameof(ATabStripFitsItsOwnBand), "adapter/OnlineUiWindowView.cs", "_tabs[index].LayOutRow(tabs[index], widths[index]);", "_tabs[index].LayOutRow(tabs[index], _tabs[index].EffectiveWidth(tabs[index]));", "a strip that lays every tab out at the width it asked for instead of the width the Runtime rule gave it" },
 		{ nameof(ATabStripFitsItsOwnBand), "adapter/OnlineUiWindowView.cs", "OnlineUiTabLayout.Widths(natural, minimum, TabStripWidth, LineSpacing)", "natural", "a strip that gives every tab the width it asked for, which is the 1038.7 units of English tabs the user found inside a 984-unit page" },
 		{ nameof(ATabStripFitsItsOwnBand), "adapter/OnlineUiWindowView.cs", "minimum[index] = _tabs[index].MinimumWidth(tabs[index]);", "minimum[index] = 0f;", "a strip with no floor under any tab, so the excess comes off the captions themselves" },
 		{ nameof(ATabStripFitsItsOwnBand), "adapter/OnlineUiControlSizing.cs", "OnlineUiControlBox.CaptionedWidth(element.Width, CaptionTextWidthOrZero(caption), 2f * typographySize)", "OnlineUiControlBox.CaptionedWidth(element.Width, CaptionTextWidthOrZero(caption), 4f * typographySize)", "the room around a caption counted twice, which measured the English `Preferences` tab at 231.2 units and is what pushed the strip past the window" },
@@ -135,7 +142,7 @@ public sealed class OnlineUiControlWidthPinTests
 			&& sizing.Contains("internal static float PrefabWidth(RectTransform rect)", StringComparison.Ordinal)
 			&& sizing.Contains("internal static float CaptionWidth(TMP_Text caption)", StringComparison.Ordinal)
 			&& Flatten(windowSource).Contains("widths[index] = row.Elements[index].EffectiveWidth(elements[index]);", StringComparison.Ordinal)
-			&& Flatten(windowSource).Contains("view.LayOutRow(elements[index], widths[index], columnWidth: 0f);", StringComparison.Ordinal);
+			&& Flatten(windowSource).Contains("view.LayOutRow(elements[index], widths[index]);", StringComparison.Ordinal);
 	}
 
 	/// <summary>
@@ -157,7 +164,7 @@ public sealed class OnlineUiControlWidthPinTests
 		return flat.Contains("OnlineUiTabLayout.Widths(natural, minimum, TabStripWidth, LineSpacing)", StringComparison.Ordinal)
 			&& flat.Contains("natural[index] = _tabs[index].EffectiveWidth(tabs[index]);", StringComparison.Ordinal)
 			&& flat.Contains("minimum[index] = _tabs[index].MinimumWidth(tabs[index]);", StringComparison.Ordinal)
-			&& flat.Contains("_tabs[index].LayOutRow(tabs[index], widths[index], columnWidth: 0f);", StringComparison.Ordinal)
+			&& flat.Contains("_tabs[index].LayOutRow(tabs[index], widths[index]);", StringComparison.Ordinal)
 			&& flat.Contains("private float TabStripWidth => _rect.rect.width > 0f ? _rect.rect.width - (2f * Padding) : ContentWidth;", StringComparison.Ordinal)
 			&& !flat.Contains("_tabRow.rect.width", StringComparison.Ordinal)
 			&& Flatten(pluginSource).Contains("internal const float TabWidth = 112f;", StringComparison.Ordinal)

@@ -1,3 +1,5 @@
+using System;
+
 namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
 
 /// <summary>
@@ -11,6 +13,22 @@ namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
 /// </summary>
 public static class OnlineUiDropdownPlacement
 {
+	/// <summary>Round the prefab's height to the nearest whole row before TMP creates the list.</summary>
+	public static float TemplateHeight(float height, float itemHeight) => itemHeight > 0f
+		? Math.Max(1f, (float)Math.Round(height / itemHeight)) * itemHeight : height;
+
+	/// <summary>Show complete rows when possible, even when a dragged window has less room than the template.</summary>
+	public static float VisibleHeight(float height, float itemHeight, float available)
+	{
+		if (available <= 0f || available >= height)
+		{
+			return height;
+		}
+
+		return itemHeight > 0f && available >= itemHeight
+			? (float)Math.Floor(available / itemHeight) * itemHeight : available;
+	}
+
 	/// <summary>The side of its field a list opens on.</summary>
 	public enum OpenSide
 	{

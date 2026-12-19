@@ -18,7 +18,16 @@ public sealed class OnlineUiWindowLayoutTests
 	private const float FirstCutRowGap = 4f;
 
 	[Fact]
-	public void TheWholeSettingHasOneShadeAndTheHeadingIsDistinct()
+	public void TextLabelsDeclareLeadingOrTrailingAlignment()
+	{
+		Assert.Equal(OnlineUiTextAlignment.Leading, OnlineUiElementModel.Label("Name").TextAlignment);
+		Assert.Equal(
+			OnlineUiTextAlignment.Trailing,
+			OnlineUiElementModel.Label("Value", alignment: OnlineUiTextAlignment.Trailing).TextAlignment);
+	}
+
+	[Fact]
+	public void OnlySectionHeadingsReceiveARowFill()
 	{
 		var name = OnlineUiElementModel.Label("Name");
 		var action = OnlineUiElementModel.Button("apply", "Apply");
@@ -26,14 +35,12 @@ public sealed class OnlineUiWindowLayoutTests
 			"Scale",
 			OnlineUiElementModel.Slider("scale", "", 1f, 0f, 2f, "1"),
 			OnlineUiElementModel.NumberField("scale.field", "1", 1f, 0f, 2f));
-		Assert.Equal(OnlineUiWindowLayout.SettingShade, OnlineUiWindowLayout.RowShade(paired));
-		Assert.Equal(OnlineUiWindowLayout.SettingShade, OnlineUiWindowLayout.RowShade(OnlineUiRowModel.Of(name, action)));
-		Assert.Equal(OnlineUiWindowLayout.SettingShade, OnlineUiWindowLayout.RowShade(OnlineUiRowModel.Of(
+		Assert.Null(OnlineUiWindowLayout.RowShade(paired));
+		Assert.Null(OnlineUiWindowLayout.RowShade(OnlineUiRowModel.Of(name, action)));
+		Assert.Null(OnlineUiWindowLayout.RowShade(OnlineUiRowModel.Of(
 			OnlineUiElementModel.Toggle("show", "Show", true))));
 		Assert.Equal(OnlineUiWindowLayout.HeadingShade, OnlineUiWindowLayout.RowShade(OnlineUiRowModel.Of(
 			OnlineUiElementModel.Label("Settings", OnlineUiTextStyle.Section), action)));
-		Assert.True(OnlineUiWindowLayout.PanelShade < OnlineUiWindowLayout.SettingShade);
-		Assert.True(OnlineUiWindowLayout.SettingShade < OnlineUiWindowLayout.HeadingShade);
 	}
 
 	[Fact]

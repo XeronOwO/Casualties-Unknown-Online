@@ -394,6 +394,7 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 	/// </summary>
 	void IOnlineUiSurface.Push(OnlineUiFrame frame) => _onlineUiSurface.Push(frame);
 	void IOnlineUiSurface.Tick() => _onlineUiSurface.Tick();
+	bool IOnlineUiSurface.TryDismissOpenDropdown() => _onlineUiSurface.TryDismissOpenDropdown();
 	float IOnlineUiSurface.LowerLeftHudHeight => NativeHudLayout.LowerLeftHeight();
 
 	bool IOnlineUiSurface.TryDequeueIntent(out OnlineUiIntent intent) => _onlineUiSurface.TryDequeueIntent(out intent);

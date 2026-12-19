@@ -56,6 +56,8 @@ internal sealed class OnlineUiDropdownPopup
 	private readonly ILogger _log;
 	private readonly List<Adopted> _adopted = [];
 	private readonly Vector3[] _corners = new Vector3[4];
+	private TMP_Dropdown? _openDropdown;
+	private RectTransform? _openList;
 
 	private OnlineUiDropdownPopup(RectTransform layer, Canvas canvas, int sortingOrder, ILogger log)
 	{
@@ -68,13 +70,15 @@ internal sealed class OnlineUiDropdownPopup
 	/// <summary>One dropdown whose template this layer has taken over: the template itself, plus the height
 	/// the game's prefab authored for the list it builds (the maximum a list may take, read once because CUO's
 	/// box pass is what overwrote it before this layer existed).</summary>
-	private sealed class Adopted(TMP_Dropdown dropdown, RectTransform template, float maxHeight)
+	private sealed class Adopted(TMP_Dropdown dropdown, RectTransform template, float maxHeight, float itemHeight)
 	{
 		internal TMP_Dropdown Dropdown { get; } = dropdown;
 
 		internal RectTransform Template { get; } = template;
 
 		internal float MaxHeight { get; } = maxHeight;
+
+		internal float ItemHeight { get; } = itemHeight;
 	}
 
 	/// <summary>Builds the layer as a child of the window, covering it: the list is positioned in the
@@ -124,9 +128,13 @@ internal sealed class OnlineUiDropdownPopup
 		// dropdown never resizes the list past it, and a zero or negative answer would leave the popup with
 		// no height at all.
 		var maxHeight = template.rect.height > 0f ? template.rect.height : _layer.rect.height;
-		if (!ConfigureScrolling(template))
+		if (ConfigureScrolling(template, out var itemHeight))
 		{
-			_log.LogWarning("Online UI dropdown: could not configure scrolling because the item viewport is missing.");
+			maxHeight = OnlineUiDropdownPlacement.TemplateHeight(maxHeight, itemHeight);
+		}
+		else
+		{
+			_log.LogWarning("Online UI: the native dropdown scroll view or settings scrollbar is missing.");
 		}
 
 		var listCanvas = template.GetComponent<Canvas>();
@@ -150,7 +158,7 @@ internal sealed class OnlineUiDropdownPopup
 			template.gameObject.SetActive(false);
 		}
 
-		var adopted = new Adopted(dropdown, template, maxHeight);
+		var adopted = new Adopted(dropdown, template, maxHeight, itemHeight);
 		_adopted.Add(adopted);
 		Place(adopted);
 	}
@@ -165,7 +173,7 @@ internal sealed class OnlineUiDropdownPopup
 	/// destroyed here too: the layer is the template's parent now, so the row's destruction would otherwise
 	/// leave it behind for ever.
 	/// </summary>
-	internal void Normalise()
+	internal void Normalise(RectTransform viewport)
 	{
 		// The layer's own order is re-asserted with the list's: a canvas that lost it (a surface rebuilt under
 		// a new root, a scene's canvas recreated) would put every list behind the window it belongs to.
@@ -176,6 +184,8 @@ internal sealed class OnlineUiDropdownPopup
 		}
 
 		var open = NormaliseAdopted();
+		_openDropdown = open;
+		_openList = null;
 		for (var index = _layer.childCount - 1; index >= 0; index--)
 		{
 			var child = _layer.GetChild(index);
@@ -193,11 +203,49 @@ internal sealed class OnlineUiDropdownPopup
 
 			if (open is not null && child is RectTransform list)
 			{
-				PlaceList(list, open);
+				_openList = list;
+				PlaceList(list, open, viewport);
 			}
 
 			return;
 		}
+	}
+
+	/// <summary>Dismisses the active native list when a left click lands outside both its field and its
+	/// popup. TMP's blocker is below CUO's canvas, so it cannot see clicks over CUO controls inside the window.</summary>
+	internal void CloseIfOutside(Vector2 screenPosition)
+	{
+		if (_openDropdown is not { IsExpanded: true } dropdown)
+		{
+			return;
+		}
+
+		var camera = _canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : _canvas.worldCamera;
+		if (_openList != null && RectTransformUtility.RectangleContainsScreenPoint(_openList, screenPosition, camera))
+		{
+			return;
+		}
+
+		if (dropdown.transform is RectTransform field && RectTransformUtility.RectangleContainsScreenPoint(field, screenPosition, camera))
+		{
+			return;
+		}
+
+		DismissIfOpen();
+	}
+
+	internal bool DismissIfOpen()
+	{
+		var dropdown = _openDropdown;
+		_openDropdown = null;
+		_openList = null;
+		if (dropdown is not { IsExpanded: true })
+		{
+			return false;
+		}
+
+		dropdown.Hide();
+		return true;
 	}
 
 	/// <summary>Prunes the templates whose dropdown is gone, keeps every live template on its field, closes
@@ -276,11 +324,24 @@ internal sealed class OnlineUiDropdownPopup
 	/// — the whole layer — so its mirrored position would be wrong; the layer answers the same question with the
 	/// field and the canvas.
 	/// </summary>
-	private void PlaceList(RectTransform list, TMP_Dropdown owner)
+	private void PlaceList(RectTransform list, TMP_Dropdown owner, RectTransform viewport)
 	{
-		var height = list.rect.height;
+		// Start from the template, not the previous frame's constrained height, when the field moves.
+		var adopted = Find(owner);
+		var itemHeight = adopted?.ItemHeight ?? 0f;
+		var height = adopted != null && itemHeight > 0f
+			? Mathf.Min(adopted.MaxHeight, itemHeight * owner.options.Count) : list.rect.height;
 		if (height <= 0f || !TryFieldBox(owner, out var center, out var bottom, out var top, out var width))
 		{
+			return;
+		}
+
+		// The popup lives outside the mask. Do not leave it over the tabs when its owner scrolls away.
+		var fieldMin = viewport.InverseTransformPoint(_corners[0]);
+		var fieldMax = viewport.InverseTransformPoint(_corners[2]);
+		if (!viewport.rect.Overlaps(Rect.MinMaxRect(fieldMin.x, fieldMin.y, fieldMax.x, fieldMax.y)))
+		{
+			DismissIfOpen();
 			return;
 		}
 
@@ -300,87 +361,31 @@ internal sealed class OnlineUiDropdownPopup
 		}
 
 		var roomOnSide = opensAbove ? roomAbove : roomBelow;
-		if (roomOnSide > 0f && height > roomOnSide)
-		{
-			height = roomOnSide;
-			list.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
-		}
+		height = OnlineUiDropdownPlacement.VisibleHeight(height, itemHeight, roomOnSide);
 
 		PlaceAt(list, center, opensAbove ? top : bottom, width, height, opensAbove);
 	}
 
-	private static bool ConfigureScrolling(RectTransform template)
+	private static bool ConfigureScrolling(RectTransform template, out float itemHeight)
 	{
-		var item = template.GetComponentInChildren<Toggle>(includeInactive: true);
-		var content = item != null ? item.transform.parent as RectTransform : null;
-		if (content == null || content == template)
+		itemHeight = 0f;
+		var scroll = template.GetComponent<ScrollRect>();
+		if (scroll == null || scroll.content == null || scroll.viewport == null
+			|| scroll.content.GetComponentInChildren<Toggle>(includeInactive: true)?.transform is not RectTransform itemRect
+			|| itemRect.rect.height <= 0f)
 		{
 			return false;
 		}
 
-		var viewport = content.parent as RectTransform ?? template;
-		var scroll = template.GetComponent<ScrollRect>() ?? template.gameObject.AddComponent<ScrollRect>();
-		var mask = viewport.GetComponent<Mask>();
-		var rectMask = viewport.GetComponent<RectMask2D>();
-		if (mask == null && rectMask == null)
-		{
-			viewport.gameObject.AddComponent<RectMask2D>();
-		}
-
-		var viewportImage = viewport.GetComponent<Image>() ?? viewport.gameObject.AddComponent<Image>();
-		viewportImage.raycastTarget = true;
-
-		var scrollbar = scroll.verticalScrollbar ?? template.GetComponentInChildren<Scrollbar>(includeInactive: true);
-		if (scrollbar == null)
-		{
-			scrollbar = CreateScrollbar(template);
-		}
-
+		// TMP adds Content's excess height to each generated list. Start from one example item.
+		itemHeight = itemRect.rect.height;
+		scroll.content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, itemHeight);
 		scroll.horizontal = false;
 		scroll.vertical = true;
 		scroll.inertia = false;
 		scroll.movementType = ScrollRect.MovementType.Clamped;
-		scroll.scrollSensitivity = 28f;
-		scroll.viewport = viewport;
-		scroll.content = content;
-		scroll.verticalScrollbar = scrollbar;
-		scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport;
-		scroll.verticalScrollbarSpacing = 2f;
-		return true;
-	}
-
-	private static Scrollbar CreateScrollbar(RectTransform template)
-	{
-		var root = new GameObject("CUO Dropdown Scrollbar", typeof(RectTransform), typeof(Image), typeof(Scrollbar));
-		root.transform.SetParent(template, worldPositionStays: false);
-		var rect = (RectTransform)root.transform;
-		rect.anchorMin = new Vector2(1f, 0f);
-		rect.anchorMax = new Vector2(1f, 1f);
-		rect.pivot = new Vector2(1f, 0.5f);
-		rect.sizeDelta = new Vector2(8f, 0f);
-		rect.anchoredPosition = new Vector2(-2f, 0f);
-
-		var track = root.GetComponent<Image>();
-		track.color = new Color(0.16f, 0.17f, 0.18f, 0.96f);
-		track.raycastTarget = true;
-
-		var handleObject = new GameObject("Handle", typeof(RectTransform), typeof(Image));
-		handleObject.transform.SetParent(root.transform, worldPositionStays: false);
-		var handle = (RectTransform)handleObject.transform;
-		handle.anchorMin = new Vector2(0f, 0f);
-		handle.anchorMax = new Vector2(1f, 1f);
-		handle.offsetMin = new Vector2(1f, 2f);
-		handle.offsetMax = new Vector2(-1f, -2f);
-		var handleImage = handleObject.GetComponent<Image>();
-		handleImage.color = new Color(0.88f, 0.89f, 0.9f, 1f);
-		handleImage.raycastTarget = true;
-
-		var scrollbar = root.GetComponent<Scrollbar>();
-		scrollbar.handleRect = handle;
-		scrollbar.targetGraphic = handleImage;
-		scrollbar.direction = Scrollbar.Direction.BottomToTop;
-		scrollbar.navigation = new Navigation { mode = Navigation.Mode.None };
-		return scrollbar;
+		scroll.scrollSensitivity = itemHeight;
+		return OnlineUiSettingsScrollbar.Bind(scroll, expandViewport: true);
 	}
 
 	/// <summary>

@@ -12,6 +12,22 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 public sealed class OnlineUiDropdownPlacementTests
 {
 	private const float ListHeight = 193.4f;
+	[Theory]
+	[InlineData(193.4f, 50f, 200f)]
+	[InlineData(199f, 40f, 200f)]
+	[InlineData(15f, 50f, 50f)]
+	[InlineData(110f, 0f, 110f)]
+	public void TemplateFitsWholeRows(float authored, float item, float expected) =>
+		Assert.Equal(expected, OnlineUiDropdownPlacement.TemplateHeight(authored, item));
+
+	[Theory]
+	[InlineData(200f, 50f, 185f, 150f)]
+	[InlineData(200f, 50f, 49f, 49f)]
+	[InlineData(100f, 50f, 300f, 100f)]
+	[InlineData(200f, 50f, 0f, 200f)]
+	[InlineData(200f, 0f, 170f, 170f)]
+	public void PopupFitsScreenAndDoesNotPadShortLists(float height, float item, float room, float expected) =>
+		Assert.Equal(expected, OnlineUiDropdownPlacement.VisibleHeight(height, item, room));
 
 	[Fact]
 	public void AFittingListOpensBelow() =>

@@ -414,9 +414,10 @@ internal sealed class OnlineUiControlView
 		}
 
 		var margin = text.margin;
-		if (!margin.x.Equals(OnlineUiRowGeometry.RowPadding))
+		var inset = OnlineUiRowGeometry.RowPadding;
+		if (!margin.x.Equals(inset) || !margin.z.Equals(inset))
 		{
-			text.margin = new Vector4(OnlineUiRowGeometry.RowPadding, margin.y, margin.z, margin.w);
+			text.margin = new Vector4(inset, margin.y, inset, margin.w);
 		}
 	}
 
@@ -435,7 +436,7 @@ internal sealed class OnlineUiControlView
 	/// whether that holds, and the surface asks it before it places those elements.
 	/// </para>
 	/// </summary>
-	internal void LayOutRow(OnlineUiElementModel element, float controlWidth, float columnWidth)
+	internal void LayOutRow(OnlineUiElementModel element, float controlWidth)
 	{
 		var prefabValue = _valueText != null ? _valueText.rectTransform : null;
 
@@ -444,7 +445,7 @@ internal sealed class OnlineUiControlView
 		OwnsItsLine = element.NewLine && _controlRect != null;
 		if (element.NewLine)
 		{
-			OnlineUiRowGeometry.LayOutPairedRow(_root, _layout, _labelRect, _controlRect, controlWidth, columnWidth, prefabValue);
+			OnlineUiRowGeometry.LayOutPairedRow(_root, _layout, _labelRect, _controlRect, controlWidth, prefabValue);
 			return;
 		}
 
@@ -454,7 +455,6 @@ internal sealed class OnlineUiControlView
 			_labelRect,
 			_controlRect,
 			controlWidth,
-			columnWidth,
 			prefabValue);
 	}
 
@@ -502,11 +502,8 @@ internal sealed class OnlineUiControlView
 		OnlineUiControlSizing.MinimumWidth(element, _caption);
 
 	/// <summary>
-	/// The width this element's NAME needs, for the page's own control column (ticket
-	/// online-ui-paired-controls-and-page-scroll, S3): the game's own font measured on the row's label, or 0
-	/// where this view carries none. An element whose game prefab could not be loaded has no label either,
-	/// which is the same 0 — a column measured from what a placeholder drew would be a column measured from a
-	/// fallback.
+	/// The width this element's name contributes when an inline row wraps. Elements without a paired name and
+	/// control, and empty labels, contribute no extra width.
 	/// </summary>
 	internal float NameWidthOf(OnlineUiElementModel element)
 	{
@@ -520,6 +517,6 @@ internal sealed class OnlineUiControlView
 		return OnlineUiControlSizing.CaptionTextWidth(label);
 	}
 
-	/// <summary>Whether this element carries the name-plus-control pair the page's column aligns.</summary>
+	/// <summary>Whether this element carries both a name and a control for inline wrapping.</summary>
 	internal bool HasNameAndControl => _rowLabel != null && _controlRect != null;
 }

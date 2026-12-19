@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using UnityEngine;
@@ -8,40 +7,36 @@ using Object = UnityEngine.Object;
 namespace CasualtiesUnknownOnline.GameAdapter.OnlineUi;
 
 /// <summary>
-/// One model row's controls on a CUO surface (ticket online-ui-art-and-controls-overhaul, S2b): the line
-/// containers the row wrapped into, and the element views in model order — the two are crossed by the wrap,
-/// which is why they are kept apart here rather than in the window.
+/// One model row's controls on a CUO surface (ticket online-ui-art-and-controls-overhaul, S2b): a logical row
+/// container carrying its wrapped line containers and the element views in model order.
 ///
 /// <para>
-/// The row owns nothing but its objects: which line an element lands on comes from the Runtime's wrapping
-/// rule, what each element shows comes from the model, and the surface above reconciles both frame by
-/// frame. Making the row have exactly <paramref name="count"/> lines reports whether that changed
-/// anything, which is the surface's signal to put its lines back in model order (Unity appends a new
-/// object to the end of its parent).
+/// The row owns its containers: which line an element lands on comes from the Runtime's wrapping rule, what
+/// each element shows comes from the model, and the surface above reconciles both frame by frame. Only section
+/// headings receive a row frame; ordinary labels and controls avoid an extra box around their native controls.
 /// </para>
 ///
-/// <para>
-/// The page's own control COLUMN is here too (<see cref="ColumnWidthOf"/> and
-/// <see cref="AlignToColumn"/>), because it is the same kind of fact as the row's lines: a shape the whole
-/// page shares and the surface writes back onto each of its rows. The window and the two panels carry it
-/// through this one place so a control cannot line up on one surface and not on its sibling.
-/// </para>
 /// </summary>
 internal sealed class OnlineUiWindowRowView
 {
-	/// <summary>How much of a surface's width a name column may take.</summary>
-	private const float ColumnShare = 0.8f;
-
 	private readonly float _lineSpacing;
-	private readonly List<Image?> _bands = [];
+	private readonly Sprite? _sprite;
+	private readonly Image.Type _imageType;
+	private readonly float _pixelsPerUnit;
+	private Image? _frame;
+	private Image? _band;
+	private GameObject? _container;
 	private byte? _shade;
 
 	/// <summary>The row's indent spacer, when it has one (see <see cref="SetIndent"/>).</summary>
 	private LayoutElement? _indent;
 
-	internal OnlineUiWindowRowView(float lineSpacing)
+	internal OnlineUiWindowRowView(float lineSpacing, Sprite? sprite, Image.Type imageType, float pixelsPerUnit)
 	{
 		_lineSpacing = lineSpacing;
+		_sprite = sprite;
+		_imageType = imageType;
+		_pixelsPerUnit = pixelsPerUnit;
 	}
 
 	/// <summary>The row's line containers, in order; one line holds the elements that fit side by side.</summary>
@@ -74,18 +69,35 @@ internal sealed class OnlineUiWindowRowView
 	internal bool EnsureLines(Transform parent, int count, OnlineUiRowModel model)
 	{
 		var changed = false;
+		if (_container == null)
+		{
+			_container = new GameObject("Row", typeof(RectTransform), typeof(Image), typeof(VerticalLayoutGroup), typeof(LayoutElement));
+			_container.transform.SetParent(parent, worldPositionStays: false);
+			_frame = _container.GetComponent<Image>();
+			_frame.enabled = false;
+			_frame.raycastTarget = false;
+
+			var rowLayout = _container.GetComponent<VerticalLayoutGroup>();
+			rowLayout.spacing = _lineSpacing;
+			rowLayout.childAlignment = TextAnchor.UpperLeft;
+			rowLayout.childControlWidth = true;
+			rowLayout.childControlHeight = true;
+			rowLayout.childForceExpandWidth = true;
+			rowLayout.childForceExpandHeight = false;
+			changed = true;
+		}
+
 		while (Lines.Count > count)
 		{
 			Object.Destroy(Lines[Lines.Count - 1]);
 			Lines.RemoveAt(Lines.Count - 1);
-			_bands.RemoveAt(_bands.Count - 1);
 			changed = true;
 		}
 
 		while (Lines.Count < count)
 		{
 			var go = new GameObject("Line", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
-			go.transform.SetParent(parent, worldPositionStays: false);
+			go.transform.SetParent(_container.transform, worldPositionStays: false);
 			var group = go.GetComponent<HorizontalLayoutGroup>();
 			group.spacing = _lineSpacing;
 			group.childAlignment = TextAnchor.MiddleLeft;
@@ -94,7 +106,6 @@ internal sealed class OnlineUiWindowRowView
 			group.childForceExpandWidth = false;
 			group.childForceExpandHeight = false;
 			Lines.Add(go);
-			_bands.Add(null);
 			changed = true;
 		}
 
@@ -103,47 +114,38 @@ internal sealed class OnlineUiWindowRowView
 		if (changed || _shade != shade)
 		{
 			_shade = shade;
-			for (var index = 0; index < Lines.Count; index++)
-			{
-				ApplyBand(index, shade);
-			}
+			ApplyBand(shade);
 		}
 
 		return changed;
 	}
 
-	// A line can be a setting on one page and empty room on the next. Reuse its background
-	// without making it another layout participant or a pointer target.
-	private void ApplyBand(int index, byte? shade)
+	// The heading frame encloses its logical row without taking pointer input.
+	private void ApplyBand(byte? shade)
 	{
-		var band = _bands[index];
+		var frame = _frame!;
 		if (shade is not { } value)
 		{
-			if (band != null)
+			frame.enabled = false;
+			if (_band != null)
 			{
-				band.enabled = false;
+				_band.enabled = false;
 			}
 
 			return;
 		}
 
-		if (band == null)
+		if (_band == null)
 		{
-			var rect = OnlineUiSurfaceParts.CreateRect("Row Fill", Lines[index].transform, typeof(Image), typeof(LayoutElement));
-			rect.GetComponent<LayoutElement>().ignoreLayout = true;
-			rect.SetAsFirstSibling();
-			const float edge = OnlineUiControlFactory.FrameBorder;
-			OnlineUiSurfaceParts.Stretch(rect, edge, edge, 0f, 0f);
-			band = rect.GetComponent<Image>();
-			band.raycastTarget = false;
-			_bands[index] = band;
+			_band = OnlineUiControlFactory.MakeFrame(_container!, _sprite, _imageType, _pixelsPerUnit, OnlineUiControlFactory.Gray(value));
 		}
 
-		band.color = OnlineUiControlFactory.Gray(value);
-		band.enabled = true;
+		frame.enabled = true;
+		_band.color = OnlineUiControlFactory.Gray(value);
+		_band.enabled = true;
 	}
 
-	/// <summary>Gives a line a height of its own (the page's breathing room) or clears it (-1 = the
+	/// <summary>Gives an empty row a height of its own (the page's breathing room) or clears it (-1 = the
 	/// line's own height, which is its tallest element).</summary>
 	internal void SetGap(int line, float height)
 	{
@@ -192,82 +194,6 @@ internal sealed class OnlineUiWindowRowView
 	}
 
 	/// <summary>
-	/// The width a surface's control column takes (ticket online-ui-paired-controls-and-page-scroll, S3): the
-	/// widest name any of its table rows carries, so every control below that column starts at the same place
-	/// however long the names above it are. A PAIRED row's own name does not count — it is on a line of its
-	/// own and takes the whole width — and a page with nothing to align answers 0, which leaves every row the
-	/// flexible label it had.
-	///
-	/// <para>
-	/// It is read from the element MODELS rather than from what the views drew, and every name is measured by
-	/// the view that was built for that element (<paramref name="nameWidth"/> is handed the row, the element
-	/// and its index) — never off a box a layout group has written, which is the feedback this surface removes
-	/// everywhere else.
-	/// </para>
-	/// </summary>
-	internal static float ColumnWidthOf(
-		IReadOnlyList<OnlineUiRowModel> rows,
-		Func<int, int, OnlineUiElementModel, float> nameWidth,
-		float contentWidth)
-	{
-		var widest = 0f;
-		for (var rowIndex = 0; rowIndex < rows.Count; rowIndex++)
-		{
-			if (rows[rowIndex].Inline)
-			{
-				continue;
-			}
-
-			var elements = rows[rowIndex].Elements;
-			for (var index = 0; index < elements.Count; index++)
-			{
-				if (elements[index].NewLine)
-				{
-					continue;
-				}
-
-				widest = Mathf.Max(widest, nameWidth(rowIndex, index, elements[index]));
-			}
-		}
-
-		// The column never eats the room a control needs: names that want more than four fifths of the width
-		// keep their controls whole and wrap instead, which is the worse-looking but readable end of the
-		// trade.
-		return Mathf.Min(widest, contentWidth * ColumnShare);
-	}
-
-	/// <summary>Gives every element of this row the page's own control column: the width its NAME keeps, so the
-	/// controls of the page line up however long the names are (ticket
-	/// online-ui-paired-controls-and-page-scroll, S3). It is a second pass over the elements — the surface
-	/// measures the whole page's names first, because a row cannot know what the rows below it carry — with
-	/// each element's width and model handed back in, so nothing is measured twice.
-	///
-	/// <para>
-	/// The elements a paired row HOLDS keep none of that column: the column lines the page's own rows up, while
-	/// what closes a paired row is its value, sitting at that row's trailing edge. Handing it the column would
-	/// push it a name's width off the page's edge and leave the control it mirrors stranded at the far end of a
-	/// hole — the reading its own pass already produced (<c>columnWidth: 0f</c>) is what stands.
-	/// </para>
-	/// </summary>
-	internal void AlignToColumn(IReadOnlyList<OnlineUiElementModel> elements, float[] widths, float columnWidth)
-	{
-		if (columnWidth <= 0f)
-		{
-			return;
-		}
-
-		for (var index = 0; index < Elements.Count && index < elements.Count; index++)
-		{
-			if (index < Owners.Count && Owners[index] >= 0 && Owners[index] != index)
-			{
-				continue;
-			}
-
-			Elements[index].LayOutRow(elements[index], widths[index], columnWidth);
-		}
-	}
-
-	/// <summary>
 	/// What the element at <paramref name="index"/> is laid out UNDER: the line the wrap gave it, or the row
 	/// that owns that line. An element the model sent to a line of its own owns it
 	/// (<see cref="OnlineUiRowLayout.LineOwners"/>), and the elements the fit put beside it are laid out INSIDE
@@ -311,13 +237,15 @@ internal sealed class OnlineUiWindowRowView
 
 	internal void Destroy()
 	{
-		foreach (var line in Lines)
+		if (_container != null)
 		{
-			Object.Destroy(line);
+			Object.Destroy(_container);
 		}
 
 		Lines.Clear();
-		_bands.Clear();
+		_container = null;
+		_frame = null;
+		_band = null;
 		DestroyElementsFrom(0);
 	}
 }

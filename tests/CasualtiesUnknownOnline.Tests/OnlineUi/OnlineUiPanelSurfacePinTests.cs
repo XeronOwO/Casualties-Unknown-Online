@@ -112,8 +112,8 @@ public sealed class OnlineUiPanelSurfacePinTests
 		{ nameof(TheSurfaceCarriesOnePanelViewForBoth), "adapter/OnlineUiSurfaceHost.cs", "QuickPanelName,", "RootName,", "a second panel that is never built" },
 		{ nameof(TheSurfaceCarriesOnePanelViewForBoth), "adapter/OnlineUiSurfaceHost.cs", "ApplyPanel(_contextMenu, frame.ContextMenu);", "ApplyPanel(_quickPanel, frame.QuickPanel);", "a menu that is never applied" },
 		{ nameof(ThePanelsKeepTheWindowsRowMachinery), "adapter/OnlineUiPanelView.cs", "var lines = OnlineUiRowLayout.LineOf(widths, breaks, ContentWidth, LineSpacing);", "var lines = new int[widths.Length];", "a panel that wraps its rows by no rule" },
-		{ nameof(ThePanelsKeepTheWindowsRowMachinery), "adapter/OnlineUiPanelView.cs", "OnlineUiWindowRowView.ColumnWidthOf(rows, NameWidth, ContentWidth)", "0f", "a panel whose controls do not line up in the page's own column" },
-		{ nameof(ThePanelsKeepTheWindowsRowMachinery), "adapter/OnlineUiPanelView.cs", "_rows.Add(new OnlineUiWindowRowView(LineSpacing));", "_rows.Add(default!);", "a panel that builds its own rows instead of the shared row view" },
+		{ nameof(ThePanelsKeepTheWindowsRowMachinery), "adapter/OnlineUiPanelView.cs", "view.LayOutRow(elements[index], widths[index]);", "view.LayOutRow(elements[index], 0f);", "a panel that no longer gives each control its measured row width" },
+		{ nameof(ThePanelsKeepTheWindowsRowMachinery), "adapter/OnlineUiPanelView.cs", "_rows.Add(new OnlineUiWindowRowView(LineSpacing, _rowSprite, _rowImageType, _rowPixelsPerUnit));", "_rows.Add(default!);", "a panel that builds its own rows instead of the shared row view" },
 		{ nameof(ThePanelsKeepTheWindowsRowMachinery), "adapter/OnlineUiPanelView.cs", "_structureDirty |= _views.Sync(row.Elements, elements, _root.transform);", "_structureDirty |= true;", "a panel that keeps its row's views aligned with nothing" },
 		{ nameof(ThePanelsKeepTheWindowsRowMachinery), "adapter/OnlineUiViewSource.cs", "OnlineUiControlView.Create(element, parent, _typography, _report);", "OnlineUiControlView.Create(element, parent, _typography, null);", "a shared view source that builds a control which can report nothing" },
 		{ nameof(EachPanelPollsItsOwnRectAndReportsTheCallersFact), "adapter/OnlineUiPanelView.cs", "&& RectTransformUtility.RectangleContainsScreenPoint(_rect, Input.mousePosition, camera);", "&& true;", "a pointer fact that never asks the pointer" },
@@ -216,11 +216,12 @@ public sealed class OnlineUiPanelSurfacePinTests
 	{
 		var flat = Flatten(panelViewSource);
 
-		return flat.Contains("_rows.Add(new OnlineUiWindowRowView(LineSpacing));", StringComparison.Ordinal)
+		return flat.Contains("_rows.Add(new OnlineUiWindowRowView(LineSpacing, _rowSprite, _rowImageType, _rowPixelsPerUnit));", StringComparison.Ordinal)
 			&& flat.Contains(
 				"var lines = OnlineUiRowLayout.LineOf(widths, breaks, ContentWidth, LineSpacing);",
 				StringComparison.Ordinal)
-			&& flat.Contains("OnlineUiWindowRowView.ColumnWidthOf(rows, NameWidth, ContentWidth)", StringComparison.Ordinal)
+			&& flat.Contains("view.LayOutRow(elements[index], widths[index]);", StringComparison.Ordinal)
+			&& !flat.Contains("ColumnWidthOf", StringComparison.Ordinal)
 			&& flat.Contains("_structureDirty |= _views.Sync(row.Elements, elements, _root.transform);", StringComparison.Ordinal)
 			&& !flat.Contains("private OnlineUiControlView Replace(", StringComparison.Ordinal)
 			&& Flatten(viewSource).Contains("OnlineUiControlView.Create(element, parent, _typography, _report);", StringComparison.Ordinal)

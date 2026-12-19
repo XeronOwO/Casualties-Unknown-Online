@@ -83,11 +83,18 @@ internal static class OnlineUiRowGeometry
 			// One line, left in the prefab's own alignment: a wrapped value would double the box's height and
 			// push the arrow out of it.
 			caption.enableWordWrapping = false;
+			caption.enableAutoSizing = false;
 			caption.fontSize = fontSize;
+			var rect = caption.rectTransform;
+			rect.anchorMin = Vector2.zero;
+			rect.anchorMax = Vector2.one;
+			rect.offsetMin = new Vector2(8f, 2f);
+			rect.offsetMax = new Vector2(-32f, -2f); // The original arrow is 20 units wide.
 		}
 
 		if (dropdown?.itemText is { } itemText)
 		{
+			itemText.enableAutoSizing = false;
 			itemText.fontSize = fontSize;
 		}
 
@@ -126,14 +133,6 @@ internal static class OnlineUiRowGeometry
 	/// has no control child either, so it takes the width the model declared rather than the width its own text
 	/// measured, which is what a page shows when the game moves a prefab.
 	/// </para>
-	///
-	/// <para>
-	/// <paramref name="columnWidth"/> is the page's own control column (ticket
-	/// online-ui-paired-controls-and-page-scroll, S3): every element of a row that carries a label and a
-	/// control gets that label the same width, so the controls of a page line up in one column however long
-	/// their names are. Zero means the page did not ask for one — the window measures one over the whole page
-	/// it is applying — and each row then keeps the flexible label it always had.
-	/// </para>
 	/// </summary>
 	internal static void LayOutRow(
 		GameObject root,
@@ -141,7 +140,6 @@ internal static class OnlineUiRowGeometry
 		RectTransform? label,
 		RectTransform? control,
 		float controlWidth,
-		float columnWidth,
 		RectTransform? prefabValue = null)
 	{
 		if (control is null)
@@ -155,7 +153,7 @@ internal static class OnlineUiRowGeometry
 			return;
 		}
 
-		LayOutControlRow(root, label, control, controlWidth, OnlineUiWindowLayout.ControlHeight, columnWidth, prefabValue, ownsItsLine: false);
+		LayOutControlRow(root, label, control, controlWidth, OnlineUiWindowLayout.ControlHeight, prefabValue, ownsItsLine: false);
 	}
 
 	/// <summary>
@@ -187,28 +185,28 @@ internal static class OnlineUiRowGeometry
 	/// <para>
 	/// A row that owns its line carries no name of its own: the label the game's row prefab ships is taken
 	/// out of the row's group (<see cref="SetPartOfTheRow"/>), because the model put the name on the line
-	/// above — which is what lets the control start at the page's own margin instead of after a column of
-	/// empty space (the user's second point of 2026-10-15: the slider's left end reached the page's control
-	/// column and not the page's edge).
+	/// above — which is what lets the control start at the page's own margin rather than following an empty
+	/// label slot (the user's second point of 2026-10-15: the slider's left end reached an artificial inset
+	/// rather than the page's edge).
 	/// </para>
 	/// </summary>
-	internal static void LayOutPairedRow(GameObject root, LayoutElement layout, RectTransform? label, RectTransform? control, float controlWidth, float columnWidth, RectTransform? prefabValue = null)
+	internal static void LayOutPairedRow(GameObject root, LayoutElement layout, RectTransform? label, RectTransform? control, float controlWidth, RectTransform? prefabValue = null)
 	{
 		if (control is null)
 		{
 			// A row whose prefab carries no control cannot hold the elements beside it — it is the placeholder
 			// a moved prefab leaves — so it takes the side-by-side shape instead.
-			LayOutRow(root, layout, label, control, controlWidth, columnWidth, prefabValue);
+			LayOutRow(root, layout, label, control, controlWidth, prefabValue);
 			return;
 		}
 
-		LayOutControlRow(root, label, control, controlWidth, OnlineUiWindowLayout.ControlHeight, columnWidth, prefabValue, ownsItsLine: true);
+		LayOutControlRow(root, label, control, controlWidth, OnlineUiWindowLayout.ControlHeight, prefabValue, ownsItsLine: true);
 	}
 
 	/// <summary>
 	/// Lays a row's own label and control out inside the rect the window's layout gives the row: one
-	/// horizontal group on the row, the label in the page's control column (or flexible without one), and the
-	/// control at the width its model declared. The group REPLACES whatever placement the prefab authored,
+	/// horizontal group on the row, a flexible label on its leading edge, and the control at the width its model
+	/// declared on the trailing edge. The group REPLACES whatever placement the prefab authored,
 	/// which is the point — the prefab's own screen is not this window.
 	///
 	/// <para>
@@ -232,7 +230,6 @@ internal static class OnlineUiRowGeometry
 		RectTransform? control,
 		float controlFloor,
 		float height,
-		float columnWidth,
 		RectTransform? prefabValue,
 		bool ownsItsLine)
 	{
@@ -241,8 +238,7 @@ internal static class OnlineUiRowGeometry
 			row,
 			trailingRoom: ownsItsLine ? 0 : (int)RowPadding);
 
-		// Each line already carries the full-width row fill. Keep the prefab's hit area, not a
-		// second grey box whose width varies with the control.
+		// Keep the control's own value box, but not the prefab's full-width row decoration.
 		OnlineUiBoxGeometry.HidePrefabBoxArt((RectTransform)row.transform);
 
 		if (label != null)
@@ -250,8 +246,7 @@ internal static class OnlineUiRowGeometry
 			// The row's own label is a NAME only where the model put the name on this row. A row that OWNS its
 			// line carries no name at all: the model put it on the line above (OnlineUiElementModel.Paired), so
 			// its own label is out of the group entirely — and that is what lets the control start at the
-			// page's own margin instead of after a column of empty space (the user's second point of
-			// 2026-10-15: the slider's left end reached the page's control column rather than the page's edge).
+			// page's own margin instead of after an empty label slot.
 			if (ownsItsLine)
 			{
 				SetPartOfTheRow(label, partOfIt: false);
@@ -260,12 +255,10 @@ internal static class OnlineUiRowGeometry
 			{
 				SetPartOfTheRow(label, partOfIt: true);
 
-				// A row's name keeps the page's own control column when the page asked for one, so the controls
-				// below it line up; without one it is flexible, which is what the side-by-side rows always were.
 				LayOut(
 					label,
-					flexibleWidth: columnWidth > 0f ? 0f : 1f,
-					width: columnWidth > 0f ? columnWidth : -1f,
+					flexibleWidth: 1f,
+					width: -1f,
 					height: height);
 			}
 		}

@@ -1,10 +1,10 @@
 # Mod author experience expansion
 
-- Status: In progress
+- Status: Done
 - Priority: High
 - Category: Mod platform / player-facing UI / documentation
 - Source: Owner request (2026-12-18)
-- Related: `../review/online-ui-ergonomics.md`, `../done/mod-api-foundation.md`, `../done/bilingual-mod-author-documentation.md`
+- Related: `online-ui-ergonomics.md`, `mod-api-foundation.md`, `bilingual-mod-author-documentation.md`
 
 ## Goal
 
@@ -12,9 +12,9 @@ Make CUO easier to understand and build on: the Online UI should behave like a p
 
 ## Work items
 
-- [Online UI ergonomics](../review/online-ui-ergonomics.md): replace confusing control behavior with a consistent interaction model and review the whole surface.
-- [Mod API foundation](../done/mod-api-foundation.md): map the capabilities extensions need to the current contracts, then implement the missing framework-level contracts without implementing another Mod.
-- [Bilingual Mod author documentation](../done/bilingual-mod-author-documentation.md): audit every Mod author entry path, pair the required pages and keep the two versions accurate as the API changes.
+- [Online UI ergonomics](online-ui-ergonomics.md): verified the native settings controls, list input, fixed viewport and row layout in the game. Reviewed all seven tabs in both languages.
+- [Mod API foundation](mod-api-foundation.md): added tested host-owned world and item data contracts and recorded the limits of native identity and lifecycle support. No separate Mod was implemented.
+- [Bilingual Mod author documentation](bilingual-mod-author-documentation.md): paired the author guides, examples, references and supporting explanations, and checked their links against tracked files.
 
 ## Boundaries
 

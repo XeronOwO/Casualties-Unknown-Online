@@ -47,7 +47,7 @@ public sealed class ModUiLayoutTests
 		Assert.Equal(4, rows.Count);
 		Assert.True(rows[0].Inline);
 		Assert.False(rows[1].Inline);
-		Assert.Equal(OnlineUiWindowLayout.SettingShade, OnlineUiWindowLayout.RowShade(rows[0]));
+		Assert.All(rows, row => Assert.Null(OnlineUiWindowLayout.RowShade(row)));
 		Assert.Equal("Status", rows[0].Elements[0].Text);
 		var button = rows[0].Elements[1];
 		var toggle = Assert.Single(rows[1].Elements);

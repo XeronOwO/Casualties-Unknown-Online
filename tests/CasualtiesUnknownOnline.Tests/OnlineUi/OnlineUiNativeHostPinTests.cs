@@ -109,16 +109,28 @@ public sealed class OnlineUiNativeHostPinTests
 	}
 
 	[Fact]
-	public void NoSourceInTheAdapterOrThePluginLoadsTheSettingsMenuPrefab()
+	public void OnlyTheVerticalBarCanBeExtractedFromTheSettingsMenuPrefab()
 	{
 		var offenders = AdapterAndPluginSources()
-			.Where(file => LoadsTheSettingsMenu(file.Source))
+			.Where(file => LoadsTheSettingsMenu(file.Path == Path.Combine(AdapterOnlineUiDirectory, "OnlineUiSettingsScrollbar.cs")
+				? file.Source.Replace(ScrollbarLookup, string.Empty) : file.Source))
 			.Select(file => file.Path)
 			.ToList();
 
 		Assert.True(
 			offenders.Count == 0,
-			$"these files name `Special/SettingsMenu` outside a comment — instantiating that prefab builds the whole settings screen and claims the game's own singleton: {string.Join(", ", offenders)}");
+			$"Only the settings scrollbar may be extracted. Instantiating the menu would claim the game's singleton: {string.Join(", ", offenders)}");
+	}
+
+	private const string ScrollbarLookup = "var source = Resources.Load<GameObject>(\"Special/SettingsMenu\")?.GetComponentInChildren<Scrollbar>(includeInactive: true);";
+
+	[Fact]
+	public void SpawningTheMenuInsteadOfExtractingItsScrollbarIsRejected()
+	{
+		var source = AdapterSource("OnlineUiSettingsScrollbar.cs");
+		Assert.Contains(ScrollbarLookup, source, StringComparison.Ordinal);
+		var broken = source.Replace(ScrollbarLookup, "var source = Object.Instantiate(Resources.Load<GameObject>(\"Special/SettingsMenu\"));");
+		Assert.True(LoadsTheSettingsMenu(broken.Replace(ScrollbarLookup, string.Empty)));
 	}
 
 	[Fact]

@@ -172,8 +172,12 @@ internal sealed class OnlineUiPageBuilder
 	}
 
 	/// <summary>A label appended to <paramref name="elements"/>, for a row built by the caller.</summary>
-	internal OnlineUiElementModel LabelElement(string text, OnlineUiTextStyle style = OnlineUiTextStyle.Default, Color? color = null) =>
-		OnlineUiElementModel.Label(text, style, color is { } value ? OnlineUiTheme.ToRgba(value) : null);
+	internal OnlineUiElementModel LabelElement(
+		string text,
+		OnlineUiTextStyle style = OnlineUiTextStyle.Default,
+		Color? color = null,
+		OnlineUiTextAlignment alignment = OnlineUiTextAlignment.Leading) =>
+		OnlineUiElementModel.Label(text, style, color is { } value ? OnlineUiTheme.ToRgba(value) : null, alignment: alignment);
 
 	/// <summary>A text field appended to <paramref name="elements"/>, for a row built by the caller.</summary>
 	internal OnlineUiElementModel TextFieldElement(string id, string label, string value, int maxLength, Action<string> edited, float width = 0f)

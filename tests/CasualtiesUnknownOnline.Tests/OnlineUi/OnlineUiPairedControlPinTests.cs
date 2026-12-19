@@ -8,8 +8,8 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 /// <summary>
 /// The paired control of a page (ticket online-ui-paired-controls-and-page-scroll, S3): a row whose NAME is
 /// on one line and whose control — a slider, with the editable value bound to the same number — is on the
-/// next, and the page's own control COLUMN, which lines the controls of the rows that stay on one line up
-/// under each other.
+/// next. A one-line label/control pair uses the label's remaining row width so its control ends at that
+/// row's trailing inset; rows do not share a page-wide label column.
 ///
 /// <para>
 /// The shape is the user's ask of 2026-10-15 in their own words: a slider row read as
@@ -23,9 +23,8 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 /// Every pin carries a mutation of the REAL source as its negative sample, and the anchors are matched after
 /// comment-stripping and whitespace flattening, so indentation, line endings and a comment that merely names
 /// an API cannot decide a result. What no pin here can see is a rendering: whether the two lines read as one
-/// control on screen is the acceptance run's. The page's own BAR — whether one is needed, how much room it
-/// takes on the band and how the content keeps clear of it — is <see cref="OnlineUiPageScrollPinTests"/>'
-/// family, and what a slider's inside IS is <see cref="OnlineUiSliderInteriorPinTests"/>'.
+/// control on screen is the acceptance run's. The settings scrollbar binding is covered by
+/// <see cref="OnlineUiDropdownErgonomicsPinTests"/>; slider geometry by <see cref="OnlineUiSliderInteriorPinTests"/>.
 /// </para>
 /// </summary>
 public sealed class OnlineUiPairedControlPinTests
@@ -42,15 +41,14 @@ public sealed class OnlineUiPairedControlPinTests
 			"a paired control is a row of TWO lines — the name above, the slider and its value below — so the model carries the break, the Runtime's wrap honours it and the adapter stacks the row");
 
 	[Fact]
-	public void ThePagesControlsShareOneColumn() =>
+	public void LabeledControlsAlignToRowEnd() =>
 		Assert.True(
-			TheControlsLineUp(
+			LabelsExpandAndControlsUseTrailingInset(
 				Adapter("OnlineUiWindowRowView.cs"),
-				Adapter("OnlineUiControlView.cs"),
+				Adapter("OnlineUiRowGeometry.cs"),
 				Adapter("OnlineUiWindowView.cs"),
-				Adapter("OnlineUiPanelView.cs"),
-				Adapter("OnlineUiRowGeometry.cs")),
-			"the rows that stay on one line put their controls in the page's own column, measured from the models' names rather than from the boxes the layout just wrote, and a panel shares it so a control lines up wherever it is drawn");
+				Adapter("OnlineUiPanelView.cs")),
+			"a labeled row expands its label and places the associated control against that row's trailing inset, without a page-wide label column");
 
 	[Fact]
 	public void APairedRowOwnsTheLineItsControlWasSentTo() =>
@@ -72,7 +70,7 @@ public sealed class OnlineUiPairedControlPinTests
 				Adapter("OnlineUiPanelView.cs"),
 				Adapter("OnlineUiControlView.cs"),
 				Adapter("OnlineUiRowGeometry.cs")),
-			"a row's width is DECLARED to the engine — the row that owns its line is flexible, the label keeps the page's column — so no pass forces the page's layout to be rebuilt for the rows to take their width: the rebuild the last cycle added re-measured the very numbers that were wrong, and every write left is behind a comparison, or the engine would re-lay the page out every frame");
+			"a row's width is DECLARED to the engine — the row that owns its line is flexible and inline labels use the remaining row width — so no pass forces the page's layout to be rebuilt for the rows to take their width");
 
 	public static TheoryData<string, string, string, string, string> Mutations => new()
 	{
@@ -80,30 +78,25 @@ public sealed class OnlineUiPairedControlPinTests
 		{ nameof(APairedControlCarriesItsNameOnItsOwnLine), "runtime/OnlineUiRowLayout.cs", "if (index > 0 && index < newLine.Count && newLine[index] && fitted[index] + shift <= previous)", "if (false)", "a wrap that ignores the model's own breaks, which is the one-line row the user rejected" },
 		{ nameof(APairedControlCarriesItsNameOnItsOwnLine), "runtime/OnlineUiRowLayout.cs", "lines[index] = fitted[index] + shift;", "lines[index] = fitted[index];", "a break that moves its own element down but leaves every element after it behind, so a row's lines collide" },
 		{ nameof(APairedControlCarriesItsNameOnItsOwnLine), "adapter/OnlineUiWindowView.cs", "var lines = OnlineUiRowLayout.LineOf(row.WrapWidths(model, widths), breaks, ContentWidth, LineSpacing);", "var lines = OnlineUiRowLayout.LineOf(row.WrapWidths(model, widths), ContentWidth, LineSpacing);", "a page that wraps by the fit alone, which puts the name and its control back on one line" },
-		{ nameof(APairedControlCarriesItsNameOnItsOwnLine), "adapter/OnlineUiRowGeometry.cs", "LayOutControlRow(root, label, control, controlWidth, OnlineUiWindowLayout.ControlHeight, columnWidth, prefabValue, ownsItsLine: true);", "LayOutControlRow(root, label, control, controlWidth, OnlineUiWindowLayout.ControlHeight, columnWidth, prefabValue, ownsItsLine: false);", "a paired row shaped as one that only shares its line" },
+		{ nameof(APairedControlCarriesItsNameOnItsOwnLine), "adapter/OnlineUiRowGeometry.cs", "LayOutControlRow(root, label, control, controlWidth, OnlineUiWindowLayout.ControlHeight, prefabValue, ownsItsLine: true);", "LayOutControlRow(root, label, control, controlWidth, OnlineUiWindowLayout.ControlHeight, prefabValue, ownsItsLine: false);", "a paired row shaped as one that only shares its line" },
 		{ nameof(APairedControlCarriesItsNameOnItsOwnLine), "plugin/OnlineUiPageBuilder.cs", "_rows.Add(OnlineUiElementModel.Paired(", "_rows.Add(OnlineUiRowModel.Of(", "a numeric rule that goes back to the one-line row shape" },
 		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "runtime/OnlineUiRowLayout.cs", "owners[index] = owner;", "owners[index] = -1;", "a rule that names no owner, so a paired row's value field goes back to floating on the line" },
 		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiRowGeometry.cs", "trailingRoom: ownsItsLine ? 0 : (int)RowPadding);", "trailingRoom: (int)RowPadding);", "a paired row keeping the page's room at its trailing edge as well, which stops its value box six units short of the page's edge" },
-		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiRowGeometry.cs", "SetPartOfTheRow(label, partOfIt: false);", "SetPartOfTheRow(label, partOfIt: true);", "a paired row whose own empty label keeps the page's column, which is what held the slider at the column's edge instead of the page's own margin" },
-		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiRowGeometry.cs", "if (ownsItsLine)", "if (false)", "a paired row's label laid out as a name, taking a column of the row the control beside it should have started in" },
+		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiRowGeometry.cs", "SetPartOfTheRow(label, partOfIt: false);", "SetPartOfTheRow(label, partOfIt: true);", "a paired row whose empty label remains in the group and displaces the control from the row's leading inset" },
+		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiRowGeometry.cs", "if (ownsItsLine)", "if (false)", "a paired row's label treated as an inline name instead of being excluded from its control row" },
 		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiRowGeometry.cs", "LayOut(control, flexibleWidth: ownsItsLine ? 1f : 0f, width: width, height: height);", "LayOut(control, flexibleWidth: 0f, width: width, height: height);", "a control that keeps its own width on a line it owns, so the value beside it never reaches the page's edge" },
 		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiControlView.cs", "OwnsItsLine = element.NewLine && _controlRect != null;", "OwnsItsLine = false;", "a paired row that never holds the elements beside its control" },
 		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiControlView.cs", "|| ((aloneOnItsLine || element.NewLine) && OnlineUiControlSizing.FillsTheRow(element)) ? 1f : 0f;", "|| (aloneOnItsLine && OnlineUiControlSizing.FillsTheRow(element)) ? 1f : 0f;", "a paired row that keeps the width of its own content instead of taking its line" },
 		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiWindowRowView.cs", "return Elements[owner].Root.transform;", "return Lines[line].transform;", "a row view that lays a paired row's value field out beside it rather than inside it" },
-		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiWindowRowView.cs", "if (index < Owners.Count && Owners[index] >= 0 && Owners[index] != index)", "if (false)", "a column pass that hands the page's own column to the value a paired row holds, which pushes that value a name's width off the page's edge and strands the control it mirrors" },
+		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiWindowRowView.cs", "var owner = index < owners.Count ? owners[index] : -1;", "var owner = -1;", "a paired value that no longer follows the control which owns its line" },
 		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiWindowView.cs", "view.SetParent(row.ParentOf(index, lines[index], owners));", "view.SetParent(row.Lines[lines[index]].transform);", "the window putting every element back on the line, which is the reading of batch `20261015-c`" },
 		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiPanelView.cs", "view.SetParent(row.ParentOf(index, lines[index], owners));", "view.SetParent(row.Lines[lines[index]].transform);", "a panel that keeps the window's fix away from its own rows" },
 		{ nameof(ARowsWidthIsDeclaredRatherThanRebuilt), "adapter/OnlineUiWindowView.cs", "_structureDirty = false;", "LayoutRebuilder.ForceRebuildLayoutImmediate(_content);", "the forced rebuild the last cycle added, which re-measures the very numbers that were wrong" },
 		{ nameof(ARowsWidthIsDeclaredRatherThanRebuilt), "adapter/OnlineUiPanelView.cs", "LayoutRebuilder.ForceRebuildLayoutImmediate(_rect);", "// the panel reads its own height without one", "a panel whose placement reads a height no layout has written" },
 		{ nameof(ARowsWidthIsDeclaredRatherThanRebuilt), "adapter/OnlineUiControlView.cs", "if (!_layout.flexibleWidth.Equals(flexible))", "if (true)", "a width written every frame, which dirties the layout of a steady page" },
-		{ nameof(ThePagesControlsShareOneColumn), "adapter/OnlineUiWindowRowView.cs", "widest = Mathf.Max(widest, nameWidth(rowIndex, index, elements[index]));", "widest = 0f;", "a page with no column at all, so every control sits against its own label's end" },
-		{ nameof(ThePagesControlsShareOneColumn), "adapter/OnlineUiWindowRowView.cs", "widest = Mathf.Max(widest, nameWidth(rowIndex, index, elements[index]));", "widest = Mathf.Max(widest, elements[index].Width);", "a column measured from the model's own floor instead of the name it draws" },
-		{ nameof(ThePagesControlsShareOneColumn), "adapter/OnlineUiWindowRowView.cs", "Elements[index].LayOutRow(elements[index], widths[index], columnWidth);", "Elements[index].LayOutRow(elements[index], widths[index], 0f);", "a pass that measures the column and then lays nothing out at it" },
-		{ nameof(ThePagesControlsShareOneColumn), "adapter/OnlineUiWindowRowView.cs", "private const float ColumnShare = 0.8f;", "private const float ColumnShare = 2f;", "a column cap wider than the page itself, which leaves the controls no room at all" },
-		{ nameof(ThePagesControlsShareOneColumn), "adapter/OnlineUiWindowView.cs", "OnlineUiWindowRowView.ColumnWidthOf(rows, NameWidth, ContentWidth)", "0f", "a window whose rows are never aligned into a column" },
-		{ nameof(ThePagesControlsShareOneColumn), "adapter/OnlineUiControlView.cs", "return OnlineUiControlSizing.CaptionTextWidth(label);", "return 0f;", "a column measured from nothing, which leaves every control where its own label ended" },
-		{ nameof(ThePagesControlsShareOneColumn), "adapter/OnlineUiPanelView.cs", "OnlineUiWindowRowView.ColumnWidthOf(rows, NameWidth, ContentWidth)", "0f", "a panel whose controls do not line up with the pages' own column" },
-		{ nameof(ThePagesControlsShareOneColumn), "adapter/OnlineUiRowGeometry.cs", "width: columnWidth > 0f ? columnWidth : -1f,", "width: -1f,", "a row that ignores the page's column and keeps its label flexible" },
+		{ nameof(LabeledControlsAlignToRowEnd), "adapter/OnlineUiRowGeometry.cs", "flexibleWidth: 1f,", "flexibleWidth: 0f,", "a label that no longer expands to place its control at the row's trailing edge" },
+		{ nameof(LabeledControlsAlignToRowEnd), "adapter/OnlineUiWindowView.cs", "view.LayOutRow(elements[index], widths[index]);", "view.LayOutRow(elements[index], 0f);", "page controls bypass the row's measured width" },
+		{ nameof(LabeledControlsAlignToRowEnd), "adapter/OnlineUiPanelView.cs", "view.LayOutRow(elements[index], widths[index]);", "view.LayOutRow(elements[index], 0f);", "panel controls bypass the row's measured width" },
 	};
 
 	/// <summary>
@@ -133,12 +126,11 @@ public sealed class OnlineUiPairedControlPinTests
 			Is(file, "OnlineUiWindowView") ? broken : Adapter("OnlineUiWindowView.cs"),
 			Is(file, "OnlineUiRowGeometry") ? broken : Adapter("OnlineUiRowGeometry.cs"),
 			Is(file, "OnlineUiPageBuilder") ? broken : Plugin("OnlineUiPageBuilder.cs")),
-		nameof(ThePagesControlsShareOneColumn) => broken => TheControlsLineUp(
-			Is(file, "OnlineUiWindowRowView") ? broken : Adapter("OnlineUiWindowRowView.cs"),
-			Is(file, "OnlineUiControlView") ? broken : Adapter("OnlineUiControlView.cs"),
+		nameof(LabeledControlsAlignToRowEnd) => broken => LabelsExpandAndControlsUseTrailingInset(
+			Adapter("OnlineUiWindowRowView.cs"),
+			Is(file, "OnlineUiRowGeometry") ? broken : Adapter("OnlineUiRowGeometry.cs"),
 			Is(file, "OnlineUiWindowView") ? broken : Adapter("OnlineUiWindowView.cs"),
-			Is(file, "OnlineUiPanelView") ? broken : Adapter("OnlineUiPanelView.cs"),
-			Is(file, "OnlineUiRowGeometry") ? broken : Adapter("OnlineUiRowGeometry.cs")),
+			Is(file, "OnlineUiPanelView") ? broken : Adapter("OnlineUiPanelView.cs")),
 		nameof(APairedRowOwnsTheLineItsControlWasSentTo) => broken => PairedRowOwnsItsLine(
 			Is(file, "OnlineUiRowLayout") ? broken : Runtime("OnlineUiRowLayout.cs"),
 			Is(file, "OnlineUiRowGeometry") ? broken : Adapter("OnlineUiRowGeometry.cs"),
@@ -178,8 +170,8 @@ public sealed class OnlineUiPairedControlPinTests
 			&& layout.Contains("lines[index] = fitted[index] + shift;", StringComparison.Ordinal)
 			&& window.Contains("var lines = OnlineUiRowLayout.LineOf(row.WrapWidths(model, widths), breaks, ContentWidth, LineSpacing);", StringComparison.Ordinal)
 			&& window.Contains("breaks[index] = elements[index].NewLine;", StringComparison.Ordinal)
-			&& geometry.Contains("internal static void LayOutPairedRow(GameObject root, LayoutElement layout, RectTransform? label, RectTransform? control, float controlWidth, float columnWidth, RectTransform? prefabValue = null)", StringComparison.Ordinal)
-			&& geometry.Contains("LayOutControlRow(root, label, control, controlWidth, OnlineUiWindowLayout.ControlHeight, columnWidth, prefabValue, ownsItsLine: true);", StringComparison.Ordinal)
+			&& geometry.Contains("internal static void LayOutPairedRow(GameObject root, LayoutElement layout, RectTransform? label, RectTransform? control, float controlWidth, RectTransform? prefabValue = null)", StringComparison.Ordinal)
+			&& geometry.Contains("LayOutControlRow(root, label, control, controlWidth, OnlineUiWindowLayout.ControlHeight, prefabValue, ownsItsLine: true);", StringComparison.Ordinal)
 			&& builder.Contains("_rows.Add(OnlineUiElementModel.Paired(", StringComparison.Ordinal);
 	}
 
@@ -208,12 +200,12 @@ public sealed class OnlineUiPairedControlPinTests
 		return layout.Contains("public static int[] LineOwners(IReadOnlyList<bool> newLine, IReadOnlyList<int> lines)", StringComparison.Ordinal)
 			&& layout.Contains("owners[index] = owner;", StringComparison.Ordinal)
 			&& geometry.Contains("private static void LayOutControlRow(", StringComparison.Ordinal)
-			&& geometry.Contains("GameObject row, RectTransform? label, RectTransform? control, float controlFloor, float height, float columnWidth, RectTransform? prefabValue, bool ownsItsLine)", StringComparison.Ordinal)
+			&& geometry.Contains("GameObject row, RectTransform? label, RectTransform? control, float controlFloor, float height, RectTransform? prefabValue, bool ownsItsLine)", StringComparison.Ordinal)
 			&& geometry.Contains("trailingRoom: ownsItsLine ? 0 : (int)RowPadding);", StringComparison.Ordinal)
 			&& geometry.Contains("LayOut(control, flexibleWidth: ownsItsLine ? 1f : 0f, width: width, height: height);", StringComparison.Ordinal)
 			// A row that owns its line carries no NAME of its own: the model put the name on the line above, so
 			// the label the game's own row prefab ships sits out of the row and the control starts at the
-			// page's own margin instead of after a column of empty space (the user's second point of
+			// page's own margin instead of after an empty label slot (the user's second point of
 			// 2026-10-15).
 			&& geometry.Contains("private static void SetPartOfTheRow(RectTransform part, bool partOfIt)", StringComparison.Ordinal)
 			&& geometry.Contains("if (ownsItsLine)", StringComparison.Ordinal)
@@ -224,7 +216,7 @@ public sealed class OnlineUiPairedControlPinTests
 			&& row.Contains("internal Transform ParentOf(int index, int line, IReadOnlyList<int> owners)", StringComparison.Ordinal)
 			&& row.Contains("return Elements[owner].Root.transform;", StringComparison.Ordinal)
 			&& row.Contains("internal IReadOnlyList<int> Owners { get; set; } = [];", StringComparison.Ordinal)
-			&& row.Contains("if (index < Owners.Count && Owners[index] >= 0 && Owners[index] != index)", StringComparison.Ordinal)
+			&& row.Contains("var owner = index < owners.Count ? owners[index] : -1;", StringComparison.Ordinal)
 			&& window.Contains("var owners = OnlineUiRowLayout.LineOwners(breaks, lines);", StringComparison.Ordinal)
 			&& window.Contains("row.Owners = owners;", StringComparison.Ordinal)
 			&& window.Contains("view.SetParent(row.ParentOf(index, lines[index], owners));", StringComparison.Ordinal)
@@ -267,25 +259,28 @@ public sealed class OnlineUiPairedControlPinTests
 	}
 
 	/// <summary>
-	/// The column: the row view is the one owner of its width and of the pass that writes it, it is measured
-	/// from the views' own names (never from a box the layout wrote), the window and the panel both ask for
-	/// it, and the row geometry is what gives a label that width.
+	/// A labeled control uses the remaining width of its own row for the label; the associated control therefore
+	/// lands at the row's trailing inset on both the window and panel surfaces.
 	/// </summary>
-	private static bool TheControlsLineUp(string rowSource, string controlSource, string windowSource, string panelSource, string geometrySource)
+	private static bool LabelsExpandAndControlsUseTrailingInset(string rowSource, string geometrySource, string windowSource, string panelSource)
 	{
 		var row = Flatten(rowSource);
-		var control = Flatten(controlSource);
 		var geometry = Flatten(geometrySource);
+		var window = Flatten(windowSource);
+		var panel = Flatten(panelSource);
 
-		return row.Contains("internal static float ColumnWidthOf(", StringComparison.Ordinal)
-			&& row.Contains("private const float ColumnShare = 0.8f;", StringComparison.Ordinal)
-			&& row.Contains("widest = Mathf.Max(widest, nameWidth(rowIndex, index, elements[index]));", StringComparison.Ordinal)
-			&& row.Contains("internal void AlignToColumn(IReadOnlyList<OnlineUiElementModel> elements, float[] widths, float columnWidth)", StringComparison.Ordinal)
-			&& row.Contains("Elements[index].LayOutRow(elements[index], widths[index], columnWidth);", StringComparison.Ordinal)
-			&& Flatten(controlSource).Contains("return OnlineUiControlSizing.CaptionTextWidth(label);", StringComparison.Ordinal)
-			&& Flatten(windowSource).Contains("OnlineUiWindowRowView.ColumnWidthOf(rows, NameWidth, ContentWidth)", StringComparison.Ordinal)
-			&& Flatten(panelSource).Contains("OnlineUiWindowRowView.ColumnWidthOf(rows, NameWidth, ContentWidth)", StringComparison.Ordinal)
-			&& geometry.Contains("width: columnWidth > 0f ? columnWidth : -1f,", StringComparison.Ordinal);
+		return row.Contains("private void ApplyBand(", StringComparison.Ordinal)
+			&& !row.Contains("ColumnWidthOf", StringComparison.Ordinal)
+			&& !row.Contains("AlignToColumn", StringComparison.Ordinal)
+			&& geometry.Contains("flexibleWidth: 1f, width: -1f,", StringComparison.Ordinal)
+			&& geometry.Contains("trailingRoom: ownsItsLine ? 0 : (int)RowPadding", StringComparison.Ordinal)
+			&& geometry.Contains("LayOut(control, flexibleWidth: ownsItsLine ? 1f : 0f, width: width, height: height);", StringComparison.Ordinal)
+			&& window.Contains("view.LayOutRow(elements[index], widths[index]);", StringComparison.Ordinal)
+			&& panel.Contains("view.LayOutRow(elements[index], widths[index]);", StringComparison.Ordinal)
+			&& !window.Contains("ColumnWidthOf", StringComparison.Ordinal)
+			&& !panel.Contains("ColumnWidthOf", StringComparison.Ordinal)
+			&& !window.Contains("AlignToColumn", StringComparison.Ordinal)
+			&& !panel.Contains("AlignToColumn", StringComparison.Ordinal);
 	}
 
 	private static string Read(string file)

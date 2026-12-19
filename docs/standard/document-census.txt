@@ -1494,6 +1494,6 @@ docs/backlog/done/1.0-a-relayed-break-never-presents.md | keep | index | docs/ba
 docs/backlog/done/1.0-stock-buildings-diverge-after-descent.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/bilingual-mod-author-documentation.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/mod-api-foundation.md | keep | attribution | docs/backlog/README.md
-docs/backlog/in-progress/mod-author-experience-expansion-goal.md | keep | attribution | docs/backlog/README.md
-docs/backlog/review/online-ui-ergonomics.md | keep | attribution | docs/backlog/README.md
+docs/backlog/done/mod-author-experience-expansion-goal.md | keep | attribution | docs/backlog/README.md
+docs/backlog/done/online-ui-ergonomics.md | keep | attribution | docs/backlog/README.md
 docs/standard/document-size-baseline.txt | keep | spec | docs/AGENTS.md

@@ -65,6 +65,7 @@ internal sealed class OnlineUiControlFields
 	/// <summary>The numeric field's last model value, restored when it loses focus.</summary>
 	private string _numberText = "\0";
 	private bool _selected;
+	private OnlineUiTextAlignment _textAlignment;
 	private float _minimum = float.NaN;
 	private float _maximum = float.NaN;
 	private int _optionCount = -1;
@@ -104,9 +105,10 @@ internal sealed class OnlineUiControlFields
 	/// </summary>
 	internal void Apply(OnlineUiElementModel element, bool kindChanged)
 	{
-		if (kindChanged || _text != element.Text)
+		if (kindChanged || _text != element.Text || _textAlignment != element.TextAlignment)
 		{
 			_text = element.Text;
+			_textAlignment = element.TextAlignment;
 			ApplyText(element);
 		}
 
@@ -159,6 +161,9 @@ internal sealed class OnlineUiControlFields
 					_caption.color = ToColor(element.Color);
 					_caption.fontSize = _typography.SizeOf(element.Style);
 					_caption.fontStyle = OnlineUiControlTypography.WeightOf(element.Style);
+					_caption.alignment = element.TextAlignment == OnlineUiTextAlignment.Trailing
+						? TextAlignmentOptions.MidlineRight
+						: TextAlignmentOptions.MidlineLeft;
 				}
 
 				break;

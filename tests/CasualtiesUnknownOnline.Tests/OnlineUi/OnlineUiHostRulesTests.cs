@@ -152,7 +152,7 @@ public sealed class OnlineUiHostRulesTests
 		Assert.Equal([0, 0, 1, 1], lines);
 		Assert.Equal([-1, -1, 2, 2], OnlineUiRowLayout.LineOwners(breaks, lines));
 		var member = OnlineUiRowModel.Of(OnlineUiElementModel.Label("Weight", OnlineUiTextStyle.Setting), OnlineUiElementModel.Label("0.80"));
-		Assert.Equal(OnlineUiWindowLayout.SettingShade, OnlineUiWindowLayout.RowShade(member));
+		Assert.Null(OnlineUiWindowLayout.RowShade(member));
 		Assert.Equal(OnlineUiWindowLayout.RowShade(member), OnlineUiWindowLayout.RowShade(changed));
 	}
 }

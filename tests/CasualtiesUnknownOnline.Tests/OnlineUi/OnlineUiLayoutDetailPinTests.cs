@@ -17,7 +17,7 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 /// <para>
 /// These are the user's acceptance findings of 2026-09-27 written as pins, each with a mutation of the real
 /// source as its negative sample, so none of them can pass vacuously, plus the parts of the cycle of
-/// 2026-10-14 that belong to THIS family: a row's own prefab art does not draw
+/// 2026-10-14 that belong to THIS family: a control prefab does not draw a second outer row frame
 /// (<see cref="TheRowsOwnPrefabArtDoesNotDraw"/>), and the surfaces build their parts in one place
 /// (<see cref="TheSurfacesBuildTheirPartsInOnePlace"/>). How WIDE an element is — the rule, the control's
 /// authored size and the element that is its own control — is <see cref="OnlineUiControlWidthPinTests"/>, and
@@ -71,7 +71,19 @@ public sealed class OnlineUiLayoutDetailPinTests
 	public void TheRowsOwnPrefabArtDoesNotDraw() =>
 		Assert.True(
 			TheRowsOwnArtIsHidden(Adapter("OnlineUiRowGeometry.cs")),
-			"the game draws a grey frame around every row of its own full-width settings screen, and a row of a page is a container CUO arranges rather than a control: the frame is hidden so the page's own fill shows through (the user's report of 2026-10-15), while the control's own box and every element that IS a control keep the game's art");
+			"the shared logical row owns the full-width native frame, so a control prefab's row image must not add a second, narrow frame; functional control boxes remain visible");
+
+	[Fact]
+	public void TheLogicalRowUsesTheGamesNativeFrame() =>
+		Assert.True(
+			LogicalRowsUseTheNativeFrame(Adapter("OnlineUiWindowRowView.cs")),
+			"the game's untinted row sprite frames the whole logical setting, including wrapped lines; its inset fill stays out of layout and pointer handling");
+
+	[Fact]
+	public void TextValueAlignmentReachesTheNativeLabel() =>
+		Assert.Contains(
+			"_caption.alignment = element.TextAlignment == OnlineUiTextAlignment.Trailing ? TextAlignmentOptions.MidlineRight : TextAlignmentOptions.MidlineLeft;",
+			Flatten(Adapter("OnlineUiControlFields.cs")));
 
 	[Fact]
 	public void TheSurfacesBuildTheirPartsInOnePlace() =>
@@ -108,8 +120,8 @@ public sealed class OnlineUiLayoutDetailPinTests
 		{ nameof(EveryControlOfAPageIsTheSameCompactHeight), "adapter/OnlineUiControlView.cs", "_layout.preferredHeight = OnlineUiWindowLayout.ControlHeight;", "_layout.preferredHeight = _rect.sizeDelta.y;", "a control that takes the game's own authored height" },
 		{ nameof(ALabelIsAsTallAsItsWrappedText), "adapter/OnlineUiControlView.cs", "_layout.preferredHeight = -1f;", "_layout.preferredHeight = _typography.Size + OnlineUiControlFactory.LabelHeightPadding;", "a label pinned to one line while its text wraps" },
 		{ nameof(APagesOwnTextKeepsTheRowsRoom), "adapter/OnlineUiControlView.cs", "ApplyRowRoomToText(_caption);", "// the label keeps the page's own edge", "a name that is a line of its own, starting at the page's edge while every row's label starts inside it" },
-		{ nameof(APagesOwnTextKeepsTheRowsRoom), "adapter/OnlineUiControlView.cs", "text.margin = new Vector4(OnlineUiRowGeometry.RowPadding, margin.y, margin.z, margin.w);", "text.margin = new Vector4(margin.x, margin.y, margin.z, margin.w);", "a margin written back with no room of its own in it" },
-		{ nameof(APagesOwnTextKeepsTheRowsRoom), "adapter/OnlineUiControlView.cs", "if (!margin.x.Equals(OnlineUiRowGeometry.RowPadding))", "if (true)", "a margin written every frame, which redraws every label of a steady page" },
+		{ nameof(APagesOwnTextKeepsTheRowsRoom), "adapter/OnlineUiControlView.cs", "text.margin = new Vector4(inset, margin.y, inset, margin.w);", "text.margin = new Vector4(inset, margin.y, 0f, margin.w);", "a trailing value touching the viewport frame" },
+		{ nameof(APagesOwnTextKeepsTheRowsRoom), "adapter/OnlineUiControlView.cs", "if (!margin.x.Equals(inset) || !margin.z.Equals(inset))", "if (true)", "a margin written every frame, which redraws every label of a steady page" },
 		{ nameof(TheFrameKeepsTheGamesOwnBorder), "adapter/OnlineUiControlFactory.cs", "border.color = Color.white;", "border.color = fill;", "a frame that tints the game's border away" },
 		{ nameof(TheFrameKeepsTheGamesOwnBorder), "adapter/OnlineUiWindowView.cs", "OnlineUiControlFactory.MakeFrame(root, sprite, imageType, pixelsPerUnit, PanelTint);", "// the frame is tinted by hand", "a frame that never lays the fill inside the border" },
 		{ nameof(TheRowsInsideIsCuosGeometry), "adapter/OnlineUiControlView.cs", "OnlineUiRowGeometry.PrepareInternals(dropdown, input, toggle, typography.Size);", "// the game's own row places its own children", "a row left at the rects the game's own settings screen authored for a screen three times this height" },
@@ -121,6 +133,7 @@ public sealed class OnlineUiLayoutDetailPinTests
 		{ nameof(TheRowsInsideIsCuosGeometry), "adapter/OnlineUiRowGeometry.cs", "OnlineUiSliderGeometry.LayOut(slider, prefabValue);", "OnlineUiBoxGeometry.LayOutInterior(control, controlWidth);", "a slider sent down the box rule, which hides the track, the fill and the handle it is read by" },
 		{ nameof(TheRowsOwnPrefabArtDoesNotDraw), "adapter/OnlineUiRowGeometry.cs", "OnlineUiBoxGeometry.HidePrefabBoxArt((RectTransform)row.transform);", "// the game's own row frame stays", "the grey frame the game draws around every row of its own screen, left on a page" },
 		{ nameof(TheRowsOwnPrefabArtDoesNotDraw), "adapter/OnlineUiRowGeometry.cs", "OnlineUiBoxGeometry.HidePrefabBoxArt((RectTransform)row.transform);", "OnlineUiBoxGeometry.HidePrefabBoxArt((RectTransform)control.transform);", "a row that hides its CONTROL's box instead of its own decoration" },
+		{ nameof(TheLogicalRowUsesTheGamesNativeFrame), "adapter/OnlineUiWindowRowView.cs", "_band = OnlineUiControlFactory.MakeFrame(_container!, _sprite, _imageType, _pixelsPerUnit, OnlineUiControlFactory.Gray(value));", "_band = null;", "a shaded logical row drawn as a flat band without the game's frame" },
 		{ nameof(TheSurfacesBuildTheirPartsInOnePlace), "adapter/OnlineUiSurfaceParts.cs", "internal static void Stretch(RectTransform rect, float left, float right, float top, float bottom)", "private static void Stretch(RectTransform rect, float left, float right, float top, float bottom)", "a shared construction part nothing outside its own file can reach" },
 		{ nameof(TheSurfacesBuildTheirPartsInOnePlace), "adapter/OnlineUiSurfaceParts.cs", "text.raycastTarget = false;", "text.raycastTarget = true;", "the one label construction, with every surface's label answering the pointer" },
 		{ nameof(TheSurfacesBuildTheirPartsInOnePlace), "adapter/OnlineUiSurfaceParts.cs", "text.font = typography.Font;", "// the game's own font is not applied", "a label construction that leaves the game's own font unapplied" },
@@ -171,6 +184,7 @@ public sealed class OnlineUiLayoutDetailPinTests
 			Is(broken, "internal static class OnlineUiRowGeometry") ? broken : Adapter("OnlineUiRowGeometry.cs"),
 			Is(broken, "internal static class OnlineUiBoxGeometry") ? broken : Adapter("OnlineUiBoxGeometry.cs")),
 		nameof(TheRowsOwnPrefabArtDoesNotDraw) => TheRowsOwnArtIsHidden,
+		nameof(TheLogicalRowUsesTheGamesNativeFrame) => LogicalRowsUseTheNativeFrame,
 		// The wrap and the model's own breaks are the paired-control ticket's business:
 		// OnlineUiPairedControlPinTests holds that rule and the mutation rows that pin it.
 		nameof(TheSurfacesBuildTheirPartsInOnePlace) => broken => TheSurfacePartsHaveOneOwner(
@@ -250,8 +264,9 @@ public sealed class OnlineUiLayoutDetailPinTests
 		return geometry.Contains("internal const float RowPadding = 6f;", StringComparison.Ordinal)
 			&& flat.Contains("ApplyRowRoomToText(_caption);", StringComparison.Ordinal)
 			&& flat.Contains("private static void ApplyRowRoomToText(TMP_Text? text)", StringComparison.Ordinal)
-			&& flat.Contains("if (!margin.x.Equals(OnlineUiRowGeometry.RowPadding))", StringComparison.Ordinal)
-			&& flat.Contains("text.margin = new Vector4(OnlineUiRowGeometry.RowPadding, margin.y, margin.z, margin.w);", StringComparison.Ordinal);
+			&& flat.Contains("var inset = OnlineUiRowGeometry.RowPadding;", StringComparison.Ordinal)
+			&& flat.Contains("if (!margin.x.Equals(inset) || !margin.z.Equals(inset))", StringComparison.Ordinal)
+			&& flat.Contains("text.margin = new Vector4(inset, margin.y, inset, margin.w);", StringComparison.Ordinal);
 	}
 
 	/// <summary>The frame shows the game's border: the sprite stays untinted on the frame's own image and the
@@ -284,7 +299,7 @@ public sealed class OnlineUiLayoutDetailPinTests
 
 		return geometry.Contains("private static HorizontalLayoutGroup ConfigureGroup(HorizontalLayoutGroup? group, GameObject row, int trailingRoom)", StringComparison.Ordinal)
 			&& geometry.Contains("added = row.AddComponent<HorizontalLayoutGroup>();", StringComparison.Ordinal)
-			&& geometry.Contains("flexibleWidth: columnWidth > 0f ? 0f : 1f,", StringComparison.Ordinal)
+			&& geometry.Contains("flexibleWidth: 1f, width: -1f,", StringComparison.Ordinal)
 			&& geometry.Contains("var width = Mathf.Max(controlFloor, DeclaredWidthOf(control));", StringComparison.Ordinal)
 			&& geometry.Contains("LayOut(control, flexibleWidth: ownsItsLine ? 1f : 0f, width: width, height: height);", StringComparison.Ordinal)
 			&& geometry.Contains("LayOutInterior(control, width, prefabValue);", StringComparison.Ordinal)
@@ -294,18 +309,28 @@ public sealed class OnlineUiLayoutDetailPinTests
 			&& box.Contains("private static void StretchInside(RectTransform child, float left, float right)", StringComparison.Ordinal)
 			&& box.Contains("private static bool IsContainer(RectTransform child) =>", StringComparison.Ordinal)
 			&& box.Contains("HidePrefabBoxArt(child);", StringComparison.Ordinal)
-			&& flat.Contains("OnlineUiRowGeometry.LayOutPairedRow(_root, _layout, _labelRect, _controlRect, controlWidth, columnWidth, prefabValue);", StringComparison.Ordinal)
+			&& flat.Contains("OnlineUiRowGeometry.LayOutPairedRow(_root, _layout, _labelRect, _controlRect, controlWidth, prefabValue);", StringComparison.Ordinal)
 			&& flat.Contains("OnlineUiRowGeometry.PrepareInternals(dropdown, input, toggle, typography.Size);", StringComparison.Ordinal);
 	}
 
-	/// <summary>The row's own prefab art is hidden — the grey frame the game draws around one of its own settings
-	/// rows — and the CONTROL's own box is not: a row of a page shows exactly one box, the one CUO draws.</summary>
+	/// <summary>A control prefab's root frame is hidden because the shared logical row carries the native outer frame;
+	/// the control's own value box and functional graphics are left intact.</summary>
 	private static bool TheRowsOwnArtIsHidden(string geometrySource)
 	{
 		var flat = Flatten(geometrySource);
 
 		return flat.Contains("OnlineUiBoxGeometry.HidePrefabBoxArt((RectTransform)row.transform);", StringComparison.Ordinal)
 			&& !flat.Contains("HidePrefabBoxArt((RectTransform)control.transform);", StringComparison.Ordinal);
+	}
+
+	private static bool LogicalRowsUseTheNativeFrame(string rowViewSource)
+	{
+		var flat = Flatten(rowViewSource);
+
+		return flat.Contains("typeof(VerticalLayoutGroup)", StringComparison.Ordinal)
+			&& flat.Contains("_container.transform.SetParent(parent, worldPositionStays: false);", StringComparison.Ordinal)
+			&& flat.Contains("_band = OnlineUiControlFactory.MakeFrame(_container!, _sprite, _imageType, _pixelsPerUnit, OnlineUiControlFactory.Gray(value));", StringComparison.Ordinal)
+			&& flat.Contains("frame.raycastTarget = false;", StringComparison.Ordinal);
 	}
 
 	/// <summary>The surface parts have ONE owner: the type that constructs them declares all three, and no

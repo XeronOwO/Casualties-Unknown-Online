@@ -19,18 +19,57 @@ public sealed class OnlineUiDropdownErgonomicsPinTests
 	}
 
 	[Fact]
+	public void ClickingElsewhereInsideTheWindowDismissesTheOpenPopup()
+	{
+		var window = ReadAdapter("OnlineUiWindowView.cs");
+		var popup = ReadAdapter("OnlineUiDropdownPopup.cs");
+
+		Assert.Contains("if (Input.GetMouseButtonDown(0))", window, StringComparison.Ordinal);
+		Assert.Contains("_popup.CloseIfOutside(Input.mousePosition);", window, StringComparison.Ordinal);
+		Assert.Contains("RectangleContainsScreenPoint(_openList, screenPosition, camera)", popup, StringComparison.Ordinal);
+		Assert.Contains("RectangleContainsScreenPoint(field, screenPosition, camera)", popup, StringComparison.Ordinal);
+		Assert.Contains("dropdown.Hide();", popup, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void EscapeDismissesTheNativeDropdownBeforeTheWindow()
+	{
+		var overlay = ReadPlugin("OnlineUiOverlay.cs");
+		var host = ReadPlugin("OnlineUiHost.cs");
+		var surface = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "src", "CasualtiesUnknownOnline.Runtime", "GameAdapter", "IOnlineUiSurface.cs"));
+		var popup = ReadAdapter("OnlineUiDropdownPopup.cs");
+
+		Assert.Contains("TryDismissOpenDropdown?.Invoke() == true", overlay, StringComparison.Ordinal);
+		Assert.Contains("CloseWindow();", overlay, StringComparison.Ordinal);
+		Assert.Contains("TryDismissOpenDropdown = () => _surface?.TryDismissOpenDropdown() == true", host, StringComparison.Ordinal);
+		Assert.Contains("bool TryDismissOpenDropdown();", surface, StringComparison.Ordinal);
+		Assert.Contains("internal bool DismissIfOpen()", popup, StringComparison.Ordinal);
+		Assert.Contains("dropdown.Hide();", popup, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void NativeDropdownListUsesNativeWheelAndScrollbarSupport()
 	{
 		var source = ReadAdapter("OnlineUiDropdownPopup.cs");
 
-		Assert.Contains("template.GetComponent<ScrollRect>() ?? template.gameObject.AddComponent<ScrollRect>()", source, StringComparison.Ordinal);
+		var bar = ReadAdapter("OnlineUiSettingsScrollbar.cs");
+		var window = ReadAdapter("OnlineUiWindowView.cs");
+		Assert.Contains("template.GetComponent<ScrollRect>()", source, StringComparison.Ordinal);
 		Assert.Contains("scroll.vertical = true;", source, StringComparison.Ordinal);
-		Assert.Contains("scroll.scrollSensitivity = 28f;", source, StringComparison.Ordinal);
-		Assert.Contains("scroll.content = content;", source, StringComparison.Ordinal);
-		Assert.Contains("scroll.viewport = viewport;", source, StringComparison.Ordinal);
-		Assert.Contains("var scrollbar = scroll.verticalScrollbar ?? template.GetComponentInChildren<Scrollbar>(includeInactive: true);", source, StringComparison.Ordinal);
-		Assert.Contains("scroll.verticalScrollbar = scrollbar;", source, StringComparison.Ordinal);
-		Assert.Contains("height = roomOnSide;", source, StringComparison.Ordinal);
+		Assert.Contains("scroll.scrollSensitivity = itemHeight;", source, StringComparison.Ordinal);
+		Assert.Contains("scroll.content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, itemHeight);", source, StringComparison.Ordinal);
+		Assert.Contains("OnlineUiDropdownPlacement.VisibleHeight(height, itemHeight, roomOnSide)", source, StringComparison.Ordinal);
+		Assert.Contains("OnlineUiSettingsScrollbar.Bind(scroll, expandViewport: true)", source, StringComparison.Ordinal);
+		Assert.Contains("OnlineUiSettingsScrollbar.Bind(scrollRect, expandViewport: false)", window, StringComparison.Ordinal);
+		Assert.Contains("Stretch(viewport, 0f, OnlineUiSettingsScrollbar.GutterWidth, 0f, 0f)", window, StringComparison.Ordinal);
+		Assert.Contains("Resources.Load<GameObject>(\"Special/SettingsMenu\")", bar, StringComparison.Ordinal);
+		Assert.Contains("Object.Instantiate(source, scroll.transform, worldPositionStays: false)", bar, StringComparison.Ordinal);
+		Assert.Contains("track.sizeDelta = new Vector2(track.sizeDelta.x, 0f)", bar, StringComparison.Ordinal);
+		Assert.Contains("bar.handleRect.sizeDelta = new Vector2(bar.handleRect.sizeDelta.x, 0f)", bar, StringComparison.Ordinal);
+		Assert.Contains("scroll.verticalScrollbar = bar;", bar, StringComparison.Ordinal);
+		Assert.Contains("ScrollRect.ScrollbarVisibility.AutoHide;", bar, StringComparison.Ordinal);
+		Assert.Contains("ScrollRect.ScrollbarVisibility.AutoHideAndExpandViewport", bar, StringComparison.Ordinal);
+		Assert.DoesNotContain("new GameObject(", bar, StringComparison.Ordinal);
 	}
 
 	[Fact]
@@ -39,7 +78,18 @@ public sealed class OnlineUiDropdownErgonomicsPinTests
 		var source = ReadAdapter("OnlineUiRowGeometry.cs");
 
 		Assert.Contains("caption.fontSize = fontSize;", source, StringComparison.Ordinal);
+		Assert.Contains("caption.enableAutoSizing = false;", source, StringComparison.Ordinal);
 		Assert.Contains("itemText.fontSize = fontSize;", source, StringComparison.Ordinal);
+		Assert.Contains("itemText.enableAutoSizing = false;", source, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void LogLevelDropdownHasRoomForItsLongestOption()
+	{
+		var source = File.ReadAllText(Path.Combine(FindRepositoryRoot(), "src", "CasualtiesUnknownOnline.Plugin", "OnlineUiPreferencesDrawer.cs"));
+
+		Assert.Contains("private const float LogLevelChoiceWidth = 200f;", source, StringComparison.Ordinal);
+		Assert.Contains("width: LogLevelChoiceWidth", source, StringComparison.Ordinal);
 	}
 
 	[Fact]
@@ -55,6 +105,9 @@ public sealed class OnlineUiDropdownErgonomicsPinTests
 
 	private static string ReadAdapter(string fileName) => File.ReadAllText(
 		Path.Combine(FindRepositoryRoot(), "src", "CasualtiesUnknownOnline.GameAdapter", "OnlineUi", fileName));
+
+	private static string ReadPlugin(string fileName) => File.ReadAllText(
+		Path.Combine(FindRepositoryRoot(), "src", "CasualtiesUnknownOnline.Plugin", fileName));
 
 	private static string FindRepositoryRoot()
 	{

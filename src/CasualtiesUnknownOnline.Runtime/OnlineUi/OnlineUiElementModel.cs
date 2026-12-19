@@ -73,12 +73,16 @@ public readonly record struct OnlineUiElementModel(
 	IReadOnlyList<string>? Options,
 	bool NewLine = false)
 {
+	/// <summary>The alignment of a standalone text value inside its row; controls own their own alignment.</summary>
+	public OnlineUiTextAlignment TextAlignment { get; init; }
+
 	/// <summary>A line of text. <paramref name="width"/> 0 lets the label take the row's remaining width.</summary>
 	public static OnlineUiElementModel Label(
 		string text,
 		OnlineUiTextStyle style = OnlineUiTextStyle.Default,
 		OnlineUiNativeRgba? color = null,
-		float width = 0f) =>
+		float width = 0f,
+		OnlineUiTextAlignment alignment = OnlineUiTextAlignment.Leading) =>
 		new(
 			OnlineUiElementKind.Label,
 			Id: "",
@@ -94,7 +98,10 @@ public readonly record struct OnlineUiElementModel(
 			Flag: false,
 			OptionIndex: -1,
 			MaxLength: 0,
-			Options: null);
+			Options: null)
+		{
+			TextAlignment = alignment,
+		};
 
 	/// <summary>A push button; <paramref name="id"/> is what its click comes back as.</summary>
 	public static OnlineUiElementModel Button(

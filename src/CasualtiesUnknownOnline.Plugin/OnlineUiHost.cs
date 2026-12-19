@@ -207,6 +207,7 @@ internal sealed class OnlineUiHost
 			LeaveIp = LeaveWithSave(_ipActions.Leave),
 			IpConfig = ipConfig,
 			ColorConfig = colorConfig,
+			TryDismissOpenDropdown = () => _surface?.TryDismissOpenDropdown() == true,
 			ChangePlayerColor = color =>
 			{
 				// The chosen colour (null = automatic) is stored, then handed to the identity adapters so

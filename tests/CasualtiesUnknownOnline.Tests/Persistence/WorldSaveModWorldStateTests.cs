@@ -13,7 +13,7 @@ namespace CasualtiesUnknownOnline.Tests.Persistence;
 public class WorldSaveModWorldStateTests
 {
 	[Fact]
-	public void SuccessfulCutAndContinue_CaptureAndRestoreModWorldState()
+	public void SuccessfulCutAndContinue_PreservesStateForUnloadedMod()
 	{
 		var manifest = new ModManifest("test.garden", "Garden", "1.2.0", NetworkMode.Synchronized, null,
 			ModPermission.WriteGameState);
@@ -46,5 +46,9 @@ public class WorldSaveModWorldStateTests
 		Assert.Equal(ModValue.Integer(12), restored);
 		Assert.True(restoredStore.TryGetItemValue(manifest.Id, itemId, "quality", out var itemQuality));
 		Assert.Equal(ModValue.Integer(5), itemQuality);
+
+		var preservedRows = restoredStore.Capture(restarted.WorldId);
+		Assert.Contains(preservedRows, row => row.ModId == manifest.Id && row.Scope == "world" && row.Key == "planted-count");
+		Assert.Contains(preservedRows, row => row.ModId == manifest.Id && row.Scope == "item" && row.ItemInstanceId == itemId && row.Key == "quality");
 	}
 }

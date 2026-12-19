@@ -336,7 +336,7 @@ public class ItemIdCoordinatorTests
 
 	/// <summary>A fresh archive root — the world the following processes share.</summary>
 	private static string NewSavesRoot() =>
-		Path.Combine(Path.GetTempPath(), "cuo-id-resume-tests", Guid.NewGuid().ToString("N"), "cuo", "saves");
+		Path.Combine(TestScratch.Root, "cuo-id-resume-tests", Guid.NewGuid().ToString("N"), "cuo", "saves");
 
 	private static IWorldSaveControl Save(ItemSimWorld world) =>
 		world.Host.Services.GetRequiredService<IWorldSaveControl>();

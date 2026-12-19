@@ -213,7 +213,7 @@ public sealed class ConfigurationProfileStoreTests
 
 	private static string CreateRoot()
 	{
-		var root = Path.Combine(Path.GetTempPath(), "cuo-tests", $"profiles-{Guid.NewGuid():N}");
+		var root = Path.Combine(TestScratch.Root, "cuo-tests", $"profiles-{Guid.NewGuid():N}");
 		Directory.CreateDirectory(root);
 		return root;
 	}

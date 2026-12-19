@@ -130,7 +130,7 @@ public class PlayerDomainKernelTests
 	[Fact]
 	public void SaveLoad_RoundTripsPlayerLimbFacts()
 	{
-		var path = Path.Combine(Path.GetTempPath(), $"cuo-players-limbs-{Guid.NewGuid():N}.bin");
+		var path = Path.Combine(TestScratch.Root, $"cuo-players-limbs-{Guid.NewGuid():N}.bin");
 		try
 		{
 			var authority = new ItemKernelAuthority(NullLogger<ItemKernelAuthority>.Instance);
@@ -235,7 +235,7 @@ public class PlayerDomainKernelTests
 	[Fact]
 	public void SaveLoad_RoundTripsPlayerBodyTerminalFacts()
 	{
-		var path = Path.Combine(Path.GetTempPath(), $"cuo-players-body-{Guid.NewGuid():N}.bin");
+		var path = Path.Combine(TestScratch.Root, $"cuo-players-body-{Guid.NewGuid():N}.bin");
 		try
 		{
 			var authority = new ItemKernelAuthority(NullLogger<ItemKernelAuthority>.Instance);
@@ -466,7 +466,7 @@ public class PlayerDomainKernelTests
 	[Fact]
 	public void SaveLoad_RoundTripsPlayers()
 	{
-		var path = Path.Combine(Path.GetTempPath(), $"cuo-players-{Guid.NewGuid():N}.bin");
+		var path = Path.Combine(TestScratch.Root, $"cuo-players-{Guid.NewGuid():N}.bin");
 		try
 		{
 			var authority = new ItemKernelAuthority(NullLogger<ItemKernelAuthority>.Instance);
@@ -520,7 +520,7 @@ public class PlayerDomainKernelTests
 	[Fact]
 	public void SaveLoad_RoundTripsPlayerCarryFields()
 	{
-		var path = Path.Combine(Path.GetTempPath(), $"cuo-players-carry-{Guid.NewGuid():N}.bin");
+		var path = Path.Combine(TestScratch.Root, $"cuo-players-carry-{Guid.NewGuid():N}.bin");
 		try
 		{
 			var authority = new ItemKernelAuthority(NullLogger<ItemKernelAuthority>.Instance);
@@ -821,7 +821,7 @@ public class PlayerDomainKernelTests
 	[Fact]
 	public void SaveLoad_RoundTripsPlayerSkills()
 	{
-		var path = Path.Combine(Path.GetTempPath(), $"cuo-players-skills-{Guid.NewGuid():N}.bin");
+		var path = Path.Combine(TestScratch.Root, $"cuo-players-skills-{Guid.NewGuid():N}.bin");
 		try
 		{
 			var authority = new ItemKernelAuthority(NullLogger<ItemKernelAuthority>.Instance);

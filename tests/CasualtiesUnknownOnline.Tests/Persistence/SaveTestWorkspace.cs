@@ -23,7 +23,7 @@ internal sealed class SaveTestWorkspace
 	internal string Root { get; }
 
 	internal static SaveTestWorkspace Create(string label) =>
-		new(Path.Combine(Path.GetTempPath(), "cuo-save-tests", label, Guid.NewGuid().ToString("N")));
+		new(Path.Combine(TestScratch.Root, "cuo-save-tests", label, Guid.NewGuid().ToString("N")));
 
 	/// <summary>A world id this workspace owns, created on disk with its metadata.</summary>
 	internal string NewWorldId() => "w-20260910-" + Guid.NewGuid().ToString("N").Substring(0, 4);

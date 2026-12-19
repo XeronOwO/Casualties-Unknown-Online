@@ -12,7 +12,7 @@ public class ConsoleHistoryTests
 	[Fact]
 	public void RestartRecallsOnlyReviewedCommandsAndClearSurvivesRestart()
 	{
-		var path = Path.Combine(Path.GetTempPath(), $"cuo-history-{Guid.NewGuid():N}.txt");
+		var path = Path.Combine(TestScratch.Root, $"cuo-history-{Guid.NewGuid():N}.txt");
 		var store = new ConsoleHistoryFile(path, NullLogger<ConsoleHistoryFile>.Instance);
 		try
 		{
@@ -46,7 +46,7 @@ public class ConsoleHistoryTests
 	[Fact]
 	public void FailedWriteKeepsRecallAvailableAndDoesNotClaimToClearTheFile()
 	{
-		var path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "missing", "history.txt");
+		var path = Path.Combine(TestScratch.Root, Guid.NewGuid().ToString("N"), "missing", "history.txt");
 		var history = new ConsoleHistory(new ConsoleHistoryFile(path, NullLogger<ConsoleHistoryFile>.Instance));
 		history.Record("/help");
 		Assert.Equal("/help", Assert.Single(history.Entries));

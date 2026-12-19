@@ -98,7 +98,7 @@ internal static class CompareItemTraceHarness
 
 		public static TempFiles Create(params (string Name, string Content)[] files)
 		{
-			var directory = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "cuo-compare-itemtrace-tests", Guid.NewGuid().ToString("N"));
+			var directory = System.IO.Path.Combine(TestScratch.Root, "cuo-compare-itemtrace-tests", Guid.NewGuid().ToString("N"));
 			Directory.CreateDirectory(directory);
 			foreach (var (name, content) in files)
 			{

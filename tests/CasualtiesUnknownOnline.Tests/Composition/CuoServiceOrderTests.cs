@@ -128,7 +128,7 @@ public class CuoServiceOrderTests
 
 	private static ServiceProvider BuildComposition()
 	{
-		var logDirectory = Path.Combine(Path.GetTempPath(), "cuo-tests", "composition-order-" + Guid.NewGuid().ToString("N"));
+		var logDirectory = Path.Combine(TestScratch.Root, "cuo-tests", "composition-order-" + Guid.NewGuid().ToString("N"));
 		return CuoBootstrap.BuildServiceProvider(
 			new ManualLogSource("test"),
 			logDirectory,

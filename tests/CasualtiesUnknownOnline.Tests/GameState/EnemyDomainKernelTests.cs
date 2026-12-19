@@ -144,7 +144,7 @@ public class EnemyDomainKernelTests
 	[Fact]
 	public void SaveLoad_RoundTripsEnemies()
 	{
-		var path = Path.Combine(Path.GetTempPath(), $"cuo-enemies-{Guid.NewGuid():N}.bin");
+		var path = Path.Combine(TestScratch.Root, $"cuo-enemies-{Guid.NewGuid():N}.bin");
 		try
 		{
 			var authority = new ItemKernelAuthority(NullLogger<ItemKernelAuthority>.Instance);
@@ -168,7 +168,7 @@ public class EnemyDomainKernelTests
 	[Fact]
 	public void SaveLoad_RoundTripsRemovedTombstones()
 	{
-		var path = Path.Combine(Path.GetTempPath(), $"cuo-enemies-tombstone-{Guid.NewGuid():N}.bin");
+		var path = Path.Combine(TestScratch.Root, $"cuo-enemies-tombstone-{Guid.NewGuid():N}.bin");
 		try
 		{
 			var authority = new ItemKernelAuthority(NullLogger<ItemKernelAuthority>.Instance);

@@ -140,7 +140,7 @@ public class SessionEnvironmentTests
 	[Fact]
 	public void Usage_WhenTheGameDirDoesNotResolve()
 	{
-		var missing = Path.Combine(Path.GetTempPath(), "cuo-session-environment-tests-missing");
+		var missing = Path.Combine(TestScratch.Root, "cuo-session-environment-tests-missing");
 
 		var run = Run(missing, "-Mode", "status");
 

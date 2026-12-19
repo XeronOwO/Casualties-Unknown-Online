@@ -167,7 +167,7 @@ public class DriverToolTests
 	{
 		using var server = new FakeHotReplServer();
 		server.Handler = frame => FakeHotReplServer.ReplyFor(frame, "{\"ok\":true,\"lobby\":\"4242\"}");
-		var path = Path.Combine(Path.GetTempPath(), "cuo-drive-" + Guid.NewGuid().ToString("N") + ".json");
+		var path = Path.Combine(TestScratch.Root, "cuo-drive-" + Guid.NewGuid().ToString("N") + ".json");
 		try
 		{
 			var run = DriverToolHarness.Run("-Url", server.Url, "-Action", "state", "-JsonPath", path);

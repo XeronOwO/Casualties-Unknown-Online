@@ -28,7 +28,7 @@ public class WorldSaveCompositionTests
 	[Fact]
 	public void ProductionRoot_WithASavesRoot_ResolvesAnEnabledSaveControl()
 	{
-		var savesRoot = Path.Combine(Path.GetTempPath(), "cuo-compose-tests", Guid.NewGuid().ToString("N"), "cuo", "saves");
+		var savesRoot = Path.Combine(TestScratch.Root, "cuo-compose-tests", Guid.NewGuid().ToString("N"), "cuo", "saves");
 		using var provider = Build(savesRoot);
 
 		var control = provider.GetRequiredService<IWorldSaveControl>();
@@ -49,7 +49,7 @@ public class WorldSaveCompositionTests
 	[Fact]
 	public void ProductionRoot_WithASavesRoot_ResolvesTheCutProbeAndTheRestoreAudit()
 	{
-		var savesRoot = Path.Combine(Path.GetTempPath(), "cuo-compose-tests", Guid.NewGuid().ToString("N"), "cuo", "saves");
+		var savesRoot = Path.Combine(TestScratch.Root, "cuo-compose-tests", Guid.NewGuid().ToString("N"), "cuo", "saves");
 		using var provider = Build(savesRoot);
 
 		// The transient policy's Runtime half is a QUERY over the services that own
@@ -102,7 +102,7 @@ public class WorldSaveCompositionTests
 		// (the suites that assert the rendering swap in a fake save control, so they cannot
 		// see the wiring). A refusal is enough to prove the chain end to end: the fresh root
 		// has no world to continue.
-		var savesRoot = Path.Combine(Path.GetTempPath(), "cuo-compose-tests", Guid.NewGuid().ToString("N"), "cuo", "saves");
+		var savesRoot = Path.Combine(TestScratch.Root, "cuo-compose-tests", Guid.NewGuid().ToString("N"), "cuo", "saves");
 		using var provider = Build(savesRoot);
 
 		var console = provider.GetRequiredService<ICommandControl>();
@@ -120,7 +120,7 @@ public class WorldSaveCompositionTests
 		// what arrives on IStartingSupplyControl. A subscription that never happened would
 		// leave the grant exactly as invisible as no grant at all, and the suites that assert
 		// the rendering publish to a hand-built audit, so they cannot see this wiring.
-		var savesRoot = Path.Combine(Path.GetTempPath(), "cuo-compose-tests", Guid.NewGuid().ToString("N"), "cuo", "saves");
+		var savesRoot = Path.Combine(TestScratch.Root, "cuo-compose-tests", Guid.NewGuid().ToString("N"), "cuo", "saves");
 		using var provider = Build(savesRoot);
 
 		var console = provider.GetRequiredService<ICommandControl>();
@@ -143,7 +143,7 @@ public class WorldSaveCompositionTests
 		// registered only the subscriber side would fail the plugin's Awake — the awake-time
 		// catch turns that into a silently dead mod, which is the failure this suite exists
 		// for. The audit is one instance for both directions.
-		var savesRoot = Path.Combine(Path.GetTempPath(), "cuo-compose-tests", Guid.NewGuid().ToString("N"), "cuo", "saves");
+		var savesRoot = Path.Combine(TestScratch.Root, "cuo-compose-tests", Guid.NewGuid().ToString("N"), "cuo", "saves");
 		using var provider = Build(savesRoot);
 
 		var publisher = provider.GetRequiredService<IStartingSupplyPublisher>();
@@ -160,7 +160,7 @@ public class WorldSaveCompositionTests
 	private static ServiceProvider Build(string? savesRoot) =>
 		CuoBootstrap.BuildServiceProvider(
 			new ManualLogSource("test"),
-			Path.Combine(Path.GetTempPath(), "cuo-compose-tests", Guid.NewGuid().ToString("N"), "logs"),
+			Path.Combine(TestScratch.Root, "cuo-compose-tests", Guid.NewGuid().ToString("N"), "logs"),
 			savesRoot: savesRoot,
 			gameBuild: "test");
 }

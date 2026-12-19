@@ -194,7 +194,7 @@ public class ReplayToolTests
 
 		internal static Fixture Create()
 		{
-			var root = Path.Combine(Path.GetTempPath(), "cuo-replay-tests", Guid.NewGuid().ToString("N"));
+			var root = Path.Combine(TestScratch.Root, "cuo-replay-tests", Guid.NewGuid().ToString("N"));
 			Directory.CreateDirectory(root);
 			return new Fixture(root);
 		}

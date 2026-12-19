@@ -59,7 +59,7 @@ internal sealed class TestNode : IDisposable
 		// Unique per node so that a test which deliberately re-enables the file
 		// sink (or a composition-root failure log) never shares a latest.log with
 		// a parallel node. The default test composition does not create the file.
-		var logDirectory = Path.Combine(Path.GetTempPath(), "cuo-tests", $"node-{steamId}-{Guid.NewGuid():N}");
+		var logDirectory = Path.Combine(TestScratch.Root, "cuo-tests", $"node-{steamId}-{Guid.NewGuid():N}");
 		var services = CuoBootstrap.BuildServiceProvider(
 			new ManualLogSource("test"),
 			logDirectory,

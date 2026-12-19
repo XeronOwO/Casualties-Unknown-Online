@@ -446,8 +446,8 @@ public class StartingSupplyCoordinatorTests
 			Clock = new FakeClock();
 			_services = CuoBootstrap.BuildServiceProvider(
 				new ManualLogSource("test"),
-				Path.Combine(Path.GetTempPath(), "cuo-supplies-tests", Guid.NewGuid().ToString("N"), "logs"),
-				savesRoot: Path.Combine(Path.GetTempPath(), "cuo-supplies-tests", Guid.NewGuid().ToString("N"), "cuo", "saves"),
+				Path.Combine(TestScratch.Root, "cuo-supplies-tests", Guid.NewGuid().ToString("N"), "logs"),
+				savesRoot: Path.Combine(TestScratch.Root, "cuo-supplies-tests", Guid.NewGuid().ToString("N"), "cuo", "saves"),
 				gameBuild: "test",
 				extraRegistrations: services =>
 				{

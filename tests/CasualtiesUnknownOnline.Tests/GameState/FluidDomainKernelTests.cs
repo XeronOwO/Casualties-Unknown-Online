@@ -74,7 +74,7 @@ public class FluidDomainKernelTests
 	[Fact]
 	public void SaveLoad_RoundTripsFluids()
 	{
-		var path = Path.Combine(Path.GetTempPath(), $"cuo-fluids-{Guid.NewGuid():N}.bin");
+		var path = Path.Combine(TestScratch.Root, $"cuo-fluids-{Guid.NewGuid():N}.bin");
 		try
 		{
 			var authority = new ItemKernelAuthority(NullLogger<ItemKernelAuthority>.Instance);

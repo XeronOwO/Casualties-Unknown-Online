@@ -291,7 +291,7 @@ public class WorldEntityDomainKernelTests
 	[Fact]
 	public void SaveLoad_RoundTripsWorldEntityState()
 	{
-		var path = Path.Combine(Path.GetTempPath(), $"cuo-world-entities-{Guid.NewGuid():N}.bin");
+		var path = Path.Combine(TestScratch.Root, $"cuo-world-entities-{Guid.NewGuid():N}.bin");
 		try
 		{
 			var kernel = new GameStateKernel(Epoch);

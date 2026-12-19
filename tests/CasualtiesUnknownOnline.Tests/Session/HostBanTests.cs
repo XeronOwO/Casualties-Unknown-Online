@@ -97,7 +97,7 @@ public class HostBanTests
 	[Fact]
 	public void HostBan_PersistsAcrossHostNodeRestart()
 	{
-		var path = Path.Combine(Path.GetTempPath(), "cuo-tests", "host-ban", Guid.NewGuid().ToString("N"), "host-bans.bin");
+		var path = Path.Combine(TestScratch.Root, "cuo-tests", "host-ban", Guid.NewGuid().ToString("N"), "host-bans.bin");
 		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId, hostBanFile: path);
 		using (host)
 		using (guest)

@@ -107,7 +107,7 @@ public class IpDirectSessionIntegrationTests : IDisposable
 		// composition-root failure-log target, never a per-test artifact. It stays
 		// unique per instance so two instances (or a future split of this class)
 		// can never race on a failure log.
-		var logDirectory = Path.Combine(Path.GetTempPath(), "cuo-ipdirect-tests", $"{name}-{Guid.NewGuid():N}");
+		var logDirectory = Path.Combine(TestScratch.Root, "cuo-ipdirect-tests", $"{name}-{Guid.NewGuid():N}");
 		return CuoBootstrap.BuildServiceProvider(
 			new ManualLogSource("test"),
 			logDirectory,

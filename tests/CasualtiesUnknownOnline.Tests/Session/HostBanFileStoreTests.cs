@@ -13,7 +13,7 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class HostBanFileStoreTests
 {
 	private static string NewPath() =>
-		Path.Combine(Path.GetTempPath(), "cuo-tests", "host-ban-store", Guid.NewGuid().ToString("N"), "bans.bin");
+		Path.Combine(TestScratch.Root, "cuo-tests", "host-ban-store", Guid.NewGuid().ToString("N"), "bans.bin");
 
 	[Fact]
 	public void Save_Load_RoundTripsAndLeavesNoTemp()

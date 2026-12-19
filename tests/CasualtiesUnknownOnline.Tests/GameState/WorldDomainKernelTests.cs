@@ -165,7 +165,7 @@ public class WorldDomainKernelTests
 	[Fact]
 	public void SaveLoad_RoundTripsRunState()
 	{
-		var path = Path.Combine(Path.GetTempPath(), $"cuo-world-run-{Guid.NewGuid():N}.bin");
+		var path = Path.Combine(TestScratch.Root, $"cuo-world-run-{Guid.NewGuid():N}.bin");
 		try
 		{
 			var authority = new ItemKernelAuthority(NullLogger<ItemKernelAuthority>.Instance);

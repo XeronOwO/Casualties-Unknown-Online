@@ -98,7 +98,7 @@ internal static class PreflightToolHarness
 
 		internal static Fixture Create(string gameAppId)
 		{
-			var root = Path.Combine(Path.GetTempPath(), "cuo-preflight-tests", Guid.NewGuid().ToString("N"));
+			var root = Path.Combine(TestScratch.Root, "cuo-preflight-tests", Guid.NewGuid().ToString("N"));
 			var fixture = new Fixture(root);
 			Directory.CreateDirectory(fixture.GameDir);
 			Directory.CreateDirectory(Path.Combine(root, "sandbox"));

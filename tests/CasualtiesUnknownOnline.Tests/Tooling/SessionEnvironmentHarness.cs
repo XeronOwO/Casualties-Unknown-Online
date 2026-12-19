@@ -177,7 +177,7 @@ internal static class SessionEnvironmentHarness
 
 		private static Fixture Create()
 		{
-			var root = Path.Combine(Path.GetTempPath(), "cuo-session-environment-tests", Guid.NewGuid().ToString("N"));
+			var root = Path.Combine(TestScratch.Root, "cuo-session-environment-tests", Guid.NewGuid().ToString("N"));
 			var fixture = new Fixture(root);
 			Directory.CreateDirectory(fixture.GameDir);
 			return fixture;

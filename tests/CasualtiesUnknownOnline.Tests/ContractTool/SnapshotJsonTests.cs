@@ -16,7 +16,7 @@ namespace CasualtiesUnknownOnline.Tests.ContractTool;
 /// </summary>
 public class SnapshotJsonTests
 {
-	private static readonly string WorkDirectory = Path.Combine(Path.GetTempPath(), "cuo-contract-tool-tests", "json");
+	private static readonly string WorkDirectory = Path.Combine(TestScratch.Root, "cuo-contract-tool-tests", "json");
 
 	[Fact]
 	public void RoundTrip_PreservesEveryRow()

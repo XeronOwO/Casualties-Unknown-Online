@@ -72,7 +72,7 @@ public class BepInExOptionsMonitorTests
 
 	private static ConfigFile CreateConfigFile()
 	{
-		var path = Path.Combine(Path.GetTempPath(), "cuo-tests", $"config-{Guid.NewGuid():N}.cfg");
+		var path = Path.Combine(TestScratch.Root, "cuo-tests", $"config-{Guid.NewGuid():N}.cfg");
 		Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 		return new ConfigFile(path, saveOnInit: true);
 	}

@@ -72,7 +72,7 @@ public class LoggingOptionsTests
 	}
 
 	private static string NewLogDirectory() =>
-		Path.Combine(Path.GetTempPath(), "cuo-tests", $"logs-{Guid.NewGuid():N}");
+		Path.Combine(TestScratch.Root, "cuo-tests", $"logs-{Guid.NewGuid():N}");
 
 	[Fact]
 	public void Bootstrap_ExtraRegistrations_OptionsReplacementReachesTheProvider()

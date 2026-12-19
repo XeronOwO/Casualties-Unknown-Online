@@ -83,7 +83,7 @@ public class PinyinSearchModConsoleTests
 	/// <summary>Binds the mod's switch to a throwaway config file; the surfaces read it live.</summary>
 	private static void Switch(bool enabled)
 	{
-		var path = Path.Combine(Path.GetTempPath(), "cuo-tests", $"pinyin-{Guid.NewGuid():N}.cfg");
+		var path = Path.Combine(TestScratch.Root, "cuo-tests", $"pinyin-{Guid.NewGuid():N}.cfg");
 		Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 		PinyinSearchConfig.Bind(new ConfigFile(path, saveOnInit: true), enabled);
 	}

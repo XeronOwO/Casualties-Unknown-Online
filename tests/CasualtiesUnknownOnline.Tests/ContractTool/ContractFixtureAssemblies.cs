@@ -34,7 +34,7 @@ internal static class ContractFixtureAssemblies
 	/// </summary>
 	internal static FixtureSet Build(string owner)
 	{
-		var directory = Path.Combine(Path.GetTempPath(), "cuo-contract-tool-tests", owner);
+		var directory = Path.Combine(TestScratch.Root, "cuo-contract-tool-tests", owner);
 		if (Directory.Exists(directory))
 		{
 			Directory.Delete(directory, recursive: true);

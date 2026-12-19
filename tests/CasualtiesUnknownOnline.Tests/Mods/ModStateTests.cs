@@ -47,7 +47,7 @@ public class ModStateTests
 	}
 
 	private static string NewStateFilePath() =>
-		Path.Combine(Path.GetTempPath(), "cuo-tests", $"{Guid.NewGuid():N}.mod-state.bin");
+		Path.Combine(TestScratch.Root, "cuo-tests", $"{Guid.NewGuid():N}.mod-state.bin");
 
 	/// <summary>Writes a mod-state file directly, so a case can present a file this build did not produce.</summary>
 	private static void WriteStateFile(string path, ModStateFile file)

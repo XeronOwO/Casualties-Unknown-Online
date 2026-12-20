@@ -11,3 +11,19 @@
   recorded by its commit, its ticket and the sync-coverage matrix; from that release on, each behavioural wire
   change bumps it in the same change); business logic references `Abstractions` only.
 - Build, gates and commit rules: [`../AGENTS.md`](../AGENTS.md).
+
+## Diagnostic logging
+
+Assume the only report available is from a player using the default Information
+level. From that log a maintainer should be able to narrow a failure to a peer
+role, run or layer, operation and outcome. Record meaningful transitions,
+reasons and recovery, with safe correlation IDs where useful. Do not log
+secrets or depend on a second reproduction with verbose logging.
+
+Debug adds decisions and relevant state. Trace can add timing, ordering and
+sampled details for a targeted playtest. Check the level before building costly
+details. For high-frequency successes, prefer changes and periodic counts over
+per-frame or per-packet lines. Check both peers' normal and peak bytes per
+second, CPU, allocations and frame impact, including at Trace. Do not use a
+global write cap or demote real failures to meet a volume target. Repeated
+failures are evidence: fix the producer and retain actionable diagnostics.

@@ -4,10 +4,10 @@ using HarmonyLib;
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
-/// Beartrap → BearTrapClamped / BearTrapReleased (repeatable, both directions):
+/// Beartrap → BearTrapClamped / BearTrapReleased (one clamp, one release):
 /// a limb entered and the trap closed (BearTrap.cs:24-56 — activated + the
 /// clamped limb), or the caught body stood up and the trap released
-/// (BearTrap.cs:61-69 — caughtLimb cleared, sprite restored). The clamp's
+/// (BearTrap.cs:61-69 — caughtLimb cleared, sprite restored, activated stays true). The clamp's
 /// damage happens on the triggering side (its OWN limb is clamped); the event
 /// syncs the trap's visible state on the peers.
 /// </summary>

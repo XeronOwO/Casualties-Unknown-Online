@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.World;
+using CasualtiesUnknownOnline.Runtime.Protocol;
 using HarmonyLib;
+using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
@@ -66,5 +68,39 @@ internal static class OpenablePatches
 	internal static class KeypadMinigamePatch
 	{
 		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) => RedirectOpen(instructions);
+	}
+
+	[HarmonyPatch(typeof(KeypadMinigame), nameof(KeypadMinigame.CheckCasts))]
+	internal static class KeypadTonePatch
+	{
+		internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var play = AccessTools.Method(typeof(Sound), nameof(Sound.Play),
+				[typeof(string), typeof(Vector2), typeof(bool), typeof(bool), typeof(Transform), typeof(float), typeof(float), typeof(bool), typeof(bool)]);
+			var report = AccessTools.Method(typeof(KeypadTonePatch), nameof(Report));
+			// Observe both native plays, including clear on an already empty display.
+			foreach (var op in instructions)
+			{
+				yield return op;
+				if (op.Calls(play))
+				{
+					yield return new CodeInstruction(OpCodes.Dup);
+					yield return new CodeInstruction(OpCodes.Ldarg_0);
+					yield return new CodeInstruction(OpCodes.Call, report);
+				}
+			}
+		}
+
+		private static void Report(AudioSource source, KeypadMinigame game)
+		{
+			if (PatchBridge.Impl is { IsSessionActive: true } bridge && source != null && source.clip != null
+				&& game.toDestroy != null && Decode(source.clip.name) is { } tone)
+			{
+				bridge.OnTrapTriggered(EntityEventKind.KeypadPressed, game.toDestroy.transform.position, tone);
+			}
+		}
+
+		internal static byte? Decode(string clip) => clip is ['b', 'e', 'e', 'p', >= '0' and <= '9']
+			? (byte)(clip[4] - '0') : null;
 	}
 }

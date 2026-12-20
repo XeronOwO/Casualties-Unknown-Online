@@ -43,8 +43,8 @@ internal static class TrapStateProfiles
 		EntityEventKind.TurretSelfDestructed => TrapPhase.Disabled,
 		EntityEventKind.CrystalUnstableExploded => TrapPhase.Disabled,
 
-		// Re-arm edges.
-		EntityEventKind.BearTrapReleased => TrapPhase.Armed,
+		// The native trap releases the limb but has already spent its trigger.
+		EntityEventKind.BearTrapReleased => TrapPhase.Disabled,
 
 		_ => null,
 	};

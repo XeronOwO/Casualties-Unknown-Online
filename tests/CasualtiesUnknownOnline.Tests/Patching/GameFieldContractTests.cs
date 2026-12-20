@@ -62,7 +62,7 @@ public class GameFieldContractTests
 		("BatteryRecharger", "joints", Kind.Field, "UnityEngine.FixedJoint2D[]", "the battery attachments (BatteryChargerBindings)"),
 		("StalactiteDropper", "dropped", Kind.Field, typeof(bool), "the dropper's one-shot (TrapStateActions.ApplyStalactite)"),
 		("SoundCannon", "spent", Kind.Field, typeof(bool), "the cannon's one-shot (TrapStateActions.ApplySoundCannon, TrapSoundCannonPatch)"),
-		("SoundCannon", "charging", Kind.Field, typeof(bool), "the charging latch reset on fire (TrapStateActions.ApplySoundCannon)"),
+		("SoundCannon", "charging", Kind.Field, typeof(bool), "the local charge that must finish even if a peer fires first (SoundCannon.Update)"),
 		("CaveTickSpawner", "started", Kind.Field, typeof(bool), "the nest's one-shot (TrapStateActions.ApplyCaveTicks, TrapCaveTickSpawnerPatch)"),
 		("BearTrap", "activated", Kind.Field, typeof(bool), "the clamp/release latch (TrapStateActions, TrapBearTrapPatch)"),
 		("BarbedFence", "soundPlayCooldown", Kind.Field, typeof(float), "fence contact sound (TrapStateActions, TrapBarbedFencePatch)"),

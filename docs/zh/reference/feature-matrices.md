@@ -116,7 +116,7 @@ tools/entity-features.ps1 validate | list | get <entity> [feature] | set <entity
 |---|---|---|
 | MineScript | 已覆盖 | `MinePressed` + `MineExploded` |
 | SpikeStabberScript | 已覆盖 | `SpikeStabbed` |
-| BearTrap | 已覆盖 | `BearTrapClamped`／`BearTrapReleased` |
+| BearTrap | 已覆盖 | `BearTrapClamped`／`BearTrapReleased`。松开后肢体恢复自由，夹子不会再次触发。 |
 | BarbedFence | 已覆盖 | `BarbedFenceHit` |
 | CoilScript | 已覆盖 | `CoilShocked` |
 | CactusScript | 已覆盖 | `CactusHit` 加一次静默的 `BuildingEntityDamaged` 转发 |
@@ -124,9 +124,9 @@ tools/entity-features.ps1 validate | list | get <entity> [feature] | set <entity
 | JumpPadScript | 已覆盖 | `JumpPadLaunched` |
 | StalactiteDropper | 已覆盖 | `StalactiteDropped` |
 | GeyserScript | 已覆盖 | `GeyserActivated`；液体类型走 `GeyserStateSnapshot` |
-| SoundCannon | 已覆盖 | `SoundCannonFired` |
-| TurretScript | 已覆盖 | `TurretFired`／`TurretSelfDestructed` |
-| CeilingTurret | 已覆盖 | `CeilingTurretShot` 发送主机决定的射线。客机判定自己是否受伤，共享世界伤害单独同步。 |
+| SoundCannon | 已覆盖 | `SoundCannonCharging` 让附近玩家听到一次蓄力声。`SoundCannonFired` 只标记已发射。是否受击由各自的游戏根据遮挡和水环境判定。 |
+| TurretScript | 已覆盖 | `TurretFired` 根据触发者能否在画面中看到炮塔同步开火延迟。`TurretSelfDestructed` 同步自毁。 |
+| CeilingTurret | 已覆盖 | `CeilingTurretShot` 发送主机决定的射线。客机判定自己是否受伤，共享世界伤害单独同步。枪声在 32 格外逐渐减弱，到 200 格时消失。 |
 | CrystalElectric | 已覆盖 | `CrystalElectricShocked` |
 | CrystalFragile | 已覆盖 | `CrystalFragileBroken` |
 | CaveTickSpawner | 已覆盖 | `CaveTicksSpawned`；蜘蛛走 `EntitySpawned` 加运行时生成绑定 |
@@ -155,7 +155,7 @@ tools/entity-features.ps1 validate | list | get <entity> [feature] | set <entity
 
 | 实体 | 同步 | 路径 |
 |---|---|---|
-| TraderScript | 已覆盖 | 交易领域（`TradeStateSync`／`TradeExecutor`）加 `TraderSwing`；主机算出的状态在每次交互以及 5 秒兜底时整体覆盖，动手一侧完整跑一遍游戏方法并上报 `TraderAction` |
+| TraderScript | 已覆盖 | 交易领域（`TradeStateSync`／`TradeExecutor`）加 `TraderSwing`；主机算出的状态在每次交互以及 5 秒兜底时整体覆盖，动手一侧完整跑一遍游戏方法并上报 `TraderAction`。双方都能破坏商人尸体，只有主机生成掉落。 |
 | Talker | 已覆盖 | `SpeechMsg`（`NetMsg` 74）—— 实体键加文本 id，在克隆体一侧重放气泡 |
 | LampScript | 已覆盖 | 交易领域 —— 固定数值的声望损失按广播的基数在两侧各跑一遍 |
 
@@ -202,7 +202,7 @@ tools/entity-features.ps1 validate | list | get <entity> [feature] | set <entity
 
 | 实体 | 同步 | 路径 |
 |---|---|---|
-| Openable（锁与箱子） | 已覆盖 | `BuildingEntityOpened` |
+| Openable（锁与箱子） | 已覆盖 | `BuildingEntityOpened` 确认开启。`KeypadPressed` 让队友从空投位置听到每次按键的声音，包括清空键。 |
 | BuildingEntity（受击） | 已覆盖 | `BuildingEntityDamaged`，非攻击方视角重放受击闪红 |
 | DrillPod | 排除 | 世界加入粒度：修理与世界重置 |
 | GunmineScript、SawbladeScript | 排除 | 手工放置，在生成流之外 |

@@ -121,8 +121,8 @@ internal static class CeilingTurretPatches
 
 	private static AudioSource? PlayShotSound(string clip, Vector2 position, bool twoDimensional, bool pitchShift,
 		Transform follow, float volume, float pitch, bool noReverb, bool ignoreMixer) =>
-		Guest || (Host && !IsNearBody(position))
-			? null : Sound.Play(clip, position, twoDimensional, pitchShift, follow, volume, pitch, noReverb, ignoreMixer);
+		Guest ? null : Host ? TrapStateActions.PlayTurretCue(clip, position, volume)
+			: Sound.Play(clip, position, twoDimensional, pitchShift, follow, volume, pitch, noReverb, ignoreMixer);
 
 	private static void Fire(FireInfo shot)
 	{
@@ -166,17 +166,14 @@ internal static class CeilingTurretPatches
 		var muzzle = new Vector2(msg.Muzzle.X, msg.Muzzle.Y);
 		var direction = new Vector2(msg.Direction.X, msg.Direction.Y);
 		var body = PlayerCamera.main.body;
-		if (!(((Vector2)body.transform.position - muzzle).sqrMagnitude <= 200f * 200f)
+		const float range = TurretReplayTimeline.RayLength;
+		if (!(((Vector2)body.transform.position - muzzle).sqrMagnitude <= range * range)
 			|| !(direction.sqrMagnitude is >= 0.99f and <= 1.01f))
 		{
 			return;
 		}
 
-		if (IsNearBody(muzzle))
-		{
-			Sound.Play("rifleshot", muzzle, true, false);
-		}
-
+		TrapStateActions.PlayTurretCue("rifleshot", muzzle);
 		using var scope = CallContext.Enter(CallContext.Origin.CeilingTurretReplay);
 		TurretScript.Shoot(new FireInfo { pos = muzzle, dir = direction, ignoreTrans = FindSource(msg) });
 	}

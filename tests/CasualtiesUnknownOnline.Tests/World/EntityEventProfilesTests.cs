@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Xunit;
 
@@ -60,10 +61,11 @@ public class EntityEventProfilesTests
 	}
 
 	[Fact]
-	public void TransientTrapStates_AreRepeatableCooldownKinds()
+	public void TransientTrapStates_NeverBecomePermanentPlayback()
 	{
-		// These two are repeatable cooldown-driven presentation: the native
-		// entity re-arms, so the kernel must never project a permanent fact.
+		Assert.True(EntityEventProfiles.IsTransientTrapState(EntityEventKind.SoundCannonCharging));
+		Assert.False(EntityEventProfiles.IsOneShotConsumption(EntityEventKind.SoundCannonCharging));
+		Assert.True(EntityEventProfiles.IsOneShotConsumption(EntityEventKind.SoundCannonFired));
 		Assert.True(EntityEventProfiles.IsTransientTrapState(EntityEventKind.GeyserActivated));
 		Assert.True(EntityEventProfiles.IsTransientTrapState(EntityEventKind.TurretFired));
 
@@ -79,4 +81,19 @@ public class EntityEventProfilesTests
 	[Fact]
 	public void UnknownKind_NotTransient() =>
 		Assert.False(EntityEventProfiles.IsTransientTrapState((EntityEventKind)200), "an unclassified kind must not be treated as transient");
+	[Theory]
+	[InlineData(0, true)]
+	[InlineData(9, true)]
+	[InlineData(10, false)]
+	[InlineData(255, false)]
+	public void KeypadTonesCarryOnlyNativeBeeps(byte tone, bool valid)
+	{
+		var msg = new EntityEventMsg { Kind = EntityEventKind.KeypadPressed, Extra = tone };
+		Assert.Equal(valid, EntityEventProfiles.ValidLaunch(msg, host: true));
+		Assert.Equal(valid, EntityEventProfiles.ValidLaunch(msg, host: false));
+		Assert.True(EntityEventProfiles.IsTransientTrapState(msg.Kind));
+		Assert.Null(TrapStateProfiles.Map(msg.Kind));
+		msg.Drops.Add(new());
+		Assert.False(EntityEventProfiles.ValidLaunch(msg, host: false));
+	}
 }

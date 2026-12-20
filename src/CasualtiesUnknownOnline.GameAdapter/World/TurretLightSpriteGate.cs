@@ -1,18 +1,8 @@
-using CasualtiesUnknownOnline.Runtime.Session.World;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
-/// <summary>
-/// Holds a replayed turret's lightSprite steady during the 0.5 s warning
-/// window. The replay sets didShoot=true at the warning to lock the game's
-/// real shot (TurretScript.cs:40-53) and start the 15 s reload, but that also
-/// makes TurretScript.Update start the lightSprite flicker
-/// (TurretScript.cs:29) 0.5 s early. This gate overrides the flicker in
-/// LateUpdate (after every Update) until the delayed shot visual lands, then
-/// removes itself so the native flicker takes over exactly like the trigger
-/// side.
-/// </summary>
+/// <summary>Prevent the native reload flicker until the triggering player's shot.</summary>
 internal sealed class TurretLightSpriteGate : MonoBehaviour
 {
 	private SpriteRenderer? _lightSprite;
@@ -20,7 +10,7 @@ internal sealed class TurretLightSpriteGate : MonoBehaviour
 	private float _remaining;
 
 	/// <summary>Start the warning-window override on a replayed turret.</summary>
-	internal static void Begin(TurretScript turret)
+	internal static void Begin(TurretScript turret, float delay)
 	{
 		if (turret.GetComponent<TurretLightSpriteGate>() != null) // Unity object — ==
 		{
@@ -29,7 +19,7 @@ internal sealed class TurretLightSpriteGate : MonoBehaviour
 
 		var gate = turret.gameObject.AddComponent<TurretLightSpriteGate>();
 		gate._lightSprite = turret.lightSprite;
-		gate._remaining = TurretReplayTimeline.ShotDelaySeconds;
+		gate._remaining = delay;
 	}
 
 	private void LateUpdate()

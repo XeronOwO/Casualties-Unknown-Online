@@ -21,13 +21,15 @@ internal static class EntityEventArchives
 		(EntityEventKind.MineExploded, true), // landmine — destroyed + consumed
 		(EntityEventKind.MinePressed, false), // transient edge guarded by the live native latch
 		(EntityEventKind.SpikeStabbed, true), // spikestabber one-shot activated
-		(EntityEventKind.BearTrapClamped, false), // clamp is reversible
+		(EntityEventKind.BearTrapClamped, false), // the trap state owns clamp and release
 		(EntityEventKind.BarbedFenceHit, false), // repeatable hit
 		(EntityEventKind.CoilShocked, false), // repeatable shock
 		(EntityEventKind.CactusHit, false), // repeatable bump
 		(EntityEventKind.JumpPadLaunched, false), // repeatable launch
 		(EntityEventKind.StalactiteDropped, true), // one-shot drop
 		(EntityEventKind.GeyserActivated, false), // repeatable eruption
+		(EntityEventKind.KeypadPressed, false),
+		(EntityEventKind.SoundCannonCharging, false), // audible warning, never a consumption
 		(EntityEventKind.SoundCannonFired, true), // one-shot spent
 		(EntityEventKind.TurretFired, false), // repeatable beam
 		(EntityEventKind.TurretSelfDestructed, true), // destroyed + consumed
@@ -68,6 +70,8 @@ internal static class EntityEventArchives
 	[
 		EntityEventKind.GeyserActivated,
 		EntityEventKind.TurretFired,
+		EntityEventKind.KeypadPressed,
+		EntityEventKind.SoundCannonCharging,
 	];
 
 	/// <summary>The archive kinds, one row per value — the combinatorial data source.</summary>

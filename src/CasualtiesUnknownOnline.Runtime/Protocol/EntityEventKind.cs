@@ -28,7 +28,7 @@ public enum EntityEventKind : byte
 	CaveTicksSpawned = 15, // cave-tick nest: hatched (one-shot; the spiders ride the EntitySpawned channel + runtime enemy binding)
 	BananaPlantSlip = 16, // banana plant: someone slipped on it
 	GrabberGrabbed = 17, // grabber plant: grabbed a body
-	BearTrapReleased = 18, // beartrap released its caught limb (the clamp is reversible)
+	BearTrapReleased = 18, // released the limb; the single-use trigger remains spent
 	ShuttleDoorOpened = 19, // life-pod shuttle door: a body entered the trigger — the doors open (ShuttleStartOpen; a pure animation entity, not a BuildingEntity)
 	LifepodHeatChanged = 20, // life-pod heat button (LifepodButton type 0) — Extra = heatState 0/1/2; repeatable
 	LifepodShowerActivated = 21, // life-pod shower button (LifepodButton type 1) — one-shot activated
@@ -49,4 +49,6 @@ public enum EntityEventKind : byte
 	GroundGlassConsumed = 37, // Only the runtime shard disappears. The stepping player owns the contact effects.
 	CrystalHealingUsed = 38,
 	CrystalKineticLaunched = 39,
+	SoundCannonCharging = 40, // Nearby warning only. Firing and personal injury are separate.
+	KeypadPressed = 41, // Airdrop key tone. Extra is the native beep number, including zero for clear.
 }

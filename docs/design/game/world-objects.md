@@ -15,6 +15,10 @@ way, `Openable.cs:12`).
 
 - `instantOpen` writes immediately (`Openable.cs:10-13`).
 - `isKeypad` uses the container's code (`Openable.cs:15-22`, `KeypadMinigame.cs:138`).
+  Each native `CheckCasts` play also produces one live `KeypadPressed` cue for the other players.
+  This is a shared game puzzle: a teammate may recognize a digit by ear. The operator keeps the
+  original UI sound. Other listeners hear the matching tone at the capsule, including `beep0`
+  when clearing an empty display. A tone does not open the capsule and is never restored on join.
 - The lock checks for a carried `lockpickingkit` and passes it only at INT 10 or higher. The run setting
   `lockpickprecision` scales the precision (`Openable.cs:24-30`). The native hand must complete the turn
   (`LockpingMinigame.cs:120-130`). A partial turn leaves the crate intact.
@@ -37,16 +41,16 @@ why the save and the clone renderer both treat children specially.
 
 ## Traders
 
-`TraderScript` is the trader's own object: a reputation value (`:22`), a hostile flag (`:32`), per-item preferences
-(wants-trade / indifferent / wants-keep) that colour items in the trade UI (`:41-51`), a value multiplier (`:59`) and the
-open action (`:65`). An offer's price uses its value, its preference multiplier, the trader's reputation and any free-stock
-or dressing allowance.
 On build 27388784, a friendly trader can fall below 200 health without first becoming hostile.
 The native living hostility branch is the only one that clears `cantHit` (`TraderScript.cs:342-387`).
 At the one-time death call to `DropInventory`, both endpoints clear that protection. Only the host
 rolls the stock. The remaining health belongs to the destructible corpse; the ordinary final hit
 still runs the building destruction and animal death paths.
 
+`TraderScript` is the trader's own object: a reputation value (`:22`), a hostile flag (`:32`), per-item preferences
+(wants-trade / indifferent / wants-keep) that colour items in the trade UI (`:41-51`), a value multiplier (`:59`) and the
+open action (`:65`). An offer's price uses its value, its preference multiplier, the trader's reputation and any free-stock
+or dressing allowance.
 
 In 1.0.2, the native trader registers as the current trader on each render within 6 units when friendly and above 200
 building health (`reversing/release-1.0.2/Assembly-CSharp/TraderScript.cs:275-295`). The camera closes the panel

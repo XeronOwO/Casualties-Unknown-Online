@@ -275,12 +275,21 @@ internal static class TrapStateActions
 		return TrapActionOutcome.Applied;
 	}
 
-	/// <summary>Sound cannon: consume the one-shot spent + cancel the charge,
-	/// and replay the blast sound — sonarouch is a 2D GLOBAL sound
-	/// (SoundCannon.cs:64), so the peers hear the blast at any distance. The
-	/// blast DAMAGE is not replayed: it is the trigger-side player's
-	/// single-target effect and rides the CharacterData report. The deafening
-	/// UI (hearing loss etc.) happened on the triggering side.</summary>
+	internal static void PlayKeypadTone(Vector2 position, byte tone)
+	{
+		if (tone > 9)
+		{
+			return;
+		}
+
+		var keypad = TrapEffectApplier.FindTrap<Openable>(position);
+		if (keypad != null && keypad.isKeypad && ((Vector2)keypad.transform.position - position).sqrMagnitude < 0.25f)
+		{
+			Sound.Play("beep" + (char)('0' + tone), keypad.transform.position, false, false, null, 1f, 1f, true);
+		}
+	}
+
+	// The native owner alone resolves obstruction, water, personal hit sounds and hearing loss.
 	internal static TrapActionOutcome ApplySoundCannon(SoundCannon cannon)
 	{
 		if (Traverse.Create(cannon).Field("spent").GetValue<bool>())
@@ -288,9 +297,9 @@ internal static class TrapStateActions
 			return TrapActionOutcome.AlreadyInState; // already consumed — a duplicate event
 		}
 
+		// Native Update gates acquisition on !spent, but finishes an active
+		// local charge independently. A peer's earlier shot must not cancel it.
 		Traverse.Create(cannon).Field("spent").SetValue(true);
-		Traverse.Create(cannon).Field("charging").SetValue(false);
-		Sound.Play("sonarouch", cannon.transform.position, true, false, null, 1f, 1f, false, true);
 		return TrapActionOutcome.Applied;
 	}
 
@@ -316,10 +325,8 @@ internal static class TrapStateActions
 		return TrapActionOutcome.Applied;
 	}
 
-	/// <summary>Beartrap CLAMPED (repeatable — the activated flag is the current-
-	/// clamp mark, cleared on release): close the visual (closeSprite + sound +
-	/// shake + the child teeth). The clamp's limb damage happened on the
-	/// triggering side (its OWN limb is clamped); the peers see the closed trap.</summary>
+	/// <summary>Clamping consumes the teeth. Only the triggering player's
+	/// native limb takes damage; release never restores the trigger.</summary>
 	internal static TrapActionOutcome ApplyBearTrapClamped(BearTrap trap)
 	{
 		if (Traverse.Create(trap).Field("activated").GetValue<bool>())
@@ -340,20 +347,33 @@ internal static class TrapStateActions
 	}
 
 	/// <summary>Beartrap RELEASED (the caught body stood up on the trigger side):
-	/// restore the visual (origSprite + unlatch sound).</summary>
+	/// restore the visual and unlatch sound without rearming the spent trap.</summary>
 	internal static TrapActionOutcome ApplyBearTrapReleased(BearTrap trap)
 	{
-		if (!Traverse.Create(trap).Field("activated").GetValue<bool>())
+		var activated = Traverse.Create(trap).Field("activated");
+		var sprite = trap.GetComponent<SpriteRenderer>();
+		var orig = Traverse.Create(trap).Field("origSprite").GetValue<Sprite>();
+		if (trap.caughtLimb != null || (activated.GetValue<bool>() && sprite.sprite == orig))
 		{
-			return TrapActionOutcome.AlreadyInState; // already open — a duplicate event
+			return TrapActionOutcome.AlreadyInState; // locally caught limbs are released by BearTrap.Update
 		}
 
-		Traverse.Create(trap).Field("activated").SetValue(false);
-		Sound.Play("beartrapunlatch", trap.transform.position, false, true, null, 1f, 1f, false, false);
-		var orig = Traverse.Create(trap).Field("origSprite").GetValue<Sprite>();
+		// A snapshot can arrive after the clamp. The native release restores
+		// the open sprite, not the trigger or the child consumed on first use.
+		if (!activated.GetValue<bool>() && trap.transform.childCount > 0)
+		{
+			Object.Destroy(trap.transform.GetChild(0).gameObject);
+		}
+
+		activated.SetValue(true);
+		if (sprite.sprite == trap.closeSprite)
+		{
+			Sound.Play("beartrapunlatch", trap.transform.position, false, true, null, 1f, 1f, false, false);
+		}
+
 		if (orig != null) // Unity object — ==
 		{
-			trap.GetComponent<SpriteRenderer>().sprite = orig;
+			sprite.sprite = orig;
 		}
 
 		return TrapActionOutcome.Applied;
@@ -436,50 +456,46 @@ internal static class TrapStateActions
 		return TrapActionOutcome.Applied;
 	}
 
-	/// <summary>Turret fired: the rifleshot sound, then consume the fire state on
-	/// the peer's copy — timeSinceFired = 0 + didShoot = true start its 15 s
-	/// reload (TurretScript.cs:30-53), so a peer walking into range gets beeped
-	/// but NOT shot during the reload, matching the triggering side. The tracer
-	/// beam and the lightSprite flicker are both replayed at the firing moment
-	/// (the latter via TurretLightSpriteGate).</summary>
-	internal static TrapActionOutcome ApplyTurretFired(TurretScript turret)
+	internal static AudioSource? PlayTurretCue(string clip, Vector2 origin, float volume = 1f)
 	{
-		// The timeline decision (warning → 3 s / firing → 0 s / 15 s reload) is
-		// the pure TurretReplayTimeline — the #131 timing fix, locked by tests;
-		// this method only binds it to the game fields and plays the sounds.
-		// At t = 0 the warning (turretsee, TurretScript.cs:69 — 2D) — the
-		// trigger side's discovery moment; the post-fire STATE is set
-		// immediately (didShoot starts the 15 s reload, didBeep pins the
-		// discovery branch off — the 0.5 s window is silent like single-player
-		// and the game's own Update can never fire a REAL shot, the `!didShoot`
-		// guard). timeSinceFired = 3 s at the warning keeps the fire skin/lamp
-		// dark until the 0.5 s coroutine sets 0 at the firing moment.
-		var timeline = TurretReplayTimeline.OnWarning();
-		Sound.Play("turretsee", turret.transform.position, true, false, null, 1f, 1f, false, false);
+		var camera = PlayerCamera.main;
+		if (camera == null || camera.body == null)
+		{
+			return null;
+		}
+
+		var gain = TurretReplayTimeline.VolumeAt(Vector2.Distance(origin, camera.body.transform.position));
+		return gain > 0f ? Sound.Play(clip, origin, true, false, null, volume * gain) : null;
+	}
+
+	internal static TrapActionOutcome ApplyTurretFired(TurretScript turret, byte extra)
+	{
+		// This client may have acquired the target independently before the relay arrived.
+		if (turret.didBeep)
+		{
+			return TrapActionOutcome.AlreadyInState;
+		}
+
+		var timeline = TurretReplayTimeline.OnWarning(extra);
+		PlayTurretCue("turretsee", turret.transform.position);
 		Traverse.Create(turret).Property("timeSinceFired").SetValue(timeline.TimeSinceFired);
 		Traverse.Create(turret).Field("didShoot").SetValue(timeline.DidShoot);
 		Traverse.Create(turret).Field("didBeep").SetValue(timeline.DidBeep);
-		TurretLightSpriteGate.Begin(turret); // keep lightSprite steady until the shot — TurretScript.cs:29 would otherwise flicker it 0.5 s early
-		turret.StartCoroutine(DelayedFireVisuals(turret));
+		TurretLightSpriteGate.Begin(turret, timeline.ShotDelay);
+		turret.StartCoroutine(DelayedFireVisuals(turret, timeline.ShotDelay));
 		return TrapActionOutcome.Applied;
 	}
 
-	/// <summary>The shot visual 0.5 s after the warning — the trigger side's
-	/// beepTime firing moment (TurretScript.cs:40). Pure visual (no Shoot() —
-	/// the shot's damage is the trigger-side player's single-target effect).
-	/// timeSinceFired = 0 lands HERE, at the firing moment — the fireSprite
-	/// skin and the fireLamp are driven by it (TurretScript.cs:26-28) and must
-	/// light when the trigger side's shot does, not at the warning.</summary>
-	private static IEnumerator DelayedFireVisuals(TurretScript turret)
+	private static IEnumerator DelayedFireVisuals(TurretScript turret, float delay)
 	{
-		yield return new WaitForSeconds(TurretReplayTimeline.ShotDelaySeconds);
+		yield return new WaitForSeconds(delay);
 		if (turret == null) // Unity object — ==
 		{
 			yield break; // destroyed while the delay ran
 		}
 
 		Traverse.Create(turret).Property("timeSinceFired").SetValue(TurretReplayTimeline.FiringTimeSinceFired); // the firing moment: fire skin + lamp + shot visuals together
-		Sound.Play("rifleshot", turret.transform.position, true, false, null, 1f, 1f, false, false);
+		PlayTurretCue("rifleshot", turret.barrel.position);
 		var particles = turret.GetComponentInChildren<ParticleSystem>();
 		if (particles != null) // Unity object — ==
 		{
@@ -491,7 +507,7 @@ internal static class TrapStateActions
 		{
 			var line = tracer.GetComponent<LineRenderer>();
 			var pos = turret.barrel != null ? (Vector2)turret.barrel.position : (Vector2)turret.transform.position; // Unity object — ==
-			var end = pos + (Vector2)(turret.transform.right * turret.transform.localScale.x) * 200f;
+			var end = pos + (Vector2)(turret.transform.right * turret.transform.localScale.x) * TurretReplayTimeline.RayLength;
 			line.SetPosition(0, pos);
 			line.SetPosition(1, end);
 			Object.Destroy(tracer, 0.05f);

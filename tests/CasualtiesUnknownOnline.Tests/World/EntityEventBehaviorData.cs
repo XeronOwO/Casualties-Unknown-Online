@@ -59,6 +59,8 @@ internal static class EntityEventBehaviorData
 	internal static readonly IReadOnlyList<EntityEventKind> Machine =
 	[
 		EntityEventKind.GeyserActivated,
+		EntityEventKind.KeypadPressed,
+		EntityEventKind.SoundCannonCharging,
 		EntityEventKind.SoundCannonFired,
 		EntityEventKind.TurretFired,
 		EntityEventKind.TurretSelfDestructed,

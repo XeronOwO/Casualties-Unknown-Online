@@ -6,7 +6,7 @@ namespace CasualtiesUnknownOnline.Tests.Patching;
 
 /// <summary>
 /// The turret lightSprite gate contract: the replay keeps the remote turret's
-/// lightSprite steady during the 0.5 s warning window and only lets the native
+/// lightSprite steady during the warning window and only lets the native
 /// flicker start at the firing moment (TurretScript.cs:29). The gate is a
 /// GameAdapter MonoBehaviour, so the test loads it reflectively and locks the
 /// surface a game update could break: the type exists, derives from
@@ -31,7 +31,8 @@ public class TurretLightSpriteGateTests
 		var begin = type.GetMethod("Begin", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public);
 		Assert.NotNull(begin);
 		var parameters = begin!.GetParameters();
-		Assert.Single(parameters);
+		Assert.Equal(2, parameters.Length);
+		Assert.Equal(typeof(float), parameters[1].ParameterType);
 		var turret = GameAssemblyHost.Game.GetType("TurretScript", throwOnError: false)
 			?? throw new InvalidOperationException("TurretScript not found in the game assembly.");
 		Assert.Equal(turret, parameters[0].ParameterType);

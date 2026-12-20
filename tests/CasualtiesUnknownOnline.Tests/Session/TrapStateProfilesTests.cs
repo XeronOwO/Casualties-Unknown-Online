@@ -20,7 +20,7 @@ public class TrapStateProfilesTests
 	[InlineData(EntityEventKind.BearTrapClamped, TrapPhase.Triggered)]
 	[InlineData(EntityEventKind.TurretSelfDestructed, TrapPhase.Disabled)]
 	[InlineData(EntityEventKind.CrystalUnstableExploded, TrapPhase.Disabled)]
-	[InlineData(EntityEventKind.BearTrapReleased, TrapPhase.Armed)]
+	[InlineData(EntityEventKind.BearTrapReleased, TrapPhase.Disabled)]
 	public void StatefulKinds_MapToExpectedPhase(EntityEventKind kind, TrapPhase expected) =>
 		Assert.Equal(expected, TrapStateProfiles.Map(kind));
 

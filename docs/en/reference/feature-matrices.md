@@ -137,7 +137,7 @@ host applies, relays, and each receiver replays.
 |---|---|---|
 | MineScript | covered | `MinePressed` + `MineExploded` |
 | SpikeStabberScript | covered | `SpikeStabbed` |
-| BearTrap | covered | `BearTrapClamped` / `BearTrapReleased` |
+| BearTrap | covered | `BearTrapClamped` / `BearTrapReleased`. Release frees the limb without rearming the trap. |
 | BarbedFence | covered | `BarbedFenceHit` |
 | CoilScript | covered | `CoilShocked` |
 | CactusScript | covered | `CactusHit` plus a silent `BuildingEntityDamaged` relay |
@@ -145,9 +145,9 @@ host applies, relays, and each receiver replays.
 | JumpPadScript | covered | `JumpPadLaunched` |
 | StalactiteDropper | covered | `StalactiteDropped` |
 | GeyserScript | covered | `GeyserActivated`; the liquid type rides `GeyserStateSnapshot` |
-| SoundCannon | covered | `SoundCannonFired` |
-| TurretScript | covered | `TurretFired` / `TurretSelfDestructed` |
-| CeilingTurret | covered | `CeilingTurretShot` carries the host's ray. The client tests its own body and receives shared world damage separately. |
+| SoundCannon | covered | `SoundCannonCharging` warns nearby players once. `SoundCannonFired` marks the cannon spent. Each player resolves their own hit, including cover and water. |
+| TurretScript | covered | `TurretFired` carries the on-screen or off-screen delay before the shot. `TurretSelfDestructed` handles destruction. |
+| CeilingTurret | covered | `CeilingTurretShot` carries the host's ray. The client tests its own body and receives shared world damage separately. Gunfire fades with distance beyond 32 units, reaching silence at 200. |
 | CrystalElectric | covered | `CrystalElectricShocked` |
 | CrystalFragile | covered | `CrystalFragileBroken` |
 | CaveTickSpawner | covered | `CaveTicksSpawned`; the spiders ride `EntitySpawned` + the runtime-spawn binding |
@@ -176,7 +176,7 @@ host applies, relays, and each receiver replays.
 
 | Entity | Sync | Path |
 |---|---|---|
-| TraderScript | covered | the trade domain (`TradeStateSync` / `TradeExecutor`) plus `TraderSwing`; the host's computed state overwrites on every interaction and on a 5 s base fallback, and the acting side runs the game method in full and reports `TraderAction` |
+| TraderScript | covered | the trade domain (`TradeStateSync` / `TradeExecutor`) plus `TraderSwing`; the host's computed state overwrites on every interaction and on a 5 s base fallback, and the acting side runs the game method in full and reports `TraderAction`. Both sides can damage the corpse. Only the host rolls the loot. |
 | Talker | covered | `SpeechMsg` (`NetMsg` 74) — entity key plus text id, replayed as a clone-side bubble |
 | LampScript | covered | the trade domain — the flat reputation loss runs on both sides from the broadcast base |
 
@@ -224,7 +224,7 @@ the same crystal type and only the runtime behaviour needs sync.
 
 | Entity | Sync | Path |
 |---|---|---|
-| Openable (locks and crates) | covered | `BuildingEntityOpened` |
+| Openable (locks and crates) | covered | `BuildingEntityOpened` confirms the opening. `KeypadPressed` plays each airdrop tone at the capsule for other players, including clear. |
 | BuildingEntity (attack damage) | covered | `BuildingEntityDamaged`, with the hit flash replayed on non-attacker views |
 | DrillPod | excluded | world-join granularity: repair and world reset |
 | GunmineScript, SawbladeScript | excluded | hand-placed, outside the generation stream |

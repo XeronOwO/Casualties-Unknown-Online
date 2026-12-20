@@ -69,6 +69,18 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 				return ReplayState<StalactiteDropper>(position, kind, TrapStateActions.ApplyStalactite);
 			case EntityEventKind.GeyserActivated:
 				return ReplayState<GeyserScript>(position, kind, TrapStateActions.ApplyGeyser);
+			case EntityEventKind.KeypadPressed:
+				if (liveEvent)
+				{
+					TrapStateActions.PlayKeypadTone(position, extra);
+				}
+				return true;
+			case EntityEventKind.SoundCannonCharging:
+				if (liveEvent)
+				{
+					SoundCannonCue.Replay(position);
+				}
+				return true;
 			case EntityEventKind.SoundCannonFired:
 				return ReplayState<SoundCannon>(position, kind, TrapStateActions.ApplySoundCannon);
 			case EntityEventKind.CaveTicksSpawned:
@@ -96,7 +108,7 @@ internal sealed class TrapVisualReplay(ILogger<TrapVisualReplay> log)
 			case EntityEventKind.CrystalElectricShocked:
 				return ReplayState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalElectric);
 			case EntityEventKind.TurretFired:
-				return ReplayState<TurretScript>(position, kind, TrapStateActions.ApplyTurretFired);
+				return ReplayState<TurretScript>(position, kind, turret => TrapStateActions.ApplyTurretFired(turret, extra));
 			case EntityEventKind.CrystalUnstableTicked:
 				// The transient ticking start — replay the 5 s pre-explosion
 				// visual (sound + glow ramp + jitter) WITHOUT writing the

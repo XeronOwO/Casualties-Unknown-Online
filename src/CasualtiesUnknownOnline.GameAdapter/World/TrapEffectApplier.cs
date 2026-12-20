@@ -55,6 +55,12 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 			case EntityEventKind.GeyserActivated:
 				ApplyState<GeyserScript>(position, kind, TrapStateActions.ApplyGeyser);
 				break;
+			case EntityEventKind.KeypadPressed:
+				TrapStateActions.PlayKeypadTone(position, extra);
+				break;
+			case EntityEventKind.SoundCannonCharging:
+				SoundCannonCue.Replay(position);
+				return;
 			case EntityEventKind.SoundCannonFired:
 				ApplyState<SoundCannon>(position, kind, TrapStateActions.ApplySoundCannon);
 				break;
@@ -89,7 +95,7 @@ internal sealed class TrapEffectApplier(ILogger<TrapEffectApplier> log)
 				ApplyState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalElectric);
 				break;
 			case EntityEventKind.TurretFired:
-				ApplyState<TurretScript>(position, kind, TrapStateActions.ApplyTurretFired);
+				ApplyState<TurretScript>(position, kind, turret => TrapStateActions.ApplyTurretFired(turret, extra));
 				break;
 			case EntityEventKind.CrystalUnstableTicked:
 				ApplyState<CrystalBehaviour>(position, kind, CrystalStateActions.ApplyCrystalUnstableTicked);

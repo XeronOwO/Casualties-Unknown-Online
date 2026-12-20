@@ -34,8 +34,28 @@ the intensity ramps toward 1 while it runs (`:1006-1011`). `allowEarthquakes` ga
 - A mine is a placed object with a pressed flag; the game explodes it natively and rolls its drops (read in the
   acceptance fixtures' paths: a mine's `pressed` set by an operator, the game's own explosion, a drop hold before the
   items settle).
-- The bear trap (`BearTrap.cs`), barbed fences (`BarbedFence.cs`), sound/`GunmineScript` objects and the shrapnel
-  minigame are the other trap-shaped objects; each owns its trigger and its damage.
+- `BearTrap.OnTriggerEnter2D` consumes the teeth and sets `activated` on the first limb contact.
+  Standing up releases the limb and restores the open sprite, not the trigger (`BearTrap.cs:8-74`).
+  A peer joining after release must not get a fresh trap. Each body owns its own wounds.
+
+## Warnings and shots on build 27388784
+
+`SoundCannon.Update` checks range and sight, plays the charge tone and resolves the local body
+five seconds later. Obstruction and the medium determine the result (`SoundCannon.cs:24-96`).
+`SoundCannonCharging` is a nearby cue, heard once even when the listener also acquires the cannon.
+It never starts an attack on the listener. `SoundCannonFired` closes acquisition by setting
+`spent`, leaving any local charge to finish. A spent cannon is not proof of a personal hit.
+Only the native body check can cause pain sounds, hearing loss or screen effects.
+
+`TurretScript.Update` starts the warning clock at zero on screen and at -0.5 seconds off screen.
+The shot occurs when that clock reaches 0.5 seconds (`TurretScript.cs:37-74`). The warning carries
+the triggering camera's delay. Peers play one warning and one shot from the barrel, unless their
+own turret already acquired a target. A replay never shoots a second damaging ray.
+
+A ceiling turret chooses a target on the host, then sends the shot before changing shared terrain.
+The host and guest both use the muzzle and the same sound falloff: full volume through 32 units,
+then a linear fade to the 200-unit ray limit. Losing sight of the gun does not silence it.
+Hearing a shot does not imply being targeted or hit (`CeilingTurret.cs:46-110`, `TurretScript.cs:110-125`).
 
 ## Fan blade crossings
 
@@ -72,4 +92,3 @@ records the live cases.
 
 - The full trap catalogue and each trap's numbers (damage, arming time, drop rolls): the files above carry them; this
   page maps the shapes.
-- Sound cannons and their placement rules: named by the world's hazard rolls, not read in this pass.

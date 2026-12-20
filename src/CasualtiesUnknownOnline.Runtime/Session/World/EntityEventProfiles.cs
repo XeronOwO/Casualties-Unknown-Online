@@ -44,6 +44,8 @@ internal static class EntityEventProfiles
 	[
 		EntityEventKind.GeyserActivated,
 		EntityEventKind.TurretFired,
+		EntityEventKind.KeypadPressed,
+		EntityEventKind.SoundCannonCharging,
 	];
 
 	internal static bool IsOneShotConsumption(EntityEventKind kind) => OneShotConsumptions.Contains(kind);
@@ -57,6 +59,11 @@ internal static class EntityEventProfiles
 
 	internal static bool ValidLaunch(EntityEventMsg msg, bool host)
 	{
+		if (msg.Kind == EntityEventKind.KeypadPressed)
+		{
+			return msg.Extra <= 9 && msg.Drops.Count == 0 && msg.BlastPoint is null && msg.Exchange is null;
+		}
+
 		if (msg.BlastPoint is { } point)
 		{
 			if (msg.Kind != EntityEventKind.CrystalUnstableExploded || msg.Position is not { } mount)

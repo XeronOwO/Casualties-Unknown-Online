@@ -44,10 +44,31 @@ public class TurretReplayTimelineTests
 		Assert.Equal(15f, TurretReplayTimeline.ReloadSeconds);
 	}
 
+	[Theory]
+	[InlineData(0f, 0, 0.5f)]
+	[InlineData(-0.5f, 1, 1f)]
+	public void DelayUsesTheTriggeringCamerasNativeBeepTime(float beepTime, int flag, float delay)
+	{
+		var extra = TurretReplayTimeline.EncodeWarning(beepTime);
+		Assert.Equal((byte)flag, extra);
+		Assert.Equal(delay, TurretReplayTimeline.OnWarning(extra).ShotDelay);
+	}
+
 	[Fact]
 	public void WarningCarriesTheShotDelay()
 	{
 		var (_, _, _, shotDelay) = TurretReplayTimeline.OnWarning();
 		Assert.Equal(TurretReplayTimeline.ShotDelaySeconds, shotDelay);
 	}
+
+	[Theory]
+	[InlineData(0f, 1f)]
+	[InlineData(32f, 1f)]
+	[InlineData(56f, 0.85714286f)]
+	[InlineData(116f, 0.5f)]
+	[InlineData(200f, 0f)]
+	[InlineData(201f, 0f)]
+	[InlineData(float.NaN, 0f)]
+	public void AShotFadesBeyondTheAcquisitionArea(float distance, float volume) =>
+		Assert.Equal(volume, TurretReplayTimeline.VolumeAt(distance), 5);
 }

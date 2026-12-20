@@ -24,6 +24,7 @@ public sealed class EntityEventMsg
 	/// <summary>
 	/// Kind-specific data. LifepodHeatChanged = heatState 0/1/2.
 	/// JumpPadLaunched = limb 0 or loose object 1 (host only).
+	/// KeypadPressed = native beep 0..9. TurretFired = on-screen 0 or off-screen 1.
 	/// 0 when the kind carries nothing.
 	/// </summary>
 	[ProtoMember(3)]

@@ -1502,5 +1502,6 @@ docs/backlog/in-progress/direct-journey.md | keep | attribution | docs/backlog/R
 docs/backlog/in-progress/direct-gestures.md | keep | attribution | docs/backlog/README.md
 docs/backlog/in-progress/direct-encounters.md | keep | attribution | docs/backlog/README.md
 docs/backlog/in-progress/direct-cadence.md | keep | attribution | docs/backlog/README.md
+docs/backlog/todo/crafting-availability-frames.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/online-ui-ergonomics.md | keep | attribution | docs/backlog/README.md
 docs/standard/document-size-baseline.txt | keep | spec | docs/AGENTS.md

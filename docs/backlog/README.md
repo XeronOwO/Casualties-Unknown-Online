@@ -1,7 +1,6 @@
 # CUO Backlog
 
 ## Workflow
-
 - **One ticket = one file.**
 - Each index row links a ticket, repeats its priority and names the work in one clause; use the first token of `- Priority:` (omit it when absent). `BacklogIntegrityGateTests` checks row length, priority, coverage and placement.
 - Status is the parent folder, not a field in the file (the file repeats it for readability).
@@ -10,7 +9,6 @@
 - Move accepted work to `done/`; return failed or unproven work to `todo/` with `- Status: Todo — Rejected (…)`. Keep missing dependencies in `review/` and name the blocker.
 
 ## Status folders
-
 | Folder | Meaning |
 |---|---|
 | `todo/` | Open work, not started |
@@ -36,6 +34,8 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Motion and fluid cadence](in-progress/direct-cadence.md) - **Medium** - Measure send, arrival and presentation gaps.
 
 ### Todo
+
+- [Recipe availability](todo/crafting-availability-frames.md) - **Low** - Default-on green and red recipe frames.
 
 ### Review
 

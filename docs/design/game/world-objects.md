@@ -41,6 +41,12 @@ why the save and the clone renderer both treat children specially.
 (wants-trade / indifferent / wants-keep) that colour items in the trade UI (`:41-51`), a value multiplier (`:59`) and the
 open action (`:65`). An offer's price uses its value, its preference multiplier, the trader's reputation and any free-stock
 or dressing allowance.
+On build 27388784, a friendly trader can fall below 200 health without first becoming hostile.
+The native living hostility branch is the only one that clears `cantHit` (`TraderScript.cs:342-387`).
+At the one-time death call to `DropInventory`, both endpoints clear that protection. Only the host
+rolls the stock. The remaining health belongs to the destructible corpse; the ordinary final hit
+still runs the building destruction and animal death paths.
+
 
 In 1.0.2, the native trader registers as the current trader on each render within 6 units when friendly and above 200
 building health (`reversing/release-1.0.2/Assembly-CSharp/TraderScript.cs:275-295`). The camera closes the panel

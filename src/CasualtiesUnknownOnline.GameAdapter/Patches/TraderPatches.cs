@@ -79,14 +79,25 @@ internal static class TraderPatches
 	[HarmonyPatch(typeof(TraderScript), "DropInventory")]
 	internal static class TraderDropInventoryPatch
 	{
-		private static bool Prefix()
+		private static bool Prefix(BuildingEntity ___build)
 		{
-			if (PatchBridge.Impl is not { } bridge)
+			if (PatchBridge.Impl is not { IsSessionActive: true } bridge)
 			{
 				return true;
 			}
 
-			return !bridge.IsSessionActive || bridge.IsHostMode;
+			return PrepareDrop(___build, bridge.IsHostMode);
+		}
+
+		internal static bool PrepareDrop(BuildingEntity building, bool host)
+		{
+			// Only the native death transition calls DropInventory. A lethal hit
+			// can skip the living trader's hostility branch that clears cantHit.
+			if (building.health < 200f)
+			{
+				building.cantHit = false;
+			}
+			return host;
 		}
 	}
 

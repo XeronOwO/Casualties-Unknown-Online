@@ -57,9 +57,14 @@ each step is [How a world is saved](../internals/save-archive.md) and
 ## What raises the detail
 
 `[Logging] MinimumLevel` (default `Information`) sets the minimum level written to both sinks, and the
-providers enforce it, so a change applies immediately without a restart. `Debug` adds the high-frequency
-per-frame and per-event traces (clone inventory, character relay, block and sound events); `None`
-silences the CUO sinks entirely. The keys and their ranges are in [Configuration keys](configuration.md).
+providers enforce it, so a change applies immediately without a restart. `Information` is the expected
+normal-play level: its concise context and outcomes should help narrow a problem without writing every
+healthy update. High-volume expected streams should include a sample and a count of the updates folded
+into it. `Debug` and `Trace` add finer per-event detail for players who opt into test logging; they still
+must avoid needless work and unbounded file writes on healthy hot paths. Keep a meaningful warning or
+error visible at its real severity even when it repeats; a stream of failed invariants needs attention,
+not silence. `None` silences the CUO sinks entirely. The keys and their ranges are in
+[Configuration keys](configuration.md).
 
 Pacing questions are answered by the opt-in `[Diagnostics]` instrumentation, which is off by default:
 `LatencyInstrumentation` collects per-domain update-pump timing, `LatencyLogIntervalSeconds` sets how

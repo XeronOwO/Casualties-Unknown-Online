@@ -11,11 +11,18 @@ enough to reconstruct what happened.
 ## Rules
 
 - Every key path and logical branch is observable: the branch, the state, the identities involved, the input and the
-  result. Frequency decides the level — a per-frame path is verbose, a rare or exceptional one is a warning or an error.
+  result. A healthy hot path's per-event detail belongs at Debug or Trace. A failure's severity is not lowered just
+  because it repeats; an invariant rejection that floods the log is evidence of a recurring defect, not a reason to
+  hide the warning.
 - A refusal is never silent: the client that refused logs why and the player reads a line.
 - Logs are a diagnostic channel: always one language, never a player-facing surface, and never the place a player's
   answer lives.
-- Volume is bounded: a repeated warning is rate-limited, and a channel that would flood a frame is summarised.
+- `Information` is the default level for ordinary play. At that level, concise context and outcomes must help narrow a
+  problem to the affected subsystem, peer or operation. Summarise expected high-volume streams with a sample and an
+  accumulated count; keep per-event detail available at Debug or Trace for players who opt into deeper test logging.
+- Bound normal volume at its source: aggregate expected repetition and avoid per-frame file writes. Do not impose a
+  hard write cap or suppress or demote a meaningful warning/error solely to control volume. Fix the repeated invalid
+  state or faulty producer while retaining its diagnostic signal.
 - **A refused send is one aggregate line per window, never one per attempt.** `Runtime/Networking/PeerSendRefusalPolicy.cs`
   gates a congested peer (`k_EResultLimitExceeded`) behind a doubling delay from `250 ms` to `2 s`, allows one attempt after
   it, and clears the episode on success; what it asks the caller to log is "the first refusal of an episode, one aggregate per
@@ -60,6 +67,8 @@ that would let a log leak a player's environment.
 
 `../../en/reference/logs.md` (the human reference for the log channels), the log-volume and documentation gates in
 `../../evidence/normative-gates.md`.
+
+User, 2026-12-20: "Info 级别要求能给问题大致框定范围，Trace/Debug 能进一步辅助问题排查，但不保证所有玩家都会开 Trace/Debug，应当默认玩家都开 Info 级别，且出问题时日志能一定程度上提供帮助，而不是无意义的日志"; "像这种问题日志刷屏的情况其实本身是合理的，就应该报出来，这样才能引起足够的重视".
 
 `milestone-net-death-02` on game `26666273`, Release `f633fdfd7`, reproduced a new living member reporting the previous character's one death before network shaping. The game had already supplied the new body; `StartingSupplyCoordinator` had reset the counter only when CUO granted supplies. The fix resets it in each confirmed new-character branch, not on restore.
 

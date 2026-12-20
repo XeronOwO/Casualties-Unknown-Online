@@ -35,6 +35,8 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Todo
 
+- [Manual world-speed permissions](todo/world-speed-control-permissions.md) - **Medium** - Gate manual speed changes without affecting sleep automation.
+- [Player recovery and waking](todo/player-stamina-recovery-and-sleep-wake.md) - **Medium** - Configure stamina recovery and optionally coordinate sleep.
 - [World commands](todo/world-commands.md) - **Medium** - Block coordinates, cursor completion, debug display and editing.
 - [Recipe availability](todo/crafting-availability-frames.md) - **Low** - Default-on green and red recipe frames.
 

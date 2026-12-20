@@ -4,6 +4,14 @@
 - Priority: Medium
 - Source: 2026-12-20 follow-up to [one command channel](../in-progress/direct-commands.md).
 
+## Design
+
+Use [console mechanics](../../design/mechanics/console.md)
+(`docs/design/mechanics/console.md`) for target parsing, completion and
+the distinction between submitting input and authorizing a world change.
+Use [world generation](../../design/game/worldgen-and-layers.md) for the
+map baseline and layer transitions.
+
 ## Current evidence
 
 `TravelCommands` supports a player destination and an explicit player plus

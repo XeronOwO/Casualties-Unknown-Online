@@ -4,6 +4,11 @@
 - Priority: Low
 - Source: 2026-12-20 follow-up. Schedule after the multiplayer playtest fixes.
 
+## Design
+
+Use the recipe checks in [crafting](../../design/mechanics/crafting.md)
+(`docs/design/mechanics/crafting.md`). The frame is local presentation.
+
 ## Scope
 
 Tint the native recipe frame bright green when the local player can craft the

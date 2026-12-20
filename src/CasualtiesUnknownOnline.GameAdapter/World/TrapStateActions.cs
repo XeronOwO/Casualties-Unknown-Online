@@ -106,9 +106,8 @@ internal static class TrapStateActions
 			: TrapActionOutcome.NotApplicable; // the requested heat state is not representable here
 	}
 
-	/// <summary>Shower button: activate (ActivateShower → shower.Activate + the
-	/// disinfect sprite; the shower's own Update cleanses the local real body
-	/// for 3 s). The shower's activated flag is the consumption mark.
+	/// <summary>Replay the spent button, particles and sound, never the native three-second
+	/// treatment loop: LifepodShower.Update treats PlayerCamera.main.body on every machine.
 	///
 	/// The row names the shower ACTIVATION, so a copy whose prefab carries no
 	/// shower cannot carry the fact: `ActivateShower` dereferences `this.shower`
@@ -131,6 +130,7 @@ internal static class TrapStateActions
 			return TrapActionOutcome.AlreadyInState; // already consumed — a duplicate event
 		}
 
+		controller.shower.enabled = false;
 		controller.ActivateShower();
 		return TrapActionOutcome.Applied;
 	}

@@ -41,23 +41,19 @@ internal static class RemoteBodyFactory
 	internal const string NoCharacterPrefabWhy = "the member's character prefab did not load; the viewer's body is used";
 
 	/// <summary>
-	/// The prefab a remote clone instantiates: the character the member's snapshot names when this
-	/// client can load it and it is not the viewer's own; otherwise the local body. A load failure
-	/// falls back to the local body and names itself — a wrong character must be visible in the
-	/// evidence, not silently the old body.
+	/// Always instantiate a complete rig. The body and animation skeleton can be siblings.
+	/// Cloning just the Body leaves references to the viewer's animators and bones intact.
 	/// </summary>
 	private static GameObject? PrefabFor(int character, GameObject? local, PlayerEntity remote, LogRepetitionGuard failures, ILogger log, out string source)
 	{
-		source = "the viewer's own body";
+		source = "the viewer's character hierarchy";
 		if (character == CharacterIndex.Unknown)
 		{
-			return local;
-		}
-
-		var localIndex = local == null ? CharacterIndex.Unknown : CharacterIndex.IndexOfName(local.transform.root.name);
-		if (localIndex == character)
-		{
-			return local;
+			character = local == null ? CharacterIndex.Unknown : CharacterIndex.IndexOfName(local.name);
+			if (character == CharacterIndex.Unknown)
+			{
+				return local;
+			}
 		}
 
 		var path = CharacterIndex.PrefabPath(character);
@@ -87,14 +83,8 @@ internal static class RemoteBodyFactory
 	public static Body? CreateRemoteBody(PlayerEntity remote, Vector2 anchor, LogRepetitionGuard failures, ILogger log,
 		out string source, bool hostSimulated = false, int character = CharacterIndex.Unknown)
 	{
-		// 1.0 renamed the player object: the demo's scene object was "Experiment", and in the
-		// release the local player's own body object is the template (measured 2026-11-10: the
-		// demo name resolves to null in a 1.0 world and every remote body logged "not found",
-		// so no teammate was ever rendered). The live player object is preferred; the old name
-		// stays as the fallback for a scene that still carries it. When the member's snapshot
-		// names another character, that character's own prefab is the template instead.
 		var camera = PlayerCamera.main;
-		var local = camera != null && camera.body != null ? camera.body.gameObject : GameObject.Find("Experiment");
+		var local = camera != null && camera.body != null ? camera.body.transform.root.gameObject : GameObject.Find("Experiment");
 		var template = PrefabFor(character, local, remote, failures, log, out source);
 		if (template == null) // Unity object — == (is null misses destroyed)
 		{
@@ -114,7 +104,7 @@ internal static class RemoteBodyFactory
 		clone.SetActive(true);
 
 		var body = clone.GetComponentInChildren<Body>();
-		if (body == null) // Unity object — == (is null misses destroyed)
+		if (body == null || !OwnsRig(clone.transform, body))
 		{
 			Object.Destroy(clone);
 			if (failures.TryLog(new RemoteCloneFailureKey(NoBodyComponentWhy, remote.SteamId), null, out var noBodyRepeat))
@@ -293,5 +283,25 @@ internal static class RemoteBodyFactory
 		}
 
 		return body;
+	}
+
+	private static bool OwnsRig(Transform root, Body body)
+	{
+		if (body.bodyAnimator == null || body.armsAnimator == null
+			|| !body.bodyAnimator.transform.IsChildOf(root) || !body.armsAnimator.transform.IsChildOf(root))
+		{
+			return false;
+		}
+
+		foreach (var limb in body.limbs)
+		{
+			if (limb == null || !limb.transform.IsChildOf(root)
+				|| (limb.animLimb != null && !limb.animLimb.IsChildOf(root)))
+			{
+				return false;
+			}
+		}
+
+		return true;
 	}
 }

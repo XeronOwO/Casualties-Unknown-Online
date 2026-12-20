@@ -37,12 +37,6 @@ internal sealed class ReentryWindow
 	private long _lastAskMs;
 	private int _asks;
 
-	/// <summary>
-	/// This window was armed by a JOIN, where the member cannot see whether the host is in a world (the host's scene report goes to
-	/// the members it already counts as in-world). It asks without that fact and lets the host's own policy answer.
-	/// </summary>
-	private bool _askWithoutHostState;
-
 	internal bool Armed => _armed;
 
 	/// <summary>Asks this window has actually sent (spent by <see cref="NoteAsk"/>).</summary>
@@ -79,17 +73,16 @@ internal sealed class ReentryWindow
 	/// already-armed window keeps its budget, so a join cannot refill one the exit spent.
 	/// </para>
 	/// </summary>
-	internal bool TryArmOnJoin(long nowMs, bool memberInWorldOrEntering)
+	/// <summary>Arms only when the handshake confirms the host already has a world.</summary>
+	internal bool TryArmOnJoin(long nowMs, bool memberInWorldOrEntering, bool hostInWorld)
 	{
-		if (_armed || memberInWorldOrEntering)
+		if (_armed || memberInWorldOrEntering || !hostInWorld)
 		{
 			return false;
 		}
 
 		Arm(nowMs);
-		// The guest is already out. An invite can start loading before the first pump sees the menu.
 		_wasOut = true;
-		_askWithoutHostState = true;
 		return true;
 	}
 
@@ -100,7 +93,6 @@ internal sealed class ReentryWindow
 		_armedMs = nowMs;
 		_lastAskMs = 0;
 		_asks = 0;
-		_askWithoutHostState = false;
 		CloseReason = "";
 	}
 
@@ -156,7 +148,7 @@ internal sealed class ReentryWindow
 			return ReentryWindowState.Closed;
 		}
 
-		if (!hostInWorld && !_askWithoutHostState)
+		if (!hostInWorld)
 		{
 			return ReentryWindowState.Waiting; // the host is not in a world to enter yet
 		}

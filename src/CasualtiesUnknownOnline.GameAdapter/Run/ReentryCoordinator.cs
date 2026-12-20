@@ -156,8 +156,7 @@ internal sealed class ReentryCoordinator(
 
 		if (inWorld)
 		{
-			// The other order the two facts can arrive in: the member is in the session already and the host's world state comes
-			// after it. Same join-armed ask, because a member that just arrived has no host exit to arm on either way.
+			// The handshake or host-entry scene report is already in membership state at this callback.
 			OnHostEnteredWorldWhileOut();
 			return;
 		}
@@ -182,18 +181,23 @@ internal sealed class ReentryCoordinator(
 	}
 
 	/// <summary>
-	/// Guest: this side just became part of a session, and the host may ALREADY be inside its world — the join the host's
-	/// one-shot invite can be lost on, with no host exit to arm the window on afterwards. The same bounded ask is armed here
-	/// (same cadence, budget and cooldown), and only when the host really is in a world and this member is not.
+	/// Guest: the handshake has applied the host's scene before the session becomes active.
+	/// A lost invite for an already running world can arm the bounded recovery window here.
 	/// </summary>
-	private void OnSessionActivated() => ArmJoinWindow("this member joined a session whose host was already in a world");
+	private void OnSessionActivated()
+	{
+		// HandshakeAck applies the host scene before it raises SessionActivated.
+		if (_session.IsRemoteInWorld(_session.HostSteamId))
+		{
+			ArmJoinWindow("the handshake reported the host already in a world");
+		}
+	}
 
 	/// <summary>
-	/// Guest: the host's scene state arrived as InWorld while this member is out of the world. A member that joins while the
-	/// host is playing learns the host's state through this edge rather than through the activation one, so the same join-armed
-	/// ask is opened here — the two entrances are the two orders the facts can arrive in.
+	/// Guest: the host began a world after the handshake. Recover only if no entry
+	/// instruction has already moved the guest into, or is loading, that world.
 	/// </summary>
-	private void OnHostEnteredWorldWhileOut() => ArmJoinWindow("the host reported a world while this member is out of one");
+	private void OnHostEnteredWorldWhileOut() => ArmJoinWindow("the host reported entering a world while this member is out of one");
 
 	private void ArmJoinWindow(string why)
 	{
@@ -203,7 +207,7 @@ internal sealed class ReentryCoordinator(
 		}
 
 		var memberInWorldOrEntering = _run.IsInWorld || _run.IsEnteringWorld || HarmonyTraverse.IsGenerating();
-		if (!_window.TryArmOnJoin(_time.NowMs, memberInWorldOrEntering))
+		if (!_window.TryArmOnJoin(_time.NowMs, memberInWorldOrEntering, _session.IsRemoteInWorld(_session.HostSteamId)))
 		{
 			return;
 		}

@@ -15,6 +15,17 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class EnemyStateDeltaTests
 {
 	[Fact]
+	public void CrossingZero_SendsImmediatelyEvenBelowHealthEpsilon()
+	{
+		var alive = State(1, 1f, 1f);
+		alive.Health = 0.25f;
+		var dead = State(1, 1f, 1f);
+		dead.Health = 0f;
+		Assert.True(EnemyStateDelta.Changed(alive, dead));
+		Assert.True(EnemyStateDelta.Changed(dead, alive));
+	}
+
+	[Fact]
 	public void FirstTick_SendsEverything()
 	{
 		var states = new[] { State(1, 0f, 0f), State(2, 5f, 5f) };

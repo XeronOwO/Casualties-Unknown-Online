@@ -58,6 +58,7 @@ internal static class EnemyStateDelta
 		return !Near(previous.Position, next.Position, PositionEpsilon)
 			|| !Near(previous.Velocity, next.Velocity, VelocityEpsilon)
 			|| Math.Abs(previous.Rotation - next.Rotation) > RotationEpsilon
+			|| (previous.Health <= 0f) != (next.Health <= 0f)
 			|| Math.Abs(previous.Health - next.Health) > HealthEpsilon
 			|| previous.PresentationFlags != next.PresentationFlags
 			|| !SameLine(previous.CrystalLineEnd, next.CrystalLineEnd);

@@ -32,12 +32,16 @@ internal sealed class EnemyHealthReconcile(float initialHostHealth)
 	internal float Reconcile(float hostHealth)
 	{
 		var drop = _lastHostHealth - hostHealth;
-		if (drop > 0f)
+		if (hostHealth <= 0f)
+		{
+			_pendingDamage = 0f;
+		}
+		else if (drop > 0f)
 		{
 			_pendingDamage = Math.Max(0f, _pendingDamage - drop);
 		}
 
 		_lastHostHealth = hostHealth;
-		return hostHealth - _pendingDamage;
+		return Math.Max(0f, hostHealth - _pendingDamage);
 	}
 }

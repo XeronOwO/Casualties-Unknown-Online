@@ -96,6 +96,16 @@ public class EnemyHealthReconcileTests
 	}
 
 	[Fact]
+	public void Overkill_CannotShowNegativeHpOrCarryDamagePastConfirmedDeath()
+	{
+		var reconcile = new EnemyHealthReconcile(10f);
+		reconcile.RecordLocalDamage(50f);
+		Assert.Equal(0f, reconcile.Reconcile(10f));
+		Assert.Equal(0f, reconcile.Reconcile(0f));
+		Assert.Equal(20f, reconcile.Reconcile(20f));
+	}
+
+	[Fact]
 	public void EnemyDeath_ClearsPendingAndDisplaysZero()
 	{
 		var reconcile = new EnemyHealthReconcile(10f);

@@ -49,12 +49,16 @@ public class EnemyDomainKernelTests
 		Assert.False(Upsert(kernel, 6, new EnemyState(EnemyId, "crystal", 3f, true, false)).IsAccepted);
 	}
 
-	[Fact]
-	public void NegativeHealth_IsRejectedByInvariant()
+	[Theory]
+	[InlineData(-1f)]
+	[InlineData(float.NegativeInfinity)]
+	[InlineData(float.PositiveInfinity)]
+	[InlineData(float.NaN)]
+	public void InvalidHealth_IsRejectedByInvariant(float health)
 	{
 		var kernel = new GameStateKernel(Epoch);
 
-		var decision = Upsert(kernel, 1, new EnemyState(EnemyId, "spider", -1f, false, false));
+		var decision = Upsert(kernel, 1, new EnemyState(EnemyId, "spider", health, false, false));
 
 		Assert.False(decision.IsAccepted);
 		Assert.Equal(RejectionReason.InvariantViolation, decision.Rejection!.Reason);

@@ -35,7 +35,13 @@ public sealed class EnemyEntity(NetworkEntityId entityId)
 	/// <summary>Facing (z euler angle, degrees — the Rigidbody2D rotation).</summary>
 	public float Rotation { get; set; }
 
-	public float Health { get; set; }
+	// Native corpses can keep taking damage. They are still present, with zero
+	// remaining health, until the game removes them. Invalid floats stay invalid.
+	public float Health
+	{
+		get;
+		set => field = value < 0f && !float.IsInfinity(value) ? 0f : value;
+	}
 
 	/// <summary>True while the enemy presents a stunned/stuck pose (SpiderHandler.stunTime &gt; 0, CrystalEnemy.stuck).</summary>
 	public bool Stunned { get; set; }

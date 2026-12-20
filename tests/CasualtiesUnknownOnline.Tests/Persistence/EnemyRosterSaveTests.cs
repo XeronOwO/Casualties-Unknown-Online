@@ -18,6 +18,35 @@ public sealed class EnemyRosterSaveTests
 	private static readonly NetworkEntityId Spawned = new(9, 3, 0);
 
 	[Fact]
+	public void Overkill_PublishesZeroOnceWhileTheCorpseStillExists()
+	{
+		var audit = new WorldRestoreAudit();
+		var roster = new EnemyRosterPersistence(audit);
+		using var fixture = Started(roster, audit);
+		var projection = new EnemyKernelProjection(fixture.Kernel, fixture.Session, roster);
+		var body = Body(Survivor, 23, runtime: false);
+		projection.Sync([body]);
+		var changes = 0;
+		fixture.Kernel.BatchCommitted += _ => changes++;
+		for (var frame = 0; frame < 120; frame++)
+		{
+			body.Health = -10 - frame;
+			projection.Sync([body]);
+		}
+
+		Assert.Equal(0f, Assert.Single(fixture.Kernel.QueryEnemies()!.Enemies).Health);
+		Assert.Empty(fixture.Kernel.QueryEnemies()!.Removed);
+		Assert.Equal(0f, body.ToEnemyStateMsg().Health);
+		Assert.Equal(1, changes);
+		roster.Publish([body]);
+		Save(fixture);
+		Assert.True(fixture.Service.TryContinue(out var outcome), outcome.Summary);
+		roster.BeginGeneration();
+		var saved = Assert.IsType<EnemyRosterPersistence.RestoreRoster>(roster.TakeEntering());
+		Assert.Equal(0f, Assert.Single(saved.Entries).State.Health);
+	}
+
+	[Fact]
 	public void MidRunContinueTwice_RetainsLiveIdsHealthPositionsAndOnlyTheRealRemoval()
 	{
 		var audit = new WorldRestoreAudit();

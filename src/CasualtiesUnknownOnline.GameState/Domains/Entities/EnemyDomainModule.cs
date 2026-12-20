@@ -92,7 +92,7 @@ internal sealed class EnemyDomainModule : IDomainModule
 				throw new InvalidOperationException($"entity {enemy.EntityId} appears more than once");
 			}
 
-			if (float.IsNaN(enemy.Health) || enemy.Health < 0f)
+			if (float.IsNaN(enemy.Health) || float.IsInfinity(enemy.Health) || enemy.Health < 0f)
 			{
 				throw new InvalidOperationException($"entity {enemy.EntityId} has invalid health {enemy.Health}");
 			}

@@ -83,10 +83,12 @@ powershell -ExecutionPolicy Bypass -File tools/deploy.ps1 -GameDir "<game-dir>"
 powershell -ExecutionPolicy Bypass -File tools/verify-deploy.ps1 -GameDir "<game-dir>"
 ```
 
-- `-GameDir` 必须显式传。脚本会拒绝沙盒路径、拒绝在游戏运行时执行，并且只部署本树的构建产物加 Steam 依赖，
-  从不碰 BepInEx 自己的 DLL。
-- `verify-deploy.ps1` 把部署结果和本树构建产物对比，一致时退出码为 `0`；它还会打印部署进去的 `ProductVersion`，
-  其中的 `+<sha>` 后缀就是这批 DLL 来自哪次提交。**先提交再构建部署**，否则内嵌的 sha 会落后一个提交。
+- 显式指定 `-GameDir`，先退出目标游戏实例。单独部署到沙盒时，部署和校验都加 `-Sandboxed`。
+  默认部署 Debug 常规版。需要拼音搜索时，两条命令都加 `-Edition Pinyin`。测试 Release 时，两条命令都加 `-Configuration Release`。
+- 开发、验收和玩家 ZIP 都把插件、依赖和随附模组放在 `BepInEx/plugins/CasualtiesUnknownOnline/`。
+  开发部署包含示例模组，`-Acceptance` 另带验收驱动，玩家 ZIP 不含这两项。从旧版开发布局升级时，先把旧目录中的同一模组移出插件目录，避免重复加载。
+- Debug 和 Release 都为每个 CUO 程序集生成同名的可移植 PDB。它们帮助[日志](../reference/logs.md)标出源码行，不会关闭 Release 优化。
+  `verify-deploy.ps1` 核对 DLL 和 PDB 的哈希，成功时返回 `0` 并打印 `ProductVersion`。版本中的提交号后有 `-dirty`，表示构建时有未提交的改动。
 - 与本机相关的路径只写在进不了 git 的 `AGENTS.local.md` 里，绝不写进任何要被提交的文件。
 
 ## 日志

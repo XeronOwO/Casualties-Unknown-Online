@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 
 namespace CasualtiesUnknownOnline;
@@ -21,35 +23,27 @@ internal static class PackedAssemblyResolver
 {
 	private const string ResourcePrefix = "Packed.";
 	private const string ResourceSuffix = ".dll";
+	// Mono can request the same resource again under another reference version.
+	// Loading its bytes twice would give the two callers incompatible type identities.
+	private static readonly Dictionary<string, Lazy<Assembly>> Packed = typeof(PackedAssemblyResolver).Assembly
+		.GetManifestResourceNames()
+		.Where(name => name.StartsWith(ResourcePrefix, StringComparison.Ordinal) && name.EndsWith(ResourceSuffix, StringComparison.Ordinal))
+		.ToDictionary(name => name, name => new Lazy<Assembly>(() => Load(name)), StringComparer.Ordinal);
 
 	/// <summary>Registers the handler and loads every embedded assembly eagerly.</summary>
 	internal static void Install()
 	{
+		if (Packed.Count == 0)
+		{
+			return;
+		}
+
 		AppDomain.CurrentDomain.AssemblyResolve -= Resolve;
 		AppDomain.CurrentDomain.AssemblyResolve += Resolve;
 
-		var assembly = typeof(PackedAssemblyResolver).Assembly;
-		foreach (var name in assembly.GetManifestResourceNames())
+		foreach (var assembly in Packed.Values)
 		{
-			if (!name.StartsWith(ResourcePrefix, StringComparison.Ordinal)
-				|| !name.EndsWith(ResourceSuffix, StringComparison.Ordinal))
-			{
-				continue;
-			}
-
-			using (var stream = assembly.GetManifestResourceStream(name))
-			{
-				if (stream is null)
-				{
-					continue;
-				}
-
-				using (var buffer = new MemoryStream())
-				{
-					stream.CopyTo(buffer);
-					Assembly.Load(buffer.ToArray());
-				}
-			}
+			_ = assembly.Value;
 		}
 	}
 
@@ -61,18 +55,26 @@ internal static class PackedAssemblyResolver
 			return null;
 		}
 
-		var stream = typeof(PackedAssemblyResolver).Assembly
-			.GetManifestResourceStream(ResourcePrefix + requested + ResourceSuffix);
+		return Packed.TryGetValue(ResourcePrefix + requested + ResourceSuffix, out var assembly) ? assembly.Value : null;
+	}
+
+	private static Assembly Load(string resource)
+	{
+		var image = Read(resource) ?? throw new FileNotFoundException(resource);
+		var symbols = Read(Path.ChangeExtension(resource, ".pdb"));
+		return symbols is null ? Assembly.Load(image) : Assembly.Load(image, symbols);
+	}
+
+	private static byte[]? Read(string name)
+	{
+		using var stream = typeof(PackedAssemblyResolver).Assembly.GetManifestResourceStream(name);
 		if (stream is null)
 		{
 			return null;
 		}
 
-		using (stream)
-		using (var buffer = new MemoryStream())
-		{
-			stream.CopyTo(buffer);
-			return Assembly.Load(buffer.ToArray());
-		}
+		using var buffer = new MemoryStream();
+		stream.CopyTo(buffer);
+		return buffer.ToArray();
 	}
 }

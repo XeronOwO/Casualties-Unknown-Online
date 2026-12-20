@@ -20,9 +20,10 @@ CUO is a BepInEx plugin. It does not replace the game's executable or its data f
 
 CUO comes in two forms and they are installed the same way:
 
-- **The plugin folder** — `CasualtiesUnknownOnline.dll` beside the libraries it needs.
-- **The [single-file package](../reference/glossary.md)** — one `CasualtiesUnknownOnline.dll` that carries
-  those libraries inside it, plus the native `steam_api64.dll`, which Steam's own wrapper loads from disk.
+- **The plugin folder** contains the plugin, its dependencies and bundled extensions. Keep each CUO DLL
+  with its matching PDB so [exception logs](../reference/logs.md) can show source lines.
+- **The [single-file package](../reference/glossary.md)** embeds managed dependencies and debug symbols
+  inside `CasualtiesUnknownOnline.dll`. Keep the native `steam_api64.dll` beside it for Steam to load from disk.
 
 The ZIP uses the plugin-folder form. It includes `CUO-install.txt` in English and
 `CUO-install.zh-CN.txt` in Simplified Chinese; both list that ZIP's optional extensions and the

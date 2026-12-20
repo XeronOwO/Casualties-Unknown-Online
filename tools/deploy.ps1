@@ -3,7 +3,7 @@
 Builds the selected CUO plugins and deploys them into the game's BepInEx/plugins/ folder.
 
 .DESCRIPTION
-Deploys the plugin's runtime DLLs (plugin, Runtime, Abstractions, Microsoft.Extensions.*,
+Deploys the plugin's runtime DLLs and matching CUO PDBs (plugin, Runtime, Abstractions, Microsoft.Extensions.*,
 System.*) plus Steamworks.NET.dll and steam_api64.dll from references/ into
 <game>/BepInEx/plugins/CasualtiesUnknownOnline/. Checks the selected install for a running game or locked plugin DLLs.
 
@@ -17,6 +17,12 @@ The normal deployment is unchanged when the switch is absent.
 
 .PARAMETER Acceptance
 Includes the separate driver for development input and automated acceptance.
+
+.PARAMETER Edition
+Standard skips pinyin search. Pinyin adds the same search extension as the Pinyin ZIP.
+
+.PARAMETER Configuration
+Build and deploy Debug (default) or Release. Both include CUO symbols.
 
 .PARAMETER Sandboxed
 Targets an explicit Sandboxie drive-view shadow root. Only use for local development; extra DLLs are preserved.
@@ -39,6 +45,8 @@ param(
     [switch]$Packed,
     # The input driver is a separate plug-in, not a dependency of the shipped mod.
     [switch]$Acceptance,
+    [ValidateSet('Standard', 'Pinyin')][string]$Edition = 'Standard',
+    [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
     [switch]$Sandboxed
 )
 
@@ -54,7 +62,7 @@ if ([string]::IsNullOrWhiteSpace($GameDir)) {
 }
 
 $GameDir = [IO.Path]::GetFullPath($GameDir)
-if ($Packed -and ($Sandboxed -or $Acceptance)) { throw 'Packed deployment cannot be combined with -Sandboxed or -Acceptance.' }
+if ($Packed -and ($Sandboxed -or $Acceptance -or $Edition -eq 'Pinyin')) { throw 'Packed deployment includes only the core plugin.' }
 $shadow = Get-CuoSandboxTarget $GameDir -Sandboxed:$Sandboxed
 
 Assert-CuoGameAssembly $GameDir -Sandboxed:$Sandboxed
@@ -105,22 +113,22 @@ function Test-FileLocked([string]$path) {
     }
 }
 $targetDir = Join-Path $GameDir "BepInEx\plugins\CasualtiesUnknownOnline"
-$locked = Get-ChildItem -LiteralPath $targetDir -Filter *.dll -ErrorAction SilentlyContinue |
-    Where-Object { Test-FileLocked $_.FullName }
+$locked = Get-ChildItem -LiteralPath $targetDir -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.Extension -in '.dll', '.pdb' -and (Test-FileLocked $_.FullName) }
 if ($locked) {
-    Write-Error "Plugin DLLs are locked: $($locked.Name -join ', '). The game (or a leftover instance) is holding them. Close it before deploying."
+    Write-Error "Plugin files are locked: $($locked.Name -join ', '). The game (or a leftover instance) is holding them. Close it before deploying."
     exit 1
 }
 
 # The desktop display watcher holds AcceptanceHost open while another client is in use.
 # Build only the selected plugins and their project references, not the running tools.
-$mods = @(Get-CuoBundledMods | Where-Object { $_.Deploy })
+$mods = @(Get-CuoSelectedMods $Edition)
 $projects = @('Plugin')
 if ($Acceptance) { $projects += 'Acceptance' }
 if (-not $Packed) { $projects += $mods.Project }
 $targets = ($projects | ForEach-Object { 'CasualtiesUnknownOnline_' + $_.Replace('.', '_') }) -join ','
-Write-Host "Building $($projects -join ', ')..."
-dotnet build (Join-Path $RepoRoot 'CasualtiesUnknownOnline.slnx') "-target:$targets" --verbosity quiet -nodeReuse:false -p:UseSharedCompilation=false
+Write-Host "Building $Configuration $($projects -join ', ')..."
+dotnet build (Join-Path $RepoRoot 'CasualtiesUnknownOnline.slnx') "-target:$targets" -c $Configuration --verbosity quiet -nodeReuse:false -p:UseSharedCompilation=false
 if ($LASTEXITCODE -ne 0) {
     Write-Error "Build failed."
     exit $LASTEXITCODE
@@ -128,20 +136,19 @@ if ($LASTEXITCODE -ne 0) {
 
 # Resolve the whole deployment before writing to the game. A missing satellite
 # assembly must not leave a mod built against an older Abstractions contract.
-$satelliteFiles = @{}
 if ($Packed) {
-    $packOut = Join-Path (Get-CuoProjectOutput 'Plugin') 'packed'
-    & (Join-Path $PSScriptRoot 'package-single-file.ps1') -GameDir $GameDir -OutputDir $packOut
+    $managed = Get-CuoManagedNames (Get-CuoPluginFiles -Configuration $Configuration)
+    $out = Get-CuoProjectOutput 'Plugin' $Configuration
+    $packOut = Join-Path $out 'packed'
+    & (Join-Path $PSScriptRoot 'package-single-file.ps1') -GameDir $GameDir -PluginOut $out -OutputDir $packOut
     if ($LASTEXITCODE -ne 0) { throw 'Packing failed.' }
     $pluginFiles = @{
         'CasualtiesUnknownOnline.dll' = Get-CuoRequiredFile $packOut 'CasualtiesUnknownOnline.dll'
         'steam_api64.dll' = Get-CuoRequiredFile (Join-Path $RepoRoot 'references') 'steam_api64.dll'
     }
 } else {
-    $pluginFiles = Get-CuoPluginFiles -Acceptance:$Acceptance
-    foreach ($mod in $mods) {
-        $satelliteFiles[$mod.Folder] = Get-CuoModFiles $mod
-    }
+    $pluginFiles = Get-CuoInstallFiles $Configuration $mods -Acceptance:$Acceptance
+    $managed = Get-CuoManagedNames $pluginFiles
 }
 
 Assert-GameIdle
@@ -157,11 +164,12 @@ foreach ($name in ($pluginFiles.Keys | Sort-Object)) {
 }
 
 # Also remove the batch-only channel when returning to the standard install.
-$stale = Get-ChildItem -LiteralPath $targetDir -Filter *.dll -File |
-    Where-Object { -not $pluginFiles.ContainsKey($_.Name) }
+$stale = Get-ChildItem -LiteralPath $targetDir -File | Where-Object {
+    $_.Name -in $managed -and -not $pluginFiles.ContainsKey($_.Name)
+}
 foreach ($file in $stale) {
-    if ($Sandboxed -and $file.Name -ne 'CasualtiesUnknownOnline.Acceptance.dll') {
-        Write-Host "  preserved additional sandbox DLL $($file.Name)"
+    if ($Sandboxed -and $file.BaseName -ne 'CasualtiesUnknownOnline.Acceptance') {
+        Write-Host "  preserved additional sandbox file $($file.Name)"
     } else {
         Remove-Item -LiteralPath $file.FullName -Force
         Write-Host "  removed stale $($file.Name)"
@@ -171,19 +179,6 @@ foreach ($file in $stale) {
 if ($Packed) {
     Write-Host "Deployed CUO (packed) to $targetDir"
     exit 0
-}
-
-foreach ($folder in $satelliteFiles.Keys) {
-    $modDir = Join-Path $GameDir "BepInEx\plugins\$folder"
-    if (-not (Test-Path -LiteralPath $modDir)) {
-        New-Item -ItemType Directory -Path $modDir | Out-Null
-    }
-
-    foreach ($assembly in $satelliteFiles[$folder].Keys) {
-        $source = $satelliteFiles[$folder][$assembly]
-        Copy-Item -LiteralPath $source -Destination (Join-Path $modDir $assembly) -Force
-        Write-Host "  deployed $folder/$assembly ($((Get-Item -LiteralPath $source).LastWriteTime.ToString('MM-dd HH:mm')))"
-    }
 }
 
 # The game reads its Steam app id from `steam_appid.txt` in its own folder; without it

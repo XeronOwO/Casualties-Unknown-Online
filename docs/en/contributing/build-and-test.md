@@ -99,12 +99,17 @@ powershell -ExecutionPolicy Bypass -File tools/deploy.ps1 -GameDir "<game-dir>"
 powershell -ExecutionPolicy Bypass -File tools/verify-deploy.ps1 -GameDir "<game-dir>"
 ```
 
-- Pass `-GameDir` explicitly. The script refuses a sandbox path, refuses to run while the game is
-  running, and deploys only this tree's build output plus the Steam dependencies; it never touches
-  BepInEx-owned DLLs.
-- `verify-deploy.ps1` compares the deployment against this tree's build output and exits `0` on a
-  match; it also prints the deployed `ProductVersion`, whose `+<sha>` suffix names the commit the
-  DLLs came from. Deploy after the commit, or the embedded sha points at the previous one.
+- Pass `-GameDir` explicitly and close the target game instance first. To target a sandbox directly,
+  add `-Sandboxed` to both commands. Both default to Debug and Standard. Add `-Edition Pinyin` to both
+  for pinyin search or `-Configuration Release` to both for a Release build.
+- Development, acceptance and player ZIPs put the plugin, dependencies and bundled mods together in
+  `BepInEx/plugins/CasualtiesUnknownOnline/`. Development includes the example mod. `-Acceptance` adds
+  the driver. Player ZIPs include neither. When upgrading a split development install, move duplicate
+  mods from the old folders out of the plugin tree to avoid loading them twice.
+- Debug and Release both produce a matching portable PDB for each CUO assembly. These give
+  [logs](../reference/logs.md) source locations without disabling Release optimizations.
+  `verify-deploy.ps1` checks DLL and PDB hashes, exits `0` on success and prints `ProductVersion`.
+  A `-dirty` suffix after the commit means the build included uncommitted changes.
 - Machine-specific paths belong in the gitignored `AGENTS.local.md`, never in a committed file.
 
 ## Logs

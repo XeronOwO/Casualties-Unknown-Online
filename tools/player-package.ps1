@@ -4,11 +4,10 @@ Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 function Get-CuoPlayerPackage([string]$Configuration, [string]$Edition, [string]$Layout, [string]$BepInExDir) {
-    $plugins = Get-CuoPluginFiles -Configuration $Configuration
-    $mods = Get-CuoBundledMods | Where-Object { $_.Release -and ($Edition -eq 'Pinyin' -or $_.Project -ne 'PinyinSearch') }
-    foreach ($mod in $mods) { $plugins += Get-CuoModFiles $mod $Configuration }
+    $mods = Get-CuoSelectedMods $Edition -Release
+    $plugins = Get-CuoInstallFiles $Configuration $mods
     $base = 'BepInEx/plugins/CasualtiesUnknownOnline'
-    $sources = @{ "$base/LICENSE.txt" = Get-CuoRequiredFile (Split-Path -Parent $PSScriptRoot) 'LICENSE' }
+    $sources = @{}
     foreach ($name in $plugins.Keys) { $sources.Add("$base/$name", $plugins[$name]) }
 
     $text = @{}

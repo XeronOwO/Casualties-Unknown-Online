@@ -6,4 +6,6 @@ Plugins 适用于已装好上述加载器、且游戏目录里已有 steam_appid
 启动 Steam 和游戏，在主菜单打开 CUO。主机创建 Steam 大厅后开局或继续游戏，其他人输入大厅 ID 加入。
 所有人使用同一版 CUO 和相同的同步模组。Standard 不含拼音，Pinyin 额外支持本机拼音搜索，不改变游戏语言。
 简体中文系统默认开启拼音。其他系统可在首次运行后退出游戏，打开 BepInEx/config/CasualtiesUnknownOnline.PinyinSearch.cfg，
-把 [General] 下的 Enabled 改成 true。停用可选扩展时，退出游戏，将对应的 DLL 一起移出 BepInEx/plugins。
+把 [General] 下的 Enabled 改成 true。
+请将同名 PDB 和 CUO 的 DLL 放在一起，方便从错误日志定位到源码行。停用可选扩展时，退出游戏，
+将下方列出的对应 DLL 和同名 PDB 一起移出 BepInEx/plugins。

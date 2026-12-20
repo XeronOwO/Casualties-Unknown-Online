@@ -19,8 +19,8 @@ CUO 是一个 BepInEx 插件，不替换游戏的可执行文件或数据文件�
 
 CUO 有两种形态，装法一样：
 
-- **插件文件夹** —— `CasualtiesUnknownOnline.dll` 和它需要的库放在一起。
-- **[单文件包](../reference/glossary.md)** —— 只有一个 `CasualtiesUnknownOnline.dll`，那些库都装在里面；另外把原生的 `steam_api64.dll` 放在旁边，Steam 自己的封装要从磁盘加载它。
+- **插件文件夹**：主插件、依赖库和随包扩展都在同一目录。保留 CUO 各个 DLL 旁边的同名 PDB，方便从[异常日志](../reference/logs.md)定位到源码行。
+- **[单文件包](../reference/glossary.md)**：`CasualtiesUnknownOnline.dll` 内含托管依赖和调试符号。原生的 `steam_api64.dll` 仍放在旁边，供 Steam 从磁盘加载。
 
 ZIP 采用插件文件夹形式。包内分别提供英文 `CUO-install.txt` 和简体中文 `CUO-install.zh-CN.txt`，两份说明都会列出该包附带的可选扩展，以及停用各扩展时要移出 `BepInEx/plugins/` 的文件。
 

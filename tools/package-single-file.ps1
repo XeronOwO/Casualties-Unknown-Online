@@ -6,7 +6,8 @@
 
 .DESCRIPTION
     Copies the built plugin DLL and adds each managed dependency in its deployment manifest as an embedded
-    `Packed.<name>.dll` manifest resource, which `PackedAssemblyResolver` serves at runtime. The plugin DLL keeps
+    `Packed.<name>.dll` manifest resource with its CUO PDB alongside it. The rewritten entry assembly has
+    its own embedded portable PDB. `PackedAssemblyResolver` serves the dependencies at runtime. The plugin DLL keeps
     its identity (name, version, plugin guid) so BepInEx loads it exactly as the normal deployment does.
 
     Two files stay loose on purpose and the design records why: `steam_api64.dll` is NATIVE (it cannot live in a
@@ -42,6 +43,7 @@ $OutputDir = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPS
 $embedded = Get-CuoPluginFiles -PluginOut $PluginOut
 $pluginDll = $embedded['CasualtiesUnknownOnline.dll']
 $embedded.Remove('CasualtiesUnknownOnline.dll')
+$embedded.Remove('CasualtiesUnknownOnline.pdb')
 $embedded.Remove('steam_api64.dll')
 
 $cecil = Join-Path $GameDir 'BepInEx\core\Mono.Cecil.dll'
@@ -59,6 +61,8 @@ $resolver = New-Object Mono.Cecil.DefaultAssemblyResolver
 $resolver.AddSearchDirectory($PluginOut)
 $readerParameters = New-Object Mono.Cecil.ReaderParameters
 $readerParameters.AssemblyResolver = $resolver
+$readerParameters.ReadSymbols = $true
+$readerParameters.SymbolReaderProvider = [Mono.Cecil.Cil.PortablePdbReaderProvider]::new()
 $assembly = [Mono.Cecil.AssemblyDefinition]::ReadAssembly($pluginDll, $readerParameters)
 try {
 	$module = $assembly.MainModule
@@ -75,11 +79,15 @@ try {
 		$module.Resources.Add($resource)
 		Write-Host "  embedded $name as $resourceName ($($bytes.Length) bytes)"
 	}
-	$assembly.Write($target)
+	$writer = [Mono.Cecil.WriterParameters]::new()
+	$writer.WriteSymbols = $true
+	$writer.SymbolWriterProvider = [Mono.Cecil.Cil.EmbeddedPortablePdbWriterProvider]::new()
+	$assembly.Write($target, $writer)
 } finally {
 	$assembly.Dispose()
+	$resolver.Dispose()
 }
 
 $packed = Get-Item -LiteralPath $target
-Write-Host "packed artifact: $($packed.FullName) ($($packed.Length) bytes, $($embedded.Count) embedded assemblies)"
+Write-Host "packed artifact: $($packed.FullName) ($($packed.Length) bytes, $($embedded.Count) embedded files)"
 Write-Host "loose files still required by the design: steam_api64.dll (native, DllImported by Steamworks.NET)"

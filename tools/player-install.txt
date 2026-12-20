@@ -7,4 +7,5 @@ out of BepInEx/plugins before extracting. Do not combine two CUO packages.
 Start Steam and the game. Open CUO at the main menu. The host creates a Steam lobby and starts
 or continues a run. Guests enter the lobby ID and join. Use the same CUO build and synchronized
 mods. Standard and Pinyin differ only in the client-side Chinese search extension.
-To disable an optional extension, move its listed DLLs out of BepInEx/plugins with the game closed.
+Keep the matching PDBs next to the CUO DLLs so error logs can show source lines.
+To disable an optional extension, close the game and move its listed DLLs and matching PDBs out of BepInEx/plugins.

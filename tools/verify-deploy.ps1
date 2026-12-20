@@ -4,8 +4,8 @@
 Verifies the installed CUO plugin against this configuration's deployment inputs.
 
 .DESCRIPTION
-Checks each DLL by name and SHA-256 against its owning project's output, or references/ for Steam.
-The acceptance channel is optional. Standalone developer mods are checked in their own folders.
+Checks DLLs and their CUO PDBs by name and SHA-256 against build output, or references/ for Steam.
+The optional acceptance channel and bundled mods use the same directory as the core.
 Run tools/deploy.ps1 first; copies from other projects, configurations or frameworks are not substitutes.
 
 .PARAMETER GameDir
@@ -13,6 +13,9 @@ Path to the game installation whose deployed plugin folder is verified.
 
 .PARAMETER Configuration
 Build configuration to compare against. Default: Debug.
+
+.PARAMETER Edition
+Select the loose deployment's Standard or Pinyin mod set. Player ZIPs identify their own edition.
 
 .PARAMETER Packed
 Checks the packed plugin, its original module identity, every embedded managed dependency and the
@@ -35,6 +38,7 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$GameDir,
     [string]$Configuration = 'Debug',
+    [ValidateSet('Standard', 'Pinyin')][string]$Edition = 'Standard',
     [switch]$Packed,
     [switch]$Sandboxed,
     [string]$ReleaseZip
@@ -46,6 +50,7 @@ if ($ReleaseZip) {
     if ($Packed) { throw 'A release ZIP is not a single-file deployment.' }
     if (-not $PSBoundParameters.ContainsKey('Configuration')) { $Configuration = 'Release' }
 }
+if ($Packed -and $Edition -eq 'Pinyin') { throw 'Packed deployment includes only the core plugin.' }
 
 if (-not (Test-Path -LiteralPath $GameDir -PathType Container)) {
     throw "Game directory '$GameDir' does not exist."
@@ -55,22 +60,28 @@ if ($Sandboxed -and ($Packed -or $ReleaseZip)) { throw 'Sandbox verification is 
 $null = Get-CuoSandboxTarget $GameDir -Sandboxed:$Sandboxed
 
 function Assert-InstalledFiles([string]$Directory, [hashtable]$Expected, [switch]$AllowExtras) {
-    $installed = @(Get-ChildItem -LiteralPath $Directory -File -Filter '*.dll')
+    $managed = Get-CuoManagedNames $Expected
+    $installed = Get-ChildItem -LiteralPath $Directory -File | Where-Object { $_.Extension -eq '.dll' -or $_.Name -in $managed }
     $unexpected = @($installed | Where-Object { -not $Expected.ContainsKey($_.Name) })
-    if ($unexpected.Count -and -not $AllowExtras) { throw "Unexpected DLLs in ${Directory}: $($unexpected.Name -join ', ')" }
+    if ($unexpected.Count -and -not $AllowExtras) { throw "Unexpected files in ${Directory}: $($unexpected.Name -join ', ')" }
     foreach ($name in $Expected.Keys) {
         $path = Get-CuoRequiredFile $Directory $name
         Assert-CuoStreamHash ([IO.File]::OpenRead($path)) $Expected[$name]
     }
-    Write-Host "Verified $($Expected.Count) DLL(s) in $Directory"
-    if ($unexpected.Count) { Write-Host "Preserved $($unexpected.Count) additional DLL(s): $($unexpected.Name -join ', ')" }
+    Write-Host "Verified $($Expected.Count) file(s) in $Directory"
+    if ($unexpected.Count) { Write-Host "Preserved $($unexpected.Count) additional file(s): $($unexpected.Name -join ', ')" }
 }
 
 Assert-CuoGameAssembly $GameDir -Sandboxed:$Sandboxed
 $deployDir = Join-Path $GameDir 'BepInEx\plugins\CasualtiesUnknownOnline'
 $pluginDll = Get-CuoRequiredFile $deployDir 'CasualtiesUnknownOnline.dll'
 $acceptance = -not $Packed -and (Test-Path -LiteralPath (Join-Path $deployDir 'CasualtiesUnknownOnline.Acceptance.dll') -PathType Leaf)
-$files = Get-CuoPluginFiles -Configuration $Configuration -Acceptance:$acceptance
+foreach ($mod in Get-CuoBundledMods) {
+    foreach ($name in $mod.Assemblies) {
+        $old = Join-Path $GameDir "BepInEx\plugins\$($mod.Folder)\$name"
+        if (Test-Path -LiteralPath $old -PathType Leaf) { throw "Remove the duplicate from the previous split layout: $old" }
+    }
+}
 if ($ReleaseZip) {
     $archive = [IO.Compression.ZipFile]::OpenRead((Get-Item -LiteralPath $ReleaseZip).FullName)
     try {
@@ -84,12 +95,12 @@ if ($ReleaseZip) {
     $appId = Get-CuoRequiredFile $GameDir 'steam_appid.txt'
     if ((Get-Content -LiteralPath $appId -Raw).Trim() -ne '4576490') { throw 'Incorrect installed Steam app ID.' }
     if ($acceptance) {
-        $channel = 'CasualtiesUnknownOnline.Acceptance.dll'
-        $package.Plugins.Add($channel, $files[$channel])
+        Add-CuoAssembly $package.Plugins (Get-CuoProjectOutput 'Acceptance' $Configuration) 'CasualtiesUnknownOnline.Acceptance.dll' -Symbols
     }
     Assert-InstalledFiles $deployDir $package.Plugins -AllowExtras:$Sandboxed
     Write-Host "Verified $layout $edition against ZIP SHA-256 $((Get-FileHash -LiteralPath $ReleaseZip).Hash)"
 } elseif ($Packed) {
+    $files = Get-CuoPluginFiles -Configuration $Configuration
     $packOut = Join-Path (Get-CuoProjectOutput 'Plugin' $Configuration) 'packed'
     Assert-InstalledFiles $deployDir @{
         'CasualtiesUnknownOnline.dll' = Get-CuoRequiredFile $packOut 'CasualtiesUnknownOnline.dll'
@@ -104,28 +115,30 @@ if ($ReleaseZip) {
         $original.Dispose()
     }
     $files.Remove('CasualtiesUnknownOnline.dll')
+    $files.Remove('CasualtiesUnknownOnline.pdb')
     $files.Remove('steam_api64.dll')
-    $assembly = [Mono.Cecil.AssemblyDefinition]::ReadAssembly($pluginDll)
+    $reader = [Mono.Cecil.ReaderParameters]::new()
+    $reader.ReadSymbols = $true
+    $reader.SymbolReaderProvider = [Mono.Cecil.Cil.EmbeddedPortablePdbReaderProvider]::new()
+    $assembly = [Mono.Cecil.AssemblyDefinition]::ReadAssembly($pluginDll, $reader)
     try {
         if ($assembly.MainModule.Mvid -ne $moduleId) { throw 'Packed plugin is from a different build.' }
-        $resources = @($assembly.MainModule.Resources | Where-Object { $_.Name -like 'Packed.*.dll' })
+        if (-not $assembly.MainModule.HasSymbols) { throw 'Missing embedded plugin symbols.' }
+        $resources = @($assembly.MainModule.Resources | Where-Object { $_.Name -like 'Packed.*' })
         foreach ($resource in $resources) {
             $name = $resource.Name.Substring('Packed.'.Length)
             if (-not $files.ContainsKey($name)) { throw "Unexpected packed resource: $($resource.Name)" }
             Assert-CuoStreamHash $resource.GetResourceStream() $files[$name]
             $files.Remove($name)
         }
-        if ($files.Count) { throw "Missing packed assemblies: $($files.Keys -join ', ')" }
-        Write-Host "packed artifact: $($resources.Count) embedded assemblies verified"
+        if ($files.Count) { throw "Missing packed files: $($files.Keys -join ', ')" }
+        Write-Host "packed artifact: $($resources.Count) embedded files verified"
     } finally {
         $assembly.Dispose()
     }
 } else {
+    $files = Get-CuoInstallFiles $Configuration (Get-CuoSelectedMods $Edition) -Acceptance:$acceptance
     Assert-InstalledFiles $deployDir $files -AllowExtras:$Sandboxed
-    foreach ($mod in (Get-CuoBundledMods | Where-Object { $_.Deploy })) {
-        $modDir = Join-Path $GameDir "BepInEx\plugins\$($mod.Folder)"
-        Assert-InstalledFiles $modDir (Get-CuoModFiles $mod $Configuration) -AllowExtras:$Sandboxed
-    }
 }
 
 Write-Host "delivered artifact: $((Get-Item -LiteralPath $pluginDll).VersionInfo.ProductVersion)"

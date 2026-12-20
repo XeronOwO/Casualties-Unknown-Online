@@ -1,5 +1,11 @@
 <Project>
 
+  <PropertyGroup>
+    <!-- Ship symbols without changing Release optimizations. -->
+    <DebugType>portable</DebugType>
+    <DebugSymbols>true</DebugSymbols>
+  </PropertyGroup>
+
   <!--
     The release story is "one build, one artifact, and the artifact names the commit it came from"
     (tools/verify-deploy.ps1, docs/acceptance/workflow.md). The SDK stamps `<version>+<SourceRevisionId>`

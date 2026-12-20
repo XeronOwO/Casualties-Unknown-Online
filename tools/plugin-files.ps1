@@ -11,6 +11,14 @@ function Get-CuoRequiredFile([string]$Directory, [string]$Name) {
     (Get-Item -LiteralPath $path).FullName
 }
 
+function Add-CuoAssembly([hashtable]$Files, [string]$Directory, [string]$Name, [switch]$Symbols) {
+    $Files.Add($Name, (Get-CuoRequiredFile $Directory $Name))
+    if ($Symbols) {
+        $pdb = [IO.Path]::ChangeExtension($Name, '.pdb')
+        $Files.Add($pdb, (Get-CuoRequiredFile $Directory $pdb))
+    }
+}
+
 function Get-CuoSandboxTarget([string]$GameDir, [switch]$Sandboxed) {
     $path = [IO.Path]::GetFullPath($GameDir)
     if (-not $Sandboxed) {
@@ -83,7 +91,7 @@ function Get-CuoPluginFiles {
                 'System.IO.Compression.dll', 'System.ComponentModel.Annotations.dll', 'Newtonsoft.Json.dll',
                 'Steamworks.NET.dll', 'steam_api64.dll'
             )) { continue }
-            $files.Add($name, (Get-CuoRequiredFile $PluginOut $name))
+            Add-CuoAssembly $files $PluginOut $name -Symbols:($deps.libraries.$key.type -eq 'project')
         }
     }
     foreach ($name in @('CasualtiesUnknownOnline.dll', 'CasualtiesUnknownOnline.Runtime.dll',
@@ -99,7 +107,7 @@ function Get-CuoPluginFiles {
     }
     if ($Acceptance) {
         $name = 'CasualtiesUnknownOnline.Acceptance.dll'
-        $files.Add($name, (Get-CuoRequiredFile (Get-CuoProjectOutput 'Acceptance' $Configuration) $name))
+        Add-CuoAssembly $files (Get-CuoProjectOutput 'Acceptance' $Configuration) $name -Symbols
     }
     return $files
 }
@@ -108,12 +116,37 @@ function Get-CuoBundledMods {
     Get-Content -LiteralPath (Join-Path $PSScriptRoot 'bundled-mods.json') -Raw | ConvertFrom-Json | ForEach-Object { $_ }
 }
 
-function Get-CuoModFiles($Mod, [string]$Configuration = 'Debug') {
-    $directory = Get-CuoProjectOutput $Mod.Project $Configuration
-    $files = @{}
-    foreach ($name in $Mod.Assemblies) {
-        $files.Add($name, (Get-CuoRequiredFile $directory $name))
+function Get-CuoSelectedMods([string]$Edition, [switch]$Release) {
+    Get-CuoBundledMods | Where-Object {
+        if ($_.Project -eq 'PinyinSearch') { $Edition -eq 'Pinyin' -and $_.Release }
+        elseif ($Release) { $_.Release }
+        else { $_.Deploy }
     }
+}
+
+# Only manage files explicitly owned by CUO, never arbitrary DLLs or PDBs.
+function Get-CuoManagedNames([hashtable]$PluginFiles) {
+    $PluginFiles.Keys
+    'CasualtiesUnknownOnline.Acceptance.dll'
+    'CasualtiesUnknownOnline.Acceptance.pdb'
+    foreach ($mod in Get-CuoBundledMods) {
+        foreach ($name in $mod.Assemblies) {
+            $name
+            [IO.Path]::ChangeExtension($name, '.pdb')
+        }
+    }
+}
+
+# Loose deployments and player ZIPs use the same flat plugin directory.
+function Get-CuoInstallFiles([string]$Configuration, [object[]]$Mods, [switch]$Acceptance) {
+    $files = Get-CuoPluginFiles -Configuration $Configuration -Acceptance:$Acceptance
+    foreach ($mod in $Mods) {
+        $directory = Get-CuoProjectOutput $mod.Project $Configuration
+        foreach ($name in $mod.Assemblies) {
+            Add-CuoAssembly $files $directory $name -Symbols
+        }
+    }
+    $files.Add('LICENSE.txt', (Get-CuoRequiredFile (Split-Path -Parent $PSScriptRoot) 'LICENSE'))
     return $files
 }
 

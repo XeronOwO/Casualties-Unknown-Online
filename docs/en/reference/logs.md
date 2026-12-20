@@ -35,8 +35,12 @@ each step is [How a world is saved](../internals/save-archive.md) and
 ```
 
 - The level codes are `TRC`, `DBG`, `INF`, `WRN`, `ERR` and `CRT`.
-- An exception is appended below the message, with its stack trace — the formatter used here does not
-  include the exception on the message line itself.
+- The original exception and stack trace follow the message. The game's Mono can use matching PDBs
+  to show file names and line numbers. Check the method and its caller at the revision in the startup
+  log. A line may point to a nearby statement or the end of a method. Release optimizations can omit frames.
+- Pass the exception itself, as in `logger.LogError(ex, "Loading failed")`, rather than just `ex.Message`.
+  If a frame ends in `:0`, check that the DLL and PDB are from the same build. Adding a PDB later
+  cannot restore line numbers to a message Unity already forwarded as text.
 - The third field is the logger's category, normally the class that logged the line, so a search for a
   class name narrows a file quickly.
 - Unity's own errors are forwarded into this log: `Error`, `Exception` and `Assert` arrive at error

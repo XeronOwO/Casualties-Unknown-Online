@@ -547,37 +547,23 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		}
 	});
 
-	private sealed record BundledMod(string Folder, bool Deploy, bool Release, string[] Assemblies);
-
 	/// <summary>Copy the active deployment into the box before BepInEx can discover a shadow assembly.</summary>
 	private void SyncPlugins((string Name, string Url, bool Boxed, string Root, string? Box) client)
 	{
 		const string core = "CasualtiesUnknownOnline";
-		var desktop = Path.GetFullPath(Path.Combine(_options.GameDir, "BepInEx", "plugins"));
-		var boxed = Path.GetFullPath(Path.Combine(client.Root, "BepInEx", "plugins"));
+		var desktop = Path.GetFullPath(Path.Combine(_options.GameDir, "BepInEx", "plugins", core));
+		var boxed = Path.GetFullPath(Path.Combine(client.Root, "BepInEx", "plugins", core));
 		if (string.Equals(desktop, boxed, StringComparison.OrdinalIgnoreCase))
 		{
 			return;
 		}
 
-		var manifest = Path.Combine(RepoPaths.RepositoryRoot(), "tools", "bundled-mods.json");
-		var mods = JsonSerializer.Deserialize<BundledMod[]>(File.ReadAllText(manifest)) ?? throw new InvalidDataException(manifest);
-		// The player ZIP carries all its extensions in the core directory. A developer
-		// deployment instead supplies sibling folders and a different set of mods.
-		var packaged = mods.Where(mod => mod.Release && mod.Deploy).SelectMany(mod => mod.Assemblies).ToArray();
-		var inCore = packaged.Count(name => File.Exists(Path.Combine(desktop, core, name)));
-		if (inCore > 0 && inCore != packaged.Length)
+		var files = Directory.GetFiles(desktop);
+		Directory.CreateDirectory(boxed);
+		foreach (var source in files)
 		{
-			throw new InvalidDataException("Incomplete release mod set in the CUO folder. Verify the installed ZIP before launch.");
-		}
-		var assemblies = mods.Where(mod => mod.Deploy && inCore == 0).SelectMany(mod => mod.Assemblies.Select(name => Path.Combine(mod.Folder, name))).ToArray();
-		var files = Directory.EnumerateFiles(Path.Combine(desktop, core), "*", SearchOption.AllDirectories)
-			.Select(file => Path.GetRelativePath(desktop, file)).Concat(assemblies).ToArray();
-		foreach (var relative in files)
-		{
-			var source = Path.Combine(desktop, relative);
+			var relative = Path.GetFileName(source);
 			var destination = Path.Combine(boxed, relative);
-			Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
 			File.Copy(source, destination, overwrite: true);
 			using var original = File.OpenRead(source);
 			using var copy = File.OpenRead(destination);
@@ -587,18 +573,7 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 			}
 		}
 
-		// A packaged copy in the core folder can win discovery over the separately deployed mod.
-		foreach (var relative in assemblies)
-		{
-			var shadow = Path.Combine(boxed, core, Path.GetFileName(relative));
-			if (File.Exists(shadow))
-			{
-				File.Move(shadow, $"{shadow}.{Guid.NewGuid():N}.disabled");
-				Log($"{client.Name} disabled duplicate {core}/{Path.GetFileName(relative)}");
-			}
-		}
-
-		Log($"{client.Name} verified {files.Length} plug-in files including {assemblies.Length} bundled mod assemblies against the desktop build");
+		Log($"{client.Name} verified {files.Length} files in {core} against the desktop build");
 	}
 
 	private void EnsureBoxSteam(string box)

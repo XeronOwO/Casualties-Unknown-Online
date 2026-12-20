@@ -4,6 +4,7 @@ using System.Reflection;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameAdapter.Content;
 using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using HarmonyLib;
 using UnityEngine;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -113,6 +114,7 @@ internal static class BodyPatches
 		{
 			internal bool WillRun;
 			internal bool IsLocalBody;
+			internal float Recovery;
 			internal string? AttackAnim;
 			internal List<(BuildingEntity, float)> Entities = [];
 			internal IDisposable? SoundScope;
@@ -127,17 +129,26 @@ internal static class BodyPatches
 			// run inside the native attack are the swing/exert sounds. A render
 			// clone never attacks — no scope, no capture (its Body.Update is
 			// already skipped, this is the belt-and-braces guard).
-			var isLocalBody = __instance.GetComponentInParent<RemoteBodyDriver>() == null
-				&& !CarriedBodyDriver.IsCarrying(__instance); // Unity objects — ==
+			var isLocalBody = PlayerCamera.main != null && PlayerCamera.main.body == __instance
+				&& !CarriedBodyDriver.IsCarrying(__instance);
+			var starts = __instance.conscious && __instance.attackCooldown <= 0f;
 			__state = new AttackState
 			{
-				WillRun = __instance.conscious && __instance.attackCooldown <= 0f && atk.doAttackAnim,
+				WillRun = starts && isLocalBody && atk.doAttackAnim,
+				Recovery = starts && isLocalBody && PatchBridge.Impl?.IsSessionActive == true
+					? MeleeRecovery.Multiplier(__instance.stamina, __instance.actualStaminaStrength, atk.physicalSwing, atk.staminaUse > 0f)
+					: 1f,
 				IsLocalBody = isLocalBody,
 				AttackAnim = atk.attackAnim != null ? atk.attackAnim.name : null, // Unity object — ==
 				SoundScope = isLocalBody
 					? CallContext.Enter(CallContext.Origin.CharacterAttack)
 					: null,
 			};
+
+			if (!starts)
+			{
+				return;
+			}
 
 			foreach (var entity in Object.FindObjectsOfType<BuildingEntity>())
 			{
@@ -148,6 +159,16 @@ internal static class BodyPatches
 		private static void Postfix(Body __instance, AttackState __state)
 		{
 			__state.SoundScope?.Dispose();
+			if (__state.Recovery > 1f && __instance.attackCooldown > 0f)
+			{
+				// Scale the completed native cooldown, including contact and stimulant modifiers.
+				__instance.attackCooldown *= __state.Recovery;
+				if (PlayerCamera.main.lastAttackCool > 0f)
+				{
+					PlayerCamera.main.lastAttackCool = __instance.attackCooldown;
+				}
+			}
+
 			if (__state.WillRun)
 			{
 				PatchBridge.Impl?.OnArmSwing();
@@ -483,8 +504,10 @@ internal static class BodyPatches
 	{
 		private static void Postfix(Body __instance)
 		{
-			Physics2D.IgnoreLayerCollision(
-				LayerMask.GetMask("Player"), LayerMask.GetMask("Player"), true);
+			if (PatchBridge.Impl?.IsSessionActive != true)
+			{
+				return;
+			}
 
 			var bodies = Object.FindObjectsOfType<Body>();
 			if (bodies.Length < 2)

@@ -104,6 +104,11 @@ internal static class CarriedBodyPlacement
 		// the native pass, which can ragdoll a rider whose legs are gone
 		// (Body.cs:2772) and re-enable limb physics (Body.cs:1723).
 		body.rb.simulated = false;
+		body.lastTimeStepVelocity = Vector2.zero;
+		if (ConsoleScript.instance != null && ConsoleScript.instance.noClip)
+		{
+			ConsoleScript.instance.noClipPos = body.transform.position;
+		}
 		foreach (var limb in body.limbs)
 		{
 			limb.rb.simulated = false;
@@ -121,9 +126,16 @@ internal static class CarriedBodyPlacement
 	/// </summary>
 	public static void RestoreLocalBody(Body body)
 	{
-		body.rb.simulated = true;
+		var console = ConsoleScript.instance;
+		var flying = console != null && console.noClip;
+		if (flying)
+		{
+			console!.noClipPos = body.transform.position;
+		}
+		body.lastTimeStepVelocity = Vector2.zero;
 		body.moveDir = Vector2.zero;
 		body.rb.velocity = Vector2.zero;
+		body.rb.simulated = !flying;
 		// The movement gate is handed back unconditionally: BodyUpdatePatch held
 		// it shut on every frame the rider was simulating, including frames
 		// before the rider lost consciousness. A start gate that still holds the
@@ -135,7 +147,9 @@ internal static class CarriedBodyPlacement
 		var ragdolled = !body.standing;
 		foreach (var limb in body.limbs)
 		{
-			limb.rb.simulated = ragdolled;
+			limb.rb.velocity = Vector2.zero;
+			limb.rb.angularVelocity = 0f;
+			limb.rb.simulated = ragdolled && !flying;
 		}
 
 		// The carried follow wrote Body.isRight while the body's native flip

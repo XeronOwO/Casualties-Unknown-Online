@@ -64,6 +64,10 @@ internal static class ConsoleScriptHealHollowPatch
 				// still hollow, or with an arm missing.
 				var camera = PlayerCamera.main;
 				var body = camera == null ? null : camera.body; // Unity objects — ==
+				if (body != null)
+				{
+					LimbBloodDisplay.Clear(body);
+				}
 				if (body != null && LimbRestore.Apply(body) is { } restoredLimb)
 				{
 					// ONE report for ONE action. The limb-state message carries EVERY limb of the owner and the

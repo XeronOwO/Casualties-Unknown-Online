@@ -96,6 +96,7 @@ internal sealed class LocalBodyReset(
 			// message would clear first (and then have nothing to reactivate).
 			LimbRestore.Apply(body);
 			_characterDataSync.ApplyHealState(body, health, limbs);
+			LimbBloodDisplay.Clear(body);
 
 			// Not on the wire, so the table's values are written here: the two additive happiness
 			// terms the destroyed components fed, and KrokMP's control-reversal clear.

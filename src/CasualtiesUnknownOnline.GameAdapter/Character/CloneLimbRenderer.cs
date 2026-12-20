@@ -181,12 +181,7 @@ internal sealed class CloneLimbRenderer(ILogger<CloneLimbRenderer> log)
 
 		// Drip particles above the game's own emission threshold
 		// (Limb.FurBloodUpdate, Limb.cs:463-471: rate 5 while furBlood > 0.95).
-		var bleed = limb.GetComponentInChildren<BleedParticle>(true);
-		if (bleed != null) // Unity object — ==
-		{
-			var emission = bleed.GetComponent<ParticleSystem>().emission;
-			emission.rateOverTime = LimbPresentation.BloodEmissionRate(limbData.FurBloodAmount);
-		}
+		LimbBloodDisplay.Project(limb, limbData.FurBloodAmount);
 	}
 
 	/// <summary>The game's MakeBoneSprite (Limb.cs:250-259), replicated with the public surface: a "brokenBone" sprite child above the limb, default material, RemoteCloneLimbRender-marked.</summary>

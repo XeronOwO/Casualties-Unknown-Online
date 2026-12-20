@@ -1,0 +1,52 @@
+// recipe: body-ownership
+// args: none
+// returns: ok, depth, cover, noclip, unchipped, bodies
+// Read the rendered rigs, not only the network records that were sent to them.
+((System.Func<string>)(() => {
+	var camera = PlayerCamera.main;
+	if (camera == null || camera.body == null || !WorldGeneration.world) { return "{\"ok\":false}"; }
+	var local = camera.body;
+	var rows = new System.Collections.Generic.List<string>();
+	var number = new System.Func<float, string>(value => value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
+	var yes = new System.Func<bool, string>(value => value ? "true" : "false");
+	const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+	var mat = typeof(Limb).GetField("mat", flags);
+	var air = typeof(Limb).GetField("bleedPart", flags);
+	var water = typeof(Limb).GetField("waterBleedPart", flags);
+	foreach (var body in UnityEngine.Object.FindObjectsOfType<Body>()) {
+		var root = body.transform.root;
+		if (body != local && !root.name.StartsWith("Character_", System.StringComparison.Ordinal)) { continue; }
+		var own = body.bodyAnimator && body.armsAnimator && body.bodyAnimator.transform.root == root && body.armsAnimator.transform.root == root;
+		var blood = 0f;
+		var bleed = 0f;
+		var overlay = 0f;
+		var particles = 0;
+		var rate = 0f;
+		foreach (var limb in body.limbs) {
+			if (limb == null) { continue; }
+			own = own && limb.body == body && limb.transform.root == root && (!limb.animLimb || limb.animLimb.root == root);
+			blood += limb.furBloodAmount;
+			bleed += limb.bleedAmount;
+			var material = mat.GetValue(limb) as UnityEngine.Material;
+			if (material && material.HasProperty("_BloodOverlay")) { overlay += material.GetFloat("_BloodOverlay"); }
+			foreach (var field in new[] { air, water }) {
+				var ps = field.GetValue(limb) as UnityEngine.ParticleSystem;
+				if (!ps) { continue; }
+				particles += ps.particleCount;
+				rate += ps.emission.rateOverTime.constant;
+			}
+		}
+		rows.Add("{\"local\":" + yes(body == local) + ",\"ownRig\":" + yes(own)
+			+ ",\"character\":" + body.charType + ",\"x\":" + number(body.transform.position.x)
+			+ ",\"y\":" + number(body.transform.position.y) + ",\"crouch\":" + number(body.crouchAmount)
+			+ ",\"alive\":" + yes(body.alive) + ",\"crouching\":" + yes(body.crouching)
+			+ ",\"bodyAnim\":" + number(body.bodyAnimator.GetFloat("CrouchAmount")) + ",\"armAnim\":" + number(body.armsAnimator.GetFloat("CrouchAmount"))
+			+ ",\"simulated\":" + yes(body.rb && body.rb.simulated) + ",\"brain\":" + number(body.brainHealth)
+			+ ",\"push\":" + number(body.liquidRagdollBar) + ",\"stamina\":" + number(body.stamina)
+			+ ",\"bleed\":" + number(bleed) + ",\"fur\":" + number(blood) + ",\"overlay\":" + number(overlay)
+			+ ",\"particles\":" + particles + ",\"rate\":" + number(rate) + "}");
+	}
+	return "{\"ok\":true,\"depth\":" + WorldGeneration.world.biomeDepth + ",\"cover\":" + yes(ScrollableText.textExists)
+		+ ",\"noclip\":" + yes(ConsoleScript.instance && ConsoleScript.instance.noClip)
+		+ ",\"unchipped\":" + yes(WorldGeneration.unchipped) + ",\"bodies\":[" + string.Join(",", rows.ToArray()) + "]}";
+}))()

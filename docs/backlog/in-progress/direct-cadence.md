@@ -14,4 +14,15 @@ Use an isolated pair and the same build for compatible rows. These are expected 
 
 ## Verification
 
-Pending investigation and paired verification.
+The frame-quantized drift was traced to `EntitySyncService.Update` scheduling
+the next deadline from the late frame (`now + interval`), so each late frame
+discarded the remainder of the previous period. A phase-locked schedule now
+advances from the prior deadline and skips missed periods without catch-up
+sends. The adaptive interval is still queried only when a send becomes due.
+
+Paired sandbox measurements and remaining limits are recorded in
+[`docs/evidence/direct-cadence-2026-12-20.md`](../../evidence/direct-cadence-2026-12-20.md).
+Routine and mixed movement/fluid captures repeatedly measured about 20 Hz.
+One earlier 14-second capture was lower and has not been reproduced. Real
+friend-network behavior and larger burst sizes remain unverified, so report 8
+is still in progress.

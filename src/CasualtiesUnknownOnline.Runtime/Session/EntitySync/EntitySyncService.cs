@@ -67,8 +67,8 @@ public sealed class EntitySyncService : ICuoService, IEntitySyncControl, ISessio
 	private uint _nextEntityCounter;
 	private bool _selfSyncActive; // guest: self sync state (host derives from the entity table)
 
-	private long _nextStateSendMs;
-	private long _nextReportSendMs;
+	private readonly PeriodicSendSchedule _stateSendSchedule = new();
+	private readonly PeriodicSendSchedule _reportSendSchedule = new();
 
 	public EntitySyncService(ISessionControl session, PacketSender sender, ITimeSource time,
 		AdaptiveStreamRateService adaptiveRates, ILogger<EntitySyncService> log,
@@ -439,19 +439,17 @@ public sealed class EntitySyncService : ICuoService, IEntitySyncControl, ISessio
 		}
 
 		var nowMs = _time.NowMs;
-		if (_session.Role == SessionRole.Host && EntitySyncActive && nowMs >= _nextStateSendMs)
+		if (_session.Role == SessionRole.Host && EntitySyncActive && _stateSendSchedule.IsDue(nowMs))
 		{
-			_nextStateSendMs = nowMs + _adaptiveRates.GetSendIntervalMs(
-				AdaptiveStreamId.PlayerStateBroadcast,
-				_entities.Keys);
+			_stateSendSchedule.ScheduleNext(nowMs,
+				_adaptiveRates.GetSendIntervalMs(AdaptiveStreamId.PlayerStateBroadcast, _entities.Keys));
 			_playerStream.BroadcastPlayerState();
 		}
 
-		if (_session.Role == SessionRole.Guest && EntitySyncActive && nowMs >= _nextReportSendMs)
+		if (_session.Role == SessionRole.Guest && EntitySyncActive && _reportSendSchedule.IsDue(nowMs))
 		{
-			_nextReportSendMs = nowMs + _adaptiveRates.GetSendIntervalMs(
-				AdaptiveStreamId.PlayerStateReport,
-				_session.HostSteamId);
+			_reportSendSchedule.ScheduleNext(nowMs,
+				_adaptiveRates.GetSendIntervalMs(AdaptiveStreamId.PlayerStateReport, _session.HostSteamId));
 			_playerStream.SendPlayerStateReport();
 		}
 	}

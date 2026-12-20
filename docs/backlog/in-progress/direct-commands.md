@@ -14,7 +14,15 @@ Use an isolated pair and the same build for compatible rows. These are expected 
 | 4a | machine + visual | Every player selector slot accepts a unique nickname in one completion as well as a full selector. Quote spaces and escape quotes and backslashes. Match names and IDs, distinguish duplicate names, refuse ambiguous input, and never expand a quoted name into a group. Require an explicit target for give: offer only players and selectors first, then items. Use `/give @s bandage` for self. |
 | 6 | visual + machine | Submit once with Enter. Close the overlay, release control and preserve history and feedback, including a refused command. |
 | 7 | visual + machine | Browse the full give catalogue beyond digits and A, navigate to the last match by keyboard and scroll, then execute. Limit the viewport, not the result set. |
-| 9 | machine + visual | Open by slash and backquote. Both must use one permission check and execution path. Include direct native input, unprivileged and granted members, host and offline controls. |
+| 9 | machine + visual | Slash opens CUO. Backquote opens the native console with a localized hint to use slash, not a replacement window. Preserve native editing, history, binds and repeat. Dispatch native commands through CUO with the same permission check and feedback as slash. Cover unprivileged and granted members, host and offline controls. |
+
+## Follow-up from December 20
+
+The current session patch intercepts opening as well as execution. Routing a
+command is not a reason to suppress the native window. Check the native
+entry, bindings and repeats separately, including quoted names and aliases.
+Track coordinate completion and the wider command set in
+[world commands](../todo/world-commands.md).
 
 ## Verification
 

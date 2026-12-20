@@ -35,6 +35,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Todo
 
+- [World commands](todo/world-commands.md) - **Medium** - Block coordinates, cursor completion, debug display and editing.
 - [Recipe availability](todo/crafting-availability-frames.md) - **Low** - Default-on green and red recipe frames.
 
 ### Review

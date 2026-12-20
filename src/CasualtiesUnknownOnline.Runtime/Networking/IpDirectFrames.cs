@@ -1,15 +1,11 @@
 using System;
 using System.IO;
 using System.Net.Sockets;
-using System.Security.Cryptography;
 
 namespace CasualtiesUnknownOnline.Runtime.Networking;
 
 /// <summary>
-/// The IP-direct wire's frame codec and peer-id helper: <c>[int32 big-endian length][payload]</c>, the
-/// uint64 hello the guest sends right after connecting, and a random guest peer id that never collides
-/// with the host's reserved id. Kept out of the transport so the connection and diagnostics concerns stay
-/// readable.
+/// Big-endian IP-direct frame lengths and fingerprint prefixes.
 /// </summary>
 internal static class IpDirectFrames
 {
@@ -23,14 +19,6 @@ internal static class IpDirectFrames
 
 	internal static int ReadInt32(byte[] buffer, int offset) =>
 		(buffer[offset] << 24) | (buffer[offset + 1] << 16) | (buffer[offset + 2] << 8) | buffer[offset + 3];
-
-	internal static void WriteUInt64(byte[] buffer, int offset, ulong value)
-	{
-		for (var i = 0; i < 8; i++)
-		{
-			buffer[offset + i] = (byte)(value >> (56 - (i * 8)));
-		}
-	}
 
 	internal static ulong ReadUInt64(byte[] buffer, int offset)
 	{
@@ -53,15 +41,23 @@ internal static class IpDirectFrames
 		// when the budget passes, so nothing here sleeps or polls DataAvailable (measured 2026-11-29: this
 		// method slept 10 ms a turn while the frame it wanted was already on the wire).
 		var previousTimeout = stream.ReadTimeout;
-		if (timeoutMs > 0)
-		{
-			stream.ReadTimeout = timeoutMs;
-		}
+		var started = Environment.TickCount;
 
 		try
 		{
 			while (read < count)
 			{
+				if (timeoutMs > 0)
+				{
+					var remaining = timeoutMs - unchecked(Environment.TickCount - started);
+					if (remaining <= 0)
+					{
+						return null;
+					}
+
+					stream.ReadTimeout = remaining;
+				}
+
 				var n = stream.Read(buffer, read, count - read);
 				if (n == 0)
 				{
@@ -85,23 +81,5 @@ internal static class IpDirectFrames
 		}
 
 		return buffer;
-	}
-
-	/// <summary>A random 64-bit guest id that is never zero and never the host's reserved id.</summary>
-	internal static ulong GenerateGuestPeerId()
-	{
-		var bytes = new byte[8];
-		using (var rng = RandomNumberGenerator.Create())
-		{
-			rng.GetBytes(bytes);
-		}
-
-		var id = BitConverter.ToUInt64(bytes, 0);
-		if (id == 0 || id == IpDirectTransport.HostPeerId)
-		{
-			id ^= 0x9E3779B97F4A7C15UL;
-		}
-
-		return id;
 	}
 }

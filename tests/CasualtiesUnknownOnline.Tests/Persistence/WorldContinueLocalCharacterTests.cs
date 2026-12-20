@@ -97,7 +97,7 @@ public class WorldContinueLocalCharacterTests
 	}
 
 	[Fact]
-	public void Continue_TransportsHandOverTheNameKeyWhoseNameMatches()
+	public void Continue_ExactNameWithoutProofIsNotAClaim()
 	{
 		// The player carries one identity across transport switches (2026-11-11): a world
 		// written over IP-direct stores a display-name key, and continuing it over Steam
@@ -109,8 +109,9 @@ public class WorldContinueLocalCharacterTests
 		using var restarted = fixture.Restart("continue-local-character-ipdirect-restart", displayName: "Host Name");
 		Assert.True(restarted.Service.TryContinue(out var outcome), outcome.Summary);
 
-		Assert.NotNull(outcome.LocalCharacter);
-		Assert.NotNull(restarted.Characters.GetHostCharacterData());
+		Assert.Null(outcome.LocalCharacter);
+		Assert.Null(restarted.Characters.GetHostCharacterData());
+		Assert.Single(restarted.Service.PendingCharacters);
 	}
 
 	[Fact]
@@ -123,7 +124,8 @@ public class WorldContinueLocalCharacterTests
 		using var fixture = WorldSaveFixture.Create("continue-local-character-ipname", ipDirect: true, displayName: "Host");
 		CutAtLayerEnd(fixture, hostInstanceId: 100, guestInstanceId: null);
 
-		using var restarted = fixture.Restart("continue-local-character-ipname-restart", displayName: "Steam Persona", ipDirectDisplayName: "Host");
+		using var restarted = fixture.Restart("continue-local-character-ipname-restart", displayName: "Steam Persona");
+		restarted.Identity.Owners[restarted.Session.LocalSteamId] = fixture.Identity.CharacterOwners(fixture.Session.LocalSteamId);
 		Assert.True(restarted.Service.TryContinue(out var outcome), outcome.Summary);
 
 		var local = Assert.IsType<CharacterDataMsg>(outcome.LocalCharacter);

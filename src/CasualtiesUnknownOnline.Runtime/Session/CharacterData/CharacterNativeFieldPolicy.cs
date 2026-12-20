@@ -150,7 +150,7 @@ internal static class CharacterNativeFieldPolicy
 	/// The damage lines one restored character contributes to the restore report:
 	/// EMPTY only when the snapshot is fully usable, and otherwise every field the
 	/// plan refuses, by name. The key is the archive's own <c>steam-&lt;id&gt;</c> /
-	/// <c>name-&lt;name&gt;</c> form — it is what the file is named after, so the
+	/// <c>key-&lt;fingerprint&gt;</c> form — it is what the file is named after, so the
 	/// report names a file a reader can open.
 	///
 	/// It is derived from <see cref="Plan"/> so the report and the write agree by

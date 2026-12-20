@@ -14,7 +14,6 @@ internal sealed class LocalLobby : ISteamService, INetworkTransport, ITransportI
 	public ulong GetLobbyOwner() => LocalSteamId;
 	public ulong[] GetLobbyMembers() => [LocalSteamId];
 	public string GetPersonaName(ulong steamId) => LocalDisplayName;
-	public string LocalClientIdentity => "offline";
 	public PlayerColorValue? LocalPlayerColor { get; private set; }
 	public void SetLocalPlayerColor(PlayerColorValue? color) => LocalPlayerColor = color;
 	public void LeaveLobby() => LobbyLeft?.Invoke(1);
@@ -28,5 +27,6 @@ internal sealed class LocalLobby : ISteamService, INetworkTransport, ITransportI
 	public bool IsIpDirect => true;
 	public ulong LocalPeerId => LocalSteamId;
 	public string LocalDisplayName => "Offline";
-	public string LocalIpDirectDisplayName => LocalDisplayName;
+	public string? VerifiedDirectFingerprint(ulong peerId) => null;
+	public string[] CharacterOwners(ulong peerId) => [];
 }

@@ -1,7 +1,9 @@
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.Players;
+using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
+using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Persistence;
@@ -43,7 +45,14 @@ public class WorldContinueUnclaimedCharacterTests
 		Assert.True(steam.Repository.Repository.SetLastOpenedWorld(steam.WorldId));
 
 		using var ip = WorldSaveFixture.Create("owner-ip", ipDirect: true, hostId: 1, repository: steam.Repository);
-		ip.Session.AddMember(2, "Guest");
+		var links = new CharacterAccountLinks(NullLogger.Instance);
+		var hostKey = IpDirectIdentity.Open(null);
+		var guestKey = IpDirectIdentity.Open(null);
+		Assert.True(links.Link(hostKey.Fingerprint, HostId));
+		Assert.True(links.Verify(CharacterAccountLinks.Proof(guestKey, 42, HostId, GuestId), 42, HostId, GuestId));
+		ip.Identity.Owners[1] = links.ForDirect(hostKey.Fingerprint);
+		ip.Identity.Owners[2] = links.ForDirect(guestKey.Fingerprint);
+		ip.Session.AddMember(2, "Renamed guest");
 		Assert.True(ip.Service.TryContinue(out var first), first.Summary);
 		AssertOwners(ip, 1, 2);
 		Assert.True(ip.Kernel.TryUpdatePlayerStatus(1, new PlayerState(3, true, true), out _, out _));
@@ -68,6 +77,23 @@ public class WorldContinueUnclaimedCharacterTests
 		var players = fixture.Kernel.QueryPlayers()!.Players;
 		Assert.Contains(players, p => p.SteamId == host && p.CarrierOfSteamId == guest);
 		Assert.Contains(players, p => p.SteamId == guest && p.CarriedBySteamId == host);
+	}
+
+	[Fact]
+	public void ConflictingClaimsWithholdTheInventoryEvenWhenTheOldRouteIsPresent()
+	{
+		using var saved = WorldSaveFixture.Create("conflicting-inventory");
+		saved.Session.AddMember(GuestId, "Friend");
+		CutAtLayerEndWithCarriedRows(saved);
+		using var next = saved.Restart("conflicting-inventory-restart");
+		next.Session.AddMember(GuestId, "Friend");
+		next.Session.AddMember(3003, "Twin");
+		next.Identity.Owners[3003] = saved.Identity.CharacterOwners(GuestId);
+		Assert.True(next.Service.TryContinue(out var result), result.Summary);
+		Assert.Null(next.Characters.GetSavedCharacter(GuestId));
+		Assert.Null(next.Characters.GetSavedCharacter(3003));
+		Assert.False(next.Kernel.QueryItems().ContainsKey(GuestItemId));
+		Assert.True(next.Kernel.QueryItems().ContainsKey(HostItemId));
 	}
 
 	[Fact]

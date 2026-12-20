@@ -1847,10 +1847,7 @@ internal static class CaseRegistry
 			// and lands the product in the crafter's bag, and the host's view of that player renders it. The
 			// panel row only opens the panel; this is the row that reads the outcome.
 			new CraftingOutcomeCase(),
-			// The two-member save/continue read 1 character in the cut on 2026-11-19. The root cause was
-			// the name-only IP-direct key: two clients presenting the same display name shared a key and
-			// `WorldCharacterBinder.Collect` refused both rows. Each client now carries a ClientIdentity
-			// (decision 272), and this row is the reading that proves the shared name keeps two characters.
+			// Peers sharing a display name keep separate characters through their signing keys.
 			new TwoMemberContinueCase(),
 			new TwoMemberPrivateChatCase(),
 			// The real drag: a bandage picked up by the game's own drag gesture and released onto the wound

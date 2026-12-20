@@ -187,7 +187,7 @@ public class WorldSaveCaptureTests
 	}
 
 	[Fact]
-	public void MenuReturnCut_InIpDirectMode_WritesTheNameKey()
+	public void MenuReturnCut_InIpDirectMode_WritesTheVerifiedKey()
 	{
 		using var fixture = WorldSaveFixture.Create("save-capture-ip", ipDirect: true, displayName: "Host Name");
 		Assert.True(fixture.Service.TryBeginRun(isTutorial: false));
@@ -196,7 +196,7 @@ public class WorldSaveCaptureTests
 		MenuReturnCut(fixture, Character(100, "bag"));
 
 		var characters = Path.Combine(fixture.Repository.Workspace.LiveDirectory(fixture.WorldId), SaveArchiveFormat.CharactersFolderName);
-		Assert.Equal("name-host-name.json", Path.GetFileName(Assert.Single(Directory.GetFiles(characters))));
+		Assert.Equal($"key-{fixture.Session.LocalSteamId:x64}.json", Path.GetFileName(Assert.Single(Directory.GetFiles(characters))));
 	}
 
 	[Fact]

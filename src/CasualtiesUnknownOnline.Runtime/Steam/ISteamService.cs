@@ -41,12 +41,6 @@ public interface ISteamService
 	/// when Steam returns an empty name).</summary>
 	string GetPersonaName(ulong steamId);
 
-	/// <summary>
-	/// The local installation's configured client identity. The router exposes it
-	/// on both Steam and IP direct for character recovery.
-	/// </summary>
-	string LocalClientIdentity { get; }
-
 	/// <summary>The local player's manually selected marker color, or null when
 	/// the player uses the deterministic SteamId palette assignment. This is
 	/// part of the local identity surface: the handshake and roster messages

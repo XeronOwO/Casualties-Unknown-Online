@@ -123,10 +123,12 @@ box.
   them with (condition can be set to any value and is raised on at least one path, and a use action may add
   liquid). The cheat SWITCH (`AllowMemberCheatVerbs`) decides whether the family is open to members at all,
   and the cheat ROSTER beside it decides only who MAY ask — neither is an anti-cheat boundary, and neither
-  checks a number. The accepted limitation is stated on
-  the judgment side too: a client that lies about its own reach or its own body can reach the host ungated,
-  and closing that is a later hardening pass. The roster carries one more recorded limit: an IP-direct
-  session has no account identity to key a grant on, so it grants nobody and announces an empty list.
+  checks a number. The host cannot independently verify the player's reach or body state.
+- **Player identity.** Direct connections use a fresh challenge and an Ed25519 signature
+  from each peer. A recorded handshake cannot establish a new session. This proves control
+  of a key, not a real-world identity or the honesty of the game client. Keep the private
+  key private. Both connection methods require the host to enable member cheats and grant
+  the player access in that session. [Character links](save-archive.md) never grant access.
 - **Save contents.** There is no anti-cheat on what a world archive holds.
 - **A mod that misbehaves inside the surface it was granted.** Once a mod has `SendNetworkMessage`, the
   channel checks size and rate, not meaning — the value's shape is validated, and its MEANING stays the mod's own.

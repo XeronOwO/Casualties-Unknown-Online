@@ -11,7 +11,7 @@ namespace CasualtiesUnknownOnline.Runtime.Persistence;
 public sealed class SaveManifest
 {
 	/// <summary>The schema version this build reads and writes. A newer file is skipped, never guessed (§6.1).</summary>
-	public const int CurrentSchemaVersion = 1;
+	public const int CurrentSchemaVersion = 2;
 
 	/// <summary>Constant <c>format</c> marker: a foreign JSON file must never be mistaken for an archive.</summary>
 	public const string FormatMarker = "cuo-world-archive";

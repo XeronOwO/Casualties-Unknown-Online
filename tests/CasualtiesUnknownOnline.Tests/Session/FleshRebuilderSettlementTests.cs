@@ -285,28 +285,23 @@ public sealed class FleshRebuilderSettlementTests
 	}
 
 	[Fact]
-	public void ReconnectingPatientKeepsPendingProtectionAcrossIpIdentityAdoption()
+	public void ReconnectingPatientKeepsPendingProtectionWithStableDirectIdentity()
 	{
 		using var world = ItemSimWorld.Create();
 		var fixture = Arrange(world, guestPays: false);
 		var session = (ISessionControl)world.Host.Session;
 		((FakeTransportIdentity)world.Host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = true;
-		var before = session.GetOrCreateMember(fixture.Patient);
-		before.ClientIdentity = "11111111111111111111111111111111";
 		var offer = fixture.Settlement.Capture(fixture.Operator, fixture.Patient, Tool, 0);
 		Assert.NotNull(offer);
 		Assert.True(fixture.Settlement.TryCommit(offer, FleshRebuilderEffect.RestoreFace));
 		var store = world.Host.Services.GetRequiredService<CharacterDataStore>();
 		Assert.True(store.RebuilderReports.IsPending(fixture.Patient, offer.Generation, offer.PatientDeaths));
 		world.Host.Session.RemoveMember(fixture.Patient, "test reconnect");
-		const ulong rejoined = 4001;
+		var rejoined = fixture.Patient;
 		var member = session.GetOrCreateMember(rejoined);
-		member.ClientIdentity = before.ClientIdentity;
 		member.Handshaken = true;
 		store.SendSavedCharacter(rejoined);
 
-		Assert.Null(store.GetSavedCharacter(fixture.Patient));
-		Assert.False(store.RebuilderReports.IsPending(fixture.Patient, offer.Generation, offer.PatientDeaths));
 		var handback = Assert.IsType<CharacterDataMsg>(store.GetSavedCharacter(rejoined));
 		Assert.True(store.RebuilderReports.IsPending(rejoined, offer.Generation, offer.PatientDeaths));
 		Assert.False(handback.Health!.Disfigured);

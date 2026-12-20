@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Steam;
 using Microsoft.Extensions.Logging;
@@ -14,13 +15,15 @@ namespace CasualtiesUnknownOnline.Runtime.Networking;
 /// the normal Steam lobby paths); IP-direct and Steam sessions are deliberately
 /// not interconnected.
 /// </summary>
-public sealed class CuoNetworkRouter : INetworkTransport, ISteamService, ITransportIdentity, IPeerDisconnectSource, IDisposable
+public sealed class CuoNetworkRouter : INetworkTransport, ISteamService, ITransportIdentity, ISteamCharacterLink, IPeerDisconnectSource, IDisposable
 {
 	private readonly SteamService _steamService;
 	private readonly SteamTransport _steamTransport;
 	private readonly IpDirectSteamService _ipDirectSteam;
 	private readonly IpDirectTransport _ipDirectTransport;
 	private readonly ILogger<CuoNetworkRouter> _log;
+	private readonly CharacterAccountLinks _accounts;
+	private bool _keyUnavailable;
 	private bool _ipDirectActive;
 
 	public CuoNetworkRouter(
@@ -35,7 +38,62 @@ public sealed class CuoNetworkRouter : INetworkTransport, ISteamService, ITransp
 		_ipDirectSteam = ipDirectSteam;
 		_ipDirectTransport = ipDirectTransport;
 		_log = log;
+		_accounts = new CharacterAccountLinks(log);
 		WireEvents();
+	}
+
+	public void ConfigureIdentities(string configRoot)
+	{
+		_ipDirectTransport.UseIdentityFile(Path.Combine(configRoot, "CasualtiesUnknownOnline.direct.key"));
+		_accounts.Load(Path.Combine(configRoot, "CasualtiesUnknownOnline.character-links.json"));
+	}
+
+	private IpDirectIdentity? SigningIdentity()
+	{
+		if (_keyUnavailable)
+		{
+			return null;
+		}
+
+		try
+		{
+			return _ipDirectTransport.Identity;
+		}
+		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+		{
+			_keyUnavailable = true;
+			_log.LogWarning(ex, "Cannot open the direct identity. Steam characters remain available by account.");
+			return null;
+		}
+	}
+
+	byte[]? ISteamCharacterLink.CreateProof() =>
+		!_ipDirectActive && _steamService.CurrentLobbyId != 0 && SigningIdentity() is { } identity
+			? CharacterAccountLinks.Proof(identity, _steamService.CurrentLobbyId, GetLobbyOwner(), LocalSteamId) : null;
+
+	void ISteamCharacterLink.Confirm(ulong sender, byte[]? proof)
+	{
+		if (!_ipDirectActive && GetLobbyOwner() == LocalSteamId
+			&& !_accounts.Verify(proof, _steamService.CurrentLobbyId, LocalSteamId, sender))
+		{
+			_log.LogWarning("No verified direct identity link for Steam player {Peer}. Recovery uses the Steam account only.", sender);
+		}
+	}
+
+	string[] ITransportIdentity.CharacterOwners(ulong peerId)
+	{
+		if (_ipDirectActive || SoloWithoutAccount)
+		{
+			var key = peerId == LocalSteamId ? SigningIdentity()?.Fingerprint : _ipDirectTransport.VerifiedFingerprint(peerId);
+			return key is null ? [] : _accounts.ForDirect(key);
+		}
+
+		if (peerId == LocalSteamId && SigningIdentity() is { } identity)
+		{
+			_accounts.Link(identity.Fingerprint, peerId);
+		}
+
+		return _accounts.ForSteam(peerId);
 	}
 
 	/// <summary>
@@ -55,17 +113,14 @@ public sealed class CuoNetworkRouter : INetworkTransport, ISteamService, ITransp
 	/// <inheritdoc />
 	bool ITransportIdentity.IsIpDirect => _ipDirectActive || SoloWithoutAccount;
 
+	string? ITransportIdentity.VerifiedDirectFingerprint(ulong peerId) =>
+		IsIpDirectActive ? _ipDirectTransport.VerifiedFingerprint(peerId) : null;
+
 	/// <inheritdoc />
 	ulong ITransportIdentity.LocalPeerId => LocalSteamId;
 
 	/// <inheritdoc />
 	string ITransportIdentity.LocalDisplayName => GetPersonaName(LocalSteamId);
-
-	/// <inheritdoc />
-	string ITransportIdentity.LocalIpDirectDisplayName => _ipDirectSteam.LocalDisplayName;
-
-	/// <inheritdoc />
-	string ITransportIdentity.LocalClientIdentity => LocalClientIdentity;
 
 	/// <summary>The IP-direct identity adapter (lobby events + local display name).</summary>
 	public IpDirectSteamService IpDirectSteam => _ipDirectSteam;
@@ -103,9 +158,6 @@ public sealed class CuoNetworkRouter : INetworkTransport, ISteamService, ITransp
 	public string GetPersonaName(ulong steamId) =>
 		SoloWithoutAccount && steamId == IpDirectTransport.HostPeerId ? _ipDirectSteam.LocalDisplayName :
 		_ipDirectActive ? _ipDirectSteam.GetPersonaName(steamId) : _steamService.GetPersonaName(steamId);
-
-	// Both transports use this installation's configured client identity.
-	public string LocalClientIdentity => _ipDirectSteam.LocalClientIdentity;
 
 	public PlayerColorValue? LocalPlayerColor =>
 		_ipDirectActive ? _ipDirectSteam.LocalPlayerColor : _steamService.LocalPlayerColor;

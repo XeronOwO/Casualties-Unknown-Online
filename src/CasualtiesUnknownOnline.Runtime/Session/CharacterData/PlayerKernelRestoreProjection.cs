@@ -23,13 +23,12 @@ public sealed class PlayerKernelRestoreProjection(
 	private readonly ItemKernelAuthority _kernelAuthority = kernelAuthority;
 	private readonly ILogger<PlayerKernelRestoreProjection> _log = log;
 
-	public void Apply(ulong steamId, CharacterDataMsg data, ulong? adoptedFrom = null)
+	public void Apply(ulong steamId, CharacterDataMsg data)
 	{
 		// A pre-handover body may already have reported its provisional status. A later
 		// checkpoint can instead have only the replacement row.
 		var players = _kernelAuthority.QueryPlayers()?.Players;
-		var player = adoptedFrom is { } previous ? players?.FirstOrDefault(p => p.SteamId == previous) : null;
-		player ??= players?.FirstOrDefault(p => p.SteamId == steamId);
+		var player = players?.FirstOrDefault(p => p.SteamId == steamId);
 		if (player is null)
 		{
 			_log.LogDebug("[PlayerKernelRestore] no kernel player facts for {Player}; snapshot remains the fallback.", steamId);

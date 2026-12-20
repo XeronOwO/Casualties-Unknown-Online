@@ -145,7 +145,7 @@ public class ContainerChildTransferTests
 			Assert.True(Kernel(host).TryTransfer(GuestId, Target, new ActorId(HostId), bag, out _, out _));
 		}
 
-		host.Services.GetRequiredService<CharacterReconnectRestore>().Prepare(GuestId, stale, null);
+		host.Services.GetRequiredService<CharacterReconnectRestore>().Prepare(GuestId, stale);
 		if (scenario == "owner-changed")
 		{
 			Assert.Equal(other.InstanceId, Assert.Single(stale.Items).InstanceId);

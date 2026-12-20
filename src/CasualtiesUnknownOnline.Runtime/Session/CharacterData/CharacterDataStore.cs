@@ -5,7 +5,6 @@ using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
-using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -64,8 +63,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		ItemArbitration arbitration,
 		IKernelItemUseFacts itemFacts,
 		MemberSnapshotFreshness freshness,
-		ITimeSource time,
-		ITransportIdentity transport)
+		ITimeSource time)
 	{
 		_session = session;
 		_sender = sender;
@@ -76,11 +74,9 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		_freshness = freshness;
 		_time = time;
 		_kernelAuthority = kernelAuthority;
-		_archive = new CharacterSnapshotArchive(session, sender, restore, transport, log, RebuilderReports);
+		_archive = new CharacterSnapshotArchive(session, sender, restore, log);
 
-		// A restore replaces the kernel with the cut's rows — including the player row under the id the
-		// cut knew. The member keeps its current one, so the adopted row has to be put back after every
-		// restore or its carried items end up owned by a player the peers never hear about.
+		// Keep the session archive aligned with the restored checkpoint and subsequent commits.
 		kernelAuthority.CheckpointRestored += OnKernelCheckpointRestored;
 		kernelAuthority.BatchCommitted += OnBatchCommitted;
 		_eventMerges = new CharacterEventMerges(_archive.FindOrClaim, playerLimbKernel, log, RebuilderReports,
@@ -273,7 +269,7 @@ public sealed class CharacterDataStore : ICharacterDataControl, IDisposable, ISe
 		}
 	}
 
-	private void OnKernelCheckpointRestored(GameCheckpoint checkpoint) => _archive.ReestablishAdoptions();
+	private void OnKernelCheckpointRestored(GameCheckpoint checkpoint) => _archive.RestorePresentPlayers();
 
 	// Apply host-owned vitals now and wait for the next owner report to refresh bags and native healing.
 	private void OnBatchCommitted(CommittedBatch batch)

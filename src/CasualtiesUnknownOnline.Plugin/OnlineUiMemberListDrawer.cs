@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Configuration;
@@ -74,7 +75,11 @@ internal static class OnlineUiMemberListDrawer
 	{
 		var tags = row.IsLocal ? ctx.T("member.you") : row.IsHost ? ctx.T("member.host") : "";
 		var colorHex = ColorUtility.ToHtmlStringRGBA(new Color(row.Color.R, row.Color.G, row.Color.B, row.Color.A));
-		return $"<color=#{colorHex}>{row.Name}{tags}</color>";
+		var duplicate = (!row.IsLocal && string.Equals(row.Name.Trim(), ctx.Session.LocalDisplayName.Trim(), StringComparison.OrdinalIgnoreCase))
+			|| ctx.Session.Members.Any(member => member.SteamId != row.SteamId
+				&& string.Equals(member.DisplayName.Trim(), row.Name.Trim(), StringComparison.OrdinalIgnoreCase));
+		var id = duplicate ? $" ({row.SteamId})" : "";
+		return $"<color=#{colorHex}>{row.Name}{id}{tags}</color>";
 	}
 
 	/// <summary>The card's status line: handshake, world state, RTT, vitals, inventory and the flags.</summary>

@@ -58,12 +58,10 @@ N compressed archive backups — the Minecraft world layout, plus backups.
 - `worldId` is immutable and is the directory key: `w-<yyyyMMdd>-<4 hex>`, generated once at
   world creation. `displayName` is player-facing and freely renameable; renames never move or
   rename a directory.
-- `<playerKey>` is the player's **transport-scoped identity**, not a raw account id:
-  - Steam transport: `steam-<steamId64>`.
-  - IP-direct transport: `name-<sanitized display name>`, with an identity digest suffix when
-    needed to distinguish clients sharing a name.
-  The two modes are distinct key spaces; a world written over Steam is never silently claimed by
-  an IP-direct name collision, because the prefix differs.
+- `<playerKey>` is an owner key, not a display name or a connection number. It is
+  `steam-<steamId64>` for a Steam account or `key-<fingerprint>` for a direct key.
+  The fingerprint is the full lowercase SHA-256 digest of the public key.
+  A host can resolve a verified link between these keys (decision 272).
 - `world.lease` names the PROCESS writing the world (`<machine>:<pid>`) and the instant of its last
   write. It is not part of a backup and never travels; it is what keeps two CUO instances pointed at
   one folder from interleaving §5's transaction (§5, concurrent-host case).
@@ -210,10 +208,9 @@ object is unavailable, `NativeWorldFactCapture` reports a failed read and the sa
 empty list is valid only when the adapter actually read the world.
 
 `characters/<playerKey>.json` holds one player character per file (an entry array of one), in the
-native `SaveInfo` shape plus CUO extensions. The optional `clientIdentityDigest` contains a
-SHA-256 digest of the client identity from the handshake. A cross-transport claim can match its
-unique client using that digest. Older files retain the unique-name fallback through
-`playerDisplayName` or their IP-direct key. These files are the only persistent copy of each
+native `SaveInfo` shape plus CUO extensions. The display name is for presentation only.
+Ownership comes from the player key and any account link verified by the host, never from
+the filename of a legacy character or a name match. These files are the only persistent copy of each
 character (decision 178). Live reports and successful archive claims populate `CharacterDataStore`.
 A cut writes one file per present member with a character. Unclaimed files stay in the archive for
 later arrivals. An arriving player with no match receives a new character and starting supplies
@@ -495,10 +492,10 @@ Decision 163: restore minimizes loss, and salvage is **per entry, not per domain
   applies the same dedup and exactly-once rules as the live restore path.
 - **A stored character goes to exactly one present claimant, or to nobody.** The claim is three-valued
   (decision 177): a key no present peer claims is decision 162's absent player (a new character, the
-  file kept for a later claim, NOT damage), while a key TWO present peers claim — an IP-direct session
-  allows duplicate names — is refused for both of them and is named in the restore's
-  `WorldContinueOutcome` account. A cross-transport claim uses the recorded client identity
-  first. The display-name fallback applies to older records with no identity digest.
+  file kept for a later claim, NOT damage). A key claimed by multiple peers, or several matching
+  characters for one peer, is refused. The restore account records the ambiguity. A linked
+  Steam account can match a direct key that the same host previously verified. Display names
+  are not consulted, even if unique.
   The same rule governs the WRITE side: a key that two present players who BOTH carry a snapshot map to
   is carried by no file at all and the cut report names the players who share it, because a file under a
   shared key could later be claimed by the wrong player (a cut that wrote one anyway was refused
@@ -680,9 +677,8 @@ for `GetBlock` and no Unity scene for `Object.FindObjectsOfType`.
   salvage still decides the entries; what the fingerprint adds is the drift that salvage cannot see, a
   content set that changed while every stored content id still resolves. Either side reading the empty
   string ("unknown") is not compared.
-- `schemaVersion` newer than the reader: the per-file/domain payload is skipped (unreadable file)
-  rather than guessed; `schemaVersion` older than the reader needs an explicit reader-side
-  mapping, never a silent assumption.
+- The archive manifest must have `schemaVersion: 2`. Reject both older and newer manifests
+  before applying the archive. There is no migration from name-based player keys.
 - Unknown JSON properties are preserved on rewrite when the writer has them, otherwise rejected
   explicitly — never silently dropped.
 

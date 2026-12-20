@@ -94,7 +94,6 @@ internal sealed class WorldRestoreApplier(
 		string WorldId,
 		string DisplayName,
 		IReadOnlyList<SavedCharacter> PendingCharacters,
-		ArchivedIpCharacterKeys? ArchivedIpKeys,
 		IReadOnlyList<string> Damage, Failure Cause = Failure.None)
 	{
 		internal bool Started => Outcome.Started;
@@ -156,11 +155,9 @@ internal sealed class WorldRestoreApplier(
 	/// </summary>
 	internal SavedCharacter? ClaimPendingFor(
 		IReadOnlyList<SavedCharacter> unclaimed,
-		ulong peerId,
-		ICollection<ulong> peersWithCharacter,
-		ArchivedIpCharacterKeys? archive)
+		ulong peerId)
 	{
-		var character = binder.ClaimAfterTheCut(unclaimed, peerId, peersWithCharacter, archive);
+		var character = binder.ClaimAfterTheCut(unclaimed, peerId);
 		return character is not null && WorldCharacterClaimPlan.RestorePendingBody(kernel, _layerActor(), character, peerId)
 			? character : null;
 	}
@@ -280,8 +277,7 @@ internal sealed class WorldRestoreApplier(
 		// is identity, not kernel state, so it is resolved BEFORE the kernel write and the
 		// checkpoint simply does not name those rows. The id seed below still reads the FULL
 		// checkpoint: a later claim must find those ids free.
-		var archiveIpKeys = new ArchivedIpCharacterKeys(decode.UsableCharacters);
-		var characterPlan = binder.Plan(decode.UsableCharacters, archiveIpKeys);
+		var characterPlan = binder.Plan(decode.UsableCharacters);
 		var prepared = characterPlan.BindInventory(checkpoint, log, out var pending);
 		var kind = content.Manifest.Kind;
 		if (enemyRoster is not null)
@@ -451,8 +447,7 @@ internal sealed class WorldRestoreApplier(
 			new WorldContinueOutcome(true, worldId, summary, salvage, bound.LocalCharacter),
 			worldId,
 			content.Manifest.DisplayName,
-			characterPlan.Space == PlayerKeySpace.Unknown ? [] : pending,
-			archiveIpKeys,
+			pending,
 			details);
 	}
 
@@ -553,7 +548,6 @@ internal sealed class WorldRestoreApplier(
 			string.Empty,
 			string.Empty,
 			[],
-			null,
 			loaded.Report.DescribeLines(), cause);
 	}
 }

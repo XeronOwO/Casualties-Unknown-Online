@@ -6,6 +6,7 @@ using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime;
 using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.Permissions;
 using CasualtiesUnknownOnline.Runtime.Steam;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
@@ -68,6 +69,14 @@ public class IpDirectSessionIntegrationTests : IDisposable
 		Assert.True(handshaken, "IP-direct handshake must complete end-to-end over TCP");
 		Assert.Equal(SessionRole.Host, _hostSession.Role);
 		Assert.Equal(SessionRole.Guest, _guestSession.Role);
+
+		var guest = _guestRouter.LocalSteamId;
+		var roster = _hostServices.GetRequiredService<CheatPermissions>();
+		Assert.False(roster.IsGranted(guest));
+		Assert.True(roster.Grant(guest, out var reason), reason);
+		Assert.True(roster.IsGranted(guest));
+		Assert.True(roster.Revoke(guest, out reason), reason);
+		Assert.False(roster.IsGranted(guest));
 	}
 
 	[Fact]

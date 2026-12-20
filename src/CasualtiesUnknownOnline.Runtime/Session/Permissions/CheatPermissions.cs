@@ -8,41 +8,10 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.Runtime.Session.Permissions;
 
 /// <summary>
-/// The HOST's cheat-permission roster: the members this host has granted the cheat
-/// verbs to (<c>/data</c>'s write verbs, <c>/give</c>, <c>/summon</c> and the
-/// <c>/heal</c> reset). It is the
-/// WHO half of the host's two cheat rulings: the family must also be OPEN, which is
-/// <see cref="Configuration.HostRulesOptions.AllowMemberCheatVerbs"/> — a grant alone
-/// admits nothing, and a closed switch refuses even a granted member (the user's
-/// 2026-10-18 ruling). Editing it is <c>/op</c> and <c>/deop</c>, and its whole content
-/// is announced to every member through <see cref="CheatPermissionAnnouncer"/> so a
-/// member's own console can refuse a cheat verb by name before anything happens.
-///
-/// <para>
-/// The list is the host's ruling on ORDINARY clients, never an anti-cheat boundary:
-/// a modified client can type its own console, so every request that does arrive is
-/// still judged here (the kernel's admission seam for the item-data write, the
-/// give-verb's own host half) — this roster answers WHO MAY ASK, and the host's one
-/// family switch answers whether the family is open to members at all.
-/// </para>
-///
-/// <para>
-/// TWO standings it deliberately does not hold. The host's own permission is the
-/// online switch (<see cref="ISessionControl.SessionActive"/>), never an entry here:
-/// the host cannot op itself, and no member's departure revokes the host's own
-/// standing. And an IP-DIRECT session has no roster at all: that transport knows a
-/// peer by the logical id its own connection registered, not by an account, so a
-/// grant keyed on it would follow a connection rather than a person — the truthful
-/// answer is to refuse the grant, which <see cref="Grant"/> and <see cref="Revoke"/>
-/// do by name rather than by leaving the list silently unusable.
-/// </para>
-///
-/// <para>
-/// The state belongs to the SESSION: it is dropped when the session ends
-/// (<see cref="ResetSessionState"/>), so a process that was a member and later hosts,
-/// or that rejoins a different host, never carries a stranger's grants into its own
-/// session.
-/// </para>
+/// The host's per-session cheat roster. A grant and the host's member-cheat
+/// switch are both required. The host's own permission is implicit. In direct
+/// sessions the transport pins each routing id to one verified key until the
+/// session ends. Names and save identifiers confer no authority.
 /// </summary>
 public sealed class CheatPermissions : ISessionReset, IDisposable
 {
@@ -72,7 +41,8 @@ public sealed class CheatPermissions : ISessionReset, IDisposable
 	{
 		lock (_sync)
 		{
-			return Array.IndexOf(_granted, steamId) >= 0;
+			return Array.IndexOf(_granted, steamId) >= 0
+				&& (!_transport.IsIpDirect || _transport.VerifiedDirectFingerprint(steamId) is not null);
 		}
 	}
 
@@ -201,9 +171,9 @@ public sealed class CheatPermissions : ISessionReset, IDisposable
 			return false;
 		}
 
-		if (_transport.IsIpDirect)
+		if (_transport.IsIpDirect && _transport.VerifiedDirectFingerprint(steamId) is null)
 		{
-			refusal = ConsoleAnswer.Refused("This session is IP-direct: a peer is known by the logical id its own connection registered, not by an account, so a grant keyed on it would follow a connection rather than a person. Cheat permission is not granted in an IP-direct session.", "admin.answer.ip_direct");
+			refusal = ConsoleAnswer.Refused("This player's IP-direct identity is not verified. Reconnect before changing permissions.", "admin.answer.ip_direct");
 			return false;
 		}
 

@@ -641,7 +641,7 @@ member|HandshakeMsg|6|NetColorRgbaMsg|single
 member|HandshakeMsg|7|string|single
 member|HandshakeMsg|8|string|single
 member|HandshakeMsg|9|int32|single
-member|HandshakeMsg|10|string|single
+member|HandshakeMsg|10|bytes|single
 member|HandshakeRefusedMsg|1|uint32|single
 member|HandshakeRefusedMsg|2|string|single
 member|HandshakeRefusedMsg|3|string|single

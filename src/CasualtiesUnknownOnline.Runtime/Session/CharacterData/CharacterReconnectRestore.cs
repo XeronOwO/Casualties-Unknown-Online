@@ -8,46 +8,21 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 
 /// <summary>
-/// Orders the reconnect restore's writes so a guest replaying the journal can always
-/// apply them: the kernel's terminal player facts are projected over the snapshot, a
-/// newly adopted transport id gets its player row before any batch names it as an item
-/// owner, and only then do the item re-key and the item arbitration run. The guest
-/// applies batches in commit order and refuses a carried item whose owner it has not
-/// learned yet, so the item batch used to stall its replay on the first revision after
-/// the reconnect and turn it into an endless range request (2026-11-20, A2).
+/// Project terminal player facts before reconciling carried items. Character claims and
+/// owner changes are resolved at world restore, not inferred during reconnect.
 /// </summary>
 public sealed class CharacterReconnectRestore(
 	PlayerKernelRestoreProjection playerKernelRestore,
-	PlayerKernelLimbProjection playerLimbKernel,
 	IItemControl items,
 	ILogger<CharacterReconnectRestore> log)
 {
 	private readonly PlayerKernelRestoreProjection _playerKernelRestore = playerKernelRestore;
-	private readonly PlayerKernelLimbProjection _playerLimbKernel = playerLimbKernel;
 	private readonly IItemControl _items = items;
 	private readonly ILogger<CharacterReconnectRestore> _log = log;
 
-	/// <summary>
-	/// Prepare the snapshot for the restore send. <paramref name="adoptedFrom"/> is the
-	/// previous transport id when this reconnect adopted that id's saved character; the
-	/// item re-key commits under <paramref name="steamId"/>, so that id's player status
-	/// batch is committed first.
-	/// </summary>
-	public void Prepare(ulong steamId, CharacterDataMsg data, ulong? adoptedFrom)
+	public void Prepare(ulong steamId, CharacterDataMsg data)
 	{
-		// The kernel is the authority for terminal player facts; project it over the
-		// snapshot before anything reads the snapshot back into the kernel.
-		_playerKernelRestore.Apply(steamId, data, adoptedFrom);
-
-		if (adoptedFrom is { } oldPeer)
-		{
-			// The adopted transport id is new to the kernel: create its player row from
-			// the projected snapshot now, so the re-key is never the first batch a guest
-			// replaying the journal meets that names this player.
-			_playerLimbKernel.SyncFromCharacterData(steamId, data);
-			_items.ReassignOwner(oldPeer, steamId);
-		}
-
+		_playerKernelRestore.Apply(steamId, data);
 		DropIneligibleItems(steamId, data); // Free stale slots before the transfer merge finds a placement.
 		MergeTransferredItems(steamId, data);
 		DropIneligibleItems(steamId, data); // Merged trees must not reintroduce stale or spent rows.

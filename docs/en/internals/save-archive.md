@@ -27,11 +27,16 @@ would only create two sources of truth. A world is one folder under the game's p
 `live.cuoz` carries a `manifest.json` and one file per domain — `run.json`, `players.json`, `items.json`,
 `world-entities.json`, `enemies.json`, `fluids.json`, `world-blocks.json`, `world-transients.json`,
 `mod-state/entries.json` for host-owned Mod values — plus `characters/<playerKey>.json` per player.
-Steam keys use `steam-<steamId64>` and IP-direct keys use
-`name-<display name>`. Each character file can also carry a digest of the client's persistent identity.
-If you change transports using the same client configuration, a unique identity match restores your
-character even when your display name changes. Older records without the digest can still match by
-an unambiguous display name.
+Steam uses `steam-<steamId64>`. A direct connection uses `key-<fingerprint>`, where the
+fingerprint is the full SHA-256 digest of the player's public key. A nickname can change
+or match someone else's. Neither affects ownership.
+
+To switch connection methods, join the same host through Steam once with the direct key
+you want to use. The host checks the Steam sender and the key together. On a new computer,
+use Steam again before returning to direct play. Only the latest linked key can represent
+that account on a direct connection. Without proof, CUO cannot tell that a new key belongs
+to you. It will not choose between multiple matching characters. The current archive format
+(schema 2) does not load older name-based saves.
 
 One cut writes ONE placement per item id. The kernel's item rows say who holds an item and what
 contains it; a character file says which body slot it sits in — and a member's file is its last 1 Hz

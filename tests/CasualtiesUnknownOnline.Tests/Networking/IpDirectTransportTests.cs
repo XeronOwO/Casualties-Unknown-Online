@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using CasualtiesUnknownOnline.Runtime.Networking;
@@ -75,6 +76,58 @@ public class IpDirectTransportTests : IDisposable
 		WaitFor(() => !_host.ActiveRemotePeers.Contains(guestId), () => !_host.ActiveRemotePeers.Contains(guestId), timeoutMs: 5000);
 
 		Assert.Empty(_host.ActiveRemotePeers);
+	}
+
+	[Fact]
+	public void OneKey_OneConnection_ReconnectKeepsTheIdAndOrdersTheDisconnectBeforeNewData()
+	{
+		var path = Path.Combine(TestScratch.Root, Guid.NewGuid().ToString("N"));
+		_guest.UseIdentityFile(path);
+		Assert.True(_host.StartHost(0, out var error), error);
+		Assert.True(_guest.Connect("127.0.0.1", _host.BoundPort, out error), error);
+		var first = _guest.LocalPeerId;
+		Assert.Equal(_guest.LocalFingerprint, _host.VerifiedFingerprint(first));
+		using var next = new IpDirectTransport(NullLogger<IpDirectTransport>.Instance);
+		next.UseIdentityFile(path);
+		Assert.False(next.Connect("127.0.0.1", _host.BoundPort, out _));
+		_guest.Disconnect();
+		WaitFor(() => true, () => !_host.IsConnected(first));
+		Assert.Null(_host.VerifiedFingerprint(first));
+		Assert.True(next.Connect("127.0.0.1", _host.BoundPort, out error), error);
+		Assert.Equal(first, next.LocalPeerId);
+		var events = "";
+		_host.PeerDisconnected += _ => events += "left";
+		_host.MessageReceived += (_, _) => events += "data";
+		Assert.True(next.SendTo(IpDirectTransport.HostPeerId, [1], true));
+		WaitFor(() => true, () => events.Contains("data"), _host.Poll);
+		Assert.Equal("leftdata", events);
+	}
+
+	[Fact]
+	public void Proof_IsBoundToTheCurrentConnectionBothKeysAndTheSigningRole()
+	{
+		var host = IpDirectIdentity.Open(null);
+		var guest = IpDirectIdentity.Open(null);
+		var a = IpDirectHandshake.Hello(host);
+		var b = IpDirectHandshake.Hello(guest);
+		var signature = guest.Sign(IpDirectHandshake.Transcript(a, b, false));
+		Assert.Equal(guest.Fingerprint, IpDirectHandshake.Verify(a, b, false, signature, out var id));
+		Assert.Equal(guest.PeerId, id);
+		Assert.Throws<InvalidDataException>(() => IpDirectHandshake.Verify(IpDirectHandshake.Hello(host), b, false, signature, out _));
+		Assert.Throws<InvalidDataException>(() => IpDirectHandshake.Verify(a, b, true, signature, out _));
+		Assert.Throws<InvalidDataException>(() => IpDirectHandshake.Verify(a, IpDirectHandshake.Hello(host), false, signature, out _));
+	}
+
+	[Fact]
+	public void DamagedKeyFile_IsNotReplaced()
+	{
+		var path = Path.Combine(TestScratch.Root, Guid.NewGuid().ToString("N"));
+		IpDirectIdentity.Open(path);
+		var bytes = File.ReadAllBytes(path);
+		bytes[0] ^= 1;
+		File.WriteAllBytes(path, bytes);
+		Assert.Throws<InvalidDataException>(() => IpDirectIdentity.Open(path));
+		Assert.Equal(bytes, File.ReadAllBytes(path));
 	}
 
 	public void Dispose()

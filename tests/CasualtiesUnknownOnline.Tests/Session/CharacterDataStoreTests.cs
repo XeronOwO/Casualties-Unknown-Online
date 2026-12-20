@@ -142,7 +142,7 @@ public class CharacterDataStoreTests
 	}
 
 	[Fact]
-	public void SendSavedCharacter_AfterReconnect_AdoptsTheOldMembersRecord()
+	public void SendSavedCharacter_SameNameNeverTransfersTheOldMembersRecord()
 	{
 		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
 		using (host)
@@ -169,129 +169,10 @@ public class CharacterDataStoreTests
 
 			store.SendSavedCharacter(3001);
 
-			var adopted = store.GetSavedCharacter(3001);
-			Assert.NotNull(adopted);
-			Assert.Equal("MemberColor", adopted!.Items[0].Label);
-			Assert.Equal(5, adopted.Items[0].ColorSwatch);
-			Assert.Null(store.GetSavedCharacter(GuestId));
-		}
-	}
-
-	[Fact]
-	public void SendSavedCharacter_AfterTheEmptyFirstReport_StillAdoptsTheOldRecord()
-	{
-		// The reconnecting body reports its empty bag BEFORE the hand-back runs.
-		// That empty row must not hide the old presence's saved character (measured
-		// 2026-11-27: `.acceptance/slice-4` sent `0 items` to the reconnected member
-		// and the member's clone lost the HostColor/MemberColor bandage).
-		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
-		using (host)
-		using (guest)
-		{
-			var control = (ISessionControl)host.Session;
-			var old = control.GetOrCreateMember(GuestId);
-			((FakeTransportIdentity)host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = true;
-			old.DisplayName = "Guest";
-			old.Handshaken = true;
-			old.InWorld = false;
-			var reconnected = control.GetOrCreateMember(3001);
-			reconnected.DisplayName = "Guest";
-			reconnected.Handshaken = true;
-			reconnected.InWorld = false;
-
-			var store = host.Services.GetRequiredService<CharacterDataStore>();
-			store.SaveCharacterData(GuestId, new CharacterDataMsg
-			{
-				OwnerSteamId = GuestId,
-				Items = [new CharacterItemMsg { ItemId = "lantern", Label = "MemberColor", ColorSwatch = 5 }],
-			});
-			store.SaveReportedCharacterData(3001, new CharacterDataMsg { OwnerSteamId = 3001, Items = [] });
-			MarkHostInWorld(host);
-
-			store.SendSavedCharacter(3001);
-
-			var adopted = store.GetSavedCharacter(3001);
-			Assert.NotNull(adopted);
-			Assert.Equal("MemberColor", adopted!.Items[0].Label);
-			Assert.Equal(5, adopted.Items[0].ColorSwatch);
-			Assert.Null(store.GetSavedCharacter(GuestId));
-		}
-	}
-
-	[Fact]
-	public void SendSavedCharacter_AfterTheOldPresenceIsGone_StillAdopts()
-	{
-		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
-		using (host)
-		using (guest)
-		{
-			var control = (ISessionControl)host.Session;
-			var old = control.GetOrCreateMember(GuestId);
-			old.DisplayName = "Guest";
-			old.Handshaken = true;
-			old.InWorld = false;
-			((FakeTransportIdentity)host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = true;
-
-			var store = host.Services.GetRequiredService<CharacterDataStore>();
-			store.SaveCharacterData(GuestId, new CharacterDataMsg
-			{
-				OwnerSteamId = GuestId,
-				Items = [new CharacterItemMsg { ItemId = "lantern", Label = "MemberColor", ColorSwatch = 5 }],
-			});
-			host.Session.RemoveMember(GuestId, "test reconnect");
-
-			var reconnected = control.GetOrCreateMember(3001);
-			reconnected.DisplayName = "Guest";
-			reconnected.Handshaken = true;
-			reconnected.InWorld = false;
-			MarkHostInWorld(host);
-
-			store.SendSavedCharacter(3001);
-
-			var adopted = store.GetSavedCharacter(3001);
-			Assert.NotNull(adopted);
-			Assert.Equal(5, adopted!.Items[0].ColorSwatch);
-		}
-	}
-
-	[Fact]
-	public void SendSavedCharacter_AfterTwoDisconnectedPresences_KeepsTheOriginalCharacter()
-	{
-		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
-		using (host)
-		using (guest)
-		{
-			var store = host.Services.GetRequiredService<CharacterDataStore>();
-			var session = (ISessionControl)host.Session;
-			((FakeTransportIdentity)host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = true;
-			var original = session.GetOrCreateMember(GuestId);
-			original.DisplayName = "Returning member";
-			original.ClientIdentity = "11111111111111111111111111111111";
-			store.SaveCharacterData(GuestId, Snapshot(GuestId));
-			host.Session.RemoveMember(GuestId, "test reconnect");
-			MarkHostInWorld(host);
-
-			const ulong firstReconnect = 3001;
-			var first = session.GetOrCreateMember(firstReconnect);
-			first.DisplayName = "Renamed member";
-			first.ClientIdentity = original.ClientIdentity;
-			first.Handshaken = true;
-			store.SendSavedCharacter(firstReconnect);
-			var restored = Assert.IsType<CharacterDataMsg>(store.GetSavedCharacter(firstReconnect));
-			store.SaveReportedCharacterData(firstReconnect, restored);
-			host.Session.RemoveMember(firstReconnect, "test reconnect");
-
-			const ulong secondReconnect = 4001;
-			var second = session.GetOrCreateMember(secondReconnect);
-			second.DisplayName = "Renamed again";
-			second.ClientIdentity = original.ClientIdentity;
-			second.Handshaken = true;
-			store.SendSavedCharacter(secondReconnect);
-
-			var returned = Assert.IsType<CharacterDataMsg>(store.GetSavedCharacter(secondReconnect));
-			Assert.Equal(secondReconnect, returned.OwnerSteamId);
-			Assert.Equal("flashlight", Assert.Single(returned.Items).ItemId);
-			Assert.Equal(12.5f, returned.Position?.X);
+			Assert.Null(store.GetSavedCharacter(3001));
+			var original = Assert.IsType<CharacterDataMsg>(store.GetSavedCharacter(GuestId));
+			Assert.Equal("MemberColor", original.Items[0].Label);
+			Assert.Equal(5, original.Items[0].ColorSwatch);
 		}
 	}
 
@@ -310,11 +191,9 @@ public class CharacterDataStoreTests
 			var session = (ISessionControl)host.Session;
 			var first = session.GetOrCreateMember(GuestId);
 			first.DisplayName = "Twin";
-			first.ClientIdentity = "11111111111111111111111111111111";
 			first.Handshaken = true;
 			var second = session.GetOrCreateMember(otherPeer);
 			second.DisplayName = first.DisplayName;
-			second.ClientIdentity = "22222222222222222222222222222222";
 			second.Handshaken = true;
 
 			var store = host.Services.GetRequiredService<CharacterDataStore>();
@@ -780,66 +659,6 @@ public class CharacterDataStoreTests
 	}
 
 	[Fact]
-	public void SendSavedCharacter_AfterReconnect_ReKeysTheOldPeersItemsAndDropsAnotherOwnersItem()
-	{
-		// A1 drop-mid-transfer: the guest gave an item to the host, left, and
-		// reconnected under a new transport id. The kernel's item rows still
-		// named the old id and the saved snapshot still carried the host's item;
-		// the restore re-created it on the guest (one item in two bags).
-		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
-		using (host)
-		using (guest)
-		{
-			var items = host.Services.GetRequiredService<IItemControl>();
-			items.AdoptTransferredItem(GuestId, 42, new CharacterItemMsg
-			{
-				InstanceId = 42,
-				ItemId = "lantern",
-				Label = "MemberColor",
-				ColorSwatch = 5,
-			});
-			items.AdoptTransferredItem(GuestId, 43, new CharacterItemMsg { InstanceId = 43, ItemId = "dogfood" });
-			items.AdoptTransferredItem(HostId, 44, new CharacterItemMsg { InstanceId = 44, ItemId = "rifle" });
-
-			var control = (ISessionControl)host.Session;
-			var old = control.GetOrCreateMember(GuestId);
-			((FakeTransportIdentity)host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = true;
-			old.DisplayName = "Guest";
-			old.Handshaken = true;
-			old.InWorld = false;
-			var reconnected = control.GetOrCreateMember(3001);
-			reconnected.DisplayName = "Guest";
-			reconnected.Handshaken = true;
-			reconnected.InWorld = false;
-
-			var store = host.Services.GetRequiredService<CharacterDataStore>();
-			store.SaveCharacterData(GuestId, new CharacterDataMsg
-			{
-				OwnerSteamId = GuestId,
-				Items =
-				[
-					new CharacterItemMsg { InstanceId = 42, ItemId = "lantern", Label = "MemberColor", ColorSwatch = 5 },
-					new CharacterItemMsg { InstanceId = 43, ItemId = "dogfood" },
-					new CharacterItemMsg { ItemId = "unjudged" },
-					new CharacterItemMsg { InstanceId = 44, ItemId = "rifle" },
-				],
-			});
-			MarkHostInWorld(host);
-
-			store.SendSavedCharacter(3001);
-
-			var adopted = store.GetSavedCharacter(3001);
-			Assert.NotNull(adopted);
-			Assert.Equal(3, adopted!.Items.Count);
-			Assert.DoesNotContain(adopted.Items, item => item.InstanceId == 44);
-			Assert.Equal(3001ul, items.FindJudgedItem(42)!.Value.Location.Owner.Value);
-			Assert.Equal(3001ul, items.FindJudgedItem(43)!.Value.Location.Owner.Value);
-			Assert.Equal(HostId, items.FindJudgedItem(44)!.Value.Location.Owner.Value);
-			Assert.Equal(2, items.GetTransferredItems(3001).Count);
-		}
-	}
-
-	[Fact]
 	public void Reconnect_DoesNotReturnAPaidKitFromTheOldSnapshotOrTransferTable()
 	{
 		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
@@ -867,7 +686,7 @@ public class CharacterDataStoreTests
 			{
 				Items = [new CharacterItemMsg { ItemId = "rucksack", Contents = [new CharacterItemMsg { InstanceId = 42, ItemId = "drillrepairkit" }] }],
 			};
-			host.Services.GetRequiredService<CharacterReconnectRestore>().Prepare(GuestId, snapshot, null);
+			host.Services.GetRequiredService<CharacterReconnectRestore>().Prepare(GuestId, snapshot);
 
 			Assert.Empty(Assert.Single(snapshot.Items, item => item.ItemId == "rucksack" && item.InstanceId == 0).Contents);
 			Assert.Equal(45ul, Assert.Single(Assert.Single(snapshot.Items, item => item.InstanceId == 44).Contents).InstanceId);
@@ -876,159 +695,4 @@ public class CharacterDataStoreTests
 		}
 	}
 
-	[Theory]
-	[InlineData(false, false, true)]
-	[InlineData(true, false, true)]
-	[InlineData(true, true, false)]
-	public void SendSavedCharacter_EmptyCargoCarrierKeepsItsOwnCharacter(
-		bool oldPresenceInWorld, bool oldConnectionLive, bool shouldRestore)
-	{
-		const ulong newPeer = 3001;
-		const string clientIdentity = "same-client";
-		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
-		using (host)
-		using (guest)
-		{
-			((FakeTransportIdentity)host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = true;
-			host.Steam.LobbyMembers = oldConnectionLive ? [GuestId, newPeer] : [newPeer];
-			var session = (ISessionControl)host.Session;
-			var previous = session.GetOrCreateMember(GuestId);
-			previous.DisplayName = "Cargo carrier";
-			previous.ClientIdentity = clientIdentity;
-			previous.Handshaken = true;
-			previous.InWorld = oldPresenceInWorld;
-			var current = session.GetOrCreateMember(newPeer);
-			current.DisplayName = previous.DisplayName;
-			current.ClientIdentity = clientIdentity;
-			current.Handshaken = true;
-
-			var store = host.Services.GetRequiredService<CharacterDataStore>();
-			store.SaveCharacterData(GuestId, new CharacterDataMsg { OwnerSteamId = GuestId, HasCargo = true, Items = [] });
-			MarkHostInWorld(host);
-			store.SendSavedCharacter(newPeer);
-
-			if (shouldRestore)
-			{
-				var character = Assert.IsType<CharacterDataMsg>(store.GetSavedCharacter(newPeer));
-				Assert.True(character.HasCargo);
-				Assert.Empty(character.Items);
-				Assert.Null(store.GetSavedCharacter(GuestId));
-			}
-			else
-			{
-				Assert.Null(store.GetSavedCharacter(newPeer));
-				Assert.True(store.GetSavedCharacter(GuestId)?.HasCargo);
-			}
-		}
-	}
-
-	[Fact]
-	public void SendSavedCharacter_AfterReconnect_CommitsThePlayerBeforeTheItemReKey()
-	{
-		// A2 save-write-interrupted: the item re-key commits before the player's
-		// status batch, so a guest replaying the journal meets a carried item for
-		// a player it does not know yet and can never advance past that batch
-		// (PlayerDomainModule's unknown-player invariant), which turns the
-		// reconnect into an endless range-request/resend loop.
-		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
-		using (host)
-		using (guest)
-		{
-			var items = host.Services.GetRequiredService<IItemControl>();
-			items.AdoptTransferredItem(GuestId, 42, new CharacterItemMsg { InstanceId = 42, ItemId = "lantern" });
-
-			var control = (ISessionControl)host.Session;
-			var old = control.GetOrCreateMember(GuestId);
-			((FakeTransportIdentity)host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = true;
-			old.DisplayName = "Guest";
-			old.Handshaken = true;
-			old.InWorld = false;
-			var reconnected = control.GetOrCreateMember(3001);
-			reconnected.DisplayName = "Guest";
-			reconnected.Handshaken = true;
-			reconnected.InWorld = false;
-
-			var store = host.Services.GetRequiredService<CharacterDataStore>();
-			store.SaveCharacterData(GuestId, new CharacterDataMsg
-			{
-				OwnerSteamId = GuestId,
-				Health = new CharacterHealthMsg { Alive = true, Conscious = true },
-				Items = [new CharacterItemMsg { InstanceId = 42, ItemId = "lantern" }],
-			});
-			MarkHostInWorld(host);
-
-			var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
-			Assert.True(kernel.TryUpdatePlayerStatus(HostId, new PlayerState(GuestId, false, false), out _, out _));
-			var batches = new List<CommittedBatch>();
-			kernel.BatchCommitted += batches.Add;
-
-			store.SendSavedCharacter(3001);
-
-			var playerAt = batches.FindIndex(batch => batch.Events.Any(@event => @event is PlayerStatusUpdatedEvent));
-			var itemAt = batches.FindIndex(batch => batch.Events.Any(@event => @event is ItemRelocatedEvent));
-			Assert.True(playerAt >= 0, "the restore must commit the player's status");
-			Assert.True(itemAt >= 0, "the restore must commit the item re-key");
-			Assert.True(playerAt < itemAt,
-				$"a guest replaying the journal must know the player before the item re-key (player batch {playerAt}, item batch {itemAt})");
-			var players = kernel.CreateCheckpoint().Players!.Players;
-			Assert.DoesNotContain(players, p => p.SteamId == GuestId);
-			Assert.False(Assert.Single(players, p => p.SteamId == 3001).Alive);
-			Assert.False(store.GetSavedCharacter(3001)!.Health!.Alive);
-		}
-	}
-
-	[Fact]
-	public void ReestablishAdoptions_AfterARestore_PutsTheAdoptedRowBackWithTheItems()
-	{
-		// 2026-11-21, the one-run hang: a save restore replaced the kernel with the cut's rows — the
-		// player under the transport id the cut knew — while the member stayed connected under the
-		// adopted id and kept reporting its carried items under it. The batch then named a player the
-		// peers never heard about, every peer refused that revision, and the host re-sent it forever
-		// (`carried item … references unknown player …`, journal loop from revision 8).
-		var (host, guest) = TestNode.CreatePair(HostId, GuestId, LobbyId);
-		using (host)
-		using (guest)
-		{
-			var items = host.Services.GetRequiredService<IItemControl>();
-			var kernel = host.Services.GetRequiredService<ItemKernelAuthority>();
-			var beforeTheAdoption = kernel.CreateCheckpoint();
-
-			items.AdoptTransferredItem(GuestId, 42, new CharacterItemMsg { InstanceId = 42, ItemId = "lantern" });
-			items.AdoptTransferredItem(GuestId, 43, new CharacterItemMsg { InstanceId = 43, ItemId = "dogfood" });
-
-			var control = (ISessionControl)host.Session;
-			var old = control.GetOrCreateMember(GuestId);
-			((FakeTransportIdentity)host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = true;
-			old.DisplayName = "Guest";
-			old.Handshaken = true;
-			old.InWorld = false;
-			((FakeTransportIdentity)host.Services.GetRequiredService<ITransportIdentity>()).IsIpDirect = true;
-			var reconnected = control.GetOrCreateMember(3001);
-			reconnected.DisplayName = "Guest";
-			reconnected.Handshaken = true;
-			reconnected.InWorld = true;
-
-			var store = host.Services.GetRequiredService<CharacterDataStore>();
-			store.SaveCharacterData(GuestId, new CharacterDataMsg
-			{
-				OwnerSteamId = GuestId,
-				Health = new CharacterHealthMsg { Alive = true, Conscious = true },
-				Items =
-				[
-					new CharacterItemMsg { InstanceId = 42, ItemId = "lantern" },
-					new CharacterItemMsg { InstanceId = 43, ItemId = "dogfood" },
-				],
-			});
-			MarkHostInWorld(host);
-			store.SendSavedCharacter(3001);
-
-			// The restore puts the cut's rows back: the cut knew only the transport id the character was
-			// saved under, so the adopted id would vanish from the players table while the member stays
-			// connected under it. The store hears the restore and puts the adopted row back, so the item
-			// batches the member's 5 s report produces still name a player every peer knows.
-			kernel.Restore(beforeTheAdoption);
-
-			Assert.Contains(kernel.QueryPlayers()!.Players, player => player.SteamId == 3001);
-		}
-	}
 }

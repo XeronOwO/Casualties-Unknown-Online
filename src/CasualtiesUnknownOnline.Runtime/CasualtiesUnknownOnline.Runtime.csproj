@@ -43,6 +43,7 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Logging" />
     <PackageReference Include="BepInEx.Core" />
+    <PackageReference Include="BouncyCastle.Cryptography" />
     <!-- The world archive format is JSON (Persistence/) — see
          docs/architecture/save-archive-format.md §3.4. -->
     <PackageReference Include="System.Text.Json" />

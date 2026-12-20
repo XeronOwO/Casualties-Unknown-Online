@@ -11,12 +11,9 @@ namespace CasualtiesUnknownOnline.Runtime.Networking;
 
 /// <summary>
 /// A TCP-based non-Steam transport for LAN / port-forward / VPN hosting.
-/// The host is always logical peer id <see cref="HostPeerId"/>; each guest
-/// generates a random 64-bit logical id and sends it as a transport-level hello
-/// immediately after connecting, so the transport can route by stable ids
-/// without Steam persona/SteamID. Frame format: [int32 length][payload].
-/// Reliable/unreliable are not distinguished by TCP — all frames are reliable;
-/// this is a safe degradation for the first IP-direct slice.
+/// The host routes as 1. Both sides prove their identity before any session frame
+/// is accepted. Guests route by a fingerprint prefix; the host binds that prefix
+/// to the full fingerprint for the session. All TCP frames are reliable.
 /// </summary>
 public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetworkTransport, ICuoService, IDisposable
 {
@@ -24,12 +21,13 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 
 	private const int MaxFrameSize = 1024 * 1024;
 	private const int ConnectTimeoutMs = 5000;
-	private const int HelloTimeoutMs = 5000;
+	private string? _keyFile;
+	private IpDirectIdentity? _identity;
 
 	private readonly object _sync = new();
 	private readonly Dictionary<ulong, IpConnection> _connections = [];
-	private readonly ConcurrentQueue<(ulong Sender, byte[] Data)> _incoming = new();
-	private readonly ConcurrentQueue<ulong> _disconnected = new();
+	private readonly Dictionary<ulong, string> _authenticated = [];
+	private readonly ConcurrentQueue<(IpConnection Source, byte[]? Data)> _events = new();
 
 	private TcpListener? _listener;
 	private Thread? _acceptThread;
@@ -66,6 +64,29 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 		}
 	}
 
+	public void UseIdentityFile(string path)
+	{
+		if (_identity is not null)
+		{
+			throw new InvalidOperationException("The active IP-direct identity cannot be replaced.");
+		}
+
+		_keyFile = path ?? throw new ArgumentNullException(nameof(path));
+	}
+
+	internal string? LocalFingerprint => _identity?.Fingerprint;
+
+	internal IpDirectIdentity Identity => _identity ??= IpDirectIdentity.Open(_keyFile);
+
+	internal string? VerifiedFingerprint(ulong peerId)
+	{
+		lock (_sync)
+		{
+			return _connections.ContainsKey(peerId) && _authenticated.TryGetValue(peerId, out var fingerprint)
+				? fingerprint : null;
+		}
+	}
+
 	public bool StartHost(int port, out string error)
 	{
 		lock (_sync)
@@ -80,6 +101,7 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 		TcpListener listener;
 		try
 		{
+			_identity ??= IpDirectIdentity.Open(_keyFile);
 			listener = new TcpListener(IPAddress.Any, port);
 			listener.Start();
 		}
@@ -99,13 +121,13 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 			_running = true;
 		}
 
-		_acceptThread = new Thread(AcceptLoop)
+		_acceptThread = new Thread(() => AcceptLoop(listener))
 		{
 			IsBackground = true,
 			Name = "CUO-IpAccept",
 		};
 		_acceptThread.Start();
-		log.LogInformation("IP direct host started on port {Port} (peer id {Peer}).", port, HostPeerId);
+		log.LogInformation("IP direct host started on port {Port} (peer id {Peer}).", boundPort, HostPeerId);
 		error = "";
 		return true;
 	}
@@ -141,20 +163,19 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 			return false;
 		}
 
-		var localPeerId = IpDirectFrames.GenerateGuestPeerId();
 		try
 		{
+			_identity ??= IpDirectIdentity.Open(_keyFile);
+			client.NoDelay = true;
 			var stream = client.GetStream();
-			var hello = new byte[8];
-			IpDirectFrames.WriteUInt64(hello, 0, localPeerId);
-			stream.Write(hello, 0, hello.Length);
-			stream.Flush();
-			var connection = new IpConnection(IpDirectTransport.HostPeerId, client, stream);
+			var fingerprint = IpDirectHandshake.Connect(stream, _identity);
+			var connection = new IpConnection(HostPeerId, client, stream);
 			lock (_sync)
 			{
-				_connections[IpDirectTransport.HostPeerId] = connection;
+				_connections[HostPeerId] = connection;
+				_authenticated[HostPeerId] = fingerprint;
 				_isHost = false;
-				_localPeerId = localPeerId;
+				_localPeerId = _identity.PeerId;
 				_running = true;
 			}
 
@@ -167,7 +188,7 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 			return false;
 		}
 
-		log.LogInformation("IP direct connected to {Host}:{Port} as peer {Peer}.", host, port, localPeerId);
+		log.LogInformation("IP direct connected to {Host}:{Port} as peer {Peer}.", host, port, _localPeerId);
 		error = "";
 		return true;
 	}
@@ -228,7 +249,7 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 		catch (Exception ex)
 		{
 			log.LogWarning(ex, "IP direct send to {Peer} failed — closing the peer connection.", peerId);
-			DisconnectPeer(peerId);
+			DisconnectPeer(peerId, connection);
 			return false;
 		}
 	}
@@ -236,14 +257,17 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 	/// <summary>Drains incoming frames and disconnect notifications on the Unity main thread.</summary>
 	public void Poll()
 	{
-		while (_incoming.TryDequeue(out var message))
+		while (_events.TryDequeue(out var message))
 		{
-			MessageReceived?.Invoke(message.Sender, message.Data);
-		}
-
-		while (_disconnected.TryDequeue(out var peer))
-		{
-			PeerDisconnected?.Invoke(peer);
+			var peer = message.Source.PeerId;
+			if (message.Data is null)
+			{
+				PeerDisconnected?.Invoke(peer);
+			}
+			else
+			{
+				MessageReceived?.Invoke(peer, message.Data);
+			}
 		}
 	}
 
@@ -258,6 +282,8 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 			_listener = null;
 			connections = [.. _connections.Values];
 			_connections.Clear();
+			_authenticated.Clear();
+			_events.Clear();
 			_isHost = false;
 			_localPeerId = 0;
 			_boundPort = 0;
@@ -294,14 +320,14 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 
 	void ICuoService.Stop() => Disconnect();
 
-	private void AcceptLoop()
+	private void AcceptLoop(TcpListener listener)
 	{
 		while (_running)
 		{
 			TcpClient client;
 			try
 			{
-				client = _listener!.AcceptTcpClient();
+				client = listener.AcceptTcpClient();
 			}
 			catch
 			{
@@ -310,31 +336,21 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 
 			try
 			{
+				client.NoDelay = true;
 				var stream = client.GetStream();
-				var hello = IpDirectFrames.ReadExactly(stream, 8, HelloTimeoutMs);
-				if (hello is null)
-				{
-					client.Close();
-					continue;
-				}
-
-				var peerId = IpDirectFrames.ReadUInt64(hello, 0);
-				if (peerId == 0 || peerId == HostPeerId)
-				{
-					log.LogWarning("IP direct guest sent invalid peer id {Peer} — rejected.", peerId);
-					client.Close();
-					continue;
-				}
-
+				var fingerprint = IpDirectHandshake.Accept(stream, _identity!, out var peerId, out var confirmation);
 				var connection = new IpConnection(peerId, client, stream);
 				lock (_sync)
 				{
-					if (!_running || _connections.ContainsKey(peerId))
+					if (_listener != listener || _connections.ContainsKey(peerId)
+						|| (_authenticated.TryGetValue(peerId, out var known) && known != fingerprint))
 					{
 						client.Close();
 						continue;
 					}
 
+					stream.Write(confirmation, 0, confirmation.Length);
+					_authenticated[peerId] = fingerprint;
 					_connections[peerId] = connection;
 				}
 
@@ -394,7 +410,15 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 					break;
 				}
 
-				_incoming.Enqueue((peerId, payload));
+				lock (_sync)
+				{
+					if (!_connections.TryGetValue(peerId, out var current) || current != connection)
+					{
+						break;
+					}
+
+					_events.Enqueue((connection, payload));
+				}
 			}
 		}
 		catch (Exception ex)
@@ -432,6 +456,7 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 			{
 				_connections.Remove(peerId);
 				victim = current;
+				_events.Enqueue((current, null));
 			}
 		}
 
@@ -441,7 +466,6 @@ public sealed class IpDirectTransport(ILogger<IpDirectTransport> log) : INetwork
 		}
 
 		victim.Close();
-		_disconnected.Enqueue(peerId);
 	}
 
 	private sealed class IpConnection : IDisposable

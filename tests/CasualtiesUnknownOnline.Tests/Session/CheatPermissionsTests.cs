@@ -13,9 +13,7 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 /// stack by <see cref="CheatPermissionReplicationTests"/> and the console suites.
 ///
 /// <para>
-/// The IP-direct refusal is the ticket's identity decision, so it is pinned here as a
-/// VALUE: the transport cannot prove an account in that mode, and this roster answers
-/// "not granted" rather than keying a grant on a connection's own logical id.
+/// An unverified direct connection must never be enough to acquire a grant.
 /// </para>
 /// </summary>
 public class CheatPermissionsTests
@@ -85,7 +83,7 @@ public class CheatPermissionsTests
 	}
 
 	[Fact]
-	public void AnIpDirectSession_GrantsNobody_AndSaysWhy()
+	public void AnUnverifiedIpDirectPeer_CannotReceiveAGrant()
 	{
 		var roster = Roster(out var session, ipDirect: true);
 		session.AddMember(Guest, "bob");

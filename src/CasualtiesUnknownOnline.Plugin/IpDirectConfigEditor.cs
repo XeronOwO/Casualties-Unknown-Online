@@ -1,4 +1,3 @@
-using System;
 using BepInEx.Configuration;
 
 namespace CasualtiesUnknownOnline;
@@ -24,27 +23,19 @@ internal sealed class IpDirectConfigEditor
 	private readonly ConfigEntry<string> _joinAddress;
 	private readonly ConfigEntry<int> _joinPort;
 	private readonly ConfigEntry<string> _displayName;
-	private readonly ConfigEntry<string> _clientIdentity;
 
 	internal IpDirectConfigEditor(
 		ConfigFile config,
 		ConfigEntry<int> listenPort,
 		ConfigEntry<string> joinAddress,
 		ConfigEntry<int> joinPort,
-		ConfigEntry<string> displayName,
-		ConfigEntry<string> clientIdentity)
+		ConfigEntry<string> displayName)
 	{
 		_config = config;
 		_listenPort = listenPort;
 		_joinAddress = joinAddress;
 		_joinPort = joinPort;
 		_displayName = displayName;
-		_clientIdentity = clientIdentity;
-		if (string.IsNullOrWhiteSpace(_clientIdentity.Value))
-		{
-			_clientIdentity.Value = Guid.NewGuid().ToString("N");
-			_config.Save();
-		}
 	}
 
 	internal int ListenPort => _listenPort.Value;
@@ -54,9 +45,6 @@ internal sealed class IpDirectConfigEditor
 	internal int JoinPort => _joinPort.Value;
 
 	internal string DisplayName => _displayName.Value;
-
-	/// <summary>The client's own persistent identity (a 32-character hex GUID generated on first use).</summary>
-	internal string ClientIdentity => _clientIdentity.Value;
 
 	internal void SetListenPort(int value)
 	{

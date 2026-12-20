@@ -61,22 +61,20 @@ public class WorldRestoreReportTests
 	[Fact]
 	public void TwoPresentPlayersSharingAKey_ReportTheRefusedCharacterInTheItemizedAccount()
 	{
-		// The S4.1 rule reaches the surface here: two players whose transport-scoped keys
-		// collide get the character of NEITHER of them (decision 177), and that loss is a
-		// line in the account — a summary that only says "damage" would leave the player
-		// unable to tell a refused claim from a skipped item.
+		// Report a conflicting verified key separately from a skipped item.
 		using var fixture = WorldSaveFixture.Create("restore-report-ambiguous", ipDirect: true, displayName: "Bob");
 		CutLayerEnd(fixture);
 
 		using var restarted = fixture.Restart("restore-report-ambiguous-restart", ipDirect: true, displayName: "Bob");
-		restarted.Session.AddMember(GuestId, "Bob");
+		restarted.Session.AddMember(GuestId, "Another player");
+		restarted.Identity.Owners[GuestId] = fixture.Identity.CharacterOwners(fixture.Session.LocalSteamId);
 		var reports = Subscribe(restarted);
 		Assert.True(restarted.Service.TryContinue(out var outcome), outcome.Summary);
 
 		var report = Assert.Single(reports);
 		Assert.False(report.Clean);
-		Assert.Contains(report.Details, line => line.Contains("name-bob", StringComparison.Ordinal) && line.Contains("more than one player present", StringComparison.Ordinal));
-		Assert.Contains("name-bob", report.Summary, StringComparison.Ordinal);
+		Assert.Contains(report.Details, line => line.Contains("ambiguous ownership", StringComparison.Ordinal));
+		Assert.Contains("ambiguous ownership", report.Summary, StringComparison.Ordinal);
 	}
 
 	[Fact]

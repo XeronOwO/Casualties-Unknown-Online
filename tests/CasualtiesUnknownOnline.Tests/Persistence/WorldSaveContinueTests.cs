@@ -342,20 +342,19 @@ public class WorldSaveContinueTests
 	}
 
 	[Theory]
-	[InlineData(true, true, "name-guest", false)]
+	[InlineData(true, true, "key-" + "00000000000000000000000000000000000000000000000000000000000007d2", false)]
 	[InlineData(false, true, "steam-2002", false)]
-	[InlineData(true, false, "name-guest", true)]
+	[InlineData(true, false, "key-" + "00000000000000000000000000000000000000000000000000000000000007d2", true)]
 	[InlineData(false, true, "steam-2002", true)]
 	public void GuestJoiningAfterSoloContinue_ReceivesTheArchivedCharacterBeforeWorldJoin(
 		bool savedOverIp, bool joinsOverIp, string savedGuestKey, bool renamed)
 	{
-		const string clientIdentity = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 		const ulong guestId = 3002;
 		const ulong lobbyId = 9001;
 		var repository = SaveTestRepository.Create("continue-restarted-host");
 		using (var original = WorldSaveFixture.Create("continue-restarted-host", ipDirect: savedOverIp, repository: repository))
 		{
-			original.Session.AddMember(2002, "Guest").ClientIdentity = renamed ? clientIdentity : "";
+			original.Session.AddMember(2002, "Guest");
 			Assert.True(original.Service.TryBeginRun(isTutorial: false));
 			Assert.True(original.Kernel.TryStartRun(HostId, WorldSaveCaptureTests.Run(layerIndex: 1), out _, out _));
 			var guestCharacter = WorldSaveCaptureTests.Character(200, "rope");
@@ -375,7 +374,9 @@ public class WorldSaveContinueTests
 		}
 
 		var network = new FakeNetwork();
-		var transportIdentity = new FakeTransportIdentity { LocalPeerId = HostId, LocalIpDirectDisplayName = "Host" };
+		var transportIdentity = new FakeTransportIdentity { LocalPeerId = HostId };
+		transportIdentity.Owners[HostId] = [$"steam-{HostId}", $"key-{HostId:x64}"];
+		transportIdentity.Owners[guestId] = [savedGuestKey];
 		var hostSteam = new FakeSteamService(HostId) { LobbyOwner = HostId, LobbyMembers = [HostId, guestId] };
 		using var host = TestNode.Create(HostId, network, hostSteam, pumpFirstFrame: true, savesRoot: repository.Workspace.Root,
 			extraRegistrations: services => services.Replace(ServiceDescriptor.Singleton<ITransportIdentity>(transportIdentity)));
@@ -391,7 +392,6 @@ public class WorldSaveContinueTests
 
 		var guestSteam = new FakeSteamService(guestId) { LobbyOwner = HostId, LobbyMembers = [HostId, guestId] };
 		guestSteam.Personas[guestId] = renamed ? "Other transport name" : "Guest";
-		guestSteam.LocalClientIdentity = renamed ? clientIdentity : "";
 		using var guest = TestNode.Create(guestId, network, guestSteam, pumpFirstFrame: true);
 		var handovers = new List<CharacterDataMsg>();
 		var entryMessages = new List<NetMsg>();
@@ -418,64 +418,58 @@ public class WorldSaveContinueTests
 	}
 
 	[Fact]
-	public void TryContinue_InIpDirectMode_ClaimsTheStoredCharacterByName()
+	public void TryContinue_InIpDirectMode_ClaimsTheStoredCharacterByKey()
 	{
 		using var fixture = WorldSaveFixture.Create("continue-ip-claim", ipDirect: true, displayName: "Host Name");
 		SaveLayerEnd(fixture, withCharacter: true);
 
 		// The same name in a different case/spacing still claims the character.
-		using var restarted = fixture.Restart("continue-ip-claim-restart", ipDirect: true, displayName: " host  NAME ");
+		using var restarted = fixture.Restart("continue-ip-claim-restart", ipDirect: true, displayName: "Renamed");
 		Assert.True(restarted.Service.TryContinue(out _));
 
 		Assert.NotNull(restarted.Characters.GetHostCharacterData());
 	}
 
 	[Fact]
-	public void TryContinue_SameNamedMembersSavedTogether_UsesTheReturningClientsDigest()
+	public void TryContinue_SameNamedMembersSavedTogether_UsesOnlyTheProvedKey()
 	{
 		const ulong originalGuestId = 2002UL;
-		const ulong legacyGuestId = 2003UL;
+		const ulong otherGuestId = 2003UL;
 		const ulong returningGuestId = 3002UL;
-		const string clientIdentity = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 		using var fixture = WorldSaveFixture.Create("continue-same-name-cut", ipDirect: true);
-		fixture.Session.AddMember(originalGuestId, "Guest").ClientIdentity = clientIdentity;
-		fixture.Session.AddMember(legacyGuestId, "Guest");
-		fixture.Characters.SaveCharacterData(legacyGuestId, WorldSaveCaptureTests.Character(300, "rope"));
+		fixture.Session.AddMember(originalGuestId, "Guest");
+		fixture.Session.AddMember(otherGuestId, "Guest");
+		fixture.Characters.SaveCharacterData(otherGuestId, WorldSaveCaptureTests.Character(300, "rope"));
 		SaveLayerEnd(fixture, withCharacter: true, guestCharacter: true);
 
 		using var restarted = fixture.Restart("continue-same-name-restore", ipDirect: true);
-		restarted.Session.AddMember(returningGuestId, "Guest").ClientIdentity = clientIdentity;
+		restarted.Session.AddMember(returningGuestId, "Other");
+		restarted.Identity.Owners[returningGuestId] = fixture.Identity.CharacterOwners(originalGuestId);
 		Assert.True(restarted.Service.TryContinue(out var outcome), outcome.Summary);
 		var restored = Assert.IsType<CharacterDataMsg>(restarted.Characters.GetSavedCharacter(returningGuestId));
 		Assert.Equal(200UL, Assert.Single(restored.Items).InstanceId);
 		var unclaimed = Assert.Single(restarted.Service.PendingCharacters);
-		Assert.Equal("name-guest", unclaimed.PlayerKey);
+		Assert.Equal($"key-{otherGuestId:x64}", unclaimed.PlayerKey);
 		Assert.Equal(300UL, Assert.Single(unclaimed.Character.Items).InstanceId);
 	}
 
 	[Fact]
-	public void TryContinue_OverSteamMode_AdoptsTheNameKeyWhoseNameMatches()
+	public void TryContinue_OverSteamMode_DoesNotClaimByName()
 	{
 		using var fixture = WorldSaveFixture.Create("continue-ip-to-steam", ipDirect: true, displayName: "Host Name");
 		SaveLayerEnd(fixture, withCharacter: true);
 
-		// The player keeps one identity across transports (2026-11-11): the stored display-name
-		// key is handed to the host when the Steam persona spells the same name, so a transport
-		// switch costs no progress. A different name still waits for its owner (CharacterAdoptionTests).
+		// A matching Steam persona alone does not prove the direct identity.
 		using var restarted = fixture.Restart("continue-ip-to-steam-restart", displayName: "Host Name");
 		Assert.True(restarted.Service.TryContinue(out var outcome), outcome.Summary);
 
-		Assert.NotNull(restarted.Characters.GetHostCharacterData());
-		Assert.NotNull(outcome.LocalCharacter);
+		Assert.Null(restarted.Characters.GetHostCharacterData());
+		Assert.Null(outcome.LocalCharacter);
 	}
 
 	[Fact]
-	public void TryContinue_TwoPresentPlayersSharingADisplayName_HandsTheCharacterToNobodyAndNamesIt()
+	public void TryContinue_TwoPresentPlayersSharingADisplayName_KeepsTheHostCharacter()
 	{
-		// The world was saved while ONE "Bob" was present, so characters/name-bob.json exists.
-		// A second player using the same display name then shows up: IP-direct keys by name, so
-		// both claim that one file. Handing it to either could hand over the other player's
-		// character, so it is refused for both (decision 177) — and the refusal is in the account.
 		using var fixture = WorldSaveFixture.Create("continue-ambiguous-claim", ipDirect: true, displayName: "Bob");
 		SaveLayerEnd(fixture, withCharacter: true);
 
@@ -483,10 +477,8 @@ public class WorldSaveContinueTests
 		restarted.Session.AddMember(2002UL, "Bob");
 		Assert.True(restarted.Service.TryContinue(out var outcome), outcome.Summary);
 
-		Assert.Null(restarted.Characters.GetHostCharacterData());
+		Assert.NotNull(restarted.Characters.GetHostCharacterData());
 		Assert.Null(restarted.Characters.GetSavedCharacter(2002UL));
-		Assert.Contains("name-bob", outcome.Summary, StringComparison.Ordinal);
-		Assert.Contains("more than one player present", outcome.Summary, StringComparison.Ordinal);
 	}
 
 	[Fact]

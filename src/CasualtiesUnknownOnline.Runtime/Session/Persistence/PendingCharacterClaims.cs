@@ -21,7 +21,6 @@ internal sealed class PendingCharacterClaims : IDisposable
 	private readonly ICharacterDataControl _characters;
 	private readonly ILogger _log;
 	private IReadOnlyList<SavedCharacter> _pending = [];
-	private ArchivedIpCharacterKeys? _archive;
 
 	internal PendingCharacterClaims(WorldRestoreApplier restore, ICharacterDataControl characters, ILogger log)
 	{
@@ -41,14 +40,10 @@ internal sealed class PendingCharacterClaims : IDisposable
 	internal IReadOnlyList<SavedCharacter> Pending => _pending;
 
 	/// <summary>A new continuation (or the end of one) replaces the set.</summary>
-	internal void Keep(IReadOnlyList<SavedCharacter> pending, ArchivedIpCharacterKeys? archive)
-	{
-		_pending = pending;
-		_archive = archive;
-	}
+	internal void Keep(IReadOnlyList<SavedCharacter> pending) => _pending = pending;
 
 	/// <summary>The session ended: nothing is owed to anyone any more.</summary>
-	internal void Reset() => Keep([], null);
+	internal void Reset() => Keep([]);
 
 	/// <summary>
 	/// A stored character no cut-bound peer claimed, claimed by the peer that has just asked.
@@ -61,7 +56,7 @@ internal sealed class PendingCharacterClaims : IDisposable
 			return null;
 		}
 
-		var claimed = _restore.ClaimPendingFor(_pending, peerId, [], _archive);
+		var claimed = _restore.ClaimPendingFor(_pending, peerId);
 		if (claimed is null)
 		{
 			return null;

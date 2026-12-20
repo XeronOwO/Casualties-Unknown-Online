@@ -253,12 +253,14 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 
 		var displayName = entry.TryGetProperty(SaveArchiveFormat.CharacterDisplayNameProperty, out var name)
 			&& name.ValueKind == JsonValueKind.String ? name.GetString() : null;
-		var clientIdentityDigest = entry.TryGetProperty(SaveArchiveFormat.CharacterClientIdentityDigestProperty, out var digest)
-			? digest.ValueKind == JsonValueKind.String ? digest.GetString() : string.Empty
-			: null;
+		if (!PlayerKey.IsValid(playerKey))
+		{
+			session.Skip($"{playerKey}/{id}", "invalid character owner key", _currentPath);
+			return;
+		}
+
 		_characters.Add(new SavedCharacter(playerKey, character, displayName)
 		{
-			ClientIdentityDigest = clientIdentityDigest,
 			OwnerPeerId = entry.TryGetProperty(SaveArchiveFormat.CharacterOwnerProperty, out var owner)
 				&& owner.ValueKind == JsonValueKind.Number && owner.TryGetUInt64(out var value) ? value : 0
 		});

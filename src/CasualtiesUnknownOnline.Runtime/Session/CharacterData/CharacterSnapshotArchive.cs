@@ -1,7 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using Microsoft.Extensions.Logging;
@@ -16,26 +14,14 @@ internal sealed class CharacterSnapshotArchive(
 	ISessionControl session,
 	PacketSender sender,
 	CharacterReconnectRestore restore,
-	ITransportIdentity transport,
-	ILogger log,
-	PendingRebuilderReports rebuilderReports)
+	ILogger log)
 {
 	private readonly Dictionary<ulong, CharacterDataMsg> _savedCharacters = [];
-	private readonly Dictionary<ulong, ReconnectCandidate> _savedClaimants = [];
-	private readonly Dictionary<ulong, ulong> _adoptedFrom = [];
 	private readonly CharacterEntryHandover _entryHandovers = new();
 
 	internal event Action<ulong>? CharacterDataMissing;
 
-	internal void Store(ulong steamId, CharacterDataMsg msg)
-	{
-		if (transport.IsIpDirect && session.TryGetMember(steamId, out var member))
-		{
-			_savedClaimants[steamId] = Candidate(member, inWorld: false);
-		}
-
-		_savedCharacters[steamId] = msg;
-	}
+	internal void Store(ulong steamId, CharacterDataMsg msg) => _savedCharacters[steamId] = msg;
 
 	internal void Seed(ulong steamId, CharacterDataMsg msg, string? displayName)
 	{
@@ -65,8 +51,6 @@ internal sealed class CharacterSnapshotArchive(
 	internal void Clear()
 	{
 		_savedCharacters.Clear();
-		_savedClaimants.Clear();
-		_adoptedFrom.Clear();
 		_entryHandovers.Clear();
 	}
 
@@ -88,21 +72,13 @@ internal sealed class CharacterSnapshotArchive(
 			return;
 		}
 
-		var data = Find(steamId);
-		ulong? adoptedFrom = null;
-		// A new body can report a starting kit before it receives the handover.
-		if (data is null || data.Items.Count == 0 || !_adoptedFrom.ContainsKey(steamId))
-		{
-			data = AdoptPreviousPresence(steamId, out adoptedFrom) ?? data;
-		}
-
-		data ??= FindOrClaim(steamId);
+		var data = FindOrClaim(steamId);
 		if (data is null)
 		{
 			return;
 		}
 
-		restore.Prepare(steamId, data, adoptedFrom);
+		restore.Prepare(steamId, data);
 		data.OwnerSteamId = steamId;
 		if (!sender.TrySend(steamId, NetMsg.CharacterData, data))
 		{
@@ -117,49 +93,7 @@ internal sealed class CharacterSnapshotArchive(
 		log.LogInformation("Sent saved character data to {Peer} ({Items} items, {Deaths} death(s)).", steamId, data.Items.Count, data.Deaths);
 	}
 
-	private CharacterDataMsg? AdoptPreviousPresence(ulong steamId, out ulong? adoptedFrom)
-	{
-		adoptedFrom = null;
-		// Steam returns on the same account ID. A different Steam ID is not a
-		// reconnect; cross-transport archive claims go through FindOrClaim.
-		if (!transport.IsIpDirect || !session.TryGetMember(steamId, out var member))
-		{
-			return null;
-		}
-
-		ReconnectCandidate[] candidates = [.. session.Members.Select(m =>
-			Candidate(m, m.InWorld && !IsDisconnectedIpPresence(m, member)))];
-		var source = CharacterReconnectAdoption.FindSource(Candidate(member, member.InWorld), candidates, _savedClaimants);
-		if (source is not { } oldPeer || !_savedCharacters.TryGetValue(oldPeer, out var adopted))
-		{
-			return null;
-		}
-
-		_savedCharacters.Remove(oldPeer);
-		_savedClaimants.Remove(oldPeer);
-		_adoptedFrom.Remove(oldPeer);
-		Store(steamId, adopted);
-		rebuilderReports.Adopt(oldPeer, steamId);
-		_adoptedFrom[steamId] = oldPeer;
-		adoptedFrom = oldPeer;
-		CharacterReconnectAdoption.RemoveStalePresence(session, log, oldPeer, steamId);
-		return adopted;
-	}
-
-	private static ReconnectCandidate Candidate(MemberPresenceTable.MemberPresence member, bool inWorld) =>
-		new(member.SteamId, member.DisplayName, member.Handshaken, inWorld, member.ClientIdentity);
-
-	private bool IsDisconnectedIpPresence(MemberPresenceTable.MemberPresence previous, MemberPresenceTable.MemberPresence current) =>
-		// The IP roster reads active sockets. It can remove the old connection before the session retires its presence.
-		!string.IsNullOrEmpty(current.ClientIdentity)
-		&& string.Equals(previous.ClientIdentity, current.ClientIdentity, StringComparison.Ordinal)
-		&& !session.IsLobbyMember(previous.SteamId);
-
-	/// <summary>
-	/// A restored checkpoint can put rows back under the old transport ID.
-	/// Restore orders the current player row ahead of that player's item re-key.
-	/// </summary>
-	internal void ReestablishAdoptions()
+	internal void RestorePresentPlayers()
 	{
 		if (session.Role != SessionRole.Host)
 		{
@@ -174,14 +108,13 @@ internal sealed class CharacterSnapshotArchive(
 				continue;
 			}
 
-			ulong? oldPeer = _adoptedFrom.TryGetValue(member.SteamId, out var from) ? from : null;
-			restore.Prepare(member.SteamId, data, oldPeer);
+			restore.Prepare(member.SteamId, data);
 			reestablished++;
 		}
 
 		if (reestablished > 0)
 		{
-			log.LogInformation("Re-established {Count} adopted character row(s) after the kernel restore.", reestablished);
+			log.LogInformation("Re-established {Count} character row(s) after the kernel restore.", reestablished);
 		}
 	}
 }

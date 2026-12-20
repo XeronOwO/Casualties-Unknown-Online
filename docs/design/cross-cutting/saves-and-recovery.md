@@ -83,24 +83,18 @@ come back where they were when the cut was taken.
   authoritative bleeding at beam completion in the same world and session.
   `GameAdapter/World/FirstContactSync.cs` restores only the spent latch
   under [decision 175](../../decisions/active.md) ("the entity's own latch or value").
-- **Character identity is transport-scoped, and a member, not the "in world" flag, decides presence.**
-  `WorldCharacterBinder.cs`: "Steam keys are `steam-<steamId64>`, IP-direct keys are `name-<sanitized display name>`, and the
-  two spaces never silently collide"; "membership, not the 'in world' flag, decides who is present, and a stored key nobody
-  claims is not an error (that player joins as a NEW character)".
-- **Two IP-direct players may share a display name; the client identity keeps their characters apart.** A shared
-  `name-<name>` key is not an error to police: each client carries a persistent `[IpDirect] ClientIdentity` (generated on its
-  first launch, carried in the handshake), and `PlayerKeyResolution.EffectiveKeys` folds it into the key as
-  `-c<digest8>` only while two present peers share the base name. A unique name keeps the bare key, so saves written before
-  the identity existed still load. If an archive already contains disambiguated keys for a name, the restore and late-entry
-  claims use the client's digest even when that player returns alone. A bare key alongside those records remains available
-  to a legacy client. The full archive's key information stays available after an earlier claim removes its character
-  from the pending list. Recorded display names distinguish literal names ending in a digest-shaped suffix. Older files
-  without that field are read using the suffix grammar (decision 272; the 2026-11-19 reading is on
-  [the ticket](../../backlog/done/1.0-ip-direct-duplicate-names-mix-characters.md)). Live handover between IP-direct
-  connections also uses the persistent client identity, even if the returning player renamed themselves. A name-only
-  match is allowed only if neither side has a client identity and there is one eligible record; a known identity
-  cannot be overridden by a matching name. Steam reconnects use the same account ID rather than adopting another
-  account's live character. These checks do not change the archive format.
+- **A player's name is not proof of ownership.** `WorldCharacterBinder` matches the full direct
+  public-key fingerprint or the verified Steam account. Membership, not the "in world" flag,
+  determines presence. Duplicate names do not affect save, continue, late entry or reconnect.
+  Body and inventory use the same decision. Reject ambiguous matches; keep an unmatched file
+  for the absent player. Archive schema 2 rejects old name-based saves without rewriting them.
+- **Switching transports requires proof on both sides of the link.** The host records a direct
+  fingerprint against the actual Steam sender only after verifying a signature covering the
+  lobby, host and sender. The host links its own account locally. The same Steam account can
+  retrieve a character on another device. A new direct key must first be linked on that host
+  through Steam. Only the most recently linked key represents the account in direct play.
+  A different Steam account cannot take over an existing link. This local mapping grants
+  neither admission nor operator permissions.
 - **A connection replacement is one player.** On confirmed IP adoption the host projects the previous connection's
   terminal facts over the snapshot before registering the replacement. The inventory move and the removal of the
   previous registration commit together, including for an empty inventory. A carry link to the departed body ends;

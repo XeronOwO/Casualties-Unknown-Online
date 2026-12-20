@@ -302,60 +302,7 @@ internal static class PreflightCommand
 			}
 		}
 
-		// ip-names: a shared name is allowed while each client carries its own identity (decision 272)
-		var names = new Dictionary<string, string?>
-		{
-			["host"] = IpDirectSetting(gameDir, "DisplayName"),
-			["guest"] = IpDirectSetting(sandboxRoot, "DisplayName"),
-			["alt"] = IpDirectSetting(altRoot, "DisplayName"),
-		};
-		var identities = new Dictionary<string, string?>
-		{
-			["host"] = IpDirectSetting(gameDir, "ClientIdentity"),
-			["guest"] = IpDirectSetting(sandboxRoot, "ClientIdentity"),
-			["alt"] = IpDirectSetting(altRoot, "ClientIdentity"),
-		};
-		var named = names.Where(pair => !string.IsNullOrWhiteSpace(pair.Value)).Select(pair => pair.Key).ToList();
-		var collisions = new List<(string Left, string Right, string Name)>();
-		foreach (var left in named)
-		{
-			foreach (var right in named)
-			{
-				if (string.CompareOrdinal(left, right) < 0 && string.Equals(names[left], names[right], StringComparison.OrdinalIgnoreCase))
-				{
-					collisions.Add((left, right, names[left]!));
-				}
-			}
-		}
-
-		var unidentified = collisions
-			.SelectMany(collision => new[] { collision.Left, collision.Right })
-			.Where(side => string.IsNullOrWhiteSpace(identities[side]))
-			.Distinct()
-			.ToList();
-
-		if (named.Count == 0)
-		{
-			results.Add(new Row("ip-names", "missing", "no client config carries an [IpDirect] DisplayName, so the names cannot be compared"));
-		}
-		else if (unidentified.Count > 0)
-		{
-			var detail = string.Join(", ", named.Select(name => $"{name}={names[name]}"));
-			results.Add(new Row("ip-names", "missing",
-				$"shared display name without a client identity yet ({detail}): {string.Join(", ", unidentified)} has no [IpDirect] ClientIdentity — start that client over IP-direct once so the identity is generated and the shared name is kept apart (decision 272)"));
-		}
-		else if (collisions.Count > 0)
-		{
-			var detail = string.Join("; ", collisions.Select(collision => $"{collision.Left} and {collision.Right} present '{collision.Name}'"));
-			results.Add(new Row("ip-names", "present",
-				$"a shared IP-direct display name is allowed ({detail}); each client's ClientIdentity keeps the character keys apart (decision 272)"));
-		}
-		else
-		{
-			results.Add(new Row("ip-names", "present", "distinct IP-direct display names (" + string.Join(", ", named.Select(name => $"{name}={names[name]}")) + ")"));
-		}
-
-		// hotrepl
+		// A display name is never a prerequisite for admission or character ownership.
 		if (!string.IsNullOrWhiteSpace(gameDir))
 		{
 			if (!Directory.Exists(Path.Combine(gameDir, "BepInEx", "plugins", "HotRepl")))
@@ -609,42 +556,6 @@ internal static class PreflightCommand
 			if (match.Success && int.TryParse(match.Groups[1].Value, out var port))
 			{
 				return port;
-			}
-		}
-
-		return null;
-	}
-
-	private static string? IpDirectSetting(string? installRoot, string key)
-	{
-		if (string.IsNullOrWhiteSpace(installRoot))
-		{
-			return null;
-		}
-
-		var path = Path.Combine(installRoot, "BepInEx", "config", "CasualtiesUnknownOnline.cfg");
-		if (!File.Exists(path))
-		{
-			return null;
-		}
-
-		var inSection = false;
-		foreach (var line in File.ReadLines(path))
-		{
-			var heading = Regex.Match(line, "^\\s*\\[(.+)\\]\\s*$");
-			if (heading.Success)
-			{
-				inSection = string.Equals(heading.Groups[1].Value.Trim(), "IpDirect", StringComparison.Ordinal);
-				continue;
-			}
-
-			if (inSection)
-			{
-				var match = Regex.Match(line, "^\\s*" + Regex.Escape(key) + "\\s*=\\s*(.*)$");
-				if (match.Success)
-				{
-					return match.Groups[1].Value.Trim();
-				}
 			}
 		}
 

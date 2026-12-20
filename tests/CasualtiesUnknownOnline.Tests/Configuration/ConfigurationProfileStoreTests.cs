@@ -22,14 +22,14 @@ public sealed class ConfigurationProfileStoreTests
 		try
 		{
 			var installed = CreateConfig(root);
-			installed.Bind("IpDirect", "ClientIdentity", "initial", "identity");
+			installed.Bind("IpDirect", "DisplayName", "initial", "display name");
 			installed.Bind("UI", "Language", "zh", "lang");
 			installed.Save();
 			var original = File.ReadAllBytes(installed.ConfigFilePath);
 			Assert.Same(installed, ClientConfiguration.Open(installed, null));
 			var host = Path.Combine(root, "host");
 			var config = ClientConfiguration.Open(installed, host);
-			Assert.Equal("initial", config.Bind("IpDirect", "ClientIdentity", "", "identity").Value);
+			Assert.Equal("initial", config.Bind("IpDirect", "DisplayName", "", "display name").Value);
 			config.Bind("UI", "Language", "", "lang").Value = "en";
 			config.Save();
 			var restarted = ClientConfiguration.Open(installed, host);

@@ -17,15 +17,6 @@ internal sealed class PendingRebuilderReports
 	internal bool IsPending(ulong owner, WorldReportGeneration generation, int deaths) =>
 		_patients.TryGetValue(owner, out var pending) && pending.Epoch == generation.RunEpoch && pending.Use.PatientDeaths == deaths;
 
-	internal void Adopt(ulong previousOwner, ulong currentOwner)
-	{
-		if (previousOwner != currentOwner && _patients.TryGetValue(previousOwner, out var pending))
-		{
-			_patients.Remove(previousOwner);
-			_patients[currentOwner] = pending;
-		}
-	}
-
 	internal void Clear() => _patients.Clear();
 
 	internal void PreserveSnapshot(ulong owner, WorldReportGeneration? generation, CharacterDataMsg current, CharacterDataMsg report)

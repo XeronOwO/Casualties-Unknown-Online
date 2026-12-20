@@ -18,6 +18,7 @@
     <PackageVersion Include="Microsoft.Extensions.Options" Version="3.1.32" />
 
     <!-- Misc / wire / mapping -->
+    <PackageVersion Include="BouncyCastle.Cryptography" Version="2.7.0" />
     <PackageVersion Include="Mapster" Version="6.0.0" />
     <PackageVersion Include="Microsoft.CSharp" Version="4.7.0" />
     <!-- Test host only: Mapster reads game attributes from Newtonsoft.Json. -->

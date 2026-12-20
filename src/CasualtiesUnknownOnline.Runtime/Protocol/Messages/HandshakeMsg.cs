@@ -58,17 +58,13 @@ public sealed class HandshakeMsg
 	public string CuoBuild { get; set; } = "";
 
 	/// <summary>
-	/// The sender's own persistent client identity (a GUID generated into its config on
-	/// first launch, empty from an older client). Both transports carry it so a stored
-	/// character can follow its player, including when the two display names differ.
-	/// </summary>
-	[ProtoMember(10)]
-	public string ClientIdentity { get; set; } = "";
-
-	/// <summary>
 	/// The kernel/save archive schema the sender reads
 	/// (`SaveManifest.CurrentSchemaVersion`). The host refuses a different one.
 	/// </summary>
 	[ProtoMember(9)]
 	public int SaveSchema { get; set; }
+
+	/// <summary>Optional public key and signature bound to this Steam lobby, owner and authenticated sender.</summary>
+	[ProtoMember(10)]
+	public byte[]? SteamCharacterProof { get; set; }
 }

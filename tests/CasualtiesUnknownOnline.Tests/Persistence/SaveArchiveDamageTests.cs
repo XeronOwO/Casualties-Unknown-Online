@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Text.Json.Nodes;
 using Xunit;
 using ProtocolVersionInfo = CasualtiesUnknownOnline.Runtime.Protocol.ProtocolVersion;
 
@@ -220,8 +221,9 @@ public class SaveArchiveDamageTests
 		// payload, and the only backup is broken too, so hard refusal is observable.
 		workspace.MaterializeLegacyLive(worldId);
 		var original = File.ReadAllText(workspace.ManifestPath(worldId));
-		var bumped = original.Replace("\"schemaVersion\": 1", "\"schemaVersion\": 2");
-		Assert.NotEqual(original, bumped);
+		var manifest = JsonNode.Parse(original)!.AsObject();
+		manifest["schemaVersion"] = SaveManifest.CurrentSchemaVersion + 1;
+		var bumped = manifest.ToJsonString();
 		File.WriteAllBytes(workspace.ManifestPath(worldId), SaveTestData.Bytes(bumped));
 		foreach (var backup in Directory.GetFiles(workspace.BackupsDirectory(worldId), "*.cuoz"))
 		{

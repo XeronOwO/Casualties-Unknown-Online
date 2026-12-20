@@ -136,7 +136,7 @@ internal sealed class SaveContinueCase : AcceptanceCase
 
 		// The blast drops the host's hand item: `.acceptance/fp-batch-1` read `[ItemDropped] lantern
 		// (id 1705102016513) at (18.2,450.6)` between the mid-run cut and the second cut, so the second
-		// cut's host character was 0 items (name-host.json) and the continue restored nothing. Heal the
+		// cut's host character was 0 items and the continue restored nothing. Heal the
 		// restored host first (the blast leaves it unconscious), then take the colour back into the bag
 		// through the game's own pickup before the cut that the continue reads.
 		var healedAfterBlast = await context.Session.ActionAsync(

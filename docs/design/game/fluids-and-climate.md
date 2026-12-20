@@ -9,6 +9,18 @@ per cell (`StartFill(pos, fill, max)`, `:130`), emptying (`:176`) and swapping t
 a byte identifying the liquid in each cell. The renderer draws the cells. A fluid's effect on a body is applied where the
 body stands in it (`LiquidAffect.cs`).
 
+On build 27388784, each dynamic limb has a `LiquidAffect` of its own. Its
+`limb.body` points to the player, while its same-object `body` is normally
+absent. Skipping that limb removes drag and buoyancy in ragdoll, including
+lumalgae. Only the lava cardiac check needs to read the limb's owner instead
+(`LiquidAffect.cs:16-18,38-44,67-75`). Body wetness still runs once.
+
+The current meter is separate. `FluidManager.cs:234` checks the run's
+`liquidpushing` setting. A current acting on a standing player drains
+`liquidRagdollBar` (`WaterPusher.cs:27-29`). Standing in water with that
+setting disabled still applies drag but does not drain the bar or display
+an empty meter (`PlayerCamera.cs:2766-2770`).
+
 On game `27388784`, `FluidManager.cs:288-334,476-487` uses 0 for an empty cell. Drinking consumes
 groundwater (1), lumalgae (2), sap (4), dirty water (5) and red sludge (7). Oil (3) and magma (6)
 remain in place. CUO reports a drink only when a nonempty cell becomes empty. The receiver checks

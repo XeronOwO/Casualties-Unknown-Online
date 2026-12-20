@@ -1,3 +1,7 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using HarmonyLib;
 using UnityEngine;
@@ -46,9 +50,6 @@ internal static class LiquidAffectPatches
 		private static readonly AccessTools.FieldRef<LiquidAffect, Limb> LimbField =
 			AccessTools.FieldRefAccess<LiquidAffect, Limb>("limb");
 
-		private static readonly AccessTools.FieldRef<LiquidAffect, Body> BodyField =
-			AccessTools.FieldRefAccess<LiquidAffect, Body>("body");
-
 		private static readonly AccessTools.FieldRef<LiquidAffect, Item> ItemField =
 			AccessTools.FieldRefAccess<LiquidAffect, Item>("item");
 
@@ -67,11 +68,9 @@ internal static class LiquidAffectPatches
 				return false;
 			}
 
-			// LiquidAffect.cs:67-81 dereferences limb.body without a guard, and :73 dereferences body under
-			// `if (this.limb)`. A limb item whose body was destroyed can keep this component alive; the liquid
-			// simulation has no patient to write to and the vanilla body would throw every fixed step.
+			// Start binds either a limb OR a body on this object, not both.
 			var limb = LimbField(__instance);
-			if (limb != null && (limb.body == null || BodyField(__instance) == null)) // Unity objects — ==
+			if (limb != null && limb.body == null)
 			{
 				return false;
 			}
@@ -89,6 +88,24 @@ internal static class LiquidAffectPatches
 			}
 
 			return true;
+		}
+
+		// Only the lava consciousness check dereferences this.body inside the limb branch.
+		// Keep the other body reads untouched: they apply wetness once, not once per limb.
+		internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var code = instructions.ToList();
+			var body = AccessTools.Field(typeof(LiquidAffect), "body");
+			var arrest = AccessTools.PropertyGetter(typeof(Body), nameof(Body.inCardiacArrest));
+			var index = code.FindIndex(op => op.Calls(arrest));
+			if (index < 1 || !code[index - 1].LoadsField(body) || index != code.FindLastIndex(op => op.Calls(arrest)))
+			{
+				throw new InvalidOperationException("Unexpected liquid limb cardiac check.");
+			}
+
+			code[index - 1].operand = AccessTools.Field(typeof(LiquidAffect), "limb");
+			code.Insert(index, new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(Limb), nameof(Limb.body))));
+			return code;
 		}
 	}
 }

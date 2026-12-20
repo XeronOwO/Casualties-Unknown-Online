@@ -104,6 +104,7 @@ internal sealed class CloneInventoryRenderer(ILogger<CloneInventoryRenderer> log
 				}
 
 				RemoteItemPresentation.Apply(matches[0], wanted);
+				RemoteItemSlot.Align(matches[0], parent, wearLimb);
 				if (matches[0].GetComponent<RemoteCloneRender>() == null) // Unity object — ==
 				{
 					matches[0].gameObject.AddComponent<RemoteCloneRender>();
@@ -212,9 +213,7 @@ internal sealed class CloneInventoryRenderer(ILogger<CloneInventoryRenderer> log
 		}
 
 
-		obj.transform.localEulerAngles = wearLimb != null
-			? Vector3.zero // the game wears with identity rotation (Body.cs:1510)
-			: new Vector3(0f, 0f, item.Stats.slotRotation);
+		RemoteItemSlot.Align(item, parent, wearLimb);
 		if (item.rb != null) // Unity object — ==
 		{
 			item.rb.simulated = false; // pure display

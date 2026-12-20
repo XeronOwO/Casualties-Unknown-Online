@@ -28,6 +28,7 @@ try {
 	$exempt = @(
 		'^docs/zh/'
 		, '^README\.zh\.md$'
+		, '^tools/player-install\.zh-CN\.txt$'
 		, '/zh\.json$'
 		, '^src/CasualtiesUnknownOnline\.PinyinSearch\.Core/Search/pinyin_data\.txt$'
 		, '^docs/standard/terminology\.txt$'
@@ -48,28 +49,18 @@ try {
 		return ([int]$c -gt 0x7F) -and [char]::IsLetter($c)
 	}
 
-	if (-not $WorkingTree) {
-		$files = git diff --cached --name-only --diff-filter=ACM
-	} else {
-		# A rename appears as "R  old -> new": BOTH sides carry text, and the arrow is not a path (the old side is gone from
-		# the working tree, so it is skipped by the leaf test below). Reading either side as one string is what a Test-Path
-		# then rejects as an illegal character.
-		$files = git status --porcelain | ForEach-Object {
-			if ($_.Length -le 3) { return }
-			$path = $_.Substring(3).Trim('"')
-			if ($path -match ' -> ') {
-				foreach ($side in $path -split ' -> ') { $side.Trim('"') }
-			} else {
-				$path
-			}
-		}
+	$scope = if ($WorkingTree) { 'HEAD' } else { '--cached' }
+	$files = @(git -c core.quotePath=false diff $scope --name-only --diff-filter=ACMR)
+	if ($LASTEXITCODE) { throw 'Cannot list changed files.' }
+	$untracked = @()
+	if ($WorkingTree) {
+		$untracked = @(git -c core.quotePath=false ls-files --others --exclude-standard)
+		if ($LASTEXITCODE) { throw 'Cannot list untracked files.' }
 	}
 
 	$bad = @()
-	foreach ($file in $files) {
+	foreach ($file in ($files + $untracked)) {
 		if (-not $file) { continue }
-		# A working-tree listing names a new DIRECTORY as one entry; only files carry text.
-		if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { continue }
 		$skip = $false
 		foreach ($pattern in $exempt) {
 			if ($file -match $pattern) { $skip = $true; break }
@@ -78,15 +69,32 @@ try {
 		if ($skip) { continue }
 		if ($file -match '\.(png|jpg|jpeg|gif|ico|dll|pdb|zip|7z)$') { continue }
 
-		$lines = [System.IO.File]::ReadAllLines((Resolve-Path -LiteralPath $file), [System.Text.Encoding]::UTF8)
-		for ($i = 0; $i -lt $lines.Length; $i++) {
+		# Read the exact index or worktree change, not unchanged lines or unrelated unstaged edits.
+		$isNew = $file -in $untracked
+		if ($isNew) {
+			$lines = [IO.File]::ReadAllLines((Resolve-Path -LiteralPath $file), [Text.Encoding]::UTF8)
+		} else {
+			$lines = git --literal-pathspecs diff $scope --no-color --no-ext-diff --unified=0 -- $file
+			if ($LASTEXITCODE) { throw "Cannot read the diff for $file" }
+		}
+		$number = if ($isNew) { 0 } else { -1 }
+		foreach ($line in $lines) {
+			if (-not $isNew) {
+				if ($line -match '^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@') {
+					$number = [int]$Matches[1] - 1
+					continue
+				}
+				if ($number -lt 0 -or -not $line.StartsWith('+')) { continue }
+				$line = $line.Substring(1)
+			}
+			$number++
 			$offending = $false
-			foreach ($c in $lines[$i].ToCharArray()) {
+			foreach ($c in $line.ToCharArray()) {
 				if (Test-NonEnglishLetter $c) { $offending = $true; break }
 			}
 
 			if ($offending) {
-				$bad += "${file}:$($i + 1): $($lines[$i].Trim())"
+				$bad += "${file}:$($number): $($line.Trim())"
 			}
 		}
 	}

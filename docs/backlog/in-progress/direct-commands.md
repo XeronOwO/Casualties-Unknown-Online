@@ -24,6 +24,20 @@ entry, bindings and repeats separately, including quoted names and aliases.
 Track coordinate completion and the wider command set in
 [world commands](../todo/world-commands.md).
 
+Inventory every native command and alias, not just the ones that already
+have CUO names. For each record the permission (ordinary, cheat or host),
+the affected player or shared state, the executing peer, validation and
+replication. Preserve local-only effects where appropriate. No native
+delegate may bypass the same policy via history, a bind or repetition.
+
+Give player-directed commands a selector slot, completion and help even
+when the original only addressed the single local player. An omitted
+target normally means the **requester**, never the relaying host. Keep
+an explicit target where omission creates an ambiguous grammar, for
+example `/give @s bandage`. Check omitted, explicit self, another player,
+duplicate names, no match, groups where supported, and denied calls on
+both peers. Verify the actual affected subject, not only the reply text.
+
 ## Verification
 
 Pending investigation and paired verification.

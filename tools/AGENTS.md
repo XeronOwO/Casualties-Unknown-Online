@@ -15,6 +15,15 @@
   default to Debug; use `-Configuration Release` on both to test Release.
   The normal launcher syncs that directory before boxed startup.
   Dirty builds carry a `-dirty` revision marker. For live input use `-Acceptance`.
+- When a desktop game is in use, a boxed launch at the same virtual path
+  can still see its plugins and preloaders. For offline IP checks use
+  `acceptance/stage-box-game.ps1 --help` to prepare a fresh game per box
+  from a complete boxed install. Deploy and verify each copy with
+  `-Sandboxed`. Pass the boxed host copy as both `--game-dir` and
+  `--host-root`, plus `--host-box`, `--host-url`, `--guest-root`,
+  `--guest-box` and `--guest-url`. Verify both roots, boxes and endpoints
+  in the launch receipt and the plugins actually loaded before driving.
+  Account for both copies when cleaning up the run.
 - Use the [acceptance runbook](../docs/acceptance/workflow.md) for
   `tools/acceptance/host`, its preflight and launch commands, the suite, and the
   in-process driver and recipes. Keep game state changes within the declared

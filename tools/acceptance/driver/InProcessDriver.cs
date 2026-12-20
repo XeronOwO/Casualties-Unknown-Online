@@ -643,7 +643,7 @@
 		if (suggestions != null) {
 			foreach (var suggestion in suggestions) {
 				var suggestionText = findProperty(suggestion, "Text") as string;
-				if (suggestionTexts.Count < 12) { suggestionTexts.Add(suggestionText ?? ""); }
+				suggestionTexts.Add(suggestionText ?? "");
 			}
 		}
 		putRaw(fields, escape, "ok", "true");
@@ -651,6 +651,7 @@
 		putRaw(fields, escape, "opened", (findProperty(commandOverlay, "IsOpen") is bool nowOpen && nowOpen) ? "true" : "false");
 		putText(fields, escape, "input", input ?? "");
 		putRaw(fields, escape, "suggestions", suggestionTexts.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+		putText(fields, escape, "lastSuggestion", suggestionTexts.Count == 0 ? "" : suggestionTexts[suggestionTexts.Count - 1]);
 		putText(fields, escape, "suggestionList", string.Join("|", suggestionTexts.ToArray()));
 		return finish(fields);
 	}

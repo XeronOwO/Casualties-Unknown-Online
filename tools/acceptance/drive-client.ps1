@@ -8,15 +8,20 @@ and clients not started by that launch are intentionally excluded. No OS input o
 .EXAMPLE
 ./tools/acceptance/drive-client.ps1 -RunDir <run> -Role host -Action state
 .EXAMPLE
+./tools/acceptance/drive-client.ps1 -RunDir <run> -Role guest -Action set-text -Control ip.display_name -Text 'Guest Two'
+.EXAMPLE
+./tools/acceptance/drive-client.ps1 -RunDir <run> -Role host -Action start-run
+.EXAMPLE
 ./tools/acceptance/drive-client.ps1 -RunDir <run> -Role guest -Action recipe -Recipe virtual-input -Values mode=move,x=120,y=80,button=0
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$RunDir,
     [Parameter(Mandatory)][ValidateSet('host','guest','alt')][string]$Role,
-    [Parameter(Mandatory)][ValidateSet('pid','state','open-window','close-window','click','recipe','declare','quit','pointer')][string]$Action,
+    [Parameter(Mandatory)][ValidateSet('pid','state','open-window','close-window','click','set-text','start-run',
+        'select-character','pick-character','console','console-ui','console-accept','console-arrow','recipe','declare','quit','pointer')][string]$Action,
     [string]$Control, [string]$Recipe, [string[]]$Values, [string]$Declare,
-    [int]$X = -1, [int]$Y = -1
+    [int]$X = -1, [int]$Y = -1, [string]$Text, [string]$Argument
 )
 
 $ErrorActionPreference = 'Stop'
@@ -60,6 +65,11 @@ if ($Action -eq 'pointer') {
     return
 }
 $options = @()
+if ($Action -eq 'set-text' -and (-not $Control -or -not $PSBoundParameters.ContainsKey('Text'))) {
+    throw 'Specify -Control and -Text for set-text.'
+}
+if ($PSBoundParameters.ContainsKey('Text')) { $options += @('--text', $Text) }
+if ($PSBoundParameters.ContainsKey('Argument')) { $options += @('--argument', $Argument) }
 if ($Control) { $options += @('--control', $Control) }
 if ($Recipe) { $options += @('--recipe', $Recipe) }
 if ($Declare) { $options += @('--declare', $Declare) }

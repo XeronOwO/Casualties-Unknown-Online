@@ -1,9 +1,13 @@
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Configuration;
+using CasualtiesUnknownOnline.Runtime.Logging;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using Mapster;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using System;
+using System.IO;
 using System.Numerics;
 using System.Reflection;
 using System.Reflection.Emit;
@@ -31,6 +35,19 @@ internal static class Probe
 
 	private static int Main()
 	{
+		if (!File.Exists("CasualtiesUnknownOnline.Runtime.dll"))
+		{
+			// Install the resolver before Mono compiles any method that uses the embedded dependencies.
+			var resolver = Assembly.Load("CasualtiesUnknownOnline").GetType("CasualtiesUnknownOnline.PackedAssemblyResolver", true);
+			resolver.GetMethod("Install", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
+		}
+
+		return RunChecks();
+	}
+
+	private static int RunChecks()
+	{
+		Run("CUO exception source location", ExceptionLocation);
 		Run("NetPacket.Encode/DecodePayload", Packet);
 		Run("System.Text.Json", Json);
 		Run("SaveArchiveJson.Serialize", () => Serialize());
@@ -46,8 +63,42 @@ internal static class Probe
 		Run("Plugin types", () => Assembly.Load("CasualtiesUnknownOnline").GetTypes());
 		Run("Runtime types", () => Assembly.Load("CasualtiesUnknownOnline.Runtime").GetTypes());
 		Run("Game adapter types", () => Assembly.Load("CasualtiesUnknownOnline.GameAdapter").GetTypes());
+		if (_failures > 0)
+		{
+			foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
+			{
+				if (!assembly.IsDynamic)
+				{
+					Console.WriteLine($"Loaded: {assembly.GetName().Name} {assembly.GetName().Version} {assembly.Location}");
+				}
+			}
+		}
+
 		Console.WriteLine("Failures: " + _failures);
 		return _failures;
+	}
+
+	private static void ExceptionLocation()
+	{
+		try
+		{
+			ModValue.Map(("", ModValue.Boolean(false)));
+		}
+		catch (ArgumentException ex) when (ex.ParamName == "fields")
+		{
+			var options = new MutableOptionsMonitor<LoggingOptions>(new LoggingOptions());
+			using (var provider = new RollingFileLoggerProvider(Environment.CurrentDirectory, null, options))
+			{
+				provider.CreateLogger("Probe").LogError(ex, "Expected invalid field");
+			}
+
+			var log = File.ReadAllText("latest.log");
+			Console.WriteLine(log);
+			Check(log.Contains(ex.ToString()) && ex.ToString().Contains("ModValue.cs:") && !log.Contains("ModValue.cs:0"));
+			return;
+		}
+
+		throw new InvalidOperationException("An empty field name was accepted.");
 	}
 
 	private static void Run(string name, Action check)

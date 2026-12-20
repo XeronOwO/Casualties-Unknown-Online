@@ -26,6 +26,9 @@ internal static class Host
 	private static extern IntPtr mono_get_runtime_build_info();
 
 	[DllImport(Mono)]
+	private static extern void mono_debug_init(int format);
+
+	[DllImport(Mono)]
 	private static extern IntPtr mono_jit_init_version(string domain, string version);
 
 	[DllImport(Mono)]
@@ -56,6 +59,9 @@ internal static class Host
 		mono_set_dirs(managed, Path.Combine(mono, "etc"));
 		mono_set_assemblies_path(string.Join(";", managed, core, Environment.CurrentDirectory));
 		mono_config_parse(IntPtr.Zero);
+		// Enable source locations like the Unity player. No debugger agent or listener is needed.
+		const int MonoDebugFormatMono = 1;
+		mono_debug_init(MonoDebugFormatMono);
 		var domain = mono_jit_init_version("CUO Smoke", "v4.0.30319");
 		if (domain == IntPtr.Zero)
 		{

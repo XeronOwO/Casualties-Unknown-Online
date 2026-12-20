@@ -2,12 +2,15 @@
 <#
 .SYNOPSIS
     Checks an existing CUO build in the installed game's Mono, without launching Unity or deploying files.
+.PARAMETER Packed
+    Pack the selected build in the scratch directory and run against the single-file plugin.
 .EXAMPLE
     pwsh -File tools/mono-smoke/Run.ps1 -GameDir <game-dir> -Configuration Release
 #>
 param(
     [Parameter(Mandatory)][string] $GameDir,
-    [ValidateSet('Debug', 'Release')][string] $Configuration = 'Debug'
+    [ValidateSet('Debug', 'Release')][string] $Configuration = 'Debug',
+    [switch] $Packed
 )
 
 $ErrorActionPreference = 'Stop'
@@ -61,8 +64,15 @@ function Invoke-SmokeStep([string] $Step, [string[]] $Arguments) {
     }
 }
 
-Write-Host "$Configuration, $($files.Count) plugin files, sandbox: $dir"
-foreach ($file in $files.Values) { Copy-Item -LiteralPath $file -Destination $dir }
+Write-Host "$Configuration, packed: $Packed, sandbox: $dir"
+if ($Packed) {
+    & (Join-Path $PSScriptRoot '../package-single-file.ps1') -GameDir $game -PluginOut (Get-CuoProjectOutput Plugin $Configuration) -OutputDir $dir
+    Copy-Item -LiteralPath $files['steam_api64.dll'] -Destination $dir
+    $staged = 'CasualtiesUnknownOnline.dll', 'steam_api64.dll'
+} else {
+    foreach ($file in $files.Values) { Copy-Item -LiteralPath $file -Destination $dir }
+    $staged = @($files.Keys)
+}
 $hash = (Get-FileHash -LiteralPath (Join-Path $dir 'CasualtiesUnknownOnline.dll') -Algorithm SHA256).Hash
 Write-Host "CasualtiesUnknownOnline.dll SHA256: $hash"
 
@@ -71,14 +81,15 @@ $common = @($csc, '/nologo', '/noconfig', '/nostdlib+', '/target:exe', '/utf8out
 $common += @(Get-ChildItem -LiteralPath $pack -Filter '*.dll' | ForEach-Object { "/r:$($_.FullName)" })
 $refs = @('CasualtiesUnknownOnline.Protocol', 'CasualtiesUnknownOnline.Runtime',
     'CasualtiesUnknownOnline.Abstractions', 'Mapster', 'Microsoft.Extensions.DependencyInjection',
-    'Microsoft.Extensions.DependencyInjection.Abstractions', 'Microsoft.Bcl.AsyncInterfaces',
-    'System.Text.Json', 'protobuf-net', 'protobuf-net.Core') | ForEach-Object { "/r:$_.dll" }
+    'Microsoft.Extensions.DependencyInjection.Abstractions', 'Microsoft.Extensions.Options',
+    'Microsoft.Extensions.Logging.Abstractions', 'Microsoft.Bcl.AsyncInterfaces',
+    'System.Text.Json', 'protobuf-net', 'protobuf-net.Core') | ForEach-Object { '/r:' + $files["$_.dll"] }
 Invoke-SmokeStep 'Compile host' ($common + @('/out:Host.dll', (Join-Path $PSScriptRoot 'Host.cs')))
 Invoke-SmokeStep 'Compile probe' ($common + $refs + @('/out:Probe.exe', (Join-Path $PSScriptRoot 'Probe.cs')))
 Invoke-SmokeStep 'Probe' @('exec', '--runtimeconfig', $config, 'Host.dll', $game)
 
 # Retain failed sandboxes for diagnosis. On success remove only the files staged by this run.
-foreach ($name in (@($files.Keys) + 'Host.dll' + 'Probe.exe')) {
+foreach ($name in ($staged + 'Host.dll' + 'Probe.exe' + 'latest.log')) {
     Remove-Item -LiteralPath (Join-Path $dir $name)
 }
 if (-not (Get-ChildItem -LiteralPath $dir -Force)) { Remove-Item -LiteralPath $dir }

@@ -57,7 +57,7 @@ public sealed class AcceptancePlugin : BaseUnityPlugin
 		}
 		catch (Exception error)
 		{
-			Logger.LogError($"[Acceptance] {what} did not install: {error.GetType().Name}: {error.Message}");
+			Logger.LogError($"[Acceptance] {what} did not install: {error}");
 		}
 	}
 

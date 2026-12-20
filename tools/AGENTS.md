@@ -8,7 +8,12 @@
   Pass `-Sandboxed` to target an explicit Sandboxie shadow root, and use the
   same switch when verifying it. This targets loose builds only. With games running,
   deployment checks the selected box through Sandboxie rather than trusting its
-  executable path. The normal launcher syncs desktop plugins before boxed startup.
+  executable path. Development, acceptance and player ZIPs share one flat
+  `BepInEx/plugins/CasualtiesUnknownOnline/` directory. Select modules through
+  `bundled-mods.json`; do not deploy a second copy into a sibling directory.
+  For pinyin search, pass `-Edition Pinyin` to both deploy and verify. Both
+  default to Debug; use `-Configuration Release` on both to test Release.
+  The normal launcher syncs that directory before boxed startup.
   Dirty builds carry a `-dirty` revision marker. For live input use `-Acceptance`.
 - Use the [acceptance runbook](../docs/acceptance/workflow.md) for
   `tools/acceptance/host`, its preflight and launch commands, the suite, and the
@@ -44,4 +49,10 @@
   directory as scratch. Keep any evidence that needs review outside it.
 - `tools/package-release.ps1 -BepInExDir <game-dir> -OutputDir <dir>` builds
   both game-root ZIPs. Select `-Edition Standard|Pinyin` for one version or
-  `-Layout Plugins` to omit the loader and app ID. Never overwrite a tested ZIP.
+  `-Layout Plugins` to omit the loader and app ID. Ship matching portable PDBs
+  for every CUO assembly in Debug and Release, including bundled mods. Keep
+  symbols inside the single-file build. After a build, check the file lists
+  and matching symbol IDs with `./tools/test-plugin-files.ps1 -Configuration Release`.
+  Run `./tools/mono-smoke/Run.ps1
+  -GameDir <game-dir> -Configuration Release` (also with `-Packed`) to check
+  exception locations on the game's Mono. Never overwrite a tested ZIP.

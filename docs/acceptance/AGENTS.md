@@ -16,10 +16,18 @@ side effects.
 2. Run preflight and confirm the deployed artifact identity. Protect the
    user's clients, saves, windows and focus. Where a dependency is missing,
    record the affected case and the blocker.
+   When native patches change, include the contract checks in the focused
+   test run before deployment. After a build, the standalone check is
+   `dotnet test tests/CasualtiesUnknownOnline.Tests --no-build --filter "FullyQualifiedName~PatchContract|FullyQualifiedName~GameFieldContract|FullyQualifiedName~ContractDiffClassification"`.
+   Confirm each client logged `Game Adapter patches installed and verified`
+   before entering the world. A listening endpoint alone does not prove it.
 3. Reuse one pair and world across compatible cases. Undo only the known
    effects of the prior case through native commands or the driver and read
    back the preconditions. Wait for game state or a product event, with a
    bounded timeout. Keep game-thread probes nonblocking.
+   Stage a runtime building on one endpoint only, then check the second
+   copy through the peer's state. Spawning the prefab on both ends can
+   create two independent hazards through the normal spawn relay.
 4. Use code tests during development. Run focused cases for specific changes
    and the core suite for routine live acceptance and release candidates.
    Use the [runbook](workflow.md) to select core or full coverage.

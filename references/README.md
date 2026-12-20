@@ -25,7 +25,8 @@ $gameDlls = @(
     'UnityEngine.GridModule.dll', 'UnityEngine.IMGUIModule.dll', 'UnityEngine.InputLegacyModule.dll',
     'UnityEngine.ParticleSystemModule.dll', 'UnityEngine.Physics2DModule.dll',
     'UnityEngine.SharedInternalsModule.dll', 'UnityEngine.SubsystemsModule.dll',
-    'UnityEngine.TextRenderingModule.dll', 'UnityEngine.TilemapModule.dll', 'UnityEngine.UIModule.dll'
+    'UnityEngine.TextCoreFontEngineModule.dll', 'UnityEngine.TextRenderingModule.dll',
+    'UnityEngine.TilemapModule.dll', 'UnityEngine.UIModule.dll'
 )
 foreach ($dll in $gameDlls) {
     Copy-Item -LiteralPath (Join-Path $managed $dll) -Destination .\references -ErrorAction Stop
@@ -35,7 +36,9 @@ Copy-Item -LiteralPath "$steam\Steamworks.NET.dll", "$steam\steam_api64.dll" -De
 
 Copy only the modules the projects reference, all from the same game build.
 `UnityEngine.GridModule.dll` supplies the base type for `Tilemap` in the world
-generation contract tests. Do not copy the whole Managed directory.
+generation contract tests. The reflection tests need
+`UnityEngine.TextCoreFontEngineModule.dll` to read native font method signatures.
+Do not copy the whole Managed directory.
 
 ## What does not belong here
 

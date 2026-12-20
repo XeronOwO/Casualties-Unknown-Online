@@ -166,7 +166,7 @@ public static class SnapshotDiffer
 			}
 
 			var method = after.Method;
-			var moved = CompareTarget(before.Method, method, contract);
+			var moved = CompareTarget(before.Method, method, contract, currentTypes[contract.TargetType]);
 			if (moved.Count > 0)
 			{
 				differences.Add(new ContractDifference(
@@ -191,16 +191,28 @@ public static class SnapshotDiffer
 		return (new ContractLens(previousResolved, previousAmbiguous, previousUnresolved), new ContractLens(currentResolved, currentAmbiguous, currentUnresolved));
 	}
 
-	private static List<string> CompareTarget(SnapshotMethod previous, SnapshotMethod current, SnapshotContract contract)
+	private static List<string> CompareTarget(SnapshotMethod previous, SnapshotMethod current, SnapshotContract contract, SnapshotType target)
 	{
 		// The member comparison is the ONE shape comparison in the tool: it covers the
 		// parameter TYPES a name-resolved target can move without the runtime guard
 		// noticing, plus returns/visibility/flags/parameter names.
 		var details = MemberDiffer.Compare(previous, current);
 		var targetNames = new HashSet<string>(current.Parameters.Select(parameter => parameter.Name), StringComparer.Ordinal);
-		details.AddRange(contract.PatchParameters
-			.Where(name => !targetNames.Contains(name))
-			.Select(name => $"patch parameter '{name}' is missing from the target (renamed?) — Harmony binds patch arguments by name"));
+		foreach (var name in contract.PatchParameters.Distinct(StringComparer.Ordinal))
+		{
+			if (name.StartsWith("___", StringComparison.Ordinal))
+			{
+				var fieldName = name[3..];
+				if (!target.Fields.Any(field => field.Name == fieldName))
+				{
+					details.Add($"injected field '{fieldName}' is missing from {target.Name}");
+				}
+			}
+			else if (!targetNames.Contains(name))
+			{
+				details.Add($"patch parameter '{name}' is missing from the target (renamed?) — Harmony binds patch arguments by name");
+			}
+		}
 		return details;
 	}
 

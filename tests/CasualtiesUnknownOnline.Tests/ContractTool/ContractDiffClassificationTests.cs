@@ -153,6 +153,20 @@ public class ContractDiffClassificationTests
 	}
 
 	[Fact]
+	public void FieldInjectionRequiresTheFieldAndNotAMethodParameter()
+	{
+		var contract = Contract("HookedPatch", Target, "Hooked", [], ["___spent", "___spent"]);
+		var previous = Document([Type(Target, methods: [Method("Hooked")], fields: [Field("spent", "System.Boolean", "private")])], [contract]);
+		var current = Document([Type(Target, methods: [Method("Hooked")], fields: [Field("spentNow", "System.Boolean", "private")])], [contract]);
+
+		Assert.False(SnapshotDiffer.Diff(previous, previous).HasBrokenContracts);
+		var diff = SnapshotDiffer.Diff(previous, current);
+		Assert.True(diff.HasBrokenContracts);
+		var broken = Assert.Single(diff.Differences, row => row.Scope == DifferenceScope.Contract);
+		Assert.Contains("injected field 'spent' is missing", broken.Detail, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void FieldTypeChange_IsClassifiedAsFieldShapeChanged()
 	{
 		var result = SnapshotDiffer.Diff(

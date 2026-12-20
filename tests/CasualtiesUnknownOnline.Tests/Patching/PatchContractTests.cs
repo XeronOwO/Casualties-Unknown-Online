@@ -414,6 +414,21 @@ public class PatchContractTests
 	}
 
 	[Fact]
+	public void FieldInjectionChecksTheTargetFieldOnceEvenWhenBothPatchesReadIt()
+	{
+		var method = typeof(FieldFixture).GetMethod(nameof(FieldFixture.Tick))!;
+		var contract = new PatchContract("t", "t", typeof(FieldFixture).FullName!, "Tick", [], ["___spent", "___gone", "___gone"]);
+		var error = Assert.Single(PatchContractChecker.Check(contract, method));
+		Assert.Contains("injected field 'gone' missing", error, StringComparison.Ordinal);
+	}
+
+	private sealed class FieldFixture
+	{
+		private bool spent;
+		public bool Tick() => spent = !spent;
+	}
+
+	[Fact]
 	public void Check_ParameterRenamed_Reports()
 	{
 		var contract = new PatchContract("t", "t", typeof(Fixtures).FullName!, "Target", [], ["gamma"]);

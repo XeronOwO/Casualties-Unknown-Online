@@ -17,9 +17,8 @@ namespace CasualtiesUnknownOnline.Runtime.Patching;
 ///   2. when the contract constrains argument types, they match EXACTLY (the
 ///      [HarmonyPatch] argumentTypes shape — a renamed/ret-typed overload must
 ///      not be silently picked up by a name-only fallback);
-///   3. every patch parameter name exists on the target (Harmony matches patch
-///      arguments BY NAME — a renamed target parameter silently detaches the
-///      patch argument, the failure mode no existence check can see).
+///   3. Harmony binds ordinary arguments to parameters and ___name to a field
+///      on the declaring type. Renaming either breaks the injection.
 /// </summary>
 internal static class PatchContractChecker
 {
@@ -54,9 +53,17 @@ internal static class PatchContractChecker
 		if (contract.PatchParameters.Count > 0)
 		{
 			var targetNames = new HashSet<string>(target.GetParameters().Select(p => p.Name).Where(n => n != null).Select(n => n!));
-			foreach (var name in contract.PatchParameters)
+			foreach (var name in contract.PatchParameters.Distinct())
 			{
-				if (!targetNames.Contains(name))
+				if (name.StartsWith("___", System.StringComparison.Ordinal))
+				{
+					const BindingFlags flags = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
+					if (target.DeclaringType?.GetField(name.Substring(3), flags) == null)
+					{
+						violations.Add($"{contract.PatchClass}: injected field '{name.Substring(3)}' missing from {contract.TargetType}");
+					}
+				}
+				else if (!targetNames.Contains(name))
 				{
 					violations.Add($"{contract.PatchClass}: patch parameter '{name}' missing from {contract.TargetType}.{contract.MethodName} (renamed?)");
 				}

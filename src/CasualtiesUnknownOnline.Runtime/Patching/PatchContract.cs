@@ -57,9 +57,8 @@ internal sealed class PatchContract
 	internal IReadOnlyList<string> ParameterTypes { get; }
 
 	/// <summary>The patch methods' (Prefix/Postfix/Transpiler) parameter names that
-	/// participate in Harmony's name matching — special names excluded. A name
-	/// missing from the target's signature means the patch argument silently
-	/// detaches.</summary>
+	/// bind by name. Triple underscores denote a field on the target type;
+	/// other entries name method parameters.</summary>
 	internal IReadOnlyList<string> PatchParameters { get; }
 
 	/// <summary>Diagnostic rendering.</summary>

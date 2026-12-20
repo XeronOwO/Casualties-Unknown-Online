@@ -26,6 +26,7 @@ internal static class GameAssemblyHost
 		"Assembly-CSharp.dll", "UnityEngine.dll", "UnityEngine.CoreModule.dll",
 		"UnityEngine.SharedInternalsModule.dll", "UnityEngine.SubsystemsModule.dll",
 		"UnityEngine.UI.dll", "UnityEngine.InputLegacyModule.dll",
+		"UnityEngine.TextCoreFontEngineModule.dll",
 		"UnityEngine.AudioModule.dll", "UnityEngine.IMGUIModule.dll",
 		"UnityEngine.Physics2DModule.dll", "UnityEngine.AnimationModule.dll",
 		"UnityEngine.GridModule.dll", "UnityEngine.TilemapModule.dll", "UnityEngine.ParticleSystemModule.dll",

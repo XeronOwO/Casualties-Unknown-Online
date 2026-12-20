@@ -45,8 +45,10 @@ not count as cleanup. Check both the remaining footprint and free space.
 ## Game verification
 
 Read [acceptance](docs/acceptance/AGENTS.md) for live verification. Use
-automated code tests during routine iterations. Run focused scenarios when
-the real game is needed, and the core scenarios before a release. Run the
+automated code tests during routine iterations. For a batch of reports,
+record every case first, group related fixes and add regression coverage.
+Share live setups across fixes and judge each case separately. Run the
+game earlier only for evidence needed to proceed. Run core before release and the
 full suite at milestone boundaries while its wall time exceeds the
 eight-minute target for routine runs.
 Use game state or product events for waits. Record the actual build identity

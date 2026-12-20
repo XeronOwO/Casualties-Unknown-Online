@@ -2,14 +2,6 @@
 
 ## Workflow
 
-```text
-todo/  →  in-progress/  →  review/  →  done/
-                             ↓
-                          future/       (deferred / low priority / future work)
-                          resolved/     (decision recorded, no code action)
-                          watchlist/    (observability / architecture watch items)
-```
-
 - **One ticket = one file.**
 - Each index row links a ticket, repeats its priority and names the work in one clause; use the first token of `- Priority:` (omit it when absent). `BacklogIntegrityGateTests` checks row length, priority, coverage and placement.
 - Status is the parent folder, not a field in the file (the file repeats it for readability).
@@ -34,6 +26,14 @@ See [review-block triage](../development/review-triage.md) for open verification
 ## Ticket index
 
 ### In progress
+
+- [Body ownership and recovery](in-progress/direct-body.md) - **Critical** - Local physics, remote pose and held items.
+- [IP identity and grants](in-progress/direct-identity.md) - **Critical** - Persistent proof and transport parity.
+- [One command channel](in-progress/direct-commands.md) - **High** - Native access, verbs and completion.
+- [Character choice and story progression](in-progress/direct-journey.md) - **Critical** - Start, spawn, dialogue and separate endings.
+- [World markers and quick pickup](in-progress/direct-gestures.md) - **Medium** - Readable pings and mutually exclusive input.
+- [Encounter and sound fidelity](in-progress/direct-encounters.md) - **High** - Corpse destruction and positional cues.
+- [Motion and fluid cadence](in-progress/direct-cadence.md) - **Medium** - Measure send, arrival and presentation gaps.
 
 ### Todo
 

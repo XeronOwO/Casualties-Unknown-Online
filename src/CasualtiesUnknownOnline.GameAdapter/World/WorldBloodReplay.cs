@@ -36,7 +36,7 @@ internal static class WorldBloodReplay
 				// the receiver's generation throws inside the game's own Start (measured 2026-11-24,
 				// the member's log: NullReferenceException at GroundBlood.Start while a continue
 				// replayed decals). The decal itself still lands; only the chunk listener is skipped.
-				if (ChunkIsReady(msg.Position))
+				if (ChunkIsReady(decal.transform.position))
 				{
 					decal.AddComponent<GroundBlood>();
 				}
@@ -64,7 +64,7 @@ internal static class WorldBloodReplay
 	}
 
 	/// <summary>Does this receiver's world already carry the chunk the decal sits in (its listener array entry)?</summary>
-	private static bool ChunkIsReady(NetVector2Msg position)
+	internal static bool ChunkIsReady(Vector2 position)
 	{
 		var world = WorldGeneration.world;
 		if (world == null) // Unity object — ==
@@ -72,7 +72,7 @@ internal static class WorldBloodReplay
 			return false;
 		}
 
-		var cell = world.WorldToBlockPos(new Vector2(position.X, position.Y)) / WorldGeneration.CHUNKSIZE;
+		var cell = world.WorldToBlockPos(position) / WorldGeneration.CHUNKSIZE;
 		var chunks = world.ChunkUpdated;
 		return chunks is not null
 			&& cell.x >= 0 && cell.y >= 0

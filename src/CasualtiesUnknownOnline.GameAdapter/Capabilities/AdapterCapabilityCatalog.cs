@@ -178,7 +178,7 @@ internal static class AdapterCapabilityCatalog
 			AdapterCapabilityKind.Required,
 			[
 				typeof(LimbStatePatches), typeof(RemoteMedicalPatches), typeof(RemoteShrapnelMinigamePatch),
-				typeof(RemoteOtherMedicalMinigamePatch), typeof(BleedParticleWorldBloodPatch),
+				typeof(RemoteOtherMedicalMinigamePatch), typeof(BleedParticleWorldBloodPatch), typeof(GroundBloodChunkPatch),
 				typeof(RemoteInjectionPatches), typeof(RemoteTopicalPatches),
 			],
 			[],

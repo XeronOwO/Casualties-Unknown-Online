@@ -1,4 +1,5 @@
 #Requires -Version 5.1
+
 <#
 .SYNOPSIS
 Build verified, game-root CUO ZIPs without deploying or publishing them.

@@ -1,4 +1,5 @@
 #Requires -Version 7.0
+
 <#
 .SYNOPSIS
 Checks the selected build's development, acceptance and player manifests without installing anything.

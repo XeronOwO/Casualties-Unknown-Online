@@ -1,4 +1,5 @@
 #Requires -Version 5.1
+
 <#
 .SYNOPSIS
     Packs the CUO core into ONE managed plugin assembly for the single-file package

@@ -1,4 +1,5 @@
 #Requires -Version 5.1
+
 <#
 .SYNOPSIS
 Verifies the installed CUO plugin against this configuration's deployment inputs.

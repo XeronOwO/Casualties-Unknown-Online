@@ -1,4 +1,5 @@
 #Requires -Version 5.1
+
 <#
 .SYNOPSIS
     Checks an existing CUO build in the installed game's Mono, without launching Unity or deploying files.

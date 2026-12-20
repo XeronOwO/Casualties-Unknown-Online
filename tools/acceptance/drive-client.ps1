@@ -1,4 +1,5 @@
 #Requires -Version 5.1
+
 <#
 .SYNOPSIS
 Drive a newly launched local client from a dedicated launch directory, never by image path.

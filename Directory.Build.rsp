@@ -1,0 +1,3 @@
+# Keep the SDK's normal parallelism, but release build workers and compilers on exit.
+-nodeReuse:false
+-property:UseSharedCompilation=false

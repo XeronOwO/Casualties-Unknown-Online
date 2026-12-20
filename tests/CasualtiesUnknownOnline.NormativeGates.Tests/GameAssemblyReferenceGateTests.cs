@@ -99,7 +99,22 @@ public class GameAssemblyReferenceGateTests
 	public void TheGameAssemblyMatcher_SeesTheReferenceAndIgnoresItsNeighbours(string projectXml, int expected) =>
 		Assert.Equal(expected, GameAssemblyReferences(XDocument.Parse(projectXml)).Count);
 
-	/// <summary>The game-assembly references one project csproj declares, in declaration order.</summary>
+	[Theory]
+	[InlineData("src/Directory.Build.props", true)]
+	[InlineData("Directory.Build.targets", true)]
+	[InlineData("Directory.Build.rsp", false)]
+	[InlineData("Directory.Build.targets.bak", false)]
+	public void OnlyConventionImportsContainProjectXml(string path, bool expected) =>
+		Assert.Equal(expected, IsConventionImport(path));
+
+	// Directory.Build.rsp supplies command-line switches, not XML items.
+	private static bool IsConventionImport(string path)
+	{
+		var name = Path.GetFileName(path);
+		return name.Equals("Directory.Build.props", StringComparison.OrdinalIgnoreCase)
+			|| name.Equals("Directory.Build.targets", StringComparison.OrdinalIgnoreCase);
+	}
+
 	[Fact]
 	public void AConventionBuildFile_BindsNoGameAssemblyAnywhereInTheTree()
 	{
@@ -108,6 +123,7 @@ public class GameAssemblyReferenceGateTests
 		// is a reference tree this repository does not build, and build output carries no source of imports.
 		var files = Directory
 			.EnumerateFiles(RepositoryPaths.Root, "Directory.Build.*", SearchOption.AllDirectories)
+			.Where(IsConventionImport)
 			.Where(path => !path.Contains($"{Path.DirectorySeparatorChar}reversing{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
 			.Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
 			.Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
@@ -122,6 +138,7 @@ public class GameAssemblyReferenceGateTests
 
 		Assert.True(offenders.Length == 0, string.Join(Environment.NewLine, offenders));
 	}
+
 	private static IReadOnlyList<string> GameAssemblyReferences(string projectPath) =>
 		GameAssemblyReferences(XDocument.Load(projectPath));
 

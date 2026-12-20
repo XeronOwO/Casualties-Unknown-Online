@@ -18,6 +18,9 @@ dotnet test CasualtiesUnknownOnline.slnx       # the gates and the behavioural s
 dotnet format CasualtiesUnknownOnline.slnx     # formatting; mandatory before a commit
 ```
 
+For command-line builds, the repository's `Directory.Build.rsp` keeps the SDK's default parallelism
+but turns off MSBuild node reuse and shared compilation. The workers exit when the build finishes.
+
 `dotnet build` and `dotnet test` must pass before every commit. `dotnet format` is backed by two
 build-time mechanisms: `.editorconfig` raises the style rules to error severity, and
 `EnforceCodeStyleInBuild` in each project file makes the compiler enforce them, so imperfect style does

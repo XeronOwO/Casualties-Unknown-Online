@@ -16,6 +16,8 @@ dotnet test CasualtiesUnknownOnline.slnx       # 门禁 + 行为测试
 dotnet format CasualtiesUnknownOnline.slnx     # 格式化,提交前必跑
 ```
 
+在命令行构建时，仓库根目录的 `Directory.Build.rsp` 保留 SDK 默认的并行度，关闭 MSBuild 节点复用和共享编译。构建完成后，工作进程会自行退出。
+
 每次提交前 `dotnet build` 与 `dotnet test` 都必须通过。`dotnet format` 背后有两道构建期机制：
 `.editorconfig` 把样式规则提到错误级别，各工程文件里的 `EnforceCodeStyleInBuild` 让编译器真的执行它们，
 所以样式不达标就构建不过。迭代期用两个过滤条件把循环压短：

@@ -14,7 +14,8 @@ namespace CasualtiesUnknownOnline;
 
 /// <summary>
 /// The Online UI overlay: the composition of CUO's surfaces and the frame-time rules that turn what the
-/// player does on them into calls. It owns the window, the quick panel and the player context menu as
+/// player does on them into calls. It owns the window, the quick panel, the player context menu, and the
+/// independent sleep and riding HUDs as
 /// MODELS — built together into one action table every frame and pushed to the game's own controls by
 /// <see cref="OnlineUiHost"/> — and the world-space overlays (the nameplates and off-screen arrows, the
 /// network HUD and the location pings) as one more model of the same frame since S6, so what is left in
@@ -120,13 +121,13 @@ internal sealed class OnlineUiOverlay
 	/// <summary>
 	/// Which CUO surface the pointer is over, and which world input that forbids (S4). Every fact is the
 	/// native surface's own poll — the migrated controls are uGUI, so the plugin receives the pointer as
-	/// hover flips for the launcher, the window and the two panels (S5) — and what turns them into an
+	/// hover flips for the launcher, the window and the panel HUDs — and what turns them into an
 	/// answer is the Runtime's rule, asked by both world input paths.
 	/// </summary>
 	private readonly OnlineUiPointerCensus _pointerCensus = new();
 
 	/// <summary>
-	/// This frame's action table (S5): every interactive control the three surfaces offer is registered
+	/// This frame's action table (S5): every interactive control the five surface models offer is registered
 	/// here under the id it carries, and the intent that comes back is dispatched to the registration that
 	/// produced it. It is rebuilt together with the models on every frame the frame is built — a page's
 	/// controls and a panel's actions are live facts — and the panels' ids are namespaced, so one surface's
@@ -191,6 +192,10 @@ internal sealed class OnlineUiOverlay
 	/// <summary>Records the pointer-over-context-menu fact the surface reports as a hover flip (S5).</summary>
 	internal void SetPointerOverContextMenu(bool over) => _pointerCensus.OverContextMenu = over;
 
+	internal void SetPointerOverSleepHud(bool over) => _pointerCensus.OverSleepHud = over;
+
+	internal void SetPointerOverRidingHud(bool over) => _pointerCensus.OverRidingHud = over;
+
 	internal bool IsQuickPanelVisible => _quickPanel.IsVisible;
 
 	internal bool IsCommandConsoleOpen => _commandOverlay.IsOpen;
@@ -251,7 +256,7 @@ internal sealed class OnlineUiOverlay
 
 	/// <summary>
 	/// True when a world middle-click should not become a location ping: a modal CUO surface is open
-	/// (the command console or the window), or the pointer is inside any CUO surface — all four of them
+	/// (the command console or the window), or the pointer is inside any CUO surface — all six of them
 	/// through the surface's own polls since S5, which is why there is no point to pass.
 	/// </summary>
 	internal bool IsPointerOverUi()
@@ -261,8 +266,8 @@ internal sealed class OnlineUiOverlay
 	}
 
 	/// <summary>
-	/// This frame's three surfaces, built from ONE action table: the window while it is open, the quick
-	/// panel while it is shown, the in-world player menu while it is open. Null means "that surface is not
+	/// This frame's five surfaces, built from ONE action table: the window, the quick panel, the in-world
+	/// player menu, and the two independent status/action HUDs. Null means "that surface is not
 	/// shown" for each of them. <see cref="OnlineUiHost"/> pushes the result as the surface's frame, and
 	/// the controls' clicks come back through <see cref="Apply"/>.
 	/// </summary>
@@ -272,7 +277,9 @@ internal sealed class OnlineUiOverlay
 		return new OnlineUiSurfaceModels(
 			_window.Build(ctx, _actions),
 			_quickPanel.Build(ctx, _actions),
-			_contextMenu.Build(ctx, _actions));
+			_contextMenu.Build(ctx, _actions),
+			OnlineUiSleepHudDrawer.Build(ctx, _actions, IsWindowVisible || IsCommandConsoleOpen),
+			OnlineUiRidingHudDrawer.Build(ctx, _actions, IsWindowVisible || IsCommandConsoleOpen));
 	}
 
 	/// <summary>
@@ -293,7 +300,7 @@ internal sealed class OnlineUiOverlay
 
 	/// <summary>
 	/// The one fact that is still read here rather than polled: whether a CUO surface owns the whole
-	/// screen. The four pointer facts are pushed in by the surface's own hover flips, and a panel toggled
+	/// screen. The six pointer facts are pushed in by the surface's own hover flips, and a panel toggled
 	/// this frame is recognised by the click that closes it, because the toggle happens before the click
 	/// that follows it.
 	/// </summary>

@@ -44,6 +44,7 @@ internal sealed class OnlineUiHost
 	private readonly SteamService _steam;
 	private readonly SessionService _session;
 	private readonly EntitySyncService _entities;
+	private readonly ILocalVoluntaryWake _localVoluntaryWake;
 	private readonly RemoteVitalsService _remoteVitals;
 	private readonly RemoteInventoryService _remoteInventory;
 	private readonly PlayerInteractionService _playerInteraction;
@@ -65,7 +66,7 @@ internal sealed class OnlineUiHost
 	private readonly INativeInputBlocker? _inputBlocker;
 	private readonly IPlayerAnchorQuery? _anchorQuery;
 	private readonly IWorldPresenceQuery? _worldPresence;
-	private readonly IWorldItemPointerQuery? _worldItemPointer;
+	private readonly IWorldItemPointer? _worldItemPointer;
 	private readonly IWorldLibrary? _worldLibrary;
 	private readonly IAdapterCapabilityQuery? _capabilityQuery;
 	private readonly IStartGateState? _gateState;
@@ -122,6 +123,7 @@ internal sealed class OnlineUiHost
 		_steam = services.GetRequiredService<SteamService>();
 		_session = services.GetRequiredService<SessionService>();
 		_entities = services.GetRequiredService<EntitySyncService>();
+		_localVoluntaryWake = services.GetRequiredService<ILocalVoluntaryWake>();
 		_remoteVitals = services.GetRequiredService<RemoteVitalsService>();
 		_remoteInventory = services.GetRequiredService<RemoteInventoryService>();
 		// Ensure the registry-backed remote-presentation domain is alive and
@@ -148,7 +150,7 @@ internal sealed class OnlineUiHost
 		_inputBlocker = services.GetService<INativeInputBlocker>();
 		_anchorQuery = services.GetService<IPlayerAnchorQuery>();
 		_worldPresence = services.GetService<IWorldPresenceQuery>();
-		_worldItemPointer = services.GetService<IWorldItemPointerQuery>();
+		_worldItemPointer = services.GetService<IWorldItemPointer>();
 		// The world library the Worlds page drives (decision 198): optional, exactly like the
 		// adapter — a composition without a world repository has nothing to manage, and the
 		// page says so instead of throwing.
@@ -241,6 +243,7 @@ internal sealed class OnlineUiHost
 		_locationPingInput = new LocationPingInputHandler(
 			_session,
 			_locationPings,
+			_worldItemPointer,
 			_onlineUi,
 			services.GetRequiredService<ILogger<LocationPingInputHandler>>());
 	}
@@ -368,6 +371,7 @@ internal sealed class OnlineUiHost
 		Steam = _steam,
 		Session = _session,
 		Entities = _entities,
+		LocalVoluntaryWake = _localVoluntaryWake,
 		Vitals = _remoteVitals,
 		Inventory = _remoteInventory,
 		PlayerInteraction = _playerInteraction,
@@ -463,7 +467,7 @@ internal sealed class OnlineUiHost
 				case OnlineUiIntentKind.WindowHoverLeft:
 					_onlineUi.SetPointerOverWindow(false);
 					break;
-				// The two panels (S5) report their own pointer flips the same way — one fact each, and both
+				// Panels report their own pointer flips the same way — one fact each, and both
 				// world input paths read them off the one census.
 				case OnlineUiIntentKind.QuickPanelHoverEntered:
 					_onlineUi.SetPointerOverQuickPanel(true);
@@ -476,6 +480,18 @@ internal sealed class OnlineUiHost
 					break;
 				case OnlineUiIntentKind.ContextMenuHoverLeft:
 					_onlineUi.SetPointerOverContextMenu(false);
+					break;
+				case OnlineUiIntentKind.SleepHudHoverEntered:
+					_onlineUi.SetPointerOverSleepHud(true);
+					break;
+				case OnlineUiIntentKind.SleepHudHoverLeft:
+					_onlineUi.SetPointerOverSleepHud(false);
+					break;
+				case OnlineUiIntentKind.RidingHudHoverEntered:
+					_onlineUi.SetPointerOverRidingHud(true);
+					break;
+				case OnlineUiIntentKind.RidingHudHoverLeft:
+					_onlineUi.SetPointerOverRidingHud(false);
 					break;
 				case OnlineUiIntentKind.ControlInvoked:
 				case OnlineUiIntentKind.ControlToggled:
@@ -547,7 +563,9 @@ internal sealed class OnlineUiHost
 			surfaces.Window,
 			surfaces.QuickPanel,
 			surfaces.ContextMenu,
-			world));
+			world,
+			surfaces.SleepHud,
+			surfaces.RidingHud));
 	}
 
 	/// <summary>The gate and CUO's own input surfaces take priority over mod windows.</summary>

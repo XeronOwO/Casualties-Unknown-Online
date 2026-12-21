@@ -343,7 +343,7 @@ public sealed class OnlineUiSurfacePinTests
 	/// The plugin's half: drain what the player did before pushing what to show, ask the Runtime rule with
 	/// the runtime clock and the hover fact, build the caption from the Runtime's own rule, and hand the
 	/// rule's answer AND the window's model to the surface. Every intent kind has its own case — the
-	/// launcher's three, the window's own pointer fact, the two panels' (S5), and the control interactions
+	/// launcher's three, the window's own pointer fact, the panels' (S5), and the control interactions
 	/// the window family and the panels report — and the click's case is the window's
 	/// opening rule. S4 put the pointer census's launcher fact on the same two hover cases, so the idle
 	/// fade and the world input paths read one polled fact. S6 added the frame's sixth member — the world
@@ -355,7 +355,7 @@ public sealed class OnlineUiSurfacePinTests
 
 		return flat.Contains("DrainSurfaceIntents(); var ctx = _context = BuildContext(); PushSurfaceFrame(ctx);", StringComparison.Ordinal)
 			&& flat.Contains(
-				"var surfaces = _onlineUi.BuildSurfaces(ctx); var world = _gateState is { IsWaitingForReady: true } || _onlineUi.IsCommandConsoleOpen ? OnlineUiWorldOverlay.None : _onlineUi.BuildWorldOverlay(ctx); _surface.Push(new OnlineUiFrame( label, _launcherFade.Evaluate(_time.NowMs, _launcherHovered), surfaces.Window, surfaces.QuickPanel, surfaces.ContextMenu, world));",
+				"var surfaces = _onlineUi.BuildSurfaces(ctx); var world = _gateState is { IsWaitingForReady: true } || _onlineUi.IsCommandConsoleOpen ? OnlineUiWorldOverlay.None : _onlineUi.BuildWorldOverlay(ctx); _surface.Push(new OnlineUiFrame( label, _launcherFade.Evaluate(_time.NowMs, _launcherHovered), surfaces.Window, surfaces.QuickPanel, surfaces.ContextMenu, world, surfaces.SleepHud, surfaces.RidingHud));",
 				StringComparison.Ordinal)
 			&& flat.Contains("label = _launcherLabel = OnlineUiLauncherText.Label(caption, open);", StringComparison.Ordinal)
 			&& flat.Contains(

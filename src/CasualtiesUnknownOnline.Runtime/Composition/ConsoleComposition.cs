@@ -47,6 +47,7 @@ internal static class ConsoleComposition
 		// REPLACES this with the real one; without it the verb answers that this build cannot kill a
 		// body instead of killing nothing and saying nothing.
 		services.AddSingleton<ILocalBodyKill>(new UnavailableLocalBodyKill());
+		services.AddSingleton<ILocalVoluntaryWake>(new UnavailableLocalVoluntaryWake());
 		services.AddSingleton<CommandRelayHub>();
 		// The verb groups, registered as themselves. The console asks for
 		// IEnumerable<IConsoleCommandGroup> and runs its attribute scan once per element, so this block

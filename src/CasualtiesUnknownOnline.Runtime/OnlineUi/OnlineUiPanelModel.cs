@@ -3,15 +3,15 @@ using System.Collections.Generic;
 namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
 
 /// <summary>
-/// One CUO panel for one frame (ticket online-ui-art-and-controls-overhaul, S5): the quick panel, and the
-/// in-world player context menu. A plain value like every other model that crosses the adapter boundary —
+/// One CUO panel for one frame (ticket online-ui-art-and-controls-overhaul, S5): the quick panel, the
+/// in-world player context menu, and independent status/action HUDs. A plain value like every other model that crosses the adapter boundary —
 /// the plugin builds it from the runtime facts and the action delegates it already reads, and the adapter
 /// puts it on the game's own controls.
 ///
 /// <para>
 /// It is the window's model without the window: no tabs, no title bar to drag, no scroll — a title, an
-/// optional close control and rows, which is what both remaining IMGUI panels were. The rows are the same
-/// <see cref="OnlineUiRowModel"/> the pages are built from, so the two panels render through the same
+/// optional close control and rows, which is what the remaining panels need. The rows are the same
+/// <see cref="OnlineUiRowModel"/> the pages are built from, so every panel renders through the same
 /// control views and the same wrapping rule as the window, and the only thing this type adds is where the
 /// panel hangs.
 /// </para>
@@ -43,6 +43,14 @@ public sealed record OnlineUiPanelModel(
 		float width,
 		IReadOnlyList<OnlineUiRowModel> rows) =>
 		new(title, closeId, OnlineUiPanelAnchor.BottomRight, 0f, 0f, width, rows);
+
+	/// <summary>A persistent status panel at the top centre, without a close control.</summary>
+	public static OnlineUiPanelModel TopCenter(string title, float width, IReadOnlyList<OnlineUiRowModel> rows) =>
+		new(title, "", OnlineUiPanelAnchor.TopCenter, 0f, 0f, width, rows);
+
+	/// <summary>A persistent action/status panel at the bottom centre, without a close control.</summary>
+	public static OnlineUiPanelModel BottomCenter(string title, float width, IReadOnlyList<OnlineUiRowModel> rows) =>
+		new(title, "", OnlineUiPanelAnchor.BottomCenter, 0f, 0f, width, rows);
 
 	/// <summary>The context menu's shape: its top-left corner from the screen point the player clicked,
 	/// clamped by <see cref="OnlineUiPanelPlacement"/> before it gets here, and no close control.</summary>

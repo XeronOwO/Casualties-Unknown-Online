@@ -298,6 +298,7 @@ public class PatchBridgePortShapeGateTests
 		("ICeilingTurretPatchPort", AdapterDir + "ICeilingTurretPatchPort.cs", false,
 			["BroadcastCeilingTurretShot", "ResolveCeilingTurretAim"]),
 		("ISteamCallbackPatchPort", AdapterDir + "ISteamCallbackPatchPort.cs", false, ["OwnsSteamCallbackPump"]),
+		("ISleepPatchPort", AdapterDir + "ISleepPatchPort.cs", false, ["EnergyRecoveryRate"]),
 		("IWorldGenPatchBridge", AdapterDir + "IWorldGenPatchBridge.cs", false,
 		[
 			"OnBlockDamaged",
@@ -351,6 +352,7 @@ public class PatchBridgePortShapeGateTests
 		"ScrapEater",
 		"BatteryCharger",
 		"SessionSurface",
+		"Sleep",
 		"Spectator",
 		"SteamCallbacks",
 		"Unbind",
@@ -359,6 +361,7 @@ public class PatchBridgePortShapeGateTests
 		"WorldItemSimulation",
 		"_bound",
 		"_ports",
+		"_sleep",
 	];
 
 	/// <summary>The aggregate census floor — a pin emptied alongside its source would otherwise pass by checking nothing.</summary>

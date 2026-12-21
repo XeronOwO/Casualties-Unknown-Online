@@ -44,7 +44,7 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// top-level collaborators, and the deep domain logic lives in the modules
 /// composed by <see cref="GameAdapterDomains"/>.
 /// </summary>
-public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnlineUiSurface, ICuoService, IModEntitySpawner, IModItemSpawner, IModTilePlacer, IModStructurePlacer, IModLiquidPlacer, IModNativeApiProvider, ILayerPanelVisibilityPump, IWorldItemPointerQuery
+public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnlineUiSurface, ILocalVoluntaryWake, ISleepPatchPort, ICuoService, IModEntitySpawner, IModItemSpawner, IModTilePlacer, IModStructurePlacer, IModLiquidPlacer, IModNativeApiProvider, ILayerPanelVisibilityPump
 {
 	// The intro cover's decision, static because the patch that reads it
 	// (PreRunScriptIntroSkipPatch) runs before any adapter instance is involved: the shell
@@ -156,7 +156,7 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 		_sessionBinding = new GameAdapterSessionBinding(_domains, _playerInteraction, _remoteInventoryApply, pushApply, medicalOperationApply, itemKernel);
 		_frameTick = new FrameTick(_domains, _playerInteraction, latency);
 
-		PatchBridge.Bind(_bridge, _bridge.Ports); // the only static seam — Harmony patches read the narrow surface, never this instance
+		PatchBridge.Bind(_bridge, _bridge.Ports, this); // Harmony patches receive only the narrow sleep port.
 	}
 
 	public string CapabilityReport { get; private set; } = "Not probed";
@@ -176,6 +176,14 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 	LocalBodyResetOutcome ILocalBodyReset.Reset(ulong? instructionId) => _domains.LocalBodyReset.Reset(instructionId);
 
 	LocalBodyKillOutcome ILocalBodyKill.Kill() => _domains.LocalBodyKill.Kill();
+
+	LocalVoluntaryWakeResult ILocalVoluntaryWake.Readiness() => _domains.LocalVoluntaryWake.Readiness();
+
+	LocalVoluntaryWakeResult ILocalVoluntaryWake.TryWake() => _domains.LocalVoluntaryWake.TryWake();
+
+	float ISleepPatchPort.EnergyRecoveryRate(Body body) =>
+		_domains.Session.SessionActive && (body == _domains.Run.LocalBody || HostVitalsPass.IsActive)
+			? _domains.HostRules.EnergyRecoveryRate : 1f;
 
 	/// <summary>
 	/// The startup gate <c>ICuoService.Initialize</c> drives: probe the loaded
@@ -273,49 +281,6 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 
 	bool IHostRoomClose.TryDeferRoomClose(Func<bool> disconnect) =>
 		_domains.Session.SessionActive && _domains.MenuReturn.TryDeferRoomClose(_domains.Session.Role, disconnect);
-
-	/// <summary>
-	/// The game's own first question on a right-press: is a world ITEM under the pointer? The native call is <c>Physics2D.OverlapPoint</c> on the
-	/// <c>Item</c> layer (<c>PlayerCamera.TryPickupFromWorld</c>, <c>PlayerCamera.cs:1423-1441</c>). The pointer arrives in GUI coordinates (the plug-in's
-	/// IMGUI event), so the y is flipped here — the conversion the native path does not need because it reads <c>Input.mousePosition</c>.
-	/// </summary>
-	bool IWorldItemPointerQuery.IsWorldItemUnderPointer(float guiX, float guiY)
-	{
-		if (Camera.main == null || !_domains.Session.SessionActive) // Unity object — ==
-		{
-			return false;
-		}
-
-		var screen = new Vector2(guiX, Screen.height - guiY);
-		var world = Camera.main.ScreenToWorldPoint(new Vector3(screen.x, screen.y, 0f));
-		if (Physics2D.OverlapPoint(world, LayerMask.GetMask("Item")) != null) // Unity object — ==
-		{
-			return true;
-		}
-
-		// The modifier overlay: while it is held, nearby items are drawn as UI LABELS (`AltHoverScript` creates one `ItemLabel` per item), which no
-		// physics ray reaches — and a press over such a label still starts the game's own drag (`PlayerCamera.cs:1405-1409` reads the label's
-		// `refItem` first, before any collider). Asking only the physics question let the member menu open on top of a label the player was pointing
-		// at (user report, 2026-10-26), so this asks the game's own first question as well.
-		var eventSystem = EventSystem.current;
-		if (eventSystem == null) // Unity object — ==
-		{
-			return false;
-		}
-
-		var pointer = new PointerEventData(eventSystem) { position = screen };
-		var hits = new List<RaycastResult>();
-		eventSystem.RaycastAll(pointer, hits);
-		foreach (var hit in hits)
-		{
-			if (hit.gameObject.GetComponent<ItemLabel>() != null) // Unity object — ==
-			{
-				return true;
-			}
-		}
-
-		return false;
-	}
 
 	void IGameIntegrationLifecycle.BeginServiceUpdate() => WorldItemLandingLookup.BeginServiceUpdate();
 

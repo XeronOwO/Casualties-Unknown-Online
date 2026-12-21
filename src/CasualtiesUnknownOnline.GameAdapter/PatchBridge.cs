@@ -18,8 +18,11 @@ internal static class PatchBridge
 {
 	private static IPatchBridge? _bound;
 	private static PatchPortsBridge? _ports;
+	private static ISleepPatchPort? _sleep;
 
 	public static IPatchBridge? Impl => _bound;
+
+	public static ISleepPatchPort? Sleep => _sleep;
 
 	/// <summary>The mod-content half of the same bound bridge (template/drop-source/tile resolution) — a patch that needs only that surface reads it here rather than widening <see cref="IPatchBridge"/>.</summary>
 	public static IModContentPatchBridge? ModContent => _bound?.ModContent;
@@ -74,10 +77,11 @@ internal static class PatchBridge
 	/// <summary>The world-generation patch port (the generation passes and the cell-keyed block writes). The aggregate does not declare it, so this accessor is the only way a patch reaches those hooks.</summary>
 	public static IWorldGenPatchBridge? WorldGen => _bound?.WorldGen;
 
-	public static void Bind(IPatchBridge impl, PatchPortsBridge ports)
+	public static void Bind(IPatchBridge impl, PatchPortsBridge ports, ISleepPatchPort sleep)
 	{
 		_bound = impl;
 		_ports = ports;
+		_sleep = sleep;
 	}
 
 	public static void Unbind(IPatchBridge impl)
@@ -86,6 +90,7 @@ internal static class PatchBridge
 		{
 			_bound = null;
 			_ports = null;
+			_sleep = null;
 		}
 	}
 }

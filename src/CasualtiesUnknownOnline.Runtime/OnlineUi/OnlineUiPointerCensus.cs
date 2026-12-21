@@ -18,7 +18,7 @@ namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
 /// pointer over them and the adapter polls each surface's own rectangle and reports a flip (the plugin
 /// holds the last answer). S5 moved the quick panel and the player context menu onto that surface too, so
 /// the rectangles the census used to hold — the two IMGUI panels' GUI-space rects — are gone with them:
-/// four facts, no geometry, and nothing here is Unity, which is why the rule and its edges are testable
+/// six facts, no geometry, and nothing here is Unity, which is why the rule and its edges are testable
 /// without a runtime.
 /// </para>
 /// </summary>
@@ -35,6 +35,12 @@ public sealed class OnlineUiPointerCensus
 
 	/// <summary>True while the pointer is over the in-world player context menu (the surface's own poll).</summary>
 	public bool OverContextMenu { get; set; }
+
+	/// <summary>True while the pointer is over the independent sleep-status HUD.</summary>
+	public bool OverSleepHud { get; set; }
+
+	/// <summary>True while the pointer is over the local riding action HUD.</summary>
+	public bool OverRidingHud { get; set; }
 
 	/// <summary>
 	/// True while a CUO surface that covers the screen owns the input: the command console overlay, or
@@ -57,5 +63,5 @@ public sealed class OnlineUiPointerCensus
 	/// behaviour the IMGUI window had, kept.
 	/// </summary>
 	public bool BlocksWorldMenu() =>
-		OverLauncher || OverWindow || OverQuickPanel || OverContextMenu;
+		OverLauncher || OverWindow || OverQuickPanel || OverContextMenu || OverSleepHud || OverRidingHud;
 }

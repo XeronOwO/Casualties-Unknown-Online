@@ -77,7 +77,7 @@ public static class GameAdapterComposition
 		services.AddSingleton<IAdapterCapabilityQuery>(p => p.GetRequiredService<GameAdapter>());
 		services.AddSingleton<IWorldPresenceQuery>(p => p.GetRequiredService<GameAdapter>());
 		services.AddSingleton<IHostRoomClose>(p => p.GetRequiredService<GameAdapter>());
-		services.AddSingleton<IWorldItemPointerQuery>(p => p.GetRequiredService<GameAdapter>());
+		services.AddSingleton<IWorldItemPointer, WorldItemPointer>();
 		services.AddSingleton<IStartGateState>(p => p.GetRequiredService<GameAdapter>());
 		services.AddSingleton<IDragUseCueState>(p => p.GetRequiredService<GameAdapter>());
 		// The cue's SURFACE, not a capability: the plugin decides whether and what to draw, and this port carries
@@ -111,6 +111,8 @@ public static class GameAdapterComposition
 		// re-report. Replaced for the same reason as the reset seam above — two descriptors would let
 		// registration order decide whether the deployed verb kills or answers that it cannot.
 		services.Replace(ServiceDescriptor.Singleton<ILocalBodyKill>(
+			p => p.GetRequiredService<GameAdapter>()));
+		services.Replace(ServiceDescriptor.Singleton<ILocalVoluntaryWake>(
 			p => p.GetRequiredService<GameAdapter>()));
 		// The world library (decision 198): the worlds and backups the Online UI's Worlds page
 		// manages, and the restore that replaces one world's live snapshot with an archive the

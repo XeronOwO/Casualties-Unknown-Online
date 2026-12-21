@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using HarmonyLib;
 
@@ -15,6 +18,25 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// </summary>
 internal static class BodyNapPatch
 {
+	// Scale the native recovery term, not sleepCycleSpeed: the latter also drains
+	// energy while awake. The carried-body and host-model passes use this same method.
+	[HarmonyPatch(typeof(Body), "HandleBody")]
+	internal static class EnergyRecoveryPatch
+	{
+		private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+		{
+			var code = instructions.ToList();
+			var quality = AccessTools.Method(typeof(Body), nameof(Body.SleepQualityToRegen));
+			var recovery = code.Single(op => op.Calls(quality));
+			recovery.opcode = OpCodes.Call;
+			recovery.operand = AccessTools.Method(typeof(EnergyRecoveryPatch), nameof(Recovery));
+			return code;
+		}
+
+		private static float Recovery(Body body, Body.SleepQuality quality) =>
+			body.SleepQualityToRegen(quality) * (PatchBridge.Sleep?.EnergyRecoveryRate(body) ?? 1f);
+	}
+
 	private static void Mark(Body body, byte napVariant)
 	{
 		if (body.GetComponentInParent<RemoteBodyDriver>() != null
@@ -30,6 +52,20 @@ internal static class BodyNapPatch
 		}
 
 		tracker.NapVariant = napVariant;
+		tracker.VoluntaryNap = true;
+	}
+
+	[HarmonyPatch(typeof(Body), nameof(Body.WakeUp))]
+	internal static class ClearVoluntaryNapPatch
+	{
+		private static void Postfix(Body __instance)
+		{
+			var tracker = __instance.GetComponent<LocalNapTracker>();
+			if (tracker != null) // Unity object — ==
+			{
+				tracker.VoluntaryNap = false;
+			}
+		}
 	}
 
 	[HarmonyPatch(typeof(Body), "NapCoroutine")]

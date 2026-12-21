@@ -30,4 +30,6 @@ public readonly record struct OnlineUiFrame(
 	OnlineUiWindowModel? Window,
 	OnlineUiPanelModel? QuickPanel,
 	OnlineUiPanelModel? ContextMenu,
-	OnlineUiWorldOverlay World);
+	OnlineUiWorldOverlay World,
+	OnlineUiPanelModel? SleepHud = null,
+	OnlineUiPanelModel? RidingHud = null);

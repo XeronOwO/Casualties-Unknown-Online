@@ -31,19 +31,20 @@ public class AdapterCapabilityPortShapeTests
 		(typeof(IAdapterCapabilityQuery), ["CapabilityReport", "RefusedCapabilityIds"]),
 		(typeof(IWorldPresenceQuery), ["IsInWorldOrGenerating"]),
 		(typeof(IHostRoomClose), ["TryDeferRoomClose"]),
-		(typeof(IStartGateState), ["IsWaitingForReady", "WaitingText", "WaitingTextIsOnTheNativeScreen"]),
+		(typeof(IStartGateState), ["GuestEntryPending", "IsWaitingForReady", "StoryHint", "WaitingText", "WaitingTextIsOnTheNativeScreen"]),
 		(typeof(IDragUseCueState), ["Action", "Showing", "TargetSteamId"]),
 		(typeof(ITraderRecruitRequest), ["TryRequestTraderRecruit"]),
 		(typeof(INativeInputBlocker), ["IsTheGamesOwnTextInputFocused", "SetOnlineUiEscapeSurfaceVisible", "SetOnlineUiModal"]),
 		(typeof(IRemoteInventoryPresentation), ["OpenRemoteBackpack"]),
 		(typeof(IRemoteMedicalPresentation), ["OpenRemoteMedical"]),
-		(typeof(IPlayerAnchorQuery), ["TryGetRemoteHeadPosition"]),
+		(typeof(IPlayerAnchorQuery), ["HasLeftPlay", "TryGetRemoteHeadPosition"]),
 		(typeof(IJoinFlowPresentation), ["PrepareForDirectJoin", "ConfigureIntroCoverPreference"]),
 		(typeof(ICarryPresentationPump), ["PinCarriedPresentation"]),
 		(typeof(IOnlineUiNativeFactsQuery), ["Capture"]),
 		(typeof(IOnlineUiSurface), ["LowerLeftHudHeight", "Push", "Tick", "TryDequeueIntent", "TryDismissOpenDropdown"]),
 		(typeof(ILocalBodyReset), ["Reset"]),
 	(typeof(ILocalBodyKill), ["Kill"]),
+		(typeof(ILocalVoluntaryWake), ["Readiness", "TryWake"]),
 		(typeof(ISpectatorControl), ["EnterSpectatorMode", "ExitSpectatorMode", "IsFreeFly", "IsSpectator", "IsWatching", "MirrorEffects", "StopWatching", "TrySetFreeFly", "TryWatch", "WatchingSteamId"]),
 	];
 
@@ -87,7 +88,7 @@ public class AdapterCapabilityPortShapeTests
 	/// </summary>
 	[Fact]
 	public void Composition_CarriesExactlyThePinnedMemberCount() =>
-		Assert.Equal(41, Ports.Sum(entry => DeclaredMembers(entry.Port).Length));
+		Assert.Equal(46, Ports.Sum(entry => DeclaredMembers(entry.Port).Length));
 
 	[Fact]
 	public void NoMemberName_IsSharedByTwoPorts()

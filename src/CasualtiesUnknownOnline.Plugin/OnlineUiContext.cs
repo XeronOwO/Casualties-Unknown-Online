@@ -31,6 +31,8 @@ internal sealed class OnlineUiContext
 
 	internal EntitySyncService Entities = null!;
 
+	internal ILocalVoluntaryWake? LocalVoluntaryWake;
+
 	internal RemoteVitalsService Vitals = null!;
 
 	internal RemoteInventoryService Inventory = null!;
@@ -80,7 +82,7 @@ internal sealed class OnlineUiContext
 	internal float LowerLeftHudHeight;
 
 	/// <summary>The game's own pointer question: is a world item under the pointer (the press belongs to the game's pickup, not to CUO's menu)?</summary>
-	internal IWorldItemPointerQuery? WorldItemPointer;
+	internal IWorldItemPointer? WorldItemPointer;
 
 	/// <summary>The world library the Worlds page manages worlds and backups through (decision 198); null when the composition has none.</summary>
 	internal IWorldLibrary? WorldLibrary;

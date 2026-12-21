@@ -1714,6 +1714,7 @@ internal static class CaseRegistry
 		new SettingsPageCase(),
 		new ConsoleCompletionCase(), // the console offers only the commands the player can run
 		new WorldClockCase(), // the run's clock is the host's: a requested speed reaches the member
+		new WorldSpeedPermissionCase(), // native speed keys obey disabled/host_only/anyone on both peers
 		new PauseClockCase(), // a pause is the client's own: the host's clock stops, the member's keeps running
 		new CloneProbeCase(),
 		new SpectatorPresentationCase(), // the watcher's screen/HUD/audio are the watched body's, not the local one
@@ -1876,10 +1877,11 @@ internal static class CaseRegistry
 		new MercenaryRouteCase(),
 		new EndingCase(),
 		new EndlessHeartCase(),
-		// The three rows that shape the pair are last, in this order: a lossy profile would change every
-		// later reading, the rule switches write host rules, and the crash row kills the host process.
+		// Pair-shaping checks are last: network conditions and rule settings affect later reads, and the crash row kills the host.
 		new NetConditionsCase(),
 		new HostRuleTogglesCase(),
+		new PlayerRecoveryAndWakeCase(),
+		new RidingHudCase(),
 		new HostCrashRestartCase(),
 	];
 }

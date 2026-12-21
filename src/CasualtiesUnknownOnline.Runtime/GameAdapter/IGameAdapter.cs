@@ -19,7 +19,8 @@ namespace CasualtiesUnknownOnline.Runtime.GameAdapter;
 /// <see cref="IRemoteMedicalPresentation"/>,
 /// <see cref="IPlayerAnchorQuery"/>, <see cref="IJoinFlowPresentation"/>,
 /// <see cref="ICarryPresentationPump"/>, <see cref="IOnlineUiNativeFactsQuery"/>,
-/// <see cref="IOnlineUiSurface"/>, <see cref="ISpectatorControl"/>, <see cref="ILocalBodyReset"/>).
+/// <see cref="IOnlineUiSurface"/>, <see cref="ISpectatorControl"/>, <see cref="ILocalBodyReset"/>,
+/// <see cref="ILocalVoluntaryWake"/>).
 /// A version adapter therefore implements per capability, and a test double
 /// implements only the capability it stands in for.
 ///
@@ -54,6 +55,7 @@ public interface IGameAdapter :
 	IOnlineUiSurface,
 	ILocalBodyReset,
 	ILocalBodyKill,
+	ILocalVoluntaryWake,
 	IDisposable
 {
 }

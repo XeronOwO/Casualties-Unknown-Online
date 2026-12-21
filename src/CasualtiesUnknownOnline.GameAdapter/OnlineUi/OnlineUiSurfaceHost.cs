@@ -46,6 +46,10 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 	/// <summary>The in-world player context menu's object name in the scene.</summary>
 	internal const string ContextMenuName = "CUO Online UI Player Menu";
 
+	internal const string SleepHudName = "CUO Sleep Status HUD";
+
+	internal const string RidingHudName = "CUO Riding Action HUD";
+
 	/// <summary>Where CUO's canvas sorts: above the game's own UI.</summary>
 	internal const int SortingOrder = 30_000;
 
@@ -60,6 +64,8 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 	private OnlineUiWindowView? _window;
 	private OnlineUiPanelView? _quickPanel;
 	private OnlineUiPanelView? _contextMenu;
+	private OnlineUiPanelView? _sleepHud;
+	private OnlineUiPanelView? _ridingHud;
 	private OnlineUiWorldOverlayView? _worldOverlay;
 	private bool _reportedMissingCanvas;
 
@@ -111,12 +117,16 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 
 		_window.PollPointer(_intents);
 
-		// The two panels ride the same rule (S5): a null model is "that panel is not shown", and each one
+		// The panels ride the same rule (S5): a null model is "that panel is not shown", and each one
 		// polls its own rect because each is its own fact in the pointer census.
 		ApplyPanel(_quickPanel, frame.QuickPanel);
 		_quickPanel?.PollPointer(_intents);
 		ApplyPanel(_contextMenu, frame.ContextMenu);
 		_contextMenu?.PollPointer(_intents);
+		ApplyPanel(_sleepHud, frame.SleepHud);
+		_sleepHud?.PollPointer(_intents);
+		ApplyPanel(_ridingHud, frame.RidingHud);
+		_ridingHud?.PollPointer(_intents);
 	}
 
 	/// <summary>
@@ -242,8 +252,8 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 		// The window family rides on the same surface (S2b): one shell built once with the launcher, shown
 		// and hidden by the frames that carry a window model.
 		_window = OnlineUiWindowView.Create(root.transform, _log, ReportIntent);
-		// The last two IMGUI panels became panels of this surface (S5): the quick panel docked in the
-		// canvas's bottom-right corner, and the in-world player context menu where the player clicked.
+		// The IMGUI panels and independent HUDs use the same panel view: the quick panel docked at bottom
+		// right, the in-world context menu at the pointer, and the sleep/riding status surfaces.
 		_quickPanel = OnlineUiPanelView.Create(
 			QuickPanelName,
 			root.transform,
@@ -258,8 +268,22 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 			ReportIntent,
 			OnlineUiIntentKind.ContextMenuHoverEntered,
 			OnlineUiIntentKind.ContextMenuHoverLeft);
+		_sleepHud = OnlineUiPanelView.Create(
+			SleepHudName,
+			root.transform,
+			_log,
+			ReportIntent,
+			OnlineUiIntentKind.SleepHudHoverEntered,
+			OnlineUiIntentKind.SleepHudHoverLeft);
+		_ridingHud = OnlineUiPanelView.Create(
+			RidingHudName,
+			root.transform,
+			_log,
+			ReportIntent,
+			OnlineUiIntentKind.RidingHudHoverEntered,
+			OnlineUiIntentKind.RidingHudHoverLeft);
 		// The world-space overlays are the LAST view built and the FIRST child drawn: the layer puts itself
-		// behind the launcher, the window and the two panels, because a nameplate belongs over the world and
+		// behind the launcher, the window and the panel surfaces, because a nameplate belongs over the world and
 		// not over the window the player has open (S6).
 		_worldOverlay = OnlineUiWorldOverlayView.Create(root.transform, _log);
 		if (!launcher.UsesGamePrefab)
@@ -340,6 +364,8 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 			_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.WindowHoverLeft));
 			_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.QuickPanelHoverLeft));
 			_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.ContextMenuHoverLeft));
+			_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.SleepHudHoverLeft));
+			_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.RidingHudHoverLeft));
 			Object.Destroy(_root);
 		}
 
@@ -348,6 +374,8 @@ internal sealed class OnlineUiSurfaceHost : IDisposable
 		_window = null;
 		_quickPanel = null;
 		_contextMenu = null;
+		_sleepHud = null;
+		_ridingHud = null;
 		_worldOverlay = null;
 	}
 }

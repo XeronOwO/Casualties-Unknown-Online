@@ -1,15 +1,8 @@
 namespace CasualtiesUnknownOnline;
 
 /// <summary>
-/// Players page: the in-world member roster. Session/lobby identity and
-/// session controls live on the Home page; this page shows the local player
-/// state and every member card with vitals, native remote-backpack access and
-/// direct player-interaction actions.
-///
-/// <para>
-/// Since ticket online-ui-art-and-controls-overhaul (S2b) the page builds a display list instead of
-/// drawing itself; the member cards themselves are built by <see cref="OnlineUiMemberListDrawer"/>.
-/// </para>
+/// Read-only roster. Gameplay actions stay in the world interaction context;
+/// host moderation belongs to the Admin page.
 /// </summary>
 internal static class OnlineUiPlayersDrawer
 {
@@ -23,8 +16,6 @@ internal static class OnlineUiPlayersDrawer
 		}
 
 		page.Section(ctx.T("players.section"));
-
-		var rows = OnlineUiMemberListDrawer.BuildRows(ctx);
-		OnlineUiMemberListDrawer.Build(ctx, page, rows);
+		OnlineUiMemberListDrawer.BuildRoster(ctx, page, OnlineUiMemberListDrawer.BuildRosterRows(ctx));
 	}
 }

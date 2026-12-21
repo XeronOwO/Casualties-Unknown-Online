@@ -8,6 +8,7 @@ using CasualtiesUnknownOnline.GameAdapter.Tutorial;
 using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using CasualtiesUnknownOnline.Runtime.Configuration;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.AdaptiveSync;
@@ -85,6 +86,7 @@ internal sealed class GameAdapterDomains
 	internal readonly DescentBodyPreservation DescentBody;
 	internal readonly LocalBodyReset LocalBodyReset;
 	internal readonly LocalBodyKill LocalBodyKill;
+	internal readonly ILocalVoluntaryWake LocalVoluntaryWake;
 	internal readonly StartingSupplyCoordinator StartingSupplies;
 	internal readonly RemotePlayerRenderer Renderer;
 
@@ -497,5 +499,7 @@ internal sealed class GameAdapterDomains
 		WorldTimeSync = new WorldTimeSync(session, entities, characterData, Run, Gate, worldTime, hostRules, announced, localization, loggerFactory.CreateLogger<WorldTimeSync>());
 		DragUse = new CrossPlayerDragUse(this);
 		DragUseCue = new DragUseCueTracker(this);
+		LocalVoluntaryWake = new LocalVoluntaryWake(session, Run, hostRules, announced, localization,
+			loggerFactory.CreateLogger<LocalVoluntaryWake>());
 	}
 }

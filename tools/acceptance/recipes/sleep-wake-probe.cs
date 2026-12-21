@@ -32,8 +32,12 @@
 		}
 		else if (forced != null) { forced.SetValue(body, null); }
 	}
-	if (mode == "clear") {
+	if (mode == "clear" || mode == "awake") {
 		body.sleeping = false;
+		if (mode == "awake") {
+			body.energy = 100f;
+			body.consciousness = 80f;
+		}
 		var trackerType = findType("CasualtiesUnknownOnline.GameAdapter.Character.LocalNapTracker");
 		var tracker = trackerType != null ? body.GetComponent(trackerType) : null;
 		if (tracker != null) { trackerType.GetField("VoluntaryNap", Flags)?.SetValue(tracker, false); }

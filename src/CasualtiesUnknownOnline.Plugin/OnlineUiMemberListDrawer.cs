@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Configuration;
@@ -67,6 +66,23 @@ internal static class OnlineUiMemberListDrawer
 			getColor: ctx.PlayerColor);
 	}
 
+	internal static IReadOnlyList<OnlineUiMemberRow> BuildRosterRows(OnlineUiContext ctx)
+	{
+		IReadOnlyList<ulong> lobbyMembers = ctx.IpDirectActive
+			? [ctx.Session.LocalSteamId, .. ctx.Session.Members.Select(member => member.SteamId)]
+			: ctx.Steam.GetLobbyMembers();
+		var lobbyOwner = ctx.IpDirectActive ? ctx.Session.HostSteamId : ctx.Steam.GetLobbyOwner();
+		return OnlineUiRosterProjection.Build(
+			ctx.Session.LocalSteamId,
+			lobbyOwner,
+			lobbyMembers,
+			ctx.Session.Members,
+			ctx.DisplayName,
+			ctx.PlayerColor,
+			ctx.Session.SessionActive,
+			ctx.Session.LocalInWorld);
+	}
+
 	/// <summary>The card's identity line: the name in the member's own colour, plus the local/host tag. The
 	/// colour is the one the session carries — four channels of it, so a marker its owner made translucent
 	/// reads the same here as it does in the world (the eight-digit tag form the page's own status lines
@@ -75,11 +91,19 @@ internal static class OnlineUiMemberListDrawer
 	{
 		var tags = row.IsLocal ? ctx.T("member.you") : row.IsHost ? ctx.T("member.host") : "";
 		var colorHex = ColorUtility.ToHtmlStringRGBA(new Color(row.Color.R, row.Color.G, row.Color.B, row.Color.A));
-		var duplicate = (!row.IsLocal && string.Equals(row.Name.Trim(), ctx.Session.LocalDisplayName.Trim(), StringComparison.OrdinalIgnoreCase))
-			|| ctx.Session.Members.Any(member => member.SteamId != row.SteamId
-				&& string.Equals(member.DisplayName.Trim(), row.Name.Trim(), StringComparison.OrdinalIgnoreCase));
-		var id = duplicate ? $" ({row.SteamId})" : "";
+		var id = row.PeerIdHex is null ? "" : $" ({row.SteamId})";
 		return $"<color=#{colorHex}>{row.Name}{id}{tags}</color>";
+	}
+
+	internal static string RosterStatus(OnlineUiContext ctx, OnlineUiMemberRow row)
+	{
+		var state = ctx.T(row.InWorld ? "member.status_in_world" : "member.status_menu");
+		if (!row.IsLocal)
+		{
+			state = ctx.T(row.Handshaken ? "member.status_handshake" : "member.status_no_handshake") + ", " + state;
+		}
+
+		return row.RttMs >= 0f ? state + $", {row.RttMs:F0} ms" : state;
 	}
 
 	/// <summary>The card's status line: handshake, world state, RTT, vitals, inventory and the flags.</summary>
@@ -318,6 +342,21 @@ internal static class OnlineUiMemberListDrawer
 			}
 
 			page.Space();
+		}
+	}
+
+	internal static void BuildRoster(OnlineUiContext ctx, OnlineUiPageBuilder page, IReadOnlyList<OnlineUiMemberRow> rows)
+	{
+		if (rows.Count == 0)
+		{
+			page.Muted(ctx.T("member.no_members"));
+			return;
+		}
+
+		foreach (var row in rows)
+		{
+			page.Label(Identity(ctx, row));
+			page.Muted(RosterStatus(ctx, row));
 		}
 	}
 }

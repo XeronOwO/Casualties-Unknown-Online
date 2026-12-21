@@ -38,6 +38,18 @@ public enum OnlineUiIntentKind
 	/// <summary>The pointer left the in-world player context menu's rect.</summary>
 	ContextMenuHoverLeft,
 
+	/// <summary>The pointer entered the independent sleep-status HUD.</summary>
+	SleepHudHoverEntered,
+
+	/// <summary>The pointer left the independent sleep-status HUD.</summary>
+	SleepHudHoverLeft,
+
+	/// <summary>The pointer entered the local riding action HUD.</summary>
+	RidingHudHoverEntered,
+
+	/// <summary>The pointer left the local riding action HUD.</summary>
+	RidingHudHoverLeft,
+
 	/// <summary>A button was clicked — a page control or a tab (<see cref="OnlineUiIntent.ControlId"/>).</summary>
 	ControlInvoked,
 

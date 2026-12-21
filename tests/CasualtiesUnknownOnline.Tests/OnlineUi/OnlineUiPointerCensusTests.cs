@@ -11,7 +11,7 @@ namespace CasualtiesUnknownOnline.Tests.OnlineUi;
 /// neither path's list (S2a's recorded limit), which is exactly the drift one shared rule removes.
 ///
 /// <para>
-/// The rule is pure, so the cases here are the whole answer: the four surface facts, and the deliberate
+/// The rule is pure, so the cases here are the whole answer: the six surface facts, and the deliberate
 /// asymmetry between the two questions — a modal surface owns the SCREEN, so no ping becomes a world ping
 /// anywhere, while a right-click outside every CUO surface still targets a player. The geometry the
 /// rectangles used to carry is gone: the quick panel and the context menu are controls of CUO's on-canvas
@@ -40,6 +40,8 @@ public sealed class OnlineUiPointerCensusTests
 			("the window", census => census.OverWindow = true),
 			("the quick panel", census => census.OverQuickPanel = true),
 			("the context menu", census => census.OverContextMenu = true),
+			("the sleep HUD", census => census.OverSleepHud = true),
+			("the riding HUD", census => census.OverRidingHud = true),
 		};
 
 		foreach (var (fact, set) in cases)
@@ -83,6 +85,12 @@ public sealed class OnlineUiPointerCensusTests
 		Assert.True(census.BlocksWorldMenu());
 
 		census.OverQuickPanel = false;
+		census.OverSleepHud = true;
+		Assert.True(census.BlocksWorldMenu());
+		census.OverSleepHud = false;
+		census.OverRidingHud = true;
+		Assert.True(census.BlocksWorldMenu());
+		census.OverRidingHud = false;
 		census.ModalSurfaceOpen = true;
 		Assert.True(census.BlocksWorldPing());
 		Assert.False(census.BlocksWorldMenu());

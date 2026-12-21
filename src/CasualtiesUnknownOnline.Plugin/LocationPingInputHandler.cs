@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
@@ -6,13 +7,12 @@ using UnityEngine;
 namespace CasualtiesUnknownOnline;
 
 /// <summary>
-/// Captures the in-world middle-click gesture and turns it into a local
-/// location-ping placement. UI/modal surfaces are excluded, the session must
-/// be active and in-world, and the Runtime domain owns the double-click rule.
+/// Only a press not claimed by UI or a ground item may start or upgrade a ping.
 /// </summary>
 internal sealed class LocationPingInputHandler(
 	SessionService session,
 	ILocationPingControl locationPings,
+	IWorldItemPointer? itemPointer,
 	OnlineUiOverlay overlay,
 	ILogger<LocationPingInputHandler> log)
 {
@@ -44,7 +44,13 @@ internal sealed class LocationPingInputHandler(
 			return false;
 		}
 
-		var world = camera.ScreenToWorldPoint(Input.mousePosition);
+		var screen = Input.mousePosition;
+		if (itemPointer == null || itemPointer.ClaimMiddlePress(screen.x, screen.y))
+		{
+			return false;
+		}
+
+		var world = camera.ScreenToWorldPoint(screen);
 		var placed = _locationPings.TryPlace(world.x, world.y);
 		if (placed)
 		{

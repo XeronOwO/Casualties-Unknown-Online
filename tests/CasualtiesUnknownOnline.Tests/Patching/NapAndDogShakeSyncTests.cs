@@ -71,6 +71,9 @@ public class NapAndDogShakeSyncTests
 		var field = Tracker.GetField("NapVariant", BindingFlags.Instance | BindingFlags.Public)
 			?? throw new InvalidOperationException("LocalNapTracker.NapVariant not found.");
 		Assert.Equal(typeof(byte), field.FieldType);
+		var voluntary = Tracker.GetField("VoluntaryNap", BindingFlags.Instance | BindingFlags.Public)
+			?? throw new InvalidOperationException("LocalNapTracker.VoluntaryNap not found.");
+		Assert.Equal(typeof(bool), voluntary.FieldType);
 	}
 
 	[Fact]
@@ -112,6 +115,8 @@ public class NapAndDogShakeSyncTests
 
 		Assert.Contains("NapCoroutine", methods);
 		Assert.Contains("AltNapCoroutine", methods);
+		Assert.Contains("HandleBody", methods);
+		Assert.Contains("WakeUp", methods);
 	}
 
 	[Fact]

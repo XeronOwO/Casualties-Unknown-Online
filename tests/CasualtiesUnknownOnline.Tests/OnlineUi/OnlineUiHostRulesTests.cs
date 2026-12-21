@@ -82,6 +82,9 @@ public sealed class OnlineUiHostRulesTests
 	[InlineData(HostRuleId.LayerCompleteLivingShare, "1")]
 	[InlineData(HostRuleId.SaveInventory, "true")]
 	[InlineData(HostRuleId.Permadeath, "false")]
+	[InlineData(HostRuleId.ManualWorldSpeedPermission, "disabled")]
+	[InlineData(HostRuleId.EnergyRecoveryRate, "1")]
+	[InlineData(HostRuleId.AllowVoluntaryWake, "false")]
 	public void ResetWritesOnlyTheChosenCanonicalDefault(HostRuleId id, string expected)
 	{
 		var current = OnlineUiHostRules.Defaults with
@@ -92,6 +95,9 @@ public sealed class OnlineUiHostRulesTests
 			LayerCompleteLivingShare = 0f,
 			SaveInventory = false,
 			Permadeath = true,
+			ManualWorldSpeedPermission = ManualWorldSpeedAccess.Anyone,
+			EnergyRecoveryRate = 3.5f,
+			AllowVoluntaryWake = true,
 		};
 		var editor = new CommandConsoleTestSession.StubHostRulesEditor();
 		var row = HostRuleCensus.Of(id);
@@ -154,5 +160,18 @@ public sealed class OnlineUiHostRulesTests
 		var member = OnlineUiRowModel.Of(OnlineUiElementModel.Label("Weight", OnlineUiTextStyle.Setting), OnlineUiElementModel.Label("0.80"));
 		Assert.Null(OnlineUiWindowLayout.RowShade(member));
 		Assert.Equal(OnlineUiWindowLayout.RowShade(member), OnlineUiWindowLayout.RowShade(changed));
+	}
+
+	[Fact]
+	public void ResetActionKeepsAnOrdinarySettingControlAtTheTrailingEdge()
+	{
+		var dropdown = OnlineUiElementModel.Dropdown("speed", "Manual world speed", ["Disabled", "Host", "Anyone"], 0);
+		var unchanged = OnlineUiRowModel.Of(dropdown).WithSettingAction(null);
+		var changed = OnlineUiRowModel.Of(dropdown).WithSettingAction(OnlineUiElementModel.Button("speed.reset", "Reset", 122f));
+
+		Assert.False(unchanged.HasSettingAction);
+		Assert.Equal([dropdown], unchanged.Elements);
+		Assert.True(changed.HasSettingAction);
+		Assert.Equal([dropdown, OnlineUiElementModel.Button("speed.reset", "Reset", 122f)], changed.Elements);
 	}
 }

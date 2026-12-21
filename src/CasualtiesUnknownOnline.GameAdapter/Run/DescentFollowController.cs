@@ -87,14 +87,14 @@ internal sealed class DescentFollowController(
 	}
 
 	/// <summary>Accepts the host's descent and starts this member's own new-layer generation (the runtime already dropped the baseline for the layer being left).</summary>
-	private void Accept(bool twice, ulong podAttempt)
+	private void Accept(bool twice, ulong podAttempt, int? targetLayer)
 	{
 		follow.Accept(Environment.TickCount);
 		var body = PlayerCamera.main != null ? PlayerCamera.main.body : null; // Unity object — ==
 		descentBody.Note(body != null ? body.GetInstanceID() : 0);
 		setPhase(RunPhase.Descending);
 		log.LogInformation("[LayerDescent] host descent accepted (twice: {Twice}) — this member runs its own new-layer generation and waits for the gate instead of returning to the menu.", twice);
-		layerAdvance.BeginLocalDescent(twice, podAttempt);
+		layerAdvance.BeginLocalDescent(twice, podAttempt, targetLayer);
 	}
 
 	/// <summary>
@@ -132,7 +132,7 @@ internal sealed class DescentFollowController(
 	/// is cancelled only when it came from the host's own InMenu report — the player's own leave is never
 	/// consumed by a descent.
 	/// </summary>
-	internal void OnEdge(bool twice, ulong podAttempt)
+	internal void OnEdge(bool twice, ulong podAttempt, int? targetLayer)
 	{
 		if (follow.Phase == DescentPhase.WaitingReady)
 		{
@@ -149,7 +149,7 @@ internal sealed class DescentFollowController(
 				return;
 			}
 
-			Accept(twice, podAttempt);
+			Accept(twice, podAttempt, targetLayer);
 			return;
 		}
 
@@ -195,7 +195,7 @@ internal sealed class DescentFollowController(
 			return;
 		}
 
-		Accept(twice, podAttempt);
+		Accept(twice, podAttempt, targetLayer);
 	}
 
 	/// <summary>

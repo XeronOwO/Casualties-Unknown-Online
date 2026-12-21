@@ -1,0 +1,199 @@
+using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.World;
+using CasualtiesUnknownOnline.Tests.Fakes;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+using static CasualtiesUnknownOnline.Runtime.Session.World.StoryParty;
+
+namespace CasualtiesUnknownOnline.Tests.World;
+
+public sealed class StoryPartyTests
+{
+	[Fact]
+	public void BreachWaitsForEveryLivingReaderRegardlessOfOrderOrDeparture()
+	{
+		var party = new StoryParty();
+		party.Report(1, new(false, false, false, true, 0));
+		Assert.False(party.Decide(false, [1, 2]).PartyReady);
+		party.Report(2, default);
+		Assert.False(party.Decide(false, [1, 2]).PartyReady);
+		Assert.True(party.Decide(false, [1]).PartyReady);
+		party.Report(2, new(false, false, false, true, 0));
+		Assert.True(party.Decide(false, [1, 2]).PartyReady);
+		party.Forget(2);
+		Assert.False(party.Decide(false, [1, 2]).RosterKnown);
+		party.Reset();
+		Assert.False(party.Decide(false, [1]).PartyReady);
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void UniformPartiesDoNotSplitAndBothNeedTheirOwnReceipt(bool unchipped)
+	{
+		var party = new StoryParty();
+		var start = new Progress(true, unchipped, false, false, 0);
+		var finish = start with { Receipt = unchipped ? Progress.Escape : Progress.Biopod };
+		party.Report(1, start);
+		party.Report(2, start);
+		var initial = party.Decide(true, [1, 2]);
+		Assert.False(initial.Mixed);
+		Assert.False(initial.Escaping);
+		party.Report(2, finish);
+		Assert.False(party.Decide(true, [1, 2]).PartyReady);
+		party.Report(1, finish);
+		Assert.True(party.Decide(true, [1, 2]).EveryoneFinished);
+	}
+
+	[Fact]
+	public void MixedPartyCountsOnlyEscapingReadersButKeepsTheHostUntilAllBranchesFinish()
+	{
+		var party = new StoryParty();
+		var chipped = new Progress(true, false, false, false, 0);
+		var escaping = new Progress(true, true, true, false, 0);
+		party.Report(1, chipped);
+		party.Report(2, escaping);
+		party.Report(3, escaping with { Escaping = false });
+		var active = party.Decide(true, [1, 2, 3]);
+		Assert.True(active.Mixed);
+		Assert.False(active.Escaping);
+		party.Report(1, chipped with { ThroughDoor = true });
+		Assert.False(party.Decide(true, [1, 2, 3]).Escaping);
+		party.Report(2, escaping);
+		Assert.True(party.Decide(true, [1, 2, 3]).Escaping);
+		party.Report(2, escaping with { Receipt = Progress.Escape });
+		Assert.False(party.Decide(true, [1, 2, 3]).PartyReady);
+		var parted = party.Decide(true, [1, 2]);
+		Assert.True(parted.PartyReady);
+		Assert.False(parted.EveryoneFinished);
+		party.Report(1, chipped with { ThroughDoor = true, Receipt = Progress.Biopod });
+		Assert.True(party.Decide(true, [1, 2]).EveryoneFinished);
+		Assert.True(party.Decide(true, [1]).Mixed);
+		party.Reset();
+		party.Report(1, chipped);
+		Assert.False(party.Decide(true, [1]).Mixed);
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void LastDoorOrDisconnectReleasesAttackBeforeAnyReceipt(bool disconnect)
+	{
+		var party = new StoryParty();
+		var chipped = new Progress(true, false, false, false, 0);
+		var left = chipped with { ThroughDoor = true };
+		var armed = chipped with { Unchipped = true };
+		party.Report(1, chipped);
+		party.Report(2, armed);
+		Assert.False(party.Decide(true, [1, 2, 3]).AttacksOpen);
+		party.Report(3, chipped);
+		party.Report(1, left);
+		party.Report(2, armed with { Escaping = true });
+		Assert.False(party.Decide(true, [1, 2, 3]).AttacksOpen);
+		Assert.Equal([1UL], party.Departed);
+		party.Report(1, chipped); // a late pre-door update
+		if (disconnect)
+		{
+			party.Forget(3);
+		}
+		else
+		{
+			party.Report(3, left);
+		}
+
+		ulong[] living = disconnect ? [1, 2] : [1, 2, 3];
+		var ready = party.Decide(true, living);
+		Assert.True(ready.AttacksOpen);
+		Assert.False(ready.Escaping);
+		Assert.False(ready.EveryoneFinished);
+		party.Report(2, armed with { Escaping = true });
+		Assert.True(party.Decide(true, living).Escaping);
+		party.Reset();
+		Assert.Empty(party.Departed);
+	}
+
+	[Fact]
+	public void DelayedProgressCannotReopenACompletedEndingOrUndoReading()
+	{
+		var party = new StoryParty();
+		var lab = new Progress(true, false, false, false, 0);
+		party.Report(1, lab with { Receipt = Progress.Biopod });
+		party.Report(1, lab);
+		party.Report(2, lab with { Receipt = Progress.Biopod });
+		Assert.True(party.Decide(true, [1, 2]).EveryoneFinished);
+
+		party.Reset();
+		var read = new Progress(false, false, false, true, 0);
+		party.Report(1, read);
+		party.Report(1, default);
+		party.Report(2, read);
+		Assert.True(party.Decide(false, [1, 2]).PartyReady);
+
+		party.Forget(1);
+		party.Report(1, default);
+		Assert.False(party.Decide(false, [1, 2]).PartyReady);
+	}
+
+	[Fact]
+	public void InvalidCombinationsAndWrongScenesDoNotCount()
+	{
+		var party = new StoryParty();
+		party.Report(1, new(false, true, true, true, 0));
+		Assert.False(party.Decide(false, [1]).RosterKnown);
+		party.Report(1, new(true, true, true, false, 3));
+		Assert.False(party.Decide(true, [1]).RosterKnown);
+		party.Report(1, new(true, true, false, false, 0, true));
+		Assert.False(party.Decide(true, [1]).RosterKnown);
+		party.Report(1, new(true, true, false, false, 0));
+		Assert.False(party.Decide(false, [1]).RosterKnown);
+	}
+
+	[Fact]
+	[Trait("Category", "Integration")]
+	public void OnlyCurrentReportsAndTheHostsDecisionCrossTheWire()
+	{
+		using var pair = ItemSimWorld.Create();
+		WorldGenerationReports.CommitRun(pair.Host, layerIndex: 11);
+		WorldGenerationReports.CommitRun(pair.G1, layerIndex: 11);
+		pair.Host.Session.ReportSceneState(SceneStateType.InWorld, "Lab");
+		pair.G1.Session.ReportSceneState(SceneStateType.InWorld, "Lab");
+		pair.Driver.Tick(33);
+		var host = pair.Host.Services.GetRequiredService<IWorldControl>().Story;
+		var guest = pair.G1.Services.GetRequiredService<IWorldControl>().Story;
+		ulong[] ids = [pair.Host.SteamId, pair.G1.SteamId];
+		var inLab = new Progress(true, false, false, false, 0);
+		var sender = pair.G1.Services.GetRequiredService<PacketSender>();
+		sender.Send(pair.Host.SteamId, NetMsg.StoryProgress, new StoryProgressMsg
+		{
+			Generation = WorldGenerationReports.StampOf(pair.Host, layerOverride: 10),
+			InLab = true,
+			Escaping = true,
+		});
+		pair.Driver.Tick(33);
+		Assert.False(host.Update(inLab, ids, 1f).RosterKnown);
+		var other = inLab with { Unchipped = true };
+		guest.Update(other, [], 1f);
+		pair.Driver.Tick(33);
+		var before = host.Update(inLab, ids, 2f);
+		Assert.True(before.Mixed);
+		Assert.False(before.Escaping);
+		pair.Driver.Tick(33);
+		guest.Receive(pair.G2.SteamId, new StoryDecisionMsg { InLab = true, Escaping = true, Generation = WorldGenerationReports.StampOf(pair.G1) });
+		Assert.Equal(before, guest.Update(other, [], 2f));
+		guest.Update(other with { Escaping = true }, [], 2.1f);
+		pair.Driver.Tick(33);
+		Assert.False(host.Update(inLab, ids, 2.2f).Escaping);
+		var left = inLab with { ThroughDoor = true };
+		var open = host.Update(left, ids, 2.3f);
+		Assert.True(open.AttacksOpen);
+		Assert.False(open.Escaping);
+		pair.Driver.Tick(33);
+		Assert.Equal(open, guest.Update(other, [], 2.4f));
+		Assert.True(guest.HasDeparted(ids[0]));
+		guest.Update(other with { Escaping = true }, [], 2.5f);
+		pair.Driver.Tick(33);
+		Assert.True(host.Update(left, ids, 2.6f).Escaping);
+	}
+}

@@ -4,7 +4,6 @@ using System.Runtime.CompilerServices;
 using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.World;
-using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using Microsoft.Extensions.Logging;
@@ -450,7 +449,7 @@ internal sealed class OnlineUiOverlay
 		for (var i = 0; i < remotePlayers.Count; i++)
 		{
 			var remote = remotePlayers[i];
-			if (remote.IsLocal || !ctx.Session.IsRemoteInWorld(remote.SteamId))
+			if (remote.IsLocal || !ctx.Session.IsRemoteInWorld(remote.SteamId) || ctx.AnchorQuery?.HasLeftPlay(remote.SteamId) == true)
 			{
 				continue;
 			}
@@ -499,7 +498,8 @@ internal sealed class OnlineUiOverlay
 				ping.X,
 				ping.Y,
 				ctx.DisplayName(ping.SenderSteamId),
-				ping.Kind == LocationPingKind.Exclamation ? "!" : "●",
+				ping.Kind,
+				now - ping.PlacedAtMs,
 				new OnlineUiNativeRgba(
 					color.R,
 					color.G,
@@ -517,8 +517,12 @@ internal sealed class OnlineUiOverlay
 	internal OnlineUiWorldOverlay BuildWorldOverlay(OnlineUiContext ctx)
 	{
 		_worldMarkers.Clear();
-		BuildNameplateMarkers(ctx);
-		BuildPingMarkers(ctx);
+		if (ctx.IsSpectator || ctx.AnchorQuery?.HasLeftPlay(ctx.Session.LocalSteamId) != true)
+		{
+			// Reserve the true edge intersection for a short-lived ping before placing nearby names.
+			BuildPingMarkers(ctx);
+			BuildNameplateMarkers(ctx);
+		}
 		return new OnlineUiWorldOverlay(BuildNetworkHud(ctx), _worldMarkers, BuildSpectatorStrip(ctx));
 	}
 

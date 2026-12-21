@@ -20,6 +20,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// </summary>
 public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable, ISessionReset
 {
+	public StoryChannel Story { get; }
 	private readonly ISessionControl _session;
 	private readonly WorldChannelRelay _channels;
 	private readonly WorldStateMessageService _messages;
@@ -60,7 +61,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	public event Action? WorldReadyReceived;
 
 	/// <summary>Guest: the host's own layer advance for this side's generation arrived — the member starts its new-layer generation.</summary>
-	public event Action<bool, ulong>? LayerDescentReceived
+	public event Action<LayerDescentMsg>? LayerDescentReceived
 	{
 		add => _messages.LayerDescentReceived += value;
 		remove => _messages.LayerDescentReceived -= value;
@@ -89,9 +90,9 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		_session = session;
 		Decisions = new(session, kernelAuthority, kernelProtocol, time);
 		_channels = new WorldChannelRelay(eventChannel, runtimeEntityChannel, tradeChannel, speechChannel, locationPingChannel, spectatorNoticeChannel);
-
 		// WorldFactLifecycle shares this instance so saves read the live tables.
 		_messages = new WorldStateMessageService(session, sender, log, eventChannel, new KernelWorldGenerationSource(kernelAuthority), kernelProtocol, playerStatus, nativeWorldFacts);
+		Story = new(session, sender, _messages.Generations);
 		_log = log;
 		// A continued run can arrive by checkpoint before any entry instruction.
 		kernelProtocol.RunAdoptedWithoutInstruction += FireEntryNamesAnotherRun;
@@ -166,6 +167,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		WorldParams = null;
 		// A session reset drops the pending restore so the next run does not look restored.
 		_facts.ClearPendingLiveReplay();
+		Story.Reset();
 		_messages.ResetSessionState();
 		_blockReports.ResetPendingReports();
 	}
@@ -417,9 +419,9 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void FireBlockDamagedReceived(ulong sender, int x, int y, float damage, bool metalBonus, IReadOnlyList<BlockDropEntryMsg>? drops, IReadOnlyList<TrapDropEntryMsg>? buildingDrops, float contribution, WorldGenerationMsg? generation) => _blockReports.FireBlockDamagedReceived(sender, x, y, damage, metalBonus, drops, buildingDrops, contribution, generation);
 
-	public event Action<bool>? WorldJoinReceived { add => _messages.WorldJoinReceived += value; remove => _messages.WorldJoinReceived -= value; }
+	public event Action<bool, bool>? WorldJoinReceived { add => _messages.WorldJoinReceived += value; remove => _messages.WorldJoinReceived -= value; }
 
-	public void FireWorldJoinReceived(bool isTutorial, bool baselineFollows) => _messages.FireWorldJoinReceived(isTutorial, baselineFollows);
+	public void FireWorldJoinReceived(bool isTutorial, bool baselineFollows, bool freshRun) => _messages.FireWorldJoinReceived(isTutorial, baselineFollows, freshRun);
 
 	public void FireEntryNamesAnotherRun(ulong runEpoch) => _messages.FireEntryNamesAnotherRun(runEpoch);
 
@@ -553,6 +555,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	// The epoch lets the joining member refuse checkpoints from another run.
 	public void SendWorldJoin(bool isTutorial, bool retry = false) => _messages.SendWorldJoin(isTutorial, _kernelAuthority.CurrentRunEpoch.Value, retry);
+	public void SetFreshRunCharacterChoice(bool freshRun) => _messages.SetFreshRunCharacterChoice(freshRun);
 
 	public void SendWorldJoinTo(ulong steamId) => _messages.SendWorldJoinTo(steamId, _kernelAuthority.CurrentRunEpoch.Value);
 
@@ -560,9 +563,9 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	public WorldGenerationMsg? CurrentGeneration => _messages.Generations.Stamp();
 
 	/// <summary>Host: announce the layer advance to the members in the world, then record them on the start gate as expected back — the two facts are one edge, so they are set together.</summary>
-	public void SendLayerDescent(bool twice, ulong podRequester = 0, ulong podAttempt = 0)
+	public void SendLayerDescent(bool twice, ulong podRequester = 0, ulong podAttempt = 0, int? targetLayer = null)
 	{
-		var members = _messages.SendLayerDescent(twice, podRequester, podAttempt);
+		var members = _messages.SendLayerDescent(twice, podRequester, podAttempt, targetLayer);
 		if (members.Count > 0)
 		{
 			_startGate.ExpectDescent(members);

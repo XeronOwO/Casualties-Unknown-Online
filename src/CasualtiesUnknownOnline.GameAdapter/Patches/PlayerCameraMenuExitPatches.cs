@@ -29,6 +29,11 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 [HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.ToMainMenu))]
 internal static class PlayerCameraMenuExitPatches
 {
-	private static bool Prefix() =>
-		!(HarmonyTraverse.HasLiveWorld && (PatchBridge.Impl?.TryDeferMenuReturn(hasLiveWorld: true) ?? false));
+	// Both actions share one UnityEvent. A second Harmony prefix can still run after a veto.
+	private static bool Prefix(PlayerCamera __instance) =>
+		!TrySpectate(__instance) && !(HarmonyTraverse.HasLiveWorld && (PatchBridge.Impl?.TryDeferMenuReturn(hasLiveWorld: true) ?? false));
+
+	private static bool TrySpectate(PlayerCamera camera) =>
+		camera.body != null && camera.endScreen != null && camera.endScreen.gameObject.activeSelf
+		&& !PauseHandler.paused && PatchBridge.Spectator?.TryEnterFromDeathScreen() == true;
 }

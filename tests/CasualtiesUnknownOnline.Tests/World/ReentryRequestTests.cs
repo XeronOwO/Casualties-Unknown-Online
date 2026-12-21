@@ -121,7 +121,7 @@ public class ReentryRequestTests
 		WorldGenerationReports.CommitRun(w.Host, layerIndex: 2);
 
 		var joins = 0;
-		w.G1.Services.GetRequiredService<IWorldControl>().WorldJoinReceived += _ => joins++;
+		w.G1.Services.GetRequiredService<IWorldControl>().WorldJoinReceived += (_, _) => joins++;
 		w.Host.Services.GetRequiredService<IReentryControl>().ReentryRequested += sender =>
 			w.Host.Services.GetRequiredService<IWorldControl>().SendWorldJoinTo(sender);
 

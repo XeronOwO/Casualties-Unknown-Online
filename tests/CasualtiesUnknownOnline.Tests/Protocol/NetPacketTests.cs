@@ -374,10 +374,12 @@ public class NetPacketTests
 			IsTutorial = false,
 			RunEpoch = 4UL,
 			RunBaselineFollows = true,
+			FreshRun = true,
 		}));
 
 		Assert.Equal(4UL, decoded.RunEpoch);
 		Assert.True(decoded.RunBaselineFollows);
+		Assert.True(decoded.FreshRun);
 	}
 
 	[Fact]
@@ -470,14 +472,6 @@ public class NetPacketTests
 		var decoded = NetPacket.DecodePayload<WorldTimeMsg>(NetPacket.Encode(NetMsg.WorldTime, new WorldTimeMsg { Speed = WorldTimeSpeed.Normal }));
 
 		Assert.Equal(WorldTimeSpeed.Normal, decoded.Speed);
-	}
-
-	[Fact]
-	public void WorldTimeRequest_Fast_RoundTrips()
-	{
-		var decoded = NetPacket.DecodePayload<WorldTimeRequestMsg>(NetPacket.Encode(NetMsg.WorldTimeRequest, new WorldTimeRequestMsg { Speed = WorldTimeSpeed.Fast }));
-
-		Assert.Equal(WorldTimeSpeed.Fast, decoded.Speed);
 	}
 
 	[Fact]

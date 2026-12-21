@@ -15,8 +15,10 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite;
 internal sealed class SessionDriver(Options options)
 {
 	private static readonly TimeSpan StartBudget = TimeSpan.FromSeconds(30);
+	private const string AcceptanceHostDisplayName = "CUO Acceptance Host";
+	private const string AcceptanceMemberDisplayName = "CUO Acceptance Guest";
 	// Normal member generation is 21-24 s on this box. The budget is one measured normal plus
-	// a small margin: a blocked load fails at 30 s instead of hiding for a minute.
+	// a small margin: a blocked load fails at 50 s instead of hiding for a minute.
 	private static readonly TimeSpan JoinBudget = TimeSpan.FromSeconds(50);
 
 	private readonly Options _options = options;
@@ -159,6 +161,7 @@ internal sealed class SessionDriver(Options options)
 				var edit = await ActionAsync(_options.HostUrl, "set-text", cancellationToken, ("-Control", "ip.listen_port"), ("-Text", _options.IpPort)).ConfigureAwait(false);
 				if (IsTrue(edit, "offered"))
 				{
+					await SetIpDisplayNameAsync(_options.HostUrl, AcceptanceHostDisplayName, cancellationToken).ConfigureAwait(false);
 					await TryActionAsync(_options.HostUrl, "click", cancellationToken, ("-Control", "ip.create_host")).ConfigureAwait(false);
 				}
 			}
@@ -174,6 +177,16 @@ internal sealed class SessionDriver(Options options)
 
 	private static bool IsHostingIpSession(JsonElement reading) => IsTrue(reading, "active")
 		&& StringValue(reading, "role") == "Host" && StringValue(reading, "transport") == "IpDirect";
+
+	private async Task SetIpDisplayNameAsync(string url, string displayName, CancellationToken cancellationToken)
+	{
+		var result = await ActionAsync(url, "set-text", cancellationToken,
+			("-Control", "ip.display_name"), ("-Text", displayName)).ConfigureAwait(false);
+		if (!IsTrue(result, "offered") || !IsTrue(result, "applied"))
+		{
+			throw new InvalidOperationException($"IP-direct setup could not set its display name: {result.GetRawText()}");
+		}
+	}
 
 	/// <summary>
 	/// The host log offset immediately before the current run's world load. A custody line before this
@@ -376,6 +389,7 @@ internal sealed class SessionDriver(Options options)
 			{
 				if (lastJoinClick == DateTimeOffset.MinValue || (DateTimeOffset.UtcNow - lastJoinClick).TotalSeconds >= 2)
 				{
+					await SetIpDisplayNameAsync(url, AcceptanceMemberDisplayName, cancellationToken).ConfigureAwait(false);
 					await TryActionAsync(url, "set-text", cancellationToken, ("-Control", "ip.address"), ("-Text", "127.0.0.1")).ConfigureAwait(false);
 					await TryActionAsync(url, "set-text", cancellationToken, ("-Control", "ip.port"), ("-Text", _options.IpPort)).ConfigureAwait(false);
 					await TryActionAsync(url, "click", cancellationToken, ("-Control", "ip.join")).ConfigureAwait(false);
@@ -431,7 +445,7 @@ internal sealed class SessionDriver(Options options)
 		while (deadline.Elapsed < TimeSpan.FromSeconds(30))
 		{
 			lastHost = await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
-			lastMember = await ActionAsync(_options.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
+			lastMember = await ReadJoiningMemberAsync(cancellationToken).ConfigureAwait(false);
 			if (lastHost is { ValueKind: JsonValueKind.Object } host
 				&& lastMember is { ValueKind: JsonValueKind.Object } member
 				&& string.Equals(StringValue(member, "role"), "Guest", StringComparison.Ordinal)
@@ -617,6 +631,7 @@ internal sealed class SessionDriver(Options options)
 			{
 				if (lastJoinClick == DateTimeOffset.MinValue || (DateTimeOffset.UtcNow - lastJoinClick).TotalSeconds >= 2)
 				{
+					await SetIpDisplayNameAsync(_options.MemberUrl, AcceptanceMemberDisplayName, cancellationToken).ConfigureAwait(false);
 					await TryActionAsync(_options.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.address"), ("-Text", "127.0.0.1")).ConfigureAwait(false);
 					await TryActionAsync(_options.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.port"), ("-Text", _options.IpPort)).ConfigureAwait(false);
 					await TryActionAsync(_options.MemberUrl, "click", cancellationToken, ("-Control", "ip.join")).ConfigureAwait(false);
@@ -637,6 +652,71 @@ internal sealed class SessionDriver(Options options)
 	public Task<string> WaitForMemberToFollowContinueAsync(string memberId, CancellationToken cancellationToken) =>
 		WaitMemberWorldAsync("the member kept its session through Continue", cancellationToken, memberId);
 
+	private async Task<JsonElement> ReadJoiningMemberAsync(CancellationToken cancellationToken)
+	{
+		var state = await ActionAsync(_options.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
+		if (IsTrue(state, "guestEntryPending"))
+		{
+			await DismissContentWarningAsync(_options.MemberUrl, cancellationToken).ConfigureAwait(false);
+			await RecipeAtAsync(_options.MemberUrl, "character-confirm", new Dictionary<string, string> { ["choice"] = "-1" }, cancellationToken).ConfigureAwait(false);
+		}
+
+		return state;
+	}
+
+	/// <summary>
+	/// The guest's native content warning is outside the CUO overlay. A fresh sandbox has not acknowledged it,
+	/// so `character-confirm` cannot see the native portrait page and the host waits forever at its start gate.
+	/// Dismiss it through the acceptance client's in-process virtual mouse, never through desktop input.
+	/// </summary>
+	private async Task DismissContentWarningAsync(string url, CancellationToken cancellationToken)
+	{
+		var args = new Dictionary<string, string>(StringComparer.Ordinal) { ["mode"] = "read" };
+		var reading = await RecipeAtAsync(url, "intro-cover", args, cancellationToken).ConfigureAwait(false);
+		if (reading is not { } current || !IsTrue(current, "warning"))
+		{
+			return;
+		}
+
+		var x = current.TryGetProperty("warningX", out var warningX) && warningX.TryGetInt32(out var actualX) ? actualX : 640;
+		var y = current.TryGetProperty("warningY", out var warningY) && warningY.TryGetInt32(out var actualY) ? actualY : 385;
+		var pointer = new Dictionary<string, string>(StringComparer.Ordinal)
+		{
+			["mode"] = "move",
+			["x"] = x.ToString(CultureInfo.InvariantCulture),
+			["y"] = y.ToString(CultureInfo.InvariantCulture),
+			["button"] = "0",
+		};
+		var press = new Dictionary<string, string>(pointer, StringComparer.Ordinal) { ["mode"] = "press" };
+		var release = new Dictionary<string, string>(pointer, StringComparer.Ordinal) { ["mode"] = "release" };
+		await RecipeAtAsync(url, "virtual-input", pointer, cancellationToken).ConfigureAwait(false);
+		try
+		{
+			await RecipeAtAsync(url, "virtual-input", press, cancellationToken).ConfigureAwait(false);
+			await Task.Delay(TimeSpan.FromMilliseconds(120), cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			await RecipeAtAsync(url, "virtual-input", release, cancellationToken).ConfigureAwait(false);
+		}
+
+		for (var attempt = 0; attempt < 12; attempt++)
+		{
+			reading = await RecipeAtAsync(url, "intro-cover", args, cancellationToken).ConfigureAwait(false);
+			if (reading is { } dismissed && !IsTrue(dismissed, "warning"))
+			{
+				return;
+			}
+
+			await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken).ConfigureAwait(false);
+		}
+
+		throw new InvalidOperationException("the member's native content warning did not close after an in-process virtual click");
+	}
+
+	public Task DismissMemberContentWarningAsync(CancellationToken cancellationToken) =>
+		DismissContentWarningAsync(_options.MemberUrl, cancellationToken);
+
 	private async Task<string> WaitMemberWorldAsync(string sessionNote, CancellationToken cancellationToken, string? followingMember = null)
 	{
 		var deadline = Stopwatch.StartNew();
@@ -644,7 +724,7 @@ internal sealed class SessionDriver(Options options)
 		{
 			// The member's own state and the host's roster are independent round trips; asking them one after another
 			// made every wait round cost their sum (measured 2026-11-29: 2.3 s a round while the member rejoined).
-			var stateTask = ActionAsync(_options.MemberUrl, "state", cancellationToken);
+			var stateTask = ReadJoiningMemberAsync(cancellationToken);
 			var hostTask = ActionAsync(_options.HostUrl, "state", cancellationToken);
 			await Task.WhenAll(stateTask, hostTask).ConfigureAwait(false);
 			var state = await stateTask.ConfigureAwait(false);
@@ -731,7 +811,7 @@ internal sealed class SessionDriver(Options options)
 		var joinBudget = budget ?? JoinBudget;
 		while (deadline.Elapsed < joinBudget)
 		{
-			var roundState = ActionAsync(_options.MemberUrl, "state", cancellationToken);
+			var roundState = ReadJoiningMemberAsync(cancellationToken);
 			var roundHostState = ActionAsync(_options.HostUrl, "state", cancellationToken);
 			await Task.WhenAll(roundState, roundHostState).ConfigureAwait(false);
 			state = await roundState.ConfigureAwait(false);
@@ -847,6 +927,7 @@ internal sealed class SessionDriver(Options options)
 			}
 			else if (controls.Contains("ip.join"))
 			{
+				await SetIpDisplayNameAsync(_options.MemberUrl, AcceptanceMemberDisplayName, cancellationToken).ConfigureAwait(false);
 				await TryActionAsync(_options.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.address"), ("-Text", "127.0.0.1")).ConfigureAwait(false);
 				await TryActionAsync(_options.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.port"), ("-Text", _options.IpPort)).ConfigureAwait(false);
 				await TryActionAsync(_options.MemberUrl, "click", cancellationToken, ("-Control", "ip.join")).ConfigureAwait(false);
@@ -1990,6 +2071,9 @@ internal sealed class SessionDriver(Options options)
 	[
 		("allowPush", "allow_push"),
 		("allowAlwaysCarry", "allow_always_carry"),
+		("manualWorldSpeedPermission", "manual_world_speed_permission"),
+		("energyRecoveryRate", "energy_recovery_rate"),
+		("allowVoluntaryWake", "allow_voluntary_wake"),
 		("remoteBackpackAccess", "remote_backpack_access"),
 		("allowMemberCheatVerbs", "allow_member_cheat_verbs"),
 		("piggybackWeightMultiplier", "piggyback_weight_multiplier"),
@@ -2032,7 +2116,7 @@ internal sealed class SessionDriver(Options options)
 	/// 1. The player's action and expectation: the batch moves from one row to the next inside the same run, and the
 	/// player expects each row to find the run as the row before it found it — no fight's wound, no full bag, no
 	/// switched rule, no fast clock, no teammate left across the map.
-	/// 2. What the game itself runs to put those facts back: CUO's console <c>/heal &lt;selector&gt;</c>, the pair-wide
+	/// 2. What the game itself runs to put those facts back: CUO's console <c>/heal [&lt;selector&gt;]</c>, the pair-wide
 	/// reset (<c>src/CasualtiesUnknownOnline.Runtime/Session/Commands/HealResetCommands.cs</c> → the host's own body and
 	/// an instruction to the member's client), <c>Body.DropItem(int)</c> for a hand and for a carried slot
 	/// (<c>tools/acceptance/recipes/empty-hands.cs</c>, <c>clear-carried.cs</c>), <c>/gamerule &lt;name&gt; &lt;value&gt;</c>
@@ -2102,7 +2186,7 @@ internal sealed class SessionDriver(Options options)
 	/// The game's local <c>heal</c> heals only the client that runs it, and on a member that copy is not the authority: the
 	/// host re-applies its own record of the member's limbs (measured 2026-11-25: a member's head healed back to skin 100
 	/// read skin 4.625 again one second later, and the member's log said the limb event re-applied the host's record).
-	/// CUO's console <c>/heal &lt;selector&gt;</c>
+	/// CUO's console <c>/heal [&lt;selector&gt;]</c>
 	/// (<c>src/CasualtiesUnknownOnline.Runtime/Session/Commands/HealResetCommands.cs</c>) is the verb built for the pair:
 	/// the host resets its own body and instructs the member, whose client applies the full reset and reports the body it
 	/// resulted in, so the host's record holds the healed limbs instead of restoring the old ones.

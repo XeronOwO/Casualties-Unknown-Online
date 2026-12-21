@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Reflection;
 using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Patches;
 using HarmonyLib;
@@ -25,7 +26,7 @@ public class OpenablePatchTests
 			var index = code.IndexOf(call);
 			Assert.Equal(OpCodes.Ldarg_0, code[index - 1].opcode);
 			Assert.Equal(OpCodes.Dup, code[index - 2].opcode);
-			Assert.Equal("Play", Assert.IsAssignableFrom<System.Reflection.MethodInfo>(code[index - 3].operand).Name);
+			Assert.Equal("Play", Assert.IsAssignableFrom<MethodInfo>(code[index - 3].operand).Name);
 		}
 	}
 

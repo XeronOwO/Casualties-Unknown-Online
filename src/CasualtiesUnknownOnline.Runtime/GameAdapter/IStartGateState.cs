@@ -9,6 +9,12 @@ namespace CasualtiesUnknownOnline.Runtime.GameAdapter;
 /// </summary>
 public interface IStartGateState
 {
+	/// <summary>The guest has a world invitation that needs its native menu.</summary>
+	bool GuestEntryPending { get; }
+
+	/// <summary>Non-modal guidance for this player's laboratory route, if any.</summary>
+	string? StoryHint { get; }
+
 	/// <summary>True while the start gate holds this player (everyone loads together; frozen + overlay).</summary>
 	bool IsWaitingForReady { get; }
 

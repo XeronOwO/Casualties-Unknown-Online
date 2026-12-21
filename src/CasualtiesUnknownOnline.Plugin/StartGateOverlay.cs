@@ -14,10 +14,18 @@ namespace CasualtiesUnknownOnline;
 /// </summary>
 internal static class StartGateOverlay
 {
-	internal static void Draw(string waitingText)
+	internal static void DrawStoryHint(string? hint, bool modalSurfaceOpen)
+	{
+		if (!modalSurfaceOpen && !string.IsNullOrWhiteSpace(hint))
+		{
+			Draw(hint, aboveControls: true);
+		}
+	}
+
+	internal static void Draw(string waitingText, bool aboveControls = false)
 	{
 		const float margin = 24f;
-		const float height = 64f;
+		const float height = 72f;
 		var width = Screen.width - (margin * 2f);
 		if (width < 1f)
 		{
@@ -25,7 +33,7 @@ internal static class StartGateOverlay
 		}
 
 		width = Mathf.Min(width, 520f);
-		var rect = new Rect(Screen.width - width - margin, Screen.height - height - margin, width, height);
+		var rect = new Rect(Screen.width - width - margin, Screen.height - height - (aboveControls ? 60f : margin), width, height);
 
 		var previous = GUI.color;
 		GUI.color = new Color(0f, 0f, 0f, 0.72f);
@@ -36,7 +44,8 @@ internal static class StartGateOverlay
 		{
 			fontSize = 20,
 			alignment = TextAnchor.MiddleRight,
-			padding = new RectOffset(0, 18, 0, 0),
+			padding = new RectOffset(18, 18, 0, 0),
+			wordWrap = true,
 		};
 		style.normal.textColor = Color.white;
 		GUI.Label(rect, waitingText, style);

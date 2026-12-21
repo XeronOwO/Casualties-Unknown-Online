@@ -39,6 +39,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.LabGuardDoors.BindToSession();
 		domains.GeyserStateSync.BindToSession();
 		domains.RadiationLineSync.BindToSession();
+		domains.Story.Bind();
 		domains.Spectator.BindToSession();
 		domains.RunClockFacts.BindToSession();
 		domains.StartingSupplies.BindToSession();
@@ -107,6 +108,7 @@ internal sealed class GameAdapterSessionBinding(
 		domains.LabGuardDoors.Unbind();
 		domains.GeyserStateSync.Unbind();
 		domains.RadiationLineSync.Unbind();
+		domains.Story.Unbind();
 		domains.Spectator.Unbind();
 		domains.RunClockFacts.Unbind(); // the last published clock belongs to the dead session
 		domains.StartingSupplies.Unbind(); // releases the entry-group subscriptions at adapter teardown; the per-entry re-arm is the local scene report
@@ -157,6 +159,7 @@ internal sealed class GameAdapterSessionBinding(
 
 	private void OnSessionEnded()
 	{
+		domains.Story.Reset();
 		domains.LayerAdvance.ClearPodRequest();
 		domains.CargoTeam.Reset();
 		domains.DrillPodRepair.Reset();

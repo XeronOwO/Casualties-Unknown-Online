@@ -4,6 +4,7 @@ using System.Linq;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameAdapter.Patches;
 using CasualtiesUnknownOnline.GameAdapter.Run;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
@@ -109,6 +110,7 @@ internal sealed class CharacterDataSync(
 	/// destroyed.
 	/// </summary>
 	internal bool RestorePending => RestoreRunner.RestorePending;
+	internal bool HasGuestCharacter => restore.GuestCharacter != CharacterIndex.Unknown;
 	internal bool IsReplacingBody => RestorePending || Reports.HoldingOldBody;
 
 	/// <summary>Carried-fact event (the owner's fact-table entry updates and the clone re-renders immediately) — the fact table lives in CloneFactTable.</summary>
@@ -567,6 +569,7 @@ internal sealed class CharacterDataSync(
 			_mapper.Map(limbData, body.limbs[limbData.Index]);
 			LimbComponentStateCodec.ApplyAuthoritative(body.limbs[limbData.Index], limbData.Components);
 		}
+		OwnerState.ResetInjury();
 		OwnerState.RebaseInjury(body);
 	}
 

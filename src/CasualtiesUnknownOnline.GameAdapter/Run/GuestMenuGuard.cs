@@ -1,34 +1,38 @@
 using System.Collections.Generic;
-using System.Linq;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session;
 using Microsoft.Extensions.Logging;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Run;
 
-/// <summary>
-/// Guest menu lock: while a guest is bound to a lobby the start screen is
-/// host-only — the run-start entries (StartRun/LoadRun/StartTutorial) refuse
-/// unauthorised calls and the menu's entry buttons are disabled, so a guest
-/// can only enter a world on the host's WorldJoin instruction.
-/// </summary>
-internal sealed class GuestMenuGuard(
-	ISessionControl session,
-	ILogger<GuestMenuGuard> log)
+/// <summary>The native Play screen selects the guest's character. Only an invitation may load a world.</summary>
+internal sealed class GuestMenuGuard(ISessionControl session, ILocalizationService localization, ILogger<GuestMenuGuard> log)
 {
-	private readonly ISessionControl _session = session;
-	private readonly ILogger<GuestMenuGuard> _log = log;
-
-	/// <summary>Set right before the WorldJoin-triggered StartRun, consumed by the run-start gate.</summary>
+	private readonly GuestCharacterChoice _choice = new();
+	private readonly List<Selectable> _blocked = [];
+	private PreRunScript? _menu;
+	private AdaptiveButton? _tutorial;
+	private TMP_Text? _caption;
+	private UITooltip? _startTip;
+	private GameObject? _portraitPage;
+	private bool _showing;
+	private string _original = "";
 	private bool _startRunAuthorized;
+	private bool _prompted;
 
-	/// <summary>Guest-in-session: menu buttons that open the start screen / enter a world.</summary>
-	private readonly List<Button> _blockedButtons = [];
+	private bool Guest => IsGuest(session);
 
-	/// <summary>Gate for every run-start entry (StartRun/LoadRun/StartTutorial) — returns false to block. A guest may only enter the world on the host's instruction (WorldJoin): starting on its own would create a world the host does not know.</summary>
-	internal bool OnGuestStartAttempt()
+	private static bool IsGuest(ISessionControl current) => current.Role == SessionRole.Guest && current.HostSteamId != 0;
+
+	internal static bool Allows(ISessionControl current, AdaptiveButton.MenuAction action) =>
+		!IsGuest(current) || action != AdaptiveButton.MenuAction.Tutorial;
+
+	internal bool OnGuestStartAttempt(PreRunScript? picker)
 	{
 		if (_startRunAuthorized)
 		{
@@ -36,16 +40,54 @@ internal sealed class GuestMenuGuard(
 			return true;
 		}
 
-		if (_session.Role == SessionRole.Guest && _session.HostSteamId != 0)
+		if (!Guest)
 		{
-			_log.LogWarning("A guest cannot start a run on its own — wait for the host to enter the world.");
+			return true;
+		}
+
+		if (picker != null && picker == PreRunScript.instance
+			&& _choice.Confirm(PreRunScript.characterSelected, picker.charImages.Count > 0 && picker.charImages[0].gameObject.activeInHierarchy))
+		{
+			log.LogInformation("[Character] Guest confirmed character {Index}; waiting for the host's world.", PreRunScript.characterSelected);
+			RefreshCaption();
+		}
+
+		return false;
+	}
+
+	internal bool Ready(PreRunScript menu, bool tutorial, bool restoring)
+	{
+		if (!Guest || (menu.contentWarning != null && menu.contentWarning.activeSelf))
+		{
 			return false;
 		}
 
-		return true;
+		// The title lore can outlive its menu. A world invitation must never close in-world text.
+		if (ScrollableText.textExists && !HarmonyTraverse.HasWorld)
+		{
+			ScrollableText.ForceClose();
+		}
+
+		if (!_choice.NeedsPicker(PreRunScript.characterSelected, tutorial, restoring))
+		{
+			return true;
+		}
+
+		menu.runSettingsScreen.SetActive(true);
+		if (!_showing)
+		{
+			ShowPortraits(menu);
+		}
+
+		if (!_prompted && _showing)
+		{
+			_prompted = true;
+			log.LogInformation("[Character] Host invited this guest; waiting for a character selection.");
+		}
+
+		return false;
 	}
 
-	/// <summary>Authorize one native entry during WorldJoin, without leaving a manual start authorized when a patch refused the call.</summary>
 	internal void FollowHostStart(PreRunScript menu, bool tutorial)
 	{
 		_startRunAuthorized = true;
@@ -63,104 +105,198 @@ internal sealed class GuestMenuGuard(
 		finally
 		{
 			_startRunAuthorized = false;
+			_choice.OnEntry(HarmonyTraverse.HasStartedLoading(menu));
+			_prompted = false;
 		}
 	}
 
-	/// <summary>Pump: disable the menu's start-screen/entry buttons for a lobby-bound guest, restore them otherwise.</summary>
 	internal void Update()
 	{
-		var blocking = _session.Role == SessionRole.Guest && _session.HostSteamId != 0;
-
-		var pre = PreRunScript.instance;
-		if (pre != null || !HarmonyTraverse.HasWorld) // Unity object — ==
+		var menu = PreRunScript.instance;
+		if (!Guest || menu == null)
 		{
-			UpdateRunEntryButtons(blocking);
-		}
-
-		if (!blocking)
-		{
-			// Lobby binding gone — restore anything we disabled (the menu may
-			// be reused for solo play) and drop the scan cache.
-			foreach (var btn in _blockedButtons)
+			if (_menu is not null)
 			{
-				if (btn != null && !btn.interactable) // Unity object — ==
-				{
-					btn.interactable = true;
-				}
+				Reset();
 			}
 
-			_blockedButtons.Clear();
 			return;
 		}
 
-		if (pre == null) // Unity object — == (menu not loaded)
+		if (_menu != menu)
 		{
-			return;
+			Reset();
+			_menu = menu;
+			Bind(menu);
 		}
 
-		EnsureBlockedButtons(pre);
-		foreach (var btn in _blockedButtons)
+		if (!menu.runSettingsScreen.activeSelf)
 		{
-			if (btn != null && btn.interactable) // Unity object — ==
-			{
-				btn.interactable = false;
-			}
+			_showing = false;
 		}
-
-		if (pre.runSettingsScreen != null && pre.runSettingsScreen.activeSelf) // Unity object — ==
+		else if (!_showing)
 		{
-			pre.runSettingsScreen.SetActive(false); // backstop: any non-button open path
+			ShowPortraits(menu);
+		}
+		else if (_portraitPage != null && !_portraitPage.activeSelf)
+		{
+			// Native Back closes the portrait page. A guest has no preset page to go back to.
+			menu.runSettingsScreen.SetActive(false);
+			_showing = false;
+		}
+		else
+		{
+			RefreshCaption();
 		}
 	}
 
-	private static void UpdateRunEntryButtons(bool blocking)
+	private bool ShowPortraits(PreRunScript menu)
 	{
-		foreach (var ab in Object.FindObjectsOfType<AdaptiveButton>())
+		if (menu.charImages.Count == 0)
 		{
-			if (ab == null) // Unity object — ==
-			{
-				continue;
-			}
+			return false;
+		}
 
-			if (ab.action is AdaptiveButton.MenuAction.Play or AdaptiveButton.MenuAction.Tutorial)
+		// Find the page that the native Next button toggles, without a localized caption or path.
+		var page = menu.charImages[0].transform;
+		var screen = menu.runSettingsScreen.transform;
+		while (page.parent != null && page.parent != screen)
+		{
+			page = page.parent;
+		}
+
+		if (page.parent != screen)
+		{
+			return false;
+		}
+
+		_portraitPage = page.gameObject;
+		_portraitPage.SetActive(true);
+		foreach (var image in menu.charImages)
+		{
+			image.gameObject.SetActive(true);
+		}
+
+		_showing = menu.charImages[0].gameObject.activeInHierarchy;
+		if (_showing)
+		{
+			RefreshCaption();
+		}
+
+		return _showing;
+	}
+
+	internal void Reset()
+	{
+		foreach (var control in _blocked)
+		{
+			if (control != null)
 			{
-				if (ab.enabled == blocking)
+				control.interactable = true;
+			}
+		}
+
+		if (_tutorial != null)
+		{
+			_tutorial.enabled = true;
+		}
+
+		if (_caption != null)
+		{
+			_caption.text = _original;
+		}
+
+		if (_startTip != null)
+		{
+			_startTip.enabled = true;
+		}
+
+		if (_showing && _menu != null && _portraitPage != null)
+		{
+			_portraitPage.SetActive(false);
+			_menu.runSettingsScreen.SetActive(false);
+		}
+
+		_startTip = null;
+		_portraitPage = null;
+		_showing = false;
+		_blocked.Clear();
+		_caption = null;
+		_tutorial = null;
+		_menu = null;
+		_choice.Reset();
+		_prompted = false;
+		_startRunAuthorized = false;
+	}
+
+	private void Bind(PreRunScript menu)
+	{
+		foreach (var entry in Object.FindObjectsOfType<AdaptiveButton>())
+		{
+			if (!Allows(session, entry.action))
+			{
+				_tutorial = entry;
+				entry.enabled = false;
+			}
+		}
+
+		Block(menu.loadButton);
+		foreach (var button in menu.mainCanvas.GetComponentsInChildren<Button>(true))
+		{
+			for (var i = 0; i < button.onClick.GetPersistentEventCount(); i++)
+			{
+				if (button.onClick.GetPersistentTarget(i) != menu)
 				{
-					ab.enabled = !blocking;
+					continue;
+				}
+
+				switch (button.onClick.GetPersistentMethodName(i))
+				{
+					case nameof(PreRunScript.StartRun):
+						_caption = button.GetComponentInChildren<TMP_Text>(true);
+						_original = _caption == null ? "" : _caption.text;
+						var tip = button.GetComponent<UITooltip>();
+						if (tip != null && tip.enabled)
+						{
+							_startTip = tip;
+							tip.enabled = false;
+						}
+						break;
+					case nameof(PreRunScript.ToggleSaveMenu):
+					case nameof(PreRunScript.LoadRun):
+					case nameof(PreRunScript.StartTutorial):
+					case nameof(PreRunScript.ToggleCustomSettings):
+					case nameof(PreRunScript.ApplyPreset):
+					case nameof(PreRunScript.PasteFromClipboard):
+						Block(button);
+						break;
 				}
 			}
+		}
+
+		foreach (var control in menu.customSettingsMenu.GetComponentsInChildren<Selectable>(true))
+		{
+			Block(control);
 		}
 	}
 
-	private void EnsureBlockedButtons(PreRunScript pre)
+	private void Block(Selectable? control)
 	{
-		// Cache validity: the menu scene rebuilds the buttons on reload — the
-		// cached list is dead once every entry is a destroyed object.
-		if (_blockedButtons.Count > 0 && _blockedButtons.Any(b => b != null))
+		if (control != null && control.interactable)
 		{
-			return;
+			_blocked.Add(control);
+			control.interactable = false;
 		}
+	}
 
-		_blockedButtons.Clear();
-		foreach (var btn in Object.FindObjectsOfType<Button>())
+	private void RefreshCaption()
+	{
+		if (_caption != null)
 		{
-			if (btn == null) // Unity object — ==
+			var text = localization.T(_choice.IsConfirmed(PreRunScript.characterSelected) ? "character.wait" : "character.confirm");
+			if (_caption.text != text)
 			{
-				continue;
-			}
-
-			for (var i = 0; i < btn.onClick.GetPersistentEventCount(); i++)
-			{
-				var target = btn.onClick.GetPersistentTarget(i);
-				var method = btn.onClick.GetPersistentMethodName(i);
-				// The button that opens the start screen (scene-wired
-				// SetActive on runSettingsScreen) and the world entries.
-				if ((target is GameObject go && go == pre.runSettingsScreen)
-					|| (target is PreRunScript && method is "StartRun" or "ToggleSaveMenu" or "LoadRun" or "StartTutorial"))
-				{
-					_blockedButtons.Add(btn);
-					break;
-				}
+				_caption.text = text;
 			}
 		}
 	}

@@ -11,14 +11,13 @@ using ILogger = Microsoft.Extensions.Logging.ILogger;
 namespace CasualtiesUnknownOnline.GameAdapter.Run;
 
 /// <summary>Starts the native surface cutscene once for the current generated layer.</summary>
-internal sealed class RunEndingPlayback(ISessionControl session, IWorldControl world, SurfaceExit exit, ILogger log)
+internal sealed class RunEndingPlayback(ISessionControl session, IWorldControl world, StoryPlayback story, SurfaceExit exit, ILogger log)
 {
 	private static readonly AccessTools.FieldRef<WorldGeneration, Coroutine> NativeCoroutine =
 		AccessTools.FieldRefAccess<WorldGeneration, Coroutine>("cutsceneCoroutine");
 
 	private bool _startingNative;
 	private WorldGeneration? _played;
-	private Coroutine? _guestCoroutine;
 
 	private bool IsGuest => session is { SessionActive: true, Role: SessionRole.Guest };
 
@@ -47,6 +46,7 @@ internal sealed class RunEndingPlayback(ISessionControl session, IWorldControl w
 
 	internal void Update(WorldGeneration scene)
 	{
+		story.Update(scene, _played == scene && world.CurrentRunEnding == RunEnding.SurfaceBreach);
 		if (_played == scene || scene.biomeDepth != 10 || !scene.worldExists || scene.generatingWorld
 			|| scene.biomeOverride == WorldGeneration.OverrideSceneType.Tutorial || !session.SessionActive
 			|| !HarmonyTraverse.HasLiveWorld || HarmonyTraverse.IsRegenerating())
@@ -68,56 +68,25 @@ internal sealed class RunEndingPlayback(ISessionControl session, IWorldControl w
 
 		var playback = scene.StartCoroutine(CreateNative(scene, choice));
 		NativeCoroutine(scene) = playback;
-		if (IsGuest)
-		{
-			_guestCoroutine = playback;
-		}
 	}
 
-	internal bool HandleDescent(WorldGeneration scene)
-	{
-		if (!IsGuest || _played != scene || world.CurrentRunEnding != RunEnding.SurfaceBreach)
-		{
-			return false;
-		}
-
-		if (!LayerAdvanceCoordinator.InHostEdgeDescent)
-		{
-			return true;
-		}
-
-		// The host may proceed while the member is still reading the cutscene.
-		if (_guestCoroutine != null) // Unity object — ==
-		{
-			scene.StopCoroutine(_guestCoroutine);
-			_guestCoroutine = null;
-			NativeCoroutine(scene) = null!;
-		}
-
-		if (scene.cutsceneActive)
-		{
-			ScrollableText.ForceClose();
-			scene.cutsceneUnder.gameObject.SetActive(false);
-			scene.cutsceneOver.gameObject.SetActive(false);
-			scene.cutsceneActive = false;
-			PlayerCamera.main.body.forceNoMovement = false;
-			MusicManager.main.StopSong();
-			MusicManager.main.specialLoop = false;
-		}
-
-		GlobalDark.main.SetSpeedMultiplier(1f);
-		return false;
-	}
+	internal bool HandleDescent(WorldGeneration scene) =>
+		_played == scene && world.CurrentRunEnding == RunEnding.SurfaceBreach
+		&& story.HoldDescent(scene, IsGuest && LayerAdvanceCoordinator.InHostEdgeDescent);
 
 	internal void ResetLayer()
 	{
 		_played = null;
-		_guestCoroutine = null;
+		story.Reset();
 	}
 
 	private IEnumerator CreateNative(WorldGeneration scene, RunEnding choice)
 	{
 		_played = scene;
+		if (session.SessionActive)
+		{
+			StoryPlayback.Freeze(scene);
+		}
 		_startingNative = true;
 		try
 		{

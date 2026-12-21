@@ -70,6 +70,7 @@ internal sealed class WorldStateMessageService(
 	internal const int MaxDamagedBlocks = BlockStateChannel.MaxDamagedBlocks;
 
 	private WorldStartParams? _worldParams;
+	private bool _freshRunCharacterChoice;
 
 	public WorldStartParams? WorldParams
 	{
@@ -88,7 +89,7 @@ internal sealed class WorldStateMessageService(
 
 	// ---- World message flow ----
 
-	public event Action<bool>? WorldJoinReceived;
+	public event Action<bool, bool>? WorldJoinReceived;
 
 	/// <summary>Guest: the entry instruction named a run this side was not serving (the epoch is already adopted when this fires).</summary>
 	public event Action<ulong>? EntryNamesAnotherRun;
@@ -99,7 +100,7 @@ internal sealed class WorldStateMessageService(
 	private LayerDescentChannel Descent => _descent ??= new LayerDescentChannel(_session, _sender, _generations, () => WorldParams = null, _log);
 
 	/// <summary>Guest: the host's own layer advance for this side's generation arrived — start the local new-layer generation.</summary>
-	public event Action<bool, ulong>? LayerDescentReceived
+	public event Action<LayerDescentMsg>? LayerDescentReceived
 	{
 		add => Descent.Descended += value;
 		remove => Descent.Descended -= value;
@@ -115,7 +116,7 @@ internal sealed class WorldStateMessageService(
 	/// drop, so an invite it does not follow cannot take the baseline its own
 	/// generation is using.
 	/// </summary>
-	public void FireWorldJoinReceived(bool isTutorial, bool baselineFollows)
+	public void FireWorldJoinReceived(bool isTutorial, bool baselineFollows, bool freshRun)
 	{
 		_joinDroppedParams = null;
 		var promisesBaseline = baselineFollows && _session.Role == SessionRole.Guest;
@@ -125,7 +126,7 @@ internal sealed class WorldStateMessageService(
 			WorldParams = null;
 		}
 
-		WorldJoinReceived?.Invoke(isTutorial);
+		WorldJoinReceived?.Invoke(isTutorial, freshRun);
 		if (promisesBaseline && WorldParams is null)
 		{
 			// A followed entry needs a fresh projection even if its revision matches the previous entry.
@@ -444,7 +445,13 @@ internal sealed class WorldStateMessageService(
 		}
 
 		// Send the new run identity before its checkpoint so the member can validate it.
-		var msg = new WorldJoinMsg { IsTutorial = isTutorial, RunEpoch = runEpoch, RunBaselineFollows = baselineFollows };
+		var msg = new WorldJoinMsg
+		{
+			IsTutorial = isTutorial,
+			RunEpoch = runEpoch,
+			RunBaselineFollows = baselineFollows,
+			FreshRun = _freshRunCharacterChoice,
+		};
 		var invited = 0;
 		foreach (var member in _session.Members)
 		{
@@ -463,8 +470,8 @@ internal sealed class WorldStateMessageService(
 
 		if (invited > 0)
 		{
-			_log.LogInformation("World join sent to {Members} member(s) (tutorial: {Tutorial}, run {Epoch}, baseline follows: {Baseline}).",
-				invited, isTutorial, runEpoch, baselineFollows);
+			_log.LogInformation("World join sent to {Members} member(s) (tutorial: {Tutorial}, run {Epoch}, baseline follows: {Baseline}, fresh run: {FreshRun}).",
+				invited, isTutorial, runEpoch, baselineFollows, _freshRunCharacterChoice);
 		}
 	}
 
@@ -487,7 +494,13 @@ internal sealed class WorldStateMessageService(
 			playerStatus.EnsureEntryRoster(steamId);
 		}
 		var tutorial = WorldParams?.IsTutorial ?? false;
-		if (!_sender.TrySend(steamId, NetMsg.WorldJoin, new WorldJoinMsg { IsTutorial = tutorial, RunEpoch = runEpoch, RunBaselineFollows = baselineFollows }))
+		if (!_sender.TrySend(steamId, NetMsg.WorldJoin, new WorldJoinMsg
+		{
+			IsTutorial = tutorial,
+			RunEpoch = runEpoch,
+			RunBaselineFollows = baselineFollows,
+			FreshRun = _freshRunCharacterChoice,
+		}))
 		{
 			return;
 		}
@@ -499,7 +512,7 @@ internal sealed class WorldStateMessageService(
 		_log.LogInformation("[Respawn] sent targeted world join to {Peer} (tutorial: {Tutorial}, run {Epoch}, baseline follows: {Baseline}).", steamId, tutorial, runEpoch, baselineFollows);
 	}
 
-	public IReadOnlyList<ulong> SendLayerDescent(bool twice, ulong podRequester, ulong podAttempt) => Descent.Send(twice, podRequester, podAttempt);
+	public IReadOnlyList<ulong> SendLayerDescent(bool twice, ulong podRequester, ulong podAttempt, int? targetLayer) => Descent.Send(twice, podRequester, podAttempt, targetLayer);
 
 	public void FireLayerDescentReceived(LayerDescentMsg msg) => Descent.Receive(msg);
 
@@ -527,6 +540,7 @@ internal sealed class WorldStateMessageService(
 	{
 		_descent?.Reset();
 		WorldParams = null;
+		_freshRunCharacterChoice = false;
 		// The captured run clocks belong to the world that read them: a session that
 		// ended must never hand the next run's members a dead run's clock.
 		RunFacts = null;
@@ -537,6 +551,8 @@ internal sealed class WorldStateMessageService(
 		_eventChannel.ResetBuildingEntityHealth();
 		_eventChannel.ResetTrapLayouts();
 	}
+
+	internal void SetFreshRunCharacterChoice(bool freshRun) => _freshRunCharacterChoice = freshRun;
 
 	// ---- World-fact capture and restore (the save system's world diff) ----
 	// The save side reads these tables as the WIRE shapes a late joiner receives

@@ -37,6 +37,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// </summary>
 internal sealed class SpectatorCameraService(
 	RunCoordinator run,
+	StoryPlayback story,
 	RemotePlayerRenderer renderer,
 	ISessionControl session,
 	IEntitySyncControl entities,
@@ -53,6 +54,7 @@ internal sealed class SpectatorCameraService(
 	/// <inheritdoc />
 	public void ResetSessionState()
 	{
+		RestoreReceiptLabel();
 		if (!IsWatching && !IsSpectator && !_touchedCamera)
 		{
 			return;
@@ -62,6 +64,7 @@ internal sealed class SpectatorCameraService(
 		_watchingSteamId = 0;
 		_spectatorMode = false;
 		SpectatorPresentationGate.Set(false);
+		SetWatchTarget(null);
 		_freeFlyWanted = false;
 		_touchedCamera = false;
 	}
@@ -230,10 +233,12 @@ internal sealed class SpectatorCameraService(
 
 		// The death screen's own menu-return button is the mode's second entrance (the user's ruling): a dead
 		// player on the receipt may watch instead of leaving the run.
-		if (!run.LocalBody?.alive ?? false) // Unity object — ==
+		if (_spectatorMode && !_enteredWhileDead && story.HasReceipt && !story.CanSpectate)
 		{
-			RelabelReceiptMenuButton(camera);
+			ExitSpectatorMode();
 		}
+
+		RelabelReceiptMenuButton(camera, story.CanSpectate || run.LocalBody is { alive: false });
 
 		// The watch lives and dies with the MODE: leaving spectator mode (a revive or the verb) releases the camera,
 		// and a followed member who dies, leaves or drops gives it up as well (the choice of who to watch next
@@ -329,18 +334,18 @@ internal sealed class SpectatorCameraService(
 	/// <summary>
 	/// The ruling's visual half on the receipt's menu button: its label becomes the spectator wording. The button's
 	/// ACTION is not touched here — a scene's persistent listener cannot be removed at runtime, so the mode switch
-	/// is a Harmony prefix on <c>PlayerCamera.ToMainMenu</c> instead (<see cref="Patches.PlayerCameraToMainMenuPatch"/>),
+	/// is a Harmony prefix on <c>PlayerCamera.ToMainMenu</c> instead (<see cref="Patches.PlayerCameraMenuExitPatches"/>),
 	/// and this only makes the button say what it now does.
 	/// </summary>
-	private void RelabelReceiptMenuButton(PlayerCamera camera)
+	private void RelabelReceiptMenuButton(PlayerCamera camera, bool offer)
 	{
-		if (camera.endScreen == null || !camera.endScreen.gameObject.activeSelf) // Unity object — ==
+		if (!offer)
 		{
-			_receiptButtonRelabelled = false;
+			RestoreReceiptLabel();
 			return;
 		}
 
-		if (_receiptButtonRelabelled)
+		if (camera.endScreen == null || !camera.endScreen.gameObject.activeSelf || _receiptLabel != null)
 		{
 			return;
 		}
@@ -359,18 +364,30 @@ internal sealed class SpectatorCameraService(
 				var label = button.GetComponentInChildren<TextMeshProUGUI>(includeInactive: true);
 				if (label != null) // Unity object — ==
 				{
+					_receiptLabel = label;
+					_originalLabel = label.text;
 					label.text = localization.T("spectator.receipt_enter");
 				}
 
-				_receiptButtonRelabelled = true;
-				log.LogInformation("[Spectator] the death receipt's {Method} button is labelled for spectator mode.", method);
+				log.LogInformation("[Spectator] the receipt's {Method} button is labelled for spectator mode.", method);
 				return;
 			}
 		}
 	}
 
 	/// <summary>Whether the receipt's menu button was already relabelled for the current death screen.</summary>
-	private bool _receiptButtonRelabelled;
+	private TextMeshProUGUI? _receiptLabel;
+	private string _originalLabel = string.Empty;
+
+	private void RestoreReceiptLabel()
+	{
+		if (_receiptLabel != null)
+		{
+			_receiptLabel.text = _originalLabel;
+		}
+
+		_receiptLabel = null;
+	}
 
 	/// <summary>Whether the mode was entered from a DEAD body: only that mode ends when the body comes back to life
 	/// (a spectator whose body was alive at entry is already in the ruling's shape and leaves by the verb).</summary>
@@ -503,7 +520,7 @@ internal sealed class SpectatorCameraService(
 
 		camera.isFreecam = false;
 		if (camera.endScreen != null // Unity object — ==
-			&& camera.didDeathScreen
+			&& (camera.didDeathScreen || story.HasReceipt)
 			&& !camera.endScreen.gameObject.activeSelf)
 		{
 			camera.endScreen.gameObject.SetActive(true);

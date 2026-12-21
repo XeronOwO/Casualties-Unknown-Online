@@ -78,10 +78,16 @@ internal sealed class RunCoordinator(
 
 	private WorldJoinFollow? _joinField;
 
+	private bool HasGuestCharacterRestore() => _characterData.HasGuestCharacter;
+
+	private void DiscardGuestRestore() => _characterData.CancelAllLocalRestores();
+
 	/// <summary>The guest's world-join follow (the join state machine: wait for the pre-run script, start once, never twice). Built on first use: it needs this coordinator's phase and descent state.</summary>
 	private WorldJoinFollow Join => _joinField ??= new(
 		_world,
 		_guestMenu,
+		hasGuestCharacterRestore: HasGuestCharacterRestore,
+		discardGuestRestore: DiscardGuestRestore,
 		phase: () => _phase,
 		descentActive: () => _descentFollow.IsActive,
 		inWorld: () => _inWorld,
@@ -119,6 +125,8 @@ internal sealed class RunCoordinator(
 
 	/// <summary>The local body while in the world (Unity object — == null when scene-reload-destroyed).</summary>
 	internal Body? LocalBody => _localBody;
+
+	internal bool GuestEntryPending => _phase == RunPhase.JoinPending;
 
 	/// <summary>A world exists or is generating — the lobby-switch guard's window (menu-only lobby switches).</summary>
 	internal bool IsInWorldOrGenerating => _inWorld || HarmonyTraverse.IsGenerating();
@@ -238,6 +246,11 @@ internal sealed class RunCoordinator(
 	/// </summary>
 	internal void OnWorldJoinRequested(bool isTutorial)
 	{
+		if (_session.Role == SessionRole.Host)
+		{
+			_world.SetFreshRunCharacterChoice(true);
+		}
+
 		// A fresh host or solo start retires the previous baseline, including its ending.
 		if (_session.Role == SessionRole.Host && _session.SessionActive)
 		{
@@ -264,7 +277,15 @@ internal sealed class RunCoordinator(
 	}
 
 	/// <summary>The native Continue entry: the save arm restores the selected CUO world (and blocks the original when it cannot).</summary>
-	internal bool OnHostContinueRequested() => _save.OnContinueRequested() && _startGateJoin.ArmAfterContinue();
+	internal bool OnHostContinueRequested()
+	{
+		if (_session.Role == SessionRole.Host)
+		{
+			_world.SetFreshRunCharacterChoice(false);
+		}
+
+		return _save.OnContinueRequested() && _startGateJoin.ArmAfterContinue();
+	}
 
 	/// <summary>The local body's character snapshot right now — the cut payload's live half (the frame-end seam calls this at the instant of the cut).</summary>
 	internal CharacterDataMsg? CaptureLocalCharacter() => _save.CaptureLocal(_localBody);
@@ -406,7 +427,7 @@ internal sealed class RunCoordinator(
 	}
 
 	/// <summary>Guest side: the host released the start gate — start playing.</summary>
-	private void OnLayerDescent(bool twice, ulong podAttempt) => Descent.OnEdge(twice, podAttempt);
+	private void OnLayerDescent(LayerDescentMsg edge) => Descent.OnEdge(edge.Twice, edge.PodAttempt, edge.TargetLayer);
 
 	/// <summary>
 	/// The host's world ended (measured 2026-11-14: the member kept standing in it with the departed host's
@@ -444,7 +465,7 @@ internal sealed class RunCoordinator(
 		_world.PublishRunEnded(0);
 	}
 
-	private void OnWorldJoin(bool isTutorial) => Join.OnJoin(isTutorial);
+	private void OnWorldJoin(bool isTutorial, bool freshRun) => Join.OnJoin(isTutorial, freshRun);
 
 	/// <summary>
 	/// Guest: the host's entry instruction named a run this side was not serving. The epoch is already
@@ -577,6 +598,8 @@ internal sealed class RunCoordinator(
 	/// </summary>
 	private void OnSessionEnded()
 	{
+		_guestMenu.Reset();
+		_joinField?.ResetSessionState();
 		_phase = RunPhase.Idle;
 		_hostStartGateAlertPending = false;
 		_hostInWorldSinceMs = 0;
@@ -584,11 +607,7 @@ internal sealed class RunCoordinator(
 		_descentFollow.End();
 		_descentBody.Clear();
 		_params.ResetSessionState();
-		// The starting-supplies record is session-scoped: the bodies it holds belong to a world
-		// this client is leaving, and a later run must judge its own. It is cleared here as well
-		// as at a run start, because a session can end with the client still in the world (the
-		// host leaving a lobby it stays in) and the next session's first body would otherwise be
-		// compared against a body that is long gone.
+		// A lobby can end before its world. Do not carry a reference to that body into a new session.
 		_startingSupplies.Clear();
 		_menuReturn.Request(_session.Role, RunMenuReturnOrigin.SessionTeardown, _inWorld);
 	}

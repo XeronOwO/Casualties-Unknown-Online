@@ -24,11 +24,13 @@ internal sealed class StartGateJoinPump(ISessionControl session, IWorldControl w
 
 	private long _lastTick;
 	private long _continueDeadline;
+	private bool _freshRunGate;
 
 	internal void EndContinueInvitations()
 	{
 		_continueDeadline = 0;
 		_lastTick = 0;
+		_freshRunGate = false;
 	}
 
 	/// <summary>
@@ -60,10 +62,12 @@ internal sealed class StartGateJoinPump(ISessionControl session, IWorldControl w
 		InviteWaitingMembers(retry: false);
 		if (world.StartStartGate())
 		{
+			_freshRunGate = true;
 			log.LogInformation("Host entered the world — waiting for members before everyone starts.");
 			return;
 		}
 
+		world.SetFreshRunCharacterChoice(false);
 		// With no armed gate there will be no release callback to advance the local phase.
 		playImmediately();
 		log.LogInformation("Host entered the world — no one to wait for, starting immediately.");
@@ -85,6 +89,12 @@ internal sealed class StartGateJoinPump(ISessionControl session, IWorldControl w
 
 		if ((!world.StartGateActive && _continueDeadline == 0) || !world.HasCommittedRunBaseline)
 		{
+			if (_freshRunGate && !world.StartGateActive && _continueDeadline == 0)
+			{
+				_freshRunGate = false;
+				world.SetFreshRunCharacterChoice(false);
+			}
+
 			_lastTick = 0;
 			return;
 		}

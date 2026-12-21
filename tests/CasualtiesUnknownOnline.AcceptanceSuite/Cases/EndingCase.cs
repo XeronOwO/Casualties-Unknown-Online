@@ -135,12 +135,18 @@ internal sealed class EndingCase : AcceptanceCase
 		// the game's attack bind at the artwork, then the native coroutine owns the descent.
 		try
 		{
-			await AdvanceEndingAsync(context, false, state => Number(state, "depth") == 11,
-				"the host's breach cutscene did not proceed to the lab", cancellationToken).ConfigureAwait(false);
+			var waiting = await AdvanceEndingAsync(context, false, state => Flag(state, "waiting") && Number(state, "depth") == 10,
+				"the host did not stop for the guest's surface text", cancellationToken).ConfigureAwait(false);
+			var guestReading = await Read(context, true, cancellationToken).ConfigureAwait(false);
+			Require(Flag(waiting, "frozen") && Flag(guestReading, "frozen") && Flag(guestReading, "textVisible"),
+				$"the surface must keep both bodies still and the guest's text open: host={waiting}, guest={guestReading}");
+			await AdvanceEndingAsync(context, true, state => Flag(state, "waiting") || Number(state, "depth") == 11,
+				"the guest could not finish reading the surface breach", cancellationToken).ConfigureAwait(false);
 		}
 		finally
 		{
 			await Recipe(context, false, "surface-ending", cancellationToken, ("mode", "release")).ConfigureAwait(false);
+			await Recipe(context, true, "surface-ending", cancellationToken, ("mode", "release")).ConfigureAwait(false);
 		}
 
 		foreach (var member in new[] { false, true })

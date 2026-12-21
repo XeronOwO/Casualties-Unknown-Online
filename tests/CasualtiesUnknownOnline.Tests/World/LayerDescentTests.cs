@@ -29,7 +29,7 @@ public class LayerDescentTests
 	private static List<bool> ListenForDescents(TestNode node)
 	{
 		var descents = new List<bool>();
-		node.Services.GetRequiredService<IWorldControl>().LayerDescentReceived += (twice, _) => descents.Add(twice);
+		node.Services.GetRequiredService<IWorldControl>().LayerDescentReceived += edge => descents.Add(edge.Twice);
 		return descents;
 	}
 
@@ -63,6 +63,21 @@ public class LayerDescentTests
 	}
 
 	[Fact]
+	public void DirectedJumpDeliversTheSameExplicitLayerToAllMembers()
+	{
+		using var w = ItemSimWorld.Create();
+		WorldGenerationReports.CommitRun(w.Host, layerIndex: 2);
+		w.Driver.Tick(33);
+		BothMembersInWorld(w);
+		var received = new List<int?>();
+		WorldOf(w.G1).LayerDescentReceived += edge => received.Add(edge.TargetLayer);
+		WorldOf(w.G2).LayerDescentReceived += edge => received.Add(edge.TargetLayer);
+		WorldOf(w.Host).SendLayerDescent(twice: false, targetLayer: 10);
+		w.Driver.Tick(33);
+		Assert.Equal([10, 10], received);
+	}
+
+	[Fact]
 	public void TheDrillPodsTwoLayerStep_RidesTheEdge()
 	{
 		using var w = ItemSimWorld.Create();
@@ -86,8 +101,8 @@ public class LayerDescentTests
 		BothMembersInWorld(w);
 		var g1 = new List<(bool Twice, ulong Attempt)>();
 		var g2 = new List<(bool Twice, ulong Attempt)>();
-		WorldOf(w.G1).LayerDescentReceived += (twice, attempt) => g1.Add((twice, attempt));
-		WorldOf(w.G2).LayerDescentReceived += (twice, attempt) => g2.Add((twice, attempt));
+		WorldOf(w.G1).LayerDescentReceived += edge => g1.Add((edge.Twice, edge.PodAttempt));
+		WorldOf(w.G2).LayerDescentReceived += edge => g2.Add((edge.Twice, edge.PodAttempt));
 
 		WorldOf(w.Host).SendLayerDescent(twice: true, podRequester: w.G2.SteamId, podAttempt: 22);
 		w.Driver.Tick(33);

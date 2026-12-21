@@ -9,10 +9,10 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 /// never writes the host's or the member's solo unlock keys. The native start screen derives its
 /// locked portraits from <c>PlayerPrefs.GetInt("wonchar...")</c>; the session view repaints them and
 /// the win patch skips <c>WorldGeneration.SetGameWon</c>. This case reads the three portraits after
-/// creating the session, picks a locked character on each client, starts and joins, reads the body
-/// each client actually spawned, then calls the host's Merc ending and checks both <c>wonchar</c>
-/// keys are unchanged. The member joins through the normal handshake, so its choice travels through
-/// the same static the game's own <c>StartRun</c> reads.
+/// creating the session, picks a locked host character, then repeats the member's native Play choice
+/// across two fresh runs in the same lobby. It reads each spawned and remote body, and later checks
+/// both <c>wonchar</c> keys are unchanged. The member joins through the normal handshake, so its
+/// choice travels through the same static the game's own <c>StartRun</c> reads.
 /// </summary>
 internal sealed class CharacterChoiceCase : AcceptanceCase
 {
@@ -61,7 +61,8 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 		var hostChoice = FirstLocked(hostBefore);
 		context.Note("host character choice: " + hostChoice);
 		Require(hostChoice >= 0, "both of the host's solo unlock keys are already set; the missing-write guard cannot be observed: " + Raw(hostBefore));
-		var memberChoice = hostChoice == 2 ? 1 : 2;
+		const int memberChoice = 0;
+		const int nextMemberChoice = 1;
 
 		try
 		{
@@ -91,30 +92,12 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 			// while the host reads its picker and picks; then the member picks at the menu, and the
 			// host starts the run.
 			context.Note(await memberSessionTask.ConfigureAwait(false));
-			// The member's start screen loads after its session; `pick-character` writes the
-			// game's own static, and the menu's Start resets that static to `savedCharacter`
-			// (PreRunScript.cs:438). Pick only once the menu owns its instance, so the choice
-			// is the one the spawned body reads (2026-11-28 solo-slice-1 spawned 0 after a
-			// pick the menu had not loaded for).
-			var memberPick = await context.Session.ActionAsync(
-				context.Session.MemberUrl,
-				"pick-character",
-				cancellationToken,
-				("-Argument", memberChoice.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
-			for (var attempt = 0; attempt < 40 && (Int(memberPick, "selected") != memberChoice || Boolean(memberPick, "instance") != true); attempt++)
-			{
-				await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-				memberPick = await context.Session.ActionAsync(
-					context.Session.MemberUrl,
-					"pick-character",
-					cancellationToken,
-					("-Argument", memberChoice.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
-			}
+			context.Note(await context.Session.StartHostRunAsync(cancellationToken, "unchipped").ConfigureAwait(false));
+			var memberPick = await ConfirmMemberChoiceAsync(context, memberChoice, cancellationToken).ConfigureAwait(false);
 
 			context.Read("member:pick", memberPick);
-			Require(Int(memberPick, "selected") == memberChoice, "the member's picker did not take index " + memberChoice + ": " + Raw(memberPick));
-
-			context.Note(await context.Session.StartHostRunAsync(cancellationToken, "unchipped").ConfigureAwait(false));
+			Require(Boolean(memberPick, "visible") == true && Boolean(memberPick, "confirmed") == true && Int(memberPick, "selected") == memberChoice,
+				"the guest could not confirm character " + memberChoice + " through the visible native picker: " + Raw(memberPick));
 			await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);
 			var hostBody = await context.RecipeAsync("character-read", cancellationToken).ConfigureAwait(false);
 			context.Read("host:body", hostBody);
@@ -137,6 +120,57 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 			RequireSameUnlocks(hostBefore, hostJoined, "host after the member joined");
 			RequireSameUnlocks(memberBefore, memberJoined, "member after joining");
 
+			// A fresh run in the same lobby must show the native choice again even though the static
+			// character index still contains the member's previous selection. This is the user's
+			// Exp -> menu -> fresh run -> Milky scenario, not a reconnect or Continue.
+			await context.Session.ActionAsync(context.Session.HostUrl, "leave-world", cancellationToken).ConfigureAwait(false);
+			Require(await context.Session.WaitWorldExitAsync(context.Session.HostUrl, cancellationToken).ConfigureAwait(false),
+				"the host did not return to the menu between fresh runs");
+			Require(await context.Session.WaitWorldExitAsync(context.Session.MemberUrl, cancellationToken).ConfigureAwait(false),
+				"the guest did not return to the menu between fresh runs");
+			var hostMenu = await context.Session.ActionAsync(context.Session.HostUrl, "state", cancellationToken).ConfigureAwait(false);
+			var memberMenu = await context.Session.ActionAsync(context.Session.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
+			context.Read("host:menu-between-runs", hostMenu);
+			context.Read("member:menu-between-runs", memberMenu);
+			Require(StringValue(hostMenu, "role") == "Host" && Boolean(hostMenu, "active") == true && Boolean(hostMenu, "inWorld") == false,
+				"the host did not retain its lobby at the menu between runs: " + Raw(hostMenu));
+			Require(StringValue(memberMenu, "role") == "Guest" && Boolean(memberMenu, "active") == true && Boolean(memberMenu, "inWorld") == false,
+				"the guest did not remain in the lobby at the menu between runs: " + Raw(memberMenu));
+
+			var hostRepick = await context.Session.ActionAsync(
+				context.Session.HostUrl,
+				"pick-character",
+				cancellationToken,
+				("-Argument", hostChoice.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
+			Require(Int(hostRepick, "selected") == hostChoice, "the host's character did not remain selectable for the next run: " + Raw(hostRepick));
+			context.Note(await context.Session.StartHostRunAsync(cancellationToken, "unchipped").ConfigureAwait(false));
+			var nextMemberPick = await ConfirmMemberChoiceAsync(context, nextMemberChoice, cancellationToken).ConfigureAwait(false);
+			context.Read("member:second-run-pick", nextMemberPick);
+			Require(Boolean(nextMemberPick, "visible") == true && Boolean(nextMemberPick, "confirmed") == true
+				&& Int(nextMemberPick, "selected") == nextMemberChoice,
+				"the guest did not get and confirm a new native character choice on the second fresh run: " + Raw(nextMemberPick));
+
+			await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);
+			var secondHostBody = await context.RecipeAsync("character-read", cancellationToken).ConfigureAwait(false);
+			await context.Session.WaitForMemberInCurrentRunAsync(cancellationToken).ConfigureAwait(false);
+			await context.WaitForMemberBodyAsync(cancellationToken).ConfigureAwait(false);
+			var secondMemberBody = await context.MemberRecipeAsync("character-read", cancellationToken).ConfigureAwait(false);
+			context.Read("host:second-run-body", secondHostBody);
+			context.Read("member:second-run-body", secondMemberBody);
+			Require(Int(secondHostBody, "charType") == hostChoice,
+				"the host spawned the wrong character on the second fresh run: " + Raw(secondHostBody));
+			Require(Int(secondMemberBody, "charType") == nextMemberChoice,
+				"the guest spawned the prior character instead of its second-run choice: " + Raw(secondMemberBody));
+
+			var secondHostJoined = await WaitForRemoteCharTypeAsync(context, memberSide: false, nextMemberChoice, cancellationToken).ConfigureAwait(false);
+			var secondMemberJoined = await WaitForRemoteCharTypeAsync(context, memberSide: true, hostChoice, cancellationToken).ConfigureAwait(false);
+			context.Read("host:second-run-remote", secondHostJoined);
+			context.Read("member:second-run-remote", secondMemberJoined);
+			Require(HasCharType(secondHostJoined, nextMemberChoice), "the host's second-run remote display has the wrong guest character: " + Raw(secondHostJoined));
+			Require(HasCharType(secondMemberJoined, hostChoice), "the guest's second-run remote display has the wrong host character: " + Raw(secondMemberJoined));
+			RequireSameUnlocks(hostBefore, secondHostBody, "host after the second fresh run");
+			RequireSameUnlocks(memberBefore, secondMemberBody, "member after the second fresh run");
+
 			// The ending and the outside solo picker run after the shared unchipped world has served
 			// the late-layer, pod and last-layer rows; CharacterSoloLockCase owns them.
 		}
@@ -146,6 +180,30 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 			await TryPickAsync(context, 0, cancellationToken).ConfigureAwait(false);
 			await TryPickMemberAsync(context, 0, cancellationToken).ConfigureAwait(false);
 		}
+	}
+
+	private static async Task<JsonElement?> ConfirmMemberChoiceAsync(CaseContext context, int choice, CancellationToken cancellationToken)
+	{
+		JsonElement? reading = null;
+		using var promptTick = new PeriodicTimer(TimeSpan.FromMilliseconds(200));
+		var promptBudget = Stopwatch.StartNew();
+		do
+		{
+			reading = await context.MemberRecipeAsync("character-confirm", cancellationToken,
+				("choice", choice.ToString(CultureInfo.InvariantCulture))).ConfigureAwait(false);
+			if (Boolean(reading, "confirmed") == true)
+			{
+				return reading;
+			}
+
+			if (Boolean(reading, "warning") == true)
+			{
+				await context.Session.DismissMemberContentWarningAsync(cancellationToken).ConfigureAwait(false);
+			}
+		} while (promptBudget.Elapsed < TimeSpan.FromSeconds(20)
+			&& await promptTick.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+
+		return reading;
 	}
 
 	/// <summary>

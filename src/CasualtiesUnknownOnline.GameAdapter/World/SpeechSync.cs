@@ -83,6 +83,13 @@ internal sealed class SpeechSync(IWorldControl world, ISessionControl session, I
 			return;
 		}
 
+		// Scripted NPCs and the lab announcer have their own per-client lines.
+		var camera = PlayerCamera.main;
+		if (camera == null || camera.body == null || camera.body.talker != talker)
+		{
+			return;
+		}
+
 		var msg = new SpeechMsg { SpeakerSteamId = _session.LocalSteamId, Text = text };
 		if (_session.Role == SessionRole.Host)
 		{

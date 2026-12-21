@@ -118,8 +118,10 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 		context.Read("host after guest surgery", host);
 		Require(!Flag(guest, "cargo") && Number(guest, "bodyId") == Number(start, "bodyId"),
 			"the guest's original body did not finish surgery", guest);
-		Require(Flag(host, "ok") && !Flag(host, "escape") && !Flag(host, "doorUnlocked") && Number(host, "bodyId") == Number(hostBefore, "bodyId"),
-			"the guest's surgery changed the host's lab branch or body", host);
+		Require(Flag(host, "ok") && Flag(host, "escape"), "the guest's shot did not start the host's escape", host);
+		Require(!Flag(host, "doorUnlocked") && !Flag(host, "timer") && Flag(host, "cargo") == Flag(hostBefore, "cargo")
+			&& Number(host, "bodyId") == Number(hostBefore, "bodyId"),
+			"the guest's surgery changed the host's body, cargo, timer or surgery door", host);
 	}
 
 	private async Task<JsonElement?> OpenDeviceAsync()

@@ -5,6 +5,7 @@ using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -25,6 +26,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Character;
 internal sealed class RemotePlayerRenderer(
 	ISessionControl session,
 	IEntitySyncControl entities,
+	StoryChannel story,
 	CharacterDataSync characterData,
 	CloneLimbRenderer limbRenderer,
 	HostVitalsBodies hostVitals,
@@ -107,6 +109,8 @@ internal sealed class RemotePlayerRenderer(
 	/// reference would miss it). The enemy combat director uses the clone to
 	/// resolve which limb a host-ordered attack should hit.
 	/// </summary>
+	internal bool HasLeftPlay(ulong id) => story.HasDeparted(id);
+
 	internal bool TryGetRemoteBody(ulong steamId, out Body body)
 	{
 		if (_remoteClones.TryGetValue(steamId, out var clone) && clone != null)
@@ -144,6 +148,10 @@ internal sealed class RemotePlayerRenderer(
 		if (clone != null) // Unity may have already unloaded the body or its parent.
 		{
 			// A character prefab owns its body and items under one root. A local body copy can stand alone.
+			if (ReferenceEquals(SpectatorPresentationGate.HudBody, clone))
+			{
+				SpectatorPresentationGate.ClearHudBody();
+			}
 			var parent = clone.transform.parent;
 			Object.Destroy(parent != null ? parent.gameObject : clone.gameObject);
 		}
@@ -193,7 +201,7 @@ internal sealed class RemotePlayerRenderer(
 		for (var i = 0; i < remotePlayers.Count; i++)
 		{
 			var remote = remotePlayers[i];
-			if (!_session.IsRemoteInWorld(remote.SteamId))
+			if (!_session.IsRemoteInWorld(remote.SteamId) || HasLeftPlay(remote.SteamId))
 			{
 				RemoveClone(remote.SteamId);
 				continue; // in a menu/loading — no clone

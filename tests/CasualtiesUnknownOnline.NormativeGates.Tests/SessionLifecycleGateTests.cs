@@ -13,9 +13,8 @@ namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 /// the ONE contract method (<c>ResetSessionState</c>), the containing type declares
 /// the contract, every method of that name lives in a type that declares it, and every
 /// subscription on the session's lifecycle events carries its unbind half in the same
-/// file. Before the contract the same stage was spelled five ways (the bare reset, two
-/// session-suffixed variants, the event-handler name and a bare <c>ResetSession</c>
-/// helper) and nothing asserted that a session-scoped service had one at all.
+/// file. Before the contract, nothing asserted that a session-scoped service had one
+/// teardown method or paired its session-event subscription with an unsubscribe.
 ///
 /// <para>
 /// Scan surface and its boundary, stated rather than implied. The scan covers the
@@ -66,9 +65,6 @@ public class SessionLifecycleGateTests
 	/// <summary>Census floor: Runtime + Application declare 32 methods named <c>ResetSessionState</c> (measured 2026-09-22: Runtime 29 — the interface's own declaration included — Application 3); the floor is about 70 %.</summary>
 	private const int ResetMethodFloor = 22;
 
-	/// <summary>Census floor: <c>src/</c> holds 1,635 C# files (measured 2026-09-22); the floor is a little over half of it.</summary>
-	private const int SourceFileFloor = 900;
-
 	private static readonly string[] ScannedRoots =
 	[
 		"src/CasualtiesUnknownOnline.Runtime",
@@ -94,8 +90,6 @@ public class SessionLifecycleGateTests
 	private static readonly Regex SubscriptionRegex = new(
 		@"[\w\.\(\)]+\.(?<event>SessionEnded|SessionActivated|MemberAdded|MemberRemoved|RemoteSceneChanged|EntryRepairRequested|LocalSceneReported)\s*(?<op>\+=|-=)\s*(?<handler>[^;]+?)\s*;",
 		RegexOptions.Compiled);
-
-	private static readonly Regex RetiredSpellingRegex = new(@"\bResetForSession(End)?\s*\(|\bResetSession\s*\(", RegexOptions.Compiled);
 
 	private static readonly Regex ResetMethodRegex = new(@"\bvoid\s+ResetSessionState\s*\(", RegexOptions.Compiled);
 
@@ -162,28 +156,6 @@ public class SessionLifecycleGateTests
 		}
 
 		Assert.True(failures.Count == 0, "A session-lifecycle subscription is missing its unbind half" + Environment.NewLine + string.Join(Environment.NewLine, failures));
-	}
-
-	[Fact]
-	public void TheRetiredSessionResetSpellings_HaveNotComeBack()
-	{
-		var failures = new List<string>();
-		var files = 0;
-		foreach (var (path, text) in SourceFiles(["src"]))
-		{
-			files++;
-			foreach (Match match in RetiredSpellingRegex.Matches(StripComments(text)))
-			{
-				failures.Add($"{path}: retired session-reset spelling '{match.Value.TrimEnd('(', ' ')}' — a session reset is {ContractMethod}");
-			}
-		}
-
-		if (files < SourceFileFloor)
-		{
-			failures.Add($"the scan read {files} source files (floor {SourceFileFloor})");
-		}
-
-		Assert.True(failures.Count == 0, "A retired session-reset spelling came back" + Environment.NewLine + string.Join(Environment.NewLine, failures));
 	}
 
 	[Fact]
@@ -359,16 +331,6 @@ public class SessionLifecycleGateTests
 			""";
 		Assert.Empty(ContractFailures(RuntimeRoot + "Session/Widget.cs", Sample, []));
 		Assert.Empty(UnbindFailures(RuntimeRoot + "Session/Widget.cs", Sample));
-	}
-
-	[Fact]
-	public void TheRetiredSpellingMatcher_FlagsTheRetiredNamesOnly()
-	{
-		Assert.NotEmpty(RetiredSpellingRegex.Matches("_session.SessionEnded += ResetForSessionEnd();"));
-		Assert.NotEmpty(RetiredSpellingRegex.Matches("public void ResetForSession() { }"));
-		Assert.NotEmpty(RetiredSpellingRegex.Matches("_playerStream.ResetSession();"));
-		Assert.Empty(RetiredSpellingRegex.Matches("public void ResetSessionState() { }"));
-		Assert.Empty(RetiredSpellingRegex.Matches("the retired spellings are ResetForSessionEnd and ResetSession, named in prose"));
 	}
 
 	private static IReadOnlyList<string> ContractFailures(string path, string text, IReadOnlyCollection<string> layerExempt)

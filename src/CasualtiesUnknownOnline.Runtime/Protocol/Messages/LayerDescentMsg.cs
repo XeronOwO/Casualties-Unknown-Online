@@ -32,4 +32,7 @@ public sealed class LayerDescentMsg
 	/// <summary>The accepted attempt, sent only to the requesting rider; zero for everyone else.</summary>
 	[ProtoMember(3)]
 	public ulong PodAttempt { get; set; }
+	/// <summary>Native biome index for a host-directed jump. Ordinary descents and pods leave this unset.</summary>
+	[ProtoMember(4)]
+	public int? TargetLayer { get; set; }
 }

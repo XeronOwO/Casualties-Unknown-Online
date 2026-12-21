@@ -45,14 +45,14 @@ internal sealed class LayerDescentChannel(
 
 
 	/// <summary>Guest: the host's descent was accepted for this side's generation — the run surface starts the local generation.</summary>
-	public event Action<bool, ulong>? Descended;
+	public event Action<LayerDescentMsg>? Descended;
 
 	/// <summary>
 	/// Host only: send the edge to every handshaken member currently in the world, stamped with the
 	/// generation the host is in. Returns the members it went to, so the caller can record them as
 	/// expected back on the start gate; empty means nothing was sent.
 	/// </summary>
-	public IReadOnlyList<ulong> Send(bool twice, ulong podRequester, ulong podAttempt)
+	public IReadOnlyList<ulong> Send(bool twice, ulong podRequester, ulong podAttempt, int? targetLayer)
 	{
 		if (_session.Role != SessionRole.Host || !_session.SessionActive)
 		{
@@ -75,7 +75,7 @@ internal sealed class LayerDescentChannel(
 			return [];
 		}
 
-		var edge = new LayerDescentMsg { Twice = twice, Generation = stamp };
+		var edge = new LayerDescentMsg { Twice = twice, Generation = stamp, TargetLayer = targetLayer };
 		if (podAttempt == 0)
 		{
 			_sender.SendToAll(members, NetMsg.LayerDescent, edge, reliable: true);
@@ -103,6 +103,11 @@ internal sealed class LayerDescentChannel(
 	/// </summary>
 	public void Receive(LayerDescentMsg msg)
 	{
+		if (msg.TargetLayer is < 0 or > byte.MaxValue || (msg.TargetLayer.HasValue && (msg.Twice || msg.PodAttempt != 0)))
+		{
+			return;
+		}
+
 		var generation = msg.Generation;
 		if (_session.Role != SessionRole.Guest || !_session.SessionActive)
 		{
@@ -124,6 +129,6 @@ internal sealed class LayerDescentChannel(
 		_log.LogInformation(
 			"[LayerDescent] the host is advancing a layer now (twice: {Twice}, {Generation}) — this member follows with its own generation; the held baseline for the layer being left was dropped.",
 			msg.Twice, WorldReportGeneration.Describe(_generations.Current));
-		Descended?.Invoke(msg.Twice, msg.PodAttempt);
+		Descended?.Invoke(msg);
 	}
 }

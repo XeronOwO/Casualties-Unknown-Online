@@ -186,16 +186,11 @@ internal sealed class LayerAdvanceCoordinator(
 			return;
 		}
 
-		_world.SendLayerDescent(twice, _drivingPod.Rider, _drivingPod.Attempt);
+		_world.SendLayerDescent(twice, _drivingPod.Rider, _drivingPod.Attempt, DirectedLayerChange.Target);
 	}
 
-	/// <summary>
-	/// Guest: the host announced its descent and the run state accepted it. Run the native entry's own
-	/// local steps and the game's own regeneration locally: the baseline is the host's (dropped from this
-	/// side so the generation boundary holds for the kernel layer-advance), so the member builds the same
-	/// layer as the host while keeping its body and carried items — it never loads the menu.
-	/// </summary>
-	internal void BeginLocalDescent(bool twice, ulong podAttempt)
+	/// <summary>Keep the guest's body and regenerate its world from the host's descent.</summary>
+	internal void BeginLocalDescent(bool twice, ulong podAttempt, int? targetLayer)
 	{
 		var world = WorldGeneration.world;
 		if (world == null) // Unity object — ==
@@ -228,7 +223,7 @@ internal sealed class LayerAdvanceCoordinator(
 		InHostEdgeDescent = true;
 		try
 		{
-			world.StartCoroutine(world.RegenerateWorld(twice));
+			DirectedLayerChange.Follow(world, targetLayer, twice, _log);
 		}
 		finally
 		{

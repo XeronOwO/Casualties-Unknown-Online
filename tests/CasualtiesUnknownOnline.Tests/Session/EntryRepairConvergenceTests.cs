@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using CasualtiesUnknownOnline.Protocol.Codecs;
+using CasualtiesUnknownOnline.Protocol.Wire;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -49,15 +51,23 @@ public class EntryRepairConvergenceTests
 
 		var frames = new List<NetMsg>();
 		var answerBytes = 0L;
+		var answerBytesByKind = new Dictionary<NetMsg, long>();
 		w.G1.Transport.MessageReceived += (_, frame) =>
 		{
 			var kind = (NetMsg)frame[0];
 			frames.Add(kind);
-			if (kind != NetMsg.Ping)
+			var isEntryAnswer = kind is not (NetMsg.Ping or NetMsg.Pong);
+			if (kind == NetMsg.KernelEnvelope)
 			{
-				// The heartbeat crosses this window (it runs outside the world now), and a
-				// ping is not part of the entry answer the size measures.
+				// KernelEnvelope also carries unrelated periodic batches and state streams;
+				// only the checkpoint belongs to the entry answer being measured.
+				isEntryAnswer = ProtocolCodec.Decode(frame.Skip(1).ToArray()).Kind == EnvelopeKind.Checkpoint;
+			}
+
+			if (isEntryAnswer)
+			{
 				answerBytes += frame.Length;
+				answerBytesByKind[kind] = answerBytesByKind.GetValueOrDefault(kind) + frame.Length;
 			}
 		};
 
@@ -89,7 +99,8 @@ public class EntryRepairConvergenceTests
 			"the state must precede the completion marker, or the window would close on a marker whose tables never came");
 		Assert.True(requested.Count == 1 && requested[0] == w.G1.SteamId,
 			$"the repair must raise ISessionControl.EntryRepairRequested for the re-asserting member exactly once, got {requested.Count}");
-		Assert.Equal(2_467L, answerBytes); // the pass size docs/evidence/sync-cadence-measurements.md records — this assertion is what makes that number reproducible (one host-rule field wider than it was: HostRulesMsg gained RadiationLineStopsAboveTheFloor; one byte wider since: the cheat-roster announcement joined the group, an empty list being an empty payload; one byte wider now: the authoritative empty enemy roster travels too — a frame whose message byte alone is paid when no run baseline stamps it — so a member can drop a divergent local set; two bytes narrower since: the boolean remote-inventory-take field became the three-way RemoteBackpackAccess, whose allow default the absolute message omits; two bytes narrower now: the three retired spectator host rules left the announcement; five bytes wider now: LayerCompleteLivingShare joined the announcement as a float; two bytes wider now: AllowPush joined the announcement as a true flag)
+		Assert.True(221L == answerBytes, $"expected 221 entry-answer bytes, got {answerBytes}: "
+			+ string.Join(", ", answerBytesByKind.Select(pair => $"{pair.Key}={pair.Value}")));
 	}
 
 	[Fact]

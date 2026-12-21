@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.Application.Kernel;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -72,7 +73,7 @@ public class ReenterBaselineAdoptionTests
 		var baseline = guestWorld.WorldParams;
 		Assert.NotNull(baseline);
 
-		Action<bool> refuse = _ => guestWorld.CancelWorldJoinBaselineDrop();
+		Action<bool, bool> refuse = (_, _) => guestWorld.CancelWorldJoinBaselineDrop();
 		guestWorld.WorldJoinReceived += refuse;
 		hostWorld.SendWorldJoin(isTutorial: false, retry: true);
 		Assert.Equal(before + 1, guestAuthority.RestoreSequence);
@@ -154,6 +155,26 @@ public class ReenterBaselineAdoptionTests
 		var guestAuthority = guest.Services.GetRequiredService<ItemKernelAuthority>();
 		Assert.NotNull(guestAuthority.FindItem(88));
 		Assert.Equal(2UL, guestAuthority.CurrentRunEpoch.Value);
+	}
+
+	[Fact]
+	public void WorldJoin_CarriesFreshRunChoiceForThatEntry()
+	{
+		var (_, host, guest) = HandshakeTests.CreateHostAndGuest();
+		host.Steam.FireLobbyCreated(LobbyId);
+		host.Steam.LobbyMembers = [HostId, GuestId];
+		guest.Steam.FireLobbyEntered(LobbyId);
+
+		var hostWorld = host.Services.GetRequiredService<IWorldControl>();
+		var guestWorld = guest.Services.GetRequiredService<IWorldControl>();
+		var entries = new List<bool>();
+		guestWorld.WorldJoinReceived += (_, freshRun) => entries.Add(freshRun);
+		hostWorld.SetFreshRunCharacterChoice(true);
+		hostWorld.SendWorldJoin(isTutorial: false);
+		hostWorld.SetFreshRunCharacterChoice(false);
+		hostWorld.SendWorldJoin(isTutorial: false, retry: true);
+
+		Assert.Equal(new[] { true, false }, entries);
 	}
 
 	[Fact]
@@ -325,7 +346,7 @@ public class ReenterBaselineAdoptionTests
 		var parameters = new WorldStartParams { RandomState = [1, 2, 3] };
 		world.WorldParams = parameters;
 
-		world.FireWorldJoinReceived(isTutorial: false, baselineFollows: true);
+		world.FireWorldJoinReceived(isTutorial: false, baselineFollows: true, freshRun: false);
 
 		Assert.Same(parameters, world.WorldParams);
 	}
@@ -344,7 +365,7 @@ public class ReenterBaselineAdoptionTests
 		var guestWorld = guest.Services.GetRequiredService<IWorldControl>();
 		var parameters = new WorldStartParams { RandomState = [4, 5, 6] };
 		guestWorld.WorldParams = parameters;
-		guestWorld.WorldJoinReceived += _ => guestWorld.CancelWorldJoinBaselineDrop();
+		guestWorld.WorldJoinReceived += (_, _) => guestWorld.CancelWorldJoinBaselineDrop();
 
 		host.Services.GetRequiredService<PacketSender>().Send(GuestId, NetMsg.WorldJoin, new WorldJoinMsg { RunEpoch = 1, RunBaselineFollows = true });
 

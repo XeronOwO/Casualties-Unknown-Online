@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
 
@@ -24,13 +25,13 @@ internal static class PreRunScriptStartRunPatch
 			return true;
 		}
 
-		if (!bridge.OnGuestStartAttempt())
+		if (!bridge.OnGuestStartAttempt(__instance))
 		{
 			return false;
 		}
 
 		// Let native StartRun display its own warning without starting a CUO run.
-		if (PlayerPrefs.GetInt("didbasiccourse") == 0)
+		if (CourseCompleted("didbasiccourse") == 0)
 		{
 			return true;
 		}
@@ -38,4 +39,13 @@ internal static class PreRunScriptStartRunPatch
 		bridge.OnWorldJoinRequested(isTutorial: false);
 		return true;
 	}
+	// Only the host can decide to launch a tutorial. A guest follows the invited route
+	// without pretending they finished a solo course or touching PlayerPrefs.
+	private static int CourseCompleted(string key) =>
+		key == "didbasiccourse" && PatchBridge.Impl is { IsSessionActive: true, IsHostMode: false }
+			? 1 : PlayerPrefs.GetInt(key);
+
+	private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
+		instructions.MethodReplacer(AccessTools.Method(typeof(PlayerPrefs), nameof(PlayerPrefs.GetInt), [typeof(string)]),
+			AccessTools.Method(typeof(PreRunScriptStartRunPatch), nameof(CourseCompleted)));
 }

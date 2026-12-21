@@ -1,7 +1,7 @@
 // recipe: surface-ending
 // args: mode=s
 // serves: ending
-// returns: ok, depth, frame, arrivalFrame, bodyInstance, aboveExit, savePanel, alive, scarf, remoteScarf, coroutine, active, textVisible, artworkVisible, endScreenActive, ending
+// returns: ok, depth, frame, arrivalFrame, bodyInstance, aboveExit, savePanel, alive, frozen, waiting, scarf, remoteScarf, coroutine, active, textVisible, artworkVisible, endScreenActive, ending
 //
 // Stages the body's arrival at the native surface threshold and reads the live cutscene.
 // WorldGeneration.Update still checks the body and selects the native branch.
@@ -13,10 +13,18 @@
 	const System.Reflection.BindingFlags staticFlags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
 	var arrival = System.Type.GetType("CasualtiesUnknownOnline.GameAdapter.Acceptance.SurfaceExitArrival, CasualtiesUnknownOnline.Acceptance", true);
 	if (mode == "reach") { arrival.GetMethod("Stage", staticFlags).Invoke(null, new object[] { world, body }); }
+	// Enter the native final note directly to isolate the party barrier from the surgery case.
+	if (mode == "escape-note") {
+		if (world.biomeDepth != 11 || !WorldGeneration.unchipped || !EndLabScript.instance || !EndLabScript.instance.doingEscape ||
+			world.cutsceneActive || !body.alive) return "{\"ok\":false,\"error\":\"not-escaping\"}";
+		body.forceNoMovement = true;
+		world.StartCoroutine(world.EscapeEnding());
+	}
 	var arrivalFrame = (int)arrival.GetProperty("AppliedFrame", staticFlags).GetValue(null, null);
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
 	var control = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.World.IWorldControl)) as CasualtiesUnknownOnline.Runtime.Session.World.IWorldControl;
 	var ending = control.CurrentRunEnding;
+	var gate = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.GameAdapter.IStartGateState)) as CasualtiesUnknownOnline.Runtime.GameAdapter.IStartGateState;
 	var kernel = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority)) as CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority;
 	var session = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.ISessionControl)) as CasualtiesUnknownOnline.Runtime.Session.ISessionControl;
 	var remoteScarf = false;
@@ -29,7 +37,7 @@
 	var artworkVisible = world.cutsceneUnder.gameObject.activeSelf;
 	if (mode == "advance" && world.cutsceneActive) {
 		if (ScrollableText.textExists) { ScrollableText.ForceClose(); }
-		else if (artworkVisible) { mode = "press"; }
+		else if (artworkVisible) { mode = world.biomeDepth == 11 ? "escape-press" : "press"; }
 	}
 	if (mode == "press" || mode == "escape-press" || mode == "release") {
 		var input = System.Type.GetType("CasualtiesUnknownOnline.GameAdapter.Acceptance.EndingArtworkInput, CasualtiesUnknownOnline.Acceptance", true);
@@ -51,6 +59,8 @@
 		+ ",\"aboveExit\":" + (body.transform.position.y > world.halfHeight - 5f ? "true" : "false")
 		+ ",\"savePanel\":" + (world.savePanel.activeSelf ? "true" : "false")
 		+ ",\"alive\":" + (body.alive ? "true" : "false")
+		+ ",\"frozen\":" + (body.forceNoMovement && body.rb.constraints == RigidbodyConstraints2D.FreezeAll ? "true" : "false")
+		+ ",\"waiting\":" + (gate != null && gate.IsWaitingForReady ? "true" : "false")
 		+ ",\"scarf\":" + (hasScarf ? "true" : "false")
 		+ ",\"remoteScarf\":" + (remoteScarf ? "true" : "false")
 		+ ",\"coroutine\":" + (coroutine ? "true" : "false")

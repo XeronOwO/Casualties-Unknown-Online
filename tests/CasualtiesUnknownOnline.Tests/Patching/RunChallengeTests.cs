@@ -148,6 +148,10 @@ public sealed class RunChallengeTests : IDisposable
 		var cannon = Transpile(typeof(GameRef::SoundCannon), "Update", "TrapSoundCannonPatch");
 		Assert.Single(cannon, op => op.operand is MethodInfo { Name: "Warn" });
 		Assert.Contains(cannon, op => Equals(op.operand, "sonarcharge"));
+		var charge = Assert.Single(cannon, op => op.operand is MethodInfo { Name: "PlayCharge" });
+		Assert.Equal(OpCodes.Ldarg_0, cannon[cannon.IndexOf(charge) - 1].opcode);
+		Assert.Contains(cannon, op => Equals(op.operand, "sonarouchblocked"));
+		Assert.Contains(cannon, op => Equals(op.operand, "sonarmegaouchfixed"));
 		Assert.DoesNotContain(cannon, op => op.operand is MethodInfo { Name: "WarnSoundCannon" });
 		var stand = Transpile(typeof(GameRef::Body), "TryLastStand", "HostVitalsSuppressionPatches+BodyTryLastStandPatch");
 		var check = Assert.Single(stand, op => op.operand is MethodInfo { Name: "GuaranteeDepth" });

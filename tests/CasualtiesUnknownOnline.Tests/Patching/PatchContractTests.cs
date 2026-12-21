@@ -196,6 +196,16 @@ public class PatchContractTests
 			$"CrystalMimic patch surface is incomplete ({missing.Count}):" + Environment.NewLine + string.Join(Environment.NewLine, missing));
 	}
 
+	[Fact]
+	public void ScriptedWorldSpeedResets_AreMarkedAtTheirNativeCallSites()
+	{
+		var contracts = BuildContracts();
+		foreach (var method in new[] { "LastStandSequence", "FlashBrain", "FlashBrief" })
+		{
+			Assert.Contains(contracts, contract => contract.TargetType == "PlayerCamera" && contract.MethodName == method);
+		}
+	}
+
 	/// <summary>
 	/// The enemy-combat patch surface is the replacement for dual-open manual
 	/// acceptance of the hook layer: every patch the host-ordered attack chain

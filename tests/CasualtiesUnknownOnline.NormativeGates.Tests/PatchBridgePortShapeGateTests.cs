@@ -238,6 +238,11 @@ public class PatchBridgePortShapeGateTests
 		[
 			"ReportWearPlacementRefused",
 		]),
+		("INativeConsolePatchPort", AdapterDir + "INativeConsolePatchPort.cs", false,
+		[
+			"ShowCommandHint",
+			"RouteConsoleCommand",
+		]),
 		("IDragUseCuePatchPort", AdapterDir + "IDragUseCuePatchPort.cs", false,
 		[
 			"UpdateDragUseCue",
@@ -257,12 +262,17 @@ public class PatchBridgePortShapeGateTests
 		]),
 		("IRunEndingPatchPort", AdapterDir + "IRunEndingPatchPort.cs", false,
 		[
+			"BeforeEscape",
 			"BeforeLabGuardSpawn",
+
+				"BlockLabItemUsage",
 			"HandleEndingDescent",
 			"HandleMercenaryScanner",
+			"LabDoorDistance",
 			"LabGuardDoorRenderProgress",
 			"RedirectEnding",
 			"UpdateEnding",
+			"WaitForStory",
 		]),
 		("IWorldItemSimulationPatchPort", AdapterDir + "IWorldItemSimulationPatchPort.cs", false,
 		[
@@ -336,6 +346,7 @@ public class PatchBridgePortShapeGateTests
 		"Bind",
 		"CeilingTurret",
 		"CharacterUnlock",
+		"ConsoleInput",
 		"DragUseCue",
 		"Ending",
 		"EnemyCombat",
@@ -392,6 +403,7 @@ public class PatchBridgePortShapeGateTests
 		"ILayerAdvancePatchPort",
 		"IItemCategoryPatchPort",
 		"IWearablePatchPort",
+		"INativeConsolePatchPort",
 		"IDragUseCuePatchPort",
 		"ISpectatorPatchPort",
 		"ISaveCutPatchPort",
@@ -476,6 +488,23 @@ public class PatchBridgePortShapeGateTests
 			.ToArray();
 
 		Assert.Empty(doors);
+	}
+
+	[Fact]
+	public void NativeConsoleRouting_KeepsTheNativeSurfaceAndRecallPath()
+	{
+		var patch = RepositoryPaths.ReadText(AdapterDir + "Patches/NativeConsolePatches.cs");
+		var bridge = RepositoryPaths.ReadText(PortsBridgeFile);
+		var adapter = RepositoryPaths.ReadText(AdapterDir + "GameAdapter.cs");
+
+		Assert.Contains("private static void Postfix(ConsoleScript __instance)", patch, StringComparison.Ordinal);
+		Assert.DoesNotContain("OpenCommandConsole", patch, StringComparison.Ordinal);
+		Assert.Contains("bool addToLog = true", patch, StringComparison.Ordinal);
+		Assert.Contains("RouteConsoleCommand(__instance, args, addToLog)", patch, StringComparison.Ordinal);
+		Assert.Contains("if (addToLog)", bridge, StringComparison.Ordinal);
+		Assert.Contains("AddCommandToLogAndClearInput", bridge, StringComparison.Ordinal);
+		Assert.Contains("BindNativeOutput", adapter, StringComparison.Ordinal);
+		Assert.Contains("LogToConsole", adapter, StringComparison.Ordinal);
 	}
 
 	/// <summary>

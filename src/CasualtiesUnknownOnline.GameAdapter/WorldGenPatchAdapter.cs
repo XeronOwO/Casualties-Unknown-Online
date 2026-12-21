@@ -2,6 +2,7 @@ using System.Collections;
 using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.GameAdapter.Patches;
+using CasualtiesUnknownOnline.GameAdapter.WorldGen;
 using CasualtiesUnknownOnline.Runtime.Session;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
@@ -22,7 +23,16 @@ internal sealed class WorldGenPatchAdapter(GameAdapterDomains domains) : IWorldG
 
 	public LayerModifierDecision.Status PollModifierDraw() => domains.LayerModifierSync.Poll();
 	public LayerModifierDraw ResolveModifierDraw(LayerModifierDraw native) => domains.LayerModifierSync.Resolve(native);
-	public void OnWorldGenerated() => domains.GenItemAuthority.SchedulePublish();
+	public void OnWorldGenerated()
+	{
+		// Generate items and traps from the untouched native position first.
+		if (domains.Session.SessionActive && !RestoringCharacter)
+		{
+			LayerArrival.Place(domains.Log);
+		}
+
+		domains.GenItemAuthority.SchedulePublish();
+	}
 	public IEnumerator WrapLayerDescription(IEnumerator native) => domains.Gate.WrapLayerDescription(native);
 
 	public void OnWorldGenerate()

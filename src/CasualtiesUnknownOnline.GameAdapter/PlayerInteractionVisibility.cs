@@ -1,6 +1,7 @@
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
+using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
 
@@ -17,6 +18,7 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 public sealed class PlayerInteractionVisibility(
 	ISessionControl session,
 	IEntitySyncControl entities,
+	IWorldControl world,
 	ILogger<PlayerInteractionVisibility> log) : IPlayerInteractionVisibility
 {
 	private readonly ISessionControl _session = session;
@@ -25,6 +27,11 @@ public sealed class PlayerInteractionVisibility(
 
 	public bool HasLineOfSight(ulong observerSteamId, ulong targetSteamId)
 	{
+		if (world.Story.HasDeparted(observerSteamId) || world.Story.HasDeparted(targetSteamId))
+		{
+			return false;
+		}
+
 		if (!TryGetPosition(observerSteamId, out var observer)
 			|| !TryGetPosition(targetSteamId, out var target))
 		{

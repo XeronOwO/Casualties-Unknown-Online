@@ -512,5 +512,7 @@ public enum NetMsg : byte
 	ProstheticRemovalInstruction = 170, // host → patient: execute the exact checked native removal
 	ProstheticRemovalResult = 171, // patient → host: affected native result rows for that grant
 	PrivateChat = 172, // a missing recipient is a refusal, never a broadcast
-
+	TravelInstruction = 173, // host to body owner: teleport, flight or chip state
+	StoryProgress = 174, // member to host: local dialogue and reading progress
+	StoryDecision = 175, // host to members: party branch and release
 }

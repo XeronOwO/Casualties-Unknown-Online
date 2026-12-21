@@ -24,6 +24,7 @@ public class GuestToHostDirectionTests(DirectionProbe probe) : IClassFixture<Dir
 		NetMsg.TraderAction,
 		NetMsg.CarriedInventory,
 		NetMsg.ModCommandRequest,
+		NetMsg.StoryProgress,
 		NetMsg.WorldTimeRequest,
 		NetMsg.PlayerInventoryTakeRequest,
 		NetMsg.PlayerInventoryGiveRequest,

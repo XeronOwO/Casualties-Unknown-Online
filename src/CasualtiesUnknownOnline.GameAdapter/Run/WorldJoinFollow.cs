@@ -1,4 +1,5 @@
 using System;
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
@@ -17,6 +18,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Run;
 internal sealed class WorldJoinFollow(
 	IWorldControl world,
 	GuestMenuGuard guestMenu,
+	Func<bool> hasGuestCharacterRestore,
+	Action discardGuestRestore,
 	Func<RunPhase> phase,
 	Func<bool> descentActive,
 	Func<bool> inWorld,
@@ -26,6 +29,8 @@ internal sealed class WorldJoinFollow(
 	ILogger log)
 {
 	private bool joinIsTutorial;
+	private bool freshRun;
+	private readonly FreshRunChoiceIntent freshRunChoice = new();
 	private int? startingMenuId;
 
 	/// <summary>
@@ -65,9 +70,20 @@ internal sealed class WorldJoinFollow(
 	/// corrupting the loading flow and diverging the generated world. The
 	/// phase machine makes that structural: only Idle accepts a join.
 	/// </summary>
-	internal void OnJoin(bool isTutorial)
+	internal void OnJoin(bool isTutorial, bool isFreshRun)
 	{
-		if (phase() != RunPhase.Idle)
+		var currentPhase = phase();
+		freshRunChoice.Observe(isFreshRun);
+		if (currentPhase == RunPhase.Idle)
+		{
+			log.LogInformation(
+				"[Character] Accepted host world entry: fresh-run flag {FreshRun}, pending fresh-run choice {ChoicePending}, saved guest character {HasRestore}.",
+				isFreshRun,
+				freshRunChoice.Pending,
+				hasGuestCharacterRestore());
+		}
+
+		if (currentPhase != RunPhase.Idle)
 		{
 			// Already following a run — duplicate instruction ignored.
 			world.CancelWorldJoinBaselineDrop();
@@ -86,6 +102,7 @@ internal sealed class WorldJoinFollow(
 		}
 
 		joinIsTutorial = isTutorial;
+		freshRun = freshRunChoice.Pending;
 		joinPendingSinceMs = Environment.TickCount;
 		baselinePendingSinceMs = 0;
 		baselineWaitLogged = false;
@@ -223,6 +240,17 @@ internal sealed class WorldJoinFollow(
 			return;
 		}
 
+		if (freshRun)
+		{
+			discardGuestRestore();
+		}
+
+		var restoring = !freshRun && hasGuestCharacterRestore();
+		if (!guestMenu.Ready(menu, joinIsTutorial, restoring))
+		{
+			return;
+		}
+
 		guestMenu.FollowHostStart(menu, joinIsTutorial);
 		if (!HarmonyTraverse.HasStartedLoading(menu))
 		{
@@ -231,6 +259,7 @@ internal sealed class WorldJoinFollow(
 			return;
 		}
 
+		freshRunChoice.Started();
 		startingMenuId = menu.GetInstanceID();
 		setStarting();
 		log.LogInformation("World join received — starting {Run} to follow.", joinIsTutorial ? "the tutorial" : "a run");
@@ -253,4 +282,6 @@ internal sealed class WorldJoinFollow(
 			}
 		}
 	}
+
+	internal void ResetSessionState() => freshRunChoice.Reset();
 }

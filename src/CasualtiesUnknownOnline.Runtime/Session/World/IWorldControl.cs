@@ -16,6 +16,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// </summary>
 public interface IWorldControl : IWorldSocialControl
 {
+	StoryChannel Story { get; }
+
 	/// <summary>The guest report-recovery surface (block state, partial damage, break drops): the channels that own their tables, reached directly instead of through forwarding members.</summary>
 	IWorldBlockReportControl BlockReports { get; }
 
@@ -34,8 +36,9 @@ public interface IWorldControl : IWorldSocialControl
 	/// <summary>Host only: publish the run/layer clocks read off the live world (the generation boundary, and the world-entry edge where a member's own clocks have just been applied). Sent with the world-entry and repair groups.</summary>
 	void PublishRunFacts(RunClockFacts facts);
 
-	/// <summary>Host: invite members who have yet to enter this run or their assigned descent.</summary>
+	/// <summary>Host: invite members who have yet to enter this run or their assigned descent. The entry also carries whether a new Play-screen run requires a fresh character choice.</summary>
 	void SendWorldJoin(bool isTutorial, bool retry = false);
+	void SetFreshRunCharacterChoice(bool freshRun);
 
 	/// <summary>Host: send a targeted world-join instruction (a reconnecting member's re-entry).</summary>
 	void SendWorldJoinTo(ulong steamId);
@@ -63,13 +66,13 @@ public interface IWorldControl : IWorldSocialControl
 	/// two-layer step (the drill pod). Nothing is sent without a committed run baseline: that is the
 	/// baseline the members generate from, and an unstamped edge has no layer to accept it for.
 	/// </summary>
-	void SendLayerDescent(bool twice, ulong podRequester = 0, ulong podAttempt = 0);
+	void SendLayerDescent(bool twice, ulong podRequester = 0, ulong podAttempt = 0, int? targetLayer = null);
 
 	/// <summary>Guest: the host's descent edge arrived — raised only for the generation this member is in, after the held baseline is dropped so the local generation waits for the host's new one.</summary>
 	void FireLayerDescentReceived(LayerDescentMsg msg);
 
 	/// <summary>Guest: start the local generation now and wait for the gate. The pod attempt is nonzero only for the winning rider.</summary>
-	event Action<bool, ulong>? LayerDescentReceived;
+	event Action<LayerDescentMsg>? LayerDescentReceived;
 
 	/// <summary>Host only: a run started (click moment) but the host is not in the world yet — mid-generation handshakes may follow immediately.</summary>
 	bool HostRunPending { get; }
@@ -104,8 +107,8 @@ public interface IWorldControl : IWorldSocialControl
 	/// <summary>Guest: the host's world ended; the member leaves through the same path it uses for its own exit (no cut is written on its side).</summary>
 	event Action<RunEndedMsg>? RunEndedReceived;
 
-	/// <summary>Guest side of the enter-the-world instruction. <paramref name="baselineFollows"/> is the instruction's promise that the run-baseline checkpoint set follows it: the receiver drops the params it still holds (a previous run's) and its generation waits for that set to restore the host's baseline.</summary>
-	void FireWorldJoinReceived(bool isTutorial, bool baselineFollows);
+	/// <summary>Guest side of the enter-the-world instruction. <paramref name="baselineFollows"/> is the instruction's promise that the run-baseline checkpoint set follows it: the receiver drops the params it still holds (a previous run's) and its generation waits for that set to restore the host's baseline. <paramref name="freshRun"/> distinguishes a new Play-screen start from Continue/re-entry for the native character-choice flow.</summary>
+	void FireWorldJoinReceived(bool isTutorial, bool baselineFollows, bool freshRun);
 
 	/// <summary>
 	/// Guest: the run-follow REFUSED the join it just received (this member is already in, entering, or
@@ -115,7 +118,7 @@ public interface IWorldControl : IWorldSocialControl
 	/// </summary>
 	void CancelWorldJoinBaselineDrop();
 
-	event Action<bool>? WorldJoinReceived;
+	event Action<bool, bool>? WorldJoinReceived;
 
 	/// <summary>
 	/// Guest: the entry instruction named a run this side was not serving. The epoch is already adopted

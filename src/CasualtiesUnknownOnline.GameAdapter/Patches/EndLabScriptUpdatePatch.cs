@@ -15,10 +15,12 @@ internal static class EndLabScriptUpdatePatch
 	[HarmonyPatch(typeof(EndLabScript), "Update")]
 	internal static class EndLabScriptUpdatePrefix
 	{
-		private static bool Prefix()
+		private static bool Prefix(EndLabScript __instance)
 		{
 			// Unity objects use ==, not ReferenceEquals: a destroyed object compares equal to null.
 			return WorldGeneration.world != null
+				&& WorldGeneration.world.biomeDepth == 11
+				&& EndLabScript.instance == __instance
 				&& PlayerCamera.main != null
 				&& PlayerCamera.main.body != null;
 		}

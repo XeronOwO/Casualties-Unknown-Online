@@ -1,20 +1,19 @@
 namespace CasualtiesUnknownOnline.GameAdapter.Run;
 
 /// <summary>
-/// The member's bounded re-entry window as a pure state machine: after the HOST's own world exit
-/// pulled this member out of a world it was in, it asks the host to re-issue the entry
-/// instruction, a bounded number of times, until it is back in a world or the window runs out.
-/// Kept free of Unity and the session so every transition has a case in
-/// <c>ReentryWindowTests</c> — the state that matters most is the first frame: the host's exit
-/// arrives while the member is STILL inside its old world (the menu return is deferred to the
-/// frame-end seam), so "in a world" must not mean "back" until this member has observed its own
-/// unload. Treating it as "back" armed and dropped the window in the same frame, and the recovery
-/// never asked at all.
+/// The member's bounded re-entry window as a pure state machine. It covers two cases: the host's
+/// world exit pulls a member out of a world it was in, or a member joins while the host is already
+/// in a world and the one-shot entry invite may be lost. In either case it asks the host to
+/// re-issue the entry instruction a bounded number of times. Kept free of Unity and the session
+/// so every transition has a case in <c>ReentryWindowTests</c> — the exit path's first frame is
+/// important because the host's exit arrives while the member is STILL inside its old world (the
+/// menu return is deferred to the frame-end seam). "In a world" must not mean "back" until this
+/// member has observed its own unload; otherwise the window can arm and drop in the same frame.
 /// <para>
-/// The window is armed only when the host's exit is what takes this member out of a world it is
-/// in, entering or generating — the arm's caller answers <c>memberInWorldOrEntering</c> from the
-/// member's own run state. A member already sitting in the menu when the host exits left
-/// deliberately: its menu is its own and the host's ordinary entry invite is not for it.
+/// A host-exit arm requires the member to be in, entering or generating a world, based on its own
+/// run state. A join arm instead requires the handshake to confirm that the host is already in a
+/// world. A member already sitting in the menu when the host exits is left alone: its menu is its
+/// own and the host's ordinary entry invite is not for it.
 /// </para>
 /// </summary>
 internal sealed class ReentryWindow
@@ -63,16 +62,6 @@ internal sealed class ReentryWindow
 	}
 
 	/// <summary>
-	/// Arms on a JOIN. The member just became part of a session while it is out of a world — a legitimate reason to be in the menu
-	/// that the host cannot see, and the same place the one-shot invite can be lost. The exit-armed window's contrary rule ("a
-	/// member already in the menu is not the host's to pull back") does not apply to a member that never had a world.
-	/// <para>
-	/// This entrance does NOT ask whether the host is in a world, because the member cannot see that fact while it is out: the
-	/// host's scene report goes to the members it already counts as in-world, so a joining member has no way to learn it. The ask
-	/// is harmless — the host answers it with its own facts or names why it cannot yet — and the window's budget bounds it. An
-	/// already-armed window keeps its budget, so a join cannot refill one the exit spent.
-	/// </para>
-	/// </summary>
 	/// <summary>Arms only when the handshake confirms the host already has a world.</summary>
 	internal bool TryArmOnJoin(long nowMs, bool memberInWorldOrEntering, bool hostInWorld)
 	{

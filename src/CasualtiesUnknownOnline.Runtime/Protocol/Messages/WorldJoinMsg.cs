@@ -12,7 +12,8 @@ namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 /// before any random is consumed. It is also the run identity's announcement
 /// point: this is the edge at which a NEW run legitimately begins, so the
 /// epoch it carries is what the guest validates checkpoint chunk sets against
-/// until the next instruction.
+/// until the next instruction. A fresh-run flag distinguishes a new Play-screen
+/// start from Continue and re-entry, which can carry a returning character.
 /// </summary>
 [ProtoContract]
 public sealed class WorldJoinMsg
@@ -46,4 +47,8 @@ public sealed class WorldJoinMsg
 	/// </summary>
 	[ProtoMember(3)]
 	public bool RunBaselineFollows { get; set; }
+
+	/// <summary>True only for the host's new Play-screen run entry; false for Continue, re-entry, and a late join to a running session.</summary>
+	[ProtoMember(4)]
+	public bool FreshRun { get; set; }
 }

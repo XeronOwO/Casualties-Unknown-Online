@@ -42,6 +42,7 @@ public class PlayerCameraSetTimeScalePatchTests
 	public void Postfix_SeesTheNativeSwitchSoundFlagAndForce()
 	{
 		var names = Parameters("Postfix");
+		Assert.Contains("__runOriginal", names);
 		Assert.True(
 			names.Contains("switchSound"),
 			$"the SetTimeScale postfix must receive switchSound too — the host adopts its own applied speed from here, so a silent reset must not be reported as a speed intent (got: {string.Join(", ", names)})");

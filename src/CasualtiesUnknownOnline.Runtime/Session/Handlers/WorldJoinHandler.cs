@@ -30,7 +30,7 @@ public sealed class WorldJoinHandler : PacketHandlerBase<WorldJoinMsg, IWorldKer
 		// The promise rides the entry raise: the world surface drops the params this
 		// side still holds (a previous run's) and lets the generation wait for the
 		// checkpoint set the instruction says follows.
-		ctx.World.FireWorldJoinReceived(msg.IsTutorial, msg.RunBaselineFollows);
+		ctx.World.FireWorldJoinReceived(msg.IsTutorial, msg.RunBaselineFollows, msg.FreshRun);
 		if (namesAnotherRun)
 		{
 			// Raised after the entry promise so the adapter can take its own world down

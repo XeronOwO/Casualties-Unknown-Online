@@ -15,6 +15,30 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 /// </summary>
 public class LocalCharacterRestoreQueueTests
 {
+	[Theory]
+	[InlineData(0, false, false, -1)]
+	[InlineData(1, false, false, 0)]
+	[InlineData(2, false, false, 1)]
+	[InlineData(3, false, false, 2)]
+	[InlineData(4, false, false, -1)]
+	[InlineData(1, true, false, -1)]
+	[InlineData(1, false, true, -1)]
+	public void OnlyAnUnappliedHostCharacterSupersedesGuestChoice(int wire, bool own, bool wiped, int expected)
+	{
+		var queue = new LocalCharacterRestoreQueue();
+		var data = Character(7);
+		data.Character = wire;
+		queue.Queue(data, own);
+		if (wiped)
+		{
+			queue.MarkWipePending();
+		}
+
+		Assert.Equal(expected, queue.GuestCharacter);
+		queue.Clear();
+		Assert.Equal(-1, queue.GuestCharacter);
+	}
+
 	[Fact]
 	public void Queue_MarksTheRestorePending()
 	{

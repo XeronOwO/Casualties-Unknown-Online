@@ -26,11 +26,12 @@ public class ItemGiveParserTests
 	}
 
 	[Fact]
-	public void NoSelector_MeansTheCallersOwnBody()
+	public void TargetIsRequiredAndCanBeAPlayerName()
 	{
-		Assert.True(ItemGiveParser.TryParse(["bandage"], out var request, out _));
-
-		Assert.Null(request.Selector);
+		Assert.False(ItemGiveParser.TryParse(["bandage"], out _, out var error));
+		Assert.Contains("Usage:", error);
+		Assert.True(ItemGiveParser.TryParse(["Kim", "bandage"], out var request, out _));
+		Assert.Equal("Kim", request.Selector);
 		Assert.Equal("bandage", request.DefinitionId);
 	}
 
@@ -122,7 +123,7 @@ public class ItemGiveParserTests
 	[InlineData("cursor")]
 	public void ItemTargetKeyword_IsRefusedByName(string keyword)
 	{
-		Assert.False(ItemGiveParser.TryParse([keyword, "5", "bandage"], out _, out var error));
+		Assert.False(ItemGiveParser.TryParse(["@s", keyword, "5", "bandage"], out _, out var error));
 		Assert.Contains("names an item, not a definition", error);
 	}
 

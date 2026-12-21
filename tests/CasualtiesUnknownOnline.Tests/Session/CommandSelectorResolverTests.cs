@@ -13,6 +13,23 @@ public class CommandSelectorResolverTests
 	private static readonly CommandSelectorResolver.Target Far = new(11, false, new NetVector2(20f, 0f));
 
 	[Fact]
+	public void DuplicateNamesRequireAnIdEvenIfAnotherFilterWouldBreakTheTie()
+	{
+		var players = new[] { Local with { DisplayName = "A" }, Close with { DisplayName = "a" }, Far with { DisplayName = "10" } };
+		foreach (var token in new[] { "a", "\"A\"", "@a[name=A,limit=1]", "@p[name=A,distance=1..]" })
+		{
+			Assert.Empty(CommandSelectorResolver.Resolve(token, players, out var ambiguous));
+			Assert.True(ambiguous);
+		}
+
+		Assert.Equal([10UL], CommandSelectorResolver.Resolve("10", players));
+		Assert.Equal([10UL], CommandSelectorResolver.Resolve("0xA", players));
+		Assert.Equal([10UL], CommandSelectorResolver.Resolve("@a[id=10]", players));
+		Assert.Equal([11UL], CommandSelectorResolver.Resolve("\"10\"", players));
+		Assert.Equal([11UL], CommandSelectorResolver.Resolve("@a[name=10]", players));
+	}
+
+	[Fact]
 	public void All_ExpandsToEveryPlayerTheExecutorIncluded()
 	{
 		// Minecraft's meaning, which the console family follows (AGENTS.md rule 17): @a is every player, the one who typed

@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Localization;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -15,6 +16,12 @@ internal readonly record struct ConsolePlayerName(string? Name, string FallbackK
 		if (id == 0 || string.IsNullOrEmpty(name) || name == $"player-{id:X}")
 		{
 			name = null;
+		}
+
+		if (name is not null && ((!local && CommandMemberTargets.SameName(session.LocalDisplayName, name))
+			|| CommandMemberTargets.Peers(session).Any(p => p.SteamId != id && CommandMemberTargets.SameName(p.DisplayName, name))))
+		{
+			name = $"{name} ({id})";
 		}
 
 		return new(name, id != 0 && id == session.HostSteamId ? "common.role_host" : "ui.unknown_player");

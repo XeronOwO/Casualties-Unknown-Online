@@ -86,14 +86,14 @@ public class ConsoleCompletionMenuTests
 			? [new("cu:cup{Liquid:", Verbatim: true) { ResetCycle = true }]
 			: [new("cu:jug"), new("cu:cup{", Verbatim: true) { ResetCycle = true }]);
 		session.Open();
-		session.SetInput("/give cu 3", 8);
+		session.SetInput("/give @s cu 3", 11);
 		var menu = session.ShowMenu(1);
 		menu.Point(0, 1);
 		Assert.True(session.CycleCompletion());
-		Assert.Equal("/give cu:cup{ 3", session.Input);
+		Assert.Equal("/give @s cu:cup{ 3", session.Input);
 		Assert.Empty(menu.Rows);
 		Assert.Equal("cu:cup{Liquid:", Assert.Single(session.ShowMenu(1).Rows).Text);
 		Assert.True(session.CycleCompletion());
-		Assert.Equal("/give cu:cup{Liquid: 3", session.Input);
+		Assert.Equal("/give @s cu:cup{Liquid: 3", session.Input);
 	}
 }

@@ -249,11 +249,10 @@ internal sealed class PinyinSearchStage : IResourceLocationMatchStage
 }
 ```
 
-- **Additive by construction**: the catalog consults a registered stage only after its four built-in
-  ranks (exact canonical id, id prefix, bare path prefix, display-name prefix) and ranks the stages
-  behind them in registration order, so a stage can only add candidates — it never displaces what the
-  framework already completes. `ResourceLocationCatalog.MaxSuggestions` (20) stays the catalog's own
-  cap, and an accepted suggestion is always the canonical id.
+- **Match order**: exact canonical IDs come first, then ID prefixes, bare path prefixes
+  and display-name prefixes. Mod stages add matches after these, in registration order.
+  Only the visible rows are limited. Players can scroll or use the arrow keys to reach
+  every match. Accepting a suggestion inserts the canonical ID.
 - **Per-mod and local**: the stage table belongs to the registering mod (the same id in two mods is two
   registrations), lives in the local process and is never sent anywhere — the console completes on the
   client the player is typing on, so a stage never needs to exist on the host.

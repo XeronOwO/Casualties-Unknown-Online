@@ -79,6 +79,9 @@ internal static class CommandSelectorFilterParser
 			case "name":
 				filter = filter with { Name = value };
 				return true;
+			case "id" when CommandMemberTargets.TryParseSteamId(value, out var id) && id != 0:
+				filter = filter with { Id = id };
+				return true;
 			case "distance" when TryParseDistance(value, out var min, out var max):
 				filter = filter with { DistanceMin = min, DistanceMax = max };
 				return true;

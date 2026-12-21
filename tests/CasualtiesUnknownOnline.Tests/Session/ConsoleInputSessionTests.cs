@@ -115,7 +115,7 @@ public class ConsoleInputSessionTests
 	}
 
 	[Fact]
-	public void SubmitOrClose_WithText_ExecutesAndKeepsTheConsoleOpen()
+	public void SubmitOrClose_WithText_ExecutesClosesAndKeepsHistory()
 	{
 		var control = new StubControl();
 		var session = CreateSession(control, new StubCompletion(_ => [], _ => null));
@@ -124,7 +124,11 @@ public class ConsoleInputSessionTests
 
 		Assert.True(session.SubmitOrClose());
 		Assert.Equal(["/help"], control.Executed);
-		Assert.True(session.IsOpen);
+		Assert.False(session.IsOpen);
+		Assert.False(session.SubmitOrClose());
+		session.Open();
+		Assert.True(session.PreviousHistory());
+		Assert.Equal("/help", session.Input);
 	}
 
 	[Fact]

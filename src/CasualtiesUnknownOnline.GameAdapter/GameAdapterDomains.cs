@@ -40,6 +40,7 @@ internal sealed class GameAdapterDomains
 {
 	internal readonly ISessionControl Session;
 	internal readonly RunEndingPlayback EndingPlayback;
+	internal readonly StoryPlayback Story;
 	internal readonly MercenaryRunSync MercenaryRun;
 	internal readonly IItemControl Items;
 	internal readonly GameAdapterItemContentProvider ItemContent;
@@ -135,6 +136,7 @@ internal sealed class GameAdapterDomains
 	internal readonly CharacterUnlockView CharacterUnlock;
 	internal readonly RunSettingsRangeService RunSettingsRange;
 	internal readonly OnlineMenuInputGuard MenuInput;
+	internal readonly NativeConsoleInput ConsoleInput = new();
 	internal readonly GeneratedItemAuthority GenItemAuthority;
 	internal readonly GeneratedItemApplication GenItemApplication;
 	internal readonly TrapLayoutScanner TrapLayoutScanner;
@@ -290,7 +292,7 @@ internal sealed class GameAdapterDomains
 		BackpackNotice = new RemoteBackpackNotice(loggerFactory.CreateLogger<RemoteBackpackNotice>());
 		PlayerInteraction = playerInteraction;
 		WorldSaves = worldSaves;
-		InteractionVisibility = new PlayerInteractionVisibility(session, entities, loggerFactory.CreateLogger<PlayerInteractionVisibility>());
+		InteractionVisibility = new PlayerInteractionVisibility(session, entities, world, loggerFactory.CreateLogger<PlayerInteractionVisibility>());
 		Log = log;
 		// Domains (state belongs to its owner; the coordinator forwards, never holds).
 		// Construction order follows the dependencies: item domains (guard → world →
@@ -347,7 +349,7 @@ internal sealed class GameAdapterDomains
 			time,
 			loggerFactory.CreateLogger<StartingSupplyCoordinator>());
 		HostVitals = new HostVitalsBodies(session, entities, characterData, restoreApplier, time, loggerFactory.CreateLogger<HostVitalsBodies>());
-		Renderer = new RemotePlayerRenderer(session, entities, CharacterDataSync, new CloneLimbRenderer(loggerFactory.CreateLogger<CloneLimbRenderer>()), HostVitals, playerInteraction, loggerFactory.CreateLogger<RemotePlayerRenderer>());
+		Renderer = new RemotePlayerRenderer(session, entities, world.Story, CharacterDataSync, new CloneLimbRenderer(loggerFactory.CreateLogger<CloneLimbRenderer>()), HostVitals, playerInteraction, loggerFactory.CreateLogger<RemotePlayerRenderer>());
 		RemoteBackpack = new RemoteBackpackCoordinator(session, Renderer, InteractionVisibility, hostRules, announced, remoteVitals, BackpackNotice, localization, loggerFactory.CreateLogger<RemoteBackpackCoordinator>());
 		RemoteMedical = new RemoteMedicalCoordinator(session, CharacterDataSync, mapper, loggerFactory.CreateLogger<RemoteMedicalCoordinator>());
 		DropGuard = new DropProtectionGuard(world.BlockReports.IsBreakDropPending);
@@ -466,17 +468,18 @@ internal sealed class GameAdapterDomains
 		WorldBloodSync = new WorldBloodSync(world, session, loggerFactory.CreateLogger<WorldBloodSync>());
 		WorldItemImpactSync = new WorldItemImpactSync(items, session, loggerFactory.CreateLogger<WorldItemImpactSync>());
 		LifePod = new LifePodPresentation(loggerFactory.CreateLogger<LifePodPresentation>());
-		GuestMenu = new GuestMenuGuard(session, loggerFactory.CreateLogger<GuestMenuGuard>());
+		GuestMenu = new GuestMenuGuard(session, localization, loggerFactory.CreateLogger<GuestMenuGuard>());
 		CharacterUnlock = new CharacterUnlockView(session, loggerFactory.CreateLogger<CharacterUnlockView>());
 		RunSettingsRange = new RunSettingsRangeService(session, hostRules, loggerFactory.CreateLogger<RunSettingsRangeService>());
 		MenuInput = new OnlineMenuInputGuard(session, loggerFactory.CreateLogger<OnlineMenuInputGuard>());
 		WorldParams = new WorldParamsService(world, NativeWorldFacts, RunClockFacts, loggerFactory.CreateLogger<WorldParamsService>());
 		MenuReturn = new RunMenuReturnCoordinator(loggerFactory.CreateLogger<RunMenuReturnCoordinator>());
 		Run = new RunCoordinator(session, world, entities, CharacterDataSync, GuestMenu, WorldParams, arbitration, playerInteraction, worldSaves, items, restoreAudit, StartingSupplies, MenuReturn, LayerAdvance, DescentBody, loggerFactory.CreateLogger<RunCoordinator>());
-		EndingPlayback = new RunEndingPlayback(session, world, new SurfaceExit(session, entities, remoteVitals, itemKernel), loggerFactory.CreateLogger<RunEndingPlayback>());
+		Story = new StoryPlayback(session, entities, playerInteraction, world.Story, localization, loggerFactory.CreateLogger<StoryPlayback>());
+		EndingPlayback = new RunEndingPlayback(session, world, Story, new SurfaceExit(session, entities, remoteVitals, itemKernel), loggerFactory.CreateLogger<RunEndingPlayback>());
 		// Built after the run: the spectator camera reads the run's own local body, this client's clone
 		// renderer and the rule surface, and the run is constructed here.
-		Spectator = new SpectatorCameraService(Run, Renderer, session, entities, Localization, world, remoteVitals, loggerFactory.CreateLogger<SpectatorCameraService>());
+		Spectator = new SpectatorCameraService(Run, Story, Renderer, session, entities, Localization, world, remoteVitals, loggerFactory.CreateLogger<SpectatorCameraService>());
 		// The run-follow's recovery half: the member's bounded ask for the entry instruction it may
 		// have missed, and the host's answer with the same instruction every other entry uses. Built
 		// after the run because the window reads the run's own phase and world facts.

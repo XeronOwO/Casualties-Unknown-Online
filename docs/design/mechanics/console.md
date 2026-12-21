@@ -4,37 +4,43 @@ The in-game command surface every player uses to run commands, answer the host a
 
 ## What the player does
 
-Presses the open key to show the surface, types a command or a chat line, reads the suggestions as they narrow, accepts a
-completion with Tab, submits with Enter, walks the history, and closes with Escape or Enter on an empty line.
-The player expects the surface to behave as the chat prompt of the game it is modelled on: an empty line submits nothing
-and closes the surface, a line with text runs as a command or goes out as chat, and the list of candidates appears while
-typing rather than only after Tab.
+Open chat with Enter or a command with slash. Typing narrows the suggestions. Tab accepts one, Enter
+submits once and closes, and Escape cancels. A blank line closes without sending. A rejected message
+stays editable, while a refused command closes and leaves its feedback in history.
 
 ## What the game itself does
 
-The surface is CUO's own overlay drawn on the game's canvas; the game's native console is a different surface and is not
-this one. The overlay owns its own input line, its own history and its own completion, and it captures the keys it needs
-(Escape, Enter, Tab, history keys) so the game's own handlers do not act on them while it is open.
+The slash surface is CUO's own overlay drawn on the game's canvas; the game's native console remains a separate surface.
+In an online session, the native console keeps its own editor, history and bindings, but command execution is dispatched
+through CUO so the same permissions and multiplayer behavior apply. The slash overlay owns its own input line, history
+and completion, and captures the keys it needs (Escape, Enter, Tab, history keys) so the game's own handlers do not act
+on them while it is open.
 
 ## Rules and states
 
 - The surface is bottom-anchored, translucent, and leaves the world visible behind its history.
 - While it is open the full history is shown, with no fading; fading belongs to the transient notices that appear when
   the surface is closed.
-- Enter opens plain chat and `/` opens a command. The opening key is consumed once. A subsequent Enter runs the
-  line if it holds text, or closes the surface if it is empty or whitespace. IME composition owns its own keys.
-- Tab accepts the current candidate; the candidate list is live while typing, so `/` immediately offers the command
-  vocabulary and typing narrows it.
-- Selector filters support `type`, `name`, `distance`, `limit` and `sort`, each at most once. A decimal
-  `name` identifies the owner of that ID. A quoted name can contain commas, brackets and escaped quotes.
+- Consume the opening key once. IME composition owns its own keys.
+- Tab accepts the selected row. Scroll or use the arrow keys to reach every candidate, even in a
+  large catalogue. Only the visible window is bounded.
+- A target can be a unique display name, a player ID or a selector. Quotes make a target literal:
+  `"@a"` is a name, not the whole group. Preserve them through relay and on mod selector arguments.
+  Duplicate names require an ID. Show enough detail in the suggestion to choose the right player.
+- Filters support `type`, `name`, `id`, `distance`, `limit` and `sort`, each at most once. Choose either
+  `name` (even for digits) or `id`. A quoted name can contain commas, brackets and escaped quotes.
   A distance is a finite nonnegative number or an inclusive range with at least one bound. A reversed
   range or a malformed filter selects nobody. `CommandSelectorFilterTests` covers these rules.
 - `ICommandInvocation.ResolvePlayers` reads an invocation snapshot under `ReadGameState`. On a relayed
   command the requester is the origin and `@s` target. A requester without a body has no targets.
   `ModCommandSyntaxTests` covers local permission checks, relay, distances and departure.
-- `/give` and `/summon item` accept an item id. A bare id or display-name prefix can find a candidate, but Tab
+- `/give @s cu:foliage` names the target before the item. Requiring the target avoids mixing player
+  and item suggestions. Both `/give` and `/summon item` accept an item id. A bare id or display-name
+  prefix can find a candidate, but Tab
   inserts its full `namespace:path`. `cu:` names the game's own entries. A mod's namespace names an item only
   while that mod's definition occupies the game table entry. SNBT completion uses the same check as execution.
+- Player-directed verbs default to the command requester when their grammar allows an omitted target. `/heal` is
+  shorthand for `/heal @s`; `/give` keeps an explicit target because its first argument must distinguish player from item.
 - If a mod registers an existing vanilla id, the vanilla item keeps both its bare id and its `cu:` address.
   If two mods claim the same non-vanilla item key, neither address is offered and typing the bare id cannot
   select a winner by load order. These rules do not apply to non-item prefabs in `/summon`.
@@ -47,9 +53,9 @@ this one. The overlay owns its own input line, its own history and its own compl
   `/help` and `/players`. See [overlay](../surfaces/command-overlay.md) for display and storage limits.
 
 - `/msg <player> <message>` (also `/tell` and `/w`) names a single connected peer by name, decimal ID or
-  hexadecimal ID. Tab quotes names when required. For duplicate names and names that parse as IDs, the
-  candidate displays both name and ID and inserts the ID. The message keeps internal spaces and quote
-  marks. It never enters input recall.
+  hexadecimal ID. Tab quotes names when required, including numeric names. If a name is ambiguous,
+  completion displays both the name and ID and inserts the ID. The message preserves internal spaces
+  and quote marks. It never enters input recall.
 - A locally rejected chat line keeps the draft, caret and undo stack. A public line echoes after the
   transport accepts it, or locally for a solo host. Partial host delivery reports the failed count and
   clears the draft so pressing Enter cannot resend to everyone. There is no automatic retry.

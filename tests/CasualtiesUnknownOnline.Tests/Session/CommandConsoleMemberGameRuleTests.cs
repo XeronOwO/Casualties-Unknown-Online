@@ -74,12 +74,59 @@ public class CommandConsoleMemberGameRuleTests
 
 	[Theory]
 	[InlineData("remote_backpack_access maybe", "可用值：allow, unconscious_or_dead, deny")]
+	[InlineData("manual_world_speed_permission all", "可用值：disabled, host_only, anyone")]
 	[InlineData("piggyback_weight_multiplier 5", "请输入 0 到 3 之间的数字")]
 	public void InvalidValuesKeepGrammarLiteralsButTranslateTheReason(string arguments, string expected)
 	{
 		var (_, guest, editor, _, _) = CreateSession(switchOpen: true, grant: true, guestLanguage: "zh");
 		Assert.Contains(expected, Run(guest, "/gamerule " + arguments));
 		Assert.Empty(editor.Applied);
+	}
+
+	[Fact]
+	public void EnergyAndWakeRulesAreIndependentAndReachTheMemberLive()
+	{
+		var (host, guest, _, guestEditor, _) = CreateSession(switchOpen: true, grant: true);
+		using var hostNode = host;
+		using var guestNode = guest;
+		var remote = guest.Services.GetRequiredService<IHostRules>();
+		Assert.Equal(1f, remote.EnergyRecoveryRate);
+		Assert.False(remote.AllowVoluntaryWake);
+		Run(host, "/gamerule energy_recovery_rate 3.25");
+		host.Update();
+		Assert.Equal(3.25f, remote.EnergyRecoveryRate);
+		Run(guest, "/gamerule allow_voluntary_wake true");
+		host.Update();
+		Assert.True(remote.AllowVoluntaryWake);
+		Assert.Equal(3.25f, remote.EnergyRecoveryRate);
+		Assert.Equal(ManualWorldSpeedAccess.Disabled, remote.ManualWorldSpeedPermission);
+		Run(host, "/gamerule energy_recovery_rate 0");
+		host.Update();
+		Assert.Equal(3.25f, remote.EnergyRecoveryRate);
+		Assert.Empty(guestEditor.Applied);
+	}
+
+	[Fact]
+	public void ManualSpeedDefaultsClosedAndCanBeChangedInBothDirectionsDuringTheRun()
+	{
+		var (host, guest, _, guestEditor, _) = CreateSession(switchOpen: true, grant: true);
+		using var hostNode = host;
+		using var guestNode = guest;
+		var local = host.Services.GetRequiredService<IHostRules>();
+		var remote = guest.Services.GetRequiredService<AnnouncedHostRules>();
+		Assert.Equal(ManualWorldSpeedAccess.Disabled, local.ManualWorldSpeedPermission);
+		Assert.Equal(ManualWorldSpeedAccess.Disabled, remote.Current?.ManualWorldSpeedPermission);
+		Run(host, "/gamerule manual_world_speed_permission host_only");
+		host.Update();
+		Assert.Equal(ManualWorldSpeedAccess.HostOnly, remote.Current?.ManualWorldSpeedPermission);
+		Run(guest, "/gamerule manual_world_speed_permission anyone");
+		host.Update();
+		Assert.Equal(ManualWorldSpeedAccess.Anyone, local.ManualWorldSpeedPermission);
+		Assert.Equal(ManualWorldSpeedAccess.Anyone, remote.Current?.ManualWorldSpeedPermission);
+		Run(host, "/gamerule manual_world_speed_permission disabled");
+		host.Update();
+		Assert.Equal(ManualWorldSpeedAccess.Disabled, remote.Current?.ManualWorldSpeedPermission);
+		Assert.Empty(guestEditor.Applied);
 	}
 
 	[Fact]

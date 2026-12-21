@@ -31,6 +31,9 @@ public sealed record CommandSuggestion(
 	/// <summary>Short label for a structured edit. The editor still inserts the whole token.</summary>
 	public string? DisplayText { get; init; }
 
+	/// <summary>The selected session member, independent of the spelling inserted into the line.</summary>
+	public ulong PlayerId { get; init; }
+
 	internal bool IsDataPath { get; init; }
 
 	/// <summary>

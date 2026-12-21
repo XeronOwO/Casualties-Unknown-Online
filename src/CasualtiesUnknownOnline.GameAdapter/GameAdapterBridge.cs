@@ -9,6 +9,7 @@ using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.GameState.Domains.WorldEntities;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using CasualtiesUnknownOnline.Runtime.Steam;
@@ -29,14 +30,14 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 /// casting the bound bridge, so this declaration is what makes it reachable.
 /// </para>
 /// </summary>
-internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService steam) : IPatchBridge
+internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService steam, ILocalizationService localization) : IPatchBridge
 {
 	private readonly RemoteDragIntentDispatcher _remoteDragIntents = new(domains);
 	private readonly RemoteMedicalOperationHandler _remoteMedicalOps = new(domains);
 	private readonly ModContentPatchBridge _modContent = new(domains);
 	private readonly WorldGenPatchAdapter _worldGen = new(domains);
 	private readonly CarriagePatchBridge _carriage = new(domains);
-	private readonly PatchPortsBridge _ports = new(domains, steam);
+	private readonly PatchPortsBridge _ports = new(domains, steam, localization);
 
 	/// <summary>The per-domain patch ports the frozen aggregate does not carry; <see cref="PatchBridge"/> binds and resolves them through this object.</summary>
 	internal PatchPortsBridge Ports => _ports;
@@ -127,7 +128,7 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 
 	public void DeferLifePodShake() => domains.LifePod.DeferShake();
 
-	public bool OnGuestStartAttempt() => domains.GuestMenu.OnGuestStartAttempt();
+	public bool OnGuestStartAttempt(PreRunScript? picker = null) => domains.GuestMenu.OnGuestStartAttempt(picker);
 
 	public bool HasRestorableWorld() => domains.WorldSaves.HasRestorableWorld;
 

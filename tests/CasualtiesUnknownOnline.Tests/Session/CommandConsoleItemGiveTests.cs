@@ -62,13 +62,30 @@ public class CommandConsoleItemGiveTests
 		Assert.NotNull(Kernel(guest).FindItem(item.InstanceId)); // the committed batch carried the row to the member
 	}
 
+	[Theory]
+	[InlineData("Mira", "Mira")]
+	[InlineData("Kim Lee", "\"Kim Lee\"")]
+	[InlineData("@a", "\"@a\"")]
+	[InlineData("@a", "@a[name=\"@a\"]")]
+	[InlineData("1001", "\"1001\"")]
+	[InlineData("J\"J\\K", "\"J\\\"J\\\\K\"")]
+	public void LiteralPlayerReceivesOnlyTheirOwnItem(string name, string input)
+	{
+		var (host, _, creation) = CreateGiveSession();
+		SeedGuestSnapshot(host);
+		host.Session.Members.Single(m => m.SteamId == GuestId).DisplayName = name;
+		var answer = Run(host, "/give " + input + " bandage");
+		Assert.True(creation.Created.Count == 1, answer);
+		Assert.Single(Characters(host).GetSavedCharacter(GuestId)!.Items);
+	}
+
 	[Fact]
 	public void Host_GivesToItself_WritesItsOwnSnapshot()
 	{
 		var (host, _, creation) = CreateGiveSession();
 		Characters(host).SaveHostCharacterData(Snapshot(HostId, conscious: true));
 
-		var answer = Run(host, "/give bandage");
+		var answer = Run(host, "/give @s bandage");
 
 		var item = Assert.Single(creation.Created);
 		Assert.Equal($"Gave bandage (#{item.InstanceId}) to player-{HostId} in slot 0.", answer);
@@ -319,7 +336,8 @@ public class CommandConsoleItemGiveTests
 	[InlineData("/give", "Usage:")]
 	[InlineData("/give @p[distance=1..]", "Usage:")]
 	[InlineData("/give @p[distance=1..] bandage slot x", "slot")]
-	[InlineData("/give id 5 bandage", "names an item, not a definition")]
+	[InlineData("/give bandage", "Usage:")]
+	[InlineData("/give @s id 5 bandage", "names an item, not a definition")]
 	public void MalformedGive_IsRefusedWithItsOwnSentence(string line, string expected)
 	{
 		var (host, _, creation) = CreateGiveSession();

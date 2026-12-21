@@ -47,7 +47,8 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
 ## Rules
 
 - Two openers: `/` opens the overlay as a command line, Return opens it as plain chat with an empty field.
-- An empty Enter closes the overlay; a non-empty Enter submits the line.
+- Enter submits once and closes, including after a command refusal. Empty Enter closes without sending.
+  A message rejected before sending stays editable.
 - Return and keypad Enter have one owner per frame. Update and IMGUI can run in either order.
   A submit, open or close consumes that press even when the editor resets during the callback.
 - Recent messages and the open prompt sit above the native health and crafting buttons. The adapter
@@ -105,8 +106,8 @@ own cursor, a candidate list, and a hint line. It is not the game's native conso
 - Escape closes the overlay and must not reach the game's pause handling: the defect it was fixed from is "pressing ESC while the console is open still triggered the game's" own pause path, and the accepted reading is that all three expected behaviours pass on the deployed artifact.
 - Completion covers three vocabularies: the command tree, the resource ids (a player types an id by its name and the namespaced id is offered — `done/command-id-name-completion.md`) and a selector's bracket filters, which are completed bracket-aware (`done/command-tree-resource-location-selector.md`).
 - A selector row shows the token beside a localized explanation. `CommandSelectorSuggestions` reads the
-  same player rows as execution. Choosing `name=` offers the local player and remote bodies. Duplicate
-  and numeric names show their IDs and insert a decimal ID. Tab on a quoted name or sort value offers
+  same player rows as execution. Choosing `name=` offers the local player and remote bodies. Use `id=` for a player ID.
+  A duplicate name inserts an ID instead; a unique numeric name stays a quoted name. Tab on a quoted name or sort value offers
   `]` and, while unused keys remain, `,`. See `CommandConsoleCompletionTests` and `CommandSelectorSuggestionsTests`.
 - `/data` targets and operations have localized descriptions. List insertions distinguish placing an
   element before an existing entry from appending it. Path completion takes keys and indices from the

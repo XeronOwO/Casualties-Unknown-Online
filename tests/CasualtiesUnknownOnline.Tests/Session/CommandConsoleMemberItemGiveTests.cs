@@ -69,7 +69,7 @@ public class CommandConsoleMemberItemGiveTests
 	{
 		var (host, guest, creation) = CreateMemberGiveSession(switchOpen: true, grant: true);
 
-		var answer = Run(guest, "/give @a[name=1001] bandage");
+		var answer = Run(guest, "/give @a[id=1001] bandage");
 
 		var item = Assert.Single(creation.Created);
 		Assert.Equal($"Gave bandage (#{item.InstanceId}) to player-{HostId} in slot 0.", answer);
@@ -97,7 +97,7 @@ public class CommandConsoleMemberItemGiveTests
 	{
 		var (host, guest, creation) = CreateMemberGiveSession(switchOpen: true, grant: true);
 
-		var answer = Run(guest, "/give @a[name=1001] bandage{Condition:0.5f}");
+		var answer = Run(guest, "/give @a[id=1001] bandage{Condition:0.5f}");
 
 		var item = Assert.Single(creation.Created);
 		Assert.Contains("Its state: {Condition:0.5f,", answer);
@@ -110,7 +110,7 @@ public class CommandConsoleMemberItemGiveTests
 	{
 		var (host, guest, creation) = CreateMemberGiveSession(switchOpen: false, grant: true);
 
-		var answer = Run(guest, "/give @a[name=1001] bandage");
+		var answer = Run(guest, "/give @a[id=1001] bandage");
 
 		Assert.Contains("Refused locally", answer);
 		Assert.Contains("cannot use /give", answer);
@@ -123,7 +123,7 @@ public class CommandConsoleMemberItemGiveTests
 	{
 		var (host, guest, creation) = CreateMemberGiveSession(switchOpen: true, grant: false);
 
-		var answer = Run(guest, "/give @a[name=1001] bandage");
+		var answer = Run(guest, "/give @a[id=1001] bandage");
 
 		Assert.Contains("Refused locally", answer);
 		Assert.Contains("cheat roster", answer);
@@ -143,7 +143,7 @@ public class CommandConsoleMemberItemGiveTests
 	{
 		var (host, guest, creation) = CreateMemberGiveSession(switchOpen: true, grant: false, announceRoster: false);
 
-		var answer = Run(guest, "/give @a[name=1001] bandage");
+		var answer = Run(guest, "/give @a[id=1001] bandage");
 
 		Assert.Contains("The host's cheat roster does not name you", answer);
 		Assert.Empty(creation.Created);
@@ -162,7 +162,7 @@ public class CommandConsoleMemberItemGiveTests
 		var requests = new List<NetMsg>();
 		host.Transport.MessageReceived += (_, frame) => requests.Add((NetMsg)frame[0]);
 
-		var answer = Run(guest, "/give @a[name=1001] bandage{Condition:}");
+		var answer = Run(guest, "/give @a[id=1001] bandage{Condition:}");
 
 		Assert.Contains("The state is not SNBT:", answer);
 		Assert.DoesNotContain(NetMsg.PlayerInventoryGiveRequest, requests);
@@ -174,7 +174,7 @@ public class CommandConsoleMemberItemGiveTests
 	{
 		var (_, guest, creation) = CreateMemberGiveSession(switchOpen: true, grant: true);
 
-		var answer = Run(guest, "/give @a[name=1001] notanitem");
+		var answer = Run(guest, "/give @a[id=1001] notanitem");
 
 		Assert.Contains("No item definition 'notanitem' is known", answer);
 		Assert.Empty(creation.Created);

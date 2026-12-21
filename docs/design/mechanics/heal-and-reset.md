@@ -4,9 +4,9 @@ The console's cheat verb that resets a player's state — health, limbs, moodles
 
 ## What the player does
 
-Types `/heal` with a selector (`@s`, `@p`, `@a`, a name) and expects the named bodies to come back whole: lost health
-restored, severed limbs regrown, the hollow state cleared, the death state ended in place rather than by respawning the
-party.
+Types `/heal` to reset their own body, or adds a selector (`@s`, `@p`, `@a`, a name) to target one or more players.
+The affected bodies come back whole: lost health restored, severed limbs regrown, the hollow state cleared, and death
+ended in place rather than by respawning the party.
 
 ## What the game itself does
 
@@ -16,6 +16,8 @@ The game's own `heal` command resets a body but "does not restore severed limbs"
 
 - **Revive happens IN PLACE.** The user's ruling when the verb landed: revive "in place", the trader-revive reading, not
   the next-level respawn's.
+- **An omitted selector means the requester.** This matches the game's local `heal` command and keeps `/heal` usable
+  without learning selector syntax; `/heal @s` is equivalent, and another player still requires an explicit selector.
 - **The host computes the continuous state; the affected client judges each event and applies the host's rows to its own
   body.** That direction is the user's ruling for the health family, and `/heal` follows it: a reset the host decides
   reaches the client that owns the body, which applies it and reports what it applied.

@@ -17,32 +17,48 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 internal static class CommandSuggestions
 {
 	/// <summary>One row per connected peer. A display name is useful only when typing it would select this peer.</summary>
-	internal static IReadOnlyList<CommandSuggestion> Members(ISessionControl session, string prefix)
+	internal static IReadOnlyList<CommandSuggestion> Members(ISessionControl session, string prefix) =>
+		Players(CommandMemberTargets.Peers(session).Select(p => (p.SteamId, (string?)p.DisplayName)), prefix, localName: session.LocalDisplayName);
+
+	internal static List<CommandSuggestion> Players(IEnumerable<(ulong Id, string? Name)> players, string prefix,
+		string key = "", string beforeKey = "", string beforeValue = "", string? localName = null)
 	{
-		var peers = CommandMemberTargets.Peers(session).ToArray();
+		var quoted = prefix.Length > 0 && prefix[0] is '"' or '\'';
+		var query = new CommandLineTokenizer.Token(prefix, 0, prefix.Length, quoted).CompletionValue;
 		var result = new List<CommandSuggestion>();
-		foreach (var member in peers)
+		var roster = players.ToArray();
+		var filter = key.Length > 0;
+		foreach (var (id, displayName) in roster)
 		{
-			var name = member.DisplayName.Trim();
-			var byName = name.Length > 0 && name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
-			var decimalId = member.SteamId.ToString(CultureInfo.InvariantCulture);
-			var hexId = "0x" + member.SteamId.ToString("X", CultureInfo.InvariantCulture);
-			if (byName && !CommandMemberTargets.TryParseSteamId(name, out _)
-				&& !name.Any(char.IsControl) && !peers.Any(p => p != member && CommandMemberTargets.SameName(p.DisplayName, name)))
+			var name = displayName?.Trim() ?? "";
+			var number = id.ToString(CultureInfo.InvariantCulture);
+			var hex = "0x" + id.ToString("X", CultureInfo.InvariantCulture);
+			var byName = name.Length > 0 && name.StartsWith(query, StringComparison.OrdinalIgnoreCase);
+			var byHex = !quoted && query.Length > 0 && hex.StartsWith(query, StringComparison.OrdinalIgnoreCase);
+			if (!byName && (quoted || (!byHex && !number.StartsWith(query, StringComparison.Ordinal))))
 			{
-				result.Add(new CommandSuggestion(name, CommandSuggestionHint.MemberName));
+				continue;
 			}
-			else if (byName || decimalId.StartsWith(prefix, StringComparison.Ordinal))
+
+			var useName = byName && key != "id" && !name.Any(char.IsControl)
+				&& !CommandMemberTargets.SameName(localName ?? "", name)
+				&& !roster.Any(other => other.Id != id && CommandMemberTargets.SameName(other.Name ?? "", name));
+			var quote = useName && (filter || quoted || name[0] == '@' || CommandMemberTargets.TryParseSteamId(name, out _)
+				|| name.ToLowerInvariant() is "id" or "cursor" or "slot" or "off" or "freefly");
+			var value = useName ? quote ? CommandLineTokenizer.Quote(name) : name : byHex ? hex : number;
+			var start = filter && !useName && key == "name" ? beforeKey + "id=" : beforeValue;
+			if (filter && start == beforeValue && value.Equals(prefix, StringComparison.OrdinalIgnoreCase))
 			{
-				result.Add(new CommandSuggestion(decimalId, CommandSuggestionHint.SteamId)
-				{
-					DisplayText = name.Length == 0 ? decimalId : $"{decimalId} ({name})",
-				});
+				return [];
 			}
-			else if (hexId.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+
+			var hint = useName ? CommandSuggestionHint.MemberName : byHex ? CommandSuggestionHint.SteamIdHex : CommandSuggestionHint.SteamId;
+			result.Add(new CommandSuggestion(start + value, hint, filter || quote)
 			{
-				result.Add(new CommandSuggestion(hexId, CommandSuggestionHint.SteamIdHex));
-			}
+				DisplayText = name.Length == 0 || name == number ? number : $"{name} ({number})",
+				PlayerId = id,
+				ResetCycle = filter,
+			});
 		}
 
 		return result;

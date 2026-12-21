@@ -12,8 +12,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 internal static class CommandPlayerTargets
 {
 	/// <summary>Expands a selector token; an empty list means no player matched (the caller reports it).</summary>
-	internal static IReadOnlyList<ulong> Resolve(ISessionControl session, IEntitySyncControl entities, string? selector) =>
-		CommandSelectorResolver.Resolve(selector, Read(session, entities));
+	internal static IReadOnlyList<ulong> Resolve(ISessionControl session, IEntitySyncControl entities, string? selector, out bool ambiguous) =>
+		CommandSelectorResolver.Resolve(selector, Read(session, entities), out ambiguous);
 
 	internal static IReadOnlyList<CommandSelectorResolver.Target> Read(ISessionControl session, IEntitySyncControl entities,
 		ulong? requester = null)

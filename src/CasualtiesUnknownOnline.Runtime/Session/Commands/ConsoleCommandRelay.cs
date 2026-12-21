@@ -27,7 +27,7 @@ internal sealed class ConsoleCommandRelay(
 	/// </summary>
 	internal bool TrySend(CommandDefinition command, IReadOnlyList<string> tokens, bool isHost)
 	{
-		if (isHost || command.Contract is not { Scope: CommandScope.HostRelayed })
+		if (isHost || command.RelayOwner is not { Length: > 0 } owner)
 		{
 			return false;
 		}
@@ -41,7 +41,7 @@ internal sealed class ConsoleCommandRelay(
 		}
 
 		var alias = string.Equals(tokens[0], command.Name, StringComparison.OrdinalIgnoreCase) ? null : tokens[0];
-		if (command.OwnerModId is not { Length: > 0 } owner || !hub.Submit(new(owner, command.Name, alias), arguments))
+		if (!hub.Submit(new(owner, command.Name, alias), arguments))
 		{
 			lines.AddKeyedLine("console.command.relay_unavailable", "cannot reach the host", ConsoleLineKind.Error);
 		}
@@ -69,7 +69,7 @@ internal sealed class ConsoleCommandRelay(
 	{
 		var name = route.Name;
 		var command = registry.Find(name);
-		if (command?.Contract is not { Scope: CommandScope.HostRelayed } || command.OwnerModId != route.ModId
+		if (command?.RelayOwner is not { } owner || owner != route.ModId
 			|| !string.Equals(command.Name, name, StringComparison.OrdinalIgnoreCase)
 			|| (route.Alias is not null && (string.Equals(route.Alias, name, StringComparison.OrdinalIgnoreCase)
 				|| !ReferenceEquals(registry.Find(route.Alias), command))))

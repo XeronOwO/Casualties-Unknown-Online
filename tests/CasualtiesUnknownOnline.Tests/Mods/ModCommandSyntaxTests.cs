@@ -56,6 +56,39 @@ public class ModCommandSyntaxTests
 		Assert.Equal([GuestId], call.ResolvePlayers("@s"));
 	}
 
+	[Theory]
+	[InlineData(false, "@a")]
+	[InlineData(true, "@a")]
+	[InlineData(false, "1001")]
+	[InlineData(true, "1001")]
+	[InlineData(false, "Blue Moon")]
+	[InlineData(true, "Blue Moon")]
+	public void TypedSelectorKeepsItsLiteralOnLocalAndRelayedAlternatives(bool relay, string nickname)
+	{
+		var (host, guest) = CommandConsoleTestSession.CreateSession();
+		CommandConsoleTestSession.SeedHostEntities(host, GuestId, 8);
+		host.Session.Members.Single(member => member.SteamId == GuestId).DisplayName = nickname;
+		_ = host.Services.GetRequiredService<ICommandControl>();
+		var console = (relay ? guest : host).Services.GetRequiredService<ICommandControl>();
+		var calls = new List<ICommandInvocation>();
+		var definition = new ConsoleCommandDefinition("cpick", "Pick a player", call =>
+		{
+			calls.Add(call);
+			return ConsoleAnswer.Silent;
+		}, scope: relay ? CommandScope.HostRelayed : CommandScope.Local, syntax:
+		[
+			new(CommandArgument.Literal("text"), CommandArgument.Value("text")),
+			new(CommandArgument.Literal("who"), CommandArgument.Value("who", CommandArgumentKind.Selector)),
+		]);
+		Assert.True(ReaderCommands(host).Register(definition));
+		Assert.True(ReaderCommands(guest).Register(definition));
+		Assert.True(console.TryExecute($"/cpick who \"{nickname}\""));
+		var call = Assert.Single(calls);
+		Assert.Equal([GuestId], call.ResolvePlayers(call.Arguments[1]));
+		Assert.True(console.TryExecute($"/cpick text \"{nickname}\""));
+		Assert.Equal(nickname, calls[1].Arguments[1]);
+	}
+
 	[Fact]
 	public void LocalSelectorUsesTheLocalPlayerAndRequiresReadPermission()
 	{

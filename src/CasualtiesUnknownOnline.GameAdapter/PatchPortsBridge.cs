@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using CasualtiesUnknownOnline.GameAdapter.Patches;
 using CasualtiesUnknownOnline.GameState.Domains.World;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Steam;
+using HarmonyLib;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -19,11 +21,34 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 ///
 /// Extracted from <see cref="GameAdapterBridge"/> as the architecture watchlist's named seam; the
 /// aggregate keeps the frozen <see cref="IPatchBridge"/> surface, and <see cref="PatchBridge"/>
-/// resolves each port by casting this object. Every member is a one-line forward to its domain.
+/// resolves each port by casting this object. Most members are narrow forwards; the native-console
+/// operations preserve its own log and recall path while forwarding command execution to Runtime.
 /// </summary>
-internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService steam) : IFluidPatchPort, ILayerAdvancePatchPort, IItemCategoryPatchPort, IWearablePatchPort, IDragUseCuePatchPort, ISpectatorPatchPort, ISaveCutPatchPort, ILayerPanelPatchPort, ICharacterUnlockPatchPort, IRunEndingPatchPort, IWorldItemSimulationPatchPort, IFanBladePatchPort, IGroundGlassPatchPort, IScrapEaterPatchPort, IBatteryChargerPatchPort, ILaserDronePatchPort, ICeilingTurretPatchPort, ISteamCallbackPatchPort, IEnemyCombatPatchPort
+internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService steam, ILocalizationService localization) : IFluidPatchPort, INativeConsolePatchPort, ILayerAdvancePatchPort, IItemCategoryPatchPort, IWearablePatchPort, IDragUseCuePatchPort, ISpectatorPatchPort, ISaveCutPatchPort, ILayerPanelPatchPort, ICharacterUnlockPatchPort, IRunEndingPatchPort, IWorldItemSimulationPatchPort, IFanBladePatchPort, IGroundGlassPatchPort, IScrapEaterPatchPort, IBatteryChargerPatchPort, ILaserDronePatchPort, ICeilingTurretPatchPort, ISteamCallbackPatchPort, IEnemyCombatPatchPort
 {
+	public void ShowCommandHint()
+	{
+		if (ConsoleScript.instance != null)
+		{
+			Traverse.Create(ConsoleScript.instance).Method("LogToConsole", localization.T("console.native_hint")).GetValue();
+		}
+	}
+
+	public void RouteConsoleCommand(ConsoleScript instance, string[] args, bool addToLog)
+	{
+		domains.ConsoleInput.Execute(args);
+		if (addToLog)
+		{
+			Traverse.Create(instance).Method("AddCommandToLogAndClearInput").GetValue();
+		}
+	}
+
 	public bool RedirectEnding(WorldGeneration scene, RunEnding candidate, ref IEnumerator result) => domains.EndingPlayback.Redirect(scene, candidate, ref result);
+
+	public bool BeforeEscape(EndLabScript lab) => domains.Story.BeforeEscape(lab);
+	public bool BlockLabItemUsage(bool native) => domains.Story.BlockItemUsage(native);
+	public float LabDoorDistance(float distance) => domains.Story.DoorDistance(distance);
+	public IEnumerator WaitForStory(int type, IEnumerator native) => domains.Story.Receipt(type, native);
 
 	public bool BeforeLabGuardSpawn(GuardSpawner door) => domains.LabGuardDoors.BeforeNativeSpawn(door);
 
@@ -193,11 +218,27 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 		}
 
 		var camera = PlayerCamera.main;
-		if (camera == null || camera.body == null || camera.body.alive || !camera.didDeathScreen) // Unity objects — ==
+		if (camera == null || camera.body == null || (camera.body.alive ? !domains.Story.CanSpectate : !camera.didDeathScreen)) // Unity objects — ==
 		{
 			return false;
 		}
 
-		return domains.Spectator.EnterSpectatorMode();
+		if (!domains.Spectator.EnterSpectatorMode())
+		{
+			return false;
+		}
+
+		if (camera.body.alive && !domains.Spectator.IsWatching)
+		{
+			foreach (var peer in domains.Session.InWorldRemoteSteamIds())
+			{
+				if (domains.Spectator.TryWatch(peer))
+				{
+					break;
+				}
+			}
+		}
+
+		return true;
 	}
 }

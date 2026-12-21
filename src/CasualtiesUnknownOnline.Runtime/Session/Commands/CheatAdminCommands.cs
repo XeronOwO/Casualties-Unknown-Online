@@ -36,10 +36,10 @@ internal sealed class CheatAdminCommands(
 
 	private static IReadOnlyList<CommandSyntax> MemberSyntax { get; } = [new(CommandArgument.Value("member", CommandArgumentKind.PlayerOrSteamId))];
 
-	[ConsoleCommand("op", "Host only: grant another player the cheat verbs (/data's write verbs, /give, /summon, /heal, /gamerule).", CommandPermission.HostOnly, "/op <steamId|displayName>", Syntax = nameof(MemberSyntax))]
+	[ConsoleCommand("op", "Host only: grant another player the cheat verbs (/data's write verbs, /give, /summon, /heal, /gamerule).", CommandPermission.HostOnly, "/op <playerId|displayName>", Syntax = nameof(MemberSyntax))]
 	internal ConsoleAnswer Op(IReadOnlyList<string> args) => Edit(args, grant: true);
 
-	[ConsoleCommand("deop", "Host only: revoke another player's cheat verbs.", CommandPermission.HostOnly, "/deop <steamId|displayName>", Syntax = nameof(MemberSyntax))]
+	[ConsoleCommand("deop", "Host only: revoke another player's cheat verbs.", CommandPermission.HostOnly, "/deop <playerId|displayName>", Syntax = nameof(MemberSyntax))]
 	internal ConsoleAnswer Deop(IReadOnlyList<string> args) => Edit(args, grant: false);
 
 	private ConsoleAnswer Edit(IReadOnlyList<string> args, bool grant)

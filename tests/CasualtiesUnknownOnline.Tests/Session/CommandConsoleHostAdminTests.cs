@@ -66,7 +66,7 @@ public class CommandConsoleHostAdminTests
 		Assert.True(editor.Submit());
 		Assert.True(permissions.IsGranted(w.G1.SteamId));
 		editor.SetInput("/op 2001");
-		var choice = Assert.Single(editor.LiveSuggestions, s => s.Text == "3001");
+		var choice = Assert.Single(editor.LiveSuggestions, s => s.Text == "\"2001\"");
 		Assert.Contains("2001", choice.DisplayText);
 		Assert.True(editor.AcceptSuggestion(choice));
 		Assert.True(editor.Submit());

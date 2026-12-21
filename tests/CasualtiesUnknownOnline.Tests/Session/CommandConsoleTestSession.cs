@@ -208,6 +208,25 @@ internal static class CommandConsoleTestSession
 				case HostRuleId.RadiationLineStopsAboveTheFloor:
 					host.RadiationLineStopsAboveTheFloor = bool.Parse(value);
 					break;
+				case HostRuleId.LayerCompleteLivingShare:
+					host.LayerCompleteLivingShare = float.Parse(value, CultureInfo.InvariantCulture);
+					break;
+				case HostRuleId.AllowPush:
+					host.AllowPush = bool.Parse(value);
+					break;
+				case HostRuleId.AllowAlwaysCarry:
+					host.AllowAlwaysCarry = bool.Parse(value);
+					break;
+				case HostRuleId.ManualWorldSpeedPermission:
+					host.ManualWorldSpeedPermission = ManualWorldSpeedAccessText.TryParse(value, out var permission)
+						? permission : throw new FormatException($"Invalid manual speed permission '{value}'.");
+					break;
+				case HostRuleId.EnergyRecoveryRate:
+					host.EnergyRecoveryRate = float.Parse(value, CultureInfo.InvariantCulture);
+					break;
+				case HostRuleId.AllowVoluntaryWake:
+					host.AllowVoluntaryWake = bool.Parse(value);
+					break;
 				default:
 					throw new ArgumentOutOfRangeException(nameof(rule), rule, "the test editor has no writer for this rule");
 			}
@@ -227,6 +246,12 @@ internal static class CommandConsoleTestSession
 			PiggybackWeightMultiplier = source.PiggybackWeightMultiplier,
 			NativeBindingParity = source.NativeBindingParity,
 			RadiationLineStopsAboveTheFloor = source.RadiationLineStopsAboveTheFloor,
+			LayerCompleteLivingShare = source.LayerCompleteLivingShare,
+			AllowPush = source.AllowPush,
+			AllowAlwaysCarry = source.AllowAlwaysCarry,
+			ManualWorldSpeedPermission = source.ManualWorldSpeedPermission,
+			EnergyRecoveryRate = source.EnergyRecoveryRate,
+			AllowVoluntaryWake = source.AllowVoluntaryWake,
 		};
 
 		private static RespawnOptions Copy(RespawnOptions source) => new()

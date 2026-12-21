@@ -172,10 +172,16 @@ public class CommandConsoleItemDataTests
 		Assert.Contains("first report of it", answer);
 	}
 
+	[Fact]
+	public void BareNumberIsAPlayerIdAndNeverAnItemInstance()
+	{
+		var (host, _) = CreateSession();
+		Assert.Contains("No players match selector '4101'", Run(host, "/data get 4101"));
+	}
+
 	[Theory]
 	[InlineData("/data")]
 	[InlineData("/data nonsense")]
-	[InlineData("/data get 4101")]
 	[InlineData("/data get slot -1")]
 	public void Data_WithSomethingThatIsNotATarget_AnswersWithTheUsage(string line)
 	{

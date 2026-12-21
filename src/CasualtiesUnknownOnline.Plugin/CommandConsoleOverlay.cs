@@ -356,7 +356,7 @@ internal sealed class CommandConsoleOverlay
 		for (var i = 0; i < count; i++)
 		{
 			var item = menu.Rows[menu.First + i];
-			split = Mathf.Clamp(style.CalcSize(new GUIContent(item.DisplayText ?? item.Text)).x + 20f, split, 364f);
+			split = Mathf.Clamp(style.CalcSize(new GUIContent(item.DisplayText ?? item.Text)).x + (item.PlayerId == 0 ? 20f : 33f), split, 364f);
 		}
 
 		string? detail = null;
@@ -370,10 +370,21 @@ internal sealed class CommandConsoleOverlay
 			GUI.DrawTexture(row, Texture2D.whiteTexture);
 			var label = item.DisplayText ?? item.Text;
 			var description = CommandSuggestionHintText.Of(ctx, item) ?? "";
-			var labelWidth = description.Length == 0 ? row.width - 14f : split - 14f;
+			var inset = 6f;
+			if (item.PlayerId != 0)
+			{
+				var color = ctx.PlayerColor(item.PlayerId);
+				GUI.color = new Color(color.R, color.G, color.B, 1f);
+				GUI.DrawTexture(new Rect(row.x + inset, row.y + (RowHeight - 8f) * 0.5f, 8f, 8f), Texture2D.whiteTexture);
+				inset += 13f;
+				description += item.PlayerId == ctx.Session.LocalSteamId ? ctx.T("member.you")
+					: item.PlayerId == ctx.Session.HostSteamId ? ctx.T("member.host") : "";
+			}
+
+			var labelWidth = (description.Length == 0 ? row.width : split) - inset - 8f;
 			var descriptionWidth = row.width - split - 8f;
 			GUI.color = active ? OnlineUiTheme.Accent : Color.white;
-			GUI.Label(new Rect(row.x + 6f, row.y, labelWidth, RowHeight), label, style);
+			GUI.Label(new Rect(row.x + inset, row.y, labelWidth, RowHeight), label, style);
 			GUI.color = OnlineUiTheme.Muted;
 			GUI.Label(new Rect(row.x + split, row.y, descriptionWidth, RowHeight), description, style);
 			if (active)
@@ -418,7 +429,7 @@ internal sealed class CommandConsoleOverlay
 
 		var enter = evt.keyCode is KeyCode.Return or KeyCode.KeypadEnter;
 		var frame = Time.frameCount;
-		var opening = frame == _slashFrame && (evt.keyCode == KeyCode.Slash || evt.character == '/');
+		var opening = frame == _slashFrame && (evt.keyCode is KeyCode.Slash or KeyCode.BackQuote || evt.character is '/' or '`' or '~');
 		if (enter)
 		{
 			if (TryClaimEnter())

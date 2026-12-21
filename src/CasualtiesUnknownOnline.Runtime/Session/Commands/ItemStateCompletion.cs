@@ -32,7 +32,7 @@ internal sealed class ItemStateCompletion(
 		var at = current.Length == 0 ? tokens.Count : tokens.Count - 1;
 		suggestions = command.ToLowerInvariant() switch
 		{
-			"give" => Give(tokens, at, current.Unquoted),
+			"give" => Give(at, current.Unquoted),
 			"summon" => Summon(tokens, at, current.Unquoted),
 			"data" when at >= 2 => Data(tokens, at, current.Text),
 			_ => [],
@@ -41,10 +41,9 @@ internal sealed class ItemStateCompletion(
 	}
 
 	// Give attaches the state to the id. Summon accepts it only as a separate argument, optionally after a position.
-	private IReadOnlyList<CommandSuggestion> Give(IReadOnlyList<CommandLineTokenizer.Token> tokens, int at, string text)
+	private IReadOnlyList<CommandSuggestion> Give(int at, string text)
 	{
-		var idIndex = tokens.Count > 1 && tokens[1].Unquoted.StartsWith("@", StringComparison.Ordinal) ? 2 : 1;
-		if (at != idIndex || text.Length == 0)
+		if (at != 2 || text.Length == 0)
 		{
 			return [];
 		}
@@ -89,7 +88,7 @@ internal sealed class ItemStateCompletion(
 		var args = new List<string>(at - 2);
 		for (var i = 2; i < at; i++)
 		{
-			args.Add(tokens[i].Unquoted);
+			args.Add(i == 2 ? tokens[i].Text : tokens[i].Unquoted);
 		}
 
 		if (!ItemDataQueryParser.TryParseTarget(args, 0, out var target, out var next, out _))

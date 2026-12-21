@@ -14,7 +14,11 @@ public interface ICommandInvocation
 	/// <summary>The alias that reached the command, or <c>null</c> when the player typed the name itself.</summary>
 	string? Alias { get; }
 
-	/// <summary>The arguments after the command word, unquoted, in order. An explicit <see cref="CommandArgument.RemainingText"/> is verbatim.</summary>
+	/// <summary>
+	/// Arguments after the command word, in order. Ordinary values are unquoted.
+	/// Selector and player arguments retain quotes so literal names remain distinct from selectors and IDs.
+	/// An explicit <see cref="CommandArgument.RemainingText"/> is verbatim.
+	/// </summary>
 	IReadOnlyList<string> Arguments { get; }
 
 	/// <summary>The local SteamId of the process that runs the handler.</summary>

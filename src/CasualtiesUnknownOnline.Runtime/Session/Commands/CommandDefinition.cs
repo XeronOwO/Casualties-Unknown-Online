@@ -28,25 +28,39 @@ internal sealed record CommandDefinition(
 {
 	public IReadOnlyList<string> Aliases { get; } = Aliases ?? [];
 
+	internal string? RelayOwner => Contract?.Scope == CommandScope.HostRelayed ? OwnerModId
+		: Contract is null && OwnerModId is null && RelayAnswer is not null ? "cuo" : null;
+
 	internal IReadOnlyList<ConsoleCommandTree> Syntax { get; init; } = [];
 
 	internal bool TryBind(string line, IReadOnlyList<CommandLineTokenizer.Token> tokens, out IReadOnlyList<string> values)
 	{
 		var arguments = tokens.Skip(1).Select(token => token.Unquoted).ToList();
-		if (Syntax.Count > 0)
+		var path = Syntax.FirstOrDefault(branch => branch.Accepts(arguments, alreadyBound: false));
+		if (Syntax.Count > 0 && path is null)
 		{
-			var path = Syntax.FirstOrDefault(branch => branch.Accepts(arguments, alreadyBound: false));
-			if (path is null)
-			{
-				values = [];
-				return false;
-			}
+			values = [];
+			return false;
+		}
 
+		// A quoted player stays literal even if it resembles an ID, a selector or a subcommand.
+		for (var i = 0; i < arguments.Count; i++)
+		{
+			var kind = path is null ? ArgumentKinds.ElementAtOrDefault(i) : path.GetNode(i)?.Kind;
+			if (kind is CommandArgumentKind.Selector or CommandArgumentKind.PlayerOrSteamId
+				|| (OwnerModId is null && ((Name == "data" && i == 1) || (Name == "spectate" && i == 0))))
+			{
+				arguments[i] = tokens[i + 1].Text;
+			}
+		}
+
+		if (path is not null)
+		{
 			// The last argument's raw token index includes the command word. Never rejoin unquoted tokens.
 			var index = path.Nodes.Count;
 			if (index > 0 && path.Nodes[^1].ConsumesRemainder && tokens.Count > index)
 			{
-				values = [.. tokens.Take(index).Select(token => token.Unquoted), line.Substring(tokens[index].Start)];
+				values = [tokens[0].Unquoted, .. arguments.Take(index - 1), line.Substring(tokens[index].Start)];
 				return true;
 			}
 		}

@@ -79,10 +79,10 @@ internal sealed class SpectatorCommands(
 			return ConsoleAnswer.Ok("Stopped watching.", "spectator.answer.stopped");
 		}
 
-		var targets = CommandPlayerTargets.Resolve(_session, _entities, args[1]);
+		var targets = CommandPlayerTargets.Resolve(_session, _entities, args[1], out var ambiguous);
 		if (targets.Count == 0)
 		{
-			return ConsoleAnswer.Refused($"No players match selector '{args[1]}'.", "selector.answer.no_match", args[1]);
+			return ambiguous ? CommandMemberTargets.Ambiguous() : ConsoleAnswer.Refused($"No players match selector '{args[1]}'.", "selector.answer.no_match", args[1]);
 		}
 
 		if (targets.Count > 1)

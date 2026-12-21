@@ -213,13 +213,14 @@ public class CommandConsoleHealResetTests
 	}
 
 	[Fact]
-	public void Host_HealsWithoutASelector_ShowsUsage()
+	public void Host_HealsItselfWhenSelectorIsOmitted()
 	{
-		var (host, _, _) = CreateHealSession();
+		var (host, _, reset) = CreateHealSession();
 
 		var answer = Run(host, "/heal");
 
-		Assert.Equal("Usage: /heal <selector>", answer);
+		Assert.Equal("Fully healed player-1001.", answer);
+		Assert.Equal(1, reset.Resets);
 	}
 
 	/// <summary>The host's own reset needs no authority event: its own snapshot is written authoritatively already.</summary>

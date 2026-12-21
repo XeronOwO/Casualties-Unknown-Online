@@ -48,6 +48,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	private readonly CheatVerbGate _cheatVerbs;
 	private readonly IHostRules _hostRuleValues;
 	private readonly List<ConsoleLine> _lines = [];
+	internal event Action<ConsoleLine>? LineAdded;
 	private readonly ConsoleCommandRegistry _commands;
 	private readonly CommandConsoleCompletion _completion;
 	private readonly ConsoleCommandAuthority _authority;
@@ -554,6 +555,8 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		{
 			_lines.RemoveAt(0);
 		}
+
+		LineAdded?.Invoke(line);
 	}
 
 	private string HelpText()

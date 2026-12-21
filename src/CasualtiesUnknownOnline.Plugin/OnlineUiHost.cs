@@ -90,6 +90,7 @@ internal sealed class OnlineUiHost
 	private bool _launcherHovered;
 	private string _launcherCaption = "";
 	private bool _launcherLabelOpen;
+	private bool _guestEntryPending;
 	private string? _launcherLabel;
 
 	/// <summary>
@@ -240,6 +241,7 @@ internal sealed class OnlineUiHost
 			UnbanMember = uiActions.UnbanMemberFromUi,
 		};
 
+		services.GetService<NativeConsoleInput>()?.Bind(_commands);
 		_locationPingInput = new LocationPingInputHandler(
 			_session,
 			_locationPings,
@@ -248,15 +250,20 @@ internal sealed class OnlineUiHost
 			services.GetRequiredService<ILogger<LocationPingInputHandler>>());
 	}
 
+	private bool CanOpenConsole => !_onlineUi.IsCommandConsoleOpen && !_onlineUi.IsWindowVisible
+		&& !_onlineUi.IsQuickPanelVisible && !_modUi.HasTextFocus && _inputBlocker?.IsTheGamesOwnTextInputFocused != true;
+
 	/// <summary>Routes CUO hotkeys and keeps the game's input guard in sync with the active surface.</summary>
 	internal void Update()
 	{
-		// Only an editing mod field owns the keyboard. A read-only mod window must not disable chat.
-		if (!_onlineUi.IsCommandConsoleOpen
-			&& !_onlineUi.IsWindowVisible
-			&& !_onlineUi.IsQuickPanelVisible
-			&& !_modUi.HasTextFocus
-			&& _inputBlocker?.IsTheGamesOwnTextInputFocused != true)
+		var pending = _gateState?.GuestEntryPending == true;
+		if (pending && !_guestEntryPending)
+		{
+			OpenNativeSurface(true);
+		}
+		_guestEntryPending = pending;
+
+		if (CanOpenConsole)
 		{
 			if (Input.GetKeyDown(KeyCode.Slash))
 			{
@@ -274,7 +281,7 @@ internal sealed class OnlineUiHost
 			_onlineUi.UpdateCommandConsoleIme(Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter));
 		}
 
-		if (!_modUi.PointerOverWindow)
+		if (!_modUi.PointerOverWindow && !_modUi.HasTextFocus && _gateState?.IsWaitingForReady != true)
 		{
 			_locationPingInput.TryHandle();
 		}
@@ -285,19 +292,10 @@ internal sealed class OnlineUiHost
 		var windowVisible = _onlineUi.IsWindowVisible;
 		var quickPanelVisible = _onlineUi.IsQuickPanelVisible;
 		var escCloseFrame = _escCloseSuppression.Update(consoleOpen, windowVisible, quickPanelVisible);
-		if (escCloseFrame)
-		{
-			_log.LogInformation("CUO ESC-closing surface closed this frame — keeping native input modal for one frame to swallow the closing ESC.");
-		}
-
-		// Keep the game's background UI input suppressed while the Online UI modal window or the standalone command console is open
-		// (IMGUI does not participate in UGUI input). A non-modal quick panel is not in the modal guard while open, but its pause-toggle
-		// suppression is set below and its close frame is covered by escCloseFrame; the console is an ESC-closing surface of its own, so
-		// Escape closes it without also toggling the game's pause.
+		// The quick panel suppresses pause, but only its closing frame is modal.
 		if (_inputBlocker is { } inputBlocker)
 		{
 			inputBlocker.SetOnlineUiModal(windowVisible || consoleOpen || escCloseFrame || _modUi.HasTextFocus);
-			// The console is an ESC-closing surface too: Escape closes it, so the game's TogglePause must not also run on that press.
 			inputBlocker.SetOnlineUiEscapeSurfaceVisible(quickPanelVisible || consoleOpen);
 		}
 
@@ -550,10 +548,6 @@ internal sealed class OnlineUiHost
 		}
 
 		var surfaces = _onlineUi.BuildSurfaces(ctx);
-		// The world-space overlays (S6) ride the same frame. They are suppressed in the two states the IMGUI
-		// pass returned before drawing them in: while the start gate owns the screen (its overlay covers the
-		// HUD), and while the command console is open (a modal surface of its own). The models must not
-		// outlive those rules just because they are now pushed from Update.
 		var world = _gateState is { IsWaitingForReady: true } || _onlineUi.IsCommandConsoleOpen
 			? OnlineUiWorldOverlay.None
 			: _onlineUi.BuildWorldOverlay(ctx);
@@ -585,6 +579,7 @@ internal sealed class OnlineUiHost
 			return; // the HUD is hidden behind the gate
 		}
 
+		StartGateOverlay.DrawStoryHint(_gateState?.StoryHint, IsModalSurfaceOpen);
 		_modUi.DrawAll(IsModalSurfaceOpen || _onlineUi.IsQuickPanelVisible);
 		_onlineUi.Draw(_context ??= BuildContext());
 	}

@@ -25,11 +25,11 @@ using CasualtiesUnknownOnline.Runtime.Session.Tutorial;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Runtime.Steam;
 using CasualtiesUnknownOnline.Runtime.Time;
+using HarmonyLib;
 using MapsterMapper;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using IGameAdapter = CasualtiesUnknownOnline.Runtime.GameAdapter.IGameAdapter;
 using Object = UnityEngine.Object;
 
@@ -62,6 +62,7 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 	internal static void LogIntroCover(string reason) => _introCoverLog?.Invoke(reason);
 
 	private readonly GameAdapterDomains _domains;
+	internal NativeConsoleInput ConsoleInput => _domains.ConsoleInput;
 	private readonly GameAdapterBridge _bridge;
 	private readonly PlayerInteractionApply _playerInteraction;
 	private readonly RemoteIntentApplier _remoteInventoryApply;
@@ -142,12 +143,28 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 		_domains = new GameAdapterDomains(session, adaptiveRates, entities, characterData, world, worldFacts, nativeWorldFacts, items, craft, arbitration,
 			enemies, worldTime, layerAdvance, reentry, playerInteraction, tutorialClaw, worldSaves, restoreAudit, startingSupplies, respawnOptions, hostRules,
 			announced, remoteVitals, localization, worldEntityKernel, worldBackfill, log, mapper, limbUseSemantics, consumeSemantics, wearSemantics, solidFoodSemantics, gripSlipRandom, loggerFactory, itemContent, buildingContent, tileContent, liquidTileContent, structureContent, statusContent, moodleContent, modStatusStore, modStatusProjectionReadModel, time, itemIds, playerDeaths, trapState, guestCommands, itemKernel);
+		_domains.ConsoleInput.BindNativeOutput(text =>
+		{
+			if (ConsoleScript.instance is not { active: true } native)
+			{
+				return;
+			}
+
+			try
+			{
+				Traverse.Create(native).Method("LogToConsole", text).GetValue();
+			}
+			catch (Exception exception)
+			{
+				log.LogWarning(exception, "Could not mirror a CUO command reply into the native console.");
+			}
+		});
 		// Composition seam: the adapter owns the DEFERRED creation reports (a drop's
 		// velocity, a destructive trap's building-death drops, a block break's drops)
 		// and the item domain settles them before it reports an operation, so the host
 		// always judges an item's creation before any operation on it (no hold window).
 		items.RegisterPendingCreationSource(new PendingItemCreationReports(_domains.ItemWorldSync, _domains.EntityEventSync, _domains.BlockBreakSync));
-		_bridge = new GameAdapterBridge(_domains, steam);
+		_bridge = new GameAdapterBridge(_domains, steam, localization);
 		_playerInteraction = new PlayerInteractionApply(_domains, placementResolver);
 		_remoteInventoryApply = new RemoteIntentApplier(_domains);
 		var pushApply = new PlayerPushApply(_domains);
@@ -263,19 +280,17 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 		PatchBridge.Unbind(_bridge);
 	}
 
-	// ---- capability ports (the aggregate declares no member of its own) ----
-
 	bool IDragUseCueState.Showing => _domains.DragUseCue.Showing;
 
 	DragCueAction IDragUseCueState.Action => _domains.DragUseCue.Action;
 
 	ulong IDragUseCueState.TargetSteamId => _domains.DragUseCue.TargetSteamId;
 
-	bool IStartGateState.IsWaitingForReady => _domains.Gate.WaitingForReady;
-
-	string IStartGateState.WaitingText => _domains.Gate.WaitingText;
-
-	bool IStartGateState.WaitingTextIsOnTheNativeScreen => _domains.Gate.WaitingTextIsOnTheNativeScreen;
+	bool IStartGateState.GuestEntryPending => _domains.Run.GuestEntryPending;
+	string? IStartGateState.StoryHint => _domains.Story.Hint;
+	bool IStartGateState.IsWaitingForReady => _domains.Gate.WaitingForReady || _domains.Story.Waiting;
+	string IStartGateState.WaitingText => _domains.Story.Waiting ? _domains.Localization.T("wait.story") : _domains.Gate.WaitingText;
+	bool IStartGateState.WaitingTextIsOnTheNativeScreen => !_domains.Story.Waiting && _domains.Gate.WaitingTextIsOnTheNativeScreen;
 
 	bool IWorldPresenceQuery.IsInWorldOrGenerating => _domains.Run.IsInWorldOrGenerating;
 
@@ -283,7 +298,6 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 		_domains.Session.SessionActive && _domains.MenuReturn.TryDeferRoomClose(_domains.Session.Role, disconnect);
 
 	void IGameIntegrationLifecycle.BeginServiceUpdate() => WorldItemLandingLookup.BeginServiceUpdate();
-
 	void IGameIntegrationLifecycle.EndServiceUpdate() => WorldItemLandingLookup.EndServiceUpdate();
 
 	void IGameIntegrationLifecycle.OnApplicationQuit() => _domains.ItemWorldSync.SuppressDestroys();
@@ -327,6 +341,7 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 	bool IRemoteMedicalPresentation.OpenRemoteMedical(ulong targetSteamId, string displayName) =>
 		_domains.RemoteMedical.Open(targetSteamId, displayName);
 
+	bool IPlayerAnchorQuery.HasLeftPlay(ulong steamId) => _domains.Renderer.HasLeftPlay(steamId);
 	bool IPlayerAnchorQuery.TryGetRemoteHeadPosition(ulong steamId, out float x, out float y)
 	{
 		if (_domains.Renderer.TryGetRemoteHeadPosition(steamId, out var head))

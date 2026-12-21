@@ -106,7 +106,7 @@ internal sealed class CommandConsoleCompletion(
 
 		if (command.Syntax.Count > 0)
 		{
-			return FromSyntax(command, [.. tokens.Skip(1).Take(argumentIndex - 1).Select(token => token.Unquoted)], current.CompletionValue);
+			return FromSyntax(command, [.. tokens.Skip(1).Take(argumentIndex - 1).Select(token => token.Unquoted)], current);
 		}
 
 		var isData = string.Equals(command.Name, "data", StringComparison.OrdinalIgnoreCase);
@@ -156,21 +156,15 @@ internal sealed class CommandConsoleCompletion(
 		var prefix = current.CompletionValue;
 		if (string.Equals(command.Name, "give", StringComparison.OrdinalIgnoreCase))
 		{
-			// The selector is optional: the first argument may already be an item, and the second may be `slot`.
-			var hasSelector = tokens.Count > 1 && tokens[1].Unquoted.StartsWith("@", StringComparison.Ordinal);
-			if (argumentIndex == 1 && hasSelector)
+			if (argumentIndex == 1)
 			{
-				return selectors.Suggest(prefix);
+				return selectors.Suggest(current.Text);
 			}
 
-			if (argumentIndex != (hasSelector ? 2 : 1) || prefix.IndexOf('{') >= 0)
-			{
-				return [];
-			}
-
-			var items = SuggestResourceLocations(prefix, entry => entry.Kind == ModContentKind.Item
-				&& !ItemGiveParser.IsItemTargetKeyword(entry.Id.Path, entry.Id));
-			return argumentIndex == 1 && prefix.Length == 0 ? [.. selectors.Suggest(prefix), .. items] : items;
+			return argumentIndex == 2 && prefix.IndexOf('{') < 0
+				? SuggestResourceLocations(prefix, entry => entry.Kind == ModContentKind.Item
+					&& !ItemGiveParser.IsItemTargetKeyword(entry.Id.Path, entry.Id))
+				: [];
 		}
 
 		if (string.Equals(command.Name, "summon", StringComparison.OrdinalIgnoreCase))
@@ -190,7 +184,8 @@ internal sealed class CommandConsoleCompletion(
 				: [];
 		}
 
-		return SuggestFor(command.ArgumentKinds[argumentIndex - 1], prefix, command);
+		var kind = command.ArgumentKinds[argumentIndex - 1];
+		return SuggestFor(kind, kind is CommandArgumentKind.Selector or CommandArgumentKind.PlayerOrSteamId ? current.Text : prefix, command);
 	}
 
 	/// <summary>One argument kind's candidates, the narrow surface the UI can also ask directly.</summary>
@@ -232,7 +227,7 @@ internal sealed class CommandConsoleCompletion(
 
 		if (command.Name == "msg" && tokens.Count > 1 && tokens[1].Start + tokens[1].Length < input.Length)
 		{
-			if (PrivateChatCommands.RecipientRefusal(_session, tokens[1].Unquoted, out var target) is { } refusal)
+			if (PrivateChatCommands.RecipientRefusal(_session, tokens[1].Text, out var target) is { } refusal)
 			{
 				return new CommandHint(refusal.Key!);
 			}
@@ -325,7 +320,7 @@ internal sealed class CommandConsoleCompletion(
 			CommandSuggestionHint.ResourceLocation, Args: [entry.Kind, entry.DisplayName]))];
 	}
 
-	private IReadOnlyList<CommandSuggestion> FromSyntax(CommandDefinition command, IReadOnlyList<string> previous, string prefix)
+	private IReadOnlyList<CommandSuggestion> FromSyntax(CommandDefinition command, IReadOnlyList<string> previous, CommandLineTokenizer.Token current)
 	{
 		var result = new List<CommandSuggestion>();
 		var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -336,6 +331,8 @@ internal sealed class CommandConsoleCompletion(
 				continue;
 			}
 
+			var prefix = node.Kind is CommandArgumentKind.Selector or CommandArgumentKind.PlayerOrSteamId
+				|| (node.IsChoice && command.Name == "spectate") ? current.Text : current.CompletionValue;
 			var suggestions = node.Choices.Count > 0
 				? node.Choices.Where(word => word.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).Select(word => new CommandSuggestion(word))
 				: FromTheParameter(command.Name, node, previous, prefix) ?? SuggestFor(node.Kind, prefix, command);

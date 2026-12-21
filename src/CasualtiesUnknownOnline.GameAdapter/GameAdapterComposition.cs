@@ -86,6 +86,7 @@ public static class GameAdapterComposition
 		services.AddSingleton<IDragUseCuePresenter, OnlineUi.DragUseCuePresenter>();
 		services.AddSingleton<ITraderRecruitRequest>(p => p.GetRequiredService<GameAdapter>());
 		services.AddSingleton<INativeInputBlocker>(p => p.GetRequiredService<GameAdapter>());
+		services.AddSingleton(p => p.GetRequiredService<GameAdapter>().ConsoleInput);
 		services.AddSingleton<ISpectatorControl>(p => p.GetRequiredService<GameAdapter>());
 		services.AddSingleton<IRemoteInventoryPresentation>(p => p.GetRequiredService<GameAdapter>());
 		services.AddSingleton<IRemoteMedicalPresentation>(p => p.GetRequiredService<GameAdapter>());
@@ -136,6 +137,7 @@ public static class GameAdapterComposition
 		// captures and restores only the Runtime-owned world facts and reports the
 		// gap instead of defaulting silently).
 		services.AddSingleton<NativeWorldFacts>();
+		services.AddSingleton<ILocalTravel, LocalTravel>();
 		services.AddSingleton<INativeWorldFacts>(p => p.GetRequiredService<NativeWorldFacts>());
 		// The host's member-facing trap-layout table is re-derived from the LIVE
 		// scene by the Runtime's world-entry fan-out, right before every send:

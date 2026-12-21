@@ -180,7 +180,7 @@ internal interface IPatchBridge
 	/// <summary>A craft-claimed destroyed item's end-of-frame OnDestroy must not report (its fact rode the craft report) — true consumes the claim.</summary>
 	bool ShouldSuppressDestroy(Item item);
 
-	bool OnGuestStartAttempt();
+	bool OnGuestStartAttempt(PreRunScript? picker = null);
 
 	/// <summary>
 	/// True = the CUO world repository holds a world the Continue entry can open (the entry's interactable state follows this, not the native save).

@@ -67,7 +67,7 @@ public class CommandConsoleDispatchTests
 		var english = completion.Commands.Single(c => c.Name == "kick");
 		language.Set(new() { Language = "zh" });
 		var chinese = completion.Commands.Single(c => c.Name == "kick");
-		Assert.Equal("/kick <SteamID|显示名>", chinese.Usage);
+		Assert.Equal("/kick <玩家名或 ID>", chinese.Usage);
 		Assert.Contains("踢出", chinese.Description);
 		Assert.Equal(chinese.Description, Assert.Single(completion.Suggest("/kick")).Description);
 		Assert.Equal(chinese.Usage, Assert.Single(completion.GetHint("/kick")!.Args));
@@ -220,6 +220,6 @@ public class CommandConsoleDispatchTests
 		var hint = completion.GetHint("/kick");
 
 		Assert.Equal("console.hint.usage", hint!.Key);
-		Assert.Contains("/kick <steamId|displayName>", hint.Args[0] as string);
+		Assert.Contains("/kick <playerId|displayName>", hint.Args[0] as string);
 	}
 }

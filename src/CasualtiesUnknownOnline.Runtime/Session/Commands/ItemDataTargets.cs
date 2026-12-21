@@ -164,10 +164,10 @@ internal sealed class ItemDataTargets(
 			return [_session.LocalSteamId];
 		}
 
-		var owners = CommandPlayerTargets.Resolve(_session, _entities, selector);
+		var owners = CommandPlayerTargets.Resolve(_session, _entities, selector, out var ambiguous);
 		if (owners.Count == 0)
 		{
-			refusal = language.Format("selector.answer.no_match", selector);
+			refusal = ambiguous ? language.T("console.chat.ambiguous") : language.Format("selector.answer.no_match", selector);
 		}
 
 		return owners;

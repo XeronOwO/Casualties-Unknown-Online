@@ -12,14 +12,21 @@ member the host has granted cheat verbs. A player expects a refusal to say which
 | Family | Purpose |
 |---|---|
 | `/heal`, `/reset` | restore a player's body (health, condition) |
-| `/give` | create ONE item in a player's inventory, with its own state |
+| `/give <player> <item>` | create one item in a player's inventory, with its own state |
 | `/data get|set` | read or write an item's own state in the item-data language |
 | `/summon` | create an entity |
 | `/gamerule` | read or change a host rule |
-| `/spectate` | follow a member's body after death |
+| `/spectate` | follow a member's body after death or an individual ending |
+| `/tp`, `/teleport` | move the requester or selected players to one player or an X Y position |
+| `/noclip`, `/clip` | toggle the requester's collision-free flight |
+| `/unchipped` | change the requester's chip state, independently of flight |
+| `/skiplayer`, `/skilayer` | advance the group or travel to a specified layer |
 
-A command's shape follows Minecraft's current template (root rule 17): its arguments, their order and which are optional.
-A verb may differ only where a recorded reason says why, and the reason is recorded where the shape is decided.
+A target defaults to the requester when the syntax allows omission. Selectors can address one player
+or a group; a destination player must resolve to exactly one identity. `/give` takes a target even
+for self (`@s`) to keep player and item candidates distinct. Quoting a target makes it a literal name.
+The host checks the caller's grant before accepting a travel command. The targeted player applies
+body changes locally, only in the indicated generation. A layer change uses the shared descent path.
 
 **A ban is three acts in one, and the third outlives the session.** `Runtime/Session/HostBanService.cs` "sends the dedicated
 `NetMsg.Banned` to the target, removes it through the existing session control member-removal surface, and persists the
@@ -27,7 +34,7 @@ SteamID so the host rejects the player's later handshakes" — and it is "a sess
 (the persisted list), not session state", which is why it is a separate collaborator rather than a field on the session.
 
 Selectors name players: `@a` every player including the executor, `@s` the executor, `@p` the nearest player, `@r` one at
-random, `@e` the player-entity alias; each takes bracket filters (`type`, `name`, `distance`, `limit`, `sort`). A
+random, `@e` the player-entity alias; each takes bracket filters (`type`, `name` or `id`, `distance`, `limit`, `sort`). A
 selector that matches several players where one is required refuses and names the count.
 
 `CommandSelectorResolver` filters eligible players before selection, then applies sorting and the limit. An unknown

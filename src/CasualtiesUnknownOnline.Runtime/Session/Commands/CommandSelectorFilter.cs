@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 
@@ -7,22 +6,23 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
 /// <summary>
 /// Parsed selector filters from a Minecraft-style bracketed selector
-/// (<c>@a[type=player,name=John,distance=10..20,limit=1,sort=nearest]</c>).
+/// (<c>@a[type=player,id=2401,distance=10..20,limit=1,sort=nearest]</c>).
 /// Unknown keys fail the parse so a typo does not silently expand to everyone.
 /// </summary>
 internal sealed record CommandSelectorFilter(
 	string? Type,
 	string? Name,
+	ulong? Id,
 	float? DistanceMin,
 	float? DistanceMax,
 	int? Limit,
 	SelectorSort Sort)
 {
-	public static CommandSelectorFilter None { get; } = new(null, null, null, null, null, SelectorSort.None);
+	public static CommandSelectorFilter None { get; } = new(null, null, null, null, null, null, SelectorSort.None);
 	internal bool Has(string key) => key switch
 	{
 		"type" => Type is not null,
-		"name" => Name is not null,
+		"id" or "name" => Id is not null || Name is not null,
 		"distance" => DistanceMin is not null,
 		"limit" => Limit is not null,
 		"sort" => Sort != SelectorSort.None,
@@ -36,9 +36,7 @@ internal sealed record CommandSelectorFilter(
 			return false;
 		}
 
-		// An ID must select only its owner, even if another player uses that number as their name.
-		if (Name is not null && (ulong.TryParse(Name, NumberStyles.None, CultureInfo.InvariantCulture, out var id)
-			? target.SteamId != id : !string.Equals(target.DisplayName?.Trim(), Name, StringComparison.OrdinalIgnoreCase)))
+		if ((Id is { } id && id != target.SteamId) || (Name is not null && !CommandMemberTargets.SameName(target.DisplayName ?? "", Name)))
 		{
 			return false;
 		}

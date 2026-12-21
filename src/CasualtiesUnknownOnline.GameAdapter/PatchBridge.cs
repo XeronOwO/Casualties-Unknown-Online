@@ -1,3 +1,4 @@
+
 namespace CasualtiesUnknownOnline.GameAdapter;
 
 /// <summary>
@@ -52,6 +53,7 @@ internal static class PatchBridge
 	public static ICeilingTurretPatchPort? CeilingTurret => _ports as ICeilingTurretPatchPort;
 
 	public static ISteamCallbackPatchPort? SteamCallbacks => _ports as ISteamCallbackPatchPort;
+	public static INativeConsolePatchPort? ConsoleInput => _ports as INativeConsolePatchPort;
 
 	/// <summary>The item category's patch port (the data fact that tells a standing item object from a world item, plus the report for the one refusal the patch layer makes). The aggregate does not declare it, so this accessor is the only way the static patches reach the item data.</summary>
 	public static IItemCategoryPatchPort? ItemCategory => _ports as IItemCategoryPatchPort;

@@ -15,7 +15,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// </para>
 /// </summary>
 internal sealed record ItemGiveRequest(
-	string? Selector,
+	string Selector,
 	string DefinitionId,
 	int Slot,
 	string StateText);

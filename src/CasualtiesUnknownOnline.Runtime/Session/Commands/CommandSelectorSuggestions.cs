@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
@@ -21,21 +20,14 @@ internal sealed class CommandSelectorSuggestions(Func<IReadOnlyList<CommandSelec
 		new("@r", CommandSuggestionHint.SelectorRandomPlayer),
 	];
 
-	private static readonly string[] FilterKeys = ["type", "name", "distance", "limit", "sort"];
+	private static readonly string[] FilterKeys = ["type", "name", "id", "distance", "limit", "sort"];
 
 	public IReadOnlyList<CommandSuggestion> Suggest(string prefix)
 	{
-		// An EMPTY prefix is the state a player is in the instant they type the space after the verb, and it asks for the choices:
-		// returning nothing there is what made the suggestion list vanish exactly when it became useful (the reported "I typed a command and saw
-		// no completion suggestion"). Anything else that does not begin with '@' is not a selector being typed.
-		if (prefix.Length == 0)
+		if (prefix.Length == 0 || prefix[0] != '@')
 		{
-			return BaseSelectors;
-		}
-
-		if (prefix[0] != '@')
-		{
-			return [];
+			var names = SuggestPlayers("", prefix, "", "");
+			return prefix.Length == 0 ? [.. BaseSelectors, .. names] : names;
 		}
 
 		var open = prefix.IndexOf('[');
@@ -70,7 +62,7 @@ internal sealed class CommandSelectorSuggestions(Func<IReadOnlyList<CommandSelec
 
 		var value = segment.Substring(equals + 1).TrimStart();
 		var beforeValue = prefix.Substring(0, prefix.Length - value.Length);
-		var result = key == "name" ? SuggestPlayers(beforeValue, value) : SuggestValues(beforeValue, prefix, key);
+		var result = key is "name" or "id" ? SuggestPlayers(beforeValue, value, key, prefix.Substring(0, prefix.Length - segment.Length)) : SuggestValues(beforeValue, prefix, key);
 		if (result.Count == 0 && CommandSelectorFilterParser.TryParse(inner, out var filter))
 		{
 			result.Add(new CommandSuggestion(prefix + "]", CommandSuggestionHint.SelectorClose, true) { ResetCycle = true, DisplayText = "]" });
@@ -121,36 +113,6 @@ internal sealed class CommandSelectorSuggestions(Func<IReadOnlyList<CommandSelec
 		return result;
 	}
 
-	private List<CommandSuggestion> SuggestPlayers(string beforeValue, string value)
-	{
-		var query = new CommandLineTokenizer.Token(value, 0, value.Length, value.Length > 0 && value[0] is '"' or '\'').CompletionValue;
-		var result = new List<CommandSuggestion>();
-		var targets = players();
-		foreach (var player in targets)
-		{
-			var name = player.DisplayName?.Trim() ?? string.Empty;
-			var id = player.SteamId.ToString(CultureInfo.InvariantCulture);
-			var byName = name.Length > 0 && name.StartsWith(query, StringComparison.OrdinalIgnoreCase);
-			var useName = byName && !CommandMemberTargets.TryParseSteamId(name, out _)
-				&& !targets.Any(other => other.SteamId != player.SteamId && string.Equals(name, other.DisplayName?.Trim(), StringComparison.OrdinalIgnoreCase));
-			if (!byName && !id.StartsWith(query, StringComparison.Ordinal))
-			{
-				continue;
-			}
-
-			var inserted = useName ? CommandLineTokenizer.Quote(name) : id;
-			if (string.Equals(value, inserted, StringComparison.OrdinalIgnoreCase))
-			{
-				return [];
-			}
-
-			result.Add(new CommandSuggestion(beforeValue + inserted, useName ? CommandSuggestionHint.MemberName : CommandSuggestionHint.SteamId, true)
-			{
-				ResetCycle = true,
-				DisplayText = useName ? name : name.Length == 0 || name == id ? id : $"{name} ({id})",
-			});
-		}
-
-		return result;
-	}
+	private List<CommandSuggestion> SuggestPlayers(string beforeValue, string value, string key, string beforeKey) =>
+		CommandSuggestions.Players(players().Select(p => (p.SteamId, p.DisplayName)), value, key, beforeKey, beforeValue);
 }

@@ -66,7 +66,9 @@ public sealed class ConsoleCommandRegistry
 				attribute.Usage,
 				attribute.ArgumentKinds,
 				handler,
-				attribute.Aliases);
+				attribute.Aliases,
+				RelayAnswer: owner is IHostConsoleGroup group
+					? (requester, args) => group.AnswerOnHost(attribute.Name, requester, args) : null);
 
 			IReadOnlyList<CommandSyntax>? syntax = null;
 			if (attribute.Syntax is { } propertyName)

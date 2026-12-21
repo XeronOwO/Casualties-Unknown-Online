@@ -32,7 +32,7 @@ internal sealed class PlayerStatsCommands(
 
 	private static IReadOnlyList<CommandSyntax> StatsSyntax { get; } = [new(CommandArgument.Value("member", CommandArgumentKind.PlayerOrSteamId).Optional())];
 
-	[ConsoleCommand("deaths", "How many times a character has died in this run (your own, or another player's on the host).", CommandPermission.Anyone, "/deaths [<steamId|displayName>]", Syntax = nameof(StatsSyntax))]
+	[ConsoleCommand("deaths", "How many times a character has died in this run (your own, or another player's on the host).", CommandPermission.Anyone, "/deaths [<playerId|displayName>]", Syntax = nameof(StatsSyntax))]
 	internal ConsoleAnswer Deaths(IReadOnlyList<string> args)
 	{
 		if (args.Count < 2)

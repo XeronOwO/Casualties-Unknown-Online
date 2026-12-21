@@ -40,7 +40,7 @@ internal sealed class ItemGiveCommands(
 	[ConsoleCommand("give", "Give one item to a player's inventory, its state already set (a cheat verb).", CommandPermission.Anyone, ItemGiveParser.Usage, CommandArgumentKind.Selector, CommandArgumentKind.ResourceLocation, Gate = ConsoleCommandGate.Cheat)]
 	internal ConsoleAnswer Give(IReadOnlyList<string> args)
 	{
-		if (args.Count < 2)
+		if (args.Count < 3)
 		{
 			return ConsoleAnswer.Refused($"Usage: {ItemGiveParser.Usage}", "console.hint.usage");
 		}
@@ -69,7 +69,7 @@ internal sealed class ItemGiveCommands(
 		var owners = _targets.ResolveOwners(request.Selector, out var ownerRefusal);
 		if (ownerRefusal is not null)
 		{
-			return ConsoleAnswer.Refused(ownerRefusal, "selector.answer.no_match", request.Selector!);
+			return ConsoleAnswer.Refused(ownerRefusal);
 		}
 
 		if (owners.Count > 1)

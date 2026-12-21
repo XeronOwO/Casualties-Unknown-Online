@@ -14,12 +14,15 @@ map baseline and layer transitions.
 
 ## Current evidence
 
-`TravelCommands` supports a player destination and an explicit player plus
-two world coordinates. The two-number self form, cursor and a pair in one
-completion are missing. Check the native `WorldGeneration.WorldToBlockPos`
-and `BlockToWorldPos` conversions: they use the map half extents and cell
-centers. No direct F3 key reference was found in the inspected game source
-or CUO. Check actual bindings and conflicts in the game before choosing a key.
+`TravelCommands` accepts player destinations and finite world-space coordinate
+pairs. Coordinates can target the executor or a selector group; relative
+coordinates are evaluated from each selected player's own position. The
+Minecraft-style block-cell conversion, `cursor`, and offering both coordinate
+values as one live completion remain open here. Check the native
+`WorldGeneration.WorldToBlockPos` and `BlockToWorldPos` conversions: they use
+the map half extents and cell centers. No direct F3 key reference was found in
+the inspected game source or CUO. Check actual bindings and conflicts in the
+game before choosing a key.
 
 ## Scope and checks
 

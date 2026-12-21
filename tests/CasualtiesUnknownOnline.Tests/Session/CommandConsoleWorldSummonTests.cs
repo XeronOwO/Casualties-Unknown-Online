@@ -123,7 +123,7 @@ public class CommandConsoleWorldSummonTests
 			Item(4100, "backpack", slot: 0), Item(4101, "bandage", slot: 1), Item(4102, "knife", slot: 2),
 			Item(4103, "bandage", slot: 3), Item(4104, "bandage", slot: 4), Item(4105, "bandage", slot: 5)));
 
-		var given = Run(host, "/give @a[name=2001] bandage{Condition:0.25f}");
+		var given = Run(host, "/give @a[id=2001] bandage{Condition:0.25f}");
 		var summoned = Run(host, "/summon item bandage player {Condition:0.25f}");
 
 		// Both answers carry the canonical state document, each behind its own catalogue sentence (`give.answer.state` for the give, the summon's own
@@ -144,10 +144,10 @@ public class CommandConsoleWorldSummonTests
 		Characters(host).SaveHostCharacterData(Snapshot(HostId, conscious: true));
 		host.Services.GetRequiredService<ModContentStore>().Add("test.flasks", "flasks", new ModItemDefinition { Id = FakeItemState.WaterBottle });
 		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
-		var id = Assert.Single(completion.Suggest("/give flasks:wa")).Text;
+		var id = Assert.Single(completion.Suggest("/give @s flasks:wa")).Text;
 		Assert.Equal("flasks:waterbottle", id);
 
-		Run(host, "/give " + id + "{Condition:0.25f}");
+		Run(host, "/give @s " + id + "{Condition:0.25f}");
 		Run(host, "/summon item " + id + " player {Condition:0.5f}");
 
 		Assert.Equal(FakeItemState.WaterBottle, Assert.Single(grant.Attempts));
@@ -182,7 +182,7 @@ public class CommandConsoleWorldSummonTests
 			store.Add("test.other", "other", new ModItemDefinition { Id = FakeItemState.WaterBottle });
 		}
 
-		Assert.Contains(id, Run(host, "/give " + id));
+		Assert.Contains(id, Run(host, "/give @s " + id));
 		Assert.Contains(id, Run(host, "/summon item " + id + " player"));
 
 		Assert.Empty(grant.Attempts);

@@ -1,9 +1,9 @@
 // recipe: native-heal
 // args: none
 // returns: ok, error
-// serves: native-console-is-unpoliced
+// serves: native-heal-fixture
 //
-// Runs the game's own heal console command on this client by invoking the delegate the native console stores for it.
+// Arrange a healthy body through the native delegate. This does not exercise console input or permissions.
 ((System.Func<string>)(() => {
     var type = typeof(ConsoleScript);
     var commands = type.GetField("Commands", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic).GetValue(null) as System.Collections.IList;

@@ -9,7 +9,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 
 /// <summary>
 /// The <c>/give</c> grammar, as tokens after the verb:
-/// <c>[&lt;selector&gt;] &lt;itemId&gt;[{&lt;snbt&gt;}] [slot &lt;n&gt;]</c>.
+/// <c>&lt;player&gt; &lt;itemId&gt;[{&lt;snbt&gt;}] [slot &lt;n&gt;]</c>.
 ///
 /// <para>
 /// The state is ATTACHED to the item id (decision 264), the shape the game's own save and
@@ -27,7 +27,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// </summary>
 internal static class ItemGiveParser
 {
-	internal const string Usage = "/give [<selector>] <itemId>[{<snbt>}] [slot <n>]";
+	internal const string Usage = "/give <player> <itemId>[{<snbt>}] [slot <n>]";
 
 	/// <summary>The wire request's own bound — the one the creation verbs' shared state parser states (<see cref="ItemStateText.MaxLength"/>).</summary>
 	internal const int MaxStateLength = ItemStateText.MaxLength;
@@ -48,23 +48,17 @@ internal static class ItemGiveParser
 
 	internal static bool TryParseCommand(IReadOnlyList<string> tokens, out ItemGiveRequest request, out GrantRefusal? error)
 	{
-		request = new ItemGiveRequest(null, "", -1, "");
+		request = new ItemGiveRequest("", "", -1, "");
 		error = null;
 
-		var next = 0;
-		string? selector = null;
-		if (tokens.Count > 0 && tokens[0].StartsWith("@", StringComparison.Ordinal))
-		{
-			selector = tokens[0];
-			next = 1;
-		}
-
-		if (next >= tokens.Count)
+		if (tokens.Count < 2 || string.IsNullOrWhiteSpace(tokens[0]))
 		{
 			error = new GrantRefusal($"Usage: {Usage}", "console.hint.usage");
 			return false;
 		}
 
+		var selector = tokens[0];
+		var next = 1;
 		var token = tokens[next++];
 		var brace = token.IndexOf('{');
 		var typedId = brace < 0 ? token : token.Substring(0, brace);

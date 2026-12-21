@@ -227,7 +227,23 @@ public sealed class ConsoleInputSession : ISessionReset, IDisposable
 		return true;
 	}
 
-	public bool SubmitOrClose() => string.IsNullOrWhiteSpace(Input) ? Escape() : Submit();
+	public bool SubmitOrClose()
+	{
+		if (!IsOpen || string.IsNullOrWhiteSpace(Input))
+		{
+			return Escape();
+		}
+
+		// A refused command has a reply. An unsent message still belongs to its author.
+		var command = Input.TrimStart().StartsWith("/", StringComparison.Ordinal) && !PrivateChatCommands.IsPrivateInput(Input);
+		if (!Submit() && !command)
+		{
+			return false;
+		}
+
+		Close();
+		return true;
+	}
 
 	public bool Escape()
 	{

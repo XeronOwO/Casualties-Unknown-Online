@@ -68,7 +68,7 @@ public class CommandConsoleItemDataLocalizationTests
 	[Theory]
 	[InlineData("modify slot -1 Condition set 1f")]
 	[InlineData("merge id invalid {}")]
-	[InlineData("remove badtarget Condition")]
+	[InlineData("remove @ Condition")]
 	public void InvalidWriteTargetsSuggestAnItemInsteadOfAReadCommand(string command)
 	{
 		var (console, local) = Scene();

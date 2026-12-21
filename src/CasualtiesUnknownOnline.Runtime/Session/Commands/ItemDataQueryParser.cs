@@ -85,9 +85,9 @@ internal static class ItemDataQueryParser
 			return Accept(new ItemDataQuery(ItemDataQueryKind.Cursor, null, -1, 0), start + 1, out query, out next, out error);
 		}
 
-		if (first.Length < 2 || !first.StartsWith("@", StringComparison.Ordinal))
+		if (string.IsNullOrWhiteSpace(first) || first == "@")
 		{
-			return Refuse($"'{first}' is not a target — a player selector is '@' plus a type, e.g. @a or @s. Usage: {Usage}", out query, out next, out error);
+			return Refuse($"Usage: {Usage}", out query, out next, out error);
 		}
 
 		if (remaining >= 2 && IsKeyword(tokens[start + 1], SlotKeyword))

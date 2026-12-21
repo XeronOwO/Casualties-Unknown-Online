@@ -47,6 +47,7 @@ context.ConsoleCommands.Register(new ConsoleCommandDefinition(
 |---|---|
 | `Literal("red")` 或 `Choice("size", "small", "large")` | 只接受列出的值。匹配时忽略大小写，`Arguments` 包含 `red` 这样的固定词，并保留玩家输入的大小写。 |
 | `Value("name")` | 单个参数。比如输入 `"two words"`，收到的是去掉外层引号的 `two words`。 |
+| `Value("who", CommandArgumentKind.Selector)` | 玩家目标。与 `PlayerOrSteamId` 一样，会保留玩家输入的引号，以区分名字、选择器和 ID。 |
 | `RemainingText("text")` | 从正文第一个词到行尾，合成最后一个参数，保留引号、词间空格和行尾空格。 |
 | `Literal("all").Optional()` | 玩家填写时才会收到该参数。可选参数必须连续放在末尾。 |
 
@@ -80,6 +81,8 @@ var state = CommandArgument.Value("state", completer: new DelegateCompleter(ctx 
 ## 解析玩家选择器
 
 用 `CommandArgument.Value("target", CommandArgumentKind.Selector)` 声明需要补全的参数。模组声明 `ModPermission.ReadGameState` 后，处理函数可以用 `var ids = ctx.ResolvePlayers(ctx.Arguments[0]);` 解析第一个参数。解析使用命令开始执行时在场的角色。对于 `HostRelayed` 命令，主机以发起人的位置为基准。`@s` 选中发起人，`@p[distance=1..]` 选中距离发起人至少一个单位的最近玩家。
+
+把参数原样交给 `ResolvePlayers`，不要先去掉引号。名字唯一时可以直接输入，也可以写成 `@a[name="Blue Moon"]`。名字含空格要加引号。`@a` 表示所有玩家，`"@a"` 只指名叫 `@a` 的人；`"1001"` 是名字，`1001` 和 `@a[id=1001]` 指定 ID。重名时请用 ID，补全列表会显示可供区分的信息。目标和物品共用一个命令时，分开声明两个参数，例如 `/give @s cu:bandage`。
 
 发起人不在场、缺少权限、选择器无效或无人匹配时，结果为空列表。执行操作前先检查人数。随机选择会在每次调用时重新抽取，同一次操作要复用第一次的结果。选中玩家不会授予修改其状态的权限。
 

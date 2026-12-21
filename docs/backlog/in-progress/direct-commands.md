@@ -30,6 +30,11 @@ the affected player or shared state, the executing peer, validation and
 replication. Preserve local-only effects where appropriate. No native
 delegate may bypass the same policy via history, a bind or repetition.
 
+The native console remains the native view. CUO command replies are mirrored
+into it only while it is open; command dispatch, permission checks and the
+CUO command buffer remain shared with slash commands. Keep native history and
+input clearing on the native path.
+
 Give player-directed commands a selector slot, completion and help even
 when the original only addressed the single local player. An omitted
 target normally means the **requester**, never the relaying host. Keep
@@ -40,4 +45,22 @@ both peers. Verify the actual affected subject, not only the reply text.
 
 ## Verification
 
-Pending investigation and paired verification.
+2026-12-21, build `0.1.0+314ca980de2a4dca73469a81b662f85cefbcd7de-dirty`:
+
+- Root cause confirmed in the running build: native command history and input
+  clearing worked, but CUO replies were only appended to the CUO command buffer
+  and were invisible in the still-open native console.
+- Full solution tests passed: 898 normative gates and 7,948 runtime tests.
+- Debug/Pinyin/Acceptance deployment hashes matched in both isolated IP-direct
+  clients. Both reported the Game Adapter patch self-check as installed.
+- Host executed read-only `help tp` through the native console: history count
+  increased, input cleared, and `/tp` help appeared in the CUO buffer and the
+  native log. A complete 1280x770 Win32 `PrintWindow` capture showed the reply
+  in the native console without bringing the game window forward.
+- Guest executed `/noclip` while the host cheat switch was off: the command was
+  refused, noclip stayed false, and the refusal appeared in both logs and in a
+  complete guest-window capture.
+
+Still open: complete native verb/alias inventory, granted-member and offline
+cases, broader target/replication coverage, and the remaining rows in the
+acceptance table. The ticket remains In progress.

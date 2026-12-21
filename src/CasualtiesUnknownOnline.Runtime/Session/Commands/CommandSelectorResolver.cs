@@ -8,7 +8,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// <summary>
 /// Resolves Minecraft-style player selectors against CUO's entity table.
 /// Supports the base selectors (<c>@a</c>, <c>@p</c>, <c>@s</c>, <c>@e</c>,
-/// <c>@r</c>) and bracketed filters (<c>type</c>, <c>name</c>, <c>distance</c>,
+/// <c>@r</c>) and bracketed filters (<c>type</c>, <c>name</c>, <c>id</c>, <c>distance</c>,
 /// <c>limit</c>, <c>sort</c>). The console presents the same vocabulary as the
 /// argument provider, while the actual expansion stays Unity-free and testable.
 ///
@@ -30,8 +30,12 @@ public static class CommandSelectorResolver
 	public readonly record struct Target(ulong SteamId, bool IsExecutor, NetVector2 Position, string? DisplayName = null);
 
 	/// <summary>Expands a selector token to matching SteamIds, or an empty list for an unknown/no-match selector.</summary>
-	public static IReadOnlyList<ulong> Resolve(string? selector, IReadOnlyList<Target> targets)
+	public static IReadOnlyList<ulong> Resolve(string? selector, IReadOnlyList<Target> targets) =>
+		Resolve(selector, targets, out _);
+
+	internal static IReadOnlyList<ulong> Resolve(string? selector, IReadOnlyList<Target> targets, out bool ambiguous)
 	{
+		ambiguous = false;
 		if (string.IsNullOrWhiteSpace(selector))
 		{
 			return [];
@@ -43,9 +47,17 @@ public static class CommandSelectorResolver
 		}
 
 		var name = selector!.Trim();
-		if (name.Length < 2 || name[0] != '@')
+		if (name[0] != '@')
 		{
-			return [];
+			if (CommandMemberTargets.TryParseSteamId(name, out var id))
+			{
+				return id != 0 && targets.Any(t => t.SteamId == id) ? [id] : [];
+			}
+
+			var literal = CommandLineTokenizer.Unquote(name);
+			var matches = targets.Where(t => CommandMemberTargets.SameName(t.DisplayName ?? "", literal)).Take(2).ToArray();
+			ambiguous = matches.Length > 1;
+			return matches.Length == 1 ? [matches[0].SteamId] : [];
 		}
 
 		var open = name.IndexOf('[');
@@ -63,6 +75,13 @@ public static class CommandSelectorResolver
 
 		if (!CommandSelectorFilterParser.TryParse(filterText, out var filter))
 		{
+			return [];
+		}
+
+		// Never let distance, sorting or a limit pick between namesakes.
+		if (filter.Name is { } requested && targets.Count(t => CommandMemberTargets.SameName(t.DisplayName ?? "", requested)) > 1)
+		{
+			ambiguous = true;
 			return [];
 		}
 

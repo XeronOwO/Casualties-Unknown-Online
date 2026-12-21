@@ -74,13 +74,9 @@ internal sealed class ArgumentWordCompletion(ModContentResourceLocationSource it
 			&& (request.Kind != WorldSummonKind.Item || ItemDefinitionId.TryResolve(request.PrefabId, items, out _));
 	}
 
-	/// <summary>
-	/// The <c>slot</c> keyword of <c>/give</c>: the third argument (target, item, slot), with the same optional-selector rule the give
-	/// parser applies when it reads the tokens.
-	/// </summary>
 	private bool IsSlotSlot(IReadOnlyList<CommandLineTokenizer.Token> tokens, CommandLineTokenizer.Token current)
 	{
-		var argument = tokens.Count > 1 && tokens[1].Unquoted.StartsWith("@", StringComparison.Ordinal) ? 3 : 2;
+		const int argument = 3;
 		return AtPosition(tokens, current, argument)
 			&& ItemGiveParser.TryParse([.. tokens.Skip(1).Take(argument - 1).Select(t => t.Unquoted)], out var request, out _)
 			&& ItemDefinitionId.TryResolve(request.DefinitionId, items, out _);

@@ -133,7 +133,7 @@ public class CommandConsoleSaveTests
 		var saves = new FakeWorldSaveControl();
 		var console = ChineseConsole(saves);
 		var before = console.Lines.Count;
-		saves.Raise(new WorldCutReport(WorldCutResult.Captured, WorldCutReason.MenuReturn, "w-1", "log summary", ["name-bob (1001, 2002)", "entry {42}"])
+		saves.Raise(new WorldCutReport(WorldCutResult.Captured, WorldCutReason.MenuReturn, "w-1", "log summary", ["steam-1001 (1001, 2002)", "entry {42}"])
 		{
 			Write = WorldCutWriteResult.Captured(5, 2, 8, 3, 1, 2, "latest.cuoz"),
 			Retention = new BackupPruneResult([], [], ["locked.cuoz: Access denied"]),
@@ -141,7 +141,7 @@ public class CommandConsoleSaveTests
 
 		var output = console.Lines.Skip(before).ToArray();
 		Assert.Equal(ConsoleLineKind.Success, Assert.Single(output, line => line.Notifiable).Kind);
-		Assert.Contains(output, line => !line.Notifiable && line.Text == "未写入存档：name-bob (1001, 2002)");
+		Assert.Contains(output, line => !line.Notifiable && line.Text == "未写入存档：steam-1001 (1001, 2002)");
 		Assert.Contains(output, line => !line.Notifiable && line.Text == "未写入存档：entry {42}");
 		Assert.Contains(output, line => !line.Notifiable && line.Text == "无法清理旧备份：locked.cuoz: Access denied");
 		Assert.Contains(output, line => !line.Notifiable && line.Text.Contains("已校正 2 件成员物品的位置", StringComparison.Ordinal));

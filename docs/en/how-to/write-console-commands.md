@@ -47,6 +47,7 @@ Completion merges the matching branches in declaration order and removes duplica
 |---|---|
 | `Literal("red")` or `Choice("size", "small", "large")` | Only the listed values. Matching ignores case; `Arguments` includes the literal and preserves the player's spelling. |
 | `Value("name")` | One argument. For example, `"two words"` becomes `two words` without the surrounding quotes. |
+| `Value("who", CommandArgumentKind.Selector)` | A player target. Like `PlayerOrSteamId`, it keeps quotes so a name cannot become a selector or an ID. |
 | `RemainingText("text")` | One final argument from its first token to the end of the line, including quotes, internal spaces and trailing spaces. |
 | `Literal("all").Optional()` | The argument only if supplied. Only trailing arguments can be optional. |
 
@@ -80,6 +81,8 @@ With `syntax: [new CommandSyntax(state)]`, Tab advances through `{` and `{Mode:`
 ## Resolve a player selector
 
 Declare `CommandArgument.Value("target", CommandArgumentKind.Selector)` for completion. To resolve the first argument in the handler, declare `ModPermission.ReadGameState` and call `var ids = ctx.ResolvePlayers(ctx.Arguments[0]);`. This reads the player bodies present when the command began. For a `HostRelayed` command the host uses the requesting player's position. `@s` selects that player and `@p[distance=1..]` selects the nearest player at least one unit away.
+
+Pass the argument to `ResolvePlayers` without stripping quotes. A unique name works directly or in a filter such as `@a[name="Blue Moon"]`. Quote names with spaces. While `@a` selects everyone, `"@a"` means the player named `@a`. Likewise `"1001"` is a name, while `1001` and `@a[id=1001]` identify a player by ID. For duplicate names, use the IDs shown by completion. Keep player and item arguments separate, as in `/give @s cu:bandage`.
 
 An absent requester, missing permission, invalid selector or no match yields an empty list. Check the count before acting. Keep the result of a random selection for the entire operation. Each call draws again. Selecting a player grants no permission to change their state.
 

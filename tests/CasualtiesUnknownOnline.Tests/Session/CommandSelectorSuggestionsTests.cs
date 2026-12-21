@@ -1,3 +1,4 @@
+using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using Xunit;
 
@@ -44,7 +45,7 @@ public class CommandSelectorSuggestionsTests
 	public void AdditionalFilters_PreserveEarlierValuesAndOfferOnlyUnusedKeys()
 	{
 		var suggestions = Selectors.Suggest("@a[type=player,limit=1, ");
-		Assert.Equal(3, suggestions.Count);
+		Assert.Equal(4, suggestions.Count);
 		Assert.Contains(suggestions, s => s.Text == "@a[type=player,limit=1, sort=" && s.DisplayText == "sort=" && s.ResetCycle);
 		Assert.DoesNotContain(suggestions, s => s.DisplayText is "type=" or "limit=");
 	}
@@ -78,17 +79,21 @@ public class CommandSelectorSuggestionsTests
 	}
 
 	[Fact]
-	public void SameAndNumericNamesCompleteToDistinctResolvableIds()
+	public void SameAndNumericNamesCompleteToDistinctResolvableTargets()
 	{
 		CommandSelectorResolver.Target[] targets = [new(1, true, default, "Kim"), new(2, false, default, " kim "), new(3, false, default, "1")];
 		var selectors = new CommandSelectorSuggestions(() => targets);
 		var suggestions = selectors.Suggest("@a[name=K");
 		Assert.Equal(2, suggestions.Count);
+		Assert.Equal(["1", "2"], selectors.Suggest("Ki").Select(s => s.Text));
+		Assert.Equal([1UL, 2UL], selectors.Suggest("Ki").Select(s => s.PlayerId));
+		Assert.Equal("2", Assert.Single(selectors.Suggest("2")).Text);
+		Assert.Equal("0x2", Assert.Single(selectors.Suggest("0x2")).Text);
 		Assert.Equal("Kim (1)", suggestions[0].DisplayText);
 		Assert.Equal("kim (2)", suggestions[1].DisplayText);
 		Assert.Equal([1UL], CommandSelectorResolver.Resolve(suggestions[0].Text + "]", targets));
 		Assert.Equal([2UL], CommandSelectorResolver.Resolve(suggestions[1].Text + "]", targets));
-		Assert.Contains(selectors.Suggest("@a[name="), s => s.Text == "@a[name=3" && s.DisplayText == "1 (3)");
+		Assert.Contains(selectors.Suggest("@a[name="), s => s.Text == "@a[name=\"1\"" && s.DisplayText == "1 (3)");
 	}
 
 	[Fact]

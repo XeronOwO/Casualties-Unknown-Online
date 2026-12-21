@@ -272,7 +272,7 @@ internal sealed class SpectatorPresentationCase : AcceptanceCase
 			"/gamemode spectator did not enter and report the mode: " + Raw(entered));
 
 		// Address the exact peer even when display names collide, but require the human name in the reply.
-		var watch = await context.Session.ActionAsync(host, "console", cancellationToken, ("-Text", "/spectate @a[name=" + memberId + "]")).ConfigureAwait(false);
+		var watch = await context.Session.ActionAsync(host, "console", cancellationToken, ("-Text", "/spectate @a[id=" + memberId + "]")).ConfigureAwait(false);
 		context.Read("spectate", watch);
 		Require(Boolean(watch, "applied"), "/spectate was refused: " + Raw(watch));
 		var watchLine = Text(watch, "lastLine");

@@ -90,7 +90,7 @@ public sealed class OnlineUiWorldOverlayPinTests
 	public void TheOverlayTakesNoInput() =>
 		Assert.True(
 			TakesNoInput(Adapter("OnlineUiWorldOverlayView.cs") + Adapter("OnlineUiWorldOverlayParts.cs")),
-			"a marker is a label over the world and must never answer the pointer: the layer carries no graphic, every label refuses the raycast, the view builds no interactive component and reports nothing back — the mutation rows add a Button to the layer and a pointer poll to the pass, which the text-absence check this pin used to be would have missed");
+			"The world overlay must not read the pointer or add interactive targets.");
 
 	/// <summary>
 	/// The other half of "no input": the two world gestures still ask the ONE pointer census, and the world
@@ -103,17 +103,11 @@ public sealed class OnlineUiWorldOverlayPinTests
 			KeepsTheWorldInputPathsOnTheCensus(Plugin("OnlineUiOverlay.cs")),
 			"the middle-click ping and the in-world right-click must still ask the pointer census through the same two members — a migrated overlay that quietly joined the input path would block a world click somewhere the player cannot see");
 
-	/// <summary>
-	/// The labels' fit and their marks: a fixed box, one line, no auto-sizing, and an ASCII stand-in for a
-	/// mark the game's font cannot draw. The sizes come from the game's ladder and are a deliberate change
-	/// from the old pixel constants — recorded in the stage's limits, so what is held here is the boxes the
-	/// boxes must keep and the policy that keeps a name readable.
-	/// </summary>
 	[Fact]
-	public void TheLabelsKeepTheirBoxesAndFallBackForAMissingMark() =>
+	public void TheLabelsKeepTheirBoxes() =>
 		Assert.True(
 			LabelsKeepTheirBoxes(Adapter("OnlineUiWorldOverlayView.cs") + Adapter("OnlineUiWorldOverlayParts.cs")),
-			"the label boxes are in canvas units (a nameplate above a head, a measured box under an arrow and under a ping at 22 below it, 220x20 for the readout), the fit policy is stated as one line with overflow rather than a clip, and every mark goes through the font check that falls back to ASCII");
+			"Labels must keep the measured canvas bounds and leave room for the animated ring.");
 
 	[Fact]
 	public void TheOverlayDrawsBehindCuosOwnPanels() =>
@@ -135,18 +129,11 @@ public sealed class OnlineUiWorldOverlayPinTests
 	public void ThePingKeepsItsOwnMarkAndFade() =>
 		Assert.True(
 			KeepsThePingsOwnMarkAndFade(Plugin("OnlineUiOverlay.cs")),
-			"a ping keeps the mark it always drew (`!` or `●`, spelled in the plugin because the mark is a translation-side choice) and fades out over its last second by folding the alpha into the colour the marker carries (the removed IMGUI overlay's own rule): a migration that dropped either would change what the player sees");
+			"The plugin passes the kind and age to the visual and fades it in its last second.");
 
-	/// <summary>
-	/// The Runtime's own half of the marks: the four arrows and the dot are the glyphs the two removed
-	/// switches spelled, held as codepoints because a behavioural test that compares each constant with the
-	/// mapping it feeds would follow a typo instead of catching it.
-	/// </summary>
 	[Fact]
-	public void TheRuntimeOwnsTheArrowMarks() =>
-		Assert.True(
-			HoldsTheArrowMarks(Read("runtime/OffScreenArrowText.cs")),
-			"the arrows must keep their codepoints and their direction mapping — they are the marks the IMGUI overlay drew, and the game's own font is asked for them at render time");
+	public void MarkerShapesDoNotNeedFontSymbolsOrBlockInput() =>
+		Assert.True(DrawsUnobtrusiveShapes(Adapter("WorldMarkerGraphic.cs")));
 
 	public static TheoryData<string, string, string, string, string> Mutations => new()
 	{
@@ -160,14 +147,14 @@ public sealed class OnlineUiWorldOverlayPinTests
 		// The art half: the game's typography, the boxes, and the fit and fallback policy.
 		{ nameof(TheOverlaysLabelsComeFromTheGamesOwnFont), "adapter/OnlineUiWorldOverlayView.cs", "OnlineUiControlFactory.ReadRowTemplate(root.transform, out var typography, out _, out _, out _);", "var typography = new OnlineUiControlTypography(null, 12f);", "a typography the game never handed over" },
 		{ nameof(TheOverlaysLabelsComeFromTheGamesOwnFont), "adapter/OnlineUiWorldOverlayView.cs", "item.Label(marker.OffScreenText, color, _typography.SizeOf(OnlineUiTextStyle.Muted));", "item.Label(marker.OffScreenText, color, 12f);", "a label size that is a constant instead of the game's own ladder" },
-		{ nameof(TheLabelsKeepTheirBoxesAndFallBackForAMissingMark), "adapter/OnlineUiWorldOverlayParts.cs", "text.overflowMode = TextOverflowModes.Overflow;", "text.overflowMode = TextOverflowModes.Ellipsis;", "a name the player cannot finish reading" },
-		{ nameof(TheLabelsKeepTheirBoxesAndFallBackForAMissingMark), "adapter/OnlineUiWorldOverlayView.cs", "internal const float PingLabelOffsetY = 22f;", "internal const float PingLabelOffsetY = 0f;", "a ping label that sat on its own mark" },
-		{ nameof(TheLabelsKeepTheirBoxesAndFallBackForAMissingMark), "adapter/OnlineUiWorldOverlayView.cs", "OffScreenArrowText.Up => \"^\",", "OffScreenArrowText.Up => \"\\u25B2\",", "a fallback that falls back to the glyph the font cannot draw" },
+		{ nameof(TheLabelsKeepTheirBoxes), "adapter/OnlineUiWorldOverlayParts.cs", "text.overflowMode = TextOverflowModes.Overflow;", "text.overflowMode = TextOverflowModes.Ellipsis;", "a name the player cannot finish reading" },
+		{ nameof(TheLabelsKeepTheirBoxes), "adapter/OnlineUiWorldOverlayView.cs", "internal const float PingLabelOffsetY = 32f;", "internal const float PingLabelOffsetY = 0f;", "a ping label that sat on its own mark" },
+		{ nameof(TheLabelsKeepTheirBoxes), "adapter/OnlineUiWorldOverlayView.cs", "var pingWidth = item.LabelTextWidth();", "var pingWidth = 5;", "a clipped ping label" },
 		// The geometry half: the Runtime's rules, asked in the canvas's own units.
 		{ nameof(ThePlacementIsTheRuntimesRuleInTheCanvasOwnUnits), "adapter/OnlineUiWorldOverlayView.cs", "var placement = OffScreenArrowGeometry.Place(point.x, point.y, bounds.width, bounds.height, ScreenEdgeMargin);", "var placement = OffScreenArrowGeometry.Place(point.x, point.y, Screen.width, Screen.height, ScreenEdgeMargin);", "a rule asked in screen pixels beside canvas units (the S5 review's F1)" },
 		{ nameof(ThePlacementIsTheRuntimesRuleInTheCanvasOwnUnits), "adapter/OnlineUiWorldOverlayView.cs", "if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(_rect, new Vector2(screen.x, screen.y), cameraOfCanvas, out var local))", "var local = new Vector2(screen.x, screen.y); var answered = true; if (!answered)", "a projected point that is never converted out of screen pixels" },
 		{ nameof(ThePlacementIsTheRuntimesRuleInTheCanvasOwnUnits), "adapter/OnlineUiWorldOverlayView.cs", "var box = NameplateLayout.AboveHead(placement.X, placement.Y);", "var box = new NameplateRect(placement.X, placement.Y, 180f, 24f);", "a nameplate placed by a hand-rolled box" },
-		{ nameof(ThePlacementIsTheRuntimesRuleInTheCanvasOwnUnits), "adapter/OnlineUiWorldOverlayView.cs", "item.Glyph(Drawable(OffScreenArrowText.Glyph(placement.Direction)), color, ArrowGlyphFontSize);", "item.Glyph(\"\\u25B2\", color, ArrowGlyphFontSize);", "an arrow that stopped asking the Runtime's own rule" },
+		{ nameof(ThePlacementIsTheRuntimesRuleInTheCanvasOwnUnits), "adapter/OnlineUiWorldOverlayView.cs", "OffScreenArrowGeometry.Bearing(point.x, point.y, bounds.width, bounds.height)", "OffScreenArrowGeometry.Bearing(1, 0, 2, 2)", "an arrow no longer pointed at the world target" },
 		{ nameof(ThePlacementIsTheRuntimesRuleInTheCanvasOwnUnits), "adapter/OnlineUiWorldOverlayView.cs", "internal const float ScreenEdgeMargin = 52f;", "internal const float ScreenEdgeMargin = 0f;", "a marker flush against the screen's edge" },
 		// The input half: nothing to hit, nothing reported, and the two world gestures still on the census.
 		{ nameof(TheOverlayTakesNoInput), "adapter/OnlineUiWorldOverlayParts.cs", "var text = OnlineUiSurfaceParts.CreateLabel(name, parent, typography, OnlineUiTextStyle.Muted);", "var text = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>(); text.raycastTarget = true;", "a marker label built by hand that swallows a click meant for the world" },
@@ -181,9 +168,9 @@ public sealed class OnlineUiWorldOverlayPinTests
 		// The ping's own mark and fade.
 		{ nameof(ThePingKeepsItsOwnMarkAndFade), "plugin/OnlineUiOverlay.cs", "color.A * Mathf.Clamp01((float)remaining / PingFadeMs)", "color.A", "a ping that stops fading" },
 		{ nameof(ThePingKeepsItsOwnMarkAndFade), "plugin/OnlineUiOverlay.cs", "private const float PingFadeMs = 1_000f;", "private const float PingFadeMs = 0f;", "a fade window that is not the ping's own" },
-		{ nameof(ThePingKeepsItsOwnMarkAndFade), "plugin/OnlineUiOverlay.cs", "ping.Kind == LocationPingKind.Exclamation ? \"!\" : \"●\"", "ping.Kind == LocationPingKind.Exclamation ? \"!\" : \"o\"", "a ping that stopped drawing its own mark" },
-		// The Runtime's own marks.
-		{ nameof(TheRuntimeOwnsTheArrowMarks), "runtime/OffScreenArrowText.cs", "public const string Up = \"\\u25B2\";", "public const string Up = \"\\u25BC\";", "two directions that draw the same arrow" },
+		{ nameof(ThePingKeepsItsOwnMarkAndFade), "plugin/OnlineUiOverlay.cs", "now - ping.PlacedAtMs,", "0,", "a motionless marker" },
+		{ nameof(MarkerShapesDoNotNeedFontSymbolsOrBlockInput), "adapter/WorldMarkerGraphic.cs", "shape.raycastTarget = false;", "shape.raycastTarget = true;", "a marker stealing the next click" },
+		{ nameof(MarkerShapesDoNotNeedFontSymbolsOrBlockInput), "adapter/WorldMarkerGraphic.cs", "if (_urgent)", "if (false)", "a missing exclamation" },
 	};
 
 	/// <summary>
@@ -211,14 +198,14 @@ public sealed class OnlineUiWorldOverlayPinTests
 		nameof(ThePluginBuildsTheWorldOverlaysInsteadOfDrawing) => BuildsTheWorldOverlay,
 		nameof(TheSurfaceCarriesTheWorldOverlay) => CarriesTheWorldOverlay,
 		nameof(TheOverlaysLabelsComeFromTheGamesOwnFont) => LabelsComeFromTheGame,
-		nameof(TheLabelsKeepTheirBoxesAndFallBackForAMissingMark) => LabelsKeepTheirBoxes,
+		nameof(TheLabelsKeepTheirBoxes) => LabelsKeepTheirBoxes,
 		nameof(ThePlacementIsTheRuntimesRuleInTheCanvasOwnUnits) => PlacedByTheRuntimeRulesInCanvasUnits,
 		nameof(TheOverlayTakesNoInput) => TakesNoInput,
 		nameof(TheWorldInputPathsStillAskTheCensus) => KeepsTheWorldInputPathsOnTheCensus,
 		nameof(TheOverlayDrawsBehindCuosOwnPanels) => DrawsBehindCuosOwnPanels,
 		nameof(TheWorldOverlayHidesWhileTheGateOrTheConsoleOwnsTheScreen) => HidesTheWorldWhileTheScreenIsOwned,
 		nameof(ThePingKeepsItsOwnMarkAndFade) => KeepsThePingsOwnMarkAndFade,
-		nameof(TheRuntimeOwnsTheArrowMarks) => HoldsTheArrowMarks,
+		nameof(MarkerShapesDoNotNeedFontSymbolsOrBlockInput) => DrawsUnobtrusiveShapes,
 		_ => throw new InvalidOperationException($"no matcher is registered for the pin `{pin}`"),
 	};
 
@@ -276,17 +263,13 @@ public sealed class OnlineUiWorldOverlayPinTests
 				"var placement = OffScreenArrowGeometry.Place(point.x, point.y, bounds.width, bounds.height, ScreenEdgeMargin);",
 				StringComparison.Ordinal)
 			&& flat.Contains("var box = NameplateLayout.AboveHead(placement.X, placement.Y);", StringComparison.Ordinal)
-			&& flat.Contains("item.Glyph(Drawable(OffScreenArrowText.Glyph(placement.Direction)), color, ArrowGlyphFontSize);", StringComparison.Ordinal)
+			&& flat.Contains("OffScreenArrowGeometry.Bearing(point.x, point.y, bounds.width, bounds.height)", StringComparison.Ordinal)
+			&& flat.Contains("new Vector2(bearing.X, bearing.Y)", StringComparison.Ordinal)
 			&& !flat.Contains("Screen.width", StringComparison.Ordinal)
 			&& !flat.Contains("Screen.height", StringComparison.Ordinal);
 	}
 
-	/// <summary>
-	/// The fit and the marks (the review's M2 and M4): the boxes are the IMGUI rects in canvas units, the
-	/// fit policy is stated (one line, no auto-sizing, overflow rather than a clip or an ellipsis), and both
-	/// glyph call sites go through the font check that falls back to ASCII. The two glyph FONT sizes stay
-	/// this view's own constants, because a symbol is not text.
-	/// </summary>
+	/// <summary>Text remains readable at the screen edge without including the symbol in the name.</summary>
 	private static bool LabelsKeepTheirBoxes(string viewSource)
 	{
 		var flat = Flatten(viewSource);
@@ -299,23 +282,17 @@ public sealed class OnlineUiWorldOverlayPinTests
 			&& flat.Contains("var pingWidth = item.LabelTextWidth();", StringComparison.Ordinal)
 			&& flat.Contains("internal const float ArrowLabelHeight = 20f;", StringComparison.Ordinal)
 			&& flat.Contains("internal const float PingLabelHeight = 20f;", StringComparison.Ordinal)
-			&& flat.Contains("internal const float PingLabelOffsetY = 22f;", StringComparison.Ordinal)
+			&& flat.Contains("internal const float PingLabelOffsetY = 32f;", StringComparison.Ordinal)
 			&& flat.Contains("internal const float HudWidth = 220f;", StringComparison.Ordinal)
 			&& flat.Contains("internal const float HudRowHeight = 20f;", StringComparison.Ordinal)
 			&& flat.Contains("text.enableWordWrapping = false;", StringComparison.Ordinal)
 			&& flat.Contains("text.enableAutoSizing = false;", StringComparison.Ordinal)
 			&& flat.Contains("text.overflowMode = TextOverflowModes.Overflow;", StringComparison.Ordinal)
-			&& flat.Contains("item.Glyph(Drawable(marker.Glyph), color, PingGlyphFontSize);", StringComparison.Ordinal)
-			&& flat.Contains("item.Glyph(Drawable(OffScreenArrowText.Glyph(placement.Direction)), color, ArrowGlyphFontSize);", StringComparison.Ordinal)
-			&& flat.Contains("if (glyph.Length == 0 || _typography.Font is not { } font || font.HasCharacter(glyph[0], searchFallbacks: true))", StringComparison.Ordinal)
-			&& flat.Contains("OffScreenArrowText.Up => \"^\",", StringComparison.Ordinal)
-			&& flat.Contains("_ => \"*\",", StringComparison.Ordinal);
+			&& flat.Contains("item.Shape.Show(marker, color, point, bounds, Vector2.zero);", StringComparison.Ordinal)
+			&& !flat.Contains("item.Glyph(", StringComparison.Ordinal);
 	}
 
-	/// <summary>The input half: no graphic on the layer, a refused raycast on every label, no interactive
-	/// component the view could have grown, no pointer read, and nothing reported back to the plugin. The
-	/// absence checks are named after the components that would answer a click, so a `Button` or an
-	/// `EventTrigger` added later is a failure here (the review's M3a).</summary>
+	/// <summary>The root is passive. The mesh has its own raycast check.</summary>
 	private static bool TakesNoInput(string viewSource)
 	{
 		var flat = Flatten(viewSource);
@@ -324,7 +301,7 @@ public sealed class OnlineUiWorldOverlayPinTests
 			&& flat.Contains("var text = OnlineUiSurfaceParts.CreateLabel(name, parent, typography, OnlineUiTextStyle.Muted);", StringComparison.Ordinal)
 			&& !flat.Contains("OnlineUiIntent", StringComparison.Ordinal)
 			&& !flat.Contains("Image", StringComparison.Ordinal)
-			&& !flat.Contains("Graphic", StringComparison.Ordinal)
+			&& !flat.Contains("typeof(Graphic)", StringComparison.Ordinal)
 			&& !flat.Contains("Selectable", StringComparison.Ordinal)
 			&& !flat.Contains("Button", StringComparison.Ordinal)
 			&& !flat.Contains("Toggle", StringComparison.Ordinal)
@@ -365,7 +342,7 @@ public sealed class OnlineUiWorldOverlayPinTests
 
 		return flat.Contains("private const float PingFadeMs = 1_000f;", StringComparison.Ordinal)
 			&& flat.Contains("color.A * Mathf.Clamp01((float)remaining / PingFadeMs)", StringComparison.Ordinal)
-			&& flat.Contains("ping.Kind == LocationPingKind.Exclamation ? \"!\" : \"●\"", StringComparison.Ordinal);
+			&& flat.Contains("ping.Kind, now - ping.PlacedAtMs,", StringComparison.Ordinal);
 	}
 
 	/// <summary>
@@ -395,21 +372,16 @@ public sealed class OnlineUiWorldOverlayPinTests
 		return string.Join("\n", kept);
 	}
 
-	/// <summary>The Runtime's marks: five codepoints and the direction they answer for.</summary>
-	private static bool HoldsTheArrowMarks(string arrowSource)
+	private static bool DrawsUnobtrusiveShapes(string source)
 	{
-		var flat = Flatten(arrowSource);
-
-		return flat.Contains("public const string Up = \"\\u25B2\";", StringComparison.Ordinal)
-			&& flat.Contains("public const string Down = \"\\u25BC\";", StringComparison.Ordinal)
-			&& flat.Contains("public const string Left = \"\\u25C0\";", StringComparison.Ordinal)
-			&& flat.Contains("public const string Right = \"\\u25B6\";", StringComparison.Ordinal)
-			&& flat.Contains("public const string OnScreen = \"\\u2022\";", StringComparison.Ordinal)
-			&& flat.Contains("OffScreenArrowDirection.Up => Up,", StringComparison.Ordinal)
-			&& flat.Contains("OffScreenArrowDirection.Down => Down,", StringComparison.Ordinal)
-			&& flat.Contains("OffScreenArrowDirection.Left => Left,", StringComparison.Ordinal)
-			&& flat.Contains("OffScreenArrowDirection.Right => Right,", StringComparison.Ordinal)
-			&& flat.Contains("_ => OnScreen,", StringComparison.Ordinal);
+		var flat = Flatten(source);
+		return flat.Contains("shape.raycastTarget = false;", StringComparison.Ordinal)
+			&& flat.Contains("if (_urgent)", StringComparison.Ordinal)
+			&& flat.Contains("Ring(mesh, radius,", StringComparison.Ordinal)
+			&& flat.Contains("Arrow(mesh, offScreen ? _direction : Vector2.down", StringComparison.Ordinal)
+			&& !flat.Contains("Input.", StringComparison.Ordinal)
+			&& !flat.Contains("IPointer", StringComparison.Ordinal)
+			&& !flat.Contains("raycastTarget = true", StringComparison.Ordinal);
 	}
 
 	/// <summary>The IMGUI fingerprints: a layout call, a fixed-rect draw, or a theme style — beside anything

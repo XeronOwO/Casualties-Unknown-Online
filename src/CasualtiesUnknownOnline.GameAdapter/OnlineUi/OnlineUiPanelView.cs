@@ -11,8 +11,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.OnlineUi;
 
 /// <summary>
 /// One CUO panel on the game's own canvas (ticket online-ui-art-and-controls-overhaul, S5): the quick
-/// panel and the in-world player context menu, which are the same shape — a titled panel of the game's own
-/// row controls — and therefore the same view, built twice.
+/// panel, the in-world player context menu, and independent status/action HUDs. They share the same shape —
+/// a titled panel of the game's own row controls — and therefore the same view.
 ///
 /// <para>
 /// It is the window's shell without the window: the frame reads the game's own row prefab for its sprite,
@@ -23,8 +23,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.OnlineUi;
 /// </para>
 ///
 /// <para>
-/// Where it hangs is the model's: docked in the canvas's bottom-right corner (the quick panel's IMGUI rect,
-/// kept) or at the screen point the player clicked, placed through the Runtime's own clamp
+/// Where it hangs is the model's: docked at a canvas edge, below its top edge, or at the screen point the
+/// player clicked, placed through the Runtime's own clamp
 /// (<see cref="OnlineUiPanelPlacement"/>) once the panel has been laid out — the same split the window
 /// makes with its wrapping rule.
 /// </para>
@@ -32,8 +32,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.OnlineUi;
 /// <para>
 /// The pointer over the panel's rect is POLLED and reported as a flip, for the reason the launcher and the
 /// window poll: uGUI's enter/exit callbacks fire on movement, and both world input paths judge the click by
-/// where the pointer is. Which two intents a flip reports is the caller's, because the two panels are two
-/// facts in the census.
+/// where the pointer is. Which two intents a flip reports is the caller's, because each panel is its own
+/// fact in the census.
 /// </para>
 /// </summary>
 internal sealed class OnlineUiPanelView
@@ -51,6 +51,10 @@ internal sealed class OnlineUiPanelView
 
 	/// <summary>The gap the docked panel keeps from the canvas's own bottom-right corner.</summary>
 	internal const float DockMargin = 16f;
+
+	internal const float TopCenterMargin = 52f;
+
+	internal const float BottomCenterMargin = 76f;
 
 	/// <summary>
 	/// The widest a panel may grow to fit its TITLE. A name longer than this ellipsizes rather than widening the menu
@@ -509,7 +513,7 @@ internal sealed class OnlineUiPanelView
 	}
 
 	/// <summary>
-	/// The docked panel hangs in the canvas's bottom-right corner; the point-anchored one is placed by
+	/// Docked panels hang from their named canvas edge; the point-anchored one is placed by
 	/// <see cref="PlaceAtPoint"/> once its content is laid out.
 	/// </summary>
 	private void ApplyAnchor(OnlineUiPanelModel model)
@@ -526,6 +530,24 @@ internal sealed class OnlineUiPanelView
 			_rect.anchorMax = new Vector2(1f, 0f);
 			_rect.pivot = new Vector2(1f, 0f);
 			_rect.anchoredPosition = new Vector2(-DockMargin, DockMargin);
+			return;
+		}
+
+		if (model.Anchor == OnlineUiPanelAnchor.TopCenter)
+		{
+			_rect.anchorMin = new Vector2(0.5f, 1f);
+			_rect.anchorMax = new Vector2(0.5f, 1f);
+			_rect.pivot = new Vector2(0.5f, 1f);
+			_rect.anchoredPosition = new Vector2(0f, -TopCenterMargin);
+			return;
+		}
+
+		if (model.Anchor == OnlineUiPanelAnchor.BottomCenter)
+		{
+			_rect.anchorMin = new Vector2(0.5f, 0f);
+			_rect.anchorMax = new Vector2(0.5f, 0f);
+			_rect.pivot = new Vector2(0.5f, 0f);
+			_rect.anchoredPosition = new Vector2(0f, BottomCenterMargin);
 			return;
 		}
 

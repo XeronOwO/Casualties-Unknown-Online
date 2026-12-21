@@ -16,6 +16,15 @@ namespace CasualtiesUnknownOnline.Runtime.OnlineUi;
 /// </summary>
 public static class OffScreenArrowGeometry
 {
+	/// <summary>Direction of the real target from screen centre, in the canvas's upward-positive axes.</summary>
+	public static (float X, float Y) Bearing(float x, float y, float width, float height)
+	{
+		var dx = x - (width * 0.5f);
+		var dy = (height * 0.5f) - y;
+		var length = MathF.Sqrt((dx * dx) + (dy * dy));
+		return length > 0f ? (dx / length, dy / length) : (0f, 0f);
+	}
+
 	/// <summary>
 	/// Map a world-projected point (origin top-left, Y growing down — the convention the returned
 	/// placement and <see cref="NameplateLayout"/> are written in) to either its on-screen position or a

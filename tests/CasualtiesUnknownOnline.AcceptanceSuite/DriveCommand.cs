@@ -97,6 +97,11 @@ internal static class DriveCommand
 					return 64;
 				}
 
+				if (!string.IsNullOrWhiteSpace(declaration))
+				{
+					await session.ActionAsync(url, "declare", cancellation.Token, ("-Declare", declaration)).ConfigureAwait(false);
+				}
+
 				answer = await session.RecipeAtAsync(url, recipe, ParsePairs(recipeArguments), cancellation.Token).ConfigureAwait(false);
 			}
 			else if (action == "declare")

@@ -151,6 +151,49 @@ public class DriverToolTests
 	}
 
 	[Fact]
+	public void Recipe_DeclaresItsRequiredHelperBeforeRunning()
+	{
+		using var server = new FakeHotReplServer();
+		var call = 0;
+		server.Handler = frame => ++call switch
+		{
+			1 => FakeHotReplServer.ReplyFor(frame, "{\"ok\":true,\"declared\":false}"),
+			2 => FakeHotReplServer.ReplyWithoutValue(frame),
+			3 => FakeHotReplServer.ReplyFor(frame, "{\"ok\":true,\"declared\":true}"),
+			4 => FakeHotReplServer.ReplyFor(frame, "{\"ok\":true,\"result\":\"held\"}"),
+			_ => throw new InvalidOperationException("the recipe made an unexpected evaluator call"),
+		};
+
+		var run = DriverToolHarness.Run(
+			"-Url", server.Url,
+			"-Action", "recipe",
+			"-Recipe", "key-hold",
+			"-RecipeArg", "bind=moveRight",
+			"-RecipeArg", "action=down",
+			"-Declare", "identity-mismatch");
+
+		Assert.Equal(0, run.ExitCode);
+		Assert.Equal("held", DriverToolHarness.Field(run.Output, "result"));
+		var frames = server.Frames;
+		Assert.Equal(4, frames.Count);
+		Assert.Contains("AcceptanceIdentityMismatch", frames[1], StringComparison.Ordinal);
+		Assert.True(frames[2].Contains("AcceptanceIdentityMismatch", StringComparison.Ordinal), "the declaration is verified before recipe compilation");
+		Assert.True(frames[3].Contains("key-hold", StringComparison.Ordinal), "the requested recipe runs after its declaration is loaded");
+	}
+
+	[Fact]
+	public void KeyHoldRecipe_UsesTheSubmittedHelperThroughReflection()
+	{
+		var recipe = File.ReadAllText(Path.Combine(RepositoryRoot(), "tools", "acceptance", "recipes", "key-hold.cs"));
+
+		Assert.DoesNotContain("AcceptanceWindowKey.", recipe, StringComparison.Ordinal);
+		Assert.Contains("GetTypes()", recipe, StringComparison.Ordinal);
+		Assert.Contains("GetMethod(\"PressKey\"", recipe, StringComparison.Ordinal);
+		Assert.Contains("GetMethod(\"ReleaseKey\"", recipe, StringComparison.Ordinal);
+		Assert.Contains("GetProperty(\"StagedKeyCount\"", recipe, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void Recipe_MissingArgument_IsAUsageError()
 	{
 		using var server = new FakeHotReplServer();

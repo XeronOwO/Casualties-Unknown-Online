@@ -78,12 +78,8 @@ public class AcceptanceDriverGateTests
 		"var text = System.Windows.Forms.Clipboard.GetText();"
 	];
 
-	/// <summary>The one directory whose files may name an OS-input API, and the exact names they may carry
-	/// there. A run holds a key the game's own gesture needs by queueing a message on the client's OWN
-	/// window and reading the OS key state back to show the hold never left the client — so the window
-	/// message and the key-state read, in that one directory, are the whole exception. Every other family
-	/// — actuation, cursor, focus-setting, hooks, clipboard, `SendMessage` — stays banned everywhere, that
-	/// directory included; a name the ban does not list needs no exception at all.</summary>
+	/// <summary>The directory of whole-source eval declarations. It has no exception from the OS-input ban;
+	/// keyboard and pointer gestures are staged through the acceptance plugin's VirtualInput channel.</summary>
 	private const string DeclarationDirectory = "tools/acceptance/driver/eval-declarations";
 
 	/// <summary>
@@ -109,8 +105,6 @@ public class AcceptanceDriverGateTests
 		"GetWindowThreadProcessId",
 		"ClientToScreen",
 	];
-
-	private static readonly string[] DeclarationOnlyApis = ["PostMessage", "GetAsyncKeyState"];
 
 	/// <summary>The CUO and Unity references an offline compile cannot resolve: the shared diagnostics are
 	/// pinned by census, so a typo, a wrong argument count or a duplicate declaration — each of which
@@ -194,15 +188,14 @@ public class AcceptanceDriverGateTests
 			foreach (var token in OsInputApis)
 			{
 				if (!text.Contains(token, StringComparison.Ordinal)) { continue; }
-				if (IsDeclarationException(relative, token)) { continue; }
+				if (IsAuthorizedInput(relative, token)) { continue; }
 				failures.Add($"{relative}: '{token}' is an OS-level input API; an acceptance run drives in process only");
 			}
 		}
 
 		Assert.True(failures.Count == 0, string.Join(Environment.NewLine, failures));
-		// The exception must have files to cover: the probe and at least one declaration live there, and a
-		// directory that shrank to nothing fails here instead of widening what the scan skips.
-		Assert.True(declarations >= 2, $"the declaration exception covers {declarations} file(s) under {DeclarationDirectory}; the probe and every declaration live there");
+		// The directory must retain a probe and real declarations; none can bypass the OS-input ban.
+		Assert.True(declarations >= 2, $"the eval declaration directory contains only {declarations} file(s); the probe and declarations live there");
 
 		// The matcher's own teeth: every input family must be covered, a real call must be caught, and the
 		// rule's own sentence must stay clean.
@@ -214,19 +207,10 @@ public class AcceptanceDriverGateTests
 		Assert.True(OsInputApis.Any(token => "using System.Windows.Forms; SendKeys.SendWait(\"x\");".Contains(token, StringComparison.Ordinal)), "the banned list must catch a real OS-input call");
 		Assert.False(OsInputApis.Any(token => "the driver acts in process and takes no OS input".Contains(token, StringComparison.Ordinal)), "the banned list must not fire on the rule's own sentence");
 
-		// The exception's own teeth, on the same predicate the scan uses: each excused name passes inside
-		// the declaration directory and nowhere else, a name the ban does not list is never excused, and a
-		// message or focus family outside the two is refused even there.
-		foreach (var name in DeclarationOnlyApis)
-		{
-			Assert.True(OsInputApis.Contains(name, StringComparer.Ordinal), $"the exception may only excuse a name the ban itself lists: {name}");
-			Assert.True(IsDeclarationException(DeclarationDirectory + "/window-key.cs", name), $"the exception must cover '{name}' in a declaration file");
-			Assert.False(IsDeclarationException("tools/acceptance/recipes/key-hold.cs", name), $"the exception must not cover '{name}' outside the declaration directory");
-		}
-
-		Assert.False(IsDeclarationException(DeclarationDirectory + "/window-key.cs", "SendMessage"), "a declaration may not reach for a message API the exception does not name");
-		Assert.False(IsDeclarationException(DeclarationDirectory + "/window-key.cs", "SetForegroundWindow"), "a declaration may read the foreground window but never set it");
-		Assert.False(IsDeclarationException("tools/acceptance/host/InputCommand.cs", "PostMessage"), "the OS-input door is not a declaration file");
+		Assert.False(IsAuthorizedInput("tools/acceptance/recipes/key-hold.cs", "PostMessage"), "key holds use VirtualInput, not window messages");
+		Assert.False(IsAuthorizedInput("tools/acceptance/recipes/key-tap.cs", "GetAsyncKeyState"), "key taps use VirtualInput, not OS key-state reads");
+		Assert.False(IsAuthorizedInput(DeclarationDirectory + "/sample.cs", "SetForegroundWindow"), "eval declarations never activate a window");
+		Assert.False(IsAuthorizedInput("tools/acceptance/host/InputCommand.cs", "PostMessage"), "the explicitly authorized host input surface does not extend to arbitrary message calls");
 	}
 
 	[Fact]
@@ -310,6 +294,18 @@ public class AcceptanceDriverGateTests
 		Assert.Contains("PreRunScript", template, StringComparison.Ordinal);
 		Assert.False(template.Contains("SteamService.CreateLobby", StringComparison.Ordinal), "the driver must not create a lobby behind the Online UI's policy");
 		Assert.False(template.Contains("SteamService.JoinLobby", StringComparison.Ordinal), "the driver must not join a lobby behind the Online UI's policy");
+	}
+
+	[Fact]
+	public void IpDirectAcceptanceSetupProvidesRequiredDisplayNames()
+	{
+		var script = RepositoryPaths.ReadText(DriverPath);
+
+		Assert.Contains("ip.display_name", script, StringComparison.Ordinal);
+		Assert.Contains("AcceptanceHostDisplayName", script, StringComparison.Ordinal);
+		Assert.Contains("AcceptanceMemberDisplayName", script, StringComparison.Ordinal);
+		Assert.Equal(4, Regex.Matches(script, @"await SetIpDisplayNameAsync\(").Count);
+		Assert.Contains("!IsTrue(result, \"offered\") || !IsTrue(result, \"applied\")", script, StringComparison.Ordinal);
 	}
 
 	[Fact]
@@ -464,18 +460,14 @@ public class AcceptanceDriverGateTests
 		return match.Success ? match.Groups["name"].Value : null;
 	}
 
-	/// <summary>True when a repository-relative path is inside the one directory the window-message
-	/// exception covers.</summary>
+	/// <summary>True when a repository-relative path is inside the eval declaration directory.</summary>
 	private static bool IsDeclarationDirectory(string relativePath) =>
 		relativePath.StartsWith(DeclarationDirectory + "/", StringComparison.Ordinal);
 
-	/// <summary>The exception itself: a file in that directory may name the four read/post APIs, and no
-	/// other name on the ban list is ever excused, there or anywhere else — with the one further exception of the
-	/// authorized input path, which may name exactly the send/focus APIs the user authorized on 2026-10-24.</summary>
-	private static bool IsDeclarationException(string relativePath, string token) =>
-		(IsDeclarationDirectory(relativePath) && DeclarationOnlyApis.Contains(token, StringComparer.Ordinal))
-		|| (string.Equals(relativePath, AuthorizedInputPath, StringComparison.Ordinal)
-			&& AuthorizedInputApis.Contains(token, StringComparer.Ordinal));
+	/// <summary>Only the explicitly authorized host command may name its send/focus APIs.</summary>
+	private static bool IsAuthorizedInput(string relativePath, string token) =>
+		string.Equals(relativePath, AuthorizedInputPath, StringComparison.Ordinal)
+			&& AuthorizedInputApis.Contains(token, StringComparer.Ordinal);
 
 	/// <summary>The problems a whole eval-declaration input would present to the evaluator, or none. It is
 	/// a compilation unit of its own — the evaluator refuses a declaration with a trailing expression —

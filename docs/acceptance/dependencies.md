@@ -48,8 +48,9 @@ machine, or a user authorisation for THAT BATCH to drive the pointer and the key
 took the second once — the authorisation is stated in its scope and its record, its actuator lives in the
 batch artifact directory, and nothing under `tools/` gained a cursor or keyboard call; the rule is
 unchanged, so the next batch asks again rather than inheriting it. A run on either path reads the client's
-own `focused` and the pointer's `inside` state BEFORE the press: a key reaches the foreground window only,
-and a pointer outside the client window makes the frame's raycast cast nothing at all.
+the acceptance channel stages keyboard state inside the client's own input patch, so a key row does not
+need the client in front. Pointer rows still read the client's own `focused` and `inside` state before a
+press; a pointer outside the client window makes the frame's raycast cast nothing at all.
 
 Two further report rows are inputs rather than capabilities: `facts` (the local facts file itself) and
 `fact` (one row per required key that `FACT-MISSING` names). Both are `missing` only when the facts file

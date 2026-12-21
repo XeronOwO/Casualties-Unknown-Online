@@ -198,11 +198,10 @@ Run the setups in order in one session and collect each scenario's evidence whil
   the answer is not usable`, and the rows were judged from a batch-local probe that filtered to the ids or
   the radius under test. Read a large table through a probe that filters or aggregates it, and cite the
   compact answer and the probe source in the record.
-- **A key message reaches the game only while the client's own window is the foreground window.** A batch
-  that plans key rows checks that fact FIRST; when the client the run started is behind another window, the
-  run asks the user for a one-time switch of THAT window (the message channel itself never activates a
-  window), and records the switch. `posted=true` with `heldAtEnd=false` is the tell that the game did not
-  see the key.
+- **Keyboard rows use the acceptance plugin's `VirtualInput` channel.** The recipe stages the game's own
+  `KeyCode` inside the client and never activates a window, changes focus or touches the OS input queue.
+  `held=true` is only the staging/readback fact; the case must still read the game's state after its next
+  frame and release the staged key in a finally path.
 - Capture is per row, not per run: one frame (or recording) per `visual` / `feel` row, captured from the
   client's own window (never the desktop, so the run never needs the clients in front), written to `acceptance-artifacts-dir` under an artifact id, plus the log excerpts a `machine` row needs.
   The capture itself is the C# host's [`capture` command](../../tools/acceptance/host/WindowCaptureCommand.cs)

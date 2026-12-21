@@ -33,8 +33,8 @@
   HWND with `PrintWindow(PW_RENDERFULLCONTENT)` and per-monitor-v2 DPI awareness;
   it does not capture the desktop or activate the target. Check the title,
   reported DPI/bounds, and image contents before treating a frame as evidence.
-  In the tested background Unity window, a successful `PostMessage` mouse call
-  did not advance input. For development, launch with `--only host --out-dir <run>
+  Acceptance keyboard rows use the in-process `VirtualInput` recipe; they do not
+  require foreground activation. For development, launch with `--only host --out-dir <run>
   --save-root <run>/saves --pids <run>/pids.json` in a fresh directory. Use
   `acceptance/drive-client.ps1 -RunDir <run> -Role host -Action pid` to check
   ownership. Use `-Action pointer -X <x> -Y <y>` for a virtual click (origin at

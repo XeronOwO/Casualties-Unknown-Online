@@ -13,11 +13,10 @@ namespace CasualtiesUnknownOnline;
 /// presents it.
 ///
 /// <para>
-/// It has TWO renderers during the migration (ticket online-ui-art-and-controls-overhaul, S2b): the
-/// Players page takes the model this class builds for the game's own controls, and the quick panel —
-/// which is IMGUI until S4 decides its fate — draws the same card itself. "Which buttons apply to this
-/// member" is answered once (<see cref="AdminActions"/>, <see cref="InteractionActions"/>) and handed to
-/// whichever renderer asks, so the two can never disagree about eligibility.
+/// The information-only Players page uses <see cref="BuildRosterRows"/> and never calls the action-card
+/// renderer. The action card is reserved for the quick panel and the admin surface; "which buttons apply
+/// to this member" is answered once (<see cref="AdminActions"/>, <see cref="InteractionActions"/>) and
+/// handed to those action-owning renderers, so their eligibility cannot drift.
 /// </para>
 ///
 /// <para>
@@ -306,10 +305,9 @@ internal static class OnlineUiMemberListDrawer
 		return actions;
 	}
 
-	/// <summary>The member card as display-list rows for the game's own controls: the Players page, and —
-	/// since S5 — the quick panel, which renders the same card for its one target. There is no second
-	/// renderer any more, so <see cref="AdminActions"/> and <see cref="InteractionActions"/> are answered
-	/// once for every surface.</summary>
+	/// <summary>The action card as display-list rows for the game's own controls. It is used by the quick
+	/// panel for its selected target; the Players page deliberately uses <see cref="BuildRoster"/> instead
+	/// so it remains information-only.</summary>
 	internal static void Build(OnlineUiContext ctx, OnlineUiPageBuilder page, IReadOnlyList<OnlineUiMemberRow> rows)
 	{
 		if (rows.Count == 0)

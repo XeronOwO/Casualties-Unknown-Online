@@ -30,6 +30,7 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
   test switch: the first build interpolated the catalog's English titles, so the Chinese line
   carried "Medical treatment, wounds and the remote medical view" verbatim; the ids-and-keys split is the fix.
 - The window has no page for the console: the command surface is its own overlay, and the window does not duplicate it.
+- The Players page is an information-only roster: it shows who is present and concise read-only state, but owns no sleep, carry, push, medical, item or other gameplay action. Sleep coordination and voluntary waking live in the independent sleep HUD. Only the local owner may wake their own ordinary nap early; the host-owned `allow_voluntary_wake` rule and the body's nap/forced-sleep source are rechecked at the native action. A denied ordinary-nap action uses the game's floating alert, while forced sleep has no wake action.
 - **A setting reads like one of the game's own settings rows.** Only section headings receive a gray fill.
   Ordinary labels and controls have no row-level fill or frame; each control keeps its own native frame.
   Labels lead from the left and associated controls or read-only values finish at the row's right inset.

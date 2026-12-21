@@ -12,8 +12,8 @@ namespace CasualtiesUnknownOnline;
 /// position (the remote clones deliberately have no colliders — physics-off
 /// render proxies — so the menu uses the authoritative entity stream positions
 /// instead of Physics2D hits). The menu reuses the same projected member rows
-/// and action delegates as the Players page, so it never duplicates the
-/// eligibility rules.
+/// and the same projected eligibility facts as the quick panel. The Players page is intentionally
+/// information-only and is not an action source.
 ///
 /// <para>
 /// Since S5 it draws nothing: it builds a <see cref="OnlineUiPanelModel"/> for the game's own controls on

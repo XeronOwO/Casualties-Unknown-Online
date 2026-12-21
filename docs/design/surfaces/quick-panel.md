@@ -18,9 +18,8 @@ control of the window (or of the context menu) can never be the same intent".
 
 ## Rules and states
 
-- **It is the always-available alternative to two other surfaces.** `Plugin/OnlineUiQuickPanel.cs`: "the standalone
-  player-interaction quick panel … is the always-available alternative to the transient in-world right-click context menu and
-  the full Players page".
+- **It is the always-available action surface beside the information-only Players page.** The transient in-world right-click
+  context menu and this compact panel own gameplay actions; the full Players page remains a read-only roster.
 - **It acts on ONE teammate and keeps them until they leave.** The target is chosen by
   `Runtime/OnlineUi/QuickPanelTargetPicker.cs`: "the panel keeps its previously chosen target while that player is still an
   in-world remote; when the target is gone or no target was chosen yet, the nearest in-world remote wins (ties by SteamId for

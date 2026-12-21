@@ -97,6 +97,14 @@ public class AdapterCapabilityCatalogTests
 	}
 
 	[Fact]
+	public void AttributedHooksNameTargetsThatTheInstallerCanVerify()
+	{
+		var unresolved = BuildContracts().Where(row => row.TargetType == "?" || row.MethodName == "?")
+			.Select(row => row.PatchClassType).ToArray();
+		Assert.True(unresolved.Length == 0, "Hooks with no explicit installation target: " + string.Join(", ", unresolved));
+	}
+
+	[Fact]
 	public void ContractRows_AllJoinToACapability()
 	{
 		var contracts = BuildContracts();

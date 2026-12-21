@@ -359,6 +359,7 @@ public class RepositoryGateTests
 		string[] contacts = ["CrystalHealingUsed", "CrystalShySwapped", "MedStationHealed"];
 		string[] dedicatedKinds = ["FanBladesChanged", "DrillPodRepaired", "ScrapEaterProgress", runtimeOnly, .. contacts];
 		const string layoutOnlyKind = "LaserDroneMounted";
+		string[] transientPresentationKinds = ["KeypadPressed", "SoundCannonCharging"];
 		string[] intents = ["BatteryInserted", "MinePressed"];
 		const string mineResult = "MineExploded";
 		const string dedicatedDispatch = "src/CasualtiesUnknownOnline.GameAdapter/World/EntityEventSync.cs";
@@ -377,7 +378,19 @@ public class RepositoryGateTests
 		var dedicatedReferences = EntityEventKindReference.Matches(dispatch);
 		var contactCode = File.ReadAllText(RepositoryPaths.File("src/CasualtiesUnknownOnline.GameAdapter/World/FirstContactSync.cs"));
 		var profiles = File.ReadAllText(RepositoryPaths.File("src/CasualtiesUnknownOnline.Runtime/Session/World/EntityEventProfiles.cs"));
+		var transientProfile = profiles.Split("TransientTrapStates", StringSplitOptions.None).ElementAtOrDefault(1)?.Split("];", 2)[0] ?? string.Empty;
+		var effectApplier = File.ReadAllText(RepositoryPaths.File("src/CasualtiesUnknownOnline.GameAdapter/World/TrapEffectApplier.cs"));
+		var visualReplay = File.ReadAllText(RepositoryPaths.File("src/CasualtiesUnknownOnline.GameAdapter/World/TrapVisualReplay.cs"));
 		var contactProfile = profiles.Split("bool IsFirstContact(", StringSplitOptions.None).Last().Split(';')[0];
+		foreach (var kind in transientPresentationKinds)
+		{
+			if (!enumMembers.Contains(kind) || !transientProfile.Contains("EntityEventKind." + kind, StringComparison.Ordinal)
+				|| !effectApplier.Contains("EntityEventKind." + kind, StringComparison.Ordinal)
+				|| !visualReplay.Contains("EntityEventKind." + kind, StringComparison.Ordinal))
+			{
+				failures.Add($"{kind} must remain a transient presentation event dispatched by both live effects and visual replay.");
+			}
+		}
 		foreach (var kind in dedicatedKinds)
 		{
 			if (contacts.Contains(kind))
@@ -427,11 +440,12 @@ public class RepositoryGateTests
 				var dedicated = dedicatedKinds.Contains(member, StringComparer.Ordinal);
 				var usesLayoutOnlyTable = (member == layoutOnlyKind || dedicated) && (member == runtimeOnly || relative != dispatchFiles[0]);
 				var outsideHostExecutor = (intents.Contains(member, StringComparer.Ordinal) || member == mineResult) && relative == dispatchFiles[1];
-				if (!usesLayoutOnlyTable && !outsideHostExecutor && !referenced.Contains(member))
+				var transientLayoutOmission = relative == dispatchFiles[0] && transientPresentationKinds.Contains(member, StringComparer.Ordinal);
+				if (!usesLayoutOnlyTable && !outsideHostExecutor && !transientLayoutOmission && !referenced.Contains(member))
 				{
 					failures.Add($"{relative}: EntityEventKind.{member} is not dispatched (silent default drop / never scanned)");
 				}
-				if ((dedicated && usesLayoutOnlyTable || outsideHostExecutor) && referenced.Contains(member))
+				if ((dedicated && usesLayoutOnlyTable || outsideHostExecutor || transientLayoutOmission) && referenced.Contains(member))
 				{
 					failures.Add($"{relative}: EntityEventKind.{member} bypasses its dedicated transaction.");
 				}

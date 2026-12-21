@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System;
 
 namespace CasualtiesUnknownOnline.Runtime.Patching;
 
@@ -55,7 +56,7 @@ internal static class PatchContractChecker
 			var targetNames = new HashSet<string>(target.GetParameters().Select(p => p.Name).Where(n => n != null).Select(n => n!));
 			foreach (var name in contract.PatchParameters.Distinct())
 			{
-				if (name.StartsWith("___", System.StringComparison.Ordinal))
+				if (name.StartsWith("___", StringComparison.Ordinal))
 				{
 					const BindingFlags flags = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic;
 					if (target.DeclaringType?.GetField(name.Substring(3), flags) == null)

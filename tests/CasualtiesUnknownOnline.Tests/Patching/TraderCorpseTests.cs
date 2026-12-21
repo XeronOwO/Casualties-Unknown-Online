@@ -1,6 +1,7 @@
 extern alias GameRef;
 
 using System.Runtime.CompilerServices;
+using System.Reflection;
 using CasualtiesUnknownOnline.GameAdapter.Patches;
 using Xunit;
 using Building = GameRef::BuildingEntity;
@@ -19,7 +20,7 @@ public class TraderCorpseTests
 	public void OnlyTheHostRollsLootButEitherPlayerCanHitTheCorpse(bool host, float health, bool protectedAfter)
 	{
 		var building = (Building)RuntimeHelpers.GetUninitializedObject(typeof(Building));
-		typeof(Building).GetField("_health", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+		typeof(Building).GetField("_health", BindingFlags.NonPublic | BindingFlags.Instance)!
 			.SetValue(building, health);
 		building.cantHit = true;
 

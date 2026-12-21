@@ -1,6 +1,9 @@
+using System;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
@@ -19,6 +22,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 internal sealed class FluidPresentationApplication(ILogger<FluidPresentationApplication> log)
 {
 	private readonly ILogger<FluidPresentationApplication> _log = log;
+	private readonly StreamLogWindow<int> _pushes = new();
+	private readonly StreamLogWindow<int> _sounds = new();
 
 	internal void Apply(FluidPresentationMsg msg)
 	{
@@ -45,7 +50,15 @@ internal sealed class FluidPresentationApplication(ILogger<FluidPresentationAppl
 			}
 		}
 
-		_log.LogInformation("[Fluid] replayed presentation kind={Kind} at=({X},{Y}).", msg.Kind, msg.X, msg.Y);
+		var sample = msg.Kind == FluidPresentationMsg.KindWaterPush ? _pushes : _sounds;
+		if (sample.TryLog(world.GetInstanceID(), Environment.TickCount, out var repeated))
+		{
+			_log.LogInformation("[Fluid] replayed presentation kind={Kind} at=({X},{Y}) with {Repeated} other events.", msg.Kind, msg.X, msg.Y, repeated);
+		}
+		else
+		{
+			_log.LogDebug("[Fluid] presentation kind={Kind} at=({X},{Y}).", msg.Kind, msg.X, msg.Y);
+		}
 	}
 
 	/// <summary>Mirror of FluidManager.IncrMove's WaterPusher creation

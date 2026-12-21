@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Protocol.Wire;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -56,6 +57,7 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 
 	/// <summary>The layer isolation is applied while guest + session active — state-driven edge (idempotent).</summary>
 	private bool _isolationApplied;
+	private readonly StreamLogWindow<byte> _starts = new();
 
 	internal void BindToSession() => _items.ItemMoveReceived += OnRemoteItemMove;
 
@@ -64,6 +66,7 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 		_items.ItemMoveReceived -= OnRemoteItemMove;
 		_follow.Clear();
 		FlushOutstandingDivergences();
+		_starts.Reset();
 		_distanceLog.Clear();
 		_divergenceAt.Clear();
 		RestoreLayerIsolation();
@@ -327,7 +330,14 @@ internal sealed class ItemPositionFollow(IItemControl items, DropProtectionGuard
 		item.transform.eulerAngles = new Vector3(0f, 0f, e.Rotation);
 		rb.velocity = new Vector2(e.VelX, e.VelY);
 		rb.angularVelocity = e.AngularVelocity;
-		_log.LogInformation("[ItemPhysics] play {Id} (from {State}).", itemId, wasFrozen ? "freeze" : "simulation");
+		if (_starts.TryLog(0, Environment.TickCount, out var repeated))
+		{
+			_log.LogInformation("[ItemPhysics] play {Id} (from {State}, {Repeated} other starts).", itemId, wasFrozen ? "freeze" : "simulation", repeated);
+		}
+		else
+		{
+			_log.LogDebug("[ItemPhysics] play {Id} (from {State}).", itemId, wasFrozen ? "freeze" : "simulation");
+		}
 	}
 
 	/// <summary>Isolate the guest's items to the ground layer: Item (7) collides

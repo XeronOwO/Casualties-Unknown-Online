@@ -28,6 +28,8 @@ internal sealed class OwnerStateEventReporter(
 	private ulong _nextSequence;
 	private ulong _sentSequence;
 	private bool _retryInjury;
+	private readonly PlayerInjuryRule _injuries = new();
+	private readonly StreamLogWindow<ulong> _injuryReports = new();
 
 	/// <summary>
 	/// The local body's limb latch changed (BreakBone/MendBone/Dislocate/UnDislocate/Dismember — the patch verified the write): capture the body's FULL post-event
@@ -82,7 +84,18 @@ internal sealed class OwnerStateEventReporter(
 
 		if (Send(body))
 		{
-			log.LogInformation("[LimbEvent] reported local owner state ({Reason}).", reason);
+			if (reason != "injury")
+			{
+				log.LogInformation("[LimbEvent] reported local owner state ({Reason}).", reason);
+			}
+			else if (_injuryReports.TryLog(session.LocalSteamId, Environment.TickCount, out var held))
+			{
+				log.LogInformation("[LimbEvent] reported local injury sequence {Sequence} ({Held} other updates).", _sentSequence, held);
+			}
+			else
+			{
+				log.LogDebug("[LimbEvent] reported local injury sequence {Sequence}.", _sentSequence);
+			}
 		}
 	}
 
@@ -100,13 +113,14 @@ internal sealed class OwnerStateEventReporter(
 		{
 			return false;
 		}
+		_injuries.Sent(Environment.TickCount);
 		_sentSequence = report.OwnerSequence;
 		return true;
 	}
 
 	// Old unreliable rows can arrive even after the first matching row. Keep the sequence until
 	// another reliable event or a new body, including when the host refused the change.
-	internal bool CoversLocalEvent(ulong sequence) => !_retryInjury && (_sentSequence == 0 || sequence == _sentSequence);
+	internal bool CoversLocalEvent(ulong sequence) => !_retryInjury && !_injuries.Pending && (_sentSequence == 0 || sequence == _sentSequence);
 
 	/// <summary>Report a local bleed rise on the frame pump or before a host write can erase it.</summary>
 	internal void ReportInjury(Body body)
@@ -114,7 +128,7 @@ internal sealed class OwnerStateEventReporter(
 		var previous = _injuryBleedBaseline;
 		var comparable = ReferenceEquals(_injuryBody, body) && previous.Length == body.limbs.Length;
 		RebaseInjury(body);
-		if (comparable && (_retryInjury || PlayerInjuryRule.AnyBleedRose(previous, _injuryBleedBaseline)))
+		if (comparable && (_retryInjury || _injuries.Due(PlayerInjuryRule.AnyBleedRose(previous, _injuryBleedBaseline), Environment.TickCount)))
 		{
 			ReportOwnerStateEvent(body, "injury");
 		}
@@ -142,6 +156,8 @@ internal sealed class OwnerStateEventReporter(
 	/// <summary>Drop the baseline across a restore or body/session exit.</summary>
 	internal void ResetInjury()
 	{
+		_injuries.Reset();
+		_injuryReports.Reset();
 		_injuryBody = null;
 		_sentSequence = 0;
 		_retryInjury = false;

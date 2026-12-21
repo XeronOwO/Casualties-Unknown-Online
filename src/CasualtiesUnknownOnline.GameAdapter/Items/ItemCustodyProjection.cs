@@ -115,7 +115,9 @@ internal sealed class ItemCustodyProjection(IItemControl items, ILogger<ItemCust
 				break;
 			}
 
-			var kind = rows.TryGetValue(mismatch.InstanceId, out var row) ? row.Location.Kind.ToString() : "no-row";
+			var kind = rows.TryGetValue(mismatch.InstanceId, out var row)
+				? $"{row.Location.Kind}:{row.Identity.DefinitionId}:slot={row.Data.SlotIndex}:owner={row.Location.Owner.Value}"
+				: "no-row";
 			parts.Add(mismatch.Marker.Length == 0
 				? $"{mismatch.InstanceId}:{mismatch.Kind}:{kind}"
 				: $"{mismatch.InstanceId}:{mismatch.Kind}:{kind}:{mismatch.Marker}");

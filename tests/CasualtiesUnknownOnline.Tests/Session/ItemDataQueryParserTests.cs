@@ -22,6 +22,8 @@ public class ItemDataQueryParserTests
 	}
 
 	[Theory]
+	[InlineData("4101")]
+	[InlineData("bandage")]
 	[InlineData("@s")]
 	[InlineData("@a")]
 	[InlineData("@a[limit=2,sort=nearest]")]
@@ -118,8 +120,6 @@ public class ItemDataQueryParserTests
 	[InlineData("slot -1")]
 	[InlineData("slot x")]
 	[InlineData("slot 1 2")]
-	[InlineData("4101")]
-	[InlineData("bandage")]
 	[InlineData("cursor 5")]
 	[InlineData("@a cursor")]
 	[InlineData("@a slot")]

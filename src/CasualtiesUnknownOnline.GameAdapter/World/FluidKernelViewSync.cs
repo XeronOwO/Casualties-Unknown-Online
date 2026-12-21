@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameState.Domains.Fluids;
+using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
 
@@ -19,6 +21,7 @@ internal sealed class FluidKernelViewSync(
 {
 	private readonly IWorldControl _world = world;
 	private readonly ILogger<FluidKernelViewSync> _log = log;
+	private readonly StreamLogWindow<bool> _projections = new();
 	private IReadOnlyList<FluidRegionState> _kernelFacts = [];
 
 	/// <summary>The latest rebuilt coarse fluid-region facts.</summary>
@@ -30,14 +33,20 @@ internal sealed class FluidKernelViewSync(
 	{
 		_world.FluidRegionsProjected -= OnProjected;
 		_kernelFacts = [];
+		_projections.Reset();
 	}
 
 	private void OnProjected(IReadOnlyList<FluidRegionState> regions)
 	{
 		_kernelFacts = regions;
-		_log.LogInformation(
-			"[FluidKernelView] guest rebuilt coarse fluid region view: {Count} region(s), total amount {Total}.",
-			regions.Count,
-			regions.Sum(r => r.TotalAmount));
+		if (_projections.TryLog(regions.Count != 0, Environment.TickCount, out var held))
+		{
+			_log.LogInformation("[FluidKernelView] guest rebuilt {Count} region(s), total amount {Total} ({Held} other projections).",
+				regions.Count, regions.Sum(r => r.TotalAmount), held);
+		}
+		else
+		{
+			_log.LogTrace("[FluidKernelView] guest rebuilt {Count} region(s).", regions.Count);
+		}
 	}
 }

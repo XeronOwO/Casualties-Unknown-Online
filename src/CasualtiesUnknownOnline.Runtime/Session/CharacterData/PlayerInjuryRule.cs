@@ -14,8 +14,32 @@ namespace CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 /// smallest real wound is far above it.
 /// </para>
 /// </summary>
-internal static class PlayerInjuryRule
+internal sealed class PlayerInjuryRule
 {
+	// A sustained wound can grow every render frame. Match follow-ups to the 10 Hz vitals
+	// stream, but protect the unsent change from host echoes until its latest value is sent.
+	private const int IntervalMs = 100;
+	private int? _last;
+	internal bool Pending { get; private set; }
+
+	internal bool Due(bool increased, int now)
+	{
+		Pending |= increased;
+		return Pending && (_last is not int sent || unchecked((uint)(now - sent)) >= IntervalMs);
+	}
+
+	internal void Sent(int now)
+	{
+		_last = now;
+		Pending = false;
+	}
+
+	internal void Reset()
+	{
+		_last = null;
+		Pending = false;
+	}
+
 	/// <summary>The rise a limb must show before it counts as an injury rather than numeric noise.</summary>
 	internal const float BleedIncreaseEpsilon = 0.001f;
 

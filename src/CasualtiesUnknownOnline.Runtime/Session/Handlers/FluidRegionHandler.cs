@@ -1,3 +1,4 @@
+using System;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using Microsoft.Extensions.Logging;
@@ -11,21 +12,8 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Handlers;
 /// regions; every region is an absolute RLE snapshot of its rectangle, so an
 /// apply is idempotent and a lost message is healed by the next one.
 ///
-/// <para>
-/// This stream runs at 10 Hz (<c>AdaptiveStreamId.FluidRegionDiffStream</c>), so its
-/// receive log is bounded the same way the sender's is: the FIRST regions of a
-/// rectangle report at Information (the stream is demonstrably alive), a repeat of
-/// the same rectangle inside the window drops to Debug — one line per arriving
-/// region at Information is a per-tick log, which the level policy puts at
-/// Verbose/Debug — and a rectangle whose BOUNDS move reports again. Two properties of
-/// this window are deliberate and named rather than implied: its subject is the
-/// rectangle, so fluid that changes INSIDE unchanged bounds does not report at
-/// Information again, and the window belongs to the handler, a process-lifetime
-/// singleton — after a session boundary that rectangle is Debug-only and the
-/// held-back count keeps accumulating (bounded, and Debug is the level the policy asks
-/// for a per-tick stream). The sender logs at Debug for the same reason
-/// (<c>FluidSimulationAuthority</c>).
-/// </para>
+/// Sample the two streams independently. Moving rectangles must not restart the log
+/// window every time the camera moves. Every region remains available at Debug.
 /// </summary>
 [PacketHandler(NetMsg.FluidRegion, NetMessageDirection.HostToGuest)]
 public sealed class FluidRegionHandler(ILogger<FluidRegionHandler> log) : PacketHandlerBase<FluidRegionMsg, IWorldHandlerContext>
@@ -33,25 +21,22 @@ public sealed class FluidRegionHandler(ILogger<FluidRegionHandler> log) : Packet
 	private readonly ILogger<FluidRegionHandler> _log = log;
 
 	/// <summary>Per-rectangle window for the receive log (see the class note).</summary>
-	private readonly LogRepetitionGuard _regions = new(suppressAfter: 2);
+	private readonly StreamLogWindow<ulong> _regions = new();
+	private readonly StreamLogWindow<ulong> _full = new();
 
 	protected override void Handle(ulong sender, FluidRegionMsg msg, IWorldHandlerContext ctx)
 	{
 		ctx.World.FireFluidRegionReceived(msg);
-
-		// The rectangle IS the stream's subject: while it stands still every region is
-		// the same message, and only a rectangle whose BOUNDS change is a new subject.
-		var key = $"{msg.OriginX},{msg.OriginY},{msg.Width},{msg.Height}";
-		if (_regions.TryLog(key, key, out var repeat))
+		var window = msg.FullViewport ? _full : _regions;
+		if (window.TryLog(sender, Environment.TickCount, out var suppressed))
 		{
 			_log.LogInformation(
-				"[Fluid] region=(x={X},y={Y},w={W},h={H}) cells={Cells} seq={Seq} from {Sender} (repeat {Repeat}).",
-				msg.OriginX, msg.OriginY, msg.Width, msg.Height, msg.Cells.Length, msg.Seq, sender, repeat);
+				"[Fluid] region=(x={X},y={Y},w={W},h={H}) cells={Cells} seq={Seq} from {Sender} full={Full} ({Suppressed} updates since last sample).",
+				msg.OriginX, msg.OriginY, msg.Width, msg.Height, msg.Cells.Length, msg.Seq, sender, msg.FullViewport, suppressed);
 			return;
 		}
 
-		_log.LogDebug(
-			"[Fluid] region=(x={X},y={Y},w={W},h={H}) cells={Cells} seq={Seq} from {Sender} — the same rectangle is standing (10 Hz stream, {Suppressed} line(s) held back).",
-			msg.OriginX, msg.OriginY, msg.Width, msg.Height, msg.Cells.Length, msg.Seq, sender, _regions.Suppressed(key));
+		_log.LogDebug("[Fluid] region=(x={X},y={Y},w={W},h={H}) cells={Cells} seq={Seq} from {Sender}.",
+			msg.OriginX, msg.OriginY, msg.Width, msg.Height, msg.Cells.Length, msg.Seq, sender);
 	}
 }

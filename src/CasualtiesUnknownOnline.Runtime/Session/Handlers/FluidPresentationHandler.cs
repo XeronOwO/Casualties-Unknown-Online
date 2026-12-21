@@ -17,6 +17,6 @@ public sealed class FluidPresentationHandler(ILogger<FluidPresentationHandler> l
 	protected override void Handle(ulong sender, FluidPresentationMsg msg, IWorldHandlerContext ctx)
 	{
 		ctx.World.FireFluidPresentationReceived(msg);
-		_log.LogInformation("[Fluid] presentation kind={Kind} at=({X},{Y}) from {Sender}.", msg.Kind, msg.X, msg.Y, sender);
+		_log.LogTrace("[Fluid] presentation kind={Kind} at=({X},{Y}) from {Sender}.", msg.Kind, msg.X, msg.Y, sender);
 	}
 }

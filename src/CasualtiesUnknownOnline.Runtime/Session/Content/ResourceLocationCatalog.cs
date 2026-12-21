@@ -38,9 +38,6 @@ public sealed class ResourceLocationCatalog(
 	ModResourceCompletionStore modStages,
 	ILogger<ResourceLocationCatalog> log) : IResourceLocationCatalog
 {
-	/// <summary>Maximum number of completion candidates returned for one prefix.</summary>
-	public const int MaxSuggestions = 20;
-
 	/// <summary>An extra stage ranks after the built-in 0-3, at this offset plus its registration index.</summary>
 	private const int ExtraStageRankOffset = 4;
 
@@ -86,14 +83,14 @@ public sealed class ResourceLocationCatalog(
 
 	public IReadOnlyList<ResourceLocationEntry> Suggest(string prefix) => Suggest(prefix, null);
 
-	/// <summary>Filter before ranking and limiting so unrelated kinds cannot crowd out the argument's own candidates.</summary>
+	/// <summary>Rank every eligible match. Only the menu limits the number of visible rows.</summary>
 	internal IReadOnlyList<ResourceLocationEntry> Suggest(string prefix, Func<ResourceLocationEntry, bool>? eligible)
 	{
 		var entries = eligible is null ? Entries : Entries.Where(eligible);
 		var normalized = (prefix ?? string.Empty).Trim().ToLowerInvariant();
 		if (normalized.Length == 0)
 		{
-			return [.. entries.Take(MaxSuggestions)];
+			return [.. entries];
 		}
 
 		// One snapshot per query: a stage is third-party code and may register or
@@ -120,7 +117,6 @@ public sealed class ResourceLocationCatalog(
 			.. ranked
 				.OrderBy(candidate => candidate.Rank)
 				.ThenBy(candidate => candidate.Entry.Id)
-				.Take(MaxSuggestions)
 				.Select(candidate => candidate.Entry)
 		];
 	}

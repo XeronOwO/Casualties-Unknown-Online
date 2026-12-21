@@ -19,6 +19,25 @@ namespace CasualtiesUnknownOnline.Tests.Items;
 public class LogRepetitionGuardTests
 {
 	[Fact]
+	public void StreamSamplesRetainChangesAndTheNumberOfHeldRows()
+	{
+		var window = new StreamLogWindow<int>();
+		Assert.True(window.TryLog(1, 0, out var initial));
+		Assert.Equal(0, initial);
+		for (var tick = 1; tick < 300; tick++)
+		{
+			Assert.False(window.TryLog(1, tick * 100, out _));
+		}
+		Assert.True(window.TryLog(1, 30000, out var held));
+		Assert.Equal(299, held);
+		Assert.False(window.TryLog(1, 30001, out _));
+		Assert.True(window.TryLog(2, 30002, out var last));
+		Assert.Equal(1, last);
+		Assert.Equal(0, window.Reset());
+		Assert.True(window.TryLog(2, 30003, out _));
+	}
+
+	[Fact]
 	public void TheFirstReport_IsWritten_AndSaysSo()
 	{
 		var guard = new LogRepetitionGuard(suppressAfter: 8);

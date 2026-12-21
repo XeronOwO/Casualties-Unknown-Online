@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using Microsoft.Extensions.Logging;
@@ -9,46 +10,44 @@ using Microsoft.Extensions.Logging;
 namespace CasualtiesUnknownOnline.GameAdapter.Character;
 
 /// <summary>
-/// The carried-fact table per remote owner (SteamId → the latest character
-/// snapshot) with the snapshot-divergence monitor: every carried move MUST
-/// arrive as an event (use/slot/wear/pickup/drop/destroy); a snapshot that
-/// carries a move the fact table never saw means the event chain missed it and
-/// the 1 Hz snapshot covered it up — user rule, that is a logic gap and must be
-/// loud. Events apply immediately (ApplyCarriedSync / ApplyCarriedInventory /
-/// RemoveCarriedItem / RetireCarriedItem); snapshots apply after the divergence
-/// check (and the 1 Hz snapshot replaces the table wholesale, which is why the
-/// event merges only need to cover the window before it). The table is CUO's
-/// own sync fact — "which items CUO tracks" is ours, "where it is" is the game's.
+/// Merge inventory events into each remote owner's render snapshot. Before the 1 Hz snapshot
+/// replaces it, report any divergence that might otherwise hide a missed event.
 /// </summary>
 internal sealed class CloneFactTable(ILogger log)
 {
 	private readonly ILogger _log = log;
+	private readonly StreamLogWindow<byte> _carried = new();
+	private readonly StreamLogWindow<byte> _limbs = new();
 
-	/// <summary>SteamId → latest character snapshot: the remote clone's inventory rendering source.</summary>
 	private readonly Dictionary<ulong, CharacterDataMsg> _cloneData = [];
 
-	/// <summary>A clone's snapshot cache updated (SteamId) — the renderer re-renders that clone's carried items. Without this, the clone only rendered once at creation ("after the starting supplies, the peer never sees carried-item updates").</summary>
 	public event Action<ulong>? CloneSnapshotUpdated;
 
-	/// <summary>Read-only view for the clone renderer: latest snapshot per SteamId.</summary>
 	internal IReadOnlyDictionary<ulong, CharacterDataMsg> CloneData => _cloneData;
 
-	/// <summary>Session ended: the fact table is session-scoped — stale owners/items must never render into the next lobby's clones.</summary>
-	internal void Clear() => _cloneData.Clear();
+	internal void Clear()
+	{
+		_cloneData.Clear();
+		_carried.Reset();
+		_limbs.Reset();
+	}
 
 	// The archive survives a reconnect. A clone belongs only to its current connection.
 	internal void ForgetOwner(ulong owner) => _cloneData.Remove(owner);
 
-	/// <summary>
-	/// A carried item's authoritative fact changed (host broadcast — a use
-	/// flipped its state, a slot move re-homed it, a pickup brought it in):
-	/// update the owner's fact-table entry by instance id and re-render the
-	/// clone immediately — the 1 Hz snapshot stays as the fallback. An event
-	/// the snapshot has not seen yet is skipped (its slot is unknown then —
-	/// SlotKnown=false, or the whole item is coming on the next snapshot).
-	/// SlotKnown=false keeps the fact table's existing slot: the event's -1 is
-	/// "not in any slot or limb", never a real slot.
-	/// </summary>
+	private void ReportCarriedUpdate(ulong owner, CharacterItemMsg item)
+	{
+		if (_carried.TryLog(0, Environment.TickCount, out var count))
+		{
+			_log.LogInformation("[CarriedSync] applied {Type} (id {ItemId}) to {Owner}'s snapshot; {Count} other updates.", item.ItemId, item.InstanceId, owner, count);
+		}
+		else
+		{
+			_log.LogDebug("[CarriedSync] applied {Type} (id {ItemId}) to {Owner}, slot={Slot}.", item.ItemId, item.InstanceId, owner, item.SlotIndex);
+		}
+	}
+
+	/// <summary>Apply by instance id. Without a known slot, preserve the old slot or wait for a snapshot.</summary>
 	internal void ApplyCarriedSync(ulong owner, CharacterItemMsg item, bool slotKnown)
 	{
 		if (!_cloneData.TryGetValue(owner, out var data))
@@ -84,7 +83,7 @@ internal sealed class CloneFactTable(ILogger log)
 
 				RemoveMovedDescendantDuplicates(data.Items, item);
 				HeadMouthRule.Refresh(data);
-				_log.LogInformation("[CarriedSync] applied {Type} (id {ItemId}) to {Owner}'s snapshot contents — re-rendering the clone.", item.ItemId, item.InstanceId, owner);
+				ReportCarriedUpdate(owner, item);
 				CloneSnapshotUpdated?.Invoke(owner);
 				return;
 			}
@@ -112,7 +111,7 @@ internal sealed class CloneFactTable(ILogger log)
 
 			data.Items[idx] = item;
 			RemoveMovedDescendantDuplicates(data.Items, item);
-			_log.LogInformation("[CarriedSync] applied {Type} (id {ItemId}) to {Owner}'s snapshot — re-rendering the clone.", item.ItemId, item.InstanceId, owner);
+			ReportCarriedUpdate(owner, item);
 		}
 
 		HeadMouthRule.Refresh(data);
@@ -452,18 +451,18 @@ internal sealed class CloneFactTable(ILogger log)
 		}
 
 		RemoteCharacterPresentation.ApplyBody(data, msg);
-		_log.LogInformation("[LimbEvent] applied {Limbs} limbs to {Owner}.", msg.Limbs.Count, owner);
+		if (_limbs.TryLog(0, Environment.TickCount, out var count))
+		{
+			_log.LogInformation("[LimbEvent] applied {Limbs} limbs to {Owner}; {Count} other updates.", msg.Limbs.Count, owner, count);
+		}
+		else
+		{
+			_log.LogDebug("[LimbEvent] applied {Limbs} limbs to {Owner} sequence={Sequence}.", msg.Limbs.Count, owner, msg.OwnerSequence);
+		}
 		CloneSnapshotUpdated?.Invoke(owner);
 	}
 
-	/// <summary>Store one owner's snapshot and re-render its clone, after the
-	/// divergence check — every carried move MUST arrive as an event (use/slot/
-	/// pickup/wear/drop); a snapshot that carries a move the fact table never
-	/// saw means the event chain missed it and the 1 Hz snapshot covered it up.
-	/// User rule: an event that relies on the timed snapshot is a logic gap and
-	/// must be loud. (A move whose event is still in flight trips the warning
-	/// too — the slot diverged from the fact table — which is exactly the trace
-	/// you want when hunting a missed event.)</summary>
+	/// <summary>Compare before replacing: an event in flight can also account for a difference.</summary>
 	internal void ApplySnapshot(ulong owner, CharacterDataMsg data)
 	{
 		if (_cloneData.TryGetValue(owner, out var prev))

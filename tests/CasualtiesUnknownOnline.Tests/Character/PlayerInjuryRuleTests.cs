@@ -11,6 +11,50 @@ namespace CasualtiesUnknownOnline.Tests.Character;
 public class PlayerInjuryRuleTests
 {
 	[Fact]
+	public void SustainedBleedingReportsTheFirstRiseAndTheFinalValueWithoutStreamingEveryFrame()
+	{
+		var rule = new PlayerInjuryRule();
+		var sent = 0;
+		for (var frame = 0; frame < 120; frame++)
+		{
+			var time = frame * 1000 / 120;
+			if (rule.Due(true, time))
+			{
+				rule.Sent(time);
+				sent++;
+			}
+			else
+			{
+				Assert.NotEqual(0, frame);
+				Assert.True(rule.Pending);
+			}
+		}
+
+		Assert.Equal(10, sent);
+		Assert.True(rule.Due(false, 1000));
+		rule.Sent(1000);
+		Assert.False(rule.Pending);
+		Assert.False(rule.Due(false, 1200));
+	}
+
+	[Fact]
+	public void AFullImmediateSnapshotCoversAnyPendingRiseAndANewBodyStartsFresh()
+	{
+		var rule = new PlayerInjuryRule();
+		rule.Sent(int.MaxValue - 50);
+		Assert.False(rule.Due(true, int.MaxValue));
+		Assert.True(rule.Due(false, int.MinValue + 49));
+		rule.Sent(int.MinValue + 49);
+		Assert.False(rule.Due(false, int.MinValue + 200));
+		Assert.True(rule.Due(true, 1000));
+		rule.Sent(1000);
+		Assert.False(rule.Due(true, 1001));
+		rule.Reset();
+		Assert.False(rule.Pending);
+		Assert.True(rule.Due(true, 1002));
+	}
+
+	[Fact]
 	public void ARiseBeyondTheEpsilonIsAnInjury() =>
 		Assert.True(PlayerInjuryRule.AnyBleedRose([1f, 2f], [1f, 2.5f]));
 

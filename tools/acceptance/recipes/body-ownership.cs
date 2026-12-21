@@ -1,6 +1,6 @@
 // recipe: body-ownership
 // args: none
-// returns: ok, depth, cover, noclip, unchipped, bodies
+// returns: ok, depth, cover, noclip, unchipped, bodies (including airEmitters and waterEmitters)
 // Read the rendered rigs, not only the network records that were sent to them.
 ((System.Func<string>)(() => {
 	var camera = PlayerCamera.main;
@@ -22,6 +22,8 @@
 		var overlay = 0f;
 		var particles = 0;
 		var rate = 0f;
+		var airEmitters = 0;
+		var waterEmitters = 0;
 		foreach (var limb in body.limbs) {
 			if (limb == null) { continue; }
 			own = own && limb.body == body && limb.transform.root == root && (!limb.animLimb || limb.animLimb.root == root);
@@ -29,11 +31,17 @@
 			bleed += limb.bleedAmount;
 			var material = mat.GetValue(limb) as UnityEngine.Material;
 			if (material && material.HasProperty("_BloodOverlay")) { overlay += material.GetFloat("_BloodOverlay"); }
-			foreach (var field in new[] { air, water }) {
-				var ps = field.GetValue(limb) as UnityEngine.ParticleSystem;
-				if (!ps) { continue; }
-				particles += ps.particleCount;
-				rate += ps.emission.rateOverTime.constant;
+			var airParticles = air.GetValue(limb) as UnityEngine.ParticleSystem;
+			if (airParticles) {
+				airEmitters++;
+				particles += airParticles.particleCount;
+				rate += airParticles.emission.rateOverTime.constant;
+			}
+			var waterParticles = water.GetValue(limb) as UnityEngine.ParticleSystem;
+			if (waterParticles) {
+				waterEmitters++;
+				particles += waterParticles.particleCount;
+				rate += waterParticles.emission.rateOverTime.constant;
 			}
 		}
 		rows.Add("{\"local\":" + yes(body == local) + ",\"ownRig\":" + yes(own)
@@ -44,7 +52,8 @@
 			+ ",\"simulated\":" + yes(body.rb && body.rb.simulated) + ",\"brain\":" + number(body.brainHealth)
 			+ ",\"push\":" + number(body.liquidRagdollBar) + ",\"stamina\":" + number(body.stamina)
 			+ ",\"bleed\":" + number(bleed) + ",\"fur\":" + number(blood) + ",\"overlay\":" + number(overlay)
-			+ ",\"particles\":" + particles + ",\"rate\":" + number(rate) + "}");
+			+ ",\"particles\":" + particles + ",\"rate\":" + number(rate)
+			+ ",\"airEmitters\":" + airEmitters + ",\"waterEmitters\":" + waterEmitters + "}");
 	}
 	return "{\"ok\":true,\"depth\":" + WorldGeneration.world.biomeDepth + ",\"cover\":" + yes(ScrollableText.textExists)
 		+ ",\"noclip\":" + yes(ConsoleScript.instance && ConsoleScript.instance.noClip)

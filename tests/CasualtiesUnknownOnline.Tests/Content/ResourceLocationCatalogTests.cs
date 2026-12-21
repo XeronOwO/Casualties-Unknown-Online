@@ -101,20 +101,21 @@ public class ResourceLocationCatalogTests
 	}
 
 	[Fact]
-	public void Suggest_IsCappedAndDeterministic()
+	public void Suggest_ListsEveryMatchInDeterministicOrder()
 	{
-		var entries = Enumerable.Range(0, ResourceLocationCatalog.MaxSuggestions + 5)
+		var entries = Enumerable.Range(0, 87)
 			.Select(i => Entry($"cu:item{i:D2}"))
 			.ToArray();
 		var catalog = CreateCatalog(Source(entries));
 
+		Assert.Equal(entries.Length, catalog.Suggest("").Count);
 		var first = catalog.Suggest("cu:").Select(e => e.Id.ToString()).ToList();
 		var second = catalog.Suggest("cu:").Select(e => e.Id.ToString()).ToList();
 
-		Assert.Equal(ResourceLocationCatalog.MaxSuggestions, first.Count);
+		Assert.Equal(entries.Length, first.Count);
 		Assert.Equal(first, second);
 		Assert.Equal("cu:item00", first[0]);
-		Assert.Equal($"cu:item{ResourceLocationCatalog.MaxSuggestions - 1:D2}", first[first.Count - 1]);
+		Assert.Equal("cu:item86", first[first.Count - 1]);
 	}
 
 	[Fact]
@@ -183,11 +184,11 @@ public class ResourceLocationCatalogTests
 	}
 
 	[Fact]
-	public void Suggest_ExtraStageMatches_AreOrderedByIdWithinTheStageAndStillCapped()
+	public void Suggest_ExtraStageMatches_AreAllOrderedByIdWithinTheStage()
 	{
 		// The source order is deliberately the reverse of the id order: the
 		// result must come back ordered by canonical id, not by source position.
-		var entries = Enumerable.Range(0, ResourceLocationCatalog.MaxSuggestions + 5)
+		var entries = Enumerable.Range(0, 87)
 			.Select(i => Entry($"cu:item{i:D2}"))
 			.Reverse()
 			.ToArray();
@@ -196,27 +197,26 @@ public class ResourceLocationCatalogTests
 		var first = catalog.Suggest("zz").Select(e => e.Id.ToString()).ToList();
 		var second = catalog.Suggest("zz").Select(e => e.Id.ToString()).ToList();
 
-		Assert.Equal(ResourceLocationCatalog.MaxSuggestions, first.Count);
+		Assert.Equal(entries.Length, first.Count);
 		Assert.Equal(first, second);
 		Assert.Equal("cu:item00", first[0]);
-		Assert.Equal($"cu:item{ResourceLocationCatalog.MaxSuggestions - 1:D2}", first[first.Count - 1]);
+		Assert.Equal("cu:item86", first[first.Count - 1]);
 	}
 
 	[Fact]
-	public void Suggest_ExtraStageThatMatchesEverything_CannotCrowdBuiltInMatchesOutOfTheCap()
+	public void Suggest_BuiltInsPrecedeEveryExtraStageMatch()
 	{
-		var stageOnly = Enumerable.Range(0, ResourceLocationCatalog.MaxSuggestions + 5)
+		var stageOnly = Enumerable.Range(0, 87)
 			.Select(i => Entry($"cu:aaa{i:D2}"))
 			.ToArray();
-		var builtIn = Enumerable.Range(0, ResourceLocationCatalog.MaxSuggestions + 5)
+		var builtIn = Enumerable.Range(0, 87)
 			.Select(i => Entry($"cu:item{i:D2}"))
 			.ToArray();
 		var catalog = CreateCatalogWithStages(Source([.. stageOnly, .. builtIn]), new StubMatchStage((_, _) => true));
 
 		var suggestions = catalog.Suggest("cu:item").Select(e => e.Id.ToString()).ToList();
 
-		Assert.Equal(ResourceLocationCatalog.MaxSuggestions, suggestions.Count);
-		Assert.All(suggestions, id => Assert.StartsWith("cu:item", id, StringComparison.Ordinal));
+		Assert.Equal(builtIn.Concat(stageOnly).Select(e => e.Id.ToString()), suggestions);
 	}
 
 	[Fact]

@@ -175,7 +175,7 @@ source of truth; the identifier is what code uses and the id is what the wire ca
 
 | Id | Message | Direction | What it carries |
 |---|---|---|---|
-| 16 | `Handshake` | guest → host | protocol version, identity and the guest's declared mod list |
+| 16 | `Handshake` | guest → host | protocol version, identity, mod list and an optional character-link proof in Steam sessions |
 | 17 | `HandshakeAck` | host → guest | acknowledges every handshake, repeats included |
 | 58 | `HandshakeAckAck` | guest → host | end-to-end confirmation; the host marks the member handshaken only on this |
 | 18 | `SceneState` | host → guest | scene/loading state |
@@ -227,7 +227,10 @@ source of truth; the identifier is what code uses and the id is what the wire ca
 | 141 | `ItemImpact` | host → guest | the authority's own world-item landing presentation (the drop clip, the landing block's step sound, the dust or a plush's squeak) at a position |
 | 142 | `LayerAdvanceRequest` | guest → host | a member reached the end of the layer and chose to continue, stamped with its own kernel generation — the host drives the layer's advance when the stamp is the generation it is in |
 | 156 | `ReentryRequest` | guest → host | a member the host's own world exit pulled into the menu asks to be taken back in; the host answers with the ordinary targeted `WorldJoin` and its run-baseline checkpoint, so the entry instruction is not a one-shot |
-| 157 | `LayerDescent` | host → guest | the host is advancing a layer now, sent at the start of its own regeneration and stamped with its kernel generation; every member in the world generates its own new layer in parallel from the host's baseline and waits for the start gate instead of returning to the menu (the `twice` flag carries the drill pod's two-layer step) |
+| 157 | `LayerDescent` | host → guest | generation, pod attempt, two-layer flag and optional target layer. Peers generate the same layer in parallel and wait for the host. |
+| 173 | `TravelInstruction` | host → guest | a permitted teleport, flight or chip change scoped to the current generation and applied by the target's client |
+| 174 | `StoryProgress` | guest → host | generation, scene, chip state, breach reading, door entry, escape and ending outcome, attributed to the actual sender |
+| 175 | `StoryDecision` | host → guest | party readiness, split route, departed members, attack permission, escape and reading barriers. Leaving through the door is distinct from finishing the story. |
 
 **Fluid, world time and the tutorial**
 
@@ -236,7 +239,7 @@ source of truth; the identifier is what code uses and the id is what the wire ca
 | 70 | `FluidRegion` | host → guest (unreliable) | an absolute RLE snapshot of a grid region: 10 Hz changed-box diff plus a 1 Hz full-viewport fallback |
 | 71 | `FluidInteraction` | report plus relay | a consumed fluid cell |
 | 96 | `FluidPresentation` | host → guest | one water push or waterflow sound at a grid cell |
-| 90 | `WorldTimeRequest` | guest → host | a speed the guest already applied locally |
+| 90 | `WorldTimeRequest` | guest → host | a locally applied speed and its origin (`Manual` or `ScriptedReset`) |
 | 91 | `WorldTime` | host → guest | the authoritative world-time speed |
 | 104 | `TutorialClawState` | host → guest (unreliable) | the tutorial-claw presentation snapshot (20 Hz, sequence-gated) |
 
@@ -295,7 +298,7 @@ source of truth; the identifier is what code uses and the id is what the wire ca
 | Id | Message | Direction | What it carries |
 |---|---|---|---|
 | 75 | `ModMessage` | report plus relay | the shared mod-message frame: the sending mod's id, an optional mod-owned packet id (empty = the anonymous tunnel form) and the sending mod's own value |
-| 86 / 87 | `ModCommandRequest` / `ModCommandResult` | guest → host / host → requester | host-authoritative mod command execution and its result |
+| 86 / 87 | `ModCommandRequest` / `ModCommandResult` | guest → host / host → requester | host validation and execution of relayed mod or built-in commands, with a reply to the requester |
 | 122 | `KernelEnvelope` | both | the four-envelope kernel protocol |
 
 ## Related reading

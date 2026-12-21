@@ -6,7 +6,7 @@
 
   "note": "Collector evidence (cluster) + inline matrix-ref anchors (cluster=inline). Every ref is a full path plus the quoted source text; SyncCoverageGateTests verifies every quote is still present in the file it names. Line numbers are deliberately not recorded: they drift with every edit above them and would have to be re-pointed by hand.",
 
-  "count": 1155,
+  "count": 1167,
 
   "entries": [
 
@@ -3282,7 +3282,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/EntitySync/EntitySyncService.cs",
 
-      "quote": "_nextStateSendMs = nowMs + _adaptiveRates.GetSendIntervalMs("
+      "quote": "_stateSendSchedule.ScheduleNext(nowMs,"
 
     },
 
@@ -3366,7 +3366,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/EntitySync/EntitySyncService.cs",
 
-      "quote": "_nextStateSendMs = nowMs + _adaptiveRates.GetSendIntervalMs("
+      "quote": "_stateSendSchedule.ScheduleNext(nowMs,"
 
     },
 
@@ -3604,9 +3604,9 @@
 
       "row": "P3",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Persistence/PlayerKeyClaim.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Networking/CharacterAccountLinks.cs",
 
-      "quote": "Ambiguous,"
+      "quote": "internal string[] ForDirect(string fingerprint)"
 
     },
 
@@ -3616,9 +3616,9 @@
 
       "row": "P3",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Persistence/PlayerKeyResolution.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Persistence/WorldCharacterBinder.cs",
 
-      "quote": "return PlayerKeyClaim.Ambiguous;"
+      "quote": "peer.OwnerKeys.Contains(character.PlayerKey)"
 
     },
 
@@ -3642,7 +3642,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Persistence/WorldCharacterBinder.cs",
 
-      "quote": "is claimed by more than one player present"
+      "quote": "ambiguous ownership for"
 
     },
 
@@ -4866,7 +4866,31 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/WorldTimeSync.cs",
 
-      "quote": "_worldTime.SendRequest(intent);"
+      "quote": "_worldTime.SendRequest(intent, kind);"
+
+    },
+
+    {
+
+      "cluster": "run-world",
+
+      "row": "R2",
+
+      "file": "src/CasualtiesUnknownOnline.Runtime/Protocol/Messages/WorldTimeRequestMsg.cs",
+
+      "quote": "public WorldTimeRequestKind Kind { get; set; }"
+
+    },
+
+    {
+
+      "cluster": "run-world",
+
+      "row": "R2",
+
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/WorldTimePolicy.cs",
+
+      "quote": "WorldTimeRequestKind.ScriptedReset => true"
 
     },
 
@@ -7074,7 +7098,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/EntitySync/EntitySyncService.cs",
 
-      "quote": "_nextReportSendMs = nowMs + _adaptiveRates.GetSendIntervalMs("
+      "quote": "_reportSendSchedule.ScheduleNext(nowMs,"
 
     },
 
@@ -7722,7 +7746,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Handlers/FluidRegionHandler.cs",
 
-      "quote": "msg.OriginX, msg.OriginY, msg.Width, msg.Height, msg.Cells.Length, msg.Seq, sender, repeat);"
+      "quote": "msg.OriginX, msg.OriginY, msg.Width, msg.Height, msg.Cells.Length, msg.Seq, sender, msg.FullViewport, suppressed);"
 
     },
 
@@ -8358,7 +8382,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/CharacterData/PlayerKernelRestoreProjection.cs",
 
-      "quote": "public void Apply(ulong steamId, CharacterDataMsg data, ulong? adoptedFrom = null)"
+      "quote": "public void Apply(ulong steamId, CharacterDataMsg data)"
 
     },
 
@@ -8370,7 +8394,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/CharacterData/CharacterReconnectRestore.cs",
 
-      "quote": "_playerKernelRestore.Apply(steamId, data, adoptedFrom);"
+      "quote": "_playerKernelRestore.Apply(steamId, data);"
 
     },
 
@@ -12067,7 +12091,7 @@
 
       "file": "docs/evidence/sync-cadence-measurements.md",
 
-      "quote": "| One repair pass, measured in the simulation world | 2 462 bytes"
+      "quote": "| One entry answer, measured in the simulation world | 221 bytes"
 
     },
 
@@ -12127,7 +12151,7 @@
 
       "file": "tests/CasualtiesUnknownOnline.Tests/Session/EntryRepairConvergenceTests.cs",
 
-      "quote": "Assert.Equal(2_467L, answerBytes);"
+      "quote": "Assert.True(221L == answerBytes, $\"expected 221 entry-answer bytes, got {answerBytes}: \""
 
     },
 
@@ -12751,7 +12775,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Handlers/WorldJoinHandler.cs",
 
-      "quote": "ctx.World.FireWorldJoinReceived(msg.IsTutorial, msg.RunBaselineFollows);"
+      "quote": "ctx.World.FireWorldJoinReceived(msg.IsTutorial, msg.RunBaselineFollows, msg.FreshRun);"
 
     },
 
@@ -13145,6 +13169,42 @@
 
       "row": "H1",
 
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/HostRules/HostRuleCensus.cs",
+
+      "quote": "new(HostRuleId.ManualWorldSpeedPermission, Audience.Members, HostRuleKind.ManualWorldSpeed, \"manual_world_speed_permission\""
+
+    },
+
+    {
+
+      "cluster": "host-rules",
+
+      "row": "H1",
+
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/HostRules/HostRuleCensus.cs",
+
+      "quote": "new(HostRuleId.EnergyRecoveryRate, Audience.Members, HostRuleKind.Number, \"energy_recovery_rate\""
+
+    },
+
+    {
+
+      "cluster": "host-rules",
+
+      "row": "H1",
+
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/HostRules/HostRuleCensus.cs",
+
+      "quote": "new(HostRuleId.AllowVoluntaryWake, Audience.Members, HostRuleKind.Boolean, \"allow_voluntary_wake\""
+
+    },
+
+    {
+
+      "cluster": "host-rules",
+
+      "row": "H1",
+
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Commands/CheatVerbGate.cs",
 
       "quote": "_hostRules.Forbids(HostRuleId.AllowMemberCheatVerbs)"
@@ -13243,7 +13303,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Permissions/CheatPermissions.cs",
 
-      "quote": "This session is IP-direct: a peer is known by the logical id its own connection registered"
+      "quote": "_transport.VerifiedDirectFingerprint(steamId) is null"
 
     },
 
@@ -13832,6 +13892,48 @@
       "row": "E8",
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Character/CeilingTurretTargeting.cs",
       "quote": "!HasClearSight(turret.transform, origin, candidate.Position)"
+    },
+    {
+      "cluster": "inline",
+      "row": "I15",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Commands/TravelCommands.cs",
+      "quote": "sender.TrySend(target, NetMsg.TravelInstruction, msg)"
+    },
+    {
+      "cluster": "inline",
+      "row": "I15",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Commands/ConsoleCommandRelay.cs",
+      "quote": "refuseCheat(requester, command.Name)"
+    },
+    {
+      "cluster": "inline",
+      "row": "I15",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Handlers/TravelInstructionHandler.cs",
+      "quote": "stamp.LayerIndex != current.LayerIndex"
+    },
+    {
+      "cluster": "inline",
+      "row": "I15",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Protocol/Messages/TravelInstructionMsg.cs",
+      "quote": "public WorldGenerationMsg? Generation"
+    },
+    {
+      "cluster": "inline",
+      "row": "I15",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Commands/TravelCommands.cs",
+      "quote": "CommandPlayerTargets.Read(session, entities, requester)"
+    },
+    {
+      "cluster": "inline",
+      "row": "I15",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Commands/TravelCommands.cs",
+      "quote": "travel.TryAdvance(requested, out var target)"
+    },
+    {
+      "cluster": "inline",
+      "row": "I15",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/Handlers/TravelInstructionHandler.cs",
+      "quote": "travel?.Apply(msg) != true"
     }
   ]
 

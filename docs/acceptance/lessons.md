@@ -271,10 +271,6 @@ A release that aborts inside the game's own body is silent to the wire (`produce
 
 Read the refusal from the release probe's own pair (`childInCast`, `castContentsBefore` → `castContentsAfter`) plus the `[RemoteIntent]` line, and confirm the item stayed put with the owner's tree probe (compare it by hash, not by eye): a refused release and a landed one can share `childParentAfter`. The refusal line's own target wording is the discriminator (`display proxy item <id>`, `a slot of the displayed inventory`, `display proxy container <id>`), a refused release has already cleared the drag, and `remote-gesture mode=open owner=auto` is usable only with ONE guest — pass the focused player's SteamID in a three-client session.
 
-## 2026-12-21 — Keyboard acceptance uses the in-process virtual input channel
-
-The old window-message hold path was removed after a live sandbox probe showed `posted=true` while Unity's `Input.GetKey` stayed false in the background client. `key-hold`, `key-tap` and `stage-bind` now stage the resolved Unity `KeyCode` through `VirtualInput`, which the game's own patched input path reads without foreground activation or OS input. A recipe result is only the staging/readback fact; cases still read the game state after a frame and release staged keys in a finally path.
-
 ## 2026-10-06 — The held key lands on the NEXT input, so the read step is the verdict
 
 An input cannot read the state its own message produces (the client's frame handles it only after the evaluator returns), so a hold is judged by the `read` step that FOLLOWS it and the recipe reports `heldAtStart`/`heldAtEnd` as readings plus `posted` as what it queued — never as a verdict, and never "fixed" with a longer sleep inside the eval. The ban's exception is two names wide (`PostMessage` and `GetAsyncKeyState`, excused in `tools/acceptance/driver/eval-declarations/` only), the scan code is asked for the key the bind RESOLVED to rather than the generic one, a key-gated branch is driven together with its control gesture, the game's own ring opens with one `toggleinventory` press edge (release it with a following `up`+`read`), the Online UI window is closed before driving the game's own keys, and a `[DllImport]` declaration is a whole input of its own that the driver probes before sending.
@@ -367,10 +363,6 @@ After `quit`, read the process list until the client is gone before launching: t
 
 Ask the game what its items are instead of naming fixtures from memory: `recipes/item-census.cs` answers from `Item.GlobalItems` (`mode=combineable` the ids that admit a pair, `mode=tag:<t>` the ids carrying a native tag, `mode=info:<id>` one id's stats, `mode=body` every carried item with the flags, tags, battery slot, ammunition count and liquid total the native branches read). Prefer the `9mmround` + `smallmagazine` combine, whose result is a NUMBER, over the condition merge, which is a no-op at full condition.
 
-## 2026-10-11 — Batch `20261011-e`: the key channel answered `posted` and never reached the game
-
-A batch that builds a row on the committed key channel verifies the channel FIRST — one `down`, one `read`, and the state in the read — before spending a session on the row: `posted: true` with `heldAtStart`/`heldAtEnd: false` on three consecutive calls means the game never saw the key, whatever the recipe queued.
-
 ## 2026-10-11 — Batch `20261011-e`: fixture items do not survive a cut, and a body that fell to death cannot pick anything up
 
 Plan the rows that need a carried item AFTER every cut/continue cycle, or re-create the fixture after it (the character record round trip does not bring created items back), and check `canPickUp` (the limbs' own `totalForce`, six slots in one probe) before a row that needs hands: a fall inside the run's own staging left a revived body whose limbs stayed at zero force, refusing every slot.
@@ -378,10 +370,6 @@ Plan the rows that need a carried item AFTER every cut/continue cycle, or re-cre
 ## 2026-10-11 — Batch `20261011-f`: a remote ring button reaches the pointer by moving the CAMERA, and the pointer must be inside the window first
 
 The remote ring is anchored to the FOCUSED clone's screen position, so where a button lands is decided by the clone's position relative to the camera and never by the pointer; the committed order is (1) foreground the client's window with the pointer inside its client area, (2) `remote-gesture mode=aim-ring cast=<n>` for the world delta, (3) move the LOCAL body by the negative of that delta, (4) `mode=list` until the target button reads `pointerInside: true`, (5) `mode=hover cast=<n>`, (6) the press — while the LOCAL ring stays fixed on screen and is addressed by putting the pointer on the coordinates `mode=list` reports.
-
-## 2026-10-11 — Batch `20261011-f`: a real key press needs the FOREGROUND window, and the user said so first
-
-Windows delivers a key to the foreground window only, and clicking a title bar to raise a window moves the pointer the gesture also needs: raise the window from inside the run (`AttachThreadInput` to the foreground thread plus `SetForegroundWindow`), read the client's own `focused` and `inside` before the press, and ask the user for the PRESS alone — never for a window switch between two instructions.
 
 ## 2026-10-11 — Batch `20261011-f`: a transferred item's adoption lands one beat after the pickup
 

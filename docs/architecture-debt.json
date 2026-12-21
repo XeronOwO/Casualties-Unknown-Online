@@ -1,1 +1,27 @@
-{}
+{
+  "CasualtiesUnknownOnline.GameAdapter.Run.RunCoordinator": {
+    "Lines": 617,
+    "BoolFlags": 0,
+    "Ticket": "docs/backlog/in-progress/direct-journey.md"
+  },
+  "CasualtiesUnknownOnline.Runtime.Session.World.WorldService": {
+    "Lines": 601,
+    "BoolFlags": 0,
+    "Ticket": "docs/backlog/in-progress/direct-journey.md"
+  },
+  "CasualtiesUnknownOnline.Runtime.Session.World.WorldStateMessageService": {
+    "Lines": 616,
+    "BoolFlags": 0,
+    "Ticket": "docs/backlog/in-progress/direct-journey.md"
+  },
+  "CasualtiesUnknownOnline.OnlineUiHost": {
+    "Lines": 614,
+    "BoolFlags": 0,
+    "Ticket": "docs/backlog/in-progress/player-page-information-only.md"
+  },
+  "CasualtiesUnknownOnline.GameAdapter.Acceptance.InputQueryPatches": {
+    "Lines": 628,
+    "BoolFlags": 0,
+    "Ticket": "docs/backlog/in-progress/direct-gestures.md"
+  }
+}

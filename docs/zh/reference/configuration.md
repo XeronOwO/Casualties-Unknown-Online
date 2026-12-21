@@ -31,7 +31,7 @@
 
 | 键 | 默认值 | 合法范围 | 作用 |
 |---|---|---|---|
-| `MinimumLevel` | `Information` | `Information`、`Trace`、`Debug`、`Warning`、`Error`、`Critical`、`None` | 写进 BepInEx 与 `latest.log` 的 CUO 日志最低级别。`Information` 让正常游玩保持安静；`Debug` 打开高频的逐帧／逐事件跟踪（克隆背包、角色转发、方块与音效事件）。 |
+| `MinimumLevel` | `Information` | `Information`、`Trace`、`Debug`、`Warning`、`Error`、`Critical`、`None` | 写进 BepInEx 与 `latest.log` 的 CUO 日志最低级别。默认的 `Information` 应以简洁上下文和结果帮助大致框定问题；`Debug` 与 `Trace` 提供更细的逐事件测试信息。预期的热路径重复事件会做汇总，但不能为了减少日志量而降级或静音有意义的警告与错误。 |
 
 ## `[Respawn]`
 
@@ -63,6 +63,9 @@
 | `NativeBindingParity` | `warn` | `allow`、`warn`、`require` | 仅主机：当双方都列出的某个模组，客机声明的[原生绑定](glossary.md)与主机自己的不同时怎么判。`allow` = 不检查；`warn` = 准入并把不一致记进主机的日志；`require` = 拒绝该成员。 |
 | `RadiationLineStopsAboveTheFloor` | `true` | `true`、`false` | 仅主机：辐射线停在地板上方一段距离、不再继续下探，于是层底仍然可住，一队人可以在那里分补给、歇一歇。`false` = 游戏原本不封顶的下探。 |
 | `LayerCompleteLivingShare` | `1.0` | `0.0`–`1.0` | 仅主机：存活玩家中“完成当前层”的比例达到多少，主机屏幕上的层末面板才显示那两个选项。`1.0` = 所有存活玩家。与主机自己身体的状态无关：比例没达标时，主机就算完成了本层也看不到面板；比例达标时，即使主机身体已死面板也会出现。 |
+| `ManualWorldSpeedPermission` | `disabled` | `disabled`、`host_only`、`anyone` | 仅主机：谁可以通过右下角流速控件或 `/gamerule manual_world_speed_permission` 手动调整共享世界速度。`disabled` = 所有人都不行；`host_only` = 只有主机；`anyone` = 所有成员。所有存活玩家睡觉时的自动加速与醒来后的自动恢复不受影响。 |
+| `EnergyRecoveryRate` | `1.0` | `0.1`–`10.0` | 仅主机：睡眠或昏迷时游戏原生精力恢复的倍率。修改会即时作用于所有成员，不改变清醒时的精力消耗、体力、睡眠质量或世界流速。也可通过 `/gamerule energy_recovery_rate` 控制。 |
+| `AllowVoluntaryWake` | `false` | `true`、`false` | 仅主机：是否允许玩家在「玩家」页主动结束自己的普通小睡。睡眠名单会显示当前在世界中的存活成员分别是否在睡觉。关闭时仍可点击醒来按钮，游戏会浮动提示房主的限制原因；药物等强制睡眠始终不能通过此操作结束。也可通过 `/gamerule allow_voluntary_wake` 控制。 |
 
 ## `[Save]`
 
@@ -123,7 +126,6 @@
 | `ModStatePolicy` / `ModDataPolicy` | 键 ≤128 字符、≤1024 条、单值 ≤64 KiB | `src/CasualtiesUnknownOnline.Runtime/Session/Mods/` |
 | `ContentId` 路径长度 | ≤95 字符 | `src/CasualtiesUnknownOnline.Abstractions/ContentId.cs` |
 | `WorldLease.StaleAfter` | 30 分钟 | `src/CasualtiesUnknownOnline.Runtime/Persistence/WorldLease.cs` |
-| `ResourceLocationCatalog.MaxSuggestions` | 20 | `src/CasualtiesUnknownOnline.Runtime/Session/Content/ResourceLocationCatalog.cs` |
 
 ## 相关阅读
 

@@ -52,7 +52,7 @@ in [Logs](logs.md).
 
 | Key | Default | Allowed | What it does |
 |---|---|---|---|
-| `MinimumLevel` | `Information` | `Information`, `Trace`, `Debug`, `Warning`, `Error`, `Critical`, `None` | The minimum CUO level written to BepInEx and `latest.log`. `Information` keeps normal play quiet; `Debug` adds the high-frequency per-frame and per-event traces (clone inventory, character relay, block and sound events). |
+| `MinimumLevel` | `Information` | `Information`, `Trace`, `Debug`, `Warning`, `Error`, `Critical`, `None` | The minimum CUO level written to BepInEx and `latest.log`. Default `Information` should help scope a problem with concise context and outcomes; `Debug` and `Trace` add per-event test detail. Expected hot-path repetition is summarized, but meaningful warnings and errors are not demoted or silenced just to reduce volume. |
 
 ## `[Respawn]`
 
@@ -104,6 +104,9 @@ stays on the host: those are exactly the rows a member's client reads.
 | `NativeBindingParity` | `warn` | `allow`, `warn`, `require` | Host-only: how a member's declared [native binding](glossary.md) is judged when it differs from the host's own for a mod both sides list. `allow` = no check; `warn` = admit and record the mismatch in the host's log; `require` = refuse the member. |
 | `RadiationLineStopsAboveTheFloor` | `true` | `true`, `false` | Host-only: the radiation line stops a margin above the layer floor instead of descending past it, so the bottom of a layer stays livable and a group can share supplies and rest. `false` = the game's own uncapped descent. |
 | `LayerCompleteLivingShare` | `1.0` | `0.0`–`1.0` | Host-only: the share of LIVING players that must have finished the current layer before the host's end-of-layer panel shows its two choices. `1.0` = every living player. The host's own body's state does not matter: a host below the threshold sees no panel even after finishing, and the panel appears even when the host's body is dead. |
+| `ManualWorldSpeedPermission` | `disabled` | `disabled`, `host_only`, `anyone` | Host-only: who may manually change the shared world speed using the lower-right speed control or `/gamerule manual_world_speed_permission`. `disabled` refuses every manual change, `host_only` allows only the host, and `anyone` allows all members. Automatic sleep acceleration and restoration are unaffected. |
+| `EnergyRecoveryRate` | `1.0` | `0.1`–`10.0` | Host-only: multiplier for the game's energy recovery while asleep or unconscious. The host's value takes effect live for all members. It does not change awake energy drain, physical stamina, sleep quality or world speed. Also controlled by `/gamerule energy_recovery_rate`. |
+| `AllowVoluntaryWake` | `false` | `true`, `false` | Host-only: allow a player to end their own ordinary nap early from the Players page. The sleep roster lists living in-world members as sleeping or not sleeping. Turning this off keeps the wake action visible, and clicking it shows the game's floating refusal message. Forced sleep, including medication effects, cannot be ended through this action. Also controlled by `/gamerule allow_voluntary_wake`. |
 
 ## `[Save]`
 
@@ -166,7 +169,6 @@ change (and for the payload cap, a protocol-adjacent decision).
 | `ModStatePolicy` / `ModDataPolicy` | key ≤128 characters, ≤1024 entries, value ≤64 KiB | `src/CasualtiesUnknownOnline.Runtime/Session/Mods/` |
 | `ContentId` path length | ≤95 characters | `src/CasualtiesUnknownOnline.Abstractions/ContentId.cs` |
 | `WorldLease.StaleAfter` | 30 minutes | `src/CasualtiesUnknownOnline.Runtime/Persistence/WorldLease.cs` |
-| `ResourceLocationCatalog.MaxSuggestions` | 20 | `src/CasualtiesUnknownOnline.Runtime/Session/Content/ResourceLocationCatalog.cs` |
 
 ## Related reading
 

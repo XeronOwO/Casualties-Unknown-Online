@@ -120,6 +120,9 @@ id|CeilingTurretShot=169
 id|ProstheticRemovalInstruction=170
 id|ProstheticRemovalResult=171
 id|PrivateChat=172
+id|TravelInstruction=173
+id|StoryProgress=174
+id|StoryDecision=175
 msg|BannedMsg
 msg|BlockDamageEntryMsg
 msg|BlockDamageSnapshotMsg
@@ -251,6 +254,8 @@ msg|SceneStateMsg
 msg|ShrapnelPieceMsg
 msg|SpectatorNoticeMsg
 msg|SpeechMsg
+msg|StoryDecisionMsg
+msg|StoryProgressMsg
 msg|TraderActionMsg
 msg|TraderItemMsg
 msg|TraderRecruitRequestMsg
@@ -260,6 +265,7 @@ msg|TraderSwingMsg
 msg|TrapDropEntryMsg
 msg|TrapLayoutEntryMsg
 msg|TrapLayoutSnapshotMsg
+msg|TravelInstructionMsg
 msg|TutorialClawStateMsg
 msg|WorldBloodSpawnMsg
 msg|WorldGenerationMsg
@@ -679,6 +685,9 @@ member|HostRulesMsg|13|bool|single
 member|HostRulesMsg|14|float|single
 member|HostRulesMsg|15|bool|single
 member|HostRulesMsg|16|bool|single
+member|HostRulesMsg|17|int32|single
+member|HostRulesMsg|18|float|single
+member|HostRulesMsg|19|bool|single
 member|ItemIdWatermarkMsg|1|uint64|single
 member|ItemImpactMsg|1|NetVector2Msg|single
 member|ItemImpactMsg|2|ItemImpactKind|single
@@ -705,6 +714,7 @@ member|LayerAdvanceRequestMsg|5|uint64|single
 member|LayerDescentMsg|1|bool|single
 member|LayerDescentMsg|2|WorldGenerationMsg|single
 member|LayerDescentMsg|3|uint64|single
+member|LayerDescentMsg|4|int32|single
 member|LimbStateEventMsg|1|uint64|single
 member|LimbStateEventMsg|2|CharacterLimbMsg|repeated
 member|LimbStateEventMsg|3|CharacterHealthMsg|single
@@ -1022,6 +1032,22 @@ member|SpectatorNoticeMsg|3|bool|single
 member|SpeechMsg|1|uint64|single
 member|SpeechMsg|2|NetVector2Msg|single
 member|SpeechMsg|3|string|single
+member|StoryDecisionMsg|1|WorldGenerationMsg|single
+member|StoryDecisionMsg|2|bool|single
+member|StoryDecisionMsg|3|bool|single
+member|StoryDecisionMsg|4|bool|single
+member|StoryDecisionMsg|5|bool|single
+member|StoryDecisionMsg|6|bool|single
+member|StoryDecisionMsg|7|bool|single
+member|StoryDecisionMsg|8|bool|single
+member|StoryDecisionMsg|9|uint64|repeated
+member|StoryProgressMsg|1|WorldGenerationMsg|single
+member|StoryProgressMsg|2|bool|single
+member|StoryProgressMsg|3|bool|single
+member|StoryProgressMsg|4|bool|single
+member|StoryProgressMsg|5|bool|single
+member|StoryProgressMsg|6|int32|single
+member|StoryProgressMsg|7|bool|single
 member|TraderActionMsg|1|TraderActionKind|single
 member|TraderActionMsg|2|NetVector2Msg|single
 member|TraderActionMsg|3|string|single
@@ -1081,6 +1107,10 @@ member|TrapLayoutEntryMsg|4|string|single
 member|TrapLayoutEntryMsg|5|RuntimeEntityKeyMsg|single
 member|TrapLayoutSnapshotMsg|1|TrapLayoutEntryMsg|repeated
 member|TrapLayoutSnapshotMsg|2|WorldGenerationMsg|single
+member|TravelInstructionMsg|1|WorldGenerationMsg|single
+member|TravelInstructionMsg|2|TravelAction|single
+member|TravelInstructionMsg|3|NetVector2Msg|single
+member|TravelInstructionMsg|4|bool|single
 member|TutorialClawStateMsg|1|uint32|single
 member|TutorialClawStateMsg|2|float|single
 member|TutorialClawStateMsg|3|float|single
@@ -1096,6 +1126,7 @@ member|WorldGenerationMsg|2|int32|single
 member|WorldJoinMsg|1|bool|single
 member|WorldJoinMsg|2|uint64|single
 member|WorldJoinMsg|3|bool|single
+member|WorldJoinMsg|4|bool|single
 member|WorldSummonRequestMsg|1|string|single
 member|WorldSummonRequestMsg|2|string|single
 member|WorldSummonRequestMsg|3|float|single
@@ -1109,6 +1140,7 @@ member|WorldSummonResultMsg|4|string|single
 member|WorldSummonResultMsg|5|ConsoleAnswerPartMsg|repeated
 member|WorldTimeMsg|1|WorldTimeSpeed|single
 member|WorldTimeRequestMsg|1|WorldTimeSpeed|single
+member|WorldTimeRequestMsg|2|WorldTimeRequestKind|single
 enum|AdaptiveStreamId|PlayerStateBroadcast=0
 enum|AdaptiveStreamId|PlayerStateReport=1
 enum|AdaptiveStreamId|EnemyStateBroadcast=2
@@ -1274,6 +1306,12 @@ enum|TraderActionKind|Threaten=5
 enum|TraderActionKind|Hug=6
 enum|TraderActionKind|MoveTo=7
 enum|TraderActionKind|PurchaseDeclined=8
+enum|TravelAction|None=0
+enum|TravelAction|Teleport=1
+enum|TravelAction|NoClip=2
+enum|TravelAction|Unchipped=3
+enum|WorldTimeRequestKind|Manual=0
+enum|WorldTimeRequestKind|ScriptedReset=1
 enum|WorldTimeSpeed|Normal=0
 enum|WorldTimeSpeed|Fast=1
 enum|WorldTimeSpeed|SuperFast=2

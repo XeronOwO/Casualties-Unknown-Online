@@ -70,3 +70,20 @@ Development builds of 0.1.0, identified below by source revision and installed P
 The editable Admin row was not covered by the earlier read-only menu check. A real IP-direct host/member session exposed a second alignment defect after changing a setting: the ordinary setting row inserted an empty flexible label before its reset button, so the control root stayed narrow and centered. `WithSettingAction` now records the action on the row, removes that spacer, and lets the first control take the remaining row width in both window and panel surfaces. Paired numeric settings keep their reserved action slot.
 
 On the 0.1.0 development build `0.1.0+038bed496532390093869cd5f6995ad4c5121bc9-dirty` (54 deployed files verified), a 1280 x 770, 120 DPI background window was reviewed in an IP-direct pair. The native dropdown opened on the first pointer click and closed on a second click to the same field. Selecting `Anyone` placed the dropdown against the row's trailing edge beside `Reset`, and the member read the same value. Clicking `Reset` restored `Disabled` on both clients and the dropdown stayed at the trailing edge. The UI actions used Acceptance's in-process VirtualInput; screen captures used the window-capture tool without foreground activation. The focused host-rule tests passed 16/16, and the live world-speed-permission and player-recovery-and-wake cases both passed. This follow-up entered an in-world shared session only to expose the host-authorized editable controls; it does not expand the original gameplay scope.
+
+## Wheel and current-build follow-up, 2026-12-21 UTC
+
+On artifact `0.1.0+206a7b204710ba8c5f08c158c6d0f7e845338d03-dirty`, both isolated game installs matched all 58 deployed files. Acceptance VirtualInput stages a one-frame `UnityEngine.Input.mouseScrollDelta` answer; the native TMP dropdown and ScrollRect consume it without activating or foregrounding a game window. At 1280 x 770 and 120 DPI, the log list showed Trace, Debug, Information and Warning; one wheel step advanced it to Debug through Error, and another showed Information, Warning, Error and the complete Critical row. Critical could be selected and was then restored to Information. Captures:
+
+- `../../.acceptance/cuo-scrollwheel-20261221-01/frames/log-dropdown-current-open.png`
+- `../../.acceptance/cuo-scrollwheel-20261221-01/frames/log-dropdown-wheel-current-1.png`
+- `../../.acceptance/cuo-scrollwheel-20261221-01/frames/log-dropdown-wheel-current-bottom.png`
+- `../../.acceptance/cuo-scrollwheel-20261221-01/frames/log-level-critical-current.png`
+- `../../.acceptance/cuo-scrollwheel-20261221-01/frames/log-level-information-restored.png`
+
+The same native wheel moved the full Admin settings viewport to its last row. The manual world-speed dropdown opened with `disabled` as its default, accepted `Host only`, and was returned to `disabled`; its changed-setting counter returned to zero. Captures:
+
+- `../../.acceptance/cuo-scrollwheel-20261221-01/frames/world-speed-host-only-selected.png`
+- `../../.acceptance/cuo-scrollwheel-20261221-01/frames/world-speed-disabled-restored.png`
+
+The shared in-world Acceptance batch passed `world-speed-permission`, `player-recovery-and-wake`, and `riding-hud-stop` (3/3, 109.6 s). Focused dropdown pin tests passed 8/8. Sandbox logs also contained unrelated Steam/sample-content startup warnings and a guest item-custody mismatch; these remain tracked separately from the UI result.

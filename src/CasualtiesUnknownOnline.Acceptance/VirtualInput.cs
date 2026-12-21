@@ -22,7 +22,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Acceptance;
 ///
 /// <para>
 /// WHAT IS PATCHABLE AND WHY (measured on this build's <c>UnityEngine.InputLegacyModule</c>):
-/// <c>mousePosition</c> is a MANAGED getter (<c>Input.get_mousePosition_Injected(out Vector3)</c>) — a body the ordinary managed patcher
+/// <c>mousePosition</c> and <c>mouseScrollDelta</c> are MANAGED getters — bodies the ordinary managed patcher
 /// detours. <c>GetMouseButton</c>, <c>GetMouseButtonDown</c> and <c>GetMouseButtonUp</c> are <c>extern</c> +
 /// <c>[MethodImpl(InternalCall)]</c>: no IL body, which the managed patcher cannot detour. HarmonyX ships a NATIVE detour backend for
 /// exactly that shape, so "no IL" is not a verdict — it is a reason to try the native path and RECORD what the backend answers. The
@@ -89,6 +89,8 @@ internal static class VirtualInput
 
 	private static Harmony? _harmony;
 	private static Vector3? _pointer;
+	private static float? _scrollWheel;
+	private static int _scrollWheelFrame = -1;
 
 	/// <summary>True while a staged pointer is in force.</summary>
 	internal static bool Enabled => _pointer.HasValue;
@@ -131,6 +133,8 @@ internal static class VirtualInput
 	internal static void Uninstall()
 	{
 		_pointer = null;
+		_scrollWheel = null;
+		_scrollWheelFrame = -1;
 		Buttons.Clear();
 		Keys.Clear();
 		InputQueryPatches.ResetInstallCensus();
@@ -148,6 +152,26 @@ internal static class VirtualInput
 
 	/// <summary>Drops the staged pointer, so the real one answers without uninstalling the patch.</summary>
 	internal static void Clear() => _pointer = null;
+
+	/// <summary>Stages one vertical wheel movement for the game's next input frame.</summary>
+	internal static void ScrollWheel(float delta)
+	{
+		_scrollWheel = delta;
+		_scrollWheelFrame = UnityTime.frameCount + 1;
+	}
+
+	/// <summary>Answers the game's scroll-delta query only in the frame for which a batch staged it.</summary>
+	internal static bool TryGetScrollWheel(out Vector2 delta)
+	{
+		if (_scrollWheel is { } staged && _scrollWheelFrame == UnityTime.frameCount)
+		{
+			delta = new Vector2(0f, staged);
+			return true;
+		}
+
+		delta = default;
+		return false;
+	}
 
 	/// <summary>
 	/// Presses a button: HELD from now on, DOWN for this frame only. A second press of an already-held button keeps its original press frame, so a

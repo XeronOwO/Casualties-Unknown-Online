@@ -1,0 +1,7 @@
+// recipe: virtual-wheel
+// args: x=n y=n delta=n
+// serves: online-ui native dropdown scroll acceptance
+// returns: ok, answer, staged pointer, delta
+//
+// Stages the same pointer (game coordinates, origin bottom-left) and one-frame Unity mouseScrollDelta that the native EventSystem and ScrollRect read.
+((System.Func<string>)(() => { var x = (float)(double){{n:x}}; var y = (float)(double){{n:y}}; var delta = (float)(double){{n:delta}}; var assemblies = System.AppDomain.CurrentDomain.GetAssemblies(); System.Type vi = null; for (var i = 0; i < assemblies.Length && vi == null; i++) { System.Type[] types; try { types = assemblies[i].GetTypes(); } catch { continue; } for (var t = 0; t < types.Length; t++) { if (types[t].Name == "VirtualInput") { vi = types[t]; break; } } } if (vi == null) { return "{\"ok\":false,\"error\":\"no-VirtualInput\"}"; } const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic; vi.GetMethod("Install", flags).Invoke(null, new object[] { false }); vi.GetMethod("MoveTo", flags).Invoke(null, new object[] { x, y }); vi.GetMethod("ScrollWheel", flags).Invoke(null, new object[] { delta }); return "{\"ok\":true,\"answer\":\"wheel staged\",\"x\":" + x.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + ",\"y\":" + y.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + ",\"delta\":" + delta.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + "}"; }))()

@@ -73,6 +73,22 @@ public sealed class OnlineUiDropdownErgonomicsPinTests
 	}
 
 	[Fact]
+	public void AcceptanceWheelUsesTheNativeUnityScrollQuery()
+	{
+		var root = FindRepositoryRoot();
+		var input = File.ReadAllText(Path.Combine(root, "src", "CasualtiesUnknownOnline.Acceptance", "VirtualInput.cs"));
+		var patches = File.ReadAllText(Path.Combine(root, "src", "CasualtiesUnknownOnline.Acceptance", "InputQueryPatches.cs"));
+		var recipe = File.ReadAllText(Path.Combine(root, "tools", "acceptance", "recipes", "virtual-wheel.cs"));
+
+		Assert.Contains("internal static void ScrollWheel(float delta)", input, StringComparison.Ordinal);
+		Assert.Contains("nameof(Input.mouseScrollDelta)", patches, StringComparison.Ordinal);
+		Assert.Contains("nameof(PostfixScrollWheel)", patches, StringComparison.Ordinal);
+		Assert.Contains("VirtualInput.TryGetScrollWheel(out var staged)", patches, StringComparison.Ordinal);
+		Assert.Contains("// recipe: virtual-wheel", recipe, StringComparison.Ordinal);
+		Assert.Contains("ScrollWheel", recipe, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void SelectedValueAndOptionsShareTheSameFontSize()
 	{
 		var source = ReadAdapter("OnlineUiRowGeometry.cs");

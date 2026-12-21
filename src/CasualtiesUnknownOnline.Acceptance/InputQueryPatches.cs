@@ -10,8 +10,8 @@ namespace CasualtiesUnknownOnline.GameAdapter.Acceptance;
 
 /// <summary>
 /// The acceptance channel's Harmony entry points on the game's own input QUERIES: the postfix on
-/// <c>UnityEngine.Input.mousePosition</c>, the prefixes on the three mouse-button methods, and the replacement of the game's
-/// <c>Input.GetKey*</c> call sites.
+/// <c>UnityEngine.Input.mousePosition</c> and <c>mouseScrollDelta</c>, the prefixes on the three mouse-button methods, and the replacement
+/// of the game's <c>Input.GetKey*</c> call sites.
 ///
 /// <para>
 /// It is the ANSWERING half of <see cref="VirtualInput"/>: that type owns the staged state a batch writes and the lifecycle that
@@ -87,6 +87,26 @@ internal static class InputQueryPatches
 			catch (Exception exception)
 			{
 				report.Add("mousePosition: FAILED " + DescribeFailure(exception));
+				failures++;
+			}
+		}
+
+		var scrollGetter = AccessTools.PropertyGetter(typeof(Input), nameof(Input.mouseScrollDelta));
+		if (scrollGetter == null)
+		{
+			report.Add("mouseScrollDelta: no getter on this build");
+			failures++;
+		}
+		else
+		{
+			try
+			{
+				harmony.Patch(scrollGetter, postfix: new HarmonyMethod(typeof(InputQueryPatches), nameof(PostfixScrollWheel)));
+				report.Add("mouseScrollDelta: patched (" + Describe(scrollGetter) + ")");
+			}
+			catch (Exception exception)
+			{
+				report.Add("mouseScrollDelta: FAILED " + DescribeFailure(exception));
 				failures++;
 			}
 		}
@@ -291,6 +311,14 @@ internal static class InputQueryPatches
 	private static void PostfixPointer(ref Vector3 __result)
 	{
 		if (VirtualInput.TryGetStaged(out var staged))
+		{
+			__result = staged;
+		}
+	}
+
+	private static void PostfixScrollWheel(ref Vector2 __result)
+	{
+		if (VirtualInput.TryGetScrollWheel(out var staged))
 		{
 			__result = staged;
 		}

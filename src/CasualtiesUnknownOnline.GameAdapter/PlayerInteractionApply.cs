@@ -22,6 +22,7 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 {
 	private PlayerCarryStateMsg? _pendingCarryState;
 	private readonly CarrySimulationTrace _carryTrace = new();
+	private readonly CarrySafetyReleaseRequestor _carrySafety = new(domains);
 	private readonly PlayerInventoryPlacement _placement = new(domains);
 	private readonly IRemotePlacementResolver? _placementResolver = placementResolver;
 
@@ -221,6 +222,8 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 			ApplyCarryStateToBody(localBody, pending);
 			_pendingCarryState = null;
 		}
+
+		_carrySafety.TryRequest(localBody);
 
 		var driver = localBody.GetComponent<CarriedBodyDriver>();
 		if (driver == null || driver.CarrierSteamId == 0)
@@ -553,18 +556,11 @@ internal sealed class PlayerInteractionApply(GameAdapterDomains domains, IRemote
 
 		// A release for the relation this side was carrying (or a stale state
 		// for a different carrier) clears the driver if this local body was the
-		// carried half of that same relation.
+		// carried half of that same relation. Keep the last followed position:
+		// the rider is already offset behind the carrier, while snapping it to
+		// the carrier root makes it overlap and can drop it into normal physics.
 		if (driver != null && driver.CarrierSteamId == msg.CarrierSteamId && msg.CarriedSteamId == 0)
 		{
-			var carrier = domains.Entities.GetRemotePlayer(msg.CarrierSteamId);
-			var releasePosition = carrier is not null
-				? new Vector3(carrier.Position.X, carrier.Position.Y, 0f)
-				: (Vector3?)null;
-			if (releasePosition is { } pos)
-			{
-				body.transform.position = pos;
-			}
-
 			// Empty the carrier id BEFORE the deferred Destroy: Unity keeps the
 			// component until the end of the frame, and the render-proxy patches
 			// decide by active-carrier state. Without this, one more proxy frame

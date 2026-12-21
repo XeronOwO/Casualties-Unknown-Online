@@ -20,4 +20,110 @@ Use an isolated pair and the same build for compatible rows. These are expected 
 
 ## Verification
 
-Pending investigation and paired verification.
+**1a partial** On 2026-12-20, a sandbox host/guest pair ran build
+`0.1.0+5cb30649005a7fcc44ec8c8cd80fe04c4e35cf51-dirty`; both clients logged
+all 360 Game Adapter patch targets verified. Using the game-input acceptance
+probe, host-only right movement changed the host's local `moveDirX` to `1`
+and moved its body from x `5.836` to `6.085`. The guest saw the host clone at
+the matching x with physics disabled; its own body stayed at x `-22.947`.
+Guest-only crouch changed its local `crouching` to `true` and `moveDirY` to
+`-1`; the host saw only the guest clone crouch, with physics disabled, while
+the host's local body remained uncrouched. Full-window captures are
+`../../.acceptance/direct-20261220-q/host-body-ownership-verified.png` and
+`../../.acceptance/direct-20261220-q/guest-body-ownership-verified.png`.
+This verifies only the sampled movement/crouch ownership path, not jump,
+animation quality, or the other body reports. The remaining checks above are
+still pending; this development probe is not a release acceptance run.
+
+**Report 10, controlled injury/heal probe (2026-12-21):** The boxed IP-direct
+pair ran `0.1.0+6dad0ff25ea3477bfead6bcc8c68008aca748d00-dirty`. On the guest,
+the game's native `Limb.ImpactDamage` produced a right-forearm wound (skin 67,
+bleed about 9); as the wound accumulated, the local body reported fur blood
+above the drip threshold and a full-window capture showed the red injury
+vignette and injury indicators. The host's clone also showed nonzero bleed and
+blood overlay. An earlier pre-heal sample on the guest had one active blood
+particle at 5/s; later reads varied with the live bleed state, so the detailed
+particle-visual check remains open. With the host's `allow_member_cheat_verbs`
+rule enabled and announced to the guest, guest `/heal @s` was accepted. Two seconds later,
+the guest's local body and the host's rendered clone both reported zero bleed,
+fur blood, blood overlay, particles and emitter rate; all 15 air and 15 water
+emitters remained present. The host's saved guest limb record showed skin 100
+and bleed 0. The after-capture no longer showed the red injury vignette or
+injury indicators. Captures: `../../.acceptance/direct-20261220-journey3/guest-before-heal-final.png`
+and `../../.acceptance/direct-20261220-journey3/guest-after-heal-final.png`.
+The first immediate member attempt occurred before the new host rule reached
+the guest and was refused; after the announcement, the same command succeeded.
+This is a development probe, not clean-build acceptance. It used a controlled
+native wound rather than waiting for bleeding death; the death/revival branch
+and visible limb-level decal/particle close-up remain pending. After the first
+reset, another native wound again produced skin loss and nonzero bleeding, so
+healing did not leave the wound path disabled.
+
+**1c partial, native liquid response (2026-12-21):** The same boxed pair ran
+`body-fluid-forces` on both local bodies. With the same injected one-step
+velocity, native water (`liquid=1`) returned `(4.575, 0.600)` and glowing
+algae (`liquid=2`) returned `(4, 2)` on both clients. A separate host-local
+water-source probe recorded the native `playerLiquidRagdollBar`/HUD meter
+rising from about `0.45` at `0.98 s` to `1.00` at `3.95 s`; the body became
+non-standing under the saturated push and the host's own `/heal` revived it.
+The probe therefore confirms the push meter and its native response in this
+setup, but it did not leave the character in a stable swimming state. A dry
+rightward walk moved about `5.17` units in one second; the attempted water
+comparison happened after the character had fallen and is invalid. This does
+not establish whether multiplayer swimming resistance differs from solo.
+
+**Glowing-algae X probe (2026-12-21, partial):** In the same isolated host,
+the local body cell read `liquid=2` (glowing algae) before the native `X`
+ragdoll bind was pressed. The body stopped standing and briefly shifted from
+about `(26.92, 371.88)` to `(25.45, 371.69)`, then rose to about `y=378.98`
+over the following seconds as the source cell cleared. This did not reproduce
+a sustained fall through algae, but the local fill was transient and the
+full-window capture is too dark to judge the body pose. Repeat in a visible,
+stable native algae pool before closing this row.
+
+**Report 11, noclip rider release (2026-12-21):** In the isolated pair, the
+guest noclip rider initially followed the host at the expected back offset,
+then snapped to the host's root on release. The cause was an explicit root
+position write in the release branch. Removed that write and added
+`CarriedBodyReleaseTests.RiderReleaseKeepsItsLastBackOffsetInsteadOfSnappingToCarrierRoot`.
+The focused release suite passes 7/7.
+
+The first post-change launch is not evidence: the acceptance launcher copied
+the older active desktop plugin over a separately deployed sandbox DLL. The
+current Debug/Pinyin/Acceptance build was then deployed to the active CUO tree,
+verified against 58 files, copied into both official sandbox roots by the
+launcher, and independently verified in both. On that loaded build, the host
+was the local no-clip rider and the guest the carrier (the guest's `/noclip`
+was refused while the host's member-cheat switch was closed). After the guest
+moved right about 4.1 units, the rider was at `(4.435, 481.516)` and the
+carrier at `(4.085, 480.616)`. Releasing the rider kept that `(+0.35, +0.90)`
+offset, left its rigidbodies unsimulated as required by no-clip, and neither
+body died. With no-clip then disabled, `body-ownership` read the released
+rider's local rigidbody as simulated; the two bodies remained separated by
+`0.35` horizontally and both stayed alive. Full-window captures are
+`../../.acceptance/direct-20261221-carryfix-current/host-after-release.png`,
+`../../.acceptance/direct-20261221-carryfix-current/guest-after-release.png`,
+`../../.acceptance/direct-20261221-carryfix-current/host-release-normal-physics.png`,
+and `../../.acceptance/direct-20261221-carryfix-current/guest-release-normal-physics.png`.
+This is a live development probe, not a clean acceptance run. It verifies the
+released position and physics hand-back for the sampled standing rider; it
+does not reproduce the reported death, test a ragdolled rider, or cover every
+carrier-ragdoll/disconnect boundary.
+
+**Report 11b follow-up (2026-12-21):** Added a host-authoritative automatic
+release request when the carrier is dead or unconscious. The local carrier
+path uses its own body state; the rider path uses the carrier's replicated
+health snapshot and deliberately waits when that snapshot is missing. A
+one-shot guard prevents per-frame request spam, while the ordinary carry-stop
+mutation remains the single relation-clearing path.
+
+The isolated IP-direct pair exercised both directions through the real carry
+request path. First the host carried the guest, then the host was forced to
+`consciousness=0, brainHealth=1`: within the next probe the host's
+`localCarries` and the guest's `localCarriedBy` were both `0`; the guest's
+ragdoll/normal physics took over. The reverse direction (guest carrying host)
+was then forced through the same state and both relations again cleared, with
+the host returning to normal standing physics. Focused release tests pass
+13/13. Natural animation and carrier death (brainHealth=0) remain separate
+follow-up evidence; the current live proof covers the unconscious/ragdoll
+boundary in both directions.

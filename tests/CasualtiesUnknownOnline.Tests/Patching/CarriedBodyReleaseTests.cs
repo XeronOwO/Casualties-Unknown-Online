@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Reflection;
 using Xunit;
 
@@ -23,6 +24,10 @@ public class CarriedBodyReleaseTests
 		"CasualtiesUnknownOnline.GameAdapter.Character.CarriedBodyPlacement",
 		throwOnError: true)!;
 
+	private static readonly Type ReleasePolicy = GameAssemblyHost.Adapter.GetType(
+		"CasualtiesUnknownOnline.GameAdapter.Character.CarriedBodyReleasePolicy",
+		throwOnError: true)!;
+
 	private static bool IsActivelyCarried(bool driverPresent, ulong carrierSteamId)
 	{
 		var method = Driver.GetMethod("IsActivelyCarried", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
@@ -44,6 +49,26 @@ public class CarriedBodyReleaseTests
 	[Fact]
 	public void MissingDriver_IsNotCarried() =>
 		Assert.False(IsActivelyCarried(false, 1001UL));
+
+	[Theory]
+	[InlineData(true, true, false)]
+	[InlineData(false, true, true)]
+	[InlineData(false, false, true)]
+	[InlineData(true, false, true)]
+	public void KnownDeadOrUnconsciousCarrier_ReleasesTheRelation(bool alive, bool conscious, bool expected)
+	{
+		var method = ReleasePolicy.GetMethod("ShouldRelease", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
+			?? throw new InvalidOperationException("CarriedBodyReleasePolicy.ShouldRelease not found.");
+		Assert.Equal(expected, method.Invoke(null, [alive, conscious]));
+	}
+
+	[Fact]
+	public void UnknownCarrierSnapshot_DoesNotReleaseTheRelation()
+	{
+		var method = ReleasePolicy.GetMethod("ShouldRelease", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
+			?? throw new InvalidOperationException("CarriedBodyReleasePolicy.ShouldRelease not found.");
+		Assert.False((bool)method.Invoke(null, [null, null])!);
+	}
 
 	[Fact]
 	public void ReleaseRestoreEntryPoint_ExistsOnCarriedBodyPlacement()
@@ -78,5 +103,45 @@ public class CarriedBodyReleaseTests
 			?? throw new InvalidOperationException("CarriedBodyPlacement.ApplyRidePose not found.");
 		Assert.Equal("Body", method.GetParameters()[0].ParameterType.Name);
 		Assert.True(method.GetParameters().Length >= 6, "the shared ride-pose rule must accept body, anchor, facing, crouch, velocity and look target.");
+	}
+
+	[Fact]
+	public void RiderReleaseKeepsItsLastBackOffsetInsteadOfSnappingToCarrierRoot()
+	{
+		var root = FindRepositoryRoot();
+		var path = Path.Combine(root, "src", "CasualtiesUnknownOnline.GameAdapter", "PlayerInteractionApply.cs");
+		var source = File.ReadAllText(path);
+
+		// The local rider already follows the carrier with a back offset. A
+		// release must hand physics back at that position, not overwrite it with
+		// the carrier's root and overlap both bodies before noclip is disabled.
+		Assert.DoesNotContain("var releasePosition = carrier is not null", source);
+		Assert.DoesNotContain("body.transform.position = pos;", source);
+	}
+
+	[Fact]
+	public void CarryFollowRequestsOneHostAuthoritativeReleaseForAnUnsafeCarrier()
+	{
+		var root = FindRepositoryRoot();
+		var path = Path.Combine(root, "src", "CasualtiesUnknownOnline.GameAdapter", "PlayerInteractionApply.cs");
+		var source = File.ReadAllText(path);
+
+		Assert.Contains("_carrySafety.TryRequest(localBody);", source);
+		var safetyPath = Path.Combine(root, "src", "CasualtiesUnknownOnline.GameAdapter", "CarrySafetyReleaseRequestor.cs");
+		var safety = File.ReadAllText(safetyPath);
+		Assert.Contains("domains.PlayerInteraction.SendCarryStopRequest(carriedSteamId);", safety);
+		Assert.Contains("_requestedFor == carriedSteamId", safety);
+		Assert.Contains("domains.CharacterDataSync.CloneData.TryGetValue(carrier, out var carrierData)", safety);
+	}
+
+	private static string FindRepositoryRoot()
+	{
+		var directory = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+		while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "CasualtiesUnknownOnline.slnx")))
+		{
+			directory = directory.Parent;
+		}
+
+		return directory?.FullName ?? throw new InvalidOperationException("could not locate repository root (CasualtiesUnknownOnline.slnx)");
 	}
 }

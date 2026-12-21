@@ -242,11 +242,10 @@ internal sealed class OnlineUiControlView
 
 	/// <summary>
 	/// Applies one frame's element, writing only what differs from the last application.
-	/// <paramref name="aloneOnItsLine"/> is the model's own shape: an element that is the only one on its line
-	/// takes that line (a dropdown or a field IS one of the game's rows — a label with a control beside it),
-	/// while one that shares its line with another element keeps its own size.
+	/// <paramref name="fillsItsLine"/> says the element takes the width its line has left: it may be alone on
+	/// that line, own a paired row, or be the control beside a reset action.
 	/// </summary>
-	internal void Apply(OnlineUiElementModel element, bool aloneOnItsLine = false)
+	internal void Apply(OnlineUiElementModel element, bool fillsItsLine = false)
 	{
 		var kindChanged = _kind != element.Kind;
 		_kind = element.Kind;
@@ -262,7 +261,7 @@ internal sealed class OnlineUiControlView
 			_applying = false;
 		}
 
-		ApplyLayout(element, aloneOnItsLine);
+		ApplyLayout(element, fillsItsLine);
 	}
 
 	internal void SetParent(Transform parent)
@@ -353,7 +352,7 @@ internal sealed class OnlineUiControlView
 	/// keeps the two things a control's own group must know: a label is flexible (it takes what its line has
 	/// left) and every control of a page is the compact height.
 	/// </summary>
-	private void ApplyLayout(OnlineUiElementModel element, bool aloneOnItsLine)
+	private void ApplyLayout(OnlineUiElementModel element, bool fillsItsLine)
 	{
 		// A label always takes what its line has left; so does the element that is the only one on its line, and
 		// the control of a PAIRED row — its line is its own whether or not the model put anything beside it, and
@@ -361,7 +360,7 @@ internal sealed class OnlineUiControlView
 		// own size instead of splitting the surplus with the label beside it — which is what the controls' own
 		// floors are for.
 		var flexible = element.Kind == OnlineUiElementKind.Label
-			|| ((aloneOnItsLine || element.NewLine) && OnlineUiControlSizing.FillsTheRow(element)) ? 1f : 0f;
+			|| ((fillsItsLine || element.NewLine) && OnlineUiControlSizing.FillsTheRow(element)) ? 1f : 0f;
 		if (!_layout.flexibleWidth.Equals(flexible))
 		{
 			_layout.flexibleWidth = flexible;

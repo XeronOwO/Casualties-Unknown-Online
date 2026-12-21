@@ -499,7 +499,7 @@ internal sealed class OnlineUiWindowView
 		var breaks = new bool[elements.Count];
 		for (var index = 0; index < elements.Count; index++)
 		{
-			row.Elements[index].Apply(elements[index], aloneOnItsLine: false);
+			row.Elements[index].Apply(elements[index], fillsItsLine: false);
 			widths[index] = row.Elements[index].EffectiveWidth(elements[index]);
 			breaks[index] = elements[index].NewLine;
 		}
@@ -527,8 +527,8 @@ internal sealed class OnlineUiWindowView
 			// the first line and two on the second, and only the element that has its line to itself may take
 			// what that line has left. The model is applied a second time with the answer, because the flag is
 			// what decides whether a control stretches.
-			var alone = AloneOnItsLine(lines, index);
-			view.Apply(elements[index], alone);
+			var fillsItsLine = AloneOnItsLine(lines, index) || (model.HasSettingAction && index == 0);
+			view.Apply(elements[index], fillsItsLine);
 
 			// A row that carries its own label and control (a dropdown, a field, a slider, a toggle) is laid
 			// out by CUO inside: the game's own placement belongs to the game's own screen. The width it takes

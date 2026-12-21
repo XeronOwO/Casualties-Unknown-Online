@@ -22,6 +22,9 @@ public readonly record struct OnlineUiRowModel(IReadOnlyList<OnlineUiElementMode
 	/// <summary>Pack several named controls together using their own captions instead of the page's shared label column.</summary>
 	public bool Inline { get; init; }
 
+	/// <summary>Whether this ordinary setting row ends with a reset action, so its control can keep the trailing edge.</summary>
+	public bool HasSettingAction { get; init; }
+
 	/// <summary>One row holding <paramref name="elements"/>, in order.</summary>
 	public static OnlineUiRowModel Of(params OnlineUiElementModel[] elements) => new(elements);
 
@@ -46,7 +49,7 @@ public readonly record struct OnlineUiRowModel(IReadOnlyList<OnlineUiElementMode
 		}
 
 		return action is { } button
-			? this with { Elements = [.. Elements, OnlineUiElementModel.Label(""), button] }
+			? this with { Elements = [.. Elements, button], HasSettingAction = true }
 			: this;
 	}
 

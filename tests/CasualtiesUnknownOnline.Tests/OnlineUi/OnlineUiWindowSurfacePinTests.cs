@@ -111,6 +111,16 @@ public sealed class OnlineUiWindowSurfacePinTests
 			"a control must take the layout's height and the engine's measured width; the game's own authored sizeDelta belongs to the game's own screen");
 
 	[Fact]
+	public void AResetActionLetsItsSettingControlTakeTheRemainingWidth() =>
+		Assert.True(
+			ResetActionExpandsFirstControl(
+				Runtime("OnlineUiRowModel.cs"),
+				Adapter("OnlineUiWindowView.cs"),
+				Adapter("OnlineUiPanelView.cs"),
+				Adapter("OnlineUiControlView.cs")),
+			"an ordinary setting control must keep the trailing edge when its reset button appears, in both window and panel surfaces");
+
+	[Fact]
 	public void AnIntentForAControlTheWindowNoLongerOffersIsDropped() =>
 		Assert.True(
 			DropsIntentsForGoneControls(Plugin("OnlineUiOverlay.cs"), Plugin("OnlineUiHost.cs")),
@@ -143,7 +153,10 @@ public sealed class OnlineUiWindowSurfacePinTests
 		{ nameof(TheWindowStopsTheWorldBehindItFromBeingClicked), "adapter/OnlineUiWindowView.cs", "panel.raycastTarget = true;", "panel.raycastTarget = false;", "a frame that lets clicks fall through to the world" },
 		{ nameof(TheTitleBarDragsTheWindow), "adapter/OnlineUiWindowDragHandler.cs", "var position = _target.anchoredPosition + (eventData.delta / scale);", "var position = _target.anchoredPosition + Vector2.zero;", "a title bar that does not drag" },
 		{ nameof(ThePluginDispatchesEveryIntentKind), "plugin/OnlineUiHost.cs", "case OnlineUiIntentKind.ControlEdited:", "case OnlineUiIntentKind.ControlInvoked:", "an intent kind the plugin silently drops" },
-		{ nameof(AControlIsSizedByTheLayoutAndTheEngine), "adapter/OnlineUiControlView.cs", "(aloneOnItsLine || element.NewLine) && OnlineUiControlSizing.FillsTheRow(element)", "OnlineUiControlSizing.FillsTheRow(element)", "a control that takes the whole line even when it shares one" },
+		{ nameof(AControlIsSizedByTheLayoutAndTheEngine), "adapter/OnlineUiControlView.cs", "(fillsItsLine || element.NewLine) && OnlineUiControlSizing.FillsTheRow(element)", "OnlineUiControlSizing.FillsTheRow(element)", "a control that takes the whole line even when it shares one" },
+		{ nameof(AResetActionLetsItsSettingControlTakeTheRemainingWidth), "runtime/OnlineUiRowModel.cs", "Elements = [.. Elements, button], HasSettingAction = true", "Elements = [.. Elements, button]", "a reset row that no longer advertises its trailing action" },
+		{ nameof(AResetActionLetsItsSettingControlTakeTheRemainingWidth), "adapter/OnlineUiWindowView.cs", "(model.HasSettingAction && index == 0)", "false", "a window control that no longer expands when its reset action appears" },
+		{ nameof(AResetActionLetsItsSettingControlTakeTheRemainingWidth), "adapter/OnlineUiPanelView.cs", "(model.HasSettingAction && index == 0)", "false", "a panel control that no longer expands when its reset action appears" },
 		{ nameof(AControlIsSizedByTheLayoutAndTheEngine), "adapter/OnlineUiControlFactory.cs", "group.childForceExpandWidth = false;", "group.childForceExpandWidth = true;", "a content group that stretches its caption instead of measuring it" },
 		{ nameof(AControlIsSizedByTheLayoutAndTheEngine), "adapter/OnlineUiControlSizing.cs", "OnlineUiControlBox.EffectiveWidth(WithMinimum(element.Width), 0f)", "OnlineUiControlBox.EffectiveWidth(element.Width, 0f)", "a field with no floor under it, which a model that declares no width would size at zero" },
 		{ nameof(AnIntentForAControlTheWindowNoLongerOffersIsDropped), "plugin/OnlineUiOverlay.cs", "if (!_actions.TryGetValue(intent.ControlId, out var action))", "if (false)", "an intent applied without checking that its control still exists" },
@@ -198,6 +211,11 @@ public sealed class OnlineUiWindowSurfacePinTests
 			Is(broken, "internal sealed class OnlineUiControlView") ? broken : Adapter("OnlineUiControlView.cs"),
 			Is(broken, "internal static class OnlineUiControlSizing") ? broken : Adapter("OnlineUiControlSizing.cs"),
 			Is(broken, "internal static class OnlineUiControlFactory") ? broken : Adapter("OnlineUiControlFactory.cs")),
+		nameof(AResetActionLetsItsSettingControlTakeTheRemainingWidth) => broken => ResetActionExpandsFirstControl(
+			Is(broken, "record struct OnlineUiRowModel") ? broken : Runtime("OnlineUiRowModel.cs"),
+			Is(broken, "internal sealed class OnlineUiWindowView") ? broken : Adapter("OnlineUiWindowView.cs"),
+			Is(broken, "internal sealed class OnlineUiPanelView") ? broken : Adapter("OnlineUiPanelView.cs"),
+			Is(broken, "internal sealed class OnlineUiControlView") ? broken : Adapter("OnlineUiControlView.cs")),
 		nameof(ThePluginDispatchesEveryIntentKind) => DispatchesEveryIntentKind,
 		nameof(AnIntentForAControlTheWindowNoLongerOffersIsDropped) => broken => DropsIntentsForGoneControls(broken, Plugin("OnlineUiHost.cs")),
 		nameof(TheCloseControlIsTheShellsAndItsMeaningIsThePlugins) => broken => ClosesThroughTheSharedId(broken, Adapter("OnlineUiWindowView.cs")),
@@ -365,7 +383,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 		var factory = Flatten(factorySource);
 
 		return flat.Contains("_layout.preferredHeight = OnlineUiWindowLayout.ControlHeight;", StringComparison.Ordinal)
-			&& flat.Contains("(aloneOnItsLine || element.NewLine) && OnlineUiControlSizing.FillsTheRow(element)", StringComparison.Ordinal)
+			&& flat.Contains("(fillsItsLine || element.NewLine) && OnlineUiControlSizing.FillsTheRow(element)", StringComparison.Ordinal)
 			&& flat.Contains("OnlineUiControlSizing.EffectiveWidth(element, _caption, _typography.Size, _controlAuthoredWidth);", StringComparison.Ordinal)
 			&& sizing.Contains("OnlineUiControlBox.CaptionedWidth(element.Width, CaptionTextWidthOrZero(caption), 2f * typographySize)", StringComparison.Ordinal)
 			&& sizing.Contains("OnlineUiControlBox.EffectiveWidth(WithMinimum(element.Width), 0f)", StringComparison.Ordinal)
@@ -373,6 +391,21 @@ public sealed class OnlineUiWindowSurfacePinTests
 			&& factory.Contains("group.childForceExpandWidth = false;", StringComparison.Ordinal)
 			&& !flat.Contains("LayoutUtility.GetPreferredSize(_rect", StringComparison.Ordinal)
 			&& !flat.Contains("_rect.sizeDelta.y", StringComparison.Ordinal);
+	}
+
+	private static bool ResetActionExpandsFirstControl(string rowSource, string windowSource, string panelSource, string controlSource)
+	{
+		var row = Flatten(rowSource);
+		var window = Flatten(windowSource);
+		var panel = Flatten(panelSource);
+		var control = Flatten(controlSource);
+
+		return row.Contains("public bool HasSettingAction { get; init; }", StringComparison.Ordinal)
+			&& row.Contains("Elements = [.. Elements, button], HasSettingAction = true", StringComparison.Ordinal)
+			&& window.Contains("AloneOnItsLine(lines, index) || (model.HasSettingAction && index == 0)", StringComparison.Ordinal)
+			&& panel.Contains("AloneOnItsLine(lines, index) || (model.HasSettingAction && index == 0)", StringComparison.Ordinal)
+			&& control.Contains("internal void Apply(OnlineUiElementModel element, bool fillsItsLine = false)", StringComparison.Ordinal)
+			&& control.Contains("((fillsItsLine || element.NewLine) && OnlineUiControlSizing.FillsTheRow(element))", StringComparison.Ordinal);
 	}
 
 	private static bool DropsIntentsForGoneControls(string overlaySource, string hostSource)
@@ -405,6 +438,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 		{
 			"plugin" => Plugin(name),
 			"adapter" => Adapter(name),
+			"runtime" => Runtime(name),
 			_ => throw new InvalidOperationException($"unknown tree `{tree}` in `{file}`"),
 		};
 	}
@@ -412,6 +446,8 @@ public sealed class OnlineUiWindowSurfacePinTests
 	internal static string Plugin(string fileName) => ReadNormalised(Path.Combine(PluginDirectory, fileName));
 
 	private static string Adapter(string fileName) => ReadNormalised(Path.Combine(GameAdapterDirectory, "OnlineUi", fileName));
+
+	private static string Runtime(string fileName) => ReadNormalised(Path.Combine(RuntimeDirectory, "OnlineUi", fileName));
 
 	/// <summary>Comments cut and whitespace collapsed, so indentation and line endings cannot decide a
 	/// pin; the file is read with its line endings normalised for the same reason (<c>dotnet format</c>
@@ -465,6 +501,9 @@ public sealed class OnlineUiWindowSurfacePinTests
 
 	private static string PluginDirectory =>
 		Path.Combine(FindRepositoryRoot(), "src", "CasualtiesUnknownOnline.Plugin");
+
+	private static string RuntimeDirectory =>
+		Path.Combine(FindRepositoryRoot(), "src", "CasualtiesUnknownOnline.Runtime");
 
 	private static string FindRepositoryRoot()
 	{

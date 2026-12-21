@@ -397,7 +397,7 @@ internal sealed class OnlineUiPanelView
 		var breaks = new bool[elements.Count];
 		for (var index = 0; index < elements.Count; index++)
 		{
-			row.Elements[index].Apply(elements[index], aloneOnItsLine: false);
+			row.Elements[index].Apply(elements[index], fillsItsLine: false);
 			widths[index] = row.Elements[index].EffectiveWidth(elements[index]);
 			breaks[index] = elements[index].NewLine;
 		}
@@ -423,7 +423,8 @@ internal sealed class OnlineUiPanelView
 			// "Alone on its line" is the LINE's own fact: a paired control puts one element on its first line
 			// and two on its second, and only the element with its line to itself takes what that line has
 			// left.
-			view.Apply(elements[index], OnlineUiWindowView.AloneOnItsLine(lines, index));
+			var fillsItsLine = OnlineUiWindowView.AloneOnItsLine(lines, index) || (model.HasSettingAction && index == 0);
+			view.Apply(elements[index], fillsItsLine);
 			view.LayOutRow(elements[index], widths[index]);
 		}
 

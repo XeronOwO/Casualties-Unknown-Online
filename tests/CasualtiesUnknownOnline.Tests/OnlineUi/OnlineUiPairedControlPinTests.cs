@@ -86,7 +86,7 @@ public sealed class OnlineUiPairedControlPinTests
 		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiRowGeometry.cs", "if (ownsItsLine)", "if (false)", "a paired row's label treated as an inline name instead of being excluded from its control row" },
 		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiRowGeometry.cs", "LayOut(control, flexibleWidth: ownsItsLine ? 1f : 0f, width: width, height: height);", "LayOut(control, flexibleWidth: 0f, width: width, height: height);", "a control that keeps its own width on a line it owns, so the value beside it never reaches the page's edge" },
 		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiControlView.cs", "OwnsItsLine = element.NewLine && _controlRect != null;", "OwnsItsLine = false;", "a paired row that never holds the elements beside its control" },
-		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiControlView.cs", "|| ((aloneOnItsLine || element.NewLine) && OnlineUiControlSizing.FillsTheRow(element)) ? 1f : 0f;", "|| (aloneOnItsLine && OnlineUiControlSizing.FillsTheRow(element)) ? 1f : 0f;", "a paired row that keeps the width of its own content instead of taking its line" },
+		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiControlView.cs", "|| ((fillsItsLine || element.NewLine) && OnlineUiControlSizing.FillsTheRow(element)) ? 1f : 0f;", "|| (fillsItsLine && OnlineUiControlSizing.FillsTheRow(element)) ? 1f : 0f;", "a paired row that keeps the width of its own content instead of taking its line" },
 		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiWindowRowView.cs", "return Elements[owner].Root.transform;", "return Lines[line].transform;", "a row view that lays a paired row's value field out beside it rather than inside it" },
 		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiWindowRowView.cs", "var owner = index < owners.Count ? owners[index] : -1;", "var owner = -1;", "a paired value that no longer follows the control which owns its line" },
 		{ nameof(APairedRowOwnsTheLineItsControlWasSentTo), "adapter/OnlineUiWindowView.cs", "view.SetParent(row.ParentOf(index, lines[index], owners));", "view.SetParent(row.Lines[lines[index]].transform);", "the window putting every element back on the line, which is the reading of batch `20261015-c`" },
@@ -212,7 +212,7 @@ public sealed class OnlineUiPairedControlPinTests
 			&& geometry.Contains("SetPartOfTheRow(label, partOfIt: false);", StringComparison.Ordinal)
 			&& control.Contains("internal bool OwnsItsLine { get; private set; }", StringComparison.Ordinal)
 			&& control.Contains("OwnsItsLine = element.NewLine && _controlRect != null;", StringComparison.Ordinal)
-			&& control.Contains("|| ((aloneOnItsLine || element.NewLine) && OnlineUiControlSizing.FillsTheRow(element)) ? 1f : 0f;", StringComparison.Ordinal)
+			&& control.Contains("|| ((fillsItsLine || element.NewLine) && OnlineUiControlSizing.FillsTheRow(element)) ? 1f : 0f;", StringComparison.Ordinal)
 			&& row.Contains("internal Transform ParentOf(int index, int line, IReadOnlyList<int> owners)", StringComparison.Ordinal)
 			&& row.Contains("return Elements[owner].Root.transform;", StringComparison.Ordinal)
 			&& row.Contains("internal IReadOnlyList<int> Owners { get; set; } = [];", StringComparison.Ordinal)

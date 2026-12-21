@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.CharacterData;
@@ -44,6 +45,11 @@ public sealed class LocalCharacterRestoreQueue
 
 	/// <summary>True = the first pass ran (the body's slots were wiped) and only the items are left to put back.</summary>
 	public bool WipePending => _wipePending;
+
+	/// <summary>Only a host handover naming a real character can replace a fresh choice at the menu.</summary>
+	public int GuestCharacter => !_ownRun && !_wipePending && _pending is { } data
+		? CharacterIndex.FromWire(data.Character)
+		: CharacterIndex.Unknown;
 
 	/// <summary>
 	/// Queue a restore. <paramref name="ownRun"/> is the origin the cancel rule reads: true

@@ -17,10 +17,13 @@ bed, and the game treats it as ordinary sleep.
 
 - A sleeping body is not conscious; a body that is not conscious does not act, does not judge its own actions, and cannot
   be asked to consume anything.
-- Normal sleep and forced sleep are the same state; the design does not distinguish them for treatment.
+- Normal sleep and forced sleep share the game's sleeping body state, and treatment rules do not distinguish them. CUO does retain the source of an ordinary nap locally so the voluntary wake action cannot end effect-driven sleep.
 - **How well a body slept multiplies what it recovers, on the game's four steps.** `Body.SleepQualityToRegen`
   (`Body.cs:1030-1045`) returns `0.7f` for a bad sleep, `0.85f` for a mediocre one, `1f` for okay and `1.25f` for a good one —
   so a CUO sleep rule that invents its own multiplier is a different game.
+- **The host's `energy_recovery_rate` multiplies only that native recovery term**, default `1.0`, supported range `0.1`–`10.0`. It applies on each member's own body and to the host's remote-body vital simulation, taking effect after a live rule update. Awake energy drain, physical stamina, world speed and the native sleep-quality factor remain separate.
+- Manual world-speed permission applies only to player input. The world-time request carries its origin so scripted last-stand and flash resets remain distinct from manual speed changes on both clients.
+- A dedicated sleep HUD shows the living in-world roster while at least one player sleeps; it does not require opening the Online UI. Only a local, voluntary sleeper can receive the early-wake button, and only when the host's `allow_voluntary_wake` rule is enabled (default `false`). A disabled rule explains the host restriction in the HUD. Sleeping-pill and effect-driven sleep do not expose the action and cannot be ended by it; the game's ordinary wake conditions remain in force. The Players page remains an information-only roster.
 - A sleeping body may still be TREATED: bandaging, splinting, an injection and a topical are exactly what an
   unconscious teammate needs, so they do not require consciousness.
 - The two families where the TARGET consumes the item (food and drink) require a conscious target, because the target's

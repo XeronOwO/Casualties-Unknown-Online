@@ -23,6 +23,25 @@ Use an isolated pair and the same build for compatible rows. These are expected 
 
 ## Verification
 
+**2 and 2b, development-game evidence** On 2026-12-20, a sandbox IP-direct
+pair ran build
+`0.1.0+6dad0ff25ea3477bfead6bcc8c68008aca748d00-dirty`; both clients logged
+the Game Adapter patch set installed and verified. The host and guest joined
+at the menu before either started a run. Each native picker reported all three
+portraits interactable and no solo-lock tooltips. In one run, the guest
+confirmed Experiment (index 0) through the native Play-screen Start button and
+spawned with `charType=0`. The host then returned to the menu while retaining
+the IP-direct session; the guest did not choose a new character there. When
+the host started another fresh run, the guest's native picker appeared again
+with all three choices available. The guest confirmed Milky (index 1); the
+resulting bodies were host Dune (`charType=2`) and guest Milky (`charType=1`),
+and each peer's remote clone reported the other's type. Both solo unlock keys
+were unchanged. The full 1280x770 guest-window capture
+`../../.acceptance/direct-20261220-healthfix2/guest-exprompt-run3.png` shows
+the native character page and its localized confirmation button. This is
+development-build behavior evidence, not clean-commit acceptance; it does not
+cover Continue, an unclaimed saved character, or Steam sessions.
+
 **2c** On 2026-12-20, native-code tracing confirmed the host scene is
 applied to session membership by the handshake before session activation. The
 old join window ignored that fact and repeatedly requested re-entry while both
@@ -34,3 +53,7 @@ invite recovery path remains covered by existing window tests; its separate
 live scenario is still pending.
 
 Other rows remain pending investigation and paired verification.
+
+## Architecture follow-up
+
+This ticket also owns the 601-line `WorldService` split. Extract the remaining story, run and layer coordination by responsibility, then remove its architecture-debt entry only after focused callers and lifecycle tests pass.

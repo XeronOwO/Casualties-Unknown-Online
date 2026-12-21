@@ -50,3 +50,35 @@ the native player, not the perceived loudness at a listener's speakers.
 The setup moved players and placed stock hazards. Normal hit resolution
 and audio playback were not substituted. The save/reload check for 15a
 and player listening impressions are separate from these observations.
+
+**Host-log follow-up, 2026-12-20:** the supplied one-hour host log was 41.7 MB
+and 166,979 lines. It contained 146,230 warnings; 144,545 were three
+repeated enemy-kernel rejections of finite negative native health during
+overkill. `EnemyStateCapture` was copying `BuildingEntity.health` directly,
+so the host retried the same rejected upsert on every state publication. The
+kernel's non-negative invariant is correct; the native-to-replicated boundary
+now maps finite overkill to zero while preserving non-finite values for
+rejection. The focused boundary tests passed 5/5; the full solution test run
+passed 7,894 Runtime tests and 897 Normative gates. The paired
+live result below confirms the overkill removal path and no new host warning;
+save/reload and a still-present native entity with negative health remain open.
+
+The same log also contains 1,149 one-row `RowWithoutObject:Carried` custody
+warnings at the projection's one-second sampling rate. The first corresponding
+character divergence identifies a water bottle leaving the member's snapshot
+without an item event after a menu/world transition; the kernel row remained
+carried for about 19 minutes. The log does not establish whether the item was
+consumed, dropped, or lost during character replacement, so this is tracked as
+a separate custody investigation in `direct-custody.md`, not attributed to
+audio or merchant removal.
+
+**Negative-health overkill probe, 2026-12-21:** A sandbox IP-direct pair ran
+`0.1.0+6dad0ff25ea3477bfead6bcc8c68008aca748d00-dirty`. The host's native
+explosion path took one real
+shadecrawler from 100 health to -87.164 at range 1, with the host body 90.962
+units from the blast. Both enemy tables then contained 83 rows instead of 84;
+the killed enemy was absent on both peers. The host log remained at five
+warnings total; no new warning appeared after the blast. This confirms that clamping did not
+block an overkill removal. It does not exercise save/reload or a native entity
+that remains present after its health becomes negative, so those parts of 15a
+remain pending.

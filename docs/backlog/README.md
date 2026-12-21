@@ -24,23 +24,21 @@ See [review-block triage](../development/review-triage.md) for open verification
 ## Ticket index
 
 ### In progress
-
 - [Body ownership and recovery](in-progress/direct-body.md) - **Critical** - Local physics, remote pose and held items.
 - [IP identity and grants](in-progress/direct-identity.md) - **Critical** - Persistent proof and transport parity.
 - [One command channel](in-progress/direct-commands.md) - **High** - Native access, verbs and completion.
 - [Character choice and story progression](in-progress/direct-journey.md) - **Critical** - Start, spawn, dialogue and separate endings.
+- [Carried-item custody transitions](in-progress/direct-custody.md) - **High** - Match rows to the active character.
 - [World markers and quick pickup](in-progress/direct-gestures.md) - **Medium** - Readable pings and mutually exclusive input.
 - [Encounter and sound fidelity](in-progress/direct-encounters.md) - **High** - Corpse destruction and positional cues.
 - [Motion and fluid cadence](in-progress/direct-cadence.md) - **Medium** - Measure send, arrival and presentation gaps.
+- [Player page is informational](in-progress/player-page-information-only.md) - **Critical** - Remove gameplay actions and keep player controls contextual.
+- [Player recovery and waking](in-progress/player-stamina-recovery-and-sleep-wake.md) - **Medium** - Synchronized recovery rate and voluntary wake controls.
 
 ### Todo
-
-- [Manual world-speed permissions](todo/world-speed-control-permissions.md) - **Medium** - Gate manual speed changes without affecting sleep automation.
-- [Player recovery and waking](todo/player-stamina-recovery-and-sleep-wake.md) - **Medium** - Configure stamina recovery and optionally coordinate sleep.
+- [Individual mercenary ending and spectator rejoin](todo/individual-mercenary-ending.md) - **High** - Per-player stories reuse the party completion barrier.
 - [World commands](todo/world-commands.md) - **Medium** - Block coordinates, cursor completion, debug display and editing.
 - [Recipe availability](todo/crafting-availability-frames.md) - **Low** - Default-on green and red recipe frames.
-
-### Review
 
 ### Future
 
@@ -67,7 +65,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
-
 - [Mod author experience expansion](done/mod-author-experience-expansion-goal.md) — **High** — UI, persistence contracts and author guides.
 - [Online UI ergonomics](done/online-ui-ergonomics.md) — **High** — native dropdowns, scrollbars, fixed frame and right-aligned controls.
 - [Bilingual Mod author documentation](done/bilingual-mod-author-documentation.md) — **High** — complete author guidance in Chinese and English.
@@ -481,6 +478,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Block-break first-writer-wins](done/block-break-first-writer-wins.md) — **High** — the dual-side confirmation.
 - [An earthquake's clock write ends an acceleration](done/world-acceleration-quake-direct-write.md) — **Medium** — the host adopts it, vanilla-style.
 - [World-time acceleration is gated on being asleep](done/world-time-local-initiation.md) — **Medium** — local-first initiation; the reset is superseded.
+- [Manual world-speed permissions](done/world-speed-control-permissions.md) — **Medium** — host policy gates manual controls, not sleep automation.
 - [Manual world acceleration must not end when a player moves](done/world-acceleration-survives-movement.md) — **High** — only announced speeds own the clock.
 - [The backlog index duplicates its tickets](done/backlog-index-summary-duplication.md) — **Low-Medium** — the index is a pointer table.
 - [Composition root feature modules](done/composition-root-feature-modules.md) — **Medium** — feature modules, one reset contract, binding gate.

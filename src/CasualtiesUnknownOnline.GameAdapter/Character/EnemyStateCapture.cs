@@ -131,7 +131,7 @@ internal sealed class EnemyStateCapture(ILogger<EnemySyncCoordinator> log)
 			SpawnPosition = matchHint,
 			Velocity = rb != null ? new NetVector2(rb.velocity.x, rb.velocity.y) : NetVector2.Zero,
 			Rotation = entity.transform.eulerAngles.z,
-			Health = entity.health,
+			Health = EnemyNativeHealth.ToSynchronizedValue(entity.health),
 			Stunned = EnemyStunPresentation.IsStunned(entity),
 			PrefabId = CreatablePrefabId(entity),
 			RuntimeSpawned = runtimeSpawn,

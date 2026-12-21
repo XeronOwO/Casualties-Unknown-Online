@@ -19,6 +19,19 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// </summary>
 internal static class CraftingPatches
 {
+	[HarmonyPatch(typeof(Settings), nameof(Settings.DefaultSettings))]
+	internal static class RecipeContrastDefaultPatch
+	{
+		// LoadSettings applies saved choices after constructing these defaults.
+		private static void Postfix(List<Setting> __result)
+		{
+			if (__result.Find(setting => setting.name == "clearerrecipes") is SettingBool contrast)
+			{
+				contrast.value = true;
+			}
+		}
+	}
+
 	[HarmonyPatch(typeof(RecipeItem), nameof(RecipeItem.GetMatchingItem))]
 	internal static class IngredientMatchPatch
 	{

@@ -23,10 +23,11 @@
 		if (!camera || !camera.body || players == null || session == null || rates == null || world == null || players.RemotePlayers.Count != 1)
 			return "{\"ok\":false,\"error\":\"not-a-pair\"}";
 		var guest = session.Role == CasualtiesUnknownOnline.Runtime.Session.SessionRole.Guest;
-		var peer = guest ? session.HostSteamId : players.RemotePlayers.Single().SteamId;
+		var peer = guest ? session.HostSteamId : System.Linq.Enumerable.Single(players.RemotePlayers).SteamId;
 		var stream = guest ? CasualtiesUnknownOnline.Runtime.Session.AdaptiveSync.AdaptiveStreamId.PlayerStateReport
 			: CasualtiesUnknownOnline.Runtime.Session.AdaptiveSync.AdaptiveStreamId.PlayerStateBroadcast;
-		var input = domain.GetAssemblies().Select(a => a.GetType("CasualtiesUnknownOnline.GameAdapter.Acceptance.VirtualInput")).First(t => t != null);
+		var input = System.Linq.Enumerable.First(System.Linq.Enumerable.Select(domain.GetAssemblies(),
+			a => a.GetType("CasualtiesUnknownOnline.GameAdapter.Acceptance.VirtualInput")), t => t != null);
 		const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
 		var down = input.GetMethod("PressKey",flags);
 		var up = input.GetMethod("ReleaseKey",flags);

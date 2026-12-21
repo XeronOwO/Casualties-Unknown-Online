@@ -191,7 +191,7 @@ internal sealed class TwoMemberPrivateChatCase : AcceptanceCase
 		context.Read(label + " input", result);
 		if (result is not { } receipt || !receipt.GetProperty("ok").GetBoolean() || !receipt.GetProperty("closed").GetBoolean())
 		{
-			throw new AssertionException($"{label} did not complete, submit and close on empty Enter.");
+			throw new AssertionException($"{label} did not complete, submit and close on a single Enter.");
 		}
 	}
 

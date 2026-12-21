@@ -182,6 +182,7 @@
 		// 00:37:52.260 and the '/heal @a' one second earlier wrote nothing.
 		putRaw(fields, escape, "sessionInWorld", session != null && session.LocalInWorld ? "true" : "false");
 		putRaw(fields, escape, "gateWaiting", gate != null && gate.IsWaitingForReady ? "true" : "false");
+		putRaw(fields, escape, "guestEntryPending", gate != null && gate.GuestEntryPending ? "true" : "false");
 		putText(fields, escape, "gateText", gate == null ? "" : gate.WaitingText);
 		putRaw(fields, escape, "controls", quoteList(escape, controlIds(actions)));
 		var memberIds = new System.Text.StringBuilder();

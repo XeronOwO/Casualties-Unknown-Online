@@ -20,8 +20,8 @@
 			var hint = editor.Hint;
 			addressed = hint != null && hint.Key == "console.hint.private_to" && editor.Input == prefix + target + " " + body;
 		}
-		var submitted = completed && addressed && editor.SubmitOrClose() && editor.IsOpen && editor.Input.Length == 0;
-		var closed = submitted && editor.SubmitOrClose() && !editor.IsOpen;
+		var submitted = completed && addressed && editor.SubmitOrClose();
+		var closed = submitted && !editor.IsOpen;
 		return "{\"ok\":true,\"completed\":" + (completed ? "true" : "false") + ",\"addressed\":" + (addressed ? "true" : "false")
 			+ ",\"submitted\":" + (submitted ? "true" : "false") + ",\"closed\":" + (closed ? "true" : "false") + "}";
 	} finally {

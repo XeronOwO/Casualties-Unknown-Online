@@ -62,12 +62,14 @@ Include-Directory 'CasualtiesUnknown_Data/Lang' '^(EN|zh-CN)\.json$'
 Include-Directory 'CasualtiesUnknown_Data/Managed' '\.dll$'
 Include-Directory 'CasualtiesUnknown_Data/Plugins/x86_64' '^(lib_burst_generated|NativeNamedPipe|steam_api64)\.dll$'
 Include-Directory 'MonoBleedingEdge/EmbedRuntime' '\.dll$'
-Include-Directory 'MonoBleedingEdge/etc/mono' '^(config|browscap\.ini)$'
+$monoEtc = Join-Path (Join-Path 'MonoBleedingEdge' 'etc') 'mono'
+Include-Directory $monoEtc '^(config|browscap\.ini)$'
 foreach ($version in '2.0','4.0','4.5') {
-    Include-Directory "MonoBleedingEdge/etc/mono/$version" '\.(config|map|aspx)$'
-    Include-Directory "MonoBleedingEdge/etc/mono/$version/Browsers" '\.browser$'
+    $versionPath = Join-Path $monoEtc $version
+    Include-Directory $versionPath '\.(config|map|aspx)$'
+    Include-Directory (Join-Path $versionPath 'Browsers') '\.browser$'
 }
-Include-Directory 'MonoBleedingEdge/etc/mono/mconfig' '^config\.xml$'
+Include-Directory (Join-Path $monoEtc 'mconfig') '^config\.xml$'
 Include-Directory 'BepInEx/core' '\.dll$'
 Include-Directory 'BepInEx/plugins/HotRepl' '\.dll$'
 foreach ($required in 'Assembly-CSharp.dll','BepInEx.Preloader.dll','HotRepl.BepInEx.dll','mono-2.0-bdwgc.dll') {

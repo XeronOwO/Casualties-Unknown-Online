@@ -17,4 +17,7 @@ public enum HostRuleKind
 
 	/// <summary>The three-way remote-backpack access level (<see cref="HostRuleSet.Access"/>).</summary>
 	Access,
+
+	/// <summary>The three-way permission for manual session-wide world-speed changes.</summary>
+	ManualWorldSpeed,
 }

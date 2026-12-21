@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.World;
 
@@ -14,13 +16,27 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// player ⇒ 3.5×).
 /// A manual Fast/SuperFast request is HONORED while the group is awake: the
 /// initiator applies it locally at once and the host accepts first (user ruling
-/// 2026-09-18, `done/world-time-local-initiation.md`) — only an invalid request
-/// is refused, and a refusal never reaches this method.
+/// 2026-09-18, `done/world-time-local-initiation.md`) after checking the host's
+/// live permission. Automatic sleep and native transitions are separate.
 /// </summary>
 public static class WorldTimePolicy
 {
 	/// <summary>Below this consciousness the game's black-screen fast-forward can start (PlayerCamera.HandleUnconsciousScreen).</summary>
 	public const float SleepConsciousnessThreshold = 20f;
+
+	public static bool AllowsManualChange(ManualWorldSpeedAccess permission, bool isHost) =>
+		permission == ManualWorldSpeedAccess.Anyone || (permission == ManualWorldSpeedAccess.HostOnly && isHost);
+
+	public static bool AllowsRequest(WorldTimeRequestKind kind, ManualWorldSpeedAccess permission, bool isHost) => kind switch
+	{
+		WorldTimeRequestKind.Manual => AllowsManualChange(permission, isHost),
+		WorldTimeRequestKind.ScriptedReset => true,
+		_ => false,
+	};
+
+	/// <summary>Retire only a revoked manual acceleration. A scripted clock write has no manual initiator.</summary>
+	public static WorldTimeSpeed RetainRequest(WorldTimeSpeed speed, bool? initiatedByHost, ManualWorldSpeedAccess permission) =>
+		initiatedByHost is bool host && !AllowsManualChange(permission, host) ? WorldTimeSpeed.Normal : speed;
 
 	/// <summary>Guests may only request the three manual speeds — sleep speeds are host-computed, Slowmo/Paused are local-only.</summary>
 	public static bool IsGuestRequestSpeed(WorldTimeSpeed speed) =>

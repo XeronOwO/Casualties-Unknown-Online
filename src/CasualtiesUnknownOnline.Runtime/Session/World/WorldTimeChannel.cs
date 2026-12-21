@@ -18,20 +18,20 @@ public sealed class WorldTimeChannel(ISessionControl session, PacketSender sende
 	private readonly PacketSender _sender = sender;
 
 	/// <summary>Host: a guest applied a speed locally and reported it.</summary>
-	public event Action<ulong, WorldTimeSpeed>? RequestReceived;
+	public event Action<ulong, WorldTimeSpeed, WorldTimeRequestKind>? RequestReceived;
 
 	/// <summary>Guest: the host broadcast the authoritative speed (a change, the resend, or the answer to this client's request).</summary>
 	public event Action<WorldTimeSpeed>? TimeReceived;
 
 	/// <summary>Guest only: report a locally applied speed to the host.</summary>
-	public void SendRequest(WorldTimeSpeed speed)
+	public void SendRequest(WorldTimeSpeed speed, WorldTimeRequestKind kind = WorldTimeRequestKind.Manual)
 	{
 		if (_session.Role != SessionRole.Guest || !_session.SessionActive)
 		{
 			return;
 		}
 
-		_sender.Send(_session.HostSteamId, NetMsg.WorldTimeRequest, new WorldTimeRequestMsg { Speed = speed });
+		_sender.Send(_session.HostSteamId, NetMsg.WorldTimeRequest, new WorldTimeRequestMsg { Speed = speed, Kind = kind });
 	}
 
 	/// <summary>Host only: broadcast the authoritative world-time speed to every synced member.</summary>
@@ -45,7 +45,7 @@ public sealed class WorldTimeChannel(ISessionControl session, PacketSender sende
 		_session.Broadcast(NetMsg.WorldTime, new WorldTimeMsg { Speed = speed });
 	}
 
-	public void FireRequestReceived(ulong sender, WorldTimeSpeed speed) => RequestReceived?.Invoke(sender, speed);
+	public void FireRequestReceived(ulong sender, WorldTimeSpeed speed, WorldTimeRequestKind kind) => RequestReceived?.Invoke(sender, speed, kind);
 
 	public void FireTimeReceived(WorldTimeSpeed speed) => TimeReceived?.Invoke(speed);
 }

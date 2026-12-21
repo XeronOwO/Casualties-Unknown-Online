@@ -31,6 +31,9 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 	private readonly ConfigEntry<double> _layerCompleteLivingShare;
 	private readonly ConfigEntry<bool> _allowPush;
 	private readonly ConfigEntry<bool> _allowAlwaysCarry;
+	private readonly ConfigEntry<string> _manualWorldSpeedPermission;
+	private readonly ConfigEntry<float> _energyRecoveryRate;
+	private readonly ConfigEntry<bool> _allowVoluntaryWake;
 
 	internal HostRulesConfigEditor(
 		ConfigFile config,
@@ -49,7 +52,10 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 		ConfigEntry<bool> radiationLineStopsAboveTheFloor,
 		ConfigEntry<double> layerCompleteLivingShare,
 		ConfigEntry<bool> allowPush,
-		ConfigEntry<bool> allowAlwaysCarry)
+		ConfigEntry<bool> allowAlwaysCarry,
+		ConfigEntry<string> manualWorldSpeedPermission,
+		ConfigEntry<float> energyRecoveryRate,
+		ConfigEntry<bool> allowVoluntaryWake)
 	{
 		_config = config;
 		_pvp = pvp;
@@ -68,6 +74,9 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 		_layerCompleteLivingShare = layerCompleteLivingShare;
 		_allowPush = allowPush;
 		_allowAlwaysCarry = allowAlwaysCarry;
+		_manualWorldSpeedPermission = manualWorldSpeedPermission;
+		_energyRecoveryRate = energyRecoveryRate;
+		_allowVoluntaryWake = allowVoluntaryWake;
 	}
 
 	/// <summary>
@@ -109,6 +118,9 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 			HostRuleId.LayerCompleteLivingShare => () => Set(_layerCompleteLivingShare, double.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture)),
 			HostRuleId.AllowPush => () => Set(_allowPush, bool.Parse(value)),
 			HostRuleId.AllowAlwaysCarry => () => Set(_allowAlwaysCarry, bool.Parse(value)),
+			HostRuleId.ManualWorldSpeedPermission => () => Set(_manualWorldSpeedPermission, value),
+			HostRuleId.EnergyRecoveryRate => () => Set(_energyRecoveryRate, float.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture)),
+			HostRuleId.AllowVoluntaryWake => () => Set(_allowVoluntaryWake, bool.Parse(value)),
 			_ => throw new ArgumentOutOfRangeException(nameof(rule), rule, "host rule has no config entry"),
 		};
 
@@ -117,19 +129,7 @@ internal sealed class HostRulesConfigEditor : IHostRulesEditor
 		return true;
 	}
 
-	private void Set(ConfigEntry<bool> entry, bool value)
-	{
-		entry.Value = value;
-		_config.Save();
-	}
-
-	private void Set(ConfigEntry<string> entry, string value)
-	{
-		entry.Value = value;
-		_config.Save();
-	}
-
-	private void Set(ConfigEntry<double> entry, double value)
+	private void Set<T>(ConfigEntry<T> entry, T value)
 	{
 		entry.Value = value;
 		_config.Save();

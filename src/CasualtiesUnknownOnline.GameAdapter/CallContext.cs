@@ -103,6 +103,12 @@ internal static class CallContext
 		/// <summary>The world-time domain is applying an authoritative speed (host policy or a host broadcast on the guest) — the SetTimeScale patch must let it through without re-reporting.</summary>
 		WorldTimeApply,
 
+		/// <summary>A native speed hotkey or speed button, not a scripted reset with identical arguments.</summary>
+		WorldTimeControl,
+
+		/// <summary>A game-owned scene sequence resets the local clock as part of its presentation.</summary>
+		WorldTimeScriptedReset,
+
 		/// <summary>Inside PlayerCamera.HandleUnconsciousScreen — the vanilla per-side black-screen fast-forward is suppressed; the host's all-unconscious policy owns sleep acceleration.</summary>
 		WorldTimeSleepLocal,
 

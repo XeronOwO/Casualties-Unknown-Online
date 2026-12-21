@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,14 +24,29 @@ public class WorldTimeFlowTests
 	{
 		using var w = ItemSimWorld.Create();
 
-		var received = new List<(ulong Sender, WorldTimeSpeed Speed)>();
-		w.Host.Services.GetRequiredService<IWorldTimeControl>().RequestReceived += (sender, speed) => received.Add((sender, speed));
+		var received = new List<(ulong Sender, WorldTimeSpeed Speed, WorldTimeRequestKind Kind)>();
+		w.Host.Services.GetRequiredService<IWorldTimeControl>().RequestReceived += (sender, speed, kind) => received.Add((sender, speed, kind));
 		w.G1.Services.GetRequiredService<IWorldTimeControl>().SendRequest(WorldTimeSpeed.SuperFast);
 		w.Driver.Tick(33);
 
 		Assert.Single(received);
 		Assert.Equal(w.G1.SteamId, received[0].Sender);
 		Assert.Equal(WorldTimeSpeed.SuperFast, received[0].Speed);
+		Assert.Equal(WorldTimeRequestKind.Manual, received[0].Kind);
+	}
+
+	[Fact]
+	public void ScriptedResetOrigin_ReachesHostWithSpeed()
+	{
+		using var w = ItemSimWorld.Create();
+
+		var received = new List<WorldTimeRequestKind>();
+		w.Host.Services.GetRequiredService<IWorldTimeControl>().RequestReceived += (_, _, kind) => received.Add(kind);
+		w.G1.Services.GetRequiredService<IWorldTimeControl>().SendRequest(
+			WorldTimeSpeed.Normal, WorldTimeRequestKind.ScriptedReset);
+		w.Driver.Tick(33);
+
+		Assert.Equal([WorldTimeRequestKind.ScriptedReset], received);
 	}
 
 	[Fact]
@@ -55,7 +71,7 @@ public class WorldTimeFlowTests
 		// The host side of the answer is the Game Adapter's `Answer()` call; this
 		// pins the plumbing it rides: report up, authoritative speed back down.
 		var requested = new List<WorldTimeSpeed>();
-		w.Host.Services.GetRequiredService<IWorldTimeControl>().RequestReceived += (_, speed) => requested.Add(speed);
+		w.Host.Services.GetRequiredService<IWorldTimeControl>().RequestReceived += (_, speed, _) => requested.Add(speed);
 		var answered = new List<WorldTimeSpeed>();
 		w.G1.Services.GetRequiredService<IWorldTimeControl>().TimeReceived += answered.Add;
 

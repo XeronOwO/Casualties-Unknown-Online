@@ -100,6 +100,9 @@ public static class HostRuleCensus
 		new(HostRuleId.LayerCompleteLivingShare, Audience.Members, HostRuleKind.Number, "layer_complete_living_share", "admin.rule_layer_complete_share", new ValueRange(0f, 1f)),
 		new(HostRuleId.AllowPush, Audience.Members, HostRuleKind.Boolean, "allow_push", "admin.rule_allow_push"),
 		new(HostRuleId.AllowAlwaysCarry, Audience.Members, HostRuleKind.Boolean, "allow_always_carry", "admin.rule_allow_always_carry"),
+		new(HostRuleId.ManualWorldSpeedPermission, Audience.Members, HostRuleKind.ManualWorldSpeed, "manual_world_speed_permission", "admin.rule_manual_world_speed_permission", ConservativeValue: "disabled"),
+		new(HostRuleId.EnergyRecoveryRate, Audience.Members, HostRuleKind.Number, "energy_recovery_rate", "admin.rule_energy_recovery_rate", new ValueRange(0.1f, 10f)),
+		new(HostRuleId.AllowVoluntaryWake, Audience.Members, HostRuleKind.Boolean, "allow_voluntary_wake", "admin.rule_allow_voluntary_wake"),
 	];
 
 	/// <summary>The rows a MEMBER's client renders and acts on — the set the announcement carries.</summary>

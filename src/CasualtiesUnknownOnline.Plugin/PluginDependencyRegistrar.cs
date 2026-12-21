@@ -98,6 +98,8 @@ internal static class PluginDependencyRegistrar
 		// a clamp in that answer — the binding is what makes the clamp impossible in the first place.
 		var remoteBackpackRow = HostRuleCensus.Of(HostRuleId.RemoteBackpackAccess);
 		var nativeBindingRow = HostRuleCensus.Of(HostRuleId.NativeBindingParity);
+		var manualWorldSpeedRow = HostRuleCensus.Of(HostRuleId.ManualWorldSpeedPermission);
+		var recoveryRange = HostRuleCensus.Of(HostRuleId.EnergyRecoveryRate).Range!.Value;
 		var weightRow = HostRuleCensus.Of(HostRuleId.PiggybackWeightMultiplier);
 		var remoteBackpackAccess = config.Bind("HostRules", "RemoteBackpackAccess", "allow",
 			new ConfigDescription(
@@ -125,6 +127,14 @@ internal static class PluginDependencyRegistrar
 			new ConfigDescription("Host-only: the cross-player push/shove is open. Off refuses the gesture on the pusher's own client with a named reason and refuses it again on the host; the target never moves. On by default, which is the co-op behaviour the mod has always had."));
 		var allowAlwaysCarry = config.Bind("HostRules", "AllowAlwaysCarry", false,
 			new ConfigDescription("Host-only: carrying ignores the game's own state preconditions — an unconscious or dead carrier may carry, and a conscious-alive body may be carried in the classic carry (piggyback keeps its own rider rule). Off by default, so the game's own rules apply."));
+		var manualWorldSpeedPermission = config.Bind("HostRules", "ManualWorldSpeedPermission", "disabled",
+			new ConfigDescription("Host-only: who may manually change the shared world speed. disabled (default) = nobody; host_only = host only; anyone = host and members. Automatic sleep acceleration and restoration are not governed by this setting.",
+				new AcceptableValueList<string>([.. HostRuleValueText.ChoicesForClamp(manualWorldSpeedRow)])));
+		var energyRecoveryRate = config.Bind("HostRules", "EnergyRecoveryRate", 1f,
+			new ConfigDescription("Multiply native energy recovery while asleep or unconscious. No effect on energy drain or world speed.",
+				new AcceptableValueRange<float>(recoveryRange.Minimum, recoveryRange.Maximum)));
+		var allowVoluntaryWake = config.Bind("HostRules", "AllowVoluntaryWake", false,
+			new ConfigDescription("Allow ending a voluntary nap early. Medication and forced sleep still follow native rules."));
 		services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<HostRulesOptions>>(
 			new BepInExOptionsMonitor<HostRulesOptions>(
 				config,
@@ -142,6 +152,9 @@ internal static class PluginDependencyRegistrar
 					NativeBindingParity = ParseNativeBindingParity(nativeBindingParity.Value, nativeBindingRow),
 					AllowPush = allowPush.Value,
 					AllowAlwaysCarry = allowAlwaysCarry.Value,
+					ManualWorldSpeedPermission = ParseManualWorldSpeedAccess(manualWorldSpeedPermission.Value, manualWorldSpeedRow),
+					EnergyRecoveryRate = float.IsNaN(energyRecoveryRate.Value) ? 1f : energyRecoveryRate.Value,
+					AllowVoluntaryWake = allowVoluntaryWake.Value,
 				},
 				pvpEnabled.Definition, autoContinue.Definition, allowLateJoin.Definition,
 				remoteBackpackAccess.Definition,
@@ -151,6 +164,9 @@ internal static class PluginDependencyRegistrar
 				layerCompleteLivingShare.Definition,
 				allowPush.Definition,
 				allowAlwaysCarry.Definition,
+				manualWorldSpeedPermission.Definition,
+				energyRecoveryRate.Definition,
+				allowVoluntaryWake.Definition,
 				nativeBindingParity.Definition)));
 
 		// World archive policy (S4.4, decision 25): the interval autosave and the backup
@@ -229,7 +245,10 @@ internal static class PluginDependencyRegistrar
 			radiationLineStopsAboveTheFloor,
 			layerCompleteLivingShare,
 			allowPush,
-			allowAlwaysCarry));
+			allowAlwaysCarry,
+			manualWorldSpeedPermission,
+			energyRecoveryRate,
+			allowVoluntaryWake));
 		// The console's /gamerule verb writes through this editor; the Runtime default is a disabled
 		// no-op so the Runtime-only composition still resolves the same interface.
 		services.Replace(ServiceDescriptor.Singleton<IHostRulesEditor>(
@@ -362,6 +381,18 @@ internal static class PluginDependencyRegistrar
 		}
 
 		return RemoteBackpackAccessText.TryParse(row.ConservativeValue, out var fallback)
+			? fallback
+			: throw new InvalidOperationException($"host rule '{row.Name}' has no parseable fallback value");
+	}
+
+	private static ManualWorldSpeedAccess ParseManualWorldSpeedAccess(string text, HostRuleCensus.Row row)
+	{
+		if (ManualWorldSpeedAccessText.TryParse(text, out var access))
+		{
+			return access;
+		}
+
+		return ManualWorldSpeedAccessText.TryParse(row.ConservativeValue, out var fallback)
 			? fallback
 			: throw new InvalidOperationException($"host rule '{row.Name}' has no parseable fallback value");
 	}

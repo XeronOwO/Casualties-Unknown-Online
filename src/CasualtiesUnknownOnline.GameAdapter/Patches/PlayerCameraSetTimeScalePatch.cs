@@ -43,6 +43,11 @@ internal static class PlayerCameraSetTimeScalePatch
 			|| bridge.OnTimeScaleSetRequested(speed, switchSound, force);
 	}
 
-	private static void Postfix(PlayerCamera.SpeedType speed, bool switchSound, bool force) =>
-		PatchBridge.Impl?.OnLocalTimeScaleChanged(speed, switchSound, force);
+	private static void Postfix(PlayerCamera.SpeedType speed, bool switchSound, bool force, bool __runOriginal)
+	{
+		if (__runOriginal)
+		{
+			PatchBridge.Impl?.OnLocalTimeScaleChanged(speed, switchSound, force);
+		}
+	}
 }

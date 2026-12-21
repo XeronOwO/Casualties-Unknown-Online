@@ -120,7 +120,7 @@ public class WorldTimeScaleCallTests
 		var tail = sync.Substring(begin);
 		var nextMember = tail.IndexOf("\n\tprivate ", 1, StringComparison.Ordinal);
 		var body = nextMember > 0 ? tail.Substring(0, nextMember) : tail;
-		Assert.Contains("_worldTime.SendRequest(", body);
+		Assert.Contains("_worldTime.SendRequest(intent, kind);", body);
 		Assert.DoesNotContain("_worldTime.SendRequest(", sync.Substring(0, begin));
 		Assert.True(
 			nextMember < 0 || tail.IndexOf("_worldTime.SendRequest(", nextMember, StringComparison.Ordinal) < 0,

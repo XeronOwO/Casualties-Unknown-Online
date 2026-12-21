@@ -47,6 +47,9 @@ public static class OnlineUiHostRules
 		(HostRuleKind.Parity, "allow") => language.T("admin.parity_allow"),
 		(HostRuleKind.Parity, "warn") => language.T("admin.parity_warn"),
 		(HostRuleKind.Parity, "require") => language.T("admin.parity_require"),
+		(HostRuleKind.ManualWorldSpeed, "disabled") => language.T("admin.rule_disabled"),
+		(HostRuleKind.ManualWorldSpeed, "host_only") => language.T("admin.speed_host_only"),
+		(HostRuleKind.ManualWorldSpeed, "anyone") => language.T("admin.speed_anyone"),
 		_ => value,
 	};
 
@@ -58,9 +61,10 @@ public static class OnlineUiHostRules
 	{
 		HostRuleId.AllowLateJoin or HostRuleId.AllowMemberCheatVerbs or HostRuleId.NativeBindingParity => (0, "access"),
 		HostRuleId.PvpEnabled or HostRuleId.RemoteBackpackAccess or HostRuleId.PiggybackWeightMultiplier
-			or HostRuleId.AllowPush or HostRuleId.AllowAlwaysCarry => (1, "players"),
+			or HostRuleId.AllowPush or HostRuleId.AllowAlwaysCarry
+			or HostRuleId.EnergyRecoveryRate or HostRuleId.AllowVoluntaryWake => (1, "players"),
 		HostRuleId.AutoContinue or HostRuleId.WidenRunSettings or HostRuleId.RadiationLineStopsAboveTheFloor
-			or HostRuleId.LayerCompleteLivingShare => (2, "world"),
+			or HostRuleId.LayerCompleteLivingShare or HostRuleId.ManualWorldSpeedPermission => (2, "world"),
 		HostRuleId.SaveInventory or HostRuleId.ReviveFromTrader or HostRuleId.ReviveOnNextLevel or HostRuleId.Permadeath => (3, "respawn"),
 		_ => throw new ArgumentOutOfRangeException(nameof(id), id, "host rule has no Admin group"),
 	};
@@ -72,6 +76,7 @@ public static class OnlineUiHostRules
 		HostRuleKind.Number => !current.Number(row.Id).Equals(Defaults.Number(row.Id)),
 		HostRuleKind.Parity => current.Parity(row.Id) != Defaults.Parity(row.Id),
 		HostRuleKind.Access => current.Access(row.Id) != Defaults.Access(row.Id),
+		HostRuleKind.ManualWorldSpeed => current.ManualWorldSpeedPermission != Defaults.ManualWorldSpeedPermission,
 		_ => throw new ArgumentOutOfRangeException(nameof(row), row.Kind, "host rule has no value shape"),
 	};
 	/// <summary>Keep the usual two places unless rounding would hide the difference from the default.</summary>

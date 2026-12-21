@@ -81,4 +81,11 @@ public interface IHostRules
 	/// default, which is the game's own rule.
 	/// </summary>
 	bool AllowAlwaysCarry { get; }
+
+	/// <summary>Who may manually change shared world speed. Automatic sleep acceleration is not governed by this rule.</summary>
+	ManualWorldSpeedAccess ManualWorldSpeedPermission { get; }
+
+	float EnergyRecoveryRate { get; }
+
+	bool AllowVoluntaryWake { get; }
 }

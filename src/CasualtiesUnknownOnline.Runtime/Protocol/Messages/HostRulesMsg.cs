@@ -88,6 +88,16 @@ public sealed class HostRulesMsg
 	[ProtoMember(16)]
 	public bool AllowAlwaysCarry { get; set; }
 
+	/// <summary>Who may make manual shared world-speed changes (disabled / host_only / anyone).</summary>
+	[ProtoMember(17)]
+	public int ManualWorldSpeedPermission { get; set; }
+
+	[ProtoMember(18)]
+	public float EnergyRecoveryRate { get; set; }
+
+	[ProtoMember(19)]
+	public bool AllowVoluntaryWake { get; set; }
+
 	/// <summary>The wire form of one rule set (the sender's mapping).</summary>
 	public static HostRulesMsg From(HostRuleSet set) => new()
 	{
@@ -107,6 +117,9 @@ public sealed class HostRulesMsg
 		LayerCompleteLivingShare = set.LayerCompleteLivingShare,
 		AllowPush = set.AllowPush,
 		AllowAlwaysCarry = set.AllowAlwaysCarry,
+		ManualWorldSpeedPermission = (int)set.ManualWorldSpeedPermission,
+		EnergyRecoveryRate = set.EnergyRecoveryRate,
+		AllowVoluntaryWake = set.AllowVoluntaryWake,
 	};
 
 	/// <summary>The rule set this message carries (the receiver's mapping).</summary>
@@ -126,7 +139,10 @@ public sealed class HostRulesMsg
 		RadiationLineStopsAboveTheFloor,
 		LayerCompleteLivingShare,
 		AllowPush,
-		AllowAlwaysCarry);
+		AllowAlwaysCarry,
+		(ManualWorldSpeedAccess)ManualWorldSpeedPermission,
+		EnergyRecoveryRate,
+		AllowVoluntaryWake);
 
 	/// <summary>
 	/// Why this announcement cannot be applied, or null when it is well formed. The
@@ -143,8 +159,19 @@ public sealed class HostRulesMsg
 			return $"NativeBindingParity={NativeBindingParity} is not a level this build knows (allow / warn / require)";
 		}
 
-		return Enum.IsDefined(typeof(RemoteBackpackAccess), RemoteBackpackAccess)
+		if (!Enum.IsDefined(typeof(RemoteBackpackAccess), RemoteBackpackAccess))
+		{
+			return $"RemoteBackpackAccess={RemoteBackpackAccess} is not a level this build knows (allow / unconscious_or_dead / deny)";
+		}
+
+		if (!Enum.IsDefined(typeof(ManualWorldSpeedAccess), ManualWorldSpeedPermission))
+		{
+			return $"ManualWorldSpeedPermission={ManualWorldSpeedPermission} is not a level this build knows (disabled / host_only / anyone)";
+		}
+
+		var range = HostRuleCensus.Of(HostRuleId.EnergyRecoveryRate).Range!.Value;
+		return EnergyRecoveryRate >= range.Minimum && EnergyRecoveryRate <= range.Maximum
 			? null
-			: $"RemoteBackpackAccess={RemoteBackpackAccess} is not a level this build knows (allow / unconscious_or_dead / deny)";
+			: $"EnergyRecoveryRate={EnergyRecoveryRate} must be between {range.Minimum} and {range.Maximum}";
 	}
 }

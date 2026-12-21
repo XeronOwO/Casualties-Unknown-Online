@@ -40,7 +40,10 @@ public readonly record struct HostRuleSet(
 	bool RadiationLineStopsAboveTheFloor,
 	float LayerCompleteLivingShare,
 	bool AllowPush = true,
-	bool AllowAlwaysCarry = false)
+	bool AllowAlwaysCarry = false,
+	ManualWorldSpeedAccess ManualWorldSpeedPermission = ManualWorldSpeedAccess.Disabled,
+	float EnergyRecoveryRate = 1f,
+	bool AllowVoluntaryWake = false)
 {
 	/// <summary>Reads one process's own rule surface as a set (the host's own values, and a member's before anything is announced).</summary>
 	public static HostRuleSet From(IHostRules rules) => new(
@@ -59,7 +62,10 @@ public readonly record struct HostRuleSet(
 		rules.RadiationLineStopsAboveTheFloor,
 		rules.LayerCompleteLivingShare,
 		rules.AllowPush,
-		rules.AllowAlwaysCarry);
+		rules.AllowAlwaysCarry,
+		rules.ManualWorldSpeedPermission,
+		rules.EnergyRecoveryRate,
+		rules.AllowVoluntaryWake);
 
 	/// <summary>The set the two config sections compose into — the mapping <see cref="IHostRules"/> itself declares (the respawn rules come from <see cref="RespawnOptions"/>, under the names the rule surface uses).</summary>
 	public static HostRuleSet FromOptions(HostRulesOptions hostRules, RespawnOptions respawn) => new(
@@ -78,7 +84,10 @@ public readonly record struct HostRuleSet(
 		hostRules.RadiationLineStopsAboveTheFloor,
 		hostRules.LayerCompleteLivingShare,
 		hostRules.AllowPush,
-		hostRules.AllowAlwaysCarry);
+		hostRules.AllowAlwaysCarry,
+		hostRules.ManualWorldSpeedPermission,
+		hostRules.EnergyRecoveryRate,
+		hostRules.AllowVoluntaryWake);
 
 	/// <summary>
 	/// The value of one flag rule, by id. Throws for a rule that is not a flag: a
@@ -99,14 +108,16 @@ public readonly record struct HostRuleSet(
 		HostRuleId.RadiationLineStopsAboveTheFloor => RadiationLineStopsAboveTheFloor,
 		HostRuleId.AllowPush => AllowPush,
 		HostRuleId.AllowAlwaysCarry => AllowAlwaysCarry,
+		HostRuleId.AllowVoluntaryWake => AllowVoluntaryWake,
 		_ => throw new ArgumentOutOfRangeException(nameof(rule), rule, "host rule is not a flag"),
 	};
 
-	/// <summary>The value of the one scalar rule, by id.</summary>
+	/// <summary>The value of a scalar rule, by id.</summary>
 	public float Number(HostRuleId rule) => rule switch
 	{
 		HostRuleId.PiggybackWeightMultiplier => PiggybackWeightMultiplier,
 		HostRuleId.LayerCompleteLivingShare => LayerCompleteLivingShare,
+		HostRuleId.EnergyRecoveryRate => EnergyRecoveryRate,
 		_ => throw new ArgumentOutOfRangeException(nameof(rule), rule, "host rule is not a scalar"),
 	};
 

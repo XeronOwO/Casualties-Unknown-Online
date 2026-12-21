@@ -1,3 +1,5 @@
+using CasualtiesUnknownOnline.Runtime.Session.HostRules;
+
 namespace CasualtiesUnknownOnline.Runtime.Configuration;
 
 /// <summary>
@@ -124,4 +126,11 @@ public sealed class HostRulesOptions
 	/// member's client reads the same value.
 	/// </summary>
 	public bool AllowAlwaysCarry { get; set; }
+
+	/// <summary>Who may manually change shared world speed. Disabled by default; automatic sleep acceleration is unaffected.</summary>
+	public ManualWorldSpeedAccess ManualWorldSpeedPermission { get; set; } = ManualWorldSpeedAccess.Disabled;
+
+	public float EnergyRecoveryRate { get; set; } = 1f;
+
+	public bool AllowVoluntaryWake { get; set; }
 }

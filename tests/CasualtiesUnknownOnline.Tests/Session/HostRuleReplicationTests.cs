@@ -39,8 +39,24 @@ public class HostRuleReplicationTests
 	[Fact]
 	public void AMemberWhoseOwnConfigDiffers_ReadsTheHostsRules()
 	{
-		var hostRules = Monitor(new HostRulesOptions { RemoteBackpackAccess = RemoteBackpackAccess.UnconsciousOrDeadOnly, AllowMemberCheatVerbs = true, PiggybackWeightMultiplier = 1.5f });
-		var guestRules = Monitor(new HostRulesOptions { RemoteBackpackAccess = RemoteBackpackAccess.Allow, AllowMemberCheatVerbs = false, PiggybackWeightMultiplier = 0.1f });
+		var hostRules = Monitor(new HostRulesOptions
+		{
+			RemoteBackpackAccess = RemoteBackpackAccess.UnconsciousOrDeadOnly,
+			AllowMemberCheatVerbs = true,
+			PiggybackWeightMultiplier = 1.5f,
+			ManualWorldSpeedPermission = ManualWorldSpeedAccess.Anyone,
+			EnergyRecoveryRate = 3.25f,
+			AllowVoluntaryWake = true,
+		});
+		var guestRules = Monitor(new HostRulesOptions
+		{
+			RemoteBackpackAccess = RemoteBackpackAccess.Allow,
+			AllowMemberCheatVerbs = false,
+			PiggybackWeightMultiplier = 0.1f,
+			ManualWorldSpeedPermission = ManualWorldSpeedAccess.HostOnly,
+			EnergyRecoveryRate = 0.5f,
+			AllowVoluntaryWake = false,
+		});
 		var (host, guest, network) = CreatePair(hostRules, guestRules);
 		Handshake(host, guest, network);
 
@@ -48,24 +64,49 @@ public class HostRuleReplicationTests
 		Assert.Equal(RemoteBackpackAccess.UnconsciousOrDeadOnly, member.RemoteBackpackAccess);
 		Assert.True(member.AllowMemberCheatVerbs);
 		Assert.Equal(1.5f, member.PiggybackWeightMultiplier);
+		Assert.Equal(ManualWorldSpeedAccess.Anyone, member.ManualWorldSpeedPermission);
+		Assert.Equal(3.25f, member.EnergyRecoveryRate);
+		Assert.True(member.AllowVoluntaryWake);
 
 		// The announcement travels one way: the host keeps enforcing its own config.
 		var onTheHost = host.Services.GetRequiredService<IHostRules>();
 		Assert.Equal(RemoteBackpackAccess.UnconsciousOrDeadOnly, onTheHost.RemoteBackpackAccess);
 		Assert.True(onTheHost.AllowMemberCheatVerbs);
 		Assert.Equal(1.5f, onTheHost.PiggybackWeightMultiplier);
+		Assert.Equal(ManualWorldSpeedAccess.Anyone, onTheHost.ManualWorldSpeedPermission);
+		Assert.Equal(3.25f, onTheHost.EnergyRecoveryRate);
+		Assert.True(onTheHost.AllowVoluntaryWake);
 	}
 
 	[Fact]
 	public void AHostFlippingARule_ReachesTheMemberAtThatMoment()
 	{
-		var hostRules = Monitor(new HostRulesOptions { RemoteBackpackAccess = RemoteBackpackAccess.Allow });
-		var guestRules = Monitor(new HostRulesOptions { RemoteBackpackAccess = RemoteBackpackAccess.Allow });
+		var hostRules = Monitor(new HostRulesOptions
+		{
+			RemoteBackpackAccess = RemoteBackpackAccess.Allow,
+			ManualWorldSpeedPermission = ManualWorldSpeedAccess.Disabled,
+		});
+		var guestRules = Monitor(new HostRulesOptions
+		{
+			RemoteBackpackAccess = RemoteBackpackAccess.Allow,
+			ManualWorldSpeedPermission = ManualWorldSpeedAccess.Anyone,
+			EnergyRecoveryRate = 5f,
+			AllowVoluntaryWake = true,
+		});
 		var (host, guest, network) = CreatePair(hostRules, guestRules);
 		Handshake(host, guest, network);
 		Assert.Equal(RemoteBackpackAccess.Allow, guest.Services.GetRequiredService<IHostRules>().RemoteBackpackAccess);
+		Assert.Equal(ManualWorldSpeedAccess.Disabled, guest.Services.GetRequiredService<IHostRules>().ManualWorldSpeedPermission);
+		Assert.Equal(1f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
+		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
 
-		hostRules.Set(new HostRulesOptions { RemoteBackpackAccess = RemoteBackpackAccess.Deny });
+		hostRules.Set(new HostRulesOptions
+		{
+			RemoteBackpackAccess = RemoteBackpackAccess.Deny,
+			ManualWorldSpeedPermission = ManualWorldSpeedAccess.HostOnly,
+			EnergyRecoveryRate = 3.5f,
+			AllowVoluntaryWake = true,
+		});
 
 		// The write happens wherever the config entry is written; the announcement leaves
 		// on the host's next frame, which is ONE frame — not a world entry, not a repair
@@ -73,6 +114,9 @@ public class HostRuleReplicationTests
 		host.Update();
 
 		Assert.Equal(RemoteBackpackAccess.Deny, guest.Services.GetRequiredService<IHostRules>().RemoteBackpackAccess);
+		Assert.Equal(ManualWorldSpeedAccess.HostOnly, guest.Services.GetRequiredService<IHostRules>().ManualWorldSpeedPermission);
+		Assert.Equal(3.5f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
+		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
 	}
 
 	/// <summary>
@@ -84,11 +128,26 @@ public class HostRuleReplicationTests
 	[Fact]
 	public void AMemberThatThenHosts_JudgesAndAnnouncesItsOwnRules()
 	{
-		var hostRules = Monitor(new HostRulesOptions { AllowMemberCheatVerbs = true });
-		var guestRules = Monitor(new HostRulesOptions { AllowMemberCheatVerbs = false });
+		var hostRules = Monitor(new HostRulesOptions
+		{
+			AllowMemberCheatVerbs = true,
+			ManualWorldSpeedPermission = ManualWorldSpeedAccess.Anyone,
+			EnergyRecoveryRate = 3f,
+			AllowVoluntaryWake = true,
+		});
+		var guestRules = Monitor(new HostRulesOptions
+		{
+			AllowMemberCheatVerbs = false,
+			ManualWorldSpeedPermission = ManualWorldSpeedAccess.HostOnly,
+			EnergyRecoveryRate = 2f,
+			AllowVoluntaryWake = false,
+		});
 		var (host, guest, network) = CreatePair(hostRules, guestRules);
 		Handshake(host, guest, network);
 		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowMemberCheatVerbs, "the member reads the host's value");
+		Assert.Equal(ManualWorldSpeedAccess.Anyone, guest.Services.GetRequiredService<IHostRules>().ManualWorldSpeedPermission);
+		Assert.Equal(3f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
+		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
 
 		// The member leaves that lobby (the lobby-switch path) and opens its own.
 		guest.Steam.LobbyOwner = GuestId;
@@ -96,6 +155,10 @@ public class HostRuleReplicationTests
 		guest.Steam.FireLobbyLeft(LobbyId);
 		Assert.Null(guest.Services.GetRequiredService<AnnouncedHostRules>().Current);
 		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowMemberCheatVerbs, "the left session's rules must not survive it");
+		Assert.True(guest.Services.GetRequiredService<IHostRules>().ManualWorldSpeedPermission == ManualWorldSpeedAccess.HostOnly,
+			"after leaving, this process reads its own setting again");
+		Assert.Equal(2f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
+		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
 
 		guest.Steam.FireLobbyCreated(SecondLobbyId);
 		Assert.Equal(SessionRole.Host, guest.Session.Role);
@@ -111,6 +174,10 @@ public class HostRuleReplicationTests
 
 			Assert.False(joiner.Services.GetRequiredService<IHostRules>().AllowMemberCheatVerbs,
 				"the new host announces its own rule, not the one it was told when it was a member");
+			Assert.True(joiner.Services.GetRequiredService<IHostRules>().ManualWorldSpeedPermission == ManualWorldSpeedAccess.HostOnly,
+				"the new member receives the new host's setting on its join");
+			Assert.Equal(2f, joiner.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
+			Assert.False(joiner.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
 		}
 		finally
 		{
@@ -185,8 +252,18 @@ public class HostRuleReplicationTests
 	[Fact]
 	public void AMemberChangingItsOwnConfig_AnnouncesNothing()
 	{
-		var hostRules = Monitor(new HostRulesOptions { RemoteBackpackAccess = RemoteBackpackAccess.Deny, AllowMemberCheatVerbs = false });
-		var guestRules = Monitor(new HostRulesOptions { RemoteBackpackAccess = RemoteBackpackAccess.Allow, AllowMemberCheatVerbs = false });
+		var hostRules = Monitor(new HostRulesOptions
+		{
+			RemoteBackpackAccess = RemoteBackpackAccess.Deny,
+			AllowMemberCheatVerbs = false,
+			ManualWorldSpeedPermission = ManualWorldSpeedAccess.HostOnly,
+		});
+		var guestRules = Monitor(new HostRulesOptions
+		{
+			RemoteBackpackAccess = RemoteBackpackAccess.Allow,
+			AllowMemberCheatVerbs = false,
+			ManualWorldSpeedPermission = ManualWorldSpeedAccess.Disabled,
+		});
 		var (host, guest, network) = CreatePair(hostRules, guestRules);
 		Handshake(host, guest, network);
 
@@ -198,6 +275,7 @@ public class HostRuleReplicationTests
 		var member = guest.Services.GetRequiredService<IHostRules>();
 		Assert.False(member.AllowMemberCheatVerbs);
 		Assert.Equal(RemoteBackpackAccess.Deny, member.RemoteBackpackAccess);
+		Assert.Equal(ManualWorldSpeedAccess.HostOnly, member.ManualWorldSpeedPermission);
 	}
 
 	[Fact]

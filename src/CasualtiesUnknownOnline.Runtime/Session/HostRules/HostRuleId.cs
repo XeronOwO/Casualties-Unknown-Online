@@ -51,4 +51,13 @@ public enum HostRuleId
 	/// Off by default, because the game's rules are the co-op default.
 	/// </summary>
 	AllowAlwaysCarry,
+
+	/// <summary>Who may manually change the shared world speed; automatic sleep acceleration is separate.</summary>
+	ManualWorldSpeedPermission,
+
+	/// <summary>Multiplier for native energy regeneration during sleep or unconsciousness.</summary>
+	EnergyRecoveryRate,
+
+	/// <summary>Allow a player to end their own voluntary nap early.</summary>
+	AllowVoluntaryWake,
 }

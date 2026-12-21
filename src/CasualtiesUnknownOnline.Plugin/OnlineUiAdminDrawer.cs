@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -14,6 +15,7 @@ internal static class OnlineUiAdminDrawer
 	{
 		var isHost = IsHost(ctx);
 		BuildRules(ctx, page, isHost);
+		BuildMembers(ctx, page);
 
 		page.Section(ctx.T("admin.ban_list"));
 		var bans = ctx.HostBan.BannedSteamIds;
@@ -34,6 +36,32 @@ internal static class OnlineUiAdminDrawer
 			page.Row(
 				page.LabelElement(entry),
 				page.ButtonElement($"admin.unban.{steamId:X}", ctx.T("admin.unban"), () => ctx.UnbanMember?.Invoke(steamId), width: 70f));
+		}
+	}
+
+	private static void BuildMembers(OnlineUiContext ctx, OnlineUiPageBuilder page)
+	{
+		page.Section(ctx.T("admin.members"));
+		var rows = OnlineUiMemberListDrawer.BuildRows(ctx);
+		if (rows.Count == 0)
+		{
+			page.Muted(ctx.T("member.no_members"));
+			return;
+		}
+
+		foreach (var row in rows)
+		{
+			var identity = new List<OnlineUiElementModel>
+			{
+				page.LabelElement(OnlineUiMemberListDrawer.Identity(ctx, row)),
+			};
+			foreach (var action in OnlineUiMemberListDrawer.AdminActions(ctx, row))
+			{
+				identity.Add(page.ButtonElement(action.Id, action.Label, action.Invoke, action.Width));
+			}
+
+			page.Row([.. identity]);
+			page.Muted(OnlineUiMemberListDrawer.RosterStatus(ctx, row));
 		}
 	}
 
@@ -124,10 +152,11 @@ internal static class OnlineUiAdminDrawer
 				break;
 			case HostRuleKind.Parity:
 			case HostRuleKind.Access:
+			case HostRuleKind.ManualWorldSpeed:
 				var choices = HostRuleValueText.Choices(row);
 				var labels = choices.Select(value => OnlineUiHostRules.ValueLabel(ctx.Localization, row, value)).ToArray();
-				page.Dropdown(key, label, labels,
-					row.Kind == HostRuleKind.Parity ? (int)current.Parity(row.Id) : (int)current.Access(row.Id),
+				var selected = HostRuleValueText.Describe(current, row);
+				page.Dropdown(key, label, labels, choices.TakeWhile(value => value != selected).Count(),
 					index =>
 					{
 						if (index >= 0 && index < choices.Count)

@@ -1,4 +1,7 @@
+using System;
 using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Xunit;
 
@@ -22,6 +25,38 @@ public class WorldTimePolicyTests
 	private static WorldTimePlayerState Dead() => new(true, false, 0f, false);
 
 	private static WorldTimePlayerState Unknown() => new(false, false, 0f, false);
+
+	[Theory]
+	[InlineData(ManualWorldSpeedAccess.Disabled, false, false)]
+	[InlineData(ManualWorldSpeedAccess.HostOnly, true, false)]
+	[InlineData(ManualWorldSpeedAccess.Anyone, true, true)]
+	[InlineData((ManualWorldSpeedAccess)99, false, false)]
+	public void LivePermissionOnlyGatesManualSpeeds(ManualWorldSpeedAccess permission, bool host, bool guest)
+	{
+		Assert.Equal(host, WorldTimePolicy.AllowsManualChange(permission, isHost: true));
+		Assert.Equal(guest, WorldTimePolicy.AllowsManualChange(permission, isHost: false));
+		Assert.Equal(host ? WorldTimeSpeed.Fast : WorldTimeSpeed.Normal,
+			WorldTimePolicy.RetainRequest(WorldTimeSpeed.Fast, true, permission));
+		Assert.Equal(guest ? WorldTimeSpeed.SuperFast : WorldTimeSpeed.Normal,
+			WorldTimePolicy.RetainRequest(WorldTimeSpeed.SuperFast, false, permission));
+		Assert.Equal(WorldTimeSpeed.Fast, WorldTimePolicy.RetainRequest(WorldTimeSpeed.Fast, null, permission));
+		var sleep = WorldTimePolicy.Decide(WorldTimePolicy.RetainRequest(WorldTimeSpeed.Fast, false, permission),
+			[Asleep(), Dead(), Asleep()]);
+		Assert.Equal(WorldTimeSpeed.UnconsciousFast, sleep.Speed);
+		Assert.Equal(WorldTimeSpeed.Normal, WorldTimePolicy.Decide(sleep.NextRequested, [Asleep(), Awake(), Dead()]).Speed);
+	}
+
+	[Fact]
+	public void ScriptedResetRequests_AreNotGatedByManualPermission()
+	{
+		foreach (var permission in Enum.GetValues<ManualWorldSpeedAccess>())
+		{
+			Assert.True(WorldTimePolicy.AllowsRequest(WorldTimeRequestKind.ScriptedReset, permission, isHost: true));
+			Assert.True(WorldTimePolicy.AllowsRequest(WorldTimeRequestKind.ScriptedReset, permission, isHost: false));
+		}
+
+		Assert.False(WorldTimePolicy.AllowsRequest((WorldTimeRequestKind)99, ManualWorldSpeedAccess.Anyone, isHost: false));
+	}
 
 	[Theory]
 	[InlineData(WorldTimeSpeed.Fast)]

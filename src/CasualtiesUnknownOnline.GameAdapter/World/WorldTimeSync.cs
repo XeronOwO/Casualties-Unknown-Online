@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Protocol;
+using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
+using CasualtiesUnknownOnline.Runtime.Session.HostRules;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.GameAdapter.Run;
 using Microsoft.Extensions.Logging;
@@ -35,6 +38,9 @@ internal sealed class WorldTimeSync(
 	RunCoordinator run,
 	StartGateCoordinator gate,
 	IWorldTimeControl worldTime,
+	IHostRules hostRules,
+	AnnouncedHostRules announced,
+	ILocalizationService localization,
 	ILogger<WorldTimeSync> log)
 {
 	private readonly ISessionControl _session = session;
@@ -50,6 +56,7 @@ internal sealed class WorldTimeSync(
 
 	private readonly WorldTimeLocalInitiation _initiation = new();
 	private WorldTimeSpeed _requestedSpeed = WorldTimeSpeed.Normal;
+	private bool? _manualInitiatorIsHost;
 	private WorldTimeSpeed _appliedSpeed = WorldTimeSpeed.Normal;
 	private float _nextResendTime;
 
@@ -140,6 +147,27 @@ internal sealed class WorldTimeSync(
 	internal bool OnTimeScaleSetRequested(PlayerCamera.SpeedType speed, bool switchSound, bool force)
 	{
 		var kind = WorldTimeScaleCall.Classify(SpeedFamily(speed), switchSound, force);
+		var requestKind = CallContext.Current == CallContext.Origin.WorldTimeScriptedReset
+			? WorldTimeRequestKind.ScriptedReset
+			: WorldTimeRequestKind.Manual;
+		if (_session.SessionActive && kind == WorldTimeScaleCall.Kind.Deliberate)
+		{
+			// A guest cannot use its own config before the first host announcement.
+			var permission = IsHostMode ? hostRules.ManualWorldSpeedPermission
+				: announced.Current?.ManualWorldSpeedPermission ?? ManualWorldSpeedAccess.Disabled;
+			if (!WorldTimePolicy.AllowsRequest(requestKind, permission, IsHostMode))
+			{
+				if (PlayerCamera.main != null)
+				{
+					PlayerCamera.main.DoAlert(permission == ManualWorldSpeedAccess.HostOnly
+						? localization.T("world.speed.host_only") : localization.T("world.speed.disabled"), false);
+				}
+
+				_log.LogInformation("[WorldTime] {Role} manual {Speed} refused by {Permission}.", _session.Role, speed, permission);
+				return false;
+			}
+		}
+
 		var action = WorldTimeScaleCall.Route(kind, _session.Role == SessionRole.Host, _session.SessionActive, AtStartGate);
 		switch (action)
 		{
@@ -190,7 +218,10 @@ internal sealed class WorldTimeSync(
 			"[WorldTime] guest {Speed} applied locally and reported (host authority {Authority}).",
 			intent,
 			_initiation.Authoritative);
-		_worldTime.SendRequest(intent);
+		var kind = CallContext.Current == CallContext.Origin.WorldTimeScriptedReset
+			? WorldTimeRequestKind.ScriptedReset
+			: WorldTimeRequestKind.Manual;
+		_worldTime.SendRequest(intent, kind);
 	}
 
 	/// <summary>Which of CUO's speed families the game's speed belongs to (the routing rule's only speed input).</summary>
@@ -229,12 +260,6 @@ internal sealed class WorldTimeSync(
 
 		if (WorldTimeScaleCall.Classify(SpeedFamily(speed), switchSound, force) == WorldTimeScaleCall.Kind.AutomaticReset)
 		{
-			// THE ONLY line that stops the host adopting a swallowed reset: the
-			// prefix returns false, but a skipped original still RUNS this postfix
-			// (verified on this repository's own HarmonyX 2.9.0 — the original does
-			// not run, __runOriginal is false, and the postfix still fires), so
-			// without it the host's own movement would replace the standing request
-			// and the acceleration would end anyway.
 			return;
 		}
 
@@ -254,21 +279,21 @@ internal sealed class WorldTimeSync(
 			CallContext.Current);
 
 		_requestedSpeed = ToWorldTimeSpeed(speed);
+		_manualInitiatorIsHost = CallContext.Current == CallContext.Origin.WorldTimeControl ? true : null;
 		TryApplyPolicy();
 	}
 
 	/// <summary>
-	/// A guest's local initiation arrived. Arbitration is ACCEPT FIRST (user
-	/// ruling 2026-09-18): only a request this host cannot represent is refused —
-	/// not an in-world member, not a guest-requestable speed, the start gate
-	/// owning the clock. EVERY path ANSWERS with the authoritative speed: an
+	/// The host rechecks membership, start gate, speed and current permission
+	/// even when the guest has already checked its announcement. Every path
+	/// answers with the authoritative speed: an
 	/// accepted request that does not change the speed still settles the
 	/// initiator's pending intent, a refusal is how it learns to return to the
 	/// host's value, and a silent drop would leave that client's local initiation
 	/// pending — and therefore its enforcement of the host clock suspended —
 	/// until the next 5 s resend.
 	/// </summary>
-	private void OnRequestReceived(ulong sender, WorldTimeSpeed speed)
+	private void OnRequestReceived(ulong sender, WorldTimeSpeed speed, WorldTimeRequestKind kind)
 	{
 		if (!IsHostMode)
 		{
@@ -296,8 +321,18 @@ internal sealed class WorldTimeSync(
 			return;
 		}
 
-		_log.LogInformation("[WorldTime] host accepted {Speed} request from {Sender}.", speed, sender);
+		var permission = hostRules.ManualWorldSpeedPermission;
+		if (!WorldTimePolicy.AllowsRequest(kind, permission, isHost: false))
+		{
+			_log.LogInformation("[WorldTime] refused manual {Speed} from {Sender} by {Permission}; answering {Applied}.",
+				speed, sender, permission, _appliedSpeed);
+			Answer();
+			return;
+		}
+
+		_log.LogInformation("[WorldTime] host accepted {Kind} {Speed} request from {Sender}.", kind, speed, sender);
 		_requestedSpeed = speed;
+		_manualInitiatorIsHost = kind == WorldTimeRequestKind.Manual ? false : null;
 		if (!TryApplyPolicy())
 		{
 			Answer(); // accepted and unchanged — the initiator still needs its verdict now
@@ -355,6 +390,7 @@ internal sealed class WorldTimeSync(
 
 	private void OnSessionEnded()
 	{
+		_manualInitiatorIsHost = null;
 		_requestedSpeed = WorldTimeSpeed.Normal;
 		_appliedSpeed = WorldTimeSpeed.Normal;
 		_initiation.ResetSessionState();
@@ -375,8 +411,18 @@ internal sealed class WorldTimeSync(
 			return false; // the start gate owns timeScale 0 while everyone loads
 		}
 
+		if (_manualInitiatorIsHost.HasValue)
+		{
+			_requestedSpeed = WorldTimePolicy.RetainRequest(_requestedSpeed, _manualInitiatorIsHost, hostRules.ManualWorldSpeedPermission);
+		}
+
 		var decision = WorldTimePolicy.Decide(_requestedSpeed, CapturePlayerStates());
 		_requestedSpeed = decision.NextRequested;
+		if (_requestedSpeed == WorldTimeSpeed.Normal)
+		{
+			_manualInitiatorIsHost = null;
+		}
+
 		if (decision.Speed == _appliedSpeed)
 		{
 			return false;
@@ -454,6 +500,7 @@ internal sealed class WorldTimeSync(
 
 		_log.LogInformation("[WorldTime] host direct timeScale write {Scale} adopted as {Speed}.", Time.timeScale, actual);
 		_requestedSpeed = actual.Value;
+		_manualInitiatorIsHost = null;
 		_appliedSpeed = actual.Value;
 		ApplyLocalTime(_appliedSpeed, switchSound: false, force: false);
 		_worldTime.Broadcast(_appliedSpeed);

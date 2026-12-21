@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using CasualtiesUnknownOnline.Runtime.Configuration;
@@ -29,6 +30,31 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 /// </summary>
 public class HostRuleCensusTests
 {
+	[Theory]
+	[InlineData(float.NaN)]
+	[InlineData(float.PositiveInfinity)]
+	[InlineData(float.NegativeInfinity)]
+	[InlineData(-1f)]
+	[InlineData(0f)]
+	[InlineData(0.09f)]
+	[InlineData(10.01f)]
+	public void RejectsInvalidEnergyRatesOnBothInputAndAnnouncement(float rate)
+	{
+		var row = HostRuleCensus.Of(HostRuleId.EnergyRecoveryRate);
+		Assert.False(HostRuleValueText.TryParse(row, rate.ToString(CultureInfo.InvariantCulture), out _, out _));
+		var message = new HostRulesMsg { EnergyRecoveryRate = rate };
+		Assert.Contains(nameof(message.EnergyRecoveryRate), message.Malformed());
+	}
+
+	[Theory]
+	[InlineData(-1)]
+	[InlineData(3)]
+	public void ManualSpeedRejectsUnknownPermissions(int value)
+	{
+		var message = new HostRulesMsg { ManualWorldSpeedPermission = value };
+		Assert.Contains(nameof(message.ManualWorldSpeedPermission), message.Malformed());
+	}
+
 	[Fact]
 	public void EveryHostRule_IsNamedByTheCensus()
 	{

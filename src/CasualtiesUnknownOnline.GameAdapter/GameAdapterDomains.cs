@@ -494,7 +494,7 @@ internal sealed class GameAdapterDomains
 			itemDropState,
 			loggerFactory.CreateLogger<SaveCutSeam>());
 		Gate = new StartGateCoordinator(session, world, LifePod, Run, new NativeLoadingTextSurface(loggerFactory.CreateLogger<NativeLoadingTextSurface>()), localization, loggerFactory.CreateLogger<StartGateCoordinator>());
-		WorldTimeSync = new WorldTimeSync(session, entities, characterData, Run, Gate, worldTime, loggerFactory.CreateLogger<WorldTimeSync>());
+		WorldTimeSync = new WorldTimeSync(session, entities, characterData, Run, Gate, worldTime, hostRules, announced, localization, loggerFactory.CreateLogger<WorldTimeSync>());
 		DragUse = new CrossPlayerDragUse(this);
 		DragUseCue = new DragUseCueTracker(this);
 	}

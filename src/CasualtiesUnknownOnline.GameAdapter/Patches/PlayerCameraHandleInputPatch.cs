@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using HarmonyLib;
 using UnityEngine;
 
@@ -21,6 +22,9 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 [HarmonyPatch(typeof(PlayerCamera), "HandleInput")]
 internal static class PlayerCameraHandleInputPatch
 {
+	private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
+		PlayerCameraAutoTimeScaleSetPatch.MarkSpeedControls(instructions, expectedCalls: 5);
+
 	private sealed class RagdollObservation
 	{
 		internal Body? Body;

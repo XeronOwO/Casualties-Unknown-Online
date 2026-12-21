@@ -8,6 +8,9 @@ namespace CasualtiesUnknownOnline.Runtime.GameAdapter;
 /// </summary>
 public interface IPlayerAnchorQuery
 {
+	/// <summary>True after leaving play, when even fallback markers should be hidden.</summary>
+	bool HasLeftPlay(ulong steamId);
+
 	/// <summary>
 	/// Gets the current world-space head position of a remote player's render
 	/// clone. The Online UI uses this to pin nameplates/off-screen indicators

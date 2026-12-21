@@ -1,33 +1,38 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection.Emit;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
-/// <summary>
-/// The watched body's pain, blood, oxygen and damage shaders are written by <c>PlayerCamera.HandleScreenShaders</c>,
-/// which reads <c>this.body</c> throughout (PlayerCamera.cs:3255-3339; the pain value at 3258/3293). The method
-/// has no body parameter and no other redirect point, so the spectator's presentation is obtained by pointing the
-/// camera at the watched body for the duration of the call and restoring it immediately afterwards. The local
-/// body is never mutated by the call: the fields written are the camera's screen material and its smoothing state.
-/// </summary>
+/// <summary>Only shader reads follow the spectator's target. Never lend a clone to the gameplay camera.</summary>
 [HarmonyPatch(typeof(PlayerCamera), "HandleScreenShaders")]
 internal static class PlayerCameraSpectatorScreenShadersPatch
 {
-	private static void Prefix(PlayerCamera __instance, out Body __state)
+	private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
 	{
-		__state = __instance.body;
-		if (!SpectatorPresentationGate.IsActive || SpectatorPresentationGate.HudBody is not { } watched)
+		var body = AccessTools.Field(typeof(PlayerCamera), nameof(PlayerCamera.body));
+		var select = AccessTools.Method(typeof(PlayerCameraSpectatorScreenShadersPatch), nameof(ShaderBody));
+		var found = false;
+		foreach (var code in instructions)
 		{
-			return;
+			if (code.opcode == OpCodes.Ldfld && Equals(code.operand, body))
+			{
+				// Reuse the camera already on the stack, preserving labels and exception blocks.
+				code.opcode = OpCodes.Call;
+				code.operand = select;
+				found = true;
+			}
+
+			yield return code;
 		}
 
-		__instance.body = watched;
-	}
-
-	private static void Postfix(PlayerCamera __instance, Body __state)
-	{
-		if (__state != null) // Unity object — ==
+		if (!found)
 		{
-			__instance.body = __state;
+			throw new InvalidOperationException("The screen shader no longer reads the player's body.");
 		}
 	}
+
+	private static Body ShaderBody(PlayerCamera camera) =>
+		SpectatorPresentationGate.IsActive && SpectatorPresentationGate.HudBody is { } watched ? watched : camera.body;
 }

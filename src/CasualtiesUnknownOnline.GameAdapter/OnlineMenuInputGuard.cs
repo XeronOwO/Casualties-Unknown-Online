@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.OnlineUi;
+using CasualtiesUnknownOnline.GameAdapter.Run;
 using CasualtiesUnknownOnline.Runtime.Session;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
@@ -124,19 +125,12 @@ internal sealed class OnlineMenuInputGuard(
 				continue;
 			}
 
-			button.enabled = ShouldBeEnabled(button);
+			button.enabled = GuestMenuGuard.Allows(_session, button.action);
 		}
 
 		_buttons.Clear();
 	}
 
-	private bool ShouldBeEnabled(AdaptiveButton button)
-	{
-		var guestBlocked = _session.Role == SessionRole.Guest
-			&& _session.HostSteamId != 0
-			&& button.action is AdaptiveButton.MenuAction.Play or AdaptiveButton.MenuAction.Tutorial;
-		return !guestBlocked;
-	}
 
 	/// <summary>
 	/// Whether CUO's own guard may put a blocker on this canvas: an active screen-space canvas that is

@@ -65,7 +65,7 @@ internal sealed class EnemyTargetResolver(
 		_candidates.Clear();
 		_facts.Clear();
 		var localBody = LocalBody();
-		if (localBody != null) // Unity object — ==
+		if (localBody != null && !_renderer.HasLeftPlay(_session.LocalSteamId)) // Unity object — ==
 		{
 			Add(new EnemyTarget(
 				_session.LocalSteamId,
@@ -81,7 +81,7 @@ internal sealed class EnemyTargetResolver(
 			var remote = remotePlayers[i];
 			// StateReceivedMs < 0 = no report yet; the (0,0) buffer default would
 			// drag enemies to the world origin.
-			if (remote.StateReceivedMs < 0 || !_session.IsRemoteInWorld(remote.SteamId))
+			if (remote.StateReceivedMs < 0 || !_session.IsRemoteInWorld(remote.SteamId) || _renderer.HasLeftPlay(remote.SteamId))
 			{
 				continue;
 			}

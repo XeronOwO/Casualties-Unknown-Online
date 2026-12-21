@@ -65,7 +65,12 @@ internal static class SpectatorPresentationGate
 	/// the operator is someone else. Null means "present the local body", which is what the native managers were
 	/// built with.
 	/// </summary>
-	internal static Body? HudBody { get; private set; }
+	internal static Body? HudBody
+	{
+		// Unity can destroy a clone between the actor update and the camera's late pass.
+		get => field != null ? field : null;
+		private set;
+	}
 
 	internal static void SetHudBody(Body watched) => HudBody = watched;
 
@@ -82,6 +87,11 @@ internal static class SpectatorPresentationGate
 		if (active)
 		{
 			TotalWorldSoundsHeard = 0;
+		}
+		else
+		{
+			ClearHudBody();
+			ClearWatched();
 		}
 	}
 

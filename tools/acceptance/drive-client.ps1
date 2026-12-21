@@ -4,28 +4,89 @@
 .SYNOPSIS
 Drive a newly launched local client from a dedicated launch directory, never by image path.
 .DESCRIPTION
-Use launch --out-dir <run> --pids <run>/pids.json with a fresh directory. Reused clients
+Use `launch --out-dir $runDir --pids $runDir/pids.json` with a fresh directory. Reused clients
 and clients not started by that launch are intentionally excluded. No OS input or forced exit.
+Use `-Help` to show this usage. Recipe values accept comma-separated `key=value` pairs; commas
+inside brackets, braces, parentheses or quotes remain part of the value.
+.PARAMETER RunDir
+Fresh directory created by the acceptance launch command, containing its PID receipt and launch log.
+.PARAMETER Role
+The launched client to drive: host, guest or alt.
+.PARAMETER Action
+An action supported by the in-process acceptance driver.
+.PARAMETER Control
+Control ID for click or set-text actions.
+.PARAMETER Recipe
+Name of a source recipe under tools/acceptance/recipes.
+.PARAMETER Values
+Recipe arguments as comma-separated key=value pairs. Nested or quoted commas are preserved.
+.PARAMETER Declare
+Name of a driver declaration to install before recipe use.
+.PARAMETER X
+Unity window-relative horizontal coordinate for pointer actions.
+.PARAMETER Y
+Unity window-relative vertical coordinate for pointer actions.
+.PARAMETER Text
+Text sent to the selected control or console action.
+.PARAMETER Argument
+Optional filter used by diagnostic log actions.
+.PARAMETER Help
+Print this usage without requiring a launch receipt or client selection.
 .EXAMPLE
-./tools/acceptance/drive-client.ps1 -RunDir <run> -Role host -Action state
+./tools/acceptance/drive-client.ps1 -RunDir $runDir -Role host -Action state
 .EXAMPLE
-./tools/acceptance/drive-client.ps1 -RunDir <run> -Role guest -Action set-text -Control ip.display_name -Text 'Guest Two'
+./tools/acceptance/drive-client.ps1 -RunDir $runDir -Role guest -Action set-text -Control ip.display_name -Text 'Guest Two'
 .EXAMPLE
-./tools/acceptance/drive-client.ps1 -RunDir <run> -Role host -Action start-run
+./tools/acceptance/drive-client.ps1 -RunDir $runDir -Role host -Action start-run
 .EXAMPLE
-./tools/acceptance/drive-client.ps1 -RunDir <run> -Role guest -Action recipe -Recipe virtual-input -Values mode=move,x=120,y=80,button=0
+./tools/acceptance/drive-client.ps1 -RunDir $runDir -Role guest -Action recipe -Recipe virtual-input -Values mode=move,x=120,y=80,button=0
+.EXAMPLE
+./tools/acceptance/drive-client.ps1 -Help
 #>
-[CmdletBinding()]
+[CmdletBinding(DefaultParameterSetName = 'Run')]
 param(
-    [Parameter(Mandatory)][string]$RunDir,
-    [Parameter(Mandatory)][ValidateSet('host','guest','alt')][string]$Role,
-    [Parameter(Mandatory)][ValidateSet('pid','state','open-window','close-window','click','set-text','start-run',
-        'select-character','pick-character','console','console-ui','console-accept','console-arrow','recipe','declare','quit','pointer')][string]$Action,
+    [Parameter(Mandatory, ParameterSetName = 'Run')][string]$RunDir,
+    [Parameter(Mandatory, ParameterSetName = 'Run')][ValidateSet('host','guest','alt')][string]$Role,
+    [Parameter(Mandatory, ParameterSetName = 'Run')][ValidateSet('ping','pid','state','open-window','close-window','click','set-text','start-run',
+        'select-character','pick-character','leave-world','leave-world-intent','continue-run','console','console-ui','console-accept','console-arrow',
+        'block-force','block-reconcile-now','minigame-frames','log-path','log-tail','log-offset','log-since','recipe','declare','quit','pointer')][string]$Action,
     [string]$Control, [string]$Recipe, [string[]]$Values, [string]$Declare,
-    [int]$X = -1, [int]$Y = -1, [string]$Text, [string]$Argument
+    [int]$X = -1, [int]$Y = -1, [string]$Text, [string]$Argument,
+    [Parameter(Mandatory, ParameterSetName = 'Help')][Alias('h')][switch]$Help
 )
 
+if ($Help) {
+    Get-Help -Name $PSCommandPath -Detailed | Out-String -Width 120
+    return
+}
+
 $ErrorActionPreference = 'Stop'
+$recipeValues = @()
+foreach ($value in $Values) {
+    if ([string]::IsNullOrWhiteSpace($value)) { continue }
+    $start = 0
+    $depth = 0
+    $quote = [char]0
+    $escaped = $false
+    for ($index = 0; $index -lt $value.Length; $index++) {
+        $character = $value[$index]
+        if ($escaped) { $escaped = $false; continue }
+        if ($quote -ne [char]0) {
+            if ($character -eq '\') { $escaped = $true; continue }
+            if ($character -eq $quote) { $quote = [char]0 }
+            continue
+        }
+        if ($character -eq '"' -or $character -eq "'") { $quote = $character; continue }
+        if ($character -eq '[' -or $character -eq '{' -or $character -eq '(') { $depth++; continue }
+        if ($character -eq ']' -or $character -eq '}' -or $character -eq ')') { if ($depth -gt 0) { $depth-- }; continue }
+        if ($character -eq ',' -and $depth -eq 0 -and $value.Substring($index + 1) -match '^\s*[A-Za-z_][A-Za-z0-9_-]*=') {
+            $recipeValues += $value.Substring($start, $index - $start).Trim()
+            $start = $index + 1
+        }
+    }
+    if ($start -lt $value.Length) { $recipeValues += $value.Substring($start).Trim() }
+}
+
 $receipt = Get-Item -LiteralPath (Join-Path $RunDir 'pids.json')
 $log = Get-Item -LiteralPath (Join-Path $RunDir 'launch.log')
 $client = (Get-Content -LiteralPath $receipt.FullName -Raw -Encoding UTF8 | ConvertFrom-Json).$Role
@@ -74,5 +135,5 @@ if ($PSBoundParameters.ContainsKey('Argument')) { $options += @('--argument', $A
 if ($Control) { $options += @('--control', $Control) }
 if ($Recipe) { $options += @('--recipe', $Recipe) }
 if ($Declare) { $options += @('--declare', $Declare) }
-foreach ($value in $Values) { $options += @('--arg', $value) }
+foreach ($value in $recipeValues) { $options += @('--arg', $value) }
 Invoke-Drive $Action $options

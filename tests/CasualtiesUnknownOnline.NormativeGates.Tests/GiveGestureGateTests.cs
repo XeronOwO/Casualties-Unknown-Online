@@ -148,11 +148,14 @@ public class GiveGestureGateTests
 		Assert.Contains("!IsTargetInRange", cross, StringComparison.Ordinal);
 
 		var mode = RepositoryPaths.ReadText("src/CasualtiesUnknownOnline.GameAdapter/GiveGestureModePolicy.cs");
-		Assert.Contains("woundView.activeSelf", mode, StringComparison.Ordinal);
+		Assert.Contains("NativeWorldUi.HasPlayerPanel(camera)", mode, StringComparison.Ordinal);
 		Assert.Contains("containerMenu.activeSelf", mode, StringComparison.Ordinal);
 		Assert.Contains("RemoteDragProxyQuery.IsProxy(camera.currentContainer)", mode, StringComparison.Ordinal);
-		Assert.Contains("craftingPanel.activeSelf", mode, StringComparison.Ordinal);
-		Assert.Contains("tradeMenu.activeSelf", mode, StringComparison.Ordinal);
+		var nativeUi = RepositoryPaths.ReadText("src/CasualtiesUnknownOnline.GameAdapter/NativeWorldUi.cs");
+		foreach (var panel in new[] { "woundView", "craftingPanel", "tradeMenu", "itemCustomizer", "gunMenu", "containerMenu" })
+		{
+			Assert.Contains("Visible(camera." + panel + ")", nativeUi, StringComparison.Ordinal);
+		}
 	}
 
 	[Fact]

@@ -114,7 +114,7 @@ public class PrivateChatTests
 		Assert.Equal("console.chat.ambiguous", Console(w.Host).Lines.Last().Key);
 		Assert.Empty(Chat(w.Host).Recent);
 		Assert.True(Console(w.Host).TryExecute("/msg 3001 hello"));
-		Assert.Equal("[To kim] hello", Console(w.Host).Lines.Last().Text);
+		Assert.Equal("[To kim (3001)] hello", Console(w.Host).Lines.Last().Text);
 		Assert.Equal(0, w.ReceivedCount(w.G1, NetMsg.PrivateChat));
 	}
 

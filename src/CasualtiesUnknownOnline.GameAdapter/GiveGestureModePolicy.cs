@@ -34,9 +34,7 @@ internal static class GiveGestureModePolicy
 		var remoteView = RemoteBackpackView.IsOpen;
 		// A displayed backpack already implies radialOpen; the ring open WITHOUT that focus is the player's own.
 		var ownRing = camera.radialOpen && !remoteView;
-		var ownPanel = (camera.woundView != null && camera.woundView.activeSelf) // Unity objects — ==
-			|| (camera.craftingPanel != null && camera.craftingPanel.activeSelf)
-			|| (camera.tradeMenu != null && camera.tradeMenu.activeSelf);
+		var ownPanel = NativeWorldUi.HasPlayerPanel(camera);
 		var containerOpen = camera.containerMenu != null && camera.containerMenu.activeSelf;
 		// A remote re-render may destroy the old container before the panel has rebound to its replacement.
 		return Decide(ownRing || ownPanel, remoteView, containerOpen,

@@ -104,7 +104,21 @@ passes for this fresh-world seed. The native command method was invoked by the
 acceptance driver, not typed in an active console window. Different seeds and
 remote-network play remain unverified. See the
 [paired acceptance record](../../evidence/acceptance/native-skiplayer-layer10-20261222-e.md).
-Rows 19–22 still need their own paired story checks.
+
+**19, paired layer-12 dialogue check (2026-12-22)** The host and guest each
+identified the native scientist Talker and their own subject Talker while both
+were speaking. On both clients the scientist's rendered bubble was distinct
+from the local subject's thought line. The host and member captures show the
+researcher text beside the researcher and the subject line over the player.
+The host and member logs also show player-bubble reports or broadcasts and
+replay on the peer clone. This covers one local IP-direct pair. The enclosing
+`last-layer-gate` case later failed in the cargo-surgery pointer fixture, so
+that failure does not extend the report-19 verdict. See the
+[paired dialogue acceptance record](../../evidence/acceptance/layer12-dialogue-20261222-c.md).
+
+Report 19 passes for the tested local pair. Remote-network play, Steam sessions
+and other story states remain unverified. Rows 20–22 still need their own
+paired story checks.
 
 ## Architecture follow-up
 

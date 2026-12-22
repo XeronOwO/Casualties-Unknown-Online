@@ -51,6 +51,14 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 			context.Read("host lab entrance after walking", walks[0].After);
 			context.Read("member lab entrance before walking", walks[1].Before);
 			context.Read("member lab entrance after walking", walks[1].After);
+			var dialogue = await WaitForLabDialogueRenderingAsync(context, cancellationToken).ConfigureAwait(false);
+			context.Read("host lab dialogue before skip", dialogue[0]);
+			context.Read("member lab dialogue before skip", dialogue[1]);
+			AssertLabDialogue(dialogue[0], "host");
+			AssertLabDialogue(dialogue[1], "member");
+			// Keep the native lines on screen for a complete capture interval before
+			// the next probe advances the scripted Talkers.
+			await Task.Delay(TimeSpan.FromMilliseconds(1200), cancellationToken).ConfigureAwait(false);
 			host = await WaitForGateOpenAsync(context, cancellationToken).ConfigureAwait(false);
 			member = await WaitForGateOpenAsync(context, cancellationToken, member: true).ConfigureAwait(false);
 			context.Read("host", host);
@@ -272,6 +280,89 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 	}
 
 	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";
+
+	private static async Task<JsonElement?[]> WaitForLabDialogueRenderingAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		var limit = Stopwatch.StartNew();
+		JsonElement?[] readings = [null, null];
+		using var ticks = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+		do
+		{
+			readings = await Task.WhenAll(
+				context.RecipeAsync("lab-dialogue", cancellationToken, ("mode", "read")),
+				context.MemberRecipeAsync("lab-dialogue", cancellationToken, ("mode", "read"))).ConfigureAwait(false);
+			if (DialogueRenderingReady(readings[0]) && DialogueRenderingReady(readings[1]))
+			{
+				return readings;
+			}
+		}
+		while (limit.Elapsed < TimeSpan.FromSeconds(5)
+			&& await ticks.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+
+		throw new AssertionException("the scientist and subject dialogue did not render on both clients: "
+			+ Raw(readings[0]) + "; " + Raw(readings[1]));
+	}
+
+	private static bool DialogueRenderingReady(JsonElement? reading)
+	{
+		var scientist = Speaker(reading, "scientist");
+		var subject = Speaker(reading, "self");
+		return scientist.HasValue && subject.HasValue
+			&& Boolean(scientist, "speaking") == true && Boolean(subject, "speaking") == true
+			&& Boolean(scientist, "displayActive") == true && Boolean(subject, "displayActive") == true
+			&& Text(scientist, "renderedLine").Length >= 10
+			&& Text(subject, "renderedLine").Length > 0;
+	}
+
+	private static void AssertLabDialogue(JsonElement? reading, string side)
+	{
+		Require(Boolean(reading, "ok") == true, $"the {side} lab dialogue probe failed: {Raw(reading)}");
+		var scientist = Speaker(reading, "scientist");
+		var subject = Speaker(reading, "self");
+		Require(scientist.HasValue, $"the {side} researcher Talker was not identified: {Raw(reading)}");
+		Require(subject.HasValue, $"the {side} local subject Talker was not identified: {Raw(reading)}");
+		var scientistLine = Text(scientist, "line");
+		var subjectLine = Text(subject, "line");
+		Require(Boolean(scientist, "speaking") == true && !string.IsNullOrWhiteSpace(scientistLine),
+			$"the {side} researcher has no active line: {Raw(scientist)}");
+		Require(Boolean(subject, "speaking") == true && !string.IsNullOrWhiteSpace(subjectLine),
+			$"the {side} subject has no active line: {Raw(subject)}");
+		Require(Boolean(scientist, "displayActive") == true && !string.IsNullOrWhiteSpace(Text(scientist, "renderedLine")),
+			$"the {side} researcher line is not being rendered: {Raw(scientist)}");
+		Require(Boolean(subject, "displayActive") == true && !string.IsNullOrWhiteSpace(Text(subject, "renderedLine")),
+			$"the {side} subject line is not being rendered: {Raw(subject)}");
+		Require(!string.Equals(scientistLine, subjectLine, StringComparison.Ordinal),
+			$"the {side} subject is presenting the researcher's line: {Raw(reading)}");
+	}
+
+	private static JsonElement? Speaker(JsonElement? reading, string role)
+	{
+		if (reading is not { ValueKind: JsonValueKind.Object } element
+			|| !element.TryGetProperty("speakers", out var speakers)
+			|| speakers.ValueKind != JsonValueKind.Array)
+		{
+			return null;
+		}
+
+		foreach (var speaker in speakers.EnumerateArray())
+		{
+			if (speaker.ValueKind == JsonValueKind.Object
+				&& speaker.TryGetProperty("role", out var value)
+				&& string.Equals(value.GetString(), role, StringComparison.Ordinal))
+			{
+				return speaker;
+			}
+		}
+
+		return null;
+	}
+
+	private static string Text(JsonElement? reading, string property) =>
+		reading is { ValueKind: JsonValueKind.Object } element
+		&& element.TryGetProperty(property, out var value)
+		&& value.ValueKind == JsonValueKind.String
+			? value.GetString() ?? string.Empty
+			: string.Empty;
 
 	private static bool? Boolean(JsonElement? reading, string property) =>
 		reading is { ValueKind: JsonValueKind.Object } element

@@ -23,9 +23,20 @@
 	var collider = scientist.GetComponent<UnityEngine.Collider2D>();
 	var speakers = UnityEngine.Object.FindObjectsByType<Talker>(UnityEngine.FindObjectsSortMode.None)
 		.Where(t => t == lab.scientistTalker || t == lab.announcer || t.body != null)
-		.Select(t => new { role = t == lab.scientistTalker ? "scientist" : t == lab.announcer ? "announcer" : t == body.talker ? "self" : "remote",
-			body = t.body != null, trader = t.trader != null, speaking = !t.FinishedTalking(),
-			line = HarmonyLib.Traverse.Create(t).Field("currentString").GetValue<string>() }).ToArray();
+		.Select(t => {
+			var display = t.text;
+			var screen = display != null && UnityEngine.Camera.main != null
+				? UnityEngine.Camera.main.WorldToScreenPoint(display.transform.position)
+				: UnityEngine.Vector3.zero;
+			return new {
+				role = t == lab.scientistTalker ? "scientist" : t == lab.announcer ? "announcer" : t == body.talker ? "self" : "remote",
+				body = t.body != null, trader = t.trader != null, speaking = !t.FinishedTalking(),
+				line = HarmonyLib.Traverse.Create(t).Field("currentString").GetValue<string>(),
+				renderedLine = display == null ? "" : display.text,
+				displayActive = display != null && display.enabled && display.gameObject.activeInHierarchy && display.color.a > 0.01f,
+				screenX = screen.x, screenY = screen.y
+			};
+		}).ToArray();
 	return System.Text.Json.JsonSerializer.Serialize(new {
 		ok = true, lab.doingEscape, localBodyId = body.GetInstanceID(), cameraBound = body == HarmonyLib.Traverse.Create(domains).Field("Run").Property("LocalBody").GetValue<Body>(),
 		watching = ((CasualtiesUnknownOnline.Runtime.Session.World.ISpectatorControl)services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.World.ISpectatorControl))).IsWatching, world.HasCommittedRunBaseline, gate.StoryHint,

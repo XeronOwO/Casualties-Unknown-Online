@@ -13,6 +13,8 @@ This narrows the trigger to the layer-transition hand-over, but the host log alo
 
 The boundary evidence is now explicit in the protocol: the first complete carried-set report after an entry/restore window carries `isBoundary`. Only that report can retire carried/contained rows for the same owner that are absent from its recursive set. Ordinary 5-second and 60-second repeats remain registration-only.
 
+While testing that boundary, a nested-container reproduction exposed an ordering defect: destroying a missing parent first is rejected while its contained rows are live; the loop later retires descendants but never retries the parent, leaving stale rows behind. Reconciliation now resolves ownership and depth from one pre-mutation snapshot and retires deepest descendants first. `MissingContainer_RetiresItsEntireTreeBeforeLosingTheOwner` covers this code-level cause; it does not establish whether the 2026-12-20 water-bottle loss followed the same path.
+
 ## Work
 
 1. Trace the layer-transition hand-over and player-body replacement boundary through native inventory capture, item operation reports, character snapshots, and kernel custody rows.

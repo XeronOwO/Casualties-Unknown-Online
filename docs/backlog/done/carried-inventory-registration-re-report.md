@@ -105,18 +105,26 @@ repeated on the cadence of a new Runtime policy object
   (the inert-capture failure mode above); the window is dropped on session end
   (`ItemIdCoordinator.ResetForSessionEnd`).
 
-**The host half is registration-only** (`ItemArbitration.RegisterCarried`), which is what makes a
-repeat safe in both directions: an id whose transfer-table entry already exists keeps that entry
-untouched — it is the arbitrated record, and a cross-player heal may have consumed part of its
-condition — and an id the kernel does not accept as THIS guest's carried item (another guest's,
-still in the world, or Terminal) is refused with a log, because the kernel is the carried-ownership
-authority. An id the kernel does not know is spawned as this guest's carried fact, the same
-first-registration path as before. A repeat never pushes KERNEL state either: the deleted
-`EnsureCarried` used to call `TryUpdateState` for an id the kernel already knew, and the registration
-path deliberately no longer does — a registration states ids, while the guest's state channels
-(use/slot/container reports) are the ones that carry state, so a repeat cannot roll the kernel back.
-No production caller depended on that update: `CraftSyncService`'s fallback runs exactly when the
-table has no entry and spawns its products itself, and `CharacterDataStore` only READS the table.
+**The host's ordinary repeat path is registration-only** (`ItemArbitration.RegisterCarried`), which
+is what makes a repeat safe in both directions: an id whose transfer-table entry already exists
+keeps that entry untouched — it is the arbitrated record, and a cross-player heal may have consumed
+part of its condition — and an id the kernel does not accept as THIS guest's carried item (another
+guest's, still in the world, or Terminal) is refused with a log, because the kernel is the
+carried-ownership authority. An id the kernel does not know is spawned as this guest's carried fact,
+the same first-registration path as before. An ordinary repeat never pushes KERNEL state either: the
+deleted `EnsureCarried` used to call `TryUpdateState` for an id the kernel already knew, and the
+registration path deliberately no longer does — a registration states ids, while the guest's state
+channels (use/slot/container reports) are the ones that carry state, so a repeat cannot roll the
+kernel back. No production caller depended on that update: `CraftSyncService`'s fallback runs
+exactly when the table has no entry and spawns its products itself, and `CharacterDataStore` only
+READS the table.
+
+An explicit first complete carried-set statement at a world-entry boundary is a separate exception
+to the ordinary repeat rule: it reconciles omitted rows for that owner, retiring nested contents
+deepest-first before a parent container so the kernel never loses their ownership chain while
+processing the same boundary. The host's own one-shot statement uses the same reconciliation. Later
+dense and steady reports remain registration-only. `CarriedInventoryBoundaryTests` pins both the
+boundary cleanup (including a nested missing container) and the ordinary-repeat no-cleanup rule.
 
 Option 2 (host request on miss) was rejected because it only heals AFTER the first take/use has
 already been arbitrated without the entry — the user-visible failure it would leave behind. Option 3
@@ -143,6 +151,8 @@ never the reason for it.
 | — | An inert capture (the review blocker's shape) | `AnEmptyCaptureAfterANonEmptyRegistration_IsNamedInAWarning` plus `SourceShapeGateTests.CarriedInventoryCapture_DoesNotSkipItemsThatAlreadyCarryAnInstanceId` | Runtime + source gate |
 | — | An empty capture spends a window step | `EmptyCapture_SpendsTheWindowStep_SoThePumpDoesNotReCaptureEveryFrame` | Runtime |
 | — | Cadence arithmetic (dense window → steady minute) | the seven `CarriedInventoryReportScheduleTests` | pure policy |
+| — | A complete boundary retires omitted rows and nested contents child-first | `BoundaryStatement_RetiresRowsMissingFromTheCompleteCarriedSet`, `BoundaryStatement_CollectsNestedIds_AndLeavesOtherOwnersAlone`, `MissingContainer_RetiresItsEntireTreeBeforeLosingTheOwner` | Runtime |
+| — | An ordinary repeat omission does not infer destruction | `OrdinaryRegistrationRepeat_DoesNotRetireAnOmittedRow` | Runtime |
 
 Red first: three tests failed on the pre-change tree with the quoted messages (`the host's
 arbitrated condition must survive a re-report, got 1`; `a terminal item id must never re-enter the

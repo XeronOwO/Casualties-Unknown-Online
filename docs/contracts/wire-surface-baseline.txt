@@ -329,6 +329,7 @@ member|BuildingEntityOpenedMsg|3|TrapDropEntryMsg|repeated
 member|CarriedInventoryMsg|1|CharacterItemMsg|repeated
 member|CarriedInventoryMsg|2|uint64|single
 member|CarriedInventoryMsg|3|int32|single
+member|CarriedInventoryMsg|4|bool|single
 member|CeilingTurretShotMsg|1|NetVector2Msg|single
 member|CeilingTurretShotMsg|2|NetVector2Msg|single
 member|CeilingTurretShotMsg|3|NetVector2Msg|single

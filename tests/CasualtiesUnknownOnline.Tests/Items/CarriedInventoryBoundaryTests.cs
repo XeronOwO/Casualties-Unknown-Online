@@ -10,6 +10,29 @@ namespace CasualtiesUnknownOnline.Tests.Items;
 public sealed class CarriedInventoryBoundaryTests
 {
 	[Fact]
+	public void MissingContainer_RetiresItsEntireTreeBeforeLosingTheOwner()
+	{
+		using var world = ItemSimWorld.Create();
+		var inner = new CharacterItemMsg
+		{
+			InstanceId = 402,
+			ItemId = "trashbag",
+			Contents = [new CharacterItemMsg { InstanceId = 403, ItemId = "waterbottle" }],
+		};
+		world.CarriedSet(world.G1, new CharacterItemMsg { InstanceId = 401, ItemId = "trashbag", Contents = [inner] });
+		world.Driver.Tick(33);
+		Assert.Equal(ItemLocationKind.Contained, world.KernelRow(403)!.Value.Location.Kind);
+
+		world.Host.Services.GetRequiredService<ItemService>().FireCarriedInventoryReceived(
+			world.G1.SteamId, [], isBoundary: true);
+
+		foreach (var id in new ulong[] { 401, 402, 403 })
+		{
+			Assert.Equal(ItemLocationKind.Terminal, world.KernelRow(id)!.Value.Location.Kind);
+		}
+	}
+
+	[Fact]
 	public void BoundaryStatement_RetiresRowsMissingFromTheCompleteCarriedSet()
 	{
 		using var world = ItemSimWorld.Create();

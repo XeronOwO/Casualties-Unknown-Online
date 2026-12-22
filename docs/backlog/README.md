@@ -37,6 +37,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Todo
 - [Individual mercenary ending and spectator rejoin](todo/individual-mercenary-ending.md) - **High** - Per-player stories reuse the party completion barrier.
+- [Use the full namespace for content identifiers](todo/namespaced-content-identifiers.md) - **Medium** - Rename CUO content IDs to `casualties_unknown`.
 - [World commands](todo/world-commands.md) - **Medium** - Block coordinates, cursor completion, debug display and editing.
 - [Recipe availability](todo/crafting-availability-frames.md) - **Low** - Default-on green and red recipe frames.
 

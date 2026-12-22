@@ -35,3 +35,25 @@ This first local paired run did not reproduce the reported host/guest layer-10 d
 This establishes the tested layer-10 arrival and live-body clearance for one local fresh-world seed with the mixed Dune/Milky pair. The native `skiplayer` method was invoked directly by the acceptance driver, not typed through an active console window. Different seeds and remote-network play remain unverified. Reports 19–22, story dialogue and ending behavior are outside this case.
 
 This record does not cover story dialogue, researcher escape state, mixed-chip endings, or story-scene waits. Reports 19–22 remain open.
+
+## Additional clean-seed repeat — layer-10 clearance failure (2026-12-22)
+
+- Run — 2026-12-22 22:48:48–22:51:56 UTC, fresh isolated local IP-direct host and guest.
+- Deployed plugin — `0.1.0+2e5745d3012b2a6db255423316093e45644bccce`, game build `27388784`.
+- Enclosing case — `layer-arrival` **failed** after 184.3 seconds. Host and guest each had 0 case errors. The case contained 1,032 host and 1,288 guest warnings.
+
+At GUI layer 10, both clearance probes read `ground=true` and `blocked=true`.
+The host body was at `(-0.729515612, 474.615448)` and the guest body at
+`(-0.729515612, 474.615417)`. Both clients logged that the supported-entrance
+search found no candidate at biome depth 9 and retained native placement. The
+same seed also produced no-candidate fallbacks at biome depth 2. The fixture
+stopped at the layer-10 clearance assertion, before its final terrain
+fingerprint comparison.
+
+This additional seed disproves a general pass claim for layer-10 clearance.
+It does not yet establish why the supported-entrance search failed, whether a
+safe candidate existed beyond the current search area, or whether the native
+fallback caused the observed overlap. The earlier mixed-character seed still
+passes its measured clearance checks. Keep report 18 open while diagnosing
+both outcomes. Raw logs and timeline are retained in the ignored local run
+directory `.acceptance/direct-custody-complete-set-final-20261222-2248/`.

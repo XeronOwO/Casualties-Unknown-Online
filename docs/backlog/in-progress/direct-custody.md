@@ -24,6 +24,23 @@ While testing that boundary, a nested-container reproduction exposed an ordering
 
 The stale-row retirement half is implemented and covered by `CarriedInventoryBoundaryTests`.
 
+## 2026-12-22 full-set boundary acceptance
+
+The clean deployed pair checked the guest's complete four-item inventory on
+both clients at 12 points: before transition, after transitions into layers 2
+and 3, after member re-entry on layers 2 and 3, and after native transitions
+into layers 4 through 10. Every local ID set exactly matched the host's root
+custody set, all root rows named the guest as owner, and the marked water
+bottle ID `18664923935` remained unchanged. The same selected character
+returned after the two tested member re-entries. This run did not cover a new
+character, Continue, or nested contents. The enclosing `layer-arrival` case
+later failed its separate layer-10 clearance assertion. See the
+[full-set acceptance record](../../evidence/acceptance/carried-inventory-layer-boundaries-20261222.md).
+
+The same-character layer re-entry row is covered on the tested path. Keep this
+ticket open for different-character re-entry and the Continue boundary, then
+confirm that stale rows still retire only after a complete boundary report.
+
 ## 2026-12-22 post-deploy reading
 
 Build `0.1.0+86d13049bd28de4fd8abbd98ee38aaff992ce5dd` on game build `27388784`; isolated owned pair, suite root `.acceptance/custody-reentry-20261222-2145`.

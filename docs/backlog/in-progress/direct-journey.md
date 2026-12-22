@@ -82,9 +82,28 @@ run reached GUI layer 10 through seven calls to the original game's
 fingerprints. Both final frames show `Layer 10 — WHERE WE MUST REACH`. The
 case had 1,031 host and 1,287 guest warnings, with no errors. Both clients
 logged that the supported-entrance search found no candidate and retained
-native placement. The paired arrival passed, but the adapter's selected
-entrance and exact body-to-block clearance remain unverified.
-See the [paired acceptance record](../../evidence/acceptance/native-skiplayer-layer10-20261222-e.md).
+native placement. The paired arrival passed, but that run did not establish
+the adapter's selected entrance or body-to-block clearance.
+
+The clean mixed-character follow-up used artifact
+`0.1.0+049f7475592e73258cab471a0cb9bd3632beb023` on game build `27388784`.
+The native picker selected Dune for the host and Milky for the guest. Both
+clients reached GUI layer 10 with standing, alive bodies, saw the layer title,
+and reported the same 1024×1024 terrain fingerprint ending
+`8193833123D6CFA7`. The adapter logged supported top-entrance positions
+`(3.00, 497.72)` and `(3.00, 497.25)`. Each position matched its client-local
+body reading, and both live-body probes reported `ground=true, blocked=false`.
+The case passed in 119.6 seconds with 0 errors. Warning counts were 1,026 on
+the host and 1,029 on the guest. Three guest local layer-modifier draws differed
+from committed draws before applying the host values. These finite warnings
+remain visible in the evidence. Both clients logged a native fallback at the
+intermediate GUI layer 9, then found supported landings at GUI layer 10.
+
+Report 18's tested local mixed-character arrival and clearance criterion now
+passes for this fresh-world seed. The native command method was invoked by the
+acceptance driver, not typed in an active console window. Different seeds and
+remote-network play remain unverified. See the
+[paired acceptance record](../../evidence/acceptance/native-skiplayer-layer10-20261222-e.md).
 Rows 19–22 still need their own paired story checks.
 
 ## Architecture follow-up

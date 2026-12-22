@@ -48,13 +48,13 @@ internal sealed class LabEscapeChecks(CaseContext context, CancellationToken can
 
 		await CheckJumpAsync(ownerIsMember: false).ConfigureAwait(false);
 		await CheckJumpAsync(ownerIsMember: true).ConfigureAwait(false);
-		await CheckRedAlarmAsync().ConfigureAwait(false);
 
 		var surgeryPreparation = await context.MemberRecipeAsync("lab-escape-state", cancellationToken, ("mode", "prepare-surgery")).ConfigureAwait(false);
 		context.Read("guest prepared cargo after escape and jump checks", surgeryPreparation);
 		Require(Flag(surgeryPreparation, "ok") && Flag(surgeryPreparation, "prepared")
 			&& Flag(surgeryPreparation, "cargo") && Flag(surgeryPreparation, "escape"),
 			"the guest did not prepare cargo for the later surgery check: " + Raw(surgeryPreparation));
+		await CheckRedAlarmAsync().ConfigureAwait(false);
 		return surgeryPreparation;
 	}
 
@@ -106,29 +106,28 @@ internal sealed class LabEscapeChecks(CaseContext context, CancellationToken can
 				$"the {ownerName}'s native jump bind was not delivered: {Raw(down)}");
 			try
 			{
-				var watch = Stopwatch.StartNew();
-				while (watch.Elapsed < TimeSpan.FromSeconds(3))
-				{
-					var pair = await ReadJumpPairAsync(ownerIsMember).ConfigureAwait(false);
-					ownerAfter = pair.Owner;
-					viewerAfter = pair.Viewer;
-					var localJump = Property(ownerAfter, "jump");
-					var clone = RemoteBody(viewerAfter, character);
-					if (Number(localJump, "positionY") > localY + 0.35
-						&& Number(localJump, "velocityY") > 0.4
-						&& !Flag(localJump, "grounded")
-						&& Number(clone, "y") > cloneY + 0.25)
-					{
-						jumped = true;
-						break;
-					}
-					await Task.Delay(TimeSpan.FromMilliseconds(80), cancellationToken).ConfigureAwait(false);
-				}
+				// Read one game-thread sample, then release the key. Holding jump while
+				// waiting for a remote-clone snapshot can spend stamina on repeated jumps.
+				var first = await ReadJumpPairAsync(ownerIsMember).ConfigureAwait(false);
+				(ownerAfter, viewerAfter) = first;
 			}
 			finally
 			{
 				using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 				await StageBindAsync(ownerIsMember, "jump", "up", cleanup.Token).ConfigureAwait(false);
+			}
+
+			jumped = JumpObserved(ownerAfter, viewerAfter, character, localY, cloneY);
+			var watch = Stopwatch.StartNew();
+			while (!jumped && watch.Elapsed < TimeSpan.FromSeconds(3))
+			{
+				var pair = await ReadJumpPairAsync(ownerIsMember).ConfigureAwait(false);
+				(ownerAfter, viewerAfter) = pair;
+				jumped = JumpObserved(ownerAfter, viewerAfter, character, localY, cloneY);
+				if (!jumped)
+				{
+					await Task.Delay(TimeSpan.FromMilliseconds(80), cancellationToken).ConfigureAwait(false);
+				}
 			}
 		}
 
@@ -136,6 +135,16 @@ internal sealed class LabEscapeChecks(CaseContext context, CancellationToken can
 		context.Read($"{ownerName} jump as seen by peer", viewerAfter);
 		Require(jumped,
 			$"the {ownerName}'s native jump did not move the owner and peer clone: owner={Raw(ownerAfter)}; viewer={Raw(viewerAfter)}");
+	}
+
+	private static bool JumpObserved(JsonElement? owner, JsonElement? viewer, int character, double localY, double cloneY)
+	{
+		var localJump = Property(owner, "jump");
+		var clone = RemoteBody(viewer, character);
+		return Number(localJump, "positionY") > localY + 0.35
+			&& Number(localJump, "velocityY") > 0.4
+			&& !Flag(localJump, "grounded")
+			&& Number(clone, "y") > cloneY + 0.25;
 	}
 
 	private async Task<(JsonElement? Owner, JsonElement? Viewer)> ReadJumpPairAsync(bool ownerIsMember)

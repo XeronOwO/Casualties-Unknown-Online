@@ -79,6 +79,14 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 			Require(Math.Abs(hostX - guestX) <= 0.1 && Math.Abs(hostY - guestY) <= 0.5,
 				"the tenth-layer entrances diverged: host (" + hostX + ", " + hostY + ") guest (" + guestX + ", " + guestY + ")");
 
+			var clearances = await Task.WhenAll(context.RecipeAsync("spawn-clearance", token),
+				context.MemberRecipeAsync("spawn-clearance", token));
+			context.Read("host layer 10 spawn clearance", clearances[0]);
+			context.Read("guest layer 10 spawn clearance", clearances[1]);
+			Require(clearances.All(reading => reading is { } item && Flag(item, "ok") && Number(item, "depth") == 9
+				&& Flag(item, "ground") && !Flag(item, "blocked")),
+				"a layer 10 body was not grounded with a clear standing collider: host " + clearances[0] + " guest " + clearances[1]);
+
 			var fingerprints = await Task.WhenAll(context.RecipeAsync("world-fingerprint", token),
 				context.MemberRecipeAsync("world-fingerprint", token));
 			context.Read("host layer 10 terrain", fingerprints[0]);

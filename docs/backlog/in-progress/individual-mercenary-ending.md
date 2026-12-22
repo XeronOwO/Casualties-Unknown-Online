@@ -16,9 +16,21 @@ each Merc-route local body is hidden and non-simulated. The roster is preserved
 by the next run baseline and its saved cut.
 
 The first implementation and automated regression coverage are complete. The
-four paired route combinations still need live acceptance and per-client frame
-review. Held/worn custody and the disconnect, reconnect and host-assignment
-edges also remain open, so this ticket stays in progress.
+four route combinations passed paired live acceptance on build
+`0.1.0+86d13049bd28de4fd8abbd98ee38aaff992ce5dd`. The host-only and guest-only
+cases both held the normal route at the shared story barrier until the Merc
+receipt was confirmed. Merc-route clients arrived at depth 11 with their local
+body hidden and unsimulated. Per-client frame review confirms the native
+transition, the normal-route wait message and the Merc receipt presentation.
+The frame captures are periodic, so a few sampled frames show a mid-fade rather
+than a full dialogue page.
+
+The acceptance fixture carried each granted scarf in a body inventory slot. It
+did not separately equip the scarf as worn gear. Transfer or drop before the
+route decision, simultaneous exits, disconnect or reconnect during playback,
+host-assignment reversal, and live Continue remain open. Warning counts and the
+item-custody readings from the acceptance run are recorded in its evidence
+record and still need follow-up under the relevant custody and command work.
 
 ## Desired behavior
 
@@ -43,13 +55,13 @@ mercenary story was still playing is superseded and must not be implemented.
 
 | Case | Evidence | Expected result |
 | --- | --- | --- |
-| Only host carries/wears the scarf | machine + visual | Host alone plays Merc; guest plays the normal story. The host barrier waits for both before the group advances. |
-| Only guest carries/wears the scarf | machine + visual | Guest alone plays Merc; host plays the normal story. The host barrier waits for both before the group advances. |
-| No player has the scarf | machine + visual | Both use the normal story and advance together. |
-| Both players qualify | machine + visual | Each qualifying identity receives the Merc story; neither player's route is inferred from the other. The barrier waits for all. |
-| Story isolation and barrier | machine + visual | Completing either route does not mutate, interrupt or skip another route. No player enters the next layer before the existing party story barrier releases. |
-| Spectator transition | machine + visual | After all stories complete, the Merc-route player follows the group into the next layer as an observer; no playable duplicate or remote entity for that player appears. |
-| Custody and lifecycle edges | machine | Test held and worn scarf, dropped/transferred scarf before the route decision, simultaneous exits, disconnect and reconnect during playback, host/guest role swap, and Continue. No player is stranded or assigned another identity's ending. |
+| Only host carries/wears the scarf | machine + visual | **Pass for a carried scarf.** Host alone plays Merc and guest plays the normal story. The guest waits at the shared barrier until the host confirms the Merc receipt. Evidence: [paired acceptance, 2026-12-22](../../evidence/acceptance/individual-mercenary-ending-20261222.md). |
+| Only guest carries/wears the scarf | machine + visual | **Pass for a carried scarf.** Guest alone plays Merc and host plays the normal story. The host waits at the shared barrier until the guest confirms the Merc receipt. Evidence: [paired acceptance, 2026-12-22](../../evidence/acceptance/individual-mercenary-ending-20261222.md). |
+| No player has the scarf | machine + visual | **Pass.** Both use the normal story and arrive together at depth 11. Evidence: [paired acceptance, 2026-12-22](../../evidence/acceptance/individual-mercenary-ending-20261222.md). |
+| Both players qualify | machine + visual | **Pass for two carried scarves.** Each client receives and confirms its own Merc receipt. Both arrive at depth 11 as observers. Evidence: [paired acceptance, 2026-12-22](../../evidence/acceptance/individual-mercenary-ending-20261222.md). |
+| Story isolation and barrier | machine + visual | **Pass for both host/guest route assignments.** The normal-route client remains at depth 10 with `waitingForParty=true` while the other client's Merc receipt is active. The shared advance follows receipt confirmation. Evidence: [paired acceptance, 2026-12-22](../../evidence/acceptance/individual-mercenary-ending-20261222.md). |
+| Spectator transition | machine + visual | **Pass for the tested route combinations.** Merc-route clients arrive at depth 11 with observer state true, local body hidden and local body simulation disabled. Evidence: [paired acceptance, 2026-12-22](../../evidence/acceptance/individual-mercenary-ending-20261222.md). |
+| Custody and lifecycle edges | machine | **Partial.** Carried scarves were tested. Separately worn scarves, scarf transfer or drop before the decision, simultaneous exits, disconnect and reconnect during playback, host/guest role swap, and live Continue remain unverified. |
 
 ## Design
 
@@ -91,7 +103,9 @@ qualification, all route combinations in story tests, and the barrier.
 
 The current source passed a full solution build with 0 warnings and 0 errors,
 900/900 normative tests, 7,976/7,976 functional tests and
-`dotnet format --verify-no-changes`. These are automated results. Live host and
-guest acceptance, visual review, worn-item qualification, custody changes
-before the decision, disconnect/reconnect and host assignment reversal remain
-unverified.
+`dotnet format --verify-no-changes`. The paired route acceptance and sampled
+per-client visual review are recorded in
+[`individual-mercenary-ending-20261222.md`](../../evidence/acceptance/individual-mercenary-ending-20261222.md).
+The run had warnings but no errors. Worn-item qualification, custody changes
+before the decision, simultaneous exit timing, disconnect or reconnect during
+playback, host assignment reversal and a live Continue remain unverified.

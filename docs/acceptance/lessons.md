@@ -535,10 +535,6 @@ Every running game process reported the host install's `CasualtiesUnknown.exe` a
 
 At the pod edge, `moveX=1` can register without displacement. Choose a direction once from the owner's initial coordinate, try the opposite after a bounded failure, and require displacement plus clone following before changing pose; choosing again after a short walk can send the body back across the pod. Crouch flags can precede animator values. Display `CrouchAmount` is scaled to 10,000, so set idle thresholds on that scale. For jump, stage the edge and read its effect in a later evaluation. Use the shared floor fixture when the pod spawn is not clearly grounded, and give retries one monotonic deadline — `docs/backlog/in-progress/direct-body.md` (1a runs h–n).
 
-## 2026-12-22 — A case predicate only sees the fields its current recipe returns
+## 2026-12-22 — Ending probes and receipts are client-local
 
-Apply `LayerSettled` to `layer-state` answers, and test route fields from `surface-ending` separately; the latter's depth reached 11 while its JSON omitted world-generation fields, so a valid descent timed out as unsettled — `tests/CasualtiesUnknownOnline.AcceptanceSuite/Cases/EndingCase.cs`.
-
-## 2026-12-22 — A personal receipt stays visible on its own client
-
-Judge cross-client story isolation by comparing the other client's before and after body, cutscene and receipt state; a completed Biopod receipt remains visible on its own client. During cleanup, request `leave-world-intent` because the native receipt's menu action enters spectator mode — `tests/CasualtiesUnknownOnline.AcceptanceSuite/Cases/EndingCase.cs`.
+Apply `LayerSettled` only to `layer-state`; `surface-ending` omits its generating fields even after depth reaches 11. For isolation, compare the other client's before and after body, cutscene and receipt state, since a completed Biopod receipt remains visible on its own client. During cleanup, request `leave-world-intent` because the native receipt's menu action enters spectator mode — `tests/CasualtiesUnknownOnline.AcceptanceSuite/Cases/EndingCase.cs`.

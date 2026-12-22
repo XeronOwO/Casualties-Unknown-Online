@@ -22,7 +22,17 @@ While testing that boundary, a nested-container reproduction exposed an ordering
 3. Reconcile a row only at a boundary that proves the old character inventory is no longer authoritative; preserve carried rows for a returning saved character.
 4. Add focused tests for both returning-character preservation and stale-row retirement, then verify the custody projection converges to zero mismatches in a two-client run.
 
-The stale-row retirement half is implemented and covered by `CarriedInventoryBoundaryTests`; live two-client convergence still needs a post-deploy run.
+The stale-row retirement half is implemented and covered by `CarriedInventoryBoundaryTests`.
+
+## 2026-12-22 post-deploy reading
+
+Build `0.1.0+86d13049bd28de4fd8abbd98ee38aaff992ce5dd` on game build `27388784`; isolated owned pair, suite root `.acceptance/custody-reentry-20261222-2145`.
+
+- `layer-arrival` passed in 164.8 s. During the layer hand-over, the guest briefly reported four `ObjectWithoutRow` objects and the host briefly reported the same four guest-owned items as `RowWithoutObject`; the following settled sample on each client reported `mismatches=0`. The comparator excludes absent owners and representations not materialized on that client, so row and object totals need not match. Both clients finished the case without errors (1,031 host and 1,286 member warnings).
+- `save-continue-reentry` passed in 95.8 s. The same member marker ID `26217785870` was present in both restored character snapshots and the member body after each rejoin. At each entry, the host kernel still assigned that ID to the member. The member's projection had transient one- and two-object differences during materialization, then reported `mismatches=0`; the case had zero errors on both clients (7/3 warnings).
+- In the same suite, `host-after-continue` failed while waiting for the next run's first-time member to confirm the native character picker. A later isolated run passed after the fixture drove the picker. That case concerns session entry, and its result is recorded with the host-after-continue ticket.
+
+The pair now has a clean settled custody projection after the tested layer hand-over and repeated Continue, with one saved item ID preserved under the returning member. The run did not compare the full carried set through every layer edge or cover a leave/re-entry where the member selected a different character. Keep this ticket in progress until both ownership outcomes are read on both clients.
 
 ## Exit
 

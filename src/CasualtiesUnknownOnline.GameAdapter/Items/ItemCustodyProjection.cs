@@ -3,6 +3,7 @@ using System.Linq;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
@@ -13,24 +14,33 @@ namespace CasualtiesUnknownOnline.GameAdapter.Items;
 /// Samples the live scene once a second. <see cref="ItemCustodyComparison"/> reports discrepancies
 /// between scene objects and the kernel's custody rows without changing either side.
 /// </summary>
-internal sealed class ItemCustodyProjection(IItemControl items, ILogger<ItemCustodyProjection> log)
+internal sealed class ItemCustodyProjection(
+	IItemControl items,
+	LocalCharacterRestoreQueue restore,
+	ILogger<ItemCustodyProjection> log)
 {
 	private const float IntervalSeconds = 1f;
 
 	private readonly IItemControl _items = items;
+	private readonly LocalCharacterRestoreQueue _restore = restore;
 	private readonly ILogger<ItemCustodyProjection> _log = log;
 	private float _nextAt;
 	private bool _reportedClean;
 
 	internal void Tick(ISessionControl session, bool worldItemsPending)
 	{
-		if (worldItemsPending || !session.LocalInWorld)
+		if (ShouldDefer(worldItemsPending, session.LocalInWorld, _restore.HasPending, _restore.WipePending, _items.IsCarriedInventoryRegistrationDue()))
 		{
 			_nextAt = 0;
 			_reportedClean = false;
 			return;
 		}
 
+		// A character restore and its carried-inventory registration deliberately span
+		// multiple frames. During that hand-over the kernel can already have the saved
+		// rows while Unity is still destroying/rebuilding the body, so a sample here is
+		// an expected intermediate state rather than evidence of a lost item. Do not
+		// hide a later mismatch: the next settled sample runs normally.
 		var now = Time.realtimeSinceStartup;
 		if (now < _nextAt)
 		{
@@ -75,6 +85,14 @@ internal sealed class ItemCustodyProjection(IItemControl items, ILogger<ItemCust
 			mismatches.Count,
 			Describe(mismatches, rows));
 	}
+
+	internal static bool ShouldDefer(
+		bool worldItemsPending,
+		bool localInWorld,
+		bool restorePending,
+		bool wipePending,
+		bool registrationDue) =>
+		worldItemsPending || !localInWorld || restorePending || wipePending || registrationDue;
 
 	/// <summary>
 	/// Every item object this client currently has, with the kind the projection expects: a row this client owns is REAL, every other is a

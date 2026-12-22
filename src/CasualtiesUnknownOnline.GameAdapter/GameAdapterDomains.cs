@@ -370,7 +370,7 @@ internal sealed class GameAdapterDomains
 		ItemWorldSync = new ItemWorldSync(items, world, DropGuard, itemDropState, blockBreakState, TrapDrops, OperationTrace, itemReports, ItemIds, itemDepartures, loggerFactory.CreateLogger<ItemWorldSync>());
 		LimbItemTransform = new LimbItemTransform(session, items, loggerFactory.CreateLogger<LimbItemTransform>());
 		ItemSlotSync = new ItemSlotSync(items, session, itemDropState, ItemIds, OperationTrace, loggerFactory.CreateLogger<ItemSlotSync>());
-		ItemCustody = new ItemCustodyProjection(items, loggerFactory.CreateLogger<ItemCustodyProjection>());
+		ItemCustody = new ItemCustodyProjection(items, localRestore, loggerFactory.CreateLogger<ItemCustodyProjection>());
 		PickupSync = new PickupSync(items, session, itemDropState, ItemIds, OperationTrace, itemReports, ItemSlotSync);
 		ContainerSync = new ContainerItemSync(items, itemDropState, ItemIds, OperationTrace, itemReports, session, loggerFactory.CreateLogger<ContainerItemSync>());
 		ItemUseSync = new ItemUseSync(items, session, ItemIds, playerInteraction, solidFoodSemantics, loggerFactory.CreateLogger<ItemUseSync>());

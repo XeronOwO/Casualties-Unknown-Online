@@ -64,6 +64,29 @@ This verifies only the sampled movement/crouch ownership path, not jump,
 animation quality, or the other body reports. The remaining checks above are
 still pending; this development probe is not a release acceptance run.
 
+**1a bidirectional acceptance iteration (2026-12-22):** On build
+`0.1.0+0eda3789e8841524f4b0602831fbaf33730c5678`, run f passed the original
+`body-pose-ownership` case in a fresh IP-direct pair (15.9 seconds, 110 WinAPI
+frames). Both clients alternated as owner while the other client's Online UI
+was open. Walk and crouch affected only the owner and its unsimulated remote
+clone; the viewer's local body stayed separate. Jump produced positive owner
+velocity in both directions, and each remote clone followed. The run had zero
+warning/error logs in the case window (whole run: host 1 warning/0 errors;
+member 2 warnings/0 errors); the receiver-panel and gameplay views were
+inspected. This did not reproduce mutual pose control and did not justify a
+production sync change.
+
+The case was then strengthened to assert animator parameters and two
+consecutive settled-idle samples. Run g passed the walk/crouch/idle checks and
+host jump, but timed out on all three staged member jump attempts. Its final
+member state was grounded, standing, movement-enabled, with cooldown below
+zero and near-zero jump velocity; this is not yet evidence of a production
+sync defect. The current fixture now records input Down-answer counts/trails
+and owner state after a timed-out attempt so the next run can distinguish an
+unconsumed key edge from a game-side jump gate. That diagnostic revision has
+compiled but has not yet been run live. Subjective walking cadence and the
+other body/physics reports remain open.
+
 **Report 10, controlled injury/heal probe (2026-12-21):** The boxed IP-direct
 pair ran `0.1.0+6dad0ff25ea3477bfead6bcc8c68008aca748d00-dirty`. On the guest,
 the game's native `Limb.ImpactDamage` produced a right-forearm wound (skin 67,

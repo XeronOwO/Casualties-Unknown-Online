@@ -1883,6 +1883,7 @@ internal static class CaseRegistry
 		new PlayerRecoveryAndWakeCase(),
 		new RidingHudCase(),
 		new LifepodShowerOwnershipCase(),
+		new BodyPoseOwnershipCase(),
 		new HostCrashRestartCase(),
 	];
 }

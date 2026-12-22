@@ -225,11 +225,15 @@ internal sealed class EndingCase : AcceptanceCase
 		foreach (var member in new[] { false, true })
 		{
 			var merc = member ? guestMerc : hostMerc;
-			var arrival = await WaitAsync(() => Read(context, member, cancellationToken),
-				state => Number(state, "depth") == 11 && LayerSettled(state),
+			var layer = await WaitAsync(() => Recipe(context, member, "layer-state", cancellationToken),
+				state => Number(state, "biomeDepth") == 11 && LayerSettled(state),
 				TimeSpan.FromSeconds(50), cancellationToken).ConfigureAwait(false);
+			context.Read((member ? "guest" : "host") + " settled lab layer", layer);
+			Require(Number(layer, "biomeDepth") == 11 && LayerSettled(layer),
+				"the shared descent did not settle in the lab: " + layer);
+			var arrival = await Read(context, member, cancellationToken).ConfigureAwait(false);
 			context.Read((member ? "guest" : "host") + " local route in the lab", arrival);
-			Require(Number(arrival, "depth") == 11 && LayerSettled(arrival)
+			Require(Number(arrival, "depth") == 11
 				&& Text(arrival, "route") == (merc ? "Merc" : "SurfaceBreach"),
 				"the shared descent did not preserve each local story route: " + arrival);
 			if (merc)

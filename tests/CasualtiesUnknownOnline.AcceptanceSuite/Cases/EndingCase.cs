@@ -257,9 +257,13 @@ internal sealed class EndingCase : AcceptanceCase
 	{
 		try
 		{
-			var final = await AdvanceEndingAsync(context, member, state => Flag(state, "endScreenActive"),
+			var final = await AdvanceEndingAsync(context, member, state => Flag(state, "endScreenActive") && Flag(state, "receiptPanelReady"),
 				"the Merc ending did not show the native end screen", cancellationToken).ConfigureAwait(false);
 			context.Read(member ? "guest Merc end screen" : "host Merc end screen", final);
+			var confirmed = await Recipe(context, member, "surface-ending", cancellationToken, ("mode", "confirm-receipt")).ConfigureAwait(false);
+			context.Read(member ? "guest Merc receipt confirmation" : "host Merc receipt confirmation", confirmed);
+			Require(Flag(confirmed, "ok") && Flag(confirmed, "receiptConfirmSent"),
+				"the native Merc receipt button did not accept its confirmation: " + confirmed);
 		}
 		finally
 		{
@@ -377,6 +381,13 @@ internal sealed class EndingCase : AcceptanceCase
 		var layer = await WaitAsync(() => Recipe(context, member, "layer-state", cancellationToken), LayerSettled,
 			TimeSpan.FromSeconds(30), cancellationToken).ConfigureAwait(false);
 		Require(LayerSettled(layer), label + " did not finish generating: " + layer);
+		var window = await context.Session.ActionAsync(member ? context.Session.MemberUrl : context.Session.HostUrl, "state", cancellationToken).ConfigureAwait(false);
+		if (Flag(window, "windowVisible"))
+		{
+			var closed = await context.Session.CloseWindowAsync(member ? context.Session.MemberUrl : context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
+			context.Read(label + " CUO overlay closed", closed);
+			Require(!Flag(closed, "visible"), label + " CUO overlay stayed open over the native story: " + closed);
+		}
 	}
 
 	private static bool LayerSettled(JsonElement? state) => Flag(state, "worldExists") && !Flag(state, "generating") && !Flag(state, "regenerating");

@@ -1,7 +1,7 @@
 // recipe: surface-ending
 // args: mode=s
 // serves: ending
-// returns: ok, depth, frame, arrivalFrame, bodyInstance, aboveExit, savePanel, alive, frozen, waiting, waitingForParty, scarf, remoteScarf, coroutine, active, textVisible, artworkVisible, endScreenActive, ending, route, localSteamId, mercenaryEndingPlayers, mercRosterCount, departed, remoteMercDeparted, observer, bodyVisible, bodySimulated
+// returns: ok, depth, frame, arrivalFrame, bodyInstance, aboveExit, savePanel, alive, frozen, waiting, waitingForParty, scarf, remoteScarf, coroutine, active, textVisible, artworkVisible, endScreenActive, receiptPanelReady, receiptConfirmSent, receiptX, receiptY, ending, route, localSteamId, mercenaryEndingPlayers, mercRosterCount, departed, remoteMercDeparted, observer, bodyVisible, bodySimulated
 //
 // Stages the body's arrival at the native surface threshold and reads the live cutscene.
 // WorldGeneration.Update still checks the body and selects the native branch.
@@ -19,6 +19,18 @@
 			world.cutsceneActive || !body.alive) return "{\"ok\":false,\"error\":\"not-escaping\"}";
 		body.forceNoMovement = true;
 		world.StartCoroutine(world.EscapeEnding());
+	}
+	var receiptConfirmSent = false;
+	if (mode == "confirm-receipt") {
+		var camera = PlayerCamera.main;
+		if (world.biomeDepth != 10 || camera == null || !camera.endScreen.gameObject.activeSelf
+			|| UnityEngine.Vector2.Distance(camera.deathStats.anchoredPosition, new UnityEngine.Vector2(-336f, -934f)) > 1f) {
+			return "{\"ok\":false,\"error\":\"merc-receipt-not-ready\"}";
+		}
+		var button = camera.deathStats.GetComponent<UnityEngine.UI.Button>();
+		if (button == null || !button.interactable) { return "{\"ok\":false,\"error\":\"merc-receipt-button-not-ready\"}"; }
+		button.onClick.Invoke();
+		receiptConfirmSent = true;
 	}
 	var arrivalFrame = (int)arrival.GetProperty("AppliedFrame", staticFlags).GetValue(null, null);
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
@@ -41,6 +53,9 @@
 		}
 	}
 	var artworkVisible = world.cutsceneUnder.gameObject.activeSelf;
+	var receiptPosition = PlayerCamera.main.deathStats.anchoredPosition;
+	var receiptPanelReady = PlayerCamera.main.endScreen.gameObject.activeSelf
+		&& UnityEngine.Vector2.Distance(receiptPosition, new UnityEngine.Vector2(-336f, -934f)) <= 1f;
 	if (mode == "advance" && world.cutsceneActive) {
 		if (ScrollableText.textExists) { ScrollableText.ForceClose(); }
 		else if (artworkVisible) { mode = world.biomeDepth == 11 ? "escape-press" : "press"; }
@@ -87,6 +102,10 @@
 		+ ",\"textVisible\":" + (ScrollableText.textExists ? "true" : "false")
 		+ ",\"artworkVisible\":" + (artworkVisible ? "true" : "false")
 		+ ",\"endScreenActive\":" + (PlayerCamera.main.endScreen.gameObject.activeSelf ? "true" : "false")
+		+ ",\"receiptPanelReady\":" + (receiptPanelReady ? "true" : "false")
+		+ ",\"receiptConfirmSent\":" + (receiptConfirmSent ? "true" : "false")
+		+ ",\"receiptX\":" + receiptPosition.x.ToString(System.Globalization.CultureInfo.InvariantCulture)
+		+ ",\"receiptY\":" + receiptPosition.y.ToString(System.Globalization.CultureInfo.InvariantCulture)
 		+ ",\"ending\":\"" + ending + "\""
 		+ ",\"route\":\"" + route + "\""
 		+ ",\"localSteamId\":" + session.LocalSteamId

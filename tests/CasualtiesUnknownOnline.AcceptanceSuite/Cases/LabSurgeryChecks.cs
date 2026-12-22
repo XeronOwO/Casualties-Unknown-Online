@@ -10,9 +10,9 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 	internal async Task RunAsync()
 	{
 		var hostBefore = await context.RecipeAsync("lab-surgery", cancellationToken, ("mode", "read")).ConfigureAwait(false);
-		var start = await ReadAsync("start").ConfigureAwait(false);
+		var start = await new LabEscapeChecks(context, cancellationToken).StartAndCheckAsync().ConfigureAwait(false);
 		Require(Flag(hostBefore, "ok") && !Flag(hostBefore, "escape") && Flag(start, "escape") && Flag(start, "cargo"),
-			"the laboratory bodies could not be prepared for the guest operation", start);
+			"the guest's native researcher hit did not prepare the laboratory operation", start);
 		// Native EscapeCoroutine waits five game seconds. One boxed run advanced
 		// only 3.16 game seconds in 25 wall seconds. Still require the actual text.
 		var announcement = await SampleAsync(state => Flag(state, "announced") || Flag(state, "brainDying"),

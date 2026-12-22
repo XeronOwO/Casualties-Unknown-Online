@@ -89,9 +89,9 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 		var cargoY = Number(Target(extraction, 0), "y");
 		var grip = await GrabAsync(extraction, 0, -516, cargoY - 170).ConfigureAwait(false);
 		context.Read("guest gripped cargo at extraction edge", grip);
-		// The native hand clamps at 524 after adding pain-related pointer shake.
-		// Aim beyond the clamp to keep the hand pulling at the edge as pain increases.
-		await AimAsync(grip, 600, cargoY - Number(grip, "offsetY")).ConfigureAwait(false);
+		// A measured 600-unit move left the cargo at x=955; 700 reached only x=986 against the x=980 boundary.
+		// Keep more room beyond the native hand clamp so pain-related offset cannot strand the cargo at the edge.
+		await AimAsync(grip, 800, cargoY - Number(grip, "offsetY")).ConfigureAwait(false);
 		var removed = await WaitAsync(state => Number(state, "stage") == 2 && !Flag(state, "cargo"),
 			"the pointer drag did not extract the cargo").ConfigureAwait(false);
 		await KeyAsync("attack", "up").ConfigureAwait(false);

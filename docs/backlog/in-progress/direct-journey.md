@@ -120,6 +120,22 @@ Report 19 passes for the tested local pair. Remote-network play, Steam sessions
 and other story states remain unverified. Rows 20–22 still need their own
 paired story checks.
 
+**Latest `last-layer-gate` pass (2026-12-22)** Two fresh sandbox pairs ran the
+whole case with artifact
+`0.1.0+049f7475592e73258cab471a0cb9bd3632beb023`. Both cases passed. The first
+passed in 63.4 seconds and the repeat in 59.9 seconds. Each client reported no
+case errors. After the guest began escape, the host observed its escape state.
+Cargo moved through stage 2 and was released at the extraction threshold; both
+hoses attached and guest surgery unlocked its door. The host's surgery door
+stayed closed and its timer stayed off. See the
+[layer-12 escape and surgery acceptance record](../../evidence/acceptance/layer12-escape-surgery-20261222-d.md).
+
+This run strengthens the paired escape and surgery evidence. Row 20 remains
+open for its researcher-fall check and explicit health, light, music, camera
+focus and jumping observations. The runs covered two fresh local IP-direct
+pairs. The report records the game build as unknown; the installed app manifest names
+build `27388784`. Steam sessions and remote-network play remain unverified.
+
 ## Architecture follow-up
 
 This ticket also owns the 601-line `WorldService` split. Extract the remaining story, run and layer coordination by responsibility, then remove its architecture-debt entry only after focused callers and lifecycle tests pass.

@@ -62,9 +62,8 @@ internal sealed class LabEscapeChecks(CaseContext context, CancellationToken can
 	{
 		var red = await WaitForPairAsync(pair => Number(pair.Host, "escapeClock") > 6.3
 			&& Number(pair.Member, "escapeClock") > 6.3
-			&& Number(Property(pair.Host, "lights"), "red") > 0
-			&& Number(Property(pair.Member, "lights"), "red") > 0,
-			"the native red alarm lights did not reach both clients", 35).ConfigureAwait(false);
+			&& AllLightsRed(pair.Host) && AllLightsRed(pair.Member),
+			"the native red alarm lights did not reach every light on both clients", 35).ConfigureAwait(false);
 		context.Read("host red alarm phase", red.Host);
 		context.Read("guest red alarm phase", red.Member);
 		Require(Flag(red.Host, "escape") && Flag(red.Member, "escape")

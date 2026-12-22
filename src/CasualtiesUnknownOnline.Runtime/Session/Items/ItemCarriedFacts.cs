@@ -18,6 +18,7 @@ internal sealed class ItemCarriedFacts
 	private readonly ISessionControl _session;
 	private readonly ItemIdCoordinator _idCoordinator;
 	private readonly ItemKernelAuthority _kernelAuthority;
+	private readonly ItemArbitration _arbitration;
 	private readonly ItemCarriedSyncService _carriedSync = new();
 	private readonly ItemOwnCarriedRegistration _ownCarried;
 
@@ -25,11 +26,13 @@ internal sealed class ItemCarriedFacts
 		ISessionControl session,
 		ItemIdCoordinator idCoordinator,
 		ItemKernelAuthority kernelAuthority,
+		ItemArbitration arbitration,
 		ILogger log)
 	{
 		_session = session;
 		_idCoordinator = idCoordinator;
 		_kernelAuthority = kernelAuthority;
+		_arbitration = arbitration;
 		_ownCarried = new ItemOwnCarriedRegistration(session, SendItemCarriedSync, log);
 	}
 
@@ -47,7 +50,15 @@ internal sealed class ItemCarriedFacts
 	{
 		if (_session.Role == SessionRole.Host)
 		{
+			var isBoundary = _ownCarried.IsDue;
 			_ownCarried.Register(items);
+			if (isBoundary)
+			{
+				// The host's one-shot registration is itself a complete world-entry
+				// statement. Reconcile only at this boundary; ordinary local writes
+				// must not infer that an omitted item was destroyed.
+				_arbitration.ReconcileMissingCarried(_session.LocalSteamId, items, _session.LocalSteamId);
+			}
 			return;
 		}
 
@@ -81,7 +92,7 @@ internal sealed class ItemCarriedFacts
 
 	public void FireItemIdWatermarkReceived(ulong sender, ulong counter) => _idCoordinator.FireItemIdWatermarkReceived(sender, counter);
 
-	public void FireCarriedInventoryReceived(ulong sender, IReadOnlyList<CharacterItemMsg> items) => _idCoordinator.FireCarriedInventoryReceived(sender, items);
+	public void FireCarriedInventoryReceived(ulong sender, IReadOnlyList<CharacterItemMsg> items, bool isBoundary = false) => _idCoordinator.FireCarriedInventoryReceived(sender, items, isBoundary);
 
 	/// <summary>
 	/// The restore's id seed (<see cref="IRestoredItemIdSeed"/>): every id the applied archive

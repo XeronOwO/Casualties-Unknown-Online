@@ -22,7 +22,7 @@ public sealed class CarriedInventoryHandler(ILogger<CarriedInventoryHandler> log
 		{
 			return;
 		}
-		ctx.Items.FireCarriedInventoryReceived(sender, msg.Items);
+		ctx.Items.FireCarriedInventoryReceived(sender, msg.Items, msg.IsBoundary);
 		_log.LogInformation("Carried inventory of {Sender}: {Count} items.", sender, msg.Items.Count);
 	}
 }

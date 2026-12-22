@@ -24,4 +24,13 @@ public sealed class CarriedInventoryMsg
 
 	[ProtoMember(3)]
 	public int LayerIndex { get; set; }
+
+	/// <summary>
+	/// True only for the first complete carried-set statement after a world
+	/// entry/restore window opens. The host may use that explicit boundary to
+	/// retire carried rows that the complete set no longer names; ordinary
+	/// cadence repeats remain registration-only.
+	/// </summary>
+	[ProtoMember(4)]
+	public bool IsBoundary { get; set; }
 }

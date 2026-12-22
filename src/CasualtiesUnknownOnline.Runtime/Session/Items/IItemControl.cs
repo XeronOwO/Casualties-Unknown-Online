@@ -228,7 +228,7 @@ public interface IItemControl : IRestoredWorldItemSource
 	void FireItemIdWatermarkReceived(ulong sender, ulong counter);
 
 	/// <summary>A guest's carried inventory with self-assigned ids arrived (its local generation finished) — the host registers it in the guest's transfer table.</summary>
-	void FireCarriedInventoryReceived(ulong sender, IReadOnlyList<CharacterItemMsg> items);
+	void FireCarriedInventoryReceived(ulong sender, IReadOnlyList<CharacterItemMsg> items, bool isBoundary = false);
 
 	/// <summary>The authoritative fact of one carried item arrived (host → guest): a use flipped its state, a slot move re-homed it, a pickup brought it in — update the owner's fact table entry and re-render the clone. SlotKnown = false means keep the fact table's existing slot.</summary>
 	void FireItemCarriedSyncReceived(ulong sender, ulong ownerSteamId, CharacterItemMsg item, bool slotKnown);

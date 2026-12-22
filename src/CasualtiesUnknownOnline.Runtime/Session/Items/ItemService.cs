@@ -51,7 +51,7 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 		_kernelProtocol = kernelProtocol;
 		_rejections = new ItemCommandRejectionRouter(session, idCoordinator, itemStateSettlement, log);
 		_restoredWorldItems = new RestoredWorldItemSet(kernelAuthority, audit, log);
-		_carriedFacts = new ItemCarriedFacts(session, idCoordinator, kernelAuthority, log);
+		_carriedFacts = new ItemCarriedFacts(session, idCoordinator, kernelAuthority, arbitration, log);
 		_kernelProtocol.CommandRejected += OnCommandRejected;
 		_projection = new ItemProjection(kernelAuthority, _worldTable);
 		var kernelBatchProjection = new KernelBatchItemProjection(
@@ -126,7 +126,7 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 
 	public void FireItemIdWatermarkReceived(ulong sender, ulong counter) => _carriedFacts.FireItemIdWatermarkReceived(sender, counter);
 
-	public void FireCarriedInventoryReceived(ulong sender, IReadOnlyList<CharacterItemMsg> items) => _carriedFacts.FireCarriedInventoryReceived(sender, items);
+	public void FireCarriedInventoryReceived(ulong sender, IReadOnlyList<CharacterItemMsg> items, bool isBoundary = false) => _carriedFacts.FireCarriedInventoryReceived(sender, items, isBoundary);
 
 	/// <summary>
 	/// The restore's id seed (<see cref="IRestoredItemIdSeed"/>): every id the applied archive

@@ -341,6 +341,7 @@ public sealed class ItemIdCoordinator : IDisposable, ISessionReset, ICarriedRegi
 			Items = [.. items],
 			RunEpoch = _checkpoints.CurrentRunEpoch.Value,
 			LayerIndex = _checkpoints.CurrentLayerIndex ?? 0,
+			IsBoundary = opened,
 		});
 	}
 
@@ -381,7 +382,7 @@ public sealed class ItemIdCoordinator : IDisposable, ISessionReset, ICarriedRegi
 		_session.Role == SessionRole.Guest && _session.SessionActive && _carriedRegistration.IsDue(_time.NowMs);
 
 	/// <summary>Host only: a guest's carried inventory with self-assigned ids arrived — register it in the guest's transfer table (its use/slot reports then arbitrate normally) and surface the fact-table entries (the host's clone of the guest renders the supplies immediately, and the snapshot divergence check sees the entries as already-known instead of a phantom pickup). Judging the statement is itself a fact the replication surface reads: from here on, this member's items have a creation claim on this host (<see cref="HasJudgedCarriedSet"/>).</summary>
-	public void FireCarriedInventoryReceived(ulong sender, IReadOnlyList<CharacterItemMsg> items)
+	public void FireCarriedInventoryReceived(ulong sender, IReadOnlyList<CharacterItemMsg> items, bool isBoundary = false)
 	{
 		if (_session.Role != SessionRole.Host || !_session.SessionActive)
 		{
@@ -389,6 +390,10 @@ public sealed class ItemIdCoordinator : IDisposable, ISessionReset, ICarriedRegi
 		}
 
 		var accepted = _arbitration.RegisterCarried(sender, items);
+		if (isBoundary)
+		{
+			_arbitration.ReconcileMissingCarried(sender, items, _session.LocalSteamId);
+		}
 		_freshness.NoteChanged(sender);
 		_judgedCarriedSets.Add(sender);
 		CarriedInventoryReceived?.Invoke(sender, accepted);

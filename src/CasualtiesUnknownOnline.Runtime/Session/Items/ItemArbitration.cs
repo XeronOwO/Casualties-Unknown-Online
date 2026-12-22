@@ -241,6 +241,59 @@ public sealed class ItemArbitration(
 		return ProjectCarried(guest, roots);
 	}
 
+	/// <summary>
+	/// Reconcile one explicit world-entry carried-set boundary. The statement is
+	/// complete only at that edge, so rows still carried by <paramref name="owner"/>
+	/// but absent from the recursive set are stale handover rows and may be
+	/// terminally retired. Periodic registration repeats deliberately do not call
+	/// this method.
+	/// </summary>
+	internal int ReconcileMissingCarried(ulong owner, IReadOnlyList<CharacterItemMsg> items, ulong actor)
+	{
+		var present = new HashSet<ulong>();
+		foreach (var item in items)
+		{
+			CollectIds(item, present);
+		}
+
+		var retired = 0;
+		var rows = _kernelAuthority.QueryItems().Values.ToArray();
+		foreach (var row in rows)
+		{
+			if (row.Identity.InstanceId == 0 || present.Contains(row.Identity.InstanceId)
+				|| row.Location.Kind is not (ItemLocationKind.Carried or ItemLocationKind.Contained)
+				|| ItemLocationChain.HolderOf(row, _kernelAuthority.FindItem) != owner)
+			{
+				continue;
+			}
+
+			if (_kernelAuthority.TryDestroy(actor, row.Identity.InstanceId, TerminalKind.Destroyed, out _, out var rejection))
+			{
+				retired++;
+				_log.LogInformation("Carried boundary retired stale item {ItemId} from {Owner}: the complete carried set no longer names it.", row.Identity.InstanceId, owner);
+			}
+			else
+			{
+				_log.LogWarning("Carried boundary could not retire stale item {ItemId} from {Owner}: {Reason}.", row.Identity.InstanceId, owner, rejection?.Message ?? rejection?.Reason.ToString());
+			}
+		}
+
+		return retired;
+	}
+
+	private static void CollectIds(CharacterItemMsg item, HashSet<ulong> ids)
+	{
+		if (item.InstanceId != 0)
+		{
+			ids.Add(item.InstanceId);
+		}
+
+		foreach (var child in item.Contents)
+		{
+			CollectIds(child, ids);
+		}
+	}
+
 	private void RegisterRoots(ulong guest, IReadOnlyList<CharacterItemMsg> items, HashSet<ulong> roots)
 	{
 		foreach (var item in items)

@@ -11,12 +11,16 @@ During a host layer advance on 2026-12-20, the member briefly reported `InMenu` 
 
 This narrows the trigger to the layer-transition hand-over, but the host log alone does not establish whether the bottle was consumed, dropped, or lost while the member's body/inventory was being replaced, nor whether the first three-item snapshot raced the restore. Do not treat the snapshot difference alone as proof that the item should be terminal: trace the native transition and the missing event path first. A complete carried-inventory report is repeated during registration, so removing every absent row on every report would conflict with the existing registration-only rule and can race ordinary item operations.
 
+The boundary evidence is now explicit in the protocol: the first complete carried-set report after an entry/restore window carries `isBoundary`. Only that report can retire carried/contained rows for the same owner that are absent from its recursive set. Ordinary 5-second and 60-second repeats remain registration-only.
+
 ## Work
 
 1. Trace the layer-transition hand-over and player-body replacement boundary through native inventory capture, item operation reports, character snapshots, and kernel custody rows.
 2. Reproduce a member following a layer transition with the same character, then leaving/re-entering with that character and with a newly selected character; compare item ids on both clients and distinguish pre-restore snapshots from settled snapshots.
 3. Reconcile a row only at a boundary that proves the old character inventory is no longer authoritative; preserve carried rows for a returning saved character.
 4. Add focused tests for both returning-character preservation and stale-row retirement, then verify the custody projection converges to zero mismatches in a two-client run.
+
+The stale-row retirement half is implemented and covered by `CarriedInventoryBoundaryTests`; live two-client convergence still needs a post-deploy run.
 
 ## Exit
 

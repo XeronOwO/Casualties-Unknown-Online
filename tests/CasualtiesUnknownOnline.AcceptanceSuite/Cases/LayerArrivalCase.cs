@@ -178,6 +178,24 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 				context.MemberRecipeAsync("spawn-clearance", token));
 			context.Read("host layer 10 spawn clearance", clearances[0]);
 			context.Read("guest layer 10 spawn clearance", clearances[1]);
+			if (clearances.Any(reading => reading is { } item && Flag(item, "blocked")))
+			{
+				foreach (var (firstDistance, lastDistance) in new[] { (0, 12), (13, 24), (25, 36) })
+				{
+					var firstText = firstDistance.ToString(CultureInfo.InvariantCulture);
+					var lastText = lastDistance.ToString(CultureInfo.InvariantCulture);
+					var censuses = await Task.WhenAll(
+						context.RecipeAsync("layer-landing-census", token, ("firstDistance", firstText), ("lastDistance", lastText)),
+						context.MemberRecipeAsync("layer-landing-census", token, ("firstDistance", firstText), ("lastDistance", lastText)));
+					context.Read($"host layer 10 landing census {firstDistance}..{lastDistance}", censuses[0]);
+					context.Read($"guest layer 10 landing census {firstDistance}..{lastDistance}", censuses[1]);
+					if (censuses.Any(reading => reading is { } item && item.TryGetProperty("candidate", out var candidate)
+						&& candidate.ValueKind == JsonValueKind.Object))
+					{
+						break;
+					}
+				}
+			}
 			Require(clearances.All(reading => reading is { } item && Flag(item, "ok") && Number(item, "depth") == 9
 				&& Flag(item, "ground") && !Flag(item, "blocked")),
 				"a layer 10 body was not grounded with a clear standing collider: host " + clearances[0] + " guest " + clearances[1]);

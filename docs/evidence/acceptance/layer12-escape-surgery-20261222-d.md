@@ -32,8 +32,26 @@ base files, so Unity exited before BepInEx loaded. The task-local copy was
 rebuilt from the installed game data and the pair then reached both endpoints.
 The installed game files were read only; no installed files were changed.
 
-This is paired runtime evidence for one local IP-direct setup. It does not
-finish report 20. The case drives the native escape path, but it does not
-independently stage the original researcher-fall hit or assert the two clients'
-health, alarm-light, music, camera-focus and jump states. Steam sessions and
-remote-network play remain unverified.
+The two `049f7475` runs above cover the native escape and surgery path. Their
+case did not stage the original researcher hit or read the two clients'
+health, alarm-light, music, camera-focus and jump states. The clean-commit
+run below supplies that missing report-20 evidence.
+
+## Report 20 — paired researcher hit and escape response
+
+- Run — `.acceptance/continuation-layer12-sandbox-20261222-d/output-sandbox-16/`, fresh local IP-direct pair, 2026-12-22 17:48:58–17:51:07 UTC.
+- Artifact — `0.1.0+c2eae59c6b70502930bdb2e3507f346885fd03ce`. The acceptance report records game build `unknown`. Both client logs show this exact plugin build and `Game Adapter patches installed and verified (366 targets)`.
+- Result — `last-layer-gate` passed in 83.0 seconds, with 6 host and 7 member warnings and 0 case errors. The report lists 1 host and 2 member warnings outside the case window. Both raw startup logs also contain the expected offline `SteamAPI.InitEx` / `Failed to initialize Steam!` messages outside the case window.
+
+| Check | Class | Verdict | Reading |
+|---|---|---|---|
+| Native researcher hit and immediate health | machine | **pass** | The guest's native shot targeted `Scientist`. Health before and after that game-thread call matched. Both clients then reported `scientistShot=true`, `escape=true`, and phase `Escaping`. Both bodies were alive and conscious with brain health, consciousness and blood volume at 100 in the immediate post-hit reads. |
+| Dark alarm, soundtrack and focus | machine | **pass** | Both clients entered the dark alarm phase with `escapenew1` playing and focus 100. The host read 24 black lights and the guest 16 black lights during transition. |
+| Red alarm | machine + visual | **pass** | Both clients later read all 46 of 46 lights red, `escape=true`, phase `Escaping`, `escapenew1` playing and focus 100. The guest's later consciousness read was 99.88 while alive and conscious. |
+| Native jump and remote view | machine + visual | **pass** | The host took off at Y 4.724 with vertical velocity 8.017 and its peer saw the clone at Y 4.654. The guest took off at Y 4.949 with vertical velocity 5.686 and its peer saw the clone at Y 4.949. |
+| Surgery follow-through | machine | **pass** | The guest extracted cargo, attached both hoses and unlocked its door. The host's surgery door remained locked and its timer stayed off. |
+| Alarm-scene capture | visual | **pass** | The host frame `row20-frames/host-061.png` and guest frame `row20-frames/guest-062.png` show the two client views during the red-alarm scene. The one-second capture interval does not isolate the instant of the scientist's fall. |
+
+This closes report 20 for the tested fresh local IP-direct pair. The report's
+game-build field remains `unknown`. Steam sessions and remote-network play
+remain unverified. Rows 21–22 remain open.

@@ -117,10 +117,11 @@ that failure does not extend the report-19 verdict. See the
 [paired dialogue acceptance record](../../evidence/acceptance/layer12-dialogue-20261222-c.md).
 
 Report 19 passes for the tested local pair. Remote-network play, Steam sessions
-and other story states remain unverified. Rows 20–22 still need their own
-paired story checks.
+and other story states remain unverified. The earlier runs did not include the
+row-20 health, alarm, focus and jump probes. The clean-commit row-20 run below
+supplies that local paired evidence.
 
-**Latest `last-layer-gate` pass (2026-12-22)** Two fresh sandbox pairs ran the
+**Earlier `last-layer-gate` passes (2026-12-22)** Two fresh sandbox pairs ran the
 whole case with artifact
 `0.1.0+049f7475592e73258cab471a0cb9bd3632beb023`. Both cases passed. The first
 passed in 63.4 seconds and the repeat in 59.9 seconds. Each client reported no
@@ -130,11 +131,30 @@ hoses attached and guest surgery unlocked its door. The host's surgery door
 stayed closed and its timer stayed off. See the
 [layer-12 escape and surgery acceptance record](../../evidence/acceptance/layer12-escape-surgery-20261222-d.md).
 
-This run strengthens the paired escape and surgery evidence. Row 20 remains
-open for its researcher-fall check and explicit health, light, music, camera
-focus and jumping observations. The runs covered two fresh local IP-direct
-pairs. The report records the game build as unknown; the installed app manifest names
-build `27388784`. Steam sessions and remote-network play remain unverified.
+These two runs strengthened the paired escape and surgery evidence. They did
+not include the researcher-hit, health, light, music, focus and jump checks for
+row 20. The runs covered two fresh local IP-direct pairs. The report records
+the game build as unknown; the installed app manifest names build `27388784`.
+Steam sessions and remote-network play remain unverified.
+
+**20, clean-commit researcher hit and escape response (2026-12-22)** A fresh
+local IP-direct pair ran `last-layer-gate` on artifact
+`0.1.0+c2eae59c6b70502930bdb2e3507f346885fd03ce`. Both client logs confirm the
+loaded artifact and 366 verified Game Adapter patches. The guest's native shot
+hit `Scientist`; both clients then reported the same `Escaping` phase with the
+researcher-shot state. Immediate post-hit health matched the pre-hit baseline
+on both clients. Both clients later read all 46 lights red, playing escape
+music and focus 100. Host and guest native jumps were each observed by the
+owner and the peer clone. The guest completed cargo surgery and unlocked its
+door while the host door remained locked. The case passed in 83.0 seconds with
+6 host and 7 guest case warnings and no case errors. The acceptance report
+records the game build as unknown. It does not capture the instant of the
+researcher's fall at the one-second frame interval. See the
+[layer-12 escape and surgery acceptance record](../../evidence/acceptance/layer12-escape-surgery-20261222-d.md)
+and raw local report `.acceptance/continuation-layer12-sandbox-20261222-d/output-sandbox-16/report/report.md`.
+
+Report 20 passes for this tested local IP-direct pair. Steam sessions and
+remote-network play remain unverified. Reports 21 and 22 remain open.
 
 ## Architecture follow-up
 

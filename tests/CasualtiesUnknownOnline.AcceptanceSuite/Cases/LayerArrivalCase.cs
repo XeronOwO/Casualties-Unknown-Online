@@ -235,6 +235,7 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 			Check(arrived);
 			await WaitAsync($"depth {depth} ground on arrival", GroundMatches, ground: true);
 			await SampleAsync($"depth {depth} arrived");
+			await VerifyMemberCustodyAsync($"after depth {depth} layer advance");
 			if (!empty)
 			{
 				arrived = await WaitAsync("modifier description", (a, b) => Number(a, "descriptions") > 0 && Number(b, "descriptions") > 0);

@@ -20,6 +20,16 @@ Use an isolated pair and the same build for compatible rows. These are expected 
 
 ## Verification
 
+**1b, code-path correction (2026-12-20):** The native `LifepodShower.Update`
+cleans and disinfects `PlayerCamera.main.body` for three seconds after
+activation; replaying `LifepodController.ActivateShower` on every peer would
+therefore treat each observer's local body. The shared replay action now
+disables the replayed shower component before calling the native activation:
+the activation latch, sound and particles are preserved, while its local-body
+`Update` does not run. This root-cause change is in `e475b97b5`. It is supported
+by the native-call trace and code path, but the two-client before/after body
+comparison and visual check remain unverified.
+
 **1a partial** On 2026-12-20, a sandbox host/guest pair ran build
 `0.1.0+5cb30649005a7fcc44ec8c8cd80fe04c4e35cf51-dirty`; both clients logged
 all 360 Game Adapter patch targets verified. Using the game-input acceptance

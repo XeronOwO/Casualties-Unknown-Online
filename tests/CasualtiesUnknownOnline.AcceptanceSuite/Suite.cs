@@ -1877,6 +1877,7 @@ internal static class CaseRegistry
 		new MachineContinueCase(),
 		new MercenaryRouteCase(),
 		new EndingCase(),
+		new EndingIdentityCase(),
 		new EndlessHeartCase(),
 		// Pair-shaping checks are last: network conditions and rule settings affect later reads, and the crash row kills the host.
 		new NetConditionsCase(),

@@ -72,4 +72,8 @@ public sealed class WireRunState
 
 	[ProtoMember(16)]
 	public ulong? MercenaryActivator { get; set; }
+
+	/// <summary>Stable player identities assigned to the personal Merc story at the surface exit.</summary>
+	[ProtoMember(17)]
+	public List<ulong> MercenaryEndingPlayers { get; set; } = [];
 }

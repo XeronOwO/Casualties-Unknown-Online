@@ -138,15 +138,18 @@ local height, clears `forceWalk`, closes the panel, records the deepest layer an
 Each client handles its own floor crossing and movement. The host counts arrivals, controls the ordinary panel,
 and judges pod requests. Guests start the shared descent when the host announces it.
 
-On the surface layer, the host reaches the exit and the game's scarf check chooses Merc or Surface Breach. Every guest
-plays that choice once, including a guest who reached the exit early or is still below it. After Surface Breach, the
-host's native descent moves the party into the lab. See the [surface ending ticket](../../backlog/done/1.0-the-guest-can-start-the-wrong-ending.md).
+On the surface layer, the host commits the stable identities of living in-world players who qualify for the scarf
+route. Each client then plays its own Merc or Surface Breach story. A player's normal-route descent waits at the
+shared story barrier until every route finishes, after which the host moves the party into the lab once. Merc-route
+players follow as observers. See the [individual ending ticket](../../backlog/in-progress/individual-mercenary-ending.md)
+and the [earlier shared-ending fix](../../backlog/done/1.0-the-guest-can-start-the-wrong-ending.md).
 
 ## What travels
 
 The host uses existing player reports to count arrivals. The panel and each client's arrival flag stay local.
 The host sends `LayerDescent` on Continue. Clients generate from the host's baseline and keep their carried items.
-`RunEndingDecided` carries the surface choice on the current layer. `LayerDescent` carries the later move into the lab.
+`RunEndingDecided` carries both the aggregate ending and the sorted Merc-route Steam-ID set on the current layer.
+`LayerDescent` carries the later shared move into the lab.
 
 For an ordinary pod, `LayerAdvanceRequest` carries the triggering pod's position and a two-layer step. The host resolves a unique
 match on its current layer (within 0.5 world units for placement rounding), then uses its own pod's center. A missing or ambiguous

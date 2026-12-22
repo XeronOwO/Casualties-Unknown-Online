@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Items;
-using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.Persistence;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Persistence;
@@ -23,7 +22,6 @@ namespace CasualtiesUnknownOnline.GameAdapter.Run;
 /// </summary>
 internal sealed class SaveCutSeam(
 	ISessionControl session,
-	IWorldControl world,
 	IWorldSaveControl saves,
 	RunCoordinator run,
 	RunMenuReturnCoordinator menuReturn,
@@ -133,14 +131,7 @@ internal sealed class SaveCutSeam(
 			// reaches this branch (the policy answers MenuOnly for it, and the save
 			// layer refuses a guest anyway), so solo play — which has no session role
 			// — takes the same cut a host does.
-			if (world.CurrentRunEnding == RunEnding.Merc && !_saves.HasArmedCut)
-			{
-				// The ending has already left the run: there is no live world to read
-				// the native run fields from, and the last mid-run cut is the correct
-				// continuation point. Leaving must still publish the run end.
-				_log.LogInformation("[SaveSeam] the run has ended; the menu-return cut is skipped.");
-			}
-			else if (_saves.TryRequestCut(WorldCutReason.MenuReturn, out var refusal))
+			if (_saves.TryRequestCut(WorldCutReason.MenuReturn, out var refusal))
 			{
 				var report = _saves.TryCaptureArmedCut(_run.CaptureLocalCharacter(), frame, LiveTransients());
 				if (report is { Result: WorldCutResult.Deferred })

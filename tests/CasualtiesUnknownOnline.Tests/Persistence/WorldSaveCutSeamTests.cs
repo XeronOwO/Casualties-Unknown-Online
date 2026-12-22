@@ -70,7 +70,7 @@ public class WorldSaveCutSeamTests
 	public void ADecidedEnding_ArmsAMidRunCutWithTheCommittedBranch()
 	{
 		using var fixture = Started("seam-ending");
-		Assert.True(fixture.Kernel.TryDecideRunEnding(HostId, RunEnding.Merc, out var rejection), rejection?.Message);
+		Assert.True(fixture.Kernel.TryDecideRunEnding(HostId, RunEnding.Merc, [HostId], out var rejection), rejection?.Message);
 		Assert.Empty(CutFiles(fixture));
 
 		var cut = Assert.IsType<WorldCutReport>(fixture.Service.TryCaptureArmedCut(null, frame: 1));
@@ -80,6 +80,7 @@ public class WorldSaveCutSeamTests
 		using var restarted = fixture.Restart("seam-ending-restore");
 		Assert.True(restarted.Service.TryContinue(out var outcome), outcome.Summary);
 		Assert.Equal(RunEnding.Merc, restarted.Kernel.QueryRun()!.Ending);
+		Assert.Equal([HostId], restarted.Kernel.QueryRun()!.MercenaryEndingPlayers);
 	}
 
 	[Fact]

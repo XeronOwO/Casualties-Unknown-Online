@@ -115,7 +115,8 @@ public class WorldDomainKernelTests
 		var guest = new GameStateKernel(Epoch);
 		Assert.True(guest.Apply(Start(source, 1, initial).Batch!).Success);
 
-		var choice = source.Execute(new DecideRunEndingCommand(new OperationId(2), Host, Epoch, ending), new CommandContext(Epoch, Host));
+		ulong[] mercenaryPlayers = ending == RunEnding.Merc ? [Host.Value, 2002UL] : [];
+		var choice = source.Execute(new DecideRunEndingCommand(new OperationId(2), Host, Epoch, ending, mercenaryPlayers), new CommandContext(Epoch, Host));
 		Assert.True(choice.IsAccepted);
 		var wire = KernelWireMapper.ToWireBatch(choice.Batch!);
 		var replay = KernelWireMapper.FromWireBatch(wire, Epoch);
@@ -125,13 +126,34 @@ public class WorldDomainKernelTests
 		Assert.Equal(8, restored.LayerIndex);
 		Assert.Equal(initial.RandomState, restored.RandomState);
 		Assert.Equal(ending, restored.Ending);
+		Assert.Equal(mercenaryPlayers, restored.MercenaryEndingPlayers);
 
 		var alternate = ending == RunEnding.Merc ? RunEnding.SurfaceBreach : RunEnding.Merc;
-		var second = source.Execute(new DecideRunEndingCommand(new OperationId(3), Host, Epoch, alternate), new CommandContext(Epoch, Host));
+		ulong[] alternatePlayers = alternate == RunEnding.Merc ? [Host.Value] : [];
+		var second = source.Execute(new DecideRunEndingCommand(new OperationId(3), Host, Epoch, alternate, alternatePlayers), new CommandContext(Epoch, Host));
 		Assert.Equal(RejectionReason.Conflict, second.Rejection!.Reason);
-		var advance = new AdvanceLayerCommand(new OperationId(4), Host, Epoch, AuthorityKind.HostOnly, initial with { LayerIndex = 9 });
+		var advance = new AdvanceLayerCommand(new OperationId(4), Host, Epoch, AuthorityKind.HostOnly, initial with
+		{
+			LayerIndex = 9,
+			Ending = RunEnding.None,
+			MercenaryEndingPlayers = [],
+		});
 		Assert.True(source.Execute(advance, new CommandContext(Epoch, Host)).IsAccepted);
 		Assert.Equal(ending, source.QueryRun()!.Ending);
+		Assert.Equal(mercenaryPlayers, source.QueryRun()!.MercenaryEndingPlayers);
+	}
+
+	[Fact]
+	public void LayerAdvanceCannotInventAPersonalSurfaceRoute()
+	{
+		var source = new GameStateKernel(Epoch);
+		Assert.True(Start(source, 1, Run()).IsAccepted);
+		var advance = new AdvanceLayerCommand(new OperationId(2), Host, Epoch, AuthorityKind.HostOnly,
+			Run(layerIndex: 1) with { Ending = RunEnding.Merc, MercenaryEndingPlayers = [Host.Value] });
+
+		Assert.True(source.Execute(advance, new CommandContext(Epoch, Host)).IsAccepted);
+		Assert.Equal(RunEnding.None, source.QueryRun()!.Ending);
+		Assert.Empty(source.QueryRun()!.MercenaryEndingPlayers);
 	}
 
 	[Fact]
@@ -140,7 +162,7 @@ public class WorldDomainKernelTests
 		var source = new GameStateKernel(Epoch);
 		Assert.True(Start(source, 1, Run()).IsAccepted);
 		var guest = new ActorId(2002);
-		var rejected = source.Execute(new DecideRunEndingCommand(new OperationId(2), guest, Epoch, RunEnding.Merc), new CommandContext(Epoch, Host));
+		var rejected = source.Execute(new DecideRunEndingCommand(new OperationId(2), guest, Epoch, RunEnding.Merc, [guest.Value]), new CommandContext(Epoch, Host));
 		Assert.False(rejected.IsAccepted);
 		Assert.Equal(RejectionReason.NotAuthorized, rejected.Rejection!.Reason);
 		Assert.Equal(RunEnding.None, source.QueryRun()!.Ending);

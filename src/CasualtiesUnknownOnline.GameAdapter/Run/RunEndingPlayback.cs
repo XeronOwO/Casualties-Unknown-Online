@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -39,14 +40,14 @@ internal sealed class RunEndingPlayback(ISessionControl session, IWorldControl w
 			return true;
 		}
 
-		var choice = world.DecideRunEnding(exit.Choose(candidate));
-		result = choice == RunEnding.None ? Empty() : CreateNative(scene, choice);
+		var choice = world.DecideRunEnding(exit.MercenaryEndingPlayers(candidate));
+		result = choice == RunEnding.None ? Empty() : CreateNative(scene, LocalRoute());
 		return false;
 	}
 
 	internal void Update(WorldGeneration scene)
 	{
-		story.Update(scene, _played == scene && world.CurrentRunEnding == RunEnding.SurfaceBreach);
+		story.Update(scene, _played == scene && world.CurrentRunEnding != RunEnding.None);
 		if (_played == scene || scene.biomeDepth != 10 || !scene.worldExists || scene.generatingWorld
 			|| scene.biomeOverride == WorldGeneration.OverrideSceneType.Tutorial || !session.SessionActive
 			|| !HarmonyTraverse.HasLiveWorld || HarmonyTraverse.IsRegenerating())
@@ -59,28 +60,32 @@ internal sealed class RunEndingPlayback(ISessionControl session, IWorldControl w
 			&& PlayerCamera.main.body != null && !PlayerCamera.main.body.alive && exit.LivingMemberReached(scene.halfHeight - 5f))
 		{
 			// A spectator's own body can never trigger the native check.
-			choice = world.DecideRunEnding(exit.Choose(RunEnding.SurfaceBreach));
+			choice = world.DecideRunEnding(exit.MercenaryEndingPlayers(RunEnding.SurfaceBreach));
 		}
 		if (choice == RunEnding.None)
 		{
 			return;
 		}
 
-		var playback = scene.StartCoroutine(CreateNative(scene, choice));
+		var playback = scene.StartCoroutine(CreateNative(scene, LocalRoute()));
 		NativeCoroutine(scene) = playback;
 	}
 
 	internal bool HandleDescent(WorldGeneration scene) =>
-		_played == scene && world.CurrentRunEnding == RunEnding.SurfaceBreach
+		_played == scene && LocalRoute() == RunEnding.SurfaceBreach
 		&& story.HoldDescent(scene, IsGuest && LayerAdvanceCoordinator.InHostEdgeDescent);
 
 	internal void ResetLayer()
 	{
 		_played = null;
-		story.Reset();
+		story.ResetForLayer(WorldGeneration.world);
 	}
 
-	private IEnumerator CreateNative(WorldGeneration scene, RunEnding choice)
+	private RunEnding LocalRoute() => world.MercenaryEndingPlayers.Contains(session.LocalSteamId)
+		? RunEnding.Merc
+		: RunEnding.SurfaceBreach;
+
+	private IEnumerator CreateNative(WorldGeneration scene, RunEnding route)
 	{
 		_played = scene;
 		if (session.SessionActive)
@@ -90,9 +95,9 @@ internal sealed class RunEndingPlayback(ISessionControl session, IWorldControl w
 		_startingNative = true;
 		try
 		{
-			var native = choice == RunEnding.Merc ? scene.MercEnding() : scene.SurfaceBreachCutscene();
-			log.LogInformation("[RunEnding] starting native {Ending} as {Role} at depth {Depth}.",
-				choice, session.Role, scene.biomeDepth);
+			var native = route == RunEnding.Merc ? scene.MercEnding() : scene.SurfaceBreachCutscene();
+			log.LogInformation("[RunEnding] starting native {Route} (aggregate={Ending}) as {Role} at depth {Depth}.",
+				route, world.CurrentRunEnding, session.Role, scene.biomeDepth);
 			return native;
 		}
 		finally

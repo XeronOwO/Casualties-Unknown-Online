@@ -475,7 +475,7 @@ internal sealed class GameAdapterDomains
 		WorldParams = new WorldParamsService(world, NativeWorldFacts, RunClockFacts, loggerFactory.CreateLogger<WorldParamsService>());
 		MenuReturn = new RunMenuReturnCoordinator(loggerFactory.CreateLogger<RunMenuReturnCoordinator>());
 		Run = new RunCoordinator(session, world, entities, CharacterDataSync, GuestMenu, WorldParams, arbitration, playerInteraction, worldSaves, items, restoreAudit, StartingSupplies, MenuReturn, LayerAdvance, DescentBody, loggerFactory.CreateLogger<RunCoordinator>());
-		Story = new StoryPlayback(session, entities, playerInteraction, world.Story, localization, loggerFactory.CreateLogger<StoryPlayback>());
+		Story = new StoryPlayback(session, world, entities, playerInteraction, world.Story, localization, loggerFactory.CreateLogger<StoryPlayback>());
 		EndingPlayback = new RunEndingPlayback(session, world, Story, new SurfaceExit(session, entities, remoteVitals, itemKernel), loggerFactory.CreateLogger<RunEndingPlayback>());
 		// Built after the run: the spectator camera reads the run's own local body, this client's clone
 		// renderer and the rule surface, and the run is constructed here.
@@ -490,7 +490,6 @@ internal sealed class GameAdapterDomains
 		// frame's work.
 		SaveCutSeam = new SaveCutSeam(
 			session,
-			world,
 			worldSaves,
 			Run,
 			MenuReturn,

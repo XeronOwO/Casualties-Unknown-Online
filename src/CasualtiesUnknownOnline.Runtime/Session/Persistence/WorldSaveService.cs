@@ -545,15 +545,9 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 			return;
 		}
 
-		// The breach leads to the lab and can be saved as a layer advance. Merc ends the run.
 		var advanced = batch.Events.OfType<RunAdvancedEvent>().LastOrDefault();
-		if (advanced is null || advanced.Run.Ending == RunEnding.Merc)
+		if (advanced is null)
 		{
-			if (advanced is not null && !_worldHasSnapshot)
-			{
-				AbandonEmptyWorld("the run ended before its first committed cut");
-			}
-
 			return;
 		}
 

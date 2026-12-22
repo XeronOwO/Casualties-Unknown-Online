@@ -1,7 +1,7 @@
 // recipe: surface-ending
 // args: mode=s
 // serves: ending
-// returns: ok, depth, frame, arrivalFrame, bodyInstance, aboveExit, savePanel, alive, frozen, waiting, scarf, remoteScarf, coroutine, active, textVisible, artworkVisible, endScreenActive, ending
+// returns: ok, depth, frame, arrivalFrame, bodyInstance, aboveExit, savePanel, alive, frozen, waiting, waitingForParty, scarf, remoteScarf, coroutine, active, textVisible, artworkVisible, endScreenActive, ending, route, localSteamId, mercenaryEndingPlayers, mercRosterCount, departed, remoteMercDeparted, observer, bodyVisible, bodySimulated
 //
 // Stages the body's arrival at the native surface threshold and reads the live cutscene.
 // WorldGeneration.Update still checks the body and selects the native branch.
@@ -27,9 +27,15 @@
 	var gate = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.GameAdapter.IStartGateState)) as CasualtiesUnknownOnline.Runtime.GameAdapter.IStartGateState;
 	var kernel = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority)) as CasualtiesUnknownOnline.Runtime.Session.Items.ItemKernelAuthority;
 	var session = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.ISessionControl)) as CasualtiesUnknownOnline.Runtime.Session.ISessionControl;
+	var mercenaryPlayers = control.MercenaryEndingPlayers;
+	var route = "SurfaceBreach";
+	foreach (var id in mercenaryPlayers) if (id == session.LocalSteamId) { route = "Merc"; break; }
 	var remoteScarf = false;
 	foreach (var row in kernel.QueryItems().Values) {
-		if (row.Identity.DefinitionId == "mercscarf" && row.Location.Kind.ToString() == "Carried" && row.Location.Owner.Value != session.LocalSteamId) {
+		if (row.Identity.DefinitionId != "mercscarf") continue;
+		var root = row.Location;
+		if (root.Kind.ToString() == "Contained" && kernel.QueryItems().TryGetValue(root.ParentItemId, out var parent)) root = parent.Location;
+		if (root.Kind.ToString() == "Carried" && root.Owner.Value != session.LocalSteamId) {
 			remoteScarf = true;
 			break;
 		}
@@ -44,7 +50,7 @@
 		if (mode == "release") { input.GetMethod("Release", staticFlags).Invoke(null, null); }
 		else {
 			var coroutineName = mode == "escape-press" ? nameof(WorldGeneration.EscapeEnding)
-				: ending.ToString() == "Merc" ? nameof(WorldGeneration.MercEnding) : nameof(WorldGeneration.SurfaceBreachCutscene);
+				: route == "Merc" ? nameof(WorldGeneration.MercEnding) : nameof(WorldGeneration.SurfaceBreachCutscene);
 			input.GetMethod("Press", staticFlags).Invoke(null, new object[] { coroutineName });
 		}
 	}
@@ -53,6 +59,18 @@
 	const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
 	var coroutine = world.GetType().GetField("cutsceneCoroutine", flags).GetValue(world) != null;
 	var active = (bool)world.GetType().GetField("cutsceneActive", flags).GetValue(world);
+	var bodyVisible = true;
+	foreach (var sprite in body.transform.root.GetComponentsInChildren<UnityEngine.SpriteRenderer>(true)) bodyVisible &= !sprite.forceRenderingOff;
+	var bodySimulated = false;
+	foreach (var physics in body.transform.root.GetComponentsInChildren<UnityEngine.Rigidbody2D>(true)) bodySimulated |= physics.simulated;
+	var departed = control.Story.HasDeparted(session.LocalSteamId);
+	var remoteMercDeparted = false;
+	foreach (var id in session.InWorldRemoteSteamIds()) {
+		var isMercenary = false;
+		foreach (var mercId in mercenaryPlayers) if (mercId == id) { isMercenary = true; break; }
+		if (isMercenary && control.Story.HasDeparted(id)) { remoteMercDeparted = true; break; }
+	}
+	var routeIds = "[" + string.Join(",", mercenaryPlayers) + "]";
 	return "{\"ok\":true,\"depth\":" + world.biomeDepth + ",\"frame\":" + UnityEngine.Time.frameCount
 		+ ",\"arrivalFrame\":" + arrivalFrame
 		+ ",\"bodyInstance\":" + body.GetInstanceID()
@@ -61,6 +79,7 @@
 		+ ",\"alive\":" + (body.alive ? "true" : "false")
 		+ ",\"frozen\":" + (body.forceNoMovement && body.rb.constraints == RigidbodyConstraints2D.FreezeAll ? "true" : "false")
 		+ ",\"waiting\":" + (gate != null && gate.IsWaitingForReady ? "true" : "false")
+		+ ",\"waitingForParty\":" + (control.Story.WaitingForSurfaceParty ? "true" : "false")
 		+ ",\"scarf\":" + (hasScarf ? "true" : "false")
 		+ ",\"remoteScarf\":" + (remoteScarf ? "true" : "false")
 		+ ",\"coroutine\":" + (coroutine ? "true" : "false")
@@ -68,5 +87,14 @@
 		+ ",\"textVisible\":" + (ScrollableText.textExists ? "true" : "false")
 		+ ",\"artworkVisible\":" + (artworkVisible ? "true" : "false")
 		+ ",\"endScreenActive\":" + (PlayerCamera.main.endScreen.gameObject.activeSelf ? "true" : "false")
-		+ ",\"ending\":\"" + ending + "\"}";
+		+ ",\"ending\":\"" + ending + "\""
+		+ ",\"route\":\"" + route + "\""
+		+ ",\"localSteamId\":" + session.LocalSteamId
+		+ ",\"mercenaryEndingPlayers\":" + routeIds
+		+ ",\"mercRosterCount\":" + mercenaryPlayers.Count
+		+ ",\"departed\":" + (departed ? "true" : "false")
+		+ ",\"remoteMercDeparted\":" + (remoteMercDeparted ? "true" : "false")
+		+ ",\"observer\":" + (world.biomeDepth == 11 && route == "Merc" ? "true" : "false")
+		+ ",\"bodyVisible\":" + (bodyVisible ? "true" : "false")
+		+ ",\"bodySimulated\":" + (bodySimulated ? "true" : "false") + "}";
 }))()

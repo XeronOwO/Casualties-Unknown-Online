@@ -138,6 +138,9 @@ live count, including zero. A single-shape table writes its row type directly.
 
 `run.json` contains two kinds of rows in one array. The **`run`** row preserves the kernel's
 generation inputs, including `lootRarityMultiplier`, `trapRarityMultiplier` and `isMercRun`.
+It also preserves the aggregate surface ending and the sorted `mercenaryEndingPlayers` Steam-ID set,
+so the host's personal route decision survives a same-layer save and Continue. A non-empty set means
+that only those players play the Merc sequence; the aggregate `ending` field is not a per-player route.
 The same row carries `modifierIndex` and `modifierInitializationState` together after a roll, plus
 `mercenaryActivator` when a player activated the route on this layer. A miss has index -1.
 The **`native-run-fields`** row records the clock base and recipe table. A missing required property invalidates

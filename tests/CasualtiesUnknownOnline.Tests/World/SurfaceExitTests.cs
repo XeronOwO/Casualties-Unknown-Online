@@ -24,19 +24,42 @@ public class SurfaceExitTests
 		using var w = ItemSimWorld.Create();
 		var (exit, player) = Start(w);
 		Assert.Equal(RunEnding.Merc, exit.Choose(RunEnding.Merc));
+		Assert.Equal([w.Host.SteamId], exit.MercenaryEndingPlayers(RunEnding.Merc));
 		var guest = new ActorId(w.G1.SteamId);
 		Place(w, 41, "mercscarf", ItemLocation.Carried(guest));
 		Assert.Equal(RunEnding.SurfaceBreach, exit.Choose(RunEnding.SurfaceBreach));
+		Assert.Empty(exit.MercenaryEndingPlayers(RunEnding.SurfaceBreach));
 		w.Host.Services.GetRequiredService<ICharacterDataControl>().FireCharacterDataReceived(guest.Value,
 			new CharacterDataMsg { Health = new CharacterHealthMsg { Alive = true, BrainHealth = 100f } });
 		Assert.Equal(RunEnding.Merc, exit.Choose(RunEnding.SurfaceBreach));
+		Assert.Equal([w.G1.SteamId], exit.MercenaryEndingPlayers(RunEnding.SurfaceBreach));
 		player.StateReceivedMs = 0;
 		player.Alive = false;
 		Assert.Equal(RunEnding.SurfaceBreach, exit.Choose(RunEnding.SurfaceBreach));
+		Assert.Empty(exit.MercenaryEndingPlayers(RunEnding.SurfaceBreach));
 		player.Alive = true;
 		Assert.Equal(RunEnding.Merc, exit.Choose(RunEnding.SurfaceBreach));
 		w.SetInWorld(w.G1, false);
 		Assert.Equal(RunEnding.SurfaceBreach, exit.Choose(RunEnding.SurfaceBreach));
+	}
+
+	[Fact]
+	public void SimultaneousCarriersProduceASortedStableIdentitySetAndPreDecisionTransfersAreObserved()
+	{
+		using var w = ItemSimWorld.Create();
+		var (exit, player) = Start(w);
+		player.StateReceivedMs = 1;
+		player.Alive = true;
+		var host = new ActorId(w.Host.SteamId);
+		var guest = new ActorId(w.G1.SteamId);
+		Place(w, 51, "mercscarf", ItemLocation.Carried(host));
+		Place(w, 52, "mercscarf", ItemLocation.Carried(guest));
+
+		Assert.Equal(new[] { w.Host.SteamId, w.G1.SteamId }.Order(), exit.MercenaryEndingPlayers(RunEnding.Merc));
+
+		Assert.True(w.Host.Services.GetRequiredService<ItemKernelAuthority>()
+			.TryDrop(w.G1.SteamId, 52, ItemLocation.World(0, 0), null, out _, out _));
+		Assert.Equal([w.Host.SteamId], exit.MercenaryEndingPlayers(RunEnding.Merc));
 	}
 
 	[Theory]
@@ -54,7 +77,7 @@ public class SurfaceExitTests
 		Place(w, 43, "trashbag", ItemLocation.Contained(original, 42));
 		Place(w, 44, "mercscarf", ItemLocation.Contained(original, depth == 2 ? 43UL : 42UL));
 		Place(w, 45, "mercscarf", ItemLocation.World(0, 1));
-		Assert.Equal(qualifies ? RunEnding.Merc : RunEnding.SurfaceBreach, exit.Choose(RunEnding.SurfaceBreach));
+		Assert.Equal(qualifies ? [w.G1.SteamId] : [], exit.MercenaryEndingPlayers(RunEnding.SurfaceBreach));
 	}
 
 	[Fact]
@@ -92,7 +115,7 @@ public class SurfaceExitTests
 		});
 		w.Driver.Tick(33);
 		Assert.All(ingredients, item => Assert.Equal(ItemLocationKind.Terminal, w.KernelRow(item.InstanceId)!.Value.Location.Kind));
-		Assert.Equal(success ? RunEnding.Merc : RunEnding.SurfaceBreach, exit.Choose(RunEnding.SurfaceBreach));
+		Assert.Equal(success ? [w.G1.SteamId] : [], exit.MercenaryEndingPlayers(RunEnding.SurfaceBreach));
 		Assert.Equal(1, w.ReceivedCount(w.G2, NetMsg.CraftReport));
 	}
 

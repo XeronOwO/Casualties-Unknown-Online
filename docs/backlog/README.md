@@ -28,6 +28,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [IP identity and grants](in-progress/direct-identity.md) - **Critical** - Persistent proof and transport parity.
 - [One command channel](in-progress/direct-commands.md) - **High** - Native access, verbs and completion.
 - [Character choice and story progression](in-progress/direct-journey.md) - **Critical** - Start, spawn, dialogue and separate endings.
+- [Individual mercenary ending and spectator rejoin](in-progress/individual-mercenary-ending.md) - **High** - Per-player endings with one shared story barrier.
 - [Carried-item custody transitions](in-progress/direct-custody.md) - **High** - Match rows to the active character.
 - [World markers and quick pickup](in-progress/direct-gestures.md) - **Medium** - Readable pings and mutually exclusive input.
 - [Encounter and sound fidelity](in-progress/direct-encounters.md) - **High** - Corpse destruction and positional cues.
@@ -36,7 +37,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Player recovery and waking](in-progress/player-stamina-recovery-and-sleep-wake.md) - **Medium** - Synchronized recovery rate and voluntary wake controls.
 
 ### Todo
-- [Individual mercenary ending and spectator rejoin](todo/individual-mercenary-ending.md) - **High** - Per-player stories reuse the party completion barrier.
 - [Use the full namespace for content identifiers](todo/namespaced-content-identifiers.md) - **Medium** - Rename CUO content IDs to `casualties_unknown`.
 - [World commands](todo/world-commands.md) - **Medium** - Block coordinates, cursor completion, debug display and editing.
 - [Recipe availability](todo/crafting-availability-frames.md) - **Low** - Default-on green and red recipe frames.

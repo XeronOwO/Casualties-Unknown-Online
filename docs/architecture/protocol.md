@@ -226,13 +226,18 @@ The save path is a projection of the authoritative checkpoint:
   selected world, and CUO never reads or writes the native `save.sv`
   (`SaveSystemTryLoadGamePatch` blocks the native load).
 - The host commits `RunEndingDecided` on the surface layer before playback. The
-  reliable kernel batch carries the chosen branch in `WireRunState` with the
-  same epoch, layer and seed. Journal replay and kernel checkpoints carry it to
-  guests, and a frame-end `Ending` cut saves it in the archive. Surface Breach
-  leads to a separate layer advance into the lab.
+  reliable kernel batch carries the aggregate ending and the sorted personal
+  Merc-route Steam-ID set in `WireRunState` with the same epoch, layer and seed.
+  Journal replay and kernel checkpoints carry both to guests, and a frame-end
+  `Ending` cut saves them in the archive. Each client plays the native sequence
+  selected by its identity. The normal route's descent waits at the shared story
+  barrier until the Merc receipt and every normal-route reader finish, then one
+  layer advance moves the party into the lab.
 - `WireRunState.EndlessLoops` (12) carries the native Blue Heart loop count at generation.
   `IsMercRun` (13) is the host's route when this layer was generated. Chip distribution and the
   modifier pool use that value on entry, Continue and reconnect.
+  `MercenaryEndingPlayers` (17) records the stable identities assigned to the
+  personal Merc sequence at the surface exit.
 - `LayerModifierDecided` commits the host's draw in `WireRunState.ModifierIndex` (14) and
   `ModifierInitializationState` (15). A miss has index -1 and the random state immediately after
   the roll. An absent index means no decision. Guests resume at the native draw once per generation.

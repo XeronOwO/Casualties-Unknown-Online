@@ -7,8 +7,8 @@ using Xunit;
 namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 
 /// <summary>
-/// The host commits the surface ending as a run fact before the adapter starts playback.
-/// Both native entry points pass through the adapter so each member plays the committed branch.
+/// The host commits the surface route roster before each member starts their own native branch.
+/// Normal-route descent still uses the shared story barrier when another member has the Merc route.
 /// </summary>
 public class RunEndingGateTests
 {
@@ -16,12 +16,15 @@ public class RunEndingGateTests
 	private const string ProjectionFile = "src/CasualtiesUnknownOnline.Runtime/Session/World/WorldRunProjection.cs";
 	private const string MercPatchFile = "src/CasualtiesUnknownOnline.GameAdapter/Patches/MercEndingPatch.cs";
 	private const string BreachPatchFile = "src/CasualtiesUnknownOnline.GameAdapter/Patches/SurfaceBreachCutscenePatch.cs";
+	private const string RemoteRendererFile = "src/CasualtiesUnknownOnline.GameAdapter/Character/RemotePlayerRenderer.cs";
+	private const string InteractionVisibilityFile = "src/CasualtiesUnknownOnline.GameAdapter/PlayerInteractionVisibility.cs";
 
 	[Fact]
-	public void TheRunState_CarriesTheEnding()
+	public void TheRunState_CarriesTheEndingAndPersonalRouteIdentities()
 	{
 		var runState = RepositoryPaths.ReadText(RunStateFile);
 		Assert.Contains("RunEnding Ending", runState);
+		Assert.Contains("MercenaryEndingPlayers", runState);
 	}
 
 	[Fact]
@@ -29,6 +32,24 @@ public class RunEndingGateTests
 	{
 		var body = RequireMethodBody(ProjectionFile, "WorldRunProjection", "DecideEnding");
 		Assert.Contains("TryDecideRunEnding", body);
+	}
+
+	[Fact]
+	public void EachNormalRouteStillWaitsAtTheSharedSurfaceBarrier()
+	{
+		var playback = RequireMethodBody("src/CasualtiesUnknownOnline.GameAdapter/Run/RunEndingPlayback.cs", "RunEndingPlayback", "HandleDescent");
+		Assert.Contains("LocalRoute() == RunEnding.SurfaceBreach", playback);
+		Assert.Contains("story.HoldDescent", playback);
+	}
+
+	[Fact]
+	public void MercObserversAreRemovedFromRemotePresentationAndInteraction()
+	{
+		var renderer = RepositoryPaths.ReadText(RemoteRendererFile);
+		var visibility = RepositoryPaths.ReadText(InteractionVisibilityFile);
+		Assert.Contains("HasLeftPlay(remote.SteamId)", renderer);
+		Assert.Contains("HasDeparted(observerSteamId)", visibility);
+		Assert.Contains("HasDeparted(targetSteamId)", visibility);
 	}
 
 	[Fact]

@@ -91,8 +91,15 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
   The scanner alone never grants a Merc ending.
 - When the host reaches the exit, any living player in this world can supply the scarf. Held and worn items and
   their direct contents count (`Body.cs:589-633`). A dropped scarf or an absent player's inventory cannot qualify.
-  A dead host can observe a living member cross the same threshold. The host commits one branch before playback.
-  Everyone follows that branch, including on Continue. Lab outcomes after the breach stay local.
+  A dead host can observe a living member cross the same threshold. At the first accepted exit trigger, the host
+  commits the sorted Steam-ID set of qualifying players with the run ending. That set is the route decision for
+  the rest of this run. The aggregate ending is Merc when the set is non-empty; playback selects the native Merc
+  sequence only for those identities, while every other player reads the surface-breach sequence. A later drop or
+  transfer does not rewrite the decision. Each route reports its own completion to the shared story barrier. The
+  normal route's native descent stays held until the Merc receipt and every normal route have finished, then the
+  host advances the whole party once to depth 11. Merc-route players enter that layer as hidden, non-simulated
+  observers; their remote clones and direct interactions are excluded there. The route set travels in the run
+  baseline and remains fixed when Continue restores the ending layer.
 - `biomeDepth == 9` is excluded from the bottom trigger (`:1138`). The Heart and the cargo pod govern progression out of that layer. The surface breach from depth 10 generates the lab at depth 11.
 - The `WRONGWAY` achievement fires on jumping at the top of any layer 0-9 (`:1165`).
 

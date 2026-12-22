@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Localization;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
@@ -13,7 +14,7 @@ using ILogger = Microsoft.Extensions.Logging.ILogger;
 namespace CasualtiesUnknownOnline.GameAdapter.Run;
 
 /// <summary>Each player reads the native scenes at their own pace. Only the host releases the next layer.</summary>
-internal sealed class StoryPlayback(ISessionControl session, IEntitySyncControl entities, IPlayerInteractionControl interaction, StoryChannel channel, ILocalizationService localization, ILogger log)
+internal sealed class StoryPlayback(ISessionControl session, IWorldControl world, IEntitySyncControl entities, IPlayerInteractionControl interaction, StoryChannel channel, ILocalizationService localization, ILogger log)
 {
 	private Decision _decision;
 	private enum LabPhase { Dialogue, AwaitingDoor, ReadyToShoot, Leaving, Escaping }
@@ -22,6 +23,8 @@ internal sealed class StoryPlayback(ISessionControl session, IEntitySyncControl 
 	private bool _breachRead;
 	private bool _sentDescent;
 	private bool _normalDoor;
+	private bool _mercObserver;
+	private bool _observerBodyDisabled;
 	private int _receipt;
 	private float _nextPoll;
 
@@ -46,8 +49,8 @@ internal sealed class StoryPlayback(ISessionControl session, IEntitySyncControl 
 	}
 
 	internal bool Waiting { get; private set; }
-	internal bool CanSpectate => _receipt != 0 && !Waiting && !_decision.EveryoneFinished && session.SessionActive;
-	internal bool HasReceipt => _receipt != 0 && !Waiting;
+	internal bool CanSpectate => (_mercObserver || (_receipt != 0 && !Waiting && !_decision.EveryoneFinished)) && session.SessionActive;
+	internal bool HasReceipt => (_mercObserver || (_receipt != 0 && !Waiting)) && session.SessionActive;
 
 	internal void Bind()
 	{
@@ -75,11 +78,33 @@ internal sealed class StoryPlayback(ISessionControl session, IEntitySyncControl 
 	internal void Reset()
 	{
 		_decision = default;
-		_breachRead = _sentDescent = _normalDoor = Waiting = false;
+		_breachRead = _sentDescent = _normalDoor = _mercObserver = _observerBodyDisabled = Waiting = false;
 		_phase = LabPhase.Dialogue;
 		_receipt = 0;
 		_nextPoll = 0;
 		channel.Reset();
+	}
+
+	internal void ResetForLayer(WorldGeneration? scene)
+	{
+		Reset();
+		if (scene == null || scene.biomeDepth != 11)
+		{
+			return;
+		}
+
+		// The renderer runs before WorldGeneration.Update. Seed the full roster
+		// on every client at this generation boundary so remote Merc clones are
+		// excluded before their first render frame.
+		channel.PrepareObservers(world.MercenaryEndingPlayers);
+		if (!world.MercenaryEndingPlayers.Contains(session.LocalSteamId))
+		{
+			return;
+		}
+
+		_mercObserver = true;
+		DisableMercObserverBody(scene);
+		_observerBodyDisabled = true;
 	}
 
 	internal void Update(WorldGeneration scene, bool breach)
@@ -99,9 +124,19 @@ internal sealed class StoryPlayback(ISessionControl session, IEntitySyncControl 
 
 		_nextPoll = now + 0.1f;
 		var body = PlayerCamera.main.body;
+		var mercenaryRoute = world.MercenaryEndingPlayers.Contains(session.LocalSteamId);
+		if (lab && mercenaryRoute)
+		{
+			_mercObserver = true;
+			if (!_observerBodyDisabled)
+			{
+				DisableMercObserverBody(scene);
+				_observerBodyDisabled = true;
+			}
+		}
 		var unchipped = lab && _phase != LabPhase.Leaving && WorldGeneration.unchipped;
 		var progress = new Progress(lab, unchipped, lab && _phase == LabPhase.Escaping, _breachRead, _receipt, _phase == LabPhase.Leaving);
-		var next = channel.Update(progress, Living(body), now);
+		var next = channel.Update(progress, Living(body), world.MercenaryEndingPlayers, now);
 		if (next != _decision)
 		{
 			log.LogInformation("[Story] depth={Depth}, rosterKnown={Known}, mixed={Mixed}, attacks={Attacks}, escaping={Escape}, ready={Ready}, finished={Finished}.",
@@ -111,6 +146,11 @@ internal sealed class StoryPlayback(ISessionControl session, IEntitySyncControl 
 
 		if (lab)
 		{
+			if (_mercObserver)
+			{
+				return;
+			}
+
 			var script = EndLabScript.instance;
 			if (_phase is LabPhase.AwaitingDoor or LabPhase.ReadyToShoot && !scene.cutsceneActive && _receipt == 0)
 			{
@@ -136,7 +176,7 @@ internal sealed class StoryPlayback(ISessionControl session, IEntitySyncControl 
 			return;
 		}
 
-		if (breach && !_sentDescent && session.Role == SessionRole.Host && _decision.PartyReady && (_breachRead || !body.alive))
+		if (breach && !_sentDescent && session.Role == SessionRole.Host && _decision.PartyReady)
 		{
 			_sentDescent = true;
 			log.LogInformation("[Story] All readers finished the surface breach; entering the laboratory.");
@@ -293,9 +333,86 @@ internal sealed class StoryPlayback(ISessionControl session, IEntitySyncControl 
 		}
 	}
 
+	private void DisableMercObserverBody(WorldGeneration scene)
+	{
+		var id = session.LocalSteamId;
+		if (interaction.TryGetCarried(id, out var rider))
+		{
+			interaction.SendCarryStopRequest(rider);
+		}
+		if (interaction.TryGetCarrier(id, out _))
+		{
+			interaction.SendCarryStopRequest(id);
+		}
+
+		var body = PlayerCamera.main.body;
+		body.forceNoMovement = true;
+		body.lastTimeStepVelocity = Vector2.zero;
+		body.rb.velocity = Vector2.zero;
+		body.rb.constraints = RigidbodyConstraints2D.FreezeAll;
+		var rig = body.transform.root;
+		foreach (var sprite in rig.GetComponentsInChildren<SpriteRenderer>(true))
+		{
+			sprite.forceRenderingOff = true;
+		}
+		foreach (var physics in rig.GetComponentsInChildren<Rigidbody2D>(true))
+		{
+			physics.simulated = false;
+		}
+		log.LogInformation("[Story] Merc-route player {Player} entered depth {Depth} as an observer.", id, scene.biomeDepth);
+	}
+
+	private void LeaveLab(WorldGeneration scene)
+	{
+		var id = session.LocalSteamId;
+		if (interaction.TryGetCarried(id, out var rider))
+		{
+			interaction.SendCarryStopRequest(rider);
+		}
+		if (interaction.TryGetCarrier(id, out _))
+		{
+			interaction.SendCarryStopRequest(id);
+		}
+
+		// Retain the native body for its receipt, but remove it from the shared layer's play space.
+		Freeze(scene);
+		var rig = PlayerCamera.main.body.transform.root;
+		foreach (var sprite in rig.GetComponentsInChildren<SpriteRenderer>(true))
+		{
+			sprite.forceRenderingOff = true;
+		}
+		foreach (var physics in rig.GetComponentsInChildren<Rigidbody2D>(true))
+		{
+			physics.simulated = false;
+		}
+	}
+
 	internal IEnumerator Receipt(int type, IEnumerator native)
 	{
 		var scene = WorldGeneration.world;
+		if (session.SessionActive && scene != null && scene.biomeDepth == 10 && type == Progress.Merc
+			&& world.MercenaryEndingPlayers.Contains(session.LocalSteamId))
+		{
+			Freeze(scene);
+			log.LogInformation("[Story] Personal Merc outcome reached; playing its receipt before the party barrier.");
+			yield return native;
+			if (!session.SessionActive || scene == null || WorldGeneration.world != scene)
+			{
+				yield break;
+			}
+
+			_receipt = Progress.Merc;
+			_nextPoll = 0;
+			Waiting = true;
+			while (session.SessionActive && scene != null && _receipt != 0 && !_decision.PartyReady)
+			{
+				yield return null;
+			}
+
+			Waiting = false;
+			yield break;
+		}
+
 		if (session.SessionActive && scene != null && scene.biomeDepth is 10 or 11 && type is 1 or 2 or 3)
 		{
 			_receipt = type == Progress.Biopod && !_normalDoor ? Progress.Personal : type;

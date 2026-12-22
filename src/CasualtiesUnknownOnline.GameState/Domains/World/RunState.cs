@@ -35,6 +35,9 @@ public sealed record RunState(
 	LayerModifierDraw? Modifier = null,
 	ulong? MercenaryActivator = null)
 {
+	/// <summary>Stable identities assigned to the personal Merc story at the surface exit.</summary>
+	public IReadOnlyList<ulong> MercenaryEndingPlayers { get; init; } = [];
+
 	public bool IsTutorial => BiomeOverride == 1;
 
 	/// <summary>The scanner can start the route after chip placement. Only a descent promotes it to generation input.</summary>
@@ -43,5 +46,11 @@ public sealed record RunState(
 	internal bool MayActivateMercenary => !IsMercRun && BiomeOverride == 0 && BiomeDepth == 0
 		&& !(RunSettings?.Any(s => (s.Key is "unchipped" or "endless") && s.BoolValue) ?? false);
 
-	internal bool HasValidDecisions => (Modifier is null || Modifier.Fits(this)) && (!MercenaryActivator.HasValue || MayActivateMercenary);
+	internal bool HasValidDecisions => (Modifier is null || Modifier.Fits(this))
+		&& (!MercenaryActivator.HasValue || MayActivateMercenary)
+		&& Ending is RunEnding.None or RunEnding.SurfaceBreach or RunEnding.Merc
+		&& MercenaryEndingPlayers is not null
+		&& MercenaryEndingPlayers.All(id => id != 0)
+		&& MercenaryEndingPlayers.SequenceEqual(MercenaryEndingPlayers.Distinct().OrderBy(id => id))
+		&& ((Ending == RunEnding.Merc) == (MercenaryEndingPlayers.Count != 0));
 }

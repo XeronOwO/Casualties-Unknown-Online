@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Kernel;
 
@@ -124,7 +125,10 @@ internal sealed class WorldDomainModule : IDomainModule
 
 		var run = command.Run with
 		{
-			Ending = state.Run.Ending == RunEnding.None ? command.Run.Ending : state.Run.Ending,
+			// A layer advance carries the surface decision forward. It cannot
+			// create or rewrite the personal route roster on its own.
+			Ending = state.Run.Ending,
+			MercenaryEndingPlayers = state.Run.MercenaryEndingPlayers,
 			IsMercRun = state.Run.MercenaryActive || command.Run.IsMercRun,
 			MercenaryActivator = null,
 			Modifier = null,
@@ -183,9 +187,13 @@ internal sealed class WorldDomainModule : IDomainModule
 			return DomainDecision.Reject(RejectionReason.UnknownAggregate, "cannot choose an ending before the run starts");
 		}
 
-		if (command.Ending is not (RunEnding.SurfaceBreach or RunEnding.Merc))
+		if (command.Ending is not (RunEnding.SurfaceBreach or RunEnding.Merc)
+			|| command.MercenaryEndingPlayers is null
+			|| command.MercenaryEndingPlayers.Any(id => id == 0)
+			|| !command.MercenaryEndingPlayers.SequenceEqual(command.MercenaryEndingPlayers.Distinct().OrderBy(id => id))
+			|| ((command.Ending == RunEnding.Merc) != (command.MercenaryEndingPlayers.Count != 0)))
 		{
-			return DomainDecision.Reject(RejectionReason.InvariantViolation, "the run ending must be a playable branch");
+			return DomainDecision.Reject(RejectionReason.InvariantViolation, "the surface route and sorted Merc player identities must agree");
 		}
 
 		if (run.Ending != RunEnding.None)
@@ -193,6 +201,10 @@ internal sealed class WorldDomainModule : IDomainModule
 			return DomainDecision.Reject(RejectionReason.Conflict, $"run {run.RunId} already chose {run.Ending}");
 		}
 
-		return DomainDecision.Accept(new RunEndingDecidedEvent(run with { Ending = command.Ending }));
+		return DomainDecision.Accept(new RunEndingDecidedEvent(run with
+		{
+			Ending = command.Ending,
+			MercenaryEndingPlayers = [.. command.MercenaryEndingPlayers],
+		}));
 	}
 }

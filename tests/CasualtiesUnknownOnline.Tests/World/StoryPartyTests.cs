@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -11,6 +12,69 @@ namespace CasualtiesUnknownOnline.Tests.World;
 
 public sealed class StoryPartyTests
 {
+	[Theory]
+	[InlineData(true, false)]
+	[InlineData(false, true)]
+	[InlineData(false, false)]
+	[InlineData(true, true)]
+	public void SurfaceRoutesWaitForEachPlayersOwnStory(bool hostMerc, bool guestMerc)
+	{
+		var party = new StoryParty();
+		var mercPlayers = new List<ulong>();
+		if (hostMerc)
+		{
+			mercPlayers.Add(1);
+		}
+		if (guestMerc)
+		{
+			mercPlayers.Add(2);
+		}
+		var hostStart = new Progress(false, false, false, false, 0);
+		var guestStart = hostStart;
+		party.Report(1, hostStart);
+		party.Report(2, guestStart);
+
+		if (hostMerc || guestMerc)
+		{
+			Assert.False(party.Decide(false, [1, 2], mercPlayers).PartyReady);
+		}
+
+		if (hostMerc)
+		{
+			party.Report(1, hostStart with { Receipt = Progress.Merc });
+		}
+		else
+		{
+			party.Report(1, hostStart with { BreachRead = true });
+		}
+		Assert.False(party.Decide(false, [1, 2], mercPlayers).PartyReady);
+
+		if (guestMerc)
+		{
+			party.Report(2, guestStart with { Receipt = Progress.Merc });
+		}
+		else
+		{
+			party.Report(2, guestStart with { BreachRead = true });
+		}
+
+		var ready = party.Decide(false, [1, 2], mercPlayers);
+		Assert.True(ready.PartyReady);
+		Assert.True(ready.EveryoneFinished);
+	}
+
+	[Fact]
+	public void SurfaceRouteMismatchCannotReleaseTheBarrier()
+	{
+		var party = new StoryParty();
+		party.Report(1, new(false, false, false, true, 0));
+		party.Report(2, new(false, false, false, true, 0));
+
+		var decision = party.Decide(false, [1, 2], [2UL]);
+		Assert.False(decision.RosterKnown);
+		Assert.False(decision.PartyReady);
+	}
+
 	[Fact]
 	public void BreachWaitsForEveryLivingReaderRegardlessOfOrderOrDeparture()
 	{
@@ -172,28 +236,28 @@ public sealed class StoryPartyTests
 			Escaping = true,
 		});
 		pair.Driver.Tick(33);
-		Assert.False(host.Update(inLab, ids, 1f).RosterKnown);
+		Assert.False(host.Update(inLab, ids, [], 1f).RosterKnown);
 		var other = inLab with { Unchipped = true };
-		guest.Update(other, [], 1f);
+		guest.Update(other, [], [], 1f);
 		pair.Driver.Tick(33);
-		var before = host.Update(inLab, ids, 2f);
+		var before = host.Update(inLab, ids, [], 2f);
 		Assert.True(before.Mixed);
 		Assert.False(before.Escaping);
 		pair.Driver.Tick(33);
 		guest.Receive(pair.G2.SteamId, new StoryDecisionMsg { InLab = true, Escaping = true, Generation = WorldGenerationReports.StampOf(pair.G1) });
-		Assert.Equal(before, guest.Update(other, [], 2f));
-		guest.Update(other with { Escaping = true }, [], 2.1f);
+		Assert.Equal(before, guest.Update(other, [], [], 2f));
+		guest.Update(other with { Escaping = true }, [], [], 2.1f);
 		pair.Driver.Tick(33);
-		Assert.False(host.Update(inLab, ids, 2.2f).Escaping);
+		Assert.False(host.Update(inLab, ids, [], 2.2f).Escaping);
 		var left = inLab with { ThroughDoor = true };
-		var open = host.Update(left, ids, 2.3f);
+		var open = host.Update(left, ids, [], 2.3f);
 		Assert.True(open.AttacksOpen);
 		Assert.False(open.Escaping);
 		pair.Driver.Tick(33);
-		Assert.Equal(open, guest.Update(other, [], 2.4f));
+		Assert.Equal(open, guest.Update(other, [], [], 2.4f));
 		Assert.True(guest.HasDeparted(ids[0]));
-		guest.Update(other with { Escaping = true }, [], 2.5f);
+		guest.Update(other with { Escaping = true }, [], [], 2.5f);
 		pair.Driver.Tick(33);
-		Assert.True(host.Update(left, ids, 2.6f).Escaping);
+		Assert.True(host.Update(left, ids, [], 2.6f).Escaping);
 	}
 }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
@@ -21,11 +22,30 @@ internal sealed class SurfaceExit(ISessionControl session, IEntitySyncControl en
 		return false;
 	}
 
-	internal RunEnding Choose(RunEnding native)
+	internal RunEnding Choose(RunEnding native) => MercenaryEndingPlayers(native).Count == 0
+		? RunEnding.SurfaceBreach
+		: RunEnding.Merc;
+
+	internal IReadOnlyList<ulong> MercenaryEndingPlayers(RunEnding native)
 	{
-		if (native != RunEnding.SurfaceBreach || session.Role != SessionRole.Host || !session.SessionActive)
+		var solo = session.Role == SessionRole.None && !session.SessionActive;
+		var host = session.Role == SessionRole.Host && session.SessionActive;
+		if (!solo && !host)
 		{
-			return native;
+			return [];
+		}
+
+		var players = new SortedSet<ulong>();
+		// The native trigger is a live host-body inventory check. In solo it is
+		// the only source needed. In a session it also identifies the host row.
+		if (native == RunEnding.Merc && session.LocalSteamId != 0)
+		{
+			players.Add(session.LocalSteamId);
+		}
+
+		if (!host)
+		{
+			return [.. players];
 		}
 
 		var items = kernel.QueryItems();
@@ -42,16 +62,21 @@ internal sealed class SurfaceExit(ISessionControl session, IEntitySyncControl en
 			{
 				root = parent.Location;
 			}
-			if (root.Kind == ItemLocationKind.Carried && IsLivingMember(root.Owner.Value))
+			if (root.Kind == ItemLocationKind.Carried && IsLivingMember(root.Owner.Value, native))
 			{
-				return RunEnding.Merc;
+				players.Add(root.Owner.Value);
 			}
 		}
-		return native;
+		return [.. players];
 	}
 
-	private bool IsLivingMember(ulong holder)
+	private bool IsLivingMember(ulong holder, RunEnding native)
 	{
+		if (holder == session.LocalSteamId)
+		{
+			return native == RunEnding.Merc;
+		}
+
 		foreach (var id in session.InWorldRemoteSteamIds())
 		{
 			if (id == holder)

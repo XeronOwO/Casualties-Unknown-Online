@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using static CasualtiesUnknownOnline.Runtime.Session.World.StoryParty;
@@ -19,6 +20,7 @@ public sealed class StoryChannel
 	private readonly HashSet<ulong> _departed = [];
 
 	public bool HasDeparted(ulong id) => _departed.Contains(id);
+	public bool WaitingForSurfaceParty { get; private set; }
 
 	internal StoryChannel(ISessionControl session, PacketSender sender, KernelWorldGenerationSource generations)
 	{
@@ -35,6 +37,7 @@ public sealed class StoryChannel
 		_nextRefresh = 0;
 		_party.Reset();
 		_departed.Clear();
+		WaitingForSurfaceParty = false;
 	}
 
 	internal void Forget(ulong id)
@@ -44,6 +47,19 @@ public sealed class StoryChannel
 		{
 			_nextRefresh = 0f;
 		}
+	}
+
+	internal void PrepareObservers(IReadOnlyCollection<ulong> identities)
+	{
+		// ResetForLayer runs before the first report of the new layer. Pin this
+		// generation so Active does not clear the observer set on that first tick.
+		if (_generations.Current is { } current)
+		{
+			_generation = current;
+		}
+
+		_departed.Clear();
+		_departed.UnionWith(identities);
 	}
 
 	private bool Active()
@@ -62,11 +78,18 @@ public sealed class StoryChannel
 		return true;
 	}
 
-	internal Decision Update(Progress own, IEnumerable<ulong> living, float now)
+	internal Decision Update(Progress own, IEnumerable<ulong> living, IReadOnlyCollection<ulong> mercenaryEndingPlayers, float now)
 	{
 		if (!Active() || !own.Valid)
 		{
 			return default;
+		}
+
+		if (own.InLab)
+		{
+			// A local client can hide Merc-route clones immediately, before the
+			// host's first StoryDecision reaches it after generation.
+			_departed.UnionWith(mercenaryEndingPlayers);
 		}
 
 		// A slow refresh also covers a report sent while the other side was still generating.
@@ -88,6 +111,8 @@ public sealed class StoryChannel
 				});
 			}
 
+			WaitingForSurfaceParty = SurfaceFinished(own, mercenaryEndingPlayers)
+				&& !(_decision is { PartyReady: true, InLab: false });
 			return _decision is { } result && result.InLab == own.InLab ? result : default;
 		}
 
@@ -97,7 +122,8 @@ public sealed class StoryChannel
 		}
 
 		_party.Report(_session.LocalSteamId, own);
-		var decision = _party.Decide(own.InLab, living);
+		var decision = _party.Decide(own.InLab, living, mercenaryEndingPlayers);
+		WaitingForSurfaceParty = SurfaceFinished(own, mercenaryEndingPlayers) && !decision.PartyReady;
 		if (decision != _decision || !_departed.SetEquals(_party.Departed) || now >= _nextRefresh)
 		{
 			_decision = decision;
@@ -120,6 +146,11 @@ public sealed class StoryChannel
 
 		return decision;
 	}
+
+	private bool SurfaceFinished(Progress own, IReadOnlyCollection<ulong> mercenaryEndingPlayers) => !own.InLab
+		&& (mercenaryEndingPlayers.Contains(_session.LocalSteamId)
+			? own.Receipt == Progress.Merc
+			: own.BreachRead);
 
 	internal void Receive(ulong sender, StoryProgressMsg message)
 	{

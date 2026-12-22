@@ -1511,7 +1511,7 @@ docs/backlog/todo/crafting-availability-frames.md | keep | attribution | docs/ba
 docs/backlog/in-progress/player-page-information-only.md | keep | attribution | docs/backlog/README.md
 docs/backlog/in-progress/player-stamina-recovery-and-sleep-wake.md | keep | attribution | docs/backlog/README.md
 docs/backlog/todo/world-commands.md | keep | attribution | docs/backlog/README.md
-docs/backlog/todo/individual-mercenary-ending.md | keep | attribution | docs/backlog/README.md
+docs/backlog/in-progress/individual-mercenary-ending.md | keep | attribution | docs/backlog/README.md
 docs/backlog/todo/namespaced-content-identifiers.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/world-speed-control-permissions.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/online-ui-ergonomics.md | keep | attribution | docs/backlog/README.md

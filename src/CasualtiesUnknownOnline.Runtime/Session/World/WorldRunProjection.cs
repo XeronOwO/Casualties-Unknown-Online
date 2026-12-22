@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.World;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -34,6 +36,7 @@ internal sealed class WorldRunProjection(
 		var run = WorldRunStateMapper.ToRunState(runId, parameters, layerIndex) with
 		{
 			Ending = current?.Ending ?? RunEnding.None,
+			MercenaryEndingPlayers = current?.MercenaryEndingPlayers ?? [],
 		};
 
 		if (current is null)
@@ -58,7 +61,7 @@ internal sealed class WorldRunProjection(
 		log.LogInformation("Committed kernel layer advance (run {RunId}, layer {Layer}).", runId, layerIndex);
 	}
 
-	internal RunEnding DecideEnding(RunEnding proposed)
+	internal RunEnding DecideEnding(IReadOnlyList<ulong> mercenaryEndingPlayers)
 	{
 		if (session.Role == SessionRole.Guest || kernelAuthority.QueryRun() is not { } run)
 		{
@@ -70,7 +73,9 @@ internal sealed class WorldRunProjection(
 			return run.Ending;
 		}
 
-		if (kernelAuthority.TryDecideRunEnding(session.LocalSteamId, proposed, out var rejection))
+		var players = mercenaryEndingPlayers.Distinct().OrderBy(id => id).ToArray();
+		var proposed = players.Length == 0 ? RunEnding.SurfaceBreach : RunEnding.Merc;
+		if (kernelAuthority.TryDecideRunEnding(session.LocalSteamId, proposed, players, out var rejection))
 		{
 			return proposed;
 		}

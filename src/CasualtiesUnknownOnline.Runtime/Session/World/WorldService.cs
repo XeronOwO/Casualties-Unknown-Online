@@ -579,10 +579,10 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		_runProjection.CommitBaseline(parameters);
 		_messages.PublishWorldParams(parameters);
 	}
-
 	private void RebuildRunFromKernel() => _runProjection.Rebuild(() => WorldParams = null);
-	public RunEnding DecideRunEnding(RunEnding proposed) => _runProjection.DecideEnding(proposed);
+	public RunEnding DecideRunEnding(IReadOnlyList<ulong> mercenaryEndingPlayers) => _runProjection.DecideEnding(mercenaryEndingPlayers);
 	public RunEnding CurrentRunEnding => _kernelAuthority.QueryRun()?.Ending ?? RunEnding.None;
+	public IReadOnlyList<ulong> MercenaryEndingPlayers => _kernelAuthority.QueryRun()?.MercenaryEndingPlayers ?? [];
 
 	public void SendBlockDamaged(int x, int y, float damage, bool metalBonus, float contribution, IReadOnlyList<BlockDropEntryMsg>? drops, IReadOnlyList<TrapDropEntryMsg>? buildingDrops) => _blockReports.SendBlockDamaged(x, y, damage, metalBonus, contribution, drops, buildingDrops);
 

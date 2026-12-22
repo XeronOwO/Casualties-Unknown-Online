@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameState;
 using CasualtiesUnknownOnline.GameState.Domains.Entities;
 using CasualtiesUnknownOnline.GameState.Domains.Fluids;
@@ -49,9 +50,9 @@ public static class KernelDomainCommands
 			return authority.TryExecuteHostCommand(command, actor, "advance-layer", out batch, out rejection);
 		}
 
-		internal bool TryDecideRunEnding(ulong actor, RunEnding ending, out Rejection? rejection)
+		internal bool TryDecideRunEnding(ulong actor, RunEnding ending, IReadOnlyList<ulong> mercenaryEndingPlayers, out Rejection? rejection)
 		{
-			var command = new DecideRunEndingCommand(authority.NextOperationId(), new ActorId(actor), authority.CurrentRunEpoch, ending);
+			var command = new DecideRunEndingCommand(authority.NextOperationId(), new ActorId(actor), authority.CurrentRunEpoch, ending, mercenaryEndingPlayers);
 			return authority.TryExecuteHostCommand(command, actor, "decide-run-ending", out _, out rejection);
 		}
 

@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
-/// <summary>Exercises both native surface branches with no scarf and a guest carrying the only scarf.</summary>
+/// <summary>Exercises personal surface routes and one shared transition with every host/guest scarf combination.</summary>
 internal sealed class EndingCase : AcceptanceCase
 {
 	public override string Name => "ending";
@@ -15,13 +15,15 @@ internal sealed class EndingCase : AcceptanceCase
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		await MercenaryRouteCase.StartAndActivateAsync(context, cancellationToken, compete: true).ConfigureAwait(false);
-		await CheckBranchAsync(context, guestScarf: false, guestFirst: false, cancellationToken).ConfigureAwait(false);
+		await CheckBranchAsync(context, hostScarf: false, guestScarf: false, guestFirst: false, cancellationToken).ConfigureAwait(false);
 		await FollowBreachToLabAsync(context, cancellationToken).ConfigureAwait(false);
-		await CheckLocalLabOutcomeAsync(context, cancellationToken).ConfigureAwait(false);
+		await CheckLocalLabOutcomeAsync(context, member: true, cancellationToken).ConfigureAwait(false);
 		context.Note(await context.Session.RestartRunAsync(cancellationToken).ConfigureAwait(false));
 		await StartingSuppliesCase.CheckMemberKitAsync(context, cancellationToken).ConfigureAwait(false);
-		await CheckBranchAsync(context, guestScarf: true, guestFirst: true, cancellationToken).ConfigureAwait(false);
-		await Task.WhenAll(FinishMercAsync(context, false, cancellationToken), FinishMercAsync(context, true, cancellationToken)).ConfigureAwait(false);
+		await CheckBranchAsync(context, hostScarf: false, guestScarf: true, guestFirst: true, cancellationToken).ConfigureAwait(false);
+		await FinishPersonalRoutesAsync(context, hostMerc: false, guestMerc: true, cancellationToken).ConfigureAwait(false);
+		await VerifyLabArrivalAsync(context, hostMerc: false, guestMerc: true, cancellationToken).ConfigureAwait(false);
+		await CheckLocalLabOutcomeAsync(context, member: false, cancellationToken).ConfigureAwait(false);
 		await context.Session.ActionAsync(context.Session.HostUrl, "leave-world", cancellationToken).ConfigureAwait(false);
 		var exits = await Task.WhenAll(
 			context.Session.WaitWorldExitAsync(context.Session.HostUrl, cancellationToken),
@@ -29,12 +31,14 @@ internal sealed class EndingCase : AcceptanceCase
 		Require(exits.All(exited => exited), "the finished Merc run did not return both clients to the menu");
 	}
 
-	private static async Task CheckBranchAsync(CaseContext context, bool guestScarf, bool guestFirst, CancellationToken cancellationToken)
+	internal static async Task CheckBranchAsync(CaseContext context, bool hostScarf, bool guestScarf, bool guestFirst, CancellationToken cancellationToken)
 	{
-		var expected = guestScarf ? "Merc" : "SurfaceBreach";
+		var hostRoute = hostScarf ? "Merc" : "SurfaceBreach";
+		var guestRoute = guestScarf ? "Merc" : "SurfaceBreach";
+		var aggregate = hostScarf || guestScarf ? "Merc" : "SurfaceBreach";
 		await WaitForPlayablePairAsync(context, cancellationToken).ConfigureAwait(false);
 		// Stage shared ingredients on the starting floor. The surface entrance separates bodies and loose items.
-		var spent = guestScarf ? null : await CheckMercenaryCraftFailureAsync(context, cancellationToken).ConfigureAwait(false);
+		var spent = hostScarf || guestScarf ? null : await CheckMercenaryCraftFailureAsync(context, cancellationToken).ConfigureAwait(false);
 		var descent = await context.RecipeAsync("stage-layer-descent", cancellationToken, ("depth", "9")).ConfigureAwait(false);
 		Require(Flag(descent, "ok"), "native descent to the surface did not start: " + descent);
 		foreach (var member in new[] { false, true })
@@ -46,11 +50,18 @@ internal sealed class EndingCase : AcceptanceCase
 		}
 		await WaitForPlayablePairAsync(context, cancellationToken).ConfigureAwait(false);
 
+		if (hostScarf)
+		{
+			var scarf = await Recipe(context, false, "item-provide", cancellationToken,
+				("type", "mercscarf"), ("mode", "create")).ConfigureAwait(false);
+			context.Read("host scarf grant", scarf);
+			Require(Flag(scarf, "onBody"), "the host could not pick up its scarf: " + scarf);
+		}
 		if (guestScarf)
 		{
 			var scarf = await Recipe(context, true, "item-provide", cancellationToken,
 				("type", "mercscarf"), ("mode", "create")).ConfigureAwait(false);
-			context.Read(expected + " guest scarf grant", scarf);
+			context.Read("guest scarf grant", scarf);
 			Require(Flag(scarf, "onBody"), "the guest could not pick up the scarf: " + scarf);
 		}
 		else if (spent is not null)
@@ -64,12 +75,13 @@ internal sealed class EndingCase : AcceptanceCase
 			}
 		}
 		var hostBefore = await WaitAsync(() => Read(context, false, cancellationToken),
-			state => Flag(state, "ok") && Flag(state, "remoteScarf") == guestScarf,
+			state => Flag(state, "ok") && Flag(state, "scarf") == hostScarf && Flag(state, "remoteScarf") == guestScarf,
 			TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
 		var guestBefore = await Read(context, member: true, cancellationToken).ConfigureAwait(false);
-		context.Read(expected + " host before", hostBefore);
-		context.Read(expected + " guest before", guestBefore);
-		Require(!Flag(hostBefore, "scarf") && Flag(guestBefore, "scarf") == guestScarf && Flag(hostBefore, "remoteScarf") == guestScarf
+		context.Read(aggregate + " host before", hostBefore);
+		context.Read(aggregate + " guest before", guestBefore);
+		Require(Flag(hostBefore, "scarf") == hostScarf && Flag(guestBefore, "scarf") == guestScarf
+			&& Flag(hostBefore, "remoteScarf") == guestScarf && Flag(guestBefore, "remoteScarf") == hostScarf
 			&& !Flag(hostBefore, "aboveExit") && !Flag(guestBefore, "aboveExit"), "the party inventory was not settled below the exit");
 
 		if (guestFirst)
@@ -84,19 +96,24 @@ internal sealed class EndingCase : AcceptanceCase
 		}
 
 		var mark = AcceptanceLog.Mark(context.HostLogPath);
-		var match = "[RunEnding] starting native " + expected;
-		var urls = new[] { context.Session.HostUrl, context.Session.MemberUrl };
-		var priorStarts = await Task.WhenAll(urls.Select(url => context.Session.LogTailAsync(url, match, 1, cancellationToken))).ConfigureAwait(false);
+		var hostMatch = "[RunEnding] starting native " + hostRoute;
+		var guestMatch = "[RunEnding] starting native " + guestRoute;
+		var priorStarts = await Task.WhenAll(
+			context.Session.LogTailAsync(context.Session.HostUrl, hostMatch, 1, cancellationToken),
+			context.Session.LogTailAsync(context.Session.MemberUrl, guestMatch, 1, cancellationToken)).ConfigureAwait(false);
 		Require(priorStarts.All(reading => Number(reading, "count") is >= 0), "the native ending start counter was unavailable");
 		var reached = await Reach(context, member: false, cancellationToken).ConfigureAwait(false);
 		context.Read("host reached the exit", reached);
 		foreach (var member in new[] { false, true })
 		{
+			var route = member ? guestRoute : hostRoute;
 			var active = await WaitAsync(() => Read(context, member, cancellationToken),
-				state => Flag(state, "active") && Flag(state, "textVisible"), TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
-			context.Read(expected + (member ? " guest" : " host"), active);
-			Require(Flag(active, "active") && Flag(active, "textVisible") && Text(active, "ending") == expected,
-				"the native cutscene did not show the host's branch: " + active);
+				state => Flag(state, "active") && Flag(state, "textVisible") && Text(state, "route") == route,
+				TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
+			context.Read(route + (member ? " guest" : " host"), active);
+			Require(Flag(active, "active") && Flag(active, "textVisible") && Text(active, "route") == route
+				&& Text(active, "ending") == aggregate,
+				"a client did not show its committed personal route: " + active);
 			if (member && !guestFirst)
 			{
 				Require(!Flag(active, "aboveExit"), "the host-first guest had already reached the exit");
@@ -105,13 +122,16 @@ internal sealed class EndingCase : AcceptanceCase
 
 		var cut = await AcceptanceLog.WaitAsync(context.HostLogPath, mark, "Cut Ending committed", TimeSpan.FromSeconds(15), cancellationToken).ConfigureAwait(false);
 		Require(cut is not null, "the ending cut never committed");
-		var starts = await Task.WhenAll(urls.Select(url => context.Session.LogTailAsync(url, match, 1, cancellationToken))).ConfigureAwait(false);
-		for (var index = 0; index < urls.Length; index++)
+		var starts = await Task.WhenAll(
+			context.Session.LogTailAsync(context.Session.HostUrl, hostMatch, 1, cancellationToken),
+			context.Session.LogTailAsync(context.Session.MemberUrl, guestMatch, 1, cancellationToken)).ConfigureAwait(false);
+		context.Read(hostRoute + " host starts", starts[0]);
+		context.Read(guestRoute + " guest starts", starts[1]);
+		for (var index = 0; index < starts.Length; index++)
 		{
-			context.Read(expected + (index == 0 ? " host starts" : " guest starts"), starts[index]);
 			Require(Number(starts[index], "count") == Number(priorStarts[index], "count") + 1
 				&& Text(starts[index], "line0").Contains(" at depth 10.", StringComparison.Ordinal),
-				"expected one new native cutscene start at the surface: " + starts[index]);
+				"expected one local native route start at the surface: " + starts[index]);
 		}
 
 		var start = cut!.LastIndexOf("backup ", StringComparison.Ordinal);
@@ -123,8 +143,14 @@ internal sealed class EndingCase : AcceptanceCase
 		using var stream = archive.GetEntry("run.json")!.Open();
 		using var run = JsonDocument.Parse(stream);
 		var row = run.RootElement.EnumerateArray().Single(entry => Text(entry, "kind") == "run").GetProperty("run");
-		Require(Number(row, "biomeDepth") == 10 && Number(row, "ending") == (guestScarf ? 2 : 1), "saved ending did not match the party inventory");
-		context.Read(expected + " archived run", row);
+		Require(Number(row, "biomeDepth") == 10 && Number(row, "ending") == (hostScarf || guestScarf ? 2 : 1),
+			"saved aggregate ending did not match the party route set");
+		var expectedMercIds = new[]
+			{ hostScarf ? Unsigned(hostBefore, "localSteamId") : 0UL, guestScarf ? Unsigned(guestBefore, "localSteamId") : 0UL }
+			.Where(id => id != 0).Order().ToArray();
+		var archivedMercIds = row.GetProperty("mercenaryEndingPlayers").EnumerateArray().Select(value => value.GetUInt64()).ToArray();
+		Require(expectedMercIds.SequenceEqual(archivedMercIds), "saved personal route identities did not match the host's surface inventory: " + row);
+		context.Read(aggregate + " archived run", row);
 	}
 
 	private static async Task FollowBreachToLabAsync(CaseContext context, CancellationToken cancellationToken)
@@ -163,6 +189,65 @@ internal sealed class EndingCase : AcceptanceCase
 			if (member)
 			{
 				Require(Number(scene, "bodyInstance") == Number(guestBefore, "bodyInstance"), "the guest came back through a new body instead of following the descent in-world");
+			}
+		}
+		await WaitForPlayablePairAsync(context, cancellationToken).ConfigureAwait(false);
+	}
+
+	internal static async Task FinishPersonalRoutesAsync(CaseContext context, bool hostMerc, bool guestMerc, CancellationToken cancellationToken)
+	{
+		var host = hostMerc
+			? FinishMercAsync(context, false, cancellationToken)
+			: FinishSurfaceBreachAsync(context, false, cancellationToken);
+		var guest = guestMerc
+			? FinishMercAsync(context, true, cancellationToken)
+			: FinishSurfaceBreachAsync(context, true, cancellationToken);
+		await Task.WhenAll(host, guest).ConfigureAwait(false);
+	}
+
+	private static async Task FinishSurfaceBreachAsync(CaseContext context, bool member, CancellationToken cancellationToken)
+	{
+		try
+		{
+			var waiting = await AdvanceEndingAsync(context, member,
+				state => Flag(state, "waitingForParty") || Number(state, "depth") == 11,
+				"the normal surface route did not reach the shared barrier", cancellationToken).ConfigureAwait(false);
+			context.Read(member ? "guest normal route at barrier" : "host normal route at barrier", waiting);
+		}
+		finally
+		{
+			await Recipe(context, member, "surface-ending", cancellationToken, ("mode", "release")).ConfigureAwait(false);
+		}
+	}
+
+	internal static async Task VerifyLabArrivalAsync(CaseContext context, bool hostMerc, bool guestMerc, CancellationToken cancellationToken)
+	{
+		foreach (var member in new[] { false, true })
+		{
+			var merc = member ? guestMerc : hostMerc;
+			var arrival = await WaitAsync(() => Read(context, member, cancellationToken),
+				state => Number(state, "depth") == 11 && LayerSettled(state),
+				TimeSpan.FromSeconds(50), cancellationToken).ConfigureAwait(false);
+			context.Read((member ? "guest" : "host") + " local route in the lab", arrival);
+			Require(Number(arrival, "depth") == 11 && LayerSettled(arrival)
+				&& Text(arrival, "route") == (merc ? "Merc" : "SurfaceBreach"),
+				"the shared descent did not preserve each local story route: " + arrival);
+			if (merc)
+			{
+				Require(Flag(arrival, "observer") && Flag(arrival, "departed")
+					&& !Flag(arrival, "bodyVisible") && !Flag(arrival, "bodySimulated"),
+					"the Merc-route player remained playable or visible in the laboratory: " + arrival);
+			}
+			else
+			{
+				Require(!Flag(arrival, "observer") && Flag(arrival, "bodyVisible") && Flag(arrival, "bodySimulated"),
+					"the normal-route player was hidden or frozen after the shared descent: " + arrival);
+			}
+
+			var otherMerc = member ? hostMerc : guestMerc;
+			if (otherMerc)
+			{
+				Require(Flag(arrival, "remoteMercDeparted"), "the remote Merc observer was not excluded on the normal-route client: " + arrival);
 			}
 		}
 		await WaitForPlayablePairAsync(context, cancellationToken).ConfigureAwait(false);
@@ -231,26 +316,26 @@ internal sealed class EndingCase : AcceptanceCase
 		return ids;
 	}
 
-	private static async Task CheckLocalLabOutcomeAsync(CaseContext context, CancellationToken token)
+	private static async Task CheckLocalLabOutcomeAsync(CaseContext context, bool member, CancellationToken token)
 	{
-		Task<JsonElement?> Probe(bool member, string mode) => Recipe(context, member, "lab-biopod", token, ("mode", mode));
-		var hostBefore = await Probe(false, "read").ConfigureAwait(false);
-		var started = await Probe(true, "critical").ConfigureAwait(false);
-		context.Read("guest critical lab patient", started);
+		Task<JsonElement?> Probe(bool targetMember, string mode) => Recipe(context, targetMember, "lab-biopod", token, ("mode", mode));
+		var otherBefore = await Probe(!member, "read").ConfigureAwait(false);
+		var started = await Probe(member, "critical").ConfigureAwait(false);
+		context.Read((member ? "guest" : "host") + " critical lab patient", started);
 		Require(Flag(started, "localPatient") && Flag(started, "cutscene") && Flag(started, "textVisible"),
-			"the native lab did not start its Biopod alternative for the guest: " + started);
+			"the native lab did not start its Biopod alternative for the local patient: " + started);
 
-		var result = await WaitAsync(() => Probe(true, "dismiss"), state => Flag(state, "resultVisible"),
+		var result = await WaitAsync(() => Probe(member, "dismiss"), state => Flag(state, "resultVisible"),
 			TimeSpan.FromSeconds(10), token).ConfigureAwait(false);
-		context.Read("guest Biopod end screen", result);
+		context.Read((member ? "guest" : "host") + " Biopod end screen", result);
 		Require(Flag(result, "resultVisible") && Number(result, "body") == Number(started, "body"),
-			"the guest did not reach the native ending screen on its own body: " + result);
+			"the local player did not reach the native ending screen on its own body: " + result);
 
-		var hostAfter = await Probe(false, "read").ConfigureAwait(false);
-		context.Read("host while guest ends", hostAfter);
-		Require(Flag(hostAfter, "ok") && !Flag(hostAfter, "cutscene") && !Flag(hostAfter, "resultVisible")
-			&& Number(hostAfter, "body") == Number(hostBefore, "body"), "the guest's outcome affected the host's lab: " + hostAfter);
-		await WaitForPlayableAsync(context, member: false, token).ConfigureAwait(false);
+		var otherAfter = await Probe(!member, "read").ConfigureAwait(false);
+		context.Read("other client while local player ends", otherAfter);
+		Require(Flag(otherAfter, "ok") && !Flag(otherAfter, "cutscene") && !Flag(otherAfter, "resultVisible")
+			&& Number(otherAfter, "body") == Number(otherBefore, "body"), "one player's lab outcome affected the other client's body: " + otherAfter);
+		await WaitForPlayableAsync(context, member: !member, token).ConfigureAwait(false);
 	}
 
 	private static async Task<JsonElement?> AdvanceEndingAsync(CaseContext context, bool member, Func<JsonElement?, bool> ready,
@@ -320,14 +405,45 @@ internal sealed class EndingCase : AcceptanceCase
 
 	private static int Number(JsonElement? state, string field) => int.TryParse(Text(state, field), out var value) ? value : -1;
 
+	private static ulong Unsigned(JsonElement? state, string field) =>
+		Value(state, field).ValueKind == JsonValueKind.Number ? Value(state, field).GetUInt64() : 0UL;
+
 	private static JsonElement Value(JsonElement? state, string field) =>
 		state is { ValueKind: JsonValueKind.Object } row && row.TryGetProperty(field, out var value) ? value : default;
 
-	private static void Require(bool condition, string message)
+	internal static void Require(bool condition, string message)
 	{
 		if (!condition)
 		{
 			throw new AssertionException(message);
 		}
+	}
+}
+
+/// <summary>Separate bounded acceptance row for host-only and dual-player Merc routes.</summary>
+internal sealed class EndingIdentityCase : AcceptanceCase
+{
+	public override string Name => "ending-identities";
+	public override CaseCost Cost => CaseCost.NewWorld;
+	public override bool StartsOwnWorld => true;
+	public override bool LeavesTheRunChanged => true;
+
+	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		await MercenaryRouteCase.StartAndActivateAsync(context, cancellationToken, compete: true).ConfigureAwait(false);
+		await EndingCase.CheckBranchAsync(context, hostScarf: true, guestScarf: false, guestFirst: false, cancellationToken).ConfigureAwait(false);
+		await EndingCase.FinishPersonalRoutesAsync(context, hostMerc: true, guestMerc: false, cancellationToken).ConfigureAwait(false);
+		await EndingCase.VerifyLabArrivalAsync(context, hostMerc: true, guestMerc: false, cancellationToken).ConfigureAwait(false);
+
+		context.Note(await context.Session.RestartRunAsync(cancellationToken).ConfigureAwait(false));
+		await EndingCase.CheckBranchAsync(context, hostScarf: true, guestScarf: true, guestFirst: true, cancellationToken).ConfigureAwait(false);
+		await EndingCase.FinishPersonalRoutesAsync(context, hostMerc: true, guestMerc: true, cancellationToken).ConfigureAwait(false);
+		await EndingCase.VerifyLabArrivalAsync(context, hostMerc: true, guestMerc: true, cancellationToken).ConfigureAwait(false);
+
+		await context.Session.ActionAsync(context.Session.HostUrl, "leave-world", cancellationToken).ConfigureAwait(false);
+		var exits = await Task.WhenAll(
+			context.Session.WaitWorldExitAsync(context.Session.HostUrl, cancellationToken),
+			context.Session.WaitWorldExitAsync(context.Session.MemberUrl, cancellationToken)).ConfigureAwait(false);
+		EndingCase.Require(exits.All(exited => exited), "the personal Merc runs did not return both clients to the menu");
 	}
 }

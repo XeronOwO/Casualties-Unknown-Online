@@ -12,7 +12,6 @@ using CasualtiesUnknownOnline.Runtime.Session.Items;
 using CasualtiesUnknownOnline.Runtime.Session.Mods;
 using CasualtiesUnknownOnline.Runtime.Session.Persistence;
 using CasualtiesUnknownOnline.Tests.Fakes;
-using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -128,22 +127,28 @@ public class WorldSaveCaptureTests
 	}
 
 	[Fact]
-	public void LayerAdvance_AtAnEnding_DoesNotAttemptACut()
+	public void LayerAdvance_WithMercRoute_WritesTheContinuationCut()
 	{
-		using var fixture = WorldSaveFixture.Create(
-			"save-ending",
-			nativeWorldFacts: new FakeNativeWorldFacts { CaptureRunFieldsFailure = "no live world is present" },
-			loggerFactory: new RecordingLoggerFactory());
+		using var fixture = WorldSaveFixture.Create("save-ending");
+		var reports = new List<WorldCutReport>();
+		fixture.Service.CutReported += reports.Add;
 		Assert.True(fixture.Service.TryBeginRun(isTutorial: false));
 		Assert.True(fixture.Kernel.TryStartRun(HostId, Run(layerIndex: 9), out _, out _));
 
-		// The final advance carries the run ending; there is no next layer to snapshot,
-		// and the world is already gone, so a cut here can only refuse. The last mid-run
-		// cut is the continuation point.
-		Assert.True(fixture.Kernel.TryAdvanceLayer(HostId, Run(layerIndex: 10, ending: RunEnding.Merc), out _, out _));
+		Assert.True(fixture.Kernel.TryAdvanceLayer(HostId, Run(layerIndex: 10), out _, out _));
+		Assert.True(fixture.Kernel.TryDecideRunEnding(HostId, RunEnding.Merc, [HostId], out _));
+		reports.Clear();
 
-		Assert.Empty(fixture.Recorder.Messages(LogLevel.Error, "WorldCutWriter"));
-		Assert.Empty(fixture.Recorder.Messages(LogLevel.Error, "NativeWorldFacts"));
+		// A Merc route is a personal story within the run, so after its receipt
+		// the shared layer advance still takes the ordinary continuation cut.
+		Assert.True(fixture.Kernel.TryAdvanceLayer(HostId, Run(layerIndex: 11), out _, out _));
+
+		Assert.Equal(11, LiveRunLayer(fixture.Repository.Workspace, fixture.WorldId));
+		var report = Assert.Single(reports);
+		Assert.True(report.Captured);
+		Assert.Equal(WorldCutReason.LayerAdvance, report.Reason);
+		Assert.All(Directory.GetFiles(fixture.Repository.Workspace.BackupsDirectory(fixture.WorldId), "*.cuoz"),
+			path => Assert.Contains("layer-end-", Path.GetFileName(path), StringComparison.Ordinal));
 	}
 
 	[Fact]
@@ -344,7 +349,10 @@ public class WorldSaveCaptureTests
 		fixture.Repository.Workspace.ReadLiveManifest(fixture.WorldId);
 
 	internal static RunState Run(int layerIndex, RunEnding ending = RunEnding.None) =>
-		new(RunId, [1, 2, 3, 4], 0, 2, 10, false, [new RunSetting("speed", RunSettingKind.Float, FloatValue: 1.5f)], layerIndex, Ending: ending);
+		new RunState(RunId, [1, 2, 3, 4], 0, 2, 10, false, [new RunSetting("speed", RunSettingKind.Float, FloatValue: 1.5f)], layerIndex, Ending: ending)
+		{
+			MercenaryEndingPlayers = ending == RunEnding.Merc ? [HostId] : [],
+		};
 
 	internal static CharacterDataMsg Character(ulong instanceId, string definitionId) =>
 		new() { SlotCount = 5, Items = [new CharacterItemMsg { InstanceId = instanceId, ItemId = definitionId, Condition = 0.9f }] };

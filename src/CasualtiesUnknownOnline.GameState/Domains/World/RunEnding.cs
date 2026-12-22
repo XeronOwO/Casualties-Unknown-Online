@@ -1,7 +1,8 @@
 namespace CasualtiesUnknownOnline.GameState.Domains.World;
 
 /// <summary>
-/// The surface branch committed for the whole run before native playback.
+/// The aggregate surface branch committed for the run. Merc means at least one
+/// stable player identity has a personal Merc route.
 /// </summary>
 public enum RunEnding : byte
 {
@@ -11,6 +12,6 @@ public enum RunEnding : byte
 	/// <summary>The surface breach cutscene (the ordinary exit).</summary>
 	SurfaceBreach = 1,
 
-	/// <summary>The mercenary ending (a living member carries the scarf).</summary>
+	/// <summary>At least one living member carries the scarf and receives a personal Merc story.</summary>
 	Merc = 2,
 }

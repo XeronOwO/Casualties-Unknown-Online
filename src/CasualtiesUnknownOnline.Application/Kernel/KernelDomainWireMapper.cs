@@ -37,6 +37,7 @@ public static class KernelDomainWireMapper
 			ModifierIndex = run.Modifier?.Index,
 			ModifierInitializationState = run.Modifier?.InitializationState,
 			MercenaryActivator = run.MercenaryActivator,
+			MercenaryEndingPlayers = [.. run.MercenaryEndingPlayers],
 		};
 
 	public static RunState FromWireRun(WireRunState run) =>
@@ -64,7 +65,10 @@ public static class KernelDomainWireMapper
 				(int index, byte[] state) => new LayerModifierDraw(index, state),
 				_ => throw new InvalidOperationException("Incomplete layer modifier draw"),
 			},
-			run.MercenaryActivator);
+			run.MercenaryActivator)
+		{
+			MercenaryEndingPlayers = [.. run.MercenaryEndingPlayers],
+		};
 
 	private static WireRunSetting ToWireRunSetting(RunSetting setting) =>
 		new()

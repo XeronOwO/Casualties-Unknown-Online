@@ -38,8 +38,8 @@ to open or inspect the general Online UI. Keep enabled, host-disabled and
 forced-sleep states visually distinct and explain refusals where they occur.
 
 The sleep status surface and its state probes are now separate from the Players
-page. The rider stop action is being moved to a local, automatically shown HUD;
-its current implementation and two-client acceptance still need visual review.
+page. The rider stop action is a local, automatically shown HUD; its two-client
+behavior and actual frame evidence are recorded below.
 
 Follow the game's native visual language and interaction conventions where
 they fit. Do not add controls solely to make an automated case pass; each
@@ -62,6 +62,18 @@ control must be discoverable and useful during ordinary play.
    host-disabled waking and forced sleep on actual frames.
 6. Add focused regression tests for the information-only page and each moved
    interaction. Review the complete diff for hidden duplicate paths.
+
+**Rider stop action, two-client acceptance (2026-12-22):** On build
+`0.1.0+0eda3789e8841524f4b0602831fbaf33730c5678`, `riding-hud-stop` passed
+with zero host/member errors. While the member rode the host, the full-window
+WinAPI frames are complete at 1280×770: the stop button is visible at bottom
+center only for the rider, the carrier view has no such action, and the rider
+frame after stopping has no button. Acceptance `VirtualInput` clicked it; both
+peers then reported the carry relation clear. The artifact was a fresh paired
+run (24.8 s to pair-ready, 27.8 s shared setup, 7.0 s for the case, and 35.8 s
+suite wall); it passed 1/1 with zero case-window errors.
+This closes verification step 4 only; the full Players-page audit and
+independent sleep-interface checks remain open.
 
 ## Architecture follow-up
 

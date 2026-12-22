@@ -530,3 +530,7 @@ The acceptance plug-in's `ManualLogSource` writes nowhere the case can read: CUO
 ## 2026-11-21 — A boxed member reports the host's own image path
 
 Every running game process reported the host install's `CasualtiesUnknown.exe` as its path, so the launcher's host sweep killed the member whenever the crash row relaunched the host; a client is identified by the pids the box holds or by the port it owns, never by its image path.
+
+## 2026-12-22 — A staged movement vector is not proof of displacement
+
+The two-client body-pose row can spawn a player near the pod edge, where `moveX=1` proves the staged bind was read but x does not change. Choose a direction from the owner's initial coordinate before the first walk, try the opposite side if blocked, and require measured displacement as well as the movement vector and clone position. Choosing again after a short walk can send the body back across the pod before a jump check. Wait for animation values as well as crouch flags before asserting settled poses; the boolean can change first. The display's `CrouchAmount` is scaled to 10,000, so choose idle thresholds in that scale. For a staged jump, record the edge, then read state in a later evaluation and use the shared floor fixture when the pod spawn is not a clear grounded position. Give retries one absolute deadline — `docs/backlog/in-progress/direct-body.md` (1a runs h–n).

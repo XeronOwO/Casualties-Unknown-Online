@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 
@@ -51,13 +52,29 @@ internal sealed class BodyPoseOwnershipCase : AcceptanceCase
 			TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
 
 		var walkOrigin = Position(ownerStart);
-		var walk = await HoldAndObserveAsync(context, ownerIsMember, "right", cancellationToken,
-			"body-motion",
-			pair => Number(pair.Owner, "moveX") is { } move && Math.Abs(move) > 0.5
-				&& Number(pair.Owner, "posX") is { } x && Math.Abs(x - walkOrigin.X) > 0.5
-				&& Body(pair.Viewer, local: false) is { } clone
-				&& Near(Position(clone), Position(pair.Owner), 1.5),
-			"walk").ConfigureAwait(false);
+		var preferredDirection = walkOrigin.X < 4 ? "right" : "left";
+		var directions = new[] { preferredDirection, preferredDirection == "right" ? "left" : "right" };
+		(JsonElement? Owner, JsonElement? Viewer) walk = (null, null);
+		foreach (var direction in directions)
+		{
+			var directionSign = direction == "right" ? 1 : -1;
+			try
+			{
+				walk = await HoldAndObserveAsync(context, ownerIsMember, direction, cancellationToken,
+					"body-motion",
+					pair => Number(pair.Owner, "moveX") is { } move && Math.Abs(move - directionSign) < 0.5
+						&& Number(pair.Owner, "posX") is { } x && (x - walkOrigin.X) * directionSign > 3.0
+						&& Body(pair.Viewer, local: false) is { } clone
+						&& Near(Position(clone), Position(pair.Owner), 1.5),
+					$"walk {direction} clear of the starting pod", TimeSpan.FromSeconds(1.5)).ConfigureAwait(false);
+				break;
+			}
+			catch (AssertionException exception)
+			{
+				context.Note($"{ownerLabel} walk {direction} did not clear the pod; trying the opposite direction: {exception.Message}");
+			}
+		}
+		Require(walk.Owner is not null, $"the {ownerLabel} could not walk clear of the starting pod in either direction");
 		var walkOwnerPosition = Position(walk.Owner);
 		var walkClone = Body(walk.Viewer, local: false);
 		var walkViewerLocal = Body(walk.Viewer, local: true);
@@ -70,9 +87,18 @@ internal sealed class BodyPoseOwnershipCase : AcceptanceCase
 
 		var crouch = await HoldAndObserveAsync(context, ownerIsMember, "down", cancellationToken,
 			"body-ownership", pair =>
-				Boolean(Body(pair.Owner, local: true), "crouching")
-				&& Boolean(Body(pair.Viewer, local: false), "crouching")
-				&& !Boolean(Body(pair.Viewer, local: true), "crouching"), "crouch").ConfigureAwait(false);
+			{
+				var ownerBody = Body(pair.Owner, local: true);
+				var clone = Body(pair.Viewer, local: false);
+				var viewerLocal = Body(pair.Viewer, local: true);
+				return ownerBody is not null && clone is not null && viewerLocal is not null
+					&& Boolean(ownerBody, "crouching") && Boolean(clone, "crouching")
+					&& Number(ownerBody, "bodyAnim") is > 100
+					&& Number(ownerBody, "armAnim") is > 100
+					&& Number(clone, "bodyAnim") is > 100
+					&& Number(clone, "armAnim") is > 100
+					&& !Boolean(viewerLocal, "crouching");
+			}, "crouch").ConfigureAwait(false);
 		var crouchOwnerBody = Body(crouch.Owner, local: true);
 		var crouchClone = Body(crouch.Viewer, local: false);
 		var crouchViewerLocal = Body(crouch.Viewer, local: true);
@@ -100,10 +126,10 @@ internal sealed class BodyPoseOwnershipCase : AcceptanceCase
 				&& Number(owner, "crouch") is < 0.05
 				&& Number(clone, "crouch") is < 0.05
 				&& Number(local, "crouch") is < 0.05
-				&& Number(owner, "bodyAnim") is < 100
-				&& Number(owner, "armAnim") is < 100
-				&& Number(clone, "bodyAnim") is < 100
-				&& Number(clone, "armAnim") is < 100
+				&& Number(owner, "bodyAnim") is < 500
+				&& Number(owner, "armAnim") is < 500
+				&& Number(clone, "bodyAnim") is < 500
+				&& Number(clone, "armAnim") is < 500
 				&& Near(Position(clone), Position(owner), 1.5)
 				&& Near(Position(local), Position(viewerLocalStart), 0.5);
 			settledIdleSamples = settled ? settledIdleSamples + 1 : 0;
@@ -112,49 +138,47 @@ internal sealed class BodyPoseOwnershipCase : AcceptanceCase
 		context.Read($"{ownerLabel} idle owner after crouch release", idle.Owner);
 		context.Read($"{ownerLabel} idle viewer after crouch release", idle.Viewer);
 
-		var clearOrigin = Position(await ReadMotionAsync(context, ownerIsMember, cancellationToken).ConfigureAwait(false));
-		var clear = await HoldAndObserveAsync(context, ownerIsMember, "right", cancellationToken,
-			"body-motion",
-			pair => Number(pair.Owner, "moveX") is { } move && Math.Abs(move) > 0.5
-				&& Number(pair.Owner, "posX") is { } x && Math.Abs(x - clearOrigin.X) > 3.0
-				&& Body(pair.Viewer, local: false) is { } clone
-				&& Near(Position(clone), Position(pair.Owner), 1.5),
-			"move away from the starting pod").ConfigureAwait(false);
-		context.Read($"{ownerLabel} moved clear of starting pod", clear.Owner);
-
+		var floor = ownerIsMember
+			? await context.MemberRecipeAsync("layer-panel-stage", cancellationToken, ("action", "floor")).ConfigureAwait(false)
+			: await context.RecipeAsync("layer-panel-stage", cancellationToken, ("action", "floor")).ConfigureAwait(false);
+		Require(Boolean(floor, "ok"), $"could not place the {ownerLabel} on the shared floor for the jump check: {Raw(floor)}");
 		var jumpReady = await WaitForOwnerStateAsync(context, ownerIsMember, cancellationToken, state =>
 			Boolean(state, "grounded") && Boolean(state, "standing") && Boolean(state, "movingAllowed")
 			&& !Boolean(state, "forceWalk") && Number(state, "jumpCooldown") is <= 0,
 			"the owner never became ready for a native jump").ConfigureAwait(false);
-		var jumpOrigin = Position(jumpReady);
+		context.Read($"{ownerLabel} grounded on the shared floor", jumpReady);
 		var viewerJumpOrigin = Position(viewerLocalStart);
 		(JsonElement? Owner, JsonElement? Viewer) jump = (null, null);
 		var jumped = false;
-		for (var attempt = 0; attempt < 3 && !jumped; attempt++)
+		var jumpDeadline = DeadlineAfter(TimeSpan.FromSeconds(6));
+		for (var attempt = 0; attempt < 3 && !jumped && Stopwatch.GetTimestamp() < jumpDeadline; attempt++)
 		{
-			await WaitForOwnerStateAsync(context, ownerIsMember, cancellationToken, state =>
+			await WaitForOwnerStateUntilAsync(context, ownerIsMember, cancellationToken, state =>
 				Boolean(state, "grounded") && Boolean(state, "standing") && Boolean(state, "movingAllowed")
 				&& !Boolean(state, "forceWalk") && Number(state, "jumpCooldown") is <= 0,
-				"the owner was not grounded for the native jump retry").ConfigureAwait(false);
+				jumpDeadline, "the owner was not grounded for the native jump retry").ConfigureAwait(false);
 			var inputBefore = await ReadNativeInputStateAsync(context, ownerIsMember, cancellationToken).ConfigureAwait(false);
 			var keyDown = await StageBindAsync(context, ownerIsMember, "jump", "down", cancellationToken).ConfigureAwait(false);
 			context.Read($"{ownerLabel} jump input attempt {attempt + 1}", keyDown);
 			Require(Boolean(keyDown, "ok") && Boolean(keyDown, "answered"), "the owner's native jump binding was not staged: " + Raw(keyDown));
+			var afterStage = await ReadNativeInputStateAsync(context, ownerIsMember, cancellationToken).ConfigureAwait(false);
+			context.Read($"{ownerLabel} post-stage input read {attempt + 1}", afterStage);
 			try
 			{
-				jump = await WaitForPairAsync(context, ownerIsMember, "layer-panel-state", cancellationToken, pair =>
+				var attemptDeadline = Math.Min(jumpDeadline, DeadlineAfter(TimeSpan.FromSeconds(2)));
+				jump = await WaitForPairUntilAsync(context, ownerIsMember, "layer-panel-state", cancellationToken, attemptDeadline, pair =>
 			{
 				var ownerY = Number(pair.Owner, "bodyY");
 				var velocityY = Number(pair.Owner, "jumpVelocity");
 				var clone = Body(pair.Viewer, local: false);
 				var viewerLocal = Body(pair.Viewer, local: true);
 				var cloneY = clone is null ? null : Number(clone, "y");
-				return ownerY is { } y && y > jumpOrigin.Y + 0.35
-					&& velocityY is > 0.5
-					&& clone is not null && cloneY is { } remoteY && viewerLocal is not null
-					&& Math.Abs(remoteY - y) <= 1.5
-					&& Near(Position(viewerLocal), viewerJumpOrigin, 0.5);
-			}, "jump", TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+				return ownerY is not null && velocityY is > 0.5
+					&& !Boolean(pair.Owner, "grounded")
+				&& clone is not null && cloneY is { } remoteY && viewerLocal is not null
+					&& Math.Abs(remoteY - ownerY.Value) <= 1.5
+				&& Near(Position(viewerLocal), viewerJumpOrigin, 0.5);
+			}, "jump").ConfigureAwait(false);
 				jumped = true;
 			}
 			catch (AssertionException exception)
@@ -188,14 +212,15 @@ internal sealed class BodyPoseOwnershipCase : AcceptanceCase
 		CancellationToken cancellationToken,
 		string ownerRecipe,
 		Func<(JsonElement? Owner, JsonElement? Viewer), bool> ready,
-		string phase)
+		string phase,
+		TimeSpan? timeout = null)
 	{
 		var down = await StageBindAsync(context, ownerIsMember, bind, "down", cancellationToken).ConfigureAwait(false);
 		Require(Boolean(down, "ok") && Boolean(down, "answered"),
 			$"the {bind} binding could not be staged for {phase}: {Raw(down)}");
 		try
 		{
-			return await WaitForPairAsync(context, ownerIsMember, ownerRecipe, cancellationToken, ready, phase).ConfigureAwait(false);
+			return await WaitForPairAsync(context, ownerIsMember, ownerRecipe, cancellationToken, ready, phase, timeout).ConfigureAwait(false);
 		}
 		finally
 		{
@@ -213,9 +238,22 @@ internal sealed class BodyPoseOwnershipCase : AcceptanceCase
 		string phase,
 		TimeSpan? timeout = null)
 	{
+		var deadline = DeadlineAfter(timeout ?? TimeSpan.FromSeconds(4));
+		return await WaitForPairUntilAsync(context, ownerIsMember, ownerRecipe, cancellationToken,
+			deadline, predicate, phase).ConfigureAwait(false);
+	}
+
+	private static async Task<(JsonElement? Owner, JsonElement? Viewer)> WaitForPairUntilAsync(
+		CaseContext context,
+		bool ownerIsMember,
+		string ownerRecipe,
+		CancellationToken cancellationToken,
+		long deadline,
+		Func<(JsonElement? Owner, JsonElement? Viewer), bool> predicate,
+		string phase)
+	{
 		(JsonElement? Owner, JsonElement? Viewer) last = (null, null);
-		var until = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(4));
-		while (DateTime.UtcNow < until)
+		while (Stopwatch.GetTimestamp() < deadline)
 		{
 			last = await ReadPairAsync(context, ownerIsMember, ownerRecipe, cancellationToken).ConfigureAwait(false);
 			if (predicate(last))
@@ -236,9 +274,20 @@ internal sealed class BodyPoseOwnershipCase : AcceptanceCase
 		Func<JsonElement?, bool> predicate,
 		string failure)
 	{
+		return await WaitForOwnerStateUntilAsync(context, ownerIsMember, cancellationToken, predicate,
+			DeadlineAfter(TimeSpan.FromSeconds(8)), failure).ConfigureAwait(false);
+	}
+
+	private static async Task<JsonElement?> WaitForOwnerStateUntilAsync(
+		CaseContext context,
+		bool ownerIsMember,
+		CancellationToken cancellationToken,
+		Func<JsonElement?, bool> predicate,
+		long deadline,
+		string failure)
+	{
 		JsonElement? last = null;
-		var until = DateTime.UtcNow + TimeSpan.FromSeconds(8);
-		while (DateTime.UtcNow < until)
+		while (Stopwatch.GetTimestamp() < deadline)
 		{
 			var state = ownerIsMember
 				? await context.MemberRecipeAsync("layer-panel-state", cancellationToken).ConfigureAwait(false)
@@ -254,6 +303,9 @@ internal sealed class BodyPoseOwnershipCase : AcceptanceCase
 
 		throw new AssertionException(failure + ": " + Raw(last));
 	}
+
+	private static long DeadlineAfter(TimeSpan timeout) =>
+		Stopwatch.GetTimestamp() + (long)(timeout.TotalSeconds * Stopwatch.Frequency);
 
 	private static async Task<(JsonElement? Owner, JsonElement? Viewer)> ReadPairAsync(
 		CaseContext context, bool ownerIsMember, string ownerRecipe, CancellationToken cancellationToken)

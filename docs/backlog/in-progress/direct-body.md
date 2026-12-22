@@ -83,9 +83,51 @@ member state was grounded, standing, movement-enabled, with cooldown below
 zero and near-zero jump velocity; this is not yet evidence of a production
 sync defect. The current fixture now records input Down-answer counts/trails
 and owner state after a timed-out attempt so the next run can distinguish an
-unconsumed key edge from a game-side jump gate. That diagnostic revision has
-compiled but has not yet been run live. Subjective walking cadence and the
-other body/physics reports remain open.
+unconsumed key edge from a game-side jump gate. Run h exposed an earlier fixture
+assumption: the member spawned at `x=8.085`, where the staged right bind was read
+(`moveX=1`) but produced no displacement; its owner and clone remained aligned.
+The case had hard-coded rightward travel to leave the pod. Run i verified the
+adaptive follow-up move for the host, but that move chose left from the host's
+post-walk coordinate and crossed back through the pod. The fixture now chooses
+direction once from the owner's starting coordinate and requires more than
+three units of measured movement plus clone following before crouch and jump.
+Run j passed that walk, then exposed a separate sampling race: it observed the
+crouching flags before the owner and clone animation values crossed the
+threshold, so a one-shot check failed at `bodyAnim=10.27`. The crouch wait now
+includes both poses, animation thresholds and the viewer-local body. Run k
+passed that check but failed to jump from the pod-side spawn. The identical
+staged jump passed for the member on the settled shared floor in `layer-panel`
+acceptance. Run l stopped earlier because the preferred right walk hit a
+barrier at x `2.085` after staging a rightward movement vector. The movement
+fixture now tries the opposite side after a bounded failed attempt. Run m
+reached crouch release, but the idle predicate rejected matching owner/clone
+values near 144. `CrouchAmount` is scaled by 10,000 in the display projection,
+so that reading is about 1.4% rather than a continuing crouch. The idle
+threshold is now 5% of that scale. The jump fixture uses the verified floor
+staging and a separate post-stage input read, then waits for native velocity
+and the remote clone under one monotonic deadline.
+
+**1a revised bidirectional acceptance (2026-12-22):** Run n passed the revised
+case on build `0.1.0+6612f5bcfd87696cfbf9bf2ab5f6e3eb35153b6a` in a fresh
+two-client IP-direct pair. The receiver's CUO window stayed open during the
+owner checks. In each direction, the first walk hit the pod boundary and the
+opposite direction moved the owner at least three units; the remote body
+followed and the receiver's own body stayed put. Crouch and release changed
+the owner's local pose and unsimulated clone, while the viewer's local pose
+remained separate. Both jump checks then used the shared grounded-floor
+fixture and a staged `Space` edge followed by a separate input-state read.
+The host's first edge produced upward motion (`jumpVelocity=3.588`, body
+`y=-503.829` from the staged floor at `y=-509.385`) and its clone followed to
+`y=-505.196`. The member's first edge was read but did not move the body; its
+second edge produced `jumpVelocity=9.469` and the clone followed within 0.38
+units. The case passed in 20.3 seconds with zero warning/error logs in its
+window. The 53-second run logged three warnings outside the case and no errors.
+This verifies the sampled ownership and jump path with the panel open. It does
+not establish subjective animation quality, reproduce the
+reported mutual pose control, or verify the remaining body reports. The
+receiver frames show the whole game window, but the bodies are too small for a
+reliable visual cadence judgment. Subjective walking cadence and the other
+body reports remain open.
 
 **Report 10, controlled injury/heal probe (2026-12-21):** The boxed IP-direct
 pair ran `0.1.0+6dad0ff25ea3477bfead6bcc8c68008aca748d00-dirty`. On the guest,

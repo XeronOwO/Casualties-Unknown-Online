@@ -68,11 +68,24 @@ report are in the ignored local evidence directory
 This run covers the native guest choice, a second fresh run with no prior
 selection, and a basic Continue cycle. It does not cover an unclaimed saved
 character, Steam sessions, or the dropped-invite recovery path in a live run.
-Rows 18–22 still require their own paired checks. In the same run,
+Report 18 now has a paired arrival run recorded below, with explicit
+body-to-block clearance still unverified. In the same run,
 `late-layer-switches` passed. `last-layer-gate` first missed a surgery clamp
 pointer target, then passed as a standalone case on the same build; the
 intermittent first attempt remains recorded in its local report and is not
 evidence that the story scenarios are complete.
+
+**18, native-console paired acceptance (2026-12-22)** The focused clean-commit
+run reached GUI layer 10 through seven calls to the original game's
+`ConsoleScript.ExecuteCommand("skiplayer")` route. Both clients completed
+`biomeDepth=9`, stood at `(0, 504.615)`, and reported identical 1024×1024 world
+fingerprints. Both final frames show `Layer 10 — WHERE WE MUST REACH`. The
+case had 1,031 host and 1,287 guest warnings, with no errors. Both clients
+logged that the supported-entrance search found no candidate and retained
+native placement. The paired arrival passed, but the adapter's selected
+entrance and exact body-to-block clearance remain unverified.
+See the [paired acceptance record](../../evidence/acceptance/native-skiplayer-layer10-20261222-e.md).
+Rows 19–22 still need their own paired story checks.
 
 ## Architecture follow-up
 

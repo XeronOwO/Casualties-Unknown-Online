@@ -1725,6 +1725,7 @@ internal static class CaseRegistry
 		// (a row the sweep lists under the unhooked item families).
 		new LayerPanelCase(),
 		new LayerArrivalCase(),
+		new LayerArrivalCharacterClearanceCase(),
 		new RetailLayerCase(4),
 		new RetailLayerCase(5),
 		new RetailLayerCase(7),

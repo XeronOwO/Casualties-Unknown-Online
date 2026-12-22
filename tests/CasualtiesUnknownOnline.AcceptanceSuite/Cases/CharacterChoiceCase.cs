@@ -182,7 +182,7 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 		}
 	}
 
-	private static async Task<JsonElement?> ConfirmMemberChoiceAsync(CaseContext context, int choice, CancellationToken cancellationToken)
+	internal static async Task<JsonElement?> ConfirmMemberChoiceAsync(CaseContext context, int choice, CancellationToken cancellationToken)
 	{
 		JsonElement? reading = null;
 		using var promptTick = new PeriodicTimer(TimeSpan.FromMilliseconds(200));
@@ -253,7 +253,7 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 		}
 	}
 
-	private static async Task<JsonElement?> WaitForPickerAsync(CaseContext context, CancellationToken cancellationToken)
+	internal static async Task<JsonElement?> WaitForPickerAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		// "Once the session is left" means the host's own window is back on the menu: the picker
 		// instance survives the leave, so reading it while the world is still up reads the session's

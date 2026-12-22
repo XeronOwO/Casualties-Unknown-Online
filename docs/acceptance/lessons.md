@@ -538,3 +538,7 @@ At the pod edge, `moveX=1` can register without displacement. Choose a direction
 ## 2026-12-22 — A case predicate only sees the fields its current recipe returns
 
 Apply `LayerSettled` to `layer-state` answers, and test route fields from `surface-ending` separately; the latter's depth reached 11 while its JSON omitted world-generation fields, so a valid descent timed out as unsettled — `tests/CasualtiesUnknownOnline.AcceptanceSuite/Cases/EndingCase.cs`.
+
+## 2026-12-22 — A personal receipt stays visible on its own client
+
+Judge cross-client story isolation by comparing the other client's before and after body, cutscene and receipt state; a completed Biopod receipt remains visible on its own client. During cleanup, request `leave-world-intent` because the native receipt's menu action enters spectator mode — `tests/CasualtiesUnknownOnline.AcceptanceSuite/Cases/EndingCase.cs`.

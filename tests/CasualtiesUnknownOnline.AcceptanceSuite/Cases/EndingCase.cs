@@ -24,7 +24,7 @@ internal sealed class EndingCase : AcceptanceCase
 		await FinishPersonalRoutesAsync(context, hostMerc: false, guestMerc: true, cancellationToken).ConfigureAwait(false);
 		await VerifyLabArrivalAsync(context, hostMerc: false, guestMerc: true, cancellationToken).ConfigureAwait(false);
 		await CheckLocalLabOutcomeAsync(context, member: false, cancellationToken).ConfigureAwait(false);
-		await context.Session.ActionAsync(context.Session.HostUrl, "leave-world", cancellationToken).ConfigureAwait(false);
+		await context.Session.ActionAsync(context.Session.HostUrl, "leave-world-intent", cancellationToken).ConfigureAwait(false);
 		var exits = await Task.WhenAll(
 			context.Session.WaitWorldExitAsync(context.Session.HostUrl, cancellationToken),
 			context.Session.WaitWorldExitAsync(context.Session.MemberUrl, cancellationToken)).ConfigureAwait(false);
@@ -328,6 +328,7 @@ internal sealed class EndingCase : AcceptanceCase
 	{
 		Task<JsonElement?> Probe(bool targetMember, string mode) => Recipe(context, targetMember, "lab-biopod", token, ("mode", mode));
 		var otherBefore = await Probe(!member, "read").ConfigureAwait(false);
+		context.Read((!member ? "guest" : "host") + " before local lab outcome", otherBefore);
 		var started = await Probe(member, "critical").ConfigureAwait(false);
 		context.Read((member ? "guest" : "host") + " critical lab patient", started);
 		Require(Flag(started, "localPatient") && Flag(started, "cutscene") && Flag(started, "textVisible"),
@@ -341,7 +342,9 @@ internal sealed class EndingCase : AcceptanceCase
 
 		var otherAfter = await Probe(!member, "read").ConfigureAwait(false);
 		context.Read("other client while local player ends", otherAfter);
-		Require(Flag(otherAfter, "ok") && !Flag(otherAfter, "cutscene") && !Flag(otherAfter, "resultVisible")
+		Require(Flag(otherAfter, "ok")
+			&& Flag(otherAfter, "cutscene") == Flag(otherBefore, "cutscene")
+			&& Flag(otherAfter, "resultVisible") == Flag(otherBefore, "resultVisible")
 			&& Number(otherAfter, "body") == Number(otherBefore, "body"), "one player's lab outcome affected the other client's body: " + otherAfter);
 		await WaitForPlayableAsync(context, member: !member, token).ConfigureAwait(false);
 	}
@@ -455,7 +458,7 @@ internal sealed class EndingIdentityCase : AcceptanceCase
 		await EndingCase.FinishPersonalRoutesAsync(context, hostMerc: true, guestMerc: true, cancellationToken).ConfigureAwait(false);
 		await EndingCase.VerifyLabArrivalAsync(context, hostMerc: true, guestMerc: true, cancellationToken).ConfigureAwait(false);
 
-		await context.Session.ActionAsync(context.Session.HostUrl, "leave-world", cancellationToken).ConfigureAwait(false);
+		await context.Session.ActionAsync(context.Session.HostUrl, "leave-world-intent", cancellationToken).ConfigureAwait(false);
 		var exits = await Task.WhenAll(
 			context.Session.WaitWorldExitAsync(context.Session.HostUrl, cancellationToken),
 			context.Session.WaitWorldExitAsync(context.Session.MemberUrl, cancellationToken)).ConfigureAwait(false);

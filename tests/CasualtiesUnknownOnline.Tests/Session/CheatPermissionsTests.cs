@@ -94,6 +94,19 @@ public class CheatPermissionsTests
 	}
 
 	[Fact]
+	public void AVerifiedIpDirectPeer_CanReceiveAGrant()
+	{
+		var transport = new FakeTransportIdentity { IsIpDirect = true, LocalPeerId = Host };
+		transport.VerifiedFingerprints[Guest] = "guest-key";
+		var session = new FakeSessionControl { Role = SessionRole.Host, LocalSteamId = Host, HostSteamId = Host, SessionActive = true };
+		session.AddMember(Guest, "bob");
+		var roster = new CheatPermissions(session, transport, NullLogger<CheatPermissions>.Instance);
+
+		Assert.True(roster.Grant(Guest, out var refusal), refusal);
+		Assert.True(roster.IsGranted(Guest));
+	}
+
+	[Fact]
 	public void NoActiveSession_EditsNothing()
 	{
 		var roster = Roster(out var session);

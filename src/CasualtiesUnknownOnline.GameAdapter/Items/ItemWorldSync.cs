@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.GameState.Domains.Items;
 using CasualtiesUnknownOnline.Runtime.Protocol;
 using CommitStatus = CasualtiesUnknownOnline.GameAdapter.Items.ItemReportCommitter.CommitStatus;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
@@ -436,6 +437,16 @@ internal sealed class ItemWorldSync(
 		var idComp = item.GetComponent<ItemInstanceId>();
 		if (idComp != null && idComp.Id != 0) // Unity object — ==; remote deletions zero the id (see KillRemoteItem)
 		{
+			// Unity can deliver a second OnDestroy for the same object while a native
+			// replacement or container teardown is still unwinding. Once the kernel
+			// already owns a terminal row, repeating the command is a harmless no-op
+			// locally but an avoidable InvalidTransition warning over the wire.
+			if (IsAlreadyTerminal(_items.QueryJudgedItems(), idComp.Id))
+			{
+				_trace.End(op, idComp.Id, "OnItemDestroyed", "Skipped", "AlreadyTerminal");
+				return;
+			}
+
 			if (_trapDropState.TryDiscardDrop(idComp.Id))
 			{
 				_trace.End(op, idComp.Id, "OnItemDestroyed", "Cancelled", "UnsentTrapDrop");
@@ -460,6 +471,10 @@ internal sealed class ItemWorldSync(
 		// ordinary event, not a player operation; no trace (the old "Skipped/NoId" line flooded
 		// the log on every corpse-loot / clearing destroy).
 	}
+
+	internal static bool IsAlreadyTerminal(IReadOnlyDictionary<ulong, ItemState> rows, ulong itemId) =>
+		rows.TryGetValue(itemId, out var row)
+		&& row.Location.Kind == ItemLocationKind.Terminal;
 
 	/// <summary>True while a departure report is REGISTERED, NOT yet sent, and still OWED (the item is a standalone
 	/// world item right now): a body drop's carrier holds it for one frame so the game's own <c>DropItem</c> →

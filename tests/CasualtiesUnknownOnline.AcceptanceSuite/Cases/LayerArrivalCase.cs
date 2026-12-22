@@ -17,6 +17,23 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 		Require(!string.IsNullOrEmpty(context.SaveRoot), "layer fixture needs isolated saves");
 		context.Note(await context.Session.StartFreshRunAsync(token));
 		context.UseMember(await context.Session.SingleMemberIdAsync(token) ?? throw new AssertionException("missing guest"));
+		const string markerLabel = "LayerCustody";
+		const int markerSwatch = 5;
+		var staged = await context.MemberRecipeAsync("item-provide", token, ("type", "waterbottle"), ("mode", "find"));
+		Require(Flag(staged, "ok") && Flag(staged, "found"), "the guest's starting water bottle is missing: " + staged);
+		var markerSlot = staged!.Value.GetProperty("slot").GetInt32().ToString(CultureInfo.InvariantCulture);
+		var customized = await context.MemberRecipeAsync("item-customize-native", token,
+			("slot", markerSlot), ("label", markerLabel), ("swatch", markerSwatch.ToString(CultureInfo.InvariantCulture)));
+		Require(Flag(customized, "ok"), "could not mark the guest's starting water bottle: " + customized);
+		var marker = await context.MemberRecipeAsync("body-marker", token,
+			("label", markerLabel), ("swatch", markerSwatch.ToString(CultureInfo.InvariantCulture)));
+		Require(Flag(marker, "ok") && Number(marker!.Value, "count") == 1,
+			"the guest's marked water bottle is not in its body: " + marker);
+		var markerId = marker!.Value.GetProperty("instanceId").GetString() ?? string.Empty;
+		Require(markerId.Length > 0 && markerId != "0", "the guest's marked water bottle has no instance ID: " + marker);
+		context.Note("guest layer marker instance id " + markerId);
+		await context.WaitForCustodyAsync(token);
+		await VerifyMemberCustodyAsync("before the first layer transition");
 		await Task.WhenAll(DeclareAsync(context.Session.HostUrl), DeclareAsync(context.Session.MemberUrl));
 		try
 		{
@@ -39,6 +56,48 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 			Require(pair.All(r => Flag(r, "ok") && Number(r!.Value, "objects") > 0), "missing scene census at " + step);
 		}
 
+		async Task VerifyMemberCustodyAsync(string step)
+		{
+			var deadline = Stopwatch.StartNew();
+			JsonElement? localMarker = null;
+			JsonElement? hostTable = null;
+			var expectedOwner = context.MemberId;
+			while (deadline.Elapsed < TimeSpan.FromSeconds(15))
+			{
+				localMarker = await context.MemberRecipeAsync("body-marker", token,
+					("label", markerLabel), ("swatch", markerSwatch.ToString(CultureInfo.InvariantCulture)));
+				if (Flag(localMarker, "ok") && Number(localMarker!.Value, "count") == 1)
+				{
+					var actualId = localMarker.Value.GetProperty("instanceId").GetString() ?? string.Empty;
+					Require(actualId == markerId, step + " changed the guest's marked item ID from " + markerId + " to " + actualId);
+					hostTable = await context.RecipeAsync("container-read", token, ("mode", "host"), ("guest", expectedOwner));
+					var owner = string.Empty;
+					if (Flag(hostTable, "ok") && hostTable is { } reading && reading.TryGetProperty("carried", out var carried))
+					{
+						foreach (var item in carried.EnumerateArray())
+						{
+							if (item.GetProperty("id").GetString() == markerId)
+							{
+								owner = item.GetProperty("owner").GetString() ?? string.Empty;
+								break;
+							}
+						}
+					}
+					if (owner == expectedOwner)
+					{
+						context.Read("guest " + step + " marker", localMarker);
+						context.Read("host " + step + " custody", hostTable);
+						return;
+					}
+				}
+
+				await Task.Delay(TimeSpan.FromMilliseconds(200), token);
+			}
+
+			throw new AssertionException(step + " did not restore guest marker " + markerId + " to owner " + expectedOwner
+				+ ". Local marker " + localMarker + "; host table " + hostTable);
+		}
+
 		async Task VerifyLayerTenEntryAsync()
 		{
 			await Task.WhenAll(context.Session.CloseWindowAsync(context.Session.HostUrl, token),
@@ -56,6 +115,7 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 				pair = await WaitForDepthAsync(depth);
 				context.Read("host layer " + (depth + 1), pair[0]);
 				context.Read("guest layer " + (depth + 1), pair[1]);
+				await VerifyMemberCustodyAsync("after native layer " + (depth + 1));
 			}
 
 			pair = await Task.WhenAll(context.RecipeAsync("layer-state", token), context.MemberRecipeAsync("layer-state", token));
@@ -188,6 +248,7 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 			Require(arrived[0].GetRawText() == late[0].GetRawText(), "the host repeated generation or its banner on rejoin");
 			await WaitAsync($"depth {depth} ground on rejoin", GroundMatches, ground: true);
 			await SampleAsync($"depth {depth} rejoined");
+			await VerifyMemberCustodyAsync($"after depth {depth} member re-entry");
 
 			static bool Finished(JsonElement a, JsonElement b) => Number(a, "titles") > 0 && Number(b, "titles") > 0;
 			bool GroundMatches(JsonElement a, JsonElement b) => Clean(a) && Clean(b) && a.GetProperty("fingerprint").GetString() == b.GetProperty("fingerprint").GetString();

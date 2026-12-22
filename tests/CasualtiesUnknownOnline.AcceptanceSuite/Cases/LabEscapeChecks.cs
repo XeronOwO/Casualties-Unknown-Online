@@ -100,16 +100,38 @@ internal sealed class LabEscapeChecks(CaseContext context, CancellationToken can
 		var jumped = false;
 		for (var attempt = 0; attempt < 3 && !jumped; attempt++)
 		{
+			var inputBefore = await StageBindAsync(ownerIsMember, "jump", "read").ConfigureAwait(false);
+			context.Read($"{ownerName} jump input count before press {attempt + 1}", inputBefore);
+			Require(Flag(inputBefore, "ok"), $"the {ownerName}'s native input census could not be read: {Raw(inputBefore)}");
 			var down = await StageBindAsync(ownerIsMember, "jump", "down").ConfigureAwait(false);
 			context.Read($"{ownerName} staged native jump {attempt + 1}", down);
 			Require(Flag(down, "ok") && Flag(down, "answered"),
 				$"the {ownerName}'s native jump bind was not delivered: {Raw(down)}");
+			var downConsumed = false;
 			try
 			{
-				// Read one game-thread sample, then release the key. Holding jump while
-				// waiting for a remote-clone snapshot can spend stamina on repeated jumps.
-				var first = await ReadJumpPairAsync(ownerIsMember).ConfigureAwait(false);
-				(ownerAfter, viewerAfter) = first;
+				var inputWatch = Stopwatch.StartNew();
+				JsonElement? inputAfter = null;
+				while (inputWatch.Elapsed < TimeSpan.FromSeconds(1.5))
+				{
+					inputAfter = await StageBindAsync(ownerIsMember, "jump", "read").ConfigureAwait(false);
+					if (Number(inputAfter, "keyDownAnswers") > Number(inputBefore, "keyDownAnswers"))
+					{
+						break;
+					}
+
+					await Task.Delay(TimeSpan.FromMilliseconds(60), cancellationToken).ConfigureAwait(false);
+				}
+
+				downConsumed = Number(inputAfter, "keyDownAnswers") > Number(inputBefore, "keyDownAnswers");
+				context.Read($"{ownerName} game consumed jump down {attempt + 1}", inputAfter);
+				// Sample both bodies immediately, then release. A rejected input edge gets a
+				// fresh attempt without waiting for movement that cannot follow.
+				(ownerAfter, viewerAfter) = await ReadJumpPairAsync(ownerIsMember).ConfigureAwait(false);
+				if (!downConsumed)
+				{
+					context.Note($"{ownerName} jump attempt {attempt + 1} was not consumed by the game before release.");
+				}
 			}
 			finally
 			{
@@ -119,7 +141,7 @@ internal sealed class LabEscapeChecks(CaseContext context, CancellationToken can
 
 			jumped = JumpObserved(ownerAfter, viewerAfter, character, localY, cloneY);
 			var watch = Stopwatch.StartNew();
-			while (!jumped && watch.Elapsed < TimeSpan.FromSeconds(3))
+			while (downConsumed && !jumped && watch.Elapsed < TimeSpan.FromSeconds(3))
 			{
 				var pair = await ReadJumpPairAsync(ownerIsMember).ConfigureAwait(false);
 				(ownerAfter, viewerAfter) = pair;

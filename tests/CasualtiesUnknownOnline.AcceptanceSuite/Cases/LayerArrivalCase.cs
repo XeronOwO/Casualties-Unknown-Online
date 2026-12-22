@@ -74,7 +74,8 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 				{
 					var actualId = localMarker.Value.GetProperty("instanceId").GetString() ?? string.Empty;
 					Require(actualId == markerId, step + " changed the guest's marked item ID from " + markerId + " to " + actualId);
-					localInventory = await context.MemberRecipeAsync("container-read", token, ("mode", "local"));
+					localInventory = await context.MemberRecipeAsync("container-read", token,
+						("mode", "local"), ("guest", expectedOwner));
 					hostTable = await context.RecipeAsync("container-read", token, ("mode", "host"), ("guest", expectedOwner));
 					markerOwner = string.Empty;
 					if (Flag(hostTable, "ok") && Flag(localInventory, "ok")

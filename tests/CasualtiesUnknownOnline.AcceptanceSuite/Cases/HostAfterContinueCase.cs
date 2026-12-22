@@ -203,7 +203,9 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		// A5: the member that joined a session opened over a running world must not be left
 		// with a ghost role when that session ends, and the next run must accept it again on
 		// the same processes. End the adopted session, require the member's role to clear,
-		// then open a second session+run and join it.
+		// then open a second session+run and join it. Because the host continued alone, this
+		// member has no saved character in that archive and must confirm the native picker
+		// before its invited entry can start.
 		await EndSessionAsync(context, cancellationToken).ConfigureAwait(false);
 		JsonElement? memberAfterEnd = null;
 		for (var attempt = 0; attempt < 40; attempt++)
@@ -243,6 +245,10 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		await context.Session.ActionAsync(context.Session.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.address"), ("-Text", "127.0.0.1")).ConfigureAwait(false);
 		await context.Session.ActionAsync(context.Session.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.port"), ("-Text", context.Session.IpPort)).ConfigureAwait(false);
 		await context.Session.ActionAsync(context.Session.MemberUrl, "click", cancellationToken, ("-Control", "ip.join")).ConfigureAwait(false);
+		var memberNextChoice = await CharacterChoiceCase.ConfirmMemberChoiceAsync(context, 0, cancellationToken).ConfigureAwait(false);
+		context.Read("member's native choice for the next run", memberNextChoice);
+		Require(IsTrue(memberNextChoice, "confirmed") && ReadInt(memberNextChoice, "selected") == 0,
+			"the new member did not confirm a character through the native picker: " + Raw(memberNextChoice));
 		var memberNext = await WaitForStateAsync(
 			context.Session,
 			context.Session.MemberUrl,
@@ -261,6 +267,10 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 			"the member did not join the next run after the adopted session ended: " + Raw(memberNext));
 		Require(IsTrue(memberNext, "inWorld"),
 			"the member joined the next session but never entered its world: " + Raw(memberNext));
+		Require(ReadInt(memberNext, "runId") == ReadInt(hostNext, "runId"),
+			"the member entered run " + ReadInt(memberNext, "runId").ToString(CultureInfo.InvariantCulture)
+			+ " instead of the host's next run " + ReadInt(hostNext, "runId").ToString(CultureInfo.InvariantCulture) + ": " + Raw(memberNext));
+		Require(!IsTrue(memberNext, "gateWaiting"), "the member is still held at the next run's start gate: " + Raw(memberNext));
 
 		async Task<JsonElement> ContinueWithoutSessionAsync()
 		{

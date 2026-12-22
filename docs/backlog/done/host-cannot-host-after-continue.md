@@ -94,3 +94,17 @@ baseline a joiner regenerates from.
 
 - A member that joins a host which hosted over a running world starts a new character; there is no saved row for it in
   the host's archive, which is the same shape as any first join.
+
+## 2026-12-22 next-run acceptance check
+
+The expanded `host-after-continue` case also ends the adopted session and starts another run on the same pair. Its first
+two attempts stopped at the expected native character-selection gate because the new member had no saved character and
+the fixture went straight from `ip.join` to an `inWorld` assertion. The host logs showed repeated run-5 invitations;
+the guest log said it was waiting for a character selection. The fixture now confirms the visible native picker before
+checking world entry.
+
+On game build `27388784` and `0.1.0+86d13049bd28de4fd8abbd98ee38aaff992ce5dd`,
+`.acceptance/host-after-continue-final-20261222-2205` passed `host-after-continue` in 45.0 s, with 0 errors and 2
+warnings per client. After the solo Continue and host adoption, the returning member joined that same run. After that
+session ended, the member confirmed native character 0, entered run 5 with the host, and was no longer held at the
+start gate. This verifies the next-run path for a first-time member when its native choice is confirmed.

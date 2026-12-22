@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
-/// <summary>Reach the guest's actual modifier wait before the host finishes, then enter the same layer from the menu.</summary>
+/// <summary>Exercise layer generation waits and re-entry, then reach layer 10 with both bodies at its top entrance.</summary>
 internal sealed class LayerArrivalCase : AcceptanceCase
 {
 	public override string Name => "layer-arrival";
@@ -23,6 +23,7 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 			await SampleAsync("initial");
 			await DescendAsync(1, false);
 			await DescendAsync(2, true);
+			await VerifyLayerTenEntryAsync();
 		}
 		finally
 		{
@@ -36,6 +37,74 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 			context.Read(step + " load host", pair[0]);
 			context.Read(step + " load guest", pair[1]);
 			Require(pair.All(r => Flag(r, "ok") && Number(r!.Value, "objects") > 0), "missing scene census at " + step);
+		}
+
+		async Task VerifyLayerTenEntryAsync()
+		{
+			await Task.WhenAll(context.Session.CloseWindowAsync(context.Session.HostUrl, token),
+				context.Session.CloseWindowAsync(context.Session.MemberUrl, token));
+			await Task.WhenAll(DriveAsync(false, "guest", token), DriveAsync(true, "guest", token));
+			var command = await context.RecipeAsync("console-run", token, ("line", "/skiplayer 9"));
+			context.Read("host requested layer 10", command);
+			Require(Flag(command, "ok") && Flag(command, "accepted")
+				&& command is { } answer && answer.GetProperty("key").GetString() == "travel.layer",
+				"the host's native CUO console did not accept the layer 10 request: " + command);
+
+			using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
+			var watch = Stopwatch.StartNew();
+			JsonElement?[] pair;
+			do
+			{
+				pair = await Task.WhenAll(context.RecipeAsync("layer-state", token), context.MemberRecipeAsync("layer-state", token));
+				if (pair.All(StateReady))
+				{
+					break;
+				}
+			}
+			while (watch.Elapsed < TimeSpan.FromSeconds(60) && await tick.WaitForNextTickAsync(token));
+
+			context.Read("host layer 10 state", pair[0]);
+			context.Read("guest layer 10 state", pair[1]);
+			Require(pair.All(StateReady),
+				"both clients did not settle in the requested tenth layer: host " + pair[0] + " guest " + pair[1]);
+
+			var bodies = await Task.WhenAll(context.RecipeAsync("body-read", token), context.MemberRecipeAsync("body-read", token));
+			context.Read("host layer 10 body", bodies[0]);
+			context.Read("guest layer 10 body", bodies[1]);
+			var hostBody = Body(bodies[0]);
+			var guestBody = Body(bodies[1]);
+			var hostX = hostBody.GetProperty("positionX").GetDouble();
+			var hostY = hostBody.GetProperty("positionY").GetDouble();
+			var guestX = guestBody.GetProperty("positionX").GetDouble();
+			var guestY = guestBody.GetProperty("positionY").GetDouble();
+			Require(Flag(bodies[0], "inWorld") && Flag(bodies[1], "inWorld")
+				&& Flag(hostBody, "standing") && Flag(guestBody, "standing"),
+				"the host and guest did not stand in the generated tenth layer: host " + bodies[0] + " guest " + bodies[1]);
+			Require(Math.Abs(hostX - guestX) <= 0.1 && Math.Abs(hostY - guestY) <= 0.5,
+				"the tenth-layer entrances diverged: host (" + hostX + ", " + hostY + ") guest (" + guestX + ", " + guestY + ")");
+
+			var fingerprints = await Task.WhenAll(context.RecipeAsync("world-fingerprint", token),
+				context.MemberRecipeAsync("world-fingerprint", token));
+			context.Read("host layer 10 terrain", fingerprints[0]);
+			context.Read("guest layer 10 terrain", fingerprints[1]);
+			Require(Flag(fingerprints[0], "ok") && Flag(fingerprints[1], "ok")
+				&& fingerprints[0] is { } hostTerrain && fingerprints[1] is { } guestTerrain
+				&& hostTerrain.GetProperty("fingerprint").GetString() == guestTerrain.GetProperty("fingerprint").GetString(),
+				"the layer 10 terrain differs across clients: host " + fingerprints[0] + " guest " + fingerprints[1]);
+
+			static JsonElement Body(JsonElement? state)
+			{
+				if (state is { } reading && reading.TryGetProperty("localBody", out var body))
+				{
+					return body;
+				}
+
+				throw new AssertionException("a client did not report its local body: " + state);
+			}
+
+			static bool StateReady(JsonElement? state) => state is { } reading && Flag(reading, "ok")
+				&& Number(reading, "biomeDepth") == 9 && !Flag(reading, "generating")
+				&& !Flag(reading, "regenerating") && Flag(reading, "worldExists");
 		}
 
 		async Task DeclareAsync(string url)

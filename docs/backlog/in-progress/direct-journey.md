@@ -52,7 +52,27 @@ sandbox pair verified the native new-run and guest-choice flow. The dropped-
 invite recovery path remains covered by existing window tests; its separate
 live scenario is still pending.
 
-Other rows remain pending investigation and paired verification.
+**2 and 2b, clean-deployment pair acceptance (2026-12-22)** The host and
+guest ran artifact
+`0.1.0+1026a3f19db5446410c234d8fd97b42078f2bdaf` on game build `27388784`.
+Both clients installed and verified 366 Game Adapter patches. `character-choice`
+passed in 36.0 seconds. The guest used the native Play-screen confirmation to
+choose Experiment in one fresh run, then returned to the same lobby without
+preselecting and chose Milky in the next. The case verified each spawned and
+remote character and confirmed the solo unlock keys did not change.
+`character-continue` passed in 36.2 seconds. Both players left the run,
+selected another portrait from their saved one, continued the same save, and regained their
+saved bodies and character types. The deciding frames and full two-client
+report are in the ignored local evidence directory
+`../../.acceptance/continuation-journey-20261222-a/`.
+This run covers the native guest choice, a second fresh run with no prior
+selection, and a basic Continue cycle. It does not cover an unclaimed saved
+character, Steam sessions, or the dropped-invite recovery path in a live run.
+Rows 18–22 still require their own paired checks. In the same run,
+`late-layer-switches` passed. `last-layer-gate` first missed a surgery clamp
+pointer target, then passed as a standalone case on the same build; the
+intermittent first attempt remains recorded in its local report and is not
+evidence that the story scenarios are complete.
 
 ## Architecture follow-up
 

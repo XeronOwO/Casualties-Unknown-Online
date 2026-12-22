@@ -1882,6 +1882,7 @@ internal static class CaseRegistry
 		new HostRuleTogglesCase(),
 		new PlayerRecoveryAndWakeCase(),
 		new RidingHudCase(),
+		new LifepodShowerOwnershipCase(),
 		new HostCrashRestartCase(),
 	];
 }

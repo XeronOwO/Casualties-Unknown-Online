@@ -20,21 +20,34 @@ Use an isolated pair and the same build for compatible rows. These are expected 
 
 ## Verification
 
-**1b, code-path correction (2026-12-20):** The native `LifepodShower.Update`
-cleans and disinfects `PlayerCamera.main.body` for three seconds after
-activation; replaying `LifepodController.ActivateShower` on every peer would
-therefore treat each observer's local body. The shared replay action now
-disables the replayed shower component before calling the native activation:
-the activation latch, sound and particles are preserved, while its local-body
-`Update` does not run. This root-cause change is in `e475b97b5`. It is supported
-by the native-call trace and code path, but the two-client before/after body
-comparison and visual check remain unverified.
+**1b, code-path correction and two-client acceptance (2026-12-22):** The
+native `LifepodShower.Update` cleans and disinfects
+`PlayerCamera.main.body` for three seconds after activation; replaying
+`LifepodController.ActivateShower` on every peer would therefore treat each
+observer's local body. The shared replay action disables the replayed shower
+component before native activation, preserving the activation latch, sound and
+particles while preventing the observer's treatment loop. The root fix is in
+`e475b97b5`; the replay ordering and duplicate suppression have focused
+regression tests.
 
-The replay policy now has focused tests for disable-before-activate ordering
-and duplicate suppression (8/8 focused tests). The full solution build passed
+The `shower-body-ownership` two-client acceptance case passed in both
+directions on build `0.1.0+0eda3789e8841524f4b0602831fbaf33730c5678`. In each
+fresh run, both local bodies were seeded to dirtyness 80 with no active
+disinfection, then only one peer called the native shower button. When the
+member triggered it, the member's body fell to dirtyness 75.74 and all 15 limbs
+received 120 seconds of disinfection; the host's observer body stayed at
+80.0004, with zero treated limbs, and its replayed shower was disabled. After a
+fresh run, the host-triggered result was symmetric: host dirtyness 76.84 and
+15/15 limbs disinfected; member observer stayed at 80.0003 with zero treated
+limbs and its replayed shower disabled. The case passed in both directions
+with zero warning or error logs in its window. This closes report 1b's
+state-ownership check but does not verify shower sound/particle quality or the
+other body rows.
+
+The focused replay policy tests pass (8/8). The full solution build passed
 with zero warnings or errors; the complete test suites passed (898 normative,
-7,967 runtime), and whole-solution format verification passed. None of these
-code checks replace the pending two-client shower observation.
+7,967 runtime), and whole-solution format verification passed. The live paired
+acceptance above is the separate evidence for the native body behavior.
 
 **1a partial** On 2026-12-20, a sandbox host/guest pair ran build
 `0.1.0+5cb30649005a7fcc44ec8c8cd80fe04c4e35cf51-dirty`; both clients logged

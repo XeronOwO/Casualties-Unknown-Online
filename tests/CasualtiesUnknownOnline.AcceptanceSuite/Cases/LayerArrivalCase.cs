@@ -60,8 +60,12 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 		{
 			var deadline = Stopwatch.StartNew();
 			JsonElement? localMarker = null;
+			JsonElement? localInventory = null;
 			JsonElement? hostTable = null;
 			var expectedOwner = context.MemberId;
+			string[] localIds = [];
+			string[] hostIds = [];
+			var markerOwner = string.Empty;
 			while (deadline.Elapsed < TimeSpan.FromSeconds(15))
 			{
 				localMarker = await context.MemberRecipeAsync("body-marker", token,
@@ -70,32 +74,62 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 				{
 					var actualId = localMarker.Value.GetProperty("instanceId").GetString() ?? string.Empty;
 					Require(actualId == markerId, step + " changed the guest's marked item ID from " + markerId + " to " + actualId);
+					localInventory = await context.MemberRecipeAsync("container-read", token, ("mode", "local"));
 					hostTable = await context.RecipeAsync("container-read", token, ("mode", "host"), ("guest", expectedOwner));
-					var owner = string.Empty;
-					if (Flag(hostTable, "ok") && hostTable is { } reading && reading.TryGetProperty("carried", out var carried))
+					markerOwner = string.Empty;
+					if (Flag(hostTable, "ok") && Flag(localInventory, "ok")
+						&& hostTable is { } reading && reading.TryGetProperty("carried", out var carried)
+						&& reading.TryGetProperty("table", out var guestTable)
+						&& localInventory is { } inventory && inventory.TryGetProperty("items", out var localItems))
 					{
 						foreach (var item in carried.EnumerateArray())
 						{
 							if (item.GetProperty("id").GetString() == markerId)
 							{
-								owner = item.GetProperty("owner").GetString() ?? string.Empty;
+								markerOwner = item.GetProperty("owner").GetString() ?? string.Empty;
 								break;
 							}
 						}
-					}
-					if (owner == expectedOwner)
-					{
-						context.Read("guest " + step + " marker", localMarker);
-						context.Read("host " + step + " custody", hostTable);
-						return;
+
+						localIds = [.. localItems.EnumerateArray().Select(item => item.GetProperty("id").GetString() ?? string.Empty)];
+						var roots = new List<string>();
+						var nested = new List<string>();
+						foreach (var item in guestTable.EnumerateArray())
+						{
+							roots.Add(item.GetProperty("id").GetString() ?? string.Empty);
+							foreach (var child in item.GetProperty("contents").EnumerateArray())
+							{
+								nested.Add(child.GetString() ?? string.Empty);
+							}
+						}
+
+						hostIds = [.. roots, .. nested];
+						var rootOwnersMatch = roots.All(root => carried.EnumerateArray().Any(item =>
+							item.GetProperty("id").GetString() == root && item.GetProperty("owner").GetString() == expectedOwner));
+						var nestedRows = reading.GetProperty("contained");
+						var nestedLocationsMatch = nested.All(child => nestedRows.EnumerateArray().Any(item => item.GetProperty("id").GetString() == child));
+						var fullInventoryMatches = localIds.Length > 0 && localIds.All(id => id.Length > 0 && id != "0")
+							&& localIds.Length == new HashSet<string>(localIds, StringComparer.Ordinal).Count
+							&& hostIds.Length == new HashSet<string>(hostIds, StringComparer.Ordinal).Count
+							&& new HashSet<string>(localIds, StringComparer.Ordinal).SetEquals(hostIds)
+							&& rootOwnersMatch && nestedLocationsMatch;
+						if (markerOwner == expectedOwner && fullInventoryMatches)
+						{
+							context.Read("guest " + step + " full inventory", localInventory);
+							context.Read("host " + step + " custody", hostTable);
+							return;
+						}
 					}
 				}
 
 				await Task.Delay(TimeSpan.FromMilliseconds(200), token);
 			}
 
-			throw new AssertionException(step + " did not restore guest marker " + markerId + " to owner " + expectedOwner
-				+ ". Local marker " + localMarker + "; host table " + hostTable);
+			throw new AssertionException(step + " did not converge the guest inventory under owner " + expectedOwner
+				+ ". Marker owner was " + markerOwner
+				+ ". Expected marker " + markerId + "; local ids [" + string.Join(",", localIds)
+				+ "]; host table ids [" + string.Join(",", hostIds) + "]; local read ok=" + Flag(localInventory, "ok")
+				+ "; host read ok=" + Flag(hostTable, "ok"));
 		}
 
 		async Task VerifyLayerTenEntryAsync()

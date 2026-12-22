@@ -44,29 +44,25 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 			await Task.WhenAll(context.Session.CloseWindowAsync(context.Session.HostUrl, token),
 				context.Session.CloseWindowAsync(context.Session.MemberUrl, token));
 			await Task.WhenAll(DriveAsync(false, "guest", token), DriveAsync(true, "guest", token));
-			var command = await context.RecipeAsync("console-run", token, ("line", "/skiplayer 9"));
-			context.Read("host requested layer 10", command);
-			Require(Flag(command, "ok") && Flag(command, "accepted")
-				&& command is { } answer && answer.GetProperty("key").GetString() == "travel.layer",
-				"the host's native CUO console did not accept the layer 10 request: " + command);
 
-			using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
-			var watch = Stopwatch.StartNew();
 			JsonElement?[] pair;
-			do
+			for (var depth = 3; depth <= 9; depth++)
 			{
-				pair = await Task.WhenAll(context.RecipeAsync("layer-state", token), context.MemberRecipeAsync("layer-state", token));
-				if (pair.All(StateReady))
-				{
-					break;
-				}
+				var command = await context.RecipeAsync("native-console-route", token, ("line", "skiplayer"));
+				context.Read("host native skiplayer toward layer " + (depth + 1), command);
+				Require(Flag(command, "ok") && command is { } answer
+					&& answer.GetProperty("lastHistory").GetString() == "skiplayer",
+					"the host's original console did not execute skiplayer: " + command);
+				pair = await WaitForDepthAsync(depth);
+				context.Read("host layer " + (depth + 1), pair[0]);
+				context.Read("guest layer " + (depth + 1), pair[1]);
 			}
-			while (watch.Elapsed < TimeSpan.FromSeconds(60) && await tick.WaitForNextTickAsync(token));
 
+			pair = await Task.WhenAll(context.RecipeAsync("layer-state", token), context.MemberRecipeAsync("layer-state", token));
 			context.Read("host layer 10 state", pair[0]);
 			context.Read("guest layer 10 state", pair[1]);
 			Require(pair.All(StateReady),
-				"both clients did not settle in the requested tenth layer: host " + pair[0] + " guest " + pair[1]);
+				"both clients did not settle in the tenth layer after native skiplayer: host " + pair[0] + " guest " + pair[1]);
 
 			var bodies = await Task.WhenAll(context.RecipeAsync("body-read", token), context.MemberRecipeAsync("body-read", token));
 			context.Read("host layer 10 body", bodies[0]);
@@ -91,6 +87,27 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 				&& fingerprints[0] is { } hostTerrain && fingerprints[1] is { } guestTerrain
 				&& hostTerrain.GetProperty("fingerprint").GetString() == guestTerrain.GetProperty("fingerprint").GetString(),
 				"the layer 10 terrain differs across clients: host " + fingerprints[0] + " guest " + fingerprints[1]);
+
+			async Task<JsonElement?[]> WaitForDepthAsync(int depth)
+			{
+				using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(250));
+				var watch = Stopwatch.StartNew();
+				JsonElement?[] states;
+				do
+				{
+					states = await Task.WhenAll(context.RecipeAsync("layer-state", token), context.MemberRecipeAsync("layer-state", token));
+					if (states.All(state => state is { } reading && Flag(reading, "ok")
+						&& Number(reading, "biomeDepth") == depth && !Flag(reading, "generating")
+						&& !Flag(reading, "regenerating") && Flag(reading, "worldExists")))
+					{
+						return states;
+					}
+				}
+				while (watch.Elapsed < TimeSpan.FromSeconds(45) && await tick.WaitForNextTickAsync(token));
+
+				throw new AssertionException("the host and guest did not finish native skiplayer to layer " + (depth + 1)
+					+ ": host " + states[0] + " guest " + states[1]);
+			}
 
 			static JsonElement Body(JsonElement? state)
 			{

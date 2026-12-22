@@ -7,7 +7,7 @@
 	if (!native) { return "{\"ok\":false,\"error\":\"no-console\"}"; }
 	var line = {{s:line}};
 	if (line == "toggle") { native.ToggleActiveState(); }
-	else if (line == "help" || line == "help tp" || line == "clip" || line == "noclip" || line == "heal") { native.input.text = line; native.ExecuteCommand(line); }
+	else if (line == "help" || line == "help tp" || line == "clip" || line == "noclip" || line == "heal" || line == "skiplayer") { native.input.text = line; native.ExecuteCommand(line); }
 	else { return "{\"ok\":false,\"error\":\"bad-line\"}"; }
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
 	var editor = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.Commands.ConsoleInputSession)) as CasualtiesUnknownOnline.Runtime.Session.Commands.ConsoleInputSession;

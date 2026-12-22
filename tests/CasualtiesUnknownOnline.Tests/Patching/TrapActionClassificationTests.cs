@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using CasualtiesUnknownOnline.Runtime.Session.World;
@@ -41,6 +42,36 @@ public sealed class TrapActionClassificationTests
 	[Fact]
 	public void ShowerAction_OnACopyWithNoShower_AnswersNotApplicable() =>
 		Assert.Equal(TrapActionOutcome.NotApplicable, InvokeAction("ApplyShower", "LifepodController"));
+
+	[Fact]
+	public void ShowerReplay_DisablesObserverTreatmentBeforePlayingTheNativeActivation()
+	{
+		var calls = new List<string>();
+		var target = FindAction("ReplayShowerActivation");
+		var result = (TrapActionOutcome)target.Invoke(null,
+		[
+			false,
+			(Action)(() => calls.Add("disable")),
+			(Action)(() => calls.Add("activate")),
+		])!;
+
+		Assert.Equal(TrapActionOutcome.Applied, result);
+		Assert.Equal(["disable", "activate"], calls);
+	}
+
+	[Fact]
+	public void ShowerReplay_WhenAlreadyActivated_DoesNotDisableOrReplay()
+	{
+		var target = FindAction("ReplayShowerActivation");
+		var result = (TrapActionOutcome)target.Invoke(null,
+		[
+			true,
+			(Action)(() => throw new InvalidOperationException("duplicate replay disabled treatment")),
+			(Action)(() => throw new InvalidOperationException("duplicate replay activated shower")),
+		])!;
+
+		Assert.Equal(TrapActionOutcome.AlreadyInState, result);
+	}
 
 	/// <summary>The heat row carries the heat state the trigger side's toggle reached
 	/// (<c>TrapLifepodButtonPatch</c> sends <c>controller.heatState</c>), so the state

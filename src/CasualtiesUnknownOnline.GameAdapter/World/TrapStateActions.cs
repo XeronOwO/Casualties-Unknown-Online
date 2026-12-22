@@ -120,18 +120,26 @@ internal static class TrapStateActions
 	/// handover): one row's divergence must not cost the rows behind it.</summary>
 	internal static TrapActionOutcome ApplyShower(LifepodController controller)
 	{
-		if (controller.shower == null) // Unity object — ==
+		var shower = controller.shower;
+		if (shower == null) // Unity object — ==
 		{
 			return TrapActionOutcome.NotApplicable; // no shower on this copy: the activation exists nowhere
 		}
 
-		if (controller.shower.activated)
+		return ReplayShowerActivation(shower.activated,
+			() => shower.enabled = false,
+			controller.ActivateShower);
+	}
+
+	internal static TrapActionOutcome ReplayShowerActivation(bool alreadyActivated, Action disableNativeUpdate, Action activate)
+	{
+		if (alreadyActivated)
 		{
 			return TrapActionOutcome.AlreadyInState; // already consumed — a duplicate event
 		}
 
-		controller.shower.enabled = false;
-		controller.ActivateShower();
+		disableNativeUpdate();
+		activate();
 		return TrapActionOutcome.Applied;
 	}
 

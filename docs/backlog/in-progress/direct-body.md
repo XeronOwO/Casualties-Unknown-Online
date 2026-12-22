@@ -30,6 +30,12 @@ the activation latch, sound and particles are preserved, while its local-body
 by the native-call trace and code path, but the two-client before/after body
 comparison and visual check remain unverified.
 
+The replay policy now has focused tests for disable-before-activate ordering
+and duplicate suppression (8/8 focused tests). The full solution build passed
+with zero warnings or errors; the complete test suites passed (898 normative,
+7,967 runtime), and whole-solution format verification passed. None of these
+code checks replace the pending two-client shower observation.
+
 **1a partial** On 2026-12-20, a sandbox host/guest pair ran build
 `0.1.0+5cb30649005a7fcc44ec8c8cd80fe04c4e35cf51-dirty`; both clients logged
 all 360 Game Adapter patch targets verified. Using the game-input acceptance

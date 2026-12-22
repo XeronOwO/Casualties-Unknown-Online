@@ -31,6 +31,14 @@ aliases, old-save migration or old-protocol support.
 4. Verify registry resolution and affected content behavior, run the relevant
    test suites and repository checks, and record the inventory and results.
 
+## Design
+
+Read [console mechanics](../../design/mechanics/console.md)
+(`docs/design/mechanics/console.md`) and the [command overlay resource-ID
+rules](../../design/surfaces/command-overlay.md)
+(`docs/design/surfaces/command-overlay.md`) for the current namespaced
+resource-location contract and its display and completion behavior.
+
 ## Verification
 
 Not started.

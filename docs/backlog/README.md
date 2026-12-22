@@ -92,7 +92,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Laser drone shots disagree on shared damage](done/1.0-laser-drone-damage-diverges.md) — **High** — shared beam damage follows the host.
 - [The same player must keep one identity across transports](done/1.0-transport-handover-identity.md) — **High** — a transport switch keeps one character.
 - [A broken fan blade can generate scrap twice](done/1.0-fan-blade-break-is-local.md) — **High** — one blade creates one shared scrap.
-
 - [A fan's world damage depends on which client sees it](done/1.0-fan-world-damage-is-decided-twice.md) — **High** — the host owns world hits.
 
 - [A guest's fan blade can destroy a shared world item](done/1.0-fan-repeats-world-item-damage.md) — **High** — the host owns ground-loot hits.

@@ -94,11 +94,27 @@ internal sealed class LabEscapeChecks(CaseContext context, CancellationToken can
 			&& !Flag(Property(owner, "jump"), "forceWalk"),
 			$"the {ownerName} was not ready for a real native jump: {Raw(owner)}");
 
-		JsonElement? ownerAfter = null;
-		JsonElement? viewerAfter = null;
-		var jumped = false;
-		for (var attempt = 0; attempt < 3 && !jumped; attempt++)
+		var ownerAfter = owner;
+		var viewerAfter = viewer;
+		JsonElement? jumpTakeoff = null;
+		for (var attempt = 0; attempt < 3 && jumpTakeoff is null; attempt++)
 		{
+			if (attempt > 0)
+			{
+				var recoveryWatch = Stopwatch.StartNew();
+				while (recoveryWatch.Elapsed < TimeSpan.FromSeconds(3))
+				{
+					ownerAfter = await ReadOwnerAsync(ownerIsMember).ConfigureAwait(false);
+					var jump = Property(ownerAfter, "jump");
+					if (Flag(jump, "grounded") && Number(jump, "jumpCooldown") <= 0)
+					{
+						break;
+					}
+
+					await Task.Delay(TimeSpan.FromMilliseconds(80), cancellationToken).ConfigureAwait(false);
+				}
+			}
+
 			var inputBefore = await StageBindAsync(ownerIsMember, "jump", "read").ConfigureAwait(false);
 			context.Read($"{ownerName} jump input count before press {attempt + 1}", inputBefore);
 			Require(Flag(inputBefore, "ok"), $"the {ownerName}'s native input census could not be read: {Raw(inputBefore)}");
@@ -124,12 +140,26 @@ internal sealed class LabEscapeChecks(CaseContext context, CancellationToken can
 
 				downConsumed = Number(inputAfter, "keyDownAnswers") > Number(inputBefore, "keyDownAnswers");
 				context.Read($"{ownerName} game consumed jump down {attempt + 1}", inputAfter);
-				// Sample both bodies immediately, then release. A rejected input edge gets a
-				// fresh attempt without waiting for movement that cannot follow.
-				(ownerAfter, viewerAfter) = await ReadJumpPairAsync(ownerIsMember).ConfigureAwait(false);
-				if (!downConsumed)
+				if (downConsumed)
 				{
-					context.Note($"{ownerName} jump attempt {attempt + 1} was not consumed by the game before release.");
+					var takeoffWatch = Stopwatch.StartNew();
+					while (takeoffWatch.Elapsed < TimeSpan.FromSeconds(1.2))
+					{
+						ownerAfter = await ReadOwnerAsync(ownerIsMember).ConfigureAwait(false);
+						if (JumpStarted(ownerAfter, localY))
+						{
+							jumpTakeoff = ownerAfter;
+							break;
+						}
+
+						await Task.Delay(TimeSpan.FromMilliseconds(80), cancellationToken).ConfigureAwait(false);
+					}
+				}
+
+				context.Read($"{ownerName} jump takeoff sample {attempt + 1}", ownerAfter);
+				if (jumpTakeoff is null)
+				{
+					context.Note($"{ownerName} jump attempt {attempt + 1} had {(downConsumed ? "a consumed input edge without observed takeoff" : "no game-consumed input edge")}; release and retry after ground state.");
 				}
 			}
 			finally
@@ -138,40 +168,42 @@ internal sealed class LabEscapeChecks(CaseContext context, CancellationToken can
 				await StageBindAsync(ownerIsMember, "jump", "up", cleanup.Token).ConfigureAwait(false);
 			}
 
-			jumped = JumpObserved(ownerAfter, viewerAfter, character, localY, cloneY);
-			var watch = Stopwatch.StartNew();
-			while (downConsumed && !jumped && watch.Elapsed < TimeSpan.FromSeconds(3))
-			{
-				var pair = await ReadJumpPairAsync(ownerIsMember).ConfigureAwait(false);
-				(ownerAfter, viewerAfter) = pair;
-				jumped = JumpObserved(ownerAfter, viewerAfter, character, localY, cloneY);
-				if (!jumped)
-				{
-					await Task.Delay(TimeSpan.FromMilliseconds(80), cancellationToken).ConfigureAwait(false);
-				}
-			}
 		}
 
-		context.Read($"{ownerName} native jump and peer clone", ownerAfter);
+		if (jumpTakeoff is not null)
+		{
+			var viewerWatch = Stopwatch.StartNew();
+			do
+			{
+				viewerAfter = await ReadViewerAsync(ownerIsMember).ConfigureAwait(false);
+				if (RemoteJumpObserved(viewerAfter, character, cloneY))
+				{
+					break;
+				}
+
+				await Task.Delay(TimeSpan.FromMilliseconds(80), cancellationToken).ConfigureAwait(false);
+			}
+			while (viewerWatch.Elapsed < TimeSpan.FromSeconds(3));
+		}
+
+		context.Read($"{ownerName} native jump takeoff", jumpTakeoff ?? ownerAfter);
 		context.Read($"{ownerName} jump as seen by peer", viewerAfter);
-		Require(jumped,
+		Require(jumpTakeoff is not null && RemoteJumpObserved(viewerAfter, character, cloneY),
 			$"the {ownerName}'s native jump did not move the owner and peer clone: owner={Raw(ownerAfter)}; viewer={Raw(viewerAfter)}");
 	}
 
-	private static bool JumpObserved(JsonElement? owner, JsonElement? viewer, int character, double localY, double cloneY)
+	private static bool JumpStarted(JsonElement? owner, double localY)
 	{
 		var localJump = Property(owner, "jump");
-		var clone = RemoteBody(viewer, character);
 		return Number(localJump, "positionY") > localY + 0.35
 			&& Number(localJump, "velocityY") > 0.4
-			&& !Flag(localJump, "grounded")
-			&& Number(clone, "y") > cloneY + 0.25;
+			&& !Flag(localJump, "grounded");
 	}
 
-	private async Task<(JsonElement? Owner, JsonElement? Viewer)> ReadJumpPairAsync(bool ownerIsMember)
+	private static bool RemoteJumpObserved(JsonElement? viewer, int character, double cloneY)
 	{
-		var pair = await Task.WhenAll(ReadOwnerAsync(ownerIsMember), ReadViewerAsync(ownerIsMember)).ConfigureAwait(false);
-		return (pair[0], pair[1]);
+		var clone = RemoteBody(viewer, character);
+		return Number(clone, "y") > cloneY + 0.25;
 	}
 
 	private async Task<JsonElement?> ReadOwnerAsync(bool member) => member

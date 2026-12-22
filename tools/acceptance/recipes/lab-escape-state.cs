@@ -113,9 +113,11 @@
 		music, focusedLevel = body.focusedLevel, horrifiedLevel = body.horrifiedLevel,
 		adrenaline = body.adrenaline,
 		jump = new {
+			wantsJumpInput = camera.wantsJumpInput, currentClimbable = body.currentClimbable != null,
 			grounded = body.grounded, standing = body.standing, movingAllowed,
 			forceWalk = body.forceWalk, forceNoMovement = body.forceNoMovement,
-			jumpCooldown, jumpSpeed = body.actualJumpSpeed, velocityY = body.rb.velocity.y,
+			jumpCooldown, timeSinceGrounded = body.GetType().GetField("timeSinceGrounded", fields)?.GetValue(body),
+			jumpSpeed = body.actualJumpSpeed, velocityY = body.rb.velocity.y,
 			positionX = body.transform.position.x, positionY = body.transform.position.y
 		}
 	});

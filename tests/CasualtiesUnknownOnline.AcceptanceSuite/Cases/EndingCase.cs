@@ -231,8 +231,8 @@ internal sealed class EndingCase : AcceptanceCase
 			context.Read((member ? "guest" : "host") + " settled lab layer", layer);
 			if (Number(layer, "biomeDepth") != 11 || !LayerSettled(layer))
 			{
-				var hostState = Recipe(context, false, "surface-ending", cancellationToken);
-				var guestState = Recipe(context, true, "surface-ending", cancellationToken);
+				var hostState = Recipe(context, false, "surface-ending", cancellationToken, ("mode", "read"));
+				var guestState = Recipe(context, true, "surface-ending", cancellationToken, ("mode", "read"));
 				var storyStates = await Task.WhenAll(hostState, guestState).ConfigureAwait(false);
 				context.Read("host surface story state at descent timeout", storyStates[0]);
 				context.Read("guest surface story state at descent timeout", storyStates[1]);

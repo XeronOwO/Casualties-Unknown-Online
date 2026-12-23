@@ -199,9 +199,9 @@ The exactly-once denominator for an entry-snapshot row is the per-member `Sendin
 
 `crush-find` answering zero is a world-state answer, not a probe failure: only `thinice` and `powdersnow` carry `BlockInfo.health` 1 and they sit behind depths the shipped layer count never reaches, so a crush run declares the substitution — the game's own `SetBlock` write of `thinice` under the feet, the path CUO relays — and pairs its census probe with a `nonAir` plus health-row validation half so a blind probe is told apart from an empty world.
 
-## 2026-10-03 — A moved ticket's references need a manual sweep; the reference gate exempts the records
+## 2026-10-03 — Check references outside the ticket gate after a move
 
-A ticket move sweeps the moved slug across `docs/` BY HAND: `BacklogReferenceGateTests` deliberately skips the point-in-time record folders (`backlog/done/`, `backlog/resolved/`, `evidence/selfchecks/`), which is exactly where nothing will remind anyone. Update the pointer-shaped references (`Related:`, `Source:`, "closed by", `Superseded by`) and leave the point-in-time positions (an "Owner cycle" line, a dated "moved" note) as written — one regex over `docs/**/*.md` with a target-existence check. The sweep includes the area's gitignored local pages beside `AGENTS.md` (`AGENTS.local.md`, `AGENTS.local-archive.md`), which `git grep` cannot see, so it is driven by the gate's own scan; and it re-records the blob hashes of any registered page PAIR it edited in `docs/standard/alignment.txt`, because re-pointing a path inside a pair invalidates the record by construction.
+Search for the old slug in all of `docs/`, including ignored local notes and the record folders that `BacklogReferenceGateTests` skips. Repair links that should follow the ticket, keep dated accounts of past moves intact and refresh `docs/standard/alignment.txt` for any bilingual pair you edit.
 
 ## 2026-10-03 — Two claimers for one item without a timing race: the inbound blackout
 
@@ -243,13 +243,13 @@ A verdict about a stamped or reported table is read from the gate's own comparis
 
 `[CarriedSync]` (the event applied) and `[CharSync] divergence` (the monitor's verdict) share neither a logger nor a prefix, so a filter on one turns "the event arrived" into "no event at all", and the contrast that locates a warning is a control gesture of the same kind. A remote gesture is judged on the OPERATOR's own client, so stage line of sight before driving one (`body-place` takes WORLD coordinates), and read `item-world-read` in BLOCK cells (`body-read`/`body-place` speak world coordinates: world (0, 445) is cell (510, 941)).
 
-## 2026-10-05 — Batch `20261005-c`: the release gesture's three inputs, and what a passing row can still tell you
+## 2026-10-05 — Stage the three inputs to a native drag release
 
-`PlayerCamera.HandleReleaseDragging` is driven in process through `tools/acceptance/recipes/remote-gesture.cs` with its three inputs staged (`camera.dragItem`, `camera.clickPos`, the `uiCasts` list, which is a target pointer rather than a raycast result); `clickPos` decides drop vs place (`Distance(mousePosition, clickPos) > 10` is the world path, `< 10` the container path); when the run may not move the pointer, move the ring instead (`radialMenu.position` at `200 * uiScale`), and record that staging as scene setup. Not every rendered proxy is drivable (`RemoteDragProxyQuery.InstanceId` reads the `RemoteInventoryItemId` marker, else the release patch fails closed), the three sandbox windows are indistinguishable by title so a window capture of the Online UI's Home page settles the PID↔endpoint mapping, and a run reads its own diagnostics before closing a batch — a passing row can still carry the batch's most valuable finding.
+In `tools/acceptance/recipes/remote-gesture.cs`, set `camera.dragItem`, `camera.clickPos` and the target list `uiCasts`. The distance from the press selects the world path above 10 pixels and the container path below 10. A remote proxy needs a `RemoteInventoryItemId` marker. If you stage the ring at `200 * uiScale` around a fixed pointer, record the setup.
 
-## 2026-10-05 — Batch `20261005-b`: one command for a two-blackout window, and seek a log mark by BYTES
+## 2026-10-05 — Bound the blackout and read byte offsets from the same file
 
-A staged window that parks both directions is written as ONE command (the 5–7 s gap between separate agent commands is what blows the 15 s `GuestHostSilenceWatchdog`): arm host, arm guest, skip layer, +2 s, destroy the carried item, disarm guest, disarm host — 12 s end to end. The host's in-session repair cycle sends a kernel checkpoint every 60 s, an empty host world-item table is the layer edge (which also unloads the member's body), layer-changing staging is scheduled LAST, `item-pickup mode=id` still obeys the game's proximity guard, a committed-batch receipt needs ~6 s of parked inbound, and a byte-mark log reader seeks BYTES over `latest.log` when the evidence needs timestamps — slicing the split text by the mark silently matches nothing.
+Run a paired blackout within one command to stay below the 15 s `GuestHostSilenceWatchdog` limit. Arm host then guest, perform the transition and release guest then host. A committed batch receipt needs about 6 s of parked inbound. In `InProcessDriver.cs`, pair `log-offset` with `log-since` on `LogOutput.log`. For timestamped `logs/latest.log` take a separate byte mark on that file. Applying the other offset lost early warnings in a layer-10 replay.
 
 ## 2026-10-06 — Batch `20261006-g`: a gesture whose meaning is read at RELEASE time must be staged and released in one call
 
@@ -271,9 +271,9 @@ A release that aborts inside the game's own body is silent to the wire (`produce
 
 Read the refusal from the release probe's own pair (`childInCast`, `castContentsBefore` → `castContentsAfter`) plus the `[RemoteIntent]` line, and confirm the item stayed put with the owner's tree probe (compare it by hash, not by eye): a refused release and a landed one can share `childParentAfter`. The refusal line's own target wording is the discriminator (`display proxy item <id>`, `a slot of the displayed inventory`, `display proxy container <id>`), a refused release has already cleared the drag, and `remote-gesture mode=open owner=auto` is usable only with ONE guest — pass the focused player's SteamID in a three-client session.
 
-## 2026-10-06 — The held key lands on the NEXT input, so the read step is the verdict
+## 2026-10-06 — Read the effect of a key on a later frame
 
-An input cannot read the state its own message produces (the client's frame handles it only after the evaluator returns), so a hold is judged by the `read` step that FOLLOWS it and the recipe reports `heldAtStart`/`heldAtEnd` as readings plus `posted` as what it queued — never as a verdict, and never "fixed" with a longer sleep inside the eval. The ban's exception is two names wide (`PostMessage` and `GetAsyncKeyState`, excused in `tools/acceptance/driver/eval-declarations/` only), the scan code is asked for the key the bind RESOLVED to rather than the generic one, a key-gated branch is driven together with its control gesture, the game's own ring opens with one `toggleinventory` press edge (release it with a following `up`+`read`), the Online UI window is closed before driving the game's own keys, and a `[DllImport]` declaration is a whole input of its own that the driver probes before sending.
+Close the Online UI before using `tools/acceptance/recipes/virtual-key.cs`. Resolve the native binding, send `down=1`, observe its effect in a later evaluation and release with `down=0` even on failure. One press opens the inventory ring. Sleeping inside the evaluator blocks the very frame that must process the input.
 
 ## 2026-10-06 — Batch `20261006-a`: a zero-warning row is read together with the polarity that produced it
 
@@ -442,9 +442,9 @@ Before a row is recorded as "this world has none of X", read the population over
 ## 2026-10-17 — A recipe's type names and field names are read from the tree, never guessed
 
 A recipe compiles against the loaded assemblies with no line numbers, so every type, member and JSON field a NEW recipe names is opened in `src/**` first, and one number is read through the smallest recipe that returns it; batch `20261017-a` burned four sessions on a namespaced type, a mis-namespaced enum and a field spelled `id` not `instanceId` — `tools/acceptance/recipes/member-id.cs`.
-## 2026-10-17 — A recipe's `// args:` line is a requirement list, and a cell's state belongs to the host
+## 2026-10-17 — Supply every recipe argument and verify the host cell
 
-The `drive` command REFUSES a recipe call that omits any parameter its `// args:` line declares — `block-drop-forge`'s optional-looking `absolute`, `building`, `airwrite`, `item2` and `condition2` are all required — and it says so as exit 64 in the DRIVER log while the batch log shows only `ok=missing`; and a probe that needs a cell HOLDING a block cannot find one by probing offsets around the member (eight `block-read` calls all answered `block=0`, and the reading was reached only because the absolute cell the forged break landed on happened to hold block 14). A cell's state is the host's own fact, so ask the host; a setup step that failed is a reason to stop rather than to continue, because a batch that reached its setup by accident cannot say what it proved.
+The driver requires every name on the `// args:` line of a recipe. For a missing response inspect the driver log for exit 64. Before a block test, read the absolute target on the host through `block-read-at` and require a nonempty cell. Stop if setup failed, even when another nearby cell happens to satisfy the assertion.
 
 ## 2026-10-18 — A member's console verb answers later; read the console history
 

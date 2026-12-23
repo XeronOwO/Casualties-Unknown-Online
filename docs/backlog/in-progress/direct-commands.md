@@ -511,3 +511,28 @@ rows remain open. The ticket remains In progress.
   full-list preservation, seven-row viewport state, keyboard selection/Tab
   acceptance and execution. The foreground wheel and physical arrow-event
   paths remain explicitly unclaimed. Reports 10 and 11 remain open.
+
+2026-12-23, report 10 actor-attribution acceptance checkpoint:
+
+- Reused the report 4a IP-direct pair and task-owned save root on deployed
+  build `0.1.0+fe2ec8bb571716b8b127a842e68b727027cb5ade`. The actor-attribution
+  commit `57f1767e8` is an ancestor of that deployed build. Both clients began
+  with `allowVoluntaryWake=false`.
+- The host submitted `/gamerule allowVoluntaryWake true` through the CUO
+  overlay and its live IMGUI Return handler. The command returned
+  `rules.answer.now` with the localized line naming `Host`; both clients then
+  read the shared value as `true`. `report10-host-write-closed.png` shows the
+  rule, value and actor in the closed-console notice.
+- The first member write was refused because the member was not on the cheat
+  roster. The host granted `Report4a Member` with `/op`, the member wrote the
+  rule back to `false`, and both clients read `false`. The member's visible
+  console history shows both the initial refusal and the successful line
+  naming `Report4a Member` in `report10-guest-open-history.png`. The remote
+  answer arrived after the member's immediate `console-enter` reading, so the
+  follow-up `console-read` is the machine evidence for that asynchronous
+  answer. The host revoked the temporary grant with `/deop`; both consoles were
+  closed and reported `modalInputBlocked=false` afterward.
+- `CommandConsoleMemberGameRuleTests` passed 28/28. The live actor attribution
+  requirement is complete for host and authorized-member writes, with both
+  rule values restored to their initial state and the temporary roster grant
+  removed. Report 11 remains open.

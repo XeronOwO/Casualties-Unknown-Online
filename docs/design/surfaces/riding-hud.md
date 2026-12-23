@@ -35,8 +35,8 @@ The rider sees a single contextual stop button at the bottom centre. The carrier
 ## Records
 
 - [Surface composition rules](../cross-cutting/surface-composition.md)
-- [Player-page information boundary](../../backlog/in-progress/player-page-information-only.md)
-- [Rider stop action acceptance](../../backlog/in-progress/player-page-information-only.md)
+- [Player-page information boundary](../../backlog/done/player-page-information-only.md)
+- [Rider stop action acceptance](../../backlog/done/player-page-information-only.md)
 
 ## Gaps
 

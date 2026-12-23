@@ -42,7 +42,7 @@ The default is a compact top-centred panel. Its first content row shows the coun
 - [Sleep and forced sleep](../mechanics/sleep.md)
 - [Surface composition rules](../cross-cutting/surface-composition.md)
 - [Player recovery and waking](../../backlog/done/player-stamina-recovery-and-sleep-wake.md)
-- [Player-page information boundary](../../backlog/in-progress/player-page-information-only.md)
+- [Player-page information boundary](../../backlog/done/player-page-information-only.md)
 
 ## Gaps
 

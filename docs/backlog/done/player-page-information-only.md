@@ -1,6 +1,6 @@
 # The player page is for information, not gameplay actions
 
-- Status: In progress
+- Status: Done
 - Priority: Critical
 - Source: 2026-12-21 user correction.
 
@@ -125,3 +125,12 @@ surface order, pointer census, keyboard ownership and stale-control dropping.
 Focused Online UI pins pass 67/67, the source-shape gate passes 88/88, and the
 solution build passes with 0 warnings and 0 errors. No live gameplay behavior
 changed in this structural batch.
+
+**Completion decision (2026-12-23):** The information boundary is accepted.
+The Players page uses the read-only roster path and exposes only navigation and
+window-close controls in the paired capture recorded in this ticket. The rider
+stop HUD was accepted in the `riding-hud-stop` run, and the independent sleep
+surface was accepted in the current recovery/wake run. Existing carry, push and
+remote-medical acceptance records cover the owning world interaction paths, so
+the Players page no longer duplicates those actions. The remaining visual
+limits are the shared 1280×770 capture scope, alternate scales and long names.

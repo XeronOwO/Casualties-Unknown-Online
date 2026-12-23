@@ -33,7 +33,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [World markers and quick pickup](in-progress/direct-gestures.md) - **Medium** - Readable pings and mutually exclusive input.
 - [Encounter and sound fidelity](in-progress/direct-encounters.md) - **High** - Corpse destruction and positional cues.
 - [Motion and fluid cadence](in-progress/direct-cadence.md) - **Medium** - Measure send, arrival and presentation gaps.
-- [Player page is informational](in-progress/player-page-information-only.md) - **Critical** - Remove gameplay actions and keep player controls contextual.
 
 ### Todo
 - [Use the full namespace for content identifiers](todo/namespaced-content-identifiers.md) - **Medium** - Rename CUO content IDs to `casualties_unknown`.
@@ -68,6 +67,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 ### Done
 - [Mod author experience expansion](done/mod-author-experience-expansion-goal.md) — **High** — UI, persistence contracts and author guides.
 - [Player recovery and waking](done/player-stamina-recovery-and-sleep-wake.md) - **Medium** - Synchronized recovery rate and voluntary wake controls.
+- [Player page is informational](done/player-page-information-only.md) - **Critical** - Remove gameplay actions and keep player controls contextual.
 - [Online UI ergonomics](done/online-ui-ergonomics.md) — **High** — native dropdowns, scrollbars, fixed frame and right-aligned controls.
 - [Bilingual Mod author documentation](done/bilingual-mod-author-documentation.md) — **High** — complete author guidance in Chinese and English.
 - [Mod API foundation](done/mod-api-foundation.md) — **High** — host-owned world and stable item persistence with documented capability boundaries.

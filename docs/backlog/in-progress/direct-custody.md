@@ -54,3 +54,20 @@ The pair now has a clean settled custody projection after the tested layer hand-
 ## Exit
 
 An item that leaves a live character inventory has one explicit, authoritative outcome (world, terminal, or a different owner). Repeated registration reports cannot resurrect or prematurely retire it, and re-entry leaves no stale carried rows or missing objects.
+
+## 2026-12-23 current-build Continue re-entry
+
+Build `0.1.0+33e6490edf837a7850c254ac865cd328780b93ee` on game build
+`27388784`; isolated owned IP-direct pair, suite root
+`.acceptance/playtest-followthrough-20261223-custody-33e6490`.
+
+- `save-continue-reentry` passed in 43.0 seconds with zero case errors on
+  either client. The native Continue path was exercised twice.
+- The guest's complete four-item bag matched on both clients after each
+  restore. The marked guest lantern `12019637311` remained in the bag and the
+  host kernel continued to assign it to the guest after both rejoins.
+- The saved enemy survivor and native world facts replayed on both clients.
+
+This closes the current-build Continue boundary for the same selected
+character. Different-character re-entry and nested carried contents remain
+open, so the ticket stays In progress.

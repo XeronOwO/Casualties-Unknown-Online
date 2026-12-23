@@ -28,3 +28,23 @@ and does not change the completed custody readings.
 
 Raw report and client logs remain in the ignored local directory
 `.acceptance/direct-custody-complete-set-final-20261222-2248/`.
+
+## 2026-12-23 current-build Continue re-entry
+
+- Run — 2026-12-23 09:30:47–09:32:30 UTC, fresh isolated owned IP-direct pair.
+- Game build — `27388784`.
+- Deployed plugin — `0.1.0+33e6490edf837a7850c254ac865cd328780b93ee`.
+- Case — `save-continue-reentry` **passed** in 43.0 seconds. The suite cut
+  the live run twice, used the native Continue path, and rejoined the guest
+  after each restore.
+
+The guest's four-item root set matched on both clients after each restore.
+The marked guest lantern instance `12019637311` remained in the guest bag,
+and the host kernel assigned that same instance to the guest after both
+rejoins. The saved enemy survivor and native world facts also replayed on both
+clients. This current-build run closes the tested Continue boundary for the
+same selected character. It does not cover a leave/re-entry that selects a
+different character or nested carried contents.
+
+Raw report and frames remain in the ignored local directory
+`.acceptance/playtest-followthrough-20261223-custody-33e6490/`.

@@ -277,6 +277,12 @@ internal sealed class EndingCase : AcceptanceCase
 			context.Read(member ? "guest Merc receipt confirmation" : "host Merc receipt confirmation", confirmed);
 			Require(Flag(confirmed, "ok") && Flag(confirmed, "receiptConfirmSent"),
 				"the native Merc receipt button did not accept its confirmation: " + confirmed);
+			var receiptState = await WaitAsync(() => Recipe(context, member, "surface-ending", cancellationToken, ("mode", "read")),
+				state => Number(state, "depth") == 11 || Number(state, "storyReceipt") == 3,
+				TimeSpan.FromSeconds(10), cancellationToken).ConfigureAwait(false);
+			context.Read((member ? "guest" : "host") + " Merc receipt joined the story barrier", receiptState);
+			Require(Number(receiptState, "depth") == 11 || Number(receiptState, "storyReceipt") == 3,
+				"the native Merc receipt did not finish or enter the lab: " + receiptState);
 		}
 		finally
 		{

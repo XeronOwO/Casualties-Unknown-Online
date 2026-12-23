@@ -443,3 +443,33 @@ rows remain open. The ticket remains In progress.
 - Report 4a is complete. Reports 6, 7, 10 and 11 remain open. The acceptance pair
   remains active for report 6 so the compatible console checks can reuse this
   world.
+
+2026-12-23, report 6 Enter-submit checkpoint:
+
+- Reused the report 4a host/member pair and its task-owned save root on deployed
+  build `0.1.0+fe2ec8bb571716b8b127a842e68b727027cb5ade`. Staged `/whoami` and
+  `/nonsense` in the host's visible command overlay, then sent one synthetic
+  IMGUI `KeyDown/Return` through the live `CommandConsoleOverlay.HandleKey`
+  path. The success case added one answer and closed the overlay. The refusal
+  case added one `console.command.unknown` error line and also closed it.
+- On the next driver read, `consoleOpen=false` and the Game Adapter's
+  `modalInputBlocked=false`. The refusal remained the last item in the console
+  output buffer and appeared as a red closed-state notice in the captured game
+  frame. The visible pre-submit frame shows the command and its live hint. The
+  run files are `.acceptance/direct-commands-20261223-report4a-fe2ec8bb5/`
+  (`report6-enter-before.png`, `report6-enter-after.png`,
+  `report6-refusal-before.png`, `report6-refusal-after-close.png`, and the
+  corresponding `report6-*.json` readings).
+- `ConsoleInputSessionTests` now pins the refused-command close and retained
+  output line, including after reopening. `ConsoleImeStateTests` already pins
+  one Return claim per frame. The focused pair passed 56/56, the C# 7 acceptance
+  driver gate passed 1/1, formatting verification exited successfully with a
+  workspace-load warning, and `git diff --check` passed.
+- Evidence scope: the acceptance driver injects an IMGUI Return event into the
+  live overlay handler without activating the game window. This verifies the
+  handler's single submission, close, output and next-frame modal-release
+  behavior. It does not claim an OS-level physical-key route through the
+  foreground window. “History” here is the console output transcript and its
+  closed-state notice; command-recall policy was not changed.
+- Report 6 is complete at the overlay-handler and output-history layer. Reports
+  7, 10 and 11 remain open.

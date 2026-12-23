@@ -132,6 +132,27 @@ public class ConsoleInputSessionTests
 	}
 
 	[Fact]
+	public void SubmitOrClose_WithRefusedCommand_ClosesAndRetainsFeedbackWithoutRepeating()
+	{
+		var control = new StubControl(accept: false);
+		var session = CreateSession(control, new StubCompletion(_ => [], _ => null));
+		session.Open();
+		session.SetInput("/nonsense");
+
+		Assert.True(session.SubmitOrClose());
+		Assert.False(session.IsOpen);
+		Assert.Equal(["/nonsense"], control.Executed);
+		Assert.Equal("Unknown command 'nonsense'.", Assert.Single(control.Lines).Text);
+
+		Assert.False(session.SubmitOrClose());
+		Assert.Equal(["/nonsense"], control.Executed);
+		Assert.Single(control.Lines);
+		session.Open();
+		Assert.True(session.IsOpen);
+		Assert.Equal("Unknown command 'nonsense'.", Assert.Single(control.Lines).Text);
+	}
+
+	[Fact]
 	public void Escape_ClosesWithoutExecuting()
 	{
 		var control = new StubControl();
@@ -572,17 +593,24 @@ public class ConsoleInputSessionTests
 	private static ConsoleInputSession CreateSession(ICommandControl control, ICommandCompletionSource completion) =>
 		new(control, completion);
 
-	private sealed class StubControl : ICommandControl
+	private sealed class StubControl(bool accept = true) : ICommandControl
 	{
+		private readonly List<ConsoleLine> _lines = [];
+
 		internal List<string> Executed { get; } = [];
 
-		public IReadOnlyList<ConsoleLine> Lines => [];
+		public IReadOnlyList<ConsoleLine> Lines => _lines;
 		public IReadOnlyList<ConsoleLine> Activity => [];
 
 		public bool TryExecute(string input)
 		{
 			Executed.Add(input);
-			return true;
+			if (!accept)
+			{
+				_lines.Add(new ConsoleLine(ConsoleLineKind.Error, "Unknown command 'nonsense'.", 0));
+			}
+
+			return accept;
 		}
 
 		public void Clear()

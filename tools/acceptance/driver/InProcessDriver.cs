@@ -657,6 +657,74 @@
 		return finish(fields);
 	}
 
+	if (command == "console-enter") {
+		// Exercise the overlay's real Enter handler inside the owned client. This avoids activating a background game window
+		// while still covering the same IMGUI KeyDown route, single-frame ownership check, submission and close transition.
+		if (overlay == null) {
+			return fail(escape, "no-cuo-online-ui", "the CUO Online UI is not reachable in this process");
+		}
+		var enterOverlay = findField(overlay, "_commandOverlay");
+		var enterSession = findField(enterOverlay, "_session");
+		if (enterOverlay == null || enterSession == null) { return fail(escape, "no-console-ui", "the console overlay or its input session was not found"); }
+		var isOpen = findProperty(enterOverlay, "IsOpen");
+		if (!(isOpen is bool open && open)) { return fail(escape, "console-not-open", "open the console and stage its input before Enter"); }
+		System.Type commandControlType = null;
+		for (var i = 0; i < assemblies.Length && commandControlType == null; i++) { try { commandControlType = assemblies[i].GetType("CasualtiesUnknownOnline.Runtime.Session.Commands.ICommandControl", false); } catch { commandControlType = null; } }
+		var commandControl = services == null || commandControlType == null ? null : services.GetService(commandControlType);
+		if (commandControl == null) { return fail(escape, "no-console-service", "the command output service was not found"); }
+		var handleKey = findMethodWith(enterOverlay, "HandleKey", 1);
+		if (handleKey == null) { return fail(escape, "no-console-handler", "CommandConsoleOverlay.HandleKey was not found"); }
+		var inputBefore = findProperty(enterSession, "Input") as string ?? "";
+		var outputLines = findProperty(commandControl, "Lines");
+		var linesBefore = System.Convert.ToInt32(findProperty(outputLines, "Count"), System.Globalization.CultureInfo.InvariantCulture);
+		System.Type eventType = null;
+		System.Type eventKindType = null;
+		System.Type keyCodeType = null;
+		for (var i = 0; i < assemblies.Length && (eventType == null || eventKindType == null || keyCodeType == null); i++) {
+			try {
+				if (eventType == null) { eventType = assemblies[i].GetType("UnityEngine.Event", false); }
+				if (eventKindType == null) { eventKindType = assemblies[i].GetType("UnityEngine.EventType", false); }
+				if (keyCodeType == null) { keyCodeType = assemblies[i].GetType("UnityEngine.KeyCode", false); }
+			} catch { }
+		}
+		if (eventType == null || eventKindType == null || keyCodeType == null) { return fail(escape, "no-console-event", "Unity IMGUI keyboard event types were not found"); }
+		var enterEvent = System.Activator.CreateInstance(eventType);
+		eventType.GetProperty("type").SetValue(enterEvent, System.Enum.Parse(eventKindType, "KeyDown"), null);
+		eventType.GetProperty("keyCode").SetValue(enterEvent, System.Enum.Parse(keyCodeType, "Return"), null);
+		var handled = handleKey.Invoke(enterOverlay, new object[] { enterEvent }) is bool consumed && consumed;
+		var linesAfter = System.Convert.ToInt32(findProperty(outputLines, "Count"), System.Globalization.CultureInfo.InvariantCulture);
+		var lineList = outputLines as System.Collections.IList;
+		var lastLine = linesAfter == 0 || lineList == null ? null : lineList[linesAfter - 1];
+		putRaw(fields, escape, "ok", "true");
+		putText(fields, escape, "command", command);
+		putText(fields, escape, "input", inputBefore);
+		putRaw(fields, escape, "handled", handled ? "true" : "false");
+		putRaw(fields, escape, "openAfter", findProperty(enterOverlay, "IsOpen") is bool openAfter && openAfter ? "true" : "false");
+		putRaw(fields, escape, "linesBefore", linesBefore.ToString(System.Globalization.CultureInfo.InvariantCulture));
+		putRaw(fields, escape, "linesAfter", linesAfter.ToString(System.Globalization.CultureInfo.InvariantCulture));
+		putText(fields, escape, "lastLine", lastLine == null ? "" : (findProperty(lastLine, "Text") as string) ?? "");
+		putText(fields, escape, "lastKey", lastLine == null ? "" : (findProperty(lastLine, "Key") as string) ?? "");
+		return finish(fields);
+	}
+
+	if (command == "console-state") {
+		// Read the next-frame state after Enter so the check covers both the closed prompt and the adapter's released modal input guard.
+		if (overlay == null) {
+			return fail(escape, "no-cuo-online-ui", "the CUO Online UI is not reachable in this process");
+		}
+		var commandOverlay = findField(overlay, "_commandOverlay");
+		var isOpen = findProperty(commandOverlay, "IsOpen");
+		System.Type adapterType = null;
+		for (var i = 0; i < assemblies.Length && adapterType == null; i++) { try { adapterType = assemblies[i].GetType("CasualtiesUnknownOnline.GameAdapter.GameAdapter", false); } catch { adapterType = null; } }
+		var adapter = services == null || adapterType == null ? null : services.GetService(adapterType);
+		var bridge = findField(adapter, "_bridge");
+		if (commandOverlay == null || bridge == null) { return fail(escape, "no-console-state", "the command overlay or adapter bridge was not found"); }
+		putRaw(fields, escape, "ok", "true");
+		putRaw(fields, escape, "consoleOpen", isOpen is bool consoleOpen && consoleOpen ? "true" : "false");
+		putRaw(fields, escape, "modalInputBlocked", findProperty(bridge, "IsOnlineUiModalOpen") is bool modal && modal ? "true" : "false");
+		return finish(fields);
+	}
+
 	if (command == "console-accept") {
 		// The ACCEPT path a click on a suggestion button runs: ConsoleInputSession.AcceptSuggestion with the first entry of the list the
 		// overlay is drawing, reported with the field it left behind so a batch reads the canonical id that was inserted.

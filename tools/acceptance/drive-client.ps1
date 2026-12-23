@@ -48,7 +48,7 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Run')][string]$RunDir,
     [Parameter(Mandatory, ParameterSetName = 'Run')][ValidateSet('host','guest','alt')][string]$Role,
     [Parameter(Mandatory, ParameterSetName = 'Run')][ValidateSet('ping','pid','state','open-window','close-window','click','set-text','start-run',
-        'select-character','pick-character','leave-world','leave-world-intent','continue-run','console','console-ui','console-accept','console-arrow',
+        'select-character','pick-character','leave-world','leave-world-intent','continue-run','console','console-ui','console-enter','console-state','console-accept','console-arrow',
         'block-force','block-reconcile-now','minigame-frames','log-path','log-tail','log-offset','log-since','recipe','declare','quit','pointer')][string]$Action,
     [string]$Control, [string]$Recipe, [string[]]$Values, [string]$Declare,
     [int]$X = -1, [int]$Y = -1, [string]$Text, [string]$Argument,

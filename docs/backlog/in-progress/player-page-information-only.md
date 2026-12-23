@@ -75,7 +75,7 @@ suite wall); it passed 1/1 with zero case-window errors.
 This closes verification step 4 only; the full Players-page audit and
 independent sleep-interface checks remain open.
 
-**Source audit follow-up (2026-12-22):** `OnlineUiPlayersDrawer` routes only
+**Source audit follow-up (2026-12-23):** `OnlineUiPlayersDrawer` routes only
 through `BuildRosterRows` and `BuildRoster`. The regression test now inspects
 the actual `BuildRoster` method body and pins its output to labels and muted
 status text, with no button or button-element registration. The focused UI test

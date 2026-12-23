@@ -538,3 +538,7 @@ At the pod edge, `moveX=1` can register without displacement. Choose a direction
 ## 2026-12-22 — Ending probes and receipts are client-local
 
 Apply `LayerSettled` only to `layer-state`; `surface-ending` omits its generating fields even after depth reaches 11. For isolation, compare the other client's before and after body, cutscene and receipt state, since a completed Biopod receipt remains visible on its own client. During cleanup, request `leave-world-intent` because the native receipt's menu action enters spectator mode — `tests/CasualtiesUnknownOnline.AcceptanceSuite/Cases/EndingCase.cs`.
+
+## 2026-12-23 — Recipe arguments are explicit even when the declaration has a type
+
+In `// args: mode=s`, `s` marks a string placeholder; it does not supply a default. Every `DriverClient.RecipeAsync` call must pass `mode` or expansion fails before the game receives the probe. Pass an explicit read mode for a diagnostic query — `tests/CasualtiesUnknownOnline.AcceptanceSuite/DriverClient.cs`.

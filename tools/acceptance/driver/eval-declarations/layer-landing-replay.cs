@@ -16,6 +16,8 @@ public static class AcceptanceLandingReplay
 	static int searches, rows, samples;
 	static int? boundary, x, row;
 	static float? feet;
+	static Func<int, int, float?> checkFloor;
+	static object during;
 
 	static Type Adapter(string name)
 	{
@@ -37,6 +39,7 @@ public static class AcceptanceLandingReplay
 		searches++;
 		var readClear = clear;
 		var readFloor = floor;
+		checkFloor = readFloor;
 		clear = y => {
 			rows++;
 			var open = readClear(y);
@@ -46,9 +49,35 @@ public static class AcceptanceLandingReplay
 		floor = (column, y) => {
 			samples++;
 			var found = readFloor(column, y);
+			if (column == 4 && y == 476) during = DescribeFloor(found);
 			if (found.HasValue) { x = column; row = y; feet = found; }
 			return found;
 		};
+	}
+
+	// The failed seed's first supported center for the 1.6 x 5.2 party footprint.
+	// Keep the real callback to repeat the identical query on the next driver read.
+	static object DescribeFloor(float? answer)
+	{
+		var mask = LayerMask.GetMask("Ground");
+		var origin = new Vector2(4, 476);
+		var hit = Physics2D.Raycast(origin, Vector2.down, 2.6f + 1.05f, mask);
+		var center = new Vector2(4, hit.point.y + 2.6f + 0.1f + 0.02f);
+		var box = Physics2D.OverlapBox(center, new Vector2(1.6f, 5.2f) + Vector2.one * 0.2f, 0f, mask);
+		var side = Vector2.right * (0.8f * 0.85f);
+		var left = Physics2D.Raycast(center - side, Vector2.down, 2.6f + 0.1f + 0.2f, mask);
+		var right = Physics2D.Raycast(center + side, Vector2.down, 2.6f + 0.1f + 0.2f, mask);
+		return new {
+			answer, frame = Time.frameCount, distance = hit.distance, normal = hit.normal.y, surface = hit.point.y,
+			ground = Name(hit.collider), obstruction = Name(box), supportLeft = Name(left.collider), supportRight = Name(right.collider),
+			edge = PlayerCamera.main.body.col.edgeRadius, triggers = Physics2D.queriesHitTriggers,
+			startInside = Physics2D.queriesStartInColliders
+		};
+	}
+
+	static string Name(Collider2D collider)
+	{
+		return collider ? collider.name + "/" + collider.GetType().Name + "#" + collider.GetInstanceID() : "";
 	}
 
 	public static string Run(string mode, string state)
@@ -57,6 +86,8 @@ public static class AcceptanceLandingReplay
 			if (hooks != null) hooks.UnpatchSelf();
 			hooks = null;
 			armed = false;
+			checkFloor = null;
+			during = null;
 		} else if (mode == "arm" || mode == "observe") {
 			if (hooks != null || !WorldGeneration.world || WorldGeneration.world.biomeDepth != 8)
 				return "{\"ok\":false,\"error\":\"expected-unarmed-depth-eight\"}";
@@ -82,6 +113,7 @@ public static class AcceptanceLandingReplay
 		} else if (mode != "read") {
 			return "{\"ok\":false,\"error\":\"bad-mode\"}";
 		}
-		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, armed, captured, searches, rows, boundary, samples, x, row, feet });
+		var after = mode == "read" && checkFloor != null ? DescribeFloor(checkFloor(4, 476)) : null;
+		return System.Text.Json.JsonSerializer.Serialize(new { ok = true, armed, captured, searches, rows, boundary, samples, x, row, feet, during, after });
 	}
 }

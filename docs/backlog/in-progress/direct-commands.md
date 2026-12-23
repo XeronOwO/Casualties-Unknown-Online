@@ -472,7 +472,7 @@ rows remain open. The ticket remains In progress.
   foreground window. “History” here is the console output transcript and its
   closed-state notice; command-recall policy was not changed.
 - Report 6 is complete at the overlay-handler and output-history layer. Reports
-  7, 9, 10 and 11 remain open.
+  7, 10 and 11 remain open.
 
 2026-12-23, report 7 catalogue, viewport and execution checkpoint:
 
@@ -510,4 +510,4 @@ rows remain open. The ticket remains In progress.
 - No production change was indicated by these checks. Report 7 is complete for
   full-list preservation, seven-row viewport state, keyboard selection/Tab
   acceptance and execution. The foreground wheel and physical arrow-event
-  paths remain explicitly unclaimed. Reports 9, 10 and 11 remain open.
+  paths remain explicitly unclaimed. Reports 10 and 11 remain open.

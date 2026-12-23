@@ -25,8 +25,9 @@ internal sealed class WorldGenPatchAdapter(GameAdapterDomains domains) : IWorldG
 	public LayerModifierDraw ResolveModifierDraw(LayerModifierDraw native) => domains.LayerModifierSync.Resolve(native);
 	public void OnWorldGenerated()
 	{
-		// Generate items and traps from the untouched native position first.
-		if (domains.Session.SessionActive && !RestoringCharacter)
+		// The layer-end restore has gear and stats but no coordinates. It needs the
+		// same entrance as a descent, after native item and trap generation.
+		if (domains.Session.SessionActive && !domains.CharacterDataSync.RestoresPosition)
 		{
 			LayerArrival.Place(domains.Log);
 		}

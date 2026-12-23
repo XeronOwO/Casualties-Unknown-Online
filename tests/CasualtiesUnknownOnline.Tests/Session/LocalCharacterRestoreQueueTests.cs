@@ -16,6 +16,31 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 public class LocalCharacterRestoreQueueTests
 {
 	[Theory]
+	[InlineData(true, false, 9, false)]
+	[InlineData(false, false, 9, false)]
+	[InlineData(true, true, 9, true)]
+	[InlineData(false, true, 9, true)]
+	[InlineData(false, true, 8, false)]
+	[InlineData(true, true, null, true)]
+	public void OnlyAUsablePositionReplacesTheGeneratedEntrance(bool own, bool positioned, int? layer, bool takesPrecedence)
+	{
+		var queue = new LocalCharacterRestoreQueue();
+		var current = new WorldGenerationMsg { LayerIndex = 9, RunEpoch = 2 };
+		Assert.False(queue.HasPositionFor(current));
+		var data = Character(7);
+		data.Position = positioned ? new NetVector2Msg { X = 0, Y = 0 } : null;
+		data.Generation = layer is { } index ? new WorldGenerationMsg { LayerIndex = index, RunEpoch = 1 } : null;
+		queue.Queue(data, own);
+
+		Assert.True(queue.HasPending);
+		Assert.Equal(takesPrecedence, queue.HasPositionFor(current));
+		queue.MarkWipePending();
+		Assert.Equal(takesPrecedence, queue.HasPositionFor(current));
+		queue.Clear();
+		Assert.False(queue.HasPositionFor(current));
+	}
+
+	[Theory]
 	[InlineData(0, false, false, -1)]
 	[InlineData(1, false, false, 0)]
 	[InlineData(2, false, false, 1)]

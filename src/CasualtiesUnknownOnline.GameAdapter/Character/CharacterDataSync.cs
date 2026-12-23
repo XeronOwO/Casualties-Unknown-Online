@@ -110,6 +110,7 @@ internal sealed class CharacterDataSync(
 	/// destroyed.
 	/// </summary>
 	internal bool RestorePending => RestoreRunner.RestorePending;
+	internal bool RestoresPosition => restore.HasPositionFor(_world.CurrentGeneration);
 	internal bool HasGuestCharacter => restore.GuestCharacter != CharacterIndex.Unknown;
 	internal bool IsReplacingBody => RestorePending || Reports.HoldingOldBody;
 

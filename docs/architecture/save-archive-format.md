@@ -218,14 +218,13 @@ character (decision 178). Live reports and successful archive claims populate `C
 A cut writes one file per present member with a character. Unclaimed files stay in the archive for
 later arrivals. An arriving player with no match receives a new character and starting supplies
 (decision 162). The restore reports and refuses a file claimed by two present peers (decision 177).
-The character's
-`position` is a claim about the layer the cut NAMES, and the cut kind decides whether that claim is
-real: a `layer-end` cut names the layer being entered, which the restore REGENERATES, so a position
-captured while the body still stood in the layer being left is DROPPED at that restore (the native
-save carries no position at all and the game places the body itself); a mid-run cut names the layer
-its bodies stood in, so its position is the one to restore. Restoring the LOCAL player's own file is
-the adapter's job and not the Runtime's — it is handed back with the continue outcome and queued on
-the same local restore path a next-level respawn uses (decision 170).
+The character's `position` belongs to the layer where the body stood. A `layer-end` cut names the
+next layer, so restore discards the previous layer's coordinates. The adapter uses the usual
+shared entrance search after generating the new terrain, even when gear and stats are pending.
+A mid-run cut names the layer where the body stood. A saved position valid for that layer takes
+precedence over the generated entrance. The same rule applies to a guest receiving its character
+from the host. Continue returns the local player's file to the adapter, which queues it on the
+same restore path as a next-level respawn (decision 170).
 
 **A cut writes ONE placement per item id.** The two carriers state different halves of one fact: the
 kernel checkpoint's item rows own WHO holds an item (and what contains it), and this file owns the

@@ -43,6 +43,10 @@ public sealed class LocalCharacterRestoreQueue
 	/// <summary>The waiting snapshot; null when nothing is queued.</summary>
 	public CharacterDataMsg? Pending => _pending;
 
+	/// <summary>Only a saved position applicable to this layer takes precedence over the generated entrance.</summary>
+	public bool HasPositionFor(WorldGenerationMsg? current) =>
+		_pending is { Position: not null } data && !CharacterRestorePositionPolicy.IsFromAnotherLayer(data.Generation, current);
+
 	/// <summary>True = the first pass ran (the body's slots were wiped) and only the items are left to put back.</summary>
 	public bool WipePending => _wipePending;
 

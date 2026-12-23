@@ -12,6 +12,7 @@ internal static class OnlineUiSleepHudDrawer
 	private const string WakeControlId = "sleep.wake";
 	private const string ToggleControlId = "sleep.roster.toggle";
 	private const string CloseControlId = "sleep.roster.close";
+	private const string CloseCaption = "×";
 
 	internal static OnlineUiPanelModel? Build(
 		OnlineUiContext ctx,
@@ -89,9 +90,13 @@ internal static class OnlineUiSleepHudDrawer
 		var wakeRefusal = localSleeping && localWake is LocalVoluntaryWakeResult.HostDisabled or LocalVoluntaryWakeResult.ForcedSleep
 			? ctx.T(localWake == LocalVoluntaryWakeResult.HostDisabled ? "sleep.wake_refused_host" : "sleep.wake_refused_forced")
 			: null;
+		var closeButton = OnlineUiElementModel.Button(CloseControlId, CloseCaption, 34f);
 
 		if (disclosure.IsExpanded)
 		{
+			rows.Add(OnlineUiRowModel.Of(OnlineUiElementModel.Label(
+				ctx.T("sleep.roster"),
+				OnlineUiTextStyle.Title)));
 			rows.Add(OnlineUiRowModel.Of(OnlineUiElementModel.Label(ctx.F("sleep.roster.sleeping", Names(sleeping)))));
 			var awakeNames = awake.Length == 0 ? ctx.T("sleep.roster.nobody") : Names(awake);
 			rows.Add(OnlineUiRowModel.Of(OnlineUiElementModel.Label(ctx.F("sleep.roster.awake", awakeNames))));
@@ -109,9 +114,13 @@ internal static class OnlineUiSleepHudDrawer
 				ToggleControlId,
 				ctx.T("sleep.roster.collapse"),
 				90f)));
+			rows.Add(OnlineUiRowModel.Of(closeButton));
 		}
 		else
 		{
+			rows.Add(OnlineUiRowModel.Of(OnlineUiElementModel.Label(
+				ctx.F("sleep.roster.summary", sleeping.Length, players.Count),
+				OnlineUiTextStyle.Title)));
 			var compact = new List<OnlineUiElementModel>
 			{
 				OnlineUiElementModel.Button(ToggleControlId, ctx.T("sleep.roster.details"), 82f),
@@ -122,6 +131,8 @@ internal static class OnlineUiSleepHudDrawer
 				compact.Add(compactWakeButton);
 			}
 
+			compact.Add(closeButton);
+
 			rows.Add(OnlineUiRowModel.Of([.. compact]));
 			if (wakeRefusal is not null)
 			{
@@ -130,10 +141,8 @@ internal static class OnlineUiSleepHudDrawer
 		}
 
 		return new OnlineUiPanelModel(
-			disclosure.IsExpanded
-				? ctx.T("sleep.roster")
-				: ctx.F("sleep.roster.summary", sleeping.Length, players.Count),
-			CloseControlId,
+			string.Empty,
+			string.Empty,
 			OnlineUiPanelAnchor.TopCenter,
 			0f,
 			0f,

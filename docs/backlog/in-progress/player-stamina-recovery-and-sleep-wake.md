@@ -129,3 +129,15 @@ restore transitions unchanged. Acceptance requires a fresh committed build
 where both Chinese host and English member frames visibly show the compact
 count, the Details control, and the applicable forced-sleep explanation
 without clipping. The focused source-order test is not visual evidence.
+
+**Title-path correction (2026-12-23):** The committed rerun of
+`19119e786` kept the compact count absent from both host and member pixels
+despite the post-layout mesh rebuild. Historical UI evidence in the same
+renderer shows the cloned panel-title component parses zero glyphs, while row
+labels render normally. This closes the previous timing hypothesis. The new
+implementation moves the compact count and expanded roster heading into the
+working row-label path, moves close beside the visible row controls, and leaves
+the panel title and title-bar close empty for this HUD. The state transitions,
+dismissal and wake actions remain the same. A new focused acceptance must read
+both clients' frames and confirm the count, control row, close action and
+forced-sleep explanation are visibly present.

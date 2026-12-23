@@ -43,7 +43,8 @@ internal readonly record struct ConsolePlayerName(string? Name, string FallbackK
 				or "give.answer.refused_no_snapshot" or "give.answer.refused_target_dead"
 				or "spectator.answer.watching" or "admin.answer.already_op" or "admin.answer.not_connected"
 				or "admin.answer.already_granted" or "admin.answer.not_granted" => 0,
-			"give.answer.slot" or "give.answer.worn_container" or "give.answer.carried_container" or "give.answer.dropped" => 2,
+			"give.answer.slot" or "give.answer.worn_container" or "give.answer.carried_container" or "give.answer.dropped"
+				or "rules.answer.now" => 2,
 			_ => -1,
 		};
 		if (index < 0 || args.Length <= index || !ulong.TryParse(args[index], NumberStyles.None, CultureInfo.InvariantCulture, out var id))

@@ -50,7 +50,8 @@ The public rule names are currently snake_case, including
 game's camelCase gamerule convention and the command census explicitly rejects
 camelCase as a typo today. Review the full rule set and compatibility impact
 before choosing canonical spellings. Keep this follow-up queued with the
-remaining command work. No naming or response code changed in this batch.
+remaining command work. The naming decision remains queued. The response path
+now carries the actor identity for successful writes.
 
 Give player-directed commands a selector slot, completion and help even
 when the original only addressed the single local player. An omitted
@@ -80,5 +81,17 @@ both peers. Verify the actual affected subject, not only the reply text.
 
 Still open: complete native verb/alias inventory, granted-member and offline
 cases, broader target/replication coverage, and the remaining rows in the
-acceptance table. Reports 10 and 11 are recorded for this command batch and
-have not been implemented or accepted. The ticket remains In progress.
+acceptance table. Report 10 now has a focused implementation and test result,
+but its live visual acceptance is still pending. Report 11 and the other command
+rows remain open. The ticket remains In progress.
+
+2026-12-23, focused source/test batch:
+
+- `HostRuleChangeService` now includes the actor Steam ID in successful
+  `rules.answer.now` answers for both host-local and authorized-member writes.
+- `ConsolePlayerName.Bind` resolves that identity at the reading client, so the
+  host and member can render their own language and current duplicate-name
+  disambiguation. The plain-text fallback also names the actor.
+- English and Chinese catalogues now state the actor. `CommandConsoleMemberGameRuleTests`
+  passed 28/28, covering host and member paths, both languages, and the wire
+  answer arguments. Naming remains unchanged in this batch.

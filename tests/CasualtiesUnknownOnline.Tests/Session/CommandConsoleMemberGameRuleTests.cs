@@ -35,7 +35,8 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 [Trait("Category", "Integration")]
 public class CommandConsoleMemberGameRuleTests
 {
-	private const string InForceAnswer = "Game rule remote_backpack_access is now set to: unconscious_or_dead.";
+	private const string HostInForceAnswer = "Game rule remote_backpack_access is now set to: unconscious_or_dead. (by player-1001)";
+	private const string GuestInForceAnswer = "Game rule remote_backpack_access is now set to: unconscious_or_dead. (by player-2001)";
 
 	[Theory]
 	[InlineData("en", "zh")]
@@ -49,10 +50,13 @@ public class CommandConsoleMemberGameRuleTests
 			var line = node.Services.GetRequiredService<ICommandControl>().Lines[^1];
 			Assert.Equal(ConsoleLineKind.Success, line.Kind);
 			Assert.Equal("rules.answer.now", line.Key);
-			Assert.Equal(["remote_backpack_access", "unconscious_or_dead"], line.Args);
+			var actor = node == host ? "player-1001" : "player-2001";
+			Assert.Equal(["remote_backpack_access", "unconscious_or_dead", actor], line.Args);
 			var reader = node.Services.GetRequiredService<ILocalizationService>();
 			Assert.Equal(node == host ? hostLanguage : guestLanguage, reader.Language);
-			var expected = reader.Language == "zh" ? "游戏规则 remote_backpack_access 现在被设为：unconscious_or_dead。" : InForceAnswer;
+			var expected = reader.Language == "zh"
+				? $"游戏规则 remote_backpack_access 现在被设为：unconscious_or_dead。（操作者：{actor}）"
+				: $"Game rule remote_backpack_access is now set to: unconscious_or_dead. (by {actor})";
 			Assert.Equal(expected, line.Text);
 		}
 	}
@@ -136,7 +140,7 @@ public class CommandConsoleMemberGameRuleTests
 
 		var answer = Run(guest, "/gamerule remote_backpack_access unconscious_or_dead");
 
-		Assert.Equal(InForceAnswer, answer);
+		Assert.Equal(GuestInForceAnswer, answer);
 		Assert.Contains((HostRuleId.RemoteBackpackAccess, "unconscious_or_dead"), hostEditor.Applied);
 		Assert.Equal(RemoteBackpackAccess.UnconsciousOrDeadOnly, host.Services.GetRequiredService<IHostRules>().RemoteBackpackAccess);
 	}
@@ -267,7 +271,7 @@ public class CommandConsoleMemberGameRuleTests
 
 		var answer = Run(guest, "/gamerule remote_backpack_access unconscious_or_dead");
 
-		Assert.Equal(InForceAnswer, answer);
+		Assert.Equal(GuestInForceAnswer, answer);
 		Assert.Contains((HostRuleId.RemoteBackpackAccess, "unconscious_or_dead"), hostEditor.Applied);
 	}
 
@@ -281,7 +285,7 @@ public class CommandConsoleMemberGameRuleTests
 
 		var answer = Run(guest, "/gamerule remote_backpack_access unconscious_or_dead");
 
-		Assert.Equal(InForceAnswer, answer);
+		Assert.Equal(GuestInForceAnswer, answer);
 		Assert.Contains((HostRuleId.RemoteBackpackAccess, "unconscious_or_dead"), hostEditor.Applied);
 	}
 
@@ -289,9 +293,7 @@ public class CommandConsoleMemberGameRuleTests
 	public void Member_Query_AnswersTheAnnouncedValue()
 	{
 		var (host, guest, _, _, _) = CreateSession(switchOpen: true, grant: true);
-		Assert.Equal(
-			"Game rule remote_backpack_access is now set to: unconscious_or_dead.",
-			Run(host, "/gamerule remote_backpack_access unconscious_or_dead"));
+		Assert.Equal(HostInForceAnswer, Run(host, "/gamerule remote_backpack_access unconscious_or_dead"));
 		host.Update();
 
 		var answer = Run(guest, "/gamerule remote_backpack_access");
@@ -395,7 +397,7 @@ public class CommandConsoleMemberGameRuleTests
 
 		var answer = Run(host, "/gamerule remote_backpack_access allow");
 
-		Assert.Equal("Game rule remote_backpack_access is now set to: deny.", answer);
+		Assert.Equal("Game rule remote_backpack_access is now set to: deny. (by player-1001)", answer);
 		Assert.Equal(RemoteBackpackAccess.Deny, host.Services.GetRequiredService<IHostRules>().RemoteBackpackAccess);
 	}
 

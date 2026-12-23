@@ -259,7 +259,7 @@
   "summon.answer.refused_switch_off": "The host's cheat switch is off, so no member may run /summon.",
   "summon.answer.refused_not_in_roster": "The host's cheat roster does not name you, so /summon cannot land. The host grants it with /op.",
   "summon.answer.refused_too_much_state": "The request carries {0} character(s) of state; at most {1} are accepted.",
-  "rules.answer.now": "Game rule {0} is now set to: {1}.",
+  "rules.answer.now": "Game rule {0} is now set to: {1}. (by {2})",
   "rules.answer.refused_value": "Game rule {0}: that value is not accepted.",
   "rules.answer.refused_not_canonical": "'{1}' is not the canonical form of {0}.",
   "rules.answer.refused_write": "Game rule {0} was not changed: the configuration could not be saved.",

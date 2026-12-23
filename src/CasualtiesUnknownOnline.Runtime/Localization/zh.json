@@ -259,7 +259,7 @@
   "summon.answer.refused_switch_off": "房主未开放作弊指令，成员无法使用 /summon。",
   "summon.answer.refused_not_in_roster": "你没有使用 /summon 的权限，请房主用 /op 授权。",
   "summon.answer.refused_too_much_state": "这次请求带的状态有 {0} 个字符；最多接受 {1} 个。",
-  "rules.answer.now": "游戏规则 {0} 现在被设为：{1}。",
+  "rules.answer.now": "游戏规则 {0} 现在被设为：{1}。（操作者：{2}）",
   "rules.answer.refused_value": "游戏规则 {0}：这个值不被接受。",
   "rules.answer.refused_not_canonical": "“{1}”不是游戏规则 {0} 的规范写法。",
   "rules.answer.refused_write": "无法保存配置，游戏规则 {0} 未更改。",

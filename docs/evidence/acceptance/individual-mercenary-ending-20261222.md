@@ -69,3 +69,47 @@ case reported a product error.
 The following remain outside this acceptance run: separately worn scarf,
 transfer or drop before the route decision, simultaneous exits, disconnect or
 reconnect during playback, reversing which account hosts, and a live Continue.
+
+## Follow-up, 2026-12-23
+
+The current-build follow-up used game build `27388784` and artifact
+`0.1.0+b7c57cfbc109667db9c30ab801faf02257e09394` on a fresh owned pair. The
+`ending-identities` case passed in 80.3 seconds with 7 host warnings, 11 guest
+warnings and no case errors. The runner reported no warnings or errors outside
+the case windows. The raw run, timeline and frames remain under the ignored
+local directory `.acceptance/playtest-followthrough-20261223-ending-identities-b7c57/`.
+
+The earlier `b5da09ebb` fixture passed this focused case three times after the
+receipt callback timing fix. Those reports counted the receipt and settled-body
+readings, but their `observer` field was inferred from depth and route. The
+`b7c57cfbc` fixture now reads `StoryPlayback._mercObserver` directly, and the
+existing lab-arrival assertion uses that value. This follow-up is the direct
+observer-state verification.
+
+| Scenario | Current-build reading | Result |
+|---|---|---|
+| Host carries the scarf | The host's Merc receipt completed with `storyReceipt=3`; the guest stayed at the surface barrier on the normal route. After both clients reported a settled depth-11 layer, the host's actual observer flag was true, its body renderers were disabled and its physics were not simulating. The guest retained its visible, simulated normal-route body. | Pass |
+| Both carry the scarf | Both Merc receipts completed. After each client reported a settled depth-11 layer, both actual observer flags were true, both bodies were hidden and neither body was simulating. | Pass |
+
+The immediate receipt read can precede observer entry. In the dual-Merc run,
+the guest was first sampled at depth 10 waiting for the party. Its receipt had
+already been confirmed. The host's next receipt sample had reached depth 11,
+with its actual observer flag still false. The case waits for each
+`layer-state` to report `worldExists=true` with generation and regeneration
+inactive before checking the local observer, departure, renderer and physics
+states. Both clients then passed those settled-state checks. The run proves the
+settled destination for these two route assignments. It does not establish a
+frame-synchronous transition bound.
+
+The sandbox guest also logged `SteamAPI.InitEx` and Unity Steam-initialization
+errors at startup, before the case window. The local IP-direct pair still
+connected and passed. Steam interoperability was not exercised. These startup
+lines are not included in the runner's outside-window count, so that `0/0`
+summary is limited to the window the runner measured.
+
+The current commit rechecked the host-only and both-Merc assignments. The
+guest-only and no-scarf assignments remain supported by the earlier
+2026-12-22 artifact and have not been rerun on `b7c57cfbc`. Worn-item
+qualification, custody changes before the route decision, simultaneous exits,
+disconnect or reconnect during playback, host assignment reversal and live
+Continue remain open.

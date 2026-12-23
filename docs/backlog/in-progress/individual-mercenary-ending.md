@@ -55,12 +55,12 @@ mercenary story was still playing is superseded and must not be implemented.
 
 | Case | Evidence | Expected result |
 | --- | --- | --- |
-| Only host carries/wears the scarf | machine + visual | **Pass for a carried scarf.** Host alone plays Merc and guest plays the normal story. The guest waits at the shared barrier until the host confirms the Merc receipt. Evidence: [paired acceptance, 2026-12-22](../../evidence/acceptance/individual-mercenary-ending-20261222.md). |
-| Only guest carries/wears the scarf | machine + visual | **Pass for a carried scarf.** Guest alone plays Merc and host plays the normal story. The host waits at the shared barrier until the guest confirms the Merc receipt. Evidence: [paired acceptance, 2026-12-22](../../evidence/acceptance/individual-mercenary-ending-20261222.md). |
+| Only host carries/wears the scarf | machine + visual | **Pass for a carried scarf.** Host alone plays Merc and guest plays the normal story. The guest waits at the shared barrier until the host confirms the Merc receipt. Rechecked on the current artifact in the [2026-12-23 follow-up](../../evidence/acceptance/individual-mercenary-ending-20261222.md#follow-up-2026-12-23). |
+| Only guest carries/wears the scarf | machine + visual | **Pass for a carried scarf on the 2026-12-22 artifact.** Guest alone plays Merc and host plays the normal story. The host waits at the shared barrier until the guest confirms the Merc receipt. This assignment has not been rerun on the 2026-12-23 artifact. Evidence: [paired acceptance, 2026-12-22](../../evidence/acceptance/individual-mercenary-ending-20261222.md). |
 | No player has the scarf | machine + visual | **Pass.** Both use the normal story and arrive together at depth 11. Evidence: [paired acceptance, 2026-12-22](../../evidence/acceptance/individual-mercenary-ending-20261222.md). |
-| Both players qualify | machine + visual | **Pass for two carried scarves.** Each client receives and confirms its own Merc receipt. Both arrive at depth 11 as observers. Evidence: [paired acceptance, 2026-12-22](../../evidence/acceptance/individual-mercenary-ending-20261222.md). |
-| Story isolation and barrier | machine + visual | **Pass for both host/guest route assignments.** The normal-route client remains at depth 10 with `waitingForParty=true` while the other client's Merc receipt is active. The shared advance follows receipt confirmation. Evidence: [paired acceptance, 2026-12-22](../../evidence/acceptance/individual-mercenary-ending-20261222.md). |
-| Spectator transition | machine + visual | **Pass for the tested route combinations.** Merc-route clients arrive at depth 11 with observer state true, local body hidden and local body simulation disabled. Evidence: [paired acceptance, 2026-12-22](../../evidence/acceptance/individual-mercenary-ending-20261222.md). |
+| Both players qualify | machine + visual | **Pass for two carried scarves.** Each client receives and confirms its own Merc receipt. Both arrive at depth 11 as observers. Rechecked on the current artifact in the [2026-12-23 follow-up](../../evidence/acceptance/individual-mercenary-ending-20261222.md#follow-up-2026-12-23). |
+| Story isolation and barrier | machine + visual | **Pass for the 2026-12-22 host/guest assignments, and rechecked for host-only and dual-Merc routes on 2026-12-23.** The normal-route client stays at depth 10 with `waitingForParty=true` until the Merc receipt completes. A dual-Merc run confirmed the settled shared destination, but did not measure a frame-synchronous transition bound. Evidence: [paired acceptance and follow-up](../../evidence/acceptance/individual-mercenary-ending-20261222.md). |
+| Spectator transition | machine + visual | **Pass for host-only and dual-Merc carried-scarf cases on the current artifact.** After each layer settled, the probe read `StoryPlayback._mercObserver=true`, `departed=true`, hidden body renderers and disabled body physics. Guest-only remains on the earlier artifact. Evidence: [2026-12-23 follow-up](../../evidence/acceptance/individual-mercenary-ending-20261222.md#follow-up-2026-12-23). |
 | Custody and lifecycle edges | machine | **Partial.** Carried scarves were tested. Separately worn scarves, scarf transfer or drop before the decision, simultaneous exits, disconnect and reconnect during playback, host/guest role swap, and live Continue remain unverified. |
 
 ## Design
@@ -109,3 +109,12 @@ per-client visual review are recorded in
 The run had warnings but no errors. Worn-item qualification, custody changes
 before the decision, simultaneous exit timing, disconnect or reconnect during
 playback, host assignment reversal and a live Continue remain unverified.
+
+On 2026-12-23, a clean `ending-identities` run on artifact
+`0.1.0+b7c57cfbc109667db9c30ab801faf02257e09394` passed after the acceptance
+probe was corrected to read the actual local observer flag. The suite built
+with no warnings or errors. The case reported 7 host warnings and 11 guest
+warnings with no case errors. Guest Steam initialization errors appeared in
+the sandbox startup logs before the case window. The IP-direct case passed, but
+this run provides no Steam interoperability evidence. See the follow-up record
+for the measured startup-log boundary and remaining route and lifecycle gaps.

@@ -537,12 +537,4 @@ At the pod edge, `moveX=1` can register without displacement. Choose a direction
 
 ## 2026-12-22 — Ending probes and receipts are client-local
 
-Apply `LayerSettled` only to `layer-state`; `surface-ending` omits its generating fields even after depth reaches 11. For isolation, compare the other client's before and after body, cutscene and receipt state, since a completed Biopod receipt remains visible on its own client. During cleanup, request `leave-world-intent` because the native receipt's menu action enters spectator mode — `tests/CasualtiesUnknownOnline.AcceptanceSuite/Cases/EndingCase.cs`.
-
-## 2026-12-23 — Recipe arguments are explicit even when the declaration has a type
-
-In `// args: mode=s`, `s` marks a string placeholder; it does not supply a default. Every `DriverClient.RecipeAsync` call must pass `mode` or expansion fails before the game receives the probe. Pass an explicit read mode for a diagnostic query — `tests/CasualtiesUnknownOnline.AcceptanceSuite/DriverClient.cs`.
-
-## 2026-12-23 — Animation proximity does not prove a button listener is ready
-
-The native Merc receipt installs its click callback only after assigning the exact final panel position. A one-unit proximity check accepted `y=-934.3239` before that callback existed, so the acceptance `onClick.Invoke()` was lost and the story receipt stayed at zero. Require the native final position before invoking the button — `tools/acceptance/recipes/surface-ending.cs`.
+Apply `LayerSettled` only to `layer-state`; `surface-ending` omits generating fields even at depth 11. Compare the other client's before/after body, cutscene and receipt state. For cleanup, request `leave-world-intent`; the native receipt action enters spectator mode. Recipe declarations such as `// args: mode=s` need an explicit `mode` on every `DriverClient.RecipeAsync` call. The native Merc receipt installs its click callback only after assigning its exact final position, so a one-unit proximity check can invoke too early and lose the receipt; wait for the exact position. Depth and route do not prove observer state: read `StoryPlayback._mercObserver` directly, then check it alongside settled layer, departure, body-renderer and physics state — `EndingCase.cs`, `surface-ending.cs`.

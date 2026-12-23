@@ -180,6 +180,18 @@ and raw local report `.acceptance/continuation-layer12-sandbox-20261222-d/output
 Report 20 passes for this tested local IP-direct pair. Steam sessions and
 remote-network play remain unverified. Reports 21 and 22 remain open.
 
+**21/22, Merc-ending barrier follow-up (2026-12-23)** A clean paired
+`ending-identities` run on artifact
+`0.1.0+b7c57cfbc109667db9c30ab801faf02257e09394` rechecked the host-only and
+dual-Merc carried-scarf routes. Each Merc receipt completed, the normal-route
+guest waited at the surface barrier in the host-only route, and the settled
+depth-11 reads confirmed the direct Merc observer flag, hidden body renderers
+and disabled physics. The dual-Merc case did not measure a frame-synchronous
+transition bound. It does not cover the guest-only route on this artifact,
+custody changes, disconnect or retry behavior, the other row-21 chip and
+escape branches, or all row-22 completion orders. See the
+[individual ending follow-up](../../evidence/acceptance/individual-mercenary-ending-20261222.md#follow-up-2026-12-23).
+
 ## Architecture follow-up
 
 This ticket also owns the 601-line `WorldService` split. Extract the remaining story, run and layer coordination by responsibility, then remove its architecture-debt entry only after focused callers and lifecycle tests pass.

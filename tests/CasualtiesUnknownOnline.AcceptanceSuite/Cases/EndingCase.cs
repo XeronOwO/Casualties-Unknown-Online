@@ -229,6 +229,15 @@ internal sealed class EndingCase : AcceptanceCase
 				state => Number(state, "biomeDepth") == 11 && LayerSettled(state),
 				TimeSpan.FromSeconds(50), cancellationToken).ConfigureAwait(false);
 			context.Read((member ? "guest" : "host") + " settled lab layer", layer);
+			if (Number(layer, "biomeDepth") != 11 || !LayerSettled(layer))
+			{
+				var hostState = Recipe(context, false, "surface-ending", cancellationToken);
+				var guestState = Recipe(context, true, "surface-ending", cancellationToken);
+				var storyStates = await Task.WhenAll(hostState, guestState).ConfigureAwait(false);
+				context.Read("host surface story state at descent timeout", storyStates[0]);
+				context.Read("guest surface story state at descent timeout", storyStates[1]);
+			}
+
 			Require(Number(layer, "biomeDepth") == 11 && LayerSettled(layer),
 				"the shared descent did not settle in the lab: " + layer);
 			var arrival = await Read(context, member, cancellationToken).ConfigureAwait(false);

@@ -34,6 +34,12 @@
 	}
 	var arrivalFrame = (int)arrival.GetProperty("AppliedFrame", staticFlags).GetValue(null, null);
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
+	var adapter = services.GetService(typeof(CasualtiesUnknownOnline.GameAdapter.GameAdapter));
+	var domains = HarmonyLib.Traverse.Create(adapter).Field("_domains").GetValue();
+	var story = HarmonyLib.Traverse.Create(HarmonyLib.Traverse.Create(domains).Field("Story").GetValue());
+	var storyDecision = story.Field("_decision").GetValue();
+	var storyReceipt = story.Field("_receipt").GetValue<int>();
+	var storyPhase = story.Field("_phase").GetValue().ToString();
 	var control = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.World.IWorldControl)) as CasualtiesUnknownOnline.Runtime.Session.World.IWorldControl;
 	var ending = control.CurrentRunEnding;
 	var gate = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.GameAdapter.IStartGateState)) as CasualtiesUnknownOnline.Runtime.GameAdapter.IStartGateState;
@@ -95,6 +101,9 @@
 		+ ",\"frozen\":" + (body.forceNoMovement && body.rb.constraints == RigidbodyConstraints2D.FreezeAll ? "true" : "false")
 		+ ",\"waiting\":" + (gate != null && gate.IsWaitingForReady ? "true" : "false")
 		+ ",\"waitingForParty\":" + (control.Story.WaitingForSurfaceParty ? "true" : "false")
+		+ ",\"storyReceipt\":" + storyReceipt
+		+ ",\"storyDecision\":\"" + storyDecision + "\""
+		+ ",\"storyPhase\":\"" + storyPhase + "\""
 		+ ",\"scarf\":" + (hasScarf ? "true" : "false")
 		+ ",\"remoteScarf\":" + (remoteScarf ? "true" : "false")
 		+ ",\"coroutine\":" + (coroutine ? "true" : "false")

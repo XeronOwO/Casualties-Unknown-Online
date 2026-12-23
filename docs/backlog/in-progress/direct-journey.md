@@ -105,6 +105,16 @@ acceptance driver, not typed in an active console window. Different seeds and
 remote-network play remain unverified. See the
 [paired acceptance record](../../evidence/acceptance/native-skiplayer-layer10-20261222-e.md).
 
+**18, blocked seed and Continue (2026-12-23)** The next clean paired
+`layer-arrival` run on `2e5745d30` failed at depth 9. Both bodies were
+grounded with overlapping standing colliders. On `cd571a092`, both clients
+reproduced the overlap on the same layer-end snapshot and found a supported
+floor eight steps from the entrance after generation. Continue skipped the
+landing search with a positionless character restore pending. The fresh
+transition had actually searched and found no position. Keep both paths
+open and compare the search during generation with the settled ground on
+the [recorded map](../../evidence/acceptance/native-skiplayer-layer10-20261222-e.md).
+
 **19, paired layer-12 dialogue check (2026-12-22)** The host and guest each
 identified the native scientist Talker and their own subject Talker while both
 were speaking. On both clients the scientist's rendered bubble was distinct

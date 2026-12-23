@@ -81,7 +81,18 @@ the actual `BuildRoster` method body and pins its output to labels and muted
 status text, with no button or button-element registration. The focused UI test
 passed 2/2. Corrected stale XML comments that had described the Players page
 as another member-action-card renderer. This strengthens the source guard. The
-live roster, duplicate-entry and independent sleep-HUD checks below remain.
+paired roster and independent sleep-HUD checks require live evidence.
+
+**Read-only roster (2026-12-23)** Two isolated IP-direct clients running
+`0.1.0+cd571a09215c3ddb7553a9094eec4a0ad8f575cd` opened Players in the same
+restored world, with both peers in play. Both 1280×770 frames show two names,
+the local identity, connection state and peer latency. The guest sees the
+host label. The controls on each client were the seven navigation tabs and
+`window.close` only. Neither view had gameplay or wake actions. Both CUO
+interfaces used Chinese. The frames and control lists are in
+`.acceptance/layer-landing-replay-20261223-e/`. This verifies step 2 in a
+two-person session with distinct names. The original world actions and
+independent sleep display still need their own checks.
 
 ## Architecture follow-up
 

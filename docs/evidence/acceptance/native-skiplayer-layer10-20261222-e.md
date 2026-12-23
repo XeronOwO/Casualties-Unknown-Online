@@ -57,3 +57,45 @@ fallback caused the observed overlap. The earlier mixed-character seed still
 passes its measured clearance checks. Keep report 18 open while diagnosing
 both outcomes. Raw logs and timeline are retained in the ignored local run
 directory `.acceptance/direct-custody-complete-set-final-20261222-2248/`.
+
+## Replaying the blocked entrance on Continue (2026-12-23)
+
+Build `0.1.0+cd571a09215c3ddb7553a9094eec4a0ad8f575cd`, game build
+`27388784`, loaded 366 verified patches on each isolated IP-direct client.
+The host continued a copy of the failed run's layer-end snapshot, world
+`w-20261222-93d8`, revision 5678, depth 9. Its SHA-256 was
+`1F4367625772753C7AE1860968AE7612F053A8E842831ECDFD94FC8E1E02A8B9`.
+The guest dismissed the native content warning with a virtual pointer and
+resumed its saved character. Both clients reported run 2 in the world.
+
+The original layer transition and both restored clients logged generation
+state `1B5A616FE140ADA4C036559B52B42AEF`. They also agreed on the states
+immediately before and after `FinishWorldGeneration`,
+`1CA10B489539448D7A7954AC9940A9CC` and `59869436300A1B9F042DC1CCCD611B17`.
+Both restored 1024×1024 terrain fingerprints ended in `DB680AD464431277`.
+
+| Reading | Host | Guest |
+| --- | --- | --- |
+| Standing Experiment body | (−0.632234, 474.615448) | (−0.729516, 474.615448) |
+| Ground / standing-box overlap | true / true | true / true |
+| First clear-to-solid boundary | 479 | 479 |
+| Probe samples / surface hits / clear centers | 130 / 27 / 3 | 130 / 27 / 3 |
+| First supported candidate after generation | x 4, row 476, feet 473.000519 | x 4, row 476, feet 473.000519 |
+
+**Clearance failed on both clients.** The candidate was eight steps away,
+inside the twelve-step search. The host queued a character restore with no
+saved position. Neither client logged a `LayerArrival` search on Continue.
+`WorldGenPatchAdapter.OnWorldGenerated` skips placement for a pending
+character restore. This explains the absent search on Continue. The original
+fresh transition logged a search with no candidate and needs a separate test
+at generation time. Replaying the preceding layer and calling `skiplayer`
+alone drew a different map with fingerprint `8A562C07521FC773`.
+
+From 09:44:09 through 09:45:14 local, the complete timestamped logs had
+259 host and 257 guest warnings, with zero errors. Each included 256 Unity
+Sprite Tiling warnings and one example-item warning. The host also reported
+dropping the layer-end world-item set and four temporary carried-item
+mismatches during guest entry. The next custody reading returned to zero
+in 0.999 seconds. The local evidence directory
+`.acceptance/layer-landing-replay-20261223-e/` holds both logs, readings and
+full-window frames. The original save remained untouched.

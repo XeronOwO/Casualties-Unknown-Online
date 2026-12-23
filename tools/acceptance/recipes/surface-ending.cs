@@ -41,6 +41,7 @@
 	var storyDecision = story.Field("_decision").GetValue();
 	var storyReceipt = story.Field("_receipt").GetValue<int>();
 	var storyPhase = story.Field("_phase").GetValue().ToString();
+	var mercObserver = story.Field("_mercObserver").GetValue<bool>();
 	var control = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.World.IWorldControl)) as CasualtiesUnknownOnline.Runtime.Session.World.IWorldControl;
 	var ending = control.CurrentRunEnding;
 	var gate = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.GameAdapter.IStartGateState)) as CasualtiesUnknownOnline.Runtime.GameAdapter.IStartGateState;
@@ -123,7 +124,7 @@
 		+ ",\"mercRosterCount\":" + mercenaryPlayers.Count
 		+ ",\"departed\":" + (departed ? "true" : "false")
 		+ ",\"remoteMercDeparted\":" + (remoteMercDeparted ? "true" : "false")
-		+ ",\"observer\":" + (world.biomeDepth == 11 && route == "Merc" ? "true" : "false")
+		+ ",\"observer\":" + (mercObserver ? "true" : "false")
 		+ ",\"bodyVisible\":" + (bodyVisible ? "true" : "false")
 		+ ",\"bodySimulated\":" + (bodySimulated ? "true" : "false") + "}";
 }))()

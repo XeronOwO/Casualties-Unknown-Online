@@ -542,3 +542,7 @@ Apply `LayerSettled` only to `layer-state`; `surface-ending` omits its generatin
 ## 2026-12-23 — Recipe arguments are explicit even when the declaration has a type
 
 In `// args: mode=s`, `s` marks a string placeholder; it does not supply a default. Every `DriverClient.RecipeAsync` call must pass `mode` or expansion fails before the game receives the probe. Pass an explicit read mode for a diagnostic query — `tests/CasualtiesUnknownOnline.AcceptanceSuite/DriverClient.cs`.
+
+## 2026-12-23 — Animation proximity does not prove a button listener is ready
+
+The native Merc receipt installs its click callback only after assigning the exact final panel position. A one-unit proximity check accepted `y=-934.3239` before that callback existed, so the acceptance `onClick.Invoke()` was lost and the story receipt stayed at zero. Require the native final position before invoking the button — `tools/acceptance/recipes/surface-ending.cs`.

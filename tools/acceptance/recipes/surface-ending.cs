@@ -21,10 +21,11 @@
 		world.StartCoroutine(world.EscapeEnding());
 	}
 	var receiptConfirmSent = false;
+	var receiptTarget = new UnityEngine.Vector2(-336f, -934f);
 	if (mode == "confirm-receipt") {
 		var camera = PlayerCamera.main;
 		if (world.biomeDepth != 10 || camera == null || !camera.endScreen.gameObject.activeSelf
-			|| UnityEngine.Vector2.Distance(camera.deathStats.anchoredPosition, new UnityEngine.Vector2(-336f, -934f)) > 1f) {
+			|| !camera.deathStats.anchoredPosition.Equals(receiptTarget)) {
 			return "{\"ok\":false,\"error\":\"merc-receipt-not-ready\"}";
 		}
 		var button = camera.deathStats.GetComponent<UnityEngine.UI.Button>();
@@ -61,7 +62,7 @@
 	var artworkVisible = world.cutsceneUnder.gameObject.activeSelf;
 	var receiptPosition = PlayerCamera.main.deathStats.anchoredPosition;
 	var receiptPanelReady = PlayerCamera.main.endScreen.gameObject.activeSelf
-		&& UnityEngine.Vector2.Distance(receiptPosition, new UnityEngine.Vector2(-336f, -934f)) <= 1f;
+		&& receiptPosition.Equals(receiptTarget);
 	if (mode == "advance" && world.cutsceneActive) {
 		if (ScrollableText.textExists) { ScrollableText.ForceClose(); }
 		else if (artworkVisible) { mode = world.biomeDepth == 11 ? "escape-press" : "press"; }

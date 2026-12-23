@@ -397,3 +397,49 @@ rows remain open. The ticket remains In progress.
   tests passed 115/115. The solution build passed with 0 warnings and 0 errors.
   Formatting verification and `git diff --check` passed. Report 4a remains open
   for deployed two-client machine and visual acceptance.
+
+2026-12-23, report 4a two-client acceptance checkpoint:
+
+- The acceptance preflight found all 11 listed dependencies. The first deploy
+  check found a stale installed `RecursiveCrafting.Core` file; `deploy.ps1
+  -Acceptance` rebuilt the active CUO tree, and `verify-deploy.ps1` then passed
+  for all 54 files at build
+  `0.1.0+fe2ec8bb571716b8b127a842e68b727027cb5ade`. Both clients logged all 366
+  Game Adapter patches installed and verified. The launch passed a task-owned
+  save root under `.acceptance/direct-commands-20261223-report4a-fe2ec8bb5/saves`.
+- One host and one sandbox guest reached IP-direct run 2 and both reported
+  `inWorld=true` and `sessionInWorld=true`; host peer 1 handshook guest
+  `14632114220986569840`. The initial manual join used port 7777 while the host
+  had selected 19595. Logs identified the mismatch and the guest joined on
+  19595. It also required dismissing its first-run content notice and confirming
+  the native character picker before it completed world entry. The start gate
+  forced after 30 seconds while that screen was still open; the subsequent
+  state reads confirmed both clients settled in the same run.
+- On the host's visible command overlay, `/give ` offered exactly five selectors
+  and the two connected player names. `/give Rep` had one match, and one Tab
+  inserted `"Report4a Member"`. The full-selector input
+  `/give @a[name=Rep` inserted the quoted nickname, and a second Tab closed
+  the filter.
+  `/give @s band` offered the item IDs `cu:bandage` and `cu:bandolier` only
+  after the explicit target. Screenshots and action readings are retained in
+  the run directory, including `host-give-targets-live.png`,
+  `host-give-name-live.png`, `host-give-selector-live.png`, and
+  `host-give-item-live.png`.
+- Live `/give @s bandage` answered for Host. `body-items` read one emergency
+  light before the command and a bandage in slot 0 afterward, with two items
+  total. The 115 focused tests additionally cover every selector argument slot,
+  decimal and hexadecimal IDs, duplicate-name ID disambiguation and refusal,
+  quoted names containing spaces, quotes and backslashes, a quoted `@a` as one
+  literal player, and self-give on host and member.
+- Startup log totals were host 4 warnings/0 errors and guest 4 warnings/2
+  errors. The guest errors were Steam initialization failures expected for the
+  offline IP-direct sandbox. Both logs also contain the ModExample
+  `example.tonic` and `example.placebo` capability warnings. Host warnings
+  include the task-local world index rebuild and the 30-second start-gate
+  release described above. The guest log has one `ItemCustody`
+  `ObjectWithoutRow` warning before the self-give measurement; this was not part
+  of the command's host-local inventory path and remains a separate unclassified
+  observation.
+- Report 4a is complete. Reports 6, 7, 10 and 11 remain open. The acceptance pair
+  remains active for report 6 so the compatible console checks can reuse this
+  world.

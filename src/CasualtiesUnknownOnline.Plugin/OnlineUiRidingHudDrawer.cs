@@ -12,10 +12,10 @@ internal static class OnlineUiRidingHudDrawer
 	internal static OnlineUiPanelModel? Build(
 		OnlineUiContext ctx,
 		Dictionary<string, Action<OnlineUiIntent>> actions,
-		bool hiddenByModalSurface)
+		bool canShowAmbientHud)
 	{
 		var localId = ctx.Session.LocalSteamId;
-		if (hiddenByModalSurface
+		if (!canShowAmbientHud
 			|| !ctx.Session.SessionActive
 			|| !ctx.Session.LocalInWorld
 			|| localId == 0

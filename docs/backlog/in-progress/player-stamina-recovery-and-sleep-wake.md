@@ -21,8 +21,12 @@ gamerule command surface; a change takes effect in the current run.
 
 Add a dedicated sleep interface that appears in the sleep context without
 requiring anyone to open the general Online UI. Whenever one or more living
-players sleep, make the sleeping/awake roster visible to the relevant players;
-show a voluntary wake action only to a local voluntary sleeper. A separate
+players sleep, keep a compact sleep count visible to the relevant players and
+make the full sleeping/awake roster expandable on request. Do not leave the
+full roster panel over normal movement by default. Yield to the CUO modal
+window or command console and the game's own keyboard/text input, then return
+to the compact state. Keep a voluntary wake action on the compact surface only
+for a local voluntary sleeper. A separate
 host-controlled online setting governs voluntary waking; it can be changed
 during a run, synchronized live, and controlled through a gamerule like the
 recovery rate. When waking is disabled, show a clear explanation in the sleep
@@ -63,6 +67,20 @@ The forced-sleep case directly set the game's forced-sleep state in a
 controlled fixture; it did not exercise the actual sleeping-pill consumption
 flow or a mushroom-tail encounter. Those native-source scenarios remain the
 last live verification gap before this ticket can be marked done.
+
+**Player-context UI correction (2026-12-23):** Review of the two-client
+sleeping run found the always-expanded roster covering the game's own Console
+transcript and `Enter command` hint on both clients while native text input was
+active. It also exposed that sleep/riding HUD visibility and world overlays
+were composed without native keyboard ownership. The HUDs now yield to native
+text input and CUO modal surfaces. The sleep roster defaults to a compact
+summary with player-controlled details and retains the local wake action or a
+visible refusal. A review of the actual play view also showed that a compact
+top-centred HUD still had no way to leave the screen. It now has a visible
+close control. The close lasts while the roster is unchanged, and a sleep/wake
+or in-world membership change restores the compact view. The details state
+collapses whenever foreground input takes priority. The new close and restore
+path still needs fresh in-game visual verification before acceptance.
 
 **Current-build rerun (2026-12-23):** Artifact
 `0.1.0+33e6490edf837a7850c254ac865cd328780b93ee` on game build `27388784`

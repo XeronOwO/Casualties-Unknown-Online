@@ -115,16 +115,6 @@ public sealed class OnlineUiWorldOverlayPinTests
 			DrawsBehindCuosOwnPanels(Adapter("OnlineUiWorldOverlayView.cs")),
 			"the layer must put itself first among the canvas's children: a nameplate over the window the player has open is the wrong way round");
 
-	/// <summary>The two states the IMGUI pass returned before drawing the world overlays in: the start gate
-	/// owns the screen while it holds the player (its overlay covers the HUD), and the command console is a
-	/// modal surface of its own. Pushing the models from Update instead must not lose either rule — the
-	/// console half was a real regression in the first cut of this stage.</summary>
-	[Fact]
-	public void TheWorldOverlayHidesWhileTheGateOrTheConsoleOwnsTheScreen() =>
-		Assert.True(
-			HidesTheWorldWhileTheScreenIsOwned(Plugin("OnlineUiHost.cs")),
-			"the frame must push an empty overlay while the start gate or the command console owns the screen — the IMGUI pass skipped the world overlays in both states, and a model that outlives that rule draws nameplates over a surface that is supposed to own the screen");
-
 	[Fact]
 	public void ThePingKeepsItsOwnMarkAndFade() =>
 		Assert.True(
@@ -163,8 +153,6 @@ public sealed class OnlineUiWorldOverlayPinTests
 		{ nameof(TheWorldInputPathsStillAskTheCensus), "plugin/OnlineUiOverlay.cs", "return _pointerCensus.BlocksWorldPing();", "return false;", "a middle-click ping that stops asking the census" },
 		// The order, and the two states that hide the overlay.
 		{ nameof(TheOverlayDrawsBehindCuosOwnPanels), "adapter/OnlineUiWorldOverlayView.cs", "root.transform.SetAsFirstSibling();", "root.transform.SetAsLastSibling();", "an overlay drawn over CUO's own panels" },
-		{ nameof(TheWorldOverlayHidesWhileTheGateOrTheConsoleOwnsTheScreen), "plugin/OnlineUiHost.cs", "_gateState is { IsWaitingForReady: true }", "false", "a world overlay that shows through the start gate" },
-		{ nameof(TheWorldOverlayHidesWhileTheGateOrTheConsoleOwnsTheScreen), "plugin/OnlineUiHost.cs", "|| _onlineUi.IsCommandConsoleOpen", "", "a world overlay that draws nameplates over the open command console" },
 		// The ping's own mark and fade.
 		{ nameof(ThePingKeepsItsOwnMarkAndFade), "plugin/OnlineUiOverlay.cs", "color.A * Mathf.Clamp01((float)remaining / PingFadeMs)", "color.A", "a ping that stops fading" },
 		{ nameof(ThePingKeepsItsOwnMarkAndFade), "plugin/OnlineUiOverlay.cs", "private const float PingFadeMs = 1_000f;", "private const float PingFadeMs = 0f;", "a fade window that is not the ping's own" },
@@ -203,7 +191,6 @@ public sealed class OnlineUiWorldOverlayPinTests
 		nameof(TheOverlayTakesNoInput) => TakesNoInput,
 		nameof(TheWorldInputPathsStillAskTheCensus) => KeepsTheWorldInputPathsOnTheCensus,
 		nameof(TheOverlayDrawsBehindCuosOwnPanels) => DrawsBehindCuosOwnPanels,
-		nameof(TheWorldOverlayHidesWhileTheGateOrTheConsoleOwnsTheScreen) => HidesTheWorldWhileTheScreenIsOwned,
 		nameof(ThePingKeepsItsOwnMarkAndFade) => KeepsThePingsOwnMarkAndFade,
 		nameof(MarkerShapesDoNotNeedFontSymbolsOrBlockInput) => DrawsUnobtrusiveShapes,
 		_ => throw new InvalidOperationException($"no matcher is registered for the pin `{pin}`"),
@@ -323,17 +310,6 @@ public sealed class OnlineUiWorldOverlayPinTests
 
 	private static bool DrawsBehindCuosOwnPanels(string viewSource) =>
 		Flatten(viewSource).Contains("root.transform.SetAsFirstSibling();", StringComparison.Ordinal);
-
-	/// <summary>The two states, which the IMGUI pass used to answer by returning early: the start gate, and
-	/// the command console. This pin owns the CONDITION; <c>OnlineUiSurfacePinTests</c> owns the shape of the
-	/// push it guards, so a change to one does not have to be made twice (the review's N20).</summary>
-	private static bool HidesTheWorldWhileTheScreenIsOwned(string hostSource)
-	{
-		var flat = Flatten(hostSource);
-
-		return flat.Contains("_gateState is { IsWaitingForReady: true } || _onlineUi.IsCommandConsoleOpen", StringComparison.Ordinal)
-			&& flat.Contains("? OnlineUiWorldOverlay.None : _onlineUi.BuildWorldOverlay(ctx);", StringComparison.Ordinal);
-	}
 
 	/// <summary>The ping's own mark and its fade, both of which the removed IMGUI overlay carried.</summary>
 	private static bool KeepsThePingsOwnMarkAndFade(string overlaySource)

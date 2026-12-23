@@ -6,12 +6,13 @@
 
 ## Problem
 
-The general Online UI's Players page has become a drawer for gameplay features.
-That makes actions hard to discover in the moment, duplicates controls already
-available through world interactions, and makes players hunt through a session
-panel instead of using the game context in front of them. The current riding
-flow is especially poor: a rider has no clear stop-riding action and must
-right-click the carried player.
+The general Online UI's Players page had become a drawer for gameplay features.
+That made actions hard to discover in the moment, duplicated controls already
+available through world interactions, and made players hunt through a session
+panel instead of using the game context in front of them. The rider stop action
+now has a dedicated HUD and passed the paired check below. The remaining work
+keeps the page informational and verifies related actions in their actual play
+contexts.
 
 ## Design
 
@@ -30,16 +31,24 @@ in-world context.
 When the local player is carrying another player, provide a plainly visible,
 direct stop-riding action in the local interaction/HUD context. Do not require
 the rider to target or right-click the carried player to stop. The action must
-appear only while riding and immediately end the ride when used.
+appear only while riding and immediately end the ride when used. Its placement
+and visibility must be reviewed alongside the player's other live tasks. The
+current one-line control stays available while riding and yields to a modal or
+native text-entry surface.
 
 Sleep roster and voluntary waking belong in a dedicated sleep interface, not
 the Players page. It must appear in the sleep context without requiring players
 to open or inspect the general Online UI. Keep enabled, host-disabled and
 forced-sleep states visually distinct and explain refusals where they occur.
+The local player can close the ambient sleep status while the roster is
+unchanged; a sleep/wake or in-world membership change restores its compact
+state. This gives the player a clear path back to the game view without moving
+sleep actions or the roster onto the Players page.
 
-The sleep status surface and its state probes are now separate from the Players
-page. The rider stop action is a local, automatically shown HUD; its two-client
-behavior and actual frame evidence are recorded below.
+The sleep status surface and its state probes are separate from the Players
+page. The rider stop action is a local HUD; its two-client behavior and actual
+frame evidence are recorded below. The sleep and riding surfaces are governed
+by [the composition rules](../../design/cross-cutting/surface-composition.md).
 
 Follow the game's native visual language and interaction conventions where
 they fit. Do not add controls solely to make an automated case pass; each
@@ -57,9 +66,10 @@ control must be discoverable and useful during ordinary play.
    stop action without aiming at the carried player, use it, and verify both
    clients leave the carried state. Verify the control is absent when not
    riding.
-5. Verify the independent sleep interface is visible to the relevant players
-   without opening the Players page; check roster changes, allowed waking,
-   host-disabled waking and forced sleep on actual frames.
+5. Verify the independent sleep interface is initially visible to the relevant
+   players without opening the Players page. Check details, collapse, local
+   dismissal, restoration after a roster change, allowed waking, host-disabled
+   waking and forced sleep on actual frames.
 6. Add focused regression tests for the information-only page and each moved
    interaction. Review the complete diff for hidden duplicate paths.
 

@@ -497,6 +497,8 @@ docs/design/surfaces/status-line.md | keep | spec | docs/design/INDEX.md
 docs/design/surfaces/drag-cue.md | keep | spec | docs/design/INDEX.md
 docs/design/surfaces/member-menu.md | keep | spec | docs/design/INDEX.md
 docs/design/surfaces/quick-panel.md | keep | spec | docs/design/INDEX.md
+docs/design/surfaces/sleep-hud.md | keep | spec | docs/design/INDEX.md
+docs/design/surfaces/riding-hud.md | keep | spec | docs/design/INDEX.md
 docs/design/surfaces/medical-panel.md | keep | spec | docs/design/INDEX.md
 docs/design/surfaces/command-overlay.md | keep | spec | docs/design/INDEX.md
 docs/design/decisions-by-domain.md | keep | spec | docs/design/INDEX.md
@@ -516,6 +518,7 @@ docs/design/items/limb-tool.md | keep | spec | docs/design/INDEX.md
 docs/design/items/container.md | keep | spec | docs/design/INDEX.md
 docs/design/items/firearm.md | keep | spec | docs/design/INDEX.md
 docs/design/cross-cutting/permissions-and-commands.md | keep | spec | docs/design/INDEX.md
+docs/design/cross-cutting/surface-composition.md | keep | spec | docs/design/INDEX.md
 docs/design/cross-cutting/observability.md | keep | spec | docs/design/INDEX.md
 docs/design/cross-cutting/saves-and-recovery.md | keep | spec | docs/design/INDEX.md
 docs/design/mechanics/README.md | keep | spec | docs/design/INDEX.md

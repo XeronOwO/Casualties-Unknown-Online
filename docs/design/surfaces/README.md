@@ -10,14 +10,17 @@ surface is judged against, its native counterpart and its accepted record. This 
 | The console (command and chat) | `command-overlay.md` | page |
 | The online window (lobby, members, network, administration) | `online-window.md` | page |
 | The member menu (right-click a player) | `member-menu.md` | page |
+| The quick panel (teammate actions) | `quick-panel.md` | page |
 | The backpack panel (a teammate's pack) | `backpack-panel.md` | page |
 | The medical panel (a patient's wound view) | `medical-panel.md` | page |
+| Sleep status and roster | `sleep-hud.md` | page |
+| Riding stop action | `riding-hud.md` | page |
 | The status line (notices and refusals) | `status-line.md` | page |
 | The world overlays (nameplates, network readout, pings) | `world-overlays.md` | page |
+| Remote body presentation | `remote-body-presentation.md` | page |
 | The drag cue (the use circle and its label) | `drag-cue.md` | page |
 
-Every page above exists. A surface added later starts as a `GAP`: its change records the design first,
-records the design first.
+Every page above exists. A surface added later starts as a `GAP`: its first work item records the design before it changes behaviour.
 
 ## What every surface page states
 

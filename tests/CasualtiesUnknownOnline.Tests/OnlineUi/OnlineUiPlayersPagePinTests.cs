@@ -37,6 +37,22 @@ public sealed class OnlineUiPlayersPagePinTests
 		Assert.Contains("OnlineUiMemberListDrawer.Build(ctx, page, [targetRow]);", quick, StringComparison.Ordinal);
 	}
 
+	[Fact]
+	public void SleepRosterStartsCompactAndKeepsItsDetailsPlayerControlled()
+	{
+		var overlay = PluginSource("OnlineUiOverlay.cs");
+		var sleep = PluginSource("OnlineUiSleepHudDrawer.cs");
+
+		Assert.Contains("OnlineUiSleepRosterDisclosure", overlay, StringComparison.Ordinal);
+		Assert.Contains("sleep.roster.summary", sleep, StringComparison.Ordinal);
+		Assert.Contains("sleep.roster.details", sleep, StringComparison.Ordinal);
+		Assert.Contains("sleep.roster.collapse", sleep, StringComparison.Ordinal);
+		Assert.Contains("disclosure.IsExpanded", sleep, StringComparison.Ordinal);
+		Assert.Contains("actions[CloseControlId] = _ => disclosure.Dismiss();", sleep, StringComparison.Ordinal);
+		Assert.Contains("disclosure.ObserveRoster(rosterState);", sleep, StringComparison.Ordinal);
+		Assert.DoesNotContain("_sleepRosterDisclosure.Reset()", overlay, StringComparison.Ordinal);
+	}
+
 	private static string PluginSource(string fileName)
 	{
 		var directory = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);

@@ -10,14 +10,18 @@ namespace CasualtiesUnknownOnline;
 internal static class OnlineUiSleepHudDrawer
 {
 	private const string WakeControlId = "sleep.wake";
+	private const string ToggleControlId = "sleep.roster.toggle";
+	private const string CloseControlId = "sleep.roster.close";
 
 	internal static OnlineUiPanelModel? Build(
 		OnlineUiContext ctx,
 		Dictionary<string, Action<OnlineUiIntent>> actions,
-		bool hiddenByModalSurface)
+		bool canShowAmbientHud,
+		OnlineUiSleepRosterDisclosure disclosure)
 	{
-		if (hiddenByModalSurface || !ctx.Session.SessionActive || !ctx.Session.LocalInWorld)
+		if (!ctx.Session.SessionActive || !ctx.Session.LocalInWorld)
 		{
+			disclosure.Reset();
 			return null;
 		}
 
@@ -47,6 +51,22 @@ internal static class OnlineUiSleepHudDrawer
 
 		if (!players.Any(player => player.Sleeping))
 		{
+			disclosure.Reset();
+			return null;
+		}
+
+		var rosterState = string.Join(",", players
+			.OrderBy(player => player.SteamId)
+			.Select(player => $"{player.SteamId}:{(player.Sleeping ? 1 : 0)}"));
+		disclosure.ObserveRoster(rosterState);
+		if (!canShowAmbientHud)
+		{
+			disclosure.Collapse();
+			return null;
+		}
+
+		if (disclosure.IsDismissed)
+		{
 			return null;
 		}
 
@@ -60,29 +80,64 @@ internal static class OnlineUiSleepHudDrawer
 
 		var sleeping = players.Where(player => player.Sleeping).ToArray();
 		var awake = players.Where(player => !player.Sleeping).ToArray();
-		var rows = new List<OnlineUiRowModel>
-		{
-			OnlineUiRowModel.Of(OnlineUiElementModel.Label(ctx.T("sleep.roster"), OnlineUiTextStyle.Section)),
-			OnlineUiRowModel.Of(OnlineUiElementModel.Label(ctx.F("sleep.roster.sleeping", Names(sleeping)))),
-			OnlineUiRowModel.Of(OnlineUiElementModel.Label(ctx.F(
-				"sleep.roster.awake",
-				awake.Length == 0 ? ctx.T("sleep.roster.nobody") : Names(awake)))),
-		};
+		actions[ToggleControlId] = _ => disclosure.Toggle();
+		actions[CloseControlId] = _ => disclosure.Dismiss();
+		var rows = new List<OnlineUiRowModel>();
+		var wakeButton = localSleeping && localWake == LocalVoluntaryWakeResult.Available
+			? OnlineUiElementModel.Button(WakeControlId, ctx.T("sleep.wake_button"), 86f)
+			: (OnlineUiElementModel?)null;
+		var wakeRefusal = localSleeping && localWake is LocalVoluntaryWakeResult.HostDisabled or LocalVoluntaryWakeResult.ForcedSleep
+			? ctx.T(localWake == LocalVoluntaryWakeResult.HostDisabled ? "sleep.wake_refused_host" : "sleep.wake_refused_forced")
+			: null;
 
-		if (localSleeping && localWake == LocalVoluntaryWakeResult.Available)
+		if (disclosure.IsExpanded)
 		{
-			actions[WakeControlId] = _ => ctx.LocalVoluntaryWake?.TryWake();
-			rows.Add(OnlineUiRowModel.Of(OnlineUiElementModel.Button(WakeControlId, ctx.T("sleep.wake_button"), 130f)));
+			rows.Add(OnlineUiRowModel.Of(OnlineUiElementModel.Label(ctx.F("sleep.roster.sleeping", Names(sleeping)))));
+			var awakeNames = awake.Length == 0 ? ctx.T("sleep.roster.nobody") : Names(awake);
+			rows.Add(OnlineUiRowModel.Of(OnlineUiElementModel.Label(ctx.F("sleep.roster.awake", awakeNames))));
+			if (wakeButton is { } expandedWakeButton)
+			{
+				actions[WakeControlId] = _ => ctx.LocalVoluntaryWake?.TryWake();
+				rows.Add(OnlineUiRowModel.Of(expandedWakeButton));
+			}
+			else if (wakeRefusal is not null)
+			{
+				rows.Add(OnlineUiRowModel.Of(OnlineUiElementModel.Label(wakeRefusal, OnlineUiTextStyle.Muted)));
+			}
+
+			rows.Add(OnlineUiRowModel.Of(OnlineUiElementModel.Button(
+				ToggleControlId,
+				ctx.T("sleep.roster.collapse"),
+				90f)));
 		}
-		else if (localSleeping && localWake is LocalVoluntaryWakeResult.HostDisabled or LocalVoluntaryWakeResult.ForcedSleep)
+		else
 		{
-			var reason = localWake == LocalVoluntaryWakeResult.HostDisabled
-				? "sleep.wake_refused_host"
-				: "sleep.wake_refused_forced";
-			rows.Add(OnlineUiRowModel.Of(OnlineUiElementModel.Label(ctx.T(reason), OnlineUiTextStyle.Muted)));
+			var compact = new List<OnlineUiElementModel>
+			{
+				OnlineUiElementModel.Label(ctx.F("sleep.roster.summary", sleeping.Length, players.Count), width: 138f),
+				OnlineUiElementModel.Button(ToggleControlId, ctx.T("sleep.roster.details"), 82f),
+			};
+			if (wakeButton is { } compactWakeButton)
+			{
+				actions[WakeControlId] = _ => ctx.LocalVoluntaryWake?.TryWake();
+				compact.Add(compactWakeButton);
+			}
+
+			rows.Add(OnlineUiRowModel.Of([.. compact]));
+			if (wakeRefusal is not null)
+			{
+				rows.Add(OnlineUiRowModel.Of(OnlineUiElementModel.Label(wakeRefusal, OnlineUiTextStyle.Muted)));
+			}
 		}
 
-		return OnlineUiPanelModel.TopCenter("", 440f, rows);
+		return new OnlineUiPanelModel(
+			ctx.T("sleep.roster"),
+			CloseControlId,
+			OnlineUiPanelAnchor.TopCenter,
+			0f,
+			0f,
+			disclosure.IsExpanded ? 380f : 340f,
+			rows);
 	}
 
 	private sealed record SleepingMember(ulong SteamId, string Name, bool Sleeping);

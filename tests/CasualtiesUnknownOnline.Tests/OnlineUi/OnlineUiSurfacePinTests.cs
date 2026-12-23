@@ -60,7 +60,7 @@ public sealed class OnlineUiSurfacePinTests
 	public void ThePinRejectsAPluginThatPushesNoWindow()
 	{
 		var host = PluginSource("OnlineUiHost.cs");
-		var broken = host.Replace("var surfaces = _onlineUi.BuildSurfaces(ctx);", "var surfaces = new OnlineUiSurfaceModels(null, null, null);");
+		var broken = host.Replace("var surfaces = _onlineUi.BuildSurfaces(ctx, nativeKeyboardOwned);", "var surfaces = new OnlineUiSurfaceModels(null, null, null);");
 
 		Assert.True(host != broken, "the window mutation's anchor text is gone — re-anchor this mutation before trusting it");
 		Assert.False(DrivesTheSurfaceWithTheRule(broken));
@@ -355,7 +355,7 @@ public sealed class OnlineUiSurfacePinTests
 
 		return flat.Contains("DrainSurfaceIntents(); var ctx = _context = BuildContext(); PushSurfaceFrame(ctx);", StringComparison.Ordinal)
 			&& flat.Contains(
-				"var surfaces = _onlineUi.BuildSurfaces(ctx); var world = _gateState is { IsWaitingForReady: true } || _onlineUi.IsCommandConsoleOpen ? OnlineUiWorldOverlay.None : _onlineUi.BuildWorldOverlay(ctx); _surface.Push(new OnlineUiFrame( label, _launcherFade.Evaluate(_time.NowMs, _launcherHovered), surfaces.Window, surfaces.QuickPanel, surfaces.ContextMenu, world, surfaces.SleepHud, surfaces.RidingHud));",
+				"var nativeKeyboardOwned = _inputBlocker?.IsTheGamesOwnTextInputFocused == true; var surfaces = _onlineUi.BuildSurfaces(ctx, nativeKeyboardOwned); var world = _gateState is { IsWaitingForReady: true } || _onlineUi.IsCommandConsoleOpen || nativeKeyboardOwned ? OnlineUiWorldOverlay.None : _onlineUi.BuildWorldOverlay(ctx); _surface.Push(new OnlineUiFrame( label, _launcherFade.Evaluate(_time.NowMs, _launcherHovered), surfaces.Window, surfaces.QuickPanel, surfaces.ContextMenu, world, surfaces.SleepHud, surfaces.RidingHud));",
 				StringComparison.Ordinal)
 			&& flat.Contains("label = _launcherLabel = OnlineUiLauncherText.Label(caption, open);", StringComparison.Ordinal)
 			&& flat.Contains(

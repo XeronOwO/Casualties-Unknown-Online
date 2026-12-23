@@ -140,6 +140,8 @@ internal sealed class OnlineUiOverlay
 
 	private readonly CommandConsoleOverlay _commandOverlay;
 
+	private readonly OnlineUiSleepRosterDisclosure _sleepRosterDisclosure = new();
+
 	/// <summary>The CUO logging pipeline, not BepInEx's bare source: the plugin and the runtime write through one
 	/// pipeline (level options, rolling file and the BepInEx sink), so a reader finds every line in the same file.</summary>
 	private readonly ILogger<OnlineUiOverlay> _log;
@@ -270,15 +272,22 @@ internal sealed class OnlineUiOverlay
 	/// shown" for each of them. <see cref="OnlineUiHost"/> pushes the result as the surface's frame, and
 	/// the controls' clicks come back through <see cref="Apply"/>.
 	/// </summary>
-	internal OnlineUiSurfaceModels BuildSurfaces(OnlineUiContext ctx)
+	internal OnlineUiSurfaceModels BuildSurfaces(OnlineUiContext ctx, bool nativeKeyboardOwned)
 	{
 		_actions.Clear();
+		var canShowAmbientHud = OnlineUiAmbientHudVisibility.CanShow(
+			ctx.Session.SessionActive,
+			ctx.Session.LocalInWorld,
+			IsWindowVisible || IsCommandConsoleOpen,
+			nativeKeyboardOwned);
+		var sleepHud = OnlineUiSleepHudDrawer.Build(ctx, _actions, canShowAmbientHud, _sleepRosterDisclosure);
+
 		return new OnlineUiSurfaceModels(
 			_window.Build(ctx, _actions),
 			_quickPanel.Build(ctx, _actions),
 			_contextMenu.Build(ctx, _actions),
-			OnlineUiSleepHudDrawer.Build(ctx, _actions, IsWindowVisible || IsCommandConsoleOpen),
-			OnlineUiRidingHudDrawer.Build(ctx, _actions, IsWindowVisible || IsCommandConsoleOpen));
+			sleepHud,
+			OnlineUiRidingHudDrawer.Build(ctx, _actions, canShowAmbientHud));
 	}
 
 	/// <summary>

@@ -85,6 +85,15 @@ public sealed class OnlineUiInputBlockingPinTests
 		Assert.True(SeparatesChatAndControls(Plugin("OnlineUiOverlay.cs")));
 
 	[Fact]
+	public void NativeKeyboardOwnershipHidesPassiveGameplayHudPanels()
+	{
+		var host = Flatten(Plugin("OnlineUiHost.cs"));
+		var overlay = Flatten(Plugin("OnlineUiOverlay.cs"));
+
+		Assert.True(KeepsNativeKeyboardOwnership(host, overlay));
+	}
+
+	[Fact]
 	public void ThePointerFactsDieWithTheSurface() =>
 		Assert.True(
 			RetractsThePointerFacts(Adapter("OnlineUiSurfaceHost.cs")),
@@ -112,6 +121,9 @@ public sealed class OnlineUiInputBlockingPinTests
 		{ nameof(BothWorldInputPathsAskTheCensus), "plugin/OnlineUiOverlay.cs", "return _pointerCensus.BlocksWorldMenu();", "return _contextMenu.IsOpen;", "a right-click path that keeps its own list of surfaces" },
 		{ nameof(TheConsoleKeepsTheLauncherFromOpeningASecondSurface), "plugin/OnlineUiOverlay.cs", "_log.LogInformation(\"Online UI launcher click ignored: the command console owns the input.\");", "// the launcher opens the window behind the console", "a launcher that opens a second surface behind the console" },
 		{ nameof(TheConsoleKeepsTheLauncherFromOpeningASecondSurface), "plugin/OnlineUiOverlay.cs", "if (_commandOverlay.IsOpen)\n\t\t{\n\t\t\t_log.LogInformation(\"Online UI launcher click ignored: the command console owns the input.\");\n\t\t\treturn;\n\t\t}\n\n\t\t_window.State.Visible = !_window.State.Visible;", "_window.State.Visible = !_window.State.Visible;\n\n\t\tif (_commandOverlay.IsOpen)\n\t\t{\n\t\t\t_log.LogInformation(\"Online UI launcher click ignored: the command console owns the input.\");\n\t\t\treturn;\n\t\t}", "a refusal that runs after the window has already opened" },
+		{ nameof(NativeKeyboardOwnershipHidesPassiveGameplayHudPanels), "plugin/OnlineUiHost.cs", "_inputBlocker?.IsTheGamesOwnTextInputFocused == true", "false", "passive gameplay panels and world markers shown over native text input" },
+		{ nameof(NativeKeyboardOwnershipHidesPassiveGameplayHudPanels), "plugin/OnlineUiHost.cs", "|| nativeKeyboardOwned", "", "world markers shown over native text input" },
+		{ nameof(NativeKeyboardOwnershipHidesPassiveGameplayHudPanels), "plugin/OnlineUiHost.cs", "|| _onlineUi.IsCommandConsoleOpen", "", "world markers shown over the CUO command console" },
 		{ nameof(ThePointerFactsDieWithTheSurface), "adapter/OnlineUiSurfaceHost.cs", "_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.LauncherHoverLeft));", "// the launcher's stale pointer fact is kept", "a surface that leaves the census holding a fact its view no longer reports" },
 		{ nameof(ThePointerFactsDieWithTheSurface), "adapter/OnlineUiSurfaceHost.cs", "_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.QuickPanelHoverLeft));", "// the quick panel's stale pointer fact is kept", "a surface that retracts three facts and forgets the fourth" },
 	};
@@ -146,9 +158,19 @@ public sealed class OnlineUiInputBlockingPinTests
 		nameof(BothWorldInputPathsAskTheCensus) => broken => BothPathsAskTheCensus(broken, Plugin("OnlineUiPlayerContextMenu.cs")),
 		nameof(TheConsoleKeepsTheLauncherFromOpeningASecondSurface) => TheConsoleOwnsTheInput,
 		nameof(ChatAndNativeControlsDoNotDrawOverOneAnother) => SeparatesChatAndControls,
+		nameof(NativeKeyboardOwnershipHidesPassiveGameplayHudPanels) => source => KeepsNativeKeyboardOwnership(Flatten(source), Flatten(Plugin("OnlineUiOverlay.cs"))),
 		nameof(ThePointerFactsDieWithTheSurface) => RetractsThePointerFacts,
 		_ => throw new InvalidOperationException($"no matcher is registered for the pin `{pin}`"),
 	};
+
+	private static bool KeepsNativeKeyboardOwnership(string host, string overlay) =>
+		host.Contains("var nativeKeyboardOwned = _inputBlocker?.IsTheGamesOwnTextInputFocused == true;", StringComparison.Ordinal)
+		&& host.Contains("_onlineUi.BuildSurfaces(ctx, nativeKeyboardOwned)", StringComparison.Ordinal)
+		&& host.Contains("|| _onlineUi.IsCommandConsoleOpen || nativeKeyboardOwned", StringComparison.Ordinal)
+		&& host.Contains("? OnlineUiWorldOverlay.None : _onlineUi.BuildWorldOverlay(ctx);", StringComparison.Ordinal)
+		&& overlay.Contains("OnlineUiAmbientHudVisibility.CanShow(", StringComparison.Ordinal)
+		&& overlay.Contains("OnlineUiSleepHudDrawer.Build(ctx, _actions, canShowAmbientHud, _sleepRosterDisclosure)", StringComparison.Ordinal)
+		&& overlay.Contains("OnlineUiRidingHudDrawer.Build(ctx, _actions, canShowAmbientHud)", StringComparison.Ordinal);
 
 	/// <summary>
 	/// The guard's ownership rule: one predicate every screen-space sweep asks, and the modal sweep's own

@@ -61,6 +61,8 @@ Every page of the corpus, one line each. `AGENTS.md` states the rules the pages 
 | `surfaces/drag-cue.md` | the use circle and its label |
 | `surfaces/member-menu.md` | the menu a teammate opens |
 | `surfaces/quick-panel.md` | the always-available teammate panel and its target |
+| `surfaces/sleep-hud.md` | the compact sleep status, expanded roster and local wake action |
+| `surfaces/riding-hud.md` | the rider's direct stop action and its lifetime |
 | `surfaces/medical-panel.md` | a patient's body on the operator's screen |
 | `surfaces/command-overlay.md` | the console as a surface |
 | `surfaces/online-window.md` | the session's own panel |
@@ -69,6 +71,7 @@ Every page of the corpus, one line each. `AGENTS.md` states the rules the pages 
 | `surfaces/world-overlays.md` | nameplates, readout, arrows, pings |
 | `cross-cutting/localization.md` | one language per reader |
 | `cross-cutting/permissions-and-commands.md` | the command family and the host rules behind it |
+| `cross-cutting/surface-composition.md` | player-task ownership and how CUO surfaces share the screen |
 | `cross-cutting/observability.md` | what a run leaves behind |
 | `cross-cutting/saves-and-recovery.md` | what a save holds, what a restore may do |
 

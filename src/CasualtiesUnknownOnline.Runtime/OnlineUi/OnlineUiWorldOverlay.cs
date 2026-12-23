@@ -22,10 +22,9 @@ public readonly record struct OnlineUiWorldOverlay(
 	IReadOnlyList<OnlineUiWorldMarker> Markers,
 	string? SpectatorStrip = null)
 {
-	/// <summary>The one empty marker list there is: the state a frame pushes while the start gate or the
-	/// command console owns the screen, and the one a session with no remote player in the world is in. One
-	/// instance rather than a fresh list per access, so two suppressed frames cannot read as two different
-	/// shapes.</summary>
+	/// <summary>The shared empty marker list for a session with no remote player in the world and for a frame
+	/// where the start gate, a command console, or native keyboard ownership takes precedence. Reusing one
+	/// instance keeps suppressed frames in the same shape.</summary>
 	private static readonly IReadOnlyList<OnlineUiWorldMarker> NoMarkers = [];
 
 	/// <summary>Nothing to show in the world: no readout, no markers.</summary>

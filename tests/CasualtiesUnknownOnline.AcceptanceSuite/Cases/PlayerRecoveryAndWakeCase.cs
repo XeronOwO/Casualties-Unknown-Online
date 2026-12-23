@@ -114,10 +114,10 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 				("type", "sleepingpills"), ("aim-x", "0"), ("aim-y", "0")).ConfigureAwait(false);
 			Require(Boolean(consumedPills, "ok") && Boolean(consumedPills, "usable"),
 				"the native sleeping-pill item did not reach Body.UseItem: " + Raw(consumedPills));
-			var pillHealth = await context.MemberRecipeAsync("health-read", cancellationToken,
-				("source", "local"), ("target", "0")).ConfigureAwait(false);
-			Require(Boolean(pillHealth, "ok") && Number(pillHealth, "sleepingPillsAmount") > 250,
-				"real sleeping-pill consumption did not create its native body effect: " + Raw(pillHealth));
+			var pillState = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken,
+				("mode", "read")).ConfigureAwait(false);
+			Require(Boolean(pillState, "ok") && Number(pillState, "sleepingPillsAmount") > 250,
+				"real sleeping-pill consumption did not create its native body effect: " + Raw(pillState));
 			var nativeNap = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken,
 				("mode", "medication-nap")).ConfigureAwait(false);
 			Require(Boolean(nativeNap, "nativeNapStarted") && Boolean(nativeNap, "canTakeNap"),
@@ -155,11 +155,9 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 				"the native mushtail item did not reach Body.UseItem: " + Raw(usedMushtail));
 			var mushtailSleep = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken,
 				("mode", "read")).ConfigureAwait(false);
-			var mushtailHealth = await context.MemberRecipeAsync("health-read", cancellationToken,
-				("source", "local"), ("target", "0")).ConfigureAwait(false);
 			Require(Boolean(mushtailSleep, "sleeping") && StringValue(mushtailSleep, "readiness") == "ForcedSleep"
-				&& Number(mushtailHealth, "sleepingPillsAmount") > 100,
-				"real mushtail use did not preserve its native forced-sleep effect: state=" + Raw(mushtailSleep) + "; health=" + Raw(mushtailHealth));
+				&& Number(mushtailSleep, "sleepingPillsAmount") > 100,
+				"real mushtail use did not preserve its native forced-sleep effect: " + Raw(mushtailSleep));
 			var mushtailHud = await WaitForSleepHudAsync(context, context.Session.MemberUrl, cancellationToken).ConfigureAwait(false);
 			var hostMushtailHud = await WaitForSleepHudAsync(context, context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
 			Require(Boolean(mushtailHud, "visible") && !Boolean(mushtailHud, "wakeButton")

@@ -295,3 +295,37 @@ rows remain open. The ticket remains In progress.
   `ConsoleScript.HandleBinds: patched, 1 call(s) replaced`; the F24 route passed
   on that build. The original observation error is recorded here to prevent
   the per-read delta from being reused as a cross-action assertion.
+
+2026-12-23, live report 9a–9c:
+
+- One fresh host/member IP-direct pair and one shared run used verified build
+  0.1.0+f146938e9684cf5707429de8c9b56f459a084f89. The launcher verified all
+  54 deployed files against the desktop build. The member's first-entry
+  content warning and character selection delayed the start gate, then both
+  clients reported the same run in world with the member handshaken.
+- 9a passed on both peers. help tp, ? and list returned CUO answers to native
+  history with input cleared; bind list stayed native-local; clear cleared
+  both output buffers and retained history. Reopening the native console
+  restored its localized slash hint. Captured host and member frames show the
+  game console and the expected help/refusal. The guest preference page was
+  visibly switched to English for this pair.
+- 9b passed on the member. The temporary kick alias was added, but
+  kick no-such-player returned console.command.host_only; the alias was
+  removed, and the console settings digest remained missing throughout.
+- 9c passed on the same pair. repeat 1 0 help_tp produced one
+  cheat.refused.not_on_roster answer. The bound F24 produced one additional
+  CUO line, measured by the line-count change from 4 to 5 after staging; the
+  staged-key answer counter changed from 1 to 2. The per-read lineDelta was
+  zero because no output changed during the subsequent read call itself. Both
+  temporary entries were removed, and the digest stayed missing.
+- 9d passed on a separate host-only launch of the same build. The host remained
+  at role None with no world or online session before and after native help and
+  bind list. Both commands added one native history entry and one native log
+  entry, cleared input, and left the CUO line count unchanged at its existing
+  ready line.
+- Local readings are under .acceptance/direct-commands-20261223-f146938e9/ and
+  .acceptance/direct-commands-20261223-9d-f146938e9/: 9a-route-readings.json,
+  9b-route-readings.json, 9c-repeat-readings.json, 9c-input-diagnostic.json,
+  9d-route-readings.json, and the two frames/9a-*-final.png captures. Report 9
+  is complete. Reports 4, 4a, 6, 7, 10 and 11 remain open, so this ticket stays
+  In progress.

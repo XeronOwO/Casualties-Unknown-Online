@@ -1,13 +1,16 @@
 // recipe: sleep-wake-probe
 // args: mode=s
 // serves: voluntary-wake
-// returns: ok, sleeping, readiness, wakeResult, error
+// returns: ok, sleeping, readiness, wakeResult, canTakeNap, nativeNapStarted, sleepingPillsAmount, voluntaryNap, error
 //
 // Exercises the local wake service against a controlled body state; no OS input
-// is sent. Voluntary and forced fixtures are deliberately distinct.
+// is sent. Voluntary and forced fixtures are deliberately distinct. The
+// medication-nap mode starts the native WoundView nap action after real pill
+// consumption, so the sleeping-pills component and native nap path both run.
 ((System.Func<string>)(() => {
 	var mode = {{s:mode}};
-	var body = PlayerCamera.main != null ? PlayerCamera.main.body : null;
+	var camera = PlayerCamera.main;
+	var body = camera != null ? camera.body : null;
 	if (body == null) { return "{\"ok\":false,\"error\":\"no-local-body\"}"; }
 	const System.Reflection.BindingFlags Flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance;
 	var findType = new System.Func<string, System.Type>((name) => {
@@ -44,11 +47,34 @@
 		var forced = typeof(Body).GetField("forcedSleepQuality", Flags);
 		if (forced != null) { forced.SetValue(body, null); }
 	}
+	var nativeNapStarted = false;
+	if (mode == "medication-nap") {
+		var pills = body.GetComponent<SleepingPills>();
+		if (pills == null) { return "{\"ok\":false,\"error\":\"sleeping-pills-not-present\"}"; }
+		if (pills.amount <= 0f) { return "{\"ok\":false,\"error\":\"sleeping-pills-inactive\"}"; }
+		if (!body.canTakeNap) { return "{\"ok\":false,\"error\":\"native-nap-refused\"}"; }
+		var woundObject = camera.woundView;
+		if (woundObject == null) { return "{\"ok\":false,\"error\":\"wound-view-unavailable\"}"; }
+		var woundView = woundObject.GetComponent<WoundView>();
+		if (woundView == null) { return "{\"ok\":false,\"error\":\"wound-view-component-unavailable\"}"; }
+		// The game's own nap handler closes WoundView. Open it first when needed
+		// so this reaches the same native WoundView.TakeANap entry as its button.
+		body.energy = 0f;
+		if (!woundObject.activeSelf) { camera.ToggleWoundView(false); }
+		woundView.TakeANap();
+		nativeNapStarted = true;
+	}
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
 	var wakeType = findType("CasualtiesUnknownOnline.Runtime.GameAdapter.ILocalVoluntaryWake");
 	var wake = services != null && wakeType != null ? services.GetService(wakeType) : null;
 	if (wake == null) { return "{\"ok\":false,\"error\":\"wake-service-unavailable\"}"; }
 	var readiness = wakeType.GetMethod("Readiness", Flags)?.Invoke(wake, null)?.ToString() ?? "unknown";
 	var wakeResult = mode == "wake" ? wakeType.GetMethod("TryWake", Flags)?.Invoke(wake, null)?.ToString() : null;
-	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, sleeping = body.sleeping, readiness, wakeResult });
+	var trackerType = findType("CasualtiesUnknownOnline.GameAdapter.Character.LocalNapTracker");
+	var tracker = trackerType != null ? body.GetComponent(trackerType) : null;
+	var voluntaryField = trackerType != null ? trackerType.GetField("VoluntaryNap", Flags) : null;
+	var voluntaryNap = tracker != null && voluntaryField != null && System.Convert.ToBoolean(voluntaryField.GetValue(tracker));
+	var sleepingPillsAmount = body.GetComponent<SleepingPills>()?.amount ?? 0f;
+	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, sleeping = body.sleeping, readiness, wakeResult,
+		canTakeNap = body.canTakeNap, nativeNapStarted, sleepingPillsAmount, voluntaryNap });
 }))()

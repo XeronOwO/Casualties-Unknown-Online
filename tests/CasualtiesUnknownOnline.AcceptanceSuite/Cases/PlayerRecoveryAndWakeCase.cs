@@ -15,6 +15,8 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
+		string? sleepingPillsInstanceId = null;
+		string? mushtailInstanceId = null;
 		try
 		{
 			await context.RecipeAsync("sleep-wake-probe", cancellationToken, ("mode", "clear")).ConfigureAwait(false);
@@ -97,6 +99,78 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 			Require(StringValue(forcedNap, "readiness") == "ForcedSleep", "the forced-sleep fixture became voluntarily wakeable: " + Raw(forcedNap));
 			Require(StringValue(forcedWake, "wakeResult") == "ForcedSleep" && Boolean(forcedWake, "sleeping"),
 				"the forced sleeper was woken despite the host setting: " + Raw(forcedWake));
+			await context.MemberRecipeAsync("sleep-wake-probe", CancellationToken.None, ("mode", "clear")).ConfigureAwait(false);
+			await RestoreHealthyBodiesAsync(context).ConfigureAwait(false);
+
+			var sleepingPills = await context.MemberRecipeAsync("item-provide", cancellationToken,
+				("type", "sleepingpills"), ("mode", "create")).ConfigureAwait(false);
+			Require(Boolean(sleepingPills, "ok") && Boolean(sleepingPills, "onBody"),
+				"could not create and carry the native sleeping-pill medicine: " + Raw(sleepingPills));
+			sleepingPillsInstanceId = StringValue(sleepingPills, "instanceId");
+			Require(ulong.TryParse(sleepingPillsInstanceId, NumberStyles.None, CultureInfo.InvariantCulture, out var pillInstanceId)
+				&& pillInstanceId > 0,
+				"the created sleeping-pill item did not receive a cleanup identity: " + Raw(sleepingPills));
+			var consumedPills = await context.MemberRecipeAsync("item-use", cancellationToken,
+				("type", "sleepingpills"), ("aim-x", "0"), ("aim-y", "0")).ConfigureAwait(false);
+			Require(Boolean(consumedPills, "ok") && Boolean(consumedPills, "usable"),
+				"the native sleeping-pill item did not reach Body.UseItem: " + Raw(consumedPills));
+			var pillHealth = await context.MemberRecipeAsync("health-read", cancellationToken,
+				("source", "local"), ("target", "0")).ConfigureAwait(false);
+			Require(Boolean(pillHealth, "ok") && Number(pillHealth, "sleepingPillsAmount") > 250,
+				"real sleeping-pill consumption did not create its native body effect: " + Raw(pillHealth));
+			var nativeNap = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken,
+				("mode", "medication-nap")).ConfigureAwait(false);
+			Require(Boolean(nativeNap, "nativeNapStarted") && Boolean(nativeNap, "canTakeNap"),
+				"the sleeping-pill component did not open the native WoundView nap path: " + Raw(nativeNap));
+			var medicationSleep = await WaitForMemberSleepAsync(context, cancellationToken).ConfigureAwait(false);
+			Require(Boolean(medicationSleep, "voluntaryNap")
+				&& StringValue(medicationSleep, "readiness") == "ForcedSleep"
+				&& Number(medicationSleep, "sleepingPillsAmount") > 250,
+				"real medication-assisted native sleep was not distinguished from a voluntary wake: " + Raw(medicationSleep));
+			var medicationHud = await WaitForSleepHudAsync(context, context.Session.MemberUrl, cancellationToken).ConfigureAwait(false);
+			var hostMedicationHud = await WaitForSleepHudAsync(context, context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
+			Require(Boolean(medicationHud, "visible") && !Boolean(medicationHud, "wakeButton")
+				&& ContainsAnyText(medicationHud, "effect", "效果"),
+				"the local medication sleeper did not see the forced-sleep HUD explanation: " + Raw(medicationHud));
+			Require(Boolean(hostMedicationHud, "visible") && !Boolean(hostMedicationHud, "wakeButton"),
+				"the awake host did not see the medication sleeper on the independent sleep HUD: " + Raw(hostMedicationHud));
+			var deniedMedicationWake = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken,
+				("mode", "wake")).ConfigureAwait(false);
+			Require(StringValue(deniedMedicationWake, "wakeResult") == "ForcedSleep" && Boolean(deniedMedicationWake, "sleeping"),
+				"the voluntary action ended sleep after real sleeping-pill consumption: " + Raw(deniedMedicationWake));
+			await context.MemberRecipeAsync("sleep-wake-probe", CancellationToken.None, ("mode", "clear")).ConfigureAwait(false);
+			await RestoreHealthyBodiesAsync(context).ConfigureAwait(false);
+
+			var mushtail = await context.MemberRecipeAsync("item-provide", cancellationToken,
+				("type", "mushtail"), ("mode", "create")).ConfigureAwait(false);
+			Require(Boolean(mushtail, "ok") && Boolean(mushtail, "onBody"),
+				"could not create and carry the native mushtail item: " + Raw(mushtail));
+			mushtailInstanceId = StringValue(mushtail, "instanceId");
+			Require(ulong.TryParse(mushtailInstanceId, NumberStyles.None, CultureInfo.InvariantCulture, out var mushtailId)
+				&& mushtailId > 0,
+				"the created mushtail item did not receive a cleanup identity: " + Raw(mushtail));
+			var usedMushtail = await context.MemberRecipeAsync("item-use", cancellationToken,
+				("type", "mushtail"), ("aim-x", "0"), ("aim-y", "0")).ConfigureAwait(false);
+			Require(Boolean(usedMushtail, "ok") && Boolean(usedMushtail, "usable"),
+				"the native mushtail item did not reach Body.UseItem: " + Raw(usedMushtail));
+			var mushtailSleep = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken,
+				("mode", "read")).ConfigureAwait(false);
+			var mushtailHealth = await context.MemberRecipeAsync("health-read", cancellationToken,
+				("source", "local"), ("target", "0")).ConfigureAwait(false);
+			Require(Boolean(mushtailSleep, "sleeping") && StringValue(mushtailSleep, "readiness") == "ForcedSleep"
+				&& Number(mushtailHealth, "sleepingPillsAmount") > 100,
+				"real mushtail use did not preserve its native forced-sleep effect: state=" + Raw(mushtailSleep) + "; health=" + Raw(mushtailHealth));
+			var mushtailHud = await WaitForSleepHudAsync(context, context.Session.MemberUrl, cancellationToken).ConfigureAwait(false);
+			var hostMushtailHud = await WaitForSleepHudAsync(context, context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
+			Require(Boolean(mushtailHud, "visible") && !Boolean(mushtailHud, "wakeButton")
+				&& ContainsAnyText(mushtailHud, "effect", "效果"),
+				"the mushtail sleeper did not see the forced-sleep HUD explanation: " + Raw(mushtailHud));
+			Require(Boolean(hostMushtailHud, "visible") && !Boolean(hostMushtailHud, "wakeButton"),
+				"the awake host did not see the mushtail sleeper on the independent sleep HUD: " + Raw(hostMushtailHud));
+			var deniedMushtailWake = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken,
+				("mode", "wake")).ConfigureAwait(false);
+			Require(StringValue(deniedMushtailWake, "wakeResult") == "ForcedSleep" && Boolean(deniedMushtailWake, "sleeping"),
+				"the voluntary action ended sleep after real mushtail use: " + Raw(deniedMushtailWake));
 		}
 		finally
 		{
@@ -107,6 +181,21 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 				await SetRuleAsync(context, "allow_voluntary_wake", "false", CancellationToken.None).ConfigureAwait(false);
 				await context.RecipeAsync("sleep-wake-probe", CancellationToken.None, ("mode", "clear")).ConfigureAwait(false);
 				await context.MemberRecipeAsync("sleep-wake-probe", CancellationToken.None, ("mode", "clear")).ConfigureAwait(false);
+				foreach (var instanceId in new[] { sleepingPillsInstanceId, mushtailInstanceId })
+				{
+					if (!string.IsNullOrWhiteSpace(instanceId))
+					{
+						try
+						{
+							await context.MemberRecipeAsync("item-drop-id", CancellationToken.None,
+								("instanceId", instanceId)).ConfigureAwait(false);
+						}
+						catch (Exception dropFailure)
+						{
+							context.Note("test-created sleep item cleanup failed for " + instanceId + ": " + dropFailure.Message);
+						}
+					}
+				}
 				await RestoreHealthyBodiesAsync(context).ConfigureAwait(false);
 				await context.Session.ActionAsync(context.Session.HostUrl, "close-window", CancellationToken.None).ConfigureAwait(false);
 				await context.Session.ActionAsync(context.Session.MemberUrl, "close-window", CancellationToken.None).ConfigureAwait(false);
@@ -116,6 +205,24 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 				context.Note("player-recovery-and-wake restore failed: " + restoreFailure.Message);
 			}
 		}
+	}
+
+	private static async Task<JsonElement?> WaitForMemberSleepAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		JsonElement? state = null;
+		for (var attempt = 0; attempt < 50; attempt++)
+		{
+			state = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken,
+				("mode", "read")).ConfigureAwait(false);
+			if (Boolean(state, "sleeping"))
+			{
+				return state;
+			}
+
+			await Task.Delay(TimeSpan.FromMilliseconds(100), cancellationToken).ConfigureAwait(false);
+		}
+
+		throw new AssertionException("the native medication nap did not reach the sleeping state: " + Raw(state));
 	}
 
 	private static async Task RestoreHealthyBodiesAsync(CaseContext context)

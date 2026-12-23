@@ -29,7 +29,7 @@ internal static class NativeConsolePatches
 				return true;
 			}
 
-			if (input.ShouldUseNativeWrapper(args[0], IsConfiguredNativeAlias(__instance, ConsoleScript.SearchExact(args[0]))))
+			if (input.ShouldRunNativeLocalCommand(args[0], IsConfiguredNativeAlias(__instance, ConsoleScript.SearchExact(args[0]))))
 			{
 				return true;
 			}

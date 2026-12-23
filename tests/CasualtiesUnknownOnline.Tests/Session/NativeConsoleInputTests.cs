@@ -14,14 +14,27 @@ public class NativeConsoleInputTests
 	[InlineData("repeat", false)]
 	[InlineData("addcustomcommand", false)]
 	[InlineData("removecustomcommand", false)]
+	[InlineData("alert", false)]
+	[InlineData("copylog", false)]
+	[InlineData("echo", false)]
+	[InlineData("errorlogging", false)]
+	[InlineData("freecam", false)]
+	[InlineData("log", false)]
+	[InlineData("loglocale", false)]
+	[InlineData("music", false)]
+	[InlineData("openfolder", false)]
+	[InlineData("playsound", false)]
+	[InlineData("setconsolecolor", false)]
+	[InlineData("setconsoleheight", false)]
+	[InlineData("ui", false)]
 	[InlineData("localalias", true)]
-	public void NativeConsole_PreservesConfiguredLocalWrappersWithoutCUOCommandConflict(string name, bool isConfiguredNativeAlias)
+	public void NativeConsole_PreservesLocalCommandsWithoutCUOCommandConflict(string name, bool isConfiguredNativeAlias)
 	{
 		var (host, _) = CommandConsoleTestSession.CreateSession();
 		var input = new NativeConsoleInput();
 		input.Bind(host.Services.GetRequiredService<ICommandControl>());
 
-		Assert.True(input.ShouldUseNativeWrapper(name, isConfiguredNativeAlias));
+		Assert.True(input.ShouldRunNativeLocalCommand(name, isConfiguredNativeAlias));
 	}
 
 	[Fact]
@@ -31,7 +44,26 @@ public class NativeConsoleInputTests
 		var input = new NativeConsoleInput();
 		input.Bind(host.Services.GetRequiredService<ICommandControl>());
 
-		Assert.False(input.ShouldUseNativeWrapper("unverified", isConfiguredNativeAlias: false));
+		Assert.False(input.ShouldRunNativeLocalCommand("unverified", isConfiguredNativeAlias: false));
+	}
+
+	[Theory]
+	[InlineData("coagulate")]
+	[InlineData("spawn")]
+	[InlineData("saveandquit")]
+	[InlineData("timescale")]
+	[InlineData("setbodyfield")]
+	[InlineData("nukeplayerprefs")]
+	[InlineData("talk")]
+	[InlineData("fullbright")]
+	[InlineData("plushies")]
+	public void NativeConsole_StateChangingOrUnclassifiedCommandCannotRunItsNativeDelegate(string name)
+	{
+		var (host, _) = CommandConsoleTestSession.CreateSession();
+		var input = new NativeConsoleInput();
+		input.Bind(host.Services.GetRequiredService<ICommandControl>());
+
+		Assert.False(input.ShouldRunNativeLocalCommand(name, isConfiguredNativeAlias: false));
 	}
 
 	[Theory]
@@ -46,7 +78,7 @@ public class NativeConsoleInputTests
 		var input = new NativeConsoleInput();
 		input.Bind(host.Services.GetRequiredService<ICommandControl>());
 
-		Assert.False(input.ShouldUseNativeWrapper(name, isConfiguredNativeAlias));
+		Assert.False(input.ShouldRunNativeLocalCommand(name, isConfiguredNativeAlias));
 	}
 
 	[Fact]
@@ -56,7 +88,7 @@ public class NativeConsoleInputTests
 		var input = new NativeConsoleInput();
 		input.Bind(member.Services.GetRequiredService<ICommandControl>());
 
-		Assert.False(input.ShouldUseNativeWrapper("kick", isConfiguredNativeAlias: true));
+		Assert.False(input.ShouldRunNativeLocalCommand("kick", isConfiguredNativeAlias: true));
 	}
 
 	[Fact]

@@ -241,7 +241,7 @@ public class PatchBridgePortShapeGateTests
 		("INativeConsolePatchPort", AdapterDir + "INativeConsolePatchPort.cs", false,
 		[
 			"ShowCommandHint",
-			"ShouldUseNativeWrapper",
+			"ShouldRunNativeLocalCommand",
 			"RouteConsoleCommand",
 		]),
 		("IDragUseCuePatchPort", AdapterDir + "IDragUseCuePatchPort.cs", false,
@@ -503,10 +503,12 @@ public class PatchBridgePortShapeGateTests
 		Assert.Contains("bool addToLog = true", patch, StringComparison.Ordinal);
 		Assert.Contains("IsConfiguredNativeAlias(__instance, ConsoleScript.SearchExact(args[0]))", patch, StringComparison.Ordinal);
 		Assert.Contains("instance.settings?.customCommands", patch, StringComparison.Ordinal);
-		Assert.Contains("ShouldUseNativeWrapper(args[0], IsConfiguredNativeAlias", patch, StringComparison.Ordinal);
+		Assert.Contains("ShouldRunNativeLocalCommand(args[0], IsConfiguredNativeAlias", patch, StringComparison.Ordinal);
 		Assert.Contains("RouteConsoleCommand(__instance, args, addToLog)", patch, StringComparison.Ordinal);
 		Assert.Contains("if (addToLog)", bridge, StringComparison.Ordinal);
 		Assert.Contains("AddCommandToLogAndClearInput", bridge, StringComparison.Ordinal);
+		Assert.Contains("instance.logs = []", bridge, StringComparison.Ordinal);
+		Assert.Contains("instance.logText.text = string.Empty", bridge, StringComparison.Ordinal);
 		Assert.Contains("BindNativeOutput", adapter, StringComparison.Ordinal);
 		Assert.Contains("LogToConsole", adapter, StringComparison.Ordinal);
 	}

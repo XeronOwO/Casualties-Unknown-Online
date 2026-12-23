@@ -38,18 +38,31 @@ public sealed class NativeConsoleInput
 	/// and aliases always stay on the shared command path, even when hidden by
 	/// the caller's permissions.
 	/// </summary>
-	public bool ShouldUseNativeWrapper(string commandName, bool isConfiguredNativeAlias)
+	public bool ShouldRunNativeLocalCommand(string commandName, bool isConfiguredNativeAlias)
 	{
 		if (_service is null || _service.OwnsCommandName(commandName))
 		{
 			return false;
 		}
 
-		return isConfiguredNativeAlias
-			|| commandName.Equals("addcustomcommand", StringComparison.OrdinalIgnoreCase)
-			|| commandName.Equals("bind", StringComparison.OrdinalIgnoreCase)
-			|| commandName.Equals("removecustomcommand", StringComparison.OrdinalIgnoreCase)
-			|| commandName.Equals("repeat", StringComparison.OrdinalIgnoreCase);
+		return isConfiguredNativeAlias || commandName.ToLowerInvariant() is
+			"addcustomcommand" or
+			"alert" or
+			"bind" or
+			"copylog" or
+			"echo" or
+			"errorlogging" or
+			"freecam" or
+			"log" or
+			"loglocale" or
+			"music" or
+			"openfolder" or
+			"playsound" or
+			"removecustomcommand" or
+			"repeat" or
+			"setconsolecolor" or
+			"setconsoleheight" or
+			"ui";
 	}
 
 	public bool Execute(string[] args)

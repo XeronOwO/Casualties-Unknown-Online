@@ -189,3 +189,39 @@ rows remain open. The ticket remains In progress.
   passed for the changed C# files, and `git diff --check` passed. The selected
   documentation-tree gate still reports the four pre-existing paired-page
   hash mismatches in English/Chinese configuration and Mod API network docs.
+
+2026-12-23, native command inventory and local utility dispatch:
+
+- `docs/design/mechanics/console.md` now records all 48 fixed runtime command
+  names from game build `27388784`, with declaration lines and each
+  command's original local effect and `CheckForCheats` / `CheckForWorld`
+  calls. `setachievement` is editor-only. `Command` has no static alias
+  field; configured custom aliases come from native console settings. The
+  `addliquid` name is assigned to a local variable before registration, unlike
+  the other literal-name constructors. The ignored local decompile is
+  identified by build and SHA-256 in the design record instead of being linked
+  as a repository file.
+- The inventory distinguishes the 17 native local wrappers/utilities that may
+  execute locally during a CUO session. `clear` remains on the shared CUO
+  route and clears both output buffers without clearing native command recall.
+  Every other native name is dispatched to CUO, where a matching CUO command
+  applies its own permission and authority rules, and an unmatched name is
+  refused before the native delegate. `CheckForCheats` is only an achievements
+  side effect and is not a CUO multiplayer permission check.
+- The native delegate allowlist and tests now cover the local utility set as
+  well as the existing wrappers. They also assert refusal for state-changing
+  or unclassified native names, CUO-owned aliases and a configured native
+  alias that collides with the member-hidden host-only `/kick` command.
+- The inventory review found that native `spawncategory` parses and reports a
+  position while placing items around the cursor. The design page records this
+  source behavior. This native command remains blocked online and no gameplay
+  behavior was changed for it.
+- Verification for this batch: `NativeConsoleInputTests` passed 36/36 and
+  `PatchBridgePortShapeGateTests` passed 43/43; the solution build passed with
+  0 warnings and 0 errors; changed-file formatting and `git diff --check`
+  passed. The native inventory comparison matched all 48 names and found no
+  links to the ignored decompile. The design page is 212 lines. Three selected
+  design-section / document-size checks passed; the remaining size check
+  reports the pre-existing `docs/backlog/README.md` baseline of 575 versus 576
+  lines. No live run was performed. Configured-alias live coverage,
+  granted-member and offline cases, and the other acceptance rows remain open.

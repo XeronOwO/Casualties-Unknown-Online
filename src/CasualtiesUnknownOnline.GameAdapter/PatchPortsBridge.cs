@@ -34,11 +34,17 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 		}
 	}
 
-	public bool ShouldUseNativeWrapper(string commandName, bool isConfiguredNativeAlias) => domains.ConsoleInput.ShouldUseNativeWrapper(commandName, isConfiguredNativeAlias);
+	public bool ShouldRunNativeLocalCommand(string commandName, bool isConfiguredNativeAlias) => domains.ConsoleInput.ShouldRunNativeLocalCommand(commandName, isConfiguredNativeAlias);
 
 	public void RouteConsoleCommand(ConsoleScript instance, string[] args, bool addToLog)
 	{
-		domains.ConsoleInput.Execute(args);
+		var dispatched = domains.ConsoleInput.Execute(args);
+		if (dispatched && string.Equals(args[0], "clear", System.StringComparison.OrdinalIgnoreCase))
+		{
+			instance.logs = [];
+			instance.logText.text = string.Empty;
+		}
+
 		if (addToLog)
 		{
 			Traverse.Create(instance).Method("AddCommandToLogAndClearInput").GetValue();

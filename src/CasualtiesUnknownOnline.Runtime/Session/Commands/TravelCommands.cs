@@ -22,6 +22,9 @@ internal sealed class TravelCommands(
 	private static readonly CommandArgument Player = CommandArgument.Value("player", CommandArgumentKind.Selector);
 	private static readonly CommandArgument X = CommandArgument.Value("x", CommandArgumentKind.Number);
 	private static readonly CommandArgument Y = CommandArgument.Value("y", CommandArgumentKind.Number);
+	private static readonly CommandArgument TravelTarget = CommandArgument.Value("target", CommandArgumentKind.Selector);
+	private static readonly CommandArgument NoClipState = CommandArgument.Choice("state", "on", "off");
+	private static readonly CommandArgument ChipState = CommandArgument.Choice("state", "on", "off", "true", "false");
 	private static IReadOnlyList<CommandSyntax> TeleportSyntax { get; } =
 	[
 		new(Player),
@@ -31,9 +34,16 @@ internal sealed class TravelCommands(
 	];
 
 	private static IReadOnlyList<CommandSyntax> NoClipSyntax { get; } =
-		[new(CommandArgument.Choice("state", "on", "off").Optional())];
+	[
+		new(NoClipState.Optional()),
+		new(TravelTarget),
+		new(TravelTarget, NoClipState.Optional()),
+	];
 	private static IReadOnlyList<CommandSyntax> ChipSyntax { get; } =
-		[new(CommandArgument.Choice("state", "on", "off", "true", "false"))];
+	[
+		new(ChipState),
+		new(TravelTarget, ChipState),
+	];
 	private static IReadOnlyList<CommandSyntax> LayerSyntax { get; } =
 		[new(CommandArgument.Value("layer", CommandArgumentKind.Number).Optional())];
 
@@ -41,11 +51,13 @@ internal sealed class TravelCommands(
 		TpUsage, Aliases = new[] { "teleport" }, Syntax = nameof(TeleportSyntax))]
 	private ConsoleAnswer Teleport(IReadOnlyList<string> args) => AnswerOnHost("tp", session.LocalSteamId, args);
 
-	[ConsoleCommand("noclip", "Toggle flight without collisions.", CommandPermission.Cheat, "/noclip [on|off]",
+	[ConsoleCommand("noclip", "Toggle collision-free flight for yourself or set it for selected players.", CommandPermission.Cheat,
+		"/noclip [on|off] | /noclip <selector> [on|off]",
 		Aliases = new[] { "clip" }, Syntax = nameof(NoClipSyntax))]
 	private ConsoleAnswer NoClip(IReadOnlyList<string> args) => AnswerOnHost("noclip", session.LocalSteamId, args);
 
-	[ConsoleCommand("unchipped", "Switch your own chip state.", CommandPermission.Cheat, "/unchipped on|off", Syntax = nameof(ChipSyntax))]
+	[ConsoleCommand("unchipped", "Set chipless mode for yourself or selected players.", CommandPermission.Cheat,
+		"/unchipped on|off|true|false | /unchipped <selector> on|off|true|false", Syntax = nameof(ChipSyntax))]
 	private ConsoleAnswer Unchipped(IReadOnlyList<string> args) => AnswerOnHost("unchipped", session.LocalSteamId, args);
 
 	[ConsoleCommand("skiplayer", "Advance everyone to the next layer or a specific layer.", CommandPermission.Cheat, "/skiplayer [layer]",
@@ -90,12 +102,113 @@ internal sealed class TravelCommands(
 			return Unavailable();
 		}
 
-		return Apply(requester, new TravelInstructionMsg
+		return ChangePlayerState(command, requester, args, generation);
+	}
+
+	private ConsoleAnswer ChangePlayerState(string command, ulong requester, IReadOnlyList<string> args, WorldGenerationMsg generation)
+	{
+		var selector = "@s";
+		bool? enabled;
+		if (command == "noclip")
 		{
-			Generation = generation,
-			Action = command == "noclip" ? TravelAction.NoClip : TravelAction.Unchipped,
-			Enabled = args.Count < 2 ? null : args[1].ToLowerInvariant() is "on" or "true",
-		}, command);
+			switch (args.Count)
+			{
+				case 1:
+					enabled = null;
+					break;
+				case 2 when TryTravelState(args[1], allowBooleanWords: false, out var state):
+					enabled = state;
+					break;
+				case 2:
+					selector = args[1];
+					enabled = null;
+					break;
+				case 3:
+					selector = args[1];
+					if (!TryTravelState(args[2], allowBooleanWords: false, out var requested))
+					{
+						return InvalidTravelState();
+					}
+
+					enabled = requested;
+					break;
+				default:
+					return InvalidTravelState();
+			}
+		}
+		else
+		{
+			if (args.Count == 2 && TryTravelState(args[1], allowBooleanWords: true, out var state))
+			{
+				enabled = state;
+			}
+			else if (args.Count == 3 && TryTravelState(args[2], allowBooleanWords: true, out state))
+			{
+				selector = args[1];
+				enabled = state;
+			}
+			else
+			{
+				return InvalidTravelState();
+			}
+		}
+
+		var players = CommandPlayerTargets.Read(session, entities, requester);
+		if (ResolveMany(selector, players, out var targets) is { } refusal)
+		{
+			return refusal;
+		}
+
+		var action = command == "noclip" ? TravelAction.NoClip : TravelAction.Unchipped;
+		var successes = 0;
+		ConsoleAnswer? singleResult = null;
+		foreach (var target in targets)
+		{
+			var result = Apply(target.SteamId, new TravelInstructionMsg
+			{
+				Generation = generation,
+				Action = action,
+				Enabled = enabled,
+			}, command);
+			if (targets.Count == 1)
+			{
+				singleResult = result;
+			}
+
+			if (result.Kind == ConsoleAnswerKind.Success)
+			{
+				successes++;
+			}
+		}
+
+		if (targets.Count == 1)
+		{
+			return singleResult ?? Unavailable();
+		}
+
+		return successes == targets.Count
+			? ConsoleAnswer.Ok($"Issued /{command} for {successes} selected player(s).", "travel.group_issued",
+				command, successes.ToString(CultureInfo.InvariantCulture))
+			: ConsoleAnswer.Refused($"Issued /{command} for {successes} of {targets.Count} selected player(s).", "travel.group_partial",
+				command, successes.ToString(CultureInfo.InvariantCulture), targets.Count.ToString(CultureInfo.InvariantCulture));
+	}
+
+	private static bool TryTravelState(string value, bool allowBooleanWords, out bool enabled)
+	{
+		if (value.Equals("on", StringComparison.OrdinalIgnoreCase) || (allowBooleanWords && value.Equals("true", StringComparison.OrdinalIgnoreCase)))
+		{
+			enabled = true;
+			return true;
+		}
+
+		if (value.Equals("off", StringComparison.OrdinalIgnoreCase) || (allowBooleanWords && value.Equals("false", StringComparison.OrdinalIgnoreCase)))
+		{
+			enabled = false;
+			return true;
+		}
+
+		enabled = false;
+		return false;
 	}
 
 	private ConsoleAnswer Move(ulong requester, IReadOnlyList<string> args, WorldGenerationMsg generation)
@@ -237,4 +350,6 @@ internal sealed class TravelCommands(
 	private static ConsoleAnswer Unavailable() => ConsoleAnswer.Refused("This player or world is not ready.", "travel.unavailable");
 
 	private static ConsoleAnswer InvalidLayer() => ConsoleAnswer.Refused("The layer is unavailable or a transition is already running.", "travel.invalid_layer");
+
+	private static ConsoleAnswer InvalidTravelState() => ConsoleAnswer.Refused("Use on or off for this player state.", "travel.invalid_state");
 }

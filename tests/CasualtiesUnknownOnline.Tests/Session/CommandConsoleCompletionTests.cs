@@ -154,6 +154,30 @@ public class CommandConsoleCompletionTests
 	}
 
 	[Fact]
+	public void TravelStateCommandsCompleteTargetBeforeStateAndRetainTheirLocalForms()
+	{
+		var (host, _) = CreateSession();
+		SeedHostEntities(host, GuestId, 3);
+		host.Session.Members.Single(m => m.SteamId == GuestId).DisplayName = "Guest";
+		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
+
+		var noClipStart = completion.Suggest("/noclip ");
+		Assert.Contains(noClipStart, item => item.Text == "on");
+		Assert.Contains(noClipStart, item => item.Text == "off");
+		Assert.Contains(noClipStart, item => item.Text == "@s");
+		Assert.Contains(completion.Suggest("/noclip Gu"), item => item.Text == "Guest");
+
+		var noClipState = completion.Suggest("/noclip @s ");
+		Assert.Contains(noClipState, item => item.Text == "on");
+		Assert.Contains(noClipState, item => item.Text == "off");
+
+		var unchippedStart = completion.Suggest("/unchipped ");
+		Assert.Contains(unchippedStart, item => item.Text == "true");
+		Assert.Contains(unchippedStart, item => item.Text == "@a");
+		Assert.Contains(completion.Suggest("/unchipped Guest "), item => item.Text == "off");
+	}
+
+	[Fact]
 	public void Suggest_ForHealSelectorBracket_ReturnsFilterKeys()
 	{
 		var (host, _) = TestNode.CreatePair(HostId, GuestId, LobbyId);

@@ -135,6 +135,107 @@ public sealed class TravelCommandsTests
 	}
 
 	[Fact]
+	public void NoClipDefaultsToTheRequesterAndRoutesExplicitTargetsAndGroups()
+	{
+		var (host, guest, _) = Pair();
+		host.Session.Members.Single(m => m.SteamId == GuestId).DisplayName = "Guest Player";
+
+		Assert.True(Console(host).TryExecute("/noclip"));
+		Assert.Equal(TravelAction.NoClip, Assert.Single(Port(host).Actions).Action);
+		Assert.Null(Port(host).Actions[0].Enabled);
+		Assert.Empty(Port(guest).Actions);
+
+		Assert.True(Console(guest).TryExecute("/noclip"));
+		Assert.Equal(TravelAction.NoClip, Assert.Single(Port(guest).Actions).Action);
+		Assert.Null(Port(guest).Actions[0].Enabled);
+		Assert.Single(Port(host).Actions);
+
+		Assert.True(Console(host).TryExecute("/noclip \"Guest Player\" off"));
+		Assert.False(Port(guest).Actions[1].Enabled);
+		Assert.Single(Port(host).Actions);
+
+		Assert.True(Console(host).TryExecute("/noclip @a on"));
+		Assert.True(Port(host).Actions[1].Enabled);
+		Assert.True(Port(guest).Actions[2].Enabled);
+	}
+
+	[Fact]
+	public void QuotedStateWordIsALiteralPlayerNameWhileAnUnquotedWordKeepsItsLegacyMeaning()
+	{
+		var (host, guest, _) = Pair();
+		host.Session.Members.Single(m => m.SteamId == GuestId).DisplayName = "off";
+
+		Assert.True(Console(host).TryExecute("/noclip off"));
+		Assert.False(Assert.Single(Port(host).Actions).Enabled);
+		Assert.Empty(Port(guest).Actions);
+
+		Assert.True(Console(host).TryExecute("/noclip \"off\""));
+		Assert.Null(Port(guest).Actions[0].Enabled);
+		Assert.Single(Port(host).Actions);
+	}
+
+	[Fact]
+	public void NoClipRefusesDuplicateAndMissingNamesAndAppliesGroupsOnlyAfterResolution()
+	{
+		var (host, guest, _) = Pair();
+		host.Steam.Personas[HostId] = "Shared";
+		host.Session.Members.Single(m => m.SteamId == GuestId).DisplayName = "Shared";
+
+		Console(host).TryExecute("/noclip Shared");
+		Assert.Equal(ConsoleLineKind.Error, Console(host).Lines.Last().Kind);
+		Console(host).TryExecute("/noclip Missing");
+		Assert.Equal(ConsoleLineKind.Error, Console(host).Lines.Last().Kind);
+		Assert.Empty(Port(host).Actions);
+		Assert.Empty(Port(guest).Actions);
+
+		Assert.True(Console(host).TryExecute("/noclip @a off"));
+		Assert.False(Assert.Single(Port(host).Actions).Enabled);
+		Assert.False(Assert.Single(Port(guest).Actions).Enabled);
+	}
+
+	[Fact]
+	public void UnchippedKeepsLocalStateSyntaxAndSupportsTargetedStateChanges()
+	{
+		var (host, guest, _) = Pair();
+		host.Session.Members.Single(m => m.SteamId == GuestId).DisplayName = "off";
+
+		Assert.True(Console(host).TryExecute("/unchipped \"off\""));
+		Assert.Empty(Port(host).Actions);
+		Assert.Equal(ConsoleLineKind.Error, Console(host).Lines.Last().Kind);
+
+		Assert.True(Console(host).TryExecute("/unchipped true"));
+		Assert.Equal(TravelAction.Unchipped, Assert.Single(Port(host).Actions).Action);
+		Assert.True(Port(host).Actions[0].Enabled);
+
+		Assert.True(Console(host).TryExecute("/unchipped \"off\" off"));
+		Assert.False(Port(guest).Actions[0].Enabled);
+
+		Assert.True(Console(guest).TryExecute("/unchipped @s on"));
+		Assert.True(Port(guest).Actions[1].Enabled);
+		Assert.Single(Port(host).Actions);
+
+		Assert.True(Console(host).TryExecute("/unchipped @a off"));
+		Assert.False(Port(host).Actions[1].Enabled);
+		Assert.False(Port(guest).Actions[2].Enabled);
+	}
+
+	[Fact]
+	public void TargetedTravelCommandsRemainClosedOnBothSidesOfMemberPermission()
+	{
+		var (host, guest, _) = Pair(grant: false);
+		Assert.False(Console(guest).TryExecute("/noclip @a off"));
+		Assert.Empty(Port(host).Actions);
+		Assert.Empty(Port(guest).Actions);
+
+		GrantAndAnnounceCheatVerbs(host, guest);
+		Assert.True(host.Services.GetRequiredService<CheatPermissions>().Revoke(GuestId, out _));
+		Assert.True(Console(guest).TryExecute("/noclip @a off"));
+		Assert.Empty(Port(host).Actions);
+		Assert.Empty(Port(guest).Actions);
+		Assert.Equal(ConsoleLineKind.Error, Console(guest).Lines.Last().Kind);
+	}
+
+	[Fact]
 	public void HostExecutesAnAuthorizedMembersLayerRequestButNeverInvalidTargets()
 	{
 		var (host, guest, _) = Pair();

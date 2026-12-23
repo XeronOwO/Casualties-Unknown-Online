@@ -36,7 +36,14 @@ internal sealed record CommandDefinition(
 	internal bool TryBind(string line, IReadOnlyList<CommandLineTokenizer.Token> tokens, out IReadOnlyList<string> values)
 	{
 		var arguments = tokens.Skip(1).Select(token => token.Unquoted).ToList();
-		var path = Syntax.FirstOrDefault(branch => branch.Accepts(arguments, alreadyBound: false));
+		var accepted = Syntax.Where(branch => branch.Accepts(arguments, alreadyBound: false)).ToArray();
+		var quotedSelectorPositions = Enumerable.Range(0, arguments.Count)
+			.Where(index => tokens[index + 1].Quoted
+				&& accepted.Any(branch => branch.GetNode(index)?.Kind is CommandArgumentKind.Selector or CommandArgumentKind.PlayerOrSteamId))
+			.ToArray();
+		var path = accepted.FirstOrDefault(branch => quotedSelectorPositions.Length > 0
+			&& quotedSelectorPositions.All(index => branch.GetNode(index)?.Kind is CommandArgumentKind.Selector or CommandArgumentKind.PlayerOrSteamId))
+			?? accepted.FirstOrDefault();
 		if (Syntax.Count > 0 && path is null)
 		{
 			values = [];
@@ -48,6 +55,8 @@ internal sealed record CommandDefinition(
 		{
 			var kind = path is null ? ArgumentKinds.ElementAtOrDefault(i) : path.GetNode(i)?.Kind;
 			if (kind is CommandArgumentKind.Selector or CommandArgumentKind.PlayerOrSteamId
+				|| (tokens[i + 1].Quoted && Syntax.Any(branch =>
+					branch.GetNode(i)?.Kind is CommandArgumentKind.Selector or CommandArgumentKind.PlayerOrSteamId))
 				|| (OwnerModId is null && ((Name == "data" && i == 1) || (Name == "spectate" && i == 0))))
 			{
 				arguments[i] = tokens[i + 1].Text;

@@ -72,6 +72,27 @@ example `/give @s bandage`. Check omitted, explicit self, another player,
 duplicate names, no match, groups where supported, and denied calls on
 both peers. Verify the actual affected subject, not only the reply text.
 
+Targeted travel-command checkpoint, 2026-12-23:
+
+- `/noclip` retains its existing requester-only toggle and `on|off` forms.
+  It adds `/noclip <target> [on|off]`; a target without a state toggles each
+  selected client's own no-clip state. `/unchipped` retains its required
+  requester-only state form and adds `/unchipped <target> <on|off|true|false>`.
+  Both target slots come first and use the shared selector completer. An
+  omitted target is the requester. A quoted nickname is literal, including a
+  nickname that spells `on` or `off`.
+- Both commands resolve against the commander's in-world player set, retain
+  duplicate-name and no-match refusals, and send each remote operation through
+  the existing host-authorized, generation-stamped travel instruction. Groups
+  are applied once per selected client. Cheat permission checks stay at the
+  existing command boundary. `/gamemode` remains local presentation state and
+  is outside this travel-command extension.
+- Acceptance covers legacy local forms, omitted-target behavior, explicit
+  self, another player, duplicate and missing names, group selection, quoted
+  `on`/`off` names, completion, host/member grant refusal and the actual
+  recipient-side action. Focused command tests and a solution build precede
+  any live visual or multiplayer acceptance claim.
+
 ## Verification
 
 2026-12-21, build `0.1.0+314ca980de2a4dca73469a81b662f85cefbcd7de-dirty`:
@@ -114,3 +135,31 @@ rows remain open. The ticket remains In progress.
   `OnlineUiWindowSurfacePinTests` pins still pointing at `OnlineUiHost.cs` after
   the previous UI coordinator split. That unrelated baseline issue is recorded
   for the UI follow-up and does not change this command batch's focused result.
+
+2026-12-23, targeted travel selectors:
+
+- `/noclip` now supports requester defaults, explicit nickname/selectors,
+  state setting and group toggles. `/unchipped` supports requester defaults
+  and explicit target-plus-state forms. Both keep the pre-existing local
+  syntax, selector completion, duplicate/no-match refusals, host cheat gate
+  and generation-stamped recipient routing. A quoted `on` or `off` nickname
+  remains a literal selector.
+- The shared syntax binder now prefers a quoted selector branch when a token
+  can also be read as a closed choice. For `/unchipped "off"` without the
+  required target state, the command refuses instead of silently changing the
+  requester's state.
+- Command and selector tests passed 452/452. The solution build passed with
+  0 warnings and 0 errors. Focused localization gates passed 30/30. Both
+  language catalogs parsed, `git diff --check` passed, and `dotnet format` on
+  the changed C# files passed.
+- The complete normative-gate suite is currently 901/906. Its five failures
+  are existing alignment hashes for configuration/Mod API pages, a missing
+  design reference in `online-ui-view-classes-exceed-line-budget.md`, stale
+  snake_case source excerpts in sync-coverage evidence, a Plugin source census
+  of 46 versus 47 files, and the backlog README size baseline of 575 versus
+  576 lines. The full-solution formatter also reports existing formatting in
+  `OnlineUiSurfaceCoordinator.cs` and an unused using in `OnlineUiHost.cs`.
+- Multiplayer/live visual acceptance of the new routes is still pending.
+  The actual recipient actions are covered in the paired session tests, but
+  this source batch does not close report 4/4a or the ticket. The native
+  command inventory and remaining acceptance rows stay open.

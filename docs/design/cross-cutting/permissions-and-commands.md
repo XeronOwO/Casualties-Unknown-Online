@@ -18,13 +18,16 @@ member the host has granted cheat verbs. A player expects a refusal to say which
 | `/gamerule` | read or change a host rule |
 | `/spectate` | follow a member's body after death or an individual ending |
 | `/tp`, `/teleport` | move the requester or selected players to one player or an X Y position |
-| `/noclip`, `/clip` | toggle the requester's collision-free flight |
-| `/unchipped` | change the requester's chip state, independently of flight |
+| `/noclip`, `/clip` | toggle or set collision-free flight for the requester or selected players |
+| `/unchipped` | set the chip state for the requester or selected players, independently of flight |
 | `/skiplayer`, `/skilayer` | advance the group or travel to a specified layer |
 
 A target defaults to the requester when the syntax allows omission. Selectors can address one player
 or a group; a destination player must resolve to exactly one identity. `/give` takes a target even
 for self (`@s`) to keep player and item candidates distinct. Quoting a target makes it a literal name.
+`/noclip` keeps its local toggle and `on|off` forms, and accepts `/noclip <selector> [on|off]`.
+With no state, each selected player toggles their own collision-free flight. `/unchipped` keeps its
+local state form and accepts `/unchipped <selector> on|off|true|false`.
 The host checks the caller's grant before accepting a travel command. The targeted player applies
 body changes locally, only in the indicated generation. A layer change uses the shared descent path.
 

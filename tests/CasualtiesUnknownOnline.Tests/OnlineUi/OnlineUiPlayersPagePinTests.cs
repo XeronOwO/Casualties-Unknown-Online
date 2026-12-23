@@ -11,9 +11,16 @@ public sealed class OnlineUiPlayersPagePinTests
 	public void PlayersPageUsesTheReadOnlyRosterBuilder()
 	{
 		var source = PluginSource("OnlineUiPlayersDrawer.cs");
+		var memberList = PluginSource("OnlineUiMemberListDrawer.cs");
 
 		Assert.Contains("OnlineUiMemberListDrawer.BuildRoster(ctx, page, OnlineUiMemberListDrawer.BuildRosterRows(ctx));", source, StringComparison.Ordinal);
 		Assert.DoesNotContain("OnlineUiMemberListDrawer.Build(ctx", source, StringComparison.Ordinal);
+
+		var rosterBody = MethodBody(memberList, "internal static void BuildRoster(");
+		Assert.Contains("page.Label(", rosterBody, StringComparison.Ordinal);
+		Assert.Contains("page.Muted(", rosterBody, StringComparison.Ordinal);
+		Assert.DoesNotContain("page.Button(", rosterBody, StringComparison.Ordinal);
+		Assert.DoesNotContain("page.ButtonElement(", rosterBody, StringComparison.Ordinal);
 	}
 
 	[Fact]
@@ -44,5 +51,29 @@ public sealed class OnlineUiPlayersPagePinTests
 		}
 
 		return File.ReadAllText(Path.Combine(directory.FullName, "src", "CasualtiesUnknownOnline.Plugin", fileName));
+	}
+
+	private static string MethodBody(string source, string signature)
+	{
+		var signatureStart = source.IndexOf(signature, StringComparison.Ordinal);
+		Assert.True(signatureStart >= 0, $"could not find method signature {signature}");
+
+		var bodyStart = source.IndexOf('{', signatureStart);
+		Assert.True(bodyStart >= 0, $"could not find method body for {signature}");
+
+		var depth = 0;
+		for (var index = bodyStart; index < source.Length; index++)
+		{
+			if (source[index] == '{')
+			{
+				depth++;
+			}
+			else if (source[index] == '}' && --depth == 0)
+			{
+				return source[bodyStart..(index + 1)];
+			}
+		}
+
+		throw new InvalidOperationException($"could not find closing brace for {signature}");
 	}
 }

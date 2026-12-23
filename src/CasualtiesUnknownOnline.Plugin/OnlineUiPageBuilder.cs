@@ -24,11 +24,9 @@ namespace CasualtiesUnknownOnline;
 /// </para>
 ///
 /// <para>
-/// The optional <paramref name="idPrefix"/> namespaces one surface's ids. The window and the two panels
-/// share one action table, and a member's interaction buttons carry the same ids wherever they are
-/// rendered (the member card is one card, built by one method) — the prefix is what keeps "the quick
-/// panel's Carry on this member" and "the Players page's Carry on this member" two separate intents
-/// instead of one registration overwriting the other.
+/// The optional <paramref name="idPrefix"/> namespaces a surface's ids within the shared action table.
+/// Each surface registers only its own controls. The Players page uses a read-only roster and registers
+/// no member-interaction actions.
 /// </para>
 /// </summary>
 internal sealed class OnlineUiPageBuilder

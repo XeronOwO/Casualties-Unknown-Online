@@ -10,7 +10,7 @@ namespace CasualtiesUnknownOnline;
 /// <summary>
 /// The standalone player-interaction quick panel. It is the always-available
 /// alternative to the transient in-world right-click context menu and the
-/// full Players page: a compact docked panel shows the selected in-world
+/// Players page's read-only roster: a compact docked panel shows the selected in-world
 /// remote player's status and every eligible co-op interaction
 /// (carry/piggyback/drop/heal/use/push/recruit/take). The panel never opens
 /// the full Online window; it can be toggled from a configurable session
@@ -75,10 +75,10 @@ internal sealed class OnlineUiQuickPanel
 	}
 
 	/// <summary>
-	/// The panel's model for this frame, or null while it is hidden. The rows are the same ones the Players
-	/// page renders — the panel's single target's member card, built by
-	/// <see cref="OnlineUiMemberListDrawer.Build"/> — so the eligibility rules are answered once for both
-	/// surfaces, and the target selector plus the local "get down" row are the panel's own.
+	/// The panel's model for this frame, or null while it is hidden. Its selected target's member card is
+	/// built by <see cref="OnlineUiMemberListDrawer.Build"/> from the interaction projection. The Players
+	/// page uses the separate identity and connection-state roster, while the target selector and local
+	/// "get down" row belong to this panel.
 	/// </summary>
 	internal OnlineUiPanelModel? Build(OnlineUiContext ctx, Dictionary<string, Action<OnlineUiIntent>> actions)
 	{

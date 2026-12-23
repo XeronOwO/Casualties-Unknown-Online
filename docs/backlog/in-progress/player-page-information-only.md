@@ -75,6 +75,14 @@ suite wall); it passed 1/1 with zero case-window errors.
 This closes verification step 4 only; the full Players-page audit and
 independent sleep-interface checks remain open.
 
+**Source audit follow-up (2026-12-22):** `OnlineUiPlayersDrawer` routes only
+through `BuildRosterRows` and `BuildRoster`. The regression test now inspects
+the actual `BuildRoster` method body and pins its output to labels and muted
+status text, with no button or button-element registration. The focused UI test
+passed 2/2. Corrected stale XML comments that had described the Players page
+as another member-action-card renderer. This strengthens the source guard. The
+live roster, duplicate-entry and independent sleep-HUD checks below remain.
+
 ## Architecture follow-up
 
 The 614-line `OnlineUiHost` still combines frame orchestration, action context and input-surface routing. This ticket owns splitting those responsibilities while removing gameplay actions from the Players page; keep the architecture record until the split and affected UI acceptance pass.

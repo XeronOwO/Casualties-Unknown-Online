@@ -189,11 +189,12 @@ public class HostRuleCensusTests
 	}
 
 	[Fact]
-	public void EveryRuleName_IsLowercaseSnakeCase()
+	public void EveryRuleName_IsCamelCase()
 	{
 		foreach (var row in HostRuleCensus.Rows)
 		{
-			Assert.Matches("^[a-z][a-z0-9]*(_[a-z0-9]+)*$", row.Name);
+			Assert.Matches("^[a-z][a-zA-Z0-9]*$", row.Name);
+			Assert.DoesNotContain('_', row.Name);
 		}
 	}
 
@@ -202,13 +203,23 @@ public class HostRuleCensusTests
 	{
 		var names = HostRuleCensus.Rows.Select(row => row.Name).ToList();
 		Assert.Equal(names.Count, names.Distinct(StringComparer.Ordinal).Count());
+		var accepted = HostRuleCensus.Rows
+			.SelectMany(row => new[] { row.Name }.Concat(row.Aliases ?? []))
+			.ToList();
+		Assert.Equal(accepted.Count, accepted.Distinct(StringComparer.Ordinal).Count());
 
 		foreach (var row in HostRuleCensus.Rows)
 		{
 			Assert.Same(row, HostRuleCensus.Find(row.Name));
+			foreach (var alias in row.Aliases ?? [])
+			{
+				Assert.NotEqual(row.Name, alias);
+				Assert.Matches("^[a-z][a-z0-9]*(_[a-z0-9]+)*$", alias);
+				Assert.Same(row, HostRuleCensus.Find(alias));
+			}
 
-			// The config spelling and an upper-case spelling are not second accepted spellings: the
-			// verb's arguments are case-sensitive and the console names are the rule's own spelling.
+			// Numeric ids and upper-case spellings are not accepted aliases. The command remains
+			// case-sensitive even though each legacy snake_case spelling is deliberately retained.
 			Assert.Null(HostRuleCensus.Find(row.Id.ToString()));
 			Assert.Null(HostRuleCensus.Find(row.Name.ToUpperInvariant()));
 		}

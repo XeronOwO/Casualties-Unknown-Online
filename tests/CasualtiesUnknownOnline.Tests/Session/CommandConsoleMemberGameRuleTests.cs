@@ -35,8 +35,8 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 [Trait("Category", "Integration")]
 public class CommandConsoleMemberGameRuleTests
 {
-	private const string HostInForceAnswer = "Game rule remote_backpack_access is now set to: unconscious_or_dead. (by player-1001)";
-	private const string GuestInForceAnswer = "Game rule remote_backpack_access is now set to: unconscious_or_dead. (by player-2001)";
+	private const string HostInForceAnswer = "Game rule remoteBackpackAccess is now set to: unconscious_or_dead. (by player-1001)";
+	private const string GuestInForceAnswer = "Game rule remoteBackpackAccess is now set to: unconscious_or_dead. (by player-2001)";
 
 	[Theory]
 	[InlineData("en", "zh")]
@@ -51,12 +51,12 @@ public class CommandConsoleMemberGameRuleTests
 			Assert.Equal(ConsoleLineKind.Success, line.Kind);
 			Assert.Equal("rules.answer.now", line.Key);
 			var actor = node == host ? "player-1001" : "player-2001";
-			Assert.Equal(["remote_backpack_access", "unconscious_or_dead", actor], line.Args);
+			Assert.Equal(["remoteBackpackAccess", "unconscious_or_dead", actor], line.Args);
 			var reader = node.Services.GetRequiredService<ILocalizationService>();
 			Assert.Equal(node == host ? hostLanguage : guestLanguage, reader.Language);
 			var expected = reader.Language == "zh"
-				? $"游戏规则 remote_backpack_access 现在被设为：unconscious_or_dead。（操作者：{actor}）"
-				: $"Game rule remote_backpack_access is now set to: unconscious_or_dead. (by {actor})";
+				? $"游戏规则 remoteBackpackAccess 现在被设为：unconscious_or_dead。（操作者：{actor}）"
+				: $"Game rule remoteBackpackAccess is now set to: unconscious_or_dead. (by {actor})";
 			Assert.Equal(expected, line.Text);
 		}
 	}
@@ -71,8 +71,8 @@ public class CommandConsoleMemberGameRuleTests
 			var line = node.Services.GetRequiredService<ICommandControl>().Lines[^1];
 			Assert.Equal(ConsoleLineKind.Error, line.Kind);
 			Assert.Equal("rules.answer.refused_write", line.Key);
-			Assert.Equal("pvp_enabled", Assert.Single(line.Args!));
-			Assert.Equal("无法保存配置，游戏规则 pvp_enabled 未更改。", line.Text);
+			Assert.Equal("pvpEnabled", Assert.Single(line.Args!));
+			Assert.Equal("无法保存配置，游戏规则 pvpEnabled 未更改。", line.Text);
 		}
 	}
 
@@ -298,7 +298,7 @@ public class CommandConsoleMemberGameRuleTests
 
 		var answer = Run(guest, "/gamerule remote_backpack_access");
 
-		Assert.Equal("Game rule remote_backpack_access is currently set to: unconscious_or_dead.", answer);
+		Assert.Equal("Game rule remoteBackpackAccess is currently set to: unconscious_or_dead.", answer);
 	}
 
 	[Fact]
@@ -327,7 +327,7 @@ public class CommandConsoleMemberGameRuleTests
 				Value = "0.50000",
 			});
 
-		Assert.Contains("'0.50000' is not the canonical form of piggyback_weight_multiplier.", LastLine(guest));
+		Assert.Contains("'0.50000' is not the canonical form of piggybackWeightMultiplier.", LastLine(guest));
 		Assert.Empty(hostEditor.Applied);
 	}
 
@@ -383,7 +383,7 @@ public class CommandConsoleMemberGameRuleTests
 
 		var answer = Run(guest, "/gamerule remote_backpack_access unconscious_or_dead");
 
-		Assert.Contains("Game rule remote_backpack_access was not changed: the configuration could not be saved", answer);
+		Assert.Contains("Game rule remoteBackpackAccess was not changed: the configuration could not be saved", answer);
 		Assert.Empty(hostEditor.Applied);
 	}
 
@@ -397,7 +397,7 @@ public class CommandConsoleMemberGameRuleTests
 
 		var answer = Run(host, "/gamerule remote_backpack_access allow");
 
-		Assert.Equal("Game rule remote_backpack_access is now set to: deny. (by player-1001)", answer);
+		Assert.Equal("Game rule remoteBackpackAccess is now set to: deny. (by player-1001)", answer);
 		Assert.Equal(RemoteBackpackAccess.Deny, host.Services.GetRequiredService<IHostRules>().RemoteBackpackAccess);
 	}
 

@@ -29,7 +29,21 @@ public class CommandConsoleCommandTests
 
 		Assert.True(console.TryExecute("/gamerule remote_backpack_access"));
 
-		Assert.Contains(console.Lines, line => line.Text.Contains("Game rule remote_backpack_access is currently set to: allow."));
+		Assert.Contains(console.Lines, line => line.Text.Contains("Game rule remoteBackpackAccess is currently set to: allow."));
+	}
+
+	[Fact]
+	public void GameRule_CamelCaseIsCanonical_AndSnakeCaseRemainsAnInputAlias()
+	{
+		var (host, editor, _) = HostWithRuleEntries();
+		var console = host.Services.GetRequiredService<ICommandControl>();
+
+		Assert.True(console.TryExecute("/gamerule remoteBackpackAccess unconscious_or_dead"));
+		Assert.Contains((HostRuleId.RemoteBackpackAccess, "unconscious_or_dead"), editor.Applied);
+		Assert.Contains(console.Lines, line => line.Text.Contains("Game rule remoteBackpackAccess is now set to: unconscious_or_dead."));
+
+		Assert.True(console.TryExecute("/gamerule remote_backpack_access"));
+		Assert.Contains(console.Lines, line => line.Text.Contains("Game rule remoteBackpackAccess is currently set to: unconscious_or_dead."));
 	}
 
 	[Fact]
@@ -41,7 +55,7 @@ public class CommandConsoleCommandTests
 		Assert.True(console.TryExecute("/gamerule remote_backpack_access unconscious_or_dead"));
 
 		Assert.Contains((HostRuleId.RemoteBackpackAccess, "unconscious_or_dead"), editor.Applied);
-		Assert.Contains(console.Lines, line => line.Text.Contains("Game rule remote_backpack_access is now set to: unconscious_or_dead."));
+		Assert.Contains(console.Lines, line => line.Text.Contains("Game rule remoteBackpackAccess is now set to: unconscious_or_dead."));
 		Assert.Equal(RemoteBackpackAccess.UnconsciousOrDeadOnly, host.Services.GetRequiredService<IHostRules>().RemoteBackpackAccess);
 	}
 
@@ -94,7 +108,7 @@ public class CommandConsoleCommandTests
 		Assert.True(console.TryExecute("/gamerule nope"));
 
 		Assert.Contains(console.Lines, line => line.Text.Contains("Unknown game rule 'nope'."));
-		Assert.Contains(console.Lines, line => line.Text.Contains("remote_backpack_access") && line.Text.Contains("piggyback_weight_multiplier"));
+		Assert.Contains(console.Lines, line => line.Text.Contains("remoteBackpackAccess") && line.Text.Contains("piggybackWeightMultiplier"));
 	}
 
 	[Fact]
@@ -130,7 +144,7 @@ public class CommandConsoleCommandTests
 
 		Assert.True(console.TryExecute("/gamerule pvp_enabled true"));
 
-		Assert.Contains(console.Lines, line => line.Text.Contains("Game rule pvp_enabled was not changed: the configuration could not be saved"));
+		Assert.Contains(console.Lines, line => line.Text.Contains("Game rule pvpEnabled was not changed: the configuration could not be saved"));
 	}
 
 	/// <summary>

@@ -47,7 +47,7 @@
 
 ## `[HostRules]`
 
-`[Respawn]` 之外的主机规则面，同样在做决定时读取。控制台的 `/gamerule <rule name> [<value>]` 按名字读取或设置一条主机规则——名字是这条规则自带的下划线小写形式（例如 `remote_backpack_access`、`save_inventory`；名字写错会把全部规则列出来）——省略取值就是查询。它属于作弊动词：主机直接用；主机授予了作弊权限的成员（作弊开关加 `/op` 名单）通过一次主机往返改的是**主机的**配置项，成员自己的配置永远不写，因为写了自己也会被公告集覆盖。会随主机规则一起下发的四条 `[Respawn]` 规则也照此办理：`save_inventory`、`revive_from_trader`、`revive_on_next_level`、`permadeath`。
+`[Respawn]` 之外的主机规则面，同样在做决定时读取。控制台的 `/gamerule <rule name> [<value>]` 按名字读取或设置一条主机规则——名字使用这条规则的 camelCase 规范写法（例如 `remoteBackpackAccess`、`saveInventory`；原来的 snake_case 写法仍作为输入别名接受，名字写错会把全部规范名列出来）——省略取值就是查询。它属于作弊动词：主机直接用；主机授予了作弊权限的成员（作弊开关加 `/op` 名单）通过一次主机往返改的是**主机的**配置项，成员自己的配置永远不写，因为写了自己也会被公告集覆盖。会随主机规则一起下发的四条 `[Respawn]` 规则也照此办理：`saveInventory`、`reviveFromTrader`、`reviveOnNextLevel`、`permadeath`。
 
 **这些值会送到成员端。** 成员客户端会依据它们行事——成员列表里的取物按钮、自己控制台的物品数据写入、自己背着别人时身体多出的负重、以及管理页的只读摘要——所以主机会在成员握手完成的那一刻，把这套规则整套（绝对集，普查判定为「成员会读」的规则各占一个字段）发给它，之后随世界进入组与 60 秒会话内修复组重发，并在会话进行中每次改动时立即广播。规则的所有权仍归主机：成员只按收到的公告拒绝被禁止的操作，主机在背后检查同一件事，所以过期、丢失或被伪造的认知永远不能成为「允许」的理由。没收到公告的成员读自己的配置项并跳过本地检查，这与没有这条公告的构建行为一致，而不是去猜主机想要什么。下表里的「仅主机」说的是这条规则由主机设定并执行，**不是**说它的值只留在主机上：那几行恰好就是成员客户端会读的。
 
@@ -63,9 +63,9 @@
 | `NativeBindingParity` | `warn` | `allow`、`warn`、`require` | 仅主机：当双方都列出的某个模组，客机声明的[原生绑定](glossary.md)与主机自己的不同时怎么判。`allow` = 不检查；`warn` = 准入并把不一致记进主机的日志；`require` = 拒绝该成员。 |
 | `RadiationLineStopsAboveTheFloor` | `true` | `true`、`false` | 仅主机：辐射线停在地板上方一段距离、不再继续下探，于是层底仍然可住，一队人可以在那里分补给、歇一歇。`false` = 游戏原本不封顶的下探。 |
 | `LayerCompleteLivingShare` | `1.0` | `0.0`–`1.0` | 仅主机：存活玩家中“完成当前层”的比例达到多少，主机屏幕上的层末面板才显示那两个选项。`1.0` = 所有存活玩家。与主机自己身体的状态无关：比例没达标时，主机就算完成了本层也看不到面板；比例达标时，即使主机身体已死面板也会出现。 |
-| `ManualWorldSpeedPermission` | `disabled` | `disabled`、`host_only`、`anyone` | 仅主机：谁可以通过右下角流速控件或 `/gamerule manual_world_speed_permission` 手动调整共享世界速度。`disabled` = 所有人都不行；`host_only` = 只有主机；`anyone` = 所有成员。所有存活玩家睡觉时的自动加速与醒来后的自动恢复不受影响。 |
-| `EnergyRecoveryRate` | `1.0` | `0.1`–`10.0` | 仅主机：睡眠或昏迷时游戏原生精力恢复的倍率。修改会即时作用于所有成员，不改变清醒时的精力消耗、体力、睡眠质量或世界流速。也可通过 `/gamerule energy_recovery_rate` 控制。 |
-| `AllowVoluntaryWake` | `false` | `true`、`false` | 仅主机：是否允许玩家在「玩家」页主动结束自己的普通小睡。睡眠名单会显示当前在世界中的存活成员分别是否在睡觉。关闭时仍可点击醒来按钮，游戏会浮动提示房主的限制原因；药物等强制睡眠始终不能通过此操作结束。也可通过 `/gamerule allow_voluntary_wake` 控制。 |
+| `ManualWorldSpeedPermission` | `disabled` | `disabled`、`host_only`、`anyone` | 仅主机：谁可以通过右下角流速控件或 `/gamerule manualWorldSpeedPermission` 手动调整共享世界速度。`disabled` = 所有人都不行；`host_only` = 只有主机；`anyone` = 所有成员。所有存活玩家睡觉时的自动加速与醒来后的自动恢复不受影响。 |
+| `EnergyRecoveryRate` | `1.0` | `0.1`–`10.0` | 仅主机：睡眠或昏迷时游戏原生精力恢复的倍率。修改会即时作用于所有成员，不改变清醒时的精力消耗、体力、睡眠质量或世界流速。也可通过 `/gamerule energyRecoveryRate` 控制。 |
+| `AllowVoluntaryWake` | `false` | `true`、`false` | 仅主机：是否允许玩家在「玩家」页主动结束自己的普通小睡。睡眠名单会显示当前在世界中的存活成员分别是否在睡觉。关闭时仍可点击醒来按钮，游戏会浮动提示房主的限制原因；药物等强制睡眠始终不能通过此操作结束。也可通过 `/gamerule allowVoluntaryWake` 控制。 |
 
 ## `[Save]`
 

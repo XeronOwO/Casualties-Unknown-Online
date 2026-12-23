@@ -72,12 +72,13 @@ entry (it is not a host rule and is not announced).
 ## `[HostRules]`
 
 The host-rule surface that is not already owned by `[Respawn]`. Read at decision time. The console's
-`/gamerule <rule name> [<value>]` reads or sets one host rule by name — the lowercase snake-case
-name the rule carries (`remote_backpack_access`, `save_inventory`; an unknown name lists every rule) — and
+`/gamerule <rule name> [<value>]` reads or sets one host rule by name — the camelCase
+name the rule carries (`remoteBackpackAccess`, `saveInventory`; the former snake_case spelling remains
+accepted as an input alias, and an unknown name lists every canonical rule) — and
 omitting the value queries it. It is a cheat verb: the host uses it directly, and a member the host granted
 (the cheat switch plus the `/op` roster) changes the HOST's entry through a host round trip — the member's
 own config is never written, because the announced set would override it. The four `[Respawn]` rules that
-travel as host rules are addressed the same way: `save_inventory`, `revive_from_trader`, `revive_on_next_level`
+travel as host rules are addressed the same way: `saveInventory`, `reviveFromTrader`, `reviveOnNextLevel`
 and `permadeath`.
 
 **The values reach the members.** A member's client acts on them — the member list's take
@@ -104,9 +105,9 @@ stays on the host: those are exactly the rows a member's client reads.
 | `NativeBindingParity` | `warn` | `allow`, `warn`, `require` | Host-only: how a member's declared [native binding](glossary.md) is judged when it differs from the host's own for a mod both sides list. `allow` = no check; `warn` = admit and record the mismatch in the host's log; `require` = refuse the member. |
 | `RadiationLineStopsAboveTheFloor` | `true` | `true`, `false` | Host-only: the radiation line stops a margin above the layer floor instead of descending past it, so the bottom of a layer stays livable and a group can share supplies and rest. `false` = the game's own uncapped descent. |
 | `LayerCompleteLivingShare` | `1.0` | `0.0`–`1.0` | Host-only: the share of LIVING players that must have finished the current layer before the host's end-of-layer panel shows its two choices. `1.0` = every living player. The host's own body's state does not matter: a host below the threshold sees no panel even after finishing, and the panel appears even when the host's body is dead. |
-| `ManualWorldSpeedPermission` | `disabled` | `disabled`, `host_only`, `anyone` | Host-only: who may manually change the shared world speed using the lower-right speed control or `/gamerule manual_world_speed_permission`. `disabled` refuses every manual change, `host_only` allows only the host, and `anyone` allows all members. Automatic sleep acceleration and restoration are unaffected. |
-| `EnergyRecoveryRate` | `1.0` | `0.1`–`10.0` | Host-only: multiplier for the game's energy recovery while asleep or unconscious. The host's value takes effect live for all members. It does not change awake energy drain, physical stamina, sleep quality or world speed. Also controlled by `/gamerule energy_recovery_rate`. |
-| `AllowVoluntaryWake` | `false` | `true`, `false` | Host-only: allow a player to end their own ordinary nap early from the Players page. The sleep roster lists living in-world members as sleeping or not sleeping. Turning this off keeps the wake action visible, and clicking it shows the game's floating refusal message. Forced sleep, including medication effects, cannot be ended through this action. Also controlled by `/gamerule allow_voluntary_wake`. |
+| `ManualWorldSpeedPermission` | `disabled` | `disabled`, `host_only`, `anyone` | Host-only: who may manually change the shared world speed using the lower-right speed control or `/gamerule manualWorldSpeedPermission`. `disabled` refuses every manual change, `host_only` allows only the host, and `anyone` allows all members. Automatic sleep acceleration and restoration are unaffected. |
+| `EnergyRecoveryRate` | `1.0` | `0.1`–`10.0` | Host-only: multiplier for the game's energy recovery while asleep or unconscious. The host's value takes effect live for all members. It does not change awake energy drain, physical stamina, sleep quality or world speed. Also controlled by `/gamerule energyRecoveryRate`. |
+| `AllowVoluntaryWake` | `false` | `true`, `false` | Host-only: allow a player to end their own ordinary nap early from the Players page. The sleep roster lists living in-world members as sleeping or not sleeping. Turning this off keeps the wake action visible, and clicking it shows the game's floating refusal message. Forced sleep, including medication effects, cannot be ended through this action. Also controlled by `/gamerule allowVoluntaryWake`. |
 
 ## `[Save]`
 

@@ -45,13 +45,24 @@ attribution to the player-facing confirmation for both host and authorized
 member writes. The host log already records the actor, but that does not help
 players reading the console output.
 
-The public rule names are currently snake_case, including
-`allow_voluntary_wake` and `energy_recovery_rate`. This differs from the
-game's camelCase gamerule convention and the command census explicitly rejects
-camelCase as a typo today. Review the full rule set and compatibility impact
-before choosing canonical spellings. Keep this follow-up queued with the
-remaining command work. The naming decision remains queued. The response path
-now carries the actor identity for successful writes.
+Before this batch, the public rule names were snake_case, including
+`allow_voluntary_wake` and `energy_recovery_rate`. That differed from the
+game's camelCase gamerule convention. The full rule set and compatibility
+impact were reviewed in this batch. The naming decision is recorded in the
+checkpoint below. The response path now carries the actor identity for
+successful writes.
+
+Naming review checkpoint, 2026-12-23:
+
+- The command-facing spelling is owned by `HostRuleCensus.Row.Name`. Completion,
+  the unknown-rule list, value completion and player-facing rule answers all
+  derive from that field. Config entries, the replicated `HostRuleId` enum and
+  the wire request do not carry the text spelling.
+- The selected contract is camelCase canonical names, with one explicit
+  snake_case alias wherever the old spelling differs. Completion and help expose
+  canonical names only. Both spellings are accepted as input, while query and
+  write answers use the canonical name. This preserves existing scripts while
+  making the Minecraft-shaped spelling the visible contract.
 
 Give player-directed commands a selector slot, completion and help even
 when the original only addressed the single local player. An omitted
@@ -94,4 +105,12 @@ rows remain open. The ticket remains In progress.
   disambiguation. The plain-text fallback also names the actor.
 - English and Chinese catalogues now state the actor. `CommandConsoleMemberGameRuleTests`
   passed 28/28, covering host and member paths, both languages, and the wire
-  answer arguments. Naming remains unchanged in this batch.
+  answer arguments. The naming review and migration are recorded in the
+  checkpoint below.
+- The naming batch's focused command tests passed 81/81, the solution build
+  passed with 0 warnings and 0 errors, and the selected normative repository,
+  source-shape and localization gates passed 161/161. A full runtime-suite
+  rerun reached 7,993/7,996, with the three failures confined to the existing
+  `OnlineUiWindowSurfacePinTests` pins still pointing at `OnlineUiHost.cs` after
+  the previous UI coordinator split. That unrelated baseline issue is recorded
+  for the UI follow-up and does not change this command batch's focused result.

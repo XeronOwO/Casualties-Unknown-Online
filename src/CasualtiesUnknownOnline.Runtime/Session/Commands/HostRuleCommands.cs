@@ -21,9 +21,10 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Commands;
 /// </para>
 ///
 /// <para>
-/// The grammar is the accepted batch's, unchanged: an omitted value queries, a rule name is
-/// one of the census's own lowercase names and is case-sensitive, and a value is the rule's
-/// own kind. An invalid value is refused HERE, before the gate and before anything is sent,
+/// The grammar is the accepted batch's, with the rule spelling normalized to camelCase: an
+/// omitted value queries, a rule name is one of the census's canonical names or its deliberate
+/// snake_case compatibility alias and is case-sensitive, and a value is the rule's own kind.
+/// An invalid value is refused HERE, before the gate and before anything is sent,
 /// so a member's typo costs no round trip. Every refusal answers with the refusal kind, which
 /// is what makes it print in the error colour instead of the success one.
 /// </para>
@@ -41,8 +42,9 @@ internal sealed class HostRuleCommands(
 
 	/// <summary>
 	/// The host-rule verb: the value is optional and omitting it queries the rule; a rule name
-	/// is one of the census's own lowercase names and is case-sensitive; a value is the rule's
-	/// own kind and is refused by naming the accepted set. The write goes through the same
+	/// is one of the census's canonical camelCase names or its snake_case compatibility alias and
+	/// is case-sensitive; a value is the rule's own kind and is refused by naming the accepted set.
+	/// The write goes through the same
 	/// config entry as the Admin page, so decision 263's change edge announces the new set to
 	/// every member on the next pump. A member's write is a request to the host: its local
 	/// config is never touched, and the host's answer prints where the verb was typed.

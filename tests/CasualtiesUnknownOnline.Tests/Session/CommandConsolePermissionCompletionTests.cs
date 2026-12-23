@@ -172,7 +172,7 @@ public class CommandConsolePermissionCompletionTests
 		Assert.Equal([.. HostRuleCensus.Rows.Select(row => row.Name)], [.. all.Select(s => s.Text)]);
 		Assert.All(HostRuleCensus.Rows, row => Assert.Contains(all, s => s.Text == row.Name));
 		var remote = Assert.Single(narrowed);
-		Assert.Equal("remote_backpack_access", remote.Text);
+		Assert.Equal("remoteBackpackAccess", remote.Text);
 		Assert.Equal(CommandSuggestionHint.HostRuleCurrent, remote.Hint);
 	}
 
@@ -182,9 +182,9 @@ public class CommandConsolePermissionCompletionTests
 		var (host, _) = CreateSession(switchOpen: false, grant: false);
 		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
 
-		var access = completion.Suggest("/gamerule remote_backpack_access ");
-		var parity = completion.Suggest("/gamerule native_binding_parity ");
-		var weight = completion.Suggest("/gamerule piggyback_weight_multiplier ");
+		var access = completion.Suggest("/gamerule remoteBackpackAccess ");
+		var parity = completion.Suggest("/gamerule nativeBindingParity ");
+		var weight = completion.Suggest("/gamerule piggybackWeightMultiplier ");
 
 		Assert.Equal(["allow", "unconscious_or_dead", "deny"], [.. access.Select(s => s.Text)]);
 		Assert.Equal(["allow", "warn", "require"], [.. parity.Select(s => s.Text)]);

@@ -62,7 +62,8 @@ public static class HostRuleCensus
 
 	/// <summary>
 	/// One census row: the rule, its audience, its value shape (with a numeric rule's range), the
-	/// console name a player types, and the localization key its label uses. Both Admin views and
+	/// console name a player types, its deliberate compatibility aliases, and the localization key
+	/// its label uses. Both Admin views and
 	/// the console's <c>/gamerule</c> verb read it.
 	/// <see cref="ConservativeValue"/> is a named set's DECLARED FALLBACK: the value an unrecognised
 	/// config text becomes, never the open level, and — for parity — the documented default (warn)
@@ -79,30 +80,31 @@ public static class HostRuleCensus
 		string Name,
 		string LabelKey,
 		ValueRange? Range = null,
-		string? ConservativeValue = null);
+		string? ConservativeValue = null,
+		IReadOnlyList<string>? Aliases = null);
 
 	/// <summary>Command completion order and the order within each Admin group.</summary>
 	public static IReadOnlyList<Row> Rows { get; } =
 	[
-		new(HostRuleId.PvpEnabled, Audience.Members, HostRuleKind.Boolean, "pvp_enabled", "admin.rule_pvp"),
-		new(HostRuleId.AutoContinue, Audience.Members, HostRuleKind.Boolean, "auto_continue", "admin.rule_auto_continue"),
-		new(HostRuleId.AllowLateJoin, Audience.Members, HostRuleKind.Boolean, "allow_late_join", "admin.rule_allow_late_join"),
-		new(HostRuleId.RemoteBackpackAccess, Audience.Members, HostRuleKind.Access, "remote_backpack_access", "admin.rule_remote_backpack_access", ConservativeValue: "deny"),
-		new(HostRuleId.AllowMemberCheatVerbs, Audience.Members, HostRuleKind.Boolean, "allow_member_cheat_verbs", "admin.rule_allow_member_cheat_verbs"),
-		new(HostRuleId.WidenRunSettings, Audience.Members, HostRuleKind.Boolean, "widen_run_settings", "admin.rule_widen_run_settings"),
-		new(HostRuleId.PiggybackWeightMultiplier, Audience.Members, HostRuleKind.Number, "piggyback_weight_multiplier", "admin.rule_piggyback_weight", new ValueRange(0f, 3f)),
-		new(HostRuleId.NativeBindingParity, Audience.Members, HostRuleKind.Parity, "native_binding_parity", "admin.rule_native_binding_parity", ConservativeValue: "warn"),
-		new(HostRuleId.SaveInventory, Audience.Members, HostRuleKind.Boolean, "save_inventory", "admin.rule_save_inventory"),
-		new(HostRuleId.ReviveFromTrader, Audience.Members, HostRuleKind.Boolean, "revive_from_trader", "admin.rule_revive_trader"),
-		new(HostRuleId.ReviveOnNextLevel, Audience.Members, HostRuleKind.Boolean, "revive_on_next_level", "admin.rule_revive_next_level"),
+		new(HostRuleId.PvpEnabled, Audience.Members, HostRuleKind.Boolean, "pvpEnabled", "admin.rule_pvp", Aliases: ["pvp_enabled"]),
+		new(HostRuleId.AutoContinue, Audience.Members, HostRuleKind.Boolean, "autoContinue", "admin.rule_auto_continue", Aliases: ["auto_continue"]),
+		new(HostRuleId.AllowLateJoin, Audience.Members, HostRuleKind.Boolean, "allowLateJoin", "admin.rule_allow_late_join", Aliases: ["allow_late_join"]),
+		new(HostRuleId.RemoteBackpackAccess, Audience.Members, HostRuleKind.Access, "remoteBackpackAccess", "admin.rule_remote_backpack_access", ConservativeValue: "deny", Aliases: ["remote_backpack_access"]),
+		new(HostRuleId.AllowMemberCheatVerbs, Audience.Members, HostRuleKind.Boolean, "allowMemberCheatVerbs", "admin.rule_allow_member_cheat_verbs", Aliases: ["allow_member_cheat_verbs"]),
+		new(HostRuleId.WidenRunSettings, Audience.Members, HostRuleKind.Boolean, "widenRunSettings", "admin.rule_widen_run_settings", Aliases: ["widen_run_settings"]),
+		new(HostRuleId.PiggybackWeightMultiplier, Audience.Members, HostRuleKind.Number, "piggybackWeightMultiplier", "admin.rule_piggyback_weight", new ValueRange(0f, 3f), Aliases: ["piggyback_weight_multiplier"]),
+		new(HostRuleId.NativeBindingParity, Audience.Members, HostRuleKind.Parity, "nativeBindingParity", "admin.rule_native_binding_parity", ConservativeValue: "warn", Aliases: ["native_binding_parity"]),
+		new(HostRuleId.SaveInventory, Audience.Members, HostRuleKind.Boolean, "saveInventory", "admin.rule_save_inventory", Aliases: ["save_inventory"]),
+		new(HostRuleId.ReviveFromTrader, Audience.Members, HostRuleKind.Boolean, "reviveFromTrader", "admin.rule_revive_trader", Aliases: ["revive_from_trader"]),
+		new(HostRuleId.ReviveOnNextLevel, Audience.Members, HostRuleKind.Boolean, "reviveOnNextLevel", "admin.rule_revive_next_level", Aliases: ["revive_on_next_level"]),
 		new(HostRuleId.Permadeath, Audience.Members, HostRuleKind.Boolean, "permadeath", "admin.rule_permadeath"),
-		new(HostRuleId.RadiationLineStopsAboveTheFloor, Audience.Members, HostRuleKind.Boolean, "radiation_line_stops_above_the_floor", "admin.rule_radiation_line_floor"),
-		new(HostRuleId.LayerCompleteLivingShare, Audience.Members, HostRuleKind.Number, "layer_complete_living_share", "admin.rule_layer_complete_share", new ValueRange(0f, 1f)),
-		new(HostRuleId.AllowPush, Audience.Members, HostRuleKind.Boolean, "allow_push", "admin.rule_allow_push"),
-		new(HostRuleId.AllowAlwaysCarry, Audience.Members, HostRuleKind.Boolean, "allow_always_carry", "admin.rule_allow_always_carry"),
-		new(HostRuleId.ManualWorldSpeedPermission, Audience.Members, HostRuleKind.ManualWorldSpeed, "manual_world_speed_permission", "admin.rule_manual_world_speed_permission", ConservativeValue: "disabled"),
-		new(HostRuleId.EnergyRecoveryRate, Audience.Members, HostRuleKind.Number, "energy_recovery_rate", "admin.rule_energy_recovery_rate", new ValueRange(0.1f, 10f)),
-		new(HostRuleId.AllowVoluntaryWake, Audience.Members, HostRuleKind.Boolean, "allow_voluntary_wake", "admin.rule_allow_voluntary_wake"),
+		new(HostRuleId.RadiationLineStopsAboveTheFloor, Audience.Members, HostRuleKind.Boolean, "radiationLineStopsAboveTheFloor", "admin.rule_radiation_line_floor", Aliases: ["radiation_line_stops_above_the_floor"]),
+		new(HostRuleId.LayerCompleteLivingShare, Audience.Members, HostRuleKind.Number, "layerCompleteLivingShare", "admin.rule_layer_complete_share", new ValueRange(0f, 1f), Aliases: ["layer_complete_living_share"]),
+		new(HostRuleId.AllowPush, Audience.Members, HostRuleKind.Boolean, "allowPush", "admin.rule_allow_push", Aliases: ["allow_push"]),
+		new(HostRuleId.AllowAlwaysCarry, Audience.Members, HostRuleKind.Boolean, "allowAlwaysCarry", "admin.rule_allow_always_carry", Aliases: ["allow_always_carry"]),
+		new(HostRuleId.ManualWorldSpeedPermission, Audience.Members, HostRuleKind.ManualWorldSpeed, "manualWorldSpeedPermission", "admin.rule_manual_world_speed_permission", ConservativeValue: "disabled", Aliases: ["manual_world_speed_permission"]),
+		new(HostRuleId.EnergyRecoveryRate, Audience.Members, HostRuleKind.Number, "energyRecoveryRate", "admin.rule_energy_recovery_rate", new ValueRange(0.1f, 10f), Aliases: ["energy_recovery_rate"]),
+		new(HostRuleId.AllowVoluntaryWake, Audience.Members, HostRuleKind.Boolean, "allowVoluntaryWake", "admin.rule_allow_voluntary_wake", Aliases: ["allow_voluntary_wake"]),
 	];
 
 	/// <summary>The rows a MEMBER's client renders and acts on — the set the announcement carries.</summary>
@@ -110,15 +112,17 @@ public static class HostRuleCensus
 
 	private static readonly IReadOnlyDictionary<HostRuleId, Row> ById = Rows.ToDictionary(row => row.Id);
 
-	private static readonly IReadOnlyDictionary<string, Row> ByName = Rows.ToDictionary(row => row.Name, StringComparer.Ordinal);
+	private static readonly IReadOnlyDictionary<string, Row> ByName = Rows
+		.SelectMany(row => new[] { row.Name }.Concat(row.Aliases ?? []).Select(name => (Name: name, Row: row)))
+		.ToDictionary(entry => entry.Name, entry => entry.Row, StringComparer.Ordinal);
 
-	/// <summary>The console names, sorted for the one answer that lists them (an unknown rule).</summary>
+	/// <summary>The canonical console names, sorted for completion and the one answer that lists them (an unknown rule).</summary>
 	public static IReadOnlyList<string> Names { get; } = [.. Rows.Select(row => row.Name).OrderBy(name => name, StringComparer.Ordinal)];
 
 	/// <summary>
-	/// The row a player's <c>/gamerule</c> argument names, by exact ordinal match: Minecraft's arguments
-	/// are case-sensitive and these names are the rule's own spelling, so a config-style camel-case name
-	/// is a typo the verb reports rather than a second accepted spelling.
+	/// The row a player's <c>/gamerule</c> argument names, by exact ordinal match. Canonical names and
+	/// the one-to-one compatibility aliases are case-sensitive. The returned row always carries the
+	/// canonical spelling used by completions and answers.
 	/// </summary>
 	public static Row? Find(string name) => ByName.TryGetValue(name, out var row) ? row : null;
 

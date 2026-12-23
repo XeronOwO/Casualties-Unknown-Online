@@ -18,7 +18,8 @@
 	});
 	var bridge = findType("CasualtiesUnknownOnline.GameAdapter.PatchBridge");
 	var ports = bridge?.GetProperty("Sleep", Flags)?.GetValue(null, null);
-	var rateMethod = ports?.GetType().GetMethod("EnergyRecoveryRate", Flags);
+	var sleepPort = findType("CasualtiesUnknownOnline.GameAdapter.ISleepPatchPort");
+	var rateMethod = sleepPort?.GetMethod("EnergyRecoveryRate", Flags);
 	var patch = findType("CasualtiesUnknownOnline.GameAdapter.Patches.BodyNapPatch+EnergyRecoveryPatch");
 	var recovery = patch?.GetMethod("Recovery", Flags);
 	var qualityType = typeof(Body).GetNestedType("SleepQuality", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);

@@ -163,3 +163,29 @@ rows remain open. The ticket remains In progress.
   The actual recipient actions are covered in the paired session tests, but
   this source batch does not close report 4/4a or the ticket. The native
   command inventory and remaining acceptance rows stay open.
+
+2026-12-23, native wrapper dispatch checkpoint:
+
+- The build `27388784` decompile shows that native `bind`, `repeat`,
+  `addcustomcommand` and `removecustomcommand` are local console wrappers.
+  `repeat`, bindings and configured custom commands expand through
+  `RunCommandString`, which calls `TryExecuteCommand` for each expanded line.
+- The Game Adapter now leaves those four exact built-in wrappers on the native
+  path. A custom alias is eligible only when the native command is marked
+  custom and its name is present in `ConsoleScript.settings.customCommands`.
+  CUO command names and aliases take precedence, including commands hidden by
+  the caller's permissions. Every expanded line still reaches the same
+  Harmony interception and CUO command service. Other native delegates remain
+  intercepted and refused unless CUO owns a matching command route.
+- The acceptance recipe's exact allowlist now includes read-only `bind list`
+  and `repeat 1 0 help_tp` to exercise the wrapper and nested route. These are
+  prepared scenarios, not live acceptance evidence. Configured custom-alias
+  coverage and granted-member/offline cases remain pending.
+- Focused native-console tests passed 14/14, and patch-port shape tests passed
+  43/43. A live run has not been performed for this checkpoint. The complete
+  original native command/alias inventory and the remaining acceptance-table
+  rows are still open.
+- The solution build passed with 0 warnings and 0 errors; formatting checks
+  passed for the changed C# files, and `git diff --check` passed. The selected
+  documentation-tree gate still reports the four pre-existing paired-page
+  hash mismatches in English/Chinese configuration and Mod API network docs.

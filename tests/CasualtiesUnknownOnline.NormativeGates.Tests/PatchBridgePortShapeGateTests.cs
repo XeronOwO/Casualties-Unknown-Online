@@ -241,6 +241,7 @@ public class PatchBridgePortShapeGateTests
 		("INativeConsolePatchPort", AdapterDir + "INativeConsolePatchPort.cs", false,
 		[
 			"ShowCommandHint",
+			"ShouldUseNativeWrapper",
 			"RouteConsoleCommand",
 		]),
 		("IDragUseCuePatchPort", AdapterDir + "IDragUseCuePatchPort.cs", false,
@@ -500,6 +501,9 @@ public class PatchBridgePortShapeGateTests
 		Assert.Contains("private static void Postfix(ConsoleScript __instance)", patch, StringComparison.Ordinal);
 		Assert.DoesNotContain("OpenCommandConsole", patch, StringComparison.Ordinal);
 		Assert.Contains("bool addToLog = true", patch, StringComparison.Ordinal);
+		Assert.Contains("IsConfiguredNativeAlias(__instance, ConsoleScript.SearchExact(args[0]))", patch, StringComparison.Ordinal);
+		Assert.Contains("instance.settings?.customCommands", patch, StringComparison.Ordinal);
+		Assert.Contains("ShouldUseNativeWrapper(args[0], IsConfiguredNativeAlias", patch, StringComparison.Ordinal);
 		Assert.Contains("RouteConsoleCommand(__instance, args, addToLog)", patch, StringComparison.Ordinal);
 		Assert.Contains("if (addToLog)", bridge, StringComparison.Ordinal);
 		Assert.Contains("AddCommandToLogAndClearInput", bridge, StringComparison.Ordinal);

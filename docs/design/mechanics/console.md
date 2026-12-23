@@ -16,6 +16,13 @@ through CUO so the same permissions and multiplayer behavior apply. The slash ov
 and completion, and captures the keys it needs (Escape, Enter, Tab, history keys) so the game's own handlers do not act
 on them while it is open.
 
+The native `bind`, `repeat`, `addcustomcommand` and `removecustomcommand` commands remain available as local console
+wrappers during a session. A configured native custom command is treated as a wrapper only when its name appears in the
+game's own custom-command settings. Each command string it expands returns through the intercepted native execution
+entry and is dispatched by CUO. If a wrapper name or custom alias is already owned by a CUO command or alias, CUO keeps
+priority so the native delegate cannot shadow its permission check. Other native command delegates do not run inside a
+session unless they have a CUO command route.
+
 ## Rules and states
 
 - The surface is bottom-anchored, translucent, and leaves the world visible behind its history.
@@ -118,3 +125,6 @@ live suggestions, its no-fade history and the Escape interception.
 
 - The [Windows input checks](../../backlog/done/private-chat.md#windows-input-and-scale) cover Pinyin,
   empty Return, keypad Enter and a click on the description. Other input methods remain unmeasured.
+- The wrapper route has focused source and test coverage. Live verification of `bind`, `repeat`, configured custom
+  aliases, granted members and offline controls remains open in
+  [the active command ticket](../../backlog/in-progress/direct-commands.md).

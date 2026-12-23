@@ -32,6 +32,26 @@ public sealed class NativeConsoleInput
 
 	public void BindNativeOutput(Action<string> output) => _nativeOutput = output;
 
+	/// <summary>
+	/// Keeps the game's local command wrappers available while ensuring every
+	/// command they expand is intercepted and dispatched by CUO. CUO-owned names
+	/// and aliases always stay on the shared command path, even when hidden by
+	/// the caller's permissions.
+	/// </summary>
+	public bool ShouldUseNativeWrapper(string commandName, bool isConfiguredNativeAlias)
+	{
+		if (_service is null || _service.OwnsCommandName(commandName))
+		{
+			return false;
+		}
+
+		return isConfiguredNativeAlias
+			|| commandName.Equals("addcustomcommand", StringComparison.OrdinalIgnoreCase)
+			|| commandName.Equals("bind", StringComparison.OrdinalIgnoreCase)
+			|| commandName.Equals("removecustomcommand", StringComparison.OrdinalIgnoreCase)
+			|| commandName.Equals("repeat", StringComparison.OrdinalIgnoreCase);
+	}
+
 	public bool Execute(string[] args)
 	{
 		if (args.Length == 0 || string.IsNullOrWhiteSpace(args[0]))

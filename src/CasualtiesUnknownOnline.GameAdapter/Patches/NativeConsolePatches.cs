@@ -1,3 +1,4 @@
+using System;
 using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
@@ -28,7 +29,32 @@ internal static class NativeConsolePatches
 				return true;
 			}
 
+			if (input.ShouldUseNativeWrapper(args[0], IsConfiguredNativeAlias(__instance, ConsoleScript.SearchExact(args[0]))))
+			{
+				return true;
+			}
+
 			input.RouteConsoleCommand(__instance, args, addToLog);
+			return false;
+		}
+
+		private static bool IsConfiguredNativeAlias(ConsoleScript instance, Command? command)
+		{
+			if (command is not { custom: true } || instance.settings?.customCommands is not { } customCommands)
+			{
+				return false;
+			}
+
+			foreach (var definition in customCommands)
+			{
+				var separator = definition.IndexOf(' ');
+				var name = separator < 0 ? definition : definition[..separator];
+				if (name.Equals(command.name, StringComparison.OrdinalIgnoreCase))
+				{
+					return true;
+				}
+			}
+
 			return false;
 		}
 	}

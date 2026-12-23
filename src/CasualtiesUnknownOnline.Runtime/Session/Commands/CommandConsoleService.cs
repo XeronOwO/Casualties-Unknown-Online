@@ -162,6 +162,9 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	/// </summary>
 	public IReadOnlyList<CommandSpec> Commands => [.. _commands.All.Where(_authority.MayRun).Select(command => command.ToSpec(_localization))];
 
+	/// <summary>Whether CUO owns a command word, including aliases hidden from this caller by permission.</summary>
+	internal bool OwnsCommandName(string name) => _commands.Find(name) is not null;
+
 	public IReadOnlyList<CommandSuggestion> Suggest(string input) => _completion.Suggest(input);
 
 	public IReadOnlyList<CommandSuggestion> Suggest(CommandArgumentKind kind, string prefix) => _completion.Suggest(kind, prefix);

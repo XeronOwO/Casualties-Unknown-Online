@@ -34,13 +34,12 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Encounter and sound fidelity](in-progress/direct-encounters.md) - **High** - Corpse destruction and positional cues.
 - [Motion and fluid cadence](in-progress/direct-cadence.md) - **Medium** - Measure send, arrival and presentation gaps.
 - [Player page is informational](in-progress/player-page-information-only.md) - **Critical** - Remove gameplay actions and keep player controls contextual.
-- [Player recovery and waking](in-progress/player-stamina-recovery-and-sleep-wake.md) - **Medium** - Synchronized recovery rate and voluntary wake controls.
 
 ### Todo
 - [Use the full namespace for content identifiers](todo/namespaced-content-identifiers.md) - **Medium** - Rename CUO content IDs to `casualties_unknown`.
 - [World commands](todo/world-commands.md) - **Medium** - Block coordinates, cursor completion, debug display and editing.
 - [Recipe availability](todo/crafting-availability-frames.md) - **Low** - Default-on green and red recipe frames.
-- [Split the oversized Online UI views](todo/online-ui-view-classes-exceed-line-budget.md) - **Medium** - Bring the shared panel and window view types under the source-shape limit.
+- [Oversized Online UI views](todo/online-ui-view-classes-exceed-line-budget.md) - **Medium** - Split panel and window types under the source-shape limit.
 
 ### Future
 
@@ -68,6 +67,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ### Done
 - [Mod author experience expansion](done/mod-author-experience-expansion-goal.md) — **High** — UI, persistence contracts and author guides.
+- [Player recovery and waking](done/player-stamina-recovery-and-sleep-wake.md) - **Medium** - Synchronized recovery rate and voluntary wake controls.
 - [Online UI ergonomics](done/online-ui-ergonomics.md) — **High** — native dropdowns, scrollbars, fixed frame and right-aligned controls.
 - [Bilingual Mod author documentation](done/bilingual-mod-author-documentation.md) — **High** — complete author guidance in Chinese and English.
 - [Mod API foundation](done/mod-api-foundation.md) — **High** — host-owned world and stable item persistence with documented capability boundaries.

@@ -36,7 +36,7 @@ Panel expansion and visibility do not travel between peers. Sleep, rider and car
 - The root [working agreement](../../AGENTS.md) states the player-task-first UI review rule.
 - The [sleep mechanic](../mechanics/sleep.md) and [sleep HUD](../surfaces/sleep-hud.md) define sleep presentation and waking.
 - The [riding HUD](../surfaces/riding-hud.md) and [player-page ticket](../../backlog/in-progress/player-page-information-only.md) keep the stop action with the rider's current task.
-- The [sleep ticket](../../backlog/in-progress/player-stamina-recovery-and-sleep-wake.md) carries the live sleep and UI verification scope.
+- The [sleep ticket](../../backlog/done/player-stamina-recovery-and-sleep-wake.md) carries the live sleep and UI verification scope.
 
 ## Gaps
 

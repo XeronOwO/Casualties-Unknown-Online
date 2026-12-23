@@ -1,6 +1,6 @@
 # Player recovery rate and voluntary waking
 
-- Status: In progress
+- Status: Done
 - Priority: Medium
 - Source: 2026-12-20 follow-up.
 
@@ -163,3 +163,12 @@ the host is already in-world with late join enabled. The
 reconnect and late-join rule-sync gap. A separate live reconnect and late-join
 HUD capture is still not recorded, and the broader language, scale and
 long-name visual coverage remains open.
+
+**Completion decision (2026-12-23):** The scoped implementation is accepted.
+The live case covers both peers, recovery rates, gamerule validation, voluntary
+and forced sleep, native medication and mushroom-tail paths, compact and
+expanded HUD behavior, foreground-input yielding, dismissal and restoration.
+Focused integration tests cover the current rule set at admission, live change,
+reconnect and late join. English, alternate UI scale, long-name and live
+reconnect/late-join screenshot captures remain evidence limitations for a later
+visual batch. No failing product behavior is carried forward by this ticket.

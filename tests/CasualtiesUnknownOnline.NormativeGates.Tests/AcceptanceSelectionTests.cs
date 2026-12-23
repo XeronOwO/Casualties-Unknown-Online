@@ -9,6 +9,20 @@ namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 public sealed class AcceptanceSelectionTests
 {
 	[Theory]
+	[InlineData(1, 4, 476, 473.0005, 479, true)]
+	[InlineData(0, null, null, null, 479, false)]
+	[InlineData(1, null, null, null, 479, false)]
+	[InlineData(1, -4, 476, 473.0005, 479, false)]
+	[InlineData(1, 4, 476, 474.0, 479, false)]
+	[InlineData(1, 4, 476, 473.0005, 504, false)]
+	public void LandingReplayRequiresTheRealSearchAndTheSettledEntrance(int searches, int? x, int? row, double? feet, int boundaryY, bool expected)
+	{
+		var search = JsonSerializer.SerializeToElement(new { searches, x, row, feet });
+		var census = JsonSerializer.SerializeToElement(new { depth = 9, boundaryY, candidate = new { x = 4, row = 476, feet = 473.000519 } });
+		Assert.Equal(expected, LandingReplayProbe.MatchesEntrance(search, census));
+	}
+
+	[Theory]
 	[InlineData(12.088, 484.615, 12.088, true)]
 	[InlineData(12.088, 484.615, 13.58585, false)]
 	[InlineData(10.591, 484.615, 12.088, false)]

@@ -5,13 +5,13 @@ using System.Text.Json;
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
 /// <summary>Check the tenth-layer entrance with two different native character collider sizes.</summary>
-internal sealed class LayerArrivalCharacterClearanceCase : AcceptanceCase
+internal sealed class LayerArrivalCharacterClearanceCase(bool replay = false) : AcceptanceCase
 {
 	private const int HostCharacter = 2;
 	private const int MemberCharacter = 1;
 	private const int TenthLayerDepth = 9;
 
-	public override string Name => "layer-arrival-character-clearance";
+	public override string Name => replay ? "layer-arrival-replay" : "layer-arrival-character-clearance";
 	public override CaseCost Cost => CaseCost.NewWorld;
 	public override bool StartsOwnWorld => true;
 	public override bool LeavesTheRunChanged => true;
@@ -21,7 +21,7 @@ internal sealed class LayerArrivalCharacterClearanceCase : AcceptanceCase
 		Require(!string.IsNullOrWhiteSpace(context.SaveRoot), "the layer-arrival character fixture needs isolated saves");
 		try
 		{
-			await StartMixedCharacterRunAsync(context, token);
+			await StartMixedCharacterRunAsync(context, replay ? "paradise" : "unchipped", token);
 			await context.Session.CloseWindowAsync(context.Session.HostUrl, token);
 			await context.Session.CloseWindowAsync(context.Session.MemberUrl, token);
 			var initial = await Task.WhenAll(context.RecipeAsync("layer-state", token), context.MemberRecipeAsync("layer-state", token));
@@ -32,6 +32,12 @@ internal sealed class LayerArrivalCharacterClearanceCase : AcceptanceCase
 				"the fresh mixed-character run did not start in the first layer: host " + initial[0] + " guest " + initial[1]);
 			for (var depth = 1; depth <= TenthLayerDepth; depth++)
 			{
+				await using var probe = replay && depth == TenthLayerDepth ? new LandingReplayProbe(context) : null;
+				if (probe != null)
+				{
+					await probe.ArmAsync(token);
+				}
+
 				var command = await context.RecipeAsync("native-console-route", token, ("line", "skiplayer"));
 				context.Read("host native skiplayer toward depth " + depth, command);
 				Require(Flag(command, "ok") && command is { } answer
@@ -40,6 +46,10 @@ internal sealed class LayerArrivalCharacterClearanceCase : AcceptanceCase
 				var pair = await WaitForDepthAsync(context, depth, token);
 				context.Read("host layer depth " + depth, pair[0]);
 				context.Read("guest layer depth " + depth, pair[1]);
+				if (probe != null)
+				{
+					await probe.CompareAsync(token);
+				}
 			}
 
 			var bodies = await Task.WhenAll(context.RecipeAsync("body-read", token), context.MemberRecipeAsync("body-read", token));
@@ -86,7 +96,7 @@ internal sealed class LayerArrivalCharacterClearanceCase : AcceptanceCase
 		}
 	}
 
-	private static async Task StartMixedCharacterRunAsync(CaseContext context, CancellationToken token)
+	private static async Task StartMixedCharacterRunAsync(CaseContext context, string preset, CancellationToken token)
 	{
 		await context.Session.LeaveMemberSessionAndWorldAsync(token);
 		context.Note(await context.Session.EnsureHostSessionAsync(token));
@@ -111,7 +121,7 @@ internal sealed class LayerArrivalCharacterClearanceCase : AcceptanceCase
 			"the native host picker did not select Dune: " + hostPick);
 
 		context.Note(await memberSession);
-		context.Note(await context.Session.StartHostRunAsync(token, "unchipped"));
+		context.Note(await context.Session.StartHostRunAsync(token, preset));
 		var memberPick = await CharacterChoiceCase.ConfirmMemberChoiceAsync(context, MemberCharacter, token);
 		context.Read("guest native character confirmation", memberPick);
 		Require(Flag(memberPick, "visible") && Flag(memberPick, "confirmed") && Number(memberPick, "selected") == MemberCharacter,

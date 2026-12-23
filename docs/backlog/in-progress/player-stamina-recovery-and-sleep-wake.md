@@ -157,7 +157,9 @@ long-name visual coverage.
 The focused integration test removes the member from the host's live roster,
 changes both sleep rules while the member is absent, then drives the same
 member's lobby-entry handshake and verifies the newer recovery rate and wake
-permission arrive. The `HostRuleReplicationTests` filter passes 11/11. This
-closes the code-level reconnect rule-sync gap. A separate live reconnect and
-late-join HUD capture is still not recorded, and the broader language, scale
-and long-name visual coverage remains open.
+permission arrive. The same file also covers a brand-new member joining while
+the host is already in-world with late join enabled. The
+`HostRuleReplicationTests` filter passes 12/12. This closes the code-level
+reconnect and late-join rule-sync gap. A separate live reconnect and late-join
+HUD capture is still not recorded, and the broader language, scale and
+long-name visual coverage remains open.

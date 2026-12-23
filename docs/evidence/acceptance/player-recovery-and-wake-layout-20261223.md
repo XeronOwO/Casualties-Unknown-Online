@@ -63,6 +63,8 @@ The focused integration test
 now covers the host-roster drop and re-entry handshake. It removes the member
 from the host's live roster, changes `EnergyRecoveryRate` and
 `AllowVoluntaryWake` while the member is absent, then verifies the re-entry
-handshake delivers the newer values. The `HostRuleReplicationTests` filter
-passed 11/11 on 2026-12-23. This is code-level reconnect coverage. It does not
-replace a live reconnect or late-join HUD capture.
+handshake delivers the newer values. The same file also covers a brand-new
+member joining while the host is already in-world with late join enabled. The
+`HostRuleReplicationTests` filter passed 12/12 on 2026-12-23. This is
+code-level reconnect and late-join coverage. It does not replace a live
+reconnect or late-join HUD capture.

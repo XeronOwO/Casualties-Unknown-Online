@@ -356,6 +356,39 @@ public class HostRuleReplicationTests
 	}
 
 	[Fact]
+	public void ALateJoiningMemberReadsCurrentSleepRulesWhileHostIsInWorld()
+	{
+		var hostRules = Monitor(new HostRulesOptions
+		{
+			AllowLateJoin = true,
+			EnergyRecoveryRate = 7.5f,
+			AllowVoluntaryWake = true,
+		});
+		var guestRules = Monitor(new HostRulesOptions
+		{
+			EnergyRecoveryRate = 0.5f,
+			AllowVoluntaryWake = false,
+		});
+		var clock = new FakeClock();
+		var network = new FakeNetwork(clock: clock);
+		var hostSteam = new FakeSteamService(HostId) { LobbyOwner = HostId, LobbyMembers = [HostId] };
+		var guestSteam = new FakeSteamService(GuestId) { LobbyOwner = HostId, LobbyMembers = [HostId, GuestId] };
+		using var host = TestNode.Create(HostId, network, hostSteam, clock, pumpFirstFrame: true,
+			extraRegistrations: services => services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<HostRulesOptions>>(hostRules)));
+		using var guest = TestNode.Create(GuestId, network, guestSteam, clock, pumpFirstFrame: true,
+			extraRegistrations: Rules(guestRules));
+
+		host.Steam.FireLobbyCreated(LobbyId);
+		host.Session.ReportSceneState(SceneStateType.InWorld, "test-world");
+		host.Steam.LobbyMembers = [HostId, GuestId];
+		guest.Steam.FireLobbyEntered(LobbyId);
+		Handshake(host, guest, network);
+
+		Assert.Equal(7.5f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
+		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
+	}
+
+	[Fact]
 	public void AMemberThatNeverReceivedTheSet_KeepsItsOwnRulesAndSkipsTheLocalCheck()
 	{
 		var hostRules = Monitor(new HostRulesOptions { AllowMemberCheatVerbs = false });

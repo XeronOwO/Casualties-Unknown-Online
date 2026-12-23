@@ -70,10 +70,11 @@
 	if (wake == null) { return "{\"ok\":false,\"error\":\"wake-service-unavailable\"}"; }
 	var readiness = wakeType.GetMethod("Readiness", Flags)?.Invoke(wake, null)?.ToString() ?? "unknown";
 	var wakeResult = mode == "wake" ? wakeType.GetMethod("TryWake", Flags)?.Invoke(wake, null)?.ToString() : null;
-	var trackerType = findType("CasualtiesUnknownOnline.GameAdapter.Character.LocalNapTracker");
-	var tracker = trackerType != null ? body.GetComponent(trackerType) : null;
-	var voluntaryField = trackerType != null ? trackerType.GetField("VoluntaryNap", Flags) : null;
-	var voluntaryNap = tracker != null && voluntaryField != null && System.Convert.ToBoolean(voluntaryField.GetValue(tracker));
+	var resultTrackerType = findType("CasualtiesUnknownOnline.GameAdapter.Character.LocalNapTracker");
+	var resultTracker = resultTrackerType != null ? body.GetComponent(resultTrackerType) : null;
+	var resultVoluntaryField = resultTrackerType != null ? resultTrackerType.GetField("VoluntaryNap", Flags) : null;
+	var voluntaryNap = resultTracker != null && resultVoluntaryField != null
+		&& System.Convert.ToBoolean(resultVoluntaryField.GetValue(resultTracker));
 	var sleepingPillsAmount = body.GetComponent<SleepingPills>()?.amount ?? 0f;
 	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, sleeping = body.sleeping, readiness, wakeResult,
 		canTakeNap = body.canTakeNap, nativeNapStarted, sleepingPillsAmount, voluntaryNap });

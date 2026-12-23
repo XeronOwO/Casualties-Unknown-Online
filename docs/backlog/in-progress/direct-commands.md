@@ -272,10 +272,16 @@ rows remain open. The ticket remains In progress.
 
 2026-12-23, native bind acceptance harness correction:
 
-- Live 9c evidence confirmed `repeat 1 0 help_tp` reached CUO exactly once, but
-  the staged F24 native bind produced no CUO response after the console was
-  closed. The temporary alias and bind were then removed in memory; the member
-  still reported no native console settings file before or after.
+- The first reading of 9c incorrectly treated `lineDelta` from a `line=read`
+  probe as the change since key staging. That field only compares the state
+  before and after the read call itself, so the initial “no response” verdict
+  was unsupported and is withdrawn.
+- The corrected comparison on the rebuilt acceptance channel was 4 CUO lines
+  before staging F24 and 5 after it. `KeyDownAnswers` also rose from 1 to 2,
+  and the new line was the expected member permission refusal. `repeat 1 0
+  help_tp` had already produced exactly one answer. 9c passes.
+- The temporary alias and bind were removed in memory; the member still
+  reported no native console settings file before or after.
 - The game's build-27388784 decompile shows `ConsoleScript.HandleBinds` reads
   the bound key through `Input.GetKeyDown` and calls `RunCommandString`. The
   acceptance `CueInputPatch` already intercepted the console-toggle read but
@@ -285,5 +291,7 @@ rows remain open. The ticket remains In progress.
   normative gate pins both native console key-reading paths. The full solution
   build passed with 0 warnings and 0 errors; focused acceptance gates passed
   9/9, `NativeConsoleInputTests` passed 36/36, formatting checks passed, and
-  `git diff --check` passed. Live verification of the F24 route is pending on
-  the rebuilt acceptance harness.
+  `git diff --check` passed. The rebuilt runtime report confirmed
+  `ConsoleScript.HandleBinds: patched, 1 call(s) replaced`; the F24 route passed
+  on that build. The original observation error is recorded here to prevent
+  the per-read delta from being reused as a cross-action assertion.

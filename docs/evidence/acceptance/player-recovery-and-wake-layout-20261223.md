@@ -55,3 +55,14 @@ produces the visible glyphs on this game build.
 This run used the configured Chinese client surface on both captured windows.
 English text, reconnect and late-join synchronization, other UI scales and
 long-name layout remain outside this follow-up's evidence.
+
+## Reconnect rule-sync test evidence
+
+The focused integration test
+`HostRuleReplicationTests.AReconnectingMemberReadsTheCurrentSleepRulesAgain`
+now covers the host-roster drop and re-entry handshake. It removes the member
+from the host's live roster, changes `EnergyRecoveryRate` and
+`AllowVoluntaryWake` while the member is absent, then verifies the re-entry
+handshake delivers the newer values. The `HostRuleReplicationTests` filter
+passed 11/11 on 2026-12-23. This is code-level reconnect coverage. It does not
+replace a live reconnect or late-join HUD capture.

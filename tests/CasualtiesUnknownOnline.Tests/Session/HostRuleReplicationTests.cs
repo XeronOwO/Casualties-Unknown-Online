@@ -313,6 +313,49 @@ public class HostRuleReplicationTests
 	}
 
 	[Fact]
+	public void AReconnectingMemberReadsTheCurrentSleepRulesAgain()
+	{
+		var hostRules = Monitor(new HostRulesOptions
+		{
+			EnergyRecoveryRate = 4.5f,
+			AllowVoluntaryWake = true,
+		});
+		var guestRules = Monitor(new HostRulesOptions
+		{
+			EnergyRecoveryRate = 0.5f,
+			AllowVoluntaryWake = false,
+		});
+		var (host, guest, network) = CreatePair(hostRules, guestRules);
+		Handshake(host, guest, network);
+		Assert.Equal(4.5f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
+		Assert.True(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
+
+		// A reconnect drops from the host's roster while the guest process stays in
+		// the lobby. The presence check removes the old member, so the next
+		// LobbyEntered edge performs a fresh handshake and receives the current set.
+		host.Steam.LobbyMembers = [HostId];
+		new SimulationDriver(host.Clock, network, host, guest).TickUntil(
+			() => !host.Session.Members.Any(m => m.SteamId == GuestId), maxMs: 6500);
+		Assert.True(host.Session.Members.All(m => m.SteamId != GuestId));
+
+		// Change the host while the member is absent. The reconnect handshake must
+		// carry this newer set rather than merely retaining the earlier one.
+		hostRules.Set(new HostRulesOptions
+		{
+			EnergyRecoveryRate = 6.25f,
+			AllowVoluntaryWake = false,
+		});
+		host.Update();
+
+		host.Steam.LobbyMembers = [HostId, GuestId];
+		guest.Steam.FireLobbyEntered(LobbyId);
+		Handshake(host, guest, network);
+
+		Assert.Equal(6.25f, guest.Services.GetRequiredService<IHostRules>().EnergyRecoveryRate);
+		Assert.False(guest.Services.GetRequiredService<IHostRules>().AllowVoluntaryWake);
+	}
+
+	[Fact]
 	public void AMemberThatNeverReceivedTheSet_KeepsItsOwnRulesAndSkipsTheLocalCheck()
 	{
 		var hostRules = Monitor(new HostRulesOptions { AllowMemberCheatVerbs = false });

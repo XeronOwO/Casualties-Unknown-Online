@@ -251,25 +251,18 @@ internal sealed class OnlineUiPanelView
 		ApplyWidth(TitleFitWidth(model));
 
 		// A panel with NO title text and no close control has nothing to put in the bar, so the bar is hidden rather than drawn as an empty
-		// grey strip (the user's report: "the first line is a grey rectangle I do not think needs to stay"). The context menu takes its name as a ROW instead — the
-		// title label itself never renders on this build (2026-10-25, ticket context-menu-name-wraps-behind-actions).
+		// grey strip (the user's report: "the first line is a grey rectangle I do not think needs to stay"). The context menu keeps its name
+		// in row flow so the heading stays visibly separated from the actions.
 		var hasBar = model.Title.Length > 0 || model.CloseId.Length > 0;
 		if (_titleBar.gameObject.activeSelf != hasBar)
 		{
 			_titleBar.gameObject.SetActive(hasBar);
 		}
 
-		if (_textChanged)
-		{
-			// The measurement above runs on a mesh TMP has not rebuilt yet, and an ellipsised label whose mesh was last built empty stays
-			// empty — which is exactly how the title disappeared when this first landed. One rebuild per title change is the price.
-			_title.ForceMeshUpdate();
-			_textChanged = false;
-		}
 		ApplyRows(model.Rows);
 
-		// The panel is as wide as its WIDEST ROW needs, not only as wide as its title does: the context menu carries the member's name as a SECTION row (the
-		// title label does not render on this build), so a long display name plus the dead suffix was clipped at the model's fixed width (user direction
+		// The panel is as wide as its WIDEST ROW needs, not only as wide as its title does: the context menu carries the member's name as a SECTION row,
+		// so a long display name plus the dead suffix was clipped at the model's fixed width (user direction
 		// 2026-11-01: the panel grows rather than the name being elided). The measurement is the same `NameWidthOf` reading the window's pages take, which is
 		// why this happens here and not in the model: the font lives in this layer.
 		ApplyWidth(ContentFitWidth(model));
@@ -289,6 +282,15 @@ internal sealed class OnlineUiPanelView
 		{
 			_point = new Vector2(model.X, model.Y);
 			PlaceAtPoint();
+		}
+
+		if (_textChanged)
+		{
+			// The title stretches to the title bar's laid-out width. Flush the parent layout after the final panel width and rows are applied,
+			// then build TMP's glyph mesh; building it before the canvas pass leaves the active title with an empty mesh.
+			Canvas.ForceUpdateCanvases();
+			_title.ForceMeshUpdate();
+			_textChanged = false;
 		}
 	}
 

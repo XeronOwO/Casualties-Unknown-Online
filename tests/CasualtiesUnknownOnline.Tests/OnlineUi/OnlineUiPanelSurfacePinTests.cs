@@ -272,11 +272,14 @@ public sealed class OnlineUiPanelSurfacePinTests
 	private static bool TheTitleFitsOnOneLine(string panelViewSource)
 	{
 		var flat = Flatten(panelViewSource);
+		var contentWidth = flat.IndexOf("ApplyWidth(ContentFitWidth(model));", StringComparison.Ordinal);
+		var titleMesh = flat.IndexOf("Canvas.ForceUpdateCanvases(); _title.ForceMeshUpdate();", StringComparison.Ordinal);
 
 		return flat.Contains("_title.enableWordWrapping = false;", StringComparison.Ordinal)
 			&& flat.Contains("_title.overflowMode = TextOverflowModes.Ellipsis;", StringComparison.Ordinal)
 			&& flat.Contains("_title.GetPreferredValues(model.Title).x", StringComparison.Ordinal)
-			&& flat.Contains("_title.ForceMeshUpdate();", StringComparison.Ordinal)
+			&& contentWidth >= 0
+			&& titleMesh > contentWidth
 			&& flat.Contains("internal const float MaxTitleFitWidth", StringComparison.Ordinal)
 			&& flat.Contains("ApplyWidth(TitleFitWidth(model));", StringComparison.Ordinal);
 	}

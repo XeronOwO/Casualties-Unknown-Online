@@ -40,6 +40,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Use the full namespace for content identifiers](todo/namespaced-content-identifiers.md) - **Medium** - Rename CUO content IDs to `casualties_unknown`.
 - [World commands](todo/world-commands.md) - **Medium** - Block coordinates, cursor completion, debug display and editing.
 - [Recipe availability](todo/crafting-availability-frames.md) - **Low** - Default-on green and red recipe frames.
+- [Split the oversized Online UI views](todo/online-ui-view-classes-exceed-line-budget.md) - **Medium** - Bring the shared panel and window view types under the source-shape limit.
 
 ### Future
 

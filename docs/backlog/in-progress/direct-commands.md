@@ -15,6 +15,8 @@ Use an isolated pair and the same build for compatible rows. These are expected 
 | 6 | visual + machine | Submit once with Enter. Close the overlay, release control and preserve history and feedback, including a refused command. |
 | 7 | visual + machine | Browse the full give catalogue beyond digits and A, navigate to the last match by keyboard and scroll, then execute. Limit the viewport, not the result set. |
 | 9 | machine + visual | Slash opens CUO. Backquote opens the native console with a localized hint to use slash, not a replacement window. Preserve native editing, history, binds and repeat. Dispatch native commands through CUO with the same permission check and feedback as slash. Cover unprivileged and granted members, host and offline controls. |
+| 10 | visual + multiplayer | A successful shared-rule change identifies who performed it, alongside the rule and value in force, so players can attribute the change. |
+| 11 | command surface + docs | Review gamerule spelling against the game's camelCase convention. If camelCase becomes canonical, retain a deliberate compatibility path for existing snake_case commands and update help, completion and both language docs. |
 
 ## Follow-up from December 20
 
@@ -34,6 +36,21 @@ The native console remains the native view. CUO command replies are mirrored
 into it only while it is open; command dispatch, permission checks and the
 CUO command buffer remain shared with slash commands. Keep native history and
 input clearing on the native path.
+
+## Follow-up from December 23
+
+The sleep acceptance capture showed `/gamerule allow_voluntary_wake` success
+messages that state the resulting value without naming the actor. Add actor
+attribution to the player-facing confirmation for both host and authorized
+member writes. The host log already records the actor, but that does not help
+players reading the console output.
+
+The public rule names are currently snake_case, including
+`allow_voluntary_wake` and `energy_recovery_rate`. This differs from the
+game's camelCase gamerule convention and the command census explicitly rejects
+camelCase as a typo today. Review the full rule set and compatibility impact
+before choosing canonical spellings. Keep this follow-up queued with the
+remaining command work. No naming or response code changed in this batch.
 
 Give player-directed commands a selector slot, completion and help even
 when the original only addressed the single local player. An omitted
@@ -63,4 +80,5 @@ both peers. Verify the actual affected subject, not only the reply text.
 
 Still open: complete native verb/alias inventory, granted-member and offline
 cases, broader target/replication coverage, and the remaining rows in the
-acceptance table. The ticket remains In progress.
+acceptance table. Reports 10 and 11 are recorded for this command batch and
+have not been implemented or accepted. The ticket remains In progress.

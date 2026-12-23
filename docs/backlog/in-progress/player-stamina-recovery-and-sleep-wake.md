@@ -93,7 +93,39 @@ warning and 2 member warnings, with no errors. The earlier probe failure was
 an acceptance reflection mismatch against an explicit `ISleepPatchPort`
 implementation and was fixed in the recipe before this run.
 
-The native sleeping-pill and mushroom-tail trigger paths remain unverified.
-The ticket stays in progress until at least one real medication or effect
-source is driven through the game and the independent HUD still distinguishes
-it from a voluntary nap.
+**Layout-fix acceptance (2026-12-23):** Commit
+`b62d50346a7141dd6beb7ed86a781f51eb06cb69` passed the focused
+`player-recovery-and-wake` case in a fresh owned IP-direct pair. The case took
+38.0 seconds inside a 69.9-second run and verified the recovery setting,
+voluntary wake states, the sleeping-pill medication path and mushroom-tail
+forced sleep. The actual forced-sleep paths remained un-wakeable and both
+clients reported the refusal. Case-window warnings/errors were 0/0 on both
+clients. Startup had 1 host and 2 member warnings, with no errors. The physical
+install and Steam1 sandbox each verified 54 files against artifact
+`0.1.0+b62d50346a7141dd6beb7ed86a781f51eb06cb69` on game build `27388784`.
+The raw report and 244 captured frames are under the local acceptance artifact
+named in [the acceptance record](../../evidence/acceptance/player-recovery-and-wake-layout-20261223.md).
+
+**Visual gap found in the same run:** the read-only state probe reported the
+compact summary text and a fitting width, while the actual host and member
+frames `host-108.png`, `guest-107.png` and `guest-108.png` show the title area
+without the expected `Sleeping 1/2` / `睡眠中：1/2` text. The forced-sleep
+explanation and Details control are visible. This demonstrates that the
+current automated check confirms a text object's contents, not that its glyphs
+are visible to the player. Keep the summary-rendering defect open for the
+later UI batch. The focused case is a behavioral PASS, not visual acceptance
+of this HUD. This ticket remains In progress.
+
+**Summary rendering correction decision (2026-12-23):** During ordinary play,
+the compact count is the persistent sleep-status cue and must remain readable
+above the separate Details/refusal row on both clients. The decisive evidence
+is the two clients' captured play-view frames, since the previous state and
+width probes passed while the title was absent from the pixels. `OnlineUiPanelView.Apply`
+previously rebuilt the title mesh before applying the rows and final panel
+width. The selected correction is to flush the canvas layout after the final
+width and row application, then rebuild the changed TMP title mesh once. Keep
+the top-centred compact placement and existing close, expand, input-yield and
+restore transitions unchanged. Acceptance requires a fresh committed build
+where both Chinese host and English member frames visibly show the compact
+count, the Details control, and the applicable forced-sleep explanation
+without clipping. The focused source-order test is not visual evidence.

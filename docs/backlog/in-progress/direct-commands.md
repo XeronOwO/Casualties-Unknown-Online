@@ -347,12 +347,34 @@ rows remain open. The ticket remains In progress.
 - `TravelCommandsTests` plus `CommandConsoleCompletionTests` passed 39/39. The
   solution build passed with 0 warnings and 0 errors. Formatting verification
   for the changed C# files and `git diff --check` passed.
-- Live acceptance is next on one fresh host/member IP-direct pair and the same
-  verified build. Read each peer's own position and body state before and after
-  host `/tp` to a player and relative coordinates. Toggle `/noclip @a on|off`
-  and `/unchipped @a on|off`, checking each peer's actual local switch and
-  restoring both to off. Finish with the native `/skiplayer` route and require
-  both peers to settle on the same next layer with no regeneration in flight.
-  Capture one refused member travel request with no body movement. Unit tests
-  remain the evidence for duplicate/missing names and all malformed-coordinate
-  branches. These live checks are pending.
+- Live report 4 passed on one fresh IP-direct host/member pair with deployed
+  build `0.1.0+325c95903c709189797ad7441a30d0710ad41101`, run id 2, and verified
+  host/member handshakes. The host's `/tp` usage names all four forms. Host
+  completion offers the five selectors plus both peer names; the ungranted
+  member sees no cheat-command completion. The member's `/tp @s ~2 ~` was
+  refused as `cheat.refused.not_on_roster`, and its position was unchanged.
+- The host teleported itself to the member's Steam ID, then moved the member
+  back to its own position. A subsequent `/tp @s ~2 ~` moved only the host by
+  the requested relative X offset and retained Y within physics settling
+  tolerance. On `/noclip @a on`, both clients read no-clip true and their local
+  rigidbodies were not simulated; `/noclip @a off` restored no-clip false and
+  local simulation. `/unchipped @a on|off` changed both clients' actual local
+  chipless flag true then false; the run setting stayed false. All temporary
+  state was restored before layer advance.
+- Native `ConsoleScript.ExecuteCommand("skiplayer")` returned `travel.layer`,
+  cleared input and added one history and one CUO output line. Both peers
+  settled at biome depth 1 with `generating=false`, `regenerating=false`, and
+  `worldExists=true`; both session views returned in-world after the transition.
+  Unit tests remain the evidence for duplicate/missing names and malformed
+  coordinate branches.
+- Evidence is in `.acceptance/direct-commands-20261223-report4-325c95903/`:
+  `report4-teleport.json`, `report4-state-actions.json`,
+  `report4-command-surfaces.json`, and `report4-layer-route.json`. Report 4 is
+  complete. Reports 4a, 6, 7, 10 and 11 remain open.
+- Run setup deviation: the `launch` command omitted `--save-root
+  "$run/saves"`, contrary to the local acceptance instruction. After both
+  clients exited, a scan of the game's `LocalLow` CUO data directories found no
+  `.sv` files or files modified after launch, so no native save mutation was
+  observed. There was no pre-launch file snapshot, so this is a post-run check
+  rather than a before/after proof. Every subsequent launch must pass a
+  task-owned save root.

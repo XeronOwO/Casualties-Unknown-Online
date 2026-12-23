@@ -24,7 +24,8 @@ internal sealed class LayerArrivalCharacterClearanceCase(bool replay = false) : 
 			await StartMixedCharacterRunAsync(context, replay ? "paradise" : "unchipped", token);
 			await context.Session.CloseWindowAsync(context.Session.HostUrl, token);
 			await context.Session.CloseWindowAsync(context.Session.MemberUrl, token);
-			var initial = await Task.WhenAll(context.RecipeAsync("layer-state", token), context.MemberRecipeAsync("layer-state", token));
+			context.Note("waiting for both clients to settle on the first layer after mixed-character selection");
+			var initial = await WaitForDepthAsync(context, 0, token);
 			context.Read("host initial layer", initial[0]);
 			context.Read("guest initial layer", initial[1]);
 			Require(initial.All(state => state is { } reading && Flag(reading, "ok") && Number(reading, "biomeDepth") == 0
@@ -147,7 +148,7 @@ internal sealed class LayerArrivalCharacterClearanceCase(bool replay = false) : 
 		}
 		while (deadline.Elapsed < TimeSpan.FromSeconds(45) && await tick.WaitForNextTickAsync(token));
 
-		throw new AssertionException("the host and guest did not finish native skiplayer to depth " + depth
+		throw new AssertionException("the host and guest did not settle on layer depth " + depth
 			+ ": host " + states[0] + " guest " + states[1]);
 	}
 

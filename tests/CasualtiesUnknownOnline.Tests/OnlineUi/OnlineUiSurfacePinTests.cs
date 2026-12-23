@@ -26,7 +26,7 @@ public sealed class OnlineUiSurfacePinTests
 	[Fact]
 	public void ThePluginDrivesTheSurfaceWithTheRulesAnswer()
 	{
-		var host = PluginSource("OnlineUiHost.cs");
+		var host = SurfaceCompositionSource();
 
 		Assert.True(
 			DrivesTheSurfaceWithTheRule(host),
@@ -36,7 +36,7 @@ public sealed class OnlineUiSurfacePinTests
 	[Fact]
 	public void ThePinRejectsAPluginThatHardCodesTheOpacity()
 	{
-		var host = PluginSource("OnlineUiHost.cs");
+		var host = PluginSource("OnlineUiSurfaceCoordinator.cs");
 		var broken = host.Replace("_launcherFade.Evaluate(_time.NowMs, _launcherHovered)", "1f");
 
 		Assert.True(host != broken, "the opacity mutation's anchor text is gone — re-anchor this mutation before trusting it");
@@ -46,7 +46,7 @@ public sealed class OnlineUiSurfacePinTests
 	[Fact]
 	public void ThePinRejectsAPluginThatBuildsTheCaptionItself()
 	{
-		var host = PluginSource("OnlineUiHost.cs");
+		var host = PluginSource("OnlineUiSurfaceCoordinator.cs");
 		var broken = host.Replace("OnlineUiLauncherText.Label(caption, open)", "caption");
 
 		Assert.True(host != broken, "the caption mutation's anchor text is gone — re-anchor this mutation before trusting it");
@@ -59,7 +59,7 @@ public sealed class OnlineUiSurfacePinTests
 	[Fact]
 	public void ThePinRejectsAPluginThatPushesNoWindow()
 	{
-		var host = PluginSource("OnlineUiHost.cs");
+		var host = PluginSource("OnlineUiSurfaceCoordinator.cs");
 		var broken = host.Replace("var surfaces = _onlineUi.BuildSurfaces(ctx, nativeKeyboardOwned);", "var surfaces = new OnlineUiSurfaceModels(null, null, null);");
 
 		Assert.True(host != broken, "the window mutation's anchor text is gone — re-anchor this mutation before trusting it");
@@ -353,7 +353,7 @@ public sealed class OnlineUiSurfacePinTests
 	{
 		var flat = Flatten(hostSource);
 
-		return flat.Contains("DrainSurfaceIntents(); var ctx = _context = BuildContext(); PushSurfaceFrame(ctx);", StringComparison.Ordinal)
+		return flat.Contains("_surfaceCoordinator.DrainSurfaceIntents(); var ctx = _context = BuildContext(); _surfaceCoordinator.PushSurfaceFrame(ctx);", StringComparison.Ordinal)
 			&& flat.Contains(
 				"var nativeKeyboardOwned = _inputBlocker?.IsTheGamesOwnTextInputFocused == true; var surfaces = _onlineUi.BuildSurfaces(ctx, nativeKeyboardOwned); var world = _gateState is { IsWaitingForReady: true } || _onlineUi.IsCommandConsoleOpen || nativeKeyboardOwned ? OnlineUiWorldOverlay.None : _onlineUi.BuildWorldOverlay(ctx); _surface.Push(new OnlineUiFrame( label, _launcherFade.Evaluate(_time.NowMs, _launcherHovered), surfaces.Window, surfaces.QuickPanel, surfaces.ContextMenu, world, surfaces.SleepHud, surfaces.RidingHud));",
 				StringComparison.Ordinal)
@@ -604,6 +604,9 @@ public sealed class OnlineUiSurfacePinTests
 	/// spelled a multi-line anchor with <c>\n</c> would pass on a fresh file and fail on a formatted one.
 	/// </summary>
 	private static string ReadNormalised(string path) => File.ReadAllText(path).Replace("\r\n", "\n");
+
+	private static string SurfaceCompositionSource() =>
+		PluginSource("OnlineUiHost.cs") + "\n" + PluginSource("OnlineUiSurfaceCoordinator.cs");
 
 	private static string AdapterSource(string fileName) =>
 		ReadNormalised(Path.Combine(GameAdapterDirectory, "OnlineUi", fileName));

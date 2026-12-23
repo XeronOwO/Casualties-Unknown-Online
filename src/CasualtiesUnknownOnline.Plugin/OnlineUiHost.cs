@@ -71,6 +71,7 @@ internal sealed class OnlineUiHost
 	private readonly IAdapterCapabilityQuery? _capabilityQuery;
 	private readonly IStartGateState? _gateState;
 	private readonly CuoEscCloseSuppression _escCloseSuppression = new();
+	private readonly OnlineUiSurfaceCoordinator _surfaceCoordinator;
 	// The one-shot read-only probe of the game's own UI (S1 of the Online UI overhaul) — the adapter
 	// reads, this class only decides nothing and the Runtime's policy decides when to stop.
 	private readonly OnlineUiNativeFactsProbe _nativeFacts;
@@ -81,17 +82,12 @@ internal sealed class OnlineUiHost
 
 	/// <summary>The spectator camera, when an adapter is attached: its absence is the same no-game-to-point-at answer the other optional ports give.</summary>
 	private readonly ISpectatorControl? _spectator;
-	private readonly OnlineUiLauncherFade _launcherFade = new();
 
 	// This frame's context, assembled once in Update and read again by the IMGUI pass (OnGUI runs after
 	// Update in the same frame), so the window's model and the surfaces drawn here see one set of facts.
 	private OnlineUiContext? _context;
 
-	private bool _launcherHovered;
-	private string _launcherCaption = "";
-	private bool _launcherLabelOpen;
 	private bool _guestEntryPending;
-	private string? _launcherLabel;
 
 	/// <summary>
 	/// The display name for a player, as the member list shows it: the frame's own resolution (IP-direct name,
@@ -248,6 +244,15 @@ internal sealed class OnlineUiHost
 			_worldItemPointer,
 			_onlineUi,
 			services.GetRequiredService<ILogger<LocationPingInputHandler>>());
+		_surfaceCoordinator = new OnlineUiSurfaceCoordinator(
+			services.GetRequiredService<ILogger<OnlineUiSurfaceCoordinator>>(),
+			_surface,
+			_onlineUi,
+			_session,
+			_localization,
+			_inputBlocker,
+			_gateState,
+			_time);
 	}
 
 	private bool CanOpenConsole => !_onlineUi.IsCommandConsoleOpen && !_onlineUi.IsWindowVisible
@@ -336,12 +341,12 @@ internal sealed class OnlineUiHost
 
 		// Joining can switch transport and role together. Sample both after applying the click so the
 		// first status line and the window describe the same session.
-		DrainSurfaceIntents();
+		_surfaceCoordinator.DrainSurfaceIntents();
 		var ctx = _context = BuildContext();
-		PushSurfaceFrame(ctx);
+		_surfaceCoordinator.PushSurfaceFrame(ctx);
 	}
 
-	internal void TickSurface() => _surface?.Tick();
+	internal void TickSurface() => _surfaceCoordinator.TickSurface();
 
 	/// <summary>
 	/// Drains the runtime's pending session-liveness notice into the delayed status line:
@@ -427,141 +432,6 @@ internal sealed class OnlineUiHost
 		BanMember = _onlineUi.BanMember,
 		UnbanMember = _onlineUi.UnbanMember,
 	};
-
-	/// <summary>
-	/// Drains what the player did on the native surface and turns it into the same calls the IMGUI
-	/// controls made before they moved onto the game's own controls: a launcher click toggles the window,
-	/// a hover flips the idle fade's only other input or the pointer census's fact for the surface it
-	/// belongs to, the window's own close control closes it, and every page or panel control's interaction
-	/// lands on the action registered under its id.
-	/// </summary>
-	private void DrainSurfaceIntents()
-	{
-		if (_surface is null)
-		{
-			return;
-		}
-
-		while (_surface.TryDequeueIntent(out var intent))
-		{
-			switch (intent.Kind)
-			{
-				case OnlineUiIntentKind.LauncherToggled:
-					_onlineUi.ToggleWindow(_session.Role);
-					break;
-				case OnlineUiIntentKind.LauncherHoverEntered:
-					_launcherHovered = true;
-					// The same polled fact answers "is the pointer on CUO's UI?" for the two world input
-					// paths (S4): one fact, two readers.
-					_onlineUi.SetPointerOverLauncher(true);
-					break;
-				case OnlineUiIntentKind.LauncherHoverLeft:
-					_launcherHovered = false;
-					_onlineUi.SetPointerOverLauncher(false);
-					break;
-				case OnlineUiIntentKind.WindowHoverEntered:
-					_onlineUi.SetPointerOverWindow(true);
-					break;
-				case OnlineUiIntentKind.WindowHoverLeft:
-					_onlineUi.SetPointerOverWindow(false);
-					break;
-				// Panels report their own pointer flips the same way — one fact each, and both
-				// world input paths read them off the one census.
-				case OnlineUiIntentKind.QuickPanelHoverEntered:
-					_onlineUi.SetPointerOverQuickPanel(true);
-					break;
-				case OnlineUiIntentKind.QuickPanelHoverLeft:
-					_onlineUi.SetPointerOverQuickPanel(false);
-					break;
-				case OnlineUiIntentKind.ContextMenuHoverEntered:
-					_onlineUi.SetPointerOverContextMenu(true);
-					break;
-				case OnlineUiIntentKind.ContextMenuHoverLeft:
-					_onlineUi.SetPointerOverContextMenu(false);
-					break;
-				case OnlineUiIntentKind.SleepHudHoverEntered:
-					_onlineUi.SetPointerOverSleepHud(true);
-					break;
-				case OnlineUiIntentKind.SleepHudHoverLeft:
-					_onlineUi.SetPointerOverSleepHud(false);
-					break;
-				case OnlineUiIntentKind.RidingHudHoverEntered:
-					_onlineUi.SetPointerOverRidingHud(true);
-					break;
-				case OnlineUiIntentKind.RidingHudHoverLeft:
-					_onlineUi.SetPointerOverRidingHud(false);
-					break;
-				case OnlineUiIntentKind.ControlInvoked:
-				case OnlineUiIntentKind.ControlToggled:
-				case OnlineUiIntentKind.ControlSelected:
-				case OnlineUiIntentKind.ControlChanged:
-				case OnlineUiIntentKind.ControlEdited:
-				case OnlineUiIntentKind.ControlCommitted:
-					ApplyControlIntent(intent);
-					break;
-			}
-		}
-	}
-
-	/// <summary>
-	/// Runs the action the intent's control id was registered under. An id the current frame's table does
-	/// not carry means the control is gone (the page changed, the member left between the click and this
-	/// frame, the panel closed): the intent is dropped and logged rather than applied to whatever took its
-	/// place. Information, not Debug: a swallowed click is the player's, and the plugin's own default log
-	/// level is Information, so a line nobody can see would not make the drop observable (the same reason
-	/// the console's launcher refusal logs at Information).
-	/// </summary>
-	private void ApplyControlIntent(OnlineUiIntent intent)
-	{
-		if (!_onlineUi.Apply(intent))
-		{
-			_log.LogInformation(
-				"Online UI: an intent for the control `{Control}` arrived after its surface stopped offering it — dropped.",
-				intent.ControlId);
-		}
-	}
-
-	/// <summary>
-	/// The surface's frame: the launcher's caption and the opacity the idle rule derives from the pointer
-	/// fact it reported, plus every surface that is open this frame — the window, and since S5 the quick
-	/// panel and the in-world player context menu. All three models are built together from ONE action
-	/// table (so an intent always meets the registration that produced its control), and the caption is
-	/// rebuilt only when its inputs change — the launcher holds one caption for seconds at a time, and
-	/// concatenating it on every update would allocate for nothing (the same discipline the IMGUI
-	/// launcher's cached label had).
-	/// </summary>
-	private void PushSurfaceFrame(OnlineUiContext ctx)
-	{
-		if (_surface is null)
-		{
-			return;
-		}
-
-		var caption = _localization.T("launcher");
-		var open = _onlineUi.IsWindowVisible;
-		var label = _launcherLabel;
-		if (label is null || _launcherCaption != caption || _launcherLabelOpen != open)
-		{
-			_launcherCaption = caption;
-			_launcherLabelOpen = open;
-			label = _launcherLabel = OnlineUiLauncherText.Label(caption, open);
-		}
-
-		var nativeKeyboardOwned = _inputBlocker?.IsTheGamesOwnTextInputFocused == true;
-		var surfaces = _onlineUi.BuildSurfaces(ctx, nativeKeyboardOwned);
-		var world = _gateState is { IsWaitingForReady: true } || _onlineUi.IsCommandConsoleOpen || nativeKeyboardOwned
-			? OnlineUiWorldOverlay.None
-			: _onlineUi.BuildWorldOverlay(ctx);
-		_surface.Push(new OnlineUiFrame(
-			label,
-			_launcherFade.Evaluate(_time.NowMs, _launcherHovered),
-			surfaces.Window,
-			surfaces.QuickPanel,
-			surfaces.ContextMenu,
-			world,
-			surfaces.SleepHud,
-			surfaces.RidingHud));
-	}
 
 	/// <summary>The gate and CUO's own input surfaces take priority over mod windows.</summary>
 	internal void Draw()

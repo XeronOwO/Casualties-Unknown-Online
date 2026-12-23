@@ -114,4 +114,14 @@ mushroom-tail source paths remain open.
 
 ## Architecture follow-up
 
-The 614-line `OnlineUiHost` still combines frame orchestration, action context and input-surface routing. This ticket owns splitting those responsibilities while removing gameplay actions from the Players page; keep the architecture record until the split and affected UI acceptance pass.
+The former 614-line `OnlineUiHost` combined frame orchestration, action
+context and input-surface routing. `OnlineUiSurfaceCoordinator` now owns the
+adapter surface intent drain and frame push, leaving the host at 477 lines and
+the source-shape gate green. The architecture debt entry was removed after the
+focused UI pins and solution build passed.
+
+**Architecture follow-up (2026-12-23):** The split preserved the existing
+surface order, pointer census, keyboard ownership and stale-control dropping.
+Focused Online UI pins pass 67/67, the source-shape gate passes 88/88, and the
+solution build passes with 0 warnings and 0 errors. No live gameplay behavior
+changed in this structural batch.

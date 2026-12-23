@@ -47,13 +47,13 @@ public sealed class OnlineUiInputBlockingPinTests
 	[Fact]
 	public void TheLauncherEntersThePointerCensus() =>
 		Assert.True(
-			FeedsTheLauncherFact(Plugin("OnlineUiHost.cs")),
+			FeedsTheLauncherFact(Plugin("OnlineUiSurfaceCoordinator.cs")),
 			"the launcher's pointer fact must reach the census: without it a middle-click over the launcher pings the world and a right-click there opens the in-world menu (S2a's recorded limit)");
 
 	[Fact]
 	public void ThePanelsEnterThePointerCensus() =>
 		Assert.True(
-			FeedsThePanelFacts(Plugin("OnlineUiHost.cs")),
+			FeedsThePanelFacts(Plugin("OnlineUiSurfaceCoordinator.cs")),
 			"both panels' pointer facts must reach the census the same way the launcher's and the window's do: they are uGUI controls now, so the surface's poll is the only fact there is");
 
 	[Fact]
@@ -87,7 +87,7 @@ public sealed class OnlineUiInputBlockingPinTests
 	[Fact]
 	public void NativeKeyboardOwnershipHidesPassiveGameplayHudPanels()
 	{
-		var host = Flatten(Plugin("OnlineUiHost.cs"));
+		var host = Flatten(Plugin("OnlineUiSurfaceCoordinator.cs"));
 		var overlay = Flatten(Plugin("OnlineUiOverlay.cs"));
 
 		Assert.True(KeepsNativeKeyboardOwnership(host, overlay));
@@ -107,11 +107,11 @@ public sealed class OnlineUiInputBlockingPinTests
 		{ nameof(TheGuardNeverBlocksCuosOwnSurface), "adapter-root/OnlineMenuInputGuard.cs", "private int CreateRaycastBlockers()\n\t{\n\t\tvar created = 0;\n\t\tforeach (var canvas in Object.FindObjectsOfType<Canvas>())\n\t\t{\n\t\t\tif (!IsBlockable(canvas))", "private int CreateRaycastBlockers()\n\t{\n\t\tvar created = 0;\n\t\tforeach (var canvas in Object.FindObjectsOfType<Canvas>())\n\t\t{\n\t\t\tif (canvas == null)", "the sweep that stops asking the ownership rule" },
 		{ nameof(TheGuardNeverBlocksCuosOwnSurface), "adapter-root/OnlineMenuInputGuard.cs", "|| OnlineUiSurfaceMarker.IsInside(button)", "|| false", "a modal sweep that disables a control CUO's own surface put there" },
 		{ nameof(TheSurfaceMarksItsOwnCanvas), "adapter/OnlineUiSurfaceHost.cs", "root.AddComponent<OnlineUiSurfaceMarker>();", "// (no marker)", "a surface the guard cannot recognise as CUO's own" },
-		{ nameof(TheLauncherEntersThePointerCensus), "plugin/OnlineUiHost.cs", "_onlineUi.SetPointerOverLauncher(true);", "// the launcher's pointer fact is dropped", "a launcher hover that never reaches the census" },
-		{ nameof(ThePanelsEnterThePointerCensus), "plugin/OnlineUiHost.cs", "_onlineUi.SetPointerOverQuickPanel(true);", "// the quick panel's pointer fact is dropped", "a quick panel hover that never reaches the census" },
-		{ nameof(ThePanelsEnterThePointerCensus), "plugin/OnlineUiHost.cs", "_onlineUi.SetPointerOverContextMenu(true);", "// the context menu's pointer fact is dropped", "a context menu hover that never reaches the census" },
-		{ nameof(ThePanelsEnterThePointerCensus), "plugin/OnlineUiHost.cs", "_onlineUi.SetPointerOverSleepHud(true);", "// the sleep HUD's pointer fact is dropped", "a sleep HUD hover that never reaches the census" },
-		{ nameof(ThePanelsEnterThePointerCensus), "plugin/OnlineUiHost.cs", "_onlineUi.SetPointerOverRidingHud(true);", "// the riding HUD's pointer fact is dropped", "a riding HUD hover that never reaches the census" },
+		{ nameof(TheLauncherEntersThePointerCensus), "plugin/OnlineUiSurfaceCoordinator.cs", "_onlineUi.SetPointerOverLauncher(true);", "// the launcher's pointer fact is dropped", "a launcher hover that never reaches the census" },
+		{ nameof(ThePanelsEnterThePointerCensus), "plugin/OnlineUiSurfaceCoordinator.cs", "_onlineUi.SetPointerOverQuickPanel(true);", "// the quick panel's pointer fact is dropped", "a quick panel hover that never reaches the census" },
+		{ nameof(ThePanelsEnterThePointerCensus), "plugin/OnlineUiSurfaceCoordinator.cs", "_onlineUi.SetPointerOverContextMenu(true);", "// the context menu's pointer fact is dropped", "a context menu hover that never reaches the census" },
+		{ nameof(ThePanelsEnterThePointerCensus), "plugin/OnlineUiSurfaceCoordinator.cs", "_onlineUi.SetPointerOverSleepHud(true);", "// the sleep HUD's pointer fact is dropped", "a sleep HUD hover that never reaches the census" },
+		{ nameof(ThePanelsEnterThePointerCensus), "plugin/OnlineUiSurfaceCoordinator.cs", "_onlineUi.SetPointerOverRidingHud(true);", "// the riding HUD's pointer fact is dropped", "a riding HUD hover that never reaches the census" },
 		{ nameof(ThePanelsPollTheirOwnRect), "adapter/OnlineUiSurfaceHost.cs", "_quickPanel?.PollPointer(_intents);", "// the quick panel's pointer is never polled", "a panel whose pointer fact never reaches the plugin" },
 		{ nameof(ThePanelsPollTheirOwnRect), "adapter/OnlineUiSurfaceHost.cs", "_contextMenu?.PollPointer(_intents);", "// the context menu's pointer is never polled", "a menu whose pointer fact never reaches the plugin" },
 		{ nameof(ThePanelsPollTheirOwnRect), "adapter/OnlineUiSurfaceHost.cs", "_sleepHud?.PollPointer(_intents);", "// the sleep HUD's pointer is never polled", "a sleep HUD whose pointer fact never reaches the plugin" },
@@ -121,9 +121,9 @@ public sealed class OnlineUiInputBlockingPinTests
 		{ nameof(BothWorldInputPathsAskTheCensus), "plugin/OnlineUiOverlay.cs", "return _pointerCensus.BlocksWorldMenu();", "return _contextMenu.IsOpen;", "a right-click path that keeps its own list of surfaces" },
 		{ nameof(TheConsoleKeepsTheLauncherFromOpeningASecondSurface), "plugin/OnlineUiOverlay.cs", "_log.LogInformation(\"Online UI launcher click ignored: the command console owns the input.\");", "// the launcher opens the window behind the console", "a launcher that opens a second surface behind the console" },
 		{ nameof(TheConsoleKeepsTheLauncherFromOpeningASecondSurface), "plugin/OnlineUiOverlay.cs", "if (_commandOverlay.IsOpen)\n\t\t{\n\t\t\t_log.LogInformation(\"Online UI launcher click ignored: the command console owns the input.\");\n\t\t\treturn;\n\t\t}\n\n\t\t_window.State.Visible = !_window.State.Visible;", "_window.State.Visible = !_window.State.Visible;\n\n\t\tif (_commandOverlay.IsOpen)\n\t\t{\n\t\t\t_log.LogInformation(\"Online UI launcher click ignored: the command console owns the input.\");\n\t\t\treturn;\n\t\t}", "a refusal that runs after the window has already opened" },
-		{ nameof(NativeKeyboardOwnershipHidesPassiveGameplayHudPanels), "plugin/OnlineUiHost.cs", "_inputBlocker?.IsTheGamesOwnTextInputFocused == true", "false", "passive gameplay panels and world markers shown over native text input" },
-		{ nameof(NativeKeyboardOwnershipHidesPassiveGameplayHudPanels), "plugin/OnlineUiHost.cs", "|| nativeKeyboardOwned", "", "world markers shown over native text input" },
-		{ nameof(NativeKeyboardOwnershipHidesPassiveGameplayHudPanels), "plugin/OnlineUiHost.cs", "|| _onlineUi.IsCommandConsoleOpen", "", "world markers shown over the CUO command console" },
+		{ nameof(NativeKeyboardOwnershipHidesPassiveGameplayHudPanels), "plugin/OnlineUiSurfaceCoordinator.cs", "_inputBlocker?.IsTheGamesOwnTextInputFocused == true", "false", "passive gameplay panels and world markers shown over native text input" },
+		{ nameof(NativeKeyboardOwnershipHidesPassiveGameplayHudPanels), "plugin/OnlineUiSurfaceCoordinator.cs", "|| nativeKeyboardOwned", "", "world markers shown over native text input" },
+		{ nameof(NativeKeyboardOwnershipHidesPassiveGameplayHudPanels), "plugin/OnlineUiSurfaceCoordinator.cs", "|| _onlineUi.IsCommandConsoleOpen", "", "world markers shown over the CUO command console" },
 		{ nameof(ThePointerFactsDieWithTheSurface), "adapter/OnlineUiSurfaceHost.cs", "_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.LauncherHoverLeft));", "// the launcher's stale pointer fact is kept", "a surface that leaves the census holding a fact its view no longer reports" },
 		{ nameof(ThePointerFactsDieWithTheSurface), "adapter/OnlineUiSurfaceHost.cs", "_intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.QuickPanelHoverLeft));", "// the quick panel's stale pointer fact is kept", "a surface that retracts three facts and forgets the fourth" },
 	};

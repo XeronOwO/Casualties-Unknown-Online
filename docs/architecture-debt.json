@@ -14,11 +14,6 @@
     "BoolFlags": 0,
     "Ticket": "docs/backlog/in-progress/direct-journey.md"
   },
-  "CasualtiesUnknownOnline.OnlineUiHost": {
-    "Lines": 614,
-    "BoolFlags": 0,
-    "Ticket": "docs/backlog/in-progress/player-page-information-only.md"
-  },
   "CasualtiesUnknownOnline.GameAdapter.Acceptance.InputQueryPatches": {
     "Lines": 628,
     "BoolFlags": 0,

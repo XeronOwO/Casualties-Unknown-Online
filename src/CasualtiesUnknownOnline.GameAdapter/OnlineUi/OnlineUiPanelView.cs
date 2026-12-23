@@ -395,7 +395,8 @@ internal sealed class OnlineUiPanelView
 		// model's width is only a floor and the lines are decided from what the controls actually take — the
 		// same rule the window applies, because this view IS the window's shell without the window. The model
 		// is applied before widths are read because a named control's text contributes to inline wrapping.
-		_structureDirty |= _views.Sync(row.Elements, elements, _root.transform);
+		var rebuildLineLayouts = _views.Sync(row.Elements, elements, _root.transform);
+		_structureDirty |= rebuildLineLayouts;
 
 		var widths = new float[elements.Count];
 		var breaks = new bool[elements.Count];
@@ -410,7 +411,9 @@ internal sealed class OnlineUiPanelView
 		var owners = OnlineUiRowLayout.LineOwners(breaks, lines);
 		row.Owners = owners;
 		var lineCount = lines[lines.Length - 1] + 1;
-		_structureDirty |= row.EnsureLines(_root.transform, lineCount, model);
+		var linesChanged = row.EnsureLines(_root.transform, lineCount, model);
+		_structureDirty |= linesChanged;
+		rebuildLineLayouts |= linesChanged;
 		for (var index = 0; index < lineCount; index++)
 		{
 			row.SetGap(index, -1f);
@@ -422,7 +425,7 @@ internal sealed class OnlineUiPanelView
 
 			// The same answer the window asks for: the line the wrap gave this element, or the paired row that
 			// owns it — the elements beside a paired control are laid out inside it.
-			view.SetParent(row.ParentOf(index, lines[index], owners));
+			rebuildLineLayouts |= view.SetParent(row.ParentOf(index, lines[index], owners));
 
 			// "Alone on its line" is the LINE's own fact: a paired control puts one element on its first line
 			// and two on its second, and only the element with its line to itself takes what that line has
@@ -433,6 +436,10 @@ internal sealed class OnlineUiPanelView
 		}
 
 		_structureDirty |= row.DestroyElementsFrom(elements.Count);
+		if (rebuildLineLayouts)
+		{
+			row.RebuildLineLayouts();
+		}
 	}
 
 	/// <summary>Puts the lines back in model order, with the title bar before them. Unity appends a new object

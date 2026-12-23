@@ -384,7 +384,8 @@ internal sealed class OnlineUiWindowView
 	{
 		// The strip's views are reconciled BEFORE their widths are read, because what a tab asks for is its
 		// caption at the size it now draws at.
-		_structureDirty |= _views.Sync(_tabs, tabs, _tabRow);
+		var tabsChanged = _views.Sync(_tabs, tabs, _tabRow);
+		_structureDirty |= tabsChanged;
 
 		for (var index = 0; index < tabs.Count; index++)
 		{
@@ -410,6 +411,11 @@ internal sealed class OnlineUiWindowView
 		for (var index = 0; index < tabs.Count; index++)
 		{
 			_tabs[index].LayOutRow(tabs[index], widths[index]);
+		}
+
+		if (tabsChanged)
+		{
+			LayoutRebuilder.ForceRebuildLayoutImmediate(_tabRow);
 		}
 	}
 
@@ -493,7 +499,8 @@ internal sealed class OnlineUiWindowView
 		// content — the game's font at the game's size decides what a caption needs — so the model's width is
 		// only a floor and the lines are decided from what the controls actually take. The model is applied
 		// before widths are read because a named control's text contributes to inline wrapping.
-		_structureDirty |= _views.Sync(row.Elements, elements, _content);
+		var rebuildLineLayouts = _views.Sync(row.Elements, elements, _content);
+		_structureDirty |= rebuildLineLayouts;
 
 		var widths = new float[elements.Count];
 		var breaks = new bool[elements.Count];
@@ -508,7 +515,9 @@ internal sealed class OnlineUiWindowView
 		var owners = OnlineUiRowLayout.LineOwners(breaks, lines);
 		row.Owners = owners;
 		var lineCount = lines[lines.Length - 1] + 1;
-		_structureDirty |= row.EnsureLines(_content, lineCount, model);
+		var linesChanged = row.EnsureLines(_content, lineCount, model);
+		_structureDirty |= linesChanged;
+		rebuildLineLayouts |= linesChanged;
 		for (var index = 0; index < lineCount; index++)
 		{
 			row.SetGap(index, -1f);
@@ -521,7 +530,7 @@ internal sealed class OnlineUiWindowView
 			// Where an element belongs is the row view's answer: the line the wrap gave it, or the paired row
 			// that owns that line — the elements beside a paired control are laid out INSIDE it, which is what
 			// makes that row the page's width and its value field close at the page's edge.
-			view.SetParent(row.ParentOf(index, lines[index], owners));
+			rebuildLineLayouts |= view.SetParent(row.ParentOf(index, lines[index], owners));
 
 			// "Alone on its line" is the LINE's own fact, not the row's: a paired control puts one element on
 			// the first line and two on the second, and only the element that has its line to itself may take
@@ -541,6 +550,10 @@ internal sealed class OnlineUiWindowView
 		}
 
 		_structureDirty |= row.DestroyElementsFrom(elements.Count);
+		if (rebuildLineLayouts)
+		{
+			row.RebuildLineLayouts();
+		}
 	}
 
 	/// <summary>Whether the element at <paramref name="index"/> has its line to itself — the fact that lets a

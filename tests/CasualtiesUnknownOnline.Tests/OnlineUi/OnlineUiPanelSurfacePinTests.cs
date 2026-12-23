@@ -48,6 +48,22 @@ public sealed class OnlineUiPanelSurfacePinTests
 			"a panel must render through the same control view and wrapping rule the pages use, or the migration grows a second row renderer that drifts from the first");
 
 	[Fact]
+	public void DynamicControlsFinishOnlyTheirChangedRowLayout()
+	{
+		var panel = Flatten(AdapterPanelView());
+		var window = Flatten(Adapter("OnlineUiWindowView.cs"));
+		var row = Flatten(Adapter("OnlineUiWindowRowView.cs"));
+		var control = Flatten(Adapter("OnlineUiControlView.cs"));
+
+		Assert.Contains("internal bool SetParent(Transform parent)", control, StringComparison.Ordinal);
+		Assert.Contains("_rect.SetParent(parent, worldPositionStays: false); return true;", control, StringComparison.Ordinal);
+		Assert.Contains("LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)line.transform);", row, StringComparison.Ordinal);
+		Assert.Contains("if (rebuildLineLayouts) { row.RebuildLineLayouts(); }", panel, StringComparison.Ordinal);
+		Assert.Contains("if (rebuildLineLayouts) { row.RebuildLineLayouts(); }", window, StringComparison.Ordinal);
+		Assert.Contains("if (tabsChanged) { LayoutRebuilder.ForceRebuildLayoutImmediate(_tabRow); }", window, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void TheTitleIsOneLineAndThePanelWidensToItsMeasuredName() =>
 		Assert.True(
 			TheTitleFitsOnOneLine(AdapterPanelView()),
@@ -114,7 +130,7 @@ public sealed class OnlineUiPanelSurfacePinTests
 		{ nameof(ThePanelsKeepTheWindowsRowMachinery), "adapter/OnlineUiPanelView.cs", "var lines = OnlineUiRowLayout.LineOf(widths, breaks, ContentWidth, LineSpacing);", "var lines = new int[widths.Length];", "a panel that wraps its rows by no rule" },
 		{ nameof(ThePanelsKeepTheWindowsRowMachinery), "adapter/OnlineUiPanelView.cs", "view.LayOutRow(elements[index], widths[index]);", "view.LayOutRow(elements[index], 0f);", "a panel that no longer gives each control its measured row width" },
 		{ nameof(ThePanelsKeepTheWindowsRowMachinery), "adapter/OnlineUiPanelView.cs", "_rows.Add(new OnlineUiWindowRowView(LineSpacing, _rowSprite, _rowImageType, _rowPixelsPerUnit));", "_rows.Add(default!);", "a panel that builds its own rows instead of the shared row view" },
-		{ nameof(ThePanelsKeepTheWindowsRowMachinery), "adapter/OnlineUiPanelView.cs", "_structureDirty |= _views.Sync(row.Elements, elements, _root.transform);", "_structureDirty |= true;", "a panel that keeps its row's views aligned with nothing" },
+		{ nameof(ThePanelsKeepTheWindowsRowMachinery), "adapter/OnlineUiPanelView.cs", "var rebuildLineLayouts = _views.Sync(row.Elements, elements, _root.transform);", "var rebuildLineLayouts = false;", "a panel that keeps its row's views aligned with nothing" },
 		{ nameof(ThePanelsKeepTheWindowsRowMachinery), "adapter/OnlineUiViewSource.cs", "OnlineUiControlView.Create(element, parent, _typography, _report);", "OnlineUiControlView.Create(element, parent, _typography, null);", "a shared view source that builds a control which can report nothing" },
 		{ nameof(EachPanelPollsItsOwnRectAndReportsTheCallersFact), "adapter/OnlineUiPanelView.cs", "&& RectTransformUtility.RectangleContainsScreenPoint(_rect, Input.mousePosition, camera);", "&& true;", "a pointer fact that never asks the pointer" },
 		{ nameof(EachPanelPollsItsOwnRectAndReportsTheCallersFact), "adapter/OnlineUiPanelView.cs", "intents.Enqueue(new OnlineUiIntent(hovered ? _hoverEntered : _hoverLeft));", "intents.Enqueue(new OnlineUiIntent(OnlineUiIntentKind.LauncherHoverEntered));", "a panel that reports someone else's fact" },
@@ -226,7 +242,9 @@ public sealed class OnlineUiPanelSurfacePinTests
 				StringComparison.Ordinal)
 			&& flat.Contains("view.LayOutRow(elements[index], widths[index]);", StringComparison.Ordinal)
 			&& !flat.Contains("ColumnWidthOf", StringComparison.Ordinal)
-			&& flat.Contains("_structureDirty |= _views.Sync(row.Elements, elements, _root.transform);", StringComparison.Ordinal)
+			&& flat.Contains("var rebuildLineLayouts = _views.Sync(row.Elements, elements, _root.transform);", StringComparison.Ordinal)
+			&& flat.Contains("rebuildLineLayouts |= view.SetParent(row.ParentOf(index, lines[index], owners));", StringComparison.Ordinal)
+			&& flat.Contains("if (rebuildLineLayouts) { row.RebuildLineLayouts(); }", StringComparison.Ordinal)
 			&& !flat.Contains("private OnlineUiControlView Replace(", StringComparison.Ordinal)
 			&& Flatten(viewSource).Contains("OnlineUiControlView.Create(element, parent, _typography, _report);", StringComparison.Ordinal)
 			&& Flatten(viewSource).Contains("view.FixedPointerSurface && _reportedPointerFixes.Add(element.Kind)", StringComparison.Ordinal);

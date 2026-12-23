@@ -157,6 +157,20 @@ internal sealed class OnlineUiWindowRowView
 	}
 
 	/// <summary>
+	/// Completes layout for this row's lines after controls were added, removed or moved between them. A page
+	/// keeps its full content layout deferred so its declared widths are not measured back into the page; each
+	/// line already has its width and each control already has its own LayoutElement values, so rebuilding only
+	/// these direct child groups applies the new geometry without re-measuring the page.
+	/// </summary>
+	internal void RebuildLineLayouts()
+	{
+		foreach (var line in Lines)
+		{
+			LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)line.transform);
+		}
+	}
+
+	/// <summary>
 	/// The line-0 spacer that steps the whole row in from its line's left edge: a row's indent is a
 	/// layout fact, so it is one empty LayoutElement at the head of the first line, never a run of
 	/// spaces inside the first label (a label takes the remaining width and pushes its neighbours to

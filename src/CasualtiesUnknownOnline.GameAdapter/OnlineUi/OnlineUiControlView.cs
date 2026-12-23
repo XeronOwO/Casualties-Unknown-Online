@@ -264,13 +264,16 @@ internal sealed class OnlineUiControlView
 		ApplyLayout(element, fillsItsLine);
 	}
 
-	internal void SetParent(Transform parent)
+	internal bool SetParent(Transform parent)
 	{
 		// Unity object — == (the parent may have been destroyed with a scene change)
 		if (_rect.parent != parent)
 		{
 			_rect.SetParent(parent, worldPositionStays: false);
+			return true;
 		}
+
+		return false;
 	}
 
 	internal void Destroy() => Object.Destroy(_root);

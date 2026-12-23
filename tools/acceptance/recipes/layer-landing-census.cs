@@ -42,10 +42,6 @@
 				var upperRow = boundaryY + 1 + dy;
 				found = Probe(dx, upperRow, distance);
 				if (!found && dy != 0) { found = Probe(dx, boundaryY + 1 - dy, distance); }
-				if (!found && dx != 0) {
-					found = Probe(-dx, upperRow, distance);
-					if (!found && dy != 0) { found = Probe(-dx, boundaryY + 1 - dy, distance); }
-				}
 			}
 		}
 	}
@@ -53,6 +49,11 @@
 	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, depth = world.biomeDepth, firstDistance, lastDistance, boundaryY, samples, surfaceHits, clearCenters, supported, candidate });
 
 	bool Probe(int x, int row, int distance) {
+		if (ProbeAt(x, row, distance)) { return true; }
+		return x != 0 && ProbeAt(-x, row, distance);
+	}
+
+	bool ProbeAt(int x, int row, int distance) {
 		samples++;
 		var half = footprint.y * 0.5f;
 		var radius = footprint.x * 0.5f;

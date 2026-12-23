@@ -178,23 +178,23 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 				context.MemberRecipeAsync("spawn-clearance", token));
 			context.Read("host layer 10 spawn clearance", clearances[0]);
 			context.Read("guest layer 10 spawn clearance", clearances[1]);
+			var landingSearch = await ReadLandingSearchAsync(0, 12);
 			if (clearances.Any(reading => reading is { } item && Flag(item, "blocked")))
 			{
-				foreach (var (firstDistance, lastDistance) in new[] { (0, 12), (13, 24), (25, 36) })
+				foreach (var (firstDistance, lastDistance) in new[] { (13, 24), (25, 36) })
 				{
-					var firstText = firstDistance.ToString(CultureInfo.InvariantCulture);
-					var lastText = lastDistance.ToString(CultureInfo.InvariantCulture);
-					var censuses = await Task.WhenAll(
-						context.RecipeAsync("layer-landing-census", token, ("firstDistance", firstText), ("lastDistance", lastText)),
-						context.MemberRecipeAsync("layer-landing-census", token, ("firstDistance", firstText), ("lastDistance", lastText)));
-					context.Read($"host layer 10 landing census {firstDistance}..{lastDistance}", censuses[0]);
-					context.Read($"guest layer 10 landing census {firstDistance}..{lastDistance}", censuses[1]);
-					if (censuses.Any(reading => reading is { } item && item.TryGetProperty("candidate", out var candidate)
-						&& candidate.ValueKind == JsonValueKind.Object))
+					landingSearch = await ReadLandingSearchAsync(firstDistance, lastDistance);
+					if (landingSearch.All(HasSupportedCandidate))
 					{
 						break;
 					}
 				}
+			}
+			else
+			{
+				Require(landingSearch.All(HasSupportedCandidate),
+					"the live bodies are clear but the matching top-entrance census found no supported candidate: host "
+					+ landingSearch[0] + " guest " + landingSearch[1]);
 			}
 			Require(clearances.All(reading => reading is { } item && Flag(item, "ok") && Number(item, "depth") == 9
 				&& Flag(item, "ground") && !Flag(item, "blocked")),
@@ -208,6 +208,23 @@ internal sealed class LayerArrivalCase : AcceptanceCase
 				&& fingerprints[0] is { } hostTerrain && fingerprints[1] is { } guestTerrain
 				&& hostTerrain.GetProperty("fingerprint").GetString() == guestTerrain.GetProperty("fingerprint").GetString(),
 				"the layer 10 terrain differs across clients: host " + fingerprints[0] + " guest " + fingerprints[1]);
+
+			async Task<JsonElement?[]> ReadLandingSearchAsync(int firstDistance, int lastDistance)
+			{
+				var firstText = firstDistance.ToString(CultureInfo.InvariantCulture);
+				var lastText = lastDistance.ToString(CultureInfo.InvariantCulture);
+				var readings = await Task.WhenAll(
+					context.RecipeAsync("layer-landing-census", token, ("firstDistance", firstText), ("lastDistance", lastText)),
+					context.MemberRecipeAsync("layer-landing-census", token, ("firstDistance", firstText), ("lastDistance", lastText)));
+				context.Read($"host layer 10 landing census {firstDistance}..{lastDistance}", readings[0]);
+				context.Read($"guest layer 10 landing census {firstDistance}..{lastDistance}", readings[1]);
+				Require(readings.All(reading => reading is { } item && Flag(item, "ok") && Number(item, "depth") == 9),
+					$"the layer 10 landing census {firstDistance}..{lastDistance} failed: host " + readings[0] + " guest " + readings[1]);
+				return readings;
+			}
+
+			static bool HasSupportedCandidate(JsonElement? reading) => reading is { } item
+				&& item.TryGetProperty("candidate", out var candidate) && candidate.ValueKind == JsonValueKind.Object;
 
 			async Task<JsonElement?[]> WaitForDepthAsync(int depth)
 			{

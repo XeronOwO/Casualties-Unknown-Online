@@ -472,4 +472,42 @@ rows remain open. The ticket remains In progress.
   foreground window. “History” here is the console output transcript and its
   closed-state notice; command-recall policy was not changed.
 - Report 6 is complete at the overlay-handler and output-history layer. Reports
-  7, 10 and 11 remain open.
+  7, 9, 10 and 11 remain open.
+
+2026-12-23, report 7 catalogue, viewport and execution checkpoint:
+
+- Reused the report 4a two-client IP-direct run, its task-owned save root and
+  deployed build `0.1.0+fe2ec8bb571716b8b127a842e68b727027cb5ade`. The host's
+  live `/give @s ` completion returned 302 entries, from `cu:12gauge` through
+  `cu:wrench`. The rendered list showed seven rows in the 1280 × 770 game
+  window. `ConsoleCompletionMenuTests` passed 5/5.
+- The menu model was set to row 20 through its `Point` path and returned
+  `total=302`, `first=20`, `visible=7`, `active=20`, `activeText=cu:autopump`.
+  The captured frame shows that middle slice and its localized item labels.
+  A temporary acceptance recipe used for that single reading was removed after
+  use. The regular virtual-wheel seam and a non-activating `WM_MOUSEWHEEL`
+  message did not change the frame. The host window had no foreground HWND, and
+  the virtual seam patches `Input.mouseScrollDelta` while this overlay consumes
+  IMGUI `Event.current`. The scroll-offset model and its rendered result are
+  verified. A real foreground wheel gesture remains outside this run's evidence.
+- `console-arrow up` called the session's `MoveSelection(-1)` path from a fresh
+  full `/give @s ` list and returned `/give @s cu:wrench`; the captured frame
+  showed the last row highlighted with the seven-row window at the end. One Tab
+  accepted that preview. The arrow action calls the same session method used by
+  the UpArrow handler, but this acceptance did not synthesize an OS or IMGUI
+  arrow event. Enter did use a synthetic IMGUI Return through the live overlay
+  handler and closed it after one execution.
+- The first self-give attempt correctly refused because the host was dead, and
+  its inventory did not change. The same final candidate was then given from
+  the host to the live guest using the verified quoted display name
+  `Report4a Member`. The command answered with `give.answer.slot` and instance
+  `1125281431553`. The guest was alive before that command. At the follow-up
+  inventory read both test bodies had died; a world-item read found that exact
+  wrench instance near the guest body, consistent with the item having been
+  dropped after the body died. The run directory retains the full result,
+  selection, acceptance, command-answer and world-item readings, plus
+  `report7-scroll-menu-page.png` and `report7-keyboard-last-final.png`.
+- No production change was indicated by these checks. Report 7 is complete for
+  full-list preservation, seven-row viewport state, keyboard selection/Tab
+  acceptance and execution. The foreground wheel and physical arrow-event
+  paths remain explicitly unclaimed. Reports 9, 10 and 11 remain open.

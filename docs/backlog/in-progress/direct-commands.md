@@ -52,6 +52,24 @@ impact were reviewed in this batch. The naming decision is recorded in the
 checkpoint below. The response path now carries the actor identity for
 successful writes.
 
+## Report 9 focused acceptance plan
+
+| Case | Setup and action | Pass evidence | Class |
+| --- | --- | --- | --- |
+| 9a | One host and one sandbox member in the same fresh IP-direct world. Open the native console and run `help tp`, `?`, `list`, `bind list`, then `clear` and `help tp` on both peers. | Both surfaces remain the game's console and show the localized slash hint. CUO-owned names and aliases produce CUO answers mirrored in native history, with input cleared. Native `bind list` stays local; `/clear` clears both output buffers while preserving recall. Capture one frame per client after a CUO answer. | machine + visual |
+| 9b | On the member, add a temporary custom alias named `kick` whose action is `help`, then run `kick no-such-player`. | The alias cannot shadow the CUO host-only `kick`; the request receives the CUO permission refusal before any target action. Native console settings digest is identical before and after the temporary alias. | machine |
+| 9c | On the member, add a temporary `help_tp` custom alias whose action is `help_tp`. Run `repeat 1 0 help_tp`. Select an unused F-key, bind it to `help_tp`, close the native console, stage that key through acceptance `VirtualInput`, observe the CUO result, release it, and remove only the test alias/bind. | Repeat and the native bind each produce exactly one CUO `/help tp` answer. Temporary settings are absent after cleanup, and the console settings digest is unchanged. | machine |
+| 9d | Launch a separate owned host with no online session and run native `help` and `bind list`. | Native help and bind output use the native log, CUO's line count does not change, and no online-session routing is claimed. | machine |
+
+The live pair is shared across 9a–9c; 9d uses a separate single-client process.
+All temporary native aliases and bindings are created on the sandbox member and
+removed in memory before its owned process exits. The acceptance startup hook
+must suppress `ConsoleScript.WriteConsoleSettings` so the test cannot write the
+player's native `console.json`. No command in this plan changes player or shared
+world state. Run the patch-contract checks, build and deploy the exact commit
+before driving clients. A visual pass uses a captured native window from each
+peer, not an evaluator claim that the console is merely active.
+
 Naming review checkpoint, 2026-12-23:
 
 - The command-facing spelling is owned by `HostRuleCensus.Row.Name`. Completion,
@@ -225,3 +243,29 @@ rows remain open. The ticket remains In progress.
   reports the pre-existing `docs/backlog/README.md` baseline of 575 versus 576
   lines. No live run was performed. Configured-alias live coverage,
   granted-member and offline cases, and the other acceptance rows remain open.
+
+2026-12-23, report 9 acceptance safety checkpoint:
+
+- The first live-acceptance preflight exposed that native `addcustomcommand`
+  and `bind add` call `ConsoleScript.WriteConsoleSettings`, while the
+  acceptance launch channel only suppressed the game's general settings save.
+  The acceptance-only Harmony setup now suppresses that native console write
+  too. A normative gate pins the method and verifies the patch follows the
+  `-cuo-acceptance` launch guard. This guard is required before testing
+  temporary aliases or binds.
+- Report 9 now has four concrete cases with evidence and setup reuse in the
+  plan above. No game client has been started for this batch. After the guard
+  commits, re-run patch contracts, build and deploy that exact commit, verify
+  artifact identity, then perform the shared online pair and separate offline
+  case. All live verdicts remain pending.
+- The `native-console-route` recipe now has a bounded command allowlist,
+  per-call CUO/native log deltas and an in-process SHA-256 of the active native
+  console settings file. It can add only the two named test aliases, select an
+  unused F13–F24 key for `help_tp`, and remove only those exact test aliases
+  and the exact temporary bind value. Existing names or occupied keys cause a
+  refusal before mutation. A manual bind close before key staging is required
+  because the game's `HandleBinds` returns while its console is open.
+- The focused acceptance recipe and persistence gates passed 8/8. This checks
+  recipe syntax/argument shape and the acceptance-only save guard, not live
+  behavior. The acceptance plan is ready for the deployed run; all live rows
+  remain pending.

@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace CasualtiesUnknownOnline.Acceptance;
 
-/// <summary>Applies a temporary display and audio profile and suppresses writes to the player's Steam achievements.</summary>
+/// <summary>Applies a temporary display and audio profile and suppresses persistent game, console and achievement writes.</summary>
 internal static class LaunchSettings
 {
 	private static int _width;
@@ -27,13 +27,15 @@ internal static class LaunchSettings
 		AudioListener.volume = 0;
 		harmony.Patch(AccessTools.Method(typeof(Settings), nameof(Settings.SaveSettings)),
 			prefix: new HarmonyMethod(typeof(LaunchSettings), nameof(SkipSave)));
+		harmony.Patch(AccessTools.Method(typeof(ConsoleScript), "WriteConsoleSettings"),
+			prefix: new HarmonyMethod(typeof(LaunchSettings), nameof(SkipSave)));
 		harmony.Patch(AccessTools.Method(typeof(SteamManager), nameof(SteamManager.TryUnlockAchievement)),
 			prefix: new HarmonyMethod(typeof(LaunchSettings), nameof(SkipSave)));
 		harmony.Patch(AccessTools.Method(typeof(Settings), nameof(Settings.DefaultSettings)),
 			postfix: new HarmonyMethod(typeof(LaunchSettings), nameof(OverrideDefaults)));
 		harmony.Patch(AccessTools.Method(typeof(Settings), nameof(Settings.ApplyAll)),
 			prefix: new HarmonyMethod(typeof(LaunchSettings), nameof(OverrideLoadedSettings)));
-		log($"[Acceptance] windowed launch profile installed, output volume={AudioListener.volume.ToString(CultureInfo.InvariantCulture)}, settings and achievement writes disabled.");
+		log($"[Acceptance] windowed launch profile installed, output volume={AudioListener.volume.ToString(CultureInfo.InvariantCulture)}, game settings, native console settings and achievement writes disabled.");
 
 		// Keep the Online UI and the real Steam callbacks in the test, without listing a test room publicly.
 		harmony.Patch(AccessTools.Method(typeof(SteamMatchmaking), nameof(SteamMatchmaking.CreateLobby)),

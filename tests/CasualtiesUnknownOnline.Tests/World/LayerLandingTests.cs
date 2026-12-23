@@ -5,6 +5,21 @@ namespace CasualtiesUnknownOnline.Tests.World;
 
 public sealed class LayerLandingTests
 {
+	[Theory]
+	[InlineData(473.000488f)]
+	[InlineData(473.000519f)]
+	public void TheStandingBoxClearsTheSameTileAtBothMeasuredSurfaceHeights(float surface)
+	{
+		const float edge = 0.1f;
+		const float maxHalf = 2.6f;
+		var center = LayerLanding.CenterY(surface, maxHalf, edge);
+		var bottom = center - (maxHalf + edge);
+		Assert.InRange(bottom - 473.000519f, 0.021f, 0.03f);
+		var shorter = LayerLanding.CenterY(surface, 2.13f, edge);
+		Assert.Equal(bottom, shorter - (2.13f + edge), 3);
+		Assert.True(center - surface < maxHalf + edge + 0.2f);
+	}
+
 	[Fact]
 	public void AFlatEntranceKeepsTheNativeColumnAndUsesTheSurfaceNotTheOverlappingCenter()
 	{

@@ -50,7 +50,7 @@ internal static class LayerArrival
 			return;
 		}
 
-		var position = new Vector2(spot.X, spot.Feet + size.y * 0.5f + body.col.edgeRadius + 0.02f);
+		var position = new Vector2(spot.X, LayerLanding.CenterY(spot.Feet, size.y * 0.5f, body.col.edgeRadius));
 		var before = body.transform.position;
 		body.rb.velocity = Vector2.zero;
 		body.lastTimeStepVelocity = Vector2.zero;
@@ -74,7 +74,7 @@ internal static class LayerArrival
 				return null;
 			}
 
-			var center = new Vector2(x, hit.point.y + half + edge + 0.02f);
+			var center = new Vector2(x, LayerLanding.CenterY(hit.point.y, half, edge));
 			if (Physics2D.OverlapBox(center, footprint + Vector2.one * (2 * edge), 0f, mask))
 			{
 				return null;

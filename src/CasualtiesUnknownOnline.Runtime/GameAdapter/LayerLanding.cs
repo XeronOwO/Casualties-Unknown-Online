@@ -5,6 +5,10 @@ namespace CasualtiesUnknownOnline.Runtime.GameAdapter;
 /// <summary>Find the first entrance from above, then search around that entrance, not another cave below it.</summary>
 internal static class LayerLanding
 {
+	// At 0.020 the floor itself can touch the expanded overlap box when the measured
+	// tile surface rounds down by one float step. Use the same gap for the body and probe.
+	internal static float CenterY(float surface, float halfHeight, float edge) => surface + halfHeight + edge + 0.025f;
+
 	internal static (int X, float Feet)? Find(int halfHeight, Func<int, bool> clear, Func<int, int, float?> floor)
 	{
 		// Body.PlaceBody stops at the first overlap *after* a clear run.

@@ -29,6 +29,14 @@ bottom edge (down) or, at the last layer, to the top edge (up). Every rule below
   recorded when `Body.PlaceBody` settled that body. At depths 2 and 3
   the cactus uses this trap check and rises `2.1f` with a `0.3f` deviation (`:2088-2093`). Loading a saved
   position never moves the spawn reference or relocates the returning character.
+- On build `27388784`, `LayerArrival` runs after native entity placement at ordinary depths 1–9.
+  A valid saved position takes precedence. A layer-end restore with no coordinates uses the same
+  entrance as a descent. `LayerLanding` searches within twelve steps of the first top entrance for
+  a flat surface supporting both sides of the largest standing footprint. Each client places its
+  own body above that surface using its own height and edge radius. The box query and placement
+  both leave 0.025 world units above the floor. At 0.020 the same tile could count as both floor
+  and obstruction when its measured surface moved by one float step. The `layer-arrival-replay`
+  case checks the original terrain with Dune and Milky.
 - Direct placements also use that first height. Build `27388784` reads it seven times in
   `WorldGeneration.cs:2134,2150,2154,2250,2312,2330,2465` inside `WorldPlaceEntities`.
   The native margins remain five units at six sites and 100 at the other. The

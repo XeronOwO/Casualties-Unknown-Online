@@ -61,7 +61,7 @@
 		if (!hit) { return false; }
 		surfaceHits++;
 		if (hit.distance < half - 0.05f || hit.normal.y < 0.9f) { return false; }
-		var center = new UnityEngine.Vector2(x, hit.point.y + half + edge + 0.02f);
+		var center = new UnityEngine.Vector2(x, hit.point.y + half + edge + 0.025f);
 		if (UnityEngine.Physics2D.OverlapBox(center, footprint + UnityEngine.Vector2.one * (2 * edge), 0f, mask)) { return false; }
 		clearCenters++;
 		var side = UnityEngine.Vector2.right * (radius * 0.85f);

@@ -62,14 +62,18 @@ public static class AcceptanceLandingReplay
 		var mask = LayerMask.GetMask("Ground");
 		var origin = new Vector2(4, 476);
 		var hit = Physics2D.Raycast(origin, Vector2.down, 2.6f + 1.05f, mask);
-		var center = new Vector2(4, hit.point.y + 2.6f + 0.1f + 0.02f);
-		var box = Physics2D.OverlapBox(center, new Vector2(1.6f, 5.2f) + Vector2.one * 0.2f, 0f, mask);
+		var size = new Vector2(1.6f, 5.2f) + Vector2.one * 0.2f;
+		var baseY = hit.point.y + 2.6f + 0.1f;
+		var oldBox = Physics2D.OverlapBox(new Vector2(4, baseY + 0.02f), size, 0f, mask);
+		var center = new Vector2(4, baseY + 0.025f);
+		var box = Physics2D.OverlapBox(center, size, 0f, mask);
 		var side = Vector2.right * (0.8f * 0.85f);
 		var left = Physics2D.Raycast(center - side, Vector2.down, 2.6f + 0.1f + 0.2f, mask);
 		var right = Physics2D.Raycast(center + side, Vector2.down, 2.6f + 0.1f + 0.2f, mask);
 		return new {
 			answer, frame = Time.frameCount, distance = hit.distance, normal = hit.normal.y, surface = hit.point.y,
-			ground = Name(hit.collider), obstruction = Name(box), supportLeft = Name(left.collider), supportRight = Name(right.collider),
+			ground = Name(hit.collider), previousObstruction = Name(oldBox), obstruction = Name(box),
+			supportLeft = Name(left.collider), supportRight = Name(right.collider),
 			edge = PlayerCamera.main.body.col.edgeRadius, triggers = Physics2D.queriesHitTriggers,
 			startInside = Physics2D.queriesStartInColliders
 		};

@@ -36,3 +36,22 @@ visual acceptance of the summary or close the ticket.
 The captures include the acceptance host/member marker added by the harness.
 They are useful for the HUD's visible state and layout, while they are not a
 clean measure of the untouched game scene's overall visual balance.
+
+## Follow-up visual correction
+
+- Commit: `03006b4b316023e3929a576d872e8698f835d805`
+- Delivered artifact: `0.1.0+03006b4b316023e3929a576d872e8698f835d805`
+- Local run: `.acceptance/sleep-hud-summary-render-20261223-03006b4b3`
+
+The focused case passed again in 33.4 seconds, with 0 case-window warnings or
+errors on both clients. The state readings still cover the recovery setting,
+live replication, invalid values, voluntary wake, medication sleep and
+mushroom-tail sleep. The new host and member frames visibly show `睡眠中：1/2`
+in the first content row, `详情`, the `×` close action on the control row, and
+the forced-sleep explanation. The previous title-mesh hypothesis was therefore
+rejected. The fix uses the row-label rendering path, which is the path that
+produces the visible glyphs on this game build.
+
+This run used the configured Chinese client surface on both captured windows.
+English text, reconnect and late-join synchronization, other UI scales and
+long-name layout remain outside this follow-up's evidence.

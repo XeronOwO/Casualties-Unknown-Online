@@ -112,9 +112,9 @@ frames `host-108.png`, `guest-107.png` and `guest-108.png` show the title area
 without the expected `Sleeping 1/2` / `睡眠中：1/2` text. The forced-sleep
 explanation and Details control are visible. This demonstrates that the
 current automated check confirms a text object's contents, not that its glyphs
-are visible to the player. Keep the summary-rendering defect open for the
-later UI batch. The focused case is a behavioral PASS, not visual acceptance
-of this HUD. This ticket remains In progress.
+are visible to the player. This gap was resolved by the follow-up row-label
+correction recorded below. The earlier run remains a behavioral PASS and is
+not visual evidence of the fixed layout.
 
 **Summary rendering correction decision (2026-12-23):** During ordinary play,
 the compact count is the persistent sleep-status cue and must remain readable
@@ -141,3 +141,13 @@ the panel title and title-bar close empty for this HUD. The state transitions,
 dismissal and wake actions remain the same. A new focused acceptance must read
 both clients' frames and confirm the count, control row, close action and
 forced-sleep explanation are visibly present.
+
+**Follow-up visual acceptance (2026-12-23):** Commit `03006b4b3` passed the
+same focused case in 33.4 seconds on game build `27388784`, with 0 case-window
+warnings or errors on both clients. Host and member frames now visibly show
+`睡眠中：1/2`, `详情`, the `×` close action and the forced-sleep explanation.
+The title component was removed from this HUD's player-facing content because
+the current renderer's cloned title component parses zero glyphs; the working
+row-label path renders the same text correctly. The ticket remains in progress
+for reconnect/late-join synchronization and broader language, scale and
+long-name visual coverage.

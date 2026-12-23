@@ -84,6 +84,11 @@ public class CommandConsoleCompletionTests
 
 		var targets = completion.Suggest("/give ");
 		Assert.NotEmpty(targets);
+		Assert.All(targets, target => Assert.True(target.Hint is
+			CommandSuggestionHint.MemberName or CommandSuggestionHint.SteamId or CommandSuggestionHint.SteamIdHex
+			or CommandSuggestionHint.SelectorAllPlayers or CommandSuggestionHint.SelectorNearestPlayer
+			or CommandSuggestionHint.SelectorSelf or CommandSuggestionHint.SelectorAllEntities
+			or CommandSuggestionHint.SelectorRandomPlayer));
 	}
 
 	[Fact]
@@ -231,6 +236,12 @@ public class CommandConsoleCompletionTests
 	[InlineData("/give ")]
 	[InlineData("/data get ")]
 	[InlineData("/heal ")]
+	[InlineData("/kill ")]
+	[InlineData("/spectate ")]
+	[InlineData("/tp ")]
+	[InlineData("/tp @s ")]
+	[InlineData("/noclip ")]
+	[InlineData("/unchipped ")]
 	public void SelectorCompletesTheSameQuotedPlayerThatExecutionFinds(string command)
 	{
 		var (host, _) = CreateSession();
@@ -245,6 +256,30 @@ public class CommandConsoleCompletionTests
 		Assert.Equal(command + "@a[name=\"Kim, [Lee]\"]", editor.Input);
 		var token = CommandLineTokenizer.Tokenize(editor.Input)[^1];
 		Assert.Equal([GuestId], host.Services.GetRequiredService<ItemDataTargets>().ResolveOwners(token.Text, out _));
+	}
+
+	[Theory]
+	[InlineData("/give ")]
+	[InlineData("/data get ")]
+	[InlineData("/heal ")]
+	[InlineData("/kill ")]
+	[InlineData("/spectate ")]
+	[InlineData("/tp ")]
+	[InlineData("/tp @s ")]
+	[InlineData("/noclip ")]
+	[InlineData("/unchipped ")]
+	public void OneCompletionInsertsUniqueNicknameInEverySelectorSlot(string command)
+	{
+		var (host, _) = CreateSession();
+		SeedHostEntities(host, GuestId, 3);
+		host.Session.Members.Single(m => m.SteamId == GuestId).DisplayName = "Kim Lee";
+		var editor = host.Services.GetRequiredService<ConsoleInputSession>();
+		editor.Open();
+		editor.SetInput(command + "Ki");
+
+		Assert.True(editor.CycleCompletion());
+		Assert.Equal(command + "\"Kim Lee\"", editor.Input);
+		Assert.Equal([GuestId], host.Services.GetRequiredService<ItemDataTargets>().ResolveOwners("\"Kim Lee\"", out _));
 	}
 
 	[Theory]

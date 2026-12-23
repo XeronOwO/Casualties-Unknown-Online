@@ -378,3 +378,22 @@ rows remain open. The ticket remains In progress.
   observed. There was no pre-launch file snapshot, so this is a post-run check
   rather than a before/after proof. Every subsequent launch must pass a
   task-owned save root.
+
+2026-12-23, report 4a selector completion source/test checkpoint:
+
+- The existing selector and give implementation already preserves quoted
+  targets, resolves duplicate names by ID, supports decimal and hexadecimal
+  IDs, and keeps `/give`'s target and item arguments in separate positions.
+  Existing tests cover quoted `@a` as one literal player, escaped quotes and
+  backslashes, ambiguity refusal, and self-give on host and member. No runtime
+  change was needed in this source review.
+- Completion regression coverage now exercises a unique spaced nickname in one
+  Tab action and a full quoted name selector in every registered selector slot:
+  `/give`, `/data get`, `/heal`, `/kill`, `/spectate`, both `/tp` player slots,
+  `/noclip`, and `/unchipped`. Each completed selector resolves only to the
+  intended guest. The empty `/give ` position is pinned to player names, IDs
+  and selectors, with item/resource suggestions excluded until a target exists.
+- Selector suggestion/resolution, completion, give delivery and travel-command
+  tests passed 115/115. The solution build passed with 0 warnings and 0 errors.
+  Formatting verification and `git diff --check` passed. Report 4a remains open
+  for deployed two-client machine and visual acceptance.

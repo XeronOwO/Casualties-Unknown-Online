@@ -423,7 +423,7 @@
   "console.cmd.whoami.desc": "显示你的昵称、身份、房主和联机状态。",
   "console.cmd.gamemode.desc": "切换生存模式和观战模式（作弊指令）。",
   "console.cmd.tp.desc": "传送到一名玩家身边，或把玩家传送到指定玩家身边或坐标。",
-  "console.cmd.tp.usage": "/tp <目的玩家> | /tp <玩家> <目的玩家> | /tp <玩家> <横坐标> <纵坐标>",
+  "console.cmd.tp.usage": "/tp <目的玩家> | /tp <横坐标> <纵坐标> | /tp <选择器> <目的玩家> | /tp <选择器> <横坐标> <纵坐标>",
   "console.cmd.noclip.desc": "切换自己的无碰撞飞行，或为所选玩家设置开关状态。",
   "console.cmd.noclip.usage": "/noclip [on|off] | /noclip <选择器> [on|off]",
   "console.cmd.unchipped.desc": "为自己或所选玩家开启、关闭无芯片模式。",

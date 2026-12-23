@@ -18,7 +18,7 @@ internal sealed class TravelCommands(
 	PacketSender sender,
 	ILocalTravel? travel = null) : IHostConsoleGroup
 {
-	private const string TpUsage = "/tp <destination> | /tp <x> <y> | /tp <targets> <destination> | /tp <targets> <x> <y>";
+	private const string TpUsage = "/tp <destination> | /tp <x> <y> | /tp <selector> <destination> | /tp <selector> <x> <y>";
 	private static readonly CommandArgument Player = CommandArgument.Value("player", CommandArgumentKind.Selector);
 	private static readonly CommandArgument X = CommandArgument.Value("x", CommandArgumentKind.Number);
 	private static readonly CommandArgument Y = CommandArgument.Value("y", CommandArgumentKind.Number);

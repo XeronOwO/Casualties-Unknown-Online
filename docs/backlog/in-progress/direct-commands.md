@@ -329,3 +329,30 @@ rows remain open. The ticket remains In progress.
   9d-route-readings.json, and the two frames/9a-*-final.png captures. Report 9
   is complete. Reports 4, 4a, 6, 7, 10 and 11 remain open, so this ticket stays
   In progress.
+
+2026-12-23, report 4 source and acceptance checkpoint:
+
+- The command and adapter source already route `/tp` player/coordinate forms,
+  `/noclip` collision state, `/unchipped` chip state, and `/skiplayer` through
+  the shared host-authorized travel instructions. Existing travel-command
+  tests cover body-relative coordinates, player destinations, group routes,
+  invalid targets, member grant refusal, local collision/chip actions and the
+  layer request. No gameplay route change was needed for this checkpoint.
+- Reviewing the completion surface found that `/tp` had target-slot completion
+  but no focused regression test. The new test pins player/selector completion
+  and both languages' complete usage string. This caught a real help omission:
+  English and Chinese `/tp` usage left out the self-to-coordinates form. The
+  localized strings and the no-localizer fallback now list all four supported
+  forms.
+- `TravelCommandsTests` plus `CommandConsoleCompletionTests` passed 39/39. The
+  solution build passed with 0 warnings and 0 errors. Formatting verification
+  for the changed C# files and `git diff --check` passed.
+- Live acceptance is next on one fresh host/member IP-direct pair and the same
+  verified build. Read each peer's own position and body state before and after
+  host `/tp` to a player and relative coordinates. Toggle `/noclip @a on|off`
+  and `/unchipped @a on|off`, checking each peer's actual local switch and
+  restoring both to off. Finish with the native `/skiplayer` route and require
+  both peers to settle on the same next layer with no regeneration in flight.
+  Capture one refused member travel request with no body movement. Unit tests
+  remain the evidence for duplicate/missing names and all malformed-coordinate
+  branches. These live checks are pending.

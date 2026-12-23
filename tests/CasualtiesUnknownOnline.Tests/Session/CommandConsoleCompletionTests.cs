@@ -1,9 +1,12 @@
 using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
+using CasualtiesUnknownOnline.Runtime.Configuration;
 using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using CasualtiesUnknownOnline.Runtime.Session.Content;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Xunit;
 using static CasualtiesUnknownOnline.Tests.Session.CommandConsoleTestSession;
 
@@ -175,6 +178,28 @@ public class CommandConsoleCompletionTests
 		Assert.Contains(unchippedStart, item => item.Text == "true");
 		Assert.Contains(unchippedStart, item => item.Text == "@a");
 		Assert.Contains(completion.Suggest("/unchipped Guest "), item => item.Text == "off");
+	}
+
+	[Fact]
+	public void TeleportCompletesPlayerSlotsAndShowsEverySupportedForm()
+	{
+		var language = new MutableOptionsMonitor<LocalizationOptions>(new() { Language = "en" });
+		var (host, _) = CreateSession(services => services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<LocalizationOptions>>(language)));
+		SeedHostEntities(host, GuestId, 3);
+		host.Session.Members.Single(m => m.SteamId == GuestId).DisplayName = "Guest Player";
+		var completion = host.Services.GetRequiredService<ICommandCompletionSource>();
+
+		Assert.Contains(completion.Suggest("/tp Gu"), item => item.Text == "Guest Player");
+		Assert.Contains(completion.Suggest("/tp @a @"), item => item.Text == "@s");
+		Assert.Empty(completion.Suggest("/tp @a 12 "));
+
+		var hint = completion.GetHint("/tp");
+		Assert.Equal("console.hint.usage", hint!.Key);
+		Assert.Equal("/tp <destination> | /tp <x> <y> | /tp <selector> <destination> | /tp <selector> <x> <y>", hint.Args[0] as string);
+
+		language.Set(new() { Language = "zh" });
+		Assert.Equal("/tp <目的玩家> | /tp <横坐标> <纵坐标> | /tp <选择器> <目的玩家> | /tp <选择器> <横坐标> <纵坐标>",
+			completion.GetHint("/tp")!.Args[0] as string);
 	}
 
 	[Fact]

@@ -423,7 +423,7 @@
   "console.cmd.whoami.desc": "Show your name, role, host and session state.",
   "console.cmd.gamemode.desc": "Cheat verb: switch between normal play and spectator mode.",
   "console.cmd.tp.desc": "Teleport to a player, or move one player to another player or position.",
-  "console.cmd.tp.usage": "/tp <destination> | /tp <player> <destination> | /tp <player> <x> <y>",
+  "console.cmd.tp.usage": "/tp <destination> | /tp <x> <y> | /tp <selector> <destination> | /tp <selector> <x> <y>",
   "console.cmd.noclip.desc": "Toggle collision-free flight for yourself or set it for selected players.",
   "console.cmd.noclip.usage": "/noclip [on|off] | /noclip <selector> [on|off]",
   "console.cmd.unchipped.desc": "Set chipless mode for yourself or selected players.",

@@ -114,7 +114,6 @@ internal static class OnlineUiSleepHudDrawer
 		{
 			var compact = new List<OnlineUiElementModel>
 			{
-				OnlineUiElementModel.Label(ctx.F("sleep.roster.summary", sleeping.Length, players.Count), width: 138f),
 				OnlineUiElementModel.Button(ToggleControlId, ctx.T("sleep.roster.details"), 82f),
 			};
 			if (wakeButton is { } compactWakeButton)
@@ -131,7 +130,9 @@ internal static class OnlineUiSleepHudDrawer
 		}
 
 		return new OnlineUiPanelModel(
-			ctx.T("sleep.roster"),
+			disclosure.IsExpanded
+				? ctx.T("sleep.roster")
+				: ctx.F("sleep.roster.summary", sleeping.Length, players.Count),
 			CloseControlId,
 			OnlineUiPanelAnchor.TopCenter,
 			0f,

@@ -6,12 +6,12 @@ While moving or treating a teammate, the player can notice how many living in-wo
 
 ## What it is
 
-A local, non-modal status surface on the game's canvas. It starts as a compact sleep count with a `Details` control. `Details` opens the roster and `Collapse` returns to the compact count. The Players page remains read-only and does not host sleep controls.
+A local, non-modal status surface on the game's canvas. Its compact title shows the current sleep count, with `Details` and any permitted local wake action on a separate control row. `Details` opens the roster and `Collapse` returns to the compact count. The Players page remains read-only and does not host sleep controls.
 
 ## Parts and states
 
 - It appears only during an active session, while the local player is in the world and at least one living in-world player sleeps.
-- The compact view shows the sleeping count and total roster size. Its visible close control lets the local player clear it from the play view while the roster stays unchanged. A new sleep/wake or in-world membership change restores the compact view. If the local sleeper may voluntarily wake, it keeps the `sleep.wake_button` beside that count.
+- The compact title shows the sleeping count and total roster size without sharing its text box with buttons. The separate control row contains `Details` and, for a permitted local sleeper, `sleep.wake_button`. Its visible close control lets the local player clear it from the play view while the roster stays unchanged. A new sleep/wake or in-world membership change restores the compact view.
 - The expanded view names sleeping and awake members and offers the local voluntary wake action when permitted.
 - When local waking is disabled or the local sleep is effect-driven, the compact view keeps the reason visible and the expanded view gives the full roster context.
 - CUO's modal window or command console and the game's own keyboard/text input temporarily hide the HUD. When play resumes, the roster is collapsed. A session with no sleepers removes the HUD and clears dismissal state.
@@ -35,7 +35,7 @@ Sleep and in-world membership use the existing player-state paths. The expanded/
 
 ## What the player sees and hears
 
-The default is a compact top-centred status row, with a button to inspect names and an explicit close control. A voluntary wake action stays on the row for the local sleeper. Opening the roster is an explicit information choice; collapsing returns to the compact state, while closing removes the surface until the roster changes.
+The default is a compact top-centred panel. Its title bar shows the count and an explicit close control. A separate control row offers roster details and the local wake action when permitted. Opening the roster is an explicit information choice; collapsing returns to the compact state, while closing removes the surface until the roster changes.
 
 ## Records
 

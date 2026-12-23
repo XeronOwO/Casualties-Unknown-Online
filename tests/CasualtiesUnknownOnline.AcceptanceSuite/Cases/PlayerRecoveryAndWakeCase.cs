@@ -27,6 +27,18 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 			await SetRuleAsync(context, "allow_voluntary_wake", "false", cancellationToken).ConfigureAwait(false);
 			await WaitForRulesAsync(context, "1", false, cancellationToken).ConfigureAwait(false);
 
+			// The retail native console can remain open when the acceptance session enters this case.
+			// The HUD correctly yields to it, so close it before judging the ordinary-play surface.
+			await context.RecipeAsync("console-close", cancellationToken).ConfigureAwait(false);
+			await context.MemberRecipeAsync("console-close", cancellationToken).ConfigureAwait(false);
+			var hostForeground = await context.Session.RecipeAtAsync(context.Session.HostUrl,
+				"sleep-hud-state", new Dictionary<string, string>(), cancellationToken).ConfigureAwait(false);
+			var memberForeground = await context.Session.RecipeAtAsync(context.Session.MemberUrl,
+				"sleep-hud-state", new Dictionary<string, string>(), cancellationToken).ConfigureAwait(false);
+			Require(!Boolean(hostForeground, "nativeConsoleActive") && !Boolean(memberForeground, "nativeConsoleActive"),
+				"the native game console remained open before ordinary-play sleep HUD checks: host "
+				+ Raw(hostForeground) + "; member " + Raw(memberForeground));
+
 			await SetRuleAsync(context, "energy_recovery_rate", "2.5", cancellationToken).ConfigureAwait(false);
 			await WaitForRulesAsync(context, "2.5", false, cancellationToken).ConfigureAwait(false);
 			await VerifyRecoveryAsync(context, "2.5", cancellationToken).ConfigureAwait(false);
@@ -51,7 +63,8 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 			var hostSleepHud = await WaitForSleepHudAsync(context, context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
 			Require(!Boolean(hostSleepHud, "wakeButton")
 				&& Boolean(hostSleepHud, "toggleButton") && !Boolean(hostSleepHud, "expanded")
-				&& ContainsAnyText(hostSleepHud, "sleep", "睡眠状态")
+				&& ContainsAnyText(hostSleepHud, "sleep", "睡眠中")
+				&& Number(hostSleepHud, "summaryLineCount") == 1
 				&& ContainsAnyText(hostSleepHud, "details", "详情")
 				&& ContainsAnyText(hostSleepHud, "host", "房主"),
 				"the host's sleep HUD was not compact or did not explain the disabled wake: " + Raw(hostSleepHud));
@@ -97,14 +110,19 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 			var memberNap = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken, ("mode", "voluntary")).ConfigureAwait(false);
 			Require(StringValue(memberNap, "readiness") == "Available", "the member did not receive permission for a voluntary wake: " + Raw(memberNap));
 			var changedHostSleepHud = await WaitForSleepHudAsync(context, context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
-			Require(!Boolean(changedHostSleepHud, "expanded") && ContainsAnyText(changedHostSleepHud, "2/2"),
-				"a changed sleep roster did not restore the compact, current count for the host: " + Raw(changedHostSleepHud));
+			Require(!Boolean(changedHostSleepHud, "expanded") && ContainsAnyText(changedHostSleepHud, "2/2")
+				&& Number(changedHostSleepHud, "summaryLineCount") == 1
+				&& Boolean(changedHostSleepHud, "wakeButton")
+				&& Math.Abs(Number(changedHostSleepHud, "wakeY") - Number(changedHostSleepHud, "toggleY")) < 1f,
+				"a changed sleep roster did not restore a one-line count and same-row controls for the host: " + Raw(changedHostSleepHud));
 			var memberPlayers = await ShowPlayersAsync(context, context.Session.MemberUrl, cancellationToken).ConfigureAwait(false);
 			RequirePlayersPageIsReadOnly(memberPlayers, "member");
 			await context.Session.ActionAsync(context.Session.MemberUrl, "close-window", cancellationToken).ConfigureAwait(false);
 			var memberSleepHud = await WaitForSleepHudAsync(context, context.Session.MemberUrl, cancellationToken).ConfigureAwait(false);
-			Require(Boolean(memberSleepHud, "wakeButton") && Boolean(memberSleepHud, "interactable"),
-				"the permitted sleeper did not receive an enabled wake button on the independent HUD: " + Raw(memberSleepHud));
+			Require(Boolean(memberSleepHud, "wakeButton") && Boolean(memberSleepHud, "interactable")
+				&& Number(memberSleepHud, "summaryLineCount") == 1
+				&& Math.Abs(Number(memberSleepHud, "wakeY") - Number(memberSleepHud, "toggleY")) < 1f,
+				"the permitted sleeper did not receive a one-line count and aligned wake control on the independent HUD: " + Raw(memberSleepHud));
 			await ClickWakeButtonAsync(context, context.Session.MemberUrl, memberSleepHud, cancellationToken).ConfigureAwait(false);
 			var memberWake = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken, ("mode", "read")).ConfigureAwait(false);
 			Require(!Boolean(memberWake, "sleeping"),

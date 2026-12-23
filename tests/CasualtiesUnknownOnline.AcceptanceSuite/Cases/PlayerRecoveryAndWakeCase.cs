@@ -104,6 +104,7 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 
 			var sleepingPills = await context.MemberRecipeAsync("item-provide", cancellationToken,
 				("type", "sleepingpills"), ("mode", "create")).ConfigureAwait(false);
+			context.Read("native sleeping-pill item grant", sleepingPills);
 			Require(Boolean(sleepingPills, "ok") && Boolean(sleepingPills, "onBody"),
 				"could not create and carry the native sleeping-pill medicine: " + Raw(sleepingPills));
 			sleepingPillsInstanceId = StringValue(sleepingPills, "instanceId");
@@ -112,23 +113,29 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 				"the created sleeping-pill item did not receive a cleanup identity: " + Raw(sleepingPills));
 			var consumedPills = await context.MemberRecipeAsync("item-use", cancellationToken,
 				("type", "sleepingpills"), ("aim-x", "0"), ("aim-y", "0")).ConfigureAwait(false);
+			context.Read("native sleeping-pill item use", consumedPills);
 			Require(Boolean(consumedPills, "ok") && Boolean(consumedPills, "usable"),
 				"the native sleeping-pill item did not reach Body.UseItem: " + Raw(consumedPills));
 			var pillState = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken,
 				("mode", "read")).ConfigureAwait(false);
+			context.Read("sleeping-pill body state after consumption", pillState);
 			Require(Boolean(pillState, "ok") && Number(pillState, "sleepingPillsAmount") > 250,
 				"real sleeping-pill consumption did not create its native body effect: " + Raw(pillState));
 			var nativeNap = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken,
 				("mode", "medication-nap")).ConfigureAwait(false);
+			context.Read("native WoundView medication nap request", nativeNap);
 			Require(Boolean(nativeNap, "nativeNapStarted") && Boolean(nativeNap, "canTakeNap"),
 				"the sleeping-pill component did not open the native WoundView nap path: " + Raw(nativeNap));
 			var medicationSleep = await WaitForMemberSleepAsync(context, cancellationToken).ConfigureAwait(false);
+			context.Read("native medication nap state", medicationSleep);
 			Require(Boolean(medicationSleep, "voluntaryNap")
 				&& StringValue(medicationSleep, "readiness") == "ForcedSleep"
 				&& Number(medicationSleep, "sleepingPillsAmount") > 250,
 				"real medication-assisted native sleep was not distinguished from a voluntary wake: " + Raw(medicationSleep));
 			var medicationHud = await WaitForSleepHudAsync(context, context.Session.MemberUrl, cancellationToken).ConfigureAwait(false);
 			var hostMedicationHud = await WaitForSleepHudAsync(context, context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
+			context.Read("member medication sleep HUD", medicationHud);
+			context.Read("host medication sleep roster", hostMedicationHud);
 			Require(Boolean(medicationHud, "visible") && !Boolean(medicationHud, "wakeButton")
 				&& ContainsAnyText(medicationHud, "effect", "效果"),
 				"the local medication sleeper did not see the forced-sleep HUD explanation: " + Raw(medicationHud));
@@ -136,6 +143,7 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 				"the awake host did not see the medication sleeper on the independent sleep HUD: " + Raw(hostMedicationHud));
 			var deniedMedicationWake = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken,
 				("mode", "wake")).ConfigureAwait(false);
+			context.Read("native medication wake refusal", deniedMedicationWake);
 			Require(StringValue(deniedMedicationWake, "wakeResult") == "ForcedSleep" && Boolean(deniedMedicationWake, "sleeping"),
 				"the voluntary action ended sleep after real sleeping-pill consumption: " + Raw(deniedMedicationWake));
 			await context.MemberRecipeAsync("sleep-wake-probe", CancellationToken.None, ("mode", "clear")).ConfigureAwait(false);
@@ -143,6 +151,7 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 
 			var mushtail = await context.MemberRecipeAsync("item-provide", cancellationToken,
 				("type", "mushtail"), ("mode", "create")).ConfigureAwait(false);
+			context.Read("native mushtail item grant", mushtail);
 			Require(Boolean(mushtail, "ok") && Boolean(mushtail, "onBody"),
 				"could not create and carry the native mushtail item: " + Raw(mushtail));
 			mushtailInstanceId = StringValue(mushtail, "instanceId");
@@ -151,15 +160,19 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 				"the created mushtail item did not receive a cleanup identity: " + Raw(mushtail));
 			var usedMushtail = await context.MemberRecipeAsync("item-use", cancellationToken,
 				("type", "mushtail"), ("aim-x", "0"), ("aim-y", "0")).ConfigureAwait(false);
+			context.Read("native mushtail item use", usedMushtail);
 			Require(Boolean(usedMushtail, "ok") && Boolean(usedMushtail, "usable"),
 				"the native mushtail item did not reach Body.UseItem: " + Raw(usedMushtail));
 			var mushtailSleep = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken,
 				("mode", "read")).ConfigureAwait(false);
+			context.Read("native mushtail sleep state", mushtailSleep);
 			Require(Boolean(mushtailSleep, "sleeping") && StringValue(mushtailSleep, "readiness") == "ForcedSleep"
 				&& Number(mushtailSleep, "sleepingPillsAmount") > 100,
 				"real mushtail use did not preserve its native forced-sleep effect: " + Raw(mushtailSleep));
 			var mushtailHud = await WaitForSleepHudAsync(context, context.Session.MemberUrl, cancellationToken).ConfigureAwait(false);
 			var hostMushtailHud = await WaitForSleepHudAsync(context, context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
+			context.Read("member mushtail sleep HUD", mushtailHud);
+			context.Read("host mushtail sleep roster", hostMushtailHud);
 			Require(Boolean(mushtailHud, "visible") && !Boolean(mushtailHud, "wakeButton")
 				&& ContainsAnyText(mushtailHud, "effect", "效果"),
 				"the mushtail sleeper did not see the forced-sleep HUD explanation: " + Raw(mushtailHud));
@@ -167,6 +180,7 @@ internal sealed class PlayerRecoveryAndWakeCase : AcceptanceCase
 				"the awake host did not see the mushtail sleeper on the independent sleep HUD: " + Raw(hostMushtailHud));
 			var deniedMushtailWake = await context.MemberRecipeAsync("sleep-wake-probe", cancellationToken,
 				("mode", "wake")).ConfigureAwait(false);
+			context.Read("native mushtail wake refusal", deniedMushtailWake);
 			Require(StringValue(deniedMushtailWake, "wakeResult") == "ForcedSleep" && Boolean(deniedMushtailWake, "sleeping"),
 				"the voluntary action ended sleep after real mushtail use: " + Raw(deniedMushtailWake));
 		}

@@ -94,6 +94,14 @@ interfaces used Chinese. The frames and control lists are in
 two-person session with distinct names. The original world actions and
 independent sleep display still need their own checks.
 
+The current-build `player-recovery-and-wake` acceptance on
+`0.1.0+33e6490edf837a7850c254ac865cd328780b93ee` rechecked the independent
+sleep HUD without opening the Players page. The case confirmed the sleeping
+roster, host-disabled explanation, enabled wake control and forced-sleep
+explanation on the relevant client. This supplies the sleep-surface portion
+of the ticket. The full Players-page audit and native medication or
+mushroom-tail source paths remain open.
+
 ## Architecture follow-up
 
 The 614-line `OnlineUiHost` still combines frame orchestration, action context and input-surface routing. This ticket owns splitting those responsibilities while removing gameplay actions from the Players page; keep the architecture record until the split and affected UI acceptance pass.

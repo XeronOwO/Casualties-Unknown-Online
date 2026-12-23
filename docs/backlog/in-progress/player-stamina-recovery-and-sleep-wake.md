@@ -63,3 +63,19 @@ The forced-sleep case directly set the game's forced-sleep state in a
 controlled fixture; it did not exercise the actual sleeping-pill consumption
 flow or a mushroom-tail encounter. Those native-source scenarios remain the
 last live verification gap before this ticket can be marked done.
+
+**Current-build rerun (2026-12-23):** Artifact
+`0.1.0+33e6490edf837a7850c254ac865cd328780b93ee` on game build `27388784`
+passed `player-recovery-and-wake` in 22.0 seconds after a fresh owned pair
+setup. The run verified recovery-rate values and live replication, invalid
+rate refusals, the independent sleep HUD for host and member, enabled and
+disabled voluntary wake, and the forced-sleep refusal. The case had 0 host
+and 0 member warnings or errors. Startup outside the case window had 1 host
+warning and 2 member warnings, with no errors. The earlier probe failure was
+an acceptance reflection mismatch against an explicit `ISleepPatchPort`
+implementation and was fixed in the recipe before this run.
+
+The native sleeping-pill and mushroom-tail trigger paths remain unverified.
+The ticket stays in progress until at least one real medication or effect
+source is driven through the game and the independent HUD still distinguishes
+it from a voluntary nap.

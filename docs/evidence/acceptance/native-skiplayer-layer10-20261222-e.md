@@ -99,3 +99,68 @@ mismatches during guest entry. The next custody reading returned to zero
 in 0.999 seconds. The local evidence directory
 `.acceptance/layer-landing-replay-20261223-e/` holds both logs, readings and
 full-window frames. The original save remained untouched.
+
+## Fixed-seed generation replay after clearance correction (2026-12-23)
+
+- Build `0.1.0+df60b63952416333dffe3cf47337315ddbfbf7fd`, game build
+  `27388784`, with 366 verified Game Adapter patches on both clients.
+- The focused `layer-arrival-replay` fixture applied the failed generation
+  baseline `1B5A616FE140ADA4C036559B52B42AEF` at layer 10 and observed the
+  real `LayerLanding.Find` callback on the host and guest. The fixture was run
+  twice in separate fresh local IP-direct pairs and isolated save roots.
+- Both runs passed. The first ran 2026-12-23 02:48:43–02:50:41 UTC and its
+  case took 113.4 seconds. The repeat ran 03:01:16–03:03:29 UTC and took
+  126.7 seconds. Case-window warnings/errors were host 1,026/0 and guest
+  1,032/0 in the first run, then host 1,027/0 and guest 1,032/0 in the repeat.
+  Each report records zero warnings or errors outside the case windows.
+- Both native mixed-character selections remained Dune (`charType=2`) on the
+  host and Milky (`charType=1`) on the guest. Each real generation callback
+  found the same entrance at `(x=4, row=476)`, eight steps from the boundary,
+  with both side-support checks present. The tracked floor readings were
+  `473.000488` during the callback and `473.000519` after settling. At both
+  values the corrected standing-box query was clear. Both live bodies reached
+  `x=4`, stood at their character-specific heights (about `475.715` and
+  `475.240`), and reported `ground=true, blocked=false`.
+- Both clients produced the same 1024×1024 terrain fingerprint ending
+  `DB680AD464431277` in both runs. The layer-10 title and each character were
+  visible in the paired frames.
+- Raw reports, timelines and frames are in `.acceptance/layer10-regression-20261223-i/`
+  and `.acceptance/layer10-regression-20261223-j/`. Each run captured 108 or
+  111 client frames. The replay covers the fresh layer transition. It does
+  not include a live Continue from a positionless layer-end character restore.
+
+This verifies the reported failed seed's fresh-generation path twice with the
+corrected clearance. At the time of these two runs, the separate positionless
+Continue path was still pending live paired verification. The queue's
+position-precedence decision had unit coverage, but that was not evidence of
+the live world-generation callback. The positionless replay is recorded below.
+
+## Positionless Continue replay on the retained layer-end cut (2026-12-23)
+
+- The new `layer-arrival-positionless-continue` acceptance case used an
+  isolated copy of the retained `w-20261222-93d8` layer-end archive. Its source
+  SHA-256 was `1F4367625772753C7AE1860968AE7612F053A8E842831ECDFD94FC8E1E02A8B9`.
+  The fixture was independently rehashed as
+  `02ABEAA4A1594308F89C5C844299CEA6E8E508ACC24E0D8F3A69535F4DCDC796` after
+  both character records were changed to `position=null`. The source archive
+  remained unchanged.
+- Build `0.1.0+df60b63952416333dffe3cf47337315ddbfbf7fd`, game build
+  `27388784`. The paired run passed on 2026-12-23 from 04:04:54 to 04:05:25
+  UTC. The case took 29.5 seconds and recorded host 259 warnings/0 errors and
+  guest 257/0, with zero warnings or errors outside the case window.
+- Continue restored `w-20261222-93d8` from the layer-end cut at layer index 9.
+  Both clients then reached settled depth 9 with `worldExists=true`, and each
+  client emitted one fresh `[LayerArrival] depth=9` line. Both callbacks selected
+  `(x=4, supported y=475.63)` from native positions near y=473.
+- The host and guest bodies were both in-world, standing and alive at
+  `(x=4, y=475.616)`. The clearance probes on both clients reported
+  `ground=true, blocked=false` at cell `(516,987)`.
+- Both clients produced the same terrain fingerprint ending
+  `DB680AD464431277`. The restored bodies in this positionless fixture were the
+  native Experiment body on each endpoint. The fresh-transition replay above
+  remains the evidence for the Dune/Milky mixed-collider path.
+- The raw report and timeline are in
+  `.acceptance/layer10-positionless-continue-20261223-k/report/`. This closes
+  the live positionless Continue boundary for the retained layer-end cut. The
+  fixture preparation script and proof remain in the task-owned ignored
+  directory beside the report.

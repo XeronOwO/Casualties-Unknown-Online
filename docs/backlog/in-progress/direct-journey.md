@@ -105,15 +105,29 @@ acceptance driver, not typed in an active console window. Different seeds and
 remote-network play remain unverified. See the
 [paired acceptance record](../../evidence/acceptance/native-skiplayer-layer10-20261222-e.md).
 
-**18, blocked seed and Continue (2026-12-23)** The next clean paired
-`layer-arrival` run on `2e5745d30` failed at depth 9. Both bodies were
-grounded with overlapping standing colliders. On `cd571a092`, both clients
-reproduced the overlap on the same layer-end snapshot and found a supported
-floor eight steps from the entrance after generation. Continue skipped the
-landing search with a positionless character restore pending. The fresh
-transition had actually searched and found no position. Keep both paths
-open and compare the search during generation with the settled ground on
-the [recorded map](../../evidence/acceptance/native-skiplayer-layer10-20261222-e.md).
+**18, fixed-seed arrival and positionless Continue (2026-12-23)** On
+`2e5745d30`, a clean paired `layer-arrival` run failed at depth 9. Both bodies
+were grounded with overlapping standing colliders. On `cd571a092`, both
+clients reproduced the overlap on the same layer-end snapshot and found a
+supported floor eight steps from the entrance after generation. Continue
+skipped the landing search with a positionless character restore pending.
+
+The corrected floor clearance was replayed twice on
+`df60b63952416333dffe3cf47337315ddbfbf7fd` using the failed generation
+baseline on both clients. Dune and Milky selected the same supported entrance
+at `(4, 476)`, stood at their respective heights with `ground=true` and
+`blocked=false`, and reported the same terrain fingerprint. Both focused runs
+passed with zero case errors. See the
+[paired replay evidence](../../evidence/acceptance/native-skiplayer-layer10-20261222-e.md).
+
+The positionless Continue path was then replayed from an isolated copy of the
+same layer-end archive with both character positions set to null. Both clients
+emitted a fresh `LayerArrival` at depth 9, settled at the shared supported
+entrance, reported `ground=true` and `blocked=false`, and produced the same
+terrain fingerprint. The restored fixture used the native Experiment body on
+both endpoints. The Dune/Milky mixed-collider behavior remains covered by the
+fresh-transition runs above. See the
+[paired replay evidence](../../evidence/acceptance/native-skiplayer-layer10-20261222-e.md).
 
 **19, paired layer-12 dialogue check (2026-12-22)** The host and guest each
 identified the native scientist Talker and their own subject Talker while both

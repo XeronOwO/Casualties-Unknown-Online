@@ -1727,6 +1727,7 @@ internal static class CaseRegistry
 		new LayerArrivalCase(),
 		new LayerArrivalCharacterClearanceCase(),
 		new LayerArrivalCharacterClearanceCase(replay: true),
+		new LayerArrivalPositionlessContinueCase(),
 		new RetailLayerCase(4),
 		new RetailLayerCase(5),
 		new RetailLayerCase(7),

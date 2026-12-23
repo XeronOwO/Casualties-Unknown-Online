@@ -11,6 +11,7 @@ internal static class CueInputPatch
 {
 	internal static string Install(Harmony harmony) => string.Join(" | ",
 		Patch(harmony, typeof(ConsoleScript), "HandleConsoleActiveState"),
+		Patch(harmony, typeof(ConsoleScript), "HandleBinds"),
 		Patch(harmony, typeof(PlayerCamera), "HandleWhileDragging"),
 		Patch(harmony, AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.DragUseCueTracker"), "Update"),
 		Patch(harmony, AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.DragGiveTargetResolver"), "Interaction"),

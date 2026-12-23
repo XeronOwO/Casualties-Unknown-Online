@@ -26,6 +26,7 @@ public class AcceptanceDriverGateTests
 {
 	private const string TemplatePath = "tools/acceptance/driver/InProcessDriver.cs";
 	private const string DriverPath = "tests/CasualtiesUnknownOnline.AcceptanceSuite/SessionDriver.cs";
+	private const string CueInputPatchPath = "src/CasualtiesUnknownOnline.Acceptance/CueInputPatch.cs";
 
 	/// <summary>The OS-input families the ban must cover: actuation, cursor and key state, focus and hook
 	/// manipulation, window messages, and the managed clipboard/cursor wrappers. The scan is capability
@@ -306,6 +307,15 @@ public class AcceptanceDriverGateTests
 		Assert.Contains("AcceptanceMemberDisplayName", script, StringComparison.Ordinal);
 		Assert.Equal(4, Regex.Matches(script, @"await SetIpDisplayNameAsync\(").Count);
 		Assert.Contains("!IsTrue(result, \"offered\") || !IsTrue(result, \"applied\")", script, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void AcceptanceVirtualInputPatchesBothNativeConsoleKeyReadPaths()
+	{
+		var source = RepositoryPaths.ReadText(CueInputPatchPath);
+
+		Assert.Contains("Patch(harmony, typeof(ConsoleScript), \"HandleConsoleActiveState\")", source, StringComparison.Ordinal);
+		Assert.Contains("Patch(harmony, typeof(ConsoleScript), \"HandleBinds\")", source, StringComparison.Ordinal);
 	}
 
 	[Fact]

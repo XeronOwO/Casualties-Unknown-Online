@@ -269,3 +269,21 @@ rows remain open. The ticket remains In progress.
   recipe syntax/argument shape and the acceptance-only save guard, not live
   behavior. The acceptance plan is ready for the deployed run; all live rows
   remain pending.
+
+2026-12-23, native bind acceptance harness correction:
+
+- Live 9c evidence confirmed `repeat 1 0 help_tp` reached CUO exactly once, but
+  the staged F24 native bind produced no CUO response after the console was
+  closed. The temporary alias and bind were then removed in memory; the member
+  still reported no native console settings file before or after.
+- The game's build-27388784 decompile shows `ConsoleScript.HandleBinds` reads
+  the bound key through `Input.GetKeyDown` and calls `RunCommandString`. The
+  acceptance `CueInputPatch` already intercepted the console-toggle read but
+  omitted this separate binding read. This explains the missing test input;
+  it is an acceptance-driver gap, not evidence of a production dispatch bug.
+- The acceptance-only patch now includes `ConsoleScript.HandleBinds`, and a
+  normative gate pins both native console key-reading paths. The full solution
+  build passed with 0 warnings and 0 errors; focused acceptance gates passed
+  9/9, `NativeConsoleInputTests` passed 36/36, formatting checks passed, and
+  `git diff --check` passed. Live verification of the F24 route is pending on
+  the rebuilt acceptance harness.

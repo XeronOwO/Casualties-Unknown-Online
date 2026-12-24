@@ -318,12 +318,13 @@ public class AcceptanceDriverGateTests
 	}
 
 	[Fact]
-	public void AcceptanceVirtualInputPatchesBothNativeConsoleKeyReadPaths()
+	public void AcceptanceVirtualInputReachesBothNativeConsolePathsAndTheOnlineHotkeys()
 	{
 		var source = RepositoryPaths.ReadText(CueInputPatchPath);
 
 		Assert.Contains("Patch(harmony, typeof(ConsoleScript), \"HandleConsoleActiveState\")", source, StringComparison.Ordinal);
 		Assert.Contains("Patch(harmony, typeof(ConsoleScript), \"HandleBinds\")", source, StringComparison.Ordinal);
+		Assert.Contains("AccessTools.TypeByName(\"CasualtiesUnknownOnline.OnlineUiHost\"), \"HotkeyPressed\"", source, StringComparison.Ordinal);
 	}
 
 	[Fact]

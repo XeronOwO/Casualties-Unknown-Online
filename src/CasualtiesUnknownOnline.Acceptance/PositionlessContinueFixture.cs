@@ -42,7 +42,10 @@ public static class PositionlessContinueFixture
 			var bytes = file.Bytes;
 			if (file.Path.StartsWith("characters/", StringComparison.Ordinal) && file.Path.EndsWith(".json", StringComparison.Ordinal))
 			{
-				var record = JsonNode.Parse(bytes) ?? throw new InvalidDataException("Missing character data.");
+				// Unity and the bundled JSON library resolve different ReadOnlySpan types.
+				// Match the archive reader's stream boundary on the actual game runtime.
+				using var input = new MemoryStream(bytes, writable: false);
+				var record = JsonNode.Parse(input) ?? throw new InvalidDataException("Missing character data.");
 				var character = record is JsonArray array ? array.Single()?.AsObject() : record.AsObject();
 				if (character == null || !character.ContainsKey("position") || character["ownerPeerId"] == null
 					|| !owners.Add(character["ownerPeerId"]!.GetValue<ulong>()))
@@ -51,7 +54,12 @@ public static class PositionlessContinueFixture
 				}
 
 				character["position"] = null;
-				bytes = JsonSerializer.SerializeToUtf8Bytes(record);
+				using var output = new MemoryStream();
+				using (var writer = new Utf8JsonWriter(output))
+				{
+					record.WriteTo(writer);
+				}
+				bytes = output.ToArray();
 			}
 
 			payload.Add(new SavePayloadFile(file.Path, bytes));

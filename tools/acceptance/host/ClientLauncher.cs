@@ -651,6 +651,9 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		_ownedProcesses.Remove(client.Name);
 		_ownedStarts.Remove(client.Name);
 		previous.Dispose();
+		// Launch's temporary hook ended with the first group. A replacement needs the same
+		// background placement guarantee. A run-pairs coordinator still owns its shared hook.
+		using var quiet = _options.TileStart == -1 ? WindowQuiet.Install() : null;
 		StartClient(client);
 		if (!Endpoints.WaitAll([(client.Name, client.Url)], _options.ReadyTimeoutSeconds, Log, stopping))
 		{

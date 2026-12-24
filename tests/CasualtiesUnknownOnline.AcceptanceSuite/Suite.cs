@@ -443,8 +443,10 @@ internal static partial class Program
 			// The guarantee also undoes what the previous row declared it leaves, before it judges the
 			// world live: a full bag fails the free-slot probe and used to pay a world rebuild
 			// (measured 2026-11-25: overlay-sound cost 28.2 s of load after give-item filled all six
-			// slots). A row that changes the run has its leftovers undone with the run, so it declares none.
-			var leftovers = runChangedByTheLastRow ? CaseLeftovers.None : leftByTheLastRow;
+			// slots). A run change clears old per-world fixtures, but its final scene can still require a new world.
+			var leftovers = runChangedByTheLastRow
+				? leftByTheLastRow & (CaseLeftovers.RequiresNewWorld | CaseLeftovers.Rules | CaseLeftovers.Clock)
+				: leftByTheLastRow;
 			var runUnderTheRow = 0UL;
 			if (acceptanceCase.StartsOwnWorld)
 			{
@@ -1310,8 +1312,8 @@ internal enum CaseLeftovers
 	/// <summary>A time scale or a pause the row set, which every later wait then measures against.</summary>
 	Clock = 32,
 
-	/// <summary>The case consumed a fixture-only mount that the seed cannot regenerate on Continue.</summary>
-	SyntheticMount = 64,
+	/// <summary>The remaining world cannot support ordinary play, even when the room is connected.</summary>
+	RequiresNewWorld = 64,
 }
 
 internal sealed record CaseResult(

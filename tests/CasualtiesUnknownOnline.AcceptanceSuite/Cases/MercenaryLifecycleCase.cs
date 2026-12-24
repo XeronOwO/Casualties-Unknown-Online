@@ -10,6 +10,9 @@ internal sealed class MercenaryLifecycleCase : AcceptanceCase
 	public override CaseCost Cost => CaseCost.NewWorld;
 	public override bool LeavesTheRunChanged => true;
 
+	// The rejoining guest is a living observer in the final lab, even when the roster looks playable.
+	public override CaseLeftovers Leaves => CaseLeftovers.RequiresNewWorld;
+
 	public override Task PrepareWorldAsync(CaseContext context, CancellationToken cancellationToken) =>
 		LayerStaging.LeaveEndingLabAsync(context, cancellationToken);
 

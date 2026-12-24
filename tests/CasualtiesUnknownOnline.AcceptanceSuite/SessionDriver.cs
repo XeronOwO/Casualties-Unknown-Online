@@ -1416,17 +1416,17 @@ internal sealed class SessionDriver(Options options)
 		bool needsDiggableGround)
 	{
 		var closed = await CloseOurPanelAsync(cancellationToken).ConfigureAwait(false);
-		if ((leftovers & CaseLeftovers.SyntheticMount) != 0)
+		if ((leftovers & CaseLeftovers.RequiresNewWorld) != 0)
 		{
-			// The exact spent mount is a durable fact. A synthetic station is absent from the seed,
-			// so a later save cannot restore it. Keep real missing-mount errors visible.
+			// A terminal observer has no playable body. A synthetic spent station has no matching
+			// mount on Continue. Both fixtures must stay within the scenario that staged them.
 			var process = leftovers & (CaseLeftovers.Rules | CaseLeftovers.Clock);
 			if (process != CaseLeftovers.None)
 			{
 				await RollBackAsync(previousCase, process, rulesBaseline, cancellationToken).ConfigureAwait(false);
 			}
 
-			Timeline?.Invoke($"discarding the synthetic mount from {previousCase} before reusing the pair");
+			Timeline?.Invoke($"starting a playable world after {previousCase} before reusing the pair");
 			await StartFreshRunAsync(cancellationToken).ConfigureAwait(false);
 			leftovers = CaseLeftovers.None;
 		}

@@ -143,3 +143,9 @@ The source review found intentional transport differences for platform invitatio
 | Operator permissions do not travel with the character | `CheatPermissionsTests.RestoringFromIpDirect_DropsArchivedSessionGrants` and the current source path drop archived Steam grants on IP-direct restore. The live direct pair separately verified whitelist persistence for the same direct key. | The Steam-side live grant/revoke and wrong-account cases remain blocked by the current Steam API initialization failure. |
 
 The existing identity and continue suites passed 94 selected checks earlier in this checkpoint. The table now separates live transport evidence from unit and integration coverage. It does not close the remaining Steam-backed live cases.
+
+### Checkpoint — 2026-12-24 19:10 CST
+
+- Commit `fa7e97c15` pushed to `origin/master`. It aligns the permission-file and host-service names with the active transport peer identity, preserves protobuf field 2, and records the Steam-versus-IP-direct persistence boundary in the save/recovery design.
+- `dotnet build CasualtiesUnknownOnline.slnx --no-restore` passed with 0 warnings and 0 errors.
+- The focused permission persistence filter passed 48 tests after the commit. The remaining open work is still live Steam acceptance, the exact 5d cross-transport rows, and the 5e visual selector review. The Steam IPC initialization failure remains the only recorded environment blocker for Steam-specific live checks.

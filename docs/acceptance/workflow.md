@@ -159,10 +159,10 @@ Run the setups in order in one session and collect each scenario's evidence whil
   before selecting Create in the Online UI. See the [handover check](../backlog/done/1.0-transport-handover-identity.md#opt-in-steam-verification).
   `dotnet run --project tools/acceptance/host -- launch` reuses responding acceptance clients, leaves Steam
   running, syncs the desktop plug-in to each box before launch and waits for every endpoint.
-  Run `host-crash-restart` separately without `--owned` so the suite can relaunch the host after its planned exit.
-  Every machine value is a parameter; a value left out comes from the gitignored local facts file, and a
-  value in neither place is a named error. `--only host|guest|alt` narrows the run; `--restart` replaces
-  the named clients instead of reusing them.
+  For `host-crash-restart` under `--owned`, only the original launcher can stop its verified host.
+  It restores desktop settings and checks the replacement endpoint before recording the new process ID.
+  Launch options default to the gitignored local facts file. Missing required values stop the run.
+  `--only host|guest|alt` selects a client. `--restart` replaces the selected clients.
 - For Steam, open `tab.home` and select `home.transport.steam`. Click `home.create_lobby` on the host.
   On the guest, set `home.lobby_id` and click `home.join`. Wait for an active session on both clients
   and the guest in the host's `handshakenMembers`. The guest role can appear before the handshake.

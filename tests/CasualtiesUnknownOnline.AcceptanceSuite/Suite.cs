@@ -891,6 +891,17 @@ internal sealed class CaseContext(Options options, string outputDirectory, Drive
 			? Path.Combine(datedGameDir, "BepInEx", "logs", "latest.log")
 			: throw new InvalidOperationException("the case needs --game-dir (the release install) to read the host log");
 
+	public async Task<string[]> ActivePageLabelsAsync(CancellationToken cancellationToken)
+	{
+		var reading = await RecipeAsync("online-window-review", cancellationToken, ("language", "read")).ConfigureAwait(false);
+		if (reading is not { ValueKind: JsonValueKind.Object } page || !page.TryGetProperty("page", out var labels))
+		{
+			throw new AssertionException("could not read the active window content: " + reading);
+		}
+
+		return [.. labels.EnumerateArray().Select(label => label.GetString() ?? "")];
+	}
+
 	public Task<JsonElement?> RecipeAsync(string name, CancellationToken cancellationToken, params (string Key, string Value)[] args)
 	{
 		var dictionary = args.ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
@@ -1298,6 +1309,9 @@ internal enum CaseLeftovers
 
 	/// <summary>A time scale or a pause the row set, which every later wait then measures against.</summary>
 	Clock = 32,
+
+	/// <summary>The case consumed a fixture-only mount that the seed cannot regenerate on Continue.</summary>
+	SyntheticMount = 64,
 }
 
 internal sealed record CaseResult(

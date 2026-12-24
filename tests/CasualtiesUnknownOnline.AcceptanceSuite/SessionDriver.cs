@@ -282,7 +282,7 @@ internal sealed class SessionDriver(Options options)
 		}
 
 		var hosting = await EnsureHostSessionAsync(cancellationToken).ConfigureAwait(false);
-		var paired = await JoinMemberSessionAsync(cancellationToken).ConfigureAwait(false);
+		var paired = await JoinMemberSessionAsync(_options.MemberUrl, cancellationToken).ConfigureAwait(false);
 		var started = await StartHostRunAsync(cancellationToken, preset, enableSetting, guaranteeTrader).ConfigureAwait(false);
 		var joined = await WaitMemberWorldAsync(paired, cancellationToken).ConfigureAwait(false);
 		await WaitUntilAsync(_options.HostUrl, state => IsTrue(state, "inWorld") && !IsTrue(state, "gateWaiting"),
@@ -350,7 +350,7 @@ internal sealed class SessionDriver(Options options)
 	{
 		var url = _options.AltUrl;
 		var state = await ActionAsync(url, "state", cancellationToken).ConfigureAwait(false);
-		if (IsTrue(state, "inWorld") && await IsInHostRunAsync(url, cancellationToken).ConfigureAwait(false))
+		if (IsTrue(state, "inWorld") && await IsInHostRunAsync(state, cancellationToken).ConfigureAwait(false))
 		{
 			return "the second member was already in the host's run";
 		}
@@ -361,56 +361,25 @@ internal sealed class SessionDriver(Options options)
 			await WaitWorldExitAsync(url, cancellationToken).ConfigureAwait(false);
 		}
 
-		await ActionAsync(url, "open-window", cancellationToken).ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(200), cancellationToken).ConfigureAwait(false);
-		await TryActionAsync(url, "click", cancellationToken, ("-Control", "tab.home")).ConfigureAwait(false);
-
 		var deadline = Stopwatch.StartNew();
-		var lastJoinClick = DateTimeOffset.MinValue;
-		while (deadline.Elapsed < TimeSpan.FromSeconds(50))
+		await JoinMemberSessionAsync(url, cancellationToken).ConfigureAwait(false);
+		using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(200));
+		do
 		{
-			state = await ActionAsync(url, "state", cancellationToken).ConfigureAwait(false);
-			if (IsTrue(state, "inWorld") && await IsInHostRunAsync(url, cancellationToken).ConfigureAwait(false))
+			state = await ReadJoiningMemberAsync(url, cancellationToken).ConfigureAwait(false);
+			if (IsTrue(state, "inWorld") && await IsInHostRunAsync(state, cancellationToken).ConfigureAwait(false))
 			{
 				return $"the second member joined the host's run after {deadline.Elapsed.TotalSeconds:F1}s";
 			}
-
-			var controls = Controls(state);
-			if (controls.Contains("home.leave") && !string.Equals(StringValue(state, "role"), "Guest", StringComparison.Ordinal))
-			{
-				await TryActionAsync(url, "click", cancellationToken, ("-Control", "home.leave")).ConfigureAwait(false);
-				await Task.Delay(TimeSpan.FromMilliseconds(300), cancellationToken).ConfigureAwait(false);
-			}
-			else if (controls.Contains("ip.notice_confirm"))
-			{
-				await TryActionAsync(url, "click", cancellationToken, ("-Control", "ip.notice_confirm")).ConfigureAwait(false);
-			}
-			else if (controls.Contains("ip.join"))
-			{
-				if (lastJoinClick == DateTimeOffset.MinValue || (DateTimeOffset.UtcNow - lastJoinClick).TotalSeconds >= 2)
-				{
-					await SetIpDisplayNameAsync(url, AcceptanceMemberDisplayName, cancellationToken).ConfigureAwait(false);
-					await TryActionAsync(url, "set-text", cancellationToken, ("-Control", "ip.address"), ("-Text", "127.0.0.1")).ConfigureAwait(false);
-					await TryActionAsync(url, "set-text", cancellationToken, ("-Control", "ip.port"), ("-Text", _options.IpPort)).ConfigureAwait(false);
-					await TryActionAsync(url, "click", cancellationToken, ("-Control", "ip.join")).ConfigureAwait(false);
-					lastJoinClick = DateTimeOffset.UtcNow;
-				}
-			}
-			else if (controls.Contains("home.transport.ip"))
-			{
-				await TryActionAsync(url, "click", cancellationToken, ("-Control", "home.transport.ip")).ConfigureAwait(false);
-			}
-
-			await Task.Delay(TimeSpan.FromMilliseconds(200), cancellationToken).ConfigureAwait(false);
 		}
+		while (deadline.Elapsed < TimeSpan.FromSeconds(50) && await tick.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
 
 		throw new InvalidOperationException("the second member did not join the host's run; last state: " + state.GetRawText());
 	}
 
 	/// <summary>Both sides name the same kernel run, and the host's roster names this client.</summary>
-	private async Task<bool> IsInHostRunAsync(string url, CancellationToken cancellationToken)
+	private async Task<bool> IsInHostRunAsync(JsonElement state, CancellationToken cancellationToken)
 	{
-		var state = await ActionAsync(url, "state", cancellationToken).ConfigureAwait(false);
 		var localId = StringValue(state, "steamId");
 		if (localId.Length == 0 || !IsTrue(state, "inWorld"))
 		{
@@ -430,7 +399,7 @@ internal sealed class SessionDriver(Options options)
 
 	/// <summary>Join the host's IP session while both clients are still at the menu.</summary>
 	public Task<string> EnsureMemberSessionAsync(CancellationToken cancellationToken) =>
-		JoinMemberSessionAsync(cancellationToken);
+		JoinMemberSessionAsync(_options.MemberUrl, cancellationToken);
 
 	/// <summary>
 	/// A host that starts a fresh run while the member is already in the IP session: the member's
@@ -445,7 +414,7 @@ internal sealed class SessionDriver(Options options)
 		while (deadline.Elapsed < TimeSpan.FromSeconds(30))
 		{
 			lastHost = await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
-			lastMember = await ReadJoiningMemberAsync(cancellationToken).ConfigureAwait(false);
+			lastMember = await ReadJoiningMemberAsync(_options.MemberUrl, cancellationToken).ConfigureAwait(false);
 			if (lastHost is { ValueKind: JsonValueKind.Object } host
 				&& lastMember is { ValueKind: JsonValueKind.Object } member
 				&& string.Equals(StringValue(member, "role"), "Guest", StringComparison.Ordinal)
@@ -591,74 +560,74 @@ internal sealed class SessionDriver(Options options)
 	/// member", member "waiting for the host to start", both already loaded). Handshaking the
 	/// session first removes that wait; the world generation still overlaps the host's start.
 	/// </summary>
-	private async Task<string> JoinMemberSessionAsync(CancellationToken cancellationToken)
+	private async Task<string> JoinMemberSessionAsync(string url, CancellationToken cancellationToken)
 	{
-		var state = await ActionAsync(_options.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
+		var state = await ActionAsync(url, "state", cancellationToken).ConfigureAwait(false);
 		if (IsTrue(state, "active") && string.Equals(StringValue(state, "role"), "Guest", StringComparison.Ordinal))
 		{
-			return "the member's session was already connected before the host started";
+			return "the member's session was already connected";
 		}
 
-		await ActionAsync(_options.MemberUrl, "open-window", cancellationToken).ConfigureAwait(false);
+		await ActionAsync(url, "open-window", cancellationToken).ConfigureAwait(false);
 		// The tab exists once the window is laid out; a fixed sleep paid for the slowest window on every join.
 		await WaitUntilAsync(
-			_options.MemberUrl,
+			url,
 			probe => Controls(probe).Contains("tab.home"),
 			TimeSpan.FromSeconds(3),
 			cancellationToken).ConfigureAwait(false);
-		await TryActionAsync(_options.MemberUrl, "click", cancellationToken, ("-Control", "tab.home")).ConfigureAwait(false);
+		await TryActionAsync(url, "click", cancellationToken, ("-Control", "tab.home")).ConfigureAwait(false);
 		var deadline = Stopwatch.StartNew();
 		var lastJoinClick = DateTimeOffset.MinValue;
 		while (deadline.Elapsed < TimeSpan.FromSeconds(20))
 		{
-			state = await ActionAsync(_options.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
+			state = await ActionAsync(url, "state", cancellationToken).ConfigureAwait(false);
 			if (IsTrue(state, "active") && string.Equals(StringValue(state, "role"), "Guest", StringComparison.Ordinal))
 			{
-				return $"the member's session connected before the host started ({deadline.Elapsed.TotalSeconds:F1}s)";
+				return $"the member's session connected ({deadline.Elapsed.TotalSeconds:F1}s)";
 			}
 
 			var controls = Controls(state);
 			if (controls.Contains("home.leave") && !string.Equals(StringValue(state, "role"), "Guest", StringComparison.Ordinal))
 			{
-				await TryActionAsync(_options.MemberUrl, "click", cancellationToken, ("-Control", "home.leave")).ConfigureAwait(false);
+				await TryActionAsync(url, "click", cancellationToken, ("-Control", "home.leave")).ConfigureAwait(false);
 				await Task.Delay(TimeSpan.FromMilliseconds(300), cancellationToken).ConfigureAwait(false);
 			}
 			else if (controls.Contains("ip.notice_confirm"))
 			{
-				await TryActionAsync(_options.MemberUrl, "click", cancellationToken, ("-Control", "ip.notice_confirm")).ConfigureAwait(false);
+				await TryActionAsync(url, "click", cancellationToken, ("-Control", "ip.notice_confirm")).ConfigureAwait(false);
 			}
 			else if (controls.Contains("ip.join"))
 			{
 				if (lastJoinClick == DateTimeOffset.MinValue || (DateTimeOffset.UtcNow - lastJoinClick).TotalSeconds >= 2)
 				{
-					await SetIpDisplayNameAsync(_options.MemberUrl, AcceptanceMemberDisplayName, cancellationToken).ConfigureAwait(false);
-					await TryActionAsync(_options.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.address"), ("-Text", "127.0.0.1")).ConfigureAwait(false);
-					await TryActionAsync(_options.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.port"), ("-Text", _options.IpPort)).ConfigureAwait(false);
-					await TryActionAsync(_options.MemberUrl, "click", cancellationToken, ("-Control", "ip.join")).ConfigureAwait(false);
+					await SetIpDisplayNameAsync(url, AcceptanceMemberDisplayName, cancellationToken).ConfigureAwait(false);
+					await TryActionAsync(url, "set-text", cancellationToken, ("-Control", "ip.address"), ("-Text", "127.0.0.1")).ConfigureAwait(false);
+					await TryActionAsync(url, "set-text", cancellationToken, ("-Control", "ip.port"), ("-Text", _options.IpPort)).ConfigureAwait(false);
+					await TryActionAsync(url, "click", cancellationToken, ("-Control", "ip.join")).ConfigureAwait(false);
 					lastJoinClick = DateTimeOffset.UtcNow;
 				}
 			}
 			else if (controls.Contains("home.transport.ip"))
 			{
-				await TryActionAsync(_options.MemberUrl, "click", cancellationToken, ("-Control", "home.transport.ip")).ConfigureAwait(false);
+				await TryActionAsync(url, "click", cancellationToken, ("-Control", "home.transport.ip")).ConfigureAwait(false);
 			}
 
 			await Task.Delay(TimeSpan.FromMilliseconds(200), cancellationToken).ConfigureAwait(false);
 		}
 
-		throw new InvalidOperationException("the member's session did not connect before the host's run start");
+		throw new InvalidOperationException("the member's session did not connect");
 	}
 
 	public Task<string> WaitForMemberToFollowContinueAsync(string memberId, CancellationToken cancellationToken) =>
 		WaitMemberWorldAsync("the member kept its session through Continue", cancellationToken, memberId);
 
-	private async Task<JsonElement> ReadJoiningMemberAsync(CancellationToken cancellationToken)
+	private async Task<JsonElement> ReadJoiningMemberAsync(string url, CancellationToken cancellationToken)
 	{
-		var state = await ActionAsync(_options.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
+		var state = await ActionAsync(url, "state", cancellationToken).ConfigureAwait(false);
 		if (IsTrue(state, "guestEntryPending"))
 		{
-			await DismissContentWarningAsync(_options.MemberUrl, cancellationToken).ConfigureAwait(false);
-			await RecipeAtAsync(_options.MemberUrl, "character-confirm", new Dictionary<string, string> { ["choice"] = "-1" }, cancellationToken).ConfigureAwait(false);
+			await DismissContentWarningAsync(url, cancellationToken).ConfigureAwait(false);
+			await RecipeAtAsync(url, "character-confirm", new Dictionary<string, string> { ["choice"] = "-1" }, cancellationToken).ConfigureAwait(false);
 		}
 
 		return state;
@@ -724,7 +693,7 @@ internal sealed class SessionDriver(Options options)
 		{
 			// The member's own state and the host's roster are independent round trips; asking them one after another
 			// made every wait round cost their sum (measured 2026-11-29: 2.3 s a round while the member rejoined).
-			var stateTask = ReadJoiningMemberAsync(cancellationToken);
+			var stateTask = ReadJoiningMemberAsync(_options.MemberUrl, cancellationToken);
 			var hostTask = ActionAsync(_options.HostUrl, "state", cancellationToken);
 			await Task.WhenAll(stateTask, hostTask).ConfigureAwait(false);
 			var state = await stateTask.ConfigureAwait(false);
@@ -811,7 +780,7 @@ internal sealed class SessionDriver(Options options)
 		var joinBudget = budget ?? JoinBudget;
 		while (deadline.Elapsed < joinBudget)
 		{
-			var roundState = ReadJoiningMemberAsync(cancellationToken);
+			var roundState = ReadJoiningMemberAsync(_options.MemberUrl, cancellationToken);
 			var roundHostState = ActionAsync(_options.HostUrl, "state", cancellationToken);
 			await Task.WhenAll(roundState, roundHostState).ConfigureAwait(false);
 			state = await roundState.ConfigureAwait(false);
@@ -1015,12 +984,24 @@ internal sealed class SessionDriver(Options options)
 		return "the host opened its IP session over the restored world";
 	}
 
-	/// <summary>
-	/// Starts the host after a case has confirmed its process is down (the host-crash row). The
-	/// existing refusal for an answering client still applies: a crash case kills the host first,
-	/// and only a down client is started.
-	/// </summary>
-	public Task RestartHostAsync(CancellationToken cancellationToken) => RelaunchAsync(_options.HostUrl, "host", cancellationToken);
+	public ManagedHostCrash? HostCrashChannel() => _options.NoRelaunch ? new ManagedHostCrash() : null;
+
+	public async Task RestartHostAsync(ManagedHostCrash? supervisor, CancellationToken cancellationToken)
+	{
+		if (supervisor is null)
+		{
+			await RelaunchHostAsync(cancellationToken).ConfigureAwait(false);
+			return;
+		}
+
+		await supervisor.RestartAsync(cancellationToken).ConfigureAwait(false);
+		if (_drivers.TryRemove(_options.HostUrl, out var stale))
+		{
+			await stale.DisposeAsync().ConfigureAwait(false);
+		}
+		ClientExits?.Refresh();
+		await ActionAsync(_options.HostUrl, "state", cancellationToken).ConfigureAwait(false);
+	}
 
 	private async Task RelaunchAsync(string url, string only, CancellationToken cancellationToken)
 	{
@@ -1308,7 +1289,7 @@ internal sealed class SessionDriver(Options options)
 		{
 			sessionNote = reuseSession
 				? "the host still names the same handshaken member at the menu"
-				: await JoinMemberSessionAsync(cancellationToken).ConfigureAwait(false);
+				: await JoinMemberSessionAsync(_options.MemberUrl, cancellationToken).ConfigureAwait(false);
 			Timeline?.Invoke(sessionNote);
 		}
 		catch (Exception exception) when (exception is DriverException or InvalidOperationException)
@@ -1435,6 +1416,21 @@ internal sealed class SessionDriver(Options options)
 		bool needsDiggableGround)
 	{
 		var closed = await CloseOurPanelAsync(cancellationToken).ConfigureAwait(false);
+		if ((leftovers & CaseLeftovers.SyntheticMount) != 0)
+		{
+			// The exact spent mount is a durable fact. A synthetic station is absent from the seed,
+			// so a later save cannot restore it. Keep real missing-mount errors visible.
+			var process = leftovers & (CaseLeftovers.Rules | CaseLeftovers.Clock);
+			if (process != CaseLeftovers.None)
+			{
+				await RollBackAsync(previousCase, process, rulesBaseline, cancellationToken).ConfigureAwait(false);
+			}
+
+			Timeline?.Invoke($"discarding the synthetic mount from {previousCase} before reusing the pair");
+			await StartFreshRunAsync(cancellationToken).ConfigureAwait(false);
+			leftovers = CaseLeftovers.None;
+		}
+
 		var note = await EnsureLiveWorldCoreAsync(cancellationToken, leftovers, previousCase, rulesBaseline, needsDiggableGround).ConfigureAwait(false);
 		return closed + "; " + note;
 	}

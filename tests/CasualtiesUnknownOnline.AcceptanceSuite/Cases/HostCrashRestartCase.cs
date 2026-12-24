@@ -59,7 +59,17 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 		context.Read("object census before the crash", censusBefore);
 
 		var baselinesBefore = await ReadMemberBaselineCountAsync(context, cancellationToken).ConfigureAwait(false);
-		await KillHostAsync(pid, context, cancellationToken).ConfigureAwait(false);
+		using var supervisor = context.Session.HostCrashChannel();
+		context.Session.ClientExits?.Expect(pid);
+		if (supervisor is null)
+		{
+			await KillHostAsync(pid, context, cancellationToken).ConfigureAwait(false);
+		}
+		else
+		{
+			await supervisor.StopAsync(pid, cancellationToken).ConfigureAwait(false);
+			context.Note("the launcher confirmed the intentional loss of its host " + pid);
+		}
 
 		// The guest leaves when TCP closes. Wait for its world to go away as well as
 		// the transport role: a role-less guest scene must not be adopted as solo.
@@ -73,7 +83,9 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 		var red = string.Equals(Environment.GetEnvironmentVariable("CUO_ACCEPTANCE_RED"), Name, StringComparison.Ordinal);
 		if (!red)
 		{
-			await context.Session.RestartHostAsync(cancellationToken).ConfigureAwait(false);
+			await context.Session.RestartHostAsync(supervisor, cancellationToken).ConfigureAwait(false);
+			var newHost = HostPid(pidsPath!);
+			Require(newHost > 0 && newHost != pid, "the launcher did not name a replacement host");
 			context.Note("host restarted");
 			var menu = await WaitForStateAsync(context, context.Session.HostUrl, state => !IsTrue(state, "inWorld"), TimeSpan.FromSeconds(30), cancellationToken).ConfigureAwait(false);
 			Require(!IsTrue(menu, "inWorld"), "the restarted host did not settle outside a world: " + Raw(menu));
@@ -165,10 +177,7 @@ internal sealed class HostCrashRestartCase : AcceptanceCase
 			throw new InvalidOperationException("the pid file names " + name + " (pid " + pid + "), not the game's host process");
 		}
 
-		// The stop is the case's own action: the ledger records it as expected, so a later read of this
-		// client names the kill as the case's step instead of blaming it for the row's outcome.
-		context.Session.ClientExits?.Expect(pid);
-		process.Kill(entireProcessTree: true);
+		process.Kill();
 		context.Note("killed the host process " + pid);
 		if (!process.WaitForExit(10_000))
 		{

@@ -1,6 +1,6 @@
 // recipe: native-heal
 // args: none
-// returns: ok, error
+// returns: ok, healed, consoleRestored, error
 // serves: native-heal-fixture
 //
 // Arrange a healthy body through the native delegate. This does not exercise console input or permissions.
@@ -17,7 +17,26 @@
         foreach (var f in c.GetType().GetFields(flags))
         {
             var action = f.GetValue(c) as System.Delegate;
-            if (action != null) { action.DynamicInvoke(new object[] { new string[0] }); return "{\"ok\":true,\"healed\":true}"; }
+            if (action == null)
+            {
+                continue;
+            }
+            // The first cheat invokes ConsoleScript.Alert. Restore only the console opened by this fixture.
+            var console = ConsoleScript.instance;
+            var wasOpen = console != null && console.active;
+            try
+            {
+                action.DynamicInvoke(new object[] { new string[0] });
+            }
+            finally
+            {
+                if (!wasOpen && console != null && console.active)
+                {
+                    console.ToggleActiveState();
+                }
+            }
+            var restored = console != null && console.active == wasOpen;
+            return System.Text.Json.JsonSerializer.Serialize(new { ok = restored, healed = true, consoleRestored = restored });
         }
         return "{\"ok\":false,\"error\":\"the heal command carries no delegate\"}";
     }

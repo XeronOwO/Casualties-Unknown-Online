@@ -4,11 +4,11 @@ using System.Text.Json;
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
 /// <summary>Two guests exchange addressed lines. A subsequent public line must reach all three clients.</summary>
-internal sealed class TwoMemberPrivateChatCase : AcceptanceCase
+internal sealed class TwoMemberPrivateChatCase : TwoMemberCase
 {
 	public override string Name => "two-member-private-chat";
 
-	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
+	protected override async Task RunWithSecondMemberAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		var session = context.Session;
 		await session.EnsureMemberAsync(cancellationToken);

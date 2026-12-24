@@ -23,6 +23,7 @@ internal sealed class RoleClearingCase : AcceptanceCase
 		await context.WaitForHostBodyAsync(cancellationToken).ConfigureAwait(false);
 		await context.WaitForCustodyAsync(cancellationToken).ConfigureAwait(false);
 
+		var relaunches = context.Session.MemberRelaunches;
 		var hostBefore = await context.Session.ActionAsync(context.Session.HostUrl, "state", cancellationToken).ConfigureAwait(false);
 		var memberBefore = await context.Session.ActionAsync(context.Session.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
 		context.Read("host before", hostBefore);
@@ -41,72 +42,28 @@ internal sealed class RoleClearingCase : AcceptanceCase
 
 		// The member's session ends with the host's world; the role must go with it. The client's own
 		// watchdog allows 15 s of host silence, so the budget is a little above that.
-		JsonElement? memberAfter = null;
-		for (var attempt = 0; attempt < 40; attempt++)
-		{
-			memberAfter = await context.Session.ActionAsync(context.Session.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
-			if (Text(memberAfter, "role") == "None")
-			{
-				break;
-			}
-
-			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-		}
-
+		var memberAfter = await context.Session.WaitUntilAsync(context.Session.MemberUrl,
+			state => Text(state, "role") == "None" && !IsTrue(state, "active"),
+			TimeSpan.FromSeconds(20), cancellationToken).ConfigureAwait(false);
 		context.Read("member after the host left", memberAfter);
-		Require(Text(memberAfter, "role") == "None",
-			"the member kept its role after its session ended, so it is a ghost: " + Raw(memberAfter));
+		Require(Text(memberAfter, "role") == "None" && !IsTrue(memberAfter, "active"),
+			"the member kept its role after the host left: " + Raw(memberAfter));
 
-		// Session two, on the same processes: the host opens it, the member joins it.
-		await context.Session.ActionAsync(context.Session.HostUrl, "open-window", cancellationToken).ConfigureAwait(false);
-		await context.Session.ActionAsync(context.Session.HostUrl, "click", cancellationToken, ("-Control", "tab.home")).ConfigureAwait(false);
-		await context.Session.ActionAsync(context.Session.HostUrl, "click", cancellationToken, ("-Control", "ip.create_host")).ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(400), cancellationToken).ConfigureAwait(false);
-		await context.Session.ActionAsync(context.Session.HostUrl, "start-run", cancellationToken).ConfigureAwait(false);
+		// Neither client is restarted. A new world has no saved character for this guest.
+		// Use the normal join path so a pending choice is confirmed on the visible picker.
+		context.Note(await context.Session.EnsureHostSessionAsync(cancellationToken).ConfigureAwait(false));
+		context.Note(await context.Session.StartHostRunAsync(cancellationToken).ConfigureAwait(false));
+		context.Note(await context.Session.EnsureMemberSessionAsync(cancellationToken).ConfigureAwait(false));
+		await context.Session.WaitForMemberInCurrentRunAsync(cancellationToken).ConfigureAwait(false);
 
-		JsonElement? hostSecond = null;
-		for (var attempt = 0; attempt < 40; attempt++)
-		{
-			hostSecond = await context.Session.ActionAsync(context.Session.HostUrl, "state", cancellationToken).ConfigureAwait(false);
-			if (Text(hostSecond, "role") == "Host" && IsTrue(hostSecond, "inWorld"))
-			{
-				break;
-			}
-
-			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-		}
-
+		var hostSecond = await context.Session.ActionAsync(context.Session.HostUrl, "state", cancellationToken).ConfigureAwait(false);
+		var memberSecond = await context.Session.ActionAsync(context.Session.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
 		context.Read("host second session", hostSecond);
-		Require(Text(hostSecond, "role") == "Host", "the host did not open a second session: " + Raw(hostSecond));
-		Require(IsTrue(hostSecond, "inWorld"), "the host's second run did not enter the world: " + Raw(hostSecond));
-
-		await context.Session.ActionAsync(context.Session.MemberUrl, "open-window", cancellationToken).ConfigureAwait(false);
-		await context.Session.ActionAsync(context.Session.MemberUrl, "click", cancellationToken, ("-Control", "tab.home")).ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(400), cancellationToken).ConfigureAwait(false);
-		await context.Session.ActionAsync(context.Session.MemberUrl, "click", cancellationToken, ("-Control", "ip.notice_confirm")).ConfigureAwait(false);
-		await context.Session.ActionAsync(context.Session.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.address"), ("-Text", "127.0.0.1")).ConfigureAwait(false);
-		await context.Session.ActionAsync(context.Session.MemberUrl, "set-text", cancellationToken, ("-Control", "ip.port"), ("-Text", context.Session.IpPort)).ConfigureAwait(false);
-		await context.Session.ActionAsync(context.Session.MemberUrl, "click", cancellationToken, ("-Control", "ip.join")).ConfigureAwait(false);
-
-		JsonElement? memberSecond = null;
-		for (var attempt = 0; attempt < 40; attempt++)
-		{
-			memberSecond = await context.Session.ActionAsync(context.Session.MemberUrl, "state", cancellationToken).ConfigureAwait(false);
-			if (Text(memberSecond, "role") == "Guest" && IsTrue(memberSecond, "inWorld"))
-			{
-				break;
-			}
-
-			if (attempt % 6 == 5)
-			{
-				// The member's window may still be building the IP section when the first click lands (measured
-				// 2026-11-14: the state offered no ip control yet); ask again before giving up.
-				await context.Session.ActionAsync(context.Session.MemberUrl, "click", cancellationToken, ("-Control", "ip.join")).ConfigureAwait(false);
-			}
-
-			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-		}
-
+		Require(Text(hostSecond, "role") == "Host" && IsTrue(hostSecond, "inWorld"), "the second host did not enter its world: " + Raw(hostSecond));
+		Require(context.Session.MemberRelaunches == relaunches, "the guest was relaunched between sessions");
+		var guestId = Text(memberBefore, "steamId");
+		Require(guestId.Length > 0 && guestId != "0" && guestId == Text(memberSecond, "steamId"),
+			"the guest identity was missing or changed between sessions");
 		context.Read("member second session", memberSecond);
 		Require(Text(memberSecond, "role") == "Guest",
 			"the member did not rejoin the host's second session without a restart: " + Raw(memberSecond));

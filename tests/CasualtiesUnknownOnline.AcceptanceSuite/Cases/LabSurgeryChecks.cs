@@ -169,35 +169,34 @@ internal sealed class LabSurgeryChecks(CaseContext context, CancellationToken ca
 	private async Task<JsonElement?> GrabAsync(JsonElement? view, int index, double x, double y)
 	{
 		await AimAsync(view, x, y).ConfigureAwait(false);
-		// Pain perturbs the game's virtual hand position. Steer from the live hand
-		// error until the native raycast reports the intended control under the hand.
-		var aimWatch = Stopwatch.StartNew();
+		// The native hand has momentum. Correcting the full error on every sample
+		// can drive it past the control in alternating directions on slow frames.
+		// Let it settle in game time and compensate only for residual drift.
+		var lastAim = Number(view, "unityTime");
 		JsonElement? reading = null;
 		for (var attempt = 0; attempt < 4; attempt++)
 		{
-			// Cargo starts at x = 0 and must cross x = 980. A 500-unit grip
-			// offset leaves room for the native hand to accelerate across the panel.
-			reading = await SampleAsync(state => Number(state, "hoveredIndex") == index,
-				10, async state =>
-				{
-					if (aimWatch.Elapsed < TimeSpan.FromMilliseconds(350))
-					{
-						return;
-					}
+			// Retain the requested grip, especially the left edge of the cargo.
+			// Pulling towards its centre would leave too little extraction travel.
+			bool Ready(JsonElement? state) => Number(state, "hoveredIndex") == index
+				&& (index != 0 || Number(state, "handX") <= -470);
 
-					aimWatch.Restart();
-					var target = Target(state, index);
-					var errorX = Number(target, "x") - Number(state, "handX");
-					var errorY = Number(target, "y") - Number(state, "handY");
-					if (Math.Abs(errorX) > 8 || Math.Abs(errorY) > 8)
-					{
-						await AimAsync(state,
-							Number(target, "x") + Math.Clamp(errorX * 0.8, -120, 120),
-							Number(target, "y") + Math.Clamp(errorY * 0.8, -120, 120)).ConfigureAwait(false);
-					}
-				}).ConfigureAwait(false);
-			Require(Number(reading, "hoveredIndex") == index,
-				$"the pointer missed surgery target {index}", reading);
+			reading = await SampleAsync(Ready, 10, async state =>
+			{
+				var clock = Number(state, "unityTime");
+				if (clock - lastAim < 1.25)
+				{
+					return;
+				}
+
+				var aimY = index >= 6 ? Number(Target(state, index), "y") : y;
+				var errorX = x - Number(state, "handX");
+				var errorY = aimY - Number(state, "handY");
+				await AimAsync(state, x + Math.Clamp(errorX * 0.25, -24, 24),
+					aimY + Math.Clamp(errorY * 0.25, -24, 24)).ConfigureAwait(false);
+				lastAim = clock;
+			}).ConfigureAwait(false);
+			Require(Ready(reading), $"the pointer missed surgery target {index}", reading);
 			await KeyAsync("attack", "down").ConfigureAwait(false);
 			reading = await SampleAsync(state => Number(state, "heldIndex") == index, 1).ConfigureAwait(false);
 			if (Number(reading, "heldIndex") == index)

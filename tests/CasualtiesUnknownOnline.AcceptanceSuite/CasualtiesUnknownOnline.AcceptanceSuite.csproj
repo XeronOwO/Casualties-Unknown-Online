@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="CasualtiesUnknownOnline.NormativeGates.Tests" />
+    <InternalsVisibleTo Include="CasualtiesUnknownOnline.AcceptanceHost" />
   </ItemGroup>
 
 </Project>

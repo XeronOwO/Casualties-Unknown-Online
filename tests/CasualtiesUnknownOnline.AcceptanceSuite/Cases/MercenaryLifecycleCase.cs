@@ -10,6 +10,9 @@ internal sealed class MercenaryLifecycleCase : AcceptanceCase
 	public override CaseCost Cost => CaseCost.NewWorld;
 	public override bool LeavesTheRunChanged => true;
 
+	public override Task PrepareWorldAsync(CaseContext context, CancellationToken cancellationToken) =>
+		LayerStaging.LeaveEndingLabAsync(context, cancellationToken);
+
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		await CheckBranchAsync(context, hostScarf: false, guestScarf: true, guestFirst: false, cancellationToken,

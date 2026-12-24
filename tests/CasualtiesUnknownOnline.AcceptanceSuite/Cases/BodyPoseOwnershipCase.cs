@@ -56,34 +56,40 @@ internal sealed class BodyPoseOwnershipCase : AcceptanceCase
 		var walkOrigin = Position(ownerStart);
 		var preferredDirection = walkOrigin.X < 4 ? "right" : "left";
 		var directions = new[] { preferredDirection, preferredDirection == "right" ? "left" : "right" };
+		// Release at the observed displacement. Holding until the interpolated remote
+		// catches a moving owner can carry the body over the edge of the platform.
 		(JsonElement? Owner, JsonElement? Viewer) walk = (null, null);
 		foreach (var direction in directions)
 		{
 			var directionSign = direction == "right" ? 1 : -1;
+			if (direction != preferredDirection)
+			{
+				await BodyMovement.PlaceAsync(context, ownerIsMember, cancellationToken).ConfigureAwait(false);
+			}
 			try
 			{
-				walk = await HoldAndObserveAsync(context, ownerIsMember, direction, cancellationToken,
+				var input = await HoldAndObserveAsync(context, ownerIsMember, direction, cancellationToken,
 					"body-motion",
 					pair => Number(pair.Owner, "moveX") is { } move && Math.Abs(move - directionSign) < 0.5
 						&& Number(pair.Owner, "posX") is { } x && (x - walkOrigin.X) * directionSign > 3.0
-						&& Body(pair.Viewer, local: false) is { } clone
-						&& Near(Position(clone), Position(pair.Owner), 1.5),
+						&& Body(pair.Viewer, local: true) is { } viewer
+						&& Near(Position(viewer), Position(viewerLocalStart), 0.5),
 					$"walk {direction} clear of the starting pod", TimeSpan.FromSeconds(1.5)).ConfigureAwait(false);
+				context.Read($"{ownerLabel} walk input", input.Owner);
+				walk = await WaitForPairAsync(context, ownerIsMember, "body-motion", cancellationToken,
+					pair => (Position(pair.Owner).X - walkOrigin.X) * directionSign > 3.0
+						&& Body(pair.Viewer, local: false) is { } clone
+						&& Near(Position(clone), Position(pair.Owner), 1.5)
+						&& Body(pair.Viewer, local: true) is { } viewer
+						&& Near(Position(viewer), Position(viewerLocalStart), 0.5),
+					$"clone after walking {direction} with receiver panel open").ConfigureAwait(false);
 				break;
 			}
-			catch (AssertionException exception)
+			catch (AssertionException exception) when (direction == preferredDirection)
 			{
-				context.Note($"{ownerLabel} walk {direction} did not clear the pod; trying the opposite direction: {exception.Message}");
+				context.Note($"{ownerLabel} walk {direction} did not clear the pod, returning to the start: {exception.Message}");
 			}
 		}
-		Require(walk.Owner is not null, $"the {ownerLabel} could not walk clear of the starting pod in either direction");
-		var walkOwnerPosition = Position(walk.Owner);
-		var walkClone = Body(walk.Viewer, local: false);
-		var walkViewerLocal = Body(walk.Viewer, local: true);
-		Require(walkClone is not null && walkViewerLocal is not null
-			&& Near(Position(walkClone), walkOwnerPosition, 1.5)
-			&& Near(Position(walkViewerLocal), Position(viewerLocalStart), 0.5),
-			$"the {ownerLabel}'s walk did not remain on its owner and remote clone while the receiver panel was open: owner={Raw(walk.Owner)}; viewer={Raw(walk.Viewer)}");
 		context.Read($"{ownerLabel} walk owner, receiver panel open", walk.Owner);
 		context.Read($"{ownerLabel} walk viewer, receiver panel open", walk.Viewer);
 

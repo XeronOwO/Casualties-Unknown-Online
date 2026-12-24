@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
+using static CasualtiesUnknownOnline.AcceptanceSuite.Cases.StagedKey;
+using static CasualtiesUnknownOnline.AcceptanceSuite.Cases.WorldSpeedControls;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
@@ -21,16 +23,15 @@ internal sealed class WorldSpeedPermissionCase : AcceptanceCase
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
+		var original = await CurrentPermissionAsync(context, cancellationToken).ConfigureAwait(false);
 		try
 		{
 			await RestoreHealthyBodiesAsync(context, cancellationToken).ConfigureAwait(false);
 			// Establish the baseline while the host can still change the clock. A
 			// previously accelerated world cannot be reset after permission is disabled.
-			await SetHostRuleAsync(context, "manual_world_speed_permission", "anyone", cancellationToken).ConfigureAwait(false);
-			await WaitForPermissionAsync(context, "anyone", cancellationToken).ConfigureAwait(false);
+			await SetPermissionAsync(context, "anyone", cancellationToken).ConfigureAwait(false);
 			await SetNormalAsync(context, cancellationToken).ConfigureAwait(false);
-			await SetHostRuleAsync(context, "manual_world_speed_permission", "disabled", cancellationToken).ConfigureAwait(false);
-			await WaitForPermissionAsync(context, "disabled", cancellationToken).ConfigureAwait(false);
+			await SetPermissionAsync(context, "disabled", cancellationToken).ConfigureAwait(false);
 
 			// Disabled rejects manual input at either origin, before the local clock changes.
 			await PressBindAsync(context, hostSide: true, "speed3", cancellationToken).ConfigureAwait(false);
@@ -49,8 +50,7 @@ internal sealed class WorldSpeedPermissionCase : AcceptanceCase
 			await WaitForBothScalesAsync(context, "1", "disabled allowed the member's native lower-right speed control", cancellationToken).ConfigureAwait(false);
 
 			// HostOnly: the host's native key remains authoritative and reaches both clients.
-			await SetHostRuleAsync(context, "manual_world_speed_permission", "host_only", cancellationToken).ConfigureAwait(false);
-			await WaitForPermissionAsync(context, "host_only", cancellationToken).ConfigureAwait(false);
+			await SetPermissionAsync(context, "host_only", cancellationToken).ConfigureAwait(false);
 			await ClickSpeedControlAsync(context, hostSide: false, index: 2, cancellationToken).ConfigureAwait(false);
 			await WaitForBothScalesAsync(context, "1", "host_only allowed the member's native lower-right speed control", cancellationToken).ConfigureAwait(false);
 			await ClickSpeedControlAsync(context, hostSide: true, index: 2, cancellationToken).ConfigureAwait(false);
@@ -67,13 +67,11 @@ internal sealed class WorldSpeedPermissionCase : AcceptanceCase
 				"host_only did not allow the host's Ultra speed");
 			Require(await WaitForUnityScaleAsync(context, "20", hostSide: false, cancellationToken).ConfigureAwait(false),
 				"host_only did not broadcast the host's Ultra speed to the member");
-			await SetHostRuleAsync(context, "manual_world_speed_permission", "disabled", cancellationToken).ConfigureAwait(false);
-			await WaitForPermissionAsync(context, "disabled", cancellationToken).ConfigureAwait(false);
+			await SetPermissionAsync(context, "disabled", cancellationToken).ConfigureAwait(false);
 			await WaitForBothNormalAsync(context, cancellationToken).ConfigureAwait(false);
 
 			// Anyone: a member's native key is local-first, then reported and accepted by the host.
-			await SetHostRuleAsync(context, "manual_world_speed_permission", "anyone", cancellationToken).ConfigureAwait(false);
-			await WaitForPermissionAsync(context, "anyone", cancellationToken).ConfigureAwait(false);
+			await SetPermissionAsync(context, "anyone", cancellationToken).ConfigureAwait(false);
 			await ClickSpeedControlAsync(context, hostSide: false, index: 1, cancellationToken).ConfigureAwait(false);
 			await WaitForBothScalesAsync(context, "5", "anyone did not allow the member's native lower-right speed control", cancellationToken).ConfigureAwait(false);
 			await ClickSpeedControlAsync(context, hostSide: true, index: 0, cancellationToken).ConfigureAwait(false);
@@ -83,8 +81,7 @@ internal sealed class WorldSpeedPermissionCase : AcceptanceCase
 				"anyone did not allow the member's local-first Ultra speed");
 			Require(await WaitForUnityScaleAsync(context, "20", hostSide: true, cancellationToken).ConfigureAwait(false),
 				"anyone did not propagate the member's Ultra speed to the host");
-			await SetHostRuleAsync(context, "manual_world_speed_permission", "disabled", cancellationToken).ConfigureAwait(false);
-			await WaitForPermissionAsync(context, "disabled", cancellationToken).ConfigureAwait(false);
+			await SetPermissionAsync(context, "disabled", cancellationToken).ConfigureAwait(false);
 			await WaitForBothNormalAsync(context, cancellationToken).ConfigureAwait(false);
 
 			// Manual permission never owns automatic all-asleep acceleration. Keep the
@@ -100,18 +97,16 @@ internal sealed class WorldSpeedPermissionCase : AcceptanceCase
 		}
 		finally
 		{
-			// A failed assertion must not hand the next case a changed clock or rule.
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(20));
 			try
 			{
-				await SetHostRuleAsync(context, "manual_world_speed_permission", "anyone", cancellationToken).ConfigureAwait(false);
-				await WaitForPermissionAsync(context, "anyone", cancellationToken).ConfigureAwait(false);
-				await SetNormalAsync(context, cancellationToken).ConfigureAwait(false);
-				await SetHostRuleAsync(context, "manual_world_speed_permission", "disabled", cancellationToken).ConfigureAwait(false);
-				await WaitForPermissionAsync(context, "disabled", cancellationToken).ConfigureAwait(false);
+				await SetPermissionAsync(context, "anyone", cleanup.Token).ConfigureAwait(false);
+				await SetNormalAsync(context, cleanup.Token).ConfigureAwait(false);
 			}
-			catch (Exception restoreFailure)
+			finally
 			{
-				context.Note("world-speed-permission restore failed: " + restoreFailure.Message);
+				using var restore = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+				await SetPermissionAsync(context, original, restore.Token).ConfigureAwait(false);
 			}
 		}
 	}
@@ -123,30 +118,6 @@ internal sealed class WorldSpeedPermissionCase : AcceptanceCase
 		Require(Boolean(host, "ok") && Boolean(member, "ok"), "could not restore both bodies before measuring manual speed");
 		await context.RecipeAsync("console-layout", cancellationToken, ("mode", "close")).ConfigureAwait(false);
 		await context.MemberRecipeAsync("console-layout", cancellationToken, ("mode", "close")).ConfigureAwait(false);
-	}
-
-	private static async Task SetHostRuleAsync(CaseContext context, string name, string value, CancellationToken cancellationToken)
-	{
-		var answer = await context.Session.ActionAsync(context.Session.HostUrl, "console", cancellationToken,
-			("-Text", "/gamerule " + name + " " + value)).ConfigureAwait(false);
-		Require(Boolean(answer, "applied"), "the console refused '/gamerule " + name + " " + value + "': " + Raw(answer));
-	}
-
-	private static async Task WaitForPermissionAsync(CaseContext context, string expected, CancellationToken cancellationToken)
-	{
-		JsonElement? last = null;
-		for (var attempt = 0; attempt < 20; attempt++)
-		{
-			last = await context.MemberRecipeAsync("host-rules-read", cancellationToken).ConfigureAwait(false);
-			if (StringValue(last, "manualWorldSpeedPermission") == expected)
-			{
-				return;
-			}
-
-			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-		}
-
-		throw new AssertionException("member did not receive manual_world_speed_permission=" + expected + ": " + Raw(last));
 	}
 
 	private static async Task SetNormalAsync(CaseContext context, CancellationToken cancellationToken)
@@ -161,19 +132,6 @@ internal sealed class WorldSpeedPermissionCase : AcceptanceCase
 			"host clock did not return to normal");
 		Require(await WaitForUnityScaleAsync(context, "1", hostSide: false, cancellationToken).ConfigureAwait(false),
 			"member clock did not return to normal");
-	}
-
-	private static async Task PressBindAsync(CaseContext context, bool hostSide, string bind, CancellationToken cancellationToken)
-	{
-		var down = hostSide
-			? await context.RecipeAsync("stage-bind", cancellationToken, ("bind", bind), ("action", "down")).ConfigureAwait(false)
-			: await context.MemberRecipeAsync("stage-bind", cancellationToken, ("bind", bind), ("action", "down")).ConfigureAwait(false);
-		Require(Boolean(down, "ok"), "could not stage " + bind + " down on " + (hostSide ? "host" : "member"));
-		await Task.Delay(TimeSpan.FromMilliseconds(120), cancellationToken).ConfigureAwait(false);
-		var up = hostSide
-			? await context.RecipeAsync("stage-bind", cancellationToken, ("bind", bind), ("action", "up")).ConfigureAwait(false)
-			: await context.MemberRecipeAsync("stage-bind", cancellationToken, ("bind", bind), ("action", "up")).ConfigureAwait(false);
-		Require(Boolean(up, "ok"), "could not stage " + bind + " up on " + (hostSide ? "host" : "member"));
 	}
 
 	private static async Task ClickSpeedControlAsync(CaseContext context, bool hostSide, int index, CancellationToken cancellationToken)
@@ -277,13 +235,6 @@ internal sealed class WorldSpeedPermissionCase : AcceptanceCase
 		reading is { ValueKind: JsonValueKind.Object } element
 		&& element.TryGetProperty(property, out var value)
 		&& value.ValueKind == JsonValueKind.True;
-
-	private static string StringValue(JsonElement? reading, string property) =>
-		reading is { ValueKind: JsonValueKind.Object } element
-		&& element.TryGetProperty(property, out var value)
-		&& value.ValueKind == JsonValueKind.String
-			? value.GetString() ?? string.Empty
-			: string.Empty;
 
 	private static string ScalarValue(JsonElement? reading, string property) =>
 		reading is { ValueKind: JsonValueKind.Object } element

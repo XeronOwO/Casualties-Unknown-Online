@@ -188,7 +188,8 @@ internal static class RunCommand
 		using var frames = framesDir is null ? null : new FrameRecorder(Path.Combine(outDir, framesDir), pidsPath, framesInterval);
 
 		var suiteWatch = Stopwatch.StartNew();
-		var suiteExit = RunProcess("dotnet", [suiteDll, .. suiteArgs], repoRoot, Path.Combine(outDir, "suite.log"), stopFile is null ? null : Stopping);
+		var suiteExit = RunProcess("dotnet", [suiteDll, .. suiteArgs], repoRoot, Path.Combine(outDir, "suite.log"),
+			stopFile is null ? null : Stopping, owned ? launcher : null);
 		suiteWatch.Stop();
 		if (owned && suiteExit == 1 && launcher is not null)
 		{
@@ -284,7 +285,8 @@ internal static class RunCommand
 	}
 
 	/// <summary>Runs a child with inherited console, so the suite's own output stays live and colourable.</summary>
-	internal static int RunProcess(string fileName, string[] arguments, string workingDirectory, string? logPath = null, Func<bool>? stopping = null)
+	internal static int RunProcess(string fileName, string[] arguments, string workingDirectory, string? logPath = null,
+		Func<bool>? stopping = null, ClientLauncher? supervisor = null)
 	{
 		if (stopping?.Invoke() == true)
 		{
@@ -303,6 +305,24 @@ internal static class RunCommand
 			startInfo.ArgumentList.Add(argument);
 		}
 
+		using var lifetime = new CancellationTokenSource();
+		var recovery = supervisor is null
+			? Task.CompletedTask
+			: AcceptanceSuite.ManagedHostCrash.ServeAsync(startInfo, supervisor.StopForCrashCase,
+				() => supervisor.RestartAfterCrashCase(stopping), lifetime.Token);
+		try
+		{
+			return WaitForSuite(startInfo, logPath, stopping);
+		}
+		finally
+		{
+			lifetime.Cancel();
+			recovery.GetAwaiter().GetResult();
+		}
+	}
+
+	private static int WaitForSuite(ProcessStartInfo startInfo, string? logPath, Func<bool>? stopping)
+	{
 		using var process = Process.Start(startInfo);
 		if (process is null)
 		{

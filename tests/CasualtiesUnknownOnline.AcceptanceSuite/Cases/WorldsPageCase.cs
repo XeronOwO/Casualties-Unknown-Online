@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
 /// <summary>
@@ -51,8 +52,8 @@ internal sealed class WorldsPageCase : AcceptanceCase
 			var points = 0;
 			do
 			{
-				var dump = await context.RecipeAsync("cuo-ui-dump", cancellationToken).ConfigureAwait(false);
-				text = dump?.GetRawText() ?? "";
+				var labels = await context.ActivePageLabelsAsync(cancellationToken).ConfigureAwait(false);
+				text = string.Join(Environment.NewLine, labels);
 				var match = SavePoints.Match(text);
 				if (match.Success && int.TryParse(match.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out points) && points >= 1)
 				{

@@ -4,7 +4,7 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
 /// <summary>
 /// The Preferences page is where the key bindings live: the window switches to it, the state names
-/// the page, and the page's own dump carries the rows the player reads. The assertion is structural
+/// the page, and the active content area carries the rows the player reads. The assertion is structural
 /// (the page rendered its controls), not a copy of any label — the labels belong to the localization
 /// files and a case that quoted them would fail on a wording change.
 /// </summary>
@@ -36,23 +36,27 @@ internal sealed class SettingsPageCase : AcceptanceCase
 			Require(StagedKey.Matches(up, down: false), "the upward movement key did not release: " + up);
 		}
 
-		await CheckDirectionAsync(context, true, 0, "after releasing the key inside the window", cancellationToken).ConfigureAwait(false);
-		await context.Session.ActionAsync(context.Session.HostUrl, "click", cancellationToken, ("-Control", "tab.preferences")).ConfigureAwait(false);
+		try
+		{
+			await CheckDirectionAsync(context, true, 0, "after releasing the key inside the window", cancellationToken).ConfigureAwait(false);
+			await context.Session.ActionAsync(context.Session.HostUrl, "click", cancellationToken, ("-Control", "tab.preferences")).ConfigureAwait(false);
 
-		var state = await context.Session
-			.WaitUntilAsync(context.Session.HostUrl, candidate => Page(candidate).Contains("Preference", StringComparison.OrdinalIgnoreCase), TimeSpan.FromSeconds(5), cancellationToken)
-			.ConfigureAwait(false);
-		context.Read("state", state);
-		Require(Page(state).Contains("Preference", StringComparison.OrdinalIgnoreCase), "the preferences page did not open (page: '" + Page(state) + "')");
+			var state = await context.Session
+				.WaitUntilAsync(context.Session.HostUrl, candidate => Page(candidate).Contains("Preference", StringComparison.OrdinalIgnoreCase), TimeSpan.FromSeconds(5), cancellationToken)
+				.ConfigureAwait(false);
+			context.Read("state", state);
+			Require(Page(state).Contains("Preference", StringComparison.OrdinalIgnoreCase), "the preferences page did not open (page: '" + Page(state) + "')");
 
-		var dump = await context.RecipeAsync("cuo-ui-dump", cancellationToken).ConfigureAwait(false);
-		context.Read("dump", dump);
-		var text = dump?.GetRawText() ?? string.Empty;
-		var rows = Count(text, "\"text\"");
-		context.Note($"dump text nodes: {rows}");
-		Require(rows >= 10, $"the preferences page drew only {rows} text nodes");
+			var labels = await context.ActivePageLabelsAsync(cancellationToken).ConfigureAwait(false);
+			context.Note($"active preference labels sampled: {labels.Length}");
+			Require(labels.Length >= 10, $"the preferences page drew only {labels.Length} active text nodes");
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+			await context.Session.CloseWindowAsync(context.Session.HostUrl, cleanup.Token).ConfigureAwait(false);
+		}
 
-		await context.Session.CloseWindowAsync(context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
 		await CheckDirectionAsync(context, false, 0, "after closing settings", cancellationToken).ConfigureAwait(false);
 	}
 
@@ -73,19 +77,6 @@ internal sealed class SettingsPageCase : AcceptanceCase
 		}
 
 		throw new AssertionException($"expected moveY={moveY}, modal={modal} {phase}, got {motion}");
-	}
-
-	private static int Count(string text, string needle)
-	{
-		var count = 0;
-		var index = 0;
-		while ((index = text.IndexOf(needle, index, StringComparison.Ordinal)) >= 0)
-		{
-			count++;
-			index += needle.Length;
-		}
-
-		return count;
 	}
 
 	private static string Page(JsonElement state) =>

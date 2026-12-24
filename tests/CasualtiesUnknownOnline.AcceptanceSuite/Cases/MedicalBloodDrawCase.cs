@@ -39,7 +39,6 @@ internal sealed class MedicalBloodDrawCase : AcceptanceCase
 		{
 			var token = cancellationToken;
 			var label = actor == host ? "host draw" : "member draw";
-			var control = $"member.open_backpack.{ulong.Parse(donorId, CultureInfo.InvariantCulture):X}";
 			var cleared = await Recipe(actor, "clear-carried", token, ("slots", "6")).ConfigureAwait(false);
 			Require(True(cleared, "ok"), "could not make space for the fixture bag: " + cleared);
 			var staged = await Probe(actor, "grant", token, ml: initialMl).ConfigureAwait(false);
@@ -53,11 +52,7 @@ internal sealed class MedicalBloodDrawCase : AcceptanceCase
 			try
 			{
 				await Await(() => Recipe(actor, "close-wound-view", token), NativePanelsClosed, "closed native panels", token).ConfigureAwait(false);
-				await context.Session.ActionAsync(actor, "open-window", token).ConfigureAwait(false);
-				await Await(() => State(actor, token), row => HasControl(row, "tab.players"), "Players tab", token).ConfigureAwait(false);
-				await Click(actor, "tab.players", token).ConfigureAwait(false);
-				await Await(() => State(actor, token), row => HasControl(row, control), "teammate backpack control", token).ConfigureAwait(false);
-				await Click(actor, control, token).ConfigureAwait(false);
+				await QuickPanelBackpack.UseAsync(context, actor, donorId, denied: false, token).ConfigureAwait(false);
 				// The native ring eases to full scale on Unity frames; a boxed
 				// client was still visibly opening (scale .891841) at the old limit.
 				await Await(() => Probe(actor, "focus", token), row => Text(row, "focus") == donorId && True(row, "radial")
@@ -144,8 +139,6 @@ internal sealed class MedicalBloodDrawCase : AcceptanceCase
 				"member backpack rule " + value, token).ConfigureAwait(false);
 		}
 
-		async Task Click(string url, string controlId, CancellationToken token) =>
-			Require(True(await context.Session.ActionAsync(url, "click", token, ("-Control", controlId)).ConfigureAwait(false), "ok"), "could not click " + controlId);
 		async Task<JsonElement?> State(string url, CancellationToken token) =>
 			await context.Session.ActionAsync(url, "state", token).ConfigureAwait(false);
 		Task<JsonElement?> Probe(string url, string mode, CancellationToken token, string id = "0", int ml = 0) =>
@@ -162,9 +155,6 @@ internal sealed class MedicalBloodDrawCase : AcceptanceCase
 
 	private static bool HeldBy(JsonElement? row, string owner, int ml) => True(row, "ok") && True(row, "bloodOnly") &&
 		Text(row, "location") == "Carried" && Text(row, "owner") == owner && Number(row, "ml") == ml;
-
-	private static bool HasControl(JsonElement? row, string id) => Property(row, "controls") is { ValueKind: JsonValueKind.Array } controls &&
-		controls.EnumerateArray().Any(control => control.GetString() == id);
 
 	private static async Task<JsonElement?> Await(Func<Task<JsonElement?>> read, Func<JsonElement?, bool> ready, string label,
 		CancellationToken token, double seconds = 9)

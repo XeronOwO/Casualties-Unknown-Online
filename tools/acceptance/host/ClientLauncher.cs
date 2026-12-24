@@ -611,10 +611,61 @@ internal sealed class ClientLauncher(ClientLauncher.LauncherOptions options) : I
 		Log("restarted: " + string.Join(", ", _clients.Select(c => c.Name)));
 	}
 
-	/// <summary>
-	/// A report can name what it ran, but the launcher is the only side that knows the pids of the
-	/// processes it started. A crash case kills the host by this file, never by guessing a name.
-	/// </summary>
+	/// <summary>Stop only the original process behind the owned endpoint.</summary>
+	internal void StopForCrashCase(int expectedPid)
+	{
+		var host = OwnedProcess("host");
+		if (!_options.Owned || host is null || host.HasExited || host.Id != expectedPid
+			|| Endpoints.ListeningProcessId(_options.HostUrl) != host.Id)
+		{
+			throw new InvalidOperationException("The requested host is not the live client this launcher started.");
+		}
+
+		host.Kill();
+		if (!host.WaitForExit(10_000))
+		{
+			throw new TimeoutException("The managed host did not exit during the crash case.");
+		}
+		Log($"crash case stopped managed host {host.Id}");
+	}
+
+	internal void RestartAfterCrashCase(Func<bool>? stopping)
+	{
+		var previous = OwnedProcess("host");
+		if (!_options.Owned || previous is null || !previous.HasExited || stopping?.Invoke() == true)
+		{
+			throw new InvalidOperationException("The managed host must have exited before crash recovery.");
+		}
+
+		if (_displayWatcher is not null)
+		{
+			if (!_displayWatcher.WaitForExit(5000) || _displayWatcher.ExitCode != 0)
+			{
+				throw new InvalidOperationException("The prior desktop display preferences were not confirmed restored.");
+			}
+			_displayWatcher.Dispose();
+			_displayWatcher = null;
+		}
+
+		var client = _clients.Single(item => item.Name == "host");
+		_ownedProcesses.Remove(client.Name);
+		_ownedStarts.Remove(client.Name);
+		previous.Dispose();
+		StartClient(client);
+		if (!Endpoints.WaitAll([(client.Name, client.Url)], _options.ReadyTimeoutSeconds, Log, stopping))
+		{
+			throw new TimeoutException("The new host did not open the expected endpoint.");
+		}
+		var replacement = OwnedProcess(client.Name) ?? OwnedCandidate(client);
+		if (replacement is null || replacement.Id != Endpoints.ListeningProcessId(client.Url))
+		{
+			throw new InvalidOperationException("The replacement host does not own its endpoint.");
+		}
+		_ownedProcesses[client.Name] = replacement;
+		WindowQuiet.Release(replacement, TileFor(client.Name));
+		WritePids();
+	}
+
 	public void WritePids()
 	{
 		if (string.IsNullOrWhiteSpace(_options.PidsPath))

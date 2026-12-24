@@ -7,7 +7,7 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 internal sealed class MedicalStationCase : AcceptanceCase
 {
 	public override string Name => "medical-station";
-	public override CaseLeftovers Leaves => CaseLeftovers.Body | CaseLeftovers.Position;
+	public override CaseLeftovers Leaves => CaseLeftovers.Body | CaseLeftovers.Position | CaseLeftovers.SyntheticMount;
 	public override CaseCost Cost => CaseCost.NewWorld;
 
 	public override async Task RunAsync(CaseContext context, CancellationToken token)

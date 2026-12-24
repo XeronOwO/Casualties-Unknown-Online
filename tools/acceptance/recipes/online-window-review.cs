@@ -1,6 +1,6 @@
 // recipe: online-window-review
 // args: language=s
-// serves: online-window-review
+// serves: online-window-review, settings-page, worlds-page
 // Read the existing window. A language switch is allowed only for an owned
 // acceptance profile and only when the live editor points to that directory.
 ((System.Func<string>)(() => {
@@ -25,8 +25,11 @@
 	var labels = new System.Collections.Generic.List<string>();
 	var clipped = new System.Collections.Generic.List<string>();
 	var overflow = 0;
+	// Read active page labels, without the pooled controls, tab captions or the full geometry dump.
+	var page = new System.Collections.Generic.List<string>();
 	if (panel) {
 		var tabs = panel.transform.Find("Tabs");
+		var content = panel.transform.Find("Scroll/Viewport/Content");
 		foreach (var text in panel.GetComponentsInChildren<TMPro.TextMeshProUGUI>()) {
 			if (!text.isActiveAndEnabled || string.IsNullOrWhiteSpace(text.text)) continue;
 			if (text.transform.IsChildOf(tabs)) {
@@ -34,6 +37,8 @@
 				if (text.isTextOverflowing) clipped.Add(text.text);
 			} else {
 				if (text.isTextOverflowing) overflow++;
+				if (content && text.transform.IsChildOf(content) && page.Count < 32)
+					page.Add(text.text.Length <= 200 ? text.text : text.text.Substring(0, 200));
 				if (labels.Count < 12) labels.Add(text.text.Length <= 70 ? text.text : text.text.Substring(0, 70));
 			}
 		}
@@ -44,5 +49,5 @@
 	}
 	return System.Text.Json.JsonSerializer.Serialize(new { ok = true, language = locale.Language, frame = Time.frameCount,
 		visible = panel != null, mods = ui.Layouts.Count > 0, tabs = names, complete = string.Join("|", expected) == string.Join("|", names),
-		clipped, overflow, labels, width = Screen.width, height = Screen.height });
+		clipped, overflow, labels, page, width = Screen.width, height = Screen.height });
 }))()

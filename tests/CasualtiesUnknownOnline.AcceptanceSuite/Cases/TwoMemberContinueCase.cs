@@ -19,7 +19,7 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 /// member puts in its own bag through the game's grant path before the save; a character whose items were
 /// lost would read the starting kit only.
 /// </summary>
-internal sealed class TwoMemberContinueCase : AcceptanceCase
+internal sealed class TwoMemberContinueCase : TwoMemberCase
 {
 	public override string Name => "two-member-continue";
 
@@ -30,7 +30,7 @@ internal sealed class TwoMemberContinueCase : AcceptanceCase
 	public override CaseCost Cost => CaseCost.NewWorld;
 
 
-	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
+	protected override async Task RunWithSecondMemberAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		await context.Session.EnsureMemberAsync(cancellationToken).ConfigureAwait(false);
 		var secondLogMark = await context.Session.LogOffsetAsync(context.Session.AltUrl, cancellationToken).ConfigureAwait(false);

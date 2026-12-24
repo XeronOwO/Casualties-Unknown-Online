@@ -40,8 +40,6 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 		async Task ViewAsync(string viewer, string owner, string ownerId, bool checkPolicy)
 		{
 			var role = viewer == host ? "host" : "member";
-			var id = ulong.Parse(ownerId, CultureInfo.InvariantCulture);
-			var control = $"member.open_backpack.{id:X}";
 			await RecipeAsync(owner, "clear-carried", cancellationToken, ("slots", "6")).ConfigureAwait(false);
 			var items = new Items(await ProvideAsync("duffelbag").ConfigureAwait(false), await ProvideAsync("trashbag").ConfigureAwait(false), await ProvideAsync("bandage").ConfigureAwait(false));
 			var before = await ProbeAsync(owner, "seed", items, cancellationToken).ConfigureAwait(false);
@@ -85,9 +83,7 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 					var denied = await AwaitAsync(() => ProbeAsync(viewer, "read", items, cancellationToken), Closed,
 						"the new rule did not close the native panel and clear its slots", cancellationToken).ConfigureAwait(false);
 					context.Read("member panel after deny", denied);
-					var page = await ShowPlayersAsync(viewer, cancellationToken).ConfigureAwait(false);
-					Require(!HasControl(page, control), "the member can still open the denied pack: " + Raw(page));
-					await context.Session.ActionAsync(viewer, "close-window", cancellationToken).ConfigureAwait(false);
+					await QuickPanelBackpack.UseAsync(context, viewer, ownerId, denied: true, cancellationToken).ConfigureAwait(false);
 				}
 
 				var after = await ProbeAsync(owner, "owner", items, cancellationToken).ConfigureAwait(false);
@@ -150,10 +146,7 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 				await AwaitAsync(() => RecipeAsync(viewer, "close-wound-view", cancellationToken),
 					state => True(state, "ok") && IsBoolean(state, "woundView", false) && IsBoolean(state, "crafting", false) && IsBoolean(state, "trade", false),
 					"native panels did not close before opening the backpack", cancellationToken).ConfigureAwait(false);
-				await ShowPlayersAsync(viewer, cancellationToken).ConfigureAwait(false);
-				await AwaitAsync(async () => await context.Session.ActionAsync(viewer, "state", cancellationToken).ConfigureAwait(false),
-					state => HasControl(state, control), "the backpack control was not offered", cancellationToken).ConfigureAwait(false);
-				await ClickAsync(viewer, control, cancellationToken).ConfigureAwait(false);
+				await QuickPanelBackpack.UseAsync(context, viewer, ownerId, denied: false, cancellationToken).ConfigureAwait(false);
 				var focus = await AwaitAsync(() => ProbeAsync(viewer, "read", items, cancellationToken),
 					state => Text(state, "focused") == ownerId && True(state, "radial") && IsBoolean(state, "readOnly", readOnly),
 					"the actual backpack control did not open the expected focus", cancellationToken).ConfigureAwait(false);
@@ -222,16 +215,6 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 				"the member did not receive remote_backpack_access=" + value, token).ConfigureAwait(false);
 		}
 
-		async Task<JsonElement> ShowPlayersAsync(string url, CancellationToken token)
-		{
-			await context.Session.ActionAsync(url, "open-window", token).ConfigureAwait(false);
-			await AwaitAsync(async () => await context.Session.ActionAsync(url, "state", token).ConfigureAwait(false),
-				state => HasControl(state, "tab.players"), "the Online UI players tab was not visible", token).ConfigureAwait(false);
-			await ClickAsync(url, "tab.players", token).ConfigureAwait(false);
-			return (await AwaitAsync(async () => await context.Session.ActionAsync(url, "state", token).ConfigureAwait(false),
-				state => Text(state, "page") == "Players", "the Players tab did not open", token).ConfigureAwait(false))!.Value;
-		}
-
 		async Task CloseViewAsync(string url, Items items, CancellationToken token)
 		{
 			var role = url == host ? "host" : "member";
@@ -290,9 +273,6 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 			return reading;
 		}
 
-		async Task ClickAsync(string url, string control, CancellationToken token) =>
-			Require(True(await context.Session.ActionAsync(url, "click", token, ("-Control", control)).ConfigureAwait(false), "ok"), "the driver could not click " + control);
-
 		async Task StageBindAsync(string url, string bind, string action, CancellationToken token) =>
 			Require(True(await RecipeAsync(url, "stage-bind", token, ("bind", bind), ("action", action)).ConfigureAwait(false), "ok"), "could not stage " + bind + " " + action);
 
@@ -337,9 +317,6 @@ internal sealed class RemoteBackpackNestedCase : AcceptanceCase
 
 	private static bool Closed(JsonElement? state) => Text(state, "focused") == "0" && IsBoolean(state, "radial", false)
 		&& IsBoolean(state, "panel", false) && Text(state, "container") == "0" && HasSlots(state, []);
-
-	private static bool HasControl(JsonElement? state, string wanted) => Property(state, "controls") is { ValueKind: JsonValueKind.Array } controls
-		&& controls.EnumerateArray().Any(control => control.GetString() == wanted);
 
 	private static bool HasSlots(JsonElement? state, string[] expected) => Property(state, "slots") is { ValueKind: JsonValueKind.Array } slots
 		&& slots.EnumerateArray().Select(slot => slot.GetString() ?? "").Order(StringComparer.Ordinal)

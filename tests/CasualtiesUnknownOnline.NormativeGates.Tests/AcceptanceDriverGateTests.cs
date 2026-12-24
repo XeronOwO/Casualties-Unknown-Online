@@ -305,7 +305,15 @@ public class AcceptanceDriverGateTests
 		Assert.Contains("ip.display_name", script, StringComparison.Ordinal);
 		Assert.Contains("AcceptanceHostDisplayName", script, StringComparison.Ordinal);
 		Assert.Contains("AcceptanceMemberDisplayName", script, StringComparison.Ordinal);
-		Assert.Equal(4, Regex.Matches(script, @"await SetIpDisplayNameAsync\(").Count);
+		Assert.Contains("await SetIpDisplayNameAsync(_options.HostUrl, AcceptanceHostDisplayName,", script, StringComparison.Ordinal);
+		Assert.Contains("await SetIpDisplayNameAsync(_options.MemberUrl, AcceptanceMemberDisplayName,", script, StringComparison.Ordinal);
+		Assert.Contains("await SetIpDisplayNameAsync(url, AcceptanceMemberDisplayName,", script, StringComparison.Ordinal);
+		Assert.Contains("await JoinMemberSessionAsync(_options.MemberUrl,", script, StringComparison.Ordinal);
+		var second = script[script.IndexOf("public async Task<string> EnsureSecondMemberAsync(", StringComparison.Ordinal)..];
+		second = second[..second.IndexOf("private async Task<bool> IsInHostRunAsync(", StringComparison.Ordinal)];
+		Assert.Contains("var url = _options.AltUrl", second, StringComparison.Ordinal);
+		Assert.Contains("await JoinMemberSessionAsync(url,", second, StringComparison.Ordinal);
+		Assert.Contains("await ReadJoiningMemberAsync(url,", second, StringComparison.Ordinal);
 		Assert.Contains("!IsTrue(result, \"offered\") || !IsTrue(result, \"applied\")", script, StringComparison.Ordinal);
 	}
 

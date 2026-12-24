@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
+using static CasualtiesUnknownOnline.AcceptanceSuite.Cases.StagedKey;
+using static CasualtiesUnknownOnline.AcceptanceSuite.Cases.WorldSpeedControls;
 
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
@@ -14,9 +16,24 @@ internal sealed class WorldClockCase : AcceptanceCase
 	public override string Name => "world-clock";
 
 	/// <summary>The speed the row sets on the world clock.</summary>
-	public override CaseLeftovers Leaves => CaseLeftovers.Clock;
+	public override CaseLeftovers Leaves => CaseLeftovers.Rules | CaseLeftovers.Clock;
 
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		var original = await CurrentPermissionAsync(context, cancellationToken).ConfigureAwait(false);
+		try
+		{
+			await SetPermissionAsync(context, "anyone", cancellationToken).ConfigureAwait(false);
+			await CheckClockAsync(context, cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+			await SetPermissionAsync(context, original, cleanup.Token).ConfigureAwait(false);
+		}
+	}
+
+	private static async Task CheckClockAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		var requested = await context.MemberRecipeAsync("world-time-request", cancellationToken, ("speed", "fast")).ConfigureAwait(false);
 		context.Read("member request fast", requested);
@@ -52,17 +69,8 @@ internal sealed class WorldClockCase : AcceptanceCase
 		Require(hostUltra, "the host's own Unity clock did not reach the game's Ultra scale of 20");
 		Require(memberUltra, "the member's Unity clock did not follow the host's Ultra scale — the world runs at two speeds");
 
-		// Slowing back down is pressed a few times with a recording, because the game applies a speed on the key's own
-		// down frame and a single missed frame would read as a product refusal.
-		var hostBack = false;
-		for (var attempt = 0; attempt < 3 && !hostBack; attempt++)
-		{
-			await PressBindAsync(context, hostSide: true, "speed1", cancellationToken).ConfigureAwait(false);
-			var reading = await ScaleAsync(context, hostSide: true, cancellationToken).ConfigureAwait(false);
-			context.Note($"slow-down attempt {attempt}: host={reading?.GetRawText() ?? "null"}");
-			hostBack = await WaitForUnityScaleAsync(context, "1", hostSide: true, cancellationToken).ConfigureAwait(false);
-		}
-
+		await PressBindAsync(context, hostSide: true, "speed1", cancellationToken).ConfigureAwait(false);
+		var hostBack = await WaitForUnityScaleAsync(context, "1", hostSide: true, cancellationToken).ConfigureAwait(false);
 		var memberBack = await WaitForUnityScaleAsync(context, "1", hostSide: false, cancellationToken).ConfigureAwait(false);
 		var hostEdges = await context.RecipeAsync("key-edges", cancellationToken).ConfigureAwait(false);
 		var memberEdges = await context.MemberRecipeAsync("key-edges", cancellationToken).ConfigureAwait(false);
@@ -70,19 +78,6 @@ internal sealed class WorldClockCase : AcceptanceCase
 		Require(hostBack, "the host's clock did not return to the game's normal scale of 1; the batch's staged key edges were: " + (hostEdges?.GetRawText() ?? "null"));
 		Require(memberBack, "the member's clock did not return to the game's normal scale of 1");
 	}
-
-	// The game's own speed key, pressed and released through the same binding the player uses.
-	private static async Task PressBindAsync(CaseContext context, bool hostSide, string bind, CancellationToken cancellationToken)
-	{
-		await BindAsync(context, hostSide, bind, "down", cancellationToken).ConfigureAwait(false);
-		await Task.Delay(TimeSpan.FromMilliseconds(120), cancellationToken).ConfigureAwait(false);
-		await BindAsync(context, hostSide, bind, "up", cancellationToken).ConfigureAwait(false);
-	}
-
-	private static Task<JsonElement?> BindAsync(CaseContext context, bool hostSide, string bind, string action, CancellationToken cancellationToken) =>
-		hostSide
-			? context.RecipeAsync("stage-bind", cancellationToken, ("bind", bind), ("action", action))
-			: context.MemberRecipeAsync("stage-bind", cancellationToken, ("bind", bind), ("action", action));
 
 	private static Task<JsonElement?> ScaleAsync(CaseContext context, bool hostSide, CancellationToken cancellationToken) =>
 		hostSide

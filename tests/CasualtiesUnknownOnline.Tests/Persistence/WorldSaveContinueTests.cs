@@ -423,7 +423,7 @@ public class WorldSaveContinueTests
 		using var fixture = WorldSaveFixture.Create("continue-ip-claim", ipDirect: true, displayName: "Host Name");
 		SaveLayerEnd(fixture, withCharacter: true);
 
-		// The same name in a different case/spacing still claims the character.
+		// A completely different display name still claims the character because the verified key is unchanged.
 		using var restarted = fixture.Restart("continue-ip-claim-restart", ipDirect: true, displayName: "Renamed");
 		Assert.True(restarted.Service.TryContinue(out _));
 

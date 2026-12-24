@@ -151,3 +151,12 @@ The existing identity and continue suites passed 94 selected checks earlier in t
 - The focused permission persistence filter passed 48 tests after the commit, and the selector/suggestion filter passed 43 tests. Source review confirms candidate rows display a distinguishable `name (decimal ID)` while insertion uses a resolvable name or ID. The remaining open work is still live Steam acceptance, the exact 5d cross-transport rows, and the 5e visual selector review. The Steam IPC initialization failure remains the only recorded environment blocker for Steam-specific live checks.
 - The repository-wide `dotnet format CasualtiesUnknownOnline.slnx --verify-no-changes --no-restore` check initially exposed pre-existing style findings in unrelated files. The repository now preserves its intentional compact statements, blocks and object initializers through `.editorconfig`; the formatter fixed only the unused `System` import in `OnlineUiSurfaceCoordinator.cs`, and the full verification passed afterward.
 - After the formatting-policy correction, the focused identity, continue and permission suites passed 59 tests. The full solution build remains green with 0 warnings and 0 errors. This is source and regression evidence only; it does not replace the blocked Steam live matrix.
+
+### 5e evidence boundary — 2026-12-24
+
+- The existing command-input reports return player target rows with both the display name and decimal ID, for example
+  `CUO Acceptance Guest (15525869024468738671)` and `CUO Acceptance Host (1)`. This confirms the machine-facing
+  candidate projection and is consistent with `CommandSuggestions.Players` and the focused selector tests.
+- The same reports explicitly leave the live frames unknown for the candidate query. The retained screenshots show
+  item candidates or permission results, not a player-candidate row with the name and ID visible together. The 5e
+  visual check therefore remains open. No visual pass is claimed from the returned labels alone.

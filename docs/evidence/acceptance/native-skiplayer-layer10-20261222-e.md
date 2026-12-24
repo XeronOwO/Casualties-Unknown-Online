@@ -1,6 +1,6 @@
 # Acceptance record — Native `skiplayer` brings both clients to layer 10
 
-- Ticket: [`direct-journey.md`](../../backlog/in-progress/direct-journey.md), report 18 — the initial run is retained below, followed by a clean mixed-character clearance run that passes on its tested seed.
+- Ticket: [`direct-journey.md`](../../backlog/done/direct-journey.md), report 18 — the initial run is retained below, followed by a clean mixed-character clearance run that passes on its tested seed.
 - Batch: `20261222-e`, focused `layer-arrival` case.
 - Commit: `97462fb4c3b85bf84e178f2189f3f230efa36c70`.
 - Deployed artifact: `0.1.0+97462fb4c3b85bf84e178f2189f3f230efa36c70`, game build `27388784`.

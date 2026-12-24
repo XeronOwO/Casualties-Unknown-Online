@@ -556,6 +556,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void ResetRunState()
 	{
+		Story.Reset();
 		_kernelAuthority.ResetSessionState();
 		WorldParams = null;
 	}
@@ -570,7 +571,11 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		ResetRunState();
 	}
 
-	public void FireRunEndedReceived(RunEndedMsg msg) => _messages.FireRunEndedReceived(msg);
+	public void FireRunEndedReceived(RunEndedMsg msg)
+	{
+		Story.Reset();
+		_messages.FireRunEndedReceived(msg);
+	}
 
 	public event Action<RunEndedMsg>? RunEndedReceived
 	{

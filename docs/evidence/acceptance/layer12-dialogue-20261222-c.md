@@ -1,6 +1,6 @@
 # Acceptance record — Layer 12 researcher and subject dialogue
 
-- Ticket — [`direct-journey.md`](../../backlog/in-progress/direct-journey.md), report 19.
+- Ticket — [`direct-journey.md`](../../backlog/done/direct-journey.md), report 19.
 - Batch — `continuation-layer12-speaker-20261222-c`, focused `last-layer-gate` case.
 - Run — 2026-12-22 12:41:11–12:43:05 UTC, one local IP-direct host and one sandbox guest, fresh run and saves.
 - Game build — `27388784`.

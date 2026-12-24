@@ -20,7 +20,13 @@ internal sealed class StoryParty
 			: !ThroughDoor && !Escaping && !Unchipped && Receipt is 0 or Merc && !(BreachRead && Receipt != 0);
 	}
 
-	internal readonly record struct Decision(bool InLab, bool Mixed, bool Escaping, bool PartyReady, bool EveryoneFinished, bool RosterKnown, bool AttacksOpen);
+	internal readonly record struct Decision(bool InLab, bool Mixed, bool Escaping, bool PartyReady, bool EveryoneFinished, bool RosterKnown, bool AttacksOpen)
+	{
+		internal bool AllowsLabAttack(bool unchipped, bool dialogueFinished)
+		{
+			return InLab && RosterKnown && AttacksOpen && unchipped && (!Mixed || dialogueFinished);
+		}
+	}
 
 	private readonly Dictionary<ulong, Progress> _players = [];
 	private bool _escaped;
@@ -108,7 +114,13 @@ internal sealed class StoryParty
 			chipped |= !progress.Unchipped;
 			unchipped |= progress.Unchipped;
 			waitingAtDoor |= !progress.Unchipped && !progress.LeftPlay;
-			shot |= progress.Escaping;
+			if (progress.Escaping)
+			{
+				// A changed roster can close the gate between receiving and deciding.
+				// Consume the attempt now so a later door crossing cannot replay it.
+				shot = true;
+				_players[id] = progress with { Escaping = false };
+			}
 			if (inLab && progress.LeftPlay)
 			{
 				Departed.Add(id);

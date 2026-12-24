@@ -1,6 +1,6 @@
 # Acceptance record — Layer 12 escape and surgery
 
-- Ticket — [`direct-journey.md`](../../backlog/in-progress/direct-journey.md), reports 19–20.
+- Ticket — [`direct-journey.md`](../../backlog/done/direct-journey.md), reports 19–20.
 - Batch — `continuation-layer12-sandbox-20261222-d`, focused `last-layer-gate` case.
 - Runs — 2026-12-22 14:00:23–14:02:39 UTC and 14:22:39–14:24:52 UTC. Each used a fresh local IP-direct sandbox pair, new run and separate saves.
 - Game identity — the acceptance report says `unknown`; the installed app manifest has build ID `27388784`.

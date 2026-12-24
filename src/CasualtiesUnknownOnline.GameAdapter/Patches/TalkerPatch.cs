@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using HarmonyLib;
@@ -18,6 +19,25 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 /// </summary>
 internal static class TalkerPatch
 {
+	// Every player already runs the laboratory conversation. Keep its subject's lines on the
+	// originating screen, including translated or modded lines, without muting normal speech.
+	[ThreadStatic]
+	private static Talker? _storySpeaker;
+
+	internal static void PlayStoryLine(Talker speaker, List<string> lines, Limb limb, bool force, bool resetTalkTimer)
+	{
+		var previous = _storySpeaker;
+		try
+		{
+			_storySpeaker = speaker;
+			speaker.Talk(lines, limb, force, resetTalkTimer);
+		}
+		finally
+		{
+			_storySpeaker = previous;
+		}
+	}
+
 	[HarmonyPatch(typeof(Talker), "Talk", [typeof(List<string>), typeof(Limb), typeof(bool), typeof(bool)])]
 	internal static class TalkPatch
 	{
@@ -48,7 +68,7 @@ internal static class TalkerPatch
 		private static void Postfix(Talker __instance, string __state)
 		{
 			var current = Traverse.Create(__instance).Field("currentString").GetValue<string>();
-			if (current == __state)
+			if (current == __state || ReferenceEquals(__instance, _storySpeaker))
 			{
 				return; // suppressed (the original was skipped) or the talk conditions failed — nothing new
 			}

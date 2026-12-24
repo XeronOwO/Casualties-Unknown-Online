@@ -1,6 +1,6 @@
 # Character choice and story progression
 
-- Status: In progress
+- Status: Done
 - Priority: Critical
 - Source: 2026-12-20 two-player IP-direct playtest, reported by the guest. Numbers match the report.
 
@@ -247,3 +247,77 @@ See `.acceptance/journey-delivery-20261224-1512z/new-member/report/timeline.txt`
 `frames/guest-068.png` through `guest-069.png`. The case logged 4 host and 2 guest warnings,
 zero errors, and both owned processes exited. The 12-request cap and expiry are tested with
 a controlled clock in `ReentryWindowTests`. No full-length timeout run was required.
+
+### Dialogue timing and departure, December 24
+
+Entry and architecture changes shipped in `cde1f3652`. All 8,091 runtime checks passed. After
+moving the source quotes and the three file counts, all 920 gates passed. Format returned zero.
+The new member's guest frames 068 and 069 show the native Milky portrait and description.
+
+For the lab, the native first thought releases item use before the researcher's last line.
+Use the coroutine's first actual door-distance check for the mixed-party instructions. Respect
+the early native unchipped release for a uniform party. Keep the wait and released hints mutually
+exclusive with the game's late gun tip. The door, attack, end screen and spectator camera remain
+native actions. Check both directions with a live pair before accepting the change.
+
+Two regression cases caught a second race. A chip change or new member between reports could
+deny a hit now and replay it at the next door crossing. Consume each attempt on the decision
+that evaluates it. The already accepted escape remains a separate lasting fact. Use the same
+body and carry release for door and Merc observers, while only the active story owns the
+local cutscene flag.
+
+### Close-range dialogue, December 24
+
+In the first paired split run, host frame 064 duplicated a private thought. Guest frame 104
+overprinted two contradictory choices at almost the same screen position. Both local narratives
+already own the conversation. Keep the scripted subject's lines local at their exact call site in
+`ScientistCutscene`, including entry and response. Keep the researcher's separate native speaker,
+regular teammate speech and later escape callouts. Filtering by punctuation or translated text
+would miss other languages and mods. Check overlapping bodies in both views during the dialogue
+and at the role-specific prompt. The guest was still in its own second thought when the old
+researcher-only skip timed out. Advance both native speaker timers after observing the scene.
+
+### Lab routes and retry, December 24 (UTC)
+
+Reports 19, 21a–c and 22 passed the following local paired checks on game 27388784.
+Both runs verified 54 installed files for
+`0.1.0+cde1f3652d1998481981d6690e8a9d3c2d99659b-dirty`.
+The evidence root is `.acceptance/journey-delivery-20261224-1512z/`.
+Each run has `report/timeline.txt`, `report/report.md` and two sets of window frames.
+Times below cover the case including setup. The two count columns give warnings/errors.
+
+| Run and case | Time | Host | Guest | Deciding observations |
+| --- | --- | --- | --- | --- |
+| split-host-b / lab-chipped-host | 35.6 s | 0/0 | 0/0 | Host used the door. Guest could shoot at 23:49:59.306 while the host still had its own note open at 23:49:59.972. Host watched, then both finished. |
+| other-routes / lab-chipped-guest | 36.7 s | 0/0 | 0/0 | Guest used the door. Host was released at 00:38:25.407. Guest was still reading at 00:38:25.956, watched at 00:38:26.547, then left spectator mode when both finished. |
+| other-routes / lab-all-chipped | 64.0 s | 6/0 | 6/0 | Guest finished first and remained frozen until the host crossed the door and read the note. Both received outcome 1. |
+| other-routes / lab-all-unchipped | 65.1 s | 5/0 | 6/0 | Guest shot the researcher. Both entered escape. Host read first and waited frozen for the guest. Both received outcome 2. |
+
+The second pair used the native menu and a new run in the same room between cases.
+Both pairs closed automatically. Warnings outside cases were 1/2 and 1/1 respectively
+(host/guest), with zero errors. Times in the observations above use local log time.
+The tests changed chip state with the native setter after entering the lab. Neither
+mixed pair accepted an early attack or advanced automatically. After a door crossing the
+departing player had no active physics or visible body. The two mixed outcomes were 1
+and 2. Both roles left spectator mode on completion. The final escape note was staged
+directly after real escape began. These runs do not measure traversal of the escape map.
+
+Both windows passed the simultaneous speaker and private-thought check before any prompt.
+In `split-host-b`, frames 064 on each side show the separate local actions above the
+speed control, with the subject and researcher clear. Guest 069 shows the shooting
+instruction. In `other-routes`, frames 072 show the reversed instructions. Host 149
+and 220 show no split instruction. Guest 155 and host 228 show the waiting message for
+opposite completion orders. The modal guard reads the current hint on every draw.
+Panel suppression was checked in code. The observed prompts were Chinese.
+
+The three-person door and disconnect cases, a chip change between reports, a late join,
+and either reader leaving use deterministic tests. The surface ascent and separate
+Merc routes reuse the [surface evidence](../../evidence/acceptance/individual-mercenary-ending-20261222.md).
+A further integration test found a departed identity still visible to the story channel
+after the host ended the run. The host now clears that channel when dropping its run.
+The guest clears it on an accepted run-end notification. The test first failed on the
+retained identity and now checks both resets, release when the last reader leaves,
+rejection of an old receipt at the same layer and a successful retry. These final
+cleanup paths passed in the 55 focused tests after the paired runs. The live cases
+above used the build before that cleanup change. Individual scarf custody and
+spectator rejoin retain their own ticket.

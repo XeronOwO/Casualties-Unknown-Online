@@ -147,7 +147,7 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 			$"native attack panels did not close on the {(member ? "member" : "host")}: {Raw(panels)}");
 	}
 
-	private static async Task<(JsonElement? Before, JsonElement? After)> WalkIntoCutsceneAsync(
+	internal static async Task<(JsonElement? Before, JsonElement? After)> WalkIntoCutsceneAsync(
 		CaseContext context, bool member, CancellationToken cancellationToken)
 	{
 		// EndLabScript.ScientistCutscene starts the conversation when the local body walks past x = 17.
@@ -204,7 +204,7 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 		throw new AssertionException($"the {side} never crossed the scientist's entrance: {Raw(after)}");
 	}
 
-	private static async Task<JsonElement?> WaitForLayerAsync(CaseContext context, CancellationToken cancellationToken, bool member = false)
+	internal static async Task<JsonElement?> WaitForLayerAsync(CaseContext context, CancellationToken cancellationToken, bool member = false)
 	{
 		JsonElement? last = null;
 		for (var attempt = 0; attempt < 120; attempt++)
@@ -281,7 +281,7 @@ internal sealed class LastLayerGateCase : AcceptanceCase
 
 	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";
 
-	private static async Task<JsonElement?[]> WaitForLabDialogueRenderingAsync(CaseContext context, CancellationToken cancellationToken)
+	internal static async Task<JsonElement?[]> WaitForLabDialogueRenderingAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		var limit = Stopwatch.StartNew();
 		JsonElement?[] readings = [null, null];

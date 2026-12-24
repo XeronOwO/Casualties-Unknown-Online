@@ -1797,6 +1797,10 @@ internal static class CaseRegistry
 		// The last layer's own gate: both clients generate layer 10 of an unchipped run,
 		// the cutscene clears each client's local blockItemUsage, and each client's own
 		// staged attack moves its own native attack state.
+		new LabPartyCase(LabPartyCase.Roster.ChippedHost),
+		new LabPartyCase(LabPartyCase.Roster.ChippedGuest),
+		new LabPartyCase(LabPartyCase.Roster.BothChipped),
+		new LabPartyCase(LabPartyCase.Roster.BothUnchipped),
 		new LastLayerGateCase(),
 		// Last row in the shared world: the Merc ending must not write either solo unlock key, and
 		// the host's native solo picker must come back after the session is left.

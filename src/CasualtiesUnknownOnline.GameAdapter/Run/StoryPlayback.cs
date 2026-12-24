@@ -32,7 +32,7 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 	{
 		get
 		{
-			if (!_decision.Mixed || _receipt != 0 || _decision.Escaping
+			if (_mercObserver || !_decision.RosterKnown || !_decision.Mixed || _receipt != 0 || _decision.Escaping
 				|| PlayerCamera.main == null || PlayerCamera.main.body == null || !PlayerCamera.main.body.alive)
 			{
 				return null;
@@ -154,12 +154,7 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 			var script = EndLabScript.instance;
 			if (_phase is LabPhase.AwaitingDoor or LabPhase.ReadyToShoot && !scene.cutsceneActive && _receipt == 0)
 			{
-				var hold = !unchipped || !_decision.AttacksOpen;
-				if (hold != (_phase == LabPhase.AwaitingDoor))
-				{
-					_phase = hold ? LabPhase.AwaitingDoor : LabPhase.ReadyToShoot;
-					PlayerCamera.main.blockItemUsage = hold;
-				}
+				RefreshLabActions(unchipped);
 			}
 
 			if (script != null && !script.doingEscape && _decision.Escaping)
@@ -203,7 +198,11 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 	internal static void Freeze(WorldGeneration scene)
 	{
 		scene.cutsceneActive = true;
-		var body = PlayerCamera.main.body;
+		FreezeBody(PlayerCamera.main.body);
+	}
+
+	private static void FreezeBody(Body body)
+	{
 		body.forceNoMovement = true;
 		body.lastTimeStepVelocity = Vector2.zero;
 		body.rb.velocity = Vector2.zero;
@@ -239,7 +238,8 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 			return true;
 		}
 
-		if (!_decision.AttacksOpen || !WorldGeneration.unchipped || _phase == LabPhase.Leaving || _receipt != 0)
+		if (_mercObserver || !_decision.AllowsLabAttack(WorldGeneration.unchipped, _phase != LabPhase.Dialogue)
+			|| _phase == LabPhase.Leaving || _receipt != 0)
 		{
 			log.LogDebug("[Story] Ignored an early laboratory hit. Mixed={Mixed}, doorOpen={Open}.", _decision.Mixed, _decision.AttacksOpen);
 			return false;
@@ -259,8 +259,20 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 			return native;
 		}
 
-		_phase = _decision.AttacksOpen ? LabPhase.ReadyToShoot : LabPhase.AwaitingDoor;
-		return !_decision.AttacksOpen;
+		// Native item use opens during the subject's first thought, before the
+		// researcher's last line. The mixed party gets instructions at the door check.
+		return !_decision.AllowsLabAttack(WorldGeneration.unchipped, _phase != LabPhase.Dialogue);
+	}
+
+	private void RefreshLabActions(bool unchipped)
+	{
+		var allowed = _decision.AllowsLabAttack(unchipped, dialogueFinished: true);
+		var next = allowed ? LabPhase.ReadyToShoot : LabPhase.AwaitingDoor;
+		if (_phase != next)
+		{
+			_phase = next;
+			PlayerCamera.main.blockItemUsage = !allowed;
+		}
 	}
 
 	internal float DoorDistance(float distance)
@@ -272,10 +284,20 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 
 		if (_phase == LabPhase.Dialogue)
 		{
-			_phase = LabPhase.AwaitingDoor;
+			RefreshLabActions(WorldGeneration.unchipped);
 		}
 
-		if (!_decision.RosterKnown || (_decision.Mixed && WorldGeneration.unchipped))
+		if (_decision.Mixed && EndLabScript.instance != null)
+		{
+			// The game's gun tip can contradict the door lock and duplicate the release hint.
+			var tip = EndLabScript.instance.thoughtUi;
+			if (tip != null && !string.IsNullOrEmpty(tip.text) && tip.text == Locale.GetOther("endsctip"))
+			{
+				tip.text = string.Empty;
+			}
+		}
+
+		if (_mercObserver || !_decision.RosterKnown || (_decision.Mixed && WorldGeneration.unchipped))
 		{
 			return float.PositiveInfinity;
 		}
@@ -289,7 +311,7 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 		{
 			_phase = LabPhase.Leaving;
 			_nextPoll = 0;
-			LeaveLab();
+			LeaveLab(WorldGeneration.world);
 			log.LogInformation("[Story] Entered the biopod door. The party no longer waits for this player's note.");
 		}
 
@@ -308,61 +330,19 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 		lab.scientistAnim.GetComponent<Collider2D>().enabled = false;
 	}
 
-	private void LeaveLab()
-	{
-		var id = session.LocalSteamId;
-		if (interaction.TryGetCarried(id, out var rider))
-		{
-			interaction.SendCarryStopRequest(rider);
-		}
-		if (interaction.TryGetCarrier(id, out _))
-		{
-			interaction.SendCarryStopRequest(id);
-		}
-
-		// Keep the native body for the outcome, stats and camera. It no longer participates in the world.
-		Freeze(WorldGeneration.world);
-		var rig = PlayerCamera.main.body.transform.root;
-		foreach (var sprite in rig.GetComponentsInChildren<SpriteRenderer>(true))
-		{
-			sprite.forceRenderingOff = true;
-		}
-		foreach (var physics in rig.GetComponentsInChildren<Rigidbody2D>(true))
-		{
-			physics.simulated = false;
-		}
-	}
-
 	private void DisableMercObserverBody(WorldGeneration scene)
 	{
-		var id = session.LocalSteamId;
-		if (interaction.TryGetCarried(id, out var rider))
-		{
-			interaction.SendCarryStopRequest(rider);
-		}
-		if (interaction.TryGetCarrier(id, out _))
-		{
-			interaction.SendCarryStopRequest(id);
-		}
-
-		var body = PlayerCamera.main.body;
-		body.forceNoMovement = true;
-		body.lastTimeStepVelocity = Vector2.zero;
-		body.rb.velocity = Vector2.zero;
-		body.rb.constraints = RigidbodyConstraints2D.FreezeAll;
-		var rig = body.transform.root;
-		foreach (var sprite in rig.GetComponentsInChildren<SpriteRenderer>(true))
-		{
-			sprite.forceRenderingOff = true;
-		}
-		foreach (var physics in rig.GetComponentsInChildren<Rigidbody2D>(true))
-		{
-			physics.simulated = false;
-		}
-		log.LogInformation("[Story] Merc-route player {Player} entered depth {Depth} as an observer.", id, scene.biomeDepth);
+		RemoveFromPlay();
+		log.LogInformation("[Story] Merc-route player {Player} entered depth {Depth} as an observer.", session.LocalSteamId, scene.biomeDepth);
 	}
 
 	private void LeaveLab(WorldGeneration scene)
+	{
+		scene.cutsceneActive = true;
+		RemoveFromPlay();
+	}
+
+	private void RemoveFromPlay()
 	{
 		var id = session.LocalSteamId;
 		if (interaction.TryGetCarried(id, out var rider))
@@ -375,8 +355,9 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 		}
 
 		// Retain the native body for its receipt, but remove it from the shared layer's play space.
-		Freeze(scene);
-		var rig = PlayerCamera.main.body.transform.root;
+		var body = PlayerCamera.main.body;
+		FreezeBody(body);
+		var rig = body.transform.root;
 		foreach (var sprite in rig.GetComponentsInChildren<SpriteRenderer>(true))
 		{
 			sprite.forceRenderingOff = true;

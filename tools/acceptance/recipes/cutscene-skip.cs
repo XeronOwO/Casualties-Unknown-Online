@@ -2,7 +2,7 @@
 // args: none
 // returns: ok, before, after, error
 //
-// Advances the native Talker's own elapsed-talk timer to its finished value, so
+// Advances the scientist and the local subject through their own native Skip(), so
 // the ending cutscene's fixed dialogue waits do not dominate an acceptance run.
 // This changes no cutscene decision: it only tells the Talker that the current
 // line has been displayed for longer than its text needs.
@@ -16,6 +16,10 @@
 	var field = talker.GetType().GetField("timeSinceTalked", InstanceAny);
 	if (field == null) { return "{\"ok\":false,\"error\":\"no-timer\"}"; }
 	var before = System.Convert.ToSingle(field.GetValue(talker), System.Globalization.CultureInfo.InvariantCulture);
-	field.SetValue(talker, 999f);
+	talker.Skip();
+	var camera = PlayerCamera.main;
+	if (camera != null && camera.body != null && camera.body.talker != null) {
+		camera.body.talker.Skip();
+	}
 	return "{\"ok\":true,\"before\":" + before.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + ",\"after\":999}";
 }))()

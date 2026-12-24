@@ -7,12 +7,19 @@
 	var camera = PlayerCamera.main;
 	var body = camera == null ? null : camera.body;
 	if (lab == null || body == null) return "{\"ok\":false,\"error\":\"no-lab\"}";
-	if ({{s:mode}} == "hit") lab.BeginEscapeSequence();
+	var mode = {{s:mode}};
+	if (mode == "hit") lab.BeginEscapeSequence();
+	if (mode == "chip" || mode == "remove") WorldGeneration.world.SetUnchipped(mode == "remove");
 	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
 	var adapter = services.GetService(typeof(CasualtiesUnknownOnline.GameAdapter.GameAdapter));
 	var domains = HarmonyLib.Traverse.Create(adapter).Field("_domains").GetValue();
 	var story = HarmonyLib.Traverse.Create(HarmonyLib.Traverse.Create(domains).Field("Story").GetValue());
 	var state = story.Field("_decision").GetValue();
+	if (mode == "watch" && camera.endScreen.gameObject.activeSelf
+		&& story.Property("CanSpectate").GetValue<bool>() && !PauseHandler.paused) {
+		camera.ToMainMenu();
+	}
+	var decision = HarmonyLib.Traverse.Create(state);
 	var world = (CasualtiesUnknownOnline.Runtime.Session.World.IWorldControl)services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.World.IWorldControl));
 	var gate = (CasualtiesUnknownOnline.Runtime.GameAdapter.IStartGateState)services.GetService(typeof(CasualtiesUnknownOnline.Runtime.GameAdapter.IStartGateState));
 	var red = lab.lights.Count(l => l && l.GetComponent<SpriteRenderer>().color.r > 0.19f && l.GetComponent<SpriteRenderer>().color.g < 0.02f);
@@ -40,7 +47,11 @@
 	return System.Text.Json.JsonSerializer.Serialize(new {
 		ok = true, lab.doingEscape, localBodyId = body.GetInstanceID(), cameraBound = body == HarmonyLib.Traverse.Create(domains).Field("Run").Property("LocalBody").GetValue<Body>(),
 		watching = ((CasualtiesUnknownOnline.Runtime.Session.World.ISpectatorControl)services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.World.ISpectatorControl))).IsWatching, world.HasCommittedRunBaseline, gate.StoryHint,
-		decision = state == null ? "" : state.ToString(), normal = story.Field("_normalDoor").GetValue<bool>(),
+		mixed = decision.Property("Mixed").GetValue<bool>(), known = decision.Property("RosterKnown").GetValue<bool>(),
+		open = decision.Property("AttacksOpen").GetValue<bool>(), finished = decision.Property("EveryoneFinished").GetValue<bool>(),
+		phase = story.Field("_phase").GetValue().ToString(), waiting = story.Property("Waiting").GetValue<bool>(),
+		note = ScrollableText.textExists, normal = story.Field("_normalDoor").GetValue<bool>(),
+		decision = state == null ? "" : state.ToString(),
 		outcome = story.Field("_receipt").GetValue<int>(), frozen = WorldGeneration.world.cutsceneActive, body.rb.simulated,
 		visible = body.transform.root.GetComponentsInChildren<SpriteRenderer>().Any(s => s.enabled && !s.forceRenderingOff),
 		receipt = camera.endScreen.gameObject.activeSelf, scientistEnabled = collider != null && collider.enabled,

@@ -23,7 +23,9 @@ internal static class LabStoryPatches
 		{
 			var block = AccessTools.Field(typeof(PlayerCamera), nameof(PlayerCamera.blockItemUsage));
 			var store = AccessTools.Method(typeof(Dialogue), nameof(SetBlock));
-			foreach (var code in instructions.MethodReplacer(AccessTools.Method(typeof(Vector2), nameof(Vector2.Distance)),
+			var subject = AccessTools.Method(typeof(Talker), nameof(Talker.Talk), [typeof(List<string>), typeof(Limb), typeof(bool), typeof(bool)]);
+			var dialogue = instructions.MethodReplacer(subject, AccessTools.Method(typeof(TalkerPatch), nameof(TalkerPatch.PlayStoryLine)));
+			foreach (var code in dialogue.MethodReplacer(AccessTools.Method(typeof(Vector2), nameof(Vector2.Distance)),
 				AccessTools.Method(typeof(Dialogue), nameof(DoorDistance))))
 			{
 				if (code.StoresField(block))

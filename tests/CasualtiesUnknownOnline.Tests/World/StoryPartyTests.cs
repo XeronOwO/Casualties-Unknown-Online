@@ -178,6 +178,52 @@ public sealed class StoryPartyTests
 		Assert.Empty(party.Departed);
 	}
 
+	[Theory]
+	[InlineData(true, true, true, false, false)]
+	[InlineData(true, true, true, true, true)]
+	[InlineData(true, true, false, true, false)]
+	[InlineData(true, false, true, true, false)]
+	[InlineData(false, true, true, false, true)]
+	[InlineData(false, false, false, true, false)]
+	public void LabInputKeepsTheNativeUniformRouteAndWaitsForMixedDialogue(
+		bool mixed, bool open, bool unchipped, bool finished, bool expected)
+	{
+		var result = new Decision(true, mixed, false, false, false, true, open);
+		Assert.Equal(expected, result.AllowsLabAttack(unchipped, finished));
+		Assert.False((result with { RosterKnown = false }).AllowsLabAttack(unchipped, finished));
+		Assert.False((result with { InLab = false }).AllowsLabAttack(unchipped, finished));
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void AChangedChipOrNewArrivalCannotQueueAnEarlyHit(bool wasAlreadyPresent)
+	{
+		var party = new StoryParty();
+		var free = new Progress(true, true, false, false, 0);
+		var chipped = free with { Unchipped = false };
+		party.Report(1, free);
+		if (wasAlreadyPresent)
+		{
+			party.Report(2, free);
+		}
+
+		Assert.True(party.Decide(true, wasAlreadyPresent ? [1UL, 2UL] : [1UL]).AttacksOpen);
+		// Two reports can arrive before the host's next decision.
+		party.Report(2, chipped);
+		party.Report(1, free with { Escaping = true });
+		var locked = party.Decide(true, [1, 2]);
+		Assert.True(locked.Mixed);
+		Assert.False(locked.AttacksOpen);
+		Assert.False(locked.Escaping);
+		party.Report(2, chipped with { ThroughDoor = true });
+		var opened = party.Decide(true, [1, 2]);
+		Assert.True(opened.AttacksOpen);
+		Assert.False(opened.Escaping);
+		party.Report(1, free with { Escaping = true });
+		Assert.True(party.Decide(true, [1, 2]).Escaping);
+	}
+
 	[Fact]
 	public void DelayedProgressCannotReopenACompletedEndingOrUndoReading()
 	{
@@ -212,6 +258,56 @@ public sealed class StoryPartyTests
 		Assert.False(party.Decide(true, [1]).RosterKnown);
 		party.Report(1, new(true, true, false, false, 0));
 		Assert.False(party.Decide(false, [1]).RosterKnown);
+	}
+
+	[Fact]
+	[Trait("Category", "Integration")]
+	public void LeavingAndRetryingTheLabDoesNotReuseAReceiptOrHideTheReturningPlayer()
+	{
+		using var pair = ItemSimWorld.Create();
+		WorldGenerationReports.CommitRun(pair.Host, layerIndex: 11);
+		WorldGenerationReports.CommitRun(pair.G1, layerIndex: 11);
+		pair.Host.Session.ReportSceneState(SceneStateType.InWorld, "Lab");
+		pair.G1.Session.ReportSceneState(SceneStateType.InWorld, "Lab");
+		pair.Driver.Tick(33);
+		var host = pair.Host.Services.GetRequiredService<IWorldControl>();
+		var guest = pair.G1.Services.GetRequiredService<IWorldControl>();
+		ulong[] both = [pair.Host.SteamId, pair.G1.SteamId];
+		var start = new Progress(true, false, false, false, 0);
+		var read = start with { Receipt = Progress.Biopod };
+		guest.Story.Update(start, [], [], 1f);
+		pair.Driver.Tick(33);
+		Assert.False(host.Story.Update(read, both, [], 1f).PartyReady);
+		host.Story.Forget(both[1]);
+		Assert.True(host.Story.Update(read, [both[0]], [], 2f).EveryoneFinished);
+		Assert.True(host.Story.HasDeparted(both[0]));
+		pair.Driver.Tick(33);
+		Assert.True(guest.Story.HasDeparted(both[0]));
+
+		var previous = WorldGenerationReports.StampOf(pair.Host);
+		host.PublishRunEnded(0);
+		Assert.False(host.Story.HasDeparted(both[0]));
+		pair.Driver.Tick(33);
+		Assert.False(guest.Story.HasDeparted(both[0]));
+
+		WorldGenerationReports.CommitRun(pair.Host, layerIndex: 11);
+		host.Story.Receive(both[1], new StoryProgressMsg
+		{
+			Generation = previous,
+			InLab = true,
+			Receipt = Progress.Biopod,
+		});
+		Assert.False(host.Story.Update(start, both, [], 3f).RosterKnown);
+		host.Story.Receive(both[1], new StoryProgressMsg
+		{
+			Generation = WorldGenerationReports.StampOf(pair.Host),
+			InLab = true,
+			Receipt = Progress.Biopod,
+		});
+		var waiting = host.Story.Update(start, both, [], 4f);
+		Assert.True(waiting.RosterKnown);
+		Assert.False(waiting.PartyReady);
+		Assert.True(host.Story.Update(read, both, [], 5f).EveryoneFinished);
 	}
 
 	[Fact]

@@ -42,6 +42,9 @@ Use an isolated pair and the same build for compatible rows. These are expected 
   authorization persistence. The new permission path uses the authenticated direct identity for IP-direct grants and
   whitelist entries, while character claims still carry no permission. Moderation, invitations, joining, commands
   and settings remain to be checked against their existing evidence.
+- The shared command and host-rule paths were rechecked on the current branch. The focused host-admin, permission
+  completion, dispatch, host-rule policy, handshake, announcement and replication suites passed 104 tests. This is
+  machine evidence for the shared command/settings contract, not a live Steam transport run.
 - 5e's selector path already resolves explicit Steam IDs and exact names, refuses ambiguous same-name input before an
   action, and exposes candidate IDs in completion. `CommandSelectorResolverTests`, `CommandSelectorSuggestionsTests`
   and the command suites cover that behavior. The remaining 5e live check is visual confirmation that the displayed

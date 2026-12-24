@@ -36,7 +36,7 @@ public sealed class OnlineUiSurfacePinTests
 	[Fact]
 	public void ThePinRejectsAPluginThatHardCodesTheOpacity()
 	{
-		var host = PluginSource("OnlineUiSurfaceCoordinator.cs");
+		var host = SurfaceCompositionSource();
 		var broken = host.Replace("_launcherFade.Evaluate(_time.NowMs, _launcherHovered)", "1f");
 
 		Assert.True(host != broken, "the opacity mutation's anchor text is gone — re-anchor this mutation before trusting it");
@@ -46,7 +46,7 @@ public sealed class OnlineUiSurfacePinTests
 	[Fact]
 	public void ThePinRejectsAPluginThatBuildsTheCaptionItself()
 	{
-		var host = PluginSource("OnlineUiSurfaceCoordinator.cs");
+		var host = SurfaceCompositionSource();
 		var broken = host.Replace("OnlineUiLauncherText.Label(caption, open)", "caption");
 
 		Assert.True(host != broken, "the caption mutation's anchor text is gone — re-anchor this mutation before trusting it");
@@ -59,7 +59,7 @@ public sealed class OnlineUiSurfacePinTests
 	[Fact]
 	public void ThePinRejectsAPluginThatPushesNoWindow()
 	{
-		var host = PluginSource("OnlineUiSurfaceCoordinator.cs");
+		var host = SurfaceCompositionSource();
 		var broken = host.Replace("var surfaces = _onlineUi.BuildSurfaces(ctx, nativeKeyboardOwned);", "var surfaces = new OnlineUiSurfaceModels(null, null, null);");
 
 		Assert.True(host != broken, "the window mutation's anchor text is gone — re-anchor this mutation before trusting it");
@@ -355,7 +355,10 @@ public sealed class OnlineUiSurfacePinTests
 
 		return flat.Contains("_surfaceCoordinator.DrainSurfaceIntents(); var ctx = _context = BuildContext(); _surfaceCoordinator.PushSurfaceFrame(ctx);", StringComparison.Ordinal)
 			&& flat.Contains(
-				"var nativeKeyboardOwned = _inputBlocker?.IsTheGamesOwnTextInputFocused == true; var surfaces = _onlineUi.BuildSurfaces(ctx, nativeKeyboardOwned); var world = _gateState is { IsWaitingForReady: true } || _onlineUi.IsCommandConsoleOpen || nativeKeyboardOwned ? OnlineUiWorldOverlay.None : _onlineUi.BuildWorldOverlay(ctx); _surface.Push(new OnlineUiFrame( label, _launcherFade.Evaluate(_time.NowMs, _launcherHovered), surfaces.Window, surfaces.QuickPanel, surfaces.ContextMenu, world, surfaces.SleepHud, surfaces.RidingHud));",
+				"var nativeKeyboardOwned = _inputBlocker?.IsTheGamesOwnTextInputFocused == true; "
+				+ "ctx.NativeTaskVisible = nativeKeyboardOwned || _surface.NativeTaskVisible; "
+				+ "var surfaces = _onlineUi.BuildSurfaces(ctx, nativeKeyboardOwned); "
+				+ "var world = _gateState is { IsWaitingForReady: true } || _onlineUi.IsCommandConsoleOpen || nativeKeyboardOwned ? OnlineUiWorldOverlay.None : _onlineUi.BuildWorldOverlay(ctx); _surface.Push(new OnlineUiFrame( label, _launcherFade.Evaluate(_time.NowMs, _launcherHovered), surfaces.Window, surfaces.QuickPanel, surfaces.ContextMenu, world, surfaces.SleepHud, surfaces.RidingHud));",
 				StringComparison.Ordinal)
 			&& flat.Contains("label = _launcherLabel = OnlineUiLauncherText.Label(caption, open);", StringComparison.Ordinal)
 			&& flat.Contains(

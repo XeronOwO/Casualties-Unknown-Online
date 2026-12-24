@@ -68,7 +68,7 @@ checkmark although the row stays red. Compare the native selected detail
 when still incomplete. The scroll view showed 13 rows but Unity's renderer
 flag left all 20 active. Use the viewport to skip clipped rows and check
 them on return. The interrupted row at the bottom is tracked separately in
-[passive notices](../todo/hud-notices-over-native-panels.md).
+[passive notices](../done/hud-notices-over-native-panels.md).
 
 ## Verification · 2026-12-25 local time
 

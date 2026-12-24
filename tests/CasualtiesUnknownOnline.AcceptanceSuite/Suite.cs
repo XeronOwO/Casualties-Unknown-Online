@@ -1741,6 +1741,7 @@ internal static class CaseRegistry
 		// RefreshRecipeList (the crafting-screen ticket, fixed 2026-11-14 with a placeholder prefab).
 		new CraftPanelCase(),
 		new CraftFramesCase(),
+		new NoticeVisibilityCase(),
 		new ProstheticCase(),
 		new RunSettingsCase(),
 		new ExtraChallengesCase(),

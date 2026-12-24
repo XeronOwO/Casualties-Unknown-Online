@@ -1520,7 +1520,7 @@ docs/backlog/done/world-commands.md | keep | attribution | docs/backlog/README.m
 docs/backlog/done/individual-mercenary-ending.md | keep | attribution | docs/backlog/README.md
 docs/evidence/acceptance/individual-mercenary-ending-20261222.md | keep | claim | docs/backlog/done/individual-mercenary-ending.md
 docs/evidence/acceptance/player-recovery-and-wake-layout-20261223.md | keep | claim | docs/backlog/done/player-stamina-recovery-and-sleep-wake.md
-docs/backlog/todo/hud-notices-over-native-panels.md | keep | attribution | docs/backlog/README.md
+docs/backlog/done/hud-notices-over-native-panels.md | keep | attribution | docs/backlog/README.md
 docs/backlog/todo/namespaced-content-identifiers.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/world-speed-control-permissions.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/online-ui-ergonomics.md | keep | attribution | docs/backlog/README.md

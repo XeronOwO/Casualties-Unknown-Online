@@ -84,6 +84,7 @@ internal sealed class OnlineUiContext
 	internal IWorldPresenceQuery? WorldPresence;
 
 	internal float LowerLeftHudHeight;
+	internal bool NativeTaskVisible;
 
 	/// <summary>The game's own pointer question: is a world item under the pointer (the press belongs to the game's pickup, not to CUO's menu)?</summary>
 	internal IWorldItemPointer? WorldItemPointer;

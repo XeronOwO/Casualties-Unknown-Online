@@ -25,6 +25,9 @@ public interface IOnlineUiSurface
 	/// <summary>Height in screen pixels occupied by the native controls in the lower left.</summary>
 	float LowerLeftHudHeight { get; }
 
+	/// <summary>Whether the game's current panel or activity occupies the world view.</summary>
+	bool NativeTaskVisible { get; }
+
 	/// <summary>Runs the native surface lifecycle once, even when the current UI frame cannot be built.</summary>
 	void Tick();
 

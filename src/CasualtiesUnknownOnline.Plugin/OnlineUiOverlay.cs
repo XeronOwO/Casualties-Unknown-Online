@@ -378,8 +378,10 @@ internal sealed class OnlineUiOverlay
 			_quickPanel.HandleInput();
 		}
 
-		// Closed chat uses IMGUI, which would paint its fading rows over the native window.
-		if (!IsWindowVisible)
+		// Only the passive strip yields to panels. Messages still age in the transcript
+		// and opening the editor explicitly always draws its input and history.
+		var showNotices = !IsWindowVisible && !ctx.NativeTaskVisible && !_quickPanel.IsVisible && !_contextMenu.IsOpen;
+		if (_commandOverlay.IsOpen || showNotices)
 		{
 			_commandOverlay.Draw(ctx);
 		}

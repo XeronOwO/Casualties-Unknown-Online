@@ -102,7 +102,11 @@ public sealed class OnlineUiInputBlockingPinTests
 	public static TheoryData<string, string, string, string, string> Mutations => new()
 	{
 		{ nameof(ChatAndNativeControlsDoNotDrawOverOneAnother), "plugin/OnlineUiOverlay.cs", "_contextMenu.Close();", "", "the player menu remains clickable beneath chat" },
-		{ nameof(ChatAndNativeControlsDoNotDrawOverOneAnother), "plugin/OnlineUiOverlay.cs", "if (!IsWindowVisible)", "if (true)", "fading chat covers the window" },
+		{ nameof(ChatAndNativeControlsDoNotDrawOverOneAnother), "plugin/OnlineUiOverlay.cs", "!IsWindowVisible &&", "", "fading chat covers the window" },
+		{ nameof(ChatAndNativeControlsDoNotDrawOverOneAnother), "plugin/OnlineUiOverlay.cs", "!ctx.NativeTaskVisible &&", "", "notices cover the native recipe list" },
+		{ nameof(ChatAndNativeControlsDoNotDrawOverOneAnother), "plugin/OnlineUiOverlay.cs", "!_contextMenu.IsOpen", "true", "notices cover the player menu" },
+		{ nameof(ChatAndNativeControlsDoNotDrawOverOneAnother), "plugin/OnlineUiOverlay.cs", "!_quickPanel.IsVisible &&", "", "notices cover quick actions" },
+		{ nameof(ChatAndNativeControlsDoNotDrawOverOneAnother), "plugin/OnlineUiOverlay.cs", "_commandOverlay.IsOpen || showNotices", "showNotices", "chat loses explicit input while a native task is visible" },
 		{ nameof(TheGuardNeverBlocksCuosOwnSurface), "adapter-root/OnlineMenuInputGuard.cs", "&& !OnlineUiSurfaceMarker.IsInside(canvas);", "&& true;", "a guard that blocks CUO's own canvas again" },
 		{ nameof(TheGuardNeverBlocksCuosOwnSurface), "adapter-root/OnlineMenuInputGuard.cs", "private int CreateRaycastBlockers()\n\t{\n\t\tvar created = 0;\n\t\tforeach (var canvas in Object.FindObjectsOfType<Canvas>())\n\t\t{\n\t\t\tif (!IsBlockable(canvas))", "private int CreateRaycastBlockers()\n\t{\n\t\tvar created = 0;\n\t\tforeach (var canvas in Object.FindObjectsOfType<Canvas>())\n\t\t{\n\t\t\tif (canvas == null)", "the sweep that stops asking the ownership rule" },
 		{ nameof(TheGuardNeverBlocksCuosOwnSurface), "adapter-root/OnlineMenuInputGuard.cs", "|| OnlineUiSurfaceMarker.IsInside(button)", "|| false", "a modal sweep that disables a control CUO's own surface put there" },
@@ -313,7 +317,8 @@ public sealed class OnlineUiInputBlockingPinTests
 		var open = Flatten(ExtractMember(source, "internal void OpenCommandConsole("));
 		var draw = Flatten(ExtractMember(source, "internal void Draw("));
 		return open.Contains("_window.State.Visible = false; _quickPanel.Close(); _contextMenu.Close(); _commandOverlay.Open(plainChat);", StringComparison.Ordinal)
-			&& draw.Contains("if (!IsWindowVisible) { _commandOverlay.Draw(ctx); }", StringComparison.Ordinal);
+			&& draw.Contains("var showNotices = !IsWindowVisible && !ctx.NativeTaskVisible && !_quickPanel.IsVisible && !_contextMenu.IsOpen;", StringComparison.Ordinal)
+			&& draw.Contains("if (_commandOverlay.IsOpen || showNotices) { _commandOverlay.Draw(ctx); }", StringComparison.Ordinal);
 	}
 
 	/// <summary>

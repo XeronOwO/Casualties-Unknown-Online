@@ -8,9 +8,7 @@ using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 using Microsoft.Extensions.Logging;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace CasualtiesUnknownOnline.GameAdapter.World;
@@ -54,7 +52,8 @@ internal sealed class SpectatorCameraService(
 	/// <inheritdoc />
 	public void ResetSessionState()
 	{
-		RestoreReceiptLabel();
+		_receiptMenu.Restore();
+		_observerView = ObserverView.Receipt;
 		if (!IsWatching && !IsSpectator && !_touchedCamera)
 		{
 			return;
@@ -233,12 +232,14 @@ internal sealed class SpectatorCameraService(
 
 		// The death screen's own menu-return button is the mode's second entrance (the user's ruling): a dead
 		// player on the receipt may watch instead of leaving the run.
-		if (_spectatorMode && !_enteredWhileDead && story.HasReceipt && !story.CanSpectate)
+		UpdateReturningObserver(camera);
+		if (_spectatorMode && !_enteredWhileDead && story.HasReceipt && !story.CanSpectate && _observerView == ObserverView.Receipt)
 		{
 			ExitSpectatorMode();
 		}
 
-		RelabelReceiptMenuButton(camera, story.CanSpectate || run.LocalBody is { alive: false });
+		_receiptMenu.Update(camera, run.LocalBody is { alive: false }
+			|| (story.CanSpectate && !IsWatching && FirstStoryTarget() != 0), story.HoldsMercReceipt);
 
 		// The watch lives and dies with the MODE: leaving spectator mode (a revive or the verb) releases the camera,
 		// and a followed member who dies, leaves or drops gives it up as well (the choice of who to watch next
@@ -331,67 +332,75 @@ internal sealed class SpectatorCameraService(
 		}
 	}
 
-	/// <summary>
-	/// The ruling's visual half on the receipt's menu button: its label becomes the spectator wording. The button's
-	/// ACTION is not touched here — a scene's persistent listener cannot be removed at runtime, so the mode switch
-	/// is a Harmony prefix on <c>PlayerCamera.ToMainMenu</c> instead (<see cref="Patches.PlayerCameraMenuExitPatches"/>),
-	/// and this only makes the button say what it now does.
-	/// </summary>
-	private void RelabelReceiptMenuButton(PlayerCamera camera, bool offer)
-	{
-		if (!offer)
-		{
-			RestoreReceiptLabel();
-			return;
-		}
-
-		if (camera.endScreen == null || !camera.endScreen.gameObject.activeSelf || _receiptLabel != null)
-		{
-			return;
-		}
-
-		foreach (var button in camera.endScreen.transform.root.GetComponentsInChildren<Button>(includeInactive: true))
-		{
-			for (var i = 0; i < button.onClick.GetPersistentEventCount(); i++)
-			{
-				var method = button.onClick.GetPersistentMethodName(i);
-				if (!string.Equals(method, "ToMainMenu", StringComparison.Ordinal)
-					&& !string.Equals(method, "SaveAndExit", StringComparison.Ordinal))
-				{
-					continue;
-				}
-
-				var label = button.GetComponentInChildren<TextMeshProUGUI>(includeInactive: true);
-				if (label != null) // Unity object — ==
-				{
-					_receiptLabel = label;
-					_originalLabel = label.text;
-					label.text = localization.T("spectator.receipt_enter");
-				}
-
-				log.LogInformation("[Spectator] the receipt's {Method} button is labelled for spectator mode.", method);
-				return;
-			}
-		}
-	}
-
-	/// <summary>Whether the receipt's menu button was already relabelled for the current death screen.</summary>
-	private TextMeshProUGUI? _receiptLabel;
-	private string _originalLabel = string.Empty;
-
-	private void RestoreReceiptLabel()
-	{
-		if (_receiptLabel != null)
-		{
-			_receiptLabel.text = _originalLabel;
-		}
-
-		_receiptLabel = null;
-	}
+	private readonly ReceiptMenuButton _receiptMenu = new(localization, log);
 
 	/// <summary>Whether the mode was entered from a DEAD body: only that mode ends when the body comes back to life
 	/// (a spectator whose body was alive at entry is already in the ruling's shape and leaves by the verb).</summary>
 	private bool _enteredWhileDead;
+	private enum ObserverView { Receipt, SeekingTarget, Manual }
+	private ObserverView _observerView;
+
+	internal string? ObserverHint => _observerView != ObserverView.Receipt && !IsWatching && !PauseHandler.paused
+		? localization.T(story.CanSpectate && FirstStoryTarget() != 0 ? "story.watch_again" : "story.no_target")
+		: null;
+
+	private ulong FirstStoryTarget()
+	{
+		foreach (var peer in session.InWorldRemoteSteamIds())
+		{
+			if (entities.GetRemotePlayer(peer) is { Alive: true } && TryResolveAnyBody(peer, out _))
+			{
+				return peer;
+			}
+		}
+		return 0;
+	}
+
+	internal bool TryWatchFromReceipt()
+	{
+		if (story.HoldsMercReceipt)
+		{
+			return true;
+		}
+
+		if (!_receiptMenu.OffersWatch)
+		{
+			return false;
+		}
+
+		// A disconnect between rendering and the click must never turn Watch
+		// into an unintended exit. The next frame restores the menu label.
+		var target = story.CanSpectate ? FirstStoryTarget() : 0;
+		if (target != 0 && EnterSpectatorMode())
+		{
+			TryWatch(target);
+		}
+		return true;
+	}
+
+	private void UpdateReturningObserver(PlayerCamera camera)
+	{
+		if (!story.IsMercObserver)
+		{
+			_observerView = ObserverView.Receipt;
+			return;
+		}
+
+		// A new camera after Continue or reconnect has no native paper to restore.
+		if (_observerView == ObserverView.Receipt && !_touchedCamera && !IsWatching && camera.endScreen != null
+			&& !camera.endScreen.gameObject.activeSelf && EnterSpectatorMode())
+		{
+			_observerView = ObserverView.SeekingTarget;
+		}
+		if (_observerView == ObserverView.SeekingTarget && story.CanSpectate)
+		{
+			var target = FirstStoryTarget();
+			if (IsWatching || (target != 0 && TryWatch(target)))
+			{
+				_observerView = ObserverView.Manual;
+			}
+		}
+	}
 
 	/// <summary>The last mirror line logged, so the per-frame write reports once per change rather than every frame.</summary>
 	private string? _mirrorLogged;
@@ -410,7 +419,7 @@ internal sealed class SpectatorCameraService(
 			return false;
 		}
 
-		if (entities.GetRemotePlayer(steamId) is null)
+		if (!session.IsRemoteInWorld(steamId) || renderer.HasLeftPlay(steamId) || entities.GetRemotePlayer(steamId) is null)
 		{
 			return false;
 		}
@@ -520,7 +529,7 @@ internal sealed class SpectatorCameraService(
 
 		camera.isFreecam = false;
 		if (camera.endScreen != null // Unity object — ==
-			&& (camera.didDeathScreen || story.HasReceipt)
+			&& (camera.didDeathScreen || (story.HasReceipt && _observerView == ObserverView.Receipt))
 			&& !camera.endScreen.gameObject.activeSelf)
 		{
 			camera.endScreen.gameObject.SetActive(true);

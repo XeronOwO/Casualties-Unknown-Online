@@ -141,7 +141,7 @@ and judges pod requests. Guests start the shared descent when the host announces
 On the surface layer, the host commits the stable identities of living in-world players who qualify for the scarf
 route. Each client then plays its own Merc or Surface Breach story. A player's normal-route descent waits at the
 shared story barrier until every route finishes, after which the host moves the party into the lab once. Merc-route
-players follow as observers. See the [individual ending ticket](../../backlog/in-progress/individual-mercenary-ending.md)
+players follow as observers. See the [individual ending ticket](../../backlog/done/individual-mercenary-ending.md)
 and the [earlier shared-ending fix](../../backlog/done/1.0-the-guest-can-start-the-wrong-ending.md).
 
 ## What travels

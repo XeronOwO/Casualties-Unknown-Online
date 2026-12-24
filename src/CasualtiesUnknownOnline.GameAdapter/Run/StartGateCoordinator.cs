@@ -135,6 +135,16 @@ internal sealed class StartGateCoordinator(
 	/// </summary>
 	internal bool DeferAlert(string text, bool important)
 	{
+		// The surface receipt remains readable through descent. Only the new
+		// layer's title would be printed across that paper.
+		if (important && WorldGeneration.world != null && WorldGeneration.world.biomeDepth == 11
+			&& PlayerCamera.main != null && PlayerCamera.main.endScreen != null && PlayerCamera.main.endScreen.gameObject.activeSelf
+			&& _world.MercenaryEndingPlayers.Contains(_session.LocalSteamId)
+			&& string.Equals(text, Locale.GetOther("layertitle12"), StringComparison.Ordinal))
+		{
+			return true;
+		}
+
 		if (!_run.IsStartGateAlertWindow)
 		{
 			return false;

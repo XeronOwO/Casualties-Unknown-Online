@@ -270,6 +270,8 @@
   "wait.members_loading": "Waiting for {0} to load… ({1}s). The group starts together.",
   "wait.others_loading": "Waiting for {0}… ({1}s). The host is already in the world.",
   "story.escape_open": "All chipped teammates have left. Shoot the researcher to begin your escape.",
+  "story.watch_again": "Press {0} for Quick Actions to watch a teammate again. Esc opens the pause menu.",
+  "story.no_target": "Nobody to watch right now. Press Esc for the pause menu.",
   "story.wait_door": "No chip. Wait until everyone with a chip goes through the door before attacking.",
   "story.use_door": "You have a chip. Go through the door so your teammates can escape.",
   "wait.story": "Waiting for the others to finish the story…",

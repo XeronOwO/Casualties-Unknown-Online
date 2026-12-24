@@ -112,4 +112,59 @@ guest-only and no-scarf assignments remain supported by the earlier
 2026-12-22 artifact and have not been rerun on `b7c57cfbc`. Worn-item
 qualification, custody changes before the route decision, simultaneous exits,
 disconnect or reconnect during playback, host assignment reversal and live
-Continue remain open.
+Continue were open at that checkpoint.
+
+## Lifecycle and camera checks, 2026-12-25
+
+Both runs used two owned IP-direct clients with isolated saves. The
+deployment verifier matched all 54 files on each pass. The working tree
+was based on `cabe08d6ed83583c4bd078254f778dc9c86641be`. The hashes
+below distinguish the tested Game Adapter assemblies on that base. The
+same build version alone would not distinguish the revisions.
+
+- **Host observer and both observers.** The former guest sandbox hosted
+  a second sandbox. The host carried a scarf, confirmed the paper and
+  followed the other player's actual camera target. Stop restored its
+  paper. After restart both carried scarves and neither paper offered
+  Watch. Both displayed the native menu action. Invoking it on the host
+  returned both clients to the menu. The host follow frame was 083 and
+  both papers were visible in frame 155. The laboratory title did not
+  cover the receipt. The `ending-identities` case passed in 118.6 seconds
+  with 7 host and 8 guest warnings, zero case errors. Game Adapter
+  SHA-256 prefix `2CA95E607B2761AB`.
+- **Regression found during Continue.** An earlier check required every
+  renderer to be visible before reporting a visible body. A single hidden
+  sprite masked other visible parts. Counting any enabled, active and
+  unsuppressed renderer exposed a restored observer with the right target
+  and physics but a visible attachment. Character restore alone preceded
+  the replicated checkpoint. The revised path reapplies the local body
+  rule at restoration and on the first lab decision.
+- **Guest wearer and returning observer.** The host dropped the scarf.
+  Both sides saw no owner. The guest picked up the same nonzero item ID,
+  equipped it and no longer held it in hand. Concurrent exit requests
+  reached each game's native frame and produced one route start per
+  client. The saved cut named the guest alone. The guest disconnected
+  and rejoined during playback. The host's reading body and surface
+  route survived. The guest finished its own story and the pair descended.
+  The guest watched the host from the receipt and returned to it.
+  Continue restored the same identities. Both that entry and a subsequent
+  in-lab rejoin showed a departed observer with no active visible sprites
+  and no simulated rigidbodies. The camera target matched the HUD body
+  and the watched ID was the host's. Stop held on subsequent frames and
+  the camera could follow again. Case `merc-lifecycle` passed in 87.2
+  seconds with 7 host and 4 guest warnings and zero case errors. Game
+  Adapter SHA-256 prefix `86F29FE73EDA390B`, Runtime `3076E98A570D9772`
+  and plugin `CFFB917A68CC35BE`.
+
+The two views at frame 095 show different surface scenes. The guest
+paper at 132 shows the watch action without a lab title over it. Frame
+147 shows the idle Quick Actions and Esc hint above the lower controls.
+At 179 the follow strip is back. The receipt test invoked its native
+button event. Stop and reselection exercised the spectator control
+interface used by Quick Actions. No physical keypress was simulated.
+Concurrent arrival checks one host decision across two independent
+frame clocks. It makes no guarantee of a common numerical frame.
+The IP host always has the host role's network ID. Role reversal used
+the previous guest environment as host with a new isolated peer.
+Sandbox Steam initialization messages fall outside these IP checks.
+Both tests used managed processes and confirmed closure of both clients.

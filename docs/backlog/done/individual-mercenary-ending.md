@@ -1,6 +1,6 @@
 # Individual mercenary ending and spectator rejoin
 
-- Status: In progress
+- Status: Done
 - Priority: High
 - Source: User design changes and clarification, 2026-12-21
 
@@ -25,12 +25,12 @@ transition, the normal-route wait message and the Merc receipt presentation.
 The frame captures are periodic, so a few sampled frames show a mid-fade rather
 than a full dialogue page.
 
-The acceptance fixture carried each granted scarf in a body inventory slot. It
-did not separately equip the scarf as worn gear. Transfer or drop before the
-route decision, simultaneous exits, disconnect or reconnect during playback,
-host-assignment reversal, and live Continue remain open. Warning counts and the
-item-custody readings from the acceptance run are recorded in its evidence
-record and still need follow-up under the relevant custody and command work.
+The initial fixture used inventory slots. The lifecycle case follows the
+same ground item from the host to a guest's wearable slot, then exercises
+the shared choice, reconnect and Continue. The camera checks compare the
+watched identity, native follow transform and body used by the HUD. See
+the [paired record](../../evidence/acceptance/individual-mercenary-ending-20261222.md)
+for the build and scenario boundaries.
 
 ## Desired behavior
 
@@ -61,11 +61,44 @@ mercenary story was still playing is superseded and must not be implemented.
 | Both players qualify | machine + visual | **Pass for two carried scarves.** Each client receives and confirms its own Merc receipt. Both arrive at depth 11 as observers. Rechecked on the current artifact in the [2026-12-23 follow-up](../../evidence/acceptance/individual-mercenary-ending-20261222.md#follow-up-2026-12-23). |
 | Story isolation and barrier | machine + visual | **Pass for the 2026-12-22 host/guest assignments, and rechecked for host-only and dual-Merc routes on 2026-12-23.** The normal-route client stays at depth 10 with `waitingForParty=true` until the Merc receipt completes. A dual-Merc run confirmed the settled shared destination, but did not measure a frame-synchronous transition bound. Evidence: [paired acceptance and follow-up](../../evidence/acceptance/individual-mercenary-ending-20261222.md). |
 | Spectator transition | machine + visual | **Pass for host-only and dual-Merc carried-scarf cases on the current artifact.** After each layer settled, the probe read `StoryPlayback._mercObserver=true`, `departed=true`, hidden body renderers and disabled body physics. Guest-only remains on the earlier artifact. Evidence: [2026-12-23 follow-up](../../evidence/acceptance/individual-mercenary-ending-20261222.md#follow-up-2026-12-23). |
-| Custody and lifecycle edges | machine | **Partial.** Carried scarves were tested. Separately worn scarves, scarf transfer or drop before the decision, simultaneous exits, disconnect and reconnect during playback, host/guest role swap, and live Continue remain unverified. |
+| Custody and lifecycle edges | machine + visual | **Pass.** The guest wore the same scarf the host dropped. Concurrent exits committed one roster. Rejoining the surface did not interrupt the host. Continue and a lab rejoin both restored the hidden guest and the host camera target. The former guest environment also hosted the two receipt cases. See [lifecycle evidence](../../evidence/acceptance/individual-mercenary-ending-20261222.md#lifecycle-and-camera-checks-2026-12-25). |
+| Watch, Stop and leave | machine + visual | **Pass.** Each role followed its partner and returned to its paper. Two completed routes offered the native exit, which returned the pair to the menu. Without a paper, Stop exposed the configured Quick Actions key and Esc. |
 
 ## Design
 
 Read [world generation and layers](../../design/game/worldgen-and-layers.md) (`docs/design/game/worldgen-and-layers.md`) for the current shared route decision and layer-10 exit. Read [layer advance](../../design/mechanics/layer-advance.md) (`docs/design/mechanics/layer-advance.md`) for the host-authoritative transition and existing party barrier that both stories must reuse.
+
+### Observer controls and recovery (2026-12-25)
+
+The player has finished their own route and may want to read the paper,
+watch a teammate, stop watching or leave while that teammate plays. In
+the 2026-12-23 dual-Merc frame the paper offered a teammate who did not
+exist. The lab title also covered the paper. The old check for a hidden
+body could pass even with a stranded camera.
+
+- On the surface keep the native paper and confirmation. Hold the menu
+  action during the shared descent so a second click cannot leave the run.
+  The existing party wait message explains the delay.
+- At the lab keep the paper readable. Suppress the lab title over the
+  observer's paper only. Reuse its existing button to watch an actual
+  in-world participant. Stop or lose the target to recover the paper and
+  allow another selection. With no target, keep the original menu exit.
+  The pause menu remains a separate way to leave.
+- A returning observer with no paper enters the existing spectator view
+  and follows an available participant once. Do not regenerate a paper
+  from new statistics or replay achievements. After Stop, or while alone,
+  use Quick Actions to watch again and Esc for the pause menu. Explain
+  those actions with the configured interaction key in the existing
+  story hint only while idle. The Players page is read-only. Hide the
+  hint while Quick Actions is open and world markers over the paper
+  after Stop. Repeated updates must respect Stop. Do not change the other player's camera,
+  gameplay or title.
+- Check a transferred and equipped scarf at the shared decision, competing
+  exits, reconnect during playback, the saved identities after Continue,
+  camera attachment and Stop on a mixed pair, and a usable exit when both
+  players finish. Reuse the four recorded route combinations for the
+  unchanged selection rules. Compare both client views with the actual
+  camera target and input paths, including a returning client.
 
 ## Implementation notes
 
@@ -92,7 +125,23 @@ Read [world generation and layers](../../design/game/worldgen-and-layers.md) (`d
   combination, both host assignments, custody changes before the decision, and
   observer behavior after the single shared descent.
 
-## Verification
+## Lifecycle checkpoint (2026-12-25)
+
+The first paired pass on the working tree transferred the same scarf through
+the ground, wore it, reached both exits concurrently, preserved the reading
+host during a guest rejoin and followed the real host camera target from the
+guest paper. Stop returned to the paper. After Continue the saved route,
+follow target and disabled physics were correct but a renderer was visible.
+The generation hook runs before the second restore pass attaches equipment.
+Reapplying the body rules on character restore alone proved insufficient.
+The member then received the replicated world checkpoint and first lab
+decision. The rig now refreshes at the first lab decision too, without a per-frame
+hierarchy walk. The reversed host assignment passed Watch, Stop and
+dual exit. The repaired guest passed both Continue and an in-lab rejoin.
+Both the visible-renderer and simulated-body checks were false, and
+both Watch and Stop worked again. See the linked lifecycle evidence.
+
+## Earlier verification
 
 The source now commits and replicates the sorted per-player route set, preserves
 it through layer advance and Continue, selects each local story by Steam ID,
@@ -101,14 +150,14 @@ players as lab observers. Automated coverage includes host/guest replication,
 route-set immutability, shared advance, save/Continue, held and contained scarf
 qualification, all route combinations in story tests, and the barrier.
 
-The current source passed a full solution build with 0 warnings and 0 errors,
+The initial implementation passed a full solution build with 0 warnings and 0 errors,
 900/900 normative tests, 7,976/7,976 functional tests and
 `dotnet format --verify-no-changes`. The paired route acceptance and sampled
 per-client visual review are recorded in
 [`individual-mercenary-ending-20261222.md`](../../evidence/acceptance/individual-mercenary-ending-20261222.md).
 The run had warnings but no errors. Worn-item qualification, custody changes
 before the decision, simultaneous exit timing, disconnect or reconnect during
-playback, host assignment reversal and a live Continue remain unverified.
+playback, host assignment reversal and a live Continue were unverified at that stage.
 
 On 2026-12-23, a clean `ending-identities` run on artifact
 `0.1.0+b7c57cfbc109667db9c30ab801faf02257e09394` passed after the acceptance
@@ -118,3 +167,13 @@ warnings with no case errors. Guest Steam initialization errors appeared in
 the sandbox startup logs before the case window. The IP-direct case passed, but
 this run provides no Steam interoperability evidence. See the follow-up record
 for the measured startup-log boundary and remaining route and lifecycle gaps.
+
+## Delivery checks, 2026-12-25
+
+The solution built without warnings or errors. All 8,103 functional tests
+and 920 normative tests passed. The format verification exited successfully
+with the workspace-load warning. After paired verification, native button
+state was extracted into `ReceiptMenuButton`, the two camera flags became
+one view state and the assertion reads the displayed action text. The
+build and automated checks include this refactor. The live cases above
+cover the same behavior before that structural change.

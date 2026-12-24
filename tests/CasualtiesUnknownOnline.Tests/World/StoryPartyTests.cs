@@ -63,6 +63,31 @@ public sealed class StoryPartyTests
 		Assert.True(ready.EveryoneFinished);
 	}
 
+	[Theory]
+	[InlineData(1UL, 2UL)]
+	[InlineData(2UL, 1UL)]
+	public void MercenaryCanWatchOnlyDuringAnUnfinishedLabRoute(ulong observer, ulong teammate)
+	{
+		var party = new StoryParty();
+		var surface = new Progress(false, false, false, false, Progress.Merc);
+		party.Report(observer, surface);
+		Assert.False(party.Decide(false, [observer, teammate], [observer]).AllowsReceiptSpectating(true, Progress.Merc, false));
+		var play = new Progress(true, true, false, false, 0);
+		party.Report(teammate, play);
+		var active = party.Decide(true, [observer, teammate], [observer]);
+		Assert.True(active.AllowsReceiptSpectating(true, 0, false));
+		Assert.False(active.AllowsReceiptSpectating(false, 0, false));
+		Assert.False(active.AllowsReceiptSpectating(false, Progress.Personal, true));
+		Assert.True(active.AllowsReceiptSpectating(false, Progress.Personal, false));
+		Assert.False(party.Decide(true, [observer], [observer]).AllowsReceiptSpectating(true, 0, false));
+		Assert.False(party.Decide(true, [observer, teammate], [observer, teammate]).AllowsReceiptSpectating(true, 0, false));
+		party.Report(teammate, play with { Receipt = Progress.Escape });
+		var finished = party.Decide(true, [observer, teammate], [observer]);
+		Assert.True(finished.EveryoneFinished);
+		Assert.False(finished.AllowsReceiptSpectating(true, 0, false));
+		Assert.False(finished.AllowsReceiptSpectating(false, Progress.Personal, false));
+	}
+
 	[Fact]
 	public void SurfaceRouteMismatchCannotReleaseTheBarrier()
 	{

@@ -22,6 +22,11 @@ internal sealed class StoryParty
 
 	internal readonly record struct Decision(bool InLab, bool Mixed, bool Escaping, bool PartyReady, bool EveryoneFinished, bool RosterKnown, bool AttacksOpen)
 	{
+		internal bool AllowsReceiptSpectating(bool mercObserver, int receipt, bool waiting)
+		{
+			return InLab && !EveryoneFinished && !waiting && (mercObserver || receipt != 0);
+		}
+
 		internal bool AllowsLabAttack(bool unchipped, bool dialogueFinished)
 		{
 			return InLab && RosterKnown && AttacksOpen && unchipped && (!Mixed || dialogueFinished);

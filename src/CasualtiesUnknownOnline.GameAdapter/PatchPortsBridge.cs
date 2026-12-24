@@ -227,27 +227,13 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 		}
 
 		var camera = PlayerCamera.main;
-		if (camera == null || camera.body == null || (camera.body.alive ? !domains.Story.CanSpectate : !camera.didDeathScreen)) // Unity objects — ==
+		if (camera == null || camera.body == null)
 		{
 			return false;
 		}
 
-		if (!domains.Spectator.EnterSpectatorMode())
-		{
-			return false;
-		}
-
-		if (camera.body.alive && !domains.Spectator.IsWatching)
-		{
-			foreach (var peer in domains.Session.InWorldRemoteSteamIds())
-			{
-				if (domains.Spectator.TryWatch(peer))
-				{
-					break;
-				}
-			}
-		}
-
-		return true;
+		return camera.body.alive
+			? domains.Spectator.TryWatchFromReceipt()
+			: camera.didDeathScreen && domains.Spectator.EnterSpectatorMode();
 	}
 }

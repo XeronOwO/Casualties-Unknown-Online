@@ -38,7 +38,8 @@ public static class OnlineUiMemberProjection
 		Func<ulong, PlayerColorValue>? getColor = null,
 		bool sessionActive = false,
 		ulong watchingSteamId = 0,
-		bool spectatorMode = false)
+		bool spectatorMode = false,
+		Func<ulong, bool>? hasLeftPlay = null)
 	{
 		var memberMap = members.ToDictionary(m => m.SteamId, m => m);
 		var rows = new List<OnlineUiMemberRow>();
@@ -180,7 +181,8 @@ public static class OnlineUiMemberProjection
 				// no dead-body condition. A local row is never a target, and the member must be in the world with a
 				// living body this client renders.
 				CanSpectate = spectatorMode
-					&& !isLocal && member is { InWorld: true } && (vitals is null || vitals.Alive),
+					&& !isLocal && member is { InWorld: true } && (vitals is null || vitals.Alive)
+					&& hasLeftPlay?.Invoke(memberId) != true,
 				IsUnconscious = vitals is not null && vitals.Alive && !vitals.Conscious,
 				IsCarryingSomeone = isCarryingSomeone,
 				IsCarried = isAlreadyCarried,

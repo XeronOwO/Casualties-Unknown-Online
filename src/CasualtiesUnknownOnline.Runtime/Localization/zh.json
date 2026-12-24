@@ -270,6 +270,8 @@
   "wait.members_loading": "正在等待 {0} 加载……（{1} 秒）队伍会一起出发。",
   "wait.others_loading": "正在等待 {0}……（{1} 秒）房主已经在世界里了。",
   "story.escape_open": "队友已离场。向科研员开枪即可开始逃脱。",
+  "story.watch_again": "按 {0} 打开快捷操作，选择队友再次观战。按 Esc 打开暂停菜单。",
+  "story.no_target": "当前无人可观战。按 Esc 打开暂停菜单。",
   "story.wait_door": "你没有芯片。等带芯片的队友全部进门后再开枪。",
   "story.use_door": "你有芯片。请走进出口，让队友开始逃脱。",
   "wait.story": "正在等待其他玩家看完剧情…",

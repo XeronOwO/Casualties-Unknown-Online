@@ -24,7 +24,6 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 	private bool _sentDescent;
 	private bool _normalDoor;
 	private bool _mercObserver;
-	private bool _observerBodyDisabled;
 	private int _receipt;
 	private float _nextPoll;
 
@@ -49,7 +48,10 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 	}
 
 	internal bool Waiting { get; private set; }
-	internal bool CanSpectate => (_mercObserver || (_receipt != 0 && !Waiting && !_decision.EveryoneFinished)) && session.SessionActive;
+	internal bool IsMercObserver => _mercObserver && session.SessionActive;
+	internal bool HoldsMercReceipt => session.SessionActive && (_showingMercReceipt || (_mercObserver && !_decision.InLab));
+	private bool _showingMercReceipt;
+	internal bool CanSpectate => session.SessionActive && _decision.AllowsReceiptSpectating(_mercObserver, _receipt, Waiting);
 	internal bool HasReceipt => (_mercObserver || (_receipt != 0 && !Waiting)) && session.SessionActive;
 
 	internal void Bind()
@@ -78,8 +80,9 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 	internal void Reset()
 	{
 		_decision = default;
-		_breachRead = _sentDescent = _normalDoor = _mercObserver = _observerBodyDisabled = Waiting = false;
+		_breachRead = _sentDescent = _normalDoor = _mercObserver = Waiting = false;
 		_phase = LabPhase.Dialogue;
+		_showingMercReceipt = false;
 		_receipt = 0;
 		_nextPoll = 0;
 		channel.Reset();
@@ -104,7 +107,6 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 
 		_mercObserver = true;
 		DisableMercObserverBody(scene);
-		_observerBodyDisabled = true;
 	}
 
 	internal void Update(WorldGeneration scene, bool breach)
@@ -125,20 +127,22 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 		_nextPoll = now + 0.1f;
 		var body = PlayerCamera.main.body;
 		var mercenaryRoute = world.MercenaryEndingPlayers.Contains(session.LocalSteamId);
-		if (lab && mercenaryRoute)
+		if (lab && mercenaryRoute && !_mercObserver)
 		{
 			_mercObserver = true;
-			if (!_observerBodyDisabled)
-			{
-				DisableMercObserverBody(scene);
-				_observerBodyDisabled = true;
-			}
+			DisableMercObserverBody(scene);
 		}
 		var unchipped = lab && _phase != LabPhase.Leaving && WorldGeneration.unchipped;
 		var progress = new Progress(lab, unchipped, lab && _phase == LabPhase.Escaping, _breachRead, _receipt, _phase == LabPhase.Leaving);
 		var next = channel.Update(progress, Living(body), world.MercenaryEndingPlayers, now);
 		if (next != _decision)
 		{
+			// On a rejoin, the world checkpoint can install objects after
+			// character restore. Seal this rig when lab membership is confirmed.
+			if (_mercObserver && next.InLab && !_decision.InLab)
+			{
+				HideBody(body);
+			}
 			log.LogInformation("[Story] depth={Depth}, rosterKnown={Known}, mixed={Mixed}, attacks={Attacks}, escaping={Escape}, ready={Ready}, finished={Finished}.",
 				scene.biomeDepth, next.RosterKnown, next.Mixed, next.AttacksOpen, next.Escaping, next.PartyReady, next.EveryoneFinished);
 			_decision = next;
@@ -354,8 +358,21 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 			interaction.SendCarryStopRequest(id);
 		}
 
+		HideBody(PlayerCamera.main.body);
+	}
+
+	internal void OnCharacterRestored(Body body)
+	{
+		// Restoring wearables creates new renderers after the generation hook.
+		if (IsMercObserver)
+		{
+			HideBody(body);
+		}
+	}
+
+	private static void HideBody(Body body)
+	{
 		// Retain the native body for its receipt, but remove it from the shared layer's play space.
-		var body = PlayerCamera.main.body;
 		FreezeBody(body);
 		var rig = body.transform.root;
 		foreach (var sprite in rig.GetComponentsInChildren<SpriteRenderer>(true))
@@ -375,6 +392,7 @@ internal sealed class StoryPlayback(ISessionControl session, IWorldControl world
 			&& world.MercenaryEndingPlayers.Contains(session.LocalSteamId))
 		{
 			Freeze(scene);
+			_showingMercReceipt = true;
 			log.LogInformation("[Story] Personal Merc outcome reached; playing its receipt before the party barrier.");
 			yield return native;
 			if (!session.SessionActive || scene == null || WorldGeneration.world != scene)

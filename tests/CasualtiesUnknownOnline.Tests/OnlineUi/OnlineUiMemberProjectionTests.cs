@@ -706,6 +706,21 @@ public sealed class OnlineUiMemberProjectionTests
 	}
 
 	[Fact]
+	public void ATeammateWhoFinishedTheirOwnStoryIsNoLongerAWatchTarget()
+	{
+		var rows = Build(
+			[Local, Remote],
+			[Presence(Local, true, true), Presence(Remote, true, true)],
+			interaction: null,
+			localInWorld: true,
+			sessionActive: true,
+			spectatorMode: true,
+			hasLeftPlay: id => id == Remote);
+
+		Assert.False(rows.Single(r => r.SteamId == Remote).CanSpectate);
+	}
+
+	[Fact]
 	public void WatchingIsOfferedToASpectatorWhoseBodyIsStillAlive()
 	{
 		// The spectator's body stays in the world (the ruling), so being alive is not a refusal — the mode is the
@@ -790,7 +805,8 @@ public sealed class OnlineUiMemberProjectionTests
 		Func<ulong, PlayerColorValue>? getColor = null,
 		bool sessionActive = false,
 		ulong watchingSteamId = 0,
-		bool spectatorMode = false)
+		bool spectatorMode = false,
+		Func<ulong, bool>? hasLeftPlay = null)
 	{
 		return OnlineUiMemberProjection.Build(
 			Local,
@@ -811,7 +827,8 @@ public sealed class OnlineUiMemberProjectionTests
 			getColor: getColor,
 			sessionActive: sessionActive,
 			watchingSteamId: watchingSteamId,
-			spectatorMode: spectatorMode);
+			spectatorMode: spectatorMode,
+			hasLeftPlay: hasLeftPlay);
 	}
 
 	private static MemberPresenceTable.MemberPresence Presence(ulong steamId, bool handshaken, bool inWorld) =>

@@ -534,7 +534,7 @@ internal sealed class OnlineUiOverlay
 	internal OnlineUiWorldOverlay BuildWorldOverlay(OnlineUiContext ctx)
 	{
 		_worldMarkers.Clear();
-		if (ctx.IsSpectator || ctx.AnchorQuery?.HasLeftPlay(ctx.Session.LocalSteamId) != true)
+		if (ctx.WatchingSteamId != 0 || ctx.AnchorQuery?.HasLeftPlay(ctx.Session.LocalSteamId) != true)
 		{
 			// Reserve the true edge intersection for a short-lived ping before placing nearby names.
 			BuildPingMarkers(ctx);

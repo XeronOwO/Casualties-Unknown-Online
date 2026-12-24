@@ -1,7 +1,7 @@
 // recipe: surface-ending
 // args: mode=s
-// serves: ending
-// returns: ok, depth, frame, arrivalFrame, bodyInstance, aboveExit, savePanel, alive, frozen, waiting, waitingForParty, scarf, remoteScarf, coroutine, active, textVisible, artworkVisible, endScreenActive, receiptPanelReady, receiptConfirmSent, receiptX, receiptY, ending, route, localSteamId, mercenaryEndingPlayers, mercRosterCount, departed, remoteMercDeparted, observer, bodyVisible, bodySimulated
+// serves: ending, ending-identities, merc-lifecycle
+// returns: ok, depth, frame, arrivalFrame, bodyInstance, aboveExit, savePanel, alive, frozen, waiting, waitingForParty, scarf, remoteScarf, coroutine, active, textVisible, artworkVisible, endScreenActive, receiptPanelReady, receiptConfirmSent, receiptX, receiptY, ending, route, localSteamId, mercenaryEndingPlayers, mercRosterCount, departed, remoteMercDeparted, observer, bodyVisible, bodySimulated, scarfWorn, menuReady, watchOffered, watching, attached, observerHint
 //
 // Stages the body's arrival at the native surface threshold and reads the live cutscene.
 // WorldGeneration.Update still checks the body and selects the native branch.
@@ -79,11 +79,43 @@
 	}
 	Item scarf;
 	var hasScarf = body.FindByIdThorough("mercscarf", out scarf);
+	if (mode == "wear" && hasScarf && !body.GetAllWearables().Contains(scarf)) body.WearWearable(scarf);
+	var scarfWorn = hasScarf && body.GetAllWearables().Contains(scarf) && !body.HoldingItem(scarf);
+	var spectator = (CasualtiesUnknownOnline.Runtime.Session.World.ISpectatorControl)services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.World.ISpectatorControl));
+	var cameraService = HarmonyLib.Traverse.Create(domains).Field("Spectator").GetValue();
+	var locale = (CasualtiesUnknownOnline.Runtime.Localization.ILocalizationService)services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Localization.ILocalizationService));
+	var screen = PlayerCamera.main.endScreen.gameObject;
+	UnityEngine.UI.Button menu = null;
+	if (mercObserver && screen.activeSelf) {
+		foreach (var candidate in screen.transform.root.GetComponentsInChildren<UnityEngine.UI.Button>(true)) {
+			if (!candidate.isActiveAndEnabled || !candidate.interactable) continue;
+			for (var i = 0; i < candidate.onClick.GetPersistentEventCount(); i++) {
+				var name = candidate.onClick.GetPersistentMethodName(i);
+				if (name == "ToMainMenu" || name == "SaveAndExit") { menu = candidate; break; }
+			}
+			if (menu != null) break;
+		}
+	}
+	var label = menu == null ? null : menu.GetComponentInChildren<TMPro.TextMeshProUGUI>(true);
+	var watchOffered = label != null && label.text == locale.T("spectator.receipt_enter");
+	if (mode == "menu" && menu != null && !PauseHandler.paused) menu.onClick.Invoke();
+	if (mode == "stop") spectator.StopWatching();
+	if (mode == "resume") {
+		foreach (var peer in session.InWorldRemoteSteamIds()) if (spectator.TryWatch(peer)) break;
+	}
+	var target = cameraService.GetType().GetProperty("WatchTarget", staticFlags).GetValue(null, null) as UnityEngine.Transform;
+	var attached = target != null && target != body.transform && WoundView.view != null && WoundView.view.body != null && WoundView.view.body.transform == target;
 	const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
 	var coroutine = world.GetType().GetField("cutsceneCoroutine", flags).GetValue(world) != null;
 	var active = (bool)world.GetType().GetField("cutsceneActive", flags).GetValue(world);
-	var bodyVisible = true;
-	foreach (var sprite in body.transform.root.GetComponentsInChildren<UnityEngine.SpriteRenderer>(true)) bodyVisible &= !sprite.forceRenderingOff;
+	var bodyVisible = false;
+	var visiblePart = "";
+	foreach (var sprite in body.transform.root.GetComponentsInChildren<UnityEngine.SpriteRenderer>(true)) {
+		if (!sprite.enabled || !sprite.gameObject.activeInHierarchy || sprite.forceRenderingOff) continue;
+		bodyVisible = true;
+		if (mercObserver) visiblePart = sprite.gameObject.name;
+		break;
+	}
 	var bodySimulated = false;
 	foreach (var physics in body.transform.root.GetComponentsInChildren<UnityEngine.Rigidbody2D>(true)) bodySimulated |= physics.simulated;
 	var departed = control.Story.HasDeparted(session.LocalSteamId);
@@ -107,6 +139,12 @@
 		+ ",\"storyDecision\":\"" + storyDecision + "\""
 		+ ",\"storyPhase\":\"" + storyPhase + "\""
 		+ ",\"scarf\":" + (hasScarf ? "true" : "false")
+		+ ",\"scarfWorn\":" + (scarfWorn ? "true" : "false")
+		+ ",\"menuReady\":" + (menu != null ? "true" : "false")
+		+ ",\"watchOffered\":" + (watchOffered ? "true" : "false")
+		+ ",\"watching\":" + spectator.WatchingSteamId
+		+ ",\"attached\":" + (attached ? "true" : "false")
+		+ ",\"observerHint\":" + (gate != null && !string.IsNullOrEmpty(gate.StoryHint) ? "true" : "false")
 		+ ",\"remoteScarf\":" + (remoteScarf ? "true" : "false")
 		+ ",\"coroutine\":" + (coroutine ? "true" : "false")
 		+ ",\"active\":" + (active ? "true" : "false")
@@ -125,6 +163,7 @@
 		+ ",\"departed\":" + (departed ? "true" : "false")
 		+ ",\"remoteMercDeparted\":" + (remoteMercDeparted ? "true" : "false")
 		+ ",\"observer\":" + (mercObserver ? "true" : "false")
+		+ ",\"visiblePart\":\"" + visiblePart + "\""
 		+ ",\"bodyVisible\":" + (bodyVisible ? "true" : "false")
 		+ ",\"bodySimulated\":" + (bodySimulated ? "true" : "false") + "}";
 }))()

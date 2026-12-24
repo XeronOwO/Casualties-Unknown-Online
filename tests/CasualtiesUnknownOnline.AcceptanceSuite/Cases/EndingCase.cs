@@ -31,7 +31,8 @@ internal sealed class EndingCase : AcceptanceCase
 		Require(exits.All(exited => exited), "the finished Merc run did not return both clients to the menu");
 	}
 
-	internal static async Task CheckBranchAsync(CaseContext context, bool hostScarf, bool guestScarf, bool guestFirst, CancellationToken cancellationToken)
+	internal static async Task CheckBranchAsync(CaseContext context, bool hostScarf, bool guestScarf, bool guestFirst,
+		CancellationToken cancellationToken, bool transferAndRace = false)
 	{
 		var hostRoute = hostScarf ? "Merc" : "SurfaceBreach";
 		var guestRoute = guestScarf ? "Merc" : "SurfaceBreach";
@@ -57,7 +58,11 @@ internal sealed class EndingCase : AcceptanceCase
 			context.Read("host scarf grant", scarf);
 			Require(Flag(scarf, "onBody"), "the host could not pick up its scarf: " + scarf);
 		}
-		if (guestScarf)
+		if (transferAndRace)
+		{
+			await MercenaryLifecycleCase.PassScarfAsync(context, cancellationToken).ConfigureAwait(false);
+		}
+		else if (guestScarf)
 		{
 			var scarf = await Recipe(context, true, "item-provide", cancellationToken,
 				("type", "mercscarf"), ("mode", "create")).ConfigureAwait(false);
@@ -102,8 +107,19 @@ internal sealed class EndingCase : AcceptanceCase
 			context.Session.LogTailAsync(context.Session.HostUrl, hostMatch, 1, cancellationToken),
 			context.Session.LogTailAsync(context.Session.MemberUrl, guestMatch, 1, cancellationToken)).ConfigureAwait(false);
 		Require(priorStarts.All(reading => Number(reading, "count") is >= 0), "the native ending start counter was unavailable");
-		var reached = await Reach(context, member: false, cancellationToken).ConfigureAwait(false);
-		context.Read("host reached the exit", reached);
+		if (transferAndRace)
+		{
+			var arrivals = await Task.WhenAll(
+				Reach(context, member: true, cancellationToken),
+				Reach(context, member: false, cancellationToken)).ConfigureAwait(false);
+			context.Read("concurrent guest arrival", arrivals[0]);
+			context.Read("concurrent host arrival", arrivals[1]);
+		}
+		else
+		{
+			var reached = await Reach(context, member: false, cancellationToken).ConfigureAwait(false);
+			context.Read("host reached the exit", reached);
+		}
 		foreach (var member in new[] { false, true })
 		{
 			var route = member ? guestRoute : hostRoute;
@@ -114,7 +130,7 @@ internal sealed class EndingCase : AcceptanceCase
 			Require(Flag(active, "active") && Flag(active, "textVisible") && Text(active, "route") == route
 				&& Text(active, "ending") == aggregate,
 				"a client did not show its committed personal route: " + active);
-			if (member && !guestFirst)
+			if (member && !guestFirst && !transferAndRace)
 			{
 				Require(!Flag(active, "aboveExit"), "the host-first guest had already reached the exit");
 			}
@@ -373,10 +389,10 @@ internal sealed class EndingCase : AcceptanceCase
 		return state;
 	}
 
-	private static Task<JsonElement?> Recipe(CaseContext context, bool member, string name, CancellationToken token,
+	internal static Task<JsonElement?> Recipe(CaseContext context, bool member, string name, CancellationToken token,
 		params (string Key, string Value)[] args) => member ? context.MemberRecipeAsync(name, token, args) : context.RecipeAsync(name, token, args);
 
-	private static Task<JsonElement?> Read(CaseContext context, bool member, CancellationToken token) =>
+	internal static Task<JsonElement?> Read(CaseContext context, bool member, CancellationToken token) =>
 		Recipe(context, member, "surface-ending", token, ("mode", "read"));
 
 	private static async Task<JsonElement?> Reach(CaseContext context, bool member, CancellationToken token)
@@ -414,7 +430,7 @@ internal sealed class EndingCase : AcceptanceCase
 
 	private static bool LayerSettled(JsonElement? state) => Flag(state, "worldExists") && !Flag(state, "generating") && !Flag(state, "regenerating");
 
-	private static async Task<JsonElement?> WaitAsync(Func<Task<JsonElement?>> read, Func<JsonElement?, bool> ready,
+	internal static async Task<JsonElement?> WaitAsync(Func<Task<JsonElement?>> read, Func<JsonElement?, bool> ready,
 		TimeSpan budget, CancellationToken cancellationToken)
 	{
 		var deadline = Stopwatch.StartNew();
@@ -432,13 +448,13 @@ internal sealed class EndingCase : AcceptanceCase
 		return current;
 	}
 
-	private static bool Flag(JsonElement? state, string field) => Value(state, field).ValueKind == JsonValueKind.True;
+	internal static bool Flag(JsonElement? state, string field) => Value(state, field).ValueKind == JsonValueKind.True;
 
-	private static string Text(JsonElement? state, string field) => Value(state, field).ToString();
+	internal static string Text(JsonElement? state, string field) => Value(state, field).ToString();
 
-	private static int Number(JsonElement? state, string field) => int.TryParse(Text(state, field), out var value) ? value : -1;
+	internal static int Number(JsonElement? state, string field) => int.TryParse(Text(state, field), out var value) ? value : -1;
 
-	private static ulong Unsigned(JsonElement? state, string field) =>
+	internal static ulong Unsigned(JsonElement? state, string field) =>
 		Value(state, field).ValueKind == JsonValueKind.Number ? Value(state, field).GetUInt64() : 0UL;
 
 	private static JsonElement Value(JsonElement? state, string field) =>
@@ -467,13 +483,14 @@ internal sealed class EndingIdentityCase : AcceptanceCase
 		await EndingCase.CheckBranchAsync(context, hostScarf: true, guestScarf: false, guestFirst: false, cancellationToken).ConfigureAwait(false);
 		await EndingCase.FinishPersonalRoutesAsync(context, hostMerc: true, guestMerc: false, cancellationToken).ConfigureAwait(false);
 		await EndingCase.VerifyLabArrivalAsync(context, hostMerc: true, guestMerc: false, cancellationToken).ConfigureAwait(false);
+		await MercenaryLifecycleCase.WatchAndStopAsync(context, member: false, cancellationToken).ConfigureAwait(false);
 
 		context.Note(await context.Session.RestartRunAsync(cancellationToken).ConfigureAwait(false));
 		await EndingCase.CheckBranchAsync(context, hostScarf: true, guestScarf: true, guestFirst: true, cancellationToken).ConfigureAwait(false);
 		await EndingCase.FinishPersonalRoutesAsync(context, hostMerc: true, guestMerc: true, cancellationToken).ConfigureAwait(false);
 		await EndingCase.VerifyLabArrivalAsync(context, hostMerc: true, guestMerc: true, cancellationToken).ConfigureAwait(false);
+		await MercenaryLifecycleCase.ExitWithoutTargetAsync(context, cancellationToken).ConfigureAwait(false);
 
-		await context.Session.ActionAsync(context.Session.HostUrl, "leave-world-intent", cancellationToken).ConfigureAwait(false);
 		var exits = await Task.WhenAll(
 			context.Session.WaitWorldExitAsync(context.Session.HostUrl, cancellationToken),
 			context.Session.WaitWorldExitAsync(context.Session.MemberUrl, cancellationToken)).ConfigureAwait(false);

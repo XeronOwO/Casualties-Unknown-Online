@@ -287,7 +287,7 @@ public sealed class GameAdapter : IGameAdapter, IOnlineUiNativeFactsQuery, IOnli
 	ulong IDragUseCueState.TargetSteamId => _domains.DragUseCue.TargetSteamId;
 
 	bool IStartGateState.GuestEntryPending => _domains.Run.GuestEntryPending;
-	string? IStartGateState.StoryHint => _domains.Story.Hint;
+	string? IStartGateState.StoryHint => _domains.Spectator.ObserverHint ?? _domains.Story.Hint;
 	bool IStartGateState.IsWaitingForReady => _domains.Gate.WaitingForReady || _domains.Story.Waiting;
 	string IStartGateState.WaitingText => _domains.Story.Waiting ? _domains.Localization.T("wait.story") : _domains.Gate.WaitingText;
 	bool IStartGateState.WaitingTextIsOnTheNativeScreen => !_domains.Story.Waiting && _domains.Gate.WaitingTextIsOnTheNativeScreen;

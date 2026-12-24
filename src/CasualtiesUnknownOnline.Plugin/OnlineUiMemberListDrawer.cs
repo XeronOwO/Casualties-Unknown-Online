@@ -54,6 +54,7 @@ internal static class OnlineUiMemberListDrawer
 			sessionActive: ctx.Session.SessionActive,
 			watchingSteamId: ctx.WatchingSteamId,
 			spectatorMode: ctx.IsSpectator,
+			hasLeftPlay: id => ctx.AnchorQuery?.HasLeftPlay(id) == true,
 			// The card is a presentation of the rule in force: the host's own config on a host, and on
 			// a member ONLY the announced set — no announcement means no local refusal (decision 263).
 			remoteBackpackDenied: ctx.Session.Role == SessionRole.Host

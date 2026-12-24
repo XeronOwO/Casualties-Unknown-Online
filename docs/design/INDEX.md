@@ -31,7 +31,7 @@ Every page of the corpus, one line each. `AGENTS.md` states the rules the pages 
 | `mechanics/backpack-view.md` | a teammate's pack on your screen |
 | `mechanics/layer-advance.md` | ending a layer, the boundary |
 | `mechanics/death-and-drops.md` | dying, drops, the corpse, revival |
-| `mechanics/spectator.md` | following a teammate after death |
+| `mechanics/spectator.md` | following a teammate after death or a personal ending |
 | `mechanics/heal-and-reset.md` | resetting a body: health, limbs, moodles |
 | `mechanics/enemy-combat.md` | enemies: spawning, hits, who judges |
 | `mechanics/crafting.md` | turning carried materials into an item |

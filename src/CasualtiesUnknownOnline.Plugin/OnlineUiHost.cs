@@ -466,7 +466,9 @@ internal sealed class OnlineUiHost
 			return; // the HUD is hidden behind the gate
 		}
 
-		StartGateOverlay.DrawStoryHint(_gateState?.StoryHint, IsModalSurfaceOpen);
+		// Only the UI owns the player's current Quick Actions binding.
+		var storyHint = _gateState?.StoryHint?.Replace("{0}", _quickPanelKey.Value);
+		StartGateOverlay.DrawStoryHint(storyHint, IsModalSurfaceOpen || _onlineUi.IsQuickPanelVisible);
 		_modUi.DrawAll(IsModalSurfaceOpen || _onlineUi.IsQuickPanelVisible);
 		_onlineUi.Draw(_context ??= BuildContext());
 	}

@@ -55,7 +55,12 @@ internal sealed class FrameTick(
 	{
 		using (latency.Measure("Run"))
 		{
+			var restoring = domains.CharacterDataSync.RestorePending;
 			domains.Run.Update();
+			if (restoring && !domains.CharacterDataSync.RestorePending && domains.Run.LocalBody != null)
+			{
+				domains.Story.OnCharacterRestored(domains.Run.LocalBody);
+			}
 		}
 		domains.Reentry.Update(); // guest: the bounded ask for the entry instruction it may have missed; host: the answer rides the event
 		domains.PlayerInteraction.Update(); // host: a placement question nobody answered is refused at its deadline, not at the next give

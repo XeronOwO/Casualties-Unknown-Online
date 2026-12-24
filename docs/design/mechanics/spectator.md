@@ -32,6 +32,26 @@ the spectator's client already holds as a projection; possession shows that body
 - A member who leaves the world while being followed cannot be followed any more; the spectator returns to the death
   screen.
 
+## Personal endings
+
+A player can also finish a personal route while their body is still alive.
+On the surface, reading the mercenary paper counts toward the shared
+descent. Its menu button stays disabled until the change of layer settles.
+At the lab the paper offers Watch only when another participant has a body
+that the local camera can follow. A player who has left play cannot be
+selected from the paper, Quick Actions or the camera switcher. If everyone
+has finished, the paper retains its native return to the menu. The normal
+pause menu is never a request to follow a teammate.
+
+Stop or loss of the target returns the reader to their existing paper.
+After Continue or a reconnect directly to the lab there is no paper to
+restore. The camera follows an available teammate once, without replaying
+the ending. Stop leaves a hint with the configured Quick Actions key
+(default F6) and the pause-menu key (Esc). The hint yields to Quick Actions
+and disappears while following. An observer waiting alone can still leave
+through the pause menu. Neither their local equipment nor a peer's copy of
+their body may reappear when the character and world checkpoints arrive.
+
 ## Refusals
 
 | Condition | The player reads |

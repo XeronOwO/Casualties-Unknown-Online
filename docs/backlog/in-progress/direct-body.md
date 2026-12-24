@@ -388,23 +388,11 @@ machine/code path for a plant-fibre-like ordinary hand item, but it does not
 replace the requested two-view screenshot judgment of anchor, offset and
 rotation while turning. That visual row remains open.
 
-**Current evidence blocker and recovery condition (2026-12-24):** The remaining
-visual halves of reports 1a, 10, 11b and 13 share one acceptance limitation.
-The existing per-call camera zoom probe reads the native orthographic size as
-24 again on the next observation, and the current recorder has no same-frame
-limb or held-item transform channel. The resulting full-window frames can
-confirm a panel, label or overall body presence, but cannot support a reliable
-cadence, limb-decal, hand-anchor or rotation judgment. No production change is
-justified by that evidence. Recovery requires one acceptance-only capture path
-that samples camera state plus the relevant limb/item transforms in the same
-frame and emits representative owner and observer frames, followed by only the
-affected visual scenarios. Until that path exists, these visual halves remain
-open and the machine slices above remain the deciding evidence.
+**Open visual checks, 2026-12-24.** Reports 1a, 10, 11b and 13 need owner and
+observer frames with same-frame camera, limb and held-item transforms. The
+camera returned to orthographic size 24 by the next sample. The full-window
+images establish body presence only. Add an acceptance capture for those
+transforms and repeat just the visual rows for cadence, decals, hand position
+and rotation. Retain the machine readings above.
 
-**Formatting follow-up (2026-12-24):** The earlier whole-solution format
-findings in `DirectBodyCarryCase.cs` and `DirectBodyLiquidCase.cs` are resolved
-by the repository's `.editorconfig` layout-preservation rules. The formatter
-does not expand their intentional one-line guards or reshape object
-initializers, and `dotnet format CasualtiesUnknownOnline.slnx
---verify-no-changes --no-restore` now passes. No behavior or acceptance result
-changed in these files.
+Six carry and liquid branches gained braces on December 24. Formatting passed.

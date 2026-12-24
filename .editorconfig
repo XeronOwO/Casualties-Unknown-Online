@@ -18,13 +18,11 @@ indent_style = tab
 tab_width = 4
 indent_size = 4
 
-# Preserve intentional compact statements and blocks. The repository uses
-# both compact one-line guards and expanded multi-line bodies where each shape
-# carries readability meaning. Formatting must not rewrite either form.
+# Keep existing line breaks. Require braced control flow.
 csharp_preserve_single_line_statements = true
 csharp_preserve_single_line_blocks = true
-csharp_new_line_before_members_in_object_initializers = false
-csharp_new_line_before_members_in_anonymous_types = false
+csharp_new_line_before_members_in_object_initializers = true
+csharp_new_line_before_members_in_anonymous_types = true
 
 # ---- Style rules (severity: error, enforced in build) ----
 
@@ -36,12 +34,16 @@ csharp_style_var_elsewhere = true:error
 # Prefer file-scoped namespaces
 csharp_style_namespace_declarations = file_scoped:error
 
-# Modern C#: expression-bodied members
-csharp_style_expression_bodied_methods = when_on_single_line:error
-csharp_style_expression_bodied_properties = true:error
-csharp_style_expression_bodied_operators = true:error
-csharp_style_expression_bodied_indexers = true:error
-csharp_style_expression_bodied_accessors = true:error
+# Keep the author's choice of block or expression body. "when_on_single_line"
+# tests the proposed expression, so it can collapse an existing multiline block.
+# Run pwsh -File tools/test-format.ps1 when changing these rules.
+csharp_style_expression_bodied_methods = false:none
+csharp_style_expression_bodied_properties = false:none
+csharp_style_expression_bodied_operators = false:none
+csharp_style_expression_bodied_indexers = false:none
+csharp_style_expression_bodied_accessors = false:none
+csharp_style_expression_bodied_local_functions = false:none
+csharp_style_expression_bodied_lambdas = false:none
 
 # Field/assignment style
 dotnet_style_readonly_field = true:error
@@ -55,17 +57,14 @@ dotnet_diagnostic.IDE0001.severity = error
 # Prefer `var` (IDE0007) and forbid explicit types when var is possible (IDE0008)
 dotnet_diagnostic.IDE0007.severity = error
 dotnet_diagnostic.IDE0008.severity = error
-# Remove unnecessary usings. Braces are an intentional source-style choice and
-# are not a formatter migration target.
+# Remove unnecessary usings and require braces even for single statements.
 dotnet_diagnostic.IDE0005.severity = error
-dotnet_diagnostic.IDE0011.severity = none
-csharp_prefer_braces = false:none
+dotnet_diagnostic.IDE0011.severity = error
+csharp_prefer_braces = true:error
 # Object/collection initializers
 dotnet_diagnostic.IDE0017.severity = error
-# Use collection expressions everywhere a collection initialization can be simplified
-dotnet_diagnostic.IDE0300.severity = error
-# Collection expressions: simplify initializers
-dotnet_diagnostic.IDE0301.severity = error
+# Keep array and collection initializer braces. Collection expressions are an authoring choice.
+dotnet_style_prefer_collection_expression = never
 # Prefer collection initializers over repeated Add calls
 dotnet_diagnostic.IDE0028.severity = error
 # IDE0031 (simplify null checks to ?.) is DISABLED: for Unity objects (Body,
@@ -80,17 +79,14 @@ dotnet_diagnostic.IDE0031.severity = none
 # never report it, so an editorconfig severity would be dead config.
 # Constructors use block bodies, not expression bodies
 dotnet_diagnostic.IDE0021.severity = error
-# Prefer primary constructors
-dotnet_diagnostic.IDE0290.severity = error
+# Do not fold an explicit constructor body into the type declaration.
+csharp_style_prefer_primary_constructors = false
 # Prefer readonly fields
 dotnet_diagnostic.IDE0044.severity = error
 # Remove unread private members (2026-08-08) — dead fields must not survive
 dotnet_diagnostic.IDE0052.severity = error
-# Prefer collection expressions
-dotnet_diagnostic.IDE0305.severity = error
-# Prefer switch expressions over switch statements / if-else chains (2026-08-08)
-csharp_style_prefer_switch_expression = true:error
-dotnet_diagnostic.IDE0066.severity = error
+# Preserve switch statements and their case blocks.
+csharp_style_prefer_switch_expression = false
 
 # No underscore prefix required for fields (AGENTS.md: game-binding fields keep
 # game naming; CUO code uses underscore-prefixed private fields)

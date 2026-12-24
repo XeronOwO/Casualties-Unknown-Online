@@ -80,10 +80,18 @@ internal sealed class DirectBodyLiquidCase : AcceptanceCase
 	{
 		if (state is not { ValueKind: JsonValueKind.Object } objectState
 			|| !objectState.TryGetProperty("impulses", out var values) || values.ValueKind != JsonValueKind.Array)
+		{
 			return null;
+		}
+
 		foreach (var value in values.EnumerateArray())
+		{
 			if (Int(value, "index") == index && Int(value, "liquid") == liquid)
+			{
 				return value;
+			}
+		}
+
 		return null;
 	}
 
@@ -104,7 +112,11 @@ internal sealed class DirectBodyLiquidCase : AcceptanceCase
 
 	private static double? Number(JsonElement? state, string property)
 	{
-		if (state is not { ValueKind: JsonValueKind.Object } objectState || !objectState.TryGetProperty(property, out var value)) return null;
+		if (state is not { ValueKind: JsonValueKind.Object } objectState || !objectState.TryGetProperty(property, out var value))
+		{
+			return null;
+		}
+
 		return value.ValueKind == JsonValueKind.Number ? value.GetDouble() : null;
 	}
 
@@ -112,6 +124,9 @@ internal sealed class DirectBodyLiquidCase : AcceptanceCase
 
 	private static void Require(bool condition, string message)
 	{
-		if (!condition) throw new AssertionException(message);
+		if (!condition)
+		{
+			throw new AssertionException(message);
+		}
 	}
 }

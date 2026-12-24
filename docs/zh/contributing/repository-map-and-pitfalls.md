@@ -94,9 +94,9 @@ artifacts/                                     # 门禁与工具产物,不进 gi
 - 类型跨工程或命名空间搬家时，每个消费者都要补 `using`：原来同命名空间里的文件是靠简单名解析到它的，
   所以不会带新命名空间的 `using`。当搬走的类型报 `CS0246`/`CS0738`、而同程序集的类型照常解析时，
   原因是漏了那个 `using`——不是产物过期、编译器服务端缓存或可见性问题。
-- 在本仓库里，`Abstractions` 中一个普通的公开构造函数会让该工程编译失败并报 `IDE0290`
-  （`.editorconfig` 把它设成错误，同时开着 `EnforceCodeStyleInBuild`）；而一个工程编译失败时，
-  它的消费者会继续对着上一次成功的 DLL 编译。用主构造函数，别用 `#pragma` 或 `.editorconfig` 覆盖去压掉它。
+- 普通构造函数和主构造函数都可用。格式化时保留已有的大括号和多行结构，补齐控制流缺少的大括号。
+  调整格式规则后用 `pwsh -NoProfile -File tools/test-format.ps1` 在临时项目验证实际改写。
+  依赖项目如果仍在使用旧 DLL，先检查被引用项目的构建结果。
 - `CasualtiesUnknownOnline.Application` 是一个命名空间，而命名空间成员优先于 `using` 别名：
   在任何 `CasualtiesUnknownOnline.*` 命名空间里，裸写 `Application` 会绑到它而不是 `UnityEngine.Application`，
   表现为 `CS0234: … does not contain 'persistentDataPath'`。在那些调用点给 Unity 类型起个别名

@@ -27,8 +27,14 @@ internal sealed class DirectBodyCarryCase : AcceptanceCase
 		}
 		finally
 		{
-			try { await StopAsync(context, CancellationToken.None).ConfigureAwait(false); }
-			catch (Exception error) { context.Note("direct body carry cleanup failed: " + error.Message); }
+			try
+			{
+				await StopAsync(context, CancellationToken.None).ConfigureAwait(false);
+			}
+			catch (Exception error)
+			{
+				context.Note("direct body carry cleanup failed: " + error.Message);
+			}
 		}
 	}
 
@@ -52,7 +58,12 @@ internal sealed class DirectBodyCarryCase : AcceptanceCase
 		{
 			var drive = await context.Session.RecipeAtAsync(carrier, "move-drive", new Dictionary<string, string>(StringComparer.Ordinal)
 			{
-				["x"] = "1", ["y"] = "0", ["speed"] = "2.5", ["crouch"] = "0", ["facing"] = "1", ["mode"] = "slide",
+				["x"] = "1",
+				["y"] = "0",
+				["speed"] = "2.5",
+				["crouch"] = "0",
+				["facing"] = "1",
+				["mode"] = "slide",
 			}, token).ConfigureAwait(false);
 			await Task.Delay(TimeSpan.FromMilliseconds(80), token).ConfigureAwait(false);
 		}
@@ -122,5 +133,12 @@ internal sealed class DirectBodyCarryCase : AcceptanceCase
 	private static string Raw(JsonElement value) => value.GetRawText();
 	private static string Raw(JsonElement? value) => value?.GetRawText() ?? "null";
 	private static string Raw(RelationRead value) => Raw(value.HostRead) + "; " + Raw(value.MemberRead);
-	private static void Require(bool condition, string message) { if (!condition) throw new AssertionException(message); }
+
+	private static void Require(bool condition, string message)
+	{
+		if (!condition)
+		{
+			throw new AssertionException(message);
+		}
+	}
 }

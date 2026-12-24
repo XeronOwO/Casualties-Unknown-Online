@@ -138,7 +138,7 @@ plug-in or in its own mod, apply the four-layer rule in
   with "who constructs whom".
 - `[RULE]` **State belongs to its owner**: mutable state is held inside the owning object and
   exposed through narrow interfaces; DI services are not a global mutable-state repository.
-- `[RULE]` Prefer switch expressions (IDE0066) over switch statements and long if/else chains.
+- `[RULE]` Prefer switch expressions for new code where they read clearly. Keep existing switch blocks during formatting.
 - `[RULE]` Prefer HarmonyX; Mono.Cecil only for assembly structure changes. Feature-scan game
   APIs instead of hardcoding offsets/private fields (hardcoded offsets/private fields break on
   every game update).
@@ -203,12 +203,10 @@ plug-in or in its own mod, apply the four-layer rule in
   then surfaces as CS0246/CS0738 for the MOVED types while same-assembly types still resolve. That
   signature means a missing `using`, not a build-system mystery — check the consumers' import lists
   before suspecting stale artifacts, the compiler server, or type visibility.
-- In this repository a plain public constructor in `Abstractions` fails that project's build with
-  `IDE0290` (`.editorconfig` sets it to error, alongside `EnforceCodeStyleInBuild` and
-  `TreatWarningsAsErrors`), and a project that fails to build leaves its consumers compiling against
-  the last good DLL — which looks exactly like "the new type is invisible to the consumer". Use a
-  primary constructor (the repo's `ModManifest` shape); never paper over it with a `#pragma` or an
-  `.editorconfig` severity override, because that only hides the failure the consumer is seeing.
+- Both explicit and primary constructors are supported. Preserve existing braces and multiline
+  bodies during formatting and add missing control-flow braces. After editing the style rules,
+  run `pwsh -NoProfile -File tools/test-format.ps1` to check the formatter in a scratch project.
+  If a consumer sees an old DLL, check the referenced project's build result first.
 - `CasualtiesUnknownOnline.Application` is a NAMESPACE, and a namespace member beats any
   `using`-alias, so inside any `CasualtiesUnknownOnline.*` namespace that references the Application
   assembly a bare `Application` binds to it instead of `UnityEngine.Application` — surfacing as

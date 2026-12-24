@@ -128,10 +128,10 @@ surface, and a framework whose control plane is an optional add-on has made gove
   old namespace resolved the type by simple name and so carries no `using` for the new one. When the
   move surfaces as `CS0246`/`CS0738` for the moved types while same-assembly types still resolve, the
   cause is that missing `using` — not stale artifacts, the compiler server or type visibility.
-- In this repository a plain public constructor in `Abstractions` fails that project's build with
-  `IDE0290` (`.editorconfig` sets it to error alongside `EnforceCodeStyleInBuild`), and a project that
-  fails to build leaves its consumers compiling against the last good DLL. Use a primary constructor
-  and never silence it with a `#pragma` or an `.editorconfig` override.
+- Both explicit and primary constructors are supported. Preserve existing braces and multiline
+  bodies during formatting and add missing control-flow braces. After editing the style rules,
+  run `pwsh -NoProfile -File tools/test-format.ps1` to check the formatter in a scratch project.
+  If a consumer sees an old DLL, check the referenced project's build result first.
 - `CasualtiesUnknownOnline.Application` is a namespace, and a namespace member beats a `using` alias,
   so inside any `CasualtiesUnknownOnline.*` namespace a bare `Application` binds to it instead of
   `UnityEngine.Application` — surfacing as `CS0234: … does not contain 'persistentDataPath'`. Alias

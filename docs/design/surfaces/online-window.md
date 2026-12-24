@@ -159,4 +159,6 @@ Earlier records: [control art](../../backlog/done/online-ui-art-and-controls-ove
 
 ## Gaps
 
-- The main-menu checks cover both languages, not host-only controls in a live session.
+- The bilingual [live review](../../backlog/done/online-ui-ergonomics.md) pairs an English IP host with
+  a Chinese guest. The seven-page pass checked visible editing and read-only controls in that pairing.
+  It did not exercise every setting in both roles and languages.

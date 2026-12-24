@@ -127,3 +127,24 @@ while idle. Focused UI, IP, router and localization tests passed 740/740.
 The solution built without warnings or errors and the formatter requested
 no changes. The live check below uses the signed build and a non-default
 port.
+
+### Bilingual live result
+
+Game `27388784`, signed build `0.1.0+290992148c558fee5202890426784a393c4abf54`,
+54 deployment files verified and 367 verified patch targets on each client.
+`online-window-review` passed at 1280 × 770. Shared setup took 29.3 s and
+the case took 9.9 s. Both clients recorded zero warnings and errors during
+the case. Outside the case, the host logged one warning, the guest two and
+neither logged errors.
+
+In `.acceptance/ui-delivery-20261224-2059z/ports/frames`, matched host and
+guest frames 054 show the role once, the owner and the direct actions without
+a Steam alert. Frame 055 shows the roster. Frame 057 reads “Listening port:
+27847” on the English host and “主机端口：27847” on the Chinese guest. Frames
+058, 059, 061 and 063 show editable versus read-only rules, world ownership,
+local preferences and the sample Mod layout. The active tab stays distinct
+and all tab captions fit. Frame 064 returns Home and 066 shows play resumed.
+This checks visible content at this size and the switch, return and close
+paths. It does not claim that every scrolled row fits at every resolution.
+The global text overflow counter also includes off-viewport rows, so it
+was not used as a substitute for reviewing the frames.

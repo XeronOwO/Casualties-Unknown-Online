@@ -129,6 +129,21 @@ receiver frames show the whole game window, but the bodies are too small for a
 reliable visual cadence judgment. Subjective walking cadence and the other
 body reports remain open.
 
+**1a follow-up run a (2026-12-24):** On build
+`0.1.0+2dc21b5dc2940b7e046d5df2c5181afcd51fabb1`, the owned IP-direct pair
+passed the host's walk, crouch and two-sample idle checks with the member's
+CUO player window open. The host jump failed on all three staged Space edges.
+The native input trail recorded `Space=1` and the answered-down count advanced,
+but the host stayed grounded at `y=-509.385` with zero jump velocity and the
+remote clone did not rise. The case therefore failed in-run after 42.1 seconds
+including 27.5 seconds of shared setup. The 500 ms frame recorder captured 102
+frames. The inspected member frame shows the centered player window covering
+the avatar's screen area, so these frames cannot establish visible remote-pose
+quality while that panel is open. This contradicts run n's prior jump pass and
+does not isolate a production defect from a fixture or environment condition.
+Keep 1a open. Compare the existing native jump path and run evidence before
+changing gameplay code or repeating the pair.
+
 **Report 10, controlled injury/heal probe (2026-12-21):** The boxed IP-direct
 pair ran `0.1.0+6dad0ff25ea3477bfead6bcc8c68008aca748d00-dirty`. On the guest,
 the game's native `Limb.ImpactDamage` produced a right-forearm wound (skin 67,

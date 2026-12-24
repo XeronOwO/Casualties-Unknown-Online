@@ -18,6 +18,14 @@ indent_style = tab
 tab_width = 4
 indent_size = 4
 
+# Preserve intentional compact statements and blocks. The repository uses
+# both compact one-line guards and expanded multi-line bodies where each shape
+# carries readability meaning. Formatting must not rewrite either form.
+csharp_preserve_single_line_statements = true
+csharp_preserve_single_line_blocks = true
+csharp_new_line_before_members_in_object_initializers = false
+csharp_new_line_before_members_in_anonymous_types = false
+
 # ---- Style rules (severity: error, enforced in build) ----
 
 # Prefer `var` where the type is apparent (AGENTS.md convention #2)
@@ -47,9 +55,11 @@ dotnet_diagnostic.IDE0001.severity = error
 # Prefer `var` (IDE0007) and forbid explicit types when var is possible (IDE0008)
 dotnet_diagnostic.IDE0007.severity = error
 dotnet_diagnostic.IDE0008.severity = error
-# Remove unnecessary usings / braces
+# Remove unnecessary usings. Braces are an intentional source-style choice and
+# are not a formatter migration target.
 dotnet_diagnostic.IDE0005.severity = error
-dotnet_diagnostic.IDE0011.severity = error
+dotnet_diagnostic.IDE0011.severity = none
+csharp_prefer_braces = false:none
 # Object/collection initializers
 dotnet_diagnostic.IDE0017.severity = error
 # Use collection expressions everywhere a collection initialization can be simplified

@@ -47,8 +47,9 @@ Use an isolated pair and the same build for compatible rows. These are expected 
   machine evidence for the shared command/settings contract, not a live Steam transport run.
 - 5e's selector path already resolves explicit Steam IDs and exact names, refuses ambiguous same-name input before an
   action, and exposes candidate IDs in completion. `CommandSelectorResolverTests`, `CommandSelectorSuggestionsTests`
-  and the command suites cover that behavior. The remaining 5e live check is visual confirmation that the displayed
-  candidates are distinguishable in the operator surface.
+  and the command suites cover that behavior. The current selector and completion recheck passed 41 tests. The
+  remaining 5e live check is visual confirmation that the displayed candidates are distinguishable in the operator
+  surface.
 
 ### 5b UI decision — 2026-12-24
 

@@ -17,7 +17,8 @@ internal sealed class LayerArrivalPositionlessContinueCase : AcceptanceCase
 
 	public override async Task RunAsync(CaseContext context, CancellationToken token)
 	{
-		var archive = ValidateFixture(context);
+		var path = await PrepareFixtureAsync(context, token).ConfigureAwait(false);
+		var archive = ValidateFixture(path);
 		context.Read("positionless layer-end fixture", JsonDocument.Parse(JsonSerializer.Serialize(new
 		{
 			archive = archive.Path,
@@ -39,7 +40,10 @@ internal sealed class LayerArrivalPositionlessContinueCase : AcceptanceCase
 		context.Read("host prior LayerArrival count", JsonDocument.Parse(JsonSerializer.Serialize(new { count = priorHostCount })).RootElement);
 		context.Read("guest prior LayerArrival count", JsonDocument.Parse(JsonSerializer.Serialize(new { count = priorGuestCount })).RootElement);
 
-		context.Note(await SaveContinueCycle.ContinueOnlyAsync(context, token).ConfigureAwait(false));
+		var restored = await SaveContinueCycle.ContinueOnlyAsync(context, token).ConfigureAwait(false);
+		context.Note(restored);
+		Require(restored.Contains("Continue restored world " + archive.WorldId + ":", StringComparison.Ordinal),
+			"Continue selected another world: " + restored);
 		context.Note(await context.Session.WaitForMemberToFollowContinueAsync(memberId, token).ConfigureAwait(false));
 
 		var layers = await WaitForDepthAsync(context, token).ConfigureAwait(false);
@@ -79,36 +83,90 @@ internal sealed class LayerArrivalPositionlessContinueCase : AcceptanceCase
 			"the restored terrain differs across clients: host " + fingerprints[0] + " guest " + fingerprints[1]);
 	}
 
-	private static (string Path, string WorldId, int LayerIndex, int Characters, string GuestId) ValidateFixture(CaseContext context)
+	private static async Task<string> PrepareFixtureAsync(CaseContext context, CancellationToken token)
 	{
-		var root = context.SaveRoot ?? throw new AssertionException("the positionless Continue case needs --save-root");
-		var archives = Directory.EnumerateFiles(root, "live.cuoz", SearchOption.AllDirectories).ToArray();
-		Require(archives.Length == 1, "the positionless fixture must contain exactly one live archive, found " + archives.Length);
-		using var archive = ZipFile.OpenRead(archives[0]);
+		var root = context.SaveRoot ?? throw new AssertionException("the positionless Continue case needs isolated saves");
+		var worlds = Directory.GetDirectories(root);
+		var existing = worlds.Select(path => Path.Combine(path, "live.cuoz")).Where(File.Exists).ToArray();
+		if (existing.Length == 1 && IsTenthLayerCut(existing[0], requirePositionless: true))
+		{
+			return existing[0];
+		}
+
+		// The full batch has already advanced a pair to this layer. A focused run can start empty.
+		var source = SelectSource(root);
+		if (source == null)
+		{
+			context.Note("no paired layer-end cut yet, advancing the two characters to depth 9");
+			await new LayerArrivalCharacterClearanceCase().RunAsync(context, token).ConfigureAwait(false);
+			source = SelectSource(root) ?? throw new AssertionException("the fresh pair produced no paired layer-end cut at depth 9");
+		}
+
+		var world = new FileInfo(source).Directory!.Parent!.Name;
+		var before = await File.ReadAllBytesAsync(source, token).ConfigureAwait(false);
+		var copy = await context.RecipeAsync("positionless-continue", token, ("world", world), ("backup", Path.GetFileName(source))).ConfigureAwait(false);
+		var id = Text(copy, "world");
+		Require(Flag(copy, "ok") && id.Length > 0 && id != world && Path.GetFileName(id) == id, "copy refused: " + copy);
+		var after = await File.ReadAllBytesAsync(source, token).ConfigureAwait(false);
+		Require(before.SequenceEqual(after), "creating the positionless copy changed the original backup");
+		context.Note($"kept {world}/{Path.GetFileName(source)} unchanged ({before.Length} bytes), selected copy {id}");
+		return Path.Combine(root, id, "live.cuoz");
+	}
+
+	private static string? SelectSource(string root) =>
+		Directory.EnumerateDirectories(root)
+			.Select(directory => Path.Combine(directory, "backups"))
+			.Where(Directory.Exists)
+			.SelectMany(directory => Directory.EnumerateFiles(directory, "layer-end-*.cuoz"))
+			.OrderByDescending(File.GetLastWriteTimeUtc)
+			.FirstOrDefault(path => IsTenthLayerCut(path, requirePositionless: false));
+
+	private static bool IsTenthLayerCut(string path, bool requirePositionless)
+	{
+		using var archive = ZipFile.OpenRead(path);
+		using var manifest = JsonDocument.Parse(archive.GetEntry("manifest.json")!.Open());
+		if (Text(manifest.RootElement, "kind") != "layer-end" || Number(manifest.RootElement, "layerIndex") != RestoredDepth)
+		{
+			return false;
+		}
+
+		var records = CharacterEntries(archive);
+		return records.Length == 2 && (!requirePositionless || records.All(entry =>
+		{
+			using var data = JsonDocument.Parse(entry.Open());
+			var row = data.RootElement.ValueKind == JsonValueKind.Array ? data.RootElement[0] : data.RootElement;
+			return row.TryGetProperty("position", out var pos) && pos.ValueKind == JsonValueKind.Null;
+		}));
+	}
+
+	private static ZipArchiveEntry[] CharacterEntries(ZipArchive archive) =>
+		[.. archive.Entries.Where(entry => entry.FullName.StartsWith("characters/", StringComparison.Ordinal)
+			&& entry.FullName.EndsWith(".json", StringComparison.Ordinal))];
+
+	private static (string Path, string WorldId, int LayerIndex, int Characters, string GuestId) ValidateFixture(string path)
+	{
+		using var archive = ZipFile.OpenRead(path);
 		using var manifest = JsonDocument.Parse(archive.GetEntry("manifest.json")?.Open()
 			?? throw new AssertionException("the positionless fixture has no manifest"));
 		var rootElement = manifest.RootElement;
-		Require(Text(rootElement, "worldId") == "w-20261222-93d8" && Text(rootElement, "kind") == "layer-end"
+		Require(Text(rootElement, "worldId") == new FileInfo(path).Directory!.Name && Text(rootElement, "kind") == "layer-end"
 			&& Number(rootElement, "layerIndex") == RestoredDepth, "the fixture is not the expected depth-9 layer-end archive: " + rootElement);
-		var characterEntries = archive.Entries.Where(entry => entry.FullName.StartsWith("characters/", StringComparison.Ordinal)
-			&& entry.FullName.EndsWith(".json", StringComparison.Ordinal)).ToArray();
+		var characterEntries = CharacterEntries(archive);
 		Require(characterEntries.Length == 2, "the fixture must contain exactly two character records");
-		string? guestId = null;
+		var owners = new HashSet<ulong>();
 		foreach (var entry in characterEntries)
 		{
 			using var character = JsonDocument.Parse(entry.Open());
 			var row = character.RootElement.ValueKind == JsonValueKind.Array ? character.RootElement[0] : character.RootElement;
 			Require(row.ValueKind == JsonValueKind.Object && row.TryGetProperty("position", out var position) && position.ValueKind == JsonValueKind.Null,
 				"the fixture character still has a saved position: " + entry.FullName);
-			if (row.TryGetProperty("character", out var characterType) && characterType.GetInt32() == 1
-				&& row.TryGetProperty("ownerPeerId", out var ownerPeerId) && ownerPeerId.TryGetUInt64(out var id))
-			{
-				guestId = id.ToString(CultureInfo.InvariantCulture);
-			}
+			var owner = row.GetProperty("ownerPeerId").GetUInt64();
+			Require(owner != 0 && owners.Add(owner), "invalid or duplicate character owner in the fixture");
 		}
-		Require(!string.IsNullOrWhiteSpace(guestId), "the fixture has no guest ownerPeerId");
+		Require(owners.Remove(1), "the fixture has no direct host");
+		var guestId = owners.Single().ToString(CultureInfo.InvariantCulture);
 
-		return (archives[0], Text(rootElement, "worldId"), Number(rootElement, "layerIndex"), characterEntries.Length, guestId!);
+		return (path, Text(rootElement, "worldId"), Number(rootElement, "layerIndex"), characterEntries.Length, guestId);
 	}
 
 	private static async Task<JsonElement?[]> WaitForDepthAsync(CaseContext context, CancellationToken token)

@@ -179,6 +179,15 @@ Capture both clients during the same isolated owned-pair run. Clean up the
 test wound before leaving the case. This covers the missing death branch while
 retaining the existing controlled-wound evidence.
 
+**Report 10 visual follow-up plan (2026-12-24):** The first death/revival run
+settled the machine-state checks, but its ordinary-distance frames leave a
+limb-level visual close-up unresolved. Reuse the current registered case and
+temporarily set each owned client camera to a closer orthographic size before
+the native death fixture. Capture the death, post-heal and fresh-wound states
+on both views, then restore both original camera sizes and heal the test wound
+before the owned clients close. This is acceptance-only framing and does not
+change player camera behavior.
+
 **1c partial, native liquid response (2026-12-21):** The same boxed pair ran
 `body-fluid-forces` on both local bodies. With the same injected one-step
 velocity, native water (`liquid=1`) returned `(4.575, 0.600)` and glowing

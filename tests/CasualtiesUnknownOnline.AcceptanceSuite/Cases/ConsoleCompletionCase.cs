@@ -12,6 +12,8 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 {
 	public override string Name => "console-completion";
 
+	public override CaseLeftovers Leaves => CaseLeftovers.Rules;
+
 	public override async Task RunAsync(CaseContext context, CancellationToken cancellationToken)
 	{
 		var registry = await context.RecipeAsync("console-registry", cancellationToken);
@@ -72,6 +74,7 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 			"example command completions and /help did not share the active catalogue: " + Raw(registry));
 
 		await Task.WhenAll(MeasureAsync(false), MeasureAsync(true));
+		await CheckNativeGrantAsync(context, cancellationToken);
 
 		async Task MeasureAsync(bool member)
 		{
@@ -80,7 +83,7 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 			try
 			{
 				var rule = !member && names.Contains("gamerule");
-				var menu = await context.Session.ActionAsync(url, "console-ui", cancellationToken, ("-Text", rule ? "/gamerule remote_backpack_access " : "/hel"));
+				var menu = await context.Session.ActionAsync(url, "console-ui", cancellationToken, ("-Text", rule ? "/gamerule remoteBackpackAccess " : "/hel"));
 				Require(Boolean(menu, "opened"), side + " did not open the command prompt");
 				await CheckLayoutAsync("read", "console");
 				if (rule)
@@ -92,6 +95,12 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 					Require(StringValue(accepted, "input").TrimEnd() == "/gamerule remote_backpack_access unconscious_or_dead",
 						"the rule menu did not insert the canonical value: " + Raw(accepted));
 					context.Read("rule completion", accepted);
+				}
+
+				if (!member)
+				{
+					Require(Boolean(registry, "canGive"), "the host is missing the give command");
+					await CheckCatalogueAsync(context, cancellationToken);
 				}
 
 				await context.Session.ActionAsync(url, "console-ui", cancellationToken, ("-Text", "/data get "));
@@ -158,6 +167,142 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 				? context.MemberRecipeAsync("console-layout", token, ("mode", mode))
 				: context.RecipeAsync("console-layout", token, ("mode", mode));
 		}
+	}
+
+	private static async Task CheckCatalogueAsync(CaseContext context, CancellationToken token)
+	{
+		const string draft = "/give @s ";
+		var menu = await OpenAsync();
+		var total = Count(menu, "suggestions");
+		var last = StringValue(menu, "lastSuggestion");
+		var first = StringValue(menu, "suggestionList").Split('|')[0];
+		Require(total > 7 && last.Length > 0 && last != first, "expected a multi-page item catalogue");
+		await ObserveAsync("initial", -1, 0, draft, first);
+		await GestureAsync("wheel", total - 1, draft, last);
+		await GestureAsync("tab", total - 1, draft + last, last);
+		await OpenAsync();
+		await ObserveAsync("reset", -1, 0, draft, first);
+		await GestureAsync("up", total - 1, draft + last, last);
+		await GestureAsync("down", 0, draft + first, first);
+
+		Task<JsonElement> OpenAsync() => context.Session.ActionAsync(context.Session.HostUrl, "console-ui", token, ("-Text", draft));
+		Task<JsonElement?> InputAsync(string action) => context.RecipeAsync("console-completion-input", token, ("action", action));
+
+		async Task GestureAsync(string action, int active, string input, string item)
+		{
+			var queued = await InputAsync(action);
+			Require(Boolean(queued, "ok"), "could not queue " + action + ": " + Raw(queued));
+			await ObserveAsync(action, Count(queued, "frame"), active, input, item);
+		}
+
+		async Task ObserveAsync(string step, int frame, int active, string input, string item)
+		{
+			var expectedFirst = active == 0 ? 0 : total - 7;
+			var expectedSelection = input == draft ? -1 : active;
+			var result = await UntilAsync(() => InputAsync("read"), r => Count(r, "frame") > frame
+				&& Count(r, "total") == total && Count(r, "visible") == 7 && Count(r, "first") == expectedFirst
+				&& Count(r, "active") == active && Count(r, "selected") == expectedSelection
+				&& StringValue(r, "item") == item && StringValue(r, "input") == input, step, token);
+			context.Read("catalogue " + step, result);
+		}
+	}
+
+	private static async Task CheckNativeGrantAsync(CaseContext context, CancellationToken token)
+	{
+		var rules = await context.RecipeAsync("host-rules-read", token);
+		var initial = await NativeAsync("read", token);
+		Require(Boolean(rules, "ok") && Boolean(initial, "ok") && !Boolean(initial, "active") && !Boolean(initial, "opened"),
+			"expected both command surfaces closed before the native permission check");
+		var enable = !Boolean(rules, "allowMemberCheatVerbs");
+		var granted = false;
+		try
+		{
+			if (enable)
+			{
+				await HostAsync("/gamerule allowMemberCheatVerbs true", "rules.answer.now", token);
+			}
+
+			await UntilAsync(() => context.MemberRecipeAsync("host-rules-read", token),
+				r => Boolean(r, "announced") && Boolean(r, "allowMemberCheatVerbs"), "member command rule", token);
+			var before = await context.MemberRecipeAsync("console-registry", token);
+			Require(Boolean(before, "ok"), "missing member command registry");
+			if (!Boolean(before, "canGive"))
+			{
+				await HostAsync("/op " + context.MemberId, "admin.answer.granted", token);
+				granted = true;
+				await WaitGrantAsync(true, token);
+			}
+
+			var slash = await context.MemberRecipeAsync("console-run", token, ("line", "/help tp"));
+			Require(StringValue(slash, "key") == "console.help.command", "member slash help refused: " + Raw(slash));
+			Require(Boolean(await NativeAsync("toggle", token), "active"), "member native console did not open");
+			var native = await NativeAsync("help tp", token);
+			context.Read("granted member native help", native);
+			Require(Boolean(native, "active") && !Boolean(native, "opened") && Boolean(native, "inputCleared")
+				&& Count(native, "historyDelta") == 1 && Count(native, "lineDelta") == 1 && Count(native, "nativeLogDelta") == 1
+				&& StringValue(native, "lastKey") == "console.help.command" && StringValue(native, "lastLine") == StringValue(slash, "last")
+				&& StringValue(native, "nativeLastLog").Contains("/tp", StringComparison.Ordinal), "native and slash help differed: " + Raw(native));
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+			try
+			{
+				if (Boolean(await NativeAsync("read", cleanup.Token), "active"))
+				{
+					var closed = await NativeAsync("toggle", cleanup.Token);
+					Require(Boolean(closed, "ok") && !Boolean(closed, "active"), "native console did not close");
+				}
+			}
+			finally
+			{
+				try
+				{
+					if (granted)
+					{
+						await HostAsync("/deop " + context.MemberId, "admin.answer.revoked", cleanup.Token);
+						await WaitGrantAsync(false, cleanup.Token);
+					}
+				}
+				finally
+				{
+					if (enable)
+					{
+						await HostAsync("/gamerule allowMemberCheatVerbs false", "rules.answer.now", cleanup.Token);
+						await UntilAsync(() => context.MemberRecipeAsync("host-rules-read", cleanup.Token),
+							r => Boolean(r, "forbidsMemberCheatVerbs"), "restore member command rule", cleanup.Token);
+					}
+				}
+			}
+		}
+
+		Task<JsonElement?> NativeAsync(string line, CancellationToken ct) => context.MemberRecipeAsync("native-console-route", ct, ("line", line));
+		Task WaitGrantAsync(bool value, CancellationToken ct) => UntilAsync(() => context.MemberRecipeAsync("console-registry", ct),
+			r => Boolean(r, "ok") && Boolean(r, "canGive") == value, "member grant " + value, ct);
+
+		async Task HostAsync(string line, string key, CancellationToken ct)
+		{
+			var answer = await context.RecipeAsync("console-run", ct, ("line", line));
+			context.Read(key + " " + line.Split(' ')[^1], answer);
+			Require(StringValue(answer, "key") == key, "host did not apply " + line + ": " + Raw(answer));
+		}
+	}
+
+	private static async Task<JsonElement?> UntilAsync(Func<Task<JsonElement?>> read, Func<JsonElement?, bool> matches, string step, CancellationToken token)
+	{
+		var watch = Stopwatch.StartNew();
+		JsonElement? result;
+		using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+		do
+		{
+			result = await read();
+			if (matches(result))
+			{
+				return result;
+			}
+		} while (watch.Elapsed < TimeSpan.FromSeconds(5) && await timer.WaitForNextTickAsync(token));
+
+		throw new AssertionException("Timed out waiting for " + step + ": " + Raw(result));
 	}
 
 	private static int Count(JsonElement? reading, string property) =>

@@ -19,7 +19,8 @@ internal static class DriveCommand
 	private static readonly string[] Actions =
 	[
 		"ping", "state", "open-window", "close-window", "click", "set-text", "start-run", "continue-run", "leave-world",
-		"leave-world-intent", "pick-character", "select-character", "console", "console-ui", "console-accept", "console-arrow",
+		"leave-world-intent", "pick-character", "select-character", "console", "console-ui", "console-enter", "console-state",
+		"console-accept", "console-arrow",
 		"block-force", "block-reconcile-now", "minigame-frames", "pid", "log-path", "log-tail", "log-offset", "log-since",
 		"quit", "recipe", "declare",
 	];

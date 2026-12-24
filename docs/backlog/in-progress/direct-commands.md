@@ -536,3 +536,44 @@ rows remain open. The ticket remains In progress.
   requirement is complete for host and authorized-member writes, with both
   rule values restored to their initial state and the temporary roster grant
   removed. Report 11 remains open.
+
+2026-12-23, report 11 gamerule naming acceptance checkpoint:
+
+- The canonical-name decision and the compatibility contract are already in
+  `HostRuleCensus`: every rule name follows the game's camelCase spelling,
+  each old snake_case name remains an exact input alias where it differs, and
+  only canonical names are returned for completion and unknown-name help.
+  `HostRuleCompletion`, `HostRuleCommands`, and the English and Chinese
+  `reference/configuration.md` pages agree. Both language pages explain the
+  alias compatibility and show the canonical gamerule names.
+- Focused `HostRuleCensusTests`, `HostRuleValueTextTests`,
+  `CommandConsoleCompletionTests` and `CommandConsoleMemberGameRuleTests`
+  passed 132/132. The deployed build
+  `0.1.0+fe2ec8bb571716b8b127a842e68b727027cb5ade` includes the naming commit
+  `0220c55e8`.
+- Live `/gamerule allow` completion offered five camelCase names and no
+  snake_case aliases; `report11-canonical-completion.png` shows the visible
+  list. Typing the old `/gamerule allow_voluntary_wake` spelling offered no
+  completion row but remained executable. Its query returned the canonical
+  name `allowVoluntaryWake` and the unchanged `false` value. An unknown-name
+  query listed all 19 canonical names without aliases, captured in
+  `report11-unknown-name-help.png`.
+- Report 11 is complete. The following checks supersede the narrower
+  completion claims for reports 7 and 9 above.
+
+## Remaining checks, December 24
+
+The player types `/give @s ` while still in the world. Keep the seven-row
+list above the draft so the rest of the world remains visible. Scrolling
+over the list should move the preview without editing text or scrolling
+the transcript. Tab should accept that visible row. After editing the
+draft back to the empty item slot, Up should reach the final item again,
+Down should wrap to the first, and closing should release the prompt.
+The existing execution and drop readings remain valid. Send wheel and
+key events through Unity's event queue and read the next rendered menu,
+without taking desktop focus or directly positioning the menu model.
+
+For report 9 the previous granted write used slash. Check the same member's
+native `help tp` with a temporary grant, compare it with slash help and
+verify history, feedback and cleanup. Use the isolated pair from the menu
+check. Preserve the initial host rule and any pre-existing grant.

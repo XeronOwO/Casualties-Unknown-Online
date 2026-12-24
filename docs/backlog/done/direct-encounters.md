@@ -1,12 +1,12 @@
 # Encounter and sound fidelity
 
-- Status: In progress
+- Status: Done
 - Priority: High
 - Source: 2026-12-20 two-player IP-direct playtest, reported by the guest. Numbers match the report.
 
 ## Reproduction and acceptance
 
-Use an isolated pair and the same build for compatible rows. These are expected results, not observations.
+The table lists the acceptance criteria. The dated observations and their limits follow it.
 
 | Report | Evidence | Check |
 | --- | --- | --- |
@@ -16,7 +16,56 @@ Use an isolated pair and the same build for compatible rows. These are expected 
 | 16 | machine | Compare near, far and off-screen turret attacks against either subject. Check source, range and playback count per listener. |
 | 17 | machine | Separate sonic charge, discharge, miss and local hit; no false personal hit on a bystander. Count actual audio plays, not just unique clip names. |
 
-## Verification
+## Resolution, 2026-12-25
+
+The kernel already clamps finite overkill once and persists a present
+zero-health row. The guest wrote that value through the native public
+setter. In this game build the setter calls `CheckDamage` and destroys an
+ordinary local copy below 0.5 even if the host still publishes the ID.
+A roster health sample must update the existing copy without running a
+second attack, drop or removal. Keep actual local hit effects and explicit
+authoritative removals on their existing paths.
+
+- **15a passed.** Enemy presentation and roster restore now share the
+  absolute native write. The capture boundary still maps finite overkill
+  to zero and leaves invalid floats for the kernel to reject. The extended
+  persistence test observed one change across 120 negative readings,
+  no second zero on Continue, one removal despite two empty updates and
+  a second Continue with the removal intact. All 67 focused tests passed.
+- **Paired evidence.** The isolated IP case `enemy-retained` passed in
+  41.2 seconds on `0.1.0+8d12ff8b3193b8e1c62c00fc07f9af25feac241a-dirty`,
+  Game Adapter SHA-256
+  `DFB3A29F3815D48754017D38723DB5712B9C39B2EA936CC550A8EBA12F1B5716`.
+  Both clients confirmed their patches. The case counted 7 host warnings
+  and 1 member warning, with zero errors. Both managed processes closed.
+- The fixture used the game's indestructible branch once on an isolated
+  generated shadecrawler so its native body could survive further hits.
+  Subsequent damage read -12 then -42. Both clients kept their respective
+  native instances, the same roster ID and exactly zero replicated health.
+  The first menu cut recorded one present body and no removal for that ID.
+  Continue placed it at zero on both peers. Damaging the restored body
+  through the native setter removed the binding and row on both, from 46
+  to 45 enemies. The next archive recorded zero bodies and one removal.
+  The protected first hit was setup. No ordinary animal is made
+  indestructible by the product.
+- **12, 15, 16 and 17 passed within the recorded scope.** The existing
+  paired observations below cover live-only keypad tones, merchant
+  destruction and item identity, both turret directions and the sonic
+  trap's listener-specific outcomes. The archived views on both sides
+  of the merchant hit were reviewed again. The item matching evidence
+  comes from the recorded scene data. The keypad and charge cues remain
+  live events. The cannon's spent state is separate from the native
+  listener's blocked or personal hit sound. Nothing in this change
+  replaces those effects or their range checks. The earlier evidence
+  measures calls, sources and outcomes. It cannot establish a player's
+  subjective listening experience.
+
+The solution built with zero warnings and errors. All 615 affected tests
+and 920 normative checks passed. Format verification exited successfully
+with the workspace-load warning. Neither client log contained an enemy
+health rejection during the retained-body run.
+
+## Earlier verification
 
 On 2026-12-20 two isolated IP clients ran the same development build
 (`58d0fe8f6-dirty`, Game Adapter SHA-256
@@ -61,7 +110,7 @@ now maps finite overkill to zero while preserving non-finite values for
 rejection. The focused boundary tests passed 5/5; the full solution test run
 passed 7,894 Runtime tests and 897 Normative gates. The paired
 live result below confirms the overkill removal path and no new host warning;
-save/reload and a still-present native entity with negative health remain open.
+save/reload and a still-present native entity with negative health were then open.
 
 The same log also contains 1,149 one-row `RowWithoutObject:Carried` custody
 warnings at the projection's one-second sampling rate. The first corresponding
@@ -81,4 +130,4 @@ the killed enemy was absent on both peers. The host log remained at five
 warnings total; no new warning appeared after the blast. This confirms that clamping did not
 block an overkill removal. It does not exercise save/reload or a native entity
 that remains present after its health becomes negative, so those parts of 15a
-remain pending.
+were pending at that checkpoint and passed on 2026-12-25.

@@ -1,4 +1,5 @@
 using System;
+using HarmonyLib;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Character;
 
@@ -10,6 +11,16 @@ namespace CasualtiesUnknownOnline.GameAdapter.Character;
 /// </summary>
 internal static class EnemyNativeHealth
 {
+	// Restoring or displaying a present roster row is an absolute write. The
+	// public health setter runs CheckDamage, including death and loot effects.
+	internal static void ApplyPresent(BuildingEntity entity, float health) => Native.Health(entity) = health;
+
+	private static class Native
+	{
+		internal static readonly AccessTools.FieldRef<BuildingEntity, float> Health =
+			AccessTools.FieldRefAccess<BuildingEntity, float>("_health");
+	}
+
 	internal static float ToSynchronizedValue(float value) =>
 		float.IsNaN(value) || float.IsInfinity(value) ? value : Math.Max(0f, value);
 }

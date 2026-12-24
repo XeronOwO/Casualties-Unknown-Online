@@ -108,6 +108,6 @@ internal sealed record SavedEnemyRoster(string Survivor, string Killed, string S
 
 	private static bool HealthIs(JsonElement row, double expected) => Math.Abs(row.GetProperty("health").GetDouble() - expected) < 0.005;
 
-	private static string IdOf(JsonElement id) =>
+	internal static string IdOf(JsonElement id) =>
 		$"{id.GetProperty("epoch").GetUInt64():X}:{id.GetProperty("counter").GetUInt32()}:{id.GetProperty("generation").GetByte()}";
 }

@@ -82,6 +82,14 @@ the current layer before relaying the hit. Observers play the effects once and r
 health from the state stream. A lethal event can remove the copy before the roster removal arrives.
 The animal's position never becomes a building health record.
 
+A present enemy row can have zero health. Native overkill maps to zero if
+finite. A second damage sample at zero leaves the row and its placement
+intact. A snapshot or a Continue writes that health directly on the bound
+body. Calling the native damage setter here would destroy an ordinary
+guest copy below 0.5 and could replay the death routine. Actual hit
+processing is separate. Only a confirmed removal takes the identity
+out of the roster and records its tombstone.
+
 ## What the player sees and hears
 
 The attacker immediately sees the local health drop. The guest tracks it from the last known

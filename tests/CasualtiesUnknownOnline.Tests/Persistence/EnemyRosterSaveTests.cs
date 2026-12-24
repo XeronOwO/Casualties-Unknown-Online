@@ -43,7 +43,26 @@ public sealed class EnemyRosterSaveTests
 		Assert.True(fixture.Service.TryContinue(out var outcome), outcome.Summary);
 		roster.BeginGeneration();
 		var saved = Assert.IsType<EnemyRosterPersistence.RestoreRoster>(roster.TakeEntering());
-		Assert.Equal(0f, Assert.Single(saved.Entries).State.Health);
+		var retained = Assert.Single(saved.Entries);
+		Assert.Equal(ToKey(Survivor), retained.State.EntityId);
+		Assert.Equal(0f, retained.State.Health);
+		Assert.Empty(fixture.Kernel.QueryEnemies()!.Removed);
+
+		// The first capture of the loaded body must not write another zero.
+		var restored = Body(Survivor, retained.State.Health, runtime: false);
+		changes = 0;
+		projection.Sync([restored]);
+		Assert.Equal(0, changes);
+		projection.Sync([]);
+		projection.Sync([]);
+		Assert.Equal(1, changes);
+		Assert.Equal(ToKey(Survivor), Assert.Single(fixture.Kernel.QueryEnemies()!.Removed));
+		roster.Publish([]);
+		Save(fixture);
+		Assert.True(fixture.Service.TryContinue(out outcome), outcome.Summary);
+		roster.BeginGeneration();
+		Assert.Empty(Assert.IsType<EnemyRosterPersistence.RestoreRoster>(roster.TakeEntering()).Entries);
+		Assert.Equal(ToKey(Survivor), Assert.Single(fixture.Kernel.QueryEnemies()!.Removed));
 	}
 
 	[Fact]

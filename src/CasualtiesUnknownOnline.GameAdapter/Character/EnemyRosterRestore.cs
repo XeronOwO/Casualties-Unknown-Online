@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.GameAdapter.World;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
-using HarmonyLib;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
 using ILogger = Microsoft.Extensions.Logging.ILogger;
@@ -13,8 +12,6 @@ namespace CasualtiesUnknownOnline.GameAdapter.Character;
 /// <summary>Applies the saved host roster before the first capture of the continued layer.</summary>
 internal static class EnemyRosterRestore
 {
-	private static readonly AccessTools.FieldRef<BuildingEntity, float> Health =
-		AccessTools.FieldRefAccess<BuildingEntity, float>("_health");
 
 	internal static void Apply(
 		EnemyRosterPersistence persistence,
@@ -82,7 +79,7 @@ internal static class EnemyRosterRestore
 		body.transform.position = new Vector3(placement.Position.X, placement.Position.Y, body.transform.position.z);
 		body.transform.rotation = Quaternion.Euler(0f, 0f, placement.Rotation);
 		// The saved state has already resolved damage and drops. Restoring health is an absolute write.
-		Health(body) = entry.State.Health;
+		EnemyNativeHealth.ApplyPresent(body, entry.State.Health);
 		bind(body, entry);
 	}
 }

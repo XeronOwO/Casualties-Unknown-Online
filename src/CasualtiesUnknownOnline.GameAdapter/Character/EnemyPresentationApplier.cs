@@ -49,9 +49,10 @@ internal sealed class EnemyPresentationApplier(ILogger<EnemySyncCoordinator> log
 		// host's batch does not yet include the in-flight report — reconciling
 		// against the pending local damage keeps that drop visible instead of
 		// flashing back up for one round-trip.
-		entity.health = _healthReconcile.TryGetValue(state.EntityId, out var reconcile)
+		var health = _healthReconcile.TryGetValue(state.EntityId, out var reconcile)
 			? reconcile.Reconcile(state.Health)
 			: state.Health;
+		EnemyNativeHealth.ApplyPresent(entity, health);
 
 		if (EnemyStunPresentation.Apply(entity, state.Stunned))
 		{

@@ -1771,6 +1771,7 @@ internal static class CaseRegistry
 		new EnemyPairingCase(), // parked 2026-11-12: the member adopted the host's 47 rows with 22
 		// unresolved and aligned=False — review/1.0-enemy-roster-adopts-unresolved-rows.md. // parked 2026-11-12: the member scene holds 791 animals where the host
 		// holds 39 — the block-table divergence on a second surface (review/1.0-block-table-diverges-between-clients.md).
+		new RetainedEnemyCase(),
 		new EnemyKillCase(), // a host's kill cuts the member's own animal count (judged as a fall, not arithmetic)
 		new RadiationLineCase(),
 		new RoleClearingCase(), // the host ends its run: the member drops its role and rejoins a new session without a restart

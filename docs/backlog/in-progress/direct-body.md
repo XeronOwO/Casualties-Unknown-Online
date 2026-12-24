@@ -374,3 +374,16 @@ for a reliable cadence or limb-placement judgment. This closes the machine
 slice for ordinary two-direction piggyback movement and release. Natural
 animation quality, carrier death, disconnect release and the visual close-up
 remain open.
+
+**Report 13 code-path audit (2026-12-24):** The ordinary carried-item path has
+one shared clone alignment helper. `CloneInventoryRenderer` calls
+`RemoteItemSlot.Align` for both an existing and a newly materialized clone
+item. The helper zeros the item local position, preserves the native hand-slot
+scale compensation and applies `ItemInfo.slotRotation`; it also keeps the
+backflip adjustment limited to the native non-hand slots. Directional hand
+items have a separate `HeldItemDirectionPatch` that only overrides flashlight,
+emergencylight and rangefinder clones after the first synced aim. The focused
+held-direction and remote-presentation tests pass 19/19. This bounds the
+machine/code path for a plant-fibre-like ordinary hand item, but it does not
+replace the requested two-view screenshot judgment of anchor, offset and
+rotation while turning. That visual row remains open.

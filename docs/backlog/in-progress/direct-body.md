@@ -400,3 +400,11 @@ that samples camera state plus the relevant limb/item transforms in the same
 frame and emits representative owner and observer frames, followed by only the
 affected visual scenarios. Until that path exists, these visual halves remain
 open and the machine slices above remain the deciding evidence.
+
+**Formatting follow-up (2026-12-24):** The earlier whole-solution format
+findings in `DirectBodyCarryCase.cs` and `DirectBodyLiquidCase.cs` are resolved
+by the repository's `.editorconfig` layout-preservation rules. The formatter
+does not expand their intentional one-line guards or reshape object
+initializers, and `dotnet format CasualtiesUnknownOnline.slnx
+--verify-no-changes --no-restore` now passes. No behavior or acceptance result
+changed in these files.

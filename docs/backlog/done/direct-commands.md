@@ -642,3 +642,11 @@ pre-existing grant, alias and console settings.
   Report 7's remaining limit is explicit: this run exercised the production
   Unity event handlers, not foreground OS input. Report 9 is complete after
   the granted native repeat success path passed.
+- **Formatting follow-up (2026-12-24):** the historical whole-solution
+  findings in `OnlineUiSurfaceCoordinator.cs` and `OnlineUiHost.cs` were
+  rechecked after the `.editorconfig` layout-preservation correction. The
+  unused import in `OnlineUiSurfaceCoordinator.cs` was removed, while
+  intentional layout is preserved. The full `dotnet format
+  CasualtiesUnknownOnline.slnx --verify-no-changes --no-restore` check now
+  passes. This updates the earlier historical note above, which described the
+  formatter findings as still open.

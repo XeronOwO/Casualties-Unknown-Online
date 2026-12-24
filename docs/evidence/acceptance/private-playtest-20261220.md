@@ -1,0 +1,244 @@
+# December 20 playtest follow-up
+
+Use the original numbers below to locate the fix, the measured behavior
+and the limits of the evidence. Some reports split into several checks.
+Two later command requests also used numbers 10 and 11 on the command
+ticket. The original reports 10 and 11 concern bodies and carrying.
+
+## Reports
+
+| Report | Result and evidence |
+|---|---|
+| 1 | [Movement and body ownership](../../backlog/done/direct-body.md) covers pose, showering, water resistance, stamina and the player's meter. |
+| 2 | [Character selection and re-entry](../../backlog/done/direct-journey.md) covers a one-run choice, the next new game, Continue and idle menu connections. |
+| 3 | [Markers](../../backlog/done/direct-gestures.md) covers a normal pulse, one urgent double-click result, direction and expiry. |
+| 4 | [Command targets](../../backlog/done/direct-commands.md) covers quoted names, duplicate names, selector slots and explicit give targets. [World commands](../../backlog/done/world-commands.md) adds pointer destinations and both block layers. |
+| 5 | [Direct identity](../../backlog/done/direct-identity.md) covers returning players, duplicate names, session grants, host policy and character continuity. Cross-device checks include automated evidence. |
+| 6 | [Submitting a command](../../backlog/done/direct-commands.md) checks single dispatch, release of input, feedback, history and refusals. |
+| 7 | [Catalogue completion](../../backlog/done/direct-commands.md) reaches the last match by keyboard and scroll through the game's event handlers. |
+| 8 | [Local measurements](../direct-cadence-2026-12-20.md) cover both directions and four send ceilings. [Remote review](../../backlog/review/direct-cadence.md) remains open for the affected connection. |
+| 9 | [Console routing](../../backlog/done/direct-commands.md) covers slash, the native prompt, aliases, repeat, binds and permissions. |
+| 10 | [Wounds and healing](../../backlog/done/direct-body.md) checks both views, residual effects and a fresh injury. |
+| 11 | [Riding and landing](../../backlog/done/direct-body.md) checks the rider and carrier, collision changes and real fall damage. |
+| 12 | [Keypad](../../backlog/done/direct-encounters.md) checks each listener's native cue, range and join behavior. |
+| 13 | [Held items](../../backlog/done/direct-body.md) compares each hand, facing and the item attachment in both views. |
+| 14 | [Quick pickup](../../backlog/done/direct-gestures.md) covers the interaction with ping, occupied hands, UI, blocked actions and item custody. |
+| 15 | [Merchant and corpse](../../backlog/done/direct-encounters.md) covers zero health, a body still present, persistence, eventual removal and drops. |
+| 16 | [Turret](../../backlog/done/direct-encounters.md) checks source, listener range and off-screen attacks. |
+| 17 | [Sonic attack](../../backlog/done/direct-encounters.md) separates charge, release, miss and the local subject's hit. |
+| 18 | [Layer 10](native-skiplayer-layer10-20261222-e.md) covers fresh arrival, standing clearance, terrain agreement and Continue without saved coordinates. |
+| 19 | [Laboratory dialogue](../../backlog/done/direct-journey.md) distinguishes the researcher and the subjects for both readers. |
+| 20 | [Escape](../../backlog/done/direct-journey.md) covers the shared transition and each player's return to movement. |
+| 21 | [Chip routes](../../backlog/done/direct-journey.md) covers mixed and uniform parties, door departures and attack permission. [Mercenary ending](../../backlog/done/individual-mercenary-ending.md) follows individual equipment and rejoin. |
+| 22 | [Story and ascent](../../backlog/done/direct-journey.md) checks movement, reader order, departing identities and return to play. |
+
+## Other work in the batch
+
+- [Custody](../../backlog/done/direct-custody.md) covers disappearing trees
+  at boundaries and stable parent and child identities through two Continues.
+- [Command feedback](../../backlog/done/direct-commands.md) identifies the
+  actor. Rule completion and help use camelCase. Previous snake_case names
+  still work. [World editing](../../backlog/done/world-commands.md) covers
+  pointer capture, F3+C, foreground and background changes and their persistence.
+- [World speed](../../backlog/done/world-speed-control-permissions.md) and
+  [sleep](../../backlog/done/player-stamina-recovery-and-sleep-wake.md)
+  distinguish manual control, forced sleep, voluntary waking, dismissal
+  and returning to the panel.
+- [The bilingual window review](../../backlog/done/online-ui-ergonomics.md)
+  checks seven pages, host and guest roles and returning to play.
+  [Shared window rows](../../backlog/done/online-ui-view-classes-exceed-line-budget.md),
+  [recipe availability](../../backlog/done/crafting-availability-frames.md)
+  and [notices](../../backlog/done/hud-notices-over-native-panels.md) cover
+  layout, changing materials and keeping native tasks readable.
+- [Mod API](../../backlog/done/mod-api-foundation.md) defines host-owned
+  world and per-item data. Mods send live updates separately. The
+  [paired author guides](../../backlog/done/bilingual-mod-author-documentation.md)
+  cover creation, building, validation, the sample shell and packaging.
+  The API export contained 166 public types. The English and Chinese trees
+  each contained 47 pages and 65 code examples during the final author check.
+
+## Verification boundaries
+
+The two-player observations used independent local clients. The [cadence
+ticket](../../backlog/review/direct-cadence.md) explains which remote data
+is still needed. Captures support the roles, languages and resolutions
+named in each record. The checks used in-process input and background
+capture. They do not certify operating-system focus or input devices.
+This record covers development builds and does not announce a release.
+
+## Findings from the full run
+
+The host reached the laboratory and finished a personal route during
+`character-solo-lock`. It stopped following its guest but remained in
+spectator mode after returning to the menu. That mode suppressed local
+sound across subsequent worlds. The host placed scrap and consumed the
+material, yet neither client recorded the placement clip. The guest
+still heard its own jump pad and machine sounds.
+
+The [spectator lifecycle](../../design/mechanics/spectator.md) now
+distinguishes leaving the world from stopping a follow or changing
+layers. The check reads the camera and sound restrictions at the menu
+before disconnecting. Placement also checks one clip on each client.
+
+Other failures involved test setup and client lifetime. The suite now
+uses the quick panel for backpacks, completes character choice on both
+guest paths and removes the third client after its scenario. The
+positionless save starts from a verified two-player backup. A synthetic
+medical station cannot carry over to an unrelated recovery case.
+The launcher handles planned host loss in managed runs. The first run
+could not read the host log after the planned exit. The last host count
+and the host total outside cases are therefore unavailable.
+
+## Milestone checks
+
+Each row below is one measured case. The final result for a repeated case
+comes from its last run. A focused run omits every baseline row outside
+its own table. All durations are in seconds. Setup includes connecting
+and preparing the case. H and G show warnings/errors from the host and
+guest logs in that case. A missing count appears as n/a.
+
+The latest results cover 133 distinct cases, with 107 passes.
+
+### Full run
+
+- Batch `all` on game `27388784` with `0.1.0+290992148c558fee5202890426784a393c4abf54`.
+- 2026-12-24 21:15:54 to 2026-12-24 22:48:08 UTC.
+- Wall time 5534.0 s, including 31.9 s of shared setup.
+- 107 of 133 passed. The selection omitted 0 cases.
+- Outside cases, H n/a and G 21/0.
+
+| Case | Result | Setup | Action | Total | H | G |
+|---|---|---:|---:|---:|---:|---:|
+| world-fingerprint | PASS | 0.9 | 2.7 | 3.6 | 0/0 | 0/0 |
+| starting-supplies | PASS | 0.9 | 2.7 | 3.5 | 0/0 | 0/0 |
+| crafting | PASS | 0.9 | 4.0 | 4.9 | 1/0 | 0/0 |
+| crafting-vessel | PASS | 0.2 | 34.3 | 34.5 | 5/0 | 1/0 |
+| lockpick | PASS | 1.0 | 12.4 | 13.4 | 0/0 | 0/0 |
+| medical-chart | PASS | 1.8 | 8.3 | 10.1 | 0/0 | 1/0 |
+| medical-bandage | PASS | 2.9 | 7.7 | 10.6 | 0/0 | 0/0 |
+| item-restings | PASS | 4.0 | 4.5 | 8.5 | 0/0 | 1/0 |
+| item-customization | PASS | 1.7 | 3.8 | 5.5 | 0/0 | 0/0 |
+| flare | PASS | 1.5 | 3.3 | 4.8 | 0/0 | 0/0 |
+| crystal-shatter | PASS | 1.7 | 3.4 | 5.2 | 0/0 | 0/0 |
+| give-item | PASS | 1.0 | 11.0 | 12.0 | 0/0 | 0/0 |
+| direct-gestures | PASS | 2.8 | 29.3 | 32.1 | 3/0 | 0/0 |
+| direct-cadence | PASS | 1.2 | 89.2 | 90.4 | 0/0 | 0/0 |
+| world-commands | PASS | 37.0 | 59.3 | 96.3 | 4/0 | 4/0 |
+| overlay-sound | PASS | 11.6 | 6.9 | 18.5 | 0/0 | 0/0 |
+| settings-page | FAIL | 1.5 | 8.8 | 10.3 | 0/0 | 0/0 |
+| online-window-review | PASS | 1.6 | 17.4 | 19.0 | 0/0 | 0/0 |
+| console-completion | PASS | 1.5 | 16.1 | 17.6 | 0/0 | 0/0 |
+| world-clock | FAIL | 2.0 | 6.9 | 8.9 | 0/0 | 0/0 |
+| world-speed-permission | FAIL | 2.2 | 25.6 | 27.8 | 0/0 | 0/0 |
+| pause-clock | PASS | 1.8 | 6.0 | 7.8 | 0/0 | 0/0 |
+| clone-probe | PASS | 1.5 | 6.3 | 7.8 | 0/0 | 0/0 |
+| spectator-presentation | PASS | 3.5 | 19.3 | 22.9 | 0/0 | 0/0 |
+| trader | PASS | 3.5 | 5.3 | 8.8 | 0/0 | 0/0 |
+| trader-backpack | PASS | 3.2 | 10.9 | 14.1 | 0/0 | 0/0 |
+| remote-trade | FAIL | 2.7 | 44.9 | 47.6 | 0/0 | 0/0 |
+| world-drink | PASS | 2.5 | 4.5 | 7.1 | 0/0 | 0/0 |
+| layer-panel | FAIL | 1.0 | 11.1 | 12.1 | 0/0 | 0/0 |
+| layer-arrival | PASS | 45.0 | 181.7 | 226.7 | 1031/0 | 1287/0 |
+| layer-arrival-character-clearance | PASS | 0.3 | 119.7 | 120.0 | 1030/0 | 1030/0 |
+| layer-arrival-replay | PASS | 0.2 | 131.2 | 131.3 | 1028/0 | 1033/0 |
+| layer-arrival-positionless-continue | FAIL | 0.2 | 0.5 | 0.7 | 0/0 | 0/0 |
+| retail-layer-5 | PASS | 15.4 | 86.4 | 101.8 | 6/0 | 3/0 |
+| retail-layer-6 | PASS | 20.9 | 85.3 | 106.2 | 516/0 | 518/0 |
+| retail-layer-8 | PASS | 27.3 | 106.0 | 133.3 | 9/0 | 7/0 |
+| retail-layer-9 | PASS | 14.5 | 76.5 | 91.0 | 10/0 | 5/0 |
+| retail-layer-9-desolate | PASS | 12.9 | 71.0 | 83.9 | 10/0 | 3/0 |
+| world-census | PASS | 0.9 | 3.0 | 3.9 | 0/0 | 0/0 |
+| craft-panel | PASS | 0.9 | 4.9 | 5.9 | 0/0 | 0/0 |
+| craft-frames | PASS | 0.9 | 8.7 | 9.6 | 0/0 | 1/0 |
+| notice-visibility | PASS | 1.4 | 7.4 | 8.9 | 0/0 | 0/0 |
+| prosthetic | PASS | 1.1 | 5.0 | 6.1 | 0/0 | 3/0 |
+| run-settings | PASS | 0.3 | 42.1 | 42.4 | 3/0 | 1/0 |
+| extra-challenges | PASS | 25.0 | 64.4 | 89.4 | 4/0 | 4/0 |
+| medical-dose | PASS | 0.9 | 9.4 | 10.4 | 0/0 | 0/0 |
+| console-heal | PASS | 4.6 | 22.6 | 27.2 | 1/0 | 1/0 |
+| eat-sound | PASS | 1.2 | 3.6 | 4.9 | 0/0 | 0/0 |
+| flare-continue | PASS | 23.6 | 30.8 | 54.3 | 3/0 | 2/0 |
+| save-continue | PASS | 23.0 | 41.5 | 64.4 | 5/0 | 4/0 |
+| worlds-page | PASS | 1.1 | 5.8 | 6.8 | 0/0 | 0/0 |
+| block-sync | PASS | 12.0 | 3.9 | 15.9 | 0/0 | 0/0 |
+| world-fingerprint-after-mutation | PASS | 0.9 | 3.2 | 4.1 | 0/0 | 0/0 |
+| block-idle-drift | PASS | 0.9 | 8.2 | 9.1 | 0/0 | 0/0 |
+| block-reconcile | PASS | 1.1 | 6.2 | 7.2 | 0/0 | 0/0 |
+| mine-blast | PASS | 0.9 | 9.1 | 10.1 | 0/0 | 0/0 |
+| sawblade-contact | PASS | 0.2 | 38.6 | 38.8 | 4/0 | 1/0 |
+| enemy-pairing | PASS | 1.2 | 4.7 | 6.0 | 0/0 | 0/0 |
+| enemy-retained | PASS | 1.0 | 46.6 | 47.7 | 1/0 | 1/0 |
+| enemy-kill | PASS | 27.0 | 3.8 | 30.8 | 0/0 | 0/0 |
+| radiation-line | PASS | 1.3 | 4.4 | 5.7 | 0/0 | 0/0 |
+| role-clearing | FAIL | 1.1 | 46.4 | 47.5 | 1/0 | 0/0 |
+| host-after-continue | PASS | 22.8 | 60.6 | 83.4 | 2/0 | 3/0 |
+| remote-removal | PASS | 5.6 | 5.9 | 11.5 | 0/0 | 0/0 |
+| run-end | PASS | 50.2 | 7.7 | 57.9 | 1/0 | 0/0 |
+| character-choice | PASS | 0.2 | 44.4 | 44.6 | 3/0 | 2/0 |
+| new-member-continue | PASS | 0.2 | 75.2 | 75.4 | 4/0 | 2/0 |
+| character-continue | PASS | 24.5 | 29.8 | 54.2 | 3/0 | 1/0 |
+| native-slots | PASS | 22.1 | 64.4 | 86.4 | 9/0 | 4/0 |
+| mounted-building | PASS | 23.4 | 63.0 | 86.4 | 8/0 | 3/0 |
+| late-layer-switches | PASS | 25.4 | 2.9 | 28.2 | 5/0 | 6/0 |
+| pod-team-wait | PASS | 1.0 | 25.8 | 26.8 | 1/0 | 2/0 |
+| player-deaths | PASS | 1.5 | 48.6 | 50.1 | 1/0 | 2/0 |
+| lab-chipped-host | PASS | 0.9 | 37.3 | 38.2 | 0/0 | 1/0 |
+| lab-chipped-guest | PASS | 26.7 | 37.9 | 64.6 | 1/0 | 2/0 |
+| lab-all-chipped | PASS | 26.0 | 35.6 | 61.5 | 5/0 | 6/0 |
+| lab-all-unchipped | PASS | 26.1 | 39.8 | 65.9 | 5/0 | 6/0 |
+| last-layer-gate | FAIL | 51.6 | 61.6 | 113.2 | 10/0 | 13/0 |
+| character-solo-lock | PASS | 1.1 | 7.9 | 9.0 | 0/0 | 0/0 |
+| medical-tourniquet | PASS | 25.9 | 11.4 | 37.2 | 6/0 | 3/0 |
+| medical-splint | PASS | 4.7 | 8.9 | 13.6 | 4/0 | 2/0 |
+| medical-injection | PASS | 4.7 | 22.9 | 27.6 | 3/0 | 0/0 |
+| medical-peo | PASS | 0.2 | 41.4 | 41.6 | 5/0 | 2/0 |
+| medical-blood-draw | FAIL | 1.7 | 17.4 | 19.1 | 0/0 | 0/0 |
+| medical-cpr | PASS | 4.0 | 11.2 | 15.2 | 3/0 | 0/0 |
+| medical-shrapnel | PASS | 3.5 | 12.1 | 15.6 | 1/0 | 0/0 |
+| ground-glass | PASS | 4.1 | 6.5 | 10.7 | 0/0 | 0/0 |
+| coil-contact | PASS | 3.8 | 34.4 | 38.2 | 0/0 | 0/0 |
+| cactus-contact | PASS | 4.9 | 10.6 | 15.4 | 0/0 | 0/0 |
+| medical-station | PASS | 4.0 | 8.5 | 12.5 | 0/0 | 0/0 |
+| barbedwirefence-contact | PASS | 4.2 | 4.4 | 8.6 | 0/0 | 0/0 |
+| jumppad-contact | FAIL | 4.0 | 8.9 | 12.9 | 0/0 | 0/0 |
+| jumppad-object | FAIL | 4.3 | 11.6 | 15.9 | 0/0 | 0/0 |
+| electric-crystal-contact | PASS | 2.5 | 8.3 | 10.8 | 0/0 | 0/0 |
+| block-place-sound | FAIL | 4.3 | 13.6 | 17.9 | 0/0 | 0/0 |
+| block-break-sound | PASS | 2.4 | 6.5 | 8.9 | 0/0 | 0/0 |
+| give-container-sound | PASS | 1.1 | 9.7 | 10.8 | 0/0 | 0/0 |
+| crafting-outcome | PASS | 4.1 | 4.4 | 8.5 | 0/0 | 0/0 |
+| two-member-continue | FAIL | 2.8 | 57.1 | 59.9 | 0/0 | 0/0 |
+| two-member-private-chat | FAIL | 1.4 | 53.9 | 55.4 | 0/0 | 0/0 |
+| real-drag | PASS | 1.1 | 6.0 | 7.0 | 0/0 | 0/0 |
+| late-join | PASS | 29.6 | 14.8 | 44.4 | 0/0 | 1/0 |
+| sample-mod | PASS | 1.0 | 8.0 | 9.0 | 0/0 | 0/0 |
+| drop-mid-transfer | PASS | 29.0 | 16.7 | 45.8 | 1/0 | 19/0 |
+| save-write-interrupted | FAIL | 2.5 | 30.8 | 33.3 | 2/4 | 1/0 |
+| save-continue-reentry | PASS | 142.4 | 64.2 | 206.6 | 3/0 | 2/0 |
+| remote-backpack-refresh | PASS | 2.6 | 18.0 | 20.6 | 0/0 | 0/0 |
+| remote-backpack-nested | FAIL | 3.8 | 33.6 | 37.4 | 0/0 | 0/0 |
+| remote-liquid | PASS | 43.2 | 75.9 | 119.1 | 1/0 | 3/0 |
+| retail-food | PASS | 3.7 | 17.8 | 21.5 | 0/0 | 0/0 |
+| retail-inventory | PASS | 21.7 | 93.3 | 115.0 | 3/0 | 3/0 |
+| remote-item-pair | PASS | 35.8 | 47.2 | 83.0 | 1/0 | 2/0 |
+| remote-container-transfer | PASS | 3.0 | 20.0 | 23.0 | 6/0 | 5/0 |
+| cargo-pod | FAIL | 2.9 | 24.1 | 27.0 | 256/0 | 258/0 |
+| battery-charger | FAIL | 38.3 | 18.8 | 57.1 | 0/0 | 1/0 |
+| battery-charger-gift | FAIL | 9.0 | 19.4 | 28.4 | 0/0 | 1/0 |
+| scrap-eater | FAIL | 27.5 | 31.7 | 59.2 | 1/0 | 1/0 |
+| machine-continue | FAIL | 1.6 | 31.6 | 33.2 | 0/0 | 0/0 |
+| mercenary-route | PASS | 23.6 | 113.2 | 136.7 | 265/0 | 258/0 |
+| ending | FAIL | 0.3 | 108.3 | 108.7 | 5/0 | 2/0 |
+| ending-identities | FAIL | 0.2 | 158.4 | 158.6 | 6/0 | 2/0 |
+| merc-lifecycle | FAIL | 1.6 | 3.5 | 5.1 | 0/0 | 0/0 |
+| endless-heart | PASS | 1.1 | 73.0 | 74.1 | 782/0 | 769/0 |
+| net-conditions | PASS | 6.7 | 72.8 | 79.5 | 3/0 | 1/0 |
+| host-rule-toggles | PASS | 3.4 | 14.7 | 18.1 | 0/0 | 0/0 |
+| player-recovery-and-wake | PASS | 3.3 | 46.7 | 50.0 | 0/0 | 0/0 |
+| riding-hud-stop | PASS | 2.0 | 9.0 | 10.9 | 0/0 | 0/0 |
+| shower-body-ownership | PASS | 0.2 | 126.2 | 126.4 | 4/0 | 2/0 |
+| held-item-pose | PASS | 1.0 | 8.9 | 9.9 | 0/0 | 0/0 |
+| direct-body-carry | PASS | 27.9 | 41.3 | 69.2 | 0/0 | 1/0 |
+| body-pose-ownership | FAIL | 3.5 | 11.8 | 15.3 | 0/0 | 0/0 |
+| direct-body-liquid | PASS | 1.0 | 7.6 | 8.6 | 0/0 | 0/0 |
+| host-crash-restart | FAIL | 1.0 | 8.5 | 9.4 | n/a | 0/0 |

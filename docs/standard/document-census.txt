@@ -199,6 +199,7 @@ docs/evidence/acceptance/retail-1.1-inventory-and-continue.md | keep | claim | d
 docs/evidence/acceptance/retail-multiplayer-audit-20261217.md | keep | claim | docs/backlog/done/retail-multiplayer-audit.md
 docs/evidence/acceptance/private-playtest-20261217.md | keep | claim | docs/evidence/verification.md
 docs/evidence/acceptance/private-playtest-20261218.md | keep | claim | docs/evidence/verification.md
+docs/evidence/acceptance/private-playtest-20261220.md | keep | claim | docs/evidence/verification.md
 docs/backlog/done/private-playtest-restore.md | keep | index | docs/backlog/README.md
 docs/backlog/done/filled-container-ingredients.md | keep | index | docs/backlog/README.md
 docs/backlog/done/generic-prediction-runtime.md | keep | index | docs/backlog/README.md

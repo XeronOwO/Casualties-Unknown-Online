@@ -3,14 +3,16 @@
 This page starts the evidence chain for the current architecture. Key mechanisms
 should be traceable to a source path, a test, or a self-check fact sheet.
 
+The [December 20 playtest record](acceptance/private-playtest-20261220.md) maps each report to its evidence and remaining limits.
+
 ## Current baseline
 
 | Item | Value |
 |---|---|
-| Test suite | **7,805 main tests and 888 normative gates passed** at `afc21f86d`. See the [December 18 private playtest](acceptance/private-playtest-20261218.md) for the tested ZIPs and coverage limits, the [December 17 controls](acceptance/private-playtest-20261217.md) for earlier reproductions and [test timing](test-parallelization.md) for feedback tiers. |
+| Test suite | **8,178 main tests and 923 normative gates passed** for the changes through `14b3ef000`. See the [December 18 private playtest](acceptance/private-playtest-20261218.md) for the tested ZIPs and coverage limits, the [December 17 controls](acceptance/private-playtest-20261217.md) for earlier reproductions and [test timing](test-parallelization.md) for feedback tiers. |
 | Test feedback tiers | The `Integration` trait marks full-stack, game-assembly and socket tests. `TestClassSizeGateTests` caps a class at 40 xUnit cases or data rows. |
-| Build | Debug and Release builds for `afc21f86d` succeeded with zero warnings and errors. |
-| Format | Whole-solution `dotnet format --verify-no-changes --no-restore` passed at `afc21f86d` with a workspace-load warning. |
+| Build | The Debug solution build for the December 20 follow-up passed with zero warnings and errors. The last recorded Release build was `afc21f86d`. |
+| Format | Whole-solution `dotnet format --verify-no-changes --no-restore` passed for the changes through `14b3ef000` with a workspace-load warning. |
 | Architecture | `SourceShapeGateTests.Architecture_OneTopLevelTypePerFileAndAggregateLimits` passes, including the former Phase E guard ports |
 | Event and entity checks | `RepositoryGateTests` covers event replay and entity event dispatch |
 

@@ -90,7 +90,7 @@ internal static class OnlineUiMemberListDrawer
 	/// already use).</summary>
 	internal static string Identity(OnlineUiContext ctx, OnlineUiMemberRow row)
 	{
-		var tags = row.IsLocal ? ctx.T("member.you") : row.IsHost ? ctx.T("member.host") : "";
+		var tags = (row.IsHost ? ctx.T("member.host") : "") + (row.IsLocal ? ctx.T("member.you") : "");
 		var colorHex = ColorUtility.ToHtmlStringRGBA(new Color(row.Color.R, row.Color.G, row.Color.B, row.Color.A));
 		var id = row.PeerIdHex is null ? "" : $" ({row.SteamId})";
 		return $"<color=#{colorHex}>{row.Name}{id}{tags}</color>";
@@ -105,6 +105,19 @@ internal static class OnlineUiMemberListDrawer
 		}
 
 		return row.RttMs >= 0f ? state + $", {row.RttMs:F0} ms" : state;
+	}
+
+	internal static string LocalCheatStatus(OnlineUiContext ctx, ulong peerId)
+	{
+		var enabled = ctx.AnnouncedRules.Current?.AllowMemberCheatVerbs;
+		var granted = ctx.AnnouncedCheats.GrantFor(peerId);
+		if (enabled is null || granted is null)
+		{
+			return ctx.T("admin.cheat.waiting");
+		}
+
+		var status = granted.Value ? ctx.T("admin.cheat.granted") : ctx.T("admin.cheat.ungranted");
+		return enabled.Value ? status : status + "   |   " + ctx.T("admin.cheat.switch_off");
 	}
 
 	internal static string CheatStatus(OnlineUiContext ctx, OnlineUiMemberRow row)
@@ -199,7 +212,7 @@ internal static class OnlineUiMemberListDrawer
 				() => ctx.BanMember?.Invoke(row.SteamId)));
 		}
 
-		if (row.CanKick && row.Handshaken)
+		if (row.CanKick && row.Handshaken && ctx.HostCheat.CanManage(row.SteamId))
 		{
 			if (row.IsCheatGranted)
 			{

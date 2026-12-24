@@ -340,6 +340,9 @@ public sealed class CheatPermissions : ISessionReset, IDisposable, IHostCheatPer
 	/// case is answered before it), and it must be HANDSHAKEN: a peer still completing
 	/// its handshake has no identity this session has admitted yet.
 	/// </summary>
+	/// <summary>Admin offers an edit only when the same live identity check would allow it.</summary>
+	public bool CanManage(ulong steamId) => CanEdit(steamId, out _);
+
 	private bool CanEdit(ulong steamId, out ConsoleAnswer refusal)
 	{
 		if (_session.Role != SessionRole.Host || !_session.SessionActive)

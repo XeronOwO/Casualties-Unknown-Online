@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.OnlineUi;
 using CasualtiesUnknownOnline.Runtime.Session;
@@ -51,23 +50,26 @@ internal static class OnlineUiAdminDrawer
 
 		foreach (var row in rows)
 		{
-			var identity = new List<OnlineUiElementModel>
-			{
-				page.LabelElement(OnlineUiMemberListDrawer.Identity(ctx, row)),
-			};
-			foreach (var action in OnlineUiMemberListDrawer.AdminActions(ctx, row))
-			{
-				identity.Add(page.ButtonElement(action.Id, action.Label, action.Invoke, action.Width));
-			}
-
-			page.Row([.. identity]);
+			page.Label(OnlineUiMemberListDrawer.Identity(ctx, row));
 			var status = OnlineUiMemberListDrawer.RosterStatus(ctx, row);
 			if (IsHost(ctx))
 			{
-				status += "   |   " + OnlineUiMemberListDrawer.CheatStatus(ctx, row);
+				if (!row.IsLocal && row.Handshaken)
+				{
+					status += "   |   " + OnlineUiMemberListDrawer.CheatStatus(ctx, row);
+				}
+			}
+			else if (row.IsLocal && ctx.Session.Role == SessionRole.Guest && ctx.Session.SessionActive)
+			{
+				status += "   |   " + OnlineUiMemberListDrawer.LocalCheatStatus(ctx, row.SteamId);
 			}
 
 			page.Muted(status);
+			var actions = OnlineUiMemberListDrawer.AdminActions(ctx, row);
+			if (actions.Count > 0)
+			{
+				page.Row(actions.Select(action => page.ButtonElement(action.Id, action.Label, action.Invoke, action.Width)).ToArray());
+			}
 		}
 	}
 

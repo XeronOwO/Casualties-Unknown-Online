@@ -91,6 +91,8 @@ public class CheatPermissionsTests
 		var roster = Roster(out var session, ipDirect: true);
 		session.AddMember(Guest, "bob");
 
+		Assert.False(roster.CanManage(Guest));
+
 		Assert.False(roster.Grant(Guest, out var refusal));
 		Assert.Contains("IP-direct", refusal);
 		Assert.False(roster.IsGranted(Guest));
@@ -105,6 +107,7 @@ public class CheatPermissionsTests
 		session.AddMember(Guest, "bob");
 		var roster = new CheatPermissions(session, transport, NullLogger<CheatPermissions>.Instance);
 
+		Assert.True(roster.CanManage(Guest));
 		Assert.True(roster.AddToWhitelist(Guest, out var refusal), refusal);
 		Assert.True(roster.Grant(Guest, out refusal), refusal);
 		Assert.True(roster.IsGranted(Guest));
@@ -181,6 +184,7 @@ public class CheatPermissionsTests
 			NullLogger<CheatPermissions>.Instance);
 		session.AddMember(Guest, "bob");
 
+		Assert.True(roster.CanManage(Guest));
 		Assert.True(roster.AddToWhitelist(Guest, out var refusal), refusal);
 		Assert.True(roster.Grant(Guest, out refusal), refusal);
 		Assert.True(roster.IsWhitelisted(Guest));

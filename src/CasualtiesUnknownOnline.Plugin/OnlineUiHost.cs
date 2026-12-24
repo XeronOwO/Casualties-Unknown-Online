@@ -53,6 +53,7 @@ internal sealed class OnlineUiHost
 	private readonly IHostCheatPermissionService _hostCheat;
 	private readonly HostRulesService _hostRules;
 	private readonly AnnouncedHostRules _announcedRules;
+	private readonly AnnouncedCheatPermissions _announcedCheats;
 	private readonly ICommandControl _commands;
 	private readonly ILocationPingControl _locationPings;
 	private readonly ITimeSource _time;
@@ -133,6 +134,7 @@ internal sealed class OnlineUiHost
 		_hostCheat = services.GetRequiredService<IHostCheatPermissionService>();
 		_hostRules = services.GetRequiredService<HostRulesService>();
 		_announcedRules = services.GetRequiredService<AnnouncedHostRules>();
+		_announcedCheats = services.GetRequiredService<AnnouncedCheatPermissions>();
 		_commands = services.GetRequiredService<ICommandControl>();
 		_locationPings = services.GetRequiredService<ILocationPingControl>();
 		_time = services.GetRequiredService<ITimeSource>();
@@ -391,6 +393,7 @@ internal sealed class OnlineUiHost
 		HostCheat = _hostCheat,
 		HostRules = _hostRules,
 		AnnouncedRules = _announcedRules,
+		AnnouncedCheats = _announcedCheats,
 		Commands = _commands,
 		ModUi = _modUiControl,
 		LocationPings = _locationPings,

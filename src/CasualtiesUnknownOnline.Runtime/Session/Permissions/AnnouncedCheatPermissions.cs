@@ -72,9 +72,15 @@ public sealed class AnnouncedCheatPermissions : ISessionReset, IDisposable
 	/// </summary>
 	public bool Refuses(ulong steamId)
 	{
+		return GrantFor(steamId) == false;
+	}
+
+	/// <summary>Null means the host has not announced a roster for the current session yet.</summary>
+	public bool? GrantFor(ulong steamId)
+	{
 		lock (_sync)
 		{
-			return _current is not null && Array.IndexOf(_current, steamId) < 0;
+			return _current is null ? null : Array.IndexOf(_current, steamId) >= 0;
 		}
 	}
 

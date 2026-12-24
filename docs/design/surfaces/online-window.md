@@ -52,7 +52,9 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
   members after a successful edit. The whitelist is tied to the admitted identity: Steam uses the account ID,
   and IP direct uses the authenticated, stable identity derived from its signing key. Both may regain a grant
   on a later admission when the host has whitelisted that identity. These controls require a completed
-  handshake. Other members do not see the host-local whitelist, and the Players page does not project it as
+  handshake and a verified peer. The host is outside the member grant list. A guest sees the announced session
+  grant and switch on their own row, with a waiting message until both arrive. Names and IDs remain above
+  the action row when buttons change width. Other members do not see the host-local whitelist, and the Players page does not project it as
   a session fact. A saved character does not carry grants across accounts or transports. The Quick Panel
   remains focused on cooperative in-world actions.
 - **A permission edit reports failure where the host performed it.** The row re-renders the updated state

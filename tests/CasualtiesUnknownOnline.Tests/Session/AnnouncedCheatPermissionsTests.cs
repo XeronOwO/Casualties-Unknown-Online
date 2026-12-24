@@ -38,6 +38,7 @@ public class AnnouncedCheatPermissionsTests
 		var announced = New(out _);
 
 		Assert.Null(announced.Current);
+		Assert.Null(announced.GrantFor(Guest));
 		Assert.False(announced.Refuses(Guest), "no announcement is not 'nobody is granted' — it is 'no local opinion'");
 	}
 
@@ -50,6 +51,7 @@ public class AnnouncedCheatPermissionsTests
 
 		Assert.NotNull(announced.Current);
 		Assert.Empty(announced.Current!);
+		Assert.False(announced.GrantFor(Guest));
 		Assert.True(announced.Refuses(Guest));
 		Assert.True(announced.Refuses(Host));
 	}
@@ -63,6 +65,8 @@ public class AnnouncedCheatPermissionsTests
 
 		Assert.False(announced.Refuses(Guest));
 		Assert.False(announced.Refuses(Other));
+		Assert.True(announced.GrantFor(Guest));
+		Assert.False(announced.GrantFor(9999));
 		Assert.True(announced.Refuses(9999));
 	}
 
@@ -84,6 +88,7 @@ public class AnnouncedCheatPermissionsTests
 		session.FireSessionEnded();
 
 		Assert.Null(announced.Current);
+		Assert.Null(announced.GrantFor(Guest));
 		Assert.False(announced.Refuses(Guest));
 	}
 

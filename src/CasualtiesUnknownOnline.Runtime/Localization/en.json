@@ -738,6 +738,8 @@
   "admin.answer.already_whitelisted": "{0} is already on the cheat whitelist.",
   "admin.answer.not_whitelisted": "{0} is not on the cheat whitelist.",
   "admin.answer.persistence_failed": "Could not persist the cheat whitelist change for {0}.",
+  "admin.cheat.waiting": "Waiting for the host’s command permissions",
+  "admin.cheat.ungranted": "no grant this session",
   "admin.cheat.granted": "session grant set",
   "admin.cheat.granted_whitelisted": "session grant set and reconnect whitelisted",
   "admin.cheat.whitelisted": "no session grant; reconnect whitelisted",

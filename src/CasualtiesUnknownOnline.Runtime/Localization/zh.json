@@ -739,6 +739,8 @@
   "admin.answer.already_whitelisted": "{0} 已在作弊白名单中。",
   "admin.answer.not_whitelisted": "{0} 不在作弊白名单中。",
   "admin.answer.persistence_failed": "无法保存 {0} 的作弊白名单变更。",
+  "admin.cheat.waiting": "正在等待房主同步指令权限",
+  "admin.cheat.ungranted": "当前会话未获授权",
   "admin.cheat.granted": "已设置当前会话授权",
   "admin.cheat.granted_whitelisted": "已设置当前会话授权，并加入重连白名单",
   "admin.cheat.whitelisted": "当前未授予权限，已加入重连白名单",

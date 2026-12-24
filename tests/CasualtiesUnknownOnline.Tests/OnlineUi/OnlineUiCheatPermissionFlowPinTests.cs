@@ -36,12 +36,29 @@ public sealed class OnlineUiCheatPermissionFlowPinTests
 	}
 
 	[Fact]
+	public void LocalGuestReadsOnlyTheAnnouncedGrantAndSwitchWhileHostsAreOutsideTheRoster()
+	{
+		var members = MethodBody(PluginSource("OnlineUiAdminDrawer.cs"), "private static void BuildMembers(");
+		var local = MethodBody(PluginSource("OnlineUiMemberListDrawer.cs"), "internal static string LocalCheatStatus(");
+
+		Assert.Contains("!row.IsLocal && row.Handshaken", members, StringComparison.Ordinal);
+		Assert.Contains("row.IsLocal && ctx.Session.Role == SessionRole.Guest", members, StringComparison.Ordinal);
+		Assert.Contains("LocalCheatStatus(ctx, row.SteamId)", members, StringComparison.Ordinal);
+		Assert.Contains("ctx.AnnouncedRules.Current?.AllowMemberCheatVerbs", local, StringComparison.Ordinal);
+		Assert.Contains("ctx.AnnouncedCheats.GrantFor(peerId)", local, StringComparison.Ordinal);
+		Assert.Contains("admin.cheat.waiting", local, StringComparison.Ordinal);
+		Assert.DoesNotContain("HostCheat", local, StringComparison.Ordinal);
+		Assert.DoesNotContain("whitelist", local, StringComparison.OrdinalIgnoreCase);
+	}
+
+	[Fact]
 	public void VerifiedMemberPermissionControlsAreNotRestrictedToSteam()
 	{
 		var memberList = PluginSource("OnlineUiMemberListDrawer.cs");
 		var actions = MethodBody(memberList, "internal static IReadOnlyList<OnlineUiMemberAction> AdminActions(");
 
 		Assert.Contains("row.Handshaken", actions, StringComparison.Ordinal);
+		Assert.Contains("ctx.HostCheat.CanManage(row.SteamId)", actions, StringComparison.Ordinal);
 		Assert.DoesNotContain("!ctx.IpDirectActive", actions, StringComparison.Ordinal);
 		Assert.Contains("admin.cheat.grant", actions, StringComparison.Ordinal);
 		Assert.Contains("admin.cheat.revoke", actions, StringComparison.Ordinal);

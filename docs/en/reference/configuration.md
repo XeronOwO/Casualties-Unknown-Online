@@ -99,7 +99,7 @@ stays on the host: those are exactly the rows a member's client reads.
 | `AutoContinue` | `false` | | Reserved host-rule surface for automatic next-layer continuation; not wired yet. |
 | `AllowLateJoin` | `true` | | True = a brand-new player may join the host's already-running world. |
 | `RemoteBackpackAccess` | `allow` | `allow`, `unconscious_or_dead`, `deny` | Host-only: who may open and operate another player's backpack. `allow` = any visible player (the cooperative rule the mod has always had). `unconscious_or_dead` = a conscious owner's backpack opens VIEW-ONLY — its items are visible, every operation (take, move, drop, use, give) is refused, and the game's own red slot state marks it — while an unconscious or dead owner can be operated on. `deny` = nobody; the view does not open and every intent is refused. Enforced on the host, read by a member's client for the member card's backpack and take buttons, and every refusal names it. |
-| `AllowMemberCheatVerbs` | `false` | | Host-only: the cheat SWITCH — true = members may run the cheat verbs at all (`/data`'s write verbs, `/give`, `/summon`, the `/heal` reset and `/gamerule`). It is one of TWO host rulings: the member must ALSO be on this host's cheat roster, which `/op` and `/deop` edit. A granted member is refused while the switch is off, and the switch alone admits nobody; the host's own verbs ignore both (its standing is the online session). False = every member's cheat verb is refused by name; a member holding the announced value is refused on its own client BEFORE anything is applied, and one that received no announcement applies, reports and puts the value back when the host's refusal arrives. |
+| `AllowMemberCheatVerbs` | `false` | `true`, `false` | Host setting for member cheat commands. Members also need a session grant for `/give`, `/summon`, `/heal`, `/gamerule` and writes with `/data`. The host can use these commands independently of both checks. |
 | `WidenRunSettings` | `true` | | Host-only: widen the native custom run-settings sliders in co-op so the run can be tuned for the actual lobby size. Values still ride the existing world-start params. |
 | `PiggybackWeightMultiplier` | `0.8` | 0.0–3.0 | Host-only: the fraction of a carried rider's full encumbrance added to the carrier while a carry relation is active. `0` disables the movement penalty. Read by the carrying player's own client, so a member carrying someone uses the host's value. |
 | `NativeBindingParity` | `warn` | `allow`, `warn`, `require` | Host-only: how a member's declared [native binding](glossary.md) is judged when it differs from the host's own for a mod both sides list. `allow` = no check; `warn` = admit and record the mismatch in the host's log; `require` = refuse the member. |
@@ -108,6 +108,18 @@ stays on the host: those are exactly the rows a member's client reads.
 | `ManualWorldSpeedPermission` | `disabled` | `disabled`, `host_only`, `anyone` | Host-only: who may manually change the shared world speed using the lower-right speed control or `/gamerule manualWorldSpeedPermission`. `disabled` refuses every manual change, `host_only` allows only the host, and `anyone` allows all members. Automatic sleep acceleration and restoration are unaffected. |
 | `EnergyRecoveryRate` | `1.0` | `0.1`–`10.0` | Host-only: multiplier for the game's energy recovery while asleep or unconscious. The host's value takes effect live for all members. It does not change awake energy drain, physical stamina, sleep quality or world speed. Also controlled by `/gamerule energyRecoveryRate`. |
 | `AllowVoluntaryWake` | `false` | `true`, `false` | Host-only: allow a player to end their own ordinary nap early from the Players page. The sleep roster lists living in-world members as sleeping or not sleeping. Turning this off keeps the wake action visible, and clicking it shows the game's floating refusal message. Forced sleep, including medication effects, cannot be ended through this action. Also controlled by `/gamerule allowVoluntaryWake`. |
+
+The host grants or revokes session access under **Admin → Session members**, or with `/op` and `/deop`.
+Members can read the announced grant on their own row. The host can edit the roster while the switch is off.
+Members cannot run these commands until the host enables it.
+
+**The host stores the reconnect whitelist separately.** Revoking a grant leaves a whitelisted player eligible for
+automatic access on the next verified join. Removing the whitelist entry leaves a current grant in place.
+To stop access now and prevent automatic regrant on reconnect, revoke the grant and remove the whitelist entry.
+
+Continue can restore Steam session grants from a world save. Direct grants last for the current direct session.
+Opening a Steam world over a direct connection discards archived grants. Character recovery across transports
+does not transfer permissions.
 
 ## `[Save]`
 

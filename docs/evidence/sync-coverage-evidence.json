@@ -13291,7 +13291,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Permissions/AnnouncedCheatPermissions.cs",
 
-      "quote": "return _current is not null && Array.IndexOf(_current, steamId) < 0;"
+      "quote": "return GrantFor(steamId) == false;"
 
     },
 

@@ -7,6 +7,7 @@ public interface IHostCheatPermissionService
 {
 	IReadOnlyCollection<ulong> GrantedPeerIds { get; }
 	IReadOnlyCollection<ulong> WhitelistedPeerIds { get; }
+	bool CanManage(ulong steamId);
 	bool IsGranted(ulong steamId);
 	bool IsWhitelisted(ulong steamId);
 	bool Grant(ulong steamId, out string refusal);

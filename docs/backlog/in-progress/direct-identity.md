@@ -18,47 +18,31 @@ Use an isolated pair and the same build for compatible rows. These are expected 
 
 ## Verification
 
-### Current checkpoint — 2026-12-24
+### Scope and results, December 24
 
-- 5a identity path remains covered by the existing direct/Steam handover, reconnect, duplicate-name, changed-name and
-  replay-refusal evidence in `docs/backlog/done/1.0-transport-handover-identity.md` and `saves-and-recovery.md`.
-- 5b code batch is implemented. Host-side member authorization has two independent layers. The local whitelist is
-  stored atomically in `CasualtiesUnknownOnline.cheat-whitelist.bin`, session grants are stored in
-  `cheat-permissions.json`, Continue restores grants, a new Steam run clears the previous session grants, and an
-  IP-direct restore drops archived Steam grants with a named log reason. The admin member card projects granted,
-  whitelisted and neither states. The initial UI batch mistakenly limited permission controls to Steam. The 5c review
-  below records and corrects that mismatch for verified IP-direct members.
-- The 5c correction passes 28 focused permission/UI tests and 84 related permission, persistence, snapshot,
-  announcement, projection and command regression tests. The full solution build passed with zero warnings and zero
-  errors. Focused format verification and `git diff --check` also passed.
-- The reused 5a/5d identity and transport contracts were run again on the current branch. The selected identity,
-  character-claim, Continue, roster-projection, IP-direct transport and Steam refusal suites passed 94 tests.
-- 5b has a live IP-direct pair check on the corrected build. The host granted the verified guest and added it to the
-  reconnect whitelist. After the guest left and rejoined with the same direct identity, the host roster still showed
-  both states and offered revoke/remove actions. The guest view had no member-admin controls. Steam behavior, the
-  disabled/unlisted-member states, and long-name or English UI variants remain unverified. See
-  `../../evidence/acceptance/ip-direct-cheat-grant-20261224.md`.
-- The 5c source audit found transport-specific branches in admission, identity linking, save/Continue binding and
-  authorization persistence. The new permission path uses the authenticated direct identity for IP-direct grants and
-  whitelist entries, while character claims still carry no permission. Moderation, invitations, joining, commands
-  and settings remain to be checked against their existing evidence.
-- The 2026-12-24 persistence review corrected the whitelist model's Steam-only wording. The stored key is the active
-  transport peer ID: a Steam account ID on Steam or a stable ID derived from the verified direct signing key on IP
-  direct. The protobuf field number remains 2, so the local file layout is unchanged. `CheatPermissionFileStoreTests`
-  and `CheatPermissionsTests` passed 27 focused tests after the naming correction. The save/recovery design page now
-  distinguishes Steam grants archived for Continue from direct grants scoped to their session.
-- The shared command and host-rule paths were rechecked on the current branch. The focused host-admin, permission
-  completion, dispatch, host-rule policy, handshake, announcement and replication suites passed 104 tests. This is
-  machine evidence for the shared command/settings contract, not a live Steam transport run.
-- 5e's selector path already resolves explicit Steam IDs and exact names, refuses ambiguous same-name input before an
-  action, and exposes candidate IDs in completion. `CommandSelectorResolverTests`, `CommandSelectorSuggestionsTests`
-  and the command suites cover that behavior. The current selector and completion recheck passed 41 tests. The
-  remaining 5e live check is visual confirmation that the displayed candidates are distinguishable in the operator
-  surface.
+- **5a.** The [handover tests and live runs](../done/1.0-transport-handover-identity.md)
+  and [save rules](../../design/cross-cutting/saves-and-recovery.md) cover authenticated reconnect,
+  fresh connections, same and changed names, replay refusal and the boundary between accounts and characters.
+  The selected transport, identity, Continue and roster tests passed 94 checks.
+- **5b.** Continue restores session grants from `cheat-permissions.json`. A new run clears previous grants.
+  The host-local reconnect whitelist is written atomically to `CasualtiesUnknownOnline.cheat-whitelist.bin`.
+  IP direct drops archived Steam grants and records the reason. The first revision restricted edits to Steam.
+  Both transports now use their own verified identity for grants and whitelist entries.
+  [Direct reconnect](../../evidence/acceptance/ip-direct-cheat-grant-20261224.md) restored access for
+  the same key. The host could remove both entries and the guest had no editing controls.
+- **5c.** The inventory below covers the transport differences. The focused host ban, rules, announcement,
+  replication and lobby tests passed 66 checks. The existing ban file retains its original name.
+- **5d.** The earlier two-account live round trip on build 27388784 preserved both players' items and
+  body positions through Steam → IP direct → Steam. Tests cover two keys for one account, another account,
+  a renamed guest and an unlinked late arrival. The Steam proof binds the admitted sender, host and lobby.
+  `WorldSaveContinueTests.GuestJoiningAfterSoloContinue_ReceivesTheArchivedCharacterBeforeWorldJoin`
+  covers entry ordering. These tests model a second computer and a wrong account. Neither was a new live run.
+- **5e.** The live console and selector checks below distinguish rendering, input and target resolution.
+  Account links and grants use verified identity. A name can select a unique current member but cannot claim a save.
 
 ### 5b UI decision — 2026-12-24
 
-- **User and task:** the host needs to identify a verified Steam member, grant or revoke current-session cheat access,
+- **User and task:** the host needs to identify a verified member, grant or revoke current-session cheat access,
   and manage the separate host-local reconnect whitelist. Members should see the permission state the host announced,
   while the host must be able to see both independent layers before deciding what to change.
 - **Entry and surface:** keep these administrative actions in Online window → Admin → Members. The Quick Panel stays
@@ -85,95 +69,16 @@ Use an isolated pair and the same build for compatible rows. These are expected 
   unhandshaken members and in Players and Quick Panel contexts. IP-direct should expose the same verified-member
   grant and whitelist actions, with persistence across direct reconnect. The claimed reduction in in-world clutter
   is a design expectation, not a measured usability result.
-- **Implementation and focused evidence:** the UI grant/revoke delegates now announce successful changes through the
-  existing roster broadcaster. The host Admin page displays all four independent grant/whitelist combinations and
-  offers each applicable action. A closed host switch is stated alongside member grant status. Failed edits show a
-  localized recovery line. Controls are available after handshake for either transport. The Players page no longer
-  reads host-local whitelist state, and the Quick Panel no longer includes host administration. The new UI flow pins
-  and related projection/permission/localization tests passed 126 checks. The 5c correction adds direct auto-grant and
-  refusal coverage, and pins that permission controls are not excluded by transport. Its 84-test regression batch and
-  zero-warning solution build passed. Focused format verification passed for the changed source and test files.
-- **Gate status:** the complete NormativeGates suite reported 897 passed and 13 existing repository failures in
-  documentation-pair hashes, stale ticket links/indexing, native citation annotations, source-shape/code-sweep counts
-  and fully-qualified-name checks. None names the changed UI page or current ticket. These repository-wide failures
-  remain outside this ticket's active scope.
-- **Remaining:** a live two-account Steam interaction and visual capture has not yet run on this batch. Steam1/Steam2
-  sandbox testing brought up an IP-direct pair, but the host's Steam API reported `SteamAPI.InitEx failed: Cannot
-  create IPC pipe to Steam client process`. This is an environment integration blocker for Steam-specific acceptance,
-  not evidence that those checks passed. The corrected IP-direct UI check has now run, while 5c, 5d and 5e still have
-  remaining machine or visual rows. Do not close this ticket on code and unit evidence alone.
 
-### 5c source review — 2026-12-24
+### 5c transport inventory
 
-- IP-direct peer IDs are stable for the member's stored signing key. The connection verifies the key before
-  publishing its fingerprint, and the host exposes grant/edit operations only for a verified direct identity.
-- The source and existing tests permit a verified direct peer to receive a grant and be added to the host-local
-  whitelist. However, admission auto-grant explicitly skipped every IP-direct peer, and the Admin UI hid grant,
-  revoke and whitelist controls together. That left a valid identity with no working reconnect policy and made the
-  UI narrower than the existing service contract.
-- **Decision:** apply the host-local whitelist to a verified IP-direct identity at admission as well as to a Steam
-  account ID. Keep grants and whitelist edits in Admin for both transports after handshake. Continue to drop archived
-  Steam session grants when restoring an IP-direct character. A character claim never supplies a permission grant.
-- **Acceptance:** the tests now cover whitelist auto-grant for an admitted verified direct peer and refusal to auto-grant
-  an unverified peer. UI source checks confirm the handshaken-member action gate is transport-neutral. The Players
-  page and Quick Panel remain outside the host-admin surface. The corrected direct UI now has a bounded live check,
-  recorded in the acceptance evidence. Steam cross-account/reconnect checks remain open and cannot be claimed until
-  the Steam API initializes in both authorized sandbox clients.
-
-### 5c transport parity source audit — 2026-12-24
-
-| Area | Current contract and evidence | Remaining limit |
+| Area | Shared rule | Transport boundary |
 | --- | --- | --- |
-| Saves and identity | `CuoNetworkRouter` supplies the active transport identity to the shared restore and ownership paths. A direct peer is identified from its verified signing-key fingerprint. A Steam character link is accepted only with proof bound to the lobby, host and admitted Steam sender. Existing handover evidence and `CharacterAccountLinksTests` cover the identity proof and restore paths. | The complete 5d cross-transport matrix still needs its exact same-account, second-computer, different-account and late-entry cases reconciled against current evidence. Permissions never move with a character. |
-| Moderation | `HostKickService` and `HostBanService` operate on the admitted session member ID through `ISessionControl` and the common packet sender. No Steam-only predicate appears in the moderation services. `HostBanTests` cover rejection, removal, reconnect refusal, unban and host restart persistence. | The service tests use the session contract and do not constitute a live IP-direct or Steam moderation run. |
-| Invitations and joining | Steam friend/lobby invitations remain in `SteamService` and the plugin's Steam callback. IP-direct has its own address-based create/join actions and transport adapter. Once admitted, the shared handshake/session path applies host late-join policy to both transports. These are platform-specific invitation mechanisms with shared session admission. | Cold-start Steam invitation delivery is still Steam-only and has not been tested on this batch. No direct equivalent to a Steam friends invite is claimed. |
-| Commands and grants | Host commands address the session member ID. `CheatPermissions` accepts verified direct identities and refuses unverified peers. Tests cover direct grant, direct whitelist auto-grant, and refusal of an unverified peer; the 2026-12-24 live direct pair checked grant and whitelist state after reconnect. | Steam live grant/revoke and the command refusal path for an ungranted member remain unverified on this batch. |
-| Host settings | Host-rule announcements and member commands use the shared session protocol and host authority. The source review found no transport-specific restriction in the host-rule services. | The current ticket still needs its remaining rules/command cases aligned with existing run evidence. |
-
-The source review found intentional transport differences for platform invitations and account-link proof, with shared admission, moderation, command authorization and settings paths. This is a bounded source inventory, not a claim that every live transport scenario passed.
-
-### 5c source recheck — 2026-12-24
-
-- `HostKickService` and `HostBanService` accept an admitted session member ID and use the common `PacketSender` plus
-  `ISessionControl` removal path. Neither service branches on Steam versus IP-direct transport. The ban file is still
-  named around Steam IDs for compatibility with its existing host-ban contract, so this source finding does not claim
-  that IP-direct bans have been persisted under a new identity model.
-- `HostRulesAnnouncer` sends the host-authoritative rule set on member admission, world entry and the shared change
-  edge. `IpDirectActions` and `LobbySwitchActions` only own transport-specific create/join/leave entry points, while
-  late-join admission and the host-rule protocol remain shared. This closes the source-audit row for moderation and
-  settings, while live transport runs remain the stated verification boundary.
-- The related host-ban storage, host-rule policy, announcement, replication and lobby-lifecycle suites passed 66 tests
-  together on the current branch. This is the focused source-contract regression batch, not a replacement for the
-  still-unrun live Steam moderation and cold-start invitation rows.
-
-### 5d evidence alignment — 2026-12-24
-
-| Required case | Existing evidence | What it does not prove |
-| --- | --- | --- |
-| Continue a character across Steam → IP direct → Steam with the same Steam account | Live two-account transport round trips are recorded under `1.0-transport-handover-identity.md` for builds 27388784, including both players' items and body positions through both switches. | Those rows do not establish a new direct signing key on a second computer for the same Steam account. |
-| Same Steam account on another computer, using the latest verified direct key | `CharacterAccountLinksTests.OnlyTheMostRecentlyVerifiedComputerCanRepresentTheAccount` links two distinct direct keys to one Steam account and checks that only the latest key represents it in direct play. | This is automated identity-link evidence, not a live two-computer Steam acceptance. |
-| A different Steam account cannot claim the linked character | The same test keeps Steam account 6 separate after account 7's keys are linked. `TheStatementBindsToTheAdmittedSteamSenderHostAndLobby` rejects proofs with a different sender, host, lobby or signature. | Refusal is covered by tests, not a new live wrong-account attempt. |
-| An unlinked direct key and late entry do not take another identity's character | `WorldSaveContinueTests.GuestJoiningAfterSoloContinue_ReceivesTheArchivedCharacterBeforeWorldJoin` covers the transport-switch claim and entry ordering with fake transport services. | This test does not exercise a live Steam-backed proof exchange. |
-| Operator permissions do not travel with the character | `CheatPermissionsTests.RestoringFromIpDirect_DropsArchivedSessionGrants` and the current source path drop archived Steam grants on IP-direct restore. The live direct pair separately verified whitelist persistence for the same direct key. | The Steam-side live grant/revoke and wrong-account cases remain blocked by the current Steam API initialization failure. |
-
-The existing identity and continue suites passed 94 selected checks earlier in this checkpoint. The table now separates live transport evidence from unit and integration coverage. It does not close the remaining Steam-backed live cases.
-
-### Checkpoint — 2026-12-24 19:10 CST
-
-- Commit `fa7e97c15` pushed to `origin/master`. It aligns the permission-file and host-service names with the active transport peer identity, preserves protobuf field 2, and records the Steam-versus-IP-direct persistence boundary in the save/recovery design.
-- `dotnet build CasualtiesUnknownOnline.slnx --no-restore` passed with 0 warnings and 0 errors.
-- The focused permission persistence filter passed 48 tests after the commit, and the selector/suggestion filter passed 43 tests. Source review confirms candidate rows display a distinguishable `name (decimal ID)` while insertion uses a resolvable name or ID. The remaining open work is still live Steam acceptance, the exact 5d cross-transport rows, and the 5e visual selector review. The Steam IPC initialization failure remains the only recorded environment blocker for Steam-specific live checks.
-- Formatting correction (2026-12-24). The initial verification missed a rewrite of multiline methods and accessors to expression bodies. The repository now keeps explicit constructors, method and accessor bodies, switch blocks and array initializer braces. It enforces braces on control flow. Six branches in the carry and liquid cases gained braces. The real formatter passed both `tools/test-format.ps1` and whole-solution verification.
-- After the formatting-policy correction, the focused identity, continue and permission suites passed 59 tests. The full solution build remains green with 0 warnings and 0 errors. This is source and regression evidence only; it does not replace the blocked Steam live matrix.
-
-### 5e evidence boundary — 2026-12-24
-
-- The existing command-input reports return player target rows with both the display name and decimal ID, for example
-  `CUO Acceptance Guest (15525869024468738671)` and `CUO Acceptance Host (1)`. This confirms the machine-facing
-  candidate projection and is consistent with `CommandSuggestions.Players` and the focused selector tests.
-- The same reports explicitly leave the live frames unknown for the candidate query. The retained screenshots show
-  item candidates or permission results, not a player-candidate row with the name and ID visible together. The 5e
-  visual check therefore remains open. No visual pass is claimed from the returned labels alone.
+| Saves | The router supplies the identity for binding and Continue. Permissions stay with their transport. | Direct uses the verified key fingerprint. Steam links an account only after a bound proof. |
+| Moderation | HostKickService and HostBanService use the admitted member ID and common removal path. HostBanTests cover refusal, reconnect, removal and restart. | No new live ban or kick was performed. |
+| Invitations and joining | Both use the host admission and late-join policy after connection. | Steam owns friend invites and callbacks. Direct uses explicit addresses. The cold-start callback was outside this rerun. |
+| Commands and grants | Both require a verified session member. The host edits session access and the local whitelist independently. | The host stores the verified ID for the active transport. Both ran live. |
+| Host settings | HostRulesAnnouncer publishes on admission, world entry and changes. Member commands require both gates. | LobbySwitchActions and IpDirectActions own their respective entry points. |
 
 ### 5e operator task and layout decision, December 24
 
@@ -201,7 +106,7 @@ in the existing active detail. Do not change the preview, inserted token, or the
 
 - The selector and console filter passed 170 tests. Both duplicate rows retain distinct 20-digit IDs when
   shortened, and each insertion resolves to the displayed peer. The active detail keeps the original label.
-  The two new fit tests failed before the renderer change. The live image and event path remain open.
+  The two new fit tests failed before the renderer change.
 - The persisted account-link test now passes the actual owner sets into the Continue binder. It withholds the
   Steam character from an older computer, an unrelated direct player and another account with the same name,
   then binds it to the renamed peer on the most recently verified computer. The reverse Steam claim also passes.
@@ -209,6 +114,33 @@ in the existing active detail. Do not change the preview, inserted token, or the
 - Three malformed roster samples failed before the decoder fix. Empty or malformed first rows could admit a
   second roster, and duplicate nonempty rosters kept the first. The decoder now rejects all archived grants on
   duplication and reports damaged data while keeping the world. The 203-test identity and save filter passed.
-- Preflight found two running Steam clients, one on the desktop and one in the configured guest sandbox.
-  The earlier initialization failure was on a different host sandbox. Verify the desktop and guest Steam pair
-  under acceptance and use an isolated direct pair for long-name UI checks. No live result claimed yet.
+
+### Live results and Admin correction, December 24
+
+On build `6e42ee3f8` both clients loaded 54 matching files and verified 366 adapter targets.
+`.acceptance/identity-steam-20261224-1307z` contains the state and frame readings. The two-account Steam
+launch used the desktop and its configured guest. Both logged the two-person friends-only limit. The earlier
+sandbox-host initialization failure is superseded.
+
+| Task | Result |
+| --- | --- |
+| 5b, gate and grant | Steam refused the unlisted member. Granting via Admin made the query succeed. Disabling member commands refused the same granted user. The host restored the original setting. |
+| 5b, reconnect | After revoking with the whitelist retained, the member was refused until reconnect. Removing the whitelist left the current grant effective. After revoke and a second reconnect the member stayed ungranted. |
+| 5e, direct duplicate names | Both clients entered run 3. English and Chinese frames show the same 24-character name with distinct full IDs. The direct ID here has 19 digits. The 20-digit case passed in tests. Two Down presses reached the guest and Tab retained that exact ID. A bare duplicate was refused, with the console closed and input released. |
+| 5e, controls | The guest's Players view showed full peer IDs without administrative controls. The host granted, whitelisted, removed and revoked in the direct run. The member then received the roster refusal. |
+
+See `frames/host-live-candidates.png`, `host-guest-focused.png`, `guest-live-chinese.png`,
+`host-ip-authorized.png` and `guest-members-read-only.png`. These are in-process event and background
+window checks. Both processes exited and released their endpoints. The host had 6 warnings and the guest 10,
+both with zero errors. Warnings covered a new save index, example content, handshake retries, stale epochs
+and one guest item without a row. The custody observation stays with the existing custody evidence.
+
+**Design update before implementation.** The host's local row incorrectly reports an absent member grant.
+The guest sees no personal grant status, and the English permission buttons push the guest's long identity
+onto three lines. Keep the full identity on its own line, connection and permission state below it, then
+host-only actions together beneath the affected player. This costs one extra row for a short name but keeps
+the name and ID readable when the buttons change width. Leave the cooperative panel and Players view unchanged.
+The host's own row should never say that it needs a grant. On the guest's own row show only the announced
+session access and host switch. Use a waiting message before either announcement and release it on disconnect.
+Keep the reconnect whitelist local to the host. An unverified direct member must have no permission edit actions.
+Recheck the affected rows after a grant, revoke, switch change and reopening, with long duplicate and short names.

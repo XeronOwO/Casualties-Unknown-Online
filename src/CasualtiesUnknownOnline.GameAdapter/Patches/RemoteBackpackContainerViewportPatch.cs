@@ -16,6 +16,8 @@ internal static class RemoteBackpackContainerViewportPatch
 
 	private static void Postfix(PlayerCamera __instance)
 	{
+		DragTargetIndicator.Apply(__instance);
+
 		if ((RemoteBackpackView.FocusedBody == null && RemoteBackpackView.ClosingBody == null)
 			|| __instance.tradeMenu.activeSelf || __instance.currentContainer == null
 			|| __instance.containerMenu.transform is not RectTransform panel || !panel.gameObject.activeInHierarchy)

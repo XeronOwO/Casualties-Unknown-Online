@@ -24,6 +24,8 @@ internal sealed class DragUseCuePresenter : IDragUseCuePresenter
 	private RectTransform? _frame;
 	private TextMeshProUGUI? _label;
 	private Vector2 _preferred;
+	private float _measuredWidth;
+	private float _height;
 
 	public void Show(string text, float screenX, float screenY)
 	{
@@ -44,7 +46,8 @@ internal sealed class DragUseCuePresenter : IDragUseCuePresenter
 			frame.gameObject.SetActive(true);
 		}
 
-		if (_label!.text != text)
+		var changed = _label!.text != text;
+		if (changed)
 		{
 			_label.text = text;
 			_preferred = _label.GetPreferredValues(text);
@@ -52,7 +55,15 @@ internal sealed class DragUseCuePresenter : IDragUseCuePresenter
 
 		var scale = ParentCanvasScale();
 		var horizontal = Place(screenX / scale, Screen.width / scale, Math.Min(MaxWidth, Mathf.Ceil(_preferred.x) + 24f));
-		var vertical = Place(screenY / scale, Screen.height / scale, Mathf.Ceil(_preferred.y) + 12f);
+		if (changed || _measuredWidth != horizontal.Size)
+		{
+			_measuredWidth = horizontal.Size;
+			var width = Math.Max(1f, _measuredWidth - 20f);
+			var wrapped = _label.GetPreferredValues(text, width, Mathf.Infinity);
+			_height = CueHeight(_preferred.y, wrapped.y);
+		}
+
+		var vertical = Place(screenY / scale, Screen.height / scale, _height);
 		frame.sizeDelta = new Vector2(horizontal.Size, vertical.Size);
 		frame.anchoredPosition = new Vector2(horizontal.Start, vertical.Start);
 	}
@@ -66,6 +77,9 @@ internal sealed class DragUseCuePresenter : IDragUseCuePresenter
 		var start = cursor + CursorOffset <= last ? cursor + CursorOffset : cursor - CursorOffset - size;
 		return (Math.Max(margin, Math.Min(last, start)), size);
 	}
+
+	internal static float CueHeight(float line, float wrapped) =>
+		(float)Math.Ceiling(Math.Max(line, Math.Min(3f * line, wrapped))) + 12f;
 
 	public void Hide()
 	{
@@ -108,7 +122,7 @@ internal sealed class DragUseCuePresenter : IDragUseCuePresenter
 		label.raycastTarget = false;
 		label.richText = false;
 		label.parseCtrlCharacters = false;
-		label.enableWordWrapping = false;
+		label.enableWordWrapping = true;
 		label.overflowMode = TextOverflowModes.Ellipsis;
 		label.alignment = TextAlignmentOptions.Center;
 		OnlineUiSurfaceParts.Stretch(label.rectTransform, 10f, 10f, 4f, 4f);

@@ -15,12 +15,10 @@ internal interface IRemoteBackpackPatchBridge
 	ulong LocalSteamId { get; }
 
 	/// <summary>
-	/// The give gesture's entry: a LOCAL dragged item entered a remote player's detection range, so that
-	/// player's backpack is opened for the drag (the user's 2026-10-22 ruling). A refusal — the access rule,
-	/// line of sight, or no render clone — is logged by the coordinator and leaves the drag untouched; a proxy
-	/// drag (the take direction) opens nothing.
+	/// Only a continuous local drag over a teammate can open a backpack. Pass a null item to end
+	/// the drag, or disable hovering while crossing a slot to preserve the displayed destination.
 	/// </summary>
-	void AutoOpenRemoteBackpackForDrag(Item? dragItem);
+	void AutoOpenRemoteBackpackForDrag(Item? dragItem, bool allowHover = true);
 
 	/// <summary>A display proxy was released but carries no authoritative identity, so the gesture cannot become an intent — reported, never silently dropped.</summary>
 	void ReportRemoteDragUnresolved(Item dragItem);

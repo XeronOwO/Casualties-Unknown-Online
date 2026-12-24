@@ -23,7 +23,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 
 ## Ticket index
 ### In progress
-- [World markers and quick pickup](in-progress/direct-gestures.md) - **Medium** - Readable pings and mutually exclusive input.
 - [Motion and fluid cadence](in-progress/direct-cadence.md) - **Medium** - Measure send, arrival and presentation gaps.
 
 ### Todo
@@ -57,6 +56,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [World markers and quick pickup](done/direct-gestures.md) - **Medium** - Readable pings and mutually exclusive input.
 - [Encounter and sound fidelity](done/direct-encounters.md) - **High** - Corpse destruction and positional cues.
 - [Individual mercenary ending and spectator rejoin](done/individual-mercenary-ending.md) - **High** - Per-player endings with one shared story barrier.
 - [Character choice and story progression](done/direct-journey.md) - **Critical** - Start, spawn, dialogue and separate endings.

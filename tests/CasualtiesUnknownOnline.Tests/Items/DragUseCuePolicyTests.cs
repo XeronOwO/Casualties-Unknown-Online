@@ -114,6 +114,13 @@ public class DragUseCuePolicyTests
 		Assert.Equal(action, DragUseCuePolicy.Center(family, condition, medical));
 
 	[Theory]
+	[InlineData(20, 20, 32)]
+	[InlineData(20, 40, 52)]
+	[InlineData(20, 200, 72)]
+	public void ALongRecipientCanWrapWithinThreeLines(float line, float wrapped, float height) =>
+		Assert.Equal(height, DragUseCuePresenter.CueHeight(line, wrapped));
+
+	[Theory]
 	[InlineData(0, 1280, 164, 22, 164)]
 	[InlineData(1279, 1280, 164, 1093, 164)]
 	[InlineData(720, 720, 48, 650, 48)]

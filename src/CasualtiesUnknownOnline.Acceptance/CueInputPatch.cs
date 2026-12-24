@@ -13,6 +13,7 @@ internal static class CueInputPatch
 		Patch(harmony, typeof(ConsoleScript), "HandleConsoleActiveState"),
 		Patch(harmony, typeof(ConsoleScript), "HandleBinds"),
 		Patch(harmony, typeof(PlayerCamera), "HandleWhileDragging"),
+		Patch(harmony, AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.Patches.PlayerCameraDragGiveOpenPatch"), "Prefix"),
 		Patch(harmony, AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.DragUseCueTracker"), "Update"),
 		Patch(harmony, AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.DragGiveTargetResolver"), "Interaction"),
 		Patch(harmony, AccessTools.TypeByName("CasualtiesUnknownOnline.GameAdapter.Patches.RemoteLiquidTransferPanel"), "Capture"),

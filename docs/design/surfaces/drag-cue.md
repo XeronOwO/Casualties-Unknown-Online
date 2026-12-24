@@ -2,7 +2,8 @@
 
 ## What the player does
 
-Drag a carried item, a bag's contents or a ground item over a teammate. With their backpack visible, point
+Drag a carried item, a bag's contents or a ground item over a teammate. The rounded outline marks the
+intended recipient. Hold there for a quarter second to open their backpack. With the backpack visible, point
 at the centre to use or wear the item, a container to store it, or a slot to give it. Read the action and
 the recipient's name before releasing. A replacement warns that the old item will land on the ground.
 
@@ -14,12 +15,17 @@ in the 1.0.2 assembly resets the centre each frame, tests the radius and paints 
 
 ## Rules and states
 
+- [DragTargetIndicator](../../../src/CasualtiesUnknownOnline.GameAdapter/DragTargetIndicator.cs) uses the native
+  outline once per frame, on the selected character only. [DragOpenHover](../../../src/CasualtiesUnknownOnline.Runtime/Session/PlayerInteraction/DragOpenHover.cs)
+  restarts on a new target. A brief pass, leaving the body or losing reach clears the preview. Moving to a
+  displayed slot keeps the recipient until the player deliberately opens a different pack.
 - Trading, crafting, local container and wound panels take priority over a give. A released bind or a modal
   hides the cue. When dragging a teammate's item back to the operator's ring, a paired action on a local
   item also gets a preview. An ordinary take uses the native slot display.
 - [DragGiveTargetResolver.cs](../../../src/CasualtiesUnknownOnline.GameAdapter/DragGiveTargetResolver.cs)
   checks the inventory hit before the centre. While the pointer is over a slot or the container is open,
   a body behind it cannot switch the displayed owner. The label uses the member name or `player-{id:X}`.
+  Long actions and names wrap up to three lines so similar name prefixes stay distinguishable.
 - An empty slot shows `cue.give_to`. An ordinary occupied slot shows `cue.replace`. On success the
   recipient drops the old item at their feet and puts the incoming item in the selected slot, even with
   another slot free. The same rule applies when taking into your own ring, where the give cue is hidden.

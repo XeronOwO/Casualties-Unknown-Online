@@ -89,6 +89,7 @@ internal static class VirtualInput
 
 	private static Harmony? _harmony;
 	private static Vector3? _pointer;
+	private static bool _worldPointer;
 	private static float? _scrollWheel;
 	private static int _scrollWheelFrame = -1;
 
@@ -99,7 +100,7 @@ internal static class VirtualInput
 	internal static bool Installed => _harmony != null;
 
 	/// <summary>How many button methods the backend accepted (0 — the pointer still works — up to 3).</summary>
-	internal static int ButtonPatches => InputQueryPatches.ButtonPatches;
+	internal static int ButtonPatches => InputPatchInstaller.ButtonPatches;
 
 	/// <summary>
 	/// Installs the patches and answers one report line per target: the pointer, each button method, every replaced call site, the drag
@@ -117,7 +118,7 @@ internal static class VirtualInput
 		}
 
 		var harmony = new Harmony(HarmonyId);
-		var inputReport = InputQueryPatches.Install(harmony, out var failures);
+		var inputReport = InputPatchInstaller.Install(harmony, out var failures);
 		_harmony = harmony;
 
 		// The drag gesture's own key read, the cue tracker's read and the key-bind capture are their own files: each patches a different
@@ -137,7 +138,7 @@ internal static class VirtualInput
 		_scrollWheelFrame = -1;
 		Buttons.Clear();
 		Keys.Clear();
-		InputQueryPatches.ResetInstallCensus();
+		InputPatchInstaller.ResetInstallCensus();
 		if (_harmony == null)
 		{
 			return;
@@ -148,7 +149,18 @@ internal static class VirtualInput
 	}
 
 	/// <summary>Stages the pointer at a screen position (the game's own coordinates: origin bottom-left).</summary>
-	internal static void MoveTo(float x, float y) => _pointer = new Vector3(x, y, 0f);
+	internal static void MoveTo(float x, float y)
+	{
+		_worldPointer = false;
+		_pointer = new Vector3(x, y, 0f);
+	}
+
+	/// <summary>Keep the staged cursor on a world point as the camera pans between input frames.</summary>
+	internal static void AimAtWorld(float x, float y)
+	{
+		_worldPointer = true;
+		_pointer = new Vector3(x, y, 0f);
+	}
 
 	/// <summary>Drops the staged pointer, so the real one answers without uninstalling the patch.</summary>
 	internal static void Clear() => _pointer = null;
@@ -315,6 +327,13 @@ internal static class VirtualInput
 	{
 		if (_pointer is { } staged)
 		{
+			if (_worldPointer && Camera.main != null)
+			{
+				position = Camera.main.WorldToScreenPoint(staged);
+				position.z = 0f;
+				return true;
+			}
+
 			position = staged;
 			return true;
 		}

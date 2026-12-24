@@ -4,7 +4,7 @@ Opening a teammate's backpack, looking inside it, and closing it.
 
 ## What the player does
 
-Right-clicks a teammate (or drags an item onto them) to open their backpack on their own screen, looks through the pack's
+Right-clicks a teammate or holds a dragged item over them for a quarter second to open their backpack on their own screen, looks through the pack's
 contents — the body's slots and any container inside it — and closes it by the same means or by walking away. The player
 expects to see exactly what that teammate carries, live, without touching it unless the host's rules allow a hand-over.
 

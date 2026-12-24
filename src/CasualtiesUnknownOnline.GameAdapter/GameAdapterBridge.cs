@@ -310,7 +310,8 @@ internal sealed class GameAdapterBridge(GameAdapterDomains domains, SteamService
 	public bool IsInventoryItemReserved(Item? item) => domains.Session.SessionActive && item != null
 		&& domains.PlayerInteraction.IsInventoryItemReserved(OperationTrace.IdOf(item));
 
-	public void AutoOpenRemoteBackpackForDrag(Item? dragItem) => domains.DragUse.AutoOpenFor(dragItem);
+	public void AutoOpenRemoteBackpackForDrag(Item? dragItem, bool allowHover = true) =>
+		domains.DragUse.AutoOpenFor(dragItem, allowHover);
 
 	public void ReportRemoteDragUnresolved(Item dragItem) => _remoteDragIntents.ReportUnresolved(dragItem);
 

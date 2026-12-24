@@ -16,7 +16,7 @@ namespace CasualtiesUnknownOnline.GameAdapter;
 ///
 /// <para>
 /// The target is the player whose backpack is displayed. The same selection opens that backpack when the cursor
-/// enters a range, which is the give gesture's entry: entering a range opens the backpack, releasing on one of its
+/// rests on a teammate. A continuous hover opens the backpack, releasing on one of its
 /// slots gives, releasing on its centre uses or wears the item on that player, and a release anywhere else keeps
 /// the game's own drop semantics. The give gesture's own-UI gate lives at the two patches
 /// (<see cref="GiveGestureModePolicy"/>): while the player's own ring or a panel is open, nothing here runs.
@@ -26,12 +26,8 @@ internal sealed class CrossPlayerDragUse(GameAdapterDomains domains)
 {
 	private readonly DragTargetSelection _selection = new();
 
-	private bool _dragActive;
-	private ulong _openedFor;
-
-	// True when the backpack this drag opened was actually DISPLAYED (a view the player saw and closed), so the same
-	// drag may open it again. A target that was only attempted (access rule, line of sight) stays answered once.
-	private bool _openedForWasDisplayed;
+	private readonly DragOpenHover _hover = new();
+	private Item? _dragSource;
 	private ulong? _lastLoggedTarget;
 
 	/// <summary>
@@ -54,17 +50,17 @@ internal sealed class CrossPlayerDragUse(GameAdapterDomains domains)
 			return null;
 		}
 
-		if (!_dragActive)
+		if (_dragSource != dragItem)
 		{
-			_dragActive = true;
-			_openedFor = 0;
+			EndDrag();
+			_dragSource = dragItem;
 			_selection.Begin();
 		}
 
 		var camera = Camera.main;
 		if (camera == null) // Unity object — ==
 		{
-			return _selection.Target;
+			return null;
 		}
 
 		var mouseWorld = camera.ScreenToWorldPoint(Input.mousePosition);
@@ -74,7 +70,7 @@ internal sealed class CrossPlayerDragUse(GameAdapterDomains domains)
 		for (var i = 0; i < remotes.Count; i++)
 		{
 			var remote = remotes[i];
-			if (remote.IsLocal || !domains.Session.IsRemoteInWorld(remote.SteamId))
+			if (remote.IsLocal || !domains.Session.IsRemoteInWorld(remote.SteamId) || domains.Renderer.HasLeftPlay(remote.SteamId))
 			{
 				continue;
 			}
@@ -158,81 +154,45 @@ internal sealed class CrossPlayerDragUse(GameAdapterDomains domains)
 	}
 
 	/// <summary>
-	/// The give gesture's entry: a range entered by a LOCAL item's drag opens that player's backpack, so the
+	/// The give gesture's entry: a continuous hover by a LOCAL item's drag opens that player's backpack, so the
 	/// player never has to know a panel hotkey to give something away. A proxy drag (the take direction)
 	/// opens nothing, and a target already displayed is not re-opened. The open applies the same access rule
 	/// and line-of-sight check every other entry uses.
 	/// </summary>
-	internal void AutoOpenFor(Item? dragItem)
+	internal void AutoOpenFor(Item? dragItem, bool allowHover)
 	{
-		if (dragItem == null) // Unity object — ==
+		if (dragItem == null || !domains.Session.SessionActive || !domains.Session.LocalInWorld
+			|| dragItem.GetComponent<RemoteCloneRender>() != null)
 		{
 			EndDrag();
 			return;
 		}
 
-		if (dragItem.GetComponent<RemoteCloneRender>() != null) // Unity object — ==
+		if (!allowHover || Observe(dragItem) is not { } target || !IsTargetInRange
+			|| (RemoteBackpackView.IsOpen && RemoteBackpackView.FocusedSteamId == target)
+			|| !domains.Renderer.TryGetRemoteBody(target, out var body) || body == null
+			|| domains.Run.LocalBody is not { } local || !local.DoPickupCheck(dragItem, true))
 		{
+			_hover.Reset();
 			return;
 		}
 
-		if (!domains.Session.SessionActive || !domains.Session.LocalInWorld)
+		if (!_hover.Advance(target, Time.unscaledTime))
 		{
-			return;
-		}
-
-		if (Observe(dragItem) is not { } target || !IsTargetInRange)
-		{
-			return;
-		}
-
-		var displayedHere = RemoteBackpackView.IsOpen && RemoteBackpackView.FocusedSteamId == target;
-		if (target == _openedFor)
-		{
-			if (displayedHere)
+			if (_hover.Progress < 1f)
 			{
-				_openedForWasDisplayed = true;
-				return;
+				DragTargetIndicator.Show(body, _hover.Progress);
 			}
 
-			// The backpack this drag opened was closed again while the item is still in hand (the player
-			// toggled their own bag: user report 2026-11-07). A target that WAS displayed may be reopened by
-			// the same drag; a target that was only ATTEMPTED (access rule, line of sight) stays answered once.
-			if (!_openedForWasDisplayed)
-			{
-				return;
-			}
-
-			_openedFor = 0;
-			_openedForWasDisplayed = false;
-		}
-
-		if (displayedHere)
-		{
-			_openedFor = target;
-			_openedForWasDisplayed = true;
 			return;
 		}
 
-		// The render clone is the one failure that resolves itself a frame or two later (the remote body
-		// streams in), so it must not mark the target as attempted: the retry is silent and cheap. Every
-		// other refusal (the access rule, line of sight) is answered by the coordinator once and is not
-		// retried for this target — a per-frame refusal line would be noise, not information.
-		if (!domains.Renderer.TryGetRemoteBody(target, out var body) || body == null) // Unity object — ==
-		{
-			domains.Log.LogDebug("[BackpackView] the give gesture's target {SteamId} has no render clone yet; the open waits for it.", target);
-			return;
-		}
-
-		_openedFor = target;
-		_openedForWasDisplayed = false;
 		var displayName = domains.Session.TryGetMember(target, out var member) ? member.DisplayName : "";
 		if (!domains.RemoteBackpack.Open(target, displayName))
 		{
 			return;
 		}
 
-		_openedForWasDisplayed = true;
 		RemoteBackpackView.MarkAutoOpened();
 		if (PlayerCamera.main is { } camera) // Unity object — ==
 		{
@@ -249,21 +209,20 @@ internal sealed class CrossPlayerDragUse(GameAdapterDomains domains)
 		}
 
 		domains.Log.LogInformation(
-			"[BackpackView] opened {SteamId}'s backpack because the dragged item entered its detection range (the give gesture's entry).",
+			"[BackpackView] opened {SteamId}'s backpack after a continuous drag hover.",
 			target);
 	}
 
 	/// <summary>Ends the drag's selection and the open state that belongs to it. Idempotent.</summary>
 	private void EndDrag()
 	{
-		if (!_dragActive)
+		_hover.Reset();
+		if (_dragSource is null)
 		{
 			return;
 		}
 
-		_dragActive = false;
-		_openedFor = 0;
-		_openedForWasDisplayed = false;
+		_dragSource = null;
 		_lastLoggedTarget = null;
 		_selection.Begin();
 

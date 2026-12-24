@@ -11,12 +11,14 @@
 	var mode = {{s:mode}};
 	var point = new Vector2((float){{n:x}}, (float){{n:y}});
 	var target = {{s:item}};
+	Collider2D anchor = null;
 	if (target != "-") {
 		var id = System.Convert.ToUInt64(target, 16);
 		var tag = System.Linq.Enumerable.FirstOrDefault(
 			UnityEngine.Object.FindObjectsOfType<CasualtiesUnknownOnline.GameAdapter.Items.ItemInstanceId>(), t => t.Id == id);
 		if (!tag || !tag.TryGetComponent<Collider2D>(out var collider) || !collider.enabled)
 			return "{\"ok\":false,\"error\":\"no-item-collider\"}";
+		anchor = collider;
 		point = Camera.main.WorldToScreenPoint(collider.bounds.center);
 	}
 	var domain = System.AppDomain.CurrentDomain;
@@ -44,7 +46,12 @@
 			}
 		}
 		System.Collections.IEnumerator Click() {
-			input.GetMethod("MoveTo", flags).Invoke(null, new object[]{point.x, point.y});
+			if (anchor) {
+				var center = anchor.bounds.center;
+				input.GetMethod("AimAtWorld", flags).Invoke(null, new object[]{center.x, center.y});
+			} else {
+				input.GetMethod("MoveTo", flags).Invoke(null, new object[]{point.x, point.y});
+			}
 			yield return null;
 			for (int i = 0; i < (mode == "double" ? 2 : 1); i++) {
 				if (domain.GetData(key) != events) yield break;

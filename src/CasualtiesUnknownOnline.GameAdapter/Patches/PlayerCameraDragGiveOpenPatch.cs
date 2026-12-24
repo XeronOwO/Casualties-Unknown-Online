@@ -7,7 +7,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
 /// <summary>
 /// The give gesture's entry: while the local player drags an item in the WORLD, the player whose detection range
-/// the cursor enters has their backpack opened for the drag.
+/// the cursor rests on has their backpack opened for the drag.
 ///
 /// <para>
 /// The entry is world-only (user ruling 2026-10-23): while the player's own ring or one of their own panels is
@@ -37,23 +37,16 @@ internal static class PlayerCameraDragGiveOpenPatch
 	{
 		var mode = GiveGestureModePolicy.Read(__instance);
 		var held = __instance.dragItem != null && Input.GetKey(KeyBinds.GetBind("iteminteract"));
-		if (mode == GiveGestureMode.OwnUi || !held)
+		var ownUi = mode == GiveGestureMode.OwnUi;
+		if (!held)
 		{
-			if (!held)
-			{
-				PatchBridge.Impl?.AutoOpenRemoteBackpackForDrag(null);
-			}
-
+			PatchBridge.Impl?.AutoOpenRemoteBackpackForDrag(null);
 			return;
 		}
 
-		// Do not switch owners because a player moved behind the slot or the open container.
-		if (mode == GiveGestureMode.DisplayedBackpack
-			&& ((__instance.containerMenu != null && __instance.containerMenu.activeSelf) || DragGiveTargetResolver.OverSlot(uiCasts)))
-		{
-			return;
-		}
-
-		PatchBridge.Impl?.AutoOpenRemoteBackpackForDrag(__instance.dragItem);
+		// Moving to a displayed slot ends the hover, but keeps the same drag and its recipient.
+		var overDestination = mode == GiveGestureMode.DisplayedBackpack
+			&& ((__instance.containerMenu != null && __instance.containerMenu.activeSelf) || DragGiveTargetResolver.OverSlot(uiCasts));
+		PatchBridge.Impl?.AutoOpenRemoteBackpackForDrag(__instance.dragItem, !ownUi && !overDestination);
 	}
 }

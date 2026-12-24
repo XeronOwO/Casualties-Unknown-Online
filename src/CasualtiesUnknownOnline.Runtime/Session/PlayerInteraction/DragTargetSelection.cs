@@ -9,7 +9,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 /// has left is no longer under it, so a range still occupied by the cursor wins again — what the player
 /// points at is what the release will mean. When the cursor leaves every range (the path onto the displayed
 /// backpack) the last target is KEPT, so the give still names it; only <see cref="IsTargetInRange"/> decides
-/// whether a release is a USE.
+/// whether the hover continues. A release uses the displayed slot or centre.
 ///
 /// <para>
 /// Two players entering on the same frame (overlapping circles under a still cursor) are ordered by distance,
@@ -30,7 +30,7 @@ public sealed class DragTargetSelection
 	/// <summary>The current target, or null before any range has been entered during this drag.</summary>
 	public ulong? Target { get; private set; }
 
-	/// <summary>Whether the cursor is currently inside the target's detection range (a release is a USE only then).</summary>
+	/// <summary>Whether the cursor is currently inside the target's detection range.</summary>
 	public bool IsTargetInRange => Target is { } target && IsInRange(target);
 
 	/// <summary>Starts a new drag: no target and no history from the previous one.</summary>

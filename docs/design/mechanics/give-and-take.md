@@ -42,7 +42,11 @@ An empty slot needs no displacement. A normal pickup requires `canPickUp`, reach
 `Body.cs:1467-1508` checks `!item.Stats.onlyHoldInHands || this.slots[slot].isHand` even for the forced
 pickups in a swap. Only an accepted pickup unloads a child from its parent container.
 
-**One release, one destination.** Body overlap can open a teammate's pack. A hit on the displayed slot or container takes
+**One release, one destination.** Hold the dragged item over a teammate for a quarter second to open
+their pack. The native rounded outline brightens over the body during that interval. Crossing another person,
+leaving the body, losing reach or opening your own inventory resets it. A refused attempt can be retried by
+moving away and back. Moving from the body to a displayed slot preserves its owner.
+A hit on the displayed slot or container takes
 priority over centre use. Only a release outside both keeps the game's world action. The [drag cue](../surfaces/drag-cue.md)
 and release use the same checks. A rejected hit never falls through to self-use or a drop.
 

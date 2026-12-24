@@ -296,7 +296,7 @@ internal sealed class OnlineUiHost
 			_onlineUi.UpdateCommandConsoleIme(Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter));
 		}
 
-		if (!_modUi.PointerOverWindow && !_modUi.HasTextFocus && _gateState?.IsWaitingForReady != true)
+		if (!IsModalSurfaceOpen && !_modUi.PointerOverWindow && !_modUi.HasTextFocus && _gateState?.IsWaitingForReady != true)
 		{
 			_locationPingInput.TryHandle();
 		}

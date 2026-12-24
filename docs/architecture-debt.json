@@ -1,9 +1,4 @@
 {
-  "CasualtiesUnknownOnline.GameAdapter.Acceptance.InputQueryPatches": {
-    "Lines": 628,
-    "BoolFlags": 0,
-    "Ticket": "docs/backlog/in-progress/direct-gestures.md"
-  },
   "CasualtiesUnknownOnline.GameAdapter.OnlineUi.OnlineUiPanelView": {
     "Lines": 608,
     "BoolFlags": 0,

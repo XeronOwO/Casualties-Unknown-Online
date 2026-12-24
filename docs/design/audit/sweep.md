@@ -28,7 +28,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.GameAdapter/Capabilities` | 7 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Character` | 109 | read |
 | `CasualtiesUnknownOnline.GameAdapter/Content` | 36 | read |
-| `CasualtiesUnknownOnline.GameAdapter/Items` | 79 | read |
+| `CasualtiesUnknownOnline.GameAdapter/Items` | 80 | read |
 | `CasualtiesUnknownOnline.GameAdapter/ModEffects` | 7 | read |
 | `CasualtiesUnknownOnline.GameAdapter/ModStatus` | 3 | read |
 | `CasualtiesUnknownOnline.GameAdapter/OnlineUi` | 34 | read |

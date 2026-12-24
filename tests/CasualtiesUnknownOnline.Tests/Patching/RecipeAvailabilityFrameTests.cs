@@ -1,0 +1,62 @@
+extern alias GameRef;
+
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection.Emit;
+using CasualtiesUnknownOnline.GameAdapter.Items;
+using CasualtiesUnknownOnline.GameAdapter.Patches;
+using HarmonyLib;
+using GameObject = GameRef::UnityEngine.GameObject;
+using Xunit;
+using PlayerCamera = GameRef::PlayerCamera;
+using Recipe = GameRef::Recipe;
+
+namespace CasualtiesUnknownOnline.Tests.Patching;
+
+[Collection(GameAssemblyCollection.Name)]
+[Trait("Category", "Integration")]
+public sealed class RecipeAvailabilityFrameTests
+{
+	[Fact]
+	public void BindsTheClickedRecipeToTheRowBeingAdded()
+	{
+		var method = AccessTools.Method(typeof(PlayerCamera), nameof(PlayerCamera.RefreshRecipeList));
+		var generator = new DynamicMethod(method.Name, method.ReturnType, [typeof(PlayerCamera)]).GetILGenerator();
+		var original = PatchProcessor.GetOriginalInstructions(method, generator);
+		var code = CraftingPatches.RecipeFramePatch.Transpiler(original, generator).ToList();
+
+		var index = code.FindIndex(op => op.LoadsField(AccessTools.Field(typeof(Recipe), nameof(Recipe.index))));
+		var add = code.FindIndex(op => op.Calls(AccessTools.Method(typeof(List<GameObject>), nameof(List<GameObject>.Add))));
+		Assert.True(index >= 2 && add > index + 3);
+		Assert.Equal(OpCodes.Dup, code[index - 2].opcode);
+		Assert.Equal(OpCodes.Stloc, code[index - 1].opcode);
+		Assert.Equal(OpCodes.Dup, code[add - 3].opcode);
+		Assert.Equal(OpCodes.Ldloc, code[add - 2].opcode);
+		Assert.Same(code[index - 1].operand, code[add - 2].operand);
+		Assert.True(code[add - 1].Calls(AccessTools.Method(typeof(RecipeAvailabilityFrame), nameof(RecipeAvailabilityFrame.Bind))));
+		Assert.Equal(original.Count + 5, code.Count);
+	}
+
+	[Fact]
+	public void AmbiguousOrReorderedSitesLeaveNativeListUntouched()
+	{
+		var generator = new DynamicMethod("row", typeof(void), []).GetILGenerator();
+		var index = new CodeInstruction(OpCodes.Ldfld, AccessTools.Field(typeof(Recipe), nameof(Recipe.index)));
+		var add = new CodeInstruction(OpCodes.Callvirt, AccessTools.Method(typeof(List<GameObject>), nameof(List<GameObject>.Add)));
+		foreach (var sites in new CodeInstruction[][] { [add, index], [index, index, add], [index, add, add], [add] })
+		{
+			Assert.Equal(sites, CraftingPatches.RecipeFramePatch.Transpiler(sites, generator));
+		}
+	}
+
+	[Theory]
+	[InlineData(true, true, 0.5f, 1f, 0.5f)]
+	[InlineData(true, false, 0.5f, 0f, 0f)]
+	[InlineData(false, true, 1f, 1f, 1f)]
+	[InlineData(false, false, 0.3f, 0.3f, 0.3f)]
+	public void UsesNativeFrameAndNameColors(bool contrast, bool ready, float red, float green, float blue)
+	{
+		var tint = RecipeAvailabilityFrame.Tint(contrast, ready);
+		Assert.Equal((red, green, blue, 1f), (tint.r, tint.g, tint.b, tint.a));
+	}
+}

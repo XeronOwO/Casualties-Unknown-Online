@@ -26,11 +26,10 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Motion and fluid cadence](review/direct-cadence.md) - **Medium** - Measure send, arrival and presentation gaps.
 
 ### Todo
+- [Passive notices over native panels](todo/hud-notices-over-native-panels.md) - **Medium** - Keep game tasks readable.
 - [Use the full namespace for content identifiers](todo/namespaced-content-identifiers.md) - **Medium** - Rename CUO content IDs to `casualties_unknown`.
-- [Recipe availability](todo/crafting-availability-frames.md) - **Low** - Default-on green and red recipe frames.
 
 ### Future
-
 - [Personal consent](future/1.0-cross-player-item-use-has-no-consent.md) — **Low** — recipient preferences for feeding.
 - [PVP](future/pvp.md) — **Low** — deferred until PvE is stable.
 - [Optional multiplayer features](future/krokmp-candidates.md) — **Low** — voice and vote-kick.
@@ -54,6 +53,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Recipe availability](done/crafting-availability-frames.md) - **Low** - Default-on green and red recipe frames.
 - [Oversized Online UI views](done/online-ui-view-classes-exceed-line-budget.md) - **Medium** - Share row layout across panel and window views.
 - [World commands](done/world-commands.md) - **Medium** - Block coordinates, cursor completion, debug display and editing.
 - [World markers and quick pickup](done/direct-gestures.md) - **Medium** - Readable pings and mutually exclusive input.

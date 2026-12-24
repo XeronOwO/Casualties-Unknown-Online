@@ -207,6 +207,14 @@ only a stopwatch per measured domain call plus a one-line-per-name summary at th
 | `SpectatorMirrorEffects` | `true` | Whether the watched player's own screen effects (the blackout and the brain-health vignette) reach the spectator's camera. Off keeps the screen clear; the bottom strip still shows their vitals and state. |
 | `SkipIntroCover` | `false` | Whether an ordinary launch into the main menu skips the game's content-warning/intro cover. A launch through Steam's join-a-friend action shows the cover regardless of this setting. |
 
+## Recipe colors
+
+In the game's **Game** settings, the local `clearerrecipes` option controls the recipe frame and
+name. CUO enables it for new profiles and respects your saved choice. Bright green means the game
+can find the ingredients in your inventory or within reach. Dark red means something is missing.
+Turn it off for white and gray. Visible rows update while you browse, even when another player
+takes a nearby item. The intelligence indicator still shows the separate risk of a failed craft.
+
 ## What is not a configuration key
 
 These values look tunable and are not: they are policy constants in code, and changing one is a code

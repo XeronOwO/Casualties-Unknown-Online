@@ -14,6 +14,15 @@ materials from the crafting body's items and hands the product over.
 
 ## Rules and states
 
+- The local recipe list uses `clearerrecipes` from the game's Game settings. CUO enables it for
+  new profiles. Saved choices take priority. The native list draws each row initially.
+  `RecipeAvailabilityFrame` follows the recipe captured at its button's index read, checking
+  visible rows and the selected row at quarter-second intervals while open. It uses
+  `Recipe.GetItemsForRecipe` as `TryMake` does, including nearby materials. A change in
+  availability refreshes the selected ingredients without replacing the list. An incomplete
+  recipe also updates when it gains or loses only some ingredients. The name and
+  frame use green/red or white/gray. The intelligence indicator retains its own failure risk.
+
 - An ingredient that destroys a solid object skips any candidate holding liquid, a battery or other
   items. `RecipeItem.GetMatchingItem` continues in native order through carried, nested and nearby
   items. The list, selected recipe and pin use the same matches. A filled vessel still supplies

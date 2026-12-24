@@ -33,7 +33,7 @@ docs/en/internals/README.md | 920362ce1450e0e8b56db0c6b7b6213716bdecec | docs/zh
 docs/en/internals/save-archive.md | 266d6a28d699d8100a8202a260ac770042f0f735 | docs/zh/internals/save-archive.md | 52db315b72520919ff4f20426d621fb5becfe67a
 docs/en/internals/state-and-snapshots.md | 8afcd8cff1748a0053d449cc9694c48c58f8174f | docs/zh/internals/state-and-snapshots.md | 4db46ebcff4bfb3e166bfffe4f1f596e6ec54c15
 docs/en/README.md | b1e639e3617977e06ba8d16d2f4330714592d110 | docs/zh/README.md | d9beaa00a4ac195a30e55c21c6820dc4da260240
-docs/en/reference/configuration.md | ad2fc9cdbc69b821f504bceac67231a9a196d181 | docs/zh/reference/configuration.md | 06a1053e512080c64f10c93b3dcf22df7d75e553
+docs/en/reference/configuration.md | 8ce4f0e9a02f8c609e6a95c8c51aff82c687bfc2 | docs/zh/reference/configuration.md | 9b277c1bd1bf5a5e023d7f0bb1c5eb48ec58d44e
 docs/en/reference/feature-matrices.md | 3f544bd4a8c66ba9eac0310bed5817454e82a15e | docs/zh/reference/feature-matrices.md | 510989d84e24be72e44b570909c8cbb567fbfcad
 docs/en/reference/glossary.md | 372c102cacf0930bf08ff3e21261ff377fdc4d2a | docs/zh/reference/glossary.md | c5c3849a8a7faa4e5a0e800ff71e8843bcc07988
 docs/en/reference/logs.md | dd8b7017bcd6b0fb1ea75c11f923883e55892651 | docs/zh/reference/logs.md | 94abcc71eae1bad37d9fddd3bf5cdd1dfc0fdee9

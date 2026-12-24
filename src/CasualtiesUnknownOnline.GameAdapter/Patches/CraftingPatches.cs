@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection.Emit;
 using CasualtiesUnknownOnline.GameAdapter.Items;
 using HarmonyLib;
+using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 
@@ -29,6 +30,39 @@ internal static class CraftingPatches
 			{
 				contrast.value = true;
 			}
+		}
+	}
+
+	[HarmonyPatch(typeof(PlayerCamera), nameof(PlayerCamera.RefreshRecipeList))]
+	internal static class RecipeFramePatch
+	{
+		// Capture the actual recipe at the listener's index read, before the row enters
+		// recipeObjects. No second sort or lookup by localized (and non-unique) names.
+		internal static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions, ILGenerator generator)
+		{
+			var code = new List<CodeInstruction>(instructions);
+			var index = AccessTools.Field(typeof(Recipe), nameof(Recipe.index));
+			var add = AccessTools.Method(typeof(List<GameObject>), nameof(List<GameObject>.Add));
+			var read = code.FindIndex(op => op.LoadsField(index));
+			var append = code.FindIndex(op => op.Calls(add));
+			if (read < 0 || append <= read || read != code.FindLastIndex(op => op.LoadsField(index))
+				|| append != code.FindLastIndex(op => op.Calls(add)))
+			{
+				return code;
+			}
+
+			var recipe = generator.DeclareLocal(typeof(Recipe));
+			var bind = AccessTools.Method(typeof(RecipeAvailabilityFrame), nameof(RecipeAvailabilityFrame.Bind));
+			code.InsertRange(append, [
+				new CodeInstruction(OpCodes.Dup).MoveLabelsFrom(code[append]),
+				new CodeInstruction(OpCodes.Ldloc, recipe),
+				new CodeInstruction(OpCodes.Call, bind)
+			]);
+			code.InsertRange(read, [
+				new CodeInstruction(OpCodes.Dup).MoveLabelsFrom(code[read]),
+				new CodeInstruction(OpCodes.Stloc, recipe)
+			]);
+			return code;
 		}
 	}
 

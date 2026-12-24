@@ -3,7 +3,7 @@
 This page starts the evidence chain for the current architecture. Key mechanisms
 should be traceable to a source path, a test, or a self-check fact sheet.
 
-The [December 20 playtest record](acceptance/private-playtest-20261220.md) maps each report to its evidence and remaining limits.
+The [December 20 playtest record](acceptance/private-playtest-20261220.md) maps each report to its evidence and remaining limits. The latest results for all 133 local scenarios passed across five runs. The affected remote connection still needs review.
 
 ## Current baseline
 

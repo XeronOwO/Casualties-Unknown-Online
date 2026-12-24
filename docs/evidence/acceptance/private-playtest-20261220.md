@@ -134,23 +134,50 @@ archive uses streams across the Unity JSON boundary. The acceptance input
 now reaches the online hotkey reader for F6 before it looks for a teammate
 backpack on the quick panel.
 
+## Save and input regression results
+
+In `recovery` the game copied an 8,805-byte layer-end archive, verified
+that its source bytes stayed identical and restored both players at
+depth 9. Both had supporting ground and clear standing colliders. The
+terrain fingerprints matched. Two new runs still offered a character
+choice. On three-player Continue, the three bandages kept swatches
+3, 5 and 7 respectively. No player received another player's marker.
+
+Both directions of blood draw reached 750 ml in the native bag and the
+authoritative record. F6 opened the quick panel and selecting the backpack
+closed it. After permission was revoked, the open inventory closed and
+the panel no longer offered the action. Recovery and waking passed after
+leaving the laboratory. The original launcher replaced its lost host,
+verified background placement, restored the saved terrain and recovered
+one matching item on the returning guest.
+
+The guest's three jumps at the side of the pod rose less than one unit.
+The host jumped through the central opening. In `pose`, an artificial
+six-unit clearance requirement stopped the check before either jump.
+For normal starting pods, the fixture now uses the opening at x = 0
+from the game's placement code and keeps the observed floor height.
+It checks readiness, sends the native jump input and measures each body.
+
+In `stride`, both clients verified 367 targets. With the receiver's window
+open, both owners walked, crouched, stood up and jumped on the first
+input. From 489.615, the host reached 493.210 (remote 492.599), the guest
+493.043 (remote 492.432). Each receiver's own body stayed within 0.5 unit
+of its start. The two cases logged no warnings or errors. This run used
+the same binaries as `pose` and the updated placement recipe in `3f7b75065`.
+
 ## Milestone checks
 
-Each row below is one measured case. The final result for a repeated case
-comes from its last run. A focused run omits every baseline row outside
-its own table. All durations are in seconds. Setup includes connecting
-and preparing the case. H and G show warnings/errors from the host and
-guest logs in that case. A missing count appears as n/a.
-
-The latest results cover 133 distinct cases, with 126 passes.
+The latest results for all 133 cases passed across five runs. Focused runs
+list only the cases they repeated. Times are in seconds. Setup includes
+connecting. H and G count host and guest warnings/errors. Missing counts
+appear as n/a. The full run's guest log includes 5,120 Unity sprite tiling
+warnings.
 
 ### Full run
 
-- Batch `all` on game `27388784` with `0.1.0+290992148c558fee5202890426784a393c4abf54`.
-- 2026-12-24 21:15:54 to 2026-12-24 22:48:08 UTC.
-- Wall time 5534.0 s, including 31.9 s of shared setup.
-- 107 of 133 passed. The selection omitted 0 cases.
-- Outside cases, H n/a and G 21/0.
+- Game `27388784`, artifact `0.1.0+290992148c558fee5202890426784a393c4abf54`.
+- 2026-12-24 21:15:54 to 2026-12-24 22:48:08 UTC. Total 5534.0 s including shared setup 31.9 s.
+- Passed 107 of 133. Omitted 0. Outside cases, H n/a and G 21/0.
 
 | Case | Result | Setup | Action | Total | H | G |
 |---|---|---:|---:|---:|---:|---:|
@@ -290,11 +317,9 @@ The latest results cover 133 distinct cases, with 126 passes.
 
 ### Focused run (fixed)
 
-- Batch `fixed` on game `27388784` with `0.1.0+b36d32e7f9ea6829f9be16f7f44b52f9583bf3d1`.
-- 2026-12-24 22:59:24 to 2026-12-24 23:27:30 UTC.
-- Wall time 1685.3 s, including 32.3 s of shared setup.
-- 26 of 33 passed. The selection omitted 100 cases.
-- Outside cases, H 0/0 and G 21/0.
+- Game `27388784`, artifact `0.1.0+b36d32e7f9ea6829f9be16f7f44b52f9583bf3d1`.
+- 2026-12-24 22:59:24 to 2026-12-24 23:27:30 UTC. Total 1685.3 s including shared setup 32.3 s.
+- Passed 26 of 33. Omitted 100. Outside cases, H 0/0 and G 21/0.
 
 | Case | Result | Setup | Action | Total | H | G |
 |---|---|---:|---:|---:|---:|---:|
@@ -331,3 +356,43 @@ The latest results cover 133 distinct cases, with 126 passes.
 | player-recovery-and-wake | FAIL | 1.6 | 22.7 | 24.4 | 0/0 | 0/0 |
 | body-pose-ownership | FAIL | 1.2 | 11.0 | 12.2 | 0/0 | 0/0 |
 | host-crash-restart | FAIL | 1.1 | 12.8 | 13.9 | 1/0 | 0/0 |
+
+### Focused run (recovery)
+
+- Game `27388784`, artifact `0.1.0+7405a49b1e06e5ce317aa5896a199c572b6d48d5`.
+- 2026-12-24 23:34:11 to 2026-12-24 23:44:26 UTC. Total 615.0 s including shared setup 3.1 s.
+- Passed 8 of 9. Omitted 124. Outside cases, H 0/0 and G 3/0.
+
+| Case | Result | Setup | Action | Total | H | G |
+|---|---|---:|---:|---:|---:|---:|
+| layer-arrival-positionless-continue | PASS | 0.1 | 131.0 | 131.2 | 1287/0 | 1286/0 |
+| character-choice | PASS | 0.2 | 42.1 | 42.3 | 3/0 | 2/0 |
+| medical-blood-draw | PASS | 0.9 | 17.9 | 18.9 | 1/0 | 0/0 |
+| two-member-continue | PASS | 3.0 | 65.7 | 68.7 | 2/0 | 2/0 |
+| remote-backpack-nested | PASS | 0.9 | 65.0 | 65.9 | 0/0 | 1/0 |
+| merc-lifecycle | PASS | 21.2 | 75.7 | 96.9 | 5/0 | 4/0 |
+| player-recovery-and-wake | PASS | 1.7 | 76.6 | 78.3 | 1/0 | 0/0 |
+| body-pose-ownership | FAIL | 1.5 | 28.0 | 29.5 | 0/0 | 0/0 |
+| host-crash-restart | PASS | 24.3 | 49.5 | 73.8 | 3/0 | 1/0 |
+
+### Focused run (pose)
+
+- Game `27388784`, artifact `0.1.0+eb6678331c9715136fb350276209146284b3c042`.
+- 2026-12-24 23:49:39 to 2026-12-24 23:50:53 UTC. Total 73.9 s including shared setup 29.4 s.
+- Passed 1 of 2. Omitted 131. Outside cases, H 1/0 and G 2/0.
+
+| Case | Result | Setup | Action | Total | H | G |
+|---|---|---:|---:|---:|---:|---:|
+| player-recovery-and-wake | PASS | 1.0 | 32.3 | 33.4 | 0/0 | 0/0 |
+| body-pose-ownership | FAIL | 1.1 | 7.9 | 9.0 | 0/0 | 0/0 |
+
+### Focused run (stride)
+
+- Game `27388784`, artifact `0.1.0+eb6678331c9715136fb350276209146284b3c042`.
+- 2026-12-24 23:55:19 to 2026-12-24 23:56:39 UTC. Total 79.9 s including shared setup 28.8 s.
+- Passed 2 of 2. Omitted 131. Outside cases, H 1/0 and G 2/0.
+
+| Case | Result | Setup | Action | Total | H | G |
+|---|---|---:|---:|---:|---:|---:|
+| player-recovery-and-wake | PASS | 0.9 | 30.8 | 31.8 | 0/0 | 0/0 |
+| body-pose-ownership | PASS | 1.1 | 16.9 | 18.0 | 0/0 | 0/0 |

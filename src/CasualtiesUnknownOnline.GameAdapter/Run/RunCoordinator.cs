@@ -1,4 +1,3 @@
-using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
@@ -9,8 +8,6 @@ using CasualtiesUnknownOnline.Runtime.Session.World;
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.GameAdapter.World;
 using Microsoft.Extensions.Logging;
-using UnityEngine.SceneManagement;
-
 using System;
 
 namespace CasualtiesUnknownOnline.GameAdapter.Run;
@@ -65,13 +62,10 @@ internal sealed class RunCoordinator(
 	private readonly StartGateJoinPump _startGateJoin = new(session, world, characterData, log);
 
 	private bool _inWorld;
-	private Body? _localBody; // Unity object — == (scene-reload check)
+	private readonly RunSceneBody _sceneBody = new(session, characterData, log);
 
 	/// <summary>Guest: when the host finished loading (its InWorld arrived via the SceneState relay) — the anchor for the guest-side 30 s countdown.</summary>
 	private long _hostInWorldSinceMs;
-
-	/// <summary>One-shot world fingerprint logged at world entry (peer log comparison).</summary>
-	private bool _worldFingerprintLogged;
 
 	/// <summary>Keeps a host-led descent distinct from a menu exit until the new layer's gate releases.</summary>
 	private readonly HostDescentFollow _descentFollow = new();
@@ -124,7 +118,7 @@ internal sealed class RunCoordinator(
 	private LocalBodyStatePublisher? _bodyStateField;
 
 	/// <summary>The local body while in the world (Unity object — == null when scene-reload-destroyed).</summary>
-	internal Body? LocalBody => _localBody;
+	internal Body? LocalBody => _sceneBody.Current;
 
 	internal bool GuestEntryPending => _phase == RunPhase.JoinPending;
 
@@ -216,11 +210,11 @@ internal sealed class RunCoordinator(
 			Join.Update();
 		}
 
-		if (_localBody != null) // Unity object — == (is null misses scene-reload-destroyed)
+		if (LocalBody != null) // Unity object — == (is null misses scene-reload-destroyed)
 		{
-			BodyState.Publish(_localBody);
-			_characterData.Update(_localBody);
-			_characterData.UpdateRestore(_localBody);
+			BodyState.Publish(LocalBody);
+			_characterData.Update(LocalBody);
+			_characterData.UpdateRestore(LocalBody);
 		}
 	}
 
@@ -288,7 +282,7 @@ internal sealed class RunCoordinator(
 	}
 
 	/// <summary>The local body's character snapshot right now — the cut payload's live half (the frame-end seam calls this at the instant of the cut).</summary>
-	internal CharacterDataMsg? CaptureLocalCharacter() => _save.CaptureLocal(_localBody);
+	internal CharacterDataMsg? CaptureLocalCharacter() => _save.CaptureLocal(LocalBody);
 
 
 	/// <summary>
@@ -334,10 +328,7 @@ internal sealed class RunCoordinator(
 		var inWorld = HarmonyTraverse.HasLiveWorld && !descentUnsettled;
 		if (inWorld == _inWorld)
 		{
-			if (inWorld && _localBody == null) // Unity object — ==
-			{
-				_localBody = PlayerCamera.main!.body;
-			}
+			_sceneBody.RefreshIfMissing(inWorld);
 
 			return;
 		}
@@ -358,28 +349,7 @@ internal sealed class RunCoordinator(
 			_hostStartGateAlertPending = false; // a stale deferred layer-title must not replay into the menu
 		}
 
-		if (inWorld && !_worldFingerprintLogged)
-		{
-			_worldFingerprintLogged = true;
-			WorldFingerprintLog.Log(_log);
-		}
-
-		var prevBody = _localBody; // Unity object — ==
-		_localBody = inWorld ? PlayerCamera.main!.body : null;
-		if (!inWorld && prevBody != null)
-		{
-			_characterData.NotifyBodyLeft(prevBody);
-		}
-
-		if (inWorld && _localBody != null) // Unity object — ==
-		{
-			// Apply the restore position BEFORE reporting the spawn position —
-			// the host spawns the clone at ReportedSpawnPos, so reporting the
-			// pre-restore landing spot made the host's clone appear there and
-			// then jump (observed: the reconnecting guest's clone teleported on
-			// the host's screen). The position gate (#7) keeps this idempotent.
-			_characterData.ApplyPendingPositionOnly(_localBody);
-		}
+		_sceneBody.Transition(inWorld);
 
 		if (inWorld)
 		{
@@ -406,23 +376,15 @@ internal sealed class RunCoordinator(
 		// report states InWorld for the settled-and-waiting descent too, and the host's existing
 		// release-or-re-answer path resolves it.
 		var settledAfterDescent = _descentFollow.Phase == DescentPhase.WaitingReady && HarmonyTraverse.HasLiveWorld;
-		ReportSceneState(inWorld || settledAfterDescent);
-	}
-
-	private void ReportSceneState(bool inWorld)
-	{
-		var pos = inWorld && _localBody != null // Unity object — ==
-			? new NetVector2(_localBody.transform.position.x, _localBody.transform.position.y)
-			: (NetVector2?)null;
-		_session.ReportSceneState(inWorld ? SceneStateType.InWorld : SceneStateType.InMenu, SceneManager.GetActiveScene().name, pos);
+		_sceneBody.Report(inWorld || settledAfterDescent);
 	}
 
 	/// <summary>Re-publish the local body stream after a carried-follow placement; the stream must carry the rider's final visual position.</summary>
 	internal void RefreshLocalBodyState()
 	{
-		if (_localBody != null) // Unity object — ==
+		if (LocalBody != null) // Unity object — ==
 		{
-			BodyState.Publish(_localBody);
+			BodyState.Publish(LocalBody);
 		}
 	}
 
@@ -443,7 +405,7 @@ internal sealed class RunCoordinator(
 		_phase = RunPhase.Idle;
 		_hostStartGateAlertPending = false;
 		_hostInWorldSinceMs = 0;
-		_worldFingerprintLogged = false;
+		_sceneBody.ResetFingerprint();
 		_descentFollow.End();
 		_descentBody.Clear();
 		_menuReturn.Request(_session.Role, RunMenuReturnOrigin.HostPull, inWorld: true);
@@ -484,7 +446,7 @@ internal sealed class RunCoordinator(
 		_log.LogInformation(
 			"[Run] the host's entry names run {Epoch} while this side was serving another run — leaving this world so the entry starts here.",
 			runEpoch);
-		if (_localBody != null)
+		if (LocalBody != null)
 		{
 			_characterData.HoldReportsFromReplacedRun();
 		}
@@ -554,12 +516,12 @@ internal sealed class RunCoordinator(
 			_log.LogInformation("Reconnect — the host is still in the world, resuming playing.");
 		}
 
-		if (!_inWorld || _localBody == null) // Unity object — ==
+		if (!_inWorld || LocalBody == null) // Unity object — ==
 		{
 			return;
 		}
 
-		ReportSceneState(inWorld: true);
+		_sceneBody.Report(inWorld: true);
 	}
 
 	/// <summary>
@@ -603,7 +565,7 @@ internal sealed class RunCoordinator(
 		_phase = RunPhase.Idle;
 		_hostStartGateAlertPending = false;
 		_hostInWorldSinceMs = 0;
-		_worldFingerprintLogged = false;
+		_sceneBody.ResetFingerprint();
 		_descentFollow.End();
 		_descentBody.Clear();
 		_params.ResetSessionState();

@@ -23,8 +23,10 @@ public class KernelProtocolServiceRunAnnouncementTests
 	private const ulong GuestId = 2001;
 	private const ulong LobbyId = 9001;
 
-	[Fact]
-	public void Guest_AdoptsARebaselineCheckpointOfTheNextRun()
+	[Theory]
+	[InlineData(false, 2UL)]
+	[InlineData(true, 0UL)]
+	public void Guest_AdoptsARebaselineCheckpointAndOnlyNotifiesTheActiveWorld(bool disposed, ulong expectedNotice)
 	{
 		var (_, host, guest) = HandshakeTests.CreateHostAndGuest();
 		host.Steam.FireLobbyCreated(LobbyId);
@@ -35,7 +37,12 @@ public class KernelProtocolServiceRunAnnouncementTests
 		guestKernel.AdoptHostRunEpoch(1);
 
 		ulong adopted = 0;
-		guest.Services.GetRequiredService<IWorldControl>().EntryNamesAnotherRun += epoch => adopted = epoch;
+		var world = Assert.IsType<WorldService>(guest.Services.GetRequiredService<IWorldControl>());
+		world.EntryNamesAnotherRun += epoch => adopted = epoch;
+		if (disposed)
+		{
+			world.Dispose();
+		}
 
 		guestKernel.HandleFrame(HostId, KernelProtocolServiceTests.CheckpointFrame(new WireCheckpoint
 		{
@@ -46,7 +53,7 @@ public class KernelProtocolServiceRunAnnouncementTests
 		}, rebaseline: true));
 
 		Assert.Equal(2UL, guest.Services.GetRequiredService<ItemKernelAuthority>().CurrentRunEpoch.Value);
-		Assert.Equal(2UL, adopted); // the adapter leaves the previous run's world on this edge
+		Assert.Equal(expectedNotice, adopted);
 	}
 
 	[Fact]

@@ -69,8 +69,8 @@ internal sealed class WorldStateMessageService(
 	/// <summary>Table cap — a fully-mined world would otherwise grow without bound. Internal so the pending-report table's own cap can be asserted against it.</summary>
 	internal const int MaxDamagedBlocks = BlockStateChannel.MaxDamagedBlocks;
 
+	private readonly WorldEntryInvitations _invitations = new(session, sender, generations, kernelProtocol, playerStatus, log);
 	private WorldStartParams? _worldParams;
-	private bool _freshRunCharacterChoice;
 
 	public WorldStartParams? WorldParams
 	{
@@ -171,8 +171,34 @@ internal sealed class WorldStateMessageService(
 
 	public event Action<RunFactsMsg, bool>? RunFactsReceived;
 
-	/// <summary>Guest: the host's clocks arrived. <paramref name="layerTimerApplies"/> is false when the message's generation is not this side's — the clock is still applied (it is run-scoped), the layer timer is not.</summary>
-	public void FireRunFactsReceived(RunFactsMsg facts, bool layerTimerApplies) => RunFactsReceived?.Invoke(facts, layerTimerApplies);
+	/// <summary>
+	/// Guest: the host's run/layer clocks arrived. The CLOCK is applied whenever it advances
+	/// (run-scoped, so a value behind can only be an older message), while the LAYER TIMER and
+	/// its LIMIT are dropped when the stamp names a DIFFERENT layer of a run this side already
+	/// knows — and are applied when it matches, or when it cannot be compared at all
+	/// (<see cref="WorldGenerationRelation.Unknown"/>: no baseline yet, and the only sender on
+	/// this connection is the host, so refusing would leave a joining member's radiation timer
+	/// at zero until its own baseline arrives). The monotone write guard, not the stamp, is
+	/// what keeps either value from moving backwards.
+	/// </summary>
+	public void FireRunFactsReceived(RunFactsMsg facts)
+	{
+		var reported = new WorldGenerationMsg { RunEpoch = facts.RunEpoch, LayerIndex = facts.LayerIndex };
+		var relation = WorldReportGeneration.Relate(_generations.Current, reported);
+		var layerTimerApplies = relation is WorldGenerationRelation.Current or WorldGenerationRelation.Unknown;
+
+		// Debug, not Warn: a legitimate layer transition produces a window in which the host
+		// already stamps the NEW generation while this side's baseline is still the old one, so
+		// a normal switch can mismatch on every entry/repair send inside that window.
+		if (!layerTimerApplies)
+		{
+			_log.LogDebug(
+				"Dropped the run clock message's layer timer ({Reported}; this side is {Mine}) — its clock is still applied if it advances, the layer timer is not.",
+				WorldReportGeneration.Describe(reported), WorldReportGeneration.Describe(_generations.Current));
+		}
+
+		RunFactsReceived?.Invoke(facts, layerTimerApplies);
+	}
 
 	/// <summary>
 	/// Host only: send the run/layer clocks this host read off its live world, stamped
@@ -425,92 +451,11 @@ internal sealed class WorldStateMessageService(
 	/// <summary>The drift backstop: the channel sends each in-world member only the rows that changed.</summary>
 	public void ReconcileBlockTable(long nowMs) => Blocks.ReconcileBlockTable(nowMs);
 
-	/// <summary>
-	/// Announce the run before sending its checkpoint. A waiting guest adopts this epoch
-	/// and holds generation until the promised baseline arrives. If the invitation could
-	/// not be queued, the next retry must start with the invitation again.
-	/// </summary>
-	public void SendWorldJoin(bool isTutorial, ulong runEpoch, bool retry)
-	{
-		if (_session.Role != SessionRole.Host || !_session.SessionActive)
-		{
-			return;
-		}
+	public void SendWorldJoin(bool isTutorial, ulong runEpoch, bool retry) =>
+		_invitations.InviteAwaiting(isTutorial, runEpoch, retry);
 
-		// Only promise a baseline after the kernel has started or restored a run.
-		var baselineFollows = _generations.Current is not null;
-		if (baselineFollows)
-		{
-			playerStatus.EnsureEntryRoster();
-		}
-
-		// Send the new run identity before its checkpoint so the member can validate it.
-		var msg = new WorldJoinMsg
-		{
-			IsTutorial = isTutorial,
-			RunEpoch = runEpoch,
-			RunBaselineFollows = baselineFollows,
-			FreshRun = _freshRunCharacterChoice,
-		};
-		var invited = 0;
-		foreach (var member in _session.Members)
-		{
-			if (!member.AwaitingWorldEntry || !_sender.TrySend(member.SteamId, NetMsg.WorldJoin, msg))
-			{
-				continue;
-			}
-
-			if (baselineFollows)
-			{
-				_kernelProtocol.SendCheckpoint(member.SteamId, entryRetry: retry);
-			}
-
-			invited++;
-		}
-
-		if (invited > 0)
-		{
-			_log.LogInformation("World join sent to {Members} member(s) (tutorial: {Tutorial}, run {Epoch}, baseline follows: {Baseline}, fresh run: {FreshRun}).",
-				invited, isTutorial, runEpoch, baselineFollows, _freshRunCharacterChoice);
-		}
-	}
-
-	public void SendWorldJoinTo(ulong steamId, ulong runEpoch)
-	{
-		if (_session.Role != SessionRole.Host || !_session.SessionActive)
-		{
-			return;
-		}
-
-		if (!_session.TryGetMember(steamId, out var member) || !member.Handshaken || member.InWorld)
-		{
-			_log.LogDebug("[Respawn] targeted world join to {Peer} skipped (not a handshaken menu-side member).", steamId);
-			return;
-		}
-
-		var baselineFollows = _generations.Current is not null;
-		if (baselineFollows)
-		{
-			playerStatus.EnsureEntryRoster(steamId);
-		}
-		var tutorial = WorldParams?.IsTutorial ?? false;
-		if (!_sender.TrySend(steamId, NetMsg.WorldJoin, new WorldJoinMsg
-		{
-			IsTutorial = tutorial,
-			RunEpoch = runEpoch,
-			RunBaselineFollows = baselineFollows,
-			FreshRun = _freshRunCharacterChoice,
-		}))
-		{
-			return;
-		}
-		if (baselineFollows)
-		{
-			_kernelProtocol.SendCheckpoint(steamId);
-		}
-
-		_log.LogInformation("[Respawn] sent targeted world join to {Peer} (tutorial: {Tutorial}, run {Epoch}, baseline follows: {Baseline}).", steamId, tutorial, runEpoch, baselineFollows);
-	}
+	public void SendWorldJoinTo(ulong steamId, ulong runEpoch) =>
+		_invitations.InviteMember(steamId, runEpoch, WorldParams?.IsTutorial ?? false);
 
 	public IReadOnlyList<ulong> SendLayerDescent(bool twice, ulong podRequester, ulong podAttempt, int? targetLayer) => Descent.Send(twice, podRequester, podAttempt, targetLayer);
 
@@ -540,7 +485,7 @@ internal sealed class WorldStateMessageService(
 	{
 		_descent?.Reset();
 		WorldParams = null;
-		_freshRunCharacterChoice = false;
+		_invitations.FreshRun = false;
 		// The captured run clocks belong to the world that read them: a session that
 		// ended must never hand the next run's members a dead run's clock.
 		RunFacts = null;
@@ -552,7 +497,7 @@ internal sealed class WorldStateMessageService(
 		_eventChannel.ResetTrapLayouts();
 	}
 
-	internal void SetFreshRunCharacterChoice(bool freshRun) => _freshRunCharacterChoice = freshRun;
+	internal void SetFreshRunCharacterChoice(bool freshRun) => _invitations.FreshRun = freshRun;
 
 	// ---- World-fact capture and restore (the save system's world diff) ----
 	// The save side reads these tables as the WIRE shapes a late joiner receives

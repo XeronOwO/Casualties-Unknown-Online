@@ -4972,9 +4972,9 @@
 
       "row": "R3",
 
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/RunCoordinator.cs",
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/RunSceneBody.cs",
 
-      "quote": "_session.ReportSceneState(inWorld ? SceneStateType.InWorld : SceneStateType.InMenu, SceneManager.GetActiveScene().name, pos);"
+      "quote": "session.ReportSceneState(inWorld ? SceneStateType.InWorld : SceneStateType.InMenu,"
 
     },
 
@@ -5260,9 +5260,9 @@
 
       "row": "R6",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/WorldService.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/WorldRunProjection.cs",
 
-      "quote": "_projectionHealth.Register(new ProjectionDomain(\"run\", RebuildRunFromKernel, () => _kernelAuthority.CurrentGlobalRevision));"
+      "quote": "projectionHealth.Register(new ProjectionDomain(\"run\", Rebuild, () => kernelAuthority.CurrentGlobalRevision));"
 
     },
 
@@ -5284,21 +5284,9 @@
 
       "row": "R6",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/WorldService.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/WorldRunProjection.cs",
 
-      "quote": "private void RebuildRunFromKernel()"
-
-    },
-
-    {
-
-      "cluster": "run-world",
-
-      "row": "R7",
-
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/RunCoordinator.cs",
-
-      "quote": "private bool _worldFingerprintLogged;"
+      "quote": "private void Rebuild()"
 
     },
 
@@ -5308,9 +5296,9 @@
 
       "row": "R7",
 
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/RunCoordinator.cs",
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/RunSceneBody.cs",
 
-      "quote": "if (inWorld && !_worldFingerprintLogged)"
+      "quote": "private bool _fingerprintLogged;"
 
     },
 
@@ -5320,9 +5308,21 @@
 
       "row": "R7",
 
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/RunCoordinator.cs",
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/RunSceneBody.cs",
 
-      "quote": "_worldFingerprintLogged = true;"
+      "quote": "if (inWorld && !_fingerprintLogged)"
+
+    },
+
+    {
+
+      "cluster": "run-world",
+
+      "row": "R7",
+
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/RunSceneBody.cs",
+
+      "quote": "_fingerprintLogged = true;"
 
     },
 
@@ -5346,7 +5346,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/RunCoordinator.cs",
 
-      "quote": "_worldFingerprintLogged = false;"
+      "quote": "_sceneBody.ResetFingerprint();"
 
     },
 
@@ -9546,7 +9546,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/RunCoordinator.cs",
 
-      "quote": "ReportSceneState(inWorld: true);"
+      "quote": "_sceneBody.Report(inWorld: true);"
 
     },
 
@@ -10756,9 +10756,9 @@
 
       "row": "R7",
 
-      "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/RunCoordinator.cs",
+      "file": "src/CasualtiesUnknownOnline.GameAdapter/Run/RunSceneBody.cs",
 
-      "quote": "WorldFingerprintLog.Log(_log);"
+      "quote": "WorldFingerprintLog.Log(log);"
 
     },
 
@@ -12749,9 +12749,9 @@
 
       "row": "R3",
 
-      "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/WorldStateMessageService.cs",
+      "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/WorldEntryInvitations.cs",
 
-      "quote": "_kernelProtocol.SendCheckpoint(member.SteamId, entryRetry: retry);"
+      "quote": "kernel.SendCheckpoint(member, entryRetry: retry);"
 
     },
 

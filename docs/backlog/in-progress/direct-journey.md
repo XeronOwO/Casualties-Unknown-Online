@@ -195,3 +195,55 @@ escape branches, or all row-22 completion orders. See the
 ## Architecture follow-up
 
 This ticket also owns the 601-line `WorldService` split. Extract the remaining story, run and layer coordination by responsibility, then remove its architecture-debt entry only after focused callers and lifecycle tests pass.
+
+### December 24 delivery plan
+
+Use the 2026-12-22 paired character evidence and the December 23 clearance replay for 2, 2b and
+18. Keep the established 19 and 20 dialogue and alarm results. Check a Continue with no matching
+member character, missing entry instruction, and mixed laboratory outcomes against the existing
+tests and native actions. An ordinary party, an early hit, each door departure, an observer,
+opposite roles and each barrier transition are separate assertions. Reuse personal Merc evidence
+here only for its shared barrier. The separate Merc ticket owns individual scarf qualification.
+
+The architecture ledger also assigns `RunCoordinator` and `WorldStateMessageService` to this
+ticket. Give native scene presence and restore-before-report ordering to a local scene object.
+Keep phase transitions in the coordinator. Send targeted and group invitations through a common
+invitation-before-checkpoint path, retaining roster seeding, retry behavior and fresh character
+choice. Let the run projection own kernel binding, and the message owner qualify the received
+layer clock. Pair the adopted-run subscription with disposal. Preserve the story channel's layer
+and session reset order. Test session teardown, entry, restore, countdown and descent before
+removing all three line-count exceptions.
+
+The players who have finished the lab dialogue need to know their next local action while
+still moving and watching their teammate. Before that point leave room for native speech. A
+mixed party gets a short role-specific instruction above the lower-right controls. No modal or
+extra dismissal is needed. Hide the hint during menus, personal story playback and spectating.
+Opening and closing a panel must return to the current step. A chipped player walks to the door
+themselves. An unchipped player waits until the last chipped player leaves, then can shoot without
+waiting for a receipt. A teammate's absence or new chip state must refresh the instruction.
+A uniform party retains the native flow. Check the actual two windows, control lock, door position,
+receipt and observer state together. The two players finish in different orders. The earlier
+finisher must remain in the run until the party can leave.
+
+### Entry, restore and lifetime checks, December 24
+
+The host now sends a group invitation or a targeted recovery through `WorldEntryInvitations`.
+A failed first send cannot publish a checkpoint ahead of the invitation. `WorldRunProjection`
+owns kernel subscriptions. `WorldStateMessageService` applies the run-clock and layer-stamp
+rule. `RunSceneBody` binds the current native body and applies a pending position before
+the host learns where to render the clone. Disposing `WorldService` also detaches its checkpoint
+adoption callback. Before that repair the disposed service still received epoch 2. The test now
+sees only the live service receive it. The first 262 focused tests, 46 additional restore and
+entry checks and 101 architecture checks passed. The three debt entries above were removed.
+
+For 2b and 2c, `new-member-continue` passed in 58.1 s on game 27388784,
+`0.1.0+c0b9b4bbb2aaeadc5c5ad21093e8b87ea735195e-dirty` (54 installed files verified).
+The first member connected at the menu, had no pending entry and made no re-entry request.
+The host then saved without that player and continued as Experiment (0). The isolated
+acceptance member deliberately missed the first entry instruction on joining that live run.
+The host received exactly one re-entry request. The native portrait selection appeared,
+confirmed Milky (1), and the member's selected and spawned characters were both 1.
+See `.acceptance/journey-delivery-20261224-1512z/new-member/report/timeline.txt` and
+`frames/guest-068.png` through `guest-069.png`. The case logged 4 host and 2 guest warnings,
+zero errors, and both owned processes exited. The 12-request cap and expiry are tested with
+a controlled clock in `ReentryWindowTests`. No full-length timeout run was required.

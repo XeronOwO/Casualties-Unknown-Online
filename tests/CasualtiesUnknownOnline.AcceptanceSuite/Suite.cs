@@ -1782,6 +1782,7 @@ internal static class CaseRegistry
 		// The session picker unlocks all three portraits; the host starts this shared world with the
 		// game's own unchipped preset and leaves it running for the late-layer rows below.
 		new CharacterChoiceCase(),
+		new NewMemberContinueCase(),
 		new CharacterContinueCase(),
 		new NativeSlotCase(),
 		new MountedBuildingCase(),

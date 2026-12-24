@@ -26,6 +26,21 @@ internal sealed class WorldRunProjection(
 	Action<WorldStartParams?> applyWorldParams,
 	ILogger<WorldService> log)
 {
+	internal void Bind()
+	{
+		projectionHealth.Register(new ProjectionDomain("run", Rebuild, () => kernelAuthority.CurrentGlobalRevision));
+		kernelAuthority.BatchApplied += OnBatch;
+		kernelAuthority.BatchCommitted += OnBatch;
+		kernelAuthority.CheckpointRestored += OnCheckpointRestored;
+	}
+
+	internal void Unbind()
+	{
+		kernelAuthority.BatchApplied -= OnBatch;
+		kernelAuthority.BatchCommitted -= OnBatch;
+		kernelAuthority.CheckpointRestored -= OnCheckpointRestored;
+	}
+
 	/// <summary>Host/solo: publish the run parameters as the kernel baseline — the first publish starts the run, a later one advances the layer (a regeneration).</summary>
 	internal void CommitBaseline(WorldStartParams parameters)
 	{
@@ -121,7 +136,7 @@ internal sealed class WorldRunProjection(
 	}
 
 	/// <summary>The projection was rebuilt from the kernel — re-apply the run facts (or clear them when the kernel holds no run).</summary>
-	internal void Rebuild(Action clearWorldParams)
+	private void Rebuild()
 	{
 		var run = kernelAuthority.QueryRun();
 		if (run is not null)
@@ -130,7 +145,7 @@ internal sealed class WorldRunProjection(
 		}
 		else
 		{
-			clearWorldParams();
+			applyWorldParams(null);
 			log.LogInformation("[RunProjection] kernel run is null; cleared the world-start projection.");
 		}
 

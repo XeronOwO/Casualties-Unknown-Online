@@ -29,11 +29,10 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	private readonly GuestReportFallbacks _reportFallbacks;
 	private readonly WorldRunProjection _runProjection;
 	private readonly ItemKernelAuthority _kernelAuthority;
-	private readonly ILogger<WorldService> _log;
+	private readonly IKernelProtocolControl _kernelProtocol;
 	private readonly LayerScopedTableReset _layerTables;
 	private readonly FluidKernelProjection _fluidKernel;
 	private readonly FluidKernelReadProjection _fluidKernelRead;
-	private readonly ProjectionHealthCoordinator _projectionHealth;
 	public RunDecisionService Decisions { get; }
 
 	/// <summary>
@@ -93,7 +92,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		// WorldFactLifecycle shares this instance so saves read the live tables.
 		_messages = new WorldStateMessageService(session, sender, log, eventChannel, new KernelWorldGenerationSource(kernelAuthority), kernelProtocol, playerStatus, nativeWorldFacts);
 		Story = new(session, sender, _messages.Generations);
-		_log = log;
+		_kernelProtocol = kernelProtocol;
 		// A continued run can arrive by checkpoint before any entry instruction.
 		kernelProtocol.RunAdoptedWithoutInstruction += FireEntryNamesAnotherRun;
 		_blockReports = new BlockReportChannel(session, sender, nativeWorldFacts, new KernelWorldGenerationSource(kernelAuthority), log);
@@ -104,13 +103,8 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		_layerTables = new LayerScopedTableReset(session, kernelAuthority, _facts, _channels, itemLayerReset, _blockReports, log);
 		_fluidKernel = fluidKernel;
 		_fluidKernelRead = fluidKernelRead;
-		_projectionHealth = projectionHealth;
 		_runProjection = new WorldRunProjection(session, kernelAuthority, projectionHealth, worldParams => WorldParams = worldParams, log);
-		_projectionHealth.Register(new ProjectionDomain("run", RebuildRunFromKernel, () => _kernelAuthority.CurrentGlobalRevision));
-
-		_kernelAuthority.BatchApplied += _runProjection.OnBatch;
-		_kernelAuthority.BatchCommitted += _runProjection.OnBatch;
-		_kernelAuthority.CheckpointRestored += _runProjection.OnCheckpointRestored;
+		_runProjection.Bind();
 		session.SessionEnded += ResetSessionState;
 	}
 
@@ -208,9 +202,8 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void Dispose()
 	{
-		_kernelAuthority.BatchApplied -= _runProjection.OnBatch;
-		_kernelAuthority.BatchCommitted -= _runProjection.OnBatch;
-		_kernelAuthority.CheckpointRestored -= _runProjection.OnCheckpointRestored;
+		_runProjection.Unbind();
+		_kernelProtocol.RunAdoptedWithoutInstruction -= FireEntryNamesAnotherRun;
 		_session.SessionEnded -= ResetSessionState;
 		_reportFallbacks.Unbind();
 	}
@@ -446,34 +439,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void PublishRunFacts(RunClockFacts facts) => _messages.RunFacts = facts;
 
-	/// <summary>
-	/// Guest: the host's run/layer clocks arrived. The CLOCK is applied whenever it advances
-	/// (run-scoped, so a value behind can only be an older message), while the LAYER TIMER and
-	/// its LIMIT are dropped when the stamp names a DIFFERENT layer of a run this side already
-	/// knows — and are applied when it matches, or when it cannot be compared at all
-	/// (<see cref="WorldGenerationRelation.Unknown"/>: no baseline yet, and the only sender on
-	/// this connection is the host, so refusing would leave a joining member's radiation timer
-	/// at zero until its own baseline arrives). The monotone write guard, not the stamp, is
-	/// what keeps either value from moving backwards.
-	/// </summary>
-	public void FireRunFactsReceived(RunFactsMsg facts)
-	{
-		var reported = new WorldGenerationMsg { RunEpoch = facts.RunEpoch, LayerIndex = facts.LayerIndex };
-		var relation = WorldReportGeneration.Relate(_messages.Generations.Current, reported);
-		var layerTimerApplies = relation is WorldGenerationRelation.Current or WorldGenerationRelation.Unknown;
-
-		// Debug, not Warn: a legitimate layer transition produces a window in which the host
-		// already stamps the NEW generation while this side's baseline is still the old one, so
-		// a normal switch can mismatch on every entry/repair send inside that window.
-		if (!layerTimerApplies)
-		{
-			_log.LogDebug(
-				"Dropped the run clock message's layer timer ({Reported}; this side is {Mine}) — its clock is still applied if it advances, the layer timer is not.",
-				WorldReportGeneration.Describe(reported), WorldReportGeneration.Describe(_messages.Generations.Current));
-		}
-
-		_messages.FireRunFactsReceived(facts, layerTimerApplies);
-	}
+	public void FireRunFactsReceived(RunFactsMsg facts) => _messages.FireRunFactsReceived(facts);
 
 	public event Action<RunFactsMsg, bool>? RunFactsReceived { add => _messages.RunFactsReceived += value; remove => _messages.RunFactsReceived -= value; }
 
@@ -579,7 +545,7 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 		_runProjection.CommitBaseline(parameters);
 		_messages.PublishWorldParams(parameters);
 	}
-	private void RebuildRunFromKernel() => _runProjection.Rebuild(() => WorldParams = null);
+
 	public RunEnding DecideRunEnding(IReadOnlyList<ulong> mercenaryEndingPlayers) => _runProjection.DecideEnding(mercenaryEndingPlayers);
 	public RunEnding CurrentRunEnding => _kernelAuthority.QueryRun()?.Ending ?? RunEnding.None;
 	public IReadOnlyList<ulong> MercenaryEndingPlayers => _kernelAuthority.QueryRun()?.MercenaryEndingPlayers ?? [];
@@ -587,9 +553,22 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 	public void SendBlockDamaged(int x, int y, float damage, bool metalBonus, float contribution, IReadOnlyList<BlockDropEntryMsg>? drops, IReadOnlyList<TrapDropEntryMsg>? buildingDrops) => _blockReports.SendBlockDamaged(x, y, damage, metalBonus, contribution, drops, buildingDrops);
 
 	public void BroadcastBlockDamaged(ulong excludeSteamId, int x, int y, float damage, bool metalBonus, IReadOnlyList<BlockDropEntryMsg>? drops, IReadOnlyList<TrapDropEntryMsg>? buildingDrops) => _blockReports.BroadcastBlockDamaged(excludeSteamId, x, y, damage, metalBonus, drops, buildingDrops);
-	// The run dies with the world; the next entry starts a new run, not a layer advance.
-	public void ResetRunState() { _kernelAuthority.ResetSessionState(); WorldParams = null; }
-	public void PublishRunEnded(long runId) { if (_kernelAuthority.QueryRun() is not null) { _messages.PublishRunEnded(runId != 0 ? runId : (long)_kernelAuthority.CurrentRunEpoch.Value); } ResetRunState(); }
+
+	public void ResetRunState()
+	{
+		_kernelAuthority.ResetSessionState();
+		WorldParams = null;
+	}
+
+	public void PublishRunEnded(long runId)
+	{
+		if (_kernelAuthority.QueryRun() is not null)
+		{
+			_messages.PublishRunEnded(runId != 0 ? runId : (long)_kernelAuthority.CurrentRunEpoch.Value);
+		}
+
+		ResetRunState();
+	}
 
 	public void FireRunEndedReceived(RunEndedMsg msg) => _messages.FireRunEndedReceived(msg);
 

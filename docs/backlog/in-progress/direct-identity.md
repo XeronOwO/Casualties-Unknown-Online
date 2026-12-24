@@ -34,3 +34,11 @@ Use an isolated pair and the same build for compatible rows. These are expected 
 - 5b paired game/visual verification is still pending. It must check the disabled and unlisted controls, operator
   visibility, reconnect persistence and Steam behavior in a live pair. 5c, 5d and 5e still require their remaining
   machine or visual rows to be inventoried against current evidence before this ticket can close.
+- The 5c source audit found the current transport-specific branches concentrated in admission, identity linking,
+  save/Continue binding, and Steam-only authorization persistence. The new permission path adds no IP-direct
+  whitelist fallback. The remaining rows are a verification pass over moderation, invitations, joining, commands and
+  settings rather than an unbounded implementation search.
+- 5e's selector path already resolves explicit Steam IDs and exact names, refuses ambiguous same-name input before an
+  action, and exposes candidate IDs in completion. `CommandSelectorResolverTests`, `CommandSelectorSuggestionsTests`
+  and the command suites cover that behavior. The remaining 5e live check is visual confirmation that the displayed
+  candidates are distinguishable in the operator surface.

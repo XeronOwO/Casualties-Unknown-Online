@@ -1715,6 +1715,7 @@ internal static class CaseRegistry
 		new WorldCommandsCase(),
 		new OverlaySoundCase(),
 		new SettingsPageCase(),
+		new OnlineWindowReviewCase(),
 		new ConsoleCompletionCase(), // the console offers only the commands the player can run
 		new WorldClockCase(), // the run's clock is the host's: a requested speed reaches the member
 		new WorldSpeedPermissionCase(), // native speed keys obey disabled/host_only/anyone on both peers

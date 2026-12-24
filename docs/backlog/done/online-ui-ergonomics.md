@@ -87,3 +87,17 @@ The same native wheel moved the full Admin settings viewport to its last row. Th
 - `../../.acceptance/cuo-scrollwheel-20261221-01/frames/world-speed-disabled-restored.png`
 
 The shared in-world Acceptance batch passed `world-speed-permission`, `player-recovery-and-wake`, and `riding-hud-stop` (3/3, 109.6 s). Focused dropdown pin tests passed 8/8. Sandbox logs also contained unrelated Steam/sample-content startup warnings and a guest item-custody mismatch; these remain tracked separately from the UI result.
+
+## Shared layout follow-up · 2026-12-25
+
+The common row reconciliation, roster, host controls and passive notice
+rules changed after the original seven-page review. Reuse the existing
+dropdown, wheel, keyboard and small-window evidence. For this pass, join
+two clients to one world and use the installed sample layout. One player
+reads the Chinese tabs, the other reads the English tabs. Follow Home,
+Players, Network, Admin, Worlds, Preferences and Mods in order. Check the
+visible task, the role's controls, readable text and the active tab after
+each switch. Return to the first task and close the window. Read both
+clients' frames, keeping the distinction between passive notices and
+explicit window content. Test profile changes must stay in the isolated
+client profiles. No desktop input or edits to installed preferences.

@@ -202,7 +202,7 @@ internal sealed class ItemReconcile(
 				_log.LogInformation("[Reconcile] aligned condition of {Aligned} items.", aligned);
 			}
 
-			// POSITION is aligned continuously by the 10 Hz position stream (every
+			// POSITION is aligned continuously by the adaptive position stream (every
 			// item, sleeping included) — the reconcile does NOT place anything:
 			// a 5 s direct placement after the stream already lerped the copy there
 			// would be a jump, and if the copy drifted again it would be yanked

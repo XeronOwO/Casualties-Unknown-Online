@@ -48,13 +48,15 @@ worst case at 10 s stays in the low KB/s against the profile's 1 MB/s budget.
 | First repair after the entry edge | the member's first repeat ≈ 5 000 ms after the edge |
 | Repairs for an entry whose window closed on BOTH control facts | 0 |
 | Repairs for an entry whose gate release is held (nothing swallowed) | ≤ 3 inside the gate's 30 s force-start (≤ 4 over the ~36 s the test runs) — the host cannot tell that window from a swallowed one, so it is answered and bounded (`EntryRepairConvergenceTests.HeldGate_PaysBoundedRepairsWithoutASwallow`) |
-| One entry answer, measured in the simulation world | 221 bytes (`EntryRepairConvergenceTests.SwallowedEntryGroup_IsHealedByTheRepeatAnswer` counts the checkpoint and entry messages, excluding unrelated heartbeat and kernel-stream traffic) |
+| One entry answer, measured in the simulation world | 222 bytes with a two-byte message id (`EntryRepairConvergenceTests.SwallowedEntryGroup_IsHealedByTheRepeatAnswer` counts the checkpoint and entry messages, excluding unrelated heartbeat and kernel-stream traffic) |
 
-The measured 221 bytes comprise one checkpoint (47), host rules (33), an empty cheat roster (1),
+The measured 222 bytes comprise one checkpoint (48), host rules (33), an empty cheat roster (1),
 trap layout (29), an empty enemy roster (1), the player-join row (108), the start-gate answer
 (1), and the entry-complete marker (1). The test decodes the outer kernel envelope and counts
 only its checkpoint; periodic state streams and committed batches, plus ping/pong, are not part
-of the entry answer. The previous 2 462-byte figure was not an entry-group measurement: it also
+of the entry answer. Per-recipient sends advance the shared message counter. An id below 128 costs
+one byte less in the checkpoint header (47 bytes, 221 in the answer). The test checks
+the exact sum for the observed id. The previous 2 462-byte figure was not an entry-group measurement: it also
 counted 2 611 bytes of unrelated `StateStream` traffic generated while the guest waited for its
 five-second retry. The simulation world is deliberately minimal; the dominant term in a real
 checkpoint is the item/entity state, which the traffic baseline pins (< 24 KB for 600 items).

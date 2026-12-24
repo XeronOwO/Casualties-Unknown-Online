@@ -1,8 +1,14 @@
 # Motion and fluid cadence
 
-- Status: In progress
+- Status: Review
 - Priority: Medium
 - Source: 2026-12-20 two-player IP-direct playtest, reported by the guest. Numbers match the report.
+
+## Design
+
+`docs/design/mechanics/world-interaction.md` assigns grid simulation to the host.
+Each guest renders absolute regions for its own viewport. Changing the delivery
+clock leaves that ownership and the game's simulation step intact.
 
 ## Reproduction and acceptance
 
@@ -12,7 +18,7 @@ Use an isolated pair and the same build for compatible rows. These are expected 
 | --- | --- | --- |
 | 8 | machine + feel | Record movement and liquid intervals, frame spacing, queue delay where observable and bytes per family under idle and busy conditions. Compare small and large bursts without assuming causation. No prediction, smoothing or guest simulation. |
 
-## Directional cadence ceiling (2026-12-22)
+## Original observations and requirements (2026-12-22)
 
 The original fluid stream used a fixed 100 ms interval. Adding the shared
 adaptive service retained that base: a positive `BaseHz` overrides the local
@@ -61,7 +67,36 @@ sends. The adaptive interval is still queried only when a send becomes due.
 
 Paired sandbox measurements and remaining limits are recorded in
 [`docs/evidence/direct-cadence-2026-12-20.md`](../../evidence/direct-cadence-2026-12-20.md).
-Routine and mixed movement/fluid captures repeatedly measured about 20 Hz.
-One earlier 14-second capture was lower and has not been reproduced. Real
-friend-network behavior and larger burst sizes remain unverified, so report 8
-is still in progress.
+The historical 20 Hz checks and the current 16-window comparison appear together
+there. The newer run includes the larger burst and full encoded sizes.
+## Implemented policy, 2026-12-25
+
+Each sender reads its own live state ceiling. Keep one clock per peer and
+stream, carry fractional periods across frames and skip missed sends. A
+new or returning recipient starts immediately. Player messages still name
+the whole roster except the recipient. Enemy deltas, settled-item edges
+and fluid baselines remain private to each receiver. Share one capture of
+the native state when several peers are due together.
+
+Use outbound bytes and failed sends as directional evidence. RTT, jitter
+and missing probes still describe the round trip. Keep those as safety
+signals and avoid inferring the capacity of either direction. Absolute
+world-item, fluid and trader recovery messages stay on interval policies.
+A moving fluid viewport replaces its diff with one full rectangle. Medical
+progress coalesces at the sender's ceiling, with the final reliable flush
+before completion. Native physics is unchanged.
+
+The local matrix passed at 10, 20, 30 and 60 Hz on both clients. All 1,069
+grid packets and 657,699 encoded bytes were accounted for. The large patch
+at 20 Hz used 144,439 received bytes vs 12,456 for the small one. Unit and
+simulation cases cover persistence, independent sender changes, clock wrap,
+stalls, directional pressure, per-recipient state and recovery.
+
+## Review dependency
+
+The remaining question is the reported feel on the affected remote connection.
+This machine supplies an isolated pair and simulated pressure. Neither reproduces
+the friend's route or observations. Resume when a remote session or matching
+peer logs and player feedback are available. Compare movement, liquid intervals,
+frame spacing and per-peer pressure on the affected path before drawing
+conclusions about overhead.

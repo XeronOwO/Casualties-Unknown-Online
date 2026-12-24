@@ -6,7 +6,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.AdaptiveSync;
 /// the adaptation may be. Priority is 1 = highest, 3 = lowest.
 /// <c>MaxBytesPerSecond</c> is an optional per-peer/per-stream byte budget; 0
 /// means no byte-budget cap.
-/// <c>BaseHz</c> drives Hz-based streams (frame-level moving streams).
+/// Real-time streams inherit the local ceiling. A nonzero BaseHz labels an interval-based recovery stream.
 /// <c>BaseIntervalMs</c> drives interval-based streams (low-frequency
 /// reconciliation/fallback streams); when non-zero it takes precedence over
 /// <c>BaseHz</c>. <c>MaxIntervalMs</c> is the optional hard upper bound for an

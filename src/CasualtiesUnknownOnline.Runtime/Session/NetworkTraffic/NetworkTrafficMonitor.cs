@@ -28,6 +28,8 @@ public sealed class NetworkTrafficMonitor(ITimeSource time, ILogger<NetworkTraff
 	private readonly ITimeSource _time = time;
 	private readonly ILogger<NetworkTrafficMonitor> _log = log;
 	private NetworkTrafficWindow? _lastCompletedWindow;
+	private NetworkTrafficWindow? _rateWindow;
+	private long _sampledAt;
 
 	/// <summary>Raised after a per-session reset so dependent rate caches can clear.</summary>
 	internal event Action? ResetCompleted;
@@ -60,14 +62,31 @@ public sealed class NetworkTrafficMonitor(ITimeSource time, ILogger<NetworkTraff
 
 	internal NetworkTrafficWindow CurrentWindow => _tracker.Snapshot(_time.NowMs);
 
+	// The traffic snapshot copies all peer, message and payload dictionaries. Share it across
+	// simultaneous rate decisions. Live telemetry and health readings remain independent.
+	internal NetworkTrafficWindow RateWindow
+	{
+		get
+		{
+			var now = _time.NowMs;
+			if (_rateWindow is null || now != _sampledAt)
+			{
+				_sampledAt = now;
+				_rateWindow = _tracker.Snapshot(now);
+			}
+
+			return _rateWindow;
+		}
+	}
+
 	/// <summary>The most recent window collected by <see cref="Update"/>; retained so rate queries still have a stable estimate immediately after a window roll.</summary>
 	internal NetworkTrafficWindow? LastCompletedWindow => _lastCompletedWindow;
 
 	internal IReadOnlyList<PeerHealthTracker.PeerHealthSnapshot> HealthSnapshots =>
 		_health.Snapshots();
 
-	internal bool TryGetHealthSnapshot(ulong steamId, out PeerHealthTracker.PeerHealthSnapshot snapshot) =>
-		_health.TryGetSnapshot(steamId, out snapshot);
+	internal bool TryGetRateHealth(ulong steamId, out PeerHealthTracker.PeerHealthSnapshot snapshot) =>
+		_health.TryGetSnapshot(steamId, out snapshot, forRate: true);
 
 	internal void Reset()
 	{
@@ -75,6 +94,7 @@ public sealed class NetworkTrafficMonitor(ITimeSource time, ILogger<NetworkTraff
 		_health.Reset();
 		_lastReceiveMs.Clear();
 		_lastCompletedWindow = null;
+		_rateWindow = null;
 		ResetCompleted?.Invoke();
 	}
 
@@ -94,6 +114,7 @@ public sealed class NetworkTrafficMonitor(ITimeSource time, ILogger<NetworkTraff
 		}
 
 		_lastCompletedWindow = window;
+		_rateWindow = null;
 		if (window.TotalFrames > 0)
 		{
 			_log.LogInformation("[NetworkTraffic] {Window}", NetworkTrafficWindowLog.Format(window));

@@ -46,7 +46,7 @@ public class AdaptiveStreamCatalogTests
 	}
 
 	[Fact]
-	public void Stage4Streams_UseExpectedBaseCadences()
+	public void ContinuousStreamsInheritTheCeilingWhileSnapshotsKeepTheirIntervals()
 	{
 		Assert.True(AdaptiveStreamCatalog.TryGet(AdaptiveStreamId.WorldItemMoveStream, out var itemMove));
 		Assert.True(AdaptiveStreamCatalog.TryGet(AdaptiveStreamId.WorldItemSnapshotStream, out var itemSnapshot));
@@ -54,22 +54,22 @@ public class AdaptiveStreamCatalogTests
 		Assert.True(AdaptiveStreamCatalog.TryGet(AdaptiveStreamId.FluidRegionFullStream, out var fluidFull));
 		Assert.True(AdaptiveStreamCatalog.TryGet(AdaptiveStreamId.TraderStateStream, out var trader));
 
-		Assert.Equal(10, itemMove!.BaseHz);
+		Assert.Equal(0, itemMove!.BaseHz);
 		Assert.Equal(0, itemMove.BaseIntervalMs);
 		Assert.Equal(5000, itemSnapshot!.BaseIntervalMs);
-		Assert.Equal(10, fluidDiff!.BaseHz);
+		Assert.Equal(0, fluidDiff!.BaseHz);
 		Assert.Equal(1000, fluidFull!.BaseIntervalMs);
 		Assert.Equal(5000, trader!.BaseIntervalMs);
 	}
 
 	[Fact]
-	public void MedicalProgressStreams_UseFrameLevelBaseHz()
+	public void MedicalProgressStreamsInheritTheLocalCeiling()
 	{
 		Assert.True(AdaptiveStreamCatalog.TryGet(AdaptiveStreamId.MedicalInjectionReport, out var injection));
 		Assert.True(AdaptiveStreamCatalog.TryGet(AdaptiveStreamId.ShrapnelPositionReport, out var shrapnel));
 
-		Assert.Equal(60, injection!.BaseHz);
-		Assert.Equal(60, shrapnel!.BaseHz);
+		Assert.Equal(0, injection!.BaseHz);
+		Assert.Equal(0, shrapnel!.BaseHz);
 		Assert.Equal(AdaptiveStreamDeliveryMode.Cumulative, injection.DeliveryMode);
 		Assert.Equal(AdaptiveStreamDeliveryMode.LatestWins, shrapnel.DeliveryMode);
 	}

@@ -46,7 +46,7 @@ in [Logs](logs.md).
 
 | Key | Default | Allowed | What it does |
 |---|---|---|---|
-| `StateStreamHz` | 20 | 1–60 | Player/enemy state snapshot frequency in Hz — higher is smoother and costs more bandwidth. |
+| `StateStreamHz` | 20 | 1–60 | Local send ceiling in Hz for real-time updates to each peer. Higher values can increase traffic. |
 
 ## `[Logging]`
 

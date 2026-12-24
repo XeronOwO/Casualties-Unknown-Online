@@ -54,8 +54,7 @@ public static class AdaptiveStreamCatalog
 				MinHz,
 				MaxHz,
 				Priority: 2,
-				MaxBytesPerSecond: 32 * 1024,
-				BaseHz: 60),
+				MaxBytesPerSecond: 32 * 1024),
 			[AdaptiveStreamId.ShrapnelPositionReport] = new(
 				AdaptiveStreamId.ShrapnelPositionReport,
 				"ShrapnelPositionReport",
@@ -63,8 +62,7 @@ public static class AdaptiveStreamCatalog
 				MinHz,
 				MaxHz,
 				Priority: 2,
-				MaxBytesPerSecond: 32 * 1024,
-				BaseHz: 60),
+				MaxBytesPerSecond: 32 * 1024),
 			[AdaptiveStreamId.WorldItemMoveStream] = new(
 				AdaptiveStreamId.WorldItemMoveStream,
 				"WorldItemMoveStream",
@@ -72,8 +70,7 @@ public static class AdaptiveStreamCatalog
 				MinHz,
 				MaxHz,
 				Priority: 1,
-				MaxBytesPerSecond: 512 * 1024,
-				BaseHz: 10),
+				MaxBytesPerSecond: 512 * 1024),
 			[AdaptiveStreamId.WorldItemSnapshotStream] = new(
 				AdaptiveStreamId.WorldItemSnapshotStream,
 				"WorldItemSnapshotStream",
@@ -92,8 +89,7 @@ public static class AdaptiveStreamCatalog
 				MinHz,
 				MaxHz,
 				Priority: 2,
-				MaxBytesPerSecond: 512 * 1024,
-				BaseHz: 10),
+				MaxBytesPerSecond: 512 * 1024),
 			[AdaptiveStreamId.FluidRegionFullStream] = new(
 				AdaptiveStreamId.FluidRegionFullStream,
 				"FluidRegionFullStream",

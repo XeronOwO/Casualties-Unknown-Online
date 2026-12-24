@@ -51,6 +51,7 @@ public class EntryRepairConvergenceTests
 
 		var frames = new List<NetMsg>();
 		var answerBytes = 0L;
+		ulong checkpointId = 0;
 		var answerBytesByKind = new Dictionary<NetMsg, long>();
 		w.G1.Transport.MessageReceived += (_, frame) =>
 		{
@@ -61,7 +62,12 @@ public class EntryRepairConvergenceTests
 			{
 				// KernelEnvelope also carries unrelated periodic batches and state streams;
 				// only the checkpoint belongs to the entry answer being measured.
-				isEntryAnswer = ProtocolCodec.Decode(frame.Skip(1).ToArray()).Kind == EnvelopeKind.Checkpoint;
+				var envelope = ProtocolCodec.Decode(frame.Skip(1).ToArray());
+				isEntryAnswer = envelope.Kind == EnvelopeKind.Checkpoint;
+				if (isEntryAnswer)
+				{
+					checkpointId = envelope.Checkpoint!.Header.MessageId;
+				}
 			}
 
 			if (isEntryAnswer)
@@ -99,7 +105,11 @@ public class EntryRepairConvergenceTests
 			"the state must precede the completion marker, or the window would close on a marker whose tables never came");
 		Assert.True(requested.Count == 1 && requested[0] == w.G1.SteamId,
 			$"the repair must raise ISessionControl.EntryRepairRequested for the re-asserting member exactly once, got {requested.Count}");
-		Assert.True(221L == answerBytes, $"expected 221 entry-answer bytes, got {answerBytes}: "
+		// Per-recipient updates and checkpoints share the message counter. At 128 the
+		// protobuf id needs a second byte, even though the entry tables have not grown.
+		Assert.InRange(checkpointId, 1UL, 16_383UL);
+		var expectedBytes = checkpointId < 128 ? 221L : 222L;
+		Assert.True(expectedBytes == answerBytes, $"expected {expectedBytes} entry-answer bytes, got {answerBytes} (id {checkpointId}): "
 			+ string.Join(", ", answerBytesByKind.Select(pair => $"{pair.Key}={pair.Value}")));
 	}
 

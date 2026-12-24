@@ -54,7 +54,7 @@ public enum NetMsg : byte
 	GeyserStateSnapshot = 69, // host → guest: the geysers' liquid types — rolled per-side at generation from the PUBLIC random stream (GeyserScript.cs:12, outside the isolated generation stream), so the host's roll is the authority; world entry + 60 s re-send, idempotent
 
 	// World fluid grid (host authority — the host simulates the world fluid alone, the guests render the streamed regions)
-	FluidRegion = 70, // host → guest (unreliable stream): an absolute RLE snapshot of a grid region around the member — 10 Hz changed-box diff + 1 Hz full-viewport fallback
+	FluidRegion = 70, // host → guest (unreliable stream): an absolute RLE snapshot of a grid region around the member — adaptive changed-box diff and full-viewport recovery
 	FluidInteraction = 71, // bidirectional: guest → host report of a consumed cell (drinking); host → guest broadcast relay (source excluded — the host executes on its own grid first)
 
 	// Trade (host authority — the trader's state is host-computed, the acting side's local effects stay local)
@@ -147,10 +147,10 @@ public enum NetMsg : byte
 	// participants the exact post-heal state)
 	PlayerHealRequest = 102, // guest → host: use a carried medical item on another in-world player (ItemInstanceId 0 = host auto-select)
 
-	// Tutorial claw presentation (host authority — the claw's 20 Hz flow: the
+	// Tutorial claw presentation (host authority — the claw's adaptive flow: the
 	// host's TutorialHandler is the single live rig; a guest not running its own
 	// course renders the same handPos/handPosCurrent from this absolute stream)
-	TutorialClawState = 104, // host → guest (unreliable): the tutorial-claw presentation snapshot (20 Hz, seq-gated)
+	TutorialClawState = 104, // host → guest (unreliable): the tutorial-claw presentation snapshot (adaptive, seq-gated)
 
 	// Player-item explosions (local compute → report → host applies + relays →
 	// receiver replays the body/visual segment; the terrain/building/item facts

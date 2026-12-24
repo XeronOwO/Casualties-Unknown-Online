@@ -45,7 +45,7 @@ public sealed class PlayerStreamExchange(
 		_nextReportSeq = 0;
 	}
 
-	public void BroadcastPlayerState()
+	public void BroadcastPlayerState(IReadOnlyList<ulong> targets)
 	{
 		var synced = entities.Members.ToList();
 		if (synced.Count == 0)
@@ -54,17 +54,17 @@ public sealed class PlayerStreamExchange(
 		}
 
 		// Send one stream per recipient. A player already knows its own local
-		// state, so echoing that entry back wastes bytes on every 20 Hz frame;
+		// state, so echoing that entry back wastes bytes on every state update;
 		// each guest still receives the host and every other member's state.
-		foreach (var target in synced)
+		foreach (var target in targets)
 		{
 			var stream = new WireStateStream
 			{
 				Seq = ++_nextStateSeq,
-				PlayerStates = BuildPlayerStreamList(synced, target.SteamId),
+				PlayerStates = BuildPlayerStreamList(synced, target),
 			};
 			kernelProtocol.BroadcastStateStreamTo(
-				[target.SteamId],
+				[target],
 				stream,
 				WirePayloadType.PlayerStateStream,
 				reliable: false);

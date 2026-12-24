@@ -36,7 +36,7 @@ internal static class PluginDependencyRegistrar
 		var stateStreamHz = config.Bind("Sync", "StateStreamHz",
 			StateStreamOptions.DefaultStateStreamHz,
 			new ConfigDescription(
-				"Player/enemy state snapshot frequency in Hz (higher = smoother, more bandwidth).",
+				"Local outgoing real-time state ceiling in Hz. Higher rates cost more bandwidth. Each recipient adapts separately.",
 				new AcceptableValueRange<int>(StateStreamOptions.MinStateStreamHz, StateStreamOptions.MaxStateStreamHz)));
 		var minimumLevel = config.Bind("Logging", "MinimumLevel", "Information",
 			new ConfigDescription(

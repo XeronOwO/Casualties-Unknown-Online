@@ -41,7 +41,7 @@ namespace CasualtiesUnknownOnline.Tests.Tooling.NormativeGates;
 /// <para>
 /// Reach, stated rather than implied: the scan surface is the bodies of the two per-frame/per-snapshot
 /// emitters (<c>ItemPositionFollow.ReportDivergence</c>/<c>ReportSnap</c>),
-/// the 10 Hz receive handler (<c>FluidRegionHandler.Handle</c>), the clone-creation path
+/// the fluid receive handler (<c>FluidRegionHandler.Handle</c>), the clone-creation path
 /// (<c>RemoteBodyFactory.CreateRemoteBody</c>) and the three places the renderer drains a failure run
 /// (<c>EndCloneFailureRuns</c>, <c>FlushCloneFailures</c>, <c>ReportCloneFailureRun</c>) together with the
 /// sites that call them, each resolved through Roslyn, plus a census floor over the whole of the FIVE files so
@@ -109,7 +109,7 @@ public class LogVolumeGateTests
 
 		Assert.True(
 			WindowSites(handle) >= 1,
-			$"{FluidRegionHandlerFile}: `Handle` must ask a repetition window — the fluid region stream runs at 10 Hz (`AdaptiveStreamId.FluidRegionDiffStream`), so an Information line per arriving region is a per-tick log, which the level policy puts at Verbose/Debug");
+			$"{FluidRegionHandlerFile}: `Handle` must ask a repetition window — the fluid region stream uses the live send ceiling (`AdaptiveStreamId.FluidRegionDiffStream`), so an Information line per arriving region is a per-tick log, which the level policy puts at Verbose/Debug");
 		Assert.True(
 			Called(handle, "LogDebug"),
 			$"{FluidRegionHandlerFile}: the repeating region must fall back to Debug — bounding the Information line without a Debug path would make the stream's per-region detail unobservable instead of quiet (the sender, `FluidSimulationAuthority`, logs this stream at Debug for the same reason)");

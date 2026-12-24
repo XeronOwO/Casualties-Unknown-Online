@@ -12,7 +12,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 /// <para>
 /// The stream is update-only on the receiving side (an id absent from a batch keeps its last values, never removed), so
 /// a subset is legal. What a subset cannot survive is a LOST packet: with `reliable: false` a dropped delta leaves that
-/// enemy stale until it next moves. Hence the keyframe: every <see cref="KeyframeTicks"/>-th tick sends everything, which
+/// enemy stale until it next moves. Hence the keyframe: each peer receives a full refresh once per second, which
 /// bounds staleness to a second instead of to "until it moves again".
 /// </para>
 ///
@@ -32,12 +32,6 @@ internal static class EnemyStateDelta
 	internal const float RotationEpsilon = 0.5f;
 
 	internal const float HealthEpsilon = 0.5f;
-
-	/// <summary>Every twentieth tick is a full snapshot — at the stream's 20 Hz that is one per second.</summary>
-	internal const int KeyframeTicks = 20;
-
-	/// <summary>True when this tick must carry every enemy: the keyframe cadence, or the first tick of a session.</summary>
-	internal static bool SendAll(long tick) => tick % KeyframeTicks == 0;
 
 	/// <summary>
 	/// True when <paramref name="next"/> differs from <paramref name="previous"/> in a field the stream carries, or when
@@ -75,9 +69,8 @@ internal static class EnemyStateDelta
 	internal static List<WireEnemyStreamState> Select(
 		IEnumerable<WireEnemyStreamState> all,
 		IReadOnlyDictionary<(ulong Epoch, uint Counter, byte Generation), WireEnemyStreamState> previous,
-		long tick)
+		bool sendAll)
 	{
-		var sendAll = SendAll(tick);
 		var selected = new List<WireEnemyStreamState>();
 		foreach (var state in all)
 		{

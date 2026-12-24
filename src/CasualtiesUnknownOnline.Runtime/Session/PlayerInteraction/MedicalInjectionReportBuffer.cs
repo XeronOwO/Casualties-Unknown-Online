@@ -64,7 +64,7 @@ internal sealed class MedicalInjectionReportBuffer
 		foreach (var entry in _pending.ToList())
 		{
 			var pending = entry.Value;
-			if (pending.AccumulatedMl <= 0f || now < pending.NextFlushMs)
+			if (pending.AccumulatedMl <= 0f || !pending.Schedule.IsDue(now))
 			{
 				continue;
 			}
@@ -102,19 +102,17 @@ internal sealed class MedicalInjectionReportBuffer
 		};
 
 		_sender.Send(_session.HostSteamId, NetMsg.MedicalOperationUpdate, msg, reliable: true);
-		var intervalMs = _adaptiveRates.GetSendIntervalMs(
-			AdaptiveStreamId.MedicalInjectionReport,
-			_session.HostSteamId);
+
 		pending.AccumulatedMl = 0f;
-		pending.NextFlushMs = _time.NowMs + intervalMs;
+		pending.Schedule.TryTake(_time.NowMs, _adaptiveRates, AdaptiveStreamId.MedicalInjectionReport, _session.HostSteamId);
 		_log.LogDebug(
-			"[MedicalOps] coalesced injection report {OperationId} sent {Delta:F3} ml (next {Next} ms).",
-			operationId, deltaMl, intervalMs);
+			"[MedicalOps] coalesced injection report {OperationId} sent {Delta:F3} ml.",
+			operationId, deltaMl);
 	}
 
 	private sealed class Pending
 	{
 		internal float AccumulatedMl;
-		internal long NextFlushMs;
+		internal readonly PeriodicSendSchedule Schedule = new();
 	}
 }

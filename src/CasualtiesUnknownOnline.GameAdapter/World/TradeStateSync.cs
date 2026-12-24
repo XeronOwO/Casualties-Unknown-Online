@@ -35,7 +35,7 @@ internal sealed class TradeStateSync(
 	private readonly TradeExecutor _executor = executor;
 	private readonly AdaptiveStreamRateService _adaptiveRates = adaptiveRates;
 	private readonly ILogger<TradeStateSync> _log = log;
-	private float _lastSnapshot;
+	private readonly PeerSendSchedule<ValueTuple> _snapshots = new(AdaptiveStreamId.TraderStateStream);
 	private readonly Dictionary<Guid, PendingPurchase> _pendingPurchases = [];
 	private readonly List<(ulong ItemId, PendingPurchase Purchase)> _pendingPickups = [];
 	private readonly TradePurchaseReceipts _purchaseReceipts = new();
@@ -59,7 +59,7 @@ internal sealed class TradeStateSync(
 
 	internal void ResetSessionState()
 	{
-		_lastSnapshot = 0;
+		_snapshots.Reset();
 		_pendingPurchases.Clear();
 		_pendingPickups.Clear();
 		_purchaseReceipts.Clear();
@@ -83,31 +83,21 @@ internal sealed class TradeStateSync(
 			return;
 		}
 
-		var snapshotIntervalMs = _adaptiveRates.GetSendIntervalMs(
-			AdaptiveStreamId.TraderStateStream,
-			_session.Members
-				.Where(m => m.InWorld && m.SteamId != _session.LocalSteamId)
-				.Select(m => m.SteamId));
-		if (Time.unscaledTime - _lastSnapshot <= snapshotIntervalMs / 1000f)
+		var targets = _snapshots.Due(Environment.TickCount, _adaptiveRates, _session.InWorldRemoteSteamIds());
+		if (targets.Count == 0)
 		{
 			return;
 		}
 
-		_lastSnapshot = Time.unscaledTime;
-		var traders = Object.FindObjectsOfType<TraderScript>(); // Unity object — the game's own registry
-		_log.LogDebug("[Trade] snapshot n={N} members={M}.", traders.Length, _session.Members.Count());
-		foreach (var member in _session.Members)
+		var traders = Object.FindObjectsOfType<TraderScript>();
+		_log.LogDebug("[Trade] snapshot n={N} members={M}.", traders.Length, targets.Count);
+		foreach (var target in targets)
 		{
-			if (!member.InWorld)
-			{
-				continue;
-			}
-
 			foreach (var trader in traders)
 			{
 				if (trader.items is not null)
 				{
-					_world.SendTraderState(member.SteamId, BuildStateMsg(trader, 0));
+					_world.SendTraderState(target, BuildStateMsg(trader, 0));
 				}
 			}
 		}

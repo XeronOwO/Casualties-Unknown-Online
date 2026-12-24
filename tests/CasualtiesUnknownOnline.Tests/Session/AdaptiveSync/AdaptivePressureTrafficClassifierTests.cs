@@ -48,6 +48,20 @@ public class AdaptivePressureTrafficClassifierTests
 	}
 
 	[Fact]
+	public void InboundVolumeByItselfDoesNotThrottleOurUpload()
+	{
+		var inbound = Traffic() with
+		{
+			HasObservation = true,
+			ReceiveBytesPerSecond = 4 * 1024 * 1024,
+			PeerTotalReceiveBytesPerSecond = 8 * 1024 * 1024,
+		};
+		Assert.Equal(AdaptivePressureLevel.Optimal, AdaptivePressureClassifier.Classify(new AdaptivePressureInput(null, inbound)));
+		Assert.Equal(AdaptivePressureLevel.Critical, AdaptivePressureClassifier.Classify(
+			new AdaptivePressureInput(null, inbound with { PeerTotalSendBytesPerSecond = 8 * 1024 * 1024 })));
+	}
+
+	[Fact]
 	public void TrafficPressure_TakesWorstWithHealthPressure()
 	{
 		var healthy = HealthySnapshot(rttMs: 20f);

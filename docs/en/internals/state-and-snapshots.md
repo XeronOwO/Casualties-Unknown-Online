@@ -37,11 +37,19 @@ dropped must never be the thing that decides who owns something.
 
 ## What actually rides a stream
 
-- The player and enemy state streams carry motion and presentation at a configurable cadence, 20 Hz by
-  default. `src/CasualtiesUnknownOnline.Runtime/Configuration/StateStreamOptions.cs` normalizes the
-  setting into the supported 1–60 Hz band.
-- The fluid domain streams each member's viewport as an absolute region snapshot: a 10 Hz changed-box
-  diff plus a 1 Hz full-viewport fallback.
+- Each sender reads its own live `Sync.StateStreamHz` setting (default 20, range 1–60). A host at
+  30 Hz and a guest at 10 Hz can send up to 30 and 10 updates per second respectively. The host
+  schedules each recipient independently. A late frame skips missed sends and retains the phase.
+- This ceiling covers player and enemy motion, tutorial claw presentation, moving world items,
+  changes to the fluid grid, injection progress and shrapnel positions. A reliable final action
+  can flush pending progress immediately. The native physics step stays unchanged.
+- Outbound traffic and failed sends can reduce a stream's rate. Recent round trips, jitter and
+  missing probes can also indicate pressure. They cannot identify the constrained direction.
+  The frame rate and the availability of new data also limit observed arrivals.
+- A fluid update sends an absolute RLE rectangle. A changed viewport sends the entire viewport
+  on the next eligible update. A full update replaces any diff due in that frame. The baseline
+  interval for fluid recovery is one second, and for item and trader snapshots it is five seconds.
+  Pressure can lengthen these intervals. Enemy refresh and settled item updates use elapsed time.
 - The periodic character snapshot — one per second — is a different mechanism with a different job: it
   is the fallback and replay channel that heals whatever the dedicated events did not deliver. In
   `src/CasualtiesUnknownOnline.GameAdapter/Character/CharacterDataSync.cs` the report interval is

@@ -126,7 +126,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/EntitySync/EnemySyncService.cs",
 
-      "quote": "_kernelProtocol.BroadcastStateStreamTo(targets, stream, WirePayloadType.EnemyStateStream, reliable: false);"
+      "quote": "_kernelProtocol.BroadcastStateStreamTo([target], stream, WirePayloadType.EnemyStateStream, reliable: false);"
 
     },
 
@@ -234,7 +234,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/EntitySync/EnemySyncService.cs",
 
-      "quote": "_nextStateSendMs = nowMs + _adaptiveRates.GetSendIntervalMs("
+      "quote": "var targets = _sends.Due(_time.NowMs, _adaptiveRates, InWorldGuestSteamIds());"
 
     },
 
@@ -246,7 +246,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/EntitySync/EnemySyncService.cs",
 
-      "quote": "_kernelProtocol.BroadcastStateStreamTo(targets, stream, WirePayloadType.EnemyStateStream, reliable: false);"
+      "quote": "_kernelProtocol.BroadcastStateStreamTo([target], stream, WirePayloadType.EnemyStateStream, reliable: false);"
 
     },
 
@@ -354,7 +354,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/TradeStateSync.cs",
 
-      "quote": "var snapshotIntervalMs = _adaptiveRates.GetSendIntervalMs("
+      "quote": "var targets = _snapshots.Due(Environment.TickCount, _adaptiveRates, _session.InWorldRemoteSteamIds());"
 
     },
 
@@ -366,7 +366,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/TradeStateSync.cs",
 
-      "quote": "_world.SendTraderState(member.SteamId, BuildStateMsg(trader, 0));"
+      "quote": "_world.SendTraderState(target, BuildStateMsg(trader, 0));"
 
     },
 
@@ -450,7 +450,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/TradeStateSync.cs",
 
-      "quote": "_world.SendTraderState(member.SteamId, BuildStateMsg(trader, 0));"
+      "quote": "_world.SendTraderState(target, BuildStateMsg(trader, 0));"
 
     },
 
@@ -918,7 +918,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Tutorial/TutorialClawService.cs",
 
-      "quote": "_nextSendMs = nowMs + _adaptiveRates.GetSendIntervalMs("
+      "quote": "var targets = _sends.Due(_time.NowMs, _adaptiveRates, _session.Members"
 
     },
 
@@ -930,7 +930,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Tutorial/TutorialClawService.cs",
 
-      "quote": "_sender.Send(member.SteamId, NetMsg.TutorialClawState, msg, reliable: false);"
+      "quote": "_sender.Send(target, NetMsg.TutorialClawState, msg, reliable: false);"
 
     },
 
@@ -978,7 +978,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Protocol/NetMsg.cs",
 
-      "quote": "TutorialClawState = 104, // host → guest (unreliable): the tutorial-claw presentation snapshot (20 Hz, seq-gated)"
+      "quote": "TutorialClawState = 104, // host → guest (unreliable): the tutorial-claw presentation snapshot (adaptive, seq-gated)"
 
     },
 
@@ -990,7 +990,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Protocol/NetMsg.cs",
 
-      "quote": "FluidRegion = 70, // host → guest (unreliable stream): an absolute RLE snapshot of a grid region around the member — 10 Hz changed-box diff + 1 Hz full-viewport fallback"
+      "quote": "FluidRegion = 70, // host → guest (unreliable stream): an absolute RLE snapshot of a grid region around the member — adaptive changed-box diff and full-viewport recovery"
 
     },
 
@@ -1002,7 +1002,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/FluidSimulationAuthority.cs",
 
-      "quote": "if (now >= _nextDiff && DiffBox(view, world) is { } box)"
+      "quote": "else if (DiffBox(view, world) is { } box)"
 
     },
 
@@ -1434,7 +1434,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/FluidSimulationAuthority.cs",
 
-      "quote": "SyncRegion(id, view, 0, 0, ViewWidth, ViewHeight, fullViewport: true); // the diff baseline was for the old center — full viewport"
+      "quote": "if (full || view.Center != anchor)"
 
     },
 
@@ -1542,7 +1542,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/ItemSnapshotService.cs",
 
-      "quote": "public void SendPeriodicItemSnapshot()"
+      "quote": "public void SendPeriodicItemSnapshot(IReadOnlyList<ulong>? recipients = null)"
 
     },
 
@@ -1590,7 +1590,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Items/ItemPositionAuthority.cs",
 
-      "quote": "_nextItemMoveMs = now + _adaptiveRates.GetSendIntervalMs("
+      "quote": "var moves = _moves.Due(now, _adaptiveRates, _session.InWorldRemoteSteamIds());"
 
     },
 
@@ -1602,7 +1602,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Items/ItemPositionAuthority.cs",
 
-      "quote": "_items.SendItemMove(entries);"
+      "quote": "_items.SendItemMoveTo(peer, _moves[peer].Entries);"
 
     },
 
@@ -1614,7 +1614,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Items/ItemPositionAuthority.cs",
 
-      "quote": "/// a lost tick is overwritten by the next), moving and settled alike, but a"
+      "quote": "motion.Throttle.BeginPump(now);"
 
     },
 
@@ -1650,7 +1650,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/AdaptiveSync/AdaptiveStreamCatalog.cs",
 
-      "quote": "BaseHz: 10),"
+      "quote": "[AdaptiveStreamId.WorldItemMoveStream] = new("
 
     },
 
@@ -1698,7 +1698,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Items/ItemSnapshotService.cs",
 
-      "quote": "public void SendPeriodicItemSnapshot()"
+      "quote": "public void SendPeriodicItemSnapshot(IReadOnlyList<ulong>? recipients = null)"
 
     },
 
@@ -3282,7 +3282,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/EntitySync/EntitySyncService.cs",
 
-      "quote": "_stateSendSchedule.ScheduleNext(nowMs,"
+      "quote": "var targets = _stateSendSchedule.Due(nowMs, _adaptiveRates, _entities.Keys);"
 
     },
 
@@ -3294,7 +3294,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/EntitySync/EntitySyncService.cs",
 
-      "quote": "_playerStream.BroadcastPlayerState();"
+      "quote": "_playerStream.BroadcastPlayerState(targets);"
 
     },
 
@@ -3318,7 +3318,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/EntitySync/EntitySyncService.cs",
 
-      "quote": "_playerStream.BroadcastPlayerState();"
+      "quote": "_playerStream.BroadcastPlayerState(targets);"
 
     },
 
@@ -3366,7 +3366,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/EntitySync/EntitySyncService.cs",
 
-      "quote": "_stateSendSchedule.ScheduleNext(nowMs,"
+      "quote": "var targets = _stateSendSchedule.Due(nowMs, _adaptiveRates, _entities.Keys);"
 
     },
 
@@ -3390,7 +3390,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/EntitySync/EntitySyncService.cs",
 
-      "quote": "_playerStream.BroadcastPlayerState();"
+      "quote": "_playerStream.BroadcastPlayerState(targets);"
 
     },
 
@@ -4470,7 +4470,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/AdaptiveSync/AdaptiveStreamCatalog.cs",
 
-      "quote": "BaseHz: 60),"
+      "quote": "[AdaptiveStreamId.ShrapnelPositionReport] = new("
 
     },
 
@@ -5178,7 +5178,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/Items/ItemPositionAuthority.cs",
 
-      "quote": "if (now >= _nextItemSnapshotMs)"
+      "quote": "var snapshots = _snapshots.Due(now, _adaptiveRates, _session.InWorldRemoteSteamIds());"
 
     },
 
@@ -5190,7 +5190,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/FluidSimulationAuthority.cs",
 
-      "quote": "if (now >= _nextFull)"
+      "quote": "var full = view.Full.TryTake(now, _adaptiveRates, AdaptiveStreamId.FluidRegionFullStream, id);"
 
     },
 
@@ -5418,7 +5418,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/NetworkTraffic/NetworkTrafficMonitor.cs",
 
-      "quote": "internal bool TryGetHealthSnapshot(ulong steamId, out PeerHealthTracker.PeerHealthSnapshot snapshot) =>"
+      "quote": "internal bool TryGetRateHealth(ulong steamId, out PeerHealthTracker.PeerHealthSnapshot snapshot) =>"
 
     },
 
@@ -7098,7 +7098,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/EntitySync/EntitySyncService.cs",
 
-      "quote": "_reportSendSchedule.ScheduleNext(nowMs,"
+      "quote": "&& _reportSendSchedule.TryTake(nowMs, _adaptiveRates, AdaptiveStreamId.PlayerStateReport, _session.HostSteamId))"
 
     },
 
@@ -7650,7 +7650,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/FluidSimulationAuthority.cs",
 
-      "quote": "var fullIntervalMs = _adaptiveRates.GetSendIntervalMs("
+      "quote": "var full = view.Full.TryTake(now, _adaptiveRates, AdaptiveStreamId.FluidRegionFullStream, id);"
 
     },
 
@@ -7722,7 +7722,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/FluidSimulationAuthority.cs",
 
-      "quote": "if (!_views.TryGetValue(id, out var view) || view.Center != anchor)"
+      "quote": "if (!_views.TryGetValue(id, out var view))"
 
     },
 
@@ -7746,7 +7746,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/Handlers/FluidRegionHandler.cs",
 
-      "quote": "msg.OriginX, msg.OriginY, msg.Width, msg.Height, msg.Cells.Length, msg.Seq, sender, msg.FullViewport, suppressed);"
+      "quote": "msg.OriginX, msg.OriginY, msg.Width, msg.Height, msg.Cells.Length, msg.Seq, sender, suppressed);"
 
     },
 
@@ -8250,7 +8250,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/EntitySync/PlayerStreamExchange.cs",
 
-      "quote": "foreach (var target in synced)"
+      "quote": "foreach (var target in targets)"
 
     },
 
@@ -9186,7 +9186,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/EntitySync/EnemySyncService.cs",
 
-      "quote": "/// <summary>Update-only stream semantics: the 20 Hz batch refreshes the"
+      "quote": "/// <summary>Merge the batch into the existing buffer. This is the update-only"
 
     },
 
@@ -9234,7 +9234,7 @@
 
       "file": "src/CasualtiesUnknownOnline.GameAdapter/World/TradeStateSync.cs",
 
-      "quote": "foreach (var member in _session.Members)"
+      "quote": "foreach (var target in targets)"
 
     },
 
@@ -12091,7 +12091,7 @@
 
       "file": "docs/evidence/sync-cadence-measurements.md",
 
-      "quote": "| One entry answer, measured in the simulation world | 221 bytes"
+      "quote": "| One entry answer, measured in the simulation world | 222 bytes"
 
     },
 
@@ -12151,7 +12151,7 @@
 
       "file": "tests/CasualtiesUnknownOnline.Tests/Session/EntryRepairConvergenceTests.cs",
 
-      "quote": "Assert.True(221L == answerBytes, $\"expected 221 entry-answer bytes, got {answerBytes}: \""
+      "quote": "var expectedBytes = checkpointId < 128 ? 221L : 222L;"
 
     },
 

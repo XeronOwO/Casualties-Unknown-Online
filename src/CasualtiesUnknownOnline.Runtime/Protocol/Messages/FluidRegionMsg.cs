@@ -8,8 +8,8 @@ namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 /// (trailing zero runs omitted = the decoder clears the rest), so an apply is
 /// idempotent and a lost message is healed by the next one (the stream is
 /// unreliable with a Seq). The host is the fluid authority (#129): it simulates
-/// the world grid alone and streams each member's viewport — a 10 Hz diff (the
-/// changed cells' bounding box) plus a 1 Hz full-viewport snapshot (the
+/// the world grid alone and streams each member's viewport — an adaptive diff (the
+/// changed cells' bounding box) plus a periodic full-viewport snapshot (the
 /// fallback: packet loss, late joiners, the bath-soiled water which is not
 /// reported separately). The guest never simulates: it applies the region onto
 /// its local grid and the game's own renderer (RenderFluids) draws it.

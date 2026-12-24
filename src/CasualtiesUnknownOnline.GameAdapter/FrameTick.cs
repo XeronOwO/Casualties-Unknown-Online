@@ -124,7 +124,7 @@ internal sealed class FrameTick(
 		domains.Spectator.Update(); // every client: a dead player's own camera, from this client's own facts
 		using (latency.Measure("Fluid"))
 		{
-			domains.FluidSync.Update(); // host: stream the members' fluid viewports (10 Hz diff + 1 Hz full)
+			domains.FluidSync.Update(); // host: stream the members' fluid viewports (adaptive diff and periodic full)
 		}
 
 		using (latency.Measure("Trader"))
@@ -158,7 +158,7 @@ internal sealed class FrameTick(
 		{
 			domains.EnemyCombat.Update(); // host: enemy combat decisions (target guidance rides the patch callbacks; bite arbitration here)
 		}
-		domains.TutorialClawSync.Update(); // host: publish the tutorial-claw presentation state (Runtime throttles the 20 Hz fan-out)
+		domains.TutorialClawSync.Update(); // host: publish the tutorial-claw presentation state (Runtime schedules per recipient)
 
 		// THE CUT SEAM — the last step of the frame pump. Every domain above has
 		// finished this frame's work (the drop/break flushes included), so the

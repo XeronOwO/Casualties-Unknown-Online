@@ -16,6 +16,81 @@ public class AdaptiveStreamRateServiceTests
 	private const ulong HealthyPeer = 2002;
 
 	[Fact]
+	public void LocalEditsApplyToEveryContinuousStreamButLeaveRecoveryIndependent()
+	{
+		var clock = new FakeClock();
+		var monitor = new NetworkTrafficMonitor(clock, NullLogger<NetworkTrafficMonitor>.Instance);
+		var options = new MutableOptionsMonitor<StateStreamOptions>(new StateStreamOptions());
+		using var rates = new AdaptiveStreamRateService(monitor, options, NullLogger<AdaptiveStreamRateService>.Instance);
+		foreach (var hz in new[] { 10, 20, 30, 60, 1 })
+		{
+			options.Set(new StateStreamOptions { StateStreamHz = hz });
+			foreach (var profile in AdaptiveStreamCatalog.All)
+			{
+				if (profile.BaseIntervalMs > 0)
+				{
+					Assert.Equal(profile.BaseIntervalMs, rates.GetEffectiveIntervalMs(profile.Id, HealthyPeer));
+				}
+				else
+				{
+					Assert.Equal(hz, rates.GetEffectiveHz(profile.Id, HealthyPeer));
+				}
+			}
+		}
+	}
+
+	[Fact]
+	public void SlowerRecipientsRetainTheirOwnScheduleAndRejoiningStartsFresh()
+	{
+		using var rates = CreateService(withBadPeer: true);
+		var peers = new PeerSendSchedule<object>(AdaptiveStreamId.PlayerStateBroadcast);
+		ulong[] both = [BadPeer, HealthyPeer];
+		Assert.Equal(both, peers.Due(0, rates, both));
+		var initial = peers[BadPeer];
+		Assert.Equal([HealthyPeer], peers.Due(50, rates, both));
+		Assert.Equal([HealthyPeer], peers.Due(100, rates, both));
+		Assert.Same(initial, peers[BadPeer]);
+		Assert.Equal(both, peers.Due(200, rates, both));
+		Assert.Empty(peers.Due(201, rates, [HealthyPeer]));
+		Assert.Equal([BadPeer], peers.Due(202, rates, both));
+		Assert.NotSame(initial, peers[BadPeer]);
+		Assert.Equal(both, peers.Due(3000, rates, both));
+		Assert.Empty(peers.Due(3000, rates, both));
+		peers.Reset();
+		Assert.Equal(both, peers.Due(3001, rates, both));
+	}
+
+	[Fact]
+	public void TwoNormalRoundTripsRecoverFromLoadingWithoutRewritingTheDiagnosticAverage()
+	{
+		var (rates, traffic, _) = CreateServiceWithMonitor();
+		Pong(1, 1120);
+		Assert.Equal(5, rates.GetEffectiveHz(AdaptiveStreamId.PlayerStateBroadcast, BadPeer));
+		Pong(2, 7);
+		Assert.Equal(5, rates.GetEffectiveHz(AdaptiveStreamId.PlayerStateBroadcast, BadPeer));
+		Pong(3, 8);
+		Assert.Equal(20, rates.GetEffectiveHz(AdaptiveStreamId.PlayerStateBroadcast, BadPeer));
+		Assert.True(Assert.Single(traffic.HealthSnapshots).AverageRttMs > 300);
+
+		traffic.RecordPingSent(BadPeer, 4, 4);
+		Pong(5, 8);
+		Assert.True(rates.GetEffectiveHz(AdaptiveStreamId.PlayerStateBroadcast, BadPeer) < 20);
+		for (var tick = 6; tick <= 12; tick++)
+		{
+			Pong(tick, 8);
+		}
+
+		Assert.Equal(20, rates.GetEffectiveHz(AdaptiveStreamId.PlayerStateBroadcast, BadPeer));
+		Assert.Equal(1, Assert.Single(traffic.HealthSnapshots).PingsLost);
+
+		void Pong(int tick, float rtt)
+		{
+			traffic.RecordPingSent(BadPeer, tick, tick);
+			traffic.RecordPong(BadPeer, rtt, tick);
+		}
+	}
+
+	[Fact]
 	public void EmptyBroadcast_IsOptimalDefault()
 	{
 		var service = CreateService();
@@ -53,12 +128,12 @@ public class AdaptiveStreamRateServiceTests
 	}
 
 	[Fact]
-	public void MedicalStreams_UseProfileBaseHzInOptimal()
+	public void MedicalStreamsInheritTheSenderCeiling()
 	{
 		var service = CreateService();
 
-		Assert.Equal(60, service.GetEffectiveHz(AdaptiveStreamId.MedicalInjectionReport, HealthyPeer));
-		Assert.Equal(60, service.GetEffectiveHz(AdaptiveStreamId.ShrapnelPositionReport, HealthyPeer));
+		Assert.Equal(20, service.GetEffectiveHz(AdaptiveStreamId.MedicalInjectionReport, HealthyPeer));
+		Assert.Equal(20, service.GetEffectiveHz(AdaptiveStreamId.ShrapnelPositionReport, HealthyPeer));
 	}
 
 	[Fact]

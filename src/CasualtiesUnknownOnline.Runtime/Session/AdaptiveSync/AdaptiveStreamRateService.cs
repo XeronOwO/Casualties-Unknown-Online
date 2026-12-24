@@ -50,9 +50,8 @@ public sealed class AdaptiveStreamRateService : IDisposable, ISessionReset
 	}
 
 	/// <summary>
-	/// Effective Hz for a broadcast stream. Uses the most constrained peer so a
-	/// single bad link cannot be overrun; if there are no peers, the default
-	/// (optimal) cadence is returned.
+	/// Lowest rate across peers, for shared presentation holds such as swing visibility.
+	/// Schedule actual sends with the single-peer overload.
 	/// </summary>
 	public int GetEffectiveHz(AdaptiveStreamId streamId, IEnumerable<ulong> peerIds)
 	{
@@ -69,7 +68,7 @@ public sealed class AdaptiveStreamRateService : IDisposable, ISessionReset
 		{
 			if (!any)
 			{
-				currentWindow = _traffic.CurrentWindow;
+				currentWindow = _traffic.RateWindow;
 				lastWindow = _traffic.LastCompletedWindow;
 				any = true;
 			}
@@ -115,9 +114,8 @@ public sealed class AdaptiveStreamRateService : IDisposable, ISessionReset
 	}
 
 	/// <summary>
-	/// Effective send interval for a broadcast stream in milliseconds. Uses the
-	/// most constrained peer (longest interval); if there are no peers the
-	/// stream's optimal base interval is returned.
+	/// Longest interval across peers, or the base interval when the group is empty.
+	/// Each sender schedules its own peer with the single-peer overload.
 	/// </summary>
 	public long GetEffectiveIntervalMs(AdaptiveStreamId streamId, IEnumerable<ulong> peerIds)
 	{
@@ -134,7 +132,7 @@ public sealed class AdaptiveStreamRateService : IDisposable, ISessionReset
 		{
 			if (!any)
 			{
-				currentWindow = _traffic.CurrentWindow;
+				currentWindow = _traffic.RateWindow;
 				lastWindow = _traffic.LastCompletedWindow;
 				any = true;
 			}
@@ -268,18 +266,18 @@ public sealed class AdaptiveStreamRateService : IDisposable, ISessionReset
 	}
 
 	private int GetBaseHz(AdaptiveStreamProfile profile) =>
-		profile.BaseHz > 0 ? profile.BaseHz : _stateStreamOptions.CurrentValue.StateStreamHz;
+		profile.BaseIntervalMs > 0 ? profile.BaseHz : _stateStreamOptions.CurrentValue.StateStreamHz;
 
 	private AdaptivePressureLevel Classify(ulong peerId, AdaptiveTrafficEstimate traffic)
 	{
-		var health = _traffic.TryGetHealthSnapshot(peerId, out var snapshot)
+		var health = _traffic.TryGetRateHealth(peerId, out var snapshot)
 			? snapshot
 			: null;
 		return AdaptivePressureClassifier.Classify(new AdaptivePressureInput(health, traffic));
 	}
 
 	private AdaptiveTrafficEstimate Estimate(AdaptiveStreamId streamId, ulong peerId) =>
-		Estimate(_traffic.CurrentWindow, _traffic.LastCompletedWindow, streamId, peerId);
+		Estimate(_traffic.RateWindow, _traffic.LastCompletedWindow, streamId, peerId);
 
 	private AdaptiveTrafficEstimate Estimate(
 		NetworkTrafficWindow currentWindow,
@@ -313,7 +311,7 @@ public sealed class AdaptiveStreamRateService : IDisposable, ISessionReset
 		}
 
 		var current = _trafficEstimator.Estimate(currentWindow, streamId, peerId);
-		if (!current.HasObservation && lastWindow is not null)
+		if (current.PeerTotalSendBytesPerSecond == 0 && lastWindow is not null)
 		{
 			return _trafficEstimator.Estimate(lastWindow, streamId, peerId);
 		}

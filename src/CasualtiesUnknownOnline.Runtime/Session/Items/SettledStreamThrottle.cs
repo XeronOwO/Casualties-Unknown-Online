@@ -1,22 +1,13 @@
 using System.Collections.Generic;
+using CasualtiesUnknownOnline.Runtime.Session.AdaptiveSync;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Items;
 
-/// <summary>
-/// The host's position-stream throttle (PURE — no Unity): a settled item
-/// (the adapter feeds the <see cref="ItemMotionState"/> verdict) re-aligns at
-/// 1 Hz instead of every 10 Hz tick, except the motion→rest EDGE which forces
-/// one immediate tick — the guest's copy stops by itself but its final resting
-/// spot must converge on the authority's, and waiting for the round would
-/// leave the end state open for up to a second. Throttling, never filtering:
-/// a settled item still rides the stream, just at 1/10 the rate (its payload
-/// is identical every tick anyway).
-/// </summary>
+/// <summary>Send motion and its final resting point immediately for this peer. A one-second
+/// refresh realigns everything at rest, independent of the local motion frequency.</summary>
 internal sealed class SettledStreamThrottle
 {
-	private const int SettledIntervalTicks = 10;
-
-	private int _settledTick;
+	private readonly PeriodicSendSchedule _refresh = new();
 	private bool _settledRound;
 	private readonly HashSet<ulong> _settledItems = [];
 
@@ -24,21 +15,20 @@ internal sealed class SettledStreamThrottle
 
 	internal void Reset()
 	{
-		_settledTick = 0;
+		_refresh.Reset();
 		_settledRound = false;
 		_settledItems.Clear();
 	}
 
-	/// <summary>Start one pump round: the 1 Hz re-align round flag is derived
-	/// from the tick counter (every 10th pump — global, not per item).</summary>
-	internal void BeginPump()
+	internal void BeginPump(long nowMs)
 	{
-		_settledTick++;
-		_settledRound = _settledTick % SettledIntervalTicks == 0;
+		_settledRound = _refresh.IsDue(nowMs);
+		if (_settledRound)
+		{
+			_refresh.ScheduleNext(nowMs, 1000);
+		}
 	}
 
-	/// <summary>Whether this item is sent this pump: a moving item always, a
-	/// settled one on its motion→rest edge or on the 1 Hz round.</summary>
 	internal bool ShouldSend(ulong itemId, bool settled)
 	{
 		if (!settled)

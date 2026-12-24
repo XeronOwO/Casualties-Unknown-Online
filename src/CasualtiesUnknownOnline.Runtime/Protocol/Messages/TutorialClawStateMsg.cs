@@ -5,7 +5,7 @@ namespace CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 /// <summary>
 /// The host-authoritative tutorial-claw presentation stream (host → guest).
 /// The TutorialHandler's claw is a world-space rig whose continuous motion
-/// (handPos / handPosCurrent) is otherwise per-side; this 20 Hz absolute
+/// (handPos / handPosCurrent) is otherwise per-side; this adaptive absolute
 /// snapshot lets a guest that is not running its own course render the same
 /// claw flow as the host. Position fields are absolute world coordinates.
 /// Material is carried directly because the game derives it from a Transform

@@ -44,12 +44,14 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 	private readonly HashSet<NetworkEntityId> _removedEnemies = [];
 	private IReadOnlyList<EnemySpawnEntryMsg> _runtimeSpawns = [];
 	private uint _nextEnemySeq; // host: EnemyState broadcast seq
-	private long _nextStateSendMs;
+	private readonly PeerSendSchedule<EnemyHistory> _sends = new(AdaptiveStreamId.EnemyStateBroadcast);
 
-	/// <summary>What the last tick actually put on the wire, per enemy — the delta base.</summary>
-	private readonly Dictionary<(ulong Epoch, uint Counter, byte Generation), WireEnemyStreamState> _lastSentState = [];
+	private sealed class EnemyHistory
+	{
+		internal readonly Dictionary<(ulong Epoch, uint Counter, byte Generation), WireEnemyStreamState> LastSent = [];
+		internal readonly PeriodicSendSchedule Refresh = new();
+	}
 
-	private long _stateTick;
 	private uint _lastEnemyStateSeq; // guest: last applied seq (the unreliable-stream gate)
 	private readonly EnemyIdAllocator _ids = new();
 	private readonly EnemyRosterPublisher _rosterPublisher; // host: the ready gate, the held peers and the absolute snapshot payload
@@ -121,7 +123,7 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 
 	/// <summary>
 	/// Guest side: the durable kernel fact's identity columns for one id, used by
-	/// the live adoption pass for an id the 20 Hz stream has announced but the last
+	/// the live adoption pass for an id the live stream has announced but the last
 	/// snapshot did not carry. BOTH fields come from the SAME fact: the stream frame
 	/// carries presentation only, so the buffer row of an id no snapshot has
 	/// introduced yet reads <see cref="EnemyEntity.RuntimeSpawned"/> false and has no
@@ -152,7 +154,7 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 	/// <summary>Host side: the world is settled — a complete roster may be published (the adapter calls this after its capture on the generation-finished edge and while a settled world stands).</summary>
 	public void MarkRosterReady() => _rosterPublisher.MarkReady();
 
-	/// <summary>Host side: a world/layer is generating, regenerating or absent — the rows in the buffer name the layer being left, so neither the snapshot nor the 20 Hz stream is published until the new layer's capture is complete.</summary>
+	/// <summary>Host side: a world/layer is generating, regenerating or absent — the rows in the buffer name the layer being left, so neither the snapshot nor the live stream is published until the new layer's capture is complete.</summary>
 	public void MarkRosterUnstable()
 	{
 		Persistence?.InvalidateCapture();
@@ -285,13 +287,10 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 	{
 		if (_session.Role == SessionRole.Host && _session.SessionActive)
 		{
-			var nowMs = _time.NowMs;
-			if (nowMs >= _nextStateSendMs)
+			var targets = _sends.Due(_time.NowMs, _adaptiveRates, InWorldGuestSteamIds());
+			if (targets.Count > 0)
 			{
-				_nextStateSendMs = nowMs + _adaptiveRates.GetSendIntervalMs(
-					AdaptiveStreamId.EnemyStateBroadcast,
-					InWorldGuestSteamIds());
-				BroadcastEnemyState();
+				BroadcastEnemyState(targets);
 			}
 		}
 	}
@@ -314,7 +313,7 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 
 	private IEnumerable<ulong> InWorldGuestSteamIds() => _session.InWorldRemoteSteamIds();
 
-	private void BroadcastEnemyState()
+	private void BroadcastEnemyState(IReadOnlyList<ulong> targets)
 	{
 		if (!_rosterPublisher.IsReady)
 		{
@@ -331,31 +330,35 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 		// ~200 KB/s send rate with nothing moving). The receiving side is update-only, so a subset is legal; the
 		// keyframe is what bounds a dropped unreliable packet's staleness to a second instead of "until it moves again".
 		var all = _enemies.Values.Select(e => e.ToWireEnemyStreamState()).ToList();
-		var selected = EnemyStateDelta.Select(all, _lastSentState, _stateTick++);
-		foreach (var state in selected)
+		var seq = ++_nextEnemySeq;
+		foreach (var target in targets)
 		{
-			_lastSentState[(state.EntityId.Epoch, state.EntityId.Counter, state.EntityId.Generation)] = state;
-		}
+			// A faster peer must not consume another peer's delta or advance its keyframe.
+			var history = _sends[target];
+			var now = _time.NowMs;
+			var refresh = history.Refresh.IsDue(now);
+			if (refresh)
+			{
+				history.Refresh.ScheduleNext(now, 1000);
+				history.LastSent.Clear();
+			}
 
-		// The FRAME cadence is unchanged on purpose: the stream still goes out on every configured tick, carrying an
-		// empty list when nothing changed. The bandwidth win is the payload, and keeping the cadence keeps the contract
-		// the frequency tests and the guest's own pacing were built on.
-		var stream = new WireStateStream
-		{
-			Seq = ++_nextEnemySeq,
-			BaseGlobalRevision = _kernelAuthority.CurrentGlobalRevision,
-			EnemyStates = selected,
-		};
-		var targets = InWorldGuestSteamIds().ToList();
-		_kernelProtocol.BroadcastStateStreamTo(targets, stream, WirePayloadType.EnemyStateStream, reliable: false);
+			var selected = EnemyStateDelta.Select(all, history.LastSent, refresh);
+			foreach (var state in selected)
+			{
+				history.LastSent[(state.EntityId.Epoch, state.EntityId.Counter, state.EntityId.Generation)] = state;
+			}
+
+			var stream = new WireStateStream
+			{
+				Seq = seq,
+				BaseGlobalRevision = _kernelAuthority.CurrentGlobalRevision,
+				EnemyStates = selected,
+			};
+			_kernelProtocol.BroadcastStateStreamTo([target], stream, WirePayloadType.EnemyStateStream, reliable: false);
+		}
 	}
 
-	// ---- Apply (guest) ----
-
-	/// <summary>Update-only stream semantics: the 20 Hz batch refreshes the
-	/// convergent fields of the enemies it contains but never removes an id that
-	/// is absent from the batch. Aggregate lifecycle travels through the kernel
-	/// <c>EnemyRemovedEvent</c> committed batch.</summary>
 	private void ApplyEnemyStream(WireStateStream stream) =>
 		Merge(stream.EnemyStates, stream.BaseGlobalRevision, EnemyStateReceived);
 
@@ -428,7 +431,7 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 			if (_enemies.TryGetValue(id, out var existing))
 			{
 				// The stream is update-only and carries none of the snapshot-only
-				// fields, so they must survive every 20 Hz frame: the match hint the
+				// fields, so they must survive every state update: the match hint the
 				// adoption reuses, the prefab a deferred adoption materializes, the
 				// runtime marker/creation key, and the tint. Without this a stream
 				// batch between the snapshot and a DEFERRED adoption makes every row
@@ -589,6 +592,6 @@ public sealed class EnemySyncService : ICuoService, IEnemySyncControl, ISessionR
 		_rosterPublisher.Reset();
 		_nextEnemySeq = 0;
 		_lastEnemyStateSeq = 0;
-		_nextStateSendMs = 0;
+		_sends.Reset();
 	}
 }

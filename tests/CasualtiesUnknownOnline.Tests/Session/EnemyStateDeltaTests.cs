@@ -29,7 +29,7 @@ public class EnemyStateDeltaTests
 	public void FirstTick_SendsEverything()
 	{
 		var states = new[] { State(1, 0f, 0f), State(2, 5f, 5f) };
-		Assert.Equal(2, EnemyStateDelta.Select(states, new Dictionary<(ulong, uint, byte), WireEnemyStreamState>(), tick: 0).Count);
+		Assert.Equal(2, EnemyStateDelta.Select(states, new Dictionary<(ulong, uint, byte), WireEnemyStreamState>(), sendAll: true).Count);
 	}
 
 	[Fact]
@@ -38,7 +38,7 @@ public class EnemyStateDeltaTests
 		var first = State(1, 10f, 20f);
 		var sent = new Dictionary<(ulong, uint, byte), WireEnemyStreamState> { [(first.EntityId.Epoch, first.EntityId.Counter, first.EntityId.Generation)] = first };
 
-		Assert.Empty(EnemyStateDelta.Select([State(1, 10f, 20f)], sent, tick: 1));
+		Assert.Empty(EnemyStateDelta.Select([State(1, 10f, 20f)], sent, sendAll: false));
 	}
 
 	[Fact]
@@ -47,7 +47,7 @@ public class EnemyStateDeltaTests
 		var first = State(1, 10f, 20f);
 		var sent = new Dictionary<(ulong, uint, byte), WireEnemyStreamState> { [(first.EntityId.Epoch, first.EntityId.Counter, first.EntityId.Generation)] = first };
 
-		Assert.Single(EnemyStateDelta.Select([State(1, 10.5f, 20f)], sent, tick: 1));
+		Assert.Single(EnemyStateDelta.Select([State(1, 10.5f, 20f)], sent, sendAll: false));
 	}
 
 	[Fact]
@@ -57,7 +57,7 @@ public class EnemyStateDeltaTests
 		var sent = new Dictionary<(ulong, uint, byte), WireEnemyStreamState> { [(first.EntityId.Epoch, first.EntityId.Counter, first.EntityId.Generation)] = first };
 
 		// A hundredth of a unit is below the visible resolution the epsilon encodes.
-		Assert.Empty(EnemyStateDelta.Select([State(1, 10.01f, 20.01f)], sent, tick: 1));
+		Assert.Empty(EnemyStateDelta.Select([State(1, 10.01f, 20.01f)], sent, sendAll: false));
 	}
 
 	[Fact]
@@ -66,7 +66,7 @@ public class EnemyStateDeltaTests
 		var first = State(1, 10f, 20f);
 		var sent = new Dictionary<(ulong, uint, byte), WireEnemyStreamState> { [(first.EntityId.Epoch, first.EntityId.Counter, first.EntityId.Generation)] = first };
 
-		Assert.Single(EnemyStateDelta.Select([State(1, 10f, 20f)], sent, EnemyStateDelta.KeyframeTicks));
+		Assert.Single(EnemyStateDelta.Select([State(1, 10f, 20f)], sent, sendAll: true));
 	}
 
 	[Fact]
@@ -75,7 +75,7 @@ public class EnemyStateDeltaTests
 		var first = State(1, 10f, 20f);
 		var sent = new Dictionary<(ulong, uint, byte), WireEnemyStreamState> { [(first.EntityId.Epoch, first.EntityId.Counter, first.EntityId.Generation)] = first };
 
-		var selected = EnemyStateDelta.Select([State(1, 10f, 20f), State(2, 0f, 0f)], sent, tick: 1);
+		var selected = EnemyStateDelta.Select([State(1, 10f, 20f), State(2, 0f, 0f)], sent, sendAll: false);
 		Assert.Single(selected);
 		Assert.Equal(2u, selected[0].EntityId.Counter);
 	}
@@ -86,7 +86,7 @@ public class EnemyStateDeltaTests
 		var crowd = Enumerable.Range(1, 50).Select(i => State(i, i, i)).ToList();
 		var sent = crowd.ToDictionary(s => (s.EntityId.Epoch, s.EntityId.Counter, s.EntityId.Generation), s => s);
 
-		Assert.Empty(EnemyStateDelta.Select(crowd, sent, tick: 7));
+		Assert.Empty(EnemyStateDelta.Select(crowd, sent, sendAll: false));
 	}
 
 	private static WireEnemyStreamState State(int id, float x, float y) =>

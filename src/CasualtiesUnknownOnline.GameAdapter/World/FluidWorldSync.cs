@@ -13,7 +13,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// host-authoritative fluid chain: the host simulates the world grid alone
 /// (FluidSimulationAuthority — the game's per-side step is replaced by a
 /// multi-member pass over every member's viewport) and streams each member's
-/// viewport (10 Hz changed-box diff + 1 Hz full snapshot, absolute RLE
+/// viewport (adaptive changed-box diff and periodic full snapshot, absolute RLE
 /// overwrites); the guest never simulates and renders the streamed regions
 /// (FluidRegionApplication); the player's drinking is a report → host-execute →
 /// relay chain (FluidInteractionSync). The patches are thin adapters calling

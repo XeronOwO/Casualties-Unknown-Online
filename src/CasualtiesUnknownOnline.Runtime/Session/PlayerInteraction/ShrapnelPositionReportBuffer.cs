@@ -66,7 +66,7 @@ internal sealed class ShrapnelPositionReportBuffer
 		foreach (var entry in _pending.ToList())
 		{
 			var pending = entry.Value;
-			if (!pending.HasPending || now < pending.NextFlushMs)
+			if (!pending.HasPending || !pending.Schedule.IsDue(now))
 			{
 				continue;
 			}
@@ -127,22 +127,20 @@ internal sealed class ShrapnelPositionReportBuffer
 			Grabbed = true,
 		};
 
-		var intervalMs = _adaptiveRates.GetSendIntervalMs(
-			AdaptiveStreamId.ShrapnelPositionReport,
-			_session.HostSteamId);
+
 		_sender.Send(_session.HostSteamId, NetMsg.MedicalOperationUpdate, msg, reliable);
 		pending.HasPending = false;
-		pending.NextFlushMs = _time.NowMs + intervalMs;
+		pending.Schedule.TryTake(_time.NowMs, _adaptiveRates, AdaptiveStreamId.ShrapnelPositionReport, _session.HostSteamId);
 		_log.LogDebug(
-			"[Shrapnel] coalesced position {OperationId} piece {Piece} ({X:F2},{Y:F2}) next {Next} ms.",
-			key.OperationId, key.PieceIndex, update.X, update.Y, intervalMs);
+			"[Shrapnel] coalesced position {OperationId} piece {Piece} ({X:F2},{Y:F2}).",
+			key.OperationId, key.PieceIndex, update.X, update.Y);
 	}
 
 	private sealed class Pending
 	{
 		internal float X;
 		internal float Y;
-		internal long NextFlushMs;
+		internal readonly PeriodicSendSchedule Schedule = new();
 		internal bool HasPending;
 	}
 }

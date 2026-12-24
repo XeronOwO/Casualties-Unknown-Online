@@ -80,7 +80,8 @@ internal static class AdaptivePressureClassifier
 			return AdaptivePressureLevel.Optimal;
 		}
 
-		var peerTotalBps = Math.Max(traffic.PeerTotalSendBytesPerSecond, traffic.PeerTotalReceiveBytesPerSecond);
+		// This budget governs our outgoing direction. The peer controls its own uploads.
+		var peerTotalBps = traffic.PeerTotalSendBytesPerSecond;
 		if (peerTotalBps >= CriticalPeerTotalBytesPerSecond
 			|| traffic.SendBytesPerSecond >= CriticalStreamBytesPerSecond
 			|| traffic.SendFailedPercent >= CriticalFailedSendPercent)

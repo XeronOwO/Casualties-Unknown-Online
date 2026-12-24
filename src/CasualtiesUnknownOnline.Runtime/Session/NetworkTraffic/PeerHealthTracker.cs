@@ -17,6 +17,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.NetworkTraffic;
 internal sealed class PeerHealthTracker
 {
 	private const int MaxRttSamples = 16;
+	private const int RateProbeWindow = 8;
 
 	private readonly Dictionary<ulong, PeerHealthState> _peers = [];
 
@@ -29,6 +30,7 @@ internal sealed class PeerHealthTracker
 			// out — count it as lost (the reliable Steam channel retransmits, so
 			// this is a probe-loss / peer-reachability signal, not raw packet loss).
 			state.PingsLost++;
+			state.ObserveProbe(lost: true);
 		}
 
 		state.PendingPingTicks = sendTicks;
@@ -48,6 +50,7 @@ internal sealed class PeerHealthTracker
 		state.PendingPingSentMs = -1;
 		state.PendingPingTicks = -1;
 		state.PingsCompleted++;
+		state.ObserveProbe(lost: false);
 		state.RttSamples.Add(rttMs);
 		if (state.RttSamples.Count > MaxRttSamples)
 		{
@@ -64,11 +67,11 @@ internal sealed class PeerHealthTracker
 		state.AverageRttMs = state.RttSamples.Average();
 	}
 
-	internal bool TryGetSnapshot(ulong peer, out PeerHealthSnapshot snapshot)
+	internal bool TryGetSnapshot(ulong peer, out PeerHealthSnapshot snapshot, bool forRate = false)
 	{
 		if (_peers.TryGetValue(peer, out var state))
 		{
-			snapshot = BuildSnapshot(state);
+			snapshot = BuildSnapshot(state, forRate);
 			return true;
 		}
 
@@ -92,14 +95,28 @@ internal sealed class PeerHealthTracker
 		return state;
 	}
 
-	private static PeerHealthSnapshot BuildSnapshot(PeerHealthState state)
+	private static PeerHealthSnapshot BuildSnapshot(PeerHealthState state, bool forRate = false)
 	{
 		var denominator = state.PingsCompleted + state.PingsLost;
 		var lossPercent = denominator == 0 ? 0f : state.PingsLost * 100f / denominator;
+		var average = state.AverageRttMs;
+		if (forRate)
+		{
+			// Keep the long average and cumulative losses for diagnostics. One stalled
+			// loading frame must not cap a recovered connection for sixteen probes.
+			var count = state.RttSamples.Count;
+			if (count >= 2)
+			{
+				average = (state.RttSamples[count - 1] + state.RttSamples[count - 2]) / 2f;
+			}
+
+			lossPercent = state.RecentLossPercent;
+		}
+
 		return new PeerHealthSnapshot(
 			state.SteamId,
 			state.LastRttMs,
-			state.AverageRttMs,
+			average,
 			state.JitterMs,
 			state.PingsSent,
 			state.PingsCompleted,
@@ -129,5 +146,23 @@ internal sealed class PeerHealthTracker
 		public int PingsCompleted;
 		public int PingsLost;
 		public List<float> RttSamples = [];
+		private readonly Queue<bool> _recent = new();
+		private int _lost;
+
+		internal float RecentLossPercent => _recent.Count == 0 ? 0f : _lost * 100f / _recent.Count;
+
+		internal void ObserveProbe(bool lost)
+		{
+			if (_recent.Count == RateProbeWindow && _recent.Dequeue())
+			{
+				_lost--;
+			}
+
+			_recent.Enqueue(lost);
+			if (lost)
+			{
+				_lost++;
+			}
+		}
 	}
 }

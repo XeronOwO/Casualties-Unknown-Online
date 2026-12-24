@@ -5,7 +5,7 @@ namespace CasualtiesUnknownOnline.Tests.Items;
 
 /// <summary>
 /// The host's position-stream throttle (SettledStreamThrottle): a settled item
-/// re-aligns at 1 Hz (every 10th pump) instead of every 10 Hz tick, EXCEPT the
+/// re-aligns at 1 Hz for every configured rate, except the
 /// motion→rest edge which forces one immediate tick — the guest's copy stops
 /// by itself but its final resting spot must converge on the authority's, and
 /// waiting for the round would leave the end state open for up to a second.
@@ -15,9 +15,12 @@ public class SettledStreamThrottleTests
 	private const ulong Item = 42;
 	private const ulong Other = 43;
 
-	private static bool Pump(SettledStreamThrottle throttle, bool settled)
+	private long _now;
+
+	private bool Pump(SettledStreamThrottle throttle, bool settled)
 	{
-		throttle.BeginPump();
+		throttle.BeginPump(_now);
+		_now += 100;
 		return throttle.ShouldSend(Item, settled);
 	}
 
@@ -56,20 +59,20 @@ public class SettledStreamThrottleTests
 	}
 
 	[Fact]
-	public void SettledRound_SentEveryTenthPump()
+	public void SettledRound_SentOnceASecond()
 	{
 		var throttle = new SettledStreamThrottle();
 		Pump(throttle, settled: false);
 		Pump(throttle, settled: true); // the edge
 
 		// Pumps 3..10: the 10th is the round (tick 10 % 10 == 0) — sent.
-		for (var i = 0; i < 7; i++)
+		for (var i = 0; i < 8; i++)
 		{
 			Assert.False(Pump(throttle, settled: true));
 		}
 
 		Assert.True(Pump(throttle, settled: true), "the 1 Hz round re-aligns a settled item");
-		Assert.False(Pump(throttle, settled: true), "pump 11 is not a round");
+		Assert.False(Pump(throttle, settled: true), "the following pump is not a round");
 	}
 
 	[Fact]
@@ -89,10 +92,12 @@ public class SettledStreamThrottleTests
 	public void Items_Isolated()
 	{
 		var throttle = new SettledStreamThrottle();
-		throttle.BeginPump();
+		throttle.BeginPump(_now);
+		_now += 100;
 		Assert.True(throttle.ShouldSend(Item, settled: true), "A's edge");
 		Assert.True(throttle.ShouldSend(Other, settled: true), "B's OWN edge (each item's first settled send)");
-		throttle.BeginPump();
+		throttle.BeginPump(_now);
+		_now += 100;
 		Assert.False(throttle.ShouldSend(Item, settled: true), "A settled, non-edge, non-round — skipped");
 		Assert.True(throttle.ShouldSend(Other, settled: false), "B moving — sent");
 	}
@@ -100,28 +105,30 @@ public class SettledStreamThrottleTests
 	[Fact]
 	public void SingleSettledItem_EdgeThenRoundCadence()
 	{
-		// A lone settled item (no moving preamble): edge → skipped until the 10th pump.
+		// A lone settled item (no moving preamble): edge → skipped until one second.
 		var throttle = new SettledStreamThrottle();
 		Assert.True(Pump(throttle, settled: true), "first pump = the edge, sent");
-		for (var i = 0; i < 8; i++)
+		for (var i = 0; i < 9; i++)
 		{
 			Assert.False(Pump(throttle, settled: true));
 		}
 
-		Assert.True(Pump(throttle, settled: true), "the 10th pump is the round");
+		Assert.True(Pump(throttle, settled: true), "one second starts the round");
 	}
 
 	[Fact]
-	public void Round_IsGlobal_NotPerItem()
+	public void Round_IsSharedByItemsAndIndependentOfMotionFrequency()
 	{
-		// The round flag is computed once per pump — every settled item rides it.
 		var throttle = new SettledStreamThrottle();
-		for (var i = 0; i < 10; i++)
+		for (var ms = 0; ms < 1000; ms += 16)
 		{
-			throttle.BeginPump();
+			throttle.BeginPump(ms);
+			Assert.Equal(ms == 0, throttle.ShouldSend(Item, settled: true));
+			Assert.Equal(ms == 0, throttle.ShouldSend(Other, settled: true));
 		}
 
+		throttle.BeginPump(1008);
 		Assert.True(throttle.ShouldSend(Item, settled: true));
-		Assert.True(throttle.ShouldSend(Other, settled: true), "a second settled item on the same round pump is sent too");
+		Assert.True(throttle.ShouldSend(Other, settled: true));
 	}
 }

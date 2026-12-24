@@ -1,5 +1,5 @@
+using System;
 using System.Collections.Generic;
-using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.AdaptiveSync;
@@ -8,6 +8,7 @@ using CasualtiesUnknownOnline.Runtime.Session.World;
 using HarmonyLib;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
@@ -20,7 +21,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.World;
 /// (member chunk, y band): two members standing together must not double the
 /// flow speed (the KrokMP version re-simulated overlapping chunks — water
 /// flowed 2-4x faster there). The simulated viewport then streams to each
-/// member: a 10 Hz changed-cells bounding box plus a 1 Hz full-viewport
+/// member: a real-time changed-cells bounding box plus a 1 Hz full-viewport
 /// snapshot, both ABSOLUTE RLE overwrites (idempotent — a lost message heals
 /// on the next one). A member moving to a new spot invalidates its diff
 /// baseline, so it gets the full viewport immediately.
@@ -44,14 +45,15 @@ internal sealed class FluidSimulationAuthority(
 	private readonly Dictionary<ulong, MemberView> _views = [];
 	private int _simIndex;
 	private byte _tileCooldown; // mirrors FluidManager.tileCooldown (the waterflow sound every 17 moves)
-	private float _nextDiff;
-	private float _nextFull;
+	private readonly List<ulong> _departed = [];
 	private byte _seq;
 
 	/// <summary>A member's viewport: its center (block coords) and the last SENT
 	/// grid (the diff baseline — an absolute snapshot, never a delta).</summary>
 	private sealed class MemberView
 	{
+		public readonly PeriodicSendSchedule Diff = new();
+		public readonly PeriodicSendSchedule Full = new();
 		public Vector2Int Center;
 		public byte[] Grid = new byte[ViewWidth * ViewHeight];
 	}
@@ -243,7 +245,7 @@ internal sealed class FluidSimulationAuthority(
 		}
 	}
 
-	/// <summary>Per frame: stream each member's viewport — the 10 Hz changed-box
+	/// <summary>Per frame: stream each member's viewport — the adaptive changed-box
 	/// diff and the 1 Hz full snapshot (the fallback: packet loss, late joiners,
 	/// the bath-soiled water, members entering a new area). Both cadences come
 	/// from the shared adaptive rate service: network pressure lowers the diff
@@ -255,66 +257,60 @@ internal sealed class FluidSimulationAuthority(
 			return;
 		}
 
-		var now = Time.time;
-		if (now < _nextDiff && now < _nextFull)
-		{
-			return;
-		}
-
 		var world = WorldGeneration.world;
-		if (world == null) // Unity object — ==
+		if (world == null)
 		{
 			return;
 		}
 
-		var anchors = MemberAnchors(world);
-		foreach (var id in _views.Keys.Where(id => !anchors.ContainsKey(id)).ToArray())
+		_departed.Clear();
+		foreach (var id in _views.Keys)
+		{
+			if (!_session.IsRemoteInWorld(id) || _entities.GetRemotePlayer(id) is null)
+			{
+				_departed.Add(id);
+			}
+		}
+
+		foreach (var id in _departed)
 		{
 			_views.Remove(id);
 		}
-		var guestIds = anchors.Keys.Where(id => id != _session.LocalSteamId).ToList();
-		var diffIntervalMs = _adaptiveRates.GetSendIntervalMs(
-			AdaptiveStreamId.FluidRegionDiffStream,
-			guestIds);
-		var fullIntervalMs = _adaptiveRates.GetSendIntervalMs(
-			AdaptiveStreamId.FluidRegionFullStream,
-			guestIds);
 
-		foreach (var (id, anchor) in anchors)
+		var now = Environment.TickCount;
+		foreach (var member in _session.Members)
 		{
-			if (id == _session.LocalSteamId)
+			var id = member.SteamId;
+			if (!member.InWorld || id == _session.LocalSteamId || _entities.GetRemotePlayer(id) is not { } remote)
 			{
-				continue; // the host's own viewport is not streamed to itself (Steam has no self-connection — thousands of failed sends and direction drops)
-			}
-
-			if (!_views.TryGetValue(id, out var view) || view.Center != anchor)
-			{
-				view ??= new MemberView();
-				_views[id] = view;
-				view.Center = anchor;
-				SyncRegion(id, view, 0, 0, ViewWidth, ViewHeight, fullViewport: true); // the diff baseline was for the old center — full viewport
 				continue;
 			}
 
-			if (now >= _nextDiff && DiffBox(view, world) is { } box)
+			if (!_views.TryGetValue(id, out var view))
+			{
+				view = new MemberView();
+				_views.Add(id, view);
+			}
+
+			var diff = view.Diff.TryTake(now, _adaptiveRates, AdaptiveStreamId.FluidRegionDiffStream, id);
+			var full = view.Full.TryTake(now, _adaptiveRates, AdaptiveStreamId.FluidRegionFullStream, id);
+			if (!diff && !full)
+			{
+				continue;
+			}
+
+			var anchor = world.WorldToBlockPos(new Vector2(remote.Position.X, remote.Position.Y));
+			// A full rectangle establishes the entire new baseline. Never send a redundant
+			// diff on the same frame, including a moving viewport on a full deadline.
+			if (full || view.Center != anchor)
+			{
+				view.Center = anchor;
+				SyncRegion(id, view, 0, 0, ViewWidth, ViewHeight, fullViewport: true);
+			}
+			else if (DiffBox(view, world) is { } box)
 			{
 				SyncRegion(id, view, box.X0, box.Y0, box.X1, box.Y1, fullViewport: false);
 			}
-
-			if (now >= _nextFull)
-			{
-				SyncRegion(id, view, 0, 0, ViewWidth, ViewHeight, fullViewport: true);
-			}
-		}
-
-		if (now >= _nextDiff)
-		{
-			_nextDiff = now + diffIntervalMs / 1000f;
-		}
-
-		if (now >= _nextFull)
-		{
-			_nextFull = now + fullIntervalMs / 1000f;
 		}
 	}
 
@@ -329,12 +325,11 @@ internal sealed class FluidSimulationAuthority(
 		_views.Clear();
 		_simIndex = 0;
 		_tileCooldown = 0;
-		_nextDiff = 0;
-		_nextFull = 0;
+		_departed.Clear();
 	}
 
 	/// <summary>Every member's current block position: the host's own body plus
-	/// each guest's last reported position (the state stream, 20 Hz).</summary>
+	/// each guest's last reported position (the adaptive state stream).</summary>
 	private Dictionary<ulong, Vector2Int> MemberAnchors(WorldGeneration world)
 	{
 		var anchors = new Dictionary<ulong, Vector2Int>();

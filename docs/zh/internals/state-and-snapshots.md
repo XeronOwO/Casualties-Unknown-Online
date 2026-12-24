@@ -29,8 +29,10 @@ create/destroy aggregates or change ownership.
 
 ## 状态流上到底跑什么
 
-- 玩家与敌人的状态流按可配置的节奏送运动与表现，默认 20 Hz。`src/CasualtiesUnknownOnline.Runtime/Configuration/StateStreamOptions.cs` 把这个设置归一到支持的 1–60 Hz 区间。
-- 流体域按成员送各自视口的绝对区域快照：10 Hz 的变化区差分，加 1 Hz 的整视口兜底。
+- 每个发送端实时读取本机的 `Sync.StateStreamHz`，默认 20 Hz，范围为 1–60 Hz。主机设为 30、客机设为 10 时，两端每秒最多分别发送 30 次和 10 次。主机为每个接收者独立调度。帧延迟时跳过错过的发送机会，保留原有节拍。
+- 上限适用于玩家和敌人的运动、教学爪子的表现、移动中的物品、流体变化、注射进度和弹片位置。可靠的结束操作可立即送出待发送的进度。游戏原有的物理步长保持不变。
+- 发往该对端的流量和发送失败会影响调速。近期往返时间、抖动和探测丢失也能反映压力，但无法据此确定哪一方向受限。帧率和有无新数据同样影响实际到达频率。
+- 流体按矩形区域发送 RLE 压缩的绝对值。视口移动后，下次允许更新时发送整个视口。同一帧有全量更新就省去差分。流体全量校正的基础间隔为 1 秒，物品和商人快照为 5 秒。网络压力可能延长这些间隔。敌人全量刷新与静止物品更新按实际经过的时间调度。
 - 每秒一次的角色快照是另一套机制、干另一件事：它是专门事件没送到时的兜底与重放通道。在 `src/CasualtiesUnknownOnline.GameAdapter/Character/CharacterDataSync.cs` 里，这个节奏写作 `CharacterReportInterval = 1f; // guest → host character snapshot (1 Hz)`。
 
 ## 离散事实走专门的事件，不靠快照

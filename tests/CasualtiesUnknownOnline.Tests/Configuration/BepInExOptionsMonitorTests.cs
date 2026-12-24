@@ -15,6 +15,23 @@ namespace CasualtiesUnknownOnline.Tests.Configuration;
 public class BepInExOptionsMonitorTests
 {
 	[Fact]
+	public void TheOutgoingCeilingPersistsAcrossConfigReopen()
+	{
+		var config = CreateConfigFile();
+		try
+		{
+			config.Bind("Sync", "StateStreamHz", 20, "test").Value = 60;
+			config.Save();
+			var restored = new ConfigFile(config.ConfigFilePath, saveOnInit: false);
+			Assert.Equal(60, restored.Bind("Sync", "StateStreamHz", 20, "test").Value);
+		}
+		finally
+		{
+			File.Delete(config.ConfigFilePath);
+		}
+	}
+
+	[Fact]
 	public void SettingChanged_ReReadsTheOptionsAndNotifiesListeners()
 	{
 		var config = CreateConfigFile();

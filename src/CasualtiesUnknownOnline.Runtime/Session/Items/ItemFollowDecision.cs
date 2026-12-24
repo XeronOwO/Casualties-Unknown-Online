@@ -6,7 +6,7 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Items;
 /// <summary>
 /// The guest-side world-item follow machine (PURE — no Unity, time and
 /// positions are explicit inputs): the id → authoritative-target table the
-/// host's 10 Hz stream feeds, and the per-frame decision (frozen / ease-to-rest
+/// host's adaptive stream feeds, and the per-frame decision (frozen / ease-to-rest
 /// / velocity-sync / hard-snap) computed from the target and the copy's current
 /// state. The GameAdapter's ItemPositionFollow owns the scene writes — this
 /// machine is what the tests lock.

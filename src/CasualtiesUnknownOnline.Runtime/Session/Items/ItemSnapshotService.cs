@@ -62,14 +62,15 @@ public sealed class ItemSnapshotService(
 	/// Delivered to the in-world members only: the table is a world fact, and a
 	/// member in the menu has no world scene to apply it to (batch 20261002-h).
 	/// </summary>
-	public void SendPeriodicItemSnapshot()
+	public void SendPeriodicItemSnapshot(IReadOnlyList<ulong>? recipients = null)
 	{
 		if (_session.Role != SessionRole.Host || _generationPending || !_session.SessionActive)
 		{
 			return;
 		}
 
-		var targets = _session.InWorldRemoteSteamIds().ToList();
+		var targets = _session.InWorldRemoteSteamIds()
+			.Where(peer => recipients is null || recipients.Contains(peer)).ToList();
 		if (targets.Count == 0)
 		{
 			_log.LogDebug("[ItemKeyframe] skipped: no in-world member to deliver {Count} item(s) to.", _worldItems().Count);

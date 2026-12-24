@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Protocol;
@@ -30,7 +31,7 @@ public sealed class TutorialClawService : ICuoService, ITutorialClawControl, ISe
 	private TutorialClawStateMsg? _latest;
 	private uint _nextSeq; // host: the broadcast seq
 	private uint _lastSeq; // guest: the last applied seq (unreliable-stream gate)
-	private long _nextSendMs;
+	private readonly PeerSendSchedule<ValueTuple> _sends = new(AdaptiveStreamId.TutorialClawBroadcast);
 
 	public TutorialClawService(ISessionControl session, PacketSender sender, ITimeSource time,
 		AdaptiveStreamRateService adaptiveRates, ILogger<TutorialClawService> log)
@@ -55,7 +56,11 @@ public sealed class TutorialClawService : ICuoService, ITutorialClawControl, ISe
 		_latest = msg;
 	}
 
-	public void ClearTutorialClawState() => _latest = null;
+	public void ClearTutorialClawState()
+	{
+		_sends.Reset();
+		_latest = null;
+	}
 
 	public void ApplyTutorialClawState(TutorialClawStateMsg msg)
 	{
@@ -84,18 +89,13 @@ public sealed class TutorialClawService : ICuoService, ITutorialClawControl, ISe
 			return;
 		}
 
-		var nowMs = _time.NowMs;
-		if (nowMs < _nextSendMs)
+		var targets = _sends.Due(_time.NowMs, _adaptiveRates, _session.Members
+			.Where(m => m.Handshaken && m.InWorld && m.SteamId != _session.LocalSteamId)
+			.Select(m => m.SteamId));
+		if (targets.Count > 0)
 		{
-			return;
+			Broadcast(targets);
 		}
-
-		_nextSendMs = nowMs + _adaptiveRates.GetSendIntervalMs(
-			AdaptiveStreamId.TutorialClawBroadcast,
-			_session.Members
-				.Where(m => m.Handshaken && m.InWorld && m.SteamId != _session.LocalSteamId)
-				.Select(m => m.SteamId));
-		Broadcast();
 	}
 
 	void ICuoService.Stop()
@@ -104,17 +104,14 @@ public sealed class TutorialClawService : ICuoService, ITutorialClawControl, ISe
 
 	public void Dispose() => _session.SessionEnded -= ResetSessionState;
 
-	private void Broadcast()
+	private void Broadcast(IReadOnlyList<ulong> targets)
 	{
 		var msg = _latest!;
 		msg.Seq = ++_nextSeq;
 
-		foreach (var member in _session.Members)
+		foreach (var target in targets)
 		{
-			if (member.Handshaken && member.InWorld && member.SteamId != _session.LocalSteamId)
-			{
-				_sender.Send(member.SteamId, NetMsg.TutorialClawState, msg, reliable: false);
-			}
+			_sender.Send(target, NetMsg.TutorialClawState, msg, reliable: false);
 		}
 
 		_log.LogDebug("[TutorialClaw] published seq {Seq} at ({X:F1},{Y:F1}) -> ({CX:F1},{CY:F1}).",
@@ -123,6 +120,7 @@ public sealed class TutorialClawService : ICuoService, ITutorialClawControl, ISe
 
 	public void ResetSessionState()
 	{
+		_sends.Reset();
 		_latest = null;
 		_lastSeq = 0;
 		_nextSeq = 0;

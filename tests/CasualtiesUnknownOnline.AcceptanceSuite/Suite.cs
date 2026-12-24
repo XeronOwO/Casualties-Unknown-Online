@@ -1711,6 +1711,7 @@ internal static class CaseRegistry
 		new CrystalShatterCase(),
 		new GiveItemCase(),
 		new DirectGestureCase(),
+		new DirectCadenceCase(),
 		new OverlaySoundCase(),
 		new SettingsPageCase(),
 		new ConsoleCompletionCase(), // the console offers only the commands the player can run

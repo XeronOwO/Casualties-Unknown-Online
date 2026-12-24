@@ -75,7 +75,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Protocol` | 11 | read |
 | `CasualtiesUnknownOnline.Runtime/Protocol/Messages` | 172 | read |
 | `CasualtiesUnknownOnline.Runtime/Session` | 56 | read |
-| `CasualtiesUnknownOnline.Runtime/Session/AdaptiveSync` | 13 | read |
+| `CasualtiesUnknownOnline.Runtime/Session/AdaptiveSync` | 14 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/CharacterData` | 45 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Chat` | 4 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Commands` | 89 | read |

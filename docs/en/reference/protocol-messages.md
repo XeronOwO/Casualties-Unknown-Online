@@ -236,12 +236,12 @@ source of truth; the identifier is what code uses and the id is what the wire ca
 
 | Id | Message | Direction | What it carries |
 |---|---|---|---|
-| 70 | `FluidRegion` | host → guest (unreliable) | an absolute RLE snapshot of a grid region: 10 Hz changed-box diff plus a 1 Hz full-viewport fallback |
+| 70 | `FluidRegion` | host → guest (unreliable) | absolute RLE grid rectangle, with adaptive changed-region updates and a full viewport on recenter or periodic recovery |
 | 71 | `FluidInteraction` | report plus relay | a consumed fluid cell |
 | 96 | `FluidPresentation` | host → guest | one water push or waterflow sound at a grid cell |
 | 90 | `WorldTimeRequest` | guest → host | a locally applied speed and its origin (`Manual` or `ScriptedReset`) |
 | 91 | `WorldTime` | host → guest | the authoritative world-time speed |
-| 104 | `TutorialClawState` | host → guest (unreliable) | the tutorial-claw presentation snapshot (20 Hz, sequence-gated) |
+| 104 | `TutorialClawState` | host → guest (unreliable) | the tutorial-claw presentation snapshot (adaptive, sequence-gated) |
 
 **Items and inventory**
 

@@ -272,9 +272,19 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 
 	// ===== Host-authoritative position stream =====
 
-	public void SendItemMove(IReadOnlyList<WireItemMoveEntry> items)
+	public void SendItemMove(IReadOnlyList<WireItemMoveEntry> items) =>
+		SendItemMove(_session.InWorldRemoteSteamIds().ToList(), items);
+
+	public void SendItemMoveTo(ulong peer, IReadOnlyList<WireItemMoveEntry> items)
 	{
-		var targets = _session.InWorldRemoteSteamIds().ToList();
+		if (items.Count > 0 && _session.InWorldRemoteSteamIds().Contains(peer))
+		{
+			SendItemMove([peer], items);
+		}
+	}
+
+	private void SendItemMove(IReadOnlyList<ulong> targets, IReadOnlyList<WireItemMoveEntry> items)
+	{
 		if (_session.Role != SessionRole.Host || !_session.SessionActive || items.Count == 0 || targets.Count == 0)
 		{
 			return;
@@ -337,6 +347,9 @@ public sealed class ItemService : IItemControl, IItemActionWorldAccess, IWorldIt
 	}
 
 	public void SendPeriodicItemSnapshot() => _snapshots.SendPeriodicItemSnapshot();
+
+	public void SendPeriodicItemSnapshotTo(IReadOnlyList<ulong> recipients) =>
+		_snapshots.SendPeriodicItemSnapshot(recipients);
 
 	/// <summary>
 	/// Host/solo: a new layer is generating — the world-item table starts empty. The

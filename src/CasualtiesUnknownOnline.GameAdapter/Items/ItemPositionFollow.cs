@@ -11,7 +11,7 @@ namespace CasualtiesUnknownOnline.GameAdapter.Items;
 
 /// <summary>
 /// Guest-side world-item follow with LOCAL PHYSICS: the host's physics is the
-/// authority (10 Hz stream of position/velocity/rotation/angular velocity), the
+/// authority (adaptive stream of position/velocity/rotation/angular velocity), the
 /// guest copies simulate locally (dynamic bodies, ground-layer collisions only)
 /// and the stream soft-corrects them (velocity sync every tick, hard snap past
 /// a distance threshold). Items start FROZEN (kinematic — the drop-freeze in

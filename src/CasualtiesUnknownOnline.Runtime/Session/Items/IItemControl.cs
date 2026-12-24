@@ -300,6 +300,9 @@ public interface IItemControl : IRestoredWorldItemSource
 	/// </summary>
 	void SendPeriodicItemSnapshot();
 
+	/// <summary>Host recovery only for recipients whose snapshot deadline has arrived.</summary>
+	void SendPeriodicItemSnapshotTo(IReadOnlyList<ulong> recipients);
+
 	/// <summary>Host only: a new world layer is generating — the table starts empty again. The generation a restore drives is the one exception: its restored item set IS the layer's table, so an armed reconcile keeps it.</summary>
 	void ResetItems();
 
@@ -332,6 +335,9 @@ public interface IItemControl : IRestoredWorldItemSource
 
 	/// <summary>Host only: broadcast the moving world items' authoritative positions (unreliable — the host's physics is the position authority, the guests follow).</summary>
 	void SendItemMove(IReadOnlyList<WireItemMoveEntry> items);
+
+	/// <summary>Host movement for one recipient, including its own motion-to-rest edges.</summary>
+	void SendItemMoveTo(ulong peer, IReadOnlyList<WireItemMoveEntry> items);
 
 	// ===== Application events (the adapter applies these) =====
 

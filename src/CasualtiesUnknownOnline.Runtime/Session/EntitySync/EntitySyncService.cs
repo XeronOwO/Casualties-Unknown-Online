@@ -67,7 +67,7 @@ public sealed class EntitySyncService : ICuoService, IEntitySyncControl, ISessio
 	private uint _nextEntityCounter;
 	private bool _selfSyncActive; // guest: self sync state (host derives from the entity table)
 
-	private readonly PeriodicSendSchedule _stateSendSchedule = new();
+	private readonly PeerSendSchedule<ValueTuple> _stateSendSchedule = new(AdaptiveStreamId.PlayerStateBroadcast);
 	private readonly PeriodicSendSchedule _reportSendSchedule = new();
 
 	public EntitySyncService(ISessionControl session, PacketSender sender, ITimeSource time,
@@ -297,6 +297,7 @@ public sealed class EntitySyncService : ICuoService, IEntitySyncControl, ISessio
 	/// <summary>Host side: end one member's entity sync (its stream stops, its entity is dropped).</summary>
 	internal void EndMemberSync(ulong steamId)
 	{
+		_stateSendSchedule.Remove(steamId);
 		if (_entities.Remove(steamId))
 		{
 			RefreshRemotePlayers();
@@ -307,6 +308,8 @@ public sealed class EntitySyncService : ICuoService, IEntitySyncControl, ISessio
 	/// <summary>End entity sync for every member (host) or the self sync (guest).</summary>
 	internal void EndEntitySync()
 	{
+		_stateSendSchedule.Reset();
+		_reportSendSchedule.Reset();
 		_attackSwing.Reset(); // the swing cannot outlive the world (either role, either branch)
 		_swingSeq = 0; // same for the sequence — a stale sequence would replay a clip on the next world entry
 		if (_session.Role == SessionRole.Host)
@@ -439,18 +442,24 @@ public sealed class EntitySyncService : ICuoService, IEntitySyncControl, ISessio
 		}
 
 		var nowMs = _time.NowMs;
-		if (_session.Role == SessionRole.Host && EntitySyncActive && _stateSendSchedule.IsDue(nowMs))
+		if (_session.Role == SessionRole.Host && EntitySyncActive)
 		{
-			_stateSendSchedule.ScheduleNext(nowMs,
-				_adaptiveRates.GetSendIntervalMs(AdaptiveStreamId.PlayerStateBroadcast, _entities.Keys));
-			_playerStream.BroadcastPlayerState();
+			SendDueStates(nowMs);
 		}
 
-		if (_session.Role == SessionRole.Guest && EntitySyncActive && _reportSendSchedule.IsDue(nowMs))
+		if (_session.Role == SessionRole.Guest && EntitySyncActive
+			&& _reportSendSchedule.TryTake(nowMs, _adaptiveRates, AdaptiveStreamId.PlayerStateReport, _session.HostSteamId))
 		{
-			_reportSendSchedule.ScheduleNext(nowMs,
-				_adaptiveRates.GetSendIntervalMs(AdaptiveStreamId.PlayerStateReport, _session.HostSteamId));
 			_playerStream.SendPlayerStateReport();
+		}
+	}
+
+	private void SendDueStates(long nowMs)
+	{
+		var targets = _stateSendSchedule.Due(nowMs, _adaptiveRates, _entities.Keys);
+		if (targets.Count > 0)
+		{
+			_playerStream.BroadcastPlayerState(targets);
 		}
 	}
 
@@ -478,6 +487,7 @@ public sealed class EntitySyncService : ICuoService, IEntitySyncControl, ISessio
 			return;
 		}
 
+		_stateSendSchedule.Remove(steamId);
 		_entities.Remove(steamId);
 		RefreshRemotePlayers();
 		if (_session.Role == SessionRole.Host)
@@ -493,6 +503,8 @@ public sealed class EntitySyncService : ICuoService, IEntitySyncControl, ISessio
 	/// session go through <see cref="OnMemberRemoved"/> instead.</summary>
 	public void ResetSessionState()
 	{
+		_stateSendSchedule.Reset();
+		_reportSendSchedule.Reset();
 		_entities.Clear();
 		RefreshRemotePlayers();
 		_selfSyncActive = false;
@@ -506,7 +518,7 @@ public sealed class EntitySyncService : ICuoService, IEntitySyncControl, ISessio
 	/// <summary>Host side: allocate ids, register the member and announce the join
 	/// (self-activation + roster backfill + roster announce), then push the first
 	/// snapshot so the clone renders immediately instead of waiting up to one
-	/// 20 Hz tick for the next broadcast (same mechanism serves
+	/// stream tick for the next broadcast (same mechanism serves
 	/// respawn/reconnect).</summary>
 	private void StartMemberSync(MemberPresenceTable.MemberPresence presence)
 	{
@@ -526,7 +538,7 @@ public sealed class EntitySyncService : ICuoService, IEntitySyncControl, ISessio
 
 		var joinMsg = _roster.SendRosterTo(presence.SteamId, entity.EntityId, presence.ReportedSpawnPos, _localPlayer, _entities.Values);
 		_roster.AnnounceJoin(joinMsg, presence.SteamId, _entities.Values); // roster: announce to the others
-		_playerStream.BroadcastPlayerState();
+		SendDueStates(_time.NowMs);
 		_log.LogInformation("PlayerJoin sent: local {Local} ({LocalId}), member {Guest} ({GuestId}).",
 			_localPlayer.SteamId, _localPlayer.EntityId, presence.SteamId, entity.EntityId);
 	}

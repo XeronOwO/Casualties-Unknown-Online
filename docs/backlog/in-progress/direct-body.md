@@ -168,6 +168,17 @@ and visible limb-level decal/particle close-up remain pending. After the first
 reset, another native wound again produced skin loss and nonzero bleeding, so
 healing did not leave the wound path disabled.
 
+**Report 10 follow-up plan (2026-12-24):** Add one registered acceptance case
+that uses the existing `bleeding-patient` fixture on the member and leaves
+death, presentation and recovery to the game. Wait for the member's native
+death state, issue the host's accepted `/heal @a`, and verify all member limbs
+plus the member body and host clone after particles settle. Keep the 15 air and
+15 water emitters present, require no remaining bleed/overlay/particles, then
+seed one fresh native wound and verify it appears locally and on the clone.
+Capture both clients during the same isolated owned-pair run. Clean up the
+test wound before leaving the case. This covers the missing death branch while
+retaining the existing controlled-wound evidence.
+
 **1c partial, native liquid response (2026-12-21):** The same boxed pair ran
 `body-fluid-forces` on both local bodies. With the same injected one-step
 velocity, native water (`liquid=1`) returned `(4.575, 0.600)` and glowing
@@ -189,6 +200,22 @@ over the following seconds as the source cell cleared. This did not reproduce
 a sustained fall through algae, but the local fill was transient and the
 full-window capture is too dark to judge the body pose. Repeat in a visible,
 stable native algae pool before closing this row.
+
+**1c ownership-path audit and focused tests (2026-12-24):** The native
+`LiquidAffect.FixedUpdate` path remains enabled on each client's own body and
+limbs; `HostVitalsSuppressionPatches` skips it only for a `RemoteBodyDriver`
+render clone. Host-owned fluid-cell simulation and the guest's replayed water
+pushers are separate from local body drag. Mod-liquid touch also returns unless
+the target is `PlayerCamera.main.body`. `CharacterHealthMsg.Stamina` feeds the
+remote vitals snapshot, and the existing owner `LegSpeedMult` snapshot drives
+the clone's movement-debility pose. The exhausted physical-swing path is
+explicitly online-only in `BodyAttackPatch`: `MeleeRecovery` scales the native
+cooldown below 35 stamina and writes the resulting value to
+`PlayerCamera.lastAttackCool`. Focused liquid,
+melee-recovery, pose and snapshot tests passed 16/16. This establishes the
+source boundaries and pure recovery rule, but not the player's solo-versus-pair
+water resistance, either visible meter, a stable-algae `X` fall, or the live
+severe-exhaustion attack period. No production code changed from this audit.
 
 **Report 11, noclip rider release (2026-12-21):** In the isolated pair, the
 guest noclip rider initially followed the host at the expected back offset,

@@ -170,7 +170,172 @@ internal sealed class ConsoleHealCase : AcceptanceCase
 		context.Read("member-reset-line", JsonSerializer.SerializeToElement(resetLine));
 		context.Read("member-limb-healed", healed);
 		Require(LimbRestored(healed), "the member's limb was not restored by the host's /heal: " + Raw(healed));
+
+		await CheckBleedingDeathRecoveryAsync(context, limbIndex, cancellationToken).ConfigureAwait(false);
 	}
+
+	private static async Task CheckBleedingDeathRecoveryAsync(CaseContext context, int limbIndex, CancellationToken cancellationToken)
+	{
+		try
+		{
+			var seeded = await context.MemberRecipeAsync("bleeding-patient", cancellationToken).ConfigureAwait(false);
+			context.Read("member-near-bleeding-death", seeded);
+			Require(Boolean(seeded, "ok") == true, "could not stage the native bleeding-death fixture: " + Raw(seeded));
+
+			JsonElement? deadState = null;
+			for (var wait = 0; wait < 60; wait++)
+			{
+				deadState = await context.MemberRecipeAsync("body-read", cancellationToken).ConfigureAwait(false);
+				var body = LocalBody(deadState);
+				if (Boolean(body, "alive") == false && Boolean(deadState, "deathReceiptVisible") == true)
+				{
+					break;
+				}
+
+				await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
+			}
+
+			context.Read("member-native-bleeding-death", deadState);
+			Require(Boolean(LocalBody(deadState), "alive") == false && Boolean(deadState, "deathReceiptVisible") == true,
+				"the native bleeding fixture did not reach the member's death screen: " + Raw(deadState));
+
+			var answer = await context.Session.ActionAsync(context.Session.HostUrl, "console", cancellationToken, ("-Text", "/heal @a")).ConfigureAwait(false);
+			context.Read("host-heals-dead-member", answer);
+			Require(Boolean(answer, "applied") == true, "the host's /heal @a did not reach the dead member: " + answer.GetRawText());
+
+			JsonElement? revived = null;
+			JsonElement? memberView = null;
+			JsonElement? hostView = null;
+			var clean = false;
+			for (var wait = 0; wait < 40; wait++)
+			{
+				var readings = await Task.WhenAll(
+					context.MemberRecipeAsync("body-read", cancellationToken),
+					context.MemberRecipeAsync("body-ownership", cancellationToken),
+					context.RecipeAsync("body-ownership", cancellationToken)).ConfigureAwait(false);
+				revived = readings[0];
+				memberView = readings[1];
+				hostView = readings[2];
+				clean = Boolean(LocalBody(revived), "alive") == true
+					&& CleanBlood(FindBody(memberView, local: true))
+					&& CleanBlood(FindBody(hostView, local: false));
+				if (clean)
+				{
+					break;
+				}
+
+				await Task.Delay(TimeSpan.FromMilliseconds(150), cancellationToken).ConfigureAwait(false);
+			}
+
+			context.Read("member-revived-body", revived);
+			context.Read("member-revived-own-view", FindBody(memberView, local: true));
+			context.Read("host-revived-member-clone", FindBody(hostView, local: false));
+			Require(clean, "the dead member or host clone retained blood/particle state after /heal: member="
+				+ Raw(FindBody(memberView, local: true)) + "; hostClone=" + Raw(FindBody(hostView, local: false)));
+
+			await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken).ConfigureAwait(false);
+			memberView = await context.MemberRecipeAsync("body-ownership", cancellationToken).ConfigureAwait(false);
+			hostView = await context.RecipeAsync("body-ownership", cancellationToken).ConfigureAwait(false);
+			context.Read("member-revived-own-view-after-settle", FindBody(memberView, local: true));
+			context.Read("host-revived-member-clone-after-settle", FindBody(hostView, local: false));
+			Require(CleanBlood(FindBody(memberView, local: true)) && CleanBlood(FindBody(hostView, local: false)),
+				"blood particles or overlays resumed after the reset settled: member="
+				+ Raw(FindBody(memberView, local: true)) + "; hostClone=" + Raw(FindBody(hostView, local: false)));
+
+			for (var index = 0; index < 15; index++)
+			{
+				var healed = await context.MemberRecipeAsync("limb-read", cancellationToken,
+					("source", "local"), ("limb", index.ToString(CultureInfo.InvariantCulture)), ("target", context.MemberId)).ConfigureAwait(false);
+				Require(LimbRestored(healed), $"member limb {index} was not restored after bleeding death: {Raw(healed)}");
+			}
+
+			var freshWound = await context.MemberRecipeAsync("wound-seed", cancellationToken,
+				("limb", limbIndex.ToString(CultureInfo.InvariantCulture)), ("force", "300"), ("infection", "0")).ConfigureAwait(false);
+			context.Read("member-fresh-wound-after-death", freshWound);
+			Require(Boolean(freshWound, "ok") == true && Number(freshWound, "skinHealth") < 99 && Number(freshWound, "bleedAmount") > 0.5,
+				"a fresh native wound did not work after death and recovery: " + Raw(freshWound));
+
+			var freshLocal = await context.MemberRecipeAsync("limb-read", cancellationToken,
+				("source", "local"), ("limb", limbIndex.ToString(CultureInfo.InvariantCulture)), ("target", context.MemberId)).ConfigureAwait(false);
+			context.Read("member-fresh-wound-local-limb", freshLocal);
+			Require(Number(freshLocal, "skinHealth") < 99 && Number(freshLocal, "bleedAmount") > 0.5,
+				"the member's local limb did not retain the fresh wound: " + Raw(freshLocal));
+
+			var freshRemote = false;
+			JsonElement? freshMemberView = null;
+			JsonElement? freshHostView = null;
+			for (var wait = 0; wait < 20; wait++)
+			{
+				var views = await Task.WhenAll(
+					context.MemberRecipeAsync("body-ownership", cancellationToken),
+					context.RecipeAsync("body-ownership", cancellationToken)).ConfigureAwait(false);
+				freshMemberView = views[0];
+				freshHostView = views[1];
+				freshRemote = Number(FindBody(freshMemberView, local: true), "bleed") > 0.5
+					&& Number(FindBody(freshHostView, local: false), "bleed") > 0.5;
+				if (freshRemote)
+				{
+					break;
+				}
+
+				await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
+			}
+
+			context.Read("member-fresh-wound-own-view", FindBody(freshMemberView, local: true));
+			context.Read("host-fresh-wound-member-clone", FindBody(freshHostView, local: false));
+			Require(freshRemote, "the fresh post-recovery wound did not reach the observer clone");
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(12));
+			try
+			{
+				var cleanupAnswer = await context.Session.ActionAsync(context.Session.HostUrl, "console", cleanup.Token, ("-Text", "/heal @a")).ConfigureAwait(false);
+				if (Boolean(cleanupAnswer, "applied") != true)
+				{
+					context.Note("final /heal @a cleanup was not applied: " + cleanupAnswer.GetRawText());
+				}
+			}
+			catch (Exception exception) when (exception is DriverException or OperationCanceledException)
+			{
+				context.Note("final /heal @a cleanup failed: " + exception.Message);
+			}
+		}
+	}
+
+	private static JsonElement? LocalBody(JsonElement? reading) =>
+		reading is { ValueKind: JsonValueKind.Object } state && state.TryGetProperty("localBody", out var body)
+			? body
+			: null;
+
+	private static JsonElement? FindBody(JsonElement? reading, bool local)
+	{
+		if (reading is not { ValueKind: JsonValueKind.Object } state
+			|| !state.TryGetProperty("bodies", out var bodies)
+			|| bodies.ValueKind != JsonValueKind.Array)
+		{
+			return null;
+		}
+
+		foreach (var body in bodies.EnumerateArray())
+		{
+			if (Boolean(body, "local") == local)
+			{
+				return body;
+			}
+		}
+
+		return null;
+	}
+
+	private static bool CleanBlood(JsonElement? body) => body is { ValueKind: JsonValueKind.Object }
+		&& Number(body, "bleed") <= 0.01
+		&& Number(body, "fur") <= 0.01
+		&& Number(body, "overlay") <= 0.01
+		&& Number(body, "particles") == 0
+		&& Number(body, "rate") <= 0.01
+		&& Number(body, "airEmitters") == 15
+		&& Number(body, "waterEmitters") == 15;
 
 	private static bool LimbRestored(JsonElement? reading) =>
 		Boolean(reading, "dismembered") == false && Number(reading, "skinHealth") >= 99 && Number(reading, "bleedAmount") <= 1;

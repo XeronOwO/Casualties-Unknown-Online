@@ -132,6 +132,17 @@ Use an isolated pair and the same build for compatible rows. These are expected 
 
 The source review found intentional transport differences for platform invitations and account-link proof, with shared admission, moderation, command authorization and settings paths. This is a bounded source inventory, not a claim that every live transport scenario passed.
 
+### 5c source recheck — 2026-12-24
+
+- `HostKickService` and `HostBanService` accept an admitted session member ID and use the common `PacketSender` plus
+  `ISessionControl` removal path. Neither service branches on Steam versus IP-direct transport. The ban file is still
+  named around Steam IDs for compatibility with its existing host-ban contract, so this source finding does not claim
+  that IP-direct bans have been persisted under a new identity model.
+- `HostRulesAnnouncer` sends the host-authoritative rule set on member admission, world entry and the shared change
+  edge. `IpDirectActions` and `LobbySwitchActions` only own transport-specific create/join/leave entry points, while
+  late-join admission and the host-rule protocol remain shared. This closes the source-audit row for moderation and
+  settings, while live transport runs remain the stated verification boundary.
+
 ### 5d evidence alignment — 2026-12-24
 
 | Required case | Existing evidence | What it does not prove |

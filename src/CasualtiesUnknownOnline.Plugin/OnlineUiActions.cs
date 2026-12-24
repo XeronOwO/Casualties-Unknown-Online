@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Session;
+using CasualtiesUnknownOnline.Runtime.Session.Permissions;
 using CasualtiesUnknownOnline.Runtime.Session.PlayerInteraction;
 using CasualtiesUnknownOnline.Runtime.Session.World;
 
@@ -16,6 +17,7 @@ internal sealed class OnlineUiActions(
 	SessionService session,
 	IHostBanService hostBan,
 	IHostCheatPermissionService hostCheat,
+	ICheatPermissionAnnouncement cheatAnnouncement,
 	IPlayerInteractionControl playerInteraction,
 	IRemoteInventoryPresentation? remoteInventory,
 	IRemoteMedicalPresentation? remoteMedical,
@@ -25,6 +27,7 @@ internal sealed class OnlineUiActions(
 	private readonly SessionService _session = session;
 	private readonly IHostBanService _hostBan = hostBan;
 	private readonly IHostCheatPermissionService _hostCheat = hostCheat;
+	private readonly ICheatPermissionAnnouncement _cheatAnnouncement = cheatAnnouncement;
 	private readonly IPlayerInteractionControl _playerInteraction = playerInteraction;
 	private readonly IRemoteInventoryPresentation? _remoteInventory = remoteInventory;
 	private readonly IRemoteMedicalPresentation? _remoteMedical = remoteMedical;
@@ -198,11 +201,32 @@ internal sealed class OnlineUiActions(
 
 	public bool UnbanMemberFromUi(ulong targetSteamId) => _hostBan.Unban(targetSteamId);
 
-	public bool GrantCheatFromUi(ulong targetSteamId) => _hostCheat.Grant(targetSteamId, out _);
+	public bool GrantCheatFromUi(ulong targetSteamId)
+	{
+		var changed = _hostCheat.Grant(targetSteamId, out _);
+		if (!changed && !_hostCheat.IsGranted(targetSteamId))
+		{
+			return false;
+		}
+
+		// Match /op: a stale control frame that already reached the granted state
+		// still repairs a member that missed the earlier absolute announcement.
+		_cheatAnnouncement.AnnounceAll();
+		return true;
+	}
 
 	public bool AddCheatWhitelistFromUi(ulong targetSteamId) => _hostCheat.AddToWhitelist(targetSteamId, out _);
 
-	public bool RevokeCheatFromUi(ulong targetSteamId) => _hostCheat.Revoke(targetSteamId, out _);
+	public bool RevokeCheatFromUi(ulong targetSteamId)
+	{
+		if (!_hostCheat.Revoke(targetSteamId, out _))
+		{
+			return false;
+		}
+
+		_cheatAnnouncement.AnnounceAll();
+		return true;
+	}
 
 	public bool RemoveCheatWhitelistFromUi(ulong targetSteamId) => _hostCheat.RemoveFromWhitelist(targetSteamId, out _);
 }

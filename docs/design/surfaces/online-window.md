@@ -44,6 +44,18 @@ provides a layout. Losing the last layout switches an open Mods page to Preferen
   malformed value. `Runtime/OnlineUi/OnlineUiHostRules.cs` uses `HostRuleSet.FromOptions(new HostRulesOptions(), new RespawnOptions())`
   and compares numbers before rounding. If rounding would hide a difference, both views display the exact
   value instead. Grouping does not reorder command completion.
+- **The Admin page owns member administration.** Granting or revoking Steam cheat access and editing the
+  host-local reconnect whitelist live in `Admin` → `Members`. The host sees the two layers separately,
+  including when a member has both. The global member-cheat switch is a separate gate, so the row names
+  when it is off even if a session grant is set. Per-member entries remain editable while the switch is off,
+  allowing the host to prepare a roster without enabling commands. A grant or revoke is announced to current
+  members after a successful edit. Whitelist changes persist on the host and affect automatic grants at admission or a new run. These
+  controls are absent for unhandshaken members and in IP-direct sessions. Other members do not see the
+  host-local whitelist, and the Players page does not project it as a session fact. The Quick Panel remains
+  focused on cooperative in-world actions.
+- **A permission edit reports failure where the host performed it.** The row re-renders the updated state
+  after success. If the member left or the operation failed, the host sees a localized recovery message
+  instead of a silent no-op.
 - The active host sees **Reset** only beside a changed rule. It writes that rule alone through the same
   `HostRulesConfigEditor.TrySet` as an edit. For a numeric setting the button occupies a slot next to the
   name. `OnlineUiRowModel.WithSettingAction` keeps the slider and field at stable indices when the button
@@ -127,7 +139,9 @@ A compact window with pages, listing the party and the session's state, opening 
 
 ## Records
 
-Decision 228 (the window has no console page), decision 230 (CUO's own guard never blocks CUO's own surface).
+Decision 228 (the window has no console page), decision 230 (CUO's own guard never blocks CUO's own surface),
+and the [direct identity ticket](../../backlog/in-progress/direct-identity.md) for host-local versus session
+cheat-permission state.
 The [settings review](../../backlog/done/online-ui-ergonomics.md) supersedes the earlier row styling:
 "Only section headings receive a gray row fill." The 2026-12-19 UTC in-game readings there show that the
 native list displays four of seven rows and its handle occupies four sevenths of the track.

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CasualtiesUnknownOnline.Runtime.Configuration;
@@ -14,9 +15,9 @@ namespace CasualtiesUnknownOnline;
 ///
 /// <para>
 /// The information-only Players page uses <see cref="BuildRosterRows"/> and never calls the action-card
-/// renderer. The action card is reserved for the quick panel and the admin surface; "which buttons apply
-/// to this member" is answered once (<see cref="AdminActions"/>, <see cref="InteractionActions"/>) and
-/// handed to those action-owning renderers, so their eligibility cannot drift.
+/// renderer. The Quick Panel renders cooperative interactions, while the Admin page renders moderation and
+/// permission controls. Each action family answers its eligibility once (<see cref="AdminActions"/>,
+/// <see cref="InteractionActions"/>) and hands the result to its owning surface.
 /// </para>
 ///
 /// <para>
@@ -106,10 +107,19 @@ internal static class OnlineUiMemberListDrawer
 		return row.RttMs >= 0f ? state + $", {row.RttMs:F0} ms" : state;
 	}
 
-	internal static string CheatStatus(OnlineUiContext ctx, OnlineUiMemberRow row) =>
-		row.IsCheatGranted
-			? ctx.T("admin.cheat.granted")
-			: row.IsCheatWhitelisted ? ctx.T("admin.cheat.whitelisted") : ctx.T("admin.cheat.neither");
+	internal static string CheatStatus(OnlineUiContext ctx, OnlineUiMemberRow row)
+	{
+		var state = (row.IsCheatGranted, row.IsCheatWhitelisted) switch
+		{
+			(true, true) => ctx.T("admin.cheat.granted_whitelisted"),
+			(true, false) => ctx.T("admin.cheat.granted"),
+			(false, true) => ctx.T("admin.cheat.whitelisted"),
+			_ => ctx.T("admin.cheat.neither"),
+		};
+		return ctx.HostRules.AllowMemberCheatVerbs
+			? state
+			: state + "   |   " + ctx.T("admin.cheat.switch_off");
+	}
 
 	/// <summary>The card's status line: handshake, world state, RTT, vitals, inventory and the flags.</summary>
 	internal static string Status(OnlineUiContext ctx, OnlineUiMemberRow row)
@@ -170,7 +180,7 @@ internal static class OnlineUiMemberListDrawer
 	/// <summary>The host's admin buttons for this member, in order.</summary>
 	internal static IReadOnlyList<OnlineUiMemberAction> AdminActions(OnlineUiContext ctx, OnlineUiMemberRow row)
 	{
-		var actions = new List<OnlineUiMemberAction>(2);
+		var actions = new List<OnlineUiMemberAction>(4);
 		if (row.CanKick)
 		{
 			actions.Add(new OnlineUiMemberAction(
@@ -189,7 +199,7 @@ internal static class OnlineUiMemberListDrawer
 				() => ctx.BanMember?.Invoke(row.SteamId)));
 		}
 
-		if (row.CanKick && !ctx.IpDirectActive)
+		if (row.CanKick && row.Handshaken && !ctx.IpDirectActive)
 		{
 			if (row.IsCheatGranted)
 			{
@@ -197,7 +207,7 @@ internal static class OnlineUiMemberListDrawer
 					$"member.cheat.deop.{row.SteamId:X}",
 					ctx.T("admin.cheat.revoke"),
 					74f,
-					() => ctx.RevokeCheat?.Invoke(row.SteamId)));
+					() => InvokeCheatPermissionAction(ctx, ctx.RevokeCheat, row.SteamId)));
 			}
 			else
 			{
@@ -205,28 +215,36 @@ internal static class OnlineUiMemberListDrawer
 					$"member.cheat.op.{row.SteamId:X}",
 					ctx.T("admin.cheat.grant"),
 					74f,
-					() => ctx.GrantCheat?.Invoke(row.SteamId)));
+					() => InvokeCheatPermissionAction(ctx, ctx.GrantCheat, row.SteamId)));
 			}
 
-			if (row.IsCheatWhitelisted && !row.IsCheatGranted)
+			if (row.IsCheatWhitelisted)
 			{
 				actions.Add(new OnlineUiMemberAction(
 					$"member.cheat.unwhitelist.{row.SteamId:X}",
 					ctx.T("admin.cheat.unwhitelist"),
 					96f,
-					() => ctx.RemoveCheatWhitelist?.Invoke(row.SteamId)));
+					() => InvokeCheatPermissionAction(ctx, ctx.RemoveCheatWhitelist, row.SteamId)));
 			}
-			else if (!row.IsCheatWhitelisted)
+			else
 			{
 				actions.Add(new OnlineUiMemberAction(
 					$"member.cheat.whitelist.{row.SteamId:X}",
 					ctx.T("admin.cheat.whitelist"),
 					96f,
-					() => ctx.AddCheatWhitelist?.Invoke(row.SteamId)));
+					() => InvokeCheatPermissionAction(ctx, ctx.AddCheatWhitelist, row.SteamId)));
 			}
 		}
 
 		return actions;
+	}
+
+	private static void InvokeCheatPermissionAction(OnlineUiContext ctx, Func<ulong, bool>? action, ulong steamId)
+	{
+		if (action?.Invoke(steamId) != true)
+		{
+			ctx.Notify?.Invoke(ctx.T("admin.cheat.change_failed"));
+		}
 	}
 
 	/// <summary>
@@ -348,9 +366,9 @@ internal static class OnlineUiMemberListDrawer
 		return actions;
 	}
 
-	/// <summary>The action card as display-list rows for the game's own controls. It is used by the quick
-	/// panel for its selected target; the Players page deliberately uses <see cref="BuildRoster"/> instead
-	/// so it remains information-only.</summary>
+	/// <summary>The cooperative action card as display-list rows for the game's own controls. It is used by the quick
+	/// panel for its selected target; host administration stays on the Admin page and the Players page uses
+	/// <see cref="BuildRoster"/> instead so it remains information-only.</summary>
 	internal static void Build(OnlineUiContext ctx, OnlineUiPageBuilder page, IReadOnlyList<OnlineUiMemberRow> rows)
 	{
 		if (rows.Count == 0)
@@ -361,13 +379,7 @@ internal static class OnlineUiMemberListDrawer
 
 		foreach (var row in rows)
 		{
-			var identity = new List<OnlineUiElementModel> { page.LabelElement(Identity(ctx, row)) };
-			foreach (var action in AdminActions(ctx, row))
-			{
-				identity.Add(page.ButtonElement(action.Id, action.Label, action.Invoke, action.Width));
-			}
-
-			page.Row([.. identity]);
+			page.Label(Identity(ctx, row));
 			page.Muted(Status(ctx, row));
 
 			var interactions = InteractionActions(ctx, row);
@@ -397,7 +409,7 @@ internal static class OnlineUiMemberListDrawer
 		foreach (var row in rows)
 		{
 			page.Label(Identity(ctx, row));
-			page.Muted(RosterStatus(ctx, row) + "   |   " + CheatStatus(ctx, row));
+			page.Muted(RosterStatus(ctx, row));
 		}
 	}
 }

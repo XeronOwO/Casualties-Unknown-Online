@@ -9,8 +9,8 @@ namespace CasualtiesUnknownOnline;
 /// <para>
 /// It carries an interaction selected from <see cref="OnlineUiMemberProjection"/> to an action-owning
 /// surface. The Players page has its own read-only roster and does not render these actions. The quick
-/// panel draws the selected member's actions through <see cref="OnlineUiMemberListDrawer.Build"/>, while
-/// the Admin page consumes the moderation actions from <see cref="OnlineUiMemberListDrawer.AdminActions"/>.
+/// panel draws the selected member's cooperative actions through <see cref="OnlineUiMemberListDrawer.Build"/>,
+/// while the Admin page consumes moderation and permission actions from <see cref="OnlineUiMemberListDrawer.AdminActions"/>.
 /// </para>
 /// </summary>
 internal readonly record struct OnlineUiMemberAction(string Id, string Label, float Width, Action Invoke);

@@ -44,3 +44,43 @@ Use an isolated pair and the same build for compatible rows. These are expected 
   action, and exposes candidate IDs in completion. `CommandSelectorResolverTests`, `CommandSelectorSuggestionsTests`
   and the command suites cover that behavior. The remaining 5e live check is visual confirmation that the displayed
   candidates are distinguishable in the operator surface.
+
+### 5b UI decision — 2026-12-24
+
+- **User and task:** the host needs to identify a verified Steam member, grant or revoke current-session cheat access,
+  and manage the separate host-local reconnect whitelist. Members should see the permission state the host announced,
+  while the host must be able to see both independent layers before deciding what to change.
+- **Entry and surface:** keep these administrative actions in Online window → Admin → Members. The Quick Panel stays
+  an in-world cooperative-action surface and the Players page stays read-only. This adds a trip through the Online
+  window for an uncommon policy change, while keeping policy controls out of the compact gameplay panel.
+- **States and transitions:** show grant and whitelist state independently for the active host. A grant or revoke
+  changes the current session and is announced to all current members; adding or removing a whitelist entry changes
+  only the host-local persistence layer. A whitelisted member can therefore be ungranted now and regain a grant on
+  reconnect. Offer each applicable change independently so the host can revoke, remove the whitelist, or do both.
+  Hide Steam permission controls for IP-direct sessions and for members who have not completed the handshake.
+- **The global member-cheat switch remains a separate gate.** Keep per-member entries editable while it is off so the
+  host can prepare a roster. The Admin status must say the switch is off, and a member's cheat command must still be
+  refused until the switch and that member's session grant are both on.
+- **Interruption and recovery:** closing the window or changing pages leaves no pending edit. Returning to Admin reads
+  the current host state. A failed edit gives a localized, actionable message. The successful state is visible on the
+  next frame. No color-only state is used.
+- **Visual and acceptance conditions:** keep member identity readable, put the permission status beneath it, and
+  reserve administrative controls for the Admin card. Verify the short and long member names in both UI languages.
+  In a Steam pair, check host/member roster convergence after grant and revoke, persisted whitelist behavior after
+  reconnect, removal of whitelist behavior, refusal for ungranted members, and absence of controls in IP-direct,
+  unhandshaken, Players and Quick Panel contexts. The claimed reduction in in-world clutter is a design expectation,
+  not a measured usability result.
+- **Implementation and focused evidence:** the UI grant/revoke delegates now announce successful changes through the
+  existing roster broadcaster. The host Admin page displays all four independent grant/whitelist combinations and
+  offers each applicable action. A closed host switch is stated alongside member grant status. Failed edits show a
+  localized recovery line. Steam controls are hidden until the
+  member is handshaken, and are absent on IP-direct. The Players page no longer reads host-local whitelist state, and
+  the Quick Panel no longer includes host administration. The new UI flow pins and related projection/permission/
+  localization tests passed 126 checks; the full solution build passed with zero warnings and errors. Focused format
+  verification passed for the changed source and test files.
+- **Gate status:** the complete NormativeGates suite reported 897 passed and 13 existing repository failures in
+  documentation-pair hashes, stale ticket links/indexing, native citation annotations, source-shape/code-sweep counts
+  and fully-qualified-name checks. None names the changed UI page or current ticket. These repository-wide failures
+  remain outside this ticket's active scope.
+- **Remaining:** a live two-account Steam interaction and visual capture has not yet run on this batch. 5c, 5d and 5e
+  remain open as stated above. Do not close this ticket on the code and unit evidence alone.

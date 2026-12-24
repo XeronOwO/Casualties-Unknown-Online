@@ -61,7 +61,13 @@ internal static class OnlineUiAdminDrawer
 			}
 
 			page.Row([.. identity]);
-			page.Muted(OnlineUiMemberListDrawer.RosterStatus(ctx, row));
+			var status = OnlineUiMemberListDrawer.RosterStatus(ctx, row);
+			if (IsHost(ctx))
+			{
+				status += "   |   " + OnlineUiMemberListDrawer.CheatStatus(ctx, row);
+			}
+
+			page.Muted(status);
 		}
 	}
 

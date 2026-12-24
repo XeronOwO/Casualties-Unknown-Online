@@ -52,6 +52,25 @@ and disappears while following. An observer waiting alone can still leave
 through the pause menu. Neither their local equipment nor a peer's copy of
 their body may reappear when the character and world checkpoints arrive.
 
+## Leaving a run while the room stays open
+
+A player who returns to the menu after a death, a personal ending or a
+spectator command must be able to play the next run with their own HUD,
+camera and sound. Stopping the follow inside the current run still returns
+to the death screen or the paper. A player who entered observation with
+a living body may keep observing while that run continues.
+
+The client releases the watched target, camera, HUD, receipt controls and
+sound restrictions when it reports a real return to the menu. The room
+can stay connected across that transition. Following the host into a new
+layer remains part of the run. A restored Merc observer in the laboratory
+uses the returning-observer flow above.
+
+Check the menu before disconnecting and the next run with the same clients.
+The ending must leave neither a watched player nor a spectator sound gate.
+A pad launch and a block placement must play on both sides. The ordinary
+Watch, Stop, revive and lab rejoin cases still apply.
+
 ## Refusals
 
 | Condition | The player reads |

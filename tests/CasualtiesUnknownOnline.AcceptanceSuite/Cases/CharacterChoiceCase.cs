@@ -222,7 +222,7 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 		try
 		{
 			await TriggerSessionWinAsync(context, cancellationToken).ConfigureAwait(false);
-			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
+			context.Read("host:before-world-exit", await context.RecipeAsync("spectator-read", cancellationToken).ConfigureAwait(false));
 			var hostAfterWin = await context.RecipeAsync("character-read", cancellationToken).ConfigureAwait(false);
 			var memberAfterWin = await context.MemberRecipeAsync("character-read", cancellationToken).ConfigureAwait(false);
 			context.Read("host:after-win", hostAfterWin);
@@ -348,29 +348,23 @@ internal sealed class CharacterChoiceCase : AcceptanceCase
 
 	private static async Task LeaveHostSessionAsync(CaseContext context, CancellationToken cancellationToken)
 	{
-		try
-		{
-			await context.Session.ActionAsync(context.Session.HostUrl, "leave-world", cancellationToken).ConfigureAwait(false);
-			await context.Session.WaitWorldExitAsync(context.Session.HostUrl, cancellationToken).ConfigureAwait(false);
-		}
-		catch (Exception exception)
-		{
-			context.Note("the host was already out of the world: " + exception.Message);
-		}
+		var session = context.Session;
+		await session.ActionAsync(session.HostUrl, "leave-world", cancellationToken).ConfigureAwait(false);
+		Require(await session.WaitWorldExitAsync(session.HostUrl, cancellationToken).ConfigureAwait(false),
+			"the host did not leave the world after the Merc ending");
+		var menu = await session.WaitUntilAsync(session.HostUrl,
+			state => !SessionDriver.StateTrue(state, "sessionInWorld"), TimeSpan.FromSeconds(8), cancellationToken).ConfigureAwait(false);
+		Require(SessionDriver.StateTrue(menu, "active") && !SessionDriver.StateTrue(menu, "sessionInWorld"),
+			"expected to reach the menu before ending the room: " + menu);
+		var presentation = await context.RecipeAsync("spectator-read", cancellationToken).ConfigureAwait(false);
+		context.Read("host:menu-before-disconnect", presentation);
+		Require(Boolean(presentation, "ok") == true && Boolean(presentation, "menu") == true
+			&& Boolean(presentation, "spectator") == false && StringValue(presentation, "watching") == "0"
+			&& Boolean(presentation, "gateActive") == false,
+			"the previous world's spectator camera or sound gate is still active: " + Raw(presentation));
 
-		try
-		{
-			await context.Session.ActionAsync(
-				context.Session.HostUrl,
-				"click",
-				cancellationToken,
-				("-Control", "home.leave")).ConfigureAwait(false);
-			await Task.Delay(TimeSpan.FromMilliseconds(750), cancellationToken).ConfigureAwait(false);
-		}
-		catch (Exception exception)
-		{
-			context.Note("could not leave the host's session: " + exception.Message);
-		}
+		var outside = await session.ClearMemberSessionAsync(cancellationToken, session.HostUrl).ConfigureAwait(false);
+		Require(!SessionDriver.StateTrue(outside, "active"), "the host did not leave the room: " + outside);
 	}
 
 	private static string ButtonAt(JsonElement? reading, string property, int index)

@@ -4,11 +4,7 @@ using System.Text.Json;
 namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 
 /// <summary>
-/// A host's own block placement plays on the member's machine: the host is given metal scrap, the member
-/// arms its one-shot sound recorder, and the host places the scrap through the game's own use path (the
-/// item's placement action aims at the look position, raycasts the ground and plays the scrapmetal clip).
-/// The member's recorder must carry that clip — this is the row the 2026-09-06 report called silent on the
-/// guest, and its audible half still had no device.
+/// Place scrap through native item use and verify one local sound and one remote replay.
 /// </summary>
 internal sealed class BlockPlaceSoundCase : AcceptanceCase
 {
@@ -32,34 +28,50 @@ internal sealed class BlockPlaceSoundCase : AcceptanceCase
 		context.Read("provided", provided);
 		Require(Boolean(provided, "ok") == true, "the host could not be given metal scrap: " + Raw(provided));
 
-		var memberArmed = await context.MemberRecipeAsync("sound-log", cancellationToken, ("mode", "start"), ("match", "scrapmetal")).ConfigureAwait(false);
-		context.Read("member armed", memberArmed);
-
-		// The placement action aims five metres along the look direction, raycasts the ground and places the
-		// block where the ray hits. Aiming straight down reaches the floor the body stands on.
-		var placed = await context.RecipeAsync("item-use", cancellationToken,
-			("type", "scrapmetal"),
-			("aim-x", "0"),
-			("aim-y", "-1")).ConfigureAwait(false);
-		context.Read("host placed", placed);
-		Require(Boolean(placed, "ok") == true, "the host could not place the scrap: " + Raw(placed));
-
-		// The placement's sound is a reliable one-shot, not a synchronous return: the host's use answer can
-		// arrive before the member has replayed the clip. Poll the recorder instead of racing one read.
-		var heard = await context.MemberRecipeAsync("sound-log", cancellationToken, ("mode", "read"), ("match", "scrapmetal")).ConfigureAwait(false);
-		var line = Text(heard, "line");
-		var deadline = Stopwatch.StartNew();
-		while (!line.Contains("scrapmetal@", StringComparison.Ordinal) && deadline.Elapsed < TimeSpan.FromSeconds(8))
+		try
 		{
-			await Task.Delay(100, cancellationToken).ConfigureAwait(false);
-			heard = await context.MemberRecipeAsync("sound-log", cancellationToken, ("mode", "read"), ("match", "scrapmetal")).ConfigureAwait(false);
-			line = Text(heard, "line");
-		}
+			await RecordAsync(context, "start", cancellationToken).ConfigureAwait(false);
 
-		context.Read("member heard", heard);
-		Require(line.Contains("scrapmetal@", StringComparison.Ordinal),
-			"the member's recorder did not carry the placement's sound: " + Raw(heard));
+			// The native placement ray reaches the floor when aimed down.
+			var placed = await context.RecipeAsync("item-use", cancellationToken,
+				("type", "scrapmetal"),
+				("aim-x", "0"),
+				("aim-y", "-1")).ConfigureAwait(false);
+			context.Read("host placed", placed);
+			Require(Boolean(placed, "ok") == true, "the host could not place the scrap: " + Raw(placed));
+
+			var deadline = Stopwatch.StartNew();
+			using var tick = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+			JsonElement?[] heard;
+			do
+			{
+				heard = await RecordAsync(context, "read", cancellationToken).ConfigureAwait(false);
+				if (heard.All(reading => CountPlacements(reading) > 0))
+				{
+					break;
+				}
+			}
+			while (deadline.Elapsed < TimeSpan.FromSeconds(8) && await tick.WaitForNextTickAsync(cancellationToken).ConfigureAwait(false));
+
+			context.Read("host heard", heard[0]);
+			context.Read("member heard", heard[1]);
+			Require(CountPlacements(heard[0]) == 1 && CountPlacements(heard[1]) == 1,
+				"expected one placement sound per client, host " + Raw(heard[0]) + ", member " + Raw(heard[1]));
+		}
+		finally
+		{
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+			await RecordAsync(context, "stop", cleanup.Token).ConfigureAwait(false);
+		}
 	}
+
+	private static Task<JsonElement?[]> RecordAsync(CaseContext context, string mode, CancellationToken token) =>
+		Task.WhenAll(
+			context.RecipeAsync("sound-log", token, ("mode", mode), ("match", "scrapmetal")),
+			context.MemberRecipeAsync("sound-log", token, ("mode", mode), ("match", "scrapmetal")));
+
+	private static int CountPlacements(JsonElement? reading) =>
+		Text(reading, "line").Split('|', ';').Count(clip => clip.StartsWith("scrapmetal@", StringComparison.Ordinal));
 
 	private static string Raw(JsonElement? reading) => reading?.GetRawText() ?? "null";
 

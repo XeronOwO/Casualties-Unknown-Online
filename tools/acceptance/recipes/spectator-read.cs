@@ -1,6 +1,6 @@
 // recipe: spectator-read
 // args: none
-// returns: ok, spectator, watching, watchingName, cameraBody, cameraPain, woundBody, woundPain, woundBodyIsCamera, hudBodyIsWound, gateActive,
+// returns: ok, menu, spectator, watching, watchingName, cameraBody, cameraPain, woundBody, woundPain, woundBodyIsCamera, hudBodyIsWound, gateActive,
 //          woundLimb3Prosthetic, woundLimb3Item, woundLimb5Pain, woundLimb5Skin, cameraLimb4Prosthetic, shaderPain, shaderBlood,
 //          shaderLowOxy, shaderBrainDamage, shaderBloodloss, shaderBlur, shaderDistort,
 //          blackAmount, sleepFill, sleepFillAlpha, ecgActive, vignetteAlpha, consciousnessFadeAlpha,
@@ -12,10 +12,6 @@
 // (PlayerCamera.HandleScreenShaders at PlayerCamera.cs:3255-3339). All three must name the
 // watched body while the mode is on; the local body's own values are the control reading.
 ((System.Func<string>)(() => {
-	var camera = PlayerCamera.main;
-	if (camera == null || camera.body == null) { return "{\"ok\":false,\"error\":\"no-camera\"}"; }
-	var view = WoundView.view;
-	if (view == null || view.body == null) { return "{\"ok\":false,\"error\":\"no-wound-view\"}"; }
 	var control = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services?.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.World.ISpectatorControl))
 		as CasualtiesUnknownOnline.Runtime.Session.World.ISpectatorControl;
 	if (control == null) { return "{\"ok\":false,\"error\":\"no-spectator-control\"}"; }
@@ -26,6 +22,20 @@
 	var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
 	var staticFlags = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
 
+	var gateType = System.Type.GetType("CasualtiesUnknownOnline.GameAdapter.SpectatorPresentationGate, CasualtiesUnknownOnline.GameAdapter");
+	var activeProperty = gateType != null ? gateType.GetProperty("IsActive", staticFlags) : null;
+	var gateActive = activeProperty != null && (bool)activeProperty.GetValue(null);
+	if (session != null && !session.LocalInWorld)
+	{
+		return "{\"menu\":true,\"ok\":" + (activeProperty != null ? "true" : "false")
+			+ ",\"spectator\":" + (control.IsSpectator ? "true" : "false")
+			+ ",\"watching\":\"" + control.WatchingSteamId.ToString(System.Globalization.CultureInfo.InvariantCulture) + "\""
+			+ ",\"gateActive\":" + (gateActive ? "true" : "false") + "}";
+	}
+	var camera = PlayerCamera.main;
+	if (camera == null || camera.body == null) { return "{\"ok\":false,\"error\":\"no-camera\"}"; }
+	var view = WoundView.view;
+	if (view == null || view.body == null) { return "{\"ok\":false,\"error\":\"no-wound-view\"}"; }
 	var materialField = typeof(PlayerCamera).GetField("mainScreenPass", flags);
 	var material = materialField != null ? materialField.GetValue(camera) as Material : null;
 	var blurField = typeof(PlayerCamera).GetField("blurPass", flags);
@@ -38,13 +48,10 @@
 	var smoothField = typeof(PlayerCamera).GetField("painSmooth", flags);
 	var painSmooth = smoothField != null ? (float)smoothField.GetValue(camera) : -1f;
 
-	var gateType = System.Type.GetType("CasualtiesUnknownOnline.GameAdapter.SpectatorPresentationGate, CasualtiesUnknownOnline.GameAdapter");
 	var hudProperty = gateType != null ? gateType.GetProperty("HudBody", staticFlags) : null;
 	var hud = hudProperty != null ? hudProperty.GetValue(null) as Body : null;
 	var totalSoundsProperty = gateType != null ? gateType.GetProperty("TotalWorldSoundsHeard", staticFlags) : null;
 	var totalSounds = totalSoundsProperty != null ? (int)totalSoundsProperty.GetValue(null) : -1;
-	var activeProperty = gateType != null ? gateType.GetProperty("IsActive", staticFlags) : null;
-	var gateActive = activeProperty != null && (bool)activeProperty.GetValue(null);
 	var wound = view.body;
 	var limb = wound.limbs != null && wound.limbs.Length > 3 ? wound.limbs[3] : null;
 	var cameraLimb = camera.body.limbs != null && camera.body.limbs.Length > 4 ? camera.body.limbs[4] : null;

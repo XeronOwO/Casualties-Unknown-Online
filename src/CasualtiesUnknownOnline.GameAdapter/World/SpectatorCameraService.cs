@@ -44,10 +44,30 @@ internal sealed class SpectatorCameraService(
 	RemoteVitalsService remoteVitals,
 	ILogger<SpectatorCameraService> log) : ISpectatorControl, ISessionReset
 {
-	/// <summary>Subscribes the teardown this service owes the session: a session that ends while someone is watching must not leave that state alive for the next one.</summary>
-	internal void BindToSession() => session.SessionEnded += ResetSessionState;
+	internal void BindToSession()
+	{
+		session.SessionEnded += ResetSessionState;
+		session.LocalSceneReported += OnLocalSceneReported;
+	}
 
-	internal void Unbind() => session.SessionEnded -= ResetSessionState;
+	internal void Unbind()
+	{
+		session.LocalSceneReported -= OnLocalSceneReported;
+		session.SessionEnded -= ResetSessionState;
+	}
+
+	private void OnLocalSceneReported(SceneStateType scene)
+	{
+		// A room can outlive its run. Stopping the follow alone leaves the
+		// spectator sound gate active, including for a living Merc observer.
+		if (scene != SceneStateType.InMenu || run.IsDescending || HarmonyTraverse.IsGenerating())
+		{
+			return;
+		}
+
+		StopWatching();
+		ResetSessionState();
+	}
 
 	/// <inheritdoc />
 	public void ResetSessionState()
@@ -59,7 +79,10 @@ internal sealed class SpectatorCameraService(
 			return;
 		}
 
-		log.LogInformation("[Spectator] session ended while watching {SteamId}; the camera state is dropped.", _watchingSteamId);
+		log.LogInformation("[Spectator] left the world or session, releasing the camera and sound gate.");
+		StopCrisisSound();
+		_enteredWhileDead = false;
+		_mirrorLogged = null;
 		_watchingSteamId = 0;
 		_spectatorMode = false;
 		SpectatorPresentationGate.Set(false);

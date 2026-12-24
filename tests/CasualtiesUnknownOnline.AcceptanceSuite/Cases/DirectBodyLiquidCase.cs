@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 
@@ -20,60 +21,103 @@ internal sealed class DirectBodyLiquidCase : AcceptanceCase
 		context.Read("member native liquid impulses", force[1]);
 		Require(Boolean(force[0], "ok") && Boolean(force[1], "ok"),
 			$"both local bodies did not expose the native liquid force recipe: host={Raw(force[0])}; member={Raw(force[1])}");
-		var hostWater = Impulse(force[0], -1, 1);
-		var memberWater = Impulse(force[1], -1, 1);
-		var hostAlgae = Impulse(force[0], 0, 2);
-		var memberAlgae = Impulse(force[1], 0, 2);
-		Require(hostWater is not null && memberWater is not null && hostAlgae is not null && memberAlgae is not null,
-			"the native liquid force recipe did not return body samples for water and algae");
-		Require(Math.Abs(Number(hostWater, "x")!.Value - Number(memberWater, "x")!.Value) <= 0.05
-			&& Math.Abs(Number(hostWater, "y")!.Value - Number(memberWater, "y")!.Value) <= 0.05
-			&& Math.Abs(Number(hostAlgae, "x")!.Value - Number(memberAlgae, "x")!.Value) <= 0.05
-			&& Math.Abs(Number(hostAlgae, "y")!.Value - Number(memberAlgae, "y")!.Value) <= 0.05,
-			$"paired native liquid response diverged: hostWater={Raw(hostWater)} memberWater={Raw(memberWater)} hostAlgae={Raw(hostAlgae)} memberAlgae={Raw(memberAlgae)}");
+		CompareImpulses(force[0], force[1]);
 
 		var highHost = await context.RecipeAsync("melee-fatigue", cancellationToken, ("stamina", "100")).ConfigureAwait(false);
 		context.Read("host full-stamina unarmed swing", highHost);
-		await Task.Delay(TimeSpan.FromMilliseconds(700), cancellationToken).ConfigureAwait(false);
+		await BodyMovement.WaitAsync(context, false, "melee recovery",
+			state => state.GetProperty("attackCooldown").GetDouble() <= 0, cancellationToken).ConfigureAwait(false);
 		var lowHost = await context.RecipeAsync("melee-fatigue", cancellationToken, ("stamina", "10")).ConfigureAwait(false);
 		context.Read("host severe-exhaustion unarmed swing", lowHost);
 		Require(Boolean(highHost, "ok") && Boolean(lowHost, "ok"),
 			$"native fatigue swing could not be sampled: full={Raw(highHost)}; exhausted={Raw(lowHost)}");
-		Require(Number(lowHost, "attackCooldown") >= Number(highHost, "attackCooldown") - 0.01,
+		Require(Number(lowHost, "attackCooldown") > Number(highHost, "attackCooldown") + 0.01,
 			$"severe exhaustion did not lengthen the native attack period: full={Raw(highHost)}; exhausted={Raw(lowHost)}");
 
-		var hostExposure = await context.RecipeAsync("fluid-exposure", cancellationToken, ("mode", "algae")).ConfigureAwait(false);
-		var memberExposure = await context.MemberRecipeAsync("fluid-exposure", cancellationToken, ("mode", "algae")).ConfigureAwait(false);
-		context.Read("host algae exposure started", hostExposure);
-		context.Read("member algae exposure started", memberExposure);
-		await Task.Delay(TimeSpan.FromMilliseconds(1400), cancellationToken).ConfigureAwait(false);
-		var ragdoll = await Task.WhenAll(
-			context.RecipeAsync("stage-bind", cancellationToken, ("bind", "ragdoll"), ("action", "down")),
-			context.MemberRecipeAsync("stage-bind", cancellationToken, ("bind", "ragdoll"), ("action", "down"))).ConfigureAwait(false);
-		context.Read("host algae ragdoll input", ragdoll[0]);
-		context.Read("member algae ragdoll input", ragdoll[1]);
-		await Task.Delay(TimeSpan.FromMilliseconds(700), cancellationToken).ConfigureAwait(false);
+		context.Note(await context.Session.BringTheMemberBesideTheHostAsync("the host liquid source", cancellationToken).ConfigureAwait(false));
+		await ExposeAsync(context, cancellationToken).ConfigureAwait(false);
+	}
+
+	internal static void CompareImpulses(JsonElement? first, JsonElement? second)
+	{
+		foreach (var (liquid, index) in new[] { (1, -1), (1, 0), (2, 0) })
+		{
+			var a = Impulse(first, index, liquid);
+			var b = Impulse(second, index, liquid);
+			Require(Number(a, "x") is { } ax && Number(b, "x") is { } bx && Math.Abs(ax - bx) <= 0.05
+				&& Number(a, "y") is { } ay && Number(b, "y") is { } by && Math.Abs(ay - by) <= 0.05,
+				$"liquid {liquid}, body part {index} responses differ or are missing: {Raw(a)} / {Raw(b)}");
+		}
+	}
+
+	private static async Task ExposeAsync(CaseContext context, CancellationToken token)
+	{
+		var mode = BodyDetail.Enabled ? "algae-current" : "algae";
 		try
 		{
-			var readings = await Task.WhenAll(
-				context.RecipeAsync("fluid-exposure", cancellationToken, ("mode", "read")),
-				context.MemberRecipeAsync("fluid-exposure", cancellationToken, ("mode", "read")),
-				context.RecipeAsync("body-ownership", cancellationToken),
-				context.MemberRecipeAsync("body-ownership", cancellationToken)).ConfigureAwait(false);
-			context.Read("host algae exposure readings", readings[0]);
-			context.Read("member algae exposure readings", readings[1]);
-			context.Read("host body after algae ragdoll", readings[2]);
-			context.Read("member body after algae ragdoll", readings[3]);
-			context.Note("algae samples observed host=" + HasLiquid(readings[0], 2) + "; member=" + HasLiquid(readings[1], 2)
-				+ "; host body=" + Raw(readings[2]) + "; member body=" + Raw(readings[3]));
+			await context.MemberRecipeAsync("fluid-exposure", token, ("mode", "observe")).ConfigureAwait(false);
+			await context.RecipeAsync("fluid-exposure", token, ("mode", mode)).ConfigureAwait(false);
+			await WaitForExposureAsync(context, "standing in replicated algae",
+				state => Int(state, "liquid") == 2 && Boolean(state, "standing")
+					&& (!BodyDetail.Enabled || Frames(state).Any(MeterResponded)), token).ConfigureAwait(false);
+			await BindPairAsync(context, "down", token).ConfigureAwait(false);
+			await WaitForExposureAsync(context, "ragdoll in algae", state =>
+				Frames(state).Count(frame => frame[1] == "2" && frame[2] == "0") >= 2, token).ConfigureAwait(false);
+			await BodyDetail.CaptureAsync(context, "algae-ragdoll", null, token).ConfigureAwait(false);
 		}
 		finally
 		{
-			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(8));
 			await Task.WhenAll(
-				context.RecipeAsync("stage-bind", cleanup.Token, ("bind", "ragdoll"), ("action", "up")),
-				context.MemberRecipeAsync("stage-bind", cleanup.Token, ("bind", "ragdoll"), ("action", "up"))).ConfigureAwait(false);
+				BindPairAsync(context, "up", cleanup.Token),
+				context.RecipeAsync("fluid-exposure", cleanup.Token, ("mode", "stop")),
+				context.MemberRecipeAsync("fluid-exposure", cleanup.Token, ("mode", "stop"))).ConfigureAwait(false);
 		}
+	}
+
+	private static async Task BindPairAsync(CaseContext context, string action, CancellationToken token)
+	{
+		var results = await Task.WhenAll(
+			context.RecipeAsync("stage-bind", token, ("bind", "ragdoll"), ("action", action)),
+			context.MemberRecipeAsync("stage-bind", token, ("bind", "ragdoll"), ("action", action))).ConfigureAwait(false);
+		Require(results.All(result => Boolean(result, "ok")), $"could not stage ragdoll {action} on both participants");
+	}
+
+	private static async Task WaitForExposureAsync(CaseContext context, string reason,
+		Func<JsonElement?, bool> observed, CancellationToken token)
+	{
+		var watch = Stopwatch.StartNew();
+		JsonElement?[] pair;
+		do
+		{
+			pair = await Task.WhenAll(
+				context.RecipeAsync("fluid-exposure", token, ("mode", "read")),
+				context.MemberRecipeAsync("fluid-exposure", token, ("mode", "read"))).ConfigureAwait(false);
+			if (pair.All(value => Boolean(value, "alive") && observed(value)))
+			{
+				context.Read("host " + reason, pair[0]);
+				context.Read("member " + reason, pair[1]);
+				return;
+			}
+		}
+		while (watch.Elapsed < TimeSpan.FromSeconds(8));
+
+		context.Read("host before timeout for " + reason, pair[0]);
+		context.Read("member before timeout for " + reason, pair[1]);
+		throw new AssertionException("Both clients did not reach " + reason);
+	}
+
+	private static IEnumerable<string[]> Frames(JsonElement? state) =>
+		state is { } sample && sample.TryGetProperty("frames", out var frames) && frames.ValueKind == JsonValueKind.Array
+			? frames.EnumerateArray().Select(frame => frame.GetString()!.Split(' ')).Where(parts => parts.Length == 9)
+			: [];
+
+	private static bool MeterResponded(string[] frame)
+	{
+		// Only WaterPusher drains this bar. Check the visible fill against that same standing body.
+		static double Read(string value) => double.Parse(value, CultureInfo.InvariantCulture);
+		return frame[2] == "1" && Read(frame[8]) > 0 && Read(frame[6]) < 1
+			&& Math.Abs(Read(frame[6]) - Read(frame[7])) <= 0.06;
 	}
 
 	private static JsonElement? Impulse(JsonElement? state, int index, int liquid)
@@ -94,13 +138,6 @@ internal sealed class DirectBodyLiquidCase : AcceptanceCase
 
 		return null;
 	}
-
-	private static bool HasLiquid(JsonElement? state, int liquid) =>
-		state is { ValueKind: JsonValueKind.Object } objectState
-		&& objectState.TryGetProperty("frames", out var frames)
-		&& frames.ValueKind == JsonValueKind.Array
-		&& frames.EnumerateArray().Any(frame => frame.ValueKind == JsonValueKind.String
-			&& frame.GetString()!.Split(' ', StringSplitOptions.RemoveEmptyEntries).ElementAtOrDefault(1) == liquid.ToString(CultureInfo.InvariantCulture));
 
 	private static bool Boolean(JsonElement? state, string property) =>
 		state is { ValueKind: JsonValueKind.Object } objectState

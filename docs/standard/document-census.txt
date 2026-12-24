@@ -1504,7 +1504,7 @@ docs/backlog/done/1.0-stock-buildings-diverge-after-descent.md | keep | attribut
 docs/backlog/done/bilingual-mod-author-documentation.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/mod-api-foundation.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/mod-author-experience-expansion-goal.md | keep | attribution | docs/backlog/README.md
-docs/backlog/in-progress/direct-body.md | keep | attribution | docs/backlog/README.md
+docs/backlog/done/direct-body.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/direct-identity.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/direct-commands.md | keep | attribution | docs/backlog/README.md
 docs/backlog/in-progress/direct-journey.md | keep | attribution | docs/backlog/README.md

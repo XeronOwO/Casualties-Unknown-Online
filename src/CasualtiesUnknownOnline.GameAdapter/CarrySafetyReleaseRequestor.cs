@@ -9,7 +9,7 @@ internal sealed class CarrySafetyReleaseRequestor(GameAdapterDomains domains)
 	private ulong _requestedFor;
 
 	/// <summary>
-	/// A carrier that dies or loses consciousness cannot keep a piggyback/carry
+	/// A carrier that falls, dies or loses consciousness cannot keep a piggyback/carry
 	/// relation. Unknown remote health is deliberately not a release signal.
 	/// </summary>
 	internal void TryRequest(Body localBody)
@@ -21,7 +21,7 @@ internal sealed class CarrySafetyReleaseRequestor(GameAdapterDomains domains)
 		if (domains.PlayerInteraction.TryGetCarried(localSteamId, out var carried))
 		{
 			carriedSteamId = carried;
-			unsafeCarry = CarriedBodyReleasePolicy.ShouldRelease(localBody.alive, localBody.conscious);
+			unsafeCarry = CarriedBodyReleasePolicy.ShouldReleaseLocal(localBody.alive, localBody.conscious, localBody.standing);
 		}
 		else if (domains.PlayerInteraction.TryGetCarrier(localSteamId, out var carrier)
 			&& domains.CharacterDataSync.CloneData.TryGetValue(carrier, out var carrierData)
@@ -43,7 +43,7 @@ internal sealed class CarrySafetyReleaseRequestor(GameAdapterDomains domains)
 		}
 
 		_requestedFor = carriedSteamId;
-		domains.Log.LogInformation("[Carry] requesting automatic release of {Carried}: carrier is no longer alive and conscious.", carriedSteamId);
+		domains.Log.LogInformation("[Carry] requesting automatic release of {Carried}: carrier fell or lost consciousness.", carriedSteamId);
 		domains.PlayerInteraction.SendCarryStopRequest(carriedSteamId);
 	}
 }

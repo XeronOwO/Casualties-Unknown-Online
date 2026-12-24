@@ -117,7 +117,7 @@ internal sealed class CarriedRiderPresenter(
 					riderClone,
 					localBody.transform.position,
 					localBody.isRight,
-					localBody.crouching,
+					RenderProxyPose.EffectiveCrouching(localBody.crouching, localBody.crouchAmount, localBody.currentClimbable != null),
 					localBody.rb.velocity,
 					localBody.targetLookPos);
 				CarryPresentationProbe.Store(riderClone, carrierSteamId, localCarrier: true, localBody.transform.position);

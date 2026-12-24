@@ -37,6 +37,20 @@ public class CarriedRiderMountTests
 		BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public)
 		?? throw new InvalidOperationException("CarriedBodyPlacement.CarryMountScale not found.");
 
+	[Theory]
+	[InlineData(true, false, -1.25f, 1.45f)]
+	[InlineData(false, false, 1.25f, 1.45f)]
+	[InlineData(true, true, -1f, 0.75f)]
+	[InlineData(false, true, 1f, 0.75f)]
+	public void RiderHipsStayBehindTheShouldersAndLowerWithTheCarrier(bool right, bool crouching, float x, float y)
+	{
+		var offset = Placement.GetMethod("BackOffset", BindingFlags.Static | BindingFlags.Public)!;
+		var result = offset.Invoke(null, [NewVector3(4f, 5f, 2f), right, crouching])!;
+		Assert.Equal(4f + x, GetVectorComponent(result, "x"), 3);
+		Assert.Equal(5f + y, GetVectorComponent(result, "y"), 3);
+		Assert.Equal(2f, GetVectorComponent(result, "z"));
+	}
+
 	[Fact]
 	public void LocalCarrierMountSurface_HasCreateAttachAndDetach()
 	{

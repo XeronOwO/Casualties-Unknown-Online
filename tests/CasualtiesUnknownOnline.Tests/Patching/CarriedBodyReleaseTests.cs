@@ -62,6 +62,16 @@ public class CarriedBodyReleaseTests
 		Assert.Equal(expected, method.Invoke(null, [alive, conscious]));
 	}
 
+	[Theory]
+	[InlineData(true, false)]
+	[InlineData(false, true)]
+	public void CarrierOwnerReleasesOnRagdollEvenWhileConscious(bool standing, bool expected)
+	{
+		var method = ReleasePolicy.GetMethod("ShouldReleaseLocal", BindingFlags.Static | BindingFlags.NonPublic)
+			?? throw new InvalidOperationException("CarriedBodyReleasePolicy.ShouldReleaseLocal not found.");
+		Assert.Equal(expected, method.Invoke(null, [true, true, standing]));
+	}
+
 	[Fact]
 	public void UnknownCarrierSnapshot_DoesNotReleaseTheRelation()
 	{

@@ -1,3 +1,4 @@
+using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
 using UnityEngine;
@@ -60,7 +61,8 @@ internal sealed class LocalTravel : ILocalTravel
 				console.noClipPos = body.transform.position;
 				body.rb.velocity = Vector2.zero;
 				body.lastTimeStepVelocity = Vector2.zero;
-				body.rb.simulated = !console.noClip;
+				// Leaving flight mid-ride must not re-enable gravity before the rider is released.
+				body.rb.simulated = !console.noClip && !CarriedBodyDriver.IsCarrying(body);
 				return true;
 			case TravelAction.Unchipped:
 				world.SetUnchipped(instruction.Enabled!.Value);

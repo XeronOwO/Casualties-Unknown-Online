@@ -104,7 +104,8 @@ internal sealed class LocalBodyStatePublisher(
 			new NetVector2(pos.x, pos.y),
 			new NetVector2(look.x, look.y),
 			new NetVector2(vel.x, vel.y),
-			body.isRight, body.standing, body.alive, body.conscious, body.crouching,
+			body.isRight, body.standing, body.alive, body.conscious,
+			RenderProxyPose.EffectiveCrouching(body.crouching, body.crouchAmount, body.currentClimbable != null),
 			lookOverridePos, body.overrideLookTime, body.eyeScareTime,
 			body.eyePanicTime, body.eyeCloseTime,
 			sitting, body.sleeping, body.currentClimbable != null, // Unity object — ==

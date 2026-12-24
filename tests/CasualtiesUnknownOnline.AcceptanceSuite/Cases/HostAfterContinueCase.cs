@@ -80,6 +80,13 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		Require(runBefore != 0, "the restored world reports no run id: " + Raw(inWorld));
 		var soloBody = await context.RecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
 		context.Read("host body after solo continue", soloBody);
+		var soloImpulse = BodyDetail.Enabled
+			? await context.RecipeAsync("body-fluid-forces", cancellationToken).ConfigureAwait(false)
+			: null;
+		if (BodyDetail.Enabled)
+		{
+			context.Read("solo liquid response", soloImpulse);
+		}
 		var soloMarker = await context.RecipeAsync("body-marker", cancellationToken, ("label", "HostContinue"), ("swatch", "5")).ConfigureAwait(false);
 		context.Read("host marker after solo continue", soloMarker);
 		Require(Text(soloMarker, "count") == "1" && Text(soloMarker, "instanceId") == Text(before, "instanceId"), "solo Continue lost the saved marker: " + Raw(soloMarker));
@@ -145,6 +152,12 @@ internal sealed class HostAfterContinueCase : AcceptanceCase
 		Require(!IsTrue(member, "gateWaiting"), "the member is still held at the start gate: " + Raw(member));
 		var joinedBody = await context.RecipeAsync("body-items", cancellationToken).ConfigureAwait(false);
 		context.Read("host body after member entered", joinedBody);
+		if (BodyDetail.Enabled)
+		{
+			var pairedImpulse = await context.RecipeAsync("body-fluid-forces", cancellationToken).ConfigureAwait(false);
+			context.Read("same body after hosting", pairedImpulse);
+			DirectBodyLiquidCase.CompareImpulses(soloImpulse, pairedImpulse);
+		}
 		var joinedMarker = await context.RecipeAsync("body-marker", cancellationToken, ("label", "HostContinue"), ("swatch", "5")).ConfigureAwait(false);
 		context.Read("host marker after member entered", joinedMarker);
 

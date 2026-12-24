@@ -176,25 +176,12 @@ internal sealed class ConsoleHealCase : AcceptanceCase
 
 	private static async Task CheckBleedingDeathRecoveryAsync(CaseContext context, int limbIndex, CancellationToken cancellationToken)
 	{
-		double? memberZoom = null;
-		double? hostZoom = null;
 		try
 		{
-			var memberCamera = await context.MemberRecipeAsync("nested-backpack", cancellationToken,
-				("mode", "zoom"), ("outer", "0"), ("inner", "0"), ("sibling", "0"), ("wanted", "0"), ("zoom", "3")).ConfigureAwait(false);
-			context.Read("member-bleeding-visual-camera", memberCamera);
-			Require(Boolean(memberCamera, "ok") == true, "could not set the member's temporary close-up: " + Raw(memberCamera));
-			memberZoom = Number(memberCamera, "zoom");
-
-			var hostCamera = await context.RecipeAsync("nested-backpack", cancellationToken,
-				("mode", "zoom"), ("outer", "0"), ("inner", "0"), ("sibling", "0"), ("wanted", "0"), ("zoom", "3")).ConfigureAwait(false);
-			context.Read("host-bleeding-visual-camera", hostCamera);
-			Require(Boolean(hostCamera, "ok") == true, "could not set the host's temporary close-up: " + Raw(hostCamera));
-			hostZoom = Number(hostCamera, "zoom");
-
 			var seeded = await context.MemberRecipeAsync("bleeding-patient", cancellationToken).ConfigureAwait(false);
 			context.Read("member-near-bleeding-death", seeded);
-			Require(Boolean(seeded, "ok") == true, "could not stage the native bleeding-death fixture: " + Raw(seeded));
+			Require(Boolean(seeded, "ok") == true && Boolean(seeded, "triedRollingLastStand") == true,
+				"could not stage the native bleeding-death fixture: " + Raw(seeded));
 
 			JsonElement? deadState = null;
 			for (var wait = 0; wait < 60; wait++)
@@ -213,6 +200,7 @@ internal sealed class ConsoleHealCase : AcceptanceCase
 			Require(Boolean(LocalBody(deadState), "alive") == false && Boolean(deadState, "deathReceiptVisible") == true,
 				"the native bleeding fixture did not reach the member's death screen: " + Raw(deadState));
 
+			await BodyDetail.CaptureAsync(context, "bleeding-death", ownerIsMember: true, cancellationToken).ConfigureAwait(false);
 			var answer = await context.Session.ActionAsync(context.Session.HostUrl, "console", cancellationToken, ("-Text", "/heal @a")).ConfigureAwait(false);
 			context.Read("host-heals-dead-member", answer);
 			Require(Boolean(answer, "applied") == true, "the host's /heal @a did not reach the dead member: " + answer.GetRawText());
@@ -256,6 +244,7 @@ internal sealed class ConsoleHealCase : AcceptanceCase
 				"blood particles or overlays resumed after the reset settled: member="
 				+ Raw(FindBody(memberView, local: true)) + "; hostClone=" + Raw(FindBody(hostView, local: false)));
 
+			await BodyDetail.CaptureAsync(context, "revived", ownerIsMember: true, cancellationToken).ConfigureAwait(false);
 			for (var index = 0; index < 15; index++)
 			{
 				var healed = await context.MemberRecipeAsync("limb-read", cancellationToken,
@@ -299,6 +288,7 @@ internal sealed class ConsoleHealCase : AcceptanceCase
 			context.Read("member-fresh-wound-own-view", FindBody(freshMemberView, local: true));
 			context.Read("host-fresh-wound-member-clone", FindBody(freshHostView, local: false));
 			Require(freshRemote, "the fresh post-recovery wound did not reach the observer clone");
+			await BodyDetail.CaptureAsync(context, "fresh-wound", ownerIsMember: true, cancellationToken).ConfigureAwait(false);
 		}
 		finally
 		{
@@ -314,44 +304,6 @@ internal sealed class ConsoleHealCase : AcceptanceCase
 			catch (Exception exception) when (exception is DriverException or OperationCanceledException)
 			{
 				context.Note("final /heal @a cleanup failed: " + exception.Message);
-			}
-
-			if (memberZoom is { } previousMemberZoom)
-			{
-				try
-				{
-					var memberCamera = await context.MemberRecipeAsync("nested-backpack", cleanup.Token,
-						("mode", "zoom"), ("outer", "0"), ("inner", "0"), ("sibling", "0"), ("wanted", "0"),
-						("zoom", previousMemberZoom.ToString("R", CultureInfo.InvariantCulture))).ConfigureAwait(false);
-					context.Read("member-camera-zoom-restored", memberCamera);
-					if (Boolean(memberCamera, "ok") != true)
-					{
-						context.Note("member camera zoom restore was not applied: " + Raw(memberCamera));
-					}
-				}
-				catch (Exception exception) when (exception is DriverException or OperationCanceledException)
-				{
-					context.Note("member camera zoom restore failed: " + exception.Message);
-				}
-			}
-
-			if (hostZoom is { } previousHostZoom)
-			{
-				try
-				{
-					var hostCamera = await context.RecipeAsync("nested-backpack", cleanup.Token,
-						("mode", "zoom"), ("outer", "0"), ("inner", "0"), ("sibling", "0"), ("wanted", "0"),
-						("zoom", previousHostZoom.ToString("R", CultureInfo.InvariantCulture))).ConfigureAwait(false);
-					context.Read("host-camera-zoom-restored", hostCamera);
-					if (Boolean(hostCamera, "ok") != true)
-					{
-						context.Note("host camera zoom restore was not applied: " + Raw(hostCamera));
-					}
-				}
-				catch (Exception exception) when (exception is DriverException or OperationCanceledException)
-				{
-					context.Note("host camera zoom restore failed: " + exception.Message);
-				}
 			}
 		}
 	}

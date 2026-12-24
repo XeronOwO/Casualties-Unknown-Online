@@ -23,8 +23,36 @@ internal static class CarriedBodyPlacement
 	public static Vector3 BackOffset(Vector3 carrierPosition, bool carrierIsRight, bool carrierCrouching)
 	{
 		var side = carrierIsRight ? -1f : 1f;
-		var up = carrierCrouching ? 0.5f : 0.9f;
-		return carrierPosition + new Vector3(0.35f * side, up, 0f);
+		return carrierPosition + (carrierCrouching
+			? new Vector3(side, 0.75f, 0f)
+			: new Vector3(1.25f * side, 1.45f, 0f));
+	}
+
+	private static Vector3 SupportedPosition(Body rider, Vector3 carrier, bool right, bool crouching)
+	{
+		var desired = BackOffset(carrier, right, crouching);
+		var collider = rider.col;
+		if (collider == null)
+		{
+			return desired;
+		}
+
+		// Allow the rider to keep the sideways separation under a low roof.
+		// If a wall is behind the carrier, retain the compact mount instead.
+		var size = collider.size + Vector2.one * (2f * collider.edgeRadius);
+		var ground = 1 << LayerMask.NameToLayer("Ground");
+		if (Physics2D.OverlapBox(desired, size, 0f, ground) == null)
+		{
+			return desired;
+		}
+
+		var lowered = new Vector3(desired.x, carrier.y + (crouching ? 0.5f : 0.9f), carrier.z);
+		if (Physics2D.OverlapBox(lowered, size, 0f, ground) == null)
+		{
+			return lowered;
+		}
+
+		return new Vector3(carrier.x + (right ? -0.35f : 0.35f), lowered.y, carrier.z);
 	}
 
 	/// <summary>
@@ -173,7 +201,7 @@ internal static class CarriedBodyPlacement
 		Vector2 carrierVelocity,
 		Vector2? carrierLookTarget)
 	{
-		body.transform.position = BackOffset(carrierPosition, carrierIsRight, carrierCrouching);
+		body.transform.position = SupportedPosition(body, carrierPosition, carrierIsRight, carrierCrouching);
 		body.rb.velocity = carrierVelocity;
 		body.isRight = carrierIsRight;
 		body.crouching = carrierCrouching;

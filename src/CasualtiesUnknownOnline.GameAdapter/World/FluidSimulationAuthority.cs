@@ -5,6 +5,7 @@ using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.AdaptiveSync;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.World;
+using HarmonyLib;
 using Microsoft.Extensions.Logging;
 using UnityEngine;
 
@@ -32,6 +33,9 @@ internal sealed class FluidSimulationAuthority(
 	private const int ViewHeight = 112;  // y: center - 64 .. center + 48 (the 7 x 16-cell bands)
 	private const int BandHeight = 16;
 
+	private static readonly AccessTools.FieldRef<FluidManager, int> WaterMoveCount =
+		AccessTools.FieldRefAccess<FluidManager, int>("waterMoveCount");
+
 	private readonly IWorldControl _world = world;
 	private readonly ISessionControl _session = session;
 	private readonly IEntitySyncControl _entities = entities;
@@ -40,7 +44,6 @@ internal sealed class FluidSimulationAuthority(
 	private readonly Dictionary<ulong, MemberView> _views = [];
 	private int _simIndex;
 	private byte _tileCooldown; // mirrors FluidManager.tileCooldown (the waterflow sound every 17 moves)
-	private int _waterMoveCount; // mirrors FluidManager.waterMoveCount (the water-push every 11 moves)
 	private float _nextDiff;
 	private float _nextFull;
 	private byte _seq;
@@ -141,7 +144,6 @@ internal sealed class FluidSimulationAuthority(
 
 					fluid.Swap(new Vector2Int(i, j), new Vector2Int(i, j - 1));
 					_tileCooldown++;
-					fluid.IncrMove(Vector2.down, new Vector2Int(i, j));
 					SendWaterPushIfDue(fluid, new Vector2Int(i, j), Vector2.down, anchors);
 					if (_tileCooldown > 16)
 					{
@@ -178,13 +180,11 @@ internal sealed class FluidSimulationAuthority(
 					else if (right)
 					{
 						fluid.Swap(new Vector2Int(i, j), new Vector2Int(i + 1, j));
-						fluid.IncrMove(Vector2.right, new Vector2Int(i, j));
 						SendWaterPushIfDue(fluid, new Vector2Int(i, j), Vector2.right, anchors);
 					}
 					else if (left)
 					{
 						fluid.Swap(new Vector2Int(i, j), new Vector2Int(i - 1, j));
-						fluid.IncrMove(Vector2.left, new Vector2Int(i, j));
 						SendWaterPushIfDue(fluid, new Vector2Int(i, j), Vector2.left, anchors);
 					}
 				}
@@ -192,25 +192,22 @@ internal sealed class FluidSimulationAuthority(
 		}
 	}
 
-	/// <summary>Mirror FluidManager.IncrMove's water-push cadence (FluidManager.cs:232-254):
-	/// after every 11 moves (the game's <c>waterMoveCount &gt; 10</c> reset) the host
-	/// creates a <c>WaterPusher</c>; the guests receive the same transient as a
-	/// dedicated message instead of simulating the fluid themselves.</summary>
+	private static bool NativeMovePushed(bool enabled, int afterMove)
+	{
+		return enabled && afterMove == 0;
+	}
+
+	// Hosting can start partway through the native eleven-move cycle. IncrMove
+	// resets the count when it creates a pusher and does nothing when disabled.
 	private void SendWaterPushIfDue(FluidManager fluid, Vector2Int pos, Vector2 direction,
 		Dictionary<ulong, Vector2Int> anchors)
 	{
-		if (!fluid.liquidPushing)
-		{
-			return; // the game's IncrMove no-ops here too — no pusher on any side
-		}
-
-		_waterMoveCount++;
-		if (_waterMoveCount <= 10)
+		fluid.IncrMove(direction, pos);
+		if (!NativeMovePushed(fluid.liquidPushing, WaterMoveCount(fluid)))
 		{
 			return;
 		}
 
-		_waterMoveCount = 0;
 		SendPresentation(pos, new FluidPresentationMsg
 		{
 			Kind = FluidPresentationMsg.KindWaterPush,
@@ -332,7 +329,6 @@ internal sealed class FluidSimulationAuthority(
 		_views.Clear();
 		_simIndex = 0;
 		_tileCooldown = 0;
-		_waterMoveCount = 0;
 		_nextDiff = 0;
 		_nextFull = 0;
 	}

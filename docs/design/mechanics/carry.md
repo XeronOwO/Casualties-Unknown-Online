@@ -30,11 +30,23 @@ bodies' presentation follows from that relation.
   held at zero every frame, so the native sit condition cannot" fire.
 - The carry is a body pose fact, not a seating: being carried never turns into the native idle-sit behaviour no matter how
   long the rider is without input.
+- The sender and the local carrier use the same posture for the back attachment. A crouch key takes effect
+  immediately. The native body can also crouch under a low ceiling after the camera reads input. A body
+  at least halfway into that pose stays crouched for presentation until it rises. Climbing takes precedence.
+- Place the rider behind the carrier's shoulders, facing the same way. In open ground the horizontal
+  separation is 1.25 units and the lift is 1.45. A crouch lowers these to 1 and 0.75. Under a low ceiling
+  reduce the lift first. A wall behind the character takes priority over visual separation and uses the
+  compact attachment. Keep the local and remote placement paths together. The rider releases at the last
+  attachment with no residual impact velocity.
 - **The presented anchor is pinned per frame, and drift is a reading rather than a fix.** `CarriedRiderPresenter.cs` mounts a
   remote rider clone "under a neutral-scale mount … when the LOCAL player is the carrier", pins "every carried rider clone to
   its carrier's visual anchor (the local body, or that carrier's render clone on a third-party view)" each frame, and keeps
   "the read-only pin-drift reading of whether the frame that rendered showed the clone where the pin put it. It observes and
   renders only — nothing here simulates a remote body".
+- **A falling carrier lets go.** The carrier's own native ragdoll clears `standing` even while
+  conscious. Ask the host for the regular dismount on that transition. A jump retains `standing`.
+  Observers may request the same release for known death or unconsciousness. Changing collision
+  mode while mounted must leave the rider's root unsimulated until both riding and flight end.
 - **The carrier cannot sit while carrying.** The carrier-side half of the same family was its own defect: "while the guest
   carries the host on their back, the guest (carrier) is still able to sit on the ground".
 - **The rider's own body keeps simulating.** The carried body is driven by a carry driver whose presence used to skip the

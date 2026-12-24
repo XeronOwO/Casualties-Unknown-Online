@@ -46,6 +46,24 @@ public class FluidPresentationContractTests
 		Assert.NotNull(pusher.GetField("direction", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic));
 	}
 
+	[Theory]
+	[InlineData(true, 0, true)]
+	[InlineData(true, 1, false)]
+	[InlineData(true, 10, false)]
+	[InlineData(false, 0, false)]
+	public void GuestPushUsesTheCompletedNativeMoveEvenWhenHostingStartsMidCycle(bool enabled, int afterMove, bool sent)
+	{
+		var authority = GameAssemblyHost.Adapter.GetType(
+			"CasualtiesUnknownOnline.GameAdapter.World.FluidSimulationAuthority", throwOnError: true)!;
+		var game = GameAssemblyHost.Game.GetType("FluidManager", throwOnError: true)!;
+		const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+		Assert.Equal(typeof(int), game.GetField("waterMoveCount", fields)?.FieldType);
+		Assert.Null(authority.GetField("_waterMoveCount", fields));
+		var pushed = authority.GetMethod("NativeMovePushed", BindingFlags.NonPublic | BindingFlags.Static);
+		Assert.NotNull(pushed);
+		Assert.Equal(sent, (bool)pushed.Invoke(null, [enabled, afterMove])!);
+	}
+
 	[Fact]
 	public void FluidSimulationAuthority_KeepsPushCadenceHelper()
 	{

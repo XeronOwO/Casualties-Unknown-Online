@@ -1887,9 +1887,11 @@ internal static class CaseRegistry
 		new PlayerRecoveryAndWakeCase(),
 		new RidingHudCase(),
 		new LifepodShowerOwnershipCase(),
-		new DirectBodyLiquidCase(),
+		new HeldItemPoseCase(),
 		new DirectBodyCarryCase(),
 		new BodyPoseOwnershipCase(),
+		// Keep the shared starting platform dry until movement and posture checks finish.
+		new DirectBodyLiquidCase(),
 		new HostCrashRestartCase(),
 	];
 }

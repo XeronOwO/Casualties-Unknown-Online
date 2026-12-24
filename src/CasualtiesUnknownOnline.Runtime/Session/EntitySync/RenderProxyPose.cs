@@ -15,6 +15,14 @@ namespace CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 /// </summary>
 public static class RenderProxyPose
 {
+	/// <summary>Resolve the posture shared by the sender and the carrier's mount.</summary>
+	public static bool EffectiveCrouching(bool crouching, float crouchAmount, bool climbing)
+	{
+		// The input pass can clear the flag after the native ceiling check.
+		// Use the same halfway point as the game's crouched visual offset.
+		return !climbing && (crouching || crouchAmount >= 0.5f);
+	}
+
 	/// <summary>
 	/// The standing value a frozen render proxy must present to
 	/// <c>HandleVisuals</c> for this frame.

@@ -11,6 +11,19 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 /// </summary>
 public class RenderProxyPoseTests
 {
+	[Theory]
+	[InlineData(false, 1f, false, true)]
+	[InlineData(false, 0.5f, false, true)]
+	[InlineData(false, 0.1f, false, false)]
+	[InlineData(true, 0f, false, true)]
+	[InlineData(true, 1f, true, false)]
+	[InlineData(false, 0f, false, false)]
+	public void CrouchReflectsTheNativePoseWhenTheCameraHasAlreadyReadTheNextInput(
+		bool input, float amount, bool climbing, bool expected)
+	{
+		Assert.Equal(expected, RenderProxyPose.EffectiveCrouching(input, amount, climbing));
+	}
+
 	[Fact]
 	public void RemoteCloneNotStanding_PresentsStandingForVisuals()
 	{

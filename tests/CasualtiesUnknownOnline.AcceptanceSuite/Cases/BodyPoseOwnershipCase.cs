@@ -22,6 +22,8 @@ internal sealed class BodyPoseOwnershipCase : AcceptanceCase
 		{
 			// Keep the receiver's real CUO window open: the remote proxy must keep
 			// reflecting its owner even while that viewer is looking at a panel.
+			await Task.WhenAll(BodyMovement.PlaceAsync(context, false, cancellationToken),
+				BodyMovement.PlaceAsync(context, true, cancellationToken)).ConfigureAwait(false);
 			await CheckOwnerAsync(context, ownerIsMember: false, cancellationToken).ConfigureAwait(false);
 			await CheckOwnerAsync(context, ownerIsMember: true, cancellationToken).ConfigureAwait(false);
 		}
@@ -137,11 +139,9 @@ internal sealed class BodyPoseOwnershipCase : AcceptanceCase
 		}, "idle after crouch release").ConfigureAwait(false);
 		context.Read($"{ownerLabel} idle owner after crouch release", idle.Owner);
 		context.Read($"{ownerLabel} idle viewer after crouch release", idle.Viewer);
+		await BodyDetail.CaptureAsync(context, $"{ownerLabel}-idle", ownerIsMember, cancellationToken).ConfigureAwait(false);
 
-		var floor = ownerIsMember
-			? await context.MemberRecipeAsync("layer-panel-stage", cancellationToken, ("action", "floor")).ConfigureAwait(false)
-			: await context.RecipeAsync("layer-panel-stage", cancellationToken, ("action", "floor")).ConfigureAwait(false);
-		Require(Boolean(floor, "ok"), $"could not place the {ownerLabel} on the shared floor for the jump check: {Raw(floor)}");
+		await BodyMovement.PlaceAsync(context, ownerIsMember, cancellationToken).ConfigureAwait(false);
 		var jumpReady = await WaitForOwnerStateAsync(context, ownerIsMember, cancellationToken, state =>
 			Boolean(state, "grounded") && Boolean(state, "standing") && Boolean(state, "movingAllowed")
 			&& !Boolean(state, "forceWalk") && Number(state, "jumpCooldown") is <= 0,
@@ -213,6 +213,7 @@ internal sealed class BodyPoseOwnershipCase : AcceptanceCase
 				&& Near(Position(viewerLocal), viewerJumpOrigin, 0.5);
 			}, "jump").ConfigureAwait(false);
 				jumped = true;
+				await BodyDetail.CaptureAsync(context, $"{ownerLabel}-jump", ownerIsMember, cancellationToken).ConfigureAwait(false);
 			}
 			catch (AssertionException exception)
 			{
@@ -254,7 +255,11 @@ internal sealed class BodyPoseOwnershipCase : AcceptanceCase
 			$"the {bind} binding could not be staged for {phase}: {Raw(down)}");
 		try
 		{
-			return await WaitForPairAsync(context, ownerIsMember, ownerRecipe, cancellationToken, ready, phase, timeout).ConfigureAwait(false);
+			var pair = await WaitForPairAsync(context, ownerIsMember, ownerRecipe, cancellationToken, ready, phase, timeout).ConfigureAwait(false);
+			var owner = ownerIsMember ? "member" : "host";
+			var action = bind == "down" ? "crouch" : "walk";
+			await BodyDetail.CaptureAsync(context, $"{owner}-{action}", ownerIsMember, cancellationToken).ConfigureAwait(false);
+			return pair;
 		}
 		finally
 		{

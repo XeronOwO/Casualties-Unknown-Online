@@ -15,13 +15,16 @@
 		var box = template ? template.GetComponent<BoxCollider2D>() : null;
 		templates.Add(new { name, bound = template != null && template.col != null, width = box ? box.size.x : 0f, height = box ? box.size.y : 0f, edge = box ? box.edgeRadius : 0f });
 	}
+	// A mounted rider is parented to the carrier. Identify the driver on the body itself.
+	var remote = typeof(CasualtiesUnknownOnline.GameAdapter.GameAdapter).Assembly
+		.GetType("CasualtiesUnknownOnline.GameAdapter.Character.RemoteBodyDriver", true);
 	var candidates = new System.Collections.Generic.List<object>();
 	var field = typeof(Body).GetField("origColSize", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
 	var p = (UnityEngine.Vector2)body.transform.position;
 	var cell = world.WorldToBlockPos(p);
 	var blocked = UnityEngine.Physics2D.OverlapBox(p, (UnityEngine.Vector2)field.GetValue(body) * 0.98f, 0f, mask);
 	foreach (var candidate in UnityEngine.Object.FindObjectsOfType<Body>()) {
-		if (candidate != body && !candidate.transform.root.name.StartsWith("Character_", System.StringComparison.Ordinal)) { continue; }
+		if (candidate != body && !candidate.GetComponent(remote)) { continue; }
 		var size = (UnityEngine.Vector2)field.GetValue(candidate);
 		if (size.x <= 0f || size.y <= 0f) { continue; }
 		var clear = false;

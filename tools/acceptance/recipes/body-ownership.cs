@@ -6,6 +6,9 @@
 	var camera = PlayerCamera.main;
 	if (camera == null || camera.body == null || !WorldGeneration.world) { return "{\"ok\":false}"; }
 	var local = camera.body;
+	// A mounted rider is parented to the carrier. Identify the driver on the body itself.
+	var remote = typeof(CasualtiesUnknownOnline.GameAdapter.GameAdapter).Assembly
+		.GetType("CasualtiesUnknownOnline.GameAdapter.Character.RemoteBodyDriver", true);
 	var rows = new System.Collections.Generic.List<string>();
 	var number = new System.Func<float, string>(value => value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture));
 	var yes = new System.Func<bool, string>(value => value ? "true" : "false");
@@ -15,7 +18,7 @@
 	var water = typeof(Limb).GetField("waterBleedPart", flags);
 	foreach (var body in UnityEngine.Object.FindObjectsOfType<Body>()) {
 		var root = body.transform.root;
-		if (body != local && !root.name.StartsWith("Character_", System.StringComparison.Ordinal)) { continue; }
+		if (body != local && !body.GetComponent(remote)) { continue; }
 		var own = body.bodyAnimator && body.armsAnimator && body.bodyAnimator.transform.root == root && body.armsAnimator.transform.root == root;
 		var blood = 0f;
 		var bleed = 0f;
@@ -47,6 +50,7 @@
 		rows.Add("{\"local\":" + yes(body == local) + ",\"ownRig\":" + yes(own)
 			+ ",\"character\":" + body.charType + ",\"x\":" + number(body.transform.position.x)
 			+ ",\"y\":" + number(body.transform.position.y) + ",\"crouch\":" + number(body.crouchAmount)
+			+ ",\"right\":" + yes(body.isRight) + ",\"climbing\":" + yes(body.currentClimbable != null)
 			+ ",\"alive\":" + yes(body.alive) + ",\"crouching\":" + yes(body.crouching)
 			+ ",\"bodyAnim\":" + number(body.bodyAnimator.GetFloat("CrouchAmount")) + ",\"armAnim\":" + number(body.armsAnimator.GetFloat("CrouchAmount"))
 			+ ",\"simulated\":" + yes(body.rb && body.rb.simulated) + ",\"brain\":" + number(body.brainHealth)

@@ -21,6 +21,13 @@ The current meter is separate. `FluidManager.cs:234` checks the run's
 setting disabled still applies drag but does not drain the bar or display
 an empty meter (`PlayerCamera.cs:2766-2770`).
 
+A solo player can open a session partway through a current's eleven-move
+cycle. For each host simulation move, call the game's `IncrMove` once. Send
+a push from that cell in that direction only when pushing is enabled and
+the native counter has just reset to zero (`FluidManager.cs:232-254`).
+A second counter starting at session creation would shift the guest's
+pushes to different cells. The receiving client runs the trigger locally.
+
 On game `27388784`, `FluidManager.cs:288-334,476-487` uses 0 for an empty cell. Drinking consumes
 groundwater (1), lumalgae (2), sap (4), dirty water (5) and red sludge (7). Oil (3) and magma (6)
 remain in place. CUO reports a drink only when a nonempty cell becomes empty. The receiver checks

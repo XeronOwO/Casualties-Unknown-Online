@@ -533,7 +533,7 @@ Every running game process reported the host install's `CasualtiesUnknown.exe` a
 
 ## 2026-12-22 — A staged movement vector is not proof of displacement
 
-At the pod edge, `moveX=1` can register without displacement. Choose a direction once from the owner's initial coordinate, try the opposite after a bounded failure, and require displacement plus clone following before changing pose; choosing again after a short walk can send the body back across the pod. Crouch flags can precede animator values. Display `CrouchAmount` is scaled to 10,000, so set idle thresholds on that scale. For jump, stage the edge and read its effect in a later evaluation. Use the shared floor fixture when the pod spawn is not clearly grounded, and give retries one monotonic deadline — `docs/backlog/in-progress/direct-body.md` (1a runs h–n).
+At the pod edge, `moveX=1` can register without displacement. Choose a direction once from the owner's initial coordinate, try the opposite after a bounded failure, and require displacement plus clone following before changing pose; choosing again after a short walk can send the body back across the pod. Crouch flags can precede animator values. Display `CrouchAmount` is scaled to 10,000, so set idle thresholds on that scale. For jump, stage the edge and read its effect in a later evaluation. Use the shared floor fixture when the pod spawn is not clearly grounded, and give retries one monotonic deadline — `docs/backlog/done/direct-body.md` (1a runs h–n).
 
 ## 2026-12-22 — Ending probes and receipts are client-local
 

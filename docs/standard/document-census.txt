@@ -295,6 +295,7 @@ docs/evidence/acceptance/display-proxy-spawn-storm-20261107-p.md | keep | claim 
 docs/evidence/acceptance/pinyin-search-standalone-mod-20261108.md | keep | claim | docs/backlog/done/pinyin-search-standalone-mod.md
 docs/evidence/acceptance/give-creates-empty-liquid-containers-20261107-q.md | keep | claim | docs/backlog/done/give-creates-empty-liquid-containers.md
 docs/evidence/acceptance/handshake-identity-and-refusal-report-20261107-s.md | keep | claim | docs/backlog/done/handshake-identity-and-refusal-report.md
+docs/evidence/acceptance/ip-direct-cheat-grant-20261224.md | keep | claim | docs/backlog/in-progress/direct-identity.md
 docs/backlog/done/joining-a-running-world-sticks-at-the-loading-screen.md | keep | index | docs/backlog/README.md
 docs/backlog/done/mod-defined-wire-packets.md | keep | index | docs/backlog/README.md
 docs/backlog/done/mod-item-wearable-declaration.md | keep | index | docs/backlog/README.md

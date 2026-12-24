@@ -33,9 +33,11 @@ Use an isolated pair and the same build for compatible rows. These are expected 
   errors. Focused format verification and `git diff --check` also passed.
 - The reused 5a/5d identity and transport contracts were run again on the current branch. The selected identity,
   character-claim, Continue, roster-projection, IP-direct transport and Steam refusal suites passed 94 tests.
-- 5b paired game/visual verification is still pending. It must check the disabled and unlisted controls, operator
-  visibility, reconnect persistence and Steam behavior in a live pair. 5c, 5d and 5e still require their remaining
-  machine or visual rows to be inventoried against current evidence before this ticket can close.
+- 5b has a live IP-direct pair check on the corrected build. The host granted the verified guest and added it to the
+  reconnect whitelist. After the guest left and rejoined with the same direct identity, the host roster still showed
+  both states and offered revoke/remove actions. The guest view had no member-admin controls. Steam behavior, the
+  disabled/unlisted-member states, and long-name or English UI variants remain unverified. See
+  `../../evidence/acceptance/ip-direct-cheat-grant-20261224.md`.
 - The 5c source audit found transport-specific branches in admission, identity linking, save/Continue binding and
   authorization persistence. The new permission path uses the authenticated direct identity for IP-direct grants and
   whitelist entries, while character claims still carry no permission. Moderation, invitations, joining, commands
@@ -89,8 +91,8 @@ Use an isolated pair and the same build for compatible rows. These are expected 
 - **Remaining:** a live two-account Steam interaction and visual capture has not yet run on this batch. Steam1/Steam2
   sandbox testing brought up an IP-direct pair, but the host's Steam API reported `SteamAPI.InitEx failed: Cannot
   create IPC pipe to Steam client process`. This is an environment integration blocker for Steam-specific acceptance,
-  not evidence that those checks passed. The IP-direct live UI check must use the corrected build. Remaining 5c, 5d
-  and 5e cases are still open. Do not close this ticket on code and unit evidence alone.
+  not evidence that those checks passed. The corrected IP-direct UI check has now run, while 5c, 5d and 5e still have
+  remaining machine or visual rows. Do not close this ticket on code and unit evidence alone.
 
 ### 5c source review — 2026-12-24
 
@@ -108,3 +110,15 @@ Use an isolated pair and the same build for compatible rows. These are expected 
   page and Quick Panel remain outside the host-admin surface. A live visual/interaction check of the corrected direct
   UI and Steam cross-account/reconnect checks remain open. The latter cannot be claimed until the Steam API initializes
   in both authorized sandbox clients.
+
+### 5c transport parity source audit — 2026-12-24
+
+| Area | Current contract and evidence | Remaining limit |
+| --- | --- | --- |
+| Saves and identity | `CuoNetworkRouter` supplies the active transport identity to the shared restore and ownership paths. A direct peer is identified from its verified signing-key fingerprint. A Steam character link is accepted only with proof bound to the lobby, host and admitted Steam sender. Existing handover evidence and `CharacterAccountLinksTests` cover the identity proof and restore paths. | The complete 5d cross-transport matrix still needs its exact same-account, second-computer, different-account and late-entry cases reconciled against current evidence. Permissions never move with a character. |
+| Moderation | `HostKickService` and `HostBanService` operate on the admitted session member ID through `ISessionControl` and the common packet sender. No Steam-only predicate appears in the moderation services. `HostBanTests` cover rejection, removal, reconnect refusal, unban and host restart persistence. | The service tests use the session contract and do not constitute a live IP-direct or Steam moderation run. |
+| Invitations and joining | Steam friend/lobby invitations remain in `SteamService` and the plugin's Steam callback. IP-direct has its own address-based create/join actions and transport adapter. Once admitted, the shared handshake/session path applies host late-join policy to both transports. These are platform-specific invitation mechanisms with shared session admission. | Cold-start Steam invitation delivery is still Steam-only and has not been tested on this batch. No direct equivalent to a Steam friends invite is claimed. |
+| Commands and grants | Host commands address the session member ID. `CheatPermissions` accepts verified direct identities and refuses unverified peers. Tests cover direct grant, direct whitelist auto-grant, and refusal of an unverified peer; the 2026-12-24 live direct pair checked grant and whitelist state after reconnect. | Steam live grant/revoke and the command refusal path for an ungranted member remain unverified on this batch. |
+| Host settings | Host-rule announcements and member commands use the shared session protocol and host authority. The source review found no transport-specific restriction in the host-rule services. | The current ticket still needs its remaining rules/command cases aligned with existing run evidence. |
+
+The source review found intentional transport differences for platform invitations and account-link proof, with shared admission, moderation, command authorization and settings paths. This is a bounded source inventory, not a claim that every live transport scenario passed.

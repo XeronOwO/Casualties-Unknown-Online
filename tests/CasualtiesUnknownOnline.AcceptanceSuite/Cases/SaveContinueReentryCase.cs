@@ -59,6 +59,20 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		var coloured = await context.MemberRecipeAsync("item-customize-native", cancellationToken, ("slot", memberSlot), ("label", MemberMarkerLabel), ("swatch", "5")).ConfigureAwait(false);
 		Require(Boolean(coloured, "ok"), "the member's colour did not apply: " + Raw(coloured));
 
+		// Keep one real nested tree in the same saved character as the marker. This is the
+		// custody boundary that the ordinary marker checks cannot see: the child must keep
+		// its instance id and parent through both Continue entries.
+		var nestedBag = await FindOrCreateMemberItemAsync(context, "trashbag", cancellationToken).ConfigureAwait(false);
+		var nestedChild = await FindOrCreateMemberItemAsync(context, "dogfood", cancellationToken).ConfigureAwait(false);
+		var filled = await context.MemberRecipeAsync("container-fill", cancellationToken,
+			("container", "trashbag"), ("item", "dogfood")).ConfigureAwait(false);
+		context.Read("nested fill", filled);
+		var nestedBefore = await WaitForNestedPairAsync(context, cancellationToken).ConfigureAwait(false);
+		Require(nestedBefore is not null, "the member's nested bag was not visible before the save");
+		context.Read("nested before save", nestedBefore);
+		var nestedPair = NestedPair(nestedBefore);
+		Require(nestedPair is not null, "the member's nested bag did not name a parent and child: " + Raw(nestedBefore));
+
 		// The host's own marker: natively the host's body comes back from the game's own save, so a
 		// host item must return. A different label proves the member's bag is read from the member's
 		// record, not from that same host save.
@@ -81,6 +95,12 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		var firstStored = await SaveContinueCycle.ReadStoredAsync(context, cancellationToken).ConfigureAwait(false);
 		var firstGeysers = await ReadRestoredGeysersAsync(context, firstMark, cancellationToken).ConfigureAwait(false);
 		var firstBag = await RejoinAndReadMarkerAsync(context, cancellationToken).ConfigureAwait(false);
+		var firstNested = await WaitForNestedPairAsync(context, cancellationToken).ConfigureAwait(false);
+		Require(SameNestedPair(firstNested, nestedPair), "the first entry changed the nested parent/child ids: " + Raw(firstNested));
+		var firstNestedKernel = await context.RecipeAsync("container-read", cancellationToken, ("mode", "host"), ("guest", context.MemberId)).ConfigureAwait(false);
+		Require(HasNestedKernelPair(firstNestedKernel, nestedPair), "the first entry lost the nested kernel parent relation: " + Raw(firstNestedKernel));
+		context.Read("first entry nested local", firstNested);
+		context.Read("first entry nested kernel", firstNestedKernel);
 		await savedEnemies.VerifyAsync(context, "first entry", cancellationToken).ConfigureAwait(false);
 		context.Read("first entry stored", firstStored);
 		context.Read("first entry geysers", firstGeysers);
@@ -127,6 +147,12 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 			var secondStored = await SaveContinueCycle.ReadStoredAsync(context, cancellationToken).ConfigureAwait(false);
 			var secondGeysers = await ReadRestoredGeysersAsync(context, secondMark, cancellationToken).ConfigureAwait(false);
 			var secondBag = await RejoinAndReadMarkerAsync(context, cancellationToken).ConfigureAwait(false);
+			var secondNested = await WaitForNestedPairAsync(context, cancellationToken).ConfigureAwait(false);
+			Require(SameNestedPair(secondNested, nestedPair), "the second entry changed the nested parent/child ids: " + Raw(secondNested));
+			var secondNestedKernel = await context.RecipeAsync("container-read", cancellationToken, ("mode", "host"), ("guest", context.MemberId)).ConfigureAwait(false);
+			Require(HasNestedKernelPair(secondNestedKernel, nestedPair), "the second entry lost the nested kernel parent relation: " + Raw(secondNestedKernel));
+			context.Read("second entry nested local", secondNested);
+			context.Read("second entry nested kernel", secondNestedKernel);
 			await savedEnemies.VerifyAsync(context, "second entry", cancellationToken).ConfigureAwait(false);
 			context.Read("second entry stored", secondStored);
 			context.Read("second entry geysers", secondGeysers);
@@ -283,6 +309,85 @@ internal sealed class SaveContinueReentryCase : AcceptanceCase
 		}
 
 		return await context.MemberRecipeAsync("item-provide", cancellationToken, ("type", "bandage"), ("mode", "create")).ConfigureAwait(false);
+	}
+
+	private static async Task<JsonElement?> FindOrCreateMemberItemAsync(CaseContext context, string type, CancellationToken cancellationToken)
+	{
+		var found = await context.MemberRecipeAsync("item-provide", cancellationToken, ("type", type), ("mode", "find")).ConfigureAwait(false);
+		if (Boolean(found, "found"))
+		{
+			return found;
+		}
+
+		return await context.MemberRecipeAsync("item-provide", cancellationToken, ("type", type), ("mode", "create")).ConfigureAwait(false);
+	}
+
+	private static async Task<JsonElement?> WaitForNestedPairAsync(CaseContext context, CancellationToken cancellationToken)
+	{
+		var deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
+		JsonElement? last = null;
+		while (DateTime.UtcNow < deadline)
+		{
+			last = await context.MemberRecipeAsync("container-read", cancellationToken, ("mode", "local"), ("guest", "")).ConfigureAwait(false);
+			if (NestedPair(last) is not null)
+			{
+				return last;
+			}
+
+			await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
+		}
+
+		return last;
+	}
+
+	private static (string Parent, string Child)? NestedPair(JsonElement? reading)
+	{
+		if (reading is not { ValueKind: JsonValueKind.Object } root
+			|| !root.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
+		{
+			return null;
+		}
+
+		foreach (var item in items.EnumerateArray())
+		{
+			if (!item.TryGetProperty("id", out var parent) || parent.ValueKind != JsonValueKind.String
+				|| !item.TryGetProperty("children", out var children) || children.ValueKind != JsonValueKind.Array)
+			{
+				continue;
+			}
+
+			foreach (var child in children.EnumerateArray())
+			{
+				if (child.TryGetProperty("id", out var childId) && childId.ValueKind == JsonValueKind.String)
+				{
+					return (parent.GetString() ?? string.Empty, childId.GetString() ?? string.Empty);
+				}
+			}
+		}
+
+		return null;
+	}
+
+	private static bool SameNestedPair(JsonElement? reading, (string Parent, string Child)? expected) =>
+		expected is not null && NestedPair(reading) is { } actual
+		&& actual.Parent == expected.Value.Parent && actual.Child == expected.Value.Child;
+
+	private static bool HasNestedKernelPair(JsonElement? reading, (string Parent, string Child)? expected)
+	{
+		if (expected is null || reading is not { ValueKind: JsonValueKind.Object } root)
+		{
+			return false;
+		}
+
+		var pair = expected.Value;
+		var tableMatch = root.TryGetProperty("table", out var table) && table.ValueKind == JsonValueKind.Array
+			&& table.EnumerateArray().Any(row => Text(row, "id") == pair.Parent
+				&& row.TryGetProperty("contents", out var contents)
+				&& contents.ValueKind == JsonValueKind.Array
+				&& contents.EnumerateArray().Any(child => child.ValueKind == JsonValueKind.String && child.GetString() == pair.Child));
+		var kernelMatch = root.TryGetProperty("contained", out var contained) && contained.ValueKind == JsonValueKind.Array
+			&& contained.EnumerateArray().Any(row => Text(row, "id") == pair.Child && Text(row, "parent") == pair.Parent);
+		return tableMatch && kernelMatch;
 	}
 
 	/// <summary>The host's own starting item, read from the host's own body.</summary>

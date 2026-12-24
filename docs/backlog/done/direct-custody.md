@@ -1,6 +1,7 @@
 # Carried rows must follow the active character inventory
 
-- Status: In progress
+- Status: Done — boundary retirement, different-character Continue, and nested
+  carried-tree restoration are implemented and verified.
 - Priority: High
 - Source: 2026-12-20 host Info log; a live custody projection found one carried row with no local object for about 19 minutes.
 - Related: `done/carried-inventory-registration-re-report.md`, `done/restore-leaves-stale-carried-rows.md`, `done/item-custody-single-authority.md`
@@ -102,3 +103,28 @@ The focused custody regression selection passed 9/9 tests on 2026-12-24,
 including the recursive restore merge and the entire-tree retirement case. This
 is code-level evidence for the nested-row rules, not a substitute for the
 missing two-client Continue acceptance.
+
+## 2026-12-24 nested Continue acceptance
+
+The acceptance fixture was extended to put a real `trashbag -> dogfood` tree in
+the member's saved character before the existing two-entry Continue cycle.
+Build `0.1.0+c652c3b5d035326393eb5816398255cae8fdb64b` on game build `27388784`,
+isolated owned IP-direct pair, suite root
+`.acceptance/direct-custody-20261224-nested-reentry-b`.
+
+- `save-continue-reentry` passed in 107.7 seconds, with zero case errors on
+  either client and no log errors.
+- Before save, the member's local tree named parent `4377771887` and child
+  `12967706479`. The child was contained by the bag, not a top-level item.
+- After the first Continue and member rejoin, both IDs were unchanged in the
+  local tree. The host's transfer table listed the child in the bag's contents,
+  and the kernel contained row pointed to the same parent.
+- After the second Continue and member rejoin, the same parent and child IDs,
+  local parent-child relation, transfer-table contents, and kernel `contained`
+  relation were present again. The saved character archive also retained both
+  rows. Host/member case logs were 8/0 and 4/0.
+
+This closes the nested carried-content boundary. The ticket's exit condition is
+met: ordinary registration reports remain non-destructive, boundary reports
+retire absent trees deepest-first, different menu selections do not replace the
+saved character, and nested carried rows converge after repeated Continue.

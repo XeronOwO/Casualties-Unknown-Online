@@ -31,6 +31,8 @@ Use an isolated pair and the same build for compatible rows. These are expected 
 - Focused evidence passed on this batch. `CheatPermissionsTests`, `CheatPermissionFileStoreTests`,
   `WorldSnapshotCheatPermissionsTests` and `OnlineUiMemberProjectionTests` passed 64 tests. The full solution build
   passed with zero warnings and zero errors.
+- The reused 5a/5d identity and transport contracts were run again on the current branch. The selected identity,
+  character-claim, Continue, roster-projection, IP-direct transport and Steam refusal suites passed 94 tests.
 - 5b paired game/visual verification is still pending. It must check the disabled and unlisted controls, operator
   visibility, reconnect persistence and Steam behavior in a live pair. 5c, 5d and 5e still require their remaining
   machine or visual rows to be inventoried against current evidence before this ticket can close.

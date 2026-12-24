@@ -53,7 +53,7 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.PinyinSearch.Core` | 5 | read |
 | `CasualtiesUnknownOnline.PinyinSearch.Core/Search` | 6 | read |
 | `CasualtiesUnknownOnline.PinyinSearch/Patches` | 2 | read |
-| `CasualtiesUnknownOnline.Plugin` | 46 | read |
+| `CasualtiesUnknownOnline.Plugin` | 47 | read |
 | `CasualtiesUnknownOnline.Protocol/Codecs` | 1 | read |
 | `CasualtiesUnknownOnline.Protocol/Versioning` | 1 | read |
 | `CasualtiesUnknownOnline.Protocol/Wire` | 57 | read |
@@ -71,10 +71,10 @@ cannot drift away from the tree.
 | `CasualtiesUnknownOnline.Runtime/Networking` | 20 | read |
 | `CasualtiesUnknownOnline.Runtime/OnlineUi` | 59 | read |
 | `CasualtiesUnknownOnline.Runtime/Patching` | 3 | read |
-| `CasualtiesUnknownOnline.Runtime/Persistence` | 65 | read |
+| `CasualtiesUnknownOnline.Runtime/Persistence` | 67 | read |
 | `CasualtiesUnknownOnline.Runtime/Protocol` | 11 | read |
 | `CasualtiesUnknownOnline.Runtime/Protocol/Messages` | 172 | read |
-| `CasualtiesUnknownOnline.Runtime/Session` | 53 | read |
+| `CasualtiesUnknownOnline.Runtime/Session` | 56 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/AdaptiveSync` | 13 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/CharacterData` | 45 | read |
 | `CasualtiesUnknownOnline.Runtime/Session/Chat` | 4 | read |
@@ -104,7 +104,7 @@ cannot drift away from the tree.
    the code does not do, record the verdict in `code.md` (`page-wrong`, `code-drift` or `needs-decision`).
 3. Record the block's findings as `code.md` rows naming the block, and set the block's status here.
 
-Progress: **all 76 blocks read, 2,621 production files in scope**, with the findings in `code.md`. A second pass (every block
+The table counts current production files. The findings in `code.md` reflect the last review of each block. A second pass (every block
 `swept`: each behaviour it holds traced to a page or a ticket) is the next stage, and the native audit (`native.md`) runs
 beside it once the user opens that scope.
 

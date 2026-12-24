@@ -129,172 +129,18 @@ Targeted travel-command checkpoint, 2026-12-23:
   refused, noclip stayed false, and the refusal appeared in both logs and in a
   complete guest-window capture.
 
-Still open: complete native verb/alias inventory, granted-member and offline
-cases, broader target/replication coverage, and the remaining rows in the
-acceptance table. Report 10 now has a focused implementation and test result,
-but its live visual acceptance is still pending. Report 11 and the other command
-rows remain open. The ticket remains In progress.
+### Native route and permissions
 
-2026-12-23, focused source/test batch:
+The [native inventory](../../design/mechanics/console.md) lists 48 fixed names
+on build `27388784`. Only the 17 allowlisted wrappers and utilities may run
+locally during a session. CUO checks permissions for other names, including
+aliases, before any native delegate can run. An unknown name is refused.
+`clear` clears both buffers and keeps recall. The game’s `CheckForCheats`
+disables achievements and alerts the player. CUO decides multiplayer access.
 
-- `HostRuleChangeService` now includes the actor Steam ID in successful
-  `rules.answer.now` answers for both host-local and authorized-member writes.
-- `ConsolePlayerName.Bind` resolves that identity at the reading client, so the
-  host and member can render their own language and current duplicate-name
-  disambiguation. The plain-text fallback also names the actor.
-- English and Chinese catalogues now state the actor. `CommandConsoleMemberGameRuleTests`
-  passed 28/28, covering host and member paths, both languages, and the wire
-  answer arguments. The naming review and migration are recorded in the
-  checkpoint below.
-- The naming batch's focused command tests passed 81/81, the solution build
-  passed with 0 warnings and 0 errors, and the selected normative repository,
-  source-shape and localization gates passed 161/161. A full runtime-suite
-  rerun reached 7,993/7,996, with the three failures confined to the existing
-  `OnlineUiWindowSurfacePinTests` pins still pointing at `OnlineUiHost.cs` after
-  the previous UI coordinator split. That unrelated baseline issue is recorded
-  for the UI follow-up and does not change this command batch's focused result.
-
-2026-12-23, targeted travel selectors:
-
-- `/noclip` now supports requester defaults, explicit nickname/selectors,
-  state setting and group toggles. `/unchipped` supports requester defaults
-  and explicit target-plus-state forms. Both keep the pre-existing local
-  syntax, selector completion, duplicate/no-match refusals, host cheat gate
-  and generation-stamped recipient routing. A quoted `on` or `off` nickname
-  remains a literal selector.
-- The shared syntax binder now prefers a quoted selector branch when a token
-  can also be read as a closed choice. For `/unchipped "off"` without the
-  required target state, the command refuses instead of silently changing the
-  requester's state.
-- Command and selector tests passed 452/452. The solution build passed with
-  0 warnings and 0 errors. Focused localization gates passed 30/30. Both
-  language catalogs parsed, `git diff --check` passed, and `dotnet format` on
-  the changed C# files passed.
-- The complete normative-gate suite is currently 901/906. Its five failures
-  are existing alignment hashes for configuration/Mod API pages, a missing
-  design reference in `online-ui-view-classes-exceed-line-budget.md`, stale
-  snake_case source excerpts in sync-coverage evidence, a Plugin source census
-  of 46 versus 47 files, and the backlog README size baseline of 575 versus
-  576 lines. The full-solution formatter also reports existing formatting in
-  `OnlineUiSurfaceCoordinator.cs` and an unused using in `OnlineUiHost.cs`.
-- Multiplayer/live visual acceptance of the new routes is still pending.
-  The actual recipient actions are covered in the paired session tests, but
-  this source batch does not close report 4/4a or the ticket. The native
-  command inventory and remaining acceptance rows stay open.
-
-2026-12-23, native wrapper dispatch checkpoint:
-
-- The build `27388784` decompile shows that native `bind`, `repeat`,
-  `addcustomcommand` and `removecustomcommand` are local console wrappers.
-  `repeat`, bindings and configured custom commands expand through
-  `RunCommandString`, which calls `TryExecuteCommand` for each expanded line.
-- The Game Adapter now leaves those four exact built-in wrappers on the native
-  path. A custom alias is eligible only when the native command is marked
-  custom and its name is present in `ConsoleScript.settings.customCommands`.
-  CUO command names and aliases take precedence, including commands hidden by
-  the caller's permissions. Every expanded line still reaches the same
-  Harmony interception and CUO command service. Other native delegates remain
-  intercepted and refused unless CUO owns a matching command route.
-- The acceptance recipe's exact allowlist now includes read-only `bind list`
-  and `repeat 1 0 help_tp` to exercise the wrapper and nested route. These are
-  prepared scenarios, not live acceptance evidence. Configured custom-alias
-  coverage and granted-member/offline cases remain pending.
-- Focused native-console tests passed 14/14, and patch-port shape tests passed
-  43/43. A live run has not been performed for this checkpoint. The complete
-  original native command/alias inventory and the remaining acceptance-table
-  rows are still open.
-- The solution build passed with 0 warnings and 0 errors; formatting checks
-  passed for the changed C# files, and `git diff --check` passed. The selected
-  documentation-tree gate still reports the four pre-existing paired-page
-  hash mismatches in English/Chinese configuration and Mod API network docs.
-
-2026-12-23, native command inventory and local utility dispatch:
-
-- `docs/design/mechanics/console.md` now records all 48 fixed runtime command
-  names from game build `27388784`, with declaration lines and each
-  command's original local effect and `CheckForCheats` / `CheckForWorld`
-  calls. `setachievement` is editor-only. `Command` has no static alias
-  field; configured custom aliases come from native console settings. The
-  `addliquid` name is assigned to a local variable before registration, unlike
-  the other literal-name constructors. The ignored local decompile is
-  identified by build and SHA-256 in the design record instead of being linked
-  as a repository file.
-- The inventory distinguishes the 17 native local wrappers/utilities that may
-  execute locally during a CUO session. `clear` remains on the shared CUO
-  route and clears both output buffers without clearing native command recall.
-  Every other native name is dispatched to CUO, where a matching CUO command
-  applies its own permission and authority rules, and an unmatched name is
-  refused before the native delegate. `CheckForCheats` is only an achievements
-  side effect and is not a CUO multiplayer permission check.
-- The native delegate allowlist and tests now cover the local utility set as
-  well as the existing wrappers. They also assert refusal for state-changing
-  or unclassified native names, CUO-owned aliases and a configured native
-  alias that collides with the member-hidden host-only `/kick` command.
-- The inventory review found that native `spawncategory` parses and reports a
-  position while placing items around the cursor. The design page records this
-  source behavior. This native command remains blocked online and no gameplay
-  behavior was changed for it.
-- Verification for this batch: `NativeConsoleInputTests` passed 36/36 and
-  `PatchBridgePortShapeGateTests` passed 43/43; the solution build passed with
-  0 warnings and 0 errors; changed-file formatting and `git diff --check`
-  passed. The native inventory comparison matched all 48 names and found no
-  links to the ignored decompile. The design page is 212 lines. Three selected
-  design-section / document-size checks passed; the remaining size check
-  reports the pre-existing `docs/backlog/README.md` baseline of 575 versus 576
-  lines. No live run was performed. Configured-alias live coverage,
-  granted-member and offline cases, and the other acceptance rows remain open.
-
-2026-12-23, report 9 acceptance safety checkpoint:
-
-- The first live-acceptance preflight exposed that native `addcustomcommand`
-  and `bind add` call `ConsoleScript.WriteConsoleSettings`, while the
-  acceptance launch channel only suppressed the game's general settings save.
-  The acceptance-only Harmony setup now suppresses that native console write
-  too. A normative gate pins the method and verifies the patch follows the
-  `-cuo-acceptance` launch guard. This guard is required before testing
-  temporary aliases or binds.
-- Report 9 now has four concrete cases with evidence and setup reuse in the
-  plan above. No game client has been started for this batch. After the guard
-  commits, re-run patch contracts, build and deploy that exact commit, verify
-  artifact identity, then perform the shared online pair and separate offline
-  case. All live verdicts remain pending.
-- The `native-console-route` recipe now has a bounded command allowlist,
-  per-call CUO/native log deltas and an in-process SHA-256 of the active native
-  console settings file. It can add only the two named test aliases, select an
-  unused F13–F24 key for `help_tp`, and remove only those exact test aliases
-  and the exact temporary bind value. Existing names or occupied keys cause a
-  refusal before mutation. A manual bind close before key staging is required
-  because the game's `HandleBinds` returns while its console is open.
-- The focused acceptance recipe and persistence gates passed 8/8. This checks
-  recipe syntax/argument shape and the acceptance-only save guard, not live
-  behavior. The acceptance plan is ready for the deployed run; all live rows
-  remain pending.
-
-2026-12-23, native bind acceptance harness correction:
-
-- The first reading of 9c incorrectly treated `lineDelta` from a `line=read`
-  probe as the change since key staging. That field only compares the state
-  before and after the read call itself, so the initial “no response” verdict
-  was unsupported and is withdrawn.
-- The corrected comparison on the rebuilt acceptance channel was 4 CUO lines
-  before staging F24 and 5 after it. `KeyDownAnswers` also rose from 1 to 2,
-  and the new line was the expected member permission refusal. `repeat 1 0
-  help_tp` had already produced exactly one answer. 9c passes.
-- The temporary alias and bind were removed in memory; the member still
-  reported no native console settings file before or after.
-- The game's build-27388784 decompile shows `ConsoleScript.HandleBinds` reads
-  the bound key through `Input.GetKeyDown` and calls `RunCommandString`. The
-  acceptance `CueInputPatch` already intercepted the console-toggle read but
-  omitted this separate binding read. This explains the missing test input;
-  it is an acceptance-driver gap, not evidence of a production dispatch bug.
-- The acceptance-only patch now includes `ConsoleScript.HandleBinds`, and a
-  normative gate pins both native console key-reading paths. The full solution
-  build passed with 0 warnings and 0 errors; focused acceptance gates passed
-  9/9, `NativeConsoleInputTests` passed 36/36, formatting checks passed, and
-  `git diff --check` passed. The rebuilt runtime report confirmed
-  `ConsoleScript.HandleBinds: patched, 1 call(s) replaced`; the F24 route passed
-  on that build. The original observation error is recorded here to prevent
-  the per-read delta from being reused as a cross-action assertion.
+The acceptance launch guard suppresses writes to the player's native console
+settings. Test aliases and bindings live only in memory. The bound-key check
+compares the count before staging the event with the count after dispatch.
 
 2026-12-23, live report 9a–9c:
 
@@ -326,27 +172,10 @@ rows remain open. The ticket remains In progress.
 - Local readings are under .acceptance/direct-commands-20261223-f146938e9/ and
   .acceptance/direct-commands-20261223-9d-f146938e9/: 9a-route-readings.json,
   9b-route-readings.json, 9c-repeat-readings.json, 9c-input-diagnostic.json,
-  9d-route-readings.json, and the two frames/9a-*-final.png captures. Report 9
-  is complete. Reports 4, 4a, 6, 7, 10 and 11 remain open, so this ticket stays
-  In progress.
+  9d-route-readings.json, and the two frames/9a-*-final.png captures.
 
-2026-12-23, report 4 source and acceptance checkpoint:
+### December 23, travel and selector evidence
 
-- The command and adapter source already route `/tp` player/coordinate forms,
-  `/noclip` collision state, `/unchipped` chip state, and `/skiplayer` through
-  the shared host-authorized travel instructions. Existing travel-command
-  tests cover body-relative coordinates, player destinations, group routes,
-  invalid targets, member grant refusal, local collision/chip actions and the
-  layer request. No gameplay route change was needed for this checkpoint.
-- Reviewing the completion surface found that `/tp` had target-slot completion
-  but no focused regression test. The new test pins player/selector completion
-  and both languages' complete usage string. This caught a real help omission:
-  English and Chinese `/tp` usage left out the self-to-coordinates form. The
-  localized strings and the no-localizer fallback now list all four supported
-  forms.
-- `TravelCommandsTests` plus `CommandConsoleCompletionTests` passed 39/39. The
-  solution build passed with 0 warnings and 0 errors. Formatting verification
-  for the changed C# files and `git diff --check` passed.
 - Live report 4 passed on one fresh IP-direct host/member pair with deployed
   build `0.1.0+325c95903c709189797ad7441a30d0710ad41101`, run id 2, and verified
   host/member handshakes. The host's `/tp` usage names all four forms. Host
@@ -369,8 +198,7 @@ rows remain open. The ticket remains In progress.
   coordinate branches.
 - Evidence is in `.acceptance/direct-commands-20261223-report4-325c95903/`:
   `report4-teleport.json`, `report4-state-actions.json`,
-  `report4-command-surfaces.json`, and `report4-layer-route.json`. Report 4 is
-  complete. Reports 4a, 6, 7, 10 and 11 remain open.
+  `report4-command-surfaces.json`, and `report4-layer-route.json`.
 - Run setup deviation: the `launch` command omitted `--save-root
   "$run/saves"`, contrary to the local acceptance instruction. After both
   clients exited, a scan of the game's `LocalLow` CUO data directories found no
@@ -378,25 +206,6 @@ rows remain open. The ticket remains In progress.
   observed. There was no pre-launch file snapshot, so this is a post-run check
   rather than a before/after proof. Every subsequent launch must pass a
   task-owned save root.
-
-2026-12-23, report 4a selector completion source/test checkpoint:
-
-- The existing selector and give implementation already preserves quoted
-  targets, resolves duplicate names by ID, supports decimal and hexadecimal
-  IDs, and keeps `/give`'s target and item arguments in separate positions.
-  Existing tests cover quoted `@a` as one literal player, escaped quotes and
-  backslashes, ambiguity refusal, and self-give on host and member. No runtime
-  change was needed in this source review.
-- Completion regression coverage now exercises a unique spaced nickname in one
-  Tab action and a full quoted name selector in every registered selector slot:
-  `/give`, `/data get`, `/heal`, `/kill`, `/spectate`, both `/tp` player slots,
-  `/noclip`, and `/unchipped`. Each completed selector resolves only to the
-  intended guest. The empty `/give ` position is pinned to player names, IDs
-  and selectors, with item/resource suggestions excluded until a target exists.
-- Selector suggestion/resolution, completion, give delivery and travel-command
-  tests passed 115/115. The solution build passed with 0 warnings and 0 errors.
-  Formatting verification and `git diff --check` passed. Report 4a remains open
-  for deployed two-client machine and visual acceptance.
 
 2026-12-23, report 4a two-client acceptance checkpoint:
 
@@ -440,163 +249,42 @@ rows remain open. The ticket remains In progress.
   `ObjectWithoutRow` warning before the self-give measurement; this was not part
   of the command's host-local inventory path and remains a separate unclassified
   observation.
-- Report 4a is complete. Reports 6, 7, 10 and 11 remain open. The acceptance pair
-  remains active for report 6 so the compatible console checks can reuse this
-  world.
 
-2026-12-23, report 6 Enter-submit checkpoint:
+### December 23, reports 6, 7, 10 and 11
 
-- Reused the report 4a host/member pair and its task-owned save root on deployed
-  build `0.1.0+fe2ec8bb571716b8b127a842e68b727027cb5ade`. Staged `/whoami` and
-  `/nonsense` in the host's visible command overlay, then sent one synthetic
-  IMGUI `KeyDown/Return` through the live `CommandConsoleOverlay.HandleKey`
-  path. The success case added one answer and closed the overlay. The refusal
-  case added one `console.command.unknown` error line and also closed it.
-- On the next driver read, `consoleOpen=false` and the Game Adapter's
-  `modalInputBlocked=false`. The refusal remained the last item in the console
-  output buffer and appeared as a red closed-state notice in the captured game
-  frame. The visible pre-submit frame shows the command and its live hint. The
-  run files are `.acceptance/direct-commands-20261223-report4a-fe2ec8bb5/`
-  (`report6-enter-before.png`, `report6-enter-after.png`,
-  `report6-refusal-before.png`, `report6-refusal-after-close.png`, and the
-  corresponding `report6-*.json` readings).
-- `ConsoleInputSessionTests` now pins the refused-command close and retained
-  output line, including after reopening. `ConsoleImeStateTests` already pins
-  one Return claim per frame. The focused pair passed 56/56, the C# 7 acceptance
-  driver gate passed 1/1, formatting verification exited successfully with a
-  workspace-load warning, and `git diff --check` passed.
-- Evidence scope: the acceptance driver injects an IMGUI Return event into the
-  live overlay handler without activating the game window. This verifies the
-  handler's single submission, close, output and next-frame modal-release
-  behavior. It does not claim an OS-level physical-key route through the
-  foreground window. “History” here is the console output transcript and its
-  closed-state notice; command-recall policy was not changed.
-- Report 6 is complete at the overlay-handler and output-history layer. Reports
-  7, 10 and 11 remain open.
+The following observations share the isolated report 4a pair and its saved
+frames and JSON readings under `.acceptance/direct-commands-20261223-report4a-fe2ec8bb5/`.
 
-2026-12-23, report 7 catalogue, viewport and execution checkpoint:
+- **6.** A synthetic Return through the live IMGUI handler submitted `/whoami`
+  once. The same path for `/nonsense` produced one refusal. Both released modal
+  input and closed the prompt. The refusal remained in history and appeared
+  in red in `report6-refusal-after-close.png`. The matching JSON files and
+  `report6-enter-before.png` and `report6-enter-after.png` cover the open and
+  closed states. Reopening preserved the line in the input-session tests.
+- **7.** The menu reached the last item by keyboard and a row beyond the
+  first viewport by pointer selection. A self-give to a dead host was refused.
+  Giving the selected wrench to the living guest succeeded. After the guest
+  died the world held that same instance, `1125281431553`, by the body.
+  See `report7-scroll-menu-page.png` and `report7-keyboard-last-final.png`.
+  The December 24 checks below cover the wheel and key event handlers.
+- **10.** The host set `allowVoluntaryWake` to true. The closed-console
+  notice named Host. The member's first write was refused, then succeeded
+  after a temporary grant. The asynchronous reply named Report4a Member,
+  both peers read false and the grant was revoked. See
+  `report10-host-write-closed.png` and `report10-guest-open-history.png`.
+- **11.** `/gamerule allow` offered five camelCase names. The legacy
+  `allow_voluntary_wake` alias remained executable and returned
+  `allowVoluntaryWake` with value false. An unknown name listed all 19
+  canonical names. See `report11-canonical-completion.png` and
+  `report11-unknown-name-help.png`. The naming and completion tests passed
+  132 cases. The two configuration references describe the same aliases.
 
-- Reused the report 4a two-client IP-direct run, its task-owned save root and
-  deployed build `0.1.0+fe2ec8bb571716b8b127a842e68b727027cb5ade`. The host's
-  live `/give @s ` completion returned 302 entries, from `cu:12gauge` through
-  `cu:wrench`. The rendered list showed seven rows in the 1280 × 770 game
-  window. `ConsoleCompletionMenuTests` passed 5/5.
-- The menu model was set to row 20 through its `Point` path and returned
-  `total=302`, `first=20`, `visible=7`, `active=20`, `activeText=cu:autopump`.
-  The captured frame shows that middle slice and its localized item labels.
-  A temporary acceptance recipe used for that single reading was removed after
-  use. The regular virtual-wheel seam and a non-activating `WM_MOUSEWHEEL`
-  message did not change the frame. The host window had no foreground HWND, and
-  the virtual seam patches `Input.mouseScrollDelta` while this overlay consumes
-  IMGUI `Event.current`. The scroll-offset model and its rendered result are
-  verified. A real foreground wheel gesture remains outside this run's evidence.
-- `console-arrow up` called the session's `MoveSelection(-1)` path from a fresh
-  full `/give @s ` list and returned `/give @s cu:wrench`; the captured frame
-  showed the last row highlighted with the seven-row window at the end. One Tab
-  accepted that preview. The arrow action calls the same session method used by
-  the UpArrow handler, but this acceptance did not synthesize an OS or IMGUI
-  arrow event. Enter did use a synthetic IMGUI Return through the live overlay
-  handler and closed it after one execution.
-- The first self-give attempt correctly refused because the host was dead, and
-  its inventory did not change. The same final candidate was then given from
-  the host to the live guest using the verified quoted display name
-  `Report4a Member`. The command answered with `give.answer.slot` and instance
-  `1125281431553`. The guest was alive before that command. At the follow-up
-  inventory read both test bodies had died; a world-item read found that exact
-  wrench instance near the guest body, consistent with the item having been
-  dropped after the body died. The run directory retains the full result,
-  selection, acceptance, command-answer and world-item readings, plus
-  `report7-scroll-menu-page.png` and `report7-keyboard-last-final.png`.
-- No production change was indicated by these checks. Report 7 is complete for
-  full-list preservation, seven-row viewport state, keyboard selection/Tab
-  acceptance and execution. The foreground wheel and physical arrow-event
-  paths remain explicitly unclaimed. Reports 10 and 11 remain open.
+### December 24, input coverage
 
-2026-12-23, report 10 actor-attribution acceptance checkpoint:
-
-- Reused the report 4a IP-direct pair and task-owned save root on deployed
-  build `0.1.0+fe2ec8bb571716b8b127a842e68b727027cb5ade`. The actor-attribution
-  commit `57f1767e8` is an ancestor of that deployed build. Both clients began
-  with `allowVoluntaryWake=false`.
-- The host submitted `/gamerule allowVoluntaryWake true` through the CUO
-  overlay and its live IMGUI Return handler. The command returned
-  `rules.answer.now` with the localized line naming `Host`; both clients then
-  read the shared value as `true`. `report10-host-write-closed.png` shows the
-  rule, value and actor in the closed-console notice.
-- The first member write was refused because the member was not on the cheat
-  roster. The host granted `Report4a Member` with `/op`, the member wrote the
-  rule back to `false`, and both clients read `false`. The member's visible
-  console history shows both the initial refusal and the successful line
-  naming `Report4a Member` in `report10-guest-open-history.png`. The remote
-  answer arrived after the member's immediate `console-enter` reading, so the
-  follow-up `console-read` is the machine evidence for that asynchronous
-  answer. The host revoked the temporary grant with `/deop`; both consoles were
-  closed and reported `modalInputBlocked=false` afterward.
-- `CommandConsoleMemberGameRuleTests` passed 28/28. The live actor attribution
-  requirement is complete for host and authorized-member writes, with both
-  rule values restored to their initial state and the temporary roster grant
-  removed. Report 11 remains open.
-
-2026-12-23, report 11 gamerule naming acceptance checkpoint:
-
-- The canonical-name decision and the compatibility contract are already in
-  `HostRuleCensus`: every rule name follows the game's camelCase spelling,
-  each old snake_case name remains an exact input alias where it differs, and
-  only canonical names are returned for completion and unknown-name help.
-  `HostRuleCompletion`, `HostRuleCommands`, and the English and Chinese
-  `reference/configuration.md` pages agree. Both language pages explain the
-  alias compatibility and show the canonical gamerule names.
-- Focused `HostRuleCensusTests`, `HostRuleValueTextTests`,
-  `CommandConsoleCompletionTests` and `CommandConsoleMemberGameRuleTests`
-  passed 132/132. The deployed build
-  `0.1.0+fe2ec8bb571716b8b127a842e68b727027cb5ade` includes the naming commit
-  `0220c55e8`.
-- Live `/gamerule allow` completion offered five camelCase names and no
-  snake_case aliases; `report11-canonical-completion.png` shows the visible
-  list. Typing the old `/gamerule allow_voluntary_wake` spelling offered no
-  completion row but remained executable. Its query returned the canonical
-  name `allowVoluntaryWake` and the unchanged `false` value. An unknown-name
-  query listed all 19 canonical names without aliases, captured in
-  `report11-unknown-name-help.png`.
-- Report 11 is complete. The following checks supersede the narrower
-  completion claims for reports 7 and 9 above.
-
-## Remaining checks, December 24
-
-The player types `/give @s ` while still in the world. Keep the seven-row
-list above the draft so the rest of the world remains visible. Scrolling
-over the list should move the preview without editing text or scrolling
-the transcript. Tab should accept that visible row. After editing the
-draft back to the empty item slot, Up should reach the final item again,
-Down should wrap to the first, and closing should release the prompt.
-The existing execution and drop readings remain valid. The acceptance rows are
-planned as follows:
-
-| Row | Class | Player action and expected result | Evidence |
-| --- | --- | --- | --- |
-| 7a | machine | Scroll within the seven-row item list to its last page without changing the draft or transcript position. | Live client reading from the production pointer handler and the menu state. |
-| 7b | machine | Tab accepts the pointed item. On a fresh draft, Up selects the last item and Down wraps to the first. | Live client readings from the production key handler. |
-| 7c | visual | Inspect the last page above the draft and confirm game space remains visible around the overlay. | Captured 1280 × 770 host window after Tab acceptance and after Down wraps. |
-| 9e | machine | After a temporary member grant, repeat the same temporary `help_tp` alias used for the prior unprivileged refusal. It must produce one successful CUO answer matching `/help tp`. | Member console/history deltas, matching answer, and rule, roster, alias and config cleanup readings. |
-
-Exercise the same pointer and key handlers called by `OnGUI` with synthetic
-Unity events. Use the last rendered suggestion rectangle for the pointer
-coordinate. This checks the production handlers without taking desktop focus
-and does not claim a foreground OS wheel gesture. The first attempt in
-`.acceptance/commands-input-20261224-a` waited for an event queued to a
-background window and timed out. That was an ineffective test injection and
-does not establish a product failure.
-
-The earlier report 9a–9d run passed, including an unprivileged native repeat
-refusal. It did not exercise that same permission-gated repeat after the member
-was granted access. The report 9 completion label is superseded for that
-missing success path. Keep row 9e open until it passes and confirms cleanup.
-
-For report 9 the previous accepted native repeat was only tested while the
-member was unprivileged. Reuse the pair from the menu check, grant access only
-if needed, then run the same temporary `help_tp` alias through native `repeat`
-and compare its answer with slash help. Preserve the initial host rule and any
-pre-existing grant, alias and console settings.
+A queued OS event never reached the background window in
+`.acceptance/commands-input-20261224-a`. The following run uses the last
+rendered rectangle and the handlers that OnGUI calls. Its scope covers
+those handlers. Foreground OS events remain unverified.
 
 ## 2026-12-24, report 7 and granted report 9 checks
 
@@ -635,18 +323,12 @@ pre-existing grant, alias and console settings.
 - The focused completion, native-console and driver tests passed 57/57. The
   acceptance recipe and synchronization evidence gates passed 9/9. The
   solution build passed with 0 warnings and 0 errors. Formatting verification
-  passed for the changed C# files and `git diff --check` passed. Whole-solution
-  formatting still reports unrelated findings in
-  `OnlineUiSurfaceCoordinator.cs` and `OnlineUiHost.cs`.
+  passed for the changed C# files and `git diff --check` passed. The initial
+  solution check flagged `OnlineUiSurfaceCoordinator.cs` and `OnlineUiHost.cs`.
 - Reports 4, 4a, 6, 7, 9, 10 and 11 now meet their recorded acceptance scope.
   Report 7's remaining limit is explicit: this run exercised the production
   Unity event handlers, not foreground OS input. Report 9 is complete after
   the granted native repeat success path passed.
-- **Formatting follow-up (2026-12-24):** the historical whole-solution
-  findings in `OnlineUiSurfaceCoordinator.cs` and `OnlineUiHost.cs` were
-  rechecked after the `.editorconfig` layout-preservation correction. The
-  unused import in `OnlineUiSurfaceCoordinator.cs` was removed, while
-  intentional layout is preserved. The full `dotnet format
-  CasualtiesUnknownOnline.slnx --verify-no-changes --no-restore` check now
-  passes. This updates the earlier historical note above, which described the
-  formatter findings as still open.
+- On 2026-12-24 the unused import was removed, control-flow braces were
+  enforced and automatic conversion of multiline bodies was disabled.
+  The formatter regression sample and whole-solution check both passed.

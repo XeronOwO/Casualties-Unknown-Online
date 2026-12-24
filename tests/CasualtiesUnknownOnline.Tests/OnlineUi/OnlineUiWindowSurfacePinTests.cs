@@ -92,7 +92,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 	[Fact]
 	public void ThePluginDispatchesEveryIntentKind() =>
 		Assert.True(
-			DispatchesEveryIntentKind(Plugin("OnlineUiHost.cs")),
+			DispatchesEveryIntentKind(Plugin("OnlineUiSurfaceCoordinator.cs")),
 			"every intent kind the surface can report must reach the action table — an unhandled kind is a control that silently does nothing");
 
 	/// <summary>
@@ -123,7 +123,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 	[Fact]
 	public void AnIntentForAControlTheWindowNoLongerOffersIsDropped() =>
 		Assert.True(
-			DropsIntentsForGoneControls(Plugin("OnlineUiOverlay.cs"), Plugin("OnlineUiHost.cs")),
+			DropsIntentsForGoneControls(Plugin("OnlineUiOverlay.cs"), Plugin("OnlineUiSurfaceCoordinator.cs")),
 			"an intent whose id is no longer in the frame's model is dropped and logged: the control the player clicked is gone, and the click must not be applied to whatever took its place");
 
 	[Fact]
@@ -152,7 +152,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 		{ nameof(ThePointerFactIsPolledFromTheWindowsRect), "adapter/OnlineUiWindowView.cs", "RectTransformUtility.RectangleContainsScreenPoint(_rect, Input.mousePosition, camera)", "true", "a pointer fact that never asks the pointer" },
 		{ nameof(TheWindowStopsTheWorldBehindItFromBeingClicked), "adapter/OnlineUiWindowView.cs", "panel.raycastTarget = true;", "panel.raycastTarget = false;", "a frame that lets clicks fall through to the world" },
 		{ nameof(TheTitleBarDragsTheWindow), "adapter/OnlineUiWindowDragHandler.cs", "var position = _target.anchoredPosition + (eventData.delta / scale);", "var position = _target.anchoredPosition + Vector2.zero;", "a title bar that does not drag" },
-		{ nameof(ThePluginDispatchesEveryIntentKind), "plugin/OnlineUiHost.cs", "case OnlineUiIntentKind.ControlEdited:", "case OnlineUiIntentKind.ControlInvoked:", "an intent kind the plugin silently drops" },
+		{ nameof(ThePluginDispatchesEveryIntentKind), "plugin/OnlineUiSurfaceCoordinator.cs", "case OnlineUiIntentKind.ControlEdited:", "case OnlineUiIntentKind.ControlInvoked:", "an intent kind the plugin silently drops" },
 		{ nameof(AControlIsSizedByTheLayoutAndTheEngine), "adapter/OnlineUiControlView.cs", "(fillsItsLine || element.NewLine) && OnlineUiControlSizing.FillsTheRow(element)", "OnlineUiControlSizing.FillsTheRow(element)", "a control that takes the whole line even when it shares one" },
 		{ nameof(AResetActionLetsItsSettingControlTakeTheRemainingWidth), "runtime/OnlineUiRowModel.cs", "Elements = [.. Elements, button], HasSettingAction = true", "Elements = [.. Elements, button]", "a reset row that no longer advertises its trailing action" },
 		{ nameof(AResetActionLetsItsSettingControlTakeTheRemainingWidth), "adapter/OnlineUiWindowView.cs", "(model.HasSettingAction && index == 0)", "false", "a window control that no longer expands when its reset action appears" },
@@ -217,7 +217,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 			Is(broken, "internal sealed class OnlineUiPanelView") ? broken : Adapter("OnlineUiPanelView.cs"),
 			Is(broken, "internal sealed class OnlineUiControlView") ? broken : Adapter("OnlineUiControlView.cs")),
 		nameof(ThePluginDispatchesEveryIntentKind) => DispatchesEveryIntentKind,
-		nameof(AnIntentForAControlTheWindowNoLongerOffersIsDropped) => broken => DropsIntentsForGoneControls(broken, Plugin("OnlineUiHost.cs")),
+		nameof(AnIntentForAControlTheWindowNoLongerOffersIsDropped) => broken => DropsIntentsForGoneControls(broken, Plugin("OnlineUiSurfaceCoordinator.cs")),
 		nameof(TheCloseControlIsTheShellsAndItsMeaningIsThePlugins) => broken => ClosesThroughTheSharedId(broken, Adapter("OnlineUiWindowView.cs")),
 		_ => throw new InvalidOperationException($"no matcher is registered for the pin `{pin}`"),
 	};
@@ -352,9 +352,9 @@ public sealed class OnlineUiWindowSurfacePinTests
 	/// action table. A further kind added to the vocabulary therefore fails here instead of being dropped
 	/// silently at runtime, and a kind this test does not know about cannot be forgotten.
 	/// </summary>
-	private static bool DispatchesEveryIntentKind(string hostSource)
+	private static bool DispatchesEveryIntentKind(string coordinatorSource)
 	{
-		var flat = Flatten(hostSource);
+		var flat = Flatten(coordinatorSource);
 
 		foreach (var kind in Enum.GetValues(typeof(OnlineUiIntentKind)).Cast<OnlineUiIntentKind>())
 		{
@@ -408,15 +408,15 @@ public sealed class OnlineUiWindowSurfacePinTests
 			&& control.Contains("((fillsItsLine || element.NewLine) && OnlineUiControlSizing.FillsTheRow(element))", StringComparison.Ordinal);
 	}
 
-	private static bool DropsIntentsForGoneControls(string overlaySource, string hostSource)
+	private static bool DropsIntentsForGoneControls(string overlaySource, string coordinatorSource)
 	{
 		// S5 moved the action table up to the overlay, because the two panels register in it as well: the
 		// window's "is this control still offered" check is the table's own lookup now.
 		var flat = Flatten(overlaySource);
 
 		return flat.Contains("if (!_actions.TryGetValue(intent.ControlId, out var action))", StringComparison.Ordinal)
-			&& flat.Contains("return false;", StringComparison.Ordinal)
-			&& Flatten(hostSource).Contains("if (!_onlineUi.Apply(intent))", StringComparison.Ordinal);
+			&& flat.Contains("{ return false; } action(intent);", StringComparison.Ordinal)
+			&& Flatten(coordinatorSource).Contains("if (_onlineUi.Apply(intent)) { return; } _log.LogInformation(", StringComparison.Ordinal);
 	}
 
 	private static bool ClosesThroughTheSharedId(string windowSource, string windowViewSource)

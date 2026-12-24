@@ -1,6 +1,6 @@
 # Acceptance record — Carried inventory across layer boundaries
 
-- Ticket — [`direct-custody.md`](../../backlog/in-progress/direct-custody.md).
+- Ticket — [`direct-custody.md`](../../backlog/done/direct-custody.md).
 - Run — 2026-12-22 22:48:48–22:51:56 UTC, fresh isolated local IP-direct host and guest.
 - Game build — `27388784`.
 - Deployed plugin — `0.1.0+2e5745d3012b2a6db255423316093e45644bccce`.

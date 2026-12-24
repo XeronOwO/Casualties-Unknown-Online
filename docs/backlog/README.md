@@ -22,13 +22,11 @@
 See [review-block triage](../development/review-triage.md) for open verification dependencies.
 
 ## Ticket index
-
 ### In progress
 - [Body ownership and recovery](in-progress/direct-body.md) - **Critical** - Local physics, remote pose and held items.
 - [IP identity and grants](in-progress/direct-identity.md) - **Critical** - Persistent proof and transport parity.
 - [Character choice and story progression](in-progress/direct-journey.md) - **Critical** - Start, spawn, dialogue and separate endings.
 - [Individual mercenary ending and spectator rejoin](in-progress/individual-mercenary-ending.md) - **High** - Per-player endings with one shared story barrier.
-- [Carried-item custody transitions](done/direct-custody.md) - **Done** - Match rows to the active character.
 - [World markers and quick pickup](in-progress/direct-gestures.md) - **Medium** - Readable pings and mutually exclusive input.
 - [Encounter and sound fidelity](in-progress/direct-encounters.md) - **High** - Corpse destruction and positional cues.
 - [Motion and fluid cadence](in-progress/direct-cadence.md) - **Medium** - Measure send, arrival and presentation gaps.
@@ -64,6 +62,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Carried-item custody transitions](done/direct-custody.md) - **High** - Match rows to the active character.
 - [One command channel](done/direct-commands.md) - **High** - Native access, verbs and completion.
 - [Mod author experience expansion](done/mod-author-experience-expansion-goal.md) — **High** — UI, persistence contracts and author guides.
 - [Player recovery and waking](done/player-stamina-recovery-and-sleep-wake.md) - **Medium** - Synchronized recovery rate and voluntary wake controls.

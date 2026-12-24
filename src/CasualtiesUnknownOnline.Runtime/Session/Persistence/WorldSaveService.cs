@@ -84,10 +84,7 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 	private bool _worldHasSnapshot;
 
 	/// <summary>
-	/// The Continue attempt's player-facing account: what the click resolved, whether an
-	/// applied attempt is still outstanding, and the one place a report is raised. Its own
-	/// type because it is about what the PLAYER is told rather than about what a snapshot
-	/// holds — and because this class sits at the architecture file-size ceiling.
+	/// Tracks the Continue attempt and reports its outcome to the player once.
 	/// </summary>
 	private readonly WorldRestoreAccountRelay _restoreAccount;
 
@@ -196,12 +193,8 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 	public event Action<WorldRestoreReport>? RestoreReported;
 
 	/// <summary>
-	/// The world the Continue entry opens: the repository's last-opened pointer when it
-	/// still names a world that carries a snapshot, the first such world otherwise. The
-	/// Worlds page is the picker that moves that pointer now
-	/// (<see cref="IWorldLibrary.TrySelectWorld"/>), and it reads THIS property to mark
-	/// its row rather than re-deriving the rule — so the page and the native Load button
-	/// cannot disagree about which world is about to open.
+	/// Continue opens the last selected world with a snapshot, falling back to the first restorable world.
+	/// The Worlds page and native Load button use this same target. See <see cref="IWorldLibrary.TrySelectWorld"/>.
 	/// </summary>
 	public string? ContinueWorldId
 	{

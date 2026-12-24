@@ -16,11 +16,7 @@ should be traceable to a source path, a test, or a self-check fact sheet.
 
 The [release adaptation audit](../development/release-baseline-audit.md) records the installation hash and coverage limits. See the [two- and three-client IP results](../backlog/done/1.0-regression-sweep.md#steam-build-27388784) for Steam build `27388784` and [native opening settings and command overlay scale](acceptance/native-start-and-console-scale-20261212.md) for the December 12 repair ZIP.
 
-The 2026-12-24 IP-direct permission correction has a bounded live record in
-[IP-direct host cheat grant and reconnect whitelist](acceptance/ip-direct-cheat-grant-20261224.md).
-It verifies the corrected host Admin member actions and whitelist persistence on
-an isolated direct pair. Steam-specific permission behavior and the remaining
-cross-transport identity rows stay open on the active ticket.
+The [IP-direct grant and whitelist check](acceptance/ip-direct-cheat-grant-20261224.md) verified the Admin actions and reconnect on December 24. See [IP identity and grants](../backlog/in-progress/direct-identity.md) for Steam and cross-transport coverage.
 
 ### Deferred world objects on Continue
 
@@ -399,8 +395,4 @@ Report each check's coverage. Link live evidence from the ticket and name the ar
 
 ## Related pages
 
-[- Architecture: architecture-evolution/current-architecture.md](../architecture/current.md)
-[- Domain ownership: architecture-evolution/domains.md](../architecture/domains.md)
-[- Protocol/data flow: architecture-evolution/protocol.md](../architecture/protocol.md)
-[- Decision log: tech-decisions.md](../decisions/active.md)
-[- Open work: backlog.md](../backlog/README.md)
+[Architecture](../architecture/current.md) · [Domains](../architecture/domains.md) · [Protocol](../architecture/protocol.md) · [Decisions](../decisions/active.md) · [Open work](../backlog/README.md)

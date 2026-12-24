@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.GameAdapter.Items;
@@ -39,7 +40,7 @@ internal sealed class PatchPortsBridge(GameAdapterDomains domains, SteamService 
 	public void RouteConsoleCommand(ConsoleScript instance, string[] args, bool addToLog)
 	{
 		var dispatched = domains.ConsoleInput.Execute(args);
-		if (dispatched && string.Equals(args[0], "clear", System.StringComparison.OrdinalIgnoreCase))
+		if (dispatched && string.Equals(args[0], "clear", StringComparison.OrdinalIgnoreCase))
 		{
 			instance.logs = [];
 			instance.logText.text = string.Empty;

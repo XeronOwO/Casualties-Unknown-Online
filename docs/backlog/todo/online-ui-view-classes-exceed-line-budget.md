@@ -3,6 +3,13 @@
 - Status: Todo — Not started
 - Priority: Medium
 
+## Design
+
+`docs/design/surfaces/online-window.md` defines the pages visible for the
+current session. `docs/design/surfaces/quick-panel.md` defines the smaller
+panel and its selected teammate. Keep their input and target selection
+independent when extracting the common layout code.
+
 ## Evidence
 
 `SourceShapeGateTests.Architecture_OneTopLevelTypePerFileAndAggregateLimits`

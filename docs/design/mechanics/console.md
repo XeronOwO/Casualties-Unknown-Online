@@ -195,9 +195,9 @@ empty Enter, command recall, and completion through to parsing. Accepted:
 `../../backlog/done/in-game-command-console-interactive.md` (batch `20261018-t`), which fixes the surface's look, its
 live suggestions, its no-fade history and the Escape interception.
 The native inventory was derived from build `27388784`'s local decompile at
-`reversing/build-27388784/Assembly-CSharp/ConsoleScript.cs` (SHA-256
+`reversing/build-27388784/Assembly-CSharp/ConsoleScript.cs:18` (SHA-256
 `CD3BEFD25B1BB2C5BE80B1CCFC5066C8F1C10647EEBA4C9B9F3C16EFD3B4F5A4`) and
-`reversing/build-27388784/Assembly-CSharp/Command.cs` (SHA-256
+`reversing/build-27388784/Assembly-CSharp/Command.cs:7` (SHA-256
 `64F0AE77EC1CFE0359747BE22663AB11875D815C66BB908781B2DB8EB57CB4BF`). Each table row records the declaration line.
 `CheckForCheats` only disables achievements and alerts at `ConsoleScript.cs:1583–1590`; `CheckForWorld` only checks for a
 loaded player body at `ConsoleScript.cs:1574–1580`. The active session routing and acceptance work are tracked in

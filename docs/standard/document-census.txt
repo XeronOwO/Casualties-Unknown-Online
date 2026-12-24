@@ -743,7 +743,7 @@ docs/evidence/acceptance/layer-change-member-recovery-20261025-a.md | keep | cla
 docs/evidence/acceptance/layer-change-menu-round-trip-20261021-i.md | keep | claim | docs/backlog/done/layer-change-menu-round-trip.md
 docs/evidence/acceptance/layer-descent-spawn-separation-20261021-j.md | keep | claim | docs/backlog/done/layer-descent-spawn-separation.md
 docs/evidence/acceptance/native-skiplayer-layer10-20261222-e.md | keep | claim | docs/backlog/in-progress/direct-journey.md
-docs/evidence/acceptance/carried-inventory-layer-boundaries-20261222.md | keep | claim | docs/backlog/in-progress/direct-custody.md
+docs/evidence/acceptance/carried-inventory-layer-boundaries-20261222.md | keep | claim | docs/backlog/done/direct-custody.md
 docs/evidence/acceptance/layer12-dialogue-20261222-c.md | keep | claim | docs/backlog/in-progress/direct-journey.md
 docs/evidence/acceptance/layer12-escape-surgery-20261222-d.md | keep | claim | docs/backlog/in-progress/direct-journey.md
 docs/evidence/acceptance/layer-mod-baseline-divergence-on-continue-20261002-l.md | keep | claim | docs/backlog/done/layer-mod-baseline-divergence-on-continue.md
@@ -1511,7 +1511,7 @@ docs/backlog/in-progress/direct-journey.md | keep | attribution | docs/backlog/R
 docs/backlog/in-progress/direct-gestures.md | keep | attribution | docs/backlog/README.md
 docs/backlog/in-progress/direct-encounters.md | keep | attribution | docs/backlog/README.md
 docs/backlog/in-progress/direct-cadence.md | keep | attribution | docs/backlog/README.md
-docs/backlog/in-progress/direct-custody.md | keep | attribution | docs/backlog/README.md
+docs/backlog/done/direct-custody.md | keep | attribution | docs/backlog/README.md
 docs/backlog/todo/crafting-availability-frames.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/player-page-information-only.md | keep | attribution | docs/backlog/README.md
 docs/backlog/done/player-stamina-recovery-and-sleep-wake.md | keep | attribution | docs/backlog/README.md

@@ -188,6 +188,28 @@ on both views, then restore both original camera sizes and heal the test wound
 before the owned clients close. This is acceptance-only framing and does not
 change player camera behavior.
 
+**Report 10 death/recovery acceptance (2026-12-24):** `console-heal` passed
+on build `0.1.0+c652c3b5d035326393eb5816398255cae8fdb64b`. The fresh owned pair
+reached the member's native death screen after the existing bleeding fixture;
+the host `/heal @a` response used the dead-player path and the member revived
+in place. The case read all 15 restored limbs. After one second, both the
+member's own body and the host's member clone were alive with zero bleed, fur
+blood, overlay, active particles and emission rate, while both views retained
+15 air and 15 water emitters. A subsequent native limb injury restored local
+skin loss and bleed and reached the host clone (42.396 bleed); the member's
+frame again showed the game's red injury presentation. The case logged no
+warning or error; the whole run had three warnings outside the case and no
+errors. The suite took 50.8 seconds including shared setup, with both owned
+clients closed by the runner. The raw report and 127 frames are under
+`../../.acceptance/direct-body-20261224-c/`.
+
+The acceptance-only `Camera.main.orthographicSize` calls read the original
+value as 24 and requested 3 on both clients. By the restore call, each camera
+had returned to 24, so setting the property did not persist in the rendered
+view. The captured frames still do not expose a reliable limb-level close-up,
+so the earlier visual limitation remains open. This closes the death/revival
+and cleared-effect state branch, not the full visual portion of report 10.
+
 **1c partial, native liquid response (2026-12-21):** The same boxed pair ran
 `body-fluid-forces` on both local bodies. With the same injected one-step
 velocity, native water (`liquid=1`) returned `(4.575, 0.600)` and glowing

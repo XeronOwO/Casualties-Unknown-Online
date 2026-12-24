@@ -22,8 +22,8 @@ internal sealed class DirectBodyLiquidCase : AcceptanceCase
 			$"both local bodies did not expose the native liquid force recipe: host={Raw(force[0])}; member={Raw(force[1])}");
 		var hostWater = Impulse(force[0], -1, 1);
 		var memberWater = Impulse(force[1], -1, 1);
-		var hostAlgae = Impulse(force[0], -1, 2);
-		var memberAlgae = Impulse(force[1], -1, 2);
+		var hostAlgae = Impulse(force[0], 0, 2);
+		var memberAlgae = Impulse(force[1], 0, 2);
 		Require(hostWater is not null && memberWater is not null && hostAlgae is not null && memberAlgae is not null,
 			"the native liquid force recipe did not return body samples for water and algae");
 		Require(Math.Abs(Number(hostWater, "x")!.Value - Number(memberWater, "x")!.Value) <= 0.05

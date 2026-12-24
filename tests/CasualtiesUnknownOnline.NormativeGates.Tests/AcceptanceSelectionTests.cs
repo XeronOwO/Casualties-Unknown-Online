@@ -100,4 +100,11 @@ public sealed class AcceptanceSelectionTests
 		Assert.Equal(expected, CaseRegistry.Select("core").Select(acceptanceCase => acceptanceCase.Name));
 		Assert.Equal(CaseRegistry.All, CaseRegistry.Select("all"));
 	}
+
+	[Fact]
+	public void DirectBodyLiquidCaseCanBeSelectedByItsFocusedSuiteName()
+	{
+		var selected = CaseRegistry.Select("direct-body-liquid");
+		Assert.Collection(selected, acceptanceCase => Assert.Equal("direct-body-liquid", acceptanceCase.Name));
+	}
 }

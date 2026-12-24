@@ -291,6 +291,26 @@ records the exposure and body state even when the visible liquid meter or
 sustained pool cannot be established, so the missing feel evidence remains
 explicit instead of being hidden behind a passing setup check.
 
+The focused run passed on the deployed `c652c3b5d` build in
+`.acceptance/direct-body-20261224-h`. Host and member returned identical body
+liquid impulses, water `(4.575, 0.600)` and algae `(4, 2)`. A native unarmed
+swing reported cooldown `0.200` at stamina 100 and `0.345` at stamina 10.
+Both clients read algae cells through the staged `X` ragdoll window and the
+local bodies stayed alive with the expected emitter sets. This closes the
+machine-level paired liquid and severe-exhaustion cooldown slice. The run still
+does not prove a player's solo-versus-pair swimming feel, a sustained algae
+fall, or a visual meter judgment. Those remain explicit residuals rather than
+production defects.
+
+The acceptance-suite project builds with 0 warnings and 0 errors, and the
+focused acceptance selection, backlog run-sheet and persistence gates pass
+40/40. The full normative suite reports 903/909, with six existing failures
+outside this ticket in design-page citations, game-source line citations,
+paired documentation hashes, document-size accounting, plugin code-sweep
+coverage and fully qualified name rules. This batch adds acceptance and test
+code only, so those repository-wide failures remain queued for their owning
+work items.
+
 **Report 11, noclip rider release (2026-12-21):** In the isolated pair, the
 guest noclip rider initially followed the host at the expected back offset,
 then snapped to the host's root on release. The cause was an explicit root

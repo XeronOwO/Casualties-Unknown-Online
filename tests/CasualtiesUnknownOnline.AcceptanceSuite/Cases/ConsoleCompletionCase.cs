@@ -177,11 +177,14 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 		var last = StringValue(menu, "lastSuggestion");
 		var first = StringValue(menu, "suggestionList").Split('|')[0];
 		Require(total > 7 && last.Length > 0 && last != first, "expected a multi-page item catalogue");
-		await ObserveAsync("initial", -1, 0, draft, first);
+		var rendered = await UntilAsync(() => InputAsync("read"), r => Count(r, "total") == total
+			&& Count(r, "visible") == 7 && Count(r, "renderedRows") == 7 && StringValue(r, "input") == draft,
+			"rendered item suggestions", token);
+		await ObserveAsync("initial", 0, draft, first, rendered);
 		await GestureAsync("wheel", total - 1, draft, last);
 		await GestureAsync("tab", total - 1, draft + last, last);
 		await OpenAsync();
-		await ObserveAsync("reset", -1, 0, draft, first);
+		await ObserveAsync("reset", 0, draft, first);
 		await GestureAsync("up", total - 1, draft + last, last);
 		await GestureAsync("down", 0, draft + first, first);
 
@@ -190,19 +193,30 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 
 		async Task GestureAsync(string action, int active, string input, string item)
 		{
-			var queued = await InputAsync(action);
-			Require(Boolean(queued, "ok"), "could not queue " + action + ": " + Raw(queued));
-			await ObserveAsync(action, Count(queued, "frame"), active, input, item);
+			var result = await InputAsync(action);
+			Require(Boolean(result, "ok"), "could not handle " + action + ": " + Raw(result));
+			await ObserveAsync(action, active, input, item, result);
 		}
 
-		async Task ObserveAsync(string step, int frame, int active, string input, string item)
+		async Task ObserveAsync(string step, int active, string input, string item, JsonElement? current = null)
 		{
 			var expectedFirst = active == 0 ? 0 : total - 7;
 			var expectedSelection = input == draft ? -1 : active;
-			var result = await UntilAsync(() => InputAsync("read"), r => Count(r, "frame") > frame
-				&& Count(r, "total") == total && Count(r, "visible") == 7 && Count(r, "first") == expectedFirst
-				&& Count(r, "active") == active && Count(r, "selected") == expectedSelection
-				&& StringValue(r, "item") == item && StringValue(r, "input") == input, step, token);
+			var result = current ?? await InputAsync("read");
+			Require(Count(result, "total") == total && Count(result, "visible") == 7 && Count(result, "first") == expectedFirst
+				&& Count(result, "active") == active && Count(result, "selected") == expectedSelection
+				&& StringValue(result, "item") == item && StringValue(result, "input") == input,
+				step + " did not preserve the expected visible completion state: " + Raw(result));
+			if (step == "wheel")
+			{
+				Require(Boolean(result, "consumed") && Boolean(result, "transcriptUnchanged"),
+					"wheel input was not consumed by the suggestion list: " + Raw(result));
+			}
+			if (step == "tab")
+			{
+				Require(StringValue(result, "accepted") == input, "Tab did not accept the pointed suggestion: " + Raw(result));
+			}
+
 			context.Read("catalogue " + step, result);
 		}
 	}

@@ -1,35 +1,55 @@
 // recipe: console-completion-input
 // args: action=s
 // serves: console-completion
-// returns: ok, frame, input, total, first, visible, active, item, selected, error
-// Queue input for OnGUI. The returned snapshot predates the gesture. A later read sees the rendered menu.
+// returns: ok, input, total, first, visible, active, item, selected, renderedRows, accepted, consumed, transcriptUnchanged, error
+// Invoke the pointer and key handlers that the overlay's OnGUI path uses, using the rendered suggestion bounds.
 ((System.Func<string>)(() => {
 	var action = {{s:action}};
-	var editor = (CasualtiesUnknownOnline.Runtime.Session.Commands.ConsoleInputSession)CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.Commands.ConsoleInputSession));
+	var services = CasualtiesUnknownOnline.Runtime.CuoBootstrap.Services;
+	var editor = services.GetService(typeof(CasualtiesUnknownOnline.Runtime.Session.Commands.ConsoleInputSession)) as CasualtiesUnknownOnline.Runtime.Session.Commands.ConsoleInputSession;
 	if (editor == null || !editor.IsOpen) { return "{\"ok\":false,\"error\":\"console-closed\"}"; }
-	const System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.NonPublic;
-	var menu = (CasualtiesUnknownOnline.Runtime.Session.Commands.ConsoleCompletionMenu)editor.GetType().GetField("_menu", hidden | System.Reflection.BindingFlags.Instance).GetValue(editor);
-	if (action != "read") {
-		var evt = new UnityEngine.Event();
-		if (action == "wheel") {
-			var overlay = System.Type.GetType("CasualtiesUnknownOnline.CommandConsoleOverlay, CasualtiesUnknownOnline", true);
-			var rect = (UnityEngine.Rect)overlay.GetProperty("LastSuggestionRect", hidden | System.Reflection.BindingFlags.Static).GetValue(null, null);
-			if (menu.Visible < 1 || rect.height <= 0) { return "{\"ok\":false,\"error\":\"no-visible-list\"}"; }
-			var scale = UnityEngine.Mathf.Min(UnityEngine.Screen.width / 1280f, UnityEngine.Screen.height / 720f);
-			evt.type = UnityEngine.EventType.ScrollWheel;
-			evt.mousePosition = new UnityEngine.Vector2(rect.center.x, rect.yMax - rect.height / (2f * menu.Visible)) * scale;
-			evt.delta = new UnityEngine.Vector2(0f, menu.Rows.Count);
-		} else {
-			evt.type = UnityEngine.EventType.KeyDown;
-			if (action == "up") { evt.keyCode = UnityEngine.KeyCode.UpArrow; }
-			else if (action == "down") { evt.keyCode = UnityEngine.KeyCode.DownArrow; }
-			else if (action == "tab") { evt.keyCode = UnityEngine.KeyCode.Tab; }
-			else { return "{\"ok\":false,\"error\":\"bad-action\"}"; }
+	const System.Reflection.BindingFlags instance = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+	const System.Reflection.BindingFlags statics = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic;
+	var overlayType = System.Type.GetType("CasualtiesUnknownOnline.CommandConsoleOverlay, CasualtiesUnknownOnline", true);
+	var closed = editor.GetType().GetField("Closed", instance).GetValue(editor) as System.Delegate;
+	object overlay = null;
+	if (closed != null) {
+		foreach (var listener in closed.GetInvocationList()) {
+			if (overlayType.IsInstanceOfType(listener.Target)) { overlay = listener.Target; }
 		}
-		typeof(UnityEngine.Event).GetMethod("QueueEvent", hidden | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static).Invoke(null, new object[] { evt });
 	}
+	if (overlay == null) { return "{\"ok\":false,\"error\":\"overlay-not-found\"}"; }
+	var menu = editor.ShowMenu(7);
+	var rect = (UnityEngine.Rect)overlayType.GetProperty("LastSuggestionRect", statics).GetValue(null, null);
+	var scrollback = (CasualtiesUnknownOnline.Runtime.Session.Commands.ConsoleScrollback)overlayType.GetField("_chat", instance).GetValue(overlay);
+	var transcriptOffset = scrollback.Offset;
+	var accepted = "";
+	var consumed = false;
+	if (action == "wheel") {
+		if (menu.Visible < 1 || rect.height < menu.Visible * 24f) { return "{\"ok\":false,\"error\":\"suggestion-bounds-not-rendered\"}"; }
+		var evt = new UnityEngine.Event { type = UnityEngine.EventType.ScrollWheel,
+			mousePosition = new UnityEngine.Vector2(rect.center.x, rect.yMax - 12f), delta = new UnityEngine.Vector2(0f, 1f) };
+		for (var i = 0; i < menu.Rows.Count - menu.Visible; i++) {
+			menu = editor.ShowMenu(7);
+			evt.type = UnityEngine.EventType.ScrollWheel;
+			overlayType.GetMethod("HandleSuggestionPointer", instance).Invoke(overlay, new object[] { menu, rect, evt, false });
+			if (evt.type != UnityEngine.EventType.Used) { return "{\"ok\":false,\"error\":\"wheel-not-consumed\"}"; }
+			consumed = true;
+		}
+	} else if (action == "up" || action == "down" || action == "tab") {
+		var code = action == "up" ? UnityEngine.KeyCode.UpArrow : action == "down" ? UnityEngine.KeyCode.DownArrow : UnityEngine.KeyCode.Tab;
+		var evt = new UnityEngine.Event { type = UnityEngine.EventType.KeyDown, keyCode = code };
+		var handled = overlayType.GetMethod("HandleKey", instance).Invoke(overlay, new object[] { evt });
+		consumed = (bool)handled && evt.type == UnityEngine.EventType.Used;
+		if (action == "tab") { accepted = editor.Input; }
+	} else if (action != "read") {
+		return "{\"ok\":false,\"error\":\"bad-action\"}";
+	}
+	menu = editor.ShowMenu(7);
 	return System.Text.Json.JsonSerializer.Serialize(new {
-		ok = true, frame = UnityEngine.Time.frameCount, input = editor.Input, total = menu.Rows.Count, first = menu.First,
-		visible = menu.Visible, active = menu.Active, item = menu.Active < 0 ? "" : menu.Rows[menu.Active].Text, selected = editor.SelectedSuggestionIndex
+		ok = true, input = editor.Input, total = menu.Rows.Count, first = menu.First, visible = menu.Visible,
+		active = menu.Active, item = menu.Active < 0 ? "" : menu.Rows[menu.Active].Text, selected = editor.SelectedSuggestionIndex,
+		renderedRows = UnityEngine.Mathf.RoundToInt(rect.height / 24f), accepted, consumed,
+		transcriptUnchanged = transcriptOffset == scrollback.Offset
 	});
 }))()

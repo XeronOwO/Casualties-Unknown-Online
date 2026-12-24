@@ -13171,7 +13171,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/HostRules/HostRuleCensus.cs",
 
-      "quote": "new(HostRuleId.ManualWorldSpeedPermission, Audience.Members, HostRuleKind.ManualWorldSpeed, \"manual_world_speed_permission\""
+      "quote": "new(HostRuleId.ManualWorldSpeedPermission, Audience.Members, HostRuleKind.ManualWorldSpeed, \"manualWorldSpeedPermission\""
 
     },
 
@@ -13183,7 +13183,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/HostRules/HostRuleCensus.cs",
 
-      "quote": "new(HostRuleId.EnergyRecoveryRate, Audience.Members, HostRuleKind.Number, \"energy_recovery_rate\""
+      "quote": "new(HostRuleId.EnergyRecoveryRate, Audience.Members, HostRuleKind.Number, \"energyRecoveryRate\""
 
     },
 
@@ -13195,7 +13195,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/HostRules/HostRuleCensus.cs",
 
-      "quote": "new(HostRuleId.AllowVoluntaryWake, Audience.Members, HostRuleKind.Boolean, \"allow_voluntary_wake\""
+      "quote": "new(HostRuleId.AllowVoluntaryWake, Audience.Members, HostRuleKind.Boolean, \"allowVoluntaryWake\""
 
     },
 

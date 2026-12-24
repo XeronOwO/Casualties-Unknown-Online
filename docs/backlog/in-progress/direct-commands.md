@@ -569,9 +569,23 @@ over the list should move the preview without editing text or scrolling
 the transcript. Tab should accept that visible row. After editing the
 draft back to the empty item slot, Up should reach the final item again,
 Down should wrap to the first, and closing should release the prompt.
-The existing execution and drop readings remain valid. Send wheel and
-key events through Unity's event queue and read the next rendered menu,
-without taking desktop focus or directly positioning the menu model.
+The existing execution and drop readings remain valid. The acceptance rows are
+planned as follows:
+
+| Row | Class | Player action and expected result | Evidence |
+| --- | --- | --- | --- |
+| 7a | machine | Scroll within the seven-row item list to its last page without changing the draft or transcript position. | Live client reading from the production pointer handler and the menu state. |
+| 7b | machine | Tab accepts the pointed item. On a fresh draft, Up selects the last item and Down wraps to the first. | Live client readings from the production key handler. |
+| 9a | machine | A granted member's native `help tp` returns the same help line as CUO `/help tp`, records one line and closes cleanly. | Member console, history, native log and host rule/grant cleanup readings. |
+
+Exercise the same pointer and key handlers called by `OnGUI` with synthetic
+Unity events. Use the last rendered suggestion rectangle for the pointer
+coordinate. This checks the production handlers without taking desktop focus
+and does not claim a foreground OS wheel gesture. The first attempt in
+`.acceptance/commands-input-20261224-a` waited for an event queued to a
+background window and timed out. That was an ineffective test injection and
+does not establish a product failure. Reports 7 and 9 remain open until the
+planned rows pass on the deployed build.
 
 For report 9 the previous granted write used slash. Check the same member's
 native `help tp` with a temporary grant, compare it with slash help and

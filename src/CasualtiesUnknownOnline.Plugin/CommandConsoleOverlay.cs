@@ -329,24 +329,9 @@ internal sealed class CommandConsoleOverlay
 		LastSuggestionRect = rect;
 		LastSuggestionInkRect = new Rect(rect.x + 6f, rect.y, rect.width - 12f, rect.height);
 		OnlineUiTheme.DrawOverlayBackground(rect);
-		var wheel = evt.type == EventType.ScrollWheel;
-		var click = evt.type == EventType.MouseDown && evt.button == 0;
-		// A stationary mouse over the list must not take a keyboard selection back on repaint.
-		if ((wheel || click || moved) && rect.Contains(evt.mousePosition))
+		if (HandleSuggestionPointer(menu, rect, evt, moved))
 		{
-			var steps = wheel ? Math.Sign(evt.delta.y) * Mathf.CeilToInt(Mathf.Abs(evt.delta.y)) : 0;
-			menu.Point(Mathf.FloorToInt((evt.mousePosition.y - rect.y) / RowHeight), steps);
-			if (click)
-			{
-				_session.AcceptSuggestion(menu.Rows[menu.Active]);
-				evt.Use();
-				return rect.y;
-			}
-
-			if (wheel)
-			{
-				evt.Use();
-			}
+			return rect.y;
 		}
 
 		ghost = _session.PreviewSuffix(menu.Rows[menu.Active]);
@@ -408,6 +393,33 @@ internal sealed class CommandConsoleOverlay
 		}
 
 		return detail == null ? rect.y : DrawHint(rect.y - 2f, detail, ConsoleLineKind.Info);
+	}
+
+	private bool HandleSuggestionPointer(ConsoleCompletionMenu menu, Rect rect, Event evt, bool moved)
+	{
+		var wheel = evt.type == EventType.ScrollWheel;
+		var click = evt.type == EventType.MouseDown && evt.button == 0;
+		// A stationary mouse over the list must not take a keyboard selection back on repaint.
+		if ((!wheel && !click && !moved) || !rect.Contains(evt.mousePosition))
+		{
+			return false;
+		}
+
+		var steps = wheel ? Math.Sign(evt.delta.y) * Mathf.CeilToInt(Mathf.Abs(evt.delta.y)) : 0;
+		menu.Point(Mathf.FloorToInt((evt.mousePosition.y - rect.y) / RowHeight), steps);
+		if (click)
+		{
+			_session.AcceptSuggestion(menu.Rows[menu.Active]);
+			evt.Use();
+			return true;
+		}
+
+		if (wheel)
+		{
+			evt.Use();
+		}
+
+		return false;
 	}
 
 	private static void DrawThumb(Rect rect, float shown, float total, float start)

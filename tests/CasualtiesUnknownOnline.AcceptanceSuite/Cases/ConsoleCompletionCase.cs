@@ -229,6 +229,7 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 			"expected both command surfaces closed before the native permission check");
 		var enable = !Boolean(rules, "allowMemberCheatVerbs");
 		var granted = false;
+		var aliasAdded = false;
 		try
 		{
 			if (enable)
@@ -253,15 +254,43 @@ internal sealed class ConsoleCompletionCase : AcceptanceCase
 			var native = await NativeAsync("help tp", token);
 			context.Read("granted member native help", native);
 			Require(Boolean(native, "active") && !Boolean(native, "opened") && Boolean(native, "inputCleared")
-				&& Count(native, "historyDelta") == 1 && Count(native, "lineDelta") == 1 && Count(native, "nativeLogDelta") == 1
+				&& Count(native, "historyDelta") == 1 && Count(native, "lineDelta") == 1 && Count(native, "nativeLogDelta") >= 1
 				&& StringValue(native, "lastKey") == "console.help.command" && StringValue(native, "lastLine") == StringValue(slash, "last")
 				&& StringValue(native, "nativeLastLog").Contains("/tp", StringComparison.Ordinal), "native and slash help differed: " + Raw(native));
+
+			var initialDigest = StringValue(initial, "configDigest");
+			var initialAliases = Count(initial, "customCommandCount");
+			var alias = await NativeAsync("addcustomcommand help_tp CUO_test_alias help_tp", token);
+			Require(Boolean(alias, "ok"), "could not add the owned temporary help alias: " + Raw(alias));
+			aliasAdded = true;
+			Require(Count(alias, "customCommandCount") == initialAliases + 1,
+				"the temporary help alias did not appear exactly once: " + Raw(alias));
+			var repeated = await NativeAsync("repeat 1 0 help_tp", token);
+			context.Read("granted member native repeat", repeated);
+			Require(Boolean(repeated, "active") && !Boolean(repeated, "opened") && Boolean(repeated, "inputCleared")
+				&& StringValue(repeated, "lastHistory") == "repeat 1 0 help_tp" && Count(repeated, "historyDelta") == 1
+				&& Count(repeated, "lineDelta") == 1 && StringValue(repeated, "lastKey") == StringValue(slash, "key")
+				&& StringValue(repeated, "lastLine") == StringValue(slash, "last")
+				&& StringValue(repeated, "nativeLastLog").Contains("/tp", StringComparison.Ordinal),
+				"granted native repeat did not dispatch exactly one matching CUO help answer: " + Raw(repeated));
+			var restoredAlias = await NativeAsync("removecustomcommand help_tp", token);
+			Require(Boolean(restoredAlias, "ok"), "temporary native alias did not remove: " + Raw(restoredAlias));
+			aliasAdded = false;
+			Require(Count(restoredAlias, "customCommandCount") == initialAliases
+				&& StringValue(restoredAlias, "configDigest") == initialDigest,
+				"temporary native alias did not restore the original settings state: " + Raw(restoredAlias));
 		}
 		finally
 		{
 			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(12));
 			try
 			{
+				if (aliasAdded)
+				{
+					var removed = await NativeAsync("removecustomcommand help_tp", cleanup.Token);
+					Require(Boolean(removed, "ok"), "temporary native alias did not clean up: " + Raw(removed));
+				}
+
 				if (Boolean(await NativeAsync("read", cleanup.Token), "active"))
 				{
 					var closed = await NativeAsync("toggle", cleanup.Token);

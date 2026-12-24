@@ -576,7 +576,7 @@ planned as follows:
 | --- | --- | --- | --- |
 | 7a | machine | Scroll within the seven-row item list to its last page without changing the draft or transcript position. | Live client reading from the production pointer handler and the menu state. |
 | 7b | machine | Tab accepts the pointed item. On a fresh draft, Up selects the last item and Down wraps to the first. | Live client readings from the production key handler. |
-| 9a | machine | A granted member's native `help tp` returns the same help line as CUO `/help tp`, records one line and closes cleanly. | Member console, history, native log and host rule/grant cleanup readings. |
+| 9e | machine | After a temporary member grant, repeat the same temporary `help_tp` alias used for the prior unprivileged refusal. It must produce one successful CUO answer matching `/help tp`. | Member console/history deltas, matching answer, and rule, roster, alias and config cleanup readings. |
 
 Exercise the same pointer and key handlers called by `OnGUI` with synthetic
 Unity events. Use the last rendered suggestion rectangle for the pointer
@@ -584,10 +584,15 @@ coordinate. This checks the production handlers without taking desktop focus
 and does not claim a foreground OS wheel gesture. The first attempt in
 `.acceptance/commands-input-20261224-a` waited for an event queued to a
 background window and timed out. That was an ineffective test injection and
-does not establish a product failure. Reports 7 and 9 remain open until the
-planned rows pass on the deployed build.
+does not establish a product failure.
 
-For report 9 the previous granted write used slash. Check the same member's
-native `help tp` with a temporary grant, compare it with slash help and
-verify history, feedback and cleanup. Use the isolated pair from the menu
-check. Preserve the initial host rule and any pre-existing grant.
+The earlier report 9a–9d run passed, including an unprivileged native repeat
+refusal. It did not exercise that same permission-gated repeat after the member
+was granted access. The report 9 completion label is superseded for that
+missing success path. Keep row 9e open until it passes and confirms cleanup.
+
+For report 9 the previous accepted native repeat was only tested while the
+member was unprivileged. Reuse the pair from the menu check, grant access only
+if needed, then run the same temporary `help_tp` alias through native `repeat`
+and compare its answer with slash help. Preserve the initial host rule and any
+pre-existing grant, alias and console settings.

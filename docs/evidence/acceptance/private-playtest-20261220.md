@@ -89,6 +89,51 @@ The launcher handles planned host loss in managed runs. The first run
 could not read the host log after the planned exit. The last host count
 and the host total outside cases are therefore unavailable.
 
+## Follow-up evidence
+
+All three clients in `fixed` loaded build `b36d32e7f` with 367 verified
+game adapter targets. The deployment check matched 54 files. The three
+adapter files shared SHA-256
+`9474FDD0C85BC718FD74A01A2065954D1A4717E8D2A1EAE81016D0F7D7FFF522`.
+
+- The setting and world pages exposed their active rows. Host and guest
+  completed the English and Chinese page tour. Speed controls respected
+  all three permission levels. The guest could mark a favourite and sell
+  items in trade, then jump with the layer panel open.
+- The guest placed four clamps, extracted the cargo and attached both
+  hoses in the laboratory. The device released the player. The host then
+  entered spectator mode during a personal ending. At the menu, before
+  leaving the room, the host reported no target, no spectator mode and
+  an inactive sound gate. Both jump pad cases passed. Each client recorded
+  exactly one `scrapmetal` callback for the same placement. This measures
+  calls to the game audio path, not loudspeaker output.
+- A third participant joined, exchanged private messages and disconnected.
+  The host confirmed the departure. The following interrupted write recovered
+  from backup with the two expected recovery errors. The cargo pod and all
+  four machine scenarios passed.
+
+The same run exposed an independent defect in three-player Continue.
+After the first guest started loading, it received four repeat invitations
+for the same new run. The later guest missed these repeats. Both received
+five saved items on Continue, but the first still had a pending choice and
+discarded the restore. The [character selection rules](../../design/game/character-selection.md)
+describe the intended behavior for a refused invitation, loading and a
+subsequent Continue.
+
+The four scarf combinations, personal outcomes, mid-story reconnect,
+Continue and returning to the laboratory passed. The remaining lab
+observer could still occupy a valid seat, so the next wake and walking
+checks inherited a non-playable character. The suite now treats that scene
+as requiring a fresh playable world. The replacement host also needs the
+same background window check used on initial launch. The host log rotates
+on restart, so the outside-case host count after a restart only reflects
+the log available to the driver at the end.
+
+Two other fixtures needed game-specific corrections. The positionless
+archive uses streams across the Unity JSON boundary. The acceptance input
+now reaches the online hotkey reader for F6 before it looks for a teammate
+backpack on the quick panel.
+
 ## Milestone checks
 
 Each row below is one measured case. The final result for a repeated case
@@ -97,7 +142,7 @@ its own table. All durations are in seconds. Setup includes connecting
 and preparing the case. H and G show warnings/errors from the host and
 guest logs in that case. A missing count appears as n/a.
 
-The latest results cover 133 distinct cases, with 107 passes.
+The latest results cover 133 distinct cases, with 126 passes.
 
 ### Full run
 
@@ -242,3 +287,47 @@ The latest results cover 133 distinct cases, with 107 passes.
 | body-pose-ownership | FAIL | 3.5 | 11.8 | 15.3 | 0/0 | 0/0 |
 | direct-body-liquid | PASS | 1.0 | 7.6 | 8.6 | 0/0 | 0/0 |
 | host-crash-restart | FAIL | 1.0 | 8.5 | 9.4 | n/a | 0/0 |
+
+### Focused run (fixed)
+
+- Batch `fixed` on game `27388784` with `0.1.0+b36d32e7f9ea6829f9be16f7f44b52f9583bf3d1`.
+- 2026-12-24 22:59:24 to 2026-12-24 23:27:30 UTC.
+- Wall time 1685.3 s, including 32.3 s of shared setup.
+- 26 of 33 passed. The selection omitted 100 cases.
+- Outside cases, H 0/0 and G 21/0.
+
+| Case | Result | Setup | Action | Total | H | G |
+|---|---|---:|---:|---:|---:|---:|
+| settings-page | PASS | 1.0 | 7.1 | 8.1 | 0/0 | 0/0 |
+| online-window-review | PASS | 0.8 | 11.4 | 12.2 | 0/0 | 0/0 |
+| world-clock | PASS | 1.0 | 5.2 | 6.2 | 0/0 | 0/0 |
+| world-speed-permission | PASS | 1.8 | 27.8 | 29.6 | 0/0 | 0/0 |
+| spectator-presentation | PASS | 1.6 | 16.4 | 18.0 | 0/0 | 0/0 |
+| remote-trade | PASS | 3.4 | 37.5 | 40.9 | 0/0 | 0/0 |
+| layer-panel | PASS | 3.2 | 20.8 | 24.0 | 256/0 | 256/0 |
+| layer-arrival-character-clearance | PASS | 0.2 | 115.8 | 116.0 | 1031/0 | 1027/0 |
+| layer-arrival-positionless-continue | FAIL | 0.2 | 0.7 | 0.9 | 0/0 | 0/0 |
+| worlds-page | PASS | 30.9 | 6.4 | 37.2 | 0/0 | 0/0 |
+| role-clearing | PASS | 1.0 | 21.7 | 22.7 | 1/0 | 1/0 |
+| last-layer-gate | PASS | 27.0 | 73.6 | 100.7 | 7/0 | 7/0 |
+| character-solo-lock | PASS | 1.0 | 11.2 | 12.2 | 0/0 | 0/0 |
+| medical-blood-draw | FAIL | 34.0 | 16.2 | 50.2 | 0/0 | 0/0 |
+| medical-station | PASS | 3.4 | 7.6 | 11.0 | 0/0 | 0/0 |
+| jumppad-contact | PASS | 1.2 | 38.9 | 40.1 | 0/0 | 0/0 |
+| jumppad-object | PASS | 2.5 | 4.2 | 6.7 | 0/0 | 0/0 |
+| block-place-sound | PASS | 2.5 | 5.7 | 8.1 | 0/0 | 0/0 |
+| two-member-continue | FAIL | 2.7 | 112.3 | 115.0 | 4/0 | 0/0 |
+| two-member-private-chat | PASS | 24.1 | 57.5 | 81.6 | 0/0 | 22/0 |
+| save-write-interrupted | PASS | 0.9 | 27.6 | 28.5 | 1/2 | 2/0 |
+| remote-backpack-nested | FAIL | 1.0 | 16.3 | 17.3 | 0/0 | 0/0 |
+| cargo-pod | PASS | 17.5 | 67.4 | 84.8 | 260/0 | 263/0 |
+| battery-charger | PASS | 48.1 | 27.6 | 75.7 | 2/0 | 2/0 |
+| battery-charger-gift | PASS | 25.8 | 31.6 | 57.4 | 8/0 | 8/0 |
+| scrap-eater | PASS | 71.5 | 52.1 | 123.6 | 5/0 | 2/0 |
+| machine-continue | PASS | 23.7 | 49.4 | 73.1 | 3/0 | 3/0 |
+| ending | PASS | 24.3 | 99.4 | 123.7 | 14/0 | 6/0 |
+| ending-identities | PASS | 30.6 | 96.0 | 126.6 | 10/0 | 8/0 |
+| merc-lifecycle | PASS | 44.3 | 76.5 | 120.8 | 6/0 | 4/0 |
+| player-recovery-and-wake | FAIL | 1.6 | 22.7 | 24.4 | 0/0 | 0/0 |
+| body-pose-ownership | FAIL | 1.2 | 11.0 | 12.2 | 0/0 | 0/0 |
+| host-crash-restart | FAIL | 1.1 | 12.8 | 13.9 | 1/0 | 0/0 |

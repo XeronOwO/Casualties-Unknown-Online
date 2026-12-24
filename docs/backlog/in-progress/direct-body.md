@@ -387,3 +387,16 @@ held-direction and remote-presentation tests pass 19/19. This bounds the
 machine/code path for a plant-fibre-like ordinary hand item, but it does not
 replace the requested two-view screenshot judgment of anchor, offset and
 rotation while turning. That visual row remains open.
+
+**Current evidence blocker and recovery condition (2026-12-24):** The remaining
+visual halves of reports 1a, 10, 11b and 13 share one acceptance limitation.
+The existing per-call camera zoom probe reads the native orthographic size as
+24 again on the next observation, and the current recorder has no same-frame
+limb or held-item transform channel. The resulting full-window frames can
+confirm a panel, label or overall body presence, but cannot support a reliable
+cadence, limb-decal, hand-anchor or rotation judgment. No production change is
+justified by that evidence. Recovery requires one acceptance-only capture path
+that samples camera state plus the relevant limb/item transforms in the same
+frame and emits representative owner and observer frames, followed by only the
+affected visual scenarios. Until that path exists, these visual halves remain
+open and the machine slices above remain the deciding evidence.

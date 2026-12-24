@@ -281,6 +281,16 @@ source boundaries and pure recovery rule, but not the player's solo-versus-pair
 water resistance, either visible meter, a stable-algae `X` fall, or the live
 severe-exhaustion attack period. No production code changed from this audit.
 
+**1c bounded live slice (2026-12-24):** Add one registered
+`direct-body-liquid` acceptance case that reuses the existing
+`body-fluid-forces`, `fluid-exposure`, `body-ownership` and `melee-fatigue`
+recipes. The case compares host/member native water and algae impulses, reads
+the two local algae exposure windows after a staged ragdoll, and compares a
+full-stamina and severe-exhaustion native unarmed cooldown. It intentionally
+records the exposure and body state even when the visible liquid meter or
+sustained pool cannot be established, so the missing feel evidence remains
+explicit instead of being hidden behind a passing setup check.
+
 **Report 11, noclip rider release (2026-12-21):** In the isolated pair, the
 guest noclip rider initially followed the host at the expected back offset,
 then snapped to the host's root on release. The cause was an explicit root

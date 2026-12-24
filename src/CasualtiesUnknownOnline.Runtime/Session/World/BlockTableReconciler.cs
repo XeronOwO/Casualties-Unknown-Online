@@ -14,7 +14,7 @@ internal sealed class BlockTableReconciler
 	/// <summary>The same 60 s step the member→host re-report uses — one cadence for both directions.</summary>
 	private const int IntervalMs = 60_000;
 
-	private readonly Dictionary<ulong, Dictionary<(int X, int Y), ushort>> _baselines = [];
+	private readonly Dictionary<ulong, Dictionary<(int X, int Y, bool Background), ushort>> _baselines = [];
 
 	private long _nextMs;
 
@@ -70,7 +70,7 @@ internal sealed class BlockTableReconciler
 			List<BlockStateEntryMsg> rows = [];
 			foreach (var cell in table)
 			{
-				if (baseline.TryGetValue((cell.X, cell.Y), out var sent) && sent == cell.Block)
+				if (baseline.TryGetValue((cell.X, cell.Y, cell.Background), out var sent) && sent == cell.Block)
 				{
 					continue;
 				}
@@ -81,8 +81,9 @@ internal sealed class BlockTableReconciler
 					Y = cell.Y,
 					Block = cell.Block,
 					SupportLossSettled = cell.SupportLossSettled,
+					Background = cell.Background,
 				});
-				baseline[(cell.X, cell.Y)] = cell.Block;
+				baseline[(cell.X, cell.Y, cell.Background)] = cell.Block;
 			}
 
 			if (rows.Count > 0)

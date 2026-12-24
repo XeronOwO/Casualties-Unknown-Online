@@ -210,7 +210,7 @@ source of truth; the identifier is what code uses and the id is what the wire ca
 |---|---|---|---|
 | 40 | `BlockDamaged` | guest → host report, host → guest relay | partial block damage |
 | 136 | `BlockDamageReport` | guest → host | the sender's cumulative damage per outstanding cell. Only the host supplies the material. |
-| 41 | `WorldBlockState` | host → guest | changes to terrain in the current layer, in full on entry and by changed cell during reconciliation |
+| 41 | `WorldBlockState` | host → guest | Current-layer terrain. Each cell has separate foreground and decorative rows. Field 5 (`Background`) defaults to foreground. The host sends edited rows immediately, the full table on entry and changed rows during reconciliation. |
 | 89 | `BlockDamageSnapshot` | host → guest | material and damage per cracked cell on entry, every 60 s and in replies to the sender. A reply with both values zero clears the crack. |
 | 42 | `BlockPlaced` | report plus relay | a block write; the reporter's own echo acknowledges it |
 | 51 | `BuildingEntityDamaged` | report plus relay | damage and hit effects. A moving target uses its host roster ID. A building uses its creation, placement or hit point. |

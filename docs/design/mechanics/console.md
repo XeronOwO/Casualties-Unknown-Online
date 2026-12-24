@@ -97,6 +97,24 @@ The CUO aliases are `?` for `/help`, `list` for `/players`, `tell` and `w` for `
 only when the game marks it custom and its name remains in the native settings list. Its expanded lines are checked by
 the same CUO registry, so an alias cannot shadow a hidden host-only name or a cheat-gated command.
 
+## Positions and edits
+
+The player sees one coordinate system in suggestions, the F3 readout and all
+travel and edit verbs. Negative positions floor toward the lower cell. World
+zero is the lower-left corner of cell (0, 0). An integer axis means a cell
+center, a decimal a precise point, and a tilde an offset from each subject.
+The issuer expands unquoted `cursor` in a destination slot to two precise
+numbers before relay. The host validates every destination before dispatch.
+Tab commits both integer axes from one pointer sample and leaves committed
+arguments alone. A typed name in quotes stays a name.
+
+F3 toggles on release unless C requested a precise self-teleport command
+during that press. Losing input ownership cancels the gesture. The display
+has no pointer or text focus and can remain visible alongside an open console.
+A conflicting native or CUO shortcut takes precedence. The host authorizes
+`/setblock`, `/fill`, `/clone` and their `bg` variants using the existing cheat
+grant. See [the edit rules](world-interaction.md#command-edits).
+
 ## Rules and states
 
 - The surface is bottom-anchored, translucent, and leaves the world visible behind its history.

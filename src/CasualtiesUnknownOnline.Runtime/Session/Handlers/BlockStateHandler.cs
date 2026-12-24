@@ -25,7 +25,7 @@ public sealed class BlockStateHandler(ILogger<BlockStateHandler> log) : PacketHa
 		}
 
 		var blocks = msg.Blocks
-			.Select(b => new DamagedBlock(b.X, b.Y, b.Block, b.SupportLossSettled))
+			.Select(b => new DamagedBlock(b.X, b.Y, b.Block, b.SupportLossSettled, b.Background))
 			.ToList();
 		ctx.World.FireBlockStateReceived(blocks, msg.Generation);
 		_log.LogInformation("Received block-state snapshot ({Count} blocks) from the host.", blocks.Count);

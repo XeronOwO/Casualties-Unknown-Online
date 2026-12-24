@@ -51,6 +51,7 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 	internal event Action<ConsoleLine>? LineAdded;
 	private readonly ConsoleCommandRegistry _commands;
 	private readonly CommandConsoleCompletion _completion;
+	private readonly WorldCommandCompletion _worldInput;
 	private readonly ConsoleCommandAuthority _authority;
 	private readonly IWorldSaveControl _saves;
 	private readonly WorldRestoreAudit _restoreAudit;
@@ -98,7 +99,9 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		ItemDataTargets itemTargets,
 		CommandRelayHub relayHub,
 		ISpectatorControl? spectator = null,
-		ILocalizationService? localization = null)
+		ILocalizationService? localization = null,
+		IWorldCommandView? worldView = null,
+		ICommandBlockAccess? blockAccess = null)
 	{
 		_chat = chat;
 		_history = history;
@@ -145,9 +148,10 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 		var targets = itemTargets;
 		// The completion side is its own collaborator (this class is at the aggregate-size gate): it owns
 		// the contextual sources and asks the same authority predicate the dispatcher and /help use.
+		_worldInput = new WorldCommandCompletion(worldView, blockAccess);
 		_completion = new CommandConsoleCompletion(
 			_commands, session, hostBans, resourceLocations, modContent, _authority, _cheatVerbs,
-			kernelItems, itemStateLanguage, targets, new(() => CommandPlayerTargets.Read(session, entities)), hostRuleSurface, log, localization);
+			kernelItems, itemStateLanguage, targets, new(() => CommandPlayerTargets.Read(session, entities)), hostRuleSurface, log, localization, _worldInput);
 		AddKeyedLine("console.ready", "CUO command console ready. Type /help for available commands, or just type to chat.", ConsoleLineKind.Info);
 	}
 
@@ -266,6 +270,12 @@ internal sealed class CommandConsoleService : ICommandControl, ICommandCompletio
 
 		// A member's HostRelayed command runs on the HOST: this line goes over the wire, and the answer prints here when it arrives (user direction 2026-10-30:
 		// a declared non-local command is declared, gated and run by the host, never silently run locally).
+		if (!_worldInput.ExpandCursor(command.Name, ref tokens))
+		{
+			AddKeyedLine("travel.cursor_unavailable", "Point to a cell inside the current layer.", ConsoleLineKind.Error);
+			return true;
+		}
+
 		if (_consoleRelay.TrySend(command, tokens, _session.Role == SessionRole.Host))
 		{
 			return true;

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using HarmonyLib;
@@ -88,6 +89,12 @@ internal static class VirtualInput
 	private static readonly Dictionary<KeyCode, ButtonState> Keys = [];
 
 	private static Harmony? _harmony;
+
+	internal static void InstallWorldDebugInput(object display)
+	{
+		Install(out _);
+		WorldDebugInput.Install(_harmony ?? throw new InvalidOperationException("Virtual controls unavailable."), display);
+	}
 	private static Vector3? _pointer;
 	private static bool _worldPointer;
 	private static float? _scrollWheel;
@@ -138,6 +145,7 @@ internal static class VirtualInput
 		_scrollWheelFrame = -1;
 		Buttons.Clear();
 		Keys.Clear();
+		WorldDebugInput.Reset();
 		InputPatchInstaller.ResetInstallCensus();
 		if (_harmony == null)
 		{

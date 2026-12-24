@@ -24,7 +24,7 @@ The current session patch intercepts opening as well as execution. Routing a
 command is not a reason to suppress the native window. Check the native
 entry, bindings and repeats separately, including quoted names and aliases.
 Track coordinate completion and the wider command set in
-[world commands](../todo/world-commands.md).
+[world commands](../done/world-commands.md).
 
 Inventory every native command and alias, not just the ones that already
 have CUO names. For each record the permission (ordinary, cheat or host),

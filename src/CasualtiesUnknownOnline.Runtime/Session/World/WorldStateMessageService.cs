@@ -444,6 +444,10 @@ internal sealed class WorldStateMessageService(
 
 	public void ReportBlockState(int x, int y, ushort block) => Blocks.ReportBlockState(x, y, block);
 
+	public bool CanEditBlocks(IReadOnlyList<DamagedBlock> changes) => Blocks.CanEdit(changes);
+
+	public void PublishBlockEdit(IReadOnlyList<DamagedBlock> changes) => Blocks.PublishEdit(changes);
+
 	public void RemoveBlockState(int x, int y) => Blocks.RemoveBlockState(x, y);
 
 	public void SendBlockStateSnapshot(ulong targetSteamId) => Blocks.SendBlockStateSnapshot(targetSteamId);

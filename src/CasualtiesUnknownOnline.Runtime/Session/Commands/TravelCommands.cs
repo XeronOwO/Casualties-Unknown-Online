@@ -16,9 +16,10 @@ internal sealed class TravelCommands(
 	IEntitySyncControl entities,
 	IWorldControl world,
 	PacketSender sender,
-	ILocalTravel? travel = null) : IHostConsoleGroup
+	ILocalTravel? travel = null,
+	IWorldCommandView? view = null) : IHostConsoleGroup
 {
-	private const string TpUsage = "/tp <destination> | /tp <x> <y> | /tp <selector> <destination> | /tp <selector> <x> <y>";
+	private const string TpUsage = "/tp [targets] <player | cursor | x y>";
 	private static readonly CommandArgument Player = CommandArgument.Value("player", CommandArgumentKind.Selector);
 	private static readonly CommandArgument X = CommandArgument.Value("x", CommandArgumentKind.Number);
 	private static readonly CommandArgument Y = CommandArgument.Value("y", CommandArgumentKind.Number);
@@ -233,7 +234,13 @@ internal sealed class TravelCommands(
 			return targetRefusal;
 		}
 
-		var successes = 0;
+		WorldCoordinates grid = default;
+		if (view is not null && !view.TryRead(out grid, out _, out _))
+		{
+			return Unavailable();
+		}
+
+		var moves = new List<(ulong Target, NetVector2 Point)>(sources.Count);
 		foreach (var source in sources)
 		{
 			NetVector2 destination;
@@ -241,7 +248,7 @@ internal sealed class TravelCommands(
 			{
 				var xToken = selfCoordinates ? args[1] : args[args.Count - 2];
 				var yToken = selfCoordinates ? args[2] : args[args.Count - 1];
-				if (!Coordinate(xToken, source.Position.X, out var x) || !Coordinate(yToken, source.Position.Y, out var y))
+				if (!WorldCoordinates.TryAxis(xToken, source.Position.X, out var x) || !WorldCoordinates.TryAxis(yToken, source.Position.Y, out var y))
 				{
 					return ConsoleAnswer.Refused("Use finite coordinates or offsets such as ~2 ~.", "travel.invalid_position");
 				}
@@ -253,11 +260,22 @@ internal sealed class TravelCommands(
 				destination = destinationPlayer.Position;
 			}
 
-			var result = Apply(source.SteamId, new TravelInstructionMsg
+			if (view is not null && !grid.TryCell(destination, out _))
+			{
+				return ConsoleAnswer.Refused("Position outside this layer.", "travel.outside");
+			}
+
+			moves.Add((source.SteamId, destination));
+		}
+
+		var successes = 0;
+		foreach (var move in moves)
+		{
+			var result = Apply(move.Target, new TravelInstructionMsg
 			{
 				Generation = generation,
 				Action = TravelAction.Teleport,
-				Position = destination.ToNetVector2Msg(),
+				Position = move.Point.ToNetVector2Msg(),
 			}, "tp");
 			if (result.Kind == ConsoleAnswerKind.Success)
 			{
@@ -312,25 +330,7 @@ internal sealed class TravelCommands(
 		return null;
 	}
 
-	private static bool Coordinate(string token, float origin, out float coordinate)
-	{
-		var relative = token.StartsWith("~", StringComparison.Ordinal);
-		coordinate = origin;
-		if (token == "~")
-		{
-			return float.IsFinite(coordinate);
-		}
-
-		if (!float.TryParse(relative ? token.Substring(1) : token, NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
-		{
-			return false;
-		}
-
-		coordinate = relative ? origin + value : value;
-		return float.IsFinite(coordinate);
-	}
-
-	private static bool IsCoordinate(string token) => Coordinate(token, 0, out _);
+	private static bool IsCoordinate(string token) => WorldCoordinates.TryAxis(token, 0, out _);
 
 	private ConsoleAnswer Apply(ulong target, TravelInstructionMsg msg, string verb)
 	{

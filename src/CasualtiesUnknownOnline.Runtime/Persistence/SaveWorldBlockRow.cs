@@ -33,8 +33,8 @@ public sealed class SaveWorldBlockRow
 	/// <summary>One entry of the game's own <c>blockDamages</c> list — read and written by the adapter, never by a CUO table.</summary>
 	public BlockDamageEntryMsg? NativeBlockDamage { get; init; }
 
-	public static SaveWorldBlockRow OfBlockState(int x, int y, ushort block) =>
-		new() { Kind = BlockStateKind, BlockState = new BlockStateEntryMsg { X = x, Y = y, Block = block } };
+	public static SaveWorldBlockRow OfBlockState(int x, int y, ushort block, bool background = false) =>
+		new() { Kind = BlockStateKind, BlockState = new BlockStateEntryMsg { X = x, Y = y, Block = block, Background = background } };
 
 	/// <summary>One entry of the game's own <c>blockDamages</c> list (see <see cref="NativeBlockDamage"/>).</summary>
 	public static SaveWorldBlockRow OfNativeBlockDamage(int x, int y, float damage, ushort block) =>

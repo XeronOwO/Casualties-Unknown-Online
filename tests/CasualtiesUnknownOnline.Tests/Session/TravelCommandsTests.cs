@@ -18,10 +18,21 @@ namespace CasualtiesUnknownOnline.Tests.Session;
 
 public sealed class TravelCommandsTests
 {
-	private sealed class Local : ILocalTravel
+	private sealed class Local : ILocalTravel, IWorldCommandView
 	{
 		internal List<TravelInstructionMsg> Actions { get; } = [];
 		internal List<int> Layers { get; } = [];
+		internal NetVector2? Pointer { get; set; }
+		public int LayerIndex => 0;
+		public bool DebugKeyAvailable => true;
+
+		public bool TryRead(out WorldCoordinates grid, out NetVector2 player, out NetVector2? cursor)
+		{
+			grid = new WorldCoordinates(100, 80);
+			player = default;
+			cursor = Pointer;
+			return true;
+		}
 
 		public bool Apply(TravelInstructionMsg instruction)
 		{
@@ -48,6 +59,7 @@ public sealed class TravelCommandsTests
 		var pair = TestNode.CreatePairWithNetwork(HostId, GuestId, LobbyId, services =>
 		{
 			services.AddSingleton<ILocalTravel>(_ => new Local());
+			services.AddSingleton<IWorldCommandView>(s => (Local)s.GetRequiredService<ILocalTravel>());
 			services.Replace(ServiceDescriptor.Singleton<IOptionsMonitor<HostRulesOptions>>(rules));
 		});
 		MarkInWorld(pair.Host);
@@ -93,15 +105,15 @@ public sealed class TravelCommandsTests
 		Assert.True(Console(host).TryExecute("/tp 8 9"));
 		var self = Assert.Single(Port(host).Actions);
 		Assert.Equal(TravelAction.Teleport, self.Action);
-		Assert.Equal(8f, self.Position!.X);
-		Assert.Equal(9f, self.Position.Y);
+		Assert.Equal(8.5f, self.Position!.X);
+		Assert.Equal(9.5f, self.Position.Y);
 		Assert.Empty(Port(guest).Actions);
 
 		Assert.True(Console(host).TryExecute("/tp @a 12 13"));
 		Assert.Equal(2, Port(host).Actions.Count);
 		var guestMove = Assert.Single(Port(guest).Actions);
-		Assert.Equal(12f, guestMove.Position!.X);
-		Assert.Equal(13f, guestMove.Position.Y);
+		Assert.Equal(12.5f, guestMove.Position!.X);
+		Assert.Equal(13.5f, guestMove.Position.Y);
 
 		Assert.True(Console(host).TryExecute("/tp @a @s"));
 		Assert.Equal(3, Port(host).Actions.Count);
@@ -248,6 +260,59 @@ public sealed class TravelCommandsTests
 
 		Assert.Equal([10, 1], Port(host).Layers);
 		Assert.Empty(Port(guest).Layers);
+	}
+
+	[Fact]
+	public void GuestPointerIsBoundBeforeRelayAndQuotedCursorIsAPlayer()
+	{
+		var (host, guest, _) = Pair();
+		Port(host).Pointer = new NetVector2(-7, 12);
+		Port(guest).Pointer = new NetVector2(0, -3.25f);
+		Assert.True(Console(guest).TryExecute("/teleport cursor"));
+		var body = Assert.Single(Port(guest).Actions).Position!;
+		Assert.Equal((0f, -3.25f), (body.X, body.Y));
+		Assert.True(Console(guest).TryExecute("/tp @a cursor"));
+		Assert.Equal(-3.25f, Assert.Single(Port(host).Actions).Position!.Y);
+		host.Session.Members.Single(m => m.SteamId == GuestId).DisplayName = "cursor";
+		Assert.True(Console(host).TryExecute("/tp \"cursor\""));
+		Assert.Equal(5f, Port(host).Actions.Last().Position!.X);
+		Assert.Contains(host.Services.GetRequiredService<ICommandCompletionSource>().Suggest("/tp cur"),
+			row => row.Text == "\"cursor\"" && row.Verbatim);
+	}
+
+	[Fact]
+	public void OutsideDestinationNeverMovesTheFirstMemberOfAGroup()
+	{
+		var (host, guest, _) = Pair();
+		Assert.True(Console(host).TryExecute("/tp @a ~46 ~"));
+		Assert.True(Console(guest).TryExecute("/tp cursor"));
+		Assert.True(Console(guest).TryExecute("/tp 50.0 0"));
+		Assert.Empty(Port(host).Actions);
+		Assert.Empty(Port(guest).Actions);
+	}
+
+	[Fact]
+	public void TabFreezesTheSignedCellPairInOneEdit()
+	{
+		var (_, guest, _) = Pair();
+		var editor = guest.Services.GetRequiredService<ConsoleInputSession>();
+		editor.Open();
+		Port(guest).Pointer = new NetVector2(0.25f, 1f);
+		editor.SetInput("/tp ~1 ");
+		Assert.Empty(editor.LiveSuggestions);
+		editor.SetInput("/tp cursor ");
+		Assert.Empty(editor.LiveSuggestions);
+		editor.SetInput("/tp \"cursor\" ");
+		Assert.Equal(CommandSuggestionHint.PointerCell, editor.LiveSuggestions[0].Hint);
+		editor.SetInput("/tp @a ");
+		Port(guest).Pointer = new NetVector2(-0.01f, 3.4f);
+		Assert.Equal("-1 3", editor.LiveSuggestions[0].Text);
+		Port(guest).Pointer = new NetVector2(2.8f, -1.01f);
+		Assert.True(editor.CycleCompletion());
+		Assert.Equal("/tp @a 2 -2", editor.Input);
+		Port(guest).Pointer = null;
+		Assert.Empty(editor.CompletionSuggestions);
+		Assert.Equal("/tp @a 2 -2", editor.Input);
 	}
 
 	[Fact]

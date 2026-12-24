@@ -40,6 +40,7 @@ internal sealed class OnlineUiHost
 	private readonly OnlineUiOverlay _onlineUi;
 	private readonly IpDirectActions _ipActions;
 	private readonly LocationPingInputHandler _locationPingInput;
+	private readonly WorldDebugReadout _worldDebug;
 	private readonly CuoNetworkRouter _router;
 	private readonly SteamService _steam;
 	private readonly SessionService _session;
@@ -141,6 +142,7 @@ internal sealed class OnlineUiHost
 		_modUiControl = services.GetRequiredService<IModUiControl>();
 		_modUi = new ModUiDrawing(_modUiControl, e => _log.LogError(e, "Mod UI window threw while drawing."));
 		_localization = services.GetRequiredService<ILocalizationService>();
+		_worldDebug = new WorldDebugReadout(services.GetRequiredService<IWorldCommandView>(), _localization);
 		_notices = services.GetRequiredService<ISessionNotices>();
 		_rulesEditor = services.GetRequiredService<HostRulesConfigEditor>();
 		_loggingEditor = services.GetRequiredService<LoggingConfigEditor>();
@@ -307,6 +309,10 @@ internal sealed class OnlineUiHost
 		var windowVisible = _onlineUi.IsWindowVisible;
 		var quickPanelVisible = _onlineUi.IsQuickPanelVisible;
 		var escCloseFrame = _escCloseSuppression.Update(consoleOpen, windowVisible, quickPanelVisible);
+		_worldDebug.Update(_session.SessionActive, _session.LocalInWorld, CanOpenConsole,
+			!windowVisible && !quickPanelVisible && _gateState?.IsWaitingForReady != true && !pending,
+			_quickPanelKey.Value.Equals("F3", StringComparison.OrdinalIgnoreCase)
+			|| _freeFlyKey.Value.Equals("F3", StringComparison.OrdinalIgnoreCase));
 		// The quick panel suppresses pause, but only its closing frame is modal.
 		if (_inputBlocker is { } inputBlocker)
 		{
@@ -469,6 +475,7 @@ internal sealed class OnlineUiHost
 		// Only the UI owns the player's current Quick Actions binding.
 		var storyHint = _gateState?.StoryHint?.Replace("{0}", _quickPanelKey.Value);
 		StartGateOverlay.DrawStoryHint(storyHint, IsModalSurfaceOpen || _onlineUi.IsQuickPanelVisible);
+		_worldDebug.Draw();
 		_modUi.DrawAll(IsModalSurfaceOpen || _onlineUi.IsQuickPanelVisible);
 		_onlineUi.Draw(_context ??= BuildContext());
 	}

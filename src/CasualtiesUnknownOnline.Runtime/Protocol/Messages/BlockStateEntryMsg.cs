@@ -25,4 +25,8 @@ public sealed class BlockStateEntryMsg
 	/// </summary>
 	[ProtoMember(4)]
 	public bool SupportLossSettled { get; set; }
+
+	/// <summary>Decorative overlay on the native backdrop. Foreground rows omit the field.</summary>
+	[ProtoMember(5)]
+	public bool Background { get; set; }
 }

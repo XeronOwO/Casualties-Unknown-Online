@@ -308,6 +308,7 @@ member|BlockStateEntryMsg|1|int32|single
 member|BlockStateEntryMsg|2|int32|single
 member|BlockStateEntryMsg|3|uint32|single
 member|BlockStateEntryMsg|4|bool|single
+member|BlockStateEntryMsg|5|bool|single
 member|BlockStateMsg|1|BlockStateEntryMsg|repeated
 member|BlockStateMsg|2|WorldGenerationMsg|single
 member|BuildingEntityDamagedMsg|1|NetVector2Msg|single

@@ -11,4 +11,4 @@ namespace CasualtiesUnknownOnline.Runtime.Session.World;
 /// settled in the world that wrote the row (a restored row), so the receiver must
 /// apply the cell without re-running the settlement.
 /// </param>
-public readonly record struct DamagedBlock(int X, int Y, ushort Block, bool SupportLossSettled = false);
+public readonly record struct DamagedBlock(int X, int Y, ushort Block, bool SupportLossSettled = false, bool Background = false);

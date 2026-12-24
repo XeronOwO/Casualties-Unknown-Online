@@ -59,6 +59,9 @@ internal static class CallContext
 		/// <summary>Reconstructing world state. Already destroyed buildings have no live impact to present.</summary>
 		WorldSnapshot,
 
+		/// <summary>Native foreground mutations with a single batched command publication.</summary>
+		BlockEdit,
+
 		/// <summary>This client is executing a PEER's inventory INTENT on its OWN objects
 		/// (<c>RemoteIntentApplier</c>): the peer asked through the host, the game's own call
 		/// then runs on this client's real items, so the mutation is this client's own fact and

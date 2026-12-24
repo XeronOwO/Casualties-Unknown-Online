@@ -86,7 +86,11 @@ public sealed class ResourceLocationCatalog(
 	/// <summary>Rank every eligible match. Only the menu limits the number of visible rows.</summary>
 	internal IReadOnlyList<ResourceLocationEntry> Suggest(string prefix, Func<ResourceLocationEntry, bool>? eligible)
 	{
-		var entries = eligible is null ? Entries : Entries.Where(eligible);
+		return SuggestFrom(prefix, eligible is null ? Entries : Entries.Where(eligible));
+	}
+
+	internal IReadOnlyList<ResourceLocationEntry> SuggestFrom(string prefix, IEnumerable<ResourceLocationEntry> entries)
+	{
 		var normalized = (prefix ?? string.Empty).Trim().ToLowerInvariant();
 		if (normalized.Length == 0)
 		{

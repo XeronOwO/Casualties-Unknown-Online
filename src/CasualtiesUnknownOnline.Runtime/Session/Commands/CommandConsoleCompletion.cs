@@ -47,7 +47,8 @@ internal sealed class CommandConsoleCompletion(
 	CommandSelectorSuggestions selectors,
 	IHostRules hostRules,
 	ILogger log,
-	ILocalizationService? language)
+	ILocalizationService? language,
+	WorldCommandCompletion worldInput)
 {
 	private static readonly CommandSuggestion[] JsonSuggestions =
 	[
@@ -102,6 +103,26 @@ internal sealed class CommandConsoleCompletion(
 		if (argumentIndex < 1)
 		{
 			return [];
+		}
+
+		var pairs = BlockEditPlan.CoordinatePairs(command.Name);
+		if (pairs > 0)
+		{
+			return worldInput.Blocks(pairs, argumentIndex, current.CompletionValue, _resourceLocations);
+		}
+
+		if (command.Name == "tp")
+		{
+			// A position already started with X needs just Y. Quoted player names and
+			// selectors still take a complete destination, including the name "cursor".
+			if (argumentIndex == 2 && !tokens[1].Quoted
+				&& (tokens[1].Text.Equals("cursor", StringComparison.OrdinalIgnoreCase)
+					|| (WorldCoordinates.TryAxis(tokens[1].Text, 0, out _) && !ulong.TryParse(tokens[1].Text, out _))))
+			{
+				return [];
+			}
+
+			return worldInput.Travel(argumentIndex, current.Text, selectors);
 		}
 
 		if (command.Syntax.Count > 0)

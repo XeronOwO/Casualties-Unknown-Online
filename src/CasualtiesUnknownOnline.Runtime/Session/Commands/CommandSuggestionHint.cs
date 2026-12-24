@@ -104,4 +104,10 @@ public enum CommandSuggestionHint
 	/// A field or mod hint rendered by the reader's catalogue. <c>Args[0]</c> is the key, the rest are its arguments.
 	/// </summary>
 	KeyedText,
+
+	/// <summary>A live X Y pair that Tab commits in one action.</summary>
+	PointerCell,
+
+	/// <summary>The exact pointer position sampled when the issuer submits the command.</summary>
+	PointerDestination,
 }

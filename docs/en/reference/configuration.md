@@ -99,7 +99,7 @@ stays on the host: those are exactly the rows a member's client reads.
 | `AutoContinue` | `false` | | Reserved host-rule surface for automatic next-layer continuation; not wired yet. |
 | `AllowLateJoin` | `true` | | True = a brand-new player may join the host's already-running world. |
 | `RemoteBackpackAccess` | `allow` | `allow`, `unconscious_or_dead`, `deny` | Host-only: who may open and operate another player's backpack. `allow` = any visible player (the cooperative rule the mod has always had). `unconscious_or_dead` = a conscious owner's backpack opens VIEW-ONLY — its items are visible, every operation (take, move, drop, use, give) is refused, and the game's own red slot state marks it — while an unconscious or dead owner can be operated on. `deny` = nobody; the view does not open and every intent is refused. Enforced on the host, read by a member's client for the member card's backpack and take buttons, and every refusal names it. |
-| `AllowMemberCheatVerbs` | `false` | `true`, `false` | Host setting for member cheat commands. Members also need a session grant for `/give`, `/summon`, `/heal`, `/gamerule` and writes with `/data`. The host can use these commands independently of both checks. |
+| `AllowMemberCheatVerbs` | `false` | `true`, `false` | Host setting for member cheat commands. Members also need a session grant for travel, terrain edits, `/give`, `/summon`, `/heal`, `/gamerule` and writes with `/data`. The host can use these commands independently of both checks. |
 | `WidenRunSettings` | `true` | | Host-only: widen the native custom run-settings sliders in co-op so the run can be tuned for the actual lobby size. Values still ride the existing world-start params. |
 | `PiggybackWeightMultiplier` | `0.8` | 0.0–3.0 | Host-only: the fraction of a carried rider's full encumbrance added to the carrier while a carry relation is active. `0` disables the movement penalty. Read by the carrying player's own client, so a member carrying someone uses the host's value. |
 | `NativeBindingParity` | `warn` | `allow`, `warn`, `require` | Host-only: how a member's declared [native binding](glossary.md) is judged when it differs from the host's own for a mod both sides list. `allow` = no check; `warn` = admit and record the mismatch in the host's log; `require` = refuse the member. |
@@ -120,6 +120,44 @@ To stop access now and prevent automatic regrant on reconnect, revoke the grant 
 Continue can restore Steam session grants from a world save. Direct grants last for the current direct session.
 Opening a Steam world over a direct connection discards archived grants. Character recovery across transports
 does not transfer permissions.
+
+### Checking a position and editing a layer
+
+In a session, tap **F3** during play to show or hide the layer, your position and
+the pointer position. Each row pairs precise X Y coordinates with the cell in
+brackets. Hold **F3** and press **C** to copy a runnable self-teleport command.
+This keeps the display in its current state. Pressing C alone keeps its usual
+binding. If a game binding or a CUO shortcut uses F3, that binding takes priority.
+Close text entry before using these shortcuts.
+
+Travel and edits require the host's permission described above. Use `/tp` or
+`/teleport` with a player, `cursor` or an X Y pair. Prefix the destination with
+a player or selector to move someone else. `cursor` uses the sender's pointer
+at submission. Quote `"cursor"` to address a player with that name.
+
+One unit is one block. The cell at the world origin covers positions from 0
+up to but excluding 1 on each axis. A position of −0.2 falls in cell −1.
+Teleporting to an integer axis lands in the center of its cell. Use a decimal
+for an exact position. `~` keeps the coordinate and `~1` adds one unit to each
+target's own coordinate. Edits measure offsets from the sender.
+
+| Task | Terrain | Decorative background | Arguments in order |
+| --- | --- | --- | --- |
+| Replace one tile | `/setblock` | `/setblockbg` | Cell, tile |
+| Fill a rectangle | `/fill` | `/fillbg` | Two corners, tile |
+| Copy a rectangle | `/clone` | `/clonebg` | Two source corners, destination's lower-left cell |
+
+Type `/fillbg` and a space. Point at the first corner and press Tab to insert
+both coordinates. Type another space, point at the opposite corner and press
+Tab again. Add a space, choose a tile such as `cu:glass` and submit.
+The tile list includes registered mod tiles. Both corners count, in either
+order. Keep the entire rectangle within this layer and at most 4,096 cells.
+
+Copying reads the source before writing, so rectangles can overlap. Only tiles
+move through this command. Buildings, items and occupants stay in place.
+Background tiles have no collision. Replace them with `cu:air` to reveal the
+original scenery. Foreground and background changes survive rejoining and
+continuing a saved game independently.
 
 ## `[Save]`
 

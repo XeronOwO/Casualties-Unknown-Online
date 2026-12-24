@@ -138,6 +138,8 @@ public static class GameAdapterComposition
 		// gap instead of defaulting silently).
 		services.AddSingleton<NativeWorldFacts>();
 		services.AddSingleton<ILocalTravel, LocalTravel>();
+		services.AddSingleton<IWorldCommandView, WorldCommandView>();
+		services.AddSingleton<ICommandBlockAccess, WorldBlockCatalog>();
 		services.AddSingleton<INativeWorldFacts>(p => p.GetRequiredService<NativeWorldFacts>());
 		// The host's member-facing trap-layout table is re-derived from the LIVE
 		// scene by the Runtime's world-entry fan-out, right before every send:

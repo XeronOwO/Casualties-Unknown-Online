@@ -497,6 +497,10 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void ReportBlockState(int x, int y, ushort block) => _messages.ReportBlockState(x, y, block);
 
+	public bool CanEditBlocks(IReadOnlyList<DamagedBlock> changes) => _messages.CanEditBlocks(changes);
+
+	public void PublishBlockEdit(IReadOnlyList<DamagedBlock> changes) => _messages.PublishBlockEdit(changes);
+
 	public void RemoveBlockState(int x, int y) => _messages.RemoveBlockState(x, y);
 
 	public void ResetForNewLayer() => _layerTables.Reset();

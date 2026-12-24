@@ -1712,6 +1712,7 @@ internal static class CaseRegistry
 		new GiveItemCase(),
 		new DirectGestureCase(),
 		new DirectCadenceCase(),
+		new WorldCommandsCase(),
 		new OverlaySoundCase(),
 		new SettingsPageCase(),
 		new ConsoleCompletionCase(), // the console offers only the commands the player can run

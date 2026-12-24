@@ -67,7 +67,7 @@ internal sealed class BlockReportChannel(
 			return;
 		}
 
-		apply(_guestReports.PendingBlockCount == 0 ? blocks : [.. blocks.Where(b => !_guestReports.IsBlockPending(b.X, b.Y))]);
+		apply(_guestReports.PendingBlockCount == 0 ? blocks : [.. blocks.Where(b => b.Background || !_guestReports.IsBlockPending(b.X, b.Y))]);
 	}
 
 	/// <summary>

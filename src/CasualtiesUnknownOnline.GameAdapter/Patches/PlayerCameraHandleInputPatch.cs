@@ -1,4 +1,8 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Reflection.Emit;
+using CasualtiesUnknownOnline.GameAdapter.World;
 using HarmonyLib;
 using UnityEngine;
 
@@ -22,8 +26,26 @@ namespace CasualtiesUnknownOnline.GameAdapter.Patches;
 [HarmonyPatch(typeof(PlayerCamera), "HandleInput")]
 internal static class PlayerCameraHandleInputPatch
 {
-	private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions) =>
-		PlayerCameraAutoTimeScaleSetPatch.MarkSpeedControls(instructions, expectedCalls: 5);
+	private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+	{
+		var code = PlayerCameraAutoTimeScaleSetPatch.MarkSpeedControls(instructions, expectedCalls: 5).ToList();
+		var binding = AccessTools.Method(typeof(KeyBinds), nameof(KeyBinds.GetBind));
+		var down = AccessTools.Method(typeof(Input), nameof(Input.GetKeyDown), [typeof(KeyCode)]);
+		var index = code.FindIndex(op => op.opcode == OpCodes.Ldstr && Equals(op.operand, "craft"));
+		if (index < 0 || index + 2 >= code.Count || !code[index + 1].Calls(binding) || !code[index + 2].Calls(down))
+		{
+			throw new InvalidOperationException("The native craft key check changed.");
+		}
+
+		// Leave the native input read intact. Only filter its result at the craft call site.
+		code.Insert(index + 3, new CodeInstruction(OpCodes.Call,
+			AccessTools.Method(typeof(PlayerCameraHandleInputPatch), nameof(AllowCraft))));
+		return code;
+	}
+
+	private static bool AllowCraft(bool pressed) =>
+		pressed && !(KeyBinds.GetBind("craft") == KeyCode.C && Input.GetKey(KeyCode.F3)
+			&& PatchBridge.Impl is { IsSessionActive: true } && WorldCommandView.IsDebugKeyAvailable());
 
 	private sealed class RagdollObservation
 	{

@@ -156,6 +156,21 @@ confirmation or correction resolves it. A layer change or restore clears member 
 - **A member's mutation is re-reported.** A world-block change a member made is re-reported periodically rather than kept alive by one message, so a swallowed report heals: the accepted live reading blacked out the host's inbound, the guest broke a cell, and after the blackout ended the host still read the old value at +12 s and **`0` at +67 s** — "the swallowed report healed by the fallback re-report".- The re-report ticket's own state note is the corpus's example of a superseded reference: it says "CUO's own partial-damage registry was DELETED (`done/block-damage-table-capacity-alignment.md`)" and that "references to `BlockDamageRegistry.cs` below are historical" — the later decision is the current design, and this page follows it.- A long run may lose mining progress on its oldest half-damaged cells — that is the game's own eviction, not a CUO defect,
   and the corpus records it so a reader does not mistake it for one.
 
+## Command edits
+
+The host checks a command's layer, tile binding, inclusive source and destination
+bounds and change-table capacity before writing. An edit spans at most 4,096
+cells. A clone snapshots its source before writing a potentially overlapping
+destination. These operations copy tile values. Native support and damage
+handling still apply when the foreground changes.
+
+Every replicated edit identifies a column, row and plane. A foreground edit
+goes through the game's block setter. Decorative edits use a tinted tilemap
+under the foreground, attached to the native chunk without a collider.
+Clearing the decoration reveals the original backdrop. Only the foreground
+participates in mining reports. Both planes share the layer's reliable
+`WorldBlockState` channel, reconnect table, save cut and restore path.
+
 ## Refusals
 
 | Condition | The player reads |

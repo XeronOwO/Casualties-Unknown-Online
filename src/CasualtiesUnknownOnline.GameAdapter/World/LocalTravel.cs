@@ -1,13 +1,15 @@
 using CasualtiesUnknownOnline.GameAdapter.Character;
 using CasualtiesUnknownOnline.Runtime.GameAdapter;
+using CasualtiesUnknownOnline.Runtime.Protocol;
 using CasualtiesUnknownOnline.Runtime.Protocol.Messages;
+using CasualtiesUnknownOnline.Runtime.Session.Commands;
 using UnityEngine;
 
 namespace CasualtiesUnknownOnline.GameAdapter.World;
 
 internal sealed class LocalTravel : ILocalTravel
 {
-	private static bool Ready => HarmonyTraverse.HasLiveWorld && WorldGeneration.world.worldExists
+	internal static bool Ready => HarmonyTraverse.HasLiveWorld && WorldGeneration.world.worldExists
 		&& !HarmonyTraverse.IsRegenerating() && !WorldGeneration.world.cutsceneActive && PlayerCamera.main.body != null;
 
 	public bool TryAdvance(int? target, out int layer)
@@ -32,7 +34,8 @@ internal sealed class LocalTravel : ILocalTravel
 		{
 			case TravelAction.Teleport:
 				var point = instruction.Position!;
-				if (Mathf.Abs(point.X) >= world.halfWidth || Mathf.Abs(point.Y) >= world.halfHeight)
+				var grid = new WorldCoordinates((int)world.width, (int)world.height);
+				if (!grid.TryCell(new NetVector2(point.X, point.Y), out _))
 				{
 					return false;
 				}

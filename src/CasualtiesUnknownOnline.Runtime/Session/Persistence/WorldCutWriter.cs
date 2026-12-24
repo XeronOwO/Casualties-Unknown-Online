@@ -297,7 +297,7 @@ internal sealed class WorldCutWriter(
 		var blocks = new List<SaveWorldBlockRow>();
 		foreach (var state in _worldFacts.CaptureBlockStates())
 		{
-			blocks.Add(SaveWorldBlockRow.OfBlockState(state.X, state.Y, state.Block));
+			blocks.Add(SaveWorldBlockRow.OfBlockState(state.X, state.Y, state.Block, state.Background));
 		}
 
 		var transients = new List<SaveWorldTransientRow>();

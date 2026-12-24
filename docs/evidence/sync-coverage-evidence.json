@@ -7194,7 +7194,7 @@
 
       "file": "src/CasualtiesUnknownOnline.Runtime/Session/World/BlockStateChannel.cs",
 
-      "quote": "if (_damagedBlocks.Count >= MaxDamagedBlocks && !_damagedBlocks.ContainsKey((x, y)))"
+      "quote": "if (_damagedBlocks.Count >= MaxDamagedBlocks && !_damagedBlocks.ContainsKey((x, y, false)))"
 
     },
 

@@ -28,7 +28,7 @@ internal sealed class BlockStateChannel(
 	private readonly PacketSender _sender = sender;
 	private readonly ILogger _log = log;
 
-	private readonly Dictionary<(int, int), DamagedBlock> _damagedBlocks = [];
+	private readonly Dictionary<(int, int, bool), DamagedBlock> _damagedBlocks = [];
 
 	/// <summary>The cap the live table refuses new cells past (the payload bound the reconcile relies on).</summary>
 	public const int MaxDamagedBlocks = 65536;
@@ -45,14 +45,14 @@ internal sealed class BlockStateChannel(
 			return;
 		}
 
-		if (_damagedBlocks.Count >= MaxDamagedBlocks && !_damagedBlocks.ContainsKey((x, y)))
+		if (_damagedBlocks.Count >= MaxDamagedBlocks && !_damagedBlocks.ContainsKey((x, y, false)))
 		{
 			return;
 		}
 
 		// A live write: whatever support loss this air transition causes is settled
 		// HERE (on the side that owns the world), so a receiver re-runs it.
-		_damagedBlocks[(x, y)] = new DamagedBlock(x, y, block, SupportLossSettled: false);
+		_damagedBlocks[(x, y, false)] = new DamagedBlock(x, y, block, SupportLossSettled: false);
 	}
 
 	public void RemoveBlockState(int x, int y)
@@ -62,7 +62,7 @@ internal sealed class BlockStateChannel(
 			return;
 		}
 
-		_damagedBlocks.Remove((x, y));
+		_damagedBlocks.Remove((x, y, false));
 	}
 
 	public void SendBlockStateSnapshot(ulong targetSteamId)
@@ -81,6 +81,7 @@ internal sealed class BlockStateChannel(
 				Y = cell.Y,
 				Block = cell.Block,
 				SupportLossSettled = cell.SupportLossSettled,
+				Background = cell.Background,
 			})],
 		};
 		_sender.Send(targetSteamId, NetMsg.WorldBlockState, msg);
@@ -91,7 +92,7 @@ internal sealed class BlockStateChannel(
 	private readonly BlockTableReconciler _blockReconciler = new();
 
 	/// <summary>
-	/// Host: the drift backstop. The entry snapshot is the only time a member hears the table; a
+	/// Host: the drift backstop. The entry snapshot gives a member the full table; a
 	/// write no live event carried stayed wrong for the run. Every step this sends each in-world
 	/// member only the rows that changed (an idle run sends nothing; the cap bounds the payload).
 	/// </summary>
@@ -117,27 +118,79 @@ internal sealed class BlockStateChannel(
 		Y = cell.Y,
 		Block = cell.Block,
 		SupportLossSettled = cell.SupportLossSettled,
+				Background = cell.Background,
 	})];
 
 	/// <summary>
-	/// Host: upsert one restored block state. The cell is the identity, so a
+	/// Host: upsert one restored block state. The cell and plane identify the row, so a
 	/// repeated cell simply wins (a snapshot never carries the same cell twice).
 	/// Returns false when the table's cap refused a cell it does not already
 	/// hold — the restore report counts it instead of reporting a clean restore.
 	/// </summary>
 	public bool ApplyBlockState(BlockStateEntryMsg entry)
 	{
-		if (_damagedBlocks.Count >= MaxDamagedBlocks && !_damagedBlocks.ContainsKey((entry.X, entry.Y)))
+		if (_damagedBlocks.Count >= MaxDamagedBlocks && !_damagedBlocks.ContainsKey((entry.X, entry.Y, entry.Background)))
 		{
 			_log.LogWarning("[SaveFacts] block-state ({X},{Y}) skipped: the {Cap}-cell table is full.", entry.X, entry.Y, MaxDamagedBlocks);
 			return false;
 		}
 
-		_damagedBlocks[(entry.X, entry.Y)] = new DamagedBlock(entry.X, entry.Y, entry.Block, entry.SupportLossSettled);
+		_damagedBlocks[(entry.X, entry.Y, entry.Background)] = new DamagedBlock(entry.X, entry.Y, entry.Block, entry.SupportLossSettled, entry.Background);
 		return true;
 	}
 
-	/// <summary>Empty the table — a cleared layer or a restore about to write the whole set.</summary>
+	/// <summary>Count new foreground and background keys before the first native write.</summary>
+	public bool CanEdit(IReadOnlyList<DamagedBlock> changes)
+	{
+		// An edit plan visits each destination exactly once. Existing keys cost no new slot.
+		var free = MaxDamagedBlocks - _damagedBlocks.Count;
+		foreach (var cell in changes)
+		{
+			if (!_damagedBlocks.ContainsKey((cell.X, cell.Y, cell.Background)) && --free < 0)
+			{
+				return false;
+			}
+		}
+
+		return _session is { Role: SessionRole.Host, SessionActive: true };
+	}
+
+	public void PublishEdit(IReadOnlyList<DamagedBlock> changes)
+	{
+		if (_session.Role != SessionRole.Host || !_session.SessionActive || changes.Count == 0)
+		{
+			return;
+		}
+
+		// Native SetBlock already compared foreground writes with the generated baseline.
+		// Retain explicit background clears so a reconnect can remove an older overlay.
+		foreach (var change in changes)
+		{
+			if (change.Background)
+			{
+				_damagedBlocks[(change.X, change.Y, true)] = change;
+			}
+		}
+
+		foreach (var target in _session.InWorldRemoteSteamIds())
+		{
+			var message = new BlockStateMsg { Generation = generations.Stamp() };
+			foreach (var cell in changes)
+			{
+				message.Blocks.Add(new BlockStateEntryMsg
+				{
+					X = cell.X,
+					Y = cell.Y,
+					Block = cell.Block,
+					Background = cell.Background,
+				});
+			}
+
+			_sender.Send(target, NetMsg.WorldBlockState, message);
+		}
+	}
+
+	/// <summary>Empty the table on layer changes and before restoring a complete cut.</summary>
 	public void Clear()
 	{
 		_damagedBlocks.Clear();

@@ -76,7 +76,8 @@ internal sealed class WorldFactRestore(
 						X = row.BlockState.X,
 						Y = row.BlockState.Y,
 						Block = row.BlockState.Block,
-						SupportLossSettled = true,
+						SupportLossSettled = !row.BlockState.Background,
+						Background = row.BlockState.Background,
 					});
 					break;
 				case SaveWorldBlockRow.NativeBlockDamageKind when row.NativeBlockDamage is not null:

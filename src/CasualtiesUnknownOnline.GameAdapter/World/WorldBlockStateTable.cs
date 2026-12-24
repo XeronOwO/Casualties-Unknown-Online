@@ -50,9 +50,30 @@ internal static class WorldBlockStateTable
 				block =>
 				{
 					var pos = new Vector2Int(block.X, block.Y);
+					if (pos.x < 0 || pos.y < 0 || pos.x >= world.width || pos.y >= world.height)
+					{
+						throw new ArgumentOutOfRangeException(nameof(blocks), "Block outside the current layer.");
+					}
+
+					if (block.Background)
+					{
+						if (WorldBackgroundTiles.Read(world, pos) != block.Block)
+						{
+							WorldBackgroundTiles.Write(world, pos, block.Block);
+							written++;
+						}
+
+						return;
+					}
+
 					if (world.GetBlock(pos) == block.Block)
 					{
 						return; // Even same-value writes would invoke every CheckSeating listener in the chunk.
+					}
+
+					if (block.Block != 0)
+					{
+						BlockDamageCleaner.ClearForAirWrite(world, pos);
 					}
 
 					world.SetBlock(pos, block.Block);

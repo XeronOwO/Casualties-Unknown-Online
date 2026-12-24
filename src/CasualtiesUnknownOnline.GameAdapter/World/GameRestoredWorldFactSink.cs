@@ -62,7 +62,7 @@ internal sealed class GameRestoredWorldFactSink(
 		}
 
 		return WorldBlockStateTable.Apply(
-			[.. states.Select(state => new DamagedBlock(state.X, state.Y, state.Block, state.SupportLossSettled))],
+			[.. states.Select(state => new DamagedBlock(state.X, state.Y, state.Block, state.SupportLossSettled, state.Background))],
 			// The host's replay never settles support loss (see the class doc): the
 			// host is the authority that settled it in the saved world, and the
 			// restored rows carry that verdict to the guests.

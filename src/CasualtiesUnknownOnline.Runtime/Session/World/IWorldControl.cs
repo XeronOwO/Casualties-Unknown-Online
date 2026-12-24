@@ -257,6 +257,9 @@ public interface IWorldControl : IWorldSocialControl
 	/// <summary>Host only: a block changed after generation (mined/destroyed/built) — upsert it into the damage table.</summary>
 	void ReportBlockState(int x, int y, ushort block);
 
+	bool CanEditBlocks(IReadOnlyList<DamagedBlock> changes);
+	void PublishBlockEdit(IReadOnlyList<DamagedBlock> changes);
+
 	/// <summary>Host only: a block was restored to its generated baseline — drop it from the damage table.</summary>
 	void RemoveBlockState(int x, int y);
 

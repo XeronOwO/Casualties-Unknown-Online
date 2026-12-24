@@ -200,10 +200,10 @@ public class CommandConsoleCompletionTests
 
 		var hint = completion.GetHint("/tp");
 		Assert.Equal("console.hint.usage", hint!.Key);
-		Assert.Equal("/tp <destination> | /tp <x> <y> | /tp <selector> <destination> | /tp <selector> <x> <y>", hint.Args[0] as string);
+		Assert.Equal("/tp [targets] <player | cursor | x y>", hint.Args[0] as string);
 
 		language.Set(new() { Language = "zh" });
-		Assert.Equal("/tp <目的玩家> | /tp <横坐标> <纵坐标> | /tp <选择器> <目的玩家> | /tp <选择器> <横坐标> <纵坐标>",
+		Assert.Equal("/tp [目标] <玩家 | cursor | X Y>",
 			completion.GetHint("/tp")!.Args[0] as string);
 	}
 

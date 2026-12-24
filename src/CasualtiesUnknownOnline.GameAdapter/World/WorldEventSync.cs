@@ -223,7 +223,7 @@ internal sealed partial class WorldEventSync(
 		// breaks fire inside WorldGeneration.Update at 16/s per side — the
 		// [Earthquake] summary lines cover those; a per-break trace would drown
 		// the log.
-		if (_session.SessionActive && !WorldGenerationUpdatePatch.InUpdate)
+		if (_session.SessionActive && !WorldGenerationUpdatePatch.InUpdate && !CallContext.IsWithin(CallContext.Origin.BlockEdit))
 		{
 			_trace.End(_trace.NextOperationId(), 0, "OnBlockSet", "Committed(1)", "BlockSet");
 		}
@@ -254,7 +254,7 @@ internal sealed partial class WorldEventSync(
 			}
 		}
 
-		if (_session.SessionActive)
+		if (_session.SessionActive && !CallContext.IsWithin(CallContext.Origin.BlockEdit))
 		{
 			// Is this write the block-removal half of a damage ROLL? The native
 			// DamageBlock opens its own call-identity scope around the roll

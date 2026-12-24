@@ -50,14 +50,14 @@ internal sealed record CommandDefinition(
 			return false;
 		}
 
-		// A quoted player stays literal even if it resembles an ID, a selector or a subcommand.
+		// Only the selected branch owns quoting. A sibling's selector must not quote a text argument.
 		for (var i = 0; i < arguments.Count; i++)
 		{
 			var kind = path is null ? ArgumentKinds.ElementAtOrDefault(i) : path.GetNode(i)?.Kind;
 			if (kind is CommandArgumentKind.Selector or CommandArgumentKind.PlayerOrSteamId
-				|| (tokens[i + 1].Quoted && Syntax.Any(branch =>
-					branch.GetNode(i)?.Kind is CommandArgumentKind.Selector or CommandArgumentKind.PlayerOrSteamId))
-				|| (OwnerModId is null && ((Name == "data" && i == 1) || (Name == "spectate" && i == 0))))
+				// Built-ins with ambiguous state words parse their own raw target. For example,
+				// /unchipped "off" needs a state for the player named off and must never toggle the caller.
+				|| (OwnerModId is null && ((Name == "data" && i == 1) || (i == 0 && Name is "spectate" or "unchipped"))))
 			{
 				arguments[i] = tokens[i + 1].Text;
 			}

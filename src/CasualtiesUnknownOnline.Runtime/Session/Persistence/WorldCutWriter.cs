@@ -41,7 +41,8 @@ internal sealed class WorldCutWriter(
 	string gameBuild,
 	Func<DateTime> utcNow,
 	EnemyRosterPersistence? enemyRoster = null,
-	ModWorldStateStore? modWorldState = null)
+	ModWorldStateStore? modWorldState = null,
+	IHostCheatPermissionService? cheatPermissions = null)
 {
 	private static readonly bool TimingEnabled = Environment.GetEnvironmentVariable("CUO_SAVE_TIMING") == "1";
 
@@ -55,6 +56,7 @@ internal sealed class WorldCutWriter(
 	private readonly string _gameBuild = string.IsNullOrWhiteSpace(gameBuild) ? "unknown" : gameBuild!;
 	private readonly Func<DateTime> _utcNow = utcNow;
 	private readonly ModWorldStateStore? _modWorldState = modWorldState;
+	private readonly IHostCheatPermissionService? _cheatPermissions = cheatPermissions;
 
 	/// <summary>
 	/// The cut kind a trigger produces. A layer advance is the one trigger that
@@ -140,7 +142,8 @@ internal sealed class WorldCutWriter(
 				request.Kind,
 				facts.RunFields,
 				request.Kind == WorldCutKind.LayerEnd ? null : enemyRoster?.Capture(checkpoint.Enemies),
-				ModWorldState: _modWorldState?.Capture(request.WorldId, retainedItemIds));
+				ModWorldState: _modWorldState?.Capture(request.WorldId, retainedItemIds),
+				SessionCheatGrants: _cheatPermissions?.CaptureSessionGrants());
 			var encodeClock = Stopwatch.StartNew();
 			var encoded = _encoder.EncodeWithCounts(payload);
 			encodeClock.Stop();

@@ -51,7 +51,7 @@ public static class CuoBootstrap
 	/// </summary>
 	public static ServiceProvider BuildServiceProvider(
 		ManualLogSource bepinExLogSource, string logDirectory, string? legacyLogPath = null,
-		string? modStateFile = null, string? hostBanFile = null,
+		string? modStateFile = null, string? hostBanFile = null, string? cheatPermissionFile = null,
 		string? savesRoot = null, string? gameBuild = null,
 		Action<IServiceCollection>? extraRegistrations = null)
 	{
@@ -72,7 +72,7 @@ public static class CuoBootstrap
 		// surface — resolved after the session is built).
 		NetworkingComposition.AddTransport(services);
 		SessionComposition.AddSessionPolicy(services, gameBuild);
-		NetworkingPacketPlaneComposition.AddPacketPlane(services, hostBanFile);
+		NetworkingPacketPlaneComposition.AddPacketPlane(services, hostBanFile, cheatPermissionFile);
 		EntityReplicationComposition.AddEntityReplication(services);
 		WorldComposition.AddWorld(services);
 		PresentationComposition.AddCommunication(services);

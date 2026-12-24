@@ -15,6 +15,7 @@ namespace CasualtiesUnknownOnline;
 internal sealed class OnlineUiActions(
 	SessionService session,
 	IHostBanService hostBan,
+	IHostCheatPermissionService hostCheat,
 	IPlayerInteractionControl playerInteraction,
 	IRemoteInventoryPresentation? remoteInventory,
 	IRemoteMedicalPresentation? remoteMedical,
@@ -23,6 +24,7 @@ internal sealed class OnlineUiActions(
 {
 	private readonly SessionService _session = session;
 	private readonly IHostBanService _hostBan = hostBan;
+	private readonly IHostCheatPermissionService _hostCheat = hostCheat;
 	private readonly IPlayerInteractionControl _playerInteraction = playerInteraction;
 	private readonly IRemoteInventoryPresentation? _remoteInventory = remoteInventory;
 	private readonly IRemoteMedicalPresentation? _remoteMedical = remoteMedical;
@@ -195,4 +197,12 @@ internal sealed class OnlineUiActions(
 	public bool BanMemberFromUi(ulong targetSteamId) => _hostBan.Ban(targetSteamId, "banned by host");
 
 	public bool UnbanMemberFromUi(ulong targetSteamId) => _hostBan.Unban(targetSteamId);
+
+	public bool GrantCheatFromUi(ulong targetSteamId) => _hostCheat.Grant(targetSteamId, out _);
+
+	public bool AddCheatWhitelistFromUi(ulong targetSteamId) => _hostCheat.AddToWhitelist(targetSteamId, out _);
+
+	public bool RevokeCheatFromUi(ulong targetSteamId) => _hostCheat.Revoke(targetSteamId, out _);
+
+	public bool RemoveCheatWhitelistFromUi(ulong targetSteamId) => _hostCheat.RemoveFromWhitelist(targetSteamId, out _);
 }

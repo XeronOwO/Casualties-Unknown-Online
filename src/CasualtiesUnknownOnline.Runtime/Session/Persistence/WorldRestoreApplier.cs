@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CasualtiesUnknownOnline.Runtime.Persistence;
+using CasualtiesUnknownOnline.Runtime.Networking;
 using CasualtiesUnknownOnline.Runtime.Session.CharacterData;
 using CasualtiesUnknownOnline.Runtime.Session.EntitySync;
 using CasualtiesUnknownOnline.Runtime.Session.Items;
@@ -33,7 +34,9 @@ internal sealed class WorldRestoreApplier(
 	IRestoredWorldEntitySource? worldEntities = null,
 	IRestoredItemIdSeed? restoredIds = null,
 		EnemyRosterPersistence? enemyRoster = null,
-		ModWorldStateStore? modWorldState = null)
+		ModWorldStateStore? modWorldState = null,
+		IHostCheatPermissionService? cheatPermissions = null,
+		ITransportIdentity? transport = null)
 {
 	/// <summary>The world-fact half: which restored row goes back to which table, and what could not be put back.</summary>
 	private readonly WorldFactRestore _factRestore = new(worldFacts, nativeWorldFacts, loggerFactory.CreateLogger<WorldFactRestore>());
@@ -43,6 +46,8 @@ internal sealed class WorldRestoreApplier(
 
 	/// <summary>The world-entity half: the kernel's restored per-entity facts are written at the world-entry seam; a layer-end cut's rows are dropped here.</summary>
 	private readonly IRestoredWorldEntitySource? _worldEntities = worldEntities;
+	private readonly IHostCheatPermissionService? _cheatPermissions = cheatPermissions;
+	private readonly ITransportIdentity? _transport = transport;
 
 	/// <summary>
 	/// The id half: the ids this restore re-issued, handed to their one owner at the click
@@ -294,6 +299,7 @@ internal sealed class WorldRestoreApplier(
 		}
 
 		modWorldState?.ReplaceWorld(worldId, decode.UsableModWorldState);
+		_cheatPermissions?.RestoreSessionGrants(decode.UsableSessionCheatGrants, _transport?.IsIpDirect == true);
 
 		enemyRoster?.Stage(prepared, kind, decode.EnemyPlacements, kernel.RestoreSequence);
 

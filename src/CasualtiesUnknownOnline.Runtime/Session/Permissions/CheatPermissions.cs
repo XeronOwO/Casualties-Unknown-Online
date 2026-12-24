@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using CasualtiesUnknownOnline.Abstractions;
 using CasualtiesUnknownOnline.Runtime.Networking;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CasualtiesUnknownOnline.Runtime.Session.Permissions;
 
@@ -13,22 +15,37 @@ namespace CasualtiesUnknownOnline.Runtime.Session.Permissions;
 /// sessions the transport pins each routing id to one verified key until the
 /// session ends. Names and save identifiers confer no authority.
 /// </summary>
-public sealed class CheatPermissions : ISessionReset, IDisposable
+public sealed class CheatPermissions : ISessionReset, IDisposable, IHostCheatPermissionService
 {
 	private readonly ISessionControl _session;
 	private readonly ITransportIdentity _transport;
+	private readonly CheatPermissionFileStore _persistence;
 	private readonly ILogger<CheatPermissions> _log;
 	private readonly object _sync = new();
 
 	/// <summary>The granted ids, sorted, replaced whole on every edit so a reader never sees a half-built list.</summary>
 	private ulong[] _granted = [];
+	private readonly HashSet<ulong> _whitelisted = [];
 
 	public CheatPermissions(ISessionControl session, ITransportIdentity transport, ILogger<CheatPermissions> log)
+		: this(session, transport, new CheatPermissionFileStore(null, NullLogger<CheatPermissionFileStore>.Instance), log)
+	{
+	}
+
+	public CheatPermissions(
+		ISessionControl session,
+		ITransportIdentity transport,
+		CheatPermissionFileStore persistence,
+		ILogger<CheatPermissions> log)
 	{
 		_session = session;
 		_transport = transport;
+		_persistence = persistence;
 		_log = log;
+		_persistence.TryLoad(out var loaded);
+		_whitelisted.UnionWith(loaded);
 		_session.SessionEnded += ResetSessionState;
+		_session.MemberAdded += AutoGrantWhitelisted;
 	}
 
 	/// <summary>
@@ -55,6 +72,29 @@ public sealed class CheatPermissions : ISessionReset, IDisposable
 			{
 				return [.. _granted];
 			}
+		}
+	}
+
+	public IReadOnlyCollection<ulong> GrantedSteamIds => Granted;
+
+	public IReadOnlyCollection<ulong> WhitelistedSteamIds
+	{
+		get
+		{
+			lock (_sync)
+			{
+				var copy = new List<ulong>(_whitelisted);
+				copy.Sort();
+				return copy;
+			}
+		}
+	}
+
+	public bool IsWhitelisted(ulong steamId)
+	{
+		lock (_sync)
+		{
+			return _whitelisted.Contains(steamId);
 		}
 	}
 
@@ -135,6 +175,118 @@ public sealed class CheatPermissions : ISessionReset, IDisposable
 		return true;
 	}
 
+	internal bool TryAddToWhitelist(ulong steamId, out ConsoleAnswer refusal)
+	{
+		if (!CanEdit(steamId, out refusal))
+		{
+			return false;
+		}
+
+		lock (_sync)
+		{
+			if (_whitelisted.Contains(steamId))
+			{
+				refusal = ConsoleAnswer.Refused($"{steamId} is already on the cheat whitelist.", "admin.answer.already_whitelisted", steamId.ToString(CultureInfo.InvariantCulture));
+				return false;
+			}
+
+			_whitelisted.Add(steamId);
+			if (!_persistence.Save(_whitelisted))
+			{
+				_whitelisted.Remove(steamId);
+				refusal = ConsoleAnswer.Refused($"Could not persist the cheat whitelist entry for {steamId}.", "admin.answer.persistence_failed", steamId.ToString(CultureInfo.InvariantCulture));
+				return false;
+			}
+		}
+
+		refusal = ConsoleAnswer.Silent;
+		_log.LogInformation("[Cheat] added {SteamId} to the host-local whitelist.", steamId);
+		return true;
+	}
+
+	internal bool TryRemoveFromWhitelist(ulong steamId, out ConsoleAnswer refusal)
+	{
+		if (!CanEdit(steamId, out refusal))
+		{
+			return false;
+		}
+
+		lock (_sync)
+		{
+			if (!_whitelisted.Remove(steamId))
+			{
+				refusal = ConsoleAnswer.Refused($"{steamId} is not on the cheat whitelist.", "admin.answer.not_whitelisted", steamId.ToString(CultureInfo.InvariantCulture));
+				return false;
+			}
+
+			if (!_persistence.Save(_whitelisted))
+			{
+				_whitelisted.Add(steamId);
+				refusal = ConsoleAnswer.Refused($"Could not persist the cheat whitelist removal for {steamId}.", "admin.answer.persistence_failed", steamId.ToString(CultureInfo.InvariantCulture));
+				return false;
+			}
+		}
+
+		refusal = ConsoleAnswer.Silent;
+		_log.LogInformation("[Cheat] removed {SteamId} from the host-local whitelist.", steamId);
+		return true;
+	}
+
+	public bool AddToWhitelist(ulong steamId, out string refusal)
+	{
+		var result = TryAddToWhitelist(steamId, out var answer);
+		refusal = answer.Text ?? "";
+		return result;
+	}
+
+	public bool RemoveFromWhitelist(ulong steamId, out string refusal)
+	{
+		var result = TryRemoveFromWhitelist(steamId, out var answer);
+		refusal = answer.Text ?? "";
+		return result;
+	}
+
+	public IReadOnlyList<ulong> CaptureSessionGrants()
+	{
+		lock (_sync)
+		{
+			return _transport.IsIpDirect ? [] : [.. _granted];
+		}
+	}
+
+	public void RestoreSessionGrants(IEnumerable<ulong> steamIds, bool fromIpDirect)
+	{
+		lock (_sync)
+		{
+			if (fromIpDirect)
+			{
+				_granted = [];
+				_log.LogInformation("[Cheat] a Steam world was opened over IP-direct — its archived session grants were dropped; the host must grant verified direct identities separately.");
+				return;
+			}
+
+			_granted = Sorted([.. steamIds.Where(id => id != 0).Distinct()]);
+		}
+
+		_log.LogInformation("[Cheat] restored {Count} session grant(s) from the world archive.", Granted.Count);
+	}
+
+	public void ResetForNewRun()
+	{
+		lock (_sync)
+		{
+			_granted = [];
+		}
+	}
+
+	public void AutoGrantWhitelistedMembers(IEnumerable<ulong> steamIds)
+	{
+		foreach (var steamId in steamIds)
+		{
+			AutoGrantWhitelisted(steamId);
+		}
+	}
+
 	/// <summary>
 	/// The session that granted them ended: drop the roster. Logged only when there
 	/// was something to drop, because the ordinary end of a session that never used
@@ -155,7 +307,31 @@ public sealed class CheatPermissions : ISessionReset, IDisposable
 		_log.LogInformation("[Cheat] the session ended — the cheat-permission roster is dropped; the next session starts from nobody.");
 	}
 
-	public void Dispose() => _session.SessionEnded -= ResetSessionState;
+	public void Dispose()
+	{
+		_session.SessionEnded -= ResetSessionState;
+		_session.MemberAdded -= AutoGrantWhitelisted;
+	}
+
+	private void AutoGrantWhitelisted(ulong steamId)
+	{
+		if (_session.Role != SessionRole.Host || _transport.IsIpDirect)
+		{
+			return;
+		}
+
+		lock (_sync)
+		{
+			if (!_whitelisted.Contains(steamId) || Array.IndexOf(_granted, steamId) >= 0)
+			{
+				return;
+			}
+
+			_granted = Sorted([.. _granted, steamId]);
+		}
+
+		_log.LogInformation("[Cheat] auto-granted whitelisted SteamID {SteamId} on admission.", steamId);
+	}
 
 	/// <summary>
 	/// The five standings a grant or a revoke may not be made on. The member check is

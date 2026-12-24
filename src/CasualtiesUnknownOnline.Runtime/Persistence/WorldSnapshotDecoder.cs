@@ -49,6 +49,7 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 	private readonly List<SaveWorldBlockRow> _worldBlocks = [];
 	private readonly List<SaveWorldTransientRow> _worldTransients = [];
 	private readonly WorldSnapshotModStateDecoder _modWorldState = new();
+	private readonly List<ulong> _sessionCheatGrants = [];
 
 	private WorldEntityState _worldEntities = WorldEntityState.Empty;
 	private RunState? _run;
@@ -101,6 +102,9 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 				return;
 			case SaveArchiveFormat.ModWorldStateFileName:
 				_modWorldState.DecodeEntry(entry, session, id, _currentPath);
+				return;
+			case SaveArchiveFormat.CheatPermissionsFileName:
+				DecodeCheatPermissions(entry, session, id);
 				return;
 			default:
 				session.Skip(id, "not a domain file of this format", path);
@@ -164,7 +168,25 @@ public sealed class WorldSnapshotDecoder(SaveManifest manifest, ILogger<WorldSna
 			_nativeRunFields is null ? "absent" : $"present ({_nativeRunFields.Recipes.Count} recipe row(s), clock {_nativeRunFields.SavedRunTime:F1}, layer time {(_nativeRunFields.LayerTimeSpent is { } spent ? spent.ToString("F1") : "absent")})");
 		var placements = _enemyRosterCount == _enemies.Count && _enemyPlacements.Count == _enemies.Count ? _enemyPlacements : null;
 		return new WorldSnapshotDecode(
-			checkpoint, _characters, null, _worldBlocks, _worldTransients, _nativeRunFields, placements, _modWorldState.Rows);
+			checkpoint, _characters, null, _worldBlocks, _worldTransients, _nativeRunFields, placements, _modWorldState.Rows, _sessionCheatGrants);
+	}
+
+	private void DecodeCheatPermissions(JsonElement entry, SalvageSession session, string id)
+	{
+		var row = Decode<SaveCheatPermissionsRow>(entry, session, id);
+		if (row is null || row.SchemaVersion != 1 || row.GrantedSteamIds.Any(steamId => steamId == 0))
+		{
+			session.Skip(id, "the cheat-permissions row is invalid", _currentPath);
+			return;
+		}
+
+		if (_sessionCheatGrants.Count > 0)
+		{
+			session.Skip(id, "a snapshot carries exactly one cheat-permissions row", _currentPath);
+			return;
+		}
+
+		_sessionCheatGrants.AddRange(row.GrantedSteamIds.Distinct());
 	}
 
 	/// <summary>

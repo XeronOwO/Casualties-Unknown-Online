@@ -115,6 +115,14 @@ internal sealed class OnlineUiOverlay
 	/// <summary>Invoked when the host clicks Unban on a banned SteamID.</summary>
 	internal Func<ulong, bool>? UnbanMember;
 
+	internal Func<ulong, bool>? GrantCheat;
+
+	internal Func<ulong, bool>? AddCheatWhitelist;
+
+	internal Func<ulong, bool>? RevokeCheat;
+
+	internal Func<ulong, bool>? RemoveCheatWhitelist;
+
 	private readonly OnlineUiWindow _window = new();
 
 	/// <summary>

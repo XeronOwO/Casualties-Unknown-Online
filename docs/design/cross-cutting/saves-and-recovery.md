@@ -12,6 +12,8 @@ come back where they were when the cut was taken.
 - The kernel checkpoint: every domain's authoritative state at the cut.
 - The run baseline: what the run was generated from.
 - Each present member's character data, keyed by the identity that player presents with.
+- The host's current Steam session-cheat grants in `cheat-permissions.json`. The host-local Steam whitelist stays
+  outside the world archive and is stored in the host configuration area.
 - The world diff: what changed in the world since the baseline.
 - The in-flight classes: each class of transient state with its declared verdict — captured, resolved before the save, or
   dropped.
@@ -88,6 +90,11 @@ come back where they were when the cut was taken.
   determines presence. Duplicate names do not affect save, continue, late entry or reconnect.
   Body and inventory use the same decision. Reject ambiguous matches; keep an unmatched file
   for the absent player. Archive schema 2 rejects old name-based saves without rewriting them.
+- **Cheat authorization has two independent layers.** A session grant is written with the current world cut and
+  restored on Continue. A host-local Steam whitelist is persisted separately, seeds a new Steam run and auto-grants a
+  whitelisted member on admission. Revoking a session grant leaves the whitelist unchanged until the operator removes
+  it explicitly. A world opened over IP-direct drops archived Steam session grants with a named reason, and IP-direct
+  identities are never inserted into the Steam whitelist.
 - **Switching transports requires proof on both sides of the link.** The host records a direct
   fingerprint against the actual Steam sender only after verifying a signature covering the
   lobby, host and sender. The host links its own account locally. The same Steam account can

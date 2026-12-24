@@ -93,6 +93,8 @@ public static class SaveArchiveFormat
 	/// <summary>Mod-owned values captured in the same consistent cut as the world.</summary>
 	public const string ModWorldStateFileName = ModStateFolderName + "/entries.json";
 
+	public const string CheatPermissionsFileName = "cheat-permissions.json";
+
 	/// <summary>Backup stem format: <c>&lt;kind&gt;-&lt;stamp&gt;</c>, e.g. <c>layer-end-20260910-120000</c>.</summary>
 	public const string BackupStampFormat = "yyyyMMdd-HHmmss";
 

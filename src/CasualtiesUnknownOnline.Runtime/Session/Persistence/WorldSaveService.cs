@@ -54,6 +54,7 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 
 	private readonly WorldRepository? _repository;
 	private readonly ModWorldStateStore? _modWorldState;
+	private readonly IHostCheatPermissionService? _cheatPermissions;
 	private readonly ISessionControl _session;
 
 	private readonly ItemKernelAuthority _kernel;
@@ -111,10 +112,12 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 		IOptionsMonitor<SaveOptions>? options = null,
 		IRestoredItemIdSeed? restoredIds = null,
 		EnemyRosterPersistence? enemyRoster = null,
-		ModWorldStateStore? modWorldState = null)
+		ModWorldStateStore? modWorldState = null,
+		IHostCheatPermissionService? cheatPermissions = null)
 	{
 		_repository = repository;
 		_modWorldState = modWorldState;
+		_cheatPermissions = cheatPermissions;
 		_session = session;
 
 		_kernel = kernel;
@@ -142,7 +145,9 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 			worldEntities,
 			restoredIds,
 			enemyRoster,
-			modWorldState);
+			modWorldState,
+			cheatPermissions,
+			transport);
 
 		_claims = new PendingCharacterClaims(_restore, characters, log);
 		var clock = utcNow ?? (() => DateTime.UtcNow);
@@ -159,7 +164,8 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 				gameBuild ?? string.Empty,
 				clock,
 				enemyRoster,
-				modWorldState);
+				modWorldState,
+				cheatPermissions);
 		_trigger = new WorldCutTrigger(
 			session,
 			writer,
@@ -284,6 +290,7 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 			"the session ended before the world-entry seam wrote the restored world facts");
 		AbandonEmptyWorld("the session ended");
 		_modWorldState?.Clear();
+		_cheatPermissions?.ResetForNewRun();
 	}
 
 	/// <summary>
@@ -324,6 +331,8 @@ public sealed class WorldSaveService : IWorldSaveControl, IDisposable, ISessionR
 		}
 
 		_modWorldState?.Clear();
+		_cheatPermissions?.ResetForNewRun();
+		_cheatPermissions?.AutoGrantWhitelistedMembers(_session.Members.Select(member => member.SteamId));
 
 		// A new run owns the next generation, whatever happens to the folder below:
 		// a request armed for a previous world must never cut this one, and a restore

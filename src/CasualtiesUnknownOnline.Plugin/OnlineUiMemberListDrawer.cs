@@ -47,6 +47,7 @@ internal static class OnlineUiMemberListDrawer
 			getInventory: id => ctx.Inventory.TryGet(id, out var inv) ? inv : null,
 			playerInteraction: ctx.PlayerInteraction,
 			hostBan: ctx.HostBan,
+			hostCheat: ctx.HostCheat,
 			canAdmin: ctx.Session.Role == SessionRole.Host && ctx.Session.SessionActive,
 			localInWorld: ctx.Session.LocalInWorld,
 			sessionActive: ctx.Session.SessionActive,
@@ -104,6 +105,11 @@ internal static class OnlineUiMemberListDrawer
 
 		return row.RttMs >= 0f ? state + $", {row.RttMs:F0} ms" : state;
 	}
+
+	internal static string CheatStatus(OnlineUiContext ctx, OnlineUiMemberRow row) =>
+		row.IsCheatGranted
+			? ctx.T("admin.cheat.granted")
+			: row.IsCheatWhitelisted ? ctx.T("admin.cheat.whitelisted") : ctx.T("admin.cheat.neither");
 
 	/// <summary>The card's status line: handshake, world state, RTT, vitals, inventory and the flags.</summary>
 	internal static string Status(OnlineUiContext ctx, OnlineUiMemberRow row)
@@ -181,6 +187,43 @@ internal static class OnlineUiMemberListDrawer
 				ctx.T("member.ban"),
 				AdminButtonWidth,
 				() => ctx.BanMember?.Invoke(row.SteamId)));
+		}
+
+		if (row.CanKick && !ctx.IpDirectActive)
+		{
+			if (row.IsCheatGranted)
+			{
+				actions.Add(new OnlineUiMemberAction(
+					$"member.cheat.deop.{row.SteamId:X}",
+					ctx.T("admin.cheat.revoke"),
+					74f,
+					() => ctx.RevokeCheat?.Invoke(row.SteamId)));
+			}
+			else
+			{
+				actions.Add(new OnlineUiMemberAction(
+					$"member.cheat.op.{row.SteamId:X}",
+					ctx.T("admin.cheat.grant"),
+					74f,
+					() => ctx.GrantCheat?.Invoke(row.SteamId)));
+			}
+
+			if (row.IsCheatWhitelisted && !row.IsCheatGranted)
+			{
+				actions.Add(new OnlineUiMemberAction(
+					$"member.cheat.unwhitelist.{row.SteamId:X}",
+					ctx.T("admin.cheat.unwhitelist"),
+					96f,
+					() => ctx.RemoveCheatWhitelist?.Invoke(row.SteamId)));
+			}
+			else if (!row.IsCheatWhitelisted)
+			{
+				actions.Add(new OnlineUiMemberAction(
+					$"member.cheat.whitelist.{row.SteamId:X}",
+					ctx.T("admin.cheat.whitelist"),
+					96f,
+					() => ctx.AddCheatWhitelist?.Invoke(row.SteamId)));
+			}
 		}
 
 		return actions;
@@ -354,7 +397,7 @@ internal static class OnlineUiMemberListDrawer
 		foreach (var row in rows)
 		{
 			page.Label(Identity(ctx, row));
-			page.Muted(RosterStatus(ctx, row));
+			page.Muted(RosterStatus(ctx, row) + "   |   " + CheatStatus(ctx, row));
 		}
 	}
 }

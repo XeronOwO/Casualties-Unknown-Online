@@ -40,6 +40,7 @@ N compressed archive backups — the Minecraft world layout, plus backups.
       fluids.json
       world-blocks.json
       world-transients.json
+      cheat-permissions.json
       characters/<playerKey>.json
       mod-state/                              # reserved: populated by a later stage
     backups/

@@ -24,7 +24,8 @@ public sealed record WorldSnapshotDecode(
 	IReadOnlyList<SaveWorldTransientRow>? WorldTransients = null,
 	SaveNativeRunFields? NativeRunFields = null,
 	IReadOnlyDictionary<EntityId, SaveEnemyPlacement>? EnemyPlacements = null,
-	IReadOnlyList<SaveModWorldStateRow>? ModWorldState = null)
+	IReadOnlyList<SaveModWorldStateRow>? ModWorldState = null,
+	IReadOnlyList<ulong>? SessionCheatGrants = null)
 {
 	public bool CanRestore => Checkpoint is not null;
 
@@ -47,6 +48,8 @@ public sealed record WorldSnapshotDecode(
 
 	/// <summary>Mod-owned rows are unusable when the snapshot as a whole is refused.</summary>
 	public IReadOnlyList<SaveModWorldStateRow> UsableModWorldState => Checkpoint is null ? [] : ModWorldState ?? [];
+
+	public IReadOnlyList<ulong> UsableSessionCheatGrants => Checkpoint is null ? [] : SessionCheatGrants ?? [];
 
 	public static WorldSnapshotDecode Refused(string reason) => new(null, [], reason);
 }

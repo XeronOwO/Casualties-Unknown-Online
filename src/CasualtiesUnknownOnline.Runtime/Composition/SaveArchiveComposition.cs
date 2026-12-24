@@ -99,7 +99,8 @@ internal static class SaveArchiveComposition
 			// config-backed one; the default keeps the frozen values of §7.
 			options: p.GetRequiredService<IOptionsMonitor<SaveOptions>>(),
 			enemyRoster: p.GetService<INativeWorldFacts>() is null ? null : p.GetRequiredService<EnemyRosterPersistence>(),
-			modWorldState: p.GetRequiredService<ModWorldStateStore>()));
+			modWorldState: p.GetRequiredService<ModWorldStateStore>(),
+			cheatPermissions: p.GetRequiredService<IHostCheatPermissionService>()));
 		services.AddSingleton<IWorldSaveControl>(p => p.GetRequiredService<WorldSaveService>());
 	}
 }

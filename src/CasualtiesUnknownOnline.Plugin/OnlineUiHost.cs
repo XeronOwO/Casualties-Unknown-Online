@@ -50,6 +50,7 @@ internal sealed class OnlineUiHost
 	private readonly PlayerInteractionService _playerInteraction;
 	private readonly IPlayerInteractionVisibility _interactionVisibility;
 	private readonly IHostBanService _hostBan;
+	private readonly IHostCheatPermissionService _hostCheat;
 	private readonly HostRulesService _hostRules;
 	private readonly AnnouncedHostRules _announcedRules;
 	private readonly ICommandControl _commands;
@@ -129,6 +130,7 @@ internal sealed class OnlineUiHost
 		_playerInteraction = services.GetRequiredService<PlayerInteractionService>();
 		_interactionVisibility = services.GetRequiredService<IPlayerInteractionVisibility>();
 		_hostBan = services.GetRequiredService<IHostBanService>();
+		_hostCheat = services.GetRequiredService<IHostCheatPermissionService>();
 		_hostRules = services.GetRequiredService<HostRulesService>();
 		_announcedRules = services.GetRequiredService<AnnouncedHostRules>();
 		_commands = services.GetRequiredService<ICommandControl>();
@@ -177,6 +179,7 @@ internal sealed class OnlineUiHost
 		var uiActions = new OnlineUiActions(
 			_session,
 			_hostBan,
+			_hostCheat,
 			_playerInteraction,
 			services.GetService<IRemoteInventoryPresentation>(),
 			services.GetService<IRemoteMedicalPresentation>(),
@@ -235,6 +238,10 @@ internal sealed class OnlineUiHost
 			KickMember = uiActions.KickMemberFromUi,
 			BanMember = uiActions.BanMemberFromUi,
 			UnbanMember = uiActions.UnbanMemberFromUi,
+			GrantCheat = uiActions.GrantCheatFromUi,
+			AddCheatWhitelist = uiActions.AddCheatWhitelistFromUi,
+			RevokeCheat = uiActions.RevokeCheatFromUi,
+			RemoveCheatWhitelist = uiActions.RemoveCheatWhitelistFromUi,
 		};
 
 		services.GetService<NativeConsoleInput>()?.Bind(_commands);
@@ -380,6 +387,7 @@ internal sealed class OnlineUiHost
 		PlayerInteraction = _playerInteraction,
 		Visibility = _interactionVisibility,
 		HostBan = _hostBan,
+		HostCheat = _hostCheat,
 		HostRules = _hostRules,
 		AnnouncedRules = _announcedRules,
 		Commands = _commands,
@@ -431,6 +439,10 @@ internal sealed class OnlineUiHost
 		KickMember = _onlineUi.KickMember,
 		BanMember = _onlineUi.BanMember,
 		UnbanMember = _onlineUi.UnbanMember,
+		GrantCheat = _onlineUi.GrantCheat,
+		AddCheatWhitelist = _onlineUi.AddCheatWhitelist,
+		RevokeCheat = _onlineUi.RevokeCheat,
+		RemoveCheatWhitelist = _onlineUi.RemoveCheatWhitelist,
 	};
 
 	/// <summary>The gate and CUO's own input surfaces take priority over mod windows.</summary>

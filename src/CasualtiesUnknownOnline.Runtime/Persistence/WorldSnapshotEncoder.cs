@@ -75,6 +75,9 @@ public sealed class WorldSnapshotEncoder(ILogger<WorldSnapshotEncoder> log)
 		var blockRows = RowsFor(payload, payload.WorldBlocks);
 		var transientRows = RowsFor(payload, payload.WorldTransients);
 		var modWorldStateRows = payload.ModWorldState ?? [];
+		var cheatPermissionRows = payload.SessionCheatGrants is { } grants
+			? new[] { new SaveCheatPermissionsRow { GrantedSteamIds = [.. grants] } }
+			: [];
 
 		var files = new List<SavePayloadFile>(12 + payload.Characters.Count)
 		{
@@ -90,6 +93,10 @@ public sealed class WorldSnapshotEncoder(ILogger<WorldSnapshotEncoder> log)
 		if (payload.ModWorldState is not null)
 		{
 			files.Add(Json(SaveArchiveFormat.ModWorldStateFileName, modWorldStateRows));
+		}
+		if (payload.SessionCheatGrants is not null)
+		{
+			files.Add(Json(SaveArchiveFormat.CheatPermissionsFileName, cheatPermissionRows));
 		}
 
 		foreach (var character in payload.Characters)

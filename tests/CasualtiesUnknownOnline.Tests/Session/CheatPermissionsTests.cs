@@ -2,6 +2,8 @@ using CasualtiesUnknownOnline.Runtime.Session;
 using CasualtiesUnknownOnline.Runtime.Session.Permissions;
 using CasualtiesUnknownOnline.Tests.Fakes;
 using Microsoft.Extensions.Logging.Abstractions;
+using System;
+using System.IO;
 using Xunit;
 
 namespace CasualtiesUnknownOnline.Tests.Session;
@@ -39,6 +41,7 @@ public class CheatPermissionsTests
 
 		Assert.True(roster.Grant(Guest, out var refusal), refusal);
 		Assert.True(roster.IsGranted(Guest));
+		Assert.False(roster.IsWhitelisted(Guest), "a session grant must not silently create a permanent whitelist entry");
 		Assert.Equal([Guest], roster.Granted);
 
 		Assert.True(roster.Revoke(Guest, out refusal), refusal);
@@ -102,7 +105,8 @@ public class CheatPermissionsTests
 		session.AddMember(Guest, "bob");
 		var roster = new CheatPermissions(session, transport, NullLogger<CheatPermissions>.Instance);
 
-		Assert.True(roster.Grant(Guest, out var refusal), refusal);
+		Assert.True(roster.AddToWhitelist(Guest, out var refusal), refusal);
+		Assert.True(roster.Grant(Guest, out refusal), refusal);
 		Assert.True(roster.IsGranted(Guest));
 	}
 
@@ -163,6 +167,62 @@ public class CheatPermissionsTests
 
 		Assert.False(roster.Revoke(Guest, out var refusal));
 		Assert.Contains("does not hold", refusal);
+	}
+
+	[Fact]
+	public void Grant_PersistsWhitelist_AndRevokeLeavesIt()
+	{
+		var path = Path.Combine(TestScratch.Root, "cuo-tests", "cheat-whitelist", Guid.NewGuid().ToString("N"), "whitelist.bin");
+		var session = new FakeSessionControl { Role = SessionRole.Host, LocalSteamId = Host, HostSteamId = Host, SessionActive = true };
+		var roster = new CheatPermissions(
+			session,
+			new FakeTransportIdentity { LocalPeerId = Host },
+			new CheatPermissionFileStore(path, NullLogger<CheatPermissionFileStore>.Instance),
+			NullLogger<CheatPermissions>.Instance);
+		session.AddMember(Guest, "bob");
+
+		Assert.True(roster.AddToWhitelist(Guest, out var refusal), refusal);
+		Assert.True(roster.Grant(Guest, out refusal), refusal);
+		Assert.True(roster.IsWhitelisted(Guest));
+		Assert.True(roster.Revoke(Guest, out refusal), refusal);
+		Assert.False(roster.IsGranted(Guest));
+		Assert.True(roster.IsWhitelisted(Guest), "revoke removes the session grant, not the host-local whitelist");
+
+		var reloaded = new CheatPermissions(
+			session,
+			new FakeTransportIdentity { LocalPeerId = Host },
+			new CheatPermissionFileStore(path, NullLogger<CheatPermissionFileStore>.Instance),
+			NullLogger<CheatPermissions>.Instance);
+		Assert.True(reloaded.IsWhitelisted(Guest));
+	}
+
+	[Fact]
+	public void WhitelistedMember_IsAutoGrantedOnAdmission()
+	{
+		var path = Path.Combine(TestScratch.Root, "cuo-tests", "cheat-whitelist", Guid.NewGuid().ToString("N"), "whitelist.bin");
+		var session = new FakeSessionControl { Role = SessionRole.Host, LocalSteamId = Host, HostSteamId = Host, SessionActive = true };
+		var store = new CheatPermissionFileStore(path, NullLogger<CheatPermissionFileStore>.Instance);
+		Assert.True(store.Save([Guest]));
+		var roster = new CheatPermissions(session, new FakeTransportIdentity { LocalPeerId = Host }, store, NullLogger<CheatPermissions>.Instance);
+
+		session.AddMember(Guest, "bob");
+		session.FireMemberAdded(Guest);
+
+		Assert.True(roster.IsWhitelisted(Guest));
+		Assert.True(roster.IsGranted(Guest));
+	}
+
+	[Fact]
+	public void RestoringFromIpDirect_DropsArchivedSessionGrants()
+	{
+		var roster = Roster(out var session);
+		session.AddMember(Guest, "bob");
+		Assert.True(roster.Grant(Guest, out _));
+
+		roster.RestoreSessionGrants([Guest], fromIpDirect: true);
+
+		Assert.Empty(roster.Granted);
+		Assert.False(roster.IsGranted(Guest));
 	}
 
 	private static CheatPermissions Roster(out FakeSessionControl session, bool ipDirect = false)

@@ -70,6 +70,7 @@ internal static class SessionComposition
 		// the session-end edge); the announcer subscribes the admission edge and is
 		// constructed with the world-entry fan-out, which takes its narrow port.
 		services.AddSingleton<CheatPermissions>();
+		services.AddSingleton<IHostCheatPermissionService>(p => p.GetRequiredService<CheatPermissions>());
 		services.AddSingleton<AnnouncedCheatPermissions>();
 		services.AddSingleton<CheatPermissionAnnouncer>();
 		services.AddSingleton<ICheatPermissionAnnouncement>(p => p.GetRequiredService<CheatPermissionAnnouncer>());

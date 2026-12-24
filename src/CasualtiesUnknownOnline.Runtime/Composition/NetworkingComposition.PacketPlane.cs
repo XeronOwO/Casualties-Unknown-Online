@@ -29,7 +29,7 @@ namespace CasualtiesUnknownOnline.Runtime.Composition;
 internal static class NetworkingPacketPlaneComposition
 {
 	/// <summary>Registers the handler family, the receive/send primitives, the dispatcher, the host ban list and the traffic observers.</summary>
-	internal static void AddPacketPlane(IServiceCollection services, string? hostBanFile)
+	internal static void AddPacketPlane(IServiceCollection services, string? hostBanFile, string? cheatPermissionFile)
 	{
 		// Packet handlers: every [PacketHandler]-marked class in the Runtime
 		// assembly (Session/Handlers/) is DI-registered; the dispatcher reads
@@ -53,6 +53,8 @@ internal static class NetworkingPacketPlaneComposition
 			hostBanFile, p.GetRequiredService<ILogger<HostBanFileStore>>()));
 		services.AddSingleton<HostBanService>();
 		services.AddSingleton<IHostBanService>(p => p.GetRequiredService<HostBanService>());
+		services.AddSingleton(p => new CheatPermissionFileStore(
+			cheatPermissionFile, p.GetRequiredService<ILogger<CheatPermissionFileStore>>()));
 		// Whole-protocol traffic observer: PacketSender/PacketReceiver report
 		// raw frame facts into it; it rolls the periodic log window (observability
 		// only — no batching/rate-limit decision is made from these numbers yet).

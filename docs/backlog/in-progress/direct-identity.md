@@ -18,4 +18,19 @@ Use an isolated pair and the same build for compatible rows. These are expected 
 
 ## Verification
 
-Pending investigation and paired verification.
+### Current checkpoint — 2026-12-24
+
+- 5a identity path remains covered by the existing direct/Steam handover, reconnect, duplicate-name, changed-name and
+  replay-refusal evidence in `docs/backlog/done/1.0-transport-handover-identity.md` and `saves-and-recovery.md`.
+- 5b code batch is implemented. Host-side Steam authorization now has two independent layers. The local whitelist is
+  stored atomically in `CasualtiesUnknownOnline.cheat-whitelist.bin`, session grants are stored in
+  `cheat-permissions.json`, Continue restores grants, a new Steam run clears the previous session grants, and an
+  IP-direct restore drops archived Steam grants with a named log reason. The admin member card projects granted,
+  whitelisted and neither states and exposes grant, revoke, whitelist and unwhitelist actions. IP-direct rows do not
+  expose Steam authorization controls.
+- Focused evidence passed on this batch. `CheatPermissionsTests`, `CheatPermissionFileStoreTests`,
+  `WorldSnapshotCheatPermissionsTests` and `OnlineUiMemberProjectionTests` passed 64 tests. The full solution build
+  passed with zero warnings and zero errors.
+- 5b paired game/visual verification is still pending. It must check the disabled and unlisted controls, operator
+  visibility, reconnect persistence and Steam behavior in a live pair. 5c, 5d and 5e still require their remaining
+  machine or visual rows to be inventoried against current evidence before this ticket can close.

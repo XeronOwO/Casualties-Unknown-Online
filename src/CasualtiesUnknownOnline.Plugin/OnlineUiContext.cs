@@ -44,6 +44,8 @@ internal sealed class OnlineUiContext
 
 	internal IHostBanService HostBan = null!;
 
+	internal IHostCheatPermissionService HostCheat = null!;
+
 	/// <summary>The host rules in force for this process — the host's own configuration on a
 	/// host, the host's announced set on a member.</summary>
 	internal HostRulesService HostRules = null!;
@@ -172,6 +174,14 @@ internal sealed class OnlineUiContext
 	internal Func<ulong, bool>? BanMember;
 
 	internal Func<ulong, bool>? UnbanMember;
+
+	internal Func<ulong, bool>? GrantCheat;
+
+	internal Func<ulong, bool>? AddCheatWhitelist;
+
+	internal Func<ulong, bool>? RevokeCheat;
+
+	internal Func<ulong, bool>? RemoveCheatWhitelist;
 
 	/// <summary>Opens the game's native radial backpack UI focused on a remote player's render clone.</summary>
 	internal Func<ulong, string, bool>? OpenRemoteBackpack;

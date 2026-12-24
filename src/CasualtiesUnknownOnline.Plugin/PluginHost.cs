@@ -93,6 +93,7 @@ internal sealed class PluginHost : MonoBehaviour
 				legacyLogPath: Path.Combine(Paths.BepInExRootPath, "CUO.log"),
 				modStateFile: Path.Combine(configRoot, "CasualtiesUnknownOnline.mod-state.bin"),
 				hostBanFile: Path.Combine(configRoot, "CasualtiesUnknownOnline.host-bans.bin"),
+				cheatPermissionFile: Path.Combine(configRoot, "CasualtiesUnknownOnline.cheat-whitelist.bin"),
 				// The CUO world archive lives under the game's persistent-data root,
 				// never in the install folder and never in save.sv (decisions 164/165).
 				// An acceptance batch points CUO_SAVE_ROOT at its own directory: test worlds

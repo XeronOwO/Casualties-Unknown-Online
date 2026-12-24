@@ -121,6 +121,9 @@ public interface IWorldControl : IWorldSocialControl
 	/// </summary>
 	void CancelWorldJoinBaselineDrop();
 
+	/// <summary>The host epoch already adopted when a world-entry instruction is delivered.</summary>
+	ulong CurrentRunEpoch { get; }
+
 	event Action<bool, bool>? WorldJoinReceived;
 
 	/// <summary>

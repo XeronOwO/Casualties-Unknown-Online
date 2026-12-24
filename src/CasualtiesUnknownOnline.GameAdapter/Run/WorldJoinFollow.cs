@@ -29,7 +29,7 @@ internal sealed class WorldJoinFollow(
 	ILogger log)
 {
 	private bool joinIsTutorial;
-	private bool freshRun;
+	private ulong joinEpoch;
 	private readonly FreshRunChoiceIntent freshRunChoice = new();
 	private int? startingMenuId;
 
@@ -73,13 +73,14 @@ internal sealed class WorldJoinFollow(
 	internal void OnJoin(bool isTutorial, bool isFreshRun)
 	{
 		var currentPhase = phase();
-		freshRunChoice.Observe(isFreshRun);
+		var epoch = world.CurrentRunEpoch;
+		freshRunChoice.Observe(epoch, isFreshRun);
 		if (currentPhase == RunPhase.Idle)
 		{
 			log.LogInformation(
 				"[Character] Accepted host world entry: fresh-run flag {FreshRun}, pending fresh-run choice {ChoicePending}, saved guest character {HasRestore}.",
 				isFreshRun,
-				freshRunChoice.Pending,
+				freshRunChoice.RequiredFor(epoch),
 				hasGuestCharacterRestore());
 		}
 
@@ -102,7 +103,7 @@ internal sealed class WorldJoinFollow(
 		}
 
 		joinIsTutorial = isTutorial;
-		freshRun = freshRunChoice.Pending;
+		joinEpoch = epoch;
 		joinPendingSinceMs = Environment.TickCount;
 		baselinePendingSinceMs = 0;
 		baselineWaitLogged = false;
@@ -240,6 +241,7 @@ internal sealed class WorldJoinFollow(
 			return;
 		}
 
+		var freshRun = freshRunChoice.RequiredFor(joinEpoch);
 		if (freshRun)
 		{
 			discardGuestRestore();
@@ -259,7 +261,7 @@ internal sealed class WorldJoinFollow(
 			return;
 		}
 
-		freshRunChoice.Started();
+		freshRunChoice.Started(joinEpoch);
 		startingMenuId = menu.GetInstanceID();
 		setStarting();
 		log.LogInformation("World join received — starting {Run} to follow.", joinIsTutorial ? "the tutorial" : "a run");

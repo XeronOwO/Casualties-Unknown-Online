@@ -48,6 +48,21 @@ The native references below use Steam build `27388784`.
 - After the session, the same portraits are locked again if the player has not won those characters in solo play.
 - A session win does not unlock anything in the solo picker.
 
+## New invitations and Continue
+
+A guest chooses once for a new run. If an invite arrives while the previous
+world is still closing, a retry for that same run keeps the picker available.
+After the native menu starts loading, more invites for that run cannot open
+another choice. Returning to the menu and selecting Continue restores the
+saved character and inventory without asking that player to choose again.
+A player with no saved character still uses the native picker.
+
+The client tracks the run named by the host before accepting or declining
+an invitation. It clears this history on leaving the room. A room-wide flag
+would confuse a repeated invitation during loading with the next new game.
+The three-player recovery check must return each player's own marked item,
+including the guest who received invitations while the first world loaded.
+
 ## Acceptance rows
 
 1. A client with no unlock in a session sees all three portraits interactive and can select any; the spawned body is the

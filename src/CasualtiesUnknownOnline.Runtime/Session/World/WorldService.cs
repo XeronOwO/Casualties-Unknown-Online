@@ -412,6 +412,8 @@ public sealed class WorldService : IWorldControl, IWorldFactSource, IDisposable,
 
 	public void FireBlockDamagedReceived(ulong sender, int x, int y, float damage, bool metalBonus, IReadOnlyList<BlockDropEntryMsg>? drops, IReadOnlyList<TrapDropEntryMsg>? buildingDrops, float contribution, WorldGenerationMsg? generation) => _blockReports.FireBlockDamagedReceived(sender, x, y, damage, metalBonus, drops, buildingDrops, contribution, generation);
 
+	public ulong CurrentRunEpoch => _kernelProtocol.CurrentRunEpoch;
+
 	public event Action<bool, bool>? WorldJoinReceived { add => _messages.WorldJoinReceived += value; remove => _messages.WorldJoinReceived -= value; }
 
 	public void FireWorldJoinReceived(bool isTutorial, bool baselineFollows, bool freshRun) => _messages.FireWorldJoinReceived(isTutorial, baselineFollows, freshRun);

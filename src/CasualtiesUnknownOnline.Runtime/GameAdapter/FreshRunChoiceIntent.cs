@@ -1,11 +1,39 @@
 namespace CasualtiesUnknownOnline.Runtime.GameAdapter;
 
-/// <summary>Preserves a fresh-run character-choice requirement across refused and retried world invitations.</summary>
+/// <summary>Keep a choice across refused invitations until this run actually starts loading.</summary>
 internal sealed class FreshRunChoiceIntent
 {
-	internal bool Pending { get; private set; }
+	private ulong? _pending;
+	private ulong? _started;
 
-	internal void Observe(bool freshRun) => Pending |= freshRun;
-	internal void Started() => Pending = false;
-	internal void Reset() => Pending = false;
+	internal bool RequiredFor(ulong runEpoch) => _pending == runEpoch;
+
+	internal void Observe(ulong runEpoch, bool freshRun)
+	{
+		if (_started == runEpoch)
+		{
+			// The host retries while waiting for our InWorld report. Loading already consumed this choice.
+			return;
+		}
+
+		if (freshRun || _pending != runEpoch)
+		{
+			_pending = freshRun ? runEpoch : null;
+		}
+	}
+
+	internal void Started(ulong runEpoch)
+	{
+		_started = runEpoch;
+		if (_pending == runEpoch)
+		{
+			_pending = null;
+		}
+	}
+
+	internal void Reset()
+	{
+		_pending = null;
+		_started = null;
+	}
 }

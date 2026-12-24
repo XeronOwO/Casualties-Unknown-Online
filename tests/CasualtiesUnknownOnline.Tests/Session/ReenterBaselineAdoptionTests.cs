@@ -168,13 +168,19 @@ public class ReenterBaselineAdoptionTests
 		var hostWorld = host.Services.GetRequiredService<IWorldControl>();
 		var guestWorld = guest.Services.GetRequiredService<IWorldControl>();
 		var entries = new List<bool>();
-		guestWorld.WorldJoinReceived += (_, freshRun) => entries.Add(freshRun);
+		var epochs = new List<ulong>();
+		guestWorld.WorldJoinReceived += (_, freshRun) =>
+		{
+			entries.Add(freshRun);
+			epochs.Add(guestWorld.CurrentRunEpoch);
+		};
 		hostWorld.SetFreshRunCharacterChoice(true);
 		hostWorld.SendWorldJoin(isTutorial: false);
 		hostWorld.SetFreshRunCharacterChoice(false);
 		hostWorld.SendWorldJoin(isTutorial: false, retry: true);
 
 		Assert.Equal(new[] { true, false }, entries);
+		Assert.Equal(new[] { hostWorld.CurrentRunEpoch, hostWorld.CurrentRunEpoch }, epochs);
 	}
 
 	[Fact]

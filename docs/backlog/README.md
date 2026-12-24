@@ -26,7 +26,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 ### In progress
 - [Body ownership and recovery](in-progress/direct-body.md) - **Critical** - Local physics, remote pose and held items.
 - [IP identity and grants](in-progress/direct-identity.md) - **Critical** - Persistent proof and transport parity.
-- [One command channel](in-progress/direct-commands.md) - **High** - Native access, verbs and completion.
 - [Character choice and story progression](in-progress/direct-journey.md) - **Critical** - Start, spawn, dialogue and separate endings.
 - [Individual mercenary ending and spectator rejoin](in-progress/individual-mercenary-ending.md) - **High** - Per-player endings with one shared story barrier.
 - [Carried-item custody transitions](in-progress/direct-custody.md) - **High** - Match rows to the active character.
@@ -65,6 +64,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [One command channel](done/direct-commands.md) - **High** - Native access, verbs and completion.
 - [Mod author experience expansion](done/mod-author-experience-expansion-goal.md) — **High** — UI, persistence contracts and author guides.
 - [Player recovery and waking](done/player-stamina-recovery-and-sleep-wake.md) - **Medium** - Synchronized recovery rate and voluntary wake controls.
 - [Player page is informational](done/player-page-information-only.md) - **Critical** - Remove gameplay actions and keep player controls contextual.

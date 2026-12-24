@@ -1,6 +1,6 @@
 # One command channel
 
-- Status: In progress
+- Status: Done
 - Priority: High
 - Source: 2026-12-20 two-player IP-direct playtest, reported by the guest. Numbers match the report.
 
@@ -576,6 +576,7 @@ planned as follows:
 | --- | --- | --- | --- |
 | 7a | machine | Scroll within the seven-row item list to its last page without changing the draft or transcript position. | Live client reading from the production pointer handler and the menu state. |
 | 7b | machine | Tab accepts the pointed item. On a fresh draft, Up selects the last item and Down wraps to the first. | Live client readings from the production key handler. |
+| 7c | visual | Inspect the last page above the draft and confirm game space remains visible around the overlay. | Captured 1280 × 770 host window after Tab acceptance and after Down wraps. |
 | 9e | machine | After a temporary member grant, repeat the same temporary `help_tp` alias used for the prior unprivileged refusal. It must produce one successful CUO answer matching `/help tp`. | Member console/history deltas, matching answer, and rule, roster, alias and config cleanup readings. |
 
 Exercise the same pointer and key handlers called by `OnGUI` with synthetic
@@ -596,3 +597,48 @@ member was unprivileged. Reuse the pair from the menu check, grant access only
 if needed, then run the same temporary `help_tp` alias through native `repeat`
 and compare its answer with slash help. Preserve the initial host rule and any
 pre-existing grant, alias and console settings.
+
+## 2026-12-24, report 7 and granted report 9 checks
+
+- A fresh IP-direct host/member pair on game build `27388784` ran
+  `console-completion` against `0.1.0+952f479b8cd2997026629651536c761dd836c9d0`.
+  The launcher verified 58 guest files against the desktop build, both clients
+  reported 366 Game Adapter patches installed and verified, and both owned
+  clients were closed after the run. The case passed in 9.7 seconds and the
+  shared run took 38.5 seconds.
+- Case-window logs were host 0 warnings and 0 errors, member 0 warnings and
+  0 errors. Outside the case window there was 1 host warning and 2 member
+  warnings, with 0 errors on either client.
+- Report 7a read 302 `/give @s ` candidates and a seven-row viewport. The
+  pointer handler consumed each synthetic one-row Unity wheel event and moved
+  the view from `first=0` to `first=295`, `active=301`, `item=cu:wrench`.
+  The draft stayed `/give @s ` and the transcript offset stayed unchanged.
+- Report 7b used synthetic KeyDown events through the overlay's production
+  `HandleKey` handler. Tab accepted `/give @s cu:wrench`. On a fresh draft, Up
+  selected `cu:wrench` and Down wrapped to `cu:12gauge`. The captured
+  `host-041.png` shows the final seven candidates, highlighted wrench and
+  accepted draft. `host-042.png` shows the first page and first candidate after
+  Down. Both are under
+  `.acceptance/commands-input-20261224-c/frames/`. The game remains visible
+  around the translucent console, while the overlay covers part of the left
+  side. This verifies the production handlers without a foreground OS wheel
+  gesture or physical key input.
+- Report 9e temporarily enabled member cheat verbs and granted the member only
+  when the initial state required it. The member's native `help tp` matched
+  slash help. After adding the owned `help_tp` alias, native `repeat 1 0
+  help_tp` produced exactly one additional CUO line, one native history entry
+  and one native log entry. Its answer key and text matched `/help tp`, and
+  native input cleared. The alias count returned to its initial value, the
+  console settings digest stayed `missing`, the temporary roster grant was
+  revoked and the host rule was restored. The rest of the pre-existing 9a–9d
+  evidence remains valid.
+- The focused completion, native-console and driver tests passed 57/57. The
+  acceptance recipe and synchronization evidence gates passed 9/9. The
+  solution build passed with 0 warnings and 0 errors. Formatting verification
+  passed for the changed C# files and `git diff --check` passed. Whole-solution
+  formatting still reports unrelated findings in
+  `OnlineUiSurfaceCoordinator.cs` and `OnlineUiHost.cs`.
+- Reports 4, 4a, 6, 7, 9, 10 and 11 now meet their recorded acceptance scope.
+  Report 7's remaining limit is explicit: this run exercised the production
+  Unity event handlers, not foreground OS input. Report 9 is complete after
+  the granted native repeat success path passed.

@@ -1505,7 +1505,7 @@ docs/backlog/done/mod-api-foundation.md | keep | attribution | docs/backlog/READ
 docs/backlog/done/mod-author-experience-expansion-goal.md | keep | attribution | docs/backlog/README.md
 docs/backlog/in-progress/direct-body.md | keep | attribution | docs/backlog/README.md
 docs/backlog/in-progress/direct-identity.md | keep | attribution | docs/backlog/README.md
-docs/backlog/in-progress/direct-commands.md | keep | attribution | docs/backlog/README.md
+docs/backlog/done/direct-commands.md | keep | attribution | docs/backlog/README.md
 docs/backlog/in-progress/direct-journey.md | keep | attribution | docs/backlog/README.md
 docs/backlog/in-progress/direct-gestures.md | keep | attribution | docs/backlog/README.md
 docs/backlog/in-progress/direct-encounters.md | keep | attribution | docs/backlog/README.md

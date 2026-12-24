@@ -201,7 +201,7 @@ The native inventory was derived from build `27388784`'s local decompile at
 `64F0AE77EC1CFE0359747BE22663AB11875D815C66BB908781B2DB8EB57CB4BF`). Each table row records the declaration line.
 `CheckForCheats` only disables achievements and alerts at `ConsoleScript.cs:1583–1590`; `CheckForWorld` only checks for a
 loaded player body at `ConsoleScript.cs:1574–1580`. The active session routing and acceptance work are tracked in
-[`direct-commands`](../../backlog/in-progress/direct-commands.md).
+[`direct-commands`](../../backlog/done/direct-commands.md).
 
 ## Gaps
 
@@ -209,4 +209,4 @@ loaded player body at `ConsoleScript.cs:1574–1580`. The active session routing
   empty Return, keypad Enter and a click on the description. Other input methods remain unmeasured.
 - The wrapper route has focused source and test coverage. Live verification of `bind`, `repeat`, configured custom
   aliases, granted members and offline controls remains open in
-  [the active command ticket](../../backlog/in-progress/direct-commands.md).
+  [the command ticket](../../backlog/done/direct-commands.md).

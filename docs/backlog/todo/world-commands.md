@@ -2,7 +2,7 @@
 
 - Status: Todo
 - Priority: Medium
-- Source: 2026-12-20 follow-up to [one command channel](../in-progress/direct-commands.md).
+- Source: 2026-12-20 follow-up to [one command channel](../done/direct-commands.md).
 
 ## Design
 

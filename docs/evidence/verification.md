@@ -16,7 +16,7 @@ should be traceable to a source path, a test, or a self-check fact sheet.
 
 The [release adaptation audit](../development/release-baseline-audit.md) records the installation hash and coverage limits. See the [two- and three-client IP results](../backlog/done/1.0-regression-sweep.md#steam-build-27388784) for Steam build `27388784` and [native opening settings and command overlay scale](acceptance/native-start-and-console-scale-20261212.md) for the December 12 repair ZIP.
 
-The [IP-direct grant and whitelist check](acceptance/ip-direct-cheat-grant-20261224.md) verified the Admin actions and reconnect on December 24. See [IP identity and grants](../backlog/in-progress/direct-identity.md) for Steam and cross-transport coverage.
+The [IP-direct grant and whitelist check](acceptance/ip-direct-cheat-grant-20261224.md) verified the Admin actions and reconnect on December 24. See [IP identity and grants](../backlog/done/direct-identity.md) for Steam and cross-transport coverage.
 
 ### Deferred world objects on Continue
 

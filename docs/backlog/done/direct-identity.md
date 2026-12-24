@@ -1,6 +1,6 @@
 # IP identity and grants
 
-- Status: In progress
+- Status: Done
 - Priority: Critical
 - Source: 2026-12-20 two-player IP-direct playtest, reported by the guest. Numbers match the report.
 
@@ -144,3 +144,27 @@ The host's own row should never say that it needs a grant. On the guest's own ro
 session access and host switch. Use a waiting message before either announcement and release it on disconnect.
 Keep the reconnect whitelist local to the host. An unverified direct member must have no permission edit actions.
 Recheck the affected rows after a grant, revoke, switch change and reopening, with long duplicate and short names.
+
+### Admin verification and disposition, December 24
+
+On `dc35931ec`, both isolated clients matched the 54-file deployment and loaded 366 adapter targets.
+The build had zero warnings and errors. All 910 repository checks and 8,074 runtime tests passed.
+Solution format verification passed with a workspace load warning.
+The following checks used the in-process driver and background window capture.
+See `.acceptance/identity-admin-20261224-1341z` and its `frames` directory.
+
+| Action | Observed result |
+| --- | --- |
+| Open Admin as two direct players named Pine | The host row says host and you, with no grant claim. The guest has no edit actions, sees no grant and receives the roster refusal. See `host-short.png` and `guest-short.png`. |
+| Grant access and change the host UI to English | The query succeeds. The guest sees the session grant. The host sees separate revoke and whitelist buttons. See `guest-granted.png` and `host-short-en.png`. |
+| Disable member cheat commands | The same guest receives the switch refusal. Both views retain the grant and explain the disabled switch. See `host-disabled.png` and `guest-disabled.png`. |
+| Restore the switch, revoke and return from Players | The query is refused by the roster. The guest's own row shows no grant in `guest-reopened.png`. |
+| Rejoin under the same 24-character name on each side | The guest retained its 20-digit ID. After grant and whitelist, both names and IDs fit. The English host sees separate actions under the guest. The Chinese guest sees only session access. See `host-long.png` and `guest-long.png`. |
+
+The host removed the whitelist entry and revoked the grant. Both verified clients exited and released
+their endpoints. The host had two warnings and the guest one, all from the fresh index and example content.
+Neither logged an error. The previous run's guest item mismatch cleared at the next sample, one second
+later, in `guest-excerpts.log`. No persistent discrepancy was observed in that run.
+
+Reports 5a–5e meet the evidence levels above. The tests and earlier live round trip cover cross-device
+and transport binding as described. No live second computer or new cold-start invitation is claimed.

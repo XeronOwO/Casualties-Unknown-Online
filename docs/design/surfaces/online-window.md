@@ -144,7 +144,7 @@ A compact window with pages, listing the party and the session's state, opening 
 ## Records
 
 Decision 228 (the window has no console page), decision 230 (CUO's own guard never blocks CUO's own surface),
-and the [direct identity ticket](../../backlog/in-progress/direct-identity.md) for host-local versus session
+and the [direct identity ticket](../../backlog/done/direct-identity.md) for host-local versus session
 cheat-permission state.
 The [settings review](../../backlog/done/online-ui-ergonomics.md) supersedes the earlier row styling:
 "Only section headings receive a gray row fill." The 2026-12-19 UTC in-game readings there show that the

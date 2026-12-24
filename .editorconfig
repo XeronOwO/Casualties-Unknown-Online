@@ -1,6 +1,6 @@
-# Code style configuration — STRICT MODE: every rule is error-severity and
-# enforced at build time (EnforceCodeStyleInBuild in each csproj) plus via
-# `dotnet format`. Imperfect code does not build.
+# Code style configuration — enforced rules are error-severity and checked at
+# build time (EnforceCodeStyleInBuild in each csproj) plus via `dotnet format`.
+# Intentional layout-preservation rules are explicit exceptions below.
 root = true
 
 [*]

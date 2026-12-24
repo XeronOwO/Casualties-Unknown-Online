@@ -7,17 +7,19 @@ namespace CasualtiesUnknownOnline.AcceptanceSuite.Cases;
 /// <summary>Use the participant's bound keys. The pose predicates bound when a capture can be taken.</summary>
 internal static class BodyMovement
 {
-	internal static async Task PlaceAsync(CaseContext context, bool member, CancellationToken token)
+	internal static async Task PlaceAsync(CaseContext context, bool member, CancellationToken token, bool jump = false)
 	{
+		var mode = ("jump", jump ? "1" : "0");
 		var floor = member
-			? await context.MemberRecipeAsync("body-lane", token).ConfigureAwait(false)
-			: await context.RecipeAsync("body-lane", token).ConfigureAwait(false);
+			? await context.MemberRecipeAsync("body-lane", token, mode).ConfigureAwait(false)
+			: await context.RecipeAsync("body-lane", token, mode).ConfigureAwait(false);
 		if (floor is not { } reading || !reading.GetProperty("ok").GetBoolean())
 		{
 			throw new AssertionException($"Could not find clear ground: {floor}");
 		}
 
-		context.Read(member ? "member walkway" : "host walkway", reading);
+		var role = member ? "member" : "host";
+		context.Read(role + (jump ? " jump column" : " walkway"), reading);
 		await WaitAsync(context, member, "standing on the walkway", state =>
 			state.GetProperty("grounded").GetBoolean() && state.GetProperty("standing").GetBoolean()
 			&& state.GetProperty("alive").GetBoolean() && state.GetProperty("movingAllowed").GetBoolean()

@@ -147,7 +147,7 @@ internal sealed class BodyPoseOwnershipCase : AcceptanceCase
 		context.Read($"{ownerLabel} idle viewer after crouch release", idle.Viewer);
 		await BodyDetail.CaptureAsync(context, $"{ownerLabel}-idle", ownerIsMember, cancellationToken).ConfigureAwait(false);
 
-		await BodyMovement.PlaceAsync(context, ownerIsMember, cancellationToken).ConfigureAwait(false);
+		await BodyMovement.PlaceAsync(context, ownerIsMember, cancellationToken, jump: true).ConfigureAwait(false);
 		var jumpReady = await WaitForOwnerStateAsync(context, ownerIsMember, cancellationToken, state =>
 			Boolean(state, "grounded") && Boolean(state, "standing") && Boolean(state, "movingAllowed")
 			&& !Boolean(state, "forceWalk") && Number(state, "jumpCooldown") is <= 0,

@@ -142,6 +142,9 @@ The source review found intentional transport differences for platform invitatio
   edge. `IpDirectActions` and `LobbySwitchActions` only own transport-specific create/join/leave entry points, while
   late-join admission and the host-rule protocol remain shared. This closes the source-audit row for moderation and
   settings, while live transport runs remain the stated verification boundary.
+- The related host-ban storage, host-rule policy, announcement, replication and lobby-lifecycle suites passed 66 tests
+  together on the current branch. This is the focused source-contract regression batch, not a replacement for the
+  still-unrun live Steam moderation and cold-start invitation rows.
 
 ### 5d evidence alignment — 2026-12-24
 

@@ -226,7 +226,7 @@ internal sealed class RemoteLiquidCase : AcceptanceCase
 			async Task KeyAsync(string url, string bind, bool down)
 			{
 				var answer = await fixture.ReadAsync(url, "stage-bind", token, ("bind", bind), ("action", down ? "down" : "up")).ConfigureAwait(false);
-				Require(answer.GetProperty("answered").GetBoolean() == down, "binding did not settle " + answer);
+				Require(StagedKey.Matches(answer, down), "binding did not settle " + answer);
 			}
 
 			Task<JsonElement> BottleAsync(string url, string mode) => fixture.ReadAsync(url, "remote-liquid", token,

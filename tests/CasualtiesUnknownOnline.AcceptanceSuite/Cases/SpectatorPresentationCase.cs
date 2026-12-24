@@ -161,7 +161,7 @@ internal sealed class SpectatorPresentationCase : AcceptanceCase
 		try
 		{
 			var down = await context.RecipeAsync("stage-bind", cancellationToken, ("bind", "right"), ("action", "down")).ConfigureAwait(false);
-			Require(Boolean(down, "ok") && Boolean(down, "answered"), "the spectator key was not held: " + Raw(down));
+			Require(StagedKey.Matches(down, down: true), "the spectator key was not held: " + Raw(down));
 			var held = Stopwatch.StartNew();
 			using var poll = new PeriodicTimer(TimeSpan.FromMilliseconds(180));
 			do
@@ -183,7 +183,7 @@ internal sealed class SpectatorPresentationCase : AcceptanceCase
 		{
 			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 			var up = await context.RecipeAsync("stage-bind", cleanup.Token, ("bind", "right"), ("action", "up")).ConfigureAwait(false);
-			Require(Boolean(up, "ok") && !Boolean(up, "answered"), "the spectator key was not released: " + Raw(up));
+			Require(StagedKey.Matches(up, down: false), "the spectator key was not released: " + Raw(up));
 		}
 	}
 
@@ -193,14 +193,14 @@ internal sealed class SpectatorPresentationCase : AcceptanceCase
 		try
 		{
 			var down = await context.MemberRecipeAsync("stage-bind", cancellationToken, ("bind", "right"), ("action", "down")).ConfigureAwait(false);
-			Require(Boolean(down, "ok") && Boolean(down, "answered"), "the member key was not held: " + Raw(down));
+			Require(StagedKey.Matches(down, down: true), "the member key was not held: " + Raw(down));
 			await Task.Delay(TimeSpan.FromMilliseconds(1200), cancellationToken).ConfigureAwait(false);
 		}
 		finally
 		{
 			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 			var up = await context.MemberRecipeAsync("stage-bind", cleanup.Token, ("bind", "right"), ("action", "up")).ConfigureAwait(false);
-			Require(Boolean(up, "ok") && !Boolean(up, "answered"), "the member key was not released: " + Raw(up));
+			Require(StagedKey.Matches(up, down: false), "the member key was not released: " + Raw(up));
 		}
 
 		var member = await context.MemberRecipeAsync("body-motion", cancellationToken).ConfigureAwait(false);

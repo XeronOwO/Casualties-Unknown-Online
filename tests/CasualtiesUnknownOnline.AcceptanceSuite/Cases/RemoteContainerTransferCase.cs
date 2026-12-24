@@ -58,7 +58,7 @@ internal sealed class RemoteContainerTransferCase : AcceptanceCase
 			async Task BindAsync(bool down)
 			{
 				var key = await fixture.ReadAsync(viewer, "stage-bind", token, ("bind", "expanddesc"), ("action", down ? "down" : "up"));
-				Require(key.GetProperty("answered").GetBoolean() == down, "modifier did not settle " + key);
+				Require(StagedKey.Matches(key, down), "modifier did not settle " + key);
 			}
 
 			async Task ReleaseAsync(string step, bool full)

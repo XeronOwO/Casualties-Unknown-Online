@@ -1,12 +1,1 @@
-{
-  "CasualtiesUnknownOnline.GameAdapter.OnlineUi.OnlineUiPanelView": {
-    "Lines": 608,
-    "BoolFlags": 0,
-    "Ticket": "docs/backlog/todo/online-ui-view-classes-exceed-line-budget.md"
-  },
-  "CasualtiesUnknownOnline.GameAdapter.OnlineUi.OnlineUiWindowView": {
-    "Lines": 603,
-    "BoolFlags": 0,
-    "Ticket": "docs/backlog/todo/online-ui-view-classes-exceed-line-budget.md"
-  }
-}
+{}

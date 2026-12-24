@@ -90,10 +90,7 @@ internal sealed class OnlineUiWindowView
 	private readonly OnlineUiViewSource _views;
 	private readonly OnlineUiDropdownPopup _popup;
 	private readonly ScrollRect _scroll;
-	private readonly Sprite? _rowSprite;
-	private readonly Image.Type _rowImageType;
-	private readonly float _rowPixelsPerUnit;
-	private readonly List<OnlineUiWindowRowView> _rows = [];
+	private readonly OnlineUiRowReconciler _rows;
 	private readonly List<OnlineUiControlView> _tabs = [];
 
 	private bool _hovered;
@@ -126,9 +123,8 @@ internal sealed class OnlineUiWindowView
 		_content = content;
 		_popup = popup;
 		_scroll = scroll;
-		_rowSprite = rowSprite;
-		_rowImageType = rowImageType;
-		_rowPixelsPerUnit = rowPixelsPerUnit;
+		_rows = new OnlineUiRowReconciler(content, _views, LineSpacing, GapHeight,
+			rowSprite, rowImageType, rowPixelsPerUnit);
 	}
 
 	/// <summary>Builds the window under CUO's canvas. It starts hidden: a frame that carries a window model
@@ -311,7 +307,7 @@ internal sealed class OnlineUiWindowView
 		}
 
 		ApplyTabs(model.Tabs);
-		ApplyRows(model.Rows);
+		_structureDirty |= _rows.Apply(model.Rows, ContentWidth, packInline: true, popup: _popup);
 		_popup.Normalise(_scroll.viewport);
 		FitToCanvasIfItChanged();
 
@@ -323,7 +319,7 @@ internal sealed class OnlineUiWindowView
 			// wrong (the acceptance reading of batch `20261015-c`: a paired row 132 units wide inside a
 			// 984-unit page).
 			_structureDirty = false;
-			Reorder();
+			_rows.Reorder();
 		}
 	}
 
@@ -449,142 +445,6 @@ internal sealed class OnlineUiWindowView
 	/// </para>
 	/// </summary>
 	private float TabStripWidth => _rect.rect.width > 0f ? _rect.rect.width - (2f * Padding) : ContentWidth;
-
-	/// <summary>
-	/// Applies each page row once. Its label expands into the row's remaining width, placing the control at
-	/// the same trailing inset regardless of the label's text width.
-	/// </summary>
-	private void ApplyRows(IReadOnlyList<OnlineUiRowModel> rows)
-	{
-		while (_rows.Count > rows.Count)
-		{
-			_rows[_rows.Count - 1].Destroy();
-			_rows.RemoveAt(_rows.Count - 1);
-			_structureDirty = true;
-		}
-
-		for (var index = 0; index < rows.Count; index++)
-		{
-			if (index >= _rows.Count)
-			{
-				_rows.Add(new OnlineUiWindowRowView(LineSpacing, _rowSprite, _rowImageType, _rowPixelsPerUnit));
-				_structureDirty = true;
-			}
-
-			ApplyRow(_rows[index], rows[index]);
-		}
-	}
-
-	/// <summary>
-	/// One model row on the surface, at its own index in the page: the views, the wrap (the fit and the
-	/// model's own breaks together — <see cref="OnlineUiRowLayout.LineOf(IReadOnlyList{float}, IReadOnlyList{bool}, float, float)"/>),
-	/// the lines that wrap produced, and every element placed on the line it landed on. The widths it
-	/// computed are used for wrapping and then declared directly on each row.
-	/// </summary>
-	private void ApplyRow(OnlineUiWindowRowView row, OnlineUiRowModel model)
-	{
-		var elements = model.Elements;
-		if (elements.Count == 0)
-		{
-			// An empty row is the page's room: one line with nothing in it but the room the model asked for —
-			// a heading's own block room, or the gap between two blocks. A model that names no room keeps the
-			// layout's own block gap.
-			_structureDirty |= row.EnsureLines(_content, 1, model);
-			row.SetGap(0, model.Gap > 0f ? model.Gap : GapHeight);
-			_structureDirty |= row.DestroyElementsFrom(0);
-			return;
-		}
-
-		// The views come first, and the wrap comes after them: how wide a control is comes from its own
-		// content — the game's font at the game's size decides what a caption needs — so the model's width is
-		// only a floor and the lines are decided from what the controls actually take. The model is applied
-		// before widths are read because a named control's text contributes to inline wrapping.
-		var rebuildLineLayouts = _views.Sync(row.Elements, elements, _content);
-		_structureDirty |= rebuildLineLayouts;
-
-		var widths = new float[elements.Count];
-		var breaks = new bool[elements.Count];
-		for (var index = 0; index < elements.Count; index++)
-		{
-			row.Elements[index].Apply(elements[index], fillsItsLine: false);
-			widths[index] = row.Elements[index].EffectiveWidth(elements[index]);
-			breaks[index] = elements[index].NewLine;
-		}
-
-		var lines = OnlineUiRowLayout.LineOf(row.WrapWidths(model, widths), breaks, ContentWidth, LineSpacing);
-		var owners = OnlineUiRowLayout.LineOwners(breaks, lines);
-		row.Owners = owners;
-		var lineCount = lines[lines.Length - 1] + 1;
-		var linesChanged = row.EnsureLines(_content, lineCount, model);
-		_structureDirty |= linesChanged;
-		rebuildLineLayouts |= linesChanged;
-		for (var index = 0; index < lineCount; index++)
-		{
-			row.SetGap(index, -1f);
-		}
-
-		for (var index = 0; index < elements.Count; index++)
-		{
-			var view = row.Elements[index];
-
-			// Where an element belongs is the row view's answer: the line the wrap gave it, or the paired row
-			// that owns that line — the elements beside a paired control are laid out INSIDE it, which is what
-			// makes that row the page's width and its value field close at the page's edge.
-			rebuildLineLayouts |= view.SetParent(row.ParentOf(index, lines[index], owners));
-
-			// "Alone on its line" is the LINE's own fact, not the row's: a paired control puts one element on
-			// the first line and two on the second, and only the element that has its line to itself may take
-			// what that line has left. The model is applied a second time with the answer, because the flag is
-			// what decides whether a control stretches.
-			var fillsItsLine = AloneOnItsLine(lines, index) || (model.HasSettingAction && index == 0);
-			view.Apply(elements[index], fillsItsLine);
-
-			// A row that carries its own label and control (a dropdown, a field, a slider, a toggle) is laid
-			// out by CUO inside: the game's own placement belongs to the game's own screen. The width it takes
-			// on its line is the one just computed — the width CUO declared, never a measurement of the
-			// control's own stretched content. A paired row owns its line and expands within that line.
-			view.LayOutRow(elements[index], widths[index]);
-
-			// An open dropdown's list is an overlay, and the window owns the layer it has to live on.
-			view.AdoptPopup(_popup);
-		}
-
-		_structureDirty |= row.DestroyElementsFrom(elements.Count);
-		if (rebuildLineLayouts)
-		{
-			row.RebuildLineLayouts();
-		}
-	}
-
-	/// <summary>Whether the element at <paramref name="index"/> has its line to itself — the fact that lets a
-	/// control take what its line has left instead of keeping the size its content asked for. It is the
-	/// surface's own rule for a line of a page, so the panel asks the window for it rather than growing a
-	/// second copy.</summary>
-	internal static bool AloneOnItsLine(int[] lines, int index)
-	{
-		for (var other = 0; other < lines.Length; other++)
-		{
-			if (other != index && lines[other] == lines[index])
-			{
-				return false;
-			}
-		}
-
-		return true;
-	}
-
-	/// <summary>Puts the lines back in model order. Unity appends a new object to the end of its parent, so
-	/// a row that gained a line would otherwise draw below every row after it.</summary>
-	private void Reorder()
-	{
-		foreach (var row in _rows)
-		{
-			foreach (var line in row.Lines)
-			{
-				line.transform.SetAsLastSibling();
-			}
-		}
-	}
 
 	/// <summary>Declares one band's own height for the shell's layout group: the engine places the band, this is
 	/// the size the band asks to be — the only thing CUO says about the shell's stacking.</summary>

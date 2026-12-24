@@ -86,12 +86,8 @@ internal sealed class OnlineUiPanelView
 	private readonly Canvas? _canvas;
 	private readonly RectTransform _titleBar;
 	private readonly TextMeshProUGUI _title;
-	private readonly OnlineUiViewSource _views;
 	private readonly OnlineUiControlTypography _typography;
-	private readonly Sprite? _rowSprite;
-	private readonly Image.Type _rowImageType;
-	private readonly float _rowPixelsPerUnit;
-	private readonly List<OnlineUiWindowRowView> _rows = [];
+	private readonly OnlineUiRowReconciler _rows;
 
 	private OnlineUiControlView? _close;
 	private string _closeId = "\0";
@@ -100,7 +96,6 @@ internal sealed class OnlineUiPanelView
 	/// <summary>True for the frame whose title text changed, so the label's mesh is rebuilt once after the width is settled.</summary>
 	private bool _textChanged;
 	private bool _hovered;
-	private bool _structureDirty;
 	private float _width = float.NaN;
 	private OnlineUiPanelAnchor? _anchor;
 	private Vector2 _point;
@@ -120,7 +115,7 @@ internal sealed class OnlineUiPanelView
 		Image.Type rowImageType,
 		float rowPixelsPerUnit)
 	{
-		_views = new OnlineUiViewSource(log, "Online UI panel", typography, report);
+		var views = new OnlineUiViewSource(log, "Online UI panel", typography, report);
 		_report = report;
 		_hoverEntered = hoverEntered;
 		_hoverLeft = hoverLeft;
@@ -130,9 +125,8 @@ internal sealed class OnlineUiPanelView
 		_titleBar = titleBar;
 		_title = title;
 		_typography = typography;
-		_rowSprite = rowSprite;
-		_rowImageType = rowImageType;
-		_rowPixelsPerUnit = rowPixelsPerUnit;
+		_rows = new OnlineUiRowReconciler(root.transform, views, LineSpacing, GapHeight,
+			rowSprite, rowImageType, rowPixelsPerUnit);
 	}
 
 	/// <summary>Builds a panel under CUO's canvas. It starts hidden: a frame that carries a panel model is
@@ -259,21 +253,21 @@ internal sealed class OnlineUiPanelView
 			_titleBar.gameObject.SetActive(hasBar);
 		}
 
-		ApplyRows(model.Rows);
+		var rowsChanged = _rows.Apply(model.Rows, ContentWidth, packInline: false);
 
 		// The panel is as wide as its WIDEST ROW needs, not only as wide as its title does: the context menu carries the member's name as a SECTION row,
 		// so a long display name plus the dead suffix was clipped at the model's fixed width (user direction
 		// 2026-11-01: the panel grows rather than the name being elided). The measurement is the same `NameWidthOf` reading the window's pages take, which is
 		// why this happens here and not in the model: the font lives in this layer.
 		ApplyWidth(ContentFitWidth(model));
-		if (_structureDirty)
+		if (rowsChanged)
 		{
 			// Only the ORDER is repaired here, for the same reason the window's page repairs nothing else:
 			// every size a row's group reads is declared to it as a LayoutElement value, which uGUI marks its
 			// own layout dirty for. The one rebuild this panel needs is in PlaceAtPoint, where the panel's own
 			// height is read.
-			_structureDirty = false;
-			Reorder();
+			_rows.Reorder();
+			_titleBar.SetSiblingIndex(Mathf.Min(1, _root.transform.childCount - 1));
 		}
 
 		ApplyAnchor(model);
@@ -353,113 +347,6 @@ internal sealed class OnlineUiPanelView
 		OnlineUiSurfaceParts.Stretch(_title.rectTransform, 4f, CloseWidth + 6f, 0f, 0f);
 	}
 
-	private void ApplyRows(IReadOnlyList<OnlineUiRowModel> rows)
-	{
-		while (_rows.Count > rows.Count)
-		{
-			_rows[_rows.Count - 1].Destroy();
-			_rows.RemoveAt(_rows.Count - 1);
-			_structureDirty = true;
-		}
-
-		for (var index = 0; index < rows.Count; index++)
-		{
-			if (index >= _rows.Count)
-			{
-				_rows.Add(new OnlineUiWindowRowView(LineSpacing, _rowSprite, _rowImageType, _rowPixelsPerUnit));
-				_structureDirty = true;
-			}
-
-			ApplyRow(_rows[index], rows[index]);
-		}
-	}
-
-	/// <summary>
-	/// One model row on the panel, at its own index in the panel's list: the views, the wrap the model's own
-	/// breaks and the fit together produce, and every element placed on the line it landed on. The widths it
-	/// computed are used for wrapping and then declared directly on each row.
-	/// </summary>
-	private void ApplyRow(OnlineUiWindowRowView row, OnlineUiRowModel model)
-	{
-		var elements = model.Elements;
-		if (elements.Count == 0)
-		{
-			// An empty row is the panel's room: one line with nothing in it but the room the model asked for —
-			// the same rows the window's pages use, so a panel's blocks breathe like a page's. A model that
-			// names no room keeps the panel's own gap.
-			_structureDirty |= row.EnsureLines(_root.transform, 1, model);
-			row.SetGap(0, model.Gap > 0f ? model.Gap : GapHeight);
-			_structureDirty |= row.DestroyElementsFrom(0);
-			return;
-		}
-
-		// Views first and the wrap after them: how wide a control is comes from its own content, so the
-		// model's width is only a floor and the lines are decided from what the controls actually take — the
-		// same rule the window applies, because this view IS the window's shell without the window. The model
-		// is applied before widths are read because a named control's text contributes to inline wrapping.
-		var rebuildLineLayouts = _views.Sync(row.Elements, elements, _root.transform);
-		_structureDirty |= rebuildLineLayouts;
-
-		var widths = new float[elements.Count];
-		var breaks = new bool[elements.Count];
-		for (var index = 0; index < elements.Count; index++)
-		{
-			row.Elements[index].Apply(elements[index], fillsItsLine: false);
-			widths[index] = row.Elements[index].EffectiveWidth(elements[index]);
-			breaks[index] = elements[index].NewLine;
-		}
-
-		var lines = OnlineUiRowLayout.LineOf(widths, breaks, ContentWidth, LineSpacing);
-		var owners = OnlineUiRowLayout.LineOwners(breaks, lines);
-		row.Owners = owners;
-		var lineCount = lines[lines.Length - 1] + 1;
-		var linesChanged = row.EnsureLines(_root.transform, lineCount, model);
-		_structureDirty |= linesChanged;
-		rebuildLineLayouts |= linesChanged;
-		for (var index = 0; index < lineCount; index++)
-		{
-			row.SetGap(index, -1f);
-		}
-
-		for (var index = 0; index < elements.Count; index++)
-		{
-			var view = row.Elements[index];
-
-			// The same answer the window asks for: the line the wrap gave this element, or the paired row that
-			// owns it — the elements beside a paired control are laid out inside it.
-			rebuildLineLayouts |= view.SetParent(row.ParentOf(index, lines[index], owners));
-
-			// "Alone on its line" is the LINE's own fact: a paired control puts one element on its first line
-			// and two on its second, and only the element with its line to itself takes what that line has
-			// left.
-			var fillsItsLine = OnlineUiWindowView.AloneOnItsLine(lines, index) || (model.HasSettingAction && index == 0);
-			view.Apply(elements[index], fillsItsLine);
-			view.LayOutRow(elements[index], widths[index]);
-		}
-
-		_structureDirty |= row.DestroyElementsFrom(elements.Count);
-		if (rebuildLineLayouts)
-		{
-			row.RebuildLineLayouts();
-		}
-	}
-
-	/// <summary>Puts the lines back in model order, with the title bar before them. Unity appends a new object
-	/// to the end of its parent, so a row that gained a line would otherwise draw below every row after it.
-	/// The frame's own fill is chrome and stays behind both, so the header keeps its own tint.</summary>
-	private void Reorder()
-	{
-		foreach (var row in _rows)
-		{
-			foreach (var line in row.Lines)
-			{
-				line.transform.SetAsLastSibling();
-			}
-		}
-
-		_titleBar.SetSiblingIndex(Mathf.Min(1, _root.transform.childCount - 1));
-	}
-
 	/// <summary>
 	/// The width this frame is drawn at: the model's own width, widened when the TITLE needs more room and capped so an
 	/// extreme name ellipsizes instead of growing the panel across the screen. A panel whose title is a short key (the
@@ -486,20 +373,15 @@ internal sealed class OnlineUiPanelView
 	/// capped by <see cref="MaxTitleFitWidth"/>. This is only panel sizing; labeled controls still align to the
 	/// trailing inset of their own row.
 	/// </summary>
-	private float NameWidth(int rowIndex, int index, OnlineUiElementModel element) =>
-		rowIndex < _rows.Count && index < _rows[rowIndex].Elements.Count
-			? _rows[rowIndex].Elements[index].NameWidthOf(element)
-			: 0f;
-
 	private float ContentFitWidth(OnlineUiPanelModel model)
 	{
 		var widest = 0f;
-		for (var rowIndex = 0; rowIndex < model.Rows.Count && rowIndex < _rows.Count; rowIndex++)
+		for (var rowIndex = 0; rowIndex < model.Rows.Count; rowIndex++)
 		{
 			var elements = model.Rows[rowIndex].Elements;
 			for (var index = 0; index < elements.Count; index++)
 			{
-				var nameWidth = NameWidth(rowIndex, index, elements[index]);
+				var nameWidth = _rows.NameWidth(rowIndex, index, elements[index]);
 				if (nameWidth > widest) { widest = nameWidth; }
 			}
 		}

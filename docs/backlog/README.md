@@ -28,7 +28,6 @@ See [review-block triage](../development/review-triage.md) for open verification
 ### Todo
 - [Use the full namespace for content identifiers](todo/namespaced-content-identifiers.md) - **Medium** - Rename CUO content IDs to `casualties_unknown`.
 - [Recipe availability](todo/crafting-availability-frames.md) - **Low** - Default-on green and red recipe frames.
-- [Oversized Online UI views](todo/online-ui-view-classes-exceed-line-budget.md) - **Medium** - Split panel and window types under the source-shape limit.
 
 ### Future
 
@@ -55,6 +54,7 @@ See [review-block triage](../development/review-triage.md) for open verification
 - [Bilingual human documentation](resolved/bilingual-human-docs.md) — **Medium** — absorbed by the two-block `en/` + `zh/` standard.
 
 ### Done
+- [Oversized Online UI views](done/online-ui-view-classes-exceed-line-budget.md) - **Medium** - Share row layout across panel and window views.
 - [World commands](done/world-commands.md) - **Medium** - Block coordinates, cursor completion, debug display and editing.
 - [World markers and quick pickup](done/direct-gestures.md) - **Medium** - Readable pings and mutually exclusive input.
 - [Encounter and sound fidelity](done/direct-encounters.md) - **High** - Corpse destruction and positional cues.

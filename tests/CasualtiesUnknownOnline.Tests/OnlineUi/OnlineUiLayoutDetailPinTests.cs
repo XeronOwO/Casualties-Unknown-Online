@@ -104,7 +104,7 @@ public sealed class OnlineUiLayoutDetailPinTests
 	[Fact]
 	public void ASectionHeadingCarriesItsOwnRoom() =>
 		Assert.True(
-			TheHeadingOwnsItsSpacing(Plugin("OnlineUiPageBuilder.cs"), Adapter("OnlineUiWindowView.cs")),
+			TheHeadingOwnsItsSpacing(Plugin("OnlineUiPageBuilder.cs"), Adapter("OnlineUiRowReconciler.cs")),
 			"a heading OPENS a block, so the room above and below it belongs to the builder's Section and to the layout's own scale — the acceptance pass found headings flush against the row above them because the gap lived in each drawer's memory, and a spacer row is how a uGUI layout group is given room for one child");
 
 	[Fact]
@@ -143,7 +143,7 @@ public sealed class OnlineUiLayoutDetailPinTests
 		{ nameof(AControlWithNoPointerSurfaceIsGivenOneAndReported), "adapter/OnlineUiRowGeometry.cs", "graphic.raycastTarget = true;", "graphic.raycastTarget = false;", "a pointer surface that still refuses the raycast" },
 		{ nameof(AControlWithNoPointerSurfaceIsGivenOneAndReported), "adapter/OnlineUiViewSource.cs", "view.FixedPointerSurface && _reportedPointerFixes.Add(element.Kind)", "view.FixedPointerSurface", "a control the game left unclickable that nobody was told about" },
 		{ nameof(ASectionHeadingCarriesItsOwnRoom), "plugin/OnlineUiPageBuilder.cs", "_rows.Add(OnlineUiRowModel.Space(OnlineUiWindowLayout.SectionGap));", "// no room above a heading", "a heading with no room above it, which is the acceptance pass' own finding" },
-		{ nameof(ASectionHeadingCarriesItsOwnRoom), "adapter/OnlineUiWindowView.cs", "row.SetGap(0, model.Gap > 0f ? model.Gap : GapHeight);", "row.SetGap(0, GapHeight);", "a page that ignores the room its rows asked for" },
+		{ nameof(ASectionHeadingCarriesItsOwnRoom), "adapter/OnlineUiRowReconciler.cs", "row.SetGap(0, model.Gap > 0f ? model.Gap : gapHeight);", "row.SetGap(0, gapHeight);", "a page that ignores the room its rows asked for" },
 		{ nameof(TheTabStripKeepsItsOwnHeight), "adapter/OnlineUiWindowView.cs", "element.flexibleHeight = 0f;", "element.flexibleHeight = 1f;", "a band that absorbs the window's leftover height — the tab strip grew to 333 units" },
 	};
 
@@ -202,7 +202,7 @@ public sealed class OnlineUiLayoutDetailPinTests
 			Is(broken, "internal sealed class OnlineUiViewSource") ? broken : Adapter("OnlineUiViewSource.cs")),
 		nameof(ASectionHeadingCarriesItsOwnRoom) => broken => TheHeadingOwnsItsSpacing(
 			Is(broken, "internal sealed class OnlineUiPageBuilder") ? broken : Plugin("OnlineUiPageBuilder.cs"),
-			Is(broken, "internal sealed class OnlineUiWindowView") ? broken : Adapter("OnlineUiWindowView.cs")),
+			Is(broken, "internal sealed class OnlineUiRowReconciler") ? broken : Adapter("OnlineUiRowReconciler.cs")),
 		nameof(TheTabStripKeepsItsOwnHeight) => BandsKeepTheirOwnHeight,
 		_ => throw new InvalidOperationException($"no matcher is registered for the pin `{pin}`"),
 	};
@@ -375,7 +375,7 @@ public sealed class OnlineUiLayoutDetailPinTests
 	/// <summary>A heading owns the room around itself: the builder adds the layout's own section room above
 	/// (unless the heading opens the page) and its smaller body room below, a plain gap is the layout's block
 	/// room, and the window gives a space row the room the model asked for.</summary>
-	private static bool TheHeadingOwnsItsSpacing(string builderSource, string windowSource)
+	private static bool TheHeadingOwnsItsSpacing(string builderSource, string reconcilerSource)
 	{
 		var flat = Flatten(builderSource);
 
@@ -383,7 +383,7 @@ public sealed class OnlineUiLayoutDetailPinTests
 			&& flat.Contains("_rows.Add(OnlineUiRowModel.Space(OnlineUiWindowLayout.SectionGap));", StringComparison.Ordinal)
 			&& flat.Contains("_rows.Add(OnlineUiRowModel.Space(OnlineUiWindowLayout.SectionBodyGap));", StringComparison.Ordinal)
 			&& flat.Contains("internal void Space() => _rows.Add(OnlineUiRowModel.Space(OnlineUiWindowLayout.BlockGap));", StringComparison.Ordinal)
-			&& Flatten(windowSource).Contains("row.SetGap(0, model.Gap > 0f ? model.Gap : GapHeight);", StringComparison.Ordinal);
+			&& Flatten(reconcilerSource).Contains("row.SetGap(0, model.Gap > 0f ? model.Gap : gapHeight);", StringComparison.Ordinal);
 	}
 
 	/// <summary>A band's declared height is the height it gets: the flexible value is zeroed (only the page's

@@ -48,12 +48,6 @@ public sealed class OnlineUiWindowSurfacePinTests
 			"the window is created under CUO's own canvas root, next to the launcher — the canvas that is parented under the game's own");
 
 	[Fact]
-	public void TheRowsAreWrappedByTheRuntimesOwnRule() =>
-		Assert.True(
-			WrappedByTheRuntimeRule(Adapter("OnlineUiWindowView.cs")),
-			"whether a row fits is the Runtime's rule (OnlineUiRowLayout), not a number invented in the adapter: the adapter consumes the answer");
-
-	[Fact]
 	public void AControlIsWrittenOnlyWhereItChanged() =>
 		Assert.True(
 			WritesOnlyChanges(Adapter("OnlineUiControlFields.cs"), Adapter("OnlineUiControlView.cs")),
@@ -111,16 +105,6 @@ public sealed class OnlineUiWindowSurfacePinTests
 			"a control must take the layout's height and the engine's measured width; the game's own authored sizeDelta belongs to the game's own screen");
 
 	[Fact]
-	public void AResetActionLetsItsSettingControlTakeTheRemainingWidth() =>
-		Assert.True(
-			ResetActionExpandsFirstControl(
-				Runtime("OnlineUiRowModel.cs"),
-				Adapter("OnlineUiWindowView.cs"),
-				Adapter("OnlineUiPanelView.cs"),
-				Adapter("OnlineUiControlView.cs")),
-			"an ordinary setting control must keep the trailing edge when its reset button appears, in both window and panel surfaces");
-
-	[Fact]
 	public void AnIntentForAControlTheWindowNoLongerOffersIsDropped() =>
 		Assert.True(
 			DropsIntentsForGoneControls(Plugin("OnlineUiOverlay.cs"), Plugin("OnlineUiSurfaceCoordinator.cs")),
@@ -143,7 +127,6 @@ public sealed class OnlineUiWindowSurfacePinTests
 		{ nameof(TheWindowIsShownOnlyWhileTheFrameCarriesAModel), "adapter/OnlineUiSurfaceHost.cs", "_window.SetVisible(frame.Window is not null);", "_window.SetVisible(true);", "a window that never closes" },
 		{ nameof(TheWindowIsShownOnlyWhileTheFrameCarriesAModel), "adapter/OnlineUiSurfaceHost.cs", "_window.PollPointer(_intents);", "// poll removed", "a window whose pointer fact never reaches the plugin" },
 		{ nameof(TheWindowHangsOnTheSameCanvasAsTheLauncher), "adapter/OnlineUiSurfaceHost.cs", "_window = OnlineUiWindowView.Create(root.transform, _log, ReportIntent);", "_window = null;", "a window that is never built on CUO's canvas" },
-		{ nameof(TheRowsAreWrappedByTheRuntimesOwnRule), "adapter/OnlineUiWindowView.cs", "var lines = OnlineUiRowLayout.LineOf(row.WrapWidths(model, widths), breaks, ContentWidth, LineSpacing);", "new int[widths.Length]", "rows wrapped by no rule at all" },
 		{ nameof(AControlIsWrittenOnlyWhereItChanged), "adapter/OnlineUiControlFields.cs", "if (kindChanged || _text != element.Text || _textAlignment != element.TextAlignment)", "if (true)", "a control rewritten every frame" },
 		{ nameof(AControlIsWrittenOnlyWhereItChanged), "adapter/OnlineUiControlFields.cs", "dropdown.Hide();", "", "a popup still offering indices from the previous options" },
 		{ nameof(ATextFieldIsNotOverwrittenWhileThePlayerTypes), "adapter/OnlineUiControlFields.cs", "if (!input.isFocused && input.text != element.Value)", "if (input.text != element.Value)", "a field that overwrites the caret while the player types" },
@@ -154,9 +137,6 @@ public sealed class OnlineUiWindowSurfacePinTests
 		{ nameof(TheTitleBarDragsTheWindow), "adapter/OnlineUiWindowDragHandler.cs", "var position = _target.anchoredPosition + (eventData.delta / scale);", "var position = _target.anchoredPosition + Vector2.zero;", "a title bar that does not drag" },
 		{ nameof(ThePluginDispatchesEveryIntentKind), "plugin/OnlineUiSurfaceCoordinator.cs", "case OnlineUiIntentKind.ControlEdited:", "case OnlineUiIntentKind.ControlInvoked:", "an intent kind the plugin silently drops" },
 		{ nameof(AControlIsSizedByTheLayoutAndTheEngine), "adapter/OnlineUiControlView.cs", "(fillsItsLine || element.NewLine) && OnlineUiControlSizing.FillsTheRow(element)", "OnlineUiControlSizing.FillsTheRow(element)", "a control that takes the whole line even when it shares one" },
-		{ nameof(AResetActionLetsItsSettingControlTakeTheRemainingWidth), "runtime/OnlineUiRowModel.cs", "Elements = [.. Elements, button], HasSettingAction = true", "Elements = [.. Elements, button]", "a reset row that no longer advertises its trailing action" },
-		{ nameof(AResetActionLetsItsSettingControlTakeTheRemainingWidth), "adapter/OnlineUiWindowView.cs", "(model.HasSettingAction && index == 0)", "false", "a window control that no longer expands when its reset action appears" },
-		{ nameof(AResetActionLetsItsSettingControlTakeTheRemainingWidth), "adapter/OnlineUiPanelView.cs", "(model.HasSettingAction && index == 0)", "false", "a panel control that no longer expands when its reset action appears" },
 		{ nameof(AControlIsSizedByTheLayoutAndTheEngine), "adapter/OnlineUiControlFactory.cs", "group.childForceExpandWidth = false;", "group.childForceExpandWidth = true;", "a content group that stretches its caption instead of measuring it" },
 		{ nameof(AControlIsSizedByTheLayoutAndTheEngine), "adapter/OnlineUiControlSizing.cs", "OnlineUiControlBox.EffectiveWidth(WithMinimum(element.Width), 0f)", "OnlineUiControlBox.EffectiveWidth(element.Width, 0f)", "a field with no floor under it, which a model that declares no width would size at zero" },
 		{ nameof(AnIntentForAControlTheWindowNoLongerOffersIsDropped), "plugin/OnlineUiOverlay.cs", "if (!_actions.TryGetValue(intent.ControlId, out var action))", "if (false)", "an intent applied without checking that its control still exists" },
@@ -194,7 +174,6 @@ public sealed class OnlineUiWindowSurfacePinTests
 			: UsesTheGamesRowPrefabs(Adapter("OnlineUiControlFactory.cs"), broken),
 		nameof(TheWindowIsShownOnlyWhileTheFrameCarriesAModel) => TheFrameDrivesVisibility,
 		nameof(TheWindowHangsOnTheSameCanvasAsTheLauncher) => CreatedUnderCuosCanvas,
-		nameof(TheRowsAreWrappedByTheRuntimesOwnRule) => WrappedByTheRuntimeRule,
 		// The value writes moved to the fields type (ticket online-ui-paired-controls-and-page-scroll); the
 		// layout comparison stayed with the view. A broken source is routed by the type it declares.
 		nameof(AControlIsWrittenOnlyWhereItChanged) => broken => WritesOnlyChanges(
@@ -211,11 +190,6 @@ public sealed class OnlineUiWindowSurfacePinTests
 			Is(broken, "internal sealed class OnlineUiControlView") ? broken : Adapter("OnlineUiControlView.cs"),
 			Is(broken, "internal static class OnlineUiControlSizing") ? broken : Adapter("OnlineUiControlSizing.cs"),
 			Is(broken, "internal static class OnlineUiControlFactory") ? broken : Adapter("OnlineUiControlFactory.cs")),
-		nameof(AResetActionLetsItsSettingControlTakeTheRemainingWidth) => broken => ResetActionExpandsFirstControl(
-			Is(broken, "record struct OnlineUiRowModel") ? broken : Runtime("OnlineUiRowModel.cs"),
-			Is(broken, "internal sealed class OnlineUiWindowView") ? broken : Adapter("OnlineUiWindowView.cs"),
-			Is(broken, "internal sealed class OnlineUiPanelView") ? broken : Adapter("OnlineUiPanelView.cs"),
-			Is(broken, "internal sealed class OnlineUiControlView") ? broken : Adapter("OnlineUiControlView.cs")),
 		nameof(ThePluginDispatchesEveryIntentKind) => DispatchesEveryIntentKind,
 		nameof(AnIntentForAControlTheWindowNoLongerOffersIsDropped) => broken => DropsIntentsForGoneControls(broken, Plugin("OnlineUiSurfaceCoordinator.cs")),
 		nameof(TheCloseControlIsTheShellsAndItsMeaningIsThePlugins) => broken => ClosesThroughTheSharedId(broken, Adapter("OnlineUiWindowView.cs")),
@@ -255,17 +229,6 @@ public sealed class OnlineUiWindowSurfacePinTests
 		Flatten(hostSource).Contains(
 			"_window = OnlineUiWindowView.Create(root.transform, _log, ReportIntent);",
 			StringComparison.Ordinal);
-
-	/// <summary>The wrap is the Runtime's rule — the fit and the model's own breaks together — against the
-	/// content width the window declares: the band less the frame's padding and less the room the page's bar
-	/// takes, because that room is not the rows' to lay out in.</summary>
-	private static bool WrappedByTheRuntimeRule(string windowSource)
-	{
-		var flat = Flatten(windowSource);
-
-		return flat.Contains("internal const float ContentWidth = Width - (2f * Padding) - OnlineUiSettingsScrollbar.GutterWidth;", StringComparison.Ordinal)
-			&& flat.Contains("var lines = OnlineUiRowLayout.LineOf(row.WrapWidths(model, widths), breaks, ContentWidth, LineSpacing);", StringComparison.Ordinal);
-	}
 
 	/// <summary>Every write of a control's own state is behind a comparison: a steady frame must not dirty the
 	/// layout. The width is the exception the rework introduced — it is written by the row's geometry every
@@ -369,7 +332,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 
 	/// <summary>Whether a source is the file a mutation row says it is — the routing a pin with more than one
 	/// file needs, since only one side of it is the broken one.</summary>
-	private static bool Is(string source, string declaration) => source.Contains(declaration, StringComparison.Ordinal);
+	internal static bool Is(string source, string declaration) => source.Contains(declaration, StringComparison.Ordinal);
 
 	/// <summary>A control's height is the layout's own and its width is DECLARED — the model's hint under the
 	/// caption's own measured text — and never measured from the control's own content, which reports the box a
@@ -393,21 +356,6 @@ public sealed class OnlineUiWindowSurfacePinTests
 			&& !flat.Contains("_rect.sizeDelta.y", StringComparison.Ordinal);
 	}
 
-	private static bool ResetActionExpandsFirstControl(string rowSource, string windowSource, string panelSource, string controlSource)
-	{
-		var row = Flatten(rowSource);
-		var window = Flatten(windowSource);
-		var panel = Flatten(panelSource);
-		var control = Flatten(controlSource);
-
-		return row.Contains("public bool HasSettingAction { get; init; }", StringComparison.Ordinal)
-			&& row.Contains("Elements = [.. Elements, button], HasSettingAction = true", StringComparison.Ordinal)
-			&& window.Contains("AloneOnItsLine(lines, index) || (model.HasSettingAction && index == 0)", StringComparison.Ordinal)
-			&& panel.Contains("AloneOnItsLine(lines, index) || (model.HasSettingAction && index == 0)", StringComparison.Ordinal)
-			&& control.Contains("internal void Apply(OnlineUiElementModel element, bool fillsItsLine = false)", StringComparison.Ordinal)
-			&& control.Contains("((fillsItsLine || element.NewLine) && OnlineUiControlSizing.FillsTheRow(element))", StringComparison.Ordinal);
-	}
-
 	private static bool DropsIntentsForGoneControls(string overlaySource, string coordinatorSource)
 	{
 		// S5 moved the action table up to the overlay, because the two panels register in it as well: the
@@ -428,7 +376,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 			&& view.Contains("OnlineUiElementModel.Button(OnlineUiControlIds.WindowClose, CloseCaption, CloseWidth)", StringComparison.Ordinal);
 	}
 
-	private static string Read(string file)
+	internal static string Read(string file)
 	{
 		var separator = file.IndexOf('/');
 		Assert.True(separator > 0, $"the mutation's file `{file}` must be written as `<tree>/<name>.cs`");
@@ -445,7 +393,7 @@ public sealed class OnlineUiWindowSurfacePinTests
 
 	internal static string Plugin(string fileName) => ReadNormalised(Path.Combine(PluginDirectory, fileName));
 
-	private static string Adapter(string fileName) => ReadNormalised(Path.Combine(GameAdapterDirectory, "OnlineUi", fileName));
+	internal static string Adapter(string fileName) => ReadNormalised(Path.Combine(GameAdapterDirectory, "OnlineUi", fileName));
 
 	private static string Runtime(string fileName) => ReadNormalised(Path.Combine(RuntimeDirectory, "OnlineUi", fileName));
 

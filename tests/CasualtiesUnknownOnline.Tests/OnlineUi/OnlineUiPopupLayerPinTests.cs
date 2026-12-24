@@ -84,7 +84,8 @@ public sealed class OnlineUiPopupLayerPinTests
 		var box = Flatten(boxSource);
 
 		return window.Contains("var popup = OnlineUiDropdownPopup.Create(rect, OnlineUiSurfaceHost.SortingOrder, log);", StringComparison.Ordinal)
-			&& window.Contains("view.AdoptPopup(_popup);", StringComparison.Ordinal)
+			&& window.Contains("_rows.Apply(model.Rows, ContentWidth, packInline: true, popup: _popup);", StringComparison.Ordinal)
+			&& Flatten(Adapter("OnlineUiRowReconciler.cs")).Contains("if (popup is not null) { view.AdoptPopup(popup); }", StringComparison.Ordinal)
 			&& window.Contains("_popup.Normalise(_scroll.viewport);", StringComparison.Ordinal)
 			&& popup.Contains("if (!viewport.rect.Overlaps(Rect.MinMaxRect(fieldMin.x, fieldMin.y, fieldMax.x, fieldMax.y))) { DismissIfOpen(); return; }", StringComparison.Ordinal)
 			&& popup.Contains("canvas.overrideSorting = true;", StringComparison.Ordinal)

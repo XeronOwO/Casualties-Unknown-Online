@@ -3,6 +3,7 @@
 // serves: world-fingerprint, last-layer-gate
 // returns: ok, bind, action, key, staged, answered, held, keyDownAnswers, error, detail
 //
+// answered records input ownership. On release it stays true with held=false so a physical key cannot bleed in.
 // Stages one of the game's own binds as held or released on the acceptance channel, so a row can walk the
 // way a person walks: the game asks `Input.GetKey(KeyBinds.GetBind("up"))`, and the acceptance channel answers
 // that question for any staged `KeyCode` (`InputQueryPatches.AnswerKey`, measured 2026-11-22). The OS route is

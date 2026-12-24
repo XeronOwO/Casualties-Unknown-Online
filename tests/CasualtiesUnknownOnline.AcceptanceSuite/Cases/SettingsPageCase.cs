@@ -23,7 +23,7 @@ internal sealed class SettingsPageCase : AcceptanceCase
 		try
 		{
 			var down = await context.RecipeAsync("stage-bind", cancellationToken, ("bind", "up"), ("action", "down")).ConfigureAwait(false);
-			Require(Boolean(down, "answered") && down!.Value.GetProperty("key").GetString() == bind!.Value.GetProperty("bind").GetString(),
+			Require(StagedKey.Matches(down, down: true) && down!.Value.GetProperty("key").GetString() == bind!.Value.GetProperty("bind").GetString(),
 				"could not hold the game's upward movement key: " + down);
 			await CheckDirectionAsync(context, false, 1, "before opening settings", cancellationToken).ConfigureAwait(false);
 			await context.Session.ActionAsync(context.Session.HostUrl, "open-window", cancellationToken).ConfigureAwait(false);
@@ -33,7 +33,7 @@ internal sealed class SettingsPageCase : AcceptanceCase
 		{
 			using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 			var up = await context.RecipeAsync("stage-bind", cleanup.Token, ("bind", "up"), ("action", "up")).ConfigureAwait(false);
-			Require(Boolean(up, "ok") && !Boolean(up, "answered"), "the upward movement key did not release: " + up);
+			Require(StagedKey.Matches(up, down: false), "the upward movement key did not release: " + up);
 		}
 
 		await CheckDirectionAsync(context, true, 0, "after releasing the key inside the window", cancellationToken).ConfigureAwait(false);
